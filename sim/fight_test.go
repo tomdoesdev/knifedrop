@@ -9,36 +9,18 @@ import (
 	"testing"
 )
 
-func skeletonFight(seed uint64) *Fight {
-	f, _ := NewFight(seed, Setup{Health: StartingHealth, MaxHealth: StartingHealth, Deck: StartingDeck,
-		Enemies: []Enemy{NewEnemy("skeleton", Square{})}})
-	return f
-}
-
-// made is some cards that aren't part of a fight yet.
-func made(ids ...CardID) []Card { return (&Person{Made: 1000}).newCards(ids) }
-
-func mustApply(t *testing.T, f *Fight, c Command) []Event {
-	t.Helper()
-	events, err := f.Apply(c)
-	if err != nil {
-		t.Fatalf("%+v: %v", c, err)
-	}
-	return events
-}
-
 func TestRandomFights(t *testing.T) {
 	outcomes := map[Outcome]int{}
 	cleared, overexerted, pushed := 0, 0, 0
 	for seed := range uint64(500) {
 		choose := rand.New(rand.NewPCG(seed, 1))
 		n := int(seed)
-		gear := Outfit(Weapons[n%2], Offhands[n/2%2])
+		gear := Outfit(Weapons()[n%2], Offhands()[n/2%2])
 		setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Gear: gear,
-			Satchel: StartingSatchel, Belt: Adventurers[0].Belt, Baggage: append([]CardID{Idol}, StartingRations...),
-			Enemies: Encounters[n/4%len(Encounters)].Enemies}
-		a, _ := NewFight(seed, setup)
-		b, _ := NewFight(seed, setup)
+			Satchel: StartingSatchel, Belt: Adventurers()[0].Belt, Baggage: append([]CardID{Idol}, StartingRations...)}
+		enemies := Encounters()[n/4%len(Encounters())].Enemies
+		a, _ := NewFight(seed, setup, enemies)
+		b, _ := NewFight(seed, setup, enemies)
 		everything := func(f *Fight) []Card {
 			all := slices.Concat(f.Hand, f.Draw, f.Discard, f.Graveyard, f.Satchel, f.Bag, f.Belt, f.Baggage, f.Dropped)
 			slices.SortFunc(all, func(a, b Card) int { return a.Num - b.Num })
@@ -61,6 +43,10 @@ func TestRandomFights(t *testing.T) {
 			// The same seed and commands give the same fight.
 			if again := mustApply(t, b, c); !reflect.DeepEqual(events, again) {
 				t.Fatalf("seed %d: %v then %v", seed, events, again)
+			}
+			// Nothing is left over from the card that was just played.
+			if a.using.ID != "" || a.bonus != 0 || a.source != (source{}) || a.cause != "" {
+				t.Fatalf("seed %d: %v is still happening: +%d, from %+v, %q", seed, a.using, a.bonus, a.source, a.cause)
 			}
 			// Every enemy stands on the grid, on a square of its own.
 			taken := map[Square]bool{}
@@ -100,15 +86,8 @@ func TestRandomFights(t *testing.T) {
 
 // Any negative card has to cost what it says, not just the ones we have now.
 func TestClearingCosts(t *testing.T) {
-	lib, err := loadText(`card { id = "curse", name = "Curse", clear = { cards = 2 }, text = "?" }
+	withContent(t, `card { id = "curse", name = "Curse", clear = { cards = 2 }, text = "?" }
 		card { id = "chain", name = "Chain", clear = { attacks = 4 }, stuck = true, text = "?" }`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for id, c := range lib.cards {
-		cards[id] = c
-		defer delete(cards, id)
-	}
 	for _, tc := range []struct {
 		card    CardID
 		discard []int
@@ -173,7 +152,7 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 
 // The page shows this before you use an item.
 func TestItemsCostNoExertion(t *testing.T) {
-	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck, Enemies: Encounters[0].Enemies})
+	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck()}, Encounters()[0].Enemies)
 	f.Exertion = BarSize - 1
 	archer := Square{0, 2}
 	knife, slash := made("knife")[0], made("slash")[0]

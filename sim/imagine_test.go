@@ -7,8 +7,8 @@ import (
 
 // You know about an item you put on top of your draw pile, but nothing else.
 func TestImagineOnlyKnowsWhatYouDo(t *testing.T) {
-	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: slices.Concat(StartingDeck, StartingDeck),
-		Satchel: []CardID{"bomb"}, Enemies: Encounters[0].Enemies})
+	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: slices.Concat(StartingDeck(), StartingDeck()),
+		Satchel: []CardID{"bomb"}}, Encounters()[0].Enemies)
 	sameOrder := func() (same int) {
 		for seed := range uint64(20) {
 			if slices.Equal(f.Imagine(seed).Draw, f.Draw) {
@@ -38,8 +38,8 @@ func TestImagineOnlyKnowsWhatYouDo(t *testing.T) {
 }
 
 func TestImagineDoesntKnowTheBag(t *testing.T) {
-	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck,
-		Satchel: slices.Concat(StartingSatchel, StartingSatchel), Enemies: Encounters[0].Enemies})
+	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck(),
+		Satchel: slices.Concat(StartingSatchel, StartingSatchel)}, Encounters()[0].Enemies)
 	same := 0
 	for seed := range uint64(20) {
 		g := f.Imagine(seed)

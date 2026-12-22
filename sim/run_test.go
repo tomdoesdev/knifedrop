@@ -9,12 +9,12 @@ import (
 
 // weakRun can be won by playing at random, so every part of a run gets reached.
 func weakRun(n int) RunSetup {
-	who := Adventurers[n%len(Adventurers)]
+	who := Adventurers()[n%len(Adventurers())]
 	s := RunSetup{
-		Adventurer: who.ID, Gear: Outfit(Weapons[n/2%2], Offhands[n/4%2]), Satchel: StartingSatchel,
+		Adventurer: who.ID, Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Satchel: StartingSatchel,
 		Belt: who.Belt, Baggage: StartingRations, IdolAfter: 2, Health: StartingHealth, Attention: n % 60,
 	}
-	for _, e := range Encounters {
+	for _, e := range Encounters() {
 		enemies := slices.Clone(e.Enemies)
 		for i := range enemies {
 			enemies[i].Health = 1 + n%5
@@ -84,8 +84,7 @@ func TestRandomRuns(t *testing.T) {
 func TestFightsDontDependOnTheLastOne(t *testing.T) {
 	var hands [][]Card
 	for wait := range 3 {
-		r, _ := NewRun(7, RunSetup{Health: StartingHealth, Deck: StartingDeck,
-			Fights: [][]Enemy{Encounters[0].Enemies, Encounters[1].Enemies}})
+		r, _ := NewRun(7, RunSetup{Setup: Setup{Health: StartingHealth, Deck: StartingDeck()}, Fights: [][]Enemy{Encounters()[0].Enemies, Encounters()[1].Enemies}})
 		for range wait {
 			r.Apply(Command{Kind: EndTurn})
 		}
@@ -103,7 +102,7 @@ func TestFightsDontDependOnTheLastOne(t *testing.T) {
 		}
 		hands = append(hands, r.Fight.Hand)
 	}
-	first, _ := NewRun(7, RunSetup{Health: StartingHealth, Deck: StartingDeck, Fights: [][]Enemy{Encounters[1].Enemies}})
+	first, _ := NewRun(7, RunSetup{Setup: Setup{Health: StartingHealth, Deck: StartingDeck()}, Fights: [][]Enemy{Encounters()[1].Enemies}})
 	if slices.Equal(first.Fight.Hand, hands[0]) {
 		t.Error("the first and second fights are shuffled the same way")
 	}
@@ -114,7 +113,7 @@ func TestFightsDontDependOnTheLastOne(t *testing.T) {
 
 // Once a fight gives your things back, they mustn't be counted there as well.
 func TestWeightAfterTheLastFight(t *testing.T) {
-	r, _ := NewRun(1, RunSetup{Health: 50, Deck: StartingDeck, Belt: []CardID{"hook"}, Baggage: []CardID{Idol}, Fights: [][]Enemy{Encounters[0].Enemies}})
+	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: StartingDeck(), Belt: []CardID{"hook"}, Baggage: []CardID{Idol}}, Fights: [][]Enemy{Encounters()[0].Enemies}})
 	before := r.Weight()
 	mustApply(t, r.Fight, Command{Kind: UseBelt, Target: Square{0, 2}})
 	for i := range r.Fight.Enemies {

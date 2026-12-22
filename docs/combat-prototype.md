@@ -26,10 +26,6 @@ The project uses **mise** for its tools and tasks. This goes in `mise.toml`:
 [tools]
 go = "1.27.4"
 
-[tasks.play]
-description = "Play the prototype in the terminal"
-run = "go run ./cmd/text"
-
 [tasks.headless]
 description = "Run fights from JSON Lines files, or everything in scenarios/"
 run = "go run ./cmd/headless"
@@ -51,18 +47,34 @@ description = "Vet and test before calling anything done"
 run = ["go vet ./...", "go test ./..."]
 ```
 
-Then `mise trust`, `mise install`, and `mise run play`.
+Then `mise trust`, `mise install`, and `mise run web`.
 
 | Folder | What's in it |
 |---|---|
 | `sim/` | All the rules. Imports nothing about screens or input |
 | `headless/`, `cmd/headless/` | Runs fights from files and checks how they went, and saves the ones you play. See "Headless first" in [Tech](tech.md) |
 | `scenarios/` | The fights we use as tests |
-| `cmd/text/` | The terminal version, for trying things by hand until the web page works |
 | `cmd/web/` | A simple web page for playing with the mouse |
 | `bot/`, `cmd/bot/` | Plays many runs and prints a report |
 
 The only dependency is gopher-lua, which runs the [content](content.md).
+
+### Where the rules are
+
+Everything in `sim/` is one package, because cards change fights and fights look up cards. The files split it up:
+
+| To change | Look in |
+|---|---|
+| What happens in a turn, and in what order | `fight.go` |
+| Playing and clearing cards, costs, and overexerting | `playing.go` |
+| What cards can do to a fight, such as damage, block, and pushing | `actions.go` |
+| Enemies and their turns, and who's in each fight | `enemies.go`, `enemy_turns.go`, `encounters.go` |
+| Auras: what they are, and who has them | `auras.go`, `grants.go` |
+| Items, gear, and weight | `items.go`, `gear.go`, `weight.go` |
+| You, between fights: the run, resting, and saving | `person.go`, `run.go`, `save.go` |
+| What the player reads | `wording.go`, and the names and text in `content/` |
+| How the Lua files are read | `content.go`, then `content_cards.go`, `content_auras.go`, and `content_people.go` |
+| What a script can see and do | `scripts_game.go`, and `scripts.go` for how they run |
 
 **Why a web page:** the browser already handles text, hovering, and clicking, so we can spend the time on the rules. It's only for the prototype, and doesn't decide anything about the real game's engine.
 
@@ -316,7 +328,7 @@ Each step ends with something you can play or check. Don't start the next one un
 
 | Step | Build | Done when |
 |---|---|---|
-| **1. One fight** (built) | Git, mise, the card piles, playing cards, block, one Skeleton, the terminal version, and the headless runner | You can win or lose against a Skeleton |
+| **1. One fight** (built) | Git, mise, the card piles, playing cards, block, one Skeleton, and the headless runner | You can win or lose against a Skeleton |
 | **2. Exertion** (built) | The bar, overexerting, winded turns, enemy damage going up, and clearing Fumble and Daze | Headless fights cover every rule about the bar |
 | **3. The page** (built) | The fight so far on a simple web page, with cards you can hover over and click | You can play a whole fight with the mouse, and going all out feels powerful and risky |
 | **4. Rows** (built) | The grid, reach costs, pushing, all four enemies and their plans, both weapons and offhands, and a choice of fights | Who you attack first is a real question |
@@ -337,7 +349,7 @@ One plain web page, in the spirit of **Caves of Qud**: a dark background, monosp
 
 **How it works:** a small Go program serves the page to your own computer only. The page sends a command, and gets back what happened and how the fight stands now. **It never works out a rule itself,** so throwing it away later loses nothing. Use one HTML file with plain JavaScript, and no framework or build step.
 
-Once it works, the terminal version stops growing. Headless fights cover testing, and the page covers playing, so nothing has to be built twice.
+Headless fights cover testing, and the page covers playing.
 
 This is roughly what it needs to show by the end:
 
@@ -356,7 +368,7 @@ Hand     1 Slash 2   2 Block 2    3 Fumble          4 Brace 1      5 Lunge 2
 Quick action ready
 ```
 
-Always show the full cost, including reach, before a card is played. Until the page exists, the terminal version reads short commands, such as `play 2 a1` and `end`.
+Always show the full cost, including reach, before a card is played.
 
 ## Tests worth writing
 

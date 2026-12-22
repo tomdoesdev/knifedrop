@@ -1,10 +1,6 @@
 [tools]
 go = "1.27.4"
 
-[tasks.play]
-description = "Play the prototype in the terminal"
-run = "go run ./cmd/text"
-
 [tasks.web]
 description = "Play the prototype in your browser"
 run = "go run ./cmd/web"

@@ -1,0 +1,191 @@
+package sim
+
+import (
+	"fmt"
+	"strings"
+)
+
+// String describes the event to the player.
+func (e Event) String() string {
+	switch e.Kind {
+	case TurnStarted:
+		return fmt.Sprintf("Round %d.", e.Amount)
+	case CardPlayed:
+		return fmt.Sprintf("You play %s.", e.Name)
+	case CardCleared:
+		return fmt.Sprintf("You clear the %s.", e.Name)
+	case Overexerted:
+		return "You overexert yourself! Enemies will hit harder for the rest of the fight."
+	case BlockGained:
+		return fmt.Sprintf("You gain %d block.", e.Amount)
+	case EnemyHurt:
+		return fmt.Sprintf("The %s takes %d damage.", e.Name, e.Amount)
+	case EnemyDied:
+		return fmt.Sprintf("The %s dies.", e.Name)
+	case EnemyPushed:
+		return fmt.Sprintf("The %s is pushed to %s.", e.Name, e.Target)
+	case EnemyDragged:
+		return fmt.Sprintf("The %s is dragged to %s.", e.Name, e.Target)
+	case AuraGained:
+		if e.Amount > 1 {
+			return fmt.Sprintf("%s %s (%d).", e.who("is"), strings.ToLower(e.Text), e.Amount)
+		}
+		return fmt.Sprintf("%s %s.", e.who("is"), strings.ToLower(e.Text))
+	case AuraEnded:
+		return fmt.Sprintf("%s no longer %s.", e.who("is"), strings.ToLower(e.Text))
+	case AuraRefused:
+		return fmt.Sprintf("%s safe from %s.", e.who("is"), strings.ToLower(e.Text))
+	case AuraHurt:
+		return fmt.Sprintf("%s %d damage from %s.", e.who("takes"), e.Amount, strings.ToLower(e.Text))
+	case EnemyLostTurn:
+		return fmt.Sprintf("The %s is %s, and loses its turn.", e.Name, strings.ToLower(e.Text))
+	case ItemUsed:
+		return fmt.Sprintf("You use the %s.", e.Name)
+	case ItemTaken:
+		return fmt.Sprintf("You take the %s. It's on top of your draw pile.", e.Name)
+	case ItemApplied:
+		return fmt.Sprintf("It's on your %s for the rest of the fight.", e.Text)
+	case ItemDropped:
+		return fmt.Sprintf("You drop the %s.", e.Name)
+	case Rummaged:
+		return "You rummage through your satchel."
+	case PipsFreed:
+		return fmt.Sprintf("You're carrying less, which frees %d of the bar.", e.Amount)
+	case NoiseMade:
+		if e.Text != "" {
+			return fmt.Sprintf("%s %s: +%d attention.", e.who("is"), strings.ToLower(e.Text), e.Amount)
+		}
+		return fmt.Sprintf("You make some noise: +%d attention.", e.Amount)
+	case Healed:
+		return fmt.Sprintf("You heal %d.", e.Amount)
+	case ExertionLowered:
+		return fmt.Sprintf("Your exertion drops by %d.", e.Amount)
+	case AbilityUsed:
+		return fmt.Sprintf("You use %s.", e.Name)
+	case ItemSnatched:
+		return fmt.Sprintf("You take the %s without a sound. It's in your hand.", e.Name)
+	case FightStarted:
+		return fmt.Sprintf("Fight %d.", e.Amount)
+	case Ambushed:
+		return fmt.Sprintf("The noise has drawn a %s, at %s.", e.Name, e.Target)
+	case ItemFound:
+		return fmt.Sprintf("You find a %s.", e.Name)
+	case FatigueGained:
+		return fmt.Sprintf("You pushed yourself too hard: +%d Fatigue.", e.Amount)
+	case FatigueCleared:
+		return fmt.Sprintf("You shake off some Fatigue. You can heal up to %d again.", e.Amount)
+	case Rested:
+		return "You stop to rest."
+	case IdolFound:
+		return "Among the bones, there's a golden idol."
+	case IdolTaken:
+		return "You take the golden idol. It's very heavy."
+	case Hunted:
+		return "The whole dungeon has heard you. The Keeper is here."
+	case RunEnded:
+		if e.Name == string(Won) {
+			return "You made it out."
+		}
+		return fmt.Sprintf("Your run ends in fight %d.", e.Amount)
+	case PlayedAgain:
+		return fmt.Sprintf("You give it everything, and %s happens again.", e.Name)
+	case BreathKept:
+		return "The kill steadies you. You keep your breath."
+	case EnemyJoined:
+		return fmt.Sprintf("The %s joins the fight, at %s.", e.Name, e.Target)
+	case EnemyHealed:
+		return fmt.Sprintf("The %s heals %d.", e.Name, e.Amount)
+	case EnemyMoved:
+		return fmt.Sprintf("The %s moves to %s.", e.Name, e.Target)
+	case EnemyWaited:
+		return fmt.Sprintf("The %s has nowhere to go, and waits.", e.Name)
+	case EnemyPrepared:
+		return fmt.Sprintf("The %s %s.", e.Name, e.Text)
+	case PlayerAttacked:
+		return fmt.Sprintf("The %s attacks: you take %d damage and block %d.", e.Name, e.Amount, e.Blocked)
+	case CardAdded:
+		return fmt.Sprintf("A %s goes into your discard pile.", e.Name)
+	case Reshuffled:
+		return "You shuffle your discard pile into your draw pile."
+	case FightEnded:
+		if e.Name == string(Won) {
+			return fmt.Sprintf("You won in round %d.", e.Amount)
+		}
+		return fmt.Sprintf("You died in round %d.", e.Amount)
+	}
+	return fmt.Sprintf("Unknown event %d.", e.Kind)
+}
+
+// who starts a sentence about an enemy, or about you.
+func (e Event) who(verb string) string {
+	if e.Name != "" {
+		return fmt.Sprintf("The %s %s", e.Name, verb)
+	}
+	return "You " + map[string]string{"is": "are", "takes": "take"}[verb]
+}
+
+// Plan describes what an enemy will do when you end your turn.
+func (f *Fight) Plan(e Enemy) string {
+	m := e.Next()
+	a, loses := f.losesTurn(e)
+	switch {
+	case loses:
+		return strings.ToLower(a.Name) + ", loses its turn"
+	case m.advance:
+		return "moves to the front"
+	}
+	stacks := ""
+	if m.stacks > 1 {
+		stacks = fmt.Sprintf("%d ", m.stacks)
+	}
+	if m.Prepares != "" {
+		var does []string
+		if m.aura != "" {
+			does = append(does, "others are "+stacks+strings.ToLower(m.aura.Kind().Name))
+		}
+		if m.text != "" {
+			does = append(does, m.text)
+		}
+		return strings.TrimSuffix(m.Prepares+": "+strings.Join(does, ", "), ": ")
+	}
+	plan := fmt.Sprintf("hits for %d", f.damageFrom(e, m))
+	if m.aura != "" {
+		plan += " + " + stacks + m.aura.Kind().Name
+	}
+	if m.Card != "" {
+		plan += " + " + m.Card.Kind().Name
+	}
+	if m.text != "" {
+		plan += ", " + m.text
+	}
+	if m.Retreat {
+		plan += ", then slips back"
+	}
+	return plan
+}
+
+// named is for whatever gives it out. Once someone has it, the time left
+// matters more.
+func (a Aura) named(stacks int) string {
+	name := strings.ToLower(a.Name)
+	if stacks > 1 {
+		name = fmt.Sprintf("%d %s", stacks, name)
+	}
+	if a.Lasts == 1 {
+		name += " for a turn"
+	} else if a.Lasts > 1 {
+		name += fmt.Sprintf(" for %d turns", a.Lasts)
+	}
+	return fmt.Sprintf("%s (%s)", name, a.Text)
+}
+
+// clearCost explains what it takes to clear a negative card.
+func (c CardKind) clearCost() error {
+	switch {
+	case c.clearAttacks > 0:
+		return fmt.Errorf("clearing a %s means discarding attack cards costing %d or more in total", c.Name, c.clearAttacks)
+	case c.clearCards == 1:
+		return fmt.Errorf("clearing a %s means discarding one other card", c.Name)
+	}
+	return fmt.Errorf("clearing a %s means discarding %d other cards", c.Name, c.clearCards)
+}

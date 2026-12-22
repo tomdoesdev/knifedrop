@@ -1,10 +1,5 @@
 package sim
 
-import (
-	"fmt"
-	"strings"
-)
-
 type EventKind int
 
 const (
@@ -73,126 +68,16 @@ type Event struct {
 	Text    string
 }
 
-// who starts a sentence about an enemy, or about you.
-func (e Event) who(verb string) string {
-	if e.Name != "" {
-		return fmt.Sprintf("The %s %s", e.Name, verb)
-	}
-	return "You " + map[string]string{"is": "are", "takes": "take"}[verb]
-}
-
-// String describes the event to the player.
-func (e Event) String() string {
-	switch e.Kind {
-	case TurnStarted:
-		return fmt.Sprintf("Round %d.", e.Amount)
-	case CardPlayed:
-		return fmt.Sprintf("You play %s.", e.Name)
-	case CardCleared:
-		return fmt.Sprintf("You clear the %s.", e.Name)
-	case Overexerted:
-		return "You overexert yourself! Enemies will hit harder for the rest of the fight."
-	case BlockGained:
-		return fmt.Sprintf("You gain %d block.", e.Amount)
-	case EnemyHurt:
-		return fmt.Sprintf("The %s takes %d damage.", e.Name, e.Amount)
-	case EnemyDied:
-		return fmt.Sprintf("The %s dies.", e.Name)
-	case EnemyPushed:
-		return fmt.Sprintf("The %s is pushed to %s.", e.Name, e.Target)
-	case EnemyDragged:
-		return fmt.Sprintf("The %s is dragged to %s.", e.Name, e.Target)
-	case AuraGained:
-		if e.Amount > 1 {
-			return fmt.Sprintf("%s %s (%d).", e.who("is"), strings.ToLower(e.Text), e.Amount)
-		}
-		return fmt.Sprintf("%s %s.", e.who("is"), strings.ToLower(e.Text))
-	case AuraEnded:
-		return fmt.Sprintf("%s no longer %s.", e.who("is"), strings.ToLower(e.Text))
-	case AuraRefused:
-		return fmt.Sprintf("%s safe from %s.", e.who("is"), strings.ToLower(e.Text))
-	case AuraHurt:
-		return fmt.Sprintf("%s %d damage from %s.", e.who("takes"), e.Amount, strings.ToLower(e.Text))
-	case EnemyLostTurn:
-		return fmt.Sprintf("The %s is %s, and loses its turn.", e.Name, strings.ToLower(e.Text))
-	case ItemUsed:
-		return fmt.Sprintf("You use the %s.", e.Name)
-	case ItemTaken:
-		return fmt.Sprintf("You take the %s. It's on top of your draw pile.", e.Name)
-	case ItemApplied:
-		return fmt.Sprintf("It's on your %s for the rest of the fight.", e.Text)
-	case ItemDropped:
-		return fmt.Sprintf("You drop the %s.", e.Name)
-	case Rummaged:
-		return "You rummage through your satchel."
-	case PipsFreed:
-		return fmt.Sprintf("You're carrying less, which frees %d of the bar.", e.Amount)
-	case NoiseMade:
-		if e.Text != "" {
-			return fmt.Sprintf("%s %s: +%d attention.", e.who("is"), strings.ToLower(e.Text), e.Amount)
-		}
-		return fmt.Sprintf("You make some noise: +%d attention.", e.Amount)
-	case Healed:
-		return fmt.Sprintf("You heal %d.", e.Amount)
-	case ExertionLowered:
-		return fmt.Sprintf("Your exertion drops by %d.", e.Amount)
-	case AbilityUsed:
-		return fmt.Sprintf("You use %s.", e.Name)
-	case ItemSnatched:
-		return fmt.Sprintf("You take the %s without a sound. It's in your hand.", e.Name)
-	case FightStarted:
-		return fmt.Sprintf("Fight %d.", e.Amount)
-	case Ambushed:
-		return fmt.Sprintf("The noise has drawn a %s, at %s.", e.Name, e.Target)
-	case ItemFound:
-		return fmt.Sprintf("You find a %s.", e.Name)
-	case FatigueGained:
-		return fmt.Sprintf("You pushed yourself too hard: +%d Fatigue.", e.Amount)
-	case FatigueCleared:
-		return fmt.Sprintf("You shake off some Fatigue. You can heal up to %d again.", e.Amount)
-	case Rested:
-		return "You stop to rest."
-	case IdolFound:
-		return "Among the bones, there's a golden idol."
-	case IdolTaken:
-		return "You take the golden idol. It's very heavy."
-	case Hunted:
-		return "The whole dungeon has heard you. The Keeper is here."
-	case RunEnded:
-		if e.Name == string(Won) {
-			return "You made it out."
-		}
-		return fmt.Sprintf("Your run ends in fight %d.", e.Amount)
-	case PlayedAgain:
-		return fmt.Sprintf("You give it everything, and %s happens again.", e.Name)
-	case BreathKept:
-		return "The kill steadies you. You keep your breath."
-	case EnemyJoined:
-		return fmt.Sprintf("The %s joins the fight, at %s.", e.Name, e.Target)
-	case EnemyHealed:
-		return fmt.Sprintf("The %s heals %d.", e.Name, e.Amount)
-	case EnemyMoved:
-		return fmt.Sprintf("The %s moves to %s.", e.Name, e.Target)
-	case EnemyWaited:
-		return fmt.Sprintf("The %s has nowhere to go, and waits.", e.Name)
-	case EnemyPrepared:
-		return fmt.Sprintf("The %s %s.", e.Name, e.Text)
-	case PlayerAttacked:
-		return fmt.Sprintf("The %s attacks: you take %d damage and block %d.", e.Name, e.Amount, e.Blocked)
-	case CardAdded:
-		return fmt.Sprintf("A %s goes into your discard pile.", e.Name)
-	case Reshuffled:
-		return "You shuffle your discard pile into your draw pile."
-	case FightEnded:
-		if e.Name == string(Won) {
-			return fmt.Sprintf("You won in round %d.", e.Amount)
-		}
-		return fmt.Sprintf("You died in round %d.", e.Amount)
-	}
-	return fmt.Sprintf("Unknown event %d.", e.Kind)
-}
+// cardEvent is something that happened to a card or item.
+func cardEvent(kind EventKind, c Card) Event { return Event{Kind: kind, Card: c, Name: c.Kind().Name} }
 
 func (f *Fight) emit(e Event) { f.events = append(f.events, e) }
+
+// tell adds an event about someone, and fills in who they are.
+func (f *Fight) tell(who Subject, e Event) {
+	e.Who, e.Name = who, f.nameOf(who)
+	f.emit(e)
+}
 
 func (f *Fight) takeEvents() []Event {
 	events := f.events

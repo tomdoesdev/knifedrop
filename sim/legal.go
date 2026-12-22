@@ -1,6 +1,8 @@
 package sim
 
-import "slices"
+import (
+	"slices"
+)
 
 // Legal lists the commands you could give right now, for tests and bots.
 // Clearing a card only offers giving up one or two others, which is enough for

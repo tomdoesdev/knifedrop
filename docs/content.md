@@ -81,7 +81,7 @@ Effects always happen in this order: damage, push, block, heal, recover, draw, a
 
 ### What a script can do
 
-`game:damage(target, n)`, `game:damage_row(target, n)`, `game:push(target)`, `game:drag(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, `game:mend(who, n)`, `game:add_card(id)`, and `game:snatch_next_item()`, which is Pip's ability. `mend` heals anyone, up to their usual health. `add_card` puts a negative card in your discard pile until the fight ends. `who` is `target` or `game.you`, and `n` is 1 if left out for `grant` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/content.go`.
+`game:damage(target, n)`, `game:damage_row(target, n)`, `game:push(target)`, `game:drag(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, `game:mend(who, n)`, `game:add_card(id)`, and `game:snatch_next_item()`, which is Pip's ability. `mend` heals anyone, up to their usual health. `add_card` puts a negative card in your discard pile until the fight ends. `who` is `target` or `game.you`, and `n` is 1 if left out for `grant` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/scripts_game.go`.
 
 ## Adventurers
 
@@ -204,7 +204,7 @@ Effects happen in the order they're written in the file.
 
 `before_applied`, `on_applied`, `on_turn`, `before_removed`, and `after_removed`. [Auras](auras.md#when-things-can-react) explains when each one happens.
 
-**A hook can be a word or a script.** The words are `"damage"` and `"attention"`, and they use the effect's strength. To add another, put it in `deeds` in `sim/auras.go`.
+**A hook can be a word or a script.** The words are `"damage"` and `"attention"`, and they use the effect's strength. To add another, put it in `deeds` in `sim/grants.go`.
 
 ```lua
 effect {

@@ -1,6 +1,8 @@
 package sim
 
-import "fmt"
+import (
+	"fmt"
+)
 
 type EnemyID string
 
@@ -42,77 +44,16 @@ type enemyKind struct {
 	choose     func(*Fight, Enemy) int // picks a step from the plan, instead of repeating it
 }
 
-var enemyKinds map[EnemyID]enemyKind // from sim/content/enemies.lua
-
-// join adds an enemy to the fight, and decides where in its plan it starts.
-func (f *Fight) join(e Enemy) Subject {
-	f.joined++
-	e.num = f.joined
-	if k := e.kind(); k.choose != nil {
-		e.unsure = !e.stepSet
-	} else if !k.fixedStart {
-		// Rolled even if it isn't needed, so choosing a step changes nothing else.
-		if step := f.rng.IntN(len(k.plan)); !e.stepSet {
-			e.step = step
-		}
-	}
-	f.Enemies = append(f.Enemies, e)
-	return e.num
-}
-
-// summon brings someone new into the fight, if there's room. It's only for
-// enemies on their own turn, so the newcomer waits for the next one, and you get
-// to see its plan first.
-func (f *Fight) summon(id EnemyID) bool {
-	at, free := freeSquare(f.Enemies)
-	if !free {
-		return false
-	}
-	e := NewEnemy(id, at)
-	f.emit(Event{Kind: EnemyJoined, Who: f.join(e), Name: e.Name(), Target: at})
-	return true
-}
-
-// mend heals anyone, up to their usual health.
-func (f *Fight) mend(who Subject, n int) {
-	if who == You {
-		f.heal(n)
-		return
-	}
-	i := f.enemyNumbered(who)
-	if i < 0 {
-		return
-	}
-	e := &f.Enemies[i]
-	if n = min(n, e.MaxHealth()-e.Health); n > 0 {
-		e.Health += n
-		f.emit(Event{Kind: EnemyHealed, Who: who, Name: e.Name(), Amount: n})
-	}
-}
-
-// slip puts a negative card in your discard pile, until the fight ends.
-func (f *Fight) slip(id CardID) {
-	card := f.newCard(id)
-	f.Discard = append(f.Discard, card)
-	f.emit(Event{Kind: CardAdded, Card: card, Name: card.Kind().Name})
-}
-
 func NewEnemy(id EnemyID, at Square) Enemy {
 	e := Enemy{ID: id, At: at}
 	e.Health = e.kind().health
 	return e
 }
 
-func (e Enemy) kind() enemyKind {
-	k, ok := enemyKinds[e.ID]
-	if !ok {
-		panic("no such enemy: " + string(e.ID))
-	}
-	return k
-}
+func (e Enemy) kind() enemyKind { return lookup(loaded.enemies, e.ID, "enemy") }
 
 // Known says whether there's an enemy with this ID.
-func (id EnemyID) Known() bool { _, ok := enemyKinds[id]; return ok }
+func (id EnemyID) Known() bool { _, ok := loaded.enemies[id]; return ok }
 
 // SetStep picks what the enemy does next, counting its plan from 1.
 func (e *Enemy) SetStep(n int) error {
@@ -148,49 +89,5 @@ func (e *Enemy) useStep() {
 		e.unsure = true
 	} else {
 		e.step = (e.step + 1) % len(k.plan)
-	}
-}
-
-// Rethink is for when a fight has been changed by hand, after its enemies had
-// already chosen.
-func (f *Fight) Rethink() {
-	for i := range f.Enemies {
-		if e := &f.Enemies[i]; e.kind().choose != nil && !e.stepSet && !e.acted {
-			e.unsure = true
-		}
-	}
-	f.enemiesChoose()
-}
-
-// enemiesChoose happens once, as your turn starts. Their plans then stay the
-// same until they act.
-func (f *Fight) enemiesChoose() {
-	for i := range f.Enemies {
-		if e := &f.Enemies[i]; e.unsure {
-			e.step, e.unsure = e.kind().choose(f, *e), false
-		}
-	}
-}
-
-// Encounter is a set of enemies to fight.
-type Encounter struct {
-	Name    string
-	Enemies []Enemy
-}
-
-var (
-	Practice   Encounter   // one enemy, to learn with
-	Encounters []Encounter // the fights in a run, in order
-)
-
-func makeEncounters() {
-	Practice = Encounter{"Practice", []Enemy{NewEnemy("skeleton", Square{0, 0})}}
-
-	Encounters = []Encounter{
-		{"Fight 1", []Enemy{NewEnemy("skeleton", Square{0, 0}), NewEnemy("archer", Square{0, 2})}},
-		{"Fight 2", []Enemy{NewEnemy("skeleton", Square{0, 0}), NewEnemy(Cutthroat, Square{0, 2}), NewEnemy("archer", Square{1, 2})}},
-		{"Fight 3", []Enemy{NewEnemy("skeleton", Square{0, 0}), NewEnemy("skeleton", Square{1, 0}), NewEnemy(Cutthroat, Square{0, 2})}},
-		{"Fight 4", []Enemy{NewEnemy("skeleton", Square{0, 0}), NewEnemy("skeleton", Square{1, 0}), NewEnemy("archer", Square{0, 2}), NewEnemy(Cutthroat, Square{1, 2})}},
-		{"Fight 5", []Enemy{NewEnemy("ogre", Square{0, 0}), NewEnemy("skeleton", Square{1, 0}), NewEnemy("archer", Square{0, 2})}},
 	}
 }

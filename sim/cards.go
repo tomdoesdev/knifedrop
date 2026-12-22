@@ -1,11 +1,5 @@
 package sim
 
-import (
-	"fmt"
-	"io/fs"
-	"slices"
-)
-
 // CardID names a kind of card, such as "slash".
 type CardID string
 
@@ -67,95 +61,8 @@ func (c CardKind) Negative() bool { return c.clearCards+c.clearAttacks > 0 }
 // attack says whether this is a gear card you aim at an enemy.
 func (c CardKind) attack() bool { return c.Targeted && !c.Item() }
 
-var (
-	cards map[CardID]CardKind
-	gear  []GearKind
-
-	Weapons, Offhands            []GearKind
-	leatherArmour, duellistsRing GearKind
-	StartingDeck                 []CardID
-)
-
-// The content is built in, so a mistake in it stops the game from starting.
-func init() {
-	files, err := fs.Sub(contentFiles, "content")
-	if err != nil {
-		panic(err)
-	}
-	lib, err := loadLibrary(files)
-	if err != nil {
-		panic(fmt.Sprintf("sim/content: %v", err))
-	}
-	cards, gear, auras, effects = lib.cards, lib.gear, lib.auras, lib.effects
-	for _, id := range slices.Concat([]CardID{Potion, Ration, Idol}, StartingSatchel) {
-		id.Kind() // the rules need these to exist
-	}
-	Overexertion.Aura()
-	in := func(s Slot) (found []GearKind) {
-		for _, g := range gear {
-			if g.Slot == s {
-				found = append(found, g)
-			}
-		}
-		return found
-	}
-	Weapons, Offhands = in(Weapon), in(Offhand)
-	leatherArmour, duellistsRing = in(Armour)[0], in(Charm)[0]
-	StartingDeck = Deck(Weapons[0], Offhands[0])
-	Adventurers, enemyKinds = lib.adventurers, lib.enemies
-	makeEncounters()
-}
-
-// Kind looks up a card's definition. Every ID in play must be in the table.
-func (id CardID) Kind() CardKind {
-	c, ok := cards[id]
-	if !ok {
-		panic("no such card: " + string(id))
-	}
-	return c
-}
+// Kind looks up a card's definition.
+func (id CardID) Kind() CardKind { return lookup(loaded.cards, id, "card") }
 
 // Known says whether there's a card with this ID.
-func (id CardID) Known() bool { _, ok := cards[id]; return ok }
-
-// Gear is one particular thing you equip, and the cards it puts in your deck.
-// They belong to it, so changing them doesn't change any other gear.
-type Gear struct {
-	ID    string `json:"id,omitempty"` // empty for cards that aren't on any gear
-	Num   int    `json:"num,omitempty"`
-	Slot  Slot   `json:"slot,omitempty"`
-	Cards []Card `json:"cards"`
-}
-
-// GearKind is what gear is like when you find it.
-type GearKind struct {
-	ID    string
-	Name  string
-	Slot  Slot
-	Cards []CardID
-}
-
-const StartingHealth = 50
-
-// Outfit is everything you wear. Everyone has the same armour and charm.
-func Outfit(weapon, offhand GearKind) []GearKind {
-	return []GearKind{weapon, offhand, leatherArmour, duellistsRing}
-}
-
-// Deck is every card you start a fight with.
-func Deck(weapon, offhand GearKind) []CardID {
-	var deck []CardID
-	for _, g := range Outfit(weapon, offhand) {
-		deck = append(deck, g.Cards...)
-	}
-	return deck
-}
-
-// FindGear looks up any gear by its ID.
-func FindGear(id string) (GearKind, bool) {
-	i := slices.IndexFunc(gear, func(g GearKind) bool { return g.ID == id })
-	if i < 0 {
-		return GearKind{}, false
-	}
-	return gear[i], true
-}
+func (id CardID) Known() bool { _, ok := loaded.cards[id]; return ok }

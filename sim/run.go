@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"errors"
 	"math/rand/v2"
 	"slices"
@@ -45,32 +46,18 @@ type Run struct {
 	before    *Save // how things stood just before this fight
 }
 
-// RunSetup is who you play as, what you bring, and who you'll fight.
+// RunSetup is who you are, what you bring, and who you'll fight.
 type RunSetup struct {
-	Adventurer AdventurerID
-	Gear       []GearKind
-	Deck       []CardID // cards that aren't on any gear
-	Satchel    []CardID
-	Belt       []CardID
-	Baggage    []CardID
-	Fights     [][]Enemy
-	IdolAfter  int // which fight the idol is found after, or 0 for never
-
-	Health    int
-	Fatigue   int
-	Attention int
+	Setup
+	Fights    [][]Enemy
+	IdolAfter int // which fight the idol is found after, or 0 for never
 }
 
 // NewRun starts the first fight. The same seed, setup, and commands always give
 // the same run.
 func NewRun(seed uint64, s RunSetup) (*Run, []Event) {
-	r := &Run{
-		Outcome: Ongoing, seed: seed, fights: s.Fights, idolAfter: s.IdolAfter,
-		Person: newPerson(Setup{
-			Adventurer: s.Adventurer, Health: s.Health, MaxHealth: StartingHealth, Fatigue: s.Fatigue, Attention: s.Attention,
-			Gear: s.Gear, Deck: s.Deck, Satchel: s.Satchel, Belt: s.Belt, Baggage: s.Baggage,
-		}),
-	}
+	s.MaxHealth = cmp.Or(s.MaxHealth, StartingHealth)
+	r := &Run{Person: newPerson(s.Setup), Outcome: Ongoing, seed: seed, fights: s.Fights, idolAfter: s.IdolAfter}
 	r.nextFight()
 	return r, r.takeEvents()
 }
@@ -155,7 +142,7 @@ func (r *Run) Check(c Command) error {
 		return ErrRunOver
 	case !r.Between():
 		return ErrInFight
-	case (c.Kind == EatToHeal || c.Kind == EatForFatigue) && find(r.Baggage, Ration) < 0:
+	case (c.Kind == EatToHeal || c.Kind == EatForFatigue) && indexOf(r.Baggage, Ration) < 0:
 		return ErrNoRations
 	case c.Kind == EatToHeal && r.Health >= r.MaxHealth():
 		return ErrFullHealth
@@ -179,13 +166,12 @@ func (r *Run) Legal() []Command {
 // eat uses up a ration. The first one after a fight means stopping to rest,
 // which is when you're noticed.
 func (r *Run) eat(why CommandKind) {
-	i := find(r.Baggage, Ration)
-	r.Baggage = slices.Delete(r.Baggage, i, i+1)
+	takeOut(&r.Baggage, indexOf(r.Baggage, Ration))
 	if !r.Rested {
 		r.Rested = true
 		r.emit(Event{Kind: Rested})
 		for _, id := range r.rest() {
-			r.emit(Event{Kind: AuraEnded, Text: id.Aura().Name})
+			r.emit(Event{Kind: AuraEnded, Text: id.Kind().Name})
 		}
 		r.makeNoise(RestNoise)
 	}
@@ -234,20 +220,6 @@ func (r *Run) fightSeed() uint64 {
 	return rand.New(rand.NewPCG(r.seed, uint64(r.Number))).Uint64()
 }
 
-// freeSquare fills the back row first, then the middle, from the left. There
-// might not be one.
-func freeSquare(enemies []Enemy) (at Square, ok bool) {
-	for row := GridSize - 1; row >= 0; row-- {
-		for col := range GridSize {
-			at := Square{col, row}
-			if !slices.ContainsFunc(enemies, func(e Enemy) bool { return e.At == at }) {
-				return at, true
-			}
-		}
-	}
-	return Square{}, false
-}
-
 // catchUp sees whether what happened in the fight changes anything for the run.
 func (r *Run) catchUp() {
 	switch r.Fight.Outcome {
@@ -263,7 +235,7 @@ func (r *Run) catchUp() {
 	for range r.Ambush {
 		found := r.newCard(Potion)
 		r.Pack = append(r.Pack, found)
-		r.emit(Event{Kind: ItemFound, Card: found, Name: found.Kind().Name})
+		r.emit(cardEvent(ItemFound, found))
 	}
 	r.tire()
 	switch {

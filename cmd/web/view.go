@@ -1,0 +1,338 @@
+package main
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"knifedrop/headless"
+	"knifedrop/sim"
+)
+
+// view is everything the page needs to draw the fight.
+type view struct {
+	Seed      uint64      `json:"seed"`
+	File      string      `json:"file"`
+	Over      bool        `json:"over"`   // nothing more to do in this fight
+	Ending    string      `json:"ending"` // how the run ended, if it has
+	Won       bool        `json:"won"`
+	Round     int         `json:"round"`
+	Health    int         `json:"health"`
+	MaxHealth int         `json:"maxHealth"`
+	Block     int         `json:"block"`
+	Exertion  int         `json:"exertion"`
+	BarSize   int         `json:"barSize"`
+	Blocked   int         `json:"blocked"`
+	Winded    bool        `json:"winded"`
+	Auras     []auraView  `json:"auras"` // yours
+	Enemies   []enemyView `json:"enemies"`
+	Hand      []cardView  `json:"hand"`
+	Draw      []string    `json:"draw"` // sorted, so it doesn't give away the order
+	Discard   []string    `json:"discard"`
+	Graveyard []string    `json:"graveyard"`
+	Log       []string    `json:"log"`
+
+	Attention    int                 `json:"attention"`
+	Quick        bool                `json:"quick"` // whether you still have your quick action
+	CanRummage   bool                `json:"canRummage"`
+	RummageNoise int                 `json:"rummageNoise"`
+	Weight       int                 `json:"weight"`
+	Load         int                 `json:"load"`
+	Satchel      []itemView          `json:"satchel"` // on show
+	Bag          int                 `json:"bag"`     // how many aren't
+	Belt         []cardView          `json:"belt"`
+	Baggage      []itemView          `json:"baggage"`
+	Applied      map[sim.Slot]string `json:"applied"`
+
+	Fight       int            `json:"fight"` // which one you're on, from 1
+	FightCount  int            `json:"fightCount"`
+	Between     bool           `json:"between"`
+	Camp        []campChoice   `json:"camp"` // what you can do between fights
+	Fatigue     int            `json:"fatigue"`
+	Exhausted   bool           `json:"exhausted"` // the next fight's Fatigue could kill you
+	NextLevel   int            `json:"nextLevel"` // of attention
+	Ambush      int            `json:"ambush"`    // extra enemies waiting in the next fight
+	Adventurer  sim.Adventurer `json:"adventurer"`
+	CanAbility  bool           `json:"canAbility"`
+	Nimble      bool           `json:"nimble"`      // the next item goes straight to your hand
+	CanContinue bool           `json:"canContinue"` // there's a saved run to go back to
+
+	Choice headless.Choice `json:"choice"` // what this run was started with
+	options
+}
+
+// options is everything you can choose from before a run.
+type options struct {
+	Fights      []option `json:"fights"`
+	Adventurers []option `json:"adventurers"`
+	Weapons     []option `json:"weapons"`
+	Offhands    []option `json:"offhands"`
+}
+
+// campChoice is a button, and the line it sends.
+type campChoice struct {
+	Name string        `json:"name"`
+	Note string        `json:"note"`
+	Line headless.Line `json:"line"`
+}
+
+type option struct {
+	ID   any    `json:"id"`
+	Name string `json:"name"`
+}
+
+type enemyView struct {
+	At        sim.Square `json:"at"`
+	Name      string     `json:"name"`
+	Health    int        `json:"health"`
+	MaxHealth int        `json:"maxHealth"`
+	Plan      string     `json:"plan"`
+	Auras     []auraView `json:"auras"`
+}
+
+type auraView struct {
+	Name   string `json:"name"`
+	Text   string `json:"text"`
+	Stacks int    `json:"stacks"` // 0 if it never stacks
+	Left   int    `json:"left"`   // turns, or 0 for the rest of the fight
+}
+
+type cardView struct {
+	ID         sim.CardID   `json:"id"`
+	Name       string       `json:"name"`
+	Text       string       `json:"text"`
+	Cost       int          `json:"cost"`
+	Negative   bool         `json:"negative"`
+	Targeted   bool         `json:"targeted"`
+	Playable   bool         `json:"playable"`
+	Overexerts bool         `json:"overexerts"` // even with nobody in the way
+	Bonus      int          `json:"bonus"`      // extra damage it would do now
+	Targets    []targetView `json:"targets"`    // the enemies it can be aimed at now
+	Item       bool         `json:"item"`       // uses your quick action instead of exertion
+	Slots      []sim.Slot   `json:"slots"`      // the gear it can be applied to now
+}
+
+type itemView struct {
+	ID     sim.CardID `json:"id"`
+	Name   string     `json:"name"`
+	Text   string     `json:"text"`
+	Noise  int        `json:"noise"`
+	Weight int        `json:"weight"`
+}
+
+type targetView struct {
+	At         sim.Square `json:"at"`
+	Cost       int        `json:"cost"` // including reach
+	Overexerts bool       `json:"overexerts"`
+	Loses      int        `json:"loses"` // health
+	Dies       bool       `json:"dies"`
+}
+
+func (s *server) view() view {
+	r := s.session.Run
+	f := r.Fight
+	v := view{
+		Seed: s.session.Seed, File: s.session.File, Log: append([]string{}, s.log...),
+		Choice: s.session.Choice, options: allOptions(), CanContinue: s.canContinue(),
+
+		Fight: r.Number, FightCount: r.Fights(), Between: r.Between(), Camp: s.camp(),
+		Over:   f.Outcome != sim.Ongoing || r.Outcome != sim.Ongoing || s.session.Crashed != nil,
+		Ending: ending(r), Won: r.Outcome == sim.Won,
+
+		Adventurer: r.Adventurer.Kind(), Health: r.Health, MaxHealth: r.MaxHealth(),
+		Fatigue: r.Fatigue, Exhausted: r.CouldDieOfFatigue(), Attention: r.Attention, NextLevel: r.NextLevel(),
+		Auras: auraViews(r.Auras()), Weight: r.Weight(), Load: sim.ComfortableLoad, Baggage: itemViews(r.Baggage),
+
+		Round: f.Round, BarSize: sim.BarSize, Quick: !f.QuickUsed, Nimble: f.Nimble(),
+		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
+		CanRummage: f.Check(sim.Command{Kind: sim.Rummage}) == nil, RummageNoise: f.RummageNoise(),
+		Enemies: []enemyView{}, Hand: []cardView{}, Belt: []cardView{}, Applied: map[sim.Slot]string{},
+	}
+	if r.Number < r.Fights() {
+		v.Ambush = r.NextAmbush()
+	}
+	for i, card := range r.Belt {
+		v.Belt = append(v.Belt, s.card(card, sim.Command{Kind: sim.UseBelt, Index: i}))
+	}
+	if r.Between() {
+		v.showPacked(r)
+	} else {
+		s.showFight(&v)
+	}
+	return v
+}
+
+// showPacked is for between fights: what you've packed, not how the last fight
+// ended.
+func (v *view) showPacked(r *sim.Run) {
+	v.Satchel = itemViews(r.Pack)
+	v.Draw, v.Discard, v.Graveyard = []string{}, []string{}, []string{}
+	v.Blocked = min(sim.PipsFor(r.Weight()), sim.MaxBlocked)
+	v.Exertion = v.Blocked
+}
+
+func (s *server) showFight(v *view) {
+	f := s.session.Run.Fight
+	v.Block, v.Exertion, v.Blocked, v.Winded = f.Block, f.Exertion, f.Blocked, f.Winded
+	v.Satchel, v.Bag = itemViews(f.Satchel), len(f.Bag)
+	v.Draw, v.Discard, v.Graveyard = names(f.Draw), names(f.Discard), names(f.Graveyard)
+	for _, e := range f.Enemies {
+		v.Enemies = append(v.Enemies, enemyView{
+			At: e.At, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
+			Plan: f.Plan(e), Auras: auraViews(f.Auras(e.Subject())),
+		})
+	}
+	for i, card := range f.Hand {
+		v.Hand = append(v.Hand, s.card(card, sim.Command{Kind: sim.PlayCard, Index: i}))
+	}
+	for slot, id := range f.Applied {
+		v.Applied[slot] = id.Kind().Name
+	}
+}
+
+func allOptions() options {
+	o := options{
+		Fights:      []option{{0, "Whole run: all five"}},
+		Adventurers: list(sim.Adventurers(), func(a sim.Adventurer) option { return option{a.ID, a.Name} }),
+		Weapons:     list(sim.Weapons(), gearOption),
+		Offhands:    list(sim.Offhands(), gearOption),
+	}
+	for i, e := range sim.Encounters() {
+		o.Fights = append(o.Fights, option{i + 1, describe(e)})
+	}
+	o.Fights = append(o.Fights, option{headless.PracticeFight(), describe(sim.Practice())})
+	return o
+}
+
+func gearOption(g sim.GearKind) option { return option{g.ID, g.Name} }
+
+// list turns each thing into what the page shows. It's never nil, because the
+// page needs a list even if it's empty.
+func list[From, To any](from []From, show func(From) To) []To {
+	shown := make([]To, 0, len(from))
+	for _, each := range from {
+		shown = append(shown, show(each))
+	}
+	return shown
+}
+
+func describe(e sim.Encounter) string {
+	var names []string
+	for _, enemy := range e.Enemies {
+		names = append(names, enemy.Name())
+	}
+	return e.Name + ": " + strings.Join(names, ", ")
+}
+
+// camp lists what you can do between fights, and what each choice costs.
+func (s *server) camp() []campChoice {
+	r := s.session.Run
+	choices := []campChoice{}
+	if !r.Between() {
+		return choices
+	}
+	rest := fmt.Sprintf("Resting adds %d attention", sim.RestNoise)
+	if r.Rested {
+		rest = "You're already resting, so it's silent"
+	}
+	for _, c := range r.Legal() {
+		choice := campChoice{Line: headless.Record(r.Fight, c)}
+		switch c.Kind {
+		case sim.EatToHeal:
+			choice.Name = fmt.Sprintf("Eat a ration to heal %d", min(sim.RationHealing, r.MaxHealth()-r.Health))
+			choice.Note = rest
+		case sim.EatForFatigue:
+			choice.Name = "Eat a ration to clear 1 Fatigue"
+			choice.Note = rest
+		case sim.TakeIdol:
+			weight := sim.Idol.Kind().Weight
+			choice.Name = "Take the golden idol"
+			choice.Note = fmt.Sprintf("Weighs %d, so %d of your exertion bar would be blocked. Get it out for a better win",
+				weight, min(sim.PipsFor(r.Weight()+weight), sim.MaxBlocked))
+		case sim.NextFight:
+			choice.Name = fmt.Sprintf("Go on to fight %d of %d", r.Number+1, r.Fights())
+			choice.Note = fmt.Sprintf("Adds %d attention", sim.FightNoise)
+			if r.IdolHere {
+				choice.Note += ". The idol stays here"
+			}
+		}
+		choices = append(choices, choice)
+	}
+	return choices
+}
+
+// ending says how the run went, or nothing if it isn't over.
+func ending(r *sim.Run) string {
+	switch {
+	case r.Outcome == sim.Ongoing:
+		return ""
+	case r.Outcome == sim.Won && r.Fights() == 1:
+		return fmt.Sprintf("You won with %d health left.", r.Health)
+	case r.Outcome == sim.Won && r.HasIdol():
+		return fmt.Sprintf("You got out with the golden idol, and %d health left. A great run!", r.Health)
+	case r.Outcome == sim.Won:
+		return fmt.Sprintf("You got out alive with %d health left. Next time, get the idol out too.", r.Health)
+	case r.Attention >= sim.HuntAt:
+		return "The whole dungeon heard you, and the Keeper came."
+	case r.Fight.Outcome == sim.Won:
+		return "You won the fight, but died of exhaustion."
+	}
+	return fmt.Sprintf("You died in fight %d of %d.", r.Number, r.Fights())
+}
+
+// card describes a card, and works out what you could do with it right now.
+func (s *server) card(held sim.Card, use sim.Command) cardView {
+	f, card := s.session.Run.Fight, held.Kind()
+	c := cardView{
+		ID: held.ID, Name: card.Name, Text: card.Text, Cost: card.Cost,
+		Negative: card.Negative(), Targeted: card.Targeted, Item: card.Item(),
+		Overexerts: card.Play != nil && f.WouldOverexert(held, sim.Square{}),
+		Bonus:      f.AttackBonus(held),
+		Targets:    []targetView{}, Slots: []sim.Slot{},
+	}
+	switch {
+	case card.Targeted:
+		for _, e := range f.Enemies {
+			use.Target = e.At
+			if f.Check(use) == nil {
+				loses := f.Forecast(held, e.At)[e.At]
+				c.Targets = append(c.Targets, targetView{e.At, f.Cost(held, e.At), f.WouldOverexert(held, e.At), loses, loses == e.Health})
+			}
+		}
+		c.Playable = len(c.Targets) > 0
+	case card.AppliesTo != nil:
+		for _, slot := range f.ApplyTo(held) {
+			use.On = slot
+			if f.Check(use) == nil {
+				c.Slots = append(c.Slots, slot)
+			}
+		}
+		c.Playable = len(c.Slots) > 0
+	default:
+		c.Playable = f.Check(use) == nil
+	}
+	return c
+}
+
+func auraViews(auras []sim.AuraOn) []auraView {
+	return list(auras, func(a sim.AuraOn) auraView {
+		v := auraView{Name: a.Name, Text: a.Text, Stacks: a.Stacks, Left: a.Left}
+		if a.MaxStacks == 1 {
+			v.Stacks = 0
+		}
+		return v
+	})
+}
+
+func itemViews(pile []sim.Card) []itemView {
+	return list(pile, func(item sim.Card) itemView {
+		card := item.Kind()
+		return itemView{item.ID, card.Name, card.Text, card.Noise, card.Weight}
+	})
+}
+
+func names(pile []sim.Card) []string {
+	ns := list(pile, func(card sim.Card) string { return card.Kind().Name })
+	slices.Sort(ns)
+	return ns
+}

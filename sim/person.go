@@ -1,6 +1,8 @@
 package sim
 
-import "slices"
+import (
+	"slices"
+)
 
 // Person is you: everything about you that lasts from one fight to the next.
 // A run and the fight you're in share one, so there's nothing to keep in step.
@@ -85,11 +87,21 @@ func (p *Person) MaxHealth() int { return p.Toughness - p.Fatigue*p.Toughness/de
 func (p *Person) CouldDieOfFatigue() bool { return p.Fatigue+maxFatiguePerFight >= deadlyFatigue }
 
 // HasIdol says whether you're carrying it. If you win the run, you got it out.
-func (p *Person) HasIdol() bool { return find(p.Baggage, Idol) >= 0 }
+func (p *Person) HasIdol() bool { return indexOf(p.Baggage, Idol) >= 0 }
 
-// find is where a kind of card is in a pile, or -1.
-func find(pile []Card, id CardID) int {
+// These are for any pile of cards.
+
+func within(pile []Card, i int) bool { return i >= 0 && i < len(pile) }
+
+// indexOf is where a kind of card is in a pile, or -1.
+func indexOf(pile []Card, id CardID) int {
 	return slices.IndexFunc(pile, func(c Card) bool { return c.ID == id })
+}
+
+func takeOut(pile *[]Card, i int) Card {
+	card := (*pile)[i]
+	*pile = slices.Delete(*pile, i, i+1)
+	return card
 }
 
 // outsideAuras is what you have between fights: whatever lasts, and whatever
@@ -104,7 +116,7 @@ func (p *Person) outsideAuras() []AuraOn {
 func (p *Person) rest() []AuraID {
 	var ended []AuraID
 	p.Lasting = slices.DeleteFunc(p.Lasting, func(l Lasting) bool {
-		if l.Aura.Aura().ends != atRest {
+		if l.Aura.Kind().ends != atRest {
 			return false
 		}
 		if !slices.Contains(ended, l.Aura) {

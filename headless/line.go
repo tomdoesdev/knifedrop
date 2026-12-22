@@ -1,0 +1,212 @@
+package headless
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"slices"
+
+	"knifedrop/sim"
+)
+
+// Line is one line of a file: a setup or run, a command, or a check on its own.
+// Any of them can also carry an Expect, which is checked afterwards.
+type Line struct {
+	Note    string       `json:"note,omitempty"`
+	Setup   *Setup       `json:"setup,omitempty"`  // one fight, set up exactly
+	Run     *RunSetup    `json:"run,omitempty"`    // several fights in a row
+	Load    *sim.Save    `json:"load,omitempty"`   // a run that was already going
+	Reload  bool         `json:"reload,omitempty"` // save the run, stop, and carry on from the save
+	Play    sim.CardID   `json:"play,omitempty"`
+	At      *sim.Square  `json:"at,omitempty"` // can be left out if there's only one enemy
+	Clear   sim.CardID   `json:"clear,omitempty"`
+	Discard []sim.CardID `json:"discard,omitempty"` // the cards given up to clear one
+	End     bool         `json:"end,omitempty"`
+	Take    sim.CardID   `json:"take,omitempty"` // from the satchel, or the idol between fights
+	Belt    sim.CardID   `json:"belt,omitempty"`
+	Drop    sim.CardID   `json:"drop,omitempty"`
+	Rummage bool         `json:"rummage,omitempty"`
+	Ability bool         `json:"ability,omitempty"`
+	Eat     string       `json:"eat,omitempty"`   // a ration, to "heal" or for "fatigue"
+	Next    bool         `json:"next,omitempty"`  // go to the next fight
+	On      sim.Slot     `json:"on,omitempty"`    // the gear to apply an item to, if there's a choice
+	Fails   string       `json:"fails,omitempty"` // the command must be refused, for this reason
+	Expect  *Expect      `json:"expect,omitempty"`
+}
+
+func parse(b []byte) (Line, error) {
+	var l Line
+	d := json.NewDecoder(bytes.NewReader(b))
+	d.DisallowUnknownFields() // so a misspelled check can't pass quietly
+	if err := d.Decode(&l); err != nil {
+		return l, err
+	}
+	if _, err := d.Token(); err != io.EOF {
+		return l, errors.New("there should be one JSON object on each line")
+	}
+	if l.starts()+l.commands() > 1 {
+		return l, errors.New("a line can only have one setup or command")
+	}
+	if l.Eat != "" && l.Eat != "heal" && l.Eat != "fatigue" {
+		return l, fmt.Errorf(`you can eat to "heal" or for "fatigue", not %q`, l.Eat)
+	}
+	if (l.At != nil || l.On != "") && l.Play == "" && l.Belt == "" {
+		return l, errors.New(`"at" and "on" only go with "play" and "belt"`)
+	}
+	if l.Discard != nil && l.Clear == "" {
+		return l, errors.New(`"discard" only goes with "clear"`)
+	}
+	if l.Fails != "" && !l.isCommand() {
+		return l, errors.New(`"fails" only goes with a command`)
+	}
+	return l, nil
+}
+
+func (l Line) starts() int { return count(l.Setup != nil, l.Run != nil, l.Load != nil) }
+
+func (l Line) isCommand() bool { return l.commands() > 0 }
+
+func (l Line) commands() int {
+	return count(l.Play != "", l.Clear != "", l.Take != "", l.Belt != "", l.Drop != "",
+		l.Rummage, l.Ability, l.End, l.Eat != "", l.Next, l.Reload)
+}
+
+func count(set ...bool) int {
+	n := 0
+	for _, s := range set {
+		if s {
+			n++
+		}
+	}
+	return n
+}
+
+// Command finds what a line means right now. It doesn't check if it's allowed.
+func (l Line) Command(r *sim.Run) (sim.Command, error) {
+	f := r.Fight
+	switch {
+	case l.Next:
+		return sim.Command{Kind: sim.NextFight}, nil
+	case l.Eat == "heal":
+		return sim.Command{Kind: sim.EatToHeal}, nil
+	case l.Eat == "fatigue":
+		return sim.Command{Kind: sim.EatForFatigue}, nil
+	case l.Take == sim.Idol:
+		return sim.Command{Kind: sim.TakeIdol}, nil
+	case l.Ability:
+		return sim.Command{Kind: sim.UseAbility}, nil
+	case l.End:
+		return sim.Command{Kind: sim.EndTurn}, nil
+	case l.Clear != "":
+		found, err := find("hand", f.Hand, append([]sim.CardID{l.Clear}, l.Discard...)...)
+		if err != nil {
+			return sim.Command{}, err
+		}
+		return sim.Command{Kind: sim.ClearCard, Index: found[0], Discard: found[1:]}, nil
+	case l.Rummage:
+		return sim.Command{Kind: sim.Rummage}, nil
+	case l.Drop != "":
+		if !l.Drop.Known() {
+			return sim.Command{}, fmt.Errorf("there's nothing called %q", l.Drop)
+		}
+		return sim.Command{Kind: sim.DropItem, Item: l.Drop}, nil
+	case l.Take != "":
+		found, err := find("satchel", f.Satchel, l.Take)
+		if err != nil {
+			return sim.Command{}, err
+		}
+		return sim.Command{Kind: sim.TakeItem, Index: found[0]}, nil
+	case l.Belt != "":
+		return l.aim(f, sim.UseBelt, l.Belt, "belt", f.Belt)
+	}
+	return l.aim(f, sim.PlayCard, l.Play, "hand", f.Hand)
+}
+
+// aim is for a card or item that's used. If there's only one enemy to aim at, or
+// one piece of gear it could go on, the line doesn't need to say so.
+func (l Line) aim(f *sim.Fight, kind sim.CommandKind, id sim.CardID, where string, pile []sim.Card) (sim.Command, error) {
+	found, err := find(where, pile, id)
+	if err != nil {
+		return sim.Command{}, err
+	}
+	c := sim.Command{Kind: kind, Index: found[0], On: l.On}
+	if slots := f.ApplyTo(pile[c.Index]); c.On == "" && len(slots) == 1 {
+		c.On = slots[0]
+	}
+	switch {
+	case l.At != nil:
+		c.Target = *l.At
+	case id.Kind().Targeted && len(f.Enemies) > 1:
+		return c, fmt.Errorf(`%s needs a target, such as "at":"a1"`, id)
+	case len(f.Enemies) == 1:
+		c.Target = f.Enemies[0].At
+	}
+	return c, nil
+}
+
+// find says where each card is in a pile, using a different copy each time.
+func find(where string, pile []sim.Card, cards ...sim.CardID) ([]int, error) {
+	var found []int
+	for _, id := range cards {
+		if !id.Known() {
+			return nil, fmt.Errorf("there's no card called %q", id)
+		}
+		at := -1
+		for i, held := range pile {
+			if held.ID == id && !slices.Contains(found, i) {
+				at = i
+				break
+			}
+		}
+		if at < 0 {
+			return nil, fmt.Errorf("%s isn't in your %s: %v", id, where, pile)
+		}
+		found = append(found, at)
+	}
+	return found, nil
+}
+
+// Record turns a command into a line. Call it before applying the command,
+// while the card is still in your hand.
+func Record(f *sim.Fight, c sim.Command) Line {
+	switch c.Kind {
+	case sim.NextFight:
+		return Line{Next: true}
+	case sim.EatToHeal:
+		return Line{Eat: "heal"}
+	case sim.EatForFatigue:
+		return Line{Eat: "fatigue"}
+	case sim.TakeIdol:
+		return Line{Take: sim.Idol}
+	case sim.UseAbility:
+		return Line{Ability: true}
+	case sim.EndTurn:
+		return Line{End: true}
+	case sim.ClearCard:
+		l := Line{Clear: f.Hand[c.Index].ID}
+		for _, i := range c.Discard {
+			l.Discard = append(l.Discard, f.Hand[i].ID)
+		}
+		return l
+	case sim.TakeItem:
+		return Line{Take: f.Satchel[c.Index].ID}
+	case sim.Rummage:
+		return Line{Rummage: true}
+	case sim.DropItem:
+		return Line{Drop: c.Item}
+	}
+	l, id := Line{On: c.On}, sim.CardID("")
+	if c.Kind == sim.UseBelt {
+		id = f.Belt[c.Index].ID
+		l.Belt = id
+	} else {
+		id = f.Hand[c.Index].ID
+		l.Play = id
+	}
+	if id.Kind().Targeted {
+		l.At = &c.Target
+	}
+	return l
+}

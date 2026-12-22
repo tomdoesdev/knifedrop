@@ -18,10 +18,10 @@ func TestEventsAreEnoughToFollowAFight(t *testing.T) {
 	for seed := range uint64(300) {
 		choose := rand.New(rand.NewPCG(seed, 4))
 		n := int(seed)
-		enemies := slices.Clone(Encounters[n%5].Enemies)
+		enemies := slices.Clone(Encounters()[n%5].Enemies)
 		enemies = append(enemies, NewEnemy("skeleton", Square{2, 1}), NewEnemy("drummer", Square{2, 2}))
-		f, _ := NewFight(seed, Setup{Adventurer: Adventurers[n%2].ID, Health: 50, MaxHealth: 50, Gear: Outfit(Weapons[n%2], Offhands[n/2%2]),
-			Satchel: append(slices.Clone(StartingSatchel), "water_flask", "fused_bomb"), Belt: Adventurers[n%2].Belt, Enemies: enemies})
+		f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: 50, MaxHealth: 50, Gear: Outfit(Weapons()[n%2], Offhands()[n/2%2]),
+			Satchel: append(slices.Clone(StartingSatchel), "water_flask", "fused_bomb"), Belt: Adventurers()[n%2].Belt}, enemies)
 		client, cards := map[Subject]seen{}, map[int]CardID{}
 		for _, e := range f.Enemies {
 			client[e.Subject()] = seen{e.At, e.Health}
@@ -103,7 +103,7 @@ func TestGearHasItsOwnCards(t *testing.T) {
 // Oil goes on a slot, so a card has to count as part of whatever it's on.
 func TestACardWorksThroughTheGearItsOn(t *testing.T) {
 	odd := GearKind{ID: "spiked_shield", Name: "Spiked shield", Slot: Offhand, Cards: []CardID{"slash", "fumble"}}
-	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Gear: []GearKind{odd}, Deck: []CardID{"slash"}, Enemies: Encounters[0].Enemies})
+	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Gear: []GearKind{odd}, Deck: []CardID{"slash"}}, Encounters()[0].Enemies)
 	f.Applied[Weapon] = "oil"
 	got := map[Card]int{}
 	for _, card := range slices.Concat(f.Hand, f.Draw) {
@@ -173,7 +173,7 @@ func TestLastingAuras(t *testing.T) {
 }
 
 func TestSomeAurasOutlastARest(t *testing.T) {
-	withAuras(t, `aura { id = "x", name = "X", ends = "run", text = "?", on_turn = "damage" }`)
+	withContent(t, `aura { id = "x", name = "X", ends = "run", text = "?", on_turn = "damage" }`)
 	setup := weakRun(0)
 	r, _ := NewRun(1, setup)
 	r.Fight.giveAura(You, "x", 1)

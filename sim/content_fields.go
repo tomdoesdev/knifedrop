@@ -1,0 +1,134 @@
+package sim
+
+import (
+	"fmt"
+	"slices"
+
+	lua "github.com/yuin/gopher-lua"
+)
+
+// definition reads one table of fields, and remembers which ones it knew.
+type definition struct {
+	L      *lua.LState
+	fields *lua.LTable
+	read   map[string]bool
+	kind   string
+	id     string
+	what   string // for errors, such as: card "slash"
+	wrong  string // the first problem found
+}
+
+// fail waits until finish to report the problem, in case a spelling mistake
+// explains it better.
+func (d *definition) fail(format string, args ...any) {
+	if d.wrong == "" {
+		d.wrong = fmt.Sprintf(format, args...)
+	}
+}
+
+func (d *definition) has(field string) bool { return d.fields.RawGetString(field) != lua.LNil }
+
+func (d *definition) need(fields ...string) {
+	for _, field := range fields {
+		if !d.has(field) {
+			d.fail("needs %s", field)
+		}
+	}
+}
+
+func (d *definition) get(field string, want lua.LValueType) lua.LValue {
+	d.read[field] = true
+	v := d.fields.RawGetString(field)
+	if v != lua.LNil && v.Type() != want {
+		d.fail("%s should be a %s, not a %s", field, want, v.Type())
+	}
+	return v
+}
+
+func (d *definition) text(field string) string {
+	s, _ := d.get(field, lua.LTString).(lua.LString)
+	return string(s)
+}
+
+func (d *definition) flag(field string) bool { return lua.LVAsBool(d.get(field, lua.LTBool)) }
+
+// number is 0 if it's left out.
+func (d *definition) number(field string, least int) int {
+	v, ok := d.get(field, lua.LTNumber).(lua.LNumber)
+	if !ok {
+		return 0
+	}
+	n, ok := whole(v)
+	if !ok || n < least {
+		d.fail("%s should be a whole number, %d or more", field, least)
+	}
+	return n
+}
+
+func (d *definition) list(field string) []string {
+	t, ok := d.get(field, lua.LTTable).(*lua.LTable)
+	if !ok {
+		return nil
+	}
+	var items []string
+	t.ForEach(func(_, v lua.LValue) {
+		s, ok := v.(lua.LString)
+		if !ok {
+			d.fail("%s should be a list of names", field)
+		}
+		items = append(items, string(s))
+	})
+	if len(items) == 0 {
+		d.fail("%s is empty", field)
+	}
+	return items
+}
+
+// tables reads either one table of fields, or a list of them. Finish each one.
+func (d *definition) tables(field, each string) []*definition {
+	t, ok := d.get(field, lua.LTTable).(*lua.LTable)
+	if !ok {
+		return nil
+	}
+	inside := func(fields *lua.LTable, id, what string) *definition { // each needs its own id, because scripts are kept by it
+		return &definition{L: d.L, fields: fields, read: map[string]bool{}, kind: d.kind, id: d.id + "." + id, what: d.what + ", " + what}
+	}
+	if t.Len() == 0 {
+		return []*definition{inside(t, field, each)}
+	}
+	var all []*definition
+	t.ForEach(func(k, v lua.LValue) {
+		fields, ok := v.(*lua.LTable)
+		if !ok {
+			d.fail("%s should be a list of tables", field)
+			return
+		}
+		what := fmt.Sprintf("%s %v", each, k)
+		all = append(all, inside(fields, what, what))
+	})
+	return all
+}
+
+func (d *definition) slot(name string) Slot {
+	s := Slot(name)
+	if !slices.Contains([]Slot{Weapon, Offhand, Armour, Charm}, s) {
+		d.fail("there's no slot called %q", name)
+	}
+	return s
+}
+
+// finish reports the first problem. Fields nobody asked for come before
+// anything else, because they're usually spelling mistakes.
+func (d *definition) finish() {
+	d.fields.ForEach(func(k, _ lua.LValue) {
+		if !d.read[k.String()] {
+			d.L.RaiseError("%s: %s isn't something this can have", d.what, k.String())
+		}
+	})
+	if d.wrong != "" {
+		d.L.RaiseError("%s: %s", d.what, d.wrong)
+	}
+}
+
+// whole says whether a Lua number is a whole one, and what it is.
+func whole(v lua.LNumber) (int, bool) { return int(v), lua.LNumber(int(v)) == v }

@@ -1,0 +1,177 @@
+package headless
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"knifedrop/sim"
+)
+
+// Expect lists what should be true. Anything left out isn't checked.
+// The order of cards in a pile doesn't matter.
+type Expect struct {
+	Outcome      sim.Outcome        `json:"outcome,omitempty"`
+	Round        *int               `json:"round,omitempty"`
+	Health       *int               `json:"health,omitempty"`
+	Block        *int               `json:"block,omitempty"`
+	Exertion     *int               `json:"exertion,omitempty"`
+	Overexertion *int               `json:"overexertion,omitempty"`
+	Winded       *bool              `json:"winded,omitempty"`
+	Auras        map[sim.AuraID]int `json:"auras,omitempty"`   // all of yours, with their stacks
+	Blocked      *int               `json:"blocked,omitempty"` // pips
+	Attention    *int               `json:"attention,omitempty"`
+	Quick        *bool              `json:"quick,omitempty"`   // whether you still have your quick action
+	Satchel      []sim.CardID       `json:"satchel,omitempty"` // the items on show
+	Belt         []sim.CardID       `json:"belt,omitempty"`
+	Baggage      []sim.CardID       `json:"baggage,omitempty"`
+	Dropped      []sim.CardID       `json:"dropped,omitempty"`
+	Hand         []sim.CardID       `json:"hand,omitempty"`
+	Draw         []sim.CardID       `json:"draw,omitempty"`
+	Discard      []sim.CardID       `json:"discard,omitempty"`
+	Graveyard    []sim.CardID       `json:"graveyard,omitempty"`
+	Enemies      []ExpectEnemy      `json:"enemies,omitempty"` // every living enemy
+	Run          *ExpectRun         `json:"run,omitempty"`
+}
+
+// ExpectRun checks what carries over from one fight to the next.
+type ExpectRun struct {
+	Outcome   sim.Outcome  `json:"outcome,omitempty"`
+	Fight     *int         `json:"fight,omitempty"`
+	Between   *bool        `json:"between,omitempty"` // whether you're between fights
+	Health    *int         `json:"health,omitempty"`
+	MaxHealth *int         `json:"max_health,omitempty"`
+	Fatigue   *int         `json:"fatigue,omitempty"`
+	Attention *int         `json:"attention,omitempty"`
+	Ambush    *int         `json:"ambush,omitempty"` // extra enemies in the next fight
+	Idol      *bool        `json:"idol,omitempty"`   // whether you can take it now
+	Satchel   []sim.CardID `json:"satchel,omitempty"`
+	Belt      []sim.CardID `json:"belt,omitempty"`
+	Baggage   []sim.CardID `json:"baggage,omitempty"`
+
+	Auras map[sim.AuraID]int `json:"auras,omitempty"` // all of yours, in a fight or not
+}
+
+type ExpectEnemy struct {
+	At     sim.Square         `json:"at"`
+	ID     sim.EnemyID        `json:"id,omitempty"`
+	Health *int               `json:"health,omitempty"`
+	Damage *int               `json:"damage,omitempty"` // what it plans to do next
+	Plan   string             `json:"plan,omitempty"`   // part of how its plan is described
+	Auras  map[sim.AuraID]int `json:"auras,omitempty"`  // all of them, with their stacks
+}
+
+// mismatches is everything that's wrong, not just the first thing.
+type mismatches []error
+
+func (m *mismatches) add(what string, got, want any) {
+	*m = append(*m, fmt.Errorf("%s: got %v, want %v", what, got, want))
+}
+
+// same compares one value, if there's something to compare it with.
+func same[T comparable](m *mismatches, what string, got T, want *T) {
+	if want != nil && got != *want {
+		m.add(what, got, *want)
+	}
+}
+
+// unlessEmpty is for text that isn't checked if it's left out.
+func unlessEmpty[T ~string](want T) *T {
+	if want == "" {
+		return nil
+	}
+	return &want
+}
+
+func (m *mismatches) pile(what string, cards []sim.Card, want []sim.CardID) {
+	if want == nil {
+		return
+	}
+	var got []sim.CardID
+	for _, c := range cards {
+		got = append(got, c.ID)
+	}
+	slices.Sort(got)
+	want = slices.Sorted(slices.Values(want))
+	if !slices.Equal(got, want) {
+		m.add(what, got, want)
+	}
+}
+
+func (m *mismatches) auras(what string, on []sim.AuraOn, want map[sim.AuraID]int) {
+	got := map[sim.AuraID]int{}
+	for _, a := range on {
+		got[a.ID] = a.Stacks
+	}
+	if want != nil && !maps.Equal(got, want) {
+		m.add(what, got, want)
+	}
+}
+
+func (want Expect) check(r *sim.Run) error {
+	var m mismatches
+	f := r.Fight
+	same(&m, "outcome", f.Outcome, unlessEmpty(want.Outcome))
+	same(&m, "round", f.Round, want.Round)
+	same(&m, "health", f.Health, want.Health)
+	same(&m, "block", f.Block, want.Block)
+	same(&m, "exertion", f.Exertion, want.Exertion)
+	same(&m, "overexertion", f.Overexertion(), want.Overexertion)
+	same(&m, "blocked", f.Blocked, want.Blocked)
+	same(&m, "attention", f.Attention, want.Attention)
+	same(&m, "winded", f.Winded, want.Winded)
+	same(&m, "quick action", !f.QuickUsed, want.Quick)
+	m.auras("your auras", f.Auras(sim.You), want.Auras)
+	m.pile("satchel", f.Satchel, want.Satchel)
+	m.pile("belt", f.Belt, want.Belt)
+	m.pile("baggage", f.Baggage, want.Baggage)
+	m.pile("dropped", f.Dropped, want.Dropped)
+	m.pile("hand", f.Hand, want.Hand)
+	m.pile("draw", f.Draw, want.Draw)
+	m.pile("discard", f.Discard, want.Discard)
+	m.pile("graveyard", f.Graveyard, want.Graveyard)
+	if want.Enemies != nil && len(f.Enemies) != len(want.Enemies) {
+		m.add("living enemies", len(f.Enemies), len(want.Enemies))
+	}
+	for _, enemy := range want.Enemies {
+		enemy.check(&m, f)
+	}
+	if want.Run != nil {
+		want.Run.check(&m, r)
+	}
+	return errors.Join(m...)
+}
+
+func (want ExpectEnemy) check(m *mismatches, f *sim.Fight) {
+	i := slices.IndexFunc(f.Enemies, func(e sim.Enemy) bool { return e.At == want.At })
+	if i < 0 {
+		*m = append(*m, fmt.Errorf("there's no enemy at %s", want.At))
+		return
+	}
+	e, who := f.Enemies[i], fmt.Sprintf("enemy at %s", want.At)
+	same(m, who, e.ID, unlessEmpty(want.ID))
+	same(m, "health of the "+who, e.Health, want.Health)
+	same(m, "planned damage of the "+who, f.PlannedDamage(e), want.Damage)
+	m.auras("auras of the "+who, f.Auras(e.Subject()), want.Auras)
+	if !strings.Contains(f.Plan(e), want.Plan) {
+		m.add("plan of the "+who, f.Plan(e), want.Plan)
+	}
+}
+
+func (want ExpectRun) check(m *mismatches, r *sim.Run) {
+	same(m, "run outcome", r.Outcome, unlessEmpty(want.Outcome))
+	same(m, "fight", r.Number, want.Fight)
+	same(m, "between fights", r.Between(), want.Between)
+	same(m, "run health", r.Health, want.Health)
+	same(m, "run maximum health", r.MaxHealth(), want.MaxHealth)
+	same(m, "fatigue", r.Fatigue, want.Fatigue)
+	same(m, "run attention", r.Attention, want.Attention)
+	same(m, "next ambush", r.NextAmbush(), want.Ambush)
+	same(m, "idol to take", r.IdolHere, want.Idol)
+	m.pile("packed satchel", r.Pack, want.Satchel)
+	m.pile("packed belt", r.Belt, want.Belt)
+	m.pile("packed baggage", r.Baggage, want.Baggage)
+	m.auras("your auras in the run", r.Auras(), want.Auras)
+}

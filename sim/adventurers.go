@@ -1,9 +1,6 @@
 package sim
 
-import (
-	"errors"
-	"slices"
-)
+import "errors"
 
 var (
 	ErrNoAbility   = errors.New("you don't have an ability")
@@ -26,24 +23,21 @@ type Adventurer struct {
 	use         func(*Fight)
 }
 
-// Adventurers are in sim/content/adventurers.lua. The first is the default.
-var Adventurers []Adventurer
+// Adventurers is everyone you can play as. The first is the default.
+func Adventurers() []Adventurer { return loaded.adventurers }
 
 // Known says whether there's an adventurer with this ID.
-func (id AdventurerID) Known() bool { return id.Adventurer().ID != "" }
+func (id AdventurerID) Known() bool { return id.Kind().ID != "" }
 
-// Adventurer looks someone up. A fight without one gets no passive or ability.
-func (id AdventurerID) Adventurer() Adventurer {
-	i := slices.IndexFunc(Adventurers, func(a Adventurer) bool { return a.ID == id })
-	if i < 0 {
-		return Adventurer{}
-	}
-	return Adventurers[i]
+// Kind looks someone up. A fight without anyone gets no passive or ability.
+func (id AdventurerID) Kind() Adventurer {
+	who, _ := find(loaded.adventurers, func(a Adventurer) bool { return a.ID == id })
+	return who
 }
 
 func (f *Fight) canUseAbility() error {
 	switch {
-	case f.Adventurer.Adventurer().use == nil:
+	case f.Adventurer.Kind().use == nil:
 		return ErrNoAbility
 	case f.AbilityUsed:
 		return ErrAbilityUsed
@@ -55,11 +49,9 @@ func (f *Fight) canUseAbility() error {
 
 func (f *Fight) useAbility() {
 	f.QuickUsed, f.AbilityUsed = true, true
-	a := f.Adventurer.Adventurer()
+	a := f.Adventurer.Kind()
 	f.emit(Event{Kind: AbilityUsed, Name: a.AbilityName})
-	f.source = source{name: string(a.ID)}
-	a.use(f)
-	f.source = source{}
+	f.as(source{name: string(a.ID)}, func() { a.use(f) })
 	f.settle()
 }
 
@@ -69,15 +61,3 @@ func (f *Fight) snatchNextItem() { f.nimbleFrom = f.Round + 1 }
 
 // Nimble says whether the next item you take is silent and goes to your hand.
 func (f *Fight) Nimble() bool { return f.nimbleFrom > 0 && f.Round >= f.nimbleFrom }
-
-// AttackBonus is the extra damage a card would do now, on top of its own.
-func (f *Fight) AttackBonus(card Card) int {
-	if !card.Kind().attack() {
-		return 0
-	}
-	n := f.applied(card.Slot).GearBonus + f.extra(You, DamageDealt)
-	if bonus := f.Adventurer.Adventurer().attackBonus; bonus != nil {
-		n += bonus(f)
-	}
-	return n
-}

@@ -3,7 +3,6 @@ package sim
 import (
 	"strings"
 	"testing"
-	"testing/fstest"
 )
 
 const (
@@ -13,10 +12,6 @@ const (
 )
 
 const onGear = `gear { id = "g", name = "G", slot = "weapon", cards = { "x" } } `
-
-func loadText(text string) (*library, error) {
-	return loadLibrary(fstest.MapFS{"test.lua": {Data: []byte(text)}})
-}
 
 func TestContentMistakes(t *testing.T) {
 	card := func(fields string) string { return onGear + "\ncard { id = \"x\", name = \"X\", " + fields + " }" }
@@ -149,8 +144,8 @@ func useScript(t *testing.T, script string) (f *Fight, failed any) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f, _ = NewFight(1, Setup{Deck: StartingDeck, Health: 20, MaxHealth: 50,
-		Enemies: []Enemy{NewEnemy("skeleton", Square{0, 0}), NewEnemy("archer", Square{0, 1})}})
+	f = fightWith(NewEnemy("skeleton", Square{0, 0}), NewEnemy("archer", Square{0, 1}))
+	f.Health = 20
 	f.Exertion = 6
 	defer func() { failed = recover() }()
 	lib.cards["x"].Play(f, Square{0, 0})
@@ -219,7 +214,8 @@ func TestLongScripts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 20, MaxHealth: 50, Enemies: []Enemy{NewEnemy("ogre", Square{0, 0})}})
+	f := fightWith(NewEnemy("ogre", Square{0, 0}))
+	f.Health = 20
 	for range 5 {
 		lib.cards["x"].Play(f, Square{})
 	}
@@ -235,9 +231,10 @@ func TestScriptsInsideScripts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 20, MaxHealth: 50, Enemies: []Enemy{NewEnemy("ogre", Square{0, 0})}})
+	f := fightWith(NewEnemy("ogre", Square{0, 0}))
+	f.Health = 20
 	f.Applied = map[Slot]CardID{Offhand: "bandage"}
-	f.acting = Offhand
+	f.using.Slot = Offhand
 	lib.cards["x"].Play(f, Square{})
 	if f.Block != 5 || f.Health != 21 || len(f.Hand) != 6 {
 		t.Errorf("block %d, health %d, %d cards; want 5, 21, and 6", f.Block, f.Health, len(f.Hand))
@@ -253,7 +250,8 @@ func TestQuestionsCannotChangeAnything(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 20, MaxHealth: 50, Enemies: []Enemy{NewEnemy("ogre", Square{0, 0})}})
+		f := fightWith(NewEnemy("ogre", Square{0, 0}))
+		f.Health = 20
 		defer func() { failed = recover() }()
 		return lib.adventurers[0].attackBonus(f), nil
 	}
@@ -279,7 +277,8 @@ func TestEnemiesThatThink(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 20, MaxHealth: 50, Enemies: []Enemy{NewEnemy("ogre", Square{0, 0})}})
+		f := fightWith(NewEnemy("ogre", Square{0, 0}))
+		f.Health = 20
 		f.Block, f.Exertion, f.Winded = 1, 2, true
 		f.SetAura(You, Overexertion, 3)
 		defer func() { failed = recover() }()
@@ -329,14 +328,9 @@ func TestNoNameMeansTwoThings(t *testing.T) {
 }
 
 func TestEnemiesRememberWhatTheyDid(t *testing.T) {
-	lib, err := loadText(`enemy { id = "swinger", name = "Swinger", health = 9, plan = { { name = "low", damage = 1 }, { name = "high", damage = 2 } },
+	withContent(t, `enemy { id = "swinger", name = "Swinger", health = 9, plan = { { name = "low", damage = 1 }, { name = "high", damage = 2 } },
 		choose = function(game, me) if me.last == "high" then return "low" end return "high" end }`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	enemyKinds["swinger"] = lib.enemies["swinger"]
-	defer delete(enemyKinds, "swinger")
-	f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 50, MaxHealth: 50, Enemies: []Enemy{NewEnemy("swinger", Square{0, 0})}})
+	f := fightWith(NewEnemy("swinger", Square{0, 0}))
 	for turn, want := range []int{2, 1, 2, 1} {
 		if got := f.PlannedDamage(f.Enemies[0]); got != want {
 			t.Errorf("turn %d: it plans %d damage, want %d", turn+1, got, want)
@@ -373,29 +367,13 @@ func TestAuraText(t *testing.T) {
 	}
 }
 
-// withEnemy adds a made-up enemy until the test ends.
-func withEnemy(t *testing.T, text string) EnemyID {
-	t.Helper()
-	lib, err := loadText(text)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for id, kind := range lib.enemies {
-		enemyKinds[id] = kind
-		t.Cleanup(func() { delete(enemyKinds, id) })
-		return id
-	}
-	t.Fatal("there's no enemy in that")
-	return ""
-}
-
 // Each step's script has to be its own, and know how much damage got through.
 func TestMovesWithScripts(t *testing.T) {
-	id := withEnemy(t, `enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = {
+	withContent(t, `enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = {
 		{ damage = 10, text = "one", act = function(game, me, through) game:mend(me, through) end },
 		{ prepare = "waits", text = "two", act = function(game, me, through) game:mend(me, 20 + through) end },
 		{ damage = 1, retreat = true, text = "three", act = function(game, me) if me.in_front then game:mend(me, 1) end end } } }`)
-	f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 50, MaxHealth: 50, Enemies: []Enemy{NewEnemy(id, Square{0, 0})}})
+	f := fightWith(NewEnemy("x", Square{0, 0}))
 	f.Enemies[0].Health = 1
 	for turn, want := range []struct {
 		plan   string
@@ -418,13 +396,13 @@ func TestMovesWithScripts(t *testing.T) {
 
 // When a fight is set up by hand, its enemies have to judge what you set up.
 func TestRethinking(t *testing.T) {
-	id := withEnemy(t, `enemy { id = "x", name = "X", health = 9, plan = { { name = "calm", damage = 1 }, { name = "cruel", damage = 2 } },
+	withContent(t, `enemy { id = "x", name = "X", health = 9, plan = { { name = "calm", damage = 1 }, { name = "cruel", damage = 2 } },
 		choose = function(game) if game.overexertion > 0 then return "cruel" end return "calm" end }`)
-	first, fixed := NewEnemy(id, Square{0, 0}), NewEnemy(id, Square{1, 0})
+	first, fixed := NewEnemy("x", Square{0, 0}), NewEnemy("x", Square{1, 0})
 	if err := fixed.SetStep(1); err != nil {
 		t.Fatal(err)
 	}
-	f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 50, MaxHealth: 50, Enemies: []Enemy{first, fixed}})
+	f := fightWith(first, fixed)
 	f.SetAura(You, Overexertion, 1)
 	if f.Rethink(); f.Enemies[0].step != 1 || f.Enemies[1].step != 0 {
 		t.Errorf("they chose steps %d and %d, want the first to think again and the other to do as it was told", f.Enemies[0].step+1, f.Enemies[1].step+1)
@@ -432,15 +410,9 @@ func TestRethinking(t *testing.T) {
 }
 
 func TestMovesWithStacks(t *testing.T) {
-	withAuras(t, `aura { id = "sore", name = "Sore", max_stacks = 5, text = "?", on_applied = function() end }`)
-	lib, err := loadText(`aura { id = "sore", name = "Sore", max_stacks = 5, text = "?", on_applied = function() end }
+	withContent(t, `aura { id = "sore", name = "Sore", max_stacks = 5, text = "?", on_applied = function() end }
 		enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = { { damage = 1, aura = "sore", stacks = 3 }, { prepare = "yells", aura = "sore", stacks = 2 } } }`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	enemyKinds["x"] = lib.enemies["x"]
-	defer delete(enemyKinds, "x")
-	f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 50, MaxHealth: 50, Enemies: []Enemy{NewEnemy("x", Square{0, 0}), NewEnemy("ogre", Square{1, 0})}})
+	f := fightWith(NewEnemy("x", Square{0, 0}), NewEnemy("ogre", Square{1, 0}))
 	for _, want := range []string{"hits for 1 + 3 Sore", "yells: others are 2 sore"} {
 		if got := f.Plan(f.Enemies[0]); got != want {
 			t.Errorf("the plan is %q, want %q", got, want)
@@ -454,7 +426,7 @@ func TestMovesWithStacks(t *testing.T) {
 
 // Numbers are never used twice, even once someone has died.
 func TestNewcomersGetNewNumbers(t *testing.T) {
-	f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 50, MaxHealth: 50, Enemies: []Enemy{NewEnemy("ogre", Square{0, 0}), NewEnemy("ogre", Square{1, 0})}})
+	f := fightWith(NewEnemy("ogre", Square{0, 0}), NewEnemy("ogre", Square{1, 0}))
 	f.kill(0)
 	if f.summon("skeleton"); f.Enemies[0].num != 2 || f.Enemies[1].num != 3 {
 		t.Errorf("they're numbers %d and %d, want 2 and 3", f.Enemies[0].num, f.Enemies[1].num)
@@ -462,9 +434,9 @@ func TestNewcomersGetNewNumbers(t *testing.T) {
 }
 
 func TestSummoning(t *testing.T) {
-	id := withEnemy(t, `enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = {
+	withContent(t, `enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = {
 		{ prepare = "calls", text = "?", act = function(game, me) if not game:summon("stalker") then game:mend(me, 5) end end } } }`)
-	f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 50, MaxHealth: 50, Enemies: []Enemy{NewEnemy(id, Square{0, 0})}})
+	f := fightWith(NewEnemy("x", Square{0, 0}))
 	f.Enemies[0].Health = 1
 	seen := map[Subject]bool{1: true}
 	for turn := range 8 {

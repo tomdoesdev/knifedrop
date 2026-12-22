@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -105,7 +106,7 @@ func TestGoingBackToYourRun(t *testing.T) {
 
 	// Starting the game again goes back to the start of the fight.
 	s, post := open()
-	if v := s.view(); v.Round != 1 || v.Seed != 42 || v.FightCount != 5 || v.Choice.Weapon != sim.Weapons[0].ID {
+	if v := s.view(); v.Round != 1 || v.Seed != 42 || v.FightCount != 5 || v.Choice.Weapon != sim.Weapons()[0].ID {
 		t.Fatalf("unexpected: %+v", v)
 	}
 
@@ -167,6 +168,13 @@ func TestCampChoicesWork(t *testing.T) {
 		if !first.Between || first.Over != true || first.Ending != "" || len(first.Hand) != 0 || len(first.Camp) != 4 {
 			t.Fatalf("unexpected camp: %+v", first)
 		}
+		// Between fights, it shows what you'd start the next one with.
+		packed := session.Run.Baggage
+		session.Run.Baggage = slices.Repeat(packed, 12)
+		if v := s.view(); v.Blocked == 0 || v.Exertion != v.Blocked || v.Winded || v.Block != 0 {
+			t.Errorf("weighing %d, %d of the bar is blocked, and %d is filled", v.Weight, v.Blocked, v.Exertion)
+		}
+		session.Run.Baggage = packed
 		for _, want := range []headless.Line{{Eat: eat}, {Take: sim.Idol}, {Next: true}} {
 			for _, choice := range s.view().Camp {
 				if choice.Line.Eat != want.Eat || choice.Line.Take != want.Take || choice.Line.Next != want.Next {
