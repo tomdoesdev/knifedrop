@@ -67,6 +67,7 @@ type Fight struct {
 	Draw      []CardID // the top is the end of the slice
 	Discard   []CardID
 	Graveyard []CardID
+	knownTop  int // how many cards on top of the draw pile you put there
 
 	rng       *rand.Rand
 	events    []Event  // what the current command has done so far
@@ -568,6 +569,7 @@ func (f *Fight) draw(n int) {
 		top := len(f.Draw) - 1
 		f.Hand = append(f.Hand, f.Draw[top])
 		f.Draw = f.Draw[:top]
+		f.knownTop = max(0, f.knownTop-1)
 	}
 }
 

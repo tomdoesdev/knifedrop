@@ -1,0 +1,242 @@
+// Package bot plays runs by itself, to show what a change to the rules does.
+//
+// It knows only what a player would. It plans one turn at a time, by trying
+// moves with the real rules and judging how things stand afterwards.
+package bot
+
+import (
+	"cmp"
+	"math/rand/v2"
+	"slices"
+
+	"knifedrop/sim"
+)
+
+// Style limits what a bot does, so its results can be compared with one that
+// does everything.
+type Style struct {
+	Name            string
+	NoSatchel       bool // never takes items or rummages
+	NeverOverexerts bool
+	Idol            bool // takes the idol when it's offered
+}
+
+var Styles = []Style{
+	{Name: "Normal"},
+	{Name: "No satchel", NoSatchel: true},
+	{Name: "Never overexerts", NeverOverexerts: true},
+	{Name: "Takes the idol", Idol: true},
+}
+
+const beamWidth = 6 // how many half-finished turns to keep considering
+
+type Bot struct {
+	Style Style
+	rng   *rand.Rand // for imagining, and never shared with the run
+	plan  []step
+}
+
+type step struct {
+	cmd  sim.Command
+	hand []sim.CardID // what it expected to be holding when it planned this
+}
+
+func New(style Style, seed uint64) *Bot {
+	return &Bot{Style: style, rng: rand.New(rand.NewPCG(seed, 2))}
+}
+
+// Next picks a command that's allowed now.
+func (b *Bot) Next(r *sim.Run) sim.Command {
+	if r.Between() {
+		return b.camp(r)
+	}
+	// Plan again if things didn't go as imagined, such as after drawing a card.
+	if len(b.plan) == 0 || !slices.Equal(b.plan[0].hand, r.Fight.Hand) || r.Check(b.plan[0].cmd) != nil {
+		b.plan = b.planTurn(r.Fight, r.Number == r.Fights())
+	}
+	c := b.plan[0].cmd
+	b.plan = b.plan[1:]
+	if c.Kind == sim.Rummage {
+		b.plan = nil // the new row wasn't really known
+	}
+	return c
+}
+
+// camp eats when a ration wouldn't be wasted. It holds out while it's fairly
+// healthy, because resting is loud, but once it's resting, more is free.
+func (b *Bot) camp(r *sim.Run) sim.Command {
+	try := func(k sim.CommandKind) (sim.Command, bool) {
+		c := sim.Command{Kind: k}
+		return c, r.Check(c) == nil
+	}
+	if c, ok := try(sim.TakeIdol); ok && b.Style.Idol {
+		return c
+	}
+	missing := r.MaxHealth() - r.Health
+	last := r.Number == r.Fights()-1
+	hurt := missing >= sim.RationHealing && (r.Rested || last || r.Health*5 < r.MaxHealth()*3)
+	if c, ok := try(sim.EatToHeal); ok && hurt {
+		return c
+	}
+	if c, ok := try(sim.EatForFatigue); ok && (r.CouldDieOfFatigue() || r.Rested && r.Fatigue > 1) {
+		return c
+	}
+	return sim.Command{Kind: sim.NextFight}
+}
+
+type node struct {
+	f     *sim.Fight
+	plan  []step
+	score float64 // if the turn ended here
+	ended bool    // the last command won the fight, or overexerted
+}
+
+// planTurn is a beam search: it builds up a turn one command at a time, keeping
+// only the most promising few, and returns the best one it found.
+func (b *Bot) planTurn(f *sim.Fight, last bool) []step {
+	start := node{f: f.Imagine(b.rng.Uint64())}
+	start.score = b.endTurn(start.f, last)
+	best, beam := start, []node{start}
+	for len(beam) > 0 {
+		var next []node
+		for _, n := range beam {
+			for _, c := range b.options(n.f) {
+				g := n.f.Copy(b.rng.Uint64())
+				round := g.Round
+				if _, err := g.Apply(c); err != nil {
+					panic(err) // options only lists what's allowed
+				}
+				m := node{f: g, plan: append(slices.Clone(n.plan), step{c, n.f.Hand})}
+				if g.Outcome != sim.Ongoing || g.Round != round { // it won, or overexerted
+					m.score, m.ended = b.score(g, last), true
+					if m.score > best.score {
+						best = m
+					}
+					continue
+				}
+				m.score = b.endTurn(g, last)
+				next = append(next, m)
+			}
+		}
+		slices.SortStableFunc(next, func(x, y node) int { return cmp.Compare(y.score, x.score) })
+		// Playing the same cards in another order usually scores the same.
+		next = slices.CompactFunc(next, func(x, y node) bool { return x.score == y.score })
+		beam = next[:min(beamWidth, len(next))]
+		if len(beam) > 0 && beam[0].score > best.score {
+			best = beam[0]
+		}
+	}
+	if best.ended {
+		return best.plan
+	}
+	return append(best.plan, step{sim.Command{Kind: sim.EndTurn}, best.f.Hand})
+}
+
+// options are the commands worth thinking about, without ending the turn.
+func (b *Bot) options(f *sim.Fight) []sim.Command {
+	type choice struct {
+		kind sim.CommandKind
+		card sim.CardID
+		at   sim.Square
+		on   sim.Slot
+	}
+	seen := map[choice]bool{}
+	return slices.DeleteFunc(f.Legal(), func(c sim.Command) bool {
+		what := choice{kind: c.Kind, at: c.Target, on: c.On}
+		switch c.Kind {
+		case sim.EndTurn, sim.ClearCard:
+			return c.Kind == sim.EndTurn
+		case sim.PlayCard:
+			what.card = f.Hand[c.Index]
+			if b.Style.NeverOverexerts && f.WouldOverexert(what.card, c.Target) {
+				return true
+			}
+		case sim.TakeItem:
+			what.card = f.Satchel[c.Index]
+			if b.Style.NoSatchel {
+				return true
+			}
+		case sim.Rummage:
+			return b.Style.NoSatchel || f.Rummages > 0
+		case sim.UseBelt:
+			what.card = f.Belt[c.Index]
+		case sim.DropItem:
+			what.card = c.Item
+			if c.Item != sim.Idol {
+				return true
+			}
+		}
+		if seen[what] { // two of the same card are the same choice
+			return true
+		}
+		seen[what] = true
+		return false
+	})
+}
+
+// endTurn judges how things would stand at the start of the next turn. An item
+// waiting in your hand is worth whatever its best use then would be.
+func (b *Bot) endTurn(f *sim.Fight, last bool) float64 {
+	g := f.Copy(b.rng.Uint64())
+	if _, err := g.Apply(sim.Command{Kind: sim.EndTurn}); err != nil {
+		panic(err)
+	}
+	best := b.score(g, last)
+	if g.Outcome != sim.Ongoing {
+		return best
+	}
+	for _, c := range g.Legal() {
+		if c.Kind != sim.PlayCard || !g.Hand[c.Index].Card().Item() {
+			continue
+		}
+		h := g.Copy(b.rng.Uint64())
+		if _, err := h.Apply(c); err != nil {
+			panic(err)
+		}
+		// A little less, because it hasn't happened yet.
+		best = max(best, b.score(h, last)-1)
+	}
+	return best
+}
+
+// score says how good a position is, in roughly how much health it's worth.
+// These weights are the bot's judgement, not rules of the game.
+func (b *Bot) score(f *sim.Fight, last bool) float64 {
+	if f.Outcome == sim.Lost {
+		return -1000
+	}
+	s := float64(f.Health)
+	for _, e := range f.Enemies {
+		s -= 4 + 0.45*float64(e.Health) + 0.35*float64(f.PlannedDamage(e))
+	}
+	enemies := float64(len(f.Enemies))
+	s -= 0.5 * float64(f.Exertion-f.Blocked) * min(1, enemies)
+	s -= 1.5 * float64(f.Overexertion) * enemies
+	if f.Winded {
+		s -= 3 * enemies
+	}
+	if f.Nimble() {
+		s += 2
+	}
+	for _, id := range f.Discard {
+		if id == sim.Daze {
+			s-- // it'll be back
+		}
+	}
+	left := 0.0
+	for _, e := range f.Enemies {
+		left += float64(e.Health)
+	}
+	s += 0.12 * left * float64(len(f.Applied))
+	if last {
+		return s // there's nothing to save for
+	}
+	s -= 0.3 * float64(f.Attention)
+	s -= 2.5 * float64(f.Overexertion) // it might turn into Fatigue
+	for _, id := range f.Graveyard {
+		if id.Card().Item() {
+			s -= 3
+		}
+	}
+	return s
+}

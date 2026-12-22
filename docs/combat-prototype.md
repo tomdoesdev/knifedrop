@@ -59,7 +59,7 @@ Then `mise trust`, `mise install`, and `mise run play`.
 | `scenarios/` | The fights we use as tests |
 | `cmd/text/` | The terminal version, for trying things by hand until the web page works |
 | `cmd/web/` | A simple web page for playing with the mouse |
-| `cmd/bot/` | Plays many runs and prints a report |
+| `bot/`, `cmd/bot/` | Plays many runs and prints a report |
 
 The only dependency is Go's standard library.
 
@@ -267,24 +267,31 @@ Without a dungeon, attention needs a stand-in price, or items would be free. **E
 
 ## Are these numbers sensible?
 
-I ran a rough model of the five fights, 400 runs for each setup. The bot plans one turn at a time and takes up to two items a fight.
+`mise run bot` plays every build with the same 100 seeds, in four styles, and prints a report. This is how often it cleared all five fights, give or take 10% for each build:
 
-| Gear | No items | With items | With items and the idol |
-|---|---|---|---|
-| Rusty sword and shield | 12% | 26% | 13% |
-| Rusty sword and torch | 7% | 18% | 6% |
-| Hammer and shield | 76% | 89% | 65% |
-| Hammer and torch | 63% | 73% | 49% |
+| Build | Normal | No satchel | Never overexerts | Takes the idol |
+|---|---|---|---|---|
+| Marta, rusty sword, shield | 93% | 93% | 95% | 94% |
+| Marta, rusty sword, torch | 93% | 92% | 91% | 95% |
+| Marta, hammer, shield | 100% | 99% | 100% | 100% |
+| Marta, hammer, torch | 100% | 100% | 100% | 100% |
+| Pip, rusty sword, shield | 58% | 14% | 57% | 31% |
+| Pip, rusty sword, torch | 37% | 9% | 46% | 27% |
+| Pip, hammer, shield | 99% | 82% | 98% | 96% |
+| Pip, hammer, torch | 96% | 65% | 96% | 91% |
+| **All** | **84%** | **69%** | **85%** | **79%** |
 
-*How often the bot cleared all five fights.*
+**What it suggests**
 
-- **Items help every build,** which is what we want.
-- **Fights last about four to six rounds,** so taking an item for next turn has time to pay off.
-- **The idol is a real gamble.** It makes every build noticeably less likely to finish.
-- **Attention ends at around 25 to 39,** and about nine in ten runs that use items pass the first level.
-- **The hammer is probably too strong, or the rusty sword too weak.** Some gap is right, because one is junk. Check it by playing before changing it.
+- **Overexerting doesn't pay.** Never doing it works just as well, and making the bot keener to do it didn't help. This is on the list below of things that would make us rethink the design.
+- **Marta is much stronger than Pip.** Her passive and ability each help on their own, and she hardly needs the satchel.
+- **The satchel matters a lot for Pip,** which is what we want for everyone.
+- **The hammer is too strong, or the rusty sword too weak.**
+- **Only the last fight is dangerous.** Playing normally, the bot never died before fight five, and hardly ever ate a ration.
 
-The model leaves out the belt, both adventurers' abilities, Rummage, loud cards, the hook, and the bandage, and simplifies a few cards. A person should do better than these numbers. They're a starting point, not a prediction.
+**How far to trust it:** the bot adds up damage perfectly and never gets bored or greedy, so people will win less often. Trust the gaps between builds more than the win rates. It plans one turn at a time, so it's poor at saving things for later, and it can't tell us what's fun.
+
+**Testing a change:** run it, change a number, run it again, and compare. Builds the change doesn't touch should stay exactly the same.
 
 ## Build order
 
@@ -298,7 +305,7 @@ Each step ends with something you can play or check. Don't start the next one un
 | **4. Rows** (built) | The grid, reach costs, pushing, all four enemies and their plans, both weapons and offhands, and a choice of fights | Who you attack first is a real question |
 | **5. Items** (built) | The satchel, item cards, dragging with the Grappling Hook, belt, Rummage, dropping, weight, and applying items to gear | You sometimes choose an item over a card |
 | **6. The run** (built) | Five fights, resting, Fatigue, attention, the idol, and both adventurers | You can play a whole run, and someone else can play without help |
-| **7. The bot** | Many runs with a report of the numbers below | You can change a number and see what it does |
+| **7. The bot** (built) | Many runs with a report of the numbers below | You can change a number and see what it does |
 
 **From step 4 on, each step adds its rules to the simulation first, then to the page.** Play after every step, and play whole runs properly after step 6.
 

@@ -99,6 +99,7 @@ func (f *Fight) take(c Command) {
 		return
 	}
 	f.Draw = append(f.Draw, id)
+	f.knownTop++
 	f.emit(Event{Kind: ItemTaken, Name: id.Card().Name})
 	f.makeNoise(id.Card().Noise)
 }

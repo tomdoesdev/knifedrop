@@ -31,7 +31,7 @@ The simulation finishes a turn instantly, and the client takes as long as it lik
 
 - Play out whole fights automatically in tests.
 - Replay a bug exactly, from a file.
-- **[Idea]** Let a simple bot play thousands of fights, to find cards that are too strong or too weak.
+- Let a simple bot play thousands of runs, to find cards that are too strong or too weak. The prototype has one: `mise run bot`.
 
 This only works if the simulation always gives the same result for the same seed and commands. All randomness has to come from that seed, and nothing in the rules can depend on real time. Attention is safe, because it only changes when you do something.
 
