@@ -1,5 +1,9 @@
 {"note": "A run of fights in a row has nowhere to explore."}
 {"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "step": 1, "health": 6}], [{"id": "skeleton", "at": "a1", "step": 1, "health": 6}]]}}
 {"play": "slash"}
-{"go": "hall", "fails": "aren't exploring"}
-{"leave": true, "fails": "aren't exploring"}
+{"go": "n", "fails": "aren't exploring"}
+{"stairs": true, "fails": "aren't exploring"}
+{"wait": true, "fails": "aren't exploring"}
+{"pray": true, "fails": "aren't exploring"}
+{"explore": true, "fails": "aren't exploring"}
+{"toward": {"x": 1, "y": 1}, "fails": "aren't exploring"}

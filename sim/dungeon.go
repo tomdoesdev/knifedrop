@@ -5,203 +5,223 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 )
 
-// BashNoise is the price of getting through a locked door without what it needs.
-const BashNoise = 5
+const (
+	LightRadius   = 7 // how far you can see, unless something's lit
+	brazierRadius = 5
+	BashNoise     = 5  // the price of getting through an iron door without what it needs
+	RelicNoise    = 20 // and of taking something the Keeper will miss
+	ShrineQuiet   = 15
+	bashEarshot   = 12
+	relicEarshot  = 20
+	restTurns     = 10
+)
 
 var (
 	ErrNotExploring = errors.New("you aren't exploring")
-	ErrChooseRoom   = errors.New("nothing's next until you choose where to go")
-	ErrNoWay        = errors.New("there's no way there from here")
+	ErrChooseWay    = errors.New("nothing's next until you choose where to go")
+	ErrWall         = errors.New("there's a wall in the way")
+	ErrBrazier      = errors.New("that would burn")
 	ErrLocked       = errors.New("that door is locked")
-	ErrNotLocked    = errors.New("you can already get through there")
-	ErrNotHere      = errors.New("that isn't in this room")
-	ErrNoExit       = errors.New("this isn't the way out")
+	ErrNotLocked    = errors.New("there's no locked door there")
+	ErrNotHere      = errors.New("that isn't here")
+	ErrNoStairs     = errors.New("there are no stairs here")
+	ErrNoShrine     = errors.New("there's no shrine here, or it's silent")
+	ErrShrineHunted = errors.New("a shrine can't hide you from the Keeper")
+	ErrNotSafe      = errors.New("not with that so close")
+	ErrNoWay        = errors.New("you don't know a way there")
+	ErrExplored     = errors.New("there's nowhere left to explore, unless it's past someone asleep")
 )
 
-type RoomID string
+// DungeonKind is a dungeon before anyone goes in, with every floor drawn as text.
+// It's the same whether it was drawn by hand or by a DungeonPlan.
+type DungeonKind struct{ Floors []FloorKind }
 
-// DungeonKind is a dungeon before anyone goes in.
-type DungeonKind struct {
-	ID    string
-	Name  string
-	Start RoomID
-	Rooms []RoomKind
-	Doors []Door
+// FloorKind is one floor. Letters on its map stand for things in the legend, all
+// of which are on bare stone.
+type FloorKind struct {
+	Name   string
+	Map    Map
+	Legend map[string]Thing
 }
 
-type RoomKind struct {
-	ID      RoomID
-	Name    string
-	Text    string // what you see inside
-	Hint    string // what you can tell from the next room
-	At      Square // where it is on the map
-	Exit    bool   // you can leave the dungeon from here
+// Thing is what a letter stands for: either items, or a pack of enemies, with one
+// letter for each of them.
+type Thing struct {
 	Items   []CardID
 	Enemies []Enemy // with 0 health for the usual amount
-}
-
-// Door joins two rooms, and works both ways. It asks what's true about you, and
-// never what you're carrying.
-type Door struct {
-	From   RoomID   `json:"from"`
-	To     RoomID   `json:"to"`
-	Needs  EffectID `json:"needs,omitempty"`
-	Hidden bool     `json:"hidden,omitempty"` // it looks like a wall until you have what it needs
-	Open   bool     `json:"open,omitempty"`   // for good, so losing what it needed can't trap you
-}
-
-func (d Door) other(id RoomID) (RoomID, bool) {
-	switch id {
-	case d.From:
-		return d.To, true
-	case d.To:
-		return d.From, true
-	}
-	return "", false
+	Asleep  bool
 }
 
 // Dungeon is the one you're in, as you've left it.
 type Dungeon struct {
-	Here  RoomID `json:"here"`
-	Rooms []Room `json:"rooms"`
-	Doors []Door `json:"doors"`
+	Depth  int     `json:"depth"` // which floor you're on, from 0
+	At     Point   `json:"at"`
+	Turn   int     `json:"turn"`
+	Floors []Floor `json:"floors"`
+	Facing int     `json:"facing,omitempty"` // the pack you're fighting, by the number of its fight
+	Keeper *Keeper `json:"keeper,omitempty"` // once he's hunting you
 }
 
-type Room struct {
-	ID    RoomID `json:"id"`
-	Name  string `json:"name"`
-	Text  string `json:"text,omitempty"`
-	Hint  string `json:"hint,omitempty"`
-	At    Square `json:"at"`
-	Exit  bool   `json:"exit,omitempty"`
-	Known bool   `json:"known,omitempty"` // you've noticed a way there, so it's on your map
-	Seen  bool   `json:"seen,omitempty"`  // you've been inside
-	Fight int    `json:"fight,omitempty"` // which of the run's fights is waiting here, from 1, or 0
-	Items []Card `json:"items,omitempty"`
+type Floor struct {
+	Name  string  `json:"name"`
+	Map   Map     `json:"map"`
+	Known Map     `json:"known"` // what you remember, which might not be true
+	Items []Lying `json:"items,omitempty"`
+	Packs []Pack  `json:"packs,omitempty"`
 }
 
-// Way is somewhere you can see to go from here.
-type Way struct {
-	Room   Room
-	Hidden bool // most people would only see a wall
-	Locked bool
+// Lying is something on the ground.
+type Lying struct {
+	At      Point `json:"at"`
+	Card    Card  `json:"card"`
+	Seen    bool  `json:"seen,omitempty"`
+	Visited bool  `json:"visited,omitempty"` // you've stood on it, so exploring won't go back for it
 }
 
-// Check looks at how the rooms fit together.
+// Check looks at how a dungeon is drawn.
 func (k DungeonKind) Check() error {
-	rooms, taken := map[RoomID]RoomKind{}, map[Square]RoomID{}
-	exit := false
-	for _, r := range k.Rooms {
-		if _, twice := rooms[r.ID]; twice {
-			return fmt.Errorf("there are two rooms called %q", r.ID)
-		}
-		if other, full := taken[r.At]; full {
-			return fmt.Errorf("%q and %q are both at %s", other, r.ID, r.At)
-		}
-		rooms[r.ID], taken[r.At] = r, r.ID
-		exit = exit || r.Exit
+	if len(k.Floors) == 0 {
+		return errors.New("there are no floors")
 	}
-	if _, ok := rooms[k.Start]; !ok {
-		return fmt.Errorf("there's no room called %q to start in", k.Start)
-	}
-	if !exit {
-		return errors.New("there's no way out, so one room needs exit")
-	}
-	for i, d := range k.Doors {
-		for _, id := range []RoomID{d.From, d.To} {
-			if _, ok := rooms[id]; !ok {
-				return fmt.Errorf("door %d: there's no room called %q", i+1, id)
-			}
-		}
-		from, to := rooms[d.From].At, rooms[d.To].At
-		if distance(from.Col, to.Col)+distance(from.Row, to.Row) != 1 {
-			return fmt.Errorf("door %d: %q and %q aren't next to each other", i+1, d.From, d.To)
-		}
-		if d.Hidden && d.Needs == "" {
-			return fmt.Errorf("door %d: it's hidden, so it needs something to find it with", i+1)
-		}
-		if slices.ContainsFunc(k.Doors[:i], func(o Door) bool { other, joins := o.other(d.From); return joins && other == d.To }) {
-			return fmt.Errorf("door %d: there's already a door between %q and %q", i+1, d.From, d.To)
+	for i, f := range k.Floors {
+		if err := f.check(i == len(k.Floors)-1); err != nil {
+			return fmt.Errorf("floor %d: %w", i+1, err)
 		}
 	}
 	return nil
 }
 
-// enterDungeon makes the rooms real, and puts you in the first one.
-func (r *Run) enterDungeon(k DungeonKind) {
-	r.Dungeon = &Dungeon{Here: k.Start, Doors: slices.Clone(k.Doors)}
-	for _, kind := range k.Rooms {
-		room := Room{ID: kind.ID, Name: kind.Name, Text: kind.Text, Hint: kind.Hint, At: kind.At, Exit: kind.Exit, Items: r.newCards(kind.Items)}
-		if len(kind.Enemies) > 0 {
-			enemies := slices.Clone(kind.Enemies)
-			for i, e := range enemies {
-				enemies[i].Health = cmp.Or(e.Health, e.kind().health)
-			}
-			r.fights = append(r.fights, enemies)
-			room.Fight = len(r.fights)
-		}
-		r.Dungeon.Rooms = append(r.Dungeon.Rooms, room)
+func (f FloorKind) check(last bool) error {
+	if len(f.Map) == 0 || f.Map.width() == 0 {
+		return errors.New("the map is empty")
 	}
-	r.arrive()
-	r.notice()
+	count := map[byte]int{}
+	for y, row := range f.Map {
+		if len(row) != f.Map.width() {
+			return fmt.Errorf("row %d of the map is %d wide, but the first is %d", y+1, len(row), f.Map.width())
+		}
+		for x := range len(row) {
+			tile := row[x]
+			count[tile]++
+			if _, letter := f.Legend[string(tile)]; tile == Unknown || tileNames[tile] == "" && !letter {
+				return fmt.Errorf("%q in row %d of the map isn't a tile, or in the legend", tile, y+1)
+			}
+		}
+	}
+	down := 1
+	if last {
+		down = 0
+	}
+	if count[StairsUp] != 1 || count[StairsDown] != down {
+		return fmt.Errorf("it needs 1 stairs up and %d down, not %d and %d", down, count[StairsUp], count[StairsDown])
+	}
+	for letter, thing := range f.Legend {
+		n := 0
+		if len(letter) == 1 {
+			n = count[letter[0]]
+		}
+		switch {
+		case len(letter) != 1 || tileNames[letter[0]] != "" || letter[0] == Unknown:
+			return fmt.Errorf("%q can't be in the legend, because it isn't a letter of its own", letter)
+		case n == 0:
+			return fmt.Errorf("%q is in the legend, but not on the map", letter)
+		case (len(thing.Items) == 0) == (len(thing.Enemies) == 0):
+			return fmt.Errorf("%q should be either items or enemies", letter)
+		case len(thing.Enemies) > 0 && len(thing.Enemies) != n:
+			return fmt.Errorf("%q has %d enemies, but is on the map %d times", letter, len(thing.Enemies), n)
+		}
+	}
+	return nil
 }
 
-// notice puts every room you can see a way to on your map, for good.
-func (r *Run) notice() {
-	if r.Dungeon == nil || !r.Between() {
-		return
+// enterDungeon makes everything on the maps real, and puts you on the stairs.
+func (r *Run) enterDungeon(k DungeonKind) {
+	r.Dungeon = &Dungeon{}
+	for _, kind := range k.Floors {
+		f := Floor{Name: kind.Name, Map: slices.Clone(kind.Map)}
+		packs := map[string]int{} // where each letter's pack is in the list
+		for _, p := range f.Map.points() {
+			letter := string(f.Map.At(p))
+			thing, ok := kind.Legend[letter]
+			if !ok {
+				continue
+			}
+			f.Map.set(p, Ground)
+			for _, card := range r.newCards(thing.Items) {
+				f.Items = append(f.Items, Lying{At: p, Card: card})
+			}
+			if len(thing.Enemies) == 0 {
+				continue
+			}
+			i, met := packs[letter]
+			if !met {
+				i = len(f.Packs)
+				packs[letter] = i
+				f.Packs = append(f.Packs, r.newPack(thing))
+			}
+			f.Packs[i].At = append(f.Packs[i].At, p)
+		}
+		f.Known = slices.Repeat(Map{strings.Repeat(" ", f.Map.width())}, len(f.Map))
+		r.Dungeon.Floors = append(r.Dungeon.Floors, f)
 	}
-	for _, w := range r.Ways() {
-		r.Dungeon.room(w.Room.ID).Known = true
-	}
+	r.arrive(StairsUp)
 }
 
 func (d *Dungeon) clone() *Dungeon {
 	if d == nil {
 		return nil
 	}
-	c := &Dungeon{Here: d.Here, Rooms: slices.Clone(d.Rooms), Doors: slices.Clone(d.Doors)}
-	for i := range c.Rooms {
-		c.Rooms[i].Items = slices.Clone(c.Rooms[i].Items)
+	c := *d
+	c.Floors = slices.Clone(d.Floors)
+	for i, f := range c.Floors {
+		c.Floors[i].Map, c.Floors[i].Known = slices.Clone(f.Map), slices.Clone(f.Known)
+		c.Floors[i].Items, c.Floors[i].Packs = slices.Clone(f.Items), slices.Clone(f.Packs)
+		for j := range f.Packs {
+			c.Floors[i].Packs[j].At = slices.Clone(f.Packs[j].At)
+		}
 	}
-	return c
+	if d.Keeper != nil {
+		keeper := *d.Keeper
+		c.Keeper = &keeper
+	}
+	return &c
 }
 
-func (d *Dungeon) room(id RoomID) *Room {
-	i := slices.IndexFunc(d.Rooms, func(r Room) bool { return r.ID == id })
-	if i < 0 {
-		return nil
+// Floor is the one you're on.
+func (d *Dungeon) Floor() *Floor { return &d.Floors[d.Depth] }
+
+// Here is what's on the ground where you're standing.
+func (d *Dungeon) Here() []Card {
+	var cards []Card
+	for _, l := range d.Floor().Items {
+		if l.At == d.At {
+			cards = append(cards, l.Card)
+		}
 	}
-	return &d.Rooms[i]
+	return cards
 }
 
-// Room is the one you're in.
-func (d *Dungeon) Room() Room { return *d.room(d.Here) }
+// passable says whether you could step onto a kind of tile now.
+func (r *Run) passable(tile byte) bool {
+	return walkable(tile) || needs[tile] != "" && r.Has(needs[tile])
+}
 
-// HasRoom says whether a room exists, even if you haven't found it.
-func (d *Dungeon) HasRoom(id RoomID) bool { return d.room(id) != nil }
+// allPassable answers the same question for a whole map at once, because looking
+// through everything you carry for each tile would be slow.
+func (r *Run) allPassable() func(tile byte) bool {
+	opens := map[byte]bool{}
+	for tile := range needs {
+		opens[tile] = r.passable(tile)
+	}
+	return func(tile byte) bool { return walkable(tile) || opens[tile] }
+}
 
-// Ways lists everywhere you can see to go. A hidden door you can't see through
-// is left out, so nothing gives it away.
-func (r *Run) Ways() []Way {
-	if r.Dungeon == nil {
-		return nil
-	}
-	var ways []Way
-	for _, d := range r.Dungeon.Doors {
-		to, joins := d.other(r.Dungeon.Here)
-		if !joins {
-			continue
-		}
-		shut := !d.Open && d.Needs != "" && !r.Has(d.Needs)
-		if shut && d.Hidden {
-			continue
-		}
-		ways = append(ways, Way{*r.Dungeon.room(to), d.Hidden, shut})
-	}
-	return ways
+// CanSee says whether you can see a tile right now, instead of remembering it.
+func (r *Run) CanSee(p Point) bool {
+	return r.visible != nil && r.visible[r.Dungeon.Floor().Map.index(p)]
 }
 
 // checkExploring says why something you do in a dungeon isn't allowed.
@@ -209,66 +229,83 @@ func (r *Run) checkExploring(c Command) error {
 	if r.Dungeon == nil {
 		return ErrNotExploring
 	}
-	way, visible := find(r.Ways(), func(w Way) bool { return w.Room.ID == c.Room })
+	here := r.Dungeon.Floor().Map.At(r.Dungeon.At)
 	switch c.Kind {
-	case GoTo, BashDoor:
-		switch {
-		case !visible:
-			return ErrNoWay
-		case c.Kind == GoTo && way.Locked:
-			return ErrLocked
-		case c.Kind == BashDoor && !way.Locked:
-			return ErrNotLocked
+	case Step, BashDoor:
+		if !slices.Contains(Directions, c.Dir) {
+			return fmt.Errorf("there's no direction called %q", c.Dir)
 		}
+		tile := r.Dungeon.Floor().Map.At(c.Dir.From(r.Dungeon.At))
+		switch {
+		case c.Kind == BashDoor && tile == IronDoor && !r.passable(tile):
+			return nil
+		case c.Kind == BashDoor:
+			return ErrNotLocked
+		case r.passable(tile):
+			return nil
+		case tile == IronDoor:
+			return ErrLocked
+		case tile == Brazier:
+			return ErrBrazier
+		}
+		return ErrWall // a fake one gives itself away to nobody
 	case PickUp:
-		if indexOf(r.Dungeon.Room().Items, c.Item) < 0 {
+		if indexOf(r.Dungeon.Here(), c.Item) < 0 {
 			return ErrNotHere
 		}
 	case PutDown:
 		if r.pileWith(c.Item) == nil {
 			return ErrNoItem
 		}
-	case Leave:
-		if !r.Dungeon.Room().Exit {
-			return ErrNoExit
+	case Pray:
+		if here != Shrine {
+			return ErrNoShrine
+		}
+		if r.Dungeon.Keeper != nil {
+			return ErrShrineHunted
+		}
+	case UseStairs:
+		if here != StairsUp && here != StairsDown {
+			return ErrNoStairs
 		}
 	}
 	return nil
 }
 
-// exploring lists everything you might try in this room, allowed or not.
+// exploring lists everything you might try from here, allowed or not.
 func (r *Run) exploring() []Command {
 	if r.Dungeon == nil {
 		return nil
 	}
-	var all []Command
-	for _, w := range r.Ways() {
-		all = append(all, Command{Kind: GoTo, Room: w.Room.ID}, Command{Kind: BashDoor, Room: w.Room.ID})
+	all := []Command{{Kind: Wait}, {Kind: Pray}, {Kind: UseStairs}}
+	for _, d := range Directions {
+		all = append(all, Command{Kind: Step, Dir: d}, Command{Kind: BashDoor, Dir: d})
 	}
-	for _, card := range r.Dungeon.Room().Items {
+	for _, card := range r.Dungeon.Here() {
 		all = append(all, Command{Kind: PickUp, Item: card.ID})
 	}
 	for _, card := range slices.Concat(r.Baggage, r.Pack, r.Belt) {
 		all = append(all, Command{Kind: PutDown, Item: card.ID})
 	}
-	return append(all, Command{Kind: Leave})
+	return all
 }
 
 // explore does what checkExploring allowed.
 func (r *Run) explore(c Command) {
-	here := r.Dungeon.room(r.Dungeon.Here)
+	d, f := r.Dungeon, r.Dungeon.Floor()
 	switch c.Kind {
-	case GoTo:
-		r.open(c.Room)
-		r.Dungeon.Here = c.Room
-		r.arrive()
+	case Step:
+		r.step(c.Dir.From(d.At))
+		return
 	case BashDoor:
-		r.open(c.Room)
+		f.Map.set(c.Dir.From(d.At), OpenDoor)
 		r.emit(Event{Kind: DoorBashed})
+		r.rouse(bashEarshot)
 		r.makeNoise(BashNoise)
-		r.checkHunt()
 	case PickUp:
-		card := takeOut(&here.Items, indexOf(here.Items, c.Item))
+		i := slices.IndexFunc(f.Items, func(l Lying) bool { return l.At == d.At && l.Card.ID == c.Item })
+		card := f.Items[i].Card
+		f.Items = slices.Delete(f.Items, i, i+1)
 		r.emit(cardEvent(ItemPickedUp, card))
 		r.changeLoad(func() {
 			if card.Kind().Play == nil { // no use in a fight
@@ -277,36 +314,239 @@ func (r *Run) explore(c Command) {
 				r.Pack = append(r.Pack, card)
 			}
 		})
+		if card.ID == Idol {
+			r.rouse(relicEarshot)
+			r.makeNoise(RelicNoise)
+		}
 	case PutDown:
 		pile := r.pileWith(c.Item)
 		r.changeLoad(func() {
 			card := takeOut(pile, indexOf(*pile, c.Item))
-			here.Items = append(here.Items, card)
+			f.Items = append(f.Items, Lying{d.At, card, true, true})
 			r.emit(cardEvent(ItemPutDown, card))
 		})
-	case Leave:
+	case Pray:
+		f.Map.set(d.At, SpentShrine)
+		calmed := min(ShrineQuiet, r.Attention)
+		r.Attention -= calmed
+		r.emit(Event{Kind: Prayed, Amount: calmed})
+	case UseStairs:
+		r.useStairs()
+		return
+	}
+	r.checkHunt()
+	r.look()
+	r.pass(1)
+}
+
+// step moves you, or attacks whoever's in the way.
+func (r *Run) step(to Point) {
+	d, f := r.Dungeon, r.Dungeon.Floor()
+	if i := f.packAt(to); i >= 0 {
+		r.face(i)
+		return
+	}
+	// These stay open for good, so losing what they needed can't trap you.
+	switch f.Map.At(to) {
+	case IronDoor:
+		f.Map.set(to, OpenDoor)
+		r.emit(Event{Kind: DoorUnlocked})
+	case FakeWall:
+		f.Map.set(to, Ground)
+		r.emit(Event{Kind: WallFaded})
+	}
+	d.At = to
+	r.Rested = false // so you're noticed again if you stop here too
+	var here []string
+	for i, l := range f.Items {
+		if l.At == to && !l.Visited {
+			f.Items[i].Visited = true
+			here = append(here, l.Card.Kind().Name)
+		}
+	}
+	r.look()
+	if len(here) > 0 {
+		r.emit(Event{Kind: ItemsHere, Name: listed(here)})
+	}
+	r.pass(1)
+}
+
+func (r *Run) useStairs() {
+	d := r.Dungeon
+	up := d.Floor().Map.At(d.At) == StairsUp
+	if up && d.Depth == 0 {
 		r.finish(Won)
+		return
+	}
+	behind := 0
+	if d.Keeper != nil {
+		behind = 1 + r.KeeperSteps()
+	}
+	to := byte(StairsUp)
+	if up {
+		d.Depth--
+		to = StairsDown
+	} else {
+		d.Depth++
+	}
+	r.Rested = false
+	r.arrive(to)
+	if d.Keeper != nil {
+		d.Keeper.At, d.Keeper.Behind = d.At, behind
 	}
 }
 
-// open leaves the door between here and another room open for good.
-func (r *Run) open(to RoomID) {
-	for i, d := range r.Dungeon.Doors {
-		if other, joins := d.other(r.Dungeon.Here); joins && other == to {
-			r.Dungeon.Doors[i].Open = true
+// arrive puts you on a floor's stairs, and into a fight if anyone's on them.
+func (r *Run) arrive(stairs byte) {
+	d := r.Dungeon
+	d.At, _ = d.Floor().Map.find(stairs)
+	r.emit(Event{Kind: FloorEntered, Name: d.Floor().Name, Amount: d.Depth + 1})
+	r.look()
+	if i := d.Floor().packAt(d.At); i >= 0 {
+		r.face(i)
+	}
+}
+
+// look updates what you can see, and what you remember. It says what's new, so
+// you know when to stop.
+func (r *Run) look() {
+	if r.Dungeon == nil || !r.Between() {
+		return
+	}
+	d, f := r.Dungeon, r.Dungeon.Floor()
+	seer := r.Has(needs[FakeWall])
+	r.inLine = f.Map.sight(d.At, func(p Point) bool {
+		tile := f.Map.At(p)
+		return seeThrough(tile) || seer && tile == FakeWall
+	})
+	lit := f.lit()
+	r.visible = make([]bool, len(r.inLine))
+	for y, known := range f.Known {
+		row := []byte(known)
+		for x := range row {
+			p := Point{x, y}
+			i := f.Map.index(p)
+			if !r.inLine[i] || !lit[i] && !d.At.within(LightRadius, p) {
+				continue
+			}
+			r.visible[i] = true
+			row[x] = f.Map.At(p)
+			if row[x] == FakeWall && !seer {
+				row[x] = Wall
+			}
+		}
+		f.Known[y] = string(row)
+	}
+	for i, l := range f.Items {
+		if !l.Seen && r.CanSee(l.At) {
+			f.Items[i].Seen = true
+			r.emit(cardEvent(ItemSeen, l.Card))
+		}
+	}
+	for i := range f.Packs {
+		p := &f.Packs[i]
+		seen := slices.ContainsFunc(p.At, r.CanSee)
+		if seen && !p.Seen && p.Mood != Hunting && (p.Mood != Asleep || p.Last == nil) {
+			r.emit(Event{Kind: PackSeen, Name: r.packName(*p), Text: string(p.Mood)})
+		}
+		p.Seen = seen
+		if seen && p.Mood == Asleep {
+			p.Last = slices.Clone(p.At)
+		} else if seen || slices.ContainsFunc(p.Last, r.CanSee) {
+			p.Last = nil
 		}
 	}
 }
 
-// arrive looks around, and starts the fight if anyone's waiting.
-func (r *Run) arrive() {
-	r.Rested = false // so you're noticed again if you stop here too
-	room := r.Dungeon.room(r.Dungeon.Here)
-	room.Known, room.Seen = true, true
-	r.emit(Event{Kind: RoomEntered, Name: room.Name})
-	if room.Fight > 0 {
-		r.beginFight(room.Fight)
+// lit is every tile near a brazier. You can see them from anywhere, if nothing's
+// in the way.
+func (f *Floor) lit() []bool {
+	lit := make([]bool, len(f.Map)*f.Map.width())
+	for _, p := range f.Map.points() {
+		if f.Map.At(p) != Brazier {
+			continue
+		}
+		for i, reaches := range f.Map.sight(p, func(q Point) bool { return p.within(brazierRadius, q) && seeThrough(f.Map.At(q)) }) {
+			lit[i] = lit[i] || reaches && p.within(brazierRadius, Point{i % f.Map.width(), i / f.Map.width()})
+		}
 	}
+	return lit
+}
+
+// Toward is the next step on the way to a tile, using only what you remember.
+// Stepping into an enemy you can see attacks it.
+func (r *Run) Toward(to Point) (Direction, error) {
+	if r.Dungeon == nil {
+		return "", ErrNotExploring
+	}
+	known, passable := r.Dungeon.Floor().Known, r.allPassable()
+	far := known.distances(to, func(p Point) bool {
+		return passable(known.At(p)) && !(r.CanSee(p) && r.Dungeon.Floor().packAt(p) >= 0)
+	})
+	d, ok := known.toward(r.Dungeon.At, far)
+	if tile := known.At(to); !ok || !known.contains(to) || !passable(tile) && tile != IronDoor {
+		return "", ErrNoWay
+	}
+	return d, nil
+}
+
+// Explore is the next step towards somewhere you haven't seen, or something you
+// haven't stood on. It keeps away from anyone you've seen asleep, and won't choose for you
+// while anyone awake is in sight.
+func (r *Run) Explore() (Direction, error) {
+	if r.Dungeon == nil {
+		return "", ErrNotExploring
+	}
+	if r.inDanger() {
+		return "", ErrNotSafe
+	}
+	d, f, passable := r.Dungeon, r.Dungeon.Floor(), r.allPassable()
+	open := func(p Point) bool {
+		return passable(f.Known.At(p)) && !slices.ContainsFunc(f.Packs, func(k Pack) bool {
+			return slices.ContainsFunc(k.Last, func(q Point) bool { return p.steps(q) <= 1 })
+		})
+	}
+	from := f.Known.distances(d.At, open)
+	best, found := Point{}, false
+	for _, p := range f.Known.points() {
+		n := from[f.Known.index(p)]
+		if n <= 0 || found && n >= from[f.Known.index(best)] {
+			continue
+		}
+		if nextTo(p, func(q Point) bool { return f.Known.contains(q) && f.Known.At(q) == Unknown }) ||
+			slices.ContainsFunc(f.Items, func(l Lying) bool { return l.At == p && l.Seen && !l.Visited }) {
+			best, found = p, true
+		}
+	}
+	if !found {
+		return "", ErrExplored
+	}
+	way, _ := f.Known.toward(d.At, f.Known.distances(best, open))
+	return way, nil
+}
+
+// Drawn is what you know of this floor, as text: you're the @, enemies you can
+// see are capital letters, and items are !. The Keeper is always on it.
+func (r *Run) Drawn() Map {
+	d, f := r.Dungeon, r.Dungeon.Floor()
+	m := slices.Clone(f.Known)
+	for _, l := range f.Items {
+		if l.Seen {
+			m.set(l.At, '!')
+		}
+	}
+	for _, p := range f.Packs {
+		for i, at := range p.At {
+			if r.CanSee(at) {
+				m.set(at, r.fights[p.Fight-1][i].Name()[0])
+			}
+		}
+	}
+	if d.Keeper != nil && d.Keeper.Behind == 0 {
+		m.set(d.Keeper.At, 'K')
+	}
+	m.set(d.At, '@')
+	return m
 }
 
 func (r *Run) pileWith(id CardID) *[]Card {
@@ -337,7 +577,21 @@ func (r *Run) changeLoad(change func()) {
 // FightsLeft says whether anyone's still waiting for you.
 func (r *Run) FightsLeft() bool {
 	if r.Dungeon != nil {
-		return slices.ContainsFunc(r.Dungeon.Rooms, func(room Room) bool { return room.Fight > 0 })
+		return slices.ContainsFunc(r.Dungeon.Floors, func(f Floor) bool { return len(f.Packs) > 0 })
 	}
 	return r.Number < r.Fights()
+}
+
+// newPack adds a fight to the run, for whoever's waiting.
+func (r *Run) newPack(t Thing) Pack {
+	enemies := slices.Clone(t.Enemies)
+	for i, e := range enemies {
+		enemies[i].Health = cmp.Or(e.Health, e.kind().health)
+	}
+	r.fights = append(r.fights, enemies)
+	p := Pack{Fight: len(r.fights), Mood: Wandering}
+	if t.Asleep {
+		p.Mood = Asleep
+	}
+	return p
 }

@@ -1,0 +1,7 @@
+{"note": "A shrine makes the dungeon forget you a little, once. Resting there is quiet, even afterwards."}
+{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "attention": 30, "health": 20, "baggage": ["ration"], "dungeon": {"floors": [{"map": ["####", "#<_#", "####"]}]}}}
+{"pray": true, "fails": "no shrine here"}
+{"go": "e"}
+{"pray": true, "expect": {"run": {"attention": 15}}}
+{"pray": true, "fails": "no shrine here"}
+{"eat": "heal", "expect": {"run": {"attention": 15, "health": 32}}}

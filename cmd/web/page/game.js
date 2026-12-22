@@ -1,0 +1,491 @@
+// This page only draws what the server sends. It works out no rules.
+import { sprite, itemSprite, isDrawn } from './sprites.js'
+import { showMap, toggleWhole, tileAt, point } from './map.js'
+
+const $ = id => document.getElementById(id)
+const listIn = id => $(id).querySelector('.list')
+let game             // the last view from the server
+let selected = null  // what's being aimed, applied, or cleared: { from: 'hand' or 'belt', i }
+let giving = []      // hand positions given up to clear the selected card
+let aim = 0          // which of the selected card's targets the keyboard is on
+let error = ''
+let busy = false
+let going = 0        // the journey you're on, so a new one stops the last
+
+function el(tag, cls, ...children) {
+  const e = document.createElement(tag)
+  if (cls) e.className = cls
+  e.append(...children)
+  return e
+}
+
+function button(cls, onclick, ...children) {
+  const b = el('button', cls, ...children)
+  b.onclick = onclick
+  return b
+}
+
+function picture(name) {
+  const from = sprite(name)
+  const c = el('canvas')
+  c.width = c.height = from.width
+  c.getContext('2d').drawImage(from, 0, 0)
+  return c
+}
+
+const pause = ms => new Promise(done => setTimeout(done, ms))
+
+// ask sends something and draws the answer. It says whether that worked.
+async function ask(method, path, body) {
+  if (busy) return false
+  busy = true
+  error = ''
+  const before = game
+  let worked = false
+  try {
+    const r = await fetch(path, { method, body: body && JSON.stringify(body) })
+    const answer = await r.json()
+    if (r.ok) { game = answer; deselect(); worked = true } else {
+      error = answer.error
+      if (game) game.canContinue = answer.canContinue
+    }
+  } catch {
+    error = 'the game has stopped. Start it again with: mise run web'
+  }
+  if (worked && before && !before.between && game.between && game.hits.length) { // let the last blow land
+    showHits()
+    await pause(650)
+  }
+  busy = false
+  if (!game) { $('message').textContent = error; return false }
+  draw()
+  if (worked && !game.between && path === '/command') showHits()
+  if (worked && path === '/command' && game.ending) finish()
+  return worked
+}
+const send = line => ask('POST', '/command', line)
+
+// Going somewhere far is just one step at a time, until anything happens.
+async function travel(line, arrived) {
+  const journey = ++going
+  while (journey === going) {
+    const started = performance.now()
+    if (!await send(line) || game.news || !game.between || arrived()) break
+    await pause(Math.max(0, 45 - (performance.now() - started)))
+  }
+}
+
+const deselect = () => { selected = null; giving = []; aim = 0 }
+const isSelected = (from, i) => selected?.from === from && selected.i === i
+const current = () => selected && game[selected.from][selected.i]
+const aimedAt = at => current()?.targets.find(t => t.at === at)
+const use = (from, card, more) => send({ [from === 'hand' ? 'play' : 'belt']: card.id, ...more })
+const clearIt = () => send({ clear: current().id, discard: giving.map(i => game.hand[i].id) })
+
+function choose(from, i) {
+  const card = game[from][i]
+  if (!card || (from === 'hand' ? game.over || game.winded : !card.playable)) return
+  error = ''
+  if (isSelected(from, i)) deselect()
+  else if (from === 'hand' && current()?.negative) {
+    giving = giving.includes(i) ? giving.filter(g => g !== i) : [...giving, i]
+  } else if (card.negative || card.targeted || card.slots.length > 1) {
+    deselect()
+    selected = { from, i }
+  } else return use(from, card)
+  draw()
+}
+
+function draw() {
+  const exploring = game.between && game.place
+  $('map').hidden = !exploring
+  $('battle').hidden = $('table').hidden = game.between
+  $('camp').hidden = !game.between || !!game.place
+  $('tip').hidden = true
+  $('continue').hidden = !game.canContinue
+  drawTop()
+  if (exploring) showMap(game.place, game.adventurer.ID)
+  else if (game.between) $('camp').replaceChildren(el('h1', '', `Fight ${game.fight} of ${game.fightCount} is won`), choices(game.camp))
+  else drawFight()
+  drawSide(exploring)
+  drawMessage()
+}
+
+function drawTop() {
+  const { adventurer: who, place } = game
+  $('face').getContext('2d').clearRect(0, 0, 12, 12)
+  $('face').getContext('2d').drawImage(sprite(who.ID), 0, 0)
+  $('name').textContent = who.Name
+  $('you').title = `${who.Passive}. ${who.AbilityName}: ${who.Ability}.`
+  meter('health', game.health / game.maxHealth, `Health ${game.health}/${game.maxHealth}` + (game.fatigue ? `, Fatigue ${game.fatigue}` : ''))
+  $('health').classList.toggle('low', game.health * 3 < game.maxHealth)
+  $('health').title = game.fatigue ? 'Each Fatigue takes a tenth of your most health away' : ''
+  const hunted = !!place?.keeper
+  meter('attention', game.attention / 100, hunted ? `The Keeper: ${away(place.keeper)}` : `Attention ${game.attention}, next at ${game.nextLevel}`)
+  $('attention').classList.toggle('high', game.attention >= 50)
+  $('attention').classList.toggle('hunted', hunted)
+  $('attention').title = `Your next fight brings ${game.ambush} more because of the noise`
+  $('weight').textContent = `Weight ${game.weight}/${game.load}`
+  $('weight').className = game.weight > game.load ? 'bad' : 'dim'
+  $('weight').title = game.blocked ? `${game.blocked} of your exertion bar is blocked` : 'Any more than this blocks part of your exertion bar'
+  $('where').textContent = place ? `Floor ${place.depth} of ${place.floors}: ${place.name}` : game.fightCount > 1 ? `Fight ${game.fight} of ${game.fightCount}` : ''
+}
+
+const count = (n, what) => `${n} ${what}${n === 1 ? '' : 's'}`
+const away = keeper => (game.between ? count(keeper.steps, 'step') : count(keeper.rounds, 'round')) + ' away'
+
+function meter(id, part, text) {
+  $(id).querySelector('i').style.width = `${Math.max(0, Math.min(1, part)) * 100}%`
+  $(id).querySelector('span').textContent = text
+}
+
+function drawMessage() {
+  const [text, cls] = message()
+  $('message').textContent = text
+  $('message').className = cls ?? ''
+}
+
+function message() {
+  const card = current()
+  if (error) return [error[0].toUpperCase() + error.slice(1).replace(/\.$/, '') + '.', 'bad']
+  if (game.ending) return [game.ending, game.won ? 'good' : 'bad']
+  if (game.between) return game.place ? [game.news ? game.log.slice(-game.news).join(' ') : ''] : ['Rest here, or go on.']
+  if (card?.negative) return [`Choose what to discard to clear ${card.name}, then clear it.`]
+  if (card?.slots.length) return [`Choose what to put the ${card.name} on.`]
+  if (card) return [`Choose an enemy for ${card.name}.`]
+  if (game.winded) return ["You're catching your breath. You can still use your quick action."]
+  return ['']
+}
+
+// The fight
+
+function drawFight() {
+  const squares = []
+  for (const [row, label] of [[3, 'back'], [2, 'middle'], [1, 'front']]) {
+    squares.push(el('div', 'row', label))
+    for (const col of 'abc') squares.push(drawSquare(col + row))
+  }
+  $('grid').replaceChildren(...squares)
+  $('fighter').replaceChildren(picture(game.adventurer.ID), el('div', '',
+    el('div', 'block', game.block ? `Block ${game.block}` : ''),
+    el('div', game.quick ? '' : 'dim', game.quick ? 'Quick action ready' : 'Quick action used'),
+    ...Object.entries(game.applied).map(([slot, name]) => el('div', 'aura', `${name} on your ${slot}`)),
+    ...(game.exhausted ? [el('div', 'bad', 'Overexert yourself now, and you could die')] : [])))
+
+  const card = current(), over = game.over
+  drawExertion(card)
+  $('hand').replaceChildren(...game.hand.map(drawCard))
+  $('end').disabled = over
+  $('ability').replaceChildren(game.adventurer.AbilityName, el('kbd', '', 'A'))
+  $('ability').title = game.adventurer.Ability
+  $('ability').disabled = !game.canAbility
+  $('rummage').replaceChildren('Rummage ', el('span', 'dim', `+${game.rummageNoise} attention`), el('kbd', '', 'R'))
+  $('rummage').disabled = !game.canRummage
+  $('clear').hidden = !card?.negative
+  $('cancel').hidden = !card
+  $('slots').replaceChildren(...(card?.slots ?? []).map(on => button('main', () => use(selected.from, card, { on }), `Your ${on}`)))
+  $('piles').replaceChildren(...[['Draw', game.draw], ['Discard', game.discard], ['Graveyard', game.graveyard]].map(([name, cards]) => {
+    const s = el('span', '', `${name} ${cards.length}`)
+    s.title = cards.join(', ') || 'empty'
+    return s
+  }))
+}
+
+const auraName = a => a.name + (a.stacks ? ` ${a.stacks}` : '') + (a.left ? ` (${a.left})` : '')
+
+function drawSquare(at) {
+  const enemy = game.enemies.find(e => e.at === at)
+  const target = aimedAt(at)
+  const b = enemy ? button('square', () => { if (aimedAt(at)) use(selected.from, current(), { at }) }) : el('div', 'square')
+  b.dataset.at = at
+  if (!enemy) return b
+  const life = el('div', 'life', el('i'))
+  life.firstChild.style.width = `${enemy.health / enemy.maxHealth * 100}%`
+  b.append(picture(isDrawn(enemy.id) ? enemy.id : 'skeleton'), life,
+    el('span', '', `${enemy.name} `, el('span', 'good', `${enemy.health}/${enemy.maxHealth}`)), el('span', 'plan', enemy.plan))
+  if (enemy.auras.length) b.append(el('span', 'aura', enemy.auras.map(auraName).join(', ')))
+  b.title = enemy.auras.map(a => `${a.name}: ${a.text}`).join('\n')
+  if (!target) return b
+  b.classList.add('target')
+  b.append(el('span', target.overexerts ? 'forecast bad' : 'forecast', target.dies ? 'kills' : target.loses ? `-${target.loses}` : 'aim'))
+  if (target.overexerts) b.classList.add('costly')
+  if (current().targets[aim]?.at === at) b.classList.add('aimed')
+  b.onmouseenter = b.onfocus = () => drawExertion({ ...current(), ...target })
+  b.onmouseleave = b.onblur = () => drawExertion(current())
+  return b
+}
+
+// Shows how full the bar is, and what a card would add to it.
+function drawExertion(card) {
+  const cost = card && !card.negative && !card.item ? card.cost : 0
+  const pips = []
+  for (let i = 0; i < game.barSize; i++) {
+    let cls = 'pip'
+    if (i < game.blocked) cls += ' blocked'
+    else if (i < game.exertion) cls += ' full'
+    else if (i < game.exertion + cost) cls += card.overexerts ? ' over' : ' preview'
+    pips.push(el('span', cls))
+  }
+  $('exertion').replaceChildren('Exertion', el('span', 'bar', ...pips), `${game.exertion}/${game.barSize}`,
+    el('span', card?.overexerts ? 'bad' : 'dim', cost ? `+${cost}${card.overexerts ? ' twice!' : ''}` : ''))
+}
+
+function drawCard(card, i) {
+  const foot = el('span', 'foot', el('span', card.overexerts ? 'bad' : 'good', card.overexerts ? 'overexerts, happens twice' : card.bonus ? `+${card.bonus} damage` : ''))
+  if (i < 9) foot.append(el('kbd', '', String(i + 1)))
+  const b = button('card', () => choose('hand', i),
+    el('span', 'top', el('span', '', card.name), el('span', 'cost', card.negative ? '' : card.item ? 'quick' : String(card.cost))),
+    el('span', '', card.text), foot)
+  if (card.item) b.classList.add('item')
+  if (card.negative) b.classList.add('negative')
+  if (isSelected('hand', i)) b.classList.add('selected')
+  if (giving.includes(i)) b.classList.add('giving')
+  b.disabled = game.over || game.winded // otherwise even an unplayable card can be cleared or given up
+  b.onmouseenter = b.onfocus = () => { if (!selected) drawExertion(card) }
+  b.onmouseleave = b.onblur = () => drawExertion(current())
+  return b
+}
+
+// Numbers that float up from whoever they happened to, one after another.
+function showHits() {
+  game.hits.forEach((hit, i) => {
+    const on = hit.at === 'you' ? $('fighter') : $('grid').querySelector(`[data-at=${hit.at}]`)
+    if (!on) return
+    const number = el('span', hit.good ? 'hit good' : 'hit', hit.text)
+    number.style.animationDelay = `${i * 200}ms`
+    number.onanimationend = () => number.remove()
+    on.append(number)
+    if (!hit.good) setTimeout(() => {
+      on.classList.add('shake')
+      setTimeout(() => on.classList.remove('shake'), 260)
+    }, i * 200)
+  })
+}
+
+// The side
+
+function fill(id, rows) {
+  $(id).hidden = !rows.length
+  listIn(id).replaceChildren(...rows)
+}
+
+const choices = camp => el('div', 'list', ...camp.map(choice))
+
+function choice(c) {
+  return button('', () => { going++; send(c.line) }, el('span', '', c.name), c.key ? el('kbd', '', c.key.toUpperCase()) : '', el('small', '', c.note))
+}
+
+function thing(name, title, note, cls) {
+  return el('div', 'thing', picture(name), el('span', '', title), el('span'), el('small', cls ?? '', note))
+}
+
+function drawSide(exploring) {
+  fill('nearby', exploring ? inSight() : [])
+  fill('here', exploring ? game.camp.map(choice) : [])
+  if (exploring && !game.ending) {
+    const explore = button('', () => travel({ explore: true }, () => false), el('span', '', 'Explore'), el('kbd', '', 'X'), el('small', '', 'Until something happens'))
+    listIn('here').prepend(explore)
+    $('here').hidden = false
+  }
+  fill('conditions', game.auras.map(a => el('div', '', el('span', 'aura', auraName(a)), el('span', 'dim', ` ${a.text}`))))
+
+  const row = (item, note, disabled, onclick) => {
+    const b = button('', onclick, picture(itemSprite(item.id)), el('span', '', item.count > 1 ? `${item.count} ${item.name}s` : item.name), el('span', 'dim', note))
+    b.title = item.text
+    b.disabled = disabled
+    return b
+  }
+  fill('belt', game.belt.map((c, i) => {
+    if (game.between) return carried(c)
+    const b = row(c, 'quick', !c.playable, () => choose('belt', i))
+    if (isSelected('belt', i)) b.classList.add('selected')
+    return b
+  }))
+  fill('satchel', together(game.satchel).map(s =>
+    game.between ? carried(s) : row(s, game.nimble ? 'to your hand' : s.noise ? `+${s.noise} attention` : 'silent', game.over || game.winded, () => send({ take: s.id }))))
+  $('satchel').querySelector('h2 span').textContent = game.bag ? `and ${game.bag} more` : ''
+  fill('baggage', together(game.baggage).map(b => game.between && !b.drops ? carried(b) : row(b, `drop ${b.weight}`, !b.drops, () => send({ drop: b.id }))))
+
+  const fresh = game.log.length - game.news
+  $('log').replaceChildren(...game.log.slice(-200).map((text, i) => {
+    const n = i + Math.max(0, game.log.length - 200)
+    return el('p', /^(Round|Fight|Floor) \d/.test(text) ? 'round' : n >= fresh ? 'new' : '', text)
+  }))
+  $('log').scrollTop = $('log').scrollHeight
+}
+
+// carried is something you can't use until the next fight.
+function carried(item) {
+  const e = el('div', 'carried', picture(itemSprite(item.id)), item.count > 1 ? `${item.count} ${item.name}s` : item.name)
+  e.title = item.text
+  return e
+}
+
+// together makes three rations one row.
+function together(items) {
+  const counts = new Map()
+  for (const item of items) counts.set(item.id, { ...item, count: (counts.get(item.id)?.count ?? 0) + 1 })
+  return [...counts.values()]
+}
+
+const moods = {
+  asleep: p => p.notices ? `Asleep. Wakes if you're within ${p.notices}` : 'Asleep. Attack for a free turn',
+  wandering: p => `Hasn't seen you. Notices within ${p.notices}`,
+  hunting: () => 'Hunting you',
+}
+
+function inSight() {
+  const { packs, items, keeper, at, map, seen } = game.place
+  const rows = []
+  if (keeper) rows.push(thing('keeper', 'The Keeper', keeper.behind ? `Follows you in ${count(keeper.behind, 'turn')}` : `${away(keeper)}. Don't let him reach you`, 'bad'))
+  for (const p of packs.filter(p => !p.memory)) {
+    rows.push(thing(p.who[0].id, together(p.who).map(w => w.count > 1 ? `${w.count} ${w.name}s` : w.name).join(', '), moods[p.mood](p), p.mood === 'hunting' ? 'bad' : ''))
+  }
+  for (const item of items) {
+    if (seen[item.at.y][item.at.x] === '1' && !(item.at.x === at.x && item.at.y === at.y)) rows.push(thing(itemSprite(item.id), item.name, item.text))
+  }
+  return rows
+}
+
+// Pointing and clicking on the map
+
+const under = e => { const box = $('map').getBoundingClientRect(); return tileAt(e.clientX - box.x, e.clientY - box.y) }
+
+$('map').onmousemove = e => {
+  if (!game?.place) return
+  const p = under(e)
+  point(p)
+  const names = p && whatIsAt(p)
+  $('tip').hidden = !names
+  if (!names) return
+  $('tip').textContent = names
+  const box = $('stage').getBoundingClientRect()
+  $('tip').style.left = `${Math.min(e.clientX - box.x + 16, box.width - 290)}px`
+  $('tip').style.top = `${Math.min(e.clientY - box.y + 16, box.height - 60)}px`
+}
+$('map').onmouseleave = () => { point(null); $('tip').hidden = true }
+
+function whatIsAt(p) {
+  const { map, tiles, packs, items, at, keeper, seen } = game.place
+  const same = q => q.x === p.x && q.y === p.y
+  const names = []
+  if (same(at)) names.push('you')
+  if (keeper && !keeper.behind && same(keeper.at)) names.push('the Keeper')
+  for (const pack of packs) for (const who of pack.who) if (same(who.at)) names.push(`${who.name}, ${pack.mood}${pack.memory ? ' when you last looked' : ''}`)
+  for (const item of items) if (same(item.at)) names.push(item.name)
+  if (map[p.y][p.x] !== ' ') names.push(tiles[map[p.y][p.x]] + (seen[p.y][p.x] === '1' ? '' : ', as you remember it'))
+  return names.join(', ')
+}
+
+$('map').onclick = e => {
+  const p = under(e)
+  if (!p || !game.between || game.ending) return
+  const { at } = game.place
+  if (p.x !== at.x || p.y !== at.y) travelTo(p)
+}
+
+const travelTo = p => travel({ toward: p }, () => game.place.at.x === p.x && game.place.at.y === p.y)
+
+// The keyboard
+
+const ways = {
+  ArrowUp: 'n', ArrowDown: 's', ArrowLeft: 'w', ArrowRight: 'e', k: 'n', j: 's', h: 'w', l: 'e', y: 'nw', u: 'ne', b: 'sw', n: 'se',
+  Numpad8: 'n', Numpad2: 's', Numpad4: 'w', Numpad6: 'e', Numpad7: 'nw', Numpad9: 'ne', Numpad1: 'sw', Numpad3: 'se',
+}
+
+document.addEventListener('keydown', e => {
+  if (!game || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
+  if (key === 'Enter' && document.activeElement?.tagName === 'BUTTON') return // that presses it
+  going++ // any key stops you
+  if (key === '?') { $('helping').showModal(); return }
+  if (game.between ? exploreKey(key, e.code) : fightKey(key)) e.preventDefault()
+})
+
+function exploreKey(key, code) {
+  // Bashing shares a key with walking south-west, so it wins when there's something to bash.
+  const c = game.camp.find(c => c.key === key || code === 'Numpad5' && c.key === '.')
+  if (c) return send(c.line), true
+  if (!game.place) return false
+  if (key === 'm') return toggleWhole(), true
+  if (game.ending) return false
+  if (key === 'x') return travel({ explore: true }, () => false), true
+  if (key === '<' || key === '>') { // walk to them, if you know where they are
+    const y = game.place.map.findIndex(row => row.includes(key))
+    if (y >= 0) travelTo({ x: game.place.map[y].indexOf(key), y })
+    return true
+  }
+  const way = ways[code.startsWith('Numpad') ? code : key]
+  if (way) return send({ go: way }), true
+  return false
+}
+
+function fightKey(key) {
+  const card = current()
+  if (key >= '1' && key <= '9') return choose('hand', key - 1), true
+  if (key === 'Escape') return $('cancel').click(), true
+  if (key === 'Enter' && card?.negative) return clearIt(), true
+  if (key === 'Enter' && card?.targets.length) return use(selected.from, card, { at: card.targets[aim].at }), true
+  if (key.startsWith('Arrow') && card?.targets.length) return moveAim(key, card.targets), true
+  const press = { e: 'end', a: 'ability', r: 'rummage' }[key]
+  if (!press) return false
+  if (!$(press).disabled) $(press).click()
+  return true
+}
+
+// moveAim goes to the nearest target that way.
+function moveAim(key, targets) {
+  const spot = t => ({ x: 'abc'.indexOf(t.at[0]), y: -t.at[1] })
+  const from = spot(targets[aim])
+  const [dx, dy] = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[key]
+  let best = Infinity
+  targets.forEach((t, i) => {
+    const x = spot(t).x - from.x, y = spot(t).y - from.y
+    const along = x * dx + y * dy, across = Math.abs(x * dy) + Math.abs(y * dx)
+    if (along > 0 && along + across * 2 < best) { best = along + across * 2; aim = i }
+  })
+  draw()
+}
+
+// Starting and ending
+
+function openStart() {
+  for (const [id, options] of [['fight', game.fights], ['adventurer', game.adventurers], ['weapon', game.weapons], ['offhand', game.offhands]]) {
+    $(id).replaceChildren(...options.map(o => new Option(o.name, o.id)))
+    $(id).value = game.choice[id]
+  }
+  $('idol').checked = game.choice.idol
+  $('seed').textContent = `This run is seed ${game.seed}, recorded in ${game.file}`
+  $('start').showModal()
+}
+
+function finish() {
+  $('ending').querySelector('h1').textContent = game.won ? 'You made it' : 'You died'
+  $('ending').querySelector('p').textContent = game.ending
+  setTimeout(() => $('ending').showModal(), 500)
+}
+
+$('start').onclose = () => {
+  if ($('start').returnValue === 'again') ask('POST', '/fight', { again: true })
+  if ($('start').returnValue === 'new') {
+    ask('POST', '/fight', {
+      fight: Number($('fight').value), adventurer: $('adventurer').value, weapon: $('weapon').value, offhand: $('offhand').value, idol: $('idol').checked,
+    })
+  }
+}
+$('ending').onclose = () => {
+  if ($('ending').returnValue === 'again') ask('POST', '/fight', { again: true })
+  if ($('ending').returnValue === 'new') openStart()
+}
+for (const id of ['start', 'ending', 'helping']) $(id).oncancel = () => { $(id).returnValue = 'cancel' }
+
+$('battle').style.setProperty('--floor', `url(${sprite('ground').toDataURL()})`)
+$('new').onclick = openStart
+$('help').onclick = () => $('helping').showModal()
+$('continue').onclick = () => ask('POST', '/fight', { continue: true })
+$('end').onclick = () => send({ end: true })
+$('ability').onclick = () => send({ ability: true })
+$('rummage').onclick = () => send({ rummage: true })
+$('clear').onclick = clearIt
+$('cancel').onclick = () => { deselect(); error = ''; draw() }
+ask('GET', '/fight')

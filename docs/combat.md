@@ -201,7 +201,7 @@ Some items lower your exertion, or hold it down for a while. This gives you a st
 4. **What are the other combat numbers?** How much health do you have, how much do hits and blocks do, and how much extra damage does each stack of Overexertion add?
 5. **How wide is the enemy grid, and how many enemies are in a normal fight?** *Suggestion: three squares across, with two to five enemies.*
 6. **Can you flee, and what does it cost?** Is it a card, something that adds a lot of exertion, or a chance of failing?
-7. **Which enemies join a fight?** Only the one you meet, or every enemy nearby? *Suggestion: everything in the same room, so noise and scouting matter.*
+7. **Which enemies join a fight?** Only the one you meet, or every enemy nearby? *The prototype has everyone in the pack you touch, plus anyone your attention has drawn. Suggestion: add anyone else nearby who's noticed you.*
 
 ## More ideas [Idea]
 

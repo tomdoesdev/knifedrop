@@ -53,9 +53,11 @@ type ExpectRun struct {
 
 	Auras map[sim.AuraID]int `json:"auras,omitempty"` // all of yours, in a fight or not
 
-	Room  sim.RoomID            `json:"room,omitempty"`
-	Ways  map[sim.RoomID]string `json:"ways,omitempty"`  // everywhere you can see to go, and whether it's "open" or "locked"
-	Floor []sim.CardID          `json:"floor,omitempty"` // what's lying in this room
+	Depth  *int         `json:"depth,omitempty"`  // which floor you're on, from 1
+	Map    sim.Map      `json:"map,omitempty"`    // all you know of the floor. You're @, items are !, the Keeper is K, and enemies are capitals
+	Ground []sim.CardID `json:"ground,omitempty"` // what you're standing on
+	Packs  []sim.Mood   `json:"packs,omitempty"`  // what every pack on the floor is doing, even if you can't see it
+	Hunted *bool        `json:"hunted,omitempty"`
 }
 
 type ExpectEnemy struct {
@@ -178,23 +180,25 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	m.pile("packed belt", r.Belt, want.Belt)
 	m.pile("packed baggage", r.Baggage, want.Baggage)
 	m.auras("your auras in the run", r.Auras(), want.Auras)
-	if want.Room == "" && want.Ways == nil && want.Floor == nil {
+	if want.Depth == nil && want.Map == nil && want.Ground == nil && want.Packs == nil && want.Hunted == nil {
 		return
 	}
 	if r.Dungeon == nil {
 		*m = append(*m, errors.New("this run isn't in a dungeon"))
 		return
 	}
-	same(m, "room", r.Dungeon.Here, unlessEmpty(want.Room))
-	m.pile("floor", r.Dungeon.Room().Items, want.Floor)
-	ways := map[sim.RoomID]string{}
-	for _, w := range r.Ways() {
-		ways[w.Room.ID] = "open"
-		if w.Locked {
-			ways[w.Room.ID] = "locked"
-		}
+	depth, hunted := r.Dungeon.Depth+1, r.Dungeon.Keeper != nil
+	same(m, "depth", depth, want.Depth)
+	same(m, "hunted", hunted, want.Hunted)
+	m.pile("ground", r.Dungeon.Here(), want.Ground)
+	var packs []sim.Mood
+	for _, p := range r.Dungeon.Floor().Packs {
+		packs = append(packs, p.Mood)
 	}
-	if want.Ways != nil && !maps.Equal(ways, want.Ways) {
-		m.add("ways", ways, want.Ways)
+	if want.Packs != nil && !slices.Equal(packs, want.Packs) {
+		m.add("packs", packs, want.Packs)
+	}
+	if got := r.Drawn(); want.Map != nil && !slices.Equal(got, want.Map) {
+		*m = append(*m, fmt.Errorf("map: got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want.Map, "\n")))
 	}
 }

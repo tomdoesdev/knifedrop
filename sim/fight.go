@@ -95,21 +95,23 @@ const (
 	NextFight
 
 	// And these are for exploring a dungeon.
-	GoTo
+	Step // or attack whoever's in the way
 	BashDoor
 	PickUp
 	PutDown
-	Leave
+	Wait
+	Pray
+	UseStairs // which is how you leave, on the first floor
 )
 
 type Command struct {
 	Kind    CommandKind
-	Index   int    // which card in your hand, or item in the satchel or belt
-	Target  Square // where it's aimed, if the card needs a target
-	Discard []int  // which cards in your hand you give up to clear a card
-	On      Slot   // which gear to apply an item to
-	Item    CardID // what to drop, or pick up
-	Room    RoomID // where to go, or which door to bash
+	Index   int       // which card in your hand, or item in the satchel or belt
+	Target  Square    // where it's aimed, if the card needs a target
+	Discard []int     // which cards in your hand you give up to clear a card
+	On      Slot      // which gear to apply an item to
+	Item    CardID    // what to drop, or pick up
+	Dir     Direction // where to step, or which door to bash
 }
 
 var (
@@ -239,7 +241,7 @@ func (f *Fight) Check(c Command) error {
 		return f.canUseAbility()
 	case EndTurn:
 		return nil
-	case EatToHeal, EatForFatigue, TakeIdol, NextFight, GoTo, BashDoor, PickUp, PutDown, Leave:
+	case EatToHeal, EatForFatigue, TakeIdol, NextFight, Step, BashDoor, PickUp, PutDown, Wait, Pray, UseStairs:
 		return ErrInFight
 	}
 	return fmt.Errorf("unknown command %d", c.Kind)

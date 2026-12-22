@@ -123,19 +123,21 @@ func TestCarryingOn(t *testing.T) {
 func TestCarryingOnExploring(t *testing.T) {
 	dir := t.TempDir()
 	s := start(t, dir, 7, Choice{Fight: PracticeFight() + 1, Adventurer: "marta", Weapon: "rusty_sword", Offhand: "shield"})
-	for _, c := range []sim.Command{{Kind: sim.GoTo, Room: "hall"}, {Kind: sim.PickUp, Item: "ration"}, {Kind: sim.BashDoor, Room: "storeroom"}, {Kind: sim.GoTo, Room: "guardroom"}} {
-		if _, err := s.Do(c); err != nil {
-			t.Fatal(err)
+	for range 40 {
+		way, err := s.Run.Explore()
+		if err != nil {
+			break // it's met someone
 		}
+		do(t, s, sim.Command{Kind: sim.Step, Dir: way})
 		again, err := Continue(dir)
 		if err != nil {
-			t.Fatalf("after %+v: %v", c, err)
+			t.Fatalf("turn %d: %v", s.Run.Dungeon.Turn, err)
 		}
-		// As JSON, because an empty room's list of items can come back as nil.
+		// As JSON, because an empty list can come back as nil.
 		was, _ := json.Marshal(s.Run.Dungeon)
 		now, _ := json.Marshal(again.Run.Dungeon)
 		if a, b := again.Run, s.Run; !bytes.Equal(was, now) || a.Between() != b.Between() || a.Attention != b.Attention || len(a.Baggage) != len(b.Baggage) {
-			t.Errorf("after %+v: came back to %s, want %s", c, now, was)
+			t.Fatalf("turn %d: came back to %s, want %s", s.Run.Dungeon.Turn, now, was)
 		}
 		again.Close()
 	}

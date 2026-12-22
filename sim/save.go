@@ -26,7 +26,7 @@ type Save struct {
 
 	Seed     uint64 `json:"seed"`
 	Fight    int    `json:"fight"`    // the last one you finished
-	Fighting bool   `json:"fighting"` // you'd started the next one, or the one in the room
+	Fighting bool   `json:"fighting"` // you'd started the next one, or one with a pack
 	You      Person `json:"you"`
 
 	Rested   bool `json:"rested,omitempty"`
@@ -109,10 +109,11 @@ func (s Save) Continue() (*Run, []Event, error) {
 	}
 	switch {
 	case s.Fighting && r.Dungeon != nil:
-		r.beginFight(r.Dungeon.Room().Fight)
+		r.beginFight(r.Dungeon.Facing)
 	case s.Fighting:
 		r.beginFight(r.Number + 1)
 	}
+	r.look()
 	return r, r.takeEvents(), nil
 }
 
@@ -138,8 +139,10 @@ func (s Save) check() error {
 		cards = append(cards, g.Cards...)
 	}
 	if s.Dungeon != nil {
-		for _, room := range s.Dungeon.Rooms {
-			cards = append(cards, room.Items...)
+		for _, f := range s.Dungeon.Floors {
+			for _, l := range f.Items {
+				cards = append(cards, l.Card)
+			}
 		}
 	}
 	for _, c := range cards {
@@ -162,24 +165,33 @@ func (s Save) check() error {
 
 func (s Save) checkDungeon() error {
 	d := s.Dungeon
-	if !d.HasRoom(d.Here) {
-		return fmt.Errorf("this save is in a room called %q, which doesn't exist", d.Here)
+	if d.Depth < 0 || d.Depth >= len(d.Floors) {
+		return fmt.Errorf("this save is on floor %d of %d, which can't be right", d.Depth+1, len(d.Floors))
 	}
-	for _, room := range d.Rooms {
-		if room.Fight < 0 || room.Fight > len(s.Fights) {
-			return fmt.Errorf("this save has fight %d of %d in the %s, which can't be right", room.Fight, len(s.Fights), room.Name)
+	for _, f := range d.Floors {
+		size := func(m Map) bool {
+			return len(m) > 0 && !slices.ContainsFunc(m, func(row string) bool { return row == "" || len(row) != m.width() })
+		}
+		if !size(f.Map) || !size(f.Known) || len(f.Map) != len(f.Known) || f.Map.width() != f.Known.width() {
+			return fmt.Errorf("this save has a broken map of the %s", f.Name)
+		}
+		for _, l := range f.Items {
+			if !f.Map.contains(l.At) {
+				return fmt.Errorf("this save has something lying outside the %s", f.Name)
+			}
+		}
+		for _, p := range f.Packs {
+			if p.Fight < 1 || p.Fight > len(s.Fights) || len(p.At) != len(s.Fights[p.Fight-1]) || slices.ContainsFunc(p.At, func(at Point) bool { return !f.Map.contains(at) }) {
+				return fmt.Errorf("this save has a pack in the %s that doesn't match its fight", f.Name)
+			}
 		}
 	}
-	if s.Fighting && d.Room().Fight == 0 {
-		return fmt.Errorf("this save is in a fight, but there's nobody in the %s", d.Room().Name)
+	here := d.Floor()
+	if !walkable(here.Map.At(d.At)) || d.Keeper != nil && !here.Map.contains(d.Keeper.At) {
+		return fmt.Errorf("this save is inside a wall of the %s", here.Name)
 	}
-	for _, door := range d.Doors {
-		if !d.HasRoom(door.From) || !d.HasRoom(door.To) {
-			return fmt.Errorf("this save has a door from %q to %q, and one of them doesn't exist", door.From, door.To)
-		}
-		if door.Needs != "" && !door.Needs.Known() {
-			return fmt.Errorf("this save needs an effect called %q", door.Needs)
-		}
+	if s.Fighting && !slices.ContainsFunc(here.Packs, func(p Pack) bool { return p.Fight == d.Facing }) {
+		return fmt.Errorf("this save is in a fight, but nobody's there")
 	}
 	return nil
 }

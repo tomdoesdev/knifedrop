@@ -1,0 +1,16 @@
+{"note": "Stairs lead down to the next floor, and back up to the last one, which is as you left it. Leaving by the first is a win."}
+{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "dungeon": {"floors": [{"map": ["#####", "#<p>#", "#####"], "legend": {"p": {"items": ["potion"]}}}, {"map": ["######", "#i.<.#", "######"], "legend": {"i": {"items": ["idol"]}}}]}}}
+{"go": "e"}
+{"stairs": true, "fails": "no stairs here"}
+{"go": "e"}
+{"stairs": true, "expect": {"run": {"depth": 2, "map": ["######", "#!.@.#", "######"]}}}
+{"go": "w"}
+{"go": "w"}
+{"take": "idol", "expect": {"run": {"attention": 20, "hunted": false}}}
+{"go": "e"}
+{"go": "e"}
+{"stairs": true, "expect": {"run": {"depth": 1, "map": ["#####", "#<!@#", "#####"]}}}
+{"go": "w"}
+{"go": "w"}
+{"stairs": true, "expect": {"run": {"outcome": "won", "baggage": ["idol"]}}}
+{"go": "e", "fails": "the run is over"}

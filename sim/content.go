@@ -32,7 +32,7 @@ type content struct {
 	enemies     map[EnemyID]enemyKind
 	auras       map[AuraID]Aura
 	effects     []Effect // which is also the order they happen in
-	dungeons    []DungeonKind
+	dungeons    []DungeonPlan
 }
 
 // loaded is the content the game is using. It never changes while you play, but
@@ -57,6 +57,13 @@ func init() {
 		id.Kind()
 	}
 	Overexertion.Kind()
+	Surprised.Kind()
+	ironKey.Kind()
+	for _, id := range needs {
+		if !id.Known() {
+			panic(fmt.Sprintf("no such effect: %s", id))
+		}
+	}
 	StartingDeck()
 	Encounters()
 }

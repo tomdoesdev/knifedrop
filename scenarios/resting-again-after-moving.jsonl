@@ -1,0 +1,6 @@
+{"note": "Eating more in the same place is silent, but take a step and stop again, and you're noticed again."}
+{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "baggage": ["ration", "ration", "ration"], "health": 10, "dungeon": {"floors": [{"map": ["####", "#<.#", "####"]}]}}}
+{"eat": "heal", "expect": {"run": {"attention": 8, "health": 22}}}
+{"eat": "heal", "expect": {"run": {"attention": 8, "health": 34}}}
+{"go": "e", "expect": {"run": {"attention": 8}}}
+{"eat": "heal", "expect": {"run": {"attention": 16, "health": 46}}}

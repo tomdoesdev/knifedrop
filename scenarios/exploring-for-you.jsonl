@@ -1,0 +1,7 @@
+{"note": "Exploring takes one step at a time towards somewhere new, or something you haven't stood on. It never wakes anyone for you."}
+{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "dungeon": {"floors": [{"map": ["########", "#<.p.A.#", "########"], "legend": {"p": {"items": ["potion"]}, "A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1, "health": 6}], "asleep": true}}}]}}}
+{"explore": true}
+{"explore": true, "expect": {"run": {"ground": ["potion"]}}}
+{"explore": true, "fails": "nowhere left to explore"}
+{"toward": {"x": 5, "y": 1}}
+{"toward": {"x": 5, "y": 1}, "expect": {"run": {"between": false}}}

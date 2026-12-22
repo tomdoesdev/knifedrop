@@ -31,6 +31,8 @@ type view struct {
 	Discard   []string    `json:"discard"`
 	Graveyard []string    `json:"graveyard"`
 	Log       []string    `json:"log"`
+	News      int         `json:"news"` // how many of the log's lines are from the last thing you did
+	Hits      []hitView   `json:"hits"` // what to show from it
 
 	Attention    int                 `json:"attention"`
 	Quick        bool                `json:"quick"` // whether you still have your quick action
@@ -74,6 +76,7 @@ type options struct {
 type campChoice struct {
 	Name string        `json:"name"`
 	Note string        `json:"note"`
+	Key  string        `json:"key"`
 	Line headless.Line `json:"line"`
 }
 
@@ -83,12 +86,13 @@ type option struct {
 }
 
 type enemyView struct {
-	At        sim.Square `json:"at"`
-	Name      string     `json:"name"`
-	Health    int        `json:"health"`
-	MaxHealth int        `json:"maxHealth"`
-	Plan      string     `json:"plan"`
-	Auras     []auraView `json:"auras"`
+	At        sim.Square  `json:"at"`
+	ID        sim.EnemyID `json:"id"`
+	Name      string      `json:"name"`
+	Health    int         `json:"health"`
+	MaxHealth int         `json:"maxHealth"`
+	Plan      string      `json:"plan"`
+	Auras     []auraView  `json:"auras"`
 }
 
 type auraView struct {
@@ -135,7 +139,7 @@ func (s *server) view() view {
 	f := r.Fight
 	exploring := r.Dungeon != nil && f.Outcome == sim.Won // even once you've left
 	v := view{
-		Seed: s.session.Seed, File: s.session.File, Log: append([]string{}, s.log...),
+		Seed: s.session.Seed, File: s.session.File, Log: append([]string{}, s.log...), News: s.news, Hits: append([]hitView{}, s.hits...),
 		Choice: s.session.Choice, options: allOptions(), CanContinue: s.canContinue(),
 
 		Fight: r.Number, FightCount: r.Fights(), Between: r.Between() || exploring, Camp: s.camp(), Place: placeOf(r),
@@ -185,7 +189,7 @@ func (s *server) showFight(v *view) {
 	v.Draw, v.Discard, v.Graveyard = names(f.Draw), names(f.Discard), names(f.Graveyard)
 	for _, e := range f.Enemies {
 		v.Enemies = append(v.Enemies, enemyView{
-			At: e.At, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
+			At: e.At, ID: e.ID, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
 			Plan: f.Plan(e), Auras: auraViews(f.Auras(e.Subject())),
 		})
 	}
@@ -199,18 +203,19 @@ func (s *server) showFight(v *view) {
 
 func allOptions() options {
 	o := options{
-		Fights:      []option{{0, "Whole run: all five"}},
+		Fights:      []option{},
 		Adventurers: list(sim.Adventurers(), func(a sim.Adventurer) option { return option{a.ID, a.Name} }),
 		Weapons:     list(sim.Weapons(), gearOption),
 		Offhands:    list(sim.Offhands(), gearOption),
 	}
+	for i, k := range sim.Dungeons() {
+		o.Fights = append(o.Fights, option{headless.PracticeFight() + i + 1, "Explore: " + k.Name})
+	}
+	o.Fights = append(o.Fights, option{0, "Five fights in a row"})
 	for i, e := range sim.Encounters() {
 		o.Fights = append(o.Fights, option{i + 1, describe(e)})
 	}
 	o.Fights = append(o.Fights, option{headless.PracticeFight(), describe(sim.Practice())})
-	for i, k := range sim.Dungeons() {
-		o.Fights = append(o.Fights, option{headless.PracticeFight() + i + 1, "Explore: " + k.Name})
-	}
 	return o
 }
 
@@ -241,17 +246,25 @@ func (s *server) camp() []campChoice {
 	if !r.Between() {
 		return choices
 	}
-	rest := fmt.Sprintf("Resting adds %d attention", sim.RestNoise)
-	if r.Rested {
-		rest = "You're already resting, so it's silent"
+	rest := "Silent, because you're already resting"
+	if noise := r.RestNoise(); noise > 0 {
+		rest = fmt.Sprintf("Resting adds %d attention", noise)
 	}
+	taking := false
 	for _, c := range r.Legal() {
-		choice := campChoice{Line: headless.Record(r.Fight, c)}
+		choice := campChoice{Line: headless.Record(r.Fight, c), Key: choiceKeys[c.Kind]}
 		switch c.Kind {
-		case sim.GoTo, sim.PutDown:
+		case sim.Step, sim.PutDown:
 			continue // those are on the map, and next to what you're carrying
-		case sim.BashDoor, sim.PickUp, sim.Leave:
+		case sim.BashDoor, sim.PickUp, sim.Pray, sim.Wait, sim.UseStairs:
 			choice.Name, choice.Note = exploreChoice(r, c)
+			if c.Kind == sim.PickUp && taking {
+				choice.Key = "" // the key takes one at a time
+			}
+			taking = taking || c.Kind == sim.PickUp
+			if choice.Name == leaving {
+				choice.Key = "<" // so holding Enter can't end the run
+			}
 		case sim.EatToHeal:
 			choice.Name = fmt.Sprintf("Eat a ration to heal %d", min(sim.RationHealing, r.MaxHealth()-r.Health))
 			choice.Note = rest
@@ -286,12 +299,14 @@ func ending(r *sim.Run) string {
 		return fmt.Sprintf("You got out with the golden idol, and %d health left. A great run!", r.Health)
 	case r.Outcome == sim.Won:
 		return fmt.Sprintf("You got out alive with %d health left. Next time, get the idol out too.", r.Health)
-	case r.Attention >= sim.HuntAt:
+	case r.Dungeon != nil && r.Dungeon.Keeper != nil && r.Dungeon.Keeper.At == r.Dungeon.At:
+		return "The whole dungeon heard you, and the Keeper caught you."
+	case r.Dungeon == nil && r.Attention >= sim.HuntAt:
 		return "The whole dungeon heard you, and the Keeper came."
 	case r.Fight.Outcome == sim.Won:
 		return "You won the fight, but died of exhaustion."
 	case r.Dungeon != nil:
-		return fmt.Sprintf("You died in the %s.", strings.ToLower(r.Dungeon.Room().Name))
+		return fmt.Sprintf("You died in the %s, on floor %d.", strings.ToLower(r.Dungeon.Floor().Name), r.Dungeon.Depth+1)
 	}
 	return fmt.Sprintf("You died in fight %d of %d.", r.Number, r.Fights())
 }

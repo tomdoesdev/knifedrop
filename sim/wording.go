@@ -64,8 +64,33 @@ func (e Event) String() string {
 		return fmt.Sprintf("You use %s.", e.Name)
 	case ItemSnatched:
 		return fmt.Sprintf("You take the %s without a sound. It's in your hand.", e.Name)
-	case RoomEntered:
-		return fmt.Sprintf("You enter the %s.", strings.ToLower(e.Name))
+	case FloorEntered:
+		return fmt.Sprintf("Floor %d: the %s.", e.Amount, strings.ToLower(e.Name))
+	case DoorUnlocked:
+		return "The iron door grinds open."
+	case WallFaded:
+		return "You walk into the wall, and it isn't there any more."
+	case ItemSeen:
+		return fmt.Sprintf("You see %s.", article(e.Name))
+	case ItemsHere:
+		return fmt.Sprintf("Here: %s.", e.Name)
+	case PackSeen:
+		return fmt.Sprintf("You see %s, %s.", e.Name, e.Text)
+	case PackAlerted:
+		if e.Name == "" {
+			return "Something in the dark knows you're here."
+		}
+		return fmt.Sprintf("You've been noticed by %s!", e.Name)
+	case PackLost:
+		return fmt.Sprintf("You've lost %s.", e.Name)
+	case CaughtAsleep:
+		return "You catch them asleep, and get a free turn."
+	case Prayed:
+		return fmt.Sprintf("You kneel, and the dungeon forgets you a little: -%d attention.", e.Amount)
+	case HuntBegan:
+		return "Everything goes quiet. The Keeper is coming for you. Run."
+	case KeeperFollowed:
+		return "The Keeper comes after you."
 	case DoorBashed:
 		return "You bash the door down. Everyone heard that."
 	case ItemPickedUp:
@@ -74,7 +99,7 @@ func (e Event) String() string {
 		return fmt.Sprintf("You put down the %s.", e.Name)
 	case FightStarted:
 		if e.Text != "" {
-			return "You're not alone here."
+			return "You're in a fight!"
 		}
 		return fmt.Sprintf("Fight %d.", e.Amount)
 	case Ambushed:
@@ -92,7 +117,7 @@ func (e Event) String() string {
 	case IdolTaken:
 		return "You take the golden idol. It's very heavy."
 	case Hunted:
-		return "The whole dungeon has heard you. The Keeper is here."
+		return "The Keeper has you."
 	case RunEnded:
 		if e.Name == string(Won) {
 			return "You made it out."
@@ -202,4 +227,12 @@ func (c CardKind) clearCost() error {
 		return fmt.Errorf("clearing a %s means discarding one other card", c.Name)
 	}
 	return fmt.Errorf("clearing a %s means discarding %d other cards", c.Name, c.clearCards)
+}
+
+// article puts "a" or "an" in front of a name.
+func article(name string) string {
+	if strings.ContainsRune("AEIOU", rune(name[0])) {
+		return "an " + name
+	}
+	return "a " + name
 }

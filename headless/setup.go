@@ -77,22 +77,22 @@ type GearSetup struct {
 	Cards []sim.CardID `json:"cards,omitempty"` // its usual ones, if left out
 }
 
-// DungeonSetup is somewhere to explore.
+// DungeonSetup is somewhere to explore, with each floor drawn as text.
 type DungeonSetup struct {
-	Start sim.RoomID  `json:"start"`
-	Rooms []RoomSetup `json:"rooms"`
-	Doors []sim.Door  `json:"doors,omitempty"`
+	Floors []FloorSetup `json:"floors"`
 }
 
-type RoomSetup struct {
-	ID      sim.RoomID   `json:"id"`
-	Name    string       `json:"name,omitempty"` // its id, if left out
-	Text    string       `json:"text,omitempty"`
-	Hint    string       `json:"hint,omitempty"`
-	At      sim.Square   `json:"at"`
-	Exit    bool         `json:"exit,omitempty"`
+type FloorSetup struct {
+	Name   string                `json:"name,omitempty"`
+	Map    []string              `json:"map"`
+	Legend map[string]ThingSetup `json:"legend,omitempty"` // what each letter on the map stands for
+}
+
+// ThingSetup is either items on one tile, or a pack with one letter for each enemy.
+type ThingSetup struct {
 	Items   []sim.CardID `json:"items,omitempty"`
 	Enemies []EnemySetup `json:"enemies,omitempty"`
+	Asleep  bool         `json:"asleep,omitempty"`
 }
 
 type EnemySetup struct {
@@ -160,7 +160,7 @@ func StartFight(s Setup) (*sim.Fight, error) {
 func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
 	switch {
 	case s.Dungeon != nil && (s.Fights != nil || s.IdolAfter != 0):
-		return nil, nil, errors.New("a run in a dungeon can't have fights or idol_after, because they're in the rooms")
+		return nil, nil, errors.New("a run in a dungeon can't have fights or idol_after, because they're on the map")
 	case s.Dungeon == nil && len(s.Fights) == 0:
 		return nil, nil, errors.New("the run needs at least one fight, or a dungeon")
 	}
@@ -230,34 +230,37 @@ func wear(gear []GearSetup) ([]sim.GearKind, error) {
 
 // build checks that a dungeon makes sense, and passes it on to the rules.
 func (s DungeonSetup) build() (*sim.DungeonKind, error) {
-	k := &sim.DungeonKind{Start: s.Start, Doors: s.Doors}
-	for _, room := range s.Rooms {
-		if err := known(room.Items); err != nil {
-			return nil, fmt.Errorf("%s: %w", room.ID, err)
-		}
-		for _, id := range room.Items {
-			if !id.Kind().Item() {
-				return nil, fmt.Errorf("%s: %q is a card, not an item", room.ID, id)
+	k := &sim.DungeonKind{}
+	for i, floor := range s.Floors {
+		f := sim.FloorKind{Name: cmp.Or(floor.Name, "Cellar"), Map: floor.Map, Legend: map[string]sim.Thing{}}
+		for letter, setup := range floor.Legend {
+			thing, err := setup.build()
+			if err != nil {
+				return nil, fmt.Errorf("floor %d, %q: %w", i+1, letter, err)
 			}
+			f.Legend[letter] = thing
 		}
-		var enemies []sim.Enemy
-		if room.Enemies != nil {
-			var err error
-			if enemies, err = placeInRun(room.Enemies); err != nil {
-				return nil, fmt.Errorf("%s: %w", room.ID, err)
-			}
-		}
-		k.Rooms = append(k.Rooms, sim.RoomKind{
-			ID: room.ID, Name: cmp.Or(room.Name, string(room.ID)), Text: room.Text, Hint: room.Hint,
-			At: room.At, Exit: room.Exit, Items: room.Items, Enemies: enemies,
-		})
-	}
-	for _, d := range s.Doors {
-		if d.Needs != "" && !d.Needs.Known() {
-			return nil, fmt.Errorf("there's no effect called %q", d.Needs)
-		}
+		k.Floors = append(k.Floors, f)
 	}
 	return k, k.Check()
+}
+
+func (s ThingSetup) build() (sim.Thing, error) {
+	t := sim.Thing{Items: s.Items, Asleep: s.Asleep}
+	if err := known(s.Items); err != nil {
+		return t, err
+	}
+	for _, id := range s.Items {
+		if !id.Kind().Item() {
+			return t, fmt.Errorf("%q is a card, not an item", id)
+		}
+	}
+	if s.Enemies == nil {
+		return t, nil
+	}
+	var err error
+	t.Enemies, err = placeInRun(s.Enemies)
+	return t, err
 }
 
 func placeInRun(setup []EnemySetup) ([]sim.Enemy, error) {

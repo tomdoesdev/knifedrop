@@ -232,31 +232,33 @@ The aura can't run out or be used up.
 
 ## Dungeons
 
-A dungeon is a list of rooms, and the doors between them. The prototype has one, in `dungeons.lua`. **[Example]**
+A dungeon is a plan for each floor. It says what should be there, and `dig.go` draws a new layout from the run's seed. The prototype has one, in `dungeons.lua`. **[Example]**
 
 ```lua
 dungeon {
-  id = "cellars", name = "The old cellars", start = "stairs",
-  rooms = {
-    { id = "stairs", name = "Stairs", at = "b1", exit = true, text = "...", hint = "a little daylight" },
-    { id = "vault",  name = "Vault",  at = "b2", text = "...", hint = "something gold",
-      enemies = { { id = "ogre", at = "b1" } }, items = { "idol" } },
+  id = "cellars", name = "The old cellars",
+  floors = {
+    {
+      name = "Vault", packs = 4, loot = 4, shrine = true,
+      enemies = { { "skeleton", "archer" }, { "stalker" } },
+      items = { "ration", "potion", "potion" },
+      locked = { "idol" }, guards = { "ogre", "archer" }, hidden = { "fireball" },
+    },
   },
-  doors = { { from = "stairs", to = "vault", needs = "true_sight", hidden = true } },
 }
 ```
 
 | Part | What it does |
 |---|---|
-| `at` | Where the room is on a 3 by 3 map, written like the squares in a fight |
-| `text`, `hint` | What you see inside, and what you notice from next door |
-| `exit` | You can leave from here. Every dungeon needs one |
-| `enemies`, `items` | Who's waiting, and what's lying there. Both can be left out |
-| `needs` | The **effect** that gets you through a door. Never an item, so anything that gives the effect will do |
-| `hidden` | Without the effect, you can't tell there's a door at all. Otherwise, it's plainly locked |
+| `packs`, `enemies` | How many packs to put here, and which to choose from. About half of them are asleep |
+| `loot`, `items` | How many items to leave lying around, and which to choose from. Listing one twice makes it likelier |
+| `always` | Items that are always here somewhere |
+| `locked`, `guards` | Items behind an iron door, and who's asleep in there with them. A key is always somewhere else on the floor |
+| `hidden` | Items behind a fake wall. Make sure there's a way to see through it somewhere |
+| `shrine` | Whether there's a shrine |
 
-- **Doors work both ways,** and join rooms that are side by side.
-- **Mention hidden doors in the room's `text`.** Otherwise nothing hints that they're there.
+- **Everyone lines up by themselves.** Anyone with a move that needs the front row starts there, and everyone else starts at the back.
+- **A test tries hundreds of seeds,** to make sure that everything can be reached, and that there's more than one way round.
 
 ## Two kinds of script
 

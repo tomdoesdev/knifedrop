@@ -1,8 +1,9 @@
 -- Conditions someone can have: a name, how it ends, and the effects it has. This
 -- is read straight after the effects. All names and numbers are examples, except
--- that the rules give out "overexerted" themselves.
+-- that the rules give out "overexerted" and "surprised" themselves.
 
 aura { id = "overexerted", name = "Overexerted", max_stacks = unlimited, effects = { exposed = 2 } }
+aura { id = "surprised",   name = "Surprised",   spent_by = "lost_turn", effects = { helpless = true } }
 aura { id = "blinded",     name = "Blinded",     spent_by = "lost_turn", effects = { helpless = true } }
 aura { id = "burning",     name = "Burning",     lasts = 3,              effects = { burning = 2 } }
 aura { id = "immolated",   name = "Immolated",   lasts = 3,              effects = { burning = 2, screaming = 1 } }

@@ -13,7 +13,7 @@ Build the game in two parts, like a client and server, but inside **one program 
 
 How they talk:
 
-1. The client sends a **command**, such as "move to the next room" or "play card 3 on this enemy".
+1. The client sends a **command**, such as "walk north" or "play card 3 on this enemy".
 2. The simulation checks it, applies the rules, and moves the world on.
 3. It sends back a list of **events**, such as "skeleton moved" or "skeleton took 6 damage".
 4. The client plays those events as animation and sound.
@@ -58,14 +58,15 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
 | `belt` | Uses a belt item, with `at` to aim it |
 | `rummage` | Shows new items |
 | `ability` | Uses your adventurer's ability |
-| `drop` | Drops something you're carrying. In a dungeon, it stays in the room |
+| `drop` | Drops something you're carrying. In a dungeon, it stays on that tile |
 | `clear` | Clears a negative card, with `discard` listing the cards you give up |
 | `end` | Ends your turn |
 | `eat` | Between fights, eats a ration to `"heal"`, or for `"fatigue"` |
 | `next` | Goes on to the next fight |
-| `go` | In a dungeon, goes to the room with that `id` |
-| `bash` | Breaks down the locked door to that room |
-| `leave` | Leaves the dungeon, from a room with a way out |
+| `go` | In a dungeon, takes one step: `n`, `ne`, `e`, `se`, `s`, `sw`, `w`, or `nw`. Walking into someone attacks them |
+| `bash` | Breaks down the locked door that way |
+| `toward`, `explore` | Takes one step towards a tile, such as `{"toward":{"x":4,"y":1}}`, or towards somewhere new. Recordings say `go` instead |
+| `wait`, `pray`, `stairs` | Waits a turn, prays at a shrine, or takes the stairs you're on. The first floor's stairs up lead out |
 | `load` | Carries on from a save. Comes first, instead of `setup` or `run`. The game writes these, so you won't need to |
 | `reload` | Saves, stops, and carries on, as if you'd quit and come back. Only in a `run` |
 | `expect` | Checks what's true now. It can be on its own line, or added to any line above to check straight after it |
@@ -75,8 +76,15 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
 - **Setup** can have a `seed`, `adventurer`, `health`, `max_health`, and `enemies`, plus either a `deck` to shuffle, or a `hand` and `draw` pile to choose exactly what you get. It can also set your `exertion`, `overexertion` stacks, `auras`, and `attention`, and what you carry: `satchel`, `belt`, and `baggage`, such as rations and the idol. **Blocked pips come from the weight of all that.** With a `hand`, the satchel keeps the order you list it in. An enemy can have its own `health`, `auras`, and the `step` of its plan to start from. `auras` is a list of stacks, such as `{"burning":1}`.
 - **Expect** can check `outcome`, `round`, `health`, `block`, `exertion`, `overexertion`, `winded`, `auras`, `blocked`, `attention`, `quick` (whether you still have your quick action), `satchel` (the row on show), `belt`, `baggage`, `dropped`, `hand`, `draw`, `discard`, `graveyard`, and `enemies`. Anything you leave out isn't checked. `enemies` has to list every living one, and can check each one's `id`, `health`, `auras`, planned `damage`, and part of its `plan`, such as `"moves to the front"`.
 - **A run** has a `seed`, `adventurer`, `satchel`, `belt`, and `baggage`, either a `deck` or `gear`, and a list of `fights`, each with its enemies. It can also start with some `health`, `fatigue`, and `attention`, and `idol_after` says which fight you find the idol after. Each piece of `gear` has an `id`, and can have its own `cards` instead of the usual ones, such as `{"id":"rusty_sword","cards":["crush","crush"]}`.
-- **A run in a dungeon** has a `dungeon` instead of `fights`, with a `start`, `rooms`, and `doors`. They're the same as [in Lua](content.md#dungeons), except that a room's `name`, `text`, and `hint` can be left out.
-- **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `fatigue`, `attention`, `ambush` (extra enemies in the next fight), `idol` (whether you can take it now), `auras`, `satchel`, `belt`, and `baggage`. In a dungeon, it can also check the `room` you're in, what's on its `floor`, and `ways`: every room you can see a way to, as `"open"` or `"locked"`.
+- **A run in a dungeon** has a `dungeon` instead of `fights`, with a list of `floors`. Each has a `map`, which is the floor drawn as text, and a `legend` that says what each letter on it stands for: `items`, or `enemies`, who can be `asleep`. A pack has one letter on the map for each enemy.
+
+  ```json
+  {"run":{"seed":1,"deck":["slash"],"dungeon":{"floors":[{"map":["#######","#<k=.A#","#######"],
+    "legend":{"k":{"items":["iron_key"]},"A":{"enemies":[{"id":"ogre","at":"b1"}],"asleep":true}}}]}}}
+  ```
+
+- **Maps use these characters:** `#` wall, `%` fake wall, `.` ground, `"` moss, `,` rubble, `~` shallow water, `+` door, `=` locked iron door, `/` open iron door, `*` brazier, `<` stairs up, `>` stairs down, and `_` shrine.
+- **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `fatigue`, `attention`, `ambush` (extra enemies in the next fight), `idol` (whether you can take it now), `auras`, `satchel`, `belt`, and `baggage`. In a dungeon, it can also check the `depth` (from 1), what's on the `ground` where you're standing, what each of the floor's `packs` is doing, whether you're `hunted`, and the `map`. That's everything you know of the floor: you're `@`, items are `!`, the Keeper is `K`, enemies are their first letter, and anything you haven't seen is a space.
 - **Squares** are a letter for the column and a number for the row, so `a1` is the front left.
 - **Mistakes stop the run.** A misspelled field or card name is an error, so a broken check can't pass quietly.
 
@@ -90,7 +98,7 @@ New commands and new things to check are added here as each system is built.
 
 - **A save is what you were when the fight began,** plus the run's seed. It isn't a copy of the fight. The seed deals the same fight again, so nothing in the middle of one ever needs saving.
 - **It's one JSON file,** `runs/save.json`. It's written to a temporary file first, so quitting halfway through can't spoil it.
-- **In a dungeon, every step is saved.** The save has each room, what's lying in it, and which doors are open.
+- **In a dungeon, every step is saved.** The save has every floor, what you remember of it, what's lying around, and where everyone is.
 - **Only whole runs are saved,** including dungeons. Practice fights leave your run alone, and the page offers the way back to it.
 - **It has a version number.** A save from a different version, or one that needs a card that's gone, is refused with a reason and kept. If only the content's numbers have changed, it carries on with the new ones.
 - **If the rules crash, the game stops there.** The turn is only half finished, so nothing more is allowed, and the save isn't touched. You can go back to the start of the fight.

@@ -5,11 +5,12 @@
 package main
 
 import (
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"log"
 	"math/rand/v2"
 	"net"
@@ -21,8 +22,8 @@ import (
 	"knifedrop/sim"
 )
 
-//go:embed index.html
-var page []byte
+//go:embed page
+var files embed.FS
 
 func main() {
 	log.SetFlags(0)
@@ -55,12 +56,14 @@ type server struct {
 	mu      sync.Mutex // guards everything below
 	session *headless.Session
 	log     []string
+	news    int // lines the last command added
+	hits    []hitView
 }
 
 // open is what you see first: the run you were on, or a new one. Starting a new
 // one would replace a save that can't be read, so that waits for you to choose.
 func (s *server) open(seed uint64) error {
-	first := headless.Choice{Adventurer: sim.Adventurers()[0].ID, Weapon: sim.Weapons()[0].ID, Offhand: sim.Offhands()[0].ID}
+	first := headless.Choice{Fight: headless.PracticeFight() + 1, Adventurer: sim.Adventurers()[0].ID, Weapon: sim.Weapons()[0].ID, Offhand: sim.Offhands()[0].ID}
 	if !headless.CanContinue(s.dir) {
 		return s.start(seed, first)
 	}
@@ -85,7 +88,7 @@ func (s *server) use(session *headless.Session, err error) error {
 	if s.session != nil {
 		s.session.Close()
 	}
-	s.session, s.log = session, nil
+	s.session, s.log, s.news, s.hits = session, nil, 0, nil
 	s.note(session.Opening)
 	return nil
 }
@@ -103,11 +106,12 @@ func (s *server) note(events []sim.Event) {
 }
 
 func (s *server) handler() http.Handler {
+	page, err := fs.Sub(files, "page")
+	if err != nil {
+		panic(err) // only if the folder's name is wrong above
+	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(page)
-	})
+	mux.Handle("GET /", http.FileServerFS(page))
 	mux.HandleFunc("GET /fight", s.locked(func(*http.Request) (int, error) { return 0, nil }))
 	mux.HandleFunc("POST /fight", s.locked(s.newFight))
 	mux.HandleFunc("POST /command", s.locked(s.command))
@@ -164,6 +168,7 @@ func (s *server) command(r *http.Request) (int, error) {
 	if err != nil {
 		return http.StatusUnprocessableEntity, err
 	}
+	was := s.session.Run.Fight
 	events, err := s.session.Do(c)
 	if s.session.Crashed != nil {
 		return http.StatusInternalServerError, err
@@ -172,6 +177,7 @@ func (s *server) command(r *http.Request) (int, error) {
 		return http.StatusUnprocessableEntity, err
 	}
 	s.note(events)
+	s.news, s.hits = len(events), hitsFrom(was, events)
 	if err != nil { // it happened, but saving it went wrong
 		s.log = append(s.log, fmt.Sprintf("This might not be saved: %v.", err))
 	}

@@ -9,7 +9,7 @@ import (
 
 const (
 	RationHealing      = 12
-	RestNoise          = 8
+	restNoise          = 8
 	FightNoise         = 3
 	HuntAt             = 100 // the attention that ends the run
 	LevelSize          = 25  // each level brings an extra enemy to the next fight
@@ -27,7 +27,7 @@ var (
 )
 
 // Run is several fights, with a chance to rest between them. They're either in a
-// row, or waiting in the rooms of a dungeon.
+// row, or waiting for you in a dungeon.
 type Run struct {
 	*Person // you, shared with the fight
 
@@ -47,6 +47,10 @@ type Run struct {
 	answered  int // attention levels that have already sent someone
 	events    []Event
 	before    *Save // how things stood just before this fight
+
+	// While you explore, what you can see. Each has a place for every tile on the floor.
+	inLine  []bool // nothing's in the way, but it might be too dark
+	visible []bool
 }
 
 // RunSetup is who you are, what you bring, and who you'll fight.
@@ -57,8 +61,8 @@ type RunSetup struct {
 	Dungeon   *DungeonKind // instead of Fights and IdolAfter
 }
 
-// NewRun starts the first fight, or puts you in the first room. The same seed, setup, and commands always give
-// the same run.
+// NewRun starts the first fight, or puts you on the dungeon's stairs. The same
+// seed, setup, and commands always give the same run.
 func NewRun(seed uint64, s RunSetup) (*Run, []Event) {
 	s.MaxHealth = cmp.Or(s.MaxHealth, StartingHealth)
 	r := &Run{Person: newPerson(s.Setup), Outcome: Ongoing, seed: seed, fights: s.Fights, idolAfter: s.IdolAfter}
@@ -91,7 +95,8 @@ func (r *Run) Fights() int { return max(1, len(r.fights)) }
 
 // NextAmbush is how many extra enemies the noise so far will bring to the next
 // fight.
-func (r *Run) NextAmbush() int { return r.Attention/LevelSize - r.answered }
+// Hiding from it doesn't make a level happen twice.
+func (r *Run) NextAmbush() int { return max(0, r.Attention/LevelSize-r.answered) }
 
 // Auras lists what you have, in a fight or between them.
 func (r *Run) Auras() []AuraOn {
@@ -134,17 +139,19 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		r.emit(Event{Kind: IdolTaken, Card: idol})
 	case NextFight:
 		r.beginFight(r.Number + 1)
-	case GoTo, BashDoor, PickUp, PutDown, Leave:
+	case Step, BashDoor, PickUp, PutDown, Wait, Pray, UseStairs:
 		r.explore(c)
 	default:
+		round := r.Fight.Round
 		events, err := r.Fight.Apply(c)
 		if err != nil {
 			return nil, err
 		}
 		r.events = append(r.events, events...)
 		r.catchUp()
+		r.moveKeeper(KeeperPace * (r.Fight.Round - round))
 	}
-	r.notice()
+	r.look()
 	return r.takeEvents(), nil
 }
 
@@ -170,8 +177,10 @@ func (r *Run) Check(c Command) error {
 	case c.Kind == TakeIdol && !r.IdolHere:
 		return ErrNoIdol
 	case c.Kind == NextFight && r.Dungeon != nil:
-		return ErrChooseRoom
-	case c.Kind >= GoTo:
+		return ErrChooseWay
+	case (c.Kind == EatToHeal || c.Kind == EatForFatigue) && !r.Rested && r.Dungeon != nil && r.inDanger():
+		return ErrNotSafe
+	case c.Kind >= Step:
 		return r.checkExploring(c)
 	}
 	return nil
@@ -191,13 +200,16 @@ func (r *Run) Legal() []Command {
 // which is when you're noticed.
 func (r *Run) eat(why CommandKind) {
 	takeOut(&r.Baggage, indexOf(r.Baggage, Ration))
-	if !r.Rested {
+	resting := !r.Rested
+	if resting {
 		r.Rested = true
 		r.emit(Event{Kind: Rested})
 		for _, id := range r.rest() {
 			r.emit(Event{Kind: AuraEnded, Text: id.Kind().Name})
 		}
-		r.makeNoise(RestNoise)
+		if noise := r.RestNoise(); noise > 0 {
+			r.makeNoise(noise)
+		}
 	}
 	if why == EatForFatigue {
 		r.Fatigue--
@@ -208,6 +220,20 @@ func (r *Run) eat(why CommandKind) {
 		r.emit(Event{Kind: Healed, Amount: healed})
 	}
 	r.checkHunt()
+	if resting && r.Dungeon != nil {
+		r.pass(restTurns)
+	}
+}
+
+// RestNoise is what stopping to rest here would cost. Shrines are quiet, even
+// after you've prayed at one.
+func (r *Run) RestNoise() int {
+	if r.Dungeon != nil {
+		if here := r.Dungeon.Floor().Map.At(r.Dungeon.At); here == Shrine || here == SpentShrine {
+			return 0
+		}
+	}
+	return restNoise
 }
 
 // beginFight starts one of the run's fights, counting from 1.
@@ -215,7 +241,7 @@ func (r *Run) beginFight(n int) {
 	r.before = r.snapshot()
 	r.Number = n
 	r.Rested, r.IdolHere = false, false
-	r.emit(Event{Kind: FightStarted, Amount: r.Number, Text: r.roomName()})
+	r.emit(Event{Kind: FightStarted, Amount: r.Number, Text: r.floorName()})
 
 	enemies := slices.Clone(r.fights[r.Number-1])
 	r.Ambush = 0
@@ -236,6 +262,9 @@ func (r *Run) beginFight(n int) {
 	f, events := startFight(r.fightSeed(), r.Person, enemies)
 	r.Fight = f
 	r.events = append(r.events, events...)
+	if r.Dungeon != nil {
+		r.surprise()
+	}
 	r.checkHunt()
 }
 
@@ -264,7 +293,7 @@ func (r *Run) catchUp() {
 	}
 	r.tire()
 	if r.Dungeon != nil {
-		r.Dungeon.room(r.Dungeon.Here).Fight = 0
+		r.clearPack()
 	}
 	switch {
 	case r.Fatigue >= deadlyFatigue:
@@ -295,10 +324,17 @@ func (r *Run) tire() {
 	r.emit(Event{Kind: FatigueGained, Amount: gained})
 }
 
+// checkHunt sees whether you've been too loud. In a dungeon, the Keeper has to
+// come and get you. In a row of fights there's nowhere to run, so it's over.
 func (r *Run) checkHunt() {
-	if r.Outcome == Ongoing && r.Attention >= HuntAt {
+	if r.Outcome != Ongoing || r.Attention < HuntAt {
+		return
+	}
+	if r.Dungeon == nil {
 		r.emit(Event{Kind: Hunted})
 		r.finish(Lost)
+	} else if r.Dungeon.Keeper == nil {
+		r.startHunt()
 	}
 }
 
@@ -307,17 +343,17 @@ func (r *Run) finish(o Outcome) {
 	if r.OneFight() {
 		return // the fight has already said how it went
 	}
-	r.emit(Event{Kind: RunEnded, Name: string(o), Amount: r.Number, Text: r.roomName()})
+	r.emit(Event{Kind: RunEnded, Name: string(o), Amount: r.Number, Text: r.floorName()})
 }
 
 // OneFight says whether a single fight is all there is.
 func (r *Run) OneFight() bool { return r.Dungeon == nil && r.Fights() == 1 }
 
-func (r *Run) roomName() string {
+func (r *Run) floorName() string {
 	if r.Dungeon == nil {
 		return ""
 	}
-	return r.Dungeon.Room().Name
+	return r.Dungeon.Floor().Name
 }
 
 func (r *Run) makeNoise(n int) {

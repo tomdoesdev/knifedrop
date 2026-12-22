@@ -99,7 +99,13 @@ func TestGoingBackToYourRun(t *testing.T) {
 			return answer
 		}
 	}
-	_, post := open()
+	first, post := open()
+	if v := first.view(); v.Place == nil || v.Seed != 42 {
+		t.Fatalf("want to start in the dungeon: %+v", v)
+	}
+	if err := first.start(42, headless.Choice{Adventurer: "marta", Weapon: sim.Weapons()[0].ID, Offhand: "shield"}); err != nil {
+		t.Fatal(err)
+	}
 	if v := post("/command", `{"end":true}`, 200); v["round"] != 2.0 || v["canContinue"] != false {
 		t.Fatalf("unexpected: round %v, can continue %v", v["round"], v["canContinue"])
 	}
@@ -265,10 +271,19 @@ func TestThePageKeepsItsPromises(t *testing.T) {
 	}
 }
 
-// The page only knows what you'd know. A fake wall can't be in what it's sent.
+// The page only knows what you'd know, so nothing hidden can be in what it's sent.
 func TestExploringOnThePage(t *testing.T) {
+	setup := `{"run":{"seed":1,"deck":["slash"],"attention":20,"baggage":["ration"],"dungeon":{"floors":[
+		{"name":"Attic","map":["############","#i%<g.=.B.A#","####>#######","############"],"legend":{"g":{"items":["seers_gem"]},"i":{"items":["idol"]},
+			"A":{"enemies":[{"id":"ogre","at":"a1"}]},"B":{"enemies":[{"id":"archer","at":"a3","health":1}],"asleep":true}}},
+		{"name":"Secret vault","map":["#<#"]}]}}}`
+	var line headless.Line
+	if err := json.Unmarshal([]byte(setup), &line); err != nil {
+		t.Fatal(err)
+	}
 	s := &server{dir: t.TempDir()}
-	if err := s.start(1, headless.Choice{Fight: 7, Adventurer: "marta", Weapon: "hammer", Offhand: "shield"}); err != nil {
+	session, err := headless.NewSession(s.dir, *line.Run)
+	if err := s.use(session, err); err != nil {
 		t.Fatal(err)
 	}
 	do := func(line string) view {
@@ -278,10 +293,22 @@ func TestExploringOnThePage(t *testing.T) {
 		if w.Code != http.StatusOK {
 			t.Fatalf("%s: %s", line, w.Body)
 		}
-		if body := strings.ToLower(w.Body.String()); !s.session.Run.Has("true_sight") && (strings.Contains(body, "vault") || strings.Contains(body, "something gold")) {
-			t.Errorf("%s: it gives away what's behind the wall: %s", line, body)
+		var v view
+		if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil {
+			t.Fatal(err)
 		}
-		return s.view()
+		return v
+	}
+	hides := func(when string, secrets ...string) {
+		t.Helper()
+		v := s.view()
+		v.options, v.Choice, v.Log = options{}, headless.Choice{}, nil
+		b, _ := json.Marshal(v)
+		for _, secret := range secrets {
+			if strings.Contains(strings.ToLower(string(b)), secret) {
+				t.Errorf("%s, it gives away %q: %s", when, secret, b)
+			}
+		}
 	}
 	find := func(v view, name string) campChoice {
 		t.Helper()
@@ -292,38 +319,167 @@ func TestExploringOnThePage(t *testing.T) {
 		return v.Camp[i]
 	}
 	v := s.view()
-	if v.Place == nil || len(v.Place.Rooms) != 2 || v.Place.Name != "Stairs" || v.Ending != "" {
-		t.Fatalf("unexpected start: %+v", v)
+	if v.Place.Name != "Attic" || v.Place.Depth != 1 || v.Place.Floors != 2 || v.Ending != "" || v.Place.Map[1] != "  #<..=     " {
+		t.Fatalf("unexpected start: %+v", v.Place)
 	}
-	find(v, "Leave the dungeon")
-	v = do(`{"go":"hall"}`)
-	if c := find(v, "Bash down the door to the north"); !strings.Contains(c.Note, "Adds 5 attention") {
-		t.Errorf("the door doesn't say what it costs: %q", c.Note)
+	hides("at the start", "golden", "ogre", "archer", "vault", "isn't", "%", "behind a")
+	if c := find(v, "Leave the dungeon"); c.Key != "<" {
+		t.Errorf("leaving is too easy: %+v", c)
 	}
-	do(`{"bash":"storeroom"}`)
-	if v = do(`{"go":"storeroom"}`); len(v.Place.Rooms) != 5 {
-		t.Errorf("want five rooms on the map: %+v", v.Place.Rooms)
+	v = do(`{"go":"e"}`)
+	if v.News != 1 || !strings.Contains(v.Log[len(v.Log)-1], "Here") {
+		t.Errorf("want to be told what's here: %d, %v", v.News, v.Log)
 	}
-	if v = do(`{"drop":"ration"}`); len(v.Baggage) != 2 || !v.Baggage[0].Drops {
-		t.Errorf("want two rations left, which can be dropped: %+v", v.Baggage)
+	take := find(v, "Take the Seer's gem")
+	if take.Key != "g" {
+		t.Errorf("unexpected: %+v", take)
 	}
-	for i := range s.session.Run.Dungeon.Rooms { // a shortcut to the gem
-		room := &s.session.Run.Dungeon.Rooms[i]
-		room.Items = append(room.Items, sim.Card{ID: "seers_gem", Num: 999 + i})
+	if v = do(`{"take":"seers_gem"}`); v.Place.Map[1] != "#.%<..=     " || v.Place.Items[0].ID != sim.Idol || v.Place.Tiles["%"] == "" {
+		t.Errorf("want to see through the wall: %+v", v.Place)
 	}
-	v = do(`{"take":"seers_gem"}`)
-	if n := len(v.Place.Rooms); n != 6 || !strings.Contains(v.Place.Rooms[5].Note, "isn't really there") || v.Place.Rooms[5].Line == nil {
-		t.Errorf("want to see through the wall: %+v", v.Place.Rooms)
+	if v = do(`{"drop":"seers_gem"}`); v.Place.Map[1] != "#.#<..=     " || !v.Baggage[0].Drops {
+		t.Errorf("want the wall back: %+v", v.Place)
 	}
-	if v = do(`{"go":"vault"}`); v.Between || v.Enemies[0].Name != "Ogre" {
-		t.Errorf("want a fight with the Ogre: %+v", v.Enemies)
+	hides("without the gem", "%", "ogre", "vault")
+	do(`{"go":"e"}`)
+	v = do(`{"bash":"e"}`)
+	if v.News < 2 || v.Attention != 25 || v.Between && len(v.Place.Packs) == 0 {
+		t.Errorf("want everyone to come: %+v", v.Place)
+	}
+	for v.Between {
+		v = do(`{"wait":true}`)
+	}
+	if v.Enemies[0].ID != "archer" && v.Enemies[0].ID != "ogre" {
+		t.Errorf("want a fight, got %+v", v.Enemies)
 	}
 
 	// Once you've left, it shows what you got out with, not the last fight.
-	if err := s.start(1, headless.Choice{Fight: 7, Adventurer: "marta", Weapon: "hammer", Offhand: "shield"}); err != nil {
+	session, err = headless.NewSession(s.dir, *line.Run)
+	if err := s.use(session, err); err != nil {
 		t.Fatal(err)
 	}
-	if v = do(`{"leave":true}`); !v.Won || !v.Between || v.Place == nil || len(v.Hand) != 0 || len(v.Satchel) != len(sim.StartingSatchel) || len(v.Camp) != 0 {
+	if v = do(`{"stairs":true}`); !v.Won || !v.Between || v.Place == nil || len(v.Hand) != 0 || len(v.Camp) != 0 {
 		t.Errorf("unexpected ending: %+v", v)
+	}
+}
+
+func TestRememberingWhoWasAsleep(t *testing.T) {
+	setup := headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"slash"}}, Dungeon: &headless.DungeonSetup{Floors: []headless.FloorSetup{{
+		Map: []string{"#<+.A#"}, Legend: map[string]headless.ThingSetup{"A": {Enemies: []headless.EnemySetup{{ID: "archer"}}, Asleep: true}},
+	}}}}
+	session, err := headless.NewSession(t.TempDir(), setup)
+	s := &server{}
+	if err := s.use(session, err); err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct {
+		way    sim.Direction
+		packs  int
+		memory bool
+	}{{"e", 1, false}, {"w", 1, true}} {
+		if n := len(s.view().Place.Packs); test.way == "e" && n != 0 {
+			t.Errorf("it shows %d packs behind the door", n)
+		}
+		if _, err := session.Do(sim.Command{Kind: sim.Step, Dir: test.way}); err != nil {
+			t.Fatal(err)
+		}
+		if p := s.view().Place.Packs; len(p) != test.packs || p[0].Memory != test.memory || p[0].Who[0].Name != "Archer" || p[0].Mood != sim.Asleep {
+			t.Errorf("after going %s: %+v", test.way, p)
+		}
+	}
+}
+
+// Every choice the page is offered in a dungeon works, whatever happens.
+func TestDungeonChoicesWork(t *testing.T) {
+	names := map[string]bool{}
+	for seed := range uint64(12) {
+		s := &server{dir: t.TempDir()}
+		if err := s.start(seed, headless.Choice{Fight: 7, Adventurer: "marta", Weapon: "hammer", Offhand: "shield"}); err != nil {
+			t.Fatal(err)
+		}
+		run := s.session.Run
+		for range 250 {
+			if !run.Between() {
+				break
+			}
+			for _, c := range s.view().Camp {
+				if c.Name == "" || c.Note == "" {
+					t.Fatalf("a choice with nothing on it: %+v", c)
+				}
+				names[c.Name] = true
+				if command, err := c.Line.Command(run); err != nil || run.Check(command) != nil {
+					t.Fatalf("%s: %v, %v", c.Name, err, run.Check(command))
+				}
+			}
+			way, err := run.Explore()
+			for y, row := range run.Dungeon.Floor().Known {
+				if x := strings.IndexByte(row, sim.StairsDown); x >= 0 && run.Dungeon.At != (sim.Point{X: x, Y: y}) {
+					way, err = run.Toward(sim.Point{X: x, Y: y})
+				}
+			}
+			if err != nil {
+				break
+			}
+			if _, err := s.session.Do(sim.Command{Kind: sim.Step, Dir: way}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for _, want := range []string{leaving, "Wait", "Go down the stairs"} {
+		if !names[want] {
+			t.Errorf("%q never came up in %v", want, names)
+		}
+	}
+}
+
+func TestHits(t *testing.T) {
+	s := &server{dir: t.TempDir()}
+	if err := s.start(42, headless.Choice{Fight: 6, Adventurer: "marta", Weapon: "rusty_sword", Offhand: "shield"}); err != nil {
+		t.Fatal(err)
+	}
+	w := httptest.NewRecorder()
+	s.handler().ServeHTTP(w, httptest.NewRequest("POST", "/command", strings.NewReader(`{"belt":"fireball"}`)))
+	v := s.view()
+	if want := []hitView{{At: v.Enemies[0].At.String(), Text: "-5"}}; !slices.Equal(v.Hits, want) {
+		t.Errorf("got %+v, want %+v", v.Hits, want)
+	}
+	health := v.Health
+	s.handler().ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("POST", "/command", strings.NewReader(`{"end":true}`)))
+	v = s.view()
+	i := slices.IndexFunc(v.Hits, func(h hitView) bool { return h.At == "you" })
+	if i < 0 || v.Hits[i].Text != fmt.Sprintf("-%d", health-v.Health) {
+		t.Errorf("you lost %d health, but it shows %+v", health-v.Health, v.Hits)
+	}
+}
+
+// Everything in the game has a picture, or is meant to share one.
+func TestEverythingHasAPicture(t *testing.T) {
+	b, err := files.ReadFile("page/sprites.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, a := range sim.Adventurers() {
+		ids = append(ids, string(a.ID))
+	}
+	for _, e := range sim.Encounters() {
+		for _, enemy := range e.Enemies {
+			ids = append(ids, string(enemy.ID))
+		}
+	}
+	for _, plan := range sim.Dungeons() {
+		for _, f := range plan.Floors {
+			for _, id := range slices.Concat(f.Items, f.Always, f.Locked, f.Hidden) {
+				ids = append(ids, string(id))
+			}
+			for _, id := range slices.Concat(append(f.Enemies, f.Guards)...) {
+				ids = append(ids, string(id))
+			}
+		}
+	}
+	for _, id := range ids {
+		if !strings.Contains(string(b), " "+id+": ") {
+			t.Errorf("%s has no picture", id)
+		}
 	}
 }

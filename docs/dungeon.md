@@ -10,7 +10,7 @@
 - **Exits stay open for the rest of the run,** including the entrance. You can always go back to one, if nothing is in your way.
 - **Every run is a new dungeon.** Once you escape or die, that layout is gone.
 - **Boss fights don't add attention by themselves.** They test your deck, not how you got there. Instead, a boss gets stronger every round, so you can't block forever.
-- **Floors need variety,** with different enemies, events, and rooms. New layouts alone will still feel repetitive.
+- **Floors need variety,** with different enemies, events, and places. New layouts alone will still feel repetitive.
 
 **The choice at every boss:** leave now with everything you have, or risk it all for the next one?
 
@@ -24,13 +24,27 @@ This keeps early floors from getting stale, and helps you get back to a fallen a
 
 ## Movement [Direction]
 
-The dungeon is a **2D map of connected rooms**, seen from above. You move from room to room. Moving is quiet, and doesn't use cards.
+The dungeon is a **2D map made of tiles**, seen from above, like **Caves of Qud**. You walk one tile at a time, in eight directions. Moving is quiet, and doesn't use cards.
 
-You can see the rooms next to yours, with hints about what's inside, such as noise, light, or a smell of smoke. That makes choosing a route a real decision.
+- **You only see what's in line with you and lit.** You carry a small light. Doors, walls, and corners hide what's behind them, and a burning brazier shows you a room from far away.
+- **You remember what you've seen,** but not who's there now.
+- **The world moves when you do.** Everyone else gets a turn for each of yours.
+- **Floors have loops,** so there's more than one way round anything that's chasing you.
 
-**The world moves when you do:** wandering enemies, the lantern bearer, and the Keeper all change rooms when you do.
+**The choice:** which way to go, when you can only see part of it?
 
-**Considered and left out:** a first-person view and an open world. They would add atmosphere, but take a lot of work, and the cards and combat don't need them.
+**Considered and left out:** a first-person view and an open world. They would add atmosphere, but take a lot of work, and the cards and combat don't need them. Moving from room to room on a small map was simpler, but there was nothing to sneak past, run from, or find.
+
+### Who's out there [Direction]
+
+Enemies stand on the map in packs. **Touch one, and you fight everyone it's with,** using cards.
+
+- **Some are asleep.** Reach them before they wake, and you get a [free turn](combat.md#how-a-fight-starts-idea).
+- **Some wander.** Once they've noticed you, they come after you, and lose you if you stay out of sight for long enough.
+- **Attention makes everyone notice you from further away,** even in their sleep. That's a price you can see.
+- **You always know what they're up to.** Anyone in sight shows if they're asleep, wandering, or hunting you, and how close you can get.
+
+**The choice:** creep up on them, go round, or lead them somewhere better?
 
 ## Obstacles [Direction]
 
@@ -38,7 +52,7 @@ Locked doors, chasms, and similar events call for the right item. **They look fo
 
 **[Idea]** Give each obstacle a clean answer and a costly one, so a missing item is never a dead end. Pick a lock quietly, or bash the door down and be heard. At a chasm, use the rope, or jump and risk a fall.
 
-*The [prototype](combat-prototype.md#the-test-dungeon) has a few test rooms, with a locked door you can open or bash down, and a fake wall.*
+*The [prototype](combat-prototype.md#the-test-dungeon) has locked doors you can open or bash down, and fake walls.*
 
 ## Resting [Direction]
 

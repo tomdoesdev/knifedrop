@@ -2,10 +2,19 @@ package sim
 
 import (
 	"maps"
+	"os"
+	"runtime/debug"
 	"slices"
 	"testing"
 	"testing/fstest"
 )
+
+// Exploring makes lots of short-lived lists. Collecting them less often is many
+// times faster, and still only takes about a hundred megabytes.
+func TestMain(m *testing.M) {
+	debug.SetGCPercent(2000)
+	os.Exit(m.Run())
+}
 
 // fightWith is an ordinary fight, with 50 health and the starting deck.
 func fightWith(enemies ...Enemy) *Fight {

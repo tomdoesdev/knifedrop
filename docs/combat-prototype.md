@@ -10,12 +10,12 @@ Everything here is a prototype choice, not a design decision. If a rule feels wr
 
 | In | Left out for now |
 |---|---|
-| Five fights in a row, with rests between them, or [a small test dungeon](#the-test-dungeon) | Bigger dungeons, floors, shrines, chests, chasms, wandering enemies, the Keeper, the town |
+| Five fights in a row, with rests between them, or [a dungeon with three floors](#the-test-dungeon) | Bosses, chests, chasms, the lantern bearer, events, fighting the Keeper, the town |
 | Two adventurers, two weapons, two offhands | Growth, retiring, risen adventurers, techniques, spare gear |
-| Exertion, Overexertion, and Fatigue | Fleeing, surprise attacks, hidden plans |
+| Exertion, Overexertion, and Fatigue | Fleeing, enemies surprising you, hidden plans |
 | The satchel, belt, item cards, Rummage, and dropping | Rearranging the belt, items with several charges |
-| Oil and bandages applied to gear | Sound, animation |
-| A simple attention bar | Attention levels, events, and bells |
+| Oil and bandages applied to gear | Sound |
+| Attention, and what it brings | Events and bells |
 | Saving around fights, and after every step in the dungeon | Saving during a fight |
 
 ## Setup
@@ -72,7 +72,9 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | Auras: what they are, and who has them | `auras.go`, `grants.go` |
 | Items, gear, and weight | `items.go`, `gear.go`, `weight.go` |
 | You, between fights: the run, resting, and saving | `person.go`, `run.go`, `save.go` |
-| Exploring: rooms, doors, and picking things up | `dungeon.go` |
+| Exploring: walking, seeing, doors, stairs, and picking things up | `dungeon.go`, and `tiles.go` for the map itself |
+| Enemies on the map, and the Keeper | `packs.go` |
+| How floors are drawn from a seed | `dig.go` |
 | What the player reads | `wording.go`, and the names and text in `content/` |
 | How the Lua files are read | `content.go`, then `content_cards.go`, `content_auras.go`, `content_people.go`, and `content_dungeons.go` |
 | What a script can see and do | `scripts_game.go`, and `scripts.go` for how they run |
@@ -285,26 +287,49 @@ Attention starts at 0 and carries over between fights.
 | Play a loud card | +1 |
 | Rest | +8 |
 
-Without a full dungeon, attention needs a stand-in price, or items would be free. **Each time it passes 25, 50, or 75, the next fight has an extra Cutthroat, and winning it gives you a Potion.** At 100, the run ends.
+Without a full dungeon, attention needs a stand-in price, or items would be free. **Each time it passes 25, 50, or 75, the next fight has an extra Cutthroat, and winning it gives you a Potion.** At 100, the run ends, or [the hunt begins](#the-test-dungeon) if you're in the dungeon.
 
 - **You always know before you go on.** The 3 attention for starting a fight is added after counting who's waiting, so it can only bring someone to the fight after.
 - **Extra enemies fill the back row,** then the middle.
-- **Reaching 100 ends the run straight away,** even in the middle of a fight. Winning the last fight first still counts as getting out.
+- **In a run of fights, reaching 100 ends it straight away,** even in the middle of a fight. Winning the last fight first still counts as getting out.
 
 ## The test dungeon
 
-Six rooms, to find out whether [auras](auras.md#outside-fights) can run a dungeon as well as a fight. On the page, choose **Explore: The old cellars**. These rules are prototype choices, and the rooms are **[Example]**s.
+Three floors, drawn from the seed, so every run is a new place. It's what you get when you open the page. [The dungeon](dungeon.md#movement-direction) has the ideas behind it. These are the prototype's own choices, and all the numbers are **[Example]**s.
 
-- **You see the rooms next to you** as a hint, such as "bones scraping on stone". Once you've noticed a room, it stays on your map.
-- **Enemies wait in their rooms.** Going in starts the fight, and you can't leave until it's won. The seed deals each room the same fight, however you got there.
-- **A locked door** opens if you have the effect it needs. If you don't, you can bash it down for 5 attention.
-- **A fake wall** is just a wall until you can see through illusions. You can't bash it, and the game never admits it's there, but the room's description hints at it.
+**The goal:** find the golden idol, behind an iron door on the lowest floor, and carry it back up and out. Or leave whenever you like, with whatever you have.
+
+**Seeing**
+
+- **Your light reaches 7 tiles.** A brazier lights 5 around it, and you can see that from anywhere in line with it.
+- **Lines of sight work both ways.** If someone could see you, you could see them, given enough light.
+- **A door swings shut behind you,** and hides what's past it.
+
+**Enemies**
+
+- **They notice you from 6 tiles, plus 1 for each attention level.** Someone asleep only notices you within your attention level, so at first you can walk right up to them.
+- **Attack someone asleep,** and their whole pack loses its first turn. Anyone your attention drew doesn't.
+- **Once they notice you, they're as fast as you are.** They lose you after 4 turns without seeing you. If they're only wandering, they move every other turn.
+- **They don't use stairs,** and can't open iron doors.
+- **A pack's fight is dealt the same,** whenever you meet it. You can't leave it until it's won.
+
+**Getting around**
+
+- **A locked iron door** opens if you have the effect it needs. If you don't, you can bash it down for 5 attention, which also wakes everyone within 12 tiles.
+- **A fake wall** is just a wall until you can see through illusions. The game never admits it's there.
 - **A door you've been through stays open,** so putting down the key or the gem can't trap you.
-- **You can pick things up and put them down for free,** and they stay where you leave them. Weight works as usual.
-- **Moving is quiet, but resting isn't.** It costs its attention again in each room. Extra enemies join your next fight as usual.
-- **Leaving by the stairs ends the run,** with whatever you're carrying.
+- **You can pick things up and put them down for free,** but it takes a turn. Taking the idol adds 20 attention, and wakes everyone within 20 tiles.
+- **Resting takes 10 turns,** and you can't do it with anyone awake in sight. It costs its attention again if you've moved.
+- **A shrine takes away 15 attention, once.** Resting there is always quiet.
 
-**Not built:** using items while you explore, such as drinking a draught at a suspicious wall. The bot can't explore yet either, so nothing here has been balanced.
+**The Keeper**
+
+- **At 100 attention, he comes in** by the stairs furthest from you. You can always see where he is.
+- **He takes one step for each of yours,** and two for each round you spend fighting. Doors, iron, and fake walls don't slow him down.
+- **He follows you by the stairs,** as far behind as he was.
+- **If he reaches you, the run is over.** You can't fight him yet.
+
+**Not built:** using items while you explore, such as drinking a draught at a suspicious wall. The bot can't explore yet either, so **nothing here has been balanced.**
 
 ## Are these numbers sensible?
 
@@ -356,34 +381,21 @@ Each step ends with something you can play or check. Don't start the next one un
 
 ### The page
 
-One plain web page, in the spirit of **Caves of Qud**: a dark background, monospaced text, and a coloured letter for each enemy. Simple boxes stand in for cards, the exertion bar, and everything else. No art, animation, or sound.
+A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text, and small pixel pictures in two or three colours. There's no sound yet.
 
-- **Hover over a card** to see its full cost and what it does to the exertion bar.
-- **Click a card, then an enemy,** to play it. Cards that don't need a target play straight away.
-- **Click a room on the map** to go there, when you're exploring. The page is only sent rooms you know about, so it can't give away a fake wall.
-- **Record every fight** in the same format as the headless runner.
+- **While you explore,** the map fills the page, and follows you. It's lit from where you're standing, and what you remember is dim. Press `M` to see the whole floor.
+- **Walk with the keyboard,** or click somewhere to travel there. `X` explores for you. Both stop as soon as anything happens.
+- **In a fight,** click a card and then an enemy, or use the number keys, arrows, and Enter. Choosing a card shows what it would really do to each enemy.
+- **Press `?`** for all the keys.
+- **The page is only sent what you know,** so it can't give away a fake wall, or someone round the corner.
+- **Every run is recorded** in the same format as the headless runner.
 - **Close it whenever you like.** Your run is [saved](tech.md#saving), and it's there when you come back.
 
-**How it works:** a small Go program serves the page to your own computer only. The page sends a command, and gets back what happened and how the fight stands now. **It never works out a rule itself,** so throwing it away later loses nothing. Use one HTML file with plain JavaScript, and no framework or build step.
+**How it works:** a small Go program serves the page to your own computer only. The page sends a command, and gets back what happened and how things stand now. **It never works out a rule itself,** so throwing it away later loses nothing. It's plain HTML, CSS, and JavaScript in `cmd/web/page/`, with no framework or build step. `map.js` draws the dungeon, `sprites.js` has the pictures as text, and `game.js` does everything else.
+
+**To add a picture,** draw it in `sprites.js` with 12 rows of 12 characters, under the enemy's `id`. A test makes sure nobody's been forgotten.
 
 Headless fights cover testing, and the page covers playing.
-
-This is roughly what it needs to show by the end:
-
-```text
-Round 3   Health 38/50   Block 4   Exertion [#######...] 7/10   Attention 11
-
-        a              b              c
-3   Archer 12      .              .
-      12 damage
-1   Skeleton 9     Cutthroat 14   .
-      8 damage       9 damage
-
-Satchel  1 Oil (1)   2 Bomb (3)   3 Waterskin (1)   4 Potion (1)   5 Hook (0)
-Belt     1 Potion    2 Fireball   3 Flash Powder
-Hand     1 Slash 2   2 Block 2    3 Fumble          4 Brace 1      5 Lunge 2
-Quick action ready
-```
 
 Always show the full cost, including reach, before a card is played.
 
@@ -414,6 +426,8 @@ Write down answers after each session. These matter more than the win rate.
 6. Did oil or a bandage change how you played the rest of a fight?
 7. Did Marta and Pip feel different with the same gear?
 8. Did you take the idol? Did you regret it?
+9. In the dungeon, did you ever sneak past someone, or creep up on them? Or did you fight everything?
+10. Did the Keeper scare you, and did you get away?
 
 **The bot's report** should cover: runs cleared, rounds per fight, attention at the end, items taken per fight, times overexerted, and how each quick action was spent.
 

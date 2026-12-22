@@ -1,0 +1,4 @@
+{"note": "You can't stop to rest with someone awake in sight."}
+{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "baggage": ["ration"], "health": 10, "dungeon": {"floors": [{"map": ["##########", "#<......A#", "##########"], "legend": {"A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1, "health": 6}]}}}]}}}
+{"eat": "heal", "fails": "not with that so close"}
+{"explore": true, "fails": "not with that so close"}

@@ -36,7 +36,7 @@ const (
 	ItemSnatched                     // Name went from the satchel straight to your hand
 
 	// These come from a run, not a fight.
-	FightStarted   // Amount is its number. In a dungeon, Text is the room
+	FightStarted   // Amount is its number. In a dungeon, Text is the floor
 	Ambushed       // Name, Target
 	ItemFound      // Name
 	FatigueGained  // Amount
@@ -44,8 +44,8 @@ const (
 	Rested
 	IdolFound
 	IdolTaken
-	Hunted      // attention is full
-	RunEnded    // Name is the outcome, Amount is the last fight. In a dungeon, Text is the room
+	Hunted      // the Keeper has you
+	RunEnded    // Name is the outcome, Amount is the last fight. In a dungeon, Text is the floor
 	PlayedAgain // Name, because it filled the bar
 	BreathKept  // a kill saved you from being winded
 	FightEnded  // Name is the outcome, Amount is the round
@@ -53,10 +53,21 @@ const (
 	EnemyHealed // Name, Amount
 
 	// These are from exploring.
-	RoomEntered // Name
+	FloorEntered // Name, Amount is how deep it is
 	DoorBashed
 	ItemPickedUp // Name
 	ItemPutDown  // Name
+	DoorUnlocked
+	WallFaded
+	ItemSeen     // Name
+	ItemsHere    // Name is all of them
+	PackSeen     // Name is everyone in it, Text is its mood
+	PackAlerted  // Name is everyone in it, or nobody if you can't see them
+	PackLost     // Name is everyone in it
+	CaughtAsleep // you get a free turn
+	Prayed       // Amount is how much attention it took away
+	HuntBegan
+	KeeperFollowed
 )
 
 // Event is one thing that happened. Which fields are set depends on the kind.

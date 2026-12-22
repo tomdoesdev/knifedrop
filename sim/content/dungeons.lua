@@ -1,55 +1,30 @@
--- Places to explore. Rooms sit on a 3 by 3 map, written like the squares in a
--- fight, so b1 is the middle of the bottom row. Doors join rooms that are side
--- by side, and ask what's true about you, never what you're carrying. All names
--- are examples.
+-- Places to explore. This says what each floor should have in it, and the game
+-- draws a new one from the seed every time. Anything locked gets an iron door, and
+-- a key somewhere else on the same floor. Anything hidden is behind a fake wall,
+-- so there should be a way to see through it somewhere. All names are examples.
 
 dungeon {
-  id = "cellars", name = "The old cellars", start = "stairs",
-  rooms = {
+  id = "cellars", name = "The old cellars",
+  floors = {
     {
-      id = "stairs", name = "Stairs", at = "b1", exit = true,
-      text = "Daylight falls down the steps behind you. You can leave whenever you like.",
-      hint = "a little daylight",
+      name = "Wine cellars", packs = 3, loot = 5, shrine = true,
+      enemies = { { "skeleton" }, { "skeleton", "archer" }, { "cutthroat" }, { "skeleton", "skeleton" } },
+      items = { "ration", "potion", "potion", "knife", "waterskin", "oil", "bandage" },
+      hidden = { "fireball", "bomb", "ration" },
     },
     {
-      id = "hall", name = "Hall", at = "b2",
-      text = "Everything down here seems to meet in this hall. The door to the north is iron.",
-      hint = "a wide, empty space",
-      items = { "ration" },
+      name = "Flooded crypt", packs = 4, loot = 5, shrine = true,
+      enemies = { { "skeleton", "archer" }, { "ghoul" }, { "skeleton", "drummer" }, { "cutthroat", "cutthroat" }, { "gravedigger" } },
+      items = { "ration", "ration", "potion", "potion", "bomb", "fused_bomb", "water_flask", "flash_powder" },
+      always = { "seers_gem" },
+      locked = { "fireball", "potion", "bandage" },
     },
     {
-      id = "guardroom", name = "Guardroom", at = "a2",
-      text = "Two bunks, a table, and a hook on the wall for keys.",
-      hint = "bones scraping on stone",
-      enemies = { { id = "skeleton", at = "a1" }, { id = "archer", at = "a3" } },
-      items = { "iron_key" },
+      name = "Vault", packs = 4, loot = 4, shrine = true,
+      enemies = { { "skeleton", "skeleton", "archer" }, { "stalker" }, { "ghoul", "archer" }, { "skeleton", "cutthroat", "archer" }, { "skeleton", "drummer", "skeleton" } },
+      items = { "ration", "potion", "potion", "bomb", "oil" },
+      locked = { "idol" }, guards = { "ogre", "archer" },
+      hidden = { "potion", "fireball", "sight_draught" },
     },
-    {
-      id = "chapel", name = "Chapel", at = "c2",
-      text = "A saint with one eye. The other socket held something that shines.",
-      hint = "someone breathing, slowly",
-      enemies = { { id = "skeleton", at = "b1" }, { id = "cutthroat", at = "b3" } },
-      items = { "seers_gem" },
-    },
-    {
-      id = "storeroom", name = "Storeroom", at = "b3",
-      text = "Shelves of dusty jars. The east wall is the only thing in here with no dust on it.",
-      hint = "it smells of oil and old bread",
-      items = { "potion", "bomb", "ration" },
-    },
-    {
-      id = "vault", name = "Vault", at = "c3",
-      text = "Somebody went to a lot of trouble to hide this.",
-      hint = "something gold",
-      enemies = { { id = "ogre", at = "b1" } },
-      items = { "idol" },
-    },
-  },
-  doors = {
-    { from = "stairs",    to = "hall" },
-    { from = "hall",      to = "guardroom" },
-    { from = "hall",      to = "chapel" },
-    { from = "hall",      to = "storeroom", needs = "opens_iron" },
-    { from = "storeroom", to = "vault",     needs = "true_sight", hidden = true },
   },
 }

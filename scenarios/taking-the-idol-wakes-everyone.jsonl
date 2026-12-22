@@ -1,0 +1,4 @@
+{"note": "Taking a relic is the loudest thing you can do. Everyone nearby comes, even through a door."}
+{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "dungeon": {"floors": [{"map": ["###########", "#<i...+..A#", "###########"], "legend": {"i": {"items": ["idol"]}, "A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1}], "asleep": true}}}]}}}
+{"go": "e", "expect": {"run": {"packs": ["asleep"]}}}
+{"take": "idol", "expect": {"run": {"packs": ["hunting"], "attention": 20}}}

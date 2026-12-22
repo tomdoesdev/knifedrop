@@ -111,7 +111,7 @@ All of these are **[Example]**, in `sim/content/auras.lua` and `sim/content/effe
 
 **What's built:** auras belong to you, not the fight. `run.Has("true_sight")` gives the right answer during a fight, between fights, and after quitting and coming back. It doesn't matter if it came from a gem in your pack or a draught you drank two fights ago.
 
-**The prototype's test dungeon uses this for a locked door and a fake wall.** Each names the effect it needs, such as `opens_iron`, and the rules never mention a key or a gem. A gem you're carrying and a draught you drank earlier both get you through the same wall. [Content](content.md#dungeons) shows how doors are written. **What isn't built:** shrines, curses, light, and stealth.
+**The prototype's test dungeon uses this for a locked door and a fake wall.** Each names the effect it needs, such as `opens_iron`, and the rules never mention a key or a gem. Catching someone asleep is an aura too: they're Surprised, and lose a turn. A gem you're carrying and a draught you drank earlier both get you through the same wall. [Content](content.md#dungeons) shows how a dungeon is written. **What isn't built:** shrines, curses, light, and stealth.
 
 ## What isn't an aura
 

@@ -34,7 +34,8 @@ func stateOf(r *Run) string {
 		s += fmt.Sprint(" ", a.ID, a.Stacks, a.Left)
 	}
 	if r.Dungeon != nil {
-		s += fmt.Sprintf(" %+v", *r.Dungeon)
+		b, _ := json.Marshal(r.Dungeon)
+		s += string(b)
 	}
 	if !r.Between() {
 		s += fmt.Sprintf(" %d %d %d %v %#v %#v %#v %#v", f.Round, f.Block, f.Exertion, f.Enemies, f.Hand, f.Draw, f.Satchel, f.Bag)
@@ -76,7 +77,7 @@ func saveAtEveryStep(t *testing.T, runs uint64, setUp func(int) RunSetup) {
 			if got, want := stateOf(again), stateOf(r); got != want {
 				t.Fatalf("seed %d, fight %d: after coming back\n%s\nwant\n%s", seed, r.Number, got, want)
 			}
-			c, fight := wander(r, choose), r.Fight
+			c, fight := wander(r, choose, 400), r.Fight
 			since = append(since, c)
 			a, err := r.Apply(c)
 			b, _ := again.Apply(c)
@@ -99,11 +100,14 @@ func saveAtEveryStep(t *testing.T, runs uint64, setUp func(int) RunSetup) {
 // Whatever happens next can't change a save you've already made.
 func TestSavesShareNothing(t *testing.T) {
 	savesShareNothing(t, weakRun(0))
-	savesShareNothing(t, weakDungeon(0))
+	savesShareNothing(t, drawn(map[string]Thing{"p": {Items: []CardID{"potion", "ration"}}, "A": {Enemies: []Enemy{{ID: "ogre", Health: 1}}}}, "<p.....+...A#"))
 }
 
 func savesShareNothing(t *testing.T, setup RunSetup) {
 	r, _ := NewRun(1, setup)
+	if r.Dungeon != nil {
+		r.Dungeon.Keeper = &Keeper{At: Point{X: 10}}
+	}
 	s, _ := r.Save()
 	was, _ := json.Marshal(s)
 	again, _, err := s.Continue()
@@ -112,13 +116,13 @@ func savesShareNothing(t *testing.T, setup RunSetup) {
 	}
 	for _, run := range []*Run{r, again} {
 		choose := rand.New(rand.NewPCG(1, 1))
-		if run.Dungeon != nil { // picking things up changes the room's own list
-			mustRun(t, run, Command{Kind: GoTo, Room: "hall"})
-			mustRun(t, run, Command{Kind: PickUp, Item: "ration"})
+		if run.Dungeon != nil { // picking things up changes the floor's own list
+			mustRun(t, run, Command{Kind: Step, Dir: "e"})
+			mustRun(t, run, Command{Kind: PickUp, Item: "potion"})
 		}
 		for range 60 {
 			if run.Outcome == Ongoing {
-				run.Apply(wander(run, choose))
+				run.Apply(wander(run, choose, 400))
 			}
 		}
 		for i := range run.Worn {
@@ -155,12 +159,15 @@ func TestSavesThatCannotWork(t *testing.T) {
 		}
 	}
 	for want, spoil := range map[string]func(*Save){
-		`in a room called "attic"`:        func(s *Save) { s.Dungeon.Here = "attic" },
-		"fight 9 of 3 in the Hall":        func(s *Save) { s.Dungeon.Rooms[1].Fight = 9 },
-		"nobody in the Stairs":            func(s *Save) { s.Fighting = true },
-		`a door from "stairs" to "attic"`: func(s *Save) { s.Dungeon.Doors[0].To = "attic" },
-		`needs an effect called "luck"`:   func(s *Save) { s.Dungeon.Doors[0].Needs = "luck" },
-		`needs a card called "spoon"`:     func(s *Save) { s.Dungeon.Rooms[1].Items[0].ID = "spoon" },
+		"on floor 9 of 3":             func(s *Save) { s.Dungeon.Depth = 8 },
+		"on floor 1 of 0":             func(s *Save) { s.Dungeon.Floors = nil }, // from before floors
+		"a broken map of the Wine":    func(s *Save) { s.Dungeon.Floors[0].Map[3] = "#" },
+		"a broken map of the Vault":   func(s *Save) { s.Dungeon.Floors[2].Known = nil },
+		"lying outside the":           func(s *Save) { s.Dungeon.Floors[0].Items[0].At.X = 99 },
+		"doesn't match its fight":     func(s *Save) { s.Dungeon.Floors[0].Packs[0].Fight = 99 },
+		"inside a wall of the":        func(s *Save) { s.Dungeon.At = Point{} },
+		"in a fight, but nobody's":    func(s *Save) { s.Fighting = true },
+		`needs a card called "spoon"`: func(s *Save) { s.Dungeon.Floors[1].Items[0].Card.ID = "spoon" },
 	} {
 		r, _ := NewRun(1, weakDungeon(0))
 		saved, _ := r.Save()

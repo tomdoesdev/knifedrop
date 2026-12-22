@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Knifedrop</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<header>
+  <div id="you"><canvas id="face" width="12" height="12"></canvas><strong id="name"></strong></div>
+  <div class="meter" id="health"><i></i><span></span></div>
+  <div class="meter" id="attention"><i></i><span></span></div>
+  <div id="weight"></div>
+  <div id="where"></div>
+  <nav>
+    <button id="continue" hidden>Back to your run</button>
+    <button id="new">New run</button>
+    <button id="help">Help <kbd>?</kbd></button>
+  </nav>
+</header>
+<main>
+  <section id="stage">
+    <canvas id="map" aria-label="The dungeon"></canvas>
+    <div id="battle" hidden>
+      <div id="grid"></div>
+      <div id="fighter"></div>
+    </div>
+    <div id="camp" hidden></div>
+    <div id="tip" hidden></div>
+    <div id="message" role="status"></div>
+  </section>
+  <aside>
+    <section id="nearby"><h2>In sight</h2><div class="list"></div></section>
+    <section id="here"><h2>Do</h2><div class="list"></div></section>
+    <section id="conditions"><h2>Conditions</h2><div class="list"></div></section>
+    <section id="belt"><h2>Belt</h2><div class="list"></div></section>
+    <section id="satchel"><h2>Satchel <span class="dim"></span></h2><div class="list"></div></section>
+    <section id="baggage"><h2>Also carrying</h2><div class="list"></div></section>
+    <section id="log" aria-label="What happened"></section>
+  </aside>
+  <section id="table" hidden>
+    <div id="controls">
+      <div id="exertion"></div>
+      <button id="end" class="main">End turn <kbd>E</kbd></button>
+      <button id="ability"></button>
+      <button id="rummage"></button>
+      <button id="clear" hidden>Clear it <kbd>Enter</kbd></button>
+      <span id="slots"></span>
+      <button id="cancel" hidden>Cancel <kbd>Esc</kbd></button>
+    </div>
+    <div id="piles"></div>
+    <div id="hand"></div>
+  </section>
+</main>
+<dialog id="start">
+  <form method="dialog">
+    <h1>Knifedrop</h1>
+    <label>Play <select id="fight"></select></label>
+    <label>As <select id="adventurer"></select></label>
+    <label>Weapon <select id="weapon"></select></label>
+    <label>Offhand <select id="offhand"></select></label>
+    <label class="check"><input type="checkbox" id="idol"> Start with the golden idol, which is very heavy</label>
+    <p class="dim" id="seed"></p>
+    <menu>
+      <button value="cancel">Close</button>
+      <button value="again" title="The same dungeon, shuffles, and gear">Same again</button>
+      <button value="new" class="main">Start</button>
+    </menu>
+  </form>
+</dialog>
+<dialog id="ending">
+  <form method="dialog">
+    <h1></h1>
+    <p></p>
+    <menu>
+      <button value="cancel">Look around</button>
+      <button value="again">Same again</button>
+      <button value="new" class="main">New run</button>
+    </menu>
+  </form>
+</dialog>
+<dialog id="helping">
+  <form method="dialog">
+    <h1>How to play</h1>
+    <div class="columns">
+      <div>
+        <h2>Exploring</h2>
+        <p>Find the golden idol on the lowest floor, and carry it back up and out. Or just get out alive.</p>
+        <p>You see as far as your light, or anywhere a brazier shows. Doors and walls block your view.</p>
+        <p>Walk into an enemy to fight everyone it's with. If they're asleep, you get a free turn.</p>
+        <p><b>Attention is noise.</b> Fighting, bashing doors, and resting all add to it. Every 25 lets enemies notice you from further away, and brings one more to each fight. At 100, the Keeper comes for you, and he can't be fought.</p>
+        <table>
+          <tr><td><kbd>Arrows</kbd> <kbd>hjkl</kbd> <kbd>yubn</kbd> <kbd>numpad</kbd><td>walk, or attack
+          <tr><td>Click<td>travel there
+          <tr><td><kbd>X</kbd><td>explore until something happens
+          <tr><td><kbd>&lt;</kbd> <kbd>&gt;</kbd><td>walk to the stairs you know about
+          <tr><td><kbd>Enter</kbd><td>take the stairs, or <kbd>&lt;</kbd> to leave the dungeon
+          <tr><td><kbd>G</kbd> <kbd>B</kbd> <kbd>P</kbd><td>take, bash, pray
+          <tr><td><kbd>R</kbd> <kbd>F</kbd> <kbd>.</kbd><td>eat to heal, eat for Fatigue, wait
+          <tr><td><kbd>M</kbd><td>see the whole floor
+        </table>
+      </div>
+      <div>
+        <h2>Fighting</h2>
+        <p>Each enemy shows what it will do when you end your turn. Block stops damage, and resets every turn.</p>
+        <p>Each card fills your exertion bar. Enemies in the way add 1 more. <b>The card that fills the bar happens twice,</b> then your turn ends. Every enemy hits harder from then on, and you lose most of your next turn, unless that card kills something.</p>
+        <p>Once a turn, take a quick action: an item, your ability, Rummage, or dropping something. A satchel item goes into your next hand. Belt items work straight away.</p>
+        <p><b>Red cards get in your way.</b> Choose one, then what to discard with it, and clear it.</p>
+        <table>
+          <tr><td><kbd>1</kbd> to <kbd>9</kbd><td>choose a card
+          <tr><td><kbd>Arrows</kbd><td>choose who to aim at
+          <tr><td><kbd>Enter</kbd><td>play it
+          <tr><td><kbd>E</kbd> <kbd>A</kbd> <kbd>R</kbd><td>end turn, ability, Rummage
+          <tr><td><kbd>Esc</kbd><td>change your mind
+        </table>
+      </div>
+    </div>
+    <menu><button class="main">Close</button></menu>
+  </form>
+</dialog>
+<script type="module" src="game.js"></script>
+</html>

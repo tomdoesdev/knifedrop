@@ -1,0 +1,13 @@
+{"note": "Fighting costs time. The Keeper takes two steps for each round, and he can reach you before you've won."}
+{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "attention": 95, "dungeon": {"floors": [{"map": ["############", "#<......=.A#", "############"], "legend": {"A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1}], "asleep": true}}}]}}}
+{"go": "e"}
+{"go": "e"}
+{"go": "e"}
+{"go": "e"}
+{"go": "e"}
+{"go": "e"}
+{"bash": "e", "expect": {"run": {"hunted": true, "packs": ["hunting"]}}}
+{"wait": true}
+{"wait": true, "expect": {"run": {"between": false}}}
+{"end": true, "expect": {"run": {"outcome": "ongoing"}}}
+{"end": true, "expect": {"outcome": "ongoing", "run": {"outcome": "lost", "between": false}}}

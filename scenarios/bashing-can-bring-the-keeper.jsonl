@@ -1,4 +1,13 @@
-{"note": "Bashing down a door can be the noise that ends your run."}
-{"run": {"seed": 1, "attention": 95, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "dungeon": {"start": "hall", "rooms": [{"id": "hall", "at": "b1", "exit": true, "items": ["iron_key"]}, {"id": "cell", "at": "b2"}], "doors": [{"from": "hall", "to": "cell", "needs": "opens_iron"}]}}}
-{"bash": "cell", "expect": {"run": {"outcome": "lost", "attention": 100}}}
-{"go": "cell", "fails": "the run is over"}
+{"note": "Bashing down a door can be the noise that starts the hunt. The Keeper comes in by the stairs, and he has to catch you."}
+{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "attention": 95, "dungeon": {"floors": [{"map": ["###############", "#<..........=.#", "###############"]}]}}}
+{"go": "e"}
+{"go": "e"}
+{"go": "e"}
+{"go": "e"}
+{"go": "e"}
+{"go": "e"}
+{"go": "e"}
+{"go": "e"}
+{"go": "e"}
+{"go": "e"}
+{"bash": "e", "expect": {"run": {"outcome": "ongoing", "attention": 100, "hunted": true, "map": ["###############", "#<K........@/.#", "###############"]}}}

@@ -147,8 +147,8 @@ func ending(r *sim.Run) *Expect {
 	}}
 }
 
-// save happens at the start and end of every fight, and as you rest or explore. Once the
-// run is over, there's nothing left to go back to.
+// save happens at the start and end of every fight, and whenever you rest or take
+// a step. Once the run is over, there's nothing left to go back to.
 func (s *Session) save() error {
 	if s.saves == "" {
 		return nil

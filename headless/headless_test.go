@@ -35,16 +35,21 @@ func TestScenarios(t *testing.T) {
 func TestMistakesAreCaught(t *testing.T) {
 	const setup = `{"setup":{"seed":1,"hand":["slash","fumble"],"enemies":[{"id":"skeleton","at":"a1"}]}}` + "\n"
 	const run = `{"run":{"seed":1,"fights":[[{"id":"skeleton","at":"a1"}]]}}` + "\n"
-	const rooms = `{"run":{"seed":1,"dungeon":{"start":"a","rooms":[{"id":"a","at":"a1","exit":true,"items":["potion"]},{"id":"b","at":"a2"}],"doors":[{"from":"a","to":"b","needs":"opens_iron"}]}}}` + "\n"
+	const dungeon = `{"run":{"seed":1,"dungeon":{"floors":[{"map":["<a"],"legend":{"a":{"items":["potion"]}}}]}}}` + "\n"
+	thing := func(setup string) string {
+		return `{"run":{"seed":1,"dungeon":{"floors":[{"map":["<a"],"legend":{"a":` + setup + `}}]}}}`
+	}
 	for _, tc := range []struct{ file, want string }{
-		{rooms + `{"expect":{"run":{"room":"b","ways":{"b":"open"},"floor":[]}}}`, "room: got a, want b\nfloor: got [potion], want []\nways: got map[b:locked], want map[b:open]"},
-		{rooms + `{"go":"c","fails":"no way there"}`, "there's no room called"},
-		{run + `{"expect":{"run":{"room":"b"}}}`, "isn't in a dungeon"},
-		{`{"run":{"seed":1,"idol_after":1,"dungeon":{"start":"a","rooms":[]}}}`, "can't have fights or idol_after"},
-		{`{"run":{"seed":1,"dungeon":{"start":"a","rooms":[]}}}`, `no room called "a" to start in`},
-		{`{"run":{"seed":1,"dungeon":{"start":"a","rooms":[{"id":"a","at":"a1","exit":true,"items":["slash"]}]}}}`, `"slash" is a card, not an item`},
-		{`{"run":{"seed":1,"dungeon":{"start":"a","rooms":[{"id":"a","at":"a1","exit":true,"enemies":[{"id":"bat","at":"a1"}]}]}}}`, `a: there's no enemy called "bat"`},
-		{`{"run":{"seed":1,"dungeon":{"start":"a","rooms":[{"id":"a","at":"a1","exit":true}],"doors":[{"from":"a","to":"a","needs":"luck"}]}}}`, `no effect called "luck"`},
+		{dungeon + `{"expect":{"run":{"depth":2,"hunted":true,"ground":["potion"],"packs":["asleep"],"map":["@."]}}}`,
+			"depth: got 1, want 2\nhunted: got false, want true\nground: got [], want [potion]\npacks: got [], want [asleep]\nmap: got\n@!\nwant\n@."},
+		{dungeon + `{"go":"up"}`, `there's no direction called "up"`},
+		{run + `{"expect":{"run":{"depth":1}}}`, "isn't in a dungeon"},
+		{`{"run":{"seed":1,"idol_after":1,"dungeon":{"floors":[]}}}`, "can't have fights or idol_after"},
+		{`{"run":{"seed":1,"dungeon":{"floors":[]}}}`, "there are no floors"},
+		{thing(`{"items":["slash"]}`), `"slash" is a card, not an item`},
+		{thing(`{"items":["spoon"]}`), `floor 1, "a": there's no card called "spoon"`},
+		{thing(`{"enemies":[{"id":"bat","at":"a1"}]}`), `floor 1, "a": there's no enemy called "bat"`},
+		{thing(`{"enemies":[]}`), "needs at least one enemy"},
 		{``, "no setup"},
 		{`{"end":true}`, "setup has to come first"},
 		{`{"expect":{"health":50}}`, "setup has to come first"},
@@ -116,6 +121,18 @@ func TestRecordedRunsReplayExactly(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if n%10 == 9 {
+			setup, err = Choice{Fight: PracticeFight() + 1, Weapon: "hammer", Offhand: "shield", Adventurer: "marta"}.Setup(seed)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if n%20 == 9 { // somewhere small, so there's a chance to do everything
+				setup.Dungeon = &DungeonSetup{Floors: []FloorSetup{
+					{Map: []string{"######", "#<._>#", "##=###", "##.###", "######"}},
+					{Map: []string{"####", "#<a#", "####"}, Legend: map[string]ThingSetup{"a": {Items: []sim.CardID{"potion"}}}},
+				}}
+			}
+		}
 		if n%5 != 0 { // weak enough that playing at random gets past the first fight
 			for _, fight := range setup.Fights {
 				for i := range fight {
@@ -133,9 +150,15 @@ func TestRecordedRunsReplayExactly(t *testing.T) {
 			t.Fatal(err)
 		}
 		choose := rand.New(rand.NewPCG(seed, 1))
-		for r.Outcome == sim.Ongoing {
+		for turns := 0; r.Outcome == sim.Ongoing && turns < 600; turns++ {
 			legal := r.Legal()
 			c := legal[choose.IntN(len(legal))]
+			if way, err := r.Explore(); err == nil && r.Between() && choose.IntN(4) > 0 {
+				c = sim.Command{Kind: sim.Step, Dir: way}
+			}
+			if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.BashDoor }); i >= 0 {
+				c = legal[i]
+			}
 			tried[c.Kind]++
 			if err := save.Encode(Record(r.Fight, c)); err != nil {
 				t.Fatal(err)
@@ -155,7 +178,7 @@ func TestRecordedRunsReplayExactly(t *testing.T) {
 			t.Fatalf("seed %d: ended with %v, then %v", seed, want, got)
 		}
 	}
-	for kind := sim.PlayCard; kind <= sim.NextFight; kind++ {
+	for kind := sim.PlayCard; kind <= sim.UseStairs; kind++ {
 		if tried[kind] == 0 {
 			t.Errorf("command %d never came up, so recording it wasn't tested", kind)
 		}

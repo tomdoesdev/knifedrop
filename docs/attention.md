@@ -8,7 +8,7 @@
 
 | Quiet | Loud | Lowers it |
 |---|---|---|
-| Moving between rooms | Fighting, a little | Shrines |
+| Walking | Fighting, a little | Shrines |
 | Picking a lock | Fights that drag on | Beating a boss |
 | Most cards | Loud cards, such as heavy hammer blows | |
 | Resting at a shrine | Resting anywhere else | |
@@ -49,7 +49,7 @@ Reaching a new level sets off **one event**, such as a horde of the dead or a po
 
 ### The lantern bearer [Direction]
 
-A lantern bearer patrols the map, moving when you do. If it enters your room, your attention jumps. You can see where it is, so you can avoid it, or ambush it for a reward.
+A lantern bearer patrols the map, moving when you do. If its light reaches you, your attention jumps. You can see where it is, so you can avoid it, or ambush it for a reward.
 
 ### Cursed rooms [Direction]
 
@@ -60,7 +60,7 @@ Some rooms are harder and louder than normal, but hold much better loot. They're
 The Keeper owns the dungeon and everything in it, including the relics and the dead. When your attention is full, **the hunt begins**.
 
 - **He starts at the entrance to the floor,** and you can see him on the map.
-- **He moves one room each time you do.** You can stay ahead of him, but every fight or rest lets him get closer.
+- **He takes one step each time you do.** You can stay ahead of him, but every fight or rest lets him get closer.
 - **You can always get round him.** The way out is often behind him, so floors need loops and side routes, not one long corridor. If you go down a floor, he follows.
 - **Shrines can't hide you any more.** The only ways to end the hunt are to leave or beat a boss.
 - **If he catches you, you have to fight him.** For most builds, that means death.
@@ -69,7 +69,7 @@ The Keeper owns the dungeon and everything in it, including the relics and the d
 
 **Some treasure can only be opened during the hunt.** The Keeper's own vaults stay sealed until he leaves to look for you. The scariest part of a run should also be the most tempting.
 
-**[Idea] Give something back.** Drop a relic, and he stops to collect it, buying you a few rooms.
+**[Idea] Give something back.** Drop a relic, and he stops to collect it, buying you some distance.
 
 **Relaxed mode:** the hunt never starts. Attention, events, and better loot still work. It's there for anyone who wants it, but the game is designed around the Keeper.
 
@@ -90,7 +90,7 @@ Attention goes from 0 to 100. A new level starts at 25, 50, and 75, and the hunt
 | Open a chest | +4 |
 | Bash down a door | +5 |
 | Rest away from a shrine | +8 |
-| The lantern bearer enters your room | +15 |
+| The lantern bearer's light reaches you | +15 |
 | Take a relic | +20 |
 | Shrine | -15 |
 | Beat a boss | -40 |
@@ -109,6 +109,6 @@ A fast attacker and a careful defender end up about the same, which is what we w
 ## Open questions [Open]
 
 1. **How quickly should attention rise?** How often should a normal run reach the hunt? *Suggestion: most early runs should see it, so players meet the Keeper soon.*
-2. **How fast does the Keeper catch up during a fight, and what if he arrives in the middle of one?** *Suggestion: he gets one room closer every few rounds, and joins the fight if he reaches you.*
+2. **How fast does the Keeper catch up during a fight, and what if he arrives in the middle of one?** *The prototype has him take two steps each round, and if he reaches you, that's the end of the run. Suggestion: keep the steps, but have him join the fight.*
 3. **What are the events, and what do they give you?** *Suggestion: start with one for each attention level.*
 4. **What does beating the Keeper lead to?** Does the game end, or does it unlock something new?

@@ -1,0 +1,5 @@
+{"note": "Reach a sleeping enemy before it wakes, and you get a free turn."}
+{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "dungeon": {"floors": [{"map": ["####", "#<A#", "####"], "legend": {"A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1}], "asleep": true}}}]}}}
+{"go": "e", "expect": {"enemies": [{"at": "a1", "plan": "loses its turn", "auras": {"surprised": 1}}]}}
+{"end": true, "expect": {"health": 50, "enemies": [{"at": "a1", "plan": "hits for 8", "auras": {}}]}}
+{"end": true, "expect": {"health": 42}}

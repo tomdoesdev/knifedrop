@@ -15,29 +15,33 @@ import (
 // Line is one line of a file: a setup or run, a command, or a check on its own.
 // Any of them can also carry an Expect, which is checked afterwards.
 type Line struct {
-	Note    string       `json:"note,omitempty"`
-	Setup   *Setup       `json:"setup,omitempty"`  // one fight, set up exactly
-	Run     *RunSetup    `json:"run,omitempty"`    // several fights in a row
-	Load    *sim.Save    `json:"load,omitempty"`   // a run that was already going
-	Reload  bool         `json:"reload,omitempty"` // save the run, stop, and carry on from the save
-	Play    sim.CardID   `json:"play,omitempty"`
-	At      *sim.Square  `json:"at,omitempty"` // can be left out if there's only one enemy
-	Clear   sim.CardID   `json:"clear,omitempty"`
-	Discard []sim.CardID `json:"discard,omitempty"` // the cards given up to clear one
-	End     bool         `json:"end,omitempty"`
-	Take    sim.CardID   `json:"take,omitempty"` // from the satchel, the room you're in, or the idol between fights
-	Belt    sim.CardID   `json:"belt,omitempty"`
-	Drop    sim.CardID   `json:"drop,omitempty"`
-	Rummage bool         `json:"rummage,omitempty"`
-	Ability bool         `json:"ability,omitempty"`
-	Eat     string       `json:"eat,omitempty"`   // a ration, to "heal" or for "fatigue"
-	Next    bool         `json:"next,omitempty"`  // go to the next fight
-	Go      sim.RoomID   `json:"go,omitempty"`    // to a room next to this one
-	Bash    sim.RoomID   `json:"bash,omitempty"`  // the door to a room next to this one
-	Leave   bool         `json:"leave,omitempty"` // the dungeon
-	On      sim.Slot     `json:"on,omitempty"`    // the gear to apply an item to, if there's a choice
-	Fails   string       `json:"fails,omitempty"` // the command must be refused, for this reason
-	Expect  *Expect      `json:"expect,omitempty"`
+	Note    string        `json:"note,omitempty"`
+	Setup   *Setup        `json:"setup,omitempty"`  // one fight, set up exactly
+	Run     *RunSetup     `json:"run,omitempty"`    // several fights in a row
+	Load    *sim.Save     `json:"load,omitempty"`   // a run that was already going
+	Reload  bool          `json:"reload,omitempty"` // save the run, stop, and carry on from the save
+	Play    sim.CardID    `json:"play,omitempty"`
+	At      *sim.Square   `json:"at,omitempty"` // can be left out if there's only one enemy
+	Clear   sim.CardID    `json:"clear,omitempty"`
+	Discard []sim.CardID  `json:"discard,omitempty"` // the cards given up to clear one
+	End     bool          `json:"end,omitempty"`
+	Take    sim.CardID    `json:"take,omitempty"` // from the satchel, the ground, or the idol between fights
+	Belt    sim.CardID    `json:"belt,omitempty"`
+	Drop    sim.CardID    `json:"drop,omitempty"`
+	Rummage bool          `json:"rummage,omitempty"`
+	Ability bool          `json:"ability,omitempty"`
+	Eat     string        `json:"eat,omitempty"`     // a ration, to "heal" or for "fatigue"
+	Next    bool          `json:"next,omitempty"`    // go to the next fight
+	Go      sim.Direction `json:"go,omitempty"`      // one step, such as "ne"
+	Bash    sim.Direction `json:"bash,omitempty"`    // the locked door that way
+	Toward  *sim.Point    `json:"toward,omitempty"`  // one step on the way to a tile, recorded as "go"
+	Explore bool          `json:"explore,omitempty"` // one step towards somewhere new, recorded as "go"
+	Wait    bool          `json:"wait,omitempty"`    // where you are, for a turn
+	Pray    bool          `json:"pray,omitempty"`    // at a shrine
+	Stairs  bool          `json:"stairs,omitempty"`  // take the ones you're on. The first floor's lead out
+	On      sim.Slot      `json:"on,omitempty"`      // the gear to apply an item to, if there's a choice
+	Fails   string        `json:"fails,omitempty"`   // the command must be refused, for this reason
+	Expect  *Expect       `json:"expect,omitempty"`
 }
 
 func parse(b []byte) (Line, error) {
@@ -74,7 +78,8 @@ func (l Line) isCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
 	return count(l.Play != "", l.Clear != "", l.Take != "", l.Belt != "", l.Drop != "",
-		l.Rummage, l.Ability, l.End, l.Eat != "", l.Next, l.Go != "", l.Bash != "", l.Leave, l.Reload)
+		l.Rummage, l.Ability, l.End, l.Eat != "", l.Next, l.Go != "", l.Bash != "",
+		l.Toward != nil, l.Explore, l.Wait, l.Pray, l.Stairs, l.Reload)
 }
 
 func count(set ...bool) int {
@@ -90,20 +95,27 @@ func count(set ...bool) int {
 // Command finds what a line means right now. It doesn't check if it's allowed.
 func (l Line) Command(r *sim.Run) (sim.Command, error) {
 	f := r.Fight
-	if room := cmp.Or(l.Go, l.Bash); room != "" && r.Dungeon != nil && !r.Dungeon.HasRoom(room) {
-		return sim.Command{}, fmt.Errorf("there's no room called %q", room)
-	}
 	if id := cmp.Or(l.Take, l.Drop); id != "" && !id.Known() {
 		return sim.Command{}, fmt.Errorf("there's nothing called %q", id)
 	}
 	exploring := r.Dungeon != nil && r.Between()
 	switch {
 	case l.Go != "":
-		return sim.Command{Kind: sim.GoTo, Room: l.Go}, nil
+		return sim.Command{Kind: sim.Step, Dir: l.Go}, nil
 	case l.Bash != "":
-		return sim.Command{Kind: sim.BashDoor, Room: l.Bash}, nil
-	case l.Leave:
-		return sim.Command{Kind: sim.Leave}, nil
+		return sim.Command{Kind: sim.BashDoor, Dir: l.Bash}, nil
+	case l.Toward != nil:
+		way, err := r.Toward(*l.Toward)
+		return sim.Command{Kind: sim.Step, Dir: way}, err
+	case l.Explore:
+		way, err := r.Explore()
+		return sim.Command{Kind: sim.Step, Dir: way}, err
+	case l.Wait:
+		return sim.Command{Kind: sim.Wait}, nil
+	case l.Pray:
+		return sim.Command{Kind: sim.Pray}, nil
+	case l.Stairs:
+		return sim.Command{Kind: sim.UseStairs}, nil
 	case exploring && l.Take != "":
 		return sim.Command{Kind: sim.PickUp, Item: l.Take}, nil
 	case exploring && l.Drop != "":
@@ -192,16 +204,20 @@ func Record(f *sim.Fight, c sim.Command) Line {
 	switch c.Kind {
 	case sim.NextFight:
 		return Line{Next: true}
-	case sim.GoTo:
-		return Line{Go: c.Room}
+	case sim.Step:
+		return Line{Go: c.Dir}
 	case sim.BashDoor:
-		return Line{Bash: c.Room}
+		return Line{Bash: c.Dir}
+	case sim.Wait:
+		return Line{Wait: true}
+	case sim.Pray:
+		return Line{Pray: true}
+	case sim.UseStairs:
+		return Line{Stairs: true}
 	case sim.PickUp:
 		return Line{Take: c.Item}
 	case sim.PutDown:
 		return Line{Drop: c.Item}
-	case sim.Leave:
-		return Line{Leave: true}
 	case sim.EatToHeal:
 		return Line{Eat: "heal"}
 	case sim.EatForFatigue:

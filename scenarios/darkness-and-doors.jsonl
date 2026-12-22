@@ -1,0 +1,8 @@
+{"note": "You can only see as far as your light, unless a brazier shows you more. A door swings shut behind you."}
+{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "dungeon": {"floors": [{"map": ["##################", "#<.+...........*.#", "##################"]}]}}}
+{"expect": {"run": {"map": ["####              ", "#@.+              ", "####              "]}}}
+{"go": "e"}
+{"go": "e", "expect": {"run": {"map": ["##################", "#<.@...........*.#", "##################"]}}}
+{"go": "e"}
+{"go": "w"}
+{"go": "w", "expect": {"run": {"map": ["##################", "#<@+...........*.#", "##################"]}}}

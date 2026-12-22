@@ -22,7 +22,7 @@ type Choice struct {
 func PracticeFight() int { return len(sim.Encounters()) + 1 }
 
 // Setup writes a choice out in full, so old recordings survive changes to the
-// gear and fights they used.
+// gear, fights, and dungeons they used.
 func (c Choice) Setup(seed uint64) (RunSetup, error) {
 	weapon, armed := sim.FindGear(c.Weapon)
 	offhand, held := sim.FindGear(c.Offhand)
@@ -44,7 +44,7 @@ func (c Choice) Setup(seed uint64) (RunSetup, error) {
 		s.Baggage = append(s.Baggage, sim.Idol)
 	}
 	if n := c.Fight - PracticeFight(); n > 0 {
-		s.Dungeon = writeOut(sim.Dungeons()[n-1])
+		s.Dungeon = writeOut(sim.Dungeons()[n-1].Draw(seed))
 		return s, nil
 	}
 	encounters := sim.Encounters()
@@ -63,11 +63,13 @@ func (c Choice) Setup(seed uint64) (RunSetup, error) {
 }
 
 func writeOut(k sim.DungeonKind) *DungeonSetup {
-	s := &DungeonSetup{Start: k.Start, Doors: k.Doors}
-	for _, r := range k.Rooms {
-		s.Rooms = append(s.Rooms, RoomSetup{
-			ID: r.ID, Name: r.Name, Text: r.Text, Hint: r.Hint, At: r.At, Exit: r.Exit, Items: r.Items, Enemies: writeEnemies(r.Enemies),
-		})
+	s := &DungeonSetup{}
+	for _, f := range k.Floors {
+		floor := FloorSetup{Name: f.Name, Map: f.Map, Legend: map[string]ThingSetup{}}
+		for letter, thing := range f.Legend {
+			floor.Legend[letter] = ThingSetup{Items: thing.Items, Enemies: writeEnemies(thing.Enemies), Asleep: thing.Asleep}
+		}
+		s.Floors = append(s.Floors, floor)
 	}
 	return s
 }

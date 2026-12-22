@@ -6,7 +6,7 @@
 
 ## Pitch
 
-A 2D roguelite dungeon crawler where **your gear is your deck**. You explore a dungeon room by room, fight with cards that come from what you're wearing, and decide how deep you dare to go before getting out with your loot.
+A 2D roguelite dungeon crawler where **your gear is your deck**. You explore a dungeon one step at a time, fight with cards that come from what you're wearing, and decide how deep you dare to go before getting out with your loot.
 
 The louder and greedier you are, the more the dungeon notices you. Attract too much attention, and its **Keeper** comes for you.
 

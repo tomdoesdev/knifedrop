@@ -10,6 +10,9 @@ type AuraID string
 // Overexertion is the one aura the rules give out themselves.
 const Overexertion AuraID = "overexerted"
 
+// Surprised is for anyone you attack while they're asleep.
+const Surprised AuraID = "surprised"
+
 // EffectID names something an aura does, such as "burning". Look for effects
 // rather than auras, because many auras can share one.
 type EffectID string

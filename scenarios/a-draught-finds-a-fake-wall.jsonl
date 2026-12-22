@@ -1,7 +1,6 @@
-{"note": "The wall doesn't care how you can see through it. A draught works as well as the gem, until you rest, and resting on the far side can't trap you."}
-{"run": {"seed": 1, "belt": ["sight_draught"], "baggage": ["ration"], "health": 20, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "dungeon": {"start": "hall", "rooms": [{"id": "hall", "at": "b1", "exit": true, "enemies": [{"id": "skeleton", "at": "a1", "step": 1, "health": 6}]}, {"id": "nook", "at": "c1"}, {"id": "attic", "at": "b2"}], "doors": [{"from": "hall", "to": "nook", "needs": "true_sight", "hidden": true}, {"from": "hall", "to": "attic", "needs": "true_sight", "hidden": true}]}}}
+{"note": "The wall doesn't care how you can see through it. A draught works as well as the gem, until you rest."}
+{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "belt": ["sight_draught"], "baggage": ["ration"], "health": 20, "dungeon": {"floors": [{"map": ["#######", "#<A.%.#", "#######"], "legend": {"A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1, "health": 6}], "asleep": true}}}]}}}
+{"go": "e"}
 {"belt": "sight_draught", "expect": {"auras": {"clear_eyed": 1}}}
-{"play": "slash", "expect": {"run": {"between": true, "ways": {"nook": "open", "attic": "open"}, "auras": {"clear_eyed": 1}}}}
-{"go": "nook"}
-{"eat": "heal", "expect": {"run": {"auras": {}, "ways": {"hall": "open"}}}}
-{"go": "hall", "expect": {"run": {"ways": {"nook": "open"}}}}
+{"play": "slash", "expect": {"run": {"between": true, "auras": {"clear_eyed": 1}, "map": ["#######", "#@..%.#", "#######"]}}}
+{"eat": "heal", "expect": {"run": {"auras": {}, "map": ["#######", "#@..#.#", "#######"]}}}

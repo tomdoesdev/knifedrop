@@ -2,93 +2,175 @@ package main
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 
-	"knifedrop/headless"
 	"knifedrop/sim"
 )
 
-// placeView is the room you're exploring, and as much of the map as you know.
+// placeView is the floor you're exploring, and only as much of it as you know.
 type placeView struct {
-	Name  string     `json:"name"`
-	Text  string     `json:"text"`
-	Rooms []roomView `json:"rooms"`
+	Name   string            `json:"name"`
+	Depth  int               `json:"depth"` // from 1
+	Floors int               `json:"floors"`
+	Map    sim.Map           `json:"map"`   // what you remember
+	Seen   []string          `json:"seen"`  // the same shape, with a 1 for what you can see right now
+	Light  int               `json:"light"` // how far yours reaches
+	At     sim.Point         `json:"at"`
+	Items  []lyingView       `json:"items"`
+	Packs  []packView        `json:"packs"` // in sight, or remembered
+	Keeper *keeperView       `json:"keeper"`
+	Tiles  map[string]string `json:"tiles"` // what each one on the map is called
 }
 
-type roomView struct {
-	At     sim.Square     `json:"at"`
-	Name   string         `json:"name"` // empty until you've been inside
-	Note   string         `json:"note"`
-	Here   bool           `json:"here"`
-	Locked bool           `json:"locked"`
-	Line   *headless.Line `json:"line"` // goes there, if you can from here
+type lyingView struct {
+	At   sim.Point  `json:"at"`
+	ID   sim.CardID `json:"id"`
+	Name string     `json:"name"`
+	Text string     `json:"text"`
 }
 
-// placeOf only has the rooms on your map.
+type packView struct {
+	Mood    sim.Mood     `json:"mood"`
+	Notices int          `json:"notices"` // how close you can get
+	Who     []personView `json:"who"`
+	Memory  bool         `json:"memory"` // it's out of sight, but this is where you saw it asleep
+}
+
+type personView struct {
+	At   sim.Point   `json:"at"`
+	ID   sim.EnemyID `json:"id"`
+	Name string      `json:"name"`
+}
+
+type keeperView struct {
+	At     sim.Point `json:"at"`
+	Behind int       `json:"behind"` // turns until he's on this floor, or 0 if he's here
+	Steps  int       `json:"steps"`  // until he reaches you, if you stay where you are
+	Rounds int       `json:"rounds"` // the same, if you're fighting
+}
+
 func placeOf(r *sim.Run) *placeView {
 	if r.Dungeon == nil {
 		return nil
 	}
-	here := r.Dungeon.Room()
-	p := &placeView{Name: here.Name, Text: here.Text}
-	ways := r.Ways()
-	for _, room := range r.Dungeon.Rooms {
-		i := slices.IndexFunc(ways, func(w sim.Way) bool { return w.Room.ID == room.ID })
-		if !room.Known {
-			continue
-		}
-		v := roomView{At: room.At, Here: room.ID == here.ID}
-		if room.Seen {
-			v.Name = room.Name
-		} else {
-			v.Note = room.Hint
-		}
-		if i >= 0 {
-			if ways[i].Hidden && !room.Seen {
-				v.Note = "through a wall that isn't really there: " + room.Hint
-			}
-			v.Locked = ways[i].Locked
-			if c := (sim.Command{Kind: sim.GoTo, Room: room.ID}); r.Check(c) == nil {
-				line := headless.Record(r.Fight, c)
-				v.Line = &line
+	d, f := r.Dungeon, r.Dungeon.Floor()
+	p := &placeView{Name: f.Name, Depth: d.Depth + 1, Floors: len(d.Floors), Map: f.Known, Light: sim.LightRadius, At: d.At,
+		Items: []lyingView{}, Packs: []packView{}, Tiles: map[string]string{}}
+	for y, row := range f.Known {
+		seen := []byte(strings.Repeat("0", len(row)))
+		for x := range row {
+			p.Tiles[row[x:x+1]] = sim.TileName(row[x])
+			if r.CanSee(sim.Point{X: x, Y: y}) {
+				seen[x] = '1'
 			}
 		}
-		p.Rooms = append(p.Rooms, v)
+		p.Seen = append(p.Seen, string(seen))
+	}
+	for _, l := range f.Items {
+		if card := l.Card.Kind(); l.Seen {
+			p.Items = append(p.Items, lyingView{l.At, l.Card.ID, card.Name, card.Text})
+		}
+	}
+	for _, pack := range f.Packs {
+		v := packView{Mood: pack.Mood, Notices: r.NoticeRange(pack.Mood)}
+		for i, at := range pack.At {
+			if r.CanSee(at) {
+				e := r.PackEnemies(pack)[i]
+				v.Who = append(v.Who, personView{at, e.ID, e.Name()})
+			}
+		}
+		if v.Who == nil {
+			v.Memory, v.Mood, v.Notices = true, sim.Asleep, r.NoticeRange(sim.Asleep)
+			for i, at := range pack.Last {
+				e := r.PackEnemies(pack)[i]
+				v.Who = append(v.Who, personView{at, e.ID, e.Name()})
+			}
+		}
+		if v.Who != nil {
+			p.Packs = append(p.Packs, v)
+		}
+	}
+	if k := d.Keeper; k != nil {
+		p.Keeper = &keeperView{k.At, k.Behind, r.KeeperSteps(), (r.KeeperSteps() + sim.KeeperPace - 1) / sim.KeeperPace}
 	}
 	return p
 }
 
-// exploreChoice describes something you can do in a room.
+const leaving = "Leave the dungeon"
+
+// exploreChoice describes something you can do where you are.
 func exploreChoice(r *sim.Run, c sim.Command) (name, note string) {
 	switch c.Kind {
 	case sim.BashDoor:
-		i := slices.IndexFunc(r.Dungeon.Rooms, func(room sim.Room) bool { return room.ID == c.Room })
-		name = "Bash down the door to the " + direction(r.Dungeon.Room().At, r.Dungeon.Rooms[i].At)
-		note = fmt.Sprintf("It's locked, and you have nothing that opens it. Adds %d attention", sim.BashNoise)
+		name = "Bash down the iron door"
+		note = fmt.Sprintf("Adds %d attention, and brings whoever's near", sim.BashNoise)
 	case sim.PickUp:
 		item := c.Item.Kind()
 		name, note = "Take the "+item.Name, strings.ToUpper(item.Text[:1])+item.Text[1:]+fmt.Sprintf(". Weighs %d", item.Weight)
 		if now, then := pips(r.Weight()), pips(r.Weight()+item.Weight); then > now {
 			note += fmt.Sprintf(", so %d of your exertion bar would be blocked", then)
 		}
-	case sim.Leave:
-		name, note = "Leave the dungeon", "Ends the run, with everything you're carrying"
+	case sim.Pray:
+		name, note = "Pray at the shrine", fmt.Sprintf("Takes away %d attention, once", min(sim.ShrineQuiet, r.Attention))
+	case sim.Wait:
+		name, note = "Wait", "Lets a turn go by"
+	case sim.UseStairs:
+		d := r.Dungeon
+		switch up := d.Floor().Map.At(d.At) == sim.StairsUp; {
+		case up && d.Depth == 0:
+			name, note = leaving, "Ends the run, with everything you're carrying"
+		case up:
+			name, note = "Climb the stairs", "Back up to the "+strings.ToLower(d.Floors[d.Depth-1].Name)
+		default:
+			name, note = "Go down the stairs", fmt.Sprintf("To floor %d of %d", d.Depth+2, len(d.Floors))
+		}
 	}
 	return name, note
 }
 
 func pips(weight int) int { return min(sim.PipsFor(weight), sim.MaxBlocked) }
 
-// direction is which way to go on the map, where the top is north.
-func direction(from, to sim.Square) string {
-	switch {
-	case to.Row > from.Row:
-		return "north"
-	case to.Row < from.Row:
-		return "south"
-	case to.Col > from.Col:
-		return "east"
+// hitView is something to show happening to someone, over their head.
+type hitView struct {
+	At   string `json:"at"` // a square, or "you"
+	Text string `json:"text"`
+	Good bool   `json:"good"`
+}
+
+func hitsFrom(f *sim.Fight, events []sim.Event) []hitView {
+	hits := []hitView{}
+	for _, e := range events {
+		switch e.Kind {
+		case sim.EnemyHurt:
+			hits = append(hits, hitView{At: e.Target.String(), Text: fmt.Sprintf("-%d", e.Amount)})
+		case sim.AuraHurt:
+			if e.Name == "" {
+				hits = append(hits, hitView{At: "you", Text: fmt.Sprintf("-%d", e.Amount)})
+			}
+			for _, enemy := range f.Enemies {
+				if enemy.Subject() == e.Who {
+					hits = append(hits, hitView{At: enemy.At.String(), Text: fmt.Sprintf("-%d", e.Amount)})
+				}
+			}
+		case sim.EnemyDied:
+			hits = append(hits, hitView{At: e.Target.String(), Text: "dies"})
+		case sim.PlayerAttacked:
+			text := fmt.Sprintf("-%d", e.Amount)
+			if e.Amount == 0 {
+				text = "blocked"
+			}
+			hits = append(hits, hitView{At: "you", Text: text, Good: e.Amount == 0})
+		case sim.BlockGained:
+			hits = append(hits, hitView{At: "you", Text: fmt.Sprintf("+%d block", e.Amount), Good: true})
+		case sim.Healed:
+			hits = append(hits, hitView{At: "you", Text: fmt.Sprintf("+%d", e.Amount), Good: true})
+		}
 	}
-	return "west"
+	return hits
+}
+
+// choiceKeys are the keys that do each thing, so the page can show them.
+var choiceKeys = map[sim.CommandKind]string{
+	sim.BashDoor: "b", sim.PickUp: "g", sim.Pray: "p", sim.UseStairs: "Enter", sim.Wait: ".",
+	sim.EatToHeal: "r", sim.EatForFatigue: "f", sim.TakeIdol: "g", sim.NextFight: "Enter",
 }
