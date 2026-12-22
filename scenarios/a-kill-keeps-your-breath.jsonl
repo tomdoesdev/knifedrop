@@ -1,0 +1,3 @@
+{"note": "If the card that fills the bar kills an enemy, you don't have to catch your breath. The turn still ends, everyone left still acts, and you still get the stack."}
+{"setup": {"seed": 1, "exertion": 9, "hand": ["slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "health": 12, "step": 1}, {"id": "skeleton", "at": "b1", "health": 18, "step": 1}]}}
+{"play": "slash", "at": "a1", "expect": {"round": 2, "winded": false, "health": 40, "overexertion": 1, "exertion": 6, "hand": ["brace", "brace", "brace", "brace", "brace"], "enemies": [{"at": "b1", "health": 18}]}}

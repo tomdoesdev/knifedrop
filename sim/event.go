@@ -43,9 +43,11 @@ const (
 	Rested
 	IdolFound
 	IdolTaken
-	Hunted     // attention is full
-	RunEnded   // Name is the outcome, Amount is the last fight
-	FightEnded // Name is the outcome, Amount is the round
+	Hunted      // attention is full
+	RunEnded    // Name is the outcome, Amount is the last fight
+	PlayedAgain // Name, because it filled the bar
+	BreathKept  // a kill saved you from being winded
+	FightEnded  // Name is the outcome, Amount is the round
 )
 
 // Event is one thing that happened. Which fields are set depends on the kind.
@@ -128,6 +130,10 @@ func (e Event) String() string {
 			return "You made it out."
 		}
 		return fmt.Sprintf("Your run ends in fight %d.", e.Amount)
+	case PlayedAgain:
+		return fmt.Sprintf("You give it everything, and %s happens again.", e.Name)
+	case BreathKept:
+		return "The kill steadies you. You keep your breath."
 	case EnemyMoved:
 		return fmt.Sprintf("The %s moves to %s.", e.Name, e.Target)
 	case EnemyWaited:

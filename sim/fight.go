@@ -307,7 +307,12 @@ func (f *Fight) play(c Command) {
 	// Worked out first, because a card could move or kill whoever's in the way.
 	cost, overexerted := f.Cost(id, c.Target), f.WouldOverexert(id, c.Target)
 	f.acting, f.bonus = id.Card().Slot, f.AttackBonus(id)
-	id.Card().Play(f, c.Target)
+	enemies := len(f.Enemies)
+	if overexerted {
+		f.playTwice(id, c.Target)
+	} else {
+		id.Card().Play(f, c.Target)
+	}
 	f.acting, f.bonus = "", 0
 	if id.Card().Loud {
 		f.makeNoise(1)
@@ -324,8 +329,29 @@ func (f *Fight) play(c Command) {
 	case len(f.Enemies) == 0:
 		f.finish(Won) // you keep the stack, even if this card won the fight
 	case overexerted:
-		f.Winded = true
+		f.Winded = len(f.Enemies) == enemies
+		if !f.Winded {
+			f.emit(Event{Kind: BreathKept})
+		}
 		f.enemiesAct()
+	}
+}
+
+// playTwice is the reward for giving a card everything you have left. The second
+// time follows whoever it was aimed at, in case the first one moved them.
+func (f *Fight) playTwice(id CardID, target Square) {
+	i, enemies := f.enemyAt(target), len(f.Enemies)
+	id.Card().Play(f, target)
+	if len(f.Enemies) == 0 {
+		return
+	}
+	if i >= 0 && len(f.Enemies) == enemies { // if anyone died, they've changed places in the list
+		target = f.Enemies[i].At
+	}
+	said := len(f.events)
+	id.Card().Play(f, target)
+	if len(f.events) > said { // otherwise there was nobody left to hit
+		f.events = slices.Insert(f.events, said, Event{Kind: PlayedAgain, Name: id.Card().Name})
 	}
 }
 

@@ -195,7 +195,7 @@ Some items lower your exertion, or hold it down for a while. This gives you a st
 
 ## Open questions [Open]
 
-1. **Is ending a fight sooner enough of a reward for pushing yourself?** *Suggestion: also have some gear that gets stronger as the bar fills, so living on the edge is a way to play.*
+1. **Is ending a fight sooner enough of a reward for pushing yourself?** *Not by itself: in the prototype, a bot that never did it won just as often. **[Idea]** The card that fills the bar happens twice, and if it kills an enemy, you don't have to catch your breath. With both, overexerting pays at the right moment, but not as a habit. Gear that gets stronger as the bar fills could come on top.*
 2. **How likely is each stack of Overexertion to become Fatigue?** *Suggestion: start at one in two.*
 3. **Can enemies affect your exertion?** For example, by making your next card more tiring.
 4. **What are the other combat numbers?** How much health do you have, how much do hits and blocks do, and how much extra damage does each stack of Overexertion add?

@@ -18,6 +18,7 @@ type Style struct {
 	Name            string
 	NoSatchel       bool // never takes items or rummages
 	NeverOverexerts bool
+	OftenOverexerts bool // fills the bar whenever it can
 	Idol            bool // takes the idol when it's offered
 }
 
@@ -25,6 +26,7 @@ var Styles = []Style{
 	{Name: "Normal"},
 	{Name: "No satchel", NoSatchel: true},
 	{Name: "Never overexerts", NeverOverexerts: true},
+	{Name: "Often overexerts", OftenOverexerts: true},
 	{Name: "Takes the idol", Idol: true},
 }
 
@@ -206,6 +208,9 @@ func (b *Bot) score(f *sim.Fight, last bool) float64 {
 		return -1000
 	}
 	s := float64(f.Health)
+	if b.Style.OftenOverexerts {
+		s += 15 * float64(f.Overexertion)
+	}
 	for _, e := range f.Enemies {
 		s -= 4 + 0.45*float64(e.Health) + 0.35*float64(f.PlannedDamage(e))
 	}

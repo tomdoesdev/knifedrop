@@ -124,7 +124,7 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 
 1. Block goes to 0.
 2. Gaps in the satchel row are filled.
-3. If you overexerted last turn, this is a **winded turn**. The bar becomes 5, or your blocked pips if there are more, plus whatever you went over 10 by. You draw nothing.
+3. If you overexerted last turn without killing anyone, this is a **winded turn**. The bar becomes 5, or your blocked pips if there are more, plus whatever you went over 10 by. You draw nothing.
 4. Otherwise, recover 5 exertion, but never below your blocked pips. Skip this in the first round.
 5. Draw 5 cards, minus one for each Fumble in your hand, but always at least 2. If the draw pile runs out, shuffle the discard pile into it.
 
@@ -140,7 +140,9 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 ### Exertion
 
 - The bar holds 10, and starts each fight at your blocked pips. After each card, check whether it has reached 10.
-- If it has: finish the card's effect, gain a stack of Overexertion, and end the turn. The next turn is a winded turn.
+- If it has: the card **happens twice**, you gain a stack of Overexertion, and the turn ends. The next turn is a winded turn.
+- **If that card kills an enemy, you keep your breath:** the next turn is a normal one. You still get the stack, the turn still ends, and anyone left still acts.
+- The second time follows the enemy it was aimed at, even if the first one moved them. If they're dead, only the rest of a row can still be hit. It's still one card, so it costs exertion once and is only loud once.
 - **This still counts if the card wins the fight.** You keep the stack for the Fatigue roll.
 - Each stack adds **2 damage to every enemy hit** for the rest of the fight. Enemy plans show the new number straight away.
 - After a win, each stack has a 50% chance of becoming Fatigue, up to two per fight. Each Fatigue takes 5 off your maximum health, and 10 stacks kills you.
@@ -267,27 +269,28 @@ Without a dungeon, attention needs a stand-in price, or items would be free. **E
 
 ## Are these numbers sensible?
 
-`mise run bot` plays every build with the same 100 seeds, in four styles, and prints a report. This is how often it cleared all five fights, give or take 10% for each build:
+`mise run bot` plays every build with the same 100 seeds, in five styles, and prints a report. This is how often it cleared all five fights, give or take 10% for each build:
 
-| Build | Normal | No satchel | Never overexerts | Takes the idol |
-|---|---|---|---|---|
-| Marta, rusty sword, shield | 93% | 93% | 95% | 94% |
-| Marta, rusty sword, torch | 93% | 92% | 91% | 95% |
-| Marta, hammer, shield | 100% | 99% | 100% | 100% |
-| Marta, hammer, torch | 100% | 100% | 100% | 100% |
-| Pip, rusty sword, shield | 58% | 14% | 57% | 31% |
-| Pip, rusty sword, torch | 37% | 9% | 46% | 27% |
-| Pip, hammer, shield | 99% | 82% | 98% | 96% |
-| Pip, hammer, torch | 96% | 65% | 96% | 91% |
-| **All** | **84%** | **69%** | **85%** | **79%** |
+| Build | Normal | No satchel | Never overexerts | Often overexerts | Takes the idol |
+|---|---|---|---|---|---|
+| Marta, rusty sword, shield | 100% | 99% | 95% | 86% | 100% |
+| Marta, rusty sword, torch | 98% | 96% | 91% | 86% | 100% |
+| Marta, hammer, shield | 100% | 100% | 100% | 97% | 100% |
+| Marta, hammer, torch | 100% | 100% | 100% | 97% | 100% |
+| Pip, rusty sword, shield | 94% | 57% | 57% | 41% | 81% |
+| Pip, rusty sword, torch | 78% | 65% | 46% | 49% | 75% |
+| Pip, hammer, shield | 100% | 98% | 98% | 80% | 100% |
+| Pip, hammer, torch | 100% | 99% | 96% | 88% | 95% |
+| **All** | **96%** | **89%** | **85%** | **78%** | **94%** |
 
 **What it suggests**
 
-- **Overexerting doesn't pay.** Never doing it works just as well, and making the bot keener to do it didn't help. This is on the list below of things that would make us rethink the design.
-- **Marta is much stronger than Pip.** Her passive and ability each help on their own, and she hardly needs the satchel.
-- **The satchel matters a lot for Pip,** which is what we want for everyone.
+- **Overexerting pays, if you pick your moment.** Never doing it is worse, and doing it at every chance is worse still. Before the card that fills the bar happened twice, never overexerting did just as well.
+- **The five fights are now too easy** for a player who gets every sum right.
+- **Marta is still stronger than Pip,** and hardly needs the satchel.
+- **The satchel matters most for Pip with the rusty sword.** It mattered more before overexerting got better, because the two now compete to get you out of trouble.
 - **The hammer is too strong, or the rusty sword too weak.**
-- **Only the last fight is dangerous.** Playing normally, the bot never died before fight five, and hardly ever ate a ration.
+- **Only the last fight is dangerous.** Playing normally, the bot almost never died before fight five, and hardly ever ate a ration.
 
 **How far to trust it:** the bot adds up damage perfectly and never gets bored or greedy, so people will win less often. Trust the gaps between builds more than the win rates. It plans one turn at a time, so it's poor at saving things for later, and it can't tell us what's fun.
 

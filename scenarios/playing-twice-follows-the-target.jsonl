@@ -1,0 +1,3 @@
+{"note": "Barge pushes an enemy back, and the second one follows it, pushing it back again."}
+{"setup": {"seed": 1, "exertion": 9, "hand": ["barge"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1", "step": 1}]}}
+{"play": "barge", "expect": {"winded": true, "enemies": [{"at": "a3", "id": "ogre", "health": 38}]}}

@@ -79,7 +79,7 @@
     <ul>
       <li><strong>Win all five fights.</strong> Each enemy shows what it will do when you end your turn. Block stops damage, and resets every turn.</li>
       <li><strong>Click a card, then an enemy.</strong> Each card fills your exertion bar. Enemies in the way add 1 more.</li>
-      <li><strong>Filling the bar</strong> ends your turn, makes every enemy hit harder, and costs you most of the next turn. It can also leave you with Fatigue, which lowers your maximum health.</li>
+      <li><strong>The card that fills the bar happens twice,</strong> then your turn ends. Every enemy hits harder for the rest of the fight, and you lose most of your next turn, unless that card kills something. It can also leave you with Fatigue, which lowers your maximum health.</li>
       <li><strong>Once a turn, take a quick action:</strong> use an item, your ability, Rummage, or drop something.</li>
       <li><strong>Click a satchel item</strong> to put it in your next hand. Belt items work straight away.</li>
       <li><strong>Attention is noise.</strong> Every 25 brings another enemy to the next fight. At 100, the run ends.</li>
@@ -252,7 +252,7 @@ function drawYou(card) {
     pips.push(el('span', cls))
   }
   const bar = el('div', '', 'Exertion', el('span', 'bar', ...pips), `${fight.exertion}/${fight.barSize}`)
-  if (cost) bar.append(el('span', card.overexerts ? 'bad' : 'dim', ` +${cost}${card.overexerts ? ' overexerts you' : ''}`))
+  if (cost) bar.append(el('span', card.overexerts ? 'bad' : 'dim', ` +${cost}${card.overexerts ? ' fills the bar, and happens twice' : ''}`))
   $('you').replaceChildren(
     el('div', '', el('strong', '', `@ ${fight.adventurer.Name}  `), el('span', 'health', `Health ${fight.health}/${fight.maxHealth}  `),
       el('span', 'block', `Block ${fight.block}  `), `Attention ${fight.attention} of ${fight.nextLevel}  `,
@@ -298,7 +298,7 @@ function drawCard(card, i, over) {
     el('span', 'top', el('span', '', card.name), el('span', 'cost', card.negative ? '' : card.item ? 'quick' : String(card.cost))),
     el('span', '', card.text))
   if (card.bonus) b.append(el('span', 'health', `+${card.bonus} damage`))
-  if (card.overexerts) b.append(el('span', 'foot bad', 'overexerts you'))
+  if (card.overexerts) b.append(el('span', 'foot bad', 'overexerts you, happens twice'))
   if (card.item) b.classList.add('item')
   if (card.negative) b.classList.add('negative')
   if (isSelected('hand', i)) b.classList.add('selected')
