@@ -16,15 +16,12 @@ const (
 	minDraw  = 2 // however many Fumbles you're holding
 )
 
-// Square is a place on the enemy grid. Row 0 is the front.
-type Square struct{ Col, Row int }
-
-type Outcome int
+type Outcome string
 
 const (
-	Ongoing Outcome = iota
-	Won
-	Lost
+	Ongoing Outcome = "ongoing"
+	Won     Outcome = "won"
+	Lost    Outcome = "lost"
 )
 
 // Fight is the whole state of one fight. The piles hold card IDs, so
@@ -74,6 +71,7 @@ func NewFight(seed uint64, deck []CardID, health, maxHealth int, enemies []Enemy
 		MaxHealth: maxHealth,
 		Draw:      slices.Clone(deck),
 		Enemies:   slices.Clone(enemies),
+		Outcome:   Ongoing,
 		rng:       rand.New(rand.NewPCG(seed, 0)),
 	}
 	f.shuffle(f.Draw)
@@ -87,21 +85,30 @@ func NewFight(seed uint64, deck []CardID, health, maxHealth int, enemies []Enemy
 // Apply checks the command, changes the fight, and reports what happened.
 // If the command isn't allowed, it returns an error and changes nothing.
 func (f *Fight) Apply(c Command) ([]Event, error) {
-	if f.Outcome != Ongoing {
-		return nil, ErrFightOver
+	if err := f.Check(c); err != nil {
+		return nil, err
 	}
 	switch c.Kind {
 	case PlayCard:
-		if err := f.canPlay(c); err != nil {
-			return nil, err
-		}
 		f.play(c)
 	case EndTurn:
 		f.endTurn()
-	default:
-		return nil, fmt.Errorf("unknown command %d", c.Kind)
 	}
 	return f.takeEvents(), nil
+}
+
+// Check says why a command isn't allowed, or returns nil if it is.
+func (f *Fight) Check(c Command) error {
+	if f.Outcome != Ongoing {
+		return ErrFightOver
+	}
+	switch c.Kind {
+	case PlayCard:
+		return f.canPlay(c)
+	case EndTurn:
+		return nil
+	}
+	return fmt.Errorf("unknown command %d", c.Kind)
 }
 
 func (f *Fight) canPlay(c Command) error {
@@ -242,6 +249,10 @@ func (f *Fight) enemyAt(s Square) int {
 	return slices.IndexFunc(f.Enemies, func(e Enemy) bool { return e.At == s })
 }
 
+// shuffle sorts first, so the result depends on which cards are in the pile and
+// not their order. Otherwise, playing one Slash instead of an identical one
+// would change what you draw later.
 func (f *Fight) shuffle(pile []CardID) {
+	slices.Sort(pile)
 	f.rng.Shuffle(len(pile), func(i, j int) { pile[i], pile[j] = pile[j], pile[i] })
 }

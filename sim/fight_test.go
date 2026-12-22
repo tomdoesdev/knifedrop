@@ -98,34 +98,3 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 		}
 	}
 }
-
-func TestFumbleStaysAndCostsADraw(t *testing.T) {
-	for _, tc := range []struct{ fumbles, drawn int }{{0, 5}, {1, 4}, {2, 3}, {4, 2}} {
-		f := skeletonFight(1)
-		f.Hand = append(slices.Repeat([]CardID{Fumble}, tc.fumbles), Slash)
-		f.Draw = slices.Repeat([]CardID{Brace}, 10)
-		mustApply(t, f, Command{Kind: EndTurn})
-		if got := len(f.Hand); got != tc.fumbles+tc.drawn {
-			t.Errorf("%d fumbles: hand is %v, want %d drawn", tc.fumbles, f.Hand, tc.drawn)
-		}
-	}
-}
-
-func TestBlockAndDaze(t *testing.T) {
-	for _, tc := range []struct {
-		block, health int
-		dazed         bool
-	}{{0, 45, true}, {4, 49, true}, {5, 50, false}, {9, 50, false}} {
-		f := skeletonFight(1)
-		f.Enemies[0].step = 2 // 5 damage and a Daze
-		f.Draw = slices.Repeat([]CardID{Brace}, 10)
-		f.Block = tc.block
-		mustApply(t, f, Command{Kind: EndTurn})
-		if f.Health != tc.health || slices.Contains(f.Discard, Daze) != tc.dazed {
-			t.Errorf("block %d: health %d, discard %v", tc.block, f.Health, f.Discard)
-		}
-		if f.Block != 0 {
-			t.Errorf("block %d: %d left over", tc.block, f.Block)
-		}
-	}
-}

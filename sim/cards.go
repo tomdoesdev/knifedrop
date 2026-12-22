@@ -34,6 +34,9 @@ func (id CardID) Card() Card {
 	return c
 }
 
+// Known says whether there's a card with this ID.
+func (id CardID) Known() bool { _, ok := cards[id]; return ok }
+
 // All names and numbers are examples, from docs/combat-prototype.md.
 var cards = map[CardID]Card{
 	Slash: {Name: "Slash", Text: "6 damage", Cost: 2, Targeted: true,

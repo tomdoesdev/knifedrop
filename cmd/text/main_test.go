@@ -1,30 +1,28 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"knifedrop/headless"
+	"knifedrop/sim"
 )
 
-// A recording has to replay to the same fight, and survive being replayed
-// within the same second as it was made.
-func TestReplay(t *testing.T) {
+// What you play in the terminal has to run headless and end the same way.
+func TestRecordingRunsHeadless(t *testing.T) {
 	dir := t.TempDir()
-	play := func(input string) string {
-		var out strings.Builder
-		if err := run(dir, 42, strings.NewReader(input), &out); err != nil {
-			t.Fatal(err)
-		}
-		_, fight, _ := strings.Cut(out.String(), "\n") // the first line names the file
-		return fight
+	var out strings.Builder
+	input := "dance\nplay 9\nplay 1\n" + strings.Repeat("end\n", 50)
+	if err := run(dir, 42, strings.NewReader(input), &out); err != nil {
+		t.Fatal(err)
 	}
-
-	first := play("play 9\nplay 1\n" + strings.Repeat("end\n", 50))
-	if !strings.Contains(first, "You died") {
-		t.Fatalf("doing nothing should lose:\n%s", first)
+	if !strings.Contains(out.String(), "You died") {
+		t.Fatalf("doing nothing should lose:\n%s", out.String())
 	}
-	files, err := filepath.Glob(filepath.Join(dir, "*.txt"))
+	files, err := filepath.Glob(filepath.Join(dir, "*.jsonl"))
 	if err != nil || len(files) != 1 {
 		t.Fatalf("recordings: %v, %v", files, err)
 	}
@@ -32,10 +30,27 @@ func TestReplay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if again := play(string(recording)); again != first {
-		t.Errorf("the replay was different:\n%s", again)
+	f, err := headless.Run(files[0], bytes.NewReader(recording))
+	if err != nil {
+		t.Fatal(err)
 	}
-	if after, _ := os.ReadFile(files[0]); string(after) != string(recording) {
-		t.Error("the replay changed the recording")
+	if f.Outcome != sim.Lost {
+		t.Errorf("the recording ended with %s", f.Outcome)
+	}
+}
+
+func TestRecordingsAreNeverOverwritten(t *testing.T) {
+	dir := t.TempDir()
+	names := map[string]bool{}
+	for range 5 { // fast enough to share a timestamp
+		file, err := newRecord(dir, 42)
+		if err != nil {
+			t.Fatal(err)
+		}
+		file.Close()
+		names[file.Name()] = true
+	}
+	if len(names) != 5 {
+		t.Errorf("only %d different names: %v", len(names), names)
 	}
 }

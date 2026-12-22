@@ -5,6 +5,10 @@ go = "1.27.4"
 description = "Play the prototype in the terminal"
 run = "go run ./cmd/text"
 
+[tasks.headless]
+description = "Run fights from JSON Lines files, or everything in scenarios/"
+run = "go run ./cmd/headless"
+
 [tasks.test]
 description = "Run all the tests"
 run = "go test ./..."

@@ -25,15 +25,43 @@ The simulation finishes a turn instantly, and the client takes as long as it lik
 - The world only moves when you do, so one command in and a list of events out is a natural fit.
 - The choice of visuals can wait, and can change later without touching the rules.
 
-### Headless client [Direction]
+### Headless first [Decided]
 
-A client with no visuals, for testing the simulation.
+**Every rule works without a screen before anyone draws it.** A rule is finished when a headless fight can play it and check it. The visuals come afterwards, and only show what the simulation already does.
 
 - Play out whole fights automatically in tests.
-- Replay a bug exactly from its starting seed and list of commands.
+- Replay a bug exactly, from a file.
 - **[Idea]** Let a simple bot play thousands of fights, to find cards that are too strong or too weak.
 
 This only works if the simulation always gives the same result for the same seed and commands. All randomness has to come from that seed, and nothing in the rules can depend on real time. Attention is safe, because it only changes when you do something.
+
+#### Fights as files
+
+A fight is a **JSON Lines** file: one JSON object on each line, run from top to bottom. The same format is used for tests and for recordings of real fights, so **a recording becomes a test once you add what you expected to happen**.
+
+```json
+{"note":"A Fumble can't be played, stays in your hand, and costs you a draw."}
+{"setup":{"seed":1,"hand":["fumble","slash"],"draw":["brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"a1","step":1}]}}
+{"play":"fumble","fails":"can't be played"}
+{"play":"slash","at":"a1","expect":{"enemies":[{"at":"a1","health":12}]}}
+{"end":true,"expect":{"health":42,"hand":["fumble","brace","brace","brace","brace"]}}
+```
+
+| Line | What it does |
+|---|---|
+| `setup` | Starts the fight. Comes first, and only once |
+| `play` | Plays a card from your hand by name. `at` aims it, and can be left out if there's only one enemy |
+| `end` | Ends your turn |
+| `expect` | Checks what's true now. It can be on its own line, or added to any line above to check straight after it |
+| `fails` | Added to a command that should be refused, with part of the reason |
+| `note` | Says what the file is for |
+
+- **Setup** can have a `seed`, `health`, `max_health`, and `enemies`, plus either a `deck` to shuffle, or a `hand` and `draw` pile to choose exactly what you get. An enemy can have its own `health`, and the `step` of its plan to start from.
+- **Expect** can check `outcome`, `round`, `health`, `block`, `hand`, `draw`, `discard`, `graveyard`, and `enemies`. Anything you leave out isn't checked. `enemies` has to list every living one.
+- **Squares** are a letter for the column and a number for the row, so `a1` is the front left.
+- **Mistakes stop the run.** A misspelled field or card name is an error, so a broken check can't pass quietly.
+
+New commands and new things to check are added here as each system is built.
 
 ### Cards in Lua [Direction]
 
@@ -68,7 +96,9 @@ The project uses **mise** to pin the Go version and run everyday tasks, such as 
 
 **Goals:** ship the game as a single binary, preferably written in Go. C# is acceptable.
 
-*Researched 2026-12-22 from project docs. Nothing has been built or tested yet.*
+*Researched 2026-12-22 from project docs. None of these have been tested yet.*
+
+**This can wait.** The [combat prototype](combat-prototype.md) uses a simple web page, so the engine only matters once we build the real game.
 
 The game is now fully 2D, so 3D support no longer matters. That makes Ebitengine a much stronger option than before.
 

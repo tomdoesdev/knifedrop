@@ -29,9 +29,13 @@ go = "1.27.4"
 description = "Play the prototype in the terminal"
 run = "go run ./cmd/text"
 
-[tasks.game]
-description = "Play the prototype in a window"
-run = "go run ./cmd/game"
+[tasks.headless]
+description = "Run fights from JSON Lines files, or everything in scenarios/"
+run = "go run ./cmd/headless"
+
+[tasks.web]
+description = "Play the prototype in your browser"
+run = "go run ./cmd/web"
 
 [tasks.bot]
 description = "Let the bot play many runs and print a report"
@@ -51,13 +55,15 @@ Then `mise trust`, `mise install`, and `mise run play`.
 | Folder | What's in it |
 |---|---|
 | `sim/` | All the rules. Imports nothing about screens or input |
-| `cmd/text/` | The terminal version. The first thing we play |
-| `cmd/game/` | The window version, using Ebitengine |
+| `headless/`, `cmd/headless/` | Runs fights from files and checks how they went. See "Headless first" in [Tech](tech.md) |
+| `scenarios/` | The fights we use as tests |
+| `cmd/text/` | The terminal version, for trying things by hand until the web page works |
+| `cmd/web/` | A simple web page for playing with the mouse |
 | `cmd/bot/` | Plays many runs and prints a report |
 
-Until the window version, the only dependency is Go's standard library.
+The only dependency is Go's standard library.
 
-**Why Ebitengine for the window:** it's a 2D engine, and its desktop builds need no C compiler. The final choice is still open in [Tech](tech.md). It only affects `cmd/game/`, so it's cheap to change.
+**Why a web page:** the browser already handles text, hovering, and clicking, so we can spend the time on the rules. It's only for the prototype, and doesn't decide anything about the real game's engine.
 
 ## How the code fits together
 
@@ -105,7 +111,8 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 - **All randomness comes from one seeded source per fight:** `rand.New(rand.NewPCG(seed, 0))` from `math/rand/v2`. Never use the global random functions, and never let the order of a Go map affect the rules.
 - **Each fight's seed comes from the run's seed and the fight's number,** so a fight is the same however the last one went.
 - **Cards are plain Go functions for now.** They only change the fight through a few helpers, such as `damage`, `gainBlock`, `push`, and `drag`. Those helpers become the list of actions Lua gets later.
-- **Every run writes its seed and commands to a file,** so any bug or great moment can be replayed.
+- **Every fight you play is saved to a file** the headless runner can read, so any bug or great moment can be replayed or turned into a test.
+- **Sort a pile before shuffling it,** so the result depends on which cards are in it, not their order. Otherwise, playing one of two identical cards would change later draws.
 
 ## Exact rules
 
@@ -270,23 +277,33 @@ The model leaves out the belt, both adventurers' abilities, Rummage, loud cards,
 
 ## Build order
 
-Each step ends with something you can play or check. Don't start the next one until it works.
+Each step ends with something you can play or check. Don't start the next one until it works, and has scenarios for its new rules.
 
 | Step | Build | Done when |
 |---|---|---|
-| **1. One fight** | `git init`, mise, the card piles, playing cards, block, one Skeleton, and the terminal version | You can win or lose against a Skeleton |
-| **2. Exertion** | The bar, overexerting, winded turns, and enemy damage going up | Going all out feels powerful and risky |
-| **3. Rows** | The grid, reach costs, push and drag, all four enemies, and their plans | Who you attack first is a real question |
-| **4. Items** | The satchel, item cards, belt, Rummage, dropping, weight, and applying items to gear | You sometimes choose an item over a card |
-| **5. The run** | Five fights, resting, Fatigue, attention, the idol, and both adventurers | You can play a whole run in the terminal |
-| **6. The window** | The same game in Ebitengine, with cards you can hover over and click | Someone else can play without help |
+| **1. One fight** (built) | Git, mise, the card piles, playing cards, block, one Skeleton, the terminal version, and the headless runner | You can win or lose against a Skeleton |
+| **2. Exertion** | The bar, overexerting, winded turns, enemy damage going up, and clearing Fumble and Daze | Headless fights cover every rule about the bar |
+| **3. The page** | The fight so far on a simple web page, with cards you can hover over and click | You can play a whole fight with the mouse, and going all out feels powerful and risky |
+| **4. Rows** | The grid, reach costs, push and drag, all four enemies, and their plans | Who you attack first is a real question |
+| **5. Items** | The satchel, item cards, belt, Rummage, dropping, weight, and applying items to gear | You sometimes choose an item over a card |
+| **6. The run** | Five fights, resting, Fatigue, attention, the idol, and both adventurers | You can play a whole run, and someone else can play without help |
 | **7. The bot** | Many runs with a report of the numbers below | You can change a number and see what it does |
 
-**Play it properly after step 5.** If it isn't interesting in the terminal, a window won't fix it.
+**From step 4 on, each step adds its rules to the simulation first, then to the page.** Play after every step, and play whole runs properly after step 6.
 
-### The terminal version
+### The page
 
-Print the whole state each turn and read short commands, such as `play 2 a1`, `take 3`, `rummage`, and `end`. Columns are letters and rows are numbers, with row 1 at the front.
+One plain web page, in the spirit of **Caves of Qud**: a dark background, monospaced text, and a coloured letter for each enemy. Simple boxes stand in for cards, the exertion bar, and everything else. No art, animation, or sound.
+
+- **Hover over a card** to see its full cost and what it does to the exertion bar.
+- **Click a card, then an enemy,** to play it. Cards that don't need a target play straight away.
+- **Save every fight** in the same format as the headless runner.
+
+**How it works:** a small Go program serves the page to your own computer only. The page sends a command, and gets back what happened and how the fight stands now. **It never works out a rule itself,** so throwing it away later loses nothing. Use one HTML file with plain JavaScript, and no framework or build step.
+
+Once it works, the terminal version stops growing. Headless fights cover testing, and the page covers playing, so nothing has to be built twice.
+
+This is roughly what it needs to show by the end:
 
 ```text
 Round 3   Health 38/50   Block 4   Exertion [#######...] 7/10   Attention 11
@@ -301,14 +318,13 @@ Satchel  1 Oil (1)   2 Bomb (3)   3 Waterskin (1)   4 Potion (1)   5 Hook (0)
 Belt     1 Potion    2 Fireball   3 Flash Powder
 Hand     1 Slash 2   2 Block 2    3 Fumble          4 Brace 1      5 Lunge 2
 Quick action ready
->
 ```
 
-Always show the full cost, including reach, before a card is played.
+Always show the full cost, including reach, before a card is played. Until the page exists, the terminal version reads short commands, such as `play 2 a1` and `end`.
 
 ## Tests worth writing
 
-Test the rules that are easy to get subtly wrong. Don't test every card.
+Test the rules that are easy to get subtly wrong. Don't test every card. Write them as files in `scenarios/` where you can, and in Go only for things a single fight can't show, such as cards never vanishing over hundreds of random fights.
 
 - **Same seed, same fight:** playing the same commands twice gives identical events.
 - **Overexerting:** at 9 exertion, a card costing 4 ends the turn at 13. The winded turn sets the bar to 8, and the turn after starts at 3.

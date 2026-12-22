@@ -1,12 +1,13 @@
 // Command text plays the prototype in the terminal.
 //
-// Everything you type is saved in runs/, so a fight can be replayed:
+// Every fight is saved in runs/, in the format the headless runner reads:
 //
-//	mise run play -- -seed 42 < runs/<file>
+//	mise run headless runs/<file>
 package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -20,6 +21,7 @@ import (
 	"strings"
 	"time"
 
+	"knifedrop/headless"
 	"knifedrop/sim"
 )
 
@@ -44,10 +46,23 @@ func run(dir string, seed uint64, in io.Reader, out io.Writer) error {
 	}
 	defer record.Close()
 
-	enemies := []sim.Enemy{sim.NewEnemy(sim.Skeleton, sim.Square{})}
-	f, events := sim.NewFight(seed, sim.StartingDeck, sim.StartingHealth, sim.StartingHealth, enemies)
+	// Written out in full, so old recordings survive changes to the starting deck.
+	setup := headless.Setup{
+		Seed:      seed,
+		Health:    sim.StartingHealth,
+		MaxHealth: sim.StartingHealth,
+		Deck:      sim.StartingDeck,
+		Enemies:   []headless.EnemySetup{{ID: sim.Skeleton, At: sim.Square{}}},
+	}
+	f, err := headless.Start(setup)
+	if err != nil {
+		return err
+	}
+	save := json.NewEncoder(record)
+	if err := save.Encode(headless.Line{Setup: &setup}); err != nil {
+		return err
+	}
 	fmt.Fprintf(out, "Seed %d, saved to %s\n%s\n", seed, record.Name(), help)
-	printEvents(out, f, events)
 	printFight(out, f)
 
 	input := bufio.NewScanner(in)
@@ -58,9 +73,6 @@ func run(dir string, seed uint64, in io.Reader, out io.Writer) error {
 			return input.Err()
 		}
 		line := strings.TrimSpace(input.Text())
-		if _, err := fmt.Fprintln(record, line); err != nil {
-			return err
-		}
 		switch line {
 		case "":
 			continue
@@ -75,11 +87,19 @@ func run(dir string, seed uint64, in io.Reader, out io.Writer) error {
 		}
 		c, err := parse(line, f)
 		if err == nil {
-			events, err = f.Apply(c)
+			err = f.Check(c)
 		}
 		if err != nil {
 			fmt.Fprintf(out, "Can't do that: %v. Type help for the commands.\n", err)
 			continue
+		}
+		// Saved first, so if the command crashes the game, it's in the recording.
+		if err := save.Encode(headless.Record(f, c)); err != nil {
+			return err
+		}
+		events, err := f.Apply(c)
+		if err != nil {
+			return err
 		}
 		printEvents(out, f, events)
 		if f.Outcome == sim.Ongoing {
@@ -96,9 +116,9 @@ func newRecord(dir string, seed uint64) (*os.File, error) {
 	}
 	base := fmt.Sprintf("%s-seed-%d", time.Now().Format("2006-01-02-150405"), seed)
 	for n := 1; ; n++ {
-		name := base + ".txt"
+		name := base + ".jsonl"
 		if n > 1 {
-			name = fmt.Sprintf("%s-%d.txt", base, n)
+			name = fmt.Sprintf("%s-%d.jsonl", base, n)
 		}
 		file, err := os.OpenFile(filepath.Join(dir, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 		if !errors.Is(err, os.ErrExist) {
@@ -119,8 +139,7 @@ func parse(line string, f *sim.Fight) (sim.Command, error) {
 		}
 		c := sim.Command{Kind: sim.PlayCard, Index: n - 1}
 		if len(words) == 3 {
-			c.Target, err = parseSquare(words[2])
-			return c, err
+			return c, c.Target.UnmarshalText([]byte(words[2]))
 		}
 		if n < 1 || n > len(f.Hand) || !f.Hand[n-1].Card().Targeted {
 			return c, nil // no target needed, or Apply will explain what's wrong
@@ -134,16 +153,6 @@ func parse(line string, f *sim.Fight) (sim.Command, error) {
 	return sim.Command{}, fmt.Errorf("I don't understand %q", line)
 }
 
-// Columns are letters and rows are numbers, with row 1 at the front.
-func parseSquare(s string) (sim.Square, error) {
-	if len(s) != 2 || s[0] < 'a' || s[0] > 'c' || s[1] < '1' || s[1] > '3' {
-		return sim.Square{}, fmt.Errorf("%q isn't a square, such as a1", s)
-	}
-	return sim.Square{Col: int(s[0] - 'a'), Row: int(s[1] - '1')}, nil
-}
-
-func squareName(s sim.Square) string { return fmt.Sprintf("%c%d", 'a'+s.Col, s.Row+1) }
-
 func printFight(out io.Writer, f *sim.Fight) {
 	fmt.Fprintf(out, "\nRound %d   Health %d/%d   Block %d   Draw %d   Discard %d\n\n",
 		f.Round, f.Health, f.MaxHealth, f.Block, len(f.Draw), len(f.Discard))
@@ -152,7 +161,7 @@ func printFight(out io.Writer, f *sim.Fight) {
 		if e.Next().Daze {
 			plan += " and a Daze"
 		}
-		fmt.Fprintf(out, "  %s  %s, %d health. Next: %s\n", squareName(e.At), e.Name(), e.Health, plan)
+		fmt.Fprintf(out, "  %s  %s, %d health. Next: %s\n", e.At, e.Name(), e.Health, plan)
 	}
 	fmt.Fprintln(out)
 	for i, id := range f.Hand {

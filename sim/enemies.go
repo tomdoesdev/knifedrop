@@ -1,5 +1,7 @@
 package sim
 
+import "fmt"
+
 type EnemyID string
 
 const Skeleton EnemyID = "skeleton"
@@ -39,6 +41,18 @@ func (e Enemy) kind() enemyKind {
 		panic("no such enemy: " + string(e.ID))
 	}
 	return k
+}
+
+// Known says whether there's an enemy with this ID.
+func (id EnemyID) Known() bool { _, ok := enemyKinds[id]; return ok }
+
+// SetStep picks what the enemy does next, counting its plan from 1.
+func (e *Enemy) SetStep(n int) error {
+	if n < 1 || n > len(e.kind().plan) {
+		return fmt.Errorf("a %s has steps 1 to %d, not %d", e.Name(), len(e.kind().plan), n)
+	}
+	e.step = n - 1
+	return nil
 }
 
 func (e Enemy) Name() string { return e.kind().name }

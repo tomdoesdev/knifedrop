@@ -1,0 +1,5 @@
+{"note": "Cleave hits everyone in the row you aim at, and nobody else."}
+{"setup": {"seed": 1, "hand": ["cleave"], "enemies": [{"id": "skeleton", "at": "a1", "health": 7}, {"id": "skeleton", "at": "c1"}, {"id": "skeleton", "at": "a2"}]}}
+{"play": "cleave", "fails": "needs a target"}
+{"play": "cleave", "at": "b1", "fails": "no enemy there"}
+{"play": "cleave", "at": "a1", "expect": {"outcome": "ongoing", "enemies": [{"at": "c1", "health": 11}, {"at": "a2", "health": 18}]}}

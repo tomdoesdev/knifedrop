@@ -4,7 +4,7 @@
 
 Start with the cards and combat, then add the dungeon around them.
 
-1. **Combat:** the simulation and headless client, then a simple view of the rows, your hand, the satchel, and the card piles. Get fights feeling good first. The [combat prototype](combat-prototype.md) plan has the exact rules and build order.
+1. **Combat:** the simulation and headless runner, then a simple view of the rows, your hand, the satchel, and the card piles. Get fights feeling good first. The [combat prototype](combat-prototype.md) plan has the exact rules and build order.
 2. **A small dungeon:** three floors of connected rooms with attention, shrines, loot, and a boss.
 3. **The town:** storage, supplies, and the first few unlocks.
 
