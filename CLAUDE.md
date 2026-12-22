@@ -24,8 +24,9 @@ A 2D roguelite dungeon crawler where your gear is your deck. The design comes fi
 
 ## Working on the prototype
 
-- Follow `docs/combat-prototype.md`. It has the exact rules, content, and build order. **Steps 1 and 2 are built.**
+- Follow `docs/combat-prototype.md`. It has the exact rules, content, and build order. **Steps 1 to 3 are built.**
 - Keep prototype code on the `combat-prototype` branch, not `main`.
-- `sim/` holds all the rules, and never prints, reads input, or uses unseeded randomness. `cmd/text/` is the terminal version, for trying things by hand.
+- `sim/` holds all the rules, and never prints, reads input, or uses unseeded randomness. `cmd/web/` is the page you play on (`mise run web`), and works out no rules of its own. `cmd/text/` is the older terminal version, and doesn't need new features.
 - **Headless first:** give every new rule a fight in `scenarios/` that plays it and checks it. The format is in `docs/tech.md`. Run them with `mise run headless`.
-- Run `mise run play` to play, and `mise run check` before calling anything done.
+- Run `mise run check` before calling anything done.
+- Use Bun instead of Node.js if JavaScript tooling is ever needed.

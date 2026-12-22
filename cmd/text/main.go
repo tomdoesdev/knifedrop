@@ -7,7 +7,6 @@ package main
 
 import (
 	"bufio"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -15,11 +14,9 @@ import (
 	"log"
 	"math/rand/v2"
 	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"knifedrop/headless"
 	"knifedrop/sim"
@@ -41,29 +38,13 @@ func main() {
 }
 
 func run(dir string, seed uint64, in io.Reader, out io.Writer) error {
-	record, err := newRecord(dir, seed)
+	session, err := headless.NewSession(dir, seed)
 	if err != nil {
 		return err
 	}
-	defer record.Close()
-
-	// Written out in full, so old recordings survive changes to the starting deck.
-	setup := headless.Setup{
-		Seed:      seed,
-		Health:    sim.StartingHealth,
-		MaxHealth: sim.StartingHealth,
-		Deck:      sim.StartingDeck,
-		Enemies:   []headless.EnemySetup{{ID: sim.Skeleton, At: sim.Square{}}},
-	}
-	f, err := headless.Start(setup)
-	if err != nil {
-		return err
-	}
-	save := json.NewEncoder(record)
-	if err := save.Encode(headless.Line{Setup: &setup}); err != nil {
-		return err
-	}
-	fmt.Fprintf(out, "Seed %d, saved to %s\n%s\n", seed, record.Name(), help)
+	defer session.Close()
+	f := session.Fight
+	fmt.Fprintf(out, "Seed %d, saved to %s\n%s\n", seed, session.File, help)
 	printFight(out, f)
 
 	input := bufio.NewScanner(in)
@@ -87,45 +68,22 @@ func run(dir string, seed uint64, in io.Reader, out io.Writer) error {
 			continue
 		}
 		c, err := parse(line, f)
+		var events []sim.Event
 		if err == nil {
-			err = f.Check(c)
+			events, err = session.Do(c)
 		}
 		if err != nil {
 			fmt.Fprintf(out, "Can't do that: %v. Type help for the commands.\n", err)
 			continue
 		}
-		// Saved first, so if the command crashes the game, it's in the recording.
-		if err := save.Encode(headless.Record(f, c)); err != nil {
-			return err
+		for _, e := range events {
+			fmt.Fprintln(out, e)
 		}
-		events, err := f.Apply(c)
-		if err != nil {
-			return err
-		}
-		printEvents(out, f, events)
 		if f.Outcome == sim.Ongoing {
 			printFight(out, f)
 		}
 	}
 	return nil
-}
-
-// newRecord never reuses a file, or replaying a run could wipe its own recording.
-func newRecord(dir string, seed uint64) (*os.File, error) {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return nil, err
-	}
-	base := fmt.Sprintf("%s-seed-%d", time.Now().Format("2006-01-02-150405"), seed)
-	for n := 1; ; n++ {
-		name := base + ".jsonl"
-		if n > 1 {
-			name = fmt.Sprintf("%s-%d.jsonl", base, n)
-		}
-		file, err := os.OpenFile(filepath.Join(dir, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-		if !errors.Is(err, os.ErrExist) {
-			return file, err
-		}
-	}
 }
 
 func parse(line string, f *sim.Fight) (sim.Command, error) {
@@ -190,7 +148,7 @@ func printFight(out io.Writer, f *sim.Fight) {
 		cost, warning := strconv.Itoa(card.Cost), ""
 		if card.Play == nil {
 			cost = "-"
-		} else if f.Exertion+card.Cost >= sim.BarSize {
+		} else if f.WouldOverexert(id) {
 			warning = "  (overexerts you)"
 		}
 		fmt.Fprintf(out, "  %d  %-7s %s  %s%s\n", i+1, card.Name, cost, card.Text, warning)
@@ -210,39 +168,4 @@ func names(pile []sim.CardID) string {
 	}
 	slices.Sort(ns)
 	return strings.Join(ns, ", ")
-}
-
-func printEvents(out io.Writer, f *sim.Fight, events []sim.Event) {
-	for _, e := range events {
-		switch e.Kind {
-		case sim.TurnStarted:
-			// printFight shows the round
-		case sim.CardPlayed:
-			fmt.Fprintf(out, "You play %s.\n", e.Name)
-		case sim.CardCleared:
-			fmt.Fprintf(out, "You clear the %s.\n", e.Name)
-		case sim.Overexerted:
-			fmt.Fprintln(out, "You overexert yourself! Enemies will hit harder for the rest of the fight.")
-		case sim.BlockGained:
-			fmt.Fprintf(out, "  You gain %d block.\n", e.Amount)
-		case sim.EnemyHurt:
-			fmt.Fprintf(out, "  The %s takes %d damage.\n", e.Name, e.Amount)
-		case sim.EnemyDied:
-			fmt.Fprintf(out, "  The %s falls apart.\n", e.Name)
-		case sim.PlayerAttacked:
-			fmt.Fprintf(out, "The %s attacks: you take %d damage and block %d.\n", e.Name, e.Amount, e.Blocked)
-		case sim.CardAdded:
-			fmt.Fprintf(out, "  A %s goes into your discard pile.\n", e.Name)
-		case sim.Reshuffled:
-			fmt.Fprintln(out, "You shuffle your discard pile into your draw pile.")
-		case sim.FightEnded:
-			if f.Outcome == sim.Won {
-				fmt.Fprintf(out, "\nYou won in round %d with %d health left.\n", f.Round, f.Health)
-			} else {
-				fmt.Fprintf(out, "\nYou died in round %d.\n", f.Round)
-			}
-		default:
-			fmt.Fprintf(out, "(unknown event %+v)\n", e)
-		}
-	}
 }

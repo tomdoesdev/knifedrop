@@ -1,5 +1,7 @@
 package sim
 
+import "fmt"
+
 type EventKind int
 
 const (
@@ -13,7 +15,7 @@ const (
 	PlayerAttacked                  // Name is the attacker, Amount got through, Blocked didn't
 	CardAdded                       // Name is a card an enemy put in your discard pile
 	Reshuffled                      // the discard pile became the draw pile
-	FightEnded                      // see Fight.Outcome
+	FightEnded                      // Name is the outcome, Amount is the round
 )
 
 // Event is one thing that happened. Which fields are set depends on the kind.
@@ -23,6 +25,38 @@ type Event struct {
 	Target  Square
 	Amount  int
 	Blocked int
+}
+
+// String describes the event to the player.
+func (e Event) String() string {
+	switch e.Kind {
+	case TurnStarted:
+		return fmt.Sprintf("Round %d.", e.Amount)
+	case CardPlayed:
+		return fmt.Sprintf("You play %s.", e.Name)
+	case CardCleared:
+		return fmt.Sprintf("You clear the %s.", e.Name)
+	case Overexerted:
+		return "You overexert yourself! Enemies will hit harder for the rest of the fight."
+	case BlockGained:
+		return fmt.Sprintf("You gain %d block.", e.Amount)
+	case EnemyHurt:
+		return fmt.Sprintf("The %s takes %d damage.", e.Name, e.Amount)
+	case EnemyDied:
+		return fmt.Sprintf("The %s dies.", e.Name)
+	case PlayerAttacked:
+		return fmt.Sprintf("The %s attacks: you take %d damage and block %d.", e.Name, e.Amount, e.Blocked)
+	case CardAdded:
+		return fmt.Sprintf("A %s goes into your discard pile.", e.Name)
+	case Reshuffled:
+		return "You shuffle your discard pile into your draw pile."
+	case FightEnded:
+		if e.Name == string(Won) {
+			return fmt.Sprintf("You won in round %d.", e.Amount)
+		}
+		return fmt.Sprintf("You died in round %d.", e.Amount)
+	}
+	return fmt.Sprintf("Unknown event %d.", e.Kind)
 }
 
 func (f *Fight) emit(e Event) { f.events = append(f.events, e) }

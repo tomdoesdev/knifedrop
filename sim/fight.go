@@ -212,8 +212,8 @@ func (f *Fight) play(c Command) {
 	// Discarded last, so a card that draws can't shuffle itself back in.
 	f.Discard = append(f.Discard, id)
 
+	overexerted := f.WouldOverexert(id)
 	f.Exertion += id.Card().Cost
-	overexerted := f.Exertion >= BarSize
 	if overexerted {
 		f.Overexertion++
 		f.emit(Event{Kind: Overexerted, Amount: f.Overexertion})
@@ -285,6 +285,11 @@ func (f *Fight) enemyActs(e *Enemy) {
 	e.step = (e.step + 1) % len(e.kind().plan)
 }
 
+// WouldOverexert says whether playing a card now would fill the bar.
+func (f *Fight) WouldOverexert(id CardID) bool {
+	return f.Exertion+id.Card().Cost >= BarSize
+}
+
 // PlannedDamage is how hard an enemy will hit when you end your turn, including
 // what your Overexertion adds.
 func (f *Fight) PlannedDamage(e Enemy) int {
@@ -296,7 +301,7 @@ func (f *Fight) PlannedDamage(e Enemy) int {
 
 func (f *Fight) finish(o Outcome) {
 	f.Outcome = o
-	f.emit(Event{Kind: FightEnded})
+	f.emit(Event{Kind: FightEnded, Name: string(o), Amount: f.Round})
 }
 
 // The helpers below are the only way cards change the fight.

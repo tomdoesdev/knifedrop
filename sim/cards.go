@@ -55,8 +55,8 @@ var cards = map[CardID]Card{
 		Play: func(f *Fight, _ Square) { f.draw(1) }},
 	Lunge: {Name: "Lunge", Text: "5 damage", Cost: 2, Targeted: true,
 		Play: func(f *Fight, t Square) { f.damage(t, 5) }},
-	Fumble: {Name: "Fumble", Text: "stays in your hand until cleared: discard attacks costing 3 or more"},
-	Daze:   {Name: "Daze", Text: "clear it by discarding one other card"},
+	Fumble: {Name: "Fumble", Text: "stuck in your hand. Clear it with attacks costing 3+"},
+	Daze:   {Name: "Daze", Text: "clear it with any card you could play"},
 }
 
 // The cards each piece of gear puts in your deck.

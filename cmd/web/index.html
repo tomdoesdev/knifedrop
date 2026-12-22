@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Knifedrop</title>
+<style>
+  :root {
+    --bg: #0b1f20; --panel: #0f2a2b; --line: #2c5553; --dim: #7fa39d; --text: #c3d9d3;
+    --gold: #e0c84f; --red: #ee6a45; --blue: #77bfcf; --green: #6cc36f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+  main { max-width: 1080px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 300px; }
+  header, #hand, #actions { grid-column: 1 / -1; }
+  header { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; }
+  header .right { margin-left: auto; color: var(--dim); }
+  button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); padding: 6px 12px; cursor: pointer; }
+  button:hover:not(:disabled), button:focus-visible { border-color: var(--gold); outline: none; }
+  button:disabled { cursor: default; }
+  .health { color: var(--green); } .block { color: var(--blue); } .bad { color: var(--red); } .dim { color: var(--dim); }
+
+  #grid { display: grid; grid-template-columns: 3.5em repeat(3, 1fr); gap: 6px; }
+  #grid .row { color: var(--dim); align-self: center; }
+  .square { min-height: 104px; border: 1px dashed #1d3d3c; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; text-align: center; background: none; }
+  .square.enemy { border: 1px solid var(--line); background: var(--panel); }
+  .square.enemy.target { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .glyph { font-size: 26px; line-height: 1.1; font-weight: bold; color: var(--gold); }
+
+  #you { margin-top: 16px; }
+  .bar { display: inline-flex; gap: 3px; vertical-align: middle; margin: 0 8px; }
+  .pip { width: 22px; height: 16px; border: 1px solid var(--line); }
+  .pip.full { background: var(--gold); border-color: var(--gold); }
+  .pip.blocked { background: repeating-linear-gradient(45deg, var(--dim) 0 3px, transparent 3px 6px); }
+  .pip.preview { background: #7d7234; border-color: var(--gold); }
+  .pip.over { background: var(--red); border-color: var(--red); }
+
+  #log { border: 1px solid var(--line); background: var(--panel); padding: 8px 12px; height: 400px; overflow-y: auto; }
+  #log p { margin: 0 0 4px; } #log p.round { color: var(--dim); margin-top: 10px; }
+
+  #hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; min-height: 150px; }
+  .card { text-align: left; padding: 10px; min-height: 140px; display: flex; flex-direction: column; gap: 6px; }
+  .card .top { display: flex; justify-content: space-between; font-weight: bold; }
+  .card .cost { color: var(--gold); }
+  .card .foot { margin-top: auto; }
+  .card.negative { border-color: #7a3b2b; } .card.negative .top { color: var(--red); }
+  .card.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .card.giving { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+  .card:disabled { opacity: .55; }
+  #actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  #actions .piles { margin-left: auto; color: var(--dim); display: flex; gap: 16px; }
+  @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } #log { height: 180px; } }
+</style>
+<main>
+  <header>
+    <strong>KNIFEDROP</strong><span id="round"></span>
+    <span class="right" id="seed"></span>
+    <button id="again">Same fight again</button><button id="new">New fight</button>
+  </header>
+  <section>
+    <div id="grid"></div>
+    <div id="you"></div>
+  </section>
+  <div id="log" aria-label="What happened"></div>
+  <div id="actions">
+    <button id="end">End turn</button>
+    <button id="clear" hidden>Clear it</button>
+    <button id="cancel" hidden>Cancel</button>
+    <span id="message" role="status"></span>
+    <span class="piles" id="piles"></span>
+  </div>
+  <div id="hand"></div>
+</main>
+<script>
+// This page only draws what the server sends. It works out no rules.
+const $ = id => document.getElementById(id)
+let fight            // the last view from the server
+let selected = null  // the hand position of the card being aimed or cleared
+let giving = []      // hand positions given up to clear the selected card
+let error = ''
+let busy = false
+
+function el(tag, cls, ...children) {
+  const e = document.createElement(tag)
+  if (cls) e.className = cls
+  e.append(...children)
+  return e
+}
+
+async function ask(method, path, body) {
+  if (busy) return
+  busy = true
+  error = ''
+  try {
+    const r = await fetch(path, { method, body: body && JSON.stringify(body) })
+    const answer = await r.json()
+    if (r.ok) { fight = answer; deselect() } else { error = answer.error }
+  } catch {
+    error = 'The game has stopped. Start it again with: mise run web'
+  }
+  busy = false
+  if (fight) draw(); else $('message').textContent = error
+}
+const send = line => ask('POST', '/command', line)
+
+function deselect() { selected = null; giving = [] }
+
+function clickCard(i) {
+  const card = fight.hand[i]
+  error = ''
+  if (selected === i) deselect()
+  else if (selected !== null && fight.hand[selected].negative) {
+    giving = giving.includes(i) ? giving.filter(g => g !== i) : [...giving, i]
+  } else if (card.negative || card.targeted) { deselect(); selected = i }
+  else return send({ play: card.id })
+  draw()
+}
+
+function clickEnemy(at) {
+  if (selected !== null && fight.hand[selected].targets.includes(at)) send({ play: fight.hand[selected].id, at })
+}
+
+function draw() {
+  const over = fight.outcome !== 'ongoing'
+  const card = selected === null ? null : fight.hand[selected]
+
+  $('round').textContent = `Round ${fight.round}`
+  $('seed').textContent = `Seed ${fight.seed}`
+  $('seed').title = `Saved to ${fight.file}`
+
+  const squares = []
+  for (const [row, label] of [[3, 'back'], [2, 'middle'], [1, 'front']]) {
+    squares.push(el('div', 'row', label))
+    for (const col of 'abc') squares.push(drawSquare(col + row, card))
+  }
+  $('grid').replaceChildren(...squares)
+
+  drawYou(card)
+
+  $('log').replaceChildren(...fight.log.map(t => el('p', /^Round/.test(t) ? 'round' : '', t)))
+  $('log').scrollTop = $('log').scrollHeight
+
+  const message = $('message')
+  message.className = ''
+  if (error) { message.textContent = error[0].toUpperCase() + error.slice(1) + '.'; message.className = 'bad' }
+  else if (fight.outcome === 'won') { message.textContent = `You won with ${fight.health} health left.`; message.className = 'health' }
+  else if (over) { message.textContent = 'You died.'; message.className = 'bad' }
+  else if (fight.winded) message.textContent = "You're catching your breath. All you can do is end your turn."
+  else if (card?.negative) message.textContent = `Choose what to discard to clear ${card.name}, then press Clear it.`
+  else if (card) message.textContent = `Choose an enemy for ${card.name}.`
+  else message.textContent = 'Choose a card, or end your turn.'
+
+  $('hand').replaceChildren(...fight.hand.map(drawCard))
+  $('end').disabled = over
+  $('clear').hidden = !card?.negative
+  $('cancel').hidden = !card
+  $('piles').replaceChildren(pile('Draw', fight.draw), pile('Discard', fight.discard), pile('Graveyard', fight.graveyard))
+}
+
+function drawSquare(at, card) {
+  const enemy = fight.enemies.find(e => e.at === at)
+  if (!enemy) return el('div', 'square')
+  const b = el('button', 'square enemy',
+    el('span', 'glyph', enemy.name[0]),
+    el('span', '', enemy.name),
+    el('span', 'health', `${enemy.health}/${enemy.maxHealth}`),
+    el('span', 'bad', `hits for ${enemy.damage}${enemy.daze ? ' + Daze' : ''}`))
+  if (card?.targets.includes(at)) b.classList.add('target')
+  b.onclick = () => clickEnemy(at)
+  return b
+}
+
+// Shows the bar, and what a card would add to it.
+function drawYou(card) {
+  const cost = card && !card.negative ? card.cost : 0
+  const pips = []
+  for (let i = 0; i < fight.barSize; i++) {
+    let cls = 'pip'
+    if (i < fight.blocked) cls += ' blocked'
+    else if (i < fight.exertion) cls += ' full'
+    else if (i < fight.exertion + cost) cls += card.overexerts ? ' over' : ' preview'
+    pips.push(el('span', cls))
+  }
+  const line = el('div', '', el('strong', '', '@ You  '),
+    el('span', 'health', `Health ${fight.health}/${fight.maxHealth}  `), el('span', 'block', `Block ${fight.block}`))
+  line.style.whiteSpace = 'pre'
+  const bar = el('div', '', 'Exertion', el('span', 'bar', ...pips), `${fight.exertion}/${fight.barSize}`)
+  if (cost) bar.append(el('span', card.overexerts ? 'bad' : 'dim', ` +${cost}${card.overexerts ? ' overexerts you' : ''}`))
+  $('you').replaceChildren(line, bar)
+  if (fight.overexertion) $('you').append(el('div', 'bad', `Overexertion ${fight.overexertion}: enemies hit harder`))
+}
+
+function drawCard(card, i) {
+  const b = el('button', 'card',
+    el('span', 'top', el('span', '', card.name), el('span', 'cost', card.negative ? '' : String(card.cost))),
+    el('span', '', card.text))
+  if (card.overexerts) b.append(el('span', 'foot bad', 'overexerts you'))
+  if (card.negative) b.classList.add('negative')
+  if (selected === i) b.classList.add('selected')
+  if (giving.includes(i)) b.classList.add('giving')
+  b.disabled = fight.outcome !== 'ongoing' || fight.winded
+  b.onclick = () => clickCard(i)
+  b.onmouseenter = b.onfocus = () => { if (selected === null) drawYou(card) }
+  b.onmouseleave = b.onblur = () => drawYou(selected === null ? null : fight.hand[selected])
+  return b
+}
+
+function pile(name, cards) {
+  const s = el('span', '', `${name} ${cards.length}`)
+  s.title = cards.join(', ') || 'empty'
+  return s
+}
+
+$('end').onclick = () => send({ end: true })
+$('clear').onclick = () => send({ clear: fight.hand[selected].id, discard: giving.map(i => fight.hand[i].id) })
+$('cancel').onclick = () => { deselect(); error = ''; draw() }
+$('new').onclick = () => ask('POST', '/fight')
+$('again').onclick = () => ask('POST', '/fight?again=1')
+ask('GET', '/fight')
+</script>
+</html>

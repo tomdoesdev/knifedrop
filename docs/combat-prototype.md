@@ -55,7 +55,7 @@ Then `mise trust`, `mise install`, and `mise run play`.
 | Folder | What's in it |
 |---|---|
 | `sim/` | All the rules. Imports nothing about screens or input |
-| `headless/`, `cmd/headless/` | Runs fights from files and checks how they went. See "Headless first" in [Tech](tech.md) |
+| `headless/`, `cmd/headless/` | Runs fights from files and checks how they went, and saves the ones you play. See "Headless first" in [Tech](tech.md) |
 | `scenarios/` | The fights we use as tests |
 | `cmd/text/` | The terminal version, for trying things by hand until the web page works |
 | `cmd/web/` | A simple web page for playing with the mouse |
@@ -283,7 +283,7 @@ Each step ends with something you can play or check. Don't start the next one un
 |---|---|---|
 | **1. One fight** (built) | Git, mise, the card piles, playing cards, block, one Skeleton, the terminal version, and the headless runner | You can win or lose against a Skeleton |
 | **2. Exertion** (built) | The bar, overexerting, winded turns, enemy damage going up, and clearing Fumble and Daze | Headless fights cover every rule about the bar |
-| **3. The page** | The fight so far on a simple web page, with cards you can hover over and click | You can play a whole fight with the mouse, and going all out feels powerful and risky |
+| **3. The page** (built) | The fight so far on a simple web page, with cards you can hover over and click | You can play a whole fight with the mouse, and going all out feels powerful and risky |
 | **4. Rows** | The grid, reach costs, push and drag, all four enemies, and their plans | Who you attack first is a real question |
 | **5. Items** | The satchel, item cards, belt, Rummage, dropping, weight, and applying items to gear | You sometimes choose an item over a card |
 | **6. The run** | Five fights, resting, Fatigue, attention, the idol, and both adventurers | You can play a whole run, and someone else can play without help |

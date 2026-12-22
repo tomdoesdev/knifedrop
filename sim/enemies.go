@@ -57,5 +57,7 @@ func (e *Enemy) SetStep(n int) error {
 
 func (e Enemy) Name() string { return e.kind().name }
 
+func (e Enemy) MaxHealth() int { return e.kind().health }
+
 // Next is what the enemy will do when you end your turn.
 func (e Enemy) Next() Move { return e.kind().plan[e.step] }

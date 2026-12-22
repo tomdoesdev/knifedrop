@@ -91,7 +91,7 @@ card {
 
 ## Tools [Decided]
 
-The project uses **mise** to pin the Go version and run everyday tasks, such as playing, testing, and running the bot. The setup is in the [combat prototype](combat-prototype.md) plan.
+The project uses **mise** to pin the Go version and run everyday tasks, such as playing, testing, and running the bot. If we ever need JavaScript tooling, use **Bun** instead of Node.js. The prototype's web page is plain HTML and JavaScript, so it needs neither. The setup is in the [combat prototype](combat-prototype.md) plan.
 
 ## Tech stack options [Open]
 

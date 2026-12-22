@@ -161,7 +161,7 @@ func step(f *sim.Fight, l Line) (*sim.Fight, error) {
 }
 
 func command(f *sim.Fight, l Line) error {
-	c, err := l.command(f)
+	c, err := l.Command(f)
 	if err == nil {
 		_, err = f.Apply(c)
 	}
@@ -176,7 +176,8 @@ func command(f *sim.Fight, l Line) error {
 	return nil
 }
 
-func (l Line) command(f *sim.Fight) (sim.Command, error) {
+// Command finds what a line means in this fight. It doesn't check if it's allowed.
+func (l Line) Command(f *sim.Fight) (sim.Command, error) {
 	if l.End {
 		return sim.Command{Kind: sim.EndTurn}, nil
 	}
