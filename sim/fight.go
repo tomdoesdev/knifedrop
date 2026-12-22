@@ -265,7 +265,7 @@ func (f *Fight) canClear(c Command) error {
 			return ErrBadDiscard
 		}
 		card := f.Hand[i].Card()
-		if id == Fumble && (!card.Targeted || card.Item()) { // every gear card you aim is an attack
+		if id == Fumble && !card.attack() {
 			return ErrFumbleCost
 		}
 		attacks += card.Cost
@@ -524,14 +524,14 @@ func (f *Fight) finish(o Outcome) {
 	f.emit(Event{Kind: FightEnded, Name: string(o), Amount: f.Round})
 }
 
-// The helpers below are the only way cards change the fight.
-// They'll become the list of actions Lua cards can use.
+// The helpers below are the only way cards change the fight. Scripts get to use
+// some of them, listed in content.go.
 
 func (f *Fight) gainBlock(n int) {
 	f.Block += n
 	f.emit(Event{Kind: BlockGained, Amount: n})
-	if f.Applied[f.acting] == Bandage {
-		f.heal(bandageHealing)
+	if on := f.applied(f.acting).onBlock; on != nil {
+		on(f)
 	}
 }
 

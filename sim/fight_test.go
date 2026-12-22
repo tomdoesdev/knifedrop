@@ -88,7 +88,7 @@ func TestRandomFights(t *testing.T) {
 
 func TestIllegalCommandsChangeNothing(t *testing.T) {
 	f := skeletonFight(1)
-	f.Hand = []CardID{Slash, Fumble}
+	f.Hand = []CardID{"slash", Fumble}
 	won := skeletonFight(1)
 	won.Outcome = Won
 	for _, tc := range []struct {
@@ -127,10 +127,10 @@ func TestItemsCostNoExertion(t *testing.T) {
 	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck, Enemies: Encounters[0].Enemies})
 	f.Exertion = BarSize - 1
 	archer := Square{0, 2}
-	if got := f.Cost(Knife, archer); got != 0 || f.WouldOverexert(Knife, archer) {
+	if got := f.Cost("knife", archer); got != 0 || f.WouldOverexert("knife", archer) {
 		t.Errorf("a knife past a Skeleton costs %d", got)
 	}
-	if got := f.Cost(Slash, archer); got != 3 {
+	if got := f.Cost("slash", archer); got != 3 {
 		t.Errorf("a Slash past a Skeleton costs %d, want 3", got)
 	}
 }

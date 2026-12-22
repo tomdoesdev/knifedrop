@@ -14,7 +14,7 @@ Everything here is a prototype choice, not a design decision. If a rule feels wr
 | Two adventurers, two weapons, two offhands | Growth, retiring, risen adventurers, techniques, spare gear |
 | Exertion, Overexertion, and Fatigue | Fleeing, surprise attacks, hidden plans |
 | The satchel, belt, item cards, Rummage, and dropping | Rearranging the belt, items with several charges |
-| Oil and bandages applied to gear | Lua cards, sound, animation, saving |
+| Oil and bandages applied to gear | Sound, animation, saving |
 | A simple attention bar | Attention levels, events, and bells |
 
 ## Setup
@@ -61,7 +61,7 @@ Then `mise trust`, `mise install`, and `mise run play`.
 | `cmd/web/` | A simple web page for playing with the mouse |
 | `bot/`, `cmd/bot/` | Plays many runs and prints a report |
 
-The only dependency is Go's standard library.
+The only dependency is gopher-lua, which runs the [content](content.md).
 
 **Why a web page:** the browser already handles text, hovering, and clicking, so we can spend the time on the rules. It's only for the prototype, and doesn't decide anything about the real game's engine.
 
@@ -112,7 +112,7 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 - **Piles hold card IDs, not cards.** The definitions live in one table, so the state is plain data that's easy to print, compare, and save later.
 - **All randomness comes from one seeded source per fight:** `rand.New(rand.NewPCG(seed, 0))` from `math/rand/v2`. Never use the global random functions, and never let the order of a Go map affect the rules.
 - **Each fight's seed comes from the run's seed and the fight's number,** so a fight is the same however the last one went.
-- **Cards are plain Go functions for now.** They only change the fight through a few helpers, such as `damage`, `gainBlock`, `push`, and `drag`. Those helpers become the list of actions Lua gets later.
+- **Cards, gear, and items are Lua files,** covered in [Content in Lua](content.md). They only change the fight through a few helpers, such as `damage`, `gainBlock`, `push`, and `drag`.
 - **Every fight you play is saved to a file** the headless runner can read, so any bug or great moment can be replayed or turned into a test.
 - **Sort a pile before shuffling it,** so the result depends on which cards are in it, not their order. Otherwise, playing one of two identical cards would change later draws.
 

@@ -1,6 +1,6 @@
 # Tech
 
-*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers the code's structure, testing, Lua cards, and the choice of engine.*
+*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers the code's structure, testing, and the choice of engine.*
 
 ## Architecture [Direction]
 
@@ -74,30 +74,11 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
 
 New commands and new things to check are added here as each system is built.
 
-### Cards in Lua [Direction]
+### Content in Lua [Decided]
 
-Cards and abilities are written as small Lua scripts, run inside the Go program with gopher-lua. It's written in Go, so the game can still ship as one file.
+Cards, items, abilities, and enemies are Lua files, run inside the Go program with gopher-lua. It's written in Go, so the game still ships as one file. **Lua describes the content, and Go owns the rules.**
 
-An example of how a card might look:
-
-```lua
-card {
-  id = "torch_swing",
-  name = "Torch Swing",
-  exertion = 2,
-  loud = true,
-  long_reach = false,
-  play = function(game, target)
-    game:damage(target, 4)
-    game:ignite(target, 2)
-  end,
-}
-```
-
-- **Lua describes cards, and Go owns the rules.** Scripts ask the game to do things, such as `damage` or `ignite`, and never change the game's state directly. Every change then produces an event and can be tested.
-- **Limit what scripts can do.** Don't give them access to files, the system, the clock, or Lua's own random numbers.
-- **Saves store plain data,** such as card names and numbers, never anything living inside Lua.
-- **[Idea]** Start with a few cards in plain Go to learn which actions cards need, then add Lua once those settle.
+[Content in Lua](content.md) has the format, the limits on scripts, and what's been moved so far.
 
 ## Tools [Decided]
 

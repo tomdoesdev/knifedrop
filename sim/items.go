@@ -2,7 +2,6 @@ package sim
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 )
 
@@ -11,8 +10,6 @@ const (
 	ComfortableLoad = 16 // weight you can carry before pips get blocked
 	weightPerPip    = 2
 	rummageNoise    = 2 // and that much more each time you repeat it in a turn
-	oilDamage       = 2
-	bandageHealing  = 1
 	longFight       = 5 // every round after this one is noisy
 )
 
@@ -36,9 +33,13 @@ const (
 // that aren't applied to gear.
 func (f *Fight) ApplyTo(id CardID) []Slot {
 	var slots []Slot
-	for _, s := range id.Card().AppliesTo {
+	item := id.Card()
+	for _, s := range item.AppliesTo {
 		// A bandage needs something that blocks, so it's no use on a torch.
-		useful := func(id CardID) bool { c := id.Card(); return c.Slot == s && (s == Weapon || c.Blocks) }
+		useful := func(id CardID) bool {
+			c := id.Card()
+			return c.Slot == s && (item.GearBonus > 0 && c.attack() || item.onBlock != nil && c.Blocks)
+		}
 		if slices.ContainsFunc(slices.Concat(f.Hand, f.Draw, f.Discard), useful) {
 			slots = append(slots, s)
 		}
@@ -235,6 +236,9 @@ func (f *Fight) applyToGear(id CardID) {
 	f.emit(Event{Kind: ItemApplied, Name: id.Card().Name, Text: string(f.using)})
 }
 
+// applied is the item on a piece of gear, or an empty one that does nothing.
+func (f *Fight) applied(s Slot) Card { return cards[f.Applied[s]] }
+
 // drag moves an enemy to the front of its column, swapping it with anyone there.
 func (f *Fight) drag(from Square) {
 	i, to := f.enemyAt(from), Square{from.Col, 0}
@@ -255,46 +259,7 @@ func (f *Fight) blind(target Square) {
 
 // Prototype equipment. All names and numbers are examples.
 var (
-	StartingSatchel = []CardID{Potion, Potion, Oil, Bandage, Waterskin, Knife, Hook, Bomb}
-	StartingBelt    = []CardID{Potion, Fireball, FlashPowder}
+	StartingSatchel = []CardID{Potion, Potion, "oil", "bandage", "waterskin", "knife", "hook", "bomb"}
+	StartingBelt    = []CardID{Potion, "fireball", "flash_powder"}
 	StartingRations = []CardID{Ration, Ration, Ration}
 )
-
-const (
-	Potion      CardID = "potion"
-	Oil         CardID = "oil"
-	Bandage     CardID = "bandage"
-	Waterskin   CardID = "waterskin"
-	Knife       CardID = "knife"
-	Hook        CardID = "hook"
-	Bomb        CardID = "bomb"
-	Fireball    CardID = "fireball"
-	FlashPowder CardID = "flash_powder"
-	Ration      CardID = "ration"
-	Idol        CardID = "idol"
-)
-
-var items = map[CardID]Card{
-	Potion: {Name: "Potion", Text: "heal 12", Noise: 1, Weight: 1,
-		Play: func(f *Fight, _ Square) { f.heal(12) }},
-	Oil: {Name: "Oil", Text: fmt.Sprintf("apply to your weapon: its attacks do %d more damage", oilDamage), Noise: 1, Weight: 1,
-		AppliesTo: []Slot{Weapon},
-		Play:      func(f *Fight, _ Square) { f.applyToGear(Oil) }},
-	Bandage: {Name: "Bandage", Text: fmt.Sprintf("apply to your shield or armour: its block cards also heal %d", bandageHealing), Noise: 1, Weight: 1,
-		AppliesTo: []Slot{Offhand, Armour},
-		Play:      func(f *Fight, _ Square) { f.applyToGear(Bandage) }},
-	Waterskin: {Name: "Waterskin", Text: "lower your exertion by 4", Noise: 1, Weight: 1,
-		Play: func(f *Fight, _ Square) { f.calm(4) }},
-	Knife: {Name: "Throwing Knife", Text: "6 damage to any enemy", Weight: 1, Targeted: true,
-		Play: func(f *Fight, t Square) { f.damage(t, 6) }},
-	Hook: {Name: "Grappling Hook", Text: "drag an enemy to the front, reusable", Weight: 1, Targeted: true, Reusable: true,
-		Play: func(f *Fight, t Square) { f.drag(t) }},
-	Bomb: {Name: "Bomb", Text: "9 damage to a row", Noise: 3, Weight: 1, Targeted: true,
-		Play: func(f *Fight, t Square) { f.damageRow(t.Row, 9) }},
-	Fireball: {Name: "Scroll of Fireball", Text: "9 damage to a row", Weight: 1, Targeted: true,
-		Play: func(f *Fight, t Square) { f.damageRow(t.Row, 9) }},
-	FlashPowder: {Name: "Flash Powder", Text: "an enemy loses its next action", Weight: 1, Targeted: true,
-		Play: func(f *Fight, t Square) { f.blind(t) }},
-	Ration: {Name: "Ration", Text: "eat it when you rest", Weight: 1},
-	Idol:   {Name: "Golden idol", Text: "heavy, and worth a fortune", Weight: 10},
-}

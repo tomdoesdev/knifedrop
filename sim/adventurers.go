@@ -46,7 +46,7 @@ var Adventurers = []Adventurer{
 		Passive:     "Five belt slots instead of three",
 		AbilityName: "Light fingers",
 		Ability:     "From next turn, the next item you take is silent and goes straight to your hand",
-		Belt:        slices.Concat(StartingBelt, []CardID{Potion, Knife}),
+		Belt:        slices.Concat(StartingBelt, []CardID{Potion, "knife"}),
 		// It waits a turn because this takes your quick action. An item taken now
 		// couldn't be used before your hand is discarded.
 		use: func(f *Fight) { f.nimbleFrom = f.Round + 1 }},
@@ -89,15 +89,12 @@ func (f *Fight) Nimble() bool { return f.nimbleFrom > 0 && f.Round >= f.nimbleFr
 // AttackBonus is the extra damage a card would do now, on top of its own.
 func (f *Fight) AttackBonus(id CardID) int {
 	card := id.Card()
-	if !card.Targeted || card.Item() { // every gear card you aim is an attack
+	if !card.attack() {
 		return 0
 	}
-	n := 0
+	n := f.applied(card.Slot).GearBonus
 	if f.Adventurer.Adventurer().weary {
 		n += f.Exertion / pipsPerWearyDamage // blocked pips count as full
-	}
-	if f.Applied[card.Slot] == Oil {
-		n += oilDamage
 	}
 	return n
 }

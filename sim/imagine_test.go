@@ -8,7 +8,7 @@ import (
 // You know about an item you put on top of your draw pile, but nothing else.
 func TestImagineOnlyKnowsWhatYouDo(t *testing.T) {
 	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: slices.Concat(StartingDeck, StartingDeck),
-		Satchel: []CardID{Bomb}, Enemies: Encounters[0].Enemies})
+		Satchel: []CardID{"bomb"}, Enemies: Encounters[0].Enemies})
 	sameOrder := func() (same int) {
 		for seed := range uint64(20) {
 			if slices.Equal(f.Imagine(seed).Draw, f.Draw) {
@@ -19,7 +19,7 @@ func TestImagineOnlyKnowsWhatYouDo(t *testing.T) {
 	}
 	mustApply(t, f, Command{Kind: TakeItem})
 	for seed := range uint64(20) {
-		if draw := f.Imagine(seed).Draw; draw[len(draw)-1] != Bomb {
+		if draw := f.Imagine(seed).Draw; draw[len(draw)-1] != "bomb" {
 			t.Fatal("it forgot the item on top of the draw pile")
 		}
 	}

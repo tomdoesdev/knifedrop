@@ -52,7 +52,8 @@ Every system should serve at least one of these. If it doesn't, question it.
 | [Adventurers](docs/adventurers.md) | Who you play as, passives and abilities, growing stronger, retiring, and fighting your own corpse | Everything |
 | [First prototype](docs/prototype.md) | What to build first, and what it needs to prove | |
 | [Combat prototype](docs/combat-prototype.md) | The technical plan for the first playable fights: exact rules, content, and build order | |
-| [Tech](docs/tech.md) | Code structure, testing, Lua cards, and the choice of engine | |
+| [Tech](docs/tech.md) | Code structure, testing, and the choice of engine | |
+| [Content in Lua](docs/content.md) | How to write cards and items, the limits on scripts, and the plan for moving the rest | |
 
 ## The main systems in a sentence
 
