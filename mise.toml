@@ -1,0 +1,14 @@
+[tools]
+go = "1.27.4"
+
+[tasks.play]
+description = "Play the prototype in the terminal"
+run = "go run ./cmd/text"
+
+[tasks.test]
+description = "Run all the tests"
+run = "go test ./..."
+
+[tasks.check]
+description = "Vet and test before calling anything done"
+run = ["go vet ./...", "go test ./..."]

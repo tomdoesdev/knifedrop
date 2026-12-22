@@ -1,6 +1,6 @@
 # Knifedrop
 
-A 2D roguelite dungeon crawler where your gear is your deck. The project is in the design stage, and there's no code yet.
+A 2D roguelite dungeon crawler where your gear is your deck. The design comes first. The only code is a combat prototype, on the `combat-prototype` branch.
 
 ## Finding your way around
 
@@ -21,3 +21,10 @@ A 2D roguelite dungeon crawler where your gear is your deck. The project is in t
 - When a rule changes, update every document that mentions it, and the index summary if it's affected.
 - When an open question is answered, remove it from that document's list.
 - Delete replaced designs instead of keeping them for reference.
+
+## Working on the prototype
+
+- Follow `docs/combat-prototype.md`. It has the exact rules, content, and build order. **Step 1 is built.**
+- Keep prototype code on the `combat-prototype` branch, not `main`.
+- `sim/` holds all the rules, and never prints, reads input, or uses unseeded randomness. `cmd/text/` is the terminal version.
+- Run `mise run play` to play, and `mise run check` before calling anything done.
