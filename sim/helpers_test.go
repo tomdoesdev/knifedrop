@@ -46,6 +46,7 @@ func withContent(t *testing.T, text string) *library {
 	both := content{
 		cards: maps.Clone(real.cards), enemies: maps.Clone(real.enemies), auras: maps.Clone(real.auras), gear: slices.Clone(real.gear),
 		effects: slices.Concat(real.effects, lib.effects), adventurers: slices.Concat(real.adventurers, lib.adventurers),
+		dungeons: slices.Concat(real.dungeons, lib.dungeons),
 	}
 	maps.Copy(both.cards, lib.cards)
 	maps.Copy(both.enemies, lib.enemies)

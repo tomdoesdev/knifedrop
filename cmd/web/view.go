@@ -44,6 +44,7 @@ type view struct {
 	Baggage      []itemView          `json:"baggage"`
 	Applied      map[sim.Slot]string `json:"applied"`
 
+	Place       *placeView     `json:"place"` // nothing, unless you're in a dungeon
 	Fight       int            `json:"fight"` // which one you're on, from 1
 	FightCount  int            `json:"fightCount"`
 	Between     bool           `json:"between"`
@@ -118,6 +119,7 @@ type itemView struct {
 	Text   string     `json:"text"`
 	Noise  int        `json:"noise"`
 	Weight int        `json:"weight"`
+	Drops  bool       `json:"drops"` // you could drop it now
 }
 
 type targetView struct {
@@ -131,11 +133,12 @@ type targetView struct {
 func (s *server) view() view {
 	r := s.session.Run
 	f := r.Fight
+	exploring := r.Dungeon != nil && f.Outcome == sim.Won // even once you've left
 	v := view{
 		Seed: s.session.Seed, File: s.session.File, Log: append([]string{}, s.log...),
 		Choice: s.session.Choice, options: allOptions(), CanContinue: s.canContinue(),
 
-		Fight: r.Number, FightCount: r.Fights(), Between: r.Between(), Camp: s.camp(),
+		Fight: r.Number, FightCount: r.Fights(), Between: r.Between() || exploring, Camp: s.camp(), Place: placeOf(r),
 		Over:   f.Outcome != sim.Ongoing || r.Outcome != sim.Ongoing || s.session.Crashed != nil,
 		Ending: ending(r), Won: r.Outcome == sim.Won,
 
@@ -148,13 +151,17 @@ func (s *server) view() view {
 		CanRummage: f.Check(sim.Command{Kind: sim.Rummage}) == nil, RummageNoise: f.RummageNoise(),
 		Enemies: []enemyView{}, Hand: []cardView{}, Belt: []cardView{}, Applied: map[sim.Slot]string{},
 	}
-	if r.Number < r.Fights() {
+	if r.FightsLeft() {
 		v.Ambush = r.NextAmbush()
 	}
 	for i, card := range r.Belt {
 		v.Belt = append(v.Belt, s.card(card, sim.Command{Kind: sim.UseBelt, Index: i}))
 	}
-	if r.Between() {
+	for i, item := range v.Baggage {
+		drop, putDown := sim.Command{Kind: sim.DropItem, Item: item.ID}, sim.Command{Kind: sim.PutDown, Item: item.ID}
+		v.Baggage[i].Drops = r.Check(drop) == nil || r.Check(putDown) == nil
+	}
+	if v.Between {
 		v.showPacked(r)
 	} else {
 		s.showFight(&v)
@@ -167,7 +174,7 @@ func (s *server) view() view {
 func (v *view) showPacked(r *sim.Run) {
 	v.Satchel = itemViews(r.Pack)
 	v.Draw, v.Discard, v.Graveyard = []string{}, []string{}, []string{}
-	v.Blocked = min(sim.PipsFor(r.Weight()), sim.MaxBlocked)
+	v.Blocked = pips(r.Weight())
 	v.Exertion = v.Blocked
 }
 
@@ -201,6 +208,9 @@ func allOptions() options {
 		o.Fights = append(o.Fights, option{i + 1, describe(e)})
 	}
 	o.Fights = append(o.Fights, option{headless.PracticeFight(), describe(sim.Practice())})
+	for i, k := range sim.Dungeons() {
+		o.Fights = append(o.Fights, option{headless.PracticeFight() + i + 1, "Explore: " + k.Name})
+	}
 	return o
 }
 
@@ -238,6 +248,10 @@ func (s *server) camp() []campChoice {
 	for _, c := range r.Legal() {
 		choice := campChoice{Line: headless.Record(r.Fight, c)}
 		switch c.Kind {
+		case sim.GoTo, sim.PutDown:
+			continue // those are on the map, and next to what you're carrying
+		case sim.BashDoor, sim.PickUp, sim.Leave:
+			choice.Name, choice.Note = exploreChoice(r, c)
 		case sim.EatToHeal:
 			choice.Name = fmt.Sprintf("Eat a ration to heal %d", min(sim.RationHealing, r.MaxHealth()-r.Health))
 			choice.Note = rest
@@ -248,7 +262,7 @@ func (s *server) camp() []campChoice {
 			weight := sim.Idol.Kind().Weight
 			choice.Name = "Take the golden idol"
 			choice.Note = fmt.Sprintf("Weighs %d, so %d of your exertion bar would be blocked. Get it out for a better win",
-				weight, min(sim.PipsFor(r.Weight()+weight), sim.MaxBlocked))
+				weight, pips(r.Weight()+weight))
 		case sim.NextFight:
 			choice.Name = fmt.Sprintf("Go on to fight %d of %d", r.Number+1, r.Fights())
 			choice.Note = fmt.Sprintf("Adds %d attention", sim.FightNoise)
@@ -266,7 +280,7 @@ func ending(r *sim.Run) string {
 	switch {
 	case r.Outcome == sim.Ongoing:
 		return ""
-	case r.Outcome == sim.Won && r.Fights() == 1:
+	case r.Outcome == sim.Won && r.OneFight():
 		return fmt.Sprintf("You won with %d health left.", r.Health)
 	case r.Outcome == sim.Won && r.HasIdol():
 		return fmt.Sprintf("You got out with the golden idol, and %d health left. A great run!", r.Health)
@@ -276,6 +290,8 @@ func ending(r *sim.Run) string {
 		return "The whole dungeon heard you, and the Keeper came."
 	case r.Fight.Outcome == sim.Won:
 		return "You won the fight, but died of exhaustion."
+	case r.Dungeon != nil:
+		return fmt.Sprintf("You died in the %s.", strings.ToLower(r.Dungeon.Room().Name))
 	}
 	return fmt.Sprintf("You died in fight %d of %d.", r.Number, r.Fights())
 }
@@ -327,7 +343,7 @@ func auraViews(auras []sim.AuraOn) []auraView {
 func itemViews(pile []sim.Card) []itemView {
 	return list(pile, func(item sim.Card) itemView {
 		card := item.Kind()
-		return itemView{item.ID, card.Name, card.Text, card.Noise, card.Weight}
+		return itemView{ID: item.ID, Name: card.Name, Text: card.Text, Noise: card.Noise, Weight: card.Weight}
 	})
 }
 

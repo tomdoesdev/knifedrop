@@ -35,7 +35,16 @@ func TestScenarios(t *testing.T) {
 func TestMistakesAreCaught(t *testing.T) {
 	const setup = `{"setup":{"seed":1,"hand":["slash","fumble"],"enemies":[{"id":"skeleton","at":"a1"}]}}` + "\n"
 	const run = `{"run":{"seed":1,"fights":[[{"id":"skeleton","at":"a1"}]]}}` + "\n"
+	const rooms = `{"run":{"seed":1,"dungeon":{"start":"a","rooms":[{"id":"a","at":"a1","exit":true,"items":["potion"]},{"id":"b","at":"a2"}],"doors":[{"from":"a","to":"b","needs":"opens_iron"}]}}}` + "\n"
 	for _, tc := range []struct{ file, want string }{
+		{rooms + `{"expect":{"run":{"room":"b","ways":{"b":"open"},"floor":[]}}}`, "room: got a, want b\nfloor: got [potion], want []\nways: got map[b:locked], want map[b:open]"},
+		{rooms + `{"go":"c","fails":"no way there"}`, "there's no room called"},
+		{run + `{"expect":{"run":{"room":"b"}}}`, "isn't in a dungeon"},
+		{`{"run":{"seed":1,"idol_after":1,"dungeon":{"start":"a","rooms":[]}}}`, "can't have fights or idol_after"},
+		{`{"run":{"seed":1,"dungeon":{"start":"a","rooms":[]}}}`, `no room called "a" to start in`},
+		{`{"run":{"seed":1,"dungeon":{"start":"a","rooms":[{"id":"a","at":"a1","exit":true,"items":["slash"]}]}}}`, `"slash" is a card, not an item`},
+		{`{"run":{"seed":1,"dungeon":{"start":"a","rooms":[{"id":"a","at":"a1","exit":true,"enemies":[{"id":"bat","at":"a1"}]}]}}}`, `a: there's no enemy called "bat"`},
+		{`{"run":{"seed":1,"dungeon":{"start":"a","rooms":[{"id":"a","at":"a1","exit":true}],"doors":[{"from":"a","to":"a","needs":"luck"}]}}}`, `no effect called "luck"`},
 		{``, "no setup"},
 		{`{"end":true}`, "setup has to come first"},
 		{`{"expect":{"health":50}}`, "setup has to come first"},

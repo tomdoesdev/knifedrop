@@ -2,7 +2,7 @@
 
 *Part of the [Knifedrop design](../DESIGN.md). Cards, items, abilities, and enemies are moving out of the Go code and into files that are quick to read and change. This is how to write them, and the plan for the rest.*
 
-**Goal:** adding or changing a card, item, ability, or enemy means editing a Lua file, and never the rules. Everything except the fights themselves works this way now.
+**Goal:** adding or changing a card, item, ability, or enemy means editing a Lua file, and never the rules. Everything except the five fights in a row works this way now, including the test dungeon.
 
 ## The approach
 
@@ -229,6 +229,34 @@ item { id = "seers_gem", name = "Seer's gem", baggage = true, while_carried = "t
 ```
 
 The aura can't run out or be used up.
+
+## Dungeons
+
+A dungeon is a list of rooms, and the doors between them. The prototype has one, in `dungeons.lua`. **[Example]**
+
+```lua
+dungeon {
+  id = "cellars", name = "The old cellars", start = "stairs",
+  rooms = {
+    { id = "stairs", name = "Stairs", at = "b1", exit = true, text = "...", hint = "a little daylight" },
+    { id = "vault",  name = "Vault",  at = "b2", text = "...", hint = "something gold",
+      enemies = { { id = "ogre", at = "b1" } }, items = { "idol" } },
+  },
+  doors = { { from = "stairs", to = "vault", needs = "true_sight", hidden = true } },
+}
+```
+
+| Part | What it does |
+|---|---|
+| `at` | Where the room is on a 3 by 3 map, written like the squares in a fight |
+| `text`, `hint` | What you see inside, and what you notice from next door |
+| `exit` | You can leave from here. Every dungeon needs one |
+| `enemies`, `items` | Who's waiting, and what's lying there. Both can be left out |
+| `needs` | The **effect** that gets you through a door. Never an item, so anything that gives the effect will do |
+| `hidden` | Without the effect, you can't tell there's a door at all. Otherwise, it's plainly locked |
+
+- **Doors work both ways,** and join rooms that are side by side.
+- **Mention hidden doors in the room's `text`.** Otherwise nothing hints that they're there.
 
 ## Two kinds of script
 

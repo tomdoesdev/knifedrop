@@ -25,3 +25,4 @@ effect {
 
 effect { id = "wet",        name = "Wet",        text = "can't burn", marker = true }
 effect { id = "true_sight", name = "True sight", text = "you see through illusions", marker = true }
+effect { id = "opens_iron", name = "Opens iron", text = "you can open iron doors", marker = true }

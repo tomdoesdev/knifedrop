@@ -52,6 +52,10 @@ type ExpectRun struct {
 	Baggage   []sim.CardID `json:"baggage,omitempty"`
 
 	Auras map[sim.AuraID]int `json:"auras,omitempty"` // all of yours, in a fight or not
+
+	Room  sim.RoomID            `json:"room,omitempty"`
+	Ways  map[sim.RoomID]string `json:"ways,omitempty"`  // everywhere you can see to go, and whether it's "open" or "locked"
+	Floor []sim.CardID          `json:"floor,omitempty"` // what's lying in this room
 }
 
 type ExpectEnemy struct {
@@ -174,4 +178,23 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	m.pile("packed belt", r.Belt, want.Belt)
 	m.pile("packed baggage", r.Baggage, want.Baggage)
 	m.auras("your auras in the run", r.Auras(), want.Auras)
+	if want.Room == "" && want.Ways == nil && want.Floor == nil {
+		return
+	}
+	if r.Dungeon == nil {
+		*m = append(*m, errors.New("this run isn't in a dungeon"))
+		return
+	}
+	same(m, "room", r.Dungeon.Here, unlessEmpty(want.Room))
+	m.pile("floor", r.Dungeon.Room().Items, want.Floor)
+	ways := map[sim.RoomID]string{}
+	for _, w := range r.Ways() {
+		ways[w.Room.ID] = "open"
+		if w.Locked {
+			ways[w.Room.ID] = "locked"
+		}
+	}
+	if want.Ways != nil && !maps.Equal(ways, want.Ways) {
+		m.add("ways", ways, want.Ways)
+	}
 }

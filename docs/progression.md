@@ -59,7 +59,7 @@ Power feels good, but if it's all you get, later runs are just the same run with
 
 **We don't try to stop players from replaying fights.** This is a single-player game. Players who don't want to cheese it won't, and players who do are playing the way they enjoy. It isn't worth adding rules to police it.
 
-**[Idea]** The game could also save when you quit while exploring, so you don't lose progress made since the last fight.
+**[Idea]** The game could also save while you explore, so you don't lose progress made since the last fight. The prototype does this after every step.
 
 ## Open questions [Open]
 

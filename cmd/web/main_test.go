@@ -264,3 +264,66 @@ func TestThePageKeepsItsPromises(t *testing.T) {
 		t.Errorf("only checked %d promises", kept)
 	}
 }
+
+// The page only knows what you'd know. A fake wall can't be in what it's sent.
+func TestExploringOnThePage(t *testing.T) {
+	s := &server{dir: t.TempDir()}
+	if err := s.start(1, headless.Choice{Fight: 7, Adventurer: "marta", Weapon: "hammer", Offhand: "shield"}); err != nil {
+		t.Fatal(err)
+	}
+	do := func(line string) view {
+		t.Helper()
+		w := httptest.NewRecorder()
+		s.handler().ServeHTTP(w, httptest.NewRequest("POST", "/command", strings.NewReader(line)))
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s: %s", line, w.Body)
+		}
+		if body := strings.ToLower(w.Body.String()); !s.session.Run.Has("true_sight") && (strings.Contains(body, "vault") || strings.Contains(body, "something gold")) {
+			t.Errorf("%s: it gives away what's behind the wall: %s", line, body)
+		}
+		return s.view()
+	}
+	find := func(v view, name string) campChoice {
+		t.Helper()
+		i := slices.IndexFunc(v.Camp, func(c campChoice) bool { return c.Name == name })
+		if i < 0 {
+			t.Fatalf("there's no %q in %+v", name, v.Camp)
+		}
+		return v.Camp[i]
+	}
+	v := s.view()
+	if v.Place == nil || len(v.Place.Rooms) != 2 || v.Place.Name != "Stairs" || v.Ending != "" {
+		t.Fatalf("unexpected start: %+v", v)
+	}
+	find(v, "Leave the dungeon")
+	v = do(`{"go":"hall"}`)
+	if c := find(v, "Bash down the door to the north"); !strings.Contains(c.Note, "Adds 5 attention") {
+		t.Errorf("the door doesn't say what it costs: %q", c.Note)
+	}
+	do(`{"bash":"storeroom"}`)
+	if v = do(`{"go":"storeroom"}`); len(v.Place.Rooms) != 5 {
+		t.Errorf("want five rooms on the map: %+v", v.Place.Rooms)
+	}
+	if v = do(`{"drop":"ration"}`); len(v.Baggage) != 2 || !v.Baggage[0].Drops {
+		t.Errorf("want two rations left, which can be dropped: %+v", v.Baggage)
+	}
+	for i := range s.session.Run.Dungeon.Rooms { // a shortcut to the gem
+		room := &s.session.Run.Dungeon.Rooms[i]
+		room.Items = append(room.Items, sim.Card{ID: "seers_gem", Num: 999 + i})
+	}
+	v = do(`{"take":"seers_gem"}`)
+	if n := len(v.Place.Rooms); n != 6 || !strings.Contains(v.Place.Rooms[5].Note, "isn't really there") || v.Place.Rooms[5].Line == nil {
+		t.Errorf("want to see through the wall: %+v", v.Place.Rooms)
+	}
+	if v = do(`{"go":"vault"}`); v.Between || v.Enemies[0].Name != "Ogre" {
+		t.Errorf("want a fight with the Ogre: %+v", v.Enemies)
+	}
+
+	// Once you've left, it shows what you got out with, not the last fight.
+	if err := s.start(1, headless.Choice{Fight: 7, Adventurer: "marta", Weapon: "hammer", Offhand: "shield"}); err != nil {
+		t.Fatal(err)
+	}
+	if v = do(`{"leave":true}`); !v.Won || !v.Between || v.Place == nil || len(v.Hand) != 0 || len(v.Satchel) != len(sim.StartingSatchel) || len(v.Camp) != 0 {
+		t.Errorf("unexpected ending: %+v", v)
+	}
+}

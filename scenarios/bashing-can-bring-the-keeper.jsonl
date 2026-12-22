@@ -1,0 +1,4 @@
+{"note": "Bashing down a door can be the noise that ends your run."}
+{"run": {"seed": 1, "attention": 95, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "dungeon": {"start": "hall", "rooms": [{"id": "hall", "at": "b1", "exit": true, "items": ["iron_key"]}, {"id": "cell", "at": "b2"}], "doors": [{"from": "hall", "to": "cell", "needs": "opens_iron"}]}}}
+{"bash": "cell", "expect": {"run": {"outcome": "lost", "attention": 100}}}
+{"go": "cell", "fails": "the run is over"}

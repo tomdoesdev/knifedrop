@@ -59,7 +59,7 @@ func Start(dir string, seed uint64, choice Choice) (*Session, error) {
 		return nil, err
 	}
 	s.Choice = choice
-	if len(setup.Fights) > 1 {
+	if len(setup.Fights) > 1 || setup.Dungeon != nil {
 		s.saves = filepath.Join(dir, saveFile)
 	}
 	return s, s.save()
@@ -123,6 +123,7 @@ func (s *Session) Do(c sim.Command) (events []sim.Event, err error) {
 			events, err = nil, s.Crashed
 		}
 	}()
+	fight := s.Run.Fight
 	events, err = s.Run.Apply(c)
 	if err != nil {
 		return nil, err
@@ -132,7 +133,7 @@ func (s *Session) Do(c sim.Command) (events []sim.Event, err error) {
 			return events, fmt.Errorf("recording the run: %w", err)
 		}
 	}
-	if s.Run.Outcome != sim.Ongoing || s.Run.Between() || c.Kind == sim.NextFight {
+	if s.Run.Outcome != sim.Ongoing || s.Run.Between() || s.Run.Fight != fight {
 		return events, s.save()
 	}
 	return events, nil
@@ -146,7 +147,7 @@ func ending(r *sim.Run) *Expect {
 	}}
 }
 
-// save happens at the start and end of every fight, and as you rest. Once the
+// save happens at the start and end of every fight, and as you rest or explore. Once the
 // run is over, there's nothing left to go back to.
 func (s *Session) save() error {
 	if s.saves == "" {

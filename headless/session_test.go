@@ -119,6 +119,29 @@ func TestCarryingOn(t *testing.T) {
 	}
 }
 
+// Every step of exploring is saved, so quitting never costs you any of it.
+func TestCarryingOnExploring(t *testing.T) {
+	dir := t.TempDir()
+	s := start(t, dir, 7, Choice{Fight: PracticeFight() + 1, Adventurer: "marta", Weapon: "rusty_sword", Offhand: "shield"})
+	for _, c := range []sim.Command{{Kind: sim.GoTo, Room: "hall"}, {Kind: sim.PickUp, Item: "ration"}, {Kind: sim.BashDoor, Room: "storeroom"}, {Kind: sim.GoTo, Room: "guardroom"}} {
+		if _, err := s.Do(c); err != nil {
+			t.Fatal(err)
+		}
+		again, err := Continue(dir)
+		if err != nil {
+			t.Fatalf("after %+v: %v", c, err)
+		}
+		// As JSON, because an empty room's list of items can come back as nil.
+		was, _ := json.Marshal(s.Run.Dungeon)
+		now, _ := json.Marshal(again.Run.Dungeon)
+		if a, b := again.Run, s.Run; !bytes.Equal(was, now) || a.Between() != b.Between() || a.Attention != b.Attention || len(a.Baggage) != len(b.Baggage) {
+			t.Errorf("after %+v: came back to %s, want %s", c, now, was)
+		}
+		again.Close()
+	}
+	s.Close()
+}
+
 func TestSavesThatCannotBeRead(t *testing.T) {
 	dir := t.TempDir()
 	start(t, dir, 7, wholeRun).Close()

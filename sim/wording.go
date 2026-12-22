@@ -64,7 +64,18 @@ func (e Event) String() string {
 		return fmt.Sprintf("You use %s.", e.Name)
 	case ItemSnatched:
 		return fmt.Sprintf("You take the %s without a sound. It's in your hand.", e.Name)
+	case RoomEntered:
+		return fmt.Sprintf("You enter the %s.", strings.ToLower(e.Name))
+	case DoorBashed:
+		return "You bash the door down. Everyone heard that."
+	case ItemPickedUp:
+		return fmt.Sprintf("You pick up the %s.", e.Name)
+	case ItemPutDown:
+		return fmt.Sprintf("You put down the %s.", e.Name)
 	case FightStarted:
+		if e.Text != "" {
+			return "You're not alone here."
+		}
 		return fmt.Sprintf("Fight %d.", e.Amount)
 	case Ambushed:
 		return fmt.Sprintf("The noise has drawn a %s, at %s.", e.Name, e.Target)
@@ -85,6 +96,9 @@ func (e Event) String() string {
 	case RunEnded:
 		if e.Name == string(Won) {
 			return "You made it out."
+		}
+		if e.Text != "" {
+			return fmt.Sprintf("Your run ends in the %s.", strings.ToLower(e.Text))
 		}
 		return fmt.Sprintf("Your run ends in fight %d.", e.Amount)
 	case PlayedAgain:

@@ -32,6 +32,7 @@ type content struct {
 	enemies     map[EnemyID]enemyKind
 	auras       map[AuraID]Aura
 	effects     []Effect // which is also the order they happen in
+	dungeons    []DungeonKind
 }
 
 // loaded is the content the game is using. It never changes while you play, but
@@ -188,6 +189,7 @@ func (in *interpreter) addDefinitions() {
 	define("gear", unique(), func(d *definition) { in.gear = append(in.gear, readGear(d)) })
 	define("adventurer", unique(), func(d *definition) { in.adventurers = append(in.adventurers, in.readAdventurer(d)) })
 	define("enemy", unique(), func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) })
+	define("dungeon", unique(), func(d *definition) { in.dungeons = append(in.dungeons, readDungeon(d)) })
 }
 
 // addGlobals adds the little else that a file or script can use.
@@ -254,6 +256,11 @@ func (in *interpreter) check() error {
 			if m.Card != "" && !in.cards[m.Card].Negative() {
 				return wrong(called("enemy", string(id)), ", step %d: there's no negative card called %q", i+1, m.Card)
 			}
+		}
+	}
+	for _, k := range in.dungeons {
+		if err := in.checkDungeon(k); err != nil {
+			return wrong(called("dungeon", k.ID), ", %v", err)
 		}
 	}
 	return nil

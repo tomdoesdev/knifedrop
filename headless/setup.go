@@ -33,8 +33,9 @@ type RunSetup struct {
 	Bringing
 	Fatigue   int            `json:"fatigue,omitempty"`
 	Gear      []GearSetup    `json:"gear,omitempty"`
-	Fights    [][]EnemySetup `json:"fights"`
+	Fights    [][]EnemySetup `json:"fights,omitempty"`
 	IdolAfter int            `json:"idol_after,omitempty"` // which fight you find the idol after
+	Dungeon   *DungeonSetup  `json:"dungeon,omitempty"`    // instead of fights
 
 	Content string `json:"content,omitempty"` // the sim.ContentVersion it was recorded with
 }
@@ -74,6 +75,24 @@ func setHealth(s *sim.Setup, most int) error {
 type GearSetup struct {
 	ID    string       `json:"id"`
 	Cards []sim.CardID `json:"cards,omitempty"` // its usual ones, if left out
+}
+
+// DungeonSetup is somewhere to explore.
+type DungeonSetup struct {
+	Start sim.RoomID  `json:"start"`
+	Rooms []RoomSetup `json:"rooms"`
+	Doors []sim.Door  `json:"doors,omitempty"`
+}
+
+type RoomSetup struct {
+	ID      sim.RoomID   `json:"id"`
+	Name    string       `json:"name,omitempty"` // its id, if left out
+	Text    string       `json:"text,omitempty"`
+	Hint    string       `json:"hint,omitempty"`
+	At      sim.Square   `json:"at"`
+	Exit    bool         `json:"exit,omitempty"`
+	Items   []sim.CardID `json:"items,omitempty"`
+	Enemies []EnemySetup `json:"enemies,omitempty"`
 }
 
 type EnemySetup struct {
@@ -139,8 +158,11 @@ func StartFight(s Setup) (*sim.Fight, error) {
 
 // StartRun starts a run, and says what happened as the first fight began.
 func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
-	if len(s.Fights) == 0 {
-		return nil, nil, errors.New("the run needs at least one fight")
+	switch {
+	case s.Dungeon != nil && (s.Fights != nil || s.IdolAfter != 0):
+		return nil, nil, errors.New("a run in a dungeon can't have fights or idol_after, because they're in the rooms")
+	case s.Dungeon == nil && len(s.Fights) == 0:
+		return nil, nil, errors.New("the run needs at least one fight, or a dungeon")
 	}
 	you, err := s.setup()
 	if err != nil {
@@ -164,14 +186,16 @@ func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
 	}
 	setup := sim.RunSetup{Setup: you, IdolAfter: s.IdolAfter}
 	for n, fight := range s.Fights {
-		if slices.ContainsFunc(fight, func(e EnemySetup) bool { return e.Auras != nil }) {
-			return nil, nil, errors.New("auras only work in a setup, not a run")
-		}
-		enemies, err := place(fight)
+		enemies, err := placeInRun(fight)
 		if err != nil {
 			return nil, nil, fmt.Errorf("fight %d: %w", n+1, err)
 		}
 		setup.Fights = append(setup.Fights, enemies)
+	}
+	if s.Dungeon != nil {
+		if setup.Dungeon, err = s.Dungeon.build(); err != nil {
+			return nil, nil, err
+		}
 	}
 	r, events := sim.NewRun(s.Seed, setup)
 	return r, events, nil
@@ -202,6 +226,45 @@ func wear(gear []GearSetup) ([]sim.GearKind, error) {
 		worn = append(worn, kind)
 	}
 	return worn, nil
+}
+
+// build checks that a dungeon makes sense, and passes it on to the rules.
+func (s DungeonSetup) build() (*sim.DungeonKind, error) {
+	k := &sim.DungeonKind{Start: s.Start, Doors: s.Doors}
+	for _, room := range s.Rooms {
+		if err := known(room.Items); err != nil {
+			return nil, fmt.Errorf("%s: %w", room.ID, err)
+		}
+		for _, id := range room.Items {
+			if !id.Kind().Item() {
+				return nil, fmt.Errorf("%s: %q is a card, not an item", room.ID, id)
+			}
+		}
+		var enemies []sim.Enemy
+		if room.Enemies != nil {
+			var err error
+			if enemies, err = placeInRun(room.Enemies); err != nil {
+				return nil, fmt.Errorf("%s: %w", room.ID, err)
+			}
+		}
+		k.Rooms = append(k.Rooms, sim.RoomKind{
+			ID: room.ID, Name: cmp.Or(room.Name, string(room.ID)), Text: room.Text, Hint: room.Hint,
+			At: room.At, Exit: room.Exit, Items: room.Items, Enemies: enemies,
+		})
+	}
+	for _, d := range s.Doors {
+		if d.Needs != "" && !d.Needs.Known() {
+			return nil, fmt.Errorf("there's no effect called %q", d.Needs)
+		}
+	}
+	return k, k.Check()
+}
+
+func placeInRun(setup []EnemySetup) ([]sim.Enemy, error) {
+	if slices.ContainsFunc(setup, func(e EnemySetup) bool { return e.Auras != nil }) {
+		return nil, errors.New("auras only work in a setup, not a run")
+	}
+	return place(setup)
 }
 
 func place(setup []EnemySetup) ([]sim.Enemy, error) {

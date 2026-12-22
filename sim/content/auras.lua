@@ -12,7 +12,10 @@ aura { id = "off_balance", name = "Off balance", spent_by = "hit",       effects
 -- These aren't in any of the five fights yet.
 
 aura { id = "fused",      name = "Fused",      lasts = 2, effects = { explosive = 12 } }
-aura { id = "true_sight", name = "True sight", effects = { true_sight = true } }
+
+-- These come from something you carry, and are what doors look for.
+aura { id = "true_sight", name = "True-sighted",        effects = { true_sight = true } }
+aura { id = "iron_key",   name = "Holding an iron key", effects = { opens_iron = true } }
 
 -- These outlast the fight, so the dungeon can ask about them too.
 aura { id = "clear_eyed", name = "Clear-eyed", ends = "rest", effects = { true_sight = true } }

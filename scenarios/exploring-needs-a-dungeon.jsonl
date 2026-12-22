@@ -1,0 +1,5 @@
+{"note": "A run of fights in a row has nowhere to explore."}
+{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "step": 1, "health": 6}], [{"id": "skeleton", "at": "a1", "step": 1, "health": 6}]]}}
+{"play": "slash"}
+{"go": "hall", "fails": "aren't exploring"}
+{"leave": true, "fails": "aren't exploring"}

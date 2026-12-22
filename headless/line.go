@@ -2,6 +2,7 @@ package headless
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,13 +25,16 @@ type Line struct {
 	Clear   sim.CardID   `json:"clear,omitempty"`
 	Discard []sim.CardID `json:"discard,omitempty"` // the cards given up to clear one
 	End     bool         `json:"end,omitempty"`
-	Take    sim.CardID   `json:"take,omitempty"` // from the satchel, or the idol between fights
+	Take    sim.CardID   `json:"take,omitempty"` // from the satchel, the room you're in, or the idol between fights
 	Belt    sim.CardID   `json:"belt,omitempty"`
 	Drop    sim.CardID   `json:"drop,omitempty"`
 	Rummage bool         `json:"rummage,omitempty"`
 	Ability bool         `json:"ability,omitempty"`
 	Eat     string       `json:"eat,omitempty"`   // a ration, to "heal" or for "fatigue"
 	Next    bool         `json:"next,omitempty"`  // go to the next fight
+	Go      sim.RoomID   `json:"go,omitempty"`    // to a room next to this one
+	Bash    sim.RoomID   `json:"bash,omitempty"`  // the door to a room next to this one
+	Leave   bool         `json:"leave,omitempty"` // the dungeon
 	On      sim.Slot     `json:"on,omitempty"`    // the gear to apply an item to, if there's a choice
 	Fails   string       `json:"fails,omitempty"` // the command must be refused, for this reason
 	Expect  *Expect      `json:"expect,omitempty"`
@@ -70,7 +74,7 @@ func (l Line) isCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
 	return count(l.Play != "", l.Clear != "", l.Take != "", l.Belt != "", l.Drop != "",
-		l.Rummage, l.Ability, l.End, l.Eat != "", l.Next, l.Reload)
+		l.Rummage, l.Ability, l.End, l.Eat != "", l.Next, l.Go != "", l.Bash != "", l.Leave, l.Reload)
 }
 
 func count(set ...bool) int {
@@ -86,7 +90,24 @@ func count(set ...bool) int {
 // Command finds what a line means right now. It doesn't check if it's allowed.
 func (l Line) Command(r *sim.Run) (sim.Command, error) {
 	f := r.Fight
+	if room := cmp.Or(l.Go, l.Bash); room != "" && r.Dungeon != nil && !r.Dungeon.HasRoom(room) {
+		return sim.Command{}, fmt.Errorf("there's no room called %q", room)
+	}
+	if id := cmp.Or(l.Take, l.Drop); id != "" && !id.Known() {
+		return sim.Command{}, fmt.Errorf("there's nothing called %q", id)
+	}
+	exploring := r.Dungeon != nil && r.Between()
 	switch {
+	case l.Go != "":
+		return sim.Command{Kind: sim.GoTo, Room: l.Go}, nil
+	case l.Bash != "":
+		return sim.Command{Kind: sim.BashDoor, Room: l.Bash}, nil
+	case l.Leave:
+		return sim.Command{Kind: sim.Leave}, nil
+	case exploring && l.Take != "":
+		return sim.Command{Kind: sim.PickUp, Item: l.Take}, nil
+	case exploring && l.Drop != "":
+		return sim.Command{Kind: sim.PutDown, Item: l.Drop}, nil
 	case l.Next:
 		return sim.Command{Kind: sim.NextFight}, nil
 	case l.Eat == "heal":
@@ -108,9 +129,6 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 	case l.Rummage:
 		return sim.Command{Kind: sim.Rummage}, nil
 	case l.Drop != "":
-		if !l.Drop.Known() {
-			return sim.Command{}, fmt.Errorf("there's nothing called %q", l.Drop)
-		}
 		return sim.Command{Kind: sim.DropItem, Item: l.Drop}, nil
 	case l.Take != "":
 		found, err := find("satchel", f.Satchel, l.Take)
@@ -174,6 +192,16 @@ func Record(f *sim.Fight, c sim.Command) Line {
 	switch c.Kind {
 	case sim.NextFight:
 		return Line{Next: true}
+	case sim.GoTo:
+		return Line{Go: c.Room}
+	case sim.BashDoor:
+		return Line{Bash: c.Room}
+	case sim.PickUp:
+		return Line{Take: c.Item}
+	case sim.PutDown:
+		return Line{Drop: c.Item}
+	case sim.Leave:
+		return Line{Leave: true}
 	case sim.EatToHeal:
 		return Line{Eat: "heal"}
 	case sim.EatForFatigue:

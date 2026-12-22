@@ -93,6 +93,13 @@ const (
 	EatForFatigue
 	TakeIdol
 	NextFight
+
+	// And these are for exploring a dungeon.
+	GoTo
+	BashDoor
+	PickUp
+	PutDown
+	Leave
 )
 
 type Command struct {
@@ -101,7 +108,8 @@ type Command struct {
 	Target  Square // where it's aimed, if the card needs a target
 	Discard []int  // which cards in your hand you give up to clear a card
 	On      Slot   // which gear to apply an item to
-	Item    CardID // what to drop
+	Item    CardID // what to drop, or pick up
+	Room    RoomID // where to go, or which door to bash
 }
 
 var (
@@ -231,7 +239,7 @@ func (f *Fight) Check(c Command) error {
 		return f.canUseAbility()
 	case EndTurn:
 		return nil
-	case EatToHeal, EatForFatigue, TakeIdol, NextFight:
+	case EatToHeal, EatForFatigue, TakeIdol, NextFight, GoTo, BashDoor, PickUp, PutDown, Leave:
 		return ErrInFight
 	}
 	return fmt.Errorf("unknown command %d", c.Kind)

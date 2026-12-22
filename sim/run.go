@@ -26,11 +26,14 @@ var (
 	ErrNoIdol     = errors.New("there's no idol here")
 )
 
-// Run is several fights in a row, with a chance to rest between them.
+// Run is several fights, with a chance to rest between them. They're either in a
+// row, or waiting in the rooms of a dungeon.
 type Run struct {
 	*Person // you, shared with the fight
 
-	Number  int // which fight you're on, from 1
+	Dungeon *Dungeon // nil if the fights are in a row
+
+	Number  int // which fight you're on, or were last in, from 1
 	Fight   *Fight
 	Outcome Outcome
 
@@ -50,16 +53,28 @@ type Run struct {
 type RunSetup struct {
 	Setup
 	Fights    [][]Enemy
-	IdolAfter int // which fight the idol is found after, or 0 for never
+	IdolAfter int          // which fight the idol is found after, or 0 for never
+	Dungeon   *DungeonKind // instead of Fights and IdolAfter
 }
 
-// NewRun starts the first fight. The same seed, setup, and commands always give
+// NewRun starts the first fight, or puts you in the first room. The same seed, setup, and commands always give
 // the same run.
 func NewRun(seed uint64, s RunSetup) (*Run, []Event) {
 	s.MaxHealth = cmp.Or(s.MaxHealth, StartingHealth)
 	r := &Run{Person: newPerson(s.Setup), Outcome: Ongoing, seed: seed, fights: s.Fights, idolAfter: s.IdolAfter}
-	r.nextFight()
+	if s.Dungeon != nil {
+		r.Fight = noFight(r.Person)
+		r.enterDungeon(*s.Dungeon)
+	} else {
+		r.beginFight(1)
+	}
 	return r, r.takeEvents()
+}
+
+// noFight stands in for the last fight when there wasn't one. All that matters
+// is that you won it.
+func noFight(you *Person) *Fight {
+	return &Fight{Person: you, Outcome: Won, Applied: map[Slot]CardID{}}
 }
 
 // SingleFight wraps a fight that's already set up, as a run with nothing after it.
@@ -67,7 +82,8 @@ func SingleFight(f *Fight) *Run {
 	return &Run{Person: f.Person, Number: 1, Fight: f, Outcome: Ongoing}
 }
 
-// Between says whether you've won a fight and haven't started the next one.
+// Between says whether you're free to rest or move on, because you aren't in a
+// fight.
 func (r *Run) Between() bool { return r.Outcome == Ongoing && r.Fight.Outcome == Won }
 
 // Fights is how many there are in the whole run.
@@ -79,7 +95,7 @@ func (r *Run) NextAmbush() int { return r.Attention/LevelSize - r.answered }
 
 // Auras lists what you have, in a fight or between them.
 func (r *Run) Auras() []AuraOn {
-	if r.Between() {
+	if r.Fight.Outcome == Won { // it's given everything back
 		return r.outsideAuras()
 	}
 	return r.Fight.Auras(You)
@@ -117,7 +133,9 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		r.Baggage = append(r.Baggage, idol)
 		r.emit(Event{Kind: IdolTaken, Card: idol})
 	case NextFight:
-		r.nextFight()
+		r.beginFight(r.Number + 1)
+	case GoTo, BashDoor, PickUp, PutDown, Leave:
+		r.explore(c)
 	default:
 		events, err := r.Fight.Apply(c)
 		if err != nil {
@@ -126,6 +144,7 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		r.events = append(r.events, events...)
 		r.catchUp()
 	}
+	r.notice()
 	return r.takeEvents(), nil
 }
 
@@ -150,6 +169,10 @@ func (r *Run) Check(c Command) error {
 		return ErrNoFatigue
 	case c.Kind == TakeIdol && !r.IdolHere:
 		return ErrNoIdol
+	case c.Kind == NextFight && r.Dungeon != nil:
+		return ErrChooseRoom
+	case c.Kind >= GoTo:
+		return r.checkExploring(c)
 	}
 	return nil
 }
@@ -160,6 +183,7 @@ func (r *Run) Legal() []Command {
 		return r.Fight.Legal()
 	}
 	between := []Command{{Kind: EatToHeal}, {Kind: EatForFatigue}, {Kind: TakeIdol}, {Kind: NextFight}}
+	between = append(r.exploring(), between...)
 	return slices.DeleteFunc(between, func(c Command) bool { return r.Check(c) != nil })
 }
 
@@ -186,11 +210,12 @@ func (r *Run) eat(why CommandKind) {
 	r.checkHunt()
 }
 
-func (r *Run) nextFight() {
+// beginFight starts one of the run's fights, counting from 1.
+func (r *Run) beginFight(n int) {
 	r.before = r.snapshot()
-	r.Number++
+	r.Number = n
 	r.Rested, r.IdolHere = false, false
-	r.emit(Event{Kind: FightStarted, Amount: r.Number})
+	r.emit(Event{Kind: FightStarted, Amount: r.Number, Text: r.roomName()})
 
 	enemies := slices.Clone(r.fights[r.Number-1])
 	r.Ambush = 0
@@ -238,10 +263,13 @@ func (r *Run) catchUp() {
 		r.emit(cardEvent(ItemFound, found))
 	}
 	r.tire()
+	if r.Dungeon != nil {
+		r.Dungeon.room(r.Dungeon.Here).Fight = 0
+	}
 	switch {
 	case r.Fatigue >= deadlyFatigue:
 		r.finish(Lost)
-	case r.Number >= r.Fights():
+	case r.Dungeon == nil && r.Number >= r.Fights():
 		r.finish(Won)
 	default:
 		if r.Number == r.idolAfter && !r.HasIdol() {
@@ -276,10 +304,20 @@ func (r *Run) checkHunt() {
 
 func (r *Run) finish(o Outcome) {
 	r.Outcome = o
-	if r.Fights() == 1 {
+	if r.OneFight() {
 		return // the fight has already said how it went
 	}
-	r.emit(Event{Kind: RunEnded, Name: string(o), Amount: r.Number})
+	r.emit(Event{Kind: RunEnded, Name: string(o), Amount: r.Number, Text: r.roomName()})
+}
+
+// OneFight says whether a single fight is all there is.
+func (r *Run) OneFight() bool { return r.Dungeon == nil && r.Fights() == 1 }
+
+func (r *Run) roomName() string {
+	if r.Dungeon == nil {
+		return ""
+	}
+	return r.Dungeon.Room().Name
 }
 
 func (r *Run) makeNoise(n int) {

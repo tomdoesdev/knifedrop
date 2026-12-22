@@ -1,0 +1,12 @@
+{"note": "Going into a room with enemies starts a fight, and you can't leave until it's over. They don't come back."}
+{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "dungeon": {"start": "hall", "rooms": [{"id": "hall", "at": "b1", "exit": true}, {"id": "den", "at": "b2", "enemies": [{"id": "skeleton", "at": "a1", "step": 1, "health": 6}], "items": ["potion"]}], "doors": [{"from": "hall", "to": "den"}]}}}
+{"expect": {"run": {"between": true, "room": "hall", "attention": 0}}}
+{"next": true, "fails": "choose where to go"}
+{"go": "den", "expect": {"round": 1, "enemies": [{"at": "a1", "health": 6}], "run": {"between": false, "room": "den", "attention": 3}}}
+{"go": "hall", "fails": "during a fight"}
+{"take": "potion", "fails": "isn't in your satchel"}
+{"play": "slash", "expect": {"run": {"between": true, "room": "den", "outcome": "ongoing", "floor": ["potion"]}}}
+{"take": "potion", "expect": {"run": {"satchel": ["potion"], "floor": []}}}
+{"take": "potion", "fails": "isn't in this room"}
+{"go": "hall"}
+{"go": "den", "expect": {"run": {"between": true, "attention": 3}}}

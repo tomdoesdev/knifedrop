@@ -17,7 +17,7 @@ var (
 	ErrSingleFight   = errors.New("a fight that was set up by hand can't be saved")
 )
 
-// Save is a run, as plain data. It's always between two fights: saving in the
+// Save is a run, as plain data. It's never in the middle of a fight: saving in the
 // middle of one gives you how things stood just before it, and since a fight is
 // the same every time, starting it again picks up from there.
 type Save struct {
@@ -26,7 +26,7 @@ type Save struct {
 
 	Seed     uint64 `json:"seed"`
 	Fight    int    `json:"fight"`    // the last one you finished
-	Fighting bool   `json:"fighting"` // you'd started the next one
+	Fighting bool   `json:"fighting"` // you'd started the next one, or the one in the room
 	You      Person `json:"you"`
 
 	Rested   bool `json:"rested,omitempty"`
@@ -35,6 +35,7 @@ type Save struct {
 
 	Fights    [][]savedEnemy `json:"fights"`
 	IdolAfter int            `json:"idol_after,omitempty"`
+	Dungeon   *Dungeon       `json:"dungeon,omitempty"`
 }
 
 type savedEnemy struct {
@@ -48,7 +49,7 @@ type savedEnemy struct {
 func (r *Run) snapshot() *Save {
 	s := &Save{
 		Version: saveVersion, Content: ContentVersion, Seed: r.seed, Fight: r.Number, You: *r.Person.clone(),
-		Rested: r.Rested, IdolHere: r.IdolHere, Answered: r.answered, IdolAfter: r.idolAfter,
+		Rested: r.Rested, IdolHere: r.IdolHere, Answered: r.answered, IdolAfter: r.idolAfter, Dungeon: r.Dungeon.clone(),
 	}
 	for _, fight := range r.fights {
 		var enemies []savedEnemy
@@ -67,7 +68,7 @@ func (r *Run) snapshot() *Save {
 // Save is everything needed to carry on later.
 func (r *Run) Save() (Save, error) {
 	switch {
-	case r.fights == nil:
+	case r.fights == nil && r.Dungeon == nil:
 		return Save{}, ErrSingleFight
 	case r.Outcome != Ongoing:
 		return Save{}, ErrNothingToSave
@@ -75,7 +76,7 @@ func (r *Run) Save() (Save, error) {
 		return *r.snapshot(), nil
 	}
 	s := *r.before
-	s.You = *s.You.clone()
+	s.You, s.Dungeon = *s.You.clone(), s.Dungeon.clone()
 	s.Fighting = true
 	return s, nil
 }
@@ -90,7 +91,7 @@ func (s Save) Continue() (*Run, []Event, error) {
 	r := &Run{
 		Person: you, Number: s.Fight, Outcome: Ongoing, Rested: s.Rested, IdolHere: s.IdolHere,
 		seed: s.Seed, answered: s.Answered, idolAfter: s.IdolAfter,
-		Fight: &Fight{Person: you, Outcome: Won, Applied: map[Slot]CardID{}}, // all that matters is that you won it
+		Fight: noFight(you), Dungeon: s.Dungeon.clone(),
 	}
 	for _, fight := range s.Fights {
 		var enemies []Enemy
@@ -106,8 +107,11 @@ func (s Save) Continue() (*Run, []Event, error) {
 		}
 		r.fights = append(r.fights, enemies)
 	}
-	if s.Fighting {
-		r.nextFight()
+	switch {
+	case s.Fighting && r.Dungeon != nil:
+		r.beginFight(r.Dungeon.Room().Fight)
+	case s.Fighting:
+		r.beginFight(r.Number + 1)
 	}
 	return r, r.takeEvents(), nil
 }
@@ -119,7 +123,11 @@ func (s Save) check() error {
 	if s.Version != saveVersion {
 		return fmt.Errorf("this save is version %d, but this game reads version %d", s.Version, saveVersion)
 	}
-	if s.Fight < 0 || s.Fight >= len(s.Fights) || s.Fight == 0 && !s.Fighting {
+	if s.Dungeon != nil {
+		if err := s.checkDungeon(); err != nil {
+			return err
+		}
+	} else if s.Fight < 0 || s.Fight >= len(s.Fights) || s.Fight == 0 && !s.Fighting {
 		return fmt.Errorf("this save is after fight %d of %d, which can't be right", s.Fight, len(s.Fights))
 	}
 	if who := s.You.Adventurer; who != "" && !who.Known() {
@@ -128,6 +136,11 @@ func (s Save) check() error {
 	cards := slices.Concat(s.You.Pack, s.You.Belt, s.You.Baggage)
 	for _, g := range s.You.Worn {
 		cards = append(cards, g.Cards...)
+	}
+	if s.Dungeon != nil {
+		for _, room := range s.Dungeon.Rooms {
+			cards = append(cards, room.Items...)
+		}
 	}
 	for _, c := range cards {
 		if !c.ID.Known() {
@@ -142,6 +155,30 @@ func (s Save) check() error {
 	for _, e := range slices.Concat(s.Fights...) {
 		if !e.ID.Known() {
 			return fmt.Errorf("this save needs an enemy called %q", e.ID)
+		}
+	}
+	return nil
+}
+
+func (s Save) checkDungeon() error {
+	d := s.Dungeon
+	if !d.HasRoom(d.Here) {
+		return fmt.Errorf("this save is in a room called %q, which doesn't exist", d.Here)
+	}
+	for _, room := range d.Rooms {
+		if room.Fight < 0 || room.Fight > len(s.Fights) {
+			return fmt.Errorf("this save has fight %d of %d in the %s, which can't be right", room.Fight, len(s.Fights), room.Name)
+		}
+	}
+	if s.Fighting && d.Room().Fight == 0 {
+		return fmt.Errorf("this save is in a fight, but there's nobody in the %s", d.Room().Name)
+	}
+	for _, door := range d.Doors {
+		if !d.HasRoom(door.From) || !d.HasRoom(door.To) {
+			return fmt.Errorf("this save has a door from %q to %q, and one of them doesn't exist", door.From, door.To)
+		}
+		if door.Needs != "" && !door.Needs.Known() {
+			return fmt.Errorf("this save needs an effect called %q", door.Needs)
 		}
 	}
 	return nil

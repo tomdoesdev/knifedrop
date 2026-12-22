@@ -1,0 +1,16 @@
+{"note": "Quit while exploring, and you come back to the same room, with every door and item as you left them. Quit in a fight, and it starts again."}
+{"run": {"seed": 1, "baggage": ["seers_gem"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "dungeon": {"start": "hall", "rooms": [{"id": "hall", "at": "b1", "exit": true, "items": ["iron_key", "potion"]}, {"id": "cell", "at": "b2", "enemies": [{"id": "skeleton", "at": "a1", "step": 1, "health": 12}]}, {"id": "nook", "at": "c1"}], "doors": [{"from": "hall", "to": "cell", "needs": "opens_iron"}, {"from": "hall", "to": "nook", "needs": "opens_iron"}]}}}
+{"take": "iron_key"}
+{"drop": "seers_gem"}
+{"go": "nook"}
+{"reload": true, "expect": {"run": {"room": "nook", "ways": {"hall": "open"}, "baggage": ["iron_key"], "auras": {"iron_key": 1}}}}
+{"go": "hall"}
+{"drop": "iron_key"}
+{"reload": true, "expect": {"run": {"room": "hall", "ways": {"nook": "open", "cell": "locked"}, "floor": ["seers_gem", "iron_key", "potion"], "auras": {}}}}
+{"take": "iron_key"}
+{"go": "cell"}
+{"play": "slash", "expect": {"enemies": [{"at": "a1", "health": 6}]}}
+{"reload": true, "expect": {"round": 1, "enemies": [{"at": "a1", "health": 12}], "run": {"room": "cell", "between": false, "attention": 3}}}
+{"play": "slash"}
+{"play": "slash", "expect": {"run": {"between": true}}}
+{"reload": true, "expect": {"run": {"room": "cell", "between": true, "ways": {"hall": "open"}}}}

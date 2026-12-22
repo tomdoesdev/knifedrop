@@ -11,7 +11,7 @@ const idolAfter = 2 // the fight you find the idol after, in a whole run
 
 // Choice is what you pick before a run.
 type Choice struct {
-	Fight      int              `json:"fight"` // 0 for the whole run, or one fight counting from 1. After the last is the practice one
+	Fight      int              `json:"fight"` // 0 for the whole run, or one fight counting from 1. After the last is the practice one, and then each dungeon
 	Adventurer sim.AdventurerID `json:"adventurer"`
 	Weapon     string           `json:"weapon"`
 	Offhand    string           `json:"offhand"`
@@ -26,7 +26,7 @@ func PracticeFight() int { return len(sim.Encounters()) + 1 }
 func (c Choice) Setup(seed uint64) (RunSetup, error) {
 	weapon, armed := sim.FindGear(c.Weapon)
 	offhand, held := sim.FindGear(c.Offhand)
-	if !armed || !held || weapon.Slot != sim.Weapon || offhand.Slot != sim.Offhand || !c.Adventurer.Known() || c.Fight < 0 || c.Fight > PracticeFight() {
+	if !armed || !held || weapon.Slot != sim.Weapon || offhand.Slot != sim.Offhand || !c.Adventurer.Known() || c.Fight < 0 || c.Fight > PracticeFight()+len(sim.Dungeons()) {
 		return RunSetup{}, fmt.Errorf("there's no such choice: %+v", c)
 	}
 	s := RunSetup{
@@ -43,6 +43,10 @@ func (c Choice) Setup(seed uint64) (RunSetup, error) {
 	if c.Idol {
 		s.Baggage = append(s.Baggage, sim.Idol)
 	}
+	if n := c.Fight - PracticeFight(); n > 0 {
+		s.Dungeon = writeOut(sim.Dungeons()[n-1])
+		return s, nil
+	}
 	encounters := sim.Encounters()
 	switch {
 	case c.Fight == PracticeFight():
@@ -53,11 +57,25 @@ func (c Choice) Setup(seed uint64) (RunSetup, error) {
 		s.IdolAfter = idolAfter
 	}
 	for _, encounter := range encounters {
-		var enemies []EnemySetup
-		for _, e := range encounter.Enemies {
-			enemies = append(enemies, EnemySetup{ID: e.ID, At: e.At})
-		}
-		s.Fights = append(s.Fights, enemies)
+		s.Fights = append(s.Fights, writeEnemies(encounter.Enemies))
 	}
 	return s, nil
+}
+
+func writeOut(k sim.DungeonKind) *DungeonSetup {
+	s := &DungeonSetup{Start: k.Start, Doors: k.Doors}
+	for _, r := range k.Rooms {
+		s.Rooms = append(s.Rooms, RoomSetup{
+			ID: r.ID, Name: r.Name, Text: r.Text, Hint: r.Hint, At: r.At, Exit: r.Exit, Items: r.Items, Enemies: writeEnemies(r.Enemies),
+		})
+	}
+	return s
+}
+
+func writeEnemies(enemies []sim.Enemy) []EnemySetup {
+	var written []EnemySetup
+	for _, e := range enemies {
+		written = append(written, EnemySetup{ID: e.ID, At: e.At})
+	}
+	return written
 }

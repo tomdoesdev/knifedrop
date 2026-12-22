@@ -96,19 +96,22 @@ All of these are **[Example]**, in `sim/content/auras.lua` and `sim/content/effe
 | Soaked | Puts out fire, and can't burn, for 2 turns | A flask of water | Auras that affect each other |
 | Fused | 12 damage when 2 turns are up | A fused bomb | Something that happens at the end |
 | Hexed | You take 1 more from each hit, until you rest | The Gravedigger | Something you carry into the next fight |
-| Clear-eyed | The same marker as True sight, until you rest | A draught of sight | Two ways to have the same effect |
-| True sight | A marker for seeing through illusions | A Seer's gem, while you carry it | Something true because of what's in your pack |
+| Clear-eyed | The same marker as True-sighted, until you rest | A draught of sight | Two ways to have the same effect |
+| True-sighted | A marker for seeing through illusions | A Seer's gem, while you carry it | Something true because of what's in your pack |
+| Holding an iron key | A marker for opening iron doors | An iron key, while you carry it | The dungeon looking for an aura |
 
 ## Outside fights
 
-**[Direction]** Auras should work the same way while you explore, so the dungeon can ask about them too. **[Example]** Uses:
+**[Direction]** Auras work the same way while you explore, so the dungeon can ask about them too. **[Example]** Uses:
 
-- **Fake walls:** drawn differently, or not at all, if you have True sight.
+- **Fake walls:** drawn differently, or not at all, if you can see through illusions.
 - **Locked doors:** carrying a key gives you an aura that opens that kind of door. So could a spell.
 - **Shrines and curses:** a blessing or a curse that lasts for a floor.
 - **Light, stealth, and noise:** a torch that lets you see traps, or boots that make you quieter.
 
-**What's built:** auras belong to you, not the fight. `run.Has("true_sight")` gives the right answer during a fight, between fights, and after quitting and coming back. It doesn't matter if it came from a gem in your pack or a draught you drank two fights ago. **What isn't:** there's no dungeon in the prototype, so nothing outside a fight looks yet.
+**What's built:** auras belong to you, not the fight. `run.Has("true_sight")` gives the right answer during a fight, between fights, and after quitting and coming back. It doesn't matter if it came from a gem in your pack or a draught you drank two fights ago.
+
+**The prototype's test dungeon uses this for a locked door and a fake wall.** Each names the effect it needs, such as `opens_iron`, and the rules never mention a key or a gem. A gem you're carrying and a draught you drank earlier both get you through the same wall. [Content](content.md#dungeons) shows how doors are written. **What isn't built:** shrines, curses, light, and stealth.
 
 ## What isn't an aura
 
@@ -127,7 +130,7 @@ An adventurer's passive could become an aura that never ends. It isn't one yet, 
 
 ## Left for later
 
-- **Auras on squares, objects, or doors,** such as burning ground. The dungeon would need them first.
+- **Auras on squares, objects, or doors,** such as burning ground. Doors only look at your auras for now, and don't have any.
 - **Hidden auras.** So far you can see everything that affects a fight. If that changes, each grant needs to say who can see it.
 - **Auras that weaken,** such as hitting for less. Every number only adds for now.
 - **More hooks and numbers,** such as reacting to being hit, or a longer exertion bar. Each is a small change in the rules, so add them when something needs one.
