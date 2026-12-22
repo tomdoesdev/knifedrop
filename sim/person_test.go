@@ -44,7 +44,7 @@ func TestEventsAreEnoughToFollowAFight(t *testing.T) {
 					delete(client, e.Who)
 					continue
 				case EnemyLostTurn, EnemyWaited, EnemyPrepared, PlayerAttacked:
-				case CardPlayed, CardCleared, PlayedAgain, CardAdded, ItemUsed, ItemTaken, ItemApplied, ItemDropped, ItemSnatched:
+				case CardPlayed, CardCleared, PlayedAgain, CardAdded, ItemUsed, ItemTaken, ItemApplied, ItemDropped:
 					if was, ok := cards[e.Card.Num]; e.Card.Num == 0 || ok && was != e.Card.ID {
 						t.Fatalf("seed %d: %v is about card %+v, which was %q", seed, e, e.Card, was)
 					}

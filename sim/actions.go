@@ -137,7 +137,6 @@ func (f *Fight) draw(n int) {
 		top := len(f.Draw) - 1
 		f.Hand = append(f.Hand, f.Draw[top])
 		f.Draw = f.Draw[:top]
-		f.knownTop = max(0, f.knownTop-1)
 	}
 }
 

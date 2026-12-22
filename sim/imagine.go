@@ -10,8 +10,7 @@ import (
 // dealt again, so what you learn from trying a move is only ever a guess.
 func (f *Fight) Imagine(seed uint64) *Fight {
 	c := f.Copy(seed)
-	known := len(c.Draw) - f.knownTop
-	c.shuffle(c.Draw[:known])
+	c.shuffle(c.Draw)
 	c.shuffle(c.Bag)
 	return c
 }

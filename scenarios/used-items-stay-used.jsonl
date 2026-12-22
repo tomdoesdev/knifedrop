@@ -1,6 +1,5 @@
 {"note": "A potion you drink is gone for the rest of the run."}
 {"run": {"seed": 1, "satchel": ["potion"], "belt": ["potion"], "health": 20, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
 {"take": "potion"}
-{"end": true}
-{"play": "potion", "expect": {"health": 24}}
+{"play": "potion", "expect": {"health": 32}}
 {"play": "slash", "expect": {"run": {"satchel": [], "belt": ["potion"]}}}

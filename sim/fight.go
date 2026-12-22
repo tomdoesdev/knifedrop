@@ -45,7 +45,7 @@ type Fight struct {
 	Winded   bool // you're spending this turn catching your breath
 
 	AbilityUsed bool
-	nimbleFrom  int // the round your next item gets snatched from, or 0
+	Nimble      bool // the next item you take is silent
 
 	QuickUsed bool
 	Rummages  int // this turn
@@ -61,7 +61,6 @@ type Fight struct {
 	Draw      []Card // the top is the end of the slice
 	Discard   []Card
 	Graveyard []Card
-	knownTop  int // how many cards on top of the draw pile you put there
 
 	grants []grant // everyone's auras
 	joined Subject // the last number given to an enemy
@@ -81,7 +80,7 @@ type CommandKind int
 const (
 	PlayCard  CommandKind = iota
 	ClearCard             // deal with a negative card by discarding others
-	TakeItem              // from the satchel, onto your draw pile
+	TakeItem              // from the satchel, into your hand
 	UseBelt
 	Rummage
 	DropItem

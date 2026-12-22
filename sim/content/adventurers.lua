@@ -14,7 +14,7 @@ adventurer {
   passive = "Five belt slots instead of three",
   ability = {
     name = "Light fingers",
-    text = "From next turn, the next item you take is silent and goes straight to your hand",
-    play = function(game) game:snatch_next_item() end,
+    text = "The next item you take is silent",
+    play = function(game) game:quiet_next_item() end,
   },
 }

@@ -105,22 +105,12 @@ func (b *Bot) planTurn(f *sim.Fight, last bool) []step {
 	for len(beam) > 0 {
 		var next []node
 		for _, n := range beam {
-			for _, c := range b.options(n.f) {
-				g := n.f.Copy(b.rng.Uint64())
-				round := g.Round
-				if _, err := g.Apply(c); err != nil {
-					panic(err) // options only lists what's allowed
+			for _, m := range b.moves(n, last) {
+				if !m.ended {
+					next = append(next, m)
+				} else if m.score > best.score {
+					best = m
 				}
-				m := node{f: g, plan: append(slices.Clone(n.plan), step{c, n.f.Hand})}
-				if g.Outcome != sim.Ongoing || g.Round != round { // it won, or overexerted
-					m.score, m.ended = b.score(g, last), true
-					if m.score > best.score {
-						best = m
-					}
-					continue
-				}
-				m.score = b.endTurn(g, last)
-				next = append(next, m)
 			}
 		}
 		slices.SortStableFunc(next, func(x, y node) int { return cmp.Compare(y.score, x.score) })
@@ -135,6 +125,39 @@ func (b *Bot) planTurn(f *sim.Fight, last bool) []step {
 		return best.plan
 	}
 	return append(best.plan, step{sim.Command{Kind: sim.EndTurn}, best.f.Hand})
+}
+
+// moves is everything worth doing next. Taking an item only pays off once it's
+// used, so the two count as one move.
+func (b *Bot) moves(n node, last bool) []node {
+	var all []node
+	for _, c := range b.options(n.f) {
+		m := b.after(n, c, last)
+		if c.Kind != sim.TakeItem {
+			all = append(all, m)
+			continue
+		}
+		for _, use := range b.options(m.f) {
+			if use.Kind == sim.PlayCard && use.Index == len(m.f.Hand)-1 {
+				all = append(all, b.after(m, use, last))
+			}
+		}
+	}
+	return all
+}
+
+func (b *Bot) after(n node, c sim.Command, last bool) node {
+	g := n.f.Copy(b.rng.Uint64())
+	if _, err := g.Apply(c); err != nil {
+		panic(err) // options only lists what's allowed
+	}
+	m := node{f: g, plan: append(slices.Clone(n.plan), step{c, n.f.Hand})}
+	if g.Outcome != sim.Ongoing || g.Round != n.f.Round { // it won, or overexerted
+		m.score, m.ended = b.score(g, last), true
+	} else {
+		m.score = b.endTurn(g, last)
+	}
+	return m
 }
 
 // options are the commands worth thinking about, without ending the turn.
@@ -158,7 +181,7 @@ func (b *Bot) options(f *sim.Fight) []sim.Command {
 			}
 		case sim.TakeItem:
 			what.card = f.Satchel[c.Index].ID
-			if b.Style.NoSatchel {
+			if b.Style.NoSatchel || f.QuickUsed { // it would only be discarded
 				return true
 			}
 		case sim.Rummage:
@@ -179,29 +202,13 @@ func (b *Bot) options(f *sim.Fight) []sim.Command {
 	})
 }
 
-// endTurn judges how things would stand at the start of the next turn. An item
-// waiting in your hand is worth whatever its best use then would be.
+// endTurn judges how things would stand at the start of the next turn.
 func (b *Bot) endTurn(f *sim.Fight, last bool) float64 {
 	g := f.Copy(b.rng.Uint64())
 	if _, err := g.Apply(sim.Command{Kind: sim.EndTurn}); err != nil {
 		panic(err)
 	}
-	best := b.score(g, last)
-	if g.Outcome != sim.Ongoing {
-		return best
-	}
-	for _, c := range g.Legal() {
-		if c.Kind != sim.PlayCard || !g.Hand[c.Index].Kind().Item() {
-			continue
-		}
-		h := g.Copy(b.rng.Uint64())
-		if _, err := h.Apply(c); err != nil {
-			panic(err)
-		}
-		// A little less, because it hasn't happened yet.
-		best = max(best, b.score(h, last)-1)
-	}
-	return best
+	return b.score(g, last)
 }
 
 // score says how good a position is, in roughly how much health it's worth.
@@ -231,7 +238,7 @@ func (b *Bot) score(f *sim.Fight, last bool) float64 {
 	if f.Winded {
 		s -= 3 * enemies
 	}
-	if f.Nimble() {
+	if f.Nimble {
 		s += 2
 	}
 	for _, card := range f.Discard {

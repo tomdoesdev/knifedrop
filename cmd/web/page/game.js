@@ -301,8 +301,16 @@ function drawSide(exploring) {
     if (isSelected('belt', i)) b.classList.add('selected')
     return b
   }))
-  fill('satchel', together(game.satchel).map(s =>
-    game.between ? carried(s) : row(s, game.nimble ? 'to your hand' : s.noise ? `+${s.noise} attention` : 'silent', game.over || game.winded, () => send({ take: s.id }))))
+  const late = !game.between && !game.quick
+  fill('satchel', together(game.satchel).map(s => {
+    if (game.between) return carried(s)
+    const b = row(s, s.noise && !game.nimble ? `+${s.noise} attention` : 'silent', game.over || game.winded, () => send({ take: s.id }))
+    if (late) {
+      b.classList.add('late')
+      b.title += "\n\nYou've used your quick action, so you'd discard this before you could use it."
+    }
+    return b
+  }))
   $('satchel').querySelector('h2 span').textContent = game.bag ? `and ${game.bag} more` : ''
   fill('baggage', together(game.baggage).map(b => game.between && !b.drops ? carried(b) : row(b, `drop ${b.weight}`, !b.drops, () => send({ drop: b.id }))))
 

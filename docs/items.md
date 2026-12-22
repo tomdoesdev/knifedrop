@@ -33,9 +33,9 @@ During a fight, the useful things in your pack become a second deck, a little li
 **A row of about five items is on show, and you pay attention to take one.** Digging through your bag mid-fight is noisy, so every item you reach for also brings the Keeper a little closer.
 
 1. When a fight starts, your combat items are shuffled, and the first few are laid out in a row.
-2. Take one by gaining attention. Its card goes on **top of your draw pile**, ready for your next draw.
+2. Take one by gaining attention. Its card goes **straight into your hand**, ready to use. **[Decided]**
 3. The gap it leaves is filled at the start of your next turn.
-4. If you draw it but don't play it, it goes to your discard pile, so you can draw it again later in the fight.
+4. If you don't use it that turn, it goes to your discard pile with the rest of your hand, so you can draw it again later in the fight.
 5. When the fight ends, items you didn't use up are back in your pack.
 
 This is how you build your deck mid-fight. Your gear gives you a reliable core, and the satchel lets you adapt.
@@ -46,9 +46,9 @@ This is how you build your deck mid-fight. Your gear gives you a reliable core, 
 
 **You work with what turns up.** You can't just pick your best item every fight. Rummaging gives you a fresh row, at a price.
 
-**It takes planning.** By default, you get the card next turn, after the enemies have acted, and it takes the place of a card you'd have drawn. You need to reach for the potion before you're desperate.
+**Reaching for something should feel good.** You see what you need, grab it, and use it. What holds you back is the noise, and only having one quick action a turn.
 
-**[Idea] Straight to your hand.** Some adventurers or items could break that rule and give you the card immediately.
+**Considered and left out:** putting it on top of your draw pile, so you had to plan a turn ahead. Waiting a turn for something you'd just grabbed felt bad.
 
 **What you pack shapes the row.** A few well-chosen items are easy to find. A bit of everything gives you more answers, but you're less likely to see the one you want.
 
@@ -93,17 +93,17 @@ Finding or buying a better belt adds slots. See [Gear](gear-and-deck.md).
 
 | | Belt | Satchel |
 |---|---|---|
-| For | Emergencies | Preparing |
+| For | Emergencies | Adapting |
 | Holds | A few limited-use items | Any combat item you're carrying, including tools like a grappling hook |
 | Costs | Your quick action | Attention to take it, then your quick action to use it |
-| When you get it | Instantly | On your next draw |
+| When you get it | Instantly | Instantly, if it's on show |
 | Certain? | Yes, you chose what's there | No, it depends on what shows up |
 
-**The choice:** a potion on your belt is instant and silent, but takes a precious slot. In your pack, the same potion is slower, louder, and might not show up when you need it.
+**The choice:** a potion on your belt is instant and silent, but takes a precious slot. In your pack, the same potion is louder, and might not show up when you need it.
 
 ## Item cards [Direction]
 
-Items you take from the satchel become **item cards**. They go on top of your draw pile, so you reach for something this turn and have it in your hand on the next.
+Items you take from the satchel become **item cards**. They go into your hand, so you can use one as soon as you take it.
 
 **Using an item card takes your quick action, not exertion.** You only get one quick action a turn, so using an item means you can't rummage that turn. This keeps items strong without letting you use a whole bagful at once.
 

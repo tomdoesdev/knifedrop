@@ -76,18 +76,15 @@ func (f *Fight) canTake(c Command) error {
 	return nil
 }
 
-// take puts an item on top of the draw pile. The gap is filled next turn.
+// take puts an item in your hand. The gap is filled next turn.
 func (f *Fight) take(c Command) {
 	card := takeOut(&f.Satchel, c.Index)
-	if f.Nimble() {
-		f.nimbleFrom = 0
-		f.Hand = append(f.Hand, card)
-		f.emit(cardEvent(ItemSnatched, card))
+	f.Hand = append(f.Hand, card)
+	f.emit(cardEvent(ItemTaken, card))
+	if f.Nimble {
+		f.Nimble = false
 		return
 	}
-	f.Draw = append(f.Draw, card)
-	f.knownTop++
-	f.emit(cardEvent(ItemTaken, card))
 	f.makeNoise(card.Kind().Noise)
 }
 

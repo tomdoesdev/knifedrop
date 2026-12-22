@@ -70,12 +70,12 @@ var actions = map[string]lua.LGFunction{
 	}),
 	"spend": spendAura,
 
-	"gain_block":       onYou((*Fight).gainBlock),
-	"heal":             onYou((*Fight).heal),
-	"recover":          onYou((*Fight).calm),
-	"draw":             onYou((*Fight).draw),
-	"add_card":         addCard,
-	"snatch_next_item": snatchNextItem,
+	"gain_block":      onYou((*Fight).gainBlock),
+	"heal":            onYou((*Fight).heal),
+	"recover":         onYou((*Fight).calm),
+	"draw":            onYou((*Fight).draw),
+	"add_card":        addCard,
+	"quiet_next_item": quietNextItem,
 
 	"summon": summon,
 	"stacks": countAura,
@@ -127,8 +127,8 @@ func addCard(L *lua.LState) int {
 	return 0
 }
 
-func snatchNextItem(L *lua.LState) int {
-	self(L).snatchNextItem()
+func quietNextItem(L *lua.LState) int {
+	self(L).Nimble = true
 	return 0
 }
 

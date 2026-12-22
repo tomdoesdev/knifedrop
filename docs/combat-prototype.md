@@ -185,7 +185,7 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 ### The satchel and quick actions
 
 - Combat items are shuffled at the start of a fight, and five are shown.
-- Taking one adds its attention straight away and puts it on top of your draw pile. You can take several in a turn.
+- Taking one adds its attention and puts it straight in your hand. You can take several in a turn, but only use one.
 - **One quick action a turn:** use an item card, use a belt item, use your active ability, Rummage, or drop something.
 - Rummage puts the row on the bottom and shows five more, for 2 attention. If Rummage was your quick action, you can do it again that turn for 4, then 6, and so on.
 - Item cards cost no exertion, whoever is in the way. If you don't use one, it's discarded with the rest of your hand, and can be drawn again.
@@ -217,9 +217,9 @@ You start with 50 health, a comfortable load of 16, and 3 rations.
 | | Passive | Active ability, once per fight | Belt |
 |---|---|---|---|
 | **Marta** | Attacks do 1 more damage for every 3 full pips, counted before paying for the card | Lower your exertion by 4 | Potion, Scroll of Fireball, Flash Powder |
-| **Pip** | Five belt slots instead of three | From next turn, the next item you take adds no attention, and goes straight to your hand | Marta's three, plus a Potion and a Throwing Knife |
+| **Pip** | Five belt slots instead of three | The next item you take adds no attention | Marta's three, plus a Potion and a Throwing Knife |
 
-Marta's blocked pips count as full, so a heavy load makes her hit harder. Pip's ability waits a turn because it uses the quick action. An item taken in the same turn couldn't be used before the hand is discarded.
+Marta's blocked pips count as full, so a heavy load makes her hit harder. Pip's ability uses the quick action, so it's really for an item you'll take on a later turn.
 
 ### Gear
 
@@ -337,29 +337,25 @@ Three floors, drawn from the seed, so every run is a new place. It's what you ge
 
 | Build | Normal | No satchel | Never overexerts | Often overexerts | Takes the idol |
 |---|---|---|---|---|---|
-| Marta, rusty sword, shield | 98% | 100% | 94% | 88% | 99% |
-| Marta, rusty sword, torch | 96% | 96% | 93% | 81% | 100% |
-| Marta, hammer, shield | 100% | 100% | 100% | 100% | 100% |
-| Marta, hammer, torch | 100% | 100% | 100% | 99% | 100% |
-| Pip, rusty sword, shield | 97% | 87% | 88% | 53% | 96% |
-| Pip, rusty sword, torch | 72% | 64% | 33% | 37% | 69% |
-| Pip, hammer, shield | 100% | 100% | 100% | 85% | 99% |
-| Pip, hammer, torch | 98% | 97% | 93% | 81% | 90% |
-| **All** | **95%** | **93%** | **88%** | **78%** | **94%** |
+| Marta, rusty sword, shield | 100% | 100% | 100% | 88% | 100% |
+| Marta, rusty sword, torch | 100% | 96% | 100% | 95% | 100% |
+| Marta, hammer, shield | 100% | 100% | 100% | 93% | 100% |
+| Marta, hammer, torch | 100% | 100% | 100% | 100% | 100% |
+| Pip, rusty sword, shield | 100% | 89% | 100% | 79% | 100% |
+| Pip, rusty sword, torch | 99% | 66% | 98% | 76% | 98% |
+| Pip, hammer, shield | 100% | 100% | 100% | 85% | 100% |
+| Pip, hammer, torch | 99% | 99% | 100% | 87% | 100% |
+| **All** | **100%** | **94%** | **100%** | **88%** | **100%** |
 
 **What it suggests**
 
-- **Overexerting pays, if you pick your moment.** Never doing it is worse, and doing it at every chance is worse still. Before the card that fills the bar happened twice, never overexerting did just as well.
-- **The five fights are now too easy** for a player who gets every sum right.
-- **Marta is still stronger than Pip,** and hardly needs the satchel.
-- **The satchel matters less each time you get stronger.** Going without it costs 2 points overall, and it only still matters for Pip with the rusty sword.
-- **[Auras](auras.md) changed how fights go, but not how hard they are.** Bash knocking enemies off balance helps Pip most. Without the satchel, Pip with a sword and shield went from 57% to 87%.
-- **Pip with the rusty sword and torch is the weakest build,** and burning didn't help. It takes three turns to pay off, and those fights are about surviving the next one.
-- **Setting people on fire with the Scroll of Fireball made no clear difference.** It does more damage in total than before, but later, and the screams are noisy.
-- **The hammer is too strong, or the rusty sword too weak.**
-- **Only the last fight is dangerous.** Playing normally, the bot almost never died before fight five, and hardly ever ate a ration.
+- **The five fights are far too easy** for a player who gets every sum right. Nearly every build clears nearly every run, so this can't tell them apart any more.
+- **Taking an item straight into your hand made the satchel matter.** Going without it used to cost 2 points overall, and now costs 6. Pip with a rusty sword and torch went from 72% to 99%, but only 66% without the satchel.
+- **It also made fights shorter and quieter.** They went from 3.1 rounds to 2.5, and from 1.5 items taken to 0.9, because the bot only takes what it's about to use.
+- **Overexerting at every chance is still a mistake.** Whether it pays at the right moment is hard to see now, because never doing it clears everything too.
+- **Without the satchel, Marta is still stronger than Pip,** and the hammer is still better than the rusty sword.
 
-**How far to trust it:** the bot adds up damage perfectly and never gets bored or greedy, so people will win less often. Trust the gaps between builds more than the win rates. It plans one turn at a time, so it's poor at saving things for later, and it can't tell us what's fun.
+**How far to trust it:** the bot adds up damage perfectly and never gets bored or greedy, so people will win less often. Trust the gaps between builds more than the win rates. It plans one turn at a time, so it's poor at saving things for later, hardly ever rummages, and can't tell us what's fun.
 
 **Testing a change:** run it, change a number, run it again, and compare. Builds the change doesn't touch should stay exactly the same.
 
@@ -409,7 +405,7 @@ Test the rules that are easy to get subtly wrong. Don't test every card. Write t
 - **Blocked pips:** with 7 blocked, the bar never drops below 7. Dropping the idol lowers it by the pips freed.
 - **Reach:** a back-row target costs 0, 1, or 2 extra, depending on who's in the way. Lunge never pays extra.
 - **Pushing a Skeleton back** cancels its attack, and it spends its action moving.
-- **A taken item** is in your next hand, and still is after a winded turn.
+- **A taken item** is in your hand straight away, and is discarded if you don't use it.
 - **Fumble:** two in your hand means you draw three. You never draw fewer than two.
 - **Illegal commands** return an error and change nothing.
 - **Cards never vanish:** after every command, the total across all piles is what it should be.

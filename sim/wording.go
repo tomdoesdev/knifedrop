@@ -42,7 +42,7 @@ func (e Event) String() string {
 	case ItemUsed:
 		return fmt.Sprintf("You use the %s.", e.Name)
 	case ItemTaken:
-		return fmt.Sprintf("You take the %s. It's on top of your draw pile.", e.Name)
+		return fmt.Sprintf("You take the %s.", e.Name)
 	case ItemApplied:
 		return fmt.Sprintf("It's on your %s for the rest of the fight.", e.Text)
 	case ItemDropped:
@@ -62,8 +62,6 @@ func (e Event) String() string {
 		return fmt.Sprintf("Your exertion drops by %d.", e.Amount)
 	case AbilityUsed:
 		return fmt.Sprintf("You use %s.", e.Name)
-	case ItemSnatched:
-		return fmt.Sprintf("You take the %s without a sound. It's in your hand.", e.Name)
 	case FloorEntered:
 		return fmt.Sprintf("Floor %d: the %s.", e.Amount, strings.ToLower(e.Name))
 	case DoorUnlocked:

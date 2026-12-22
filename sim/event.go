@@ -24,7 +24,7 @@ const (
 	CardAdded                        // Name is a card an enemy put in your discard pile
 	Reshuffled                       // the discard pile became the draw pile
 	ItemUsed                         // Name
-	ItemTaken                        // Name went from the satchel onto your draw pile
+	ItemTaken                        // Name went from the satchel to your hand
 	ItemApplied                      // Name, Text is the slot
 	ItemDropped                      // Name
 	Rummaged                         // the satchel shows new items
@@ -33,7 +33,6 @@ const (
 	Healed                           // Amount
 	ExertionLowered                  // Amount
 	AbilityUsed                      // Text
-	ItemSnatched                     // Name went from the satchel straight to your hand
 
 	// These come from a run, not a fight.
 	FightStarted   // Amount is its number. In a dungeon, Text is the floor

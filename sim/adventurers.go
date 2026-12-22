@@ -54,10 +54,3 @@ func (f *Fight) useAbility() {
 	f.as(source{name: string(a.ID)}, func() { a.use(f) })
 	f.settle()
 }
-
-// snatchNextItem waits a turn, because an ability takes your quick action. An
-// item taken now couldn't be used before your hand is discarded.
-func (f *Fight) snatchNextItem() { f.nimbleFrom = f.Round + 1 }
-
-// Nimble says whether the next item you take is silent and goes to your hand.
-func (f *Fight) Nimble() bool { return f.nimbleFrom > 0 && f.Round >= f.nimbleFrom }

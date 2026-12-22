@@ -3,7 +3,7 @@
 {"take": "bomb"}
 {"drop": "potion", "expect": {"belt": ["knife"]}}
 {"end": true}
-{"drop": "idol", "expect": {"hand": ["bomb", "slash", "slash", "slash", "slash"]}}
+{"drop": "idol", "expect": {"hand": ["slash", "slash", "slash", "slash", "slash"], "discard": ["bomb", "slash", "slash", "slash", "slash", "slash"]}}
 {"end": true}
 {"belt": "knife"}
 {"play": "slash"}

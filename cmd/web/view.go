@@ -57,7 +57,7 @@ type view struct {
 	Ambush      int            `json:"ambush"`    // extra enemies waiting in the next fight
 	Adventurer  sim.Adventurer `json:"adventurer"`
 	CanAbility  bool           `json:"canAbility"`
-	Nimble      bool           `json:"nimble"`      // the next item goes straight to your hand
+	Nimble      bool           `json:"nimble"`      // the next item you take is silent
 	CanContinue bool           `json:"canContinue"` // there's a saved run to go back to
 
 	Choice headless.Choice `json:"choice"` // what this run was started with
@@ -150,7 +150,7 @@ func (s *server) view() view {
 		Fatigue: r.Fatigue, Exhausted: r.CouldDieOfFatigue(), Attention: r.Attention, NextLevel: r.NextLevel(),
 		Auras: auraViews(r.Auras()), Weight: r.Weight(), Load: sim.ComfortableLoad, Baggage: itemViews(r.Baggage),
 
-		Round: f.Round, BarSize: sim.BarSize, Quick: !f.QuickUsed, Nimble: f.Nimble(),
+		Round: f.Round, BarSize: sim.BarSize, Quick: !f.QuickUsed, Nimble: f.Nimble,
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
 		CanRummage: f.Check(sim.Command{Kind: sim.Rummage}) == nil, RummageNoise: f.RummageNoise(),
 		Enemies: []enemyView{}, Hand: []cardView{}, Belt: []cardView{}, Applied: map[sim.Slot]string{},

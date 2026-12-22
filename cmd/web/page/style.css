@@ -119,3 +119,6 @@ td { padding: 2px 12px 2px 0; vertical-align: top; } td kbd:first-child { margin
   main { grid-template: 60vh auto auto / minmax(0, 1fr); } aside { grid-row: auto; grid-column: 1; border-left: 0; } .columns { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .hit, .shake { animation-duration: .01s; } .card, .meter i { transition: none; } }
+
+/* you could take it, but not use it this turn */
+.late { opacity: .55; }

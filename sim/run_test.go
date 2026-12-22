@@ -73,7 +73,7 @@ func TestRandomRuns(t *testing.T) {
 	if outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0 {
 		t.Errorf("want every run finished, with some won and some lost: %v", outcomes)
 	}
-	for _, kind := range []EventKind{Rested, FatigueGained, FatigueCleared, Ambushed, IdolTaken, AbilityUsed, ItemSnatched} {
+	for _, kind := range []EventKind{Rested, FatigueGained, FatigueCleared, Ambushed, IdolTaken, AbilityUsed, ItemTaken} {
 		if saw[kind] == 0 {
 			t.Errorf("event %d never happened", kind)
 		}

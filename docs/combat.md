@@ -68,18 +68,18 @@ Once per turn, without adding exertion, you can do **one** of these:
 - **Rummage** to refresh the satchel.
 - **Drop something [Direction]** you're carrying, including treasure. Its weight stops counting straight away. You get it back if you win, but lose it if you flee.
 
-**The choice:** use the item you prepared last turn, or rummage for what you'll need next turn?
+**The choice:** use what's in front of you, or rummage for something better next turn?
 
 ## Enemy intent [Decided]
 
-**You can see what each enemy will do on its next turn,** so your decisions are based on something real. This is a big part of combat, especially as taking an item from the satchel is a bet on what you'll need next turn.
+**You can see what each enemy will do on its next turn,** so your decisions are based on something real. This is a big part of combat, because it tells you which item is worth the noise.
 
 **[Idea]** An icon above each enemy shows its plan:
 
 | Intent | What you see | How you might answer |
 |---|---|---|
 | Attack | How much damage is coming | Block, or kill it first |
-| Heavy attack | A warning one turn early | Take something from the satchel now to deal with it |
+| Heavy attack | A warning one turn early | Rummage now for something to deal with it |
 | Change rows | Which row it's heading for | Shove or drag it to ruin the plan |
 | Help another enemy | Who it's about to heal or protect | Switch targets |
 
@@ -117,7 +117,7 @@ Filling the bar makes you overexert yourself:
 1. The card that fills it still has its full effect, then **your turn ends automatically**. You can't do anything else, including taking your quick action or dealing with a negative card.
 2. You gain a stack of **Overexertion**. Each stack makes enemy hits stronger for the rest of the fight, and the extra damage is shown in their intent.
 3. The enemies act.
-4. You spend your next turn **catching your breath**. You draw no cards, and can only take your quick action. Your old block is gone, and any card from the satchel stays on top of your draw pile.
+4. You spend your next turn **catching your breath**. You draw no cards, and can only take your quick action. Your old block is gone.
 5. The bar drops partway, but never below your blocked pips, **and anything you went over by is added back on**. The stack stays.
 
 The bar doesn't empty completely, because overexerting again and again would then be a better way to play than pacing yourself. It should be good for one huge turn, not as a routine.
