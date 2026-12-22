@@ -222,7 +222,7 @@ Everything weighs 1, except the idol, which weighs 10. That's heavier than the e
 | Grappling Hook (reusable) | 0 | Drag an enemy to the front |
 | Bomb | 3 | 9 damage to a row |
 
-**Belt only:** Scroll of Fireball does 9 damage to a row. Flash Powder blinds one enemy, so it loses its next action. Belt items add no attention.
+**Belt only:** Scroll of Fireball does 5 damage to a row and immolates everyone it hits: 2 damage a turn for 3 turns, and each screams for 1 attention. Flash Powder blinds one enemy, so it loses its next action. Belt items add no attention themselves.
 
 ### Enemies
 
@@ -273,24 +273,25 @@ Without a dungeon, attention needs a stand-in price, or items would be free. **E
 
 | Build | Normal | No satchel | Never overexerts | Often overexerts | Takes the idol |
 |---|---|---|---|---|---|
-| Marta, rusty sword, shield | 98% | 99% | 97% | 83% | 100% |
-| Marta, rusty sword, torch | 96% | 97% | 92% | 85% | 97% |
+| Marta, rusty sword, shield | 98% | 100% | 94% | 88% | 99% |
+| Marta, rusty sword, torch | 96% | 96% | 93% | 81% | 100% |
 | Marta, hammer, shield | 100% | 100% | 100% | 100% | 100% |
-| Marta, hammer, torch | 100% | 100% | 100% | 98% | 100% |
-| Pip, rusty sword, shield | 96% | 83% | 83% | 51% | 94% |
-| Pip, rusty sword, torch | 74% | 63% | 36% | 50% | 68% |
-| Pip, hammer, shield | 100% | 100% | 100% | 87% | 100% |
-| Pip, hammer, torch | 100% | 99% | 96% | 84% | 99% |
-| **All** | **96%** | **93%** | **88%** | **80%** | **95%** |
+| Marta, hammer, torch | 100% | 100% | 100% | 99% | 100% |
+| Pip, rusty sword, shield | 97% | 87% | 88% | 53% | 96% |
+| Pip, rusty sword, torch | 72% | 64% | 33% | 37% | 69% |
+| Pip, hammer, shield | 100% | 100% | 100% | 85% | 99% |
+| Pip, hammer, torch | 98% | 97% | 93% | 81% | 90% |
+| **All** | **95%** | **93%** | **88%** | **78%** | **94%** |
 
 **What it suggests**
 
 - **Overexerting pays, if you pick your moment.** Never doing it is worse, and doing it at every chance is worse still. Before the card that fills the bar happened twice, never overexerting did just as well.
 - **The five fights are now too easy** for a player who gets every sum right.
 - **Marta is still stronger than Pip,** and hardly needs the satchel.
-- **The satchel matters less each time you get stronger.** Going without it costs 3 points overall, and it only still matters for Pip with the rusty sword.
-- **[Auras](auras.md) changed how fights go, but not how hard they are.** Bash knocking enemies off balance helps Pip most. Without the satchel, Pip with a sword and shield went from 57% to 83%.
+- **The satchel matters less each time you get stronger.** Going without it costs 2 points overall, and it only still matters for Pip with the rusty sword.
+- **[Auras](auras.md) changed how fights go, but not how hard they are.** Bash knocking enemies off balance helps Pip most. Without the satchel, Pip with a sword and shield went from 57% to 87%.
 - **Pip with the rusty sword and torch is the weakest build,** and burning didn't help. It takes three turns to pay off, and those fights are about surviving the next one.
+- **Setting people on fire with the Scroll of Fireball made no clear difference.** It does more damage in total than before, but later, and the screams are noisy.
 - **The hammer is too strong, or the rusty sword too weak.**
 - **Only the last fight is dangerous.** Playing normally, the bot almost never died before fight five, and hardly ever ate a ration.
 

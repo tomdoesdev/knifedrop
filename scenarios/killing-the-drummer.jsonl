@@ -1,4 +1,4 @@
-{"note": "What an enemy keeps up on the others ends when it dies."}
+{"note": "What an enemy keeps up on the others ends when it dies, and losing a Drummer knocks them off balance."}
 {"setup": {"seed": 1, "hand": ["slash"], "draw": ["slash", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}, {"id": "drummer", "at": "b1", "health": 6}]}}
 {"end": true, "expect": {"enemies": [{"at": "a1", "damage": 10, "auras": {"inspired": 1}}, {"at": "b1"}]}}
-{"play": "slash", "at": "b1", "expect": {"enemies": [{"at": "a1", "damage": 8, "auras": {}}]}}
+{"play": "slash", "at": "b1", "expect": {"enemies": [{"at": "a1", "damage": 8, "auras": {"off_balance": 1}}]}}

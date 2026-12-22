@@ -270,7 +270,7 @@ function drawYou(card) {
   const { Name, Passive, AbilityName, Ability } = fight.adventurer
   $('you').append(el('div', 'dim', `${Passive}. ${AbilityName}: ${Ability[0].toLowerCase() + Ability.slice(1)}.`))
   const extras = Object.entries(fight.applied).map(([slot, name]) => el('span', 'block', `${name} on your ${slot}  `))
-  for (const a of fight.auras) extras.push(el('span', 'bad', `${auraName(a)}: ${a.text}  `))
+  for (const a of fight.auras) extras.push(el('span', 'aura', `${auraName(a)}: ${a.text}  `))
   if (fight.ambush) extras.push(el('span', 'bad', `The noise will bring ${fight.ambush} more to the next fight  `))
   if (fight.exhausted) extras.push(el('span', 'bad', 'Overexert yourself now, and you could die of exhaustion'))
   $('you').append(el('div', '', ...(extras.length ? extras : ['\u00a0'])))

@@ -4,7 +4,7 @@ item { id = "potion",    name = "Potion",    attention = 1, heal = 12 }
 item { id = "waterskin", name = "Waterskin", attention = 1, recover = 4 }
 item { id = "knife",     name = "Throwing Knife", damage = 6 }
 item { id = "bomb",      name = "Bomb", attention = 3, damage = 9, row = true }
-item { id = "fireball",  name = "Scroll of Fireball", damage = 9, row = true }
+item { id = "fireball",  name = "Scroll of Fireball", damage = 5, row = true, aura = "immolated" }
 
 item {
   id = "hook", name = "Grappling Hook", reusable = true, targeted = true,
@@ -34,3 +34,9 @@ item {
 
 item { id = "ration", name = "Ration", baggage = true, text = "eat it when you rest" }
 item { id = "idol", name = "Golden idol", baggage = true, weight = 10, text = "heavy, and worth a fortune" }
+
+-- These aren't in anyone's satchel yet.
+
+item { id = "water_flask", name = "Flask of water", targeted = true, aura = "soaked" }
+item { id = "fused_bomb",  name = "Fused bomb", attention = 1, targeted = true, aura = "fused" }
+item { id = "seers_gem",   name = "Seer's gem", baggage = true, while_carried = "true_sight" }

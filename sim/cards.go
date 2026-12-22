@@ -37,6 +37,8 @@ type Card struct {
 	AppliesTo []Slot       // gear it can be applied to
 	GearBonus int          // extra damage for that gear's attacks
 	onBlock   func(*Fight) // happens whenever that gear's cards block
+
+	whileCarried AuraID // you have this for as long as you carry it
 }
 
 // Item says whether this is something you carry, not part of your gear.
@@ -63,7 +65,7 @@ func init() {
 	if err != nil {
 		panic(fmt.Sprintf("sim/content: %v", err))
 	}
-	cards, auras = lib.cards, lib.auras
+	cards, auras, effects = lib.cards, lib.auras, lib.effects
 	for _, id := range slices.Concat([]CardID{Fumble, Daze, Potion, Ration, Idol}, StartingSatchel) {
 		id.Card() // the rules need these to exist
 	}

@@ -1,11 +1,11 @@
 {"note": "After a win, only the things you used up are gone. Anything you dropped or drew goes back where it was."}
-{"run": {"seed": 1, "satchel": ["bomb", "hook"], "belt": ["potion", "fireball"], "baggage": ["idol"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 18, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
+{"run": {"seed": 1, "satchel": ["bomb", "hook"], "belt": ["potion", "knife"], "baggage": ["idol"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 18, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
 {"take": "bomb"}
-{"drop": "potion", "expect": {"belt": ["fireball"]}}
+{"drop": "potion", "expect": {"belt": ["knife"]}}
 {"end": true}
 {"drop": "idol", "expect": {"hand": ["bomb", "slash", "slash", "slash", "slash"]}}
 {"end": true}
-{"belt": "fireball"}
+{"belt": "knife"}
 {"play": "slash"}
 {"play": "slash", "expect": {"run": {"satchel": ["bomb", "hook"], "belt": ["potion"], "baggage": ["idol"]}}}
 {"next": true, "expect": {"belt": ["potion"], "baggage": ["idol"], "dropped": []}}

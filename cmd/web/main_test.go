@@ -67,7 +67,7 @@ func TestPlayingOverHTTP(t *testing.T) {
 	}
 	request("POST", "/command", `{"belt":"fireball"}`, http.StatusOK) // the only enemy is the obvious target
 	took := request("POST", "/command", fmt.Sprintf(`{"take":%q}`, again.Satchel[0].ID), http.StatusOK)
-	if len(took.Satchel) != 4 || took.Quick || took.Enemies[0].Health != 9 {
+	if len(took.Satchel) != 4 || took.Quick || took.Enemies[0].Health != 13 {
 		t.Errorf("want an item taken and the scroll used: %+v", took)
 	}
 	request("POST", "/command", `{"rummage":true}`, http.StatusUnprocessableEntity)

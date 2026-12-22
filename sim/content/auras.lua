@@ -1,10 +1,29 @@
--- Conditions someone can have for a while. This file is read first, because the
--- others use them. All names and numbers are examples, except that the rules give
--- out "overexerted" themselves.
+-- Conditions someone can have: a name, how it ends, and the effects it has. This
+-- is read straight after the effects. All names and numbers are examples, except
+-- that the rules give out "overexerted" themselves.
 
-aura { id = "overexerted", name = "Overexerted", damage_taken = 2, max = 99 }
-aura { id = "blinded",     name = "Blinded",     loses_turn = true }
-aura { id = "burning",     name = "Burning",     hurts = 2, lasts = 3 }
-aura { id = "bleeding",    name = "Bleeding",    hurts = 2, lasts = 2 }
-aura { id = "off_balance", name = "Off balance", damage_taken = 3, spent_when_hit = true }
-aura { id = "inspired",    name = "Inspired",    damage_dealt = 2, held = true }
+aura { id = "overexerted", name = "Overexerted", max_stacks = unlimited, effects = { exposed = 2 } }
+aura { id = "blinded",     name = "Blinded",     spent_by = "lost_turn", effects = { helpless = true } }
+aura { id = "burning",     name = "Burning",     lasts = 3,              effects = { burning = 2 } }
+aura { id = "immolated",   name = "Immolated",   lasts = 3,              effects = { burning = 2, screaming = 1 } }
+aura { id = "bleeding",    name = "Bleeding",    lasts = 2,              effects = { bleeding = 2 } }
+aura { id = "off_balance", name = "Off balance", spent_by = "hit",       effects = { exposed = 3 } }
+
+-- These aren't in any of the five fights yet.
+
+aura { id = "fused",      name = "Fused",      lasts = 2, effects = { explosive = 12 } }
+aura { id = "true_sight", name = "True sight", effects = { true_sight = true } }
+
+aura {
+  id = "soaked", name = "Soaked", lasts = 2, effects = { wet = true },
+  text = "puts out fire",
+  on_applied = function(game, who) game:cure(who, "burning") end,
+}
+
+aura {
+  id = "inspired", name = "Inspired", held = true, effects = { fierce = 2 },
+  text = "then off balance",
+  after_removed = function(game, who, aura)
+    if aura.why == "giver_died" then game:grant(who, "off_balance") end
+  end,
+}

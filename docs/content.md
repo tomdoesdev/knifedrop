@@ -61,7 +61,8 @@ item {
 | `attention` | Items | What it costs to take from the satchel |
 | `weight` | Items | 1 if left out |
 | `reusable` | Items | Goes to the discard pile, not the graveyard |
-| `baggage` | Items | No use in a fight, such as a ration. Needs `text` |
+| `baggage` | Items | Can't be used in a fight, such as a ration. Needs `text`, unless it has `while_carried` |
+| `while_carried` | Items | Gives you an [aura](#while-you-carry-it) for as long as you have it |
 | `damage`, `row` | Both | Damage to one enemy, or to its whole row |
 | `push` | Both | Pushes the enemy back a row |
 | `block`, `heal`, `draw` | Both | How much |
@@ -79,7 +80,7 @@ Effects always happen in this order: damage, push, block, heal, recover, draw, a
 
 ### What a script can do
 
-`game:damage(target, n)`, `game:damage_row(target, n)`, `game:push(target)`, `game:drag(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, and `game:snatch_next_item()`, which is Pip's ability. `who` is `target` or `game.you`, and `n` is 1 if left out. `spend` returns how many there were to use up. To add another action, put it in `actions` in `sim/content.go`.
+`game:damage(target, n)`, `game:damage_row(target, n)`, `game:push(target)`, `game:drag(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, and `game:snatch_next_item()`, which is Pip's ability. `who` is `target` or `game.you`, and `n` is 1 if left out for `grant` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/content.go`.
 
 ## Adventurers
 
@@ -144,35 +145,82 @@ enemy {
 
 ## Auras
 
-[Auras](auras.md) are conditions, such as burning. They're in `auras.lua`, which is always read first.
+[Auras](auras.md) are conditions, such as burning. **An effect says what happens. An aura says how much, and for how long.** They're in `effects.lua` and `auras.lua`, which are always read first, in that order.
 
 ```lua
-aura { id = "burning",     name = "Burning",     hurts = 2, lasts = 3 }
-aura { id = "off_balance", name = "Off balance", damage_taken = 3, spent_when_hit = true }
-aura { id = "inspired",    name = "Inspired",    damage_dealt = 2, held = true }
+effect { id = "burning",   name = "Burning",   text = "{n} damage a turn", on_turn = "damage" }
+effect { id = "screaming", name = "Screaming", text = "screams for {n} attention", on_applied = "attention" }
+effect { id = "exposed",   name = "Exposed",   text = "+{n} damage from hits", adds = "damage_taken" }
+
+aura { id = "immolated",   name = "Immolated",   lasts = 3,        effects = { burning = 2, screaming = 1 } }
+aura { id = "off_balance", name = "Off balance", spent_by = "hit", effects = { exposed = 3 } }
 ```
 
-| Field | What it does, for each stack |
+**The number after each effect is its strength,** for each stack. It's `{n}` in the effect's text, and what its hooks use. An aura's text is written from its effects.
+
+### Effects
+
+| Field | What it does |
 |---|---|
-| `damage_dealt` | Their hits do more. On you, that's attacks from your gear, not items |
-| `damage_taken` | Every hit on them does more |
-| `hurts` | They lose health as each of your turns starts, whatever block there is |
-| `loses_turn` | They lose their next action, which uses up a stack. Only for enemies |
-| `max` | The most stacks that count. 1 if left out |
-| `lasts` | How many of your turns it lasts. The whole fight if left out |
-| `spent_when_hit` | Each hit uses up a stack |
+| `text` | What to tell the player. `{n}` becomes the strength |
+| `adds` | Adds the strength to a number: `damage_taken` by every hit on them, or `damage_dealt` by theirs. On you, that's attacks from your gear, not items |
+| `loses_turn` | They lose their next action. Only for enemies |
+| `marker` | It does nothing itself, because something else looks for it |
+| Any [hook](#hooks) | Something happens at that moment |
+
+Effects happen in the order they're written in the file.
+
+### Auras
+
+| Field | What it does |
+|---|---|
+| `effects` | Which ones, and how strong. `true` means 1 |
+| `lasts` | How many of your turns. If it's left out, time doesn't end it |
+| `spent_by` | What uses up a stack: `"hit"`, or `"lost_turn"` |
 | `held` | Ends when the enemy who gave it dies |
+| `max_stacks` | The most that count. 1 if left out, or `unlimited` |
+| Any [hook](#hooks), and `text` | For something only this aura does |
+
+### Hooks
+
+`before_applied`, `on_applied`, `on_turn`, `before_removed`, and `after_removed`. [Auras](auras.md#when-things-can-react) explains when each one happens.
+
+**A hook can be a word or a script.** The words are `"damage"` and `"attention"`, and they use the effect's strength. To add another, put it in `deeds` in `sim/auras.go`.
+
+```lua
+effect {
+  id = "explosive", name = "Explosion", text = "then {n} damage",
+  before_removed = function(game, who, aura)
+    if aura.why == "time" then game:hurt(who, aura.amount) end
+  end,
+}
+```
+
+- **`who`** is whoever has the aura.
+- **`aura`** has `stacks`, `amount` (the strength for every stack), and `why` when it's being removed: `"time"`, `"spent"`, `"cured"`, `"death"`, `"giver_died"`, or `"dropped"`.
+- **`before_applied` is a question,** so it can only look, and has to return `true` or `false`. It can't be a word.
+- **Auras that keep setting each other off** stop the game, and say which one it was.
+
+### While you carry it
+
+An item with `while_carried` gives you an aura for as long as you have it, wherever it is in your pack or your deck.
+
+```lua
+item { id = "seers_gem", name = "Seer's gem", baggage = true, while_carried = "true_sight" }
+```
+
+The aura can't run out or be used up.
 
 ## Two kinds of script
 
 | Kind | Functions | Can |
 |---|---|---|
-| **Actions** | `play`, `on_block` | Read the fight, and change it |
-| **Questions** | `attack_bonus`, `choose` | Only read it |
+| **Actions** | `play`, `on_block`, and every hook except `before_applied` | Read the fight, and change it |
+| **Questions** | `attack_bonus`, `choose`, `before_applied` | Only read it |
 
 Questions get asked at any time, even just to draw a card on the page, so they can't be allowed to change anything.
 
-**Both can read** `game.round`, `game.health`, `game.max_health`, `game.block`, `game.exertion`, `game.overexertion`, and `game.winded`, and use `math.floor`. They can also count someone's aura with `game:stacks(who, aura)`, where `who` is `target`, `game.you`, or `me`. **Nothing hidden from the player is ever added to this list,** such as the draw pile, so enemies can't cheat.
+**Both can read** `game.round`, `game.health`, `game.max_health`, `game.block`, `game.exertion`, `game.overexertion`, and `game.winded`, and use `math.floor`. They can also count someone's aura with `game:stacks(who, aura)`, or look for an effect with `game:has(who, effect)`, where `who` is `target`, `game.you`, or `me`. **Look for the effect if you can,** so it works wherever it came from. **Nothing hidden from the player is ever added to this list,** such as the draw pile, so enemies can't cheat.
 
 ## Rules for scripts
 

@@ -436,7 +436,7 @@ func auraViews(f *sim.Fight, who sim.Subject) []auraView {
 	views := []auraView{}
 	for _, a := range f.Auras(who) {
 		v := auraView{Name: a.Name, Text: a.Text, Stacks: a.Stacks, Left: a.Left}
-		if a.Max == 1 {
+		if a.MaxStacks == 1 {
 			v.Stacks = 0
 		}
 		views = append(views, v)

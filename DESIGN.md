@@ -43,7 +43,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 | Document | What it covers | Often affects |
 |---|---|---|
 | [Combat](docs/combat.md) | Rows, turns, enemy plans, quick actions, exertion, and Fatigue | Gear, items, attention |
-| [Auras](docs/auras.md) | Conditions such as burning and bleeding: how they stack, end, and get used up | Combat, gear, items |
+| [Auras](docs/auras.md) | Anything that's true about you or an enemy for a while, such as burning, or seeing through illusions: how it starts, ends, and reacts | Combat, gear, items, dungeon |
 | [Gear and your deck](docs/gear-and-deck.md) | Gear slots, weapon styles, techniques, negative cards, offhand items, and draw odds | Combat, adventurers |
 | [Items in your pack](docs/items.md) | Weight, the satchel, Rummage, the belt, and combining items with gear | Combat, attention |
 | [Attention and the Keeper](docs/attention.md) | What's loud, attention levels, events, the hunt, and the final boss | Dungeon, combat, items |
@@ -54,13 +54,13 @@ Every system should serve at least one of these. If it doesn't, question it.
 | [First prototype](docs/prototype.md) | What to build first, and what it needs to prove | |
 | [Combat prototype](docs/combat-prototype.md) | The technical plan for the first playable fights: exact rules, content, and build order | |
 | [Tech](docs/tech.md) | Code structure, testing, and the choice of engine | |
-| [Content in Lua](docs/content.md) | How to write cards, items, adventurers, enemies, and auras, and the limits on scripts | |
+| [Content in Lua](docs/content.md) | How to write cards, items, adventurers, enemies, auras, and effects, and the limits on scripts | |
 
 ## The main systems in a sentence
 
 - **Deck:** your equipped gear always gives you 12 cards.
 - **Exertion:** playing cards tires you. Push too far and you risk **Fatigue**, which lowers your maximum health until you rest.
-- **Auras:** conditions on you or an enemy, such as burning. Set them up, use them up, or wait them out.
+- **Auras:** anything that's true about someone for now, such as being on fire, or seeing through illusions because of a gem you carry. The rest of the game looks for the aura, never where it came from.
 - **Satchel:** a row of combat items from your pack. Taking one costs attention, and you draw it next turn.
 - **Quick action:** one a turn, for using an item or ability, rummaging, or dropping something.
 - **Weight:** carrying too much blocks part of your exertion bar.

@@ -30,6 +30,7 @@ type library struct {
 	adventurers []Adventurer // in the order they're written
 	enemies     map[EnemyID]enemyKind
 	auras       map[AuraID]Aura
+	effects     map[EffectID]Effect
 
 	files []*lua.FunctionProto
 	pool  sync.Pool // of *interpreter, because each can only run one script at a time
@@ -42,7 +43,10 @@ type interpreter struct {
 	acts    *lua.LTable               // the game, for scripts that change it
 	looks   *lua.LTable               // the game, for scripts that only answer a question
 	enemy   *lua.LTable
+	moment  *lua.LTable
 	auras   map[AuraID]Aura
+	wording map[EffectID]string // what each effect does, with {n} for how much
+	effects []Effect            // in the order they're written, which is the order they happen in
 	loaded  bool
 }
 
@@ -52,9 +56,10 @@ func loadLibrary(files fs.FS) (*library, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Everything else can use auras, so they have to exist first.
+	// Auras are made of effects, and everything else can use auras.
+	first := []string{"auras.lua", "effects.lua"}
 	slices.SortStableFunc(paths, func(a, b string) int {
-		return cmp.Compare(btoi(b == "auras.lua"), btoi(a == "auras.lua"))
+		return cmp.Compare(slices.Index(first, b), slices.Index(first, a))
 	})
 	lib := &library{}
 	for _, path := range paths {
@@ -82,7 +87,7 @@ func loadLibrary(files fs.FS) (*library, error) {
 
 // interpreter runs every file. The first one also fills in the library.
 func (lib *library) interpreter() (*interpreter, error) {
-	in := &interpreter{L: lua.NewState(lua.Options{SkipOpenLibs: true}), scripts: map[string]*lua.LFunction{}, auras: map[AuraID]Aura{}}
+	in := &interpreter{L: lua.NewState(lua.Options{SkipOpenLibs: true}), scripts: map[string]*lua.LFunction{}, auras: map[AuraID]Aura{}, wording: map[EffectID]string{}}
 	cards, gear, places := map[CardID]Card{}, []Gear(nil), []string(nil)
 	var adventurers []Adventurer
 	enemies := map[EnemyID]enemyKind{}
@@ -107,11 +112,18 @@ func (lib *library) interpreter() (*interpreter, error) {
 		}
 		cards[CardID(d.id)] = c
 	}
+	define("effect", func(d *definition) {
+		e := lib.effect(in, d)
+		if slices.ContainsFunc(in.effects, func(other Effect) bool { return other.ID == e.ID }) {
+			d.fail("there are two of these")
+		}
+		in.effects = append(in.effects, e)
+	})
 	define("aura", func(d *definition) {
 		if _, ok := in.auras[AuraID(d.id)]; ok {
 			d.fail("there are two of these")
 		}
-		in.auras[AuraID(d.id)] = aura(d)
+		in.auras[AuraID(d.id)] = lib.aura(in, d)
 	})
 	define("card", func(d *definition) { addCard(d, lib.card(in, d)) })
 	define("item", func(d *definition) { addCard(d, lib.item(in, d)) })
@@ -144,6 +156,8 @@ func (lib *library) interpreter() (*interpreter, error) {
 	in.acts = view(in.L, "game", gameFields, actions, "")
 	in.looks = view(in.L, "game", gameFields, questions, "this script can only look")
 	in.enemy = view(in.L, "me", enemyFields, nil, "")
+	in.moment = view(in.L, "aura", momentFields, nil, "")
+	in.L.SetGlobal("unlimited", lua.LNumber(math.MaxInt32)) // for max_stacks
 	in.L.SetGlobal("math", &lua.LUserData{Metatable: view[any](in.L, "math", nil, mathFunctions, "")})
 	in.L.SetMetatable(in.L.Get(lua.GlobalsIndex), in.L.SetFuncs(in.L.NewTable(), map[string]lua.LGFunction{
 		"__index": func(L *lua.LState) int {
@@ -181,6 +195,10 @@ func (lib *library) interpreter() (*interpreter, error) {
 	}
 	if lib.cards == nil {
 		lib.cards, lib.gear, lib.adventurers, lib.enemies, lib.auras = cards, gear, adventurers, enemies, in.auras
+		lib.effects = map[EffectID]Effect{}
+		for _, e := range in.effects {
+			lib.effects[e.ID] = e
+		}
 	}
 	return in, nil
 }
@@ -220,7 +238,7 @@ func (lib *library) card(in *interpreter, d *definition) Card {
 		return c
 	}
 	d.need("cost")
-	lib.effects(in, d, &c)
+	lib.use(in, d, &c)
 	if c.Reach && !c.Targeted {
 		d.fail("long_reach needs something to aim at")
 	}
@@ -228,17 +246,35 @@ func (lib *library) card(in *interpreter, d *definition) Card {
 }
 
 func (lib *library) item(in *interpreter, d *definition) Card {
+	c := lib.itemInUse(in, d)
+	if a, ok := in.auraNamed(d, "while_carried", true); ok {
+		if a.Lasts > 0 || a.spentBy != "" {
+			d.fail("%s has to last for as long as you carry this, so it can't run out or be used up", a.ID)
+		}
+		c.whileCarried = a.ID
+		text := "while you carry it: " + a.Text
+		if c.Text != "" {
+			text = c.Text + ", " + text
+		}
+		c.Text = text
+	}
+	return c
+}
+
+func (lib *library) itemInUse(in *interpreter, d *definition) Card {
 	c := Card{Name: d.text("name"), Weight: 1, Noise: d.number("attention", 0), Reusable: d.flag("reusable")}
 	if d.has("weight") {
 		c.Weight = d.number("weight", 1)
 	}
 	if d.flag("baggage") {
-		d.need("text")
+		if !d.has("while_carried") {
+			d.need("text")
+		}
 		c.Text = d.text("text")
 		return c
 	}
 	if !d.has("applies_to") {
-		lib.effects(in, d, &c)
+		lib.use(in, d, &c)
 		return c
 	}
 	d.need("text")
@@ -258,51 +294,129 @@ func (lib *library) item(in *interpreter, d *definition) Card {
 	return c
 }
 
-func aura(d *definition) Aura {
-	a := Aura{ID: AuraID(d.id), Name: d.text("name"), Max: max(1, d.number("max", 1)), Lasts: d.number("lasts", 1),
-		DamageDealt: d.number("damage_dealt", 1), DamageTaken: d.number("damage_taken", 1), Hurts: d.number("hurts", 1),
-		LosesTurn: d.flag("loses_turn"), spentWhenHit: d.flag("spent_when_hit"), held: d.flag("held")}
+// effect reads one thing an aura can do. Its numbers come from the aura.
+func (lib *library) effect(in *interpreter, d *definition) Effect {
+	e := Effect{ID: EffectID(d.id), Name: d.text("name"), adds: Stat(d.text("adds")), losesTurn: d.flag("loses_turn"), hooks: lib.hooks(in, d)}
+	d.need("text")
+	in.wording[e.ID] = d.text("text")
+	if d.has("adds") && e.adds != DamageDealt && e.adds != DamageTaken {
+		d.fail("there's nothing called %q to add to", e.adds)
+	}
+	does := e.adds != "" || e.losesTurn || e.hooks.any()
+	if marker := d.flag("marker"); marker && does {
+		d.fail("does something, so it isn't only a marker")
+	} else if !marker && !does {
+		d.fail("does nothing. If other things look for it, make it a marker")
+	}
+	return e
+}
+
+func (lib *library) aura(in *interpreter, d *definition) Aura {
+	a := Aura{ID: AuraID(d.id), Name: d.text("name"), MaxStacks: max(1, d.number("max_stacks", 1)), Lasts: d.number("lasts", 1),
+		spentBy: d.text("spent_by"), held: d.flag("held")}
+	strengths := map[EffectID]int{}
+	if t, ok := d.get("effects", lua.LTTable).(*lua.LTable); ok {
+		t.ForEach(func(k, v lua.LValue) {
+			id := EffectID(k.String())
+			n, _ := v.(lua.LNumber)
+			strength, ok := whole(n)
+			if v == lua.LTrue {
+				strength = 1
+			}
+			switch {
+			case !slices.ContainsFunc(in.effects, func(e Effect) bool { return e.ID == id }):
+				d.fail("there's no effect called %q", id)
+			case !ok || strength < 1:
+				d.fail("%s should be a whole number, 1 or more, or true", id)
+			}
+			strengths[id] = strength
+		})
+	}
 	var text []string
-	if a.DamageDealt > 0 {
-		text = append(text, fmt.Sprintf("hits do %d more damage", a.DamageDealt))
+	for _, e := range in.effects {
+		if n := strengths[e.ID]; n > 0 {
+			a.parts = append(a.parts, part{e, n})
+			text = append(text, strings.ReplaceAll(in.wording[e.ID], "{n}", fmt.Sprint(n)))
+		}
 	}
-	if a.DamageTaken > 0 && a.spentWhenHit {
-		text = append(text, fmt.Sprintf("+%d damage from the next hit", a.DamageTaken))
-	} else if a.DamageTaken > 0 {
-		text = append(text, fmt.Sprintf("+%d damage from every hit", a.DamageTaken))
+	if own := lib.hooks(in, d); own.any() {
+		d.need("text")
+		a.parts = append(a.parts, part{Effect{Name: a.Name, hooks: own}, 1})
+		text = append(text, d.text("text"))
+	} else if d.text("text") != "" {
+		d.fail("doesn't need text, because it's written from the effects")
 	}
-	if a.Hurts > 0 {
-		text = append(text, fmt.Sprintf("%d damage a turn", a.Hurts))
-	}
-	if a.LosesTurn {
-		text = append(text, "loses its next action")
-	}
-	if text == nil {
+	switch {
+	case a.parts == nil:
 		d.fail("does nothing")
+	case a.spentBy == spentByLosingTurn && !a.losesTurn():
+		d.fail("never loses a turn, so that can't use it up")
+	case a.spentBy == spentByHit:
+		text = append(text, "for one hit")
+	case a.spentBy != "" && a.spentBy != spentByLosingTurn:
+		d.fail("spent_by should be %q or %q", spentByHit, spentByLosingTurn)
+	}
+	if a.held {
+		text = append(text, "while whoever gave it lives")
 	}
 	a.Text = strings.Join(text, ", ")
 	return a
 }
 
+// hooks reads what happens at each moment. It can be the name of a deed, for
+// as much as the effect is strong, or a script.
+func (lib *library) hooks(in *interpreter, d *definition) hooks {
+	read := func(field string) hook {
+		if name, ok := d.fields.RawGetString(field).(lua.LString); ok {
+			do, known := deeds[string(name)]
+			if d.read[field] = true; !known {
+				d.fail("%s: there's nothing called %q to do", field, name)
+			}
+			return func(f *Fight, who Subject, m moment) { do(f, who, m.amount) }
+		}
+		if script := lib.script(in, d, field, acts); script != nil {
+			return func(f *Fight, who Subject, m moment) { script(f, who, m) }
+		}
+		return nil
+	}
+	h := hooks{onApplied: read("on_applied"), onTurn: read("on_turn"), beforeRemoved: read("before_removed"), afterRemoved: read("after_removed"),
+		turnDamage: d.fields.RawGetString("on_turn") == lua.LString("damage")}
+	if ask := lib.script(in, d, "before_applied", looks); ask != nil {
+		name := d.what
+		h.beforeApplied = func(f *Fight, who Subject, m moment) bool {
+			answer, ok := ask(f, who, m).(lua.LBool)
+			if !ok {
+				panic(name + ", before_applied: it has to return true or false")
+			}
+			return bool(answer)
+		}
+	}
+	return h
+}
+
+func (h hooks) any() bool {
+	return h.beforeApplied != nil || h.onApplied != nil || h.onTurn != nil || h.beforeRemoved != nil || h.afterRemoved != nil
+}
+
 // auraNamed reads which aura something gives out. An enemy can lose a turn, but
 // you can't.
-func (in *interpreter) auraNamed(d *definition, toYou bool) (Aura, bool) {
-	id := AuraID(d.text("aura"))
+func (in *interpreter) auraNamed(d *definition, field string, toYou bool) (Aura, bool) {
+	id := AuraID(d.text(field))
 	if id == "" {
 		return Aura{}, false
 	}
 	a, ok := in.auras[id]
 	if !ok {
 		d.fail("there's no aura called %q", id)
-	} else if toYou && a.LosesTurn {
+	} else if toYou && a.losesTurn() {
 		d.fail("%s only works on enemies", id)
 	}
 	return a, ok
 }
 
-// effects reads what a card or item does when you use it, and writes its text
+// use reads what a card or item does when you use it, and writes its text
 // from the same numbers. A script runs after everything else.
-func (lib *library) effects(in *interpreter, d *definition, c *Card) {
+func (lib *library) use(in *interpreter, d *definition, c *Card) {
 	damage, row, push := d.number("damage", 1), d.flag("row"), d.flag("push")
 	block, heal := d.number("block", 1), d.number("heal", 1)
 	recovers, draw := d.number("recover", 1), d.number("draw", 1)
@@ -311,7 +425,7 @@ func (lib *library) effects(in *interpreter, d *definition, c *Card) {
 
 	c.Blocks = block > 0
 	c.Targeted = d.flag("targeted") || damage > 0 || push
-	gives, givesAura := in.auraNamed(d, !c.Targeted)
+	gives, givesAura := in.auraNamed(d, "aura", !c.Targeted)
 	if d.has("stacks") && !givesAura {
 		d.fail("stacks needs an aura")
 	}
@@ -348,11 +462,7 @@ func (lib *library) effects(in *interpreter, d *definition, c *Card) {
 		say(draw, "draw %d cards")
 	}
 	if givesAura {
-		name := strings.ToLower(gives.Name)
-		if stacks > 1 {
-			name = fmt.Sprintf("%d %s", stacks, name)
-		}
-		text = append(text, fmt.Sprintf("%s (%s)", name, gives.described()))
+		text = append(text, gives.named(stacks))
 	}
 	switch {
 	case script != nil:
@@ -428,7 +538,7 @@ func (lib *library) adventurer(in *interpreter, d *definition) Adventurer {
 		ability.need("name")
 		a.AbilityName = ability.text("name")
 		var c Card
-		lib.effects(in, ability, &c)
+		lib.use(in, ability, &c)
 		if c.Targeted {
 			ability.fail("abilities can't be aimed")
 		}
@@ -448,7 +558,7 @@ func (lib *library) enemy(in *interpreter, d *definition) enemyKind {
 	for _, step := range d.tables("plan", "step") {
 		m := Move{Damage: step.number("damage", 1), Prepares: step.text("prepare"),
 			Front: step.flag("front"), Daze: step.flag("daze"), Retreat: step.flag("retreat"), name: step.text("name")}
-		if a, ok := in.auraNamed(step, m.Damage > 0); ok {
+		if a, ok := in.auraNamed(step, "aura", m.Damage > 0); ok {
 			m.aura = a.ID
 		}
 		switch {
@@ -514,8 +624,11 @@ func (lib *library) run(name string, acts bool, f *Fight, args ...any) lua.LValu
 	values := []lua.LValue{game}
 	for _, arg := range args {
 		v := &lua.LUserData{Value: arg, Metatable: lua.LNil}
-		if _, ok := arg.(Enemy); ok {
+		switch arg.(type) {
+		case Enemy:
 			v.Metatable = in.enemy
+		case moment:
+			v.Metatable = in.moment
 		}
 		values = append(values, v)
 	}
@@ -583,6 +696,18 @@ var enemyFields = map[string]func(Enemy) lua.LValue{
 	},
 }
 
+// momentFields is what an aura's hooks know about it.
+var momentFields = map[string]func(moment) lua.LValue{
+	"stacks": func(m moment) lua.LValue { return lua.LNumber(m.stacks) },
+	"amount": func(m moment) lua.LValue { return lua.LNumber(m.amount) },
+	"why": func(m moment) lua.LValue { // nil unless it's being removed
+		if m.why == "" {
+			return lua.LNil
+		}
+		return lua.LString(m.why)
+	},
+}
+
 // mathFunctions leaves out random numbers, which have to come from the fight.
 var mathFunctions = map[string]lua.LGFunction{
 	"floor": func(L *lua.LState) int {
@@ -603,6 +728,9 @@ var actions = map[string]lua.LGFunction{
 	"recover":    onYou((*Fight).calm),
 	"draw":       onYou((*Fight).draw),
 	"stacks":     countAura,
+	"has":        hasEffect,
+	"hurt":       hurt,
+	"cure":       cure,
 	"grant":      giveAura,
 	"spend":      spendAura,
 	"snatch_next_item": func(L *lua.LState) int {
@@ -612,7 +740,7 @@ var actions = map[string]lua.LGFunction{
 }
 
 // questions are what a script can ask, even if it can't change anything.
-var questions = map[string]lua.LGFunction{"stacks": countAura}
+var questions = map[string]lua.LGFunction{"stacks": countAura, "has": hasEffect}
 
 func giveAura(L *lua.LState) int {
 	if who, ok := subject(L, 2); ok {
@@ -624,7 +752,7 @@ func giveAura(L *lua.LState) int {
 func spendAura(L *lua.LState) int {
 	n := 0
 	if who, ok := subject(L, 2); ok {
-		n = self(L).spendAloud(who, auraArg(L, 3), stacksArg(L, 4))
+		n = self(L).spend(who, auraArg(L, 3), stacksArg(L, 4), true)
 	}
 	L.Push(lua.LNumber(n)) // how many there were to use up
 	return 1
@@ -637,6 +765,39 @@ func countAura(L *lua.LState) int {
 	}
 	L.Push(lua.LNumber(n))
 	return 1
+}
+
+func hasEffect(L *lua.LState) int {
+	who, ok := subject(L, 2)
+	L.Push(lua.LBool(ok && self(L).Has(who, effectArg(L, 3))))
+	return 1
+}
+
+// hurt is only for auras, because it isn't a hit.
+func hurt(L *lua.LState) int {
+	f := self(L)
+	if f.cause == "" {
+		L.RaiseError("only an aura can use hurt. Cards and items use damage")
+	}
+	if who, ok := subject(L, 2); ok {
+		f.hurt(who, amount(L, 3))
+	}
+	return 0
+}
+
+func cure(L *lua.LState) int {
+	if who, ok := subject(L, 2); ok {
+		self(L).cure(who, effectArg(L, 3))
+	}
+	return 0
+}
+
+func effectArg(L *lua.LState, arg int) EffectID {
+	id := EffectID(L.CheckString(arg))
+	if !id.Known() {
+		L.ArgError(arg, fmt.Sprintf("there's no effect called %q", id))
+	}
+	return id
 }
 
 // subject reads game.you, a target, or an enemy's own "me". There's nobody there
@@ -671,13 +832,6 @@ func stacksArg(L *lua.LState, arg int) int {
 		return 1
 	}
 	return amount(L, arg)
-}
-
-func btoi(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
 }
 
 func onTarget(do func(*lua.LState, *Fight, Square)) lua.LGFunction {

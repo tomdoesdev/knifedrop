@@ -34,7 +34,7 @@ You can see the rooms next to yours, with hints about what's inside, such as noi
 
 ## Obstacles [Direction]
 
-Locked doors, chasms, and similar events call for the right item.
+Locked doors, chasms, and similar events call for the right item. **They look for what it lets you do, not the item itself,** using [auras](auras.md#outside-fights).
 
 **[Idea]** Give each obstacle a clean answer and a costly one, so a missing item is never a dead end. Pick a lock quietly, or bash the door down and be heard. At a chasm, use the rope, or jump and risk a fall.
 

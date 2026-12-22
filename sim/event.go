@@ -19,7 +19,8 @@ const (
 	EnemyDragged                     // Name, Target is where it ended up
 	AuraGained                       // Name, or nobody for you, Text is the aura, Amount is the total if it stacks
 	AuraEnded                        // Name, or nobody for you, Text is the aura
-	AuraHurt                         // Name, or nobody for you, Text is the aura, Amount
+	AuraRefused                      // Name, or nobody for you, couldn't get Text
+	AuraHurt                         // Name, or nobody for you, Text is the effect, Amount
 	EnemyLostTurn                    // Name, Text is the aura
 	EnemyMoved                       // Name, Target is where it ended up
 	EnemyWaited                      // Name wanted to move, but the row was full
@@ -33,7 +34,7 @@ const (
 	ItemDropped                      // Name
 	Rummaged                         // the satchel shows new items
 	PipsFreed                        // Amount, because you're carrying less
-	NoiseMade                        // Amount of attention
+	NoiseMade                        // Amount of attention. If an effect did it, Text is which, and Name is who, or nobody for you
 	Healed                           // Amount
 	ExertionLowered                  // Amount
 	AbilityUsed                      // Text
@@ -101,6 +102,8 @@ func (e Event) String() string {
 		return fmt.Sprintf("%s %s.", e.who("is"), strings.ToLower(e.Text))
 	case AuraEnded:
 		return fmt.Sprintf("%s no longer %s.", e.who("is"), strings.ToLower(e.Text))
+	case AuraRefused:
+		return fmt.Sprintf("%s safe from %s.", e.who("is"), strings.ToLower(e.Text))
 	case AuraHurt:
 		return fmt.Sprintf("%s %d damage from %s.", e.who("takes"), e.Amount, strings.ToLower(e.Text))
 	case EnemyLostTurn:
@@ -118,6 +121,9 @@ func (e Event) String() string {
 	case PipsFreed:
 		return fmt.Sprintf("You're carrying less, which frees %d of the bar.", e.Amount)
 	case NoiseMade:
+		if e.Text != "" {
+			return fmt.Sprintf("%s %s: +%d attention.", e.who("is"), strings.ToLower(e.Text), e.Amount)
+		}
 		return fmt.Sprintf("You make some noise: +%d attention.", e.Amount)
 	case Healed:
 		return fmt.Sprintf("You heal %d.", e.Amount)

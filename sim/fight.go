@@ -74,6 +74,8 @@ type Fight struct {
 	events    []Event  // what the current command has done so far
 	acting    Slot     // the gear whose card is being played
 	source    source   // what's giving out auras now
+	cause     string   // the effect that's happening now
+	reacting  int      // how many auras have set each other off
 	bonus     int      // extra damage the card being played does
 	beltDrops []CardID // which of the dropped things came from the belt
 	using     Slot     // the gear an item is being applied to
@@ -321,12 +323,10 @@ func (f *Fight) play(c Command) {
 
 	f.Exertion += cost
 	if overexerted {
-		f.SetAura(You, Overexertion, 1)
-		f.emit(Event{Kind: Overexerted, Amount: f.Overexertion()})
+		f.gain(You, Overexertion, source{}, 1, func() { f.emit(Event{Kind: Overexerted, Amount: f.Overexertion()}) })
 	}
 	switch {
-	case len(f.Enemies) == 0:
-		f.finish(Won) // you keep the stack, even if this card won the fight
+	case f.settle(): // you keep the stack, even if this card won the fight
 	case overexerted:
 		f.Winded = len(f.Enemies) == enemies
 		if !f.Winded {
@@ -419,10 +419,11 @@ func (f *Fight) enemiesAct() {
 	slices.SortFunc(f.Enemies, func(a, b Enemy) int {
 		return cmp.Or(a.At.Row-b.At.Row, a.At.Col-b.At.Col)
 	})
-	for i := range f.Enemies {
-		f.enemyActs(&f.Enemies[i])
-		if f.Health <= 0 {
-			f.finish(Lost)
+	for _, e := range slices.Clone(f.Enemies) { // an aura could kill one of them on the way
+		if i := f.enemyNumbered(e.num); i >= 0 {
+			f.enemyActs(&f.Enemies[i])
+		}
+		if f.settle() {
 			return
 		}
 	}
@@ -430,12 +431,14 @@ func (f *Fight) enemiesAct() {
 }
 
 func (f *Fight) enemyActs(e *Enemy) {
-	move := e.Next()
+	who, move := e.num, e.Next()
 	if a, loses := f.losesTurn(*e); loses {
-		f.spend(e.num, a.ID, 1)
 		f.emit(Event{Kind: EnemyLostTurn, Name: e.Name(), Text: a.Name})
 		if !move.advance {
 			e.useStep()
+		}
+		if a.spentBy == spentByLosingTurn {
+			f.spend(who, a.ID, 1, false)
 		}
 		return
 	}
@@ -444,12 +447,12 @@ func (f *Fight) enemyActs(e *Enemy) {
 		return // its real move is still to come
 	}
 	e.useStep()
-	f.source = source{enemy: e.num}
+	f.source = source{enemy: who}
 	defer func() { f.source = source{} }()
 	if move.Prepares != "" {
 		f.emit(Event{Kind: EnemyPrepared, Name: e.Name(), Text: move.Prepares})
-		for _, other := range f.Enemies {
-			if move.aura != "" && other.num != e.num {
+		for _, other := range slices.Clone(f.Enemies) {
+			if move.aura != "" && other.num != who {
 				f.giveAura(other.num, move.aura, 1)
 			}
 		}
@@ -463,8 +466,8 @@ func (f *Fight) enemyActs(e *Enemy) {
 		f.Discard = append(f.Discard, Daze)
 		f.emit(Event{Kind: CardAdded, Name: Daze.Card().Name})
 	}
-	if move.Retreat {
-		f.moveToRow(e, GridSize-1)
+	if i := f.enemyNumbered(who); move.Retreat && i >= 0 { // looked up again, because auras can change the list
+		f.moveToRow(&f.Enemies[i], GridSize-1)
 	}
 }
 
@@ -522,7 +525,7 @@ func (f *Fight) damageFrom(e Enemy, m Move) int {
 	if m.Damage == 0 {
 		return 0
 	}
-	return m.Damage + f.extraDealt(e.num) + f.extraTaken(You)
+	return m.Damage + f.extra(e.num, DamageDealt) + f.extra(You, DamageTaken)
 }
 
 // Plan describes what an enemy will do when you end your turn.
@@ -552,6 +555,18 @@ func (f *Fight) Plan(e Enemy) string {
 	return plan
 }
 
+// settle ends the fight if anything has decided it, and says whether it's over.
+func (f *Fight) settle() bool {
+	switch {
+	case f.Outcome != Ongoing:
+	case f.Health <= 0:
+		f.finish(Lost)
+	case len(f.Enemies) == 0:
+		f.finish(Won)
+	}
+	return f.Outcome != Ongoing
+}
+
 func (f *Fight) finish(o Outcome) {
 	f.Outcome = o
 	f.emit(Event{Kind: FightEnded, Name: string(o), Amount: f.Round})
@@ -574,7 +589,7 @@ func (f *Fight) damage(target Square, n int) {
 		return // it died earlier in the same card
 	}
 	e := &f.Enemies[i]
-	n += f.bonus + f.extraTaken(e.num)
+	n += f.bonus + f.extra(e.num, DamageTaken)
 	e.Health -= n
 	f.emit(Event{Kind: EnemyHurt, Name: e.Name(), Target: target, Amount: n})
 	if e.Health <= 0 {

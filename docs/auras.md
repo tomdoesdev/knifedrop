@@ -1,10 +1,25 @@
 # Auras
 
-*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers conditions, such as burning or bleeding, that change you or an enemy for a while.*
+*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers conditions, such as burning, and anything else that's true about you or an enemy for a while.*
 
-**An aura is a condition on someone. A grant is one source's part in it.** Good and bad ones work the same way, like buffs and debuffs in World of Warcraft. **[Direction]**
+**An aura is something that's true about someone for now.** Good and bad ones work the same way, like in World of Warcraft. That includes being on fire, but also things like seeing through illusions because of a gem in your pack. **[Direction]**
 
-Before this, every condition was its own special case in the rules. Now they share one system, so a new one is a few lines of Lua, and everything that cares about conditions can see it.
+**The rest of the game looks for what you have, never where you got it.** A fake wall asks "can they see through illusions?", not "are they carrying the gem?". Then a potion, a spell, or an adventurer's passive can give the same thing, and the wall never needs to change.
+
+## The three parts
+
+| Part | What it is | Example |
+|---|---|---|
+| **Effect** | One thing that can happen | Burning: damage each turn. Screaming: makes noise |
+| **Aura** | A name, how it ends, and which effects it has, each with a strength | Immolated: burning 2 and screaming 1, for 3 turns |
+| **Grant** | One source's part in someone's aura | The Immolated that came from your Fireball |
+
+- **Many auras can share an effect.** Burning and Immolated both burn, at whatever strength they like.
+- **Other things react to the effect, not the aura.** Water puts out everything with the burning effect, including auras that haven't been thought of yet.
+- **What an aura does is separate from how it ends.** "Loses its turn" can be used up after one turn, or last for three.
+- **Some effects are only markers.** They do nothing themselves, and wait for something else to look for them, such as a fake wall.
+
+How to write them is in [Content in Lua](content.md#auras).
 
 ## How they work
 
@@ -14,49 +29,101 @@ Before this, every condition was its own special case in the rules. Now they sha
 - **Using one up can leave another.** With two sources of Off balance, the first hit uses one, and the enemy is still off balance for the second.
 - **The same source again** adds to its own grant, up to the limit, and starts its time again.
 - **When only some get used up,** the one that would have run out first goes first.
-- **They end with the fight.** Anything longer, such as Fatigue, is a fact about your run, not an aura.
+- **They end with the fight.** Anything longer, such as Fatigue, is a fact about your run. See [Outside fights](#outside-fights) for what's next.
+
+### How they end
+
+| Way | Example |
+|---|---|
+| Time runs out | Burning, after 3 turns |
+| A hit, or losing a turn, uses it up | Off balance. Blinded |
+| Whoever gave it dies | Inspired, from the Drummer |
+| You stop carrying what gave it | A gem you drop |
+| Something cures it | Water, for anything burning |
+
+An aura that never ends any other way lasts the whole fight.
+
+### When things can react
+
+These are the **hooks**. An effect or an aura can use any of them.
+
+| Hook | When | Good for |
+|---|---|---|
+| `before_applied` | Someone's about to get it. It can say no | A soaked enemy can't be set on fire |
+| `on_applied` | They have it now, and didn't before | Screaming. Water putting out a fire |
+| `on_turn` | As each of your turns starts | Burning |
+| `before_removed` | The last of it is about to go, but still counts | A fuse going off |
+| `after_removed` | It's gone | Losing heart when the Drummer dies |
+
+- **If one effect says no, the whole aura doesn't happen.** A soaked enemy doesn't burn or scream.
+- **More of the same isn't a new arrival.** `on_applied` only happens when someone goes from not having it to having it, and the removal hooks only when the last source goes.
+- **Removal hooks know why.** A fuse only goes off when its time runs out, not if its carrier dies first.
+- **An aura can refuse to go,** by giving itself again in `before_removed`.
 
 ### When things happen
 
-1. **As your turn starts,** auras that hurt do their damage. Enemies go first, so you win if the last one burns to death before you'd bleed to death. Block doesn't help.
+1. **As your turn starts,** auras do whatever they do each turn. Enemies go first, so you win if the last one burns to death before you'd bleed to death. Block doesn't help.
 2. **Then each one loses a turn of its time,** and ends if there's none left. An aura an enemy gives you counts the turn that's about to start.
 3. **When a hit lands,** auras change its damage. Then any that are used up by a hit lose one stack.
 4. **When an enemy dies,** its own auras go, and so does anything it was keeping up on others.
 
+**Damage from an aura isn't a hit.** Nothing blocks it, adds to it, or gets used up by it.
+
 ### Forecasts
 
-**The page shows exactly what a card would do to an enemy before you play it,** by trying it on a copy of the fight. This matters most for the card that fills the bar, because it happens twice. The first hit might use up an aura the second was counting on.
+**The page shows exactly how hard a card would hit before you play it,** by trying it on a copy of the fight. This matters most for the card that fills the bar, because it happens twice. The first hit might use up an aura the second was counting on. Damage that comes later, such as burning, isn't in the number.
 
 ## The auras so far
 
-All of these are **[Example]**, in `sim/content/auras.lua`.
+All of these are **[Example]**, in `sim/content/auras.lua` and `sim/content/effects.lua`.
 
 | Aura | What it does | Where it comes from | What it shows |
 |---|---|---|---|
 | Overexerted | Enemies hit you for 2 more, for each stack | Filling the bar, or a very heavy load | A price that lasts all fight |
 | Blinded | Loses its next action | Flash Powder | Something the rules look for |
 | Burning | Loses 2 health a turn, for 3 turns | Sweep, from the torch | Damage that needs time |
+| Immolated | Burning, and screams once for 1 attention | Scroll of Fireball | Two effects at once |
 | Off balance | The next hit does 3 more | Bash, from the shield | Something you set up, then use |
 | Bleeding | You lose 2 health a turn, for 2 turns | The Cutthroat | Block it all, and it never starts |
-| Inspired | Hits for 2 more | The Drummer, while it lives | Who should you kill first? |
 
-The Drummer isn't in any of the five fights yet.
+**These aren't in any of the five fights yet:**
+
+| Aura | What it does | Where it comes from | What it shows |
+|---|---|---|---|
+| Inspired | Hits for 2 more, then off balance if the Drummer dies | The Drummer, while it lives | Who should you kill first? |
+| Soaked | Puts out fire, and can't burn, for 2 turns | A flask of water | Auras that affect each other |
+| Fused | 12 damage when 2 turns are up | A fused bomb | Something that happens at the end |
+| True sight | A marker for seeing through illusions | A Seer's gem, while you carry it | Something true because of what's in your pack |
+
+## Outside fights
+
+**[Direction]** Auras should work the same way while you explore, so the dungeon can ask about them too. **[Example]** Uses:
+
+- **Fake walls:** drawn differently, or not at all, if you have True sight.
+- **Locked doors:** carrying a key gives you an aura that opens that kind of door. So could a spell.
+- **Shrines and curses:** a blessing or a curse that lasts for a floor.
+- **Light, stealth, and noise:** a torch that lets you see traps, or boots that make you quieter.
+
+**What's built:** items can give an aura while you carry them, and scripts and rules can both look for an effect. **What isn't:** there's no dungeon in the prototype, so nothing outside a fight looks yet, and every aura still ends with its fight. When there's a dungeon, it needs auras that belong to the run, and time that isn't counted in turns, such as "until you rest".
 
 ## What isn't an aura
 
-Conditions belong here when **several things share them**. These stay in the rules, because the rules own them:
+Auras are for things that **come and go, and that something else might care about**. These stay in the rules, because the rules own them:
 
 - **Exertion, block, being winded, and Fatigue.** Scripts can still read most of them.
 - **Items applied to gear,** such as oil. They're on a piece of gear, not a person, and each piece only holds one.
-- **An adventurer's passive.** It never starts or ends.
+
+An adventurer's passive could become an aura that never ends. It isn't one yet, because nothing needs to look for one.
 
 ## Open questions
 
-1. **Should anything remove your own auras?** *Suggestion: a bandage could stop bleeding, as well as going on gear.*
-2. **Should some work against each other,** such as water putting out fire? *Suggestion: only once two of them meet often enough to notice.*
+1. **Should anything remove your own auras?** *Suggestion: a bandage could stop bleeding, as well as going on gear. The cure is built, so it's only a question of whether you want it.*
+2. **How much should fire and water meet?** Soaked works, but nothing in the five fights uses it. *Suggestion: wait until an enemy sets you on fire.*
+3. **Should carrying something be enough,** or should some things need a slot? *Suggestion: weight already makes you choose what to carry.*
 
 ## Left for later
 
 - **Auras on squares, objects, or doors,** such as burning ground. The dungeon would need them first.
 - **Hidden auras.** So far you can see everything that affects a fight. If that changes, each grant needs to say who can see it.
 - **Auras that weaken,** such as hitting for less. Every number only adds for now.
+- **More hooks and numbers,** such as reacting to being hit, or a longer exertion bar. Each is a small change in the rules, so add them when something needs one.

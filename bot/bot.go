@@ -219,7 +219,7 @@ func (b *Bot) score(f *sim.Fight, last bool) float64 {
 	for _, e := range f.Enemies {
 		s += 0.35 * min(toCome(f, e.Subject()), float64(e.Health))
 		for _, a := range f.Auras(e.Subject()) {
-			s += 0.3 * float64(a.Stacks*a.DamageTaken)
+			s += 0.3 * float64(a.Adds(sim.DamageTaken))
 		}
 	}
 	enemies := float64(len(f.Enemies))
@@ -258,7 +258,7 @@ func (b *Bot) score(f *sim.Fight, last bool) float64 {
 func toCome(f *sim.Fight, who sim.Subject) float64 {
 	n := 0
 	for _, a := range f.Auras(who) {
-		n += a.Stacks * a.Hurts * a.Left
+		n += a.DamageATurn() * a.Left
 	}
 	return float64(n)
 }

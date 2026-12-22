@@ -1,0 +1,6 @@
+{"note": "Water ends every aura that burns, whatever it's called, and nothing can burn again until it dries."}
+{"setup": {"seed": 1, "health": 90, "max_health": 90, "hand": ["water_flask", "sweep"], "enemies": [{"id": "ogre", "at": "a1", "step": 1, "auras": {"burning": 1, "immolated": 1, "off_balance": 1}}], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"]}}
+{"play": "water_flask", "expect": {"enemies": [{"at": "a1", "health": 46, "auras": {"soaked": 1, "off_balance": 1}}]}}
+{"play": "sweep", "expect": {"enemies": [{"at": "a1", "health": 40, "auras": {"soaked": 1}}]}}
+{"end": true, "expect": {"enemies": [{"at": "a1", "health": 40, "auras": {"soaked": 1}}]}}
+{"end": true, "expect": {"enemies": [{"at": "a1", "health": 40, "auras": {}}]}}

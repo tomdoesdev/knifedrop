@@ -6,6 +6,12 @@ import (
 	"testing/fstest"
 )
 
+const (
+	hurts    = `aura { id = "a", name = "A", text = "?", on_turn = "damage" } `
+	helpless = `effect { id = "helpless", name = "Helpless", text = "?", loses_turn = true } `
+	stunned  = `aura { id = "a", name = "A", effects = { helpless = true } } `
+)
+
 const onGear = `gear { id = "g", name = "G", slot = "weapon", cards = { "x" } } `
 
 func loadText(text string) (*library, error) {
@@ -65,12 +71,30 @@ func TestContentMistakes(t *testing.T) {
 		{"an ability you aim", who(`belt = { "p" }, ability = { name = "A", damage = 1 }`), "abilities can't be aimed"},
 		{"an ability without a name", who(`belt = { "p" }, ability = { recover = 1 }`), "ability: needs name"},
 		{"an aura that does nothing", `aura { id = "a", name = "A", lasts = 2 }`, "does nothing"},
-		{"two of an aura", `aura { id = "a", name = "A", hurts = 1 } aura { id = "a", name = "A", hurts = 1 }`, "there are two of these"},
+		{"two of an aura", hurts + hurts, "there are two of these"},
+		{"two of an effect", `effect { id = "e", name = "E", text = "?", marker = true } effect { id = "e", name = "E", text = "?", marker = true }`, "there are two of these"},
+		{"an effect that does nothing", `effect { id = "e", name = "E", text = "?" }`, "make it a marker"},
+		{"a marker that does something", `effect { id = "e", name = "E", text = "?", marker = true, on_turn = "damage" }`, "isn't only a marker"},
+		{"an effect without text", `effect { id = "e", name = "E", on_turn = "damage" }`, "needs text"},
+		{"adding to nothing", `effect { id = "e", name = "E", text = "?", adds = "luck" }`, `there's nothing called "luck" to add to`},
+		{"a deed nobody can do", `effect { id = "e", name = "E", text = "?", on_turn = "dance" }`, `on_turn: there's nothing called "dance" to do`},
+		{"a hook that's a number", `effect { id = "e", name = "E", text = "?", on_turn = 2 }`, "on_turn should be a function"},
+		{"a misspelt hook", `effect { id = "e", name = "E", text = "?", on_trun = "damage" }`, "on_trun isn't something"},
+		{"a missing effect", `aura { id = "a", name = "A", effects = { luck = 1 } }`, `there's no effect called "luck"`},
+		{"an effect with no strength", helpless + `aura { id = "a", name = "A", effects = { helpless = 0 } }`, "helpless should be a whole number, 1 or more, or true"},
+		{"half an effect", helpless + `aura { id = "a", name = "A", effects = { helpless = "1" } }`, "helpless should be a whole number"},
+		{"an aura's hook without text", `aura { id = "a", name = "A", on_turn = "damage" }`, "needs text"},
+		{"aura text that could be wrong", helpless + `aura { id = "a", name = "A", text = "?", effects = { helpless = true } }`, "doesn't need text"},
+		{"used up by nothing", helpless + `aura { id = "a", name = "A", spent_by = "magic", effects = { helpless = true } }`, "spent_by should be"},
+		{"never losing a turn", hurts + `aura { id = "b", name = "B", spent_by = "lost_turn", text = "?", on_turn = "damage" }`, "never loses a turn"},
+		{"carrying something that runs out", `aura { id = "a", name = "A", lasts = 2, text = "?", on_turn = "damage" }` + item(`baggage = true, while_carried = "a"`), "can't run out or be used up"},
+		{"carrying a missing aura", item(`baggage = true, while_carried = "a"`), `there's no aura called "a"`},
+		{"carrying lost turns", helpless + stunned + item(`baggage = true, while_carried = "a"`), "a only works on enemies"},
 		{"a missing aura", item(`heal = 1, aura = "a"`), `there's no aura called "a"`},
 		{"a missing aura in a step", enemy(`plan = { { damage = 1, aura = "a" } }`), `there's no aura called "a"`},
 		{"stacks of nothing", item(`heal = 1, stacks = 2`), "stacks needs an aura"},
-		{"costing you a turn", `aura { id = "a", name = "A", loses_turn = true }` + item(`aura = "a"`), "a only works on enemies"},
-		{"an enemy costing you a turn", `aura { id = "a", name = "A", loses_turn = true }` + enemy(`plan = { { damage = 1, aura = "a" } }`), "a only works on enemies"},
+		{"costing you a turn", helpless + stunned + item(`aura = "a"`), "a only works on enemies"},
+		{"an enemy costing you a turn", helpless + stunned + enemy(`plan = { { damage = 1, aura = "a" } }`), "a only works on enemies"},
 		{"changing math", "math.floor = 1", "a script can't set math.floor"},
 		{"counting", "local n = 0" + item(`text = "?", play = function(game) n = n + 1 end`), "can't change a variable from outside it"},
 		{"counting in a helper", "local n = 0 local function count() n = n + 1 end" + item(`text = "?", play = function(game) count() end`), "can't change a variable"},
@@ -128,10 +152,11 @@ func TestScriptActions(t *testing.T) {
 		`game:gain_block(3)`:                 func(f *Fight) bool { return f.Block == 3 },
 		`game:heal(3)`:                       func(f *Fight) bool { return f.Health == 23 },
 		`game:recover(3)`:                    func(f *Fight) bool { return f.Exertion == 3 },
-		`game:grant(target, "burning", 2) game:heal(game:stacks(target, "burning"))`:                                                      func(f *Fight) bool { return f.Health == 21 },
-		`game:grant(game.you, "bleeding")`:                                                                                                func(f *Fight) bool { return f.Stacks(You, "bleeding") == 1 },
-		`game:grant(target, "burning") game:heal(game:spend(target, "burning", 5))`:                                                       func(f *Fight) bool { return f.Health == 21 && len(f.grants) == 0 },
-		`game:damage(target, 99) game:grant(target, "burning") game:heal(game:stacks(target, "burning") + game:spend(target, "burning"))`: func(f *Fight) bool { return f.Health == 20 && len(f.grants) == 0 },
+		`game:grant(target, "burning", 2) game:heal(game:stacks(target, "burning"))`:                                                                                                 func(f *Fight) bool { return f.Health == 21 },
+		`game:grant(game.you, "bleeding")`:                                                                                                                                           func(f *Fight) bool { return f.Stacks(You, "bleeding") == 1 },
+		`game:grant(target, "burning") game:heal(game:spend(target, "burning", 5))`:                                                                                                  func(f *Fight) bool { return f.Health == 21 && len(f.grants) == 0 },
+		`game:damage(target, 99) game:grant(target, "burning") game:heal(game:stacks(target, "burning") + game:spend(target, "burning"))`:                                            func(f *Fight) bool { return f.Health == 20 && len(f.grants) == 0 },
+		`game:grant(target, "immolated") if game:has(target, "burning") then game:heal(1) end game:cure(target, "burning") if not game:has(target, "burning") then game:heal(1) end`: func(f *Fight) bool { return f.Health == 22 && len(f.grants) == 0 },
 		`game:draw(3)`: func(f *Fight) bool { return len(f.Hand) == 8 },
 	} {
 		if f, failed := useScript(t, script); failed != nil || !works(f) {
@@ -142,18 +167,20 @@ func TestScriptActions(t *testing.T) {
 
 func TestScriptMistakesStopTheGame(t *testing.T) {
 	for script, want := range map[string]string{
-		`game:damage(3)`:               "bad argument",
-		`game:damage(target)`:          "bad argument",
-		`game:heal(-3)`:                "whole number, 0 or more",
-		`game:heal(0.5)`:               "whole number, 0 or more",
-		`game:heal(thre)`:              `there's nothing called "thre"`,
-		`game.heal(3)`:                 "bad argument",
-		`game:grant(target, "brning")`: `there's no aura called "brning"`,
-		`game:grant(3, "burning")`:     "bad argument",
-		`game:win()`:                   `game has nothing called "win" here`,
-		`game.health = 100`:            "a script can't set game.health",
-		`item { id = "y" }`:            "a script can't define anything new",
-		`total = 1`:                    "needs to be local",
+		`game:damage(3)`:                "bad argument",
+		`game:damage(target)`:           "bad argument",
+		`game:heal(-3)`:                 "whole number, 0 or more",
+		`game:heal(0.5)`:                "whole number, 0 or more",
+		`game:heal(thre)`:               `there's nothing called "thre"`,
+		`game.heal(3)`:                  "bad argument",
+		`game:grant(target, "brning")`:  `there's no aura called "brning"`,
+		`game:grant(3, "burning")`:      "bad argument",
+		`game:has(target, "immolated")`: `there's no effect called "immolated"`,
+		`game:hurt(target, 3)`:          "only an aura can use hurt",
+		`game:win()`:                    `game has nothing called "win" here`,
+		`game.health = 100`:             "a script can't set game.health",
+		`item { id = "y" }`:             "a script can't define anything new",
+		`total = 1`:                     "needs to be local",
 	} {
 		if _, failed := useScript(t, script); failed == nil || !strings.Contains(failed.(string), want) || !strings.HasPrefix(failed.(string), "item x.play: ") {
 			t.Errorf("%s: got %v, want it to mention %s", script, failed, want)
@@ -281,16 +308,24 @@ func TestEnemiesRememberWhatTheyDid(t *testing.T) {
 }
 
 func TestAuraText(t *testing.T) {
-	lib, err := loadText(`aura { id = "a", name = "Ablaze", hurts = 4, damage_taken = 1, lasts = 3, max = 5 }
-		aura { id = "b", name = "Bold", damage_dealt = 2 }
+	lib, err := loadText(`effect { id = "hot", name = "Hot", text = "{n} damage a turn", on_turn = "damage" }
+		effect { id = "raw", name = "Raw", text = "+{n} from hits", adds = "damage_taken" }
+		aura { id = "a", name = "Ablaze", lasts = 3, max_stacks = 5, effects = { raw = 1, hot = 4 } }
+		aura { id = "b", name = "Bold", held = true, spent_by = "hit", effects = { raw = 2 } }
+		aura { id = "c", name = "Cold", lasts = 1, effects = { raw = 1 }, text = "shivers", on_turn = "damage" }
+		aura { id = "d", name = "Dry", effects = { raw = 3 } }
 		item { id = "x", name = "X", damage = 6, aura = "a", stacks = 2 }
-		item { id = "y", name = "Y", heal = 1, aura = "b" }`)
+		item { id = "y", name = "Y", heal = 1, aura = "b" }
+		item { id = "z", name = "Z", heal = 1, aura = "c", while_carried = "d" }
+		item { id = "w", name = "W", baggage = true, while_carried = "d" }`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for id, want := range map[CardID]string{
-		"x": "6 damage to any enemy, 2 ablaze (+1 damage from every hit, 4 damage a turn for 3 turns)",
-		"y": "heal 1, bold (hits do 2 more damage)",
+		"x": "6 damage to any enemy, 2 ablaze for 3 turns (4 damage a turn, +1 from hits)", // in the order the effects are written
+		"y": "heal 1, bold (+2 from hits, for one hit, while whoever gave it lives)",
+		"z": "heal 1, cold for a turn (+1 from hits, shivers), while you carry it: +3 from hits",
+		"w": "while you carry it: +3 from hits",
 	} {
 		if got := lib.cards[id].Text; got != want {
 			t.Errorf("got %q, want %q", got, want)

@@ -1,0 +1,3 @@
+{"note": "If one effect can't happen, the whole aura doesn't. A soaked enemy takes the hit from Fireball, but doesn't burn or scream."}
+{"setup": {"seed": 1, "hand": ["brace"], "belt": ["fireball"], "enemies": [{"id": "ogre", "at": "a1", "step": 1, "auras": {"soaked": 1}}], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"]}}
+{"belt": "fireball", "expect": {"attention": 0, "enemies": [{"at": "a1", "health": 41, "auras": {"soaked": 1}}]}}

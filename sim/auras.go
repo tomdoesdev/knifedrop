@@ -3,6 +3,7 @@ package sim
 import (
 	"fmt"
 	"slices"
+	"strings"
 )
 
 // AuraID names a condition, such as "burning".
@@ -11,35 +12,126 @@ type AuraID string
 // Overexertion is the one aura the rules give out themselves.
 const Overexertion AuraID = "overexerted"
 
-// Aura is a condition someone can have. docs/auras.md explains how they work.
-// Every number is for each stack.
+// EffectID names something an aura does, such as "burning". Look for effects
+// rather than auras, because many auras can share one.
+type EffectID string
+
+// Effect is one thing an aura can do. The aura says how strongly.
+type Effect struct {
+	ID   EffectID
+	Name string
+
+	adds      Stat
+	losesTurn bool
+	hooks
+}
+
+// Stat is a number in the rules that effects can add to.
+type Stat string
+
+const (
+	DamageDealt Stat = "damage_dealt"
+	DamageTaken Stat = "damage_taken"
+)
+
+// hooks are the moments an effect, or an aura itself, can react to. Any can be
+// nil.
+type hooks struct {
+	beforeApplied func(*Fight, Subject, moment) bool // false stops it
+	onApplied     hook                               // they have it now, and didn't before
+	onTurn        hook                               // as each of your turns starts
+	beforeRemoved hook                               // the last of it is about to go, but still counts
+	afterRemoved  hook                               // it's gone
+
+	turnDamage bool // onTurn does damage, for anyone planning ahead
+}
+
+type hook func(*Fight, Subject, moment)
+
+// moment is what a hook gets to know.
+type moment struct {
+	stacks int
+	amount int    // the effect's strength, for every stack
+	why    ending // only when it's being removed
+}
+
+// ending is why an aura went away.
+type ending string
+
+const (
+	ranOut    ending = "time"
+	usedUp    ending = "spent"
+	cured     ending = "cured"
+	died      ending = "death" // whoever had it
+	giverDied ending = "giver_died"
+	putDown   ending = "dropped" // they stopped carrying what gave it
+)
+
+// Aura is a condition someone can have: a name, how it ends, and what it does.
+// docs/auras.md explains how they work.
 type Aura struct {
 	ID   AuraID
 	Name string
 	Text string // what it does, but not for how long
 
-	Max   int
-	Lasts int // how many of your turns, or 0 for the rest of the fight
+	MaxStacks int
+	Lasts     int // how many of your turns, or 0 if time doesn't end it
 
-	DamageDealt int
-	DamageTaken int
-	Hurts       int // each turn, whatever block there is
-	LosesTurn   bool
-
-	spentWhenHit bool
-	held         bool // ends when the enemy who gave it dies
+	parts   []part
+	spentBy string // spentByHit, spentByLosingTurn, or nothing
+	held    bool   // ends when the enemy who gave it dies
 }
 
-// described is for whatever gives it out. Once someone has it, the time left
-// matters more.
-func (a Aura) described() string {
-	if a.Lasts == 0 {
-		return a.Text
+const (
+	spentByHit        = "hit"
+	spentByLosingTurn = "lost_turn"
+)
+
+// part is an effect and how strong it is. An aura's own hooks are one too.
+type part struct {
+	Effect
+	strength int
+}
+
+func (a Aura) adds(s Stat) int {
+	n := 0
+	for _, p := range a.parts {
+		if p.adds == s {
+			n += p.strength
+		}
 	}
-	return fmt.Sprintf("%s for %d turns", a.Text, a.Lasts)
+	return n
 }
 
-var auras map[AuraID]Aura // from sim/content/auras.lua
+func (a Aura) has(id EffectID) bool {
+	return slices.ContainsFunc(a.parts, func(p part) bool { return p.ID == id })
+}
+
+func (a Aura) losesTurn() bool {
+	return slices.ContainsFunc(a.parts, func(p part) bool { return p.losesTurn })
+}
+
+// named is for whatever gives it out. Once someone has it, the time left
+// matters more.
+func (a Aura) named(stacks int) string {
+	name := strings.ToLower(a.Name)
+	if stacks > 1 {
+		name = fmt.Sprintf("%d %s", stacks, name)
+	}
+	if a.Lasts == 1 {
+		name += " for a turn"
+	} else if a.Lasts > 1 {
+		name += fmt.Sprintf(" for %d turns", a.Lasts)
+	}
+	return fmt.Sprintf("%s (%s)", name, a.Text)
+}
+
+var (
+	auras   map[AuraID]Aura     // from sim/content/auras.lua
+	effects map[EffectID]Effect // from sim/content/effects.lua
+)
+
+func (id EffectID) Known() bool { _, ok := effects[id]; return ok }
 
 func (id AuraID) Known() bool { _, ok := auras[id]; return ok }
 
@@ -58,8 +150,9 @@ const You Subject = 0
 
 // source is what gave someone an aura. It's empty for the rules themselves.
 type source struct {
-	name  string // a card, an item, or an adventurer
-	enemy Subject
+	name    string // a card, an item, an adventurer, or another aura
+	enemy   Subject
+	carried bool // it lasts as long as you carry the item
 }
 
 // grant is one source's part in an aura. They're all kept apart, so using up
@@ -69,8 +162,10 @@ type grant struct {
 	aura   AuraID
 	from   source
 	stacks int
-	left   int // turns, or 0 for the rest of the fight
+	left   int // turns, 0 if time doesn't end it, or expired
 }
+
+const expired = -1
 
 // Stacks is how many of an aura someone has, up to its limit.
 func (f *Fight) Stacks(who Subject, id AuraID) int {
@@ -80,7 +175,7 @@ func (f *Fight) Stacks(who Subject, id AuraID) int {
 			n += g.stacks
 		}
 	}
-	return min(n, id.Aura().Max)
+	return min(n, id.Aura().MaxStacks)
 }
 
 // AuraOn is an aura as someone sees it, with every source added together.
@@ -106,34 +201,47 @@ func (f *Fight) Auras(who Subject) []AuraOn {
 	return on
 }
 
-// total adds up what someone's auras do.
-func (f *Fight) total(who Subject, does func(Aura) int) int {
+// Adds is how much an aura adds to a number, with every stack counted.
+func (a AuraOn) Adds(s Stat) int { return a.Stacks * a.adds(s) }
+
+// DamageATurn is how much health an aura costs as each of your turns starts,
+// leaving out anything a script might do.
+func (a AuraOn) DamageATurn() int {
 	n := 0
-	for _, a := range f.Auras(who) {
-		n += a.Stacks * does(a.Aura)
+	for _, p := range a.parts {
+		if p.turnDamage {
+			n += a.Stacks * p.strength
+		}
 	}
 	return n
 }
 
-func (f *Fight) extraDealt(who Subject) int {
-	return f.total(who, func(a Aura) int { return a.DamageDealt })
+// Has says whether any of someone's auras has an effect. The rest of the game
+// should ask this, and not where the effect came from.
+func (f *Fight) Has(who Subject, id EffectID) bool {
+	return slices.ContainsFunc(f.grants, func(g grant) bool { return g.on == who && g.aura.Aura().has(id) })
 }
 
-func (f *Fight) extraTaken(who Subject) int {
-	return f.total(who, func(a Aura) int { return a.DamageTaken })
+// extra is what someone's auras add to a number.
+func (f *Fight) extra(who Subject, s Stat) int {
+	n := 0
+	for _, a := range f.Auras(who) {
+		n += a.Adds(s)
+	}
+	return n
 }
 
 // losesTurn finds the aura that will cost an enemy its next action, if any.
 func (f *Fight) losesTurn(e Enemy) (Aura, bool) {
 	for _, a := range f.Auras(e.num) {
-		if a.LosesTurn {
+		if a.losesTurn() {
 			return a.Aura, true
 		}
 	}
 	return Aura{}, false
 }
 
-// SetAura gives someone an aura before a fight gets going.
+// SetAura gives someone an aura they start the fight with, so nothing reacts.
 func (f *Fight) SetAura(who Subject, id AuraID, stacks int) { f.put(who, id, source{}, stacks) }
 
 func (f *Fight) put(who Subject, id AuraID, from source, stacks int) {
@@ -146,83 +254,160 @@ func (f *Fight) put(who Subject, id AuraID, from source, stacks int) {
 		f.grants = append(f.grants, grant{on: who, aura: id, from: from})
 	}
 	g, a := &f.grants[i], id.Aura()
-	g.stacks, g.left = min(g.stacks+stacks, a.Max), a.Lasts
+	if g.left == expired {
+		g.stacks = 0 // it was about to go, so this is a new one
+	}
+	g.stacks, g.left = min(g.stacks+stacks, a.MaxStacks), a.Lasts
 }
 
-// giveAura is for cards, items, abilities, and enemies.
+// giveAura is for cards, items, abilities, enemies, and other auras.
 func (f *Fight) giveAura(who Subject, id AuraID, stacks int) {
-	if stacks <= 0 {
+	f.gain(who, id, f.source, stacks, func() {
+		amount := f.Stacks(who, id)
+		if id.Aura().MaxStacks == 1 {
+			amount = 0 // there's only ever one, so it isn't worth saying
+		}
+		f.emit(Event{Kind: AuraGained, Name: f.nameOf(who), Text: id.Aura().Name, Amount: amount})
+	})
+}
+
+// gain asks whether someone can have an aura, gives it to them, and lets it
+// react. say puts it in the log.
+func (f *Fight) gain(who Subject, id AuraID, from source, stacks int, say func()) {
+	if stacks <= 0 || !f.here(who) {
 		return
 	}
-	f.put(who, id, f.source, stacks)
-	amount := f.Stacks(who, id)
-	if id.Aura().Max == 1 {
-		amount = 0 // there's only ever one, so it isn't worth saying
+	a, allowed := id.Aura(), true
+	f.react(who, a, moment{stacks: stacks}, func(p part, m moment) {
+		if allowed && p.beforeApplied != nil {
+			allowed = p.beforeApplied(f, who, m)
+		}
+	})
+	if !allowed {
+		f.emit(Event{Kind: AuraRefused, Name: f.nameOf(who), Text: a.Name})
+		return
 	}
-	f.emit(Event{Kind: AuraGained, Name: f.nameOf(who), Text: id.Aura().Name, Amount: amount})
+	already := f.Stacks(who, id) > 0
+	f.put(who, id, from, stacks)
+	say()
+	if !already {
+		f.react(who, a, moment{stacks: f.Stacks(who, id)}, func(p part, m moment) { p.onApplied.run(f, who, m) })
+	}
 }
 
-// spend uses up stacks, starting with whichever would have ended first.
-func (f *Fight) spend(who Subject, id AuraID, stacks int) (spent int) {
-	for ; spent < stacks; spent++ {
-		first := -1
-		for i, g := range f.grants {
-			if g.on == who && g.aura == id && (first < 0 || g.left > 0 && (f.grants[first].left == 0 || g.left < f.grants[first].left)) {
-				first = i
+func (h hook) run(f *Fight, who Subject, m moment) {
+	if h != nil {
+		h(f, who, m)
+	}
+}
+
+const tooDeep = 20 // auras setting off auras
+
+// react goes through everything an aura does. Whatever that leads to happens in
+// the aura's name.
+func (f *Fight) react(who Subject, a Aura, m moment, each func(part, moment)) {
+	if f.reacting++; f.reacting > tooDeep {
+		panic(fmt.Sprintf("aura %s: it never stops setting itself off", a.ID))
+	}
+	was, cause := f.source, f.cause
+	for _, p := range a.parts {
+		f.source, f.cause = source{name: string(a.ID)}, p.Name
+		m.amount = p.strength * m.stacks
+		each(p, m)
+	}
+	f.source, f.cause = was, cause
+	f.reacting--
+}
+
+// spend uses up stacks, starting with whichever would have ended first. It
+// returns how many there were.
+func (f *Fight) spend(who Subject, id AuraID, stacks int, aloud bool) int {
+	mine := func(g grant) bool { return g.on == who && g.aura == id }
+	total := 0
+	for _, g := range f.grants {
+		if mine(g) {
+			total += g.stacks
+		}
+	}
+	if stacks >= total {
+		for i := range f.grants {
+			if mine(f.grants[i]) {
+				f.grants[i].left = expired
 			}
 		}
-		if first < 0 {
-			break
+		f.endAuras(usedUp, aloud, func(g grant) bool { return mine(g) && g.left == expired })
+		return total
+	}
+	for range stacks {
+		first := -1
+		for i, g := range f.grants {
+			if mine(g) && (first < 0 || g.left > 0 && (f.grants[first].left == 0 || g.left < f.grants[first].left)) {
+				first = i
+			}
 		}
 		if f.grants[first].stacks--; f.grants[first].stacks == 0 {
 			f.grants = slices.Delete(f.grants, first, first+1)
 		}
 	}
-	return spent
-}
-
-// spendAloud also says so if that was the last of it.
-func (f *Fight) spendAloud(who Subject, id AuraID, stacks int) int {
-	spent := f.spend(who, id, stacks)
-	if spent > 0 && f.Stacks(who, id) == 0 {
-		f.auraEnded(who, id)
-	}
-	return spent
-}
-
-func (f *Fight) auraEnded(who Subject, id AuraID) {
-	f.emit(Event{Kind: AuraEnded, Name: f.nameOf(who), Text: id.Aura().Name})
+	return stacks
 }
 
 // wasHit uses up anything that only lasts until a hit.
 func (f *Fight) wasHit(who Subject) {
 	for _, a := range f.Auras(who) {
-		if a.spentWhenHit {
-			f.spendAloud(who, a.ID, 1)
+		if a.spentBy == spentByHit {
+			f.spend(who, a.ID, 1, true)
 		}
 	}
 }
 
-// endAuras takes away every grant that matches, and says which auras have ended.
-func (f *Fight) endAuras(gone func(grant) bool) {
-	var lost []grant
+// endAuras takes away every grant that matches. An aura only ends once nothing
+// else is keeping it up. Giving it again just before it goes keeps it.
+func (f *Fight) endAuras(why ending, aloud bool, gone func(grant) bool) {
+	type held struct {
+		who Subject
+		id  AuraID
+	}
+	last := map[held]moment{}
+	for _, g := range slices.Clone(f.grants) {
+		h := held{g.on, g.aura}
+		same := func(o grant) bool { return o.on == h.who && o.aura == h.id }
+		if _, asked := last[h]; asked || !gone(g) || !slices.ContainsFunc(f.grants, same) {
+			continue
+		}
+		last[h] = moment{f.Stacks(h.who, h.id), 0, why}
+		if !slices.ContainsFunc(f.grants, func(o grant) bool { return same(o) && !gone(o) }) {
+			f.react(h.who, h.id.Aura(), last[h], func(p part, m moment) { p.beforeRemoved.run(f, h.who, m) })
+		}
+	}
+	var lost []held
 	f.grants = slices.DeleteFunc(f.grants, func(g grant) bool {
-		if gone(g) {
-			lost = append(lost, g)
-			return true
+		if !gone(g) {
+			return false
 		}
-		return false
+		if h := (held{g.on, g.aura}); !slices.Contains(lost, h) {
+			lost = append(lost, h)
+		}
+		return true
 	})
-	for i, g := range lost {
-		again := slices.ContainsFunc(lost[:i], func(o grant) bool { return o.on == g.on && o.aura == g.aura })
-		if !again && f.Stacks(g.on, g.aura) == 0 {
-			f.auraEnded(g.on, g.aura)
+	for _, h := range lost {
+		if f.Stacks(h.who, h.id) > 0 {
+			continue
 		}
+		if aloud && f.here(h.who) {
+			f.emit(Event{Kind: AuraEnded, Name: f.nameOf(h.who), Text: h.id.Aura().Name})
+		}
+		f.react(h.who, h.id.Aura(), last[h], func(p part, m moment) { p.afterRemoved.run(f, h.who, m) })
 	}
 }
 
-// aurasPass happens as your turn starts. Everything that hurts does so, and then
-// everything has one less turn to go. It can end the fight.
+// cure ends every aura with an effect, whichever auras they are.
+func (f *Fight) cure(who Subject, id EffectID) {
+	f.endAuras(cured, true, func(g grant) bool { return g.on == who && g.aura.Aura().has(id) })
+}
+
+// aurasPass happens as your turn starts. Everything that acts each turn does so,
+// and then everything has one less turn to go. It can end the fight.
 func (f *Fight) aurasPass() {
 	var who []Subject // gathered first, because enemies that die leave the list
 	for _, e := range f.Enemies {
@@ -230,42 +415,51 @@ func (f *Fight) aurasPass() {
 	}
 	for _, w := range append(who, You) {
 		for _, a := range f.Auras(w) {
-			if n := a.Stacks * a.Hurts; n > 0 && !f.auraHurts(w, a.Aura, n) {
-				break
+			stacks := f.Stacks(w, a.ID)
+			if stacks == 0 {
+				continue // something else has ended it
 			}
-		}
-		if f.Outcome != Ongoing {
-			return
+			f.react(w, a.Aura, moment{stacks: stacks}, func(p part, m moment) { p.onTurn.run(f, w, m) })
+			if f.settle() {
+				return
+			}
 		}
 	}
 	for i := range f.grants {
 		if g := &f.grants[i]; g.left > 0 {
 			if g.left--; g.left == 0 {
-				g.stacks = 0
+				g.left = expired
 			}
 		}
 	}
-	f.endAuras(func(g grant) bool { return g.stacks == 0 })
+	f.endAuras(ranOut, true, func(g grant) bool { return g.left == expired })
+	f.settle()
 }
 
-// auraHurts says whether they're still alive afterwards.
-func (f *Fight) auraHurts(who Subject, a Aura, n int) bool {
-	f.emit(Event{Kind: AuraHurt, Name: f.nameOf(who), Text: a.Name, Amount: n})
-	if who == You {
-		if f.Health -= n; f.Health <= 0 {
-			f.finish(Lost)
-		}
-		return f.Health > 0
-	}
+// deeds are what a hook can do without a script.
+var deeds = map[string]func(*Fight, Subject, int){
+	"damage":    (*Fight).hurt,
+	"attention": (*Fight).cryOut,
+}
+
+// hurt is damage from an aura. It isn't a hit, so nothing blocks it or adds to
+// it.
+func (f *Fight) hurt(who Subject, n int) {
 	i := f.enemyNumbered(who)
-	if f.Enemies[i].Health -= n; f.Enemies[i].Health > 0 {
-		return true
+	if n == 0 || i < 0 && (who != You || f.Health <= 0) {
+		return
 	}
-	f.kill(i)
-	if len(f.Enemies) == 0 {
-		f.finish(Won)
+	f.emit(Event{Kind: AuraHurt, Name: f.nameOf(who), Text: f.cause, Amount: n})
+	if who == You {
+		f.Health -= n
+	} else if f.Enemies[i].Health -= n; f.Enemies[i].Health <= 0 {
+		f.kill(i)
 	}
-	return false
+}
+
+func (f *Fight) cryOut(who Subject, n int) {
+	f.Attention += n
+	f.emit(Event{Kind: NoiseMade, Name: f.nameOf(who), Text: f.cause, Amount: n})
 }
 
 // kill takes an enemy out of the fight, with everything it was keeping up.
@@ -273,9 +467,30 @@ func (f *Fight) kill(i int) {
 	e := f.Enemies[i]
 	f.emit(Event{Kind: EnemyDied, Name: e.Name(), Target: e.At})
 	f.Enemies = slices.Delete(f.Enemies, i, i+1)
-	f.grants = slices.DeleteFunc(f.grants, func(g grant) bool { return g.on == e.num })
-	f.endAuras(func(g grant) bool { return g.from.enemy == e.num && g.aura.Aura().held })
+	f.endAuras(died, false, func(g grant) bool { return g.on == e.num })
+	f.endAuras(giverDied, true, func(g grant) bool { return g.from.enemy == e.num && g.aura.Aura().held })
 }
+
+// carryAuras gives you the auras of everything you're carrying, and takes away
+// those of anything you aren't.
+func (f *Fight) carryAuras(give func(AuraID, source)) {
+	carrying := map[CardID]bool{}
+	for _, id := range slices.Concat(f.everything()...) {
+		aura := id.Card().whileCarried
+		if aura == "" || carrying[id] {
+			continue
+		}
+		carrying[id] = true
+		from := source{name: string(id), carried: true}
+		if !slices.ContainsFunc(f.grants, func(g grant) bool { return g.from == from }) {
+			give(aura, from)
+		}
+	}
+	f.endAuras(putDown, true, func(g grant) bool { return g.from.carried && !carrying[CardID(g.from.name)] })
+}
+
+// here is false for enemies that have died.
+func (f *Fight) here(who Subject) bool { return who == You || f.enemyNumbered(who) >= 0 }
 
 func (f *Fight) enemyNumbered(who Subject) int {
 	return slices.IndexFunc(f.Enemies, func(e Enemy) bool { return e.num == who })

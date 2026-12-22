@@ -74,9 +74,7 @@ func (f *Fight) useItem(id CardID, c Command) {
 		f.Graveyard = append(f.Graveyard, id)
 	}
 	f.reweigh()
-	if len(f.Enemies) == 0 {
-		f.finish(Won)
-	}
+	f.settle()
 }
 
 func (f *Fight) canTake(c Command) error {
@@ -171,7 +169,11 @@ func (f *Fight) drop(c Command) {
 // Weight is everything you're carrying, including items you've taken out of the
 // satchel but not used up. Gear you're wearing doesn't count.
 func (f *Fight) Weight() int {
-	return weigh(f.Baggage, f.Satchel, f.Bag, f.Belt, f.Hand, f.Draw, f.Discard)
+	return weigh(f.everything()...)
+}
+
+func (f *Fight) everything() [][]CardID {
+	return [][]CardID{f.Baggage, f.Satchel, f.Bag, f.Belt, f.Hand, f.Draw, f.Discard}
 }
 
 func weigh(piles ...[]CardID) int {
@@ -195,15 +197,22 @@ func (f *Fight) loadUp() {
 	f.Blocked = min(pips, MaxBlocked)
 	f.Exertion = f.Blocked
 	f.SetAura(You, Overexertion, pips-f.Blocked)
+	f.carryAuras(func(id AuraID, from source) { f.put(You, id, from, 1) })
 }
 
-// reweigh frees pips when you're carrying less, and lowers the bar to match.
+// reweigh is for when you're carrying less. It frees pips, lowers the bar to
+// match, and ends anything you only had while you carried it.
 func (f *Fight) reweigh() {
 	if freed := f.Blocked - min(PipsFor(f.Weight()), MaxBlocked); freed > 0 {
 		f.Blocked -= freed
 		f.Exertion -= freed
 		f.emit(Event{Kind: PipsFreed, Amount: freed})
 	}
+	f.carryAuras(func(id AuraID, from source) {
+		f.source = from
+		f.giveAura(You, id, 1)
+		f.source = source{}
+	})
 }
 
 func (f *Fight) makeNoise(n int) {

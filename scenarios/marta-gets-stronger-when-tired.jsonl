@@ -3,4 +3,4 @@
 {"play": "slash", "expect": {"exertion": 2, "enemies": [{"at": "a1", "health": 40}]}}
 {"play": "slash", "expect": {"exertion": 4, "enemies": [{"at": "a1", "health": 34}]}}
 {"play": "lunge", "expect": {"enemies": [{"at": "a1", "health": 28}]}}
-{"belt": "fireball", "expect": {"enemies": [{"at": "a1", "health": 19}]}}
+{"belt": "fireball", "expect": {"enemies": [{"at": "a1", "health": 23}]}}
