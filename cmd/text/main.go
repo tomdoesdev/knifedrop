@@ -38,7 +38,11 @@ func main() {
 }
 
 func run(dir string, seed uint64, in io.Reader, out io.Writer) error {
-	session, err := headless.NewSession(dir, seed)
+	setup, err := headless.Choice{Weapon: "rusty_sword", Offhand: "shield"}.Setup(seed)
+	if err != nil {
+		return err
+	}
+	session, err := headless.NewSession(dir, setup)
 	if err != nil {
 		return err
 	}
@@ -136,11 +140,7 @@ func printFight(out io.Writer, f *sim.Fight) {
 	}
 	fmt.Fprint(out, "\n\n")
 	for _, e := range f.Enemies {
-		plan := fmt.Sprintf("%d damage", f.PlannedDamage(e))
-		if e.Next().Daze {
-			plan += " and a Daze"
-		}
-		fmt.Fprintf(out, "  %s  %s, %d health. Next: %s\n", e.At, e.Name(), e.Health, plan)
+		fmt.Fprintf(out, "  %s  %s, %d health. Next: %s\n", e.At, e.Name(), e.Health, f.Plan(e))
 	}
 	fmt.Fprintln(out)
 	for i, id := range f.Hand {
@@ -148,7 +148,7 @@ func printFight(out io.Writer, f *sim.Fight) {
 		cost, warning := strconv.Itoa(card.Cost), ""
 		if card.Play == nil {
 			cost = "-"
-		} else if f.WouldOverexert(id) {
+		} else if f.WouldOverexert(id, sim.Square{}) {
 			warning = "  (overexerts you)"
 		}
 		fmt.Fprintf(out, "  %d  %-7s %s  %s%s\n", i+1, card.Name, cost, card.Text, warning)

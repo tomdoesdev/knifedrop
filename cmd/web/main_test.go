@@ -14,7 +14,7 @@ import (
 
 func TestPlayingOverHTTP(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	if err := s.start(42); err != nil {
+	if err := s.start(42, headless.Choice{Weapon: "rusty_sword", Offhand: "shield"}); err != nil {
 		t.Fatal(err)
 	}
 	h := s.handler()
@@ -57,15 +57,21 @@ func TestPlayingOverHTTP(t *testing.T) {
 		t.Errorf("the recording ended differently: %+v, %v", f, err)
 	}
 
-	again := request("POST", "/fight?again=1", "", http.StatusOK)
+	again := request("POST", "/fight", `{"again":true}`, http.StatusOK)
 	if again.Seed != 42 || again.Round != 1 || again.File == first.File {
 		t.Errorf("want the same fight in a new file, got seed %d, round %d, %s", again.Seed, again.Round, again.File)
+	}
+	request("POST", "/fight", `{"fight":99,"weapon":"hammer","offhand":"torch"}`, http.StatusUnprocessableEntity)
+	request("POST", "/fight", `{"fight":1,"weapon":"spoon","offhand":"torch"}`, http.StatusUnprocessableEntity)
+	chosen := request("POST", "/fight", `{"fight":5,"weapon":"hammer","offhand":"torch"}`, http.StatusOK)
+	if len(chosen.Enemies) != 3 || chosen.Enemies[0].Name != "Ogre" || chosen.Choice.Weapon != "hammer" {
+		t.Errorf("want fight 5 with the hammer, got %+v", chosen)
 	}
 }
 
 func TestOtherSitesCantPlay(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	if err := s.start(1); err != nil {
+	if err := s.start(1, headless.Choice{Weapon: "rusty_sword", Offhand: "shield"}); err != nil {
 		t.Fatal(err)
 	}
 	r := httptest.NewRequest("POST", "/fight", nil)

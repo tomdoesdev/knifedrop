@@ -75,6 +75,7 @@ type ExpectEnemy struct {
 	ID     sim.EnemyID `json:"id,omitempty"`
 	Health *int        `json:"health,omitempty"`
 	Damage *int        `json:"damage,omitempty"` // what it plans to do next
+	Plan   string      `json:"plan,omitempty"`   // part of how its plan is described
 }
 
 // Run plays a file from start to finish, stopping at the first line that goes
@@ -366,6 +367,9 @@ func (want Expect) check(f *sim.Fight) error {
 		}
 		number(fmt.Sprintf("health of the enemy at %s", w.At), e.Health, w.Health)
 		number(fmt.Sprintf("planned damage of the enemy at %s", w.At), f.PlannedDamage(e), w.Damage)
+		if !strings.Contains(f.Plan(e), w.Plan) {
+			wrong(fmt.Sprintf("plan of the enemy at %s", w.At), f.Plan(e), w.Plan)
+		}
 	}
 	return errors.Join(errs...)
 }

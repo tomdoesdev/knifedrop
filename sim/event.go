@@ -12,6 +12,10 @@ const (
 	BlockGained                     // Amount
 	EnemyHurt                       // Name, Target, Amount
 	EnemyDied                       // Name, Target
+	EnemyPushed                     // Name, Target is where it ended up
+	EnemyMoved                      // Name, Target is where it ended up
+	EnemyWaited                     // Name wanted to move, but the row was full
+	EnemyPrepared                   // Name, Text is what it did
 	PlayerAttacked                  // Name is the attacker, Amount got through, Blocked didn't
 	CardAdded                       // Name is a card an enemy put in your discard pile
 	Reshuffled                      // the discard pile became the draw pile
@@ -25,6 +29,7 @@ type Event struct {
 	Target  Square
 	Amount  int
 	Blocked int
+	Text    string
 }
 
 // String describes the event to the player.
@@ -44,6 +49,14 @@ func (e Event) String() string {
 		return fmt.Sprintf("The %s takes %d damage.", e.Name, e.Amount)
 	case EnemyDied:
 		return fmt.Sprintf("The %s dies.", e.Name)
+	case EnemyPushed:
+		return fmt.Sprintf("The %s is pushed to %s.", e.Name, e.Target)
+	case EnemyMoved:
+		return fmt.Sprintf("The %s moves to %s.", e.Name, e.Target)
+	case EnemyWaited:
+		return fmt.Sprintf("The %s has nowhere to go, and waits.", e.Name)
+	case EnemyPrepared:
+		return fmt.Sprintf("The %s %s.", e.Name, e.Text)
 	case PlayerAttacked:
 		return fmt.Sprintf("The %s attacks: you take %d damage and block %d.", e.Name, e.Amount, e.Blocked)
 	case CardAdded:

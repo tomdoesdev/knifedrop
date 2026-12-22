@@ -74,7 +74,10 @@ func TestMistakesAreCaught(t *testing.T) {
 func TestRecordedFightsReplayExactly(t *testing.T) {
 	cleared := 0
 	for seed := range uint64(300) {
-		setup := Setup{Seed: seed, Enemies: []EnemySetup{{ID: sim.Skeleton, Health: 60}}}
+		setup, err := Choice{int(seed) % len(sim.Encounters), sim.Weapons[seed%2].ID, sim.Offhands[seed/2%2].ID}.Setup(seed)
+		if err != nil {
+			t.Fatal(err)
+		}
 		f, err := Start(setup)
 		if err != nil {
 			t.Fatal(err)
@@ -86,7 +89,7 @@ func TestRecordedFightsReplayExactly(t *testing.T) {
 		}
 		choose := rand.New(rand.NewPCG(seed, 1))
 		for f.Outcome == sim.Ongoing {
-			c := sim.Command{Kind: sim.PlayCard, Index: choose.IntN(len(f.Hand) + 1), Target: f.Enemies[0].At}
+			c := sim.Command{Kind: sim.PlayCard, Index: choose.IntN(len(f.Hand) + 1), Target: f.Enemies[choose.IntN(len(f.Enemies))].At}
 			if f.Check(c) != nil && len(f.Hand) > 1 {
 				c = sim.Command{Kind: sim.ClearCard, Index: c.Index, Discard: []int{choose.IntN(len(f.Hand))}}
 			}

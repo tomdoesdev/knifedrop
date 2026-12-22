@@ -1,0 +1,3 @@
+{"note": "If the row is full, an enemy waits."}
+{"setup": {"seed": 1, "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}, {"id": "skeleton", "at": "b1", "step": 1}, {"id": "skeleton", "at": "c1", "step": 1}, {"id": "cutthroat", "at": "a3"}]}}
+{"end": true, "expect": {"health": 26, "enemies": [{"at": "a1"}, {"at": "b1"}, {"at": "c1"}, {"at": "a3", "id": "cutthroat", "plan": "moves to the front"}]}}

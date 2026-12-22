@@ -24,8 +24,10 @@ func legal(f *Fight) []Command {
 				}
 			}
 		}
-		if c := (Command{Kind: PlayCard, Index: i, Target: f.Enemies[0].At}); f.Check(c) == nil {
-			cmds = append(cmds, c)
+		for _, e := range f.Enemies {
+			if c := (Command{Kind: PlayCard, Index: i, Target: e.At}); f.Check(c) == nil {
+				cmds = append(cmds, c)
+			}
 		}
 	}
 	return cmds
@@ -42,11 +44,15 @@ func mustApply(t *testing.T, f *Fight, c Command) []Event {
 
 func TestRandomFights(t *testing.T) {
 	outcomes := map[Outcome]int{}
-	cleared, overexerted := 0, 0
+	cleared, overexerted, pushed := 0, 0, 0
 	for seed := range uint64(500) {
 		choose := rand.New(rand.NewPCG(seed, 1))
-		a, b := skeletonFight(seed), skeletonFight(seed)
-		want := slices.Sorted(slices.Values(StartingDeck))
+		n := int(seed)
+		deck := Deck(Weapons[n%2], Offhands[n/2%2])
+		enemies := Encounters[n/4%len(Encounters)].Enemies
+		a, _ := NewFight(seed, deck, StartingHealth, StartingHealth, enemies)
+		b, _ := NewFight(seed, deck, StartingHealth, StartingHealth, enemies)
+		want := slices.Sorted(slices.Values(deck))
 		for range 1000 {
 			if a.Outcome != Ongoing {
 				break
@@ -59,8 +65,19 @@ func TestRandomFights(t *testing.T) {
 			if again := mustApply(t, b, c); !reflect.DeepEqual(events, again) {
 				t.Fatalf("seed %d: %v then %v", seed, events, again)
 			}
+			// Every enemy stands on the grid, on a square of its own.
+			taken := map[Square]bool{}
+			for _, e := range a.Enemies {
+				if e.At.Col < 0 || e.At.Col >= GridSize || e.At.Row < 0 || e.At.Row >= GridSize || taken[e.At] {
+					t.Fatalf("seed %d: enemies are at impossible squares: %v", seed, a.Enemies)
+				}
+				taken[e.At] = true
+			}
 			// Cards never vanish or multiply.
 			for _, e := range events {
+				if e.Kind == EnemyPushed {
+					pushed++
+				}
 				if e.Kind == CardAdded {
 					want = append(want, Daze)
 					slices.Sort(want)
@@ -77,8 +94,8 @@ func TestRandomFights(t *testing.T) {
 	if outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0 {
 		t.Errorf("want every fight finished, with some won and some lost: %v", outcomes)
 	}
-	if cleared == 0 || overexerted == 0 {
-		t.Errorf("want some cards cleared and some overexerting: %d, %d", cleared, overexerted)
+	if cleared == 0 || overexerted == 0 || pushed == 0 {
+		t.Errorf("want some clearing, overexerting, and pushing: %d, %d, %d", cleared, overexerted, pushed)
 	}
 }
 

@@ -15,6 +15,7 @@ import (
 	"net"
 	"net/http"
 	"slices"
+	"strings"
 	"sync"
 	"syscall"
 
@@ -41,7 +42,7 @@ func main() {
 		log.Fatal(err)
 	}
 	s := &server{dir: "runs"}
-	if err := s.start(*seed); err != nil {
+	if err := s.start(*seed, headless.Choice{Fight: 1, Weapon: sim.Weapons[0].ID, Offhand: sim.Offhands[0].ID}); err != nil {
 		log.Fatal(err)
 	}
 	fmt.Printf("Open http://localhost:%d to play. Press Ctrl+C to stop.\n", *port)
@@ -55,19 +56,24 @@ type server struct {
 
 	mu      sync.Mutex // guards everything below
 	seed    uint64
+	choice  headless.Choice
 	session *headless.Session
 	log     []string
 }
 
-func (s *server) start(seed uint64) error {
-	session, err := headless.NewSession(s.dir, seed)
+func (s *server) start(seed uint64, choice headless.Choice) error {
+	setup, err := choice.Setup(seed)
+	if err != nil {
+		return err
+	}
+	session, err := headless.NewSession(s.dir, setup)
 	if err != nil {
 		return err
 	}
 	if s.session != nil {
 		s.session.Close()
 	}
-	s.seed, s.session, s.log = seed, session, []string{sim.Event{Kind: sim.TurnStarted, Amount: 1}.String()}
+	s.seed, s.choice, s.session, s.log = seed, choice, session, []string{sim.Event{Kind: sim.TurnStarted, Amount: 1}.String()}
 	return nil
 }
 
@@ -104,13 +110,20 @@ func (s *server) locked(do func(*http.Request) (int, error)) http.HandlerFunc {
 	}
 }
 
-// newFight starts another fight, with the same seed if asked to.
+// newFight starts the fight that was chosen, or the last one again with the
+// same seed.
 func (s *server) newFight(r *http.Request) (int, error) {
-	seed := randomSeed()
-	if r.FormValue("again") != "" {
-		seed = s.seed
+	var want struct {
+		headless.Choice
+		Again bool `json:"again"`
 	}
-	return http.StatusInternalServerError, s.start(seed)
+	if err := json.NewDecoder(r.Body).Decode(&want); err != nil {
+		return http.StatusBadRequest, err
+	}
+	if want.Again {
+		return http.StatusInternalServerError, s.start(s.seed, s.choice)
+	}
+	return http.StatusUnprocessableEntity, s.start(randomSeed(), want.Choice)
 }
 
 func (s *server) command(r *http.Request) (int, error) {
@@ -152,6 +165,16 @@ type view struct {
 	Discard      []string    `json:"discard"`
 	Graveyard    []string    `json:"graveyard"`
 	Log          []string    `json:"log"`
+
+	Choice   headless.Choice `json:"choice"` // what this fight was started with
+	Fights   []option        `json:"fights"` // and what else you could choose
+	Weapons  []option        `json:"weapons"`
+	Offhands []option        `json:"offhands"`
+}
+
+type option struct {
+	ID   any    `json:"id"`
+	Name string `json:"name"`
 }
 
 type enemyView struct {
@@ -159,8 +182,7 @@ type enemyView struct {
 	Name      string     `json:"name"`
 	Health    int        `json:"health"`
 	MaxHealth int        `json:"maxHealth"`
-	Damage    int        `json:"damage"` // what it plans to do
-	Daze      bool       `json:"daze"`
+	Plan      string     `json:"plan"`
 }
 
 type cardView struct {
@@ -171,8 +193,14 @@ type cardView struct {
 	Negative   bool         `json:"negative"`
 	Targeted   bool         `json:"targeted"`
 	Playable   bool         `json:"playable"`
-	Overexerts bool         `json:"overexerts"`
-	Targets    []sim.Square `json:"targets"` // the enemies it can be aimed at now
+	Overexerts bool         `json:"overexerts"` // even with nobody in the way
+	Targets    []targetView `json:"targets"`    // the enemies it can be aimed at now
+}
+
+type targetView struct {
+	At         sim.Square `json:"at"`
+	Cost       int        `json:"cost"` // including reach
+	Overexerts bool       `json:"overexerts"`
 }
 
 func (s *server) view() view {
@@ -186,10 +214,24 @@ func (s *server) view() view {
 		Draw: names(f.Draw), Discard: names(f.Discard), Graveyard: names(f.Graveyard),
 		Log: append([]string{}, s.log...),
 	}
+	v.Choice = s.choice
+	for i, e := range sim.Encounters {
+		names := []string{}
+		for _, enemy := range e.Enemies {
+			names = append(names, enemy.Name())
+		}
+		v.Fights = append(v.Fights, option{i, e.Name + ": " + strings.Join(names, ", ")})
+	}
+	for _, g := range sim.Weapons {
+		v.Weapons = append(v.Weapons, option{g.ID, g.Name})
+	}
+	for _, g := range sim.Offhands {
+		v.Offhands = append(v.Offhands, option{g.ID, g.Name})
+	}
 	for _, e := range f.Enemies {
 		v.Enemies = append(v.Enemies, enemyView{
 			At: e.At, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
-			Damage: f.PlannedDamage(e), Daze: e.Next().Daze,
+			Plan: f.Plan(e),
 		})
 	}
 	for i, id := range f.Hand {
@@ -197,13 +239,13 @@ func (s *server) view() view {
 		c := cardView{
 			ID: id, Name: card.Name, Text: card.Text, Cost: card.Cost,
 			Negative: card.Play == nil, Targeted: card.Targeted,
-			Overexerts: card.Play != nil && f.WouldOverexert(id), Targets: []sim.Square{},
+			Overexerts: card.Play != nil && f.WouldOverexert(id, sim.Square{}), Targets: []targetView{},
 		}
 		for _, e := range f.Enemies {
 			if f.Check(sim.Command{Kind: sim.PlayCard, Index: i, Target: e.At}) == nil {
 				c.Playable = true
 				if card.Targeted {
-					c.Targets = append(c.Targets, e.At)
+					c.Targets = append(c.Targets, targetView{e.At, f.Cost(id, e.At), f.WouldOverexert(id, e.At)})
 				}
 			}
 		}

@@ -148,8 +148,9 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 - The grid is three columns by three rows. Each occupied square in the same column, closer to you than the target, adds 1 exertion.
 - A card that hits a whole row costs the same as aiming at the enemy you pick in it.
 - **Push** moves an enemy back one row. **Drag** moves it to the front of its column. If the square is taken, the two enemies swap.
-- **Enemies move** to the row they want in one action, using their own column if it's free, or the nearest free one. If the row is full, they wait.
-- If you move an enemy to a row its attack can't be used from, the attack is cancelled and its plan becomes "move".
+- **Enemies move** to the row they want in one action, using their own column if it's free, or the nearest free one, preferring the left. If the row is full, they wait.
+- If you move an enemy to a row its attack can't be used from, the attack is cancelled and its plan becomes "move". It hasn't used the attack up, so it comes once the enemy is back in place.
+- **An enemy at the very back can't be pushed further.** Only the card's damage counts.
 
 ### The satchel and quick actions
 
@@ -284,8 +285,8 @@ Each step ends with something you can play or check. Don't start the next one un
 | **1. One fight** (built) | Git, mise, the card piles, playing cards, block, one Skeleton, the terminal version, and the headless runner | You can win or lose against a Skeleton |
 | **2. Exertion** (built) | The bar, overexerting, winded turns, enemy damage going up, and clearing Fumble and Daze | Headless fights cover every rule about the bar |
 | **3. The page** (built) | The fight so far on a simple web page, with cards you can hover over and click | You can play a whole fight with the mouse, and going all out feels powerful and risky |
-| **4. Rows** | The grid, reach costs, push and drag, all four enemies, and their plans | Who you attack first is a real question |
-| **5. Items** | The satchel, item cards, belt, Rummage, dropping, weight, and applying items to gear | You sometimes choose an item over a card |
+| **4. Rows** (built) | The grid, reach costs, pushing, all four enemies and their plans, both weapons and offhands, and a choice of fights | Who you attack first is a real question |
+| **5. Items** | The satchel, item cards, dragging with the Grappling Hook, belt, Rummage, dropping, weight, and applying items to gear | You sometimes choose an item over a card |
 | **6. The run** | Five fights, resting, Fatigue, attention, the idol, and both adventurers | You can play a whole run, and someone else can play without help |
 | **7. The bot** | Many runs with a report of the numbers below | You can change a number and see what it does |
 

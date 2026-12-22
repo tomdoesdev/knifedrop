@@ -1,0 +1,4 @@
+{"note": "Once the enemy in front dies, there's nothing in the way."}
+{"setup": {"seed": 1, "hand": ["slash", "slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "health": 6}, {"id": "archer", "at": "a3"}]}}
+{"play": "slash", "at": "a1", "expect": {"exertion": 2, "enemies": [{"at": "a3", "health": 12}]}}
+{"play": "slash", "at": "a3", "expect": {"exertion": 4}}

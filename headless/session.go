@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"knifedrop/sim"
@@ -20,21 +21,42 @@ type Session struct {
 	save  *json.Encoder
 }
 
-// NewSession starts the prototype's fight, and saves it in dir.
-func NewSession(dir string, seed uint64) (*Session, error) {
-	// Written out in full, so old recordings survive changes to the starting deck.
-	setup := Setup{
+// Choice is what you pick before a fight.
+type Choice struct {
+	Fight   int    `json:"fight"` // a place in sim.Encounters
+	Weapon  string `json:"weapon"`
+	Offhand string `json:"offhand"`
+}
+
+// Setup writes a choice out in full, so old recordings survive changes to the
+// gear and fights they used.
+func (c Choice) Setup(seed uint64) (Setup, error) {
+	named := func(gear []sim.Gear, id string) int {
+		return slices.IndexFunc(gear, func(g sim.Gear) bool { return g.ID == id })
+	}
+	weapon, offhand := named(sim.Weapons, c.Weapon), named(sim.Offhands, c.Offhand)
+	if weapon < 0 || offhand < 0 || c.Fight < 0 || c.Fight >= len(sim.Encounters) {
+		return Setup{}, fmt.Errorf("there's no such choice: %+v", c)
+	}
+	s := Setup{
 		Seed:      seed,
 		Health:    sim.StartingHealth,
 		MaxHealth: sim.StartingHealth,
-		Deck:      sim.StartingDeck,
-		Enemies:   []EnemySetup{{ID: sim.Skeleton, At: sim.Square{}}},
+		Deck:      sim.Deck(sim.Weapons[weapon], sim.Offhands[offhand]),
 	}
+	for _, e := range sim.Encounters[c.Fight].Enemies {
+		s.Enemies = append(s.Enemies, EnemySetup{ID: e.ID, At: e.At})
+	}
+	return s, nil
+}
+
+// NewSession starts a fight, and saves it in dir.
+func NewSession(dir string, setup Setup) (*Session, error) {
 	f, err := Start(setup)
 	if err != nil {
 		return nil, err
 	}
-	file, err := newFile(dir, seed)
+	file, err := newFile(dir, setup.Seed)
 	if err != nil {
 		return nil, err
 	}

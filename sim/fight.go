@@ -5,6 +5,7 @@
 package sim
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"math/rand/v2"
@@ -96,7 +97,9 @@ func NewFight(seed uint64, deck []CardID, health, maxHealth int, enemies []Enemy
 	}
 	f.shuffle(f.Draw)
 	for i := range f.Enemies {
-		f.Enemies[i].step = f.rng.IntN(len(f.Enemies[i].kind().plan))
+		if k := f.Enemies[i].kind(); !k.fixedStart {
+			f.Enemies[i].step = f.rng.IntN(len(k.plan))
+		}
 	}
 	f.startTurn()
 	return f, f.takeEvents()
@@ -208,12 +211,13 @@ func (f *Fight) play(c Command) {
 	id := f.Hand[c.Index]
 	f.Hand = slices.Delete(f.Hand, c.Index, c.Index+1)
 	f.emit(Event{Kind: CardPlayed, Name: id.Card().Name})
+	// Worked out first, because a card could move or kill whoever's in the way.
+	cost, overexerted := f.Cost(id, c.Target), f.WouldOverexert(id, c.Target)
 	id.Card().Play(f, c.Target)
 	// Discarded last, so a card that draws can't shuffle itself back in.
 	f.Discard = append(f.Discard, id)
 
-	overexerted := f.WouldOverexert(id)
-	f.Exertion += id.Card().Cost
+	f.Exertion += cost
 	if overexerted {
 		f.Overexertion++
 		f.emit(Event{Kind: Overexerted, Amount: f.Overexertion})
@@ -265,6 +269,10 @@ func (f *Fight) enemiesAct() {
 	}
 	f.Hand = kept
 
+	// The order is fixed before anyone moves, so everyone acts exactly once.
+	slices.SortFunc(f.Enemies, func(a, b Enemy) int {
+		return cmp.Or(a.At.Row-b.At.Row, a.At.Col-b.At.Col)
+	})
 	for i := range f.Enemies {
 		f.enemyActs(&f.Enemies[i])
 		if f.Health <= 0 {
@@ -277,26 +285,95 @@ func (f *Fight) enemiesAct() {
 
 func (f *Fight) enemyActs(e *Enemy) {
 	move := e.Next()
-	hurt := f.hurtPlayer(e.Name(), f.PlannedDamage(*e))
+	if move.advance {
+		f.moveToRow(e, 0)
+		return // its real move is still to come
+	}
+	e.step = (e.step + 1) % len(e.kind().plan)
+	if move.Prepares != "" {
+		f.emit(Event{Kind: EnemyPrepared, Name: e.Name(), Text: move.Prepares})
+		return
+	}
+	hurt := f.hurtPlayer(e.Name(), f.damageFrom(move))
 	if move.Daze && hurt > 0 {
 		f.Discard = append(f.Discard, Daze)
 		f.emit(Event{Kind: CardAdded, Name: Daze.Card().Name})
 	}
-	e.step = (e.step + 1) % len(e.kind().plan)
+	if move.Retreat {
+		f.moveToRow(e, GridSize-1)
+	}
 }
 
+// moveToRow takes the nearest free square in a row, starting with the enemy's
+// own column and preferring the left. If the row is full, it stays put.
+func (f *Fight) moveToRow(e *Enemy, row int) {
+	best := -1
+	for col := range GridSize {
+		if f.enemyAt(Square{col, row}) < 0 && (best < 0 || distance(col, e.At.Col) < distance(best, e.At.Col)) {
+			best = col
+		}
+	}
+	if best < 0 {
+		f.emit(Event{Kind: EnemyWaited, Name: e.Name()})
+		return
+	}
+	e.At = Square{best, row}
+	f.emit(Event{Kind: EnemyMoved, Name: e.Name(), Target: e.At})
+}
+
+func distance(a, b int) int { return max(a-b, b-a) }
+
 // WouldOverexert says whether playing a card now would fill the bar.
-func (f *Fight) WouldOverexert(id CardID) bool {
-	return f.Exertion+id.Card().Cost >= BarSize
+func (f *Fight) WouldOverexert(id CardID, target Square) bool {
+	return f.Exertion+f.Cost(id, target) >= BarSize
+}
+
+// Cost is how much exertion a card adds when aimed at a square. Each enemy in
+// the way adds 1, unless the card is made for reach.
+func (f *Fight) Cost(id CardID, target Square) int {
+	card := id.Card()
+	if !card.Targeted || card.Reach {
+		return card.Cost
+	}
+	cost := card.Cost
+	for _, e := range f.Enemies {
+		if e.At.Col == target.Col && e.At.Row < target.Row {
+			cost++
+		}
+	}
+	return cost
 }
 
 // PlannedDamage is how hard an enemy will hit when you end your turn, including
 // what your Overexertion adds.
 func (f *Fight) PlannedDamage(e Enemy) int {
-	if e.Next().Damage == 0 {
+	return f.damageFrom(e.Next())
+}
+
+func (f *Fight) damageFrom(m Move) int {
+	if m.Damage == 0 {
 		return 0
 	}
-	return e.Next().Damage + damagePerStack*f.Overexertion
+	return m.Damage + damagePerStack*f.Overexertion
+}
+
+// Plan describes what an enemy will do when you end your turn.
+func (f *Fight) Plan(e Enemy) string {
+	m := e.Next()
+	switch {
+	case m.advance:
+		return "moves to the front"
+	case m.Prepares != "":
+		return m.Prepares
+	}
+	plan := fmt.Sprintf("hits for %d", f.damageFrom(m))
+	if m.Daze {
+		plan += " + Daze"
+	}
+	if m.Retreat {
+		plan += ", then slips back"
+	}
+	return plan
 }
 
 func (f *Fight) finish(o Outcome) {
@@ -336,6 +413,20 @@ func (f *Fight) damageRow(row, n int) {
 	for _, at := range hit {
 		f.damage(at, n)
 	}
+}
+
+// push moves an enemy back one row, swapping it with anyone already there.
+func (f *Fight) push(from Square) {
+	i, to := f.enemyAt(from), Square{from.Col, from.Row + 1}
+	if i < 0 || to.Row >= GridSize {
+		return
+	}
+	if behind := f.enemyAt(to); behind >= 0 {
+		f.Enemies[behind].At = from
+		f.emit(Event{Kind: EnemyMoved, Name: f.Enemies[behind].Name(), Target: from})
+	}
+	f.Enemies[i].At = to
+	f.emit(Event{Kind: EnemyPushed, Name: f.Enemies[i].Name(), Target: to})
 }
 
 func (f *Fight) draw(n int) {

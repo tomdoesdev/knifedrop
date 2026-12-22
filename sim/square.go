@@ -8,6 +8,9 @@ import "fmt"
 // from the front: a1 is the front left.
 type Square struct{ Col, Row int }
 
+// GridSize is how many columns and rows the grid has.
+const GridSize = 3
+
 func (s Square) String() string { return fmt.Sprintf("%c%d", 'a'+s.Col, s.Row+1) }
 
 func (s Square) MarshalText() ([]byte, error) { return []byte(s.String()), nil }
