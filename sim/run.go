@@ -276,7 +276,7 @@ func (r *Run) catchUp() {
 // are never shown: the choice was whether to overexert at all.
 func (r *Run) tire() {
 	gained := 0
-	for range r.Fight.Overexertion {
+	for range r.Fight.Overexertion() {
 		gained += r.Fight.rng.IntN(2)
 	}
 	if gained = min(gained, maxFatiguePerFight); gained == 0 {

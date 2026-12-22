@@ -152,26 +152,26 @@ func (s *server) command(r *http.Request) (int, error) {
 
 // view is everything the page needs to draw the fight.
 type view struct {
-	Seed         uint64      `json:"seed"`
-	File         string      `json:"file"`
-	Over         bool        `json:"over"`   // nothing more to do in this fight
-	Ending       string      `json:"ending"` // how the run ended, if it has
-	Won          bool        `json:"won"`
-	Round        int         `json:"round"`
-	Health       int         `json:"health"`
-	MaxHealth    int         `json:"maxHealth"`
-	Block        int         `json:"block"`
-	Exertion     int         `json:"exertion"`
-	BarSize      int         `json:"barSize"`
-	Blocked      int         `json:"blocked"`
-	Overexertion int         `json:"overexertion"`
-	Winded       bool        `json:"winded"`
-	Enemies      []enemyView `json:"enemies"`
-	Hand         []cardView  `json:"hand"`
-	Draw         []string    `json:"draw"` // sorted, so it doesn't give away the order
-	Discard      []string    `json:"discard"`
-	Graveyard    []string    `json:"graveyard"`
-	Log          []string    `json:"log"`
+	Seed      uint64      `json:"seed"`
+	File      string      `json:"file"`
+	Over      bool        `json:"over"`   // nothing more to do in this fight
+	Ending    string      `json:"ending"` // how the run ended, if it has
+	Won       bool        `json:"won"`
+	Round     int         `json:"round"`
+	Health    int         `json:"health"`
+	MaxHealth int         `json:"maxHealth"`
+	Block     int         `json:"block"`
+	Exertion  int         `json:"exertion"`
+	BarSize   int         `json:"barSize"`
+	Blocked   int         `json:"blocked"`
+	Winded    bool        `json:"winded"`
+	Auras     []auraView  `json:"auras"` // yours
+	Enemies   []enemyView `json:"enemies"`
+	Hand      []cardView  `json:"hand"`
+	Draw      []string    `json:"draw"` // sorted, so it doesn't give away the order
+	Discard   []string    `json:"discard"`
+	Graveyard []string    `json:"graveyard"`
+	Log       []string    `json:"log"`
 
 	Attention    int                 `json:"attention"`
 	Quick        bool                `json:"quick"` // whether you still have your quick action
@@ -222,6 +222,14 @@ type enemyView struct {
 	Health    int        `json:"health"`
 	MaxHealth int        `json:"maxHealth"`
 	Plan      string     `json:"plan"`
+	Auras     []auraView `json:"auras"`
+}
+
+type auraView struct {
+	Name   string `json:"name"`
+	Text   string `json:"text"`
+	Stacks int    `json:"stacks"` // 0 if it never stacks
+	Left   int    `json:"left"`   // turns, or 0 for the rest of the fight
 }
 
 type cardView struct {
@@ -251,6 +259,8 @@ type targetView struct {
 	At         sim.Square `json:"at"`
 	Cost       int        `json:"cost"` // including reach
 	Overexerts bool       `json:"overexerts"`
+	Loses      int        `json:"loses"` // health
+	Dies       bool       `json:"dies"`
 }
 
 func (s *server) view() view {
@@ -264,7 +274,7 @@ func (s *server) view() view {
 		Seed: s.seed, File: s.session.File, Round: f.Round,
 		Health: r.Health, MaxHealth: r.MaxHealth(), Block: f.Block,
 		Exertion: f.Exertion, BarSize: sim.BarSize, Blocked: f.Blocked,
-		Overexertion: f.Overexertion, Winded: f.Winded,
+		Winded: f.Winded, Auras: auraViews(f, sim.You),
 		Enemies: []enemyView{}, Hand: []cardView{},
 		Draw: names(f.Draw), Discard: names(f.Discard), Graveyard: names(f.Graveyard),
 		Log:       append([]string{}, s.log...),
@@ -292,7 +302,7 @@ func (s *server) view() view {
 	for _, e := range f.Enemies {
 		v.Enemies = append(v.Enemies, enemyView{
 			At: e.At, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
-			Plan: f.Plan(e),
+			Plan: f.Plan(e), Auras: auraViews(f, e.Subject()),
 		})
 	}
 	belt := f.Belt
@@ -301,7 +311,7 @@ func (s *server) view() view {
 		v.Satchel, v.Bag, v.Baggage, belt = itemViews(r.Satchel), 0, itemViews(r.Baggage), r.Belt
 		v.Draw, v.Discard, v.Graveyard = []string{}, []string{}, []string{}
 		v.Blocked = min(sim.PipsFor(r.Weight()), sim.MaxBlocked)
-		v.Exertion, v.Overexertion, v.Winded = v.Blocked, 0, false
+		v.Exertion, v.Auras, v.Winded = v.Blocked, []auraView{}, false
 	}
 	if r.Number < r.Fights() {
 		v.Ambush = r.NextAmbush()
@@ -403,7 +413,8 @@ func (s *server) card(id sim.CardID, use sim.Command) cardView {
 		for _, e := range f.Enemies {
 			use.Target = e.At
 			if f.Check(use) == nil {
-				c.Targets = append(c.Targets, targetView{e.At, f.Cost(id, e.At), f.WouldOverexert(id, e.At)})
+				loses := f.Forecast(id, e.At)[e.At]
+				c.Targets = append(c.Targets, targetView{e.At, f.Cost(id, e.At), f.WouldOverexert(id, e.At), loses, loses == e.Health})
 			}
 		}
 		c.Playable = len(c.Targets) > 0
@@ -419,6 +430,18 @@ func (s *server) card(id sim.CardID, use sim.Command) cardView {
 		c.Playable = f.Check(use) == nil
 	}
 	return c
+}
+
+func auraViews(f *sim.Fight, who sim.Subject) []auraView {
+	views := []auraView{}
+	for _, a := range f.Auras(who) {
+		v := auraView{Name: a.Name, Text: a.Text, Stacks: a.Stacks, Left: a.Left}
+		if a.Max == 1 {
+			v.Stacks = 0
+		}
+		views = append(views, v)
+	}
+	return views
 }
 
 func itemViews(pile []sim.CardID) []itemView {

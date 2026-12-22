@@ -22,7 +22,7 @@ func (f *Fight) Copy(seed uint64) *Fight {
 	c.rng = rand.New(rand.NewPCG(seed, 0))
 	c.events = nil
 	c.Applied = maps.Clone(f.Applied)
-	c.Enemies = slices.Clone(f.Enemies)
+	c.Enemies, c.grants = slices.Clone(f.Enemies), slices.Clone(f.grants)
 	for _, pile := range []*[]CardID{&c.Satchel, &c.Bag, &c.Belt, &c.Baggage, &c.Dropped,
 		&c.Hand, &c.Draw, &c.Discard, &c.Graveyard, &c.beltDrops} {
 		*pile = slices.Clone(*pile)

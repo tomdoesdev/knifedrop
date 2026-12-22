@@ -27,6 +27,7 @@
   .square.enemy { border: 1px solid var(--line); background: var(--panel); }
   .square.target { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
   .square.target.costly { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+  .aura { color: var(--blue); } .aura + .aura { margin-left: 1em; }
   .glyph { font-size: 20px; line-height: 1.1; font-weight: bold; color: var(--gold); }
 
   #camp { min-height: 268px; display: grid; gap: 8px; align-content: center; }
@@ -83,6 +84,7 @@
       <li><strong>Once a turn, take a quick action:</strong> use an item, your ability, Rummage, or drop something.</li>
       <li><strong>Click a satchel item</strong> to put it in your next hand. Belt items work straight away.</li>
       <li><strong>Attention is noise.</strong> Every 25 brings another enemy to the next fight. At 100, the run ends.</li>
+      <li><strong>Conditions,</strong> such as burning, are listed on whoever has them. Point at one to see what it does. Choosing a card shows what each enemy would really take, with everything counted.</li>
       <li><strong>Red cards get in your way.</strong> Click one, choose what to discard, and clear it.</li>
     </ul>
   </details>
@@ -225,11 +227,15 @@ function drawSquare(at) {
   const enemy = fight.enemies.find(e => e.at === at)
   if (!enemy) return el('div', 'square')
   const target = aimedAt(at)
-  const note = !target ? '\u00a0' : current().item ? 'quick action' : `costs ${target.cost}` // always a line, so nothing jumps
+  // Always the same number of lines, so nothing jumps.
+  const note = !target ? '\u00a0' : (current().item ? 'quick action' : `costs ${target.cost}`) +
+    (target.dies ? ', kills it' : target.loses ? `, takes ${target.loses}` : '')
+  const auras = enemy.auras.map(a => { const s = el('span', 'aura', auraName(a)); s.title = a.text; return s })
   const b = button('square enemy', () => { if (aimedAt(at)) use(selected.from, current(), { at }) },
     el('span', 'glyph', enemy.name[0]),
     el('span', '', `${enemy.name} `, el('span', 'health', `${enemy.health}/${enemy.maxHealth}`)),
     el('span', 'bad', enemy.plan),
+    el('span', '', ...(auras.length ? auras : ['\u00a0'])),
     el('span', target?.overexerts ? 'bad' : '', note))
   if (target) {
     b.classList.add('target')
@@ -239,6 +245,8 @@ function drawSquare(at) {
   }
   return b
 }
+
+const auraName = a => a.name + (a.stacks ? ` ${a.stacks}` : '') + (a.left ? ` (${a.left} ${a.left > 1 ? 'turns' : 'turn'})` : '')
 
 // Shows how you're doing, and what a card would add to the bar.
 function drawYou(card) {
@@ -262,7 +270,7 @@ function drawYou(card) {
   const { Name, Passive, AbilityName, Ability } = fight.adventurer
   $('you').append(el('div', 'dim', `${Passive}. ${AbilityName}: ${Ability[0].toLowerCase() + Ability.slice(1)}.`))
   const extras = Object.entries(fight.applied).map(([slot, name]) => el('span', 'block', `${name} on your ${slot}  `))
-  if (fight.overexertion) extras.push(el('span', 'bad', `Overexertion ${fight.overexertion}: enemies hit harder  `))
+  for (const a of fight.auras) extras.push(el('span', 'bad', `${auraName(a)}: ${a.text}  `))
   if (fight.ambush) extras.push(el('span', 'bad', `The noise will bring ${fight.ambush} more to the next fight  `))
   if (fight.exhausted) extras.push(el('span', 'bad', 'Overexert yourself now, and you could die of exhaustion'))
   $('you').append(el('div', '', ...(extras.length ? extras : ['\u00a0'])))

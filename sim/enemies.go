@@ -11,11 +11,11 @@ type Enemy struct {
 	ID      EnemyID
 	At      Square
 	Health  int
-	step    int  // where it is in its plan
-	blinded bool // loses its next action
-	stepSet bool // its first step was chosen, not rolled
-	acted   bool // it has used up at least one step
-	unsure  bool // it needs to choose its next step
+	step    int     // where it is in its plan
+	num     Subject // to tell it apart from others like it, once a fight starts
+	stepSet bool    // its first step was chosen, not rolled
+	acted   bool    // it has used up at least one step
+	unsure  bool    // it needs to choose its next step
 }
 
 // Move is one step of an enemy's plan.
@@ -27,6 +27,7 @@ type Move struct {
 	Prepares string // does nothing yet, but warns you about what's next
 
 	name    string // for enemies that choose
+	aura    AuraID // for you if damage gets through, or for every other enemy if it only prepares
 	advance bool   // moves to the front instead, because the real move needs it
 }
 
@@ -65,6 +66,9 @@ func (e *Enemy) SetStep(n int) error {
 	e.step, e.stepSet = n-1, true
 	return nil
 }
+
+// Subject is for looking up its auras.
+func (e Enemy) Subject() Subject { return e.num }
 
 func (e Enemy) Name() string { return e.kind().name }
 

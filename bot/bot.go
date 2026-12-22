@@ -209,14 +209,22 @@ func (b *Bot) score(f *sim.Fight, last bool) float64 {
 	}
 	s := float64(f.Health)
 	if b.Style.OftenOverexerts {
-		s += 15 * float64(f.Overexertion)
+		s += 15 * float64(f.Overexertion())
 	}
 	for _, e := range f.Enemies {
 		s -= 4 + 0.45*float64(e.Health) + 0.35*float64(f.PlannedDamage(e))
 	}
+	// Damage that's still to come is worth a little less than damage now.
+	s -= 0.9 * toCome(f, sim.You)
+	for _, e := range f.Enemies {
+		s += 0.35 * min(toCome(f, e.Subject()), float64(e.Health))
+		for _, a := range f.Auras(e.Subject()) {
+			s += 0.3 * float64(a.Stacks*a.DamageTaken)
+		}
+	}
 	enemies := float64(len(f.Enemies))
 	s -= 0.5 * float64(f.Exertion-f.Blocked) * min(1, enemies)
-	s -= 1.5 * float64(f.Overexertion) * enemies
+	s -= 1.5 * float64(f.Overexertion()) * enemies
 	if f.Winded {
 		s -= 3 * enemies
 	}
@@ -237,11 +245,20 @@ func (b *Bot) score(f *sim.Fight, last bool) float64 {
 		return s // there's nothing to save for
 	}
 	s -= 0.3 * float64(f.Attention)
-	s -= 2.5 * float64(f.Overexertion) // it might turn into Fatigue
+	s -= 2.5 * float64(f.Overexertion()) // it might turn into Fatigue
 	for _, id := range f.Graveyard {
 		if id.Card().Item() {
 			s -= 3
 		}
 	}
 	return s
+}
+
+// toCome is how much health someone's auras will still cost them.
+func toCome(f *sim.Fight, who sim.Subject) float64 {
+	n := 0
+	for _, a := range f.Auras(who) {
+		n += a.Stacks * a.Hurts * a.Left
+	}
+	return float64(n)
 }

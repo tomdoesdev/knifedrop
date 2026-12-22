@@ -64,6 +64,13 @@ func TestContentMistakes(t *testing.T) {
 		{"a useless ability", who(`belt = { "p" }, ability = { name = "A" }`), `adventurer "x", ability: does nothing`},
 		{"an ability you aim", who(`belt = { "p" }, ability = { name = "A", damage = 1 }`), "abilities can't be aimed"},
 		{"an ability without a name", who(`belt = { "p" }, ability = { recover = 1 }`), "ability: needs name"},
+		{"an aura that does nothing", `aura { id = "a", name = "A", lasts = 2 }`, "does nothing"},
+		{"two of an aura", `aura { id = "a", name = "A", hurts = 1 } aura { id = "a", name = "A", hurts = 1 }`, "there are two of these"},
+		{"a missing aura", item(`heal = 1, aura = "a"`), `there's no aura called "a"`},
+		{"a missing aura in a step", enemy(`plan = { { damage = 1, aura = "a" } }`), `there's no aura called "a"`},
+		{"stacks of nothing", item(`heal = 1, stacks = 2`), "stacks needs an aura"},
+		{"costing you a turn", `aura { id = "a", name = "A", loses_turn = true }` + item(`aura = "a"`), "a only works on enemies"},
+		{"an enemy costing you a turn", `aura { id = "a", name = "A", loses_turn = true }` + enemy(`plan = { { damage = 1, aura = "a" } }`), "a only works on enemies"},
 		{"changing math", "math.floor = 1", "a script can't set math.floor"},
 		{"counting", "local n = 0" + item(`text = "?", play = function(game) n = n + 1 end`), "can't change a variable from outside it"},
 		{"counting in a helper", "local n = 0 local function count() n = n + 1 end" + item(`text = "?", play = function(game) count() end`), "can't change a variable"},
@@ -117,11 +124,15 @@ func TestScriptActions(t *testing.T) {
 		`game:damage_row(target, 3)`:         func(f *Fight) bool { return skeleton(f).Health == 15 && f.Enemies[1].Health == 12 },
 		`game:push(target)`:                  func(f *Fight) bool { return skeleton(f).At.Row == 1 },
 		`game:push(target)game:drag(target)`: func(f *Fight) bool { return skeleton(f).At.Row == 1 }, // the Archer is there now
-		`game:blind(target)`:                 func(f *Fight) bool { return skeleton(f).blinded },
+		`game:grant(target, "blinded")`:      func(f *Fight) bool { return f.PlannedDamage(skeleton(f)) == 0 },
 		`game:gain_block(3)`:                 func(f *Fight) bool { return f.Block == 3 },
 		`game:heal(3)`:                       func(f *Fight) bool { return f.Health == 23 },
 		`game:recover(3)`:                    func(f *Fight) bool { return f.Exertion == 3 },
-		`game:draw(3)`:                       func(f *Fight) bool { return len(f.Hand) == 8 },
+		`game:grant(target, "burning", 2) game:heal(game:stacks(target, "burning"))`:                                                      func(f *Fight) bool { return f.Health == 21 },
+		`game:grant(game.you, "bleeding")`:                                                                                                func(f *Fight) bool { return f.Stacks(You, "bleeding") == 1 },
+		`game:grant(target, "burning") game:heal(game:spend(target, "burning", 5))`:                                                       func(f *Fight) bool { return f.Health == 21 && len(f.grants) == 0 },
+		`game:damage(target, 99) game:grant(target, "burning") game:heal(game:stacks(target, "burning") + game:spend(target, "burning"))`: func(f *Fight) bool { return f.Health == 20 && len(f.grants) == 0 },
+		`game:draw(3)`: func(f *Fight) bool { return len(f.Hand) == 8 },
 	} {
 		if f, failed := useScript(t, script); failed != nil || !works(f) {
 			t.Errorf("%s didn't work: %v", script, failed)
@@ -131,16 +142,18 @@ func TestScriptActions(t *testing.T) {
 
 func TestScriptMistakesStopTheGame(t *testing.T) {
 	for script, want := range map[string]string{
-		`game:damage(3)`:      "bad argument",
-		`game:damage(target)`: "bad argument",
-		`game:heal(-3)`:       "whole number, 0 or more",
-		`game:heal(0.5)`:      "whole number, 0 or more",
-		`game:heal(thre)`:     `there's nothing called "thre"`,
-		`game.heal(3)`:        "bad argument",
-		`game:win()`:          `game has nothing called "win" here`,
-		`game.health = 100`:   "a script can't set game.health",
-		`item { id = "y" }`:   "a script can't define anything new",
-		`total = 1`:           "needs to be local",
+		`game:damage(3)`:               "bad argument",
+		`game:damage(target)`:          "bad argument",
+		`game:heal(-3)`:                "whole number, 0 or more",
+		`game:heal(0.5)`:               "whole number, 0 or more",
+		`game:heal(thre)`:              `there's nothing called "thre"`,
+		`game.heal(3)`:                 "bad argument",
+		`game:grant(target, "brning")`: `there's no aura called "brning"`,
+		`game:grant(3, "burning")`:     "bad argument",
+		`game:win()`:                   `game has nothing called "win" here`,
+		`game.health = 100`:            "a script can't set game.health",
+		`item { id = "y" }`:            "a script can't define anything new",
+		`total = 1`:                    "needs to be local",
 	} {
 		if _, failed := useScript(t, script); failed == nil || !strings.Contains(failed.(string), want) || !strings.HasPrefix(failed.(string), "item x.play: ") {
 			t.Errorf("%s: got %v, want it to mention %s", script, failed, want)
@@ -200,7 +213,8 @@ func TestEnemiesThatThink(t *testing.T) {
 			t.Fatal(err)
 		}
 		f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 20, MaxHealth: 50, Enemies: []Enemy{NewEnemy("ogre", Square{0, 0})}})
-		f.Block, f.Exertion, f.Overexertion, f.Winded = 1, 2, 3, true
+		f.Block, f.Exertion, f.Winded = 1, 2, true
+		f.SetAura(You, Overexertion, 3)
 		defer func() { failed = recover() }()
 		return lib.enemies["x"].choose(f, e), nil
 	}
@@ -262,6 +276,24 @@ func TestEnemiesRememberWhatTheyDid(t *testing.T) {
 		}
 		if _, err := f.Apply(Command{Kind: EndTurn}); err != nil {
 			t.Fatal(err)
+		}
+	}
+}
+
+func TestAuraText(t *testing.T) {
+	lib, err := loadText(`aura { id = "a", name = "Ablaze", hurts = 4, damage_taken = 1, lasts = 3, max = 5 }
+		aura { id = "b", name = "Bold", damage_dealt = 2 }
+		item { id = "x", name = "X", damage = 6, aura = "a", stacks = 2 }
+		item { id = "y", name = "Y", heal = 1, aura = "b" }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[CardID]string{
+		"x": "6 damage to any enemy, 2 ablaze (+1 damage from every hit, 4 damage a turn for 3 turns)",
+		"y": "heal 1, bold (hits do 2 more damage)",
+	} {
+		if got := lib.cards[id].Text; got != want {
+			t.Errorf("got %q, want %q", got, want)
 		}
 	}
 }

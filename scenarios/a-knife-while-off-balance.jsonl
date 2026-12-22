@@ -1,0 +1,3 @@
+{"note": "Any hit counts, even a thrown knife."}
+{"setup": {"seed": 1, "hand": ["knife"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1", "auras": {"off_balance": 1}}]}}
+{"play": "knife", "expect": {"enemies": [{"at": "a1", "health": 37, "auras": {}}]}}

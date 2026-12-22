@@ -10,17 +10,17 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"slices"
+	"strings"
 )
 
 const (
 	handSize = 5
 	minDraw  = 2 // however many Fumbles you're holding
 
-	BarSize        = 10 // filling the exertion bar overexerts you
-	MaxBlocked     = 7
-	recovery       = 5 // exertion you lose at the start of a normal turn
-	windedBar      = 5 // where the bar drops to while you catch your breath
-	damagePerStack = 2 // added to every enemy hit for each stack of Overexertion
+	BarSize    = 10 // filling the exertion bar overexerts you
+	MaxBlocked = 7
+	recovery   = 5 // exertion you lose at the start of a normal turn
+	windedBar  = 5 // where the bar drops to while you catch your breath
 
 	fumbleClearCost = 3 // exertion worth of attacks you discard to clear one
 )
@@ -43,10 +43,9 @@ type Fight struct {
 	Enemies   []Enemy // only the living ones, in the order they act
 	Outcome   Outcome
 
-	Exertion     int  // how full the bar is. It can go past BarSize
-	Blocked      int  // pips that always count as full
-	Overexertion int  // stacks, which last until the fight ends
-	Winded       bool // you're spending this turn catching your breath
+	Exertion int  // how full the bar is. It can go past BarSize
+	Blocked  int  // pips that always count as full
+	Winded   bool // you're spending this turn catching your breath
 
 	Adventurer  AdventurerID
 	AbilityUsed bool
@@ -69,9 +68,12 @@ type Fight struct {
 	Graveyard []CardID
 	knownTop  int // how many cards on top of the draw pile you put there
 
+	grants []grant // everyone's auras
+
 	rng       *rand.Rand
 	events    []Event  // what the current command has done so far
 	acting    Slot     // the gear whose card is being played
+	source    source   // what's giving out auras now
 	bonus     int      // extra damage the card being played does
 	beltDrops []CardID // which of the dropped things came from the belt
 	using     Slot     // the gear an item is being applied to
@@ -150,6 +152,7 @@ func NewFight(seed uint64, s Setup) (*Fight, []Event) {
 	f.shuffle(f.Draw)
 	for i := range f.Enemies {
 		e := &f.Enemies[i]
+		e.num = Subject(i + 1)
 		if k := e.kind(); k.choose != nil {
 			e.unsure = !e.stepSet
 		} else if !k.fixedStart {
@@ -308,14 +311,8 @@ func (f *Fight) play(c Command) {
 	f.emit(Event{Kind: CardPlayed, Name: id.Card().Name})
 	// Worked out first, because a card could move or kill whoever's in the way.
 	cost, overexerted := f.Cost(id, c.Target), f.WouldOverexert(id, c.Target)
-	f.acting, f.bonus = id.Card().Slot, f.AttackBonus(id)
 	enemies := len(f.Enemies)
-	if overexerted {
-		f.playTwice(id, c.Target)
-	} else {
-		id.Card().Play(f, c.Target)
-	}
-	f.acting, f.bonus = "", 0
+	f.carryOut(id, c.Target)
 	if id.Card().Loud {
 		f.makeNoise(1)
 	}
@@ -324,8 +321,8 @@ func (f *Fight) play(c Command) {
 
 	f.Exertion += cost
 	if overexerted {
-		f.Overexertion++
-		f.emit(Event{Kind: Overexerted, Amount: f.Overexertion})
+		f.SetAura(You, Overexertion, 1)
+		f.emit(Event{Kind: Overexerted, Amount: f.Overexertion()})
 	}
 	switch {
 	case len(f.Enemies) == 0:
@@ -337,6 +334,18 @@ func (f *Fight) play(c Command) {
 		}
 		f.enemiesAct()
 	}
+}
+
+// carryOut does what a card or item says.
+func (f *Fight) carryOut(id CardID, target Square) {
+	card := id.Card()
+	f.acting, f.bonus, f.source = card.Slot, f.AttackBonus(id), source{name: string(id)}
+	if f.WouldOverexert(id, target) {
+		f.playTwice(id, target)
+	} else {
+		card.Play(f, target)
+	}
+	f.acting, f.bonus, f.source = "", 0, source{}
 }
 
 // playTwice is the reward for giving a card everything you have left. The second
@@ -364,6 +373,10 @@ func (f *Fight) startTurn() {
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
 	if f.Round > longFight {
 		f.makeNoise(1)
+	}
+	f.aurasPass()
+	if f.Outcome != Ongoing {
+		return
 	}
 	f.fillSatchel()
 	if f.Winded {
@@ -418,9 +431,9 @@ func (f *Fight) enemiesAct() {
 
 func (f *Fight) enemyActs(e *Enemy) {
 	move := e.Next()
-	if e.blinded {
-		e.blinded = false
-		f.emit(Event{Kind: EnemyLostTurn, Name: e.Name()})
+	if a, loses := f.losesTurn(*e); loses {
+		f.spend(e.num, a.ID, 1)
+		f.emit(Event{Kind: EnemyLostTurn, Name: e.Name(), Text: a.Name})
 		if !move.advance {
 			e.useStep()
 		}
@@ -431,11 +444,21 @@ func (f *Fight) enemyActs(e *Enemy) {
 		return // its real move is still to come
 	}
 	e.useStep()
+	f.source = source{enemy: e.num}
+	defer func() { f.source = source{} }()
 	if move.Prepares != "" {
 		f.emit(Event{Kind: EnemyPrepared, Name: e.Name(), Text: move.Prepares})
+		for _, other := range f.Enemies {
+			if move.aura != "" && other.num != e.num {
+				f.giveAura(other.num, move.aura, 1)
+			}
+		}
 		return
 	}
-	hurt := f.hurtPlayer(e.Name(), f.damageFrom(move))
+	hurt := f.hurtPlayer(e.Name(), f.damageFrom(*e, move))
+	if move.aura != "" && hurt > 0 {
+		f.giveAura(You, move.aura, 1)
+	}
 	if move.Daze && hurt > 0 {
 		f.Discard = append(f.Discard, Daze)
 		f.emit(Event{Kind: CardAdded, Name: Daze.Card().Name})
@@ -487,33 +510,39 @@ func (f *Fight) Cost(id CardID, target Square) int {
 }
 
 // PlannedDamage is how hard an enemy will hit when you end your turn, including
-// what your Overexertion adds.
+// what everyone's auras add.
 func (f *Fight) PlannedDamage(e Enemy) int {
-	if e.blinded {
+	if _, loses := f.losesTurn(e); loses {
 		return 0
 	}
-	return f.damageFrom(e.Next())
+	return f.damageFrom(e, e.Next())
 }
 
-func (f *Fight) damageFrom(m Move) int {
+func (f *Fight) damageFrom(e Enemy, m Move) int {
 	if m.Damage == 0 {
 		return 0
 	}
-	return m.Damage + damagePerStack*f.Overexertion
+	return m.Damage + f.extraDealt(e.num) + f.extraTaken(You)
 }
 
 // Plan describes what an enemy will do when you end your turn.
 func (f *Fight) Plan(e Enemy) string {
 	m := e.Next()
+	a, loses := f.losesTurn(e)
 	switch {
-	case e.blinded:
-		return "blinded, loses its turn"
+	case loses:
+		return strings.ToLower(a.Name) + ", loses its turn"
 	case m.advance:
 		return "moves to the front"
+	case m.Prepares != "" && m.aura != "":
+		return fmt.Sprintf("%s: others are %s", m.Prepares, strings.ToLower(m.aura.Aura().Name))
 	case m.Prepares != "":
 		return m.Prepares
 	}
-	plan := fmt.Sprintf("hits for %d", f.damageFrom(m))
+	plan := fmt.Sprintf("hits for %d", f.damageFrom(e, m))
+	if m.aura != "" {
+		plan += " + " + m.aura.Aura().Name
+	}
 	if m.Daze {
 		plan += " + Daze"
 	}
@@ -544,13 +573,14 @@ func (f *Fight) damage(target Square, n int) {
 	if i < 0 {
 		return // it died earlier in the same card
 	}
-	n += f.bonus
 	e := &f.Enemies[i]
+	n += f.bonus + f.extraTaken(e.num)
 	e.Health -= n
 	f.emit(Event{Kind: EnemyHurt, Name: e.Name(), Target: target, Amount: n})
 	if e.Health <= 0 {
-		f.emit(Event{Kind: EnemyDied, Name: e.Name(), Target: target})
-		f.Enemies = slices.Delete(f.Enemies, i, i+1)
+		f.kill(i)
+	} else {
+		f.wasHit(e.num)
 	}
 }
 
@@ -609,6 +639,7 @@ func (f *Fight) hurtPlayer(by string, n int) int {
 	f.Block -= blocked
 	f.Health -= n - blocked
 	f.emit(Event{Kind: PlayerAttacked, Name: by, Amount: n - blocked, Blocked: blocked})
+	f.wasHit(You)
 	return n - blocked
 }
 

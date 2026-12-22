@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"slices"
 	"strings"
 
@@ -47,8 +48,9 @@ type Setup struct {
 	Deck       []sim.CardID     `json:"deck,omitempty"` // shuffled using the seed
 	Enemies    []EnemySetup     `json:"enemies"`
 
-	Exertion     int `json:"exertion,omitempty"` // starts at the blocked pips if left out
-	Overexertion int `json:"overexertion,omitempty"`
+	Exertion     int                `json:"exertion,omitempty"` // starts at the blocked pips if left out
+	Overexertion int                `json:"overexertion,omitempty"`
+	Auras        map[sim.AuraID]int `json:"auras,omitempty"` // yours, with their stacks
 
 	Satchel   []sim.CardID `json:"satchel,omitempty"` // every combat item in your pack
 	Belt      []sim.CardID `json:"belt,omitempty"`
@@ -78,35 +80,37 @@ type RunSetup struct {
 }
 
 type EnemySetup struct {
-	ID     sim.EnemyID `json:"id"`
-	At     sim.Square  `json:"at"`
-	Health int         `json:"health,omitempty"`
-	Step   int         `json:"step,omitempty"` // which step of its plan is next, from 1
+	ID     sim.EnemyID        `json:"id"`
+	At     sim.Square         `json:"at"`
+	Health int                `json:"health,omitempty"`
+	Step   int                `json:"step,omitempty"`  // which step of its plan is next, from 1
+	Auras  map[sim.AuraID]int `json:"auras,omitempty"` // with their stacks
 }
 
 // Expect lists what should be true. Anything left out isn't checked.
 // The order of cards in a pile doesn't matter.
 type Expect struct {
-	Outcome      sim.Outcome   `json:"outcome,omitempty"`
-	Round        *int          `json:"round,omitempty"`
-	Health       *int          `json:"health,omitempty"`
-	Block        *int          `json:"block,omitempty"`
-	Exertion     *int          `json:"exertion,omitempty"`
-	Overexertion *int          `json:"overexertion,omitempty"`
-	Winded       *bool         `json:"winded,omitempty"`
-	Blocked      *int          `json:"blocked,omitempty"` // pips
-	Attention    *int          `json:"attention,omitempty"`
-	Quick        *bool         `json:"quick,omitempty"`   // whether you still have your quick action
-	Satchel      []sim.CardID  `json:"satchel,omitempty"` // the items on show
-	Belt         []sim.CardID  `json:"belt,omitempty"`
-	Baggage      []sim.CardID  `json:"baggage,omitempty"`
-	Dropped      []sim.CardID  `json:"dropped,omitempty"`
-	Hand         []sim.CardID  `json:"hand,omitempty"`
-	Draw         []sim.CardID  `json:"draw,omitempty"`
-	Discard      []sim.CardID  `json:"discard,omitempty"`
-	Graveyard    []sim.CardID  `json:"graveyard,omitempty"`
-	Enemies      []ExpectEnemy `json:"enemies,omitempty"` // every living enemy
-	Run          *ExpectRun    `json:"run,omitempty"`
+	Outcome      sim.Outcome        `json:"outcome,omitempty"`
+	Round        *int               `json:"round,omitempty"`
+	Health       *int               `json:"health,omitempty"`
+	Block        *int               `json:"block,omitempty"`
+	Exertion     *int               `json:"exertion,omitempty"`
+	Overexertion *int               `json:"overexertion,omitempty"`
+	Winded       *bool              `json:"winded,omitempty"`
+	Auras        map[sim.AuraID]int `json:"auras,omitempty"`   // all of yours, with their stacks
+	Blocked      *int               `json:"blocked,omitempty"` // pips
+	Attention    *int               `json:"attention,omitempty"`
+	Quick        *bool              `json:"quick,omitempty"`   // whether you still have your quick action
+	Satchel      []sim.CardID       `json:"satchel,omitempty"` // the items on show
+	Belt         []sim.CardID       `json:"belt,omitempty"`
+	Baggage      []sim.CardID       `json:"baggage,omitempty"`
+	Dropped      []sim.CardID       `json:"dropped,omitempty"`
+	Hand         []sim.CardID       `json:"hand,omitempty"`
+	Draw         []sim.CardID       `json:"draw,omitempty"`
+	Discard      []sim.CardID       `json:"discard,omitempty"`
+	Graveyard    []sim.CardID       `json:"graveyard,omitempty"`
+	Enemies      []ExpectEnemy      `json:"enemies,omitempty"` // every living enemy
+	Run          *ExpectRun         `json:"run,omitempty"`
 }
 
 // ExpectRun checks what carries over from one fight to the next.
@@ -126,11 +130,12 @@ type ExpectRun struct {
 }
 
 type ExpectEnemy struct {
-	At     sim.Square  `json:"at"`
-	ID     sim.EnemyID `json:"id,omitempty"`
-	Health *int        `json:"health,omitempty"`
-	Damage *int        `json:"damage,omitempty"` // what it plans to do next
-	Plan   string      `json:"plan,omitempty"`   // part of how its plan is described
+	At     sim.Square         `json:"at"`
+	ID     sim.EnemyID        `json:"id,omitempty"`
+	Health *int               `json:"health,omitempty"`
+	Damage *int               `json:"damage,omitempty"` // what it plans to do next
+	Plan   string             `json:"plan,omitempty"`   // part of how its plan is described
+	Auras  map[sim.AuraID]int `json:"auras,omitempty"`  // all of them, with their stacks
 }
 
 // Run plays a file from start to finish, stopping at the first line that goes
@@ -422,7 +427,15 @@ func Start(s Setup) (*sim.Fight, error) {
 		}
 		f.Exertion = s.Exertion
 	}
-	f.Overexertion += s.Overexertion
+	f.SetAura(sim.You, sim.Overexertion, s.Overexertion)
+	if err := give(f, sim.You, s.Auras); err != nil {
+		return nil, err
+	}
+	for i, e := range s.Enemies {
+		if err := give(f, f.Enemies[i].Subject(), e.Auras); err != nil {
+			return nil, err
+		}
+	}
 	if s.Hand != nil {
 		f.Hand, f.Draw = slices.Clone(s.Hand), slices.Clone(s.Draw)
 		slices.Reverse(f.Draw) // the simulation draws from the end
@@ -430,6 +443,16 @@ func Start(s Setup) (*sim.Fight, error) {
 		f.Satchel, f.Bag = slices.Clone(s.Satchel[:shown]), slices.Clone(s.Satchel[shown:])
 	}
 	return f, nil
+}
+
+func give(f *sim.Fight, who sim.Subject, auras map[sim.AuraID]int) error {
+	for _, id := range slices.Sorted(maps.Keys(auras)) {
+		if !id.Known() {
+			return fmt.Errorf("there's no aura called %q", id)
+		}
+		f.SetAura(who, id, auras[id])
+	}
+	return nil
 }
 
 // StartRun starts a run, and says what happened as the first fight began.
@@ -461,6 +484,9 @@ func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
 		return nil, nil, fmt.Errorf("attention has to be from 0 to %d, not %d", sim.HuntAt-1, s.Attention)
 	}
 	for n, fight := range s.Fights {
+		if slices.ContainsFunc(fight, func(e EnemySetup) bool { return e.Auras != nil }) {
+			return nil, nil, errors.New("auras only work in a setup, not a run")
+		}
 		enemies, err := place(fight)
 		if err != nil {
 			return nil, nil, fmt.Errorf("fight %d: %w", n+1, err)
@@ -537,7 +563,7 @@ func (want Expect) check(r *sim.Run) error {
 	number("health", f.Health, want.Health)
 	number("block", f.Block, want.Block)
 	number("exertion", f.Exertion, want.Exertion)
-	number("overexertion", f.Overexertion, want.Overexertion)
+	number("overexertion", f.Overexertion(), want.Overexertion)
 	number("blocked", f.Blocked, want.Blocked)
 	number("attention", f.Attention, want.Attention)
 	if want.Winded != nil && f.Winded != *want.Winded {
@@ -546,6 +572,16 @@ func (want Expect) check(r *sim.Run) error {
 	if want.Quick != nil && f.QuickUsed == *want.Quick {
 		wrong("quick action", !f.QuickUsed, *want.Quick)
 	}
+	auras := func(what string, who sim.Subject, want map[sim.AuraID]int) {
+		got := map[sim.AuraID]int{}
+		for _, a := range f.Auras(who) {
+			got[a.ID] = a.Stacks
+		}
+		if want != nil && !maps.Equal(got, want) {
+			wrong(what, got, want)
+		}
+	}
+	auras("your auras", sim.You, want.Auras)
 	pile("satchel", f.Satchel, want.Satchel)
 	pile("belt", f.Belt, want.Belt)
 	pile("baggage", f.Baggage, want.Baggage)
@@ -570,6 +606,7 @@ func (want Expect) check(r *sim.Run) error {
 		}
 		number(fmt.Sprintf("health of the enemy at %s", w.At), e.Health, w.Health)
 		number(fmt.Sprintf("planned damage of the enemy at %s", w.At), f.PlannedDamage(e), w.Damage)
+		auras(fmt.Sprintf("auras of the enemy at %s", w.At), e.Subject(), w.Auras)
 		if !strings.Contains(f.Plan(e), w.Plan) {
 			wrong(fmt.Sprintf("plan of the enemy at %s", w.At), f.Plan(e), w.Plan)
 		}

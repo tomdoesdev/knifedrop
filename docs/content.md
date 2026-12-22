@@ -69,16 +69,17 @@ item {
 | `applies_to` | Items | The slots it can go on: `weapon`, `offhand`, `armour`, or `charm`. Needs `text` |
 | `attack_bonus`, `on_block` | Applied items | What it does while it's applied |
 | `play` | Both | A script, which runs after any other effects. Needs `text` |
+| `aura`, `stacks` | Both | Gives a [condition](#auras) to every enemy it hits, or to you if it isn't aimed. 1 stack if left out |
 | `targeted` | Both | Makes you choose an enemy. Damage and pushing already do |
 | `text` | Both | Only where the table says so. The rest is written for you |
 
-Effects always happen in this order: damage, push, block, heal, recover, draw. **A card you aim is an attack,** so oil helps it and it can clear a Fumble. **A card with `block` is a block card,** so a bandage helps it.
+Effects always happen in this order: damage, push, block, heal, recover, draw, aura. **A card you aim is an attack,** so oil helps it and it can clear a Fumble. **A card with `block` is a block card,** so a bandage helps it.
 
 `gear` has an `id`, a `name`, a `slot`, and its list of `cards`. The first weapon and offhand are the starting ones.
 
 ### What a script can do
 
-`game:damage(target, n)`, `game:damage_row(target, n)`, `game:push(target)`, `game:drag(target)`, `game:blind(target)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, and `game:snatch_next_item()`, which is Pip's ability. To add another, put it in `actions` in `sim/content.go`.
+`game:damage(target, n)`, `game:damage_row(target, n)`, `game:push(target)`, `game:drag(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, and `game:snatch_next_item()`, which is Pip's ability. `who` is `target` or `game.you`, and `n` is 1 if left out. `spend` returns how many there were to use up. To add another action, put it in `actions` in `sim/content.go`.
 
 ## Adventurers
 
@@ -116,6 +117,7 @@ enemy {
 | `front` | It has to be in the front row, and moves there first if it isn't. A step with `prepare` can have this too |
 | `daze` | Adds a Daze to your discard pile if any damage gets through |
 | `retreat` | Slips to the back row afterwards |
+| `aura` | Gives you a [condition](#auras) if any damage gets through. With `prepare` instead of damage, every other enemy gets it |
 
 ### Enemies that think
 
@@ -140,6 +142,27 @@ enemy {
 - **`me`** has `health`, `max_health`, `in_front`, and `last`, which is the name of its last step, or `nil` at first.
 - The Stalker is an **[Example]**, and isn't in any of the five fights yet.
 
+## Auras
+
+[Auras](auras.md) are conditions, such as burning. They're in `auras.lua`, which is always read first.
+
+```lua
+aura { id = "burning",     name = "Burning",     hurts = 2, lasts = 3 }
+aura { id = "off_balance", name = "Off balance", damage_taken = 3, spent_when_hit = true }
+aura { id = "inspired",    name = "Inspired",    damage_dealt = 2, held = true }
+```
+
+| Field | What it does, for each stack |
+|---|---|
+| `damage_dealt` | Their hits do more. On you, that's attacks from your gear, not items |
+| `damage_taken` | Every hit on them does more |
+| `hurts` | They lose health as each of your turns starts, whatever block there is |
+| `loses_turn` | They lose their next action, which uses up a stack. Only for enemies |
+| `max` | The most stacks that count. 1 if left out |
+| `lasts` | How many of your turns it lasts. The whole fight if left out |
+| `spent_when_hit` | Each hit uses up a stack |
+| `held` | Ends when the enemy who gave it dies |
+
 ## Two kinds of script
 
 | Kind | Functions | Can |
@@ -149,7 +172,7 @@ enemy {
 
 Questions get asked at any time, even just to draw a card on the page, so they can't be allowed to change anything.
 
-**Both can read** `game.round`, `game.health`, `game.max_health`, `game.block`, `game.exertion`, `game.overexertion`, and `game.winded`, and use `math.floor`. **Nothing hidden from the player is ever added to this list,** such as the draw pile, so enemies can't cheat.
+**Both can read** `game.round`, `game.health`, `game.max_health`, `game.block`, `game.exertion`, `game.overexertion`, and `game.winded`, and use `math.floor`. They can also count someone's aura with `game:stacks(who, aura)`, where `who` is `target`, `game.you`, or `me`. **Nothing hidden from the player is ever added to this list,** such as the draw pile, so enemies can't cheat.
 
 ## Rules for scripts
 

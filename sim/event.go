@@ -1,6 +1,9 @@
 package sim
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 type EventKind int
 
@@ -14,8 +17,10 @@ const (
 	EnemyDied                        // Name, Target
 	EnemyPushed                      // Name, Target is where it ended up
 	EnemyDragged                     // Name, Target is where it ended up
-	EnemyBlinded                     // Name, Target
-	EnemyLostTurn                    // Name
+	AuraGained                       // Name, or nobody for you, Text is the aura, Amount is the total if it stacks
+	AuraEnded                        // Name, or nobody for you, Text is the aura
+	AuraHurt                         // Name, or nobody for you, Text is the aura, Amount
+	EnemyLostTurn                    // Name, Text is the aura
 	EnemyMoved                       // Name, Target is where it ended up
 	EnemyWaited                      // Name wanted to move, but the row was full
 	EnemyPrepared                    // Name, Text is what it did
@@ -60,6 +65,14 @@ type Event struct {
 	Text    string
 }
 
+// who starts a sentence about an enemy, or about you.
+func (e Event) who(verb string) string {
+	if e.Name != "" {
+		return fmt.Sprintf("The %s %s", e.Name, verb)
+	}
+	return "You " + map[string]string{"is": "are", "takes": "take"}[verb]
+}
+
 // String describes the event to the player.
 func (e Event) String() string {
 	switch e.Kind {
@@ -81,10 +94,17 @@ func (e Event) String() string {
 		return fmt.Sprintf("The %s is pushed to %s.", e.Name, e.Target)
 	case EnemyDragged:
 		return fmt.Sprintf("The %s is dragged to %s.", e.Name, e.Target)
-	case EnemyBlinded:
-		return fmt.Sprintf("The %s is blinded.", e.Name)
+	case AuraGained:
+		if e.Amount > 1 {
+			return fmt.Sprintf("%s %s (%d).", e.who("is"), strings.ToLower(e.Text), e.Amount)
+		}
+		return fmt.Sprintf("%s %s.", e.who("is"), strings.ToLower(e.Text))
+	case AuraEnded:
+		return fmt.Sprintf("%s no longer %s.", e.who("is"), strings.ToLower(e.Text))
+	case AuraHurt:
+		return fmt.Sprintf("%s %d damage from %s.", e.who("takes"), e.Amount, strings.ToLower(e.Text))
 	case EnemyLostTurn:
-		return fmt.Sprintf("The %s can't see, and loses its turn.", e.Name)
+		return fmt.Sprintf("The %s is %s, and loses its turn.", e.Name, strings.ToLower(e.Text))
 	case ItemUsed:
 		return fmt.Sprintf("You use the %s.", e.Name)
 	case ItemTaken:

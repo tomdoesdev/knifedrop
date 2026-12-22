@@ -66,7 +66,7 @@ func (f *Fight) useItem(id CardID, c Command) {
 	f.QuickUsed = true
 	f.emit(Event{Kind: ItemUsed, Name: id.Card().Name})
 	f.using = c.On
-	id.Card().Play(f, c.Target)
+	f.carryOut(id, c.Target)
 	f.using = ""
 	if id.Card().Reusable {
 		f.Discard = append(f.Discard, id)
@@ -194,7 +194,7 @@ func (f *Fight) loadUp() {
 	pips := PipsFor(f.Weight())
 	f.Blocked = min(pips, MaxBlocked)
 	f.Exertion = f.Blocked
-	f.Overexertion += pips - f.Blocked
+	f.SetAura(You, Overexertion, pips-f.Blocked)
 }
 
 // reweigh frees pips when you're carrying less, and lowers the bar to match.
@@ -247,14 +247,6 @@ func (f *Fight) drag(from Square) {
 	}
 	f.swapInto(i, to)
 	f.emit(Event{Kind: EnemyDragged, Name: f.Enemies[i].Name(), Target: to})
-}
-
-// blind makes an enemy lose its next action for good, unlike pushing it away.
-func (f *Fight) blind(target Square) {
-	if i := f.enemyAt(target); i >= 0 {
-		f.Enemies[i].blinded = true
-		f.emit(Event{Kind: EnemyBlinded, Name: f.Enemies[i].Name(), Target: target})
-	}
 }
 
 // Prototype equipment. All names and numbers are examples.

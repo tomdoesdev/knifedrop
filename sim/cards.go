@@ -63,10 +63,11 @@ func init() {
 	if err != nil {
 		panic(fmt.Sprintf("sim/content: %v", err))
 	}
-	cards = lib.cards
+	cards, auras = lib.cards, lib.auras
 	for _, id := range slices.Concat([]CardID{Fumble, Daze, Potion, Ration, Idol}, StartingSatchel) {
 		id.Card() // the rules need these to exist
 	}
+	Overexertion.Aura()
 	in := func(s Slot) (gear []Gear) {
 		for _, g := range lib.gear {
 			if g.Slot == s {

@@ -144,7 +144,7 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 - **If that card kills an enemy, you keep your breath:** the next turn is a normal one. You still get the stack, the turn still ends, and anyone left still acts.
 - The second time follows the enemy it was aimed at, even if the first one moved them. If they're dead, only the rest of a row can still be hit. It's still one card, so it costs exertion once and is only loud once.
 - **This still counts if the card wins the fight.** You keep the stack for the Fatigue roll.
-- Each stack adds **2 damage to every enemy hit** for the rest of the fight. Enemy plans show the new number straight away.
+- Each stack adds **2 damage to every enemy hit** for the rest of the fight. It's an [aura](auras.md), like burning and bleeding. Enemy plans show the new number straight away.
 - After a win, each stack has a 50% chance of becoming Fatigue, up to two per fight. Each Fatigue takes 5 off your maximum health, and 10 stacks kills you.
 
 ### Rows and targets
@@ -203,8 +203,8 @@ Pick one weapon and one offhand. Everyone wears the same armour and charm.
 |---|---|
 | **Rusty sword** | 2 Slash (cost 2, 6 damage), Cleave (cost 4, 7 damage to a row), Fumble |
 | **Hammer** | 2 Smash (cost 4, 12 damage, loud), Crush (cost 3, 8 damage), Barge (cost 2, 4 damage and push) |
-| **Shield** | 2 Block (cost 2, 7 block), Bash (cost 1, 3 damage and 3 block) |
-| **Torch** | 2 Jab (cost 1, 4 damage), Sweep (cost 3, 5 damage to a row, loud) |
+| **Shield** | 2 Block (cost 2, 7 block), Bash (cost 1, 3 damage, 3 block, and off balance) |
+| **Torch** | 2 Jab (cost 1, 4 damage), Sweep (cost 3, 3 damage to a row and burning, loud) |
 | **Leather armour** | 2 Brace (cost 1, 4 block), Hunker (cost 3, 11 block) |
 | **Duellist's ring** | Focus (cost 1, draw a card), Lunge (cost 2, 5 damage, ignores enemies in the way) |
 
@@ -222,7 +222,7 @@ Everything weighs 1, except the idol, which weighs 10. That's heavier than the e
 | Grappling Hook (reusable) | 0 | Drag an enemy to the front |
 | Bomb | 3 | 9 damage to a row |
 
-**Belt only:** Scroll of Fireball does 9 damage to a row. Flash Powder makes one enemy lose its next action. Belt items add no attention.
+**Belt only:** Scroll of Fireball does 9 damage to a row. Flash Powder blinds one enemy, so it loses its next action. Belt items add no attention.
 
 ### Enemies
 
@@ -232,7 +232,7 @@ Each enemy repeats its plan in order, starting from a random step. The Ogre alwa
 |---|---|---|---|
 | Skeleton | 18 | Front | 8 damage, 8 damage, then 5 damage and a Daze if any gets through |
 | Archer | 12 | Any row | 5 damage, take aim, then 12 damage |
-| Cutthroat | 14 | Front | Move to the front, then 9 damage and slip to the back row |
+| Cutthroat | 14 | Front | Move to the front, then 7 damage and bleeding, and slip to the back row |
 | Ogre | 46 | Front | Raise club, then 18 damage |
 
 ### The five fights
@@ -273,22 +273,24 @@ Without a dungeon, attention needs a stand-in price, or items would be free. **E
 
 | Build | Normal | No satchel | Never overexerts | Often overexerts | Takes the idol |
 |---|---|---|---|---|---|
-| Marta, rusty sword, shield | 100% | 99% | 95% | 86% | 100% |
-| Marta, rusty sword, torch | 98% | 96% | 91% | 86% | 100% |
-| Marta, hammer, shield | 100% | 100% | 100% | 97% | 100% |
-| Marta, hammer, torch | 100% | 100% | 100% | 97% | 100% |
-| Pip, rusty sword, shield | 94% | 57% | 57% | 41% | 81% |
-| Pip, rusty sword, torch | 78% | 65% | 46% | 49% | 75% |
-| Pip, hammer, shield | 100% | 98% | 98% | 80% | 100% |
-| Pip, hammer, torch | 100% | 99% | 96% | 88% | 95% |
-| **All** | **96%** | **89%** | **85%** | **78%** | **94%** |
+| Marta, rusty sword, shield | 98% | 99% | 97% | 83% | 100% |
+| Marta, rusty sword, torch | 96% | 97% | 92% | 85% | 97% |
+| Marta, hammer, shield | 100% | 100% | 100% | 100% | 100% |
+| Marta, hammer, torch | 100% | 100% | 100% | 98% | 100% |
+| Pip, rusty sword, shield | 96% | 83% | 83% | 51% | 94% |
+| Pip, rusty sword, torch | 74% | 63% | 36% | 50% | 68% |
+| Pip, hammer, shield | 100% | 100% | 100% | 87% | 100% |
+| Pip, hammer, torch | 100% | 99% | 96% | 84% | 99% |
+| **All** | **96%** | **93%** | **88%** | **80%** | **95%** |
 
 **What it suggests**
 
 - **Overexerting pays, if you pick your moment.** Never doing it is worse, and doing it at every chance is worse still. Before the card that fills the bar happened twice, never overexerting did just as well.
 - **The five fights are now too easy** for a player who gets every sum right.
 - **Marta is still stronger than Pip,** and hardly needs the satchel.
-- **The satchel matters most for Pip with the rusty sword.** It mattered more before overexerting got better, because the two now compete to get you out of trouble.
+- **The satchel matters less each time you get stronger.** Going without it costs 3 points overall, and it only still matters for Pip with the rusty sword.
+- **[Auras](auras.md) changed how fights go, but not how hard they are.** Bash knocking enemies off balance helps Pip most. Without the satchel, Pip with a sword and shield went from 57% to 83%.
+- **Pip with the rusty sword and torch is the weakest build,** and burning didn't help. It takes three turns to pay off, and those fights are about surviving the next one.
 - **The hammer is too strong, or the rusty sword too weak.**
 - **Only the last fight is dangerous.** Playing normally, the bot almost never died before fight five, and hardly ever ate a ration.
 

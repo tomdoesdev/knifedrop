@@ -133,8 +133,8 @@ func printFight(out io.Writer, f *sim.Fight) {
 		f.Round, f.Health, f.MaxHealth, f.Block, len(f.Draw), len(f.Discard))
 	full := min(f.Exertion, sim.BarSize)
 	fmt.Fprintf(out, "Exertion [%s%s] %d/%d", strings.Repeat("#", full), strings.Repeat(".", sim.BarSize-full), f.Exertion, sim.BarSize)
-	if f.Overexertion > 0 {
-		fmt.Fprintf(out, "   Overexertion %d", f.Overexertion)
+	if f.Overexertion() > 0 {
+		fmt.Fprintf(out, "   Overexertion %d", f.Overexertion())
 	}
 	if f.Winded {
 		fmt.Fprint(out, "\nYou're catching your breath. All you can do is end your turn.")

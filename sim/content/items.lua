@@ -12,11 +12,7 @@ item {
   play = function(game, target) game:drag(target) end,
 }
 
-item {
-  id = "flash_powder", name = "Flash Powder", targeted = true,
-  text = "an enemy loses its next action",
-  play = function(game, target) game:blind(target) end,
-}
+item { id = "flash_powder", name = "Flash Powder", targeted = true, aura = "blinded" }
 
 -- These are applied to gear, and last for the rest of the fight.
 

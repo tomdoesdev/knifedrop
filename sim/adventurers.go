@@ -57,7 +57,9 @@ func (f *Fight) useAbility() {
 	f.QuickUsed, f.AbilityUsed = true, true
 	a := f.Adventurer.Adventurer()
 	f.emit(Event{Kind: AbilityUsed, Name: a.AbilityName})
+	f.source = source{name: string(a.ID)}
 	a.use(f)
+	f.source = source{}
 }
 
 // snatchNextItem waits a turn, because an ability takes your quick action. An
@@ -73,7 +75,7 @@ func (f *Fight) AttackBonus(id CardID) int {
 	if !card.attack() {
 		return 0
 	}
-	n := f.applied(card.Slot).GearBonus
+	n := f.applied(card.Slot).GearBonus + f.extraDealt(You)
 	if bonus := f.Adventurer.Adventurer().attackBonus; bonus != nil {
 		n += bonus(f)
 	}

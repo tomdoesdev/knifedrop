@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"embed"
 	"errors"
 	"fmt"
@@ -28,6 +29,7 @@ type library struct {
 
 	adventurers []Adventurer // in the order they're written
 	enemies     map[EnemyID]enemyKind
+	auras       map[AuraID]Aura
 
 	files []*lua.FunctionProto
 	pool  sync.Pool // of *interpreter, because each can only run one script at a time
@@ -40,6 +42,7 @@ type interpreter struct {
 	acts    *lua.LTable               // the game, for scripts that change it
 	looks   *lua.LTable               // the game, for scripts that only answer a question
 	enemy   *lua.LTable
+	auras   map[AuraID]Aura
 	loaded  bool
 }
 
@@ -49,6 +52,10 @@ func loadLibrary(files fs.FS) (*library, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Everything else can use auras, so they have to exist first.
+	slices.SortStableFunc(paths, func(a, b string) int {
+		return cmp.Compare(btoi(b == "auras.lua"), btoi(a == "auras.lua"))
+	})
 	lib := &library{}
 	for _, path := range paths {
 		text, err := fs.ReadFile(files, path)
@@ -75,7 +82,7 @@ func loadLibrary(files fs.FS) (*library, error) {
 
 // interpreter runs every file. The first one also fills in the library.
 func (lib *library) interpreter() (*interpreter, error) {
-	in := &interpreter{L: lua.NewState(lua.Options{SkipOpenLibs: true}), scripts: map[string]*lua.LFunction{}}
+	in := &interpreter{L: lua.NewState(lua.Options{SkipOpenLibs: true}), scripts: map[string]*lua.LFunction{}, auras: map[AuraID]Aura{}}
 	cards, gear, places := map[CardID]Card{}, []Gear(nil), []string(nil)
 	var adventurers []Adventurer
 	enemies := map[EnemyID]enemyKind{}
@@ -100,6 +107,12 @@ func (lib *library) interpreter() (*interpreter, error) {
 		}
 		cards[CardID(d.id)] = c
 	}
+	define("aura", func(d *definition) {
+		if _, ok := in.auras[AuraID(d.id)]; ok {
+			d.fail("there are two of these")
+		}
+		in.auras[AuraID(d.id)] = aura(d)
+	})
 	define("card", func(d *definition) { addCard(d, lib.card(in, d)) })
 	define("item", func(d *definition) { addCard(d, lib.item(in, d)) })
 	define("gear", func(d *definition) {
@@ -129,7 +142,7 @@ func (lib *library) interpreter() (*interpreter, error) {
 	})
 
 	in.acts = view(in.L, "game", gameFields, actions, "")
-	in.looks = view(in.L, "game", gameFields, nil, "this script can only look")
+	in.looks = view(in.L, "game", gameFields, questions, "this script can only look")
 	in.enemy = view(in.L, "me", enemyFields, nil, "")
 	in.L.SetGlobal("math", &lua.LUserData{Metatable: view[any](in.L, "math", nil, mathFunctions, "")})
 	in.L.SetMetatable(in.L.Get(lua.GlobalsIndex), in.L.SetFuncs(in.L.NewTable(), map[string]lua.LGFunction{
@@ -167,7 +180,7 @@ func (lib *library) interpreter() (*interpreter, error) {
 		}
 	}
 	if lib.cards == nil {
-		lib.cards, lib.gear, lib.adventurers, lib.enemies = cards, gear, adventurers, enemies
+		lib.cards, lib.gear, lib.adventurers, lib.enemies, lib.auras = cards, gear, adventurers, enemies, in.auras
 	}
 	return in, nil
 }
@@ -245,16 +258,63 @@ func (lib *library) item(in *interpreter, d *definition) Card {
 	return c
 }
 
+func aura(d *definition) Aura {
+	a := Aura{ID: AuraID(d.id), Name: d.text("name"), Max: max(1, d.number("max", 1)), Lasts: d.number("lasts", 1),
+		DamageDealt: d.number("damage_dealt", 1), DamageTaken: d.number("damage_taken", 1), Hurts: d.number("hurts", 1),
+		LosesTurn: d.flag("loses_turn"), spentWhenHit: d.flag("spent_when_hit"), held: d.flag("held")}
+	var text []string
+	if a.DamageDealt > 0 {
+		text = append(text, fmt.Sprintf("hits do %d more damage", a.DamageDealt))
+	}
+	if a.DamageTaken > 0 && a.spentWhenHit {
+		text = append(text, fmt.Sprintf("+%d damage from the next hit", a.DamageTaken))
+	} else if a.DamageTaken > 0 {
+		text = append(text, fmt.Sprintf("+%d damage from every hit", a.DamageTaken))
+	}
+	if a.Hurts > 0 {
+		text = append(text, fmt.Sprintf("%d damage a turn", a.Hurts))
+	}
+	if a.LosesTurn {
+		text = append(text, "loses its next action")
+	}
+	if text == nil {
+		d.fail("does nothing")
+	}
+	a.Text = strings.Join(text, ", ")
+	return a
+}
+
+// auraNamed reads which aura something gives out. An enemy can lose a turn, but
+// you can't.
+func (in *interpreter) auraNamed(d *definition, toYou bool) (Aura, bool) {
+	id := AuraID(d.text("aura"))
+	if id == "" {
+		return Aura{}, false
+	}
+	a, ok := in.auras[id]
+	if !ok {
+		d.fail("there's no aura called %q", id)
+	} else if toYou && a.LosesTurn {
+		d.fail("%s only works on enemies", id)
+	}
+	return a, ok
+}
+
 // effects reads what a card or item does when you use it, and writes its text
 // from the same numbers. A script runs after everything else.
 func (lib *library) effects(in *interpreter, d *definition, c *Card) {
 	damage, row, push := d.number("damage", 1), d.flag("row"), d.flag("push")
 	block, heal := d.number("block", 1), d.number("heal", 1)
 	recovers, draw := d.number("recover", 1), d.number("draw", 1)
+	stacks := max(1, d.number("stacks", 1))
 	script := lib.script(in, d, "play", acts)
 
 	c.Blocks = block > 0
 	c.Targeted = d.flag("targeted") || damage > 0 || push
+	gives, givesAura := in.auraNamed(d, !c.Targeted)
+	if d.has("stacks") && !givesAura {
+		d.fail("stacks needs an aura")
+	}
 	if row && damage == 0 {
 		d.fail("row needs damage")
 	}
@@ -287,11 +347,18 @@ func (lib *library) effects(in *interpreter, d *definition, c *Card) {
 	} else {
 		say(draw, "draw %d cards")
 	}
+	if givesAura {
+		name := strings.ToLower(gives.Name)
+		if stacks > 1 {
+			name = fmt.Sprintf("%d %s", stacks, name)
+		}
+		text = append(text, fmt.Sprintf("%s (%s)", name, gives.described()))
+	}
 	switch {
 	case script != nil:
 		d.need("text")
 		text = []string{d.text("text")}
-	case damage+block+heal+recovers+draw == 0 && !push:
+	case damage+block+heal+recovers+draw == 0 && !push && !givesAura:
 		d.fail("does nothing")
 	case d.text("text") != "":
 		d.fail("doesn't need text, because it's written from the numbers")
@@ -301,6 +368,16 @@ func (lib *library) effects(in *interpreter, d *definition, c *Card) {
 	c.Text = strings.Join(text, ", ")
 
 	c.Play = func(f *Fight, target Square) {
+		var onto []Subject // found first, because pushing moves them
+		if givesAura && !c.Targeted {
+			onto = []Subject{You}
+		} else if givesAura {
+			for _, e := range f.Enemies {
+				if e.At == target || row && e.At.Row == target.Row {
+					onto = append(onto, e.num)
+				}
+			}
+		}
 		if row {
 			f.damageRow(target.Row, damage)
 		} else if damage > 0 {
@@ -319,6 +396,11 @@ func (lib *library) effects(in *interpreter, d *definition, c *Card) {
 			f.calm(recovers)
 		}
 		f.draw(draw)
+		for _, who := range onto {
+			if who == You || f.enemyNumbered(who) >= 0 {
+				f.giveAura(who, gives.ID, stacks)
+			}
+		}
 		if script != nil {
 			script(f, target)
 		}
@@ -366,6 +448,9 @@ func (lib *library) enemy(in *interpreter, d *definition) enemyKind {
 	for _, step := range d.tables("plan", "step") {
 		m := Move{Damage: step.number("damage", 1), Prepares: step.text("prepare"),
 			Front: step.flag("front"), Daze: step.flag("daze"), Retreat: step.flag("retreat"), name: step.text("name")}
+		if a, ok := in.auraNamed(step, m.Damage > 0); ok {
+			m.aura = a.ID
+		}
 		switch {
 		case (m.Damage > 0) == (m.Prepares != ""):
 			step.fail("needs either damage or prepare")
@@ -480,7 +565,8 @@ var gameFields = map[string]func(*Fight) lua.LValue{
 	"max_health":   func(f *Fight) lua.LValue { return lua.LNumber(f.MaxHealth) },
 	"block":        func(f *Fight) lua.LValue { return lua.LNumber(f.Block) },
 	"exertion":     func(f *Fight) lua.LValue { return lua.LNumber(f.Exertion) },
-	"overexertion": func(f *Fight) lua.LValue { return lua.LNumber(f.Overexertion) },
+	"overexertion": func(f *Fight) lua.LValue { return lua.LNumber(f.Overexertion()) },
+	"you":          func(f *Fight) lua.LValue { return &lua.LUserData{Value: You, Metatable: lua.LNil} },
 	"winded":       func(f *Fight) lua.LValue { return lua.LBool(f.Winded) },
 }
 
@@ -512,15 +598,86 @@ var actions = map[string]lua.LGFunction{
 	"damage_row": onTarget(func(L *lua.LState, f *Fight, t Square) { f.damageRow(t.Row, amount(L, 3)) }),
 	"push":       onTarget(func(_ *lua.LState, f *Fight, t Square) { f.push(t) }),
 	"drag":       onTarget(func(_ *lua.LState, f *Fight, t Square) { f.drag(t) }),
-	"blind":      onTarget(func(_ *lua.LState, f *Fight, t Square) { f.blind(t) }),
 	"gain_block": onYou((*Fight).gainBlock),
 	"heal":       onYou((*Fight).heal),
 	"recover":    onYou((*Fight).calm),
 	"draw":       onYou((*Fight).draw),
+	"stacks":     countAura,
+	"grant":      giveAura,
+	"spend":      spendAura,
 	"snatch_next_item": func(L *lua.LState) int {
 		self(L).snatchNextItem()
 		return 0
 	},
+}
+
+// questions are what a script can ask, even if it can't change anything.
+var questions = map[string]lua.LGFunction{"stacks": countAura}
+
+func giveAura(L *lua.LState) int {
+	if who, ok := subject(L, 2); ok {
+		self(L).giveAura(who, auraArg(L, 3), stacksArg(L, 4))
+	}
+	return 0
+}
+
+func spendAura(L *lua.LState) int {
+	n := 0
+	if who, ok := subject(L, 2); ok {
+		n = self(L).spendAloud(who, auraArg(L, 3), stacksArg(L, 4))
+	}
+	L.Push(lua.LNumber(n)) // how many there were to use up
+	return 1
+}
+
+func countAura(L *lua.LState) int {
+	n := 0
+	if who, ok := subject(L, 2); ok {
+		n = self(L).Stacks(who, auraArg(L, 3))
+	}
+	L.Push(lua.LNumber(n))
+	return 1
+}
+
+// subject reads game.you, a target, or an enemy's own "me". There's nobody there
+// if a target has already died.
+func subject(L *lua.LState, arg int) (Subject, bool) {
+	switch v := L.CheckUserData(arg).Value.(type) {
+	case Subject:
+		return v, true
+	case Enemy:
+		return v.num, true
+	case Square:
+		if i := self(L).enemyAt(v); i >= 0 {
+			return self(L).Enemies[i].num, true
+		}
+		return You, false
+	}
+	L.ArgError(arg, "this needs a target, game.you, or me")
+	return You, false
+}
+
+func auraArg(L *lua.LState, arg int) AuraID {
+	id := AuraID(L.CheckString(arg))
+	if !id.Known() {
+		L.ArgError(arg, fmt.Sprintf("there's no aura called %q", id))
+	}
+	return id
+}
+
+// stacksArg is 1 if it's left out.
+func stacksArg(L *lua.LState, arg int) int {
+	if L.GetTop() < arg {
+		return 1
+	}
+	return amount(L, arg)
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 func onTarget(do func(*lua.LState, *Fight, Square)) lua.LGFunction {

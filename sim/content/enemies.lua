@@ -20,7 +20,7 @@ enemy {
 
 enemy {
   id = "cutthroat", name = "Cutthroat", health = 14,
-  plan = { { damage = 9, front = true, retreat = true } },
+  plan = { { damage = 7, front = true, retreat = true, aura = "bleeding" } },
 }
 
 enemy {
@@ -31,7 +31,18 @@ enemy {
   },
 }
 
--- This one thinks. It isn't in any of the five fights yet.
+-- These two aren't in any of the five fights yet.
+
+-- Every other enemy hits harder, for as long as this one lives.
+enemy {
+  id = "drummer", name = "Drummer", health = 12, fixed_start = true,
+  plan = {
+    { prepare = "beats a drum", aura = "inspired" },
+    { damage = 4 },
+  },
+}
+
+-- This one thinks.
 enemy {
   id = "stalker", name = "Stalker", health = 16,
   plan = {

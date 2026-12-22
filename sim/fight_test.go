@@ -76,7 +76,7 @@ func TestRandomFights(t *testing.T) {
 		}
 		outcomes[a.Outcome]++
 		cleared += len(a.Graveyard)
-		overexerted += a.Overexertion
+		overexerted += a.Overexertion()
 	}
 	if outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0 {
 		t.Errorf("want every fight finished, with some won and some lost: %v", outcomes)

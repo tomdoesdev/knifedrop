@@ -143,3 +143,55 @@ func TestOtherSitesCantPlay(t *testing.T) {
 		t.Errorf("status %d", w.Code)
 	}
 }
+
+// The page promises what a card will do to each enemy, so that has to come true.
+func TestThePageKeepsItsPromises(t *testing.T) {
+	kept := 0
+	for seed := range uint64(60) {
+		s := &server{dir: t.TempDir()}
+		if err := s.start(seed, headless.Choice{Fight: 5, Adventurer: "marta", Weapon: "rusty_sword", Offhand: []string{"shield", "torch"}[seed%2]}); err != nil {
+			t.Fatal(err)
+		}
+		h := s.handler()
+		for v := s.view(); !v.Over; {
+			line := `{"end":true}`
+			var aim targetView
+			var card sim.CardID
+			for _, c := range v.Hand {
+				if len(c.Targets) > 0 && !c.Item {
+					card, aim = c.ID, c.Targets[len(c.Targets)-1]
+					line = fmt.Sprintf(`{"play":%q,"at":%q}`, card, aim.At)
+					break
+				}
+			}
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, httptest.NewRequest("POST", "/command", strings.NewReader(line)))
+			var next view
+			if err := json.Unmarshal(w.Body.Bytes(), &next); err != nil || w.Code != http.StatusOK {
+				t.Fatalf("%s: %d, %v", line, w.Code, err)
+			}
+			if card != "" && next.Round == v.Round {
+				kept++
+				before, after := 0, 0
+				for _, e := range v.Enemies {
+					if e.At == aim.At {
+						before = e.Health
+					}
+				}
+				alive := false
+				for _, e := range next.Enemies {
+					if e.At == aim.At {
+						after, alive = e.Health, true
+					}
+				}
+				if before-after != aim.Loses || alive == aim.Dies {
+					t.Fatalf("seed %d: %s promised %d (dies: %v), but it went from %d to %d", seed, card, aim.Loses, aim.Dies, before, after)
+				}
+			}
+			v = next
+		}
+	}
+	if kept < 200 {
+		t.Errorf("only checked %d promises", kept)
+	}
+}

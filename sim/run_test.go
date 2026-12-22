@@ -127,7 +127,7 @@ func TestFatigueOdds(t *testing.T) {
 		var got [3]int
 		for seed := range uint64(tries) {
 			f := skeletonFight(seed)
-			f.Overexertion = tc.stacks
+			f.SetAura(You, Overexertion, tc.stacks)
 			r := SingleFight(f)
 			r.tire()
 			got[r.Fatigue]++
