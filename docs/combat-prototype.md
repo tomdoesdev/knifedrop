@@ -1,0 +1,343 @@
+# Combat prototype: technical plan
+
+*Part of the [Knifedrop design](../DESIGN.md). This is the build plan for the first playable version of [combat](combat.md). The design documents say what we want. This one says exactly what to build first.*
+
+**Goal:** play five fights in a row and find out whether exertion, the satchel, and quick actions are fun together.
+
+Everything here is a prototype choice, not a design decision. If a rule feels wrong when you play it, change it.
+
+## What's in and what's out
+
+| In | Left out for now |
+|---|---|
+| Five fights in a row, with rests between them | The dungeon map, shrines, the Keeper, the town |
+| Two adventurers, two weapons, two offhands | Growth, retiring, risen adventurers, techniques, spare gear |
+| Exertion, Overexertion, and Fatigue | Fleeing, surprise attacks, hidden plans |
+| The satchel, belt, item cards, Rummage, and dropping | Rearranging the belt, items with several charges |
+| Oil and bandages applied to gear | Lua cards, sound, animation, saving |
+| A simple attention bar | Attention levels, events, and bells |
+
+## Setup
+
+The project uses **mise** for its tools and tasks. This goes in `mise.toml`:
+
+```toml
+[tools]
+go = "1.27.4"
+
+[tasks.play]
+description = "Play the prototype in the terminal"
+run = "go run ./cmd/text"
+
+[tasks.game]
+description = "Play the prototype in a window"
+run = "go run ./cmd/game"
+
+[tasks.bot]
+description = "Let the bot play many runs and print a report"
+run = "go run ./cmd/bot"
+
+[tasks.test]
+description = "Run all the tests"
+run = "go test ./..."
+
+[tasks.check]
+description = "Vet and test before calling anything done"
+run = ["go vet ./...", "go test ./..."]
+```
+
+Then `mise trust`, `mise install`, and `mise run play`.
+
+| Folder | What's in it |
+|---|---|
+| `sim/` | All the rules. Imports nothing about screens or input |
+| `cmd/text/` | The terminal version. The first thing we play |
+| `cmd/game/` | The window version, using Ebitengine |
+| `cmd/bot/` | Plays many runs and prints a report |
+
+Until the window version, the only dependency is Go's standard library.
+
+**Why Ebitengine for the window:** it's a 2D engine, and its desktop builds need no C compiler. The final choice is still open in [Tech](tech.md). It only affects `cmd/game/`, so it's cheap to change.
+
+## How the code fits together
+
+The client sends a **command**. The simulation checks it, applies it, and returns a list of **events**. The client only shows what happened.
+
+```go
+type Square struct{ Col, Row int } // Row 0 is the front
+
+type CardID string
+
+type Card struct {
+	ID    CardID
+	Name  string
+	Cost  int  // exertion
+	Loud  bool // adds attention when played
+	Reach bool // ignores enemies in the way
+	Slot  Slot // the gear it came from, so oil on a weapon changes its attacks
+	Play  func(f *Fight, target Square)
+}
+
+type Command struct {
+	Kind    CommandKind
+	Index   int    // which hand card, satchel item, or belt slot
+	Target  Square // where it's aimed, if it needs a target
+	Discard []int  // hand cards given up to clear a negative card
+}
+
+type Event struct {
+	Kind   EventKind
+	Target Square
+	Amount int
+	Name   string
+}
+
+// Apply checks the command, changes the fight, and reports what happened.
+// If the command isn't allowed, it returns an error and changes nothing.
+func (f *Fight) Apply(c Command) ([]Event, error)
+```
+
+**Commands:** play a card, take an item, use an item card, use a belt item, use the active ability, Rummage, drop an item, clear a negative card, end the turn.
+
+**Rules for the code**
+
+- **Piles hold card IDs, not cards.** The definitions live in one table, so the state is plain data that's easy to print, compare, and save later.
+- **All randomness comes from one seeded source per fight:** `rand.New(rand.NewPCG(seed, 0))` from `math/rand/v2`. Never use the global random functions, and never let the order of a Go map affect the rules.
+- **Each fight's seed comes from the run's seed and the fight's number,** so a fight is the same however the last one went.
+- **Cards are plain Go functions for now.** They only change the fight through a few helpers, such as `damage`, `gainBlock`, `push`, and `drag`. Those helpers become the list of actions Lua gets later.
+- **Every run writes its seed and commands to a file,** so any bug or great moment can be replayed.
+
+## Exact rules
+
+### A round
+
+**Start of your turn**
+
+1. Block goes to 0.
+2. Gaps in the satchel row are filled.
+3. If you overexerted last turn, this is a **winded turn**. The bar becomes 5, or your blocked pips if there are more, plus whatever you went over 10 by. You draw nothing.
+4. Otherwise, recover 5 exertion, but never below your blocked pips. Skip this in the first round.
+5. Draw 5 cards, minus one for each Fumble in your hand, but always at least 2. If the draw pile runs out, shuffle the discard pile into it.
+
+**Your turn**
+
+- **Normal turn:** play cards, take items, and clear negative cards as often as you like, plus one quick action.
+- **Winded turn:** one quick action, then end your turn. You can't take items.
+
+**End of your turn:** discard your hand, except Fumbles.
+
+**Enemies act** one at a time, from the front row to the back, and left to right. Then each one shows its next plan.
+
+### Exertion
+
+- The bar holds 10, and starts each fight at your blocked pips. After each card, check whether it has reached 10.
+- If it has: finish the card's effect, gain a stack of Overexertion, and end the turn. The next turn is a winded turn.
+- **This still counts if the card wins the fight.** You keep the stack for the Fatigue roll.
+- Each stack adds **2 damage to every enemy hit** for the rest of the fight. Enemy plans show the new number straight away.
+- After a win, each stack has a 50% chance of becoming Fatigue, up to two per fight. Each Fatigue takes 5 off your maximum health, and 10 stacks kills you.
+
+### Rows and targets
+
+- The grid is three columns by three rows. Each occupied square in the same column, closer to you than the target, adds 1 exertion.
+- A card that hits a whole row costs the same as aiming at the enemy you pick in it.
+- **Push** moves an enemy back one row. **Drag** moves it to the front of its column. If the square is taken, the two enemies swap.
+- **Enemies move** to the row they want in one action, using their own column if it's free, or the nearest free one. If the row is full, they wait.
+- If you move an enemy to a row its attack can't be used from, the attack is cancelled and its plan becomes "move".
+
+### The satchel and quick actions
+
+- Combat items are shuffled at the start of a fight, and five are shown.
+- Taking one adds its attention straight away and puts it on top of your draw pile. You can take several in a turn.
+- **One quick action a turn:** use an item card, use a belt item, use your active ability, Rummage, or drop something.
+- Rummage puts the row on the bottom and shows five more, for 2 attention. If Rummage was your quick action, you can do it again that turn for 4, then 6, and so on.
+- Used consumables are gone. Everything else goes back in your pack after the fight.
+- Items applied to gear last until the fight ends. Each piece of gear holds one, and a new one replaces it.
+
+### Weight
+
+- Add up your satchel items, belt items, rations, and idol. For every 2 over your comfortable load, rounded up, one pip is blocked, up to seven. Each pip after that starts the fight with a stack of Overexertion.
+- If you use or drop something mid-fight, work it out again. The bar goes down by the number of pips you free.
+- Dropped items come back if you win.
+
+### Negative cards
+
+| Card | What it does | How to clear it |
+|---|---|---|
+| Fumble | Can't be played. Stays in your hand, and you draw one fewer card | Discard attack cards costing 3 or more in total |
+| Daze | Can't be played | Discard any one other card |
+
+Clearing costs no exertion or quick action. The negative card goes to the graveyard, and the cards you gave up go to the discard pile.
+
+## Starting content
+
+You start with 50 health, a comfortable load of 16, and 3 rations.
+
+### Adventurers
+
+| | Passive | Active ability, once per fight | Belt |
+|---|---|---|---|
+| **Marta** | Attacks do 1 more damage for every 3 full pips, counted before paying for the card | Lower your exertion by 4 | Potion, Scroll of Fireball, Flash Powder |
+| **Pip** | Five belt slots instead of three | The next item you take this fight adds no attention, and goes straight to your hand | Marta's three, plus a Potion and a Throwing Knife |
+
+### Gear
+
+Pick one weapon and one offhand. Everyone wears the same armour and charm.
+
+| Gear | Cards |
+|---|---|
+| **Rusty sword** | 2 Slash (cost 2, 6 damage), Cleave (cost 4, 7 damage to a row), Fumble |
+| **Hammer** | 2 Smash (cost 4, 12 damage, loud), Crush (cost 3, 8 damage), Barge (cost 2, 4 damage and push) |
+| **Shield** | 2 Block (cost 2, 7 block), Bash (cost 1, 3 damage and 3 block) |
+| **Torch** | 2 Jab (cost 1, 4 damage), Sweep (cost 3, 5 damage to a row, loud) |
+| **Leather armour** | 2 Brace (cost 1, 4 block), Hunker (cost 3, 11 block) |
+| **Duellist's ring** | Focus (cost 1, draw a card), Lunge (cost 2, 5 damage, ignores enemies in the way) |
+
+### Items
+
+Everything weighs 1, except the idol, which weighs 10. That's heavier than the example in [Items](items.md), because at 5 you could carry it for free by the time you found it.
+
+| Item | Attention | Effect |
+|---|---|---|
+| Potion (two of them) | 1 | Heal 12 |
+| Oil | 1 | Apply to your weapon: its attacks do 2 more damage |
+| Bandage | 1 | Apply to your shield or armour: each of its block cards also heals 1 |
+| Waterskin | 1 | Lower your exertion by 4 |
+| Throwing Knife | 0 | 6 damage to any enemy, ignoring anyone in the way |
+| Grappling Hook (reusable) | 0 | Drag an enemy to the front |
+| Bomb | 3 | 9 damage to a row |
+
+**Belt only:** Scroll of Fireball does 9 damage to a row. Flash Powder makes one enemy lose its next action. Belt items add no attention.
+
+### Enemies
+
+Each enemy repeats its plan in order, starting from a random step. The Ogre always starts with step one.
+
+| Enemy | Health | Attacks from | Plan |
+|---|---|---|---|
+| Skeleton | 18 | Front | 8 damage, 8 damage, then 5 damage and a Daze if any gets through |
+| Archer | 12 | Any row | 5 damage, take aim, then 12 damage |
+| Cutthroat | 14 | Front | Move to the front, then 9 damage and slip to the back row |
+| Ogre | 46 | Front | Raise club, then 18 damage |
+
+### The five fights
+
+| Fight | Front row | Back row |
+|---|---|---|
+| 1 | Skeleton | Archer |
+| 2 | Skeleton | Cutthroat, Archer |
+| 3 | Two Skeletons | Cutthroat |
+| 4 | Two Skeletons | Archer, Cutthroat |
+| 5 | Ogre, Skeleton | Archer |
+
+Fill columns from the left in each row. If the back row is full, use the middle one. That puts back-row enemies behind front-row ones, so reach matters from the first fight.
+
+- **After each fight,** rest or carry on. Resting adds 8 attention. Each ration then heals 12 or clears one Fatigue.
+- **After fight two,** you're offered the golden idol. Leaving with it is a better win, but it can block up to four pips for Marta or five for Pip, who carries more. You can drop it mid-fight.
+
+### Attention
+
+Attention starts at 0 and carries over between fights.
+
+| What happens | Attention |
+|---|---|
+| Start a fight | +3 |
+| Each round after the fifth | +1 |
+| Play a loud card | +1 |
+| Rest | +8 |
+
+Without a dungeon, attention needs a stand-in price, or items would be free. **Each time it passes 25, 50, or 75, the next fight has an extra Cutthroat, and winning it gives you a Potion.** At 100, the run ends.
+
+## Are these numbers sensible?
+
+I ran a rough model of the five fights, 400 runs for each setup. The bot plans one turn at a time and takes up to two items a fight.
+
+| Gear | No items | With items | With items and the idol |
+|---|---|---|---|
+| Rusty sword and shield | 12% | 26% | 13% |
+| Rusty sword and torch | 7% | 18% | 6% |
+| Hammer and shield | 76% | 89% | 65% |
+| Hammer and torch | 63% | 73% | 49% |
+
+*How often the bot cleared all five fights.*
+
+- **Items help every build,** which is what we want.
+- **Fights last about four to six rounds,** so taking an item for next turn has time to pay off.
+- **The idol is a real gamble.** It makes every build noticeably less likely to finish.
+- **Attention ends at around 25 to 39,** and about nine in ten runs that use items pass the first level.
+- **The hammer is probably too strong, or the rusty sword too weak.** Some gap is right, because one is junk. Check it by playing before changing it.
+
+The model leaves out the belt, both adventurers' abilities, Rummage, loud cards, the hook, and the bandage, and simplifies a few cards. A person should do better than these numbers. They're a starting point, not a prediction.
+
+## Build order
+
+Each step ends with something you can play or check. Don't start the next one until it works.
+
+| Step | Build | Done when |
+|---|---|---|
+| **1. One fight** | `git init`, mise, the card piles, playing cards, block, one Skeleton, and the terminal version | You can win or lose against a Skeleton |
+| **2. Exertion** | The bar, overexerting, winded turns, and enemy damage going up | Going all out feels powerful and risky |
+| **3. Rows** | The grid, reach costs, push and drag, all four enemies, and their plans | Who you attack first is a real question |
+| **4. Items** | The satchel, item cards, belt, Rummage, dropping, weight, and applying items to gear | You sometimes choose an item over a card |
+| **5. The run** | Five fights, resting, Fatigue, attention, the idol, and both adventurers | You can play a whole run in the terminal |
+| **6. The window** | The same game in Ebitengine, with cards you can hover over and click | Someone else can play without help |
+| **7. The bot** | Many runs with a report of the numbers below | You can change a number and see what it does |
+
+**Play it properly after step 5.** If it isn't interesting in the terminal, a window won't fix it.
+
+### The terminal version
+
+Print the whole state each turn and read short commands, such as `play 2 a1`, `take 3`, `rummage`, and `end`. Columns are letters and rows are numbers, with row 1 at the front.
+
+```text
+Round 3   Health 38/50   Block 4   Exertion [#######...] 7/10   Attention 11
+
+        a              b              c
+3   Archer 12      .              .
+      12 damage
+1   Skeleton 9     Cutthroat 14   .
+      8 damage       9 damage
+
+Satchel  1 Oil (1)   2 Bomb (3)   3 Waterskin (1)   4 Potion (1)   5 Hook (0)
+Belt     1 Potion    2 Fireball   3 Flash Powder
+Hand     1 Slash 2   2 Block 2    3 Fumble          4 Brace 1      5 Lunge 2
+Quick action ready
+>
+```
+
+Always show the full cost, including reach, before a card is played.
+
+## Tests worth writing
+
+Test the rules that are easy to get subtly wrong. Don't test every card.
+
+- **Same seed, same fight:** playing the same commands twice gives identical events.
+- **Overexerting:** at 9 exertion, a card costing 4 ends the turn at 13. The winded turn sets the bar to 8, and the turn after starts at 3.
+- **Overexerting to win** still leaves a stack for the Fatigue roll.
+- **Blocked pips:** with 7 blocked, the bar never drops below 7. Dropping the idol lowers it by the pips freed.
+- **Reach:** a back-row target costs 0, 1, or 2 extra, depending on who's in the way. Lunge never pays extra.
+- **Pushing a Skeleton back** cancels its attack, and it spends its action moving.
+- **A taken item** is in your next hand, and still is after a winded turn.
+- **Fumble:** two in your hand means you draw three. You never draw fewer than two.
+- **Illegal commands** return an error and change nothing.
+- **Cards never vanish:** after every command, the total across all piles is what it should be.
+
+## What to find out
+
+Write down answers after each session. These matter more than the win rate.
+
+1. Did exertion make you stop and think, or did you just play everything?
+2. Did you ever overexert on purpose? Was it worth it?
+3. How often did you take an item? Did the attention put you off?
+4. Did you use your quick action most turns? Which use won most often?
+5. Did you ever draw two item cards at once, and did it feel bad?
+6. Did oil or a bandage change how you played the rest of a fight?
+7. Did Marta and Pip feel different with the same gear?
+8. Did you take the idol? Did you regret it?
+
+**The bot's report** should cover: runs cleared, rounds per fight, attention at the end, items taken per fight, times overexerted, and how each quick action was spent.
+
+**What would make us rethink the design**
+
+- Players win most fights without touching the satchel.
+- Overexerting is always right, or never right.
+- Every turn plays out the same way, whatever the enemies are planning.

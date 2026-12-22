@@ -1,0 +1,118 @@
+# Tech
+
+*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers the code's structure, testing, Lua cards, and the choice of engine.*
+
+## Architecture [Direction]
+
+Build the game in two parts, like a client and server, but inside **one program with no networking**.
+
+| Part | Job | Knows about graphics? |
+|---|---|---|
+| **Simulation** (Go) | All the rules: dungeon, enemies, combat, cards, inventory | No |
+| **Client** | Draws the game, plays sound, takes input | Yes |
+
+How they talk:
+
+1. The client sends a **command**, such as "move to the next room" or "play card 3 on this enemy".
+2. The simulation checks it, applies the rules, and moves the world on.
+3. It sends back a list of **events**, such as "skeleton moved" or "skeleton took 6 damage".
+4. The client plays those events as animation and sound.
+
+The simulation finishes a turn instantly, and the client takes as long as it likes to show it.
+
+**Why this suits the game**
+
+- The world only moves when you do, so one command in and a list of events out is a natural fit.
+- The choice of visuals can wait, and can change later without touching the rules.
+
+### Headless client [Direction]
+
+A client with no visuals, for testing the simulation.
+
+- Play out whole fights automatically in tests.
+- Replay a bug exactly from its starting seed and list of commands.
+- **[Idea]** Let a simple bot play thousands of fights, to find cards that are too strong or too weak.
+
+This only works if the simulation always gives the same result for the same seed and commands. All randomness has to come from that seed, and nothing in the rules can depend on real time. Attention is safe, because it only changes when you do something.
+
+### Cards in Lua [Direction]
+
+Cards and abilities are written as small Lua scripts, run inside the Go program with gopher-lua. It's written in Go, so the game can still ship as one file.
+
+An example of how a card might look:
+
+```lua
+card {
+  id = "torch_swing",
+  name = "Torch Swing",
+  exertion = 2,
+  loud = true,
+  long_reach = false,
+  play = function(game, target)
+    game:damage(target, 4)
+    game:ignite(target, 2)
+  end,
+}
+```
+
+- **Lua describes cards, and Go owns the rules.** Scripts ask the game to do things, such as `damage` or `ignite`, and never change the game's state directly. Every change then produces an event and can be tested.
+- **Limit what scripts can do.** Don't give them access to files, the system, the clock, or Lua's own random numbers.
+- **Saves store plain data,** such as card names and numbers, never anything living inside Lua.
+- **[Idea]** Start with a few cards in plain Go to learn which actions cards need, then add Lua once those settle.
+
+## Tools [Decided]
+
+The project uses **mise** to pin the Go version and run everyday tasks, such as playing, testing, and running the bot. The setup is in the [combat prototype](combat-prototype.md) plan.
+
+## Tech stack options [Open]
+
+**Goals:** ship the game as a single binary, preferably written in Go. C# is acceptable.
+
+*Researched 2026-12-22 from project docs. Nothing has been built or tested yet.*
+
+The game is now fully 2D, so 3D support no longer matters. That makes Ebitengine a much stronger option than before.
+
+| Option | Language | Single binary? | Cards and menus |
+|---|---|---|---|
+| **raylib-go** (suggested) | Go | Yes | Build your own |
+| **Ebitengine** (suggested) | Go | Yes, and the easiest to build | Build your own, or use a library such as Ebitenui |
+| **Wails** (maybe) | Go and TypeScript | One file, but it needs the system's web view | HTML and CSS, the easiest option |
+| **C# with raylib** (Raylib-cs) | C# | Not confirmed | Build your own |
+| **Godot with C#** | C# | No, it ships with a data folder | Built in |
+
+### raylib-go [Suggested]
+
+- raylib is a small library, not a full engine, so it won't force a way of working on you.
+- It has 2D, sound, and input built in, all from Go.
+- raylib is either compiled into the program, or embedded in it if you build without a C compiler. Either way, it's one file.
+- It's actively maintained: version 0.63.0 came out in November 2026.
+- **The cost:** you write the card and inventory interface yourself, including text wrapping, dragging, and animation.
+
+### Ebitengine [Suggested]
+
+- Desktop builds have been pure Go since version 2.10, so no C compiler is needed and building for other systems is simple.
+- It's a 2D engine at heart, which is now exactly what the game needs.
+- **The cost:** like raylib-go, you build the card interface yourself, though libraries such as Ebitenui can help with menus.
+
+### Wails [Maybe]
+
+- Cards, inventory, and menus are what HTML and CSS are good at.
+- It's one file, but relies on WebView2 on Windows and WebKitGTK on Linux. The game can look or perform differently on each system.
+- With the simulation in Go, only the visuals would be in TypeScript. That removes the worry about the game being mostly TypeScript, but adds the work of passing commands and events between the two languages.
+
+### C#
+
+- Godot's C# exports need a data folder next to the program, so they aren't a single file.
+- MonoGame can be published as one file, but its docs describe that file as unpacking itself to a temporary folder when it runs.
+- None of the C# options is a clear improvement on Go for this goal.
+
+### Whichever is chosen
+
+- This choice now only affects the client. See "Architecture" above.
+- Only build what the prototype needs. It's easy to end up making an engine instead of a game.
+
+**Test before committing [Idea]:** build one tiny scene with a skeleton and a hand of five cards you can hover over and play, once in Ebitengine and once in raylib-go. The cards are the real test, since both leave most of that work to you.
+
+## Open questions [Open]
+
+1. **Which engine?** *Suggestion: Ebitengine or raylib-go, after a small test of each.* See "Tech stack options" above.

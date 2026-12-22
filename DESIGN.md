@@ -1,0 +1,86 @@
+# Knifedrop: Design Index
+
+*Working title, a play on Daggerfall, which first inspired it. Living document, last updated 2026-12-23.*
+
+**Start here, then open only the document you need.** Each rule is written in one place, and other documents link to it.
+
+## Pitch
+
+A 2D roguelite dungeon crawler where **your gear is your deck**. You explore a dungeon room by room, fight with cards that come from what you're wearing, and decide how deep you dare to go before getting out with your loot.
+
+The louder and greedier you are, the more the dungeon notices you. Attract too much attention, and its **Keeper** comes for you.
+
+Early on, you'll struggle to reach the first boss. As you unlock more and learn to build better decks, you'll get deeper and deeper. One day, you might be strong enough to stop running and fight the Keeper.
+
+You choose who to send in from the adventurers who come to town. The ones who survive grow stronger. If one dies, the next has to face their risen corpse to win back their gear.
+
+**One adventurer at a time [Direction].** There's no party.
+
+**The central question of every run:** how much can I take before I have to run?
+
+## The spirit of the game
+
+Every system should serve at least one of these. If it doesn't, question it.
+
+1. **Your gear is your deck.** You build a deck by choosing what to carry and wear, not by collecting loose cards. Every item brings its own strengths and its own price.
+2. **Push yourself now, pay for it later.** You can always do more this turn, but it costs you for the rest of the fight, and maybe the rest of the run.
+3. **Greed has a price.** You can always take the treasure, but it's heavy, and taking it gets you noticed. The question is whether you can get it out.
+4. **Prepare well, then adapt.** What you packed decides your options, and rummaging through your pack mid-fight is how you cope when the plan fails.
+5. **Fights are readable, the dungeon isn't.** You can see what enemies are about to do, but not what's around the corner.
+6. **Losing hurts, but it isn't the end.** You lose someone you cared about, but not your town or your unlocks, and you can go back for what they carried.
+7. **Depth shows your power.** You should be able to feel yourself getting stronger by how far you get.
+
+## The shape of the game [Direction]
+
+1. **Prepare in town.** Choose an adventurer and one item from storage, buy supplies, and load your belt.
+2. **Go into the dungeon.** Explore, fight, and build your deck from what you find.
+3. **Reach a boss.** Beat it, then leave with your loot or go deeper.
+4. **Escape or die.**
+5. **Unlock something new,** and go again.
+
+## The documents
+
+| Document | What it covers | Often affects |
+|---|---|---|
+| [Combat](docs/combat.md) | Rows, turns, enemy plans, quick actions, exertion, and Fatigue | Gear, items, attention |
+| [Gear and your deck](docs/gear-and-deck.md) | Gear slots, weapon styles, techniques, negative cards, offhand items, and draw odds | Combat, adventurers |
+| [Items in your pack](docs/items.md) | Weight, the satchel, Rummage, the belt, and combining items with gear | Combat, attention |
+| [Attention and the Keeper](docs/attention.md) | What's loud, attention levels, events, the hunt, and the final boss | Dungeon, combat, items |
+| [The dungeon](docs/dungeon.md) | Floors, bosses, shortcuts, moving around, resting, shrines, and the director | Attention |
+| [Treasure and relics](docs/treasure.md) | Valuables, relics, and who you give them to | Progression |
+| [Runs and progression](docs/progression.md) | Starting a run, escaping or dying, unlocks, and saving | Treasure, adventurers |
+| [Adventurers](docs/adventurers.md) | Who you play as, passives and abilities, growing stronger, retiring, and fighting your own corpse | Everything |
+| [First prototype](docs/prototype.md) | What to build first, and what it needs to prove | |
+| [Combat prototype](docs/combat-prototype.md) | The technical plan for the first playable fights: exact rules, content, and build order | |
+| [Tech](docs/tech.md) | Code structure, testing, Lua cards, and the choice of engine | |
+
+## The main systems in a sentence
+
+- **Deck:** your equipped gear always gives you 12 cards.
+- **Exertion:** playing cards tires you. Push too far and you risk **Fatigue**, which lowers your maximum health until you rest.
+- **Satchel:** a row of combat items from your pack. Taking one costs attention, and you draw it next turn.
+- **Quick action:** one a turn, for using an item or ability, rummaging, or dropping something.
+- **Weight:** carrying too much blocks part of your exertion bar.
+- **Attention:** being loud or greedy gets you noticed. Higher levels mean better loot and more danger.
+- **The Keeper:** hunts you when attention is full. He's also the final boss.
+- **Relics:** heavy, loud treasures you give to someone in town for big, permanent changes.
+- **Adventurers:** a random mix of starting gear, a passive, and an active ability. Survivors who beat a boss grow stronger, up to a limit. Pick someone else and they retire.
+- **The fallen:** your last dead adventurer rises as a weaker, corrupted version of themselves. Beat them to get their gear back.
+
+## How to read these documents
+
+**They're about systems and ideas, not final details.** Every named item, card, enemy, and number is an example, even where it isn't labelled. What matters is the idea it shows.
+
+**Status tags**
+
+- **[Decided]**: settled unless playtesting says otherwise
+- **[Direction]**: where the design is currently heading
+- **[Idea]**: suggested, not settled
+- **[Open]**: needs a decision
+- **[Example]**: only there to show how an idea might play. Not a planned feature, and not final
+
+Each document ends with its own open questions, and its example numbers if it has any.
+
+**Next to build:** the [combat prototype](docs/combat-prototype.md).
+
+**Next to discuss:** the first [boss](docs/dungeon.md), and what makes bosses different from normal fights.
