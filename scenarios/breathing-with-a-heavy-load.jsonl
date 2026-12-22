@@ -1,0 +1,4 @@
+{"note": "However long you breathe, the bar never drops below your blocked pips."}
+{"setup": {"seed": 1, "adventurer": "marta", "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}], "health": 50, "hand": ["brace", "brace", "brace", "brace", "brace"], "baggage": ["idol", "idol", "idol"]}}
+{"play": "brace", "expect": {"blocked": 7, "exertion": 8}}
+{"end": true, "expect": {"exertion": 7}}

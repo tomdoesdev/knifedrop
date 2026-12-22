@@ -215,19 +215,22 @@ function drawSquare(at) {
   return b
 }
 
-// Shows how full the bar is, and what a card would add to it.
+// Shows how full the bar is, what a card would add to it, and how much of that
+// you'd get back by next turn if you stopped there.
 function drawExertion(card) {
   const cost = card && !card.negative && !card.item ? card.cost : 0
+  const next = cost ? card.nextBar : game.nextBar
   const pips = []
   for (let i = 0; i < game.barSize; i++) {
     let cls = 'pip'
     if (i < game.blocked) cls += ' blocked'
     else if (i < game.exertion) cls += ' full'
     else if (i < game.exertion + cost) cls += card.overexerts ? ' over' : ' preview'
+    if (i >= next && i < game.exertion + cost && !(cost && card.overexerts)) cls += ' passing'
     pips.push(el('span', cls))
   }
-  $('exertion').replaceChildren('Exertion', el('span', 'bar', ...pips), `${game.exertion}/${game.barSize}`,
-    el('span', card?.overexerts ? 'bad' : 'dim', cost ? `+${cost}${card.overexerts ? ' twice!' : ''}` : ''))
+  $('exertion').replaceChildren('Exertion', el('span', 'bar', ...pips), `${game.exertion + cost}/${game.barSize}`,
+    el('span', cost && card.overexerts ? 'bad' : 'dim', cost && card.overexerts ? 'twice, then your turn ends!' : `next turn ${next}`))
 }
 
 function drawCard(card, i) {

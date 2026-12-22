@@ -84,12 +84,13 @@ button.square:disabled { opacity: 1; }
 #controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; grid-column: 1 / -1; }
 #slots { display: contents; }
 #piles { grid-column: 2; grid-row: 2; color: var(--dim); display: grid; gap: 4px; align-content: end; text-align: right; }
-#exertion { display: flex; align-items: center; gap: 8px; min-width: 262px; } #exertion > :last-child { flex: 1; }
+#exertion { display: flex; align-items: center; gap: 8px; min-width: 350px; } #exertion > :last-child { flex: 1; }
 .bar { display: inline-flex; gap: 3px; }
 .pip { width: 15px; height: 16px; border: 1px solid var(--line); }
 .pip.full { background: var(--gold); border-color: var(--gold); }
 .pip.blocked { background: repeating-linear-gradient(45deg, var(--dim) 0 3px, transparent 3px 6px); }
 .pip.preview { background: #7d7234; border-color: var(--gold); }
+.pip.passing { opacity: .45; } /* you'd have this back by next turn */
 .pip.over { background: var(--red); border-color: var(--red); }
 #hand { display: flex; gap: 8px; min-height: 134px; overflow-x: auto; padding-top: 6px; }
 .card { flex: 0 1 158px; min-width: 100px; text-align: left; padding: 7px 9px; display: flex; flex-direction: column; gap: 4px; line-height: 1.3; transition: translate .1s; }

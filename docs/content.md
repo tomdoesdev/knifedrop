@@ -90,6 +90,7 @@ adventurer {
   id = "marta", name = "Marta",
   belt = { "potion", "fireball", "flash_powder" },
   passive = "Attacks do 1 more damage for every 3 full pips",
+  recovery = 1,
   attack_bonus = function(game) return math.floor(game.exertion / 3) end,
   ability = { name = "Deep breath", recover = 4 },
 }
@@ -97,6 +98,7 @@ adventurer {
 
 - **An ability works like a card.** It has the same effects and `play` script, and its text is written from the numbers in the same way. It can't be aimed at an enemy yet.
 - **`belt`** lists what they start with, which also decides how many belt slots they have.
+- **`recovery`** is how much exertion they get back each turn, before counting unplayed cards.
 - **`attack_bonus`** is optional. It gives the extra damage for each attack.
 - The first adventurer in the file is the default.
 

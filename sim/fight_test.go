@@ -163,3 +163,45 @@ func TestItemsCostNoExertion(t *testing.T) {
 		t.Errorf("a Slash past a Skeleton costs %d, want 3", got)
 	}
 }
+
+// The bar you're shown for next turn is the one you get.
+func TestNextBar(t *testing.T) {
+	checked, after := 0, 0
+	for seed := range uint64(300) {
+		choose := rand.New(rand.NewPCG(seed, 1))
+		n := int(seed)
+		f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth,
+			Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Satchel: StartingSatchel, Baggage: StartingRations}, Encounters()[n%5].Enemies)
+		for range 200 {
+			if f.Outcome != Ongoing {
+				break
+			}
+			cmds := f.Legal()
+			c, want, played := cmds[choose.IntN(len(cmds))], f.NextBar(), false
+			if c.Kind == PlayCard {
+				card := f.Hand[c.Index]
+				// It can't know what Focus will draw, or who a killing blow leaves standing.
+				played = !card.Kind().Item() && card.ID != "focus" && !f.WouldOverexert(card, c.Target)
+				want = f.NextBarAfter(card, c.Target)
+			}
+			round := f.Round
+			mustApply(t, f, c)
+			switch {
+			case f.Outcome != Ongoing:
+			case played:
+				after++
+				if got := f.NextBar(); got != want {
+					t.Fatalf("seed %d: next turn's bar is %d after %+v, want %d", seed, got, c, want)
+				}
+			case c.Kind == EndTurn && f.Round == round+1:
+				checked++
+				if f.Exertion != want {
+					t.Fatalf("seed %d: the bar is at %d, want %d", seed, f.Exertion, want)
+				}
+			}
+		}
+	}
+	if checked < 200 || after < 200 {
+		t.Errorf("only checked %d turns and %d cards", checked, after)
+	}
+}

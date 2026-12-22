@@ -18,7 +18,7 @@ func TestContentMistakes(t *testing.T) {
 	item := func(fields string) string { return "\nitem { id = \"x\", name = \"X\", " + fields + " }" }
 	enemy := func(fields string) string { return "\nenemy { id = \"x\", name = \"X\", health = 5, " + fields + " }" }
 	who := func(fields string) string {
-		return `item { id = "p", name = "P", heal = 1 } adventurer { id = "x", name = "X", passive = "?", ` + fields + ` }`
+		return `item { id = "p", name = "P", heal = 1 } adventurer { id = "x", name = "X", recovery = 1, passive = "?", ` + fields + ` }`
 	}
 	for _, test := range []struct{ name, text, want string }{
 		{"spelling", card(`cost = 1, damge = 6`), `test.lua:2: card "x": damge isn't something this can have`},
@@ -245,7 +245,7 @@ func TestScriptsInsideScripts(t *testing.T) {
 // be allowed to change the fight.
 func TestQuestionsCannotChangeAnything(t *testing.T) {
 	ask := func(script string) (answer int, failed any) {
-		lib, err := loadText(`item { id = "p", name = "P", heal = 1 } adventurer { id = "x", name = "X", passive = "?", belt = { "p" },
+		lib, err := loadText(`item { id = "p", name = "P", heal = 1 } adventurer { id = "x", name = "X", recovery = 1, passive = "?", belt = { "p" },
 			ability = { name = "A", recover = 1 }, attack_bonus = function(game) ` + script + ` end }`)
 		if err != nil {
 			t.Fatal(err)

@@ -14,6 +14,7 @@ type AdventurerID string
 type Adventurer struct {
 	ID          AdventurerID
 	Name        string
+	Recovery    int // exertion you get back each turn, whatever you play
 	Passive     string
 	AbilityName string
 	Ability     string
@@ -29,7 +30,8 @@ func Adventurers() []Adventurer { return loaded.adventurers }
 // Known says whether there's an adventurer with this ID.
 func (id AdventurerID) Known() bool { return id.Kind().ID != "" }
 
-// Kind looks someone up. A fight without anyone gets no passive or ability.
+// Kind looks someone up. A fight without anyone gets no recovery,
+// passive, or ability.
 func (id AdventurerID) Kind() Adventurer {
 	who, _ := find(loaded.adventurers, func(a Adventurer) bool { return a.ID == id })
 	return who

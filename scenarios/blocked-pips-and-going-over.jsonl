@@ -1,4 +1,5 @@
 {"note": "What you go over by is added on top of your blocked pips."}
 {"setup": {"seed": 1, "exertion": 9, "hand": ["cleave"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "health": 18, "step": 1}], "baggage": ["idol", "idol", "ration", "ration", "ration", "ration", "ration", "ration", "ration"]}, "expect": {"blocked": 6}}
 {"play": "cleave", "expect": {"winded": true, "exertion": 9}}
+{"end": true, "expect": {"exertion": 9}}
 {"end": true, "expect": {"exertion": 6}}

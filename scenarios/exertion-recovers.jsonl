@@ -1,7 +1,0 @@
-{"note": "Cards fill the bar by their cost. You recover 5 at the start of each turn, but not below 0."}
-{"setup": {"seed": 1, "hand": ["slash", "hunker"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "health": 18, "step": 1}]}, "expect": {"exertion": 0}}
-{"play": "hunker", "expect": {"exertion": 3}}
-{"play": "slash", "expect": {"exertion": 5}}
-{"end": true, "expect": {"exertion": 0, "winded": false}}
-{"play": "brace", "expect": {"exertion": 1}}
-{"end": true, "expect": {"exertion": 0}}

@@ -9,8 +9,8 @@ import (
 )
 
 func (in *interpreter) readAdventurer(d *definition) Adventurer {
-	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Passive: d.text("passive")}
-	d.need("passive", "belt", "ability")
+	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Recovery: d.number("recovery", 1), Passive: d.text("passive")}
+	d.need("recovery", "passive", "belt", "ability")
 	for _, id := range d.list("belt") {
 		a.Belt = append(a.Belt, CardID(id))
 	}

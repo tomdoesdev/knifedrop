@@ -9,6 +9,7 @@ You don't pick a class. You pick **an adventurer**, and each one is a different 
 | Part | What it does |
 |---|---|
 | **Starting gear** | Gives them their first 12 cards |
+| **Recovery** | How much [exertion](combat.md#exertion-direction) they get back each turn, whatever they do |
 | **Passive** | Changes how they use a system everyone shares |
 | **Active ability** | One strong move, using your quick action and limited in each fight |
 

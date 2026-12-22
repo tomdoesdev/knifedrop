@@ -151,7 +151,7 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 1. Block goes to 0.
 2. Gaps in the satchel row are filled.
 3. If you overexerted last turn without killing anyone, this is a **winded turn**. The bar becomes 5, or your blocked pips if there are more, plus whatever you went over 10 by. You draw nothing.
-4. Otherwise, recover 5 exertion, but never below your blocked pips. Skip this in the first round.
+4. Otherwise, the bar goes down by your adventurer's recovery, plus 1 for each card from your gear that you left unplayed last turn. It never goes below your blocked pips. Skip this in the first round.
 5. Draw 5 cards, minus one for each Fumble in your hand, but always at least 2. If the draw pile runs out, shuffle the discard pile into it.
 
 **Your turn**
@@ -214,10 +214,10 @@ You start with 50 health, a comfortable load of 16, and 3 rations.
 
 ### Adventurers
 
-| | Passive | Active ability, once per fight | Belt |
-|---|---|---|---|
-| **Marta** | Attacks do 1 more damage for every 3 full pips, counted before paying for the card | Lower your exertion by 4 | Potion, Scroll of Fireball, Flash Powder |
-| **Pip** | Five belt slots instead of three | The next item you take adds no attention | Marta's three, plus a Potion and a Throwing Knife |
+| | Recovery | Passive | Active ability, once per fight | Belt |
+|---|---|---|---|---|
+| **Marta** | 1 | Attacks do 1 more damage for every 3 full pips, counted before paying for the card | Lower your exertion by 4 | Potion, Scroll of Fireball, Flash Powder |
+| **Pip** | 2 | Five belt slots instead of three | The next item you take adds no attention | Marta's three, plus a Potion and a Throwing Knife |
 
 Marta's blocked pips count as full, so a heavy load makes her hit harder. Pip's ability uses the quick action, so it's really for an item you'll take on a later turn.
 
@@ -337,23 +337,24 @@ Three floors, drawn from the seed, so every run is a new place. It's what you ge
 
 | Build | Normal | No satchel | Never overexerts | Often overexerts | Takes the idol |
 |---|---|---|---|---|---|
-| Marta, rusty sword, shield | 100% | 100% | 100% | 88% | 100% |
-| Marta, rusty sword, torch | 100% | 96% | 100% | 95% | 100% |
-| Marta, hammer, shield | 100% | 100% | 100% | 93% | 100% |
-| Marta, hammer, torch | 100% | 100% | 100% | 100% | 100% |
-| Pip, rusty sword, shield | 100% | 89% | 100% | 79% | 100% |
-| Pip, rusty sword, torch | 99% | 66% | 98% | 76% | 98% |
-| Pip, hammer, shield | 100% | 100% | 100% | 85% | 100% |
-| Pip, hammer, torch | 99% | 99% | 100% | 87% | 100% |
-| **All** | **100%** | **94%** | **100%** | **88%** | **100%** |
+| Marta, rusty sword, shield | 100% | 91% | 90% | 80% | 100% |
+| Marta, rusty sword, torch | 100% | 85% | 98% | 92% | 100% |
+| Marta, hammer, shield | 100% | 99% | 100% | 92% | 100% |
+| Marta, hammer, torch | 100% | 100% | 100% | 99% | 100% |
+| Pip, rusty sword, shield | 100% | 45% | 84% | 54% | 100% |
+| Pip, rusty sword, torch | 99% | 28% | 51% | 69% | 96% |
+| Pip, hammer, shield | 100% | 97% | 100% | 85% | 100% |
+| Pip, hammer, torch | 99% | 90% | 100% | 89% | 99% |
+| **All** | **100%** | **79%** | **90%** | **82%** | **99%** |
 
 **What it suggests**
 
-- **The five fights are far too easy** for a player who gets every sum right. Nearly every build clears nearly every run, so this can't tell them apart any more.
-- **Taking an item straight into your hand made the satchel matter.** Going without it used to cost 2 points overall, and now costs 6. Pip with a rusty sword and torch went from 72% to 99%, but only 66% without the satchel.
-- **It also made fights shorter and quieter.** They went from 3.1 rounds to 2.5, and from 1.5 items taken to 0.9, because the bot only takes what it's about to use.
-- **Overexerting at every chance is still a mistake.** Whether it pays at the right moment is hard to see now, because never doing it clears everything too.
-- **Without the satchel, Marta is still stronger than Pip,** and the hammer is still better than the rusty sword.
+- **When you overexert matters now.** Never doing it wins 90% of runs, doing it at every chance wins 82%, and picking your moment wins nearly all of them. When you got 5 back every turn, never doing it won just as often.
+- **The five fights are still too easy** for a player who gets every sum right.
+- **The satchel matters more.** Going without it costs 21 points overall, and most of that is Pip with the rusty sword.
+- **Marta is still stronger than Pip,** even though Pip recovers faster. When Pip recovered 1, the rusty sword builds hardly ever won without the satchel.
+- **The hammer is still better than the rusty sword.**
+- **It needs fights that last.** Recovering only starts in round 2, and small packs often die in round 1.
 
 **How far to trust it:** the bot adds up damage perfectly and never gets bored or greedy, so people will win less often. Trust the gaps between builds more than the win rates. It plans one turn at a time, so it's poor at saving things for later, hardly ever rummages, and can't tell us what's fun.
 
@@ -400,7 +401,7 @@ Always show the full cost, including reach, before a card is played.
 Test the rules that are easy to get subtly wrong. Don't test every card. Write them as files in `scenarios/` where you can, and in Go only for things a single fight can't show, such as cards never vanishing over hundreds of random fights.
 
 - **Same seed, same fight:** playing the same commands twice gives identical events.
-- **Overexerting:** at 9 exertion, a card costing 4 ends the turn at 13. The winded turn sets the bar to 8, and the turn after starts at 3.
+- **Overexerting:** at 9 exertion, a card costing 4 ends the turn at 13. The winded turn sets the bar to 8, and Pip starts the turn after at 6.
 - **Overexerting to win** still leaves a stack for the Fatigue roll.
 - **Blocked pips:** with 7 blocked, the bar never drops below 7. Dropping the idol lowers it by the pips freed.
 - **Reach:** a back-row target costs 0, 1, or 2 extra, depending on who's in the way. Lunge never pays extra.
@@ -414,7 +415,7 @@ Test the rules that are easy to get subtly wrong. Don't test every card. Write t
 
 Write down answers after each session. These matter more than the win rate.
 
-1. Did exertion make you stop and think, or did you just play everything?
+1. Did exertion make you stop and think, or did you just play everything? Did you ever hold back to catch your breath?
 2. Did you ever overexert on purpose? Was it worth it?
 3. How often did you take an item? Did the attention put you off?
 4. Did you use your quick action most turns? Which use won most often?

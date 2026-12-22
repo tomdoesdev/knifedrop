@@ -18,7 +18,6 @@ const (
 
 	BarSize    = 10 // filling the exertion bar overexerts you
 	MaxBlocked = 7
-	recovery   = 5 // exertion you lose at the start of a normal turn
 	windedBar  = 5 // where the bar drops to while you catch your breath
 )
 
@@ -43,6 +42,7 @@ type Fight struct {
 	Exertion int  // how full the bar is. It can go past BarSize
 	Blocked  int  // pips that always count as full
 	Winded   bool // you're spending this turn catching your breath
+	breath   int  // what you'll recover at the start of your next turn
 
 	AbilityUsed bool
 	Nimble      bool // the next item you take is silent
@@ -266,7 +266,7 @@ func (f *Fight) startTurn() {
 		return // you draw nothing
 	}
 	if f.Round > 1 {
-		f.Exertion = max(f.Blocked, f.Exertion-recovery)
+		f.Exertion = max(f.Blocked, f.Exertion-f.breath)
 	}
 	f.enemiesChoose()
 	stuck := 0
@@ -278,6 +278,30 @@ func (f *Fight) startTurn() {
 	f.draw(max(minDraw, handSize-stuck))
 }
 
+// Recovery is how much exertion you'd get back if your turn ended now. Every
+// card from your gear that you leave unplayed is a chance to breathe.
+func (f *Fight) Recovery() int {
+	n := f.Adventurer.Kind().Recovery
+	for _, card := range f.Hand {
+		if k := card.Kind(); !k.Item() && !k.Negative() {
+			n++
+		}
+	}
+	return n
+}
+
+// NextBar is how full the bar would be next turn if you stopped now.
+func (f *Fight) NextBar() int { return max(f.Blocked, f.Exertion-f.Recovery()) }
+
+// NextBarAfter is the same, but if you played a card first. It can't know what
+// that card might draw.
+func (f *Fight) NextBarAfter(card Card, target Square) int {
+	if card.Kind().Item() {
+		return f.NextBar()
+	}
+	return max(f.Blocked, f.Exertion+f.Cost(card, target)-(f.Recovery()-1))
+}
+
 func (f *Fight) endTurn() {
 	f.Winded = false
 	f.enemiesAct()
@@ -285,6 +309,7 @@ func (f *Fight) endTurn() {
 
 // enemiesAct finishes your turn, lets the enemies act, and starts the next one.
 func (f *Fight) enemiesAct() {
+	f.breath = f.Recovery()
 	f.Hand = slices.DeleteFunc(f.Hand, func(card Card) bool {
 		if card.Kind().Stuck {
 			return false

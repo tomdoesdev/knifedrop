@@ -22,6 +22,7 @@ type view struct {
 	Block     int         `json:"block"`
 	Exertion  int         `json:"exertion"`
 	BarSize   int         `json:"barSize"`
+	NextBar   int         `json:"nextBar"` // where the bar would be next turn if you stopped now
 	Blocked   int         `json:"blocked"`
 	Winded    bool        `json:"winded"`
 	Auras     []auraView  `json:"auras"` // yours
@@ -107,6 +108,7 @@ type cardView struct {
 	Name       string       `json:"name"`
 	Text       string       `json:"text"`
 	Cost       int          `json:"cost"`
+	NextBar    int          `json:"nextBar"` // if you played this and then stopped
 	Negative   bool         `json:"negative"`
 	Targeted   bool         `json:"targeted"`
 	Playable   bool         `json:"playable"`
@@ -129,6 +131,7 @@ type itemView struct {
 type targetView struct {
 	At         sim.Square `json:"at"`
 	Cost       int        `json:"cost"` // including reach
+	NextBar    int        `json:"nextBar"`
 	Overexerts bool       `json:"overexerts"`
 	Loses      int        `json:"loses"` // health
 	Dies       bool       `json:"dies"`
@@ -184,7 +187,7 @@ func (v *view) showPacked(r *sim.Run) {
 
 func (s *server) showFight(v *view) {
 	f := s.session.Run.Fight
-	v.Block, v.Exertion, v.Blocked, v.Winded = f.Block, f.Exertion, f.Blocked, f.Winded
+	v.Block, v.Exertion, v.NextBar, v.Blocked, v.Winded = f.Block, f.Exertion, f.NextBar(), f.Blocked, f.Winded
 	v.Satchel, v.Bag = itemViews(f.Satchel), len(f.Bag)
 	v.Draw, v.Discard, v.Graveyard = names(f.Draw), names(f.Discard), names(f.Graveyard)
 	for _, e := range f.Enemies {
@@ -315,7 +318,7 @@ func ending(r *sim.Run) string {
 func (s *server) card(held sim.Card, use sim.Command) cardView {
 	f, card := s.session.Run.Fight, held.Kind()
 	c := cardView{
-		ID: held.ID, Name: card.Name, Text: card.Text, Cost: card.Cost,
+		ID: held.ID, Name: card.Name, Text: card.Text, Cost: card.Cost, NextBar: f.NextBarAfter(held, sim.Square{}),
 		Negative: card.Negative(), Targeted: card.Targeted, Item: card.Item(),
 		Overexerts: card.Play != nil && f.WouldOverexert(held, sim.Square{}),
 		Bonus:      f.AttackBonus(held),
@@ -327,7 +330,7 @@ func (s *server) card(held sim.Card, use sim.Command) cardView {
 			use.Target = e.At
 			if f.Check(use) == nil {
 				loses := f.Forecast(held, e.At)[e.At]
-				c.Targets = append(c.Targets, targetView{e.At, f.Cost(held, e.At), f.WouldOverexert(held, e.At), loses, loses == e.Health})
+				c.Targets = append(c.Targets, targetView{e.At, f.Cost(held, e.At), f.NextBarAfter(held, e.At), f.WouldOverexert(held, e.At), loses, loses == e.Health})
 			}
 		}
 		c.Playable = len(c.Targets) > 0

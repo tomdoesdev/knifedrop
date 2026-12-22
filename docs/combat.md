@@ -45,7 +45,7 @@ Pushing and pulling enemies between rows is where positioning comes in:
 
 ## Combat rounds [Decided]
 
-**1. Start of your turn:** any block left from last turn disappears. You recover some exertion and draw a new hand. Some negative cards lower the number you draw.
+**1. Start of your turn:** any block left from last turn disappears. You get [some breath](#exertion-direction) back and draw a new hand. Some negative cards lower the number you draw.
 
 **2. Act,** in any order:
 
@@ -104,11 +104,20 @@ You can't simply walk away. Fleeing could be a card, or cost something, such as 
 One bar shows how hard you're pushing yourself. **There's no set number of cards you can play in a turn.** Every card adds exertion instead, so you can keep going until the bar is full.
 
 - **Bigger actions tire you more.** Reaching past enemies costs exertion too.
-- **You recover some each turn,** enough to keep up a steady pace. Anything more is borrowed from later.
+- **You get your breath back by doing less.** You recover a little each turn, plus 1 for each card you leave unplayed. Items and negative cards don't count.
+- **Your recovery is a stat.** It's the part you get back whatever you do. It depends on your adventurer, and **[Idea]** gear, auras, and shrines could change it.
 - **Costs should vary,** so there's usually something that fits what you have left.
 - **A nearly full bar is its own warning,** because it limits what you can do next turn. Enemies only hit harder once you overexert yourself.
+- **You always see what you're borrowing.** The bar shows how full it would be next turn if you stopped now.
 - **It resets after each fight.** Fatigue is the part that stays with you.
 - **Carrying too much blocks part of the bar.** Blocked pips always count as full, and the bar can never drop below them. See Weight in [Items](items.md).
+
+**The choice:** every card is worth something now, or a little breath next turn. Do you press on, or hold back and get ready for a big turn?
+
+**Considered and left out**
+
+- **A fixed amount back each turn.** Recovering happened to you, instead of being something you chose.
+- **A bonus only if you play nothing tiring.** It was all or nothing, so one cheap block card wasted it. It would also have needed cards that cost nothing, and free block has no price.
 
 ### Overexertion [Direction]
 
@@ -187,8 +196,9 @@ Some items lower your exertion, or hold it down for a while. This gives you a st
 | Attack past other enemies, unless the weapon is made for reach | 1 extra for each one in the way |
 | Use an item card | None. It takes your quick action |
 
-- **The bar holds 10,** and you recover 5 at the start of each turn. That's enough to keep up about two cards a turn. Anything more is borrowed from later.
-- **Costs should be spread from 1 to 4.** If every card cost 2 or 4, some of your recovery would often be wasted.
+- **The bar holds 10.** Marta recovers 1 each turn and Pip recovers 2, plus 1 for each card left unplayed. With five cards, playing two and holding three is about steady.
+- **Holding back is a turn's work too.** Playing only a Brace gives you a little block, and about 4 of the bar back.
+- **Costs should be spread from 1 to 4,** so there's usually something that fits what's left of the bar. Holding any card gives back the same, so a cheap card has to be worth playing.
 - **After catching your breath,** the bar drops to 5, or to your blocked pips if there are more than 5, plus anything you went over by.
 
 **Example:** you're at 9 and play Cleave for 4, reaching 13. After catching your breath, the bar is at 8 instead of 5.

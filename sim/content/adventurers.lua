@@ -1,7 +1,7 @@
 -- Who you play as. The first one is the default. All names and numbers are examples.
 
 adventurer {
-  id = "marta", name = "Marta",
+  id = "marta", name = "Marta", recovery = 1,
   belt = { "potion", "fireball", "flash_powder" },
   passive = "Attacks do 1 more damage for every 3 full pips",
   attack_bonus = function(game) return math.floor(game.exertion / 3) end,
@@ -9,7 +9,7 @@ adventurer {
 }
 
 adventurer {
-  id = "pip", name = "Pip",
+  id = "pip", name = "Pip", recovery = 2,
   belt = { "potion", "fireball", "flash_powder", "potion", "knife" },
   passive = "Five belt slots instead of three",
   ability = {
