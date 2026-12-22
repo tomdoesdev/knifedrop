@@ -64,7 +64,7 @@ func init() {
 		panic(fmt.Sprintf("sim/content: %v", err))
 	}
 	cards = lib.cards
-	for _, id := range slices.Concat([]CardID{Fumble, Daze, Potion, Ration, Idol}, StartingSatchel, StartingBelt) {
+	for _, id := range slices.Concat([]CardID{Fumble, Daze, Potion, Ration, Idol}, StartingSatchel) {
 		id.Card() // the rules need these to exist
 	}
 	in := func(s Slot) (gear []Gear) {
@@ -78,6 +78,8 @@ func init() {
 	Weapons, Offhands = in(Weapon), in(Offhand)
 	leatherArmour, duellistsRing = in(Armour)[0], in(Charm)[0]
 	StartingDeck = Deck(Weapons[0], Offhands[0])
+	Adventurers, enemyKinds = lib.adventurers, lib.enemies
+	makeEncounters()
 }
 
 // Card looks up a card's definition. Every ID in play must be in the table.

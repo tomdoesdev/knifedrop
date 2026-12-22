@@ -43,7 +43,7 @@ func TestRecordingRunsHeadless(t *testing.T) {
 func TestParse(t *testing.T) {
 	f, err := headless.Start(headless.Setup{
 		Hand:    []sim.CardID{sim.Fumble, "slash", "bash"},
-		Enemies: []headless.EnemySetup{{ID: sim.Skeleton, At: sim.Square{Col: 1}}},
+		Enemies: []headless.EnemySetup{{ID: "skeleton", At: sim.Square{Col: 1}}},
 	})
 	if err != nil {
 		t.Fatal(err)

@@ -7,13 +7,12 @@ import (
 	"testing"
 
 	"knifedrop/headless"
-	"knifedrop/sim"
 )
 
 // The bot mustn't know the order of anything a player couldn't see.
 func TestTheBotCantSeeHiddenCards(t *testing.T) {
 	for seed := range uint64(40) {
-		setup, err := headless.Choice{Fight: 4, Adventurer: sim.Marta, Weapon: "hammer", Offhand: "shield"}.Setup(seed)
+		setup, err := headless.Choice{Fight: 4, Adventurer: "marta", Weapon: "hammer", Offhand: "shield"}.Setup(seed)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -31,7 +30,7 @@ func TestTheBotCantSeeHiddenCards(t *testing.T) {
 }
 
 func TestPlanningChangesNothing(t *testing.T) {
-	setup, err := headless.Choice{Fight: 5, Adventurer: sim.Pip, Weapon: "rusty_sword", Offhand: "torch", Idol: true}.Setup(3)
+	setup, err := headless.Choice{Fight: 5, Adventurer: "pip", Weapon: "rusty_sword", Offhand: "torch", Idol: true}.Setup(3)
 	if err != nil {
 		t.Fatal(err)
 	}

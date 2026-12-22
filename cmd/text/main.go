@@ -38,7 +38,7 @@ func main() {
 }
 
 func run(dir string, seed uint64, in io.Reader, out io.Writer) error {
-	setup, err := headless.Choice{Fight: len(sim.Encounters) + 1, Adventurer: sim.Marta, Weapon: "rusty_sword", Offhand: "shield"}.Setup(seed)
+	setup, err := headless.Choice{Fight: len(sim.Encounters) + 1, Adventurer: sim.Adventurers[0].ID, Weapon: "rusty_sword", Offhand: "shield"}.Setup(seed)
 	if err != nil {
 		return err
 	}

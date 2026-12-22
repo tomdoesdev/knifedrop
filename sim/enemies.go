@@ -4,12 +4,8 @@ import "fmt"
 
 type EnemyID string
 
-const (
-	Skeleton  EnemyID = "skeleton"
-	Archer    EnemyID = "archer"
-	Cutthroat EnemyID = "cutthroat"
-	Ogre      EnemyID = "ogre"
-)
+// Cutthroat is who ambushes you, so the rules name it.
+const Cutthroat EnemyID = "cutthroat"
 
 type Enemy struct {
 	ID      EnemyID
@@ -18,6 +14,8 @@ type Enemy struct {
 	step    int  // where it is in its plan
 	blinded bool // loses its next action
 	stepSet bool // its first step was chosen, not rolled
+	acted   bool // it has used up at least one step
+	unsure  bool // it needs to choose its next step
 }
 
 // Move is one step of an enemy's plan.
@@ -28,26 +26,19 @@ type Move struct {
 	Retreat  bool   // slips to the back row afterwards
 	Prepares string // does nothing yet, but warns you about what's next
 
-	advance bool // moves to the front instead, because the real move needs it
+	name    string // for enemies that choose
+	advance bool   // moves to the front instead, because the real move needs it
 }
 
 type enemyKind struct {
 	name       string
 	health     int
-	plan       []Move // repeated in order
-	fixedStart bool   // always starts with the first step, instead of a random one
+	plan       []Move                  // repeated in order
+	fixedStart bool                    // always starts with the first step, instead of a random one
+	choose     func(*Fight, Enemy) int // picks a step from the plan, instead of repeating it
 }
 
-var enemyKinds = map[EnemyID]enemyKind{
-	Skeleton: {name: "Skeleton", health: 18, plan: []Move{
-		{Damage: 8, Front: true}, {Damage: 8, Front: true}, {Damage: 5, Front: true, Daze: true}}},
-	Archer: {name: "Archer", health: 12, plan: []Move{
-		{Damage: 5}, {Prepares: "takes aim"}, {Damage: 12}}},
-	Cutthroat: {name: "Cutthroat", health: 14, plan: []Move{
-		{Damage: 9, Front: true, Retreat: true}}},
-	Ogre: {name: "Ogre", health: 46, fixedStart: true, plan: []Move{
-		{Prepares: "raises its club"}, {Damage: 18, Front: true}}},
-}
+var enemyKinds map[EnemyID]enemyKind // from sim/content/enemies.lua
 
 func NewEnemy(id EnemyID, at Square) Enemy {
 	e := Enemy{ID: id, At: at}
@@ -89,20 +80,46 @@ func (e Enemy) Next() Move {
 	return m
 }
 
+// useStep moves on to the next step of its plan. An enemy that thinks waits
+// until your turn starts, so it can see what you'll see.
+func (e *Enemy) useStep() {
+	e.acted = true
+	if k := e.kind(); k.choose != nil {
+		e.unsure = true
+	} else {
+		e.step = (e.step + 1) % len(k.plan)
+	}
+}
+
+// enemiesChoose happens once, as your turn starts. Their plans then stay the
+// same until they act.
+func (f *Fight) enemiesChoose() {
+	for i := range f.Enemies {
+		if e := &f.Enemies[i]; e.unsure {
+			e.step, e.unsure = e.kind().choose(f, *e), false
+		}
+	}
+}
+
 // Encounter is a set of enemies to fight.
 type Encounter struct {
 	Name    string
 	Enemies []Enemy
 }
 
-// Practice is one enemy, to learn with.
-var Practice = Encounter{"Practice", []Enemy{NewEnemy(Skeleton, Square{0, 0})}}
+var (
+	Practice   Encounter   // one enemy, to learn with
+	Encounters []Encounter // the fights in a run, in order
+)
 
-// Encounters are the fights in a run, in order.
-var Encounters = []Encounter{
-	{"Fight 1", []Enemy{NewEnemy(Skeleton, Square{0, 0}), NewEnemy(Archer, Square{0, 2})}},
-	{"Fight 2", []Enemy{NewEnemy(Skeleton, Square{0, 0}), NewEnemy(Cutthroat, Square{0, 2}), NewEnemy(Archer, Square{1, 2})}},
-	{"Fight 3", []Enemy{NewEnemy(Skeleton, Square{0, 0}), NewEnemy(Skeleton, Square{1, 0}), NewEnemy(Cutthroat, Square{0, 2})}},
-	{"Fight 4", []Enemy{NewEnemy(Skeleton, Square{0, 0}), NewEnemy(Skeleton, Square{1, 0}), NewEnemy(Archer, Square{0, 2}), NewEnemy(Cutthroat, Square{1, 2})}},
-	{"Fight 5", []Enemy{NewEnemy(Ogre, Square{0, 0}), NewEnemy(Skeleton, Square{1, 0}), NewEnemy(Archer, Square{0, 2})}},
+func makeEncounters() {
+	Practice = Encounter{"Practice", []Enemy{NewEnemy("skeleton", Square{0, 0})}}
+
+	Encounters = []Encounter{
+		{"Fight 1", []Enemy{NewEnemy("skeleton", Square{0, 0}), NewEnemy("archer", Square{0, 2})}},
+		{"Fight 2", []Enemy{NewEnemy("skeleton", Square{0, 0}), NewEnemy(Cutthroat, Square{0, 2}), NewEnemy("archer", Square{1, 2})}},
+		{"Fight 3", []Enemy{NewEnemy("skeleton", Square{0, 0}), NewEnemy("skeleton", Square{1, 0}), NewEnemy(Cutthroat, Square{0, 2})}},
+		{"Fight 4", []Enemy{NewEnemy("skeleton", Square{0, 0}), NewEnemy("skeleton", Square{1, 0}), NewEnemy("archer", Square{0, 2}), NewEnemy(Cutthroat, Square{1, 2})}},
+		{"Fight 5", []Enemy{NewEnemy("ogre", Square{0, 0}), NewEnemy("skeleton", Square{1, 0}), NewEnemy("archer", Square{0, 2})}},
+	}
 }

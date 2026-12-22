@@ -5,19 +5,12 @@ import (
 	"slices"
 )
 
-const pipsPerWearyDamage = 3
-
 var (
 	ErrNoAbility   = errors.New("you don't have an ability")
 	ErrAbilityUsed = errors.New("you've already used your ability this fight")
 )
 
 type AdventurerID string
-
-const (
-	Marta AdventurerID = "marta"
-	Pip   AdventurerID = "pip"
-)
 
 // Adventurer is who you play as. Their ability takes your quick action, once a
 // fight.
@@ -29,28 +22,12 @@ type Adventurer struct {
 	Ability     string
 	Belt        []CardID
 
-	weary bool // attacks get stronger as the bar fills
-	use   func(f *Fight)
+	attackBonus func(*Fight) int // nil if they don't have one
+	use         func(*Fight)
 }
 
-// Adventurers are examples, like everything else in the prototype.
-var Adventurers = []Adventurer{
-	{ID: Marta, Name: "Marta",
-		Passive:     "Attacks do 1 more damage for every 3 full pips",
-		AbilityName: "Deep breath",
-		Ability:     "Lower your exertion by 4",
-		Belt:        StartingBelt,
-		weary:       true,
-		use:         func(f *Fight) { f.calm(4) }},
-	{ID: Pip, Name: "Pip",
-		Passive:     "Five belt slots instead of three",
-		AbilityName: "Light fingers",
-		Ability:     "From next turn, the next item you take is silent and goes straight to your hand",
-		Belt:        slices.Concat(StartingBelt, []CardID{Potion, "knife"}),
-		// It waits a turn because this takes your quick action. An item taken now
-		// couldn't be used before your hand is discarded.
-		use: func(f *Fight) { f.nimbleFrom = f.Round + 1 }},
-}
+// Adventurers are in sim/content/adventurers.lua. The first is the default.
+var Adventurers []Adventurer
 
 // Known says whether there's an adventurer with this ID.
 func (id AdventurerID) Known() bool { return id.Adventurer().ID != "" }
@@ -83,6 +60,10 @@ func (f *Fight) useAbility() {
 	a.use(f)
 }
 
+// snatchNextItem waits a turn, because an ability takes your quick action. An
+// item taken now couldn't be used before your hand is discarded.
+func (f *Fight) snatchNextItem() { f.nimbleFrom = f.Round + 1 }
+
 // Nimble says whether the next item you take is silent and goes to your hand.
 func (f *Fight) Nimble() bool { return f.nimbleFrom > 0 && f.Round >= f.nimbleFrom }
 
@@ -93,8 +74,8 @@ func (f *Fight) AttackBonus(id CardID) int {
 		return 0
 	}
 	n := f.applied(card.Slot).GearBonus
-	if f.Adventurer.Adventurer().weary {
-		n += f.Exertion / pipsPerWearyDamage // blocked pips count as full
+	if bonus := f.Adventurer.Adventurer().attackBonus; bonus != nil {
+		n += bonus(f)
 	}
 	return n
 }

@@ -10,7 +10,7 @@ import (
 
 func skeletonFight(seed uint64) *Fight {
 	f, _ := NewFight(seed, Setup{Health: StartingHealth, MaxHealth: StartingHealth, Deck: StartingDeck,
-		Enemies: []Enemy{NewEnemy(Skeleton, Square{})}})
+		Enemies: []Enemy{NewEnemy("skeleton", Square{})}})
 	return f
 }
 
@@ -31,7 +31,7 @@ func TestRandomFights(t *testing.T) {
 		n := int(seed)
 		deck := Deck(Weapons[n%2], Offhands[n/2%2])
 		setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Deck: deck,
-			Satchel: StartingSatchel, Belt: StartingBelt, Baggage: append([]CardID{Idol}, StartingRations...),
+			Satchel: StartingSatchel, Belt: Adventurers[0].Belt, Baggage: append([]CardID{Idol}, StartingRations...),
 			Enemies: Encounters[n/4%len(Encounters)].Enemies}
 		a, _ := NewFight(seed, setup)
 		b, _ := NewFight(seed, setup)

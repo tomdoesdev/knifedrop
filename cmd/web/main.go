@@ -42,7 +42,7 @@ func main() {
 		log.Fatal(err)
 	}
 	s := &server{dir: "runs"}
-	if err := s.start(*seed, headless.Choice{Adventurer: sim.Marta, Weapon: sim.Weapons[0].ID, Offhand: sim.Offhands[0].ID}); err != nil {
+	if err := s.start(*seed, headless.Choice{Adventurer: sim.Adventurers[0].ID, Weapon: sim.Weapons[0].ID, Offhand: sim.Offhands[0].ID}); err != nil {
 		log.Fatal(err)
 	}
 	fmt.Printf("Open http://localhost:%d to play. Press Ctrl+C to stop.\n", *port)

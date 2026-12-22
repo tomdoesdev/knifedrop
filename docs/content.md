@@ -2,7 +2,7 @@
 
 *Part of the [Knifedrop design](../DESIGN.md). Cards, items, abilities, and enemies are moving out of the Go code and into files that are quick to read and change. This is how to write them, and the plan for the rest.*
 
-**Goal:** adding or changing a card, item, ability, or enemy means editing a Lua file, and never the rules. Cards, gear, and items work this way now.
+**Goal:** adding or changing a card, item, ability, or enemy means editing a Lua file, and never the rules. Everything except the fights themselves works this way now.
 
 ## The approach
 
@@ -78,7 +78,78 @@ Effects always happen in this order: damage, push, block, heal, recover, draw. *
 
 ### What a script can do
 
-`game:damage(target, n)`, `game:damage_row(target, n)`, `game:push(target)`, `game:drag(target)`, `game:blind(target)`, `game:block(n)`, `game:heal(n)`, `game:recover(n)`, and `game:draw(n)`. To add another, put it in `actions` in `sim/content.go`.
+`game:damage(target, n)`, `game:damage_row(target, n)`, `game:push(target)`, `game:drag(target)`, `game:blind(target)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, and `game:snatch_next_item()`, which is Pip's ability. To add another, put it in `actions` in `sim/content.go`.
+
+## Adventurers
+
+```lua
+adventurer {
+  id = "marta", name = "Marta",
+  belt = { "potion", "fireball", "flash_powder" },
+  passive = "Attacks do 1 more damage for every 3 full pips",
+  attack_bonus = function(game) return math.floor(game.exertion / 3) end,
+  ability = { name = "Deep breath", recover = 4 },
+}
+```
+
+- **An ability works like a card.** It has the same effects and `play` script, and its text is written from the numbers in the same way. It can't be aimed at an enemy yet.
+- **`belt`** lists what they start with, which also decides how many belt slots they have.
+- **`attack_bonus`** is optional. It gives the extra damage for each attack.
+- The first adventurer in the file is the default.
+
+## Enemies
+
+```lua
+enemy {
+  id = "ogre", name = "Ogre", health = 46, fixed_start = true,
+  plan = {
+    { prepare = "raises its club" },
+    { damage = 18, front = true },
+  },
+}
+```
+
+**An enemy repeats its `plan` in order.** It starts from a random step, unless it has `fixed_start`. Each step has either `damage` or `prepare`, which only warns you about what's next. A step with damage can also have:
+
+| Field | What it does |
+|---|---|
+| `front` | It has to be in the front row, and moves there first if it isn't. A step with `prepare` can have this too |
+| `daze` | Adds a Daze to your discard pile if any damage gets through |
+| `retreat` | Slips to the back row afterwards |
+
+### Enemies that think
+
+Give each step a `name`, and add a `choose` function that returns one:
+
+```lua
+enemy {
+  id = "stalker", name = "Stalker", health = 16,
+  plan = {
+    { name = "pounce", damage = 14, front = true },
+    { name = "circle", damage = 4 },
+  },
+  choose = function(game, me)
+    if game.winded then return "pounce" end
+    return "circle"
+  end,
+}
+```
+
+- **It chooses as your turn starts,** after your bar recovers, so it judges exactly what you can see. The plan it shows then stays the same until it acts.
+- **It only chooses again once it has used the last one up.** Moving it away delays its attack, but doesn't cancel it.
+- **`me`** has `health`, `max_health`, `in_front`, and `last`, which is the name of its last step, or `nil` at first.
+- The Stalker is an **[Example]**, and isn't in any of the five fights yet.
+
+## Two kinds of script
+
+| Kind | Functions | Can |
+|---|---|---|
+| **Actions** | `play`, `on_block` | Read the fight, and change it |
+| **Questions** | `attack_bonus`, `choose` | Only read it |
+
+Questions get asked at any time, even just to draw a card on the page, so they can't be allowed to change anything.
+
+**Both can read** `game.round`, `game.health`, `game.max_health`, `game.block`, `game.exertion`, `game.overexertion`, and `game.winded`, and use `math.floor`. **Nothing hidden from the player is ever added to this list,** such as the draw pile, so enemies can't cheat.
 
 ## Rules for scripts
 
@@ -93,13 +164,11 @@ Effects always happen in this order: damage, push, block, heal, recover, draw. *
 |---|---|---|
 | **1. Cards and gear** (built) | The loader, and every gear and negative card | There are no gear cards in Go |
 | **2. Items** (built) | Every item, including ones applied to gear | Oil and bandages aren't mentioned in the rules |
-| **3. Adventurers** | Passives and abilities, and `game` fields scripts can read, such as `game.exertion` | A new adventurer needs no Go |
-| **4. Enemies** | Their moves as data, and an optional `choose` function for ones that think | One enemy picks its move by looking at the fight |
+| **3. Adventurers** (built) | Passives and abilities, and `game` fields scripts can read, such as `game.exertion` | A new adventurer needs no Go |
+| **4. Enemies** (built) | Their moves as data, and an optional `choose` function for ones that think | One enemy picks its move by looking at the fight |
 | **5. Fights and packs** | The five fights, starting packs, and who ambushes you | A new fight needs no Go |
 
 **Every step has to leave the game playing exactly the same.** Before and after, compare a fingerprint of thousands of random runs, the bot's report, and every recording. New content comes afterwards, on its own.
-
-**Enemies choose once.** When an enemy's turn ends, `choose` picks its next move, and the game remembers it. That keeps its plan on show and unchanged until it acts, and means the script runs once a turn, not every time the bot looks.
 
 ## Left for later
 

@@ -15,6 +15,10 @@ func loadText(text string) (*library, error) {
 func TestContentMistakes(t *testing.T) {
 	card := func(fields string) string { return onGear + "\ncard { id = \"x\", name = \"X\", " + fields + " }" }
 	item := func(fields string) string { return "\nitem { id = \"x\", name = \"X\", " + fields + " }" }
+	enemy := func(fields string) string { return "\nenemy { id = \"x\", name = \"X\", health = 5, " + fields + " }" }
+	who := func(fields string) string {
+		return `item { id = "p", name = "P", heal = 1 } adventurer { id = "x", name = "X", passive = "?", ` + fields + ` }`
+	}
 	for _, test := range []struct{ name, text, want string }{
 		{"spelling", card(`cost = 1, damge = 6`), `test.lua:2: card "x": damge isn't something this can have`},
 		{"broken Lua", "card {", "test.lua"},
@@ -45,7 +49,22 @@ func TestContentMistakes(t *testing.T) {
 		{"a missing variable", card(`cost = 1, damage = lots`), `there's nothing called "lots"`},
 		{"a global", "lots = 1", `"lots" needs to be local`},
 		{"files", `io.open("x")`, `there's nothing called "io"`},
-		{"random numbers", `math.random()`, `there's nothing called "math"`},
+		{"random numbers", `math.random()`, `math has nothing called "random" here`},
+		{"an enemy with no plan", enemy(``), "needs plan"},
+		{"a step that does nothing", enemy(`plan = { { damage = 1 }, { front = true } }`), "enemy \"x\", step 2: needs either damage or prepare"},
+		{"a step that does both", enemy(`plan = { { damage = 1, prepare = "waits" } }`), "needs either damage or prepare"},
+		{"a harmless daze", enemy(`plan = { { prepare = "waits", daze = true } }`), "daze and retreat need damage"},
+		{"spelling in a step", enemy(`plan = { { damage = 1, frnt = true } }`), "step 1: frnt isn't something this can have"},
+		{"steps without tables", enemy(`plan = { 5 }`), "plan should be a list of tables"},
+		{"choosing without names", enemy(`plan = { { damage = 1 } }, choose = function() end`), "needs a name, so choose can pick it"},
+		{"two steps with one name", enemy(`plan = { { name = "a", damage = 1 }, { name = "a", damage = 2 } }`), `there are two steps called "a"`},
+		{"choosing from a fixed start", enemy(`fixed_start = true, plan = { { name = "a", damage = 1 } }, choose = function() end`), "doesn't need fixed_start"},
+		{"two of an enemy", enemy(`plan = { { damage = 1 } }`) + enemy(`plan = { { damage = 1 } }`), "there are two of these"},
+		{"a belt of nothing", who(`belt = { "sword" }, ability = { name = "A", recover = 1 }`), `adventurer "x": there's no item called "sword"`},
+		{"a useless ability", who(`belt = { "p" }, ability = { name = "A" }`), `adventurer "x", ability: does nothing`},
+		{"an ability you aim", who(`belt = { "p" }, ability = { name = "A", damage = 1 }`), "abilities can't be aimed"},
+		{"an ability without a name", who(`belt = { "p" }, ability = { recover = 1 }`), "ability: needs name"},
+		{"changing math", "math.floor = 1", "a script can't set math.floor"},
 		{"counting", "local n = 0" + item(`text = "?", play = function(game) n = n + 1 end`), "can't change a variable from outside it"},
 		{"counting in a helper", "local n = 0 local function count() n = n + 1 end" + item(`text = "?", play = function(game) count() end`), "can't change a variable"},
 		{"counting in a function inside", "local n = 0" + item(`text = "?", play = function(game) local function count() n = n + 1 end count() end`), "can't change a variable"},
@@ -99,7 +118,7 @@ func TestScriptActions(t *testing.T) {
 		`game:push(target)`:                  func(f *Fight) bool { return skeleton(f).At.Row == 1 },
 		`game:push(target)game:drag(target)`: func(f *Fight) bool { return skeleton(f).At.Row == 1 }, // the Archer is there now
 		`game:blind(target)`:                 func(f *Fight) bool { return skeleton(f).blinded },
-		`game:block(3)`:                      func(f *Fight) bool { return f.Block == 3 },
+		`game:gain_block(3)`:                 func(f *Fight) bool { return f.Block == 3 },
 		`game:heal(3)`:                       func(f *Fight) bool { return f.Health == 23 },
 		`game:recover(3)`:                    func(f *Fight) bool { return f.Exertion == 3 },
 		`game:draw(3)`:                       func(f *Fight) bool { return len(f.Hand) == 8 },
@@ -118,12 +137,12 @@ func TestScriptMistakesStopTheGame(t *testing.T) {
 		`game:heal(0.5)`:      "whole number, 0 or more",
 		`game:heal(thre)`:     `there's nothing called "thre"`,
 		`game.heal(3)`:        "bad argument",
-		`game:win()`:          `game has nothing called "win"`,
-		`game.health = 100`:   "index",
-		`item { id = "y" }`:   "a script can't define a new item",
+		`game:win()`:          `game has nothing called "win" here`,
+		`game.health = 100`:   "a script can't set game.health",
+		`item { id = "y" }`:   "a script can't define anything new",
 		`total = 1`:           "needs to be local",
 	} {
-		if _, failed := useScript(t, script); failed == nil || !strings.Contains(failed.(string), want) || !strings.HasPrefix(failed.(string), "x.play: ") {
+		if _, failed := useScript(t, script); failed == nil || !strings.Contains(failed.(string), want) || !strings.HasPrefix(failed.(string), "item x.play: ") {
 			t.Errorf("%s: got %v, want it to mention %s", script, failed, want)
 		}
 	}
@@ -132,7 +151,7 @@ func TestScriptMistakesStopTheGame(t *testing.T) {
 // A script can lead to another one, such as a card that blocks setting off a
 // bandage. Each needs its own interpreter.
 func TestScriptsInsideScripts(t *testing.T) {
-	lib, err := loadText(`item { id = "x", name = "X", text = "?", play = function(game) game:block(5) game:draw(1) end }`)
+	lib, err := loadText(`item { id = "x", name = "X", text = "?", play = function(game) game:gain_block(5) game:draw(1) end }`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,5 +161,107 @@ func TestScriptsInsideScripts(t *testing.T) {
 	lib.cards["x"].Play(f, Square{})
 	if f.Block != 5 || f.Health != 21 || len(f.Hand) != 6 {
 		t.Errorf("block %d, health %d, %d cards; want 5, 21, and 6", f.Block, f.Health, len(f.Hand))
+	}
+}
+
+// These scripts run whenever anyone looks at a card or an enemy, so they can't
+// be allowed to change the fight.
+func TestQuestionsCannotChangeAnything(t *testing.T) {
+	ask := func(script string) (answer int, failed any) {
+		lib, err := loadText(`item { id = "p", name = "P", heal = 1 } adventurer { id = "x", name = "X", passive = "?", belt = { "p" },
+			ability = { name = "A", recover = 1 }, attack_bonus = function(game) ` + script + ` end }`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 20, MaxHealth: 50, Enemies: []Enemy{NewEnemy("ogre", Square{0, 0})}})
+		defer func() { failed = recover() }()
+		return lib.adventurers[0].attackBonus(f), nil
+	}
+	if n, failed := ask(`return math.floor(game.health / 3)`); n != 6 || failed != nil {
+		t.Errorf("got %d and %v, want 6", n, failed)
+	}
+	for script, want := range map[string]string{
+		`game:heal(1) return 1`: "because this script can only look",
+		`return 1.5`:            "isn't a whole number",
+		`return -1`:             "isn't a whole number",
+		``:                      "isn't a whole number",
+	} {
+		if _, failed := ask(script); failed == nil || !strings.Contains(failed.(string), want) {
+			t.Errorf("%q: got %v, want it to mention %s", script, failed, want)
+		}
+	}
+}
+
+func TestEnemiesThatThink(t *testing.T) {
+	choose := func(script string, e Enemy) (step int, failed any) {
+		lib, err := loadText(`enemy { id = "x", name = "X", health = 9, plan = { { name = "a", damage = 1 }, { name = "b", damage = 2 } },
+			choose = function(game, me) ` + script + ` end }`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 20, MaxHealth: 50, Enemies: []Enemy{NewEnemy("ogre", Square{0, 0})}})
+		f.Block, f.Exertion, f.Overexertion, f.Winded = 1, 2, 3, true
+		defer func() { failed = recover() }()
+		return lib.enemies["x"].choose(f, e), nil
+	}
+	hurt := NewEnemy("stalker", Square{1, 2})
+	hurt.Health = 5
+	second := hurt
+	second.At, second.step, second.acted = Square{1, 0}, 0, true
+	for _, test := range []struct {
+		script string
+		e      Enemy
+		want   int
+	}{
+		{`return "a"`, hurt, 0},
+		{`return "b"`, hurt, 1},
+		{`if me.health == 5 and me.max_health == 16 and not me.in_front and me.last == nil then return "b" end return "a"`, hurt, 1},
+		{`if me.in_front and me.last == "pounce" then return "b" end return "a"`, second, 1},
+		{`if game.round == 1 and game.health == 20 and game.max_health == 50 and game.block == 1 and game.exertion == 2
+			and game.overexertion == 3 and game.winded then return "b" end return "a"`, hurt, 1},
+	} {
+		if got, failed := choose(test.script, test.e); got != test.want || failed != nil {
+			t.Errorf("%s: got %d and %v, want %d", test.script, got, failed, test.want)
+		}
+	}
+	for script, want := range map[string]string{
+		`return "c"`:                    "c isn't one of its steps",
+		`return 1`:                      "1 isn't one of its steps",
+		``:                              "nil isn't one of its steps",
+		`game:gain_block(1) return "a"`: "because this script can only look",
+		`me.health = 9 return "a"`:      "a script can't set me.health",
+		`return game.draw_pile`:         `game has nothing called "draw_pile"`,
+	} {
+		if _, failed := choose(script, hurt); failed == nil || !strings.Contains(failed.(string), want) {
+			t.Errorf("%q: got %v, want it to mention %s", script, failed, want)
+		}
+	}
+}
+
+// A script couldn't use an action with the same name as something it can read.
+func TestNoNameMeansTwoThings(t *testing.T) {
+	for name := range gameFields {
+		if actions[name] != nil {
+			t.Errorf("game.%s and game:%s() have the same name", name, name)
+		}
+	}
+}
+
+func TestEnemiesRememberWhatTheyDid(t *testing.T) {
+	lib, err := loadText(`enemy { id = "swinger", name = "Swinger", health = 9, plan = { { name = "low", damage = 1 }, { name = "high", damage = 2 } },
+		choose = function(game, me) if me.last == "high" then return "low" end return "high" end }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	enemyKinds["swinger"] = lib.enemies["swinger"]
+	defer delete(enemyKinds, "swinger")
+	f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 50, MaxHealth: 50, Enemies: []Enemy{NewEnemy("swinger", Square{0, 0})}})
+	for turn, want := range []int{2, 1, 2, 1} {
+		if got := f.PlannedDamage(f.Enemies[0]); got != want {
+			t.Errorf("turn %d: it plans %d damage, want %d", turn+1, got, want)
+		}
+		if _, err := f.Apply(Command{Kind: EndTurn}); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

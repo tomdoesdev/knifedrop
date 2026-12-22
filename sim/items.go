@@ -260,6 +260,5 @@ func (f *Fight) blind(target Square) {
 // Prototype equipment. All names and numbers are examples.
 var (
 	StartingSatchel = []CardID{Potion, Potion, "oil", "bandage", "waterskin", "knife", "hook", "bomb"}
-	StartingBelt    = []CardID{Potion, "fireball", "flash_powder"}
 	StartingRations = []CardID{Ration, Ration, Ration}
 )

@@ -1,0 +1,4 @@
+{"note": "Flash Powder uses up what it chose, so it thinks again."}
+{"setup": {"seed": 1, "belt": ["flash_powder"], "hand": [], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "stalker", "at": "a1", "step": 1}]}}
+{"belt": "flash_powder"}
+{"end": true, "expect": {"health": 50, "enemies": [{"at": "a1", "damage": 4}]}}

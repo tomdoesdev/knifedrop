@@ -50,7 +50,7 @@ type Fight struct {
 
 	Adventurer  AdventurerID
 	AbilityUsed bool
-	nimbleFrom  int // the round Pip's ability starts working, or 0
+	nimbleFrom  int // the round your next item gets snatched from, or 0
 
 	Attention int // how much noise you've made, on top of what you started with
 	QuickUsed bool
@@ -150,7 +150,9 @@ func NewFight(seed uint64, s Setup) (*Fight, []Event) {
 	f.shuffle(f.Draw)
 	for i := range f.Enemies {
 		e := &f.Enemies[i]
-		if k := e.kind(); !k.fixedStart {
+		if k := e.kind(); k.choose != nil {
+			e.unsure = !e.stepSet
+		} else if !k.fixedStart {
 			// Rolled even if it isn't needed, so choosing a step changes nothing else.
 			if step := f.rng.IntN(len(k.plan)); !e.stepSet {
 				e.step = step
@@ -367,11 +369,13 @@ func (f *Fight) startTurn() {
 	if f.Winded {
 		over := max(0, f.Exertion-BarSize)
 		f.Exertion = max(windedBar, f.Blocked) + over
+		f.enemiesChoose()
 		return // you draw nothing
 	}
 	if f.Round > 1 {
 		f.Exertion = max(f.Blocked, f.Exertion-recovery)
 	}
+	f.enemiesChoose()
 	fumbles := 0
 	for _, id := range f.Hand {
 		if id == Fumble {
@@ -418,7 +422,7 @@ func (f *Fight) enemyActs(e *Enemy) {
 		e.blinded = false
 		f.emit(Event{Kind: EnemyLostTurn, Name: e.Name()})
 		if !move.advance {
-			e.step = (e.step + 1) % len(e.kind().plan)
+			e.useStep()
 		}
 		return
 	}
@@ -426,7 +430,7 @@ func (f *Fight) enemyActs(e *Enemy) {
 		f.moveToRow(e, 0)
 		return // its real move is still to come
 	}
-	e.step = (e.step + 1) % len(e.kind().plan)
+	e.useStep()
 	if move.Prepares != "" {
 		f.emit(Event{Kind: EnemyPrepared, Name: e.Name(), Text: move.Prepares})
 		return

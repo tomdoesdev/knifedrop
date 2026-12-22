@@ -112,7 +112,7 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 - **Piles hold card IDs, not cards.** The definitions live in one table, so the state is plain data that's easy to print, compare, and save later.
 - **All randomness comes from one seeded source per fight:** `rand.New(rand.NewPCG(seed, 0))` from `math/rand/v2`. Never use the global random functions, and never let the order of a Go map affect the rules.
 - **Each fight's seed comes from the run's seed and the fight's number,** so a fight is the same however the last one went.
-- **Cards, gear, and items are Lua files,** covered in [Content in Lua](content.md). They only change the fight through a few helpers, such as `damage`, `gainBlock`, `push`, and `drag`.
+- **Cards, gear, items, adventurers, and enemies are Lua files,** covered in [Content in Lua](content.md). They only change the fight through a few helpers, such as `damage`, `gainBlock`, `push`, and `drag`.
 - **Every fight you play is saved to a file** the headless runner can read, so any bug or great moment can be replayed or turned into a test.
 - **Sort a pile before shuffling it,** so the result depends on which cards are in it, not their order. Otherwise, playing one of two identical cards would change later draws.
 

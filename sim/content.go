@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"math"
 	"slices"
 	"strings"
 	"sync"
@@ -14,7 +15,7 @@ import (
 	"github.com/yuin/gopher-lua/parse"
 )
 
-// Cards, gear, and items are written in Lua. docs/content.md has every field,
+// Everything you play with is written in Lua, except the fights themselves. docs/content.md has every field,
 // and the reasons behind the limits on scripts.
 
 //go:embed content/*.lua
@@ -25,6 +26,9 @@ type library struct {
 	cards map[CardID]Card
 	gear  []Gear // in the order they're written
 
+	adventurers []Adventurer // in the order they're written
+	enemies     map[EnemyID]enemyKind
+
 	files []*lua.FunctionProto
 	pool  sync.Pool // of *interpreter, because each can only run one script at a time
 }
@@ -32,8 +36,10 @@ type library struct {
 // interpreter has its own copy of every script.
 type interpreter struct {
 	L       *lua.LState
-	scripts map[string]*lua.LFunction // by card and field, such as "hook.play"
-	actions *lua.LTable
+	scripts map[string]*lua.LFunction // by what they belong to, such as "item hook.play"
+	acts    *lua.LTable               // the game, for scripts that change it
+	looks   *lua.LTable               // the game, for scripts that only answer a question
+	enemy   *lua.LTable
 	loaded  bool
 }
 
@@ -71,13 +77,15 @@ func loadLibrary(files fs.FS) (*library, error) {
 func (lib *library) interpreter() (*interpreter, error) {
 	in := &interpreter{L: lua.NewState(lua.Options{SkipOpenLibs: true}), scripts: map[string]*lua.LFunction{}}
 	cards, gear, places := map[CardID]Card{}, []Gear(nil), []string(nil)
+	var adventurers []Adventurer
+	enemies := map[EnemyID]enemyKind{}
 
 	define := func(kind string, add func(d *definition)) {
 		in.L.SetGlobal(kind, in.L.NewFunction(func(L *lua.LState) int {
 			if in.loaded {
-				L.RaiseError("a script can't define a new %s", kind)
+				L.RaiseError("a script can't define anything new, such as this %s", kind)
 			}
-			d := &definition{L: L, fields: L.CheckTable(1), read: map[string]bool{}, what: kind}
+			d := &definition{L: L, fields: L.CheckTable(1), read: map[string]bool{}, kind: kind, what: kind}
 			d.id = d.text("id")
 			d.what = fmt.Sprintf("%s %q", kind, d.id)
 			d.need("id", "name")
@@ -106,15 +114,24 @@ func (lib *library) interpreter() (*interpreter, error) {
 		gear, places = append(gear, g), append(places, d.L.Where(1)+" "+d.what)
 	})
 
-	in.actions = in.L.NewTable()
-	can := in.L.SetFuncs(in.L.NewTable(), actions)
-	in.L.SetField(in.actions, "__index", can)
-	in.L.SetMetatable(can, in.L.SetFuncs(in.L.NewTable(), map[string]lua.LGFunction{
-		"__index": func(L *lua.LState) int {
-			L.RaiseError("game has nothing called %q", L.Get(2).String())
-			return 0
-		},
-	}))
+	define("adventurer", func(d *definition) {
+		a := lib.adventurer(in, d)
+		if slices.ContainsFunc(adventurers, func(other Adventurer) bool { return other.ID == a.ID }) {
+			d.fail("there are two of these")
+		}
+		adventurers = append(adventurers, a)
+	})
+	define("enemy", func(d *definition) {
+		if _, ok := enemies[EnemyID(d.id)]; ok {
+			d.fail("there are two of these")
+		}
+		enemies[EnemyID(d.id)] = lib.enemy(in, d)
+	})
+
+	in.acts = view(in.L, "game", gameFields, actions, "")
+	in.looks = view(in.L, "game", gameFields, nil, "this script can only look")
+	in.enemy = view(in.L, "me", enemyFields, nil, "")
+	in.L.SetGlobal("math", &lua.LUserData{Metatable: view[any](in.L, "math", nil, mathFunctions, "")})
 	in.L.SetMetatable(in.L.Get(lua.GlobalsIndex), in.L.SetFuncs(in.L.NewTable(), map[string]lua.LGFunction{
 		"__index": func(L *lua.LState) int {
 			L.RaiseError("there's nothing called %q", L.CheckString(2))
@@ -142,8 +159,15 @@ func (lib *library) interpreter() (*interpreter, error) {
 	if err := fitGear(gear, places, cards); err != nil {
 		return nil, err
 	}
+	for _, a := range adventurers {
+		for _, id := range a.Belt {
+			if c, ok := cards[id]; !ok || !c.Item() {
+				return nil, fmt.Errorf("adventurer %q: there's no item called %q", a.ID, id)
+			}
+		}
+	}
 	if lib.cards == nil {
-		lib.cards, lib.gear = cards, gear
+		lib.cards, lib.gear, lib.adventurers, lib.enemies = cards, gear, adventurers, enemies
 	}
 	return in, nil
 }
@@ -210,7 +234,7 @@ func (lib *library) item(in *interpreter, d *definition) Card {
 		c.AppliesTo = append(c.AppliesTo, d.slot(s))
 	}
 	c.GearBonus = d.number("attack_bonus", 1)
-	if script := lib.script(in, d, "on_block"); script != nil {
+	if script := lib.script(in, d, "on_block", acts); script != nil {
 		c.onBlock = func(f *Fight) { script(f) }
 	}
 	if c.GearBonus == 0 && c.onBlock == nil {
@@ -227,7 +251,7 @@ func (lib *library) effects(in *interpreter, d *definition, c *Card) {
 	damage, row, push := d.number("damage", 1), d.flag("row"), d.flag("push")
 	block, heal := d.number("block", 1), d.number("heal", 1)
 	recovers, draw := d.number("recover", 1), d.number("draw", 1)
-	script := lib.script(in, d, "play")
+	script := lib.script(in, d, "play", acts)
 
 	c.Blocks = block > 0
 	c.Targeted = d.flag("targeted") || damage > 0 || push
@@ -301,21 +325,96 @@ func (lib *library) effects(in *interpreter, d *definition, c *Card) {
 	}
 }
 
+func (lib *library) adventurer(in *interpreter, d *definition) Adventurer {
+	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Passive: d.text("passive")}
+	d.need("passive", "belt", "ability")
+	for _, id := range d.list("belt") {
+		a.Belt = append(a.Belt, CardID(id))
+	}
+	if ask := lib.script(in, d, "attack_bonus", looks); ask != nil {
+		a.attackBonus = func(f *Fight) int {
+			answer := ask(f)
+			number, given := answer.(lua.LNumber)
+			n, ok := whole(number)
+			if !given || !ok || n < 0 {
+				panic(fmt.Sprintf("adventurer %s.attack_bonus: %v isn't a whole number, 0 or more", a.ID, answer))
+			}
+			return n
+		}
+	}
+	for _, ability := range d.tables("ability", "ability") {
+		ability.need("name")
+		a.AbilityName = ability.text("name")
+		var c Card
+		lib.effects(in, ability, &c)
+		if c.Targeted {
+			ability.fail("abilities can't be aimed")
+		}
+		if c.Text != "" {
+			a.Ability = strings.ToUpper(c.Text[:1]) + c.Text[1:]
+		}
+		a.use = func(f *Fight) { c.Play(f, Square{}) }
+		ability.finish()
+	}
+	return a
+}
+
+func (lib *library) enemy(in *interpreter, d *definition) enemyKind {
+	k := enemyKind{name: d.text("name"), health: d.number("health", 1), fixedStart: d.flag("fixed_start")}
+	d.need("health", "plan")
+	choose := lib.script(in, d, "choose", looks)
+	for _, step := range d.tables("plan", "step") {
+		m := Move{Damage: step.number("damage", 1), Prepares: step.text("prepare"),
+			Front: step.flag("front"), Daze: step.flag("daze"), Retreat: step.flag("retreat"), name: step.text("name")}
+		switch {
+		case (m.Damage > 0) == (m.Prepares != ""):
+			step.fail("needs either damage or prepare")
+		case m.Damage == 0 && (m.Daze || m.Retreat):
+			step.fail("daze and retreat need damage")
+		case choose != nil && m.name == "":
+			step.fail("needs a name, so choose can pick it")
+		case slices.ContainsFunc(k.plan, func(other Move) bool { return m.name != "" && other.name == m.name }):
+			step.fail("there are two steps called %q", m.name)
+		}
+		step.finish()
+		k.plan = append(k.plan, m)
+	}
+	if choose != nil {
+		if k.fixedStart {
+			d.fail("has choose, so it doesn't need fixed_start")
+		}
+		k.choose = func(f *Fight, e Enemy) int {
+			answer := choose(f, e)
+			i := slices.IndexFunc(k.plan, func(m Move) bool { return lua.LString(m.name) == answer })
+			if i < 0 {
+				panic(fmt.Sprintf("enemy %s.choose: %v isn't one of its steps", e.ID, answer))
+			}
+			return i
+		}
+	}
+	return k
+}
+
+const (
+	acts  = true  // a script that changes the fight
+	looks = false // a script that answers a question, which can be asked at any time
+)
+
 // script reads a function, and returns a way to call it from Go, or nil if
 // there isn't one.
-func (lib *library) script(in *interpreter, d *definition, field string) func(*Fight, ...Square) {
+func (lib *library) script(in *interpreter, d *definition, field string, acts bool) func(*Fight, ...any) lua.LValue {
 	fn, ok := d.get(field, lua.LTFunction).(*lua.LFunction)
 	if !ok {
 		return nil
 	}
-	name := d.id + "." + field
+	name := d.kind + " " + d.id + "." + field
 	in.scripts[name] = fn
-	return func(f *Fight, targets ...Square) { lib.run(name, f, targets...) }
+	return func(f *Fight, args ...any) lua.LValue { return lib.run(name, acts, f, args...) }
 }
 
 // run calls a script. If it goes wrong, that's a mistake in our own files, so
 // it stops the game like any other bug.
-func (lib *library) run(name string, f *Fight, targets ...Square) {
+func (lib *library) run(name string, acts bool, f *Fight, args ...any) lua.LValue {
 	in, _ := lib.pool.Get().(*interpreter)
 	if in == nil {
 		var err error
@@ -323,15 +422,87 @@ func (lib *library) run(name string, f *Fight, targets ...Square) {
 			panic(err)
 		}
 	}
-	game := &lua.LUserData{Value: f, Metatable: in.actions}
-	args := []lua.LValue{game}
-	for _, t := range targets {
-		args = append(args, &lua.LUserData{Value: t, Metatable: lua.LNil})
+	game := &lua.LUserData{Value: f, Metatable: in.looks}
+	if acts {
+		game.Metatable = in.acts
 	}
-	if err := in.L.CallByParam(lua.P{Fn: in.scripts[name], Protect: true}, args...); err != nil {
+	values := []lua.LValue{game}
+	for _, arg := range args {
+		v := &lua.LUserData{Value: arg, Metatable: lua.LNil}
+		if _, ok := arg.(Enemy); ok {
+			v.Metatable = in.enemy
+		}
+		values = append(values, v)
+	}
+	if err := in.L.CallByParam(lua.P{Fn: in.scripts[name], NRet: 1, Protect: true}, values...); err != nil {
 		panic(fmt.Sprintf("%s: %v", name, plain(err)))
 	}
+	answer := in.L.Get(-1)
+	in.L.Pop(1)
 	lib.pool.Put(in)
+	return answer
+}
+
+// view decides what a script sees of something: values it can read, and
+// functions it can call. It can never change either.
+func view[T any](L *lua.LState, name string, fields map[string]func(T) lua.LValue, functions map[string]lua.LGFunction, why string) *lua.LTable {
+	calls := L.SetFuncs(L.NewTable(), functions)
+	if why != "" {
+		why = ", because " + why
+	}
+	return L.SetFuncs(L.NewTable(), map[string]lua.LGFunction{
+		"__index": func(L *lua.LState) int {
+			key := L.Get(2).String()
+			if read, ok := fields[key]; ok {
+				L.Push(read(L.CheckUserData(1).Value.(T)))
+				return 1
+			}
+			call := calls.RawGetString(key)
+			if call == lua.LNil {
+				L.RaiseError("%s has nothing called %q here%s", name, key, why)
+			}
+			L.Push(call)
+			return 1
+		},
+		"__newindex": func(L *lua.LState) int {
+			L.RaiseError("a script can't set %s.%s", name, L.Get(2).String())
+			return 0
+		},
+	})
+}
+
+// gameFields is everything a script can know about the fight. Leave out
+// anything hidden from the player, such as the draw pile, because enemies use
+// these too.
+var gameFields = map[string]func(*Fight) lua.LValue{
+	"round":        func(f *Fight) lua.LValue { return lua.LNumber(f.Round) },
+	"health":       func(f *Fight) lua.LValue { return lua.LNumber(f.Health) },
+	"max_health":   func(f *Fight) lua.LValue { return lua.LNumber(f.MaxHealth) },
+	"block":        func(f *Fight) lua.LValue { return lua.LNumber(f.Block) },
+	"exertion":     func(f *Fight) lua.LValue { return lua.LNumber(f.Exertion) },
+	"overexertion": func(f *Fight) lua.LValue { return lua.LNumber(f.Overexertion) },
+	"winded":       func(f *Fight) lua.LValue { return lua.LBool(f.Winded) },
+}
+
+// enemyFields is what an enemy knows about itself.
+var enemyFields = map[string]func(Enemy) lua.LValue{
+	"health":     func(e Enemy) lua.LValue { return lua.LNumber(e.Health) },
+	"max_health": func(e Enemy) lua.LValue { return lua.LNumber(e.MaxHealth()) },
+	"in_front":   func(e Enemy) lua.LValue { return lua.LBool(e.At.Row == 0) },
+	"last": func(e Enemy) lua.LValue { // what it did last, or nil if it hasn't done anything
+		if !e.acted {
+			return lua.LNil
+		}
+		return lua.LString(e.kind().plan[e.step].name)
+	},
+}
+
+// mathFunctions leaves out random numbers, which have to come from the fight.
+var mathFunctions = map[string]lua.LGFunction{
+	"floor": func(L *lua.LState) int {
+		L.Push(lua.LNumber(math.Floor(float64(L.CheckNumber(1)))))
+		return 1
+	},
 }
 
 // actions is everything a script can do. Each one uses the same helper as a
@@ -342,10 +513,14 @@ var actions = map[string]lua.LGFunction{
 	"push":       onTarget(func(_ *lua.LState, f *Fight, t Square) { f.push(t) }),
 	"drag":       onTarget(func(_ *lua.LState, f *Fight, t Square) { f.drag(t) }),
 	"blind":      onTarget(func(_ *lua.LState, f *Fight, t Square) { f.blind(t) }),
-	"block":      onYou((*Fight).gainBlock),
+	"gain_block": onYou((*Fight).gainBlock),
 	"heal":       onYou((*Fight).heal),
 	"recover":    onYou((*Fight).calm),
 	"draw":       onYou((*Fight).draw),
+	"snatch_next_item": func(L *lua.LState) int {
+		self(L).snatchNextItem()
+		return 0
+	},
 }
 
 func onTarget(do func(*lua.LState, *Fight, Square)) lua.LGFunction {
@@ -426,6 +601,7 @@ type definition struct {
 	L      *lua.LState
 	fields *lua.LTable
 	read   map[string]bool
+	kind   string
 	id     string
 	what   string // for errors, such as: card "slash"
 	wrong  string // the first problem found
@@ -495,6 +671,30 @@ func (d *definition) list(field string) []string {
 		d.fail("%s is empty", field)
 	}
 	return items
+}
+
+// tables reads either one table of fields, or a list of them. Finish each one.
+func (d *definition) tables(field, each string) []*definition {
+	t, ok := d.get(field, lua.LTTable).(*lua.LTable)
+	if !ok {
+		return nil
+	}
+	inside := func(fields *lua.LTable, what string) *definition {
+		return &definition{L: d.L, fields: fields, read: map[string]bool{}, kind: d.kind, id: d.id + "." + field, what: d.what + ", " + what}
+	}
+	if t.Len() == 0 {
+		return []*definition{inside(t, each)}
+	}
+	var all []*definition
+	t.ForEach(func(k, v lua.LValue) {
+		fields, ok := v.(*lua.LTable)
+		if !ok {
+			d.fail("%s should be a list of tables", field)
+			return
+		}
+		all = append(all, inside(fields, fmt.Sprintf("%s %v", each, k)))
+	})
+	return all
 }
 
 func (d *definition) slot(name string) Slot {
