@@ -31,7 +31,21 @@ const (
 	NoiseMade                        // Amount of attention
 	Healed                           // Amount
 	ExertionLowered                  // Amount
-	FightEnded                       // Name is the outcome, Amount is the round
+	AbilityUsed                      // Text
+	ItemSnatched                     // Name went from the satchel straight to your hand
+
+	// These come from a run, not a fight.
+	FightStarted   // Amount is its number
+	Ambushed       // Name, Target
+	ItemFound      // Name
+	FatigueGained  // Amount
+	FatigueCleared // Amount is your new maximum health
+	Rested
+	IdolFound
+	IdolTaken
+	Hunted     // attention is full
+	RunEnded   // Name is the outcome, Amount is the last fight
+	FightEnded // Name is the outcome, Amount is the round
 )
 
 // Event is one thing that happened. Which fields are set depends on the kind.
@@ -87,6 +101,33 @@ func (e Event) String() string {
 		return fmt.Sprintf("You heal %d.", e.Amount)
 	case ExertionLowered:
 		return fmt.Sprintf("Your exertion drops by %d.", e.Amount)
+	case AbilityUsed:
+		return fmt.Sprintf("You use %s.", e.Name)
+	case ItemSnatched:
+		return fmt.Sprintf("You take the %s without a sound. It's in your hand.", e.Name)
+	case FightStarted:
+		return fmt.Sprintf("Fight %d.", e.Amount)
+	case Ambushed:
+		return fmt.Sprintf("The noise has drawn a %s, at %s.", e.Name, e.Target)
+	case ItemFound:
+		return fmt.Sprintf("You find a %s.", e.Name)
+	case FatigueGained:
+		return fmt.Sprintf("You pushed yourself too hard: +%d Fatigue.", e.Amount)
+	case FatigueCleared:
+		return fmt.Sprintf("You shake off some Fatigue. You can heal up to %d again.", e.Amount)
+	case Rested:
+		return "You stop to rest."
+	case IdolFound:
+		return "Among the bones, there's a golden idol."
+	case IdolTaken:
+		return "You take the golden idol. It's very heavy."
+	case Hunted:
+		return "The whole dungeon has heard you. The Keeper is here."
+	case RunEnded:
+		if e.Name == string(Won) {
+			return "You made it out."
+		}
+		return fmt.Sprintf("Your run ends in fight %d.", e.Amount)
 	case EnemyMoved:
 		return fmt.Sprintf("The %s moves to %s.", e.Name, e.Target)
 	case EnemyWaited:

@@ -48,6 +48,10 @@ type Fight struct {
 	Overexertion int  // stacks, which last until the fight ends
 	Winded       bool // you're spending this turn catching your breath
 
+	Adventurer  AdventurerID
+	AbilityUsed bool
+	nimbleFrom  int // the round Pip's ability starts working, or 0
+
 	Attention int // how much noise you've made, on top of what you started with
 	QuickUsed bool
 	Rummages  int // this turn
@@ -64,10 +68,12 @@ type Fight struct {
 	Discard   []CardID
 	Graveyard []CardID
 
-	rng    *rand.Rand
-	events []Event // what the current command has done so far
-	acting Slot    // the gear whose card is being played
-	using  Slot    // the gear an item is being applied to
+	rng       *rand.Rand
+	events    []Event  // what the current command has done so far
+	acting    Slot     // the gear whose card is being played
+	bonus     int      // extra damage the card being played does
+	beltDrops []CardID // which of the dropped things came from the belt
+	using     Slot     // the gear an item is being applied to
 }
 
 type CommandKind int
@@ -79,7 +85,14 @@ const (
 	UseBelt
 	Rummage
 	DropItem
+	UseAbility
 	EndTurn
+
+	// These are for between fights, and belong to a Run.
+	EatToHeal
+	EatForFatigue
+	TakeIdol
+	NextFight
 )
 
 type Command struct {
@@ -105,36 +118,42 @@ var (
 
 // Setup is what you bring to a fight, and who's in it.
 type Setup struct {
-	Health    int
-	MaxHealth int
-	Attention int
-	Deck      []CardID
-	Satchel   []CardID // every combat item in your pack
-	Belt      []CardID
-	Baggage   []CardID
-	Enemies   []Enemy
+	Adventurer AdventurerID
+	Health     int
+	MaxHealth  int
+	Attention  int
+	Deck       []CardID
+	Satchel    []CardID // every combat item in your pack
+	Belt       []CardID
+	Baggage    []CardID
+	Enemies    []Enemy
 }
 
 // NewFight shuffles everything and starts your first turn. The same seed,
 // setup, and commands always give the same fight.
 func NewFight(seed uint64, s Setup) (*Fight, []Event) {
 	f := &Fight{
-		Health:    s.Health,
-		MaxHealth: s.MaxHealth,
-		Attention: s.Attention,
-		Draw:      slices.Clone(s.Deck),
-		Bag:       slices.Clone(s.Satchel),
-		Belt:      slices.Clone(s.Belt),
-		Baggage:   slices.Clone(s.Baggage),
-		Applied:   map[Slot]CardID{},
-		Enemies:   slices.Clone(s.Enemies),
-		Outcome:   Ongoing,
-		rng:       rand.New(rand.NewPCG(seed, 0)),
+		Adventurer: s.Adventurer,
+		Health:     s.Health,
+		MaxHealth:  s.MaxHealth,
+		Attention:  s.Attention,
+		Draw:       slices.Clone(s.Deck),
+		Bag:        slices.Clone(s.Satchel),
+		Belt:       slices.Clone(s.Belt),
+		Baggage:    slices.Clone(s.Baggage),
+		Applied:    map[Slot]CardID{},
+		Enemies:    slices.Clone(s.Enemies),
+		Outcome:    Ongoing,
+		rng:        rand.New(rand.NewPCG(seed, 0)),
 	}
 	f.shuffle(f.Draw)
 	for i := range f.Enemies {
-		if k := f.Enemies[i].kind(); !k.fixedStart {
-			f.Enemies[i].step = f.rng.IntN(len(k.plan))
+		e := &f.Enemies[i]
+		if k := e.kind(); !k.fixedStart {
+			// Rolled even if it isn't needed, so choosing a step changes nothing else.
+			if step := f.rng.IntN(len(k.plan)); !e.stepSet {
+				e.step = step
+			}
 		}
 	}
 	f.shuffle(f.Bag)
@@ -164,6 +183,8 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 		f.rummage()
 	case DropItem:
 		f.drop(c)
+	case UseAbility:
+		f.useAbility()
 	case EndTurn:
 		f.endTurn()
 	}
@@ -191,8 +212,12 @@ func (f *Fight) Check(c Command) error {
 		return f.canRummage()
 	case DropItem:
 		return f.canDrop(c)
+	case UseAbility:
+		return f.canUseAbility()
 	case EndTurn:
 		return nil
+	case EatToHeal, EatForFatigue, TakeIdol, NextFight:
+		return ErrInFight
 	}
 	return fmt.Errorf("unknown command %d", c.Kind)
 }
@@ -280,9 +305,9 @@ func (f *Fight) play(c Command) {
 	f.emit(Event{Kind: CardPlayed, Name: id.Card().Name})
 	// Worked out first, because a card could move or kill whoever's in the way.
 	cost, overexerted := f.Cost(id, c.Target), f.WouldOverexert(id, c.Target)
-	f.acting = id.Card().Slot
+	f.acting, f.bonus = id.Card().Slot, f.AttackBonus(id)
 	id.Card().Play(f, c.Target)
-	f.acting = ""
+	f.acting, f.bonus = "", 0
 	if id.Card().Loud {
 		f.makeNoise(1)
 	}
@@ -488,9 +513,7 @@ func (f *Fight) damage(target Square, n int) {
 	if i < 0 {
 		return // it died earlier in the same card
 	}
-	if f.Applied[f.acting] == Oil {
-		n += oilDamage
-	}
+	n += f.bonus
 	e := &f.Enemies[i]
 	e.Health -= n
 	f.emit(Event{Kind: EnemyHurt, Name: e.Name(), Target: target, Amount: n})

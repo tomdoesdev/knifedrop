@@ -1,0 +1,5 @@
+{"note": "Blocked pips count as full, so a heavy load makes Marta hit harder. It adds to oil."}
+{"setup": {"seed": 1, "adventurer": "marta", "baggage": ["idol", "idol", "idol"], "hand": ["slash", "oil", "slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}]}}
+{"play": "slash", "expect": {"enemies": [{"at": "a1", "health": 38}]}}
+{"play": "oil"}
+{"play": "slash", "expect": {"enemies": [{"at": "a1", "health": 27}]}}

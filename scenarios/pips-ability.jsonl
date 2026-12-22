@@ -1,0 +1,10 @@
+{"note": "From the next turn, one item comes straight to Pip's hand, without a sound, ready to use."}
+{"setup": {"seed": 1, "adventurer": "pip", "satchel": ["bomb", "oil", "potion"], "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}]}}
+{"ability": true, "expect": {"quick": false}}
+{"take": "oil", "expect": {"attention": 1, "hand": ["brace"]}}
+{"end": true, "expect": {"quick": true}}
+{"take": "bomb", "expect": {"attention": 1, "hand": ["bomb", "oil", "brace", "brace", "brace", "brace"]}}
+{"play": "bomb", "expect": {"enemies": [{"at": "a1", "health": 37}]}}
+{"take": "potion", "expect": {"attention": 2, "hand": ["oil", "brace", "brace", "brace", "brace"]}}
+{"end": true}
+{"ability": true, "fails": "this fight"}

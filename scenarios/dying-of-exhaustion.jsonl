@@ -1,0 +1,3 @@
+{"note": "At 10 stacks of Fatigue you die, even if you won the fight."}
+{"run": {"seed": 1, "fatigue": 8, "baggage": ["idol", "idol", "idol", "idol"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}, "expect": {"health": 10}}
+{"play": "slash", "expect": {"outcome": "won", "run": {"outcome": "lost", "fatigue": 10, "health": 0}}}

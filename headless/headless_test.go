@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -33,6 +34,7 @@ func TestScenarios(t *testing.T) {
 // A runner that lets mistakes through is worse than none, so check it complains.
 func TestMistakesAreCaught(t *testing.T) {
 	const setup = `{"setup":{"seed":1,"hand":["slash","fumble"],"enemies":[{"id":"skeleton","at":"a1"}]}}` + "\n"
+	const run = `{"run":{"seed":1,"fights":[[{"id":"skeleton","at":"a1"}]]}}` + "\n"
 	for _, tc := range []struct{ file, want string }{
 		{``, "no setup"},
 		{`{"end":true}`, "setup has to come first"},
@@ -68,6 +70,17 @@ func TestMistakesAreCaught(t *testing.T) {
 		{setup + `{"expect":{"attention":1}}`, "attention: got 0, want 1"},
 		{`{"setup":{"seed":1,"enemies":[]}}`, "at least one enemy"},
 		{`{"setup":{"seed":1,"enemies":[{"id":"skeleton","at":"a1","step":4}]}}`, "steps 1 to 3"},
+		{run + run, "already a setup"},
+		{run + setup, "already a setup"},
+		{run + `{"eat":"cake"}`, `not "cake"`},
+		{run + `{"next":true}`, "during a fight"},
+		{run + `{"next":true,"eat":"heal"}`, "only have one"},
+		{run + `{"expect":{"run":{"fight":2,"fatigue":1,"between":true}}}`, "fight: got 1, want 2\nbetween fights: got false, want true\nfatigue: got 0, want 1"},
+		{`{"run":{"seed":1,"fights":[]}}`, "at least one fight"},
+		{`{"run":{"seed":1,"fights":[[]]}}`, "fight 1: the setup needs at least one enemy"},
+		{`{"run":{"seed":1,"fatigue":10,"fights":[[{"id":"skeleton","at":"a1"}]]}}`, "from 0 to 9"},
+		{`{"run":{"seed":1,"fatigue":2,"health":41,"fights":[[{"id":"skeleton","at":"a1"}]]}}`, "from 1 to 40"},
+		{`{"run":{"seed":1,"adventurer":"bob","fights":[[{"id":"skeleton","at":"a1"}]]}}`, `no adventurer called "bob"`},
 	} {
 		if _, err := Run("x", strings.NewReader(tc.file)); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s\n got: %v\nwant: %s", tc.file, err, tc.want)
@@ -76,32 +89,41 @@ func TestMistakesAreCaught(t *testing.T) {
 }
 
 // Recordings name cards, not their place in your hand, so replaying one can
-// play a different copy of the same card. That mustn't change the fight.
-func TestRecordedFightsReplayExactly(t *testing.T) {
+// play a different copy of the same card. That mustn't change the run.
+func TestRecordedRunsReplayExactly(t *testing.T) {
 	tried := map[sim.CommandKind]int{}
 	for seed := range uint64(300) {
-		setup, err := Choice{int(seed) % len(sim.Encounters), sim.Weapons[seed%2].ID, sim.Offhands[seed/2%2].ID, seed%3 == 0}.Setup(seed)
+		n := int(seed)
+		setup, err := Choice{Fight: n % 7, Weapon: sim.Weapons[n%2].ID, Offhand: sim.Offhands[n/2%2].ID,
+			Adventurer: sim.Adventurers[n/4%2].ID, Idol: n%3 == 0}.Setup(seed)
 		if err != nil {
 			t.Fatal(err)
 		}
-		f, err := Start(setup)
+		if n%5 != 0 { // weak enough that playing at random gets past the first fight
+			for _, fight := range setup.Fights {
+				for i := range fight {
+					fight[i].Health = 2
+				}
+			}
+		}
+		r, _, err := StartRun(setup)
 		if err != nil {
 			t.Fatal(err)
 		}
 		var file bytes.Buffer
 		save := json.NewEncoder(&file)
-		if err := save.Encode(Line{Setup: &setup}); err != nil {
+		if err := save.Encode(Line{Run: &setup}); err != nil {
 			t.Fatal(err)
 		}
 		choose := rand.New(rand.NewPCG(seed, 1))
-		for f.Outcome == sim.Ongoing {
-			legal := f.Legal()
+		for r.Outcome == sim.Ongoing {
+			legal := r.Legal()
 			c := legal[choose.IntN(len(legal))]
 			tried[c.Kind]++
-			if err := save.Encode(Record(f, c)); err != nil {
+			if err := save.Encode(Record(r.Fight, c)); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := f.Apply(c); err != nil {
+			if _, err := r.Apply(c); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -109,12 +131,14 @@ func TestRecordedFightsReplayExactly(t *testing.T) {
 		if err != nil {
 			t.Fatalf("seed %d: %v", seed, err)
 		}
-		if again.Outcome != f.Outcome || again.Round != f.Round || again.Health != f.Health || again.Attention != f.Attention {
-			t.Fatalf("seed %d: ended %s in round %d with %d health, then %s in round %d with %d",
-				seed, f.Outcome, f.Round, f.Health, again.Outcome, again.Round, again.Health)
+		ending := func(r *sim.Run) []any {
+			return []any{r.Outcome, r.Number, r.Fight.Round, r.Health, r.Fatigue, r.Attention}
+		}
+		if got, want := ending(again), ending(r); !slices.Equal(got, want) {
+			t.Fatalf("seed %d: ended with %v, then %v", seed, want, got)
 		}
 	}
-	for kind := sim.PlayCard; kind <= sim.EndTurn; kind++ {
+	for kind := sim.PlayCard; kind <= sim.NextFight; kind++ {
 		if tried[kind] == 0 {
 			t.Errorf("command %d never came up, so recording it wasn't tested", kind)
 		}

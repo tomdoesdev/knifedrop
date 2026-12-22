@@ -1,0 +1,8 @@
+{"note": "You can take the idol before the next fight, or leave it. It blocks part of the bar from then on."}
+{"run": {"seed": 1, "idol_after": 1, "satchel": ["knife", "knife", "knife", "knife", "knife", "knife", "knife", "knife"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
+{"take": "idol", "fails": "during a fight"}
+{"play": "slash", "expect": {"run": {"idol": true}}}
+{"take": "idol", "expect": {"run": {"idol": false, "baggage": ["idol"]}}}
+{"take": "idol", "fails": "no idol here"}
+{"next": true, "expect": {"blocked": 1}}
+{"play": "slash", "expect": {"run": {"idol": false}}}

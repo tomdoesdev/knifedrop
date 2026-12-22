@@ -6,7 +6,7 @@ import "slices"
 // Clearing a card only offers giving up one or two others, which is enough to
 // clear anything.
 func (f *Fight) Legal() []Command {
-	all := []Command{{Kind: EndTurn}, {Kind: Rummage}}
+	all := []Command{{Kind: EndTurn}, {Kind: Rummage}, {Kind: UseAbility}}
 	aimed := func(id CardID, c Command) {
 		switch card := id.Card(); {
 		case card.Targeted:

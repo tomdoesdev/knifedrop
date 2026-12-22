@@ -23,20 +23,20 @@ func main() {
 	}
 	failed := 0
 	for _, name := range files {
-		f, err := runFile(name)
+		r, err := runFile(name)
 		if err != nil {
 			failed++
 			fmt.Printf("FAIL  %v\n", err)
 			continue
 		}
-		fmt.Printf("ok    %s (%s, round %d, %d health)\n", name, f.Outcome, f.Round, f.Health)
+		fmt.Printf("ok    %s (%s, fight %d, round %d, %d health)\n", name, r.Outcome, r.Number, r.Fight.Round, r.Health)
 	}
 	if failed > 0 {
 		log.Fatalf("%d of %d failed", failed, len(files))
 	}
 }
 
-func runFile(name string) (*sim.Fight, error) {
+func runFile(name string) (*sim.Run, error) {
 	file, err := os.Open(name)
 	if err != nil {
 		return nil, err

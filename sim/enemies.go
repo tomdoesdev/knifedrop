@@ -17,6 +17,7 @@ type Enemy struct {
 	Health  int
 	step    int  // where it is in its plan
 	blinded bool // loses its next action
+	stepSet bool // its first step was chosen, not rolled
 }
 
 // Move is one step of an enemy's plan.
@@ -70,7 +71,7 @@ func (e *Enemy) SetStep(n int) error {
 	if n < 1 || n > len(e.kind().plan) {
 		return fmt.Errorf("a %s has steps 1 to %d, not %d", e.Name(), len(e.kind().plan), n)
 	}
-	e.step = n - 1
+	e.step, e.stepSet = n-1, true
 	return nil
 }
 
@@ -94,9 +95,11 @@ type Encounter struct {
 	Enemies []Enemy
 }
 
-// Encounters are the prototype's fights, in order, after a practice one.
+// Practice is one enemy, to learn with.
+var Practice = Encounter{"Practice", []Enemy{NewEnemy(Skeleton, Square{0, 0})}}
+
+// Encounters are the fights in a run, in order.
 var Encounters = []Encounter{
-	{"Practice", []Enemy{NewEnemy(Skeleton, Square{0, 0})}},
 	{"Fight 1", []Enemy{NewEnemy(Skeleton, Square{0, 0}), NewEnemy(Archer, Square{0, 2})}},
 	{"Fight 2", []Enemy{NewEnemy(Skeleton, Square{0, 0}), NewEnemy(Cutthroat, Square{0, 2}), NewEnemy(Archer, Square{1, 2})}},
 	{"Fight 3", []Enemy{NewEnemy(Skeleton, Square{0, 0}), NewEnemy(Skeleton, Square{1, 0}), NewEnemy(Cutthroat, Square{0, 2})}},

@@ -124,7 +124,7 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 
 // The page shows this before you use an item.
 func TestItemsCostNoExertion(t *testing.T) {
-	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck, Enemies: Encounters[1].Enemies})
+	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck, Enemies: Encounters[0].Enemies})
 	f.Exertion = BarSize - 1
 	archer := Square{0, 2}
 	if got := f.Cost(Knife, archer); got != 0 || f.WouldOverexert(Knife, archer) {

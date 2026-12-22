@@ -1,0 +1,4 @@
+{"note": "At 100 attention, the run ends, even in the middle of a fight."}
+{"run": {"seed": 1, "deck": ["smash", "smash", "smash", "smash", "smash", "smash", "smash", "smash", "smash", "smash"], "attention": 96, "fights": [[{"id": "skeleton", "at": "a1", "health": 30, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}, "expect": {"attention": 99}}
+{"play": "smash", "at": "a1", "expect": {"outcome": "ongoing", "run": {"outcome": "lost", "attention": 100}}}
+{"end": true, "fails": "run is over"}

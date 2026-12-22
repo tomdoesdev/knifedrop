@@ -12,54 +12,71 @@ import (
 	"knifedrop/sim"
 )
 
-// Session is a fight someone is playing. Everything they do is saved to a file
+const idolAfter = 2 // the fight you find the idol after, in a whole run
+
+// Session is a run someone is playing. Everything they do is saved to a file
 // that Run can play back.
 type Session struct {
-	Fight *sim.Fight
-	File  string // where it's being saved
-	file  *os.File
-	save  *json.Encoder
+	Run     *sim.Run
+	Opening []sim.Event // what happened as the first fight began
+	File    string      // where it's being saved
+	file    *os.File
+	save    *json.Encoder
 }
 
-// Choice is what you pick before a fight.
+// Choice is what you pick before a run.
 type Choice struct {
-	Fight   int    `json:"fight"` // a place in sim.Encounters
-	Weapon  string `json:"weapon"`
-	Offhand string `json:"offhand"`
-	Idol    bool   `json:"idol"` // carry the golden idol
+	Fight      int              `json:"fight"` // 0 for the whole run, or one fight counting from 1. After the last is the practice one
+	Adventurer sim.AdventurerID `json:"adventurer"`
+	Weapon     string           `json:"weapon"`
+	Offhand    string           `json:"offhand"`
+	Idol       bool             `json:"idol"` // carry the golden idol
 }
 
 // Setup writes a choice out in full, so old recordings survive changes to the
 // gear and fights they used.
-func (c Choice) Setup(seed uint64) (Setup, error) {
+func (c Choice) Setup(seed uint64) (RunSetup, error) {
 	named := func(gear []sim.Gear, id string) int {
 		return slices.IndexFunc(gear, func(g sim.Gear) bool { return g.ID == id })
 	}
 	weapon, offhand := named(sim.Weapons, c.Weapon), named(sim.Offhands, c.Offhand)
-	if weapon < 0 || offhand < 0 || c.Fight < 0 || c.Fight >= len(sim.Encounters) {
-		return Setup{}, fmt.Errorf("there's no such choice: %+v", c)
+	if weapon < 0 || offhand < 0 || !c.Adventurer.Known() || c.Fight < 0 || c.Fight > len(sim.Encounters)+1 {
+		return RunSetup{}, fmt.Errorf("there's no such choice: %+v", c)
 	}
-	s := Setup{
-		Seed:      seed,
-		Health:    sim.StartingHealth,
-		MaxHealth: sim.StartingHealth,
-		Deck:      sim.Deck(sim.Weapons[weapon], sim.Offhands[offhand]),
-		Satchel:   sim.StartingSatchel,
-		Belt:      sim.StartingBelt,
-		Baggage:   slices.Clone(sim.StartingRations),
+	s := RunSetup{
+		Adventurer: c.Adventurer,
+		Seed:       seed,
+		Health:     sim.StartingHealth,
+		Deck:       sim.Deck(sim.Weapons[weapon], sim.Offhands[offhand]),
+		Satchel:    sim.StartingSatchel,
+		Belt:       c.Adventurer.Adventurer().Belt,
+		Baggage:    slices.Clone(sim.StartingRations),
 	}
 	if c.Idol {
 		s.Baggage = append(s.Baggage, sim.Idol)
 	}
-	for _, e := range sim.Encounters[c.Fight].Enemies {
-		s.Enemies = append(s.Enemies, EnemySetup{ID: e.ID, At: e.At})
+	encounters := sim.Encounters
+	switch {
+	case c.Fight > len(encounters):
+		encounters = []sim.Encounter{sim.Practice}
+	case c.Fight > 0:
+		encounters = encounters[c.Fight-1 : c.Fight]
+	default:
+		s.IdolAfter = idolAfter
+	}
+	for _, encounter := range encounters {
+		var enemies []EnemySetup
+		for _, e := range encounter.Enemies {
+			enemies = append(enemies, EnemySetup{ID: e.ID, At: e.At})
+		}
+		s.Fights = append(s.Fights, enemies)
 	}
 	return s, nil
 }
 
-// NewSession starts a fight, and saves it in dir.
-func NewSession(dir string, setup Setup) (*Session, error) {
-	f, err := Start(setup)
+// NewSession starts a run, and saves it in dir.
+func NewSession(dir string, setup RunSetup) (*Session, error) {
+	r, opening, err := StartRun(setup)
 	if err != nil {
 		return nil, err
 	}
@@ -67,8 +84,8 @@ func NewSession(dir string, setup Setup) (*Session, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Session{Fight: f, File: file.Name(), file: file, save: json.NewEncoder(file)}
-	if err := s.save.Encode(Line{Setup: &setup}); err != nil {
+	s := &Session{Run: r, Opening: opening, File: file.Name(), file: file, save: json.NewEncoder(file)}
+	if err := s.save.Encode(Line{Run: &setup}); err != nil {
 		return nil, errors.Join(err, file.Close())
 	}
 	return s, nil
@@ -76,14 +93,14 @@ func NewSession(dir string, setup Setup) (*Session, error) {
 
 // Do applies a command. A refused command changes nothing, and isn't saved.
 func (s *Session) Do(c sim.Command) ([]sim.Event, error) {
-	if err := s.Fight.Check(c); err != nil {
+	if err := s.Run.Check(c); err != nil {
 		return nil, err
 	}
 	// Saved first, so if the command crashes the game, it's in the recording.
-	if err := s.save.Encode(Record(s.Fight, c)); err != nil {
-		return nil, fmt.Errorf("saving the fight: %w", err)
+	if err := s.save.Encode(Record(s.Run.Fight, c)); err != nil {
+		return nil, fmt.Errorf("saving the run: %w", err)
 	}
-	return s.Fight.Apply(c)
+	return s.Run.Apply(c)
 }
 
 func (s *Session) Close() error { return s.file.Close() }

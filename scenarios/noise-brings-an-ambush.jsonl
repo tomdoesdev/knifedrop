@@ -1,0 +1,11 @@
+{"note": "Passing 25 attention brings a Cutthroat to the next fight, and beating it gives you a Potion. It only happens once."}
+{"run": {"seed": 1, "attention": 22, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}, "expect": {"attention": 25, "enemies": [{"at": "a1"}], "run": {"ambush": 1}}}
+{"play": "slash", "expect": {"run": {"ambush": 1, "satchel": []}}}
+{"next": true, "expect": {"enemies": [{"at": "a1", "id": "skeleton"}, {"at": "a3", "id": "cutthroat", "health": 14}], "run": {"ambush": 0}}}
+{"play": "slash", "at": "a1"}
+{"end": true}
+{"play": "slash", "at": "a1"}
+{"play": "slash", "at": "a1"}
+{"end": true}
+{"play": "slash", "at": "a3", "expect": {"run": {"between": true, "satchel": ["potion"]}}}
+{"next": true, "expect": {"enemies": [{"at": "a1", "id": "skeleton"}]}}

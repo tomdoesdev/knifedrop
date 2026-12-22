@@ -1,0 +1,6 @@
+{"note": "Each Fatigue takes 5 off your maximum health. Clearing one gives back the room to heal, not the health itself."}
+{"run": {"seed": 1, "fatigue": 2, "baggage": ["ration", "ration", "ration"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}, "expect": {"health": 40}}
+{"play": "slash", "expect": {"run": {"max_health": 40, "fatigue": 2}}}
+{"eat": "heal", "fails": "can't heal any further"}
+{"eat": "fatigue", "expect": {"run": {"health": 40, "max_health": 45, "fatigue": 1, "attention": 11}}}
+{"eat": "heal", "expect": {"run": {"health": 45}}}

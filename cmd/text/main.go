@@ -38,17 +38,17 @@ func main() {
 }
 
 func run(dir string, seed uint64, in io.Reader, out io.Writer) error {
-	setup, err := headless.Choice{Weapon: "rusty_sword", Offhand: "shield"}.Setup(seed)
+	setup, err := headless.Choice{Fight: len(sim.Encounters) + 1, Adventurer: sim.Marta, Weapon: "rusty_sword", Offhand: "shield"}.Setup(seed)
 	if err != nil {
 		return err
 	}
-	setup.Satchel, setup.Belt, setup.Baggage = nil, nil, nil // items need the web page
+	setup.Adventurer, setup.Satchel, setup.Belt, setup.Baggage = "", nil, nil, nil // these need the web page
 	session, err := headless.NewSession(dir, setup)
 	if err != nil {
 		return err
 	}
 	defer session.Close()
-	f := session.Fight
+	f := session.Run.Fight
 	fmt.Fprintf(out, "Seed %d, saved to %s\n%s\n", seed, session.File, help)
 	printFight(out, f)
 

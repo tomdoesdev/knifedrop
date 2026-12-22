@@ -1,0 +1,4 @@
+{"note": "You can't rest without something to eat."}
+{"run": {"seed": 1, "health": 30, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
+{"play": "slash"}
+{"eat": "heal", "fails": "no rations left"}

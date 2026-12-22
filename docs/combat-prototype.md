@@ -189,7 +189,9 @@ You start with 50 health, a comfortable load of 16, and 3 rations.
 | | Passive | Active ability, once per fight | Belt |
 |---|---|---|---|
 | **Marta** | Attacks do 1 more damage for every 3 full pips, counted before paying for the card | Lower your exertion by 4 | Potion, Scroll of Fireball, Flash Powder |
-| **Pip** | Five belt slots instead of three | The next item you take this fight adds no attention, and goes straight to your hand | Marta's three, plus a Potion and a Throwing Knife |
+| **Pip** | Five belt slots instead of three | From next turn, the next item you take adds no attention, and goes straight to your hand | Marta's three, plus a Potion and a Throwing Knife |
+
+Marta's blocked pips count as full, so a heavy load makes her hit harder. Pip's ability waits a turn because it uses the quick action. An item taken in the same turn couldn't be used before the hand is discarded.
 
 ### Gear
 
@@ -243,7 +245,7 @@ Each enemy repeats its plan in order, starting from a random step. The Ogre alwa
 
 Fill columns from the left in each row. If the back row is full, use the middle one. That puts back-row enemies behind front-row ones, so reach matters from the first fight.
 
-- **After each fight,** rest or carry on. Resting adds 8 attention. Each ration then heals 12 or clears one Fatigue.
+- **After each fight,** rest or carry on. Eating a ration is what makes it a rest: the first one adds 8 attention, and any more before the next fight are silent. Each ration heals 12 or clears one Fatigue.
 - **After fight two,** you're offered the golden idol. Leaving with it is a better win, but it can block up to four pips for Marta or five for Pip, who carries more. You can drop it mid-fight.
 
 ### Attention
@@ -258,6 +260,10 @@ Attention starts at 0 and carries over between fights.
 | Rest | +8 |
 
 Without a dungeon, attention needs a stand-in price, or items would be free. **Each time it passes 25, 50, or 75, the next fight has an extra Cutthroat, and winning it gives you a Potion.** At 100, the run ends.
+
+- **You always know before you go on.** The 3 attention for starting a fight is added after counting who's waiting, so it can only bring someone to the fight after.
+- **Extra enemies fill the back row,** then the middle.
+- **Reaching 100 ends the run straight away,** even in the middle of a fight. Winning the last fight first still counts as getting out.
 
 ## Are these numbers sensible?
 
@@ -291,7 +297,7 @@ Each step ends with something you can play or check. Don't start the next one un
 | **3. The page** (built) | The fight so far on a simple web page, with cards you can hover over and click | You can play a whole fight with the mouse, and going all out feels powerful and risky |
 | **4. Rows** (built) | The grid, reach costs, pushing, all four enemies and their plans, both weapons and offhands, and a choice of fights | Who you attack first is a real question |
 | **5. Items** (built) | The satchel, item cards, dragging with the Grappling Hook, belt, Rummage, dropping, weight, and applying items to gear | You sometimes choose an item over a card |
-| **6. The run** | Five fights, resting, Fatigue, attention, the idol, and both adventurers | You can play a whole run, and someone else can play without help |
+| **6. The run** (built) | Five fights, resting, Fatigue, attention, the idol, and both adventurers | You can play a whole run, and someone else can play without help |
 | **7. The bot** | Many runs with a report of the numbers below | You can change a number and see what it does |
 
 **From step 4 on, each step adds its rules to the simulation first, then to the page.** Play after every step, and play whole runs properly after step 6.

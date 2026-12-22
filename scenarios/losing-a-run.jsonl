@@ -1,0 +1,4 @@
+{"note": "Dying in any fight ends the run."}
+{"run": {"seed": 1, "health": 8, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
+{"end": true, "expect": {"run": {"outcome": "lost", "health": 0, "fight": 1}}}
+{"next": true, "fails": "run is over"}

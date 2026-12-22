@@ -8,7 +8,7 @@ import (
 
 const (
 	satchelSize     = 5  // items on show
-	comfortableLoad = 16 // weight you can carry before pips get blocked
+	ComfortableLoad = 16 // weight you can carry before pips get blocked
 	weightPerPip    = 2
 	rummageNoise    = 2 // and that much more each time you repeat it in a turn
 	oilDamage       = 2
@@ -92,6 +92,12 @@ func (f *Fight) canTake(c Command) error {
 func (f *Fight) take(c Command) {
 	id := f.Satchel[c.Index]
 	f.Satchel = slices.Delete(f.Satchel, c.Index, c.Index+1)
+	if f.Nimble() {
+		f.nimbleFrom = 0
+		f.Hand = append(f.Hand, id)
+		f.emit(Event{Kind: ItemSnatched, Name: id.Card().Name})
+		return
+	}
 	f.Draw = append(f.Draw, id)
 	f.emit(Event{Kind: ItemTaken, Name: id.Card().Name})
 	f.makeNoise(id.Card().Noise)
@@ -149,6 +155,9 @@ func (f *Fight) drop(c Command) {
 	for _, pile := range f.carried() {
 		if i := slices.Index(*pile, c.Item); i >= 0 {
 			*pile = slices.Delete(*pile, i, i+1)
+			if pile == &f.Belt {
+				f.beltDrops = append(f.beltDrops, c.Item)
+			}
 			break
 		}
 	}
@@ -160,26 +169,27 @@ func (f *Fight) drop(c Command) {
 // Weight is everything you're carrying, including items you've taken out of the
 // satchel but not used up. Gear you're wearing doesn't count.
 func (f *Fight) Weight() int {
+	return weigh(f.Baggage, f.Satchel, f.Bag, f.Belt, f.Hand, f.Draw, f.Discard)
+}
+
+func weigh(piles ...[]CardID) int {
 	w := 0
-	for _, pile := range [][]CardID{f.Baggage, f.Satchel, f.Bag, f.Belt, f.Hand, f.Draw, f.Discard} {
-		for _, id := range pile {
-			w += id.Card().Weight
-		}
+	for _, id := range slices.Concat(piles...) {
+		w += id.Card().Weight
 	}
 	return w
 }
 
-// Load is how much you can carry comfortably.
-func (f *Fight) Load() int { return comfortableLoad }
-
-func (f *Fight) weighedPips() int {
-	return (max(0, f.Weight()-comfortableLoad) + weightPerPip - 1) / weightPerPip
+// PipsFor is how many pips a weight blocks. Past MaxBlocked, each one becomes a
+// stack of Overexertion at the start of a fight instead.
+func PipsFor(weight int) int {
+	return (max(0, weight-ComfortableLoad) + weightPerPip - 1) / weightPerPip
 }
 
 // loadUp blocks pips for the weight you start with. Any that don't fit on the
 // bar become Overexertion instead.
 func (f *Fight) loadUp() {
-	pips := f.weighedPips()
+	pips := PipsFor(f.Weight())
 	f.Blocked = min(pips, MaxBlocked)
 	f.Exertion = f.Blocked
 	f.Overexertion += pips - f.Blocked
@@ -187,7 +197,7 @@ func (f *Fight) loadUp() {
 
 // reweigh frees pips when you're carrying less, and lowers the bar to match.
 func (f *Fight) reweigh() {
-	if freed := f.Blocked - min(f.weighedPips(), MaxBlocked); freed > 0 {
+	if freed := f.Blocked - min(PipsFor(f.Weight()), MaxBlocked); freed > 0 {
 		f.Blocked -= freed
 		f.Exertion -= freed
 		f.emit(Event{Kind: PipsFreed, Amount: freed})

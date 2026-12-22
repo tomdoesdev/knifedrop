@@ -49,20 +49,26 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
 
 | Line | What it does |
 |---|---|
-| `setup` | Starts the fight. Comes first, and only once |
+| `setup` | Starts one fight, set up exactly. Comes first, and only once |
+| `run` | Starts several fights in a row instead. Comes first, and only once |
 | `play` | Plays a card from your hand by name. `at` aims it, and can be left out if there's only one enemy. `on` says which gear to apply an item to, such as `"offhand"`, if there's a choice |
-| `take` | Takes an item from the satchel row |
+| `take` | Takes an item from the satchel row, or the `"idol"` between fights |
 | `belt` | Uses a belt item, with `at` to aim it |
 | `rummage` | Shows new items |
+| `ability` | Uses your adventurer's ability |
 | `drop` | Drops something you're carrying |
 | `clear` | Clears a negative card, with `discard` listing the cards you give up |
 | `end` | Ends your turn |
+| `eat` | Between fights, eats a ration to `"heal"`, or for `"fatigue"` |
+| `next` | Goes on to the next fight |
 | `expect` | Checks what's true now. It can be on its own line, or added to any line above to check straight after it |
 | `fails` | Added to a command that should be refused, with part of the reason |
 | `note` | Says what the file is for |
 
-- **Setup** can have a `seed`, `health`, `max_health`, and `enemies`, plus either a `deck` to shuffle, or a `hand` and `draw` pile to choose exactly what you get. It can also set your `exertion`, `overexertion` stacks, and `attention`, and what you carry: `satchel`, `belt`, and `baggage`, such as rations and the idol. **Blocked pips come from the weight of all that.** With a `hand`, the satchel keeps the order you list it in. An enemy can have its own `health`, and the `step` of its plan to start from.
+- **Setup** can have a `seed`, `adventurer`, `health`, `max_health`, and `enemies`, plus either a `deck` to shuffle, or a `hand` and `draw` pile to choose exactly what you get. It can also set your `exertion`, `overexertion` stacks, and `attention`, and what you carry: `satchel`, `belt`, and `baggage`, such as rations and the idol. **Blocked pips come from the weight of all that.** With a `hand`, the satchel keeps the order you list it in. An enemy can have its own `health`, and the `step` of its plan to start from.
 - **Expect** can check `outcome`, `round`, `health`, `block`, `exertion`, `overexertion`, `winded`, `blocked`, `attention`, `quick` (whether you still have your quick action), `satchel` (the row on show), `belt`, `baggage`, `dropped`, `hand`, `draw`, `discard`, `graveyard`, and `enemies`. Anything you leave out isn't checked. `enemies` has to list every living one, and can check each one's `id`, `health`, planned `damage`, and part of its `plan`, such as `"moves to the front"`.
+- **A run** has a `seed`, `adventurer`, `deck`, `satchel`, `belt`, and `baggage`, and a list of `fights`, each with its enemies. It can also start with some `health`, `fatigue`, and `attention`, and `idol_after` says which fight you find the idol after.
+- **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `fatigue`, `attention`, `ambush` (extra enemies in the next fight), `idol` (whether you can take it now), `satchel`, `belt`, and `baggage`.
 - **Squares** are a letter for the column and a number for the row, so `a1` is the front left.
 - **Mistakes stop the run.** A misspelled field or card name is an error, so a broken check can't pass quietly.
 

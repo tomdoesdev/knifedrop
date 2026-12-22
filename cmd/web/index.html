@@ -9,11 +9,12 @@
     --gold: #e0c84f; --red: #ee6a45; --blue: #77bfcf; --green: #6cc36f;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; }
   main { max-width: 1080px; margin: 0 auto; padding: 10px 16px; display: grid; gap: 10px 16px; grid-template-columns: minmax(0, 1fr) 300px; }
-  #choices, #hand, #actions, #log { grid-column: 1 / -1; }
+  #choices, #help, #hand, #actions, #log { grid-column: 1 / -1; }
   #choices { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; color: var(--dim); }
-  #fight { max-width: 220px; }
+  #fight { max-width: 190px; }
   button, select { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); padding: 4px 10px; }
   button { cursor: pointer; }
   button:hover:not(:disabled), button:focus-visible, select:focus-visible { border-color: var(--gold); outline: none; }
@@ -27,6 +28,10 @@
   .square.target { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
   .square.target.costly { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
   .glyph { font-size: 20px; line-height: 1.1; font-weight: bold; color: var(--gold); }
+
+  #camp { min-height: 268px; display: grid; gap: 8px; align-content: center; }
+  #camp button { display: grid; text-align: left; padding: 8px 12px; }
+  #help { color: var(--dim); } #help ul { margin: 4px 0; padding-left: 20px; } #help strong { color: var(--text); font-weight: normal; }
 
   #you { margin-top: 10px; white-space: pre-wrap; }
   .bar { display: inline-flex; gap: 3px; vertical-align: middle; margin: 0 8px; }
@@ -60,16 +65,30 @@
 </style>
 <main>
   <form id="choices">
-    <label>Fight <select id="fight"></select></label>
+    <label>Play <select id="fight"></select></label>
+    <label>As <select id="adventurer"></select></label>
     <label>Weapon <select id="weapon"></select></label>
     <label>Offhand <select id="offhand"></select></label>
-    <label><input type="checkbox" id="idol"> Idol</label>
-    <button>New fight</button>
+    <label title="Start with the golden idol, which is very heavy"><input type="checkbox" id="idol"> Idol</label>
+    <button>Start</button>
     <button type="button" id="again" title="Same shuffle, same gear">Again</button>
     <span id="seed"></span>
   </form>
+  <details id="help">
+    <summary>How to play</summary>
+    <ul>
+      <li><strong>Win all five fights.</strong> Each enemy shows what it will do when you end your turn. Block stops damage, and resets every turn.</li>
+      <li><strong>Click a card, then an enemy.</strong> Each card fills your exertion bar. Enemies in the way add 1 more.</li>
+      <li><strong>Filling the bar</strong> ends your turn, makes every enemy hit harder, and costs you most of the next turn. It can also leave you with Fatigue, which lowers your maximum health.</li>
+      <li><strong>Once a turn, take a quick action:</strong> use an item, your ability, Rummage, or drop something.</li>
+      <li><strong>Click a satchel item</strong> to put it in your next hand. Belt items work straight away.</li>
+      <li><strong>Attention is noise.</strong> Every 25 brings another enemy to the next fight. At 100, the run ends.</li>
+      <li><strong>Red cards get in your way.</strong> Click one, choose what to discard, and clear it.</li>
+    </ul>
+  </details>
   <section>
     <div id="grid"></div>
+    <div id="camp" hidden></div>
     <div id="you"></div>
   </section>
   <aside>
@@ -84,6 +103,7 @@
   </aside>
   <div id="actions">
     <button id="end">End turn</button>
+    <button id="ability"></button>
     <button id="clear" hidden>Clear it</button>
     <span id="slots"></span>
     <button id="cancel" hidden>Cancel</button>
@@ -151,7 +171,7 @@ function clickCard(from, i) {
 }
 
 function draw() {
-  const over = fight.outcome !== 'ongoing'
+  const over = fight.over
   const card = current()
 
   $('seed').textContent = `Seed ${fight.seed}`
@@ -164,6 +184,10 @@ function draw() {
     for (const col of 'abc') squares.push(drawSquare(col + row))
   }
   $('grid').replaceChildren(...squares)
+  $('grid').hidden = fight.between
+  $('camp').hidden = !fight.between
+  $('camp').replaceChildren(...fight.camp.map(c =>
+    button('', () => send(c.line), el('span', '', c.name), el('span', 'dim', c.note))))
   drawYou(card)
   drawItems(over)
 
@@ -173,19 +197,23 @@ function draw() {
 
   $('hand').replaceChildren(...fight.hand.map((c, i) => drawCard(c, i, over)))
   $('end').disabled = over
+  for (const id of ['end', 'ability', 'rummage', 'piles']) $(id).hidden = fight.between
+  $('ability').textContent = fight.adventurer.AbilityName
+  $('ability').title = fight.adventurer.Ability
+  $('ability').disabled = !fight.canAbility
   $('clear').hidden = !card?.negative
   $('cancel').hidden = !card
   $('slots').replaceChildren(...(card?.slots ?? []).map(on => button('', () => use(selected.from, card, { on }), `Your ${on}`)))
   $('piles').replaceChildren(pile('Draw', fight.draw), pile('Discard', fight.discard), pile('Graveyard', fight.graveyard))
 
-  $('log').replaceChildren(...fight.log.map(t => el('p', /^Round/.test(t) ? 'round' : '', t)))
+  $('log').replaceChildren(...fight.log.map(t => el('p', /^(Round|Fight) \d/.test(t) ? 'round' : '', t)))
   $('log').scrollTop = $('log').scrollHeight
 }
 
 function describe(card, over) {
   if (error) return [error[0].toUpperCase() + error.slice(1) + '.', 'bad']
-  if (fight.outcome === 'won') return [`You won with ${fight.health} health left.`, 'health']
-  if (over) return ['You died.', 'bad']
+  if (fight.ending) return [fight.ending, fight.won ? 'health' : 'bad']
+  if (fight.between) return [`You won fight ${fight.fight} of ${fight.fightCount}. Rest here, or go on.`, 'health']
   if (card?.negative) return [`Choose what to discard to clear ${card.name}, then press Clear it.`]
   if (card?.slots.length) return [`Choose what to put the ${card.name} on.`]
   if (card) return [`Choose an enemy for ${card.name}.`]
@@ -226,12 +254,17 @@ function drawYou(card) {
   const bar = el('div', '', 'Exertion', el('span', 'bar', ...pips), `${fight.exertion}/${fight.barSize}`)
   if (cost) bar.append(el('span', card.overexerts ? 'bad' : 'dim', ` +${cost}${card.overexerts ? ' overexerts you' : ''}`))
   $('you').replaceChildren(
-    el('div', '', el('strong', '', '@ You  '), el('span', 'health', `Health ${fight.health}/${fight.maxHealth}  `),
-      el('span', 'block', `Block ${fight.block}  `), `Attention ${fight.attention}  `,
+    el('div', '', el('strong', '', `@ ${fight.adventurer.Name}  `), el('span', 'health', `Health ${fight.health}/${fight.maxHealth}  `),
+      el('span', 'block', `Block ${fight.block}  `), `Attention ${fight.attention} of ${fight.nextLevel}  `,
       el('span', fight.quick ? '' : 'dim', `Quick action ${fight.quick ? 'ready' : 'used'}`)),
     bar)
+  if (fight.fatigue) $('you').firstChild.append(el('span', 'bad', `  Fatigue ${fight.fatigue}`))
+  const { Name, Passive, AbilityName, Ability } = fight.adventurer
+  $('you').append(el('div', 'dim', `${Passive}. ${AbilityName}: ${Ability[0].toLowerCase() + Ability.slice(1)}.`))
   const extras = Object.entries(fight.applied).map(([slot, name]) => el('span', 'block', `${name} on your ${slot}  `))
-  if (fight.overexertion) extras.push(el('span', 'bad', `Overexertion ${fight.overexertion}: enemies hit harder`))
+  if (fight.overexertion) extras.push(el('span', 'bad', `Overexertion ${fight.overexertion}: enemies hit harder  `))
+  if (fight.ambush) extras.push(el('span', 'bad', `The noise will bring ${fight.ambush} more to the next fight  `))
+  if (fight.exhausted) extras.push(el('span', 'bad', 'Overexert yourself now, and you could die of exhaustion'))
   $('you').append(el('div', '', ...(extras.length ? extras : ['\u00a0'])))
 }
 
@@ -244,7 +277,7 @@ function drawItems(over) {
   }
   $('bag').textContent = fight.bag ? `(${fight.bag} more)` : ''
   $('satchel').replaceChildren(...fight.satchel.map(s =>
-    row(s.name, s.noise ? `+${s.noise} attention` : 'silent', s.text, over || fight.winded, () => send({ take: s.id }))))
+    row(s.name, fight.between ? '' : fight.nimble ? 'to your hand' : s.noise ? `+${s.noise} attention` : 'silent', s.text, over || fight.winded, () => send({ take: s.id }))))
   $('rummage').replaceChildren(el('span', '', 'Rummage'), el('span', 'dim', `+${fight.rummageNoise} attention`))
   $('rummage').disabled = !fight.canRummage
   $('belt').replaceChildren(...fight.belt.map((c, i) => {
@@ -264,6 +297,7 @@ function drawCard(card, i, over) {
   const b = button('card', () => clickCard('hand', i),
     el('span', 'top', el('span', '', card.name), el('span', 'cost', card.negative ? '' : card.item ? 'quick' : String(card.cost))),
     el('span', '', card.text))
+  if (card.bonus) b.append(el('span', 'health', `+${card.bonus} damage`))
   if (card.overexerts) b.append(el('span', 'foot bad', 'overexerts you'))
   if (card.item) b.classList.add('item')
   if (card.negative) b.classList.add('negative')
@@ -284,7 +318,7 @@ function pile(name, cards) {
 // Filled in once, so choosing something isn't undone by the next card you play.
 function drawChoices() {
   if ($('fight').options.length) return
-  for (const [id, options] of [['fight', fight.fights], ['weapon', fight.weapons], ['offhand', fight.offhands]]) {
+  for (const [id, options] of [['fight', fight.fights], ['adventurer', fight.adventurers], ['weapon', fight.weapons], ['offhand', fight.offhands]]) {
     $(id).replaceChildren(...options.map(o => new Option(o.name, o.id)))
     $(id).value = fight.choice[id]
   }
@@ -294,12 +328,13 @@ function drawChoices() {
 $('end').onclick = () => send({ end: true })
 $('clear').onclick = () => send({ clear: current().id, discard: giving.map(i => fight.hand[i].id) })
 $('cancel').onclick = () => { deselect(); error = ''; draw() }
+$('ability').onclick = () => send({ ability: true })
 $('rummage').onclick = () => send({ rummage: true })
 $('again').onclick = () => ask('POST', '/fight', { again: true })
 $('choices').onsubmit = e => {
   e.preventDefault()
   ask('POST', '/fight', {
-    fight: Number($('fight').value), weapon: $('weapon').value, offhand: $('offhand').value, idol: $('idol').checked,
+    fight: Number($('fight').value), adventurer: $('adventurer').value, weapon: $('weapon').value, offhand: $('offhand').value, idol: $('idol').checked,
   })
 }
 ask('GET', '/fight')

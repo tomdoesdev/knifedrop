@@ -15,7 +15,7 @@ import (
 
 func TestPlayingOverHTTP(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	if err := s.start(42, headless.Choice{Weapon: "rusty_sword", Offhand: "shield"}); err != nil {
+	if err := s.start(42, headless.Choice{Fight: 6, Adventurer: "marta", Weapon: "rusty_sword", Offhand: "shield"}); err != nil {
 		t.Fatal(err)
 	}
 	h := s.handler()
@@ -42,7 +42,7 @@ func TestPlayingOverHTTP(t *testing.T) {
 	request("POST", "/command", `nonsense`, http.StatusBadRequest)
 
 	v := first
-	for v.Outcome == sim.Ongoing {
+	for !v.Over {
 		v = request("POST", "/command", `{"end":true}`, http.StatusOK)
 	}
 	request("POST", "/command", `{"end":true}`, http.StatusUnprocessableEntity)
@@ -54,7 +54,7 @@ func TestPlayingOverHTTP(t *testing.T) {
 	}
 	defer file.Close()
 	f, err := headless.Run(v.File, file)
-	if err != nil || f.Outcome != v.Outcome || f.Round != v.Round {
+	if err != nil || f.Outcome != sim.Lost || f.Fight.Round != v.Round || v.Ending == "" || v.Health != 0 {
 		t.Errorf("the recording ended differently: %+v, %v", f, err)
 	}
 
@@ -62,7 +62,7 @@ func TestPlayingOverHTTP(t *testing.T) {
 	if again.Seed != 42 || again.Round != 1 || again.File == first.File {
 		t.Errorf("want the same fight in a new file, got seed %d, round %d, %s", again.Seed, again.Round, again.File)
 	}
-	if len(again.Satchel) != 5 || len(again.Belt) != 3 || again.Attention != 0 {
+	if len(again.Satchel) != 5 || len(again.Belt) != 3 || again.Attention != 3 {
 		t.Fatalf("unexpected items: %+v", again)
 	}
 	request("POST", "/command", `{"belt":"fireball"}`, http.StatusOK) // the only enemy is the obvious target
@@ -71,17 +71,68 @@ func TestPlayingOverHTTP(t *testing.T) {
 		t.Errorf("want an item taken and the scroll used: %+v", took)
 	}
 	request("POST", "/command", `{"rummage":true}`, http.StatusUnprocessableEntity)
-	request("POST", "/fight", `{"fight":99,"weapon":"hammer","offhand":"torch"}`, http.StatusUnprocessableEntity)
-	request("POST", "/fight", `{"fight":1,"weapon":"spoon","offhand":"torch"}`, http.StatusUnprocessableEntity)
-	chosen := request("POST", "/fight", `{"fight":5,"weapon":"hammer","offhand":"torch"}`, http.StatusOK)
+	request("POST", "/fight", `{"fight":99,"adventurer":"pip","weapon":"hammer","offhand":"torch"}`, http.StatusUnprocessableEntity)
+	request("POST", "/fight", `{"fight":1,"adventurer":"pip","weapon":"spoon","offhand":"torch"}`, http.StatusUnprocessableEntity)
+	chosen := request("POST", "/fight", `{"fight":5,"adventurer":"pip","weapon":"hammer","offhand":"torch"}`, http.StatusOK)
 	if len(chosen.Enemies) != 3 || chosen.Enemies[0].Name != "Ogre" || chosen.Choice.Weapon != "hammer" {
 		t.Errorf("want fight 5 with the hammer, got %+v", chosen)
 	}
 }
 
+// Whatever the camp offers has to work, because the page sends it as it is.
+func TestCampChoicesWork(t *testing.T) {
+	seen := map[string]bool{}
+	for _, eat := range []string{"heal", "fatigue"} {
+		s := &server{dir: t.TempDir()}
+		if err := s.start(1, headless.Choice{Adventurer: "pip", Weapon: "hammer", Offhand: "shield"}); err != nil {
+			t.Fatal(err)
+		}
+		// Weak enemies and a tired adventurer, so the camp has everything to offer.
+		line := `{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash"],"health":30,"fatigue":2,"idol_after":1,"baggage":["ration","ration"],
+			"fights":[[{"id":"skeleton","at":"a1","health":1}],[{"id":"skeleton","at":"a1","health":1}]]}}`
+		var l headless.Line
+		if err := json.Unmarshal([]byte(line), &l); err != nil {
+			t.Fatal(err)
+		}
+		session, err := headless.NewSession(s.dir, *l.Run)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.session = session
+		if _, err := session.Do(sim.Command{Kind: sim.PlayCard}); err != nil {
+			t.Fatal(err)
+		}
+		first := s.view()
+		if !first.Between || first.Over != true || first.Ending != "" || len(first.Hand) != 0 || len(first.Camp) != 4 {
+			t.Fatalf("unexpected camp: %+v", first)
+		}
+		for _, want := range []headless.Line{{Eat: eat}, {Take: sim.Idol}, {Next: true}} {
+			for _, choice := range s.view().Camp {
+				if choice.Line.Eat != want.Eat || choice.Line.Take != want.Take || choice.Line.Next != want.Next {
+					continue
+				}
+				c, err := choice.Line.Command(session.Run)
+				if err == nil {
+					_, err = session.Do(c)
+				}
+				if err != nil || choice.Name == "" || choice.Note == "" {
+					t.Errorf("%+v: %v", choice, err)
+				}
+				seen[choice.Name] = true
+			}
+		}
+		if v := s.view(); v.Between || v.Fight != 2 || v.Blocked != 0 {
+			t.Errorf("want the second fight: %+v", v)
+		}
+	}
+	if len(seen) != 4 {
+		t.Errorf("tried %v", seen)
+	}
+}
+
 func TestOtherSitesCantPlay(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	if err := s.start(1, headless.Choice{Weapon: "rusty_sword", Offhand: "shield"}); err != nil {
+	if err := s.start(1, headless.Choice{Fight: 6, Adventurer: "marta", Weapon: "rusty_sword", Offhand: "shield"}); err != nil {
 		t.Fatal(err)
 	}
 	r := httptest.NewRequest("POST", "/fight", nil)

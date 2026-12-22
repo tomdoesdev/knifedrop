@@ -1,0 +1,11 @@
+{"note": "Eating means stopping to rest, which adds 8 attention once. Eating more before the next fight is silent."}
+{"run": {"seed": 1, "health": 30, "baggage": ["ration", "ration", "ration", "ration"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
+{"play": "slash", "expect": {"run": {"attention": 3}}}
+{"eat": "heal", "expect": {"run": {"health": 42, "attention": 11, "baggage": ["ration", "ration", "ration"]}}}
+{"eat": "heal", "expect": {"run": {"health": 50, "attention": 11, "baggage": ["ration", "ration"]}}}
+{"eat": "heal", "fails": "can't heal any further"}
+{"eat": "fatigue", "fails": "no Fatigue"}
+{"next": true, "expect": {"attention": 14}}
+{"end": true, "expect": {"health": 42}}
+{"play": "slash"}
+{"eat": "heal", "expect": {"run": {"health": 50, "attention": 22}}}
