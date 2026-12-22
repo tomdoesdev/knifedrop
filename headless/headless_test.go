@@ -80,6 +80,14 @@ func TestMistakesAreCaught(t *testing.T) {
 		{`{"run":{"seed":1,"fights":[[]]}}`, "fight 1: the setup needs at least one enemy"},
 		{`{"run":{"seed":1,"fatigue":10,"fights":[[{"id":"skeleton","at":"a1"}]]}}`, "from 0 to 9"},
 		{`{"run":{"seed":1,"fatigue":2,"health":41,"fights":[[{"id":"skeleton","at":"a1"}]]}}`, "from 1 to 40"},
+		{`{"setup":{"seed":1,"enemies":[{"id":"skeleton","at":"a1","health":-5}]}}`, "needs 1 health or more, not -5"},
+		{`{"run":{"seed":1,"gear":[{"id":"spoon"}],"fights":[[{"id":"skeleton","at":"a1"}]]}}`, `no gear called "spoon"`},
+		{`{"run":{"seed":1,"gear":[{"id":"hammer","cards":["spoon"]}],"fights":[[{"id":"skeleton","at":"a1"}]]}}`, `no card called "spoon"`},
+		{`{"load":{"version":99}}`, "this save is version 99"},
+		{run + `{"load":{"version":1}}`, "already a setup"},
+		{setup + `{"reload":true}`, "can't be saved"},
+		{run + `{"reload":true,"next":true}`, "only have one"},
+		{run + `{"expect":{"run":{"auras":{"hexed":1}}}}`, "your auras in the run: got map[]"},
 		{`{"run":{"seed":1,"adventurer":"bob","fights":[[{"id":"skeleton","at":"a1"}]]}}`, `no adventurer called "bob"`},
 	} {
 		if _, err := Run("x", strings.NewReader(tc.file)); err == nil || !strings.Contains(err.Error(), tc.want) {

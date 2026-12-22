@@ -18,6 +18,8 @@ How they talk:
 3. It sends back a list of **events**, such as "skeleton moved" or "skeleton took 6 damage".
 4. The client plays those events as animation and sound.
 
+**Every event says who it's about,** by number, and which card. Two Skeletons have different numbers, so a client that only reads events always knows which one moved or got hurt. Names are just for telling the player.
+
 The simulation finishes a turn instantly, and the client takes as long as it likes to show it.
 
 **Why this suits the game**
@@ -61,18 +63,32 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
 | `end` | Ends your turn |
 | `eat` | Between fights, eats a ration to `"heal"`, or for `"fatigue"` |
 | `next` | Goes on to the next fight |
+| `load` | Carries on from a save. Comes first, instead of `setup` or `run`. The game writes these, so you won't need to |
+| `reload` | Saves, stops, and carries on, as if you'd quit and come back. Only in a `run` |
 | `expect` | Checks what's true now. It can be on its own line, or added to any line above to check straight after it |
 | `fails` | Added to a command that should be refused, with part of the reason |
 | `note` | Says what the file is for |
 
 - **Setup** can have a `seed`, `adventurer`, `health`, `max_health`, and `enemies`, plus either a `deck` to shuffle, or a `hand` and `draw` pile to choose exactly what you get. It can also set your `exertion`, `overexertion` stacks, `auras`, and `attention`, and what you carry: `satchel`, `belt`, and `baggage`, such as rations and the idol. **Blocked pips come from the weight of all that.** With a `hand`, the satchel keeps the order you list it in. An enemy can have its own `health`, `auras`, and the `step` of its plan to start from. `auras` is a list of stacks, such as `{"burning":1}`.
 - **Expect** can check `outcome`, `round`, `health`, `block`, `exertion`, `overexertion`, `winded`, `auras`, `blocked`, `attention`, `quick` (whether you still have your quick action), `satchel` (the row on show), `belt`, `baggage`, `dropped`, `hand`, `draw`, `discard`, `graveyard`, and `enemies`. Anything you leave out isn't checked. `enemies` has to list every living one, and can check each one's `id`, `health`, `auras`, planned `damage`, and part of its `plan`, such as `"moves to the front"`.
-- **A run** has a `seed`, `adventurer`, `deck`, `satchel`, `belt`, and `baggage`, and a list of `fights`, each with its enemies. It can also start with some `health`, `fatigue`, and `attention`, and `idol_after` says which fight you find the idol after.
-- **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `fatigue`, `attention`, `ambush` (extra enemies in the next fight), `idol` (whether you can take it now), `satchel`, `belt`, and `baggage`.
+- **A run** has a `seed`, `adventurer`, `satchel`, `belt`, and `baggage`, either a `deck` or `gear`, and a list of `fights`, each with its enemies. It can also start with some `health`, `fatigue`, and `attention`, and `idol_after` says which fight you find the idol after. Each piece of `gear` has an `id`, and can have its own `cards` instead of the usual ones, such as `{"id":"rusty_sword","cards":["crush","crush"]}`.
+- **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `fatigue`, `attention`, `ambush` (extra enemies in the next fight), `idol` (whether you can take it now), `auras`, `satchel`, `belt`, and `baggage`.
 - **Squares** are a letter for the column and a number for the row, so `a1` is the front left.
 - **Mistakes stop the run.** A misspelled field or card name is an error, so a broken check can't pass quietly.
 
+- **Recordings remember which content they were made with,** as `content`. If one goes differently after the Lua files change, the error says that's probably why.
+
 New commands and new things to check are added here as each system is built.
+
+### Saving
+
+[Progression](progression.md#saving-direction) says when the game saves. This is how:
+
+- **A save is what you were when the fight began,** plus the run's seed. It isn't a copy of the fight. The seed deals the same fight again, so nothing in the middle of one ever needs saving.
+- **It's one JSON file,** `runs/save.json`. It's written to a temporary file first, so quitting halfway through can't spoil it.
+- **Only whole runs are saved.** Practice fights leave your run alone, and the page offers the way back to it.
+- **It has a version number.** A save from a different version, or one that needs a card that's gone, is refused with a reason and kept. If only the content's numbers have changed, it carries on with the new ones.
+- **If the rules crash, the game stops there.** The turn is only half finished, so nothing more is allowed, and the save isn't touched. You can go back to the start of the fight.
 
 ### Content in Lua [Decided]
 

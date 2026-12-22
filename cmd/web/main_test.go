@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -76,6 +77,66 @@ func TestPlayingOverHTTP(t *testing.T) {
 	chosen := request("POST", "/fight", `{"fight":5,"adventurer":"pip","weapon":"hammer","offhand":"torch"}`, http.StatusOK)
 	if len(chosen.Enemies) != 3 || chosen.Enemies[0].Name != "Ogre" || chosen.Choice.Weapon != "hammer" {
 		t.Errorf("want fight 5 with the hammer, got %+v", chosen)
+	}
+}
+
+func TestGoingBackToYourRun(t *testing.T) {
+	dir := t.TempDir()
+	open := func() (*server, func(string, string, int) map[string]any) {
+		s := &server{dir: dir}
+		if err := s.open(42); err != nil {
+			t.Fatal(err)
+		}
+		return s, func(path, body string, status int) map[string]any {
+			t.Helper()
+			w := httptest.NewRecorder()
+			s.handler().ServeHTTP(w, httptest.NewRequest("POST", path, strings.NewReader(body)))
+			var answer map[string]any
+			if err := json.Unmarshal(w.Body.Bytes(), &answer); err != nil || w.Code != status {
+				t.Fatalf("%s %s: status %d, %s", path, body, w.Code, w.Body)
+			}
+			return answer
+		}
+	}
+	_, post := open()
+	if v := post("/command", `{"end":true}`, 200); v["round"] != 2.0 || v["canContinue"] != false {
+		t.Fatalf("unexpected: round %v, can continue %v", v["round"], v["canContinue"])
+	}
+
+	// Starting the game again goes back to the start of the fight.
+	s, post := open()
+	if v := s.view(); v.Round != 1 || v.Seed != 42 || v.FightCount != 5 || v.Choice.Weapon != sim.Weapons[0].ID {
+		t.Fatalf("unexpected: %+v", v)
+	}
+
+	// A practice fight offers the way back.
+	if v := post("/fight", `{"fight":6,"adventurer":"pip","weapon":"hammer","offhand":"torch"}`, 200); v["canContinue"] != true || v["fightCount"] != 1.0 {
+		t.Fatalf("can't get back from a practice fight: %v", v["canContinue"])
+	}
+	if v := post("/fight", `{"continue":true}`, 200); v["seed"] != 42.0 || v["fightCount"] != 5.0 || v["canContinue"] != false {
+		t.Fatalf("went back to seed %v", v["seed"])
+	}
+
+	// So does a crash, which stops everything else.
+	s.session.Run.Fight.Satchel[0].ID = "nonsense"
+	s.session.Do(sim.Command{Kind: sim.TakeItem})
+	if v := post("/command", `{"end":true}`, 500); v["canContinue"] != true || !strings.Contains(v["error"].(string), "broke") {
+		t.Fatalf("after a crash, it says %v", v)
+	}
+	if v := post("/fight", `{"continue":true}`, 200); v["round"] != 1.0 || v["over"] != false {
+		t.Fatalf("went back to round %v", v["round"])
+	}
+
+	// A save that can't be read is kept, in case a newer game can read it.
+	path := filepath.Join(dir, "save.json")
+	if err := os.WriteFile(path, []byte("nonsense"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := open(); s.view().FightCount != 1 {
+		t.Error("want a practice fight")
+	}
+	if b, _ := os.ReadFile(path); string(b) != "nonsense" {
+		t.Error("the save was replaced")
 	}
 }
 

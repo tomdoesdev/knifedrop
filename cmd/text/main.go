@@ -106,7 +106,7 @@ func parse(line string, f *sim.Fight) (sim.Command, error) {
 			err := c.Target.UnmarshalText([]byte(words[2]))
 			return c, err
 		}
-		if n < 1 || n > len(f.Hand) || !f.Hand[n-1].Card().Targeted {
+		if n < 1 || n > len(f.Hand) || !f.Hand[n-1].Kind().Targeted {
 			return c, nil // no target needed, or Apply will explain what's wrong
 		}
 		if len(f.Enemies) > 1 {
@@ -130,7 +130,7 @@ func parse(line string, f *sim.Fight) (sim.Command, error) {
 
 func printFight(out io.Writer, f *sim.Fight) {
 	fmt.Fprintf(out, "\nRound %d   Health %d/%d   Block %d   Draw %d   Discard %d\n",
-		f.Round, f.Health, f.MaxHealth, f.Block, len(f.Draw), len(f.Discard))
+		f.Round, f.Health, f.MaxHealth(), f.Block, len(f.Draw), len(f.Discard))
 	full := min(f.Exertion, sim.BarSize)
 	fmt.Fprintf(out, "Exertion [%s%s] %d/%d", strings.Repeat("#", full), strings.Repeat(".", sim.BarSize-full), f.Exertion, sim.BarSize)
 	if f.Overexertion() > 0 {
@@ -144,12 +144,12 @@ func printFight(out io.Writer, f *sim.Fight) {
 		fmt.Fprintf(out, "  %s  %s, %d health. Next: %s\n", e.At, e.Name(), e.Health, f.Plan(e))
 	}
 	fmt.Fprintln(out)
-	for i, id := range f.Hand {
-		card := id.Card()
+	for i, held := range f.Hand {
+		card := held.Kind()
 		cost, warning := strconv.Itoa(card.Cost), ""
 		if card.Play == nil {
 			cost = "-"
-		} else if f.WouldOverexert(id, sim.Square{}) {
+		} else if f.WouldOverexert(held, sim.Square{}) {
 			warning = "  (overexerts you)"
 		}
 		fmt.Fprintf(out, "  %d  %-7s %s  %s%s\n", i+1, card.Name, cost, card.Text, warning)
@@ -162,10 +162,10 @@ func printPiles(out io.Writer, f *sim.Fight) {
 		names(f.Draw), names(f.Discard), names(f.Graveyard))
 }
 
-func names(pile []sim.CardID) string {
+func names(pile []sim.Card) string {
 	var ns []string
-	for _, id := range pile {
-		ns = append(ns, id.Card().Name)
+	for _, card := range pile {
+		ns = append(ns, card.Kind().Name)
 	}
 	slices.Sort(ns)
 	return strings.Join(ns, ", ")

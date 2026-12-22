@@ -18,13 +18,14 @@ func (f *Fight) Imagine(seed uint64) *Fight {
 
 // Copy is an exact copy, except for what future shuffles will do.
 func (f *Fight) Copy(seed uint64) *Fight {
-	c := *f
+	c, you := *f, *f.Person // your gear is shared, because nothing changes it during a fight
+	c.Person = &you
 	c.rng = rand.New(rand.NewPCG(seed, 0))
 	c.events = nil
 	c.Applied = maps.Clone(f.Applied)
 	c.Enemies, c.grants = slices.Clone(f.Enemies), slices.Clone(f.grants)
-	for _, pile := range []*[]CardID{&c.Satchel, &c.Bag, &c.Belt, &c.Baggage, &c.Dropped,
-		&c.Hand, &c.Draw, &c.Discard, &c.Graveyard, &c.beltDrops} {
+	for _, pile := range []*[]Card{&c.Satchel, &c.Bag, &c.Belt, &c.Baggage, &c.Dropped,
+		&c.Hand, &c.Draw, &c.Discard, &c.Graveyard} {
 		*pile = slices.Clone(*pile)
 	}
 	return &c

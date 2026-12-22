@@ -14,8 +14,9 @@ Everything here is a prototype choice, not a design decision. If a rule feels wr
 | Two adventurers, two weapons, two offhands | Growth, retiring, risen adventurers, techniques, spare gear |
 | Exertion, Overexertion, and Fatigue | Fleeing, surprise attacks, hidden plans |
 | The satchel, belt, item cards, Rummage, and dropping | Rearranging the belt, items with several charges |
-| Oil and bandages applied to gear | Sound, animation, saving |
+| Oil and bandages applied to gear | Sound, animation |
 | A simple attention bar | Attention levels, events, and bells |
+| Saving around fights | Saving anywhere else |
 
 ## Setup
 
@@ -72,17 +73,24 @@ The client sends a **command**. The simulation checks it, applies it, and return
 ```go
 type Square struct{ Col, Row int } // Row 0 is the front
 
-type CardID string
+type CardID string // which kind of card, such as "slash"
 
+// Card is one particular card. Its cost, name, and so on are in its CardKind.
 type Card struct {
-	ID    CardID
-	Name  string
-	Cost  int  // exertion
-	Loud  bool // adds attention when played
-	Reach bool // ignores enemies in the way
-	Slot  Slot // the gear it came from, so oil on a weapon changes its attacks
-	Play  func(f *Fight, target Square)
+	ID   CardID
+	Num  int  // no two are the same
+	Slot Slot // the gear it's on, so oil on a weapon changes its attacks
 }
+
+// Gear is one particular piece of gear, with its own cards.
+type Gear struct {
+	ID    string
+	Num   int
+	Slot  Slot
+	Cards []Card
+}
+
+type Subject int // 0 is you, and each enemy has its own number
 
 type Command struct {
 	Kind    CommandKind
@@ -95,6 +103,8 @@ type Command struct {
 
 type Event struct {
 	Kind   EventKind
+	Who    Subject // who it happened to, or who did it
+	Card   Card    // which card, if it's about one
 	Target Square
 	Amount int
 	Name   string
@@ -109,11 +119,12 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 
 **Rules for the code**
 
-- **Piles hold card IDs, not cards.** The definitions live in one table, so the state is plain data that's easy to print, compare, and save later.
+- **A thing isn't its definition.** Piles hold particular cards, each with a number, and the definitions live in one table. So the state is plain data that's easy to print, compare, and save, and one sword can change without changing every sword.
+- **You exist outside the fight.** `Person` is your health, Fatigue, attention, gear, pack, and lasting auras. A fight borrows your pack, and gives back what's left if you win.
 - **All randomness comes from one seeded source per fight:** `rand.New(rand.NewPCG(seed, 0))` from `math/rand/v2`. Never use the global random functions, and never let the order of a Go map affect the rules.
 - **Each fight's seed comes from the run's seed and the fight's number,** so a fight is the same however the last one went.
 - **Cards, gear, items, adventurers, and enemies are Lua files,** covered in [Content in Lua](content.md). They only change the fight through a few helpers, such as `damage`, `gainBlock`, `push`, and `drag`.
-- **Every fight you play is saved to a file** the headless runner can read, so any bug or great moment can be replayed or turned into a test.
+- **Every fight you play is recorded in a file** the headless runner can read, so any bug or great moment can be replayed or turned into a test.
 - **Sort a pile before shuffling it,** so the result depends on which cards are in it, not their order. Otherwise, playing one of two identical cards would change later draws.
 
 ## Exact rules
@@ -321,7 +332,8 @@ One plain web page, in the spirit of **Caves of Qud**: a dark background, monosp
 
 - **Hover over a card** to see its full cost and what it does to the exertion bar.
 - **Click a card, then an enemy,** to play it. Cards that don't need a target play straight away.
-- **Save every fight** in the same format as the headless runner.
+- **Record every fight** in the same format as the headless runner.
+- **Close it whenever you like.** Your run is [saved](tech.md#saving), and it's there when you come back.
 
 **How it works:** a small Go program serves the page to your own computer only. The page sends a command, and gets back what happened and how the fight stands now. **It never works out a rule itself,** so throwing it away later loses nothing. Use one HTML file with plain JavaScript, and no framework or build step.
 

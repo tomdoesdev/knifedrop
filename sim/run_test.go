@@ -11,7 +11,7 @@ import (
 func weakRun(n int) RunSetup {
 	who := Adventurers[n%len(Adventurers)]
 	s := RunSetup{
-		Adventurer: who.ID, Deck: Deck(Weapons[n/2%2], Offhands[n/4%2]), Satchel: StartingSatchel,
+		Adventurer: who.ID, Gear: Outfit(Weapons[n/2%2], Offhands[n/4%2]), Satchel: StartingSatchel,
 		Belt: who.Belt, Baggage: StartingRations, IdolAfter: 2, Health: StartingHealth, Attention: n % 60,
 	}
 	for _, e := range Encounters {
@@ -54,14 +54,14 @@ func TestRandomRuns(t *testing.T) {
 			}
 			// Only items you use up and rations you eat ever leave your pack.
 			for _, id := range a.Fight.Graveyard[min(len(graveyard), len(a.Fight.Graveyard)):] {
-				if id.Card().Item() {
+				if id.Kind().Item() {
 					carried--
 				}
 			}
 			if c.Kind == EatToHeal || c.Kind == EatForFatigue {
 				carried--
 			}
-			if got := len(a.Satchel) + len(a.Belt) + len(a.Baggage); a.Between() && got != carried {
+			if got := len(a.Pack) + len(a.Belt) + len(a.Baggage); a.Between() && got != carried {
 				t.Fatalf("seed %d, after fight %d: carrying %d things, want %d", seed, a.Number, got, carried)
 			}
 			if a.Health > a.MaxHealth() || a.Health < 0 || a.Fatigue < 0 || a.Fatigue > deadlyFatigue {
@@ -82,7 +82,7 @@ func TestRandomRuns(t *testing.T) {
 
 // How you play one fight mustn't change the shuffles in the next.
 func TestFightsDontDependOnTheLastOne(t *testing.T) {
-	var hands [][]CardID
+	var hands [][]Card
 	for wait := range 3 {
 		r, _ := NewRun(7, RunSetup{Health: StartingHealth, Deck: StartingDeck,
 			Fights: [][]Enemy{Encounters[0].Enemies, Encounters[1].Enemies}})
@@ -109,6 +109,23 @@ func TestFightsDontDependOnTheLastOne(t *testing.T) {
 	}
 	if !slices.Equal(hands[0], hands[1]) || !slices.Equal(hands[1], hands[2]) {
 		t.Errorf("the second fight started differently: %v", hands)
+	}
+}
+
+// Once a fight gives your things back, they mustn't be counted there as well.
+func TestWeightAfterTheLastFight(t *testing.T) {
+	r, _ := NewRun(1, RunSetup{Health: 50, Deck: StartingDeck, Belt: []CardID{"hook"}, Baggage: []CardID{Idol}, Fights: [][]Enemy{Encounters[0].Enemies}})
+	before := r.Weight()
+	mustApply(t, r.Fight, Command{Kind: UseBelt, Target: Square{0, 2}})
+	for i := range r.Fight.Enemies {
+		r.Fight.Enemies[i].Health = 1
+	}
+	for len(r.Fight.Enemies) > 0 {
+		r.Fight.damage(r.Fight.Enemies[0].At, 1)
+	}
+	r.Fight.settle()
+	if r.catchUp(); r.Outcome != Won || r.Weight() != before {
+		t.Errorf("%s, carrying %d, want %d", r.Outcome, r.Weight(), before)
 	}
 }
 

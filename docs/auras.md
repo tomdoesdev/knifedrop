@@ -29,7 +29,7 @@ How to write them is in [Content in Lua](content.md#auras).
 - **Using one up can leave another.** With two sources of Off balance, the first hit uses one, and the enemy is still off balance for the second.
 - **The same source again** adds to its own grant, up to the limit, and starts its time again.
 - **When only some get used up,** the one that would have run out first goes first.
-- **They end with the fight.** Anything longer, such as Fatigue, is a fact about your run. See [Outside fights](#outside-fights) for what's next.
+- **They end with the fight,** unless they say otherwise. See [Outside fights](#outside-fights).
 
 ### How they end
 
@@ -40,8 +40,10 @@ How to write them is in [Content in Lua](content.md#auras).
 | Whoever gave it dies | Inspired, from the Drummer |
 | You stop carrying what gave it | A gem you drop |
 | Something cures it | Water, for anything burning |
+| You rest | Hexed, from the Gravedigger |
+| The run ends | Nothing yet |
 
-An aura that never ends any other way lasts the whole fight.
+An aura that never ends any other way lasts the whole fight. **Only the last two outlast a fight,** and only on you.
 
 ### When things can react
 
@@ -93,6 +95,8 @@ All of these are **[Example]**, in `sim/content/auras.lua` and `sim/content/effe
 | Inspired | Hits for 2 more, then off balance if the Drummer dies | The Drummer, while it lives | Who should you kill first? |
 | Soaked | Puts out fire, and can't burn, for 2 turns | A flask of water | Auras that affect each other |
 | Fused | 12 damage when 2 turns are up | A fused bomb | Something that happens at the end |
+| Hexed | You take 1 more from each hit, until you rest | The Gravedigger | Something you carry into the next fight |
+| Clear-eyed | The same marker as True sight, until you rest | A draught of sight | Two ways to have the same effect |
 | True sight | A marker for seeing through illusions | A Seer's gem, while you carry it | Something true because of what's in your pack |
 
 ## Outside fights
@@ -104,7 +108,7 @@ All of these are **[Example]**, in `sim/content/auras.lua` and `sim/content/effe
 - **Shrines and curses:** a blessing or a curse that lasts for a floor.
 - **Light, stealth, and noise:** a torch that lets you see traps, or boots that make you quieter.
 
-**What's built:** items can give an aura while you carry them, and scripts and rules can both look for an effect. **What isn't:** there's no dungeon in the prototype, so nothing outside a fight looks yet, and every aura still ends with its fight. When there's a dungeon, it needs auras that belong to the run, and time that isn't counted in turns, such as "until you rest".
+**What's built:** auras belong to you, not the fight. `run.Has("true_sight")` gives the right answer during a fight, between fights, and after quitting and coming back. It doesn't matter if it came from a gem in your pack or a draught you drank two fights ago. **What isn't:** there's no dungeon in the prototype, so nothing outside a fight looks yet.
 
 ## What isn't an aura
 

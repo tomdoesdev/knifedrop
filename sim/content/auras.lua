@@ -14,6 +14,10 @@ aura { id = "off_balance", name = "Off balance", spent_by = "hit",       effects
 aura { id = "fused",      name = "Fused",      lasts = 2, effects = { explosive = 12 } }
 aura { id = "true_sight", name = "True sight", effects = { true_sight = true } }
 
+-- These outlast the fight, so the dungeon can ask about them too.
+aura { id = "clear_eyed", name = "Clear-eyed", ends = "rest", effects = { true_sight = true } }
+aura { id = "hexed",      name = "Hexed",      ends = "rest", effects = { exposed = 1 } }
+
 aura {
   id = "soaked", name = "Soaked", lasts = 2, effects = { wet = true },
   text = "puts out fire",

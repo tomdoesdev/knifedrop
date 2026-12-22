@@ -40,8 +40,17 @@ func TestContentMistakes(t *testing.T) {
 		{"reaching for nothing", card(`cost = 1, block = 1, long_reach = true`), "long_reach needs something to aim at"},
 		{"text that could be wrong", card(`cost = 1, damage = 6, text = "7 damage"`), "doesn't need text"},
 		{"a script without text", card(`cost = 1, play = function() end`), "needs text"},
-		{"negative without text", card(`negative = true`), "needs text"},
-		{"playing a negative card", card(`negative = true, text = "bad", damage = 1`), "damage isn't something"},
+		{"negative without text", card(`clear = { cards = 1 }`), "needs text"},
+		{"playing a negative card", card(`clear = { cards = 1 }, text = "bad", damage = 1`), "damage isn't something"},
+		{"clearing for free", card(`clear = {}, text = "bad"`), "clear needs either cards or attacks"},
+		{"two ways to clear", card(`clear = { cards = 1, attacks = 1 }, text = "bad"`), "clear needs either cards or attacks"},
+		{"spelling in clear", card(`clear = { card = 1 }, text = "bad"`), "card isn't something this can have"},
+		{"stuck but playable", card(`cost = 1, damage = 1, stuck = true`), "stuck isn't something"},
+		{"outlasting nothing", hurts + `aura { id = "b", name = "B", ends = "dawn", text = "?", on_turn = "damage" }`, "ends should be"},
+		{"outlasting a fight for a turn", `aura { id = "b", name = "B", ends = "rest", lasts = 1, text = "?", on_turn = "damage" }`, "can't also use lasts or held"},
+		{"outlasting a fight while held", `aura { id = "b", name = "B", ends = "run", held = true, text = "?", on_turn = "damage" }`, "can't also use lasts or held"},
+		{"reacting outside a fight", `aura { id = "b", name = "B", ends = "rest", text = "?", after_removed = "damage" }`, "can end outside a fight"},
+		{"carrying something that lasts", `aura { id = "a", name = "A", ends = "rest", text = "?", on_turn = "damage" }` + item(`baggage = true, while_carried = "a"`), "can't end any other way"},
 		{"two of a card", card(`cost = 1, damage = 1`) + item(`heal = 1`), "there are two of these"},
 		{"two of a piece of gear", onGear + onGear, "there are two of these"},
 		{"a card on no gear", `card { id = "x", name = "X", cost = 1, damage = 1 }`, `card "x" isn't on any gear`},
@@ -59,7 +68,13 @@ func TestContentMistakes(t *testing.T) {
 		{"an enemy with no plan", enemy(``), "needs plan"},
 		{"a step that does nothing", enemy(`plan = { { damage = 1 }, { front = true } }`), "enemy \"x\", step 2: needs either damage or prepare"},
 		{"a step that does both", enemy(`plan = { { damage = 1, prepare = "waits" } }`), "needs either damage or prepare"},
-		{"a harmless daze", enemy(`plan = { { prepare = "waits", daze = true } }`), "daze and retreat need damage"},
+		{"a harmless daze", enemy(`plan = { { prepare = "waits", card = "x" } }`), "card and retreat need damage"},
+		{"giving you a missing card", enemy(`plan = { { damage = 1 }, { damage = 1, card = "rock" } }`), `enemy "x", step 2: there's no negative card called "rock"`},
+		{"giving you a useful card", item(`heal = 1`) + ` enemy { id = "y", name = "Y", health = 1, plan = { { damage = 1, card = "x" } } }`, `no negative card called "x"`},
+		{"a move's script without text", enemy(`plan = { { damage = 1, act = function() end } }`), "step 1: needs text"},
+		{"a move's text without a script", enemy(`plan = { { damage = 1, text = "?" } }`), "doesn't need text"},
+		{"stacks of nothing in a step", enemy(`plan = { { damage = 1, stacks = 2 } }`), "stacks needs an aura"},
+		{"a move that remembers", "local n = 0" + enemy(`plan = { { damage = 1 }, { damage = 1, text = "?", act = function() n = n + 1 end } }`), "can't change a variable"},
 		{"spelling in a step", enemy(`plan = { { damage = 1, frnt = true } }`), "step 1: frnt isn't something this can have"},
 		{"steps without tables", enemy(`plan = { 5 }`), "plan should be a list of tables"},
 		{"choosing without names", enemy(`plan = { { damage = 1 } }, choose = function() end`), "needs a name, so choose can pick it"},
@@ -87,7 +102,7 @@ func TestContentMistakes(t *testing.T) {
 		{"aura text that could be wrong", helpless + `aura { id = "a", name = "A", text = "?", effects = { helpless = true } }`, "doesn't need text"},
 		{"used up by nothing", helpless + `aura { id = "a", name = "A", spent_by = "magic", effects = { helpless = true } }`, "spent_by should be"},
 		{"never losing a turn", hurts + `aura { id = "b", name = "B", spent_by = "lost_turn", text = "?", on_turn = "damage" }`, "never loses a turn"},
-		{"carrying something that runs out", `aura { id = "a", name = "A", lasts = 2, text = "?", on_turn = "damage" }` + item(`baggage = true, while_carried = "a"`), "can't run out or be used up"},
+		{"carrying something that runs out", `aura { id = "a", name = "A", lasts = 2, text = "?", on_turn = "damage" }` + item(`baggage = true, while_carried = "a"`), "can't end any other way"},
 		{"carrying a missing aura", item(`baggage = true, while_carried = "a"`), `there's no aura called "a"`},
 		{"carrying lost turns", helpless + stunned + item(`baggage = true, while_carried = "a"`), "a only works on enemies"},
 		{"a missing aura", item(`heal = 1, aura = "a"`), `there's no aura called "a"`},
@@ -95,6 +110,7 @@ func TestContentMistakes(t *testing.T) {
 		{"stacks of nothing", item(`heal = 1, stacks = 2`), "stacks needs an aura"},
 		{"costing you a turn", helpless + stunned + item(`aura = "a"`), "a only works on enemies"},
 		{"an enemy costing you a turn", helpless + stunned + enemy(`plan = { { damage = 1, aura = "a" } }`), "a only works on enemies"},
+		{"a file that never ends", "while true do end", "this script never ends"},
 		{"changing math", "math.floor = 1", "a script can't set math.floor"},
 		{"counting", "local n = 0" + item(`text = "?", play = function(game) n = n + 1 end`), "can't change a variable from outside it"},
 		{"counting in a helper", "local n = 0 local function count() n = n + 1 end" + item(`text = "?", play = function(game) count() end`), "can't change a variable"},
@@ -157,7 +173,11 @@ func TestScriptActions(t *testing.T) {
 		`game:grant(target, "burning") game:heal(game:spend(target, "burning", 5))`:                                                                                                  func(f *Fight) bool { return f.Health == 21 && len(f.grants) == 0 },
 		`game:damage(target, 99) game:grant(target, "burning") game:heal(game:stacks(target, "burning") + game:spend(target, "burning"))`:                                            func(f *Fight) bool { return f.Health == 20 && len(f.grants) == 0 },
 		`game:grant(target, "immolated") if game:has(target, "burning") then game:heal(1) end game:cure(target, "burning") if not game:has(target, "burning") then game:heal(1) end`: func(f *Fight) bool { return f.Health == 22 && len(f.grants) == 0 },
-		`game:draw(3)`: func(f *Fight) bool { return len(f.Hand) == 8 },
+		`game:mend(game.you, 3)`:                       func(f *Fight) bool { return f.Health == 23 },
+		`game:damage(target, 5) game:mend(target, 3)`:  func(f *Fight) bool { return skeleton(f).Health == 16 },
+		`game:damage(target, 5) game:mend(target, 30)`: func(f *Fight) bool { return skeleton(f).Health == 18 },
+		`game:add_card("fumble")`:                      func(f *Fight) bool { return len(f.Discard) == 1 && f.Discard[0].ID == "fumble" },
+		`game:draw(3)`:                                 func(f *Fight) bool { return len(f.Hand) == 8 },
 	} {
 		if f, failed := useScript(t, script); failed != nil || !works(f) {
 			t.Errorf("%s didn't work: %v", script, failed)
@@ -167,24 +187,44 @@ func TestScriptActions(t *testing.T) {
 
 func TestScriptMistakesStopTheGame(t *testing.T) {
 	for script, want := range map[string]string{
-		`game:damage(3)`:                "bad argument",
-		`game:damage(target)`:           "bad argument",
-		`game:heal(-3)`:                 "whole number, 0 or more",
-		`game:heal(0.5)`:                "whole number, 0 or more",
-		`game:heal(thre)`:               `there's nothing called "thre"`,
-		`game.heal(3)`:                  "bad argument",
-		`game:grant(target, "brning")`:  `there's no aura called "brning"`,
-		`game:grant(3, "burning")`:      "bad argument",
-		`game:has(target, "immolated")`: `there's no effect called "immolated"`,
-		`game:hurt(target, 3)`:          "only an aura can use hurt",
-		`game:win()`:                    `game has nothing called "win" here`,
-		`game.health = 100`:             "a script can't set game.health",
-		`item { id = "y" }`:             "a script can't define anything new",
-		`total = 1`:                     "needs to be local",
+		`game:damage(3)`:                 "bad argument",
+		`game:damage(target)`:            "bad argument",
+		`game:heal(-3)`:                  "whole number, 0 or more",
+		`game:heal(0.5)`:                 "whole number, 0 or more",
+		`game:heal(thre)`:                `there's nothing called "thre"`,
+		`game.heal(3)`:                   "bad argument",
+		`game:grant(target, "brning")`:   `there's no aura called "brning"`,
+		`game:grant(3, "burning")`:       "bad argument",
+		`game:has(target, "immolated")`:  `there's no effect called "immolated"`,
+		`game:hurt(target, 3)`:           "only an aura can use hurt",
+		`game:add_card("slash")`:         `there's no negative card called "slash"`,
+		`game:summon("bat")`:             `there's no enemy called "bat"`,
+		`game:summon("skeleton")`:        "only an enemy's act can summon anyone",
+		`game:win()`:                     `game has nothing called "win" here`,
+		`game.health = 100`:              "a script can't set game.health",
+		`item { id = "y" }`:              "a script can't define anything new",
+		`total = 1`:                      "needs to be local",
+		`while true do end`:              "this script never ends",
+		`while true do game:draw(0) end`: "this script never ends",
 	} {
 		if _, failed := useScript(t, script); failed == nil || !strings.Contains(failed.(string), want) || !strings.HasPrefix(failed.(string), "item x.play: ") {
 			t.Errorf("%s: got %v, want it to mention %s", script, failed, want)
 		}
+	}
+}
+
+// The limit is for one script, not for all of them together.
+func TestLongScripts(t *testing.T) {
+	lib, err := loadText(`item { id = "x", name = "X", text = "?", play = function(game) for i = 1, 20000 do game:heal(0) end game:heal(1) end }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 20, MaxHealth: 50, Enemies: []Enemy{NewEnemy("ogre", Square{0, 0})}})
+	for range 5 {
+		lib.cards["x"].Play(f, Square{})
+	}
+	if f.Health != 25 {
+		t.Errorf("health %d, want 25", f.Health)
 	}
 }
 
@@ -330,5 +370,132 @@ func TestAuraText(t *testing.T) {
 		if got := lib.cards[id].Text; got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
+	}
+}
+
+// withEnemy adds a made-up enemy until the test ends.
+func withEnemy(t *testing.T, text string) EnemyID {
+	t.Helper()
+	lib, err := loadText(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, kind := range lib.enemies {
+		enemyKinds[id] = kind
+		t.Cleanup(func() { delete(enemyKinds, id) })
+		return id
+	}
+	t.Fatal("there's no enemy in that")
+	return ""
+}
+
+// Each step's script has to be its own, and know how much damage got through.
+func TestMovesWithScripts(t *testing.T) {
+	id := withEnemy(t, `enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = {
+		{ damage = 10, text = "one", act = function(game, me, through) game:mend(me, through) end },
+		{ prepare = "waits", text = "two", act = function(game, me, through) game:mend(me, 20 + through) end },
+		{ damage = 1, retreat = true, text = "three", act = function(game, me) if me.in_front then game:mend(me, 1) end end } } }`)
+	f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 50, MaxHealth: 50, Enemies: []Enemy{NewEnemy(id, Square{0, 0})}})
+	f.Enemies[0].Health = 1
+	for turn, want := range []struct {
+		plan   string
+		block  int
+		health int
+	}{{"hits for 10, one", 4, 7}, {"waits: two", 0, 27}, {"hits for 1, three, then slips back", 0, 28}} {
+		if got := f.Plan(f.Enemies[0]); got != want.plan {
+			t.Errorf("turn %d: the plan is %q, want %q", turn+1, got, want.plan)
+		}
+		f.Block = want.block
+		mustApply(t, f, Command{Kind: EndTurn})
+		if got := f.Enemies[0].Health; got != want.health {
+			t.Errorf("turn %d: it has %d health, want %d", turn+1, got, want.health)
+		}
+	}
+	if f.Enemies[0].At.Row != 2 {
+		t.Error("it should slip back after its script")
+	}
+}
+
+// When a fight is set up by hand, its enemies have to judge what you set up.
+func TestRethinking(t *testing.T) {
+	id := withEnemy(t, `enemy { id = "x", name = "X", health = 9, plan = { { name = "calm", damage = 1 }, { name = "cruel", damage = 2 } },
+		choose = function(game) if game.overexertion > 0 then return "cruel" end return "calm" end }`)
+	first, fixed := NewEnemy(id, Square{0, 0}), NewEnemy(id, Square{1, 0})
+	if err := fixed.SetStep(1); err != nil {
+		t.Fatal(err)
+	}
+	f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 50, MaxHealth: 50, Enemies: []Enemy{first, fixed}})
+	f.SetAura(You, Overexertion, 1)
+	if f.Rethink(); f.Enemies[0].step != 1 || f.Enemies[1].step != 0 {
+		t.Errorf("they chose steps %d and %d, want the first to think again and the other to do as it was told", f.Enemies[0].step+1, f.Enemies[1].step+1)
+	}
+}
+
+func TestMovesWithStacks(t *testing.T) {
+	withAuras(t, `aura { id = "sore", name = "Sore", max_stacks = 5, text = "?", on_applied = function() end }`)
+	lib, err := loadText(`aura { id = "sore", name = "Sore", max_stacks = 5, text = "?", on_applied = function() end }
+		enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = { { damage = 1, aura = "sore", stacks = 3 }, { prepare = "yells", aura = "sore", stacks = 2 } } }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	enemyKinds["x"] = lib.enemies["x"]
+	defer delete(enemyKinds, "x")
+	f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 50, MaxHealth: 50, Enemies: []Enemy{NewEnemy("x", Square{0, 0}), NewEnemy("ogre", Square{1, 0})}})
+	for _, want := range []string{"hits for 1 + 3 Sore", "yells: others are 2 sore"} {
+		if got := f.Plan(f.Enemies[0]); got != want {
+			t.Errorf("the plan is %q, want %q", got, want)
+		}
+		mustApply(t, f, Command{Kind: EndTurn})
+	}
+	if yours, others := f.Stacks(You, "sore"), f.Stacks(f.Enemies[1].num, "sore"); yours != 3 || others != 2 {
+		t.Errorf("you have %d and the other enemy has %d, want 3 and 2", yours, others)
+	}
+}
+
+// Numbers are never used twice, even once someone has died.
+func TestNewcomersGetNewNumbers(t *testing.T) {
+	f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 50, MaxHealth: 50, Enemies: []Enemy{NewEnemy("ogre", Square{0, 0}), NewEnemy("ogre", Square{1, 0})}})
+	f.kill(0)
+	if f.summon("skeleton"); f.Enemies[0].num != 2 || f.Enemies[1].num != 3 {
+		t.Errorf("they're numbers %d and %d, want 2 and 3", f.Enemies[0].num, f.Enemies[1].num)
+	}
+}
+
+func TestSummoning(t *testing.T) {
+	id := withEnemy(t, `enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = {
+		{ prepare = "calls", text = "?", act = function(game, me) if not game:summon("stalker") then game:mend(me, 5) end end } } }`)
+	f, _ := NewFight(1, Setup{Deck: StartingDeck, Health: 50, MaxHealth: 50, Enemies: []Enemy{NewEnemy(id, Square{0, 0})}})
+	f.Enemies[0].Health = 1
+	seen := map[Subject]bool{1: true}
+	for turn := range 8 {
+		f.Health = 50
+		health := f.Health
+		for _, e := range mustApply(t, f, Command{Kind: EndTurn}) {
+			if e.Kind == EnemyJoined {
+				if seen[e.Who] {
+					t.Errorf("two enemies are number %d", e.Who)
+				}
+				seen[e.Who] = true
+			}
+		}
+		if len(f.Enemies) != turn+2 {
+			t.Fatalf("turn %d: %d enemies, want one more each turn", turn+1, len(f.Enemies))
+		}
+		if turn == 0 && f.Health != health {
+			t.Error("the newcomer acted before you saw its plan")
+		}
+		for _, e := range f.Enemies {
+			if e.unsure {
+				t.Errorf("turn %d: number %d hasn't chosen what to do", turn+1, e.num)
+			}
+		}
+	}
+	f.Health = 50
+	if mustApply(t, f, Command{Kind: EndTurn}); len(f.Enemies) != 9 {
+		t.Errorf("%d enemies, want it to stop when the grid is full", len(f.Enemies))
+	}
+	i := f.enemyNumbered(1)
+	if f.Enemies[i].Health != 6 {
+		t.Errorf("it has %d health, want it to have been told there was no room", f.Enemies[i].Health)
 	}
 }

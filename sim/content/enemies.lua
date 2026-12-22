@@ -5,7 +5,7 @@ enemy {
   plan = {
     { damage = 8, front = true },
     { damage = 8, front = true },
-    { damage = 5, front = true, daze = true },
+    { damage = 5, front = true, card = "daze" },
   },
 }
 
@@ -31,7 +31,7 @@ enemy {
   },
 }
 
--- These two aren't in any of the five fights yet.
+-- The rest aren't in any of the five fights yet.
 
 -- Every other enemy hits harder, for as long as this one lives.
 enemy {
@@ -53,4 +53,22 @@ enemy {
     if game.winded then return "pounce" end
     return "circle"
   end,
+}
+
+-- Leave this one alone and there's always another Skeleton.
+enemy {
+  id = "gravedigger", name = "Gravedigger", health = 16, fixed_start = true,
+  plan = {
+    { prepare = "digs up a grave", text = "a Skeleton joins", act = function(game) game:summon("skeleton") end },
+    { damage = 5, aura = "hexed" },
+  },
+}
+
+-- Block it, or it undoes your work.
+enemy {
+  id = "ghoul", name = "Ghoul", health = 22, fixed_start = true,
+  plan = {
+    { damage = 7, front = true, text = "heals for what gets through", act = function(game, me, through) game:mend(me, through) end },
+    { damage = 4, front = true, card = "fumble" },
+  },
 }

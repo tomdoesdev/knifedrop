@@ -75,27 +75,27 @@ func TestForecasts(t *testing.T) {
 		for f.Outcome == Ongoing {
 			legal := f.Legal()
 			c := legal[rng.IntN(len(legal))]
-			var id CardID
+			var card Card
 			switch c.Kind {
 			case PlayCard:
-				id = f.Hand[c.Index]
+				card = f.Hand[c.Index]
 			case UseBelt:
-				id = f.Belt[c.Index]
+				card = f.Belt[c.Index]
 			}
 			total, round, before := 0, f.Round, health(f)
-			if id != "" {
+			if card.ID != "" {
 				was := f.Copy(0)
-				for _, n := range f.Forecast(id, c.Target) {
+				for _, n := range f.Forecast(card, c.Target) {
 					total += n
 				}
 				if now := f.Copy(0); !reflect.DeepEqual(was, now) {
-					t.Fatalf("seed %d: forecasting %s changed the fight", seed, id)
+					t.Fatalf("seed %d: forecasting %s changed the fight", seed, card)
 				}
 			}
 			if _, err := f.Apply(c); err != nil {
 				t.Fatal(err)
 			}
-			if id == "" || f.Round != round {
+			if card.ID == "" || f.Round != round {
 				continue // or fires and enemies have had their turn too
 			}
 			checked++
@@ -103,7 +103,7 @@ func TestForecasts(t *testing.T) {
 				changed++
 			}
 			if lost := before - health(f); lost != total {
-				t.Fatalf("seed %d: %s took %d health, but the forecast was %d", seed, id, lost, total)
+				t.Fatalf("seed %d: %s took %d health, but the forecast was %d", seed, card, lost, total)
 			}
 		}
 	}
@@ -113,14 +113,14 @@ func TestForecasts(t *testing.T) {
 
 	f, _ := ogreFight()
 	f.Exertion = 9
-	if got := f.Forecast("bash", Square{0, 0})[Square{0, 0}]; got != 9 {
+	if got := f.Forecast(made("bash")[0], Square{0, 0})[Square{0, 0}]; got != 9 {
 		t.Errorf("overexerting with Bash forecasts %d, want 3, then 3 and 3 more for being off balance", got)
 	}
 }
 
 func TestCardsGiveAurasInTheirOwnName(t *testing.T) {
 	f, ogre := ogreFight()
-	f.Hand = []CardID{"bash"}
+	f.Hand = made("bash")
 	if _, err := f.Apply(Command{Kind: PlayCard, Target: Square{0, 0}}); err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +134,7 @@ func TestInspiringYou(t *testing.T) {
 	f, _ := ogreFight()
 	f.SetAura(You, "inspired", 1)
 	at := Square{0, 0}
-	if slash, knife := f.Forecast("slash", at)[at], f.Forecast("knife", at)[at]; slash != 8 || knife != 6 {
+	if slash, knife := f.Forecast(made("slash")[0], at)[at], f.Forecast(made("knife")[0], at)[at]; slash != 8 || knife != 6 {
 		t.Errorf("slash does %d and a knife %d, want 8 and 6, because items aren't your attacks", slash, knife)
 	}
 }
@@ -171,7 +171,7 @@ func TestWhenHooksHappen(t *testing.T) {
 		after_removed = function(game, who, aura) if game:stacks(who, "x") == 0 and aura.stacks > 0 then game:heal(1000) end end }
 		aura { id = "x", name = "X", lasts = 2, max_stacks = 3, effects = { noted = 5 } }`)
 	f, ogre := ogreFight()
-	f.Health, f.MaxHealth = 1, 100000
+	f.Health, f.Toughness = 1, 100000
 	healed := func(what string, want int) {
 		t.Helper()
 		if f.Health-1 != want {
@@ -280,7 +280,7 @@ func TestAurasEndingTheFight(t *testing.T) {
 		aura { id = "x", name = "X", effects = { doomed = 99 } }`)
 	for who, want := range map[Subject]Outcome{You: Lost, 1: Won} {
 		f, _ := ogreFight()
-		f.Hand = []CardID{"focus"}
+		f.Hand = made("focus")
 		c := cards["focus"]
 		was := c
 		c.Play = func(f *Fight, _ Square) { f.giveAura(who, "x", 1) }

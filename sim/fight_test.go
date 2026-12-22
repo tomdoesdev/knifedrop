@@ -5,6 +5,7 @@ import (
 	"math/rand/v2"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -13,6 +14,9 @@ func skeletonFight(seed uint64) *Fight {
 		Enemies: []Enemy{NewEnemy("skeleton", Square{})}})
 	return f
 }
+
+// made is some cards that aren't part of a fight yet.
+func made(ids ...CardID) []Card { return (&Person{Made: 1000}).newCards(ids) }
 
 func mustApply(t *testing.T, f *Fight, c Command) []Event {
 	t.Helper()
@@ -29,13 +33,23 @@ func TestRandomFights(t *testing.T) {
 	for seed := range uint64(500) {
 		choose := rand.New(rand.NewPCG(seed, 1))
 		n := int(seed)
-		deck := Deck(Weapons[n%2], Offhands[n/2%2])
-		setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Deck: deck,
+		gear := Outfit(Weapons[n%2], Offhands[n/2%2])
+		setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Gear: gear,
 			Satchel: StartingSatchel, Belt: Adventurers[0].Belt, Baggage: append([]CardID{Idol}, StartingRations...),
 			Enemies: Encounters[n/4%len(Encounters)].Enemies}
 		a, _ := NewFight(seed, setup)
 		b, _ := NewFight(seed, setup)
-		want := slices.Sorted(slices.Values(slices.Concat(deck, setup.Satchel, setup.Belt, setup.Baggage)))
+		everything := func(f *Fight) []Card {
+			all := slices.Concat(f.Hand, f.Draw, f.Discard, f.Graveyard, f.Satchel, f.Bag, f.Belt, f.Baggage, f.Dropped)
+			slices.SortFunc(all, func(a, b Card) int { return a.Num - b.Num })
+			return all
+		}
+		want := everything(a)
+		for i := 1; i < len(want); i++ {
+			if want[i].Num == want[i-1].Num {
+				t.Fatalf("seed %d: %v and %v have the same number", seed, want[i-1], want[i])
+			}
+		}
 		for range 1000 {
 			if a.Outcome != Ongoing {
 				break
@@ -56,21 +70,19 @@ func TestRandomFights(t *testing.T) {
 				}
 				taken[e.At] = true
 			}
-			if a.Exertion < a.Blocked || a.Blocked < 0 || a.Health > a.MaxHealth || len(a.Satchel) > satchelSize {
+			if a.Exertion < a.Blocked || a.Blocked < 0 || a.Health > a.MaxHealth() || len(a.Satchel) > satchelSize {
 				t.Fatalf("seed %d: impossible numbers: %+v", seed, a)
 			}
-			// Cards never vanish or multiply.
+			// Cards never vanish, multiply, or turn into each other.
 			for _, e := range events {
 				if e.Kind == EnemyPushed {
 					pushed++
 				}
 				if e.Kind == CardAdded {
-					want = append(want, Daze)
-					slices.Sort(want)
+					want = append(want, e.Card) // which has the highest number so far
 				}
 			}
-			if got := slices.Sorted(slices.Values(slices.Concat(a.Hand, a.Draw, a.Discard, a.Graveyard,
-				a.Satchel, a.Bag, a.Belt, a.Baggage, a.Dropped))); !slices.Equal(got, want) {
+			if got := everything(a); !slices.Equal(got, want) {
 				t.Fatalf("seed %d: cards are %v, want %v", seed, got, want)
 			}
 		}
@@ -86,9 +98,45 @@ func TestRandomFights(t *testing.T) {
 	}
 }
 
+// Any negative card has to cost what it says, not just the ones we have now.
+func TestClearingCosts(t *testing.T) {
+	lib, err := loadText(`card { id = "curse", name = "Curse", clear = { cards = 2 }, text = "?" }
+		card { id = "chain", name = "Chain", clear = { attacks = 4 }, stuck = true, text = "?" }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, c := range lib.cards {
+		cards[id] = c
+		defer delete(cards, id)
+	}
+	for _, tc := range []struct {
+		card    CardID
+		discard []int
+		want    string
+	}{
+		{"curse", nil, "clearing a Curse means discarding 2 other cards"},
+		{"curse", []int{1}, "discarding 2 other cards"},
+		{"curse", []int{1, 3}, ""},
+		{"chain", nil, "clearing a Chain means discarding attack cards costing 4 or more"},
+		{"chain", []int{1}, "costing 4 or more"},
+		{"chain", []int{1, 3}, "discarding attack cards"},
+		{"chain", []int{1, 2}, ""},
+	} {
+		f := skeletonFight(1)
+		f.Hand = made(tc.card, "slash", "slash", "brace")
+		err := f.Check(Command{Kind: ClearCard, Discard: tc.discard})
+		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+			t.Errorf("clearing %s with %v: got %v, want %q", tc.card, tc.discard, err, tc.want)
+		}
+		if mustApply(t, f, Command{Kind: EndTurn}); f.Hand[0].ID == "chain" != (tc.card == "chain") {
+			t.Errorf("after ending your turn with %s, you hold %v", tc.card, f.Hand)
+		}
+	}
+}
+
 func TestIllegalCommandsChangeNothing(t *testing.T) {
 	f := skeletonFight(1)
-	f.Hand = []CardID{"slash", Fumble}
+	f.Hand = made("slash", "fumble")
 	won := skeletonFight(1)
 	won.Outcome = Won
 	for _, tc := range []struct {
@@ -109,7 +157,8 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 		{"dropping what you don't have", f, Command{Kind: DropItem, Item: Idol}, ErrNoItem},
 		{"fight over", won, Command{Kind: EndTurn}, ErrFightOver},
 	} {
-		before := *tc.f
+		before, you := *tc.f, *tc.f.Person
+		before.Person = &you
 		before.Hand = slices.Clone(tc.f.Hand)
 		before.Enemies = slices.Clone(tc.f.Enemies)
 		events, err := tc.f.Apply(tc.c)
@@ -127,10 +176,11 @@ func TestItemsCostNoExertion(t *testing.T) {
 	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck, Enemies: Encounters[0].Enemies})
 	f.Exertion = BarSize - 1
 	archer := Square{0, 2}
-	if got := f.Cost("knife", archer); got != 0 || f.WouldOverexert("knife", archer) {
+	knife, slash := made("knife")[0], made("slash")[0]
+	if got := f.Cost(knife, archer); got != 0 || f.WouldOverexert(knife, archer) {
 		t.Errorf("a knife past a Skeleton costs %d", got)
 	}
-	if got := f.Cost("slash", archer); got != 3 {
+	if got := f.Cost(slash, archer); got != 3 {
 		t.Errorf("a Slash past a Skeleton costs %d, want 3", got)
 	}
 }

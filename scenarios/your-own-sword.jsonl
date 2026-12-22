@@ -1,0 +1,6 @@
+{"note": "Cards belong to one piece of gear, so your sword can have a technique that no other rusty sword does."}
+{"run": {"seed": 1, "gear": [{"id": "rusty_sword", "cards": ["crush", "crush", "crush", "crush", "crush"]}], "satchel": ["oil"], "fights": [[{"id": "skeleton", "at": "a1", "step": 1}]]}, "expect": {"hand": ["crush", "crush", "crush", "crush", "crush"], "draw": []}}
+{"take": "oil"}
+{"end": true, "expect": {"hand": ["oil", "crush", "crush", "crush", "crush"]}}
+{"play": "oil"}
+{"play": "crush", "expect": {"enemies": [{"at": "a1", "health": 8}]}}

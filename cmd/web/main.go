@@ -42,7 +42,7 @@ func main() {
 		log.Fatal(err)
 	}
 	s := &server{dir: "runs"}
-	if err := s.start(*seed, headless.Choice{Adventurer: sim.Adventurers[0].ID, Weapon: sim.Weapons[0].ID, Offhand: sim.Offhands[0].ID}); err != nil {
+	if err := s.open(*seed); err != nil {
 		log.Fatal(err)
 	}
 	fmt.Printf("Open http://localhost:%d to play. Press Ctrl+C to stop.\n", *port)
@@ -55,27 +55,47 @@ type server struct {
 	dir string
 
 	mu      sync.Mutex // guards everything below
-	seed    uint64
-	choice  headless.Choice
 	session *headless.Session
 	log     []string
 }
 
-func (s *server) start(seed uint64, choice headless.Choice) error {
-	setup, err := choice.Setup(seed)
-	if err != nil {
-		return err
+// open is what you see first: the run you were on, or a new one. Starting a new
+// one would replace a save that can't be read, so that waits for you to choose.
+func (s *server) open(seed uint64) error {
+	first := headless.Choice{Adventurer: sim.Adventurers[0].ID, Weapon: sim.Weapons[0].ID, Offhand: sim.Offhands[0].ID}
+	if !headless.CanContinue(s.dir) {
+		return s.start(seed, first)
 	}
-	session, err := headless.NewSession(s.dir, setup)
+	err := s.use(headless.Continue(s.dir))
+	if err != nil {
+		log.Printf("Your last run can't be carried on, so this is a practice fight instead: %v", err)
+		first.Fight = len(sim.Encounters) + 1
+		return s.start(seed, first)
+	}
+	return nil
+}
+
+func (s *server) start(seed uint64, choice headless.Choice) error {
+	return s.use(headless.Start(s.dir, seed, choice))
+}
+
+// use swaps to another session, if it started properly.
+func (s *server) use(session *headless.Session, err error) error {
 	if err != nil {
 		return err
 	}
 	if s.session != nil {
 		s.session.Close()
 	}
-	s.seed, s.choice, s.session, s.log = seed, choice, session, nil
+	s.session, s.log = session, nil
 	s.note(session.Opening)
 	return nil
+}
+
+// canContinue says whether there's a saved run to go back to, other than the
+// one you're in.
+func (s *server) canContinue() bool {
+	return headless.CanContinue(s.dir) && (!s.session.Saving() || s.session.Crashed != nil)
 }
 
 func (s *server) note(events []sim.Event) {
@@ -107,7 +127,7 @@ func (s *server) locked(do func(*http.Request) (int, error)) http.HandlerFunc {
 		var answer any
 		if status, err := do(r); err != nil {
 			w.WriteHeader(status)
-			answer = map[string]string{"error": err.Error()}
+			answer = map[string]any{"error": err.Error(), "canContinue": s.canContinue()}
 		} else {
 			answer = s.view()
 		}
@@ -118,17 +138,21 @@ func (s *server) locked(do func(*http.Request) (int, error)) http.HandlerFunc {
 }
 
 // newFight starts the fight that was chosen, or the last one again with the
-// same seed.
+// same seed, or carries on with the run that was saved.
 func (s *server) newFight(r *http.Request) (int, error) {
 	var want struct {
 		headless.Choice
-		Again bool `json:"again"`
+		Again    bool `json:"again"`
+		Continue bool `json:"continue"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&want); err != nil {
 		return http.StatusBadRequest, err
 	}
-	if want.Again {
-		return http.StatusInternalServerError, s.start(s.seed, s.choice)
+	switch {
+	case want.Continue:
+		return http.StatusUnprocessableEntity, s.use(headless.Continue(s.dir))
+	case want.Again:
+		return http.StatusInternalServerError, s.start(s.session.Seed, s.session.Choice)
 	}
 	return http.StatusUnprocessableEntity, s.start(randomSeed(), want.Choice)
 }
@@ -143,10 +167,16 @@ func (s *server) command(r *http.Request) (int, error) {
 		return http.StatusUnprocessableEntity, err
 	}
 	events, err := s.session.Do(c)
-	if err != nil {
+	if s.session.Crashed != nil {
+		return http.StatusInternalServerError, err
+	}
+	if events == nil && err != nil {
 		return http.StatusUnprocessableEntity, err
 	}
 	s.note(events)
+	if err != nil { // it happened, but saving it went wrong
+		s.log = append(s.log, fmt.Sprintf("This might not be saved: %v.", err))
+	}
 	return 0, nil
 }
 
@@ -197,6 +227,7 @@ type view struct {
 	CanAbility  bool           `json:"canAbility"`
 	Nimble      bool           `json:"nimble"` // the next item goes straight to your hand
 	Adventurers []option       `json:"adventurers"`
+	CanContinue bool           `json:"canContinue"` // there's a saved run to go back to
 
 	Choice   headless.Choice `json:"choice"` // what this run was started with
 	Fights   []option        `json:"fights"` // and what else you could choose
@@ -268,13 +299,14 @@ func (s *server) view() view {
 	f := r.Fight
 	v := view{
 		Fight: r.Number, FightCount: r.Fights(), Between: r.Between(), Camp: s.camp(),
-		Over: f.Outcome != sim.Ongoing || r.Outcome != sim.Ongoing, Ending: ending(r), Won: r.Outcome == sim.Won,
+		CanContinue: s.canContinue(),
+		Over:        f.Outcome != sim.Ongoing || r.Outcome != sim.Ongoing || s.session.Crashed != nil, Ending: ending(r), Won: r.Outcome == sim.Won,
 		Fatigue: r.Fatigue, Exhausted: r.CouldDieOfFatigue(), NextLevel: r.NextLevel(),
 		Adventurer: f.Adventurer.Adventurer(), CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil, Nimble: f.Nimble(),
-		Seed: s.seed, File: s.session.File, Round: f.Round,
+		Seed: s.session.Seed, File: s.session.File, Round: f.Round,
 		Health: r.Health, MaxHealth: r.MaxHealth(), Block: f.Block,
 		Exertion: f.Exertion, BarSize: sim.BarSize, Blocked: f.Blocked,
-		Winded: f.Winded, Auras: auraViews(f, sim.You),
+		Winded: f.Winded, Auras: auraViews(r.Auras()),
 		Enemies: []enemyView{}, Hand: []cardView{},
 		Draw: names(f.Draw), Discard: names(f.Discard), Graveyard: names(f.Graveyard),
 		Log:       append([]string{}, s.log...),
@@ -284,7 +316,7 @@ func (s *server) view() view {
 		Satchel: itemViews(f.Satchel), Bag: len(f.Bag), Belt: []cardView{}, Baggage: itemViews(f.Baggage),
 		Applied: map[sim.Slot]string{},
 	}
-	v.Choice = s.choice
+	v.Choice = s.session.Choice
 	v.Fights = []option{{0, "Whole run: all five"}}
 	for i, e := range sim.Encounters {
 		v.Fights = append(v.Fights, option{i + 1, describe(e)})
@@ -302,34 +334,33 @@ func (s *server) view() view {
 	for _, e := range f.Enemies {
 		v.Enemies = append(v.Enemies, enemyView{
 			At: e.At, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
-			Plan: f.Plan(e), Auras: auraViews(f, e.Subject()),
+			Plan: f.Plan(e), Auras: auraViews(f.Auras(e.Subject())),
 		})
 	}
-	belt := f.Belt
 	if r.Between() { // show what you've packed, not how the last fight ended
 		v.Block = 0
-		v.Satchel, v.Bag, v.Baggage, belt = itemViews(r.Satchel), 0, itemViews(r.Baggage), r.Belt
+		v.Satchel, v.Bag = itemViews(r.Pack), 0
 		v.Draw, v.Discard, v.Graveyard = []string{}, []string{}, []string{}
 		v.Blocked = min(sim.PipsFor(r.Weight()), sim.MaxBlocked)
-		v.Exertion, v.Auras, v.Winded = v.Blocked, []auraView{}, false
+		v.Exertion, v.Winded = v.Blocked, false
 	}
 	if r.Number < r.Fights() {
 		v.Ambush = r.NextAmbush()
 	}
-	for i, id := range f.Hand {
+	for i, card := range f.Hand {
 		if v.Between {
 			break
 		}
-		v.Hand = append(v.Hand, s.card(id, sim.Command{Kind: sim.PlayCard, Index: i}))
+		v.Hand = append(v.Hand, s.card(card, sim.Command{Kind: sim.PlayCard, Index: i}))
 	}
-	for i, id := range belt {
-		v.Belt = append(v.Belt, s.card(id, sim.Command{Kind: sim.UseBelt, Index: i}))
+	for i, card := range r.Belt {
+		v.Belt = append(v.Belt, s.card(card, sim.Command{Kind: sim.UseBelt, Index: i}))
 	}
 	for slot, id := range f.Applied {
 		if v.Between {
 			break
 		}
-		v.Applied[slot] = id.Card().Name
+		v.Applied[slot] = id.Kind().Name
 	}
 	return v
 }
@@ -363,7 +394,7 @@ func (s *server) camp() []campChoice {
 			choice.Name = "Eat a ration to clear 1 Fatigue"
 			choice.Note = rest
 		case sim.TakeIdol:
-			weight := sim.Idol.Card().Weight
+			weight := sim.Idol.Kind().Weight
 			choice.Name = "Take the golden idol"
 			choice.Note = fmt.Sprintf("Weighs %d, so %d of your exertion bar would be blocked. Get it out for a better win",
 				weight, min(sim.PipsFor(r.Weight()+weight), sim.MaxBlocked))
@@ -399,13 +430,13 @@ func ending(r *sim.Run) string {
 }
 
 // card describes a card, and works out what you could do with it right now.
-func (s *server) card(id sim.CardID, use sim.Command) cardView {
-	f, card := s.session.Run.Fight, id.Card()
+func (s *server) card(held sim.Card, use sim.Command) cardView {
+	f, card := s.session.Run.Fight, held.Kind()
 	c := cardView{
-		ID: id, Name: card.Name, Text: card.Text, Cost: card.Cost,
-		Negative: card.Play == nil, Targeted: card.Targeted, Item: card.Item(),
-		Overexerts: card.Play != nil && f.WouldOverexert(id, sim.Square{}),
-		Bonus:      f.AttackBonus(id),
+		ID: held.ID, Name: card.Name, Text: card.Text, Cost: card.Cost,
+		Negative: card.Negative(), Targeted: card.Targeted, Item: card.Item(),
+		Overexerts: card.Play != nil && f.WouldOverexert(held, sim.Square{}),
+		Bonus:      f.AttackBonus(held),
 		Targets:    []targetView{}, Slots: []sim.Slot{},
 	}
 	switch {
@@ -413,13 +444,13 @@ func (s *server) card(id sim.CardID, use sim.Command) cardView {
 		for _, e := range f.Enemies {
 			use.Target = e.At
 			if f.Check(use) == nil {
-				loses := f.Forecast(id, e.At)[e.At]
-				c.Targets = append(c.Targets, targetView{e.At, f.Cost(id, e.At), f.WouldOverexert(id, e.At), loses, loses == e.Health})
+				loses := f.Forecast(held, e.At)[e.At]
+				c.Targets = append(c.Targets, targetView{e.At, f.Cost(held, e.At), f.WouldOverexert(held, e.At), loses, loses == e.Health})
 			}
 		}
 		c.Playable = len(c.Targets) > 0
 	case card.AppliesTo != nil:
-		for _, slot := range f.ApplyTo(id) {
+		for _, slot := range f.ApplyTo(held) {
 			use.On = slot
 			if f.Check(use) == nil {
 				c.Slots = append(c.Slots, slot)
@@ -432,9 +463,9 @@ func (s *server) card(id sim.CardID, use sim.Command) cardView {
 	return c
 }
 
-func auraViews(f *sim.Fight, who sim.Subject) []auraView {
+func auraViews(auras []sim.AuraOn) []auraView {
 	views := []auraView{}
-	for _, a := range f.Auras(who) {
+	for _, a := range auras {
 		v := auraView{Name: a.Name, Text: a.Text, Stacks: a.Stacks, Left: a.Left}
 		if a.MaxStacks == 1 {
 			v.Stacks = 0
@@ -444,19 +475,19 @@ func auraViews(f *sim.Fight, who sim.Subject) []auraView {
 	return views
 }
 
-func itemViews(pile []sim.CardID) []itemView {
+func itemViews(pile []sim.Card) []itemView {
 	views := []itemView{}
-	for _, id := range pile {
-		card := id.Card()
-		views = append(views, itemView{id, card.Name, card.Text, card.Noise, card.Weight})
+	for _, item := range pile {
+		card := item.Kind()
+		views = append(views, itemView{item.ID, card.Name, card.Text, card.Noise, card.Weight})
 	}
 	return views
 }
 
-func names(pile []sim.CardID) []string {
+func names(pile []sim.Card) []string {
 	ns := []string{}
-	for _, id := range pile {
-		ns = append(ns, id.Card().Name)
+	for _, card := range pile {
+		ns = append(ns, card.Kind().Name)
 	}
 	slices.Sort(ns)
 	return ns

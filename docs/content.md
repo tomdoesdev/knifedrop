@@ -57,7 +57,8 @@ item {
 | `cost` | Cards | Exertion. Only negative cards can leave it out |
 | `loud` | Cards | Adds 1 attention when played |
 | `long_reach` | Cards | Ignores enemies in the way |
-| `negative` | Cards | Can't be played. Needs `text`. How to clear it is still a rule in Go |
+| `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 3 }` for attack cards costing that much in total, or `{ cards = 1 }` for that many others you could play. Needs `text` |
+| `stuck` | Negative cards | Stays in your hand when your turn ends |
 | `attention` | Items | What it costs to take from the satchel |
 | `weight` | Items | 1 if left out |
 | `reusable` | Items | Goes to the discard pile, not the graveyard |
@@ -80,7 +81,7 @@ Effects always happen in this order: damage, push, block, heal, recover, draw, a
 
 ### What a script can do
 
-`game:damage(target, n)`, `game:damage_row(target, n)`, `game:push(target)`, `game:drag(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, and `game:snatch_next_item()`, which is Pip's ability. `who` is `target` or `game.you`, and `n` is 1 if left out for `grant` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/content.go`.
+`game:damage(target, n)`, `game:damage_row(target, n)`, `game:push(target)`, `game:drag(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, `game:mend(who, n)`, `game:add_card(id)`, and `game:snatch_next_item()`, which is Pip's ability. `mend` heals anyone, up to their usual health. `add_card` puts a negative card in your discard pile until the fight ends. `who` is `target` or `game.you`, and `n` is 1 if left out for `grant` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/content.go`.
 
 ## Adventurers
 
@@ -116,9 +117,26 @@ enemy {
 | Field | What it does |
 |---|---|
 | `front` | It has to be in the front row, and moves there first if it isn't. A step with `prepare` can have this too |
-| `daze` | Adds a Daze to your discard pile if any damage gets through |
+| `card` | Puts a negative card in your discard pile if any damage gets through, such as `"daze"` |
 | `retreat` | Slips to the back row afterwards |
 | `aura` | Gives you a [condition](#auras) if any damage gets through. With `prepare` instead of damage, every other enemy gets it |
+| `stacks` | How many of that aura. 1 if left out |
+| `act` | A [script](#moves-with-scripts) for anything else. Works with `prepare` too. Needs `text` |
+
+### Moves with scripts
+
+```lua
+{ damage = 7, front = true, text = "heals for what gets through",
+  act = function(game, me, through) game:mend(me, through) end },
+{ prepare = "digs up a grave", text = "a Skeleton joins",
+  act = function(game) game:summon("skeleton") end },
+```
+
+- **`through`** is how much damage got past your block.
+- **`text` is shown in its plan,** so you always know what's coming. Damage from an attack belongs in `damage`, so the plan always has the right number.
+- **It runs last,** apart from `retreat`. If something has already killed the enemy, it doesn't run.
+- **`game:summon(id)`** is only for these scripts. Whoever joins waits until the next turn, so you see its plan first. It returns `false` if there's no room.
+- The Ghoul and Gravedigger use these. Both are **[Example]**, and aren't in any of the five fights yet.
 
 ### Enemies that think
 
@@ -178,6 +196,7 @@ Effects happen in the order they're written in the file.
 | `lasts` | How many of your turns. If it's left out, time doesn't end it |
 | `spent_by` | What uses up a stack: `"hit"`, or `"lost_turn"` |
 | `held` | Ends when the enemy who gave it dies |
+| `ends` | Makes it outlast the fight: until you `"rest"`, or for the rest of the `"run"`. It can't have `lasts`, `held`, or a removal hook |
 | `max_stacks` | The most that count. 1 if left out, or `unlimited` |
 | Any [hook](#hooks), and `text` | For something only this aura does |
 
@@ -215,7 +234,7 @@ The aura can't run out or be used up.
 
 | Kind | Functions | Can |
 |---|---|---|
-| **Actions** | `play`, `on_block`, and every hook except `before_applied` | Read the fight, and change it |
+| **Actions** | `play`, `on_block`, `act`, and every hook except `before_applied` | Read the fight, and change it |
 | **Questions** | `attack_bonus`, `choose`, `before_applied` | Only read it |
 
 Questions get asked at any time, even just to draw a card on the page, so they can't be allowed to change anything.
@@ -227,6 +246,7 @@ Questions get asked at any time, even just to draw a card on the page, so they c
 - **They ask, and Go does it.** Everything a script does goes through `game`, so it makes events, and can be tested and replayed.
 - **They remember nothing.** A script can read a number or some text from outside its function, but can't change it, and can't use a table from outside at all. Otherwise replays would drift, and the bot's imagined fights would affect the real one.
 - **They can't reach anything else:** no files, clock, random numbers, or `pairs`, which has no promised order. If a card needs luck, `game` will offer it from the fight's seed.
+- **They have to end.** A script that runs for more than 100,000 instructions is stopped, and named in the error. It counts instructions instead of time, so it's the same on every computer.
 - **Mistakes stop the game from starting.** An unknown field, a missing name, or gear that lists a card that doesn't exist is an error that says where to look, such as `weapons.lua:7: card "slash": damge isn't something this can have`. A script that goes wrong while you play also stops the game, so **play each new script in a headless fight**.
 
 ## Build order
@@ -244,4 +264,4 @@ Questions get asked at any time, even just to draw a card on the page, so they c
 ## Left for later
 
 - **[Idea]** Reload the files while the game is running, so you can change a card and see it straight away.
-- **[Idea]** Players' own content. It would need stronger limits, such as stopping a script that never ends.
+- **[Idea]** Players' own content. It would need stronger limits, such as on how much memory a script can use.

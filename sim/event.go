@@ -54,12 +54,19 @@ const (
 	PlayedAgain // Name, because it filled the bar
 	BreathKept  // a kill saved you from being winded
 	FightEnded  // Name is the outcome, Amount is the round
+	EnemyJoined // Name, Target
+	EnemyHealed // Name, Amount
 )
 
 // Event is one thing that happened. Which fields are set depends on the kind.
+//
+// Names are only for telling the player. To show what happened, use Who and
+// Card, because there could be two Skeletons, or two Slashes.
 type Event struct {
 	Kind    EventKind
 	Name    string
+	Who     Subject // the enemy it's about. It's You for anything about you, or nobody
+	Card    Card    // the card or item it's about
 	Target  Square
 	Amount  int
 	Blocked int
@@ -160,6 +167,10 @@ func (e Event) String() string {
 		return fmt.Sprintf("You give it everything, and %s happens again.", e.Name)
 	case BreathKept:
 		return "The kill steadies you. You keep your breath."
+	case EnemyJoined:
+		return fmt.Sprintf("The %s joins the fight, at %s.", e.Name, e.Target)
+	case EnemyHealed:
+		return fmt.Sprintf("The %s heals %d.", e.Name, e.Amount)
 	case EnemyMoved:
 		return fmt.Sprintf("The %s moves to %s.", e.Name, e.Target)
 	case EnemyWaited:

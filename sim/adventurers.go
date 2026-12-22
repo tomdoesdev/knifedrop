@@ -71,9 +71,8 @@ func (f *Fight) snatchNextItem() { f.nimbleFrom = f.Round + 1 }
 func (f *Fight) Nimble() bool { return f.nimbleFrom > 0 && f.Round >= f.nimbleFrom }
 
 // AttackBonus is the extra damage a card would do now, on top of its own.
-func (f *Fight) AttackBonus(id CardID) int {
-	card := id.Card()
-	if !card.attack() {
+func (f *Fight) AttackBonus(card Card) int {
+	if !card.Kind().attack() {
 		return 0
 	}
 	n := f.applied(card.Slot).GearBonus + f.extra(You, DamageDealt)

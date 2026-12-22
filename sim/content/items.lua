@@ -40,3 +40,4 @@ item { id = "idol", name = "Golden idol", baggage = true, weight = 10, text = "h
 item { id = "water_flask", name = "Flask of water", targeted = true, aura = "soaked" }
 item { id = "fused_bomb",  name = "Fused bomb", attention = 1, targeted = true, aura = "fused" }
 item { id = "seers_gem",   name = "Seer's gem", baggage = true, while_carried = "true_sight" }
+item { id = "sight_draught", name = "Draught of sight", aura = "clear_eyed" } -- the same effect as the gem, another way

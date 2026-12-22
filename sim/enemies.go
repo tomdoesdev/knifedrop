@@ -22,13 +22,16 @@ type Enemy struct {
 type Move struct {
 	Damage   int
 	Front    bool   // can only be done from the front row
-	Daze     bool   // adds a Daze to your discard pile if any damage gets through
+	Card     CardID // a negative card for your discard pile, if any damage gets through
 	Retreat  bool   // slips to the back row afterwards
-	Prepares string // does nothing yet, but warns you about what's next
+	Prepares string // does no damage, but warns you about what's next
 
 	name    string // for enemies that choose
 	aura    AuraID // for you if damage gets through, or for every other enemy if it only prepares
-	advance bool   // moves to the front instead, because the real move needs it
+	stacks  int
+	act     func(f *Fight, me Enemy, through int) // anything else it does, knowing how much damage got through
+	text    string                                // what act does, for the player
+	advance bool                                  // moves to the front instead, because the real move needs it
 }
 
 type enemyKind struct {
@@ -40,6 +43,59 @@ type enemyKind struct {
 }
 
 var enemyKinds map[EnemyID]enemyKind // from sim/content/enemies.lua
+
+// join adds an enemy to the fight, and decides where in its plan it starts.
+func (f *Fight) join(e Enemy) Subject {
+	f.joined++
+	e.num = f.joined
+	if k := e.kind(); k.choose != nil {
+		e.unsure = !e.stepSet
+	} else if !k.fixedStart {
+		// Rolled even if it isn't needed, so choosing a step changes nothing else.
+		if step := f.rng.IntN(len(k.plan)); !e.stepSet {
+			e.step = step
+		}
+	}
+	f.Enemies = append(f.Enemies, e)
+	return e.num
+}
+
+// summon brings someone new into the fight, if there's room. It's only for
+// enemies on their own turn, so the newcomer waits for the next one, and you get
+// to see its plan first.
+func (f *Fight) summon(id EnemyID) bool {
+	at, free := freeSquare(f.Enemies)
+	if !free {
+		return false
+	}
+	e := NewEnemy(id, at)
+	f.emit(Event{Kind: EnemyJoined, Who: f.join(e), Name: e.Name(), Target: at})
+	return true
+}
+
+// mend heals anyone, up to their usual health.
+func (f *Fight) mend(who Subject, n int) {
+	if who == You {
+		f.heal(n)
+		return
+	}
+	i := f.enemyNumbered(who)
+	if i < 0 {
+		return
+	}
+	e := &f.Enemies[i]
+	if n = min(n, e.MaxHealth()-e.Health); n > 0 {
+		e.Health += n
+		f.emit(Event{Kind: EnemyHealed, Who: who, Name: e.Name(), Amount: n})
+	}
+}
+
+// slip puts a negative card in your discard pile, until the fight ends.
+func (f *Fight) slip(id CardID) {
+	card := f.newCard(id)
+	f.Discard = append(f.Discard, card)
+	f.emit(Event{Kind: CardAdded, Card: card, Name: card.Kind().Name})
+}
 
 func NewEnemy(id EnemyID, at Square) Enemy {
 	e := Enemy{ID: id, At: at}
@@ -93,6 +149,17 @@ func (e *Enemy) useStep() {
 	} else {
 		e.step = (e.step + 1) % len(k.plan)
 	}
+}
+
+// Rethink is for when a fight has been changed by hand, after its enemies had
+// already chosen.
+func (f *Fight) Rethink() {
+	for i := range f.Enemies {
+		if e := &f.Enemies[i]; e.kind().choose != nil && !e.stepSet && !e.acted {
+			e.unsure = true
+		}
+	}
+	f.enemiesChoose()
 }
 
 // enemiesChoose happens once, as your turn starts. Their plans then stay the

@@ -73,6 +73,7 @@
     <label title="Start with the golden idol, which is very heavy"><input type="checkbox" id="idol"> Idol</label>
     <button>Start</button>
     <button type="button" id="again" title="Same shuffle, same gear">Again</button>
+    <button type="button" id="continue" title="From the start of the fight you were in, or where you were resting" hidden>Back to your run</button>
     <span id="seed"></span>
   </form>
   <details id="help">
@@ -144,7 +145,10 @@ async function ask(method, path, body) {
   try {
     const r = await fetch(path, { method, body: body && JSON.stringify(body) })
     const answer = await r.json()
-    if (r.ok) { fight = answer; deselect() } else { error = answer.error }
+    if (r.ok) { fight = answer; deselect() } else {
+      error = answer.error
+      if (fight) fight.canContinue = answer.canContinue
+    }
   } catch {
     error = 'The game has stopped. Start it again with: mise run web'
   }
@@ -176,6 +180,7 @@ function draw() {
   const over = fight.over
   const card = current()
 
+  $('continue').hidden = !fight.canContinue
   $('seed').textContent = `Seed ${fight.seed}`
   $('seed').title = `Saved to ${fight.file}`
   drawChoices()
@@ -323,9 +328,12 @@ function pile(name, cards) {
   return s
 }
 
-// Filled in once, so choosing something isn't undone by the next card you play.
+// Only when a different fight starts, so choosing something isn't undone by the
+// next card you play.
+let chosenFor
 function drawChoices() {
-  if ($('fight').options.length) return
+  if (chosenFor === fight.file) return
+  chosenFor = fight.file
   for (const [id, options] of [['fight', fight.fights], ['adventurer', fight.adventurers], ['weapon', fight.weapons], ['offhand', fight.offhands]]) {
     $(id).replaceChildren(...options.map(o => new Option(o.name, o.id)))
     $(id).value = fight.choice[id]
@@ -339,6 +347,7 @@ $('cancel').onclick = () => { deselect(); error = ''; draw() }
 $('ability').onclick = () => send({ ability: true })
 $('rummage').onclick = () => send({ rummage: true })
 $('again').onclick = () => ask('POST', '/fight', { again: true })
+$('continue').onclick = () => ask('POST', '/fight', { continue: true })
 $('choices').onsubmit = e => {
   e.preventDefault()
   ask('POST', '/fight', {

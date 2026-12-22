@@ -3,19 +3,19 @@ package sim
 import "slices"
 
 // Legal lists the commands you could give right now, for tests and bots.
-// Clearing a card only offers giving up one or two others, which is enough to
-// clear anything.
+// Clearing a card only offers giving up one or two others, which is enough for
+// every negative card so far.
 func (f *Fight) Legal() []Command {
 	all := []Command{{Kind: EndTurn}, {Kind: Rummage}, {Kind: UseAbility}}
-	aimed := func(id CardID, c Command) {
-		switch card := id.Card(); {
+	aimed := func(item Card, c Command) {
+		switch card := item.Kind(); {
 		case card.Targeted:
 			for _, e := range f.Enemies {
 				c.Target = e.At
 				all = append(all, c)
 			}
 		case card.AppliesTo != nil:
-			for _, s := range f.ApplyTo(id) {
+			for _, s := range f.ApplyTo(item) {
 				c.On = s
 				all = append(all, c)
 			}
@@ -39,8 +39,8 @@ func (f *Fight) Legal() []Command {
 		all = append(all, Command{Kind: TakeItem, Index: i})
 	}
 	for _, pile := range f.carried() {
-		for _, id := range *pile {
-			all = append(all, Command{Kind: DropItem, Item: id})
+		for _, card := range *pile {
+			all = append(all, Command{Kind: DropItem, Item: card.ID})
 		}
 	}
 	return slices.DeleteFunc(all, func(c Command) bool { return f.Check(c) != nil })

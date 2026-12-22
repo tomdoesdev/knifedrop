@@ -80,11 +80,15 @@ type Aura struct {
 	parts   []part
 	spentBy string // spentByHit, spentByLosingTurn, or nothing
 	held    bool   // ends when the enemy who gave it dies
+	ends    string // atRest or atRunEnd, if it outlasts the fight. On enemies, nothing does
 }
 
 const (
 	spentByHit        = "hit"
 	spentByLosingTurn = "lost_turn"
+
+	atRest   = "rest"
+	atRunEnd = "run"
 )
 
 // part is an effect and how strong it is. An aura's own hooks are one too.
@@ -267,7 +271,7 @@ func (f *Fight) giveAura(who Subject, id AuraID, stacks int) {
 		if id.Aura().MaxStacks == 1 {
 			amount = 0 // there's only ever one, so it isn't worth saying
 		}
-		f.emit(Event{Kind: AuraGained, Name: f.nameOf(who), Text: id.Aura().Name, Amount: amount})
+		f.emit(Event{Kind: AuraGained, Who: who, Name: f.nameOf(who), Text: id.Aura().Name, Amount: amount})
 	})
 }
 
@@ -284,7 +288,7 @@ func (f *Fight) gain(who Subject, id AuraID, from source, stacks int, say func()
 		}
 	})
 	if !allowed {
-		f.emit(Event{Kind: AuraRefused, Name: f.nameOf(who), Text: a.Name})
+		f.emit(Event{Kind: AuraRefused, Who: who, Name: f.nameOf(who), Text: a.Name})
 		return
 	}
 	already := f.Stacks(who, id) > 0
@@ -395,7 +399,7 @@ func (f *Fight) endAuras(why ending, aloud bool, gone func(grant) bool) {
 			continue
 		}
 		if aloud && f.here(h.who) {
-			f.emit(Event{Kind: AuraEnded, Name: f.nameOf(h.who), Text: h.id.Aura().Name})
+			f.emit(Event{Kind: AuraEnded, Who: h.who, Name: f.nameOf(h.who), Text: h.id.Aura().Name})
 		}
 		f.react(h.who, h.id.Aura(), last[h], func(p part, m moment) { p.afterRemoved.run(f, h.who, m) })
 	}
@@ -449,7 +453,7 @@ func (f *Fight) hurt(who Subject, n int) {
 	if n == 0 || i < 0 && (who != You || f.Health <= 0) {
 		return
 	}
-	f.emit(Event{Kind: AuraHurt, Name: f.nameOf(who), Text: f.cause, Amount: n})
+	f.emit(Event{Kind: AuraHurt, Who: who, Name: f.nameOf(who), Text: f.cause, Amount: n})
 	if who == You {
 		f.Health -= n
 	} else if f.Enemies[i].Health -= n; f.Enemies[i].Health <= 0 {
@@ -459,13 +463,13 @@ func (f *Fight) hurt(who Subject, n int) {
 
 func (f *Fight) cryOut(who Subject, n int) {
 	f.Attention += n
-	f.emit(Event{Kind: NoiseMade, Name: f.nameOf(who), Text: f.cause, Amount: n})
+	f.emit(Event{Kind: NoiseMade, Who: who, Name: f.nameOf(who), Text: f.cause, Amount: n})
 }
 
 // kill takes an enemy out of the fight, with everything it was keeping up.
 func (f *Fight) kill(i int) {
 	e := f.Enemies[i]
-	f.emit(Event{Kind: EnemyDied, Name: e.Name(), Target: e.At})
+	f.emit(Event{Kind: EnemyDied, Who: e.num, Name: e.Name(), Target: e.At})
 	f.Enemies = slices.Delete(f.Enemies, i, i+1)
 	f.endAuras(died, false, func(g grant) bool { return g.on == e.num })
 	f.endAuras(giverDied, true, func(g grant) bool { return g.from.enemy == e.num && g.aura.Aura().held })
@@ -474,9 +478,9 @@ func (f *Fight) kill(i int) {
 // carryAuras gives you the auras of everything you're carrying, and takes away
 // those of anything you aren't.
 func (f *Fight) carryAuras(give func(AuraID, source)) {
-	carrying := map[CardID]bool{}
-	for _, id := range slices.Concat(f.everything()...) {
-		aura := id.Card().whileCarried
+	carrying := map[CardID]bool{} // by kind, because two gems don't make you see any better
+	for _, card := range slices.Concat(f.everything()...) {
+		id, aura := card.ID, card.Kind().whileCarried
 		if aura == "" || carrying[id] {
 			continue
 		}
@@ -509,9 +513,9 @@ func (f *Fight) Overexertion() int { return f.Stacks(You, Overexertion) }
 
 // Forecast is how much health each enemy would lose to a card or item, before
 // anyone else acts. It's worked out by really doing it, to a copy.
-func (f *Fight) Forecast(id CardID, target Square) map[Square]int {
+func (f *Fight) Forecast(card Card, target Square) map[Square]int {
 	g := f.Copy(0) // enemies' health never depends on what you'd draw
-	g.carryOut(id, target)
+	g.carryOut(card, target)
 	lost := map[Square]int{}
 	for _, e := range f.Enemies {
 		now := 0

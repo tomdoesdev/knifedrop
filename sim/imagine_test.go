@@ -19,7 +19,7 @@ func TestImagineOnlyKnowsWhatYouDo(t *testing.T) {
 	}
 	mustApply(t, f, Command{Kind: TakeItem})
 	for seed := range uint64(20) {
-		if draw := f.Imagine(seed).Draw; draw[len(draw)-1] != "bomb" {
+		if draw := f.Imagine(seed).Draw; draw[len(draw)-1].ID != "bomb" {
 			t.Fatal("it forgot the item on top of the draw pile")
 		}
 	}
@@ -30,7 +30,7 @@ func TestImagineOnlyKnowsWhatYouDo(t *testing.T) {
 	top := map[CardID]bool{}
 	for seed := range uint64(20) {
 		draw := f.Imagine(seed).Draw
-		top[draw[len(draw)-1]] = true
+		top[draw[len(draw)-1].ID] = true
 	}
 	if len(top) < 3 {
 		t.Errorf("it still knows what's on top after drawing the item: %v", top)

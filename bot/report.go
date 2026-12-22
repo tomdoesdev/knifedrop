@@ -62,7 +62,7 @@ func Play(setup headless.RunSetup, style Style) (Tally, error) {
 			return t, fmt.Errorf("seed %d never ends", setup.Seed)
 		}
 		c, between := b.Next(r), r.Between()
-		var card sim.CardID
+		var card sim.Card
 		if c.Kind == sim.PlayCard {
 			card = r.Fight.Hand[c.Index]
 		}
@@ -72,7 +72,7 @@ func Play(setup headless.RunSetup, style Style) (Tally, error) {
 		}
 		switch c.Kind {
 		case sim.PlayCard:
-			if card.Card().Item() {
+			if card.Kind().Item() {
 				quick = 0
 			}
 		case sim.UseBelt:

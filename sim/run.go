@@ -25,38 +25,31 @@ var (
 	ErrNoIdol     = errors.New("there's no idol here")
 )
 
-// Run is several fights in a row, with a chance to rest between them. During a
-// fight, the Fight has the latest pack.
+// Run is several fights in a row, with a chance to rest between them.
 type Run struct {
+	*Person // you, shared with the fight
+
 	Number  int // which fight you're on, from 1
 	Fight   *Fight
 	Outcome Outcome
-
-	Health    int
-	Fatigue   int // stacks. Each one lowers your maximum health
-	Attention int
-
-	Satchel []CardID
-	Belt    []CardID
-	Baggage []CardID
 
 	Rested   bool // since the last fight, so eating more is silent
 	IdolHere bool // you can pick it up before the next fight
 	Ambush   int  // extra enemies in this fight. Beating each one earns a Potion
 
-	seed       uint64
-	adventurer AdventurerID
-	deck       []CardID
-	fights     [][]Enemy
-	idolAfter  int
-	answered   int // attention levels that have already sent someone
-	events     []Event
+	seed      uint64
+	fights    [][]Enemy
+	idolAfter int
+	answered  int // attention levels that have already sent someone
+	events    []Event
+	before    *Save // how things stood just before this fight
 }
 
 // RunSetup is who you play as, what you bring, and who you'll fight.
 type RunSetup struct {
 	Adventurer AdventurerID
-	Deck       []CardID
+	Gear       []GearKind
+	Deck       []CardID // cards that aren't on any gear
 	Satchel    []CardID
 	Belt       []CardID
 	Baggage    []CardID
@@ -72,9 +65,11 @@ type RunSetup struct {
 // the same run.
 func NewRun(seed uint64, s RunSetup) (*Run, []Event) {
 	r := &Run{
-		Outcome: Ongoing, Health: s.Health, Fatigue: s.Fatigue, Attention: s.Attention,
-		Satchel: slices.Clone(s.Satchel), Belt: slices.Clone(s.Belt), Baggage: slices.Clone(s.Baggage),
-		seed: seed, adventurer: s.Adventurer, deck: s.Deck, fights: s.Fights, idolAfter: s.IdolAfter,
+		Outcome: Ongoing, seed: seed, fights: s.Fights, idolAfter: s.IdolAfter,
+		Person: newPerson(Setup{
+			Adventurer: s.Adventurer, Health: s.Health, MaxHealth: StartingHealth, Fatigue: s.Fatigue, Attention: s.Attention,
+			Gear: s.Gear, Deck: s.Deck, Satchel: s.Satchel, Belt: s.Belt, Baggage: s.Baggage,
+		}),
 	}
 	r.nextFight()
 	return r, r.takeEvents()
@@ -82,7 +77,7 @@ func NewRun(seed uint64, s RunSetup) (*Run, []Event) {
 
 // SingleFight wraps a fight that's already set up, as a run with nothing after it.
 func SingleFight(f *Fight) *Run {
-	return &Run{Number: 1, Fight: f, Outcome: Ongoing, Health: f.Health, Attention: f.Attention}
+	return &Run{Person: f.Person, Number: 1, Fight: f, Outcome: Ongoing}
 }
 
 // Between says whether you've won a fight and haven't started the next one.
@@ -91,22 +86,28 @@ func (r *Run) Between() bool { return r.Outcome == Ongoing && r.Fight.Outcome ==
 // Fights is how many there are in the whole run.
 func (r *Run) Fights() int { return max(1, len(r.fights)) }
 
-func (r *Run) MaxHealth() int { return StartingHealth - r.Fatigue*StartingHealth/deadlyFatigue }
-
-// CouldDieOfFatigue warns that one more fight could be enough to kill you.
-func (r *Run) CouldDieOfFatigue() bool { return r.Fatigue+maxFatiguePerFight >= deadlyFatigue }
-
 // NextAmbush is how many extra enemies the noise so far will bring to the next
 // fight.
 func (r *Run) NextAmbush() int { return r.Attention/LevelSize - r.answered }
 
-// HasIdol says whether you're carrying it. If you win the run, you got it out.
-func (r *Run) HasIdol() bool { return slices.Contains(r.Baggage, Idol) }
+// Auras lists what you have, in a fight or between them.
+func (r *Run) Auras() []AuraOn {
+	if r.Between() {
+		return r.outsideAuras()
+	}
+	return r.Fight.Auras(You)
+}
+
+// Has says whether any of your auras has an effect. A fake wall or a locked door
+// should ask this, and not where the effect came from.
+func (r *Run) Has(id EffectID) bool {
+	return slices.ContainsFunc(r.Auras(), func(a AuraOn) bool { return a.has(id) })
+}
 
 // Weight is everything you're carrying, in the fight or between fights.
 func (r *Run) Weight() int {
-	if r.Between() {
-		return weigh(r.Satchel, r.Belt, r.Baggage)
+	if r.Fight.Outcome == Won { // it's given everything back
+		return weigh(r.Pack, r.Belt, r.Baggage)
 	}
 	return r.Fight.Weight()
 }
@@ -125,8 +126,9 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		r.eat(c.Kind)
 	case TakeIdol:
 		r.IdolHere = false
-		r.Baggage = append(r.Baggage, Idol)
-		r.emit(Event{Kind: IdolTaken})
+		idol := r.newCard(Idol)
+		r.Baggage = append(r.Baggage, idol)
+		r.emit(Event{Kind: IdolTaken, Card: idol})
 	case NextFight:
 		r.nextFight()
 	default:
@@ -153,7 +155,7 @@ func (r *Run) Check(c Command) error {
 		return ErrRunOver
 	case !r.Between():
 		return ErrInFight
-	case (c.Kind == EatToHeal || c.Kind == EatForFatigue) && !slices.Contains(r.Baggage, Ration):
+	case (c.Kind == EatToHeal || c.Kind == EatForFatigue) && find(r.Baggage, Ration) < 0:
 		return ErrNoRations
 	case c.Kind == EatToHeal && r.Health >= r.MaxHealth():
 		return ErrFullHealth
@@ -177,11 +179,14 @@ func (r *Run) Legal() []Command {
 // eat uses up a ration. The first one after a fight means stopping to rest,
 // which is when you're noticed.
 func (r *Run) eat(why CommandKind) {
-	i := slices.Index(r.Baggage, Ration)
+	i := find(r.Baggage, Ration)
 	r.Baggage = slices.Delete(r.Baggage, i, i+1)
 	if !r.Rested {
 		r.Rested = true
 		r.emit(Event{Kind: Rested})
+		for _, id := range r.rest() {
+			r.emit(Event{Kind: AuraEnded, Text: id.Aura().Name})
+		}
 		r.makeNoise(RestNoise)
 	}
 	if why == EatForFatigue {
@@ -196,25 +201,28 @@ func (r *Run) eat(why CommandKind) {
 }
 
 func (r *Run) nextFight() {
+	r.before = r.snapshot()
 	r.Number++
 	r.Rested, r.IdolHere = false, false
 	r.emit(Event{Kind: FightStarted, Amount: r.Number})
 
 	enemies := slices.Clone(r.fights[r.Number-1])
-	r.Ambush = r.NextAmbush()
-	r.answered += r.Ambush
-	for range r.Ambush {
-		extra := NewEnemy(Cutthroat, freeSquare(enemies))
+	r.Ambush = 0
+	for range r.NextAmbush() {
+		at, free := freeSquare(enemies)
+		if !free {
+			break // the rest wait for the next fight
+		}
+		extra := NewEnemy(Cutthroat, at)
 		enemies = append(enemies, extra)
-		r.emit(Event{Kind: Ambushed, Name: extra.Name(), Target: extra.At})
+		r.Ambush++
+		r.emit(Event{Kind: Ambushed, Who: Subject(len(enemies)), Name: extra.Name(), Target: at})
 	}
+	r.answered += r.Ambush
 	// After counting the ambush, so what you were warned about is what you get.
 	r.makeNoise(FightNoise)
 
-	f, events := NewFight(r.fightSeed(), Setup{
-		Adventurer: r.adventurer, Health: r.Health, MaxHealth: r.MaxHealth(), Attention: r.Attention,
-		Deck: r.deck, Satchel: r.Satchel, Belt: r.Belt, Baggage: r.Baggage, Enemies: enemies,
-	})
+	f, events := startFight(r.fightSeed(), r.Person, enemies)
 	r.Fight = f
 	r.events = append(r.events, events...)
 	r.checkHunt()
@@ -226,24 +234,23 @@ func (r *Run) fightSeed() uint64 {
 	return rand.New(rand.NewPCG(r.seed, uint64(r.Number))).Uint64()
 }
 
-// freeSquare fills the back row first, then the middle, from the left.
-func freeSquare(enemies []Enemy) Square {
+// freeSquare fills the back row first, then the middle, from the left. There
+// might not be one.
+func freeSquare(enemies []Enemy) (at Square, ok bool) {
 	for row := GridSize - 1; row >= 0; row-- {
 		for col := range GridSize {
 			at := Square{col, row}
 			if !slices.ContainsFunc(enemies, func(e Enemy) bool { return e.At == at }) {
-				return at
+				return at, true
 			}
 		}
 	}
-	panic("the grid is full") // three ambushes and four enemies still leave two squares
+	return Square{}, false
 }
 
-// catchUp brings the run up to date after something happens in a fight.
+// catchUp sees whether what happened in the fight changes anything for the run.
 func (r *Run) catchUp() {
-	f := r.Fight
-	r.Health, r.Attention = max(0, f.Health), f.Attention
-	switch f.Outcome {
+	switch r.Fight.Outcome {
 	case Lost:
 		r.finish(Lost)
 		return
@@ -252,10 +259,11 @@ func (r *Run) catchUp() {
 		return
 	}
 
-	r.Satchel, r.Belt, r.Baggage = f.pack()
+	r.Fight.giveBack()
 	for range r.Ambush {
-		r.Satchel = append(r.Satchel, Potion)
-		r.emit(Event{Kind: ItemFound, Name: Potion.Card().Name})
+		found := r.newCard(Potion)
+		r.Pack = append(r.Pack, found)
+		r.emit(Event{Kind: ItemFound, Card: found, Name: found.Kind().Name})
 	}
 	r.tire()
 	switch {
@@ -313,27 +321,4 @@ func (r *Run) takeEvents() []Event {
 	events := r.events
 	r.events = nil
 	return events
-}
-
-// pack is what you still have after winning. Only used consumables are gone, so
-// anything you dropped goes back where it was.
-func (f *Fight) pack() (satchel, belt, baggage []CardID) {
-	for _, id := range slices.Concat(f.Satchel, f.Bag, f.Hand, f.Draw, f.Discard) {
-		if id.Card().Item() {
-			satchel = append(satchel, id)
-		}
-	}
-	belt = slices.Concat(f.Belt, f.beltDrops)
-	baggage = slices.Clone(f.Baggage)
-	fromBelt := slices.Clone(f.beltDrops)
-	for _, id := range f.Dropped {
-		if i := slices.Index(fromBelt, id); i >= 0 {
-			fromBelt = slices.Delete(fromBelt, i, i+1)
-		} else if id.Card().Play == nil {
-			baggage = append(baggage, id)
-		} else {
-			satchel = append(satchel, id)
-		}
-	}
-	return satchel, belt, baggage
 }

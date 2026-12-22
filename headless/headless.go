@@ -20,8 +20,10 @@ import (
 // Any of them can also carry an Expect, which is checked afterwards.
 type Line struct {
 	Note    string       `json:"note,omitempty"`
-	Setup   *Setup       `json:"setup,omitempty"` // one fight, set up exactly
-	Run     *RunSetup    `json:"run,omitempty"`   // several fights in a row
+	Setup   *Setup       `json:"setup,omitempty"`  // one fight, set up exactly
+	Run     *RunSetup    `json:"run,omitempty"`    // several fights in a row
+	Load    *sim.Save    `json:"load,omitempty"`   // a run that was already going
+	Reload  bool         `json:"reload,omitempty"` // save the run, stop, and carry on from the save
 	Play    sim.CardID   `json:"play,omitempty"`
 	At      *sim.Square  `json:"at,omitempty"` // can be left out if there's only one enemy
 	Clear   sim.CardID   `json:"clear,omitempty"`
@@ -67,7 +69,8 @@ type Setup struct {
 type RunSetup struct {
 	Seed       uint64           `json:"seed"`
 	Adventurer sim.AdventurerID `json:"adventurer,omitempty"`
-	Deck       []sim.CardID     `json:"deck,omitempty"`
+	Gear       []GearSetup      `json:"gear,omitempty"`
+	Deck       []sim.CardID     `json:"deck,omitempty"` // cards that aren't on any gear
 	Satchel    []sim.CardID     `json:"satchel,omitempty"`
 	Belt       []sim.CardID     `json:"belt,omitempty"`
 	Baggage    []sim.CardID     `json:"baggage,omitempty"`
@@ -77,6 +80,14 @@ type RunSetup struct {
 	Health    int `json:"health,omitempty"`
 	Fatigue   int `json:"fatigue,omitempty"`
 	Attention int `json:"attention,omitempty"`
+
+	Content string `json:"content,omitempty"` // the sim.ContentVersion it was recorded with
+}
+
+// GearSetup is something you're wearing.
+type GearSetup struct {
+	ID    string       `json:"id"`
+	Cards []sim.CardID `json:"cards,omitempty"` // its usual ones, if left out
 }
 
 type EnemySetup struct {
@@ -127,6 +138,8 @@ type ExpectRun struct {
 	Satchel   []sim.CardID `json:"satchel,omitempty"`
 	Belt      []sim.CardID `json:"belt,omitempty"`
 	Baggage   []sim.CardID `json:"baggage,omitempty"`
+
+	Auras map[sim.AuraID]int `json:"auras,omitempty"` // all of yours, in a fight or not
 }
 
 type ExpectEnemy struct {
@@ -142,14 +155,24 @@ type ExpectEnemy struct {
 // wrong. The run is returned as it stood, if it got as far as starting.
 func Run(name string, file io.Reader) (*sim.Run, error) {
 	var r *sim.Run
+	content := "" // what it was recorded with
 	input := bufio.NewScanner(file)
+	input.Buffer(nil, 1<<20) // a save is all on one line
 	for n := 1; input.Scan(); n++ {
 		if len(bytes.TrimSpace(input.Bytes())) == 0 {
 			continue
 		}
 		line, err := parse(input.Bytes())
 		if err == nil {
+			if line.Run != nil {
+				content = line.Run.Content
+			} else if line.Load != nil {
+				content = line.Load.Content
+			}
 			r, err = step(r, line)
+		}
+		if err != nil && content != "" && content != sim.ContentVersion {
+			err = fmt.Errorf("%w\n(the cards or enemies have changed since this was recorded, which could be why)", err)
 		}
 		if err != nil {
 			return r, fmt.Errorf("%s:%d: %w", name, n, err)
@@ -174,7 +197,7 @@ func parse(b []byte) (Line, error) {
 	if _, err := d.Token(); err != io.EOF {
 		return l, errors.New("there should be one JSON object on each line")
 	}
-	if l.starts() && l.isCommand() || l.Setup != nil && l.Run != nil || l.commands() > 1 {
+	if l.starts()+l.commands() > 1 {
 		return l, errors.New("a line can only have one setup or command")
 	}
 	if l.Eat != "" && l.Eat != "heal" && l.Eat != "fatigue" {
@@ -192,15 +215,19 @@ func parse(b []byte) (Line, error) {
 	return l, nil
 }
 
-func (l Line) starts() bool { return l.Setup != nil || l.Run != nil }
+func (l Line) starts() int { return count(l.Setup != nil, l.Run != nil, l.Load != nil) }
 
 func (l Line) isCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
+	return count(l.Play != "", l.Clear != "", l.Take != "", l.Belt != "", l.Drop != "",
+		l.Rummage, l.Ability, l.End, l.Eat != "", l.Next, l.Reload)
+}
+
+func count(set ...bool) int {
 	n := 0
-	for _, set := range []bool{l.Play != "", l.Clear != "", l.Take != "", l.Belt != "", l.Drop != "",
-		l.Rummage, l.Ability, l.End, l.Eat != "", l.Next} {
-		if set {
+	for _, s := range set {
+		if s {
 			n++
 		}
 	}
@@ -209,10 +236,10 @@ func (l Line) commands() int {
 
 func step(r *sim.Run, l Line) (*sim.Run, error) {
 	switch {
-	case l.starts() && r != nil:
+	case l.starts() > 0 && r != nil:
 		return r, errors.New("there's already a setup")
 	case l.Setup != nil:
-		f, err := Start(*l.Setup)
+		f, err := StartFight(*l.Setup)
 		if err != nil {
 			return nil, err
 		}
@@ -222,10 +249,23 @@ func step(r *sim.Run, l Line) (*sim.Run, error) {
 		if r, _, err = StartRun(*l.Run); err != nil {
 			return nil, err
 		}
+	case l.Load != nil:
+		var err error
+		if r, _, err = l.Load.Continue(); err != nil {
+			return nil, err
+		}
 	case r == nil && !l.isCommand() && l.Expect == nil:
 		return nil, nil // a note before the setup
 	case r == nil:
 		return nil, errors.New("the setup has to come first")
+	case l.Reload:
+		again, err := reload(r)
+		if err := l.refused(err); err != nil {
+			return r, err
+		}
+		if again != nil {
+			r = again
+		}
 	case l.isCommand():
 		if err := command(r, l); err != nil {
 			return r, err
@@ -237,11 +277,34 @@ func step(r *sim.Run, l Line) (*sim.Run, error) {
 	return r, nil
 }
 
+// reload does what quitting and coming back would.
+func reload(r *sim.Run) (*sim.Run, error) {
+	s, err := r.Save()
+	if err != nil {
+		return nil, err
+	}
+	b, err := json.Marshal(s)
+	if err != nil {
+		return nil, err
+	}
+	var again sim.Save
+	if err := json.Unmarshal(b, &again); err != nil {
+		return nil, err
+	}
+	r, _, err = again.Continue()
+	return r, err
+}
+
 func command(r *sim.Run, l Line) error {
 	c, err := l.Command(r)
 	if err == nil {
 		_, err = r.Apply(c)
 	}
+	return l.refused(err)
+}
+
+// refused checks that what went wrong is what was supposed to.
+func (l Line) refused(err error) error {
 	switch {
 	case l.Fails == "":
 		return err
@@ -306,13 +369,13 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 		return sim.Command{}, err
 	}
 	c.Index = found[0]
-	if slots := f.ApplyTo(id); c.On == "" && len(slots) == 1 {
+	if slots := f.ApplyTo(pile[c.Index]); c.On == "" && len(slots) == 1 {
 		c.On = slots[0]
 	}
 	switch {
 	case l.At != nil:
 		c.Target = *l.At
-	case id.Card().Targeted && len(f.Enemies) > 1:
+	case id.Kind().Targeted && len(f.Enemies) > 1:
 		return c, fmt.Errorf(`%s needs a target, such as "at":"a1"`, id)
 	case len(f.Enemies) == 1:
 		c.Target = f.Enemies[0].At
@@ -321,7 +384,7 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 }
 
 // find says where each card is in a pile, using a different copy each time.
-func find(where string, pile, cards []sim.CardID) ([]int, error) {
+func find(where string, pile []sim.Card, cards []sim.CardID) ([]int, error) {
 	var found []int
 	for _, id := range cards {
 		if !id.Known() {
@@ -329,7 +392,7 @@ func find(where string, pile, cards []sim.CardID) ([]int, error) {
 		}
 		at := -1
 		for i, held := range pile {
-			if held == id && !slices.Contains(found, i) {
+			if held.ID == id && !slices.Contains(found, i) {
 				at = i
 				break
 			}
@@ -359,13 +422,13 @@ func Record(f *sim.Fight, c sim.Command) Line {
 	case sim.EndTurn:
 		return Line{End: true}
 	case sim.ClearCard:
-		l := Line{Clear: f.Hand[c.Index]}
+		l := Line{Clear: f.Hand[c.Index].ID}
 		for _, i := range c.Discard {
-			l.Discard = append(l.Discard, f.Hand[i])
+			l.Discard = append(l.Discard, f.Hand[i].ID)
 		}
 		return l
 	case sim.TakeItem:
-		return Line{Take: f.Satchel[c.Index]}
+		return Line{Take: f.Satchel[c.Index].ID}
 	case sim.Rummage:
 		return Line{Rummage: true}
 	case sim.DropItem:
@@ -373,20 +436,20 @@ func Record(f *sim.Fight, c sim.Command) Line {
 	}
 	l, id := Line{On: c.On}, sim.CardID("")
 	if c.Kind == sim.UseBelt {
-		id = f.Belt[c.Index]
+		id = f.Belt[c.Index].ID
 		l.Belt = id
 	} else {
-		id = f.Hand[c.Index]
+		id = f.Hand[c.Index].ID
 		l.Play = id
 	}
-	if id.Card().Targeted {
+	if id.Kind().Targeted {
 		l.At = &c.Target
 	}
 	return l
 }
 
-// Start sets up a fight.
-func Start(s Setup) (*sim.Fight, error) {
+// StartFight sets up a fight.
+func StartFight(s Setup) (*sim.Fight, error) {
 	if s.Hand == nil && s.Draw != nil {
 		return nil, errors.New(`"draw" only works with "hand"; use "deck" for a shuffled deck`)
 	}
@@ -437,12 +500,25 @@ func Start(s Setup) (*sim.Fight, error) {
 		}
 	}
 	if s.Hand != nil {
-		f.Hand, f.Draw = slices.Clone(s.Hand), slices.Clone(s.Draw)
-		slices.Reverse(f.Draw) // the simulation draws from the end
+		deck, items := slices.Concat(f.Hand, f.Draw), slices.Concat(f.Satchel, f.Bag)
 		shown := len(f.Satchel)
-		f.Satchel, f.Bag = slices.Clone(s.Satchel[:shown]), slices.Clone(s.Satchel[shown:])
+		f.Hand, f.Draw = pick(&deck, s.Hand), pick(&deck, s.Draw)
+		slices.Reverse(f.Draw) // the simulation draws from the end
+		f.Satchel, f.Bag = pick(&items, s.Satchel[:shown]), pick(&items, s.Satchel[shown:])
 	}
+	f.Rethink() // because so much has changed since they chose
 	return f, nil
+}
+
+// pick takes cards out of a pile, in the order they're named.
+func pick(pile *[]sim.Card, ids []sim.CardID) []sim.Card {
+	var picked []sim.Card
+	for _, id := range ids {
+		i := slices.IndexFunc(*pile, func(c sim.Card) bool { return c.ID == id })
+		picked = append(picked, (*pile)[i])
+		*pile = slices.Delete(*pile, i, i+1)
+	}
+	return picked
 }
 
 func give(f *sim.Fight, who sim.Subject, auras map[sim.AuraID]int) error {
@@ -467,13 +543,26 @@ func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
 		Adventurer: s.Adventurer, Deck: s.Deck, Satchel: s.Satchel, Belt: s.Belt, Baggage: s.Baggage,
 		IdolAfter: s.IdolAfter, Health: s.Health, Fatigue: s.Fatigue, Attention: s.Attention,
 	}
-	if setup.Deck == nil {
+	for _, g := range s.Gear {
+		kind, ok := sim.FindGear(g.ID)
+		if !ok {
+			return nil, nil, fmt.Errorf("there's no gear called %q", g.ID)
+		}
+		if g.Cards != nil {
+			if err := known("", g.Cards); err != nil {
+				return nil, nil, err
+			}
+			kind.Cards = g.Cards
+		}
+		setup.Gear = append(setup.Gear, kind)
+	}
+	if setup.Gear == nil && setup.Deck == nil {
 		setup.Deck = sim.StartingDeck
 	}
 	if s.Fatigue < 0 || s.Fatigue > 9 {
 		return nil, nil, fmt.Errorf("fatigue has to be from 0 to 9, not %d", s.Fatigue)
 	}
-	most := (&sim.Run{Fatigue: s.Fatigue}).MaxHealth()
+	most := (&sim.Person{Toughness: sim.StartingHealth, Fatigue: s.Fatigue}).MaxHealth()
 	if setup.Health == 0 {
 		setup.Health = most
 	}
@@ -522,8 +611,11 @@ func place(setup []EnemySetup) ([]sim.Enemy, error) {
 			return nil, fmt.Errorf("there are two enemies at %s", e.At)
 		}
 		enemy := sim.NewEnemy(e.ID, e.At)
+		if e.Health < 0 {
+			return nil, fmt.Errorf("the enemy at %s needs 1 health or more, not %d", e.At, e.Health)
+		}
 		if e.Health != 0 {
-			enemy.Health = e.Health
+			enemy.Health = e.Health // which can be more than usual
 		}
 		if e.Step != 0 {
 			if err := enemy.SetStep(e.Step); err != nil {
@@ -547,11 +639,16 @@ func (want Expect) check(r *sim.Run) error {
 			wrong(what, got, *want)
 		}
 	}
-	pile := func(what string, got, want []sim.CardID) {
+	pile := func(what string, cards []sim.Card, want []sim.CardID) {
 		if want == nil {
 			return
 		}
-		got, want = slices.Sorted(slices.Values(got)), slices.Sorted(slices.Values(want))
+		var got []sim.CardID
+		for _, c := range cards {
+			got = append(got, c.ID)
+		}
+		slices.Sort(got)
+		want = slices.Sorted(slices.Values(want))
 		if !slices.Equal(got, want) {
 			wrong(what, got, want)
 		}
@@ -572,16 +669,16 @@ func (want Expect) check(r *sim.Run) error {
 	if want.Quick != nil && f.QuickUsed == *want.Quick {
 		wrong("quick action", !f.QuickUsed, *want.Quick)
 	}
-	auras := func(what string, who sim.Subject, want map[sim.AuraID]int) {
+	auras := func(what string, on []sim.AuraOn, want map[sim.AuraID]int) {
 		got := map[sim.AuraID]int{}
-		for _, a := range f.Auras(who) {
+		for _, a := range on {
 			got[a.ID] = a.Stacks
 		}
 		if want != nil && !maps.Equal(got, want) {
 			wrong(what, got, want)
 		}
 	}
-	auras("your auras", sim.You, want.Auras)
+	auras("your auras", f.Auras(sim.You), want.Auras)
 	pile("satchel", f.Satchel, want.Satchel)
 	pile("belt", f.Belt, want.Belt)
 	pile("baggage", f.Baggage, want.Baggage)
@@ -606,7 +703,7 @@ func (want Expect) check(r *sim.Run) error {
 		}
 		number(fmt.Sprintf("health of the enemy at %s", w.At), e.Health, w.Health)
 		number(fmt.Sprintf("planned damage of the enemy at %s", w.At), f.PlannedDamage(e), w.Damage)
-		auras(fmt.Sprintf("auras of the enemy at %s", w.At), e.Subject(), w.Auras)
+		auras(fmt.Sprintf("auras of the enemy at %s", w.At), f.Auras(e.Subject()), w.Auras)
 		if !strings.Contains(f.Plan(e), w.Plan) {
 			wrong(fmt.Sprintf("plan of the enemy at %s", w.At), f.Plan(e), w.Plan)
 		}
@@ -628,9 +725,10 @@ func (want Expect) check(r *sim.Run) error {
 		number("run attention", r.Attention, w.Attention)
 		number("next ambush", r.NextAmbush(), w.Ambush)
 		truth("idol to take", r.IdolHere, w.Idol)
-		pile("packed satchel", r.Satchel, w.Satchel)
+		pile("packed satchel", r.Pack, w.Satchel)
 		pile("packed belt", r.Belt, w.Belt)
 		pile("packed baggage", r.Baggage, w.Baggage)
+		auras("your auras in the run", r.Auras(), w.Auras)
 	}
 	return errors.Join(errs...)
 }

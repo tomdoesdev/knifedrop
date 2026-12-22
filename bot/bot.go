@@ -40,7 +40,7 @@ type Bot struct {
 
 type step struct {
 	cmd  sim.Command
-	hand []sim.CardID // what it expected to be holding when it planned this
+	hand []sim.Card // what it expected to be holding when it planned this
 }
 
 func New(style Style, seed uint64) *Bot {
@@ -53,7 +53,7 @@ func (b *Bot) Next(r *sim.Run) sim.Command {
 		return b.camp(r)
 	}
 	// Plan again if things didn't go as imagined, such as after drawing a card.
-	if len(b.plan) == 0 || !slices.Equal(b.plan[0].hand, r.Fight.Hand) || r.Check(b.plan[0].cmd) != nil {
+	if len(b.plan) == 0 || !slices.EqualFunc(b.plan[0].hand, r.Fight.Hand, sameKind) || r.Check(b.plan[0].cmd) != nil {
 		b.plan = b.planTurn(r.Fight, r.Number == r.Fights())
 	}
 	c := b.plan[0].cmd
@@ -63,6 +63,9 @@ func (b *Bot) Next(r *sim.Run) sim.Command {
 	}
 	return c
 }
+
+// sameKind is all that matters to a plan. Which Slash you draw doesn't.
+func sameKind(a, b sim.Card) bool { return a.ID == b.ID }
 
 // camp eats when a ration wouldn't be wasted. It holds out while it's fairly
 // healthy, because resting is loud, but once it's resting, more is free.
@@ -149,19 +152,19 @@ func (b *Bot) options(f *sim.Fight) []sim.Command {
 		case sim.EndTurn, sim.ClearCard:
 			return c.Kind == sim.EndTurn
 		case sim.PlayCard:
-			what.card = f.Hand[c.Index]
-			if b.Style.NeverOverexerts && f.WouldOverexert(what.card, c.Target) {
+			what.card = f.Hand[c.Index].ID
+			if b.Style.NeverOverexerts && f.WouldOverexert(f.Hand[c.Index], c.Target) {
 				return true
 			}
 		case sim.TakeItem:
-			what.card = f.Satchel[c.Index]
+			what.card = f.Satchel[c.Index].ID
 			if b.Style.NoSatchel {
 				return true
 			}
 		case sim.Rummage:
 			return b.Style.NoSatchel || f.Rummages > 0
 		case sim.UseBelt:
-			what.card = f.Belt[c.Index]
+			what.card = f.Belt[c.Index].ID
 		case sim.DropItem:
 			what.card = c.Item
 			if c.Item != sim.Idol {
@@ -188,7 +191,7 @@ func (b *Bot) endTurn(f *sim.Fight, last bool) float64 {
 		return best
 	}
 	for _, c := range g.Legal() {
-		if c.Kind != sim.PlayCard || !g.Hand[c.Index].Card().Item() {
+		if c.Kind != sim.PlayCard || !g.Hand[c.Index].Kind().Item() {
 			continue
 		}
 		h := g.Copy(b.rng.Uint64())
@@ -231,8 +234,8 @@ func (b *Bot) score(f *sim.Fight, last bool) float64 {
 	if f.Nimble() {
 		s += 2
 	}
-	for _, id := range f.Discard {
-		if id == sim.Daze {
+	for _, card := range f.Discard {
+		if card.Kind().Negative() {
 			s-- // it'll be back
 		}
 	}
@@ -246,8 +249,8 @@ func (b *Bot) score(f *sim.Fight, last bool) float64 {
 	}
 	s -= 0.3 * float64(f.Attention)
 	s -= 2.5 * float64(f.Overexertion()) // it might turn into Fatigue
-	for _, id := range f.Graveyard {
-		if id.Card().Item() {
+	for _, card := range f.Graveyard {
+		if card.Kind().Item() {
 			s -= 3
 		}
 	}

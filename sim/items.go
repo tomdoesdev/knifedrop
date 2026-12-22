@@ -31,14 +31,13 @@ const (
 
 // ApplyTo lists the gear an item can be applied to now. It's empty for items
 // that aren't applied to gear.
-func (f *Fight) ApplyTo(id CardID) []Slot {
+func (f *Fight) ApplyTo(card Card) []Slot {
 	var slots []Slot
-	item := id.Card()
+	item := card.Kind()
 	for _, s := range item.AppliesTo {
 		// A bandage needs something that blocks, so it's no use on a torch.
-		useful := func(id CardID) bool {
-			c := id.Card()
-			return c.Slot == s && (item.GearBonus > 0 && c.attack() || item.onBlock != nil && c.Blocks)
+		useful := func(c Card) bool {
+			return c.Slot == s && (item.GearBonus > 0 && c.Kind().attack() || item.onBlock != nil && c.Kind().Blocks)
 		}
 		if slices.ContainsFunc(slices.Concat(f.Hand, f.Draw, f.Discard), useful) {
 			slots = append(slots, s)
@@ -47,8 +46,8 @@ func (f *Fight) ApplyTo(id CardID) []Slot {
 	return slots
 }
 
-func (f *Fight) canUseItem(id CardID, c Command) error {
-	card := id.Card()
+func (f *Fight) canUseItem(item Card, c Command) error {
+	card := item.Kind()
 	switch {
 	case f.QuickUsed:
 		return ErrQuickUsed
@@ -56,22 +55,22 @@ func (f *Fight) canUseItem(id CardID, c Command) error {
 		return ErrUnplayable
 	case card.Targeted && f.enemyAt(c.Target) < 0:
 		return ErrNoTarget
-	case card.AppliesTo != nil && !slices.Contains(f.ApplyTo(id), c.On):
+	case card.AppliesTo != nil && !slices.Contains(f.ApplyTo(item), c.On):
 		return ErrNoGear
 	}
 	return nil
 }
 
-func (f *Fight) useItem(id CardID, c Command) {
+func (f *Fight) useItem(card Card, c Command) {
 	f.QuickUsed = true
-	f.emit(Event{Kind: ItemUsed, Name: id.Card().Name})
-	f.using = c.On
-	f.carryOut(id, c.Target)
-	f.using = ""
-	if id.Card().Reusable {
-		f.Discard = append(f.Discard, id)
+	f.emit(Event{Kind: ItemUsed, Card: card, Name: card.Kind().Name})
+	f.onto = c.On
+	f.carryOut(card, c.Target)
+	f.onto = ""
+	if card.Kind().Reusable {
+		f.Discard = append(f.Discard, card)
 	} else {
-		f.Graveyard = append(f.Graveyard, id)
+		f.Graveyard = append(f.Graveyard, card)
 	}
 	f.reweigh()
 	f.settle()
@@ -89,18 +88,18 @@ func (f *Fight) canTake(c Command) error {
 
 // take puts an item on top of the draw pile. The gap is filled next turn.
 func (f *Fight) take(c Command) {
-	id := f.Satchel[c.Index]
+	card := f.Satchel[c.Index]
 	f.Satchel = slices.Delete(f.Satchel, c.Index, c.Index+1)
 	if f.Nimble() {
 		f.nimbleFrom = 0
-		f.Hand = append(f.Hand, id)
-		f.emit(Event{Kind: ItemSnatched, Name: id.Card().Name})
+		f.Hand = append(f.Hand, card)
+		f.emit(Event{Kind: ItemSnatched, Card: card, Name: card.Kind().Name})
 		return
 	}
-	f.Draw = append(f.Draw, id)
+	f.Draw = append(f.Draw, card)
 	f.knownTop++
-	f.emit(Event{Kind: ItemTaken, Name: id.Card().Name})
-	f.makeNoise(id.Card().Noise)
+	f.emit(Event{Kind: ItemTaken, Card: card, Name: card.Kind().Name})
+	f.makeNoise(card.Kind().Noise)
 }
 
 func (f *Fight) fillSatchel() {
@@ -134,8 +133,8 @@ func (f *Fight) rummage() {
 
 // carried is everywhere something you could drop might be, in the order it's
 // looked for.
-func (f *Fight) carried() []*[]CardID {
-	return []*[]CardID{&f.Baggage, &f.Satchel, &f.Bag, &f.Belt}
+func (f *Fight) carried() []*[]Card {
+	return []*[]Card{&f.Baggage, &f.Satchel, &f.Bag, &f.Belt}
 }
 
 func (f *Fight) canDrop(c Command) error {
@@ -143,7 +142,7 @@ func (f *Fight) canDrop(c Command) error {
 		return ErrQuickUsed
 	}
 	for _, pile := range f.carried() {
-		if slices.Contains(*pile, c.Item) {
+		if find(*pile, c.Item) >= 0 {
 			return nil
 		}
 	}
@@ -153,16 +152,14 @@ func (f *Fight) canDrop(c Command) error {
 func (f *Fight) drop(c Command) {
 	f.QuickUsed = true
 	for _, pile := range f.carried() {
-		if i := slices.Index(*pile, c.Item); i >= 0 {
+		if i := find(*pile, c.Item); i >= 0 {
+			card := (*pile)[i]
 			*pile = slices.Delete(*pile, i, i+1)
-			if pile == &f.Belt {
-				f.beltDrops = append(f.beltDrops, c.Item)
-			}
+			f.Dropped = append(f.Dropped, card)
+			f.emit(Event{Kind: ItemDropped, Card: card, Name: card.Kind().Name})
 			break
 		}
 	}
-	f.Dropped = append(f.Dropped, c.Item)
-	f.emit(Event{Kind: ItemDropped, Name: c.Item.Card().Name})
 	f.reweigh()
 }
 
@@ -172,14 +169,14 @@ func (f *Fight) Weight() int {
 	return weigh(f.everything()...)
 }
 
-func (f *Fight) everything() [][]CardID {
-	return [][]CardID{f.Baggage, f.Satchel, f.Bag, f.Belt, f.Hand, f.Draw, f.Discard}
+func (f *Fight) everything() [][]Card {
+	return [][]Card{f.Baggage, f.Satchel, f.Bag, f.Belt, f.Hand, f.Draw, f.Discard}
 }
 
-func weigh(piles ...[]CardID) int {
+func weigh(piles ...[]Card) int {
 	w := 0
-	for _, id := range slices.Concat(piles...) {
-		w += id.Card().Weight
+	for _, card := range slices.Concat(piles...) {
+		w += card.Kind().Weight
 	}
 	return w
 }
@@ -197,6 +194,14 @@ func (f *Fight) loadUp() {
 	f.Blocked = min(pips, MaxBlocked)
 	f.Exertion = f.Blocked
 	f.SetAura(You, Overexertion, pips-f.Blocked)
+	f.bringAuras()
+}
+
+// bringAuras gives you what you already had when the fight began.
+func (f *Fight) bringAuras() {
+	for _, l := range f.Lasting {
+		f.put(You, l.Aura, source{name: l.From}, l.Stacks)
+	}
 	f.carryAuras(func(id AuraID, from source) { f.put(You, id, from, 1) })
 }
 
@@ -226,7 +231,7 @@ func (f *Fight) makeNoise(n int) {
 // These are helpers for cards, like the ones in fight.go.
 
 func (f *Fight) heal(n int) {
-	if n = min(n, f.MaxHealth-f.Health); n > 0 {
+	if n = min(n, f.MaxHealth()-f.Health); n > 0 {
 		f.Health += n
 		f.emit(Event{Kind: Healed, Amount: n})
 	}
@@ -240,13 +245,13 @@ func (f *Fight) calm(n int) {
 
 // applyToGear changes how a piece of gear's cards work for the rest of the
 // fight. Each piece holds one item, so a new one replaces the old one.
-func (f *Fight) applyToGear(id CardID) {
-	f.Applied[f.using] = id
-	f.emit(Event{Kind: ItemApplied, Name: id.Card().Name, Text: string(f.using)})
+func (f *Fight) applyToGear() {
+	f.Applied[f.onto] = f.using.ID
+	f.emit(Event{Kind: ItemApplied, Card: f.using, Name: f.using.Kind().Name, Text: string(f.onto)})
 }
 
 // applied is the item on a piece of gear, or an empty one that does nothing.
-func (f *Fight) applied(s Slot) Card { return cards[f.Applied[s]] }
+func (f *Fight) applied(s Slot) CardKind { return cards[f.Applied[s]] }
 
 // drag moves an enemy to the front of its column, swapping it with anyone there.
 func (f *Fight) drag(from Square) {
@@ -255,7 +260,7 @@ func (f *Fight) drag(from Square) {
 		return
 	}
 	f.swapInto(i, to)
-	f.emit(Event{Kind: EnemyDragged, Name: f.Enemies[i].Name(), Target: to})
+	f.emit(Event{Kind: EnemyDragged, Who: f.Enemies[i].num, Name: f.Enemies[i].Name(), Target: to})
 }
 
 // Prototype equipment. All names and numbers are examples.

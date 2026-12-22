@@ -15,14 +15,12 @@ import (
 
 const (
 	handSize = 5
-	minDraw  = 2 // however many Fumbles you're holding
+	minDraw  = 2 // however many cards are stuck in your hand
 
 	BarSize    = 10 // filling the exertion bar overexerts you
 	MaxBlocked = 7
 	recovery   = 5 // exertion you lose at the start of a normal turn
 	windedBar  = 5 // where the bar drops to while you catch your breath
-
-	fumbleClearCost = 3 // exertion worth of attacks you discard to clear one
 )
 
 type Outcome string
@@ -33,52 +31,51 @@ const (
 	Lost    Outcome = "lost"
 )
 
-// Fight is the whole state of one fight. The piles hold card IDs, so
-// everything except the random source is plain data.
+// Fight is the whole state of one fight. Everything except the random source is
+// plain data.
 type Fight struct {
-	Round     int
-	Health    int
-	MaxHealth int
-	Block     int
-	Enemies   []Enemy // only the living ones, in the order they act
-	Outcome   Outcome
+	*Person // you, shared with the run
+
+	Round   int
+	Block   int
+	Enemies []Enemy // only the living ones, in the order they act
+	Outcome Outcome
 
 	Exertion int  // how full the bar is. It can go past BarSize
 	Blocked  int  // pips that always count as full
 	Winded   bool // you're spending this turn catching your breath
 
-	Adventurer  AdventurerID
 	AbilityUsed bool
 	nimbleFrom  int // the round your next item gets snatched from, or 0
 
-	Attention int // how much noise you've made, on top of what you started with
 	QuickUsed bool
 	Rummages  int // this turn
 
-	Satchel []CardID        // the items on show
-	Bag     []CardID        // the ones that aren't, with the next one first
-	Belt    []CardID        // ready to use, and never part of the deck
-	Baggage []CardID        // things you carry that are no use in a fight
-	Dropped []CardID        // yours again if you win
+	Satchel []Card          // the items on show
+	Bag     []Card          // the ones that aren't, with the next one first
+	Dropped []Card          // yours again if you win
 	Applied map[Slot]CardID // items applied to your gear
+	onBelt  []Card          // what was on your belt as the fight began
+	packed  []Card          // and what was in your baggage
 
-	Hand      []CardID
-	Draw      []CardID // the top is the end of the slice
-	Discard   []CardID
-	Graveyard []CardID
+	Hand      []Card
+	Draw      []Card // the top is the end of the slice
+	Discard   []Card
+	Graveyard []Card
 	knownTop  int // how many cards on top of the draw pile you put there
 
 	grants []grant // everyone's auras
+	joined Subject // the last number given to an enemy
 
-	rng       *rand.Rand
-	events    []Event  // what the current command has done so far
-	acting    Slot     // the gear whose card is being played
-	source    source   // what's giving out auras now
-	cause     string   // the effect that's happening now
-	reacting  int      // how many auras have set each other off
-	bonus     int      // extra damage the card being played does
-	beltDrops []CardID // which of the dropped things came from the belt
-	using     Slot     // the gear an item is being applied to
+	rng      *rand.Rand
+	events   []Event // what the current command has done so far
+	acting   Slot    // the gear whose card is being played
+	source   source  // what's giving out auras now
+	cause    string  // the effect that's happening now
+	reacting int     // how many auras have set each other off
+	bonus    int     // extra damage the card being played does
+	using    Card    // the card or item that's happening
+	onto     Slot    // the gear it's being applied to
 }
 
 type CommandKind int
@@ -117,17 +114,17 @@ var (
 	ErrWinded     = errors.New("you're still catching your breath")
 	ErrNotClear   = errors.New("that card doesn't need clearing")
 	ErrBadDiscard = errors.New("you can only discard other cards that you could play")
-	ErrFumbleCost = fmt.Errorf("clearing a Fumble means discarding attack cards costing %d or more in total", fumbleClearCost)
-	ErrDazeCost   = errors.New("clearing a Daze means discarding one other card")
 )
 
-// Setup is what you bring to a fight, and who's in it.
+// Setup is who you are, what you bring to a fight, and who's in it.
 type Setup struct {
 	Adventurer AdventurerID
 	Health     int
-	MaxHealth  int
+	MaxHealth  int // before Fatigue
+	Fatigue    int
 	Attention  int
-	Deck       []CardID
+	Gear       []GearKind
+	Deck       []CardID // cards that aren't on any gear
 	Satchel    []CardID // every combat item in your pack
 	Belt       []CardID
 	Baggage    []CardID
@@ -137,37 +134,52 @@ type Setup struct {
 // NewFight shuffles everything and starts your first turn. The same seed,
 // setup, and commands always give the same fight.
 func NewFight(seed uint64, s Setup) (*Fight, []Event) {
+	return startFight(seed, newPerson(s), s.Enemies)
+}
+
+func startFight(seed uint64, you *Person, enemies []Enemy) (*Fight, []Event) {
 	f := &Fight{
-		Adventurer: s.Adventurer,
-		Health:     s.Health,
-		MaxHealth:  s.MaxHealth,
-		Attention:  s.Attention,
-		Draw:       slices.Clone(s.Deck),
-		Bag:        slices.Clone(s.Satchel),
-		Belt:       slices.Clone(s.Belt),
-		Baggage:    slices.Clone(s.Baggage),
-		Applied:    map[Slot]CardID{},
-		Enemies:    slices.Clone(s.Enemies),
-		Outcome:    Ongoing,
-		rng:        rand.New(rand.NewPCG(seed, 0)),
+		Person:  you,
+		Bag:     you.Pack,
+		Applied: map[Slot]CardID{},
+		Outcome: Ongoing,
+		onBelt:  slices.Clone(you.Belt),
+		packed:  slices.Clone(you.Baggage),
+		rng:     rand.New(rand.NewPCG(seed, 0)),
+	}
+	for _, g := range you.Worn {
+		f.Draw = append(f.Draw, g.Cards...)
 	}
 	f.shuffle(f.Draw)
-	for i := range f.Enemies {
-		e := &f.Enemies[i]
-		e.num = Subject(i + 1)
-		if k := e.kind(); k.choose != nil {
-			e.unsure = !e.stepSet
-		} else if !k.fixedStart {
-			// Rolled even if it isn't needed, so choosing a step changes nothing else.
-			if step := f.rng.IntN(len(k.plan)); !e.stepSet {
-				e.step = step
-			}
-		}
+	for _, e := range enemies {
+		f.join(e)
 	}
 	f.shuffle(f.Bag)
 	f.loadUp()
+	you.Pack, you.Lasting = nil, nil // the fight has them now
 	f.startTurn()
 	return f, f.takeEvents()
+}
+
+// giveBack returns what you still have after winning. Only used consumables are
+// gone, so anything you drew or dropped goes back where it was.
+func (f *Fight) giveBack() {
+	for _, card := range slices.Concat(f.Satchel, f.Bag, f.Hand, f.Draw, f.Discard, f.Dropped) {
+		switch {
+		case !card.Kind().Item():
+		case slices.Contains(f.onBelt, card):
+			f.Belt = append(f.Belt, card)
+		case slices.Contains(f.packed, card):
+			f.Baggage = append(f.Baggage, card)
+		default:
+			f.Pack = append(f.Pack, card)
+		}
+	}
+	for _, g := range f.grants {
+		if g.on == You && g.aura.Aura().ends != "" {
+			f.Lasting = append(f.Lasting, Lasting{g.aura, g.from.name, g.stacks})
+		}
+	}
 }
 
 // Apply checks the command, changes the fight, and reports what happened.
@@ -184,9 +196,9 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 	case TakeItem:
 		f.take(c)
 	case UseBelt:
-		id := f.Belt[c.Index]
+		card := f.Belt[c.Index]
 		f.Belt = slices.Delete(f.Belt, c.Index, c.Index+1)
-		f.useItem(id, c)
+		f.useItem(card, c)
 	case Rummage:
 		f.rummage()
 	case DropItem:
@@ -232,7 +244,7 @@ func (f *Fight) Check(c Command) error {
 
 func (f *Fight) canPlay(c Command) error {
 	inHand := c.Index >= 0 && c.Index < len(f.Hand)
-	if inHand && f.Hand[c.Index].Card().Item() {
+	if inHand && f.Hand[c.Index].Kind().Item() {
 		return f.canUseItem(f.Hand[c.Index], c)
 	}
 	if f.Winded {
@@ -241,7 +253,7 @@ func (f *Fight) canPlay(c Command) error {
 	if !inHand {
 		return ErrNoCard
 	}
-	card := f.Hand[c.Index].Card()
+	card := f.Hand[c.Index].Kind()
 	if card.Play == nil {
 		return ErrUnplayable
 	}
@@ -258,8 +270,8 @@ func (f *Fight) canClear(c Command) error {
 	if c.Index < 0 || c.Index >= len(f.Hand) {
 		return ErrNoCard
 	}
-	id := f.Hand[c.Index]
-	if id.Card().Play != nil {
+	card := f.Hand[c.Index].Kind()
+	if !card.Negative() {
 		return ErrNotClear
 	}
 	attacks := 0
@@ -268,58 +280,66 @@ func (f *Fight) canClear(c Command) error {
 			return ErrNoCard
 		}
 		// Otherwise you could clear one negative card by throwing away another.
-		if i == c.Index || slices.Contains(c.Discard[:n], i) || f.Hand[i].Card().Play == nil {
+		if i == c.Index || slices.Contains(c.Discard[:n], i) || f.Hand[i].Kind().Play == nil {
 			return ErrBadDiscard
 		}
-		card := f.Hand[i].Card()
-		if id == Fumble && !card.attack() {
-			return ErrFumbleCost
+		given := f.Hand[i].Kind()
+		if card.clearAttacks > 0 && !given.attack() {
+			return card.clearCost()
 		}
-		attacks += card.Cost
+		attacks += given.Cost
 	}
-	if id == Fumble && attacks < fumbleClearCost {
-		return ErrFumbleCost
-	}
-	if id == Daze && len(c.Discard) != 1 {
-		return ErrDazeCost
+	if attacks < card.clearAttacks || card.clearCards > 0 && len(c.Discard) != card.clearCards {
+		return card.clearCost()
 	}
 	return nil
 }
 
+// clearCost explains what it takes to clear a negative card.
+func (c CardKind) clearCost() error {
+	switch {
+	case c.clearAttacks > 0:
+		return fmt.Errorf("clearing a %s means discarding attack cards costing %d or more in total", c.Name, c.clearAttacks)
+	case c.clearCards == 1:
+		return fmt.Errorf("clearing a %s means discarding one other card", c.Name)
+	}
+	return fmt.Errorf("clearing a %s means discarding %d other cards", c.Name, c.clearCards)
+}
+
 func (f *Fight) clear(c Command) {
-	id := f.Hand[c.Index]
-	var kept []CardID
-	for i, card := range f.Hand {
+	card := f.Hand[c.Index]
+	var kept []Card
+	for i, other := range f.Hand {
 		switch {
 		case i == c.Index:
-			f.Graveyard = append(f.Graveyard, card)
+			f.Graveyard = append(f.Graveyard, other)
 		case slices.Contains(c.Discard, i):
-			f.Discard = append(f.Discard, card)
+			f.Discard = append(f.Discard, other)
 		default:
-			kept = append(kept, card)
+			kept = append(kept, other)
 		}
 	}
 	f.Hand = kept
-	f.emit(Event{Kind: CardCleared, Name: id.Card().Name})
+	f.emit(Event{Kind: CardCleared, Card: card, Name: card.Kind().Name})
 }
 
 func (f *Fight) play(c Command) {
-	id := f.Hand[c.Index]
+	card := f.Hand[c.Index]
 	f.Hand = slices.Delete(f.Hand, c.Index, c.Index+1)
-	if id.Card().Item() {
-		f.useItem(id, c)
+	if card.Kind().Item() {
+		f.useItem(card, c)
 		return
 	}
-	f.emit(Event{Kind: CardPlayed, Name: id.Card().Name})
+	f.emit(Event{Kind: CardPlayed, Card: card, Name: card.Kind().Name})
 	// Worked out first, because a card could move or kill whoever's in the way.
-	cost, overexerted := f.Cost(id, c.Target), f.WouldOverexert(id, c.Target)
+	cost, overexerted := f.Cost(card, c.Target), f.WouldOverexert(card, c.Target)
 	enemies := len(f.Enemies)
-	f.carryOut(id, c.Target)
-	if id.Card().Loud {
+	f.carryOut(card, c.Target)
+	if card.Kind().Loud {
 		f.makeNoise(1)
 	}
 	// Discarded last, so a card that draws can't shuffle itself back in.
-	f.Discard = append(f.Discard, id)
+	f.Discard = append(f.Discard, card)
 
 	f.Exertion += cost
 	if overexerted {
@@ -337,22 +357,23 @@ func (f *Fight) play(c Command) {
 }
 
 // carryOut does what a card or item says.
-func (f *Fight) carryOut(id CardID, target Square) {
-	card := id.Card()
-	f.acting, f.bonus, f.source = card.Slot, f.AttackBonus(id), source{name: string(id)}
-	if f.WouldOverexert(id, target) {
-		f.playTwice(id, target)
+func (f *Fight) carryOut(card Card, target Square) {
+	f.acting, f.bonus, f.source = card.Slot, f.AttackBonus(card), source{name: string(card.ID)}
+	f.using = card
+	if f.WouldOverexert(card, target) {
+		f.playTwice(card, target)
 	} else {
-		card.Play(f, target)
+		card.Kind().Play(f, target)
 	}
+	f.using = Card{}
 	f.acting, f.bonus, f.source = "", 0, source{}
 }
 
 // playTwice is the reward for giving a card everything you have left. The second
 // time follows whoever it was aimed at, in case the first one moved them.
-func (f *Fight) playTwice(id CardID, target Square) {
+func (f *Fight) playTwice(card Card, target Square) {
 	i, enemies := f.enemyAt(target), len(f.Enemies)
-	id.Card().Play(f, target)
+	card.Kind().Play(f, target)
 	if len(f.Enemies) == 0 {
 		return
 	}
@@ -360,9 +381,9 @@ func (f *Fight) playTwice(id CardID, target Square) {
 		target = f.Enemies[i].At
 	}
 	said := len(f.events)
-	id.Card().Play(f, target)
+	card.Kind().Play(f, target)
 	if len(f.events) > said { // otherwise there was nobody left to hit
-		f.events = slices.Insert(f.events, said, Event{Kind: PlayedAgain, Name: id.Card().Name})
+		f.events = slices.Insert(f.events, said, Event{Kind: PlayedAgain, Card: card, Name: card.Kind().Name})
 	}
 }
 
@@ -389,13 +410,13 @@ func (f *Fight) startTurn() {
 		f.Exertion = max(f.Blocked, f.Exertion-recovery)
 	}
 	f.enemiesChoose()
-	fumbles := 0
-	for _, id := range f.Hand {
-		if id == Fumble {
-			fumbles++
+	stuck := 0
+	for _, card := range f.Hand {
+		if card.Kind().Stuck {
+			stuck++
 		}
 	}
-	f.draw(max(minDraw, handSize-fumbles))
+	f.draw(max(minDraw, handSize-stuck))
 }
 
 func (f *Fight) endTurn() {
@@ -405,12 +426,12 @@ func (f *Fight) endTurn() {
 
 // enemiesAct finishes your turn, lets the enemies act, and starts the next one.
 func (f *Fight) enemiesAct() {
-	var kept []CardID
-	for _, id := range f.Hand {
-		if id == Fumble {
-			kept = append(kept, id)
+	var kept []Card
+	for _, card := range f.Hand {
+		if card.Kind().Stuck {
+			kept = append(kept, card)
 		} else {
-			f.Discard = append(f.Discard, id)
+			f.Discard = append(f.Discard, card)
 		}
 	}
 	f.Hand = kept
@@ -433,7 +454,7 @@ func (f *Fight) enemiesAct() {
 func (f *Fight) enemyActs(e *Enemy) {
 	who, move := e.num, e.Next()
 	if a, loses := f.losesTurn(*e); loses {
-		f.emit(Event{Kind: EnemyLostTurn, Name: e.Name(), Text: a.Name})
+		f.emit(Event{Kind: EnemyLostTurn, Who: e.num, Name: e.Name(), Text: a.Name})
 		if !move.advance {
 			e.useStep()
 		}
@@ -450,24 +471,33 @@ func (f *Fight) enemyActs(e *Enemy) {
 	f.source = source{enemy: who}
 	defer func() { f.source = source{} }()
 	if move.Prepares != "" {
-		f.emit(Event{Kind: EnemyPrepared, Name: e.Name(), Text: move.Prepares})
+		f.emit(Event{Kind: EnemyPrepared, Who: e.num, Name: e.Name(), Text: move.Prepares})
 		for _, other := range slices.Clone(f.Enemies) {
 			if move.aura != "" && other.num != who {
-				f.giveAura(other.num, move.aura, 1)
+				f.giveAura(other.num, move.aura, move.stacks)
 			}
 		}
+		f.enemyScript(who, move, 0)
 		return
 	}
-	hurt := f.hurtPlayer(e.Name(), f.damageFrom(*e, move))
+	hurt := f.hurtPlayer(*e, f.damageFrom(*e, move))
 	if move.aura != "" && hurt > 0 {
-		f.giveAura(You, move.aura, 1)
+		f.giveAura(You, move.aura, move.stacks)
 	}
-	if move.Daze && hurt > 0 {
-		f.Discard = append(f.Discard, Daze)
-		f.emit(Event{Kind: CardAdded, Name: Daze.Card().Name})
+	if move.Card != "" && hurt > 0 {
+		f.slip(move.Card)
 	}
+	f.enemyScript(who, move, hurt)
 	if i := f.enemyNumbered(who); move.Retreat && i >= 0 { // looked up again, because auras can change the list
 		f.moveToRow(&f.Enemies[i], GridSize-1)
+	}
+}
+
+// enemyScript does whatever a move can't say in its fields, unless something has
+// already killed the enemy.
+func (f *Fight) enemyScript(who Subject, m Move, through int) {
+	if i := f.enemyNumbered(who); m.act != nil && i >= 0 {
+		m.act(f, f.Enemies[i], through)
 	}
 }
 
@@ -481,29 +511,29 @@ func (f *Fight) moveToRow(e *Enemy, row int) {
 		}
 	}
 	if best < 0 {
-		f.emit(Event{Kind: EnemyWaited, Name: e.Name()})
+		f.emit(Event{Kind: EnemyWaited, Who: e.num, Name: e.Name()})
 		return
 	}
 	e.At = Square{best, row}
-	f.emit(Event{Kind: EnemyMoved, Name: e.Name(), Target: e.At})
+	f.emit(Event{Kind: EnemyMoved, Who: e.num, Name: e.Name(), Target: e.At})
 }
 
 func distance(a, b int) int { return max(a-b, b-a) }
 
 // WouldOverexert says whether playing a card now would fill the bar. Items never
 // do, because they use your quick action.
-func (f *Fight) WouldOverexert(id CardID, target Square) bool {
-	return !id.Card().Item() && f.Exertion+f.Cost(id, target) >= BarSize
+func (f *Fight) WouldOverexert(card Card, target Square) bool {
+	return !card.Kind().Item() && f.Exertion+f.Cost(card, target) >= BarSize
 }
 
 // Cost is how much exertion a card adds when aimed at a square. Each enemy in
 // the way adds 1, unless the card is made for reach.
-func (f *Fight) Cost(id CardID, target Square) int {
-	card := id.Card()
-	if !card.Targeted || card.Reach || card.Item() {
-		return card.Cost
+func (f *Fight) Cost(card Card, target Square) int {
+	kind := card.Kind()
+	cost := kind.Cost
+	if !kind.Targeted || kind.Reach || kind.Item() {
+		return cost
 	}
-	cost := card.Cost
 	for _, e := range f.Enemies {
 		if e.At.Col == target.Col && e.At.Row < target.Row {
 			cost++
@@ -537,17 +567,30 @@ func (f *Fight) Plan(e Enemy) string {
 		return strings.ToLower(a.Name) + ", loses its turn"
 	case m.advance:
 		return "moves to the front"
-	case m.Prepares != "" && m.aura != "":
-		return fmt.Sprintf("%s: others are %s", m.Prepares, strings.ToLower(m.aura.Aura().Name))
-	case m.Prepares != "":
-		return m.Prepares
+	}
+	stacks := ""
+	if m.stacks > 1 {
+		stacks = fmt.Sprintf("%d ", m.stacks)
+	}
+	if m.Prepares != "" {
+		var does []string
+		if m.aura != "" {
+			does = append(does, "others are "+stacks+strings.ToLower(m.aura.Aura().Name))
+		}
+		if m.text != "" {
+			does = append(does, m.text)
+		}
+		return strings.TrimSuffix(m.Prepares+": "+strings.Join(does, ", "), ": ")
 	}
 	plan := fmt.Sprintf("hits for %d", f.damageFrom(e, m))
 	if m.aura != "" {
-		plan += " + " + m.aura.Aura().Name
+		plan += " + " + stacks + m.aura.Aura().Name
 	}
-	if m.Daze {
-		plan += " + Daze"
+	if m.Card != "" {
+		plan += " + " + m.Card.Kind().Name
+	}
+	if m.text != "" {
+		plan += ", " + m.text
 	}
 	if m.Retreat {
 		plan += ", then slips back"
@@ -569,6 +612,7 @@ func (f *Fight) settle() bool {
 
 func (f *Fight) finish(o Outcome) {
 	f.Outcome = o
+	f.Health = max(0, f.Health)
 	f.emit(Event{Kind: FightEnded, Name: string(o), Amount: f.Round})
 }
 
@@ -591,7 +635,7 @@ func (f *Fight) damage(target Square, n int) {
 	e := &f.Enemies[i]
 	n += f.bonus + f.extra(e.num, DamageTaken)
 	e.Health -= n
-	f.emit(Event{Kind: EnemyHurt, Name: e.Name(), Target: target, Amount: n})
+	f.emit(Event{Kind: EnemyHurt, Who: e.num, Name: e.Name(), Target: target, Amount: n})
 	if e.Health <= 0 {
 		f.kill(i)
 	} else {
@@ -618,7 +662,7 @@ func (f *Fight) push(from Square) {
 		return
 	}
 	f.swapInto(i, to)
-	f.emit(Event{Kind: EnemyPushed, Name: f.Enemies[i].Name(), Target: to})
+	f.emit(Event{Kind: EnemyPushed, Who: f.Enemies[i].num, Name: f.Enemies[i].Name(), Target: to})
 }
 
 // swapInto moves an enemy, and gives its old square to anyone in the new one.
@@ -626,7 +670,7 @@ func (f *Fight) swapInto(i int, to Square) {
 	from := f.Enemies[i].At
 	if other := f.enemyAt(to); other >= 0 {
 		f.Enemies[other].At = from
-		f.emit(Event{Kind: EnemyMoved, Name: f.Enemies[other].Name(), Target: from})
+		f.emit(Event{Kind: EnemyMoved, Who: f.Enemies[other].num, Name: f.Enemies[other].Name(), Target: from})
 	}
 	f.Enemies[i].At = to
 }
@@ -649,11 +693,11 @@ func (f *Fight) draw(n int) {
 }
 
 // hurtPlayer takes block off first, and returns how much got through.
-func (f *Fight) hurtPlayer(by string, n int) int {
+func (f *Fight) hurtPlayer(by Enemy, n int) int {
 	blocked := min(f.Block, n)
 	f.Block -= blocked
 	f.Health -= n - blocked
-	f.emit(Event{Kind: PlayerAttacked, Name: by, Amount: n - blocked, Blocked: blocked})
+	f.emit(Event{Kind: PlayerAttacked, Who: by.num, Name: by.Name(), Amount: n - blocked, Blocked: blocked})
 	f.wasHit(You)
 	return n - blocked
 }
@@ -662,10 +706,10 @@ func (f *Fight) enemyAt(s Square) int {
 	return slices.IndexFunc(f.Enemies, func(e Enemy) bool { return e.At == s })
 }
 
-// shuffle sorts first, so the result depends on which cards are in the pile and
-// not their order. Otherwise, playing one Slash instead of an identical one
-// would change what you draw later.
-func (f *Fight) shuffle(pile []CardID) {
-	slices.Sort(pile)
+// shuffle sorts by kind first, so the result depends on which cards are in the
+// pile and not their order. Otherwise, playing one Slash instead of an identical
+// one would change what you draw later.
+func (f *Fight) shuffle(pile []Card) {
+	slices.SortFunc(pile, func(a, b Card) int { return cmp.Or(cmp.Compare(a.ID, b.ID), a.Num-b.Num) })
 	f.rng.Shuffle(len(pile), func(i, j int) { pile[i], pile[j] = pile[j], pile[i] })
 }

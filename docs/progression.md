@@ -51,6 +51,8 @@ Power feels good, but if it's all you get, later runs are just the same run with
 
 ## Saving [Direction]
 
+*The prototype does this. [Tech](tech.md#saving) explains how.*
+
 **The game saves by itself at the beginning and end of every fight.** If you quit in the middle of one, you start that fight again.
 
 **Each fight has a fixed seed,** so starting it again gives you the same enemies, the same cards in the same order, and the same luck. Quitting doesn't get you a better hand.
