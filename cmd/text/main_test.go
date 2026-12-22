@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -52,5 +53,28 @@ func TestRecordingsAreNeverOverwritten(t *testing.T) {
 	}
 	if len(names) != 5 {
 		t.Errorf("only %d different names: %v", len(names), names)
+	}
+}
+
+func TestParse(t *testing.T) {
+	f, err := headless.Start(headless.Setup{
+		Hand:    []sim.CardID{sim.Fumble, sim.Slash, sim.Bash},
+		Enemies: []headless.EnemySetup{{ID: sim.Skeleton, At: sim.Square{Col: 1}}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		line string
+		want sim.Command
+	}{
+		{"end", sim.Command{Kind: sim.EndTurn}},
+		{"play 2", sim.Command{Kind: sim.PlayCard, Index: 1, Target: sim.Square{Col: 1}}},
+		{"play 2 c3", sim.Command{Kind: sim.PlayCard, Index: 1, Target: sim.Square{Col: 2, Row: 2}}},
+		{"clear 1 2 3", sim.Command{Kind: sim.ClearCard, Index: 0, Discard: []int{1, 2}}},
+	} {
+		if got, err := parse(tc.line, f); err != nil || !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("%s: got %+v, %v", tc.line, got, err)
+		}
 	}
 }

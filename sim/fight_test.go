@@ -17,7 +17,14 @@ func skeletonFight(seed uint64) *Fight {
 func legal(f *Fight) []Command {
 	cmds := []Command{{Kind: EndTurn}}
 	for i := range f.Hand {
-		if c := (Command{Kind: PlayCard, Index: i, Target: f.Enemies[0].At}); f.canPlay(c) == nil {
+		for j := range f.Hand { // giving up one or two cards is enough to clear anything
+			for _, give := range [][]int{{j}, {i, j}, {j, (j + 1) % len(f.Hand)}} {
+				if c := (Command{Kind: ClearCard, Index: i, Discard: give}); f.Check(c) == nil {
+					cmds = append(cmds, c)
+				}
+			}
+		}
+		if c := (Command{Kind: PlayCard, Index: i, Target: f.Enemies[0].At}); f.Check(c) == nil {
 			cmds = append(cmds, c)
 		}
 	}
@@ -35,6 +42,7 @@ func mustApply(t *testing.T, f *Fight, c Command) []Event {
 
 func TestRandomFights(t *testing.T) {
 	outcomes := map[Outcome]int{}
+	cleared, overexerted := 0, 0
 	for seed := range uint64(500) {
 		choose := rand.New(rand.NewPCG(seed, 1))
 		a, b := skeletonFight(seed), skeletonFight(seed)
@@ -63,9 +71,14 @@ func TestRandomFights(t *testing.T) {
 			}
 		}
 		outcomes[a.Outcome]++
+		cleared += len(a.Graveyard)
+		overexerted += a.Overexertion
 	}
 	if outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0 {
 		t.Errorf("want every fight finished, with some won and some lost: %v", outcomes)
+	}
+	if cleared == 0 || overexerted == 0 {
+		t.Errorf("want some cards cleared and some overexerting: %d, %d", cleared, overexerted)
 	}
 }
 
@@ -84,6 +97,9 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 		{"negative index", f, Command{Kind: PlayCard, Index: -1}, ErrNoCard},
 		{"unplayable", f, Command{Kind: PlayCard, Index: 1}, ErrUnplayable},
 		{"empty square", f, Command{Kind: PlayCard, Target: Square{Col: 2}}, ErrNoTarget},
+		{"giving up one card twice", f, Command{Kind: ClearCard, Index: 1, Discard: []int{0, 0}}, ErrBadDiscard},
+		{"clearing a card with itself", f, Command{Kind: ClearCard, Index: 1, Discard: []int{1}}, ErrBadDiscard},
+		{"giving up a missing card", f, Command{Kind: ClearCard, Index: 1, Discard: []int{5}}, ErrNoCard},
 		{"fight over", won, Command{Kind: EndTurn}, ErrFightOver},
 	} {
 		before := *tc.f

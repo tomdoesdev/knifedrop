@@ -51,13 +51,14 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
 |---|---|
 | `setup` | Starts the fight. Comes first, and only once |
 | `play` | Plays a card from your hand by name. `at` aims it, and can be left out if there's only one enemy |
+| `clear` | Clears a negative card, with `discard` listing the cards you give up |
 | `end` | Ends your turn |
 | `expect` | Checks what's true now. It can be on its own line, or added to any line above to check straight after it |
 | `fails` | Added to a command that should be refused, with part of the reason |
 | `note` | Says what the file is for |
 
-- **Setup** can have a `seed`, `health`, `max_health`, and `enemies`, plus either a `deck` to shuffle, or a `hand` and `draw` pile to choose exactly what you get. An enemy can have its own `health`, and the `step` of its plan to start from.
-- **Expect** can check `outcome`, `round`, `health`, `block`, `hand`, `draw`, `discard`, `graveyard`, and `enemies`. Anything you leave out isn't checked. `enemies` has to list every living one.
+- **Setup** can have a `seed`, `health`, `max_health`, and `enemies`, plus either a `deck` to shuffle, or a `hand` and `draw` pile to choose exactly what you get. It can also set your `exertion`, `blocked` pips, and `overexertion` stacks. An enemy can have its own `health`, and the `step` of its plan to start from.
+- **Expect** can check `outcome`, `round`, `health`, `block`, `exertion`, `overexertion`, `winded`, `hand`, `draw`, `discard`, `graveyard`, and `enemies`. Anything you leave out isn't checked. `enemies` has to list every living one.
 - **Squares** are a letter for the column and a number for the row, so `a1` is the front left.
 - **Mistakes stop the run.** A misspelled field or card name is an error, so a broken check can't pass quietly.
 

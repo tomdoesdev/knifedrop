@@ -5,6 +5,8 @@ type EventKind int
 const (
 	TurnStarted    EventKind = iota // Amount is the round
 	CardPlayed                      // Name is the card
+	CardCleared                     // Name is the negative card
+	Overexerted                     // Amount is how many stacks you have now
 	BlockGained                     // Amount
 	EnemyHurt                       // Name, Target, Amount
 	EnemyDied                       // Name, Target

@@ -20,7 +20,7 @@ const (
 type Card struct {
 	Name     string
 	Text     string
-	Cost     int                           // exertion, which isn't spent until step 2 of the plan
+	Cost     int                           // exertion
 	Targeted bool                          // needs an enemy to aim at
 	Play     func(f *Fight, target Square) // nil if it can't be played
 }
@@ -55,8 +55,8 @@ var cards = map[CardID]Card{
 		Play: func(f *Fight, _ Square) { f.draw(1) }},
 	Lunge: {Name: "Lunge", Text: "5 damage", Cost: 2, Targeted: true,
 		Play: func(f *Fight, t Square) { f.damage(t, 5) }},
-	Fumble: {Name: "Fumble", Text: "can't be played, stays in your hand"},
-	Daze:   {Name: "Daze", Text: "can't be played"},
+	Fumble: {Name: "Fumble", Text: "stays in your hand until cleared: discard attacks costing 3 or more"},
+	Daze:   {Name: "Daze", Text: "clear it by discarding one other card"},
 }
 
 // The cards each piece of gear puts in your deck.

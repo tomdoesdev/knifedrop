@@ -14,6 +14,14 @@ import (
 const (
 	handSize = 5
 	minDraw  = 2 // however many Fumbles you're holding
+
+	BarSize        = 10 // filling the exertion bar overexerts you
+	MaxBlocked     = 7
+	recovery       = 5 // exertion you lose at the start of a normal turn
+	windedBar      = 5 // where the bar drops to while you catch your breath
+	damagePerStack = 2 // added to every enemy hit for each stack of Overexertion
+
+	fumbleClearCost = 3 // exertion worth of attacks you discard to clear one
 )
 
 type Outcome string
@@ -34,6 +42,11 @@ type Fight struct {
 	Enemies   []Enemy // only the living ones, in the order they act
 	Outcome   Outcome
 
+	Exertion     int  // how full the bar is. It can go past BarSize
+	Blocked      int  // pips that always count as full
+	Overexertion int  // stacks, which last until the fight ends
+	Winded       bool // you're spending this turn catching your breath
+
 	Hand      []CardID
 	Draw      []CardID // the top is the end of the slice
 	Discard   []CardID
@@ -46,14 +59,16 @@ type Fight struct {
 type CommandKind int
 
 const (
-	PlayCard CommandKind = iota
+	PlayCard  CommandKind = iota
+	ClearCard             // deal with a negative card by discarding others
 	EndTurn
 )
 
 type Command struct {
-	Kind   CommandKind
-	Index  int    // which card in your hand
-	Target Square // where it's aimed, if the card needs a target
+	Kind    CommandKind
+	Index   int    // which card in your hand
+	Target  Square // where it's aimed, if the card needs a target
+	Discard []int  // which cards in your hand you give up to clear a card
 }
 
 var (
@@ -61,6 +76,11 @@ var (
 	ErrNoCard     = errors.New("there's no card there")
 	ErrUnplayable = errors.New("that card can't be played")
 	ErrNoTarget   = errors.New("there's no enemy there")
+	ErrWinded     = errors.New("you're still catching your breath")
+	ErrNotClear   = errors.New("that card doesn't need clearing")
+	ErrBadDiscard = errors.New("you can only discard other cards that you could play")
+	ErrFumbleCost = fmt.Errorf("clearing a Fumble means discarding attack cards costing %d or more in total", fumbleClearCost)
+	ErrDazeCost   = errors.New("clearing a Daze means discarding one other card")
 )
 
 // NewFight shuffles the deck and starts your first turn. The same seed, setup,
@@ -91,6 +111,8 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 	switch c.Kind {
 	case PlayCard:
 		f.play(c)
+	case ClearCard:
+		f.clear(c)
 	case EndTurn:
 		f.endTurn()
 	}
@@ -105,6 +127,8 @@ func (f *Fight) Check(c Command) error {
 	switch c.Kind {
 	case PlayCard:
 		return f.canPlay(c)
+	case ClearCard:
+		return f.canClear(c)
 	case EndTurn:
 		return nil
 	}
@@ -112,6 +136,9 @@ func (f *Fight) Check(c Command) error {
 }
 
 func (f *Fight) canPlay(c Command) error {
+	if f.Winded {
+		return ErrWinded
+	}
 	if c.Index < 0 || c.Index >= len(f.Hand) {
 		return ErrNoCard
 	}
@@ -125,6 +152,58 @@ func (f *Fight) canPlay(c Command) error {
 	return nil
 }
 
+func (f *Fight) canClear(c Command) error {
+	if f.Winded {
+		return ErrWinded
+	}
+	if c.Index < 0 || c.Index >= len(f.Hand) {
+		return ErrNoCard
+	}
+	id := f.Hand[c.Index]
+	if id.Card().Play != nil {
+		return ErrNotClear
+	}
+	attacks := 0
+	for n, i := range c.Discard {
+		if i < 0 || i >= len(f.Hand) {
+			return ErrNoCard
+		}
+		// Otherwise you could clear one negative card by throwing away another.
+		if i == c.Index || slices.Contains(c.Discard[:n], i) || f.Hand[i].Card().Play == nil {
+			return ErrBadDiscard
+		}
+		card := f.Hand[i].Card()
+		if id == Fumble && !card.Targeted { // every card you aim is an attack, so far
+			return ErrFumbleCost
+		}
+		attacks += card.Cost
+	}
+	if id == Fumble && attacks < fumbleClearCost {
+		return ErrFumbleCost
+	}
+	if id == Daze && len(c.Discard) != 1 {
+		return ErrDazeCost
+	}
+	return nil
+}
+
+func (f *Fight) clear(c Command) {
+	id := f.Hand[c.Index]
+	var kept []CardID
+	for i, card := range f.Hand {
+		switch {
+		case i == c.Index:
+			f.Graveyard = append(f.Graveyard, card)
+		case slices.Contains(c.Discard, i):
+			f.Discard = append(f.Discard, card)
+		default:
+			kept = append(kept, card)
+		}
+	}
+	f.Hand = kept
+	f.emit(Event{Kind: CardCleared, Name: id.Card().Name})
+}
+
 func (f *Fight) play(c Command) {
 	id := f.Hand[c.Index]
 	f.Hand = slices.Delete(f.Hand, c.Index, c.Index+1)
@@ -132,8 +211,19 @@ func (f *Fight) play(c Command) {
 	id.Card().Play(f, c.Target)
 	// Discarded last, so a card that draws can't shuffle itself back in.
 	f.Discard = append(f.Discard, id)
-	if len(f.Enemies) == 0 {
-		f.finish(Won)
+
+	f.Exertion += id.Card().Cost
+	overexerted := f.Exertion >= BarSize
+	if overexerted {
+		f.Overexertion++
+		f.emit(Event{Kind: Overexerted, Amount: f.Overexertion})
+	}
+	switch {
+	case len(f.Enemies) == 0:
+		f.finish(Won) // you keep the stack, even if this card won the fight
+	case overexerted:
+		f.Winded = true
+		f.enemiesAct()
 	}
 }
 
@@ -141,6 +231,14 @@ func (f *Fight) startTurn() {
 	f.Round++
 	f.Block = 0
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
+	if f.Winded {
+		over := max(0, f.Exertion-BarSize)
+		f.Exertion = max(windedBar, f.Blocked) + over
+		return // you draw nothing
+	}
+	if f.Round > 1 {
+		f.Exertion = max(f.Blocked, f.Exertion-recovery)
+	}
 	fumbles := 0
 	for _, id := range f.Hand {
 		if id == Fumble {
@@ -151,6 +249,12 @@ func (f *Fight) startTurn() {
 }
 
 func (f *Fight) endTurn() {
+	f.Winded = false
+	f.enemiesAct()
+}
+
+// enemiesAct finishes your turn, lets the enemies act, and starts the next one.
+func (f *Fight) enemiesAct() {
 	var kept []CardID
 	for _, id := range f.Hand {
 		if id == Fumble {
@@ -173,12 +277,21 @@ func (f *Fight) endTurn() {
 
 func (f *Fight) enemyActs(e *Enemy) {
 	move := e.Next()
-	hurt := f.hurtPlayer(e.Name(), move.Damage)
+	hurt := f.hurtPlayer(e.Name(), f.PlannedDamage(*e))
 	if move.Daze && hurt > 0 {
 		f.Discard = append(f.Discard, Daze)
 		f.emit(Event{Kind: CardAdded, Name: Daze.Card().Name})
 	}
 	e.step = (e.step + 1) % len(e.kind().plan)
+}
+
+// PlannedDamage is how hard an enemy will hit when you end your turn, including
+// what your Overexertion adds.
+func (f *Fight) PlannedDamage(e Enemy) int {
+	if e.Next().Damage == 0 {
+		return 0
+	}
+	return e.Next().Damage + damagePerStack*f.Overexertion
 }
 
 func (f *Fight) finish(o Outcome) {

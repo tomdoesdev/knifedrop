@@ -171,9 +171,9 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 | Card | What it does | How to clear it |
 |---|---|---|
 | Fumble | Can't be played. Stays in your hand, and you draw one fewer card | Discard attack cards costing 3 or more in total |
-| Daze | Can't be played | Discard any one other card |
+| Daze | Can't be played | Discard any one other card you could play |
 
-Clearing costs no exertion or quick action. The negative card goes to the graveyard, and the cards you gave up go to the discard pile.
+You can't clear one negative card by giving up another. Clearing costs no exertion or quick action. The negative card goes to the graveyard, and the cards you gave up go to the discard pile.
 
 ## Starting content
 
@@ -282,7 +282,7 @@ Each step ends with something you can play or check. Don't start the next one un
 | Step | Build | Done when |
 |---|---|---|
 | **1. One fight** (built) | Git, mise, the card piles, playing cards, block, one Skeleton, the terminal version, and the headless runner | You can win or lose against a Skeleton |
-| **2. Exertion** | The bar, overexerting, winded turns, enemy damage going up, and clearing Fumble and Daze | Headless fights cover every rule about the bar |
+| **2. Exertion** (built) | The bar, overexerting, winded turns, enemy damage going up, and clearing Fumble and Daze | Headless fights cover every rule about the bar |
 | **3. The page** | The fight so far on a simple web page, with cards you can hover over and click | You can play a whole fight with the mouse, and going all out feels powerful and risky |
 | **4. Rows** | The grid, reach costs, push and drag, all four enemies, and their plans | Who you attack first is a real question |
 | **5. Items** | The satchel, item cards, belt, Rummage, dropping, weight, and applying items to gear | You sometimes choose an item over a card |

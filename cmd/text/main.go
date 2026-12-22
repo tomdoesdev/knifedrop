@@ -26,6 +26,7 @@ import (
 )
 
 const help = `  play 2      play card 2 (add a square to aim it, such as: play 2 a1)
+  clear 3 1   clear card 3 (Fumble or Daze) by discarding card 1, or several
   end         end your turn
   piles       see what's in your draw pile, discard pile, and graveyard
   quit        stop playing`
@@ -139,7 +140,8 @@ func parse(line string, f *sim.Fight) (sim.Command, error) {
 		}
 		c := sim.Command{Kind: sim.PlayCard, Index: n - 1}
 		if len(words) == 3 {
-			return c, c.Target.UnmarshalText([]byte(words[2]))
+			err := c.Target.UnmarshalText([]byte(words[2]))
+			return c, err
 		}
 		if n < 1 || n > len(f.Hand) || !f.Hand[n-1].Card().Targeted {
 			return c, nil // no target needed, or Apply will explain what's wrong
@@ -149,15 +151,34 @@ func parse(line string, f *sim.Fight) (sim.Command, error) {
 		}
 		c.Target = f.Enemies[0].At
 		return c, nil
+	case words[0] == "clear" && len(words) >= 2:
+		var cards []int
+		for _, w := range words[1:] {
+			n, err := strconv.Atoi(w)
+			if err != nil {
+				return sim.Command{}, fmt.Errorf("%q isn't a card number", w)
+			}
+			cards = append(cards, n-1)
+		}
+		return sim.Command{Kind: sim.ClearCard, Index: cards[0], Discard: cards[1:]}, nil
 	}
 	return sim.Command{}, fmt.Errorf("I don't understand %q", line)
 }
 
 func printFight(out io.Writer, f *sim.Fight) {
-	fmt.Fprintf(out, "\nRound %d   Health %d/%d   Block %d   Draw %d   Discard %d\n\n",
+	fmt.Fprintf(out, "\nRound %d   Health %d/%d   Block %d   Draw %d   Discard %d\n",
 		f.Round, f.Health, f.MaxHealth, f.Block, len(f.Draw), len(f.Discard))
+	full := min(f.Exertion, sim.BarSize)
+	fmt.Fprintf(out, "Exertion [%s%s] %d/%d", strings.Repeat("#", full), strings.Repeat(".", sim.BarSize-full), f.Exertion, sim.BarSize)
+	if f.Overexertion > 0 {
+		fmt.Fprintf(out, "   Overexertion %d", f.Overexertion)
+	}
+	if f.Winded {
+		fmt.Fprint(out, "\nYou're catching your breath. All you can do is end your turn.")
+	}
+	fmt.Fprint(out, "\n\n")
 	for _, e := range f.Enemies {
-		plan := fmt.Sprintf("%d damage", e.Next().Damage)
+		plan := fmt.Sprintf("%d damage", f.PlannedDamage(e))
 		if e.Next().Daze {
 			plan += " and a Daze"
 		}
@@ -165,7 +186,14 @@ func printFight(out io.Writer, f *sim.Fight) {
 	}
 	fmt.Fprintln(out)
 	for i, id := range f.Hand {
-		fmt.Fprintf(out, "  %d  %-7s %s\n", i+1, id.Card().Name, id.Card().Text)
+		card := id.Card()
+		cost, warning := strconv.Itoa(card.Cost), ""
+		if card.Play == nil {
+			cost = "-"
+		} else if f.Exertion+card.Cost >= sim.BarSize {
+			warning = "  (overexerts you)"
+		}
+		fmt.Fprintf(out, "  %d  %-7s %s  %s%s\n", i+1, card.Name, cost, card.Text, warning)
 	}
 }
 
@@ -191,6 +219,10 @@ func printEvents(out io.Writer, f *sim.Fight, events []sim.Event) {
 			// printFight shows the round
 		case sim.CardPlayed:
 			fmt.Fprintf(out, "You play %s.\n", e.Name)
+		case sim.CardCleared:
+			fmt.Fprintf(out, "You clear the %s.\n", e.Name)
+		case sim.Overexerted:
+			fmt.Fprintln(out, "You overexert yourself! Enemies will hit harder for the rest of the fight.")
 		case sim.BlockGained:
 			fmt.Fprintf(out, "  You gain %d block.\n", e.Amount)
 		case sim.EnemyHurt:

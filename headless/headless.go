@@ -18,13 +18,15 @@ import (
 // Line is one line of a file: a setup, a command, or a check on its own.
 // Any of them can also carry an Expect, which is checked afterwards.
 type Line struct {
-	Note   string      `json:"note,omitempty"`
-	Setup  *Setup      `json:"setup,omitempty"`
-	Play   sim.CardID  `json:"play,omitempty"`
-	At     *sim.Square `json:"at,omitempty"` // can be left out if there's only one enemy
-	End    bool        `json:"end,omitempty"`
-	Fails  string      `json:"fails,omitempty"` // the command must be refused, for this reason
-	Expect *Expect     `json:"expect,omitempty"`
+	Note    string       `json:"note,omitempty"`
+	Setup   *Setup       `json:"setup,omitempty"`
+	Play    sim.CardID   `json:"play,omitempty"`
+	At      *sim.Square  `json:"at,omitempty"` // can be left out if there's only one enemy
+	Clear   sim.CardID   `json:"clear,omitempty"`
+	Discard []sim.CardID `json:"discard,omitempty"` // the cards given up to clear one
+	End     bool         `json:"end,omitempty"`
+	Fails   string       `json:"fails,omitempty"` // the command must be refused, for this reason
+	Expect  *Expect      `json:"expect,omitempty"`
 }
 
 // Setup describes the fight. Anything left out uses the normal starting value.
@@ -34,6 +36,10 @@ type Setup struct {
 	MaxHealth int          `json:"max_health,omitempty"`
 	Deck      []sim.CardID `json:"deck,omitempty"` // shuffled using the seed
 	Enemies   []EnemySetup `json:"enemies"`
+
+	Exertion     int `json:"exertion,omitempty"` // starts at the blocked pips if left out
+	Blocked      int `json:"blocked,omitempty"`
+	Overexertion int `json:"overexertion,omitempty"`
 
 	// Set a hand to choose exactly what you hold and draw, instead of a deck.
 	Hand []sim.CardID `json:"hand,omitempty"`
@@ -50,15 +56,18 @@ type EnemySetup struct {
 // Expect lists what should be true. Anything left out isn't checked.
 // The order of cards in a pile doesn't matter.
 type Expect struct {
-	Outcome   sim.Outcome   `json:"outcome,omitempty"`
-	Round     *int          `json:"round,omitempty"`
-	Health    *int          `json:"health,omitempty"`
-	Block     *int          `json:"block,omitempty"`
-	Hand      []sim.CardID  `json:"hand,omitempty"`
-	Draw      []sim.CardID  `json:"draw,omitempty"`
-	Discard   []sim.CardID  `json:"discard,omitempty"`
-	Graveyard []sim.CardID  `json:"graveyard,omitempty"`
-	Enemies   []ExpectEnemy `json:"enemies,omitempty"` // every living enemy
+	Outcome      sim.Outcome   `json:"outcome,omitempty"`
+	Round        *int          `json:"round,omitempty"`
+	Health       *int          `json:"health,omitempty"`
+	Block        *int          `json:"block,omitempty"`
+	Exertion     *int          `json:"exertion,omitempty"`
+	Overexertion *int          `json:"overexertion,omitempty"`
+	Winded       *bool         `json:"winded,omitempty"`
+	Hand         []sim.CardID  `json:"hand,omitempty"`
+	Draw         []sim.CardID  `json:"draw,omitempty"`
+	Discard      []sim.CardID  `json:"discard,omitempty"`
+	Graveyard    []sim.CardID  `json:"graveyard,omitempty"`
+	Enemies      []ExpectEnemy `json:"enemies,omitempty"` // every living enemy
 }
 
 type ExpectEnemy struct {
@@ -105,22 +114,27 @@ func parse(b []byte) (Line, error) {
 		return l, errors.New("there should be one JSON object on each line")
 	}
 	kinds := 0
-	for _, set := range []bool{l.Setup != nil, l.Play != "", l.End} {
+	for _, set := range []bool{l.Setup != nil, l.Play != "", l.Clear != "", l.End} {
 		if set {
 			kinds++
 		}
 	}
 	if kinds > 1 {
-		return l, errors.New("a line can only have one of setup, play, and end")
+		return l, errors.New("a line can only have one of setup, play, clear, and end")
 	}
 	if l.At != nil && l.Play == "" {
 		return l, errors.New(`"at" only goes with "play"`)
 	}
-	if l.Fails != "" && l.Play == "" && !l.End {
+	if l.Discard != nil && l.Clear == "" {
+		return l, errors.New(`"discard" only goes with "clear"`)
+	}
+	if l.Fails != "" && !l.isCommand() {
 		return l, errors.New(`"fails" only goes with a command`)
 	}
 	return l, nil
 }
+
+func (l Line) isCommand() bool { return l.Play != "" || l.Clear != "" || l.End }
 
 func step(f *sim.Fight, l Line) (*sim.Fight, error) {
 	switch {
@@ -131,11 +145,11 @@ func step(f *sim.Fight, l Line) (*sim.Fight, error) {
 		if f, err = Start(*l.Setup); err != nil {
 			return nil, err
 		}
-	case f == nil && l.Play == "" && !l.End && l.Expect == nil:
+	case f == nil && !l.isCommand() && l.Expect == nil:
 		return nil, nil // a note before the setup
 	case f == nil:
 		return nil, errors.New("the setup has to come first")
-	case l.Play != "" || l.End:
+	case l.isCommand():
 		if err := command(f, l); err != nil {
 			return f, err
 		}
@@ -166,14 +180,18 @@ func (l Line) command(f *sim.Fight) (sim.Command, error) {
 	if l.End {
 		return sim.Command{Kind: sim.EndTurn}, nil
 	}
-	if !l.Play.Known() {
-		return sim.Command{}, fmt.Errorf("there's no card called %q", l.Play)
+	if l.Clear != "" {
+		found, err := find(f.Hand, append([]sim.CardID{l.Clear}, l.Discard...))
+		if err != nil {
+			return sim.Command{}, err
+		}
+		return sim.Command{Kind: sim.ClearCard, Index: found[0], Discard: found[1:]}, nil
 	}
-	i := slices.Index(f.Hand, l.Play)
-	if i < 0 {
-		return sim.Command{}, fmt.Errorf("%s isn't in your hand: %v", l.Play, f.Hand)
+	found, err := find(f.Hand, []sim.CardID{l.Play})
+	if err != nil {
+		return sim.Command{}, err
 	}
-	c := sim.Command{Kind: sim.PlayCard, Index: i}
+	c := sim.Command{Kind: sim.PlayCard, Index: found[0]}
 	switch {
 	case l.At != nil:
 		c.Target = *l.At
@@ -185,11 +203,40 @@ func (l Line) command(f *sim.Fight) (sim.Command, error) {
 	return c, nil
 }
 
+// find says where each card is in your hand, using a different copy each time.
+func find(hand, cards []sim.CardID) ([]int, error) {
+	var found []int
+	for _, id := range cards {
+		if !id.Known() {
+			return nil, fmt.Errorf("there's no card called %q", id)
+		}
+		at := -1
+		for i, held := range hand {
+			if held == id && !slices.Contains(found, i) {
+				at = i
+				break
+			}
+		}
+		if at < 0 {
+			return nil, fmt.Errorf("%s isn't in your hand: %v", id, hand)
+		}
+		found = append(found, at)
+	}
+	return found, nil
+}
+
 // Record turns a command into a line. Call it before applying the command,
 // while the card is still in your hand.
 func Record(f *sim.Fight, c sim.Command) Line {
-	if c.Kind == sim.EndTurn {
+	switch c.Kind {
+	case sim.EndTurn:
 		return Line{End: true}
+	case sim.ClearCard:
+		l := Line{Clear: f.Hand[c.Index]}
+		for _, i := range c.Discard {
+			l.Discard = append(l.Discard, f.Hand[i])
+		}
+		return l
 	}
 	l := Line{Play: f.Hand[c.Index]}
 	if l.Play.Card().Targeted {
@@ -223,6 +270,15 @@ func Start(s Setup) (*sim.Fight, error) {
 	if s.Health < 0 || s.Health > s.MaxHealth {
 		return nil, fmt.Errorf("health has to be from 1 to %d, not %d", s.MaxHealth, s.Health)
 	}
+	if s.Blocked < 0 || s.Blocked > sim.MaxBlocked {
+		return nil, fmt.Errorf("blocked has to be from 0 to %d, not %d", sim.MaxBlocked, s.Blocked)
+	}
+	if s.Exertion == 0 {
+		s.Exertion = s.Blocked
+	}
+	if s.Exertion < s.Blocked || s.Exertion >= sim.BarSize {
+		return nil, fmt.Errorf("exertion has to be from %d to %d, not %d", s.Blocked, sim.BarSize-1, s.Exertion)
+	}
 	if s.Deck == nil {
 		s.Deck = sim.StartingDeck
 	}
@@ -243,6 +299,7 @@ func Start(s Setup) (*sim.Fight, error) {
 	}
 
 	f, _ := sim.NewFight(s.Seed, s.Deck, s.Health, s.MaxHealth, enemies)
+	f.Blocked, f.Exertion, f.Overexertion = s.Blocked, s.Exertion, s.Overexertion
 	for i, e := range s.Enemies {
 		if e.Step != 0 {
 			if err := f.Enemies[i].SetStep(e.Step); err != nil {
@@ -283,6 +340,11 @@ func (want Expect) check(f *sim.Fight) error {
 	number("round", f.Round, want.Round)
 	number("health", f.Health, want.Health)
 	number("block", f.Block, want.Block)
+	number("exertion", f.Exertion, want.Exertion)
+	number("overexertion", f.Overexertion, want.Overexertion)
+	if want.Winded != nil && f.Winded != *want.Winded {
+		wrong("winded", f.Winded, *want.Winded)
+	}
 	pile("hand", f.Hand, want.Hand)
 	pile("draw", f.Draw, want.Draw)
 	pile("discard", f.Discard, want.Discard)
@@ -302,7 +364,7 @@ func (want Expect) check(f *sim.Fight) error {
 			wrong(fmt.Sprintf("enemy at %s", w.At), e.ID, w.ID)
 		}
 		number(fmt.Sprintf("health of the enemy at %s", w.At), e.Health, w.Health)
-		number(fmt.Sprintf("planned damage of the enemy at %s", w.At), e.Next().Damage, w.Damage)
+		number(fmt.Sprintf("planned damage of the enemy at %s", w.At), f.PlannedDamage(e), w.Damage)
 	}
 	return errors.Join(errs...)
 }
