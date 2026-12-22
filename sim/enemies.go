@@ -12,10 +12,11 @@ const (
 )
 
 type Enemy struct {
-	ID     EnemyID
-	At     Square
-	Health int
-	step   int // where it is in its plan
+	ID      EnemyID
+	At      Square
+	Health  int
+	step    int  // where it is in its plan
+	blinded bool // loses its next action
 }
 
 // Move is one step of an enemy's plan.

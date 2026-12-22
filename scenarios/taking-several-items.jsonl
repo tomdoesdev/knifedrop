@@ -1,0 +1,6 @@
+{"note": "You can take as many as you like in a turn, if you can stand the noise."}
+{"setup": {"seed": 1, "satchel": ["bomb", "oil", "potion"], "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}}
+{"take": "oil", "expect": {"attention": 1}}
+{"take": "potion", "expect": {"attention": 2}}
+{"take": "bomb", "expect": {"attention": 5, "satchel": []}}
+{"end": true, "expect": {"hand": ["bomb", "oil", "potion", "brace", "brace"]}}

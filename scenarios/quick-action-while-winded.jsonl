@@ -1,0 +1,4 @@
+{"note": "Your quick action is the one thing you can do while catching your breath."}
+{"setup": {"seed": 1, "exertion": 8, "belt": ["potion"], "hand": ["slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}}
+{"play": "slash", "expect": {"winded": true, "health": 40}}
+{"belt": "potion", "expect": {"health": 50, "quick": false, "belt": []}}

@@ -1,0 +1,5 @@
+{"note": "Oil makes your weapon's attacks hit harder for the rest of the fight. A shield isn't your weapon."}
+{"setup": {"seed": 1, "hand": ["oil", "slash", "bash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}]}}
+{"play": "oil", "expect": {"graveyard": ["oil"]}}
+{"play": "slash", "expect": {"enemies": [{"at": "a1", "health": 38}]}}
+{"play": "bash", "expect": {"enemies": [{"at": "a1", "health": 35}]}}

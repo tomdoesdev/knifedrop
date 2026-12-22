@@ -1,0 +1,6 @@
+{"note": "Oil is on your weapon, so a thrown knife does its normal damage."}
+{"setup": {"seed": 1, "satchel": ["knife"], "hand": ["oil", "slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}]}}
+{"play": "oil"}
+{"take": "knife"}
+{"end": true}
+{"play": "knife", "expect": {"enemies": [{"at": "a1", "health": 40}]}}

@@ -1,0 +1,3 @@
+{"note": "A waterskin lowers your exertion, but not below your blocked pips."}
+{"setup": {"seed": 1, "exertion": 5, "baggage": ["idol", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration"], "hand": ["waterskin"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}, "expect": {"blocked": 2}}
+{"play": "waterskin", "expect": {"exertion": 2, "blocked": 2}}

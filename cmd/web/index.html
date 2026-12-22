@@ -9,81 +9,95 @@
     --gold: #e0c84f; --red: #ee6a45; --blue: #77bfcf; --green: #6cc36f;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 ui-monospace, Menlo, Consolas, monospace; }
-  main { max-width: 1080px; margin: 0 auto; padding: 12px 16px; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) 300px; }
-  header, #choices, #hand, #actions { grid-column: 1 / -1; }
-  header { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; }
-  header .right { margin-left: auto; color: var(--dim); }
-  #choices { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; color: var(--dim); }
-  button, select { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); padding: 6px 12px; cursor: pointer; }
-  button:hover:not(:disabled), button:focus-visible { border-color: var(--gold); outline: none; }
-  button:disabled { cursor: default; }
-  #fight { max-width: 270px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+  main { max-width: 1080px; margin: 0 auto; padding: 10px 16px; display: grid; gap: 10px 16px; grid-template-columns: minmax(0, 1fr) 300px; }
+  #choices, #hand, #actions, #log { grid-column: 1 / -1; }
+  #choices { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; color: var(--dim); }
+  #fight { max-width: 220px; }
+  button, select { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); padding: 4px 10px; }
+  button { cursor: pointer; }
+  button:hover:not(:disabled), button:focus-visible, select:focus-visible { border-color: var(--gold); outline: none; }
+  button:disabled { cursor: default; opacity: .55; }
   .health { color: var(--green); } .block { color: var(--blue); } .bad { color: var(--red); } .dim { color: var(--dim); }
 
-  #grid { display: grid; grid-template-columns: 3.5em repeat(3, 1fr); gap: 6px; }
+  #grid { display: grid; grid-template-columns: 3.5em repeat(3, 1fr); gap: 5px; }
   #grid .row { color: var(--dim); align-self: center; }
-  .square { min-height: 88px; border: 1px dashed #1d3d3c; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; text-align: center; background: none; }
+  .square { min-height: 86px; border: 1px dashed #1d3d3c; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px; text-align: center; }
   .square.enemy { border: 1px solid var(--line); background: var(--panel); }
-  .square.enemy.target { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
-  .square.enemy.target.costly { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
-  .glyph { font-size: 22px; line-height: 1.1; font-weight: bold; color: var(--gold); }
+  .square.target { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .square.target.costly { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+  .glyph { font-size: 20px; line-height: 1.1; font-weight: bold; color: var(--gold); }
 
-  #you { margin-top: 16px; }
+  #you { margin-top: 10px; white-space: pre-wrap; }
   .bar { display: inline-flex; gap: 3px; vertical-align: middle; margin: 0 8px; }
-  .pip { width: 22px; height: 16px; border: 1px solid var(--line); }
+  .pip { width: 20px; height: 14px; border: 1px solid var(--line); }
   .pip.full { background: var(--gold); border-color: var(--gold); }
   .pip.blocked { background: repeating-linear-gradient(45deg, var(--dim) 0 3px, transparent 3px 6px); }
   .pip.preview { background: #7d7234; border-color: var(--gold); }
   .pip.over { background: var(--red); border-color: var(--red); }
 
-  #log { border: 1px solid var(--line); background: var(--panel); padding: 8px 12px; height: 360px; overflow-y: auto; }
-  #log p { margin: 0 0 4px; } #log p.round { color: var(--dim); margin-top: 10px; }
+  h2 { font-size: 14px; margin: 8px 0 3px; } h2:first-child { margin-top: 0; }
+  .list { display: grid; gap: 3px; }
+  aside button { display: flex; justify-content: space-between; width: 100%; padding: 2px 8px; }
+  #rummage { margin-top: 3px; }
 
-  #hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; min-height: 104px; }
-  .card { text-align: left; padding: 10px; min-height: 104px; display: flex; flex-direction: column; gap: 6px; }
+  #actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #slots { display: contents; }
+  #piles { margin-left: auto; color: var(--dim); display: flex; gap: 14px; }
+  #hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; min-height: 100px; }
+  .card { text-align: left; padding: 8px 10px; min-height: 100px; display: flex; flex-direction: column; gap: 4px; }
   .card .top { display: flex; justify-content: space-between; font-weight: bold; }
   .card .cost { color: var(--gold); }
   .card .foot { margin-top: auto; }
+  .card.item { border-color: var(--blue); } .card.item .cost { color: var(--blue); }
   .card.negative { border-color: #7a3b2b; } .card.negative .top { color: var(--red); }
-  .card.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .card.selected, aside .selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
   .card.giving { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
-  .card:disabled { opacity: .55; }
-  #actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  #actions .piles { margin-left: auto; color: var(--dim); display: flex; gap: 16px; }
-  @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } #log { height: 180px; } }
+
+  #log { border: 1px solid var(--line); background: var(--panel); padding: 6px 12px; height: 130px; overflow-y: auto; }
+  #log p { margin: 0 0 2px; } #log p.round { color: var(--dim); margin-top: 6px; }
+  @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } }
 </style>
 <main>
-  <header>
-    <strong>KNIFEDROP</strong><span id="round"></span>
-    <span class="right" id="seed"></span>
-  </header>
   <form id="choices">
     <label>Fight <select id="fight"></select></label>
     <label>Weapon <select id="weapon"></select></label>
     <label>Offhand <select id="offhand"></select></label>
+    <label><input type="checkbox" id="idol"> Idol</label>
     <button>New fight</button>
-    <button type="button" id="again" title="Same shuffle, same gear">Same fight again</button>
+    <button type="button" id="again" title="Same shuffle, same gear">Again</button>
+    <span id="seed"></span>
   </form>
   <section>
     <div id="grid"></div>
     <div id="you"></div>
   </section>
-  <div id="log" aria-label="What happened"></div>
+  <aside>
+    <h2>Satchel <span class="dim" id="bag"></span></h2>
+    <div id="satchel" class="list"></div>
+    <button id="rummage"></button>
+    <h2>Belt</h2>
+    <div id="belt" class="list"></div>
+    <h2>Also carrying</h2>
+    <div id="baggage" class="list"></div>
+    <div id="weight"></div>
+  </aside>
   <div id="actions">
     <button id="end">End turn</button>
     <button id="clear" hidden>Clear it</button>
+    <span id="slots"></span>
     <button id="cancel" hidden>Cancel</button>
     <span id="message" role="status"></span>
-    <span class="piles" id="piles"></span>
+    <span id="piles"></span>
   </div>
   <div id="hand"></div>
+  <div id="log" aria-label="What happened"></div>
 </main>
 <script>
 // This page only draws what the server sends. It works out no rules.
 const $ = id => document.getElementById(id)
 let fight            // the last view from the server
-let selected = null  // the hand position of the card being aimed or cleared
+let selected = null  // what's being aimed, applied, or cleared: { from: 'hand' or 'belt', i }
 let giving = []      // hand positions given up to clear the selected card
 let error = ''
 let busy = false
@@ -93,6 +107,12 @@ function el(tag, cls, ...children) {
   if (cls) e.className = cls
   e.append(...children)
   return e
+}
+
+function button(cls, onclick, ...children) {
+  const b = el('button', cls, ...children)
+  b.onclick = onclick
+  return b
 }
 
 async function ask(method, path, body) {
@@ -111,32 +131,32 @@ async function ask(method, path, body) {
 }
 const send = line => ask('POST', '/command', line)
 
-function deselect() { selected = null; giving = [] }
+const deselect = () => { selected = null; giving = [] }
+const isSelected = (from, i) => selected?.from === from && selected.i === i
+const current = () => selected && fight[selected.from][selected.i]
+const aimedAt = at => current()?.targets.find(t => t.at === at)
+const use = (from, card, more) => send({ [from === 'hand' ? 'play' : 'belt']: card.id, ...more })
 
-function clickCard(i) {
-  const card = fight.hand[i]
+function clickCard(from, i) {
+  const card = fight[from][i]
   error = ''
-  if (selected === i) deselect()
-  else if (selected !== null && fight.hand[selected].negative) {
+  if (isSelected(from, i)) deselect()
+  else if (from === 'hand' && current()?.negative) {
     giving = giving.includes(i) ? giving.filter(g => g !== i) : [...giving, i]
-  } else if (card.negative || card.targeted) { deselect(); selected = i }
-  else return send({ play: card.id })
+  } else if (card.negative || card.targeted || card.slots.length > 1) {
+    deselect()
+    selected = { from, i }
+  } else return use(from, card)
   draw()
-}
-
-const aimedAt = at => selected === null ? undefined : fight.hand[selected].targets.find(t => t.at === at)
-
-function clickEnemy(at) {
-  if (selected !== null && aimedAt(at)) send({ play: fight.hand[selected].id, at })
 }
 
 function draw() {
   const over = fight.outcome !== 'ongoing'
-  const card = selected === null ? null : fight.hand[selected]
+  const card = current()
 
-  $('round').textContent = `Round ${fight.round}`
   $('seed').textContent = `Seed ${fight.seed}`
   $('seed').title = `Saved to ${fight.file}`
+  drawChoices()
 
   const squares = []
   for (const [row, label] of [[3, 'back'], [2, 'middle'], [1, 'front']]) {
@@ -144,53 +164,57 @@ function draw() {
     for (const col of 'abc') squares.push(drawSquare(col + row))
   }
   $('grid').replaceChildren(...squares)
-
   drawYou(card)
-  drawChoices()
+  drawItems(over)
 
-  $('log').replaceChildren(...fight.log.map(t => el('p', /^Round/.test(t) ? 'round' : '', t)))
-  $('log').scrollTop = $('log').scrollHeight
+  const [message, cls] = describe(card, over)
+  $('message').textContent = message
+  $('message').className = cls ?? ''
 
-  const message = $('message')
-  message.className = ''
-  if (error) { message.textContent = error[0].toUpperCase() + error.slice(1) + '.'; message.className = 'bad' }
-  else if (fight.outcome === 'won') { message.textContent = `You won with ${fight.health} health left.`; message.className = 'health' }
-  else if (over) { message.textContent = 'You died.'; message.className = 'bad' }
-  else if (fight.winded) message.textContent = "You're catching your breath. All you can do is end your turn."
-  else if (card?.negative) message.textContent = `Choose what to discard to clear ${card.name}, then press Clear it.`
-  else if (card) message.textContent = `Choose an enemy for ${card.name}.`
-  else message.textContent = 'Choose a card, or end your turn.'
-
-  $('hand').replaceChildren(...fight.hand.map(drawCard))
+  $('hand').replaceChildren(...fight.hand.map((c, i) => drawCard(c, i, over)))
   $('end').disabled = over
   $('clear').hidden = !card?.negative
   $('cancel').hidden = !card
+  $('slots').replaceChildren(...(card?.slots ?? []).map(on => button('', () => use(selected.from, card, { on }), `Your ${on}`)))
   $('piles').replaceChildren(pile('Draw', fight.draw), pile('Discard', fight.discard), pile('Graveyard', fight.graveyard))
+
+  $('log').replaceChildren(...fight.log.map(t => el('p', /^Round/.test(t) ? 'round' : '', t)))
+  $('log').scrollTop = $('log').scrollHeight
+}
+
+function describe(card, over) {
+  if (error) return [error[0].toUpperCase() + error.slice(1) + '.', 'bad']
+  if (fight.outcome === 'won') return [`You won with ${fight.health} health left.`, 'health']
+  if (over) return ['You died.', 'bad']
+  if (card?.negative) return [`Choose what to discard to clear ${card.name}, then press Clear it.`]
+  if (card?.slots.length) return [`Choose what to put the ${card.name} on.`]
+  if (card) return [`Choose an enemy for ${card.name}.`]
+  if (fight.winded) return ["You're catching your breath. You can still use your quick action."]
+  return ['Choose a card or item, or end your turn.']
 }
 
 function drawSquare(at) {
   const enemy = fight.enemies.find(e => e.at === at)
   if (!enemy) return el('div', 'square')
-  const b = el('button', 'square enemy',
+  const target = aimedAt(at)
+  const note = !target ? '\u00a0' : current().item ? 'quick action' : `costs ${target.cost}` // always a line, so nothing jumps
+  const b = button('square enemy', () => { if (aimedAt(at)) use(selected.from, current(), { at }) },
     el('span', 'glyph', enemy.name[0]),
     el('span', '', `${enemy.name} `, el('span', 'health', `${enemy.health}/${enemy.maxHealth}`)),
-    el('span', 'bad', enemy.plan))
-  const target = aimedAt(at)
-  // The line is always there, so nothing jumps when you pick a card.
-  b.append(el('span', target?.overexerts ? 'bad' : '', target ? `costs ${target.cost}` : '\u00a0'))
+    el('span', 'bad', enemy.plan),
+    el('span', target?.overexerts ? 'bad' : '', note))
   if (target) {
     b.classList.add('target')
     if (target.overexerts) b.classList.add('costly')
-    b.onmouseenter = b.onfocus = () => drawYou({ ...fight.hand[selected], ...target })
-    b.onmouseleave = b.onblur = () => drawYou(selected === null ? null : fight.hand[selected])
+    b.onmouseenter = b.onfocus = () => drawYou({ ...current(), ...target })
+    b.onmouseleave = b.onblur = () => drawYou(current())
   }
-  b.onclick = () => clickEnemy(at)
   return b
 }
 
-// Shows the bar, and what a card would add to it.
+// Shows how you're doing, and what a card would add to the bar.
 function drawYou(card) {
-  const cost = card && !card.negative ? card.cost : 0
+  const cost = card && !card.negative && !card.item ? card.cost : 0
   const pips = []
   for (let i = 0; i < fight.barSize; i++) {
     let cls = 'pip'
@@ -199,27 +223,55 @@ function drawYou(card) {
     else if (i < fight.exertion + cost) cls += card.overexerts ? ' over' : ' preview'
     pips.push(el('span', cls))
   }
-  const line = el('div', '', el('strong', '', '@ You  '),
-    el('span', 'health', `Health ${fight.health}/${fight.maxHealth}  `), el('span', 'block', `Block ${fight.block}`))
-  line.style.whiteSpace = 'pre'
   const bar = el('div', '', 'Exertion', el('span', 'bar', ...pips), `${fight.exertion}/${fight.barSize}`)
   if (cost) bar.append(el('span', card.overexerts ? 'bad' : 'dim', ` +${cost}${card.overexerts ? ' overexerts you' : ''}`))
-  $('you').replaceChildren(line, bar)
-  if (fight.overexertion) $('you').append(el('div', 'bad', `Overexertion ${fight.overexertion}: enemies hit harder`))
+  $('you').replaceChildren(
+    el('div', '', el('strong', '', '@ You  '), el('span', 'health', `Health ${fight.health}/${fight.maxHealth}  `),
+      el('span', 'block', `Block ${fight.block}  `), `Attention ${fight.attention}  `,
+      el('span', fight.quick ? '' : 'dim', `Quick action ${fight.quick ? 'ready' : 'used'}`)),
+    bar)
+  const extras = Object.entries(fight.applied).map(([slot, name]) => el('span', 'block', `${name} on your ${slot}  `))
+  if (fight.overexertion) extras.push(el('span', 'bad', `Overexertion ${fight.overexertion}: enemies hit harder`))
+  $('you').append(el('div', '', ...(extras.length ? extras : ['\u00a0'])))
 }
 
-function drawCard(card, i) {
-  const b = el('button', 'card',
-    el('span', 'top', el('span', '', card.name), el('span', 'cost', card.negative ? '' : String(card.cost))),
+function drawItems(over) {
+  const row = (name, note, title, disabled, onclick) => {
+    const b = button('', onclick, el('span', '', name), el('span', 'dim', note))
+    b.title = title
+    b.disabled = disabled
+    return b
+  }
+  $('bag').textContent = fight.bag ? `(${fight.bag} more)` : ''
+  $('satchel').replaceChildren(...fight.satchel.map(s =>
+    row(s.name, s.noise ? `+${s.noise} attention` : 'silent', s.text, over || fight.winded, () => send({ take: s.id }))))
+  $('rummage').replaceChildren(el('span', '', 'Rummage'), el('span', 'dim', `+${fight.rummageNoise} attention`))
+  $('rummage').disabled = !fight.canRummage
+  $('belt').replaceChildren(...fight.belt.map((c, i) => {
+    const b = row(c.name, 'quick', c.text, !c.playable, () => clickCard('belt', i))
+    if (isSelected('belt', i)) b.classList.add('selected')
+    return b
+  }))
+  const counts = new Map() // three rations are one row
+  for (const b of fight.baggage) counts.set(b.id, { ...b, count: (counts.get(b.id)?.count ?? 0) + 1 })
+  $('baggage').replaceChildren(...[...counts.values()].map(b =>
+    row(b.count > 1 ? `${b.count} ${b.name}s` : b.name, `drop ${b.weight} weight`, b.text, over || !fight.quick, () => send({ drop: b.id }))))
+  $('weight').textContent = `Weight ${fight.weight} of ${fight.load}`
+  $('weight').className = fight.weight > fight.load ? 'bad' : 'dim'
+}
+
+function drawCard(card, i, over) {
+  const b = button('card', () => clickCard('hand', i),
+    el('span', 'top', el('span', '', card.name), el('span', 'cost', card.negative ? '' : card.item ? 'quick' : String(card.cost))),
     el('span', '', card.text))
   if (card.overexerts) b.append(el('span', 'foot bad', 'overexerts you'))
+  if (card.item) b.classList.add('item')
   if (card.negative) b.classList.add('negative')
-  if (selected === i) b.classList.add('selected')
+  if (isSelected('hand', i)) b.classList.add('selected')
   if (giving.includes(i)) b.classList.add('giving')
-  b.disabled = fight.outcome !== 'ongoing' || fight.winded
-  b.onclick = () => clickCard(i)
-  b.onmouseenter = b.onfocus = () => { if (selected === null) drawYou(card) }
-  b.onmouseleave = b.onblur = () => drawYou(selected === null ? null : fight.hand[selected])
+  b.disabled = over || fight.winded // otherwise even an unplayable card can be cleared or given up
+  b.onmouseenter = b.onfocus = () => { if (!selected) drawYou(card) }
+  b.onmouseleave = b.onblur = () => drawYou(current())
   return b
 }
 
@@ -229,15 +281,6 @@ function pile(name, cards) {
   return s
 }
 
-$('end').onclick = () => send({ end: true })
-$('clear').onclick = () => send({ clear: fight.hand[selected].id, discard: giving.map(i => fight.hand[i].id) })
-$('cancel').onclick = () => { deselect(); error = ''; draw() }
-$('choices').onsubmit = e => {
-  e.preventDefault()
-  ask('POST', '/fight', { fight: Number($('fight').value), weapon: $('weapon').value, offhand: $('offhand').value })
-}
-$('again').onclick = () => ask('POST', '/fight', { again: true })
-
 // Filled in once, so choosing something isn't undone by the next card you play.
 function drawChoices() {
   if ($('fight').options.length) return
@@ -245,6 +288,19 @@ function drawChoices() {
     $(id).replaceChildren(...options.map(o => new Option(o.name, o.id)))
     $(id).value = fight.choice[id]
   }
+  $('idol').checked = fight.choice.idol
+}
+
+$('end').onclick = () => send({ end: true })
+$('clear').onclick = () => send({ clear: current().id, discard: giving.map(i => fight.hand[i].id) })
+$('cancel').onclick = () => { deselect(); error = ''; draw() }
+$('rummage').onclick = () => send({ rummage: true })
+$('again').onclick = () => ask('POST', '/fight', { again: true })
+$('choices').onsubmit = e => {
+  e.preventDefault()
+  ask('POST', '/fight', {
+    fight: Number($('fight').value), weapon: $('weapon').value, offhand: $('offhand').value, idol: $('idol').checked,
+  })
 }
 ask('GET', '/fight')
 </script>

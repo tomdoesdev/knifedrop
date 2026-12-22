@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -61,6 +62,15 @@ func TestPlayingOverHTTP(t *testing.T) {
 	if again.Seed != 42 || again.Round != 1 || again.File == first.File {
 		t.Errorf("want the same fight in a new file, got seed %d, round %d, %s", again.Seed, again.Round, again.File)
 	}
+	if len(again.Satchel) != 5 || len(again.Belt) != 3 || again.Attention != 0 {
+		t.Fatalf("unexpected items: %+v", again)
+	}
+	request("POST", "/command", `{"belt":"fireball"}`, http.StatusOK) // the only enemy is the obvious target
+	took := request("POST", "/command", fmt.Sprintf(`{"take":%q}`, again.Satchel[0].ID), http.StatusOK)
+	if len(took.Satchel) != 4 || took.Quick || took.Enemies[0].Health != 9 {
+		t.Errorf("want an item taken and the scroll used: %+v", took)
+	}
+	request("POST", "/command", `{"rummage":true}`, http.StatusUnprocessableEntity)
 	request("POST", "/fight", `{"fight":99,"weapon":"hammer","offhand":"torch"}`, http.StatusUnprocessableEntity)
 	request("POST", "/fight", `{"fight":1,"weapon":"spoon","offhand":"torch"}`, http.StatusUnprocessableEntity)
 	chosen := request("POST", "/fight", `{"fight":5,"weapon":"hammer","offhand":"torch"}`, http.StatusOK)

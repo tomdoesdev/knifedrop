@@ -1,0 +1,7 @@
+{"note": "Rummage shows new items and puts the old ones at the bottom. You can repeat it in the same turn, but it gets louder each time."}
+{"setup": {"seed": 1, "satchel": ["oil", "bandage", "bomb", "hook", "waterskin", "potion", "potion", "knife", "knife", "bomb"], "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}}
+{"rummage": true, "expect": {"satchel": ["potion", "potion", "knife", "knife", "bomb"], "attention": 2, "quick": false}}
+{"rummage": true, "expect": {"satchel": ["oil", "bandage", "bomb", "hook", "waterskin"], "attention": 6}}
+{"drop": "oil", "fails": "already used"}
+{"end": true, "expect": {"attention": 6}}
+{"rummage": true, "expect": {"satchel": ["potion", "potion", "knife", "knife", "bomb"], "attention": 8}}

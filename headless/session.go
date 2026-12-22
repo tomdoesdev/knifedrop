@@ -26,6 +26,7 @@ type Choice struct {
 	Fight   int    `json:"fight"` // a place in sim.Encounters
 	Weapon  string `json:"weapon"`
 	Offhand string `json:"offhand"`
+	Idol    bool   `json:"idol"` // carry the golden idol
 }
 
 // Setup writes a choice out in full, so old recordings survive changes to the
@@ -43,6 +44,12 @@ func (c Choice) Setup(seed uint64) (Setup, error) {
 		Health:    sim.StartingHealth,
 		MaxHealth: sim.StartingHealth,
 		Deck:      sim.Deck(sim.Weapons[weapon], sim.Offhands[offhand]),
+		Satchel:   sim.StartingSatchel,
+		Belt:      sim.StartingBelt,
+		Baggage:   slices.Clone(sim.StartingRations),
+	}
+	if c.Idol {
+		s.Baggage = append(s.Baggage, sim.Idol)
 	}
 	for _, e := range sim.Encounters[c.Fight].Enemies {
 		s.Enemies = append(s.Enemies, EnemySetup{ID: e.ID, At: e.At})

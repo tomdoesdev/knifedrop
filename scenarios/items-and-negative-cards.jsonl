@@ -1,0 +1,4 @@
+{"note": "An item counts as a card you could play, so it can clear a Daze. It isn't an attack, so it can't clear a Fumble."}
+{"setup": {"seed": 1, "hand": ["fumble", "daze", "knife", "cleave"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}}
+{"clear": "fumble", "fails": "attack cards", "discard": ["knife", "cleave"]}
+{"clear": "daze", "expect": {"discard": ["knife"]}, "discard": ["knife"]}

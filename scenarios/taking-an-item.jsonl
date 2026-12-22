@@ -1,0 +1,4 @@
+{"note": "Taking an item adds attention now, and puts it in your next hand in place of a card you'd have drawn. The gap is filled next turn."}
+{"setup": {"seed": 1, "satchel": ["bomb", "oil", "potion", "hook", "knife", "waterskin"], "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}, "expect": {"satchel": ["bomb", "oil", "potion", "hook", "knife"]}}
+{"take": "bomb", "expect": {"attention": 3, "quick": true, "exertion": 0, "hand": ["brace"], "satchel": ["oil", "potion", "hook", "knife"]}}
+{"end": true, "expect": {"hand": ["bomb", "brace", "brace", "brace", "brace"], "satchel": ["oil", "potion", "hook", "knife", "waterskin"]}}

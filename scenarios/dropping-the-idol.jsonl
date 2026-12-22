@@ -1,0 +1,4 @@
+{"note": "The idol blocks part of the bar until you drop it. Then the bar goes down by as much as you freed."}
+{"setup": {"seed": 1, "satchel": ["potion", "potion", "oil", "bandage", "waterskin", "knife", "hook", "bomb"], "belt": ["potion", "fireball", "flash_powder"], "baggage": ["ration", "ration", "ration", "idol"], "hand": ["slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}, "expect": {"blocked": 4, "exertion": 4}}
+{"play": "slash", "expect": {"exertion": 6}}
+{"drop": "idol", "expect": {"blocked": 0, "exertion": 2, "quick": false, "baggage": ["ration", "ration", "ration"], "dropped": ["idol"]}}

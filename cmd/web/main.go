@@ -166,6 +166,18 @@ type view struct {
 	Graveyard    []string    `json:"graveyard"`
 	Log          []string    `json:"log"`
 
+	Attention    int                 `json:"attention"`
+	Quick        bool                `json:"quick"` // whether you still have your quick action
+	CanRummage   bool                `json:"canRummage"`
+	RummageNoise int                 `json:"rummageNoise"`
+	Weight       int                 `json:"weight"`
+	Load         int                 `json:"load"`
+	Satchel      []itemView          `json:"satchel"` // on show
+	Bag          int                 `json:"bag"`     // how many aren't
+	Belt         []cardView          `json:"belt"`
+	Baggage      []itemView          `json:"baggage"`
+	Applied      map[sim.Slot]string `json:"applied"`
+
 	Choice   headless.Choice `json:"choice"` // what this fight was started with
 	Fights   []option        `json:"fights"` // and what else you could choose
 	Weapons  []option        `json:"weapons"`
@@ -195,6 +207,16 @@ type cardView struct {
 	Playable   bool         `json:"playable"`
 	Overexerts bool         `json:"overexerts"` // even with nobody in the way
 	Targets    []targetView `json:"targets"`    // the enemies it can be aimed at now
+	Item       bool         `json:"item"`       // uses your quick action instead of exertion
+	Slots      []sim.Slot   `json:"slots"`      // the gear it can be applied to now
+}
+
+type itemView struct {
+	ID     sim.CardID `json:"id"`
+	Name   string     `json:"name"`
+	Text   string     `json:"text"`
+	Noise  int        `json:"noise"`
+	Weight int        `json:"weight"`
 }
 
 type targetView struct {
@@ -212,7 +234,12 @@ func (s *server) view() view {
 		Overexertion: f.Overexertion, Winded: f.Winded,
 		Enemies: []enemyView{}, Hand: []cardView{},
 		Draw: names(f.Draw), Discard: names(f.Discard), Graveyard: names(f.Graveyard),
-		Log: append([]string{}, s.log...),
+		Log:       append([]string{}, s.log...),
+		Attention: f.Attention, Quick: !f.QuickUsed,
+		CanRummage: f.Check(sim.Command{Kind: sim.Rummage}) == nil, RummageNoise: f.RummageNoise(),
+		Weight: f.Weight(), Load: f.Load(),
+		Satchel: itemViews(f.Satchel), Bag: len(f.Bag), Belt: []cardView{}, Baggage: itemViews(f.Baggage),
+		Applied: map[sim.Slot]string{},
 	}
 	v.Choice = s.choice
 	for i, e := range sim.Encounters {
@@ -235,23 +262,56 @@ func (s *server) view() view {
 		})
 	}
 	for i, id := range f.Hand {
-		card := id.Card()
-		c := cardView{
-			ID: id, Name: card.Name, Text: card.Text, Cost: card.Cost,
-			Negative: card.Play == nil, Targeted: card.Targeted,
-			Overexerts: card.Play != nil && f.WouldOverexert(id, sim.Square{}), Targets: []targetView{},
-		}
-		for _, e := range f.Enemies {
-			if f.Check(sim.Command{Kind: sim.PlayCard, Index: i, Target: e.At}) == nil {
-				c.Playable = true
-				if card.Targeted {
-					c.Targets = append(c.Targets, targetView{e.At, f.Cost(id, e.At), f.WouldOverexert(id, e.At)})
-				}
-			}
-		}
-		v.Hand = append(v.Hand, c)
+		v.Hand = append(v.Hand, s.card(id, sim.Command{Kind: sim.PlayCard, Index: i}))
+	}
+	for i, id := range f.Belt {
+		v.Belt = append(v.Belt, s.card(id, sim.Command{Kind: sim.UseBelt, Index: i}))
+	}
+	for slot, id := range f.Applied {
+		v.Applied[slot] = id.Card().Name
 	}
 	return v
+}
+
+// card describes a card, and works out what you could do with it right now.
+func (s *server) card(id sim.CardID, use sim.Command) cardView {
+	f, card := s.session.Fight, id.Card()
+	c := cardView{
+		ID: id, Name: card.Name, Text: card.Text, Cost: card.Cost,
+		Negative: card.Play == nil, Targeted: card.Targeted, Item: card.Item(),
+		Overexerts: card.Play != nil && f.WouldOverexert(id, sim.Square{}),
+		Targets:    []targetView{}, Slots: []sim.Slot{},
+	}
+	switch {
+	case card.Targeted:
+		for _, e := range f.Enemies {
+			use.Target = e.At
+			if f.Check(use) == nil {
+				c.Targets = append(c.Targets, targetView{e.At, f.Cost(id, e.At), f.WouldOverexert(id, e.At)})
+			}
+		}
+		c.Playable = len(c.Targets) > 0
+	case card.AppliesTo != nil:
+		for _, slot := range f.ApplyTo(id) {
+			use.On = slot
+			if f.Check(use) == nil {
+				c.Slots = append(c.Slots, slot)
+			}
+		}
+		c.Playable = len(c.Slots) > 0
+	default:
+		c.Playable = f.Check(use) == nil
+	}
+	return c
+}
+
+func itemViews(pile []sim.CardID) []itemView {
+	views := []itemView{}
+	for _, id := range pile {
+		card := id.Card()
+		views = append(views, itemView{id, card.Name, card.Text, card.Noise, card.Weight})
+	}
+	return views
 }
 
 func names(pile []sim.CardID) []string {

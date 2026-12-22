@@ -48,6 +48,17 @@ type Fight struct {
 	Overexertion int  // stacks, which last until the fight ends
 	Winded       bool // you're spending this turn catching your breath
 
+	Attention int // how much noise you've made, on top of what you started with
+	QuickUsed bool
+	Rummages  int // this turn
+
+	Satchel []CardID        // the items on show
+	Bag     []CardID        // the ones that aren't, with the next one first
+	Belt    []CardID        // ready to use, and never part of the deck
+	Baggage []CardID        // things you carry that are no use in a fight
+	Dropped []CardID        // yours again if you win
+	Applied map[Slot]CardID // items applied to your gear
+
 	Hand      []CardID
 	Draw      []CardID // the top is the end of the slice
 	Discard   []CardID
@@ -55,6 +66,8 @@ type Fight struct {
 
 	rng    *rand.Rand
 	events []Event // what the current command has done so far
+	acting Slot    // the gear whose card is being played
+	using  Slot    // the gear an item is being applied to
 }
 
 type CommandKind int
@@ -62,14 +75,20 @@ type CommandKind int
 const (
 	PlayCard  CommandKind = iota
 	ClearCard             // deal with a negative card by discarding others
+	TakeItem              // from the satchel, onto your draw pile
+	UseBelt
+	Rummage
+	DropItem
 	EndTurn
 )
 
 type Command struct {
 	Kind    CommandKind
-	Index   int    // which card in your hand
+	Index   int    // which card in your hand, or item in the satchel or belt
 	Target  Square // where it's aimed, if the card needs a target
 	Discard []int  // which cards in your hand you give up to clear a card
+	On      Slot   // which gear to apply an item to
+	Item    CardID // what to drop
 }
 
 var (
@@ -84,14 +103,31 @@ var (
 	ErrDazeCost   = errors.New("clearing a Daze means discarding one other card")
 )
 
-// NewFight shuffles the deck and starts your first turn. The same seed, setup,
-// and commands always give the same fight.
-func NewFight(seed uint64, deck []CardID, health, maxHealth int, enemies []Enemy) (*Fight, []Event) {
+// Setup is what you bring to a fight, and who's in it.
+type Setup struct {
+	Health    int
+	MaxHealth int
+	Attention int
+	Deck      []CardID
+	Satchel   []CardID // every combat item in your pack
+	Belt      []CardID
+	Baggage   []CardID
+	Enemies   []Enemy
+}
+
+// NewFight shuffles everything and starts your first turn. The same seed,
+// setup, and commands always give the same fight.
+func NewFight(seed uint64, s Setup) (*Fight, []Event) {
 	f := &Fight{
-		Health:    health,
-		MaxHealth: maxHealth,
-		Draw:      slices.Clone(deck),
-		Enemies:   slices.Clone(enemies),
+		Health:    s.Health,
+		MaxHealth: s.MaxHealth,
+		Attention: s.Attention,
+		Draw:      slices.Clone(s.Deck),
+		Bag:       slices.Clone(s.Satchel),
+		Belt:      slices.Clone(s.Belt),
+		Baggage:   slices.Clone(s.Baggage),
+		Applied:   map[Slot]CardID{},
+		Enemies:   slices.Clone(s.Enemies),
 		Outcome:   Ongoing,
 		rng:       rand.New(rand.NewPCG(seed, 0)),
 	}
@@ -101,6 +137,8 @@ func NewFight(seed uint64, deck []CardID, health, maxHealth int, enemies []Enemy
 			f.Enemies[i].step = f.rng.IntN(len(k.plan))
 		}
 	}
+	f.shuffle(f.Bag)
+	f.loadUp()
 	f.startTurn()
 	return f, f.takeEvents()
 }
@@ -116,6 +154,16 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 		f.play(c)
 	case ClearCard:
 		f.clear(c)
+	case TakeItem:
+		f.take(c)
+	case UseBelt:
+		id := f.Belt[c.Index]
+		f.Belt = slices.Delete(f.Belt, c.Index, c.Index+1)
+		f.useItem(id, c)
+	case Rummage:
+		f.rummage()
+	case DropItem:
+		f.drop(c)
 	case EndTurn:
 		f.endTurn()
 	}
@@ -132,6 +180,17 @@ func (f *Fight) Check(c Command) error {
 		return f.canPlay(c)
 	case ClearCard:
 		return f.canClear(c)
+	case TakeItem:
+		return f.canTake(c)
+	case UseBelt:
+		if c.Index < 0 || c.Index >= len(f.Belt) {
+			return ErrNoItem
+		}
+		return f.canUseItem(f.Belt[c.Index], c)
+	case Rummage:
+		return f.canRummage()
+	case DropItem:
+		return f.canDrop(c)
 	case EndTurn:
 		return nil
 	}
@@ -139,10 +198,14 @@ func (f *Fight) Check(c Command) error {
 }
 
 func (f *Fight) canPlay(c Command) error {
+	inHand := c.Index >= 0 && c.Index < len(f.Hand)
+	if inHand && f.Hand[c.Index].Card().Item() {
+		return f.canUseItem(f.Hand[c.Index], c)
+	}
 	if f.Winded {
 		return ErrWinded
 	}
-	if c.Index < 0 || c.Index >= len(f.Hand) {
+	if !inHand {
 		return ErrNoCard
 	}
 	card := f.Hand[c.Index].Card()
@@ -176,7 +239,7 @@ func (f *Fight) canClear(c Command) error {
 			return ErrBadDiscard
 		}
 		card := f.Hand[i].Card()
-		if id == Fumble && !card.Targeted { // every card you aim is an attack, so far
+		if id == Fumble && (!card.Targeted || card.Item()) { // every gear card you aim is an attack
 			return ErrFumbleCost
 		}
 		attacks += card.Cost
@@ -210,10 +273,19 @@ func (f *Fight) clear(c Command) {
 func (f *Fight) play(c Command) {
 	id := f.Hand[c.Index]
 	f.Hand = slices.Delete(f.Hand, c.Index, c.Index+1)
+	if id.Card().Item() {
+		f.useItem(id, c)
+		return
+	}
 	f.emit(Event{Kind: CardPlayed, Name: id.Card().Name})
 	// Worked out first, because a card could move or kill whoever's in the way.
 	cost, overexerted := f.Cost(id, c.Target), f.WouldOverexert(id, c.Target)
+	f.acting = id.Card().Slot
 	id.Card().Play(f, c.Target)
+	f.acting = ""
+	if id.Card().Loud {
+		f.makeNoise(1)
+	}
 	// Discarded last, so a card that draws can't shuffle itself back in.
 	f.Discard = append(f.Discard, id)
 
@@ -234,7 +306,12 @@ func (f *Fight) play(c Command) {
 func (f *Fight) startTurn() {
 	f.Round++
 	f.Block = 0
+	f.QuickUsed, f.Rummages = false, 0
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
+	if f.Round > longFight {
+		f.makeNoise(1)
+	}
+	f.fillSatchel()
 	if f.Winded {
 		over := max(0, f.Exertion-BarSize)
 		f.Exertion = max(windedBar, f.Blocked) + over
@@ -285,6 +362,14 @@ func (f *Fight) enemiesAct() {
 
 func (f *Fight) enemyActs(e *Enemy) {
 	move := e.Next()
+	if e.blinded {
+		e.blinded = false
+		f.emit(Event{Kind: EnemyLostTurn, Name: e.Name()})
+		if !move.advance {
+			e.step = (e.step + 1) % len(e.kind().plan)
+		}
+		return
+	}
 	if move.advance {
 		f.moveToRow(e, 0)
 		return // its real move is still to come
@@ -323,16 +408,17 @@ func (f *Fight) moveToRow(e *Enemy, row int) {
 
 func distance(a, b int) int { return max(a-b, b-a) }
 
-// WouldOverexert says whether playing a card now would fill the bar.
+// WouldOverexert says whether playing a card now would fill the bar. Items never
+// do, because they use your quick action.
 func (f *Fight) WouldOverexert(id CardID, target Square) bool {
-	return f.Exertion+f.Cost(id, target) >= BarSize
+	return !id.Card().Item() && f.Exertion+f.Cost(id, target) >= BarSize
 }
 
 // Cost is how much exertion a card adds when aimed at a square. Each enemy in
 // the way adds 1, unless the card is made for reach.
 func (f *Fight) Cost(id CardID, target Square) int {
 	card := id.Card()
-	if !card.Targeted || card.Reach {
+	if !card.Targeted || card.Reach || card.Item() {
 		return card.Cost
 	}
 	cost := card.Cost
@@ -347,6 +433,9 @@ func (f *Fight) Cost(id CardID, target Square) int {
 // PlannedDamage is how hard an enemy will hit when you end your turn, including
 // what your Overexertion adds.
 func (f *Fight) PlannedDamage(e Enemy) int {
+	if e.blinded {
+		return 0
+	}
 	return f.damageFrom(e.Next())
 }
 
@@ -361,6 +450,8 @@ func (f *Fight) damageFrom(m Move) int {
 func (f *Fight) Plan(e Enemy) string {
 	m := e.Next()
 	switch {
+	case e.blinded:
+		return "blinded, loses its turn"
 	case m.advance:
 		return "moves to the front"
 	case m.Prepares != "":
@@ -387,12 +478,18 @@ func (f *Fight) finish(o Outcome) {
 func (f *Fight) gainBlock(n int) {
 	f.Block += n
 	f.emit(Event{Kind: BlockGained, Amount: n})
+	if f.Applied[f.acting] == Bandage {
+		f.heal(bandageHealing)
+	}
 }
 
 func (f *Fight) damage(target Square, n int) {
 	i := f.enemyAt(target)
 	if i < 0 {
 		return // it died earlier in the same card
+	}
+	if f.Applied[f.acting] == Oil {
+		n += oilDamage
 	}
 	e := &f.Enemies[i]
 	e.Health -= n
@@ -421,12 +518,18 @@ func (f *Fight) push(from Square) {
 	if i < 0 || to.Row >= GridSize {
 		return
 	}
-	if behind := f.enemyAt(to); behind >= 0 {
-		f.Enemies[behind].At = from
-		f.emit(Event{Kind: EnemyMoved, Name: f.Enemies[behind].Name(), Target: from})
+	f.swapInto(i, to)
+	f.emit(Event{Kind: EnemyPushed, Name: f.Enemies[i].Name(), Target: to})
+}
+
+// swapInto moves an enemy, and gives its old square to anyone in the new one.
+func (f *Fight) swapInto(i int, to Square) {
+	from := f.Enemies[i].At
+	if other := f.enemyAt(to); other >= 0 {
+		f.Enemies[other].At = from
+		f.emit(Event{Kind: EnemyMoved, Name: f.Enemies[other].Name(), Target: from})
 	}
 	f.Enemies[i].At = to
-	f.emit(Event{Kind: EnemyPushed, Name: f.Enemies[i].Name(), Target: to})
 }
 
 func (f *Fight) draw(n int) {

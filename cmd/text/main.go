@@ -42,6 +42,7 @@ func run(dir string, seed uint64, in io.Reader, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	setup.Satchel, setup.Belt, setup.Baggage = nil, nil, nil // items need the web page
 	session, err := headless.NewSession(dir, setup)
 	if err != nil {
 		return err

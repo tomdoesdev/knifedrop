@@ -5,21 +5,33 @@ import "fmt"
 type EventKind int
 
 const (
-	TurnStarted    EventKind = iota // Amount is the round
-	CardPlayed                      // Name is the card
-	CardCleared                     // Name is the negative card
-	Overexerted                     // Amount is how many stacks you have now
-	BlockGained                     // Amount
-	EnemyHurt                       // Name, Target, Amount
-	EnemyDied                       // Name, Target
-	EnemyPushed                     // Name, Target is where it ended up
-	EnemyMoved                      // Name, Target is where it ended up
-	EnemyWaited                     // Name wanted to move, but the row was full
-	EnemyPrepared                   // Name, Text is what it did
-	PlayerAttacked                  // Name is the attacker, Amount got through, Blocked didn't
-	CardAdded                       // Name is a card an enemy put in your discard pile
-	Reshuffled                      // the discard pile became the draw pile
-	FightEnded                      // Name is the outcome, Amount is the round
+	TurnStarted     EventKind = iota // Amount is the round
+	CardPlayed                       // Name is the card
+	CardCleared                      // Name is the negative card
+	Overexerted                      // Amount is how many stacks you have now
+	BlockGained                      // Amount
+	EnemyHurt                        // Name, Target, Amount
+	EnemyDied                        // Name, Target
+	EnemyPushed                      // Name, Target is where it ended up
+	EnemyDragged                     // Name, Target is where it ended up
+	EnemyBlinded                     // Name, Target
+	EnemyLostTurn                    // Name
+	EnemyMoved                       // Name, Target is where it ended up
+	EnemyWaited                      // Name wanted to move, but the row was full
+	EnemyPrepared                    // Name, Text is what it did
+	PlayerAttacked                   // Name is the attacker, Amount got through, Blocked didn't
+	CardAdded                        // Name is a card an enemy put in your discard pile
+	Reshuffled                       // the discard pile became the draw pile
+	ItemUsed                         // Name
+	ItemTaken                        // Name went from the satchel onto your draw pile
+	ItemApplied                      // Name, Text is the slot
+	ItemDropped                      // Name
+	Rummaged                         // the satchel shows new items
+	PipsFreed                        // Amount, because you're carrying less
+	NoiseMade                        // Amount of attention
+	Healed                           // Amount
+	ExertionLowered                  // Amount
+	FightEnded                       // Name is the outcome, Amount is the round
 )
 
 // Event is one thing that happened. Which fields are set depends on the kind.
@@ -51,6 +63,30 @@ func (e Event) String() string {
 		return fmt.Sprintf("The %s dies.", e.Name)
 	case EnemyPushed:
 		return fmt.Sprintf("The %s is pushed to %s.", e.Name, e.Target)
+	case EnemyDragged:
+		return fmt.Sprintf("The %s is dragged to %s.", e.Name, e.Target)
+	case EnemyBlinded:
+		return fmt.Sprintf("The %s is blinded.", e.Name)
+	case EnemyLostTurn:
+		return fmt.Sprintf("The %s can't see, and loses its turn.", e.Name)
+	case ItemUsed:
+		return fmt.Sprintf("You use the %s.", e.Name)
+	case ItemTaken:
+		return fmt.Sprintf("You take the %s. It's on top of your draw pile.", e.Name)
+	case ItemApplied:
+		return fmt.Sprintf("It's on your %s for the rest of the fight.", e.Text)
+	case ItemDropped:
+		return fmt.Sprintf("You drop the %s.", e.Name)
+	case Rummaged:
+		return "You rummage through your satchel."
+	case PipsFreed:
+		return fmt.Sprintf("You're carrying less, which frees %d of the bar.", e.Amount)
+	case NoiseMade:
+		return fmt.Sprintf("You make some noise: +%d attention.", e.Amount)
+	case Healed:
+		return fmt.Sprintf("You heal %d.", e.Amount)
+	case ExertionLowered:
+		return fmt.Sprintf("Your exertion drops by %d.", e.Amount)
 	case EnemyMoved:
 		return fmt.Sprintf("The %s moves to %s.", e.Name, e.Target)
 	case EnemyWaited:

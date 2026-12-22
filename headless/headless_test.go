@@ -40,8 +40,8 @@ func TestMistakesAreCaught(t *testing.T) {
 		{setup + setup, "x:2: there's already a setup"},
 		{setup + `{"expect":{"helth":50}}`, `unknown field "helth"`},
 		{setup + `{"end":true} {"end":true}`, "one JSON object"},
-		{setup + `{"end":true,"play":"slash"}`, "only have one of"},
-		{setup + `{"end":true,"at":"a1"}`, "only goes with"},
+		{setup + `{"end":true,"play":"slash"}`, "only have one setup or command"},
+		{setup + `{"end":true,"at":"a1"}`, "only go with"},
 		{setup + `{"play":"slash","at":"d4"}`, "isn't a square"},
 		{setup + `{"play":"slahs"}`, `no card called "slahs"`},
 		{setup + `{"play":"block"}`, "block isn't in your hand"},
@@ -59,7 +59,13 @@ func TestMistakesAreCaught(t *testing.T) {
 		{setup + `{"expect":{"exertion":1}}`, "exertion: got 0, want 1"},
 		{setup + `{"expect":{"overexertion":1}}`, "overexertion: got 0, want 1"},
 		{`{"setup":{"seed":1,"exertion":10,"enemies":[{"id":"skeleton","at":"a1"}]}}`, "exertion has to be from 0 to 9"},
-		{`{"setup":{"seed":1,"blocked":8,"enemies":[{"id":"skeleton","at":"a1"}]}}`, "blocked has to be from 0 to 7"},
+		{setup + `{"take":"oil"}`, "oil isn't in your satchel"},
+		{setup + `{"belt":"oil"}`, "oil isn't in your belt"},
+		{setup + `{"drop":"oil"}`, "don't have that item"},
+		{setup + `{"drop":"spoon"}`, "nothing called"},
+		{setup + `{"take":"oil","on":"weapon"}`, "only go with"},
+		{setup + `{"expect":{"quick":false}}`, "quick action: got true, want false"},
+		{setup + `{"expect":{"attention":1}}`, "attention: got 0, want 1"},
 		{`{"setup":{"seed":1,"enemies":[]}}`, "at least one enemy"},
 		{`{"setup":{"seed":1,"enemies":[{"id":"skeleton","at":"a1","step":4}]}}`, "steps 1 to 3"},
 	} {
@@ -72,9 +78,9 @@ func TestMistakesAreCaught(t *testing.T) {
 // Recordings name cards, not their place in your hand, so replaying one can
 // play a different copy of the same card. That mustn't change the fight.
 func TestRecordedFightsReplayExactly(t *testing.T) {
-	cleared := 0
+	tried := map[sim.CommandKind]int{}
 	for seed := range uint64(300) {
-		setup, err := Choice{int(seed) % len(sim.Encounters), sim.Weapons[seed%2].ID, sim.Offhands[seed/2%2].ID}.Setup(seed)
+		setup, err := Choice{int(seed) % len(sim.Encounters), sim.Weapons[seed%2].ID, sim.Offhands[seed/2%2].ID, seed%3 == 0}.Setup(seed)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -89,16 +95,9 @@ func TestRecordedFightsReplayExactly(t *testing.T) {
 		}
 		choose := rand.New(rand.NewPCG(seed, 1))
 		for f.Outcome == sim.Ongoing {
-			c := sim.Command{Kind: sim.PlayCard, Index: choose.IntN(len(f.Hand) + 1), Target: f.Enemies[choose.IntN(len(f.Enemies))].At}
-			if f.Check(c) != nil && len(f.Hand) > 1 {
-				c = sim.Command{Kind: sim.ClearCard, Index: c.Index, Discard: []int{choose.IntN(len(f.Hand))}}
-			}
-			if f.Check(c) != nil {
-				c = sim.Command{Kind: sim.EndTurn}
-			}
-			if c.Kind == sim.ClearCard {
-				cleared++
-			}
+			legal := f.Legal()
+			c := legal[choose.IntN(len(legal))]
+			tried[c.Kind]++
 			if err := save.Encode(Record(f, c)); err != nil {
 				t.Fatal(err)
 			}
@@ -110,12 +109,14 @@ func TestRecordedFightsReplayExactly(t *testing.T) {
 		if err != nil {
 			t.Fatalf("seed %d: %v", seed, err)
 		}
-		if again.Outcome != f.Outcome || again.Round != f.Round || again.Health != f.Health {
+		if again.Outcome != f.Outcome || again.Round != f.Round || again.Health != f.Health || again.Attention != f.Attention {
 			t.Fatalf("seed %d: ended %s in round %d with %d health, then %s in round %d with %d",
 				seed, f.Outcome, f.Round, f.Health, again.Outcome, again.Round, again.Health)
 		}
 	}
-	if cleared == 0 {
-		t.Error("no cards were cleared, so recording that wasn't tested")
+	for kind := sim.PlayCard; kind <= sim.EndTurn; kind++ {
+		if tried[kind] == 0 {
+			t.Errorf("command %d never came up, so recording it wasn't tested", kind)
+		}
 	}
 }

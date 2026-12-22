@@ -89,6 +89,8 @@ type Command struct {
 	Index   int    // which hand card, satchel item, or belt slot
 	Target  Square // where it's aimed, if it needs a target
 	Discard []int  // hand cards given up to clear a negative card
+	On      Slot   // which gear to apply an item to
+	Item    CardID // what to drop
 }
 
 type Event struct {
@@ -158,8 +160,10 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 - Taking one adds its attention straight away and puts it on top of your draw pile. You can take several in a turn.
 - **One quick action a turn:** use an item card, use a belt item, use your active ability, Rummage, or drop something.
 - Rummage puts the row on the bottom and shows five more, for 2 attention. If Rummage was your quick action, you can do it again that turn for 4, then 6, and so on.
+- Item cards cost no exertion, whoever is in the way. If you don't use one, it's discarded with the rest of your hand, and can be drawn again.
 - Used consumables are gone. Everything else goes back in your pack after the fight.
-- Items applied to gear last until the fight ends. Each piece of gear holds one, and a new one replaces it.
+- Items applied to gear last until the fight ends. Each piece of gear holds one, and a new one replaces it. A bandage needs gear with block cards, so it can't go on a torch.
+- **Losing an action** to Flash Powder uses it up for good. If the enemy was only going to move, its attack is still to come.
 
 ### Weight
 
@@ -174,7 +178,7 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 | Fumble | Can't be played. Stays in your hand, and you draw one fewer card | Discard attack cards costing 3 or more in total |
 | Daze | Can't be played | Discard any one other card you could play |
 
-You can't clear one negative card by giving up another. Clearing costs no exertion or quick action. The negative card goes to the graveyard, and the cards you gave up go to the discard pile.
+You can't clear one negative card by giving up another. An item card can clear a Daze, but isn't an attack, so it can't clear a Fumble. Clearing costs no exertion or quick action. The negative card goes to the graveyard, and the cards you gave up go to the discard pile.
 
 ## Starting content
 
@@ -286,7 +290,7 @@ Each step ends with something you can play or check. Don't start the next one un
 | **2. Exertion** (built) | The bar, overexerting, winded turns, enemy damage going up, and clearing Fumble and Daze | Headless fights cover every rule about the bar |
 | **3. The page** (built) | The fight so far on a simple web page, with cards you can hover over and click | You can play a whole fight with the mouse, and going all out feels powerful and risky |
 | **4. Rows** (built) | The grid, reach costs, pushing, all four enemies and their plans, both weapons and offhands, and a choice of fights | Who you attack first is a real question |
-| **5. Items** | The satchel, item cards, dragging with the Grappling Hook, belt, Rummage, dropping, weight, and applying items to gear | You sometimes choose an item over a card |
+| **5. Items** (built) | The satchel, item cards, dragging with the Grappling Hook, belt, Rummage, dropping, weight, and applying items to gear | You sometimes choose an item over a card |
 | **6. The run** | Five fights, resting, Fatigue, attention, the idol, and both adventurers | You can play a whole run, and someone else can play without help |
 | **7. The bot** | Many runs with a report of the numbers below | You can change a number and see what it does |
 

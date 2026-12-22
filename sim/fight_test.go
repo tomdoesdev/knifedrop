@@ -9,28 +9,9 @@ import (
 )
 
 func skeletonFight(seed uint64) *Fight {
-	f, _ := NewFight(seed, StartingDeck, StartingHealth, StartingHealth, []Enemy{NewEnemy(Skeleton, Square{})})
+	f, _ := NewFight(seed, Setup{Health: StartingHealth, MaxHealth: StartingHealth, Deck: StartingDeck,
+		Enemies: []Enemy{NewEnemy(Skeleton, Square{})}})
 	return f
-}
-
-// legal lists every command you could give right now.
-func legal(f *Fight) []Command {
-	cmds := []Command{{Kind: EndTurn}}
-	for i := range f.Hand {
-		for j := range f.Hand { // giving up one or two cards is enough to clear anything
-			for _, give := range [][]int{{j}, {i, j}, {j, (j + 1) % len(f.Hand)}} {
-				if c := (Command{Kind: ClearCard, Index: i, Discard: give}); f.Check(c) == nil {
-					cmds = append(cmds, c)
-				}
-			}
-		}
-		for _, e := range f.Enemies {
-			if c := (Command{Kind: PlayCard, Index: i, Target: e.At}); f.Check(c) == nil {
-				cmds = append(cmds, c)
-			}
-		}
-	}
-	return cmds
 }
 
 func mustApply(t *testing.T, f *Fight, c Command) []Event {
@@ -49,15 +30,17 @@ func TestRandomFights(t *testing.T) {
 		choose := rand.New(rand.NewPCG(seed, 1))
 		n := int(seed)
 		deck := Deck(Weapons[n%2], Offhands[n/2%2])
-		enemies := Encounters[n/4%len(Encounters)].Enemies
-		a, _ := NewFight(seed, deck, StartingHealth, StartingHealth, enemies)
-		b, _ := NewFight(seed, deck, StartingHealth, StartingHealth, enemies)
-		want := slices.Sorted(slices.Values(deck))
+		setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Deck: deck,
+			Satchel: StartingSatchel, Belt: StartingBelt, Baggage: append([]CardID{Idol}, StartingRations...),
+			Enemies: Encounters[n/4%len(Encounters)].Enemies}
+		a, _ := NewFight(seed, setup)
+		b, _ := NewFight(seed, setup)
+		want := slices.Sorted(slices.Values(slices.Concat(deck, setup.Satchel, setup.Belt, setup.Baggage)))
 		for range 1000 {
 			if a.Outcome != Ongoing {
 				break
 			}
-			cmds := legal(a)
+			cmds := a.Legal()
 			c := cmds[choose.IntN(len(cmds))]
 			events := mustApply(t, a, c)
 
@@ -73,6 +56,9 @@ func TestRandomFights(t *testing.T) {
 				}
 				taken[e.At] = true
 			}
+			if a.Exertion < a.Blocked || a.Blocked < 0 || a.Health > a.MaxHealth || len(a.Satchel) > satchelSize {
+				t.Fatalf("seed %d: impossible numbers: %+v", seed, a)
+			}
 			// Cards never vanish or multiply.
 			for _, e := range events {
 				if e.Kind == EnemyPushed {
@@ -83,7 +69,8 @@ func TestRandomFights(t *testing.T) {
 					slices.Sort(want)
 				}
 			}
-			if got := slices.Sorted(slices.Values(slices.Concat(a.Hand, a.Draw, a.Discard, a.Graveyard))); !slices.Equal(got, want) {
+			if got := slices.Sorted(slices.Values(slices.Concat(a.Hand, a.Draw, a.Discard, a.Graveyard,
+				a.Satchel, a.Bag, a.Belt, a.Baggage, a.Dropped))); !slices.Equal(got, want) {
 				t.Fatalf("seed %d: cards are %v, want %v", seed, got, want)
 			}
 		}
@@ -117,6 +104,9 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 		{"giving up one card twice", f, Command{Kind: ClearCard, Index: 1, Discard: []int{0, 0}}, ErrBadDiscard},
 		{"clearing a card with itself", f, Command{Kind: ClearCard, Index: 1, Discard: []int{1}}, ErrBadDiscard},
 		{"giving up a missing card", f, Command{Kind: ClearCard, Index: 1, Discard: []int{5}}, ErrNoCard},
+		{"no such item", f, Command{Kind: TakeItem, Index: 0}, ErrNoItem},
+		{"nothing on the belt", f, Command{Kind: UseBelt, Index: 0}, ErrNoItem},
+		{"dropping what you don't have", f, Command{Kind: DropItem, Item: Idol}, ErrNoItem},
 		{"fight over", won, Command{Kind: EndTurn}, ErrFightOver},
 	} {
 		before := *tc.f
@@ -129,5 +119,18 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 		if !reflect.DeepEqual(before, *tc.f) {
 			t.Errorf("%s: the fight changed", tc.name)
 		}
+	}
+}
+
+// The page shows this before you use an item.
+func TestItemsCostNoExertion(t *testing.T) {
+	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck, Enemies: Encounters[1].Enemies})
+	f.Exertion = BarSize - 1
+	archer := Square{0, 2}
+	if got := f.Cost(Knife, archer); got != 0 || f.WouldOverexert(Knife, archer) {
+		t.Errorf("a knife past a Skeleton costs %d", got)
+	}
+	if got := f.Cost(Slash, archer); got != 3 {
+		t.Errorf("a Slash past a Skeleton costs %d, want 3", got)
 	}
 }
