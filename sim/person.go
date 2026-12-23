@@ -7,16 +7,16 @@ import (
 // Person is you: everything about you that lasts from one fight to the next.
 // A run and the fight you're in share one, so there's nothing to keep in step.
 //
-// A fight borrows what's in Pack and Lasting, and gives back what's left if you
-// win. Until then, they're empty.
+// A fight borrows what's in Pack, Lasting, and Added, and gives back what's
+// left if you win. Until then, they're empty.
 type Person struct {
 	Adventurer AdventurerID `json:"adventurer,omitempty"`
 	Toughness  int          `json:"toughness"` // your maximum health, before any auras lower it
 	Health     int          `json:"health"`
-	Fatigue    int          `json:"fatigue"`   // stacks. Each one fills some of the bar as a fight starts
 	Attention  int          `json:"attention"` // how much noise you've made
 
 	Worn    []Gear    `json:"worn"`
+	Added   []Card    `json:"added"`   // in your deck, but not on your gear, until you deal with them
 	Pack    []Card    `json:"pack"`    // every combat item, apart from the belt
 	Belt    []Card    `json:"belt"`    // ready to use, and never part of the deck
 	Baggage []Card    `json:"baggage"` // things you carry that are no use in a fight
@@ -34,13 +34,14 @@ type Lasting struct {
 
 // newPerson turns names into real things.
 func newPerson(s Setup) *Person {
-	p := &Person{Adventurer: s.Adventurer, Toughness: s.MaxHealth, Health: s.Health, Fatigue: s.Fatigue, Attention: s.Attention, Lasting: slices.Clone(s.Lasting)}
+	p := &Person{Adventurer: s.Adventurer, Toughness: s.MaxHealth, Health: s.Health, Attention: s.Attention, Lasting: slices.Clone(s.Lasting)}
 	for _, kind := range s.Gear {
 		p.Worn = append(p.Worn, p.newGear(kind))
 	}
 	if s.Deck != nil {
 		p.Worn = append(p.Worn, Gear{Cards: p.newCards(s.Deck)})
 	}
+	p.Added = p.newCards(s.Added)
 	p.Pack, p.Belt, p.Baggage = p.newCards(s.Satchel), p.newCards(s.Belt), p.newCards(s.Baggage)
 	return p
 }
@@ -76,6 +77,7 @@ func (p *Person) clone() *Person {
 	for i := range c.Worn {
 		c.Worn[i].Cards = slices.Clone(c.Worn[i].Cards)
 	}
+	c.Added = slices.Clone(p.Added)
 	c.Pack, c.Belt, c.Baggage = slices.Clone(p.Pack), slices.Clone(p.Belt), slices.Clone(p.Baggage)
 	c.Lasting = slices.Clone(p.Lasting)
 	return &c
@@ -99,10 +101,6 @@ func (s Setup) FullHealth() int {
 	return p.maxHealth(p.outsideAuras())
 }
 
-// Tiredness is how much of the bar each fight starts with, on top of your
-// blocked pips. You can always do something, even if it overexerts you.
-func (p *Person) Tiredness() int { return min(p.Fatigue*pipsPerFatigue, BarSize-1) }
-
 // HasIdol says whether you're carrying it. If you win the run, you got it out.
 func (p *Person) HasIdol() bool { return indexOf(p.Baggage, Idol) >= 0 }
 
@@ -113,6 +111,17 @@ func within(pile []Card, i int) bool { return i >= 0 && i < len(pile) }
 // indexOf is where a kind of card is in a pile, or -1.
 func indexOf(pile []Card, id CardID) int {
 	return slices.IndexFunc(pile, func(c Card) bool { return c.ID == id })
+}
+
+// countOf is how many of a kind of card there are.
+func countOf(id CardID, piles ...[]Card) int {
+	n := 0
+	for _, card := range slices.Concat(piles...) {
+		if card.ID == id {
+			n++
+		}
+	}
+	return n
 }
 
 func takeOut(pile *[]Card, i int) Card {

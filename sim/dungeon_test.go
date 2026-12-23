@@ -157,13 +157,13 @@ func exploreAtRandom(t *testing.T, seed uint64, saw func(Event)) *Run {
 				want++
 			}
 		}
-		if c.Kind == EatToHeal || c.Kind == EatForFatigue {
+		if c.Kind == Eat {
 			want--
 		}
 		if !a.Between() {
 			continue
 		}
-		if c.Kind < EatToHeal && fight == a.Fight { // it's just been won
+		if c.Kind < Rest && fight == a.Fight { // it's just been won
 			for _, card := range fight.Graveyard {
 				if card.Kind().Item() {
 					want--

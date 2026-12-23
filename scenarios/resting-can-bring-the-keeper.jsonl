@@ -1,7 +1,7 @@
 {"note": "Resting at the wrong time can be the last thing you do."}
-{"run": {"seed": 1, "deck": ["cleave", "cleave", "cleave", "cleave", "cleave", "cleave", "cleave", "cleave", "cleave", "cleave"], "attention": 90, "health": 30, "belt": ["bomb"], "baggage": ["ration"], "fights": [[{"id": "skeleton", "at": "a1", "health": 3, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
+{"run": {"seed": 1, "deck": ["cleave", "cleave", "cleave", "cleave", "cleave", "cleave", "cleave", "cleave", "cleave", "cleave"], "attention": 95, "health": 30, "belt": ["bomb"], "baggage": ["ration"], "fights": [[{"id": "skeleton", "at": "a1", "health": 3, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
 {"play": "cleave", "at": "a1"}
 {"play": "cleave", "at": "a3"}
-{"belt": "bomb", "at": "a3", "expect": {"run": {"between": true, "attention": 93}}}
-{"eat": "heal", "expect": {"run": {"outcome": "lost", "attention": 101}}}
+{"belt": "bomb", "at": "a3", "expect": {"run": {"between": true, "attention": 98}}}
+{"eat": "ration", "expect": {"run": {"outcome": "lost", "attention": 101}}}
 {"next": true, "fails": "run is over"}

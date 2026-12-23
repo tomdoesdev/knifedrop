@@ -356,7 +356,6 @@ func (r *Run) step(to Point) {
 		r.emit(Event{Kind: WallFaded})
 	}
 	d.At = to
-	r.Rested = false // so you're noticed again if you stop here too
 	var here []string
 	for i, l := range f.Items {
 		if l.At == to && !l.Visited {
@@ -389,7 +388,6 @@ func (r *Run) useStairs() {
 	} else {
 		d.Depth++
 	}
-	r.Rested = false
 	r.arrive(to)
 	if d.Keeper != nil {
 		d.Keeper.At, d.Keeper.Behind = d.At, behind

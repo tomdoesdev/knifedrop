@@ -122,6 +122,7 @@ dialog::backdrop { background: #071314b0; }
 .cards { display: flex; flex-wrap: wrap; gap: 8px; }
 .cards .card { flex: none; width: 132px; min-height: 84px; background: var(--raised); border: 1px solid var(--line); translate: none; }
 .cards .card.negative { border-color: #7a3b2b; } .cards .card.item { border-color: #35626b; } .cards .card.gone { opacity: .45; }
+.cards .card.picked { border-color: var(--gold); }
 .cards .count { font-size: 14px; color: var(--bright); }
 dialog h1:focus { outline: none; }
 dialog label { display: grid; grid-template-columns: 6em 1fr; align-items: center; margin-bottom: 8px; }

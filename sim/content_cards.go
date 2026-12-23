@@ -7,7 +7,7 @@ import (
 
 // readCard reads a card that comes from gear, or a negative one.
 func (in *interpreter) readCard(d *definition) CardKind {
-	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Reach: d.flag("long_reach"), Loud: d.flag("loud")}
+	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Reach: d.flag("long_reach"), Loud: d.flag("loud"), Lasts: d.flag("lasts")}
 	if d.has("clear") {
 		d.need("text")
 		c.Text, c.Stuck, c.NoBreath = d.text("text"), d.flag("stuck"), d.flag("no_breath")
@@ -24,11 +24,49 @@ func (in *interpreter) readCard(d *definition) CardKind {
 		return c
 	}
 	d.need("cost")
+	if d.has("choose") {
+		readChoices(d, &c)
+		return c
+	}
 	in.readUse(d, &c)
 	if c.Reach && !c.Targeted {
 		d.fail("long_reach needs something to aim at")
 	}
 	return c
+}
+
+// readChoices reads a card that does one of several things.
+func readChoices(d *definition, c *CardKind) {
+	for _, choose := range d.tables("choose", "choose") {
+		c.Choose = Choices{Find: choose.number("find", 1), Clear: choose.number("clear", 1), Heal: choose.number("heal", 1)}
+		choose.finish()
+	}
+	if len(c.Choose.Ways()) < 2 {
+		d.fail("choose needs at least two of find, clear, and heal")
+	}
+	var text []string
+	for _, w := range c.Choose.Ways() {
+		text = append(text, c.Choose.Describe(w))
+	}
+	c.Text = "choose one: " + strings.Join(text, ", or ")
+	c.Play = func(f *Fight, _ Square) { f.carryOutChoice(c.Choose) }
+}
+
+// Describe says what a choice does.
+func (c Choices) Describe(w Way) string {
+	many := func(n int, what string) string {
+		if n == 1 {
+			return "a " + what
+		}
+		return fmt.Sprintf("%d %ss", n, what)
+	}
+	switch w {
+	case Find:
+		return "find " + many(c.Find, "card") + " in your draw pile"
+	case Clear:
+		return "clear " + many(c.Clear, "Strain")
+	}
+	return fmt.Sprintf("heal %d", c.Heal)
 }
 
 func (in *interpreter) readItem(d *definition) CardKind {
@@ -38,10 +76,12 @@ func (in *interpreter) readItem(d *definition) CardKind {
 	}
 	switch {
 	case d.flag("baggage"):
-		if !d.has("while_carried") {
+		c.Text = d.text("text")
+		if c.Rested = d.number("rested", 1); c.Rested > 0 {
+			c.Text = fmt.Sprintf("eat it when you rest, for %d Well Rested", c.Rested)
+		} else if !d.has("while_carried") {
 			d.need("text")
 		}
-		c.Text = d.text("text")
 	case d.has("applies_to"):
 		in.readApplied(d, &c)
 	default:

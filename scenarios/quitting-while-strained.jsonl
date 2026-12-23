@@ -1,0 +1,4 @@
+{"note": "Quitting doesn't get rid of Strain. Starting the fight again gives you back the ones you came in with."}
+{"run": {"seed": 1, "adventurer": "marta", "deck": ["brace", "brace", "brace"], "fights": [[{"id": "ogre", "at": "a1"}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]], "added": ["strain", "strain"]}}
+{"end": true, "expect": {"strains": 1}}
+{"reload": true, "expect": {"round": 1, "strains": 2, "run": {"strains": 2}}}

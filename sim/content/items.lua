@@ -30,9 +30,12 @@ item {
   on_block = function(game) game:heal(healing) end,
 }
 
--- No use in a fight. What they're for is a rule, so it's in sim/run.go.
+-- No use in a fight. "rested" is how many Well Rested cards you get for eating it.
 
-item { id = "ration", name = "Ration", baggage = true, text = "eat it when you rest" }
+item { id = "ration", name = "Ration", baggage = true, rested = 2 }
+item { id = "luxurious_ration", name = "Luxurious ration", baggage = true, weight = 3, rested = 4 }
+
+-- What this is for is a rule, so it's in sim/run.go.
 item { id = "idol", name = "Golden idol", baggage = true, weight = 10, text = "heavy, and worth a fortune" }
 
 -- No use in a fight either. Doors look for what they do, not for them.

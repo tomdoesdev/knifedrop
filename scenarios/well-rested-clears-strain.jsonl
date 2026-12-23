@@ -1,0 +1,4 @@
+{"note": "Or it clears a Strain from anywhere in your deck, even one you haven't drawn. It can't clear one that isn't there."}
+{"setup": {"seed": 1, "hand": ["well_rested", "well_rested", "brace"], "draw": ["brace", "strain"], "enemies": [{"id": "ogre", "at": "a1"}]}}
+{"play": "well_rested", "choose": "clear", "expect": {"strains": 0, "draw": ["brace"], "graveyard": ["well_rested", "strain"]}}
+{"play": "well_rested", "choose": "clear", "fails": "no Strain"}

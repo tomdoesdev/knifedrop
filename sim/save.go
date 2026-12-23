@@ -29,7 +29,6 @@ type Save struct {
 	Fighting bool   `json:"fighting"` // you'd started the next one, or one with a pack
 	You      Person `json:"you"`
 
-	Rested   bool `json:"rested,omitempty"`
 	IdolHere bool `json:"idol_here,omitempty"`
 	Answered int  `json:"answered"`
 
@@ -49,7 +48,7 @@ type savedEnemy struct {
 func (r *Run) snapshot() *Save {
 	s := &Save{
 		Version: saveVersion, Content: ContentVersion, Seed: r.seed, Fight: r.Number, You: *r.Person.clone(),
-		Rested: r.Rested, IdolHere: r.IdolHere, Answered: r.answered, IdolAfter: r.idolAfter, Dungeon: r.Dungeon.clone(),
+		IdolHere: r.IdolHere, Answered: r.answered, IdolAfter: r.idolAfter, Dungeon: r.Dungeon.clone(),
 	}
 	for _, fight := range r.fights {
 		var enemies []savedEnemy
@@ -89,7 +88,7 @@ func (s Save) Continue() (*Run, []Event, error) {
 	}
 	you := s.You.clone()
 	r := &Run{
-		Person: you, Number: s.Fight, Outcome: Ongoing, Rested: s.Rested, IdolHere: s.IdolHere,
+		Person: you, Number: s.Fight, Outcome: Ongoing, IdolHere: s.IdolHere,
 		seed: s.Seed, answered: s.Answered, idolAfter: s.IdolAfter,
 		Fight: noFight(you), Dungeon: s.Dungeon.clone(),
 	}
@@ -134,7 +133,7 @@ func (s Save) check() error {
 	if who := s.You.Adventurer; who != "" && !who.Known() {
 		return fmt.Errorf("this save needs an adventurer called %q", who)
 	}
-	cards := slices.Concat(s.You.Pack, s.You.Belt, s.You.Baggage)
+	cards := slices.Concat(s.You.Added, s.You.Pack, s.You.Belt, s.You.Baggage)
 	for _, g := range s.You.Worn {
 		cards = append(cards, g.Cards...)
 	}

@@ -1,6 +1,6 @@
 # Combat
 
-*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers how fights play out: rows, turns, enemies, exertion, Fatigue, and Exhaustion.*
+*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers how fights play out: rows, turns, enemies, exertion, Strain, and Exhaustion.*
 
 ## Row-based fights [Decided]
 
@@ -109,7 +109,7 @@ One bar shows how hard you're pushing yourself. **There's no set number of cards
 - **Costs should vary,** so there's usually something that fits what you have left.
 - **A nearly full bar is its own warning,** because it limits what you can do next turn.
 - **You always see what you're borrowing.** The bar shows how full it would be next turn if you stopped now.
-- **It resets after each fight.** Fatigue is the part that stays with you.
+- **It resets after each fight.** [Strain](#strain-direction) is the part that stays with you.
 - **Carrying too much blocks part of the bar.** Blocked pips always count as full, and the bar can never drop below them. See Weight in [Items](items.md).
 
 **The choice:** every card is worth something now, or a little breath next turn. Do you press on, or hold back and get ready for a big turn?
@@ -141,10 +141,11 @@ Overexerting puts a **Strain** in your deck. It's a [negative card](gear-and-dec
 
 - **It goes on top of your draw pile,** so it's in the next hand you draw. In your discard pile, most fights would be over before you saw it.
 - **It takes up space** until you clear it.
-- **You clear it by resting.** End your turn with it in your hand and at least 2 of your cards unplayed. That clears one Strain, however long you hold back.
-- **Every Strain you still have when you win becomes a stack of Fatigue.** The Strains themselves leave your deck.
+- **You can clear it during the fight.** End your turn with it in your hand and at least 2 of your cards unplayed. That clears one Strain, however long you hold back.
+- **Any you still have when you win stay in your deck,** and they're there in the next fight, until you [rest](dungeon.md#resting-direction). Each rest clears one.
+- **Finish a fight with 5, and they become [Exhaustion](#exhaustion-direction).** So you never have more than 4 to rest off.
 
-**The choice:** spend a turn holding back now, or carry it out of the fight?
+**The choice:** spend a turn holding back now, rest later and be noticed, or fight on with it in the way?
 
 - **There's no luck in it.** You always know what a push will cost you, and you have a chance to do something about it.
 - **Winning with an overexerting card always leaves you with one,** because there's no turn left to clear it. That's the price of ending the fight early.
@@ -154,21 +155,12 @@ Overexerting puts a **Strain** in your deck. It's a [negative card](gear-and-dec
 
 - **A hidden roll after the fight** for whether overexerting cost you anything. You couldn't act on it, and four pushes in a row could cost nothing.
 - **Enemies hitting harder** after you overexert. With Strain as well, it was too much: a bot's wins over ten fights fell from 81% to 61%.
-- **No Strain if the card kills something.** Fatigue almost disappeared, because that's when people push.
-
-### Fatigue [Direction]
-
-Fatigue is being tired for now. **You start every fight with part of your exertion bar already full,** more for each stack. With a little, your opening turn is smaller. With a lot, you may have to spend it getting your breath back, as if they'd surprised you.
-
-- You get it from the [Strain](#strain-direction) you still have when you win.
-- It stays with you after the fight, until you rest.
-- It doesn't touch your health.
-
-**The choice:** rest now and be noticed, or go into the next fight tired?
+- **No Strain if the card kills something.** Being tired almost stopped mattering, because that's when people push.
+- **Fatigue,** a separate count that Strain turned into after a fight, and that filled part of your bar at the start of the next one. It was one more thing to keep track of, and the card does the job by itself.
 
 ### Exhaustion [Direction]
 
-Exhaustion is what happens when you let Fatigue build up. **At 5 stacks of Fatigue, all of it goes, and you gain a stack of Exhaustion instead.** Nothing removes Exhaustion until the run ends.
+Exhaustion is what happens when you let [Strain](#strain-direction) build up. **Finish a fight with 5 Strain, and all of it goes, and you gain a stack of Exhaustion instead.** Nothing removes Exhaustion until the run ends.
 
 Each stack does two things:
 
@@ -177,15 +169,16 @@ Each stack does two things:
 
 **The fifth stack kills you,** because there's no health left.
 
-- **Starting again from no Fatigue is what stops a downward spiral.** You're weaker for good, but you aren't tired as well.
-- **The card is what stops that being a free rest.** Losing only maximum health wouldn't matter until you were nearly dead, so you could ignore Fatigue and let it roll over.
+- **Starting again from no Strain is what stops a downward spiral.** You're weaker for good, but you aren't tired as well.
+- **The card is what stops that being a free rest.** Losing only maximum health wouldn't matter until you were nearly dead, so you could ignore Strain and let it roll over.
 - **It tempts you to push harder at the worst time.** If holding back gets you nothing this turn, you may as well play everything.
 - **You can feel it.** The edges of the screen close in and your character looks worse with each stack. You're warned when winning the fight now would give you another, and when that would kill you.
 
-| You finish a fight with | Fatigue before and gained | Afterwards |
+| You finish a fight with | Strain | Afterwards |
 |---|---|---|
-| 100 of 100 health | 3, then 2 more | 80 of 80 health, no Fatigue, 1 Exhaustion |
-| 60 of 100 health | 4, then 2 more | 60 of 80 health, no Fatigue, 1 Exhaustion |
+| 100 of 100 health | 4 | 100 of 100 health, and 4 Strain still in your deck |
+| 100 of 100 health | 5 | 80 of 80 health, no Strain, 1 Exhaustion |
+| 60 of 100 health | 6 | 60 of 80 health, no Strain, 1 Exhaustion |
 
 **[Idea] Traits.** Each stack could also give you a flaw you can see, such as blurred vision that hides the back row's plans, or shaking hands that show fewer satchel items. The card comes first, to see if it's enough by itself.
 
@@ -194,13 +187,13 @@ Each stack does two things:
 Exertion ties every fight to how deep you can go:
 
 1. Overexert yourself, and you can finish the fight sooner, taking less damage and making less noise.
-2. But it leaves you with Strain, which becomes Fatigue if you don't take the time to clear it.
-3. Clearing Fatigue means resting, which uses rations and gets you noticed, unless you're at a shrine.
+2. But it leaves you with Strain, which gets in the way of every fight until you clear it.
+3. Clearing it means holding back in a fight, or resting, which gets you noticed unless you're at a shrine.
 4. Leave it too long, and it becomes Exhaustion, which you can't clear at all.
 
-**You're borrowing from later in the run, and Fatigue is the debt.** A good player borrows when a shrine or boss is close, and paces themselves when it isn't.
+**You're borrowing from later in the run, and Strain is the debt.** A good player borrows when a shrine or boss is close, and paces themselves when it isn't.
 
-**The risk:** a player who's already struggling has to push harder, and then can't afford to rest. Swapping Fatigue for Exhaustion helps stop that downward spiral, and so do shrines and the director.
+**The risk:** a player who's already struggling has to push harder, and then can't afford to rest. Swapping Strain for Exhaustion helps stop that downward spiral, and so do shrines and the director.
 
 ### Items that help you recover [Direction]
 
@@ -234,8 +227,8 @@ Some items lower your exertion, or hold it down for a while. This gives you a st
 
 1. **Is ending a fight sooner enough of a reward for pushing yourself?** *Not by itself: in the prototype, a bot that never did it won just as often. **[Idea]** The card that fills the bar happens twice, and if it kills an enemy, you don't have to catch your breath. With both, overexerting pays at the right moment, but not as a habit. Gear that gets stronger as the bar fills could come on top.*
 2. **Will people drag out a fight to clear their Strain?** *A bot hardly did, because enemies keep hitting you while you wait. Watch for it with real players.*
-3. **How much Fatigue should turn into Exhaustion?** *The prototype uses 5. A lower number makes Exhaustion a normal part of a run, and a higher one makes it a punishment for carelessness.*
-4. **Are there enough ways to clear Fatigue on a long run?** *Over ten fights, the bot ran out of rations and averaged 1.6 Exhaustion a run. Suggestion: let shrines clear some.*
+3. **How much Strain should turn into Exhaustion?** *The prototype uses 5. A lower number makes Exhaustion a normal part of a run, and a higher one makes it a punishment for carelessness.*
+4. **How much attention should a rest cost?** *The prototype uses 3. At 1, Exhaustion hardly ever happens. At 5, resting off every Strain brings the Keeper in more than half of ten-fight runs.*
 5. **Can enemies affect your exertion?** For example, by making your next card more tiring.
 6. **What are the other combat numbers?** How much health do you have, and how much do hits and blocks do?
 7. **How wide is the enemy grid, and how many enemies are in a normal fight?** *Suggestion: three squares across, with two to five enemies.*

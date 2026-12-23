@@ -12,7 +12,7 @@ func weakRun(n int) RunSetup {
 	who := Adventurers()[n%len(Adventurers())]
 	s := RunSetup{
 		Adventurer: who.ID, Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Satchel: StartingSatchel,
-		Belt: who.Belt, Baggage: StartingRations, IdolAfter: 2, Health: StartingHealth, Attention: n % 60, Fatigue: n % ExhaustedAt,
+		Belt: who.Belt, Baggage: append(slices.Clone(StartingRations), "luxurious_ration"), IdolAfter: 2, Health: StartingHealth, Attention: n % 60, Added: slices.Repeat([]CardID{Strain}, n%ExhaustedAt),
 	}
 	for _, e := range Encounters() {
 		enemies := slices.Clone(e.Enemies)
@@ -58,13 +58,13 @@ func TestRandomRuns(t *testing.T) {
 					carried--
 				}
 			}
-			if c.Kind == EatToHeal || c.Kind == EatForFatigue {
+			if c.Kind == Eat {
 				carried--
 			}
 			if got := len(a.Pack) + len(a.Belt) + len(a.Baggage); a.Between() && got != carried {
 				t.Fatalf("seed %d, after fight %d: carrying %d things, want %d", seed, a.Number, got, carried)
 			}
-			if a.Health > a.MaxHealth() || a.Health < 0 || a.Fatigue < 0 || a.Fatigue >= ExhaustedAt || a.Outcome == Ongoing && a.MaxHealth() <= 0 {
+			if a.Health > a.MaxHealth() || a.Health < 0 || a.Between() && a.Strains() >= ExhaustedAt || a.Outcome == Ongoing && a.MaxHealth() <= 0 {
 				t.Fatalf("seed %d: impossible numbers: %+v", seed, a)
 			}
 		}
@@ -73,7 +73,7 @@ func TestRandomRuns(t *testing.T) {
 	if outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0 {
 		t.Errorf("want every run finished, with some won and some lost: %v", outcomes)
 	}
-	for _, kind := range []EventKind{Rested, FatigueGained, StartedTired, BecameExhausted, FatigueCleared, Ambushed, IdolTaken, AbilityUsed, ItemTaken} {
+	for _, kind := range []EventKind{Rested, Ate, StillStrained, BecameExhausted, StrainRested, CardFound, Ambushed, IdolTaken, AbilityUsed, ItemTaken} {
 		if saw[kind] == 0 {
 			t.Errorf("event %d never happened", kind)
 		}
@@ -131,17 +131,17 @@ func TestWeightAfterTheLastFight(t *testing.T) {
 // The page warns you before it's too late to clear a Strain, so it has to be right.
 func TestExhaustionWarnings(t *testing.T) {
 	for _, tc := range []struct {
-		fatigue, strains, more, exhaustion int
-		exhausts, kills                    bool
+		strains, more, exhaustion int
+		exhausts, kills           bool
 	}{
-		{4, 0, 0, 0, false, false},
-		{4, 0, 1, 0, true, false},
-		{3, 2, 0, 3, true, false},
-		{3, 1, 0, 4, false, false},
-		{3, 1, 1, 4, true, true},
+		{4, 0, 0, false, false},
+		{4, 1, 0, true, false},
+		{5, 0, 3, true, false},
+		{4, 0, 4, false, false},
+		{4, 1, 4, true, true},
 	} {
 		r, _ := NewRun(1, RunSetup{Fights: [][]Enemy{Encounters()[0].Enemies}, Setup: Setup{Health: 1, Deck: StartingDeck(),
-			Fatigue: tc.fatigue, Lasting: []Lasting{{Aura: Exhausted, Stacks: tc.exhaustion}}}})
+			Lasting: []Lasting{{Aura: Exhausted, Stacks: tc.exhaustion}}}})
 		r.Fight.Discard = made(slices.Repeat([]CardID{Strain}, tc.strains)...)
 		if exhausts, kills := r.WouldExhaust(tc.more); exhausts != tc.exhausts || kills != tc.kills {
 			t.Errorf("%+v: warned %t and %t", tc, exhausts, kills)

@@ -21,7 +21,8 @@ func (r *Run) Deck() []DeckEntry {
 		gear = append(gear, g.Cards...)
 	}
 	if f := r.Fight; f.Outcome == Won { // it's given everything back
-		for _, id := range r.addedCards() {
+		others = append(others, r.Added...)
+		for _, id := range r.auraCards() {
 			others = append(others, Card{ID: id})
 		}
 	} else {
@@ -55,7 +56,9 @@ func (r *Run) Deck() []DeckEntry {
 	auras := r.Auras()
 	for _, card := range others {
 		from := ""
-		if i := slices.IndexFunc(auras, func(a AuraOn) bool { return a.card == card.ID }); i >= 0 {
+		if card.Kind().Lasts {
+			from = "How you're feeling"
+		} else if i := slices.IndexFunc(auras, func(a AuraOn) bool { return a.card == card.ID }); i >= 0 {
 			from = auras[i].Name
 		}
 		add(card, from)
@@ -63,8 +66,8 @@ func (r *Run) Deck() []DeckEntry {
 	return deck
 }
 
-// addedCards are the ones your auras put in your deck as a fight starts.
-func (p *Person) addedCards() []CardID {
+// auraCards are the ones your auras put in your deck as a fight starts.
+func (p *Person) auraCards() []CardID {
 	var added []CardID
 	for _, a := range p.outsideAuras() {
 		if a.card != "" {
@@ -72,4 +75,19 @@ func (p *Person) addedCards() []CardID {
 		}
 	}
 	return added
+}
+
+// Together counts each kind of card in a pile, sorted so it gives nothing away
+// about the order.
+func Together(pile []Card) []DeckEntry {
+	var kinds []DeckEntry
+	for _, card := range pile {
+		if i := slices.IndexFunc(kinds, func(e DeckEntry) bool { return e.Card == card.ID }); i >= 0 {
+			kinds[i].Count++
+		} else {
+			kinds = append(kinds, DeckEntry{Card: card.ID, Count: 1})
+		}
+	}
+	slices.SortFunc(kinds, func(a, b DeckEntry) int { return cmp.Compare(a.Card, b.Card) })
+	return kinds
 }

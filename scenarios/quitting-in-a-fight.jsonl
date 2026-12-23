@@ -1,5 +1,5 @@
 {"note": "Quit in the middle of a fight, and you start it again: the same cards in the same order, and the same health."}
-{"run": {"seed": 5, "health": 40, "fatigue": 1, "belt": ["knife"], "baggage": ["ration"], "fights": [[{"id": "skeleton", "at": "a1", "step": 1}], [{"id": "skeleton", "at": "a1", "step": 1}]]}}
+{"run": {"seed": 5, "health": 40, "belt": ["knife"], "baggage": ["ration"], "fights": [[{"id": "skeleton", "at": "a1", "step": 1}], [{"id": "skeleton", "at": "a1", "step": 1}]], "added": ["strain"]}}
 {"belt": "knife"}
 {"end": true, "expect": {"round": 2, "health": 32, "belt": []}}
-{"reload": true, "expect": {"round": 1, "health": 40, "belt": ["knife"], "baggage": ["ration"], "attention": 3, "enemies": [{"at": "a1", "health": 18}], "run": {"fight": 1, "fatigue": 1, "max_health": 50, "between": false}}}
+{"reload": true, "expect": {"round": 1, "health": 40, "belt": ["knife"], "baggage": ["ration"], "attention": 3, "enemies": [{"at": "a1", "health": 18}], "run": {"fight": 1, "strains": 1, "max_health": 50, "between": false}}}

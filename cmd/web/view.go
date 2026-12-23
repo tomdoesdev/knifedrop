@@ -27,7 +27,8 @@ type view struct {
 	Winded    bool        `json:"winded"`
 	Auras     []auraView  `json:"auras"` // yours
 	Enemies   []enemyView `json:"enemies"`
-	Sheds     int         `json:"sheds"` // which card in your hand ending your turn now would clear, or -1
+	Sheds     int         `json:"sheds"`  // which card in your hand ending your turn now would clear, or -1
+	Search    []deckView  `json:"search"` // what's in your draw pile, in no order
 	Hand      []cardView  `json:"hand"`
 	Draw      []string    `json:"draw"` // sorted, so it doesn't give away the order
 	Discard   []string    `json:"discard"`
@@ -54,9 +55,8 @@ type view struct {
 	FightCount  int            `json:"fightCount"`
 	Between     bool           `json:"between"`
 	Camp        []campChoice   `json:"camp"` // what you can do between fights
-	Fatigue     int            `json:"fatigue"`
-	Tired       int            `json:"tired"`       // how much of the bar it fills as a fight starts
-	ExhaustedAt int            `json:"exhaustedAt"` // the Fatigue that turns into Exhaustion
+	Strains     int            `json:"strains"`
+	ExhaustedAt int            `json:"exhaustedAt"` // how many Strains turn into Exhaustion
 	Exhaustion  int            `json:"exhaustion"`
 	Warning     string         `json:"warning"`   // how winning this fight could exhaust you
 	Toughness   int            `json:"toughness"` // your maximum health, before Exhaustion
@@ -124,18 +124,29 @@ type cardView struct {
 	Targets    []targetView `json:"targets"`    // the enemies it can be aimed at now
 	Item       bool         `json:"item"`       // uses your quick action instead of exertion
 	Slots      []sim.Slot   `json:"slots"`      // the gear it can be applied to now
+	Ways       []wayView    `json:"ways"`       // what you can choose to do with it
+}
+
+// wayView is one of the things a card can do, if you have to choose.
+type wayView struct {
+	Way   sim.Way `json:"way"`
+	Text  string  `json:"text"`
+	Finds int     `json:"finds"` // how many cards you choose, if it's for finding some
+	Works bool    `json:"works"` // it would do something now
 }
 
 // deckView is every copy of a card in your deck that came from the same place.
 type deckView struct {
-	Name     string `json:"name"`
-	Text     string `json:"text"`
-	Cost     int    `json:"cost"`
-	Negative bool   `json:"negative"`
-	Item     bool   `json:"item"`
-	From     string `json:"from"`
-	Count    int    `json:"count"`
-	Cleared  int    `json:"cleared"`
+	ID       sim.CardID `json:"id"`
+	Name     string     `json:"name"`
+	Text     string     `json:"text"`
+	Cost     int        `json:"cost"`
+	Negative bool       `json:"negative"`
+	Item     bool       `json:"item"`
+	Lasts    bool       `json:"lasts"` // from fight to fight, so clearing it is for good
+	From     string     `json:"from"`
+	Count    int        `json:"count"`
+	Cleared  int        `json:"cleared"`
 }
 
 type itemView struct {
@@ -169,7 +180,7 @@ func (s *server) view() view {
 		Ending: ending(r), Won: r.Outcome == sim.Won,
 
 		Adventurer: r.Adventurer.Kind(), Health: r.Health, MaxHealth: r.MaxHealth(),
-		Fatigue: r.Fatigue, Tired: r.Tiredness(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Attention: r.Attention, NextLevel: r.NextLevel(),
+		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Attention: r.Attention, NextLevel: r.NextLevel(),
 		Auras: auraViews(r.Auras()), Weight: r.Weight(), Load: sim.ComfortableLoad, Baggage: itemViews(r.Baggage), Deck: list(r.Deck(), viewDeck),
 
 		Round: f.Round, BarSize: sim.BarSize, Quick: !f.QuickUsed, Nimble: f.Nimble,
@@ -215,6 +226,7 @@ func (s *server) showFight(v *view) {
 			Plan: f.Plan(e), Auras: auraViews(f.Auras(e.Subject())),
 		})
 	}
+	v.Search = list(sim.Together(f.Draw), viewDeck)
 	for i, card := range f.Hand {
 		v.Hand = append(v.Hand, s.card(card, sim.Command{Kind: sim.PlayCard, Index: i}))
 	}
@@ -268,11 +280,14 @@ func (s *server) camp() []campChoice {
 	if !r.Between() {
 		return choices
 	}
-	rest := "Silent, because you're already resting"
+	rest := "Silent, because you're at a shrine"
 	if noise := r.RestNoise(); noise > 0 {
-		rest = fmt.Sprintf("Resting adds %d attention", noise)
+		rest = fmt.Sprintf("Adds %d attention", noise)
 	}
-	taking := false
+	if n := r.Strains(); n > 0 {
+		rest = fmt.Sprintf("Clears 1 of your %d Strain. %s", n, rest)
+	}
+	taking, eating := false, false
 	for _, c := range r.Legal() {
 		choice := campChoice{Line: headless.Record(r.Fight, c), Key: choiceKeys[c.Kind]}
 		switch c.Kind {
@@ -287,14 +302,16 @@ func (s *server) camp() []campChoice {
 			if choice.Name == leaving {
 				choice.Key = "<" // so holding Enter can't end the run
 			}
-		case sim.EatToHeal:
-			choice.Name = fmt.Sprintf("Eat a ration to heal %d", min(sim.RationHealing, r.MaxHealth()-r.Health))
-			choice.Note = rest
-		case sim.EatForFatigue:
-			after := *r.Person
-			after.Fatigue--
-			choice.Name = "Eat a ration to clear 1 Fatigue"
-			choice.Note = fmt.Sprintf("Fights would start with %d of the bar full, not %d. %s", after.Tiredness(), r.Tiredness(), rest)
+		case sim.Rest:
+			choice.Name, choice.Note = "Rest", rest
+		case sim.Eat:
+			food := c.Item.Kind()
+			choice.Name = "Rest, and eat a " + food.Name
+			choice.Note = fmt.Sprintf("Puts %d Well Rested in your deck. %s", food.Rested, rest)
+			if eating {
+				choice.Key = "" // the key eats the first thing on the list
+			}
+			eating = true
 		case sim.TakeIdol:
 			weight := sim.Idol.Kind().Weight
 			choice.Name = "Take the golden idol"
@@ -356,9 +373,17 @@ func (s *server) card(held sim.Card, use sim.Command) cardView {
 		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Targeted: card.Targeted, Item: card.Item(),
 		Overexerts: card.Play != nil && f.WouldOverexert(held, sim.Square{}),
 		Bonus:      f.AttackBonus(held),
-		Targets:    []targetView{}, Slots: []sim.Slot{},
+		Targets:    []targetView{}, Slots: []sim.Slot{}, Ways: []wayView{},
 	}
 	switch {
+	case card.Choose.Ways() != nil:
+		for _, w := range card.Choose.Ways() {
+			c.Ways = append(c.Ways, wayView{Way: w, Text: card.Choose.Describe(w), Works: f.CanChoose(card.Choose, w) == nil})
+			if w == sim.Find {
+				c.Ways[len(c.Ways)-1].Finds = f.Finds(card.Choose)
+			}
+		}
+		c.Playable = slices.ContainsFunc(c.Ways, func(w wayView) bool { return w.Works })
 	case card.Targeted:
 		for _, e := range f.Enemies {
 			use.Target = e.At
@@ -397,7 +422,7 @@ func viewDeck(e sim.DeckEntry) deckView {
 	if from == "" {
 		from = "Added this fight"
 	}
-	return deckView{Name: card.Name, Text: card.Text, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
+	return deckView{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Text, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
 		From: from, Count: e.Count, Cleared: e.Cleared}
 }
 

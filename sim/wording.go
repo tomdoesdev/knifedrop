@@ -104,14 +104,16 @@ func (e Event) String() string {
 		return fmt.Sprintf("The noise has drawn a %s, at %s.", e.Name, e.Target)
 	case ItemFound:
 		return fmt.Sprintf("You find a %s.", e.Name)
-	case StartedTired:
-		return fmt.Sprintf("You're tired before you even start: +%d exertion.", e.Amount)
-	case FatigueGained:
-		return fmt.Sprintf("You pushed yourself too hard: +%d Fatigue.", e.Amount)
-	case FatigueCleared:
-		return fmt.Sprintf("You shake off some Fatigue. You have %d left.", e.Amount)
+	case StillStrained:
+		return fmt.Sprintf("You pushed yourself too hard. Strain in your deck until you rest: %d.", e.Amount)
+	case Ate:
+		return fmt.Sprintf("You eat well: %d %s cards for your deck.", e.Amount, e.Name)
+	case CardFound:
+		return fmt.Sprintf("You find a %s.", e.Name)
+	case StrainRested:
+		return fmt.Sprintf("Some of the Strain eases. You have %d left.", e.Amount)
 	case BecameExhausted:
-		return fmt.Sprintf("You're exhausted. Your Fatigue is gone, but for the rest of the run, you can't have more than %d health.", e.Amount)
+		return fmt.Sprintf("You're exhausted. Your Strain is gone, but for the rest of the run, you can't have more than %d health.", e.Amount)
 	case Rested:
 		return "You stop to rest."
 	case IdolFound:

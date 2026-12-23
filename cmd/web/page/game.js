@@ -90,7 +90,7 @@ function choose(from, i) {
   else if (from === 'hand' && current()?.negative) {
     giving = giving.includes(i) ? giving.filter(g => g !== i) : [...giving, i]
   } else if (card.negative && !card.clears) return send({ clear: card.id }) // which says how to clear it
-  else if (card.negative || card.targeted || card.slots.length > 1) {
+  else if (card.negative || card.targeted || card.slots.length > 1 || card.ways.length) {
     deselect()
     selected = { from, i }
   } else return use(from, card)
@@ -118,10 +118,10 @@ function drawTop() {
   $('face').getContext('2d').drawImage(sprite(who.ID), 0, 0)
   $('name').textContent = who.Name
   $('you').title = `${who.Passive}. ${who.AbilityName}: ${who.Ability}.`
-  meter('health', game.health / game.toughness, `Health ${game.health}/${game.maxHealth}` + (game.fatigue ? `, Fatigue ${game.fatigue}/${game.exhaustedAt}` : ''))
+  meter('health', game.health / game.toughness, `Health ${game.health}/${game.maxHealth}` + (game.strains ? `, Strain ${game.strains}/${game.exhaustedAt}` : ''))
   $('health').classList.toggle('low', game.health * 3 < game.maxHealth)
   $('health').title = [
-    game.fatigue && `Fatigue fills ${game.tired} of your exertion bar as each fight starts. Eat a ration to clear it. At ${game.exhaustedAt}, it turns into Exhaustion.`,
+    game.strains && `Strain cards stay in your deck until you clear them or rest. Finish a fight with ${game.exhaustedAt}, and they turn into Exhaustion.`,
     game.exhaustion && `Exhaustion has taken ${game.toughness - game.maxHealth} of your health for the rest of the run.`,
   ].filter(Boolean).join('\n')
   document.body.style.setProperty('--lost', 1 - game.maxHealth / game.toughness) // you look as bad as you feel
@@ -156,6 +156,7 @@ function message() {
   if (game.ending) return [game.ending, game.won ? 'good' : 'bad']
   if (game.between) return game.place ? [game.news ? game.log.slice(-game.news).join(' ') : ''] : ['Rest here, or go on.']
   if (card?.negative) return [`Choose what to discard to clear ${card.name}, then clear it.`]
+  if (card?.ways.length) return [`Choose what to do with ${card.name}.`]
   if (card?.slots.length) return [`Choose what to put the ${card.name} on.`]
   if (card) return [`Choose an enemy for ${card.name}.`]
   if (game.winded) return ["You're catching your breath. You can still use your quick action."]
@@ -188,7 +189,8 @@ function drawFight() {
   $('rummage').disabled = !game.canRummage
   $('clear').hidden = !card?.negative
   $('cancel').hidden = !card
-  $('slots').replaceChildren(...(card?.slots ?? []).map(on => button('main', () => use(selected.from, card, { on }), `Your ${on}`)))
+  $('slots').replaceChildren(...(card?.slots ?? []).map(on => button('main', () => use(selected.from, card, { on }), `Your ${on}`)),
+    ...(card?.ways ?? []).map(wayButton))
   $('piles').replaceChildren(...[['Draw', game.draw], ['Discard', game.discard], ['Graveyard', game.graveyard]].map(([name, cards]) => {
     const s = el('span', '', `${name} ${cards.length}`)
     s.title = cards.join(', ') || 'empty'
@@ -268,9 +270,37 @@ function openDeck() {
   $('deck').showModal()
 }
 
+// A choice, such as healing. Finding cards needs you to pick which ones.
+function wayButton(w) {
+  const card = current()
+  const b = button('main', () => w.finds ? openSearch(card, w) : use('hand', card, { choose: w.way }), w.text[0].toUpperCase() + w.text.slice(1))
+  b.disabled = !w.works
+  return b
+}
+
+// Everything in your draw pile, to pick from. Picking the last one plays the card.
+function openSearch(card, way, picked = []) {
+  const left = way.finds - picked.length
+  $('search').querySelector('h1').textContent = `Find ${count(way.finds, 'card')} in your draw pile`
+  $('search').querySelector('p').textContent = picked.length ? `Choose ${left} more.` : 'You can see what is in it, but not the order.'
+  $('search').querySelector('.cards').replaceChildren(...game.search.map(c => {
+    const taken = picked.filter(id => id === c.id).length
+    const b = button(cardClass(c) + (taken ? ' picked' : ''), () => {
+      const now = [...picked, c.id]
+      if (now.length < way.finds) return openSearch(card, way, now)
+      $('search').close()
+      use('hand', card, { choose: way.way, find: now })
+    }, ...face(c), el('span', 'foot', el('span', 'good', taken ? `${taken} chosen` : ''), el('span', 'count', `×${c.count - taken}`)))
+    b.type = 'button' // so it doesn't close the window by itself
+    b.disabled = taken === c.count
+    return b
+  }))
+  if (!$('search').open) $('search').showModal()
+}
+
 function deckCard(card) {
   const left = card.count - card.cleared
-  const foot = el('span', 'foot', el('span', 'dim', card.cleared ? `${left ? `${card.cleared} ` : ''}cleared for this fight` : ''), el('span', 'count', `×${card.count}`))
+  const foot = el('span', 'foot', el('span', 'dim', card.cleared ? `${left ? `${card.cleared} ` : ''}${card.lasts ? 'gone for good' : 'cleared for this fight'}` : ''), el('span', 'count', `×${card.count}`))
   return el('div', cardClass(card) + (left ? '' : ' gone'), ...face(card), foot)
 }
 

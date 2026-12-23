@@ -89,7 +89,7 @@ Attention goes from 0 to 100. A new level starts at 25, 50, and 75, and the hunt
 | Rummage | +2, and more each time you repeat it in a turn |
 | Open a chest | +4 |
 | Bash down a door | +5 |
-| Rest away from a shrine | +8 |
+| Rest away from a shrine | +3 |
 | The lantern bearer's light reaches you | +15 |
 | Take a relic | +20 |
 | Shrine | -15 |
@@ -100,9 +100,9 @@ Attention goes from 0 to 100. A new level starts at 25, 50, and 75, and the hunt
 | Build | Rounds per fight | Rests per floor | Attention per floor | At the first boss |
 |---|---|---|---|---|
 | Fast, and stays healthy | 4 | 0 | +2 | 6 |
-| Fast, but gets hurt | 4 | 1 | +10 | 30 |
+| Fast, but gets hurt | 4 | 3 | +11 | 33 |
 | Slow, but stays healthy | 8 | 0 | +11 | 33 |
-| Slow, and gets hurt | 8 | 2 | +27 | 81 |
+| Slow, and gets hurt | 8 | 5 | +26 | 78 |
 
 A fast attacker and a careful defender end up about the same, which is what we want. This is only arithmetic. It leaves out loud cards, the satchel, and lantern bearers, and hasn't been tested.
 

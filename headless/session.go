@@ -143,7 +143,7 @@ func (s *Session) Do(c sim.Command) (events []sim.Event, err error) {
 // differently.
 func ending(r *sim.Run) *Expect {
 	return &Expect{Round: &r.Fight.Round, Run: &ExpectRun{
-		Outcome: r.Outcome, Fight: &r.Number, Health: &r.Health, Fatigue: &r.Fatigue, Attention: &r.Attention,
+		Outcome: r.Outcome, Fight: &r.Number, Health: &r.Health, Strains: new(r.Strains()), Attention: &r.Attention,
 	}}
 }
 

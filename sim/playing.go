@@ -22,6 +22,9 @@ func (f *Fight) canPlay(c Command) error {
 	if card.Targeted && f.enemyAt(c.Target) < 0 {
 		return ErrNoTarget
 	}
+	if card.Choose != (Choices{}) {
+		return f.checkChoice(card, c)
+	}
 	return nil
 }
 
@@ -35,12 +38,18 @@ func (f *Fight) play(c Command) {
 	// Worked out first, because a card could move or kill whoever's in the way.
 	cost, overexerted := f.Cost(card, c.Target), f.WouldOverexert(card, c.Target)
 	enemies := len(f.Enemies)
+	f.chosen = c
 	f.carryOut(card, c.Target)
+	f.chosen = Command{}
 	if card.Kind().Loud {
 		f.makeNoise(1)
 	}
 	// Discarded last, so a card that draws can't shuffle itself back in.
-	f.Discard = append(f.Discard, card)
+	if card.Kind().Lasts { // it's used up
+		f.Graveyard = append(f.Graveyard, card)
+	} else {
+		f.Discard = append(f.Discard, card)
+	}
 
 	f.Exertion += cost
 	if overexerted {
@@ -154,19 +163,14 @@ func (f *Fight) Sheds() int {
 
 // Strains is how many you have, not counting any you've cleared.
 func (f *Fight) Strains() int {
-	n := 0
-	for _, card := range slices.Concat(f.Hand, f.Draw, f.Discard) {
-		if card.ID == Strain {
-			n++
-		}
-	}
-	return n
+	return countOf(Strain, f.Hand, f.Draw, f.Discard)
 }
 
-// WouldOverexert says whether playing a card now would fill the bar. Items never
-// do, because they use your quick action.
+// WouldOverexert says whether playing a card now would fill the bar. One that
+// costs nothing never does, even if the bar's already full.
 func (f *Fight) WouldOverexert(card Card, target Square) bool {
-	return !card.Kind().Item() && f.Exertion+f.Cost(card, target) >= BarSize
+	cost := f.Cost(card, target)
+	return !card.Kind().Item() && cost > 0 && f.Exertion+cost >= BarSize
 }
 
 // Cost is how much exertion a card adds when aimed at a square. Each enemy in

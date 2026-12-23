@@ -30,7 +30,7 @@ type Setup struct {
 type RunSetup struct {
 	Seed uint64 `json:"seed"`
 	Bringing
-	Fatigue   int                `json:"fatigue,omitempty"`
+	Added     []sim.CardID       `json:"added,omitempty"` // cards that are still in your deck from before, such as Strain
 	Auras     map[sim.AuraID]int `json:"auras,omitempty"` // ones that outlast a fight, with their stacks
 	Gear      []GearSetup        `json:"gear,omitempty"`
 	Fights    [][]EnemySetup     `json:"fights,omitempty"`
@@ -173,10 +173,12 @@ func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
 	if you.Gear == nil && you.Deck == nil {
 		you.Deck = sim.StartingDeck()
 	}
-	if s.Fatigue < 0 || s.Fatigue >= sim.ExhaustedAt {
-		return nil, nil, fmt.Errorf("fatigue has to be from 0 to %d, not %d", sim.ExhaustedAt-1, s.Fatigue)
+	for _, id := range s.Added {
+		if !id.Known() || !id.Kind().Lasts {
+			return nil, nil, fmt.Errorf("there's no card called %q that lasts from fight to fight", id)
+		}
 	}
-	you.Fatigue = s.Fatigue
+	you.Added = s.Added
 	for _, id := range slices.Sorted(maps.Keys(s.Auras)) {
 		if !id.Known() || !id.Kind().Outlasts() {
 			return nil, nil, fmt.Errorf("there's no aura called %q that outlasts a fight", id)

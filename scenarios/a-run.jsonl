@@ -1,9 +1,9 @@
 {"note": "Health carries over between fights, and everything else about the fight starts fresh. Winning the last one wins the run."}
 {"run": {"seed": 1, "health": 40, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}, "expect": {"attention": 3, "run": {"fight": 1, "between": false}}}
 {"next": true, "fails": "during a fight"}
-{"eat": "heal", "fails": "during a fight"}
+{"eat": "ration", "fails": "during a fight"}
 {"end": true, "expect": {"health": 32}}
-{"play": "slash", "expect": {"run": {"outcome": "ongoing", "between": true, "health": 32, "fatigue": 0, "attention": 3}}}
+{"play": "slash", "expect": {"run": {"outcome": "ongoing", "between": true, "health": 32, "strains": 0, "attention": 3}}}
 {"play": "slash", "fails": "fight is over"}
 {"next": true, "expect": {"health": 32, "round": 1, "exertion": 0, "attention": 6, "run": {"fight": 2, "between": false}}}
 {"play": "slash", "expect": {"run": {"outcome": "won", "between": false}}}

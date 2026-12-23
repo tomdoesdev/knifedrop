@@ -58,8 +58,9 @@ Locked doors, chasms, and similar events call for the right item. **They look fo
 
 There's one kind of rest. You can do it almost anywhere between fights, as long as nothing is about to attack you.
 
-- **It raises your attention,** unless you're at a shrine. A fire is easy to spot.
-- **Each ration you eat does one thing:** heal you, or clear one stack of Fatigue. You can eat several.
+- **It clears one [Strain](combat.md#strain-direction).** You don't need any food for that.
+- **It raises your attention every time,** unless you're at a shrine. A fire is easy to spot.
+- **You can eat something while you rest,** to be [Well Rested](#rations-direction).
 - **You can rearrange your belt and swap your gear.**
 
 **The choice:** recover now and be noticed, or push on hurt and hope there's a shrine nearby?
@@ -68,15 +69,34 @@ Resting is what makes your belt choices matter. If you could repack at any time 
 
 ## Rations [Direction]
 
-- You eat rations when you rest. They're the main way to heal and the only way to clear Fatigue, unless you find something special.
-- Rations have weight, so they compete directly with treasure.
+Eating while you rest puts **Well Rested** cards in your deck. **Better food gives you more of them,** but costs more or weighs more.
+
+A Well Rested card is free to play, and you choose one:
+
+- **Find 2 cards** in your draw pile, and put them in your hand. You see what's in there, but not the order.
+- **Clear a Strain,** wherever it is in your deck.
+- **Heal** a little.
+
+- **Each one works once,** then it's gone for good. Until you use it, it stays in your deck from fight to fight.
+- **It finds 2 cards so it's never just in the way.** Playing it leaves you with one more card than you had.
+- **It isn't one of your gear's cards,** so leaving it unplayed doesn't get your breath back.
+
+**The choice:** eat now, or save it? And once you have the card, is this the turn to use it?
+
+| Food **[Example]** | Well Rested cards | What it costs |
+|---|---|---|
+| Ration | 2 | Easy to find, and light |
+| Luxurious ration | 4 | Rare, and as heavy as three rations |
+
+- Eating doesn't heal you by itself. The healing is on the card, so you have to draw it.
+- Food has weight, so it competes directly with treasure.
 
 ## Shrines [Direction]
 
 Shrines are safe places found throughout the dungeon.
 
 - **Each one lowers your attention, once.**
-- **Resting at a shrine is quiet.** You still need rations.
+- **Resting at a shrine is quiet,** so you can clear all your Strain there.
 - **[Idea]** Some could offer a choice, such as hiding you, healing you, or a blessing for the rest of the run.
 
 ## The director [Direction]
@@ -102,5 +122,5 @@ It works alongside attention. Attention is the pressure you can see and cause yo
 ## Open questions [Open]
 
 1. **How many floors are there?** Is there a last floor, or does the dungeon keep going? *Suggestion: keep going, with the Keeper as the real goal instead of a bottom floor.*
-2. **How much does a ration heal, and how many can you eat in one rest?**
+2. **How many Well Rested cards should food give you?** *A bot won 83% of ten-fight runs with 1 card a ration, and about 90% with 2, 3, or 5. That's too close to choose between them, so it depends on how it feels. Too many could crowd out your own cards.*
 3. **How much should the director help you?** Does it only change what's ahead, or can it affect a fight already under way? Should players be told it exists?

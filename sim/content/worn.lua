@@ -14,3 +14,6 @@ gear {
 }
 card { id = "focus", name = "Focus", cost = 1, draw = 1 }
 card { id = "lunge", name = "Lunge", cost = 2, damage = 5, long_reach = true }
+
+-- Eating a ration while you rest puts these in your deck. Each works once.
+card { id = "well_rested", name = "Well Rested", cost = 0, lasts = true, choose = { find = 2, clear = 1, heal = 8 } }

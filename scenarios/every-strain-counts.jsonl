@@ -1,3 +1,3 @@
-{"note": "Every Strain counts, however many you win with. Here, a very heavy load starts you with two in your deck."}
+{"note": "Every Strain you win with stays, however many. Here, a very heavy load starts you with two in your deck."}
 {"run": {"seed": 1, "baggage": ["idol", "idol", "idol", "ration", "ration", "ration", "ration"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}, "expect": {"strains": 2, "blocked": 7}}
-{"play": "slash", "expect": {"run": {"fatigue": 2, "health": 50}}}
+{"play": "slash", "expect": {"run": {"strains": 2, "health": 50}}}

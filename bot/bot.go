@@ -6,6 +6,7 @@ package bot
 
 import (
 	"cmp"
+	"fmt"
 	"math/rand/v2"
 	"slices"
 
@@ -67,24 +68,28 @@ func (b *Bot) Next(r *sim.Run) sim.Command {
 // sameKind is all that matters to a plan. Which Slash you draw doesn't.
 func sameKind(a, b sim.Card) bool { return a.ID == b.ID }
 
-// camp eats when a ration wouldn't be wasted. It holds out while it's fairly
-// healthy and rested, because resting is loud, but once it's resting, more is
-// free.
+// camp eats when a ration wouldn't be wasted, and rests when it's strained. It
+// holds out while it's fairly well, because resting is loud.
 func (b *Bot) camp(r *sim.Run) sim.Command {
 	try := func(k sim.CommandKind) (sim.Command, bool) {
-		c := sim.Command{Kind: k}
-		return c, r.Check(c) == nil
+		legal := r.Legal()
+		i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == k })
+		if i < 0 {
+			return sim.Command{}, false
+		}
+		return legal[i], true
 	}
 	if c, ok := try(sim.TakeIdol); ok && b.Style.Idol {
 		return c
 	}
-	missing := r.MaxHealth() - r.Health
 	last := r.Number == r.Fights()-1
-	hurt := missing >= sim.RationHealing && (r.Rested || last || r.Health*5 < r.MaxHealth()*3)
-	if c, ok := try(sim.EatToHeal); ok && hurt {
+	hurt := r.Health*5 < r.MaxHealth()*4
+	strained := r.Strains() > 1
+	// It's resting anyway, or it'll never need the food again.
+	if c, ok := try(sim.Eat); ok && (strained || last || hurt && len(r.Added) == r.Strains()) {
 		return c
 	}
-	if c, ok := try(sim.EatForFatigue); ok && r.Fatigue > 1 {
+	if c, ok := try(sim.Rest); ok && strained {
 		return c
 	}
 	return sim.Command{Kind: sim.NextFight}
@@ -168,10 +173,12 @@ func (b *Bot) options(f *sim.Fight) []sim.Command {
 		card sim.CardID
 		at   sim.Square
 		on   sim.Slot
+		way  sim.Way
+		find string
 	}
 	seen := map[choice]bool{}
 	return slices.DeleteFunc(f.Legal(), func(c sim.Command) bool {
-		what := choice{kind: c.Kind, at: c.Target, on: c.On}
+		what := choice{kind: c.Kind, at: c.Target, on: c.On, way: c.Way, find: fmt.Sprint(c.Find)}
 		switch c.Kind {
 		case sim.EndTurn, sim.ClearCard:
 			return c.Kind == sim.EndTurn
@@ -255,7 +262,12 @@ func (b *Bot) score(f *sim.Fight, last bool) float64 {
 		return s // there's nothing to save for
 	}
 	s -= 0.3 * float64(f.Attention)
-	s -= 5 * float64(f.Strains()) // they turn into Fatigue
+	for _, card := range slices.Concat(f.Hand, f.Draw, f.Discard) {
+		if card.ID == sim.WellRested {
+			s += 5 // it'll be just as good in the next fight
+		}
+	}
+	s -= 5 * float64(f.Strains()) // they'll be in the next fight too
 	for _, card := range f.Graveyard {
 		if card.Kind().Item() {
 			s -= 3

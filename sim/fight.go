@@ -70,6 +70,7 @@ type Fight struct {
 	using    Card    // the card or item that's happening now
 	bonus    int     // the extra damage it does
 	onto     Slot    // the gear it's being applied to
+	chosen   Command // which of a card's choices you made
 	source   source  // what's giving out auras now
 	cause    string  // the effect that's happening now
 	reacting int     // how many auras have set each other off
@@ -88,8 +89,8 @@ const (
 	EndTurn
 
 	// These are for between fights, and belong to a Run.
-	EatToHeal
-	EatForFatigue
+	Rest
+	Eat // something, while you rest
 	TakeIdol
 	NextFight
 
@@ -109,7 +110,9 @@ type Command struct {
 	Target  Square    // where it's aimed, if the card needs a target
 	Discard []int     // which cards in your hand you give up to clear a card
 	On      Slot      // which gear to apply an item to
-	Item    CardID    // what to drop, or pick up
+	Item    CardID    // what to drop, pick up, or eat
+	Way     Way       // what to do with a card that gives you a choice
+	Find    []CardID  // which cards to find with it
 	Dir     Direction // where to step, or which door to bash
 }
 
@@ -127,8 +130,8 @@ var (
 type Setup struct {
 	Adventurer AdventurerID
 	Health     int
-	MaxHealth  int // before any auras lower it
-	Fatigue    int
+	MaxHealth  int      // before any auras lower it
+	Added      []CardID // cards in your deck that last until you deal with them
 	Attention  int
 	Gear       []GearKind
 	Deck       []CardID // cards that aren't on any gear
@@ -157,7 +160,8 @@ func startFight(seed uint64, you *Person, enemies []Enemy) (*Fight, []Event) {
 	for _, g := range you.Worn {
 		f.Draw = append(f.Draw, g.Cards...)
 	}
-	f.Draw = append(f.Draw, you.newCards(you.addedCards())...)
+	f.Draw = append(f.Draw, you.Added...)
+	f.Draw = append(f.Draw, you.newCards(you.auraCards())...)
 	for range PipsFor(f.Weight()) - MaxBlocked {
 		f.Draw = append(f.Draw, f.newCard(Strain))
 	}
@@ -167,7 +171,7 @@ func startFight(seed uint64, you *Person, enemies []Enemy) (*Fight, []Event) {
 	}
 	f.shuffle(f.Bag)
 	f.loadUp()
-	you.Pack, you.Lasting = nil, nil // the fight has them now
+	you.Pack, you.Lasting, you.Added = nil, nil, nil // the fight has them now
 	f.startTurn()
 	return f, f.takeEvents()
 }
@@ -177,6 +181,8 @@ func startFight(seed uint64, you *Person, enemies []Enemy) (*Fight, []Event) {
 func (f *Fight) giveBack() {
 	for _, card := range slices.Concat(f.Satchel, f.Bag, f.Hand, f.Draw, f.Discard, f.Dropped) {
 		switch {
+		case card.Kind().Lasts:
+			f.Added = append(f.Added, card)
 		case !card.Kind().Item():
 		case slices.Contains(f.onBelt, card):
 			f.Belt = append(f.Belt, card)
@@ -245,7 +251,7 @@ func (f *Fight) Check(c Command) error {
 		return f.canUseAbility()
 	case EndTurn:
 		return nil
-	case EatToHeal, EatForFatigue, TakeIdol, NextFight, Step, BashDoor, PickUp, PutDown, Wait, Pray, UseStairs:
+	case Rest, Eat, TakeIdol, NextFight, Step, BashDoor, PickUp, PutDown, Wait, Pray, UseStairs:
 		return ErrInFight
 	}
 	return fmt.Errorf("unknown command %d", c.Kind)
@@ -293,7 +299,7 @@ func (f *Fight) breaths() int {
 		switch k := card.Kind(); {
 		case k.NoBreath:
 			return 0
-		case !k.Item() && !k.Negative():
+		case k.fromGear():
 			n++
 		}
 	}
@@ -306,7 +312,7 @@ func (f *Fight) NextBar() int { return max(f.Blocked, f.Exertion-f.Recovery()) }
 // NextBarAfter is the same, but if you played a card first. It can't know what
 // that card might draw.
 func (f *Fight) NextBarAfter(card Card, target Square) int {
-	if card.Kind().Item() {
+	if !card.Kind().fromGear() {
 		return f.NextBar()
 	}
 	return max(f.Blocked, f.Exertion+f.Cost(card, target)-(f.Recovery()-1))

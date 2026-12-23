@@ -43,11 +43,11 @@ func (r Results) Print(out io.Writer, builds []Build) {
 			return cells
 		})
 	table("HOW IT WENT, playing normally", []string{"Rounds a fight", "Items taken a fight", "Overexerted a fight",
-		"Rations eaten", "Attention at the end", "Fatigue at the end", "Exhaustion at the end"},
+		"Rests", "Rations eaten", "Attention at the end", "Strain at the end", "Exhaustion at the end"},
 		func(_ string, styles []Tally) []string {
 			t := styles[0]
 			return []string{each(t.Rounds, t.Fights), each(t.Taken, t.Fights), each(t.Overexerted, t.Fights),
-				each(t.Rations, t.Runs), each(t.Attention, t.Runs), each(t.Fatigue, t.Runs), each(t.Exhaustion, t.Runs)}
+				each(t.Rests, t.Runs), each(t.Rations, t.Runs), each(t.Attention, t.Runs), each(t.Strains, t.Runs), each(t.Exhaustion, t.Runs)}
 		})
 	table("QUICK ACTIONS, by share of turns, playing normally", quickNames,
 		func(_ string, styles []Tally) []string {

@@ -172,5 +172,5 @@ func hitsFrom(f *sim.Fight, events []sim.Event) []hitView {
 // choiceKeys are the keys that do each thing, so the page can show them.
 var choiceKeys = map[sim.CommandKind]string{
 	sim.BashDoor: "b", sim.PickUp: "g", sim.Pray: "p", sim.UseStairs: "Enter", sim.Wait: ".",
-	sim.EatToHeal: "r", sim.EatForFatigue: "f", sim.TakeIdol: "g", sim.NextFight: "Enter",
+	sim.Rest: "r", sim.Eat: "f", sim.TakeIdol: "g", sim.NextFight: "Enter",
 }

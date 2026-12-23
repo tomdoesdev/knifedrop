@@ -21,6 +21,18 @@ func (f *Fight) Legal() []Command {
 				c.On = s
 				all = append(all, c)
 			}
+		case card.Choose.Ways() != nil:
+			for _, c.Way = range card.Choose.Ways() {
+				if c.Way != Find {
+					all = append(all, c)
+					continue
+				}
+				for _, found := range combinations(f.Draw, f.Finds(card.Choose)) {
+					c.Find = found
+					all = append(all, c)
+				}
+				c.Find = nil
+			}
 		default:
 			all = append(all, c)
 		}
@@ -46,4 +58,28 @@ func (f *Fight) Legal() []Command {
 		}
 	}
 	return slices.DeleteFunc(all, func(c Command) bool { return f.Check(c) != nil })
+}
+
+// combinations is every different way to choose n cards, whatever order they're in.
+func combinations(pile []Card, n int) [][]CardID {
+	var ids []CardID
+	for _, card := range pile {
+		ids = append(ids, card.ID)
+	}
+	slices.Sort(ids)
+	var all [][]CardID
+	var add func(chosen, left []CardID)
+	add = func(chosen, left []CardID) {
+		if len(chosen) == n {
+			all = append(all, slices.Clone(chosen))
+			return
+		}
+		for i, id := range left {
+			if i == 0 || id != left[i-1] { // another of the same card is the same choice
+				add(append(slices.Clone(chosen), id), left[i+1:])
+			}
+		}
+	}
+	add(nil, ids)
+	return all
 }

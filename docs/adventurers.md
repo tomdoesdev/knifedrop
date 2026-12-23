@@ -35,7 +35,7 @@ Each passive should be built around a way of playing, with a strength and a pric
 |---|---|---|
 | Preparation over improvisation | A bigger belt, so you start fights with quiet options you chose in advance | Rummaging is a last resort |
 | Improvisation over preparation | See more of the satchel, and rummage quietly | A small belt, and few guarantees |
-| Now over later | Hit harder the more tired you are | Fatigue, and a lot of noise |
+| Now over later | Hit harder the more tired you are | Strain, and a lot of noise |
 | Burden over comfort | Gain something when you deal with a negative card | Awkward, unreliable hands |
 | Danger over safety | Get stronger as attention rises | The Keeper is never far away |
 

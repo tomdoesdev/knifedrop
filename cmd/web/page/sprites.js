@@ -486,7 +486,7 @@ const tiles = {
 
 const items = {
   potion: 'flask', oil: 'flask', water_flask: 'flask', waterskin: 'flask', sight_draught: 'flask', bomb: 'bomb', fused_bomb: 'bomb',
-  flash_powder: 'bag', fireball: 'scroll', bandage: 'bag', ration: 'food', knife: 'knife', hook: 'knife', seers_gem: 'gem',
+  flash_powder: 'bag', fireball: 'scroll', bandage: 'bag', ration: 'food', luxurious_ration: 'food', knife: 'knife', hook: 'knife', seers_gem: 'gem',
   iron_key: 'key', idol: 'idol',
 }
 

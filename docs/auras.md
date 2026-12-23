@@ -41,7 +41,7 @@ How to write them is in [Content in Lua](content.md#auras).
 | You stop carrying what gave it | A gem you drop |
 | Something cures it | Water, for anything burning |
 | You rest | Hexed, from the Gravedigger |
-| The run ends | Exhausted, from too much Fatigue |
+| The run ends | Exhausted, from too much Strain |
 
 An aura that never ends any other way lasts the whole fight. **Only the last two outlast a fight,** and only on you.
 
@@ -85,7 +85,7 @@ All of these are **[Example]**, in `sim/content/auras.lua` and `sim/content/effe
 | Burning | Loses 2 health a turn, for 3 turns | Sweep, from the torch | Damage that needs time |
 | Immolated | Burning, and screams once for 1 attention | Scroll of Fireball | Two effects at once |
 | Off balance | The next hit does 3 more | Bash, from the shield | Something you set up, then use |
-| Exhausted | A fifth less maximum health, and a Worn Out card in your deck, for each stack | Reaching 5 Fatigue | Something that never goes away |
+| Exhausted | A fifth less maximum health, and a Worn Out card in your deck, for each stack | Finishing a fight with 5 Strain | Something that never goes away |
 | Bleeding | You lose 2 health a turn, for 2 turns | The Cutthroat | Block it all, and it never starts |
 
 **These aren't in any of the five fights yet:**
@@ -117,7 +117,7 @@ All of these are **[Example]**, in `sim/content/auras.lua` and `sim/content/effe
 
 Auras are for things that **come and go, and that something else might care about**. These stay in the rules, because the rules own them:
 
-- **Exertion, block, being winded, and Fatigue.** Scripts can still read most of them. Exhaustion is an aura, because it's something you *are*, and other things may want to look for it.
+- **Exertion, block, and being winded.** Scripts can still read most of them. Exhaustion is an aura, because it's something you *are*, and other things may want to look for it.
 - **Items applied to gear,** such as oil. They're on a piece of gear, not a person, and each piece only holds one.
 
 An adventurer's passive could become an aura that never ends. It isn't one yet, because nothing needs to look for one.

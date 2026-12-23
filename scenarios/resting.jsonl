@@ -1,11 +1,8 @@
-{"note": "Eating means stopping to rest, which adds 8 attention once. Eating more before the next fight is silent."}
-{"run": {"seed": 1, "health": 30, "baggage": ["ration", "ration", "ration", "ration"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
-{"play": "slash", "expect": {"run": {"attention": 3}}}
-{"eat": "heal", "expect": {"run": {"health": 42, "attention": 11, "baggage": ["ration", "ration", "ration"]}}}
-{"eat": "heal", "expect": {"run": {"health": 50, "attention": 11, "baggage": ["ration", "ration"]}}}
-{"eat": "heal", "fails": "can't heal any further"}
-{"eat": "fatigue", "fails": "no Fatigue"}
-{"next": true, "expect": {"attention": 14}}
-{"end": true, "expect": {"health": 42}}
+{"note": "Eat while you rest, and you're Well Rested: cards that stay in your deck until you use them. Better food gives you more. It still clears a Strain."}
+{"run": {"seed": 1, "health": 30, "added": ["strain"], "baggage": ["ration", "luxurious_ration", "idol"], "deck": ["slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
 {"play": "slash"}
-{"eat": "heal", "expect": {"run": {"health": 50, "attention": 22}}}
+{"eat": "idol", "fails": "can't eat that"}
+{"eat": "potion", "fails": "don't have that"}
+{"eat": "ration", "expect": {"run": {"health": 30, "added": ["well_rested", "well_rested"], "baggage": ["luxurious_ration", "idol"]}}}
+{"eat": "luxurious_ration", "expect": {"run": {"added": ["well_rested", "well_rested", "well_rested", "well_rested", "well_rested", "well_rested"], "baggage": ["idol"]}}}
+{"eat": "ration", "fails": "don't have that"}

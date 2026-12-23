@@ -12,7 +12,7 @@ Everything here is a prototype choice, not a design decision. If a rule feels wr
 |---|---|
 | Five fights in a row, with rests between them, or [a dungeon with three floors](#the-test-dungeon) | Bosses, chests, chasms, the lantern bearer, events, fighting the Keeper, the town |
 | Two adventurers, two weapons, two offhands | Growth, retiring, risen adventurers, techniques, spare gear |
-| Exertion, Strain, Fatigue, and Exhaustion | Fleeing, enemies surprising you, hidden plans |
+| Exertion, Strain, Exhaustion, and Well Rested | Fleeing, enemies surprising you, hidden plans |
 | The satchel, belt, item cards, Rummage, and dropping | Rearranging the belt, items with several charges |
 | Oil and bandages applied to gear | Sound |
 | Attention, and what it brings | Events and bells |
@@ -136,7 +136,7 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 **Rules for the code**
 
 - **A thing isn't its definition.** Piles hold particular cards, each with a number, and the definitions live in one table. So the state is plain data that's easy to print, compare, and save, and one sword can change without changing every sword.
-- **You exist outside the fight.** `Person` is your health, Fatigue, attention, gear, pack, and lasting auras. A fight borrows your pack, and gives back what's left if you win.
+- **You exist outside the fight.** `Person` is your health, attention, gear, pack, lasting auras, and the cards that stay in your deck, such as Strain. A fight borrows those cards and your pack, and gives back what's left if you win.
 - **All randomness comes from one seeded source per fight:** `rand.New(rand.NewPCG(seed, 0))` from `math/rand/v2`. Never use the global random functions, and never let the order of a Go map affect the rules.
 - **Each fight's seed comes from the run's seed and the fight's number,** so a fight is the same however the last one went.
 - **Cards, gear, items, adventurers, and enemies are Lua files,** covered in [Content in Lua](content.md). They only change the fight through a few helpers, such as `damage`, `gainBlock`, `push`, and `drag`.
@@ -166,15 +166,14 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 
 ### Exertion
 
-- The bar holds 10, and starts each fight at your blocked pips, plus 2 for each Fatigue. After each card, check whether it has reached 10.
+- The bar holds 10, and starts each fight at your blocked pips. After each card, check whether it has reached 10. A card that costs nothing never overexerts you.
 - If it has: the card **happens twice**, a Strain goes on top of your draw pile, and the turn ends. The next turn is a winded turn.
 - **If that card kills an enemy, you keep your breath:** the next turn is a normal one. You still get the Strain, the turn still ends, and anyone left still acts.
 - The second time follows the enemy it was aimed at, even if the first one moved them. If they're dead, only the rest of a row can still be hit. It's still one card, so it costs exertion once and is only loud once.
-- **This still counts if the card wins the fight.** You keep the Strain, so it becomes Fatigue.
+- **This still counts if the card wins the fight.** You keep the Strain.
 - **Ending your turn clears one Strain** from your hand, if at least 2 cards from your gear are still unplayed. Not on the turn you overexert, and not while you hold a Worn Out.
-- **After a win, each Strain in your hand, draw pile, or discard pile becomes 1 Fatigue,** with no limit.
-- **Each Fatigue fills 2 of the bar as a fight starts,** on top of your blocked pips, but never past 9. After that it's ordinary exertion, so you recover it by breathing. With 4, the bar starts at 8, and only the cheapest cards won't overexert you.
-- **At 5 Fatigue, you lose all of it and gain a stack of Exhausted.** Any past 5 goes too. Each stack takes 20% (10) off your maximum health, and puts a Worn Out in your deck in every fight. It lasts for the whole run. If your health is above the new maximum, it drops to match.
+- **After a win, each Strain in your hand, draw pile, or discard pile stays in your deck** for the next fight.
+- **Win with 5 Strain or more, and you lose all of it and gain a stack of Exhausted.** Each stack takes 20% (10) off your maximum health, and puts a Worn Out in your deck in every fight. It lasts for the whole run. If your health is above the new maximum, it drops to match.
 - **The fifth Exhaustion kills you,** even if you won the fight.
 
 ### Rows and targets
@@ -209,10 +208,17 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 |---|---|---|
 | Fumble | Can't be played. Stays in your hand, and you draw one fewer card | Discard attack cards costing 3 or more in total |
 | Daze | Can't be played | Discard any one other card you could play |
-| Strain | Can't be played. Becomes Fatigue if you win with it | End your turn with 2 of your cards unplayed |
+| Strain | Can't be played. Stays in your deck between fights | End your turn with 2 of your cards unplayed, rest, or use a Well Rested |
 | Worn Out | Can't be played. While you hold it, cards you leave unplayed recover nothing | Discard any two other cards you could play |
 
 You can't clear one negative card by giving up another. A Strain can't be cleared by discarding. An item card can help clear a Daze or a Worn Out, but isn't an attack, so it can't clear a Fumble. Clearing costs no exertion or quick action. The negative card goes to the graveyard, and the cards you gave up go to the discard pile.
+
+### Well Rested
+
+- A ration gives you 2, and a luxurious ration 4. They cost no exertion, and you choose one thing: find 2 cards in your draw pile, clear a Strain from your hand, draw pile, or discard pile, or heal 8.
+- If your draw pile has only one card, you find that one. If it's empty, you can't choose to find.
+- **Playing one uses it up for good.** If you don't, it's discarded as usual, and stays in your deck between fights.
+- It doesn't count as one of your gear's cards, for getting your breath back or for clearing a Strain.
 
 ## Starting content
 
@@ -279,7 +285,7 @@ Each enemy repeats its plan in order, starting from a random step. The Ogre alwa
 
 Fill columns from the left in each row. If the back row is full, use the middle one. That puts back-row enemies behind front-row ones, so reach matters from the first fight.
 
-- **After each fight,** rest or carry on. Eating a ration is what makes it a rest: the first one adds 8 attention, and any more before the next fight are silent. Each ration heals 12 or clears one Fatigue.
+- **After each fight,** rest or carry on. Each rest clears one Strain, and adds 3 attention every time. You can eat one thing as you rest, for [Well Rested](#well-rested) cards.
 - **After fight two,** you're offered the golden idol. Leaving with it is a better win, but it can block up to four pips for Marta or five for Pip, who carries more. You can drop it mid-fight.
 
 ### Attention
@@ -291,7 +297,7 @@ Attention starts at 0 and carries over between fights.
 | Start a fight | +3 |
 | Each round after the fifth | +1 |
 | Play a loud card | +1 |
-| Rest | +8 |
+| Rest | +3 |
 
 Without a full dungeon, attention needs a stand-in price, or items would be free. **Each time it passes 25, 50, or 75, the next fight has an extra Cutthroat, and winning it gives you a Potion.** At 100, the run ends, or [the hunt begins](#the-test-dungeon) if you're in the dungeon.
 
@@ -325,7 +331,7 @@ Three floors, drawn from the seed, so every run is a new place. It's what you ge
 - **A fake wall** is just a wall until you can see through illusions. The game never admits it's there.
 - **A door you've been through stays open,** so putting down the key or the gem can't trap you.
 - **You can pick things up and put them down for free,** but it takes a turn. Taking the idol adds 20 attention, and wakes everyone within 20 tiles.
-- **Resting takes 10 turns,** and you can't do it with anyone awake in sight. It costs its attention again if you've moved.
+- **Resting takes 10 turns,** and you can't do it with anyone awake in sight. It costs its attention every time.
 - **A shrine takes away 15 attention, once.** Resting there is always quiet.
 
 **The Keeper**
@@ -343,24 +349,25 @@ Three floors, drawn from the seed, so every run is a new place. It's what you ge
 
 | Build | Normal | No satchel | Never overexerts | Often overexerts | Takes the idol |
 |---|---|---|---|---|---|
-| Marta, rusty sword, shield | 100% | 95% | 90% | 96% | 100% |
-| Marta, rusty sword, torch | 100% | 92% | 98% | 99% | 100% |
+| Marta, rusty sword, shield | 100% | 98% | 90% | 92% | 100% |
+| Marta, rusty sword, torch | 100% | 96% | 98% | 99% | 100% |
 | Marta, hammer, shield | 100% | 100% | 100% | 100% | 100% |
 | Marta, hammer, torch | 100% | 100% | 100% | 100% | 100% |
-| Pip, rusty sword, shield | 100% | 39% | 84% | 82% | 99% |
-| Pip, rusty sword, torch | 100% | 21% | 51% | 85% | 97% |
-| Pip, hammer, shield | 100% | 93% | 100% | 98% | 100% |
-| Pip, hammer, torch | 100% | 78% | 100% | 99% | 100% |
-| **All** | **100%** | **77%** | **90%** | **95%** | **100%** |
+| Pip, rusty sword, shield | 100% | 77% | 77% | 79% | 100% |
+| Pip, rusty sword, torch | 99% | 45% | 37% | 89% | 100% |
+| Pip, hammer, shield | 100% | 100% | 100% | 97% | 100% |
+| Pip, hammer, torch | 100% | 95% | 100% | 100% | 100% |
+| **All** | **100%** | **89%** | **88%** | **94%** | **100%** |
 
 **What it suggests**
 
-- **When you overexert matters.** Never doing it wins 90% of runs, doing it at every chance wins 95%, and picking your moment wins nearly all of them. When you got 5 back every turn, never doing it won just as often.
-- **Resting matters on a longer run.** In a separate test of ten fights in a row, resting at 2 Fatigue won 75% of runs, and never resting won 62%.
-- **Overexerting reliably costs you now.** The bot gains about 1.4 Fatigue a fight, up from 0.8 when a hidden roll decided it.
-- **Three rations aren't enough for ten fights.** Even when it rested, the bot ran out and averaged 1.6 Exhaustion a run.
-- **The five fights are too easy, and too short to test Exhaustion.** Played normally, the bot ends with 0.4 a run.
-- **The satchel matters a lot.** Going without it costs 23 points overall, and most of that is Pip.
+- **When you overexert matters.** Never doing it wins 88% of runs, doing it at every chance wins 94%, and picking your moment wins nearly all of them. When you got 5 back every turn, never doing it won just as often.
+- **How often you rest matters on a longer run.** In a separate test of ten fights in a row, give or take 3%, resting whenever it had 2 Strain won 89% of runs. Resting off every one won 84%, because the noise caught it in 7% of them. Never resting for Strain won 82%, with four times as much Exhaustion.
+- **3 attention is about right for a rest.** At 4, resting off every Strain won 62%, and at 5, 37%.
+- **Well Rested is worth having.** In the same ten fights, rations that did nothing but let you rest won 81%, ones that healed 12 on the spot won 85%, and ones that gave 2 cards won 89%. Giving 3 or 5 cards won no more than 2.
+- **The bot mostly finds cards with them,** about three times as often as it heals or clears a Strain.
+- **The five fights are too easy, and too short to test Exhaustion.** Played normally, the bot almost never gets any.
+- **The satchel matters a lot.** Going without it costs 11 points overall, and most of that is Pip.
 - **Marta is still stronger than Pip,** even though Pip recovers faster. Being tired also suits her, because she hits harder as her bar fills.
 - **The hammer is still better than the rusty sword.**
 - **It needs fights that last.** Recovering only starts in round 2, and small packs often die in round 1.
@@ -380,7 +387,7 @@ Each step ends with something you can play or check. Don't start the next one un
 | **3. The page** (built) | The fight so far on a simple web page, with cards you can hover over and click | You can play a whole fight with the mouse, and going all out feels powerful and risky |
 | **4. Rows** (built) | The grid, reach costs, pushing, all four enemies and their plans, both weapons and offhands, and a choice of fights | Who you attack first is a real question |
 | **5. Items** (built) | The satchel, item cards, dragging with the Grappling Hook, belt, Rummage, dropping, weight, and applying items to gear | You sometimes choose an item over a card |
-| **6. The run** (built) | Five fights, resting, Fatigue, attention, the idol, and both adventurers | You can play a whole run, and someone else can play without help |
+| **6. The run** (built) | Five fights, resting, attention, the idol, and both adventurers | You can play a whole run, and someone else can play without help |
 | **7. The bot** (built) | Many runs with a report of the numbers below | You can change a number and see what it does |
 
 **From step 4 on, each step adds its rules to the simulation first, then to the page.** Play after every step, and play whole runs properly after step 6.
@@ -412,7 +419,7 @@ Test the rules that are easy to get subtly wrong. Don't test every card. Write t
 
 - **Same seed, same fight:** playing the same commands twice gives identical events.
 - **Overexerting:** at 9 exertion, a card costing 4 ends the turn at 13. The winded turn sets the bar to 8, and Pip starts the turn after at 6.
-- **Overexerting to win** still leaves a Strain, which becomes Fatigue.
+- **Overexerting to win** still leaves a Strain, which is there in the next fight.
 - **Blocked pips:** with 7 blocked, the bar never drops below 7. Dropping the idol lowers it by the pips freed.
 - **Reach:** a back-row target costs 0, 1, or 2 extra, depending on who's in the way. Lunge never pays extra.
 - **Pushing a Skeleton back** cancels its attack, and it spends its action moving.

@@ -8,21 +8,20 @@ import (
 )
 
 const (
-	RationHealing  = 12
-	restNoise      = 8
-	FightNoise     = 3
-	HuntAt         = 100 // the attention that ends the run
-	ExhaustedAt    = 5   // the Fatigue that turns into Exhaustion
-	LevelSize      = 25  // each level brings an extra enemy to the next fight
-	pipsPerFatigue = 2
+	restNoise   = 3
+	FightNoise  = 3
+	HuntAt      = 100 // the attention that ends the run
+	ExhaustedAt = 5   // how many Strains turn into Exhaustion
+	LevelSize   = 25  // each level brings an extra enemy to the next fight
 )
 
 var (
 	ErrInFight    = errors.New("you can't do that during a fight")
 	ErrRunOver    = errors.New("the run is over")
-	ErrNoRations  = errors.New("you have no rations left")
+	ErrNoFood     = errors.New("you don't have that to eat")
+	ErrNotFood    = errors.New("you can't eat that")
 	ErrFullHealth = errors.New("you can't heal any further")
-	ErrNoFatigue  = errors.New("you have no Fatigue to clear")
+	ErrNotTired   = errors.New("you don't need to rest")
 	ErrNoIdol     = errors.New("there's no idol here")
 )
 
@@ -37,7 +36,6 @@ type Run struct {
 	Fight   *Fight
 	Outcome Outcome
 
-	Rested   bool // since the last fight, so eating more is silent
 	IdolHere bool // you can pick it up before the next fight
 	Ambush   int  // extra enemies in this fight. Beating each one earns a Potion
 
@@ -130,8 +128,8 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		return nil, err
 	}
 	switch c.Kind {
-	case EatToHeal, EatForFatigue:
-		r.eat(c.Kind)
+	case Rest, Eat:
+		r.stopToRest(c.Item)
 	case TakeIdol:
 		r.IdolHere = false
 		idol := r.newCard(Idol)
@@ -157,7 +155,7 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 
 // Check says why a command isn't allowed, or returns nil if it is.
 func (r *Run) Check(c Command) error {
-	if c.Kind < EatToHeal {
+	if c.Kind < Rest {
 		if r.Outcome != Ongoing && r.Fight.Outcome == Ongoing {
 			return ErrRunOver // the Keeper came in the middle of a fight
 		}
@@ -168,17 +166,17 @@ func (r *Run) Check(c Command) error {
 		return ErrRunOver
 	case !r.Between():
 		return ErrInFight
-	case (c.Kind == EatToHeal || c.Kind == EatForFatigue) && indexOf(r.Baggage, Ration) < 0:
-		return ErrNoRations
-	case c.Kind == EatToHeal && r.Health >= r.MaxHealth():
-		return ErrFullHealth
-	case c.Kind == EatForFatigue && r.Fatigue == 0:
-		return ErrNoFatigue
+	case c.Kind == Eat && indexOf(r.Baggage, c.Item) < 0:
+		return ErrNoFood
+	case c.Kind == Eat && c.Item.Kind().Rested == 0:
+		return ErrNotFood
+	case c.Kind == Rest && !r.restHelps():
+		return ErrNotTired
 	case c.Kind == TakeIdol && !r.IdolHere:
 		return ErrNoIdol
 	case c.Kind == NextFight && r.Dungeon != nil:
 		return ErrChooseWay
-	case (c.Kind == EatToHeal || c.Kind == EatForFatigue) && !r.Rested && r.Dungeon != nil && r.inDanger():
+	case (c.Kind == Rest || c.Kind == Eat) && r.Dungeon != nil && r.inDanger():
 		return ErrNotSafe
 	case c.Kind >= Step:
 		return r.checkExploring(c)
@@ -191,41 +189,50 @@ func (r *Run) Legal() []Command {
 	if !r.Between() {
 		return r.Fight.Legal()
 	}
-	between := []Command{{Kind: EatToHeal}, {Kind: EatForFatigue}, {Kind: TakeIdol}, {Kind: NextFight}}
-	between = append(r.exploring(), between...)
+	between := append(r.exploring(), Command{Kind: Rest})
+	for i, card := range r.Baggage {
+		if indexOf(r.Baggage, card.ID) == i { // another of the same food is the same choice
+			between = append(between, Command{Kind: Eat, Item: card.ID})
+		}
+	}
+	between = append(between, Command{Kind: TakeIdol}, Command{Kind: NextFight})
 	return slices.DeleteFunc(between, func(c Command) bool { return r.Check(c) != nil })
 }
 
-// eat uses up a ration. The first one after a fight means stopping to rest,
-// which is when you're noticed.
-func (r *Run) eat(why CommandKind) {
-	takeOut(&r.Baggage, indexOf(r.Baggage, Ration))
-	resting := !r.Rested
-	if resting {
-		r.Rested = true
-		r.emit(Event{Kind: Rested})
-		for _, id := range r.rest() {
-			r.emit(Event{Kind: AuraEnded, Text: id.Kind().Name})
-		}
-		if noise := r.RestNoise(); noise > 0 {
-			r.makeNoise(noise)
-		}
+// stopToRest clears one Strain, and gets you noticed. Eat something while you're
+// at it, and you'll be Well Rested in the fights to come.
+func (r *Run) stopToRest(food CardID) {
+	r.emit(Event{Kind: Rested})
+	for _, id := range r.rest() {
+		r.emit(Event{Kind: AuraEnded, Text: id.Kind().Name})
 	}
-	if why == EatForFatigue {
-		r.Fatigue--
-		r.emit(Event{Kind: FatigueCleared, Amount: r.Fatigue})
-	} else {
-		healed := min(RationHealing, r.MaxHealth()-r.Health)
-		r.Health += healed
-		r.emit(Event{Kind: Healed, Amount: healed})
+	if i := indexOf(r.Added, Strain); i >= 0 {
+		takeOut(&r.Added, i)
+		r.emit(Event{Kind: StrainRested, Amount: r.Strains()})
+	}
+	if food != "" {
+		takeOut(&r.Baggage, indexOf(r.Baggage, food))
+		n := food.Kind().Rested
+		for range n {
+			r.Added = append(r.Added, r.newCard(WellRested))
+		}
+		r.emit(Event{Kind: Ate, Name: WellRested.Kind().Name, Amount: n})
+	}
+	if noise := r.RestNoise(); noise > 0 {
+		r.makeNoise(noise)
 	}
 	r.checkHunt()
-	if resting && r.Dungeon != nil {
+	if r.Dungeon != nil {
 		r.pass(restTurns)
 	}
 }
 
-// RestNoise is what stopping to rest here would cost. Shrines are quiet, even
+// restHelps says whether resting would do anything without a ration.
+func (r *Run) restHelps() bool {
+	return r.Strains() > 0 || slices.ContainsFunc(r.Lasting, func(l Lasting) bool { return l.Aura.Kind().ends == atRest })
+}
+
+// RestNoise is what each rest here would cost. Shrines are quiet, even
 // after you've prayed at one.
 func (r *Run) RestNoise() int {
 	if r.Dungeon != nil {
@@ -240,7 +247,7 @@ func (r *Run) RestNoise() int {
 func (r *Run) beginFight(n int) {
 	r.before = r.snapshot()
 	r.Number = n
-	r.Rested, r.IdolHere = false, false
+	r.IdolHere = false
 	r.emit(Event{Kind: FightStarted, Amount: r.Number, Text: r.floorName()})
 
 	enemies := slices.Clone(r.fights[r.Number-1])
@@ -309,23 +316,29 @@ func (r *Run) catchUp() {
 	}
 }
 
-// tire turns every Strain you didn't clear into Fatigue.
+// tire sees what the Strain you didn't clear has done to you. It's still in your
+// deck for the next fight, unless there's too much.
 func (r *Run) tire() {
-	gained := r.Fight.Strains()
-	if gained == 0 {
-		return
-	}
-	r.Fatigue += gained
-	r.emit(Event{Kind: FatigueGained, Amount: gained})
-	if r.Fatigue >= ExhaustedAt {
+	switch n := r.Strains(); {
+	case n >= ExhaustedAt:
 		r.exhaust()
+	case n > 0:
+		r.emit(Event{Kind: StillStrained, Amount: n})
 	}
 }
 
-// exhaust swaps all your Fatigue for something that never goes away. You start
+// Strains is how many are in your deck, in a fight or between them.
+func (r *Run) Strains() int {
+	if r.Fight.Outcome == Won { // it's given everything back
+		return countOf(Strain, r.Added)
+	}
+	return r.Fight.Strains()
+}
+
+// exhaust swaps all your Strain for something that never goes away. You start
 // again from none, so that being tired doesn't only ever make you more tired.
 func (r *Run) exhaust() {
-	r.Fatigue = 0
+	r.Added = slices.DeleteFunc(r.Added, func(c Card) bool { return c.ID == Strain })
 	i := slices.IndexFunc(r.Lasting, func(l Lasting) bool { return l.Aura == Exhausted })
 	if i < 0 {
 		i = len(r.Lasting)
@@ -349,7 +362,7 @@ func (r *Run) Exhaustion() int {
 // WouldExhaust says whether winning this fight with some more Strains would be
 // enough to exhaust you, and whether that would kill you.
 func (r *Run) WouldExhaust(more int) (exhausts, kills bool) {
-	exhausts = r.Fatigue+r.Fight.Strains()+more >= ExhaustedAt
+	exhausts = r.Fight.Strains()+more >= ExhaustedAt
 	return exhausts, exhausts && r.maxHealth(append(r.Auras(), AuraOn{Aura: Exhausted.Kind(), Stacks: 1})) <= 0
 }
 

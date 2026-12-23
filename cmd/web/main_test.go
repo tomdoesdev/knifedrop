@@ -150,13 +150,13 @@ func TestGoingBackToYourRun(t *testing.T) {
 // Whatever the camp offers has to work, because the page sends it as it is.
 func TestCampChoicesWork(t *testing.T) {
 	seen := map[string]bool{}
-	for _, eat := range []string{"heal", "fatigue"} {
+	for _, resting := range []headless.Line{{Rest: true}, {Eat: "ration"}} {
 		s := &server{dir: t.TempDir()}
 		if err := s.start(1, headless.Choice{Adventurer: "pip", Weapon: "hammer", Offhand: "shield"}); err != nil {
 			t.Fatal(err)
 		}
 		// Weak enemies and a tired adventurer, so the camp has everything to offer.
-		line := `{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash"],"health":30,"fatigue":2,"idol_after":1,"baggage":["ration","ration"],
+		line := `{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash"],"health":30,"added":["strain","strain"],"idol_after":1,"baggage":["ration","ration"],
 			"fights":[[{"id":"skeleton","at":"a1","health":1}],[{"id":"skeleton","at":"a1","health":1}]]}}`
 		var l headless.Line
 		if err := json.Unmarshal([]byte(line), &l); err != nil {
@@ -181,9 +181,9 @@ func TestCampChoicesWork(t *testing.T) {
 			t.Errorf("weighing %d, %d of the bar is blocked, and %d is filled", v.Weight, v.Blocked, v.Exertion)
 		}
 		session.Run.Baggage = packed
-		for _, want := range []headless.Line{{Eat: eat}, {Take: sim.Idol}, {Next: true}} {
+		for _, want := range []headless.Line{resting, {Take: sim.Idol}, {Next: true}} {
 			for _, choice := range s.view().Camp {
-				if choice.Line.Eat != want.Eat || choice.Line.Take != want.Take || choice.Line.Next != want.Next {
+				if choice.Line.Rest != want.Rest || choice.Line.Eat != want.Eat || choice.Line.Take != want.Take || choice.Line.Next != want.Next {
 					continue
 				}
 				c, err := choice.Line.Command(session.Run)

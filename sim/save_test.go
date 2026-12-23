@@ -26,7 +26,7 @@ func throughJSON(t *testing.T, s Save) Save {
 // stateOf is everything about a run you could see or that could matter later.
 func stateOf(r *Run) string {
 	f := r.Fight
-	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Fatigue, r.Attention, r.Rested, r.IdolHere, r.NextAmbush(), r.Weight(), r.Made)
+	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Added, r.Attention, r.IdolHere, r.NextAmbush(), r.Weight(), r.Made)
 	for _, pile := range [][]Card{r.Pack, r.Belt, r.Baggage} {
 		s += fmt.Sprintf(" %#v", pile)
 	}
@@ -143,6 +143,7 @@ func TestSavesThatCannotWork(t *testing.T) {
 	for want, spoil := range map[string]func(*Save){
 		"this save is version 99":             func(s *Save) { s.Version = 99 },
 		`needs a card called "spoon"`:         func(s *Save) { s.You.Pack[0].ID = "spoon" },
+		`needs a card called "ladle"`:         func(s *Save) { s.You.Added = []Card{{ID: "ladle"}} },
 		`needs a card called "fork"`:          func(s *Save) { s.You.Worn[0].Cards[0].ID = "fork" },
 		`needs an adventurer called "bob"`:    func(s *Save) { s.You.Adventurer = "bob" },
 		`needs an enemy called "bat"`:         func(s *Save) { s.Fights[4][0].ID = "bat" },

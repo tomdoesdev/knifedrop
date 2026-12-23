@@ -16,7 +16,7 @@
 | Enemies | A list of moves, with a function to choose between them if they need to think | Hit, hit, then daze |
 
 - **One place for each number.** A card's text is written from its fields, so the two can't disagree.
-- **Go still owns the rules:** turns, exertion, rows, weight, attention, and what can be played. It also names the few things the rules depend on, such as Exhaustion, rations, and the idol.
+- **Go still owns the rules:** turns, exertion, rows, weight, attention, and what can be played. It also names the few things the rules depend on, such as Strain, Exhaustion, Well Rested, and the idol.
 - **It all ships in one file.** The Lua files are built into the program.
 
 ## What it looks like
@@ -58,12 +58,15 @@ item {
 | `loud` | Cards | Adds 1 attention when played |
 | `long_reach` | Cards | Ignores enemies in the way |
 | `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 3 }` for attack cards costing that much in total, `{ cards = 1 }` for that many others you could play, or `{ unplayed = 2 }` for ending your turn with that many cards from your gear unplayed. Needs `text` |
+| `lasts` | Cards | Stays in your deck from fight to fight. If you can play it, that uses it up for good |
+| `choose` | Cards | Lets you choose one of at least two things: `{ find = 2, clear = 1, heal = 8 }`. `find` is cards from your draw pile, and `clear` is Strains. Its text is written for you |
 | `stuck` | Negative cards | Stays in your hand when your turn ends |
 | `no_breath` | Negative cards | While you hold it, leaving cards unplayed recovers nothing |
 | `attention` | Items | What it costs to take from the satchel |
 | `weight` | Items | 1 if left out |
 | `reusable` | Items | Goes to the discard pile, not the graveyard |
-| `baggage` | Items | Can't be used in a fight, such as a ration. Needs `text`, unless it has `while_carried` |
+| `baggage` | Items | Can't be used in a fight, such as a ration. Needs `text`, unless it has `while_carried` or `rested` |
+| `rested` | Baggage | How many Well Rested cards you get for eating it |
 | `while_carried` | Items | Gives you an [aura](#while-you-carry-it) for as long as you have it |
 | `damage`, `row` | Both | Damage to one enemy, or to its whole row |
 | `push` | Both | Pushes the enemy back a row |

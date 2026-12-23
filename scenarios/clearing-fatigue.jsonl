@@ -1,7 +1,0 @@
-{"note": "Each Fatigue fills 2 of the bar as a fight starts, and doesn't touch your health. A ration clears one."}
-{"run": {"seed": 1, "fatigue": 2, "health": 45, "baggage": ["ration", "ration", "ration"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}, "expect": {"health": 45, "exertion": 4}}
-{"play": "slash", "expect": {"run": {"max_health": 50, "fatigue": 2}}}
-{"eat": "fatigue", "expect": {"run": {"health": 45, "max_health": 50, "fatigue": 1, "attention": 11}}}
-{"eat": "heal", "expect": {"run": {"health": 50}}}
-{"eat": "heal", "fails": "can't heal any further"}
-{"next": true, "expect": {"exertion": 2}}

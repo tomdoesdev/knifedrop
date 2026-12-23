@@ -1,3 +1,0 @@
-{"note": "Fatigue comes on top of the pips your load blocks. Dropping things only gives back the blocked ones."}
-{"run": {"seed": 1, "adventurer": "marta", "deck": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "fights": [[{"id": "ogre", "at": "a1"}]], "fatigue": 1, "baggage": ["idol", "idol"]}, "expect": {"blocked": 2, "exertion": 4}}
-{"drop": "idol", "expect": {"blocked": 0, "exertion": 2}}

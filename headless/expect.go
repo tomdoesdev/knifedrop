@@ -43,7 +43,8 @@ type ExpectRun struct {
 	Between   *bool        `json:"between,omitempty"` // whether you're between fights
 	Health    *int         `json:"health,omitempty"`
 	MaxHealth *int         `json:"max_health,omitempty"`
-	Fatigue   *int         `json:"fatigue,omitempty"`
+	Strains   *int         `json:"strains,omitempty"`
+	Added     []sim.CardID `json:"added,omitempty"` // what's in your deck that isn't on your gear, between fights
 	Attention *int         `json:"attention,omitempty"`
 	Ambush    *int         `json:"ambush,omitempty"` // extra enemies in the next fight
 	Idol      *bool        `json:"idol,omitempty"`   // whether you can take it now
@@ -172,7 +173,8 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	same(m, "between fights", r.Between(), want.Between)
 	same(m, "run health", r.Health, want.Health)
 	same(m, "run maximum health", r.MaxHealth(), want.MaxHealth)
-	same(m, "fatigue", r.Fatigue, want.Fatigue)
+	same(m, "strains", r.Strains(), want.Strains)
+	m.pile("added", r.Added, want.Added)
 	same(m, "run attention", r.Attention, want.Attention)
 	same(m, "next ambush", r.NextAmbush(), want.Ambush)
 	same(m, "idol to take", r.IdolHere, want.Idol)

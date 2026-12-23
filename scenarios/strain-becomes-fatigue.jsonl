@@ -1,6 +1,0 @@
-{"note": "When you win, every Strain you haven't cleared becomes Fatigue. The Strain itself doesn't follow you into the next fight."}
-{"run": {"seed": 1, "fatigue": 2, "deck": ["slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 24, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}, "expect": {"exertion": 4}}
-{"play": "slash"}
-{"play": "slash"}
-{"play": "slash", "expect": {"strains": 1, "run": {"fatigue": 3, "health": 50, "auras": {}}}}
-{"next": true, "expect": {"exertion": 6, "strains": 0, "hand": ["slash", "slash", "slash", "slash"]}}

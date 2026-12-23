@@ -4,5 +4,5 @@
 {"play": "slash", "expect": {"run": {"between": true, "auras": {"clear_eyed": 1}}}}
 {"next": true, "expect": {"auras": {"clear_eyed": 1}, "run": {"auras": {"clear_eyed": 1}}}}
 {"play": "slash", "expect": {"run": {"between": true, "auras": {"clear_eyed": 1}}}}
-{"eat": "heal", "expect": {"run": {"health": 42, "auras": {}}}}
+{"eat": "ration", "expect": {"run": {"auras": {}}}}
 {"next": true, "expect": {"auras": {}}}

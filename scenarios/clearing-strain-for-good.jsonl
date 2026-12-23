@@ -1,0 +1,6 @@
+{"note": "A Strain you clear in a fight is gone for good, even one you brought with you."}
+{"run": {"seed": 1, "adventurer": "marta", "deck": ["slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]], "added": ["strain"]}, "expect": {"hand": ["slash", "slash", "slash", "slash", "strain"]}}
+{"end": true, "expect": {"graveyard": ["strain"], "strains": 0}}
+{"play": "slash", "expect": {"run": {"strains": 0}}}
+{"rest": true, "fails": "don't need to rest"}
+{"next": true, "expect": {"strains": 0, "hand": ["slash", "slash", "slash", "slash"]}}

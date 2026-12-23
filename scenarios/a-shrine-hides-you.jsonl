@@ -4,4 +4,4 @@
 {"go": "e"}
 {"pray": true, "expect": {"run": {"attention": 15}}}
 {"pray": true, "fails": "no shrine here"}
-{"eat": "heal", "expect": {"run": {"attention": 15, "health": 32}}}
+{"eat": "ration", "expect": {"run": {"attention": 15, "added": ["well_rested", "well_rested"]}}}

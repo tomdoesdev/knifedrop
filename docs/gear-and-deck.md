@@ -12,7 +12,7 @@ The item is the real thing. Cards are what it lets you do. One item can matter i
 |---|---|---|
 | Rope with grappling hook | Cross a chasm | Comes from the satchel as a card: drag a back-row enemy to the front |
 | Flaming torch (offhand) [Idea] | Something useful, with a downside. See "Offhand items" below | When equipped, adds flaming attacks that can ignite enemies |
-| Ration | Eaten when you rest, to heal or clear Fatigue | Not used in combat |
+| Ration | Eaten when you rest | Puts [Well Rested](dungeon.md#rations-direction) cards in your deck |
 | Potion of Major Restoration | Not decided | On your belt: drink it instantly. In your pack: it can turn up in the satchel |
 | Lockpicks [Idea] | Open locked doors | Not used in combat |
 | Golden idol [Idea] | Valuable, but heavy | Its weight blocks some of your exertion bar, unless you drop it |
@@ -85,13 +85,13 @@ Not every card in your deck helps you. Negative cards come from four places:
 |---|---|---|
 | Your gear | As long as the item is equipped | The price of using that item |
 | Enemies, such as a hit that dazes you | This fight only | A threat you can see coming and try to avoid |
-| [Overexerting](combat.md#strain-direction) | This fight only, but any left become Fatigue | The price of one huge turn |
+| [Overexerting](combat.md#strain-direction) | Until you clear it, in a fight or by resting | The price of one huge turn |
 | [Exhaustion](combat.md#exhaustion-direction) | The rest of the run | The lasting price of pushing yourself too often |
 
 - **Strong gear can have them too,** not just junk. Heavy armour could protect you well but slow you down.
 - **Each one does one clear thing:** clogs up your hand, tires you, or puts you at risk.
 - **There's always a way to deal with it,** at a price.
-- Once you've dealt with one, it goes to the graveyard for the rest of the fight. Negative cards from gear and Exhaustion are back in your deck for the next fight.
+- Once you've dealt with one, it goes to the graveyard for the rest of the fight. Negative cards from gear and Exhaustion are back in your deck for the next fight, but a Strain you clear is gone for good.
 
 ## Offhand items [Direction]
 

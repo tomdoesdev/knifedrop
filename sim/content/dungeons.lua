@@ -10,14 +10,14 @@ dungeon {
       name = "Wine cellars", packs = 3, loot = 5, shrine = true,
       enemies = { { "skeleton" }, { "skeleton", "archer" }, { "cutthroat" }, { "skeleton", "skeleton" } },
       items = { "ration", "potion", "potion", "knife", "waterskin", "oil", "bandage" },
-      hidden = { "fireball", "bomb", "ration" },
+      hidden = { "fireball", "bomb", "luxurious_ration" },
     },
     {
       name = "Flooded crypt", packs = 4, loot = 5, shrine = true,
       enemies = { { "skeleton", "archer" }, { "ghoul" }, { "skeleton", "drummer" }, { "cutthroat", "cutthroat" }, { "gravedigger" } },
       items = { "ration", "ration", "potion", "potion", "bomb", "fused_bomb", "water_flask", "flash_powder" },
       always = { "seers_gem" },
-      locked = { "fireball", "potion", "bandage" },
+      locked = { "fireball", "luxurious_ration", "bandage" },
     },
     {
       name = "Vault", packs = 4, loot = 4, shrine = true,

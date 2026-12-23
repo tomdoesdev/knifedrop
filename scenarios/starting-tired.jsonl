@@ -1,4 +1,0 @@
-{"note": "Fatigue fills some of the bar before you've done anything. Hold back for a turn, and most of it goes."}
-{"run": {"seed": 1, "adventurer": "marta", "deck": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "fights": [[{"id": "ogre", "at": "a1"}]], "fatigue": 3}, "expect": {"exertion": 6, "strains": 0}}
-{"play": "brace", "expect": {"exertion": 7}}
-{"end": true, "expect": {"exertion": 2}}

@@ -21,6 +21,8 @@ const (
 	Ration CardID = "ration"
 	Idol   CardID = "idol"
 	Strain CardID = "strain" // what overexerting puts in your deck
+
+	WellRested CardID = "well_rested" // what eating while you rest puts in it
 )
 
 // CardKind is what every card with the same ID has in common. It can be a gear
@@ -36,6 +38,8 @@ type CardKind struct {
 	Slot   Slot // where it usually goes, for a card that isn't on any gear yet
 	Blocks bool // whether it gives block, so a bandage can help it
 	Loud   bool // adds 1 attention when played
+	Lasts  bool // stays in your deck from fight to fight, until you use it up or clear it
+	Choose Choices
 
 	// Only negative cards have these.
 	NoBreath     bool // while you hold it, leaving cards unplayed recovers nothing
@@ -52,8 +56,42 @@ type CardKind struct {
 	GearBonus int          // extra damage for that gear's attacks
 	onBlock   func(*Fight) // happens whenever that gear's cards block
 
+	Rested       int    // how many Well Rested cards you get for eating it
 	whileCarried AuraID // you have this for as long as you carry it
 }
+
+// Choices are what a card can do, if you choose one of several.
+type Choices struct {
+	Find  int // this many cards of your choice, from your draw pile
+	Clear int // this many Strains, wherever they are
+	Heal  int
+}
+
+// Way is the choice you make.
+type Way string
+
+const (
+	Find  Way = "find"
+	Clear Way = "clear"
+	Heal  Way = "heal"
+)
+
+// Ways lists the choices a card gives you.
+func (c Choices) Ways() []Way {
+	var ways []Way
+	for _, w := range []struct {
+		way Way
+		n   int
+	}{{Find, c.Find}, {Clear, c.Clear}, {Heal, c.Heal}} {
+		if w.n > 0 {
+			ways = append(ways, w.way)
+		}
+	}
+	return ways
+}
+
+// fromGear says whether leaving this unplayed is a chance to breathe.
+func (c CardKind) fromGear() bool { return !c.Item() && !c.Negative() && !c.Lasts }
 
 // Item says whether this is something you carry, not part of your gear.
 func (c CardKind) Item() bool { return c.Weight > 0 }

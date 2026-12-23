@@ -3,4 +3,4 @@
 {"go": "e"}
 {"belt": "sight_draught", "expect": {"auras": {"clear_eyed": 1}}}
 {"play": "slash", "expect": {"run": {"between": true, "auras": {"clear_eyed": 1}, "map": ["#######", "#@..%.#", "#######"]}}}
-{"eat": "heal", "expect": {"run": {"auras": {}, "map": ["#######", "#@..#.#", "#######"]}}}
+{"eat": "ration", "expect": {"run": {"auras": {}, "map": ["#######", "#@..#.#", "#######"]}}}

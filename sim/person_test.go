@@ -148,7 +148,7 @@ func TestLastingAuras(t *testing.T) {
 	}
 	win()
 	r.Health = 10
-	events, err := r.Apply(Command{Kind: EatToHeal})
+	events, err := r.Apply(Command{Kind: Eat, Item: Ration})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +182,7 @@ func TestSomeAurasOutlastARest(t *testing.T) {
 	r.Fight.settle()
 	r.catchUp()
 	r.Health = 10
-	if _, err := r.Apply(Command{Kind: EatToHeal}); err != nil {
+	if _, err := r.Apply(Command{Kind: Eat, Item: Ration}); err != nil {
 		t.Fatal(err)
 	}
 	if on := r.Auras(); len(on) != 1 || on[0].ID != "x" {

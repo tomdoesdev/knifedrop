@@ -28,14 +28,10 @@ func PipsFor(weight int) int {
 	return (max(0, weight-ComfortableLoad) + weightPerPip - 1) / weightPerPip
 }
 
-// loadUp fills the bar with what you start with: pips blocked by weight, then
-// tiredness from Fatigue.
+// loadUp fills the bar with what your load blocks, and gives you what you bring.
 func (f *Fight) loadUp() {
 	f.Blocked = min(PipsFor(f.Weight()), MaxBlocked)
-	f.Exertion = min(f.Blocked+f.Tiredness(), BarSize-1)
-	if tired := f.Exertion - f.Blocked; tired > 0 {
-		f.emit(Event{Kind: StartedTired, Amount: tired})
-	}
+	f.Exertion = f.Blocked
 	f.bringAuras()
 }
 

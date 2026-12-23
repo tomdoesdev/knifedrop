@@ -52,7 +52,7 @@ func init() {
 
 	// The rules name a few things themselves. Looking them up stops the game if
 	// they're missing.
-	for _, id := range slices.Concat([]CardID{Potion, Ration, Idol, Strain}, StartingSatchel) {
+	for _, id := range slices.Concat([]CardID{Potion, Ration, Idol, Strain, WellRested}, StartingSatchel) {
 		id.Kind()
 	}
 	Surprised.Kind()
@@ -245,7 +245,7 @@ func (in *interpreter) check() error {
 		}
 	}
 	for _, id := range slices.Sorted(maps.Keys(in.cards)) {
-		if c := in.cards[id]; !c.Item() && !c.Negative() && c.Slot == "" {
+		if c := in.cards[id]; !c.Item() && !c.Negative() && !c.Lasts && c.Slot == "" {
 			return wrong(called("card", string(id)), " isn't on any gear")
 		}
 	}

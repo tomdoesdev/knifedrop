@@ -86,13 +86,13 @@ func TestMistakesAreCaught(t *testing.T) {
 		{`{"setup":{"seed":1,"enemies":[{"id":"skeleton","at":"a1","step":4}]}}`, "steps 1 to 3"},
 		{run + run, "already a setup"},
 		{run + setup, "already a setup"},
-		{run + `{"eat":"cake"}`, `not "cake"`},
+		{run + `{"eat":"cake"}`, `nothing called "cake"`},
 		{run + `{"next":true}`, "during a fight"},
-		{run + `{"next":true,"eat":"heal"}`, "only have one"},
-		{run + `{"expect":{"run":{"fight":2,"fatigue":1,"between":true}}}`, "fight: got 1, want 2\nbetween fights: got false, want true\nfatigue: got 0, want 1"},
+		{run + `{"next":true,"eat":"ration"}`, "only have one"},
+		{run + `{"expect":{"run":{"fight":2,"strains":1,"between":true}}}`, "fight: got 1, want 2\nbetween fights: got false, want true\nstrains: got 0, want 1"},
 		{`{"run":{"seed":1,"fights":[]}}`, "at least one fight"},
 		{`{"run":{"seed":1,"fights":[[]]}}`, "fight 1: the setup needs at least one enemy"},
-		{`{"run":{"seed":1,"fatigue":5,"fights":[[{"id":"skeleton","at":"a1"}]]}}`, "from 0 to 4"},
+		{`{"run":{"seed":1,"added":["daze"],"fights":[[{"id":"skeleton","at":"a1"}]]}}`, "lasts from fight to fight"},
 		{`{"run":{"seed":1,"auras":{"exhausted":1},"health":41,"fights":[[{"id":"skeleton","at":"a1"}]]}}`, "from 1 to 40"},
 		{`{"run":{"seed":1,"auras":{"burning":1},"fights":[[{"id":"skeleton","at":"a1"}]]}}`, `no aura called "burning" that outlasts a fight`},
 		{`{"run":{"seed":1,"auras":{"exhausted":6},"fights":[[{"id":"skeleton","at":"a1"}]]}}`, "from 1 to 5"},
@@ -174,7 +174,7 @@ func TestRecordedRunsReplayExactly(t *testing.T) {
 			t.Fatalf("seed %d: %v", seed, err)
 		}
 		ending := func(r *sim.Run) []any {
-			return []any{r.Outcome, r.Number, r.Fight.Round, r.Health, r.Fatigue, r.Attention}
+			return []any{r.Outcome, r.Number, r.Fight.Round, r.Health, r.Strains(), r.Attention}
 		}
 		if got, want := ending(again), ending(r); !slices.Equal(got, want) {
 			t.Fatalf("seed %d: ended with %v, then %v", seed, want, got)

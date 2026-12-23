@@ -87,6 +87,14 @@
     <menu><button class="main">Close</button></menu>
   </form>
 </dialog>
+<dialog id="search">
+  <form method="dialog">
+    <h1 tabindex="-1" autofocus></h1>
+    <p></p>
+    <div class="cards"></div>
+    <menu><button>Never mind</button></menu>
+  </form>
+</dialog>
 <dialog id="helping">
   <form method="dialog">
     <h1>How to play</h1>
@@ -104,7 +112,7 @@
           <tr><td><kbd>&lt;</kbd> <kbd>&gt;</kbd><td>walk to the stairs you know about
           <tr><td><kbd>Enter</kbd><td>take the stairs, or <kbd>&lt;</kbd> to leave the dungeon
           <tr><td><kbd>G</kbd> <kbd>B</kbd> <kbd>P</kbd><td>take, bash, pray
-          <tr><td><kbd>R</kbd> <kbd>F</kbd> <kbd>.</kbd><td>eat to heal, eat for Fatigue, wait
+          <tr><td><kbd>R</kbd> <kbd>F</kbd> <kbd>.</kbd><td>rest, eat, wait
           <tr><td><kbd>M</kbd><td>see the whole floor
           <tr><td><kbd>D</kbd><td>view your deck, in a fight or not
         </table>
@@ -114,8 +122,9 @@
         <p>Each enemy shows what it will do when you end your turn. Block stops damage, and resets every turn.</p>
         <p>Each card fills your exertion bar. Enemies in the way add 1 more. <b>The card that fills the bar happens twice,</b> then your turn ends. You lose most of your next turn, unless that card kills something, and a Strain goes on top of your draw pile.</p>
         <p><b>You get your breath back by doing less.</b> Each turn you recover a little, plus 1 for each card you leave unplayed. The faded part of the bar is what you'd have back by next turn. Items and red cards don't count.</p>
-        <p><b>Every Strain you win with becomes Fatigue.</b> Clear one by ending your turn with it in your hand and 2 of your cards unplayed. Each Fatigue fills 2 of the bar as every fight starts. Eat a ration to clear it.</p>
-        <p><b>At 5 Fatigue, you become exhausted.</b> Your Fatigue goes, but for the rest of the run you have a fifth less health and a Worn Out card in your deck. While you hold one, leaving cards unplayed recovers nothing. The fifth time, you die.</p>
+        <p><b>Strain stays in your deck, even after the fight.</b> Clear one by ending your turn with it in your hand and 2 gear cards unplayed. Or rest between fights: each rest clears one, but gets you noticed. Eat something while you rest, and you get Well Rested cards.</p>
+        <p><b>Well Rested cards work once each.</b> They're free, and can find 2 cards, clear a Strain, or heal you. They stay in your deck until you use them.</p>
+        <p><b>Finish a fight with 5 Strain, and you become exhausted.</b> The Strain goes, but for the rest of the run you have a fifth less health and a Worn Out card in your deck. While you hold one, leaving cards unplayed recovers nothing. The fifth time, you die.</p>
         <p>Once a turn, take a quick action: an item, your ability, Rummage, or dropping something. Items you take from the satchel go into your hand, and are discarded with it if you don't use them. Belt items are silent, and work straight away.</p>
         <p><b>Red cards get in your way.</b> Choose one, then what to discard with it, and clear it.</p>
         <table>

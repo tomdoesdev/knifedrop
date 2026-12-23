@@ -1,11 +1,11 @@
 {"note": "Quit between fights, and you come back to where you were resting, with whatever you had left."}
 {"run": {"seed": 1, "health": 20, "idol_after": 1, "satchel": ["bomb"], "baggage": ["ration", "ration"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "step": 1, "health": 6}], [{"id": "skeleton", "at": "a1", "step": 1, "health": 6}]]}}
 {"play": "slash"}
-{"eat": "heal", "expect": {"run": {"health": 32, "attention": 11}}}
-{"reload": true, "expect": {"run": {"between": true, "fight": 1, "health": 32, "attention": 11, "satchel": ["bomb"], "baggage": ["ration"], "idol": true}}}
-{"eat": "heal", "expect": {"run": {"health": 44, "attention": 11}}}
+{"eat": "ration", "expect": {"run": {"added": ["well_rested", "well_rested"], "attention": 6}}}
+{"reload": true, "expect": {"run": {"between": true, "fight": 1, "health": 20, "attention": 6, "satchel": ["bomb"], "baggage": ["ration"], "idol": true, "added": ["well_rested", "well_rested"]}}}
+{"eat": "ration", "expect": {"run": {"added": ["well_rested", "well_rested", "well_rested", "well_rested"], "attention": 9}}}
 {"take": "idol"}
 {"reload": true, "expect": {"run": {"idol": false, "baggage": ["idol"]}}}
-{"next": true, "expect": {"round": 1, "health": 44, "run": {"fight": 2}}}
+{"next": true, "expect": {"round": 1, "health": 20, "run": {"fight": 2}}}
 {"play": "slash", "expect": {"run": {"outcome": "won"}}}
 {"reload": true, "fails": "nothing to save"}

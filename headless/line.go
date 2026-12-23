@@ -30,7 +30,10 @@ type Line struct {
 	Drop    sim.CardID    `json:"drop,omitempty"`
 	Rummage bool          `json:"rummage,omitempty"`
 	Ability bool          `json:"ability,omitempty"`
-	Eat     string        `json:"eat,omitempty"`     // a ration, to "heal" or for "fatigue"
+	Choose  sim.Way       `json:"choose,omitempty"` // for a card that gives you a choice
+	Find    []sim.CardID  `json:"find,omitempty"`   // which cards to find with it
+	Rest    bool          `json:"rest,omitempty"`
+	Eat     sim.CardID    `json:"eat,omitempty"`     // what to eat while you rest
 	Next    bool          `json:"next,omitempty"`    // go to the next fight
 	Go      sim.Direction `json:"go,omitempty"`      // one step, such as "ne"
 	Bash    sim.Direction `json:"bash,omitempty"`    // the locked door that way
@@ -57,9 +60,6 @@ func parse(b []byte) (Line, error) {
 	if l.starts()+l.commands() > 1 {
 		return l, errors.New("a line can only have one setup or command")
 	}
-	if l.Eat != "" && l.Eat != "heal" && l.Eat != "fatigue" {
-		return l, fmt.Errorf(`you can eat to "heal" or for "fatigue", not %q`, l.Eat)
-	}
 	if (l.At != nil || l.On != "") && l.Play == "" && l.Belt == "" {
 		return l, errors.New(`"at" and "on" only go with "play" and "belt"`)
 	}
@@ -78,7 +78,7 @@ func (l Line) isCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
 	return count(l.Play != "", l.Clear != "", l.Take != "", l.Belt != "", l.Drop != "",
-		l.Rummage, l.Ability, l.End, l.Eat != "", l.Next, l.Go != "", l.Bash != "",
+		l.Rummage, l.Ability, l.End, l.Rest, l.Eat != "", l.Next, l.Go != "", l.Bash != "",
 		l.Toward != nil, l.Explore, l.Wait, l.Pray, l.Stairs, l.Reload)
 }
 
@@ -95,7 +95,7 @@ func count(set ...bool) int {
 // Command finds what a line means right now. It doesn't check if it's allowed.
 func (l Line) Command(r *sim.Run) (sim.Command, error) {
 	f := r.Fight
-	if id := cmp.Or(l.Take, l.Drop); id != "" && !id.Known() {
+	if id := cmp.Or(l.Take, l.Drop, l.Eat); id != "" && !id.Known() {
 		return sim.Command{}, fmt.Errorf("there's nothing called %q", id)
 	}
 	exploring := r.Dungeon != nil && r.Between()
@@ -122,10 +122,10 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 		return sim.Command{Kind: sim.PutDown, Item: l.Drop}, nil
 	case l.Next:
 		return sim.Command{Kind: sim.NextFight}, nil
-	case l.Eat == "heal":
-		return sim.Command{Kind: sim.EatToHeal}, nil
-	case l.Eat == "fatigue":
-		return sim.Command{Kind: sim.EatForFatigue}, nil
+	case l.Rest:
+		return sim.Command{Kind: sim.Rest}, nil
+	case l.Eat != "":
+		return sim.Command{Kind: sim.Eat, Item: l.Eat}, nil
 	case l.Take == sim.Idol:
 		return sim.Command{Kind: sim.TakeIdol}, nil
 	case l.Ability:
@@ -161,7 +161,7 @@ func (l Line) aim(f *sim.Fight, kind sim.CommandKind, id sim.CardID, where strin
 	if err != nil {
 		return sim.Command{}, err
 	}
-	c := sim.Command{Kind: kind, Index: found[0], On: l.On}
+	c := sim.Command{Kind: kind, Index: found[0], On: l.On, Way: l.Choose, Find: l.Find}
 	if slots := f.ApplyTo(pile[c.Index]); c.On == "" && len(slots) == 1 {
 		c.On = slots[0]
 	}
@@ -218,10 +218,10 @@ func Record(f *sim.Fight, c sim.Command) Line {
 		return Line{Take: c.Item}
 	case sim.PutDown:
 		return Line{Drop: c.Item}
-	case sim.EatToHeal:
-		return Line{Eat: "heal"}
-	case sim.EatForFatigue:
-		return Line{Eat: "fatigue"}
+	case sim.Rest:
+		return Line{Rest: true}
+	case sim.Eat:
+		return Line{Eat: c.Item}
 	case sim.TakeIdol:
 		return Line{Take: sim.Idol}
 	case sim.UseAbility:
@@ -241,7 +241,7 @@ func Record(f *sim.Fight, c sim.Command) Line {
 	case sim.DropItem:
 		return Line{Drop: c.Item}
 	}
-	l, id := Line{On: c.On}, sim.CardID("")
+	l, id := Line{On: c.On, Choose: c.Way, Find: c.Find}, sim.CardID("")
 	if c.Kind == sim.UseBelt {
 		id = f.Belt[c.Index].ID
 		l.Belt = id
