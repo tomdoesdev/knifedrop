@@ -31,6 +31,7 @@ type CardKind struct {
 	Name     string
 	Text     string
 	Cost     int                           // exertion
+	Pay      int                           // health, once, even if it happens twice
 	Reach    bool                          // ignores enemies in the way
 	Targeted bool                          // needs an enemy to aim at
 	Play     func(f *Fight, target Square) // nil if it can't be played

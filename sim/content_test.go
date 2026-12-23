@@ -18,9 +18,22 @@ func TestContentMistakes(t *testing.T) {
 	item := func(fields string) string { return "\nitem { id = \"x\", name = \"X\", " + fields + " }" }
 	enemy := func(fields string) string { return "\nenemy { id = \"x\", name = \"X\", health = 5, " + fields + " }" }
 	who := func(fields string) string {
-		return `item { id = "p", name = "P", heal = 1 } adventurer { id = "x", name = "X", recovery = 1, passive = "?", ` + fields + ` }`
+		return `item { id = "p", name = "P", heal = 1 } class { id = "c", name = "C", text = "?" } adventurer { id = "x", name = "X", class = "c", recovery = 1, passive = "?", ` + fields + ` }`
+	}
+	const sword = `card { id = "x", name = "X", cost = 1, damage = 1 } card { id = "y", name = "Y", cost = 1, damage = 1 }
+		gear { id = "g", name = "G", slot = "weapon", type = "sword", signature = "x", makes_way = "x", cards = { "x" } } `
+	class := func(skills string) string {
+		return sword + `class { id = "c", name = "C", text = "?", skills = { ` + skills + ` } }`
 	}
 	for _, test := range []struct{ name, text, want string }{
+		{"a class that can't use a sword", sword + `class { id = "c", name = "C", text = "?" }`, `class "c": needs a skill for "sword"`},
+		{"a class with two ways to use a sword", class(`{ type = "sword", card = "y" }, { type = "sword", card = "x" }`), "two skills"},
+		{"a class with a missing card", class(`{ type = "sword", card = "z" }`), `no card called "z"`},
+		{"a class with an unknown type", class(`{ type = "spoon", card = "y" }`), `no gear of the type "spoon"`},
+		{"one type in two slots", sword + `gear { id = "h", name = "H", slot = "charm", type = "sword", signature = "y", makes_way = "y", cards = { "y" } }`, "goes in the weapon slot"},
+		{"a signature it doesn't have", `gear { id = "g", name = "G", slot = "weapon", type = "sword", signature = "z", makes_way = "x", cards = { "x" } }`, `"z" isn't one of its cards`},
+		{"a signature without a type", `gear { id = "g", name = "G", slot = "weapon", signature = "x", cards = { "x" } }`, "need a type"},
+		{"an adventurer with no such class", `item { id = "p", name = "P", heal = 1 } adventurer { id = "x", name = "X", class = "c", recovery = 1, passive = "?", belt = { "p" }, ability = { name = "A", recover = 1 } }`, `no class called "c"`},
 		{"spelling", card(`cost = 1, damge = 6`), `test.lua:2: card "x": damge isn't something this can have`},
 		{"broken Lua", "card {", "test.lua"},
 		{"no id", `card { name = "X", cost = 1, damage = 1 }`, "needs id"},
@@ -248,7 +261,7 @@ func TestScriptsInsideScripts(t *testing.T) {
 // be allowed to change the fight.
 func TestQuestionsCannotChangeAnything(t *testing.T) {
 	ask := func(script string) (answer int, failed any) {
-		lib, err := loadText(`item { id = "p", name = "P", heal = 1 } adventurer { id = "x", name = "X", recovery = 1, passive = "?", belt = { "p" },
+		lib, err := loadText(`item { id = "p", name = "P", heal = 1 } class { id = "c", name = "C", text = "?" } adventurer { id = "x", name = "X", class = "c", recovery = 1, passive = "?", belt = { "p" },
 			ability = { name = "A", recover = 1 }, attack_bonus = function(game) ` + script + ` end }`)
 		if err != nil {
 			t.Fatal(err)

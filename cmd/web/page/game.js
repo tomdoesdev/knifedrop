@@ -113,11 +113,11 @@ function draw() {
 }
 
 function drawTop() {
-  const { adventurer: who, place } = game
+  const { adventurer: who, class: job, place } = game
   $('face').getContext('2d').clearRect(0, 0, 12, 12)
   $('face').getContext('2d').drawImage(sprite(who.ID), 0, 0)
-  $('name').textContent = who.Name
-  $('you').title = `${who.Passive}. ${who.AbilityName}: ${who.Ability}.`
+  $('name').textContent = who.Name + (job.Name && `, ${job.Name}`)
+  $('you').title = `${job.Name && `${job.Name}: ${job.Text}. `}${who.Passive}. ${who.AbilityName}: ${who.Ability}.`
   meter('health', game.health / game.toughness, `Health ${game.health}/${game.maxHealth}` + (game.strains ? `, Strain ${game.strains}/${game.exhaustedAt}` : ''))
   $('health').classList.toggle('low', game.health * 3 < game.maxHealth)
   $('health').title = [

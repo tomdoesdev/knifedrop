@@ -162,6 +162,8 @@ func hitsFrom(f *sim.Fight, events []sim.Event) []hitView {
 			hits = append(hits, hitView{At: "you", Text: text, Good: e.Amount == 0})
 		case sim.BlockGained:
 			hits = append(hits, hitView{At: "you", Text: fmt.Sprintf("+%d block", e.Amount), Good: true})
+		case sim.HealthPaid:
+			hits = append(hits, hitView{At: "you", Text: fmt.Sprintf("-%d", e.Amount)})
 		case sim.Healed:
 			hits = append(hits, hitView{At: "you", Text: fmt.Sprintf("+%d", e.Amount), Good: true})
 		}

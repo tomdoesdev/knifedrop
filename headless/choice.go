@@ -38,7 +38,7 @@ func (c Choice) Setup(seed uint64) (RunSetup, error) {
 		},
 	}
 	for _, g := range sim.Outfit(weapon, offhand) {
-		s.Gear = append(s.Gear, GearSetup{g.ID, g.Cards})
+		s.Gear = append(s.Gear, GearSetup{g.ID, g.CardsFor(c.Adventurer.Kind().Class)})
 	}
 	if c.Idol {
 		s.Baggage = append(s.Baggage, sim.Idol)

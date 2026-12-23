@@ -1,0 +1,5 @@
+{"note": "Hellfire costs health as well as exertion. You can't pay with the last of it."}
+{"setup": {"seed": 1, "health": 3, "hand": ["hellfire", "hellfire", "hellfire"], "draw": ["brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}]}}
+{"play": "hellfire", "expect": {"health": 2, "exertion": 1, "enemies": [{"at": "a1", "auras": {"burning": 1}}]}}
+{"play": "hellfire", "expect": {"health": 1}}
+{"play": "hellfire", "fails": "last of your health"}

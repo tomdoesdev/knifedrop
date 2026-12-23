@@ -121,6 +121,7 @@ var (
 	ErrNoCard     = errors.New("there's no card there")
 	ErrUnplayable = errors.New("that card can't be played")
 	ErrNoTarget   = errors.New("there's no enemy there")
+	ErrTooHurt    = errors.New("that would take the last of your health")
 	ErrWinded     = errors.New("you're still catching your breath")
 	ErrNotClear   = errors.New("that card doesn't need clearing")
 	ErrBadDiscard = errors.New("you can only discard other cards that you could play")

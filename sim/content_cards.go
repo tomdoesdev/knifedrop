@@ -2,12 +2,14 @@ package sim
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 )
 
 // readCard reads a card that comes from gear, or a negative one.
 func (in *interpreter) readCard(d *definition) CardKind {
-	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Reach: d.flag("long_reach"), Loud: d.flag("loud"), Lasts: d.flag("lasts")}
+	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Reach: d.flag("long_reach"), Pay: d.number("pay", 1), Loud: d.flag("loud"), Lasts: d.flag("lasts")}
 	if d.has("clear") {
 		d.need("text")
 		c.Text, c.Stuck, c.NoBreath = d.text("text"), d.flag("stuck"), d.flag("no_breath")
@@ -124,7 +126,86 @@ func readGear(d *definition) GearKind {
 	for _, id := range d.list("cards") {
 		g.Cards = append(g.Cards, CardID(id))
 	}
+	g.Type, g.Signature, g.MakesWay = d.text("type"), CardID(d.text("signature")), CardID(d.text("makes_way"))
+	if g.Type == "" {
+		if g.Signature != "" || g.MakesWay != "" {
+			d.fail("signature and makes_way need a type")
+		}
+		return g
+	}
+	d.need("signature", "makes_way")
+	for _, id := range []CardID{g.Signature, g.MakesWay} {
+		if !slices.Contains(g.Cards, id) {
+			d.fail("%q isn't one of its cards", id)
+		}
+	}
 	return g
+}
+
+func readClass(d *definition) Class {
+	c := Class{ID: ClassID(d.id), Name: d.text("name"), Text: d.text("text")}
+	d.need("text")
+	for _, s := range d.tables("skills", "skill") {
+		s.need("type", "card")
+		c.skills = append(c.skills, skill{gear: s.text("type"), card: CardID(s.text("card"))})
+		s.finish()
+	}
+	return c
+}
+
+// checkGear makes sure every class knows what to do with all the gear, and gives
+// each card the slot it's for. If something's wrong, it also says with what.
+func (in *interpreter) checkGear() (string, error) {
+	fit := func(id CardID, s Slot) error {
+		c, ok := in.cards[id]
+		switch {
+		case !ok:
+			return fmt.Errorf("there's no card called %q", id)
+		case c.Item():
+			return fmt.Errorf("%q is an item, not a card", id)
+		case c.Negative():
+			return nil // these don't belong to a slot
+		case c.Slot != "" && c.Slot != s:
+			return fmt.Errorf("%q is already a card for the %s slot", id, c.Slot)
+		}
+		c.Slot = s
+		in.cards[id] = c
+		return nil
+	}
+	slots := map[string]Slot{} // that each type of gear goes in
+	for _, g := range in.gear {
+		for _, id := range g.Cards {
+			if err := fit(id, g.Slot); err != nil {
+				return called("gear", g.ID), err
+			}
+		}
+		if s, met := slots[g.Type]; met && g.Type != "" && s != g.Slot {
+			return called("gear", g.ID), fmt.Errorf("another %s goes in the %s slot", g.Type, s)
+		}
+		slots[g.Type] = g.Slot
+	}
+	delete(slots, "")
+	for _, c := range in.classes {
+		what := called("class", string(c.ID))
+		for i, s := range c.skills {
+			slot, ok := slots[s.gear]
+			if !ok {
+				return what, fmt.Errorf("there's no gear of the type %q", s.gear)
+			}
+			if slices.ContainsFunc(c.skills[:i], func(o skill) bool { return o.gear == s.gear }) {
+				return what, fmt.Errorf("there are two skills for %q", s.gear)
+			}
+			if err := fit(s.card, slot); err != nil {
+				return what, err
+			}
+		}
+		for _, kind := range slices.Sorted(maps.Keys(slots)) {
+			if c.with(kind).gear == "" {
+				return what, fmt.Errorf("needs a skill for %q", kind)
+			}
+		}
+	}
+	return "", nil
 }
 
 // use is what a card, item, or ability does. The fields are in the order they
@@ -190,6 +271,7 @@ func (u use) describe(c CardKind) string {
 	} else if c.Item() {
 		where = " to any enemy"
 	}
+	say(c.Pay > 0, "lose %d health", c.Pay)
 	say(u.damage > 0, "%d damage%s", u.damage, where)
 	say(c.Reach, "ignores enemies in the way")
 	say(u.push, "push back a row")

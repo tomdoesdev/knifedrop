@@ -1,0 +1,2 @@
+{"note": "Without a class, gear only gives you its plain cards."}
+{"run": {"seed": 1, "gear": [{"id": "hammer"}], "fights": [[{"id": "ogre", "at": "a1"}]]}, "expect": {"hand": ["smash", "smash", "crush", "barge"]}}

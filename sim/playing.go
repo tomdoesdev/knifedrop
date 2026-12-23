@@ -22,6 +22,9 @@ func (f *Fight) canPlay(c Command) error {
 	if card.Targeted && f.enemyAt(c.Target) < 0 {
 		return ErrNoTarget
 	}
+	if card.Pay > 0 && f.Health <= card.Pay {
+		return ErrTooHurt
+	}
 	if card.Choose != (Choices{}) {
 		return f.checkChoice(card, c)
 	}
@@ -38,6 +41,10 @@ func (f *Fight) play(c Command) {
 	// Worked out first, because a card could move or kill whoever's in the way.
 	cost, overexerted := f.Cost(card, c.Target), f.WouldOverexert(card, c.Target)
 	enemies := len(f.Enemies)
+	if pay := card.Kind().Pay; pay > 0 {
+		f.Health -= pay
+		f.emit(Event{Kind: HealthPaid, Amount: pay})
+	}
 	f.chosen = c
 	f.carryOut(card, c.Target)
 	f.chosen = Command{}

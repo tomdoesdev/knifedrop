@@ -63,6 +63,7 @@ type view struct {
 	NextLevel   int            `json:"nextLevel"` // of attention
 	Ambush      int            `json:"ambush"`    // extra enemies waiting in the next fight
 	Adventurer  sim.Adventurer `json:"adventurer"`
+	Class       sim.Class      `json:"class"`
 	CanAbility  bool           `json:"canAbility"`
 	Nimble      bool           `json:"nimble"`      // the next item you take is silent
 	CanContinue bool           `json:"canContinue"` // there's a saved run to go back to
@@ -179,7 +180,7 @@ func (s *server) view() view {
 		Over:   f.Outcome != sim.Ongoing || r.Outcome != sim.Ongoing || s.session.Crashed != nil,
 		Ending: ending(r), Won: r.Outcome == sim.Won,
 
-		Adventurer: r.Adventurer.Kind(), Health: r.Health, MaxHealth: r.MaxHealth(),
+		Adventurer: r.Adventurer.Kind(), Class: r.Adventurer.Kind().Class.Kind(), Health: r.Health, MaxHealth: r.MaxHealth(),
 		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Attention: r.Attention, NextLevel: r.NextLevel(),
 		Auras: auraViews(r.Auras()), Weight: r.Weight(), Load: sim.ComfortableLoad, Baggage: itemViews(r.Baggage), Deck: list(r.Deck(), viewDeck),
 
@@ -238,7 +239,7 @@ func (s *server) showFight(v *view) {
 func allOptions() options {
 	o := options{
 		Fights:      []option{},
-		Adventurers: list(sim.Adventurers(), func(a sim.Adventurer) option { return option{a.ID, a.Name} }),
+		Adventurers: list(sim.Adventurers(), func(a sim.Adventurer) option { return option{a.ID, a.Name + ", " + a.Class.Kind().Name} }),
 		Weapons:     list(sim.Weapons(), gearOption),
 		Offhands:    list(sim.Offhands(), gearOption),
 	}

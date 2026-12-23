@@ -27,6 +27,7 @@ var contentFiles embed.FS
 type content struct {
 	cards       map[CardID]CardKind // and items
 	gear        []GearKind
+	classes     []Class
 	adventurers []Adventurer
 	enemies     map[EnemyID]enemyKind
 	auras       map[AuraID]Aura
@@ -193,6 +194,7 @@ func (in *interpreter) addDefinitions() {
 	define("card", cards, func(d *definition) { in.cards[CardID(d.id)] = in.readCard(d) })
 	define("item", cards, func(d *definition) { in.cards[CardID(d.id)] = in.readItem(d) })
 	define("gear", unique(), func(d *definition) { in.gear = append(in.gear, readGear(d)) })
+	define("class", unique(), func(d *definition) { in.classes = append(in.classes, readClass(d)) })
 	define("adventurer", unique(), func(d *definition) { in.adventurers = append(in.adventurers, in.readAdventurer(d)) })
 	define("enemy", unique(), func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) })
 	define("dungeon", unique(), func(d *definition) { in.dungeons = append(in.dungeons, readDungeon(d)) })
@@ -227,26 +229,12 @@ func (in *interpreter) check() error {
 	wrong := func(what, format string, args ...any) error {
 		return fmt.Errorf("%s %s%s", in.where[what], what, fmt.Sprintf(format, args...))
 	}
-	for _, g := range in.gear {
-		for _, id := range g.Cards {
-			c, ok := in.cards[id]
-			switch {
-			case !ok:
-				return wrong(called("gear", g.ID), ": there's no card called %q", id)
-			case c.Item():
-				return wrong(called("gear", g.ID), ": %q is an item, not a card", id)
-			case c.Negative():
-				continue // these don't belong to a slot
-			case c.Slot != "" && c.Slot != g.Slot:
-				return wrong(called("gear", g.ID), ": %q is already a card for the %s slot", id, c.Slot)
-			}
-			c.Slot = g.Slot
-			in.cards[id] = c
-		}
+	if name, err := in.checkGear(); err != nil {
+		return wrong(name, ": %v", err)
 	}
 	for _, id := range slices.Sorted(maps.Keys(in.cards)) {
 		if c := in.cards[id]; !c.Item() && !c.Negative() && !c.Lasts && c.Slot == "" {
-			return wrong(called("card", string(id)), " isn't on any gear")
+			return wrong(called("card", string(id)), " isn't on any gear, or for any class")
 		}
 	}
 	for _, id := range slices.Sorted(maps.Keys(in.auras)) {
@@ -255,6 +243,9 @@ func (in *interpreter) check() error {
 		}
 	}
 	for _, a := range in.adventurers {
+		if !slices.ContainsFunc(in.classes, func(c Class) bool { return c.ID == a.Class }) {
+			return wrong(called("adventurer", string(a.ID)), ": there's no class called %q", a.Class)
+		}
 		for _, id := range a.Belt {
 			if !in.cards[id].Item() {
 				return wrong(called("adventurer", string(a.ID)), ": there's no item called %q", id)

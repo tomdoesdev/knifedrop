@@ -1,0 +1,3 @@
+{"note": "The same sword is different in a guardian's hands. One of its Slashes makes way for a Guarded slash."}
+{"run": {"seed": 1, "adventurer": "marta", "gear": [{"id": "rusty_sword"}], "fights": [[{"id": "ogre", "at": "a1"}]]}, "expect": {"hand": ["slash", "guarded_slash", "cleave", "fumble"], "draw": []}}
+{"play": "guarded_slash", "expect": {"block": 3}}

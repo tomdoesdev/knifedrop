@@ -31,6 +31,7 @@ const (
 	PipsFreed                        // Amount, because you're carrying less
 	NoiseMade                        // Amount of attention. If an effect did it, Text is which, and Name is who, or nobody for you
 	Healed                           // Amount
+	HealthPaid                       // Amount, for playing a card
 	ExertionLowered                  // Amount
 	AbilityUsed                      // Text
 

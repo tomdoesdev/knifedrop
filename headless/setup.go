@@ -74,7 +74,7 @@ func setHealth(s *sim.Setup, most int) error {
 // GearSetup is something you're wearing.
 type GearSetup struct {
 	ID    string       `json:"id"`
-	Cards []sim.CardID `json:"cards,omitempty"` // its usual ones, if left out
+	Cards []sim.CardID `json:"cards,omitempty"` // the usual ones for your class, if left out
 }
 
 // DungeonSetup is somewhere to explore, with each floor drawn as text.
@@ -167,7 +167,7 @@ func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	if you.Gear, err = wear(s.Gear); err != nil {
+	if you.Gear, err = wear(s.Gear, s.Adventurer.Kind().Class); err != nil {
 		return nil, nil, err
 	}
 	if you.Gear == nil && you.Deck == nil {
@@ -221,13 +221,14 @@ func known(piles ...[]sim.CardID) error {
 	return nil
 }
 
-func wear(gear []GearSetup) ([]sim.GearKind, error) {
+func wear(gear []GearSetup, class sim.ClassID) ([]sim.GearKind, error) {
 	var worn []sim.GearKind
 	for _, g := range gear {
 		kind, ok := sim.FindGear(g.ID)
 		if !ok {
 			return nil, fmt.Errorf("there's no gear called %q", g.ID)
 		}
+		kind.Cards = kind.CardsFor(class)
 		if g.Cards != nil {
 			if err := known(g.Cards); err != nil {
 				return nil, err

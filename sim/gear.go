@@ -28,7 +28,12 @@ type GearKind struct {
 	ID    string
 	Name  string
 	Slot  Slot
-	Cards []CardID
+	Cards []CardID // before your class changes any
+
+	// Only gear that classes use differently has these.
+	Type      string // such as sword
+	Signature CardID // what makes it what it is, so it can't be replaced
+	MakesWay  CardID // for a card from your class
 }
 
 const StartingHealth = 50

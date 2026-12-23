@@ -14,6 +14,7 @@ type AdventurerID string
 type Adventurer struct {
 	ID          AdventurerID
 	Name        string
+	Class       ClassID
 	Recovery    int // exertion you get back each turn, whatever you play
 	Passive     string
 	AbilityName string

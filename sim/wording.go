@@ -56,6 +56,8 @@ func (e Event) String() string {
 			return fmt.Sprintf("%s %s: +%d attention.", e.who("is"), strings.ToLower(e.Text), e.Amount)
 		}
 		return fmt.Sprintf("You make some noise: +%d attention.", e.Amount)
+	case HealthPaid:
+		return fmt.Sprintf("It costs you %d health.", e.Amount)
 	case Healed:
 		return fmt.Sprintf("You heal %d.", e.Amount)
 	case ExertionLowered:

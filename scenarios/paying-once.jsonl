@@ -1,0 +1,3 @@
+{"note": "If the card that costs health fills the bar, it happens twice, but you only pay once."}
+{"setup": {"seed": 1, "health": 30, "exertion": 9, "hand": ["hellfire"], "draw": ["brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "health": 8, "step": 1}]}}
+{"play": "hellfire", "expect": {"outcome": "won", "health": 29}}
