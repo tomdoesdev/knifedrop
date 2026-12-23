@@ -53,7 +53,7 @@ func init() {
 
 	// The rules name a few things themselves. Looking them up stops the game if
 	// they're missing.
-	for _, id := range slices.Concat([]CardID{Potion, Ration, Idol, Strain, WellRested}, StartingSatchel) {
+	for _, id := range slices.Concat([]CardID{Potion, Ration, Idol, Strain, WellRested}, StartingPack) {
 		id.Kind()
 	}
 	Surprised.Kind()

@@ -70,7 +70,7 @@ func TestForecasts(t *testing.T) {
 	checked, changed := 0, 0
 	for seed := range uint64(400) {
 		rng := rand.New(rand.NewPCG(seed, 5))
-		f, _ := NewFight(seed, Setup{Adventurer: "marta", Health: 50, MaxHealth: 50, Satchel: StartingSatchel, Belt: Adventurers()[0].Belt,
+		f, _ := NewFight(seed, Setup{Adventurer: "marta", Health: 50, MaxHealth: 50, Pack: StartingPack, Belt: Adventurers()[0].Belt,
 			Deck: Deck(Weapons()[seed%2], Offhands()[seed/2%2])}, Encounters()[seed%8].Enemies)
 		for f.Outcome == Ongoing {
 			legal := f.Legal()

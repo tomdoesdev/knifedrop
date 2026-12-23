@@ -24,9 +24,9 @@ The town can wait until the dungeon is fun by itself. So can growing adventurers
 **Combat**
 
 - Does exertion make you think twice before playing another card, or do you just play everything?
-- Do players use the satchel in most fights, or can they win without it? Is it worth the attention?
+- Do players rummage in most fights, or can they win without it? Is it worth the attention?
 - Does combining items with gear change how they plan a fight?
-- Is Rummage fun when you're desperate?
+- Is Rummage fun, when what you find comes a turn later? How often do they take nothing?
 
 **Dungeon**
 

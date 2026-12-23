@@ -1,9 +1,13 @@
-{"note": "The next item Pip takes is silent, whenever that is. After that, they're as loud as usual."}
-{"setup": {"seed": 1, "adventurer": "pip", "satchel": ["bomb", "oil", "potion"], "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}]}}
+{"note": "The next item Pip takes by rummaging is silent, whenever that is. Taking nothing doesn't use it up. It still makes the one after it louder."}
+{"setup": {"seed": 1, "adventurer": "pip", "pack": ["bomb", "oil", "potion"], "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}], "health": 50}}
 {"ability": true, "expect": {"quick": false}}
 {"end": true, "expect": {"quick": true}}
-{"take": "bomb", "expect": {"attention": 0, "hand": ["brace", "brace", "brace", "brace", "brace", "bomb"]}}
-{"play": "bomb", "expect": {"enemies": [{"at": "a1", "health": 37}]}}
-{"take": "potion", "expect": {"attention": 1}}
+{"rummage": true}
+{"refuse": true}
 {"end": true}
+{"rummage": true}
+{"take": "bomb", "expect": {"attention": 0}}
+{"end": true}
+{"rummage": true}
+{"take": "oil", "expect": {"attention": 4}}
 {"ability": true, "fails": "this fight"}

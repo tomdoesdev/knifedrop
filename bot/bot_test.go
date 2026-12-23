@@ -52,9 +52,9 @@ func TestStylesKeepTheirPromises(t *testing.T) {
 	if !reflect.DeepEqual(results, again) {
 		t.Error("the same seeds gave a different report")
 	}
-	normal, noSatchel, never := results[0][0], results[0][1], results[0][2]
-	if noSatchel.Taken != 0 || noSatchel.Quick[3] != 0 || never.Overexerted != 0 {
-		t.Errorf("a style did what it shouldn't: %+v, %+v", noSatchel, never)
+	normal, quiet, never := results[0][0], results[0][1], results[0][2]
+	if quiet.Taken != 0 || quiet.Quick[3] != 0 || never.Overexerted != 0 {
+		t.Errorf("a style did what it shouldn't: %+v, %+v", quiet, never)
 	}
 	if normal.Taken == 0 || normal.Overexerted == 0 {
 		t.Errorf("it never tried items or overexerting: %+v", normal)

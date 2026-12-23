@@ -40,15 +40,18 @@ func (e Event) String() string {
 	case EnemyLostTurn:
 		return fmt.Sprintf("The %s is %s, and loses its turn.", e.Name, strings.ToLower(e.Text))
 	case ItemUsed:
+		if e.Amount > 0 {
+			return fmt.Sprintf("You use the %s. Uses left: %d.", e.Name, e.Amount)
+		}
 		return fmt.Sprintf("You use the %s.", e.Name)
 	case ItemTaken:
-		return fmt.Sprintf("You take the %s.", e.Name)
+		return fmt.Sprintf("You get the %s ready for next turn.", e.Name)
 	case ItemApplied:
 		return fmt.Sprintf("It's on your %s for the rest of the fight.", e.Text)
 	case ItemDropped:
 		return fmt.Sprintf("You drop the %s.", e.Name)
 	case Rummaged:
-		return "You rummage through your satchel."
+		return fmt.Sprintf("You rummage through your pack, and find: %s.", e.Text)
 	case PipsFreed:
 		return fmt.Sprintf("You're carrying less, which frees %d of the bar.", e.Amount)
 	case NoiseMade:

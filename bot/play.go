@@ -26,7 +26,7 @@ type Tally struct {
 	Rests             int // with or without a ration
 	Rations           int // eaten
 	Learned           int // techniques
-	Taken             int // items from the satchel
+	Taken             int // items, by rummaging
 	Overexerted       int
 	Quick             [6]int              // turns that used each quick action
 	DiedIn            [mostFights + 1]int // by fight, from 1

@@ -1,6 +1,0 @@
-{"note": "You can't take items while catching your breath, and one you took but didn't use is discarded like any other card."}
-{"setup": {"seed": 1, "exertion": 8, "satchel": ["knife", "oil"], "hand": ["slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}}
-{"take": "knife", "expect": {"attention": 0, "hand": ["slash", "knife"]}}
-{"play": "slash", "expect": {"winded": true, "hand": [], "discard": ["knife", "slash"]}}
-{"take": "oil", "fails": "catching your breath"}
-{"end": true, "expect": {"hand": ["strain", "brace", "brace", "brace", "brace"], "winded": false}}

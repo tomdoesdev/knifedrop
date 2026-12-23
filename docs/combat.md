@@ -49,7 +49,7 @@ Pushing and pulling enemies between rows is where positioning comes in:
 
 **2. Act,** in any order:
 
-- **Play cards and take items from the satchel.** Do as much as you like, but your turn ends automatically if the exertion bar fills up.
+- **Play cards.** Play as many as you like, but your turn ends automatically if the exertion bar fills up.
 - **Take one quick action:** use a belt item, an item card, or your active ability, Rummage, or drop something.
 
 **3. End of your turn:** cards you didn't play go to your discard pile, except negative cards that say they stay in your hand.
@@ -65,7 +65,7 @@ Once per turn, without adding exertion, you can do **one** of these:
 - **Use a belt item**, such as drinking a potion.
 - **Use an item card [Direction]** from your hand, on its own or on your gear. See [Items](items.md).
 - **Use your adventurer's active ability [Direction].** See [Adventurers](adventurers.md).
-- **Rummage** to refresh the satchel.
+- **[Rummage](items.md#rummage-decided)** in your pack for something to have in your hand next turn.
 - **Drop something [Direction]** you're carrying, including treasure. Its weight stops counting straight away. You get it back if you win, but lose it if you flee.
 
 **The choice:** use what's in front of you, or rummage for something better next turn?
@@ -180,7 +180,7 @@ Each stack does two things:
 | 100 of 100 health | 5 | 80 of 80 health, no Strain, 1 Exhaustion |
 | 60 of 100 health | 6 | 60 of 80 health, no Strain, 1 Exhaustion |
 
-**[Idea] Traits.** Each stack could also give you a flaw you can see, such as blurred vision that hides the back row's plans, or shaking hands that show fewer satchel items. The card comes first, to see if it's enough by itself.
+**[Idea] Traits.** Each stack could also give you a flaw you can see, such as blurred vision that hides the back row's plans, or shaking hands that find fewer items when you rummage. The card comes first, to see if it's enough by itself.
 
 ### Why it matters outside the fight
 
@@ -197,7 +197,7 @@ Exertion ties every fight to how deep you can go:
 
 ### Items that help you recover [Direction]
 
-Some items lower your exertion, or hold it down for a while. This gives you a strong reason to use the satchel, rummage, and plan your belt. There are examples in [Items](items.md).
+Some items lower your exertion, or hold it down for a while. This gives you a strong reason to rummage, and to plan your belt. There are examples in [Items](items.md).
 
 **Any card that lowers exertion goes to the graveyard when you play it, unless it costs health.** Exertion is the main limit on your turn, and your deck is small, so a free, reusable one could let you play cards forever. Paying health is a limit of its own.
 
@@ -225,7 +225,7 @@ Some items lower your exertion, or hold it down for a while. This gives you a st
 
 ## Open questions [Open]
 
-1. **Does overexerting happen too often?** It's meant for one huge turn, not as a routine. *In the prototype, a bot that never does it wins 1% of runs, and one that does it at every chance wins 13%. Playing normally wins 76%, but overexerts about twice a fight. Watch how often real players do it.*
+1. **Does overexerting happen too often?** It's meant for one huge turn, not as a routine. *In the prototype, a bot that never does it wins no runs, and one that does it at every chance wins 1%. Playing normally wins 45%, but overexerts about twice a fight. Watch how often real players do it.*
 2. **Will people drag out a fight to clear their Strain?** *A bot hardly did, because enemies keep hitting you while you wait. Watch for it with real players.*
 3. **How much Strain should turn into Exhaustion?** *The prototype uses 5. A lower number makes Exhaustion a normal part of a run, and a higher one makes it a punishment for carelessness.*
 4. **How much attention should a rest cost?** *The prototype uses 3. At 1, Exhaustion hardly ever happens. At 5, resting off every Strain brings the Keeper in more than half of runs. That's from an older test, with ten easier fights.*

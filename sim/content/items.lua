@@ -1,9 +1,9 @@
 -- Things you carry. All names and numbers are examples.
 
-item { id = "potion",    name = "Potion",    attention = 1, heal = 12 }
-item { id = "waterskin", name = "Waterskin", attention = 1, recover = 4 }
+item { id = "potion",    name = "Potion",    heal = 12 }
+item { id = "waterskin", name = "Waterskin", recover = 4 }
 item { id = "knife",     name = "Throwing Knife", damage = 6 }
-item { id = "bomb",      name = "Bomb", attention = 3, damage = 9, row = true }
+item { id = "bomb",      name = "Bomb", damage = 9, row = true }
 item { id = "fireball",  name = "Scroll of Fireball", damage = 5, row = true, aura = "immolated" }
 
 item {
@@ -18,14 +18,14 @@ item { id = "flash_powder", name = "Flash Powder", targeted = true, aura = "blin
 
 local sharper = 2
 item {
-  id = "oil", name = "Oil", attention = 1, applies_to = { "weapon" },
+  id = "oil", name = "Oil", applies_to = { "weapon" },
   text = "apply to your weapon: its attacks do " .. sharper .. " more damage",
   attack_bonus = sharper,
 }
 
 local healing = 1
 item {
-  id = "bandage", name = "Bandage", attention = 1, applies_to = { "offhand", "armour" },
+  id = "bandage", name = "Bandage", applies_to = { "offhand", "armour" },
   text = "apply to your shield or armour: its block cards also heal " .. healing,
   on_block = function(game) game:heal(healing) end,
 }
@@ -46,5 +46,6 @@ item { id = "seers_gem", name = "Seer's gem", baggage = true, while_carried = "t
 -- Nobody starts with these. They're only in the dungeon.
 
 item { id = "water_flask", name = "Flask of water", targeted = true, aura = "soaked" }
-item { id = "fused_bomb",  name = "Fused bomb", attention = 1, targeted = true, aura = "fused" }
+item { id = "fused_bomb",  name = "Fused bomb", targeted = true, aura = "fused" }
+item { id = "healing_flask", name = "Healing flask", charges = 3, heal = 5 }
 item { id = "sight_draught", name = "Draught of sight", aura = "clear_eyed" } -- the same effect as the gem, another way

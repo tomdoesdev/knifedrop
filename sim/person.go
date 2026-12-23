@@ -42,7 +42,7 @@ func newPerson(s Setup) *Person {
 		p.Worn = append(p.Worn, Gear{Cards: p.newCards(s.Deck)})
 	}
 	p.Added = p.newCards(s.Added)
-	p.Pack, p.Belt, p.Baggage = p.newCards(s.Satchel), p.newCards(s.Belt), p.newCards(s.Baggage)
+	p.Pack, p.Belt, p.Baggage = p.newCards(s.Pack), p.newCards(s.Belt), p.newCards(s.Baggage)
 	return p
 }
 
@@ -116,6 +116,11 @@ func within(pile []Card, i int) bool { return i >= 0 && i < len(pile) }
 // indexOf is where a kind of card is in a pile, or -1.
 func indexOf(pile []Card, id CardID) int {
 	return slices.IndexFunc(pile, func(c Card) bool { return c.ID == id })
+}
+
+// indexOfSame finds one particular card, however much of it has been used.
+func indexOfSame(pile []Card, card Card) int {
+	return slices.IndexFunc(pile, func(c Card) bool { return c.Num == card.Num })
 }
 
 // countOf is how many of a kind of card there are.

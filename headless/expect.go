@@ -23,12 +23,14 @@ type Expect struct {
 	Auras     map[sim.AuraID]int `json:"auras,omitempty"`   // all of yours, with their stacks
 	Blocked   *int               `json:"blocked,omitempty"` // pips
 	Attention *int               `json:"attention,omitempty"`
-	Quick     *bool              `json:"quick,omitempty"`   // whether you still have your quick action
-	Satchel   []sim.CardID       `json:"satchel,omitempty"` // the items on show
+	Quick     *bool              `json:"quick,omitempty"`    // whether you still have your quick action
+	Pack      []sim.CardID       `json:"pack,omitempty"`     // combat items that aren't in your deck or on your belt
+	Rummaged  []sim.CardID       `json:"rummaged,omitempty"` // the ones you're choosing from
 	Belt      []sim.CardID       `json:"belt,omitempty"`
 	Baggage   []sim.CardID       `json:"baggage,omitempty"`
 	Dropped   []sim.CardID       `json:"dropped,omitempty"`
 	Hand      []sim.CardID       `json:"hand,omitempty"`
+	Aside     []sim.CardID       `json:"aside,omitempty"` // joins your hand next turn
 	Draw      []sim.CardID       `json:"draw,omitempty"`
 	Discard   []sim.CardID       `json:"discard,omitempty"`
 	Graveyard []sim.CardID       `json:"graveyard,omitempty"`
@@ -52,7 +54,7 @@ type ExpectRun struct {
 	Attention *int         `json:"attention,omitempty"`
 	Ambush    *int         `json:"ambush,omitempty"` // extra enemies in the next fight
 	Idol      *bool        `json:"idol,omitempty"`   // whether you can take it now
-	Satchel   []sim.CardID `json:"satchel,omitempty"`
+	Pack      []sim.CardID `json:"pack,omitempty"`
 	Belt      []sim.CardID `json:"belt,omitempty"`
 	Baggage   []sim.CardID `json:"baggage,omitempty"`
 
@@ -174,11 +176,13 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	same(&m, "winded", f.Winded, want.Winded)
 	same(&m, "quick action", !f.QuickUsed, want.Quick)
 	m.auras("your auras", f.Auras(sim.You), want.Auras)
-	m.pile("satchel", f.Satchel, want.Satchel)
+	m.pile("pack", f.Bag, want.Pack)
+	m.pile("rummaged", f.Found(), want.Rummaged)
 	m.pile("belt", f.Belt, want.Belt)
 	m.pile("baggage", f.Baggage, want.Baggage)
 	m.pile("dropped", f.Dropped, want.Dropped)
 	m.pile("hand", f.Hand, want.Hand)
+	m.pile("aside", f.Aside, want.Aside)
 	m.pile("draw", f.Draw, want.Draw)
 	m.pile("discard", f.Discard, want.Discard)
 	m.pile("graveyard", f.Graveyard, want.Graveyard)
@@ -225,7 +229,7 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	same(m, "run attention", r.Attention, want.Attention)
 	same(m, "next ambush", r.NextAmbush(), want.Ambush)
 	same(m, "idol to take", r.IdolHere, want.Idol)
-	m.pile("packed satchel", r.Pack, want.Satchel)
+	m.pile("pack after a fight", r.Pack, want.Pack)
 	m.pile("packed belt", r.Belt, want.Belt)
 	m.pile("packed baggage", r.Baggage, want.Baggage)
 	m.auras("your auras in the run", r.Auras(), want.Auras)

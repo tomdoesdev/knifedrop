@@ -21,7 +21,7 @@ func TestEventsAreEnoughToFollowAFight(t *testing.T) {
 		enemies := slices.Clone(Encounters()[n%8].Enemies)
 		enemies = append(enemies, NewEnemy("skeleton", Square{2, 1}), NewEnemy("drummer", Square{2, 2}))
 		f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: 50, MaxHealth: 50, Gear: Outfit(Weapons()[n%2], Offhands()[n/2%2]),
-			Satchel: append(slices.Clone(StartingSatchel), "water_flask", "fused_bomb"), Belt: Adventurers()[n%2].Belt}, enemies)
+			Pack: append(slices.Clone(StartingPack), "water_flask", "fused_bomb"), Belt: Adventurers()[n%2].Belt}, enemies)
 		client, cards := map[Subject]seen{}, map[int]CardID{}
 		for _, e := range f.Enemies {
 			client[e.Subject()] = seen{e.At, e.Health}
@@ -114,7 +114,7 @@ func TestACardWorksThroughTheGearItsOn(t *testing.T) {
 		got[card] = f.AttackBonus(card)
 	}
 	// The gear is number 1. The loose Slash goes where a Slash usually would.
-	want := map[Card]int{{"slash", 2, Offhand}: 0, {"fumble", 3, ""}: 0, {"slash", 4, Weapon}: 2}
+	want := map[Card]int{{ID: "slash", Num: 2, Slot: Offhand}: 0, {ID: "fumble", Num: 3}: 0, {ID: "slash", Num: 4, Slot: Weapon}: 2}
 	if !maps.Equal(got, want) {
 		t.Errorf("oil on your weapon gives %v, want %v", got, want)
 	}
@@ -172,7 +172,7 @@ func TestLastingAuras(t *testing.T) {
 	}
 	r.Baggage, r.Pack = nil, append(r.Pack, r.newCard("seers_gem"))
 	if !r.Has("true_sight") {
-		t.Error("the gem doesn't work from your satchel")
+		t.Error("the gem doesn't work from your pack")
 	}
 }
 

@@ -174,7 +174,8 @@ func TestACrashStopsTheSession(t *testing.T) {
 	dir := t.TempDir()
 	s := start(t, dir, 7, wholeRun)
 	save, _ := os.ReadFile(filepath.Join(dir, saveFile))
-	s.Run.Fight.Satchel[0].ID = "nonsense" // looking this up panics, after it's left the satchel
+	s.Do(sim.Command{Kind: sim.Rummage})
+	s.Run.Fight.Bag[0].ID = "nonsense" // looking this up panics, after it's left your pack
 	round := s.Run.Fight.Round
 	_, err := s.Do(sim.Command{Kind: sim.TakeItem})
 	if err == nil || s.Crashed == nil || !strings.Contains(err.Error(), "no such card: nonsense") || !strings.Contains(err.Error(), s.File) {

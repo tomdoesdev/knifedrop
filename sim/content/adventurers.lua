@@ -14,7 +14,7 @@ adventurer {
   passive = "Five belt slots instead of three",
   ability = {
     name = "Light fingers",
-    text = "The next item you take is silent",
-    play = function(game) game:quiet_next_item() end,
+    text = "The next item you take by rummaging is silent",
+    play = function(game) game:quiet_next_rummage() end,
   },
 }

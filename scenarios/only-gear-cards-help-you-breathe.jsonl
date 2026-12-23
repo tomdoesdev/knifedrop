@@ -1,4 +1,3 @@
-{"note": "Items and negative cards don't count as cards you left unplayed. So you can't recover by grabbing silent items, and a Fumble costs you some breath."}
-{"setup": {"seed": 1, "adventurer": "marta", "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}], "health": 50, "exertion": 9, "hand": ["slash", "oil", "fumble", "daze"], "satchel": ["hook"]}}
-{"take": "hook"}
+{"note": "Items and negative cards don't count as cards you left unplayed, and a Fumble costs you some breath."}
+{"setup": {"seed": 1, "adventurer": "marta", "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}], "health": 50, "exertion": 9, "hand": ["slash", "oil", "fumble", "daze", "hook"]}}
 {"end": true, "expect": {"exertion": 7}}

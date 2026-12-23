@@ -4,14 +4,14 @@ import (
 	"slices"
 )
 
-// Weight is everything you're carrying, including items you've taken out of the
-// satchel but not used up. Gear you're wearing doesn't count.
+// Weight is everything you're carrying, including items you've found by
+// rummaging but not used up. Gear you're wearing doesn't count.
 func (f *Fight) Weight() int {
 	return weigh(f.everything()...)
 }
 
 func (f *Fight) everything() [][]Card {
-	return [][]Card{f.Baggage, f.Satchel, f.Bag, f.Belt, f.Hand, f.Draw, f.Discard}
+	return [][]Card{f.Baggage, f.Bag, f.Belt, f.Hand, f.Aside, f.Draw, f.Discard}
 }
 
 func weigh(piles ...[]Card) int {

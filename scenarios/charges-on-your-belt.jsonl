@@ -1,0 +1,11 @@
+{"note": "A belt item with several uses stays on your belt until the last one."}
+{"run": {"seed": 1, "health": 20, "belt": ["healing_flask", "knife"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 18, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
+{"belt": "healing_flask", "expect": {"belt": ["healing_flask", "knife"], "discard": []}}
+{"end": true}
+{"belt": "healing_flask"}
+{"play": "slash"}
+{"play": "slash"}
+{"end": true}
+{"play": "slash", "expect": {"run": {"belt": ["healing_flask", "knife"], "pack": []}}}
+{"next": true}
+{"belt": "healing_flask", "expect": {"belt": ["knife"], "graveyard": ["healing_flask"]}}

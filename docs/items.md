@@ -1,6 +1,6 @@
 # Items in your pack
 
-*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers what you carry: weight, the satchel, Rummage, the belt, and combining items with your gear.*
+*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers what you carry: weight, Rummage, items with several uses, the belt, and combining items with your gear.*
 
 ## The pack [Direction]
 
@@ -16,7 +16,7 @@ Each item has a small weight, and you have a **comfortable load**, which depends
 - **Eating rations makes room for treasure,** so your load changes over the run.
 - **Gear you're wearing doesn't count.** Heavy armour already pays through its negative cards. Belt items do count.
 - **There's no hard limit, but it soon becomes a terrible idea.** A small excess only costs you your big opening turns. A large one hurts every turn, and a ridiculous one means you start each fight with [Strain](combat.md#strain-direction) in your deck.
-- **Lots of combat items have a cost too:** they make it harder to find the one you need. See "The satchel" below.
+- **Lots of combat items have a cost too:** they make it harder to find the one you need. See [Rummage](#rummage-decided).
 
 **Treasure can vary in weight as well as value.** A light gem and a heavy statue worth the same are very different finds.
 
@@ -26,51 +26,50 @@ Each item has a small weight, and you have a **comfortable load**, which depends
 
 **[Idea]** Found an idol and already carrying too much? Eat your last ration now, leave something behind, or take it anyway and hope the next fight is an easy one.
 
-## The satchel [Direction]
+## Rummage [Decided]
 
-During a fight, the useful things in your pack become a second deck, a little like the market in Dominion or War of Omens. The difference is that **you packed everything in it**.
+During a fight, you can dig through your pack for something useful. **You packed everything in it,** so what turns up is down to you.
 
-**A row of about five items is on show, and you pay attention to take one.** Digging through your bag mid-fight is noisy, so every item you reach for also brings the Keeper a little closer.
+1. **Rummage takes your [quick action](combat.md#quick-action-decided).**
+2. You find the first **three items** from your pack, which is shuffled as the fight begins. Take one of them, or none.
+3. What you take is **set aside, and joins your hand next turn.** It's an extra card, and never takes the place of one you'd draw. You get it even on a turn when you're too winded to draw. The others go back in your pack.
+4. Using it takes a quick action too. You don't have to: if you leave it, it's discarded with the rest of your hand, and you can draw it again later.
 
-1. When a fight starts, your combat items are shuffled, and the first few are laid out in a row.
-2. Take one by gaining attention. Its card goes **straight into your hand**, ready to use. **[Decided]**
-3. The gap it leaves is filled at the start of your next turn.
-4. If you don't use it that turn, it goes to your discard pile with the rest of your hand, so you can draw it again later in the fight.
-5. When the fight ends, items you didn't use up are back in your pack.
+**Taking something makes noise, and each one in a fight is louder than the last.** The first is a small price, and the fourth is a serious one. The next fight starts from the bottom again.
 
-This is how you build your deck mid-fight. Your gear gives you a reliable core, and the satchel lets you adapt.
+**Taking nothing is silent, and gets you further into your pack.** Your next Rummage finds the three items after those, so if you keep looking, you'll see everything. After the last one, it's back to the first. All it costs is your quick action each time, and the next item you take is no louder for it.
 
-**Only combat items appear [Direction].** Anything that makes sense in a fight can turn up, such as potions, scrolls, and bombs. Treasure, relics, and rations never do, so every choice in the row is a real one.
+**Taking something shuffles what's left,** and you start again from the top.
 
-**Stronger items are louder [Direction].** Small, simple things are nearly silent, so dipping in now and then is always worth it. Powerful ones get you noticed.
+**What you find is out of your pack for the rest of the fight,** so you can't fish for the same potion again and again. When the fight ends, anything you didn't use up goes back, wherever it had got to.
 
-**You work with what turns up.** You can't just pick your best item every fight. Rummaging gives you a fresh row, at a price.
+**You're planning a turn ahead, but it's never a gamble once you've chosen.** Rummaging does nothing for you now. You give up this turn's quick action for a better one next turn, so it's worth reading what the enemies are about to do.
 
-**Reaching for something should feel good.** You see what you need, grab it, and use it. What holds you back is the noise, and only having one quick action a turn.
+This is how you build your deck mid-fight. Your gear gives you a reliable core, and Rummage lets you adapt.
 
-**Considered and left out:** putting it on top of your draw pile, so you had to plan a turn ahead. Waiting a turn for something you'd just grabbed felt bad.
+**Only combat items turn up [Direction].** Anything that makes sense in a fight can be found, such as potions, scrolls, and bombs. Treasure, relics, and rations never are, so every choice is a real one.
 
-**What you pack shapes the row.** A few well-chosen items are easy to find. A bit of everything gives you more answers, but you're less likely to see the one you want.
+**What you pack shapes what you find.** A few well-chosen items are easy to find. A bit of everything gives you more answers, but you're less likely to see the one you want.
 
-## Satchel odds
+**Considered and left out:**
 
-How often one particular item is on show. This only counts the combat items in your pack.
+- **A row of items always on show,** which you paid attention to take straight into your hand. It let you grab the perfect answer the moment you needed it, so there was hardly ever a reason to rummage.
+- **Shuffling your pack after every Rummage.** You could look again and again and keep finding the same things, so being choosy was only ever a gamble.
+- **Putting what you find on top of your draw pile.** It took the place of a gear card, so a good find could still leave you with a worse hand.
 
-| Combat items | Showing 4 | After one Rummage | Showing 5 | After one Rummage |
-|---|---|---|---|---|
-| 6 | 67% | 100% | 83% | 100% |
-| 10 | 40% | 80% | 50% | 100% |
-| 15 | 27% | 53% | 33% | 67% |
+## Rummage odds
 
-Packing light makes the satchel reliable. Packing a lot makes it a gamble, but Rummage keeps things within reach.
+How often you'll have seen one particular item, if you take nothing until then. This only counts the combat items in your pack.
 
-## Rummage [Direction]
+| Combat items | First Rummage | Within two | Within three |
+|---|---|---|---|
+| 3 | 100% | 100% | 100% |
+| 6 | 50% | 100% | 100% |
+| 8 | 38% | 75% | 100% |
+| 10 | 30% | 60% | 90% |
+| 15 | 20% | 40% | 60% |
 
-Rummage uses your quick action to refresh the satchel. The items on show go to the bottom, and new ones take their place.
-
-- **It's loud.** Tipping out your bag adds attention, so it's something you do when you need to, not every turn.
-- **It never runs out.** Keep rummaging and you'll come back around to what you skipped.
-- **You can rummage again in the same turn,** by making even more noise.
+You can always find what you want in the end, but fights are short. Packing light finds it in a turn or two, and packing a lot could take the whole fight.
 
 ## Belt pouch [Decided: core mechanic]
 
@@ -91,28 +90,36 @@ Finding or buying a better belt adds slots. See [Gear](gear-and-deck.md).
 
 ## Belt versus pack
 
-| | Belt | Satchel |
+| | Belt | Pack |
 |---|---|---|
 | For | Emergencies | Adapting |
 | Holds | A few limited-use items | Any combat item you're carrying, including tools like a grappling hook |
-| Costs | Your quick action | Attention to take it, then your quick action to use it |
-| When you get it | Instantly | Instantly, if it's on show |
+| Costs | Your quick action | Attention and a quick action to find it, then another quick action to use it |
+| When you get it | Instantly | Your next draw, if it turns up |
 | Certain? | Yes, you chose what's there | No, it depends on what shows up |
 
-**The choice:** a potion on your belt is instant and silent, but takes a precious slot. In your pack, the same potion is louder, and might not show up when you need it.
+**The choice:** a potion on your belt is instant and silent, but takes a precious slot. In your pack, the same potion is louder and slower, and might not turn up when you need it.
 
 ## Item cards [Direction]
 
-Items you take from the satchel become **item cards**. They go into your hand, so you can use one as soon as you take it.
+Items you find by rummaging become **item cards**. The first time, they join your hand for free. After that, you draw, discard, and reshuffle them like any other card until the fight ends.
 
-**Using an item card takes your quick action, not exertion.** You only get one quick action a turn, so using an item means you can't rummage that turn. This keeps items strong without letting you use a whole bagful at once.
+**Using an item card takes your quick action, not exertion.** You only get one quick action a turn, so using an item means you can't rummage that turn. This keeps items strong without letting you use a whole bagful at once. If you draw one and don't use it, it's discarded with the rest of your hand.
 
 | Type | What happens when you use it | What it costs you |
 |---|---|---|
-| Consumable | Graveyard. That use is gone for good. | The item itself |
+| Consumable | Graveyard. It's gone for good. | The item itself |
+| Consumable with several uses | Discard pile, with one use fewer. The last one sends it to the graveyard. | One use |
 | Tool | Discard pile. You can draw it again this fight, and you keep the item. | The weight of carrying it |
 
 **Spare gear is the exception.** It gives you its signature card, which costs exertion like any other gear card, and goes to your discard pile.
+
+### Items with several uses [Decided]
+
+Some items have **charges**, such as a flask you can drink from three times. Each time you use it, that charge is gone for good. After the last one, so is the item.
+
+- **It stays in play until it's empty.** In your deck, it goes to your discard pile, so you can draw it again that fight. On your belt, it stays where it is.
+- **What's left carries over.** Drink once in this fight, and you have two for the rest of the run.
 
 ### Combining items with your gear [Direction]
 
@@ -159,11 +166,9 @@ For every 2 weight over your comfortable load, rounded up, one pip is blocked, u
 ## Open questions [Open]
 
 1. **What are the weights and comfortable loads?** How much does each item weigh, how much does each backpack help, and is 2 weight per pip right?
-2. **How does a potion with several charges work from the satchel?** *Suggestion: taking it gives you one card, worth one charge.*
-3. **Can new loot go straight onto an empty belt slot,** or do you have to rest first?
-4. **Does the satchel still cost attention in boss fights, and during the hunt?** *Suggestion: yes against bosses. During the hunt you've already been noticed, so there's nothing left to hide and you can grab whatever you like.*
-5. **Can one piece of gear have several items applied to it?** *Suggestion: one at a time, so a new one replaces the old one.*
-6. **What if you draw two item cards at once?** You can only use one a turn, and they take the place of gear cards. *Suggestion: see how often it happens in the prototype. If it feels bad, make item cards an extra draw.*
+2. **Can new loot go straight onto an empty belt slot,** or do you have to rest first?
+3. **Does rummaging still cost attention in boss fights, and during the hunt?** *Suggestion: yes against bosses. During the hunt you've already been noticed, so there's nothing left to hide.*
+4. **Can one piece of gear have several items applied to it?** *Suggestion: one at a time, so a new one replaces the old one.*
 
 ## More ideas [Idea]
 

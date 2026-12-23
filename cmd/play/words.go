@@ -30,9 +30,9 @@ Fighting
   play oil on offhand  put an item on some gear
   play well_rested choose find slash cleave
   belt bomb a1         use something on your belt
-  take knife           take an item from your satchel
+  rummage, take knife  find items in your pack, then take one for next turn, or "refuse" them
   clear daze slash     clear a card by giving up others
-  ability, rummage, drop potion, end
+  ability, drop potion, end
 
 Looking
   look, deck, piles, help, quit

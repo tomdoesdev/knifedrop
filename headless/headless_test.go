@@ -84,7 +84,7 @@ func TestMistakesAreCaught(t *testing.T) {
 		{setup + `{"expect":{"exertion":1}}`, "exertion: got 0, want 1"},
 		{setup + `{"expect":{"strains":1}}`, "strains: got 0, want 1"},
 		{`{"setup":{"seed":1,"exertion":10,"enemies":[{"id":"skeleton","at":"a1"}]}}`, "exertion has to be from 0 to 9"},
-		{setup + `{"take":"oil"}`, "oil isn't in your satchel"},
+		{setup + `{"take":"oil"}`, "you have to rummage before"},
 		{setup + `{"belt":"oil"}`, "oil isn't in your belt"},
 		{setup + `{"drop":"oil"}`, "don't have that item"},
 		{setup + `{"drop":"spoon"}`, "nothing called"},

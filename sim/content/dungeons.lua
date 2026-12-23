@@ -10,7 +10,7 @@ dungeon {
     {
       name = "Wine cellars", packs = 3, loot = 5, shrine = true,
       enemies = { { "skeleton" }, { "skeleton", "archer" }, { "cutthroat" }, { "skeleton", "skeleton" } },
-      items = { "ration", "potion", "potion", "knife", "waterskin", "oil", "bandage" },
+      items = { "ration", "potion", "healing_flask", "knife", "waterskin", "oil", "bandage" },
       hidden = { "fireball", "bomb", "luxurious_ration" },
       gear = { "buckler" },
     },

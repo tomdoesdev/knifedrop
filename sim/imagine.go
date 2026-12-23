@@ -11,7 +11,8 @@ import (
 func (f *Fight) Imagine(seed uint64) *Fight {
 	c := f.Copy(seed)
 	c.shuffle(c.Draw)
-	c.shuffle(c.Bag)
+	// You can see what you're choosing from, and you've seen what you turned down.
+	c.shuffle(c.Bag[c.OnShow:max(c.OnShow, len(c.Bag)-c.Passed)])
 	return c
 }
 
@@ -23,8 +24,8 @@ func (f *Fight) Copy(seed uint64) *Fight {
 	c.events = nil
 	c.Applied = maps.Clone(f.Applied)
 	c.Enemies, c.grants = slices.Clone(f.Enemies), slices.Clone(f.grants)
-	for _, pile := range []*[]Card{&c.Satchel, &c.Bag, &c.Belt, &c.Baggage, &c.Dropped,
-		&c.Hand, &c.Draw, &c.Discard, &c.Graveyard} {
+	for _, pile := range []*[]Card{&c.Bag, &c.Belt, &c.Baggage, &c.Dropped,
+		&c.Hand, &c.Aside, &c.Draw, &c.Discard, &c.Graveyard} {
 		*pile = slices.Clone(*pile)
 	}
 	return &c

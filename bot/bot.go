@@ -7,6 +7,7 @@ package bot
 import (
 	"cmp"
 	"fmt"
+	"math"
 	"math/rand/v2"
 	"slices"
 
@@ -17,7 +18,7 @@ import (
 // does everything.
 type Style struct {
 	Name            string
-	NoSatchel       bool // never takes items or rummages
+	NoRummage       bool
 	NeverOverexerts bool
 	OftenOverexerts bool // fills the bar whenever it can
 	Idol            bool // takes the idol when it's offered
@@ -27,7 +28,7 @@ type Style struct {
 
 var Styles = []Style{
 	{Name: "Normal"},
-	{Name: "No satchel", NoSatchel: true},
+	{Name: "Never rummages", NoRummage: true},
 	{Name: "Never overexerts", NeverOverexerts: true},
 	{Name: "Often overexerts", OftenOverexerts: true},
 	{Name: "Takes the idol", Idol: true},
@@ -64,7 +65,7 @@ func (b *Bot) Next(r *sim.Run) sim.Command {
 	c := b.plan[0].cmd
 	b.plan = b.plan[1:]
 	if c.Kind == sim.Rummage {
-		b.plan = nil // the new row wasn't really known
+		b.plan = nil // what it would find wasn't really known
 	}
 	return c
 }
@@ -102,6 +103,10 @@ func (b *Bot) camp(r *sim.Run) sim.Command {
 	return sim.Command{Kind: sim.NextFight}
 }
 
+// lookFurther is what it's worth to turn down what you found, when there's more in
+// your pack to see. It only plans one turn, so it can't work that out for itself.
+const lookFurther = 5
+
 type node struct {
 	f     *sim.Fight
 	plan  []step
@@ -121,7 +126,10 @@ func (b *Bot) planTurn(f *sim.Fight, last bool) []step {
 // only the most promising few, and returns the best one it found.
 func (b *Bot) bestTurn(f *sim.Fight, last bool) node {
 	start := node{f: f.Imagine(b.rng.Uint64())}
-	start.score = b.endTurn(start.f, last)
+	start.score = math.Inf(-1)
+	if f.OnShow == 0 { // otherwise it has to choose something first
+		start.score = b.endTurn(start.f, last)
+	}
 	best, beam := start, []node{start}
 	for len(beam) > 0 {
 		var next []node
@@ -145,20 +153,18 @@ func (b *Bot) bestTurn(f *sim.Fight, last bool) node {
 	return best
 }
 
-// moves is everything worth doing next. Taking an item only pays off once it's
-// used, so the two count as one move.
+// moves is everything worth doing next. Nothing can happen between rummaging and
+// choosing an item, so the two count as one move.
 func (b *Bot) moves(n node, last bool) []node {
 	var all []node
 	for _, c := range b.options(n.f) {
 		m := b.after(n, c, last)
-		if c.Kind != sim.TakeItem {
+		if c.Kind != sim.Rummage {
 			all = append(all, m)
 			continue
 		}
-		for _, use := range b.options(m.f) {
-			if use.Kind == sim.PlayCard && use.Index == len(m.f.Hand)-1 {
-				all = append(all, b.after(m, use, last))
-			}
+		for _, take := range b.options(m.f) {
+			all = append(all, b.after(m, take, last))
 		}
 	}
 	return all
@@ -172,8 +178,11 @@ func (b *Bot) after(n node, c sim.Command, last bool) node {
 	m := node{f: g, plan: append(slices.Clone(n.plan), step{c, n.f.Hand})}
 	if g.Outcome != sim.Ongoing || g.Round != n.f.Round { // it won, or overexerted
 		m.score, m.ended = b.score(g, last), true
-	} else {
+	} else if g.OnShow == 0 {
 		m.score = b.endTurn(g, last)
+		if c.Kind == sim.TakeNothing && g.Passed < len(g.Bag) {
+			m.score += lookFurther
+		}
 	}
 	return m
 }
@@ -200,12 +209,9 @@ func (b *Bot) options(f *sim.Fight) []sim.Command {
 				return true
 			}
 		case sim.TakeItem:
-			what.card = f.Satchel[c.Index].ID
-			if b.Style.NoSatchel || f.QuickUsed { // it would only be discarded
-				return true
-			}
+			what.card = f.Found()[c.Index].ID
 		case sim.Rummage:
-			return b.Style.NoSatchel || f.Rummages > 0
+			return b.Style.NoRummage
 		case sim.UseBelt:
 			what.card = f.Belt[c.Index].ID
 		case sim.DropItem:
@@ -228,7 +234,28 @@ func (b *Bot) endTurn(f *sim.Fight, last bool) float64 {
 	if _, err := g.Apply(sim.Command{Kind: sim.EndTurn}); err != nil {
 		panic(err)
 	}
-	return b.score(g, last)
+	return b.score(g, last) + b.hopes(g, last)
+}
+
+// hopes is how much the best item in your hand would help on a new turn. Without
+// it, rummaging would look like a waste, because what you find comes a turn later.
+func (b *Bot) hopes(f *sim.Fight, last bool) float64 {
+	isItem := func(card sim.Card) bool { return card.Kind().Item() }
+	if f.Outcome != sim.Ongoing || !slices.ContainsFunc(f.Hand, isItem) {
+		return 0
+	}
+	now, best := b.score(f, last), 0.0
+	for _, c := range b.options(f) {
+		if c.Kind != sim.PlayCard || !isItem(f.Hand[c.Index]) {
+			continue
+		}
+		g := f.Copy(0)
+		if _, err := g.Apply(c); err != nil {
+			panic(err)
+		}
+		best = max(best, b.score(g, last)-now)
+	}
+	return best
 }
 
 // score says how good a position is, in roughly how much health it's worth.

@@ -9,7 +9,7 @@ func TestDeck(t *testing.T) {
 	weak := []Enemy{{ID: "skeleton", At: Square{Col: 0, Row: 1}, Health: 1}}
 	start := func(seed uint64) *Run {
 		r, _ := NewRun(seed, RunSetup{Fights: [][]Enemy{weak, weak}, Setup: Setup{Health: 1, Gear: Outfit(Weapons()[0], Offhands()[0]),
-			Satchel: []CardID{Potion}, Lasting: []Lasting{{Aura: Exhausted, Stacks: 2}}}})
+			Pack: []CardID{Potion}, Lasting: []Lasting{{Aura: Exhausted, Stacks: 2}}}})
 		return r
 	}
 	count := func(r *Run, id CardID, from string) (got DeckEntry) {

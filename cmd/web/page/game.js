@@ -160,6 +160,7 @@ function message() {
   if (card?.ways.length) return [`Choose what to do with ${card.name}.`]
   if (card?.slots.length) return [`Choose what to put the ${card.name} on.`]
   if (card) return [`Choose an enemy for ${card.name}.`]
+  if (game.rummaged.length) return [`Take one, and it's in your hand next turn. ${game.rummageNoise ? `+${game.rummageNoise} attention, unless you take nothing.` : 'It makes no noise this time.'}`]
   if (game.winded) return ["You're catching your breath. You can still use your quick action."]
   return ['']
 }
@@ -176,17 +177,19 @@ function drawFight() {
   $('fighter').replaceChildren(picture(game.adventurer.ID), el('div', '',
     el('div', 'block', game.block ? `Block ${game.block}` : ''),
     el('div', game.quick ? '' : 'dim', game.quick ? 'Quick action ready' : 'Quick action used'),
+    ...game.aside.map(i => el('div', 'good', `In hand next turn: ${i.name}`)),
     ...Object.entries(game.applied).map(([slot, name]) => el('div', 'aura', `${name} on your ${slot}`)),
     ...(game.warning ? [el('div', 'bad', game.warning)] : [])))
 
   const card = current(), over = game.over
   drawExertion(card)
-  $('hand').replaceChildren(...game.hand.map(drawCard))
-  $('end').disabled = over
+  const choosing = game.rummaged.length > 0 // nothing else can happen until you have
+  $('hand').replaceChildren(...(choosing ? [...game.rummaged.map(drawFind), takeNothing()] : game.hand.map(drawCard)))
+  $('end').disabled = over || choosing
   $('ability').replaceChildren(game.adventurer.AbilityName, el('kbd', '', 'A'))
   $('ability').title = game.adventurer.Ability
   $('ability').disabled = !game.canAbility
-  $('rummage').replaceChildren('Rummage ', el('span', 'dim', `+${game.rummageNoise} attention`), el('kbd', '', 'R'))
+  $('rummage').replaceChildren('Rummage ', el('span', 'dim', game.rummageNoise ? `+${game.rummageNoise} to take` : 'silent'), el('kbd', '', 'R'))
   $('rummage').disabled = !game.canRummage
   $('clear').hidden = !card?.negative
   $('cancel').hidden = !card
@@ -223,23 +226,30 @@ function drawSquare(at) {
   return b
 }
 
-// Shows how full the bar is, what a card would add to it, and how much of that
-// you'd get back by next turn if you stopped there.
+const marker = el('i', 'marker') // kept between draws, so it slides
+
+// Shows what you've used, what a card would add to it, and where the bar would start
+// next turn if you stopped there. Those are a fill, an outline, and a marker, so
+// pointing at a card never changes how the pips you've used look.
 function drawExertion(card) {
   const cost = card && !card.negative && !card.item ? card.cost : 0
+  const over = cost > 0 && card.overexerts
   const next = cost ? card.nextBar : game.nextBar
-  const pips = []
-  for (let i = 0; i < game.barSize; i++) {
-    let cls = 'pip'
-    if (i < game.blocked) cls += ' blocked'
-    else if (i < game.exertion) cls += ' full'
-    else if (i < game.exertion + cost) cls += card.overexerts ? ' over' : ' preview'
-    if (i >= next && i < game.exertion + cost && !(cost && card.overexerts)) cls += ' passing'
-    pips.push(el('span', cls))
+  let bar = $('exertion').querySelector('.bar')
+  if (!bar) {
+    bar = el('span', 'bar', ...Array.from({ length: game.barSize }, () => el('span')), marker)
+    $('exertion').replaceChildren('Exertion', bar, el('span'), el('span'))
   }
-  $('exertion').replaceChildren('Exertion', el('span', 'bar', ...pips), `${game.exertion + cost}/${game.barSize}`,
-    el('span', cost && card.overexerts ? 'bad' : 'dim', cost && card.overexerts ? 'twice, then your turn ends, and you gain a Strain!' : `next turn ${next}`),
-    game.sheds >= 0 && !cost ? el('span', 'good', `and clears a ${game.hand[game.sheds].name}`) : '')
+  for (let i = 0; i < game.barSize; i++) {
+    bar.children[i].className = 'pip' + (i < game.blocked ? ' blocked' : i < game.exertion ? ' full' : i < game.exertion + cost ? over ? ' cost over' : ' cost' : '')
+  }
+  marker.hidden = over
+  marker.style.setProperty('--at', next)
+  const [, used, then] = $('exertion').children
+  used.textContent = `${game.exertion + cost}/${game.barSize}`
+  then.className = over ? 'bad' : ''
+  then.replaceChildren(...over ? ['happens twice, ends your turn, adds a Strain'] : [el('i', 'marker still'), `next turn: ${next}`],
+    game.sheds >= 0 && !cost ? el('span', 'good', ` and clears a ${game.hand[game.sheds].name}`) : '')
 }
 
 const cardClass = card => 'card' + (card.class ? ' own' : '') + (card.item ? ' item' : '') + (card.negative ? ' negative' : '')
@@ -249,7 +259,7 @@ const face = card => [
 ]
 
 function drawCard(card, i) {
-  const foot = el('span', 'foot', el('span', card.overexerts ? 'bad' : 'good', card.overexerts ? 'overexerts, happens twice' : card.bonus ? `+${card.bonus} damage` : ''))
+  const foot = el('span', 'foot', el('span', card.overexerts ? 'bad' : 'good', card.overexerts ? 'overexerts, happens twice' : card.bonus ? `+${card.bonus} damage` : usesLeft(card)))
   if (i < 9) foot.append(el('kbd', '', String(i + 1)))
   const b = button(cardClass(card), () => choose('hand', i), ...face(card), foot)
   if (isSelected('hand', i)) b.classList.add('selected')
@@ -259,6 +269,17 @@ function drawCard(card, i) {
   b.onmouseleave = b.onblur = () => drawExertion(current())
   return b
 }
+
+// An item you found by rummaging, which takes the place of your hand until you choose.
+function drawFind(item, i) {
+  return button('card item found', () => send({ take: item.id }), el('span', 'top', el('span', '', item.name)), el('span', '', item.text),
+    el('span', 'foot', el('span', 'dim', usesLeft(item)), el('kbd', '', String(i + 1))))
+}
+
+const takeNothing = () => button('card nothing', () => send({ refuse: true }), el('span', 'top', 'Take nothing'),
+  el('span', 'dim', 'Makes no noise. Rummage again to see the next few'), el('span', 'foot', el('span'), el('kbd', '', '0')))
+
+const usesLeft = item => item.uses ? `${item.uses} left` : ''
 
 // Everything in your deck, by where it came from. The order you'll draw it in is a secret.
 function openDeck() {
@@ -391,21 +412,11 @@ function drawSide(exploring) {
   }
   fill('belt', game.belt.map((c, i) => {
     if (game.between) return carried(c)
-    const b = row(c, 'quick', !c.playable, () => choose('belt', i))
+    const b = row(c, usesLeft(c) ? `quick, ${usesLeft(c)}` : 'quick', !c.playable, () => choose('belt', i))
     if (isSelected('belt', i)) b.classList.add('selected')
     return b
   }))
-  const late = !game.between && !game.quick
-  fill('satchel', together(game.satchel).map(s => {
-    if (game.between) return carried(s)
-    const b = row(s, s.noise && !game.nimble ? `+${s.noise} attention` : 'silent', game.over || game.winded, () => send({ take: s.id }))
-    if (late) {
-      b.classList.add('late')
-      b.title += "\n\nYou've used your quick action, so you'd discard this before you could use it."
-    }
-    return b
-  }))
-  $('satchel').querySelector('h2 span').textContent = game.bag ? `and ${game.bag} more` : ''
+  fill('pack', together(game.pack).map(carried))
   fill('baggage', together(game.baggage).map(b => game.between && !b.drops ? carried(b) : row(b, `drop ${b.weight}`, !b.drops, () => send({ drop: b.id }))))
 
   const fresh = game.log.length - game.news
@@ -419,6 +430,7 @@ function drawSide(exploring) {
 // carried is something you can't use until the next fight.
 function carried(item) {
   const e = el('div', 'carried', picture(itemSprite(item.id)), item.count > 1 ? `${item.count} ${item.name}s` : item.name)
+  if (item.uses) e.append(el('span', 'dim', ` ${usesLeft(item)}`))
   e.title = item.text
   return e
 }
@@ -426,7 +438,10 @@ function carried(item) {
 // together makes three rations one row.
 function together(items) {
   const counts = new Map()
-  for (const item of items) counts.set(item.id, { ...item, count: (counts.get(item.id)?.count ?? 0) + 1 })
+  for (const item of items) {
+    const kind = `${item.id} ${item.uses}` // a half-used flask isn't the same as a full one
+    counts.set(kind, { ...item, count: (counts.get(kind)?.count ?? 0) + 1 })
+  }
   return [...counts.values()]
 }
 
@@ -521,6 +536,11 @@ function exploreKey(key, code) {
 
 function fightKey(key) {
   const card = current()
+  if (game.rummaged.length) {
+    if (game.rummaged[key - 1]) send({ take: game.rummaged[key - 1].id })
+    if (key === '0' || key === 'Escape') send({ refuse: true })
+    return key >= '0' && key <= '9' || key === 'Escape'
+  }
   if (key >= '1' && key <= '9') return choose('hand', key - 1), true
   if (key === 'Escape') return $('cancel').click(), true
   if (key === 'Enter' && card?.negative) return clearIt(), true

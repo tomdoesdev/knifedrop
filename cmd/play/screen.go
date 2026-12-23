@@ -82,7 +82,7 @@ func (s screen) explore() {
 	if len(v.Offer) > 0 {
 		s.row("refuse", "Learn nothing")
 	}
-	s.say("\nBelt: %s\nSatchel: %s\nBaggage: %s", counted(v.Belt, func(c player.Card) sim.CardID { return c.ID }), counted(v.Satchel, itemID), counted(v.Baggage, itemID))
+	s.say("\nBelt: %s\nPack: %s\nBaggage: %s", counted(v.Belt, func(c player.Card) sim.CardID { return c.ID }), counted(v.Pack, itemID), counted(v.Baggage, itemID))
 }
 
 func (s screen) floor(p *player.Place) {
@@ -191,22 +191,24 @@ func (s screen) fight() {
 	for _, c := range v.Belt {
 		s.card("belt", c)
 	}
-	if len(v.Satchel) > 0 {
-		s.say("Satchel, and %d more:", v.Bag)
+	s.say("Pack: %s", counted(v.Pack, itemID))
+	if len(v.Aside) > 0 {
+		s.say("In your hand next turn: %s", counted(v.Aside, itemID))
 	}
-	for _, i := range v.Satchel {
-		noise := "silent"
-		if i.Noise > 0 && !v.Nimble {
-			noise = fmt.Sprintf("+%d attention", i.Noise)
+	if len(v.Rummaged) > 0 {
+		s.say("Take one of these, and it's in your hand next turn:")
+		for _, i := range v.Rummaged {
+			s.row("take "+string(i.ID), i.Name+": "+i.Text+uses(i.Uses)+". "+rummageNoise(v))
 		}
-		s.row("take "+string(i.ID), fmt.Sprintf("%s: %s (%s)", i.Name, i.Text, noise))
+		s.row("refuse", "Take nothing. No noise, and next time you'll find the next few")
+		return
 	}
 	s.say("You can also:")
 	if v.CanAbility {
 		s.row("ability", v.Adventurer.AbilityName+": "+v.Adventurer.Ability)
 	}
 	if v.CanRummage {
-		s.row("rummage", fmt.Sprintf("+%d attention", v.RummageNoise))
+		s.row("rummage", "Find items in your pack. If you take one: "+rummageNoise(v))
 	}
 	for i, b := range v.Baggage {
 		if b.Drops && !slices.ContainsFunc(v.Baggage[:i], func(o player.Item) bool { return o.ID == b.ID }) {
@@ -232,6 +234,7 @@ func (s screen) card(verb string, c player.Card) {
 	if !c.Item && !c.Negative {
 		about = fmt.Sprintf("[%d] %s", c.Cost, about)
 	}
+	about += uses(c.Uses)
 	if c.Bonus > 0 {
 		about += fmt.Sprintf(" (+%d damage now)", c.Bonus)
 	}
@@ -324,6 +327,20 @@ func cardNames(cards []player.DeckCard) string {
 }
 
 func itemID(i player.Item) sim.CardID { return i.ID }
+
+func rummageNoise(v player.View) string {
+	if v.RummageNoise == 0 {
+		return "silent"
+	}
+	return fmt.Sprintf("+%d attention", v.RummageNoise)
+}
+
+func uses(left int) string {
+	if left == 0 {
+		return ""
+	}
+	return fmt.Sprintf(" (%d left)", left)
+}
 
 // counted lists things by the name you'd type.
 func counted[T any](all []T, id func(T) sim.CardID) string {

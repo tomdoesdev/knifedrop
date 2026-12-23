@@ -5,6 +5,7 @@
 package player
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -42,8 +43,9 @@ type View struct {
 	RummageNoise int                 `json:"rummageNoise"`
 	Weight       int                 `json:"weight"`
 	Load         int                 `json:"load"`
-	Satchel      []Item              `json:"satchel"` // on show
-	Bag          int                 `json:"bag"`     // how many aren't
+	Pack         []Item              `json:"pack"`     // sorted in a fight, so it doesn't give away what you'd find first
+	Rummaged     []Item              `json:"rummaged"` // you have to choose one of these now, or none
+	Aside        []Item              `json:"aside"`    // joins your hand next turn
 	Belt         []Card              `json:"belt"`
 	Baggage      []Item              `json:"baggage"`
 	Applied      map[sim.Slot]string `json:"applied"`
@@ -64,7 +66,6 @@ type View struct {
 	Adventurer  sim.Adventurer `json:"adventurer"`
 	Class       sim.Class      `json:"class"`
 	CanAbility  bool           `json:"canAbility"`
-	Nimble      bool           `json:"nimble"` // the next item you take is silent
 
 	Offer []Offer `json:"offer"` // techniques you could learn
 	Found []Found `json:"found"` // gear that's lying here
@@ -102,6 +103,7 @@ type Card struct {
 	Bonus      int        `json:"bonus"`      // extra damage it would do now
 	Targets    []Target   `json:"targets"`    // the enemies it can be aimed at now
 	Item       bool       `json:"item"`       // uses your quick action instead of exertion
+	Uses       int        `json:"uses"`       // how many are left, or 0 if it only ever had one
 	Slots      []sim.Slot `json:"slots"`      // the gear it can be applied to now
 	Ways       []Way      `json:"ways"`       // what you can choose to do with it
 }
@@ -160,7 +162,7 @@ type Item struct {
 	ID     sim.CardID `json:"id"`
 	Name   string     `json:"name"`
 	Text   string     `json:"text"`
-	Noise  int        `json:"noise"`
+	Uses   int        `json:"uses"` // how many are left, or 0 if it only ever had one
 	Weight int        `json:"weight"`
 	Drops  bool       `json:"drops"` // you could drop it now
 }
@@ -187,10 +189,10 @@ func Look(r *sim.Run) View {
 		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Attention: r.Attention, NextLevel: r.NextLevel(),
 		Auras: aurasOf(r.Auras()), Weight: r.Weight(), Load: sim.ComfortableLoad, Baggage: itemsOf(r.Baggage), Deck: list(r.Deck(), viewDeck),
 
-		Round: f.Round, BarSize: sim.BarSize, Quick: !f.QuickUsed, Nimble: f.Nimble,
+		Round: f.Round, BarSize: sim.BarSize, Quick: !f.QuickUsed,
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
 		CanRummage: f.Check(sim.Command{Kind: sim.Rummage}) == nil, RummageNoise: f.RummageNoise(),
-		Enemies: []Enemy{}, Hand: []Card{}, Belt: []Card{}, Applied: map[sim.Slot]string{},
+		Rummaged: []Item{}, Aside: []Item{}, Enemies: []Enemy{}, Hand: []Card{}, Belt: []Card{}, Applied: map[sim.Slot]string{},
 	}
 	v.Offer = list(r.Offer, func(id sim.CardID) Offer {
 		g := r.GearFor(id)
@@ -240,7 +242,7 @@ func Look(r *sim.Run) View {
 // showPacked is for between fights: what you've packed, not how the last fight
 // ended.
 func (v *View) showPacked(r *sim.Run) {
-	v.Satchel = itemsOf(r.Pack)
+	v.Pack = itemsOf(r.Pack)
 	v.Draw, v.Discard, v.Graveyard = []string{}, []string{}, []string{}
 	v.Blocked = pips(r.Weight())
 	v.Exertion = v.Blocked
@@ -248,7 +250,8 @@ func (v *View) showPacked(r *sim.Run) {
 
 func (v *View) showFight(f *sim.Fight) {
 	v.Block, v.Exertion, v.NextBar, v.Blocked, v.Winded, v.Sheds = f.Block, f.Exertion, f.NextBar(), f.Blocked, f.Winded, f.Sheds()
-	v.Satchel, v.Bag = itemsOf(f.Satchel), len(f.Bag)
+	v.Rummaged, v.Aside, v.Pack = itemsOf(f.Found()), itemsOf(f.Aside), itemsOf(f.Bag[f.OnShow:])
+	slices.SortFunc(v.Pack, func(a, b Item) int { return cmp.Or(cmp.Compare(a.Name, b.Name), a.Uses-b.Uses) })
 	v.Draw, v.Discard, v.Graveyard = names(f.Draw), names(f.Discard), names(f.Graveyard)
 	for _, e := range f.Enemies {
 		v.Enemies = append(v.Enemies, Enemy{
@@ -316,7 +319,7 @@ func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 	card := held.Kind()
 	c := Card{
 		ID: held.ID, Name: card.Name, Text: card.Text, Cost: card.Cost, Class: classOf(card), NextBar: f.NextBarAfter(held, sim.Square{}),
-		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Targeted: card.Targeted, Item: card.Item(),
+		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
 		Overexerts: card.Play != nil && f.WouldOverexert(held, sim.Square{}),
 		Bonus:      f.AttackBonus(held),
 		Targets:    []Target{}, Slots: []sim.Slot{}, Ways: []Way{},
@@ -384,8 +387,16 @@ func viewDeck(e sim.DeckEntry) DeckCard {
 func itemsOf(pile []sim.Card) []Item {
 	return list(pile, func(item sim.Card) Item {
 		card := item.Kind()
-		return Item{ID: item.ID, Name: card.Name, Text: card.Text, Noise: card.Noise, Weight: card.Weight}
+		return Item{ID: item.ID, Name: card.Name, Text: card.Text, Uses: usesOf(item), Weight: card.Weight}
 	})
+}
+
+// usesOf is only for items that started with several, because the rest say nothing.
+func usesOf(item sim.Card) int {
+	if item.Kind().Charges == 0 {
+		return 0
+	}
+	return item.UsesLeft()
 }
 
 func names(pile []sim.Card) []string {

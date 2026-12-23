@@ -1,0 +1,25 @@
+{"note": "An item with several uses loses one each time. It goes to your discard pile until the last, so you can draw it again. What's left is still there in the next fight."}
+{"run": {"seed": 1, "health": 20, "pack": ["healing_flask"], "deck": ["slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 12, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 12, "step": 1}], [{"id": "skeleton", "at": "a1", "step": 1}]]}}
+{"rummage": true}
+{"take": "healing_flask"}
+{"end": true}
+{"play": "healing_flask", "expect": {"discard": ["healing_flask"], "graveyard": [], "said": ["Uses left: 2", "heal 5"]}}
+{"play": "slash"}
+{"play": "slash", "expect": {"run": {"between": true, "pack": ["healing_flask"]}}}
+{"reload": true}
+{"next": true}
+{"rummage": true}
+{"take": "healing_flask"}
+{"end": true}
+{"play": "healing_flask", "expect": {"said": ["Uses left: 1"]}}
+{"play": "slash"}
+{"play": "slash"}
+{"next": true}
+{"rummage": true}
+{"take": "healing_flask"}
+{"end": true}
+{"play": "healing_flask", "expect": {"graveyard": ["healing_flask"], "said": ["You use the Healing flask.", "heal 5"]}}
+{"play": "slash"}
+{"play": "slash"}
+{"end": true}
+{"play": "slash", "expect": {"run": {"outcome": "won", "pack": []}}}

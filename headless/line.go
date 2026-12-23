@@ -26,7 +26,7 @@ type Line struct {
 	Clear    sim.CardID    `json:"clear,omitempty"`
 	Discard  []sim.CardID  `json:"discard,omitempty"` // the cards given up to clear one
 	End      bool          `json:"end,omitempty"`
-	Take     sim.CardID    `json:"take,omitempty"` // from the satchel, the ground, or the idol between fights
+	Take     sim.CardID    `json:"take,omitempty"` // one you found by rummaging, something on the ground, or the idol between fights
 	Belt     sim.CardID    `json:"belt,omitempty"`
 	Drop     sim.CardID    `json:"drop,omitempty"`
 	Rummage  bool          `json:"rummage,omitempty"`
@@ -38,7 +38,7 @@ type Line struct {
 	Next     bool          `json:"next,omitempty"`      // go to the next fight
 	Learn    sim.CardID    `json:"learn,omitempty"`     // a technique you're offered
 	Replace  sim.CardID    `json:"replace,omitempty"`   // the card it takes the place of
-	Refuse   bool          `json:"refuse,omitempty"`    // every technique you're offered
+	Refuse   bool          `json:"refuse,omitempty"`    // every technique you're offered, or everything you found by rummaging
 	Wear     string        `json:"wear,omitempty"`      // gear that's lying here, instead of what you have
 	Go       sim.Direction `json:"go,omitempty"`        // one step, such as "ne"
 	Bash     sim.Direction `json:"bash,omitempty"`      // the locked door that way
@@ -147,6 +147,8 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 		return sim.Command{Kind: sim.Learn, Item: l.Learn, Replace: l.Replace}, nil
 	case l.Wear != "":
 		return sim.Command{Kind: sim.Wear, Gear: l.Wear}, nil
+	case l.Refuse && f.OnShow > 0:
+		return sim.Command{Kind: sim.TakeNothing}, nil
 	case l.Refuse:
 		return sim.Command{Kind: sim.Refuse}, nil
 	case l.Rest:
@@ -170,7 +172,10 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 	case l.Drop != "":
 		return sim.Command{Kind: sim.DropItem, Item: l.Drop}, nil
 	case l.Take != "":
-		found, err := find("satchel", f.Satchel, l.Take)
+		if f.OnShow == 0 {
+			return sim.Command{}, errors.New("you have to rummage before you can take anything")
+		}
+		found, err := find("choice", f.Found(), l.Take)
 		if err != nil {
 			return sim.Command{}, err
 		}
@@ -249,7 +254,7 @@ func Record(f *sim.Fight, c sim.Command) Line {
 		return Line{Learn: c.Item, Replace: c.Replace}
 	case sim.Wear:
 		return Line{Wear: c.Gear}
-	case sim.Refuse:
+	case sim.Refuse, sim.TakeNothing:
 		return Line{Refuse: true}
 	case sim.Rest:
 		return Line{Rest: true}
@@ -268,7 +273,7 @@ func Record(f *sim.Fight, c sim.Command) Line {
 		}
 		return l
 	case sim.TakeItem:
-		return Line{Take: f.Satchel[c.Index].ID}
+		return Line{Take: f.Found()[c.Index].ID}
 	case sim.Rummage:
 		return Line{Rummage: true}
 	case sim.DropItem:

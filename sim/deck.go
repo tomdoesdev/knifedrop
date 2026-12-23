@@ -27,7 +27,7 @@ func (r *Run) Deck() []DeckEntry {
 		}
 	} else {
 		cleared = slices.DeleteFunc(slices.Clone(f.Graveyard), func(c Card) bool { return c.Kind().Item() })
-		for _, card := range slices.Concat(f.Hand, f.Draw, f.Discard, cleared) {
+		for _, card := range slices.Concat(f.Hand, f.Aside, f.Draw, f.Discard, cleared) {
 			if !slices.Contains(gear, card) {
 				others = append(others, card)
 			}

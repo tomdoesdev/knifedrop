@@ -21,7 +21,7 @@ type Setup struct {
 	Auras    map[sim.AuraID]int `json:"auras,omitempty"`    // yours, with their stacks
 
 	// Set a hand to choose exactly what you hold and draw, instead of a deck.
-	// The satchel then keeps the order it's listed in, too.
+	// Your pack then keeps the order it's listed in, too, until you rummage in it.
 	Hand []sim.CardID `json:"hand,omitempty"`
 	Draw []sim.CardID `json:"draw,omitempty"` // the first one listed is drawn first
 }
@@ -45,8 +45,8 @@ type Bringing struct {
 	Adventurer sim.AdventurerID `json:"adventurer,omitempty"`
 	Health     int              `json:"health,omitempty"`
 	Attention  int              `json:"attention,omitempty"`
-	Deck       []sim.CardID     `json:"deck,omitempty"`    // cards that aren't on any gear, shuffled using the seed
-	Satchel    []sim.CardID     `json:"satchel,omitempty"` // every combat item in your pack
+	Deck       []sim.CardID     `json:"deck,omitempty"` // cards that aren't on any gear, shuffled using the seed
+	Pack       []sim.CardID     `json:"pack,omitempty"` // every combat item, apart from the belt
 	Belt       []sim.CardID     `json:"belt,omitempty"`
 	Baggage    []sim.CardID     `json:"baggage,omitempty"` // rations and treasure
 }
@@ -58,8 +58,8 @@ func (b Bringing) setup() (sim.Setup, error) {
 	}
 	return sim.Setup{
 		Adventurer: b.Adventurer, Health: b.Health, Attention: b.Attention,
-		Deck: b.Deck, Satchel: b.Satchel, Belt: b.Belt, Baggage: b.Baggage,
-	}, known(b.Deck, b.Satchel, b.Belt, b.Baggage)
+		Deck: b.Deck, Pack: b.Pack, Belt: b.Belt, Baggage: b.Baggage,
+	}, known(b.Deck, b.Pack, b.Belt, b.Baggage)
 }
 
 // setHealth starts you at full health, unless you asked for less.
@@ -147,11 +147,10 @@ func StartFight(s Setup) (*sim.Fight, error) {
 		}
 	}
 	if s.Hand != nil {
-		deck, items := slices.Concat(f.Hand, f.Draw), slices.Concat(f.Satchel, f.Bag)
-		shown := len(f.Satchel)
+		deck, items := slices.Concat(f.Hand, f.Draw), f.Bag
 		f.Hand, f.Draw = pick(&deck, s.Hand), pick(&deck, s.Draw)
 		slices.Reverse(f.Draw) // the simulation draws from the end
-		f.Satchel, f.Bag = pick(&items, s.Satchel[:shown]), pick(&items, s.Satchel[shown:])
+		f.Bag = pick(&items, s.Pack)
 	}
 	f.Rethink() // because so much has changed since they chose
 	return f, nil

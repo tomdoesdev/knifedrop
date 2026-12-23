@@ -10,16 +10,16 @@ The item is the real thing. Cards are what it lets you do. One item can matter i
 
 | Item | Exploring | In combat |
 |---|---|---|
-| Rope with grappling hook | Cross a chasm | Comes from the satchel as a card: drag a back-row enemy to the front |
+| Rope with grappling hook | Cross a chasm | You find it by rummaging, as a card: drag a back-row enemy to the front |
 | Flaming torch (offhand) [Idea] | Something useful, with a downside. See "Offhand items" below | When equipped, adds flaming attacks that can ignite enemies |
 | Ration | Eaten when you rest | Puts [Well Rested](dungeon.md#rations-direction) cards in your deck |
-| Potion of Major Restoration | Not decided | On your belt: drink it instantly. In your pack: it can turn up in the satchel |
+| Potion of Major Restoration | Not decided | On your belt: drink it instantly. In your pack: it can turn up when you rummage |
 | Lockpicks [Idea] | Open locked doors | Not used in combat |
 | Golden idol [Idea] | Valuable, but heavy | Its weight blocks some of your exertion bar, unless you drop it |
 
 ## Combat deck [Direction]
 
-A simple, Slay the Spire-style deck. **Your equipped gear decides which cards are in it, and it always has 12.** Better gear gives you better cards, not more of them. Items from the satchel are added on top, for that fight only.
+A simple, Slay the Spire-style deck. **Your equipped gear decides which cards are in it, and it always has 12.** Better gear gives you better cards, not more of them. Items you find by rummaging are added on top, for that fight only.
 
 ### Gear slots [Direction]
 
@@ -32,13 +32,13 @@ There are a few big slots instead of lots of small ones, so finding a new item r
 | Armour | 3 | Blocking. Heavy armour can add negative cards |
 | Charm | 2 | Unusual cards that change your plan |
 | Belt | 0 | How many belt items you can carry |
-| Backpack | 0 | Your comfortable load, and how many items the satchel shows |
+| Backpack | 0 | Your comfortable load, and how many items you find when you rummage |
 
 - **Two-handed weapons** fill the weapon and offhand slots, and give 7 cards.
 - **Empty card slots add weak cards,** such as Punch or Flinch. Otherwise, taking gear off would give you a smaller, more reliable deck.
 - **Gear can include negative cards.** Low-quality gear has more of them, so finding better gear is a way of cleaning up your deck. See "Negative cards" below.
 - **Better backpacks raise your comfortable load,** so you can carry more before fights get harder. An item's own weight never changes.
-- **Backpacks are a trade-off.** A big one could carry more but show fewer items in the satchel, while a small, tidy one does the opposite.
+- **Backpacks are a trade-off.** A big one could carry more but show fewer items when you rummage, while a small, tidy one does the opposite.
 
 The card counts are starting points. "Draw odds" below shows what they mean in play.
 
@@ -59,7 +59,7 @@ A weapon's costs and noise give it its feel.
 
 Every item that gives cards has:
 
-1. **A signature card.** It can't be replaced, and it's the card you get if you take the item from the satchel. It should be the one the item can't do without, such as a sword's only attack on a whole row.
+1. **A signature card.** It can't be replaced, and it's the card you get if you find the item by rummaging. It should be the one the item can't do without, such as a sword's only attack on a whole row.
 2. **Its other cards,** which can include negative ones.
 3. **A card from your class,** if it's a weapon or an offhand. It takes the place of a plain one, so the same item is different for each [class](adventurers.md#classes-direction).
 4. **Room for up to two [techniques](#techniques-direction).** Without a limit, you could replace everything, and a hammer would stop feeling like a hammer.
@@ -68,7 +68,7 @@ Every item that gives cards has:
 
 1. **Swap gear.** This replaces a whole group of cards.
 2. **Learn [techniques](#techniques-direction),** which replace cards on what you're holding.
-3. **Take items from the satchel.** These cards only last for the fight.
+3. **Rummage for items.** These cards only last for the fight.
 
 You can only swap gear when you rest, but you can equip something new when you first find it. Otherwise, you'd explore with one offhand item and switch to another before every fight.
 
@@ -144,13 +144,13 @@ Where each card goes:
 | Gear card, such as Cleave, played or not | Discard | Back in your deck |
 | Negative card from gear, dealt with | Graveyard | Back in your deck |
 | Negative card from an enemy | Wherever the card says | Gone for good |
-| Potion from the satchel, not played | Discard | The potion is still in your inventory |
-| Potion from the satchel, played | Graveyard | That use of the potion is gone for good |
-| Grappling hook from the satchel, played or not | Discard | The hook is still in your inventory |
+| Potion you rummaged for, not played | Discard | The potion is still in your inventory |
+| Potion you rummaged for, played | Graveyard, or discard if it has uses left | That use of the potion is gone for good |
+| Grappling hook you rummaged for, played or not | Discard | The hook is still in your inventory |
 
 ## Draw odds
 
-You draw 5 cards from 12 each turn. These are exact odds for a fresh hand, before satchel items or enemy cards are added.
+You draw 5 cards from 12 each turn. These are exact odds for a fresh hand, before items or enemy cards are added.
 
 **What each card count means**
 

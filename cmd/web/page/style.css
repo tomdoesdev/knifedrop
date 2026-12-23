@@ -93,18 +93,21 @@ button.square:disabled { opacity: 1; }
 #controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; grid-column: 1 / -1; }
 #slots { display: contents; }
 #piles { grid-column: 2; grid-row: 2; color: var(--dim); display: grid; gap: 4px; align-content: end; text-align: right; }
-#exertion { display: flex; align-items: center; gap: 8px; min-width: 350px; } #exertion > :last-child { flex: 1; }
-.bar { display: inline-flex; gap: 3px; }
+#exertion { display: flex; align-items: center; gap: 8px; flex: 1 0 100%; min-height: 26px; } /* a row to itself, so its message never moves the buttons */
+.bar { display: inline-flex; gap: 3px; position: relative; }
 .pip { width: 15px; height: 16px; border: 1px solid var(--line); }
 .pip.full { background: var(--gold); border-color: var(--gold); }
 .pip.blocked { background: repeating-linear-gradient(45deg, var(--dim) 0 3px, transparent 3px 6px); }
-.pip.preview { background: #7d7234; border-color: var(--gold); }
-.pip.passing { opacity: .45; } /* you'd have this back by next turn */
-.pip.over { background: var(--red); border-color: var(--red); }
+.pip.cost { border: 2px solid var(--gold); }
+.pip.over { border-color: var(--red); }
+.marker { border: 5px solid transparent; border-top: 0; border-bottom: 7px solid var(--bright); } /* where the bar would start next turn */
+.bar .marker { position: absolute; top: 18px; left: calc(var(--at) * 18px - 6.5px); transition: left .15s; }
+.marker.still { display: inline-block; margin-right: 5px; }
+.key { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; align-items: center; justify-items: center; margin: 0 0 8px; } .key > :nth-child(even) { justify-self: start; }
 #hand { display: flex; gap: 8px; min-height: 134px; overflow-x: auto; padding-top: 6px; }
-.card { flex: 0 1 158px; min-width: 100px; text-align: left; padding: 7px 9px; display: flex; flex-direction: column; gap: 4px; line-height: 1.3; transition: translate .1s; }
+.card { flex: 0 1 158px; min-width: 86px; text-align: left; padding: 7px 9px; display: flex; flex-direction: column; gap: 4px; line-height: 1.3; transition: translate .1s; }
 .card:hover:not(:disabled), .card.selected { translate: 0 -5px; }
-.card .top { display: flex; justify-content: space-between; gap: 6px; color: var(--bright); }
+.card .top { flex-wrap: wrap; display: flex; justify-content: space-between; gap: 6px; color: var(--bright); }
 .card .cost { color: var(--gold); }
 .card .foot { margin-top: auto; font-size: 11px; display: flex; justify-content: space-between; align-items: end; }
 .card.item { border-color: #35626b; } .card.item .cost { color: var(--blue); }
@@ -141,4 +144,3 @@ td { padding: 2px 12px 2px 0; vertical-align: top; } td kbd:first-child { margin
 @media (prefers-reduced-motion: reduce) { .hit, .shake { animation-duration: .01s; } .card, .meter i { transition: none; } }
 
 /* you could take it, but not use it this turn */
-.late { opacity: .55; }

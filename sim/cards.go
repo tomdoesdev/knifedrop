@@ -9,7 +9,12 @@ type Card struct {
 	ID   CardID `json:"id"`
 	Num  int    `json:"num"`            // no two in a run are the same
 	Slot Slot   `json:"slot,omitempty"` // the gear it's on. Items and negative cards have none
+
+	Spent int `json:"spent,omitempty"` // how many times an item has been used, for good
 }
+
+// UsesLeft is how many more times you could use an item before it's gone.
+func (c Card) UsesLeft() int { return max(1, c.Kind().Charges) - c.Spent }
 
 func (c Card) Kind() CardKind { return c.ID.Kind() }
 
@@ -54,8 +59,8 @@ type CardKind struct {
 
 	// Only items have these.
 	Weight    int
-	Noise     int          // attention it costs to take from the satchel
-	Reusable  bool         // goes to the discard pile, not the graveyard
+	Reusable  bool         // never runs out
+	Charges   int          // how many uses it has, if it's more than one
 	AppliesTo []Slot       // gear it can be applied to
 	GearBonus int          // extra damage for that gear's attacks
 	onBlock   func(*Fight) // happens whenever that gear's cards block

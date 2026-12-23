@@ -66,15 +66,23 @@ func TestPlayingOverHTTP(t *testing.T) {
 	if again.Seed != 42 || again.Round != 1 || again.File == first.File {
 		t.Errorf("want the same fight in a new file, got seed %d, round %d, %s", again.Seed, again.Round, again.File)
 	}
-	if len(again.Satchel) != 5 || len(again.Belt) != 3 || again.Attention != 3 {
+	if len(again.Pack) != 8 || len(again.Belt) != 3 || again.Attention != 3 {
 		t.Fatalf("unexpected items: %+v", again)
 	}
-	request("POST", "/command", `{"belt":"fireball"}`, http.StatusOK) // the only enemy is the obvious target
-	took := request("POST", "/command", fmt.Sprintf(`{"take":%q}`, again.Satchel[0].ID), http.StatusOK)
-	if len(took.Satchel) != 4 || took.Quick || took.Enemies[0].Health != 13 {
-		t.Errorf("want an item taken and the scroll used: %+v", took)
+	used := request("POST", "/command", `{"belt":"fireball"}`, http.StatusOK) // the only enemy is the obvious target
+	if used.Quick || used.Enemies[0].Health != 13 {
+		t.Errorf("want the scroll used: %+v", used)
 	}
 	request("POST", "/command", `{"rummage":true}`, http.StatusUnprocessableEntity)
+	request("POST", "/command", `{"end":true}`, http.StatusOK)
+	found := request("POST", "/command", `{"rummage":true}`, http.StatusOK)
+	if len(found.Rummaged) != 3 || len(found.Pack) != 5 {
+		t.Fatalf("want three items to choose from: %+v", found)
+	}
+	took := request("POST", "/command", fmt.Sprintf(`{"take":%q}`, found.Rummaged[0].ID), http.StatusOK)
+	if len(took.Rummaged) != 0 || len(took.Pack) != 7 || len(took.Aside) != 1 || took.Aside[0] != found.Rummaged[0] {
+		t.Errorf("want it ready for next turn: %+v", took)
+	}
 	request("POST", "/fight", `{"fight":99,"adventurer":"pip","weapon":"hammer","offhand":"torch"}`, http.StatusUnprocessableEntity)
 	request("POST", "/fight", `{"fight":1,"adventurer":"pip","weapon":"spoon","offhand":"torch"}`, http.StatusUnprocessableEntity)
 	chosen := request("POST", "/fight", `{"fight":5,"adventurer":"pip","weapon":"hammer","offhand":"torch"}`, http.StatusOK)
@@ -127,7 +135,8 @@ func TestGoingBackToYourRun(t *testing.T) {
 	}
 
 	// So does a crash, which stops everything else.
-	s.session.Run.Fight.Satchel[0].ID = "nonsense"
+	s.session.Do(sim.Command{Kind: sim.Rummage})
+	s.session.Run.Fight.Bag[0].ID = "nonsense" // looking this up panics, after it's left your pack
 	s.session.Do(sim.Command{Kind: sim.TakeItem})
 	if v := post("/command", `{"end":true}`, 500); v["canContinue"] != true || !strings.Contains(v["error"].(string), "broke") {
 		t.Fatalf("after a crash, it says %v", v)

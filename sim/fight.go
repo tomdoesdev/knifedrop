@@ -45,19 +45,21 @@ type Fight struct {
 	breath   int  // what you'll recover at the start of your next turn
 
 	AbilityUsed bool
-	Nimble      bool // the next item you take is silent
+	Nimble      bool // the next item you take by rummaging is silent
 
 	QuickUsed bool
-	Rummages  int // this turn
+	Taken     int // by rummaging this fight, because each is louder than the last
 
-	Satchel []Card          // the items on show
-	Bag     []Card          // the ones that aren't, with the next one first
+	Bag     []Card          // the items you could find by rummaging, with the next one first
+	OnShow  int             // how many of them you're choosing from now, from the front
+	Passed  int             // how many, from the back, you've turned down since it was last shuffled
 	Dropped []Card          // yours again if you win
 	Applied map[Slot]CardID // items applied to your gear
 	onBelt  []Card          // what was on your belt as the fight began
 	packed  []Card          // and what was in your baggage
 
 	Hand      []Card
+	Aside     []Card // joins your hand next turn, without taking up a draw
 	Draw      []Card // the top is the end of the slice
 	Discard   []Card
 	Graveyard []Card
@@ -79,9 +81,10 @@ type Fight struct {
 type CommandKind int
 
 const (
-	PlayCard  CommandKind = iota
-	ClearCard             // deal with a negative card by discarding others
-	TakeItem              // from the satchel, into your hand
+	PlayCard    CommandKind = iota
+	ClearCard               // deal with a negative card by discarding others
+	TakeItem                // one that you found by rummaging
+	TakeNothing             // that you found by rummaging
 	UseBelt
 	Rummage
 	DropItem
@@ -111,7 +114,7 @@ const (
 
 type Command struct {
 	Kind    CommandKind
-	Index   int       // which card in your hand, or item in the satchel or belt
+	Index   int       // which card in your hand, item on your belt, or item you found
 	Target  Square    // where it's aimed, if the card needs a target
 	Discard []int     // which cards in your hand you give up to clear a card
 	On      Slot      // which gear to apply an item to
@@ -143,7 +146,7 @@ type Setup struct {
 	Attention  int
 	Gear       []GearKind
 	Deck       []CardID // cards that aren't on any gear
-	Satchel    []CardID // every combat item in your pack
+	Pack       []CardID // every combat item, apart from the belt
 	Belt       []CardID
 	Baggage    []CardID
 	Lasting    []Lasting
@@ -187,14 +190,14 @@ func startFight(seed uint64, you *Person, enemies []Enemy) (*Fight, []Event) {
 // giveBack returns what you still have after winning. Only used consumables are
 // gone, so anything you drew or dropped goes back where it was.
 func (f *Fight) giveBack() {
-	for _, card := range slices.Concat(f.Satchel, f.Bag, f.Hand, f.Draw, f.Discard, f.Dropped) {
+	for _, card := range slices.Concat(f.Bag, f.Hand, f.Aside, f.Draw, f.Discard, f.Dropped) {
 		switch {
 		case card.Kind().Lasts:
 			f.Added = append(f.Added, card)
 		case !card.Kind().Item():
-		case slices.Contains(f.onBelt, card):
+		case indexOfSame(f.onBelt, card) >= 0:
 			f.Belt = append(f.Belt, card)
-		case slices.Contains(f.packed, card):
+		case indexOfSame(f.packed, card) >= 0:
 			f.Baggage = append(f.Baggage, card)
 		default:
 			f.Pack = append(f.Pack, card)
@@ -220,6 +223,8 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 		f.clear(c)
 	case TakeItem:
 		f.take(c)
+	case TakeNothing:
+		f.takeNothing()
 	case UseBelt:
 		f.useItem(takeOut(&f.Belt, c.Index), c)
 	case Rummage:
@@ -239,6 +244,9 @@ func (f *Fight) Check(c Command) error {
 	if f.Outcome != Ongoing {
 		return ErrFightOver
 	}
+	if f.OnShow > 0 && c.Kind != TakeItem && c.Kind != TakeNothing {
+		return ErrChoosing
+	}
 	switch c.Kind {
 	case PlayCard:
 		return f.canPlay(c)
@@ -246,6 +254,11 @@ func (f *Fight) Check(c Command) error {
 		return f.canClear(c)
 	case TakeItem:
 		return f.canTake(c)
+	case TakeNothing:
+		if f.OnShow == 0 {
+			return ErrNoItem
+		}
+		return nil
 	case UseBelt:
 		if !within(f.Belt, c.Index) {
 			return ErrNoItem
@@ -268,7 +281,7 @@ func (f *Fight) Check(c Command) error {
 func (f *Fight) startTurn() {
 	f.Round++
 	f.Block = 0
-	f.QuickUsed, f.Rummages = false, 0
+	f.QuickUsed = false
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
 	if f.Round > longFight {
 		f.makeNoise(1)
@@ -277,11 +290,11 @@ func (f *Fight) startTurn() {
 	if f.Outcome != Ongoing {
 		return
 	}
-	f.fillSatchel()
 	if f.Winded {
 		over := max(0, f.Exertion-BarSize)
 		f.Exertion = max(windedBar, f.Blocked) + over
 		f.enemiesChoose()
+		f.pickUpAside()
 		return // you draw nothing
 	}
 	if f.Round > 1 {
@@ -295,6 +308,7 @@ func (f *Fight) startTurn() {
 		}
 	}
 	f.draw(max(minDraw, handSize-stuck))
+	f.pickUpAside()
 }
 
 // Recovery is how much exertion you'd get back if your turn ended now. Every

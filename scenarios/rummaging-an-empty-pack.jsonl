@@ -1,0 +1,6 @@
+{"note": "What you've found is out of your pack for the rest of the fight, so you can't fish for the same thing twice."}
+{"setup": {"seed": 1, "pack": ["knife"], "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}]}}
+{"rummage": true, "expect": {"rummaged": ["knife"]}}
+{"take": "knife", "expect": {"pack": []}}
+{"end": true}
+{"rummage": true, "fails": "nothing left in your pack", "expect": {"quick": true, "attention": 2}}

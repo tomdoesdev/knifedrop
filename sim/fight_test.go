@@ -17,13 +17,16 @@ func TestRandomFights(t *testing.T) {
 		n := int(seed)
 		gear := Outfit(Weapons()[n%2], Offhands()[n/2%2])
 		setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Gear: gear,
-			Satchel: StartingSatchel, Belt: Adventurers()[0].Belt, Baggage: append([]CardID{Idol}, StartingRations...)}
+			Pack: append(slices.Clone(StartingPack), "healing_flask"), Belt: Adventurers()[0].Belt, Baggage: append([]CardID{Idol}, StartingRations...)}
 		enemies := Encounters()[n/4%len(Encounters())].Enemies
 		a, _ := NewFight(seed, setup, enemies)
 		b, _ := NewFight(seed, setup, enemies)
 		everything := func(f *Fight) []Card {
-			all := slices.Concat(f.Hand, f.Draw, f.Discard, f.Graveyard, f.Satchel, f.Bag, f.Belt, f.Baggage, f.Dropped)
+			all := slices.Concat(f.Hand, f.Aside, f.Draw, f.Discard, f.Graveyard, f.Bag, f.Belt, f.Baggage, f.Dropped)
 			slices.SortFunc(all, func(a, b Card) int { return a.Num - b.Num })
+			for i := range all {
+				all[i].Spent = 0 // using something doesn't make it something else
+			}
 			return all
 		}
 		want := everything(a)
@@ -48,6 +51,9 @@ func TestRandomFights(t *testing.T) {
 			if a.using.ID != "" || a.bonus != 0 || a.source != (source{}) || a.cause != "" {
 				t.Fatalf("seed %d: %v is still happening: +%d, from %+v, %q", seed, a.using, a.bonus, a.source, a.cause)
 			}
+			if a.Passed < 0 || a.Passed > len(a.Bag) {
+				t.Fatalf("seed %d: turned down %d of the %d items in the bag", seed, a.Passed, len(a.Bag))
+			}
 			// Every enemy stands on the grid, on a square of its own.
 			taken := map[Square]bool{}
 			for _, e := range a.Enemies {
@@ -56,7 +62,7 @@ func TestRandomFights(t *testing.T) {
 				}
 				taken[e.At] = true
 			}
-			if a.Exertion < a.Blocked || a.Blocked < 0 || a.Health > a.MaxHealth() || len(a.Satchel) > satchelSize {
+			if a.Exertion < a.Blocked || a.Blocked < 0 || a.Health > a.MaxHealth() || a.OnShow > rummageFinds {
 				t.Fatalf("seed %d: impossible numbers: %+v", seed, a)
 			}
 			// Cards never vanish, multiply, or turn into each other.
@@ -171,7 +177,7 @@ func TestNextBar(t *testing.T) {
 		choose := rand.New(rand.NewPCG(seed, 1))
 		n := int(seed)
 		f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth,
-			Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Satchel: StartingSatchel, Baggage: StartingRations}, Encounters()[n%8].Enemies)
+			Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Pack: StartingPack, Baggage: StartingRations}, Encounters()[n%8].Enemies)
 		for range 200 {
 			if f.Outcome != Ongoing {
 				break

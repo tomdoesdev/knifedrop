@@ -44,7 +44,7 @@ item {
 -- Applied to gear. The game calls on_block whenever that gear's cards block.
 local healing = 1
 item {
-  id = "bandage", name = "Bandage", attention = 1, applies_to = { "offhand", "armour" },
+  id = "bandage", name = "Bandage", applies_to = { "offhand", "armour" },
   text = "apply to your shield or armour: its block cards also heal " .. healing,
   on_block = function(game) game:heal(healing) end,
 }
@@ -64,9 +64,9 @@ item {
 | `choose` | Cards | Lets you choose one of at least two things: `{ find = 2, clear = 1, heal = 8 }`. `find` is cards from your draw pile, and `clear` is Strains. Its text is written for you |
 | `stuck` | Negative cards | Stays in your hand when your turn ends |
 | `no_breath` | Negative cards | While you hold it, leaving cards unplayed recovers nothing |
-| `attention` | Items | What it costs to take from the satchel |
+| `charges` | Items | How many uses it has, if it's more than one |
 | `weight` | Items | 1 if left out |
-| `reusable` | Items | Goes to the discard pile, not the graveyard |
+| `reusable` | Items | Never runs out |
 | `baggage` | Items | Can't be used in a fight, such as a ration. Needs `text`, unless it has `while_carried` or `rested` |
 | `rested` | Baggage | How many Well Rested cards you get for eating it |
 | `while_carried` | Items | Gives you an [aura](#while-you-carry-it) for as long as you have it |
@@ -112,7 +112,7 @@ class {
 
 ### What a script can do
 
-`game:damage(target, n)`, `game:damage_row(target, n)`, `game:push(target)`, `game:drag(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, `game:mend(who, n)`, `game:add_card(id)`, and `game:quiet_next_item()`, which is Pip's ability. `mend` heals anyone, up to their usual health. `add_card` puts a negative card in your discard pile until the fight ends. `who` is `target` or `game.you`, and `n` is 1 if left out for `grant` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/scripts_game.go`.
+`game:damage(target, n)`, `game:damage_row(target, n)`, `game:push(target)`, `game:drag(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, `game:mend(who, n)`, `game:add_card(id)`, and `game:quiet_next_rummage()`, which is Pip's ability. `mend` heals anyone, up to their usual health. `add_card` puts a negative card in your discard pile until the fight ends. `who` is `target` or `game.you`, and `n` is 1 if left out for `grant` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/scripts_game.go`.
 
 ## Adventurers
 

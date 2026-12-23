@@ -9,5 +9,5 @@
 {"toward": {"x": 4, "y": 1}}
 {"toward": {"x": 4, "y": 1}}
 {"toward": {"x": 4, "y": 1}}
-{"take": "potion", "expect": {"run": {"satchel": ["potion"], "ground": [], "attention": 3}}}
+{"take": "potion", "expect": {"run": {"pack": ["potion"], "ground": [], "attention": 3}}}
 {"take": "potion", "fails": "isn't here"}

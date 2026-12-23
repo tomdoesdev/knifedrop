@@ -53,7 +53,7 @@ func practise(who sim.AdventurerID, card sim.CardID) float64 {
 		{{ID: "skeleton", At: sim.Square{}}, {ID: "skeleton", At: sim.Square{Col: 1}}, {ID: "archer", At: sim.Square{Row: 1}}},
 		{{ID: "cutthroat", At: sim.Square{}}, {ID: "ghoul", At: sim.Square{Col: 1}}, {ID: "drummer", At: sim.Square{Row: 1}}},
 	}
-	b, total := New(Style{NoSatchel: true}, 1), 0.0
+	b, total := New(Style{NoRummage: true}, 1), 0.0
 	for seed := range uint64(practiceShuffles) {
 		for _, enemies := range fights {
 			f, err := headless.StartFight(headless.Setup{Seed: seed, Enemies: enemies, Bringing: headless.Bringing{

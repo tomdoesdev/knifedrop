@@ -8,7 +8,7 @@ import (
 // Clearing a card only offers giving up one or two others, which is enough for
 // every negative card so far.
 func (f *Fight) Legal() []Command {
-	all := []Command{{Kind: EndTurn}, {Kind: Rummage}, {Kind: UseAbility}}
+	all := []Command{{Kind: EndTurn}, {Kind: Rummage}, {Kind: TakeNothing}, {Kind: UseAbility}}
 	aimed := func(item Card, c Command) {
 		switch card := item.Kind(); {
 		case card.Targeted:
@@ -49,7 +49,7 @@ func (f *Fight) Legal() []Command {
 	for i, id := range f.Belt {
 		aimed(id, Command{Kind: UseBelt, Index: i})
 	}
-	for i := range f.Satchel {
+	for i := range f.OnShow {
 		all = append(all, Command{Kind: TakeItem, Index: i})
 	}
 	for _, pile := range f.carried() {

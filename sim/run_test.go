@@ -11,7 +11,7 @@ import (
 func weakRun(n int) RunSetup {
 	who := Adventurers()[n%len(Adventurers())]
 	s := RunSetup{
-		Adventurer: who.ID, Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Satchel: StartingSatchel,
+		Adventurer: who.ID, Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Pack: StartingPack,
 		Belt: who.Belt, Baggage: append(slices.Clone(StartingRations), "luxurious_ration"), IdolAfter: 2, Health: StartingHealth, Attention: n % 60, Added: slices.Repeat([]CardID{Strain}, n%ExhaustedAt),
 	}
 	for _, e := range Encounters() {
@@ -31,7 +31,7 @@ func TestRandomRuns(t *testing.T) {
 		setup := weakRun(int(seed))
 		a, _ := NewRun(seed, setup)
 		b, _ := NewRun(seed, setup)
-		carried := len(setup.Satchel) + len(setup.Belt) + len(setup.Baggage)
+		carried := len(setup.Pack) + len(setup.Belt) + len(setup.Baggage)
 		for range 5000 {
 			if a.Outcome != Ongoing {
 				break

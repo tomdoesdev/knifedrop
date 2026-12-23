@@ -2,7 +2,7 @@
 
 *Part of the [Knifedrop design](../DESIGN.md). This is the first playable version of [combat](combat.md), and a small dungeon to fight in. The design documents say what we want. This one says exactly what the prototype does.*
 
-**Goal:** play a run of fights and find out whether exertion, the satchel, quick actions, and building a deck are fun together.
+**Goal:** play a run of fights and find out whether exertion, Rummage, quick actions, and building a deck are fun together.
 
 Everything here is a prototype choice, not a design decision. If a rule feels wrong when you play it, change it.
 
@@ -13,7 +13,7 @@ Everything here is a prototype choice, not a design decision. If a rule feels wr
 | Eight fights in a row, with rests between them, or [a dungeon with three floors](#the-test-dungeon) | Bosses, chests, chasms, the lantern bearer, events, fighting the Keeper, the town |
 | Two adventurers with a class each, three weapons, three offhands, techniques, and finding gear | Growth, retiring, risen adventurers, spare gear |
 | Exertion, Strain, Exhaustion, and Well Rested | Fleeing, enemies surprising you, hidden plans |
-| The satchel, belt, item cards, Rummage, and dropping | Rearranging the belt, items with several charges |
+| Rummage, the belt, item cards, items with several uses, and dropping | Rearranging the belt |
 | Oil and bandages applied to gear | Sound |
 | Attention, and what it brings | Events and bells |
 | Saving around fights, and after every step in the dungeon | Saving during a fight |
@@ -83,15 +83,15 @@ The client sends a **command**. The simulation checks it, applies it, and return
 **Start of your turn**
 
 1. Block goes to 0.
-2. Gaps in the satchel row are filled.
-3. If you overexerted last turn without killing anyone, this is a **winded turn**. The bar becomes 5, or your blocked pips if there are more, plus whatever you went over 10 by. You draw nothing.
-4. Otherwise, the bar goes down by your adventurer's recovery, plus 1 for each card from your gear that you left unplayed last turn. It never goes below your blocked pips. Skip this in the first round.
-5. Draw 5 cards, minus one for each Fumble in your hand, but always at least 2. If the draw pile runs out, shuffle the discard pile into it.
+2. If you overexerted last turn without killing anyone, this is a **winded turn**. The bar becomes 5, or your blocked pips if there are more, plus whatever you went over 10 by. You draw nothing.
+3. Otherwise, the bar goes down by your adventurer's recovery, plus 1 for each card from your gear that you left unplayed last turn. It never goes below your blocked pips. Skip this in the first round.
+4. Draw 5 cards, minus one for each Fumble in your hand, but always at least 2. If the draw pile runs out, shuffle the discard pile into it.
+5. Anything you took by rummaging last turn joins your hand, even on a winded turn. It never lowers how many you draw.
 
 **Your turn**
 
-- **Normal turn:** play cards, take items, and clear negative cards as often as you like, plus one quick action.
-- **Winded turn:** one quick action, then end your turn. You can't take items.
+- **Normal turn:** play cards and clear negative cards as often as you like, plus one quick action.
+- **Winded turn:** one quick action, then end your turn. That can be an item you took last turn, or another Rummage.
 
 **End of your turn:** discard your hand, except Fumbles.
 
@@ -118,20 +118,19 @@ The client sends a **command**. The simulation checks it, applies it, and return
 - If you move an enemy to a row its attack can't be used from, the attack is cancelled and its plan becomes "move". It hasn't used the attack up, so it comes once the enemy is back in place.
 - **An enemy at the very back can't be pushed further.** Only the card's damage counts.
 
-### The satchel and quick actions
+### Rummage and quick actions
 
-- Combat items are shuffled at the start of a fight, and five are shown.
-- Taking one adds its attention and puts it straight in your hand. You can take several in a turn, but only use one.
 - **One quick action a turn:** use an item card, use a belt item, use your active ability, Rummage, or drop something.
-- Rummage puts the row on the bottom and shows five more, for 2 attention. If Rummage was your quick action, you can do it again that turn for 4, then 6, and so on.
+- **Rummage** shows the next three combat items from your pack, or all of them if there are fewer. You have to take one, or nothing, before you do anything else. What you take is set aside until your next turn, and the rest are shuffled. If you take nothing, those three go to the back, in the same order. You can't rummage in an empty pack.
+- Taking an item adds 2 attention, then 4, 7, 11, and so on, going up by one more each time. It starts from 2 again in the next fight. Taking nothing adds none, and doesn't make the next one louder. Pip's ability makes the next item you take silent, but it still counts.
 - Item cards cost no exertion, whoever is in the way. If you don't use one, it's discarded with the rest of your hand, and can be drawn again.
-- Used consumables are gone. Everything else goes back in your pack after the fight.
+- Using an item spends one of its uses, and most only have one. After its last use, it's gone. Until then, it goes to your discard pile, or stays on your belt if that's where it was. What's left goes back where it came from after the fight. The Grappling Hook never runs out.
 - Items applied to gear last until the fight ends. Each piece of gear holds one, and a new one replaces it. A bandage needs gear with block cards, so it can't go on Pip's torch. It can go on Marta's, because Beacon blocks.
 - **Losing an action** to Flash Powder uses it up for good. If the enemy was only going to move, its attack is still to come.
 
 ### Weight
 
-- Add up your satchel items, belt items, rations, and idol. For every 2 over your comfortable load, rounded up, one pip is blocked, up to seven. Each pip after that shuffles a Strain into your deck as the fight starts.
+- Add up the combat items in your pack, belt items, rations, and idol. For every 2 over your comfortable load, rounded up, one pip is blocked, up to seven. Each pip after that shuffles a Strain into your deck as the fight starts.
 - If you use or drop something mid-fight, work it out again. The bar goes down by the number of pips you free.
 - Dropped items come back if you win.
 
@@ -162,9 +161,9 @@ You start with 50 health, a comfortable load of 16, and 3 rations.
 | | Recovery | Passive | Active ability, once per fight | Belt |
 |---|---|---|---|---|
 | **Marta** | 1 | Attacks do 1 more damage for every 4 full pips, counted before paying for the card | Lower your exertion by 4 | Potion, Scroll of Fireball, Flash Powder |
-| **Pip** | 2 | Five belt slots instead of three | The next item you take adds no attention | Marta's three, plus a Potion and a Throwing Knife |
+| **Pip** | 2 | Five belt slots instead of three | The next item you take by rummaging is silent | Marta's three, plus a Potion and a Throwing Knife |
 
-Marta's blocked pips count as full, so a heavy load makes her hit harder. Pip's ability uses the quick action, so it's really for an item you'll take on a later turn.
+Marta's blocked pips count as full, so a heavy load makes her hit harder. Pip's ability uses the quick action, so it's for a Rummage on a later turn. The more you've taken already, the more it saves.
 
 ### Classes and techniques
 
@@ -200,17 +199,19 @@ Pick one weapon and one offhand. Everyone wears the same armour and charm. Your 
 
 Everything weighs 1, except the idol, which weighs 10. That's heavier than the example in [Items](items.md), because at 5 you could carry it for free by the time you found it.
 
-| Item | Attention | Effect |
-|---|---|---|
-| Potion (two of them) | 1 | Heal 12 |
-| Oil | 1 | Apply to your weapon: its attacks do 2 more damage |
-| Bandage | 1 | Apply to your shield or armour: each of its block cards also heals 1 |
-| Waterskin | 1 | Lower your exertion by 4 |
-| Throwing Knife | 0 | 6 damage to any enemy, ignoring anyone in the way |
-| Grappling Hook (reusable) | 0 | Drag an enemy to the front |
-| Bomb | 3 | 9 damage to a row |
+| Item | Effect |
+|---|---|
+| Potion (two of them) | Heal 12 |
+| Oil | Apply to your weapon: its attacks do 2 more damage |
+| Bandage | Apply to your shield or armour: each of its block cards also heals 1 |
+| Waterskin | Lower your exertion by 4 |
+| Throwing Knife | 6 damage to any enemy, ignoring anyone in the way |
+| Grappling Hook (reusable) | Drag an enemy to the front |
+| Bomb | 9 damage to a row |
 
 **Belt only:** Scroll of Fireball does 5 damage to a row and immolates everyone it hits: 2 damage a turn for 3 turns, and each screams for 1 attention. Flash Powder blinds one enemy, so it loses its next action. Belt items add no attention themselves.
+
+**Only in the dungeon:** a Healing flask heals 5, and has three uses.
 
 ### Enemies
 
@@ -306,45 +307,48 @@ Three floors, drawn from the seed, so every run is a new place. It's what you ge
 
 `mise run bot` plays every build with the same 60 seeds, in seven styles, and prints a report. This is how often it cleared all eight fights, give or take 13% for each build:
 
-| Build | Normal | No satchel | Never overexerts | Often overexerts | Takes the idol | No techniques | Random techniques |
+| Build | Normal | Never rummages | Never overexerts | Often overexerts | Takes the idol | No techniques | Random techniques |
 |---|---|---|---|---|---|---|---|
-| Marta, rusty sword, shield | 80% | 8% | 0% | 5% | 78% | 48% | 82% |
-| Marta, rusty sword, torch | 82% | 2% | 0% | 20% | 85% | 60% | 80% |
-| Marta, hammer, shield | 97% | 33% | 0% | 17% | 90% | 78% | 95% |
-| Marta, hammer, torch | 97% | 7% | 3% | 32% | 95% | 87% | 92% |
-| Pip, rusty sword, shield | 32% | 0% | 0% | 0% | 37% | 22% | 32% |
-| Pip, rusty sword, torch | 57% | 0% | 0% | 5% | 55% | 15% | 30% |
-| Pip, hammer, shield | 88% | 13% | 0% | 7% | 90% | 45% | 65% |
-| Pip, hammer, torch | 78% | 3% | 3% | 17% | 95% | 43% | 65% |
-| **All** | **76%** | **8%** | **1%** | **13%** | **78%** | **50%** | **68%** |
+| Marta, rusty sword, shield | 43% | 8% | 0% | 2% | 37% | 20% | 35% |
+| Marta, rusty sword, torch | 15% | 2% | 0% | 0% | 25% | 12% | 27% |
+| Marta, hammer, shield | 60% | 33% | 0% | 0% | 72% | 45% | 65% |
+| Marta, hammer, torch | 55% | 7% | 0% | 3% | 60% | 35% | 42% |
+| Pip, rusty sword, shield | 27% | 0% | 0% | 0% | 20% | 5% | 10% |
+| Pip, rusty sword, torch | 22% | 0% | 0% | 0% | 23% | 0% | 3% |
+| Pip, hammer, shield | 68% | 13% | 0% | 2% | 55% | 25% | 42% |
+| Pip, hammer, torch | 70% | 3% | 0% | 0% | 42% | 2% | 30% |
+| **All** | **45%** | **8%** | **0%** | **1%** | **42%** | **18%** | **32%** |
 
-`mise run bot -- -techniques` compares the techniques. Each is learned before the run, with no others, so luck with the offers can't matter. Give or take 10%:
+`mise run bot -- -techniques` compares the techniques. Each is learned before the run, with no others, so luck with the offers can't matter. Give or take 9%:
 
 | Gear | Nothing learned | With one technique |
 |---|---|---|
-| Marta, rusty sword | 54% | Riposte 61%, Judgement 75%, Hold the line 74% |
-| Marta, hammer | 82% | Quake 98%, Sunder 90%, Counterweight 93% |
-| Marta, shield | 63% | Wall 72%, Shove 85%, Rally 73% |
-| Marta, torch | 73% | Ward light 80%, Dazzle 82%, Purge 88% |
-| Pip, rusty sword | 18% | Blood price 26%, Wither 28%, Siphon 37% |
-| Pip, hammer | 45% | Grave blow 72%, Blood smash 60%, Marrow 70% |
-| Pip, shield | 33% | Pact 41%, Life tap 42%, Dark shell 39% |
-| Pip, torch | 30% | Immolate 43%, Soul fire 42%, Ember drain 43% |
+| Marta, rusty sword | 16% | Riposte 8%, Judgement 33%, Hold the line 15% |
+| Marta, hammer | 40% | Quake 61%, Sunder 42%, Counterweight 63% |
+| Marta, shield | 32% | Wall 38%, Shove 46%, Rally 33% |
+| Marta, torch | 23% | Ward light 20%, Dazzle 48%, Purge 33% |
+| Pip, rusty sword | 2% | Blood price 8%, Wither 2%, Siphon 15% |
+| Pip, hammer | 13% | Grave blow 34%, Blood smash 23%, Marrow 46% |
+| Pip, shield | 15% | Pact 16%, Life tap 14%, Dark shell 16% |
+| Pip, torch | 1% | Immolate 9%, Soul fire 9%, Ember drain 12% |
 
 **What it suggests**
 
-- **Techniques matter, and so does which you pick.** Choosing well wins 76% of runs, choosing at random 68%, and refusing them all 50%.
-- **Every technique did better than learning nothing,** by 6 to 27 points. The smallest gains, such as Dark shell and Riposte, are within the margin of error.
-- **A row attack on a hammer is the best thing to learn,** because a hammer has none of its own. Quake wins nearly every run for Marta.
-- **When you overexert is nearly everything.** Never doing it wins 1% of runs, and doing it at every chance wins 13%.
-- **The satchel may matter too much.** Without it, the bot wins 8%.
-- **The idol isn't a burden yet.** Carrying it from fight two wins as often as leaving it. Greed is meant to have a price, so this needs another look.
-- **The last fight does nearly all the killing.** Most of the other seven are only there to wear you down.
-- **Marta is still stronger than Pip, and the hammer than the rusty sword.** The gap is widest for Pip with the sword. The rusty sword is meant to be bad, but perhaps not that bad.
+- **Techniques matter, and so does which you pick.** Choosing well wins 45% of runs, choosing at random 32%, and refusing them all 18%.
+- **Seven techniques clearly help:** Quake, Counterweight, Judgement, Dazzle, and Shove for Marta, and Marrow and Grave blow for Pip. Marrow helps most, taking the hammer from 13% to 46%.
+- **Some don't seem to help at all.** None of Pip's shield techniques make a difference, and nor do Wither, Sunder, or Ward light. Riposte may even be worse than nothing. The rest are too close to call.
+- **When you overexert is nearly everything.** Never doing it wins no runs, and nor does doing it at every chance.
+- **You need to rummage.** Never doing it wins 8%, against 45%. The bot rummages on 38% of its turns, and takes about one item a fight.
+- **What you find being an extra card is what made it work.** When it went on top of the draw pile, and took the place of a gear card, the bot won 21%.
+- **Being choosy pays off.** In a test of 960 runs each, give or take 3%, a bot that turned down 39% of its Rummages won 44%, and one that turned down 17% won 37%.
+- **Working through the pack makes Rummage reliable, not stronger.** Shuffling after every Rummage instead, the choosy bot also won 44%. But it had to turn down 49% of them, and rummaged on 43% of its turns.
+- **The idol isn't a burden yet.** Carrying it from fight two wins about as often as leaving it. Greed is meant to have a price, so this needs another look.
+- **The last two fights do most of the killing.** The first four hardly ever do. They're there to wear you down.
+- **The hammer is far stronger than the rusty sword,** for both of them. The rusty sword is meant to be bad, but perhaps not that bad. Marta and Pip are now about even.
 - **How often you rest matters on a longer run.** In an older test of ten easier fights, give or take 3%, resting whenever it had 2 Strain won 89% of runs. Resting off every one won 84%, because the noise caught it in 7% of them. At 4 attention a rest instead of 3, that fell to 62%.
 - **Well Rested is worth having.** In the same test, rations that did nothing but let you rest won 81%, and ones that gave 2 cards won 89%. Giving 3 or 5 won no more than 2.
 
-**How far to trust it:** the bot adds up damage perfectly and never gets bored or greedy, so people will win less often. Trust the gaps between builds more than the win rates. It plans one turn at a time, so it's poor at saving things for later, hardly ever rummages, and can't tell us what's fun.
+**How far to trust it:** the bot adds up damage perfectly and never gets bored or greedy, so people will win less often. Trust the gaps between builds more than the win rates. It plans one turn at a time, so it's poor at saving things for later. It rates a Rummage by how much the item would help at the start of the next turn, plus a fixed amount for looking further if there's more to see. And it can't tell us what's fun.
 
 **Testing a change:** run it, change a number, run it again, and compare. Builds the change doesn't touch should stay exactly the same.
 
@@ -380,9 +384,9 @@ Write down answers after each session. These matter more than the win rate.
 
 1. Did exertion make you stop and think, or did you just play everything? Did you ever hold back to catch your breath?
 2. Did you ever overexert on purpose? Was it worth it?
-3. How often did you take an item? Did the attention put you off?
+3. How often did you rummage? Did the attention put you off, was the item still useful a turn later, and how often did you take nothing?
 4. Did you use your quick action most turns? Which use won most often?
-5. Did you ever draw two item cards at once, and did it feel bad?
+5. Did you ever have two item cards in your hand at once, and did it feel bad to use only one?
 6. Did oil or a bandage change how you played the rest of a fight?
 7. Did Marta and Pip feel different with the same gear? Did you ever learn something because it fit your deck, and not because it was strong?
 8. Did you take the idol? Did you regret it? And did you ever leave a better weapon behind, because of what you'd taught yours?
@@ -393,6 +397,6 @@ Write down answers after each session. These matter more than the win rate.
 
 **What would make us rethink the design**
 
-- Players win most fights without touching the satchel.
+- Players win most fights without rummaging.
 - Overexerting is always right, or never right.
 - Every turn plays out the same way, whatever the enemies are planning.

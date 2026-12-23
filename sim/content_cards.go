@@ -72,7 +72,10 @@ func (c Choices) Describe(w Way) string {
 }
 
 func (in *interpreter) readItem(d *definition) CardKind {
-	c := CardKind{Name: d.text("name"), Weight: 1, Noise: d.number("attention", 0), Reusable: d.flag("reusable")}
+	c := CardKind{Name: d.text("name"), Weight: 1, Reusable: d.flag("reusable"), Charges: d.number("charges", 2)}
+	if c.Charges > 0 && (c.Reusable || d.flag("baggage")) {
+		d.fail("charges are for items you use up in a fight")
+	}
 	if d.has("weight") {
 		c.Weight = d.number("weight", 1)
 	}
@@ -293,6 +296,7 @@ func (u use) describe(c CardKind) string {
 		text = append(text, u.aura.named(u.stacks))
 	}
 	say(c.Reusable, "reusable")
+	say(c.Charges > 0, "%d uses", c.Charges)
 	return strings.Join(text, ", ")
 }
 

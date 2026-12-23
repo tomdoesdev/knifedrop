@@ -14,7 +14,7 @@
 | Resting at a shrine | Resting anywhere else | |
 | | Opening chests, bashing down doors | |
 | | Taking a relic | |
-| | Taking items from the satchel, and rummaging | |
+| | Taking something by rummaging | |
 
 - **It comes from greed, not mistakes.** Being hurt, unlucky, or low on supplies never raises it. Otherwise, the game would kick you when you're already down.
 - **Nothing is hidden or random.** You always see your attention, and how much an action will add before you do it.
@@ -84,9 +84,7 @@ Attention goes from 0 to 100. A new level starts at 25, 50, and 75, and the hunt
 | A normal fight | +3 |
 | Each round after the fifth | +1 |
 | Play a loud card | +1 |
-| Take a small item from the satchel | 0 or +1 |
-| Take a powerful item from the satchel | +3 |
-| Rummage | +2, and more each time you repeat it in a turn |
+| Take something by rummaging | +2, then +4, +7, and +11 if you keep doing it in the same fight |
 | Open a chest | +4 |
 | Bash down a door | +5 |
 | Rest away from a shrine | +3 |
@@ -104,7 +102,7 @@ Attention goes from 0 to 100. A new level starts at 25, 50, and 75, and the hunt
 | Slow, but rarely overexerts | 8 | 0 | +11 | 33 |
 | Slow, and overexerts often | 8 | 5 | +26 | 78 |
 
-A fast attacker and a careful defender end up about the same, which is what we want. This is only arithmetic. It leaves out loud cards, the satchel, and lantern bearers, and hasn't been tested.
+A fast attacker and a careful defender end up about the same, which is what we want. This is only arithmetic. It leaves out loud cards, rummaging, and lantern bearers, and hasn't been tested.
 
 ## Open questions [Open]
 

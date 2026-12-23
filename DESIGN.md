@@ -45,7 +45,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 | [Combat](docs/combat.md) | Rows, turns, enemy plans, quick actions, exertion, Strain, and Exhaustion | Gear, items, attention |
 | [Auras](docs/auras.md) | Anything that's true about you or an enemy for a while, such as burning, or seeing through illusions: how it starts, ends, and reacts | Combat, gear, items, dungeon |
 | [Gear and your deck](docs/gear-and-deck.md) | Gear slots, weapon styles, techniques, finding gear, negative cards, offhand items, and draw odds | Combat, adventurers, dungeon |
-| [Items in your pack](docs/items.md) | Weight, the satchel, Rummage, the belt, and combining items with gear | Combat, attention |
+| [Items in your pack](docs/items.md) | Weight, Rummage, items with several uses, the belt, and combining items with gear | Combat, attention |
 | [Attention and the Keeper](docs/attention.md) | What's loud, attention levels, events, the hunt, and the final boss | Dungeon, combat, items |
 | [The dungeon](docs/dungeon.md) | Floors, bosses, shortcuts, moving around, resting, shrines, and the director | Attention |
 | [Treasure and relics](docs/treasure.md) | Valuables, relics, and who you give them to | Progression |
@@ -64,7 +64,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 - **Exertion:** playing cards tires you, and leaving them unplayed gets your breath back. Push too far and you get a **Strain** card, which stays in your deck until you hold back in a fight, or rest after it. Let them build up and they become **Exhaustion**, which lowers your maximum health and puts a bad card in your deck for the rest of the run.
 - **Resting:** each rest clears a Strain, but gets you noticed. Eat while you rest and you get **Well Rested** cards, which find the cards you need, clear a Strain, or heal you. Each works once.
 - **Auras:** anything that's true about someone for now, such as being on fire, or seeing through illusions because of a gem you carry. The rest of the game looks for the aura, never where it came from.
-- **Satchel:** a row of combat items from your pack. Taking one costs attention, and puts it straight in your hand.
+- **Rummage:** find three combat items in your pack, and take one, or take none and see the next three next time. What you take is an extra card in your hand next turn. It takes your quick action, and each item you take in a fight is louder than the last.
 - **Quick action:** one a turn, for using an item or ability, rummaging, or dropping something.
 - **Weight:** carrying too much blocks part of your exertion bar.
 - **Attention:** being loud or greedy gets you noticed. Higher levels mean better loot and more danger.

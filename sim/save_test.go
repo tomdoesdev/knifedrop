@@ -38,7 +38,7 @@ func stateOf(r *Run) string {
 		s += string(b)
 	}
 	if !r.Between() {
-		s += fmt.Sprintf(" %d %d %d %v %#v %#v %#v %#v", f.Round, f.Block, f.Exertion, f.Enemies, f.Hand, f.Draw, f.Satchel, f.Bag)
+		s += fmt.Sprintf(" %d %d %d %v %#v %#v %#v", f.Round, f.Block, f.Exertion, f.Enemies, f.Hand, f.Draw, f.Bag)
 	}
 	return s
 }
@@ -61,7 +61,7 @@ func saveAtEveryStep(t *testing.T, first, runs uint64, setUp func(int) RunSetup)
 	for seed := first; seed < first+runs; seed++ {
 		choose := rand.New(rand.NewPCG(seed, 3))
 		setup := setUp(int(seed))
-		setup.Satchel = append(setup.Satchel, "sight_draught")
+		setup.Pack = append(setup.Pack, "sight_draught", "healing_flask")
 		r, _ := NewRun(seed, setup)
 		var since []Command // what you've done since the fight began
 		for r.Outcome == Ongoing {
