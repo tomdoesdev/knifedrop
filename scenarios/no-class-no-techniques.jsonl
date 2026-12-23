@@ -1,0 +1,5 @@
+{"note": "Without a class, there's nothing to learn."}
+{"run": {"seed": 1, "gear": [{"id": "rusty_sword"}], "fights": [[{"id": "skeleton", "at": "a1", "health": 1}], [{"id": "skeleton", "at": "a1", "health": 1}], [{"id": "skeleton", "at": "a1", "health": 1}]]}}
+{"play": "slash", "at": "a1"}
+{"next": true}
+{"play": "slash", "at": "a1", "expect": {"run": {"offer": []}}}

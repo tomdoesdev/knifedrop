@@ -18,6 +18,8 @@ type Class struct {
 type skill struct {
 	gear string
 	card CardID // what it always gives them
+
+	techniques []CardID // what they can learn to do with it
 }
 
 // Kind looks a class up. Someone without one uses gear as it comes.
@@ -31,6 +33,9 @@ func (c Class) with(gear string) skill {
 	s, _ := find(c.skills, func(s skill) bool { return s.gear == gear })
 	return s
 }
+
+// Techniques are what a class can learn to do with a type of gear.
+func (c Class) Techniques(gear string) []CardID { return c.with(gear).techniques }
 
 // CardsFor is what gear puts in your deck, which depends on your class. One of
 // its plain cards makes way for one of yours.

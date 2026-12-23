@@ -116,6 +116,10 @@ func (e Event) String() string {
 		return fmt.Sprintf("Some of the Strain eases. You have %d left.", e.Amount)
 	case BecameExhausted:
 		return fmt.Sprintf("You're exhausted. Your Strain is gone, but for the rest of the run, you can't have more than %d health.", e.Amount)
+	case TechniquesOffered:
+		return "You've learned from that. There's a technique you could work on."
+	case TechniqueLearned:
+		return fmt.Sprintf("You learn %s, in place of %s.", e.Name, e.Text)
 	case Rested:
 		return "You stop to rest."
 	case IdolFound:

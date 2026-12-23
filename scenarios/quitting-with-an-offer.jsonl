@@ -1,0 +1,12 @@
+{"note": "Quitting keeps what you're offered, and what you've learned."}
+{"run": {"seed": 1, "adventurer": "marta", "gear": [{"id": "rusty_sword"}], "fights": [[{"id": "skeleton", "at": "a1", "health": 1}], [{"id": "skeleton", "at": "a1", "health": 1}], [{"id": "skeleton", "at": "a1", "health": 1}], [{"id": "skeleton", "at": "a1", "health": 1}], [{"id": "skeleton", "at": "a1", "health": 1}]]}}
+{"play": "slash", "at": "a1"}
+{"next": true}
+{"play": "slash", "at": "a1"}
+{"reload": true, "expect": {"run": {"offer": ["riposte", "judgement", "hold_the_line"]}}}
+{"learn": "riposte", "replace": "slash"}
+{"reload": true, "expect": {"run": {"offer": [], "gear": [{"id": "rusty_sword", "cards": ["riposte", "guarded_slash", "cleave", "fumble"]}]}}}
+{"next": true}
+{"play": "riposte"}
+{"next": true}
+{"play": "riposte", "expect": {"run": {"offer": ["judgement", "hold_the_line"]}}}

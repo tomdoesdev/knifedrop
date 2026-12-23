@@ -93,6 +93,8 @@ const (
 	Eat // something, while you rest
 	TakeIdol
 	NextFight
+	Learn  // one of the techniques you're offered
+	Refuse // all of them
 
 	// And these are for exploring a dungeon.
 	Step // or attack whoever's in the way
@@ -110,7 +112,8 @@ type Command struct {
 	Target  Square    // where it's aimed, if the card needs a target
 	Discard []int     // which cards in your hand you give up to clear a card
 	On      Slot      // which gear to apply an item to
-	Item    CardID    // what to drop, pick up, or eat
+	Item    CardID    // what to drop, pick up, eat, or learn
+	Replace CardID    // the card a technique takes the place of
 	Way     Way       // what to do with a card that gives you a choice
 	Find    []CardID  // which cards to find with it
 	Dir     Direction // where to step, or which door to bash

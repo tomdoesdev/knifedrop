@@ -26,7 +26,7 @@ func throughJSON(t *testing.T, s Save) Save {
 // stateOf is everything about a run you could see or that could matter later.
 func stateOf(r *Run) string {
 	f := r.Fight
-	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Added, r.Attention, r.IdolHere, r.NextAmbush(), r.Weight(), r.Made)
+	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Added, r.Attention, r.IdolHere, r.NextAmbush(), r.Weight(), r.Made, r.Worn, r.Offer, r.won)
 	for _, pile := range [][]Card{r.Pack, r.Belt, r.Baggage} {
 		s += fmt.Sprintf(" %#v", pile)
 	}
@@ -47,13 +47,18 @@ func stateOf(r *Run) string {
 // says: at the start of the fight, or wherever you were resting. From there,
 // the same choices have to lead to the same place.
 func TestSavingAtEveryStep(t *testing.T) {
-	t.Run("in a row", func(t *testing.T) { t.Parallel(); saveAtEveryStep(t, 120, weakRun) })
-	t.Run("in a dungeon", func(t *testing.T) { t.Parallel(); saveAtEveryStep(t, 60, weakDungeon) })
+	const each = 15 // seeds, in parts that can run at once
+	for part := range uint64(8) {
+		t.Run(fmt.Sprint("in a row ", part), func(t *testing.T) { t.Parallel(); saveAtEveryStep(t, part*each, each, weakRun) })
+	}
+	for part := range uint64(4) {
+		t.Run(fmt.Sprint("in a dungeon ", part), func(t *testing.T) { t.Parallel(); saveAtEveryStep(t, part*each, each, weakDungeon) })
+	}
 }
 
-func saveAtEveryStep(t *testing.T, runs uint64, setUp func(int) RunSetup) {
+func saveAtEveryStep(t *testing.T, first, runs uint64, setUp func(int) RunSetup) {
 	saved := map[bool]int{}
-	for seed := range runs {
+	for seed := first; seed < first+runs; seed++ {
 		choose := rand.New(rand.NewPCG(seed, 3))
 		setup := setUp(int(seed))
 		setup.Satchel = append(setup.Satchel, "sight_draught")
@@ -144,6 +149,7 @@ func TestSavesThatCannotWork(t *testing.T) {
 		"this save is version 99":             func(s *Save) { s.Version = 99 },
 		`needs a card called "spoon"`:         func(s *Save) { s.You.Pack[0].ID = "spoon" },
 		`needs a card called "ladle"`:         func(s *Save) { s.You.Added = []Card{{ID: "ladle"}} },
+		`needs a card called "whisk"`:         func(s *Save) { s.Offer = []CardID{"whisk"} },
 		`needs a card called "fork"`:          func(s *Save) { s.You.Worn[0].Cards[0].ID = "fork" },
 		`needs an adventurer called "bob"`:    func(s *Save) { s.You.Adventurer = "bob" },
 		`needs an enemy called "bat"`:         func(s *Save) { s.Fights[4][0].ID = "bat" },

@@ -45,6 +45,8 @@ type ExpectRun struct {
 	MaxHealth *int         `json:"max_health,omitempty"`
 	Strains   *int         `json:"strains,omitempty"`
 	Added     []sim.CardID `json:"added,omitempty"` // what's in your deck that isn't on your gear, between fights
+	Offer     []sim.CardID `json:"offer,omitempty"` // techniques you could learn
+	Gear      []GearSetup  `json:"gear,omitempty"`  // some of what you're wearing, and its cards
 	Attention *int         `json:"attention,omitempty"`
 	Ambush    *int         `json:"ambush,omitempty"` // extra enemies in the next fight
 	Idol      *bool        `json:"idol,omitempty"`   // whether you can take it now
@@ -175,6 +177,17 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	same(m, "run maximum health", r.MaxHealth(), want.MaxHealth)
 	same(m, "strains", r.Strains(), want.Strains)
 	m.pile("added", r.Added, want.Added)
+	if want.Offer != nil && !slices.Equal(slices.Sorted(slices.Values(r.Offer)), slices.Sorted(slices.Values(want.Offer))) {
+		m.add("offer", r.Offer, want.Offer)
+	}
+	for _, g := range want.Gear {
+		i := slices.IndexFunc(r.Worn, func(w sim.Gear) bool { return w.ID == g.ID })
+		if i < 0 {
+			m.add("gear", "no "+g.ID, "one")
+			continue
+		}
+		m.pile(g.ID, r.Worn[i].Cards, g.Cards)
+	}
 	same(m, "run attention", r.Attention, want.Attention)
 	same(m, "next ambush", r.NextAmbush(), want.Ambush)
 	same(m, "idol to take", r.IdolHere, want.Idol)

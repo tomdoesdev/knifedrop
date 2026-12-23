@@ -27,9 +27,10 @@ func TestContentMistakes(t *testing.T) {
 	}
 	for _, test := range []struct{ name, text, want string }{
 		{"a class that can't use a sword", sword + `class { id = "c", name = "C", text = "?" }`, `class "c": needs a skill for "sword"`},
-		{"a class with two ways to use a sword", class(`{ type = "sword", card = "y" }, { type = "sword", card = "x" }`), "two skills"},
-		{"a class with a missing card", class(`{ type = "sword", card = "z" }`), `no card called "z"`},
-		{"a class with an unknown type", class(`{ type = "spoon", card = "y" }`), `no gear of the type "spoon"`},
+		{"a class with two ways to use a sword", class(`{ type = "sword", card = "y", techniques = { "x" } }, { type = "sword", card = "x", techniques = { "x" } }`), "two skills"},
+		{"a class with a missing card", class(`{ type = "sword", card = "z", techniques = { "x" } }`), `no card called "z"`},
+		{"a class with a missing technique", class(`{ type = "sword", card = "y", techniques = { "z" } }`), `no card called "z"`},
+		{"a class with an unknown type", class(`{ type = "spoon", card = "y", techniques = { "x" } }`), `no gear of the type "spoon"`},
 		{"one type in two slots", sword + `gear { id = "h", name = "H", slot = "charm", type = "sword", signature = "y", makes_way = "y", cards = { "y" } }`, "goes in the weapon slot"},
 		{"a signature it doesn't have", `gear { id = "g", name = "G", slot = "weapon", type = "sword", signature = "z", makes_way = "x", cards = { "x" } }`, `"z" isn't one of its cards`},
 		{"a signature without a type", `gear { id = "g", name = "G", slot = "weapon", signature = "x", cards = { "x" } }`, "need a type"},

@@ -44,11 +44,11 @@ func TestPlanningChangesNothing(t *testing.T) {
 
 func TestStylesKeepTheirPromises(t *testing.T) {
 	builds := Builds()[:1]
-	results, err := PlayAll(builds, 12, 1)
+	results, err := PlayAll(builds, Styles, 12, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, _ := PlayAll(builds, 12, 1)
+	again, _ := PlayAll(builds, Styles, 12, 1)
 	if !reflect.DeepEqual(results, again) {
 		t.Error("the same seeds gave a different report")
 	}
@@ -74,8 +74,11 @@ func TestStylesKeepTheirPromises(t *testing.T) {
 	if ends != 12 || normal.Runs != 12 {
 		t.Errorf("%d endings for %d runs", ends, normal.Runs)
 	}
+	if normal.Learned == 0 || results[0][5].Learned != 0 {
+		t.Errorf("learned %d techniques playing normally, and %d refusing them all", normal.Learned, results[0][5].Learned)
+	}
 	var out strings.Builder
-	results.Print(&out, builds)
+	results.Print(&out, builds, Styles)
 	if !strings.Contains(out.String(), "RUNS CLEARED") {
 		t.Error("the report is empty")
 	}

@@ -42,6 +42,8 @@ type CardKind struct {
 	Lasts  bool // stays in your deck from fight to fight, until you use it up or clear it
 	Choose Choices
 
+	Technique bool // something you learn, and not what the gear came with
+
 	// Only negative cards have these.
 	NoBreath     bool // while you hold it, leaving cards unplayed recovers nothing
 	Stuck        bool // stays in your hand, and takes up a draw, until you clear it

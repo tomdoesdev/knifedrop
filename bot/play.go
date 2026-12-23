@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"runtime"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"sync"
 
@@ -14,6 +15,7 @@ import (
 // Tally adds up what happened over many runs.
 type Tally struct {
 	Runs, Won, Hunted int
+	Health            int // at the end, if you won
 	WonFights         int
 	Fights, Rounds    int
 	Attention         int // at the end
@@ -21,6 +23,7 @@ type Tally struct {
 	Exhaustion        int // at the end
 	Rests             int // with or without a ration
 	Rations           int // eaten
+	Learned           int // techniques
 	Taken             int // items from the satchel
 	Overexerted       int
 	Quick             [6]int // turns that used each quick action
@@ -30,6 +33,7 @@ type Tally struct {
 func (t *Tally) add(o Tally) {
 	t.Runs += o.Runs
 	t.Won += o.Won
+	t.Health += o.Health
 	t.Hunted += o.Hunted
 	t.WonFights += o.WonFights
 	t.Fights += o.Fights
@@ -39,6 +43,7 @@ func (t *Tally) add(o Tally) {
 	t.Rests += o.Rests
 	t.Exhaustion += o.Exhaustion
 	t.Rations += o.Rations
+	t.Learned += o.Learned
 	t.Taken += o.Taken
 	t.Overexerted += o.Overexerted
 	for i := range o.Quick {
@@ -95,6 +100,8 @@ func Play(setup headless.RunSetup, style Style) (Tally, error) {
 			quick = drop
 		case sim.TakeItem:
 			t.Taken++
+		case sim.Learn:
+			t.Learned++
 		case sim.Rest:
 			t.Rests++
 		case sim.Eat:
@@ -123,7 +130,7 @@ func Play(setup headless.RunSetup, style Style) (Tally, error) {
 	t.Attention, t.Strains, t.Exhaustion = r.Attention, r.Strains(), r.Exhaustion()
 	switch {
 	case r.Outcome == sim.Won:
-		t.Won = 1
+		t.Won, t.Health = 1, r.Health
 	case r.Attention >= sim.HuntAt:
 		t.Hunted = 1
 		fallthrough
@@ -137,6 +144,7 @@ func Play(setup headless.RunSetup, style Style) (Tally, error) {
 type Build struct {
 	Name   string
 	choice headless.Choice
+	knows  sim.CardID // a technique they've learned already
 }
 
 func Builds() []Build {
@@ -146,7 +154,7 @@ func Builds() []Build {
 			for _, o := range sim.Offhands() {
 				builds = append(builds, Build{
 					fmt.Sprintf("%s, %s, %s", a.Name, strings.ToLower(w.Name), strings.ToLower(o.Name)),
-					headless.Choice{Adventurer: a.ID, Weapon: w.ID, Offhand: o.ID},
+					headless.Choice{Adventurer: a.ID, Weapon: w.ID, Offhand: o.ID}, "",
 				})
 			}
 		}
@@ -154,18 +162,35 @@ func Builds() []Build {
 	return builds
 }
 
+// setup starts a run with what they know in place of a plain card.
+func (b Build) setup(seed uint64) (headless.RunSetup, error) {
+	s, err := b.choice.Setup(seed)
+	class := b.choice.Adventurer.Kind().Class.Kind()
+	for _, g := range s.Gear {
+		kind, _ := sim.FindGear(g.ID)
+		if !slices.Contains(class.Techniques(kind.Type), b.knows) {
+			continue
+		}
+		plain := slices.IndexFunc(g.Cards, func(id sim.CardID) bool {
+			return id != kind.Signature && !id.Kind().Negative() && slices.Contains(kind.Cards, id)
+		})
+		g.Cards[plain] = b.knows
+	}
+	return s, err
+}
+
 // Results has a tally for each build, then each style.
 type Results [][]Tally
 
 // PlayAll plays the same seeds with every build and style, so the differences
 // between them aren't down to luck with the shuffles.
-func PlayAll(builds []Build, runs int, seed uint64) (Results, error) {
+func PlayAll(builds []Build, styles []Style, runs int, seed uint64) (Results, error) {
 	// Planning makes lots of tiny, short-lived copies. Collecting them less often
 	// is several times faster, and still only takes a few hundred megabytes.
 	defer debug.SetGCPercent(debug.SetGCPercent(1500))
 	results := make(Results, len(builds))
 	for i := range results {
-		results[i] = make([]Tally, len(Styles))
+		results[i] = make([]Tally, len(styles))
 	}
 	var (
 		mu    sync.Mutex
@@ -180,10 +205,10 @@ func PlayAll(builds []Build, runs int, seed uint64) (Results, error) {
 	for range max(1, runtime.NumCPU()-1) { // leaving one for everything else
 		wg.Go(func() {
 			for j := range jobs {
-				setup, err := builds[j.build].choice.Setup(j.seed)
+				setup, err := builds[j.build].setup(j.seed)
 				var t Tally
 				if err == nil {
-					t, err = Play(setup, Styles[j.style])
+					t, err = Play(setup, styles[j.style])
 				}
 				mu.Lock()
 				results[j.build][j.style].add(t)
@@ -196,7 +221,7 @@ func PlayAll(builds []Build, runs int, seed uint64) (Results, error) {
 	}
 	for n := range runs {
 		for b := range builds {
-			for s := range Styles {
+			for s := range styles {
 				jobs <- job{b, s, seed + uint64(n)}
 			}
 		}

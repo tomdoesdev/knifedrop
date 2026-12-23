@@ -21,6 +21,8 @@ type Style struct {
 	NeverOverexerts bool
 	OftenOverexerts bool // fills the bar whenever it can
 	Idol            bool // takes the idol when it's offered
+	NoTechniques    bool // refuses to learn any
+	AnyTechnique    bool // learns one at random
 }
 
 var Styles = []Style{
@@ -29,6 +31,8 @@ var Styles = []Style{
 	{Name: "Never overexerts", NeverOverexerts: true},
 	{Name: "Often overexerts", OftenOverexerts: true},
 	{Name: "Takes the idol", Idol: true},
+	{Name: "No techniques", NoTechniques: true},
+	{Name: "Random techniques", AnyTechnique: true},
 }
 
 const beamWidth = 6 // how many half-finished turns to keep considering
@@ -82,6 +86,9 @@ func (b *Bot) camp(r *sim.Run) sim.Command {
 	if c, ok := try(sim.TakeIdol); ok && b.Style.Idol {
 		return c
 	}
+	if len(r.Offer) > 0 {
+		return b.learn(r)
+	}
 	last := r.Number == r.Fights()-1
 	hurt := r.Health*5 < r.MaxHealth()*4
 	strained := r.Strains() > 1
@@ -102,9 +109,17 @@ type node struct {
 	ended bool    // the last command won the fight, or overexerted
 }
 
-// planTurn is a beam search: it builds up a turn one command at a time, keeping
-// only the most promising few, and returns the best one it found.
 func (b *Bot) planTurn(f *sim.Fight, last bool) []step {
+	best := b.bestTurn(f, last)
+	if best.ended {
+		return best.plan
+	}
+	return append(best.plan, step{sim.Command{Kind: sim.EndTurn}, best.f.Hand})
+}
+
+// bestTurn is a beam search: it builds up a turn one command at a time, keeping
+// only the most promising few, and returns the best one it found.
+func (b *Bot) bestTurn(f *sim.Fight, last bool) node {
 	start := node{f: f.Imagine(b.rng.Uint64())}
 	start.score = b.endTurn(start.f, last)
 	best, beam := start, []node{start}
@@ -127,10 +142,7 @@ func (b *Bot) planTurn(f *sim.Fight, last bool) []step {
 			best = beam[0]
 		}
 	}
-	if best.ended {
-		return best.plan
-	}
-	return append(best.plan, step{sim.Command{Kind: sim.EndTurn}, best.f.Hand})
+	return best
 }
 
 // moves is everything worth doing next. Taking an item only pays off once it's

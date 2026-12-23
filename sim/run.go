@@ -39,10 +39,13 @@ type Run struct {
 	IdolHere bool // you can pick it up before the next fight
 	Ambush   int  // extra enemies in this fight. Beating each one earns a Potion
 
+	Offer []CardID // techniques you can learn one of, until the next fight
+
 	seed      uint64
 	fights    [][]Enemy
 	idolAfter int
 	answered  int // attention levels that have already sent someone
+	won       int // how many fights
 	events    []Event
 	before    *Save // how things stood just before this fight
 
@@ -137,6 +140,10 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		r.emit(Event{Kind: IdolTaken, Card: idol})
 	case NextFight:
 		r.beginFight(r.Number + 1)
+	case Learn:
+		r.learn(c)
+	case Refuse:
+		r.Offer = nil
 	case Step, BashDoor, PickUp, PutDown, Wait, Pray, UseStairs:
 		r.explore(c)
 	default:
@@ -178,6 +185,10 @@ func (r *Run) Check(c Command) error {
 		return ErrChooseWay
 	case (c.Kind == Rest || c.Kind == Eat) && r.Dungeon != nil && r.inDanger():
 		return ErrNotSafe
+	case c.Kind == Learn:
+		return r.canLearn(c)
+	case c.Kind == Refuse && len(r.Offer) == 0:
+		return ErrNoOffer
 	case c.Kind >= Step:
 		return r.checkExploring(c)
 	}
@@ -195,7 +206,16 @@ func (r *Run) Legal() []Command {
 			between = append(between, Command{Kind: Eat, Item: card.ID})
 		}
 	}
-	between = append(between, Command{Kind: TakeIdol}, Command{Kind: NextFight})
+	between = append(between, Command{Kind: TakeIdol}, Command{Kind: NextFight}, Command{Kind: Refuse})
+	for _, id := range r.Offer {
+		if g := r.GearFor(id); g != nil {
+			for i, card := range g.Cards {
+				if indexOf(g.Cards, card.ID) == i {
+					between = append(between, Command{Kind: Learn, Item: id, Replace: card.ID})
+				}
+			}
+		}
+	}
 	return slices.DeleteFunc(between, func(c Command) bool { return r.Check(c) != nil })
 }
 
@@ -247,7 +267,7 @@ func (r *Run) RestNoise() int {
 func (r *Run) beginFight(n int) {
 	r.before = r.snapshot()
 	r.Number = n
-	r.IdolHere = false
+	r.IdolHere, r.Offer = false, nil
 	r.emit(Event{Kind: FightStarted, Amount: r.Number, Text: r.floorName()})
 
 	enemies := slices.Clone(r.fights[r.Number-1])
@@ -312,6 +332,7 @@ func (r *Run) catchUp() {
 			r.IdolHere = true
 			r.emit(Event{Kind: IdolFound})
 		}
+		r.offerTechniques()
 		r.checkHunt()
 	}
 }

@@ -31,6 +31,9 @@ type Save struct {
 
 	IdolHere bool `json:"idol_here,omitempty"`
 	Answered int  `json:"answered"`
+	Won      int  `json:"won,omitempty"` // how many fights
+
+	Offer []CardID `json:"offer,omitempty"`
 
 	Fights    [][]savedEnemy `json:"fights"`
 	IdolAfter int            `json:"idol_after,omitempty"`
@@ -48,7 +51,7 @@ type savedEnemy struct {
 func (r *Run) snapshot() *Save {
 	s := &Save{
 		Version: saveVersion, Content: ContentVersion, Seed: r.seed, Fight: r.Number, You: *r.Person.clone(),
-		IdolHere: r.IdolHere, Answered: r.answered, IdolAfter: r.idolAfter, Dungeon: r.Dungeon.clone(),
+		IdolHere: r.IdolHere, Answered: r.answered, Won: r.won, Offer: slices.Clone(r.Offer), IdolAfter: r.idolAfter, Dungeon: r.Dungeon.clone(),
 	}
 	for _, fight := range r.fights {
 		var enemies []savedEnemy
@@ -89,7 +92,7 @@ func (s Save) Continue() (*Run, []Event, error) {
 	you := s.You.clone()
 	r := &Run{
 		Person: you, Number: s.Fight, Outcome: Ongoing, IdolHere: s.IdolHere,
-		seed: s.Seed, answered: s.Answered, idolAfter: s.IdolAfter,
+		seed: s.Seed, answered: s.Answered, won: s.Won, Offer: slices.Clone(s.Offer), idolAfter: s.IdolAfter,
 		Fight: noFight(you), Dungeon: s.Dungeon.clone(),
 	}
 	for _, fight := range s.Fights {
@@ -147,6 +150,11 @@ func (s Save) check() error {
 	for _, c := range cards {
 		if !c.ID.Known() {
 			return fmt.Errorf("this save needs a card called %q", c.ID)
+		}
+	}
+	for _, id := range s.Offer {
+		if !id.Known() {
+			return fmt.Errorf("this save needs a card called %q", id)
 		}
 	}
 	for _, l := range s.You.Lasting {

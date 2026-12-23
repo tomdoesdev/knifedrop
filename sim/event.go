@@ -36,14 +36,16 @@ const (
 	AbilityUsed                      // Text
 
 	// These come from a run, not a fight.
-	FightStarted    // Amount is its number. In a dungeon, Text is the floor
-	Ambushed        // Name, Target
-	ItemFound       // Name
-	StillStrained   // Amount is how many Strains you've come out of the fight with
-	StrainRested    // Amount is how many are left
-	Ate             // Name is the card it puts in your deck, and Amount is how many
-	CardFound       // Name
-	BecameExhausted // Amount is your new maximum health
+	FightStarted      // Amount is its number. In a dungeon, Text is the floor
+	Ambushed          // Name, Target
+	ItemFound         // Name
+	StillStrained     // Amount is how many Strains you've come out of the fight with
+	StrainRested      // Amount is how many are left
+	Ate               // Name is the card it puts in your deck, and Amount is how many
+	CardFound         // Name
+	BecameExhausted   // Amount is your new maximum health
+	TechniquesOffered // Amount is how many
+	TechniqueLearned  // Name, Text is the card it took the place of
 	Rested
 	IdolFound
 	IdolTaken

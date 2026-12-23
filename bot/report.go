@@ -9,9 +9,9 @@ import (
 )
 
 // Print writes the report.
-func (r Results) Print(out io.Writer, builds []Build) {
+func (r Results) Print(out io.Writer, builds []Build, styles []Style) {
 	runs := r[0][0].Runs
-	totals := make([]Tally, len(Styles))
+	totals := make([]Tally, len(styles))
 	for _, styles := range r {
 		for s, t := range styles {
 			totals[s].add(t)
@@ -29,7 +29,7 @@ func (r Results) Print(out io.Writer, builds []Build) {
 	}
 
 	var names []string
-	for _, s := range Styles {
+	for _, s := range styles {
 		names = append(names, s.Name)
 	}
 	// Half the width of a 95% range, for a win rate near the middle.
@@ -43,11 +43,11 @@ func (r Results) Print(out io.Writer, builds []Build) {
 			return cells
 		})
 	table("HOW IT WENT, playing normally", []string{"Rounds a fight", "Items taken a fight", "Overexerted a fight",
-		"Rests", "Rations eaten", "Attention at the end", "Strain at the end", "Exhaustion at the end"},
+		"Rests", "Rations eaten", "Techniques learned", "Attention at the end", "Strain at the end", "Exhaustion at the end"},
 		func(_ string, styles []Tally) []string {
 			t := styles[0]
 			return []string{each(t.Rounds, t.Fights), each(t.Taken, t.Fights), each(t.Overexerted, t.Fights),
-				each(t.Rests, t.Runs), each(t.Rations, t.Runs), each(t.Attention, t.Runs), each(t.Strains, t.Runs), each(t.Exhaustion, t.Runs)}
+				each(t.Rests, t.Runs), each(t.Rations, t.Runs), each(t.Learned, t.Runs), each(t.Attention, t.Runs), each(t.Strains, t.Runs), each(t.Exhaustion, t.Runs)}
 		})
 	table("QUICK ACTIONS, by share of turns, playing normally", quickNames,
 		func(_ string, styles []Tally) []string {

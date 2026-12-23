@@ -1,0 +1,8 @@
+{"note": "An offer lasts until your next fight."}
+{"run": {"seed": 1, "adventurer": "marta", "gear": [{"id": "rusty_sword"}], "fights": [[{"id": "skeleton", "at": "a1", "health": 1}], [{"id": "skeleton", "at": "a1", "health": 1}], [{"id": "skeleton", "at": "a1", "health": 1}], [{"id": "skeleton", "at": "a1", "health": 1}]]}}
+{"play": "slash", "at": "a1"}
+{"next": true}
+{"play": "slash", "at": "a1"}
+{"next": true, "expect": {"run": {"offer": []}}}
+{"play": "slash", "at": "a1", "expect": {"run": {"offer": []}}}
+{"learn": "riposte", "replace": "slash", "fails": "nothing to learn"}

@@ -146,8 +146,8 @@ func readClass(d *definition) Class {
 	c := Class{ID: ClassID(d.id), Name: d.text("name"), Text: d.text("text")}
 	d.need("text")
 	for _, s := range d.tables("skills", "skill") {
-		s.need("type", "card")
-		c.skills = append(c.skills, skill{gear: s.text("type"), card: CardID(s.text("card"))})
+		s.need("type", "card", "techniques")
+		c.skills = append(c.skills, skill{gear: s.text("type"), card: CardID(s.text("card")), techniques: ids[CardID](s.list("techniques"))})
 		s.finish()
 	}
 	return c
@@ -195,8 +195,15 @@ func (in *interpreter) checkGear() (string, error) {
 			if slices.ContainsFunc(c.skills[:i], func(o skill) bool { return o.gear == s.gear }) {
 				return what, fmt.Errorf("there are two skills for %q", s.gear)
 			}
-			if err := fit(s.card, slot); err != nil {
-				return what, err
+			for _, id := range append(slices.Clone(s.techniques), s.card) {
+				if err := fit(id, slot); err != nil {
+					return what, err
+				}
+			}
+			for _, id := range s.techniques {
+				card := in.cards[id]
+				card.Technique = true
+				in.cards[id] = card
 			}
 		}
 		for _, kind := range slices.Sorted(maps.Keys(slots)) {

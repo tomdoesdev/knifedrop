@@ -35,6 +35,9 @@ type Line struct {
 	Rest    bool          `json:"rest,omitempty"`
 	Eat     sim.CardID    `json:"eat,omitempty"`     // what to eat while you rest
 	Next    bool          `json:"next,omitempty"`    // go to the next fight
+	Learn   sim.CardID    `json:"learn,omitempty"`   // a technique you're offered
+	Replace sim.CardID    `json:"replace,omitempty"` // the card it takes the place of
+	Refuse  bool          `json:"refuse,omitempty"`  // every technique you're offered
 	Go      sim.Direction `json:"go,omitempty"`      // one step, such as "ne"
 	Bash    sim.Direction `json:"bash,omitempty"`    // the locked door that way
 	Toward  *sim.Point    `json:"toward,omitempty"`  // one step on the way to a tile, recorded as "go"
@@ -63,6 +66,9 @@ func parse(b []byte) (Line, error) {
 	if (l.At != nil || l.On != "") && l.Play == "" && l.Belt == "" {
 		return l, errors.New(`"at" and "on" only go with "play" and "belt"`)
 	}
+	if (l.Learn == "") != (l.Replace == "") {
+		return l, errors.New(`"learn" and "replace" go together`)
+	}
 	if l.Discard != nil && l.Clear == "" {
 		return l, errors.New(`"discard" only goes with "clear"`)
 	}
@@ -78,7 +84,7 @@ func (l Line) isCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
 	return count(l.Play != "", l.Clear != "", l.Take != "", l.Belt != "", l.Drop != "",
-		l.Rummage, l.Ability, l.End, l.Rest, l.Eat != "", l.Next, l.Go != "", l.Bash != "",
+		l.Rummage, l.Ability, l.End, l.Rest, l.Eat != "", l.Next, l.Learn != "", l.Refuse, l.Go != "", l.Bash != "",
 		l.Toward != nil, l.Explore, l.Wait, l.Pray, l.Stairs, l.Reload)
 }
 
@@ -95,7 +101,7 @@ func count(set ...bool) int {
 // Command finds what a line means right now. It doesn't check if it's allowed.
 func (l Line) Command(r *sim.Run) (sim.Command, error) {
 	f := r.Fight
-	if id := cmp.Or(l.Take, l.Drop, l.Eat); id != "" && !id.Known() {
+	if id := cmp.Or(l.Take, l.Drop, l.Eat, l.Learn); id != "" && !id.Known() {
 		return sim.Command{}, fmt.Errorf("there's nothing called %q", id)
 	}
 	exploring := r.Dungeon != nil && r.Between()
@@ -122,6 +128,10 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 		return sim.Command{Kind: sim.PutDown, Item: l.Drop}, nil
 	case l.Next:
 		return sim.Command{Kind: sim.NextFight}, nil
+	case l.Learn != "":
+		return sim.Command{Kind: sim.Learn, Item: l.Learn, Replace: l.Replace}, nil
+	case l.Refuse:
+		return sim.Command{Kind: sim.Refuse}, nil
 	case l.Rest:
 		return sim.Command{Kind: sim.Rest}, nil
 	case l.Eat != "":
@@ -218,6 +228,10 @@ func Record(f *sim.Fight, c sim.Command) Line {
 		return Line{Take: c.Item}
 	case sim.PutDown:
 		return Line{Drop: c.Item}
+	case sim.Learn:
+		return Line{Learn: c.Item, Replace: c.Replace}
+	case sim.Refuse:
+		return Line{Refuse: true}
 	case sim.Rest:
 		return Line{Rest: true}
 	case sim.Eat:
