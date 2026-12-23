@@ -7,7 +7,7 @@ import (
 )
 
 // saveVersion goes up whenever an old save would be read wrongly.
-const saveVersion = 2
+const saveVersion = 3
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
@@ -79,10 +79,10 @@ func (s Save) check() error {
 	if s.Version != saveVersion {
 		return fmt.Errorf("this save is version %d, but this game reads version %d", s.Version, saveVersion)
 	}
-	if err := s.checkDelve(); err != nil {
+	if err := s.checkYou(); err != nil {
 		return err
 	}
-	return s.checkYou()
+	return s.checkDelve()
 }
 
 func (s Save) checkYou() error {
@@ -93,7 +93,7 @@ func (s Save) checkYou() error {
 	if err := checkWorn(you.Worn); err != nil {
 		return err
 	}
-	cards := slices.Concat(you.Added, you.Pack, you.Belt, you.Baggage)
+	cards := slices.Concat(you.Added, you.Baggage)
 	for _, g := range you.Worn {
 		cards = append(cards, g.Cards...)
 	}
@@ -135,7 +135,7 @@ func (s Save) checkDelve() error {
 	if !ok {
 		return fmt.Errorf("this save needs a dungeon called %q", d.ID)
 	}
-	if d.Level < 1 || d.Level > len(plan.Levels) || len(d.Row) != Places || len(d.Grounds) != Places || len(d.Belt) != BeltSlots || d.At < -1 || d.At > Places {
+	if d.Level < 1 || d.Level > len(plan.Levels) || len(d.Row) != Places || len(d.Grounds) != Places || len(d.Belt) != s.You.Adventurer.BeltSlots() || d.At < -1 || d.At > Places {
 		return errors.New("this save has a broken row of cards")
 	}
 	if err := d.checkContents(); err != nil {

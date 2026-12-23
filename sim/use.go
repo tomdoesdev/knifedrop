@@ -48,7 +48,6 @@ func (u use) describe(c CardKind) string {
 	if u.stacks > 0 {
 		text = append(text, u.aura.named(u.stacks))
 	}
-	say(c.Reusable, "reusable")
 	say(c.Charges > 0, "%d uses", c.Charges)
 	return strings.Join(text, ", ")
 }

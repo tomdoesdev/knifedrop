@@ -113,8 +113,8 @@ func (d *Delve) newCard(id DelveCardID, level int) *DelveCard {
 	return &DelveCard{ID: id, Num: d.Made, Level: max(1, level)}
 }
 
-func newDelve(id string, threat int) *Delve {
-	return &Delve{ID: id, At: -1, Belt: make([]*DelveCard, BeltSlots), Seen: min(mostSeen, threat/ThreatLevel)}
+func newDelve(id string, threat, slots int) *Delve {
+	return &Delve{ID: id, At: -1, Belt: make([]*DelveCard, slots), Seen: min(mostSeen, threat/ThreatLevel)}
 }
 
 // enter starts at the top of the dungeon, or wherever you've been set down.
@@ -129,7 +129,7 @@ func (v *delver) enter(s DelveStart) {
 		d.Packed = append(d.Packed, d.newCard(id, 1))
 	}
 	shuffled(v.luck(), d.Packed)
-	for i, id := range plan.Belt {
+	for i, id := range v.Adventurer.Kind().Belt {
 		d.Belt[i] = d.newCard(id, 1)
 		d.Belt[i].Slot = i + 1
 	}
@@ -287,9 +287,9 @@ func (v *delver) endRound(unlocked bool) {
 	if unlocked {
 		row = row[:d.At]
 	}
-	v.gather(row)
-	held := d.Holding()
+	held := d.Holding() // before you pick up anything new
 	v.emit(Event{Kind: RoundOver, Amount: len(d.Hand)})
+	v.gather(row)
 	d.Row, d.Grounds, d.Pending = make([]*DelveCard, Places), make([]GroundID, Places), nil
 	v.addThreat(held)
 	for _, c := range d.Hand {

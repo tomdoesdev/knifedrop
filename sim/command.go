@@ -3,13 +3,9 @@ package sim
 type CommandKind int
 
 const (
-	PlayCard    CommandKind = iota
-	ClearCard               // deal with a negative card by discarding others
-	TakeItem                // one that you found by rummaging
-	TakeNothing             // that you found by rummaging
+	PlayCard  CommandKind = iota
+	ClearCard             // deal with a negative card by discarding others
 	UseBelt
-	Rummage
-	DropItem
 	UseAbility
 	EndTurn
 
@@ -33,11 +29,11 @@ const (
 
 type Command struct {
 	Kind    CommandKind
-	Index   int      // which card in your hand, item on your belt, or item you found
+	Index   int      // which card in your hand, or item on your belt
 	Target  Rank     // where it's aimed, if the card needs a target
 	Discard []int    // which cards in your hand you give up to clear a card
 	On      Slot     // which gear to apply an item to
-	Item    CardID   // what to drop, eat, or learn
+	Item    CardID   // what to eat or learn
 	Replace CardID   // the card a technique takes the place of
 	Way     Way      // what to do with a card that gives you a choice
 	Find    []CardID // which cards to find with it

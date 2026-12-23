@@ -39,6 +39,7 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 		Gold: d.levels("gold"), Items: d.levels("items"), Collars: d.levels("collars"), Matching: d.number("matching", 1),
 		Noisy: d.flag("noisy"), Raises: d.number("raises", 1), Enriches: d.number("enriches", 1), Spoils: d.number("spoils", 1),
 		On: d.list("on"), Lost: d.flag("lost"), Many: d.flag("many"), Skips: d.flag("skips"), Lures: d.flag("lures"), Quiets: d.flag("quiets"), Stacks: d.levels("stacks"),
+		InFight: ids[CardID](d.list("in_fight")),
 	}
 	d.need("kind")
 	if !slices.Contains(delveKinds, k.Kind) {
@@ -78,6 +79,10 @@ func (k DelveCardKind) checkContents(d *definition) {
 		d.fail("enemies needs a list for each of %d levels, or only one", TopLevel)
 	case (k.Kind == Tool) != (len(k.On) > 0):
 		d.fail("on is for tools, and they need it")
+	case len(k.InFight) > 1 && len(k.InFight) != TopLevel:
+		d.fail("in_fight needs an item for each of %d levels, or only one", TopLevel)
+	case k.Kind != Tool && len(k.InFight) > 0:
+		d.fail("in_fight is for tools, because nothing else goes on your belt")
 	case len(k.Merged) > MostMerged-1:
 		d.fail("only %d can be merged", MostMerged)
 	}
@@ -103,9 +108,9 @@ func (in *interpreter) readPair(d *definition) Pair {
 }
 
 func readDelve(d *definition) DelvePlan {
-	d.need("text", "keeper", "nasty", "pack", "belt", "finds", "levels")
+	d.need("text", "keeper", "nasty", "pack", "finds", "levels")
 	p := DelvePlan{ID: d.id, Name: d.text("name"), Text: d.text("text"), Keeper: DelveCardID(d.text("keeper")), Nasty: ids[DelveCardID](d.list("nasty")),
-		Pack: ids[DelveCardID](d.list("pack")), Belt: ids[DelveCardID](d.list("belt")), Finds: ids[CardID](d.list("finds"))}
+		Pack: ids[DelveCardID](d.list("pack")), Finds: ids[DelveCardID](d.list("finds"))}
 	for _, level := range d.tables("levels", "level") {
 		level.need("fixed", "fixtures", "deck")
 		p.Levels = append(p.Levels, DelveLevel{Fixed: level.number("fixed", 1), Fixtures: ids[DelveCardID](level.list("fixtures")), Deck: ids[DelveCardID](level.list("deck"))})
@@ -153,25 +158,22 @@ func (c content) checkDelveCard(k DelveCardKind) error {
 			return fmt.Errorf("there's no enemy called %q", e)
 		}
 	}
-	return nil
+	return c.haveItems(k.InFight)
 }
 
 func (c content) checkDelve(p DelvePlan) error {
-	if err := c.haveDelveCards(slices.Concat(p.Nasty, p.Pack, p.Belt, []DelveCardID{p.Keeper})...); err != nil {
+	if err := c.haveDelveCards(slices.Concat(p.Nasty, p.Pack, p.Finds, []DelveCardID{p.Keeper})...); err != nil {
 		return err
 	}
 	if c.delveCards[p.Keeper].Kind != KeeperCard {
 		return fmt.Errorf("%q isn't a keeper", p.Keeper)
-	}
-	if len(p.Belt) > BeltSlots || slices.ContainsFunc(p.Belt, func(id DelveCardID) bool { return c.delveCards[id].Kind != Tool }) {
-		return fmt.Errorf("a belt holds up to %d tools", BeltSlots)
 	}
 	for i, level := range p.Levels {
 		if err := c.haveDelveCards(slices.Concat(level.Deck, level.Fixtures)...); err != nil {
 			return fmt.Errorf("level %d: %w", i+1, err)
 		}
 	}
-	return c.haveItems(p.Finds)
+	return nil
 }
 
 // haveDelveCards says which card is missing, if any are. One that was left out

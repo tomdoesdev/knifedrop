@@ -57,12 +57,9 @@ func readChoices(d *definition, c *CardKind) {
 }
 
 func (in *interpreter) readItem(d *definition) CardKind {
-	c := CardKind{Name: d.text("name"), Weight: 1, Reusable: d.flag("reusable"), Charges: d.number("charges", 2)}
-	if c.Charges > 0 && (c.Reusable || d.flag("baggage")) {
+	c := CardKind{Name: d.text("name"), item: true, Charges: d.number("charges", 2)}
+	if c.Charges > 0 && d.flag("baggage") {
 		d.fail("charges are for items you use up in a fight")
-	}
-	if d.has("weight") {
-		c.Weight = d.number("weight", 1)
 	}
 	switch {
 	case d.flag("baggage"):

@@ -33,11 +33,10 @@ func (m *mismatches) said(events []sim.Event, want Expect) {
 
 // shown checks what the player knows, which is what every client draws.
 func (want ExpectRun) shown(m *mismatches, r *sim.Run) {
-	if want.Choices == nil && want.Weight == nil && want.Ending == "" && want.Hides == nil {
+	if want.Choices == nil && want.Ending == "" && want.Hides == nil {
 		return
 	}
 	v := player.Look(r)
-	same(m, "weight", v.Weight, want.Weight)
 	if !strings.Contains(v.Ending, want.Ending) {
 		m.add("ending", v.Ending, want.Ending)
 	}

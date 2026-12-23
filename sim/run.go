@@ -53,7 +53,7 @@ func NewRun(seed uint64, s RunSetup) (*Run, []Event) {
 	s.MaxHealth = cmp.Or(s.MaxHealth, StartingHealth)
 	r := &Run{Person: newPerson(s.Setup), Outcome: Ongoing, seed: seed}
 	r.Fight = noFight(r.Person)
-	r.Delve = newDelve(s.Delve.ID, s.Threat)
+	r.Delve = newDelve(s.Delve.ID, s.Threat, s.Adventurer.BeltSlots())
 	r.delve(func(v *delver) { v.enter(s.Delve) })
 	return r, r.takeEvents()
 }
@@ -79,14 +79,6 @@ func (r *Run) Auras() []AuraOn {
 		return r.outsideAuras()
 	}
 	return r.Fight.Auras(You)
-}
-
-// Weight is everything you're carrying, in the fight or between fights.
-func (r *Run) Weight() int {
-	if r.Fight.Outcome == Won { // it's given everything back
-		return weigh(r.Pack, r.Belt, r.Baggage)
-	}
-	return r.Fight.Weight()
 }
 
 // Apply does what a command says, in the fight or between fights. If it isn't
@@ -228,7 +220,7 @@ func (r *Run) meet(c Clash) {
 	for _, why := range c.Why {
 		r.emit(Event{Kind: RowMatters, Text: why})
 	}
-	f, events := startFight(r.fightSeed(), r.Person, c.Enemies)
+	f, events := startFight(r.fightSeed(), r.Person, r.Delve.ready(r.Person), c.Enemies)
 	r.Fight = f
 	r.events = append(r.events, events...)
 	for i, auras := range c.Auras {
@@ -245,6 +237,9 @@ func (r *Run) meet(c Clash) {
 
 // catchUp sees whether what happened in the fight changes anything for the run.
 func (r *Run) catchUp() {
+	if r.Delve != nil {
+		r.Delve.keep(r.Fight.Belt)
+	}
 	switch r.Fight.Outcome {
 	case Lost:
 		r.finish(Lost)

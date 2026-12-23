@@ -1,5 +1,5 @@
 {"note":"Every second fight you win, you're offered techniques for your class and what you're holding. Learning one replaces a card on that gear."}
-{"run":{"seed":1,"adventurer":"marta","gear":[{"id":"rusty_sword"}],"belt":["bomb","bomb","bomb","bomb"],"delve":{"id":"crown","row":["rats","","rats","","rats"]}}}
+{"run":{"seed":1,"adventurer":"marta","gear":[{"id":"rusty_sword"}],"delve":{"id":"crown","row":["rats","","rats","","rats"],"belt":["bomb","bomb"]}}}
 {"walk":true}
 {"belt":"bomb","at":"r1","expect":{"run":{"offer":[]}}}
 {"walk":true}

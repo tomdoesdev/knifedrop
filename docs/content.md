@@ -16,7 +16,7 @@
 | Enemies | A list of moves, with a function to choose between them if they need to think | Hit, hit, then daze |
 
 - **One place for each number.** A card's text is written from its fields, so the two can't disagree.
-- **Go still owns the rules:** turns, exertion, ranks, weight, threat, and what can be played. It also names the few things the rules depend on, such as Strain, Exhaustion, and Well Rested.
+- **Go still owns the rules:** turns, exertion, ranks, threat, and what can be played. It also names the few things the rules depend on, such as Strain, Exhaustion, and Well Rested.
 - **The Lua files ship next to the program,** and are read when it starts. [Shipping the game](tech.md#shipping-the-game-decided) has the details.
 
 ## What it looks like
@@ -36,8 +36,8 @@ gear {
 
 -- Something unusual, so it needs a script and its own text.
 item {
-  id = "hook", name = "Grappling Hook", reusable = true, targeted = true,
-  text = "drag an enemy to the front, reusable",
+  id = "rope", name = "Rope", targeted = true,
+  text = "drag an enemy to the front",
   play = function(game, target) game:drag(target) end,
 }
 
@@ -65,8 +65,6 @@ item {
 | `stuck` | Negative cards | Stays in your hand when your turn ends |
 | `no_breath` | Negative cards | While you hold it, leaving cards unplayed recovers nothing |
 | `charges` | Items | How many uses it has, if it's more than one |
-| `weight` | Items | 1 if left out |
-| `reusable` | Items | Never runs out |
 | `baggage` | Items | Can't be used in a fight, such as a ration. Needs `text`, unless it has `rested` |
 | `rested` | Baggage | How many Well Rested cards you get for eating it |
 | `damage`, `sweeps` | Both | Damage to one enemy, or also to the ranks either side |
@@ -110,14 +108,14 @@ class {
 
 ### What a script can do
 
-`game:damage(target, n)`, `game:sweep(target, n)`, `game:push(target)`, `game:drag(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, `game:mend(who, n)`, `game:add_card(id)`, and `game:quiet_next_rummage()`, which is Pip's ability. `mend` heals anyone, up to their usual health. `add_card` puts a negative card in your discard pile until the fight ends. `who` is `target` or `game.you`, and `n` is 1 if left out for `grant` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/scripts_game.go`.
+`game:damage(target, n)`, `game:sweep(target, n)`, `game:push(target)`, `game:drag(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, `game:mend(who, n)`, `game:add_card(id)`, and `game:free_belt()`, which is Pip's ability. `mend` heals anyone, up to their usual health. `add_card` puts a negative card in your discard pile until the fight ends. `who` is `target` or `game.you`, and `n` is 1 if left out for `grant` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/scripts_game.go`.
 
 ## Adventurers
 
 ```lua
 adventurer {
   id = "marta", name = "Marta", class = "guardian",
-  belt = { "potion", "fireball", "flash_powder" },
+  belt = { "potion", "rope", "fireball" },
   passive = "Attacks do 1 more damage for every 4 full pips",
   recovery = 1,
   attack_bonus = function(game) return math.floor(game.exertion / 4) end,
@@ -127,7 +125,7 @@ adventurer {
 
 - **An ability works like a card.** It has the same effects and `play` script, and its text is written from the numbers in the same way. It can't be aimed at an enemy yet.
 - **`class`** is one of the [classes](#classes).
-- **`belt`** lists what they start with, which also decides how many belt slots they have.
+- **`belt`** lists the row's tools they start with, which also decides how many belt slots they have.
 - **`recovery`** is how much exertion they get back each turn, before counting unplayed cards.
 - **`attack_bonus`** is optional. It gives the extra damage for each attack.
 - The first adventurer in the file is the default.
@@ -273,7 +271,7 @@ delve_ground { id = "floor", name = "Loose Floor", kind = "bane", aura = "off_ba
 | `delve_card` | Anything that can be in the row, or on top of something in it |
 | `delve_pair` | What fighting two kinds of monster together does, and to which of them |
 | `delve_ground` | What can be in the background of an empty place: a `bane` or a `boon` |
-| `delve` | A dungeon: its `keeper`, the `nasty` cards that threat adds, what you `pack` and have on your `belt`, the items you can find, and its `levels` |
+| `delve` | A dungeon: its `keeper`, the `nasty` cards that threat adds, what you `pack`, the items it `finds` you in treasure, and its `levels`. What's on your belt is up to the [adventurer](#adventurers) |
 
 **A list of three numbers is for a card at levels 1, 2, and 3.** These are the fields of a `delve_card` that reach into a fight:
 
@@ -286,6 +284,7 @@ delve_ground { id = "floor", name = "Loose Floor", kind = "bane", aura = "off_ba
 | `monsters_get`, `you_get` | The aura a tool gives to the monsters it's on, or to you |
 | `aura` | One you get straight away. It has to outlast a fight |
 | `noisy` | Monsters beside it count as a level higher |
+| `in_fight` | The item a tool is when you use it from [your belt](combat-prototype.md#quick-actions-and-your-belt) in a fight, or one for each level. Leave it out if the tool is only for the row |
 
 ## Two kinds of script
 

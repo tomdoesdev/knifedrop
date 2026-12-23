@@ -1,5 +1,6 @@
 [tools]
 go = "1.27.4"
+"go:github.com/golangci/golangci-lint/v2/cmd/golangci-lint" = "2.16.0"
 
 [tasks.web]
 description = "Play the prototype in your browser"
@@ -18,9 +19,21 @@ description = "Run all the tests"
 run = "go test ./..."
 
 [tasks.lint]
-description = "Find likely mistakes in the Go code, and functions that are too complex"
+description = "Find likely mistakes in the Go code, functions that are too complex, bad formatting, and broken rules about what can use what"
 run = "golangci-lint run ./..."
+
+[tasks.quick]
+description = "Vet and lint, which is quick enough to do before every commit"
+run = ["go vet ./...", "golangci-lint run ./..."]
 
 [tasks.check]
 description = "Vet, lint, and test before calling anything done"
 run = ["go vet ./...", "golangci-lint run ./...", "go test ./..."]
+
+[tasks.fix]
+description = "Fix the formatting"
+run = "golangci-lint fmt"
+
+[tasks.hooks]
+description = "Check the code whenever you commit or push. Run this once"
+run = "git config core.hooksPath .githooks"

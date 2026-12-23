@@ -326,7 +326,7 @@ func (r *Run) Ahead() Ahead {
 		a.join(Link{clash.From, clash.Last}, "fight")
 	}
 	a.Health, a.Threat, a.Strain = v.Health-r.Health, v.Threat-r.Threat, v.strains()-r.strains()
-	a.Gold, a.Items = v.Delve.Gold-r.Delve.Gold, len(v.Pack)-len(r.Pack)
+	a.Gold, a.Items = v.Delve.Gold-r.Delve.Gold, v.count(ItemFound)
 	return a
 }
 

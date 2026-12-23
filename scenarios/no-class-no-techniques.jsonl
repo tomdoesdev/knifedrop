@@ -1,5 +1,5 @@
 {"note":"Without a class, there's nothing to learn."}
-{"run":{"seed":1,"gear":[{"id":"rusty_sword"}],"belt":["bomb","bomb","bomb","bomb"],"delve":{"id":"crown","row":["rats","","rats"]}}}
+{"run":{"seed":1,"gear":[{"id":"rusty_sword"}],"delve":{"id":"crown","row":["rats","","rats"],"belt":["bomb","bomb"]}}}
 {"walk":true}
 {"belt":"bomb","at":"r1"}
 {"walk":true}

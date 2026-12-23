@@ -11,11 +11,6 @@ func indexOf(pile []Card, id CardID) int {
 	return slices.IndexFunc(pile, func(c Card) bool { return c.ID == id })
 }
 
-// indexOfSame finds one particular card, however much of it has been used.
-func indexOfSame(pile []Card, card Card) int {
-	return slices.IndexFunc(pile, func(c Card) bool { return c.Num == card.Num })
-}
-
 // countOf is how many of a kind of card there are.
 func countOf(id CardID, piles ...[]Card) int {
 	n := 0

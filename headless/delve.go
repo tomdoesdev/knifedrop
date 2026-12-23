@@ -11,8 +11,8 @@ import (
 	"knifedrop/sim"
 )
 
-// CardRef is one of the row's cards, by name. If you have several the same, add
-// the number to say which, such as "rope#12".
+// CardRef is one of the row's cards, or an item on your belt, by name. If you have
+// several the same, add the number to say which, such as "rope#12".
 type CardRef string
 
 const pickNone CardRef = "none"
@@ -20,14 +20,49 @@ const pickNone CardRef = "none"
 var errNoRow = errors.New("there's no row of cards here")
 
 // RefTo names one particular card.
-func RefTo(c *sim.DelveCard) CardRef { return CardRef(fmt.Sprintf("%s#%d", c.ID, c.Num)) }
+func RefTo(c *sim.DelveCard) CardRef { return numbered(c.ID, c.Num) }
+
+func numbered[ID ~string](id ID, num int) CardRef { return CardRef(fmt.Sprintf("%s#%d", id, num)) }
+
+// parts is the name, and the number if it has one.
+func (ref CardRef) parts() (name string, num int, exact bool, err error) {
+	name, number, exact := strings.Cut(string(ref), "#")
+	if !exact {
+		return name, 0, false, nil
+	}
+	num, err = strconv.Atoi(number)
+	if err != nil {
+		return name, 0, true, fmt.Errorf("%q isn't a card's number", number)
+	}
+	return name, num, true, nil
+}
+
+// onBelt is where an item is on your belt in a fight. Without a number, it's the
+// first one with that name.
+func (ref CardRef) onBelt(f *sim.Fight) (int, error) {
+	name, num, exact, err := ref.parts()
+	if err != nil {
+		return 0, err
+	}
+	if !exact {
+		found, err := find("belt", f.Belt, sim.CardID(name))
+		if err != nil {
+			return 0, err
+		}
+		return found[0], nil
+	}
+	i := slices.IndexFunc(f.Belt, func(c sim.Card) bool { return string(c.ID) == name && c.Which() == num })
+	if i < 0 {
+		return 0, fmt.Errorf("%s isn't in your belt: %v", ref, f.Belt)
+	}
+	return i, nil
+}
 
 // find is which cards it could mean.
 func (ref CardRef) find(d *sim.Delve) ([]*sim.DelveCard, error) {
-	name, number, exact := strings.Cut(string(ref), "#")
-	num, err := strconv.Atoi(number)
-	if exact && err != nil {
-		return nil, fmt.Errorf("%q isn't a card's number", number)
+	name, num, exact, err := ref.parts()
+	if err != nil {
+		return nil, err
 	}
 	if id := sim.DelveCardID(name); !id.Known() {
 		return nil, fmt.Errorf("there's no card for the row called %q", name)
@@ -115,14 +150,15 @@ type DelveSetup struct {
 	Fragments int            `json:"fragments,omitempty"`
 }
 
-func (s DelveSetup) build() (sim.DelveStart, error) {
+// build needs to know how many slots your belt has.
+func (s DelveSetup) build(slots int) (sim.DelveStart, error) {
 	plan, ok := sim.FindDelve(s.ID)
 	if !ok {
 		return sim.DelveStart{}, noDelve(s.ID)
 	}
 	start := sim.DelveStart{ID: s.ID, Level: s.Level, Grounds: s.Grounds, Fragments: s.Fragments}
 	start.Exact = s.Level != 0 || s.Row != nil || s.Grounds != nil || s.Hand != nil || s.Belt != nil || s.Deck != nil || s.Fragments != 0
-	if err := s.fits(plan); err != nil {
+	if err := s.fits(plan, slots); err != nil {
 		return start, err
 	}
 	if err := checkGrounds(s.Grounds); err != nil {
@@ -150,14 +186,14 @@ func checkGrounds(grounds []sim.GroundID) error {
 }
 
 // fits checks that there's room for everything.
-func (s DelveSetup) fits(plan sim.DelvePlan) error {
+func (s DelveSetup) fits(plan sim.DelvePlan, slots int) error {
 	switch {
 	case s.Level < 0 || s.Level > len(plan.Levels):
 		return fmt.Errorf("levels go from 1 to %d, not %d", len(plan.Levels), s.Level)
 	case len(s.Row) > sim.Places || len(s.Grounds) > sim.Places:
 		return fmt.Errorf("there are only %d places in the row", sim.Places)
-	case len(s.Belt) > sim.BeltSlots:
-		return fmt.Errorf("the belt only holds %d", sim.BeltSlots)
+	case len(s.Belt) > slots:
+		return fmt.Errorf("the belt only holds %d", slots)
 	case s.Fragments < 0 || s.Fragments >= sim.KeyPieces:
 		return fmt.Errorf("fragments has to be from 0 to %d", sim.KeyPieces-1)
 	}
@@ -213,23 +249,22 @@ func readDelveCard(text string) (*sim.DelveCard, error) {
 }
 
 // writeDelveCard is the same thing backwards, with "*" for how many are merged,
-// "?" if it's face down, and "+" for each tool on it.
+// "(2)" for how many uses are left, "?" if it's face down, and "+" for each tool on it.
 func writeDelveCard(c *sim.DelveCard) string {
 	if c == nil {
 		return ""
 	}
 	text := string(c.ID)
-	if c.Level > 1 {
-		text += fmt.Sprintf(":%d", c.Level)
-	}
-	if c.Fixed {
-		text += "!"
-	}
-	if len(c.Pile) > 0 {
-		text += fmt.Sprintf("*%d", len(c.Pile)+1)
-	}
-	if c.Given {
-		text += "?"
+	for _, mark := range []struct {
+		applies bool
+		text    string
+	}{
+		{c.Level > 1, fmt.Sprintf(":%d", c.Level)}, {c.Fixed, "!"}, {len(c.Pile) > 0, fmt.Sprintf("*%d", len(c.Pile)+1)},
+		{c.UsesLeft() > 0, fmt.Sprintf("(%d)", c.UsesLeft())}, {c.Given, "?"},
+	} {
+		if mark.applies {
+			text += mark.text
+		}
 	}
 	for _, t := range c.Tools {
 		text += "+" + writeDelveCard(t)

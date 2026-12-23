@@ -24,11 +24,7 @@ const (
 	CardAdded                        // Name is a card an enemy put in your discard pile
 	Reshuffled                       // the discard pile became the draw pile
 	ItemUsed                         // Name, Amount is how many uses are left, if it had several
-	ItemTaken                        // Name joins your hand next turn
 	ItemApplied                      // Name, Text is the slot
-	ItemDropped                      // Name
-	Rummaged                         // Text is what you found
-	PipsFreed                        // Amount, because you're carrying less
 	NoiseMade                        // Amount of threat. If an effect did it, Text is which, and Name is who, or nobody for you
 	Healed                           // Amount
 	HealthPaid                       // Amount, for playing a card

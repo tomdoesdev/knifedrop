@@ -1,5 +1,5 @@
 {"note":"Beating monsters leaves loot in their place, a level higher if different ones fought together. You gather it when the round ends, along with a key fragment."}
-{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"belt":["bomb"],"delve":{"id":"crown","row":["rats"],"deck":["map"]}}}
+{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","row":["rats"],"deck":["map"],"belt":["bomb"]}}}
 {"walk":true}
 {"belt":"bomb","at":"r1","expect":{"run":{"between":true,"delve":{"row":["trinket","","","","","",""],"fragments":1,"gold":0,"phase":"walk"}}}}
 {"walk":true,"expect":{"run":{"threat":0,"delve":{"round":2,"gold":15}}}}

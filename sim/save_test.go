@@ -27,15 +27,13 @@ func throughJSON(t *testing.T, s Save) Save {
 func stateOf(r *Run) string {
 	f := r.Fight
 	delve, _ := json.Marshal(r.Delve)
-	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Added, r.Threat, r.Weight(), r.Made, r.Worn, r.Offer, r.won, string(delve))
-	for _, pile := range [][]Card{r.Pack, r.Belt, r.Baggage} {
-		s += fmt.Sprintf(" %#v", pile)
-	}
+	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Added, r.Threat, r.Made, r.Worn, r.Offer, r.won, string(delve))
+	s += fmt.Sprintf(" %#v", r.Baggage)
 	for _, a := range r.Auras() {
 		s += fmt.Sprint(" ", a.ID, a.Stacks, a.Left)
 	}
 	if !r.Between() {
-		s += fmt.Sprintf(" %d %d %d %v %#v %#v %#v", f.Round, f.Block, f.Exertion, f.Enemies, f.Hand, f.Draw, f.Bag)
+		s += fmt.Sprintf(" %d %d %d %v %#v %#v %#v", f.Round, f.Block, f.Exertion, f.Enemies, f.Hand, f.Draw, f.Belt)
 	}
 	return s
 }
@@ -163,7 +161,7 @@ func TestSavesThatCannotWork(t *testing.T) {
 		"no card on top of rats":           func(s *Save) { s.Delve.Hand[0] = &DelveCard{ID: "rats", Level: 1, Tools: []*DelveCard{nil}} },
 		"no card on top of skeletons":      func(s *Save) { s.Delve.Hand[0] = &DelveCard{ID: "skeletons", Level: 1, Pile: []*DelveCard{nil}} },
 		"this save is version 99":          func(s *Save) { s.Version = 99 },
-		`needs a card called "spoon"`:      func(s *Save) { s.You.Pack[0].ID = "spoon" },
+		`needs a card called "spoon"`:      func(s *Save) { s.You.Baggage[0].ID = "spoon" },
 		`needs a card called "ladle"`:      func(s *Save) { s.You.Added = []Card{{ID: "ladle"}} },
 		`needs gear called "trident"`:      func(s *Save) { s.You.Worn[0].ID = "trident" },
 		`needs a card called "whisk"`:      func(s *Save) { s.Offer = []CardID{"whisk"} },

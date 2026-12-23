@@ -23,7 +23,7 @@ You pick **an adventurer**, and each one is a different mix of parts. Their clas
 | Adventurer | Class | Starting gear | Passive | Active ability |
 |---|---|---|---|---|
 | Old Marta | Guardian | Hammer, heavy armour | Hits harder the more tired she is | Catch your breath straight away |
-| Pip | Warlock | Dagger, small shield | Has a bigger belt | Do one loud thing silently |
+| Pip | Warlock | Dagger, small shield | Has a bigger belt | Use as much of the belt as you like this turn |
 | Brother Oswin | Guardian | Rusty sword, cursed charm | Gains something from dealing with negative cards | Hand a negative card to an enemy |
 
 ### Classes [Direction]
@@ -52,19 +52,19 @@ Each passive should be built around a way of playing, with a strength and a pric
 
 | Way of playing | What it could do | What it costs |
 |---|---|---|
-| Preparation over improvisation | A bigger belt, so you start fights with quiet options you chose in advance | Rummaging is a last resort |
-| Improvisation over preparation | Find more when you rummage, and do it quietly | A small belt, and few guarantees |
-| Now over later | Hit harder the more tired you are | Strain, and a lot of noise |
+| Preparation over improvisation | A bigger belt, so you start with answers you chose in advance | Fewer good cards to draw |
+| Improvisation over preparation | Draw more cards in the row, and hold them for less | A small delve deck, and few guarantees |
+| Now over later | Hit harder the more tired you are | A lot of Strain |
 | Burden over comfort | Gain something when you deal with a negative card | Awkward, unreliable hands |
-| Danger over safety | Get stronger as attention rises | The Keeper is never far away |
+| Danger over safety | Get stronger as threat rises | The Keeper is never far away |
 
-**Let the shared systems set the price where they can.** Someone built on preparation doesn't need an extra penalty for rummaging, for example. The noise already hurts them.
+**Let the shared systems set the price where they can.** Someone who gets stronger as threat rises doesn't need an extra penalty, for example. The Keeper is the penalty.
 
 ## Choosing who to send [Direction]
 
 **After each run, a new batch of adventurers arrives in town, and you pick one.** The others move on. Three at a time is a starting point.
 
-- **There's still only one of you in the dungeon.** This isn't a party or a big roster to manage.
+- **You only ever send one.** There's no party, and no big roster to manage. The variety comes from [how they grow](#growing-stronger-direction), not from mixing people together.
 - **If your last adventurer survived, they're one of the choices.** Send them back in, or let them retire. See "Retiring" below.
 - **Unlocks add new parts,** so later batches are more varied and more interesting.
 
@@ -72,41 +72,40 @@ Each passive should be built around a way of playing, with a strength and a pric
 
 ## Growing stronger [Direction]
 
-**An adventurer who beats a boss and escapes grows stronger for good, until they die.** The longer they survive, the more attached you get, and the more you have to lose.
+**There's one adventurer in the dungeon, so how they grow is what makes builds different.** The same person should be able to become several very different fighters. The longer they survive, the more attached you get, and the more you have to lose.
 
-There are no experience points and nothing to grind. Growth is rare, personal, and shaped by how you played.
+**[Open] How it works still needs designing.** This is what it has to do:
 
-- **They grow from what they did.** You choose one of three improvements, and the game picks them based on that run. It should feel like their story, not a menu.
-- **They take one step per run.** Beating more bosses gives you better choices, not more steps. Escaping without beating a boss still keeps them and their loot safe, but they don't grow.
-- **Growth is about their abilities, not their gear.** They still start each run with their starting gear and one item from storage, so every run is still a new deck.
-- **It changes how they play** more than it raises their numbers.
-- **There's a limit,** so a veteran is stronger but never safe. Four steps is a starting point.
+- **Offer choices that pull in different directions,** and not only bigger numbers.
+- **Work together with [your gear](gear-and-deck.md),** which is still your deck. Growth should change what you want to wear.
+- **Leave every run a new deck.** Growth is about the person, and not what they're carrying.
+- **Have a limit,** so a veteran is stronger but never safe.
 
-**[Example]** What someone might learn:
+**[Idea]** Three ways it could go:
+
+| | How it works | What to watch for |
+|---|---|---|
+| **They grow from what they did** | After a win, choose one of three improvements, picked from how you played that run. It should feel like their story, not a menu | You can't plan a build, only react to what's offered |
+| **Experience** | Beating monsters teaches you something, and harder fights teach you more. So a hand full of monsters is a chance, not only bad luck | It could turn into grinding |
+| **Paths** | Each class has a few directions to grow in, and you can't have them all | Everyone copies the best one |
+
+**[Example]** What someone might learn from what they did:
 
 | What they did | What they might learn |
 |---|---|
 | Overexerted themselves often | Overexerting hurts them less |
-| Hardly made a sound | Their first chest on each floor is silent |
-| Survived the Keeper's hunt | They hear him coming sooner |
+| Kept threat low for a whole run | Their first chest on each level is silent |
+| Beat a Keeper who came early | Threat makes them stronger |
 
-**[Example]** What the four steps could give:
+**[Idea] Scars.** Winning while nearly dead leaves a mark that's part good and part bad. By the end, Old Marta might be Marta the Twice-Burned, and you'd remember why.
 
-| Step | What they gain |
-|---|---|
-| 1 and 2 | Improve their passive or active ability |
-| 3 | Learn something new from how they've played |
-| 4 | A second active ability, and a title |
-
-**[Idea] Scars.** Escaping nearly dead leaves a mark that's part good and part bad. By the end, Old Marta might be Marta the Twice-Burned, and you'd remember why.
-
-**A veteran with great gear is your best chance against [the Keeper](attention.md).** They're also the person you'd least like to lose.
+**A veteran with great gear is your best chance against a hard [Keeper](threat.md#the-keeper-decided).** They're also the person you'd least like to lose.
 
 ### How rare a veteran is
 
 If every run ends in either growing or dying:
 
-| Chance of surviving a run | Reach step 2 | Reach step 4 |
+| Chance of surviving a run | Survive two | Survive four |
 |---|---|---|
 | 50% | 25% | 6% |
 | 70% | 49% | 24% |
@@ -132,23 +131,25 @@ Going from a veteran to a stranger could feel awful, and this is the main risk w
 
 They're gone for good, along with everything they'd learned. Your town, storage, and unlocks stay.
 
-**But the dungeon doesn't let them rest.** On your next run, their corpse has risen, and is wandering **the same floor they died on**, still wearing what's left of their gear. To get it back, you have to fight them.
+**But the dungeon doesn't let them rest.** Their corpse rises, still wearing what's left of their gear, and you can fight them to win it back.
 
-- **Beat them, and you get everything they were wearing,** including their belt and backpack, with any techniques still on it. The rest of what they carried is gone.
-- **You still have to get it out.** Recovered gear is only safe once you escape with it.
-- **You don't have to fight.** You can see them on the map, so you can avoid them and come back on another run.
+**[Idea]** They **become a card in the deck of the dungeon they died in**. To get the gear back, you have to go after the same Keeper, and fight them.
+
+- **Beat them, and you get everything they were wearing,** with any techniques still on it. The rest of what they carried is gone.
+- **You still have to get it out.** Recovered gear is only safe once the run is won.
+- **You don't have to fight.** You can hold the card back like any other monster, but it adds [threat](threat.md#holding-cards-direction) while you do.
 - **Only your last adventurer rises.** If you die again first, the older corpse and its gear are gone for good.
 
-**Example:** Old Marta dies on floor four with a rare hammer. Next run, you send in Pip and beat the boss on floor three. You could leave with what you've found, but Marta is one floor down.
+**Example:** Old Marta dies in the Bone King's dungeon with a rare hammer. Next run, you could send Pip after the Furnace, which suits Pip better. But Marta's hammer is with the Bone King.
 
-**The choice:** leave safely, or go deeper and face them?
+**The choice:** go where you'd do best, or go back for what they were carrying?
 
 ### How they fight [Direction]
 
 **They're a shadow of who they were, not a copy.** You should recognise them, but not have to beat your own best build.
 
 - **Their gear decides how they fight.** It's battered and broken, so its attacks are weaker versions of the ones you knew. Someone who died with a hammer still swings slow, heavy blows.
-- **The floor decides how strong they are.** They're about as tough as a dangerous enemy from that floor, however good the build was. A lucky, overpowered run should never come back as a fight you can't win.
+- **The level decides how strong they are.** They're about as tough as a dangerous monster from that level, however good the build was. A lucky, overpowered run should never come back as a fight you can't win.
 - **They have the powers of the dead, not their old ones.** Their passive and active ability died with them. Something worse has taken their place.
 - **They're not a pushover.** It should be a tense fight that a new adventurer can win, even on an unlucky run.
 
@@ -156,14 +157,15 @@ They're gone for good, along with everything they'd learned. Your town, storage,
 
 **[Idea] Laying them to rest.** Beating them could pass on one thing they'd learned to your new adventurer. Some of the person you lost lives on.
 
-**[Idea] Why they rise.** The Keeper owns everything in his dungeon, and that includes the dead.
+**[Idea] Why they rise.** A Keeper owns everything in their dungeon, and that includes the dead.
 
 ## Open questions [Open]
 
 1. **Does their gear come back damaged?** *Suggestion: no. It's battered while they wear it, but good as new once you've won it back. Losing the adventurer is punishment enough.*
-2. **What if you can't reach the corpse?** *Suggestion: it stays until you die again. Shortcuts should get you close enough to have a fair chance.*
+2. **When does the corpse turn up?** *Suggestion: it's shuffled into the level they died on, and stays in that dungeon until you die again.*
 3. **What happens to a relic if you die carrying it?** *Suggestion: the corpse still has it, so it isn't lost straight away.*
 4. **How big should a retired adventurer's benefit be, and do they add up?** *Suggestion: keep each one small, and limit how many count at once.*
+5. **What does growing look like?** See [above](#growing-stronger-direction). It's the biggest question here, because builds depend on it.
 
 ## More ideas [Idea]
 

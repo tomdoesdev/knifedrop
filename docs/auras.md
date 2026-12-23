@@ -2,9 +2,9 @@
 
 *Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers conditions, such as burning, and anything else that's true about you or an enemy for a while.*
 
-**An aura is something that's true about someone for now.** Good and bad ones work the same way, like in World of Warcraft. That includes being on fire, but also things like seeing through illusions because of a gem in your pack. **[Direction]**
+**An aura is something that's true about someone for now.** Good and bad ones work the same way, like in World of Warcraft. That includes being on fire, but also things like seeing through illusions because of a gem you carry. **[Direction]**
 
-**The rest of the game looks for what you have, never where you got it.** A fake wall asks "can they see through illusions?", not "are they carrying the gem?". Then a potion, a spell, or an adventurer's passive can give the same thing, and the wall never needs to change.
+**The rest of the game looks for what you have, never where you got it.** A card in the row that hides what it is asks "can they see through illusions?", not "are they carrying the gem?". Then a potion, a spell, or an adventurer's passive can give the same thing, and the card never needs to change.
 
 ## The three parts
 
@@ -17,7 +17,7 @@
 - **Many auras can share an effect.** Burning and Immolated both burn, at whatever strength they like.
 - **Other things react to the effect, not the aura.** Water puts out everything with the burning effect, including auras that haven't been thought of yet.
 - **What an aura does is separate from how it ends.** "Loses its turn" can be used up after one turn, or last for three.
-- **Some effects are only markers.** They do nothing themselves, and wait for something else to look for them, such as a fake wall.
+- **Some effects are only markers.** They do nothing themselves, and wait for something else to look for them, such as Soaked, which stops you catching fire.
 
 How to write them is in [Content in Lua](content.md#auras).
 
@@ -98,15 +98,30 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 | Fused | 12 damage when 2 turns are up | A fused bomb | Something that happens at the end |
 | Hexed | You take 1 more from each hit, until you rest | The Drowned Abbess, the Gravedigger, and Creeping Rust | Something you carry into the next fight |
 
-**The row gives out more,** such as Greedy and Hallowed, so that what you planned changes the fight. [The row](combat-prototype.md#the-row) lists them.
+**[The row gives out more](#how-the-row-changes-a-fight-direction),** such as Greedy and Hallowed.
+
+## How the row changes a fight [Direction]
+
+**Whatever happens in [the row](dungeon.md) becomes an aura as the fight starts.** Combat never needs to know about rows, neighbours, or traps. It only asks who has which aura, which is what auras were made for.
+
+**[Example]**
+
+| In the row | As the fight starts |
+|---|---|
+| A fire beside the monster | It's Burning |
+| A Flooded Room beside it | It's Soaked, so it can't burn |
+| A swarm of [merged](dungeon.md#merging-monsters-direction) Rats | They're Swarming, and hit harder |
+| You left a Loose Floor uncovered | You're Off balance |
+
+A new dungeon card then only has to say which aura it gives, in Lua, and the combat rules don't change. [The prototype](combat-prototype.md#the-row) lists every one it uses.
 
 ## Outside fights
 
 **[Direction]** Auras work the same way outside a fight, so the dungeon can ask about them too. **[Example]** Uses:
 
-- **Fake walls:** drawn differently, or not at all, if you can see through illusions.
-- **Locked doors:** carrying a key gives you an aura that opens that kind of door. So could a spell.
-- **Shrines and curses:** a blessing or a curse that lasts for a level.
+- **Illusions:** a card in the row shows what it really is, if you can see through them.
+- **Locked doors and chests:** something you carry gives you an aura that opens that kind of lock. So could a spell.
+- **Boons and curses:** a blessing or a curse that lasts for a level.
 
 **What's built:** auras belong to you, not the fight. `run.Has("exposed")` gives the right answer during a fight, between fights, and after quitting and coming back. Creeping Rust in [the row](combat-prototype.md#the-row) hexes you while you walk, and you stay hexed in every fight until you rest.
 
@@ -125,7 +140,7 @@ An adventurer's passive could become an aura that never ends. It isn't one yet, 
 
 1. **Should anything remove your own auras?** *Suggestion: a bandage could stop bleeding, as well as going on gear. The cure is built, so it's only a question of whether you want it.*
 2. **How much should fire and water meet?** Soaked works, but you only get it from a flask in some treasure, or from water beside a monster. *Suggestion: wait until an enemy sets you on fire.*
-3. **Should carrying something be enough,** or should some things need a slot? *Suggestion: weight already makes you choose what to carry.*
+3. **Should carrying something be enough,** or should some things need a slot? *Suggestion: only something you're wearing, such as [an accessory](items.md#your-gear-gives-you-items-direction). Items in your deck or on your belt are there to be used.*
 
 ## Left for later
 

@@ -2,8 +2,39 @@ version: "2"
 
 linters:
   default: standard # errcheck, govet, ineffassign, staticcheck, and unused
-  enable: [gocognit]
+  enable: [gocognit, depguard, forbidigo]
   settings:
+    # What can use what. Go already stops packages from using each other in a circle.
+    depguard:
+      rules:
+        everywhere:
+          deny:
+            - pkg: embed
+              desc: "assets ship next to the program, and are read when it starts"
+            - pkg: math/rand$
+              desc: "use math/rand/v2, with a seed"
+        sim:
+          files: ["**/sim/*.go", "!$test"]
+          deny:
+            - pkg: knifedrop
+              desc: "sim is the rules, and knows nothing about who's using it"
+            - pkg: os
+              desc: "sim never prints, reads input, or looks for files"
+            - pkg: log
+              desc: "sim never prints"
+            - pkg: net
+              desc: "sim is only the rules"
+            - pkg: time
+              desc: "the same seed and commands always give the same run"
+            - pkg: crypto/rand
+              desc: "the same seed and commands always give the same run"
+    # Only for sim. See the exclusions.
+    forbidigo:
+      forbid:
+        - pattern: ^(fmt\.(Print|Scan).*|print|println)$
+          msg: "sim never prints or reads input"
+        - pattern: ^rand\.(Int|Uint|Float|Perm|Shuffle|N$|NormFloat64|ExpFloat64).*
+          msg: "use the run's own seeded source"
     gocognit:
       min-complexity: 7 # the most a function can have, so 8 is too many
     errcheck:
@@ -21,6 +52,14 @@ linters:
         - -ST1022
         # This wants r.Person.clone() to be r.clone(), which looks like it copies the run.
         - -QF1008
+
+  exclusions:
+    rules:
+      - path-except: ^sim/
+        linters: [forbidigo]
+
+formatters:
+  enable: [gofmt]
 
 # Otherwise some of them get left out.
 issues:

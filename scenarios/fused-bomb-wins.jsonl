@@ -1,5 +1,5 @@
 {"note": "The explosion can end the fight."}
-{"setup": {"seed": 1, "health": 90, "max_health": 90, "hand": ["fused_bomb"], "enemies": [{"id": "ogre", "at": "r1", "step": 1, "health": 12}], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"]}}
-{"play": "fused_bomb"}
+{"setup": {"seed": 1, "health": 90, "max_health": 90, "hand": [], "enemies": [{"id": "ogre", "at": "r1", "step": 1, "health": 12}], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "belt": ["fused_bomb"]}}
+{"belt": "fused_bomb"}
 {"end": true}
 {"end": true, "expect": {"outcome": "won", "round": 3}}

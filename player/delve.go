@@ -61,6 +61,8 @@ type RowCard struct {
 	Given    bool            `json:"given"`
 	Grows    string          `json:"grows"`
 	Holding  int             `json:"holding"` // threat, if you still have it at the end of the round
+	Uses     int             `json:"uses"`    // how many are left, or 0 if it only ever had one
+	InFight  bool            `json:"inFight"` // you can use it in a fight too, if it's on your belt
 	Tools    []RowCard       `json:"tools"`
 	Pile     []RowCard       `json:"pile"` // merged with it
 	Fits     []int           `json:"fits"` // places you could put it, from 1
@@ -141,7 +143,7 @@ func rowCard(r *sim.Run, c *sim.DelveCard) RowCard {
 	can := func(kind sim.CommandKind) bool { return r.Check(sim.Command{Kind: kind, Num: c.Num}) == nil }
 	v := RowCard{
 		ID: c.ID, Num: c.Num, Name: c.Name(), Kind: k.Kind, Level: c.Level, Text: c.Text(), Who: append([]sim.EnemyID{}, c.Who()...), Nasty: k.Nasty, Fixed: c.Fixed, Given: c.Given, Grows: k.Grows,
-		Holding: sim.HoldCost(c), Tools: list(c.Tools, card), Pile: list(c.Pile, card), Fits: []int{},
+		Uses: c.UsesLeft(), InFight: c.InFight() != "", Holding: sim.HoldCost(c), Tools: list(c.Tools, card), Pile: list(c.Pile, card), Fits: []int{},
 		CanBack: can(sim.TakeBack), CanGive: can(sim.GiveUp), Relief: sim.GiveRelief(c), CanStrap: can(sim.Buckle), Price: sim.OfferPrice(c),
 	}
 	for i := range sim.Places {

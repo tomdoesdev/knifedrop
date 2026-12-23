@@ -1,0 +1,5 @@
+{"note":"Items you find go into your hand when you gather the treasure. You only pay for holding what you already had, so you get a round to use them."}
+{"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["chest:3"],"hand":["ogre"],"deck":["map"]}}}
+{"expect":{"run":{"delve":{"ahead":{"items":3}}}}}
+{"walk":true}
+{"walk":true,"expect":{"run":{"delve":{"round":2}}}}

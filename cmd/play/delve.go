@@ -74,10 +74,10 @@ func (s screen) holding(v *player.Row, name func(player.RowCard) string) {
 	}
 	for i, c := range v.Belt {
 		if c == nil {
-			s.say("Row belt %d: empty", i+1)
+			s.say("Belt %d: empty", i+1)
 			continue
 		}
-		s.say("Row belt %d: %s, %s%s", i+1, name(*c), describe(*c), fits(*c))
+		s.say("Belt %d: %s, %s%s", i+1, name(*c), describe(*c), fits(*c))
 	}
 	if v.Waiting > 0 {
 		s.say("Monsters you're holding will fight beside the Keeper")
@@ -102,7 +102,7 @@ func changes(a player.Ahead) string {
 	for _, n := range []struct {
 		what string
 		n    int
-	}{{"health", a.Health}, {"threat", a.Threat}, {"Strain", a.Strain}, {"gold", a.Gold}, {"items", a.Items}} {
+	}{{"health", a.Health}, {"threat", a.Threat}, {"Strain", a.Strain}, {"gold", a.Gold}, {"items to find", a.Items}} {
 		if n.n != 0 {
 			parts = append(parts, fmt.Sprintf("%+d %s", n.n, n.what))
 		}
@@ -135,14 +135,21 @@ func describe(c player.RowCard) string {
 	if c.Grows != "" {
 		text += ", grows each " + c.Grows
 	}
-	return text + ". " + c.Text
+	return text + uses(c.Uses) + ". " + c.Text
 }
 
 func fits(c player.RowCard) string {
-	if len(c.Fits) == 0 {
+	var where []string
+	if len(c.Fits) > 0 {
+		where = append(where, strings.Trim(fmt.Sprint(c.Fits), "[]"))
+	}
+	if c.CanStrap {
+		where = append(where, "your belt")
+	}
+	if len(where) == 0 {
 		return ""
 	}
-	return " [fits " + strings.Trim(fmt.Sprint(c.Fits), "[]") + "]"
+	return " [fits " + strings.Join(where, ", or ") + "]"
 }
 
 // namer is what you'd type for each card, which only needs a number if there's

@@ -6,7 +6,7 @@ import (
 )
 
 func deckRun(seed uint64) *Run {
-	return twoFights(seed, Setup{Health: 1, Gear: Outfit(Weapons()[0], Offhands()[0]), Pack: []CardID{Potion}, Lasting: []Lasting{{Aura: Exhausted, Stacks: 2}}})
+	return twoFights(seed, Setup{Health: 1, Gear: Outfit(Weapons()[0], Offhands()[0]), Lasting: []Lasting{{Aura: Exhausted, Stacks: 2}}})
 }
 
 func (r *Run) deckEntry(id CardID, from string) DeckEntry {
@@ -43,9 +43,8 @@ func TestDeckDuringAFight(t *testing.T) {
 	want := r.Deck()
 	f := r.Fight
 	f.slip("daze")
-	f.take(Command{Index: 0})
-	if r.deckEntry("daze", "").Count != 1 || r.deckEntry(Potion, "").Count != 1 {
-		t.Errorf("want a Daze and a Potion from this fight: %+v", r.Deck())
+	if r.deckEntry("daze", "").Count != 1 {
+		t.Errorf("want a Daze from this fight: %+v", r.Deck())
 	}
 	i := indexOf(f.Draw, "worn_out")
 	if i >= 0 {

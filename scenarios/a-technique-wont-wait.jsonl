@@ -1,5 +1,5 @@
 {"note":"An offer lasts until your next fight."}
-{"run":{"seed":1,"adventurer":"marta","gear":[{"id":"rusty_sword"}],"belt":["bomb","bomb","bomb","bomb"],"delve":{"id":"crown","row":["rats","","rats","","rats"]}}}
+{"run":{"seed":1,"adventurer":"marta","gear":[{"id":"rusty_sword"}],"delve":{"id":"crown","row":["rats","","rats","","rats"],"belt":["bomb","bomb","bomb"]}}}
 {"walk":true}
 {"belt":"bomb","at":"r1"}
 {"walk":true}

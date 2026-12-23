@@ -48,8 +48,7 @@ func (c Choice) Setup(seed uint64) (RunSetup, error) {
 		Seed:    seed,
 		Content: sim.ContentVersion,
 		Bringing: Bringing{
-			Adventurer: c.Adventurer, Health: sim.StartingHealth, Pack: sim.StartingPack,
-			Belt: c.Adventurer.Kind().Belt, Baggage: slices.Clone(sim.StartingRations),
+			Adventurer: c.Adventurer, Health: sim.StartingHealth, Baggage: slices.Clone(sim.StartingRations),
 		},
 		Delve: DelveSetup{ID: c.Delve},
 	}

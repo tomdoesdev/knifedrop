@@ -83,7 +83,7 @@ func TestForecasts(t *testing.T) {
 func forecastFight(t *testing.T, seed uint64) (checked, changed int) {
 	t.Helper()
 	rng := rand.New(rand.NewPCG(seed, 5))
-	f, _ := NewFight(seed, Setup{Adventurer: "marta", Health: 50, MaxHealth: 50, Pack: StartingPack, Belt: Adventurers()[0].Belt,
+	f, _ := NewFight(seed, Setup{Adventurer: "marta", Health: 50, MaxHealth: 50, Belt: everyItem,
 		Deck: Deck(Weapons()[seed%2], Offhands()[seed/2%2])}, someEnemies(int(seed)))
 	for f.Outcome == Ongoing {
 		c := pickOne(rng, f.Legal())

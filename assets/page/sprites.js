@@ -360,7 +360,7 @@ c...........
 
 const items = {
   potion: 'flask', oil: 'flask', water_flask: 'flask', waterskin: 'flask', healing_flask: 'flask', bomb: 'bomb', fused_bomb: 'bomb',
-  flash_powder: 'bag', fireball: 'scroll', bandage: 'bag', ration: 'food', knife: 'knife', hook: 'knife',
+  flash_powder: 'bag', fireball: 'scroll', bandage: 'bag', ration: 'food', knife: 'knife',
   rusty_sword: 'sword', hammer: 'hammer', shield: 'shield', torch: 'torch',
 }
 

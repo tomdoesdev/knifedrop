@@ -4,22 +4,20 @@
 
 ## Items are the source of cards [Direction]
 
-The item is the real thing. Cards are what it lets you do. One item can matter in both exploration and combat.
+The item is the real thing. Cards are what it lets you do. One item can matter both in [the row](dungeon.md) and in a fight. For things you pack, [Items](items.md#one-set-of-items-direction) says how.
 
 **[Example]** Some items, and how they might work:
 
-| Item | Exploring | In combat |
+| Item | In the row | In combat |
 |---|---|---|
-| Rope with grappling hook | Cross a chasm | You find it by rummaging, as a card: drag a back-row enemy to the front |
-| Flaming torch (offhand) [Idea] | Something useful, with a downside. See "Offhand items" below | When equipped, adds flaming attacks that can ignite enemies |
+| Rope with grappling hook | Cross a chasm, or tangle some monsters | Drag an enemy to the front |
+| Flaming torch (offhand) [Idea] | Something useful, with a downside. See "Offhand items" below | Adds flaming attacks that can ignite enemies |
 | Ration | Eaten when you rest | Puts [Well Rested](dungeon.md#rations-direction) cards in your deck |
-| Potion of Major Restoration | Not decided | On your belt: drink it instantly. In your pack: it can turn up when you rummage |
-| Lockpicks [Idea] | Open locked doors | Not used in combat |
-| Golden idol [Idea] | Valuable, but heavy | Its weight blocks some of your exertion bar, unless you drop it |
+| Lockpicks [Idea] | Open a chest or a locked door quietly | Not used in combat |
 
 ## Combat deck [Direction]
 
-A simple, Slay the Spire-style deck. **Your equipped gear decides which cards are in it, and it always has 12.** Better gear gives you better cards, not more of them. Items you find by rummaging are added on top, for that fight only.
+A simple, Slay the Spire-style deck. **Your equipped gear decides which cards are in it, and it always has 12.** Better gear gives you better cards, not more of them. Items you use in a fight come from [your belt](items.md#your-belt-direction), and never join the deck.
 
 ### Gear slots [Direction]
 
@@ -28,17 +26,13 @@ There are a few big slots instead of lots of small ones, so finding a new item r
 | Slot | Cards | What it's for |
 |---|---|---|
 | Weapon | 4 | Your attacks, and how tiring it is to reach past other enemies |
-| Offhand | 3 | Defence or tricks, plus an exploring use |
+| Offhand | 3 | Defence or tricks, plus a use in the row |
 | Armour | 3 | Blocking. Heavy armour can add negative cards |
 | Charm | 2 | Unusual cards that change your plan |
-| Belt | 0 | How many belt items you can carry |
-| Backpack | 0 | Your comfortable load, and how many items you find when you rummage |
 
 - **Two-handed weapons** fill the weapon and offhand slots, and give 7 cards.
 - **Empty card slots add weak cards,** such as Punch or Flinch. Otherwise, taking gear off would give you a smaller, more reliable deck.
 - **Gear can include negative cards.** Low-quality gear has more of them, so finding better gear is a way of cleaning up your deck. See "Negative cards" below.
-- **Better backpacks raise your comfortable load,** so you can carry more before fights get harder. An item's own weight never changes.
-- **Backpacks are a trade-off.** A big one could carry more but show fewer items when you rummage, while a small, tidy one does the opposite.
 
 The card counts are starting points. "Draw odds" below shows what they mean in play.
 
@@ -59,7 +53,7 @@ A weapon's costs and noise give it its feel.
 
 Every item that gives cards has:
 
-1. **A signature card.** It can't be replaced, and it's the card you get if you find the item by rummaging. It should be the one the item can't do without, such as a sword's only attack on a whole row.
+1. **A signature card.** It can't be replaced. It should be the one the item can't do without, such as a sword's only attack on a whole row.
 2. **Its other cards,** which can include negative ones.
 3. **A card from your class,** if it's a weapon or an offhand. It takes the place of a plain one, so the same item is different for each [class](adventurers.md#classes-direction).
 4. **Room for up to two [techniques](#techniques-direction).** Without a limit, you could replace everything, and a hammer would stop feeling like a hammer.
@@ -68,9 +62,9 @@ Every item that gives cards has:
 
 1. **Swap gear.** This replaces a whole group of cards.
 2. **Learn [techniques](#techniques-direction),** which replace cards on what you're holding.
-3. **Rummage for items.** These cards only last for the fight.
+3. **Use items.** These cards only last for the fight.
 
-You can only swap gear when you rest, but you can equip something new when you first find it. Otherwise, you'd explore with one offhand item and switch to another before every fight.
+You can only swap gear when you rest between levels, but you can equip something new when you first find it. Otherwise, you'd walk the row with one offhand item and switch to another before every fight.
 
 ### Techniques [Direction]
 
@@ -89,11 +83,11 @@ You can only swap gear when you rest, but you can equip something new when you f
 
 ### Finding gear [Direction]
 
-**Better gear lies around in the dungeon,** and you can see its cards before you decide.
+**You find better gear in the dungeon,** as [loot in the row](dungeon.md#loot-lands-in-the-row-direction), and you can see its cards before you decide.
 
 **The choice:** take the better sword and start again, or keep the one I've taught so much?
 
-**[Idea]** Techniques could also come from shrines, or from enemies you can see on the map, which gives you a reason to fight.
+**[Idea]** Techniques could also come from a boon, or from a certain monster in the row, which gives you a reason to fight it.
 
 **[Idea]** Your fallen adventurer's gear could have techniques from another class, which would be the only way to mix them.
 
@@ -107,7 +101,7 @@ Not every card in your deck helps you. Negative cards come from four places:
 |---|---|---|
 | Your gear | As long as the item is equipped | The price of using that item |
 | Enemies, such as a hit that dazes you | This fight only | A threat you can see coming and try to avoid |
-| [Overexerting](combat.md#strain-direction), or a ridiculously [heavy pack](items.md#weight-direction) | Until you clear it, in a fight or by resting | The price of one huge turn, or of too much greed |
+| [Overexerting](combat.md#strain-direction), or a [Flooded Room](dungeon.md#obstacles-direction) | Until you clear it, in a fight or by resting | The price of one huge turn, or of what you walked through |
 | [Exhaustion](combat.md#exhaustion-direction) | The rest of the run | The lasting price of pushing yourself too often |
 
 - **Strong gear can have them too,** not just junk. Heavy armour could protect you well but slow you down.
@@ -120,14 +114,14 @@ Not every card in your deck helps you. Negative cards come from four places:
 Every offhand item should have three things:
 
 1. A use in combat, through the cards it adds.
-2. A use while exploring.
+2. A use in the row.
 3. A downside.
 
-**The choice:** you only have one offhand, so what you explore with is also what you fight with.
+**The choice:** you only have one offhand, so what you walk the row with is also what you fight with.
 
-**[Example] A torch:** it adds flaming attacks that can ignite enemies, helps you while exploring, and makes you easier to notice. Its flaming attacks could be loud. A shield would protect you better in a fight, but do less while exploring.
+**[Example] A torch:** it adds flaming attacks that can ignite enemies, and lights up the row, but its attacks are loud, so they add threat. A shield would protect you better in a fight, but do less in the row.
 
-The exploring uses should build on things the game already has, such as obstacles, attention, and how fights start, instead of each needing its own system.
+Uses in the row should build on things the game already has, such as obstacles, threat, and boons and banes, instead of each needing its own system. **[Open]** They might work the same way as [accessories](items.md#your-gear-gives-you-items-direction), and give you a card.
 
 ## Card piles
 
@@ -144,13 +138,10 @@ Where each card goes:
 | Gear card, such as Cleave, played or not | Discard | Back in your deck |
 | Negative card from gear, dealt with | Graveyard | Back in your deck |
 | Negative card from an enemy | Wherever the card says | Gone for good |
-| Potion you rummaged for, not played | Discard | The potion is still in your inventory |
-| Potion you rummaged for, played | Graveyard, or discard if it has uses left | That use of the potion is gone for good |
-| Grappling hook you rummaged for, played or not | Discard | The hook is still in your inventory |
 
 ## Draw odds
 
-You draw 5 cards from 12 each turn. These are exact odds for a fresh hand, before items or enemy cards are added.
+You draw 5 cards from 12 each turn. These are exact odds for a fresh hand, before anything else is added, such as a card from an enemy.
 
 **What each card count means**
 

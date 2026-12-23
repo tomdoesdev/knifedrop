@@ -4,20 +4,22 @@
 
 ## What you start a run with [Direction]
 
-You choose an [adventurer](adventurers.md), who comes with **their own starting gear, plus one item you pick from storage**. You find the rest as you go, so every run is a new deck.
+1. **Choose [which Keeper](threat.md#choosing-your-keeper-direction) to go after.**
+2. **Choose an [adventurer](adventurers.md),** who comes with their own starting gear.
+3. **Pack your [delve deck](items.md#preparing-your-delve-deck-direction).**
+
+You find the rest as you go, so every run is a new deck.
 
 - Starting gear is free, so you can always go back in.
-- Your belt and backpack come with you too. They don't count as your one item, because they don't add cards.
-- Your one item sets the direction for the run, and can be picked to suit whoever you're sending.
-- **[Idea]** Bringing a second item could be a late unlock.
+- **[Open]** You could also pick one piece of gear from storage, to set the direction for the run.
 
 ## Escaping and dying [Direction]
 
-Loot is only yours once you get it out.
+Loot is only yours once you get it out. **You win by beating the Keeper.**
 
-**If you escape:** everything you carried or found is safe. You can sell it, or put it in storage. Your adventurer lives, and grows stronger if they beat a boss.
+**If you beat him:** everything you carried or found is safe, and you open [his chest](treasure.md#the-keepers-chest-direction). You can sell things, or put them in storage. Your adventurer lives, and grows stronger.
 
-**If you die:** you keep your town, your unlocks, and anything in storage. You lose the adventurer, everything they'd learned, and everything they were carrying. You have a chance to get their equipped gear back, but you'll have to fight for it. See [Adventurers](adventurers.md).
+**If you die:** you keep your town, your unlocks, and anything in storage. You lose the adventurer, everything they'd learned, and everything they were carrying. You might get their equipped gear back, but you'll have to fight for it. See [Adventurers](adventurers.md).
 
 ## Meta progression [Direction]
 
@@ -27,8 +29,8 @@ Each unlock is one of two kinds, and the game needs both:
 
 | Kind | What it's for | Examples |
 |---|---|---|
-| **More power** | Getting deeper in one run | Attention that rises more slowly, another belt slot, better shrines |
-| **More options** | Making runs different from each other | New gear to find, and new starting gear, passives, and abilities for adventurers |
+| **More power** | Beating harder dungeons | Threat that rises more slowly, a bigger delve deck, better boons |
+| **More options** | Making runs different from each other | New Keepers, new cards to pack, new gear to find, and new starting gear, passives, and abilities for adventurers |
 
 Power feels good, but if it's all you get, later runs are just the same run with bigger numbers. Options keep the game interesting after the power runs out.
 
@@ -41,11 +43,13 @@ Power feels good, but if it's all you get, later runs are just the same run with
 | Valuables | Small, steady upgrades |
 | Relics | Big changes, depending on who you give them to |
 | Adventurers who retire | A small, lasting benefit from each one |
-| Beating a boss for the first time [Idea] | New gear, and new parts for adventurers. This counts **even if you die afterwards**, so a failed run can still move you forward |
+| Beating a Keeper for the first time [Idea] | New gear, new parts for adventurers, and harder [affixes](threat.md#affixes-direction) |
 
-**The first boss should be beatable with no unlocks.** Upgrades should make you stronger, but never feel like a toll you have to pay before the game starts. Power upgrades also need a limit, or early bosses become trivial.
+**The first Keeper should be beatable with no unlocks.** Upgrades should make you stronger, but never feel like a toll you have to pay before the game starts. Power upgrades also need a limit, or the easier dungeons become trivial.
 
-**[Idea] Endings.** Beating the Keeper is the true ending. Who you gave your relics to could decide what happens next, which gives players a reason to start again.
+**[Open]** Should a failed run still move you forward? Reaching a deeper level for the first time could unlock something, even if you die there.
+
+**[Idea] Endings.** Beating every Keeper could be the true ending. Who you gave your relics to could decide what happens next, which gives players a reason to start again.
 
 **Considered and left out:** a debt with a deadline. It would add pressure, but punish players who are still learning or having bad luck.
 
@@ -53,14 +57,14 @@ Power feels good, but if it's all you get, later runs are just the same run with
 
 *The prototype does this. [Tech](tech.md#saving) explains how.*
 
-**The game saves by itself at the beginning and end of every fight.** If you quit in the middle of one, you start that fight again.
+**The game saves by itself after everything you do in the row, and as each fight starts.** If you quit in the middle of a fight, you start that fight again.
 
 **Each fight has a fixed seed,** so starting it again gives you the same enemies, the same cards in the same order, and the same luck. Quitting doesn't get you a better hand.
 
 **We don't try to stop players from replaying fights.** This is a single-player game. Players who don't want to cheese it won't, and players who do are playing the way they enjoy. It isn't worth adding rules to police it.
 
-**[Idea]** The game could also save while you explore, so you don't lose progress made since the last fight. The prototype does this after every step.
-
 ## Open questions [Open]
 
 1. **How strong can unlocks make you?** They add up with how much an adventurer has grown. *Suggestion: cap both, so skill and deck-building still matter most.*
+2. **Can you leave with your loot without beating the Keeper?** *Suggestion: yes, but only between levels, and it doesn't count as a win.*
+3. **What do you lose if you die?** Is it also whatever you packed in your delve deck? *Suggestion: yes.*

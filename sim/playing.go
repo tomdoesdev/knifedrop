@@ -5,13 +5,10 @@ import (
 )
 
 func (f *Fight) canPlay(c Command) error {
-	inHand := within(f.Hand, c.Index)
 	switch {
-	case inHand && f.Hand[c.Index].Kind().Item():
-		return f.canUseItem(f.Hand[c.Index], c)
 	case f.Winded:
 		return ErrWinded
-	case !inHand:
+	case !within(f.Hand, c.Index):
 		return ErrNoCard
 	}
 	return f.canPlayCard(f.Hand[c.Index].Kind(), c)
@@ -33,10 +30,6 @@ func (f *Fight) canPlayCard(card CardKind, c Command) error {
 
 func (f *Fight) play(c Command) {
 	card := takeOut(&f.Hand, c.Index)
-	if card.Kind().Item() {
-		f.useItem(card, c)
-		return
-	}
 	f.emit(cardEvent(CardPlayed, card))
 	// Worked out first, because a card could move or kill whoever's in the way.
 	cost, overexerted := f.Cost(card, c.Target), f.WouldOverexert(card, c.Target)

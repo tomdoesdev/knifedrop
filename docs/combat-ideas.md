@@ -1,6 +1,6 @@
 # Combat ideas
 
-*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This is a scratch pad for the combat rewrite. Unless tagged otherwise, everything here is an **[Idea]**, not a rule.*
+*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This is a scratch pad for changing combat. Unless tagged otherwise, everything here is an **[Idea]**, not a rule.*
 
 **What we're after:** combat that feels like its own game, not drawing a hand to play attacks and blocks.
 

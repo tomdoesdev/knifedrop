@@ -32,7 +32,7 @@ func (s screen) draw() {
 		s.say("%s: level %d of %d, round %d", v.Row.Name, v.Row.Level, v.Row.Levels, v.Row.Round)
 		threat += fmt.Sprintf(" (level %d, next at %d)", v.Row.Seen, v.Row.NextAt)
 	}
-	s.say("%s   Health %d/%d   %s   Weight %d (comfortable up to %d)", v.Adventurer.Name, v.Health, v.MaxHealth, threat, v.Weight, v.Load)
+	s.say("%s   Health %d/%d   %s", v.Adventurer.Name, v.Health, v.MaxHealth, threat)
 	if v.Strains > 0 || v.Exhaustion > 0 {
 		s.say("Strain %d (%d make you exhausted)   Exhaustion %d", v.Strains, v.ExhaustedAt, v.Exhaustion)
 	}
@@ -64,7 +64,7 @@ func (s screen) between() {
 	if len(v.Offer) > 0 {
 		s.row("refuse", "Learn nothing")
 	}
-	s.say("\nBelt: %s\nPack: %s\nBaggage: %s", counted(v.Belt, func(c player.Card) sim.CardID { return c.ID }), counted(v.Pack, itemID), counted(v.Baggage, itemID))
+	s.say("\nTo eat when you rest: %s", counted(v.Baggage, itemID))
 }
 
 // technique draws one you could learn, and each card you could swap for it.
@@ -79,7 +79,7 @@ func (s screen) technique(o player.Offer) {
 
 func (s screen) fight() {
 	v := s.v
-	s.say("\nRound %d   Block %d   Exertion %d of %d (%d blocked by weight), and %d next turn if you stop now", v.Round, v.Block, v.Exertion, v.BarSize, v.Blocked, v.NextBar)
+	s.say("\nRound %d   Block %d   Exertion %d of %d, and %d next turn if you stop now", v.Round, v.Block, v.Exertion, v.BarSize, v.NextBar)
 	switch {
 	case v.Dies:
 		s.say("If you stop now, you'll DIE")
@@ -100,38 +100,22 @@ func (s screen) fight() {
 		s.say("  Waiting behind them: %s", strings.Join(v.Waiting, ", "))
 	}
 	s.held()
-	if len(v.Rummaged) > 0 {
-		s.rummaged() // and you can't do anything else until you choose
-		return
-	}
 	s.otherwise()
 }
 
-// held is everything you could use, or will soon.
+// held is everything you could use.
 func (s screen) held() {
 	v := s.v
 	s.say("\nHand:")
 	for _, c := range v.Hand {
-		s.card("play", c)
+		s.card("play", string(c.ID), c)
 	}
 	if len(v.Belt) > 0 {
 		s.say("Belt:")
 	}
 	for _, c := range v.Belt {
-		s.card("belt", c)
+		s.card("belt", itemName(v.Belt, c), c)
 	}
-	s.say("Pack: %s", counted(v.Pack, itemID))
-	if len(v.Aside) > 0 {
-		s.say("In your hand next turn: %s", counted(v.Aside, itemID))
-	}
-}
-
-func (s screen) rummaged() {
-	s.say("Take one of these, and it's in your hand next turn:")
-	for _, i := range s.v.Rummaged {
-		s.row("take "+string(i.ID), i.Name+": "+i.Text+uses(i.Uses)+". "+rummageNoise(s.v))
-	}
-	s.row("refuse", "Take nothing. No noise, and next time you'll find the next few")
 }
 
 // otherwise is what you can do apart from using what you're holding.
@@ -141,16 +125,15 @@ func (s screen) otherwise() {
 	if v.CanAbility {
 		s.row("ability", v.Adventurer.AbilityName+": "+v.Adventurer.Ability)
 	}
-	if v.CanRummage {
-		s.row("rummage", "Find items in your pack. If you take one: "+rummageNoise(v))
-	}
-	s.drops()
 	end := "End your turn"
 	if v.Sheds >= 0 && v.Sheds < len(v.Hand) {
 		end += ", which clears the " + v.Hand[v.Sheds].Name
 	}
 	s.row("end", end)
-	if !v.Quick {
+	switch {
+	case v.FreeBelt:
+		s.say("Using your belt is free until your turn ends")
+	case !v.Quick:
 		s.say("You've used your quick action")
 	}
 	for _, slot := range slices.Sorted(maps.Keys(v.Applied)) {
@@ -158,19 +141,18 @@ func (s screen) otherwise() {
 	}
 }
 
-// drops is each kind of baggage you could leave behind.
-func (s screen) drops() {
-	all := s.v.Baggage
-	for i, b := range all {
-		if b.Drops && !slices.ContainsFunc(all[:i], func(o player.Item) bool { return o.ID == b.ID }) {
-			s.row("drop "+string(b.ID), fmt.Sprintf("Frees up %d weight", b.Weight))
-		}
+// itemName is what you'd type for something on your belt, which only needs a number
+// if there's another like it.
+func itemName(belt []player.Card, c player.Card) string {
+	if slices.ContainsFunc(belt, func(o player.Card) bool { return o.ID == c.ID && o.Num != c.Num }) {
+		return fmt.Sprintf("%s#%d", c.ID, c.Num)
 	}
+	return string(c.ID)
 }
 
 // card shows each way to use something, or why there isn't one.
-func (s screen) card(verb string, c player.Card) {
-	typed, about := verb+" "+string(c.ID), fmt.Sprintf("%s. %s", c.Name, c.Text)
+func (s screen) card(verb, name string, c player.Card) {
+	typed, about := verb+" "+name, fmt.Sprintf("%s. %s", c.Name, c.Text)
 	if !c.Item && !c.Negative {
 		about = fmt.Sprintf("[%d] %s", c.Cost, about)
 	}
@@ -182,7 +164,7 @@ func (s screen) card(verb string, c player.Card) {
 	case c.Clears:
 		s.row("clear "+string(c.ID)+" ...", about+" (and name the cards you give up)")
 	case !c.Playable:
-		s.row("("+string(c.ID)+")", about)
+		s.row("("+name+")", about)
 	case len(c.Targets) > 0:
 		s.say("  %s", about)
 		s.targets(typed, c)
@@ -268,13 +250,6 @@ func auras(all []player.Aura) string {
 }
 
 func itemID(i player.Item) sim.CardID { return i.ID }
-
-func rummageNoise(v player.View) string {
-	if v.RummageNoise == 0 {
-		return "silent"
-	}
-	return fmt.Sprintf("+%d threat", v.RummageNoise)
-}
 
 func uses(left int) string {
 	if left == 0 {

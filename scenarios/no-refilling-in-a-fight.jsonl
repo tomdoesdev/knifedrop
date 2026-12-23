@@ -1,0 +1,5 @@
+{"note":"You can fill your belt from your hand while you set out the row, but never in a fight."}
+{"run":{"seed":1,"deck":["cleave","cleave","cleave","cleave","cleave"],"delve":{"id":"crown","row":["rats"],"hand":["bomb","knife"]}}}
+{"buckle":"bomb"}
+{"walk":true,"expect":{"belt":["bomb"]}}
+{"buckle":"knife","fails":"during a fight"}

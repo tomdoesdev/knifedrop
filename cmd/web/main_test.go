@@ -136,9 +136,9 @@ func TestChoosingARun(t *testing.T) {
 	}
 }
 
-func TestRummagingOnThePage(t *testing.T) {
+func TestTheBeltOnThePage(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	inAFight(t, s, `{"seed":1,"deck":["brace"],"belt":["fireball"],"pack":["knife","bomb","oil","hook"],"delve":{"id":"crown","row":["skeletons"]}}`)
+	inAFight(t, s, `{"seed":1,"deck":["brace"],"delve":{"id":"crown","row":["skeletons"],"belt":["fireball","healing_flask"]}}`)
 	send := func(line string, status int) view {
 		t.Helper()
 		return post[view](t, s, "POST", "/command", line, status)
@@ -147,15 +147,13 @@ func TestRummagingOnThePage(t *testing.T) {
 	if used.Quick || used.Enemies[0].Health != 13 {
 		t.Errorf("want the scroll used: %+v", used)
 	}
-	send(`{"rummage":true}`, http.StatusUnprocessableEntity)
-	send(`{"end":true}`, http.StatusOK)
-	found := send(`{"rummage":true}`, http.StatusOK)
-	if len(found.Rummaged) != 3 || len(found.Pack) != 1 {
-		t.Fatalf("want three items to choose from: %+v", found)
+	if len(used.Belt) != 1 {
+		t.Errorf("want the scroll gone from the belt: %+v", used.Belt)
 	}
-	took := send(fmt.Sprintf(`{"take":%q}`, found.Rummaged[0].ID), http.StatusOK)
-	if len(took.Rummaged) != 0 || len(took.Pack) != 3 || len(took.Aside) != 1 || took.Aside[0] != found.Rummaged[0] {
-		t.Errorf("want it ready for next turn: %+v", took)
+	send(`{"belt":"healing_flask"}`, http.StatusUnprocessableEntity) // one quick action a turn
+	send(`{"end":true}`, http.StatusOK)
+	if again := send(`{"belt":"healing_flask"}`, http.StatusOK); len(again.Belt) != 1 || again.Belt[0].Uses != 2 {
+		t.Errorf("want two uses left: %+v", again.Belt)
 	}
 }
 
@@ -300,7 +298,7 @@ func healthAt(v view, at sim.Rank) (int, bool) {
 
 func TestHits(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	inAFight(t, s, `{"seed":1,"deck":["brace"],"belt":["fireball"],"delve":{"id":"crown","row":["skeletons"]}}`)
+	inAFight(t, s, `{"seed":1,"deck":["brace"],"delve":{"id":"crown","row":["skeletons"],"belt":["fireball"]}}`)
 	w := httptest.NewRecorder()
 	s.handler().ServeHTTP(w, httptest.NewRequest("POST", "/command", strings.NewReader(`{"belt":"fireball"}`)))
 	v := s.view()
@@ -392,7 +390,7 @@ func playLines(t *testing.T, s *server, lines ...headless.Line) {
 // Each key does one thing, and every button works.
 func TestKeysOnThePage(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	inAFight(t, s, `{"seed":1,"deck":["slash"],"added":["strain"],"belt":["bomb"],"baggage":["ration","ration","waterskin"],"delve":{"id":"crown","row":["rats"]}}`)
+	inAFight(t, s, `{"seed":1,"deck":["slash"],"added":["strain"],"baggage":["ration","ration"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"]}}`)
 	playLines(t, s, headless.Line{Belt: "bomb", At: new(sim.Rank)}, headless.Line{Walk: true})
 	got := map[string]string{}
 	for _, c := range s.view().Choices {

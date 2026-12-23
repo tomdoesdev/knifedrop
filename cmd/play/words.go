@@ -15,7 +15,7 @@ const help = `The row of cards
   put rope 3           put a card in a place, or on top of what's there. It swaps with other cards
   back rope            take one back
   give potion          turn a good card face down for the Keeper, which lowers threat
-  buckle picks         move a tool from your hand to your belt
+  buckle picks         move a tool from your hand to your belt, to use later in the row, or in a fight
   walk                 go to the next card. After the first, you can only use what's on your belt
   pick potion          add a card to the deck, or "pick none"
   If you have two the same, add its number, such as "put rope#12 3"
@@ -28,12 +28,11 @@ Between levels
 
 Fighting
   play slash r1        play a card at an enemy. The rank can be left out if there's only one
-  play oil on offhand  put an item on some gear
   play well_rested choose find slash cleave
   belt bomb r1         use something on your belt
-  rummage, take knife  find items in your pack, then take one for next turn, or "refuse" them
+  belt oil on weapon   put it on some gear
   clear daze slash     clear a card by giving up others
-  ability, drop potion, end
+  ability, end
 
 Looking
   look, deck, piles, help, quit
@@ -43,14 +42,12 @@ A line from a scenario works too, such as {"walk":true}.
 
 // plain are the commands that are just one word.
 var plain = map[string]headless.Line{
-	"rest": {Rest: true}, "refuse": {Refuse: true}, "end": {End: true}, "rummage": {Rummage: true},
+	"rest": {Rest: true}, "refuse": {Refuse: true}, "end": {End: true},
 	"walk": {Walk: true}, "down": {GoDown: true}, "ability": {Ability: true},
 }
 
 // named are the ones that take a single name, which can be more than one word.
 var named = map[string]func(name string) headless.Line{
-	"take":   func(name string) headless.Line { return headless.Line{Take: sim.CardID(name)} },
-	"drop":   func(name string) headless.Line { return headless.Line{Drop: sim.CardID(name)} },
 	"eat":    func(name string) headless.Line { return headless.Line{Eat: sim.CardID(name)} },
 	"back":   func(name string) headless.Line { return headless.Line{Back: headless.CardRef(name)} },
 	"give":   func(name string) headless.Line { return headless.Line{GiveUp: headless.CardRef(name)} },
@@ -84,7 +81,7 @@ func read(text string) (headless.Line, error) {
 	case "play":
 		return readUse(headless.Line{Play: sim.CardID(rest[0])}, rest[1:])
 	case "belt":
-		return readUse(headless.Line{Belt: sim.CardID(rest[0])}, rest[1:])
+		return readUse(headless.Line{Belt: headless.CardRef(rest[0])}, rest[1:])
 	}
 	return headless.Line{}, fmt.Errorf("there's no command called %q. Try help", word)
 }
@@ -156,10 +153,6 @@ func write(l headless.Line) string {
 // verb is what to do, and what with.
 func verb(l headless.Line) []any {
 	switch {
-	case l.Take != "":
-		return []any{"take", l.Take}
-	case l.Drop != "":
-		return []any{"drop", l.Drop}
 	case l.Eat != "":
 		return []any{"eat", l.Eat}
 	case l.Learn != "":

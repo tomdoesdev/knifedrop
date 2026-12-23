@@ -1,4 +1,4 @@
 {"note":"Exhaustion lowers the most health you can have. If you were already below that, you lose nothing more."}
-{"run":{"seed":1,"health":25,"added":["strain","strain","strain","strain","strain"],"deck":["slash"],"belt":["bomb"],"delve":{"id":"crown","row":["rats","","rats"]}}}
+{"run":{"seed":1,"health":25,"added":["strain","strain","strain","strain","strain"],"deck":["slash"],"delve":{"id":"crown","row":["rats","","rats"],"belt":["bomb"]}}}
 {"walk":true}
 {"belt":"bomb","at":"r1","expect":{"run":{"strains":0,"health":25,"max_health":40}}}

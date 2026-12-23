@@ -21,7 +21,7 @@ func TestContentMistakes(t *testing.T) {
 	item := func(fields string) string { return "\nitem { id = \"x\", name = \"X\", " + fields + " }" }
 	enemy := func(fields string) string { return "\nenemy { id = \"x\", name = \"X\", health = 5, " + fields + " }" }
 	who := func(fields string) string {
-		return `item { id = "p", name = "P", heal = 1 } class { id = "c", name = "C", text = "?" } adventurer { id = "x", name = "X", class = "c", recovery = 1, passive = "?", ` + fields + ` }`
+		return `item { id = "p", name = "P", heal = 1 } delve_card { id = "p", name = "P", kind = "tool", on = { "monster" }, in_fight = { "p" } } class { id = "c", name = "C", text = "?" } adventurer { id = "x", name = "X", class = "c", recovery = 1, passive = "?", ` + fields + ` }`
 	}
 	const sword = `card { id = "x", name = "X", cost = 1, damage = 1 } card { id = "y", name = "Y", cost = 1, damage = 1 } card { id = "w", name = "W", cost = 1, damage = 1 }
 		gear { id = "g", name = "G", slot = "weapon", type = "sword", signature = "x", makes_way = "x", cards = { "x" } } `
@@ -39,7 +39,7 @@ func TestContentMistakes(t *testing.T) {
 		{"one type in two slots", sword + `gear { id = "h", name = "H", slot = "charm", type = "sword", signature = "y", makes_way = "y", cards = { "y" } }`, "goes in the weapon slot"},
 		{"a signature it doesn't have", `gear { id = "g", name = "G", slot = "weapon", type = "sword", signature = "z", makes_way = "x", cards = { "x" } }`, `"z" isn't one of its cards`},
 		{"a signature without a type", `gear { id = "g", name = "G", slot = "weapon", signature = "x", cards = { "x" } }`, "need a type"},
-		{"an adventurer with no such class", `item { id = "p", name = "P", heal = 1 } adventurer { id = "x", name = "X", class = "c", recovery = 1, passive = "?", belt = { "p" }, ability = { name = "A", recover = 1 } }`, `no class called "c"`},
+		{"an adventurer with no such class", `item { id = "p", name = "P", heal = 1 } delve_card { id = "p", name = "P", kind = "tool", on = { "monster" }, in_fight = { "p" } } adventurer { id = "x", name = "X", class = "c", recovery = 1, passive = "?", belt = { "p" }, ability = { name = "A", recover = 1 } }`, `no class called "c"`},
 		{"spelling", card(`cost = 1, damge = 6`), `test.lua:2: card "x": damge isn't something this can have`},
 		{"broken Lua", "card {", "test.lua"},
 		{"no id", `card { name = "X", cost = 1, damage = 1 }`, "needs id"},
@@ -72,7 +72,6 @@ func TestContentMistakes(t *testing.T) {
 		{"gear with no cards", `gear { id = "g", name = "G", slot = "weapon", cards = {} }`, "cards is empty"},
 		{"a missing slot", `gear { id = "g", name = "G", slot = "hat", cards = { "x" } }`, `there's no slot called "hat"`},
 		{"one card in two slots", card(`cost = 1, damage = 1`) + ` gear { id = "h", name = "H", slot = "charm", cards = { "x" } }`, "already a card for the weapon slot"},
-		{"a weightless item", item(`heal = 1, weight = 0`), "weight should be a whole number, 1 or more"},
 		{"applying nothing", item(`applies_to = { "weapon" }, text = "?"`), "needs attack_bonus or on_block"},
 		{"a missing variable", card(`cost = 1, damage = lots`), `there's nothing called "lots"`},
 		{"a global", "lots = 1", `"lots" needs to be local`},
@@ -94,7 +93,7 @@ func TestContentMistakes(t *testing.T) {
 		{"two steps with one name", enemy(`plan = { { name = "a", damage = 1 }, { name = "a", damage = 2 } }`), `there are two steps called "a"`},
 		{"choosing from a fixed start", enemy(`fixed_start = true, plan = { { name = "a", damage = 1 } }, choose = function() end`), "doesn't need fixed_start"},
 		{"two of an enemy", enemy(`plan = { { damage = 1 } }`) + enemy(`plan = { { damage = 1 } }`), "there are two of these"},
-		{"a belt of nothing", who(`belt = { "sword" }, ability = { name = "A", recover = 1 }`), `adventurer "x": there's no item called "sword"`},
+		{"a belt of nothing", who(`belt = { "sword" }, ability = { name = "A", recover = 1 }`), `adventurer "x": "sword" can't go on a belt`},
 		{"a useless ability", who(`belt = { "p" }, ability = { name = "A" }`), `adventurer "x", ability: does nothing`},
 		{"an ability you aim", who(`belt = { "p" }, ability = { name = "A", damage = 1 }`), "abilities can't be aimed"},
 		{"an ability without a name", who(`belt = { "p" }, ability = { recover = 1 }`), "ability: needs name"},
@@ -151,7 +150,7 @@ func TestTextComesFromTheNumbers(t *testing.T) {
 		`damage = 6`:                                 "6 damage to any enemy",
 		`damage = 6, sweeps = true, push = true`:     "6 damage to it and the ranks either side, push back 2 ranks",
 		`block = 2, heal = 3, recover = 4, draw = 1`: "2 block, heal 3, lower your exertion by 4, draw a card",
-		`draw = 2, reusable = true`:                  "draw 2 cards, reusable",
+		`draw = 2`: "draw 2 cards",
 	} {
 		lib, err := loadText(`item { id = "x", name = "X", ` + fields + ` }`)
 		if err != nil {
@@ -290,7 +289,7 @@ func TestQuestionsCannotChangeAnything(t *testing.T) {
 // askForBonus uses a script as an adventurer's attack bonus.
 func askForBonus(t *testing.T, script string) (answer int, failed any) {
 	t.Helper()
-	lib, err := loadText(`item { id = "p", name = "P", heal = 1 } class { id = "c", name = "C", text = "?" } adventurer { id = "x", name = "X", class = "c", recovery = 1, passive = "?", belt = { "p" },
+	lib, err := loadText(`item { id = "p", name = "P", heal = 1 } delve_card { id = "p", name = "P", kind = "tool", on = { "monster" }, in_fight = { "p" } } class { id = "c", name = "C", text = "?" } adventurer { id = "x", name = "X", class = "c", recovery = 1, passive = "?", belt = { "p" },
 		ability = { name = "A", recover = 1 }, attack_bonus = function(game) ` + script + ` end }`)
 	if err != nil {
 		t.Fatal(err)

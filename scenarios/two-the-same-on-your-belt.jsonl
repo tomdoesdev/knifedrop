@@ -1,0 +1,6 @@
+{"note":"If two things on your belt are the same, a number says which one you mean. It's the card's number in the row, so it's the same in a fight."}
+{"run":{"seed":1,"health":20,"deck":["cleave","cleave","cleave","cleave","cleave"],"delve":{"id":"crown","row":["rats"],"belt":["healing_flask","healing_flask"]}}}
+{"walk":true}
+{"belt":"healing_flask#9","fails":"isn't in your belt"}
+{"belt":"healing_flask#3"}
+{"play":"cleave","at":"r1","expect":{"run":{"delve":{"belt":["healing_flask(3)","healing_flask(2)",""]}}}}

@@ -80,7 +80,7 @@ func (s *sentences) reaching(c *DelveCard) {
 	s.number("dealing with it is -%d threat", at(k.Relief))
 	s.number("+%d threat", at(k.Threat))
 	s.number("%d gold", at(k.Gold))
-	s.number("%d for your pack", at(k.Items))
+	s.number("items to find: %d", at(k.Items))
 	s.say(k.Matching > 0, "+%d gold for each other %s beside it", k.Matching, k.Name)
 	s.number("hits on the Keeper do %d more", at(k.Collars))
 	s.number("%d%% more boons and fewer banes, for the rest of the level", at(k.Favour))
@@ -98,6 +98,9 @@ func (s *sentences) using(c *DelveCard) {
 	s.aura("you start the fight %s", k.YouGet, stacks)
 	s.say(k.Lures, "makes a card a level higher")
 	s.say(k.Quiets, "open it without a sound")
+	if item := c.InFight(); item != "" {
+		s.say(true, "on your belt, in a fight: %s", item.Kind().Text)
+	}
 }
 
 // neighbours is what it does to the cards beside it.

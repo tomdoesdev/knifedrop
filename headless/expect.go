@@ -22,17 +22,11 @@ type Expect struct {
 	Exertion  *int               `json:"exertion,omitempty"`
 	Strains   *int               `json:"strains,omitempty"` // in your hand, draw pile, and discard pile
 	Winded    *bool              `json:"winded,omitempty"`
-	Auras     map[sim.AuraID]int `json:"auras,omitempty"`   // all of yours, with their stacks
-	Blocked   *int               `json:"blocked,omitempty"` // pips
+	Auras     map[sim.AuraID]int `json:"auras,omitempty"` // all of yours, with their stacks
 	Threat    *int               `json:"threat,omitempty"`
-	Quick     *bool              `json:"quick,omitempty"`    // whether you still have your quick action
-	Pack      []sim.CardID       `json:"pack,omitempty"`     // combat items that aren't in your deck or on your belt
-	Rummaged  []sim.CardID       `json:"rummaged,omitempty"` // the ones you're choosing from
-	Belt      []sim.CardID       `json:"belt,omitempty"`
-	Baggage   []sim.CardID       `json:"baggage,omitempty"`
-	Dropped   []sim.CardID       `json:"dropped,omitempty"`
+	Quick     *bool              `json:"quick,omitempty"` // whether you still have your quick action
+	Belt      []sim.CardID       `json:"belt,omitempty"`  // what you can use from it in this fight
 	Hand      []sim.CardID       `json:"hand,omitempty"`
-	Aside     []sim.CardID       `json:"aside,omitempty"` // joins your hand next turn
 	Draw      []sim.CardID       `json:"draw,omitempty"`
 	Discard   []sim.CardID       `json:"discard,omitempty"`
 	Graveyard []sim.CardID       `json:"graveyard,omitempty"`
@@ -54,17 +48,14 @@ type ExpectRun struct {
 	Offer     []sim.CardID `json:"offer,omitempty"` // techniques you could learn
 	Gear      []GearSetup  `json:"gear,omitempty"`  // some of what you're wearing, and its cards
 	Threat    *int         `json:"threat,omitempty"`
-	Pack      []sim.CardID `json:"pack,omitempty"`
-	Belt      []sim.CardID `json:"belt,omitempty"`
 	Baggage   []sim.CardID `json:"baggage,omitempty"`
 
 	Auras map[sim.AuraID]int `json:"auras,omitempty"` // all of yours, in a fight or not
 
 	// These are what the player is shown.
 	Choices map[string]string `json:"choices,omitempty"` // what you can do between fights, apart from with cards, with part of what it says it costs
-	Weight  *int              `json:"weight,omitempty"`
-	Ending  string            `json:"ending,omitempty"` // part of how the run went
-	Hides   []string          `json:"hides,omitempty"`  // words that mustn't be anywhere in what you're shown
+	Ending  string            `json:"ending,omitempty"`  // part of how the run went
+	Hides   []string          `json:"hides,omitempty"`   // words that mustn't be anywhere in what you're shown
 
 	Delve *ExpectDelve `json:"delve,omitempty"`
 }
@@ -150,18 +141,12 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	same(&m, "block", f.Block, want.Block)
 	same(&m, "exertion", f.Exertion, want.Exertion)
 	same(&m, "strains", f.Strains(), want.Strains)
-	same(&m, "blocked", f.Blocked, want.Blocked)
 	same(&m, "threat", f.Threat, want.Threat)
 	same(&m, "winded", f.Winded, want.Winded)
 	same(&m, "quick action", !f.QuickUsed, want.Quick)
 	m.auras("your auras", f.Auras(sim.You), want.Auras)
-	m.pile("pack", f.Bag, want.Pack)
-	m.pile("rummaged", f.Found(), want.Rummaged)
 	m.pile("belt", f.Belt, want.Belt)
-	m.pile("baggage", f.Baggage, want.Baggage)
-	m.pile("dropped", f.Dropped, want.Dropped)
 	m.pile("hand", f.Hand, want.Hand)
-	m.pile("aside", f.Aside, want.Aside)
 	m.pile("draw", f.Draw, want.Draw)
 	m.pile("discard", f.Discard, want.Discard)
 	m.pile("graveyard", f.Graveyard, want.Graveyard)
@@ -206,9 +191,7 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	}
 	m.gear("gear", r.Worn, want.Gear)
 	same(m, "run threat", r.Threat, want.Threat)
-	m.pile("pack after a fight", r.Pack, want.Pack)
-	m.pile("packed belt", r.Belt, want.Belt)
-	m.pile("packed baggage", r.Baggage, want.Baggage)
+	m.pile("baggage", r.Baggage, want.Baggage)
 	m.auras("your auras in the run", r.Auras(), want.Auras)
 	want.shown(m, r)
 	if want.Delve != nil {

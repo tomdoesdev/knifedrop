@@ -73,8 +73,8 @@ delve_card { id = "grave", name = "Open Grave", kind = "obstacle", grows = "roun
 delve_card { id = "rust", name = "Creeping Rust", kind = "obstacle", grows = "round", nasty = true, relief = { 10, 15, 20 }, aura = "hexed", spoils = 100 }
 delve_card { id = "firetrap", name = "Fire Trap", kind = "obstacle", grows = "round", tags = { "fire" }, nasty = true, relief = { 10, 15, 20 }, hurts = { 7, 10, 13 }, beside_monsters = "burning", spoils = 50 }
 
--- Treasure lies in the row until the round ends. "items" is how many you find
--- for your pack.
+-- Treasure lies in the row until the round ends. "items" is how many you find.
+-- They go into your hand.
 
 delve_card { id = "chest", name = "Chest", kind = "treasure", grows = "level", tags = { "lock" }, noisy = true, threat = { 6, 9, 14 }, gold = { 10, 25, 50 }, items = { 1, 2, 3 } }
 delve_card { id = "cache", name = "Hidden Chest", kind = "treasure", grows = "level", tags = { "lock" }, noisy = true, threat = { 6, 9, 14 }, gold = { 10, 25, 50 }, items = { 1, 2, 3 } }
@@ -92,15 +92,30 @@ delve_card { id = "prayer", name = "Pray to the Goddess", kind = "event", grows 
 delve_card { id = "kit", name = "Camping Kit", kind = "item", grows = "level", clears = { 2, 3, 4 }, heals = { 4, 4, 4 }, by_fire = 6 }
 delve_card { id = "map", name = "Treasure Map", kind = "item", conducts = true, enriches = 100 }
 
--- Tools, which you stack on something else. "on" is kinds or tags of card.
+-- Tools, which you stack on something else, or keep on your belt. "on" is kinds or
+-- tags of card. "in_fight" is the item it is if you use it from your belt in a
+-- fight, or one for each level. Without that, it's only for the row.
 
-delve_card { id = "rope", name = "Rope", kind = "tool", lost = true, on = { "obstacle", "monster", "keeper" }, skips = true, monsters_get = "tangled" }
-delve_card { id = "potion", name = "Potion", kind = "tool", grows = "level", lost = true, many = true, on = { "obstacle", "monster" }, heals = { 8, 14, 22 } }
+delve_card { id = "rope", name = "Rope", kind = "tool", lost = true, on = { "obstacle", "monster", "keeper" }, skips = true, monsters_get = "tangled", in_fight = { "rope" } }
+delve_card { id = "potion", name = "Potion", kind = "tool", grows = "level", lost = true, many = true, on = { "obstacle", "monster" }, heals = { 8, 14, 22 }, in_fight = { "potion", "strong_potion", "best_potion" } }
 delve_card { id = "lure", name = "Lure", kind = "tool", lost = true, on = { "monster", "obstacle", "lock" }, lures = true }
 delve_card { id = "picks", name = "Lockpicks", kind = "tool", on = { "lock" }, quiets = true }
 delve_card { id = "sword", name = "Fine Sword", kind = "tool", grows = "level", many = true, on = { "monster", "keeper" }, you_get = "well_armed", stacks = { 2, 3, 4 } }
 delve_card { id = "cloak", name = "Ash Cloak", kind = "tool", on = { "fire", "water" }, skips = true }
 delve_card { id = "holy", name = "Holy Symbol", kind = "tool", grows = "level", on = { "undead" }, skips = true, monsters_get = "hallowed", stacks = { 1, 2, 3 } }
+delve_card { id = "fireball", name = "Scroll of Fireball", kind = "tool", lost = true, on = { "monster", "keeper" }, monsters_get = "immolated", in_fight = { "fireball" } }
+delve_card { id = "flash_powder", name = "Flash Powder", kind = "tool", lost = true, on = { "monster", "keeper" }, monsters_get = "blinded", in_fight = { "flash_powder" } }
+delve_card { id = "bomb", name = "Bomb", kind = "tool", lost = true, on = { "obstacle" }, skips = true, in_fight = { "bomb" } }
+delve_card { id = "oil", name = "Oil", kind = "tool", lost = true, on = { "monster", "keeper" }, you_get = "well_armed", stacks = { 3, 3, 3 }, in_fight = { "oil" } }
+delve_card { id = "knife", name = "Throwing Knife", kind = "tool", lost = true, on = { "monster", "keeper" }, monsters_get = "bleeding", in_fight = { "knife" } }
+
+-- Nobody starts with these. They're only in treasure.
+
+delve_card { id = "bandage", name = "Bandage", kind = "tool", lost = true, on = { "obstacle", "monster" }, heals = { 6, 6, 6 }, in_fight = { "bandage" } }
+delve_card { id = "waterskin", name = "Waterskin", kind = "tool", lost = true, on = { "obstacle", "monster" }, clears = { 1, 1, 1 }, in_fight = { "waterskin" } }
+delve_card { id = "water_flask", name = "Flask of water", kind = "tool", lost = true, on = { "fire", "monster", "keeper" }, skips = true, monsters_get = "soaked", in_fight = { "water_flask" } }
+delve_card { id = "fused_bomb", name = "Fused bomb", kind = "tool", lost = true, on = { "monster", "keeper" }, monsters_get = "fused", in_fight = { "fused_bomb" } }
+delve_card { id = "healing_flask", name = "Healing flask", kind = "tool", lost = true, many = true, on = { "obstacle", "monster" }, heals = { 5, 5, 5 }, in_fight = { "healing_flask" } }
 
 -- What can be in the background of a place. It only matters if you leave the
 -- place empty. The three numbers are for each level of the dungeon.
@@ -111,15 +126,15 @@ delve_ground { id = "shrine", name = "Shrine", kind = "boon", heals = { 6, 9, 12
 delve_ground { id = "alcove", name = "Hidden Alcove", kind = "boon", gold = { 15, 25, 40 } }
 
 -- The dungeons. Each level lists what's in its deck, what can be fixed in the
--- row, and how many are. "pack" and "belt" are what you bring.
+-- row, and how many are. "pack" is what you bring, apart from your belt, which is
+-- in adventurers.lua.
 
-local pack = { "kit", "kit", "map", "map", "prayer", "potion", "potion", "rope", "rope", "picks", "sword", "lure", "cache", "cloak", "holy" }
-local belt = { "picks", "rope" }
+local pack = { "kit", "kit", "map", "map", "prayer", "potion", "potion", "rope", "rope", "picks", "sword", "lure", "cache", "cloak", "holy", "flash_powder", "oil", "bomb" }
 local finds = { "potion", "potion", "knife", "bomb", "oil", "bandage", "flash_powder", "waterskin", "water_flask", "fused_bomb", "healing_flask", "fireball" }
 
 delve {
   id = "crown", name = "The Bone King", text = "Skeletons and open graves. He never stops raising the dead",
-  keeper = "bone_king", nasty = { "grave", "grave", "hound" }, pack = pack, belt = belt, finds = finds,
+  keeper = "bone_king", nasty = { "grave", "grave", "hound" }, pack = pack, finds = finds,
   levels = {
     { fixed = 1, fixtures = { "rats", "skeletons", "chasm", "door", "skeletons" },
       deck = { "rats", "rats", "rats", "skeletons", "skeletons", "skeletons", "skeletons", "chasm", "door", "chest", "prayer", "flood" } },
@@ -131,7 +146,7 @@ delve {
 }
 delve {
   id = "chapel", name = "The Drowned Abbess", text = "Flooded rooms and rust. She fills your deck with Strain",
-  keeper = "abbess", nasty = { "rust", "rust", "hound" }, pack = pack, belt = belt, finds = finds,
+  keeper = "abbess", nasty = { "rust", "rust", "hound" }, pack = pack, finds = finds,
   levels = {
     { fixed = 1, fixtures = { "rats", "skeletons", "chasm", "door", "flood" },
       deck = { "rats", "rats", "rats", "skeletons", "skeletons", "flood", "flood", "chasm", "door", "chest", "prayer", "scorched" } },
@@ -143,7 +158,7 @@ delve {
 }
 delve {
   id = "forge", name = "The Furnace", text = "Fire everywhere. One enormous attack, every three turns",
-  keeper = "furnace", nasty = { "firetrap", "firetrap", "hound" }, pack = pack, belt = belt, finds = finds,
+  keeper = "furnace", nasty = { "firetrap", "firetrap", "hound" }, pack = pack, finds = finds,
   levels = {
     { fixed = 1, fixtures = { "rats", "skeletons", "chasm", "door", "scorched" },
       deck = { "rats", "rats", "rats", "skeletons", "skeletons", "scorched", "scorched", "chasm", "door", "chest", "prayer", "flood" } },

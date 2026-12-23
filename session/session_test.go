@@ -190,7 +190,7 @@ func TestSavesThatCannotBeRead(t *testing.T) {
 	b, _ := os.ReadFile(path)
 	for text, want := range map[string]string{
 		"{": "save.json: unexpected end",
-		strings.Replace(string(b), `"version":2`, `"version":1`, 1): "save.json: this save is version 1",
+		strings.Replace(string(b), `"version":3`, `"version":1`, 1): "save.json: this save is version 1",
 	} {
 		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 			t.Fatal(err)
@@ -220,11 +220,10 @@ func TestACrashStopsTheSession(t *testing.T) {
 	s := start(t, dir, 7, hammer)
 	fight(t, s)
 	save, _ := os.ReadFile(filepath.Join(dir, saveFile))
-	do(t, s, sim.Command{Kind: sim.Rummage})
-	s.Run.Fight.Bag[0].ID = "nonsense" // looking this up panics, after it's left your pack
+	s.Run.Fight.Enemies[0].ID = "nonsense" // looking this up panics, once it's their turn
 	round := s.Run.Fight.Round
-	_, err := s.Do(sim.Command{Kind: sim.TakeItem})
-	if err == nil || s.Crashed == nil || !strings.Contains(err.Error(), "no such card: nonsense") || !strings.Contains(err.Error(), s.File) {
+	_, err := s.Do(sim.Command{Kind: sim.EndTurn})
+	if err == nil || s.Crashed == nil || !strings.Contains(err.Error(), "no such enemy: nonsense") || !strings.Contains(err.Error(), s.File) {
 		t.Fatalf("got %v, want it to say what broke, and where it's recorded", err)
 	}
 	if _, again := s.Do(sim.Command{Kind: sim.EndTurn}); again != s.Crashed || s.Run.Fight.Round != round {

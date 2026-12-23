@@ -67,7 +67,7 @@ func Load(files fs.FS) error {
 
 // checkRules looks for the few things that the rules can't do without.
 func (c content) checkRules() error {
-	for _, id := range slices.Concat([]CardID{Potion, Ration, Strain, WellRested}, StartingPack) {
+	for _, id := range []CardID{Ration, Strain, WellRested} {
 		if _, ok := c.cards[id]; !ok {
 			return fmt.Errorf("the rules need a card or an item called %q", id)
 		}

@@ -1,5 +1,0 @@
-{"note": "Blocked pips count as full, so a heavy load makes Marta hit harder. It adds to oil. The second slash fills the bar, so it hits twice."}
-{"setup": {"seed": 1, "adventurer": "marta", "baggage": ["ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration"], "hand": ["slash", "oil", "slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
-{"play": "slash", "expect": {"enemies": [{"at": "r1", "health": 39}]}}
-{"play": "oil"}
-{"play": "slash", "expect": {"enemies": [{"at": "r1", "health": 19}]}}

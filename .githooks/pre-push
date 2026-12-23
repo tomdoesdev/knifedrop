@@ -1,0 +1,4 @@
+#!/bin/sh
+# Everything, tests included, before every push. "mise run hooks" turns this on.
+PATH="$PATH:/opt/homebrew/bin:$HOME/.local/bin" # apps that push for you often don't have mise
+exec mise run check

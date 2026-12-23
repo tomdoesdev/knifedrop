@@ -19,7 +19,7 @@ type Adventurer struct {
 	Passive     string
 	AbilityName string
 	Ability     string
-	Belt        []CardID
+	Belt        []DelveCardID // what they start with, in every slot they have
 
 	attackBonus func(*Fight) int // nil if they don't have one
 	use         func(*Fight)

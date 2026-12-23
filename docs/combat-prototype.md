@@ -1,6 +1,6 @@
 # The prototype
 
-*Part of the [Knifedrop design](../DESIGN.md). This is the first playable version of the [rewrite pitch](rewrite-pitch.md), joined to the first design's [combat](combat.md). The design documents say what we want. This one says exactly what the prototype does.*
+*Part of the [Knifedrop design](../DESIGN.md). This is the first playable version of [the row](dungeon.md) and [threat](threat.md), joined to [combat](combat.md). The design documents say what we want. This one says exactly what the prototype does.*
 
 **Goal:** find out whether planning a row of cards and fighting what's in it make each other better.
 
@@ -10,17 +10,17 @@ Everything here is a prototype choice, not a design decision. If a rule feels wr
 
 | In | Left out for now |
 |---|---|
-| Three dungeons made of cards, each with its own Keeper | A party, [affixes](rewrite-pitch.md#affixes-direction), [the Keeper's chest](rewrite-pitch.md#the-keepers-chest-direction), packing your own delve deck, leaving early, the town |
+| Three dungeons made of cards, each with its own Keeper | [Affixes](threat.md#affixes-direction), [the Keeper's chest](treasure.md#the-keepers-chest-direction), packing your own delve deck, leaving early, the town |
 | Fights in a line, seen from the side | The new ideas in [Combat ideas](combat-ideas.md) |
 | Two adventurers with a class each, two weapons, two offhands, and techniques | Finding gear, growth, retiring, risen adventurers |
 | Exertion, Strain, Exhaustion, and Well Rested | Fleeing, enemies surprising you, hidden plans |
-| Rummage, the belt, item cards, items with several uses, and dropping | Rearranging the belt |
+| One belt for the row and fights, and items with several uses | Items from your gear |
 | Oil and bandages applied to gear | Sound |
 | Saving after everything you do between fights | Saving during a fight |
 
 ## Setup
 
-The project uses **mise** for its tools and tasks. They're in `mise.toml`, and `mise tasks` lists them. To start, run `mise trust`, `mise install`, and `mise run web`.
+The project uses **mise** for its tools and tasks. They're in `mise.toml`, and `mise tasks` lists them. To start, run `mise trust`, `mise install`, `mise run hooks`, and `mise run web`. [Tech](tech.md#checking-the-code) explains the hooks.
 
 | Folder | What's in it |
 |---|---|
@@ -47,12 +47,14 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | Where enemies stand, and how they move | `ranks.go` |
 | Enemies and their turns | `enemies.go`, `enemy_turns.go` |
 | Auras: what they are, and who has them | `auras.go`, `grants.go` |
-| Items, gear, and weight | `items.go`, `gear.go`, `weight.go` |
+| Items and gear | `items.go`, `gear.go` |
+| Your belt, in the row and in a fight | `belt.go` |
 | Cards that let you choose, such as Well Rested | `choosing.go` |
 | What's in your deck, and what put it there | `deck.go` |
 | Finding and taking cards from any pile | `piles.go` |
 | What a class does to gear, and learning techniques | `classes.go`, `techniques.go` |
 | You, between fights | `person.go` |
+| Adventurers, their passives, and their abilities | `adventurers.go` |
 | The run: starting and ending fights, and saving | `run.go`, `save.go` |
 | [The row](#the-row): its cards, rounds, resting, and threat | `delve_cards.go`, `delve.go` |
 | Placing, stacking, merging, and sacrificing cards | `delve_place.go` |
@@ -60,7 +62,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | Who fights together, which auras everyone starts with, and the preview | `delve_row.go` |
 | What you could do now, what a card would do before you play it, and what ending your turn would cost | `legal.go`, `forecast.go` |
 | What the player reads | `wording.go`, `delve_text.go`, and the names and text in `assets/content/` |
-| How the Lua files are read | `content.go`, then `content_cards.go`, `content_auras.go`, `content_people.go`, and `content_delve.go` |
+| How the Lua files are read | `content.go` and `content_fields.go`, then `content_cards.go`, `content_auras.go`, `content_people.go`, and `content_delve.go` |
 | What a script can see and do | `scripts_game.go`, and `scripts.go` for how they run |
 
 **The row never sees a fight.** A `delver` is you in the row. It says who you've met, and the run starts the fight and tells it when you've won. The preview of what's ahead uses the same `delver` on a copy, and counts every fight as won, so it can't disagree with the real rules.
@@ -76,7 +78,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 **Rules for the code**
 
 - **A thing isn't its definition.** Piles hold particular cards, each with a number, and the definitions live in one table. So the state is plain data that's easy to print, compare, and save, and one sword can change without changing every sword.
-- **You exist outside the fight.** `Person` is your health, threat, gear, pack, lasting auras, and the cards that stay in your deck, such as Strain. A fight borrows those cards and your pack, and gives back what's left if you win.
+- **You exist outside the fight.** `Person` is your health, threat, gear, rations, lasting auras, and the cards that stay in your deck, such as Strain. A fight borrows those cards and gets items from your belt, and gives back what's left if you win.
 - **All randomness comes from one seeded source per fight:** `rand.New(rand.NewPCG(seed, 0))` from `math/rand/v2`. Never use the global random functions, and never let the order of a Go map affect the rules.
 - **Each fight's seed comes from the run's seed and the fight's number,** so a fight is the same however the last one went.
 - **Cards, gear, items, adventurers, and enemies are Lua files,** covered in [Content in Lua](content.md). They only change the fight through a few helpers, such as `damage`, `gainBlock`, `push`, and `drag`.
@@ -90,15 +92,14 @@ The client sends a **command**. The simulation checks it, applies it, and return
 **Start of your turn**
 
 1. Block goes to 0.
-2. If you overexerted last turn without killing anyone, this is a **winded turn**. The bar becomes 5, or your blocked pips if there are more, plus whatever you went over 10 by. You draw nothing.
-3. Otherwise, the bar goes down by your adventurer's recovery, plus 1 for each card from your gear that you left unplayed last turn. It never goes below your blocked pips. Skip this in the first round.
+2. If you overexerted last turn without killing anyone, this is a **winded turn**. The bar becomes 5, plus whatever you went over 10 by. You draw nothing.
+3. Otherwise, the bar goes down by your adventurer's recovery, plus 1 for each card from your gear that you left unplayed last turn. It never goes below 0. Skip this in the first round.
 4. Draw 5 cards, minus one for each Fumble in your hand, but always at least 2. If the draw pile runs out, shuffle the discard pile into it.
-5. Anything you took by rummaging last turn joins your hand, even on a winded turn. It never lowers how many you draw.
 
 **Your turn**
 
 - **Normal turn:** play cards and clear negative cards as often as you like, plus one quick action.
-- **Winded turn:** one quick action, then end your turn. That can be an item you took last turn, or another Rummage.
+- **Winded turn:** one quick action, then end your turn. So your belt still works.
 
 **End of your turn:** discard your hand, except Fumbles.
 
@@ -106,7 +107,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 
 ### Exertion
 
-- The bar holds 10, and starts each fight at your blocked pips. After each card, check whether it has reached 10. A card that costs nothing never overexerts you.
+- The bar holds 10, and starts each fight empty. After each card, check whether it has reached 10. A card that costs nothing never overexerts you.
 - If it has: the card **happens twice**, a Strain goes on top of your draw pile, and the turn ends. The next turn is a winded turn.
 - **If that card kills an enemy, you keep your breath:** the next turn is a normal one. You still get the Strain, the turn still ends, and anyone left still acts.
 - The second time follows the enemy it was aimed at, even if the first one moved them. If they're dead, a sweep can still hit the ranks beside them. It's still one card, so it costs exertion once and is only loud once.
@@ -129,32 +130,17 @@ The client sends a **command**. The simulation checks it, applies it, and return
 - **Anyone past rank 6 waits.** They can't act, and you can't aim at them. They join at the back when there's room. A fight can have nine enemies in all.
 - **The Keeper never waits.** If he'd be too far back, he takes rank 6.
 
-### Rummage and quick actions
+### Quick actions and your belt
 
-- **One quick action a turn:** use an item card, use a belt item, use your active ability, Rummage, or drop something.
-- **Rummage** shows the next three combat items from your pack, or all of them if there are fewer. You have to take one, or nothing, before you do anything else. What you take is set aside until your next turn, and the rest are shuffled. If you take nothing, those three go to the back, in the same order. You can't rummage in an empty pack.
-- Taking an item adds 2 threat, then 4, 7, 11, and so on, going up by one more each time. It starts from 2 again in the next fight. Taking nothing adds none, and doesn't make the next one louder. Pip's ability makes the next item you take silent, but it still counts.
-- Item cards cost no exertion, whoever is in the way. If you don't use one, it's discarded with the rest of your hand, and can be drawn again.
-- Using an item spends one of its uses, and most only have one. After its last use, it's gone. Until then, it goes to your discard pile, or stays on your belt if that's where it was. What's left goes back where it came from after the fight. The Grappling Hook never runs out.
+[Your belt](items.md#your-belt-direction) explains why there's only one, and how it works in the row.
+
+- **One quick action a turn:** use something from your belt, or use your active ability.
+- **When a fight starts, everything on your belt that works in a fight is ready to use.** A few tools are only for the row, such as lockpicks, and stay on your belt.
+- Using one costs no exertion, whoever is in the way, and adds no threat.
+- **Used up is gone,** in the row and in fights. An item with several uses goes back to its slot with whatever it has left, and shares those uses between the row and fights.
+- **You can't refill it in a fight.** Put tools on it from your hand while you set out the row.
 - Items applied to gear last until the fight ends. Each piece of gear holds one, and a new one replaces it. A bandage needs gear with block cards, so it can't go on Pip's torch. It can go on Marta's, because Beacon blocks.
 - **Losing an action** to Flash Powder uses it up for good. If the enemy was only going to move, its attack is still to come.
-
-### Weight
-
-- Add up the combat items in your pack, belt items, and rations. For every 2 over your comfortable load, rounded up, one pip is blocked, up to seven. Each pip after that shuffles a Strain into your deck as the fight starts.
-- If you use or drop something mid-fight, work it out again. The bar goes down by the number of pips you free.
-- Dropped items come back if you win.
-
-### Negative cards
-
-| Card | What it does | How to clear it |
-|---|---|---|
-| Fumble | Can't be played. Stays in your hand, and you draw one fewer card | Discard attack cards costing 3 or more in total |
-| Daze | Can't be played | Discard any one other card you could play |
-| Strain | Can't be played. Stays in your deck between fights | End your turn with 2 of your cards unplayed, rest, or use a Well Rested |
-| Worn Out | Can't be played. While you hold it, cards you leave unplayed recover nothing | Discard any two other cards you could play |
-
-You can't clear one negative card by giving up another. A Strain can't be cleared by discarding. An item card can help clear a Daze or a Worn Out, but isn't an attack, so it can't clear a Fumble. Clearing costs no exertion or quick action. The negative card goes to the graveyard, and the cards you gave up go to the discard pile.
 
 ### Well Rested
 
@@ -165,16 +151,16 @@ You can't clear one negative card by giving up another. A Strain can't be cleare
 
 ## Starting content
 
-You start with 50 health, a comfortable load of 16, and 3 rations.
+You start with 50 health, and 3 rations to eat when you rest.
 
 ### Adventurers
 
 | | Recovery | Passive | Active ability, once per fight | Belt |
 |---|---|---|---|---|
-| **Marta** | 1 | Attacks do 1 more damage for every 4 full pips, counted before paying for the card | Lower your exertion by 4 | Potion, Scroll of Fireball, Flash Powder |
-| **Pip** | 2 | Five belt slots instead of three | The next item you take by rummaging is silent | Marta's three, plus a Potion and a Throwing Knife |
+| **Marta** | 1 | Attacks do 1 more damage for every 4 full pips, counted before paying for the card | Lower your exertion by 4 | Potion, Rope, Scroll of Fireball |
+| **Pip** | 2 | Five belt slots instead of three | Until the turn ends, using the belt doesn't need the quick action | Potion, Rope, Flash Powder, Throwing Knife, Lockpicks |
 
-Marta's blocked pips count as full, so a heavy load makes her hit harder. Pip's ability uses the quick action, so it's for a Rummage on a later turn. The more you've taken already, the more it saves.
+Pip's ability uses the quick action itself, so it's only worth it for a turn when you want at least two things from the belt.
 
 ### Classes and techniques
 
@@ -205,21 +191,27 @@ Pick one weapon and one offhand. Everyone wears the same armour and charm. Your 
 
 ### Items
 
-Everything weighs 1.
+These are all tools in the row that also work in a fight. They're all **[Example]**s.
 
-| Item | Effect |
-|---|---|
-| Potion (two of them) | Heal 12 |
-| Oil | Apply to your weapon: its attacks do 2 more damage |
-| Bandage | Apply to your shield or armour: each of its block cards also heals 1 |
-| Waterskin | Lower your exertion by 4 |
-| Throwing Knife | 6 damage to any enemy, ignoring anyone in the way |
-| Grappling Hook (reusable) | Drag an enemy to the front |
-| Bomb | 9 damage, sweeps |
+| Item | On a card in the row | From your belt, in a fight |
+|---|---|---|
+| Potion | Heal 8, 14, or 22, by its level | Heal 12, 18, or 26, by its level |
+| Rope | Skip an obstacle, or monsters start tangled | Drag an enemy to the front |
+| Scroll of Fireball | Monsters start immolated | 5 damage, sweeps, and immolates everyone it hits: 2 damage a turn for 3 turns, and each screams for 1 threat |
+| Flash Powder | Monsters start blinded | Blinds one enemy, so it loses its next action |
+| Bomb | Skip an obstacle | 9 damage, sweeps |
+| Oil | You hit harder in that fight | Apply to your weapon: its attacks do 2 more damage |
+| Throwing Knife | Monsters start bleeding | 6 damage to any enemy, ignoring anyone in the way |
 
-**Belt only:** Scroll of Fireball does 5 damage, sweeps, and immolates everyone it hits: 2 damage a turn for 3 turns, and each screams for 1 threat. Flash Powder blinds one enemy, so it loses its next action. Belt items add no threat themselves.
+**Only in treasure:**
 
-**Only in treasure:** a Healing flask heals 5, and has three uses. A flask of water soaks an enemy, and a fused bomb goes off after 2 turns.
+| Item | On a card in the row | From your belt, in a fight |
+|---|---|---|
+| Bandage | Heal 6 | Apply to your shield or armour: each of its block cards also heals 1 |
+| Waterskin | Clears a Strain | Lower your exertion by 4 |
+| Flask of water | Skip a fire, or monsters start soaked | Soaks an enemy |
+| Fused bomb | Monsters start with a lit fuse | Goes off after 2 turns |
+| Healing flask (three uses) | Heal 5 | Heal 5 |
 
 ### Enemies
 
@@ -248,11 +240,11 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and
 
 ## The row
 
-The dungeon phase from the [rewrite pitch](rewrite-pitch.md), which explains its rules. This is only what the prototype adds or decides. It's here to find out **how exploring and combat affect each other**.
+[The dungeon](dungeon.md) and [Threat and the Keepers](threat.md) explain the rules. This is only what the prototype adds or decides. It's here to find out **how exploring and combat affect each other**.
 
 **Choose one of three dungeons,** each named after its Keeper. In the terminal, that's `mise run play -- -delve crown`, or `chapel` or `forge`. The seed decides everything else.
 
-**A fight starts when you walk into a monster,** with your real deck, belt, and pack. Your health, Strain, and items carry on from one fight to the next.
+**A fight starts when you walk into a monster,** with your real deck and belt. Your health, Strain, and items carry on from one fight to the next.
 
 **The row decides who you fight, and what everyone starts with.** It only ever does it with [auras](auras.md), so combat knows nothing about rows. **[Example]**
 
@@ -272,10 +264,10 @@ The dungeon phase from the [rewrite pitch](rewrite-pitch.md), which explains its
 | Sacrifices, and Keeper's Collars | The Keeper hits harder, or takes more damage |
 | Monsters still in your hand when the Keeper comes | Up to four of them fight beside him |
 
-- **It works the other way too.** Making noise in a fight adds threat, so it brings the Keeper closer. That's 1 for each loud card, 1 for each round after the fifth, and more for each item you [take by rummaging](#rummage-and-quick-actions).
+- **It works the other way too.** Making noise in a fight adds threat, so it brings the Keeper closer. That's 1 for each loud card, and 1 for each enemy that screams. A long fight adds nothing by itself.
 - **Between levels, you can rest.** Each rest clears one Strain and adds 3 threat. You can eat one thing as you rest, for [Well Rested](#well-rested) cards.
 - **A Flooded Room gives you real Strain,** which stays in your deck.
-- **Treasure gives you gold, and items for your pack.** Gold does nothing yet.
+- **Treasure gives you gold, and items.** The items go into your hand at the end of the round, after the threat for what you're holding is counted. Gold does nothing yet.
 - **What you'd meet is always shown before you walk.** It can't say what a fight will cost you, because that's up to you.
 - **The Keeper is a card in a last row.** You can put tools on him, and cards around him.
 
@@ -287,7 +279,7 @@ A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text
 - **Then you watch yourself walk it.** Your cards become a corridor of rooms, seen from the side. You go from room to room without pressing anything, and see what each one does to you.
 - **You only stop when something needs you:** a fight, a card to choose, or a technique to learn. `Enter` hurries you along. Any other key stops you, and so does choosing something from your belt.
 - **Fights are seen from the side too,** with you on the left. The two ranks that can hit you are tinted red. The corridor stays along the top, so you can see what's left.
-- **In a fight,** click a card and then an enemy, or use the number keys, arrows, and Enter. Choosing a card shows what it would really do to each enemy.
+- **In a fight,** click a card and then an enemy, or use the number keys, arrows, and Enter. Your belt is in a strip above your hand, on `Z` to `B`. Choosing a card shows what it would really do to each enemy.
 - **The faded part of your health bar is what you'd lose if you ended your turn now.** A skull over your head means it would kill you. Both change as you play cards. [Forecasts](auras.md#forecasts) explains what's counted.
 - **Press `?`** for all the keys.
 - **`T` shows the techniques you're offered,** and what each could replace.
@@ -316,17 +308,17 @@ Test the rules that are easy to get subtly wrong. Don't test every card. Write t
 
 1. Did exertion make you stop and think, or did you just play everything? Did you ever hold back to catch your breath?
 2. Did you ever overexert on purpose? Was it worth it?
-3. How often did you rummage? Did the threat put you off, was the item still useful a turn later, and how often did you take nothing?
+3. Did you use your belt in fights, or save it for the row? Did you ever regret which one you spent it on?
 4. Did you use your quick action most turns? Which use won most often?
-5. Did you ever have two item cards in your hand at once, and did it feel bad to use only one?
+5. Did you refill your belt with what you found, or stack it on cards straight away?
 6. Did oil or a bandage change how you played the rest of a fight?
 7. Did Marta and Pip feel different with the same gear? Did you ever learn something because it fit your deck, and not because it was strong?
 8. Did the Keeper scare you, or did he only end the run?
 
-The [rewrite pitch](rewrite-pitch.md#trying-it-out) has more questions, about the row and how it joins to fights.
+[First prototype](prototype.md#what-to-look-for) has more questions, about the row and how it joins to fights.
 
 **What would make us rethink the design**
 
-- Players win most fights without rummaging.
+- Players win most fights without touching their belt.
 - Overexerting is always right, or never right.
 - Every turn plays out the same way, whatever the enemies are planning.

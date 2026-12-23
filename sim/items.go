@@ -3,23 +3,16 @@ package sim
 import (
 	"errors"
 	"slices"
-	"strings"
-)
-
-const (
-	rummageFinds    = 3  // items to choose one of
-	ComfortableLoad = 16 // weight you can carry before pips get blocked
-	weightPerPip    = 2
-	longFight       = 5 // every round after this one is noisy
 )
 
 var (
 	ErrQuickUsed = errors.New("you've already used your quick action this turn")
 	ErrNoItem    = errors.New("you don't have that item there")
 	ErrNoGear    = errors.New("that item can't be applied there")
-	ErrChoosing  = errors.New("choose what to take first, or take nothing")
-	ErrEmptyPack = errors.New("there's nothing left in your pack to find")
 )
+
+// StartingRations is what you have to eat. The number is an example.
+var StartingRations = []CardID{Ration, Ration, Ration}
 
 // ApplyTo lists the gear an item can be applied to now. It's empty for items
 // that aren't applied to gear.
@@ -38,10 +31,14 @@ func (f *Fight) ApplyTo(card Card) []Slot {
 	return slots
 }
 
-func (f *Fight) canUseItem(item Card, c Command) error {
+func (f *Fight) canUseItem(c Command) error {
+	if !within(f.Belt, c.Index) {
+		return ErrNoItem
+	}
+	item := f.Belt[c.Index]
 	card := item.Kind()
 	switch {
-	case f.QuickUsed:
+	case f.QuickUsed && !f.Nimble:
 		return ErrQuickUsed
 	case card.Play == nil:
 		return ErrUnplayable
@@ -53,12 +50,11 @@ func (f *Fight) canUseItem(item Card, c Command) error {
 	return nil
 }
 
-func (f *Fight) useItem(card Card, c Command) {
+// useItem spends one of its uses. After the last one, it's gone for good.
+func (f *Fight) useItem(c Command) {
+	card := takeOut(&f.Belt, c.Index)
 	f.QuickUsed = true
-	reusable := card.Kind().Reusable
-	if !reusable {
-		card.Spent++
-	}
+	card.Spent++
 	used := cardEvent(ItemUsed, card)
 	if card.Kind().Charges > 0 {
 		used.Amount = card.UsesLeft()
@@ -67,116 +63,10 @@ func (f *Fight) useItem(card Card, c Command) {
 	f.onto = c.On
 	f.carryOut(card, c.Target)
 	f.onto = ""
-	switch {
-	case card.UsesLeft() == 0:
-		f.Graveyard = append(f.Graveyard, card)
-	case c.Kind == UseBelt && !reusable:
+	if card.UsesLeft() > 0 {
 		f.Belt = slices.Insert(f.Belt, c.Index, card)
-	default:
-		f.Discard = append(f.Discard, card)
 	}
-	f.reweigh()
 	f.settle()
-}
-
-func (f *Fight) canRummage() error {
-	switch {
-	case f.QuickUsed:
-		return ErrQuickUsed
-	case len(f.Bag) == 0:
-		return ErrEmptyPack
-	}
-	return nil
-}
-
-// RummageNoise is how much threat taking something from a Rummage would add. It
-// climbs by one more each time you do: 2, 4, 7, 11.
-func (f *Fight) RummageNoise() int {
-	if f.Nimble {
-		return 0
-	}
-	n := f.Taken + 1
-	return 1 + n*(n+1)/2
-}
-
-// rummage finds a few items. You have to take one, or none of them, before
-// anything else happens.
-func (f *Fight) rummage() {
-	f.QuickUsed = true
-	f.OnShow = min(rummageFinds, len(f.Bag))
-	var names []string
-	for _, card := range f.Found() {
-		names = append(names, card.Kind().Name)
-	}
-	f.emit(Event{Kind: Rummaged, Text: strings.Join(names, ", ")})
-}
-
-// Found is what you're choosing from, if you've just rummaged.
-func (f *Fight) Found() []Card { return f.Bag[:f.OnShow] }
-
-func (f *Fight) canTake(c Command) error {
-	if !within(f.Found(), c.Index) {
-		return ErrNoItem
-	}
-	return nil
-}
-
-// take sets an item aside for next turn, and shuffles the rest. That's what makes
-// the noise, so looking only costs you your quick action.
-func (f *Fight) take(c Command) {
-	noise, card := f.RummageNoise(), takeOut(&f.Bag, c.Index)
-	f.Taken++
-	f.Nimble = false
-	f.Aside = append(f.Aside, card)
-	f.emit(cardEvent(ItemTaken, card))
-	if noise > 0 {
-		f.makeNoise(noise)
-	}
-	f.OnShow = 0
-	f.shuffle(f.Bag)
-}
-
-// takeNothing moves on to the next few items, so if you keep looking, you'll see
-// everything. After the last one, it's back to the first.
-func (f *Fight) takeNothing() {
-	f.Bag = slices.Concat(f.Bag[f.OnShow:], f.Bag[:f.OnShow])
-	f.OnShow = 0
-}
-
-func (f *Fight) pickUpAside() {
-	f.Hand = append(f.Hand, f.Aside...)
-	f.Aside = nil
-}
-
-// carried is everywhere something you could drop might be, in the order it's
-// looked for.
-func (f *Fight) carried() []*[]Card {
-	return []*[]Card{&f.Baggage, &f.Bag, &f.Belt}
-}
-
-func (f *Fight) canDrop(c Command) error {
-	if f.QuickUsed {
-		return ErrQuickUsed
-	}
-	for _, pile := range f.carried() {
-		if indexOf(*pile, c.Item) >= 0 {
-			return nil
-		}
-	}
-	return ErrNoItem
-}
-
-func (f *Fight) drop(c Command) {
-	f.QuickUsed = true
-	for _, pile := range f.carried() {
-		if i := indexOf(*pile, c.Item); i >= 0 {
-			card := takeOut(pile, i)
-			f.Dropped = append(f.Dropped, card)
-			f.emit(cardEvent(ItemDropped, card))
-			break
-		}
-	}
-	f.reweigh()
 }
 
 // applyToGear changes how a piece of gear's cards work for the rest of the
@@ -188,9 +78,3 @@ func (f *Fight) applyToGear() {
 
 // applied is the item on a piece of gear, or an empty one that does nothing.
 func (f *Fight) applied(s Slot) CardKind { return loaded.cards[f.Applied[s]] }
-
-// Prototype equipment. All names and numbers are examples.
-var (
-	StartingPack    = []CardID{Potion, Potion, "oil", "bandage", "waterskin", "knife", "hook", "bomb"}
-	StartingRations = []CardID{Ration, Ration, Ration}
-)

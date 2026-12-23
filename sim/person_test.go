@@ -27,7 +27,7 @@ func followFight(t *testing.T, seed uint64) (alike int) {
 	n := int(seed)
 	enemies := lineUp(append(slices.Clone(lineUps[n%len(lineUps)]), "skeleton", "drummer")) // so some have to wait
 	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: 50, MaxHealth: 50, Gear: Outfit(Weapons()[n%2], Offhands()[n/2%2]),
-		Pack: append(slices.Clone(StartingPack), "water_flask", "fused_bomb"), Belt: Adventurers()[n%2].Belt}, enemies)
+		Belt: everyItem}, enemies)
 	c := newClient(f)
 	for f.Outcome == Ongoing {
 		if err := c.watch(mustApply(t, f, pickOne(choose, f.Legal()))); err != nil {
@@ -91,7 +91,7 @@ func (c client) see(e Event) error {
 		return c.seeEnemy(e)
 	case EnemyDied:
 		delete(c.enemies, e.Who)
-	case CardPlayed, CardCleared, PlayedAgain, CardAdded, ItemUsed, ItemTaken, ItemApplied, ItemDropped:
+	case CardPlayed, CardCleared, PlayedAgain, CardAdded, ItemUsed, ItemApplied:
 		return c.seeCard(e)
 	}
 	return nil

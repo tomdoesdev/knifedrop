@@ -12,7 +12,7 @@ import (
 func (in *interpreter) readAdventurer(d *definition) Adventurer {
 	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Class: ClassID(d.text("class")), Recovery: d.number("recovery", 1), Passive: d.text("passive")}
 	d.need("class", "recovery", "passive", "belt", "ability")
-	a.Belt = ids[CardID](d.list("belt"))
+	a.Belt = ids[DelveCardID](d.list("belt"))
 	if ask := in.script(d, "attack_bonus", looks); ask != nil {
 		a.attackBonus = func(f *Fight) int { return a.ID.bonusFrom(ask(f)) }
 	}
@@ -123,7 +123,12 @@ func (c content) checkAdventurer(a Adventurer) error {
 	if !slices.ContainsFunc(c.classes, func(c Class) bool { return c.ID == a.Class }) {
 		return fmt.Errorf("there's no class called %q", a.Class)
 	}
-	return c.haveItems(a.Belt)
+	for _, id := range a.Belt {
+		if c.delveCards[id].Kind != Tool {
+			return fmt.Errorf("%q can't go on a belt, because it isn't a tool", id)
+		}
+	}
+	return nil
 }
 
 func (in *interpreter) checkEnemies() error {

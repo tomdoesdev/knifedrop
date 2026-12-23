@@ -1,5 +1,0 @@
-{"note": "Every 2 weight over your limit blocks a pip, rounded up. Using an item up can free one."}
-{"setup": {"seed": 1, "baggage": ["ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration"], "hand": ["potion", "hook"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}, "expect": {"blocked": 1, "exertion": 1}}
-{"play": "hook", "at": "r1", "expect": {"blocked": 1}}
-{"end": true}
-{"drop": "ration", "expect": {"blocked": 0}}

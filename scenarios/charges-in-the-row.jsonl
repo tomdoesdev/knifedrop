@@ -1,0 +1,4 @@
+{"note":"Its uses are shared between the row and fights. After each one, it goes back where it came from."}
+{"run":{"seed":1,"health":20,"deck":["cleave","cleave","cleave","cleave","cleave"],"delve":{"id":"crown","row":["chasm","rats"],"hand":["healing_flask"],"belt":["healing_flask"]}}}
+{"put":"healing_flask#4","in":1}
+{"walk":true,"expect":{"health":21,"run":{"delve":{"hand":["healing_flask(2)"],"belt":["healing_flask(3)","",""]}}}}

@@ -15,9 +15,8 @@ const (
 	handSize = 5
 	minDraw  = 2 // however many cards are stuck in your hand
 
-	BarSize    = 10 // filling the exertion bar overexerts you
-	MaxBlocked = 7
-	windedBar  = 5 // where the bar drops to while you catch your breath
+	BarSize   = 10 // filling the exertion bar overexerts you
+	windedBar = 5  // where the bar drops to while you catch your breath
 )
 
 type Outcome string
@@ -39,25 +38,17 @@ type Fight struct {
 	Outcome Outcome
 
 	Exertion int  // how full the bar is. It can go past BarSize
-	Blocked  int  // pips that always count as full
 	Winded   bool // you're spending this turn catching your breath
 	breath   int  // what you'll recover at the start of your next turn
 
 	AbilityUsed bool
-	Nimble      bool // the next item you take by rummaging is silent
+	QuickUsed   bool
+	Nimble      bool // this turn, using your belt doesn't need your quick action
 
-	QuickUsed bool
-	Taken     int // by rummaging this fight, because each is louder than the last
-
-	Bag     []Card          // the items you could find by rummaging, with the next one first
-	OnShow  int             // how many of them you're choosing from now, from the front
-	Dropped []Card          // yours again if you win
-	Applied map[Slot]CardID // items applied to your gear
-	onBelt  []Card          // what was on your belt as the fight began
-	packed  []Card          // and what was in your baggage
+	Belt    []Card          // items you can use, which are never part of your deck
+	Applied map[Slot]CardID // the ones applied to your gear
 
 	Hand      []Card
-	Aside     []Card // joins your hand next turn, without taking up a draw
 	Draw      []Card // the top is the end of the slice
 	Discard   []Card
 	Graveyard []Card
@@ -96,8 +87,7 @@ type Setup struct {
 	Threat     int
 	Gear       []GearKind
 	Deck       []CardID // cards that aren't on any gear
-	Pack       []CardID // every combat item, apart from the belt
-	Belt       []CardID
+	Belt       []CardID // for a single fight. On a run, it comes from the row
 	Baggage    []CardID
 	Lasting    []Lasting
 }
@@ -105,17 +95,16 @@ type Setup struct {
 // NewFight shuffles everything and starts your first turn. The same seed,
 // setup, enemies, and commands always give the same fight.
 func NewFight(seed uint64, s Setup, enemies []Enemy) (*Fight, []Event) {
-	return startFight(seed, newPerson(s), enemies)
+	you := newPerson(s)
+	return startFight(seed, you, you.newCards(s.Belt), enemies)
 }
 
-func startFight(seed uint64, you *Person, enemies []Enemy) (*Fight, []Event) {
+func startFight(seed uint64, you *Person, belt []Card, enemies []Enemy) (*Fight, []Event) {
 	f := &Fight{
 		Person:  you,
-		Bag:     you.Pack,
+		Belt:    belt,
 		Applied: map[Slot]CardID{},
 		Outcome: Ongoing,
-		onBelt:  slices.Clone(you.Belt),
-		packed:  slices.Clone(you.Baggage),
 		rng:     rand.New(rand.NewPCG(seed, 0)),
 	}
 	for _, g := range you.Worn {
@@ -123,40 +112,35 @@ func startFight(seed uint64, you *Person, enemies []Enemy) (*Fight, []Event) {
 	}
 	f.Draw = append(f.Draw, you.Added...)
 	f.Draw = append(f.Draw, you.newCards(you.auraCards())...)
-	for range PipsFor(f.Weight()) - MaxBlocked {
-		f.Draw = append(f.Draw, f.newCard(Strain))
-	}
 	f.shuffle(f.Draw)
 	for _, e := range enemies {
 		f.join(e)
 	}
-	f.shuffle(f.Bag)
-	f.loadUp()
-	you.Pack, you.Lasting, you.Added = nil, nil, nil // the fight has them now
+	f.bringAuras()
+	you.Lasting, you.Added = nil, nil // the fight has them now
 	f.startTurn()
 	return f, f.takeEvents()
 }
 
-// giveBack returns what you still have after winning. Only used consumables are
-// gone, so anything you drew or dropped goes back where it was.
+// giveBack returns what lasts after winning: the cards that stay in your deck, and
+// any auras that outlast the fight.
 func (f *Fight) giveBack() {
-	for _, card := range slices.Concat(f.Bag, f.Hand, f.Aside, f.Draw, f.Discard, f.Dropped) {
-		switch {
-		case card.Kind().Lasts:
+	for _, card := range slices.Concat(f.Hand, f.Draw, f.Discard) {
+		if card.Kind().Lasts {
 			f.Added = append(f.Added, card)
-		case !card.Kind().Item():
-		case indexOfSame(f.onBelt, card) >= 0:
-			f.Belt = append(f.Belt, card)
-		case indexOfSame(f.packed, card) >= 0:
-			f.Baggage = append(f.Baggage, card)
-		default:
-			f.Pack = append(f.Pack, card)
 		}
 	}
 	for _, g := range f.grants {
 		if g.on == You && g.aura.Kind().Outlasts() {
 			f.Lasting = append(f.Lasting, Lasting{g.aura, g.from.name, g.stacks})
 		}
+	}
+}
+
+// bringAuras gives you what you already had when the fight began.
+func (f *Fight) bringAuras() {
+	for _, l := range f.Lasting {
+		f.put(You, l.Aura, source{name: l.From}, l.Stacks)
 	}
 }
 
@@ -171,16 +155,8 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 		f.play(c)
 	case ClearCard:
 		f.clear(c)
-	case TakeItem:
-		f.take(c)
-	case TakeNothing:
-		f.takeNothing()
 	case UseBelt:
-		f.useItem(takeOut(&f.Belt, c.Index), c)
-	case Rummage:
-		f.rummage()
-	case DropItem:
-		f.drop(c)
+		f.useItem(c)
 	case UseAbility:
 		f.useAbility()
 	case EndTurn:
@@ -194,27 +170,13 @@ func (f *Fight) Check(c Command) error {
 	if f.Outcome != Ongoing {
 		return ErrFightOver
 	}
-	if f.OnShow > 0 && c.Kind != TakeItem && c.Kind != TakeNothing {
-		return ErrChoosing
-	}
 	switch c.Kind {
 	case PlayCard:
 		return f.canPlay(c)
 	case ClearCard:
 		return f.canClear(c)
-	case TakeItem:
-		return f.canTake(c)
-	case TakeNothing:
-		if f.OnShow == 0 {
-			return ErrNoItem
-		}
-		return nil
 	case UseBelt:
-		return f.canUseBelt(c)
-	case Rummage:
-		return f.canRummage()
-	case DropItem:
-		return f.canDrop(c)
+		return f.canUseItem(c)
 	case UseAbility:
 		return f.canUseAbility()
 	case EndTurn:
@@ -226,34 +188,23 @@ func (f *Fight) Check(c Command) error {
 	return fmt.Errorf("unknown command %d", c.Kind)
 }
 
-func (f *Fight) canUseBelt(c Command) error {
-	if !within(f.Belt, c.Index) {
-		return ErrNoItem
-	}
-	return f.canUseItem(f.Belt[c.Index], c)
-}
-
 func (f *Fight) startTurn() {
 	f.Round++
 	f.Block = 0
-	f.QuickUsed = false
+	f.QuickUsed, f.Nimble = false, false
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
-	if f.Round > longFight {
-		f.makeNoise(1)
-	}
 	f.aurasPass()
 	if f.Outcome != Ongoing {
 		return
 	}
 	if f.Winded {
 		over := max(0, f.Exertion-BarSize)
-		f.Exertion = max(windedBar, f.Blocked) + over
+		f.Exertion = windedBar + over
 		f.enemiesChoose()
-		f.pickUpAside()
 		return // you draw nothing
 	}
 	if f.Round > 1 {
-		f.Exertion = max(f.Blocked, f.Exertion-f.breath)
+		f.Exertion = max(0, f.Exertion-f.breath)
 	}
 	f.enemiesChoose()
 	stuck := 0
@@ -263,7 +214,6 @@ func (f *Fight) startTurn() {
 		}
 	}
 	f.draw(max(minDraw, handSize-stuck))
-	f.pickUpAside()
 }
 
 // Recovery is how much exertion you'd get back if your turn ended now. Every
@@ -284,7 +234,7 @@ func (f *Fight) breaths() int {
 }
 
 // NextBar is how full the bar would be next turn if you stopped now.
-func (f *Fight) NextBar() int { return max(f.Blocked, f.Exertion-f.Recovery()) }
+func (f *Fight) NextBar() int { return max(0, f.Exertion-f.Recovery()) }
 
 // NextBarAfter is the same, but if you played a card first. It can't know what
 // that card might draw.
@@ -292,7 +242,7 @@ func (f *Fight) NextBarAfter(card Card, target Rank) int {
 	if !card.Kind().fromGear() {
 		return f.NextBar()
 	}
-	return max(f.Blocked, f.Exertion+f.Cost(card, target)-(f.Recovery()-1))
+	return max(0, f.Exertion+f.Cost(card, target)-(f.Recovery()-1))
 }
 
 func (f *Fight) endTurn() {

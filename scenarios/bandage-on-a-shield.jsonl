@@ -1,8 +1,8 @@
 {"note": "A bandage makes one piece of gear's block cards heal you too. You choose which piece."}
-{"setup": {"seed": 1, "health": 40, "hand": ["bandage", "block", "bash", "brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}}
-{"play": "bandage", "fails": "can't be applied there"}
-{"play": "bandage", "on": "weapon", "fails": "can't be applied there"}
-{"play": "bandage", "on": "offhand", "expect": {"graveyard": ["bandage"]}}
+{"setup": {"seed": 1, "health": 40, "hand": ["block", "bash", "brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}], "belt": ["bandage"]}}
+{"belt": "bandage", "fails": "can't be applied there"}
+{"belt": "bandage", "on": "weapon", "fails": "can't be applied there"}
+{"belt": "bandage", "on": "offhand", "expect": {"belt": []}}
 {"play": "block", "expect": {"health": 41, "block": 7}}
 {"play": "bash", "expect": {"health": 42}}
 {"play": "brace", "expect": {"health": 42, "block": 14}}

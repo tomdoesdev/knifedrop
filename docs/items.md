@@ -1,124 +1,171 @@
-# Items in your pack
+# Items and your inventory
 
-*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers what you carry: weight, Rummage, items with several uses, the belt, and combining items with your gear.*
+*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers what you own, what you pack, and how you use it, both in the row and in a fight.*
 
-## The pack [Direction]
+## One set of items [Direction]
 
-- Everything you carry is an item in your pack. **There's no limit on how many you can carry,** so you're never told you can't pick up a treasure.
-- What limits you is **weight**. Carrying too much makes fights harder, but **never slows you down on the map**.
-- Outside combat, you choose items directly. If you packed a rope, you can use it, with no drawing five cards and hoping.
-- The tension comes from what you chose to bring, and how much you dare to carry out.
+**The row and fights share the same items.** You pack once, and anything you bring could help you in either. [The prototype](combat-prototype.md#quick-actions-and-your-belt) works this way, and has the exact rules.
 
-### Weight [Direction]
+**On a run, an item is in one of two places:**
 
-Each item has a small weight, and you have a **comfortable load**, which depends on your backpack. The further you go over it, **the more of your exertion bar is blocked** in every fight.
-
-- **Eating rations makes room for treasure,** so your load changes over the run.
-- **Gear you're wearing doesn't count.** Heavy armour already pays through its negative cards. Belt items do count.
-- **There's no hard limit, but it soon becomes a terrible idea.** A small excess only costs you your big opening turns. A large one hurts every turn, and a ridiculous one means you start each fight with [Strain](combat.md#strain-direction) in your deck.
-- **Lots of combat items have a cost too:** they make it harder to find the one you need. See [Rummage](#rummage-decided).
-
-**Treasure can vary in weight as well as value.** A light gem and a heavy statue worth the same are very different finds.
-
-**Considered and left out:** a grid where items have to fit together, as in Backpack Hero. It would bring back the "it doesn't fit" moment, and the pack already has its own puzzle as a shuffled deck.
-
-## Lightening your load
-
-**[Idea]** Found an idol and already carrying too much? Eat your last ration now, leave something behind, or take it anyway and hope the next fight is an easy one.
-
-## Rummage [Decided]
-
-During a fight, you can dig through your pack for something useful. **You packed everything in it,** so what turns up is down to you.
-
-1. **Rummage takes your [quick action](combat.md#quick-action-decided).**
-2. You find the first **three items** from your pack, which is shuffled as the fight begins. Take one of them, or none.
-3. What you take is **set aside, and joins your hand next turn.** It's an extra card, and never takes the place of one you'd draw. You get it even on a turn when you're too winded to draw. The others go back in your pack.
-4. Using it takes a quick action too. You don't have to: if you leave it, it's discarded with the rest of your hand, and you can draw it again later.
-
-**Taking something makes noise, and each one in a fight is louder than the last.** The first is a small price, and the fourth is a serious one. The next fight starts from the bottom again.
-
-**Taking nothing is silent, and gets you further into your pack.** Your next Rummage finds the three items after those, so if you keep looking, you'll see everything. After the last one, it's back to the first. All it costs is your quick action each time, and the next item you take is no louder for it.
-
-**Taking something shuffles what's left,** and you start again from the top.
-
-**What you find is out of your pack for the rest of the fight,** so you can't fish for the same potion again and again. When the fight ends, anything you didn't use up goes back, wherever it had got to.
-
-**You're planning a turn ahead, but it's never a gamble once you've chosen.** Rummaging does nothing for you now. You give up this turn's quick action for a better one next turn, so it's worth reading what the enemies are about to do.
-
-This is how you build your deck mid-fight. Your gear gives you a reliable core, and Rummage lets you adapt.
-
-**Only combat items turn up [Direction].** Anything that makes sense in a fight can be found, such as potions, scrolls, and bombs. Treasure, relics, and rations never are, so every choice is a real one.
-
-**What you pack shapes what you find.** A few well-chosen items are easy to find. A bit of everything gives you more answers, but you're less likely to see the one you want.
-
-**Considered and left out:**
-
-- **A row of items always on show,** which you paid attention to take straight into your hand. It let you grab the perfect answer the moment you needed it, so there was hardly ever a reason to rummage.
-- **Shuffling your pack after every Rummage.** You could look again and again and keep finding the same things, so being choosy was only ever a gamble.
-- **Putting what you find on top of your draw pile.** It took the place of a gear card, so a good find could still leave you with a worse hand.
-
-## Rummage odds
-
-How often you'll have seen one particular item, if you take nothing until then. This only counts the combat items in your pack.
-
-| Combat items | First Rummage | Within two | Within three |
-|---|---|---|---|
-| 3 | 100% | 100% | 100% |
-| 6 | 50% | 100% | 100% |
-| 8 | 38% | 75% | 100% |
-| 10 | 30% | 60% | 90% |
-| 15 | 20% | 40% | 60% |
-
-You can always find what you want in the end, but fights are short. Packing light finds it in a turn or two, and packing a lot could take the whole fight.
-
-## Belt pouch [Decided: core mechanic]
-
-The belt holds a few **limited-use items** that work instantly and **sit outside your deck**. They never become cards. Three slots is a starting point.
-
-| Belt item | Uses |
+| Where | What it's like |
 |---|---|
-| Potion | A set number of charges |
-| Scroll of Fireball | One |
+| **[Your delve deck](#preparing-your-delve-deck-direction)** | Most of what you bring. You use it when you draw it |
+| **[Your belt](#your-belt-direction)** | A few things you can always reach, in the row or in a fight |
 
-- Using one takes your quick action, and the effect happens immediately.
-- Each use is gone for good. When an item has none left, it's used up and its slot is empty.
-- **The belt isn't extra storage.** Belt items are still in your inventory and still count towards your weight.
+Everything else you own stays in storage, in town.
 
-You can only rearrange your belt when you rest.
+**An item does one thing in the row, and something related in a fight.** You should be able to guess one from the other. **[Example]** A rope gets you across a chasm, and drags an enemy to the front.
 
-Finding or buying a better belt adds slots. See [Gear](gear-and-deck.md).
+- **Not every item needs both.** Lockpicks are only for the row. But the more items that work in both, the harder it is to decide where to spend them.
+- **Nothing has a weight.** [Threat](threat.md) is the price of greed, and the size of your deck and belt limits what you bring.
 
-## Belt versus pack
+### Two ways to use an item in a fight [Direction]
 
-| | Belt | Pack |
+| | Stack it on the monsters | Keep it on your belt |
 |---|---|---|
-| For | Emergencies | Adapting |
-| Holds | A few limited-use items | Any combat item you're carrying, including tools like a grappling hook |
-| Costs | Your quick action | Attention and a quick action to find it, then another quick action to use it |
-| When you get it | Instantly | Your next draw, if it turns up |
-| Certain? | Yes, you chose what's there | No, it depends on what shows up |
+| When you decide | Before you walk | In the middle of the fight |
+| What it does | Changes how the fight starts, by giving out an [aura](auras.md#how-the-row-changes-a-fight-direction) | Works straight away |
+| What it costs | A card from your hand | Your [quick action](combat.md#quick-action-decided), and the place it took on your belt |
 
-**The choice:** a potion on your belt is instant and silent, but takes a precious slot. In your pack, the same potion is louder and slower, and might not turn up when you need it.
+**The choice:** do I use this now, on a fight I can see coming, or keep it for when something goes wrong?
 
-## Item cards [Direction]
+**The risk:** if one way is nearly always better, the other may as well not exist. Stacking should be stronger, because you commit to it early. The belt is worth it because you can wait and see.
 
-Items you find by rummaging become **item cards**. The first time, they join your hand for free. After that, you draw, discard, and reshuffle them like any other card until the fight ends.
+### Finding items [Idea]
 
-**Using an item card takes your quick action, not exertion.** You only get one quick action a turn, so using an item means you can't rummage that turn. This keeps items strong without letting you use a whole bagful at once. If you draw one and don't use it, it's discarded with the rest of your hand.
+**An item you find goes into your hand,** when you gather up [the loot](dungeon.md#loot-lands-in-the-row-direction). Then it's like any card you drew: stack it, put it on your belt, or hold it and pay the threat.
 
-| Type | What happens when you use it | What it costs you |
+### Considered and left out
+
+- **Weight,** which blocked part of your exertion bar if you carried too much. It made treasure cost something, but threat does that now.
+- **Rummage,** which let you search your pack during a fight, for an item you'd get next turn. It let you adapt, but you had to give up a turn's quick action for something you couldn't see. What's on your belt does that job now.
+- **Separate belts for the row and for fights.** It was one more thing to pack, and the same item could be two different things.
+
+## Preparing your delve deck [Direction]
+
+**You pack for the trip before you leave, and you live with it.** If you didn't bring enough camping kits, you prepared poorly.
+
+**The choice:** do I pack for safety, or for power?
+
+**It's shuffled into [the dungeon's deck](dungeon.md#how-a-level-works-direction).** It holds items and events, and you can add [obstacles](dungeon.md#obstacles-direction) too:
+
+| | Items | Events |
 |---|---|---|
-| Consumable | Graveyard. It's gone for good. | The item itself |
-| Consumable with several uses | Discard pile, with one use fewer. The last one sends it to the graveyard. | One use |
-| Tool | Discard pile. You can draw it again this fight, and you keep the item. | The weight of carrying it |
+| What they are | Things from your inventory | Things that happen on the way |
+| **[Example]** | Potion, camping kit, rope, lockpicks, a fireproof cloak | Praying to a goddess, or finding a hidden chest |
+| When you play one | It may be used up, and gone from your delve deck | **[Open]** |
 
-**Spare gear is the exception.** It gives you its signature card, which costs exertion like any other gear card, and goes to your discard pile.
+- **Your inventory is what you own.** Your delve deck is what you chose to bring from it, plus your events.
+- **Holding on to an item makes it stronger.** Drink the potion now, or carry it deeper and it'll do more.
+- **The dungeon deck can have events too,** but the ones in your delve deck are the kind you want.
+
+**Some items go on top of a card, and some take up a place of their own.** Rope is [stacked on](#stacking-items-on-cards-direction) whatever it helps with. A camping kit or a Treasure Map goes in the row like any other card, and affects its neighbours.
+
+**[Idea]** Making preparation a real choice:
+
+- **Your delve deck has a fixed size.** Every camping kit is a rare item you left at home. Without a limit, you'd pack everything, and your good cards would bury the dungeon's bad ones.
+- **It's dealt out evenly across the levels.** Otherwise, you could draw and use most of it on the first one.
+
+### Stacking items on cards [Direction]
+
+**You put some items on top of a card in the row, and they change that card.** You don't wear anything in the dungeon phase. Items here are for changing what's ahead of you, and some of them [come from your gear](#your-gear-gives-you-items-direction).
+
+**[Example]** Put a cloak on a Scorched Hall, and the fire hurts you less. Put boots on a Flooded Room, and you stay dry. Put a sword on some monsters, and you start that combat with a buff.
+
+**Stacking on monsters links the two phases.** What you spend in the dungeon phase changes the combat you're about to walk into.
+
+**Once you're past the card, the item is either lost or recycled,** depending on what it is:
+
+- **Lost:** it's used up, and gone.
+- **Recycled:** it's shuffled back into the deck, so you can draw it again.
+
+**[Idea]** Why it should work well:
+
+- **It always has a target,** so there's no guessing whether you'll need it later. You can see the problem, and you choose what to spend on it.
+- **It doesn't use up a place,** and it works on fixed cards too. The dungeon can still force a card on you, but you decide how to meet it.
+- **It can change either side of a card.** Make the challenge easier, or the reward better, or both harder and richer.
+- **A card holds as many items as its level.** Without a limit, the best plan could be to pile everything onto the worst card. This way, bigger problems give you more room to solve them.
+
+**The choice:** which card in this row is worth spending an item on?
+
+**The risk:** order could matter less, because items no longer need the right place. [Cards that change their neighbours](dungeon.md#making-the-order-matter-direction) have to make up for it.
+
+**[Idea] The Keeper is a card you can stack on, too,** so some items are worth saving for him.
+
+**[Open]** If you leave a level while a recycled item is still in the deck, do you lose it? *Suggestion: yes. It's one more reason to stay a little longer.*
+
+### Your belt [Direction]
+
+**A few items sit on your belt instead of in your deck,** so they're there whenever you want them.
+
+**Why:** drawing is random, and that's fun for finding out what the dungeon throws at you. It's less fun when you packed lockpicks for exactly this door, and never drew them. **Luck picks the problem, and you pick the answer.**
+
+**It's the same belt in the row and in a fight.** An item you use on a door isn't there for the Ogre.
+
+**[Idea]** How it could work:
+
+- **It holds three items,** and you load it before you go in. Anything you can [stack on a card](#stacking-items-on-cards-direction) or use in a fight fits, but a card that takes a place in the row doesn't.
+- **In the row, you can use one at any time:** while you're setting it out, or partway along it.
+- **In a fight, using one takes your [quick action](combat.md#quick-action-decided),** and no exertion. You get one a turn, so items can be strong without letting you use your whole belt at once.
+- **It doesn't add threat,** because it isn't in your hand.
+- **Each one works once, and then it's gone,** unless it has [uses left](#items-with-several-uses-decided). That's true even for items that are normally recycled into the deck.
+- **You refill an empty slot from your hand,** while you're setting out the row. So what you start a fight with is all you have until it's over.
+
+**Refilling it is a trade.** Putting lockpicks on your belt gets a card out of your hand, which saves you threat every round, and means you'll have them when you need them. But you only get to use them once more, where in your deck they'd keep coming back.
+
+**Belt or deck?**
+
+| | On your belt | In your deck |
+|---|---|---|
+| When you have it | Until you use it | When you draw it |
+| Holding it | Free | Adds threat every round |
+| Levels up | No | Some items do |
+| Used | Once, and it's gone | Some items are recycled |
+| In a fight | Yes | No, unless you stacked it on the monsters |
+| How many | Three | As many as you pack |
+
+**The choice:** which few problems do I never want to be caught out by, and are they in the row or in a fight?
+
+**The risk:** if the belt has an answer for everything, neither the dungeon nor a fight can surprise you. It has to stay small.
+
+**[Open]** Could the belt be where [your gear's items](#your-gear-gives-you-items-direction) go? They'd always be dependable, and wouldn't crowd out the deck. But they'd fill it, and leave no room for anything you packed.
+
+### Your gear gives you items [Direction]
+
+**You have about three accessory slots,** for things like a cloak, a necklace, and boots, as in *World of Warcraft*. Whatever's in them also turns up as an item card in the dungeon phase. **[Example]** If you're wearing an Ash Cloak, you have an Ash Cloak card to stack on a fire.
+
+**Your delve deck is a combination of the two:** cards from your accessories, and cards you pack yourself. This is for later, and the prototype only has the cards you pack.
+
+**It makes one choice matter in both phases.** The best gear for a fight might not be the gear that gets you safely to it.
+
+**The choice:** do I dress for the fight, or for the way there?
+
+**[Idea]** How it could work:
+
+- **Only accessories do this.** Weapons and armour are for combat.
+- **You can use each one once per level.** Its card is shuffled in at the start of every level, so gear is dependable, and you never lose it. Supplies you pack, such as rope, are used up for good.
+
+**[Open]**
+
+- Is it once per level, or once per round? *Suggestion: once per level. Once a round, you'd hardly have to think about when to use it.*
+- How much of your delve deck comes from accessories, and how much do you pack? Even three of them on every level take up a lot of a small deck, unless some go on [your belt](#your-belt-direction).
+- Does each slot only take one kind of thing, such as a cloak, or can you fill them with anything?
+- Do accessories do anything in combat, too? The [charm](gear-and-deck.md#gear-slots-direction) is already a slot like this, and gives you combat cards.
+
+### Combining cards [Open]
+
+**To think about later:** could you combine cards to level them up? **[Example]** Two level 1 Potions become one at level 2. It'd be another way to grow a card, without paying threat to hold it. It could be the same action as [stacking an item](#stacking-items-on-cards-direction).
+
+## Items in a fight
+
+**Items in a fight come from [your belt](#your-belt-direction).** They're never shuffled into your combat deck, so finding or packing one never leaves you with a worse hand.
 
 ### Items with several uses [Decided]
 
 Some items have **charges**, such as a flask you can drink from three times. Each time you use it, that charge is gone for good. After the last one, so is the item.
 
-- **It stays in play until it's empty.** In your deck, it goes to your discard pile, so you can draw it again that fight. On your belt, it stays where it is.
+- **It stays where it was until it's empty,** such as on your belt.
 - **What's left carries over.** Drink once in this fight, and you have two for the rest of the run.
 
 ### Combining items with your gear [Direction]
@@ -134,28 +181,12 @@ Some items can be **applied to something you have equipped**, changing how its c
 | Bandage | Shield | Its blocks also heal you a little |
 
 - **Combinations should feel obvious once you see them.** Oil on a blade makes sense straight away. If one needs explaining, it probably isn't right.
-- **It works on the item, not one card,** so you don't have to draw a matching pair. It pays off each time you draw one of that item's cards, so using it early is worth more.
+- **It works on the item, not one card,** so it pays off each time you draw one of that item's cards. Using it early is worth more.
 - **[Idea] Use types, not special pairs.** If items and gear have simple types, such as oily or bladed, new combinations appear without writing a rule for each one.
-- **[Idea]** Belt items could be applied to your gear too.
 
 **The choice:** spend your quick action getting stronger for later, or use it on what you need right now?
 
-## Starting numbers
-
-**[Example]** These are placeholders for the first prototype. Change them freely, as long as the idea behind them survives.
-
-### Weight
-
-For every 2 weight over your comfortable load, rounded up, one pip is blocked, up to seven. Every pip after that starts each fight with a Strain in your deck instead.
-
-| Item | Weight (placeholder) |
-|---|---|
-| Ration, potion | 1 |
-| Golden idol | 5 |
-
-**Example:** your comfortable load is 8. Six rations and two potions weigh exactly that. Pick up a golden idol and you're at 13, so three of your ten pips are blocked.
-
-### Items that help you recover
+### Items that help you recover [Example]
 
 | Item | Effect |
 |---|---|
@@ -165,11 +196,13 @@ For every 2 weight over your comfortable load, rounded up, one pip is blocked, u
 
 ## Open questions [Open]
 
-1. **What are the weights and comfortable loads?** How much does each item weigh, how much does each backpack help, and is 2 weight per pip right?
-2. **Can new loot go straight onto an empty belt slot,** or do you have to rest first?
-3. **Does rummaging still cost attention in boss fights, and during the hunt?** *Suggestion: yes against bosses. During the hunt you've already been noticed, so there's nothing left to hide.*
-4. **Can one piece of gear have several items applied to it?** *Suggestion: one at a time, so a new one replaces the old one.*
+1. **How many items should your belt hold?** *Suggestion: three. It has to cover the row and fights now, but if you never run out, there's nothing to choose.*
+2. **Where do rations go?** You only eat them when you rest, so they don't fit in the deck or on the belt. *Suggestion: decide it along with [camping kits and resting](dungeon.md#open-questions-open), because one could replace the other.*
+3. **How big is your delve deck, and how is it spread across the levels?** *Suggestion: 15 cards, dealt five to a level. With 12 dungeon cards, a level starts with 17.*
+4. **Is a [lost item](#stacking-items-on-cards-direction) gone for the run, or for good?** *Suggestion: for good, so you have to find or buy another.*
+5. **Does an item stacked on one monster help against its whole group?** *Suggestion: yes, because it's one fight.*
+6. **Can one piece of gear have several items applied to it?** *Suggestion: one at a time, so a new one replaces the old one. The prototype does this.*
 
 ## More ideas [Idea]
 
-- **Thrown knives stick in enemies:** a thrown knife ignores anyone in the way, but its card stays stuck in the target until that enemy dies. Then it goes to your discard pile.
+- **Thrown knives stick in enemies:** a thrown knife ignores anyone in the way, but it stays stuck in the target until that enemy dies. Then it's back on your belt.

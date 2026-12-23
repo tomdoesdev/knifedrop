@@ -13,6 +13,7 @@ type Card struct {
 	Slot Slot   `json:"slot,omitempty"` // the gear it's on. Items and negative cards have none
 
 	Spent int `json:"spent,omitempty"` // how many times an item has been used, for good
+	From  int `json:"from,omitempty"`  // which card in the row an item is, if it's one of those
 }
 
 // UsesLeft is how many more times you could use an item before it's gone.
@@ -67,8 +68,7 @@ type CardKind struct {
 	clearHeld    int  // how many cards you leave unplayed as your turn ends
 
 	// Only items have these.
-	Weight    int
-	Reusable  bool         // never runs out
+	item      bool
 	Charges   int          // how many uses it has, if it's more than one
 	AppliesTo []Slot       // gear it can be applied to
 	GearBonus int          // extra damage for that gear's attacks
@@ -128,7 +128,7 @@ func (c Choices) Describe(w Way) string {
 func (c CardKind) fromGear() bool { return !c.Item() && !c.Negative() && !c.Lasts }
 
 // Item says whether this is something you carry, not part of your gear.
-func (c CardKind) Item() bool { return c.Weight > 0 }
+func (c CardKind) Item() bool { return c.item }
 
 // ClearedByDiscarding says whether giving up other cards is what clears it.
 func (c CardKind) ClearedByDiscarding() bool { return c.clearCards+c.clearAttacks > 0 }

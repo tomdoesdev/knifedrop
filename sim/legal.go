@@ -8,21 +8,13 @@ import (
 // Clearing a card only offers giving up one or two others, which is enough for
 // every negative card so far.
 func (f *Fight) Legal() []Command {
-	all := []Command{{Kind: EndTurn}, {Kind: Rummage}, {Kind: TakeNothing}, {Kind: UseAbility}}
+	all := []Command{{Kind: EndTurn}, {Kind: UseAbility}}
 	for i, card := range f.Hand {
 		all = append(all, f.waysToUse(card, Command{Kind: PlayCard, Index: i})...)
 		all = append(all, f.waysToClear(i)...)
 	}
 	for i, card := range f.Belt {
 		all = append(all, f.waysToUse(card, Command{Kind: UseBelt, Index: i})...)
-	}
-	for i := range f.OnShow {
-		all = append(all, Command{Kind: TakeItem, Index: i})
-	}
-	for _, pile := range f.carried() {
-		for _, card := range *pile {
-			all = append(all, Command{Kind: DropItem, Item: card.ID})
-		}
 	}
 	return slices.DeleteFunc(all, func(c Command) bool { return f.Check(c) != nil })
 }

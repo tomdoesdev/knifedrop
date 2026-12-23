@@ -26,10 +26,7 @@ type Line struct {
 	Clear   sim.CardID   `json:"clear,omitempty"`
 	Discard []sim.CardID `json:"discard,omitempty"` // the cards given up to clear one
 	End     bool         `json:"end,omitempty"`
-	Take    sim.CardID   `json:"take,omitempty"` // one you found by rummaging
-	Belt    sim.CardID   `json:"belt,omitempty"`
-	Drop    sim.CardID   `json:"drop,omitempty"`
-	Rummage bool         `json:"rummage,omitempty"`
+	Belt    CardRef      `json:"belt,omitempty"` // an item, with its number if there are two the same
 	Ability bool         `json:"ability,omitempty"`
 	Choose  sim.Way      `json:"choose,omitempty"` // for a card that gives you a choice
 	Find    []sim.CardID `json:"find,omitempty"`   // which cards to find with it
@@ -37,7 +34,7 @@ type Line struct {
 	Eat     sim.CardID   `json:"eat,omitempty"`     // what to eat while you rest
 	Learn   sim.CardID   `json:"learn,omitempty"`   // a technique you're offered
 	Replace sim.CardID   `json:"replace,omitempty"` // the card it takes the place of
-	Refuse  bool         `json:"refuse,omitempty"`  // every technique you're offered, or everything you found by rummaging
+	Refuse  bool         `json:"refuse,omitempty"`  // every technique you're offered
 	Put     CardRef      `json:"put,omitempty"`     // one of the row's cards, with "in"
 	In      int          `json:"in,omitempty"`      // a place in the row, from 1
 	Back    CardRef      `json:"back,omitempty"`    // take one back from the row
@@ -89,8 +86,8 @@ func (l Line) starts() int { return count(l.Setup != nil, l.Run != nil, l.Start 
 func (l Line) IsCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
-	return count(l.Play != "", l.Clear != "", l.Take != "", l.Belt != "", l.Drop != "",
-		l.Rummage, l.Ability, l.End, l.Rest, l.Eat != "", l.Learn != "", l.Refuse, l.Reload,
+	return count(l.Play != "", l.Clear != "", l.Belt != "",
+		l.Ability, l.End, l.Rest, l.Eat != "", l.Learn != "", l.Refuse, l.Reload,
 		l.Put != "", l.Back != "", l.GiveUp != "", l.Buckle != "", l.Pick != "", l.Walk, l.GoDown)
 }
 
@@ -107,7 +104,7 @@ func count(set ...bool) int {
 // Command finds what a line means right now. It doesn't check if it's allowed.
 func (l Line) Command(r *sim.Run) (sim.Command, error) {
 	f := r.Fight
-	if id := cmp.Or(l.Take, l.Drop, l.Eat, l.Learn); id != "" && !id.Known() {
+	if id := cmp.Or(l.Eat, l.Learn); id != "" && !id.Known() {
 		return sim.Command{}, fmt.Errorf("there's nothing called %q", id)
 	}
 	switch {
@@ -115,8 +112,6 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 		return l.delve(r)
 	case l.Learn != "":
 		return sim.Command{Kind: sim.Learn, Item: l.Learn, Replace: l.Replace}, nil
-	case l.Refuse && f.OnShow > 0:
-		return sim.Command{Kind: sim.TakeNothing}, nil
 	case l.Refuse:
 		return sim.Command{Kind: sim.Refuse}, nil
 	case l.Rest:
@@ -129,16 +124,25 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 		return sim.Command{Kind: sim.EndTurn}, nil
 	case l.Clear != "":
 		return l.clear(f)
-	case l.Rummage:
-		return sim.Command{Kind: sim.Rummage}, nil
-	case l.Drop != "":
-		return sim.Command{Kind: sim.DropItem, Item: l.Drop}, nil
-	case l.Take != "":
-		return l.take(f)
 	case l.Belt != "":
-		return l.aim(f, sim.UseBelt, l.Belt, "belt", f.Belt)
+		return l.useBelt(r)
 	}
-	return l.aim(f, sim.PlayCard, l.Play, "hand", f.Hand)
+	found, err := find("hand", f.Hand, l.Play)
+	if err != nil {
+		return sim.Command{}, err
+	}
+	return l.aim(f, sim.PlayCard, found[0], f.Hand[found[0]])
+}
+
+func (l Line) useBelt(r *sim.Run) (sim.Command, error) {
+	if r.Between() {
+		return sim.Command{}, errors.New(`you aren't in a fight. To use your belt on a card in the row, "put" it there`)
+	}
+	at, err := l.Belt.onBelt(r.Fight)
+	if err != nil {
+		return sim.Command{}, err
+	}
+	return l.aim(r.Fight, sim.UseBelt, at, r.Fight.Belt[at])
 }
 
 func (l Line) clear(f *sim.Fight) (sim.Command, error) {
@@ -149,33 +153,18 @@ func (l Line) clear(f *sim.Fight) (sim.Command, error) {
 	return sim.Command{Kind: sim.ClearCard, Index: found[0], Discard: found[1:]}, nil
 }
 
-func (l Line) take(f *sim.Fight) (sim.Command, error) {
-	if f.OnShow == 0 {
-		return sim.Command{}, errors.New("you have to rummage before you can take anything")
-	}
-	found, err := find("choice", f.Found(), l.Take)
-	if err != nil {
-		return sim.Command{}, err
-	}
-	return sim.Command{Kind: sim.TakeItem, Index: found[0]}, nil
-}
-
 // aim is for a card or item that's used. If there's only one enemy to aim at, or
 // one piece of gear it could go on, the line doesn't need to say so.
-func (l Line) aim(f *sim.Fight, kind sim.CommandKind, id sim.CardID, where string, pile []sim.Card) (sim.Command, error) {
-	found, err := find(where, pile, id)
-	if err != nil {
-		return sim.Command{}, err
-	}
-	c := sim.Command{Kind: kind, Index: found[0], On: l.On, Way: l.Choose, Find: l.Find}
-	if slots := f.ApplyTo(pile[c.Index]); c.On == "" && len(slots) == 1 {
+func (l Line) aim(f *sim.Fight, kind sim.CommandKind, at int, card sim.Card) (sim.Command, error) {
+	c := sim.Command{Kind: kind, Index: at, On: l.On, Way: l.Choose, Find: l.Find}
+	if slots := f.ApplyTo(card); c.On == "" && len(slots) == 1 {
 		c.On = slots[0]
 	}
 	switch {
 	case l.At != nil:
 		c.Target = *l.At
-	case id.Kind().Targeted && len(f.Enemies) > 1:
-		return c, fmt.Errorf(`%s needs a target, such as "at":"r1"`, id)
+	case card.Kind().Targeted && len(f.Enemies) > 1:
+		return c, fmt.Errorf(`%s needs a target, such as "at":"r1"`, card.ID)
 	case len(f.Enemies) == 1:
 		c.Target = f.Enemies[0].At
 	}
@@ -222,7 +211,7 @@ func Record(r *sim.Run, c sim.Command) Line {
 	switch c.Kind {
 	case sim.Learn:
 		return Line{Learn: c.Item, Replace: c.Replace}
-	case sim.Refuse, sim.TakeNothing:
+	case sim.Refuse:
 		return Line{Refuse: true}
 	case sim.Rest:
 		return Line{Rest: true}
@@ -238,27 +227,21 @@ func Record(r *sim.Run, c sim.Command) Line {
 			l.Discard = append(l.Discard, f.Hand[i].ID)
 		}
 		return l
-	case sim.TakeItem:
-		return Line{Take: f.Found()[c.Index].ID}
-	case sim.Rummage:
-		return Line{Rummage: true}
-	case sim.DropItem:
-		return Line{Drop: c.Item}
 	}
 	return recordUse(f, c)
 }
 
 // recordUse is for playing a card, or using something on your belt.
 func recordUse(f *sim.Fight, c sim.Command) Line {
-	l, id := Line{On: c.On, Choose: c.Way, Find: c.Find}, sim.CardID("")
+	l, card := Line{On: c.On, Choose: c.Way, Find: c.Find}, sim.Card{}
 	if c.Kind == sim.UseBelt {
-		id = f.Belt[c.Index].ID
-		l.Belt = id
+		card = f.Belt[c.Index]
+		l.Belt = numbered(card.ID, card.Which())
 	} else {
-		id = f.Hand[c.Index].ID
-		l.Play = id
+		card = f.Hand[c.Index]
+		l.Play = card.ID
 	}
-	if id.Kind().Targeted {
+	if card.Kind().Targeted {
 		l.At = &c.Target
 	}
 	return l

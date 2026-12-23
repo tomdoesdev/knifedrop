@@ -33,7 +33,8 @@ type sameFight struct {
 	t      *testing.T
 	seed   uint64
 	a, b   *Fight
-	cards  []Card // every one there should be
+	cards  []Card // every one there should be, apart from items
+	items  int    // how many of those there should be
 	pushed int
 }
 
@@ -42,7 +43,7 @@ func newSameFight(t *testing.T, seed uint64) *sameFight {
 	n := int(seed)
 	gear := Outfit(Weapons()[n%2], Offhands()[n/2%2])
 	setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Gear: gear,
-		Pack: append(slices.Clone(StartingPack), "healing_flask"), Belt: Adventurers()[0].Belt, Baggage: slices.Repeat([]CardID{Ration}, 12)}
+		Belt: everyItem}
 	enemies := someEnemies(n / 4)
 	a, _ := NewFight(seed, setup, enemies)
 	b, _ := NewFight(seed, setup, enemies)
@@ -52,16 +53,14 @@ func newSameFight(t *testing.T, seed uint64) *sameFight {
 			t.Fatalf("seed %d: %v and %v have the same number", seed, cards[i-1], cards[i])
 		}
 	}
-	return &sameFight{t: t, seed: seed, a: a, b: b, cards: cards}
+	return &sameFight{t: t, seed: seed, a: a, b: b, cards: cards, items: len(everyItem)}
 }
 
-// everyCard is every card in the fight, wherever it's got to.
+// everyCard is every card in the fight, wherever it's got to. Items are never among
+// them.
 func (f *Fight) everyCard() []Card {
-	all := slices.Concat(f.Hand, f.Aside, f.Draw, f.Discard, f.Graveyard, f.Bag, f.Belt, f.Baggage, f.Dropped)
+	all := slices.Concat(f.Hand, f.Draw, f.Discard, f.Graveyard)
 	slices.SortFunc(all, func(a, b Card) int { return a.Num - b.Num })
-	for i := range all {
-		all[i].Spent = 0 // using something doesn't make it something else
-	}
 	return all
 }
 
@@ -90,7 +89,7 @@ func (s *sameFight) checkNumbers() {
 	if a.using.ID != "" || a.bonus != 0 || a.source != (source{}) || a.cause != "" {
 		s.t.Fatalf("seed %d: %v is still happening: +%d, from %+v, %q", s.seed, a.using, a.bonus, a.source, a.cause)
 	}
-	if a.Exertion < a.Blocked || a.Blocked < 0 || a.Health > a.MaxHealth() || a.OnShow > rummageFinds {
+	if a.Exertion < 0 || a.Health > a.MaxHealth() {
 		s.t.Fatalf("seed %d: impossible numbers: %+v", s.seed, a)
 	}
 }
@@ -117,6 +116,10 @@ func (s *sameFight) checkCards(events []Event) {
 		case CardAdded, Overexerted:
 			s.cards = append(s.cards, e.Card) // which has the highest number so far
 		}
+	}
+	s.items -= countWhere(events, func(e Event) bool { return e.Kind == ItemUsed && e.Amount == 0 })
+	if len(s.a.Belt) != s.items {
+		s.t.Fatalf("seed %d: the belt has %v, want %d items", s.seed, s.a.Belt, s.items)
 	}
 	if got := s.a.everyCard(); !slices.Equal(got, s.cards) {
 		s.t.Fatalf("seed %d: cards are %v, want %v", s.seed, got, s.cards)
@@ -170,9 +173,7 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 		{"giving up one card twice", f, Command{Kind: ClearCard, Index: 1, Discard: []int{0, 0}}, ErrBadDiscard},
 		{"clearing a card with itself", f, Command{Kind: ClearCard, Index: 1, Discard: []int{1}}, ErrBadDiscard},
 		{"giving up a missing card", f, Command{Kind: ClearCard, Index: 1, Discard: []int{5}}, ErrNoCard},
-		{"no such item", f, Command{Kind: TakeItem, Index: 0}, ErrNoItem},
 		{"nothing on the belt", f, Command{Kind: UseBelt, Index: 0}, ErrNoItem},
-		{"dropping what you don't have", f, Command{Kind: DropItem, Item: Ration}, ErrNoItem},
 		{"fight over", won, Command{Kind: EndTurn}, ErrFightOver},
 	} {
 		before, you := *tc.f, *tc.f.Person

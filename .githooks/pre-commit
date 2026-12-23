@@ -1,0 +1,4 @@
+#!/bin/sh
+# Formatting, vet, and lint, before every commit. "mise run hooks" turns this on.
+PATH="$PATH:/opt/homebrew/bin:$HOME/.local/bin" # apps that commit for you often don't have mise
+exec mise run quick

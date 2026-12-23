@@ -1,9 +1,11 @@
-{"note":"A belt item with several uses stays on your belt until the last one."}
-{"run":{"seed":1,"health":20,"belt":["healing_flask","knife"],"deck":["cleave","cleave","cleave","cleave","cleave"],"delve":{"id":"crown","row":["rats","","rats"]}}}
+{"note":"Something with several uses stays on your belt until the last one. What's left is still there in the next fight, even after quitting."}
+{"run":{"seed":1,"health":20,"deck":["cleave","cleave","cleave","cleave","cleave"],"delve":{"id":"crown","row":["rats","","rats"],"belt":["healing_flask","knife"]}}}
 {"walk":true}
-{"belt":"healing_flask","expect":{"belt":["healing_flask","knife"],"discard":[]}}
+{"belt":"healing_flask","expect":{"health":25,"belt":["healing_flask","knife"],"said":["Uses left: 2","heal 5"]}}
 {"end":true}
 {"belt":"healing_flask"}
-{"play":"cleave","at":"r1","expect":{"run":{"belt":["healing_flask","knife"],"pack":[]}}}
+{"play":"cleave","at":"r1","expect":{"run":{"between":true,"delve":{"belt":["healing_flask(1)","knife",""]}}}}
+{"reload":true,"expect":{"run":{"delve":{"belt":["healing_flask(1)","knife",""]}}}}
 {"walk":true}
-{"belt":"healing_flask","expect":{"belt":["knife"],"graveyard":["healing_flask"]}}
+{"belt":"healing_flask","expect":{"belt":["knife"],"said":["You use the Healing flask.","heal 5"]}}
+{"play":"cleave","at":"r1","expect":{"run":{"between":true,"delve":{"belt":["","knife",""]}}}}

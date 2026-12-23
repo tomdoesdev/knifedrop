@@ -7,8 +7,8 @@ import (
 // Person is you: everything about you that lasts from one fight to the next.
 // A run and the fight you're in share one, so there's nothing to keep in step.
 //
-// A fight borrows what's in Pack, Lasting, and Added, and gives back what's
-// left if you win. Until then, they're empty.
+// A fight borrows what's in Lasting and Added, and gives back what's left if you
+// win. Until then, they're empty.
 type Person struct {
 	Adventurer AdventurerID `json:"adventurer,omitempty"`
 	Toughness  int          `json:"toughness"` // your maximum health, before any auras lower it
@@ -17,8 +17,6 @@ type Person struct {
 
 	Worn    []Gear    `json:"worn"`
 	Added   []Card    `json:"added"`   // in your deck, but not on your gear, until you deal with them
-	Pack    []Card    `json:"pack"`    // every combat item, apart from the belt
-	Belt    []Card    `json:"belt"`    // ready to use, and never part of the deck
 	Baggage []Card    `json:"baggage"` // things you carry that are no use in a fight
 	Lasting []Lasting `json:"lasting"` // auras that outlast a fight
 
@@ -42,7 +40,7 @@ func newPerson(s Setup) *Person {
 		p.Worn = append(p.Worn, Gear{Cards: p.newCards(s.Deck)})
 	}
 	p.Added = p.newCards(s.Added)
-	p.Pack, p.Belt, p.Baggage = p.newCards(s.Pack), p.newCards(s.Belt), p.newCards(s.Baggage)
+	p.Baggage = p.newCards(s.Baggage)
 	return p
 }
 
@@ -83,7 +81,7 @@ func (p *Person) clone() *Person {
 		c.Worn[i] = g.clone()
 	}
 	c.Added = slices.Clone(p.Added)
-	c.Pack, c.Belt, c.Baggage = slices.Clone(p.Pack), slices.Clone(p.Belt), slices.Clone(p.Baggage)
+	c.Baggage = slices.Clone(p.Baggage)
 	c.Lasting = slices.Clone(p.Lasting)
 	return &c
 }
@@ -106,10 +104,9 @@ func (s Setup) FullHealth() int {
 	return p.maxHealth(p.outsideAuras())
 }
 
-// outsideAuras is what you have between fights: whatever lasts, and whatever
-// you're carrying gives you.
+// outsideAuras is what you have between fights.
 func (p *Person) outsideAuras() []AuraOn {
-	f := &Fight{Person: p, Bag: p.Pack}
+	f := &Fight{Person: p}
 	f.bringAuras()
 	return f.Auras(You)
 }

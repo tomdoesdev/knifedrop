@@ -1,5 +1,5 @@
 {"note":"Resting clears Strain, but never Exhaustion. Neither does quitting. Clearing a Worn Out only gets rid of it for this fight."}
-{"run":{"seed":1,"auras":{"exhausted":2,"hexed":1},"belt":["bomb"],"deck":["slash","slash","slash"],"delve":{"id":"crown","row":["rats"]}}}
+{"run":{"seed":1,"auras":{"exhausted":2,"hexed":1},"deck":["slash","slash","slash"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"]}}}
 {"walk":true,"expect":{"health":30,"hand":["slash","slash","slash","worn_out","worn_out"]}}
 {"clear":"worn_out","discard":["slash","slash"],"expect":{"graveyard":["worn_out"]}}
 {"belt":"bomb","at":"r1","expect":{"run":{"max_health":30,"auras":{"exhausted":2,"hexed":1}}}}

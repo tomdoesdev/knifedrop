@@ -124,7 +124,8 @@ func checkAhead(t *testing.T, seed uint64) bool {
 
 // standing is the health, threat, Strain, gold, and items you have.
 func (r *Run) standing() [5]int {
-	return [5]int{r.Health, r.Threat, countOf(Strain, r.Added), r.Delve.Gold, len(r.Pack)}
+	found := countWhere(r.Delve.Hand, func(c *DelveCard) bool { return slices.Contains(r.Delve.Plan().Finds, c.ID) })
+	return [5]int{r.Health, r.Threat, countOf(Strain, r.Added), r.Delve.Gold, found}
 }
 
 func setOutAtRandom(t *testing.T, r *Run, luck *rand.Rand) {

@@ -74,18 +74,15 @@ A run is a **JSON Lines** file: one JSON object on each line, played from top to
 | `setup` | Starts one fight by itself, set up exactly. Only files can do this. Comes first, and only once |
 | `run` | Starts a run along [the row](combat-prototype.md#the-row), set up exactly. Comes first, and only once |
 | `start` | Starts what you'd play on the page, by name. It takes a `seed`, `delve`, `adventurer`, `weapon`, and `offhand`, and uses the first of anything left out. Comes first, and only once. It changes along with the content, so only check things that won't |
-| `play` | Plays a card from your hand by name. `at` aims it, and can be left out if there's only one enemy. `on` says which gear to apply an item to, such as `"offhand"`, if there's a choice. `choose` picks what a card like Well Rested does: `"find"`, `"clear"`, or `"heal"`. With `"find"`, list the cards too, such as `"find":["slash","cleave"]` |
-| `take` | Chooses one of the items you found by rummaging |
-| `belt` | Uses a belt item, with `at` to aim it |
-| `rummage` | Finds the next three items in your pack. Use `take` or `refuse` next, because nothing else is allowed until you do |
+| `play` | Plays a card from your hand by name. `at` aims it, and can be left out if there's only one enemy. `choose` picks what a card like Well Rested does: `"find"`, `"clear"`, or `"heal"`. With `"find"`, list the cards too, such as `"find":["slash","cleave"]` |
+| `belt` | In a fight, uses something from your belt, with `at` to aim it, or `on` for the gear to apply it to. If you have two the same, add the number: `"bomb#46"` |
 | `ability` | Uses your adventurer's ability |
-| `drop` | Drops something you're carrying |
 | `clear` | Clears a negative card, with `discard` listing the cards you give up |
 | `end` | Ends your turn |
 | `rest` | Between levels, rests to clear a Strain |
 | `eat` | Rests, and eats something, such as `"ration"` |
 | `learn` | Learns a technique you're offered, with `replace` naming the card it takes the place of, such as `{"learn":"siphon","replace":"slash"}` |
-| `refuse` | Turns down every technique you're offered, or everything you found by rummaging |
+| `refuse` | Turns down every technique you're offered |
 | `put` | Puts a card `in` a place from 1 to 7, such as `{"put":"rope","in":3}`. Tools and matching monsters go on top of what's there. If you have several the same, add the card's number: `"rope#12"` |
 | `back`, `give_up`, `buckle` | Takes a card back into your hand, turns it face down as a sacrifice, or puts a tool on your belt |
 | `walk` | Goes on to the next card in the row |
@@ -97,19 +94,19 @@ A run is a **JSON Lines** file: one JSON object on each line, played from top to
 | `fails` | Added to a command that should be refused, with part of the reason |
 | `note` | Says what the file is for |
 
-- **Setup** can have a `seed`, `adventurer`, `health`, `max_health`, and `enemies`, plus either a `deck` to shuffle, or a `hand` and `draw` pile to choose exactly what you get. It can also set your `exertion`, `auras`, and `threat`, and what you carry: `pack`, `belt`, and `baggage`, such as rations. **Blocked pips come from the weight of all that.** With a `hand`, your pack keeps the order you list it in, so the first Rummage finds the first three. An enemy can have its own `health`, `auras`, and the `step` of its plan to start from. `auras` is a list of stacks, such as `{"burning":1}`.
-- **Expect** can check `outcome`, `round`, `health`, `loses` and `dies` (what would happen to your health if you ended your turn now), `block`, `exertion`, `strains` (how many Strain cards you haven't cleared), `winded`, `auras`, `blocked`, `threat`, `quick` (whether you still have your quick action), `pack` (the combat items you could still find), `rummaged` (the ones you're choosing from), `aside` (what joins your hand next turn), `belt`, `baggage`, `dropped`, `hand`, `draw`, `discard`, `graveyard`, and `enemies`. Anything you leave out isn't checked. `enemies` has to list every living one, and can check each one's `id`, `health`, `auras`, planned `damage`, and part of its `plan`, such as `"moves to the front"`.
-- **A run** has a `seed`, `adventurer`, `pack`, `belt`, and `baggage`, either a `deck` or `gear`, and a `delve`. It can also start with some `health`, `threat`, `added` cards that last from fight to fight, such as `["strain"]`, and `auras` that outlast a fight, such as `{"exhausted":2}`. Each piece of `gear` has an `id`, and can have its own `cards` instead of the usual ones for your class, such as `{"id":"rusty_sword","cards":["crush","crush"]}`.
-- **A `delve`** has the `id` of a dungeon. Any of these set it up exactly: `level`, `row`, `grounds`, `hand`, `belt`, `deck`, and `fragments`. Cards are written with their level, and a `!` if they're fixed, such as `"rats:2!"`.
+- **Setup** can have a `seed`, `adventurer`, `health`, `max_health`, and `enemies`, plus either a `deck` to shuffle, or a `hand` and `draw` pile to choose exactly what you get. It can also set your `exertion`, `auras`, and `threat`, and what you carry: a `belt` of items, and `baggage`, such as rations. Items can't be in your hand or deck. An enemy can have its own `health`, `auras`, and the `step` of its plan to start from. `auras` is a list of stacks, such as `{"burning":1}`.
+- **Expect** can check `outcome`, `round`, `health`, `loses` and `dies` (what would happen to your health if you ended your turn now), `block`, `exertion`, `strains` (how many Strain cards you haven't cleared), `winded`, `auras`, `threat`, `quick` (whether you still have your quick action), `belt` (what you could use from it in this fight), `hand`, `draw`, `discard`, `graveyard`, and `enemies`. Anything you leave out isn't checked. `enemies` has to list every living one, and can check each one's `id`, `health`, `auras`, planned `damage`, and part of its `plan`, such as `"moves to the front"`.
+- **A run** has a `seed`, `adventurer`, and `baggage`, either a `deck` or `gear`, and a `delve`. It can also start with some `health`, `threat`, `added` cards that last from fight to fight, such as `["strain"]`, and `auras` that outlast a fight, such as `{"exhausted":2}`. Each piece of `gear` has an `id`, and can have its own `cards` instead of the usual ones for your class, such as `{"id":"rusty_sword","cards":["crush","crush"]}`.
+- **A `delve`** has the `id` of a dungeon. Any of these set it up exactly: `level`, `row`, `grounds`, `hand`, `belt`, `deck`, and `fragments`. Cards are written with their level, and a `!` if they're fixed, such as `"rats:2!"`. Your belt is here, because it belongs to the row.
 
   ```json
   {"run":{"seed":1,"deck":["slash"],"delve":{"id":"crown","row":["skeletons"],"hand":["skeletons","rope"]}}}
   ```
 
-- **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `strains`, `added` (the cards in your deck that aren't from gear), `gear` (some of what you're wearing, and its cards), `offer` (techniques you could learn), `threat`, `auras`, `pack`, `belt`, and `baggage`.
-- **Checking the row:** `delve` inside `run` can check its `level`, `round`, `phase`, `row`, `grounds`, `hand`, `belt`, `offer`, `deck`, `fragments`, `gold`, `threat_level`, `fed`, `collars`, `keeper`, and what's `ahead`: the `health`, `threat`, `strain`, `gold`, `items`, `fights`, and `links` it shows before you walk. In a row, `"rats*3"` is three merged, `"potion:2?"` is a face-down sacrifice, and `"skeletons:3+rope"` has a tool on it.
+- **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `strains`, `added` (the cards in your deck that aren't from gear), `gear` (some of what you're wearing, and its cards), `offer` (techniques you could learn), `threat`, `auras`, and `baggage`.
+- **Checking the row:** `delve` inside `run` can check its `level`, `round`, `phase`, `row`, `grounds`, `hand`, `belt`, `offer`, `deck`, `fragments`, `gold`, `threat_level`, `fed`, `collars`, `keeper`, and what's `ahead`: the `health`, `threat`, `strain`, `gold`, `items`, `fights`, and `links` it shows before you walk. In a row, `"rats*3"` is three merged, `"potion:2?"` is a face-down sacrifice, `"skeletons:3+rope"` has a tool on it, and `"healing_flask(2)"` has two uses left.
 - **Checking what the player is told:** `said` has part of each message from the last command, in order, and `"quiet":true` means there weren't any. Inside `run`, there's also:
-  - `weight`, and part of the `ending`
+  - part of the `ending`
   - `choices`: everything you can do between fights except move cards, with part of what it says it costs, such as `{"Rest":"Adds 3 threat"}`
   - `hides`: words that mustn't be anywhere in what the player is shown
 - **Where enemies stand** is a [rank](combat-prototype.md#ranks): `r1` is closest to you, `r6` is furthest away, and `r7` to `r9` are waiting for room.
@@ -160,7 +157,22 @@ Cards, items, abilities, and enemies are Lua files, run inside the Go program wi
 
 ## Tools [Decided]
 
-The project uses **mise** to pin the Go version and run everyday tasks, such as playing and testing. The linter, **golangci-lint**, is the one thing to install yourself (`brew install golangci-lint`), and `.golangci.yml` is its setup. If we ever need JavaScript tooling, use **Bun** instead of Node.js. The prototype's web page is plain HTML and JavaScript, so it needs neither. The setup is in `mise.toml`.
+The project uses **mise** to pin the versions of Go and the linter, and to run everyday tasks, such as playing and testing. The linter is **golangci-lint**, and `.golangci.yml` is its setup. If we ever need JavaScript tooling, use **Bun** instead of Node.js. The prototype's web page is plain HTML and JavaScript, so it needs neither. The setup is in `mise.toml`.
+
+### Checking the code
+
+`mise run check` is every check there is: vet, lint, and the tests. They also run by themselves:
+
+| When | What runs |
+|---|---|
+| You commit | `mise run quick`, which is everything but the tests |
+| You push | `mise run check` |
+| Claude Code finishes a turn | `mise run check`, if the code has changed since it last passed. If something fails, Claude has to deal with it |
+
+- **Turn on the first two with `mise run hooks`,** once for each copy of the project. They're in `.githooks/`. They check the files as they are now, even if you're only committing some of them.
+- **The last one is in `.claude/`,** and needs nothing turned on.
+- **The linter knows some of our rules too:** `sim/` can't print, read input, look for files, use the time, or roll anything without a seed, and nothing can embed the assets.
+- **`mise run fix` fixes the formatting.**
 
 ## Tech stack options [Open]
 

@@ -85,11 +85,14 @@ func says(wrong any, want string) bool {
 	return strings.Contains(fmt.Sprint(wrong), want)
 }
 
+// everyItem is one of everything you can use in a fight.
+var everyItem = []CardID{"potion", "oil", "bandage", "waterskin", "knife", "rope", "bomb", "fireball", "flash_powder", "water_flask", "fused_bomb", "healing_flask"}
+
 // anyFight is a different fight for every seed.
 func anyFight(seed uint64) *Fight {
 	n := int(seed)
 	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth,
-		Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Pack: StartingPack, Baggage: StartingRations}, someEnemies(n))
+		Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Belt: everyItem}, someEnemies(n))
 	return f
 }
 
@@ -98,8 +101,8 @@ func anyFight(seed uint64) *Fight {
 func anyRun(n int) RunSetup {
 	who := Adventurers()[n%len(Adventurers())]
 	return RunSetup{
-		Setup: Setup{Adventurer: who.ID, Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Pack: append(slices.Clone(StartingPack), "healing_flask"),
-			Belt: who.Belt, Baggage: slices.Repeat([]CardID{Ration}, 6), Health: StartingHealth, Threat: n % 60, Added: slices.Repeat([]CardID{Strain}, n%ExhaustedAt)},
+		Setup: Setup{Adventurer: who.ID, Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]),
+			Baggage: slices.Repeat([]CardID{Ration}, 6), Health: StartingHealth, Threat: n % 60, Added: slices.Repeat([]CardID{Strain}, n%ExhaustedAt)},
 		Delve: DelveStart{ID: Delves()[n%len(Delves())].ID},
 	}
 }

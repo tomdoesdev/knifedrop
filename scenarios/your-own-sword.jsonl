@@ -1,8 +1,5 @@
 {"note":"Cards belong to one piece of gear, so your sword can have a technique that no other rusty sword does."}
-{"run":{"seed":1,"gear":[{"id":"rusty_sword","cards":["crush","crush","crush","crush","crush"]}],"pack":["oil"],"delve":{"id":"crown","row":["skeletons"]}}}
+{"run":{"seed":1,"gear":[{"id":"rusty_sword","cards":["crush","crush","crush","crush","crush"]}],"delve":{"id":"crown","row":["skeletons"],"belt":["oil"]}}}
 {"walk":true,"expect":{"hand":["crush","crush","crush","crush","crush"],"draw":[]}}
-{"rummage":true}
-{"take":"oil"}
-{"end":true,"expect":{"hand":["oil","crush","crush","crush","crush","crush"]}}
-{"play":"oil"}
+{"belt":"oil"}
 {"play":"crush","expect":{"enemies":[{"at":"r1","health":9}]}}

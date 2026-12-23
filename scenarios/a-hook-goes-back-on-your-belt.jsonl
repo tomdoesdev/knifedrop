@@ -1,5 +1,0 @@
-{"note":"Whatever you don't use up goes back where it came from, even a reusable item that's been through your deck."}
-{"run":{"seed":1,"pack":["hook"],"belt":["hook","knife"],"deck":["cleave","cleave","cleave","cleave","cleave"],"delve":{"id":"crown","row":["rats"]}}}
-{"walk":true}
-{"belt":"hook","at":"r2","expect":{"belt":["knife"],"discard":["hook"]}}
-{"play":"cleave","at":"r1","expect":{"run":{"between":true,"pack":["hook"],"belt":["hook","knife"]}}}

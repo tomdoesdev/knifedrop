@@ -1,9 +1,0 @@
-{"note": "Rummage finds three items from your pack. The one you take joins your next hand, on top of the cards you draw, and the others go back. It takes your quick action."}
-{"setup": {"seed": 1, "pack": ["oil", "bomb", "hook", "knife", "potion"], "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}}
-{"take": "bomb", "fails": "have to rummage"}
-{"rummage": true, "expect": {"rummaged": ["oil", "bomb", "hook"], "threat": 0, "quick": false, "said": ["find: Oil, Bomb, Grappling Hook"]}}
-{"take": "knife", "fails": "isn't in your choice"}
-{"take": "bomb", "expect": {"rummaged": [], "pack": ["oil", "hook", "knife", "potion"], "hand": ["brace"], "aside": ["bomb"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "threat": 2, "said": ["Bomb ready for next turn", "+2 threat"]}}
-{"rummage": true, "fails": "already used your quick action"}
-{"end": true, "expect": {"hand": ["bomb", "brace", "brace", "brace", "brace", "brace"], "aside": [], "quick": true}}
-{"play": "bomb", "expect": {"quick": false, "exertion": 0, "graveyard": ["bomb"], "enemies": [{"at": "r1", "health": 9}]}}

@@ -1,3 +1,3 @@
-{"note": "A waterskin lowers your exertion, but not below your blocked pips."}
-{"setup": {"seed": 1, "exertion": 5, "baggage": ["ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration"], "hand": ["waterskin"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}, "expect": {"blocked": 2}}
-{"play": "waterskin", "expect": {"exertion": 2, "blocked": 2}}
+{"note":"A waterskin lowers your exertion, but not below nothing."}
+{"setup":{"seed":1,"exertion":3,"belt":["waterskin"],"hand":[],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}
+{"belt":"waterskin","expect":{"exertion":0}}

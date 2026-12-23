@@ -17,11 +17,11 @@ type Setup struct {
 	MaxHealth int          `json:"max_health,omitempty"`
 	Enemies   []EnemySetup `json:"enemies"`
 
-	Exertion int                `json:"exertion,omitempty"` // starts at the blocked pips if left out
-	Auras    map[sim.AuraID]int `json:"auras,omitempty"`    // yours, with their stacks
+	Belt     []sim.CardID       `json:"belt,omitempty"` // items. On a run, the belt is in the row
+	Exertion int                `json:"exertion,omitempty"`
+	Auras    map[sim.AuraID]int `json:"auras,omitempty"` // yours, with their stacks
 
 	// Set a hand to choose exactly what you hold and draw, instead of a deck.
-	// Your pack then keeps the order it's listed in, too, until you rummage in it.
 	Hand []sim.CardID `json:"hand,omitempty"`
 	Draw []sim.CardID `json:"draw,omitempty"` // the first one listed is drawn first
 }
@@ -43,9 +43,7 @@ type Bringing struct {
 	Adventurer sim.AdventurerID `json:"adventurer,omitempty"`
 	Health     int              `json:"health,omitempty"`
 	Threat     int              `json:"threat,omitempty"`
-	Deck       []sim.CardID     `json:"deck,omitempty"` // cards that aren't on any gear, shuffled using the seed
-	Pack       []sim.CardID     `json:"pack,omitempty"` // every combat item, apart from the belt
-	Belt       []sim.CardID     `json:"belt,omitempty"`
+	Deck       []sim.CardID     `json:"deck,omitempty"`    // cards that aren't on any gear, shuffled using the seed
 	Baggage    []sim.CardID     `json:"baggage,omitempty"` // rations
 }
 
@@ -56,8 +54,8 @@ func (b Bringing) setup() (sim.Setup, error) {
 	}
 	return sim.Setup{
 		Adventurer: b.Adventurer, Health: b.Health, Threat: b.Threat,
-		Deck: b.Deck, Pack: b.Pack, Belt: b.Belt, Baggage: b.Baggage,
-	}, known(b.Deck, b.Pack, b.Belt, b.Baggage)
+		Deck: b.Deck, Baggage: b.Baggage,
+	}, cmp.Or(known(b.Baggage), noItems(b.Deck))
 }
 
 // setHealth starts you at full health, unless you asked for less.
@@ -110,15 +108,16 @@ func StartFight(s Setup) (*sim.Fight, error) {
 // you is who's fighting, and their deck.
 func (s Setup) you() (sim.Setup, error) {
 	you, err := s.setup()
-	if err := cmp.Or(err, known(s.Hand, s.Draw)); err != nil {
+	if err := cmp.Or(err, known(s.Belt), noItems(s.Hand, s.Draw)); err != nil {
 		return you, err
 	}
+	you.Belt = s.Belt
 	you.MaxHealth = cmp.Or(s.MaxHealth, sim.StartingHealth)
 	if err := setHealth(&you, you.MaxHealth); err != nil {
 		return you, err
 	}
 	if s.Hand != nil {
-		you.Deck = slices.Concat(s.Hand, s.Draw) // so everything in it gets weighed
+		you.Deck = slices.Concat(s.Hand, s.Draw)
 	}
 	if you.Deck == nil {
 		you.Deck = sim.StartingDeck()
@@ -140,10 +139,9 @@ func (s Setup) adjust(f *sim.Fight) error {
 		}
 	}
 	if s.Hand != nil {
-		deck, items := slices.Concat(f.Hand, f.Draw), f.Bag
+		deck := slices.Concat(f.Hand, f.Draw)
 		f.Hand, f.Draw = pick(&deck, s.Hand), pick(&deck, s.Draw)
 		slices.Reverse(f.Draw) // the simulation draws from the end
-		f.Bag = pick(&items, s.Pack)
 	}
 	return nil
 }
@@ -153,8 +151,8 @@ func (s Setup) exert(f *sim.Fight) error {
 	if s.Exertion == 0 {
 		return nil
 	}
-	if s.Exertion < f.Blocked || s.Exertion >= sim.BarSize {
-		return fmt.Errorf("exertion has to be from %d to %d, not %d", f.Blocked, sim.BarSize-1, s.Exertion)
+	if s.Exertion < 0 || s.Exertion >= sim.BarSize {
+		return fmt.Errorf("exertion has to be from 0 to %d, not %d", sim.BarSize-1, s.Exertion)
 	}
 	f.Exertion = s.Exertion
 	return nil
@@ -169,7 +167,7 @@ func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
 	if s.Threat < 0 || s.Threat >= sim.FullThreat {
 		return nil, nil, fmt.Errorf("threat has to be from 0 to %d, not %d", sim.FullThreat-1, s.Threat)
 	}
-	delve, err := s.Delve.build()
+	delve, err := s.Delve.build(s.Adventurer.BeltSlots())
 	if err != nil {
 		return nil, nil, err
 	}
@@ -229,6 +227,19 @@ func known(piles ...[]sim.CardID) error {
 	for _, id := range slices.Concat(piles...) {
 		if !id.Known() {
 			return fmt.Errorf("there's no card called %q", id)
+		}
+	}
+	return nil
+}
+
+// noItems checks that there are only cards, because items only work from your belt.
+func noItems(piles ...[]sim.CardID) error {
+	if err := known(piles...); err != nil {
+		return err
+	}
+	for _, id := range slices.Concat(piles...) {
+		if id.Kind().Item() {
+			return fmt.Errorf("%s is an item, so it goes on your belt", id)
 		}
 	}
 	return nil

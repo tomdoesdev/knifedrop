@@ -1,3 +1,0 @@
-{"note": "The hook drags an enemy to the front, swapping it with anyone there. It's reusable, so it goes to your discard pile."}
-{"setup": {"seed": 1, "hand": ["hook"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1"}, {"id": "archer", "at": "r3"}]}}
-{"play": "hook", "at": "r3", "expect": {"exertion": 0, "discard": ["hook"], "graveyard": [], "enemies": [{"at": "r1", "id": "archer"}, {"at": "r3", "id": "skeleton", "plan": "moves to the front"}]}}

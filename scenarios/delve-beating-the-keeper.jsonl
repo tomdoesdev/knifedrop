@@ -1,5 +1,5 @@
 {"note":"Beating the Keeper wins the run."}
-{"run":{"seed":1,"threat":90,"deck":["crush","crush","crush","crush","crush","crush","crush","crush","crush","crush"],"belt":["bomb","bomb","bomb","bomb"],"delve":{"id":"crown","level":3,"row":["door:3"]}}}
+{"run":{"seed":1,"threat":90,"deck":["crush","crush","crush","crush","crush","crush","crush","crush","crush","crush"],"delve":{"id":"crown","level":3,"row":["door:3"],"belt":["bomb","bomb","bomb"]}}}
 {"walk":true,"expect":{"run":{"delve":{"keeper":true}}}}
 {"walk":true,"expect":{"enemies":[{"at":"r1","id":"bone_king","health":60}]}}
 {"belt":"bomb"}
@@ -12,5 +12,5 @@
 {"belt":"bomb","at":"r1"}
 {"play":"crush","at":"r1"}
 {"end":true}
-{"belt":"bomb","at":"r1","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"You beat the Keeper, with"}}}
+{"play":"crush","at":"r1","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"You beat the Keeper, with"}}}
 {"walk":true,"fails":"run is over"}

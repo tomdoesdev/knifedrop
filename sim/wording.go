@@ -41,16 +41,8 @@ func (e Event) String() string {
 			return fmt.Sprintf("You use the %s. Uses left: %d.", e.Name, e.Amount)
 		}
 		return fmt.Sprintf("You use the %s.", e.Name)
-	case ItemTaken:
-		return fmt.Sprintf("You get the %s ready for next turn.", e.Name)
 	case ItemApplied:
 		return fmt.Sprintf("It's on your %s for the rest of the fight.", e.Text)
-	case ItemDropped:
-		return fmt.Sprintf("You drop the %s.", e.Name)
-	case Rummaged:
-		return fmt.Sprintf("You rummage through your pack, and find: %s.", e.Text)
-	case PipsFreed:
-		return fmt.Sprintf("You're carrying less, which frees %d of the bar.", e.Amount)
 	case NoiseMade:
 		return e.noise()
 	case HealthPaid:
@@ -64,7 +56,7 @@ func (e Event) String() string {
 	case FightStarted:
 		return "You're in a fight!"
 	case ItemFound:
-		return fmt.Sprintf("You find a %s.", e.Name)
+		return fmt.Sprintf("You find %s.", article(e.Name))
 	case StillStrained:
 		return fmt.Sprintf("You pushed yourself too hard. Strain in your deck until you rest: %d.", e.Amount)
 	case Ate:

@@ -324,18 +324,32 @@ func (v *delver) spend(c *DelveCard) {
 	c.Tools = nil
 	back := false
 	for _, t := range tools {
-		k := t.Kind()
-		v.recover(k.Heals.At(t.Level))
-		if k.Lost || t.Slot > 0 { // anything on your belt only works once
-			continue
-		}
-		d.Deck = append(d.Deck, t)
-		back = true
-		v.emit(Event{Kind: ToolBack, Name: k.Name})
+		back = v.useUp(t) || back
 	}
 	if back {
 		shuffled(v.luck(), d.Deck)
 	}
+}
+
+// useUp is what a tool does once you're past the card it was on. It says whether it
+// goes back in the deck.
+func (v *delver) useUp(t *DelveCard) bool {
+	d, k := v.Delve, t.Kind()
+	v.recover(k.Heals.At(t.Level))
+	v.ease(min(k.Clears.At(t.Level), countOf(Strain, v.Added)))
+	if t.charges() > 0 {
+		t.Spent++
+	}
+	switch {
+	case t.UsesLeft() > 0:
+		d.hang(t)
+		return false
+	case k.Lost || t.Slot > 0: // anything on your belt only works once
+		return false
+	}
+	d.Deck = append(d.Deck, t)
+	v.emit(Event{Kind: ToolBack, Name: k.Name})
+	return true
 }
 
 // fragment is a piece of the key, which every fight and obstacle gives you. It's
@@ -405,11 +419,13 @@ func (v *delver) gather(row []*DelveCard) {
 	}
 }
 
+// findItems puts them in your hand, like any card you'd drawn.
 func (v *delver) findItems(n int) {
+	d := v.Delve
 	for range n {
-		found := v.newCard(pickOne(v.luck(), v.Delve.Plan().Finds))
-		v.Pack = append(v.Pack, found)
-		v.emit(cardEvent(ItemFound, found))
+		found := d.newCard(pickOne(v.luck(), d.Plan().Finds), 1)
+		d.Hand = append(d.Hand, found)
+		v.emit(Event{Kind: ItemFound, Name: found.Kind().Name})
 	}
 }
 

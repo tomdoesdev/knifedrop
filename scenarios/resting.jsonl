@@ -1,5 +1,5 @@
 {"note":"Eat while you rest, and you're Well Rested: cards that stay in your deck until you use them. It still clears a Strain."}
-{"run":{"seed":1,"health":30,"added":["strain"],"belt":["bomb"],"baggage":["ration","potion"],"deck":["slash","slash"],"delve":{"id":"crown","row":["rats"]}}}
+{"run":{"seed":1,"health":30,"added":["strain"],"baggage":["ration","potion"],"deck":["slash","slash"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"]}}}
 {"walk":true}
 {"belt":"bomb","at":"r1"}
 {"walk":true}

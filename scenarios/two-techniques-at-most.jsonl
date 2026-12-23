@@ -1,5 +1,5 @@
 {"note":"Gear holds two techniques, so a third has to replace one of them. You aren't offered what it already has."}
-{"run":{"seed":1,"adventurer":"marta","belt":["bomb","bomb","bomb","bomb"],"gear":[{"id":"rusty_sword","cards":["slash","riposte","judgement","cleave","fumble"]}],"delve":{"id":"crown","row":["rats","","rats"]}}}
+{"run":{"seed":1,"adventurer":"marta","gear":[{"id":"rusty_sword","cards":["slash","riposte","judgement","cleave","fumble"]}],"delve":{"id":"crown","row":["rats","","rats"],"belt":["bomb","bomb"]}}}
 {"walk":true}
 {"belt":"bomb","at":"r1"}
 {"walk":true}

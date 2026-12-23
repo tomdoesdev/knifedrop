@@ -105,7 +105,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
     const b = button(`delve ${c.kind} ${cls}${c.fixed ? ' fixed' : ''}${c.given ? ' given' : ''}${picked === c.num ? ' picked' : ''}`, () => pick(c),
       el('strong', '', c.name), el('span', 'kind', `${kind}, level ${c.level}`),
       el('span', '', c.given ? `Face down for the Keeper. -${c.relief} threat, and he hits harder` : c.text),
-      el('span', 'foot', c.grows && row.hand.includes(c) && c.level < 3 ? `Grows each ${c.grows} you hold it` : ''))
+      el('span', 'foot', c.grows && row.hand.includes(c) && c.level < 3 ? `Grows each ${c.grows} you hold it` : c.uses ? `${c.uses} left` : ''))
     b.draggable = c.fits.length > 0
     b.ondragstart = e => { picked = c.num; e.dataTransfer.setData('text', String(c.num)); setTimeout(again) }
     b.ondragend = () => { if (picked === c.num) { picked = null; again() } }
@@ -186,7 +186,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
     row.fed ? `Sacrifices: the Keeper hits ${row.fed} harder` : '', row.collars ? `Collars: he takes ${row.collars} more` : '',
   ].filter(Boolean)
 
-  const belt = el('div', 'rowbelt', el('h2', '', "Belt, for the row. Use these on cards ahead of you, even while walking"), ...row.belt.map(c => c
+  const belt = el('div', 'rowbelt', el('h2', '', 'Your belt. Use these on cards ahead of you, even while walking, or in a fight'), ...row.belt.map(c => c
     ? face(c, 'slotted ')
     : drops(button('none slotted', () => held?.canBuckle && act({ buckle: ref(held) }), walking ? 'Empty' : 'Empty. Put a tool from your hand here'), held?.canBuckle, () => act({ buckle: ref(held) }))))
 

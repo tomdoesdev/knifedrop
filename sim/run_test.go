@@ -17,7 +17,7 @@ func TestRandomRuns(t *testing.T) {
 	if outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0 {
 		t.Errorf("want every run finished, with some won and some lost: %v", outcomes)
 	}
-	for _, kind := range []EventKind{Rested, Ate, StillStrained, BecameExhausted, StrainRested, CardFound, AbilityUsed, ItemTaken, TechniqueLearned} {
+	for _, kind := range []EventKind{Rested, Ate, StillStrained, BecameExhausted, StrainRested, CardFound, AbilityUsed, ItemUsed, ItemFound, TechniqueLearned} {
 		if saw[kind] == 0 {
 			t.Errorf("event %d never happened", kind)
 		}
@@ -29,7 +29,7 @@ type sameRun struct {
 	t       *testing.T
 	seed    uint64
 	a, b    *Run
-	carried int // how many things you should have
+	rations int // how many you should have
 	saw     map[EventKind]int
 }
 
@@ -37,7 +37,7 @@ func newSameRun(t *testing.T, seed uint64, saw map[EventKind]int) *sameRun {
 	setup := anyRun(int(seed))
 	a, _ := NewRun(seed, setup)
 	b, _ := NewRun(seed, setup)
-	return &sameRun{t: t, seed: seed, a: a, b: b, saw: saw, carried: len(setup.Pack) + len(setup.Belt) + len(setup.Baggage)}
+	return &sameRun{t: t, seed: seed, a: a, b: b, saw: saw, rations: len(setup.Baggage)}
 }
 
 func (s *sameRun) play(choose *rand.Rand) {
@@ -47,8 +47,7 @@ func (s *sameRun) play(choose *rand.Rand) {
 			return
 		}
 		c := s.a.anything(choose)
-		graveyard := len(s.a.Fight.Graveyard)
-		s.carry(c, s.apply(c), graveyard)
+		s.count(c, s.apply(c))
 		s.check()
 	}
 }
@@ -65,25 +64,21 @@ func (s *sameRun) apply(c Command) []Event {
 	return events
 }
 
-// carry works out how much you should have now. Only items you use up and rations
-// you eat ever leave your pack.
-func (s *sameRun) carry(c Command, events []Event, graveyard int) {
+// count remembers what's happened, and how many rations you should have left.
+func (s *sameRun) count(c Command, events []Event) {
 	for _, e := range events {
 		s.saw[e.Kind]++
 	}
-	s.carried += countWhere(events, func(e Event) bool { return e.Kind == ItemFound })
-	gone := s.a.Fight.Graveyard
-	s.carried -= countWhere(gone[min(graveyard, len(gone)):], func(c Card) bool { return c.Kind().Item() })
 	if c.Kind == Eat {
-		s.carried--
+		s.rations--
 	}
 }
 
 func (s *sameRun) check() {
 	s.t.Helper()
 	a := s.a
-	if got := len(a.Pack) + len(a.Belt) + len(a.Baggage); a.Between() && got != s.carried {
-		s.t.Fatalf("seed %d, after fight %d: carrying %d things, want %d", s.seed, a.Number, got, s.carried)
+	if got := len(a.Baggage); got != s.rations {
+		s.t.Fatalf("seed %d, after fight %d: %d rations, want %d", s.seed, a.Number, got, s.rations)
 	}
 	if a.Health > a.MaxHealth() || a.Health < 0 || a.Between() && a.Strains() >= ExhaustedAt || a.Outcome == Ongoing && a.MaxHealth() <= 0 {
 		s.t.Fatalf("seed %d: impossible numbers: %+v", s.seed, a)
@@ -109,17 +104,6 @@ func TestFightsDontDependOnTheLastOne(t *testing.T) {
 	}
 	if !slices.Equal(hands[0], hands[1]) || !slices.Equal(hands[1], hands[2]) {
 		t.Errorf("the second fight started differently: %v", hands)
-	}
-}
-
-// Once a fight gives your things back, they mustn't be counted there as well.
-func TestWeightAfterTheLastFight(t *testing.T) {
-	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck(), Belt: []CardID{"hook"}, Baggage: []CardID{Ration}}, someEnemies(0))
-	r := SingleFight(f)
-	before := r.Weight()
-	mustApply(t, r.Fight, Command{Kind: UseBelt, Target: 1})
-	if r.winFight(); r.Outcome != Won || r.Weight() != before {
-		t.Errorf("%s, carrying %d, want %d", r.Outcome, r.Weight(), before)
 	}
 }
 

@@ -1,73 +1,377 @@
 # The dungeon
 
-*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers exploring: floors, bosses, moving around, obstacles, resting, and shrines.*
+*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers exploring: the row, what's in it, how cards change each other, and resting. [Threat and the Keepers](threat.md) covers the pressure you're under while you do it.*
 
-## Floors and bosses [Direction]
+**The dungeon is a deck, and you choose the order you face it in.** Draw a hand of trouble and treasure, lay it out as a row, and walk it. Anything you leave behind comes back stronger. It's inspired by *Chronicle: RuneScape Legends*, but you're up against the dungeon instead of another player.
 
-- **A dungeon is a series of floors,** each with tougher enemies and better loot than the last.
-- **A boss guards the way down every few floors.** Every third floor is a starting point.
-- **Each boss is a checkpoint.** Beating one hides you from the dungeon again and opens an exit.
-- **Exits stay open for the rest of the run,** including the entrance. You can always go back to one, if nothing is in your way.
-- **Every run is a new dungeon.** Once you escape or die, that layout is gone.
-- **Boss fights don't add attention by themselves.** They test your deck, not how you got there. Instead, a boss gets stronger every round, so you can't block forever.
-- **Floors need variety,** with different enemies, events, and places. New layouts alone will still feel repetitive.
+**You can always see what's ahead [Decided].** Before you walk, the row shows every card, every [boon and bane](#boons-and-banes-direction), what they'll do to each other, and who you'll fight. What you don't know is what you'll draw next, or how well a fight will go.
 
-**The choice at every boss:** leave now with everything you have, or risk it all for the next one?
+[The prototype](combat-prototype.md#the-row) has a version you can play.
 
-### Shortcuts [Direction]
+## How a level works [Direction]
 
-Once you've beaten a boss, later runs can start just past it. For each floor you skip, you pick a piece of gear, so you still get to build a deck.
+**A dungeon has several levels.** Three is a starting point.
 
-This keeps early floors from getting stale, and helps you get back to a fallen adventurer deep in the dungeon.
+**Two decks are shuffled together:**
 
-**The choice:** start deeper with less, or take the long way and arrive with more?
+| Deck | Who builds it | What's in it |
+|---|---|---|
+| **Dungeon deck** | The game generates it for each dungeon | Mostly monsters and obstacles, with some chests and events |
+| **[Delve deck](items.md#preparing-your-delve-deck-direction)** | You do, before you go in | Items from your inventory, events, and obstacles |
 
-## Movement [Direction]
+**Each level takes several rounds.** In a round:
 
-The dungeon is a **2D map made of tiles**, seen from above, like **Caves of Qud**. You walk one tile at a time, in eight directions. Moving is quiet, and doesn't use cards.
+1. The dungeon fills some of the seven places on the board with [its own cards](#fixed-cards-direction).
+2. Draw seven cards from the shuffled deck. Seven is a starting point.
+3. Put your cards in the empty places, in the order you want to face them. You don't have to use them all.
+4. You walk along the row, one card at a time.
+5. You gather up the [loot](#loot-lands-in-the-row-direction) lying in the row.
+6. Any cards you didn't place stay in your hand. Some kinds [level up](#levelling-up-direction) while they wait.
+7. [Threat](threat.md#threat-and-exertion-direction) goes up for every card you're still holding.
 
-- **You only see what's in line with you and lit.** You carry a small light. Doors, walls, and corners hide what's behind them, and a burning brazier shows you a room from far away.
-- **You remember what you've seen,** but not who's there now.
-- **The world moves when you do.** Everyone else gets a turn for each of yours.
-- **Floors have loops,** so there's more than one way round anything that's chasing you.
+**The choice:** do I play this now, or hold off and let it grow?
 
-**The choice:** which way to go, when you can only see part of it?
+### Seeing it from the side [Idea]
 
-**Considered and left out:** a first-person view and an open world. They would add atmosphere, but take a lot of work, and the cards and combat don't need them. Moving from room to room on a small map was simpler, but there was nothing to sneak past, run from, or find.
+**You plan with cards, then watch what you made.** Planning looks like a card game, and walking looks like Darkest Dungeon.
 
-### Who's out there [Direction]
+1. **Plan.** You set out your cards in order. They stay cards, so you can read them and see what changes what.
+2. **Set off.** Your cards turn into a corridor of rooms, seen from the side. You can't change the order now.
+3. **Watch.** You walk through without pressing anything, and things happen to you on the way. [Example] Past a Hidden Alcove, into some Skeletons, through an empty room, then more Skeletons.
+4. **Fight.** When you meet monsters, the walk stops and you play the fight in the same view, like Slay the Spire. Then you walk on.
 
-Enemies stand on the map in packs. **Touch one, and you fight everyone it's with,** using cards.
+**Swapping views shows that your choices are made.** While you see cards, you can change your mind. Once you see rooms, you live with it.
 
-- **Some are asleep.** Reach them before they wake, and you get a [free turn](combat.md#how-a-fight-starts-idea).
-- **Some wander.** Once they've noticed you, they come after you, and lose you if you stay out of sight for long enough.
-- **Attention makes everyone notice you from further away,** even in their sleep. That's a price you can see.
-- **You always know what they're up to.** Anyone in sight shows if they're asleep, wandering, or hunting you, and how close you can get.
+**[Open] Should anything break into the walk,** apart from fights and choosing cards? In the prototype, you can use [your belt](items.md#your-belt-direction) while you walk, which stops you in the next room. *Suggestion: keep it. It's the one way to change your mind, and it's used up.*
 
-**The choice:** creep up on them, go round, or lead them somewhere better?
+### How long a run takes [Direction]
 
-## Obstacles [Direction]
+**A run should take about 30 minutes.** With three levels, that's about 10 minutes each, fights included.
 
-Locked doors, chasms, and similar events call for the right item. **They look for what it lets you do, not the item itself,** using [auras](auras.md#outside-fights).
+**A level shouldn't end by its deck running out,** because so many cards add more to it. When it did, one playtest reached round 7 on level 1, with 12 fights. That's far too many when each one is a proper combat.
 
-**[Idea]** Give each obstacle a clean answer and a costly one, so a missing item is never a dead end. Pick a lock quietly, or bash the door down and be heard. At a chasm, use the rope, or jump and risk a fall.
+**[Direction] You find a key to go down.** Monsters and obstacles can give you key fragments. Three fragments make a key, which is a card you play to reach the next level.
+
+**The choice:** do I leave as soon as I have the key, or stay and get stronger while threat builds?
+
+**[Idea]** How the key could work:
+
+- **You always get a fragment, instead of having a chance of one.** Every group of monsters you beat and every obstacle you clear gives you one. With luck involved, a bad run of it would make a level drag again. This way, a level is about three challenges long, plus however long you choose to stay.
+- **The key goes straight to your hand,** so you never have to wait to draw it.
+- **When you reach it, you leave.** The dungeon's cards after it are skipped, so you could use it to escape a fixed Ogre. Yours go back to your hand, or it would be a free way to lose monsters.
+- **Whatever's left in the deck stays behind,** including your own cards for that level. So going early costs you something.
+- **You can't get stuck.** If the deck runs out before you have a key, the way down opens anyway, but threat jumps.
+- **On the last level, the key opens the Keeper's door.**
+
+**Fewer, bigger fights.** Ten minutes a level only leaves room for about three proper fights, so [monsters fight in groups](#monster-groups-direction).
+
+### Fixed cards [Direction]
+
+**Some places on the board are already taken, and you can't avoid them.** You don't get to choose everything that happens to you. There might be Skeletons waiting halfway along, whatever you drew.
+
+**You see them before you place your own cards,** so you can plan around them.
+
+**[Example]** A round where the dungeon has taken two places:
+
+| 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|
+| | | **Chasm** | | | **Skeletons** | |
+
+Your camping kit could go just after the Skeletons, and you could [stack your Rope](items.md#stacking-items-on-cards-direction) on the Chasm.
+
+**The first place is always yours.** Nothing can come before the first card, so a fixed card there could never be planned for.
+
+**[Idea]** Making them matter more:
+
+- **They leave less room for your cards.** With two places taken, you can only play five of your seven, so you always have to hold something back.
+- **There are more of them on deeper levels,** such as one, then two, then three.
+
+### Obstacles [Direction]
+
+**Every obstacle has two sides: a challenge and a reward.** When they were all challenge, holding them forever was simply the right thing to do.
+
+**Clearing obstacles is how you answer the Keeper.** He fills the deck with nasty cards as threat rises. Each obstacle you clear lets you add a good card of your own, so you're both pulling the deck your way. The higher the obstacle's level, the better the card.
+
+- **You can say no.** [Idea] Taking a card raises threat, and better cards raise it by more. When they were free, saying no was never the right answer. Every extra card makes the level longer, too.
+- **Some obstacles [become something else](#making-the-order-matter-direction) once you're past them.** Cross the Chasm, and its place on the board becomes a Chest. The Chest then does what a Chest always does, so its noise can wake whatever's beside it.
+- **You can pack your own.** Put obstacles in your delve deck, and you're choosing to face more danger for a stronger deck.
+
+**[Example]**
+
+| Obstacle | Challenge | Reward |
+|---|---|---|
+| Chasm | Lose health | Becomes a Chest, and pick a card for the way ahead |
+| Iron Door | Bashing it raises threat | Becomes an Open Vault, which improves treasure beside it, and pick a card |
+| Flooded Room | Gain Strain | Pick from the treasure under the water |
+| Scorched Hall | Lose health | Its fire weakens monsters beside it, and pick a card |
+
+**Both sides grow while you hold it,** so it needs a carrot and a stick.
+
+- **The carrot:** a bigger reward.
+- **The stick [Idea]:** hold it for too long, and it blocks your way. At its highest level, it becomes a [fixed card](#fixed-cards-direction). It lands in the row by itself, and you can't move it. You wanted to choose when to face it, and now you can't.
+
+**The choice:** do I face it now, or let it grow and risk losing control of it?
+
+**[Idea]** Getting more out of them:
+
+- **Each obstacle offers different cards,** so which one you want depends on what you need right now.
+- **Dealing with a nasty card lowers threat.** It still hurts, but a deck full of them isn't a lost cause.
+- **The right tool skips the challenge and keeps the reward,** which makes Rope worth packing. Without it, you can still get past by paying the price, so a missing item is never a dead end.
+
+### Monster groups [Direction]
+
+**Monsters next to each other in the row fight together,** as one combat. Put a card or an [empty place](#making-the-order-matter-direction) between them, and you face them separately, unless the card is [conductive](#conductive-cards-direction).
+
+**Some monsters work well together.** That makes the fight harder, but the rewards are better.
+
+**[Example]**
+
+| Together | What makes it harder | What you get |
+|---|---|---|
+| Rats and Skeletons | The rats drag the bones back, so one of the Skeletons gets up again | Better loot from both |
+| Ogre and Rats | The Ogre throws rats at whoever's at the back | Better loot from both |
+| Keeper's Hound and anything | It leads the pack, so everyone hits harder | A better collar |
+
+**The choice:** do I take them all at once for the reward, or give up a place to split them?
+
+**[Idea]** Getting this right:
+
+- **You see it before you walk.** The row shows which monsters are grouped, and what they'll do together.
+- **The dungeon can start a group for you.** A fixed monster joins whatever monster you put beside it.
+- **The reward has to be worth it.** If splitting them up is always safer, you'd get lots of small fights again.
+- **It stops weak monsters being free.** Their strength adds up, so a few together are still a threat when you have plenty of power.
+
+### Merging monsters [Direction]
+
+**Stack monsters of the same kind on top of each other, and they become one bigger encounter.** It doesn't raise their level or add up their strength. Each one you add gives the fight a new modifier, so it's a different challenge, not only a harder one.
+
+**[Example]** What the modifiers might be. The prototype has [simpler ones](combat-prototype.md#the-row):
+
+| Merged | Becomes | How the fight changes |
+|---|---|---|
+| 2 Rats | A pack | They take turns, so something's always about to bite |
+| 3 Rats | A swarm | Lots of tiny attacks, so stopping one of them hardly helps |
+| 2 Skeletons | A patrol | One gets back up unless you beat them both at once |
+| 2 Ogres | Brothers | Beat one, and the other flies into a rage |
+
+**Different monsters go side by side, and the same kind goes on top.** [Side by side](#monster-groups-direction), they combine what they're each good at. Merged, they become more of what they already are.
+
+- **It turns a bad hand into a plan.** Three Rats are dull one at a time, but a swarm is something you chose to make.
+- **It frees up places, and empties your hand.** That's worth a lot, because it saves you the threat of holding them.
+- **You can add to the dungeon's own monsters,** so a fixed Rat could be the start of a swarm.
+
+**The choice:** do I fight them one by one, or all at once on my own terms?
+
+**[Idea]** Getting this right:
+
+- **The loot merges too,** into something you can't get any other way. **[Example]** A swarm leaves a nest.
+- **It's one fight, so it gives one [key fragment](#how-long-a-run-takes-direction).** Three separate fights would give you three. Merging is faster, but gets you to the key more slowly.
+- **You can see the modifier before you walk,** as with everything else in the row.
+
+**The risk:** if the modifier is weak, merging is a cheap way to get rid of three monsters at once. It has to change the fight enough to make you think twice.
+
+**[Open]** What happens when merged monsters have different levels? *Suggestion: it takes the highest.*
+
+### Loot lands in the row [Direction]
+
+**When you beat a monster, its card turns into its loot, right where it stood.** When the round ends, you gather up everything that's lying in the row. Loot belongs to the dungeon, so you can't bring it with you, only win it.
+
+- **It's the same rule as for obstacles:** once you've dealt with a card, it [becomes something else](#making-the-order-matter-direction).
+- **Where a monster stood matters even after it's beaten,** because other cards can work on its loot.
+- **It doesn't make the deck longer.**
+- **You could lose it.** If threat fills partway along the row, the Keeper arrives before you've gathered anything.
+
+**[Example]**
+
+| Monster | What it leaves | What's special about it |
+|---|---|---|
+| Rats | Stolen Trinket | Gold, and another find in the Keeper's chest |
+| Skeletons | Pile of Bones | Worth more beside other piles |
+| Ogre | Ogre's Hoard | Lots of gold, and some power |
+| Keeper's Hound | Keeper's Collar | Weakens the Keeper's attacks |
+
+**[Example]** A Treasure Map doubles the loot on either side of it. Put it between two monsters, and both pay out twice. It's also [conductive](#conductive-cards-direction), so the two monsters still fight together.
+
+**[Idea]** Loot suits whoever dropped it, so you might hunt a particular monster for what it carries. The higher the monster's level, the better its loot.
+
+**Gold and treasure go straight to your pile,** and [items go into your hand](items.md#finding-items-idea). **[Open]** What about gear, such as a shield? In the prototype, treasure is only gold and items.
+
+## Making the order matter [Direction]
+
+**Cards work together, in three ways:**
+
+- **Neighbours:** a card can change the cards beside it, on both sides.
+- **Becoming:** a card you've dealt with turns into something else, and stays in the row until the round ends.
+- **Stacking:** [an item goes on top of a card](items.md#stacking-items-on-cards-direction) and changes it.
+
+**An empty place breaks a chain,** so where you leave gaps matters too. A gap isn't free: every place you leave empty is another card in your hand, [adding threat](threat.md#holding-cards-direction).
+
+**A few cards that each work with several others are better than lots that work alone.** Before this, most cards did one thing by themselves, so the order hardly mattered and nothing felt clever.
+
+**[Example]** How a few simple cards can meet:
+
+| Card | What it does to its neighbours |
+|---|---|
+| Fire | Weakens monsters, but halves treasure |
+| Water | Puts out fires |
+| Chest | Its noise makes monsters stronger |
+| Treasure Map | Doubles treasure |
+| Shrine | Gives you power in a fight |
+
+- **Fire is good and bad at once.** It helps you win the fight, then burns what the monster leaves. Water saves the loot, but you lose the help.
+- **Rats feed on treasure.** They're stronger beside it, so the best place for your loot might be the worst place for them.
+
+**[Idea]** Getting this right:
+
+- **The best cards help one neighbour and hurt another,** so there's never one right place for them.
+- **You can see why.** The row says what each card is doing to its neighbours, not only the total.
+
+**[Example]** You draw a Chest, a Chasm, and some Skeletons, and you have a Rope to stack.
+
+- **Where does the Chest go?** Its noise wakes more Skeletons if they're beside it, and the Chasm turns into a second noisy Chest once you've crossed it.
+- **You only have one Rope.** Stack it on the Chasm to cross safely, or on the Skeletons to surprise them?
+- **Leave the Skeletons behind:** this round is easy, but they'll be back, and there'll be more of them.
+
+### Boons and banes [Direction]
+
+**Any place in the row could have something waiting in the background:** a bane, such as a trap, or a boon, such as a shrine. Many have nothing.
+
+**The dungeon rolls for each place on a table,** like a loot table, at the start of every round.
+
+**You can see them before you place your cards,** so you can plan around them.
+
+**[Idea] They only affect you if you leave the place empty.** Put a card there, and it's covered. Good ones follow the same rule as traps, so there's only one to learn.
+
+**[Example]**
+
+| In the background | Kind | If you leave the place empty |
+|---|---|---|
+| Loose floor | Bane | You have less power in your next fight |
+| Tripwire | Bane | Threat goes up |
+| Shrine | Boon | You're healed |
+| Hidden alcove | Boon | You find some gold |
+
+- **Banes make a gap cost something.** You might still want one to [break a chain](#making-the-order-matter-direction), but it matters which place you leave.
+- **Boons make a gap tempting.** Do you rest there, or do you need the place for a card?
+- **They make left to right matter.** A trap that weakens you for your next fight is harmless after your last one.
+
+**The choice:** which places do I fill, and what am I willing to walk into?
+
+**You can nudge the table.** Some event cards change the odds instead of doing something straight away. **[Example]** Pray to the Goddess, and you'll see more shrines and fewer traps.
+
+**[Idea]** What could nudge it:
+
+| What | Which way |
+|---|---|
+| Threat | Every level makes banes more likely, so you can see the dungeon turning on you |
+| Prayer, and events like it | Boons become more likely, for the rest of the level |
+| The Keeper you chose | Different banes, such as fire in the Furnace's dungeon |
+
+- **Prayer is how you answer threat without lowering it.** The Keeper pulls the table one way, and you pull it back.
+- **It pays off later,** so it's best played early, when you'd most like to be doing something else.
+- **You can always see the odds.** Otherwise, you'd never know if praying had worked.
+
+**The choice:** do I use a place on praying now, or on something that helps straight away?
+
+**[Idea]** Getting this right:
+
+- **Nothing should be the most common result.** Items you stack don't fill a place, so some hands can't cover everything.
+- **An item could disarm a trap,** such as lockpicks stacked on the empty place.
+
+**The risk:** a gap already costs you threat, because you hold another card. If traps are harsh too, you'd fill every place without thinking, and gaps would be gone.
+
+**[Open]** Is there still a Shrine card? *Suggestion: no, or there'd be two kinds of shrine. Fires and floods stay as cards, because they're obstacles you have to face.*
+
+### Conductive cards [Direction]
+
+**A conductive card lets a chain pass straight through it.** The cards on either side of it count as neighbours of each other, and it still does its own job too.
+
+**[Example]** Put a conductive Treasure Map between Rats and Skeletons. They still gang up on you, so the fight is harder and their loot is better, and the map doubles all of it. You get the whole reward, and the whole risk.
+
+- **It makes long chains possible.** Without it, a chain ends at the first card that isn't part of it.
+- **It passes on everything, good and bad.** A chest's noise or a fire's heat gets through as well, so a conductor can carry trouble to a card you thought was safe.
+- **It gives every card a second question.** Not only what it does, but whether it connects the cards around it or keeps them apart.
+
+**Cards that block are still useful.** A camping kit between two monsters splits them up, for when you can't take them both. So you'd pack some cards to build chains, and some to break them.
+
+**The choice:** do I connect this, or cut it off?
+
+**[Open]**
+
+- Which cards conduct? *Suggestion: only a few, clearly marked, or everything ends up touching everything. The prototype has two, the Treasure Map and the Open Vault.*
+- Does a chain get weaker the further it goes? *Suggestion: no. Keep it simple, and let the length of the row be the limit.*
+- Could something make a card conductive, such as an item you stack on it, or water?
+
+### Side rooms [Idea]
+
+**Some cards could add a place above or below the row,** so you build the dungeon as well as fill it. The row itself stays seven places long.
+
+**[Example]** Play a Corridor on place 3, and a side room opens above it:
+
+| 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|
+| | | *side room* | | | | |
+| Rats | Skeletons | Ogre | | | | |
+
+- **A side room gives a card another neighbour.** With one above and one below, a card could have four, so you can build a combination around it.
+- **It doesn't split monsters up,** even if the card inside isn't [conductive](#conductive-cards-direction). That's strong, so the room has to cost something.
+- **The cost is the Corridor itself.** It's a card you packed instead of something else.
+
+**How it could work, kept simple:**
+
+- **You [stack it](items.md#stacking-items-on-cards-direction) on a place,** so it doesn't use one up.
+- **A side room only touches the place it opens from.** Rooms don't join up with each other, or there'd be too much to work out.
+- **You always go in,** straight after the place it opens from. Otherwise, it's somewhere to dump monsters you don't want to face.
+- **It closes when the round ends.**
+
+**The choice:** which card is worth building a room around?
+
+**The risks:** more places means you hold fewer cards, so threat rises more slowly. There's also more to read in a row that's already busy.
+
+**[Open]** Could the dungeon open side rooms too, with something already waiting inside?
+
+## Levelling up [Direction]
+
+**Cards you hold back can level up, good or bad.** Monsters get more dangerous, and [obstacles](#obstacles-direction) grow on both sides. Chests and your own cards get more powerful, but the good ones can raise [threat](threat.md#threat-and-exertion-direction) by more too.
+
+**[Example]** A treasure chest:
+
+| When you open it | What you might find | Threat |
+|---|---|---|
+| Straight away | Probably something small | A little |
+| After holding it back | A better chance of something good | More |
+
+**When a card levels up depends on what kind it is.**
+
+**[Example]**
+
+| Levels up | Cards | Why |
+|---|---|---|
+| Every round | Skeletons, Chasm | More of them gather while you wait, and the ground keeps crumbling |
+| Each time you go down a level | Potion, chest | The deeper you carry it, the more it's worth |
+| Never | Rope | It's just a rope |
+
+Each card should say which it is, so you always know what waiting will do.
+
+**[Idea]** Some ways to keep this a hard choice:
+
+- **Cards you hold back stay in your hand,** and you only draw back up to seven. [Holding them raises threat](threat.md#holding-cards-direction), so there's no need for a limit on how many you can hold.
+- **Monsters could get better as well as worse.** Skeletons you left behind might carry better gear.
+- **Leaving cards at the end of a level isn't free.** They follow you down to the next level.
+- **The Keeper gets whatever monsters you never faced.** They're waiting for you in the final fight.
 
 ## Resting [Direction]
 
-There's one kind of rest. You can do it almost anywhere between fights, as long as nothing is about to attack you.
+**There are two ways to clear [Strain](combat.md#strain-direction) outside a fight:**
 
-- **It clears one [Strain](combat.md#strain-direction).** You don't need any food for that.
-- **It raises your attention every time,** unless you're at a shrine. A fire is easy to spot.
-- **You can eat something while you rest,** to be [Well Rested](#rations-direction).
-- **You can rearrange your belt and swap your gear.** You can also use [something new](gear-and-deck.md#finding-gear-direction) as soon as you find it.
+- **Pack for it.** A camping kit is a card in your [delve deck](items.md#preparing-your-delve-deck-direction). It clears Strain when you reach it, but it takes a place in the row, and you have to draw it.
+- **Stop between levels.** Each rest clears one Strain, and adds [threat](threat.md). You can eat something while you rest, to be [Well Rested](#rations-direction).
 
-**The choice:** recover now and be noticed, or push on hurt and hope there's a shrine nearby?
-
-Resting is what makes your belt choices matter. If you could repack at any time for free, you'd simply set up the perfect belt before every fight.
+**The choice:** recover now and bring the Keeper closer, or go down hurt and hope to draw a camping kit?
 
 ## Rations [Direction]
 
-Eating while you rest puts **Well Rested** cards in your deck. **Better food gives you more of them,** but costs more or weighs more.
+Eating while you rest puts **Well Rested** cards in your combat deck. **Better food gives you more of them,** but costs more.
 
 A Well Rested card is free to play, and you choose one:
 
@@ -75,50 +379,43 @@ A Well Rested card is free to play, and you choose one:
 - **Clear a Strain,** wherever it is in your deck.
 - **Heal** a little.
 
+How it works:
+
 - **Each one works once,** then it's gone for good. Until you use it, it stays in your deck from fight to fight.
 - **It finds 2 cards so it's never just in the way.** Playing it leaves you with one more card than you had.
 - **It isn't one of your gear's cards,** so leaving it unplayed doesn't get your breath back.
+- **Eating doesn't heal you by itself.** The healing is on the card, so you have to draw it.
 
 **The choice:** eat now, or save it? And once you have the card, is this the turn to use it?
 
 | Food **[Example]** | Well Rested cards | What it costs |
 |---|---|---|
-| Ration | 2 | Easy to find, and light |
-| Luxurious ration | 4 | Rare, and as heavy as three rations |
+| Ration | 2 | Easy to find |
+| Luxurious ration | 4 | Rare |
 
-- Eating doesn't heal you by itself. The healing is on the card, so you have to draw it.
-- Food has weight, so it competes directly with treasure.
+## The director [Idea]
 
-## Shrines [Direction]
+A hidden system that watches how you're doing and adjusts the dungeon to keep it interesting, inspired by the AI Director in Left 4 Dead. It should keep you on edge, but always leave you a way to carry on.
 
-Shrines are safe places found throughout the dungeon.
-
-- **Each one lowers your attention, once.**
-- **Resting at a shrine is quiet,** so you can clear all your Strain there.
-- **[Idea]** Some could offer a choice, such as hiding you, healing you, or a blessing for the rest of the run.
-
-## The director [Direction]
-
-A hidden system that watches how you're doing and adjusts the dungeon to keep it interesting, inspired by the AI Director in Left 4 Dead. It should keep you on edge, but always leave you a way to carry on, even when it feels like you might not make it.
-
-It works alongside attention. Attention is the pressure you can see and cause yourself. The director works behind the scenes, deciding what you come across.
-
-**It never changes your attention.** That should only ever come from what you do.
-
-**[Idea]** What it could watch, and what it could change:
+It works alongside threat. Threat is the pressure you can see and cause yourself. The director decides what turns up in later rounds. **It never changes your threat, or anything you can already see.**
 
 | It notices | It might |
 |---|---|
-| You're badly hurt or worn out | Place a healing item, or an easier route, somewhere ahead |
-| You're low on rations | Make food a little more likely to turn up |
-| You're doing well and carrying plenty | Send tougher enemies, or tempt you deeper with better treasure |
+| You're badly hurt or worn out | Make boons, or an easier fixed card, more likely |
+| You're low on rations | Put food in some treasure |
+| You're doing well and carrying plenty | Send tougher monsters, or tempt you with better treasure |
 
-**Keep it unpredictable.** Help should be likely, never guaranteed. Otherwise, players will wear themselves out on purpose to get free help.
-
-**It has to be repeatable.** Its choices depend only on the state of the game and the dungeon's seed, so replays and automated tests still work. See [Tech](tech.md).
+- **Keep it unpredictable.** Help should be likely, never guaranteed. Otherwise, players will wear themselves out on purpose to get free help.
+- **It has to be repeatable.** Its choices depend only on the state of the game and the run's seed, so replays and automated tests still work. See [Tech](tech.md).
 
 ## Open questions [Open]
 
-1. **How many floors are there?** Is there a last floor, or does the dungeon keep going? *Suggestion: keep going, with the Keeper as the real goal instead of a bottom floor.*
-2. **How many Well Rested cards should food give you?** *The prototype uses 2. Too many could crowd out your own cards.*
-3. **How much should the director help you?** Does it only change what's ahead, or can it affect a fight already under way? Should players be told it exists?
+1. **What makes left to right matter, and not only who's beside whom?** Most neighbour effects work both ways, so about half of all rows cost the same to walk backwards. *Suggestion: keep both-sided effects, and add a few things that only change what comes after them, such as [traps](#boons-and-banes-direction) that weaken you for your next fight.*
+2. **How does a deeper level feel different,** besides more fixed cards and stronger monsters?
+3. **How far can a card level up?** *Suggestion: twice.* It also sets how many items a card can hold.
+4. **What is an event, and what happens after you play it?** Praying is the first real one: it takes a place in the row, and changes [what the dungeon rolls](#boons-and-banes-direction) from then on. *Suggestion: that's what makes an event different from an item. It changes the dungeon, not one card. It's done for this run once you play it, but you can bring it again on the next.*
+5. **Where do fixed cards come from?** *Suggestion: each dungeon has its own set, separate from its deck. The prototype does this.*
+6. **Can exploring give you Strain?** Exertion is [meant to come from combat only](threat.md#threat-and-exertion-direction), but a Flooded Room gives you Strain. *Suggestion: no. Let obstacles cost health, threat, or cards.*
+7. **How many Well Rested cards should food give you?** *The prototype uses 2. Too many could crowd out your own cards.*
+8. **Do we need both camping kits and resting between levels?** The prototype has both.
+9. **Does the director still fit,** now that you can see everything ahead of you? If it does, should players be told it exists?

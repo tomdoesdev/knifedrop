@@ -130,7 +130,7 @@ func checkReading(t *testing.T, typed, want string) {
 
 func TestReading(t *testing.T) {
 	for typed, want := range map[string]string{
-		"take flash powder": `{"take":"flash_powder"}`, "play oil on offhand": `{"play":"oil","on":"offhand"}`,
+		"back flash powder": `{"back":"flash_powder"}`, "belt oil on offhand": `{"belt":"oil","on":"offhand"}`,
 		"play well_rested choose find slash cleave": `{"play":"well_rested","choose":"find","find":["slash","cleave"]}`,
 		`{"rest":true}`: `{"rest":true}`,
 		"put rope 3":    `{"put":"rope","in":3}`, "put rope#12 3": `{"put":"rope#12","in":3}`, "back rope": `{"back":"rope"}`,

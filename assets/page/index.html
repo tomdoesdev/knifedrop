@@ -28,9 +28,7 @@
   </section>
   <aside>
     <section id="conditions"><h2>Conditions</h2><div class="list"></div></section>
-    <section id="belt"><h2>Belt, for fights</h2><div class="list"></div></section>
-    <section id="pack"><h2>In your pack</h2><div class="list"></div></section>
-    <section id="baggage"><h2>Also carrying <span id="weight"></span></h2><div class="list"></div></section>
+    <section id="baggage"><h2>To eat when you rest</h2><div class="list"></div></section>
     <section id="log" aria-label="What happened"></section>
   </aside>
   <section id="table" hidden>
@@ -38,12 +36,12 @@
       <div id="exertion"></div>
       <button id="end" class="main">End turn <kbd>E</kbd></button>
       <button id="ability"></button>
-      <button id="rummage"></button>
       <button id="clear" hidden>Clear it <kbd>Enter</kbd></button>
       <span id="slots"></span>
       <button id="cancel" hidden>Cancel <kbd>Esc</kbd></button>
     </div>
     <div id="piles"></div>
+    <div id="belt" class="list" role="group" aria-label="Your belt"></div>
     <div id="hand"></div>
   </section>
 </main>
@@ -110,7 +108,8 @@
         <p>Drag cards, or click one and then a place. Put tools on top of other cards. Put monsters of the same kind on top of each other to merge them. A chain between two cards means one affects the other, and a red one means they fight together. An empty place breaks it.</p>
         <p><b>Whatever you're still holding when the round ends adds threat,</b> and most of it grows. You can sacrifice good cards to lower threat, but the Keeper hits harder for it. Three key fragments make a key, which ends the level.</p>
         <h2>Walking it</h2>
-        <p>You walk by yourself, and only stop for fights and choices. The only things you can still use are on the row's belt, on cards ahead of you.</p>
+        <p>You walk by yourself, and only stop for fights and choices. The only things you can still use are on your belt, on cards ahead of you or in a fight.</p>
+        <p><b>Your belt works everywhere,</b> but most things on it only work once. You can only refill it from your hand, while you set out the row. Treasure goes into your hand when the round ends.</p>
         <p><b>After every second fight you win, you can learn one of three techniques,</b> in place of a card on your weapon or offhand. Which ones depends on your class.</p>
         <p><b>Between levels, you can rest.</b> Each rest clears a Strain, but adds threat. Eat something while you rest, and you get Well Rested cards.</p>
         <table>
@@ -125,25 +124,24 @@
         <p><b>Enemies stand in a line.</b> Most can only hit you from the front two ranks, so killing one lets the next step up. Pushing one back can do the same. Attacks that sweep hit the ranks either side too. Only six fit, and any more wait behind them for room.</p>
         <p>Each enemy shows what it will do when you end your turn. Block stops damage, and resets every turn. The faded part of your health bar is what you'd lose if you ended your turn now, and a skull over your head means it would kill you.</p>
         <p>Each card fills your exertion bar. Enemies in the way add 1 more. <b>The card that fills the bar happens twice,</b> then your turn ends. You lose most of your next turn, unless that card kills something, and a Strain goes on top of your draw pile.</p>
-        <p><b>You get your breath back by doing less.</b> Each turn you recover a little, plus 1 for each card you leave unplayed. Items and red cards don't count.</p>
+        <p><b>You get your breath back by doing less.</b> Each turn you recover a little, plus 1 for each card you leave unplayed. Red cards don't count.</p>
         <div class="key">
           <span class="pip full"></span><span>exertion you've used</span>
           <span class="pip cost"></span><span>what the card you're pointing at would use</span>
           <span class="pip cost over"></span><span>the same, but it would fill the bar</span>
-          <span class="pip blocked"></span><span>blocked by the weight you're carrying</span>
           <i class="marker"></i><span>where the bar would start next turn, if you stopped there</span>
         </div>
         <p><b>Strain stays in your deck, even after the fight.</b> Clear one by ending your turn with it in your hand and 2 gear cards unplayed. Or rest between levels.</p>
         <p><b>Well Rested cards work once each.</b> They're free, and can find 2 cards, clear a Strain, or heal you. They stay in your deck until you use them.</p>
         <p><b>Finish a fight with 5 Strain, and you become exhausted.</b> The Strain goes, but for the rest of the run you have a fifth less health and a Worn Out card in your deck. While you hold one, leaving cards unplayed recovers nothing. The fifth time, you die.</p>
-        <p>Once a turn, take a quick action: an item, your ability, Rummage, or dropping something. Belt items are silent, and work straight away.</p>
-        <p><b>Rummage finds three items from your pack.</b> Take one, and it's added to your hand next turn, on top of the cards you draw. Each one you take in a fight is louder than the last. Or take nothing, which makes no noise, and next time you'll find the next three. Keep looking and you'll see everything in your pack. Taking something shuffles it again. Items you don't use go back in your pack afterwards.</p>
+        <p>Once a turn, take a quick action: something from your belt, or your ability. It costs no exertion, and you can even do it while you catch your breath.</p>
         <p><b>Red cards get in your way.</b> Choose one, then what to discard with it, and clear it.</p>
         <table>
           <tr><td><kbd>1</kbd> to <kbd>9</kbd><td>choose a card
+          <tr><td><kbd>Z</kbd> to <kbd>B</kbd><td>choose something on your belt
           <tr><td><kbd>Arrows</kbd><td>choose who to aim at
           <tr><td><kbd>Enter</kbd><td>play it
-          <tr><td><kbd>E</kbd> <kbd>A</kbd> <kbd>R</kbd><td>end turn, ability, Rummage
+          <tr><td><kbd>E</kbd> <kbd>A</kbd><td>end turn, ability
           <tr><td><kbd>Esc</kbd><td>change your mind
         </table>
       </div>

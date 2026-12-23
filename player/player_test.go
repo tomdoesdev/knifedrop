@@ -83,10 +83,16 @@ func playOn(t *testing.T, r *sim.Run, luck *rand.Rand) {
 	}
 }
 
-// Between fights, you're shown how weighed down you'd be in the next one.
-func TestWhatYouCarry(t *testing.T) {
-	r := start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Baggage: slices.Repeat([]sim.CardID{"ration"}, 24)}, Delve: headless.DelveSetup{ID: "crown"}})
-	if v := player.Look(r); !v.Between || v.Blocked == 0 || v.Exertion != v.Blocked {
-		t.Errorf("weighing %d, %d of the bar is blocked, and %d is filled", v.Weight, v.Blocked, v.Exertion)
+// Lockpicks are only for the row, so a fight mustn't offer them.
+func TestTheBeltInAFight(t *testing.T) {
+	r := start(t, headless.RunSetup{Seed: 1, Delve: headless.DelveSetup{ID: "crown", Row: []string{"skeletons"}, Belt: []string{"picks", "healing_flask"}}})
+	if v := player.Look(r); len(v.Belt) != 0 || v.Row.Belt[0].InFight || !v.Row.Belt[1].InFight || v.Row.Belt[1].Uses != 3 {
+		t.Errorf("before the fight, the belt is %+v and %+v", v.Belt, v.Row.Belt)
+	}
+	if _, err := r.Apply(sim.Command{Kind: sim.WalkOn}); err != nil {
+		t.Fatal(err)
+	}
+	if v := player.Look(r); len(v.Belt) != 1 || v.Belt[0].ID != "healing_flask" || v.Belt[0].Uses != 3 {
+		t.Errorf("in the fight, the belt is %+v", v.Belt)
 	}
 }

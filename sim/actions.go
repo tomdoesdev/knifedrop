@@ -121,7 +121,7 @@ func (f *Fight) mend(who Subject, n int) {
 }
 
 func (f *Fight) calm(n int) {
-	n = min(n, f.Exertion-f.Blocked)
+	n = min(n, f.Exertion)
 	f.Exertion -= n
 	f.emit(Event{Kind: ExertionLowered, Amount: n})
 }

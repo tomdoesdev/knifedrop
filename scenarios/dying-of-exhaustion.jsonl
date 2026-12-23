@@ -1,4 +1,4 @@
 {"note":"The fifth Exhaustion leaves you no health at all, so you die, even if you won the fight."}
-{"run":{"seed":1,"auras":{"exhausted":4},"added":["strain","strain","strain","strain","strain"],"deck":["slash"],"belt":["bomb"],"delve":{"id":"crown","row":["rats","","rats"]}}}
+{"run":{"seed":1,"auras":{"exhausted":4},"added":["strain","strain","strain","strain","strain"],"deck":["slash"],"delve":{"id":"crown","row":["rats","","rats"],"belt":["bomb"]}}}
 {"walk":true,"expect":{"health":10}}
 {"belt":"bomb","at":"r1","expect":{"outcome":"won","run":{"outcome":"lost","strains":0,"max_health":0,"health":0,"auras":{"exhausted":5},"ending":"died of exhaustion"}}}

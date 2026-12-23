@@ -24,6 +24,16 @@ func newDelver(you *Person, d *Delve, seed uint64) *delver {
 
 func (v *delver) emit(e Event) { v.events = append(v.events, e) }
 
+func (v *delver) count(kind EventKind) int {
+	n := 0
+	for _, e := range v.events {
+		if e.Kind == kind {
+			n++
+		}
+	}
+	return n
+}
+
 // luck is random, but the same every time for the same run. It's counted instead
 // of kept, so that it can be saved.
 func (v *delver) luck() *rand.Rand {

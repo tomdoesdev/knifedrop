@@ -49,8 +49,8 @@ func TestMistakesAreCaught(t *testing.T) {
 		return `{"run":{"seed":1,` + fields + `,"delve":{"id":"crown","row":["skeletons"]}}}`
 	}
 	for _, tc := range []struct{ file, want string }{
-		{run + `{"expect":{"run":{"choices":{"Rest":""},"hides":["rats"],"ending":"won","weight":9}}}`,
-			"weight: got 0, want 9\nending: got , want won\nchoices: got Walk the row, want Rest\nyou're shown something about \"rats\""},
+		{run + `{"expect":{"run":{"choices":{"Rest":""},"hides":["rats"],"ending":"won"}}}`,
+			"ending: got , want won\nchoices: got Walk the row, want Rest\nyou're shown something about \"rats\""},
 		{run + `{"put":"rats","in":1,"expect":{"said":["You wait"]}}`, "what it said: got [], want You wait"},
 		{fighting + `{"end":true,"expect":{"quiet":true}}`, "want nothing"},
 		{`{"start":{"seed":1,"delve":"moon"}}`, `there's no delve called "moon", only crown, chapel, forge`},
@@ -86,11 +86,12 @@ func TestMistakesAreCaught(t *testing.T) {
 		{setup + `{"expect":{"exertion":1}}`, "exertion: got 0, want 1"},
 		{setup + `{"expect":{"strains":1}}`, "strains: got 0, want 1"},
 		{`{"setup":{"seed":1,"exertion":10,"enemies":[{"id":"skeleton","at":"r1"}]}}`, "exertion has to be from 0 to 9"},
-		{setup + `{"take":"oil"}`, "you have to rummage before"},
 		{setup + `{"belt":"oil"}`, "oil isn't in your belt"},
-		{setup + `{"drop":"oil"}`, "don't have that item"},
-		{setup + `{"drop":"spoon"}`, "nothing called"},
-		{setup + `{"take":"oil","on":"weapon"}`, "only go with"},
+		{setup + `{"take":"oil"}`, `unknown field "take"`},
+		{setup + `{"end":true,"on":"weapon"}`, "only go with"},
+		{`{"setup":{"seed":1,"hand":["oil"],"enemies":[{"id":"skeleton","at":"r1"}]}}`, "goes on your belt"},
+		{`{"run":{"seed":1,"deck":["oil"],"delve":{"id":"crown"}}}`, "goes on your belt"},
+		{`{"run":{"seed":1,"delve":{"id":"crown","belt":["rope","rope","rope","rope"]}}}`, "the belt only holds 3"},
 		{setup + `{"expect":{"quick":false}}`, "quick action: got true, want false"},
 		{setup + `{"expect":{"threat":1}}`, "threat: got 0, want 1"},
 		{`{"setup":{"seed":1,"enemies":[]}}`, "at least one enemy"},

@@ -40,7 +40,6 @@ var delveKinds = []DelveKind{Monsters, KeeperCard, Obstacle, Treasure, Room, Hap
 const (
 	Places     = 7 // in the row
 	TopLevel   = 3 // the highest level a card can reach
-	BeltSlots  = 2
 	MostMerged = 3
 
 	Bane = "bane"
@@ -109,6 +108,7 @@ type DelveCardKind struct {
 	Quiets              bool
 	YouGet, MonstersGet AuraID
 	Stacks              Levels
+	InFight             []CardID // what it is on your belt in a fight, for each level, or one for them all
 }
 
 // Merge is what several of the same monster on top of each other become.
@@ -142,8 +142,8 @@ type DelvePlan struct {
 	ID, Name, Text string
 	Keeper         DelveCardID
 	Nasty          []DelveCardID // which cards threat adds. Listing one twice makes it likelier
-	Pack, Belt     []DelveCardID // what you bring
-	Finds          []CardID      // what's in the treasure
+	Pack           []DelveCardID // what you bring
+	Finds          []DelveCardID // what's in the treasure
 	Levels         []DelveLevel
 }
 
@@ -209,6 +209,7 @@ type DelveCard struct {
 	Tools []*DelveCard `json:"tools,omitempty"`
 	Pile  []*DelveCard `json:"pile,omitempty"` // monsters merged with it
 
+	Spent int  `json:"spent,omitempty"` // how many times you've used it, if it has several
 	Slot  int  `json:"slot,omitempty"`  // where it goes on your belt, from 1, or 0 if it isn't from there
 	Fresh bool `json:"fresh,omitempty"` // you've only just put it on your belt, so you can take it off again
 }

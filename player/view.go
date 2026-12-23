@@ -27,7 +27,6 @@ type View struct {
 	Exertion   int        `json:"exertion"`
 	BarSize    int        `json:"barSize"`
 	NextBar    int        `json:"nextBar"` // where the bar would be next turn if you stopped now
-	Blocked    int        `json:"blocked"`
 	Winded     bool       `json:"winded"`
 	Auras      []Aura     `json:"auras"` // yours
 	Enemies    []Enemy    `json:"enemies"`
@@ -41,19 +40,13 @@ type View struct {
 	Discard    []string   `json:"discard"`
 	Graveyard  []string   `json:"graveyard"`
 
-	Threat       int                 `json:"threat"`
-	Quick        bool                `json:"quick"` // whether you still have your quick action
-	CanRummage   bool                `json:"canRummage"`
-	RummageNoise int                 `json:"rummageNoise"`
-	Weight       int                 `json:"weight"`
-	Load         int                 `json:"load"`
-	Pack         []Item              `json:"pack"`     // sorted in a fight, so it doesn't give away what you'd find first
-	Rummaged     []Item              `json:"rummaged"` // you have to choose one of these now, or none
-	Aside        []Item              `json:"aside"`    // joins your hand next turn
-	Belt         []Card              `json:"belt"`
-	Baggage      []Item              `json:"baggage"`
-	Applied      map[sim.Slot]string `json:"applied"`
-	Deck         []DeckCard          `json:"deck"` // what it's made of, and never the order
+	Threat   int                 `json:"threat"`
+	Quick    bool                `json:"quick"`    // whether you still have your quick action
+	FreeBelt bool                `json:"freeBelt"` // using your belt doesn't need it this turn
+	Belt     []Card              `json:"belt"`     // what's on it that you can use in this fight. The rest is in the row
+	Baggage  []Item              `json:"baggage"`
+	Applied  map[sim.Slot]string `json:"applied"`
+	Deck     []DeckCard          `json:"deck"` // what it's made of, and never the order
 
 	Row         *Row       `json:"row"` // nothing, if it's only a fight that was set up by hand
 	Between     bool       `json:"between"`
@@ -89,6 +82,7 @@ type Aura struct {
 
 type Card struct {
 	ID         sim.CardID `json:"id"`
+	Num        int        `json:"num"` // which one, if it's on your belt and there's another like it
 	Name       string     `json:"name"`
 	Text       string     `json:"text"`
 	Cost       int        `json:"cost"`
@@ -142,12 +136,9 @@ type Replace struct {
 }
 
 type Item struct {
-	ID     sim.CardID `json:"id"`
-	Name   string     `json:"name"`
-	Text   string     `json:"text"`
-	Uses   int        `json:"uses"` // how many are left, or 0 if it only ever had one
-	Weight int        `json:"weight"`
-	Drops  bool       `json:"drops"` // you could drop it now
+	ID   sim.CardID `json:"id"`
+	Name string     `json:"name"`
+	Text string     `json:"text"`
 }
 
 type Target struct {
@@ -184,22 +175,15 @@ func Look(r *sim.Run) View {
 
 		Adventurer: viewAdventurer(r.Adventurer.Kind()), Class: viewClass(r.Adventurer.Kind().Class.Kind()), Health: r.Health, MaxHealth: r.MaxHealth(),
 		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Threat: r.Threat,
-		Auras: aurasOf(r.Auras()), Weight: r.Weight(), Load: sim.ComfortableLoad, Baggage: itemsOf(r.Baggage), Deck: list(r.Deck(), viewDeck),
+		Auras: aurasOf(r.Auras()), Baggage: itemsOf(r.Baggage), Deck: list(r.Deck(), viewDeck),
 
-		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BarSize: sim.BarSize, Quick: !f.QuickUsed,
+		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BarSize: sim.BarSize, Quick: !f.QuickUsed, FreeBelt: f.Nimble,
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
-		CanRummage: f.Check(sim.Command{Kind: sim.Rummage}) == nil, RummageNoise: f.RummageNoise(),
-		Rummaged: []Item{}, Aside: []Item{}, Enemies: []Enemy{}, Waiting: []string{}, Hand: []Card{}, Belt: []Card{}, Applied: map[sim.Slot]string{},
+		Enemies:    []Enemy{}, Waiting: []string{}, Hand: []Card{}, Belt: []Card{}, Applied: map[sim.Slot]string{},
 	}
 	v.Offer = list(r.Offer, func(id sim.CardID) Offer { return offerOf(r, id) })
-	for i, card := range r.Belt {
-		v.Belt = append(v.Belt, cardOf(f, card, sim.Command{Kind: sim.UseBelt, Index: i}))
-	}
-	for i, item := range v.Baggage {
-		v.Baggage[i].Drops = r.Check(sim.Command{Kind: sim.DropItem, Item: item.ID}) == nil
-	}
-	if v.Between {
-		v.showPacked(r)
+	if v.Between { // how the last fight ended doesn't matter now
+		v.Draw, v.Discard, v.Graveyard = []string{}, []string{}, []string{}
 	} else {
 		v.showFight(f)
 	}
@@ -224,20 +208,9 @@ func offerOf(r *sim.Run, id sim.CardID) Offer {
 	}
 }
 
-// showPacked is for between fights: what you've packed, not how the last fight
-// ended.
-func (v *View) showPacked(r *sim.Run) {
-	v.Pack = itemsOf(r.Pack)
-	v.Draw, v.Discard, v.Graveyard = []string{}, []string{}, []string{}
-	v.Blocked = min(sim.PipsFor(r.Weight()), sim.MaxBlocked)
-	v.Exertion = v.Blocked
-}
-
 func (v *View) showFight(f *sim.Fight) {
-	v.Block, v.Exertion, v.NextBar, v.Blocked, v.Winded, v.Sheds = f.Block, f.Exertion, f.NextBar(), f.Blocked, f.Winded, f.Sheds()
+	v.Block, v.Exertion, v.NextBar, v.Winded, v.Sheds = f.Block, f.Exertion, f.NextBar(), f.Winded, f.Sheds()
 	v.Loses, v.Dies = f.IfYouStop()
-	v.Rummaged, v.Aside, v.Pack = itemsOf(f.Found()), itemsOf(f.Aside), itemsOf(f.Bag[f.OnShow:])
-	slices.SortFunc(v.Pack, func(a, b Item) int { return cmp.Or(cmp.Compare(a.Name, b.Name), a.Uses-b.Uses) })
 	v.Draw, v.Discard, v.Graveyard = names(f.Draw), names(f.Discard), names(f.Graveyard)
 	for _, e := range fromTheFront(f) {
 		if e.At.Waiting() {
@@ -252,6 +225,9 @@ func (v *View) showFight(f *sim.Fight) {
 	v.Search = list(sim.Together(f.Draw), viewDeck)
 	for i, card := range f.Hand {
 		v.Hand = append(v.Hand, cardOf(f, card, sim.Command{Kind: sim.PlayCard, Index: i}))
+	}
+	for i, card := range f.Belt {
+		v.Belt = append(v.Belt, cardOf(f, card, sim.Command{Kind: sim.UseBelt, Index: i}))
 	}
 	for slot, id := range f.Applied {
 		v.Applied[slot] = id.Kind().Name
@@ -311,7 +287,7 @@ func ending(r *sim.Run) string {
 func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 	card := held.Kind()
 	c := Card{
-		ID: held.ID, Name: card.Name, Text: card.Text, Cost: card.Cost, Class: classOf(card), NextBar: f.NextBarAfter(held, 0),
+		ID: held.ID, Num: held.Which(), Name: card.Name, Text: card.Text, Cost: card.Cost, Class: classOf(card), NextBar: f.NextBarAfter(held, 0),
 		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
 		Overexerts: card.Play != nil && f.WouldOverexert(held, 0),
 		Bonus:      f.AttackBonus(held),
@@ -399,7 +375,7 @@ func viewDeck(e sim.DeckEntry) DeckCard {
 func itemsOf(pile []sim.Card) []Item {
 	return list(pile, func(item sim.Card) Item {
 		card := item.Kind()
-		return Item{ID: item.ID, Name: card.Name, Text: card.Text, Uses: usesOf(item), Weight: card.Weight}
+		return Item{ID: item.ID, Name: card.Name, Text: card.Text}
 	})
 }
 
