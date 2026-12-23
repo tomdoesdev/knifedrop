@@ -1,6 +1,6 @@
 # Combat
 
-*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers how fights play out: ranks, turns, enemies, exertion, Strain, and Exhaustion.*
+*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers how fights play out: ranks, turns, timers, exertion, Strain, and Exhaustion.*
 
 ## Fighting in a line [Direction]
 
@@ -9,7 +9,7 @@ Meeting a monster in [the row](dungeon.md) starts a fight, and **you're locked i
 - **Most enemies have to be near the front to hit you.** An archer can attack from anywhere.
 - **You can attack anyone, but every enemy in the way makes it more tiring.** The full cost is shown before you commit.
 - **Killing or moving an enemy opens a gap,** which can give you a clear shot at whoever's behind it.
-- **An enemy that's too far back has to spend its action moving.** Knock a swordsman back, and you cancel its next attack.
+- **An enemy that's too far back has to move before it can attack.** Knock a swordsman back, and you've bought yourself some time.
 - **Some weapons are made for reach,** such as spears and bows, so they never pay extra.
 
 Pushing and pulling enemies along the line is where positioning comes in:
@@ -21,11 +21,22 @@ Pushing and pulling enemies along the line is where positioning comes in:
 
 [The prototype](combat-prototype.md#ranks) has the exact rules.
 
+### Traps in the line [Idea]
+
+**Some cards set a trap in one of the ranks, and it hurts whoever you move into it.** You get them by [fighting on a trap](dungeon.md#fighting-on-a-trap-direction).
+
+- **You could also play one straight at an enemy,** for less damage. So it's never a dead card, even if you can't push anyone.
+- **Setting it up takes two steps,** so it should hit harder than an attack that costs the same.
+- **It gives pushing and dragging a second reason.** You're already buying time and opening gaps. Now it matters exactly where they end up.
+- **It works well with [your own slow attacks](#your-own-slow-attacks-direction).** Both are aimed at a place, so you're deciding who will be standing where.
+
+**The choice:** use it now for a little, or set it and try to make it count?
+
 ### How a fight starts [Direction]
 
 **What you planned in the row decides who you fight, and what everyone starts with.** It only ever does that by giving out [auras](auras.md#how-the-row-changes-a-fight-direction).
 
-## Combat rounds [Decided]
+## Combat rounds [Direction]
 
 **1. Start of your turn:** any block left from last turn disappears. You get [some breath](#exertion-direction) back and draw a new hand. Some negative cards lower the number you draw.
 
@@ -36,7 +47,7 @@ Pushing and pulling enemies along the line is where positioning comes in:
 
 **3. End of your turn:** cards you didn't play go to your discard pile, except negative cards that say they stay in your hand.
 
-**4. Every enemy acts:** they attack, move, or do something else. Then they show what they'll do next.
+**4. Time passes:** every [clock](#timers-direction) moves on by one turn, and whatever has run out lands. Then anyone who's finished starts something new.
 
 **A fight doesn't add threat by itself,** but some of what you use in one does. See [Threat from fights](threat.md#threat-from-fights-decided).
 
@@ -49,22 +60,68 @@ Once per turn, without adding exertion, you can do **one** of these:
 
 **The choice:** you only get one, so which matters most this turn?
 
-## Enemy intent [Decided]
+## Timers [Direction]
 
-**You can see what each enemy will do on its next turn,** so your decisions are based on something real. This is a big part of combat, because it tells you what's worth using now.
+**Every fight has its own row.** The next few turns are its places, and attacks sit in them until they land. The [dungeon's row](dungeon.md) asks what order you'll face things in. A fight asks the same about time.
 
-**[Idea]** An icon above each enemy shows its plan:
+*[The prototype](combat-prototype.md#clocks) has these for enemies, and the exact rules. It doesn't have your own slow attacks yet.*
 
-| Intent | What you see | How you might answer |
+- **Each enemy has one attack on the clock.** You see what it is, how hard it hits, and which turn it lands. When it lands, that enemy starts another.
+- **Time only passes when you end your turn.** Exertion already prices each card, so charging time as well would make you pay twice.
+- **Quick attacks land every turn, and big ones take several.** In a mixed group they overlap, so you're asking which turn is going to hurt, and what you'll do about it.
+- **Helping counts as well.** An enemy that heals or calls for others is on the clock like any attack.
+
+**The choice:** which attack do I deal with now, and which can wait?
+
+**Why:** if every turn brings about the same damage, every turn asks for the same mix of attack and block. With timers, fights have quiet turns and dangerous ones, and you can see both coming.
+
+### Answering an attack [Direction]
+
+| | What it does | The catch |
 |---|---|---|
-| Attack | How much damage is coming | Block, or kill it first |
-| Heavy attack | A warning one turn early | Get ready to block it, or push them out of range |
-| Move | Where it's heading | Shove or drag it to ruin the plan |
-| Help another enemy | Who it's about to heal or protect | Switch targets |
+| **Block it** | Stops the damage on the turn it lands | Block fades every turn, so it's wasted on a quiet one |
+| **Break it** | Hit them hard enough while they wind up, and the attack is lost | Quick attacks can't be broken |
+| **Delay it** | Pushes it to a later turn | It hits harder when it comes |
+| **Outrun it** | Kill them before it lands | You've done nothing about the others |
 
-**Some enemies hide their intent.** This should be rare and stand out, as a feature of that enemy. For example, a cloaked assassin might only show a question mark.
+- **You always see how much it takes to break an attack.** Hits on that enemy count towards it from when the attack starts until it lands. After a break, they start their next one.
+- **Delaying is borrowing.** Nothing stops you from delaying the same attack again, but the debt keeps growing, and it might land on top of something else.
+- **Moving them works too.** An enemy that's [too far back](#fighting-in-a-line-direction) has to step up before its clock moves again. That costs it time, and adds no debt.
 
-**[Idea]** Some cards or items could reveal a hidden intent, or cancel one. Dragging an archer to the front could interrupt its shot.
+**Considered and left out**
+
+- **Time passing with every card you play.** Cheap cards would cost you twice, and every card would need working out against every clock.
+- **Each delay working less well than the last.** It stops you from delaying forever, but it's only a limit. A debt is a choice.
+
+### Your own slow attacks [Direction]
+
+**You pay for these now, and they land on a later turn.** They hit harder than anything quick.
+
+**They're aimed at a place in the line, not at a person.** Whoever is standing there when it lands gets hit, and if nobody is, it's wasted. So pushing and dragging are also how you line someone up with a blow you've already started.
+
+**The choice:** start something big for later, or deal with what's in front of you?
+
+### How it works with exertion
+
+- **A quiet turn has its uses:** get your breath back, clear Strain, or start something slow.
+- **[Overexerting](#overexertion-direction) is a bet you can read.** You can see exactly what lands while you're catching your breath.
+- **Block cards aren't wasted on a quiet turn.** Leave them unplayed, and they're worth a little breath.
+
+### Where a clock starts [Idea]
+
+**What happens in the row can move an enemy's first attack closer or further away.** It would be an [aura](auras.md#how-the-row-changes-a-fight-direction), like everything else the row does to a fight. **[Example]** Monsters who heard you coming start partway through their attack, and ones caught in a trap start behind.
+
+### Hidden plans
+
+**Some enemies hide what they're doing, or when.** This should be rare and stand out, as a feature of that enemy. For example, a cloaked assassin might only show a question mark.
+
+**[Idea]** Some cards or items could reveal it.
+
+### What could go wrong
+
+- **Quiet turns could be boring, or a free rest.** Most fights need someone quick, so there's always some pressure.
+- **Breaking could beat everything else,** because attacking would also be defending. It has to take real commitment.
+- **It could be too much to read.** Each enemy only has one attack, you only see a few turns ahead, and each turn should show its total damage.
 
 ## Fleeing [Idea]
 
@@ -95,15 +152,15 @@ Filling the bar makes you overexert yourself:
 
 1. The card that fills it **happens twice**, then **your turn ends automatically**. You can't do anything else, including taking your quick action or dealing with a negative card.
 2. A [Strain](#strain-direction) goes on top of your draw pile.
-3. The enemies act.
+3. Time passes, and anything that's due lands.
 4. **If that card killed an enemy, you keep your breath,** and your next turn is a normal one. Otherwise, you spend it **catching your breath**. You draw no cards, and can only take your quick action. Your old block is gone.
 5. After catching your breath, the bar drops partway, **and anything you went over by is added back on**.
 
 The bar doesn't empty completely, because overexerting again and again would then be a better way to play than pacing yourself. It should be good for one huge turn, not as a routine.
 
-**Why you'd do it:** the last card counts double, and one huge turn can end a fight before the enemies act again. Overexerting doesn't add threat, because it already has a price.
+**Why you'd do it:** the last card counts double, and one huge turn can end a fight before the next attack lands. Overexerting doesn't add threat, because it already has a price.
 
-**The choice:** you can throw everything into one massive turn, but you'd better kill something with it. If you don't, enemies act twice before you can play another card, and your block only covers the first time.
+**The choice:** you can throw everything into one massive turn, but you'd better kill something with it. If you don't, two turns pass before you can play another card, and your block only covers the first.
 
 ### Strain [Direction]
 
@@ -196,7 +253,7 @@ Some items lower your exertion, or hold it down for a while. This makes them wel
 ## Open questions [Open]
 
 1. **Does overexerting happen too often?** It's meant for one huge turn, not as a routine. *Watch how often real players do it.*
-2. **Will people drag out a fight to clear their Strain?** *Enemies keep hitting you while you wait, which should put them off. Watch for it with real players.*
+2. **Will people drag out a fight to clear their Strain?** *Enemies keep hitting you while you wait, which should put them off, but [quiet turns](#timers-direction) could make it easy. Watch for it with real players.*
 3. **How much Strain should turn into Exhaustion?** *The prototype uses 5. A lower number makes Exhaustion a normal part of a run, and a higher one makes it a punishment for carelessness.*
 4. **How much threat should a rest add?** *The prototype uses 3. Too low and Exhaustion would hardly ever happen, and too high and resting would bring the Keeper too often.*
 5. **Can enemies affect your exertion?** For example, by making your next card more tiring.
@@ -205,6 +262,13 @@ Some items lower your exertion, or hold it down for a while. This makes them wel
 8. **Can you flee, and what does it cost?** Is it a card, something that adds a lot of exertion, or a chance of failing?
 9. **Should cards say which ranks they reach,** like Darkest Dungeon, or should reaching further only cost more, as it does now? *Suggestion: keep the cost. It uses exertion, which is already the heart of combat.*
 
-## More ideas [Idea]
+10. **Does a trap in the line catch an enemy who steps into it by themselves?** *Suggestion: no, only if you move them. They can see it too, and the push is what you're paying for.*
 
-- **Attack speed on a timeline:** heavy attacks take longer, so fast enemies act more often. This could be added later.
+**About [timers](#timers-direction)**
+
+11. **How far ahead can you see?** *The prototype shows four, so the biggest attacks have time to worry you.*
+12. **How much harder does a delayed attack hit?** *The prototype adds half its damage each time. So delaying twice is worse than taking it, unless you have a plan for it.*
+13. **What happens to an enemy that loses its action,** such as one that's [Blinded](auras.md#the-auras-so-far)? *In the prototype, its clock stops for a turn, with no debt. That should be worth using up an item for.*
+14. **Can you overexert with a slow attack?** *Suggestion: yes, and it lands twice. But it hasn't killed anyone yet, so you don't keep your breath.*
+15. **How much should it take to break an attack?** *In the prototype, most of what you can do while it winds up. Too low and it happens by accident, and too high and you may as well kill them.*
+16. **Can enemies disrupt your slow attacks?** *Suggestion: not at first. Later, a hit that gets through your block could delay one, so you'd have to guard what you've started.*

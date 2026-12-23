@@ -148,7 +148,7 @@ Everything else you own stays in storage, in town.
 
 **[Open]**
 
-- Is it once per level, or once per round? *Suggestion: once per level. Once a round, you'd hardly have to think about when to use it.*
+- Is it once per level, or once per round? *Suggestion: once per level. Once a round, you'd hardly have to think about when to use it. But [levels are longer now](dungeon.md#how-long-a-run-takes-direction), so once per level may be too rare. Once per path on [the map](dungeon.md#the-map-direction) could sit in between.*
 - How much of your delve deck comes from accessories, and how much do you pack? Even three of them on every level take up a lot of a small deck, unless some go on [your belt](#your-belt-direction).
 - Does each slot only take one kind of thing, such as a cloak, or can you fill them with anything?
 - Do accessories do anything in combat, too? The [charm](gear-and-deck.md#gear-slots-direction) is already a slot like this, and gives you combat cards.
@@ -198,7 +198,7 @@ Some items can be **applied to something you have equipped**, changing how its c
 
 1. **How many items should your belt hold?** *Suggestion: three. It has to cover the row and fights now, but if you never run out, there's nothing to choose.*
 2. **Where do rations go?** You only eat them when you rest, so they don't fit in the deck or on the belt. *Suggestion: decide it along with [camping kits and resting](dungeon.md#open-questions-open), because one could replace the other.*
-3. **How big is your delve deck, and how is it spread across the levels?** *Suggestion: 15 cards, dealt five to a level. With 12 dungeon cards, a level starts with 17.*
+3. **How big is your delve deck, and how is it spread across the levels?** *Suggestion: keep it at 15 cards for now, dealt evenly. [Longer levels](dungeon.md#how-long-a-run-takes-direction) need more cards to draw, but let the dungeon add them, or your own will bury the bad ones.*
 4. **Is a [lost item](#stacking-items-on-cards-direction) gone for the run, or for good?** *Suggestion: for good, so you have to find or buy another.*
 5. **Does an item stacked on one monster help against its whole group?** *Suggestion: yes, because it's one fight.*
 6. **Can one piece of gear have several items applied to it?** *Suggestion: one at a time, so a new one replaces the old one. The prototype does this.*

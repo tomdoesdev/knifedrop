@@ -5,4 +5,4 @@
 {"walk":true}
 {"end":true}
 {"reload":true,"expect":{"round":1,"enemies":[{"at":"r1","health":6,"auras":{"burning":1}},{"at":"r2","health":6,"auras":{"burning":1}}],"run":{"delve":{"row":["scorched","rats","","","","",""]}}}}
-{"belt":"bomb","at":"r1","expect":{"run":{"delve":{"row":["scorched","trinket","","","","",""],"fragments":2}}}}
+{"belt":"bomb","at":"r1","expect":{"run":{"delve":{"row":["scorched","trinket","","","","",""]}}}}

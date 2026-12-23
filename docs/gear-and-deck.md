@@ -49,6 +49,8 @@ A weapon's costs and noise give it its feel.
 | Spear | Attacks past other enemies at no extra cost, with weaker hits | Mostly quiet |
 | Hammer | Cards costing 3 or 4, good for one huge turn | Loud, but ends fights fast |
 
+**[Idea]** How long its attacks take could be part of a weapon's style too, now that some of yours are [slow](combat.md#your-own-slow-attacks-direction).
+
 ### What's on an item [Direction]
 
 Every item that gives cards has:
@@ -64,7 +66,7 @@ Every item that gives cards has:
 2. **Learn [techniques](#techniques-direction),** which replace cards on what you're holding.
 3. **Use items.** These cards only last for the fight.
 
-You can only swap gear when you rest between levels, but you can equip something new when you first find it. Otherwise, you'd walk the row with one offhand item and switch to another before every fight.
+You can only swap gear when you [rest](dungeon.md#resting-direction), but you can equip something new when you first find it. Otherwise, you'd walk the row with one offhand item and switch to another before every fight.
 
 ### Techniques [Direction]
 
@@ -95,12 +97,13 @@ You can only swap gear when you rest between levels, but you can equip something
 
 ### Negative cards [Direction]
 
-Not every card in your deck helps you. Negative cards come from four places:
+Not every card in your deck helps you. Negative cards come from five places:
 
 | Source | How long it lasts | What it's for |
 |---|---|---|
 | Your gear | As long as the item is equipped | The price of using that item |
 | Enemies, such as a hit that dazes you | This fight only | A threat you can see coming and try to avoid |
+| [Fighting on a trap](dungeon.md#fighting-on-a-trap-direction) | This fight only, and each one catches you once | The price of the ground you chose |
 | [Overexerting](combat.md#strain-direction), or a [Flooded Room](dungeon.md#obstacles-direction) | Until you clear it, in a fight or by resting | The price of one huge turn, or of what you walked through |
 | [Exhaustion](combat.md#exhaustion-direction) | The rest of the run | The lasting price of pushing yourself too often |
 
@@ -138,6 +141,7 @@ Where each card goes:
 | Gear card, such as Cleave, played or not | Discard | Back in your deck |
 | Negative card from gear, dealt with | Graveyard | Back in your deck |
 | Negative card from an enemy | Wherever the card says | Gone for good |
+| Card from a trap, once it's played or it's caught you | Graveyard | Gone for good |
 
 ## Draw odds
 

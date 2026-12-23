@@ -15,6 +15,7 @@ type Enemy struct {
 	stepSet bool    // its first step was chosen, not rolled
 	acted   bool    // it has used up at least one step
 	unsure  bool    // it needs to choose its next step
+	clock
 }
 
 // Move is one step of an enemy's plan.
@@ -23,7 +24,10 @@ type Move struct {
 	Front    bool   // can only be done from the front
 	Card     CardID // a negative card for your discard pile, if any damage gets through
 	Retreat  bool   // slips to the back afterwards
-	Prepares string // does no damage, but warns you about what's next
+	Prepares string // does no damage, but something else
+	Turns    int    // how long it takes, if it's more than one
+	Breaks   int    // how much damage breaks it before it lands, if it's slow
+	WindsUp  string // what it looks like while you wait, if it's slow
 
 	name    string // for enemies that choose
 	aura    AuraID // for you if damage gets through, or for every other enemy if it only prepares
@@ -44,6 +48,7 @@ type enemyKind struct {
 func NewEnemy(id EnemyID, at Rank) Enemy {
 	e := Enemy{ID: id, At: at}
 	e.Health = e.kind().health
+	e.begin()
 	return e
 }
 
@@ -58,6 +63,7 @@ func (e *Enemy) SetStep(n int) error {
 		return fmt.Errorf("a %s has steps 1 to %d, not %d", e.Name(), len(e.kind().plan), n)
 	}
 	e.step, e.stepSet = n-1, true
+	e.begin()
 	return nil
 }
 
@@ -68,10 +74,13 @@ func (e Enemy) Name() string { return e.kind().name }
 
 func (e Enemy) MaxHealth() int { return e.kind().health }
 
-// Next is what the enemy will do when you end your turn. An enemy too
-// far back for its move spends the turn getting into place, and does the move later.
+// move is what's on its clock.
+func (e Enemy) move() Move { return e.kind().plan[e.step] }
+
+// Next is what the enemy is busy with. One too far back for its move has to get
+// into place, and its clock stops until it does.
 func (e Enemy) Next() Move {
-	m := e.kind().plan[e.step]
+	m := e.move()
 	if m.Front && !e.At.Front() || e.At.Waiting() {
 		return Move{advance: true}
 	}
@@ -86,5 +95,6 @@ func (e *Enemy) useStep() {
 		e.unsure = true
 	} else {
 		e.step = (e.step + 1) % len(k.plan)
+		e.begin()
 	}
 }

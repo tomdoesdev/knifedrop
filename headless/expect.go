@@ -31,6 +31,7 @@ type Expect struct {
 	Discard   []sim.CardID       `json:"discard,omitempty"`
 	Graveyard []sim.CardID       `json:"graveyard,omitempty"`
 	Enemies   []ExpectEnemy      `json:"enemies,omitempty"` // every living enemy
+	Coming    []int              `json:"coming,omitempty"`  // how much they'll hit for on each of the next few turns, from this one, with your block taken off
 	Run       *ExpectRun         `json:"run,omitempty"`
 	Said      []string           `json:"said,omitempty"`  // part of each thing the last command told you, in order. There can be others
 	Quiet     bool               `json:"quiet,omitempty"` // it told you nothing
@@ -64,7 +65,10 @@ type ExpectEnemy struct {
 	At     sim.Rank           `json:"at"`
 	ID     sim.EnemyID        `json:"id,omitempty"`
 	Health *int               `json:"health,omitempty"`
-	Damage *int               `json:"damage,omitempty"` // what it plans to do next
+	Damage *int               `json:"damage,omitempty"` // what it does if you end your turn now
+	In     *int               `json:"in,omitempty"`     // how many turns until its move lands, or 0 if it doesn't have one
+	Hits   *int               `json:"hits,omitempty"`   // how hard, whenever that is
+	Breaks *int               `json:"breaks,omitempty"` // how much more damage would break it, or 0 if nothing can
 	Plan   string             `json:"plan,omitempty"`   // part of how its plan is described
 	Auras  map[sim.AuraID]int `json:"auras,omitempty"`  // all of them, with their stacks
 }
@@ -153,6 +157,9 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	if want.Enemies != nil && len(f.Enemies) != len(want.Enemies) {
 		m.add("living enemies", len(f.Enemies), len(want.Enemies))
 	}
+	if want.Coming != nil && !slices.Equal(f.Coming(), want.Coming) {
+		m.add("damage coming each turn", f.Coming(), want.Coming)
+	}
 	for _, enemy := range want.Enemies {
 		enemy.check(&m, f)
 	}
@@ -172,6 +179,9 @@ func (want ExpectEnemy) check(m *mismatches, f *sim.Fight) {
 	same(m, who, e.ID, unlessEmpty(want.ID))
 	same(m, "health of the "+who, e.Health, want.Health)
 	same(m, "planned damage of the "+who, f.PlannedDamage(e), want.Damage)
+	same(m, "turns left for the "+who, f.Lands(e), want.In)
+	same(m, "attack of the "+who, f.Attack(e), want.Hits)
+	same(m, "damage to break the "+who, e.ToBreak(), want.Breaks)
 	m.auras("auras of the "+who, f.Auras(e.Subject()), want.Auras)
 	if !strings.Contains(f.Plan(e), want.Plan) {
 		m.add("plan of the "+who, f.Plan(e), want.Plan)

@@ -11,8 +11,6 @@ const (
 	DelveHand   = 7                          // cards you draw up to
 	ThreatLevel = 20                         // threat between levels. Once you reach one, it can't drop below it
 	mostSeen    = FullThreat/ThreatLevel - 1 // threat levels before the Keeper comes
-	KeyPieces   = 3                          // fragments that make a key
-	forcedDown  = 10                         // threat for leaving a level without the key
 	nastyEach   = 2                          // nasty cards for each threat level
 
 	baneChance = 15 // percent, for each place
@@ -29,8 +27,8 @@ type Phase string
 const (
 	Placing  Phase = "place"
 	Walking  Phase = "walk"
-	Choosing Phase = "choose"  // a card for the deck
-	Resting  Phase = "between" // levels
+	Choosing Phase = "choose" // a card for the deck
+	Routing  Phase = "map"    // choosing a path
 )
 
 // Delve is where you are in a dungeon made of cards. It's all plain data. Threat
@@ -51,14 +49,14 @@ type Delve struct {
 	Packed  []*DelveCard `json:"packed"` // yours, for the levels to come
 	Offer   []*DelveCard `json:"offer,omitempty"`
 
-	Fragments int      `json:"fragments"`
-	HasKey    bool     `json:"has_key,omitempty"` // you've made this level's
-	Gold      int      `json:"gold"`
-	Favour    int      `json:"favour,omitempty"`  // how far praying has moved the odds, in percent
-	Seen      int      `json:"seen"`              // threat levels you've reached
-	Fed       int      `json:"fed,omitempty"`     // how much stronger sacrifices have made the Keeper
-	Collars   int      `json:"collars,omitempty"` // and how much weaker
-	Pending   []AuraID `json:"pending,omitempty"` // yours, when the next fight starts
+	Travel // where you are on this level's map
+
+	Gold    int      `json:"gold"`
+	Favour  int      `json:"favour,omitempty"`  // how far praying has moved the odds, in percent
+	Seen    int      `json:"seen"`              // threat levels you've reached
+	Fed     int      `json:"fed,omitempty"`     // how much stronger sacrifices have made the Keeper
+	Collars int      `json:"collars,omitempty"` // and how much weaker
+	Pending []AuraID `json:"pending,omitempty"` // yours, when the next fight starts
 
 	Made   int `json:"made"`
 	Rolled int `json:"rolled"`
@@ -70,24 +68,32 @@ type DelveStart struct {
 	ID    string
 	Exact bool
 
-	Level     int
-	Row       []*DelveCard // a card with no ID is an empty place
-	Grounds   []GroundID
-	Hand      []*DelveCard
-	Belt      []*DelveCard
-	Deck      []*DelveCard // the first is drawn first
-	Fragments int
+	Level   int
+	Row     []*DelveCard // a card with no ID is an empty place
+	Grounds []GroundID
+	Hand    []*DelveCard
+	Belt    []*DelveCard
+	Deck    []*DelveCard // the first is drawn first
+	Path    []Along
+}
+
+// Along is one stop on the way to the stairs, and how many rounds it takes to reach.
+type Along struct {
+	Stop   StopID
+	Rounds int
 }
 
 var (
-	ErrNoSuchCard = errors.New("you don't have that card")
-	ErrFixed      = errors.New("that card is fixed in place")
-	ErrNoPlace    = errors.New("that isn't a place in the row")
-	ErrToolAlone  = errors.New("a tool has to go on something it works on, with room for it")
-	ErrNotNow     = errors.New("you can't do that now")
-	ErrNotGiving  = errors.New("you can only sacrifice good cards of your own, with an empty place to put them in")
-	ErrBeltFull   = errors.New("only tools go on your belt, and only in an empty slot")
-	ErrRestLater  = errors.New("you can only rest between levels, or with a Camping Kit")
+	ErrNoSuchCard    = errors.New("you don't have that card")
+	ErrFixed         = errors.New("that card is fixed in place")
+	ErrNoPlace       = errors.New("that isn't a place in the row")
+	ErrToolAlone     = errors.New("a tool has to go on something it works on, with room for it")
+	ErrNotNow        = errors.New("you can't do that now")
+	ErrNotGiving     = errors.New("you can only sacrifice good cards of your own, with an empty place to put them in")
+	ErrBeltFull      = errors.New("only tools go on your belt, and only in an empty slot")
+	ErrRestLater     = errors.New("you can only rest at a camp on the map, or with a Camping Kit")
+	ErrNoPath        = errors.New("there's no path there from here")
+	ErrNothingToOpen = errors.New("there's nothing to open here")
 )
 
 func (d *Delve) clone() *Delve {
@@ -99,6 +105,7 @@ func (d *Delve) clone() *Delve {
 		*cards = cloneCards(*cards)
 	}
 	c.Grounds, c.Pending = slices.Clone(d.Grounds), slices.Clone(d.Pending)
+	c.Stops = slices.Clone(d.Stops) // nothing ever changes a path
 	return &c
 }
 
@@ -138,7 +145,8 @@ func (v *delver) enter(s DelveStart) {
 
 // setOut starts in the middle of a round.
 func (d *Delve) setOut(s DelveStart) {
-	d.Level, d.Round, d.Phase, d.Fragments = cmp.Or(s.Level, 1), 1, Placing, s.Fragments
+	d.Level, d.Round, d.Phase = cmp.Or(s.Level, 1), 1, Placing
+	d.line(s.Path)
 	d.Row, d.Grounds = make([]*DelveCard, Places), make([]GroundID, Places)
 	copy(d.Grounds, s.Grounds)
 	add := func(c *DelveCard) *DelveCard {
@@ -169,7 +177,8 @@ func (d *Delve) setOut(s DelveStart) {
 func (v *delver) descend() {
 	d := v.Delve
 	d.Level++
-	d.Round, d.Fragments, d.HasKey, d.Favour = 0, 0, false, 0
+	d.Round, d.Favour, d.Phase, d.At = 0, 0, Routing, -1
+	d.Row, d.Grounds = make([]*DelveCard, Places), make([]GroundID, Places)
 	v.emit(Event{Kind: WentDown, Amount: d.Level})
 	for _, c := range d.Hand {
 		if c.Kind().Grows == growsByLevel {
@@ -178,9 +187,7 @@ func (v *delver) descend() {
 	}
 	plan := d.Plan()
 	d.Deck = nil
-	for _, id := range plan.Levels[d.Level-1].Deck {
-		d.Deck = append(d.Deck, d.newCard(id, 1))
-	}
+	d.addDungeonCards()
 	for range d.Seen { // threat follows you down
 		d.Deck = append(d.Deck, v.nasty())
 	}
@@ -189,7 +196,7 @@ func (v *delver) descend() {
 	d.Deck = append(d.Deck, d.Packed[:n]...)
 	d.Packed = slices.Clone(d.Packed[n:])
 	shuffled(v.luck(), d.Deck)
-	v.beginRound()
+	v.drawMap()
 }
 
 func (v *delver) nasty() *DelveCard {
@@ -212,13 +219,16 @@ func (v *delver) beginRound() {
 	v.emit(Event{Kind: RoundBegan, Amount: d.Round})
 
 	// The first place is always yours, so there's room to prepare for anything.
-	spots := []int{1, 2, 3, 4, 5, 6}
+	spots := []int{1, 2, 3, 4, 5}
+	if last := Places - 1; d.guarded() {
+		d.fix(last, d.newCard(d.Heading().Guard, guardLevel(d.Level)))
+	} else {
+		spots = append(spots, last)
+	}
 	shuffled(v.luck(), spots)
-	level := d.Plan().Levels[d.Level-1]
-	n := min(level.Fixed, len(spots))
+	n := min(d.fixedCards(), len(spots))
 	for _, at := range spots[:n] {
-		d.Row[at] = d.newCard(pickOne(v.luck(), level.Fixtures), 1)
-		d.Row[at].Fixed = true
+		d.fix(at, d.newCard(pickOne(v.luck(), d.Plan().Levels[d.Level-1].Fixtures), 1))
 	}
 	v.blockWay(spots[n:])
 	for i, c := range d.Row {
@@ -226,9 +236,30 @@ func (v *delver) beginRound() {
 			d.Grounds[i] = v.rollGround()
 		}
 	}
-	for len(d.Hand) < DelveHand && len(d.Deck) > 0 {
+	v.drawHand()
+}
+
+func (d *Delve) fix(at int, c *DelveCard) { d.Row[at], c.Fixed = c, true }
+
+// drawHand fills your hand. The map decides how long a level is, so if the deck
+// runs out before the end of it, the dungeon has more. You don't.
+func (v *delver) drawHand() {
+	d := v.Delve
+	for len(d.Hand) < DelveHand {
+		if len(d.Deck) == 0 {
+			d.addDungeonCards()
+			shuffled(v.luck(), d.Deck)
+			v.emit(Event{Kind: DeckRefilled})
+		}
 		d.Hand = append(d.Hand, d.Deck[len(d.Deck)-1])
 		d.Deck = d.Deck[:len(d.Deck)-1]
+	}
+}
+
+// addDungeonCards is everything of the dungeon's own on this level.
+func (d *Delve) addDungeonCards() {
+	for _, id := range d.Plan().Levels[d.Level-1].Deck {
+		d.Deck = append(d.Deck, d.newCard(id, 1))
 	}
 }
 
@@ -241,7 +272,7 @@ func (v *delver) blockWay(spots []int) {
 			continue
 		}
 		d.Hand = without(d.Hand, c)
-		d.Row[spots[0]], c.Fixed = c, true
+		d.fix(spots[0], c)
 		spots = spots[1:]
 		v.emit(Event{Kind: WayBlocked, Name: c.Kind().Name})
 	}
@@ -252,9 +283,11 @@ func without(cards []*DelveCard, c *DelveCard) []*DelveCard {
 }
 
 // Odds is the chance of a bane or a boon in each place next round, in percent.
-// Threat pulls it one way, and praying pulls it back.
+// Threat pulls it one way, and praying pulls it back. Where you're going can do
+// either.
 func (d *Delve) Odds() (bane, boon int) {
-	return max(0, baneChance+dread*d.Seen-d.Favour), min(60, boonChance+d.Favour)
+	to := d.Heading()
+	return max(0, baneChance+dread*d.Seen+to.Banes-d.Favour), min(60, boonChance+to.Boons+d.Favour)
 }
 
 func (v *delver) rollGround() GroundID {
@@ -280,16 +313,12 @@ func (v *delver) rollGround() GroundID {
 }
 
 // endRound gives you what's in the row, and then charges you for what you're
-// holding. A level is over once you use the key, or there's nothing left in it.
-func (v *delver) endRound(unlocked bool) {
+// holding. Then you're a round closer to where you're going.
+func (v *delver) endRound() {
 	d := v.Delve
-	row := d.Row
-	if unlocked {
-		row = row[:d.At]
-	}
 	held := d.Holding() // before you pick up anything new
 	v.emit(Event{Kind: RoundOver, Amount: len(d.Hand)})
-	v.gather(row)
+	v.gather(d.Row)
 	d.Row, d.Grounds, d.Pending = make([]*DelveCard, Places), make([]GroundID, Places), nil
 	v.addThreat(held)
 	for _, c := range d.Hand {
@@ -297,50 +326,20 @@ func (v *delver) endRound(unlocked bool) {
 			v.grow(c)
 		}
 	}
-	switch {
-	case v.settle():
-	case unlocked:
-		v.leaveLevel()
-	case d.anyLeft():
-		v.beginRound()
-	case v.wayDown():
-		v.leaveLevel()
-	}
-}
-
-// anyLeft says whether there's more of the level to draw. Tools go round and
-// round, so they don't count.
-func (d *Delve) anyLeft() bool {
-	return slices.ContainsFunc(d.Deck, func(c *DelveCard) bool { return c.Kind().Kind != Tool })
-}
-
-// wayDown uses the key you're holding. Without one, you force your way, and it
-// returns false if that stops you.
-func (v *delver) wayDown() bool {
-	d := v.Delve
-	if i := slices.IndexFunc(d.Hand, func(c *DelveCard) bool { return c.ID == keyCard }); i >= 0 {
-		d.Hand = without(d.Hand, d.Hand[i])
-		return true
-	}
-	v.emit(Event{Kind: ForcedDown})
-	v.addThreat(forcedDown)
-	return !v.settle()
-}
-
-// leaveLevel is time to rest, or to meet the Keeper after the last one.
-func (v *delver) leaveLevel() {
-	d := v.Delve
-	if d.Level == len(d.Plan().Levels) {
-		v.meetKeeper()
+	if v.settle() {
 		return
 	}
-	d.Phase = Resting
-	v.emit(Event{Kind: LevelDone, Amount: d.Level})
+	if d.Left--; d.Left > 0 {
+		v.beginRound()
+		return
+	}
+	v.arrive()
 }
 
 // stopToRest clears one Strain, and adds some threat. Eat something while you're
 // at it, and you'll be Well Rested in the fights to come.
 func (v *delver) stopToRest(food CardID) {
+	v.Delve.Used = true
 	v.emit(Event{Kind: Rested})
 	for _, id := range v.rest() {
 		v.emit(Event{Kind: AuraEnded, Text: id.Kind().Name})
@@ -426,7 +425,7 @@ func (v *delver) meetKeeper() {
 	d.Door, d.Phase, d.At, d.Offer, d.Pending = true, Placing, -1, nil, nil
 	d.Row, d.Grounds = make([]*DelveCard, Places), make([]GroundID, Places)
 	d.Row[keeperPlace] = keeper
-	d.Hand = slices.DeleteFunc(slices.Clone(d.Hand), func(c *DelveCard) bool { return c.ID == keyCard })
+	d.To, d.Left = 0, 0
 	v.emit(Event{Kind: KeeperMet, Name: keeper.Kind().Name})
 	if left > 0 {
 		v.emit(Event{Kind: TreasureLeft, Amount: left})

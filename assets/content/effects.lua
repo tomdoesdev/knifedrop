@@ -12,7 +12,7 @@ effect { id = "screaming", name = "Screaming", text = "screams for {n} threat", 
 effect { id = "exposed",   name = "Exposed",   text = "+{n} damage from hits", adds = "damage_taken" }
 effect { id = "fierce",    name = "Fierce",    text = "hits do {n} more damage", adds = "damage_dealt" }
 effect { id = "frail",     name = "Frail",     text = "{n}% less maximum health", adds = "max_health_lost" }
-effect { id = "helpless",  name = "Helpless",  text = "loses its next action", loses_turn = true }
+effect { id = "helpless",  name = "Helpless",  text = "its clock stops for a turn", loses_turn = true }
 
 effect {
   id = "knitting", name = "Knitting", text = "heals {n} a turn",

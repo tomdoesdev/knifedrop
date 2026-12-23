@@ -42,7 +42,8 @@ type Line struct {
 	Buckle  CardRef      `json:"buckle,omitempty"`  // move a tool to the row's belt
 	Pick    CardRef      `json:"pick,omitempty"`    // a card for the row's deck, or "none"
 	Walk    bool         `json:"walk,omitempty"`    // to the next card in the row
-	GoDown  bool         `json:"go_down,omitempty"` // to the next level
+	Go      int          `json:"go,omitempty"`      // to another stop on the map, counting from the way in, which is 0
+	Open    bool         `json:"open,omitempty"`    // what's at the stop you've reached
 	On      sim.Slot     `json:"on,omitempty"`      // the gear to apply an item to, if there's a choice
 	Fails   string       `json:"fails,omitempty"`   // the command must be refused, for this reason
 	Expect  *Expect      `json:"expect,omitempty"`
@@ -88,7 +89,7 @@ func (l Line) IsCommand() bool { return l.commands() > 0 }
 func (l Line) commands() int {
 	return count(l.Play != "", l.Clear != "", l.Belt != "",
 		l.Ability, l.End, l.Rest, l.Eat != "", l.Learn != "", l.Refuse, l.Reload,
-		l.Put != "", l.Back != "", l.GiveUp != "", l.Buckle != "", l.Pick != "", l.Walk, l.GoDown)
+		l.Put != "", l.Back != "", l.GiveUp != "", l.Buckle != "", l.Pick != "", l.Walk, l.Go != 0, l.Open)
 }
 
 func count(set ...bool) int {
@@ -108,7 +109,7 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 		return sim.Command{}, fmt.Errorf("there's nothing called %q", id)
 	}
 	switch {
-	case l.Put != "", l.Back != "", l.GiveUp != "", l.Buckle != "", l.Pick != "", l.Walk, l.GoDown:
+	case l.Put != "", l.Back != "", l.GiveUp != "", l.Buckle != "", l.Pick != "", l.Walk, l.Go != 0, l.Open:
 		return l.delve(r)
 	case l.Learn != "":
 		return sim.Command{Kind: sim.Learn, Item: l.Learn, Replace: l.Replace}, nil

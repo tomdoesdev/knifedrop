@@ -38,8 +38,8 @@ func (d *Delve) check(c Command) error {
 			return ErrNoSuchCard
 		}
 		allowed = d.Phase == Choosing
-	case GoDown:
-		allowed = d.Phase == Resting
+	case TakePath, OpenUp:
+		return d.canTravel(c)
 	}
 	if !allowed {
 		return ErrNotNow
@@ -66,14 +66,19 @@ func (v *delver) do(c Command) {
 		v.nextPlace()
 	case PickCard:
 		v.pickCard(c.Num)
-	case GoDown:
-		v.descend()
+	case TakePath:
+		v.takePath(c.Num)
+	case OpenUp:
+		v.openUp()
 	}
 }
 
 // commands lists what the row might allow.
 func (d *Delve) commands() []Command {
-	all := []Command{{Kind: WalkOn}, {Kind: PickCard}, {Kind: GoDown}}
+	all := []Command{{Kind: WalkOn}, {Kind: PickCard}, {Kind: OpenUp}}
+	for _, p := range d.Stops[d.From].Paths {
+		all = append(all, Command{Kind: TakePath, Num: p.To})
+	}
 	for _, c := range d.Offer {
 		all = append(all, Command{Kind: PickCard, Num: c.Num})
 	}
@@ -127,7 +132,7 @@ func (v *delver) nextPlace() {
 	d := v.Delve
 	d.At = d.next()
 	if d.At == Places {
-		v.endRound(false)
+		v.endRound()
 		return
 	}
 	c := d.Row[d.At]
@@ -140,11 +145,6 @@ func (v *delver) nextPlace() {
 		d.Row[d.At] = nil
 		d.Fed += c.Level
 		v.addThreat(-GiveRelief(c))
-	case c.Kind().Kind == KeyCard:
-		// Your own cards come with you, or this would be a free way to lose monsters.
-		d.takeBackAhead()
-		v.emit(Event{Kind: KeyTurned})
-		v.endRound(true)
 	case c.Kind().fights():
 		v.meet()
 	default:
@@ -198,7 +198,6 @@ func (v *delver) deal(c *DelveCard) {
 func (v *delver) overcome(c *DelveCard, climbs bool) {
 	k := c.Kind()
 	v.addThreat(-k.Relief.At(c.Level))
-	v.fragment()
 	left := k.Becomes
 	if climbs {
 		left = k.Releases
@@ -352,23 +351,6 @@ func (v *delver) useUp(t *DelveCard) bool {
 	return true
 }
 
-// fragment is a piece of the key, which every fight and obstacle gives you. It's
-// never down to luck, or a bad run of it could trap you on a level.
-func (v *delver) fragment() {
-	d := v.Delve
-	if d.HasKey {
-		return
-	}
-	d.Fragments++
-	if d.Fragments < KeyPieces {
-		v.emit(Event{Kind: FragmentFound, Amount: d.Fragments, Blocked: KeyPieces})
-		return
-	}
-	d.HasKey = true
-	d.Hand = append(d.Hand, d.newCard(keyCard, 1))
-	v.emit(Event{Kind: KeyMade})
-}
-
 // offerCards is how you answer the Keeper's cards: clear an obstacle, and you can
 // add a good one to the deck, as strong as the obstacle was.
 func (v *delver) offerCards(ids []DelveCardID, level int) {
@@ -447,7 +429,6 @@ func (v *delver) beat() {
 		v.outcome = Won
 		return
 	}
-	v.fragment()
 	for _, card := range c.Cards {
 		v.spend(card)
 	}

@@ -1,0 +1,3 @@
+{"note":"Only hits count towards breaking an attack, so fire doesn't."}
+{"setup":{"seed":1,"hand":[],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1,"auras":{"burning":1}}]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","health":44,"breaks":30}]}}

@@ -10,8 +10,8 @@ Everything here is a prototype choice, not a design decision. If a rule feels wr
 
 | In | Left out for now |
 |---|---|
-| Three dungeons made of cards, each with its own Keeper | [Affixes](threat.md#affixes-direction), [the Keeper's chest](treasure.md#the-keepers-chest-direction), packing your own delve deck, leaving early, the town |
-| Fights in a line, seen from the side | The new ideas in [Combat ideas](combat-ideas.md) |
+| Three dungeons made of cards, each with its own Keeper, and a map for each level | [Threat changing the map](threat.md#threat-on-the-map-idea), [affixes](threat.md#affixes-direction), [the Keeper's chest](treasure.md#the-keepers-chest-direction), packing your own delve deck, leaving early, the town |
+| Fights in a line, seen from the side | [Your own slow attacks](combat.md#your-own-slow-attacks-direction), and what the row does to clocks |
 | Two adventurers with a class each, two weapons, two offhands, and techniques | Finding gear, growth, retiring, risen adventurers |
 | Exertion, Strain, Exhaustion, and Well Rested | Fleeing, enemies surprising you, hidden plans |
 | One belt for the row and fights, and items with several uses | Items from your gear |
@@ -46,6 +46,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | What cards can do to a fight, such as damage, block, and pushing | `actions.go`, and `use.go` for cards without a script |
 | Where enemies stand, and how they move | `ranks.go` |
 | Enemies and their turns | `enemies.go`, `enemy_turns.go` |
+| Clocks, and breaking and delaying what's on them | `clocks.go` |
 | Auras: what they are, and who has them | `auras.go`, `grants.go` |
 | Items and gear | `items.go`, `gear.go` |
 | Your belt, in the row and in a fight | `belt.go` |
@@ -57,6 +58,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | Adventurers, their passives, and their abilities | `adventurers.go` |
 | The run: starting and ending fights, and saving | `run.go`, `save.go` |
 | [The row](#the-row): its cards, rounds, resting, and threat | `delve_cards.go`, `delve.go` |
+| [The map](#the-map): drawing it, taking paths, and what each stop does | `delve_map.go` |
 | Placing, stacking, merging, and sacrificing cards | `delve_place.go` |
 | Walking the row, and what each card does to you | `delve_walk.go`, and `delver.go` for who does it |
 | Who fights together, which auras everyone starts with, and the preview | `delve_row.go` |
@@ -103,7 +105,19 @@ The client sends a **command**. The simulation checks it, applies it, and return
 
 **End of your turn:** discard your hand, except Fumbles.
 
-**Enemies act** one at a time, from the front to the back. Then each one shows its next plan.
+**Enemies act** one at a time, from the front to the back. Acting moves an enemy's clock on by a turn, and if it runs out, what they were doing lands. Then they start their next move, and you see it straight away.
+
+### Clocks
+
+[Timers](combat.md#timers-direction) explains why. These are the exact rules:
+
+- **Each move takes from 1 to 4 turns.** One that takes 1 lands as you end your turn. You see how long is left, how hard it will hit, and what it takes to break it.
+- **Breaking:** once hits have done enough damage since the move started, it's lost. The enemy is left **reeling** for the rest of that turn, and starts its next move as your turn ends. More hits while it's reeling don't count towards anything. Damage from an aura, such as burning, never counts.
+- **Only a move that takes 2 turns or more can be broken.** Delaying a quick one doesn't change that. It doesn't have to be an attack.
+- **Delaying** adds a turn, and half the move's usual damage. A second delay adds the same again. Whatever you've already done towards breaking it still counts. The enemy's next move is back to normal.
+- **A card that hits and delays does it in that order,** so if the hit breaks the move, there's nothing left to delay.
+- **A clock stops, with no debt,** on a turn the enemy spends stepping up, waiting past rank 6, or losing to an aura such as Blinded.
+- **The next 4 turns each show their total damage.** Your block is already taken off this turn's, and never off the ones after, because it fades. It only counts moves that have started, so an enemy whose attack lands this turn adds nothing to the turns after.
 
 ### Exertion
 
@@ -126,7 +140,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 - **A sweep** hits your target and the ranks either side, and costs the same as aiming at the target.
 - **Push** moves an enemy back two ranks. **Drag** moves it to rank 1. If someone's already there, the two swap. Nobody can be pushed past the last rank, but they still take the damage.
 - **Slipping away** puts an enemy behind everyone else.
-- **If you move an enemy to a rank its attack can't be used from,** the attack is cancelled and its plan becomes "move". It hasn't used the attack up, so it comes once the enemy is back in place.
+- **If you move an enemy to a rank its attack can't be used from,** its [clock](#clocks) stops until it's back in place.
 - **Anyone past rank 6 waits.** They can't act, and you can't aim at them. They join at the back when there's room. A fight can have nine enemies in all.
 - **The Keeper never waits.** If he'd be too far back, he takes rank 6.
 
@@ -140,7 +154,6 @@ The client sends a **command**. The simulation checks it, applies it, and return
 - **Used up is gone,** in the row and in fights. An item with several uses goes back to its slot with whatever it has left, and shares those uses between the row and fights.
 - **You can't refill it in a fight.** Put tools on it from your hand while you set out the row.
 - Items applied to gear last until the fight ends. Each piece of gear holds one, and a new one replaces it. A bandage needs gear with block cards, so it can't go on Pip's torch. It can go on Marta's, because Beacon blocks.
-- **Losing an action** to Flash Powder uses it up for good. If the enemy was only going to move, its attack is still to come.
 
 ### Well Rested
 
@@ -184,10 +197,10 @@ Pick one weapon and one offhand. Everyone wears the same armour and charm. Your 
 |---|---|
 | **Rusty sword** | 2 Slash (cost 2, 6 damage), Cleave (cost 4, 7 damage, sweeps), Fumble |
 | **Hammer** | 2 Smash (cost 4, 11 damage, loud), Crush (cost 3, 7 damage), Barge (cost 2, 4 damage and push) |
-| **Shield** | 2 Block (cost 2, 7 block), Bash (cost 1, 3 damage, 3 block, and off balance) |
+| **Shield** | 2 Block (cost 2, 7 block), Bash (cost 1, 3 damage, 3 block, and [delays](#clocks)) |
 | **Torch** | 2 Jab (cost 1, 4 damage), Sweep (cost 3, 3 damage, sweeps, burning, loud) |
 | **Leather armour** | 2 Brace (cost 1, 4 block), Hunker (cost 3, 11 block) |
-| **Duellist's ring** | Focus (cost 1, draw a card), Lunge (cost 2, 5 damage, ignores enemies in the way) |
+| **Duellist's ring** | Feint (cost 1, [delays](#clocks)), Lunge (cost 2, 5 damage, ignores enemies in the way) |
 
 ### Items
 
@@ -198,7 +211,7 @@ These are all tools in the row that also work in a fight. They're all **[Example
 | Potion | Heal 8, 14, or 22, by its level | Heal 12, 18, or 26, by its level |
 | Rope | Skip an obstacle, or monsters start tangled | Drag an enemy to the front |
 | Scroll of Fireball | Monsters start immolated | 5 damage, sweeps, and immolates everyone it hits: 2 damage a turn for 3 turns, and each screams for 1 threat |
-| Flash Powder | Monsters start blinded | Blinds one enemy, so it loses its next action |
+| Flash Powder | Monsters start blinded | Blinds one enemy, so its [clock](#clocks) stops for a turn |
 | Bomb | Skip an obstacle | 9 damage, sweeps |
 | Oil | You hit harder in that fight | Apply to your weapon: its attacks do 2 more damage |
 | Throwing Knife | Monsters start bleeding | 6 damage to any enemy, ignoring anyone in the way |
@@ -215,19 +228,21 @@ These are all tools in the row that also work in a fight. They're all **[Example
 
 ### Enemies
 
-Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and Keepers always start with step one, and the rest start from a random one.
+Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and Keepers always start with step one, and the rest start from a random one. The slow moves say how many turns they take, and how much damage [breaks](#clocks) them.
+
+**Breaking something should take most of your effort while it's winding up.** With lower numbers, ordinary attacks broke nearly everything by accident, so nothing big ever landed.
 
 | Enemy | Health | Attacks from | Plan |
 |---|---|---|---|
 | Rat | 6 | Front | 3 damage |
-| Skeleton | 18 | Front | 8 damage, 8 damage, then 5 damage and a Daze if any gets through |
-| Archer | 12 | Anywhere | 5 damage, take aim, then 12 damage |
+| Skeleton | 18 | Front | 8 damage, 14 damage (2 turns, breaks at 14), then 5 damage and a Daze if any gets through |
+| Archer | 12 | Anywhere | 5 damage, then 12 damage (2 turns, breaks at 9) |
 | Cutthroat | 14 | Front | 7 damage and bleeding, then slip behind everyone |
 | Keeper's Hound | 13 | Front | 6 damage, then 4 damage and bleeding |
-| Ogre | 46 | Front | Raise club, then 18 damage |
-| **The Bone King** | 60 | Anywhere | Raise a Skeleton, 12 damage, then 8 damage and a Daze |
-| **The Drowned Abbess** | 55 | Anywhere | 8 damage, which hexes you, give you a Strain, then 11 damage |
-| **The Furnace** | 75 | Anywhere | Draw a breath, glow white, then 32 damage |
+| Ogre | 46 | Front | 24 damage (3 turns, breaks at 30) |
+| **The Bone King** | 60 | Anywhere | Raise a Skeleton, 20 damage (2 turns, breaks at 22), then 8 damage and a Daze |
+| **The Drowned Abbess** | 55 | Anywhere | 8 damage, which hexes you, give you a Strain (2 turns, breaks at 20), then 13 damage |
+| **The Furnace** | 75 | Anywhere | 32 damage (3 turns, breaks at 38) |
 
 **Nothing in the row brings these yet.** They're here to show what enemies can do, and `scenarios/` plays them:
 
@@ -265,21 +280,42 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and
 | Monsters still in your hand when the Keeper comes | Up to four of them fight beside him |
 
 - **It works the other way too.** Making noise in a fight adds threat, so it brings the Keeper closer. That's 1 for each loud card, and 1 for each enemy that screams. A long fight adds nothing by itself.
-- **Between levels, you can rest.** Each rest clears one Strain and adds 3 threat. You can eat one thing as you rest, for [Well Rested](#well-rested) cards.
 - **A Flooded Room gives you real Strain,** which stays in your deck.
 - **Treasure gives you gold, and items.** The items go into your hand at the end of the round, after the threat for what you're holding is counted. Gold does nothing yet.
 - **What you'd meet is always shown before you walk.** It can't say what a fight will cost you, because that's up to you.
 - **The Keeper is a card in a last row.** You can put tools on him, and cards around him.
 
+### The map
+
+[The map](dungeon.md#the-map-direction) explains the idea. **Each dungeon has two levels, and each level has its own map,** drawn from the seed. You see all of it from the start.
+
+- **You take four paths to cross it.** From the way in, there are three columns of stops, and then the stairs. The first two columns have two or three stops, and the third has one of each kind, so every map has a camp on it.
+- **Paths go to the nearest stops in the next column,** and never back.
+- **A path is 1, 2, or 3 rounds.** Half are 1, a third are 2, and the rest are 3. From a camp, they're always at least 2, so pressing on always saves you a round.
+- **You draw a hand for each round, not for the map.** Whatever you're holding comes with you.
+
+| Stop | When you arrive | On the way |
+|---|---|---|
+| Camp | Rest as often as you like, or press on, and your next path is a round shorter | One less fixed card in each row |
+| Vault | Leave it, or open it for 40 gold and 2 items, and 10 threat. On level 2, that's 70 gold, 3 items, and 14 threat | Boons are 20% more likely |
+| Crypt | You find what's in a vault on the same level, and it adds no threat | Banes are 20% more likely. In the last row, an Ogre is fixed in the last place, a level higher than the dungeon's level |
+| Stairs | You go straight down. On the last level, the Keeper is there | |
+
+- **Rows have 1 fixed card on level 1, and 2 on level 2.** On the last two of your four paths, there's one more.
+- **Each rest clears one Strain and adds 3 threat.** You can eat one thing as you rest, for [Well Rested](#well-rested) cards. Camps are the only place to stop and rest, so you can't do it between levels.
+- **If the deck runs out, the dungeon shuffles in its own cards again.** You don't get any of yours back.
+
 ## The page
 
 A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text, and small pixel pictures in two or three colours. There's no sound yet.
 
+- **The map comes first.** Click a stop to set off for it, or press its number. Every path has a dash for each round, and the ones you can take are gold. While you're on the way, the top of the page counts down the rounds, and `M` shows the map again.
 - **You plan the row with cards.** Drag them into place, or click one and then a place. `Enter` sets off, and then you can't change it.
 - **Then you watch yourself walk it.** Your cards become a corridor of rooms, seen from the side. You go from room to room without pressing anything, and see what each one does to you.
 - **You only stop when something needs you:** a fight, a card to choose, or a technique to learn. `Enter` hurries you along. Any other key stops you, and so does choosing something from your belt.
 - **Fights are seen from the side too,** with you on the left. The two ranks that can hit you are tinted red. The corridor stays along the top, so you can see what's left.
 - **In a fight,** click a card and then an enemy, or use the number keys, arrows, and Enter. Your belt is in a strip above your hand, on `Z` to `B`. Choosing a card shows what it would really do to each enemy.
+- **Each enemy has a square for every turn left** on something slow, and the damage that would break it. The row of numbers over your head is the total coming on each of the next four turns. Your block is already off this turn's number, which turns blue. How much you have is beside your health bar. Choosing a card also shows if it would break something.
 - **The faded part of your health bar is what you'd lose if you ended your turn now.** A skull over your head means it would kill you. Both change as you play cards. [Forecasts](auras.md#forecasts) explains what's counted.
 - **Press `?`** for all the keys.
 - **`T` shows the techniques you're offered,** and what each could replace.
@@ -288,9 +324,9 @@ A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text
 - **Every run is recorded** in the same format as the headless runner. `New run` offers the same one again.
 - **Close it whenever you like.** Your run is [saved](tech.md#saving), and it's there when you come back.
 
-**How it works:** a small Go program serves the page to your own computer only. The page sends a command, and gets back what happened and how things stand now. **It never works out a rule itself,** so throwing it away later loses nothing. It's plain HTML, CSS, and JavaScript in `assets/page/`, with no framework or build step. `row.js` draws the row, `room.js` paints each of its rooms, `sprites.js` has the pictures as text, and `game.js` does everything else.
+**How it works:** a small Go program serves the page to your own computer only. The page sends a command, and gets back what happened and how things stand now. **It never works out a rule itself,** so throwing it away later loses nothing. It's plain HTML, CSS, and JavaScript in `assets/page/`, with no framework or build step. `map.js` draws the map, `row.js` draws the row, `room.js` paints each of its rooms, `sprites.js` has the pictures as text, and `game.js` does everything else.
 
-**To add a picture,** draw it in `sprites.js` with 12 rows of 12 characters, under the enemy's or item's `id`. For a card in the row, paint its room in `room.js`, under the card's `id`. Monsters don't need one, because the room shows who's in it. Tests make sure nothing's been forgotten.
+**To add a picture,** draw it in `sprites.js` with 12 rows of 12 characters, under the enemy's or item's `id`. For a card in the row, paint its room in `room.js`, under the card's `id`. A stop on the map works the same way. Monsters don't need one, because the room shows who's in it. Tests make sure nothing's been forgotten.
 
 Headless fights cover testing. You can play on the page, or [in the terminal](tech.md#playing-in-the-terminal).
 
@@ -312,8 +348,10 @@ Test the rules that are easy to get subtly wrong. Don't test every card. Write t
 4. Did you use your quick action most turns? Which use won most often?
 5. Did you refill your belt with what you found, or stack it on cards straight away?
 6. Did oil or a bandage change how you played the rest of a fight?
-7. Did Marta and Pip feel different with the same gear? Did you ever learn something because it fit your deck, and not because it was strong?
-8. Did the Keeper scare you, or did he only end the run?
+7. Could you tell which turn was going to hurt? What did you do with the quiet ones?
+8. Did you block, break, delay, and outrun attacks, or did one always win? Did you ever regret a delay?
+9. Did Marta and Pip feel different with the same gear? Did you ever learn something because it fit your deck, and not because it was strong?
+10. Did the Keeper scare you, or did he only end the run?
 
 [First prototype](prototype.md#what-to-look-for) has more questions, about the row and how it joins to fights.
 

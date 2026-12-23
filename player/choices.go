@@ -29,7 +29,7 @@ func choices(r *sim.Run) []Choice {
 		switch c.Kind {
 		case sim.Learn, sim.Refuse, sim.PlaceCard, sim.TakeBack, sim.GiveUp, sim.Buckle, sim.PickCard:
 			continue
-		case sim.WalkOn, sim.GoDown:
+		case sim.WalkOn, sim.TakePath, sim.OpenUp:
 			choice.Name, choice.Note = delveChoice(r, c)
 		case sim.Rest:
 			choice.Name, choice.Note = "Rest", rest

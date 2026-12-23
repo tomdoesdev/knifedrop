@@ -30,6 +30,7 @@ type View struct {
 	Winded     bool       `json:"winded"`
 	Auras      []Aura     `json:"auras"` // yours
 	Enemies    []Enemy    `json:"enemies"`
+	Coming     []int      `json:"coming"`     // how much they'll hit for on each of the next few turns, from this one, with your block taken off
 	Ranks      int        `json:"ranks"`      // how many there are
 	FrontRanks int        `json:"frontRanks"` // how many of them can reach you
 	Waiting    []string   `json:"waiting"`    // behind them, until there's room
@@ -70,6 +71,10 @@ type Enemy struct {
 	Health    int         `json:"health"`
 	MaxHealth int         `json:"maxHealth"`
 	Plan      string      `json:"plan"`
+	Lands     int         `json:"lands"`  // how many turns until it does that, counting this one, or 0 if it's not doing anything
+	Hits      int         `json:"hits"`   // how hard
+	Breaks    int         `json:"breaks"` // how much more damage would break it, or 0 if nothing can
+	Delays    int         `json:"delays"` // how many times you've delayed it
 	Auras     []Aura      `json:"auras"`
 }
 
@@ -148,6 +153,7 @@ type Target struct {
 	Overexerts bool     `json:"overexerts"`
 	Loses      int      `json:"loses"` // health
 	Dies       bool     `json:"dies"`
+	Breaks     bool     `json:"breaks"` // what it's doing
 }
 
 // Adventurer is who you're playing.
@@ -179,7 +185,7 @@ func Look(r *sim.Run) View {
 
 		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BarSize: sim.BarSize, Quick: !f.QuickUsed, FreeBelt: f.Nimble,
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
-		Enemies:    []Enemy{}, Waiting: []string{}, Hand: []Card{}, Belt: []Card{}, Applied: map[sim.Slot]string{},
+		Enemies:    []Enemy{}, Coming: []int{}, Waiting: []string{}, Hand: []Card{}, Belt: []Card{}, Applied: map[sim.Slot]string{},
 	}
 	v.Offer = list(r.Offer, func(id sim.CardID) Offer { return offerOf(r, id) })
 	if v.Between { // how the last fight ended doesn't matter now
@@ -211,6 +217,7 @@ func offerOf(r *sim.Run, id sim.CardID) Offer {
 func (v *View) showFight(f *sim.Fight) {
 	v.Block, v.Exertion, v.NextBar, v.Winded, v.Sheds = f.Block, f.Exertion, f.NextBar(), f.Winded, f.Sheds()
 	v.Loses, v.Dies = f.IfYouStop()
+	v.Coming = f.Coming()
 	v.Draw, v.Discard, v.Graveyard = names(f.Draw), names(f.Discard), names(f.Graveyard)
 	for _, e := range fromTheFront(f) {
 		if e.At.Waiting() {
@@ -219,7 +226,7 @@ func (v *View) showFight(f *sim.Fight) {
 		}
 		v.Enemies = append(v.Enemies, Enemy{
 			At: e.At, ID: e.ID, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
-			Plan: f.Plan(e), Auras: aurasOf(f.Auras(e.Subject())),
+			Plan: f.Plan(e), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: e.ToBreak(), Delays: e.Delays(), Auras: aurasOf(f.Auras(e.Subject())),
 		})
 	}
 	v.Search = list(sim.Together(f.Draw), viewDeck)
@@ -326,7 +333,7 @@ func targetsOf(f *sim.Fight, held sim.Card, use sim.Command) []Target {
 		use.Target = e.At
 		if f.Check(use) == nil {
 			loses := f.Forecast(held, e.At)[e.At]
-			targets = append(targets, Target{e.At, f.Cost(held, e.At), f.NextBarAfter(held, e.At), f.WouldOverexert(held, e.At), loses, loses == e.Health})
+			targets = append(targets, Target{e.At, f.Cost(held, e.At), f.NextBarAfter(held, e.At), f.WouldOverexert(held, e.At), loses, loses == e.Health, f.WouldBreak(held, e.At)})
 		}
 	}
 	return targets

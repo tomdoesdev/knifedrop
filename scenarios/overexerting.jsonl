@@ -1,6 +1,6 @@
 {"note": "The card that fills the bar happens twice, then your turn ends. You spend the next turn catching your breath, and what you went over by is added back on."}
-{"setup": {"seed": 1, "exertion": 9, "hand": ["cleave", "slash", "fumble"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "health": 18, "step": 1}], "adventurer": "pip"}}
-{"play": "cleave", "expect": {"round": 2, "health": 42, "winded": true, "exertion": 8, "strains": 1, "hand": ["fumble"], "discard": ["cleave", "slash"], "enemies": [{"at": "r1", "health": 4, "damage": 8}]}}
+{"setup": {"seed": 1, "exertion": 9, "hand": ["cleave", "slash", "fumble"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "rat", "at": "r1", "health": 18}], "adventurer": "pip"}}
+{"play": "cleave", "expect": {"round": 2, "health": 47, "winded": true, "exertion": 8, "strains": 1, "hand": ["fumble"], "discard": ["cleave", "slash"], "enemies": [{"at": "r1", "health": 4, "damage": 3}]}}
 {"play": "fumble", "fails": "catching your breath"}
 {"clear": "fumble", "fails": "catching your breath"}
-{"end": true, "expect": {"round": 3, "health": 34, "winded": false, "exertion": 6, "strains": 1, "hand": ["fumble", "strain", "brace", "brace", "brace"]}}
+{"end": true, "expect": {"round": 3, "health": 44, "winded": false, "exertion": 6, "strains": 1, "hand": ["fumble", "strain", "brace", "brace", "brace"]}}

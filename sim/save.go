@@ -1,13 +1,14 @@
 package sim
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
 )
 
 // saveVersion goes up whenever an old save would be read wrongly.
-const saveVersion = 3
+const saveVersion = 4
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
@@ -138,7 +139,7 @@ func (s Save) checkDelve() error {
 	if d.Level < 1 || d.Level > len(plan.Levels) || len(d.Row) != Places || len(d.Grounds) != Places || len(d.Belt) != s.You.Adventurer.BeltSlots() || d.At < -1 || d.At > Places {
 		return errors.New("this save has a broken row of cards")
 	}
-	if err := d.checkContents(); err != nil {
+	if err := cmp.Or(d.checkMap(), d.checkContents()); err != nil {
 		return err
 	}
 	if s.Fighting && !d.atAFight() {
@@ -146,6 +147,24 @@ func (s Save) checkDelve() error {
 	}
 	return nil
 }
+
+func (t Travel) checkMap() error {
+	broken := !t.has(t.From) || !t.has(t.To) || t.Left < 0
+	for i, s := range t.Stops {
+		if i > wayIn && !s.ID.Known() {
+			return fmt.Errorf("this save needs a stop on the map called %q", s.ID)
+		}
+		broken = broken || slices.ContainsFunc(s.Paths, t.leadsNowhere)
+	}
+	if broken {
+		return errors.New("this save has a broken map")
+	}
+	return nil
+}
+
+func (t Travel) leadsNowhere(p Path) bool { return !t.has(p.To) || p.Rounds < 1 }
+
+func (t Travel) has(stop int) bool { return stop >= 0 && stop < len(t.Stops) }
 
 func (d *Delve) atAFight() bool {
 	return d.At >= 0 && d.At < Places && d.Row[d.At] != nil && d.Row[d.At].Kind().fights()

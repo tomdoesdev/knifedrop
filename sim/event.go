@@ -20,6 +20,9 @@ const (
 	EnemyMoved                       // Name, Target is where it ended up
 	EnemyWaited                      // Name wanted to move, but there was no room
 	EnemyPrepared                    // Name, Text is what it did
+	EnemyWoundUp                     // Name, Text is what it's doing
+	EnemyBroken                      // Name at Target lost what it was winding up for
+	EnemyDelayed                     // Name, Amount is how hard it hits now, Blocked is how many turns are left
 	PlayerAttacked                   // Name is the attacker, Amount got through, Blocked didn't
 	CardAdded                        // Name is a card an enemy put in your discard pile
 	Reshuffled                       // the discard pile became the draw pile
@@ -57,7 +60,11 @@ const (
 	CardGrew         // Name, Amount is its new level
 	ThreatChanged    // Amount, Blocked is what it is now
 	ThreatRose       // Amount is the level it reached
-	ForcedDown       // you had no key
+	PathTaken        // Name is the stop it goes to, Amount is how many rounds it takes
+	PressedOn        // Amount is how many rounds you save by not resting
+	StopReached      // Name
+	StopOpened       // Name
+	DeckRefilled     // with the dungeon's cards
 	LevelDone        // Amount
 	KeeperMet        // Name
 	TreasureLeft     // Amount is how many you had to leave behind
@@ -66,15 +73,12 @@ const (
 	CardSkipped      // Name
 	CardGivenUp      // Name
 	CardLeft         // Name is what's there now, Amount is its level
-	KeyTurned        // you leave the level
 	FireOut          // Name
 	FavourGained     // Amount, in percent
 	Wounded          // Amount, outside a fight
 	GoldFound        // Amount
 	StrainGained     // Amount, outside a fight
 	ToolBack         // Name goes back into the deck
-	FragmentFound    // Amount, out of Blocked
-	KeyMade          //
 	CardsOffered     // for the deck
 	CardChosen       // Name
 	TreasureGathered // Name

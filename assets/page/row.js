@@ -4,11 +4,15 @@
 import { el, button } from './el.js'
 import { sprite } from './sprites.js'
 import { room, litSides } from './room.js'
+import { showMap, legend, onTheWay } from './map.js'
 
 const LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>'
 
 const ref = c => `${c.id}#${c.num}`
 let picked = null // the number of the card you've picked up
+let mapOpen = false // while you set out the row. It's always there when you choose a path
+
+export const toggleMap = () => { mapOpen = !mapOpen }
 
 // The stairs at each end, which are half as wide as a room.
 function end(dungeon, way) {
@@ -86,6 +90,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
   const held = cards.find(c => c.num === picked)
   if (!held) picked = null
   const walking = ['walk', 'choose'].includes(row.phase)
+  const routing = row.phase === 'map'
   const again = () => walking ? stop(true) : showRow(into, row, { send, error, choices, who, news, changes, stop })
   const pick = c => {
     picked = picked === c.num || !(c.fits.length || c.canBack || c.canGive || c.canBuckle) ? null : c.num
@@ -165,7 +170,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
 
   const a = row.ahead
   const sums = [[a.health, 'health'], [a.threat, 'threat'], [a.strain, 'Strain'], [a.gold, 'gold'], [a.items, a.items === 1 ? 'item' : 'items']].filter(([n]) => n).map(([n, what]) => signed(n, what))
-  const ahead = row.phase === 'between' ? [] : [
+  const ahead = routing ? [] : [
     el('p', '', sums.length ? `If you walk it, apart from what the fights cost: ${sums.join(', ')}.` : 'Apart from any fights, walking this changes nothing.'),
     ...a.fights.map(f => el('p', '', el('b', 'bad', `Fight ${f.from === f.last ? `at ${f.from}` : `from ${f.from} to ${f.last}`}: `), f.who, ...f.why.map(w => el('span', 'why', w)))),
     a.keeper ? el('p', 'bad', 'Threat fills up on the way, and the Keeper comes.') : '',
@@ -178,10 +183,11 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
     if (held.canGive) todo.push(button('', () => act({ give_up: ref(held) }), held.given ? 'Turn it face up' : `Sacrifice it: -${held.relief} threat`))
     if (held.canBack) todo.push(button('', () => act({ back: ref(held) }), 'Back to your hand'))
   }
-  todo.push(...choices)
+  todo.push(...choices.map(c => c.button))
+  const paths = choices.filter(c => c.line?.go)
 
   const top = [
-    `${row.name}, level ${row.level} of ${row.levels}`, `Round ${row.round}`, row.hasKey ? "You have this level's key" : `Key fragments ${row.pieces} of ${row.forKey}`, `${row.gold} gold`, `${row.deck} in the deck`,
+    `${row.name}, level ${row.level} of ${row.levels}`, routing ? '' : `Round ${row.round}`, `${row.gold} gold`, `${row.deck} in the deck`,
     `Empty places: ${row.bane}% bane, ${row.boon}% boon`,
     row.fed ? `Sacrifices: the Keeper hits ${row.fed} harder` : '', row.collars ? `Collars: he takes ${row.collars} more` : '',
   ].filter(Boolean)
@@ -204,9 +210,11 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
     belt,
   )
   else into.replaceChildren(
-    el('div', 'rowtop', ...top.map(t => el('span', '', t))),
-    row.phase === 'between' ? el('h1', '', `Level ${row.level} is behind you`) : el('div', 'places', ...row.places.map(place)),
-    el('div', 'ahead', ...ahead),
+    el('div', 'rowtop', ...top.map(t => el('span', '', t)), onTheWay(row.map, mapOpen, () => { toggleMap(); again() })),
+    ...(routing ? [el('h1', '', row.map.from ? `The ${row.map.stops[row.map.from].name}` : `Level ${row.level}. Which way?`)] : []),
+    ...(routing || mapOpen && row.map.to ? [showMap(row, paths, send), legend(row.map)] : []),
+    routing ? '' : el('div', 'places', ...row.places.map(place)),
+    routing ? '' : el('div', 'ahead', ...ahead),
     el('div', 'todo', ...todo, error ? el('span', 'bad', error) : ''),
     el('h2', '', `Your cards. Holding these when the round ends: +${row.holding} threat${row.waiting ? `. ${row.waiting} would fight beside the Keeper` : ''}`),
     drops(el('div', 'rowhand', ...row.hand.map(c => face(c))), held?.canBack, () => act({ back: ref(held) })),

@@ -1,0 +1,8 @@
+{"note":"Hit an enemy hard enough while it winds up, and it loses the attack. What you did on earlier turns counts. It spends the rest of the turn reeling, then starts its next one from the beginning."}
+{"setup":{"seed":1,"hand":["smash","slash","brace","brace","brace"],"draw":["smash","jab","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"smash","expect":{"enemies":[{"at":"r1","in":3,"breaks":19}]}}
+{"play":"slash","expect":{"enemies":[{"at":"r1","breaks":13}]}}
+{"end":true,"expect":{"health":50,"enemies":[{"at":"r1","in":2,"breaks":13}]}}
+{"play":"smash","expect":{"enemies":[{"at":"r1","breaks":2}]}}
+{"play":"jab","expect":{"said":["You break what the Ogre was doing"],"loses":0,"enemies":[{"at":"r1","health":14,"in":0,"hits":0,"breaks":0,"plan":"reeling"}]}}
+{"end":true,"expect":{"health":50,"said":["raises its club"],"enemies":[{"at":"r1","in":3,"hits":24,"breaks":30}]}}

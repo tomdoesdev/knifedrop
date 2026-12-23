@@ -13,15 +13,14 @@ import (
 // cards draws the row, what's ahead of you, and what you're holding.
 func (s screen) cards(v *player.Row) {
 	name := namer(v)
-	key := fmt.Sprintf("Key fragments %d of %d", v.Pieces, v.ForKey)
-	if v.HasKey {
-		key = "You have this level's key"
-	}
-	s.say("%s   Gold %d   Deck %d   An empty place has a %d%% chance of a bane, and %d%% of a boon", key, v.Gold, v.Deck, v.Bane, v.Boon)
+	s.say("Gold %d   Deck %d   An empty place has a %d%% chance of a bane, and %d%% of a boon", v.Gold, v.Deck, v.Bane, v.Boon)
 	if v.Fed > 0 || v.Collars > 0 {
 		s.say("The Keeper hits %d harder from sacrifices, and takes %d more from hits because of collars", v.Fed, v.Collars)
 	}
-	if v.Phase != sim.Resting {
+	if v.Phase == sim.Routing {
+		s.level(v.Map)
+	} else {
+		s.heading(v.Map)
 		s.places(v, name)
 		s.ahead(v.Ahead)
 	}
@@ -33,6 +32,45 @@ func (s screen) cards(v *player.Row) {
 		s.row("pick none", "Leave the deck as it is")
 	}
 	s.holding(v, name)
+}
+
+// level draws the map. Each dash is a round, and each stop has the number you'd type
+// to go there.
+func (s screen) level(m player.Map) {
+	s.say("\nThe map of this level. Each dash is a round:")
+	for i, stop := range m.Stops {
+		s.say(" %s%d  %-7s %-46s %s", mark(m, i), i, stop.Name, paths(m, stop), stop.Text)
+	}
+	if m.Shorter {
+		s.say("If you don't rest here, your next path is a round shorter")
+	}
+}
+
+// mark is where you are, and where you're going.
+func mark(m player.Map, stop int) string {
+	switch {
+	case stop == m.From:
+		return "@"
+	case stop == m.To && m.To > 0:
+		return ">"
+	}
+	return " "
+}
+
+// heading is the part of the map you're on. You can look at the rest whenever you like.
+func (s screen) heading(m player.Map) {
+	if m.To > 0 {
+		s.say("On your way to the %s: %s left, with this one. %s", m.Stops[m.To].Name, player.Rounds(m.Left), m.Stops[m.To].Text)
+	}
+}
+
+// paths is everywhere you can go from a stop, such as "-- 4 Camp".
+func paths(m player.Map, from player.Stop) string {
+	var all []string
+	for _, p := range from.Paths {
+		all = append(all, fmt.Sprintf("%s %d %s", strings.Repeat("-", p.Rounds), p.To, m.Stops[p.To].Name))
+	}
+	return strings.Join(all, ", ")
 }
 
 // places draws the row itself, with what's on top of each card.
@@ -184,4 +222,14 @@ func everyCard(v *player.Row) []player.RowCard {
 		}
 	}
 	return all
+}
+
+// showMap is for looking at it on the way somewhere, or in a fight.
+func (s screen) showMap() {
+	if s.v.Row == nil {
+		s.say("There's no map here.")
+		return
+	}
+	s.level(s.v.Row.Map)
+	s.heading(s.v.Row.Map)
 }

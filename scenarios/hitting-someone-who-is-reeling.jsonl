@@ -1,0 +1,8 @@
+{"note":"Once you've broken an attack, hitting them again that turn doesn't count towards breaking the next one."}
+{"setup":{"seed":1,"hand":["blood_price","blood_price","blood_price","jab","jab"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"blood_price"}
+{"play":"blood_price"}
+{"play":"blood_price"}
+{"play":"jab","expect":{"enemies":[{"at":"r1","health":15,"plan":"reeling"}]}}
+{"play":"jab","expect":{"enemies":[{"at":"r1","health":11,"plan":"reeling"}]}}
+{"end":true,"expect":{"health":44,"enemies":[{"at":"r1","breaks":30}]}}

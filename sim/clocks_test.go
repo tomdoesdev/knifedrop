@@ -1,0 +1,49 @@
+package sim
+
+import (
+	"slices"
+	"testing"
+)
+
+// The page shows a break over whoever it happened to.
+func TestBreakingSaysWhere(t *testing.T) {
+	f := fightWith(NewEnemy("rat", 0), NewEnemy("ogre", 1))
+	f.damage(1, 30)
+	events := f.takeEvents()
+	i := slices.IndexFunc(events, func(e Event) bool { return e.Kind == EnemyBroken })
+	if i < 0 || events[i].Target != 1 || events[i].Name != "Ogre" {
+		t.Errorf("got %+v, want to be told the Ogre at r2 was broken", events)
+	}
+}
+
+// Every forecast of a break has to come true, and no break can come as a surprise.
+func TestBreaksAreForecast(t *testing.T) {
+	broken := 0
+	for _, taken := range []int{0, 18, 19, 23, 24, 29} {
+		for _, id := range []CardID{"slash", "smash", "bash", "feint"} {
+			broken += checkBreak(t, id, taken)
+		}
+	}
+	if broken < 5 {
+		t.Errorf("only %d broke, so this checks very little", broken)
+	}
+}
+
+// checkBreak plays a card at an Ogre that has already taken some damage, and
+// counts what it broke.
+func checkBreak(t *testing.T, id CardID, taken int) int {
+	t.Helper()
+	f := fightWith(NewEnemy("ogre", 0))
+	f.Enemies[0].taken = taken
+	f.Hand = made(id)
+	want := f.WouldBreak(f.Hand[0], 0)
+	if f.Enemies[0].taken != taken {
+		t.Fatal("looking changed the fight")
+	}
+	events := mustApply(t, f, Command{Kind: PlayCard})
+	got := countWhere(events, func(e Event) bool { return e.Kind == EnemyBroken })
+	if got > 0 != want {
+		t.Errorf("%s after %d damage broke %d, but the forecast was %v", id, taken, got, want)
+	}
+	return got
+}

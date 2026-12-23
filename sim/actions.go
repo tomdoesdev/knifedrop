@@ -20,9 +20,11 @@ func (f *Fight) damage(target Rank, n int) {
 	f.tell(e.num, Event{Kind: EnemyHurt, Target: target, Amount: n})
 	if e.Health <= 0 {
 		f.kill(i)
-	} else {
-		f.wasHit(e.num)
+		return
 	}
+	who := e.num
+	f.strain(e, n)
+	f.wasHit(who)
 }
 
 // sweep hits whoever's in a rank, and in the ones on either side.

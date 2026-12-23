@@ -11,6 +11,7 @@ type use struct {
 	damage  int
 	sweeps  bool // the damage is to the ranks either side, too
 	push    bool
+	delay   bool
 	block   int
 	heal    int
 	recover int
@@ -40,6 +41,7 @@ func (u use) describe(c CardKind) string {
 	say(u.damage > 0, "%d damage%s", u.damage, where)
 	say(c.Reach, "ignores enemies in the way")
 	say(u.push, "push back %d ranks", pushRanks)
+	say(u.delay, "delays it a turn, but then it hits harder")
 	say(u.block > 0, "%d block", u.block)
 	say(u.heal > 0, "heal %d", u.heal)
 	say(u.recover > 0, "lower your exertion by %d", u.recover)
@@ -55,14 +57,7 @@ func (u use) describe(c CardKind) string {
 // happen does everything, in order.
 func (u use) happen(f *Fight, target Rank) {
 	getsAura := u.receivers(f, target) // found first, because pushing moves them
-	if u.sweeps {
-		f.sweep(target, u.damage)
-	} else if u.damage > 0 {
-		f.damage(target, u.damage)
-	}
-	if u.push {
-		f.push(target)
-	}
+	u.strike(f, target)
 	if u.block > 0 {
 		f.gainBlock(u.block)
 	}
@@ -76,6 +71,21 @@ func (u use) happen(f *Fight, target Rank) {
 	}
 	if u.script != nil {
 		u.script(f, target)
+	}
+}
+
+// strike does everything to whoever it's aimed at, except give them an aura.
+func (u use) strike(f *Fight, target Rank) {
+	if u.sweeps {
+		f.sweep(target, u.damage)
+	} else if u.damage > 0 {
+		f.damage(target, u.damage)
+	}
+	if u.delay {
+		f.delay(target) // after the damage, which might have broken it
+	}
+	if u.push {
+		f.push(target)
 	}
 }
 

@@ -20,9 +20,10 @@ const help = `The row of cards
   pick potion          add a card to the deck, or "pick none"
   If you have two the same, add its number, such as "put rope#12 3"
 
-Between levels
-  rest, eat ration     clear a Strain
-  down                 go down to the next level
+The map
+  go 3                 take the path to a stop, by its number on the map
+  open                 open a vault
+  rest, eat ration     clear a Strain, at a camp
   learn siphon slash   learn a technique in place of a card, or "refuse" them all.
                        You can do this any time before the next fight
 
@@ -35,7 +36,7 @@ Fighting
   ability, end
 
 Looking
-  look, deck, piles, help, quit
+  look, map, deck, piles, help, quit
 
 A line from a scenario works too, such as {"walk":true}.
 `
@@ -43,7 +44,7 @@ A line from a scenario works too, such as {"walk":true}.
 // plain are the commands that are just one word.
 var plain = map[string]headless.Line{
 	"rest": {Rest: true}, "refuse": {Refuse: true}, "end": {End: true},
-	"walk": {Walk: true}, "down": {GoDown: true}, "ability": {Ability: true},
+	"walk": {Walk: true}, "open": {Open: true}, "ability": {Ability: true},
 }
 
 // named are the ones that take a single name, which can be more than one word.
@@ -78,6 +79,8 @@ func read(text string) (headless.Line, error) {
 		return readLearn(rest)
 	case "put":
 		return readPut(rest)
+	case "go":
+		return readGo(rest)
 	case "play":
 		return readUse(headless.Line{Play: sim.CardID(rest[0])}, rest[1:])
 	case "belt":
@@ -98,6 +101,14 @@ func readLearn(words []string) (headless.Line, error) {
 		return headless.Line{}, errors.New("say what to learn, and which card it replaces, such as: learn siphon slash")
 	}
 	return headless.Line{Learn: sim.CardID(words[0]), Replace: sim.CardID(words[1])}, nil
+}
+
+func readGo(words []string) (headless.Line, error) {
+	to, err := strconv.Atoi(words[0])
+	if err != nil || len(words) != 1 || to < 1 {
+		return headless.Line{}, errors.New("say which stop on the map to go to, by its number, such as: go 3")
+	}
+	return headless.Line{Go: to}, nil
 }
 
 func readPut(words []string) (headless.Line, error) {
@@ -161,6 +172,8 @@ func verb(l headless.Line) []any {
 		return []any{"clear", l.Clear}
 	case l.Put != "":
 		return []any{"put", l.Put, l.In}
+	case l.Go != 0:
+		return []any{"go", l.Go}
 	case l.Back != "":
 		return []any{"back", l.Back}
 	case l.GiveUp != "":

@@ -1,5 +1,0 @@
-{"note":"Three fragments make a key. Using it leaves the rest of the level behind, but your own cards come back to your hand."}
-{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"health":50,"delve":{"id":"crown","row":["chasm","","","skeletons!"],"hand":["ogre"],"fragments":2,"deck":["map"]}}}
-{"walk":true,"expect":{"run":{"delve":{"hand":["ogre","key"]}}}}
-{"pick":"none"}
-{"note":"The key's for the next row."}

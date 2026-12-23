@@ -54,12 +54,12 @@ func post[Answer any](t *testing.T, s *server, method, path, body string, wantSt
 	return answer
 }
 
-// plod is the least you can do: end your turn, or press Enter.
+// plod is the least you can do: end your turn, press Enter, or take the first path.
 func plod(v view) string {
 	if !v.Between {
 		return `{"end":true}`
 	}
-	i := slices.IndexFunc(v.Choices, func(c choice) bool { return c.Key == "Enter" })
+	i := slices.IndexFunc(v.Choices, func(c choice) bool { return c.Key == "Enter" || c.Key == "1" })
 	if i < 0 {
 		return `{"pick":"none"}`
 	}
@@ -85,7 +85,7 @@ func checkRecording(t *testing.T, v view) {
 func checkSameStart(t *testing.T, first, again view) {
 	t.Helper()
 	sameHand := slices.EqualFunc(again.Row.Hand, first.Row.Hand, func(a, b player.RowCard) bool { return a.ID == b.ID })
-	if again.Seed != first.Seed || again.Row.Round != 1 || again.File == first.File || !sameHand {
+	if again.Seed != first.Seed || again.Row.Round != 0 || len(again.Row.Map.Stops) != len(first.Row.Map.Stops) || again.File == first.File || !sameHand {
 		t.Errorf("want the same run in a new file, got seed %d, %+v, %s", again.Seed, again.Row, again.File)
 	}
 }
@@ -174,7 +174,9 @@ func putACard(t *testing.T, dir string) (s *server, place int) {
 	if v := s.view(); v.Row == nil || v.Seed != 42 || v.CanContinue {
 		t.Fatalf("want a new run: %+v", v)
 	}
-	put := s.view().Row.Hand[0]
+	post[view](t, s, "POST", "/command", `{"go":1}`, http.StatusOK)
+	hand := s.view().Row.Hand
+	put := hand[slices.IndexFunc(hand, func(c player.RowCard) bool { return len(c.Fits) > 0 })]
 	post[view](t, s, "POST", "/command", fmt.Sprintf(`{"put":%q,"in":%d}`, fmt.Sprintf("%s#%d", put.ID, put.Num), put.Fits[0]), http.StatusOK)
 	return s, put.Fits[0] - 1
 }
@@ -298,7 +300,7 @@ func healthAt(v view, at sim.Rank) (int, bool) {
 
 func TestHits(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	inAFight(t, s, `{"seed":1,"deck":["brace"],"delve":{"id":"crown","row":["skeletons"],"belt":["fireball"]}}`)
+	inAFight(t, s, `{"seed":3,"deck":["brace"],"delve":{"id":"crown","row":["skeletons"],"belt":["fireball"]}}`)
 	w := httptest.NewRecorder()
 	s.handler().ServeHTTP(w, httptest.NewRequest("POST", "/command", strings.NewReader(`{"belt":"fireball"}`)))
 	v := s.view()
@@ -358,23 +360,40 @@ func checkPainted(t *testing.T, rooms []byte, id string) {
 	}
 }
 
-// So does everything that could be in the row, which is painted instead.
+// rowRooms is every card in the row that has a room of its own.
+func rowRooms() []string {
+	var ids []string
+	for _, k := range sim.DelveCards() {
+		if len(k.Enemies) == 0 && k.Kind != sim.Tool {
+			ids = append(ids, string(k.ID))
+		}
+	}
+	return ids
+}
+
+// placesToPaint is everywhere else: empty places, stops on the map, and dungeons.
+func placesToPaint() []string {
+	var ids []string
+	for _, g := range sim.Grounds() {
+		ids = append(ids, string(g.ID))
+	}
+	for _, s := range sim.Stops() {
+		ids = append(ids, string(s.ID))
+	}
+	for _, d := range sim.Delves() {
+		ids = append(ids, d.ID)
+	}
+	return ids
+}
+
+// So does everything that could be in the row or on the map, which is painted instead.
 func TestEveryRoomIsPainted(t *testing.T) {
 	b, err := os.ReadFile("../../assets/page/room.js")
 	if err != nil {
 		t.Fatal(err)
 	}
-	painted := func(id string) { checkPainted(t, b, id) }
-	for _, k := range sim.DelveCards() {
-		if len(k.Enemies) == 0 && k.Kind != sim.Tool {
-			painted(string(k.ID))
-		}
-	}
-	for _, g := range sim.Grounds() {
-		painted(string(g.ID))
-	}
-	for _, d := range sim.Delves() {
-		painted(d.ID)
+	for _, id := range append(rowRooms(), placesToPaint()...) {
+		checkPainted(t, b, id)
 	}
 }
 
@@ -390,7 +409,7 @@ func playLines(t *testing.T, s *server, lines ...headless.Line) {
 // Each key does one thing, and every button works.
 func TestKeysOnThePage(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	inAFight(t, s, `{"seed":1,"deck":["slash"],"added":["strain"],"baggage":["ration","ration"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"]}}`)
+	inAFight(t, s, `{"seed":1,"deck":["slash"],"added":["strain"],"baggage":["ration","ration"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"],"path":["camp","vault"]}}`)
 	playLines(t, s, headless.Line{Belt: "bomb", At: new(sim.Rank)}, headless.Line{Walk: true})
 	got := map[string]string{}
 	for _, c := range s.view().Choices {
@@ -399,7 +418,7 @@ func TestKeysOnThePage(t *testing.T) {
 			t.Errorf("%s doesn't work: %v", c.Name, err)
 		}
 	}
-	if want := map[string]string{"Go down to level 2": "Enter", "Rest": "r", "Rest, and eat a Ration": "f"}; !maps.Equal(got, want) {
+	if want := map[string]string{"Vault, 1 round": "1", "Rest": "r", "Rest, and eat a Ration": "f"}; !maps.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }

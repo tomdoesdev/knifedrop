@@ -206,7 +206,7 @@ func likely(r *sim.Run, choose *rand.Rand) sim.Command {
 	if !r.Between() && choose.IntN(2) == 0 {
 		c = attackIfYouCan(r.Fight, legal, c) // or nobody would ever win
 	}
-	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn || c.Kind == sim.GoDown }); i >= 0 && choose.IntN(4) == 0 {
+	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn || c.Kind == sim.TakePath }); i >= 0 && choose.IntN(4) == 0 {
 		c = legal[i]
 	}
 	return c

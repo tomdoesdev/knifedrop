@@ -1,7 +1,7 @@
 // This page only draws what the server sends. It works out no rules.
 import { el, button } from './el.js'
 import { sprite, itemSprite, isDrawn } from './sprites.js'
-import { showRow, setOut, walk, journey } from './row.js'
+import { showRow, setOut, walk, journey, toggleMap } from './row.js'
 import { room, litSides } from './room.js'
 
 const $ = id => document.getElementById(id)
@@ -138,8 +138,8 @@ function draw() {
     backdrop = ''
     showRow($('row'), game.row, {
       send, error: error && message()[0], who: game.adventurer.id, news: news(), changes, stop,
-      choices: game.ending ? [] : strolling && canStroll() ? [button('', () => stop(), el('span', '', 'Stop here'), el('small', '', 'Enter hurries you along. Any other key stops you'))]
-        : [...learning(), ...game.choices.map(c => choice(canStroll() && c.line.walk ? { ...c, note: 'Until something needs you' } : c))],
+      choices: game.ending ? [] : strolling && canStroll() ? [{ button: button('', () => stop(), el('span', '', 'Stop here'), el('small', '', 'Enter hurries you along. Any other key stops you')) }]
+        : [...learning().map(b => ({ button: b })), ...game.choices.map(c => ({ ...c, button: choice(canStroll() && c.line.walk ? { ...c, note: 'Until something needs you' } : c) }))],
     })
   } else drawFight()
   drawSide()
@@ -156,6 +156,9 @@ function drawTop() {
   const loses = game.between ? 0 : game.loses
   $('health').querySelector('b').style.width = `${Math.max(0, game.health / game.toughness) * 100}%`
   meter('health', (game.health - loses) / game.toughness, `Health ${game.health}/${game.maxHealth}` + (game.strains ? `, Strain ${game.strains}/${game.exhaustedAt}` : ''))
+  $('block').hidden = game.between || game.over
+  $('block').textContent = `Block ${game.block}`
+  $('block').className = game.block ? 'block' : 'dim'
   $('health').classList.toggle('low', game.health * 3 < game.maxHealth)
   $('health').title = [
     loses && (game.dies ? "You'll die if you end your turn now." : `You'll lose ${loses} health if you end your turn now.`),
@@ -200,7 +203,7 @@ function message() {
 function drawFight() {
   drawRanks()
   $('fighter').replaceChildren(...(game.dies ? [skull()] : []), picture(game.adventurer.id), el('div', '',
-    el('div', 'block', game.block ? `Block ${game.block}` : ''),
+    ...drawComing(),
     el('div', game.quick || game.freeBelt ? '' : 'dim', game.freeBelt ? 'Your belt is free this turn' : game.quick ? 'Quick action ready' : 'Quick action used'),
     ...Object.entries(game.applied).map(([slot, name]) => el('div', 'aura', `${name} on your ${slot}`)),
     ...(game.warning ? [el('div', 'bad', game.warning)] : [])))
@@ -223,6 +226,28 @@ function drawFight() {
     s.title = cards.join(', ') || 'empty'
     return s
   }))
+}
+
+// How hard everyone will hit on each of the next few turns, starting with this one.
+// Your block is already off this turn's, which goes blue to show it.
+function drawComing() {
+  if (!game.coming.length) return []
+  const turns = el('div', 'coming', ...game.coming.map((n, i) => el('span', i === 0 && game.block ? 'block' : n ? 'bad' : 'dim', String(n))))
+  turns.title = "How hard they'll all hit on each of the next few turns, starting with this one. It doesn't count what they haven't started yet."
+    + (game.block ? `\nYour ${game.block} block is already taken off this turn's.` : '')
+  return [el('div', 'dim', 'Coming hits'), turns]
+}
+
+// How long until an enemy does something slow, and how much damage would break it.
+function drawClock({ lands, breaks, delays }) {
+  if (!breaks && lands < 2) return []
+  const clock = el('span', lands === 1 ? 'clock now' : 'clock', ...Array.from({ length: lands }, () => el('i')), breaks ? `breaks at ${breaks}` : '')
+  clock.title = [
+    lands === 1 ? 'Lands when you end your turn.' : `Lands in ${lands} turns, counting this one.`,
+    breaks && `${breaks} more damage from hits breaks it, and they lose it.`,
+    delays && `You've delayed it ${delays === 1 ? 'once' : `${delays} times`}, so it hits harder.`,
+  ].filter(Boolean).join('\n')
+  return [clock]
 }
 
 // Everyone you're fighting stands in a line, with the front on the left, in the room
@@ -253,12 +278,12 @@ function drawRank(at, front) {
   const life = el('div', 'life', el('i'))
   life.firstChild.style.width = `${enemy.health / enemy.maxHealth * 100}%`
   b.append(picture(isDrawn(enemy.id) ? enemy.id : 'skeleton'), life,
-    el('span', 'who', `${enemy.name} `, el('span', 'good', `${enemy.health}/${enemy.maxHealth}`)), el('span', 'plan', enemy.plan))
+    el('span', 'who', `${enemy.name} `, el('span', 'good', `${enemy.health}/${enemy.maxHealth}`)), el('span', 'plan', enemy.plan), ...drawClock(enemy))
   if (enemy.auras.length) b.append(el('span', 'aura', enemy.auras.map(auraName).join(', ')))
   b.title = enemy.auras.map(a => `${a.name}: ${a.text}`).join('\n')
   if (!target) return b
   b.classList.add('target')
-  b.append(el('span', target.overexerts ? 'forecast bad' : 'forecast', target.dies ? 'kills' : target.loses ? `-${target.loses}` : 'aim'))
+  b.append(el('span', target.overexerts ? 'forecast bad' : 'forecast', target.dies ? 'kills' : target.breaks ? 'breaks it' : target.loses ? `-${target.loses}` : 'aim'))
   if (target.overexerts) b.classList.add('costly')
   if (current().targets[aim]?.at === at) b.classList.add('aimed')
   b.onmouseenter = b.onfocus = () => drawExertion({ ...current(), ...target })
@@ -418,7 +443,7 @@ function fill(id, rows) {
 const learning = () => game.offer.length && !game.ending ? [button('main', () => openLearn(), el('span', '', 'Learn a technique'), el('kbd', '', 'T'), el('small', '', 'Choose one of these before your next fight'))] : []
 
 function choice(c) {
-  return button('', () => go(c.line), el('span', '', c.name), c.key ? el('kbd', '', c.key.toUpperCase()) : '', el('small', '', c.note))
+  return button('', () => go(c.line), el('span', '', c.name), c.key ? el('kbd', '', c.key.toUpperCase()) : '', c.line.go ? '' : el('small', '', c.note)) // the map says what each stop is for
 }
 
 function drawSide() {
@@ -466,6 +491,7 @@ document.addEventListener('keydown', e => {
 function rowKey(key) {
   const c = game.choices.find(c => c.key === key)
   if (c) return go(c.line), true
+  if (key === 'm') return toggleMap(), draw(), true
   if (key === 't' && game.offer.length && !game.ending) return openLearn(), true
   return false
 }

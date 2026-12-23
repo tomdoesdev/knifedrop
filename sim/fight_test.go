@@ -244,14 +244,13 @@ func checkNextBar(t *testing.T, seed uint64, f *Fight, c Command) (turns, cards 
 }
 
 // nextBarAfter is what you'd be shown, and whether that's for a card it can be
-// sure of. It can't know what Focus will draw, or who a killing blow leaves
-// standing.
+// sure of. It can't know who a killing blow leaves standing.
 func (f *Fight) nextBarAfter(c Command) (bar int, played bool) {
 	if c.Kind != PlayCard {
 		return f.NextBar(), false
 	}
 	card := f.Hand[c.Index]
-	played = !card.Kind().Item() && card.ID != "focus" && !f.WouldOverexert(card, c.Target)
+	played = !card.Kind().Item() && !f.WouldOverexert(card, c.Target)
 	return f.NextBarAfter(card, c.Target), played
 }
 

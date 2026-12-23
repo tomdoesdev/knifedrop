@@ -1,5 +1,5 @@
 {"note":"Beating the Keeper wins the run."}
-{"run":{"seed":1,"threat":90,"deck":["crush","crush","crush","crush","crush","crush","crush","crush","crush","crush"],"delve":{"id":"crown","level":3,"row":["door:3"],"belt":["bomb","bomb","bomb"]}}}
+{"run":{"seed":1,"threat":90,"deck":["crush","crush","crush","crush","crush","crush","crush","crush","crush","crush"],"delve":{"id":"crown","level":2,"row":["door:3"],"belt":["bomb","bomb","bomb"]}}}
 {"walk":true,"expect":{"run":{"delve":{"keeper":true}}}}
 {"walk":true,"expect":{"enemies":[{"at":"r1","id":"bone_king","health":60}]}}
 {"belt":"bomb"}

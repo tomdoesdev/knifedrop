@@ -1,0 +1,3 @@
+{"note":"There's one less fixed card in each row on the way to a camp, which is none on the first level."}
+{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","path":["camp:2"],"deck":["map","map","map","map","map","map","map"]}}}
+{"walk":true,"expect":{"run":{"delve":{"left":1,"row":["","","","","","",""]}}}}

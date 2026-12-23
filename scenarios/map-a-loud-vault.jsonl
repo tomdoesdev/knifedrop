@@ -1,0 +1,4 @@
+{"note":"Opening a vault can fill your threat, and bring the Keeper. What was in it is still yours."}
+{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"threat":95,"delve":{"id":"crown","path":["vault"]}}}
+{"walk":true}
+{"open":true,"expect":{"said":["The Keeper is here"],"run":{"threat":100,"delve":{"gold":40,"keeper":true,"phase":"place"}}}}

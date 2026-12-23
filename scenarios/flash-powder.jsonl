@@ -1,4 +1,4 @@
-{"note": "A blinded enemy loses its next action for good, so an Ogre never makes the hit it was winding up for."}
-{"setup": {"seed": 1, "belt": ["flash_powder"], "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1", "step": 2}]}}
+{"note": "A blinded enemy's clock stops for a turn. The hit it was winding up for still comes, but no harder."}
+{"setup": {"seed": 1, "belt": ["flash_powder"], "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1", "step": 1, "in": 1}]}}
 {"belt": "flash_powder", "expect": {"enemies": [{"at": "r1", "damage": 0, "plan": "loses its turn"}]}}
-{"end": true, "expect": {"health": 50, "enemies": [{"at": "r1", "plan": "raises its club"}]}}
+{"end": true, "expect": {"health": 50, "enemies": [{"at": "r1", "damage": 24}]}}

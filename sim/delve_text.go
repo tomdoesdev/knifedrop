@@ -14,15 +14,19 @@ func (c *DelveCard) Text() string {
 	s.using(c)
 	s.neighbours(c.Kind())
 	s.leaving(c.Kind())
-	for i, part := range s {
-		s[i] = strings.ToUpper(part[:1]) + part[1:]
-	}
-	return strings.Join(s, ". ")
+	return s.text()
 }
 
 // sentences is a card's text, as it's being written. The order they're added in
 // is the order the player reads them.
 type sentences []string
+
+func (s sentences) text() string {
+	for i, part := range s {
+		s[i] = strings.ToUpper(part[:1]) + part[1:]
+	}
+	return strings.Join(s, ". ")
+}
 
 func (s *sentences) say(applies bool, format string, args ...any) {
 	if applies {
@@ -119,7 +123,6 @@ func (s *sentences) leaving(k DelveCardKind) {
 	if k.Becomes != "" {
 		s.say(true, "leaves %s", article(k.Becomes.Kind().Name))
 	}
-	s.say(k.Kind == KeyCard, "leave the level. Cards after it come with you, apart from fixed ones")
 	s.say(k.Kind == Tool && k.Lost, "lost once it's used")
 }
 
@@ -160,4 +163,36 @@ func (g GroundKind) Text(level int) string {
 		return fmt.Sprintf("heal %d", g.Heals.At(level))
 	}
 	return fmt.Sprintf("%d gold", g.Gold.At(level))
+}
+
+// Text is what a stop on the map is for, on a level of the dungeon.
+func (k StopKind) Text(level int) string {
+	var s sentences
+	s.say(k.Rest, "rest, or press on and make your next path a round shorter")
+	s.say(k.Down, "the way down")
+	if k.Guard != "" {
+		s.say(true, "a level %d %s guards it", guardLevel(level), k.Guard.Kind().Name)
+	}
+	if found := k.found(level); found != "" {
+		s.say(!k.opens(), "you find %s", found)
+		s.say(k.opens(), "open it for %s, but +%d threat", found, k.Threat.At(level))
+	}
+	return s.text()
+}
+
+// found is what's in it.
+func (k StopKind) found(level int) string {
+	var parts sentences
+	parts.number("%d gold", k.Gold.At(level))
+	parts.number("%d items", k.Items.At(level))
+	return strings.Join(parts, " and ")
+}
+
+// Way is what it does to the rows that lead there.
+func (k StopKind) Way() string {
+	var s sentences
+	s.say(k.Quiet, "one less fixed card in each row")
+	s.number("%d%% more boons", k.Boons)
+	s.number("%d%% more banes", k.Banes)
+	return s.text()
 }

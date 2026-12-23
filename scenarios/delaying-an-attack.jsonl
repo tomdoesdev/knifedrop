@@ -1,0 +1,7 @@
+{"note":"A delay gives you another turn, but the attack hits half as hard again when it comes. Doing it twice adds as much again. The next one is back to normal."}
+{"setup":{"seed":1,"hand":["feint","feint"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":1}]}}
+{"play":"feint","expect":{"said":["delay the Ogre by a turn, but now it'll hit for 36"],"loses":0,"enemies":[{"at":"r1","damage":0,"in":2,"hits":36}]}}
+{"play":"feint","expect":{"enemies":[{"at":"r1","in":3,"hits":48}]}}
+{"end":true}
+{"end":true}
+{"end":true,"expect":{"health":2,"enemies":[{"at":"r1","in":3,"hits":24}]}}

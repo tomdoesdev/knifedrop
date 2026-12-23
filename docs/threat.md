@@ -45,9 +45,22 @@
 
 - **It pushes you to face things.** Clearing an obstacle also stops it adding threat.
 - **It stops you hoarding good cards.** Growing one is an investment you pay for every round.
-- **Deeper levels get tenser by themselves.** Fixed cards take up places, so you're forced to hold more.
+- **The dungeon gets tenser the further you go.** Fixed cards take up places, so you're forced to hold more.
 
 **The choice:** is this card worth what it costs to keep?
+
+### Threat on the map [Idea]
+
+**[The map](dungeon.md#the-map-direction) gives threat more to do.** Right now it's easy to forget until it's high.
+
+- **It's what makes you face things.** You no longer have to beat anything to go down, so the price of holding cards is what stops you from walking past them.
+- **It's a price you can put on a path.** A dangerous or greedy way can raise threat, and you see how much before you choose.
+- **It changes what's ahead.** When threat crosses a level, places you haven't reached get nastier, and you watch it happen.
+- **The Keeper could be on the map too.** Each threat level brings him a step closer, and when it's full, he's caught you. So you'd see him coming, instead of watching a number go up.
+
+**The choice:** is that place worth being noticed for?
+
+*In the prototype, [the map](combat-prototype.md#the-map) only has the first two. Opening a vault adds threat, and the map says how much.*
 
 ### Sacrifices [Direction]
 
@@ -137,6 +150,8 @@ Threat never brings the Keeper early, so he always waits at the end of the last 
 
 ## Open questions [Open]
 
-1. **Can you feel threat rising?** Crossing a level adds nasty cards, and the prototype also makes banes more likely and everyone hit harder. *Is that enough, or does it need something you can't miss?*
+1. **Can you feel threat rising?** Crossing a level adds nasty cards, and the prototype also makes banes more likely and everyone hit harder. *It isn't enough so far. Suggestion: make it change [the map](#threat-on-the-map-idea), where you can't miss it.*
 2. **Can you turn on any affix from the start, or do you unlock them?** *Suggestion: unlock more each time you beat a Keeper, so a new player isn't choosing from a long list.*
-3. **What does beating every Keeper lead to?** Is there an ending, or only harder affixes?
+3. **Should each round on a path add a little threat by itself?** We took out a flat amount each round, because it seemed to come from nowhere. On the map, you'd see it before you chose the path. *Suggestion: not at first. Holding cards already makes a long path cost more, so see if that's enough.*
+4. **How fast should threat climb, now that [levels are longer](dungeon.md#how-long-a-run-takes-direction)?** You hold cards for more rounds, so it could fill too early. *Suggestion: work it out by playing the prototype's map. A careful player should just about reach the stairs on the last level before he comes.*
+5. **What does beating every Keeper lead to?** Is there an ending, or only harder affixes?

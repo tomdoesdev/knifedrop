@@ -23,9 +23,7 @@ type Row struct {
 	Deck     int        `json:"deck"`  // how many are left
 	Keeper   bool       `json:"keeper"`
 	Waiting  int        `json:"waiting"` // monsters in your hand that would join the Keeper
-	Pieces   int        `json:"pieces"`  // of the key
-	ForKey   int        `json:"forKey"`  // how many pieces make one
-	HasKey   bool       `json:"hasKey"`
+	Map      Map        `json:"map"`
 	Gold     int        `json:"gold"`
 	Seen     int        `json:"seen"`   // threat levels you've reached
 	NextAt   int        `json:"nextAt"` // the threat that reaches the next
@@ -36,6 +34,24 @@ type Row struct {
 	Collars  int        `json:"collars"`
 	Ahead    Ahead      `json:"ahead"`
 	Choosing bool       `json:"choosing"`
+}
+
+// Map is this level's. You can see all of it from the start.
+type Map struct {
+	Stops   []Stop `json:"stops"`
+	From    int    `json:"from"`    // the last stop you reached
+	To      int    `json:"to"`      // the one you're on your way to, or 0
+	Left    int    `json:"left"`    // rounds until you get there, with this one
+	Shorter bool   `json:"shorter"` // the next path is, because you haven't rested here
+}
+
+type Stop struct {
+	ID     sim.StopID `json:"id"`
+	Name   string     `json:"name"`
+	Column int        `json:"column"`
+	Text   string     `json:"text"` // what it's for
+	Way    string     `json:"way"`  // what it does to the rows that lead there
+	Paths  []sim.Path `json:"paths"`
 }
 
 // Spot is one place in the row.
@@ -104,7 +120,7 @@ func rowOf(r *sim.Run) *Row {
 	v := &Row{
 		ID: plan.ID, Name: plan.Name, Level: d.Level, Levels: len(plan.Levels), Round: d.Round, Phase: d.Phase, At: d.At + 1,
 		Hand: list(d.Hand, card), Offer: list(d.Offer, card), Belt: list(d.Belt, func(c *sim.DelveCard) *RowCard { return maybe(r, c) }),
-		Deck: len(d.Deck), Keeper: d.Door, Pieces: d.Fragments, ForKey: sim.KeyPieces, HasKey: d.HasKey, Gold: d.Gold, Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel,
+		Deck: len(d.Deck), Keeper: d.Door, Map: mapOf(d), Gold: d.Gold, Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel,
 		Holding: d.Holding(), Bane: bane, Boon: boon, Fed: d.Fed, Collars: d.Collars,
 		Choosing: d.Phase == sim.Choosing,
 		Ahead: Ahead{Health: a.Health, Threat: a.Threat, Strain: a.Strain, Gold: a.Gold, Items: a.Items, Keeper: a.Keeper, Dies: a.Dies,
@@ -117,6 +133,27 @@ func rowOf(r *sim.Run) *Row {
 	}
 	for i := range d.Row {
 		v.Places = append(v.Places, spotOf(r, i, a.Links[i]))
+	}
+	return v
+}
+
+func mapOf(d *sim.Delve) Map {
+	m := Map{From: d.From, To: d.To, Left: d.Left, Shorter: d.Here().Rest && !d.Used && d.Phase == sim.Routing}
+	for _, s := range d.Stops {
+		m.Stops = append(m.Stops, stopOf(d, s))
+	}
+	here := m.Stops[d.From].Paths
+	for i, p := range here {
+		here[i].Rounds = d.Rounds(p)
+	}
+	return m
+}
+
+func stopOf(d *sim.Delve, s sim.Stop) Stop {
+	k := s.Kind()
+	v := Stop{ID: s.ID, Name: k.Name, Column: s.Column, Text: k.Text(d.Level), Way: k.Way(), Paths: append([]sim.Path{}, s.Paths...)}
+	if k.Down && d.LastLevel() {
+		v.Text = "The Keeper is waiting"
 	}
 	return v
 }
@@ -158,8 +195,10 @@ func rowCard(r *sim.Run, c *sim.DelveCard) RowCard {
 func delveChoice(r *sim.Run, c sim.Command) (name, note string) {
 	d := r.Delve
 	switch {
-	case c.Kind == sim.GoDown:
-		name, note = fmt.Sprintf("Go down to level %d", d.Level+1), "The cards in your hand come too"
+	case c.Kind == sim.TakePath:
+		return pathChoice(mapOf(d), c.Num)
+	case c.Kind == sim.OpenUp:
+		return "Open the " + d.Here().Name, d.Here().Text(d.Level)
 	case d.Phase == sim.Placing:
 		name, note = "Walk the row", "You can't change it after this, apart from using your belt"
 	default:
@@ -169,4 +208,27 @@ func delveChoice(r *sim.Run, c sim.Command) (name, note string) {
 		note += ". Once you're in another fight, it's too late to learn anything from the last one"
 	}
 	return name, note
+}
+
+// pathChoice is one way you could go, how long it takes, and why you might.
+func pathChoice(m Map, to int) (name, note string) {
+	stop := m.Stops[to]
+	for _, p := range m.Stops[m.From].Paths {
+		if p.To == to {
+			name = fmt.Sprintf("%s, %s", stop.Name, Rounds(p.Rounds))
+		}
+	}
+	note = stop.Text
+	if stop.Way != "" {
+		note += ". On the way: " + stop.Way
+	}
+	return name, note
+}
+
+// Rounds is how long a path is, in words.
+func Rounds(n int) string {
+	if n == 1 {
+		return "1 round"
+	}
+	return fmt.Sprintf("%d rounds", n)
 }

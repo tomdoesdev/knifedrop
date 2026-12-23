@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -97,6 +98,16 @@ func (in *interpreter) readGround(d *definition) GroundKind {
 	return g
 }
 
+func readStop(d *definition) StopKind {
+	k := StopKind{ID: StopID(d.id), Name: d.text("name"), Rest: d.flag("rest"), Down: d.flag("down"), Guard: DelveCardID(d.text("guard")),
+		Threat: d.levels("threat"), Gold: d.levels("gold"), Items: d.levels("items"),
+		Quiet: d.flag("quiet"), Banes: d.number("banes", 1), Boons: d.number("boons", 1)}
+	if k.opens() && k.found(1) == "" {
+		d.fail("threat is for opening it, so there has to be something in it")
+	}
+	return k
+}
+
 func (in *interpreter) readPair(d *definition) Pair {
 	d.need("cards", "on", "aura")
 	a, _ := in.auraNamed(d, "aura", false)
@@ -139,10 +150,30 @@ func (in *interpreter) checkDelves() error {
 	if len(in.delves) == 0 {
 		return nil
 	}
-	if err := in.haveDelveCards(keyCard); err != nil {
-		return in.wrong("delve_card", string(keyCard), ": %v", err)
+	return in.checkStops()
+}
+
+// checkStops makes sure there's enough to draw a map with.
+func (in *interpreter) checkStops() error {
+	down, rest := 0, 0
+	for id, k := range in.stops {
+		if err := in.haveDelveCards(k.Guard); err != nil {
+			return in.wrong("delve_stop", string(id), ": %v", err)
+		}
+		down += oneIf(k.Down)
+		rest += oneIf(k.Rest)
+	}
+	if down != 1 || rest == 0 || len(in.stops) < 3 {
+		return errors.New("a map needs one delve_stop that goes down, and at least two others, with somewhere to rest")
 	}
 	return nil
+}
+
+func oneIf(yes bool) int {
+	if yes {
+		return 1
+	}
+	return 0
 }
 
 func (c content) checkDelveCard(k DelveCardKind) error {

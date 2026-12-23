@@ -10,9 +10,9 @@ card { id = "hunker", name = "Hunker", cost = 3, block = 11 }
 
 gear {
   id = "duellists_ring", name = "Duellist's ring", slot = "charm",
-  cards = { "focus", "lunge" },
+  cards = { "feint", "lunge" },
 }
-card { id = "focus", name = "Focus", cost = 1, draw = 1 }
+card { id = "feint", name = "Feint", cost = 1, delay = true }
 card { id = "lunge", name = "Lunge", cost = 2, damage = 5, long_reach = true }
 
 -- Eating a ration while you rest puts these in your deck. Each works once.

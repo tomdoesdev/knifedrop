@@ -310,7 +310,7 @@ type Ahead struct {
 // Ahead finds out by walking a copy of the row, and winning every fight. So it
 // can't disagree with what really happens.
 func (r *Run) Ahead() Ahead {
-	if !r.Between() || r.Delve.Phase == Resting {
+	if !r.Between() || r.Delve.Phase == Routing {
 		return Ahead{}
 	}
 	v := newDelver(r.Person.clone(), r.Delve.clone(), r.seed)
@@ -344,9 +344,9 @@ func (v *delver) walkAhead() (a Ahead, links []Link) {
 	atDoor := d.Door
 	for v.outcome == Ongoing && d.Door == atDoor {
 		i := d.next()
-		if i == Places || d.unlocks(i) {
-			links = append(links, treasureLinks(d.Row[:i])...)
-			v.gather(d.Row[:i])
+		if i == Places {
+			links = append(links, treasureLinks(d.Row)...)
+			v.gather(d.Row)
 			break
 		}
 		links = append(links, waterLinks(d.Row, i)...)
@@ -359,12 +359,6 @@ func (v *delver) walkAhead() (a Ahead, links []Link) {
 	}
 	a.Keeper, a.Dies = d.Door != atDoor, v.outcome == Lost
 	return a, links
-}
-
-// unlocks is whether a place has the key in it, which ends the round there.
-func (d *Delve) unlocks(i int) bool {
-	c := d.Row[i]
-	return c != nil && !c.Given && c.Kind().Kind == KeyCard
 }
 
 func treasureLinks(row []*DelveCard) []Link {

@@ -1,0 +1,4 @@
+{"note":"An enemy that has to be at the front can't wind up from further back. Its clock stops until it has stepped up, but nothing else changes."}
+{"setup":{"seed":1,"hand":[],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"rat","at":"r1"},{"id":"rat","at":"r2"},{"id":"ogre","at":"r3","step":1,"in":2}]}}
+{"end":true,"expect":{"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3","hits":24,"in":3,"plan":"moves to the front, then raises its club: hits for 24 in 2 turns"}]}}
+{"end":true,"expect":{"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3","in":3}]}}

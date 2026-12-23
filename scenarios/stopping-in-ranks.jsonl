@@ -1,4 +1,4 @@
 {"note":"An enemy that spends its turn stepping up doesn't hit you, so it isn't counted in what you'd lose."}
-{"setup":{"seed":1,"hand":["slash"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"at":"r1","id":"skeleton","step":1,"health":6},{"at":"r2","id":"skeleton","step":1},{"at":"r3","id":"skeleton","step":1}]},"expect":{"loses":16}}
-{"play":"slash","at":"r1","expect":{"loses":8}}
-{"end":true,"expect":{"health":42,"loses":16}}
+{"setup":{"seed":1,"hand":["slash"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"at":"r1","id":"rat"},{"at":"r2","id":"rat"},{"at":"r3","id":"rat"}]},"expect":{"loses":6}}
+{"play":"slash","at":"r1","expect":{"loses":3}}
+{"end":true,"expect":{"health":47,"loses":6}}

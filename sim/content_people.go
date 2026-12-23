@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -89,6 +90,7 @@ func (k enemyKind) chosen(id EnemyID, answer lua.LValue) int {
 // readMove reads one step of an enemy's plan.
 func (in *interpreter) readMove(step *definition) Move {
 	m := Move{name: step.text("name"), Damage: step.number("damage", 1), Prepares: step.text("prepare"), Front: step.flag("front"),
+		Turns: step.number("turns", 2), Breaks: step.number("breaks", 1), WindsUp: step.text("winds_up"),
 		Card: CardID(step.text("card")), Retreat: step.flag("retreat"), stacks: max(1, step.number("stacks", 1)), text: step.text("text")}
 	if a, ok := in.auraNamed(step, "aura", m.Damage > 0); ok {
 		m.aura = a.ID
@@ -107,7 +109,20 @@ func (in *interpreter) readMove(step *definition) Move {
 	case m.Damage == 0 && (m.Card != "" || m.Retreat):
 		step.fail("card and retreat need damage")
 	}
+	checkClock(step, m)
 	return m
+}
+
+// checkClock makes sure you can see what a slow move is, and break it.
+func checkClock(step *definition, m Move) {
+	switch {
+	case m.Turns > MostTurns:
+		step.fail("turns can't be more than %d", MostTurns)
+	case m.Turns > 0:
+		step.need("breaks", "winds_up")
+	case m.Breaks > 0 || m.WindsUp != "":
+		step.fail("breaks and winds_up are for something slow, so they need turns")
+	}
 }
 
 func (in *interpreter) checkAdventurers() error {
@@ -134,10 +149,21 @@ func (c content) checkAdventurer(a Adventurer) error {
 func (in *interpreter) checkEnemies() error {
 	for _, id := range slices.Sorted(maps.Keys(in.enemies)) {
 		for i, m := range in.enemies[id].plan {
-			if m.Card != "" && !in.cards[m.Card].Negative() {
-				return in.wrong("enemy", string(id), ", step %d: there's no negative card called %q", i+1, m.Card)
+			if err := in.checkMove(m, in.enemies[id].health); err != nil {
+				return in.wrong("enemy", string(id), ", step %d: %v", i+1, err)
 			}
 		}
+	}
+	return nil
+}
+
+// checkMove makes sure a move adds a real card, and could be broken in time.
+func (in *interpreter) checkMove(m Move, health int) error {
+	if m.Card != "" && !in.cards[m.Card].Negative() {
+		return fmt.Errorf("there's no negative card called %q", m.Card)
+	}
+	if m.Breaks >= health {
+		return errors.New("it would be dead before you broke it")
 	}
 	return nil
 }

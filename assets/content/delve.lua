@@ -84,7 +84,6 @@ delve_card { id = "hoard", name = "Ogre's Hoard", kind = "treasure", gold = { 30
 delve_card { id = "collar", name = "Keeper's Collar", kind = "treasure", collars = { 1, 1, 2 } }
 
 delve_card { id = "vault", name = "Open Vault", kind = "room", conducts = true, raises = 1 }
-delve_card { id = "key", name = "Key", kind = "key" }
 
 -- Things that take a place in the row.
 
@@ -125,9 +124,18 @@ delve_ground { id = "wire", name = "Tripwire", kind = "bane", threat = { 4, 6, 8
 delve_ground { id = "shrine", name = "Shrine", kind = "boon", heals = { 6, 9, 12 } }
 delve_ground { id = "alcove", name = "Hidden Alcove", kind = "boon", gold = { 15, 25, 40 } }
 
+-- Where the paths on a level's map lead. "threat" is for opening it, so without
+-- any, what's there is yours when you arrive. "guard" waits at the end of the last
+-- row. "quiet", "banes", and "boons" are for every row on the way.
+
+delve_stop { id = "camp", name = "Camp", rest = true, quiet = true }
+delve_stop { id = "vault", name = "Vault", threat = { 10, 14, 18 }, gold = { 40, 70, 100 }, items = { 2, 3, 3 }, boons = 20 }
+delve_stop { id = "crypt", name = "Crypt", guard = "ogre", gold = { 40, 70, 100 }, items = { 2, 3, 3 }, banes = 20 }
+delve_stop { id = "stairs", name = "Stairs", down = true }
+
 -- The dungeons. Each level lists what's in its deck, what can be fixed in the
--- row, and how many are. "pack" is what you bring, apart from your belt, which is
--- in adventurers.lua.
+-- row, and how many are. There's one more in the second half of its map. "pack" is
+-- what you bring, apart from your belt, which is in adventurers.lua.
 
 local pack = { "kit", "kit", "map", "map", "prayer", "potion", "potion", "rope", "rope", "picks", "sword", "lure", "cache", "cloak", "holy", "flash_powder", "oil", "bomb" }
 local finds = { "potion", "potion", "knife", "bomb", "oil", "bandage", "flash_powder", "waterskin", "water_flask", "fused_bomb", "healing_flask", "fireball" }
@@ -139,8 +147,6 @@ delve {
     { fixed = 1, fixtures = { "rats", "skeletons", "chasm", "door", "skeletons" },
       deck = { "rats", "rats", "rats", "skeletons", "skeletons", "skeletons", "skeletons", "chasm", "door", "chest", "prayer", "flood" } },
     { fixed = 2, fixtures = { "rats", "skeletons", "chasm", "door", "skeletons", "ogre" },
-      deck = { "rats", "rats", "ogre", "skeletons", "skeletons", "skeletons", "skeletons", "chasm", "door", "chest", "prayer", "scorched" } },
-    { fixed = 3, fixtures = { "rats", "skeletons", "chasm", "door", "skeletons", "ogre" },
       deck = { "rats", "ogre", "ogre", "skeletons", "skeletons", "skeletons", "skeletons", "chasm", "door", "chest", "prayer", "flood" } },
   },
 }
@@ -151,8 +157,6 @@ delve {
     { fixed = 1, fixtures = { "rats", "skeletons", "chasm", "door", "flood" },
       deck = { "rats", "rats", "rats", "skeletons", "skeletons", "flood", "flood", "chasm", "door", "chest", "prayer", "scorched" } },
     { fixed = 2, fixtures = { "rats", "skeletons", "chasm", "door", "flood", "ogre" },
-      deck = { "rats", "rats", "ogre", "skeletons", "skeletons", "flood", "flood", "chasm", "door", "chest", "prayer", "skeletons" } },
-    { fixed = 3, fixtures = { "rats", "skeletons", "chasm", "door", "flood", "ogre" },
       deck = { "rats", "ogre", "ogre", "skeletons", "skeletons", "flood", "flood", "chasm", "door", "chest", "prayer", "scorched" } },
   },
 }
@@ -163,8 +167,6 @@ delve {
     { fixed = 1, fixtures = { "rats", "skeletons", "chasm", "door", "scorched" },
       deck = { "rats", "rats", "rats", "skeletons", "skeletons", "scorched", "scorched", "chasm", "door", "chest", "prayer", "flood" } },
     { fixed = 2, fixtures = { "rats", "skeletons", "chasm", "door", "scorched", "ogre" },
-      deck = { "rats", "rats", "ogre", "skeletons", "skeletons", "scorched", "scorched", "chasm", "door", "chest", "prayer", "skeletons" } },
-    { fixed = 3, fixtures = { "rats", "skeletons", "chasm", "door", "scorched", "ogre" },
       deck = { "rats", "ogre", "ogre", "skeletons", "skeletons", "scorched", "scorched", "chasm", "door", "chest", "prayer", "flood" } },
   },
 }

@@ -24,7 +24,7 @@ How to write them is in [Content in Lua](content.md#auras).
 ## How they work
 
 - **Who:** you, or one enemy.
-- **Every source is kept separately.** If your shield and a thrown knife both knock someone off balance, that's two grants.
+- **Every source is kept separately.** If two different cards both knock someone off balance, that's two grants.
 - **What you see is the total, up to the aura's limit.** Two grants of an aura with a limit of 1 show as 1.
 - **Using one up can leave another.** With two sources of Off balance, the first hit uses one, and the enemy is still off balance for the second.
 - **The same source again** adds to its own grant, up to the limit, and starts its time again.
@@ -74,6 +74,8 @@ These are the **hooks**. An effect or an aura can use any of them.
 
 **The page shows exactly how hard a card would hit before you play it,** by trying it on a copy of the fight. This matters most for the card that fills the bar, because it happens twice. The first hit might use up an aura the second was counting on. Damage that comes later, such as burning, isn't in the number.
 
+**The same copy shows if a card would [break](combat-prototype.md#clocks) what an enemy is doing.**
+
 **It also shows how much health you'd lose by ending your turn now,** and warns you if that would kill you. This is worked out the same way, by ending the turn on a copy. So it counts your block, enemies that move instead of attacking, and any bleeding as your next turn starts.
 
 ## The auras so far
@@ -82,10 +84,10 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 
 | Aura | What it does | Where it comes from | What it shows |
 |---|---|---|---|
-| Blinded | Loses its next action | Flash Powder, and a guardian's Dazzle | Something the rules look for |
+| Blinded | Its [clock](combat-prototype.md#clocks) stops for a turn | Flash Powder, and a guardian's Dazzle | Something the rules look for |
 | Burning | Loses 2 health a turn, for 3 turns | Sweep, and other cards for a torch | Damage that needs time |
 | Immolated | Burning, and screams once for 1 threat | Scroll of Fireball, and a warlock's Immolate | Two effects at once |
-| Off balance | The next hit does 3 more | Bash, from a shield, and some of a guardian's techniques | Something you set up, then use |
+| Off balance | The next hit does 3 more | Some of a guardian's techniques, and a Loose Floor | Something you set up, then use |
 | Exhausted | A fifth less maximum health, and a Worn Out card in your deck, for each stack | Finishing a fight with 5 Strain | Something that never goes away |
 | Bleeding | Loses 2 health a turn, for 2 turns | The Cutthroat, and a warlock's Wither | Block it all, and it never starts |
 
@@ -112,6 +114,7 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 | A Flooded Room beside it | It's Soaked, so it can't burn |
 | A swarm of [merged](dungeon.md#merging-monsters-direction) Rats | They're Swarming, and hit harder |
 | You left a Loose Floor uncovered | You're Off balance |
+| You're [fighting on a trap](dungeon.md#fighting-on-a-trap-direction) | You have an aura that puts the trap's cards in your deck, as Exhaustion does with Worn Out. It ends with the fight |
 
 A new dungeon card then only has to say which aura it gives, in Lua, and the combat rules don't change. [The prototype](combat-prototype.md#the-row) lists every one it uses.
 
@@ -144,7 +147,7 @@ An adventurer's passive could become an aura that never ends. It isn't one yet, 
 
 ## Left for later
 
-- **Auras on ranks or objects,** such as burning ground.
+- **Auras on ranks or objects,** such as burning ground. [Traps in the line](combat.md#traps-in-the-line-idea) would be the first thing that belongs to a rank, so they may need this.
 - **Hidden auras.** So far you can see everything that affects a fight. If that changes, each grant needs to say who can see it.
 - **Auras that weaken,** such as hitting for less. Every number only adds for now.
 - **More hooks and numbers,** such as reacting to being hit, or a longer exertion bar. Each is a small change in the rules, so add them when something needs one.

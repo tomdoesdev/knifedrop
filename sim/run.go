@@ -94,7 +94,7 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		r.learn(c)
 	case Refuse:
 		r.Offer = nil
-	case PlaceCard, TakeBack, GiveUp, Buckle, WalkOn, PickCard, GoDown:
+	case PlaceCard, TakeBack, GiveUp, Buckle, WalkOn, PickCard, TakePath, OpenUp:
 		r.delve(func(v *delver) { v.do(c) })
 	default:
 		events, err := r.Fight.Apply(c)
@@ -138,7 +138,7 @@ func (r *Run) canRest(c Command) error {
 		return ErrNotFood
 	case c.Kind == Rest && !r.restHelps():
 		return ErrNotTired
-	case r.Delve.Phase != Resting:
+	case r.Delve.Phase != Routing || !r.Delve.Here().Rest:
 		return ErrRestLater
 	}
 	return nil

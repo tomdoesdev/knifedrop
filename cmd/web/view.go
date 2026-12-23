@@ -1,6 +1,8 @@
 package main
 
 import (
+	"strconv"
+
 	"knifedrop/headless"
 	"knifedrop/player"
 	"knifedrop/sim"
@@ -50,9 +52,13 @@ func (s *server) view() view {
 		Choices: []choice{}, Choice: s.session.Choice, options: allOptions(), CanContinue: s.canContinue(),
 	}
 	v.Over = v.Over || s.session.Crashed != nil
-	taken := map[string]bool{}
+	taken, paths := map[string]bool{}, 0
 	for _, c := range v.View.Choices {
 		key := choiceKeys[c.Command.Kind]
+		if c.Command.Kind == sim.TakePath {
+			paths++
+			key = strconv.Itoa(paths)
+		}
 		if taken[key] {
 			key = "" // it eats the first thing on the list
 		}
@@ -64,7 +70,7 @@ func (s *server) view() view {
 
 // choiceKeys are the keys that do each thing, so the page can show them.
 var choiceKeys = map[sim.CommandKind]string{
-	sim.Rest: "r", sim.Eat: "f", sim.WalkOn: "Enter", sim.GoDown: "Enter",
+	sim.Rest: "r", sim.Eat: "f", sim.WalkOn: "Enter", sim.OpenUp: "o",
 }
 
 func allOptions() options {

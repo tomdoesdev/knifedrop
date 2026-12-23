@@ -69,16 +69,17 @@ item {
 | `rested` | Baggage | How many Well Rested cards you get for eating it |
 | `damage`, `sweeps` | Both | Damage to one enemy, or also to the ranks either side |
 | `push` | Both | Pushes the enemy back |
+| `delay` | Both | [Delays](combat-prototype.md#clocks) what the enemy is doing by a turn |
 | `block`, `heal`, `draw` | Both | How much |
 | `recover` | Both | Lowers your exertion |
 | `applies_to` | Items | The slots it can go on: `weapon`, `offhand`, `armour`, or `charm`. Needs `text` |
 | `attack_bonus`, `on_block` | Applied items | What it does while it's applied |
 | `play` | Both | A script, which runs after any other effects. Needs `text` |
 | `aura`, `stacks` | Both | Gives a [condition](#auras) to every enemy it hits, or to you if it isn't aimed. 1 stack if left out |
-| `targeted` | Both | Makes you choose an enemy. Damage and pushing already do |
+| `targeted` | Both | Makes you choose an enemy. Damage, pushing, and delaying already do |
 | `text` | Both | Only where the table says so. The rest is written for you |
 
-Effects always happen in this order: damage, push, block, heal, recover, draw, aura. **A card you aim is an attack,** so oil helps it and it can clear a Fumble. **A card with `block` is a block card,** so a bandage helps it.
+Effects always happen in this order: damage, delay, push, block, heal, recover, draw, aura. **A card you aim is an attack,** so oil helps it and it can clear a Fumble. **A card with `block` is a block card,** so a bandage helps it.
 
 ### Gear
 
@@ -108,7 +109,7 @@ class {
 
 ### What a script can do
 
-`game:damage(target, n)`, `game:sweep(target, n)`, `game:push(target)`, `game:drag(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, `game:mend(who, n)`, `game:add_card(id)`, and `game:free_belt()`, which is Pip's ability. `mend` heals anyone, up to their usual health. `add_card` puts a negative card in your discard pile until the fight ends. `who` is `target` or `game.you`, and `n` is 1 if left out for `grant` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/scripts_game.go`.
+`game:damage(target, n)`, `game:sweep(target, n)`, `game:push(target)`, `game:drag(target)`, `game:delay(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, `game:mend(who, n)`, `game:add_card(id)`, and `game:free_belt()`, which is Pip's ability. `mend` heals anyone, up to their usual health. `add_card` puts a negative card in your discard pile until the fight ends. `who` is `target` or `game.you`, and `n` is 1 if left out for `grant` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/scripts_game.go`.
 
 ## Adventurers
 
@@ -136,22 +137,24 @@ adventurer {
 enemy {
   id = "ogre", name = "Ogre", health = 46, fixed_start = true,
   plan = {
-    { prepare = "raises its club" },
-    { damage = 18, front = true },
+    { damage = 24, front = true, turns = 3, breaks = 30, winds_up = "raises its club" },
   },
 }
 ```
 
-**An enemy repeats its `plan` in order.** It starts from a random step, unless it has `fixed_start`. Each step has either `damage` or `prepare`, which only warns you about what's next. A step with damage can also have:
+**An enemy repeats its `plan` in order.** It starts from a random step, unless it has `fixed_start`. Each step has either `damage`, or `prepare` for something that does none, such as calling for help. It can also have the fields below, but `card` and `retreat` need damage.
 
 | Field | What it does |
 |---|---|
-| `front` | It has to be in the [front two ranks](combat-prototype.md#ranks), and moves there first if it isn't. A step with `prepare` can have this too |
+| `turns` | How long it takes to land, from 2 to 4. It lands the same turn if this is left out. A step with this needs `breaks` and `winds_up` too |
+| `breaks` | How much damage from hits [breaks](combat-prototype.md#clocks) it. It has to be less than the enemy's health |
+| `winds_up` | What it looks like while you wait, such as "raises its club" |
+| `front` | It has to be in the [front two ranks](combat-prototype.md#ranks), and moves there first if it isn't |
 | `card` | Puts a negative card in your discard pile if any damage gets through, such as `"daze"` |
 | `retreat` | Slips behind everyone afterwards |
 | `aura` | Gives you a [condition](#auras) if any damage gets through. With `prepare` instead of damage, every other enemy gets it |
 | `stacks` | How many of that aura. 1 if left out |
-| `act` | A [script](#moves-with-scripts) for anything else. Works with `prepare` too. Needs `text` |
+| `act` | A [script](#moves-with-scripts) for anything else. Needs `text` |
 
 ### Moves with scripts
 
@@ -186,8 +189,8 @@ enemy {
 }
 ```
 
-- **It chooses as your turn starts,** after your bar recovers, so it judges exactly what you can see. The plan it shows then stays the same until it acts.
-- **It only chooses again once it has used the last one up.** Moving it away delays its attack, but doesn't cancel it.
+- **It chooses as your turn starts,** after your bar recovers, so it judges exactly what you can see. The plan it shows then stays the same until it lands, or you break it.
+- **It only chooses again once it has used the last one up.** Moving it away stops its clock, but doesn't cancel anything.
 - **`me`** has `health`, `max_health`, `in_front`, and `last`, which is the name of its last step, or `nil` at first.
 - The Stalker is an **[Example]**.
 
@@ -212,7 +215,7 @@ aura { id = "off_balance", name = "Off balance", spent_by = "hit", effects = { e
 |---|---|
 | `text` | What to tell the player. `{n}` becomes the strength |
 | `adds` | Adds the strength to a number: `damage_taken` by every hit on them, or `damage_dealt` by theirs. On you, that's attacks from your gear, not items. `max_health_lost` takes a percentage off your maximum health, but does nothing to enemies |
-| `loses_turn` | They lose their next action. Only for enemies |
+| `loses_turn` | Their [clock](combat-prototype.md#clocks) stops for a turn. Only for enemies |
 | `marker` | It does nothing itself, because something else looks for it |
 | Any [hook](#hooks) | Something happens at that moment |
 
@@ -264,6 +267,7 @@ delve_card {
 }
 delve_pair { id = "hound_rats", name = "The Hound leads the pack", cards = { "hound", "rats" }, on = "rats", aura = "led" }
 delve_ground { id = "floor", name = "Loose Floor", kind = "bane", aura = "off_balance" }
+delve_stop { id = "crypt", name = "Crypt", guard = "ogre", gold = { 40, 70, 100 }, items = { 2, 3, 3 }, banes = 20 }
 ```
 
 | Kind | What it is |
@@ -271,6 +275,7 @@ delve_ground { id = "floor", name = "Loose Floor", kind = "bane", aura = "off_ba
 | `delve_card` | Anything that can be in the row, or on top of something in it |
 | `delve_pair` | What fighting two kinds of monster together does, and to which of them |
 | `delve_ground` | What can be in the background of an empty place: a `bane` or a `boon` |
+| `delve_stop` | Somewhere on [the map](combat-prototype.md#the-map) of a level |
 | `delve` | A dungeon: its `keeper`, the `nasty` cards that threat adds, what you `pack`, the items it `finds` you in treasure, and its `levels`. What's on your belt is up to the [adventurer](#adventurers) |
 
 **A list of three numbers is for a card at levels 1, 2, and 3.** These are the fields of a `delve_card` that reach into a fight:
@@ -285,6 +290,18 @@ delve_ground { id = "floor", name = "Loose Floor", kind = "bane", aura = "off_ba
 | `aura` | One you get straight away. It has to outlast a fight |
 | `noisy` | Monsters beside it count as a level higher |
 | `in_fight` | The item a tool is when you use it from [your belt](combat-prototype.md#quick-actions-and-your-belt) in a fight, or one for each level. Leave it out if the tool is only for the row |
+
+**A `delve_stop`** can have any of these. Its lists of three numbers are for levels of the dungeon, and there has to be one stop with `down`:
+
+| Field | What it does |
+|---|---|
+| `rest` | You can rest here, or press on |
+| `down` | It's the way to the next level, and always the last stop |
+| `gold`, `items` | What you find when you arrive |
+| `threat` | What it costs to open. Without it, what's inside is yours when you arrive |
+| `guard` | The card fixed in the last place, in the last row on the way |
+| `quiet` | One less fixed card in each row on the way |
+| `banes`, `boons` | How much more likely they are on the way, in percent |
 
 ## Two kinds of script
 

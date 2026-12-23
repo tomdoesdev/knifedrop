@@ -1,4 +1,4 @@
 {"note": "What an enemy keeps up on the others ends when it dies, and losing a Drummer knocks them off balance."}
-{"setup": {"seed": 1, "hand": ["slash"], "draw": ["slash", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}, {"id": "drummer", "at": "r2", "health": 6}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "damage": 10, "auras": {"inspired": 1}}, {"at": "r2"}]}}
-{"play": "slash", "at": "r2", "expect": {"enemies": [{"at": "r1", "damage": 8, "auras": {"off_balance": 1}}]}}
+{"setup": {"seed": 1, "hand": ["slash"], "draw": ["slash", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "rat", "at": "r1", "health": 18}, {"id": "drummer", "at": "r2", "health": 6}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "damage": 5, "auras": {"inspired": 1}}, {"at": "r2"}]}}
+{"play": "slash", "at": "r2", "expect": {"enemies": [{"at": "r1", "damage": 3, "auras": {"off_balance": 1}}]}}

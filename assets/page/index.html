@@ -8,6 +8,7 @@
 <header>
   <div id="you"><canvas id="face" width="12" height="12"></canvas><strong id="name"></strong></div>
   <div class="meter" id="health"><b></b><i></i><span></span></div>
+  <div id="block" title="Stops damage, and resets every turn. It's already taken off the first of your coming hits." hidden></div>
   <div class="meter" id="threat"><i></i><span></span></div>
   <nav>
     <button id="continue" hidden>Back to your run</button>
@@ -103,18 +104,23 @@
     <h1 tabindex="-1" autofocus>How to play</h1>
     <div class="columns">
       <div>
+        <h2>The map</h2>
+        <p>Each level has a map. Choose a path, and walk to the end of it. <b>Every dash is one row,</b> so a path with three is three rows to set out. Where you're going changes the rows on the way there. The last stop is the stairs down.</p>
+        <p><b>At a camp, you can rest.</b> Each rest clears a Strain, but adds threat. Eat something while you rest, and you get Well Rested cards. Or press on without resting, and your next path is a round shorter.</p>
         <h2>Planning the row</h2>
-        <p>Set your cards out in the seven places. When you set off, each one becomes a room, and you walk through them from left to right. You can't change them after that. <b>Beat the Keeper to win.</b> He comes after level 3, or as soon as threat reaches 100.</p>
+        <p>Set your cards out in the seven places. When you set off, each one becomes a room, and you walk through them from left to right. You can't change them after that. <b>Beat the Keeper to win.</b> He's at the bottom of the last stairs, or comes as soon as threat reaches 100.</p>
         <p>Drag cards, or click one and then a place. Put tools on top of other cards. Put monsters of the same kind on top of each other to merge them. A chain between two cards means one affects the other, and a red one means they fight together. An empty place breaks it.</p>
-        <p><b>Whatever you're still holding when the round ends adds threat,</b> and most of it grows. You can sacrifice good cards to lower threat, but the Keeper hits harder for it. Three key fragments make a key, which ends the level.</p>
+        <p><b>Whatever you're still holding when the round ends adds threat,</b> and most of it grows. You can sacrifice good cards to lower threat, but the Keeper hits harder for it.</p>
         <h2>Walking it</h2>
         <p>You walk by yourself, and only stop for fights and choices. The only things you can still use are on your belt, on cards ahead of you or in a fight.</p>
         <p><b>Your belt works everywhere,</b> but most things on it only work once. You can only refill it from your hand, while you set out the row. Treasure goes into your hand when the round ends.</p>
         <p><b>After every second fight you win, you can learn one of three techniques,</b> in place of a card on your weapon or offhand. Which ones depends on your class.</p>
-        <p><b>Between levels, you can rest.</b> Each rest clears a Strain, but adds threat. Eat something while you rest, and you get Well Rested cards.</p>
         <table>
           <tr><td><kbd>Enter</kbd><td>set off, or hurry along. Any other key stops you
-          <tr><td><kbd>R</kbd> <kbd>F</kbd><td>rest, or eat, between levels
+          <tr><td><kbd>1</kbd> to <kbd>3</kbd><td>take a path
+          <tr><td><kbd>M</kbd><td>look at the map
+          <tr><td><kbd>R</kbd> <kbd>F</kbd><td>rest, or eat, at a camp
+          <tr><td><kbd>O</kbd><td>open a vault
           <tr><td><kbd>T</kbd><td>learn a technique, when you're offered some
           <tr><td><kbd>D</kbd><td>view your deck, in a fight or not
         </table>
@@ -122,7 +128,8 @@
       <div>
         <h2>Fighting</h2>
         <p><b>Enemies stand in a line.</b> Most can only hit you from the front two ranks, so killing one lets the next step up. Pushing one back can do the same. Attacks that sweep hit the ranks either side too. Only six fit, and any more wait behind them for room.</p>
-        <p>Each enemy shows what it will do when you end your turn. Block stops damage, and resets every turn. The faded part of your health bar is what you'd lose if you ended your turn now, and a skull over your head means it would kill you.</p>
+        <p>Each enemy shows what it's doing. Most attacks land when you end your turn, but big ones take several, with a square for each turn left. <b>Hit an enemy hard enough before then, and you break the attack.</b> Or delay it, but then it hits harder. The numbers over your head are how hard they'll all hit on each of the next few turns.</p>
+        <p>Block stops damage, and resets every turn. It comes straight off the first of those numbers, which turns blue. The faded part of your health bar is what you'd lose if you ended your turn now, and a skull over your head means it would kill you.</p>
         <p>Each card fills your exertion bar. Enemies in the way add 1 more. <b>The card that fills the bar happens twice,</b> then your turn ends. You lose most of your next turn, unless that card kills something, and a Strain goes on top of your draw pile.</p>
         <p><b>You get your breath back by doing less.</b> Each turn you recover a little, plus 1 for each card you leave unplayed. Red cards don't count.</p>
         <div class="key">
@@ -131,7 +138,7 @@
           <span class="pip cost over"></span><span>the same, but it would fill the bar</span>
           <i class="marker"></i><span>where the bar would start next turn, if you stopped there</span>
         </div>
-        <p><b>Strain stays in your deck, even after the fight.</b> Clear one by ending your turn with it in your hand and 2 gear cards unplayed. Or rest between levels.</p>
+        <p><b>Strain stays in your deck, even after the fight.</b> Clear one by ending your turn with it in your hand and 2 gear cards unplayed. Or rest at a camp.</p>
         <p><b>Well Rested cards work once each.</b> They're free, and can find 2 cards, clear a Strain, or heal you. They stay in your deck until you use them.</p>
         <p><b>Finish a fight with 5 Strain, and you become exhausted.</b> The Strain goes, but for the rest of the run you have a fifth less health and a Worn Out card in your deck. While you hold one, leaving cards unplayed recovers nothing. The fifth time, you die.</p>
         <p>Once a turn, take a quick action: something from your belt, or your ability. It costs no exertion, and you can even do it while you catch your breath.</p>

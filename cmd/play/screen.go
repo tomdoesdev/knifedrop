@@ -6,6 +6,7 @@ import (
 	"io"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"knifedrop/headless"
@@ -25,14 +26,27 @@ func (s screen) say(format string, args ...any) { fmt.Fprintf(s, format+"\n", ar
 // row is something you could type, and what it does.
 func (s screen) row(typed, about string) { s.say("  %-26s %s", typed, about) }
 
+// whereabouts is how far you've got. There's no round while you choose a path.
+func whereabouts(row *player.Row) string {
+	level := fmt.Sprintf("%s: level %d of %d", row.Name, row.Level, row.Levels)
+	if row.Phase == sim.Routing {
+		return level
+	}
+	return fmt.Sprintf("%s, round %d", level, row.Round)
+}
+
 func (s screen) draw() {
 	v := s.v
 	threat := fmt.Sprintf("Threat %d", v.Threat)
 	if v.Row != nil {
-		s.say("%s: level %d of %d, round %d", v.Row.Name, v.Row.Level, v.Row.Levels, v.Row.Round)
+		s.say("%s", whereabouts(v.Row))
 		threat += fmt.Sprintf(" (level %d, next at %d)", v.Row.Seen, v.Row.NextAt)
 	}
-	s.say("%s   Health %d/%d   %s", v.Adventurer.Name, v.Health, v.MaxHealth, threat)
+	health := fmt.Sprintf("Health %d/%d", v.Health, v.MaxHealth)
+	if !v.Between {
+		health += fmt.Sprintf("   Block %d", v.Block)
+	}
+	s.say("%s   %s   %s", v.Adventurer.Name, health, threat)
 	if v.Strains > 0 || v.Exhaustion > 0 {
 		s.say("Strain %d (%d make you exhausted)   Exhaustion %d", v.Strains, v.ExhaustedAt, v.Exhaustion)
 	}
@@ -79,7 +93,7 @@ func (s screen) technique(o player.Offer) {
 
 func (s screen) fight() {
 	v := s.v
-	s.say("\nRound %d   Block %d   Exertion %d of %d, and %d next turn if you stop now", v.Round, v.Block, v.Exertion, v.BarSize, v.NextBar)
+	s.say("\nRound %d   Exertion %d of %d, and %d next turn if you stop now", v.Round, v.Exertion, v.BarSize, v.NextBar)
 	switch {
 	case v.Dies:
 		s.say("If you stop now, you'll DIE")
@@ -94,13 +108,38 @@ func (s screen) fight() {
 	}
 	s.say("\nEnemies, in single file. The front %d ranks can hit you up close, and are the easiest to reach:", v.FrontRanks)
 	for _, e := range v.Enemies {
-		s.say("  %s  %s %d/%d: %s%s", e.At, e.Name, e.Health, e.MaxHealth, e.Plan, auras(e.Auras))
+		s.say("  %s  %s %d/%d: %s%s%s", e.At, e.Name, e.Health, e.MaxHealth, e.Plan, breaks(e), auras(e.Auras))
 	}
 	if len(v.Waiting) > 0 {
 		s.say("  Waiting behind them: %s", strings.Join(v.Waiting, ", "))
 	}
+	s.coming()
 	s.held()
 	s.otherwise()
+}
+
+// breaks says what it takes to stop an enemy doing what it's doing.
+func breaks(e player.Enemy) string {
+	if e.Breaks == 0 {
+		return ""
+	}
+	return fmt.Sprintf(". %d damage breaks it", e.Breaks)
+}
+
+// coming is how hard they'll all hit on each of the next few turns, as far as you know.
+func (s screen) coming() {
+	if len(s.v.Coming) == 0 {
+		return
+	}
+	var later []string
+	for _, n := range s.v.Coming[1:] {
+		later = append(later, strconv.Itoa(n))
+	}
+	now := "this turn"
+	if s.v.Block > 0 {
+		now += fmt.Sprintf(" after your %d block", s.v.Block)
+	}
+	s.say("Together they'll hit for %d %s, then %s on the turns after, not counting what they haven't started", s.v.Coming[0], now, strings.Join(later, ", "))
 }
 
 // held is everything you could use.
@@ -189,6 +228,8 @@ func (s screen) targets(typed string, c player.Card) {
 		}
 		if t.Dies {
 			does += ", and kills"
+		} else if t.Breaks {
+			does += ", and breaks what it's doing"
 		}
 		s.row(fmt.Sprintf("%s %s", typed, t.At), does+over(t.Overexerts))
 	}

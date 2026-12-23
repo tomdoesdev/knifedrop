@@ -12,6 +12,7 @@ import (
 //
 //   - This file is what the cards are, and what's in each dungeon.
 //   - delve.go is where you are, and the rounds and levels.
+//   - delve_map.go is the map of a level, and the paths you take across it.
 //   - delver.go is you in it, for everything that happens apart from the fights.
 //   - delve_place.go is setting out the row.
 //   - delve_walk.go is walking it, and what happens on the way.
@@ -32,10 +33,9 @@ const (
 	Happening  DelveKind = "event"
 	Supply     DelveKind = "item"
 	Tool       DelveKind = "tool" // goes on top of another card
-	KeyCard    DelveKind = "key"
 )
 
-var delveKinds = []DelveKind{Monsters, KeeperCard, Obstacle, Treasure, Room, Happening, Supply, Tool, KeyCard}
+var delveKinds = []DelveKind{Monsters, KeeperCard, Obstacle, Treasure, Room, Happening, Supply, Tool}
 
 const (
 	Places     = 7 // in the row
@@ -47,8 +47,6 @@ const (
 
 	growsByRound = "round"
 	growsByLevel = "level"
-
-	keyCard DelveCardID = "key"
 
 	fire  = "fire"  // tags the rules look for
 	water = "water" // which puts it out

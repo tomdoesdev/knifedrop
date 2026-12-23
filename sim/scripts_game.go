@@ -61,6 +61,7 @@ var actions = map[string]lua.LGFunction{
 	"sweep":  onTarget(func(L *lua.LState, f *Fight, t Rank) { f.sweep(t, amount(L, 3)) }),
 	"push":   onTarget(func(_ *lua.LState, f *Fight, t Rank) { f.push(t) }),
 	"drag":   onTarget(func(_ *lua.LState, f *Fight, t Rank) { f.drag(t) }),
+	"delay":  onTarget(func(_ *lua.LState, f *Fight, t Rank) { f.delay(t) }),
 
 	"mend": onSomeone(func(L *lua.LState, f *Fight, who Subject) { f.mend(who, amount(L, 3)) }),
 	"hurt": onSomeone(hurt),

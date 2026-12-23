@@ -10,7 +10,7 @@
 
 ## How a level works [Direction]
 
-**A dungeon has several levels.** Three is a starting point.
+**A dungeon has a few long levels, each with [its own map](#the-map-direction).** Two is a starting point.
 
 **Two decks are shuffled together:**
 
@@ -46,24 +46,50 @@
 
 ### How long a run takes [Direction]
 
-**A run should take about 30 minutes.** With three levels, that's about 10 minutes each, fights included.
+**A level is about as long as an act in *Slay the Spire*:** 15 to 20 minutes, fights included. With two levels, a run takes 30 to 40 minutes, and a third would make it about an hour.
+
+**Why:** a map needs room. In a short level, you'd choose a path once or twice and be done, so there'd be no route to plan.
 
 **A level shouldn't end by its deck running out,** because so many cards add more to it. When it did, one playtest reached round 7 on level 1, with 12 fights. That's far too many when each one is a proper combat.
 
-**[Direction] You find a key to go down.** Monsters and obstacles can give you key fragments. Three fragments make a key, which is a card you play to reach the next level.
+**[The map](#the-map-direction) sets how long a level takes.** You can count the rounds on every path before you pick one.
 
-**The choice:** do I leave as soon as I have the key, or stay and get stronger while threat builds?
+**Fewer, bigger fights.** A level has room for about five or six proper fights, so [monsters fight in groups](#monster-groups-direction).
 
-**[Idea]** How the key could work:
+### The map [Direction]
 
-- **You always get a fragment, instead of having a chance of one.** Every group of monsters you beat and every obstacle you clear gives you one. With luck involved, a bad run of it would make a level drag again. This way, a level is about three challenges long, plus however long you choose to stay.
-- **The key goes straight to your hand,** so you never have to wait to draw it.
-- **When you reach it, you leave.** The dungeon's cards after it are skipped, so you could use it to escape a fixed Ogre. Yours go back to your hand, or it would be a free way to lose monsters.
-- **Whatever's left in the deck stays behind,** including your own cards for that level. So going early costs you something.
-- **You can't get stuck.** If the deck runs out before you have a key, the way down opens anyway, but threat jumps.
-- **On the last level, the key opens the Keeper's door.**
+**Each level has its own map of places, with paths between them,** like an act in *Slay the Spire*. You choose which way to go, and see the whole level from the start. Going down gives you a new map.
 
-**Fewer, bigger fights.** Ten minutes a level only leaves room for about three proper fights, so [monsters fight in groups](#monster-groups-direction).
+**The rows are how you travel.** Each dash on a path is one round, so a path with three dashes is three rows to set out and walk. When you've walked them all, you arrive, do whatever that place is for, and choose your next path. The stairs are the last place on the map, and on the last level that's where the Keeper is.
+
+**The choice:** do I take the short, dangerous way, or the long one with more to find?
+
+**Why:** you always know how far it is to the way down, and it's something you plan for. The rows also lead somewhere now, instead of repeating until the level lets you go.
+
+**[Example]** Some places, and what they do to the path that leads there:
+
+| Place | When you arrive | On the way |
+|---|---|---|
+| Camp | [Rest](#resting-direction), or press on and make your next path a round shorter | Quiet |
+| Vault | Lots of treasure, but opening it raises threat | More [boons](#boons-and-banes-direction) |
+| Crypt | A very hard fight, with a reward to match | More traps |
+| Stairs | Go down a level | |
+
+- **[Idea] Where you're heading shapes the rows on the way,** as in the table. So you're choosing what kind of rounds you'll have, and not only how many.
+- **Cards you're holding come with you,** from one path to the next. A long path is more chances to play them, and more rounds of [paying for them](threat.md#holding-cards-direction).
+- **[Idea] Threat changes the map.** See [Threat on the map](threat.md#threat-on-the-map-idea).
+
+**What could go wrong**
+
+- **You could walk past everything.** If all you have to do is walk, you could leave every monster in your hand. Threat has to be what stops you, because holding them raises it. It's a real job for threat, but only if it bites.
+- **It could make runs too long.** A level has [15 to 20 minutes](#how-long-a-run-takes-direction), and every dash is a whole row to set out and walk. If every path had three or four dashes, a few paths would already be too many.
+- **One way could always be best.** Each path needs something the others don't have.
+
+**Considered and left out**
+
+- **Key fragments.** Three of them made a key, which was the way down. You got one for everything you beat, whatever you did, so there was nothing to plan. You hardly noticed them until a key turned up in your hand.
+
+*The prototype has a first version. [Its rules](combat-prototype.md#the-map) say how it's drawn, and what each stop does. Threat doesn't change it yet.*
 
 ### Fixed cards [Direction]
 
@@ -84,7 +110,7 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 **[Idea]** Making them matter more:
 
 - **They leave less room for your cards.** With two places taken, you can only play five of your seven, so you always have to hold something back.
-- **There are more of them on deeper levels,** such as one, then two, then three.
+- **There are more of them the further you go,** across each map as well as on deeper levels. With so few levels, going down can't be the only thing that makes it harder.
 
 ### Obstacles [Direction]
 
@@ -165,7 +191,6 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 **[Idea]** Getting this right:
 
 - **The loot merges too,** into something you can't get any other way. **[Example]** A swarm leaves a nest.
-- **It's one fight, so it gives one [key fragment](#how-long-a-run-takes-direction).** Three separate fights would give you three. Merging is faster, but gets you to the key more slowly.
 - **You can see the modifier before you walk,** as with everything else in the row.
 
 **The risk:** if the modifier is weak, merging is a cheap way to get rid of three monsters at once. It has to change the fight enough to make you think twice.
@@ -240,7 +265,12 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 
 **You can see them before you place your cards,** so you can plan around them.
 
-**[Idea] They only affect you if you leave the place empty.** Put a card there, and it's covered. Good ones follow the same rule as traps, so there's only one to learn.
+**What they do depends on what you put there [Idea]:**
+
+- **Monsters on a trap:** [the trap becomes part of the fight](#fighting-on-a-trap-direction).
+- **Monsters or treasure on a boon:** [it makes what's there better](#building-on-a-boon-idea).
+- **Nothing:** you walk straight into it.
+- **Anything else:** it's covered, and does nothing.
 
 **[Example]**
 
@@ -252,7 +282,8 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 | Hidden alcove | Boon | You find some gold |
 
 - **Banes make a gap cost something.** You might still want one to [break a chain](#making-the-order-matter-direction), but it matters which place you leave.
-- **Boons make a gap tempting.** Do you rest there, or do you need the place for a card?
+- **Boons make a place worth more.** Do you leave it empty, or put something there that gains from it?
+- **Traps make it matter where you fight.** The best place for some monsters might be the worst ground to fight them on.
 - **They make left to right matter.** A trap that weakens you for your next fight is harmless after your last one.
 
 **The choice:** which places do I fill, and what am I willing to walk into?
@@ -281,6 +312,46 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 **The risk:** a gap already costs you threat, because you hold another card. If traps are harsh too, you'd fill every place without thinking, and gaps would be gone.
 
 **[Open]** Is there still a Shrine card? *Suggestion: no, or there'd be two kinds of shrine. Fires and floods stay as cards, because they're obstacles you have to face.*
+
+### Fighting on a trap [Direction]
+
+**Put monsters on a trap, and it's shuffled into your deck for that fight.** It cuts both ways, so you get bad cards and good ones:
+
+- **The bad ones are the trap catching you.** Spend exertion to play one, and you've stepped around it. If it's still in your hand when your turn ends, it hurts you. Either way, it then goes to the graveyard.
+- **The good ones are you using the trap on them.** Play one on an enemy to hurt them, or [set it in the line](combat.md#traps-in-the-line-idea) and push someone into it.
+
+**[Example]** A spike trap adds a few Spikes, which hurt you if you don't deal with them, and a Spike Pit for you to use.
+
+**The choice:** do I fight here, and can I use this trap better than it uses me?
+
+**Why:** a trap that only takes some health or adds some threat is a small tax, and you've forgotten it by the next place. This way, where you put the monsters changes how the fight plays.
+
+- **What a trap is worth depends on your deck.** With a few ways to push and drag, you might go looking for one. Without any, you'd put a chest on it instead.
+- **Each bad card only catches you once,** so a trap has a limit, however long the fight lasts.
+- **It asks for exertion at a bad time.** Stepping around it is easy on a [quiet turn](combat.md#timers-direction), and hard when something big is about to land.
+- **You can see what it would add before you walk,** as with everything else in the row.
+
+**[Idea] The bad and good cards come in a set mix,** so you always know the price of the ground.
+
+**The risk:** if the good cards are worth more than the bad ones cost, every trap is a gift. If they're worth much less, you'd never fight on one, and it's only a place you can't use.
+
+*The prototype doesn't have this yet. Its traps only do something if you leave the place empty.*
+
+### Building on a boon [Idea]
+
+**A boon adds to whatever you put on it,** so it's worth planning around. A few coins for leaving a place empty isn't.
+
+**[Example]** A Hidden Alcove adds its gold to the [loot](#loot-lands-in-the-row-direction) of whatever you beat there, or to the treasure in a chest you put there.
+
+**The choice:** which card gains the most from this place, and is that where you want it?
+
+- **It works with everything that already changes treasure.** The gold becomes part of the loot, so a Treasure Map beside it doubles that too, and fire halves it.
+- **You have to earn it.** You only get the gold by beating what's there, or opening the chest.
+- **It can pull against the rest of your plan.** The alcove might be next to a fire, or right beside the monsters you wanted to face alone.
+
+**The risk:** unlike a trap, a boon has no bad side. It only makes you think if the best place for your loot is an awkward place for something else.
+
+*The prototype doesn't have this yet. Its boons only do something if you leave the place empty.*
 
 ### Conductive cards [Direction]
 
@@ -365,7 +436,7 @@ Each card should say which it is, so you always know what waiting will do.
 **There are two ways to clear [Strain](combat.md#strain-direction) outside a fight:**
 
 - **Pack for it.** A camping kit is a card in your [delve deck](items.md#preparing-your-delve-deck-direction). It clears Strain when you reach it, but it takes a place in the row, and you have to draw it.
-- **Stop between levels.** Each rest clears one Strain, and adds [threat](threat.md). You can eat something while you rest, to be [Well Rested](#rations-direction).
+- **Stop between levels,** or **[Idea]** at a camp on [the map](#the-map-direction). *The prototype only has camps.* Each rest clears one Strain, and adds [threat](threat.md). You can eat something while you rest, to be [Well Rested](#rations-direction).
 
 **The choice:** recover now and bring the Keeper closer, or go down hurt and hope to draw a camping kit?
 
@@ -417,5 +488,14 @@ It works alongside threat. Threat is the pressure you can see and cause yourself
 5. **Where do fixed cards come from?** *Suggestion: each dungeon has its own set, separate from its deck. The prototype does this.*
 6. **Can exploring give you Strain?** Exertion is [meant to come from combat only](threat.md#threat-and-exertion-direction), but a Flooded Room gives you Strain. *Suggestion: no. Let obstacles cost health, threat, or cards.*
 7. **How many Well Rested cards should food give you?** *The prototype uses 2. Too many could crowd out your own cards.*
-8. **Do we need both camping kits and resting between levels?** The prototype has both.
-9. **Does the director still fit,** now that you can see everything ahead of you? If it does, should players be told it exists?
+8. **Do we need camping kits, resting between levels, and camps on [the map](#the-map-direction)?** *The prototype has kits and camps, but no resting between levels, so where you rest is part of your route. Suggestion: keep it that way if you can always reach a camp when you need one.*
+9. **Should traps and boons still do something if you leave the place empty?** *Suggestion: yes, or a gap on a trap would be free. But keep it small, so using the place is the interesting part.*
+10. **What if a group of monsters covers several places, and only one has a trap?** *Suggestion: that trap is in the fight. With two, you get the cards from both, so it's a lot to deal with.*
+11. **What does a boon that isn't about treasure do for a fight,** such as a shrine? *Suggestion: the opposite of a trap. It adds a good card or two to your deck for that fight.*
+12. **Does a trap do anything to enemies by itself,** or only through the cards you play? *Suggestion: only through the cards. Then it's something you did to them, and there's less to keep track of.*
+13. **Does the director still fit,** now that you can see everything ahead of you? If it does, should players be told it exists?
+14. **How many levels should a run have?** *Suggestion: two, then try three if runs feel short. The prototype has two.*
+15. **How many dashes and choices should a level have?** *Suggestion: four or five choices, with one or two dashes on most paths and three on a long way round. The prototype has four choices, and mostly one or two dashes. Time a few levels before settling it.*
+16. **Does merging monsters need a new price?** It used to get you to the key more slowly. *Suggestion: try it without one. The bigger fight may be enough.*
+17. **What should happen once per place on the map, instead of once per level?** With fewer, longer levels, anything that waits for the next one happens less often: some cards levelling up, resting, and changing gear. *Suggestion: let camps do the last two, and look at the rest one by one. In the prototype, camps only do resting so far.*
+18. **What happens if the deck runs out before you reach the stairs?** The map decides when a level ends now, so the deck has to last. *Suggestion: shuffle in more of the dungeon's cards, and none of yours. The prototype does this.*

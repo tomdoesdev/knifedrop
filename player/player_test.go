@@ -46,7 +46,7 @@ func TestChoicesWork(t *testing.T) {
 			playOn(t, r, luck)
 		}
 	}
-	for _, want := range []string{"Walk the row", "Walk on", "Go down to level 2", "Rest, and eat a Ration"} {
+	for _, want := range []string{"Walk the row", "Walk on", "Camp, 1 round", "Stairs, 1 round", "Open the Vault", "Rest, and eat a Ration"} {
 		if !names[want] {
 			t.Errorf("%q never came up in %v", want, names)
 		}
@@ -75,7 +75,7 @@ func playOn(t *testing.T, r *sim.Run, luck *rand.Rand) {
 	}
 	legal := r.Legal()
 	c := legal[luck.IntN(len(legal))]
-	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn || c.Kind == sim.GoDown }); i >= 0 && luck.IntN(3) == 0 {
+	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn || c.Kind == sim.TakePath }); i >= 0 && luck.IntN(3) == 0 {
 		c = legal[i]
 	}
 	if _, err := r.Apply(c); err != nil {

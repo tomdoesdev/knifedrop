@@ -198,7 +198,8 @@ func TestLastingAuras(t *testing.T) {
 		t.Errorf("in the next fight you have %v", r.Auras())
 	}
 	r.winFight()
-	r.Health, r.Delve.Phase = 10, Resting
+	r.Health = 10
+	r.Delve.atCamp()
 	events := mustDo(t, r, Command{Kind: Eat, Item: Ration})
 	ended := countWhere(events, func(e Event) bool { return e.String() == "You are no longer hexed." })
 	if ended != 1 || len(r.Auras()) != 0 {
@@ -212,7 +213,7 @@ func TestSomeAurasOutlastARest(t *testing.T) {
 	r.Fight.giveAura(You, "x", 1)
 	r.Fight.giveAura(You, "hexed", 1)
 	r.winFight()
-	r.Delve.Phase = Resting
+	r.Delve.atCamp()
 	if _, err := r.Apply(Command{Kind: Eat, Item: Ration}); err != nil {
 		t.Fatal(err)
 	}

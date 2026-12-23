@@ -6,7 +6,7 @@ gear {
   cards = { "block", "block", "bash" },
 }
 card { id = "block", name = "Block", cost = 2, block = 7 }
-card { id = "bash",  name = "Bash",  cost = 1, damage = 3, block = 3, aura = "off_balance" }
+card { id = "bash",  name = "Bash",  cost = 1, damage = 3, block = 3, delay = true }
 
 gear {
   id = "torch", name = "Torch", slot = "offhand",

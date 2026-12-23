@@ -1,4 +1,4 @@
 {"note": "An enemy who has to be at the front takes the first free place there."}
-{"setup": {"seed": 1, "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r2", "step": 1}, {"id": "cutthroat", "at": "r4"}]}}
-{"end": true, "expect": {"health": 42, "enemies": [{"at": "r2", "id": "skeleton"}, {"at": "r1", "id": "cutthroat"}]}}
-{"end": true, "expect": {"health": 25, "enemies": [{"at": "r2", "id": "skeleton"}, {"at": "r3", "id": "cutthroat"}]}}
+{"setup": {"seed": 1, "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "rat", "at": "r2"}, {"id": "cutthroat", "at": "r4"}]}}
+{"end": true, "expect": {"health": 47, "enemies": [{"at": "r2", "id": "rat"}, {"at": "r1", "id": "cutthroat"}]}}
+{"end": true, "expect": {"health": 35, "enemies": [{"at": "r2", "id": "rat"}, {"at": "r3", "id": "cutthroat"}]}}

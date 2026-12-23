@@ -21,6 +21,8 @@ func hitsFrom(f *sim.Fight, events []sim.Event) []hitView {
 			hits = append(hits, hitView{At: e.Target.String(), Text: fmt.Sprintf("-%d", e.Amount)})
 		case sim.AuraHurt:
 			hits = append(hits, auraHits(f, e)...)
+		case sim.EnemyBroken:
+			hits = append(hits, hitView{At: e.Target.String(), Text: "broken", Good: true})
 		case sim.EnemyDied:
 			hits = append(hits, hitView{At: e.Target.String(), Text: "dies"})
 		case sim.PlayerAttacked:

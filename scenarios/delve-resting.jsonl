@@ -1,7 +1,7 @@
-{"note":"You can rest between levels, but not in the middle of one."}
-{"run":{"seed":1,"added":["strain"],"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","row":["flood"],"fragments":2}}}
-{"rest":true,"fails":"between levels"}
+{"note":"You can rest at a camp on the map, but not on the way there."}
+{"run":{"seed":1,"added":["strain"],"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","row":["flood"],"path":["camp"]}}}
+{"rest":true,"fails":"rest at a camp"}
 {"walk":true}
 {"pick":"none"}
-{"walk":true,"expect":{"run":{"delve":{"phase":"between"}}}}
+{"walk":true,"expect":{"run":{"delve":{"phase":"map","at":"camp"}}}}
 {"rest":true,"expect":{"run":{"strains":1}}}

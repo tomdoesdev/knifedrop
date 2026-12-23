@@ -14,6 +14,7 @@ func (f *Fight) join(e Enemy) Subject {
 		// Rolled even if it isn't needed, so choosing a step changes nothing else.
 		if step := f.rng.IntN(len(k.plan)); !e.stepSet {
 			e.step = step
+			e.begin()
 		}
 	}
 	f.Enemies = append(f.Enemies, e)
@@ -26,6 +27,10 @@ func (f *Fight) enemiesChoose() {
 	for i := range f.Enemies {
 		if e := &f.Enemies[i]; e.unsure {
 			e.step, e.unsure = e.kind().choose(f, *e), false
+			e.begin()
+			if e.acted {
+				f.windsUp(e.num)
+			}
 		}
 	}
 }
@@ -43,30 +48,35 @@ func (f *Fight) Rethink() {
 
 // enemyActs is one enemy's turn. Whoever it is might not survive it.
 func (f *Fight) enemyActs(e *Enemy) {
-	move := e.Next()
-	if e.At.Waiting() {
-		f.advance(e)
+	if e.reeling {
+		e.reeling = false
+		f.windsUp(e.num)
 		return
 	}
-	if a, loses := f.losesTurn(*e); loses {
-		f.loseTurn(e, a)
+	if a, loses := f.losesTurn(*e); loses && !e.At.Waiting() {
+		f.loseTurn(e.num, a)
 		return
 	}
-	if move.advance {
+	if e.Next().advance {
 		f.advance(e)
-		return // its real move is still to come
+		return // its clock hasn't moved
 	}
-	e.useStep()
-	f.as(source{enemy: e.num}, func() { f.makeMove(*e, move) })
+	if e.tick() {
+		f.land(e)
+	}
 }
 
-// loseTurn skips an enemy's move, and uses up the aura that made it.
-func (f *Fight) loseTurn(e *Enemy, why Aura) {
-	who := e.num
+// land is an enemy doing what it's been busy with, and starting its next move.
+func (f *Fight) land(e *Enemy) {
+	now := *e // because its next move starts from nothing
+	e.useStep()
+	f.as(source{enemy: now.num}, func() { f.makeMove(now, now.move()) })
+	f.windsUp(now.num)
+}
+
+// loseTurn leaves an enemy's clock where it is, and uses up the aura that did it.
+func (f *Fight) loseTurn(who Subject, why Aura) {
 	f.tell(who, Event{Kind: EnemyLostTurn, Text: why.Name})
-	if !e.Next().advance {
-		e.useStep()
-	}
 	if why.spentBy == spentByLosingTurn {
 		f.spend(who, why.ID, 1, false)
 	}
@@ -89,7 +99,7 @@ func (f *Fight) makeMove(e Enemy, move Move) {
 	}
 }
 
-// prepare is a move that only warns you, or helps the others.
+// prepare is a move that does no damage, such as helping the others.
 func (f *Fight) prepare(who Subject, m Move) {
 	f.tell(who, Event{Kind: EnemyPrepared, Text: m.Prepares})
 	if m.aura == "" {
@@ -118,23 +128,15 @@ func (f *Fight) attack(e Enemy, m Move) int {
 	return through
 }
 
-// PlannedDamage is how hard an enemy will hit when you end your turn, including
-// what everyone's auras add.
-func (f *Fight) PlannedDamage(e Enemy) int {
-	if _, loses := f.losesTurn(e); loses {
-		return 0
-	}
-	return f.damageFrom(e, e.Next())
-}
-
+// damageFrom counts what everyone's auras add, and how often you've delayed it.
 func (f *Fight) damageFrom(e Enemy, m Move) int {
 	if m.Damage == 0 {
 		return 0
 	}
-	return m.Damage + f.extra(e.num, DamageDealt) + f.extra(You, DamageTaken)
+	return m.Damage + e.debt(m) + f.extra(e.num, DamageDealt) + f.extra(You, DamageTaken)
 }
 
-// losesTurn finds the aura that will cost an enemy its next action, if any.
+// losesTurn finds the aura that will stop an enemy's clock for a turn, if any.
 func (f *Fight) losesTurn(e Enemy) (Aura, bool) {
 	for _, a := range f.Auras(e.num) {
 		if a.losesTurn() {

@@ -6,12 +6,19 @@
 
 | Part | Where it is |
 |---|---|
-| **The row** | Built. [The prototype](combat-prototype.md#the-row) has three dungeons, following [The dungeon](dungeon.md) and [Threat and the Keepers](threat.md) |
-| **Combat** | Built, following [Combat](combat.md). [Combat ideas](combat-ideas.md) might change it |
+| **The row** | Built. [The prototype](combat-prototype.md#the-row) has three dungeons, with [a map](combat-prototype.md#the-map) for each level, following [The dungeon](dungeon.md) and [Threat and the Keepers](threat.md) |
+| **Combat** | Built, following [Combat](combat.md). Enemies have [clocks](combat-prototype.md#clocks), and your own attacks don't yet |
 | **The town** | Not started |
+
+## Still to build in combat
+
+- **[Your own slow attacks](combat.md#your-own-slow-attacks-direction),** but only if enemies' clocks are fun. Play with those first.
 
 ## Still to build in the row
 
+- [Fighting on a trap](dungeon.md#fighting-on-a-trap-direction), which adds cards to that fight, and [traps in the line](combat.md#traps-in-the-line-idea)
+- [Boons that add to what you put on them](dungeon.md#building-on-a-boon-idea)
+- [Threat changing the map](threat.md#threat-on-the-map-idea), and the Keeper moving across it
 - Packing your own delve deck
 - [Affixes](threat.md#affixes-direction), and [the Keeper's chest](treasure.md#the-keepers-chest-direction)
 - Something to spend gold on
@@ -29,6 +36,14 @@
 - Do they stack items on monsters, keep them for the fight, or only ever do one?
 - Does combining items with gear change how they plan a fight?
 - Can they adapt when a fight goes wrong, with only their belt?
+
+**Timers**
+
+- Can you feel the quiet turns and the dangerous ones? What do you do with a quiet turn?
+- Do you use all four answers to an attack, or does one always win?
+- Does delaying something feel like borrowing, or like getting rid of it?
+- Do you plan a few turns ahead, or still play one turn at a time?
+- Can you tell which turn is going to hurt without adding anything up?
 
 ## What to look for
 
@@ -59,6 +74,7 @@
 - Can you see why a fight costs what it does, or is there too much to read?
 - Do you merge monsters because it sounds fun, or only to empty your hand?
 - What do you keep on your belt? Does it make draws feel fairer, or the dungeon too predictable?
+- Once you can fight on a trap: do you ever do it on purpose? Does it change how the fight plays, or only add a few bad cards?
 - Do you ever leave a place empty for a boon, or put up with a bane to keep a gap?
 - Is praying worth the place it takes? Do you play it early?
 - Do you notice the row getting nastier as threat climbs?
@@ -69,7 +85,10 @@
 - Are obstacles worth facing now, or do you still hold on to them?
 - How many rounds does a level take, and how many fights are in it?
 - Do you ever put monsters together on purpose?
-- Once you have the key, do you leave straight away, or stay?
+- Does a level feel about as long as an act in *Slay the Spire*? How many minutes does it take?
+- Do you plan a route across the map, or only pick the next stop? Do you ever take the longer path?
+- Do you still face monsters when you don't have to, or walk past them and hold the cards?
+- Is pressing on from a camp ever worth it? Do you miss resting between levels?
 - Do you ever turn down a card for the deck? Would you pack your own obstacles?
 - Do you feel threat closing in? Is there still enough you can do about it?
 - Does a sacrifice hurt, or is it just a way to get rid of spare cards?

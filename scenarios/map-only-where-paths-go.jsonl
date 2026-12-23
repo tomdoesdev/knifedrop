@@ -1,0 +1,7 @@
+{"note":"You can only go where there's a path from where you are, and not while you're already on your way somewhere."}
+{"start":{"seed":7}}
+{"expect":{"run":{"delve":{"phase":"map","round":0,"hand":[]}}}}
+{"go":8,"fails":"no path there"}
+{"walk":true,"fails":"can't do that now"}
+{"go":1,"expect":{"run":{"delve":{"phase":"place","round":1}}}}
+{"go":2,"fails":"can't do that now"}

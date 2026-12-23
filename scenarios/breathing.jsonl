@@ -1,5 +1,5 @@
 {"note": "You recover 1 each turn, plus 1 for each card you leave unplayed. The less you do, the more you get back."}
-{"setup": {"seed": 1, "adventurer": "marta", "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}], "health": 50, "exertion": 8, "hand": ["slash", "brace", "block", "focus", "hunker"]}}
+{"setup": {"seed": 1, "adventurer": "marta", "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}], "health": 50, "exertion": 8, "hand": ["slash", "brace", "block", "feint", "hunker"]}}
 {"play": "brace", "expect": {"exertion": 9}}
 {"end": true, "expect": {"exertion": 4, "winded": false}}
 {"play": "brace"}

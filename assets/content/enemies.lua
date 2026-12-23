@@ -1,10 +1,13 @@
 -- Who you fight. All names and numbers are examples.
+--
+-- "turns" is how long a step takes to land, or one if it's left out. A slow one
+-- also says how much damage "breaks" it, and what it looks like as it "winds_up".
 
 enemy {
   id = "skeleton", name = "Skeleton", health = 18,
   plan = {
     { damage = 8, front = true },
-    { damage = 8, front = true },
+    { damage = 14, front = true, turns = 2, breaks = 14, winds_up = "draws back its sword" },
     { damage = 5, front = true, card = "daze" },
   },
 }
@@ -13,8 +16,7 @@ enemy {
   id = "archer", name = "Archer", health = 12,
   plan = {
     { damage = 5 },
-    { prepare = "takes aim" },
-    { damage = 12 },
+    { damage = 12, turns = 2, breaks = 9, winds_up = "takes aim" },
   },
 }
 
@@ -26,8 +28,7 @@ enemy {
 enemy {
   id = "ogre", name = "Ogre", health = 46, fixed_start = true,
   plan = {
-    { prepare = "raises its club" },
-    { damage = 18, front = true },
+    { damage = 24, front = true, turns = 3, breaks = 30, winds_up = "raises its club" },
   },
 }
 
@@ -86,7 +87,7 @@ enemy {
   id = "bone_king", name = "Bone King", health = 60, fixed_start = true,
   plan = {
     { prepare = "raises his sceptre", text = "a Skeleton joins", act = function(game) game:summon("skeleton") end },
-    { damage = 12 },
+    { damage = 20, turns = 2, breaks = 22, winds_up = "lifts his axe" },
     { damage = 8, card = "daze" },
   },
 }
@@ -95,16 +96,14 @@ enemy {
   id = "abbess", name = "Drowned Abbess", health = 55, fixed_start = true,
   plan = {
     { damage = 8, aura = "hexed" },
-    { prepare = "lets the water rise", text = "a Strain for your deck", act = function(game) game:add_card("strain") end },
-    { damage = 11 },
+    { prepare = "lets the water rise", turns = 2, breaks = 20, winds_up = "calls to the water", text = "a Strain for your deck", act = function(game) game:add_card("strain") end },
+    { damage = 13 },
   },
 }
 
 enemy {
   id = "furnace", name = "Furnace", health = 75, fixed_start = true,
   plan = {
-    { prepare = "draws a breath" },
-    { prepare = "glows white" },
-    { damage = 32 },
+    { damage = 32, turns = 3, breaks = 38, winds_up = "draws a breath" },
   },
 }

@@ -33,7 +33,7 @@ func TestDelvesAtRandom(t *testing.T) {
 		outcomes[outcome]++
 		levels = max(levels, level)
 	}
-	if outcomes[Won] == 0 || outcomes[Lost] == 0 || levels < 3 {
+	if outcomes[Won] == 0 || outcomes[Lost] == 0 || levels < 2 {
 		t.Errorf("not every ending came up: %v, reaching level %d", outcomes, levels)
 	}
 }
@@ -42,6 +42,7 @@ func TestDelvesAtRandom(t *testing.T) {
 func delveAtRandom(t *testing.T, seed uint64) (outcome Outcome, level int) {
 	t.Helper()
 	r := startDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
+	r.Health = 15 // or the row alone would hardly ever kill you
 	luck := rand.New(rand.NewPCG(seed, 9))
 	for turn := 0; r.Outcome == Ongoing; turn++ {
 		if turn > 3000 {
@@ -100,6 +101,7 @@ func TestAheadIsRight(t *testing.T) {
 func checkAhead(t *testing.T, seed uint64) bool {
 	t.Helper()
 	r := startDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
+	mustDo(t, r, Command{Kind: TakePath, Num: 1})
 	setOutAtRandom(t, r, rand.New(rand.NewPCG(seed, 5)))
 	rolled := r.Delve.Rolled
 	a := r.Ahead()

@@ -73,8 +73,8 @@ func TestForecasts(t *testing.T) {
 
 	f, _ := ogreFight()
 	f.Exertion = 9
-	if got := f.Forecast(made("bash")[0], 0)[0]; got != 9 {
-		t.Errorf("overexerting with Bash forecasts %d, want 3, then 3 and 3 more for being off balance", got)
+	if got := f.Forecast(made("sunder")[0], 0)[0]; got != 17 {
+		t.Errorf("overexerting with Sunder forecasts %d, want 7, then 7 and 3 more for being off balance", got)
 	}
 }
 
@@ -139,13 +139,13 @@ func (f *Fight) enemyHealth() (n int) {
 
 func TestCardsGiveAurasInTheirOwnName(t *testing.T) {
 	f, ogre := ogreFight()
-	f.Hand = made("bash")
+	f.Hand = made("sunder")
 	if _, err := f.Apply(Command{Kind: PlayCard, Target: 0}); err != nil {
 		t.Fatal(err)
 	}
 	f.put(ogre, "off_balance", source{name: "trip"}, 1)
-	if len(f.grants) != 2 || f.grants[0].from.name != "bash" {
-		t.Errorf("got %v, want one from Bash and one from the trip", f.grants)
+	if len(f.grants) != 2 || f.grants[0].from.name != "sunder" {
+		t.Errorf("got %v, want one from Sunder and one from the trip", f.grants)
 	}
 }
 
@@ -276,10 +276,10 @@ func TestAurasEndingTheFight(t *testing.T) {
 		aura { id = "x", name = "X", effects = { doomed = 99 } }`)
 	for who, want := range map[Subject]Outcome{You: Lost, 1: Won} {
 		f, _ := ogreFight()
-		f.Hand = made("focus")
-		c := loaded.cards["focus"]
+		f.Hand = made("feint")
+		c := loaded.cards["feint"]
 		c.Play = func(f *Fight, _ Rank) { f.giveAura(who, "x", 1) }
-		loaded.cards["focus"] = c
+		loaded.cards["feint"] = c
 		events, err := f.Apply(Command{Kind: PlayCard})
 		ends := countWhere(events, func(e Event) bool { return e.Kind == FightEnded })
 		if err != nil || f.Outcome != want || ends != 1 {

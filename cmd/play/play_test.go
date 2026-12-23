@@ -86,7 +86,7 @@ func weaken(r *sim.Run) {
 // not, it's anything, but more often something that gets you further.
 func somethingNew(legal []sim.Command, luck *rand.Rand, tried map[sim.CommandKind]int) sim.Command {
 	c := legal[luck.IntN(len(legal))]
-	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn || c.Kind == sim.GoDown }); i >= 0 && luck.IntN(3) == 0 {
+	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn || c.Kind == sim.TakePath }); i >= 0 && luck.IntN(3) == 0 {
 		c = legal[i]
 	}
 	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return tried[c.Kind] == 0 }); i >= 0 {
@@ -134,11 +134,11 @@ func TestReading(t *testing.T) {
 		"play well_rested choose find slash cleave": `{"play":"well_rested","choose":"find","find":["slash","cleave"]}`,
 		`{"rest":true}`: `{"rest":true}`,
 		"put rope 3":    `{"put":"rope","in":3}`, "put rope#12 3": `{"put":"rope#12","in":3}`, "back rope": `{"back":"rope"}`,
-		"give potion": `{"give_up":"potion"}`, "buckle picks": `{"buckle":"picks"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "down": `{"go_down":true}`,
+		"give potion": `{"give_up":"potion"}`, "buckle picks": `{"buckle":"picks"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "go 3": `{"go":3}`, "open": `{"open":true}`,
 	} {
 		checkReading(t, typed, want)
 	}
-	for _, wrong := range []string{"", "dance", "play", "learn siphon", "play slash z9", `{"walk":`, "play slash r1 r2 on", "put rope", "put rope there"} {
+	for _, wrong := range []string{"", "dance", "play", "learn siphon", "play slash z9", `{"walk":`, "play slash r1 r2 on", "put rope", "put rope there", "go", "go down", "go 0"} {
 		if l, err := read(wrong); err == nil {
 			t.Errorf("%q was read as %+v", wrong, l)
 		}
@@ -197,7 +197,7 @@ func rowShown(v player.View) (want []string) {
 	for _, c := range v.Row.Hand {
 		want = append(want, describe(c))
 	}
-	if v.Row.Phase == sim.Resting {
+	if v.Row.Phase == sim.Routing {
 		return want
 	}
 	for _, p := range v.Row.Places {

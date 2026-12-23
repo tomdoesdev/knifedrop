@@ -1,0 +1,4 @@
+{"note":"A delayed attack can land on top of another one, which is worse than taking them one at a time."}
+{"setup":{"seed":1,"hand":["feint"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1},{"id":"archer","at":"r2","step":2}]}}
+{"play":"feint","at":"r1","expect":{"loses":0,"coming":[0,24,0,0],"enemies":[{"at":"r1","in":2,"hits":12},{"at":"r2","in":2,"hits":12}]}}
+{"end":true,"expect":{"health":50,"loses":24,"coming":[24,0,0,0]}}

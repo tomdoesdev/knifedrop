@@ -38,6 +38,18 @@ func (f *Fight) Forecast(card Card, target Rank) map[Rank]int {
 	return lost
 }
 
+// WouldBreak says if a card or item would break what the enemy there is doing.
+func (f *Fight) WouldBreak(card Card, target Rank) bool {
+	i := f.enemyAt(target)
+	if i < 0 || f.Enemies[i].ToBreak() == 0 {
+		return false
+	}
+	g := f.Copy(0)
+	g.carryOut(card, target)
+	now := g.enemyNumbered(f.Enemies[i].num)
+	return now >= 0 && g.Enemies[now].reeling
+}
+
 // IfYouStop is how much health you'd lose if you ended your turn now, up to when
 // you could act again, and whether that would kill you. It gives nothing away,
 // because enemies have already chosen, and your health doesn't depend on what you'd

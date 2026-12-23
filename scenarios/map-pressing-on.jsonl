@@ -1,0 +1,4 @@
+{"note":"If you leave a camp without resting, your next path is a round shorter."}
+{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","path":["camp","stairs:3"]}}}
+{"walk":true,"expect":{"run":{"choices":{"Stairs, 2 rounds":"way down"}}}}
+{"go":2,"expect":{"said":["You press on"],"run":{"delve":{"to":"stairs","left":2}}}}

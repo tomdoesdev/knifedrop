@@ -1,0 +1,4 @@
+{"note":"Whoever guards a crypt waits in the last place of the last row before it. Get there, and what's inside is yours, without any threat."}
+{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","path":["crypt:2"],"deck":["map","map","map","map","map","map","map"]}}}
+{"expect":{"run":{"delve":{"row":["","","","","","",""]}}}}
+{"walk":true,"expect":{"run":{"delve":{"left":1,"ahead":{"fights":["2 Rats","Ogre, Cutthroat"]}}}}}

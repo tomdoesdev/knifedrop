@@ -90,8 +90,12 @@ func (e Event) String() string {
 		return fmt.Sprintf("The %s moves to %s.", e.Name, e.Target.Place())
 	case EnemyWaited:
 		return fmt.Sprintf("The %s has nowhere to go, and waits.", e.Name)
-	case EnemyPrepared:
+	case EnemyPrepared, EnemyWoundUp:
 		return fmt.Sprintf("The %s %s.", e.Name, e.Text)
+	case EnemyBroken:
+		return fmt.Sprintf("You break what the %s was doing! It's left reeling.", e.Name)
+	case EnemyDelayed:
+		return e.delayed()
 	case PlayerAttacked:
 		return fmt.Sprintf("The %s attacks: you take %d damage and block %d.", e.Name, e.Amount, e.Blocked)
 	case CardAdded:
@@ -110,8 +114,16 @@ func (e Event) String() string {
 		return fmt.Sprintf("Threat %+d, to %d.", e.Amount, e.Blocked)
 	case ThreatRose:
 		return fmt.Sprintf("Threat level %d. The Keeper shuffles in some nasty cards.", e.Amount)
-	case ForcedDown:
-		return "There's nothing left here, and you have no key. You force your way down."
+	case PathTaken:
+		return fmt.Sprintf("You set off for the %s: %s.", e.Name, rounds(e.Amount))
+	case PressedOn:
+		return "You press on without resting, and make good time."
+	case StopReached:
+		return fmt.Sprintf("You reach the %s.", e.Name)
+	case StopOpened:
+		return fmt.Sprintf("You open the %s.", e.Name)
+	case DeckRefilled:
+		return "The deck runs out, and the dungeon shuffles in more of its own."
 	case LevelDone:
 		return fmt.Sprintf("Level %d is behind you.", e.Amount)
 	case KeeperMet:
@@ -128,8 +140,6 @@ func (e Event) String() string {
 		return fmt.Sprintf("You give up the %s. The Keeper grows stronger.", e.Name)
 	case CardLeft:
 		return fmt.Sprintf("Now there's a level %d %s there.", e.Amount, e.Name)
-	case KeyTurned:
-		return "The key turns. You leave the rest of this level behind."
 	case FireOut:
 		return fmt.Sprintf("Water has put out the %s.", e.Name)
 	case FavourGained:
@@ -142,10 +152,6 @@ func (e Event) String() string {
 		return fmt.Sprintf("It wears you out. Strain added to your deck: %d.", e.Amount)
 	case ToolBack:
 		return fmt.Sprintf("The %s goes back into the deck.", e.Name)
-	case FragmentFound:
-		return fmt.Sprintf("You find a key fragment: %d of %d.", e.Amount, e.Blocked)
-	case KeyMade:
-		return "The fragments make a key. It's in your hand."
 	case CardsOffered:
 		return "You can add a card to the deck."
 	case CardChosen:
@@ -174,6 +180,13 @@ func (e Event) gained() string {
 	return fmt.Sprintf("%s %s.", e.who("is"), strings.ToLower(e.Text))
 }
 
+func (e Event) delayed() string {
+	if e.Amount == 0 {
+		return fmt.Sprintf("You delay the %s by a turn.", e.Name)
+	}
+	return fmt.Sprintf("You delay the %s by a turn, but now it'll hit for %d.", e.Name, e.Amount)
+}
+
 func (e Event) noise() string {
 	if e.Text != "" {
 		return fmt.Sprintf("%s %s: +%d threat.", e.who("is"), strings.ToLower(e.Text), e.Amount)
@@ -189,19 +202,42 @@ func (e Event) who(verb string) string {
 	return "You " + map[string]string{"is": "are", "takes": "take"}[verb]
 }
 
-// Plan describes what an enemy will do when you end your turn.
+// Plan describes what an enemy is doing, and when it lands if that isn't this turn.
 func (f *Fight) Plan(e Enemy) string {
-	m := e.Next()
-	a, loses := f.losesTurn(e)
-	switch {
-	case loses:
-		return strings.ToLower(a.Name) + ", loses its turn"
-	case m.advance:
-		return "moves to the front"
-	case m.Prepares != "":
-		return m.preparing()
+	if e.reeling {
+		return "reeling, and starts again next turn"
 	}
-	return m.hitting(f.damageFrom(e, m))
+	first := ""
+	if a, loses := f.losesTurn(e); loses {
+		first = strings.ToLower(a.Name) + ", loses its turn, then "
+	} else if e.Next().advance {
+		first = "moves to the front, then "
+	}
+	if e.At.Waiting() {
+		return strings.TrimSuffix(first, ", then ")
+	}
+	return first + f.doing(e) + e.when()
+}
+
+// doing is what's on an enemy's clock.
+func (f *Fight) doing(e Enemy) string {
+	m := e.move()
+	looks := ""
+	if m.WindsUp != "" {
+		looks = m.WindsUp + ": "
+	}
+	if m.Prepares != "" {
+		return looks + m.preparing()
+	}
+	return looks + m.hitting(f.damageFrom(e, m))
+}
+
+// when is how long is left, unless it lands as soon as it can.
+func (e Enemy) when() string {
+	if e.left == 1 {
+		return ""
+	}
+	return fmt.Sprintf(" in %d turns", e.left)
 }
 
 func (m Move) preparing() string {
@@ -274,4 +310,11 @@ func article(name string) string {
 		return "an " + name
 	}
 	return "a " + name
+}
+
+func rounds(n int) string {
+	if n == 1 {
+		return "1 round"
+	}
+	return fmt.Sprintf("%d rounds", n)
 }

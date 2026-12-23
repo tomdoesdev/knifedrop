@@ -1,0 +1,5 @@
+{"note":"Something that does no damage can be delayed too. There's nothing to hit harder with."}
+{"setup":{"seed":1,"hand":["feint"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"abbess","at":"r1","step":2,"in":1}]}}
+{"play":"feint","expect":{"said":["You delay the Drowned Abbess by a turn."],"enemies":[{"at":"r1","hits":0,"in":2}]}}
+{"end":true,"expect":{"strains":0}}
+{"end":true,"expect":{"strains":1}}

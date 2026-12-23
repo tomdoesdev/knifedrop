@@ -1,5 +1,6 @@
-{"note": "A Skeleton hits for 8, 8, then 5 with a Daze, and starts again."}
+{"note": "A Skeleton hits for 8, takes two turns over a hit for 14, then does 5 with a Daze, and starts again."}
 {"setup": {"seed": 1, "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}, "expect": {"health": 50, "round": 1, "enemies": [{"at": "r1", "health": 18, "damage": 8}]}}
-{"end": true, "expect": {"health": 42, "enemies": [{"at": "r1", "damage": 8}]}}
-{"end": true, "expect": {"health": 34, "discard": ["brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"at": "r1", "damage": 5}]}}
-{"end": true, "expect": {"health": 29, "discard": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "daze"], "enemies": [{"at": "r1", "damage": 8}]}}
+{"end": true, "expect": {"health": 42, "said": ["draws back its sword"], "enemies": [{"at": "r1", "damage": 0, "in": 2, "hits": 14}]}}
+{"end": true, "expect": {"health": 42, "enemies": [{"at": "r1", "damage": 14}]}}
+{"end": true, "expect": {"health": 28, "discard": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"at": "r1", "damage": 5}]}}
+{"end": true, "expect": {"health": 23, "discard": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "daze"], "enemies": [{"at": "r1", "damage": 8}]}}

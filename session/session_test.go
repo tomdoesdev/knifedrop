@@ -190,7 +190,7 @@ func TestSavesThatCannotBeRead(t *testing.T) {
 	b, _ := os.ReadFile(path)
 	for text, want := range map[string]string{
 		"{": "save.json: unexpected end",
-		strings.Replace(string(b), `"version":3`, `"version":1`, 1): "save.json: this save is version 1",
+		strings.Replace(string(b), `"version":4`, `"version":1`, 1): "save.json: this save is version 1",
 	} {
 		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 			t.Fatal(err)
@@ -243,7 +243,7 @@ func TestCarryingOnFromAFile(t *testing.T) {
 	dir := t.TempDir()
 	text := `{"note":"walking"}
 {"start":{"seed":7}}
-{"walk":true}`
+{"go":1}`
 	first, err := Replay(dir, "file", strings.NewReader(text))
 	if err != nil {
 		t.Fatal(err)

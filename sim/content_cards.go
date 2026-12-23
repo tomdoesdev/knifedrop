@@ -228,11 +228,11 @@ func (in *interpreter) fit(id CardID, s Slot) error {
 // readUse reads what something does, and writes its text from the same numbers.
 func (in *interpreter) readUse(d *definition, c *CardKind) {
 	u := use{
-		damage: d.number("damage", 1), sweeps: d.flag("sweeps"), push: d.flag("push"),
+		damage: d.number("damage", 1), sweeps: d.flag("sweeps"), push: d.flag("push"), delay: d.flag("delay"),
 		block: d.number("block", 1), heal: d.number("heal", 1), recover: d.number("recover", 1), draw: d.number("draw", 1),
 		script: in.script(d, "play", acts),
 	}
-	u.targeted = d.flag("targeted") || u.damage > 0 || u.push
+	u.targeted = d.flag("targeted") || u.damage > 0 || u.push || u.delay
 	stacks, gives := max(1, d.number("stacks", 1)), false
 	if u.aura, gives = in.auraNamed(d, "aura", !u.targeted); gives {
 		u.stacks = stacks
@@ -248,7 +248,7 @@ func (in *interpreter) readUse(d *definition, c *CardKind) {
 	case u.script != nil:
 		d.need("text")
 		c.Text = d.text("text")
-	case u.damage+u.block+u.heal+u.recover+u.draw+u.stacks == 0 && !u.push:
+	case u.damage+u.block+u.heal+u.recover+u.draw+u.stacks == 0 && !u.push && !u.delay:
 		d.fail("does nothing")
 	case d.text("text") != "":
 		d.fail("doesn't need text, because it's written from the numbers")

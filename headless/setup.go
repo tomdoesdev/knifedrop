@@ -78,6 +78,7 @@ type EnemySetup struct {
 	At     sim.Rank           `json:"at"`
 	Health int                `json:"health,omitempty"`
 	Step   int                `json:"step,omitempty"`  // which step of its plan is next, from 1
+	In     int                `json:"in,omitempty"`    // with step, how many turns until it lands. All of them, if it's left out
 	Auras  map[sim.AuraID]int `json:"auras,omitempty"` // with their stacks
 }
 
@@ -305,10 +306,16 @@ func (e EnemySetup) enemy() (sim.Enemy, error) {
 	if e.Health != 0 {
 		enemy.Health = e.Health // which can be more than usual
 	}
+	if e.Step == 0 && e.In != 0 {
+		return enemy, errors.New(`"in" needs a "step"`)
+	}
 	if e.Step == 0 {
 		return enemy, nil
 	}
-	err := enemy.SetStep(e.Step)
+	if err := enemy.SetStep(e.Step); err != nil || e.In == 0 {
+		return enemy, err
+	}
+	err := enemy.SetClock(e.In)
 	return enemy, err
 }
 

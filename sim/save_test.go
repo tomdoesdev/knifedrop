@@ -170,6 +170,8 @@ func TestSavesThatCannotWork(t *testing.T) {
 		`needs an aura called "smug"`:      func(s *Save) { s.You.Lasting = []Lasting{{Aura: "smug"}} },
 		"isn't in a dungeon":               func(s *Save) { s.Delve = nil },
 		`needs a dungeon called "attic"`:   func(s *Save) { s.Delve.ID = "attic" },
+		"a broken map":                     func(s *Save) { s.Delve.From = 99 },
+		"broken map":                       func(s *Save) { s.Delve.Stops[0].Paths = []Path{{To: 99, Rounds: 1}} },
 		"a broken row":                     func(s *Save) { s.Delve.Row = nil },
 		`needs a card called "sofa"`:       func(s *Save) { s.Delve.Hand[0].ID = "sofa" },
 		"a broken rats":                    func(s *Save) { s.Delve.Hand[0] = &DelveCard{ID: "rats", Level: 9} },
@@ -178,6 +180,7 @@ func TestSavesThatCannotWork(t *testing.T) {
 		"in a fight, but nobody's there":   func(s *Save) { s.Fighting = true },
 	} {
 		r, _ := NewRun(1, anyRun(0))
+		mustDo(t, r, Command{Kind: TakePath, Num: 1})
 		saved, _ := r.Save()
 		s := throughJSON(t, saved)
 		spoil(&s)

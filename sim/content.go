@@ -35,6 +35,7 @@ type content struct {
 	// These are for the row of cards.
 	delveCards map[DelveCardID]DelveCardKind
 	grounds    map[GroundID]GroundKind
+	stops      map[StopID]StopKind
 	pairs      []Pair
 	delves     []DelvePlan
 }
@@ -195,7 +196,7 @@ func compile(files fs.FS, path string) (*lua.FunctionProto, error) {
 func (lib *library) interpreter() (*interpreter, error) {
 	in := &interpreter{
 		content: content{cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{},
-			delveCards: map[DelveCardID]DelveCardKind{}, grounds: map[GroundID]GroundKind{}},
+			delveCards: map[DelveCardID]DelveCardKind{}, grounds: map[GroundID]GroundKind{}, stops: map[StopID]StopKind{}},
 		lib: lib, L: lua.NewState(lua.Options{SkipOpenLibs: true}), limit: newLimit(),
 		scripts: map[string]*lua.LFunction{}, where: map[string]string{},
 	}
@@ -252,6 +253,7 @@ func (in *interpreter) addDefinitions() {
 	define("enemy", unique(), func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) })
 	define("delve_card", unique(), func(d *definition) { in.delveCards[DelveCardID(d.id)] = in.readDelveCard(d) })
 	define("delve_ground", unique(), func(d *definition) { in.grounds[GroundID(d.id)] = in.readGround(d) })
+	define("delve_stop", unique(), func(d *definition) { in.stops[StopID(d.id)] = readStop(d) })
 	define("delve_pair", unique(), func(d *definition) { in.pairs = append(in.pairs, in.readPair(d)) })
 	define("delve", unique(), func(d *definition) { in.delves = append(in.delves, readDelve(d)) })
 }

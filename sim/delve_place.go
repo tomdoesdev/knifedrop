@@ -54,7 +54,7 @@ func CanMerge(t, c *DelveCard) bool {
 
 // CanGive says whether a card is good enough to sacrifice.
 func CanGive(c *DelveCard) bool {
-	return !c.Fixed && !c.Kind().Bad() && c.ID != keyCard && c.Kind().Kind != KeeperCard && c.Slot == 0
+	return !c.Fixed && !c.Kind().Bad() && c.Kind().Kind != KeeperCard && c.Slot == 0
 }
 
 // canPlace says why a card can't go in a place, counting from 1.
@@ -76,8 +76,6 @@ func (d *Delve) canPlace(num, place int) error {
 	case !alone || c == there:
 		return ErrNoSuchCard
 	case !d.canChange(i, onBelt):
-		return ErrNotNow
-	case d.Door && c.ID == keyCard:
 		return ErrNotNow
 	}
 	return canGoOn(c, there)
