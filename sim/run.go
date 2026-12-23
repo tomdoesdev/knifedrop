@@ -15,6 +15,7 @@ const (
 	LevelSize          = 25  // each level brings an extra enemy to the next fight
 	maxFatiguePerFight = 2
 	deadlyFatigue      = 10
+	pipsPerFatigue     = 2
 )
 
 var (

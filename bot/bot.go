@@ -68,7 +68,8 @@ func (b *Bot) Next(r *sim.Run) sim.Command {
 func sameKind(a, b sim.Card) bool { return a.ID == b.ID }
 
 // camp eats when a ration wouldn't be wasted. It holds out while it's fairly
-// healthy, because resting is loud, but once it's resting, more is free.
+// healthy and rested, because resting is loud, but once it's resting, more is
+// free.
 func (b *Bot) camp(r *sim.Run) sim.Command {
 	try := func(k sim.CommandKind) (sim.Command, bool) {
 		c := sim.Command{Kind: k}
@@ -83,7 +84,7 @@ func (b *Bot) camp(r *sim.Run) sim.Command {
 	if c, ok := try(sim.EatToHeal); ok && hurt {
 		return c
 	}
-	if c, ok := try(sim.EatForFatigue); ok && (r.CouldDieOfFatigue() || r.Rested && r.Fatigue > 1) {
+	if c, ok := try(sim.EatForFatigue); ok && r.Fatigue > 1 {
 		return c
 	}
 	return sim.Command{Kind: sim.NextFight}

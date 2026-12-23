@@ -119,7 +119,7 @@ function drawTop() {
   $('you').title = `${who.Passive}. ${who.AbilityName}: ${who.Ability}.`
   meter('health', game.health / game.maxHealth, `Health ${game.health}/${game.maxHealth}` + (game.fatigue ? `, Fatigue ${game.fatigue}` : ''))
   $('health').classList.toggle('low', game.health * 3 < game.maxHealth)
-  $('health').title = game.fatigue ? 'Each Fatigue takes a tenth of your most health away' : ''
+  $('health').title = game.fatigue ? `Fatigue lowers the most health you can have, and fills ${game.tired} of your exertion bar as each fight starts. Eat a ration to clear it.` : ''
   const hunted = !!place?.keeper
   meter('attention', game.attention / 100, hunted ? `The Keeper: ${away(place.keeper)}` : `Attention ${game.attention}, next at ${game.nextLevel}`)
   $('attention').classList.toggle('high', game.attention >= 50)

@@ -53,6 +53,7 @@ type view struct {
 	Between     bool           `json:"between"`
 	Camp        []campChoice   `json:"camp"` // what you can do between fights
 	Fatigue     int            `json:"fatigue"`
+	Tired       int            `json:"tired"`     // how much of the bar it fills as a fight starts
 	Exhausted   bool           `json:"exhausted"` // the next fight's Fatigue could kill you
 	NextLevel   int            `json:"nextLevel"` // of attention
 	Ambush      int            `json:"ambush"`    // extra enemies waiting in the next fight
@@ -150,7 +151,7 @@ func (s *server) view() view {
 		Ending: ending(r), Won: r.Outcome == sim.Won,
 
 		Adventurer: r.Adventurer.Kind(), Health: r.Health, MaxHealth: r.MaxHealth(),
-		Fatigue: r.Fatigue, Exhausted: r.CouldDieOfFatigue(), Attention: r.Attention, NextLevel: r.NextLevel(),
+		Fatigue: r.Fatigue, Tired: r.Tiredness(), Exhausted: r.CouldDieOfFatigue(), Attention: r.Attention, NextLevel: r.NextLevel(),
 		Auras: auraViews(r.Auras()), Weight: r.Weight(), Load: sim.ComfortableLoad, Baggage: itemViews(r.Baggage),
 
 		Round: f.Round, BarSize: sim.BarSize, Quick: !f.QuickUsed, Nimble: f.Nimble,
@@ -272,8 +273,10 @@ func (s *server) camp() []campChoice {
 			choice.Name = fmt.Sprintf("Eat a ration to heal %d", min(sim.RationHealing, r.MaxHealth()-r.Health))
 			choice.Note = rest
 		case sim.EatForFatigue:
+			after := *r.Person
+			after.Fatigue--
 			choice.Name = "Eat a ration to clear 1 Fatigue"
-			choice.Note = rest
+			choice.Note = fmt.Sprintf("Fights would start with %d of the bar full, not %d. %s", after.Tiredness(), r.Tiredness(), rest)
 		case sim.TakeIdol:
 			weight := sim.Idol.Kind().Weight
 			choice.Name = "Take the golden idol"

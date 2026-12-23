@@ -104,6 +104,8 @@ func (e Event) String() string {
 		return fmt.Sprintf("The noise has drawn a %s, at %s.", e.Name, e.Target)
 	case ItemFound:
 		return fmt.Sprintf("You find a %s.", e.Name)
+	case StartedTired:
+		return fmt.Sprintf("You're tired before you even start: +%d exertion.", e.Amount)
 	case FatigueGained:
 		return fmt.Sprintf("You pushed yourself too hard: +%d Fatigue.", e.Amount)
 	case FatigueCleared:

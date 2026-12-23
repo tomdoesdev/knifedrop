@@ -83,6 +83,10 @@ func (p *Person) clone() *Person {
 
 func (p *Person) MaxHealth() int { return p.Toughness - p.Fatigue*p.Toughness/deadlyFatigue }
 
+// Tiredness is how much of the bar each fight starts with, on top of your
+// blocked pips. You can always do something, even if it overexerts you.
+func (p *Person) Tiredness() int { return min(p.Fatigue*pipsPerFatigue, BarSize-1) }
+
 // CouldDieOfFatigue warns that one more fight could be enough to kill you.
 func (p *Person) CouldDieOfFatigue() bool { return p.Fatigue+maxFatiguePerFight >= deadlyFatigue }
 

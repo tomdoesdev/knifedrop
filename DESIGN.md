@@ -59,7 +59,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 ## The main systems in a sentence
 
 - **Deck:** your equipped gear always gives you 12 cards.
-- **Exertion:** playing cards tires you, and leaving them unplayed gets your breath back. Push too far and you risk **Fatigue**, which lowers your maximum health until you rest.
+- **Exertion:** playing cards tires you, and leaving them unplayed gets your breath back. Push too far and you risk **Fatigue**, which lowers your maximum health and leaves you tired at the start of each fight, until you rest.
 - **Auras:** anything that's true about someone for now, such as being on fire, or seeing through illusions because of a gem you carry. The rest of the game looks for the aura, never where it came from.
 - **Satchel:** a row of combat items from your pack. Taking one costs attention, and puts it straight in your hand.
 - **Quick action:** one a turn, for using an item or ability, rummaging, or dropping something.

@@ -28,12 +28,15 @@ func PipsFor(weight int) int {
 	return (max(0, weight-ComfortableLoad) + weightPerPip - 1) / weightPerPip
 }
 
-// loadUp blocks pips for the weight you start with. Any that don't fit on the
-// bar become Overexertion instead.
+// loadUp fills the bar with what you start with: pips blocked by weight, then
+// tiredness from Fatigue. Any blocked pips that don't fit become Overexertion.
 func (f *Fight) loadUp() {
 	pips := PipsFor(f.Weight())
 	f.Blocked = min(pips, MaxBlocked)
-	f.Exertion = f.Blocked
+	f.Exertion = min(f.Blocked+f.Tiredness(), BarSize-1)
+	if tired := f.Exertion - f.Blocked; tired > 0 {
+		f.emit(Event{Kind: StartedTired, Amount: tired})
+	}
 	f.SetAura(You, Overexertion, pips-f.Blocked)
 	f.bringAuras()
 }

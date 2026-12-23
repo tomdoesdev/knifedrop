@@ -147,7 +147,14 @@ The rolls use the dungeon's seed, like all other randomness.
 
 ### Fatigue [Direction]
 
-Fatigue stays with you after the fight, and **lowers your maximum health** until you recover from it.
+Fatigue stays with you after the fight until you recover from it. Each stack does two things:
+
+- **It lowers your maximum health.**
+- **You start every fight already tired,** with part of your exertion bar full. With a little Fatigue, your opening turn is smaller. With a lot, you may have to spend it getting your breath back, as if they'd surprised you.
+
+**The choice:** rest now and be noticed, or go into the next fight tired?
+
+**Why both:** losing maximum health only matters once you're nearly dead, so on its own there was no reason to rest.
 
 - Each stack takes away 10% of your normal maximum health. It always uses the original number, so with 100 health, each stack takes away 10.
 - You can't heal past the lowered maximum.
@@ -161,7 +168,7 @@ Fatigue stays with you after the fight, and **lowers your maximum health** until
 
 **At 10 stacks, you die.** Because a fight can give you two stacks, a clear warning that you could die of exhaustion appears from 8 stacks. Overexerting yourself after that is your own gamble.
 
-Fatigue has no other effects. Damage is what a fight costs you now, and Fatigue is how far you can recover before the next one.
+Fatigue has no other effects. Damage is what a fight costs you now, and Fatigue is what it costs you in the next one.
 
 ### Why it matters outside the fight
 

@@ -38,6 +38,7 @@ const (
 	FightStarted   // Amount is its number. In a dungeon, Text is the floor
 	Ambushed       // Name, Target
 	ItemFound      // Name
+	StartedTired   // Amount of the bar that Fatigue has already filled
 	FatigueGained  // Amount
 	FatigueCleared // Amount is your new maximum health
 	Rested
