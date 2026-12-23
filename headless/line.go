@@ -78,7 +78,7 @@ func (l Line) check() error {
 		return errors.New(`"put" and "in" go together`)
 	case l.Discard != nil && l.Clear == "":
 		return errors.New(`"discard" only goes with "clear"`)
-	case l.Fails != "" && !l.isCommand():
+	case l.Fails != "" && !l.IsCommand():
 		return errors.New(`"fails" only goes with a command`)
 	}
 	return nil
@@ -86,7 +86,7 @@ func (l Line) check() error {
 
 func (l Line) starts() int { return count(l.Setup != nil, l.Run != nil, l.Start != nil, l.Load != nil) }
 
-func (l Line) isCommand() bool { return l.commands() > 0 }
+func (l Line) IsCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
 	return count(l.Play != "", l.Clear != "", l.Take != "", l.Belt != "", l.Drop != "",

@@ -10,12 +10,13 @@ import (
 	"path/filepath"
 
 	"knifedrop/headless"
+	"knifedrop/session"
 	"knifedrop/sim"
 )
 
 func main() {
 	log.SetFlags(0)
-	if err := headless.LoadContent(); err != nil {
+	if err := session.LoadContent(); err != nil {
 		log.Fatal(err)
 	}
 	files := os.Args[1:]

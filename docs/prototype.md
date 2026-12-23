@@ -12,13 +12,8 @@
 
 ## Still to build in the row
 
-These are already in the paper prototype:
-
 - Packing your own delve deck
 - [Affixes](rewrite-pitch.md#affixes-direction), and [the Keeper's chest](rewrite-pitch.md#the-keepers-chest-direction)
-
-These aren't built anywhere:
-
 - [A party](rewrite-pitch.md#a-party-direction)
 - Something to spend gold on
 

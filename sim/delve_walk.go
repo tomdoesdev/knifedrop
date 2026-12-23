@@ -19,8 +19,8 @@ func OfferPrice(c *DelveCard) int { return offerPrice.At(c.Level) }
 // GiveRelief is the threat that sacrificing a card takes away.
 func GiveRelief(c *DelveCard) int { return giveRelief.At(c.Level) }
 
-func (r *Run) checkDelving(c Command) error {
-	d := r.Delve
+// check says why a command isn't allowed in the row, or returns nil if it is.
+func (d *Delve) check(c Command) error {
 	allowed := false
 	switch c.Kind {
 	case PlaceCard:
@@ -47,8 +47,9 @@ func (r *Run) checkDelving(c Command) error {
 	return nil
 }
 
-func (r *Run) delve(c Command) {
-	d := r.Delve
+// do is for a command that the row allows.
+func (v *delver) do(c Command) {
+	d := v.Delve
 	switch c.Kind {
 	case PlaceCard:
 		d.place(c.Num, c.Place)
@@ -62,17 +63,16 @@ func (r *Run) delve(c Command) {
 		if d.Phase == Placing {
 			d.setOff()
 		}
-		r.nextPlace()
+		v.nextPlace()
 	case PickCard:
-		r.pickCard(c.Num)
+		v.pickCard(c.Num)
 	case GoDown:
-		r.descend()
+		v.descend()
 	}
 }
 
-// delving lists the commands the row might allow.
-func (r *Run) delving() []Command {
-	d := r.Delve
+// commands lists what the row might allow.
+func (d *Delve) commands() []Command {
 	all := []Command{{Kind: WalkOn}, {Kind: PickCard}, {Kind: GoDown}}
 	for _, c := range d.Offer {
 		all = append(all, Command{Kind: PickCard, Num: c.Num})
@@ -123,246 +123,244 @@ func (d *Delve) next() int {
 }
 
 // nextPlace takes you to the next card, and plays it out.
-func (r *Run) nextPlace() {
-	d := r.Delve
+func (v *delver) nextPlace() {
+	d := v.Delve
 	d.At = d.next()
 	if d.At == Places {
-		r.endRound(false)
+		v.endRound(false)
 		return
 	}
 	c := d.Row[d.At]
 	switch {
 	case c == nil:
-		r.tread(d.Grounds[d.At].Kind())
-		r.settle()
+		v.tread(d.Grounds[d.At].Kind())
+		v.settle()
 	case c.Given:
-		r.emit(Event{Kind: CardGivenUp, Name: c.Kind().Name})
+		v.emit(Event{Kind: CardGivenUp, Name: c.Kind().Name})
 		d.Row[d.At] = nil
 		d.Fed += c.Level
-		r.addThreat(-GiveRelief(c))
+		v.addThreat(-GiveRelief(c))
 	case c.Kind().Kind == KeyCard:
 		// Your own cards come with you, or this would be a free way to lose monsters.
 		d.takeBackAhead()
-		r.emit(Event{Kind: KeyTurned})
-		r.endRound(true)
+		v.emit(Event{Kind: KeyTurned})
+		v.endRound(true)
 	case c.Kind().fights():
-		r.meet()
+		v.meet()
 	default:
-		r.deal(c)
+		v.deal(c)
 	}
 }
 
 // tread is what happens in a place you left empty.
-func (r *Run) tread(g GroundKind) {
-	d := r.Delve
-	r.emit(Event{Kind: GroundTrodden, Name: g.Name})
+func (v *delver) tread(g GroundKind) {
+	d := v.Delve
+	v.emit(Event{Kind: GroundTrodden, Name: g.Name})
 	if g.Aura != "" {
 		d.Pending = append(d.Pending, g.Aura)
-		r.emit(Event{Kind: AuraGained, Text: g.Aura.Kind().Name})
+		v.emit(Event{Kind: AuraGained, Text: g.Aura.Kind().Name})
 	}
-	r.addThreat(g.Threat.At(d.Level))
-	r.recover(g.Heals.At(d.Level))
-	r.findGold(g.Gold.At(d.Level))
+	v.addThreat(g.Threat.At(d.Level))
+	v.recover(g.Heals.At(d.Level))
+	v.findGold(g.Gold.At(d.Level))
 }
 
 // deal is for a card that isn't a fight.
-func (r *Run) deal(c *DelveCard) {
+func (v *delver) deal(c *DelveCard) {
 	k := c.Kind()
 	obstacle := k.Kind == Obstacle
 	skipped := obstacle && c.skipped()
 	climbs := k.Releases != "" && !skipped
 	if skipped {
-		r.emit(Event{Kind: CardSkipped, Name: k.Name})
+		v.emit(Event{Kind: CardSkipped, Name: k.Name})
 	} else {
-		r.emit(Event{Kind: CardReached, Name: k.Name})
-		r.endure(c)
+		v.emit(Event{Kind: CardReached, Name: k.Name})
+		v.endure(c)
 	}
-	if r.Outcome != Ongoing {
+	if v.outcome != Ongoing {
 		return
 	}
-	r.spend(c)
+	v.spend(c)
 	if obstacle {
-		r.overcome(c, climbs)
+		v.overcome(c, climbs)
 	}
 	switch {
-	case r.settle():
+	case v.settle():
 	case climbs:
-		r.meet()
+		v.meet()
 	case obstacle:
-		r.offerFrom(c)
+		v.offerFrom(c)
 	}
 }
 
 // overcome is what you get for dealing with an obstacle, and what it leaves
 // behind. That's whoever climbs out, if anyone does.
-func (r *Run) overcome(c *DelveCard, climbs bool) {
+func (v *delver) overcome(c *DelveCard, climbs bool) {
 	k := c.Kind()
-	r.addThreat(-k.Relief.At(c.Level))
-	r.fragment()
+	v.addThreat(-k.Relief.At(c.Level))
+	v.fragment()
 	left := k.Becomes
 	if climbs {
 		left = k.Releases
 	}
 	if left != "" {
-		r.become(r.Delve.At, left, c.Level)
+		v.become(v.Delve.At, left, c.Level)
 	}
 }
 
 // offerFrom lets you add a card to the deck, if that's something the obstacle does.
-func (r *Run) offerFrom(c *DelveCard) {
+func (v *delver) offerFrom(c *DelveCard) {
 	if offers := c.Kind().Offers; len(offers) > 0 {
-		r.offerCards(offers, c.Level)
+		v.offerCards(offers, c.Level)
 	}
 }
 
 // endure is what a card does to you.
-func (r *Run) endure(c *DelveCard) {
-	d, k := r.Delve, c.Kind()
+func (v *delver) endure(c *DelveCard) {
+	d, k := v.Delve, c.Kind()
 	if putOut(d.Row, d.At) {
-		r.emit(Event{Kind: FireOut, Name: k.Name})
-	} else if r.wound(k.Hurts.At(c.Level)); r.Outcome != Ongoing {
+		v.emit(Event{Kind: FireOut, Name: k.Name})
+	} else if v.wound(k.Hurts.At(c.Level)); v.outcome != Ongoing {
 		return
 	}
 	if !c.quiet() {
-		r.addThreat(k.Threat.At(c.Level))
+		v.addThreat(k.Threat.At(c.Level))
 	}
-	if r.strain(k.Strain.At(c.Level)); r.Outcome != Ongoing {
+	if v.strain(k.Strain.At(c.Level)); v.outcome != Ongoing {
 		return
 	}
 	if k.Aura != "" {
-		r.last(k.Aura, k.Name)
+		v.last(k.Aura, k.Name)
 	}
 	if n := k.Favour.At(c.Level); n > 0 {
 		d.Favour += n
-		r.emit(Event{Kind: FavourGained, Amount: n})
+		v.emit(Event{Kind: FavourGained, Amount: n})
 	}
-	r.ease(min(k.Clears.At(c.Level), countOf(Strain, r.Added)))
+	v.ease(min(k.Clears.At(c.Level), countOf(Strain, v.Added)))
 	heals := k.Heals.At(c.Level)
 	if slices.ContainsFunc(beside(d.Row, d.At), func(j int) bool { return alight(d.Row, j) }) {
 		heals += k.ByFire
 	}
-	r.recover(heals)
+	v.recover(heals)
 }
 
 // ease gets rid of some of the Strain in your deck.
-func (r *Run) ease(n int) {
+func (v *delver) ease(n int) {
 	if n <= 0 {
 		return
 	}
 	for range n {
-		takeOut(&r.Added, indexOf(r.Added, Strain))
+		takeOut(&v.Added, indexOf(v.Added, Strain))
 	}
-	r.emit(Event{Kind: StrainRested, Amount: r.Strains()})
+	v.emit(Event{Kind: StrainRested, Amount: v.strains()})
 }
 
 // last gives you an aura that outlasts a fight.
-func (r *Run) last(id AuraID, from string) {
-	i := slices.IndexFunc(r.Lasting, func(l Lasting) bool { return l.Aura == id && l.From == from })
+func (v *delver) last(id AuraID, from string) {
+	i := slices.IndexFunc(v.Lasting, func(l Lasting) bool { return l.Aura == id && l.From == from })
 	if i < 0 {
-		i = len(r.Lasting)
-		r.Lasting = append(r.Lasting, Lasting{Aura: id, From: from})
+		i = len(v.Lasting)
+		v.Lasting = append(v.Lasting, Lasting{Aura: id, From: from})
 	}
-	r.Lasting[i].Stacks = min(r.Lasting[i].Stacks+1, id.Kind().MaxStacks)
-	r.emit(Event{Kind: AuraGained, Text: id.Kind().Name})
+	v.Lasting[i].Stacks = min(v.Lasting[i].Stacks+1, id.Kind().MaxStacks)
+	v.emit(Event{Kind: AuraGained, Text: id.Kind().Name})
 }
 
-func (r *Run) wound(n int) {
+func (v *delver) wound(n int) {
 	if n == 0 {
 		return
 	}
-	r.Health = max(0, r.Health-n)
-	r.emit(Event{Kind: Wounded, Amount: n})
-	if r.Health == 0 {
-		r.finish(Lost)
+	v.Health = max(0, v.Health-n)
+	v.emit(Event{Kind: Wounded, Amount: n})
+	if v.Health == 0 {
+		v.outcome = Lost
 	}
 }
 
-func (r *Run) recover(n int) {
-	if n = min(n, r.MaxHealth()-r.Health); n > 0 {
-		r.Health += n
-		r.emit(Event{Kind: Healed, Amount: n})
+func (v *delver) recover(n int) {
+	if n = min(n, v.mostHealth()-v.Health); n > 0 {
+		v.Health += n
+		v.emit(Event{Kind: Healed, Amount: n})
 	}
 }
 
-func (r *Run) findGold(n int) {
+func (v *delver) findGold(n int) {
 	if n > 0 {
-		r.Delve.Gold += n
-		r.emit(Event{Kind: GoldFound, Amount: n})
+		v.Delve.Gold += n
+		v.emit(Event{Kind: GoldFound, Amount: n})
 	}
 }
 
 // strain puts Strain in your deck, the same as overexerting yourself in a fight.
-func (r *Run) strain(n int) {
+func (v *delver) strain(n int) {
 	if n == 0 {
 		return
 	}
 	for range n {
-		r.Added = append(r.Added, r.newCard(Strain))
+		v.Added = append(v.Added, v.newCard(Strain))
 	}
-	r.emit(Event{Kind: StrainGained, Amount: n})
-	if r.Strains() >= ExhaustedAt {
-		r.exhaust()
+	v.emit(Event{Kind: StrainGained, Amount: n})
+	if v.strains() >= ExhaustedAt {
+		v.exhaust()
+		v.emit(Event{Kind: BecameExhausted, Amount: v.mostHealth()})
 	}
-	if r.MaxHealth() <= 0 {
-		r.finish(Lost)
+	if v.mostHealth() <= 0 {
+		v.outcome = Lost
 	}
 }
 
 // become turns a card into something else, right there in the row.
-func (r *Run) become(i int, id DelveCardID, level int) {
-	c := r.Delve.newCard(id, level)
-	r.Delve.Row[i] = c
-	r.emit(Event{Kind: CardLeft, Name: c.Kind().Name, Amount: level})
+func (v *delver) become(i int, id DelveCardID, level int) {
+	c := v.Delve.newCard(id, level)
+	v.Delve.Row[i] = c
+	v.emit(Event{Kind: CardLeft, Name: c.Kind().Name, Amount: level})
 }
 
 // spend is what happens to the tools on a card once you're past it.
-func (r *Run) spend(c *DelveCard) {
-	d := r.Delve
+func (v *delver) spend(c *DelveCard) {
+	d := v.Delve
 	tools := c.Tools
 	c.Quiet = c.quiet()
 	c.Tools = nil
 	back := false
 	for _, t := range tools {
 		k := t.Kind()
-		r.recover(k.Heals.At(t.Level))
+		v.recover(k.Heals.At(t.Level))
 		if k.Lost || t.Slot > 0 { // anything on your belt only works once
 			continue
 		}
 		d.Deck = append(d.Deck, t)
 		back = true
-		r.emit(Event{Kind: ToolBack, Name: k.Name})
+		v.emit(Event{Kind: ToolBack, Name: k.Name})
 	}
 	if back {
-		shuffled(r.luck(), d.Deck)
+		shuffled(v.luck(), d.Deck)
 	}
 }
 
 // fragment is a piece of the key, which every fight and obstacle gives you. It's
 // never down to luck, or a bad run of it could trap you on a level.
-func (r *Run) fragment() {
-	d := r.Delve
+func (v *delver) fragment() {
+	d := v.Delve
 	if d.HasKey {
 		return
 	}
 	d.Fragments++
-	if d.Fragments < keyPieces {
-		r.emit(Event{Kind: FragmentFound, Amount: d.Fragments, Blocked: keyPieces})
+	if d.Fragments < KeyPieces {
+		v.emit(Event{Kind: FragmentFound, Amount: d.Fragments, Blocked: KeyPieces})
 		return
 	}
 	d.HasKey = true
 	d.Hand = append(d.Hand, d.newCard(keyCard, 1))
-	r.emit(Event{Kind: KeyMade})
+	v.emit(Event{Kind: KeyMade})
 }
 
 // offerCards is how you answer the Keeper's cards: clear an obstacle, and you can
 // add a good one to the deck, as strong as the obstacle was.
-func (r *Run) offerCards(ids []DelveCardID, level int) {
-	if r.ahead != nil {
-		return
-	}
-	d := r.Delve
+func (v *delver) offerCards(ids []DelveCardID, level int) {
+	d := v.Delve
 	ids = slices.Clone(ids)
-	shuffled(r.luck(), ids)
+	shuffled(v.luck(), ids)
 	for _, id := range ids[:min(offered, len(ids))] {
 		n := 1
 		if id.Kind().Grows != "" {
@@ -371,104 +369,73 @@ func (r *Run) offerCards(ids []DelveCardID, level int) {
 		d.Offer = append(d.Offer, d.newCard(id, n))
 	}
 	d.Phase = Choosing
-	r.emit(Event{Kind: CardsOffered})
+	v.emit(Event{Kind: CardsOffered})
 }
 
 // pickCard shuffles one of them into the deck, or none.
-func (r *Run) pickCard(num int) {
-	d := r.Delve
+func (v *delver) pickCard(num int) {
+	d := v.Delve
 	for _, c := range d.Offer {
 		if c.Num == num {
 			d.Deck = append(d.Deck, c)
-			shuffled(r.luck(), d.Deck)
-			r.emit(Event{Kind: CardChosen, Name: c.Kind().Name})
-			r.addThreat(OfferPrice(c))
+			shuffled(v.luck(), d.Deck)
+			v.emit(Event{Kind: CardChosen, Name: c.Kind().Name})
+			v.addThreat(OfferPrice(c))
 		}
 	}
 	d.Offer, d.Phase = nil, Walking
-	r.settle()
+	v.settle()
 }
 
 // gather gives you the treasure in the row. What's in it is luck.
-func (r *Run) gather(row []*DelveCard) {
-	d := r.Delve
+func (v *delver) gather(row []*DelveCard) {
+	d := v.Delve
 	for i, c := range row {
 		if c == nil || c.Given || c.Kind().Kind != Treasure {
 			continue
 		}
 		w := worth(row, i)
-		r.emit(Event{Kind: TreasureGathered, Name: c.Kind().Name})
-		r.findGold(w.Gold)
-		r.findItems(w.Items)
+		v.emit(Event{Kind: TreasureGathered, Name: c.Kind().Name})
+		v.findGold(w.Gold)
+		v.findItems(w.Items)
 		if w.Collars > 0 {
 			d.Collars += w.Collars
-			r.emit(Event{Kind: CollarFound, Amount: w.Collars})
+			v.emit(Event{Kind: CollarFound, Amount: w.Collars})
 		}
 	}
 }
 
-func (r *Run) findItems(n int) {
+func (v *delver) findItems(n int) {
 	for range n {
-		found := r.newCard(pickOne(r.luck(), r.Delve.Plan().Finds))
-		r.Pack = append(r.Pack, found)
-		r.emit(cardEvent(ItemFound, found))
+		found := v.newCard(pickOne(v.luck(), v.Delve.Plan().Finds))
+		v.Pack = append(v.Pack, found)
+		v.emit(cardEvent(ItemFound, found))
 	}
 }
 
-// meet starts a fight with everyone from this place on. The row decides who they
-// are, and which auras everyone starts with.
-func (r *Run) meet() {
-	d := r.Delve
-	c := r.clashAt(d.At)
-	if r.ahead != nil {
-		r.ahead.Clashes = append(r.ahead.Clashes, c)
-		d.Pending = nil
-		r.beatClash()
-		return
-	}
-	r.before = r.snapshot()
-	r.Number++
-	r.Offer = nil
-	r.emit(Event{Kind: FightStarted, Amount: r.Number})
-	for _, why := range c.Why {
-		r.emit(Event{Kind: RowMatters, Text: why})
-	}
-	f, events := startFight(r.fightSeed(), r.Person, c.Enemies)
-	r.Fight = f
-	r.events = append(r.events, events...)
-	for i, auras := range c.Auras {
-		for _, a := range auras {
-			f.SetAura(Subject(i+1), a.Aura, a.Stacks)
-		}
-	}
-	for _, a := range c.Yours {
-		f.SetAura(You, a.Aura, a.Stacks)
-	}
-	f.Rethink() // because so much has changed since they chose
-	d.Pending = nil
+// meet stops at everyone from this place on. Whoever is moving you along the row
+// decides what comes of it.
+func (v *delver) meet() {
+	c := v.Delve.clashAt(v.Delve.At)
+	v.met = &c
 }
 
-// beatClash is for when you've won. The row hasn't changed since the fight
-// started, so working it out again gives the same answer.
-func (r *Run) beatClash() {
-	d := r.Delve
-	c := r.clashAt(d.At)
+// beat is for when you've won. The row hasn't changed since the fight started, so
+// working it out again gives the same answer.
+func (v *delver) beat() {
+	d := v.Delve
+	c := d.clashAt(d.At)
 	d.At = c.Last
 	if c.Keeper {
-		r.gather(d.Row)
-		if r.ahead == nil {
-			r.finish(Won)
-		} else {
-			d.At = Places - 1
-			d.Row = make([]*DelveCard, Places)
-		}
+		v.gather(d.Row)
+		v.outcome = Won
 		return
 	}
-	r.fragment()
+	v.fragment()
 	for _, card := range c.Cards {
-		r.spend(card)
+		v.spend(card)
 	}
 	for _, s := range c.Spoils {
-		r.become(s.Place, s.ID, s.Level)
+		v.become(s.Place, s.ID, s.Level)
 	}
 }

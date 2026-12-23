@@ -56,23 +56,6 @@ func readChoices(d *definition, c *CardKind) {
 	c.Play = func(f *Fight, _ Rank) { f.carryOutChoice(c.Choose) }
 }
 
-// Describe says what a choice does.
-func (c Choices) Describe(w Way) string {
-	many := func(n int, what string) string {
-		if n == 1 {
-			return "a " + what
-		}
-		return fmt.Sprintf("%d %ss", n, what)
-	}
-	switch w {
-	case Find:
-		return "find " + many(c.Find, "card") + " in your draw pile"
-	case Clear:
-		return "clear " + many(c.Clear, "Strain")
-	}
-	return fmt.Sprintf("heal %d", c.Heal)
-}
-
 func (in *interpreter) readItem(d *definition) CardKind {
 	c := CardKind{Name: d.text("name"), Weight: 1, Reusable: d.flag("reusable"), Charges: d.number("charges", 2)}
 	if c.Charges > 0 && (c.Reusable || d.flag("baggage")) {
@@ -245,23 +228,6 @@ func (in *interpreter) fit(id CardID, s Slot) error {
 	return nil
 }
 
-// use is what a card, item, or ability does. The fields are in the order they
-// happen.
-type use struct {
-	damage  int
-	sweeps  bool // the damage is to the ranks either side, too
-	push    bool
-	block   int
-	heal    int
-	recover int
-	draw    int
-	aura    Aura // for whoever it hits, or for you if it isn't aimed
-	stacks  int  // of the aura, or 0 if it doesn't give one
-	script  script
-
-	targeted bool
-}
-
 // readUse reads what something does, and writes its text from the same numbers.
 func (in *interpreter) readUse(d *definition, c *CardKind) {
 	u := use{
@@ -294,77 +260,20 @@ func (in *interpreter) readUse(d *definition, c *CardKind) {
 	}
 }
 
-// describe says what it does. Scripts have to describe themselves.
-func (u use) describe(c CardKind) string {
-	var text []string
-	say := func(applies bool, format string, args ...any) {
-		if applies {
-			text = append(text, fmt.Sprintf(format, args...))
+func (in *interpreter) checkCards() error {
+	for _, id := range slices.Sorted(maps.Keys(in.cards)) {
+		if c := in.cards[id]; !c.Item() && !c.Negative() && !c.Lasts && c.Slot == "" {
+			return in.wrong("card", string(id), " isn't on any gear, or for any class")
 		}
 	}
-	where := ""
-	if u.sweeps {
-		where = " to it and the ranks either side"
-	} else if c.Item() {
-		where = " to any enemy"
-	}
-	say(c.Pay > 0, "lose %d health", c.Pay)
-	say(u.damage > 0, "%d damage%s", u.damage, where)
-	say(c.Reach, "ignores enemies in the way")
-	say(u.push, "push back %d ranks", pushRanks)
-	say(u.block > 0, "%d block", u.block)
-	say(u.heal > 0, "heal %d", u.heal)
-	say(u.recover > 0, "lower your exertion by %d", u.recover)
-	say(u.draw == 1, "draw a card")
-	say(u.draw > 1, "draw %d cards", u.draw)
-	if u.stacks > 0 {
-		text = append(text, u.aura.named(u.stacks))
-	}
-	say(c.Reusable, "reusable")
-	say(c.Charges > 0, "%d uses", c.Charges)
-	return strings.Join(text, ", ")
+	return nil
 }
 
-// happen does everything, in order.
-func (u use) happen(f *Fight, target Rank) {
-	getsAura := u.receivers(f, target) // found first, because pushing moves them
-	if u.sweeps {
-		f.sweep(target, u.damage)
-	} else if u.damage > 0 {
-		f.damage(target, u.damage)
-	}
-	if u.push {
-		f.push(target)
-	}
-	if u.block > 0 {
-		f.gainBlock(u.block)
-	}
-	f.heal(u.heal)
-	if u.recover > 0 {
-		f.calm(u.recover)
-	}
-	f.draw(u.draw)
-	for _, who := range getsAura {
-		f.giveAura(who, u.aura.ID, u.stacks)
-	}
-	if u.script != nil {
-		u.script(f, target)
-	}
-}
-
-// receivers is everyone who would get its aura.
-func (u use) receivers(f *Fight, target Rank) []Subject {
-	if u.stacks == 0 {
-		return nil
-	}
-	if !u.targeted {
-		return []Subject{You}
-	}
-	var who []Subject
-	for _, e := range f.Enemies {
-		if e.At == target || u.sweeps && target.swept(e.At) {
-			who = append(who, e.num)
+func (c content) haveItems(ids []CardID) error {
+	for _, id := range ids {
+		if !c.cards[id].Item() {
+			return fmt.Errorf("there's no item called %q", id)
 		}
 	}
-	return who
+	return nil
 }

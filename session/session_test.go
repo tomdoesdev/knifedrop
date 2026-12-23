@@ -1,4 +1,4 @@
-package headless
+package session
 
 import (
 	"bytes"
@@ -11,10 +11,18 @@ import (
 	"strings"
 	"testing"
 
+	"knifedrop/headless"
 	"knifedrop/sim"
 )
 
-var hammer = Choice{Delve: "forge", Adventurer: "marta", Weapon: "hammer", Offhand: "shield"}
+func TestMain(m *testing.M) {
+	if err := sim.Load(os.DirFS("../assets/content")); err != nil {
+		panic(err)
+	}
+	m.Run()
+}
+
+var hammer = headless.Choice{Delve: "forge", Adventurer: "marta", Weapon: "hammer", Offhand: "shield"}
 
 func TestRecordingsAreNeverOverwritten(t *testing.T) {
 	dir := t.TempDir()
@@ -32,7 +40,7 @@ func TestRecordingsAreNeverOverwritten(t *testing.T) {
 	}
 }
 
-func start(t *testing.T, dir string, seed uint64, c Choice) *Session {
+func start(t *testing.T, dir string, seed uint64, c headless.Choice) *Session {
 	t.Helper()
 	s, err := Start(dir, seed, c)
 	if err != nil {
@@ -142,12 +150,12 @@ func checkRecording(t *testing.T, s *Session) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := Run("recording", bytes.NewReader(file))
+	again, err := headless.Run("recording", bytes.NewReader(file))
 	if err != nil || again.Outcome != sim.Lost || again.Number != s.Run.Number {
 		t.Errorf("the recording went differently: %v", err)
 	}
 	wrong := strings.Replace(string(file), `"outcome":"lost"`, `"outcome":"won"`, 1)
-	if _, err := Run("recording", strings.NewReader(wrong)); err == nil {
+	if _, err := headless.Run("recording", strings.NewReader(wrong)); err == nil {
 		t.Error("a recording that ends differently should say so")
 	}
 }
@@ -155,7 +163,7 @@ func checkRecording(t *testing.T, s *Session) {
 // Every card you move is saved, so quitting never costs you any of it.
 func TestCarryingOnInTheRow(t *testing.T) {
 	dir := t.TempDir()
-	s := start(t, dir, 7, Choice{})
+	s := start(t, dir, 7, headless.Choice{})
 	luck := rand.New(rand.NewPCG(7, 1))
 	for step := 0; step < 60 && s.Run.Between(); step++ {
 		legal := s.Run.Legal()
@@ -227,19 +235,6 @@ func TestACrashStopsTheSession(t *testing.T) {
 	}
 	if back, err := Continue(dir); err != nil || back.Run.Fight.Round != 1 {
 		t.Errorf("want to be able to go back: %v", err)
-	}
-}
-
-func TestOldRecordingsSayWhyTheyMightFail(t *testing.T) {
-	line := func(content string) string {
-		b, _ := json.Marshal(Line{Run: &RunSetup{Seed: 1, Content: content, Delve: DelveSetup{ID: "crown"}}})
-		return string(b) + "\n" + `{"play":"daze"}`
-	}
-	for content, want := range map[string]bool{"": false, sim.ContentVersion: false, "older": true} {
-		_, err := Run("x", strings.NewReader(line(content)))
-		if err == nil || strings.Contains(err.Error(), "have changed since") != want {
-			t.Errorf("%q: got %v", content, err)
-		}
 	}
 }
 

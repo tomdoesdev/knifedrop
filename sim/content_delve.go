@@ -1,43 +1,12 @@
 package sim
 
 import (
-	"cmp"
 	"fmt"
 	"maps"
 	"slices"
 
 	lua "github.com/yuin/gopher-lua"
 )
-
-// Delves is every dungeon you can explore as a row of cards.
-func Delves() []DelvePlan { return loaded.delves }
-
-// DelveCards is every card there is, in order of its ID.
-func DelveCards() []DelveCardKind {
-	return slices.SortedFunc(maps.Values(loaded.delveCards), func(a, b DelveCardKind) int { return cmp.Compare(a.ID, b.ID) })
-}
-
-// Grounds is everything there could be in the background.
-func Grounds() []GroundKind {
-	return slices.SortedFunc(maps.Values(loaded.grounds), func(a, b GroundKind) int { return cmp.Compare(a.ID, b.ID) })
-}
-
-func (id DelveCardID) Kind() DelveCardKind { return lookup(loaded.delveCards, id, "delve card") }
-
-func (id DelveCardID) Known() bool { _, ok := loaded.delveCards[id]; return ok }
-
-func (id GroundID) Kind() GroundKind { return lookup(loaded.grounds, id, "delve ground") }
-
-func (id GroundID) Known() bool { _, ok := loaded.grounds[id]; return ok }
-
-// FindDelve looks up a dungeon by its ID.
-func FindDelve(id string) (DelvePlan, bool) {
-	i := slices.IndexFunc(loaded.delves, func(p DelvePlan) bool { return p.ID == id })
-	if i < 0 {
-		return DelvePlan{}, false
-	}
-	return loaded.delves[i], true
-}
 
 // levels reads one number for each level a card can reach, or nothing.
 func (d *definition) levels(field string) Levels {

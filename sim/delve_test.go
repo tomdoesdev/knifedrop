@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func newDelve(seed uint64, id string) *Run {
+func startDelve(seed uint64, id string) *Run {
 	r, _ := NewRun(seed, RunSetup{Setup: Setup{Adventurer: Adventurers()[0].ID, Health: StartingHealth, Deck: StartingDeck()}, Delve: DelveStart{ID: id}})
 	return r
 }
@@ -41,7 +41,7 @@ func TestDelvesAtRandom(t *testing.T) {
 // delveAtRandom is how a run went, and the deepest level it got to.
 func delveAtRandom(t *testing.T, seed uint64) (outcome Outcome, level int) {
 	t.Helper()
-	r := newDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
+	r := startDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
 	luck := rand.New(rand.NewPCG(seed, 9))
 	for turn := 0; r.Outcome == Ongoing; turn++ {
 		if turn > 3000 {
@@ -67,7 +67,7 @@ func checkCrowd(t *testing.T, seed uint64, f *Fight) {
 
 func moveAtRandom(t *testing.T, seed uint64, r *Run, luck *rand.Rand) {
 	t.Helper()
-	legal := slices.DeleteFunc(r.delving(), func(c Command) bool { return r.Check(c) != nil })
+	legal := slices.DeleteFunc(r.Delve.commands(), func(c Command) bool { return r.Check(c) != nil })
 	if len(legal) == 0 {
 		t.Fatalf("seed %d is stuck in %s", seed, r.Delve.Phase)
 	}
@@ -99,7 +99,7 @@ func TestAheadIsRight(t *testing.T) {
 // checkAhead returns false if the row stopped you before the end of it.
 func checkAhead(t *testing.T, seed uint64) bool {
 	t.Helper()
-	r := newDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
+	r := startDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
 	setOutAtRandom(t, r, rand.New(rand.NewPCG(seed, 5)))
 	rolled := r.Delve.Rolled
 	a := r.Ahead()
@@ -111,7 +111,7 @@ func checkAhead(t *testing.T, seed uint64) bool {
 	if r.Outcome != Ongoing || r.Delve.Phase == Choosing {
 		return false
 	}
-	r.gather(r.Delve.Row)
+	r.delve(func(v *delver) { v.gather(v.Delve.Row) })
 	got := r.standing()
 	for i := range got {
 		got[i] -= before[i]
@@ -130,7 +130,7 @@ func (r *Run) standing() [5]int {
 func setOutAtRandom(t *testing.T, r *Run, luck *rand.Rand) {
 	t.Helper()
 	for range 40 {
-		legal := slices.DeleteFunc(r.delving(), func(c Command) bool { return c.Kind != PlaceCard || r.Check(c) != nil })
+		legal := slices.DeleteFunc(r.Delve.commands(), func(c Command) bool { return c.Kind != PlaceCard || r.Check(c) != nil })
 		if len(legal) == 0 {
 			return
 		}

@@ -17,21 +17,22 @@ import (
 // Run plays a file from start to finish, stopping at the first line that goes
 // wrong. The run is returned as it stood, if it got as far as starting.
 func Run(name string, file io.Reader) (*sim.Run, error) {
-	p, err := play(name, file)
-	return p.r, err
+	p, err := Play(name, file)
+	return p.Run, err
 }
 
-// playing is a file as it's being played.
-type playing struct {
-	r    *sim.Run
-	seed uint64
-	said []sim.Event // what the last command did
+// Playing is a file as it's being played.
+type Playing struct {
+	Run  *sim.Run // nothing until it's set up
+	Seed uint64
+	Said []sim.Event // what the last command did
 
 	content string // what it was recorded with, if it says
 }
 
-func play(name string, file io.Reader) (playing, error) {
-	var p playing
+// Play is Run, for carrying on from where the file ends.
+func Play(name string, file io.Reader) (Playing, error) {
+	var p Playing
 	input := bufio.NewScanner(file)
 	input.Buffer(nil, 1<<20) // a save is all on one line
 	for n := 1; input.Scan(); n++ {
@@ -45,7 +46,7 @@ func play(name string, file io.Reader) (playing, error) {
 	if err := input.Err(); err != nil {
 		return p, fmt.Errorf("%s: %w", name, err)
 	}
-	if p.r == nil {
+	if p.Run == nil {
 		return p, fmt.Errorf("%s: there's no setup", name)
 	}
 	return p, nil
@@ -53,7 +54,7 @@ func play(name string, file io.Reader) (playing, error) {
 
 // line plays one line. If it goes wrong, and the content has changed since the
 // file was recorded, the error says so.
-func (p *playing) line(text []byte) error {
+func (p *Playing) line(text []byte) error {
 	l, err := Parse(text)
 	if err == nil {
 		switch {
@@ -70,71 +71,71 @@ func (p *playing) line(text []byte) error {
 	return err
 }
 
-func (p *playing) step(l Line) error {
+func (p *Playing) step(l Line) error {
 	if err := p.do(l); err != nil {
 		return err
 	}
 	if l.Expect != nil {
-		return l.Expect.check(p.r, p.said)
+		return l.Expect.check(p.Run, p.Said)
 	}
 	return nil
 }
 
-func (p *playing) do(l Line) error {
+func (p *Playing) do(l Line) error {
 	switch {
-	case l.starts() > 0 && p.r != nil:
+	case l.starts() > 0 && p.Run != nil:
 		return errors.New("there's already a setup")
 	case l.starts() > 0:
 		return p.start(l)
-	case p.r == nil && !l.isCommand() && l.Expect == nil:
+	case p.Run == nil && !l.IsCommand() && l.Expect == nil:
 		return nil // a note before the setup
-	case p.r == nil:
+	case p.Run == nil:
 		return errors.New("the setup has to come first")
 	case l.Reload:
 		return p.reload(l)
-	case l.isCommand():
+	case l.IsCommand():
 		return p.command(l)
 	}
 	return nil
 }
 
-func (p *playing) reload(l Line) error {
-	again, said, err := reload(p.r)
+func (p *Playing) reload(l Line) error {
+	again, said, err := reload(p.Run)
 	if err := l.refused(err); err != nil {
 		return err
 	}
 	if again != nil {
-		p.r, p.said = again, said
+		p.Run, p.Said = again, said
 	}
 	return nil
 }
 
-func (p *playing) command(l Line) error {
-	c, err := l.Command(p.r)
+func (p *Playing) command(l Line) error {
+	c, err := l.Command(p.Run)
 	if err == nil {
-		p.said, err = p.r.Apply(c)
+		p.Said, err = p.Run.Apply(c)
 	}
 	return l.refused(err)
 }
 
-func (p *playing) start(l Line) (err error) {
+func (p *Playing) start(l Line) (err error) {
 	switch {
 	case l.Setup != nil:
 		f, err := StartFight(*l.Setup)
 		if err != nil {
 			return err
 		}
-		p.r, p.seed = sim.SingleFight(f), l.Setup.Seed
+		p.Run, p.Seed = sim.SingleFight(f), l.Setup.Seed
 	case l.Load != nil:
-		p.seed = l.Load.Seed
-		p.r, p.said, err = l.Load.Continue()
+		p.Seed = l.Load.Seed
+		p.Run, p.Said, err = l.Load.Continue()
 	default:
 		setup, err := l.runSetup()
 		if err != nil {
 			return err
 		}
-		p.seed = setup.Seed
-		p.r, p.said, err = StartRun(setup)
+		p.Seed = setup.Seed
+		p.Run, p.Said, err = StartRun(setup)
 		return err
 	}
 	return err

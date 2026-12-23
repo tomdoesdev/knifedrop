@@ -1,4 +1,4 @@
-package headless
+package session
 
 import (
 	"fmt"

@@ -158,8 +158,8 @@ func (s DelveSetup) fits(plan sim.DelvePlan) error {
 		return fmt.Errorf("there are only %d places in the row", sim.Places)
 	case len(s.Belt) > sim.BeltSlots:
 		return fmt.Errorf("the belt only holds %d", sim.BeltSlots)
-	case s.Fragments < 0 || s.Fragments > 2:
-		return errors.New("fragments has to be from 0 to 2")
+	case s.Fragments < 0 || s.Fragments >= sim.KeyPieces:
+		return fmt.Errorf("fragments has to be from 0 to %d", sim.KeyPieces-1)
 	}
 	return nil
 }

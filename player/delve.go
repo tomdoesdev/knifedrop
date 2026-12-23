@@ -23,7 +23,8 @@ type Row struct {
 	Deck     int        `json:"deck"`  // how many are left
 	Keeper   bool       `json:"keeper"`
 	Waiting  int        `json:"waiting"` // monsters in your hand that would join the Keeper
-	Pieces   int        `json:"pieces"`
+	Pieces   int        `json:"pieces"`  // of the key
+	ForKey   int        `json:"forKey"`  // how many pieces make one
 	HasKey   bool       `json:"hasKey"`
 	Gold     int        `json:"gold"`
 	Seen     int        `json:"seen"`   // threat levels you've reached
@@ -101,7 +102,7 @@ func rowOf(r *sim.Run) *Row {
 	v := &Row{
 		ID: plan.ID, Name: plan.Name, Level: d.Level, Levels: len(plan.Levels), Round: d.Round, Phase: d.Phase, At: d.At + 1,
 		Hand: list(d.Hand, card), Offer: list(d.Offer, card), Belt: list(d.Belt, func(c *sim.DelveCard) *RowCard { return maybe(r, c) }),
-		Deck: len(d.Deck), Keeper: d.Door, Pieces: d.Fragments, HasKey: d.HasKey, Gold: d.Gold, Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel,
+		Deck: len(d.Deck), Keeper: d.Door, Pieces: d.Fragments, ForKey: sim.KeyPieces, HasKey: d.HasKey, Gold: d.Gold, Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel,
 		Holding: d.Holding(), Bane: bane, Boon: boon, Fed: d.Fed, Collars: d.Collars,
 		Choosing: d.Phase == sim.Choosing,
 		Ahead: Ahead{Health: a.Health, Threat: a.Threat, Strain: a.Strain, Gold: a.Gold, Items: a.Items, Keeper: a.Keeper, Dies: a.Dies,

@@ -28,7 +28,6 @@ type Run struct {
 	*Person // you, shared with the fight
 
 	Delve *Delve // nil for a fight that was set up by hand
-	ahead *Ahead // only for the copy that finds out what's ahead
 
 	Number  int // which fight you're in, or were last in, from 1
 	Fight   *Fight
@@ -54,7 +53,8 @@ func NewRun(seed uint64, s RunSetup) (*Run, []Event) {
 	s.MaxHealth = cmp.Or(s.MaxHealth, StartingHealth)
 	r := &Run{Person: newPerson(s.Setup), Outcome: Ongoing, seed: seed}
 	r.Fight = noFight(r.Person)
-	r.enterDelve(s.Delve)
+	r.Delve = newDelve(s.Delve.ID, s.Threat)
+	r.delve(func(v *delver) { v.enter(s.Delve) })
 	return r, r.takeEvents()
 }
 
@@ -97,13 +97,13 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 	}
 	switch c.Kind {
 	case Rest, Eat:
-		r.stopToRest(c.Item)
+		r.delve(func(v *delver) { v.stopToRest(c.Item) })
 	case Learn:
 		r.learn(c)
 	case Refuse:
 		r.Offer = nil
 	case PlaceCard, TakeBack, GiveUp, Buckle, WalkOn, PickCard, GoDown:
-		r.delve(c)
+		r.delve(func(v *delver) { v.do(c) })
 	default:
 		events, err := r.Fight.Apply(c)
 		if err != nil {
@@ -132,7 +132,7 @@ func (r *Run) Check(c Command) error {
 	case c.Kind == Refuse && len(r.Offer) == 0:
 		return ErrNoOffer
 	case c.Kind >= PlaceCard:
-		return r.checkDelving(c)
+		return r.Delve.check(c)
 	}
 	return nil
 }
@@ -157,7 +157,7 @@ func (r *Run) Legal() []Command {
 	if !r.Between() {
 		return r.Fight.Legal()
 	}
-	between := append(r.delving(), Command{Kind: Rest}, Command{Kind: Refuse})
+	between := append(r.Delve.commands(), Command{Kind: Rest}, Command{Kind: Refuse})
 	for _, id := range different(r.Baggage) {
 		between = append(between, Command{Kind: Eat, Item: id})
 	}
@@ -193,29 +193,6 @@ func different(cards []Card) []CardID {
 	return ids
 }
 
-// stopToRest clears one Strain, and adds some threat. Eat something while you're
-// at it, and you'll be Well Rested in the fights to come.
-func (r *Run) stopToRest(food CardID) {
-	r.emit(Event{Kind: Rested})
-	for _, id := range r.rest() {
-		r.emit(Event{Kind: AuraEnded, Text: id.Kind().Name})
-	}
-	if i := indexOf(r.Added, Strain); i >= 0 {
-		takeOut(&r.Added, i)
-		r.emit(Event{Kind: StrainRested, Amount: r.Strains()})
-	}
-	if food != "" {
-		takeOut(&r.Baggage, indexOf(r.Baggage, food))
-		n := food.Kind().Rested
-		for range n {
-			r.Added = append(r.Added, r.newCard(WellRested))
-		}
-		r.emit(Event{Kind: Ate, Name: WellRested.Kind().Name, Amount: n})
-	}
-	r.addThreat(RestThreat)
-	r.settle()
-}
-
 // restHelps says whether resting would do anything without a ration.
 func (r *Run) restHelps() bool {
 	return r.Strains() > 0 || slices.ContainsFunc(r.Lasting, func(l Lasting) bool { return l.Aura.Kind().ends == atRest })
@@ -227,6 +204,45 @@ func (r *Run) fightSeed() uint64 {
 	return rand.New(rand.NewPCG(r.seed, uint64(r.Number))).Uint64()
 }
 
+// delve does something in the row, and then whatever comes of it. That's always the
+// last thing to happen there: you've met someone, or it's over.
+func (r *Run) delve(do func(*delver)) {
+	v := newDelver(r.Person, r.Delve, r.seed)
+	do(v)
+	r.events = append(r.events, v.events...)
+	switch {
+	case v.outcome != Ongoing:
+		r.finish(v.outcome)
+	case v.met != nil:
+		r.meet(*v.met)
+	}
+}
+
+// meet starts a fight. The row has decided who's in it, and which auras everyone
+// starts with.
+func (r *Run) meet(c Clash) {
+	r.before = r.snapshot()
+	r.Number++
+	r.Offer = nil
+	r.emit(Event{Kind: FightStarted, Amount: r.Number})
+	for _, why := range c.Why {
+		r.emit(Event{Kind: RowMatters, Text: why})
+	}
+	f, events := startFight(r.fightSeed(), r.Person, c.Enemies)
+	r.Fight = f
+	r.events = append(r.events, events...)
+	for i, auras := range c.Auras {
+		for _, a := range auras {
+			f.SetAura(Subject(i+1), a.Aura, a.Stacks)
+		}
+	}
+	for _, a := range c.Yours {
+		f.SetAura(You, a.Aura, a.Stacks)
+	}
+	f.Rethink() // because so much has changed since they chose
+	r.Delve.Pending = nil
+}
+
 // catchUp sees whether what happened in the fight changes anything for the run.
 func (r *Run) catchUp() {
 	switch r.Fight.Outcome {
@@ -235,7 +251,7 @@ func (r *Run) catchUp() {
 		return
 	case Ongoing:
 		if r.Delve != nil {
-			r.heedThreat()
+			r.delve((*delver).heedThreat)
 		}
 		return
 	}
@@ -248,21 +264,24 @@ func (r *Run) catchUp() {
 	case r.Delve == nil:
 		r.finish(Won)
 	default:
-		if r.beatClash(); r.Outcome != Ongoing {
+		if r.delve((*delver).beat); r.Outcome != Ongoing {
 			return
 		}
 		r.offerTechniques()
-		r.heedThreat()
-		r.settle()
+		r.delve(func(v *delver) {
+			v.heedThreat()
+			v.settle()
+		})
 	}
 }
 
 // tire sees what the Strain you didn't clear has done to you. It's still in your
 // deck for the next fight, unless there's too much.
 func (r *Run) tire() {
-	switch n := r.Strains(); {
+	switch n := r.strains(); {
 	case n >= ExhaustedAt:
 		r.exhaust()
+		r.emit(Event{Kind: BecameExhausted, Amount: r.mostHealth()})
 	case n > 0:
 		r.emit(Event{Kind: StillStrained, Amount: n})
 	}
@@ -271,23 +290,9 @@ func (r *Run) tire() {
 // Strains is how many are in your deck, in a fight or between them.
 func (r *Run) Strains() int {
 	if r.Fight.Outcome == Won { // it's given everything back
-		return countOf(Strain, r.Added)
+		return r.strains()
 	}
 	return r.Fight.Strains()
-}
-
-// exhaust swaps all your Strain for something that never goes away. You start
-// again from none, so that being tired doesn't only ever make you more tired.
-func (r *Run) exhaust() {
-	r.Added = slices.DeleteFunc(r.Added, func(c Card) bool { return c.ID == Strain })
-	i := slices.IndexFunc(r.Lasting, func(l Lasting) bool { return l.Aura == Exhausted })
-	if i < 0 {
-		i = len(r.Lasting)
-		r.Lasting = append(r.Lasting, Lasting{Aura: Exhausted})
-	}
-	r.Lasting[i].Stacks++
-	r.Health = min(r.Health, r.MaxHealth())
-	r.emit(Event{Kind: BecameExhausted, Amount: r.MaxHealth()})
 }
 
 // Exhaustion is how many stacks you have.

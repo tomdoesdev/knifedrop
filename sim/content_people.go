@@ -2,6 +2,7 @@ package sim
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -107,4 +108,31 @@ func (in *interpreter) readMove(step *definition) Move {
 		step.fail("card and retreat need damage")
 	}
 	return m
+}
+
+func (in *interpreter) checkAdventurers() error {
+	for _, a := range in.adventurers {
+		if err := in.checkAdventurer(a); err != nil {
+			return in.wrong("adventurer", string(a.ID), ": %v", err)
+		}
+	}
+	return nil
+}
+
+func (c content) checkAdventurer(a Adventurer) error {
+	if !slices.ContainsFunc(c.classes, func(c Class) bool { return c.ID == a.Class }) {
+		return fmt.Errorf("there's no class called %q", a.Class)
+	}
+	return c.haveItems(a.Belt)
+}
+
+func (in *interpreter) checkEnemies() error {
+	for _, id := range slices.Sorted(maps.Keys(in.enemies)) {
+		for i, m := range in.enemies[id].plan {
+			if m.Card != "" && !in.cards[m.Card].Negative() {
+				return in.wrong("enemy", string(id), ", step %d: there's no negative card called %q", i+1, m.Card)
+			}
+		}
+	}
+	return nil
 }

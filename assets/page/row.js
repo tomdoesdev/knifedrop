@@ -181,7 +181,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
   todo.push(...choices)
 
   const top = [
-    `${row.name}, level ${row.level} of ${row.levels}`, `Round ${row.round}`, row.hasKey ? "You have this level's key" : `Key fragments ${row.pieces} of 3`, `${row.gold} gold`, `${row.deck} in the deck`,
+    `${row.name}, level ${row.level} of ${row.levels}`, `Round ${row.round}`, row.hasKey ? "You have this level's key" : `Key fragments ${row.pieces} of ${row.forKey}`, `${row.gold} gold`, `${row.deck} in the deck`,
     `Empty places: ${row.bane}% bane, ${row.boon}% boon`,
     row.fed ? `Sacrifices: the Keeper hits ${row.fed} harder` : '', row.collars ? `Collars: he takes ${row.collars} more` : '',
   ].filter(Boolean)

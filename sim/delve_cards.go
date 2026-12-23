@@ -1,6 +1,8 @@
 package sim
 
 import (
+	"cmp"
+	"maps"
 	"math/rand/v2"
 	"slices"
 )
@@ -10,6 +12,7 @@ import (
 //
 //   - This file is what the cards are, and what's in each dungeon.
 //   - delve.go is where you are, and the rounds and levels.
+//   - delver.go is you in it, for everything that happens apart from the fights.
 //   - delve_place.go is setting out the row.
 //   - delve_walk.go is walking it, and what happens on the way.
 //   - delve_row.go is what cards do to each other, and what's ahead of you.
@@ -150,6 +153,36 @@ type DelveLevel struct {
 	Fixed    int           // how many are, each round
 }
 
+// Delves is every dungeon you can explore as a row of cards.
+func Delves() []DelvePlan { return loaded.delves }
+
+// FindDelve looks up a dungeon by its ID.
+func FindDelve(id string) (DelvePlan, bool) {
+	i := slices.IndexFunc(loaded.delves, func(p DelvePlan) bool { return p.ID == id })
+	if i < 0 {
+		return DelvePlan{}, false
+	}
+	return loaded.delves[i], true
+}
+
+// DelveCards is every card there is, in order of its ID.
+func DelveCards() []DelveCardKind {
+	return slices.SortedFunc(maps.Values(loaded.delveCards), func(a, b DelveCardKind) int { return cmp.Compare(a.ID, b.ID) })
+}
+
+// Grounds is everything there could be in the background.
+func Grounds() []GroundKind {
+	return slices.SortedFunc(maps.Values(loaded.grounds), func(a, b GroundKind) int { return cmp.Compare(a.ID, b.ID) })
+}
+
+func (id DelveCardID) Kind() DelveCardKind { return lookup(loaded.delveCards, id, "delve card") }
+
+func (id DelveCardID) Known() bool { _, ok := loaded.delveCards[id]; return ok }
+
+func (id GroundID) Kind() GroundKind { return lookup(loaded.grounds, id, "delve ground") }
+
+func (id GroundID) Known() bool { _, ok := loaded.grounds[id]; return ok }
+
 func (k DelveCardKind) has(tag string) bool {
 	return string(k.Kind) == tag || string(k.ID) == tag || slices.Contains(k.Tags, tag)
 }
@@ -246,13 +279,6 @@ func (c *DelveCard) quiet() bool {
 // skipped is whether a tool gets you past an obstacle.
 func (c *DelveCard) skipped() bool {
 	return c.carries(func(k DelveCardKind) bool { return k.Skips })
-}
-
-// luck is random, but the same every time for the same run. It's counted instead
-// of kept, so that it can be saved.
-func (r *Run) luck() *rand.Rand {
-	r.Delve.Rolled++
-	return rand.New(rand.NewPCG(r.seed, 2<<32+uint64(r.Delve.Rolled)))
 }
 
 func shuffled[T any](luck *rand.Rand, list []T) {

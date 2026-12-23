@@ -1,4 +1,6 @@
-package headless
+// Package session is a run someone is playing: recording it, saving it, and
+// carrying on with it. It also finds the files that ship with the game.
+package session
 
 import (
 	"bytes"
@@ -11,11 +13,12 @@ import (
 	"runtime/debug"
 	"time"
 
+	"knifedrop/headless"
 	"knifedrop/sim"
 )
 
 // Session is a run someone is playing. Everything they do is recorded in a file
-// that Run can play back.
+// that headless.Run can play back.
 type Session struct {
 	Run     *sim.Run
 	Opening []sim.Event // what happened as it began
@@ -23,7 +26,7 @@ type Session struct {
 	Crashed error       // set if the rules broke. Nothing more can be done with it
 
 	Seed   uint64
-	Choice Choice // what it was started with, if it was a choice
+	Choice headless.Choice // what it was started with, if it was a choice
 
 	file   *os.File
 	record *json.Encoder
@@ -32,20 +35,20 @@ type Session struct {
 
 // savedRun is a whole run, waiting to be carried on.
 type savedRun struct {
-	Choice Choice   `json:"choice"`
-	Run    sim.Save `json:"run"`
+	Choice headless.Choice `json:"choice"`
+	Run    sim.Save        `json:"run"`
 }
 
 const saveFile = "save.json"
 
-// NewSession starts a run, and records it in dir.
-func NewSession(dir string, setup RunSetup) (*Session, error) {
-	r, opening, err := StartRun(setup)
+// New starts a run, and records it in dir.
+func New(dir string, setup headless.RunSetup) (*Session, error) {
+	r, opening, err := headless.StartRun(setup)
 	if err != nil {
 		return nil, err
 	}
 	s := &Session{Run: r, Opening: opening, Seed: setup.Seed}
-	return s, s.begin(dir, Line{Run: &setup})
+	return s, s.begin(dir, headless.Line{Run: &setup})
 }
 
 // Replay carries on from wherever a file ends, such as a recording or a scenario.
@@ -53,11 +56,11 @@ func NewSession(dir string, setup RunSetup) (*Session, error) {
 // the session is still returned, as things stood just before that.
 func Replay(dir, name string, file io.Reader) (*Session, error) {
 	var text bytes.Buffer
-	p, wrong := play(name, io.TeeReader(file, &text))
-	if p.r == nil {
+	p, wrong := headless.Play(name, io.TeeReader(file, &text))
+	if p.Run == nil {
 		return nil, wrong
 	}
-	s := &Session{Run: p.r, Opening: p.said, Seed: p.seed}
+	s := &Session{Run: p.Run, Opening: p.Said, Seed: p.Seed}
 	if wrong != nil {
 		return s, wrong // there's no recording, because it wouldn't play back
 	}
@@ -69,13 +72,13 @@ func Replay(dir, name string, file io.Reader) (*Session, error) {
 
 // Start begins what was chosen. It's also saved, so you can carry on with it
 // later. That replaces the last one.
-func Start(dir string, seed uint64, choice Choice) (*Session, error) {
-	choice = choice.full()
+func Start(dir string, seed uint64, choice headless.Choice) (*Session, error) {
+	choice = choice.Full()
 	setup, err := choice.Setup(seed)
 	if err != nil {
 		return nil, err
 	}
-	s, err := NewSession(dir, setup)
+	s, err := New(dir, setup)
 	if err != nil {
 		return nil, err
 	}
@@ -112,11 +115,11 @@ func Continue(dir string) (*Session, error) {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	s := &Session{Run: r, Opening: opening, Seed: saved.Run.Seed, Choice: saved.Choice, saves: path}
-	return s, s.begin(dir, Line{Load: &saved.Run})
+	return s, s.begin(dir, headless.Line{Load: &saved.Run})
 }
 
 // begin records how the run started.
-func (s *Session) begin(dir string, first Line) error {
+func (s *Session) begin(dir string, first headless.Line) error {
 	return s.open(dir, func(w io.Writer) error { return json.NewEncoder(w).Encode(first) })
 }
 
@@ -134,11 +137,11 @@ func (s *Session) open(dir string, write func(io.Writer) error) error {
 }
 
 // Play does what a line says.
-func (s *Session) Play(l Line) ([]sim.Event, error) {
+func (s *Session) Play(l headless.Line) ([]sim.Event, error) {
 	switch {
 	case s.Crashed != nil:
 		return nil, s.Crashed
-	case !l.isCommand() || l.Reload:
+	case !l.IsCommand() || l.Reload:
 		return nil, errors.New("that isn't something you can do")
 	}
 	c, err := l.Command(s.Run)
@@ -157,7 +160,7 @@ func (s *Session) Do(c sim.Command) ([]sim.Event, error) {
 		return nil, err
 	}
 	// Recorded first, so if the command crashes the game, it's in there.
-	if err := s.record.Encode(Record(s.Run, c)); err != nil {
+	if err := s.record.Encode(headless.Record(s.Run, c)); err != nil {
 		return nil, fmt.Errorf("recording the run: %w", err)
 	}
 	return s.apply(c)
@@ -173,7 +176,7 @@ func (s *Session) apply(c sim.Command) (events []sim.Event, err error) {
 	}
 	over := s.Run.Outcome != sim.Ongoing
 	if over {
-		if err := s.record.Encode(Line{Expect: ending(s.Run)}); err != nil {
+		if err := s.record.Encode(headless.Line{Expect: ending(s.Run)}); err != nil {
 			return events, fmt.Errorf("recording the run: %w", err)
 		}
 	}
@@ -195,8 +198,8 @@ func (s *Session) catch(events *[]sim.Event, err *error) {
 
 // ending is how the run finished, so a recording can tell if it ever goes
 // differently.
-func ending(r *sim.Run) *Expect {
-	return &Expect{Round: &r.Fight.Round, Run: &ExpectRun{
+func ending(r *sim.Run) *headless.Expect {
+	return &headless.Expect{Round: &r.Fight.Round, Run: &headless.ExpectRun{
 		Outcome: r.Outcome, Fight: &r.Number, Health: &r.Health, Strains: new(r.Strains()), Threat: &r.Threat,
 	}}
 }

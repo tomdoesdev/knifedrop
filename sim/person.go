@@ -106,37 +106,6 @@ func (s Setup) FullHealth() int {
 	return p.maxHealth(p.outsideAuras())
 }
 
-// These are for any pile of cards.
-
-func within(pile []Card, i int) bool { return i >= 0 && i < len(pile) }
-
-// indexOf is where a kind of card is in a pile, or -1.
-func indexOf(pile []Card, id CardID) int {
-	return slices.IndexFunc(pile, func(c Card) bool { return c.ID == id })
-}
-
-// indexOfSame finds one particular card, however much of it has been used.
-func indexOfSame(pile []Card, card Card) int {
-	return slices.IndexFunc(pile, func(c Card) bool { return c.Num == card.Num })
-}
-
-// countOf is how many of a kind of card there are.
-func countOf(id CardID, piles ...[]Card) int {
-	n := 0
-	for _, card := range slices.Concat(piles...) {
-		if card.ID == id {
-			n++
-		}
-	}
-	return n
-}
-
-func takeOut(pile *[]Card, i int) Card {
-	card := (*pile)[i]
-	*pile = slices.Delete(*pile, i, i+1)
-	return card
-}
-
 // outsideAuras is what you have between fights: whatever lasts, and whatever
 // you're carrying gives you.
 func (p *Person) outsideAuras() []AuraOn {
@@ -158,4 +127,23 @@ func (p *Person) rest() []AuraID {
 		return true
 	})
 	return ended
+}
+
+// These are for between fights, when nothing of yours is in one.
+
+func (p *Person) strains() int { return countOf(Strain, p.Added) }
+
+func (p *Person) mostHealth() int { return p.maxHealth(p.outsideAuras()) }
+
+// exhaust swaps all your Strain for something that never goes away. You start
+// again from none, so that being tired doesn't only ever make you more tired.
+func (p *Person) exhaust() {
+	p.Added = slices.DeleteFunc(p.Added, func(c Card) bool { return c.ID == Strain })
+	i := slices.IndexFunc(p.Lasting, func(l Lasting) bool { return l.Aura == Exhausted })
+	if i < 0 {
+		i = len(p.Lasting)
+		p.Lasting = append(p.Lasting, Lasting{Aura: Exhausted})
+	}
+	p.Lasting[i].Stacks++
+	p.Health = min(p.Health, p.mostHealth())
 }

@@ -67,7 +67,7 @@ func (s Save) Continue() (*Run, []Event, error) {
 		seed: s.Seed, won: s.Won, Offer: slices.Clone(s.Offer),
 	}
 	if s.Fighting {
-		r.meet()
+		r.meet(r.Delve.clashAt(r.Delve.At))
 	}
 	return r, r.takeEvents(), nil
 }

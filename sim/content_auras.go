@@ -2,6 +2,7 @@ package sim
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -173,4 +174,13 @@ func (in *interpreter) auraNamed(d *definition, field string, toYou bool) (Aura,
 		d.fail("%s only works on enemies", id)
 	}
 	return a, ok
+}
+
+func (in *interpreter) checkAuras() error {
+	for _, id := range slices.Sorted(maps.Keys(in.auras)) {
+		if card := in.auras[id].card; card != "" && !in.cards[card].Negative() {
+			return in.wrong("aura", string(id), ": there's no negative card called %q", card)
+		}
+	}
+	return nil
 }

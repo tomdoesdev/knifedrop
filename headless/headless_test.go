@@ -210,3 +210,16 @@ func likely(r *sim.Run, choose *rand.Rand) sim.Command {
 	}
 	return c
 }
+
+func TestOldRecordingsSayWhyTheyMightFail(t *testing.T) {
+	line := func(content string) string {
+		b, _ := json.Marshal(Line{Run: &RunSetup{Seed: 1, Content: content, Delve: DelveSetup{ID: "crown"}}})
+		return string(b) + "\n" + `{"play":"daze"}`
+	}
+	for content, want := range map[string]bool{"": false, sim.ContentVersion: false, "older": true} {
+		_, err := Run("x", strings.NewReader(line(content)))
+		if err == nil || strings.Contains(err.Error(), "have changed since") != want {
+			t.Errorf("%q: got %v", content, err)
+		}
+	}
+}

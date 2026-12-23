@@ -1,5 +1,7 @@
 package sim
 
+import "fmt"
+
 // CardID names a kind of card, such as "slash".
 type CardID string
 
@@ -103,6 +105,23 @@ func (c Choices) Ways() []Way {
 		}
 	}
 	return ways
+}
+
+// Describe says what a choice does.
+func (c Choices) Describe(w Way) string {
+	many := func(n int, what string) string {
+		if n == 1 {
+			return "a " + what
+		}
+		return fmt.Sprintf("%d %ss", n, what)
+	}
+	switch w {
+	case Find:
+		return "find " + many(c.Find, "card") + " in your draw pile"
+	case Clear:
+		return "clear " + many(c.Clear, "Strain")
+	}
+	return fmt.Sprintf("heal %d", c.Heal)
 }
 
 // fromGear says whether leaving this unplayed is a chance to breathe.

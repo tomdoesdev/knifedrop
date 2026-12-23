@@ -25,7 +25,8 @@ The project uses **mise** for its tools and tasks. They're in `mise.toml`, and `
 | Folder | What's in it |
 |---|---|
 | `sim/` | All the rules. Imports nothing about screens or input |
-| `headless/`, `cmd/headless/` | Plays runs and fights from files and checks how they went, and saves the ones you play. See "Headless first" in [Tech](tech.md) |
+| `headless/`, `cmd/headless/` | Plays runs and fights from files, and checks how they went. See "Headless first" in [Tech](tech.md) |
+| `session/` | A run someone is playing. It records and saves it, and finds the files in `assets/` |
 | `scenarios/` | The runs and fights we use as tests |
 | `player/` | What the player can see and do. Every client starts from it |
 | `cmd/play/` | The whole game in the terminal (`mise run play`) |
@@ -39,25 +40,30 @@ Everything in `sim/` is one package, because cards change fights and fights look
 
 | To change | Look in |
 |---|---|
+| Everything you can tell the game to do | `command.go` |
 | What happens in a turn, and in what order | `fight.go` |
 | Playing and clearing cards, costs, and overexerting | `playing.go` |
-| What cards can do to a fight, such as damage, block, and pushing | `actions.go` |
+| What cards can do to a fight, such as damage, block, and pushing | `actions.go`, and `use.go` for cards without a script |
 | Where enemies stand, and how they move | `ranks.go` |
 | Enemies and their turns | `enemies.go`, `enemy_turns.go` |
 | Auras: what they are, and who has them | `auras.go`, `grants.go` |
 | Items, gear, and weight | `items.go`, `gear.go`, `weight.go` |
 | Cards that let you choose, such as Well Rested | `choosing.go` |
 | What's in your deck, and what put it there | `deck.go` |
+| Finding and taking cards from any pile | `piles.go` |
 | What a class does to gear, and learning techniques | `classes.go`, `techniques.go` |
-| You, between fights: the run, resting, and saving | `person.go`, `run.go`, `save.go` |
-| [The row](#the-row): its cards, rounds, and threat | `delve_cards.go`, `delve.go` |
+| You, between fights | `person.go` |
+| The run: starting and ending fights, and saving | `run.go`, `save.go` |
+| [The row](#the-row): its cards, rounds, resting, and threat | `delve_cards.go`, `delve.go` |
 | Placing, stacking, merging, and sacrificing cards | `delve_place.go` |
-| Walking the row, and what each card does to you | `delve_walk.go` |
+| Walking the row, and what each card does to you | `delve_walk.go`, and `delver.go` for who does it |
 | Who fights together, which auras everyone starts with, and the preview | `delve_row.go` |
 | What you could do now, what a card would do before you play it, and what ending your turn would cost | `legal.go`, `forecast.go` |
 | What the player reads | `wording.go`, `delve_text.go`, and the names and text in `assets/content/` |
 | How the Lua files are read | `content.go`, then `content_cards.go`, `content_auras.go`, `content_people.go`, and `content_delve.go` |
 | What a script can see and do | `scripts_game.go`, and `scripts.go` for how they run |
+
+**The row never sees a fight.** A `delver` is you in the row. It says who you've met, and the run starts the fight and tells it when you've won. The preview of what's ahead uses the same `delver` on a copy, and counts every fight as won, so it can't disagree with the real rules.
 
 **Why a web page:** the browser already handles text, hovering, and clicking, so we can spend the time on the rules. It's only for the prototype, and doesn't decide anything about the real game's engine.
 
@@ -65,7 +71,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 
 The client sends a **command**. The simulation checks it, applies it, and returns a list of **events**. The client only shows what happened.
 
-`Command` is in `sim/fight.go`, and `Event` is in `sim/event.go`. A command that isn't allowed returns an error and changes nothing.
+`Command` is in `sim/command.go`, and `Event` is in `sim/event.go`. A command that isn't allowed returns an error and changes nothing.
 
 **Rules for the code**
 

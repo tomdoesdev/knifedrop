@@ -18,6 +18,7 @@ import (
 	"syscall"
 
 	"knifedrop/headless"
+	"knifedrop/session"
 	"knifedrop/sim"
 )
 
@@ -27,10 +28,10 @@ func main() {
 	seed := flag.Uint64("seed", randomSeed(), "replays the same shuffles and enemy plans")
 	dir := flag.String("dir", "runs", "where to record and save")
 	flag.Parse()
-	if err := headless.LoadContent(); err != nil {
+	if err := session.LoadContent(); err != nil {
 		log.Fatal(err)
 	}
-	page, err := headless.Assets("page")
+	page, err := session.Assets("page")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -59,7 +60,7 @@ type server struct {
 	page fs.FS
 
 	mu      sync.Mutex // guards everything below
-	session *headless.Session
+	session *session.Session
 	log     []string
 	news    int // lines the last command added
 	hits    []hitView
@@ -67,12 +68,12 @@ type server struct {
 
 // open is what you see first: the run you were on, or a new one.
 func (s *server) open(seed uint64) error {
-	if headless.CanContinue(s.dir) {
-		err := s.use(headless.Continue(s.dir))
+	if session.CanContinue(s.dir) {
+		err := s.use(session.Continue(s.dir))
 		if err == nil {
 			return nil
 		}
-		aside, moved := headless.SetAside(s.dir)
+		aside, moved := session.SetAside(s.dir)
 		if moved != nil {
 			return fmt.Errorf("your last run can't be carried on, and it couldn't be moved out of the way: %w", errors.Join(err, moved))
 		}
@@ -82,11 +83,11 @@ func (s *server) open(seed uint64) error {
 }
 
 func (s *server) start(seed uint64, choice headless.Choice) error {
-	return s.use(headless.Start(s.dir, seed, choice))
+	return s.use(session.Start(s.dir, seed, choice))
 }
 
 // use swaps to another session, if it started properly.
-func (s *server) use(session *headless.Session, err error) error {
+func (s *server) use(next *session.Session, err error) error {
 	if err != nil {
 		return err
 	}
@@ -95,15 +96,15 @@ func (s *server) use(session *headless.Session, err error) error {
 			log.Printf("The recording of your last run might not be complete: %v", err)
 		}
 	}
-	s.session, s.log, s.news, s.hits = session, nil, 0, nil
-	s.note(session.Opening)
+	s.session, s.log, s.news, s.hits = next, nil, 0, nil
+	s.note(next.Opening)
 	return nil
 }
 
 // canContinue says whether there's a save to go back to, now that the run has
 // crashed. Otherwise, it's the one you're in.
 func (s *server) canContinue() bool {
-	return s.session.Crashed != nil && headless.CanContinue(s.dir)
+	return s.session.Crashed != nil && session.CanContinue(s.dir)
 }
 
 func (s *server) note(events []sim.Event) {
@@ -155,7 +156,7 @@ func (s *server) newRun(r *http.Request) (int, error) {
 	}
 	switch {
 	case want.Continue:
-		return http.StatusUnprocessableEntity, s.use(headless.Continue(s.dir))
+		return http.StatusUnprocessableEntity, s.use(session.Continue(s.dir))
 	case want.Again:
 		return http.StatusInternalServerError, s.start(s.session.Seed, s.session.Choice)
 	}

@@ -677,30 +677,7 @@ A new dungeon card then only has to say which aura it gives, in Lua, and the com
 
 ## Trying it out
 
-**There are two ways to play it.**
-
-- **[The row](combat-prototype.md#the-row)** joins the dungeon phase to the first game's combat, with one hero. Run `mise run web`. Use this to see how exploring and fighting affect each other.
-- **The paper prototype** is only the dungeon phase, with stand-ins for fights. It's quicker for trying out ideas about the row itself.
-
-**The paper prototype** is in `prototypes/delve/index.html`. Open the file in a browser to play. It's throwaway, and shares nothing with the real rules in `sim/`.
-
-- **It uses the suggestions in this pitch,** so playing it is a way to test them. Under "Change the numbers", you can try others.
-- **It's only half the game.** Fights are a stand-in for the combat phase, as explained below.
-- **Every card and number in it is an [Example].** They've only been checked enough to know a dungeon can be won.
-- **Its tests** run with `bun test prototypes/delve`.
-
-**What's real, and what's a placeholder, in the paper prototype**
-
-| We're testing this | This is only a placeholder |
-|---|---|
-| Choosing an order, and what to hold back | Which cards there are, and what each one does |
-| Threat, and what makes it rise and fall | Every number |
-| Finding a key, and choosing when to leave | Strength, power, and losing health in one click |
-| What an empty place does, and what shifts the odds | How likely boons and banes are, and how strong |
-| Cards that change each other, and what they become | How many cards work together, and how strongly |
-| Which monsters you fight, and which fight together | How a fight plays out, the Keeper's included |
-
-**In the real game, walking into monsters starts a proper combat,** played with your equipment and combat deck. The dungeon phase decides who you fight, how strong they are, and what shape you're in when you get there. So how hard fights are in the paper prototype says nothing about how hard they'll be.
+**You can play it now.** [The row](combat-prototype.md#the-row) joins the dungeon phase to the first game's combat, with one hero. Run `mise run web`, and see how exploring and fighting affect each other.
 
 **Lessons that should carry over**
 

@@ -13,7 +13,7 @@ import (
 // cards draws the row, what's ahead of you, and what you're holding.
 func (s screen) cards(v *player.Row) {
 	name := namer(v)
-	key := fmt.Sprintf("Key fragments %d of 3", v.Pieces)
+	key := fmt.Sprintf("Key fragments %d of %d", v.Pieces, v.ForKey)
 	if v.HasKey {
 		key = "You have this level's key"
 	}

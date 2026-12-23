@@ -65,8 +65,7 @@ type Clash struct {
 
 // clashAt works out who you'd fight: every monster up to an empty place, or a
 // card that isn't one and doesn't conduct.
-func (r *Run) clashAt(from int) Clash {
-	d := r.Delve
+func (d *Delve) clashAt(from int) Clash {
 	at := monstersFrom(d.Row, from)
 	m := &muster{Clash: Clash{From: from, Last: at[len(at)-1]}, d: d, at: at, kinds: map[DelveCardID]bool{}}
 	for _, i := range at {
@@ -308,17 +307,15 @@ type Ahead struct {
 	Dies   bool
 }
 
-// Ahead finds out by walking a copy of the run, and winning every fight. So it
+// Ahead finds out by walking a copy of the row, and winning every fight. So it
 // can't disagree with what really happens.
 func (r *Run) Ahead() Ahead {
 	if !r.Between() || r.Delve.Phase == Resting {
 		return Ahead{}
 	}
-	you := r.Person.clone()
-	c := &Run{Person: you, Fight: noFight(you), Outcome: Ongoing, seed: r.seed, Delve: r.Delve.clone(), ahead: &Ahead{}}
-	d, a := c.Delve, c.ahead
-	d.Phase = Walking
-	effects := c.walkAhead()
+	v := newDelver(r.Person.clone(), r.Delve.clone(), r.seed)
+	v.Delve.Phase = Walking
+	a, effects := v.walkAhead()
 	for _, clash := range a.Clashes {
 		effects = append(effects, clash.Links...)
 	}
@@ -328,10 +325,9 @@ func (r *Run) Ahead() Ahead {
 	for _, clash := range a.Clashes { // last, because being in one fight matters more
 		a.join(Link{clash.From, clash.Last}, "fight")
 	}
-	a.Health, a.Threat, a.Strain = you.Health-r.Health, you.Threat-r.Threat, countOf(Strain, you.Added)-countOf(Strain, r.Added)
-	a.Gold, a.Items = d.Gold-r.Delve.Gold, len(you.Pack)-len(r.Pack)
-	a.Dies = c.Outcome == Lost
-	return *a
+	a.Health, a.Threat, a.Strain = v.Health-r.Health, v.Threat-r.Threat, v.strains()-r.strains()
+	a.Gold, a.Items = v.Delve.Gold-r.Delve.Gold, len(v.Pack)-len(r.Pack)
+	return a
 }
 
 // join marks every place from one end of a link to the other.
@@ -341,22 +337,28 @@ func (a *Ahead) join(l Link, how string) {
 	}
 }
 
-// walkAhead walks to the end of the round, or as far as you'd get. It returns
+// walkAhead walks to the end of the round, or as far as you'd get. It also returns
 // which cards affected each other on the way, apart from in fights.
-func (r *Run) walkAhead() []Link {
-	d := r.Delve
-	var links []Link
-	for r.Outcome == Ongoing && !r.ahead.Keeper {
+func (v *delver) walkAhead() (a Ahead, links []Link) {
+	d := v.Delve
+	atDoor := d.Door
+	for v.outcome == Ongoing && d.Door == atDoor {
 		i := d.next()
 		if i == Places || d.unlocks(i) {
 			links = append(links, treasureLinks(d.Row[:i])...)
-			r.gather(d.Row[:i])
+			v.gather(d.Row[:i])
 			break
 		}
 		links = append(links, waterLinks(d.Row, i)...)
-		r.nextPlace()
+		v.nextPlace()
+		if v.met != nil {
+			a.Clashes = append(a.Clashes, *v.met)
+			v.met, d.Pending = nil, nil
+			v.beat()
+		}
 	}
-	return links
+	a.Keeper, a.Dies = d.Door != atDoor, v.outcome == Lost
+	return a, links
 }
 
 // unlocks is whether a place has the key in it, which ends the round there.

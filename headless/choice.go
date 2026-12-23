@@ -24,8 +24,8 @@ type StartSetup struct {
 	Choice
 }
 
-// full fills in whatever was left out.
-func (c Choice) full() Choice {
+// Full fills in whatever was left out.
+func (c Choice) Full() Choice {
 	return Choice{
 		Delve: cmp.Or(c.Delve, sim.Delves()[0].ID), Adventurer: cmp.Or(c.Adventurer, sim.Adventurers()[0].ID),
 		Weapon: cmp.Or(c.Weapon, sim.Weapons()[0].ID), Offhand: cmp.Or(c.Offhand, sim.Offhands()[0].ID),
@@ -35,7 +35,7 @@ func (c Choice) full() Choice {
 // Setup writes a choice out in full, so old recordings survive changes to the
 // gear they used.
 func (c Choice) Setup(seed uint64) (RunSetup, error) {
-	c = c.full()
+	c = c.Full()
 	if _, ok := sim.FindDelve(c.Delve); !ok {
 		return RunSetup{}, noDelve(c.Delve)
 	}

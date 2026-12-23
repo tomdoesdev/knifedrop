@@ -8,11 +8,12 @@ import (
 
 // These numbers are all for trying things out.
 const (
-	DelveHand   = 7  // cards you draw up to
-	ThreatLevel = 20 // threat between levels. Once you reach one, it can't drop below it
-	keyPieces   = 3  // fragments that make a key
-	forcedDown  = 10 // threat for leaving a level without the key
-	nastyEach   = 2  // nasty cards for each threat level
+	DelveHand   = 7                          // cards you draw up to
+	ThreatLevel = 20                         // threat between levels. Once you reach one, it can't drop below it
+	mostSeen    = FullThreat/ThreatLevel - 1 // threat levels before the Keeper comes
+	KeyPieces   = 3                          // fragments that make a key
+	forcedDown  = 10                         // threat for leaving a level without the key
+	nastyEach   = 2                          // nasty cards for each threat level
 
 	baneChance = 15 // percent, for each place
 	boonChance = 10
@@ -112,9 +113,13 @@ func (d *Delve) newCard(id DelveCardID, level int) *DelveCard {
 	return &DelveCard{ID: id, Num: d.Made, Level: max(1, level)}
 }
 
-func (r *Run) enterDelve(s DelveStart) {
-	d := &Delve{ID: s.ID, At: -1, Belt: make([]*DelveCard, BeltSlots), Seen: min(4, r.Threat/ThreatLevel)}
-	r.Delve = d
+func newDelve(id string, threat int) *Delve {
+	return &Delve{ID: id, At: -1, Belt: make([]*DelveCard, BeltSlots), Seen: min(mostSeen, threat/ThreatLevel)}
+}
+
+// enter starts at the top of the dungeon, or wherever you've been set down.
+func (v *delver) enter(s DelveStart) {
+	d := v.Delve
 	plan := d.Plan()
 	if s.Exact {
 		d.setOut(s)
@@ -123,12 +128,12 @@ func (r *Run) enterDelve(s DelveStart) {
 	for _, id := range plan.Pack {
 		d.Packed = append(d.Packed, d.newCard(id, 1))
 	}
-	shuffled(r.luck(), d.Packed)
+	shuffled(v.luck(), d.Packed)
 	for i, id := range plan.Belt {
 		d.Belt[i] = d.newCard(id, 1)
 		d.Belt[i].Slot = i + 1
 	}
-	r.descend()
+	v.descend()
 }
 
 // setOut starts in the middle of a round.
@@ -161,14 +166,14 @@ func (d *Delve) setOut(s DelveStart) {
 }
 
 // descend goes down a level. The cards in your hand come too.
-func (r *Run) descend() {
-	d := r.Delve
+func (v *delver) descend() {
+	d := v.Delve
 	d.Level++
 	d.Round, d.Fragments, d.HasKey, d.Favour = 0, 0, false, 0
-	r.emit(Event{Kind: WentDown, Amount: d.Level})
+	v.emit(Event{Kind: WentDown, Amount: d.Level})
 	for _, c := range d.Hand {
 		if c.Kind().Grows == growsByLevel {
-			r.grow(c)
+			v.grow(c)
 		}
 	}
 	plan := d.Plan()
@@ -177,48 +182,48 @@ func (r *Run) descend() {
 		d.Deck = append(d.Deck, d.newCard(id, 1))
 	}
 	for range d.Seen { // threat follows you down
-		d.Deck = append(d.Deck, r.nasty())
+		d.Deck = append(d.Deck, v.nasty())
 	}
 	each := len(plan.Pack) / len(plan.Levels)
 	n := min(each, len(d.Packed))
 	d.Deck = append(d.Deck, d.Packed[:n]...)
 	d.Packed = slices.Clone(d.Packed[n:])
-	shuffled(r.luck(), d.Deck)
-	r.beginRound()
+	shuffled(v.luck(), d.Deck)
+	v.beginRound()
 }
 
-func (r *Run) nasty() *DelveCard {
-	return r.Delve.newCard(pickOne(r.luck(), r.Delve.Plan().Nasty), 1)
+func (v *delver) nasty() *DelveCard {
+	return v.Delve.newCard(pickOne(v.luck(), v.Delve.Plan().Nasty), 1)
 }
 
-func (r *Run) grow(c *DelveCard) {
+func (v *delver) grow(c *DelveCard) {
 	if c.Level < TopLevel {
 		c.Level++
-		r.emit(Event{Kind: CardGrew, Name: c.Kind().Name, Amount: c.Level})
+		v.emit(Event{Kind: CardGrew, Name: c.Kind().Name, Amount: c.Level})
 	}
 }
 
 // beginRound sets out what's fixed, and draws you a hand.
-func (r *Run) beginRound() {
-	d := r.Delve
+func (v *delver) beginRound() {
+	d := v.Delve
 	d.Round++
 	d.Phase, d.At = Placing, -1
 	d.Row, d.Grounds, d.Pending = make([]*DelveCard, Places), make([]GroundID, Places), nil
-	r.emit(Event{Kind: RoundBegan, Amount: d.Round})
+	v.emit(Event{Kind: RoundBegan, Amount: d.Round})
 
 	// The first place is always yours, so there's room to prepare for anything.
 	spots := []int{1, 2, 3, 4, 5, 6}
-	shuffled(r.luck(), spots)
+	shuffled(v.luck(), spots)
 	level := d.Plan().Levels[d.Level-1]
 	n := min(level.Fixed, len(spots))
 	for _, at := range spots[:n] {
-		d.Row[at] = d.newCard(pickOne(r.luck(), level.Fixtures), 1)
+		d.Row[at] = d.newCard(pickOne(v.luck(), level.Fixtures), 1)
 		d.Row[at].Fixed = true
 	}
-	r.blockWay(spots[n:])
+	v.blockWay(spots[n:])
 	for i, c := range d.Row {
 		if c == nil {
-			d.Grounds[i] = r.rollGround()
+			d.Grounds[i] = v.rollGround()
 		}
 	}
 	for len(d.Hand) < DelveHand && len(d.Deck) > 0 {
@@ -229,8 +234,8 @@ func (r *Run) beginRound() {
 
 // blockWay puts every obstacle you've held until it can't grow any more in the
 // row, while there are spots for them.
-func (r *Run) blockWay(spots []int) {
-	d := r.Delve
+func (v *delver) blockWay(spots []int) {
+	d := v.Delve
 	for _, c := range slices.Clone(d.Hand) {
 		if len(spots) == 0 || c.Kind().Kind != Obstacle || c.Level < TopLevel {
 			continue
@@ -238,7 +243,7 @@ func (r *Run) blockWay(spots []int) {
 		d.Hand = without(d.Hand, c)
 		d.Row[spots[0]], c.Fixed = c, true
 		spots = spots[1:]
-		r.emit(Event{Kind: WayBlocked, Name: c.Kind().Name})
+		v.emit(Event{Kind: WayBlocked, Name: c.Kind().Name})
 	}
 }
 
@@ -252,9 +257,9 @@ func (d *Delve) Odds() (bane, boon int) {
 	return max(0, baneChance+dread*d.Seen-d.Favour), min(60, boonChance+d.Favour)
 }
 
-func (r *Run) rollGround() GroundID {
-	bane, boon := r.Delve.Odds()
-	luck := r.luck()
+func (v *delver) rollGround() GroundID {
+	bane, boon := v.Delve.Odds()
+	luck := v.luck()
 	want := ""
 	switch roll := luck.IntN(100); {
 	case roll < bane:
@@ -276,30 +281,30 @@ func (r *Run) rollGround() GroundID {
 
 // endRound gives you what's in the row, and then charges you for what you're
 // holding. A level is over once you use the key, or there's nothing left in it.
-func (r *Run) endRound(unlocked bool) {
-	d := r.Delve
+func (v *delver) endRound(unlocked bool) {
+	d := v.Delve
 	row := d.Row
 	if unlocked {
 		row = row[:d.At]
 	}
-	r.gather(row)
+	v.gather(row)
 	held := d.Holding()
-	r.emit(Event{Kind: RoundOver, Amount: len(d.Hand)})
+	v.emit(Event{Kind: RoundOver, Amount: len(d.Hand)})
 	d.Row, d.Grounds, d.Pending = make([]*DelveCard, Places), make([]GroundID, Places), nil
-	r.addThreat(held)
+	v.addThreat(held)
 	for _, c := range d.Hand {
 		if c.Kind().Grows == growsByRound {
-			r.grow(c)
+			v.grow(c)
 		}
 	}
 	switch {
-	case r.settle():
+	case v.settle():
 	case unlocked:
-		r.leaveLevel()
+		v.leaveLevel()
 	case d.anyLeft():
-		r.beginRound()
-	case r.wayDown():
-		r.leaveLevel()
+		v.beginRound()
+	case v.wayDown():
+		v.leaveLevel()
 	}
 }
 
@@ -311,26 +316,49 @@ func (d *Delve) anyLeft() bool {
 
 // wayDown uses the key you're holding. Without one, you force your way, and it
 // returns false if that stops you.
-func (r *Run) wayDown() bool {
-	d := r.Delve
+func (v *delver) wayDown() bool {
+	d := v.Delve
 	if i := slices.IndexFunc(d.Hand, func(c *DelveCard) bool { return c.ID == keyCard }); i >= 0 {
 		d.Hand = without(d.Hand, d.Hand[i])
 		return true
 	}
-	r.emit(Event{Kind: ForcedDown})
-	r.addThreat(forcedDown)
-	return !r.settle()
+	v.emit(Event{Kind: ForcedDown})
+	v.addThreat(forcedDown)
+	return !v.settle()
 }
 
 // leaveLevel is time to rest, or to meet the Keeper after the last one.
-func (r *Run) leaveLevel() {
-	d := r.Delve
+func (v *delver) leaveLevel() {
+	d := v.Delve
 	if d.Level == len(d.Plan().Levels) {
-		r.meetKeeper()
+		v.meetKeeper()
 		return
 	}
 	d.Phase = Resting
-	r.emit(Event{Kind: LevelDone, Amount: d.Level})
+	v.emit(Event{Kind: LevelDone, Amount: d.Level})
+}
+
+// stopToRest clears one Strain, and adds some threat. Eat something while you're
+// at it, and you'll be Well Rested in the fights to come.
+func (v *delver) stopToRest(food CardID) {
+	v.emit(Event{Kind: Rested})
+	for _, id := range v.rest() {
+		v.emit(Event{Kind: AuraEnded, Text: id.Kind().Name})
+	}
+	if i := indexOf(v.Added, Strain); i >= 0 {
+		takeOut(&v.Added, i)
+		v.emit(Event{Kind: StrainRested, Amount: v.strains()})
+	}
+	if food != "" {
+		takeOut(&v.Baggage, indexOf(v.Baggage, food))
+		n := food.Kind().Rested
+		for range n {
+			v.Added = append(v.Added, v.newCard(WellRested))
+		}
+		v.emit(Event{Kind: Ate, Name: WellRested.Kind().Name, Amount: n})
+	}
+	v.addThreat(RestThreat)
+	v.settle()
 }
 
 // HoldCost is the threat a card adds if you're still holding it at the end of
@@ -352,49 +380,45 @@ func (d *Delve) Holding() int {
 
 // addThreat changes your threat, which can't drop below a level you've
 // reached.
-func (r *Run) addThreat(n int) {
-	was := r.Threat
-	r.Threat = max(min(was, r.Delve.Seen*ThreatLevel), min(FullThreat, was+n))
-	if r.Threat != was {
-		r.emit(Event{Kind: ThreatChanged, Amount: r.Threat - was, Blocked: r.Threat})
+func (v *delver) addThreat(n int) {
+	was := v.Threat
+	v.Threat = max(min(was, v.Delve.Seen*ThreatLevel), min(FullThreat, was+n))
+	if v.Threat != was {
+		v.emit(Event{Kind: ThreatChanged, Amount: v.Threat - was, Blocked: v.Threat})
 	}
-	r.heedThreat()
+	v.heedThreat()
 }
 
 // heedThreat shuffles in the Keeper's cards for each new level of threat, once.
-func (r *Run) heedThreat() {
-	d := r.Delve
-	r.Threat = min(r.Threat, FullThreat)
-	for d.Seen < FullThreat/ThreatLevel-1 && r.Threat >= (d.Seen+1)*ThreatLevel {
+func (v *delver) heedThreat() {
+	d := v.Delve
+	v.Threat = min(v.Threat, FullThreat)
+	for d.Seen < mostSeen && v.Threat >= (d.Seen+1)*ThreatLevel {
 		d.Seen++
 		for range nastyEach {
-			d.Deck = append(d.Deck, r.nasty())
+			d.Deck = append(d.Deck, v.nasty())
 		}
-		shuffled(r.luck(), d.Deck)
-		r.emit(Event{Kind: ThreatRose, Amount: d.Seen})
+		shuffled(v.luck(), d.Deck)
+		v.emit(Event{Kind: ThreatRose, Amount: d.Seen})
 	}
 }
 
 // settle checks for the Keeper, who interrupts everything once threat is full.
-func (r *Run) settle() bool {
-	if r.Outcome != Ongoing {
+func (v *delver) settle() bool {
+	if v.outcome != Ongoing {
 		return true
 	}
-	if r.Delve.Door || r.Threat < FullThreat {
+	if v.Delve.Door || v.Threat < FullThreat {
 		return false
 	}
-	if r.ahead != nil {
-		r.ahead.Keeper = true
-		return true
-	}
-	r.meetKeeper()
+	v.meetKeeper()
 	return true
 }
 
 // meetKeeper puts the Keeper in the row. You can still set out what you're
 // holding around them.
-func (r *Run) meetKeeper() {
-	d := r.Delve
+func (v *delver) meetKeeper() {
+	d := v.Delve
 	left := d.leavePassed()
 	d.takeBackAhead()
 	keeper := d.newCard(d.Plan().Keeper, TopLevel)
@@ -403,9 +427,9 @@ func (r *Run) meetKeeper() {
 	d.Row, d.Grounds = make([]*DelveCard, Places), make([]GroundID, Places)
 	d.Row[keeperPlace] = keeper
 	d.Hand = slices.DeleteFunc(slices.Clone(d.Hand), func(c *DelveCard) bool { return c.ID == keyCard })
-	r.emit(Event{Kind: KeeperMet, Name: keeper.Kind().Name})
+	v.emit(Event{Kind: KeeperMet, Name: keeper.Kind().Name})
 	if left > 0 {
-		r.emit(Event{Kind: TreasureLeft, Amount: left})
+		v.emit(Event{Kind: TreasureLeft, Amount: left})
 	}
 }
 

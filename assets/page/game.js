@@ -91,7 +91,7 @@ async function ask(method, path, body) {
   }
   changes = worked ? changed(before) : []
   if (worked && path === '/command' && before?.between && body.walk) {
-    if (before.row.phase === 'place') await setOut($('row'), before.row, before.adventurer.ID, beat)
+    if (before.row.phase === 'place') await setOut($('row'), before.row, before.adventurer.id, beat)
     const arrived = !game.between || ['walk', 'choose'].includes(game.row.phase)
     await walk($('row'), before.row.at, arrived ? game.row.at : 8, beat)
   }
@@ -136,7 +136,7 @@ function draw() {
   if (game.between) {
     backdrop = ''
     showRow($('row'), game.row, {
-      send, error: error && message()[0], who: game.adventurer.ID, news: news(), changes, stop,
+      send, error: error && message()[0], who: game.adventurer.id, news: news(), changes, stop,
       choices: game.ending ? [] : strolling && canStroll() ? [button('', () => stop(), el('span', '', 'Stop here'), el('small', '', 'Enter hurries you along. Any other key stops you'))]
         : [...learning(), ...game.choices.map(c => choice(canStroll() && c.line.walk ? { ...c, note: 'Until something needs you' } : c))],
     })
@@ -148,9 +148,9 @@ function draw() {
 function drawTop() {
   const { adventurer: who, class: job, row } = game
   $('face').getContext('2d').clearRect(0, 0, 12, 12)
-  $('face').getContext('2d').drawImage(sprite(who.ID), 0, 0)
-  $('name').textContent = who.Name + (job.Name && `, ${job.Name}`)
-  $('you').title = `${job.Name && `${job.Name}: ${job.Text}. `}${who.Passive}. ${who.AbilityName}: ${who.Ability}.`
+  $('face').getContext('2d').drawImage(sprite(who.id), 0, 0)
+  $('name').textContent = who.name + (job.name && `, ${job.name}`)
+  $('you').title = `${job.name && `${job.name}: ${job.text}. `}${who.passive}. ${who.abilityName}: ${who.ability}.`
   // The faded part is what you'd lose if you ended your turn now.
   const loses = game.between ? 0 : game.loses
   $('health').querySelector('b').style.width = `${Math.max(0, game.health / game.toughness) * 100}%`
@@ -202,7 +202,7 @@ function message() {
 
 function drawFight() {
   drawRanks()
-  $('fighter').replaceChildren(...(game.dies ? [skull()] : []), picture(game.adventurer.ID), el('div', '',
+  $('fighter').replaceChildren(...(game.dies ? [skull()] : []), picture(game.adventurer.id), el('div', '',
     el('div', 'block', game.block ? `Block ${game.block}` : ''),
     el('div', game.quick ? '' : 'dim', game.quick ? 'Quick action ready' : 'Quick action used'),
     ...game.aside.map(i => el('div', 'good', `In hand next turn: ${i.name}`)),
@@ -214,8 +214,8 @@ function drawFight() {
   const choosing = game.rummaged.length > 0 // nothing else can happen until you have
   $('hand').replaceChildren(...(choosing ? [...game.rummaged.map(drawFind), takeNothing()] : game.hand.map(drawCard)))
   $('end').disabled = over || choosing
-  $('ability').replaceChildren(game.adventurer.AbilityName, el('kbd', '', 'A'))
-  $('ability').title = game.adventurer.Ability
+  $('ability').replaceChildren(game.adventurer.abilityName, el('kbd', '', 'A'))
+  $('ability').title = game.adventurer.ability
   $('ability').disabled = !game.canAbility
   $('rummage').replaceChildren('Rummage ', el('span', 'dim', game.rummageNoise ? `+${game.rummageNoise} to take` : 'silent'), el('kbd', '', 'R'))
   $('rummage').disabled = !game.canRummage
@@ -240,7 +240,7 @@ function drawRanks() {
   backdrop = game.file
   const { id, places, at } = game.row
   $('battle').style.setProperty('--scene', `url(${room(id, places[at - 1], { width: 150, empty: true, above: 54, below: 8, lit: litSides(places, at - 1) }).toDataURL()})`)
-  $('journey').replaceChildren(journey(game.row, game.adventurer.ID))
+  $('journey').replaceChildren(journey(game.row, game.adventurer.id))
   $('battle').classList.remove('meet')
   $('battle').getBoundingClientRect() // so the entrance plays again
   $('battle').classList.add('meet')

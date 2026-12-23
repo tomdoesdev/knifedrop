@@ -55,17 +55,17 @@ type View struct {
 	Applied      map[sim.Slot]string `json:"applied"`
 	Deck         []DeckCard          `json:"deck"` // what it's made of, and never the order
 
-	Row         *Row           `json:"row"` // nothing, if it's only a fight that was set up by hand
-	Between     bool           `json:"between"`
-	Choices     []Choice       `json:"-"` // what you can do between fights
-	Strains     int            `json:"strains"`
-	ExhaustedAt int            `json:"exhaustedAt"` // how many Strains turn into Exhaustion
-	Exhaustion  int            `json:"exhaustion"`
-	Warning     string         `json:"warning"`   // how winning this fight could exhaust you
-	Toughness   int            `json:"toughness"` // your maximum health, before Exhaustion
-	Adventurer  sim.Adventurer `json:"adventurer"`
-	Class       sim.Class      `json:"class"`
-	CanAbility  bool           `json:"canAbility"`
+	Row         *Row       `json:"row"` // nothing, if it's only a fight that was set up by hand
+	Between     bool       `json:"between"`
+	Choices     []Choice   `json:"-"` // what you can do between fights
+	Strains     int        `json:"strains"`
+	ExhaustedAt int        `json:"exhaustedAt"` // how many Strains turn into Exhaustion
+	Exhaustion  int        `json:"exhaustion"`
+	Warning     string     `json:"warning"`   // how winning this fight could exhaust you
+	Toughness   int        `json:"toughness"` // your maximum health, before Exhaustion
+	Adventurer  Adventurer `json:"adventurer"`
+	Class       Class      `json:"class"`
+	CanAbility  bool       `json:"canAbility"`
 
 	Offer []Offer `json:"offer"` // techniques you could learn
 }
@@ -159,6 +159,21 @@ type Target struct {
 	Dies       bool     `json:"dies"`
 }
 
+// Adventurer is who you're playing.
+type Adventurer struct {
+	ID          sim.AdventurerID `json:"id"`
+	Name        string           `json:"name"`
+	Passive     string           `json:"passive"`
+	AbilityName string           `json:"abilityName"`
+	Ability     string           `json:"ability"`
+}
+
+// Class is empty if they don't have one.
+type Class struct {
+	Name string `json:"name"`
+	Text string `json:"text"`
+}
+
 // Look is how things stand now.
 func Look(r *sim.Run) View {
 	f := r.Fight
@@ -167,7 +182,7 @@ func Look(r *sim.Run) View {
 		Over:   f.Outcome != sim.Ongoing || r.Outcome != sim.Ongoing,
 		Ending: ending(r), Won: r.Outcome == sim.Won,
 
-		Adventurer: r.Adventurer.Kind(), Class: r.Adventurer.Kind().Class.Kind(), Health: r.Health, MaxHealth: r.MaxHealth(),
+		Adventurer: viewAdventurer(r.Adventurer.Kind()), Class: viewClass(r.Adventurer.Kind().Class.Kind()), Health: r.Health, MaxHealth: r.MaxHealth(),
 		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Threat: r.Threat,
 		Auras: aurasOf(r.Auras()), Weight: r.Weight(), Load: sim.ComfortableLoad, Baggage: itemsOf(r.Baggage), Deck: list(r.Deck(), viewDeck),
 
@@ -401,3 +416,9 @@ func names(pile []sim.Card) []string {
 	slices.Sort(ns)
 	return ns
 }
+
+func viewAdventurer(a sim.Adventurer) Adventurer {
+	return Adventurer{ID: a.ID, Name: a.Name, Passive: a.Passive, AbilityName: a.AbilityName, Ability: a.Ability}
+}
+
+func viewClass(c sim.Class) Class { return Class{Name: c.Name, Text: c.Text} }

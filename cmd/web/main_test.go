@@ -16,6 +16,7 @@ import (
 
 	"knifedrop/headless"
 	"knifedrop/player"
+	"knifedrop/session"
 	"knifedrop/sim"
 )
 
@@ -33,7 +34,7 @@ func inAFight(t *testing.T, s *server, setup string) {
 	if err := json.Unmarshal([]byte(setup), &run); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.use(headless.NewSession(s.dir, run)); err != nil {
+	if err := s.use(session.New(s.dir, run)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.session.Play(headless.Line{Walk: true}); err != nil || s.session.Run.Between() {

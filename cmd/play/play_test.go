@@ -10,6 +10,7 @@ import (
 
 	"knifedrop/headless"
 	"knifedrop/player"
+	"knifedrop/session"
 	"knifedrop/sim"
 )
 
@@ -49,7 +50,7 @@ func typeARun(t *testing.T, seed uint64, tried map[sim.CommandKind]int) bool {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := headless.NewSession(t.TempDir(), setup)
+	s, err := session.New(t.TempDir(), setup)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +96,7 @@ func somethingNew(legal []sim.Command, luck *rand.Rand, tried map[sim.CommandKin
 }
 
 // typeIt gives a command by typing it, and checks what's shown.
-func typeIt(t *testing.T, s *headless.Session, c sim.Command) {
+func typeIt(t *testing.T, s *session.Session, c sim.Command) {
 	t.Helper()
 	want := headless.Record(s.Run, c)
 	typed := write(want)
@@ -147,7 +148,7 @@ func TestReading(t *testing.T) {
 // The screen shows everything you know, and how to do everything you can.
 func TestTheScreenShowsYourChoices(t *testing.T) {
 	for seed := range uint64(12) {
-		s, err := headless.Start(t.TempDir(), seed, headless.Choice{Adventurer: "pip", Weapon: "hammer", Offhand: "torch"})
+		s, err := session.Start(t.TempDir(), seed, headless.Choice{Adventurer: "pip", Weapon: "hammer", Offhand: "torch"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -159,7 +160,7 @@ func TestTheScreenShowsYourChoices(t *testing.T) {
 	}
 }
 
-func checkScreen(t *testing.T, seed uint64, s *headless.Session) {
+func checkScreen(t *testing.T, seed uint64, s *session.Session) {
 	t.Helper()
 	var out strings.Builder
 	v := player.Look(s.Run)
@@ -208,7 +209,7 @@ func rowShown(v player.View) (want []string) {
 }
 
 // wander does anything you could, but walks on more often.
-func wander(t *testing.T, s *headless.Session, luck *rand.Rand) {
+func wander(t *testing.T, s *session.Session, luck *rand.Rand) {
 	t.Helper()
 	legal := s.Run.Legal()
 	c := legal[luck.IntN(len(legal))]

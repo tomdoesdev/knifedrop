@@ -17,6 +17,7 @@ import (
 
 	"knifedrop/headless"
 	"knifedrop/player"
+	"knifedrop/session"
 	"knifedrop/sim"
 )
 
@@ -35,7 +36,7 @@ func main() {
 	if flag.NArg() > 0 {
 		log.Fatalf("%q isn't an option. Commands are typed once it's running, or piped in", flag.Arg(0))
 	}
-	if err := headless.LoadContent(); err != nil {
+	if err := session.LoadContent(); err != nil {
 		log.Fatal(err)
 	}
 	s, err := start(*dir, want, *from, *again)
@@ -53,23 +54,23 @@ func main() {
 	}
 }
 
-func start(dir string, want headless.StartSetup, from string, again bool) (*headless.Session, error) {
+func start(dir string, want headless.StartSetup, from string, again bool) (*session.Session, error) {
 	switch {
 	case again:
-		return headless.Continue(dir)
+		return session.Continue(dir)
 	case from != "":
 		b, err := os.ReadFile(from)
 		if err != nil {
 			return nil, err
 		}
-		return headless.Replay(dir, from, bytes.NewReader(b))
+		return session.Replay(dir, from, bytes.NewReader(b))
 	}
-	return headless.Start(dir, want.Seed, want.Choice)
+	return session.Start(dir, want.Seed, want.Choice)
 }
 
 // play reads commands until you quit or the run ends. With echo, it shows each one,
 // because nobody saw it being typed.
-func play(s *headless.Session, in io.Reader, out io.Writer, echo bool) error {
+func play(s *session.Session, in io.Reader, out io.Writer, echo bool) error {
 	fmt.Fprintf(out, "Seed %d, recorded in %s. Type help for what you can do.\n\n", s.Seed, s.File)
 	tell(out, s.Opening)
 	look(s, out).draw()
@@ -86,7 +87,7 @@ func play(s *headless.Session, in io.Reader, out io.Writer, echo bool) error {
 	return nil
 }
 
-func look(s *headless.Session, out io.Writer) screen { return screen{out, player.Look(s.Run)} }
+func look(s *session.Session, out io.Writer) screen { return screen{out, player.Look(s.Run)} }
 
 // ask waits for a command. It returns false if there aren't any more, or you quit.
 func ask(input *bufio.Scanner, out io.Writer, echo bool) (string, bool) {
@@ -103,7 +104,7 @@ func ask(input *bufio.Scanner, out io.Writer, echo bool) (string, bool) {
 }
 
 // answer shows you what you asked to see, or does what you typed.
-func answer(s *headless.Session, out io.Writer, text string) error {
+func answer(s *session.Session, out io.Writer, text string) error {
 	switch text {
 	case "", "look":
 		look(s, out).draw()
@@ -120,7 +121,7 @@ func answer(s *headless.Session, out io.Writer, text string) error {
 }
 
 // do only returns an error if the game can't go on.
-func do(s *headless.Session, out io.Writer, text string) error {
+func do(s *session.Session, out io.Writer, text string) error {
 	line, err := read(text)
 	if err != nil {
 		fmt.Fprintf(out, "%v.\n", err)
