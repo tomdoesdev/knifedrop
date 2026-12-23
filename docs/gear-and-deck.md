@@ -79,17 +79,18 @@ Techniques stay with the item, even after you die. You're not just winning back 
 
 ### Negative cards [Direction]
 
-Not every card in your deck helps you. Negative cards come from two places:
+Not every card in your deck helps you. Negative cards come from three places:
 
 | Source | How long it lasts | What it's for |
 |---|---|---|
 | Your gear | As long as the item is equipped | The price of using that item |
 | Enemies, such as a hit that dazes you | This fight only | A threat you can see coming and try to avoid |
+| [Exhaustion](combat.md#exhaustion-direction) | The rest of the run | The lasting price of pushing yourself too often |
 
 - **Strong gear can have them too,** not just junk. Heavy armour could protect you well but slow you down.
 - **Each one does one clear thing:** clogs up your hand, tires you, or puts you at risk.
 - **There's always a way to deal with it,** at a price.
-- Once you've dealt with one, it goes to the graveyard for the rest of the fight. Gear's negative cards are back in your deck for the next fight.
+- Once you've dealt with one, it goes to the graveyard for the rest of the fight. Negative cards from gear and Exhaustion are back in your deck for the next fight.
 
 ## Offhand items [Direction]
 

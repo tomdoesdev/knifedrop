@@ -127,7 +127,7 @@ var (
 type Setup struct {
 	Adventurer AdventurerID
 	Health     int
-	MaxHealth  int // before Fatigue
+	MaxHealth  int // before any auras lower it
 	Fatigue    int
 	Attention  int
 	Gear       []GearKind
@@ -135,6 +135,7 @@ type Setup struct {
 	Satchel    []CardID // every combat item in your pack
 	Belt       []CardID
 	Baggage    []CardID
+	Lasting    []Lasting
 }
 
 // NewFight shuffles everything and starts your first turn. The same seed,
@@ -155,6 +156,13 @@ func startFight(seed uint64, you *Person, enemies []Enemy) (*Fight, []Event) {
 	}
 	for _, g := range you.Worn {
 		f.Draw = append(f.Draw, g.Cards...)
+	}
+	for _, a := range you.outsideAuras() {
+		for range a.Stacks {
+			if a.card != "" {
+				f.Draw = append(f.Draw, f.newCard(a.card))
+			}
+		}
 	}
 	f.shuffle(f.Draw)
 	for _, e := range enemies {
@@ -182,7 +190,7 @@ func (f *Fight) giveBack() {
 		}
 	}
 	for _, g := range f.grants {
-		if g.on == You && g.aura.Kind().ends != "" {
+		if g.on == You && g.aura.Kind().Outlasts() {
 			f.Lasting = append(f.Lasting, Lasting{g.aura, g.from.name, g.stacks})
 		}
 	}
@@ -281,13 +289,16 @@ func (f *Fight) startTurn() {
 // Recovery is how much exertion you'd get back if your turn ended now. Every
 // card from your gear that you leave unplayed is a chance to breathe.
 func (f *Fight) Recovery() int {
-	n := f.Adventurer.Kind().Recovery
+	breaths := 0
 	for _, card := range f.Hand {
-		if k := card.Kind(); !k.Item() && !k.Negative() {
-			n++
+		switch k := card.Kind(); {
+		case k.NoBreath:
+			return f.Adventurer.Kind().Recovery
+		case !k.Item() && !k.Negative():
+			breaths++
 		}
 	}
-	return n
+	return f.Adventurer.Kind().Recovery + breaths
 }
 
 // NextBar is how full the bar would be next turn if you stopped now.

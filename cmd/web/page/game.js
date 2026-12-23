@@ -117,9 +117,13 @@ function drawTop() {
   $('face').getContext('2d').drawImage(sprite(who.ID), 0, 0)
   $('name').textContent = who.Name
   $('you').title = `${who.Passive}. ${who.AbilityName}: ${who.Ability}.`
-  meter('health', game.health / game.maxHealth, `Health ${game.health}/${game.maxHealth}` + (game.fatigue ? `, Fatigue ${game.fatigue}` : ''))
+  meter('health', game.health / game.toughness, `Health ${game.health}/${game.maxHealth}` + (game.fatigue ? `, Fatigue ${game.fatigue}/${game.exhaustedAt}` : ''))
   $('health').classList.toggle('low', game.health * 3 < game.maxHealth)
-  $('health').title = game.fatigue ? `Fatigue lowers the most health you can have, and fills ${game.tired} of your exertion bar as each fight starts. Eat a ration to clear it.` : ''
+  $('health').title = [
+    game.fatigue && `Fatigue fills ${game.tired} of your exertion bar as each fight starts. Eat a ration to clear it. At ${game.exhaustedAt}, it turns into Exhaustion.`,
+    game.exhaustion && `Exhaustion has taken ${game.toughness - game.maxHealth} of your health for the rest of the run.`,
+  ].filter(Boolean).join('\n')
+  document.body.style.setProperty('--lost', 1 - game.maxHealth / game.toughness) // you look as bad as you feel
   const hunted = !!place?.keeper
   meter('attention', game.attention / 100, hunted ? `The Keeper: ${away(place.keeper)}` : `Attention ${game.attention}, next at ${game.nextLevel}`)
   $('attention').classList.toggle('high', game.attention >= 50)
@@ -170,7 +174,7 @@ function drawFight() {
     el('div', 'block', game.block ? `Block ${game.block}` : ''),
     el('div', game.quick ? '' : 'dim', game.quick ? 'Quick action ready' : 'Quick action used'),
     ...Object.entries(game.applied).map(([slot, name]) => el('div', 'aura', `${name} on your ${slot}`)),
-    ...(game.exhausted ? [el('div', 'bad', 'Overexert yourself now, and you could die')] : [])))
+    ...(game.warning ? [el('div', 'bad', game.warning)] : [])))
 
   const card = current(), over = game.over
   drawExertion(card)

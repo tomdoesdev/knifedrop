@@ -10,7 +10,7 @@ func (in *interpreter) readCard(d *definition) CardKind {
 	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Reach: d.flag("long_reach"), Loud: d.flag("loud")}
 	if d.has("clear") {
 		d.need("text")
-		c.Text, c.Stuck = d.text("text"), d.flag("stuck")
+		c.Text, c.Stuck, c.NoBreath = d.text("text"), d.flag("stuck"), d.flag("no_breath")
 		for _, clear := range d.tables("clear", "clear") {
 			c.clearCards, c.clearAttacks = clear.number("cards", 1), clear.number("attacks", 1)
 			if clear.finish(); (c.clearCards > 0) == (c.clearAttacks > 0) {

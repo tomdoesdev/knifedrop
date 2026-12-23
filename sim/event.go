@@ -35,12 +35,13 @@ const (
 	AbilityUsed                      // Text
 
 	// These come from a run, not a fight.
-	FightStarted   // Amount is its number. In a dungeon, Text is the floor
-	Ambushed       // Name, Target
-	ItemFound      // Name
-	StartedTired   // Amount of the bar that Fatigue has already filled
-	FatigueGained  // Amount
-	FatigueCleared // Amount is your new maximum health
+	FightStarted    // Amount is its number. In a dungeon, Text is the floor
+	Ambushed        // Name, Target
+	ItemFound       // Name
+	StartedTired    // Amount of the bar that Fatigue has already filled
+	FatigueGained   // Amount
+	FatigueCleared  // Amount is how much is left
+	BecameExhausted // Amount is your new maximum health
 	Rested
 	IdolFound
 	IdolTaken

@@ -35,3 +35,9 @@ aura {
     if aura.why == "giver_died" then game:grant(who, "off_balance") end
   end,
 }
+
+-- What too much Fatigue turns into. Nothing takes it away until the run is over.
+aura {
+  id = "exhausted", name = "Exhausted", max_stacks = 5, ends = "run", effects = { frail = 20 },
+  card = "worn_out", text = "a Worn Out card in your deck",
+}

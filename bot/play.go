@@ -18,6 +18,7 @@ type Tally struct {
 	Fights, Rounds    int
 	Attention         int // at the end
 	Fatigue           int // at the end
+	Exhaustion        int // at the end
 	Rations           int // eaten
 	Taken             int // items from the satchel
 	Overexerted       int
@@ -34,6 +35,7 @@ func (t *Tally) add(o Tally) {
 	t.Rounds += o.Rounds
 	t.Attention += o.Attention
 	t.Fatigue += o.Fatigue
+	t.Exhaustion += o.Exhaustion
 	t.Rations += o.Rations
 	t.Taken += o.Taken
 	t.Overexerted += o.Overexerted
@@ -113,7 +115,7 @@ func Play(setup headless.RunSetup, style Style) (Tally, error) {
 			}
 		}
 	}
-	t.Attention, t.Fatigue = r.Attention, r.Fatigue
+	t.Attention, t.Fatigue, t.Exhaustion = r.Attention, r.Fatigue, r.Exhaustion()
 	switch {
 	case r.Outcome == sim.Won:
 		t.Won = 1

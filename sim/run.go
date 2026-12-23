@@ -12,9 +12,9 @@ const (
 	restNoise          = 8
 	FightNoise         = 3
 	HuntAt             = 100 // the attention that ends the run
+	ExhaustedAt        = 5   // the Fatigue that turns into Exhaustion
 	LevelSize          = 25  // each level brings an extra enemy to the next fight
 	maxFatiguePerFight = 2
-	deadlyFatigue      = 10
 	pipsPerFatigue     = 2
 )
 
@@ -214,7 +214,7 @@ func (r *Run) eat(why CommandKind) {
 	}
 	if why == EatForFatigue {
 		r.Fatigue--
-		r.emit(Event{Kind: FatigueCleared, Amount: r.MaxHealth()})
+		r.emit(Event{Kind: FatigueCleared, Amount: r.Fatigue})
 	} else {
 		healed := min(RationHealing, r.MaxHealth()-r.Health)
 		r.Health += healed
@@ -297,7 +297,7 @@ func (r *Run) catchUp() {
 		r.clearPack()
 	}
 	switch {
-	case r.Fatigue >= deadlyFatigue:
+	case r.MaxHealth() <= 0:
 		r.finish(Lost)
 	case r.Dungeon == nil && r.Number >= r.Fights():
 		r.finish(Won)
@@ -320,9 +320,43 @@ func (r *Run) tire() {
 	if gained = min(gained, maxFatiguePerFight); gained == 0 {
 		return
 	}
-	r.Fatigue = min(r.Fatigue+gained, deadlyFatigue)
-	r.Health = min(r.Health, r.MaxHealth())
+	r.Fatigue += gained
 	r.emit(Event{Kind: FatigueGained, Amount: gained})
+	if r.Fatigue >= ExhaustedAt {
+		r.exhaust()
+	}
+}
+
+// exhaust swaps all your Fatigue for something that never goes away. You start
+// again from none, so that being tired doesn't only ever make you more tired.
+func (r *Run) exhaust() {
+	r.Fatigue = 0
+	i := slices.IndexFunc(r.Lasting, func(l Lasting) bool { return l.Aura == Exhausted })
+	if i < 0 {
+		i = len(r.Lasting)
+		r.Lasting = append(r.Lasting, Lasting{Aura: Exhausted})
+	}
+	r.Lasting[i].Stacks++
+	r.Health = min(r.Health, r.MaxHealth())
+	r.emit(Event{Kind: BecameExhausted, Amount: r.MaxHealth()})
+}
+
+// Exhaustion is how many stacks you have.
+func (r *Run) Exhaustion() int {
+	for _, a := range r.Auras() {
+		if a.ID == Exhausted {
+			return a.Stacks
+		}
+	}
+	return 0
+}
+
+// CouldExhaust warns that the Fatigue from one more fight could be enough.
+func (r *Run) CouldExhaust() bool { return r.Fatigue+maxFatiguePerFight >= ExhaustedAt }
+
+// CouldDieExhausted warns that it could, and that you'd have no health left.
+func (r *Run) CouldDieExhausted() bool {
+	return r.CouldExhaust() && r.maxHealth(append(r.Auras(), AuraOn{Aura: Exhausted.Kind(), Stacks: 1})) <= 0
 }
 
 // checkHunt sees whether you've been too loud. In a dungeon, the Keeper has to

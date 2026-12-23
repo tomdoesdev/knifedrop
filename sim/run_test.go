@@ -12,7 +12,7 @@ func weakRun(n int) RunSetup {
 	who := Adventurers()[n%len(Adventurers())]
 	s := RunSetup{
 		Adventurer: who.ID, Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Satchel: StartingSatchel,
-		Belt: who.Belt, Baggage: StartingRations, IdolAfter: 2, Health: StartingHealth, Attention: n % 60,
+		Belt: who.Belt, Baggage: StartingRations, IdolAfter: 2, Health: StartingHealth, Attention: n % 60, Fatigue: n % ExhaustedAt,
 	}
 	for _, e := range Encounters() {
 		enemies := slices.Clone(e.Enemies)
@@ -64,7 +64,7 @@ func TestRandomRuns(t *testing.T) {
 			if got := len(a.Pack) + len(a.Belt) + len(a.Baggage); a.Between() && got != carried {
 				t.Fatalf("seed %d, after fight %d: carrying %d things, want %d", seed, a.Number, got, carried)
 			}
-			if a.Health > a.MaxHealth() || a.Health < 0 || a.Fatigue < 0 || a.Fatigue > deadlyFatigue {
+			if a.Health > a.MaxHealth() || a.Health < 0 || a.Fatigue < 0 || a.Fatigue >= ExhaustedAt || a.Outcome == Ongoing && a.MaxHealth() <= 0 {
 				t.Fatalf("seed %d: impossible numbers: %+v", seed, a)
 			}
 		}
@@ -73,7 +73,7 @@ func TestRandomRuns(t *testing.T) {
 	if outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0 {
 		t.Errorf("want every run finished, with some won and some lost: %v", outcomes)
 	}
-	for _, kind := range []EventKind{Rested, FatigueGained, StartedTired, FatigueCleared, Ambushed, IdolTaken, AbilityUsed, ItemTaken} {
+	for _, kind := range []EventKind{Rested, FatigueGained, StartedTired, BecameExhausted, FatigueCleared, Ambushed, IdolTaken, AbilityUsed, ItemTaken} {
 		if saw[kind] == 0 {
 			t.Errorf("event %d never happened", kind)
 		}
@@ -152,6 +152,26 @@ func TestFatigueOdds(t *testing.T) {
 			if share := float64(got[n]) / tries; share < want-.03 || share > want+.03 {
 				t.Errorf("%d stacks gave %d Fatigue %.2f of the time, want about %.2f", tc.stacks, n, share, want)
 			}
+		}
+	}
+}
+
+// The page warns you before you overexert yourself, so it has to be right.
+func TestExhaustionWarnings(t *testing.T) {
+	for _, tc := range []struct {
+		fatigue, exhaustion int
+		exhaust, die        bool
+	}{
+		{2, 0, false, false},
+		{3, 0, true, false},
+		{4, 3, true, false},
+		{2, 4, false, false},
+		{3, 4, true, true},
+	} {
+		r, _ := NewRun(1, RunSetup{Fights: [][]Enemy{Encounters()[0].Enemies}, Setup: Setup{Health: 1, Deck: StartingDeck(),
+			Fatigue: tc.fatigue, Lasting: []Lasting{{Aura: Exhausted, Stacks: tc.exhaustion}}}})
+		if r.CouldExhaust() != tc.exhaust || r.CouldDieExhausted() != tc.die {
+			t.Errorf("%d Fatigue and %d Exhaustion: warned %t and %t", tc.fatigue, tc.exhaustion, r.CouldExhaust(), r.CouldDieExhausted())
 		}
 	}
 }

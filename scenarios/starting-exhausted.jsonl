@@ -1,3 +1,0 @@
-{"note": "However tired you are, you can always do something. But with 5 Fatigue or more, anything you play straight away overexerts you."}
-{"run": {"seed": 1, "adventurer": "marta", "deck": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "fights": [[{"id": "ogre", "at": "a1"}]], "fatigue": 8}, "expect": {"exertion": 9, "overexertion": 0, "health": 10}}
-{"play": "brace", "expect": {"overexertion": 1, "winded": true}}

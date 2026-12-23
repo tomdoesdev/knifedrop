@@ -11,6 +11,7 @@ effect { id = "bleeding",  name = "Bleeding",  text = "{n} damage a turn", on_tu
 effect { id = "screaming", name = "Screaming", text = "screams for {n} attention", on_applied = "attention" }
 effect { id = "exposed",   name = "Exposed",   text = "+{n} damage from hits", adds = "damage_taken" }
 effect { id = "fierce",    name = "Fierce",    text = "hits do {n} more damage", adds = "damage_dealt" }
+effect { id = "frail",     name = "Frail",     text = "{n}% less maximum health", adds = "max_health_lost" }
 effect { id = "helpless",  name = "Helpless",  text = "loses its next action", loses_turn = true }
 
 -- Only if the time runs out, so it's no use on someone who's about to die.

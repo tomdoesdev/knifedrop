@@ -42,7 +42,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 
 | Document | What it covers | Often affects |
 |---|---|---|
-| [Combat](docs/combat.md) | Rows, turns, enemy plans, quick actions, exertion, and Fatigue | Gear, items, attention |
+| [Combat](docs/combat.md) | Rows, turns, enemy plans, quick actions, exertion, Fatigue, and Exhaustion | Gear, items, attention |
 | [Auras](docs/auras.md) | Anything that's true about you or an enemy for a while, such as burning, or seeing through illusions: how it starts, ends, and reacts | Combat, gear, items, dungeon |
 | [Gear and your deck](docs/gear-and-deck.md) | Gear slots, weapon styles, techniques, negative cards, offhand items, and draw odds | Combat, adventurers |
 | [Items in your pack](docs/items.md) | Weight, the satchel, Rummage, the belt, and combining items with gear | Combat, attention |
@@ -59,7 +59,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 ## The main systems in a sentence
 
 - **Deck:** your equipped gear always gives you 12 cards.
-- **Exertion:** playing cards tires you, and leaving them unplayed gets your breath back. Push too far and you risk **Fatigue**, which lowers your maximum health and leaves you tired at the start of each fight, until you rest.
+- **Exertion:** playing cards tires you, and leaving them unplayed gets your breath back. Push too far and you risk **Fatigue**, which leaves you tired at the start of each fight until you rest. Let that build up and it becomes **Exhaustion**, which lowers your maximum health and puts a bad card in your deck for the rest of the run.
 - **Auras:** anything that's true about someone for now, such as being on fire, or seeing through illusions because of a gem you carry. The rest of the game looks for the aura, never where it came from.
 - **Satchel:** a row of combat items from your pack. Taking one costs attention, and puts it straight in your hand.
 - **Quick action:** one a turn, for using an item or ability, rummaging, or dropping something.

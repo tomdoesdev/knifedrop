@@ -109,7 +109,9 @@ func (e Event) String() string {
 	case FatigueGained:
 		return fmt.Sprintf("You pushed yourself too hard: +%d Fatigue.", e.Amount)
 	case FatigueCleared:
-		return fmt.Sprintf("You shake off some Fatigue. You can heal up to %d again.", e.Amount)
+		return fmt.Sprintf("You shake off some Fatigue. You have %d left.", e.Amount)
+	case BecameExhausted:
+		return fmt.Sprintf("You're exhausted. Your Fatigue is gone, but for the rest of the run, you can't have more than %d health.", e.Amount)
 	case Rested:
 		return "You stop to rest."
 	case IdolFound:

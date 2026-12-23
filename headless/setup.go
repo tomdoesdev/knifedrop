@@ -31,11 +31,12 @@ type Setup struct {
 type RunSetup struct {
 	Seed uint64 `json:"seed"`
 	Bringing
-	Fatigue   int            `json:"fatigue,omitempty"`
-	Gear      []GearSetup    `json:"gear,omitempty"`
-	Fights    [][]EnemySetup `json:"fights,omitempty"`
-	IdolAfter int            `json:"idol_after,omitempty"` // which fight you find the idol after
-	Dungeon   *DungeonSetup  `json:"dungeon,omitempty"`    // instead of fights
+	Fatigue   int                `json:"fatigue,omitempty"`
+	Auras     map[sim.AuraID]int `json:"auras,omitempty"` // ones that outlast a fight, with their stacks
+	Gear      []GearSetup        `json:"gear,omitempty"`
+	Fights    [][]EnemySetup     `json:"fights,omitempty"`
+	IdolAfter int                `json:"idol_after,omitempty"` // which fight you find the idol after
+	Dungeon   *DungeonSetup      `json:"dungeon,omitempty"`    // instead of fights
 
 	Content string `json:"content,omitempty"` // the sim.ContentVersion it was recorded with
 }
@@ -174,11 +175,21 @@ func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
 	if you.Gear == nil && you.Deck == nil {
 		you.Deck = sim.StartingDeck()
 	}
-	if s.Fatigue < 0 || s.Fatigue > 9 {
-		return nil, nil, fmt.Errorf("fatigue has to be from 0 to 9, not %d", s.Fatigue)
+	if s.Fatigue < 0 || s.Fatigue >= sim.ExhaustedAt {
+		return nil, nil, fmt.Errorf("fatigue has to be from 0 to %d, not %d", sim.ExhaustedAt-1, s.Fatigue)
 	}
 	you.Fatigue = s.Fatigue
-	if err := setHealth(&you, (&sim.Person{Toughness: sim.StartingHealth, Fatigue: s.Fatigue}).MaxHealth()); err != nil {
+	for _, id := range slices.Sorted(maps.Keys(s.Auras)) {
+		if !id.Known() || !id.Kind().Outlasts() {
+			return nil, nil, fmt.Errorf("there's no aura called %q that outlasts a fight", id)
+		}
+		if most := id.Kind().MaxStacks; s.Auras[id] < 1 || s.Auras[id] > most {
+			return nil, nil, fmt.Errorf("%s has to be from 1 to %d, not %d", id, most, s.Auras[id])
+		}
+		you.Lasting = append(you.Lasting, sim.Lasting{Aura: id, Stacks: s.Auras[id]})
+	}
+	you.MaxHealth = sim.StartingHealth
+	if err := setHealth(&you, you.FullHealth()); err != nil {
 		return nil, nil, err
 	}
 	if s.Attention < 0 || s.Attention >= sim.HuntAt {

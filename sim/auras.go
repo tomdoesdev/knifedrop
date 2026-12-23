@@ -13,6 +13,9 @@ const Overexertion AuraID = "overexerted"
 // Surprised is for anyone you attack while they're asleep.
 const Surprised AuraID = "surprised"
 
+// Exhausted is what too much Fatigue turns into.
+const Exhausted AuraID = "exhausted"
+
 // EffectID names something an aura does, such as "burning". Look for effects
 // rather than auras, because many auras can share one.
 type EffectID string
@@ -34,6 +37,8 @@ type Stat string
 const (
 	DamageDealt Stat = "damage_dealt"
 	DamageTaken Stat = "damage_taken"
+
+	MaxHealthLost Stat = "max_health_lost" // a percentage. Only yours, not an enemy's
 )
 
 // hooks are the moments an effect, or an aura itself, can react to. Any can be
@@ -92,6 +97,7 @@ type Aura struct {
 	parts   []part
 	spentBy string // spentByHit, spentByLosingTurn, or nothing
 	held    bool   // ends when the enemy who gave it dies
+	card    CardID // a negative card that each stack puts in your deck as a fight starts
 	ends    string // atRest or atRunEnd, if it outlasts the fight. On enemies, nothing does
 }
 
@@ -122,6 +128,9 @@ func (a Aura) adds(s Stat) int {
 func (a Aura) has(id EffectID) bool {
 	return slices.ContainsFunc(a.parts, func(p part) bool { return p.ID == id })
 }
+
+// Outlasts says whether you'd still have it when a fight is over.
+func (a Aura) Outlasts() bool { return a.ends != "" }
 
 func (a Aura) losesTurn() bool {
 	return slices.ContainsFunc(a.parts, func(p part) bool { return p.losesTurn })

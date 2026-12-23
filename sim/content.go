@@ -58,6 +58,7 @@ func init() {
 	}
 	Overexertion.Kind()
 	Surprised.Kind()
+	Exhausted.Kind()
 	ironKey.Kind()
 	for _, id := range needs {
 		if !id.Known() {
@@ -249,6 +250,11 @@ func (in *interpreter) check() error {
 	for _, id := range slices.Sorted(maps.Keys(in.cards)) {
 		if c := in.cards[id]; !c.Item() && !c.Negative() && c.Slot == "" {
 			return wrong(called("card", string(id)), " isn't on any gear")
+		}
+	}
+	for _, id := range slices.Sorted(maps.Keys(in.auras)) {
+		if card := in.auras[id].card; card != "" && !in.cards[card].Negative() {
+			return wrong(called("aura", string(id)), ": there's no negative card called %q", card)
 		}
 	}
 	for _, a := range in.adventurers {

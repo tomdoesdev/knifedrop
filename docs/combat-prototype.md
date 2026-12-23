@@ -12,7 +12,7 @@ Everything here is a prototype choice, not a design decision. If a rule feels wr
 |---|---|
 | Five fights in a row, with rests between them, or [a dungeon with three floors](#the-test-dungeon) | Bosses, chests, chasms, the lantern bearer, events, fighting the Keeper, the town |
 | Two adventurers, two weapons, two offhands | Growth, retiring, risen adventurers, techniques, spare gear |
-| Exertion, Overexertion, and Fatigue | Fleeing, enemies surprising you, hidden plans |
+| Exertion, Overexertion, Fatigue, and Exhaustion | Fleeing, enemies surprising you, hidden plans |
 | The satchel, belt, item cards, Rummage, and dropping | Rearranging the belt, items with several charges |
 | Oil and bandages applied to gear | Sound |
 | Attention, and what it brings | Events and bells |
@@ -171,8 +171,10 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 - The second time follows the enemy it was aimed at, even if the first one moved them. If they're dead, only the rest of a row can still be hit. It's still one card, so it costs exertion once and is only loud once.
 - **This still counts if the card wins the fight.** You keep the stack for the Fatigue roll.
 - Each stack adds **2 damage to every enemy hit** for the rest of the fight. It's an [aura](auras.md), like burning and bleeding. Enemy plans show the new number straight away.
-- After a win, each stack has a 50% chance of becoming Fatigue, up to two per fight. Each Fatigue takes 5 off your maximum health, and 10 stacks kills you.
-- **Each Fatigue also fills 2 of the bar as a fight starts,** on top of your blocked pips, but never past 9. After that it's ordinary exertion, so you recover it by breathing. With 5 Fatigue or more, any card you play first overexerts you.
+- After a win, each stack has a 50% chance of becoming Fatigue, up to two per fight.
+- **Each Fatigue fills 2 of the bar as a fight starts,** on top of your blocked pips, but never past 9. After that it's ordinary exertion, so you recover it by breathing. With 4, the bar starts at 8, and only the cheapest cards won't overexert you.
+- **At 5 Fatigue, you lose all of it and gain a stack of Exhausted.** Any past 5 goes too. Each stack takes 20% (10) off your maximum health, and puts a Worn Out in your deck in every fight. It lasts for the whole run. If your health is above the new maximum, it drops to match.
+- **The fifth Exhaustion kills you,** even if you won the fight.
 
 ### Rows and targets
 
@@ -206,8 +208,9 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 |---|---|---|
 | Fumble | Can't be played. Stays in your hand, and you draw one fewer card | Discard attack cards costing 3 or more in total |
 | Daze | Can't be played | Discard any one other card you could play |
+| Worn Out | Can't be played. While you hold it, cards you leave unplayed recover nothing | Discard any two other cards you could play |
 
-You can't clear one negative card by giving up another. An item card can clear a Daze, but isn't an attack, so it can't clear a Fumble. Clearing costs no exertion or quick action. The negative card goes to the graveyard, and the cards you gave up go to the discard pile.
+You can't clear one negative card by giving up another. An item card can help clear a Daze or a Worn Out, but isn't an attack, so it can't clear a Fumble. Clearing costs no exertion or quick action. The negative card goes to the graveyard, and the cards you gave up go to the discard pile.
 
 ## Starting content
 
@@ -338,22 +341,23 @@ Three floors, drawn from the seed, so every run is a new place. It's what you ge
 
 | Build | Normal | No satchel | Never overexerts | Often overexerts | Takes the idol |
 |---|---|---|---|---|---|
-| Marta, rusty sword, shield | 100% | 89% | 90% | 95% | 100% |
-| Marta, rusty sword, torch | 99% | 80% | 98% | 97% | 100% |
-| Marta, hammer, shield | 100% | 99% | 100% | 98% | 100% |
-| Marta, hammer, torch | 100% | 99% | 100% | 100% | 100% |
-| Pip, rusty sword, shield | 96% | 32% | 84% | 61% | 95% |
-| Pip, rusty sword, torch | 95% | 22% | 51% | 57% | 88% |
-| Pip, hammer, shield | 100% | 81% | 100% | 90% | 100% |
-| Pip, hammer, torch | 100% | 49% | 100% | 94% | 100% |
-| **All** | **99%** | **69%** | **90%** | **86%** | **98%** |
+| Marta, rusty sword, shield | 100% | 99% | 90% | 94% | 100% |
+| Marta, rusty sword, torch | 100% | 93% | 98% | 99% | 100% |
+| Marta, hammer, shield | 100% | 98% | 100% | 100% | 100% |
+| Marta, hammer, torch | 100% | 100% | 100% | 100% | 100% |
+| Pip, rusty sword, shield | 99% | 50% | 84% | 81% | 99% |
+| Pip, rusty sword, torch | 98% | 36% | 51% | 78% | 98% |
+| Pip, hammer, shield | 100% | 94% | 100% | 100% | 100% |
+| Pip, hammer, torch | 100% | 68% | 100% | 98% | 100% |
+| **All** | **100%** | **80%** | **90%** | **94%** | **100%** |
 
 **What it suggests**
 
-- **When you overexert matters.** Never doing it wins 90% of runs, doing it at every chance wins 86%, and picking your moment wins nearly all of them. When you got 5 back every turn, never doing it won just as often.
-- **Resting is worth it now.** The bot rests once it has 2 Fatigue. In a separate test with other seeds, that won 97% of runs, and ignoring Fatigue won 94%. When Fatigue only lowered your maximum health, ignoring it did just as well, and the bot never ate a ration.
-- **The five fights are still too easy** for a player who gets every sum right.
-- **The satchel matters a lot.** Going without it costs 30 points overall, and most of that is Pip.
+- **When you overexert matters.** Never doing it wins 90% of runs, doing it at every chance wins 94%, and picking your moment wins nearly all of them. When you got 5 back every turn, never doing it won just as often.
+- **Resting matters on a longer run.** In a separate test of ten fights in a row, resting at 2 Fatigue won 83% of runs, and never resting won 73%. Over five fights it hardly matters: 100% and 99%. When Exhaustion only lowered maximum health, resting was worth just 2 points over ten fights, so the Worn Out card does most of the work.
+- **Three rations aren't enough for ten fights.** Even when it rested, the bot ran out and averaged 0.6 Exhaustion a run.
+- **The five fights are too easy, and too short to test Exhaustion.** Played normally, it almost never happens.
+- **The satchel matters a lot.** Going without it costs 20 points overall, and most of that is Pip.
 - **Marta is still stronger than Pip,** even though Pip recovers faster. Being tired also suits her, because she hits harder as her bar fills.
 - **The hammer is still better than the rusty sword.**
 - **It needs fights that last.** Recovering only starts in round 2, and small packs often die in round 1.

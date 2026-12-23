@@ -16,7 +16,7 @@
 | Enemies | A list of moves, with a function to choose between them if they need to think | Hit, hit, then daze |
 
 - **One place for each number.** A card's text is written from its fields, so the two can't disagree.
-- **Go still owns the rules:** turns, exertion, rows, weight, attention, and what can be played. It also names the few things the rules depend on, such as Fumble, Daze, rations, and the idol.
+- **Go still owns the rules:** turns, exertion, rows, weight, attention, and what can be played. It also names the few things the rules depend on, such as Exhaustion, rations, and the idol.
 - **It all ships in one file.** The Lua files are built into the program.
 
 ## What it looks like
@@ -59,6 +59,7 @@ item {
 | `long_reach` | Cards | Ignores enemies in the way |
 | `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 3 }` for attack cards costing that much in total, or `{ cards = 1 }` for that many others you could play. Needs `text` |
 | `stuck` | Negative cards | Stays in your hand when your turn ends |
+| `no_breath` | Negative cards | While you hold it, leaving cards unplayed recovers nothing |
 | `attention` | Items | What it costs to take from the satchel |
 | `weight` | Items | 1 if left out |
 | `reusable` | Items | Goes to the discard pile, not the graveyard |
@@ -183,7 +184,7 @@ aura { id = "off_balance", name = "Off balance", spent_by = "hit", effects = { e
 | Field | What it does |
 |---|---|
 | `text` | What to tell the player. `{n}` becomes the strength |
-| `adds` | Adds the strength to a number: `damage_taken` by every hit on them, or `damage_dealt` by theirs. On you, that's attacks from your gear, not items |
+| `adds` | Adds the strength to a number: `damage_taken` by every hit on them, or `damage_dealt` by theirs. On you, that's attacks from your gear, not items. `max_health_lost` takes a percentage off your maximum health, but does nothing to enemies |
 | `loses_turn` | They lose their next action. Only for enemies |
 | `marker` | It does nothing itself, because something else looks for it |
 | Any [hook](#hooks) | Something happens at that moment |
@@ -200,6 +201,7 @@ Effects happen in the order they're written in the file.
 | `held` | Ends when the enemy who gave it dies |
 | `ends` | Makes it outlast the fight: until you `"rest"`, or for the rest of the `"run"`. It can't have `lasts`, `held`, or a removal hook |
 | `max_stacks` | The most that count. 1 if left out, or `unlimited` |
+| `card`, and `text` | Each stack puts this negative card in your deck as a fight starts. The aura has to outlast a fight, or come from something you carry |
 | Any [hook](#hooks), and `text` | For something only this aura does |
 
 ### Hooks

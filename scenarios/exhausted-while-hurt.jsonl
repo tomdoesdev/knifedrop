@@ -1,0 +1,5 @@
+{"note": "Exhaustion takes away room to heal. If you were already below your new maximum, you lose nothing more."}
+{"run": {"seed": 1, "fatigue": 4, "health": 25, "baggage": ["idol", "idol", "idol", "idol", "ration", "ration"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
+{"play": "slash", "expect": {"run": {"fatigue": 0, "health": 25, "max_health": 40}}}
+{"eat": "heal", "expect": {"run": {"health": 37}}}
+{"eat": "heal", "expect": {"run": {"health": 40}}}

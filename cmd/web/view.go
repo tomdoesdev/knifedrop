@@ -53,8 +53,11 @@ type view struct {
 	Between     bool           `json:"between"`
 	Camp        []campChoice   `json:"camp"` // what you can do between fights
 	Fatigue     int            `json:"fatigue"`
-	Tired       int            `json:"tired"`     // how much of the bar it fills as a fight starts
-	Exhausted   bool           `json:"exhausted"` // the next fight's Fatigue could kill you
+	Tired       int            `json:"tired"`       // how much of the bar it fills as a fight starts
+	ExhaustedAt int            `json:"exhaustedAt"` // the Fatigue that turns into Exhaustion
+	Exhaustion  int            `json:"exhaustion"`
+	Warning     string         `json:"warning"`   // what the next fight's Fatigue could do
+	Toughness   int            `json:"toughness"` // your maximum health, before Exhaustion
 	NextLevel   int            `json:"nextLevel"` // of attention
 	Ambush      int            `json:"ambush"`    // extra enemies waiting in the next fight
 	Adventurer  sim.Adventurer `json:"adventurer"`
@@ -151,7 +154,7 @@ func (s *server) view() view {
 		Ending: ending(r), Won: r.Outcome == sim.Won,
 
 		Adventurer: r.Adventurer.Kind(), Health: r.Health, MaxHealth: r.MaxHealth(),
-		Fatigue: r.Fatigue, Tired: r.Tiredness(), Exhausted: r.CouldDieOfFatigue(), Attention: r.Attention, NextLevel: r.NextLevel(),
+		Fatigue: r.Fatigue, Tired: r.Tiredness(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Attention: r.Attention, NextLevel: r.NextLevel(),
 		Auras: auraViews(r.Auras()), Weight: r.Weight(), Load: sim.ComfortableLoad, Baggage: itemViews(r.Baggage),
 
 		Round: f.Round, BarSize: sim.BarSize, Quick: !f.QuickUsed, Nimble: f.Nimble,
@@ -292,6 +295,17 @@ func (s *server) camp() []campChoice {
 		choices = append(choices, choice)
 	}
 	return choices
+}
+
+// warning says what overexerting yourself in this fight could lead to.
+func warning(r *sim.Run) string {
+	switch {
+	case r.CouldDieExhausted():
+		return "Overexert yourself now, and you could die"
+	case r.CouldExhaust():
+		return "Overexert yourself now, and you could become exhausted"
+	}
+	return ""
 }
 
 // ending says how the run went, or nothing if it isn't over.

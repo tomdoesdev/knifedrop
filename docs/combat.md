@@ -1,6 +1,6 @@
 # Combat
 
-*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers how fights play out: rows, turns, enemies, exertion, and Fatigue.*
+*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers how fights play out: rows, turns, enemies, exertion, Fatigue, and Exhaustion.*
 
 ## Row-based fights [Decided]
 
@@ -147,28 +147,35 @@ The rolls use the dungeon's seed, like all other randomness.
 
 ### Fatigue [Direction]
 
-Fatigue stays with you after the fight until you recover from it. Each stack does two things:
+Fatigue is being tired for now. **You start every fight with part of your exertion bar already full,** more for each stack. With a little, your opening turn is smaller. With a lot, you may have to spend it getting your breath back, as if they'd surprised you.
 
-- **It lowers your maximum health.**
-- **You start every fight already tired,** with part of your exertion bar full. With a little Fatigue, your opening turn is smaller. With a lot, you may have to spend it getting your breath back, as if they'd surprised you.
+- It stays with you after the fight, until you rest.
+- It doesn't touch your health.
 
 **The choice:** rest now and be noticed, or go into the next fight tired?
 
-**Why both:** losing maximum health only matters once you're nearly dead, so on its own there was no reason to rest.
+### Exhaustion [Direction]
 
-- Each stack takes away 10% of your normal maximum health. It always uses the original number, so with 100 health, each stack takes away 10.
-- You can't heal past the lowered maximum.
-- Clearing a stack gives you back the room to heal, not the health itself.
-- The lost part of the health bar is greyed out, so you can see it at a glance.
+Exhaustion is what happens when you let Fatigue build up. **At 5 stacks of Fatigue, all of it goes, and you gain a stack of Exhaustion instead.** Nothing removes Exhaustion until the run ends.
 
-| You finish a fight with | Fatigue gained | Afterwards |
+Each stack does two things:
+
+- **It lowers your maximum health,** by a fifth of what you started with. The lost part of the health bar is greyed out.
+- **It puts a Worn Out card in your deck,** in every fight. While you hold one, leaving cards unplayed doesn't get any breath back. You still recover the little you always do. You can [clear it](gear-and-deck.md#negative-cards-direction) for that fight by giving up two other cards.
+
+**The fifth stack kills you,** because there's no health left.
+
+- **Starting again from no Fatigue is what stops a downward spiral.** You're weaker for good, but you aren't tired as well.
+- **The card is what stops that being a free rest.** Losing only maximum health wouldn't matter until you were nearly dead, so you could ignore Fatigue and let it roll over.
+- **It tempts you to push harder at the worst time.** If holding back gets you nothing this turn, you may as well play everything.
+- **You can feel it.** The edges of the screen close in and your character looks worse with each stack. You're warned before a fight could give you another, and when it could kill you.
+
+| You finish a fight with | Fatigue before and gained | Afterwards |
 |---|---|---|
-| 100 of 100 health | 2 stacks | 80 of 80 |
-| 60 of 100 health | 2 stacks | 60 of 80 |
+| 100 of 100 health | 3, then 2 more | 80 of 80 health, no Fatigue, 1 Exhaustion |
+| 60 of 100 health | 4, then 2 more | 60 of 80 health, no Fatigue, 1 Exhaustion |
 
-**At 10 stacks, you die.** Because a fight can give you two stacks, a clear warning that you could die of exhaustion appears from 8 stacks. Overexerting yourself after that is your own gamble.
-
-Fatigue has no other effects. Damage is what a fight costs you now, and Fatigue is what it costs you in the next one.
+**[Idea] Traits.** Each stack could also give you a flaw you can see, such as blurred vision that hides the back row's plans, or shaking hands that show fewer satchel items. The card comes first, to see if it's enough by itself.
 
 ### Why it matters outside the fight
 
@@ -177,10 +184,11 @@ Exertion ties every fight to how deep you can go:
 1. Overexert yourself, and you can finish the fight sooner, taking less damage and making less noise.
 2. But you risk coming out of it with Fatigue.
 3. Clearing Fatigue means resting, which uses rations and gets you noticed, unless you're at a shrine.
+4. Leave it too long, and it becomes Exhaustion, which you can't clear at all.
 
 **You're borrowing from later in the run, and Fatigue is the debt.** A good player borrows when a shrine or boss is close, and paces themselves when it isn't.
 
-**The risk:** a player who's already struggling has to push harder, and then can't afford to rest. Shrines and the director are there to stop that downward spiral.
+**The risk:** a player who's already struggling has to push harder, and then can't afford to rest. Swapping Fatigue for Exhaustion helps stop that downward spiral, and so do shrines and the director.
 
 ### Items that help you recover [Direction]
 
@@ -214,11 +222,13 @@ Some items lower your exertion, or hold it down for a while. This gives you a st
 
 1. **Is ending a fight sooner enough of a reward for pushing yourself?** *Not by itself: in the prototype, a bot that never did it won just as often. **[Idea]** The card that fills the bar happens twice, and if it kills an enemy, you don't have to catch your breath. With both, overexerting pays at the right moment, but not as a habit. Gear that gets stronger as the bar fills could come on top.*
 2. **How likely is each stack of Overexertion to become Fatigue?** *Suggestion: start at one in two.*
-3. **Can enemies affect your exertion?** For example, by making your next card more tiring.
-4. **What are the other combat numbers?** How much health do you have, how much do hits and blocks do, and how much extra damage does each stack of Overexertion add?
-5. **How wide is the enemy grid, and how many enemies are in a normal fight?** *Suggestion: three squares across, with two to five enemies.*
-6. **Can you flee, and what does it cost?** Is it a card, something that adds a lot of exertion, or a chance of failing?
-7. **Which enemies join a fight?** Only the one you meet, or every enemy nearby? *The prototype has everyone in the pack you touch, plus anyone your attention has drawn. Suggestion: add anyone else nearby who's noticed you.*
+3. **How much Fatigue should turn into Exhaustion?** *The prototype uses 5. A lower number makes Exhaustion a normal part of a run, and a higher one makes it a punishment for carelessness.*
+4. **Are there enough ways to clear Fatigue on a long run?** *Over ten fights, the bot ran out of rations and averaged 0.6 Exhaustion a run. Suggestion: let shrines clear some.*
+5. **Can enemies affect your exertion?** For example, by making your next card more tiring.
+6. **What are the other combat numbers?** How much health do you have, how much do hits and blocks do, and how much extra damage does each stack of Overexertion add?
+7. **How wide is the enemy grid, and how many enemies are in a normal fight?** *Suggestion: three squares across, with two to five enemies.*
+8. **Can you flee, and what does it cost?** Is it a card, something that adds a lot of exertion, or a chance of failing?
+9. **Which enemies join a fight?** Only the one you meet, or every enemy nearby? *The prototype has everyone in the pack you touch, plus anyone your attention has drawn. Suggestion: add anyone else nearby who's noticed you.*
 
 ## More ideas [Idea]
 

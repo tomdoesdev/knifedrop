@@ -24,12 +24,17 @@ kbd { font: inherit; font-size: 11px; color: var(--dim); border: 1px solid var(-
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
 #you { display: flex; align-items: center; gap: 8px; }
 #face { width: 24px; height: 24px; }
+#face, #fighter canvas { filter: saturate(calc(1 - var(--lost, 0))) brightness(calc(1 - var(--lost, 0) * .4)); }
 #where { color: var(--gold); }
 nav { margin-left: auto; display: flex; gap: 6px; }
 .meter { position: relative; width: 210px; height: 20px; border: 1px solid var(--line); background: var(--bg); }
 .meter i { position: absolute; inset: 0 auto 0 0; transition: width .25s; }
-.meter span { position: relative; padding: 0 6px; line-height: 18px; color: var(--bright); text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; }
+.meter span { position: relative; z-index: 1; padding: 0 6px; line-height: 18px; color: var(--bright); text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; }
 #health i { background: #2f7d3c; } #health.low i { background: #a03a22; }
+#health::after { /* what Exhaustion has taken */
+  content: ''; position: absolute; inset: 0 0 0 auto; width: calc(var(--lost, 0) * 100%); pointer-events: none;
+  background: repeating-linear-gradient(135deg, #24494a 0 3px, #12302f 3px 6px);
+}
 #attention i { background: #7d7234; } #attention.high i { background: #a0561f; } #attention.hunted i { background: #a03a22; }
 #attention::after { /* a mark at every level */
   content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -38,8 +43,12 @@ nav { margin-left: auto; display: flex; gap: 6px; }
 
 main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 310px; min-height: 0; }
 #stage { position: relative; overflow: hidden; min-height: 0; }
+#stage::after { /* the edges close in as you wear out */
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--lost, 0);
+  background: radial-gradient(ellipse, transparent 35%, #000 100%); box-shadow: inset 0 0 90px 30px #000;
+}
 #map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-#message { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 14px; pointer-events: none; background: linear-gradient(transparent, #071314e6 60%); min-height: 34px; padding-top: 14px; }
+#message { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 14px; pointer-events: none; z-index: 1; background: linear-gradient(transparent, #071314e6 60%); min-height: 34px; padding-top: 14px; }
 #tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); padding: 3px 8px; max-width: 280px; z-index: 2; }
 
 aside { grid-row: 1 / 3; grid-column: 2; background: var(--panel); border-left: 1px solid var(--line); padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }

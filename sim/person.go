@@ -11,9 +11,9 @@ import (
 // win. Until then, they're empty.
 type Person struct {
 	Adventurer AdventurerID `json:"adventurer,omitempty"`
-	Toughness  int          `json:"toughness"` // your maximum health, before Fatigue
+	Toughness  int          `json:"toughness"` // your maximum health, before any auras lower it
 	Health     int          `json:"health"`
-	Fatigue    int          `json:"fatigue"`   // stacks. Each one lowers your maximum health
+	Fatigue    int          `json:"fatigue"`   // stacks. Each one fills some of the bar as a fight starts
 	Attention  int          `json:"attention"` // how much noise you've made
 
 	Worn    []Gear    `json:"worn"`
@@ -34,7 +34,7 @@ type Lasting struct {
 
 // newPerson turns names into real things.
 func newPerson(s Setup) *Person {
-	p := &Person{Adventurer: s.Adventurer, Toughness: s.MaxHealth, Health: s.Health, Fatigue: s.Fatigue, Attention: s.Attention}
+	p := &Person{Adventurer: s.Adventurer, Toughness: s.MaxHealth, Health: s.Health, Fatigue: s.Fatigue, Attention: s.Attention, Lasting: slices.Clone(s.Lasting)}
 	for _, kind := range s.Gear {
 		p.Worn = append(p.Worn, p.newGear(kind))
 	}
@@ -81,14 +81,27 @@ func (p *Person) clone() *Person {
 	return &c
 }
 
-func (p *Person) MaxHealth() int { return p.Toughness - p.Fatigue*p.Toughness/deadlyFatigue }
+// maxHealth is the most health you can have with these auras. At nothing, you die.
+func (p *Person) maxHealth(auras []AuraOn) int {
+	lost := 0
+	for _, a := range auras {
+		lost += a.Adds(MaxHealthLost)
+	}
+	return p.Toughness - p.Toughness*min(lost, 100)/100
+}
+
+func (f *Fight) MaxHealth() int { return f.maxHealth(f.Auras(You)) }
+func (r *Run) MaxHealth() int   { return r.maxHealth(r.Auras()) }
+
+// FullHealth is the most health you'd start with.
+func (s Setup) FullHealth() int {
+	p := newPerson(s)
+	return p.maxHealth(p.outsideAuras())
+}
 
 // Tiredness is how much of the bar each fight starts with, on top of your
 // blocked pips. You can always do something, even if it overexerts you.
 func (p *Person) Tiredness() int { return min(p.Fatigue*pipsPerFatigue, BarSize-1) }
-
-// CouldDieOfFatigue warns that one more fight could be enough to kill you.
-func (p *Person) CouldDieOfFatigue() bool { return p.Fatigue+maxFatiguePerFight >= deadlyFatigue }
 
 // HasIdol says whether you're carrying it. If you win the run, you got it out.
 func (p *Person) HasIdol() bool { return indexOf(p.Baggage, Idol) >= 0 }

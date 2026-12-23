@@ -13,7 +13,7 @@ func (in *interpreter) readEffect(d *definition) Effect {
 	d.need("text")
 	e := Effect{ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
 		adds: Stat(d.text("adds")), losesTurn: d.flag("loses_turn"), hooks: in.readHooks(d)}
-	if d.has("adds") && e.adds != DamageDealt && e.adds != DamageTaken {
+	if d.has("adds") && !slices.Contains([]Stat{DamageDealt, DamageTaken, MaxHealthLost}, e.adds) {
 		d.fail("there's nothing called %q to add to", e.adds)
 	}
 	does := e.adds != "" || e.losesTurn || e.hooks.any()
@@ -27,7 +27,7 @@ func (in *interpreter) readEffect(d *definition) Effect {
 
 func (in *interpreter) readAura(d *definition) Aura {
 	a := Aura{ID: AuraID(d.id), Name: d.text("name"), MaxStacks: max(1, d.number("max_stacks", 1)), Lasts: d.number("lasts", 1),
-		spentBy: d.text("spent_by"), held: d.flag("held"), ends: d.text("ends")}
+		spentBy: d.text("spent_by"), held: d.flag("held"), card: CardID(d.text("card")), ends: d.text("ends")}
 	var text []string
 	strengths := in.readStrengths(d)
 	for _, e := range in.effects {
@@ -36,14 +36,17 @@ func (in *interpreter) readAura(d *definition) Aura {
 			text = append(text, strings.ReplaceAll(e.text, "{n}", fmt.Sprint(n)))
 		}
 	}
-	if own := in.readHooks(d); own.any() {
-		d.need("text")
+	own := in.readHooks(d)
+	if own.any() {
 		a.parts = append(a.parts, part{Effect{Name: a.Name, hooks: own}, 1})
+	}
+	if own.any() || a.card != "" {
+		d.need("text")
 		text = append(text, d.text("text"))
 	} else if d.text("text") != "" {
 		d.fail("doesn't need text, because it's written from the effects")
 	}
-	if a.parts == nil {
+	if a.parts == nil && a.card == "" {
 		d.fail("does nothing")
 	}
 	a.Text = strings.Join(append(text, checkEndings(d, a)...), ", ")

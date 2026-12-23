@@ -37,6 +37,7 @@ type CardKind struct {
 	Loud   bool // adds 1 attention when played
 
 	// Only negative cards have these.
+	NoBreath     bool // while you hold it, leaving cards unplayed recovers nothing
 	Stuck        bool // stays in your hand, and takes up a draw, until you clear it
 	clearCards   int  // how many cards you discard to clear it, or
 	clearAttacks int  // the exertion worth of attacks you do

@@ -1,0 +1,5 @@
+{"note": "While you're holding a Worn Out, you only recover what your adventurer always does. Leaving cards unplayed gets you nothing."}
+{"setup": {"seed": 1, "adventurer": "pip", "exertion": 9, "hand": ["brace", "brace", "brace", "brace", "worn_out"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}]}}
+{"play": "worn_out", "fails": "can't be played"}
+{"end": true, "expect": {"exertion": 7, "discard": ["brace", "brace", "brace", "brace", "worn_out"]}}
+{"end": true, "expect": {"exertion": 0}}
