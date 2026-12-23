@@ -1,4 +1,0 @@
-{"note": "Each stack adds 2 damage to every hit, and enemies show it in their plan."}
-{"setup": {"seed": 1, "exertion": 8, "overexertion": 1, "hand": ["slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "health": 18, "step": 2}]}, "expect": {"enemies": [{"at": "a1", "damage": 10}]}}
-{"play": "slash", "expect": {"health": 38, "overexertion": 2, "enemies": [{"at": "a1", "damage": 9}]}}
-{"end": true, "expect": {"health": 29, "overexertion": 2}}

@@ -17,9 +17,8 @@ type Setup struct {
 	MaxHealth int          `json:"max_health,omitempty"`
 	Enemies   []EnemySetup `json:"enemies"`
 
-	Exertion     int                `json:"exertion,omitempty"` // starts at the blocked pips if left out
-	Overexertion int                `json:"overexertion,omitempty"`
-	Auras        map[sim.AuraID]int `json:"auras,omitempty"` // yours, with their stacks
+	Exertion int                `json:"exertion,omitempty"` // starts at the blocked pips if left out
+	Auras    map[sim.AuraID]int `json:"auras,omitempty"`    // yours, with their stacks
 
 	// Set a hand to choose exactly what you hold and draw, instead of a deck.
 	// The satchel then keeps the order it's listed in, too.
@@ -137,7 +136,6 @@ func StartFight(s Setup) (*sim.Fight, error) {
 		}
 		f.Exertion = s.Exertion
 	}
-	f.SetAura(sim.You, sim.Overexertion, s.Overexertion)
 	if err := give(f, sim.You, s.Auras); err != nil {
 		return nil, err
 	}

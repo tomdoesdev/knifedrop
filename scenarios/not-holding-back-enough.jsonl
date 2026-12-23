@@ -1,0 +1,4 @@
+{"note": "One card unplayed isn't enough to clear a Strain, and items don't count."}
+{"setup": {"seed": 1, "adventurer": "marta", "hand": ["strain", "brace", "brace", "oil"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}]}}
+{"play": "brace"}
+{"end": true, "expect": {"graveyard": [], "strains": 1}}

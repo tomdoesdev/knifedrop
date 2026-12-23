@@ -158,6 +158,9 @@ func startFight(seed uint64, you *Person, enemies []Enemy) (*Fight, []Event) {
 		f.Draw = append(f.Draw, g.Cards...)
 	}
 	f.Draw = append(f.Draw, you.newCards(you.addedCards())...)
+	for range PipsFor(f.Weight()) - MaxBlocked {
+		f.Draw = append(f.Draw, f.newCard(Strain))
+	}
 	f.shuffle(f.Draw)
 	for _, e := range enemies {
 		f.join(e)
@@ -282,17 +285,19 @@ func (f *Fight) startTurn() {
 
 // Recovery is how much exertion you'd get back if your turn ended now. Every
 // card from your gear that you leave unplayed is a chance to breathe.
-func (f *Fight) Recovery() int {
-	breaths := 0
+func (f *Fight) Recovery() int { return f.Adventurer.Kind().Recovery + f.breaths() }
+
+func (f *Fight) breaths() int {
+	n := 0
 	for _, card := range f.Hand {
 		switch k := card.Kind(); {
 		case k.NoBreath:
-			return f.Adventurer.Kind().Recovery
+			return 0
 		case !k.Item() && !k.Negative():
-			breaths++
+			n++
 		}
 	}
-	return f.Adventurer.Kind().Recovery + breaths
+	return n
 }
 
 // NextBar is how full the bar would be next turn if you stopped now.
@@ -309,6 +314,11 @@ func (f *Fight) NextBarAfter(card Card, target Square) int {
 
 func (f *Fight) endTurn() {
 	f.Winded = false
+	if i := f.Sheds(); i >= 0 {
+		card := takeOut(&f.Hand, i)
+		f.Graveyard = append(f.Graveyard, card)
+		f.emit(cardEvent(CardCleared, card))
+	}
 	f.enemiesAct()
 }
 

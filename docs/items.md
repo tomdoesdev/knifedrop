@@ -15,7 +15,7 @@ Each item has a small weight, and you have a **comfortable load**, which depends
 
 - **Eating rations makes room for treasure,** so your load changes over the run.
 - **Gear you're wearing doesn't count.** Heavy armour already pays through its negative cards. Belt items do count.
-- **There's no hard limit, but it soon becomes a terrible idea.** A small excess only costs you your big opening turns. A large one hurts every turn, and a ridiculous one means you start each fight already Overexerted.
+- **There's no hard limit, but it soon becomes a terrible idea.** A small excess only costs you your big opening turns. A large one hurts every turn, and a ridiculous one means you start each fight with [Strain](combat.md#strain-direction) in your deck.
 - **Lots of combat items have a cost too:** they make it harder to find the one you need. See "The satchel" below.
 
 **Treasure can vary in weight as well as value.** A light gem and a heavy statue worth the same are very different finds.
@@ -139,7 +139,7 @@ Some items can be **applied to something you have equipped**, changing how its c
 
 ### Weight
 
-For every 2 weight over your comfortable load, rounded up, one pip is blocked, up to seven. Every pip after that starts each fight with a stack of Overexertion instead.
+For every 2 weight over your comfortable load, rounded up, one pip is blocked, up to seven. Every pip after that starts each fight with a Strain in your deck instead.
 
 | Item | Weight (placeholder) |
 |---|---|
@@ -166,7 +166,7 @@ A few blocked pips only cost you a big opening turn. From five onwards, every tu
 |---|---|
 | Waterskin | Lowers exertion now |
 | Stamina tonic | Your next few cards add less exertion |
-| Smelling salts | Ignore the extra damage from Overexertion for one turn |
+| Smelling salts | Clear a Strain without holding back |
 
 ## Open questions [Open]
 

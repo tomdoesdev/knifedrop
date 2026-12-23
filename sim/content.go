@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
-	"math"
 	"slices"
 	"strings"
 	"sync"
@@ -53,10 +52,9 @@ func init() {
 
 	// The rules name a few things themselves. Looking them up stops the game if
 	// they're missing.
-	for _, id := range slices.Concat([]CardID{Potion, Ration, Idol}, StartingSatchel) {
+	for _, id := range slices.Concat([]CardID{Potion, Ration, Idol, Strain}, StartingSatchel) {
 		id.Kind()
 	}
-	Overexertion.Kind()
 	Surprised.Kind()
 	Exhausted.Kind()
 	ironKey.Kind()
@@ -207,7 +205,6 @@ func (in *interpreter) addGlobals() {
 	in.looks = view(L, "game", gameFields, questions, "this script can only look")
 	in.enemy = view(L, "me", enemyFields, nil, "")
 	in.moment = view(L, "aura", momentFields, nil, "")
-	L.SetGlobal("unlimited", lua.LNumber(math.MaxInt32)) // for max_stacks
 	L.SetGlobal("math", &lua.LUserData{Metatable: view[any](L, "math", nil, mathFunctions, "")})
 	L.SetMetatable(L.Get(lua.GlobalsIndex), L.SetFuncs(L.NewTable(), map[string]lua.LGFunction{
 		"__index": func(L *lua.LState) int {

@@ -1,4 +1,4 @@
 {"note": "At 9 of 10 you haven't overexerted, so your turn carries on."}
 {"setup": {"seed": 1, "exertion": 7, "hand": ["slash", "brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "health": 18, "step": 1}]}}
-{"play": "slash", "expect": {"exertion": 9, "overexertion": 0, "round": 1, "hand": ["brace"]}}
+{"play": "slash", "expect": {"exertion": 9, "strains": 0, "round": 1, "hand": ["brace"]}}
 {"end": true, "expect": {"exertion": 8, "winded": false, "health": 42}}

@@ -107,7 +107,7 @@ One bar shows how hard you're pushing yourself. **There's no set number of cards
 - **You get your breath back by doing less.** You recover a little each turn, plus 1 for each card you leave unplayed. Items and negative cards don't count.
 - **Your recovery is a stat.** It's the part you get back whatever you do. It depends on your adventurer, and **[Idea]** gear, auras, and shrines could change it.
 - **Costs should vary,** so there's usually something that fits what you have left.
-- **A nearly full bar is its own warning,** because it limits what you can do next turn. Enemies only hit harder once you overexert yourself.
+- **A nearly full bar is its own warning,** because it limits what you can do next turn.
 - **You always see what you're borrowing.** The bar shows how full it would be next turn if you stopped now.
 - **It resets after each fight.** Fatigue is the part that stays with you.
 - **Carrying too much blocks part of the bar.** Blocked pips always count as full, and the bar can never drop below them. See Weight in [Items](items.md).
@@ -124,10 +124,10 @@ One bar shows how hard you're pushing yourself. **There's no set number of cards
 Filling the bar makes you overexert yourself:
 
 1. The card that fills it still has its full effect, then **your turn ends automatically**. You can't do anything else, including taking your quick action or dealing with a negative card.
-2. You gain a stack of **Overexertion**. Each stack makes enemy hits stronger for the rest of the fight, and the extra damage is shown in their intent.
+2. A [Strain](#strain-direction) goes on top of your draw pile.
 3. The enemies act.
 4. You spend your next turn **catching your breath**. You draw no cards, and can only take your quick action. Your old block is gone.
-5. The bar drops partway, but never below your blocked pips, **and anything you went over by is added back on**. The stack stays.
+5. The bar drops partway, but never below your blocked pips, **and anything you went over by is added back on**.
 
 The bar doesn't empty completely, because overexerting again and again would then be a better way to play than pacing yourself. It should be good for one huge turn, not as a routine.
 
@@ -135,20 +135,32 @@ The bar doesn't empty completely, because overexerting again and again would the
 
 **The choice:** you can throw everything into one massive turn, but you'd better finish the fight with it. If anything is left standing, enemies act twice before you can play another card, and your block only covers the first time.
 
-**[Idea] Show it on the screen.** The edges of the screen darken or turn red as you gain stacks, closing in a little more each time. You can feel how worn out you are without reading a number.
+### Strain [Direction]
 
-### From Overexertion to Fatigue [Direction]
+Overexerting puts a **Strain** in your deck. It's a [negative card](gear-and-deck.md#negative-cards-direction), and the price of what you just did.
 
-When a fight ends, the game rolls once for each stack of Overexertion you have. Each roll has a chance of giving you a stack of Fatigue, up to two per fight as a starting point. The Overexertion stacks are then cleared.
+- **It goes on top of your draw pile,** so it's in the next hand you draw. In your discard pile, most fights would be over before you saw it.
+- **It takes up space** until you clear it.
+- **You clear it by resting.** End your turn with it in your hand and at least 2 of your cards unplayed. That clears one Strain, however long you hold back.
+- **Every Strain you still have when you win becomes a stack of Fatigue.** The Strains themselves leave your deck.
 
-**The odds stay hidden.** By the end of the fight, there's nothing you can do about your stacks, so knowing the exact chance wouldn't help you decide anything. The real choice comes earlier, when you decide to overexert yourself. A vague hint, such as "you're badly winded", keeps some mystery while still warning you.
+**The choice:** spend a turn holding back now, or carry it out of the fight?
 
-The rolls use the dungeon's seed, like all other randomness.
+- **There's no luck in it.** You always know what a push will cost you, and you have a chance to do something about it.
+- **Winning with an overexerting card always leaves you with one,** because there's no turn left to clear it. That's the price of ending the fight early.
+- **You can't clear it while you hold a Worn Out,** because you can't catch your breath. The more exhausted you are, the harder it is to avoid getting more tired.
+
+**Considered and left out**
+
+- **A hidden roll after the fight** for whether overexerting cost you anything. You couldn't act on it, and four pushes in a row could cost nothing.
+- **Enemies hitting harder** after you overexert. With Strain as well, it was too much: a bot's wins over ten fights fell from 81% to 61%.
+- **No Strain if the card kills something.** Fatigue almost disappeared, because that's when people push.
 
 ### Fatigue [Direction]
 
 Fatigue is being tired for now. **You start every fight with part of your exertion bar already full,** more for each stack. With a little, your opening turn is smaller. With a lot, you may have to spend it getting your breath back, as if they'd surprised you.
 
+- You get it from the [Strain](#strain-direction) you still have when you win.
 - It stays with you after the fight, until you rest.
 - It doesn't touch your health.
 
@@ -168,7 +180,7 @@ Each stack does two things:
 - **Starting again from no Fatigue is what stops a downward spiral.** You're weaker for good, but you aren't tired as well.
 - **The card is what stops that being a free rest.** Losing only maximum health wouldn't matter until you were nearly dead, so you could ignore Fatigue and let it roll over.
 - **It tempts you to push harder at the worst time.** If holding back gets you nothing this turn, you may as well play everything.
-- **You can feel it.** The edges of the screen close in and your character looks worse with each stack. You're warned before a fight could give you another, and when it could kill you.
+- **You can feel it.** The edges of the screen close in and your character looks worse with each stack. You're warned when winning the fight now would give you another, and when that would kill you.
 
 | You finish a fight with | Fatigue before and gained | Afterwards |
 |---|---|---|
@@ -182,7 +194,7 @@ Each stack does two things:
 Exertion ties every fight to how deep you can go:
 
 1. Overexert yourself, and you can finish the fight sooner, taking less damage and making less noise.
-2. But you risk coming out of it with Fatigue.
+2. But it leaves you with Strain, which becomes Fatigue if you don't take the time to clear it.
 3. Clearing Fatigue means resting, which uses rations and gets you noticed, unless you're at a shrine.
 4. Leave it too long, and it becomes Exhaustion, which you can't clear at all.
 
@@ -221,11 +233,11 @@ Some items lower your exertion, or hold it down for a while. This gives you a st
 ## Open questions [Open]
 
 1. **Is ending a fight sooner enough of a reward for pushing yourself?** *Not by itself: in the prototype, a bot that never did it won just as often. **[Idea]** The card that fills the bar happens twice, and if it kills an enemy, you don't have to catch your breath. With both, overexerting pays at the right moment, but not as a habit. Gear that gets stronger as the bar fills could come on top.*
-2. **How likely is each stack of Overexertion to become Fatigue?** *Suggestion: start at one in two.*
+2. **Will people drag out a fight to clear their Strain?** *A bot hardly did, because enemies keep hitting you while you wait. Watch for it with real players.*
 3. **How much Fatigue should turn into Exhaustion?** *The prototype uses 5. A lower number makes Exhaustion a normal part of a run, and a higher one makes it a punishment for carelessness.*
-4. **Are there enough ways to clear Fatigue on a long run?** *Over ten fights, the bot ran out of rations and averaged 0.6 Exhaustion a run. Suggestion: let shrines clear some.*
+4. **Are there enough ways to clear Fatigue on a long run?** *Over ten fights, the bot ran out of rations and averaged 1.6 Exhaustion a run. Suggestion: let shrines clear some.*
 5. **Can enemies affect your exertion?** For example, by making your next card more tiring.
-6. **What are the other combat numbers?** How much health do you have, how much do hits and blocks do, and how much extra damage does each stack of Overexertion add?
+6. **What are the other combat numbers?** How much health do you have, and how much do hits and blocks do?
 7. **How wide is the enemy grid, and how many enemies are in a normal fight?** *Suggestion: three squares across, with two to five enemies.*
 8. **Can you flee, and what does it cost?** Is it a card, something that adds a lot of exertion, or a chance of failing?
 9. **Which enemies join a fight?** Only the one you meet, or every enemy nearby? *The prototype has everyone in the pack you touch, plus anyone your attention has drawn. Suggestion: add anyone else nearby who's noticed you.*

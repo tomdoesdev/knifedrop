@@ -81,7 +81,6 @@ All of these are **[Example]**, in `sim/content/auras.lua` and `sim/content/effe
 
 | Aura | What it does | Where it comes from | What it shows |
 |---|---|---|---|
-| Overexerted | Enemies hit you for 2 more, for each stack | Filling the bar, or a very heavy load | A price that lasts all fight |
 | Blinded | Loses its next action | Flash Powder | Something the rules look for |
 | Burning | Loses 2 health a turn, for 3 turns | Sweep, from the torch | Damage that needs time |
 | Immolated | Burning, and screams once for 1 attention | Scroll of Fireball | Two effects at once |

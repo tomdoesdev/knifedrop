@@ -44,10 +44,12 @@ func (f *Fight) play(c Command) {
 
 	f.Exertion += cost
 	if overexerted {
-		f.gain(You, Overexertion, source{}, 1, func() { f.emit(Event{Kind: Overexerted, Amount: f.Overexertion()}) })
+		strain := f.newCard(Strain)
+		f.Draw = append(f.Draw, strain) // on top, so you have to deal with it next
+		f.emit(cardEvent(Overexerted, strain))
 	}
 	switch {
-	case f.settle(): // you keep the stack, even if this card won the fight
+	case f.settle(): // you keep the Strain, even if this card won the fight
 	case overexerted:
 		f.Winded = len(f.Enemies) == enemies
 		if !f.Winded {
@@ -99,6 +101,9 @@ func (f *Fight) canClear(c Command) error {
 	if !card.Negative() {
 		return ErrNotClear
 	}
+	if card.clearHeld > 0 {
+		return card.clearCost()
+	}
 	attacks := 0
 	for n, i := range c.Discard {
 		if !within(f.Hand, i) {
@@ -135,6 +140,27 @@ func (f *Fight) clear(c Command) {
 	}
 	f.Hand = kept
 	f.emit(cardEvent(CardCleared, card))
+}
+
+// Sheds is which card in your hand you'd clear by ending your turn now, or -1.
+// It's only ever one, however long you hold back.
+func (f *Fight) Sheds() int {
+	unplayed := f.breaths()
+	return slices.IndexFunc(f.Hand, func(card Card) bool {
+		held := card.Kind().clearHeld
+		return held > 0 && unplayed >= held
+	})
+}
+
+// Strains is how many you have, not counting any you've cleared.
+func (f *Fight) Strains() int {
+	n := 0
+	for _, card := range slices.Concat(f.Hand, f.Draw, f.Discard) {
+		if card.ID == Strain {
+			n++
+		}
+	}
+	return n
 }
 
 // WouldOverexert says whether playing a card now would fill the bar. Items never

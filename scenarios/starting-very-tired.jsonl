@@ -1,4 +1,4 @@
 {"note": "With 4 Fatigue, the most you can have, only the cheapest cards won't overexert you straight away."}
-{"run": {"seed": 1, "adventurer": "marta", "deck": ["brace", "brace", "brace", "brace", "brace"], "fights": [[{"id": "ogre", "at": "a1"}]], "fatigue": 4}, "expect": {"exertion": 8, "overexertion": 0, "health": 50}}
-{"play": "brace", "expect": {"exertion": 9, "overexertion": 0}}
-{"play": "brace", "expect": {"overexertion": 1, "winded": true}}
+{"run": {"seed": 1, "adventurer": "marta", "deck": ["brace", "brace", "brace", "brace", "brace"], "fights": [[{"id": "ogre", "at": "a1"}]], "fatigue": 4}, "expect": {"exertion": 8, "strains": 0, "health": 50}}
+{"play": "brace", "expect": {"exertion": 9, "strains": 0}}
+{"play": "brace", "expect": {"strains": 1, "winded": true}}

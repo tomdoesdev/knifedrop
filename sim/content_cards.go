@@ -12,9 +12,13 @@ func (in *interpreter) readCard(d *definition) CardKind {
 		d.need("text")
 		c.Text, c.Stuck, c.NoBreath = d.text("text"), d.flag("stuck"), d.flag("no_breath")
 		for _, clear := range d.tables("clear", "clear") {
-			c.clearCards, c.clearAttacks = clear.number("cards", 1), clear.number("attacks", 1)
-			if clear.finish(); (c.clearCards > 0) == (c.clearAttacks > 0) {
-				d.fail("clear needs either cards or attacks")
+			c.clearCards, c.clearAttacks, c.clearHeld = clear.number("cards", 1), clear.number("attacks", 1), clear.number("unplayed", 1)
+			ways := 0
+			for _, n := range []int{c.clearCards, c.clearAttacks, c.clearHeld} {
+				ways += min(n, 1)
+			}
+			if clear.finish(); ways != 1 {
+				d.fail("clear needs one of cards, attacks, or unplayed")
 			}
 		}
 		return c

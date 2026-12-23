@@ -3,4 +3,4 @@
 {"take": "knife", "expect": {"attention": 0, "hand": ["slash", "knife"]}}
 {"play": "slash", "expect": {"winded": true, "hand": [], "discard": ["knife", "slash"]}}
 {"take": "oil", "fails": "catching your breath"}
-{"end": true, "expect": {"hand": ["brace", "brace", "brace", "brace", "brace"], "winded": false}}
+{"end": true, "expect": {"hand": ["strain", "brace", "brace", "brace", "brace"], "winded": false}}

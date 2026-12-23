@@ -7,9 +7,6 @@ import (
 // AuraID names a condition, such as "burning".
 type AuraID string
 
-// Overexertion is the one aura the rules give out themselves.
-const Overexertion AuraID = "overexerted"
-
 // Surprised is for anyone you attack while they're asleep.
 const Surprised AuraID = "surprised"
 

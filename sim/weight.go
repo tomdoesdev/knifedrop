@@ -23,21 +23,19 @@ func weigh(piles ...[]Card) int {
 }
 
 // PipsFor is how many pips a weight blocks. Past MaxBlocked, each one becomes a
-// stack of Overexertion at the start of a fight instead.
+// Strain in your deck at the start of a fight instead.
 func PipsFor(weight int) int {
 	return (max(0, weight-ComfortableLoad) + weightPerPip - 1) / weightPerPip
 }
 
 // loadUp fills the bar with what you start with: pips blocked by weight, then
-// tiredness from Fatigue. Any blocked pips that don't fit become Overexertion.
+// tiredness from Fatigue.
 func (f *Fight) loadUp() {
-	pips := PipsFor(f.Weight())
-	f.Blocked = min(pips, MaxBlocked)
+	f.Blocked = min(PipsFor(f.Weight()), MaxBlocked)
 	f.Exertion = min(f.Blocked+f.Tiredness(), BarSize-1)
 	if tired := f.Exertion - f.Blocked; tired > 0 {
 		f.emit(Event{Kind: StartedTired, Amount: tired})
 	}
-	f.SetAura(You, Overexertion, pips-f.Blocked)
 	f.bringAuras()
 }
 

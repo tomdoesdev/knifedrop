@@ -73,7 +73,7 @@ func TestMistakesAreCaught(t *testing.T) {
 		{setup + `{"clear":"fumble","discard":["slash","slash"]}`, "slash isn't in your hand"},
 		{setup + `{"expect":{"winded":true}}`, "winded: got false, want true"},
 		{setup + `{"expect":{"exertion":1}}`, "exertion: got 0, want 1"},
-		{setup + `{"expect":{"overexertion":1}}`, "overexertion: got 0, want 1"},
+		{setup + `{"expect":{"strains":1}}`, "strains: got 0, want 1"},
 		{`{"setup":{"seed":1,"exertion":10,"enemies":[{"id":"skeleton","at":"a1"}]}}`, "exertion has to be from 0 to 9"},
 		{setup + `{"take":"oil"}`, "oil isn't in your satchel"},
 		{setup + `{"belt":"oil"}`, "oil isn't in your belt"},

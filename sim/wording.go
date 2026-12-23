@@ -15,7 +15,7 @@ func (e Event) String() string {
 	case CardCleared:
 		return fmt.Sprintf("You clear the %s.", e.Name)
 	case Overexerted:
-		return "You overexert yourself! Enemies will hit harder for the rest of the fight."
+		return "You overexert yourself! A Strain goes on top of your draw pile."
 	case BlockGained:
 		return fmt.Sprintf("You gain %d block.", e.Amount)
 	case EnemyHurt:
@@ -223,6 +223,8 @@ func (a Aura) named(stacks int) string {
 // clearCost explains what it takes to clear a negative card.
 func (c CardKind) clearCost() error {
 	switch {
+	case c.clearHeld > 0:
+		return fmt.Errorf("clearing a %s means ending your turn with %d or more of your cards unplayed", c.Name, c.clearHeld)
 	case c.clearAttacks > 0:
 		return fmt.Errorf("clearing a %s means discarding attack cards costing %d or more in total", c.Name, c.clearAttacks)
 	case c.clearCards == 1:

@@ -89,7 +89,8 @@ function choose(from, i) {
   if (isSelected(from, i)) deselect()
   else if (from === 'hand' && current()?.negative) {
     giving = giving.includes(i) ? giving.filter(g => g !== i) : [...giving, i]
-  } else if (card.negative || card.targeted || card.slots.length > 1) {
+  } else if (card.negative && !card.clears) return send({ clear: card.id }) // which says how to clear it
+  else if (card.negative || card.targeted || card.slots.length > 1) {
     deselect()
     selected = { from, i }
   } else return use(from, card)
@@ -234,7 +235,8 @@ function drawExertion(card) {
     pips.push(el('span', cls))
   }
   $('exertion').replaceChildren('Exertion', el('span', 'bar', ...pips), `${game.exertion + cost}/${game.barSize}`,
-    el('span', cost && card.overexerts ? 'bad' : 'dim', cost && card.overexerts ? 'twice, then your turn ends!' : `next turn ${next}`))
+    el('span', cost && card.overexerts ? 'bad' : 'dim', cost && card.overexerts ? 'twice, then your turn ends, and you gain a Strain!' : `next turn ${next}`),
+    game.sheds >= 0 && !cost ? el('span', 'good', `and clears a ${game.hand[game.sheds].name}`) : '')
 }
 
 const cardClass = card => 'card' + (card.item ? ' item' : '') + (card.negative ? ' negative' : '')

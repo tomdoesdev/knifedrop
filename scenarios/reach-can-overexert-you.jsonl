@@ -1,3 +1,3 @@
 {"note": "The extra cost counts towards filling the bar."}
 {"setup": {"seed": 1, "exertion": 7, "hand": ["slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1"}, {"id": "archer", "at": "a2", "health": 20}]}}
-{"play": "slash", "at": "a2", "expect": {"winded": true, "overexertion": 1}}
+{"play": "slash", "at": "a2", "expect": {"winded": true, "strains": 1}}

@@ -12,7 +12,7 @@ Everything here is a prototype choice, not a design decision. If a rule feels wr
 |---|---|
 | Five fights in a row, with rests between them, or [a dungeon with three floors](#the-test-dungeon) | Bosses, chests, chasms, the lantern bearer, events, fighting the Keeper, the town |
 | Two adventurers, two weapons, two offhands | Growth, retiring, risen adventurers, techniques, spare gear |
-| Exertion, Overexertion, Fatigue, and Exhaustion | Fleeing, enemies surprising you, hidden plans |
+| Exertion, Strain, Fatigue, and Exhaustion | Fleeing, enemies surprising you, hidden plans |
 | The satchel, belt, item cards, Rummage, and dropping | Rearranging the belt, items with several charges |
 | Oil and bandages applied to gear | Sound |
 | Attention, and what it brings | Events and bells |
@@ -167,12 +167,12 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 ### Exertion
 
 - The bar holds 10, and starts each fight at your blocked pips, plus 2 for each Fatigue. After each card, check whether it has reached 10.
-- If it has: the card **happens twice**, you gain a stack of Overexertion, and the turn ends. The next turn is a winded turn.
-- **If that card kills an enemy, you keep your breath:** the next turn is a normal one. You still get the stack, the turn still ends, and anyone left still acts.
+- If it has: the card **happens twice**, a Strain goes on top of your draw pile, and the turn ends. The next turn is a winded turn.
+- **If that card kills an enemy, you keep your breath:** the next turn is a normal one. You still get the Strain, the turn still ends, and anyone left still acts.
 - The second time follows the enemy it was aimed at, even if the first one moved them. If they're dead, only the rest of a row can still be hit. It's still one card, so it costs exertion once and is only loud once.
-- **This still counts if the card wins the fight.** You keep the stack for the Fatigue roll.
-- Each stack adds **2 damage to every enemy hit** for the rest of the fight. It's an [aura](auras.md), like burning and bleeding. Enemy plans show the new number straight away.
-- After a win, each stack has a 50% chance of becoming Fatigue, up to two per fight.
+- **This still counts if the card wins the fight.** You keep the Strain, so it becomes Fatigue.
+- **Ending your turn clears one Strain** from your hand, if at least 2 cards from your gear are still unplayed. Not on the turn you overexert, and not while you hold a Worn Out.
+- **After a win, each Strain in your hand, draw pile, or discard pile becomes 1 Fatigue,** with no limit.
 - **Each Fatigue fills 2 of the bar as a fight starts,** on top of your blocked pips, but never past 9. After that it's ordinary exertion, so you recover it by breathing. With 4, the bar starts at 8, and only the cheapest cards won't overexert you.
 - **At 5 Fatigue, you lose all of it and gain a stack of Exhausted.** Any past 5 goes too. Each stack takes 20% (10) off your maximum health, and puts a Worn Out in your deck in every fight. It lasts for the whole run. If your health is above the new maximum, it drops to match.
 - **The fifth Exhaustion kills you,** even if you won the fight.
@@ -199,7 +199,7 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 
 ### Weight
 
-- Add up your satchel items, belt items, rations, and idol. For every 2 over your comfortable load, rounded up, one pip is blocked, up to seven. Each pip after that starts the fight with a stack of Overexertion.
+- Add up your satchel items, belt items, rations, and idol. For every 2 over your comfortable load, rounded up, one pip is blocked, up to seven. Each pip after that shuffles a Strain into your deck as the fight starts.
 - If you use or drop something mid-fight, work it out again. The bar goes down by the number of pips you free.
 - Dropped items come back if you win.
 
@@ -209,9 +209,10 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 |---|---|---|
 | Fumble | Can't be played. Stays in your hand, and you draw one fewer card | Discard attack cards costing 3 or more in total |
 | Daze | Can't be played | Discard any one other card you could play |
+| Strain | Can't be played. Becomes Fatigue if you win with it | End your turn with 2 of your cards unplayed |
 | Worn Out | Can't be played. While you hold it, cards you leave unplayed recover nothing | Discard any two other cards you could play |
 
-You can't clear one negative card by giving up another. An item card can help clear a Daze or a Worn Out, but isn't an attack, so it can't clear a Fumble. Clearing costs no exertion or quick action. The negative card goes to the graveyard, and the cards you gave up go to the discard pile.
+You can't clear one negative card by giving up another. A Strain can't be cleared by discarding. An item card can help clear a Daze or a Worn Out, but isn't an attack, so it can't clear a Fumble. Clearing costs no exertion or quick action. The negative card goes to the graveyard, and the cards you gave up go to the discard pile.
 
 ## Starting content
 
@@ -342,23 +343,24 @@ Three floors, drawn from the seed, so every run is a new place. It's what you ge
 
 | Build | Normal | No satchel | Never overexerts | Often overexerts | Takes the idol |
 |---|---|---|---|---|---|
-| Marta, rusty sword, shield | 100% | 99% | 90% | 94% | 100% |
-| Marta, rusty sword, torch | 100% | 93% | 98% | 99% | 100% |
-| Marta, hammer, shield | 100% | 98% | 100% | 100% | 100% |
+| Marta, rusty sword, shield | 100% | 95% | 90% | 96% | 100% |
+| Marta, rusty sword, torch | 100% | 92% | 98% | 99% | 100% |
+| Marta, hammer, shield | 100% | 100% | 100% | 100% | 100% |
 | Marta, hammer, torch | 100% | 100% | 100% | 100% | 100% |
-| Pip, rusty sword, shield | 99% | 50% | 84% | 81% | 99% |
-| Pip, rusty sword, torch | 98% | 36% | 51% | 78% | 98% |
-| Pip, hammer, shield | 100% | 94% | 100% | 100% | 100% |
-| Pip, hammer, torch | 100% | 68% | 100% | 98% | 100% |
-| **All** | **100%** | **80%** | **90%** | **94%** | **100%** |
+| Pip, rusty sword, shield | 100% | 39% | 84% | 82% | 99% |
+| Pip, rusty sword, torch | 100% | 21% | 51% | 85% | 97% |
+| Pip, hammer, shield | 100% | 93% | 100% | 98% | 100% |
+| Pip, hammer, torch | 100% | 78% | 100% | 99% | 100% |
+| **All** | **100%** | **77%** | **90%** | **95%** | **100%** |
 
 **What it suggests**
 
-- **When you overexert matters.** Never doing it wins 90% of runs, doing it at every chance wins 94%, and picking your moment wins nearly all of them. When you got 5 back every turn, never doing it won just as often.
-- **Resting matters on a longer run.** In a separate test of ten fights in a row, resting at 2 Fatigue won 83% of runs, and never resting won 73%. Over five fights it hardly matters: 100% and 99%. When Exhaustion only lowered maximum health, resting was worth just 2 points over ten fights, so the Worn Out card does most of the work.
-- **Three rations aren't enough for ten fights.** Even when it rested, the bot ran out and averaged 0.6 Exhaustion a run.
-- **The five fights are too easy, and too short to test Exhaustion.** Played normally, it almost never happens.
-- **The satchel matters a lot.** Going without it costs 20 points overall, and most of that is Pip.
+- **When you overexert matters.** Never doing it wins 90% of runs, doing it at every chance wins 95%, and picking your moment wins nearly all of them. When you got 5 back every turn, never doing it won just as often.
+- **Resting matters on a longer run.** In a separate test of ten fights in a row, resting at 2 Fatigue won 75% of runs, and never resting won 62%.
+- **Overexerting reliably costs you now.** The bot gains about 1.4 Fatigue a fight, up from 0.8 when a hidden roll decided it.
+- **Three rations aren't enough for ten fights.** Even when it rested, the bot ran out and averaged 1.6 Exhaustion a run.
+- **The five fights are too easy, and too short to test Exhaustion.** Played normally, the bot ends with 0.4 a run.
+- **The satchel matters a lot.** Going without it costs 23 points overall, and most of that is Pip.
 - **Marta is still stronger than Pip,** even though Pip recovers faster. Being tired also suits her, because she hits harder as her bar fills.
 - **The hammer is still better than the rusty sword.**
 - **It needs fights that last.** Recovering only starts in round 2, and small packs often die in round 1.
@@ -374,7 +376,7 @@ Each step ends with something you can play or check. Don't start the next one un
 | Step | Build | Done when |
 |---|---|---|
 | **1. One fight** (built) | Git, mise, the card piles, playing cards, block, one Skeleton, and the headless runner | You can win or lose against a Skeleton |
-| **2. Exertion** (built) | The bar, overexerting, winded turns, enemy damage going up, and clearing Fumble and Daze | Headless fights cover every rule about the bar |
+| **2. Exertion** (built) | The bar, overexerting, winded turns, Strain, and clearing Fumble and Daze | Headless fights cover every rule about the bar |
 | **3. The page** (built) | The fight so far on a simple web page, with cards you can hover over and click | You can play a whole fight with the mouse, and going all out feels powerful and risky |
 | **4. Rows** (built) | The grid, reach costs, pushing, all four enemies and their plans, both weapons and offhands, and a choice of fights | Who you attack first is a real question |
 | **5. Items** (built) | The satchel, item cards, dragging with the Grappling Hook, belt, Rummage, dropping, weight, and applying items to gear | You sometimes choose an item over a card |
@@ -410,7 +412,7 @@ Test the rules that are easy to get subtly wrong. Don't test every card. Write t
 
 - **Same seed, same fight:** playing the same commands twice gives identical events.
 - **Overexerting:** at 9 exertion, a card costing 4 ends the turn at 13. The winded turn sets the bar to 8, and Pip starts the turn after at 6.
-- **Overexerting to win** still leaves a stack for the Fatigue roll.
+- **Overexerting to win** still leaves a Strain, which becomes Fatigue.
 - **Blocked pips:** with 7 blocked, the bar never drops below 7. Dropping the idol lowers it by the pips freed.
 - **Reach:** a back-row target costs 0, 1, or 2 extra, depending on who's in the way. Lunge never pays extra.
 - **Pushing a Skeleton back** cancels its attack, and it spends its action moving.

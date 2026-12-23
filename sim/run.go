@@ -8,14 +8,13 @@ import (
 )
 
 const (
-	RationHealing      = 12
-	restNoise          = 8
-	FightNoise         = 3
-	HuntAt             = 100 // the attention that ends the run
-	ExhaustedAt        = 5   // the Fatigue that turns into Exhaustion
-	LevelSize          = 25  // each level brings an extra enemy to the next fight
-	maxFatiguePerFight = 2
-	pipsPerFatigue     = 2
+	RationHealing  = 12
+	restNoise      = 8
+	FightNoise     = 3
+	HuntAt         = 100 // the attention that ends the run
+	ExhaustedAt    = 5   // the Fatigue that turns into Exhaustion
+	LevelSize      = 25  // each level brings an extra enemy to the next fight
+	pipsPerFatigue = 2
 )
 
 var (
@@ -310,14 +309,10 @@ func (r *Run) catchUp() {
 	}
 }
 
-// tire gives each stack of Overexertion a chance of becoming Fatigue. The odds
-// are never shown: the choice was whether to overexert at all.
+// tire turns every Strain you didn't clear into Fatigue.
 func (r *Run) tire() {
-	gained := 0
-	for range r.Fight.Overexertion() {
-		gained += r.Fight.rng.IntN(2)
-	}
-	if gained = min(gained, maxFatiguePerFight); gained == 0 {
+	gained := r.Fight.Strains()
+	if gained == 0 {
 		return
 	}
 	r.Fatigue += gained
@@ -351,12 +346,11 @@ func (r *Run) Exhaustion() int {
 	return 0
 }
 
-// CouldExhaust warns that the Fatigue from one more fight could be enough.
-func (r *Run) CouldExhaust() bool { return r.Fatigue+maxFatiguePerFight >= ExhaustedAt }
-
-// CouldDieExhausted warns that it could, and that you'd have no health left.
-func (r *Run) CouldDieExhausted() bool {
-	return r.CouldExhaust() && r.maxHealth(append(r.Auras(), AuraOn{Aura: Exhausted.Kind(), Stacks: 1})) <= 0
+// WouldExhaust says whether winning this fight with some more Strains would be
+// enough to exhaust you, and whether that would kill you.
+func (r *Run) WouldExhaust(more int) (exhausts, kills bool) {
+	exhausts = r.Fatigue+r.Fight.Strains()+more >= ExhaustedAt
+	return exhausts, exhausts && r.maxHealth(append(r.Auras(), AuraOn{Aura: Exhausted.Kind(), Stacks: 1})) <= 0
 }
 
 // checkHunt sees whether you've been too loud. In a dungeon, the Keeper has to

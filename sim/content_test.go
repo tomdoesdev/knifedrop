@@ -37,8 +37,8 @@ func TestContentMistakes(t *testing.T) {
 		{"a script without text", card(`cost = 1, play = function() end`), "needs text"},
 		{"negative without text", card(`clear = { cards = 1 }`), "needs text"},
 		{"playing a negative card", card(`clear = { cards = 1 }, text = "bad", damage = 1`), "damage isn't something"},
-		{"clearing for free", card(`clear = {}, text = "bad"`), "clear needs either cards or attacks"},
-		{"two ways to clear", card(`clear = { cards = 1, attacks = 1 }, text = "bad"`), "clear needs either cards or attacks"},
+		{"clearing for free", card(`clear = {}, text = "bad"`), "clear needs one of cards, attacks, or unplayed"},
+		{"two ways to clear", card(`clear = { cards = 1, attacks = 1 }, text = "bad"`), "clear needs one of cards, attacks, or unplayed"},
 		{"spelling in clear", card(`clear = { card = 1 }, text = "bad"`), "card isn't something this can have"},
 		{"stuck but playable", card(`cost = 1, damage = 1, stuck = true`), "stuck isn't something"},
 		{"outlasting nothing", hurts + `aura { id = "b", name = "B", ends = "dawn", text = "?", on_turn = "damage" }`, "ends should be"},
@@ -283,7 +283,7 @@ func TestEnemiesThatThink(t *testing.T) {
 		f := fightWith(NewEnemy("ogre", Square{0, 0}))
 		f.Health = 20
 		f.Block, f.Exertion, f.Winded = 1, 2, true
-		f.SetAura(You, Overexertion, 3)
+		f.Draw = append(f.Draw, made(Strain, Strain, Strain)...)
 		defer func() { failed = recover() }()
 		return lib.enemies["x"].choose(f, e), nil
 	}
@@ -301,7 +301,7 @@ func TestEnemiesThatThink(t *testing.T) {
 		{`if me.health == 5 and me.max_health == 16 and not me.in_front and me.last == nil then return "b" end return "a"`, hurt, 1},
 		{`if me.in_front and me.last == "pounce" then return "b" end return "a"`, second, 1},
 		{`if game.round == 1 and game.health == 20 and game.max_health == 50 and game.block == 1 and game.exertion == 2
-			and game.overexertion == 3 and game.winded then return "b" end return "a"`, hurt, 1},
+			and game.strains == 3 and game.winded then return "b" end return "a"`, hurt, 1},
 	} {
 		if got, failed := choose(test.script, test.e); got != test.want || failed != nil {
 			t.Errorf("%s: got %d and %v, want %d", test.script, got, failed, test.want)
@@ -400,13 +400,13 @@ func TestMovesWithScripts(t *testing.T) {
 // When a fight is set up by hand, its enemies have to judge what you set up.
 func TestRethinking(t *testing.T) {
 	withContent(t, `enemy { id = "x", name = "X", health = 9, plan = { { name = "calm", damage = 1 }, { name = "cruel", damage = 2 } },
-		choose = function(game) if game.overexertion > 0 then return "cruel" end return "calm" end }`)
+		choose = function(game) if game.strains > 0 then return "cruel" end return "calm" end }`)
 	first, fixed := NewEnemy("x", Square{0, 0}), NewEnemy("x", Square{1, 0})
 	if err := fixed.SetStep(1); err != nil {
 		t.Fatal(err)
 	}
 	f := fightWith(first, fixed)
-	f.SetAura(You, Overexertion, 1)
+	f.Draw = append(f.Draw, made(Strain)...)
 	if f.Rethink(); f.Enemies[0].step != 1 || f.Enemies[1].step != 0 {
 		t.Errorf("they chose steps %d and %d, want the first to think again and the other to do as it was told", f.Enemies[0].step+1, f.Enemies[1].step+1)
 	}

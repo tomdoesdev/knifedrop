@@ -1,5 +1,5 @@
 {"note": "The Stalker chooses as your turn starts. It pounces while you're catching your breath, and goes back to circling afterwards."}
 {"setup": {"seed": 1, "exertion": 9, "hand": ["slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "stalker", "at": "a1", "health": 30}]}}
 {"expect": {"enemies": [{"at": "a1", "damage": 4}]}}
-{"play": "slash", "expect": {"winded": true, "health": 44, "enemies": [{"at": "a1", "health": 18, "damage": 16}]}}
-{"end": true, "expect": {"winded": false, "health": 28, "enemies": [{"at": "a1", "damage": 6}]}}
+{"play": "slash", "expect": {"winded": true, "health": 46, "enemies": [{"at": "a1", "health": 18, "damage": 14}]}}
+{"end": true, "expect": {"winded": false, "health": 32, "enemies": [{"at": "a1", "damage": 4}]}}

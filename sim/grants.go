@@ -93,9 +93,6 @@ func (f *Fight) extra(who Subject, s Stat) int {
 	return n
 }
 
-// Overexertion is how many stacks you have. They last until the fight ends.
-func (f *Fight) Overexertion() int { return f.Stacks(You, Overexertion) }
-
 // as does something in someone's name, so any auras it gives out know where they
 // came from.
 func (f *Fight) as(from source, do func()) {

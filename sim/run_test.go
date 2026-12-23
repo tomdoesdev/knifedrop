@@ -128,50 +128,23 @@ func TestWeightAfterTheLastFight(t *testing.T) {
 	}
 }
 
-// Each stack has an even chance of becoming Fatigue, up to two a fight.
-func TestFatigueOdds(t *testing.T) {
-	const tries = 4000
-	for _, tc := range []struct {
-		stacks int
-		want   [3]float64 // the chance of 0, 1, and 2 Fatigue
-	}{
-		{0, [3]float64{1, 0, 0}},
-		{1, [3]float64{.5, .5, 0}},
-		{2, [3]float64{.25, .5, .25}},
-		{3, [3]float64{.125, .375, .5}},
-	} {
-		var got [3]int
-		for seed := range uint64(tries) {
-			f := skeletonFight(seed)
-			f.SetAura(You, Overexertion, tc.stacks)
-			r := SingleFight(f)
-			r.tire()
-			got[r.Fatigue]++
-		}
-		for n, want := range tc.want {
-			if share := float64(got[n]) / tries; share < want-.03 || share > want+.03 {
-				t.Errorf("%d stacks gave %d Fatigue %.2f of the time, want about %.2f", tc.stacks, n, share, want)
-			}
-		}
-	}
-}
-
-// The page warns you before you overexert yourself, so it has to be right.
+// The page warns you before it's too late to clear a Strain, so it has to be right.
 func TestExhaustionWarnings(t *testing.T) {
 	for _, tc := range []struct {
-		fatigue, exhaustion int
-		exhaust, die        bool
+		fatigue, strains, more, exhaustion int
+		exhausts, kills                    bool
 	}{
-		{2, 0, false, false},
-		{3, 0, true, false},
-		{4, 3, true, false},
-		{2, 4, false, false},
-		{3, 4, true, true},
+		{4, 0, 0, 0, false, false},
+		{4, 0, 1, 0, true, false},
+		{3, 2, 0, 3, true, false},
+		{3, 1, 0, 4, false, false},
+		{3, 1, 1, 4, true, true},
 	} {
 		r, _ := NewRun(1, RunSetup{Fights: [][]Enemy{Encounters()[0].Enemies}, Setup: Setup{Health: 1, Deck: StartingDeck(),
 			Fatigue: tc.fatigue, Lasting: []Lasting{{Aura: Exhausted, Stacks: tc.exhaustion}}}})
-		if r.CouldExhaust() != tc.exhaust || r.CouldDieExhausted() != tc.die {
-			t.Errorf("%d Fatigue and %d Exhaustion: warned %t and %t", tc.fatigue, tc.exhaustion, r.CouldExhaust(), r.CouldDieExhausted())
+		r.Fight.Discard = made(slices.Repeat([]CardID{Strain}, tc.strains)...)
+		if exhausts, kills := r.WouldExhaust(tc.more); exhausts != tc.exhausts || kills != tc.kills {
+			t.Errorf("%+v: warned %t and %t", tc, exhausts, kills)
 		}
 	}
 }

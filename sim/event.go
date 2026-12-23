@@ -6,7 +6,7 @@ const (
 	TurnStarted     EventKind = iota // Amount is the round
 	CardPlayed                       // Name is the card
 	CardCleared                      // Name is the negative card
-	Overexerted                      // Amount is how many stacks you have now
+	Overexerted                      // Name is the card it puts in your deck
 	BlockGained                      // Amount
 	EnemyHurt                        // Name, Target, Amount
 	EnemyDied                        // Name, Target

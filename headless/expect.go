@@ -13,27 +13,27 @@ import (
 // Expect lists what should be true. Anything left out isn't checked.
 // The order of cards in a pile doesn't matter.
 type Expect struct {
-	Outcome      sim.Outcome        `json:"outcome,omitempty"`
-	Round        *int               `json:"round,omitempty"`
-	Health       *int               `json:"health,omitempty"`
-	Block        *int               `json:"block,omitempty"`
-	Exertion     *int               `json:"exertion,omitempty"`
-	Overexertion *int               `json:"overexertion,omitempty"`
-	Winded       *bool              `json:"winded,omitempty"`
-	Auras        map[sim.AuraID]int `json:"auras,omitempty"`   // all of yours, with their stacks
-	Blocked      *int               `json:"blocked,omitempty"` // pips
-	Attention    *int               `json:"attention,omitempty"`
-	Quick        *bool              `json:"quick,omitempty"`   // whether you still have your quick action
-	Satchel      []sim.CardID       `json:"satchel,omitempty"` // the items on show
-	Belt         []sim.CardID       `json:"belt,omitempty"`
-	Baggage      []sim.CardID       `json:"baggage,omitempty"`
-	Dropped      []sim.CardID       `json:"dropped,omitempty"`
-	Hand         []sim.CardID       `json:"hand,omitempty"`
-	Draw         []sim.CardID       `json:"draw,omitempty"`
-	Discard      []sim.CardID       `json:"discard,omitempty"`
-	Graveyard    []sim.CardID       `json:"graveyard,omitempty"`
-	Enemies      []ExpectEnemy      `json:"enemies,omitempty"` // every living enemy
-	Run          *ExpectRun         `json:"run,omitempty"`
+	Outcome   sim.Outcome        `json:"outcome,omitempty"`
+	Round     *int               `json:"round,omitempty"`
+	Health    *int               `json:"health,omitempty"`
+	Block     *int               `json:"block,omitempty"`
+	Exertion  *int               `json:"exertion,omitempty"`
+	Strains   *int               `json:"strains,omitempty"` // in your hand, draw pile, and discard pile
+	Winded    *bool              `json:"winded,omitempty"`
+	Auras     map[sim.AuraID]int `json:"auras,omitempty"`   // all of yours, with their stacks
+	Blocked   *int               `json:"blocked,omitempty"` // pips
+	Attention *int               `json:"attention,omitempty"`
+	Quick     *bool              `json:"quick,omitempty"`   // whether you still have your quick action
+	Satchel   []sim.CardID       `json:"satchel,omitempty"` // the items on show
+	Belt      []sim.CardID       `json:"belt,omitempty"`
+	Baggage   []sim.CardID       `json:"baggage,omitempty"`
+	Dropped   []sim.CardID       `json:"dropped,omitempty"`
+	Hand      []sim.CardID       `json:"hand,omitempty"`
+	Draw      []sim.CardID       `json:"draw,omitempty"`
+	Discard   []sim.CardID       `json:"discard,omitempty"`
+	Graveyard []sim.CardID       `json:"graveyard,omitempty"`
+	Enemies   []ExpectEnemy      `json:"enemies,omitempty"` // every living enemy
+	Run       *ExpectRun         `json:"run,omitempty"`
 }
 
 // ExpectRun checks what carries over from one fight to the next.
@@ -124,7 +124,7 @@ func (want Expect) check(r *sim.Run) error {
 	same(&m, "health", f.Health, want.Health)
 	same(&m, "block", f.Block, want.Block)
 	same(&m, "exertion", f.Exertion, want.Exertion)
-	same(&m, "overexertion", f.Overexertion(), want.Overexertion)
+	same(&m, "strains", f.Strains(), want.Strains)
 	same(&m, "blocked", f.Blocked, want.Blocked)
 	same(&m, "attention", f.Attention, want.Attention)
 	same(&m, "winded", f.Winded, want.Winded)

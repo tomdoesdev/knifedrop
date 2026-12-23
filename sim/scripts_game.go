@@ -11,14 +11,14 @@ import (
 // anything hidden from the player, such as the draw pile, because enemies use
 // these too.
 var gameFields = map[string]func(*Fight) lua.LValue{
-	"round":        func(f *Fight) lua.LValue { return lua.LNumber(f.Round) },
-	"health":       func(f *Fight) lua.LValue { return lua.LNumber(f.Health) },
-	"max_health":   func(f *Fight) lua.LValue { return lua.LNumber(f.MaxHealth()) },
-	"block":        func(f *Fight) lua.LValue { return lua.LNumber(f.Block) },
-	"exertion":     func(f *Fight) lua.LValue { return lua.LNumber(f.Exertion) },
-	"overexertion": func(f *Fight) lua.LValue { return lua.LNumber(f.Overexertion()) },
-	"you":          func(f *Fight) lua.LValue { return &lua.LUserData{Value: You, Metatable: lua.LNil} },
-	"winded":       func(f *Fight) lua.LValue { return lua.LBool(f.Winded) },
+	"round":      func(f *Fight) lua.LValue { return lua.LNumber(f.Round) },
+	"health":     func(f *Fight) lua.LValue { return lua.LNumber(f.Health) },
+	"max_health": func(f *Fight) lua.LValue { return lua.LNumber(f.MaxHealth()) },
+	"block":      func(f *Fight) lua.LValue { return lua.LNumber(f.Block) },
+	"exertion":   func(f *Fight) lua.LValue { return lua.LNumber(f.Exertion) },
+	"strains":    func(f *Fight) lua.LValue { return lua.LNumber(f.Strains()) },
+	"you":        func(f *Fight) lua.LValue { return &lua.LUserData{Value: You, Metatable: lua.LNil} },
+	"winded":     func(f *Fight) lua.LValue { return lua.LBool(f.Winded) },
 }
 
 // enemyFields is what an enemy knows about itself.

@@ -20,6 +20,7 @@ const (
 	Potion CardID = "potion" // the reward for beating an ambush
 	Ration CardID = "ration"
 	Idol   CardID = "idol"
+	Strain CardID = "strain" // what overexerting puts in your deck
 )
 
 // CardKind is what every card with the same ID has in common. It can be a gear
@@ -40,7 +41,8 @@ type CardKind struct {
 	NoBreath     bool // while you hold it, leaving cards unplayed recovers nothing
 	Stuck        bool // stays in your hand, and takes up a draw, until you clear it
 	clearCards   int  // how many cards you discard to clear it, or
-	clearAttacks int  // the exertion worth of attacks you do
+	clearAttacks int  // the exertion worth of attacks you do, or
+	clearHeld    int  // how many cards you leave unplayed as your turn ends
 
 	// Only items have these.
 	Weight    int
@@ -56,8 +58,11 @@ type CardKind struct {
 // Item says whether this is something you carry, not part of your gear.
 func (c CardKind) Item() bool { return c.Weight > 0 }
 
+// ClearedByDiscarding says whether giving up other cards is what clears it.
+func (c CardKind) ClearedByDiscarding() bool { return c.clearCards+c.clearAttacks > 0 }
+
 // Negative says whether this only gets in your way.
-func (c CardKind) Negative() bool { return c.clearCards+c.clearAttacks > 0 }
+func (c CardKind) Negative() bool { return c.clearCards+c.clearAttacks+c.clearHeld > 0 }
 
 // attack says whether this is a gear card you aim at an enemy.
 func (c CardKind) attack() bool { return c.Targeted && !c.Item() }

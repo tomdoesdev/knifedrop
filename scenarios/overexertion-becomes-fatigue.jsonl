@@ -1,4 +1,0 @@
-{"note": "Each stack of Overexertion might become Fatigue after a win, but never more than two in a fight. Here, a ridiculous load gives you five."}
-{"run": {"seed": 1, "baggage": ["idol", "idol", "idol", "idol"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}, "expect": {"overexertion": 5}}
-{"play": "slash", "expect": {"run": {"fatigue": 2, "health": 50, "max_health": 50, "auras": {}}}}
-{"next": true, "expect": {"health": 50, "overexertion": 5}}

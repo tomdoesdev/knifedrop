@@ -57,7 +57,7 @@ item {
 | `cost` | Cards | Exertion. Only negative cards can leave it out |
 | `loud` | Cards | Adds 1 attention when played |
 | `long_reach` | Cards | Ignores enemies in the way |
-| `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 3 }` for attack cards costing that much in total, or `{ cards = 1 }` for that many others you could play. Needs `text` |
+| `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 3 }` for attack cards costing that much in total, `{ cards = 1 }` for that many others you could play, or `{ unplayed = 2 }` for ending your turn with that many cards from your gear unplayed. Needs `text` |
 | `stuck` | Negative cards | Stays in your hand when your turn ends |
 | `no_breath` | Negative cards | While you hold it, leaving cards unplayed recovers nothing |
 | `attention` | Items | What it costs to take from the satchel |
@@ -200,7 +200,7 @@ Effects happen in the order they're written in the file.
 | `spent_by` | What uses up a stack: `"hit"`, or `"lost_turn"` |
 | `held` | Ends when the enemy who gave it dies |
 | `ends` | Makes it outlast the fight: until you `"rest"`, or for the rest of the `"run"`. It can't have `lasts`, `held`, or a removal hook |
-| `max_stacks` | The most that count. 1 if left out, or `unlimited` |
+| `max_stacks` | The most that count. 1 if left out |
 | `card`, and `text` | Each stack puts this negative card in your deck as a fight starts. The aura has to outlast a fight, or come from something you carry |
 | Any [hook](#hooks), and `text` | For something only this aura does |
 
@@ -273,7 +273,7 @@ dungeon {
 
 Questions get asked at any time, even just to draw a card on the page, so they can't be allowed to change anything.
 
-**Both can read** `game.round`, `game.health`, `game.max_health`, `game.block`, `game.exertion`, `game.overexertion`, and `game.winded`, and use `math.floor`. They can also count someone's aura with `game:stacks(who, aura)`, or look for an effect with `game:has(who, effect)`, where `who` is `target`, `game.you`, or `me`. **Look for the effect if you can,** so it works wherever it came from. **Nothing hidden from the player is ever added to this list,** such as the draw pile, so enemies can't cheat.
+**Both can read** `game.round`, `game.health`, `game.max_health`, `game.block`, `game.exertion`, `game.strains`, and `game.winded`, and use `math.floor`. They can also count someone's aura with `game:stacks(who, aura)`, or look for an effect with `game:has(who, effect)`, where `who` is `target`, `game.you`, or `me`. **Look for the effect if you can,** so it works wherever it came from. **Nothing hidden from the player is ever added to this list,** such as the draw pile, so enemies can't cheat.
 
 ## Rules for scripts
 

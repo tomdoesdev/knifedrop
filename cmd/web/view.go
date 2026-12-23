@@ -27,6 +27,7 @@ type view struct {
 	Winded    bool        `json:"winded"`
 	Auras     []auraView  `json:"auras"` // yours
 	Enemies   []enemyView `json:"enemies"`
+	Sheds     int         `json:"sheds"` // which card in your hand ending your turn now would clear, or -1
 	Hand      []cardView  `json:"hand"`
 	Draw      []string    `json:"draw"` // sorted, so it doesn't give away the order
 	Discard   []string    `json:"discard"`
@@ -57,7 +58,7 @@ type view struct {
 	Tired       int            `json:"tired"`       // how much of the bar it fills as a fight starts
 	ExhaustedAt int            `json:"exhaustedAt"` // the Fatigue that turns into Exhaustion
 	Exhaustion  int            `json:"exhaustion"`
-	Warning     string         `json:"warning"`   // what the next fight's Fatigue could do
+	Warning     string         `json:"warning"`   // how winning this fight could exhaust you
 	Toughness   int            `json:"toughness"` // your maximum health, before Exhaustion
 	NextLevel   int            `json:"nextLevel"` // of attention
 	Ambush      int            `json:"ambush"`    // extra enemies waiting in the next fight
@@ -115,6 +116,7 @@ type cardView struct {
 	Cost       int          `json:"cost"`
 	NextBar    int          `json:"nextBar"` // if you played this and then stopped
 	Negative   bool         `json:"negative"`
+	Clears     bool         `json:"clears"` // by discarding others
 	Targeted   bool         `json:"targeted"`
 	Playable   bool         `json:"playable"`
 	Overexerts bool         `json:"overexerts"` // even with nobody in the way
@@ -204,7 +206,7 @@ func (v *view) showPacked(r *sim.Run) {
 
 func (s *server) showFight(v *view) {
 	f := s.session.Run.Fight
-	v.Block, v.Exertion, v.NextBar, v.Blocked, v.Winded = f.Block, f.Exertion, f.NextBar(), f.Blocked, f.Winded
+	v.Block, v.Exertion, v.NextBar, v.Blocked, v.Winded, v.Sheds = f.Block, f.Exertion, f.NextBar(), f.Blocked, f.Winded, f.Sheds()
 	v.Satchel, v.Bag = itemViews(f.Satchel), len(f.Bag)
 	v.Draw, v.Discard, v.Graveyard = names(f.Draw), names(f.Discard), names(f.Graveyard)
 	for _, e := range f.Enemies {
@@ -310,13 +312,15 @@ func (s *server) camp() []campChoice {
 	return choices
 }
 
-// warning says what overexerting yourself in this fight could lead to.
+// warning says if the Strains you'd win with would exhaust you.
 func warning(r *sim.Run) string {
-	switch {
-	case r.CouldDieExhausted():
-		return "Overexert yourself now, and you could die"
-	case r.CouldExhaust():
-		return "Overexert yourself now, and you could become exhausted"
+	for more, how := range []string{"If you won now,", "If you won by overexerting yourself,"} {
+		switch exhausts, kills := r.WouldExhaust(more); {
+		case kills:
+			return how + " you'd die of exhaustion"
+		case exhausts:
+			return how + " you'd be exhausted"
+		}
 	}
 	return ""
 }
@@ -349,7 +353,7 @@ func (s *server) card(held sim.Card, use sim.Command) cardView {
 	f, card := s.session.Run.Fight, held.Kind()
 	c := cardView{
 		ID: held.ID, Name: card.Name, Text: card.Text, Cost: card.Cost, NextBar: f.NextBarAfter(held, sim.Square{}),
-		Negative: card.Negative(), Targeted: card.Targeted, Item: card.Item(),
+		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Targeted: card.Targeted, Item: card.Item(),
 		Overexerts: card.Play != nil && f.WouldOverexert(held, sim.Square{}),
 		Bonus:      f.AttackBonus(held),
 		Targets:    []targetView{}, Slots: []sim.Slot{},

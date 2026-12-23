@@ -220,7 +220,7 @@ func (b *Bot) score(f *sim.Fight, last bool) float64 {
 	}
 	s := float64(f.Health)
 	if b.Style.OftenOverexerts {
-		s += 15 * float64(f.Overexertion())
+		s += 20 * float64(f.Strains())
 	}
 	for _, e := range f.Enemies {
 		s -= 4 + 0.45*float64(e.Health) + 0.35*float64(f.PlannedDamage(e))
@@ -235,7 +235,6 @@ func (b *Bot) score(f *sim.Fight, last bool) float64 {
 	}
 	enemies := float64(len(f.Enemies))
 	s -= 0.5 * float64(f.Exertion-f.Blocked) * min(1, enemies)
-	s -= 1.5 * float64(f.Overexertion()) * enemies
 	if f.Winded {
 		s -= 3 * enemies
 	}
@@ -256,7 +255,7 @@ func (b *Bot) score(f *sim.Fight, last bool) float64 {
 		return s // there's nothing to save for
 	}
 	s -= 0.3 * float64(f.Attention)
-	s -= 2.5 * float64(f.Overexertion()) // it might turn into Fatigue
+	s -= 5 * float64(f.Strains()) // they turn into Fatigue
 	for _, card := range f.Graveyard {
 		if card.Kind().Item() {
 			s -= 3
