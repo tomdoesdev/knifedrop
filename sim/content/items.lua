@@ -43,7 +43,7 @@ item { id = "idol", name = "Golden idol", baggage = true, weight = 10, text = "h
 item { id = "iron_key",  name = "Iron key",   baggage = true, while_carried = "iron_key" }
 item { id = "seers_gem", name = "Seer's gem", baggage = true, while_carried = "true_sight" }
 
--- These aren't in anyone's satchel yet.
+-- Nobody starts with these. They're only in the dungeon.
 
 item { id = "water_flask", name = "Flask of water", targeted = true, aura = "soaked" }
 item { id = "fused_bomb",  name = "Fused bomb", attention = 1, targeted = true, aura = "fused" }

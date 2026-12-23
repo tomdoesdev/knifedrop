@@ -1,8 +1,9 @@
-{"note": "Item cards, belt items, Rummage, and dropping all share one quick action a turn."}
-{"setup": {"seed": 1, "belt": ["potion"], "baggage": ["ration"], "satchel": ["knife"], "hand": ["oil", "waterskin", "slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}}
+{"note": "Item cards, belt items, abilities, Rummage, and dropping all share one quick action a turn."}
+{"setup": {"seed": 1, "adventurer": "marta", "belt": ["potion"], "baggage": ["ration"], "satchel": ["knife"], "hand": ["oil", "waterskin", "slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}}
 {"play": "oil", "expect": {"quick": false, "exertion": 0}}
 {"play": "waterskin", "fails": "already used your quick action"}
 {"belt": "potion", "fails": "already used your quick action"}
+{"ability": true, "fails": "already used your quick action"}
 {"rummage": true, "fails": "already used your quick action"}
 {"drop": "ration", "fails": "already used your quick action"}
 {"take": "knife"}

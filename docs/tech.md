@@ -111,11 +111,11 @@ New commands and new things to check are added here as each system is built.
 
 Cards, items, abilities, and enemies are Lua files, run inside the Go program with gopher-lua. It's written in Go, so the game still ships as one file. **Lua describes the content, and Go owns the rules.**
 
-[Content in Lua](content.md) has the format, the limits on scripts, and what's been moved so far.
+[Content in Lua](content.md) has the format, the limits on scripts, and what's still in Go.
 
 ## Tools [Decided]
 
-The project uses **mise** to pin the Go version and run everyday tasks, such as playing, testing, and running the bot. If we ever need JavaScript tooling, use **Bun** instead of Node.js. The prototype's web page is plain HTML and JavaScript, so it needs neither. The setup is in the [combat prototype](combat-prototype.md) plan.
+The project uses **mise** to pin the Go version and run everyday tasks, such as playing, testing, and running the bot. If we ever need JavaScript tooling, use **Bun** instead of Node.js. The prototype's web page is plain HTML and JavaScript, so it needs neither. The setup is in `mise.toml`.
 
 ## Tech stack options [Open]
 

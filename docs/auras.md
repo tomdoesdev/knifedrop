@@ -81,12 +81,13 @@ All of these are **[Example]**, in `sim/content/auras.lua` and `sim/content/effe
 
 | Aura | What it does | Where it comes from | What it shows |
 |---|---|---|---|
-| Blinded | Loses its next action | Flash Powder | Something the rules look for |
-| Burning | Loses 2 health a turn, for 3 turns | Sweep, from the torch | Damage that needs time |
-| Immolated | Burning, and screams once for 1 attention | Scroll of Fireball | Two effects at once |
-| Off balance | The next hit does 3 more | Bash, from the shield | Something you set up, then use |
+| Surprised | Loses its next action | Catching someone asleep | Something the rules give out |
+| Blinded | Loses its next action | Flash Powder, and a guardian's Dazzle | Something the rules look for |
+| Burning | Loses 2 health a turn, for 3 turns | Sweep, and other cards for a torch | Damage that needs time |
+| Immolated | Burning, and screams once for 1 attention | Scroll of Fireball, and a warlock's Immolate | Two effects at once |
+| Off balance | The next hit does 3 more | Bash, from a shield, and some of a guardian's techniques | Something you set up, then use |
 | Exhausted | A fifth less maximum health, and a Worn Out card in your deck, for each stack | Finishing a fight with 5 Strain | Something that never goes away |
-| Bleeding | You lose 2 health a turn, for 2 turns | The Cutthroat | Block it all, and it never starts |
+| Bleeding | Loses 2 health a turn, for 2 turns | The Cutthroat, and a warlock's Wither | Block it all, and it never starts |
 
 **These come from items you find, or enemies later in a run:**
 
@@ -111,7 +112,7 @@ All of these are **[Example]**, in `sim/content/auras.lua` and `sim/content/effe
 
 **What's built:** auras belong to you, not the fight. `run.Has("true_sight")` gives the right answer during a fight, between fights, and after quitting and coming back. It doesn't matter if it came from a gem in your pack or a draught you drank two fights ago.
 
-**The prototype's test dungeon uses this for a locked door and a fake wall.** Each names the effect it needs, such as `opens_iron`, and the rules never mention a key or a gem. Catching someone asleep is an aura too: they're Surprised, and lose a turn. A gem you're carrying and a draught you drank earlier both get you through the same wall. [Content](content.md#dungeons) shows how a dungeon is written. **What isn't built:** shrines, curses, light, and stealth.
+**The prototype's test dungeon uses this for a locked door and a fake wall.** Each names the effect it needs, such as `opens_iron`, and the rules never mention a key or a gem. Catching someone asleep is an aura too: they're Surprised, and lose a turn. A gem you're carrying and a draught you drank earlier both get you through the same wall. [Content](content.md#dungeons) shows how a dungeon is written. **What isn't built:** auras from shrines, curses, light, or stealth. Shrines only lower your attention for now.
 
 ## What isn't an aura
 
@@ -125,7 +126,7 @@ An adventurer's passive could become an aura that never ends. It isn't one yet, 
 ## Open questions
 
 1. **Should anything remove your own auras?** *Suggestion: a bandage could stop bleeding, as well as going on gear. The cure is built, so it's only a question of whether you want it.*
-2. **How much should fire and water meet?** Soaked works, but nothing in a normal run uses it. *Suggestion: wait until an enemy sets you on fire.*
+2. **How much should fire and water meet?** Soaked works, but the only way to get it is a flask you might find in the dungeon. *Suggestion: wait until an enemy sets you on fire.*
 3. **Should carrying something be enough,** or should some things need a slot? *Suggestion: weight already makes you choose what to carry.*
 
 ## Left for later

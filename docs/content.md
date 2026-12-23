@@ -1,6 +1,6 @@
 # Content in Lua
 
-*Part of the [Knifedrop design](../DESIGN.md). Cards, items, abilities, and enemies are moving out of the Go code and into files that are quick to read and change. This is how to write them, and the plan for the rest.*
+*Part of the [Knifedrop design](../DESIGN.md). Cards, items, abilities, and enemies are files that are quick to read and change, and not Go code. This is how to write them.*
 
 **Goal:** adding or changing a card, item, ability, or enemy means editing a Lua file, and never the rules. Everything except the run of eight fights works this way now, including the test dungeon.
 
@@ -315,19 +315,8 @@ Questions get asked at any time, even just to draw a card on the page, so they c
 - **They have to end.** A script that runs for more than 100,000 instructions is stopped, and named in the error. It counts instructions instead of time, so it's the same on every computer.
 - **Mistakes stop the game from starting.** An unknown field, a missing name, or gear that lists a card that doesn't exist is an error that says where to look, such as `weapons.lua:7: card "slash": damge isn't something this can have`. A script that goes wrong while you play also stops the game, so **play each new script in a headless fight**.
 
-## Build order
-
-| Step | Move | Done when |
-|---|---|---|
-| **1. Cards and gear** (built) | The loader, and every gear and negative card | There are no gear cards in Go |
-| **2. Items** (built) | Every item, including ones applied to gear | Oil and bandages aren't mentioned in the rules |
-| **3. Adventurers** (built) | Passives and abilities, and `game` fields scripts can read, such as `game.exertion` | A new adventurer needs no Go |
-| **4. Enemies** (built) | Their moves as data, and an optional `choose` function for ones that think | One enemy picks its move by looking at the fight |
-| **5. Fights and packs** | The eight fights, starting packs, and who ambushes you | A new fight needs no Go |
-
-**Every step has to leave the game playing exactly the same.** Before and after, compare a fingerprint of thousands of random runs, the bot's report, and every recording. New content comes afterwards, on its own.
-
 ## Left for later
 
+- **The run of eight fights, starting packs, and who ambushes you** are still in Go, in `encounters.go`, `items.go`, and `run.go`. Moving them has to leave the game playing exactly the same: compare the bot's report and every scenario before and after.
 - **[Idea]** Reload the files while the game is running, so you can change a card and see it straight away.
 - **[Idea]** Players' own content. It would need stronger limits, such as on how much memory a script can use.

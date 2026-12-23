@@ -1,6 +1,6 @@
 # Knifedrop
 
-A 2D roguelite dungeon crawler where your gear is your deck. The design comes first. The only code is a combat prototype.
+A 2D roguelite dungeon crawler where your gear is your deck. The design comes first. The only code is a prototype: fights, and a small dungeon to find them in.
 
 ## Finding your way around
 
@@ -24,9 +24,9 @@ A 2D roguelite dungeon crawler where your gear is your deck. The design comes fi
 
 ## Working on the prototype
 
-- Follow `docs/combat-prototype.md`. It has the exact rules, content, and build order. **All eight steps are built.**
+- Follow `docs/combat-prototype.md`. It has the exact rules, content, and numbers. `docs/prototype.md` says what's still to build.
 - `sim/` holds all the rules, and never prints, reads input, or uses unseeded randomness. `cmd/web/` is the page you play on (`mise run web`), and works out no rules of its own. It's only sent what the player knows, so never add anything hidden to its view. "Where the rules are" in `docs/combat-prototype.md` says which file does what.
-- `sim/content/` has the cards, gear, items, adventurers, enemies, effects, auras, and the test dungeon, as Lua. Read `docs/content.md` before changing it. It also has the plan for moving the fights there. **Steps 1 to 4 are built.**
+- `sim/content/` has the cards, gear, items, adventurers, enemies, effects, auras, and the test dungeon, as Lua. Read `docs/content.md` before changing it. The eight fights themselves are still in Go.
 - When something depends on a condition or a carried item, look for an aura's effect with `Has`, not the item. Doors work this way too. `docs/auras.md` explains why.
 - `bot/` plays runs by itself. After changing a number, run `mise run bot` before and after, and compare. It only imagines what a player could know, so never let it see hidden cards.
 - **Headless first:** give every new rule a fight in `scenarios/` that plays it and checks it. The format is in `docs/tech.md`. Run them with `mise run headless`.

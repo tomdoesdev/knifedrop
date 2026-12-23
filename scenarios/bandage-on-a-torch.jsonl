@@ -1,4 +1,4 @@
-{"note": "A torch has no block cards, so a bandage can only go on your armour."}
+{"note": "Without a class card, a torch has nothing that blocks, so a bandage can only go on your armour."}
 {"setup": {"seed": 1, "health": 40, "hand": ["bandage", "jab"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}}
 {"play": "bandage", "on": "offhand", "fails": "can't be applied there"}
 {"play": "bandage"}

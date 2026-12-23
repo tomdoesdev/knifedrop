@@ -3,6 +3,6 @@
 {"rest": true, "fails": "during a fight"}
 {"play": "slash", "expect": {"run": {"strains": 2, "attention": 3}}}
 {"rest": true, "expect": {"run": {"strains": 1, "health": 30, "attention": 6, "baggage": ["ration"]}}}
-{"rest": true, "expect": {"run": {"strains": 0}}}
+{"rest": true, "expect": {"run": {"strains": 0, "attention": 9}}}
 {"rest": true, "fails": "don't need to rest"}
 {"next": true, "expect": {"hand": ["slash", "slash"]}}

@@ -148,18 +148,6 @@ For every 2 weight over your comfortable load, rounded up, one pip is blocked, u
 
 **Example:** your comfortable load is 8. Six rations and two potions weigh exactly that. Pick up a golden idol and you're at 13, so three of your ten pips are blocked.
 
-A rough model of a player pacing themselves, with no enemies, suggests how it would feel:
-
-| Pips blocked | Cards on turn one | Cards per turn after that |
-|---|---|---|
-| 0 | 3.9 | 2.2 |
-| 2 | 2.9 | 2.1 |
-| 4 | 2.1 | 2.1 |
-| 5 | 1.5 | 1.5 |
-| 7 | 1.0 | 1.0 |
-
-A few blocked pips only cost you a big opening turn. From five onwards, every turn suffers.
-
 ### Items that help you recover
 
 | Item | Effect |

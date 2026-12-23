@@ -107,7 +107,7 @@ Not every card in your deck helps you. Negative cards come from four places:
 |---|---|---|
 | Your gear | As long as the item is equipped | The price of using that item |
 | Enemies, such as a hit that dazes you | This fight only | A threat you can see coming and try to avoid |
-| [Overexerting](combat.md#strain-direction) | Until you clear it, in a fight or by resting | The price of one huge turn |
+| [Overexerting](combat.md#strain-direction), or a ridiculously [heavy pack](items.md#weight-direction) | Until you clear it, in a fight or by resting | The price of one huge turn, or of too much greed |
 | [Exhaustion](combat.md#exhaustion-direction) | The rest of the run | The lasting price of pushing yourself too often |
 
 - **Strong gear can have them too,** not just junk. Heavy armour could protect you well but slow you down.

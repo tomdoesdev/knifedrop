@@ -1,6 +1,6 @@
-# Combat prototype: technical plan
+# Combat prototype
 
-*Part of the [Knifedrop design](../DESIGN.md). This is the build plan for the first playable version of [combat](combat.md). The design documents say what we want. This one says exactly what to build first.*
+*Part of the [Knifedrop design](../DESIGN.md). This is the first playable version of [combat](combat.md), and a small dungeon to fight in. The design documents say what we want. This one says exactly what the prototype does.*
 
 **Goal:** play a run of fights and find out whether exertion, the satchel, quick actions, and building a deck are fun together.
 
@@ -20,34 +20,7 @@ Everything here is a prototype choice, not a design decision. If a rule feels wr
 
 ## Setup
 
-The project uses **mise** for its tools and tasks. This goes in `mise.toml`:
-
-```toml
-[tools]
-go = "1.27.4"
-
-[tasks.headless]
-description = "Run fights from JSON Lines files, or everything in scenarios/"
-run = "go run ./cmd/headless"
-
-[tasks.web]
-description = "Play the prototype in your browser"
-run = "go run ./cmd/web"
-
-[tasks.bot]
-description = "Let the bot play many runs and print a report"
-run = "go run ./cmd/bot"
-
-[tasks.test]
-description = "Run all the tests"
-run = "go test ./..."
-
-[tasks.check]
-description = "Vet and test before calling anything done"
-run = ["go vet ./...", "go test ./..."]
-```
-
-Then `mise trust`, `mise install`, and `mise run web`.
+The project uses **mise** for its tools and tasks. They're in `mise.toml`, and `mise tasks` lists them. To start, run `mise trust`, `mise install`, and `mise run web`.
 
 | Folder | What's in it |
 |---|---|
@@ -71,12 +44,14 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | Enemies and their turns, and who's in each fight | `enemies.go`, `enemy_turns.go`, `encounters.go` |
 | Auras: what they are, and who has them | `auras.go`, `grants.go` |
 | Items, gear, and weight | `items.go`, `gear.go`, `weight.go` |
+| Cards that let you choose, such as Well Rested | `choosing.go` |
 | What's in your deck, and what put it there | `deck.go` |
 | What a class does to gear, and learning techniques | `classes.go`, `techniques.go` |
 | You, between fights: the run, resting, and saving | `person.go`, `run.go`, `save.go` |
 | Exploring: walking, seeing, doors, stairs, and picking things up | `dungeon.go`, and `tiles.go` for the map itself |
 | Enemies on the map, and the Keeper | `packs.go` |
 | How floors are drawn from a seed | `dig.go` |
+| What you could do now, and copies of a fight for the bot to try things on | `legal.go`, `imagine.go` |
 | What the player reads | `wording.go`, and the names and text in `content/` |
 | How the Lua files are read | `content.go`, then `content_cards.go`, `content_auras.go`, `content_people.go`, and `content_dungeons.go` |
 | What a script can see and do | `scripts_game.go`, and `scripts.go` for how they run |
@@ -87,52 +62,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 
 The client sends a **command**. The simulation checks it, applies it, and returns a list of **events**. The client only shows what happened.
 
-```go
-type Square struct{ Col, Row int } // Row 0 is the front
-
-type CardID string // which kind of card, such as "slash"
-
-// Card is one particular card. Its cost, name, and so on are in its CardKind.
-type Card struct {
-	ID   CardID
-	Num  int  // no two are the same
-	Slot Slot // the gear it's on, so oil on a weapon changes its attacks
-}
-
-// Gear is one particular piece of gear, with its own cards.
-type Gear struct {
-	ID    string
-	Num   int
-	Slot  Slot
-	Cards []Card
-}
-
-type Subject int // 0 is you, and each enemy has its own number
-
-type Command struct {
-	Kind    CommandKind
-	Index   int    // which hand card, satchel item, or belt slot
-	Target  Square // where it's aimed, if it needs a target
-	Discard []int  // hand cards given up to clear a negative card
-	On      Slot   // which gear to apply an item to
-	Item    CardID // what to drop
-}
-
-type Event struct {
-	Kind   EventKind
-	Who    Subject // who it happened to, or who did it
-	Card   Card    // which card, if it's about one
-	Target Square
-	Amount int
-	Name   string
-}
-
-// Apply checks the command, changes the fight, and reports what happened.
-// If the command isn't allowed, it returns an error and changes nothing.
-func (f *Fight) Apply(c Command) ([]Event, error)
-```
-
-**Commands:** play a card, take an item, use an item card, use a belt item, use the active ability, Rummage, drop an item, clear a negative card, end the turn.
+`Command` is in `sim/fight.go`, and `Event` is in `sim/event.go`. A command that isn't allowed returns an error and changes nothing.
 
 **Rules for the code**
 
@@ -194,7 +124,7 @@ func (f *Fight) Apply(c Command) ([]Event, error)
 - Rummage puts the row on the bottom and shows five more, for 2 attention. If Rummage was your quick action, you can do it again that turn for 4, then 6, and so on.
 - Item cards cost no exertion, whoever is in the way. If you don't use one, it's discarded with the rest of your hand, and can be drawn again.
 - Used consumables are gone. Everything else goes back in your pack after the fight.
-- Items applied to gear last until the fight ends. Each piece of gear holds one, and a new one replaces it. A bandage needs gear with block cards, so it can't go on a torch.
+- Items applied to gear last until the fight ends. Each piece of gear holds one, and a new one replaces it. A bandage needs gear with block cards, so it can't go on Pip's torch. It can go on Marta's, because Beacon blocks.
 - **Losing an action** to Flash Powder uses it up for good. If the enemy was only going to move, its attack is still to come.
 
 ### Weight
@@ -416,24 +346,7 @@ Three floors, drawn from the seed, so every run is a new place. It's what you ge
 
 **Testing a change:** run it, change a number, run it again, and compare. Builds the change doesn't touch should stay exactly the same.
 
-## Build order
-
-Each step ends with something you can play or check. Don't start the next one until it works, and has scenarios for its new rules.
-
-| Step | Build | Done when |
-|---|---|---|
-| **1. One fight** (built) | Git, mise, the card piles, playing cards, block, one Skeleton, and the headless runner | You can win or lose against a Skeleton |
-| **2. Exertion** (built) | The bar, overexerting, winded turns, Strain, and clearing Fumble and Daze | Headless fights cover every rule about the bar |
-| **3. The page** (built) | The fight so far on a simple web page, with cards you can hover over and click | You can play a whole fight with the mouse, and going all out feels powerful and risky |
-| **4. Rows** (built) | The grid, reach costs, pushing, all four enemies and their plans, both weapons and offhands, and a choice of fights | Who you attack first is a real question |
-| **5. Items** (built) | The satchel, item cards, dragging with the Grappling Hook, belt, Rummage, dropping, weight, and applying items to gear | You sometimes choose an item over a card |
-| **6. The run** (built) | Several fights, resting, attention, the idol, and both adventurers | You can play a whole run, and someone else can play without help |
-| **7. The bot** (built) | Many runs with a report of the numbers below | You can change a number and see what it does |
-| **8. Classes and techniques** (built) | Class cards, learning techniques, finding gear, and a longer, harder run | The same sword plays differently for Marta and Pip, and no technique is always or never worth taking |
-
-**From step 4 on, each step adds its rules to the simulation first, then to the page.** Play after every step, and play whole runs properly after step 6.
-
-### The page
+## The page
 
 A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text, and small pixel pictures in two or three colours. There's no sound yet.
 
@@ -457,18 +370,7 @@ Always show the full cost, including reach, before a card is played.
 
 ## Tests worth writing
 
-Test the rules that are easy to get subtly wrong. Don't test every card. Write them as files in `scenarios/` where you can, and in Go only for things a single fight can't show, such as cards never vanishing over hundreds of random fights.
-
-- **Same seed, same fight:** playing the same commands twice gives identical events.
-- **Overexerting:** at 9 exertion, a card costing 4 ends the turn at 13. The winded turn sets the bar to 8, and Pip starts the turn after at 6.
-- **Overexerting to win** still leaves a Strain, which is there in the next fight.
-- **Blocked pips:** with 7 blocked, the bar never drops below 7. Dropping the idol lowers it by the pips freed.
-- **Reach:** a back-row target costs 0, 1, or 2 extra, depending on who's in the way. Lunge never pays extra.
-- **Pushing a Skeleton back** cancels its attack, and it spends its action moving.
-- **A taken item** is in your hand straight away, and is discarded if you don't use it.
-- **Fumble:** two in your hand means you draw three. You never draw fewer than two.
-- **Illegal commands** return an error and change nothing.
-- **Cards never vanish:** after every command, the total across all piles is what it should be.
+Test the rules that are easy to get subtly wrong. Don't test every card. Write them as files in `scenarios/` where you can, and in Go only for things a single fight can't show, such as cards never vanishing over hundreds of random fights. **Search `scenarios/` for a rule's name before adding one,** because it may already be there.
 
 ## What to find out
 

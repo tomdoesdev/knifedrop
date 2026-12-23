@@ -51,8 +51,8 @@ Every system should serve at least one of these. If it doesn't, question it.
 | [Treasure and relics](docs/treasure.md) | Valuables, relics, and who you give them to | Progression |
 | [Runs and progression](docs/progression.md) | Starting a run, escaping or dying, unlocks, and saving | Treasure, adventurers |
 | [Adventurers](docs/adventurers.md) | Who you play as, classes, passives and abilities, growing stronger, retiring, and fighting your own corpse | Everything |
-| [First prototype](docs/prototype.md) | What to build first, and what it needs to prove | |
-| [Combat prototype](docs/combat-prototype.md) | The technical plan for the first playable fights: exact rules, content, and build order | |
+| [First prototype](docs/prototype.md) | What's built, what's next, and what it needs to prove | |
+| [Combat prototype](docs/combat-prototype.md) | The prototype's exact rules, content, and numbers, and where they are in the code | |
 | [Tech](docs/tech.md) | Code structure, testing, and the choice of engine | |
 | [Content in Lua](docs/content.md) | How to write cards, items, adventurers, enemies, auras, and effects, and the limits on scripts | |
 
@@ -87,6 +87,4 @@ Every system should serve at least one of these. If it doesn't, question it.
 
 Each document ends with its own open questions, and its example numbers if it has any.
 
-**Next to build:** the [combat prototype](docs/combat-prototype.md).
-
-**Next to discuss:** the first [boss](docs/dungeon.md), and what makes bosses different from normal fights.
+**Next to discuss, then build:** the first [boss](docs/dungeon.md#floors-and-bosses-direction), and what makes bosses different from normal fights. [First prototype](docs/prototype.md) lists what else the dungeon still needs.

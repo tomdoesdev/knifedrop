@@ -122,5 +122,5 @@ It works alongside attention. Attention is the pressure you can see and cause yo
 ## Open questions [Open]
 
 1. **How many floors are there?** Is there a last floor, or does the dungeon keep going? *Suggestion: keep going, with the Keeper as the real goal instead of a bottom floor.*
-2. **How many Well Rested cards should food give you?** *A bot won 83% of ten-fight runs with 1 card a ration, and about 90% with 2, 3, or 5. That's too close to choose between them, so it depends on how it feels. Too many could crowd out your own cards.*
+2. **How many Well Rested cards should food give you?** *In an older test of ten easier fights, a bot won 83% of runs with 1 card a ration, and about 90% with 2, 3, or 5. That's too close to choose between them, so it depends on how it feels. Too many could crowd out your own cards.*
 3. **How much should the director help you?** Does it only change what's ahead, or can it affect a fight already under way? Should players be told it exists?

@@ -1,6 +1,0 @@
-{"note": "Every rest gets you noticed, however long you stay in one place."}
-{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "added": ["strain", "strain", "strain"], "dungeon": {"floors": [{"map": ["####", "#<.#", "####"]}]}}}
-{"rest": true, "expect": {"run": {"attention": 3, "strains": 2}}}
-{"rest": true, "expect": {"run": {"attention": 6, "strains": 1}}}
-{"go": "e", "expect": {"run": {"attention": 6}}}
-{"rest": true, "expect": {"run": {"attention": 9, "strains": 0}}}

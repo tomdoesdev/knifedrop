@@ -92,7 +92,7 @@ Once per turn, without adding exertion, you can do **one** of these:
 Where you are when the fight starts could shape it, so exploring carefully pays off:
 
 - **Doorway or corridor:** fewer enemies can stand side by side, but they're lined up behind each other.
-- **You surprise them:** you get a free turn first.
+- **You surprise them:** you get a free turn first. The prototype does this when you [catch someone asleep](dungeon.md#whos-out-there-direction).
 - **They surprise you:** they act first. Hints on the map give you a chance to see it coming.
 
 ## Fleeing [Idea]
@@ -123,17 +123,17 @@ One bar shows how hard you're pushing yourself. **There's no set number of cards
 
 Filling the bar makes you overexert yourself:
 
-1. The card that fills it still has its full effect, then **your turn ends automatically**. You can't do anything else, including taking your quick action or dealing with a negative card.
+1. The card that fills it **happens twice**, then **your turn ends automatically**. You can't do anything else, including taking your quick action or dealing with a negative card.
 2. A [Strain](#strain-direction) goes on top of your draw pile.
 3. The enemies act.
-4. You spend your next turn **catching your breath**. You draw no cards, and can only take your quick action. Your old block is gone.
-5. The bar drops partway, but never below your blocked pips, **and anything you went over by is added back on**.
+4. **If that card killed an enemy, you keep your breath,** and your next turn is a normal one. Otherwise, you spend it **catching your breath**. You draw no cards, and can only take your quick action. Your old block is gone.
+5. After catching your breath, the bar drops partway, but never below your blocked pips, **and anything you went over by is added back on**.
 
 The bar doesn't empty completely, because overexerting again and again would then be a better way to play than pacing yourself. It should be good for one huge turn, not as a routine.
 
-**Why you'd do it:** one huge turn can end a fight before the enemies act again, and before it gets loud. Overexerting isn't loud by itself, because it already has a price.
+**Why you'd do it:** the last card counts double, and one huge turn can end a fight before the enemies act again, and before it gets loud. Overexerting isn't loud by itself, because it already has a price.
 
-**The choice:** you can throw everything into one massive turn, but you'd better finish the fight with it. If anything is left standing, enemies act twice before you can play another card, and your block only covers the first time.
+**The choice:** you can throw everything into one massive turn, but you'd better kill something with it. If you don't, enemies act twice before you can play another card, and your block only covers the first time.
 
 ### Strain [Direction]
 
@@ -199,7 +199,7 @@ Exertion ties every fight to how deep you can go:
 
 Some items lower your exertion, or hold it down for a while. This gives you a strong reason to use the satchel, rummage, and plan your belt. There are examples in [Items](items.md).
 
-**Any card that lowers exertion goes to the graveyard when you play it.** Exertion is the main limit on your turn, and your deck is small, so a reusable one could let you play cards forever.
+**Any card that lowers exertion goes to the graveyard when you play it, unless it costs health.** Exertion is the main limit on your turn, and your deck is small, so a free, reusable one could let you play cards forever. Paying health is a limit of its own.
 
 **[Idea]** Some adventurers could also have their own way to recover.
 
@@ -225,10 +225,10 @@ Some items lower your exertion, or hold it down for a while. This gives you a st
 
 ## Open questions [Open]
 
-1. **Is ending a fight sooner enough of a reward for pushing yourself?** *Not by itself: in the prototype, a bot that never did it won just as often. **[Idea]** The card that fills the bar happens twice, and if it kills an enemy, you don't have to catch your breath. With both, overexerting pays at the right moment, but not as a habit. Gear that gets stronger as the bar fills could come on top.*
+1. **Does overexerting happen too often?** It's meant for one huge turn, not as a routine. *In the prototype, a bot that never does it wins 1% of runs, and one that does it at every chance wins 13%. Playing normally wins 76%, but overexerts about twice a fight. Watch how often real players do it.*
 2. **Will people drag out a fight to clear their Strain?** *A bot hardly did, because enemies keep hitting you while you wait. Watch for it with real players.*
 3. **How much Strain should turn into Exhaustion?** *The prototype uses 5. A lower number makes Exhaustion a normal part of a run, and a higher one makes it a punishment for carelessness.*
-4. **How much attention should a rest cost?** *The prototype uses 3. At 1, Exhaustion hardly ever happens. At 5, resting off every Strain brings the Keeper in more than half of ten-fight runs.*
+4. **How much attention should a rest cost?** *The prototype uses 3. At 1, Exhaustion hardly ever happens. At 5, resting off every Strain brings the Keeper in more than half of runs. That's from an older test, with ten easier fights.*
 5. **Can enemies affect your exertion?** For example, by making your next card more tiring.
 6. **What are the other combat numbers?** How much health do you have, and how much do hits and blocks do?
 7. **How wide is the enemy grid, and how many enemies are in a normal fight?** *Suggestion: three squares across, with two to five enemies.*

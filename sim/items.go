@@ -25,7 +25,7 @@ func (f *Fight) ApplyTo(card Card) []Slot {
 	var slots []Slot
 	item := card.Kind()
 	for _, s := range item.AppliesTo {
-		// A bandage needs something that blocks, so it's no use on a torch.
+		// A bandage needs something that blocks, so it's no use on a torch without any block cards.
 		useful := func(c Card) bool {
 			return c.Slot == s && (item.GearBonus > 0 && c.Kind().attack() || item.onBlock != nil && c.Kind().Blocks)
 		}

@@ -19,7 +19,7 @@
 - **It comes from greed, not mistakes.** Being hurt, unlucky, or low on supplies never raises it. Otherwise, the game would kick you when you're already down.
 - **Nothing is hidden or random.** You always see your attention, and how much an action will add before you do it.
 - **Only some cards are loud.** Most cards add nothing, or you'd pay for every card twice.
-- **Defence has to work too.** A careful build takes longer to win, but gets hurt less and rests less. A fast attacking deck shouldn't be the only way to stay quiet.
+- **Defence has to work too.** A careful build takes longer to win, but overexerts less, so it has less Strain to rest off. A fast attacking deck shouldn't be the only way to stay quiet.
 
 **The main risk:** players could become too cautious and skip the fun parts. Chests should only add a little, and the rewards for being noticed need to be tempting.
 
@@ -99,10 +99,10 @@ Attention goes from 0 to 100. A new level starts at 25, 50, and 75, and the hunt
 
 | Build | Rounds per fight | Rests per floor | Attention per floor | At the first boss |
 |---|---|---|---|---|
-| Fast, and stays healthy | 4 | 0 | +2 | 6 |
-| Fast, but gets hurt | 4 | 3 | +11 | 33 |
-| Slow, but stays healthy | 8 | 0 | +11 | 33 |
-| Slow, and gets hurt | 8 | 5 | +26 | 78 |
+| Fast, and rarely overexerts | 4 | 0 | +2 | 6 |
+| Fast, but overexerts often | 4 | 3 | +11 | 33 |
+| Slow, but rarely overexerts | 8 | 0 | +11 | 33 |
+| Slow, and overexerts often | 8 | 5 | +26 | 78 |
 
 A fast attacker and a careful defender end up about the same, which is what we want. This is only arithmetic. It leaves out loud cards, the satchel, and lantern bearers, and hasn't been tested.
 

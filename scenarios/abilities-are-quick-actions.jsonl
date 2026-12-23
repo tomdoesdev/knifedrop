@@ -1,4 +1,0 @@
-{"note": "You can't use your ability after another quick action."}
-{"setup": {"seed": 1, "adventurer": "marta", "hand": ["slash"], "belt": ["potion"], "enemies": [{"id": "ogre", "at": "a1"}]}}
-{"belt": "potion"}
-{"ability": true, "fails": "already used your quick action"}
