@@ -217,7 +217,7 @@ func (r *Run) startHunt() {
 		}
 	}
 	for _, stairs := range []byte{StairsUp, StairsDown} {
-		if p, ok := m.find(stairs); ok {
+		if p, ok := m.Find(stairs); ok {
 			consider(p)
 		}
 	}

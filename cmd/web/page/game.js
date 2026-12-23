@@ -65,12 +65,13 @@ async function ask(method, path, body) {
 }
 const send = line => ask('POST', '/command', line)
 
-// Going somewhere far is just one step at a time, until anything happens.
-async function travel(line, arrived) {
+// Going somewhere far is the same line for each step, so you can watch, and stop it.
+// The server says when there's no further to go.
+async function travel(line) {
   const journey = ++going
   while (journey === going) {
     const started = performance.now()
-    if (!await send(line) || game.news || !game.between || arrived()) break
+    if (!await send({ ...line, far: true }) || !game.goesOn) break
     await pause(Math.max(0, 45 - (performance.now() - started)))
   }
 }
@@ -376,7 +377,7 @@ function drawSide(exploring) {
   fill('nearby', exploring ? inSight() : [])
   fill('here', exploring ? [...finds(), ...learning(), ...game.camp.map(choice)] : [])
   if (exploring && !game.ending) {
-    const explore = button('', () => travel({ explore: true }, () => false), el('span', '', 'Explore'), el('kbd', '', 'X'), el('small', '', 'Until something happens'))
+    const explore = button('', () => travel({ explore: true }), el('span', '', 'Explore'), el('kbd', '', 'X'), el('small', '', 'Until something happens'))
     listIn('here').prepend(explore)
     $('here').hidden = false
   }
@@ -482,10 +483,8 @@ $('map').onclick = e => {
   const p = under(e)
   if (!p || !game.between || game.ending) return
   const { at } = game.place
-  if (p.x !== at.x || p.y !== at.y) travelTo(p)
+  if (p.x !== at.x || p.y !== at.y) travel({ toward: p })
 }
-
-const travelTo = p => travel({ toward: p }, () => game.place.at.x === p.x && game.place.at.y === p.y)
 
 // The keyboard
 
@@ -513,12 +512,8 @@ function exploreKey(key, code) {
   if (key === 'm') return toggleWhole(), true
   if (key === 'w' && game.found.length && !game.ending) return openFound(game.found[0]), true
   if (game.ending) return false
-  if (key === 'x') return travel({ explore: true }, () => false), true
-  if (key === '<' || key === '>') { // walk to them, if you know where they are
-    const y = game.place.map.findIndex(row => row.includes(key))
-    if (y >= 0) travelTo({ x: game.place.map[y].indexOf(key), y })
-    return true
-  }
+  if (key === 'x') return travel({ explore: true }), true
+  if (key === '<' || key === '>') return travel({ to_stairs: key === '<' ? 'up' : 'down' }), true
   const way = ways[code.startsWith('Numpad') ? code : key]
   if (way) return send({ go: way }), true
   return false

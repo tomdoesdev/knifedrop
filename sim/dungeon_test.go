@@ -74,7 +74,7 @@ func wander(r *Run, choose *rand.Rand, longEnough int) Command {
 		if way, err := r.Explore(); err == nil && !home {
 			return Command{Kind: Step, Dir: way}
 		}
-		if at, ok := d.Floor().Known.find(stairs); ok {
+		if at, ok := d.Floor().Known.Find(stairs); ok {
 			if at == d.At {
 				return Command{Kind: UseStairs}
 			}
@@ -246,7 +246,7 @@ func checkDrawing(t *testing.T, seed uint64) int {
 	for again := true; again; { // you might have to come back up with something
 		again = false
 		for i, f := range k.Floors {
-			up, _ := f.Map.find(StairsUp)
+			up, _ := f.Map.Find(StairsUp)
 			tile := func(p Point) byte {
 				if _, letter := f.Legend[string(f.Map.At(p))]; letter {
 					return Ground
@@ -281,7 +281,7 @@ func checkDrawing(t *testing.T, seed uint64) int {
 // countLoops is how many doors you could brick up without cutting anything off.
 func countLoops(f FloorKind) int {
 	n := 0
-	up, _ := f.Map.find(StairsUp)
+	up, _ := f.Map.Find(StairsUp)
 	reach := func(without Point) int {
 		far := f.Map.distances(up, func(p Point) bool { return f.Map.At(p) != Wall && p != without })
 		return len(slices.DeleteFunc(far, func(steps int) bool { return steps < 0 }))
@@ -548,5 +548,41 @@ func TestDungeonPlanMistakes(t *testing.T) {
 		if err := loaded.checkFloor(f); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("got %v, want %s", err, want)
 		}
+	}
+}
+
+// Someone asleep in the way used to make you turn back when you saw them, and turn
+// round again when you didn't, for ever.
+func TestJourneysEnd(t *testing.T) {
+	for seed := range uint64(6) {
+		seed += 110 // 113 is one that used to go wrong
+		t.Run(fmt.Sprint(seed), func(t *testing.T) {
+			t.Parallel()
+			k := Dungeons()[0].Draw(seed)
+			r, _ := NewRun(seed, RunSetup{Setup: Setup{Deck: StartingDeck(), Health: 50, MaxHealth: 50}, Dungeon: &k})
+			f := r.Dungeon.Floor() // where you know the way, and nobody's awake
+			f.Packs = slices.DeleteFunc(f.Packs, func(p Pack) bool { return p.Mood != Asleep })
+			f.Known = slices.Clone(f.Map)
+			r.look()
+			for i, to := range f.Map.points() {
+				if i%31 != 0 || !walkable(f.Map.At(to)) {
+					continue
+				}
+				stood := map[Point]int{}
+				for r.Dungeon.At != to {
+					way, err := r.Toward(to)
+					if err != nil {
+						break
+					}
+					mustRun(t, r, Command{Kind: Step, Dir: way})
+					if !r.Between() {
+						return // someone was in the only way there
+					}
+					if stood[r.Dungeon.At]++; stood[r.Dungeon.At] > 3 {
+						t.Fatalf("going to %v, you've stood on %v %d times", to, r.Dungeon.At, stood[r.Dungeon.At])
+					}
+				}
+			}
+		})
 	}
 }

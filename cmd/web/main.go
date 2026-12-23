@@ -29,6 +29,7 @@ func main() {
 	log.SetFlags(0)
 	port := flag.Int("port", 7420, "where to serve the page")
 	seed := flag.Uint64("seed", randomSeed(), "replays the same shuffles and enemy plans")
+	dir := flag.String("dir", "runs", "where to record and save")
 	flag.Parse()
 
 	// Only this computer can reach it.
@@ -40,7 +41,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	s := &server{dir: "runs"}
+	s := &server{dir: *dir}
 	if err := s.open(*seed); err != nil {
 		log.Fatal(err)
 	}
@@ -58,6 +59,7 @@ type server struct {
 	log     []string
 	news    int // lines the last command added
 	hits    []hitView
+	goesOn  bool // the journey you're on has further to go
 }
 
 // open is what you see first: the run you were on, or a new one. Starting a new
@@ -88,7 +90,7 @@ func (s *server) use(session *headless.Session, err error) error {
 	if s.session != nil {
 		s.session.Close()
 	}
-	s.session, s.log, s.news, s.hits = session, nil, 0, nil
+	s.session, s.log, s.news, s.hits, s.goesOn = session, nil, 0, nil, false
 	s.note(session.Opening)
 	return nil
 }
@@ -177,7 +179,7 @@ func (s *server) command(r *http.Request) (int, error) {
 		return http.StatusUnprocessableEntity, err
 	}
 	s.note(events)
-	s.news, s.hits = len(events), hitsFrom(was, events)
+	s.news, s.hits, s.goesOn = len(events), hitsFrom(was, events), line.GoesOn(s.session.Run, events)
 	if err != nil { // it happened, but saving it went wrong
 		s.log = append(s.log, fmt.Sprintf("This might not be saved: %v.", err))
 	}

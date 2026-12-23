@@ -1,0 +1,11 @@
+{"note":"With \"far\", one line walks until something happens, you get there, or there's nowhere left to go."}
+{"run":{"seed":1,"deck":["slash"],"dungeon":{"floors":[{"map":["##############","#<....+....p>#","##############"],"legend":{"p":{"items":["potion"]}}},{"map":["#<#"]}]}}}
+{"to_stairs":"down","far":true,"fails":"you haven't found the stairs down"}
+{"explore":true,"far":true,"expect":{"said":["You see a Potion"],"run":{"at":{"x":6,"y":1}}}}
+{"explore":true,"far":true,"expect":{"said":["Here: a Potion"],"run":{"at":{"x":11,"y":1}}}}
+{"to_stairs":"up","far":true,"expect":{"quiet":true,"run":{"at":{"x":1,"y":1}}}}
+{"to_stairs":"up","far":true,"fails":"already there"}
+{"toward":{"x":3,"y":1},"far":true,"expect":{"run":{"at":{"x":3,"y":1}}}}
+{"to_stairs":"down","expect":{"run":{"at":{"x":4,"y":1}}}}
+{"to_stairs":"sideways","fails":"stairs go"}
+{"explore":true,"fails":"nowhere left to explore"}

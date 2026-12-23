@@ -101,8 +101,8 @@ func (m Map) index(p Point) int { return p.Y*m.width() + p.X }
 
 func (m Map) contains(p Point) bool { return p.Y >= 0 && p.Y < len(m) && p.X >= 0 && p.X < m.width() }
 
-// find is where a tile first appears.
-func (m Map) find(tile byte) (Point, bool) {
+// Find is where a tile first appears.
+func (m Map) Find(tile byte) (Point, bool) {
 	for y, row := range m {
 		if x := strings.IndexByte(row, tile); x >= 0 {
 			return Point{x, y}, true

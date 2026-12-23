@@ -17,7 +17,19 @@ import (
 // Run plays a file from start to finish, stopping at the first line that goes
 // wrong. The run is returned as it stood, if it got as far as starting.
 func Run(name string, file io.Reader) (*sim.Run, error) {
-	var r *sim.Run
+	p, err := play(name, file)
+	return p.r, err
+}
+
+// playing is a file as it's being played.
+type playing struct {
+	r    *sim.Run
+	seed uint64
+	said []sim.Event // what the last command did
+}
+
+func play(name string, file io.Reader) (playing, error) {
+	var p playing
 	content := "" // what it was recorded with
 	input := bufio.NewScanner(file)
 	input.Buffer(nil, 1<<20) // a save is all on one line
@@ -25,98 +37,105 @@ func Run(name string, file io.Reader) (*sim.Run, error) {
 		if len(bytes.TrimSpace(input.Bytes())) == 0 {
 			continue
 		}
-		line, err := parse(input.Bytes())
+		line, err := Parse(input.Bytes())
 		if err == nil {
 			if line.Run != nil {
 				content = line.Run.Content
 			} else if line.Load != nil {
 				content = line.Load.Content
 			}
-			r, err = step(r, line)
+			err = p.step(line)
 		}
 		if err != nil && content != "" && content != sim.ContentVersion {
 			err = fmt.Errorf("%w\n(the cards or enemies have changed since this was recorded, which could be why)", err)
 		}
 		if err != nil {
-			return r, fmt.Errorf("%s:%d: %w", name, n, err)
+			return p, fmt.Errorf("%s:%d: %w", name, n, err)
 		}
 	}
 	if err := input.Err(); err != nil {
-		return r, fmt.Errorf("%s: %w", name, err)
+		return p, fmt.Errorf("%s: %w", name, err)
 	}
-	if r == nil {
-		return nil, fmt.Errorf("%s: there's no setup", name)
+	if p.r == nil {
+		return p, fmt.Errorf("%s: there's no setup", name)
 	}
-	return r, nil
+	return p, nil
 }
 
-func step(r *sim.Run, l Line) (*sim.Run, error) {
+func (p *playing) step(l Line) error {
 	switch {
-	case l.starts() > 0 && r != nil:
-		return r, errors.New("there's already a setup")
+	case l.starts() > 0 && p.r != nil:
+		return errors.New("there's already a setup")
+	case l.starts() > 0:
+		if err := p.start(l); err != nil {
+			return err
+		}
+	case p.r == nil && !l.isCommand() && l.Expect == nil:
+		return nil // a note before the setup
+	case p.r == nil:
+		return errors.New("the setup has to come first")
+	case l.Reload:
+		again, said, err := reload(p.r)
+		if err := l.refused(err); err != nil {
+			return err
+		}
+		if again != nil {
+			p.r, p.said = again, said
+		}
+	case l.isCommand():
+		j, err := Travel(p.r, l, p.r.Apply)
+		if err := l.refused(err); err != nil {
+			return err
+		}
+		p.said = j.Events
+	}
+	if l.Expect != nil {
+		return l.Expect.check(p.r, p.said)
+	}
+	return nil
+}
+
+func (p *playing) start(l Line) (err error) {
+	switch {
 	case l.Setup != nil:
 		f, err := StartFight(*l.Setup)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		r = sim.SingleFight(f)
-	case l.Run != nil:
-		var err error
-		if r, _, err = StartRun(*l.Run); err != nil {
-			return nil, err
-		}
+		p.r, p.seed = sim.SingleFight(f), l.Setup.Seed
 	case l.Load != nil:
-		var err error
-		if r, _, err = l.Load.Continue(); err != nil {
-			return nil, err
+		p.seed = l.Load.Seed
+		p.r, p.said, err = l.Load.Continue()
+	default:
+		setup := l.Run
+		if l.Start != nil {
+			real, err := l.Start.setup()
+			if err != nil {
+				return err
+			}
+			setup = &real
 		}
-	case r == nil && !l.isCommand() && l.Expect == nil:
-		return nil, nil // a note before the setup
-	case r == nil:
-		return nil, errors.New("the setup has to come first")
-	case l.Reload:
-		again, err := reload(r)
-		if err := l.refused(err); err != nil {
-			return r, err
-		}
-		if again != nil {
-			r = again
-		}
-	case l.isCommand():
-		if err := command(r, l); err != nil {
-			return r, err
-		}
+		p.seed = setup.Seed
+		p.r, p.said, err = StartRun(*setup)
 	}
-	if l.Expect != nil {
-		return r, l.Expect.check(r)
-	}
-	return r, nil
+	return err
 }
 
 // reload does what quitting and coming back would.
-func reload(r *sim.Run) (*sim.Run, error) {
+func reload(r *sim.Run) (*sim.Run, []sim.Event, error) {
 	s, err := r.Save()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	b, err := json.Marshal(s)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var again sim.Save
 	if err := json.Unmarshal(b, &again); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	r, _, err = again.Continue()
-	return r, err
-}
-
-func command(r *sim.Run, l Line) error {
-	c, err := l.Command(r)
-	if err == nil {
-		_, err = r.Apply(c)
-	}
-	return l.refused(err)
+	return again.Continue()
 }
 
 // refused checks that what went wrong is what was supposed to.

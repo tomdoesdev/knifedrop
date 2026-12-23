@@ -1,0 +1,7 @@
+{"note":"You're never shown anything you couldn't know: what's past a door, behind a fake wall, or on the next floor."}
+{"run":{"seed":1,"deck":["slash"],"attention":20,"baggage":["ration"],"dungeon":{"floors":[{"name":"Attic","map":["############","#i%<g.=.B.A#","####>#######","############"],"legend":{"g":{"items":["seers_gem"]},"i":{"items":["idol"]},"A":{"enemies":[{"id":"ogre","at":"a1"}]},"B":{"enemies":[{"id":"archer","at":"a3","health":1}],"asleep":true}}},{"name":"Secret vault","map":["#<#"]}]}},"expect":{"run":{"at":{"x":3,"y":1},"items":["seers_gem"],"sees":[],"hides":["golden","ogre","archer","vault","isn't","%","behind a"],"choices":{"Wait":"","Leave the dungeon":"Ends the run","Rest, and eat a Ration":"Puts 2 Well Rested"}}}}
+{"go":"e","expect":{"said":["Here: a Seer's gem"],"run":{"choices":{"Wait":"","Take the Seer's gem":"Weighs","Rest, and eat a Ration":""}}}}
+{"take":"seers_gem","expect":{"said":["You pick up the Seer's gem"],"run":{"items":["idol"]}}}
+{"drop":"seers_gem","expect":{"run":{"items":["idol","seers_gem"],"hides":["%","ogre","vault"]}}}
+{"go":"e","expect":{"run":{"choices":{"Wait":"","Bash down the iron door":"brings whoever's near","Rest, and eat a Ration":""}}}}
+{"bash":"e","expect":{"said":["You bash the door down","+5 attention"],"run":{"attention":25,"next_level":50}}}

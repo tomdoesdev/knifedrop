@@ -139,6 +139,10 @@ func TestCarryingOnExploring(t *testing.T) {
 		if a, b := again.Run, s.Run; !bytes.Equal(was, now) || a.Between() != b.Between() || a.Attention != b.Attention || len(a.Baggage) != len(b.Baggage) {
 			t.Fatalf("turn %d: came back to %s, want %s", s.Run.Dungeon.Turn, now, was)
 		}
+		next, _ := s.Run.Explore()
+		if way, _ := again.Run.Explore(); way != next {
+			t.Fatalf("turn %d: after coming back you'd go %q, not %q", s.Run.Dungeon.Turn, way, next)
+		}
 		again.Close()
 	}
 	s.Close()
@@ -197,5 +201,32 @@ func TestOldRecordingsSayWhyTheyMightFail(t *testing.T) {
 		if err == nil || strings.Contains(err.Error(), "have changed since") != want {
 			t.Errorf("%q: got %v", content, err)
 		}
+	}
+}
+
+// A session can begin where any file ends, and its own recording can be carried on
+// with in the same way.
+func TestCarryingOnFromAFile(t *testing.T) {
+	dir := t.TempDir()
+	text := `{"note":"exploring"}
+{"start":{"seed":7,"dungeon":"cellars"}}
+{"explore":true,"far":true}`
+	first, err := Replay(dir, "file", strings.NewReader(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	do(t, first, sim.Command{Kind: sim.Wait})
+	b, _ := os.ReadFile(first.File)
+	second, err := Replay(dir, "recording", bytes.NewReader(b))
+	if err != nil {
+		t.Fatalf("%v in\n%s", err, b)
+	}
+	was, _ := json.Marshal(first.Run.Dungeon)
+	if now, _ := json.Marshal(second.Run.Dungeon); second.Seed != 7 || !bytes.Equal(was, now) {
+		t.Errorf("seed %d, got %s, want %s", second.Seed, now, was)
+	}
+	broken, err := Replay(dir, "file", strings.NewReader(text+"\n"+`{"stairs":true}`))
+	if err == nil || broken == nil || broken.Run.Dungeon.Turn == 0 {
+		t.Errorf("want to see where it went wrong, got %v, %v", broken, err)
 	}
 }

@@ -1,0 +1,4 @@
+{"note":"Once he's hunting you, you always know how far off the Keeper is, in steps and in rounds of a fight."}
+{"run":{"seed":1,"deck":["slash"],"attention":95,"dungeon":{"floors":[{"map":["################","#<=...........>#","################"]},{"map":["#<#"]}]}}}
+{"bash":"e","expect":{"said":["You bash the door down","The Keeper is coming for you"],"run":{"hunted":true,"keeper":{"steps":12,"rounds":6,"behind":0}}}}
+{"wait":true,"expect":{"run":{"keeper":{"steps":11,"rounds":6}}}}

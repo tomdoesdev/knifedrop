@@ -105,6 +105,8 @@ const (
 	Wait
 	Pray
 	UseStairs // which is how you leave, on the first floor
+
+	CommandKinds // how many there are, so tests can tell if they've missed one
 )
 
 type Command struct {

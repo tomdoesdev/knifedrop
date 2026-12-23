@@ -44,6 +44,15 @@ func TestMistakesAreCaught(t *testing.T) {
 			"depth: got 1, want 2\nhunted: got false, want true\nground: got [], want [potion]\npacks: got [], want [asleep]\nmap: got\n@!\nwant\n@."},
 		{dungeon + `{"go":"up"}`, `there's no direction called "up"`},
 		{run + `{"expect":{"run":{"depth":1}}}`, "isn't in a dungeon"},
+		{run + `{"expect":{"run":{"sees":[]}}}`, "nowhere to explore"},
+		{dungeon + `{"expect":{"run":{"at":{"x":1,"y":0},"items":[],"sees":[{"who":["ogre"]}],"choices":{"Wait":""},"hides":["potion"],"ending":"won","weight":9}}}`,
+			"weight: got 0, want 9\nending: got , want won\nchoices: got Leave the dungeon, Wait, want Wait\nyou're shown something about \"potion\""},
+		{dungeon + `{"expect":{"run":{"at":{"x":1,"y":0},"items":[],"sees":[{"who":["ogre"]}]}}}`, "items you know of: got [potion], want []\npacks you know of: got 0, want 1"},
+		{dungeon + `{"wait":true,"expect":{"said":["You wait"]}}`, "what it said: got [], want You wait"},
+		{dungeon + `{"go":"e","expect":{"quiet":true}}`, "want nothing"},
+		{dungeon + `{"wait":true,"far":true}`, `"far" only goes with`},
+		{`{"start":{"seed":1,"dungeon":"attic"}}`, `there's no dungeon called "attic", only cellars`},
+		{`{"start":{"seed":1,"dungeon":"cellars","fight":1}}`, "not both"},
 		{`{"run":{"seed":1,"idol_after":1,"dungeon":{"floors":[]}}}`, "can't have fights or idol_after"},
 		{`{"run":{"seed":1,"dungeon":{"floors":[]}}}`, "there are no floors"},
 		{thing(`{"items":["slash"]}`), `"slash" is a card, not an item`},
@@ -180,7 +189,7 @@ func TestRecordedRunsReplayExactly(t *testing.T) {
 			t.Fatalf("seed %d: ended with %v, then %v", seed, want, got)
 		}
 	}
-	for kind := sim.PlayCard; kind <= sim.UseStairs; kind++ {
+	for kind := sim.PlayCard; kind < sim.CommandKinds; kind++ {
 		if tried[kind] == 0 {
 			t.Errorf("command %d never came up, so recording it wasn't tested", kind)
 		}

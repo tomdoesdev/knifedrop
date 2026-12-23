@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,6 +13,7 @@ import (
 	"testing"
 
 	"knifedrop/headless"
+	"knifedrop/player"
 	"knifedrop/sim"
 )
 
@@ -147,90 +149,6 @@ func TestGoingBackToYourRun(t *testing.T) {
 	}
 }
 
-// Whatever the camp offers has to work, because the page sends it as it is.
-func TestCampChoicesWork(t *testing.T) {
-	seen := map[string]bool{}
-	for _, resting := range []headless.Line{{Rest: true}, {Eat: "ration"}} {
-		s := &server{dir: t.TempDir()}
-		if err := s.start(1, headless.Choice{Adventurer: "pip", Weapon: "hammer", Offhand: "shield"}); err != nil {
-			t.Fatal(err)
-		}
-		// Weak enemies and a tired adventurer, so the camp has everything to offer.
-		line := `{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash"],"health":30,"added":["strain","strain"],"idol_after":1,"baggage":["ration","ration"],
-			"fights":[[{"id":"skeleton","at":"a1","health":1}],[{"id":"skeleton","at":"a1","health":1}]]}}`
-		var l headless.Line
-		if err := json.Unmarshal([]byte(line), &l); err != nil {
-			t.Fatal(err)
-		}
-		session, err := headless.NewSession(s.dir, *l.Run)
-		if err != nil {
-			t.Fatal(err)
-		}
-		s.session = session
-		if _, err := session.Do(sim.Command{Kind: sim.PlayCard}); err != nil {
-			t.Fatal(err)
-		}
-		first := s.view()
-		if !first.Between || first.Over != true || first.Ending != "" || len(first.Hand) != 0 || len(first.Camp) != 4 {
-			t.Fatalf("unexpected camp: %+v", first)
-		}
-		// Between fights, it shows what you'd start the next one with.
-		packed := session.Run.Baggage
-		session.Run.Baggage = slices.Repeat(packed, 12)
-		if v := s.view(); v.Blocked == 0 || v.Exertion != v.Blocked || v.Winded || v.Block != 0 {
-			t.Errorf("weighing %d, %d of the bar is blocked, and %d is filled", v.Weight, v.Blocked, v.Exertion)
-		}
-		session.Run.Baggage = packed
-		for _, want := range []headless.Line{resting, {Take: sim.Idol}, {Next: true}} {
-			for _, choice := range s.view().Camp {
-				if choice.Line.Rest != want.Rest || choice.Line.Eat != want.Eat || choice.Line.Take != want.Take || choice.Line.Next != want.Next {
-					continue
-				}
-				c, err := choice.Line.Command(session.Run)
-				if err == nil {
-					_, err = session.Do(c)
-				}
-				if err != nil || choice.Name == "" || choice.Note == "" {
-					t.Errorf("%+v: %v", choice, err)
-				}
-				seen[choice.Name] = true
-			}
-		}
-		if v := s.view(); v.Between || v.Fight != 2 || v.Blocked != 0 {
-			t.Errorf("want the second fight: %+v", v)
-		}
-	}
-	if len(seen) != 4 {
-		t.Errorf("tried %v", seen)
-	}
-}
-
-// The page shows found gear before you take it, next to what you'd leave.
-func TestLookingAtFoundGear(t *testing.T) {
-	s := &server{dir: t.TempDir()}
-	line := `{"seed":1,"adventurer":"marta","gear":[{"id":"rusty_sword"}],"dungeon":{"floors":[{"map":["<g.."],"legend":{"g":{"gear":{"id":"longsword"}}}}]}}`
-	var run headless.RunSetup
-	if err := json.Unmarshal([]byte(line), &run); err != nil {
-		t.Fatal(err)
-	}
-	session, err := headless.NewSession(s.dir, run)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s.session = session
-	if v := s.view(); len(v.Found) != 0 || len(v.Place.Items) != 1 || v.Place.Items[0].Text != "Guarded slash, Slash, Cleave, Thrust" {
-		t.Errorf("before getting there: %+v, %+v", v.Found, v.Place.Items)
-	}
-	for _, c := range []sim.Command{{Kind: sim.Step, Dir: "e"}, {Kind: sim.Wear, Gear: "longsword"}} {
-		if _, err := session.Do(c); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if v := s.view(); len(v.Found) != 1 || v.Found[0].Name != "Rusty sword" || v.Found[0].Instead.Name != "Longsword" || len(v.Found[0].Cards) != 4 {
-		t.Errorf("after swapping: %+v", v.Found)
-	}
-}
-
 func TestOtherSitesCantPlay(t *testing.T) {
 	s := &server{dir: t.TempDir()}
 	if err := s.start(1, headless.Choice{Fight: headless.PracticeFight(), Adventurer: "marta", Weapon: "rusty_sword", Offhand: "shield"}); err != nil {
@@ -256,7 +174,7 @@ func TestThePageKeepsItsPromises(t *testing.T) {
 		h := s.handler()
 		for v := s.view(); !v.Over; {
 			line := `{"end":true}`
-			var aim targetView
+			var aim player.Target
 			var card sim.CardID
 			for _, c := range v.Hand {
 				if len(c.Targets) > 0 && !c.Item {
@@ -294,167 +212,6 @@ func TestThePageKeepsItsPromises(t *testing.T) {
 	}
 	if kept < 200 {
 		t.Errorf("only checked %d promises", kept)
-	}
-}
-
-// The page only knows what you'd know, so nothing hidden can be in what it's sent.
-func TestExploringOnThePage(t *testing.T) {
-	setup := `{"run":{"seed":1,"deck":["slash"],"attention":20,"baggage":["ration"],"dungeon":{"floors":[
-		{"name":"Attic","map":["############","#i%<g.=.B.A#","####>#######","############"],"legend":{"g":{"items":["seers_gem"]},"i":{"items":["idol"]},
-			"A":{"enemies":[{"id":"ogre","at":"a1"}]},"B":{"enemies":[{"id":"archer","at":"a3","health":1}],"asleep":true}}},
-		{"name":"Secret vault","map":["#<#"]}]}}}`
-	var line headless.Line
-	if err := json.Unmarshal([]byte(setup), &line); err != nil {
-		t.Fatal(err)
-	}
-	s := &server{dir: t.TempDir()}
-	session, err := headless.NewSession(s.dir, *line.Run)
-	if err := s.use(session, err); err != nil {
-		t.Fatal(err)
-	}
-	do := func(line string) view {
-		t.Helper()
-		w := httptest.NewRecorder()
-		s.handler().ServeHTTP(w, httptest.NewRequest("POST", "/command", strings.NewReader(line)))
-		if w.Code != http.StatusOK {
-			t.Fatalf("%s: %s", line, w.Body)
-		}
-		var v view
-		if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil {
-			t.Fatal(err)
-		}
-		return v
-	}
-	hides := func(when string, secrets ...string) {
-		t.Helper()
-		v := s.view()
-		v.options, v.Choice, v.Log = options{}, headless.Choice{}, nil
-		b, _ := json.Marshal(v)
-		for _, secret := range secrets {
-			if strings.Contains(strings.ToLower(string(b)), secret) {
-				t.Errorf("%s, it gives away %q: %s", when, secret, b)
-			}
-		}
-	}
-	find := func(v view, name string) campChoice {
-		t.Helper()
-		i := slices.IndexFunc(v.Camp, func(c campChoice) bool { return c.Name == name })
-		if i < 0 {
-			t.Fatalf("there's no %q in %+v", name, v.Camp)
-		}
-		return v.Camp[i]
-	}
-	v := s.view()
-	if v.Place.Name != "Attic" || v.Place.Depth != 1 || v.Place.Floors != 2 || v.Ending != "" || v.Place.Map[1] != "  #<..=     " {
-		t.Fatalf("unexpected start: %+v", v.Place)
-	}
-	hides("at the start", "golden", "ogre", "archer", "vault", "isn't", "%", "behind a")
-	if c := find(v, "Leave the dungeon"); c.Key != "<" {
-		t.Errorf("leaving is too easy: %+v", c)
-	}
-	v = do(`{"go":"e"}`)
-	if v.News != 1 || !strings.Contains(v.Log[len(v.Log)-1], "Here") {
-		t.Errorf("want to be told what's here: %d, %v", v.News, v.Log)
-	}
-	take := find(v, "Take the Seer's gem")
-	if take.Key != "g" {
-		t.Errorf("unexpected: %+v", take)
-	}
-	if v = do(`{"take":"seers_gem"}`); v.Place.Map[1] != "#.%<..=     " || v.Place.Items[0].ID != string(sim.Idol) || v.Place.Tiles["%"] == "" {
-		t.Errorf("want to see through the wall: %+v", v.Place)
-	}
-	if v = do(`{"drop":"seers_gem"}`); v.Place.Map[1] != "#.#<..=     " || !v.Baggage[0].Drops {
-		t.Errorf("want the wall back: %+v", v.Place)
-	}
-	hides("without the gem", "%", "ogre", "vault")
-	do(`{"go":"e"}`)
-	v = do(`{"bash":"e"}`)
-	if v.News < 2 || v.Attention != 25 || v.Between && len(v.Place.Packs) == 0 {
-		t.Errorf("want everyone to come: %+v", v.Place)
-	}
-	for v.Between {
-		v = do(`{"wait":true}`)
-	}
-	if v.Enemies[0].ID != "archer" && v.Enemies[0].ID != "ogre" {
-		t.Errorf("want a fight, got %+v", v.Enemies)
-	}
-
-	// Once you've left, it shows what you got out with, not the last fight.
-	session, err = headless.NewSession(s.dir, *line.Run)
-	if err := s.use(session, err); err != nil {
-		t.Fatal(err)
-	}
-	if v = do(`{"stairs":true}`); !v.Won || !v.Between || v.Place == nil || len(v.Hand) != 0 || len(v.Camp) != 0 {
-		t.Errorf("unexpected ending: %+v", v)
-	}
-}
-
-func TestRememberingWhoWasAsleep(t *testing.T) {
-	setup := headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"slash"}}, Dungeon: &headless.DungeonSetup{Floors: []headless.FloorSetup{{
-		Map: []string{"#<+.A#"}, Legend: map[string]headless.ThingSetup{"A": {Enemies: []headless.EnemySetup{{ID: "archer"}}, Asleep: true}},
-	}}}}
-	session, err := headless.NewSession(t.TempDir(), setup)
-	s := &server{}
-	if err := s.use(session, err); err != nil {
-		t.Fatal(err)
-	}
-	for _, test := range []struct {
-		way    sim.Direction
-		packs  int
-		memory bool
-	}{{"e", 1, false}, {"w", 1, true}} {
-		if n := len(s.view().Place.Packs); test.way == "e" && n != 0 {
-			t.Errorf("it shows %d packs behind the door", n)
-		}
-		if _, err := session.Do(sim.Command{Kind: sim.Step, Dir: test.way}); err != nil {
-			t.Fatal(err)
-		}
-		if p := s.view().Place.Packs; len(p) != test.packs || p[0].Memory != test.memory || p[0].Who[0].Name != "Archer" || p[0].Mood != sim.Asleep {
-			t.Errorf("after going %s: %+v", test.way, p)
-		}
-	}
-}
-
-// Every choice the page is offered in a dungeon works, whatever happens.
-func TestDungeonChoicesWork(t *testing.T) {
-	names := map[string]bool{}
-	for seed := range uint64(12) {
-		s := &server{dir: t.TempDir()}
-		if err := s.start(seed, headless.Choice{Fight: headless.PracticeFight() + 1, Adventurer: "marta", Weapon: "hammer", Offhand: "shield"}); err != nil {
-			t.Fatal(err)
-		}
-		run := s.session.Run
-		for range 250 {
-			if !run.Between() {
-				break
-			}
-			for _, c := range s.view().Camp {
-				if c.Name == "" || c.Note == "" {
-					t.Fatalf("a choice with nothing on it: %+v", c)
-				}
-				names[c.Name] = true
-				if command, err := c.Line.Command(run); err != nil || run.Check(command) != nil {
-					t.Fatalf("%s: %v, %v", c.Name, err, run.Check(command))
-				}
-			}
-			way, err := run.Explore()
-			for y, row := range run.Dungeon.Floor().Known {
-				if x := strings.IndexByte(row, sim.StairsDown); x >= 0 && run.Dungeon.At != (sim.Point{X: x, Y: y}) {
-					way, err = run.Toward(sim.Point{X: x, Y: y})
-				}
-			}
-			if err != nil {
-				break
-			}
-			if _, err := s.session.Do(sim.Command{Kind: sim.Step, Dir: way}); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
-	for _, want := range []string{leaving, "Wait", "Go down the stairs"} {
-		if !names[want] {
-			t.Errorf("%q never came up in %v", want, names)
-		}
 	}
 }
 
@@ -507,6 +264,87 @@ func TestEverythingHasAPicture(t *testing.T) {
 	for _, id := range ids {
 		if !strings.Contains(string(b), " "+id+": ") {
 			t.Errorf("%s has no picture", id)
+		}
+	}
+}
+
+// Exploring from the same place with the same seed takes the same path, whether you
+// click on the page a step at a time or do it all at once somewhere else.
+func TestThePageGoesTheSameWay(t *testing.T) {
+	for seed := range uint64(8) {
+		t.Run(fmt.Sprint(seed), func(t *testing.T) {
+			t.Parallel()
+			choice := headless.Choice{Fight: headless.PracticeFight() + 1, Adventurer: "marta", Weapon: "hammer", Offhand: "shield"}
+			s := &server{dir: t.TempDir()}
+			if err := s.start(seed, choice); err != nil {
+				t.Fatal(err)
+			}
+			elsewhere, err := headless.Start(t.TempDir(), seed, choice)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for range 12 {
+				line := headless.Line{Explore: true, Far: true}
+				if !elsewhere.Run.Between() {
+					line = headless.Line{End: true}
+				} else if _, err := elsewhere.Run.Explore(); err != nil {
+					line = headless.Line{Wait: true}
+				}
+				if elsewhere.Run.Outcome != sim.Ongoing {
+					break
+				}
+				if _, err := elsewhere.Play(line); err != nil {
+					t.Fatal(err)
+				}
+				body, _ := json.Marshal(line)
+				for more := true; more; {
+					w := httptest.NewRecorder()
+					s.handler().ServeHTTP(w, httptest.NewRequest("POST", "/command", strings.NewReader(string(body))))
+					var v view
+					if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil {
+						t.Fatal(err)
+					}
+					more = w.Code == http.StatusOK && v.GoesOn
+				}
+			}
+			page, err := os.ReadFile(s.session.File)
+			if err != nil {
+				t.Fatal(err)
+			}
+			other, _ := os.ReadFile(elsewhere.File)
+			if string(page) != string(other) {
+				t.Errorf("they went different ways:\n%s\n%s", page[len(page)-300:], other[len(other)-300:])
+			}
+			if strings.Count(string(page), `"go"`) == 0 {
+				t.Error("nobody went anywhere")
+			}
+		})
+	}
+}
+
+// Each key does one thing, and none of the keys you'd hold down ends the run.
+func TestKeysOnThePage(t *testing.T) {
+	for setup, want := range map[string]map[string]string{
+		`{"seed":1,"deck":["slash"],"baggage":["ration","waterskin"],"dungeon":{"floors":[{"map":["#<#"]}]}}`: {"Leave the dungeon": "<", "Wait": ".", "Rest, and eat a Ration": "f"},
+		`{"seed":1,"deck":["slash"],"dungeon":{"floors":[{"map":["#<>#"]},{"map":["#<#"]}]}}`:                 {"Leave the dungeon": "<", "Wait": "."},
+	} {
+		var run headless.RunSetup
+		if err := json.Unmarshal([]byte(setup), &run); err != nil {
+			t.Fatal(err)
+		}
+		s := &server{dir: t.TempDir()}
+		if err := s.use(headless.NewSession(s.dir, run)); err != nil {
+			t.Fatal(err)
+		}
+		got := map[string]string{}
+		for _, c := range s.view().Camp {
+			got[c.Name] = c.Key
+			if command, err := c.Line.Command(s.session.Run); err != nil || s.session.Run.Check(command) != nil {
+				t.Errorf("%s doesn't work: %v", c.Name, err)
+			}
+		}
+		if !maps.Equal(got, want) {
+			t.Errorf("got %v, want %v", got, want)
 		}
 	}
 }

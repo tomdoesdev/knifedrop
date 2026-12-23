@@ -1,0 +1,4 @@
+{"note":"Walking out ends the run, and says how it went. There's nothing left to do after that."}
+{"run":{"seed":1,"deck":["slash"],"dungeon":{"floors":[{"map":["#<.#"]}]}}}
+{"stairs":true,"expect":{"said":["You made it out"],"run":{"outcome":"won","ending":"You got out alive with 50 health left","choices":{}}}}
+{"wait":true,"fails":"over"}

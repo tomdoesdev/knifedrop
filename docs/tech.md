@@ -33,9 +33,31 @@ The simulation finishes a turn instantly, and the client takes as long as it lik
 
 - Play out whole fights automatically in tests.
 - Replay a bug exactly, from a file.
+- Play it yourself in the terminal, exploring included: `mise run play`.
 - Let a simple bot play thousands of runs, to find cards that are too strong or too weak. The prototype has one: `mise run bot`.
 
 This only works if the simulation always gives the same result for the same seed and commands. All randomness has to come from that seed, and nothing in the rules can depend on real time. Attention is safe, because it only changes when you do something.
+
+**Exploring is just as predictable.** Automatic exploring uses no luck at all. It only looks at where you are, what you know of the floor, and what you're carrying. So from the same place in the same run, it always takes the same path, and it doesn't matter which client asked. Reaching that place another way can change the path, because you'd remember different things.
+
+#### Playing in the terminal
+
+`mise run play` is the whole game as text. The screen shows each thing you can do the way you'd type it, and `help` lists the rest.
+
+```
+mise run play -- -seed 7 -as pip -weapon hammer
+mise run play -- -fight 3
+mise run play -- -from scenarios/walking-into-a-fight.jsonl
+```
+
+- **Commands can be piped in,** one on each line, so a script can play too.
+- **`-from` carries on from where a file ends,** such as a recording or a scenario. That includes the middle of a fight. If the file goes wrong, it shows how things stood just before that.
+- **`-continue` carries on with your last run.** It saves in `runs/terminal`, away from the page's run, so they can't replace each other.
+- **It's recorded like any other run,** so anything you find can become a scenario.
+
+#### What the player knows
+
+The `player` package turns a run into everything the player can see, remember, and do, and nothing they can't. The page, the terminal, and the checks in scenarios all start from it. **A new client only has to draw it and send commands.**
 
 #### Fights as files
 
@@ -53,6 +75,7 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
 |---|---|
 | `setup` | Starts one fight, set up exactly. Comes first, and only once |
 | `run` | Starts several fights in a row instead. Comes first, and only once |
+| `start` | Starts what you'd play on the page instead, by name: a `dungeon`, such as `"cellars"`, or a `fight` from 1, or neither for every fight in a row. It also takes a `seed`, `adventurer`, `weapon`, `offhand`, and `idol`. Comes first, and only once. It changes along with the content, so only check things that won't |
 | `play` | Plays a card from your hand by name. `at` aims it, and can be left out if there's only one enemy. `on` says which gear to apply an item to, such as `"offhand"`, if there's a choice. `choose` picks what a card like Well Rested does: `"find"`, `"clear"`, or `"heal"`. With `"find"`, list the cards too, such as `"find":["slash","cleave"]` |
 | `take` | Takes an item from the satchel row, or the `"idol"` between fights. In a dungeon, picks something up |
 | `belt` | Uses a belt item, with `at` to aim it |
@@ -71,6 +94,8 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
 | `bash` | Breaks down the locked door that way |
 | `toward`, `explore` | Takes one step towards a tile, such as `{"toward":{"x":4,"y":1}}`, or towards somewhere new. Recordings say `go` instead |
 | `wait`, `pray`, `stairs` | Waits a turn, prays at a shrine, or takes the stairs you're on. The first floor's stairs up lead out |
+| `to_stairs` | Takes one step towards stairs you know about, `"up"` or `"down"`. Recordings say `go` instead |
+| `far` | Added to `explore`, `toward`, or `to_stairs` to keep going until something happens, you get there, or there's no way on. Every client travels this way |
 | `load` | Carries on from a save. Comes first, instead of `setup` or `run`. The game writes these, so you won't need to |
 | `reload` | Saves, stops, and carries on, as if you'd quit and come back. Only in a `run` |
 | `expect` | Checks what's true now. It can be on its own line, or added to any line above to check straight after it |
@@ -89,6 +114,13 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
 
 - **Maps use these characters:** `#` wall, `%` fake wall, `.` ground, `"` moss, `,` rubble, `~` shallow water, `+` door, `=` locked iron door, `/` open iron door, `*` brazier, `<` stairs up, `>` stairs down, and `_` shrine.
 - **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `strains`, `added` (the cards in your deck that aren't from gear), `gear` (some of what you're wearing, and its cards), `offer` (techniques you could learn), `attention`, `ambush` (extra enemies in the next fight), `idol` (whether you can take it now), `auras`, `satchel`, `belt`, and `baggage`. In a dungeon, it can also check the `depth` (from 1), what's on the `ground` where you're standing, any gear you've `found` there, what each of the floor's `packs` is doing, whether you're `hunted`, and the `map`. That's everything you know of the floor: you're `@`, items are `!`, the Keeper is `K`, enemies are their first letter, and anything you haven't seen is a space.
+- **Checking what the player is told:** `said` has part of each message from the last command, in order, and `"quiet":true` means there weren't any. After a journey, that's its last step. Inside `run`, there's also:
+  - `at`, `weight`, `next_level` (the attention that makes things worse), and part of the `ending`
+  - `choices`: everything you can do between fights except walk, with part of what it says it costs, such as `{"Wait":"","Rest":"Adds 3 attention"}`
+  - `sees`: every pack you can see or remember, with `who`, and its `mood`, `notices` (how close you can get), and `memory` (you can't see it now). Leaving out `memory` means you can
+  - `items`: everything you know is lying on the floor
+  - `keeper`: how many `steps` and `rounds` away he is, and how many turns `behind`
+  - `hides`: words that mustn't be anywhere in what the player is shown
 - **Squares** are a letter for the column and a number for the row, so `a1` is the front left.
 - **Mistakes stop the run.** A misspelled field or card name is an error, so a broken check can't pass quietly.
 

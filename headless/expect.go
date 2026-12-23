@@ -34,6 +34,8 @@ type Expect struct {
 	Graveyard []sim.CardID       `json:"graveyard,omitempty"`
 	Enemies   []ExpectEnemy      `json:"enemies,omitempty"` // every living enemy
 	Run       *ExpectRun         `json:"run,omitempty"`
+	Said      []string           `json:"said,omitempty"`  // part of each thing the last command told you, in order. There can be others
+	Quiet     bool               `json:"quiet,omitempty"` // it told you nothing
 }
 
 // ExpectRun checks what carries over from one fight to the next.
@@ -62,6 +64,31 @@ type ExpectRun struct {
 	Found  []GearSetup  `json:"found,omitempty"`  // gear you're standing on, and its cards
 	Packs  []sim.Mood   `json:"packs,omitempty"`  // what every pack on the floor is doing, even if you can't see it
 	Hunted *bool        `json:"hunted,omitempty"`
+
+	// These are what the player is shown.
+	At        *sim.Point        `json:"at,omitempty"`
+	Choices   map[string]string `json:"choices,omitempty"` // everything you can do between fights except walk, with part of what it says it costs
+	Sees      []ExpectPack      `json:"sees,omitempty"`    // every pack you can see or remember
+	Items     []string          `json:"items,omitempty"`   // everything you know is lying on this floor
+	Keeper    *ExpectKeeper     `json:"keeper,omitempty"`
+	Weight    *int              `json:"weight,omitempty"`
+	NextLevel *int              `json:"next_level,omitempty"` // the attention that makes things worse
+	Ending    string            `json:"ending,omitempty"`     // part of how the run went
+	Hides     []string          `json:"hides,omitempty"`      // words that mustn't be anywhere in what you're shown
+}
+
+// ExpectPack is some enemies, as you know them.
+type ExpectPack struct {
+	Who     []sim.EnemyID `json:"who"`
+	Mood    sim.Mood      `json:"mood,omitempty"`
+	Notices *int          `json:"notices,omitempty"` // how close you can get
+	Memory  bool          `json:"memory,omitempty"`  // you can't see them now
+}
+
+type ExpectKeeper struct {
+	Steps  *int `json:"steps,omitempty"`  // until he reaches you, if you stay where you are
+	Rounds *int `json:"rounds,omitempty"` // the same, if you're fighting
+	Behind *int `json:"behind,omitempty"` // turns until he's on this floor
 }
 
 type ExpectEnemy struct {
@@ -132,8 +159,9 @@ func (m *mismatches) auras(what string, on []sim.AuraOn, want map[sim.AuraID]int
 	}
 }
 
-func (want Expect) check(r *sim.Run) error {
+func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	var m mismatches
+	m.said(said, want)
 	f := r.Fight
 	same(&m, "outcome", f.Outcome, unlessEmpty(want.Outcome))
 	same(&m, "round", f.Round, want.Round)
@@ -201,6 +229,7 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	m.pile("packed belt", r.Belt, want.Belt)
 	m.pile("packed baggage", r.Baggage, want.Baggage)
 	m.auras("your auras in the run", r.Auras(), want.Auras)
+	want.shown(m, r)
 	if want.Depth == nil && want.Map == nil && want.Ground == nil && want.Found == nil && want.Packs == nil && want.Hunted == nil {
 		return
 	}

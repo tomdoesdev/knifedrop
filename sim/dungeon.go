@@ -463,7 +463,7 @@ func (r *Run) useStairs() {
 // arrive puts you on a floor's stairs, and into a fight if anyone's on them.
 func (r *Run) arrive(stairs byte) {
 	d := r.Dungeon
-	d.At, _ = d.Floor().Map.find(stairs)
+	d.At, _ = d.Floor().Map.Find(stairs)
 	r.emit(Event{Kind: FloorEntered, Name: d.Floor().Name, Amount: d.Depth + 1})
 	r.look()
 	if i := d.Floor().packAt(d.At); i >= 0 {
@@ -537,15 +537,18 @@ func (f *Floor) lit() []bool {
 	return lit
 }
 
-// Toward is the next step on the way to a tile, using only what you remember.
+// Toward is the next step on the way to a tile, using only what you remember. It
+// goes around anyone in the way, even if you only remember them being there. If it
+// forgot them once they were out of sight, it could turn back and forth for ever.
 // Stepping into an enemy you can see attacks it.
 func (r *Run) Toward(to Point) (Direction, error) {
 	if r.Dungeon == nil {
 		return "", ErrNotExploring
 	}
-	known, passable := r.Dungeon.Floor().Known, r.allPassable()
+	f, known, passable := r.Dungeon.Floor(), r.Dungeon.Floor().Known, r.allPassable()
 	far := known.distances(to, func(p Point) bool {
-		return passable(known.At(p)) && !(r.CanSee(p) && r.Dungeon.Floor().packAt(p) >= 0)
+		return passable(known.At(p)) && !(r.CanSee(p) && f.packAt(p) >= 0) &&
+			!slices.ContainsFunc(f.Packs, func(k Pack) bool { return slices.Contains(k.Last, p) })
 	})
 	d, ok := known.toward(r.Dungeon.At, far)
 	if tile := known.At(to); !ok || !known.contains(to) || !passable(tile) && tile != IronDoor {

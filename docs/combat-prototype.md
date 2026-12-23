@@ -27,6 +27,8 @@ The project uses **mise** for its tools and tasks. They're in `mise.toml`, and `
 | `sim/` | All the rules. Imports nothing about screens or input |
 | `headless/`, `cmd/headless/` | Runs fights from files and checks how they went, and saves the ones you play. See "Headless first" in [Tech](tech.md) |
 | `scenarios/` | The fights we use as tests |
+| `player/` | What the player can see, remember, and do. Every client starts from it |
+| `cmd/play/` | The whole game in the terminal (`mise run play`) |
 | `cmd/web/` | A simple web page for playing with the mouse |
 | `bot/`, `cmd/bot/` | Plays many runs and prints a report |
 
@@ -351,7 +353,7 @@ Three floors, drawn from the seed, so every run is a new place. It's what you ge
 A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text, and small pixel pictures in two or three colours. There's no sound yet.
 
 - **While you explore,** the map fills the page, and follows you. It's lit from where you're standing, and what you remember is dim. Press `M` to see the whole floor.
-- **Walk with the keyboard,** or click somewhere to travel there. `X` explores for you. Both stop as soon as anything happens.
+- **Walk with the keyboard,** or click somewhere to travel there. `X` explores for you. Both stop as soon as anything happens. They go around anyone you remember sleeping, not only those you can see.
 - **In a fight,** click a card and then an enemy, or use the number keys, arrows, and Enter. Choosing a card shows what it would really do to each enemy.
 - **Press `?`** for all the keys.
 - **`T` shows the techniques you're offered,** and what each could replace. `W` shows gear you're standing on, next to what you'd leave behind for it.
@@ -364,7 +366,7 @@ A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text
 
 **To add a picture,** draw it in `sprites.js` with 12 rows of 12 characters, under the enemy's `id`. A test makes sure nobody's been forgotten.
 
-Headless fights cover testing, and the page covers playing.
+Headless fights cover testing. You can play on the page, or [in the terminal](tech.md#playing-in-the-terminal).
 
 Always show the full cost, including reach, before a card is played.
 

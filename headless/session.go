@@ -1,9 +1,11 @@
 package headless
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -44,6 +46,25 @@ func NewSession(dir string, setup RunSetup) (*Session, error) {
 	}
 	s := &Session{Run: r, Opening: opening, Seed: setup.Seed}
 	return s, s.begin(dir, Line{Run: &setup})
+}
+
+// Replay carries on from wherever a file ends, such as a recording or a scenario.
+// The new recording starts with everything in that file. If the file goes wrong,
+// the session is still returned, as things stood just before that.
+func Replay(dir, name string, file io.Reader) (*Session, error) {
+	var text bytes.Buffer
+	p, wrong := play(name, io.TeeReader(file, &text))
+	if p.r == nil {
+		return nil, wrong
+	}
+	s := &Session{Run: p.r, Opening: p.said, Seed: p.seed}
+	if wrong != nil {
+		return s, wrong // there's no recording, because it wouldn't play back
+	}
+	return s, s.open(dir, func(w io.Writer) error {
+		_, err := w.Write(append(bytes.TrimRight(text.Bytes(), "\n"), '\n'))
+		return err
+	})
 }
 
 // Start begins what was chosen. A whole run is also saved, so you can carry on
@@ -90,17 +111,33 @@ func Continue(dir string) (*Session, error) {
 	return s, s.begin(dir, Line{Load: &saved.Run})
 }
 
-// begin opens the recording, and writes how the run started.
+// begin records how the run started.
 func (s *Session) begin(dir string, first Line) error {
+	return s.open(dir, func(w io.Writer) error { return json.NewEncoder(w).Encode(first) })
+}
+
+// open starts the recording.
+func (s *Session) open(dir string, write func(io.Writer) error) error {
 	file, err := newFile(dir, s.Seed)
 	if err != nil {
 		return err
 	}
 	s.file, s.File, s.record = file, file.Name(), json.NewEncoder(file)
-	if err := s.record.Encode(first); err != nil {
+	if err := write(file); err != nil {
 		return errors.Join(err, file.Close())
 	}
 	return nil
+}
+
+// Play does what a line says, and records each step it takes.
+func (s *Session) Play(l Line) (Journey, error) {
+	switch {
+	case s.Crashed != nil:
+		return Journey{}, s.Crashed
+	case !l.isCommand() || l.Reload:
+		return Journey{}, errors.New("that isn't something you can do")
+	}
+	return Travel(s.Run, l, s.Do)
 }
 
 // Do applies a command. A refused command changes nothing, and isn't recorded.

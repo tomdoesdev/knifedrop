@@ -30,5 +30,7 @@ A 2D roguelite dungeon crawler where your gear is your deck. The design comes fi
 - When something depends on a condition or a carried item, look for an aura's effect with `Has`, not the item. Doors work this way too. `docs/auras.md` explains why.
 - `bot/` plays runs by itself. After changing a number, run `mise run bot` before and after, and compare. It only imagines what a player could know, so never let it see hidden cards.
 - **Headless first:** give every new rule a fight in `scenarios/` that plays it and checks it. The format is in `docs/tech.md`. Run them with `mise run headless`.
+- **The terminal comes before the page.** Anything you can do or see has to work in `mise run play` first, exploring included. What the player knows belongs in `player/`, and how journeys work in `headless/travel.go`, never in `cmd/web/`. To look at something yourself, pipe commands in: `printf 'explore\nlook\n' | mise run play -- -seed 7`.
+- **The same seed and commands always give the same run,** whichever client sent them, and that includes the path exploring takes.
 - Run `mise run check` before calling anything done.
 - Use Bun instead of Node.js if JavaScript tooling is ever needed.
