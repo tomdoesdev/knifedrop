@@ -2,7 +2,7 @@
 
 *Part of the [Knifedrop design](../DESIGN.md). This is the build plan for the first playable version of [combat](combat.md). The design documents say what we want. This one says exactly what to build first.*
 
-**Goal:** play five fights in a row and find out whether exertion, the satchel, and quick actions are fun together.
+**Goal:** play a run of fights and find out whether exertion, the satchel, quick actions, and building a deck are fun together.
 
 Everything here is a prototype choice, not a design decision. If a rule feels wrong when you play it, change it.
 
@@ -10,8 +10,8 @@ Everything here is a prototype choice, not a design decision. If a rule feels wr
 
 | In | Left out for now |
 |---|---|
-| Five fights in a row, with rests between them, or [a dungeon with three floors](#the-test-dungeon) | Bosses, chests, chasms, the lantern bearer, events, fighting the Keeper, the town |
-| Two adventurers, two weapons, two offhands | Growth, retiring, risen adventurers, techniques, spare gear |
+| Eight fights in a row, with rests between them, or [a dungeon with three floors](#the-test-dungeon) | Bosses, chests, chasms, the lantern bearer, events, fighting the Keeper, the town |
+| Two adventurers with a class each, three weapons, three offhands, techniques, and finding gear | Growth, retiring, risen adventurers, spare gear |
 | Exertion, Strain, Exhaustion, and Well Rested | Fleeing, enemies surprising you, hidden plans |
 | The satchel, belt, item cards, Rummage, and dropping | Rearranging the belt, items with several charges |
 | Oil and bandages applied to gear | Sound |
@@ -72,6 +72,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | Auras: what they are, and who has them | `auras.go`, `grants.go` |
 | Items, gear, and weight | `items.go`, `gear.go`, `weight.go` |
 | What's in your deck, and what put it there | `deck.go` |
+| What a class does to gear, and learning techniques | `classes.go`, `techniques.go` |
 | You, between fights: the run, resting, and saving | `person.go`, `run.go`, `save.go` |
 | Exploring: walking, seeing, doors, stairs, and picking things up | `dungeon.go`, and `tiles.go` for the map itself |
 | Enemies on the map, and the Keeper | `packs.go` |
@@ -228,21 +229,38 @@ You start with 50 health, a comfortable load of 16, and 3 rations.
 
 | | Recovery | Passive | Active ability, once per fight | Belt |
 |---|---|---|---|---|
-| **Marta** | 1 | Attacks do 1 more damage for every 3 full pips, counted before paying for the card | Lower your exertion by 4 | Potion, Scroll of Fireball, Flash Powder |
+| **Marta** | 1 | Attacks do 1 more damage for every 4 full pips, counted before paying for the card | Lower your exertion by 4 | Potion, Scroll of Fireball, Flash Powder |
 | **Pip** | 2 | Five belt slots instead of three | The next item you take adds no attention | Marta's three, plus a Potion and a Throwing Knife |
 
 Marta's blocked pips count as full, so a heavy load makes her hit harder. Pip's ability uses the quick action, so it's really for an item you'll take on a later turn.
 
+### Classes and techniques
+
+Marta is a **Guardian**, and Pip is a **Warlock**. [Adventurers](adventurers.md#classes-direction) explains classes, and [Gear and your deck](gear-and-deck.md#techniques-direction) has the rules for techniques. These are the prototype's cards, all **[Example]**s:
+
+| Gear | Guardian's card | Guardian's techniques | Warlock's card | Warlock's techniques |
+|---|---|---|---|---|
+| **Sword** | Guarded slash (cost 2, 4 damage, 3 block) | Riposte, Judgement, Hold the line | Drain (cost 3, 8 damage, heal 3) | Blood price, Wither, Siphon |
+| **Hammer** | Braced blow (cost 3, 6 damage, 4 block) | Quake, Sunder, Counterweight | Soul crush (cost 3, 7 damage, heal 3) | Grave blow, Blood smash, Marrow |
+| **Shield** | Cover (cost 1, 4 block) | Wall, Shove, Rally | Bone ward (cost 2, 6 block, heal 2) | Pact, Life tap, Dark shell |
+| **Torch** | Beacon (cost 2, 3 damage, 4 block) | Ward light, Dazzle, Purge | Hellfire (cost 1 and 1 health, 5 damage, burning) | Immolate, Soul fire, Ember drain |
+
+- **Offers come after your 2nd, 4th, and 6th wins,** and last until your next fight.
+- **Some cards cost health,** once, even if they happen twice. You can't play one with your last health.
+- **If you swap gear before choosing,** you can only learn what works with what you hold now.
+
 ### Gear
 
-Pick one weapon and one offhand. Everyone wears the same armour and charm.
+Pick one weapon and one offhand. Everyone wears the same armour and charm. Your class card takes the place of one Slash, Smash, Block, Jab, or Parry.
 
 | Gear | Cards |
 |---|---|
 | **Rusty sword** | 2 Slash (cost 2, 6 damage), Cleave (cost 4, 7 damage to a row), Fumble |
-| **Hammer** | 2 Smash (cost 4, 12 damage, loud), Crush (cost 3, 8 damage), Barge (cost 2, 4 damage and push) |
+| **Hammer** | 2 Smash (cost 4, 11 damage, loud), Crush (cost 3, 7 damage), Barge (cost 2, 4 damage and push) |
 | **Shield** | 2 Block (cost 2, 7 block), Bash (cost 1, 3 damage, 3 block, and off balance) |
 | **Torch** | 2 Jab (cost 1, 4 damage), Sweep (cost 3, 3 damage to a row and burning, loud) |
+| **Longsword**, only found | 2 Slash, Cleave, Thrust (cost 2, 5 damage, ignores enemies in the way) |
+| **Buckler**, only found | 2 Parry (cost 1, 5 block), Bash |
 | **Leather armour** | 2 Brace (cost 1, 4 block), Hunker (cost 3, 11 block) |
 | **Duellist's ring** | Focus (cost 1, draw a card), Lunge (cost 2, 5 damage, ignores enemies in the way) |
 
@@ -264,7 +282,7 @@ Everything weighs 1, except the idol, which weighs 10. That's heavier than the e
 
 ### Enemies
 
-Each enemy repeats its plan in order, starting from a random step. The Ogre always starts with step one.
+Each enemy repeats its plan in order, starting from a random step. The Ogre, Ghoul, Drummer, and Gravedigger always start with step one.
 
 | Enemy | Health | Attacks from | Plan |
 |---|---|---|---|
@@ -272,8 +290,12 @@ Each enemy repeats its plan in order, starting from a random step. The Ogre alwa
 | Archer | 12 | Any row | 5 damage, take aim, then 12 damage |
 | Cutthroat | 14 | Front | Move to the front, then 7 damage and bleeding, and slip to the back row |
 | Ogre | 46 | Front | Raise club, then 18 damage |
+| Ghoul | 22 | Front | 7 damage, healing itself for what gets through, then 4 damage and a Fumble |
+| Drummer | 12 | Any row | Beat a drum, so every other enemy hits harder while it lives, then 4 damage |
+| Stalker | 16 | Front to pounce | 14 damage if you're winded, or 4 if you aren't |
+| Gravedigger | 16 | Any row | Dig up a Skeleton, then 5 damage, which hexes you |
 
-### The five fights
+### The eight fights
 
 | Fight | Front row | Back row |
 |---|---|---|
@@ -281,11 +303,15 @@ Each enemy repeats its plan in order, starting from a random step. The Ogre alwa
 | 2 | Skeleton | Cutthroat, Archer |
 | 3 | Two Skeletons | Cutthroat |
 | 4 | Two Skeletons | Archer, Cutthroat |
-| 5 | Ogre, Skeleton | Archer |
+| 5 | Ogre, Skeleton, Cutthroat | Archer |
+| 6 | Ghoul, Skeleton | Cutthroat, Drummer |
+| 7 | Ghoul, Stalker, Skeleton | Gravedigger, Archer |
+| 8 | Ogre, Ghoul | Drummer, Archer |
 
 Fill columns from the left in each row. If the back row is full, use the middle one. That puts back-row enemies behind front-row ones, so reach matters from the first fight.
 
 - **After each fight,** rest or carry on. Each rest clears one Strain, and adds 3 attention every time. You can eat one thing as you rest, for [Well Rested](#well-rested) cards.
+- **After fights two, four, and six,** you can learn a [technique](#classes-and-techniques).
 - **After fight two,** you're offered the golden idol. Leaving with it is a better win, but it can block up to four pips for Marta or five for Pip, who carries more. You can drop it mid-fight.
 
 ### Attention
@@ -331,6 +357,7 @@ Three floors, drawn from the seed, so every run is a new place. It's what you ge
 - **A fake wall** is just a wall until you can see through illusions. The game never admits it's there.
 - **A door you've been through stays open,** so putting down the key or the gem can't trap you.
 - **You can pick things up and put them down for free,** but it takes a turn. Taking the idol adds 20 attention, and wakes everyone within 20 tiles.
+- **Each floor has a piece of gear lying around:** a buckler, then a longsword, then a hammer or a torch. Swapping takes a turn, and leaves your old one there. You can come back for it.
 - **Resting takes 10 turns,** and you can't do it with anyone awake in sight. It costs its attention every time.
 - **A shrine takes away 15 attention, once.** Resting there is always quiet.
 
@@ -345,32 +372,45 @@ Three floors, drawn from the seed, so every run is a new place. It's what you ge
 
 ## Are these numbers sensible?
 
-`mise run bot` plays every build with the same 100 seeds, in five styles, and prints a report. This is how often it cleared all five fights, give or take 10% for each build:
+`mise run bot` plays every build with the same 60 seeds, in seven styles, and prints a report. This is how often it cleared all eight fights, give or take 13% for each build:
 
-| Build | Normal | No satchel | Never overexerts | Often overexerts | Takes the idol |
-|---|---|---|---|---|---|
-| Marta, rusty sword, shield | 100% | 98% | 90% | 92% | 100% |
-| Marta, rusty sword, torch | 100% | 96% | 98% | 99% | 100% |
-| Marta, hammer, shield | 100% | 100% | 100% | 100% | 100% |
-| Marta, hammer, torch | 100% | 100% | 100% | 100% | 100% |
-| Pip, rusty sword, shield | 100% | 77% | 77% | 79% | 100% |
-| Pip, rusty sword, torch | 99% | 45% | 37% | 89% | 100% |
-| Pip, hammer, shield | 100% | 100% | 100% | 97% | 100% |
-| Pip, hammer, torch | 100% | 95% | 100% | 100% | 100% |
-| **All** | **100%** | **89%** | **88%** | **94%** | **100%** |
+| Build | Normal | No satchel | Never overexerts | Often overexerts | Takes the idol | No techniques | Random techniques |
+|---|---|---|---|---|---|---|---|
+| Marta, rusty sword, shield | 80% | 8% | 0% | 5% | 78% | 48% | 82% |
+| Marta, rusty sword, torch | 82% | 2% | 0% | 20% | 85% | 60% | 80% |
+| Marta, hammer, shield | 97% | 33% | 0% | 17% | 90% | 78% | 95% |
+| Marta, hammer, torch | 97% | 7% | 3% | 32% | 95% | 87% | 92% |
+| Pip, rusty sword, shield | 32% | 0% | 0% | 0% | 37% | 22% | 32% |
+| Pip, rusty sword, torch | 57% | 0% | 0% | 5% | 55% | 15% | 30% |
+| Pip, hammer, shield | 88% | 13% | 0% | 7% | 90% | 45% | 65% |
+| Pip, hammer, torch | 78% | 3% | 3% | 17% | 95% | 43% | 65% |
+| **All** | **76%** | **8%** | **1%** | **13%** | **78%** | **50%** | **68%** |
+
+`mise run bot -- -techniques` compares the techniques. Each is learned before the run, with no others, so luck with the offers can't matter. Give or take 10%:
+
+| Gear | Nothing learned | With one technique |
+|---|---|---|
+| Marta, rusty sword | 54% | Riposte 61%, Judgement 75%, Hold the line 74% |
+| Marta, hammer | 82% | Quake 98%, Sunder 90%, Counterweight 93% |
+| Marta, shield | 63% | Wall 72%, Shove 85%, Rally 73% |
+| Marta, torch | 73% | Ward light 80%, Dazzle 82%, Purge 88% |
+| Pip, rusty sword | 18% | Blood price 26%, Wither 28%, Siphon 37% |
+| Pip, hammer | 45% | Grave blow 72%, Blood smash 60%, Marrow 70% |
+| Pip, shield | 33% | Pact 41%, Life tap 42%, Dark shell 39% |
+| Pip, torch | 30% | Immolate 43%, Soul fire 42%, Ember drain 43% |
 
 **What it suggests**
 
-- **When you overexert matters.** Never doing it wins 88% of runs, doing it at every chance wins 94%, and picking your moment wins nearly all of them. When you got 5 back every turn, never doing it won just as often.
-- **How often you rest matters on a longer run.** In a separate test of ten fights in a row, give or take 3%, resting whenever it had 2 Strain won 89% of runs. Resting off every one won 84%, because the noise caught it in 7% of them. Never resting for Strain won 82%, with four times as much Exhaustion.
-- **3 attention is about right for a rest.** At 4, resting off every Strain won 62%, and at 5, 37%.
-- **Well Rested is worth having.** In the same ten fights, rations that did nothing but let you rest won 81%, ones that healed 12 on the spot won 85%, and ones that gave 2 cards won 89%. Giving 3 or 5 cards won no more than 2.
-- **The bot mostly finds cards with them,** about three times as often as it heals or clears a Strain.
-- **The five fights are too easy, and too short to test Exhaustion.** Played normally, the bot almost never gets any.
-- **The satchel matters a lot.** Going without it costs 11 points overall, and most of that is Pip.
-- **Marta is still stronger than Pip,** even though Pip recovers faster. Being tired also suits her, because she hits harder as her bar fills.
-- **The hammer is still better than the rusty sword.**
-- **It needs fights that last.** Recovering only starts in round 2, and small packs often die in round 1.
+- **Techniques matter, and so does which you pick.** Choosing well wins 76% of runs, choosing at random 68%, and refusing them all 50%.
+- **Every technique did better than learning nothing,** by 6 to 27 points. The smallest gains, such as Dark shell and Riposte, are within the margin of error.
+- **A row attack on a hammer is the best thing to learn,** because a hammer has none of its own. Quake wins nearly every run for Marta.
+- **When you overexert is nearly everything.** Never doing it wins 1% of runs, and doing it at every chance wins 13%.
+- **The satchel may matter too much.** Without it, the bot wins 8%.
+- **The idol isn't a burden yet.** Carrying it from fight two wins as often as leaving it. Greed is meant to have a price, so this needs another look.
+- **The last fight does nearly all the killing.** Most of the other seven are only there to wear you down.
+- **Marta is still stronger than Pip, and the hammer than the rusty sword.** The gap is widest for Pip with the sword. The rusty sword is meant to be bad, but perhaps not that bad.
+- **How often you rest matters on a longer run.** In an older test of ten easier fights, give or take 3%, resting whenever it had 2 Strain won 89% of runs. Resting off every one won 84%, because the noise caught it in 7% of them. At 4 attention a rest instead of 3, that fell to 62%.
+- **Well Rested is worth having.** In the same test, rations that did nothing but let you rest won 81%, and ones that gave 2 cards won 89%. Giving 3 or 5 won no more than 2.
 
 **How far to trust it:** the bot adds up damage perfectly and never gets bored or greedy, so people will win less often. Trust the gaps between builds more than the win rates. It plans one turn at a time, so it's poor at saving things for later, hardly ever rummages, and can't tell us what's fun.
 
@@ -387,8 +427,9 @@ Each step ends with something you can play or check. Don't start the next one un
 | **3. The page** (built) | The fight so far on a simple web page, with cards you can hover over and click | You can play a whole fight with the mouse, and going all out feels powerful and risky |
 | **4. Rows** (built) | The grid, reach costs, pushing, all four enemies and their plans, both weapons and offhands, and a choice of fights | Who you attack first is a real question |
 | **5. Items** (built) | The satchel, item cards, dragging with the Grappling Hook, belt, Rummage, dropping, weight, and applying items to gear | You sometimes choose an item over a card |
-| **6. The run** (built) | Five fights, resting, attention, the idol, and both adventurers | You can play a whole run, and someone else can play without help |
+| **6. The run** (built) | Several fights, resting, attention, the idol, and both adventurers | You can play a whole run, and someone else can play without help |
 | **7. The bot** (built) | Many runs with a report of the numbers below | You can change a number and see what it does |
+| **8. Classes and techniques** (built) | Class cards, learning techniques, finding gear, and a longer, harder run | The same sword plays differently for Marta and Pip, and no technique is always or never worth taking |
 
 **From step 4 on, each step adds its rules to the simulation first, then to the page.** Play after every step, and play whole runs properly after step 6.
 
@@ -400,6 +441,7 @@ A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text
 - **Walk with the keyboard,** or click somewhere to travel there. `X` explores for you. Both stop as soon as anything happens.
 - **In a fight,** click a card and then an enemy, or use the number keys, arrows, and Enter. Choosing a card shows what it would really do to each enemy.
 - **Press `?`** for all the keys.
+- **`T` shows the techniques you're offered,** and what each could replace. `W` shows gear you're standing on, next to what you'd leave behind for it.
 - **`View deck`, or `D`,** shows every card in your deck and what put it there, at any time. It never shows the order. During a fight it includes anything the fight added, such as a Daze, and marks what you've cleared.
 - **The page is only sent what you know,** so it can't give away a fake wall, or someone round the corner.
 - **Every run is recorded** in the same format as the headless runner.
@@ -438,8 +480,8 @@ Write down answers after each session. These matter more than the win rate.
 4. Did you use your quick action most turns? Which use won most often?
 5. Did you ever draw two item cards at once, and did it feel bad?
 6. Did oil or a bandage change how you played the rest of a fight?
-7. Did Marta and Pip feel different with the same gear?
-8. Did you take the idol? Did you regret it?
+7. Did Marta and Pip feel different with the same gear? Did you ever learn something because it fit your deck, and not because it was strong?
+8. Did you take the idol? Did you regret it? And did you ever leave a better weapon behind, because of what you'd taught yours?
 9. In the dungeon, did you ever sneak past someone, or creep up on them? Or did you fight everything?
 10. Did the Keeper scare you, and did you get away?
 

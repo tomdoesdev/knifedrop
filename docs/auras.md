@@ -88,7 +88,7 @@ All of these are **[Example]**, in `sim/content/auras.lua` and `sim/content/effe
 | Exhausted | A fifth less maximum health, and a Worn Out card in your deck, for each stack | Finishing a fight with 5 Strain | Something that never goes away |
 | Bleeding | You lose 2 health a turn, for 2 turns | The Cutthroat | Block it all, and it never starts |
 
-**These aren't in any of the five fights yet:**
+**These come from items you find, or enemies later in a run:**
 
 | Aura | What it does | Where it comes from | What it shows |
 |---|---|---|---|
@@ -125,7 +125,7 @@ An adventurer's passive could become an aura that never ends. It isn't one yet, 
 ## Open questions
 
 1. **Should anything remove your own auras?** *Suggestion: a bandage could stop bleeding, as well as going on gear. The cure is built, so it's only a question of whether you want it.*
-2. **How much should fire and water meet?** Soaked works, but nothing in the five fights uses it. *Suggestion: wait until an enemy sets you on fire.*
+2. **How much should fire and water meet?** Soaked works, but nothing in a normal run uses it. *Suggestion: wait until an enemy sets you on fire.*
 3. **Should carrying something be enough,** or should some things need a slot? *Suggestion: weight already makes you choose what to carry.*
 
 ## Left for later

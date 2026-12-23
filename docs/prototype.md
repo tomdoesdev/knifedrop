@@ -19,10 +19,11 @@ The town can wait until the dungeon is fun by itself. So can growing adventurers
 - The satchel: a row of about five items that cost attention, with Rummage to refresh it. This needs a simple attention bar, even before there's a dungeon
 - The exertion bar, with a mix of light and tiring cards, and at least one item that lowers it
 - One quick action per turn, shared between the belt, item cards, Rummage, and an active ability
-- Two adventurers with different passives, to see if they make the same gear feel different
+- Two adventurers with different passives and classes, to see if they make the same gear feel different
 - At least two items that can be applied to gear
 - One enemy attack that gives you a negative card
-- Three to five fights in a row, with a chance to rest between them. Strain and Exhaustion matter most in the fights that follow, so a single fight can't test it
+- Techniques to learn after every second fight, to see if building a deck is fun
+- About eight fights in a row, with a chance to rest between them. Strain and Exhaustion matter most in the fights that follow, so a single fight can't test it
 
 **Dungeon**
 

@@ -2,7 +2,7 @@
 
 *Part of the [Knifedrop design](../DESIGN.md). Cards, items, abilities, and enemies are moving out of the Go code and into files that are quick to read and change. This is how to write them, and the plan for the rest.*
 
-**Goal:** adding or changing a card, item, ability, or enemy means editing a Lua file, and never the rules. Everything except the five fights in a row works this way now, including the test dungeon.
+**Goal:** adding or changing a card, item, ability, or enemy means editing a Lua file, and never the rules. Everything except the run of eight fights works this way now, including the test dungeon.
 
 ## The approach
 
@@ -30,6 +30,7 @@ card { id = "bash",   name = "Bash",   cost = 1, damage = 3, block = 3 }
 
 gear {
   id = "rusty_sword", name = "Rusty sword", slot = "weapon",
+  type = "sword", signature = "cleave", makes_way = "slash",
   cards = { "slash", "slash", "cleave", "fumble" },
 }
 
@@ -55,6 +56,7 @@ item {
 |---|---|---|
 | `id`, `name` | Everything | The `id` is what files and recordings use |
 | `cost` | Cards | Exertion. Only negative cards can leave it out |
+| `pay` | Cards | Health it costs, once, even if it happens twice. You can't play it with your last health |
 | `loud` | Cards | Adds 1 attention when played |
 | `long_reach` | Cards | Ignores enemies in the way |
 | `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 3 }` for attack cards costing that much in total, `{ cards = 1 }` for that many others you could play, or `{ unplayed = 2 }` for ending your turn with that many cards from your gear unplayed. Needs `text` |
@@ -81,7 +83,32 @@ item {
 
 Effects always happen in this order: damage, push, block, heal, recover, draw, aura. **A card you aim is an attack,** so oil helps it and it can clear a Fumble. **A card with `block` is a block card,** so a bandage helps it.
 
-`gear` has an `id`, a `name`, a `slot`, and its list of `cards`. The first weapon and offhand are the starting ones.
+### Gear
+
+`gear` has an `id`, a `name`, a `slot`, and its list of `cards`. The first weapon and offhand are the starting ones. Weapons and offhands also have:
+
+| Field | What it does |
+|---|---|
+| `type` | What classes know it as, such as `"sword"`. Everything of one type goes in the same slot |
+| `signature` | The card no [technique](gear-and-deck.md#techniques-direction) can replace |
+| `makes_way` | The plain card that a class card takes the place of |
+| `found` | Nobody can start with it, so it's only in dungeons |
+
+### Classes
+
+```lua
+class {
+  id = "warlock", name = "Warlock", text = "Spends health, then steals it back",
+  skills = {
+    { type = "sword", card = "drain", techniques = { "blood_price", "wither", "siphon" } },
+    -- and one for every other type
+  },
+}
+```
+
+- **`card`** is always on that type of gear in their hands. **`techniques`** are what they can learn to do with it.
+- **Loading fails if a class is missing a type,** or if a card belongs to two classes, or to a class and some gear.
+- **To add a type of gear,** every class needs a skill for it.
 
 ### What a script can do
 
@@ -91,16 +118,17 @@ Effects always happen in this order: damage, push, block, heal, recover, draw, a
 
 ```lua
 adventurer {
-  id = "marta", name = "Marta",
+  id = "marta", name = "Marta", class = "guardian",
   belt = { "potion", "fireball", "flash_powder" },
-  passive = "Attacks do 1 more damage for every 3 full pips",
+  passive = "Attacks do 1 more damage for every 4 full pips",
   recovery = 1,
-  attack_bonus = function(game) return math.floor(game.exertion / 3) end,
+  attack_bonus = function(game) return math.floor(game.exertion / 4) end,
   ability = { name = "Deep breath", recover = 4 },
 }
 ```
 
 - **An ability works like a card.** It has the same effects and `play` script, and its text is written from the numbers in the same way. It can't be aimed at an enemy yet.
+- **`class`** is one of the [classes](#classes).
 - **`belt`** lists what they start with, which also decides how many belt slots they have.
 - **`recovery`** is how much exertion they get back each turn, before counting unplayed cards.
 - **`attack_bonus`** is optional. It gives the extra damage for each attack.
@@ -142,7 +170,7 @@ enemy {
 - **`text` is shown in its plan,** so you always know what's coming. Damage from an attack belongs in `damage`, so the plan always has the right number.
 - **It runs last,** apart from `retreat`. If something has already killed the enemy, it doesn't run.
 - **`game:summon(id)`** is only for these scripts. Whoever joins waits until the next turn, so you see its plan first. It returns `false` if there's no room.
-- The Ghoul and Gravedigger use these. Both are **[Example]**, and aren't in any of the five fights yet.
+- The Ghoul and Gravedigger use these. Both are **[Example]**s.
 
 ### Enemies that think
 
@@ -165,7 +193,7 @@ enemy {
 - **It chooses as your turn starts,** after your bar recovers, so it judges exactly what you can see. The plan it shows then stays the same until it acts.
 - **It only chooses again once it has used the last one up.** Moving it away delays its attack, but doesn't cancel it.
 - **`me`** has `health`, `max_health`, `in_front`, and `last`, which is the name of its last step, or `nil` at first.
-- The Stalker is an **[Example]**, and isn't in any of the five fights yet.
+- The Stalker is an **[Example]**.
 
 ## Auras
 
@@ -262,6 +290,7 @@ dungeon {
 | `always` | Items that are always here somewhere |
 | `locked`, `guards` | Items behind an iron door, and who's asleep in there with them. A key is always somewhere else on the floor |
 | `hidden` | Items behind a fake wall. Make sure there's a way to see through it somewhere |
+| `gear` | One of these is lying around |
 | `shrine` | Whether there's a shrine |
 
 - **Everyone lines up by themselves.** Anyone with a move that needs the front row starts there, and everyone else starts at the back.
@@ -294,7 +323,7 @@ Questions get asked at any time, even just to draw a card on the page, so they c
 | **2. Items** (built) | Every item, including ones applied to gear | Oil and bandages aren't mentioned in the rules |
 | **3. Adventurers** (built) | Passives and abilities, and `game` fields scripts can read, such as `game.exertion` | A new adventurer needs no Go |
 | **4. Enemies** (built) | Their moves as data, and an optional `choose` function for ones that think | One enemy picks its move by looking at the fight |
-| **5. Fights and packs** | The five fights, starting packs, and who ambushes you | A new fight needs no Go |
+| **5. Fights and packs** | The eight fights, starting packs, and who ambushes you | A new fight needs no Go |
 
 **Every step has to leave the game playing exactly the same.** Before and after, compare a fingerprint of thousands of random runs, the bot's report, and every recording. New content comes afterwards, on its own.
 

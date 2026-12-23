@@ -61,7 +61,7 @@ There's one kind of rest. You can do it almost anywhere between fights, as long 
 - **It clears one [Strain](combat.md#strain-direction).** You don't need any food for that.
 - **It raises your attention every time,** unless you're at a shrine. A fire is easy to spot.
 - **You can eat something while you rest,** to be [Well Rested](#rations-direction).
-- **You can rearrange your belt and swap your gear.**
+- **You can rearrange your belt and swap your gear.** You can also use [something new](gear-and-deck.md#finding-gear-direction) as soon as you find it.
 
 **The choice:** recover now and be noticed, or push on hurt and hope there's a shrine nearby?
 

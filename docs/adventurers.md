@@ -2,28 +2,47 @@
 
 *Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers who you play as, how they grow, and what happens when they die.*
 
-## No fixed classes [Direction]
+## What makes an adventurer [Direction]
 
-You don't pick a class. You pick **an adventurer**, and each one is a different mix of parts. A fixed class tells you how to play before you start. A strange mix makes you work it out.
+You pick **an adventurer**, and each one is a different mix of parts. Their class changes what gear does in their hands, but it doesn't decide how to play them. A strange mix still makes you work that out.
 
 | Part | What it does |
 |---|---|
 | **Starting gear** | Gives them their first 12 cards |
+| **Class** | Changes what each weapon and offhand does for them. See [below](#classes-direction) |
 | **Recovery** | How much [exertion](combat.md#exertion-direction) they get back each turn, whatever they do |
 | **Passive** | Changes how they use a system everyone shares |
 | **Active ability** | One strong move, using your quick action and limited in each fight |
 
-- **Any adventurer can use any gear.** Your gear is still your deck. Their parts change which gear excites you.
+- **Any adventurer can use any gear.** Your gear is still your deck. Their parts change which gear excites you, and what you can turn it into.
 - **Passives should change how you play, not just add numbers.**
 - **Unusual mixes are part of the fun,** but at least one adventurer on offer should fit together well.
 
 **[Example]** Three adventurers you might be offered:
 
-| Adventurer | Starting gear | Passive | Active ability |
-|---|---|---|---|
-| Old Marta | Hammer, heavy armour | Hits harder the more tired she is | Catch your breath straight away |
-| Pip | Dagger, small shield | Has a bigger belt | Do one loud thing silently |
-| Brother Oswin | Rusty sword, cursed charm | Gains something from dealing with negative cards | Hand a negative card to an enemy |
+| Adventurer | Class | Starting gear | Passive | Active ability |
+|---|---|---|---|---|
+| Old Marta | Guardian | Hammer, heavy armour | Hits harder the more tired she is | Catch your breath straight away |
+| Pip | Warlock | Dagger, small shield | Has a bigger belt | Do one loud thing silently |
+| Brother Oswin | Guardian | Rusty sword, cursed charm | Gains something from dealing with negative cards | Hand a negative card to an enemy |
+
+### Classes [Direction]
+
+**The same sword works differently in different hands.** A guardian's sword defends while it attacks. A warlock's sword drains life. The idea comes from Guild Wars 2, where each profession uses the same weapons in its own way.
+
+- **A class is a tag on an adventurer,** and not the whole of them. Two warlocks with different passives should play differently.
+- **Each weapon and offhand has a type,** such as sword or shield. A class has one card for each type, and it takes the place of a plain card on that item, so your deck stays the same size.
+- **A class also decides which [techniques](gear-and-deck.md#techniques-direction) you're offered,** which is how your deck grows into something of your own.
+- **Each class should have one clear feeling,** in every weapon it holds.
+
+**[Example]** Two classes:
+
+| | Guardian | Warlock |
+|---|---|---|
+| Feels like | Attacking and defending with the same card | Spending health, then stealing it back |
+| With a sword | A blow that also blocks | A blow that heals you |
+
+**Add classes slowly.** Each one needs about four cards for every type of item. Four classes and six types would be 96.
 
 ### Ways of playing [Direction]
 

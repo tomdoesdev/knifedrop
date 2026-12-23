@@ -59,21 +59,43 @@ A weapon's costs and noise give it its feel.
 
 Every item that gives cards has:
 
-1. **A signature card.** It can't be replaced, and it's the card you get if you take the item from the satchel.
+1. **A signature card.** It can't be replaced, and it's the card you get if you take the item from the satchel. It should be the one the item can't do without, such as a sword's only attack on a whole row.
 2. **Its other cards,** which can include negative ones.
-3. **Room for up to two techniques.** Without a limit, you could replace everything, and a hammer would stop feeling like a hammer.
+3. **A card from your class,** if it's a weapon or an offhand. It takes the place of a plain one, so the same item is different for each [class](adventurers.md#classes-direction).
+4. **Room for up to two [techniques](#techniques-direction).** Without a limit, you could replace everything, and a hammer would stop feeling like a hammer.
 
 ### How your deck changes
 
 1. **Swap gear.** This replaces a whole group of cards.
-2. **Learn techniques.** Manuals and scrolls you find **permanently replace one card on one item**, but never its signature card. Each item can hold two. For example, swap a negative card on your sword for a Riposte.
+2. **Learn [techniques](#techniques-direction),** which replace cards on what you're holding.
 3. **Take items from the satchel.** These cards only last for the fight.
 
 You can only swap gear when you rest, but you can equip something new when you first find it. Otherwise, you'd explore with one offhand item and switch to another before every fight.
 
-Techniques stay with the item, even after you die. You're not just winning back a sword from a fallen adventurer, you're winning back **your** sword.
+### Techniques [Direction]
 
-**[Idea]** Aim for at least one real deck choice, either gear or a technique, every two or three fights. Enemies could guard or carry them, which gives you a reason to fight.
+**After every second fight you win, you're offered three techniques, and can learn one.** Your gear decides where your deck starts. What you learn decides what it turns into.
+
+- **They suit your class and what you're holding.** A warlock with a sword is offered a warlock's sword techniques. You can say no to all of them.
+- **You choose which card it replaces on that item,** including your class card or a technique you learned before.
+- **Two things can't be replaced:** the item's signature card, and its negative cards. Both are part of what that item is. Otherwise, everyone's first technique would replace the Fumble.
+- **They belong to the item.** If you put it down, they stay on it. So a rusty sword you've worked on can be worth keeping when you find a better one.
+- **They stay on it even after you die.** You're not just winning back a sword from a fallen adventurer, you're winning back **your** sword.
+- **The offers come from the run's seed,** so quitting and coming back doesn't change them.
+
+**The choice:** which one fits what I'm building, and what do I give up for it?
+
+**[Example]** On a sword, a guardian might learn Riposte, a cheap attack that also blocks. A warlock might learn Siphon, a heavy one that heals.
+
+### Finding gear [Direction]
+
+**Better gear lies around in the dungeon,** and you can see its cards before you decide.
+
+**The choice:** take the better sword and start again, or keep the one I've taught so much?
+
+**[Idea]** Techniques could also come from shrines, or from enemies you can see on the map, which gives you a reason to fight.
+
+**[Idea]** Your fallen adventurer's gear could have techniques from another class, which would be the only way to mix them.
 
 **[Idea]** Repairing or cleaning an item could remove one of its negative cards.
 

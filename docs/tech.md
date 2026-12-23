@@ -64,6 +64,9 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
 | `rest` | Between fights, rests to clear a Strain |
 | `eat` | Rests, and eats something, such as `"ration"` |
 | `next` | Goes on to the next fight |
+| `learn` | Learns a technique you're offered, with `replace` naming the card it takes the place of, such as `{"learn":"siphon","replace":"slash"}` |
+| `refuse` | Turns down every technique you're offered |
+| `wear` | In a dungeon, swaps what you have for some gear you're standing on, such as `"longsword"` |
 | `go` | In a dungeon, takes one step: `n`, `ne`, `e`, `se`, `s`, `sw`, `w`, or `nw`. Walking into someone attacks them |
 | `bash` | Breaks down the locked door that way |
 | `toward`, `explore` | Takes one step towards a tile, such as `{"toward":{"x":4,"y":1}}`, or towards somewhere new. Recordings say `go` instead |
@@ -76,8 +79,8 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
 
 - **Setup** can have a `seed`, `adventurer`, `health`, `max_health`, and `enemies`, plus either a `deck` to shuffle, or a `hand` and `draw` pile to choose exactly what you get. It can also set your `exertion`, `auras`, and `attention`, and what you carry: `satchel`, `belt`, and `baggage`, such as rations and the idol. **Blocked pips come from the weight of all that.** With a `hand`, the satchel keeps the order you list it in. An enemy can have its own `health`, `auras`, and the `step` of its plan to start from. `auras` is a list of stacks, such as `{"burning":1}`.
 - **Expect** can check `outcome`, `round`, `health`, `block`, `exertion`, `strains` (how many Strain cards you haven't cleared), `winded`, `auras`, `blocked`, `attention`, `quick` (whether you still have your quick action), `satchel` (the row on show), `belt`, `baggage`, `dropped`, `hand`, `draw`, `discard`, `graveyard`, and `enemies`. Anything you leave out isn't checked. `enemies` has to list every living one, and can check each one's `id`, `health`, `auras`, planned `damage`, and part of its `plan`, such as `"moves to the front"`.
-- **A run** has a `seed`, `adventurer`, `satchel`, `belt`, and `baggage`, either a `deck` or `gear`, and a list of `fights`, each with its enemies. It can also start with some `health`, `attention`, `added` cards that last from fight to fight, such as `["strain"]`, and `auras` that outlast a fight, such as `{"exhausted":2}`, and `idol_after` says which fight you find the idol after. Each piece of `gear` has an `id`, and can have its own `cards` instead of the usual ones, such as `{"id":"rusty_sword","cards":["crush","crush"]}`.
-- **A run in a dungeon** has a `dungeon` instead of `fights`, with a list of `floors`. Each has a `map`, which is the floor drawn as text, and a `legend` that says what each letter on it stands for: `items`, or `enemies`, who can be `asleep`. A pack has one letter on the map for each enemy.
+- **A run** has a `seed`, `adventurer`, `satchel`, `belt`, and `baggage`, either a `deck` or `gear`, and a list of `fights`, each with its enemies. It can also start with some `health`, `attention`, `added` cards that last from fight to fight, such as `["strain"]`, and `auras` that outlast a fight, such as `{"exhausted":2}`, and `idol_after` says which fight you find the idol after. Each piece of `gear` has an `id`, and can have its own `cards` instead of the usual ones for your class, such as `{"id":"rusty_sword","cards":["crush","crush"]}`.
+- **A run in a dungeon** has a `dungeon` instead of `fights`, with a list of `floors`. Each has a `map`, which is the floor drawn as text, and a `legend` that says what each letter on it stands for: `items`, one piece of `gear`, or `enemies`, who can be `asleep`. A pack has one letter on the map for each enemy.
 
   ```json
   {"run":{"seed":1,"deck":["slash"],"dungeon":{"floors":[{"map":["#######","#<k=.A#","#######"],
@@ -85,7 +88,7 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
   ```
 
 - **Maps use these characters:** `#` wall, `%` fake wall, `.` ground, `"` moss, `,` rubble, `~` shallow water, `+` door, `=` locked iron door, `/` open iron door, `*` brazier, `<` stairs up, `>` stairs down, and `_` shrine.
-- **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `strains`, `added` (the cards in your deck that aren't from gear), `attention`, `ambush` (extra enemies in the next fight), `idol` (whether you can take it now), `auras`, `satchel`, `belt`, and `baggage`. In a dungeon, it can also check the `depth` (from 1), what's on the `ground` where you're standing, what each of the floor's `packs` is doing, whether you're `hunted`, and the `map`. That's everything you know of the floor: you're `@`, items are `!`, the Keeper is `K`, enemies are their first letter, and anything you haven't seen is a space.
+- **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `strains`, `added` (the cards in your deck that aren't from gear), `gear` (some of what you're wearing, and its cards), `offer` (techniques you could learn), `attention`, `ambush` (extra enemies in the next fight), `idol` (whether you can take it now), `auras`, `satchel`, `belt`, and `baggage`. In a dungeon, it can also check the `depth` (from 1), what's on the `ground` where you're standing, any gear you've `found` there, what each of the floor's `packs` is doing, whether you're `hunted`, and the `map`. That's everything you know of the floor: you're `@`, items are `!`, the Keeper is `K`, enemies are their first letter, and anything you haven't seen is a space.
 - **Squares** are a letter for the column and a number for the row, so `a1` is the front left.
 - **Mistakes stop the run.** A misspelled field or card name is an error, so a broken check can't pass quietly.
 

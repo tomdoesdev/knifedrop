@@ -44,13 +44,13 @@ Every system should serve at least one of these. If it doesn't, question it.
 |---|---|---|
 | [Combat](docs/combat.md) | Rows, turns, enemy plans, quick actions, exertion, Strain, and Exhaustion | Gear, items, attention |
 | [Auras](docs/auras.md) | Anything that's true about you or an enemy for a while, such as burning, or seeing through illusions: how it starts, ends, and reacts | Combat, gear, items, dungeon |
-| [Gear and your deck](docs/gear-and-deck.md) | Gear slots, weapon styles, techniques, negative cards, offhand items, and draw odds | Combat, adventurers |
+| [Gear and your deck](docs/gear-and-deck.md) | Gear slots, weapon styles, techniques, finding gear, negative cards, offhand items, and draw odds | Combat, adventurers, dungeon |
 | [Items in your pack](docs/items.md) | Weight, the satchel, Rummage, the belt, and combining items with gear | Combat, attention |
 | [Attention and the Keeper](docs/attention.md) | What's loud, attention levels, events, the hunt, and the final boss | Dungeon, combat, items |
 | [The dungeon](docs/dungeon.md) | Floors, bosses, shortcuts, moving around, resting, shrines, and the director | Attention |
 | [Treasure and relics](docs/treasure.md) | Valuables, relics, and who you give them to | Progression |
 | [Runs and progression](docs/progression.md) | Starting a run, escaping or dying, unlocks, and saving | Treasure, adventurers |
-| [Adventurers](docs/adventurers.md) | Who you play as, passives and abilities, growing stronger, retiring, and fighting your own corpse | Everything |
+| [Adventurers](docs/adventurers.md) | Who you play as, classes, passives and abilities, growing stronger, retiring, and fighting your own corpse | Everything |
 | [First prototype](docs/prototype.md) | What to build first, and what it needs to prove | |
 | [Combat prototype](docs/combat-prototype.md) | The technical plan for the first playable fights: exact rules, content, and build order | |
 | [Tech](docs/tech.md) | Code structure, testing, and the choice of engine | |
@@ -59,6 +59,8 @@ Every system should serve at least one of these. If it doesn't, question it.
 ## The main systems in a sentence
 
 - **Deck:** your equipped gear always gives you 12 cards.
+- **Classes:** the same weapon has a different card in it for each class.
+- **Techniques:** after every second fight, you're offered three, and can learn one in place of a card on your weapon or offhand. They stay on that item, so a better sword isn't always worth swapping for.
 - **Exertion:** playing cards tires you, and leaving them unplayed gets your breath back. Push too far and you get a **Strain** card, which stays in your deck until you hold back in a fight, or rest after it. Let them build up and they become **Exhaustion**, which lowers your maximum health and puts a bad card in your deck for the rest of the run.
 - **Resting:** each rest clears a Strain, but gets you noticed. Eat while you rest and you get **Well Rested** cards, which find the cards you need, clear a Strain, or heal you. Each works once.
 - **Auras:** anything that's true about someone for now, such as being on fire, or seeing through illusions because of a gem you carry. The rest of the game looks for the aura, never where it came from.
@@ -68,7 +70,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 - **Attention:** being loud or greedy gets you noticed. Higher levels mean better loot and more danger.
 - **The Keeper:** hunts you when attention is full. He's also the final boss.
 - **Relics:** heavy, loud treasures you give to someone in town for big, permanent changes.
-- **Adventurers:** a random mix of starting gear, a passive, and an active ability. Survivors who beat a boss grow stronger, up to a limit. Pick someone else and they retire.
+- **Adventurers:** a random mix of a class, starting gear, a passive, and an active ability. Survivors who beat a boss grow stronger, up to a limit. Pick someone else and they retire.
 - **The fallen:** your last dead adventurer rises as a weaker, corrupted version of themselves. Beat them to get their gear back.
 
 ## How to read these documents
