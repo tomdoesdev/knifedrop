@@ -157,13 +157,7 @@ func startFight(seed uint64, you *Person, enemies []Enemy) (*Fight, []Event) {
 	for _, g := range you.Worn {
 		f.Draw = append(f.Draw, g.Cards...)
 	}
-	for _, a := range you.outsideAuras() {
-		for range a.Stacks {
-			if a.card != "" {
-				f.Draw = append(f.Draw, f.newCard(a.card))
-			}
-		}
-	}
+	f.Draw = append(f.Draw, you.newCards(you.addedCards())...)
 	f.shuffle(f.Draw)
 	for _, e := range enemies {
 		f.join(e)

@@ -71,6 +71,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | Enemies and their turns, and who's in each fight | `enemies.go`, `enemy_turns.go`, `encounters.go` |
 | Auras: what they are, and who has them | `auras.go`, `grants.go` |
 | Items, gear, and weight | `items.go`, `gear.go`, `weight.go` |
+| What's in your deck, and what put it there | `deck.go` |
 | You, between fights: the run, resting, and saving | `person.go`, `run.go`, `save.go` |
 | Exploring: walking, seeing, doors, stairs, and picking things up | `dungeon.go`, and `tiles.go` for the map itself |
 | Enemies on the map, and the Keeper | `packs.go` |
@@ -390,6 +391,7 @@ A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text
 - **Walk with the keyboard,** or click somewhere to travel there. `X` explores for you. Both stop as soon as anything happens.
 - **In a fight,** click a card and then an enemy, or use the number keys, arrows, and Enter. Choosing a card shows what it would really do to each enemy.
 - **Press `?`** for all the keys.
+- **`View deck`, or `D`,** shows every card in your deck and what put it there, at any time. It never shows the order. During a fight it includes anything the fight added, such as a Daze, and marks what you've cleared.
 - **The page is only sent what you know,** so it can't give away a fake wall, or someone round the corner.
 - **Every run is recorded** in the same format as the headless runner.
 - **Close it whenever you like.** Your run is [saved](tech.md#saving), and it's there when you come back.

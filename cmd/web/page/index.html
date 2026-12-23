@@ -13,6 +13,7 @@
   <div id="where"></div>
   <nav>
     <button id="continue" hidden>Back to your run</button>
+    <button id="viewdeck">View deck <kbd>D</kbd></button>
     <button id="new">New run</button>
     <button id="help">Help <kbd>?</kbd></button>
   </nav>
@@ -78,6 +79,14 @@
     </menu>
   </form>
 </dialog>
+<dialog id="deck">
+  <form method="dialog">
+    <h1 tabindex="-1" autofocus></h1>
+    <p></p>
+    <div class="piles"></div>
+    <menu><button class="main">Close</button></menu>
+  </form>
+</dialog>
 <dialog id="helping">
   <form method="dialog">
     <h1>How to play</h1>
@@ -97,6 +106,7 @@
           <tr><td><kbd>G</kbd> <kbd>B</kbd> <kbd>P</kbd><td>take, bash, pray
           <tr><td><kbd>R</kbd> <kbd>F</kbd> <kbd>.</kbd><td>eat to heal, eat for Fatigue, wait
           <tr><td><kbd>M</kbd><td>see the whole floor
+          <tr><td><kbd>D</kbd><td>view your deck, in a fight or not
         </table>
       </div>
       <div>

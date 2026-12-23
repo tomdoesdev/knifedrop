@@ -46,6 +46,7 @@ type view struct {
 	Belt         []cardView          `json:"belt"`
 	Baggage      []itemView          `json:"baggage"`
 	Applied      map[sim.Slot]string `json:"applied"`
+	Deck         []deckView          `json:"deck"` // what it's made of, and never the order
 
 	Place       *placeView     `json:"place"` // nothing, unless you're in a dungeon
 	Fight       int            `json:"fight"` // which one you're on, from 1
@@ -123,6 +124,18 @@ type cardView struct {
 	Slots      []sim.Slot   `json:"slots"`      // the gear it can be applied to now
 }
 
+// deckView is every copy of a card in your deck that came from the same place.
+type deckView struct {
+	Name     string `json:"name"`
+	Text     string `json:"text"`
+	Cost     int    `json:"cost"`
+	Negative bool   `json:"negative"`
+	Item     bool   `json:"item"`
+	From     string `json:"from"`
+	Count    int    `json:"count"`
+	Cleared  int    `json:"cleared"`
+}
+
 type itemView struct {
 	ID     sim.CardID `json:"id"`
 	Name   string     `json:"name"`
@@ -155,7 +168,7 @@ func (s *server) view() view {
 
 		Adventurer: r.Adventurer.Kind(), Health: r.Health, MaxHealth: r.MaxHealth(),
 		Fatigue: r.Fatigue, Tired: r.Tiredness(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Attention: r.Attention, NextLevel: r.NextLevel(),
-		Auras: auraViews(r.Auras()), Weight: r.Weight(), Load: sim.ComfortableLoad, Baggage: itemViews(r.Baggage),
+		Auras: auraViews(r.Auras()), Weight: r.Weight(), Load: sim.ComfortableLoad, Baggage: itemViews(r.Baggage), Deck: list(r.Deck(), viewDeck),
 
 		Round: f.Round, BarSize: sim.BarSize, Quick: !f.QuickUsed, Nimble: f.Nimble,
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
@@ -373,6 +386,15 @@ func auraViews(auras []sim.AuraOn) []auraView {
 		}
 		return v
 	})
+}
+
+func viewDeck(e sim.DeckEntry) deckView {
+	card, from := e.Card.Kind(), e.From
+	if from == "" {
+		from = "Added this fight"
+	}
+	return deckView{Name: card.Name, Text: card.Text, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
+		From: from, Count: e.Count, Cleared: e.Cleared}
 }
 
 func itemViews(pile []sim.Card) []itemView {

@@ -237,20 +237,39 @@ function drawExertion(card) {
     el('span', cost && card.overexerts ? 'bad' : 'dim', cost && card.overexerts ? 'twice, then your turn ends!' : `next turn ${next}`))
 }
 
+const cardClass = card => 'card' + (card.item ? ' item' : '') + (card.negative ? ' negative' : '')
+const face = card => [
+  el('span', 'top', el('span', '', card.name), el('span', 'cost', card.negative ? '' : card.item ? 'quick' : String(card.cost))),
+  el('span', '', card.text),
+]
+
 function drawCard(card, i) {
   const foot = el('span', 'foot', el('span', card.overexerts ? 'bad' : 'good', card.overexerts ? 'overexerts, happens twice' : card.bonus ? `+${card.bonus} damage` : ''))
   if (i < 9) foot.append(el('kbd', '', String(i + 1)))
-  const b = button('card', () => choose('hand', i),
-    el('span', 'top', el('span', '', card.name), el('span', 'cost', card.negative ? '' : card.item ? 'quick' : String(card.cost))),
-    el('span', '', card.text), foot)
-  if (card.item) b.classList.add('item')
-  if (card.negative) b.classList.add('negative')
+  const b = button(cardClass(card), () => choose('hand', i), ...face(card), foot)
   if (isSelected('hand', i)) b.classList.add('selected')
   if (giving.includes(i)) b.classList.add('giving')
   b.disabled = game.over || game.winded // otherwise even an unplayable card can be cleared or given up
   b.onmouseenter = b.onfocus = () => { if (!selected) drawExertion(card) }
   b.onmouseleave = b.onblur = () => drawExertion(current())
   return b
+}
+
+// Everything in your deck, by where it came from. The order you'll draw it in is a secret.
+function openDeck() {
+  const total = cards => cards.reduce((n, c) => n + c.count - c.cleared, 0)
+  const bad = game.deck.filter(c => c.negative && c.count > c.cleared)
+  $('deck').querySelector('h1').textContent = `Your deck: ${count(total(game.deck), 'card')}`
+  $('deck').querySelector('p').replaceChildren(bad.length ? el('span', 'bad', `In your way: ${bad.map(c => `${c.count - c.cleared} ${c.name}`).join(', ')}`) : 'Nothing in it gets in your way.')
+  $('deck').querySelector('.piles').replaceChildren(...[...Map.groupBy(game.deck, c => c.from)].map(([from, cards]) =>
+    el('section', '', el('h2', '', `${from} (${total(cards)})`), el('div', 'cards', ...cards.map(deckCard)))))
+  $('deck').showModal()
+}
+
+function deckCard(card) {
+  const left = card.count - card.cleared
+  const foot = el('span', 'foot', el('span', 'dim', card.cleared ? `${left ? `${card.cleared} ` : ''}cleared for this fight` : ''), el('span', 'count', `×${card.count}`))
+  return el('div', cardClass(card) + (left ? '' : ' gone'), ...face(card), foot)
 }
 
 // Numbers that float up from whoever they happened to, one after another.
@@ -414,6 +433,7 @@ document.addEventListener('keydown', e => {
   if (key === 'Enter' && document.activeElement?.tagName === 'BUTTON') return // that presses it
   going++ // any key stops you
   if (key === '?') { $('helping').showModal(); return }
+  if (key === 'd') return openDeck()
   if (game.between ? exploreKey(key, e.code) : fightKey(key)) e.preventDefault()
 })
 
@@ -492,11 +512,12 @@ $('ending').onclose = () => {
   if ($('ending').returnValue === 'again') ask('POST', '/fight', { again: true })
   if ($('ending').returnValue === 'new') openStart()
 }
-for (const id of ['start', 'ending', 'helping']) $(id).oncancel = () => { $(id).returnValue = 'cancel' }
+for (const id of ['start', 'ending', 'helping', 'deck']) $(id).oncancel = () => { $(id).returnValue = 'cancel' }
 
 $('battle').style.setProperty('--floor', `url(${sprite('ground').toDataURL()})`)
 $('new').onclick = openStart
 $('help').onclick = () => $('helping').showModal()
+$('viewdeck').onclick = openDeck
 $('continue').onclick = () => ask('POST', '/fight', { continue: true })
 $('end').onclick = () => send({ end: true })
 $('ability').onclick = () => send({ ability: true })
