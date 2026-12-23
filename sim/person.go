@@ -70,12 +70,17 @@ func (p *Person) newGear(kind GearKind) Gear {
 	return g
 }
 
+func (g Gear) clone() Gear {
+	g.Cards = slices.Clone(g.Cards)
+	return g
+}
+
 // clone shares nothing with the original.
 func (p *Person) clone() *Person {
 	c := *p
 	c.Worn = slices.Clone(p.Worn)
-	for i := range c.Worn {
-		c.Worn[i].Cards = slices.Clone(c.Worn[i].Cards)
+	for i, g := range c.Worn {
+		c.Worn[i] = g.clone()
 	}
 	c.Added = slices.Clone(p.Added)
 	c.Pack, c.Belt, c.Baggage = slices.Clone(p.Pack), slices.Clone(p.Belt), slices.Clone(p.Baggage)

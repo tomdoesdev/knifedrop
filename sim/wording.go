@@ -95,6 +95,11 @@ func (e Event) String() string {
 		return "You bash the door down. Everyone heard that."
 	case ItemPickedUp:
 		return fmt.Sprintf("You pick up the %s.", e.Name)
+	case GearWorn:
+		if e.Text == "" {
+			return fmt.Sprintf("You take the %s.", e.Name)
+		}
+		return fmt.Sprintf("You take the %s, and leave your %s here.", e.Name, e.Text)
 	case ItemPutDown:
 		return fmt.Sprintf("You put down the %s.", e.Name)
 	case FightStarted:

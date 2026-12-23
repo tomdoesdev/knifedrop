@@ -131,7 +131,7 @@ func TestRecordedRunsReplayExactly(t *testing.T) {
 			if n%20 == 9 { // somewhere small, so there's a chance to do everything
 				setup.Dungeon = &DungeonSetup{Floors: []FloorSetup{
 					{Map: []string{"######", "#<._>#", "##=###", "##.###", "######"}},
-					{Map: []string{"####", "#<a#", "####"}, Legend: map[string]ThingSetup{"a": {Items: []sim.CardID{"potion"}}}},
+					{Map: []string{"#####", "#<ab#", "#####"}, Legend: map[string]ThingSetup{"a": {Items: []sim.CardID{"potion"}}, "b": {Gear: &GearSetup{ID: "longsword"}}}},
 				}}
 			}
 		}

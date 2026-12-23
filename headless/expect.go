@@ -59,6 +59,7 @@ type ExpectRun struct {
 	Depth  *int         `json:"depth,omitempty"`  // which floor you're on, from 1
 	Map    sim.Map      `json:"map,omitempty"`    // all you know of the floor. You're @, items are !, the Keeper is K, and enemies are capitals
 	Ground []sim.CardID `json:"ground,omitempty"` // what you're standing on
+	Found  []GearSetup  `json:"found,omitempty"`  // gear you're standing on, and its cards
 	Packs  []sim.Mood   `json:"packs,omitempty"`  // what every pack on the floor is doing, even if you can't see it
 	Hunted *bool        `json:"hunted,omitempty"`
 }
@@ -106,6 +107,18 @@ func (m *mismatches) pile(what string, cards []sim.Card, want []sim.CardID) {
 	want = slices.Sorted(slices.Values(want))
 	if !slices.Equal(got, want) {
 		m.add(what, got, want)
+	}
+}
+
+// gear looks for each piece, and ignores any others.
+func (m *mismatches) gear(what string, all []sim.Gear, want []GearSetup) {
+	for _, g := range want {
+		i := slices.IndexFunc(all, func(a sim.Gear) bool { return a.ID == g.ID })
+		if i < 0 {
+			m.add(what, "no "+g.ID, "one")
+			continue
+		}
+		m.pile(g.ID, all[i].Cards, g.Cards)
 	}
 }
 
@@ -180,14 +193,7 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	if want.Offer != nil && !slices.Equal(slices.Sorted(slices.Values(r.Offer)), slices.Sorted(slices.Values(want.Offer))) {
 		m.add("offer", r.Offer, want.Offer)
 	}
-	for _, g := range want.Gear {
-		i := slices.IndexFunc(r.Worn, func(w sim.Gear) bool { return w.ID == g.ID })
-		if i < 0 {
-			m.add("gear", "no "+g.ID, "one")
-			continue
-		}
-		m.pile(g.ID, r.Worn[i].Cards, g.Cards)
-	}
+	m.gear("gear", r.Worn, want.Gear)
 	same(m, "run attention", r.Attention, want.Attention)
 	same(m, "next ambush", r.NextAmbush(), want.Ambush)
 	same(m, "idol to take", r.IdolHere, want.Idol)
@@ -195,7 +201,7 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	m.pile("packed belt", r.Belt, want.Belt)
 	m.pile("packed baggage", r.Baggage, want.Baggage)
 	m.auras("your auras in the run", r.Auras(), want.Auras)
-	if want.Depth == nil && want.Map == nil && want.Ground == nil && want.Packs == nil && want.Hunted == nil {
+	if want.Depth == nil && want.Map == nil && want.Ground == nil && want.Found == nil && want.Packs == nil && want.Hunted == nil {
 		return
 	}
 	if r.Dungeon == nil {
@@ -206,6 +212,7 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	same(m, "depth", depth, want.Depth)
 	same(m, "hunted", hunted, want.Hunted)
 	m.pile("ground", r.Dungeon.Here(), want.Ground)
+	m.gear("found", r.Dungeon.GearHere(), want.Found)
 	var packs []sim.Mood
 	for _, p := range r.Dungeon.Floor().Packs {
 		packs = append(packs, p.Mood)

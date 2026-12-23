@@ -24,6 +24,7 @@ type FloorPlan struct {
 	Locked  []CardID    // behind an iron door, with a key somewhere else on the floor
 	Guards  []EnemyID   // asleep in there with them
 	Hidden  []CardID    // behind a fake wall
+	Gear    []string    // one of these is lying around
 	Shrine  bool
 }
 
@@ -52,7 +53,7 @@ func (p DungeonPlan) Draw(seed uint64) DungeonKind {
 // always the first.
 func (p FloorPlan) draw(luck *rand.Rand, last bool) FloorKind {
 	for range 100 {
-		d := &digger{luck: luck, legend: map[string]Thing{}, letters: map[CardID]byte{}}
+		d := &digger{luck: luck, legend: map[string]Thing{}, letters: map[string]byte{}}
 		d.dig()
 		if d.furnish(p, last) {
 			f := FloorKind{Name: p.Name, Legend: d.legend}
@@ -72,7 +73,7 @@ type digger struct {
 	tiles   [][]byte
 	rooms   []*dugRoom
 	legend  map[string]Thing
-	letters map[CardID]byte
+	letters map[string]byte // for each item, and for gear
 	packs   int
 	full    bool // something didn't fit
 }
@@ -385,6 +386,10 @@ func (d *digger) furnish(p FloorPlan, last bool) bool {
 	d.dress(Water, d.between(0, 2), 14)
 	d.dress(Moss, d.between(2, 4), 12)
 	d.dress(Rubble, d.between(6, 12), 2)
+	if len(p.Gear) > 0 { // last, so it's no reason for a seed to draw anything else differently
+		g, _ := FindGear(pickOne(d.luck, p.Gear))
+		d.layThing(pickOne(d.luck, open), "gear", Thing{Gear: &g})
+	}
 	return !d.full
 }
 
@@ -406,11 +411,15 @@ func (d *digger) spot(r *dugRoom) Point {
 
 // lay leaves an item in a room. Every one of the same kind shares a letter.
 func (d *digger) lay(r *dugRoom, id CardID) {
-	letter, ok := d.letters[id]
+	d.layThing(r, "item "+string(id), Thing{Items: []CardID{id}})
+}
+
+func (d *digger) layThing(r *dugRoom, what string, thing Thing) {
+	letter, ok := d.letters[what]
 	if !ok {
 		letter = 'a' + byte(len(d.letters))
-		d.letters[id] = letter
-		d.legend[string(letter)] = Thing{Items: []CardID{id}}
+		d.letters[what] = letter
+		d.legend[string(letter)] = thing
 	}
 	d.set(d.spot(r), letter)
 }

@@ -87,6 +87,14 @@
     <menu><button class="main">Close</button></menu>
   </form>
 </dialog>
+<dialog id="found">
+  <form method="dialog">
+    <h1 tabindex="-1" autofocus></h1>
+    <p>What you leave behind stays here, with everything you've taught it.</p>
+    <div class="piles"></div>
+    <menu><button>Leave it</button><button type="button" class="main" id="take"></button></menu>
+  </form>
+</dialog>
 <dialog id="learn">
   <form method="dialog">
     <h1 tabindex="-1" autofocus>Learn a technique</h1>
@@ -115,7 +123,7 @@
         <p>You see as far as your light, or anywhere a brazier shows. Doors and walls block your view.</p>
         <p>Walk into an enemy to fight everyone it's with. If they're asleep, you get a free turn.</p>
         <p><b>Attention is noise.</b> Fighting, bashing doors, and resting all add to it. Every 25 lets enemies notice you from further away, and brings one more to each fight. At 100, the Keeper comes for you, and he can't be fought.</p>
-        <p><b>Your class changes what your gear does.</b> A sword in a warlock's hands isn't a guardian's sword. After every second fight you win, you can learn one of three techniques, in place of a card on your weapon or offhand.</p>
+        <p><b>Your class changes what your gear does.</b> A sword in a warlock's hands isn't a guardian's sword. After every second fight you win, you can learn one of three techniques, in place of a card on your weapon or offhand. What you find lying around might be better, but what you've learned stays on your old gear.</p>
         <table>
           <tr><td><kbd>Arrows</kbd> <kbd>hjkl</kbd> <kbd>yubn</kbd> <kbd>numpad</kbd><td>walk, or attack
           <tr><td>Click<td>travel there
@@ -123,6 +131,7 @@
           <tr><td><kbd>&lt;</kbd> <kbd>&gt;</kbd><td>walk to the stairs you know about
           <tr><td><kbd>Enter</kbd><td>take the stairs, or <kbd>&lt;</kbd> to leave the dungeon
           <tr><td><kbd>G</kbd> <kbd>B</kbd> <kbd>P</kbd><td>take, bash, pray
+          <tr><td><kbd>W</kbd><td>look at a weapon, or something else to hold
           <tr><td><kbd>R</kbd> <kbd>F</kbd> <kbd>.</kbd><td>rest, eat, wait
           <tr><td><kbd>M</kbd><td>see the whole floor
           <tr><td><kbd>D</kbd><td>view your deck, in a fight or not

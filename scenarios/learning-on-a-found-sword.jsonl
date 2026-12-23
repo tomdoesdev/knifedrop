@@ -1,0 +1,14 @@
+{"note": "A technique you're offered can go on the sword you've just found, but not on a hammer."}
+{"run": {"seed": 1, "adventurer": "marta", "gear": [{"id": "rusty_sword"}], "dungeon": {"floors": [{"map": ["<ABhg"], "legend": {"g": {"gear": {"id": "longsword"}}, "h": {"gear": {"id": "hammer"}}, "A": {"enemies": [{"id": "skeleton", "at": "a1", "health": 1}], "asleep": true}, "B": {"enemies": [{"id": "skeleton", "at": "a1", "health": 1}], "asleep": true}}}]}}}
+{"go": "e"}
+{"play": "slash", "at": "a1"}
+{"go": "e"}
+{"go": "e"}
+{"play": "slash", "at": "a1", "expect": {"run": {"offer": ["riposte", "judgement", "hold_the_line"]}}}
+{"go": "e"}
+{"go": "e"}
+{"wear": "hammer"}
+{"learn": "riposte", "replace": "crush", "fails": "isn't for anything you're using"}
+{"go": "e"}
+{"wear": "longsword"}
+{"learn": "riposte", "replace": "slash", "expect": {"run": {"offer": [], "gear": [{"id": "longsword", "cards": ["riposte", "guarded_slash", "cleave", "thrust"]}]}}}

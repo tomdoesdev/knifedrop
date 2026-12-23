@@ -23,7 +23,7 @@ func readFloor(d *definition) FloorPlan {
 	d.need("name")
 	f := FloorPlan{Name: d.text("name"), Packs: d.number("packs", 1), Loot: d.number("loot", 1), Shrine: d.flag("shrine"),
 		Items: ids[CardID](d.list("items")), Always: ids[CardID](d.list("always")),
-		Locked: ids[CardID](d.list("locked")), Hidden: ids[CardID](d.list("hidden")), Guards: ids[EnemyID](d.list("guards"))}
+		Locked: ids[CardID](d.list("locked")), Hidden: ids[CardID](d.list("hidden")), Guards: ids[EnemyID](d.list("guards")), Gear: d.list("gear")}
 	for _, pack := range d.lists("enemies") {
 		f.Enemies = append(f.Enemies, ids[EnemyID](pack))
 	}
@@ -53,6 +53,11 @@ func (c content) checkFloor(f FloorPlan) error {
 	for _, id := range slices.Concat(f.Items, f.Always, f.Locked, f.Hidden) {
 		if !c.cards[id].Item() {
 			return fmt.Errorf("there's no item called %q", id)
+		}
+	}
+	for _, id := range f.Gear {
+		if !slices.ContainsFunc(c.gear, func(g GearKind) bool { return g.ID == id }) {
+			return fmt.Errorf("there's no gear called %q", id)
 		}
 	}
 	for _, id := range slices.Concat(append(f.Enemies, f.Guards)...) {

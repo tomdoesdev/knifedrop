@@ -104,8 +104,10 @@ func saveAtEveryStep(t *testing.T, first, runs uint64, setUp func(int) RunSetup)
 
 // Whatever happens next can't change a save you've already made.
 func TestSavesShareNothing(t *testing.T) {
+	longsword, _ := FindGear("longsword")
 	savesShareNothing(t, weakRun(0))
-	savesShareNothing(t, drawn(map[string]Thing{"p": {Items: []CardID{"potion", "ration"}}, "A": {Enemies: []Enemy{{ID: "ogre", Health: 1}}}}, "<p.....+...A#"))
+	savesShareNothing(t, drawn(map[string]Thing{"p": {Items: []CardID{"potion", "ration"}}, "A": {Enemies: []Enemy{{ID: "ogre", Health: 1}}},
+		"g": {Gear: &longsword}}, "<p.....+..gA#"))
 }
 
 func savesShareNothing(t *testing.T, setup RunSetup) {
@@ -133,6 +135,13 @@ func savesShareNothing(t *testing.T, setup RunSetup) {
 		for i := range run.Worn {
 			run.Worn[i].Cards[0].ID = "daze"
 		}
+		if run.Dungeon != nil {
+			for _, l := range run.Dungeon.Floors[0].Items {
+				if l.Gear != nil {
+					l.Gear.Cards[0].ID = "daze"
+				}
+			}
+		}
 	}
 	if now, _ := json.Marshal(s); string(now) != string(was) {
 		t.Errorf("the save changed from\n%s\nto\n%s", was, now)
@@ -149,6 +158,7 @@ func TestSavesThatCannotWork(t *testing.T) {
 		"this save is version 99":             func(s *Save) { s.Version = 99 },
 		`needs a card called "spoon"`:         func(s *Save) { s.You.Pack[0].ID = "spoon" },
 		`needs a card called "ladle"`:         func(s *Save) { s.You.Added = []Card{{ID: "ladle"}} },
+		`needs gear called "trident"`:         func(s *Save) { s.You.Worn[0].ID = "trident" },
 		`needs a card called "whisk"`:         func(s *Save) { s.Offer = []CardID{"whisk"} },
 		`needs a card called "fork"`:          func(s *Save) { s.You.Worn[0].Cards[0].ID = "fork" },
 		`needs an adventurer called "bob"`:    func(s *Save) { s.You.Adventurer = "bob" },

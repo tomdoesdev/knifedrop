@@ -69,6 +69,7 @@ type view struct {
 	CanContinue bool           `json:"canContinue"` // there's a saved run to go back to
 
 	Offer []offerView `json:"offer"` // techniques you could learn
+	Found []foundView `json:"found"` // gear that's lying here
 
 	Choice headless.Choice `json:"choice"` // what this run was started with
 	options
@@ -165,6 +166,22 @@ type replaceView struct {
 	Why string `json:"why"` // it can't be, or nothing if it can
 }
 
+// foundView is gear you could use, and what you'd leave behind for it.
+type foundView struct {
+	gearView
+	Instead *gearView `json:"instead"` // nothing, if you have nothing there
+}
+
+type gearView struct {
+	ID    string     `json:"id"`
+	Name  string     `json:"name"`
+	Cards []deckView `json:"cards"`
+}
+
+func viewGear(g sim.Gear) gearView {
+	return gearView{g.ID, g.Name(), list(sim.Together(g.Cards), viewDeck)}
+}
+
 type itemView struct {
 	ID     sim.CardID `json:"id"`
 	Name   string     `json:"name"`
@@ -207,13 +224,12 @@ func (s *server) view() view {
 	v.Offer = list(r.Offer, func(id sim.CardID) offerView {
 		g := r.GearFor(id)
 		if g == nil {
-			return offerView{deckView: viewDeck(sim.DeckEntry{Card: id, From: "Something you left behind"}), Replaces: []replaceView{}}
+			return offerView{deckView: viewDeck(sim.DeckEntry{Card: id, From: "Not for anything you have"}), Replaces: []replaceView{}}
 		}
-		kind, _ := sim.FindGear(g.ID)
 		return offerView{
-			deckView: viewDeck(sim.DeckEntry{Card: id, From: kind.Name}),
+			deckView: viewDeck(sim.DeckEntry{Card: id, From: g.Name()}),
 			Replaces: list(g.Cards, func(held sim.Card) replaceView {
-				shown := replaceView{deckView: viewDeck(sim.DeckEntry{Card: held.ID, From: kind.Name, Count: 1})}
+				shown := replaceView{deckView: viewDeck(sim.DeckEntry{Card: held.ID, From: g.Name(), Count: 1})}
 				if err := r.Check(sim.Command{Kind: sim.Learn, Item: id, Replace: held.ID}); err != nil {
 					shown.Why = err.Error()
 				}
@@ -221,6 +237,17 @@ func (s *server) view() view {
 			}),
 		}
 	})
+	v.Found = []foundView{}
+	if r.Dungeon != nil {
+		v.Found = list(r.Dungeon.GearHere(), func(g sim.Gear) foundView {
+			found := foundView{gearView: viewGear(g)}
+			if i := slices.IndexFunc(r.Worn, func(w sim.Gear) bool { return w.Slot == g.Slot }); i >= 0 {
+				had := viewGear(r.Worn[i])
+				found.Instead = &had
+			}
+			return found
+		})
+	}
 	if r.FightsLeft() {
 		v.Ambush = r.NextAmbush()
 	}
@@ -324,7 +351,7 @@ func (s *server) camp() []campChoice {
 	for _, c := range r.Legal() {
 		choice := campChoice{Line: headless.Record(r.Fight, c), Key: choiceKeys[c.Kind]}
 		switch c.Kind {
-		case sim.Step, sim.PutDown, sim.Learn, sim.Refuse:
+		case sim.Step, sim.PutDown, sim.Learn, sim.Refuse, sim.Wear:
 			continue // those are on the map, next to what you're carrying, and in a window of their own
 		case sim.BashDoor, sim.PickUp, sim.Pray, sim.Wait, sim.UseStairs:
 			choice.Name, choice.Note = exploreChoice(r, c)

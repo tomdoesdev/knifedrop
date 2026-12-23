@@ -88,9 +88,11 @@ type FloorSetup struct {
 	Legend map[string]ThingSetup `json:"legend,omitempty"` // what each letter on the map stands for
 }
 
-// ThingSetup is either items on one tile, or a pack with one letter for each enemy.
+// ThingSetup is either items or gear on one tile, or a pack with one letter for
+// each enemy.
 type ThingSetup struct {
 	Items   []sim.CardID `json:"items,omitempty"`
+	Gear    *GearSetup   `json:"gear,omitempty"`
 	Enemies []EnemySetup `json:"enemies,omitempty"`
 	Asleep  bool         `json:"asleep,omitempty"`
 }
@@ -204,7 +206,7 @@ func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
 		setup.Fights = append(setup.Fights, enemies)
 	}
 	if s.Dungeon != nil {
-		if setup.Dungeon, err = s.Dungeon.build(); err != nil {
+		if setup.Dungeon, err = s.Dungeon.build(s.Adventurer.Kind().Class); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -241,12 +243,12 @@ func wear(gear []GearSetup, class sim.ClassID) ([]sim.GearKind, error) {
 }
 
 // build checks that a dungeon makes sense, and passes it on to the rules.
-func (s DungeonSetup) build() (*sim.DungeonKind, error) {
+func (s DungeonSetup) build(class sim.ClassID) (*sim.DungeonKind, error) {
 	k := &sim.DungeonKind{}
 	for i, floor := range s.Floors {
 		f := sim.FloorKind{Name: cmp.Or(floor.Name, "Cellar"), Map: floor.Map, Legend: map[string]sim.Thing{}}
 		for letter, setup := range floor.Legend {
-			thing, err := setup.build()
+			thing, err := setup.build(class)
 			if err != nil {
 				return nil, fmt.Errorf("floor %d, %q: %w", i+1, letter, err)
 			}
@@ -257,7 +259,7 @@ func (s DungeonSetup) build() (*sim.DungeonKind, error) {
 	return k, k.Check()
 }
 
-func (s ThingSetup) build() (sim.Thing, error) {
+func (s ThingSetup) build(class sim.ClassID) (sim.Thing, error) {
 	t := sim.Thing{Items: s.Items, Asleep: s.Asleep}
 	if err := known(s.Items); err != nil {
 		return t, err
@@ -266,6 +268,13 @@ func (s ThingSetup) build() (sim.Thing, error) {
 		if !id.Kind().Item() {
 			return t, fmt.Errorf("%q is a card, not an item", id)
 		}
+	}
+	if s.Gear != nil {
+		gear, err := wear([]GearSetup{*s.Gear}, class)
+		if err != nil {
+			return t, err
+		}
+		t.Gear = &gear[0]
 	}
 	if s.Enemies == nil {
 		return t, nil

@@ -137,15 +137,23 @@ func (s Save) check() error {
 		return fmt.Errorf("this save needs an adventurer called %q", who)
 	}
 	cards := slices.Concat(s.You.Added, s.You.Pack, s.You.Belt, s.You.Baggage)
-	for _, g := range s.You.Worn {
-		cards = append(cards, g.Cards...)
-	}
+	gear := slices.Clone(s.You.Worn)
 	if s.Dungeon != nil {
 		for _, f := range s.Dungeon.Floors {
 			for _, l := range f.Items {
-				cards = append(cards, l.Card)
+				if l.Gear != nil {
+					gear = append(gear, *l.Gear)
+				} else {
+					cards = append(cards, l.Card)
+				}
 			}
 		}
+	}
+	for _, g := range gear {
+		if _, ok := FindGear(g.ID); !ok && g.ID != "" { // a deck that isn't on any gear has no name
+			return fmt.Errorf("this save needs gear called %q", g.ID)
+		}
+		cards = append(cards, g.Cards...)
 	}
 	for _, c := range cards {
 		if !c.ID.Known() {

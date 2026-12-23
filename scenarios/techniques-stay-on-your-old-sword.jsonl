@@ -1,0 +1,8 @@
+{"note": "What you've learned belongs to the gear, so it stays behind with your old sword. You can always come back for it."}
+{"run": {"seed": 1, "adventurer": "marta", "gear": [{"id": "rusty_sword", "cards": ["riposte", "judgement", "cleave", "fumble"]}], "dungeon": {"floors": [{"map": ["<g."], "legend": {"g": {"gear": {"id": "longsword"}}}}]}}}
+{"go": "e"}
+{"wear": "longsword", "expect": {"run": {"gear": [{"id": "longsword", "cards": ["slash", "guarded_slash", "cleave", "thrust"]}], "found": [{"id": "rusty_sword", "cards": ["riposte", "judgement", "cleave", "fumble"]}]}}}
+{"go": "e"}
+{"reload": true}
+{"go": "w"}
+{"wear": "rusty_sword", "expect": {"run": {"gear": [{"id": "rusty_sword", "cards": ["riposte", "judgement", "cleave", "fumble"]}]}}}

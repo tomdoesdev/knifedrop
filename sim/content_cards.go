@@ -127,6 +127,7 @@ func readGear(d *definition) GearKind {
 		g.Cards = append(g.Cards, CardID(id))
 	}
 	g.Type, g.Signature, g.MakesWay = d.text("type"), CardID(d.text("signature")), CardID(d.text("makes_way"))
+	g.Found = d.flag("found")
 	if g.Type == "" {
 		if g.Signature != "" || g.MakesWay != "" {
 			d.fail("signature and makes_way need a type")

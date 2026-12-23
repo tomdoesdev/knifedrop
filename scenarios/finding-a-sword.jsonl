@@ -1,0 +1,7 @@
+{"note": "Gear lies around in dungeons. Using some leaves what you had in its place, and it has your class's cards."}
+{"run": {"seed": 1, "adventurer": "marta", "gear": [{"id": "rusty_sword"}, {"id": "shield"}], "dungeon": {"floors": [{"map": ["#######", "#<.g..#", "#######"], "legend": {"g": {"gear": {"id": "longsword"}}}}]}}}
+{"wear": "longsword", "fails": "nothing like that here"}
+{"go": "e", "expect": {"run": {"map": ["#######", "#<@!..#", "#######"]}}}
+{"go": "e", "expect": {"run": {"found": [{"id": "longsword", "cards": ["slash", "guarded_slash", "cleave", "thrust"]}], "ground": []}}}
+{"wear": "longsword", "expect": {"run": {"gear": [{"id": "longsword"}, {"id": "shield"}], "found": [{"id": "rusty_sword", "cards": ["slash", "guarded_slash", "cleave", "fumble"]}]}}}
+{"wear": "longsword", "fails": "nothing like that here"}

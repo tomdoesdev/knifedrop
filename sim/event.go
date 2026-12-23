@@ -62,6 +62,7 @@ const (
 	DoorBashed
 	ItemPickedUp // Name
 	ItemPutDown  // Name
+	GearWorn     // Name, Text is what you left behind for it
 	DoorUnlocked
 	WallFaded
 	ItemSeen     // Name

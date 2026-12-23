@@ -16,6 +16,7 @@ var (
 	ErrNoOffer    = errors.New("there's nothing to learn right now")
 	ErrNotOffered = errors.New("you aren't being offered that")
 	ErrWrongGear  = errors.New("that isn't for anything you're using")
+	ErrKnown      = errors.New("that gear already has it")
 	ErrNotOnGear  = errors.New("that card isn't on the gear it's for")
 	ErrKeepsBad   = errors.New("you can't train your way out of bad gear")
 	ErrSignature  = errors.New("without that card, it wouldn't be the same gear")
@@ -71,6 +72,9 @@ func (r *Run) canLearn(c Command) error {
 	g := r.GearFor(c.Item)
 	if g == nil {
 		return ErrWrongGear
+	}
+	if indexOf(g.Cards, c.Item) >= 0 {
+		return ErrKnown
 	}
 	return g.canReplace(c.Replace)
 }

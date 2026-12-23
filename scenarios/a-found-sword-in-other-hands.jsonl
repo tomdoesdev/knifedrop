@@ -1,0 +1,4 @@
+{"note": "A warlock finds the same sword, and it's a different one."}
+{"run": {"seed": 1, "adventurer": "pip", "gear": [{"id": "rusty_sword"}, {"id": "shield"}], "dungeon": {"floors": [{"map": ["<g."], "legend": {"g": {"gear": {"id": "longsword"}}}}]}}}
+{"go": "e"}
+{"wear": "longsword", "expect": {"run": {"gear": [{"id": "longsword", "cards": ["slash", "drain", "cleave", "thrust"]}]}}}

@@ -144,7 +144,7 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		r.learn(c)
 	case Refuse:
 		r.Offer = nil
-	case Step, BashDoor, PickUp, PutDown, Wait, Pray, UseStairs:
+	case Step, BashDoor, PickUp, Wear, PutDown, Wait, Pray, UseStairs:
 		r.explore(c)
 	default:
 		round := r.Fight.Round

@@ -27,6 +27,7 @@ var (
 	ErrLocked       = errors.New("that door is locked")
 	ErrNotLocked    = errors.New("there's no locked door there")
 	ErrNotHere      = errors.New("that isn't here")
+	ErrNoGearHere   = errors.New("there's nothing like that here to use")
 	ErrNoStairs     = errors.New("there are no stairs here")
 	ErrNoShrine     = errors.New("there's no shrine here, or it's silent")
 	ErrShrineHunted = errors.New("a shrine can't hide you from the Keeper")
@@ -47,10 +48,11 @@ type FloorKind struct {
 	Legend map[string]Thing
 }
 
-// Thing is what a letter stands for: either items, or a pack of enemies, with one
-// letter for each of them.
+// Thing is what a letter stands for: items, some gear, or a pack of enemies, with
+// one letter for each of them.
 type Thing struct {
 	Items   []CardID
+	Gear    *GearKind
 	Enemies []Enemy // with 0 health for the usual amount
 	Asleep  bool
 }
@@ -76,9 +78,17 @@ type Floor struct {
 // Lying is something on the ground.
 type Lying struct {
 	At      Point `json:"at"`
-	Card    Card  `json:"card"`
+	Card    Card  `json:"card,omitzero"`
+	Gear    *Gear `json:"gear,omitempty"` // instead of a card
 	Seen    bool  `json:"seen,omitempty"`
 	Visited bool  `json:"visited,omitempty"` // you've stood on it, so exploring won't go back for it
+}
+
+func (l Lying) Name() string {
+	if l.Gear != nil {
+		return l.Gear.Name()
+	}
+	return l.Card.Kind().Name
 }
 
 // Check looks at how a dungeon is drawn.
@@ -128,13 +138,23 @@ func (f FloorKind) check(last bool) error {
 			return fmt.Errorf("%q can't be in the legend, because it isn't a letter of its own", letter)
 		case n == 0:
 			return fmt.Errorf("%q is in the legend, but not on the map", letter)
-		case (len(thing.Items) == 0) == (len(thing.Enemies) == 0):
-			return fmt.Errorf("%q should be either items or enemies", letter)
+		case thing.kinds() != 1:
+			return fmt.Errorf("%q should be either items, gear, or enemies", letter)
 		case len(thing.Enemies) > 0 && len(thing.Enemies) != n:
 			return fmt.Errorf("%q has %d enemies, but is on the map %d times", letter, len(thing.Enemies), n)
 		}
 	}
 	return nil
+}
+
+func (t Thing) kinds() int {
+	n := 0
+	for _, has := range []bool{len(t.Items) > 0, t.Gear != nil, len(t.Enemies) > 0} {
+		if has {
+			n++
+		}
+	}
+	return n
 }
 
 // enterDungeon makes everything on the maps real, and puts you on the stairs.
@@ -152,6 +172,10 @@ func (r *Run) enterDungeon(k DungeonKind) {
 			f.Map.set(p, Ground)
 			for _, card := range r.newCards(thing.Items) {
 				f.Items = append(f.Items, Lying{At: p, Card: card})
+			}
+			if thing.Gear != nil {
+				g := r.newGear(*thing.Gear)
+				f.Items = append(f.Items, Lying{At: p, Gear: &g})
 			}
 			if len(thing.Enemies) == 0 {
 				continue
@@ -182,6 +206,12 @@ func (d *Dungeon) clone() *Dungeon {
 		for j := range f.Packs {
 			c.Floors[i].Packs[j].At = slices.Clone(f.Packs[j].At)
 		}
+		for j, l := range f.Items {
+			if l.Gear != nil {
+				g := l.Gear.clone()
+				c.Floors[i].Items[j].Gear = &g
+			}
+		}
 	}
 	if d.Keeper != nil {
 		keeper := *d.Keeper
@@ -193,15 +223,26 @@ func (d *Dungeon) clone() *Dungeon {
 // Floor is the one you're on.
 func (d *Dungeon) Floor() *Floor { return &d.Floors[d.Depth] }
 
-// Here is what's on the ground where you're standing.
+// Here is what you could pick up where you're standing.
 func (d *Dungeon) Here() []Card {
 	var cards []Card
 	for _, l := range d.Floor().Items {
-		if l.At == d.At {
+		if l.At == d.At && l.Gear == nil {
 			cards = append(cards, l.Card)
 		}
 	}
 	return cards
+}
+
+// GearHere is what you could use instead of what you have, where you're standing.
+func (d *Dungeon) GearHere() []Gear {
+	var gear []Gear
+	for _, l := range d.Floor().Items {
+		if l.At == d.At && l.Gear != nil {
+			gear = append(gear, *l.Gear)
+		}
+	}
+	return gear
 }
 
 // passable says whether you could step onto a kind of tile now.
@@ -253,6 +294,10 @@ func (r *Run) checkExploring(c Command) error {
 		if indexOf(r.Dungeon.Here(), c.Item) < 0 {
 			return ErrNotHere
 		}
+	case Wear:
+		if !slices.ContainsFunc(r.Dungeon.GearHere(), func(g Gear) bool { return g.ID == c.Gear }) {
+			return ErrNoGearHere
+		}
 	case PutDown:
 		if r.pileWith(c.Item) == nil {
 			return ErrNoItem
@@ -283,6 +328,9 @@ func (r *Run) exploring() []Command {
 	}
 	for _, card := range r.Dungeon.Here() {
 		all = append(all, Command{Kind: PickUp, Item: card.ID})
+	}
+	for _, g := range r.Dungeon.GearHere() {
+		all = append(all, Command{Kind: Wear, Gear: g.ID})
 	}
 	for _, card := range slices.Concat(r.Baggage, r.Pack, r.Belt) {
 		all = append(all, Command{Kind: PutDown, Item: card.ID})
@@ -318,11 +366,13 @@ func (r *Run) explore(c Command) {
 			r.rouse(relicEarshot)
 			r.makeNoise(RelicNoise)
 		}
+	case Wear:
+		r.wear(slices.IndexFunc(f.Items, func(l Lying) bool { return l.At == d.At && l.Gear != nil && l.Gear.ID == c.Gear }))
 	case PutDown:
 		pile := r.pileWith(c.Item)
 		r.changeLoad(func() {
 			card := takeOut(pile, indexOf(*pile, c.Item))
-			f.Items = append(f.Items, Lying{d.At, card, true, true})
+			f.Items = append(f.Items, Lying{At: d.At, Card: card, Seen: true, Visited: true})
 			r.emit(cardEvent(ItemPutDown, card))
 		})
 	case Pray:
@@ -337,6 +387,22 @@ func (r *Run) explore(c Command) {
 	r.checkHunt()
 	r.look()
 	r.pass(1)
+}
+
+// wear swaps something lying here with what you have in that slot, which stays
+// behind with everything you taught it.
+func (r *Run) wear(i int) {
+	f := r.Dungeon.Floor()
+	found := *f.Items[i].Gear
+	e := Event{Kind: GearWorn, Name: found.Name()}
+	if w := slices.IndexFunc(r.Worn, func(g Gear) bool { return g.Slot == found.Slot }); w >= 0 {
+		left := r.Worn[w]
+		e.Text = left.Name()
+		r.Worn[w], f.Items[i].Gear = found, &left
+	} else {
+		r.Worn, f.Items = append(r.Worn, found), slices.Delete(f.Items, i, i+1)
+	}
+	r.emit(e)
 }
 
 // step moves you, or attacks whoever's in the way.
@@ -360,7 +426,7 @@ func (r *Run) step(to Point) {
 	for i, l := range f.Items {
 		if l.At == to && !l.Visited {
 			f.Items[i].Visited = true
-			here = append(here, l.Card.Kind().Name)
+			here = append(here, l.Name())
 		}
 	}
 	r.look()
@@ -438,7 +504,7 @@ func (r *Run) look() {
 	for i, l := range f.Items {
 		if !l.Seen && r.CanSee(l.At) {
 			f.Items[i].Seen = true
-			r.emit(cardEvent(ItemSeen, l.Card))
+			r.emit(Event{Kind: ItemSeen, Card: l.Card, Name: l.Name()})
 		}
 	}
 	for i := range f.Packs {

@@ -23,10 +23,10 @@ type placeView struct {
 }
 
 type lyingView struct {
-	At   sim.Point  `json:"at"`
-	ID   sim.CardID `json:"id"`
-	Name string     `json:"name"`
-	Text string     `json:"text"`
+	At   sim.Point `json:"at"`
+	ID   string    `json:"id"`
+	Name string    `json:"name"`
+	Text string    `json:"text"`
 }
 
 type packView struct {
@@ -67,8 +67,12 @@ func placeOf(r *sim.Run) *placeView {
 		p.Seen = append(p.Seen, string(seen))
 	}
 	for _, l := range f.Items {
-		if card := l.Card.Kind(); l.Seen {
-			p.Items = append(p.Items, lyingView{l.At, l.Card.ID, card.Name, card.Text})
+		switch {
+		case !l.Seen:
+		case l.Gear != nil:
+			p.Items = append(p.Items, lyingView{l.At, l.Gear.ID, l.Name(), strings.Join(list(l.Gear.Cards, func(c sim.Card) string { return c.Kind().Name }), ", ")})
+		default:
+			p.Items = append(p.Items, lyingView{l.At, string(l.Card.ID), l.Name(), l.Card.Kind().Text})
 		}
 	}
 	for _, pack := range f.Packs {

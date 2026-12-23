@@ -44,7 +44,7 @@ func (c Choice) Setup(seed uint64) (RunSetup, error) {
 		s.Baggage = append(s.Baggage, sim.Idol)
 	}
 	if n := c.Fight - PracticeFight(); n > 0 {
-		s.Dungeon = writeOut(sim.Dungeons()[n-1].Draw(seed))
+		s.Dungeon = writeOut(sim.Dungeons()[n-1].Draw(seed), c.Adventurer.Kind().Class)
 		return s, nil
 	}
 	encounters := sim.Encounters()
@@ -62,12 +62,16 @@ func (c Choice) Setup(seed uint64) (RunSetup, error) {
 	return s, nil
 }
 
-func writeOut(k sim.DungeonKind) *DungeonSetup {
+func writeOut(k sim.DungeonKind, class sim.ClassID) *DungeonSetup {
 	s := &DungeonSetup{}
 	for _, f := range k.Floors {
 		floor := FloorSetup{Name: f.Name, Map: f.Map, Legend: map[string]ThingSetup{}}
 		for letter, thing := range f.Legend {
-			floor.Legend[letter] = ThingSetup{Items: thing.Items, Enemies: writeEnemies(thing.Enemies), Asleep: thing.Asleep}
+			s := ThingSetup{Items: thing.Items, Enemies: writeEnemies(thing.Enemies), Asleep: thing.Asleep}
+			if g := thing.Gear; g != nil {
+				s.Gear = &GearSetup{g.ID, g.CardsFor(class)}
+			}
+			floor.Legend[letter] = s
 		}
 		s.Floors = append(s.Floors, floor)
 	}

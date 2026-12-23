@@ -100,6 +100,7 @@ const (
 	Step // or attack whoever's in the way
 	BashDoor
 	PickUp
+	Wear // something lying here, instead of what you have
 	PutDown
 	Wait
 	Pray
@@ -113,6 +114,7 @@ type Command struct {
 	Discard []int     // which cards in your hand you give up to clear a card
 	On      Slot      // which gear to apply an item to
 	Item    CardID    // what to drop, pick up, eat, or learn
+	Gear    string    // what to use instead of what you have
 	Replace CardID    // the card a technique takes the place of
 	Way     Way       // what to do with a card that gives you a choice
 	Find    []CardID  // which cards to find with it
@@ -255,7 +257,7 @@ func (f *Fight) Check(c Command) error {
 		return f.canUseAbility()
 	case EndTurn:
 		return nil
-	case Rest, Eat, TakeIdol, NextFight, Step, BashDoor, PickUp, PutDown, Wait, Pray, UseStairs:
+	case Rest, Eat, TakeIdol, NextFight, Learn, Refuse, Step, BashDoor, PickUp, Wear, PutDown, Wait, Pray, UseStairs:
 		return ErrInFight
 	}
 	return fmt.Errorf("unknown command %d", c.Kind)

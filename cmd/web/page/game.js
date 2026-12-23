@@ -298,6 +298,15 @@ function openSearch(card, way, picked = []) {
   if (!$('search').open) $('search').showModal()
 }
 
+function openFound(gear) {
+  const side = (g, title) => el('section', '', el('h2', '', title), el('div', 'cards', ...g.cards.map(c => deckCard({ ...c, cleared: 0 }))))
+  $('found').querySelector('h1').textContent = gear.name
+  $('found').querySelector('.piles').replaceChildren(side(gear, `The ${gear.name}`), ...(gear.instead ? [side(gear.instead, `Your ${gear.instead.name}`)] : []))
+  $('take').textContent = gear.instead ? `Swap your ${gear.instead.name} for it` : 'Take it'
+  $('take').onclick = () => { $('found').close(); send({ wear: gear.id }) }
+  $('found').showModal()
+}
+
 // Choose a technique, then the card it takes the place of.
 function openLearn(picked) {
   const dialog = $('learn'), chosen = game.offer[picked]
@@ -306,7 +315,7 @@ function openLearn(picked) {
     b.type = 'button'
     return b
   }))
-  dialog.querySelector('h2').textContent = chosen ? `What does ${chosen.name} replace on your ${chosen.from}?` : 'Choose one to see what it could replace.'
+  dialog.querySelector('h2').textContent = chosen && !chosen.replaces.length ? `You aren't using anything ${chosen.name} works with.` : chosen ? `What does ${chosen.name} replace on your ${chosen.from}?` : 'Choose one to see what it could replace.'
   dialog.querySelector('.cards.held').replaceChildren(...(chosen?.replaces ?? []).map(c => {
     const b = button(cardClass(c), () => {
       dialog.close()
@@ -350,6 +359,9 @@ function fill(id, rows) {
 
 const choices = () => el('div', 'list', ...learning(), ...game.camp.map(choice))
 
+// Gear isn't taken straight away, because you'd want to see what it does first.
+const finds = () => game.ending ? [] : game.found.map((g, i) => button('main', () => openFound(g), el('span', '', `Look at the ${g.name}`), i ? '' : el('kbd', '', 'W'), el('small', '', g.instead ? `You'd leave your ${g.instead.name} here` : 'You have nothing like it')))
+
 const learning = () => game.offer.length && !game.ending ? [button('main', () => openLearn(), el('span', '', 'Learn a technique'), el('kbd', '', 'T'), el('small', '', 'Choose one of these before your next fight'))] : []
 
 function choice(c) {
@@ -362,7 +374,7 @@ function thing(name, title, note, cls) {
 
 function drawSide(exploring) {
   fill('nearby', exploring ? inSight() : [])
-  fill('here', exploring ? [...learning(), ...game.camp.map(choice)] : [])
+  fill('here', exploring ? [...finds(), ...learning(), ...game.camp.map(choice)] : [])
   if (exploring && !game.ending) {
     const explore = button('', () => travel({ explore: true }, () => false), el('span', '', 'Explore'), el('kbd', '', 'X'), el('small', '', 'Until something happens'))
     listIn('here').prepend(explore)
@@ -499,6 +511,7 @@ function exploreKey(key, code) {
   if (key === 't' && game.offer.length && !game.ending) return openLearn(), true
   if (!game.place) return false
   if (key === 'm') return toggleWhole(), true
+  if (key === 'w' && game.found.length && !game.ending) return openFound(game.found[0]), true
   if (game.ending) return false
   if (key === 'x') return travel({ explore: true }, () => false), true
   if (key === '<' || key === '>') { // walk to them, if you know where they are

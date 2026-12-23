@@ -205,6 +205,32 @@ func TestCampChoicesWork(t *testing.T) {
 	}
 }
 
+// The page shows found gear before you take it, next to what you'd leave.
+func TestLookingAtFoundGear(t *testing.T) {
+	s := &server{dir: t.TempDir()}
+	line := `{"seed":1,"adventurer":"marta","gear":[{"id":"rusty_sword"}],"dungeon":{"floors":[{"map":["<g.."],"legend":{"g":{"gear":{"id":"longsword"}}}}]}}`
+	var run headless.RunSetup
+	if err := json.Unmarshal([]byte(line), &run); err != nil {
+		t.Fatal(err)
+	}
+	session, err := headless.NewSession(s.dir, run)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.session = session
+	if v := s.view(); len(v.Found) != 0 || len(v.Place.Items) != 1 || v.Place.Items[0].Text != "Guarded slash, Slash, Cleave, Thrust" {
+		t.Errorf("before getting there: %+v, %+v", v.Found, v.Place.Items)
+	}
+	for _, c := range []sim.Command{{Kind: sim.Step, Dir: "e"}, {Kind: sim.Wear, Gear: "longsword"}} {
+		if _, err := session.Do(c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if v := s.view(); len(v.Found) != 1 || v.Found[0].Name != "Rusty sword" || v.Found[0].Instead.Name != "Longsword" || len(v.Found[0].Cards) != 4 {
+		t.Errorf("after swapping: %+v", v.Found)
+	}
+}
+
 func TestOtherSitesCantPlay(t *testing.T) {
 	s := &server{dir: t.TempDir()}
 	if err := s.start(1, headless.Choice{Fight: 6, Adventurer: "marta", Weapon: "rusty_sword", Offhand: "shield"}); err != nil {
@@ -334,7 +360,7 @@ func TestExploringOnThePage(t *testing.T) {
 	if take.Key != "g" {
 		t.Errorf("unexpected: %+v", take)
 	}
-	if v = do(`{"take":"seers_gem"}`); v.Place.Map[1] != "#.%<..=     " || v.Place.Items[0].ID != sim.Idol || v.Place.Tiles["%"] == "" {
+	if v = do(`{"take":"seers_gem"}`); v.Place.Map[1] != "#.%<..=     " || v.Place.Items[0].ID != string(sim.Idol) || v.Place.Tiles["%"] == "" {
 		t.Errorf("want to see through the wall: %+v", v.Place)
 	}
 	if v = do(`{"drop":"seers_gem"}`); v.Place.Map[1] != "#.#<..=     " || !v.Baggage[0].Drops {
@@ -472,6 +498,7 @@ func TestEverythingHasAPicture(t *testing.T) {
 			for _, id := range slices.Concat(f.Items, f.Always, f.Locked, f.Hidden) {
 				ids = append(ids, string(id))
 			}
+			ids = append(ids, f.Gear...)
 			for _, id := range slices.Concat(append(f.Enemies, f.Guards)...) {
 				ids = append(ids, string(id))
 			}

@@ -21,7 +21,11 @@ func weakDungeon(n int) RunSetup {
 			}
 		}
 	}
-	return inside(n, k)
+	s := inside(n, k)
+	if n%4 == 3 {
+		s.Attention = 70 // so the Keeper often comes
+	}
+	return s
 }
 
 // drawn is a run on one floor, drawn by hand.
@@ -36,7 +40,7 @@ func inside(n int, k DungeonKind) RunSetup {
 }
 
 // wander mostly explores, but often does something else that's allowed. It heads
-// home after enough turns.
+// home after enough turns, or once it's hunted.
 func wander(r *Run, choose *rand.Rand, longEnough int) Command {
 	legal := r.Legal()
 	c := legal[choose.IntN(len(legal))]
@@ -44,7 +48,7 @@ func wander(r *Run, choose *rand.Rand, longEnough int) Command {
 		return c
 	}
 	d := r.Dungeon
-	home, stairs := d.Turn > longEnough, byte(StairsDown)
+	home, stairs := d.Turn > longEnough || d.Keeper != nil, byte(StairsDown)
 	if home {
 		stairs = StairsUp
 	}
@@ -55,6 +59,9 @@ func wander(r *Run, choose *rand.Rand, longEnough int) Command {
 	}
 	if here := d.Here(); len(here) > 0 && choose.IntN(2) == 0 {
 		return Command{Kind: PickUp, Item: here[0].ID}
+	}
+	if here := d.GearHere(); len(here) > 0 && choose.IntN(3) == 0 {
+		return Command{Kind: Wear, Gear: here[0].ID}
 	}
 	for _, p := range d.Floor().Packs {
 		if p.Seen && p.Mood == Asleep && choose.IntN(4) == 0 {
@@ -115,7 +122,7 @@ func TestRandomExploring(t *testing.T) {
 		}
 	})
 	for _, kind := range []EventKind{FloorEntered, DoorBashed, DoorUnlocked, ItemPickedUp, ItemPutDown, ItemSeen, ItemsHere, PackSeen, PackAlerted,
-		PackLost, CaughtAsleep, Prayed, HuntBegan, KeeperFollowed, Hunted, AuraGained, AuraEnded, Rested, RunEnded, Ambushed} {
+		PackLost, CaughtAsleep, GearWorn, TechniquesOffered, TechniqueLearned, Prayed, HuntBegan, KeeperFollowed, Hunted, AuraGained, AuraEnded, Rested, RunEnded, Ambushed} {
 		if saw[kind].Load() == 0 {
 			t.Errorf("event %d never happened", kind)
 		}
@@ -503,7 +510,7 @@ func TestDrawingMistakes(t *testing.T) {
 		{"floor 1: it needs 1 stairs up and 1 down, not 1 and 0", nil, [][]string{{"<"}, {"<"}}},
 		{`"a" is in the legend, but not on the map`, one, [][]string{{"<"}}},
 		{`"#" can't be in the legend`, map[string]Thing{"#": one["a"]}, [][]string{{"<#"}}},
-		{`"a" should be either items or enemies`, map[string]Thing{"a": {}}, [][]string{{"<a"}}},
+		{`"a" should be either items, gear, or enemies`, map[string]Thing{"a": {}}, [][]string{{"<a"}}},
 		{`"a" has 1 enemies, but is on the map 2 times`, map[string]Thing{"a": {Enemies: []Enemy{{ID: "ogre"}}}}, [][]string{{"<aa"}}},
 	} {
 		k := DungeonKind{}
