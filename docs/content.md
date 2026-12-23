@@ -310,13 +310,13 @@ Questions get asked at any time, even just to draw a card on the page, so they c
 ## Rules for scripts
 
 - **They ask, and Go does it.** Everything a script does goes through `game`, so it makes events, and can be tested and replayed.
-- **They remember nothing.** A script can read a number or some text from outside its function, but can't change it, and can't use a table from outside at all. Otherwise replays would drift, and the bot's imagined fights would affect the real one.
+- **They remember nothing.** A script can read a number or some text from outside its function, but can't change it, and can't use a table from outside at all. Otherwise replays would drift, and working out what a card would do could change the real fight.
 - **They can't reach anything else:** no files, clock, random numbers, or `pairs`, which has no promised order. If a card needs luck, `game` will offer it from the fight's seed.
 - **They have to end.** A script that runs for more than 100,000 instructions is stopped, and named in the error. It counts instructions instead of time, so it's the same on every computer.
 - **Mistakes stop the game from starting.** An unknown field, a missing name, or gear that lists a card that doesn't exist is an error that says where to look, such as `weapons.lua:7: card "slash": damge isn't something this can have`. A script that goes wrong while you play also stops the game, so **play each new script in a headless fight**.
 
 ## Left for later
 
-- **The run of eight fights, starting packs, and who ambushes you** are still in Go, in `encounters.go`, `items.go`, and `run.go`. Moving them has to leave the game playing exactly the same: compare the bot's report and every scenario before and after.
+- **The run of eight fights, starting packs, and who ambushes you** are still in Go, in `encounters.go`, `items.go`, and `run.go`. Moving them has to leave the game playing exactly the same: run every scenario before and after, recorded runs included.
 - **[Idea]** Reload the files while the game is running, so you can change a card and see it straight away.
 - **[Idea]** Players' own content. It would need stronger limits, such as on how much memory a script can use.

@@ -34,7 +34,7 @@ The simulation finishes a turn instantly, and the client takes as long as it lik
 - Play out whole fights automatically in tests.
 - Replay a bug exactly, from a file.
 - Play it yourself in the terminal, exploring included: `mise run play`.
-- Let a simple bot play thousands of runs, to find cards that are too strong or too weak. The prototype has one: `mise run bot`.
+- Play the same whole runs again after every change, to catch rules that stop working together.
 
 This only works if the simulation always gives the same result for the same seed and commands. All randomness has to come from that seed, and nothing in the rules can depend on real time. Attention is safe, because it only changes when you do something.
 
@@ -128,6 +128,15 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
 
 New commands and new things to check are added here as each system is built.
 
+#### Recorded runs
+
+`scenarios/whole-run-*.jsonl` are whole runs, from the first card to how they ended. A small scenario checks one rule, and these check that hundreds of them still work together.
+
+- **They break whenever a rule or number they use changes,** because everything after that goes differently. That's what they're for. If you didn't mean to change anything, it's a bug.
+- **If you did mean to, replace it.** Play another run that ends the same way, copy its recording from `runs/`, and add a `note`. Don't try to repair the old one.
+- **Keep only a few.** Every one has to be replaced after a big change, so use small scenarios for anything a small one can show.
+- **They don't measure balance.** Each is only one way of playing. For that, play the game.
+
 ### Saving
 
 [Progression](progression.md#saving-direction) says when the game saves. This is how:
@@ -147,7 +156,7 @@ Cards, items, abilities, and enemies are Lua files, run inside the Go program wi
 
 ## Tools [Decided]
 
-The project uses **mise** to pin the Go version and run everyday tasks, such as playing, testing, and running the bot. If we ever need JavaScript tooling, use **Bun** instead of Node.js. The prototype's web page is plain HTML and JavaScript, so it needs neither. The setup is in `mise.toml`.
+The project uses **mise** to pin the Go version and run everyday tasks, such as playing and testing. If we ever need JavaScript tooling, use **Bun** instead of Node.js. The prototype's web page is plain HTML and JavaScript, so it needs neither. The setup is in `mise.toml`.
 
 ## Tech stack options [Open]
 

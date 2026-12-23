@@ -6,16 +6,6 @@ import (
 	"slices"
 )
 
-// Imagine copies a fight for planning ahead. Everything you couldn't know is
-// dealt again, so what you learn from trying a move is only ever a guess.
-func (f *Fight) Imagine(seed uint64) *Fight {
-	c := f.Copy(seed)
-	c.shuffle(c.Draw)
-	// You can see what you're choosing from, and you've seen what you turned down.
-	c.shuffle(c.Bag[c.OnShow:max(c.OnShow, len(c.Bag)-c.Passed)])
-	return c
-}
-
 // Copy is an exact copy, except for what future shuffles will do.
 func (f *Fight) Copy(seed uint64) *Fight {
 	c, you := *f, *f.Person // your gear is shared, because nothing changes it during a fight

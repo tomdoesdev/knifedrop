@@ -13,10 +13,6 @@ run = "go run ./cmd/play"
 description = "Run fights from JSON Lines files, or everything in scenarios/"
 run = "go run ./cmd/headless"
 
-[tasks.bot]
-description = "Let the bot play many runs and print a report"
-run = "go run ./cmd/bot"
-
 [tasks.test]
 description = "Run all the tests"
 run = "go test ./..."

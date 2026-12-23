@@ -51,9 +51,6 @@ func TestRandomFights(t *testing.T) {
 			if a.using.ID != "" || a.bonus != 0 || a.source != (source{}) || a.cause != "" {
 				t.Fatalf("seed %d: %v is still happening: +%d, from %+v, %q", seed, a.using, a.bonus, a.source, a.cause)
 			}
-			if a.Passed < 0 || a.Passed > len(a.Bag) {
-				t.Fatalf("seed %d: turned down %d of the %d items in the bag", seed, a.Passed, len(a.Bag))
-			}
 			// Every enemy stands on the grid, on a square of its own.
 			taken := map[Square]bool{}
 			for _, e := range a.Enemies {

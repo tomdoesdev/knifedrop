@@ -154,7 +154,7 @@ Overexerting puts a **Strain** in your deck. It's a [negative card](gear-and-dec
 **Considered and left out**
 
 - **A hidden roll after the fight** for whether overexerting cost you anything. You couldn't act on it, and four pushes in a row could cost nothing.
-- **Enemies hitting harder** after you overexert. With Strain as well, it was too much: a bot's wins over ten fights fell from 81% to 61%.
+- **Enemies hitting harder** after you overexert. With Strain as well, it was too much.
 - **No Strain if the card kills something.** Being tired almost stopped mattering, because that's when people push.
 - **Fatigue,** a separate count that Strain turned into after a fight, and that filled part of your bar at the start of the next one. It was one more thing to keep track of, and the card does the job by itself.
 
@@ -225,10 +225,10 @@ Some items lower your exertion, or hold it down for a while. This gives you a st
 
 ## Open questions [Open]
 
-1. **Does overexerting happen too often?** It's meant for one huge turn, not as a routine. *In the prototype, a bot that never does it wins no runs, and one that does it at every chance wins 1%. Playing normally wins 45%, but overexerts about twice a fight. Watch how often real players do it.*
-2. **Will people drag out a fight to clear their Strain?** *A bot hardly did, because enemies keep hitting you while you wait. Watch for it with real players.*
+1. **Does overexerting happen too often?** It's meant for one huge turn, not as a routine. *Watch how often real players do it.*
+2. **Will people drag out a fight to clear their Strain?** *Enemies keep hitting you while you wait, which should put them off. Watch for it with real players.*
 3. **How much Strain should turn into Exhaustion?** *The prototype uses 5. A lower number makes Exhaustion a normal part of a run, and a higher one makes it a punishment for carelessness.*
-4. **How much attention should a rest cost?** *The prototype uses 3. At 1, Exhaustion hardly ever happens. At 5, resting off every Strain brings the Keeper in more than half of runs. That's from an older test, with ten easier fights.*
+4. **How much attention should a rest cost?** *The prototype uses 3. Too low and Exhaustion would hardly ever happen, and too high and resting would bring the Keeper too often.*
 5. **Can enemies affect your exertion?** For example, by making your next card more tiring.
 6. **What are the other combat numbers?** How much health do you have, and how much do hits and blocks do?
 7. **How wide is the enemy grid, and how many enemies are in a normal fight?** *Suggestion: three squares across, with two to five enemies.*

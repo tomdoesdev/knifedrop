@@ -30,7 +30,6 @@ The project uses **mise** for its tools and tasks. They're in `mise.toml`, and `
 | `player/` | What the player can see, remember, and do. Every client starts from it |
 | `cmd/play/` | The whole game in the terminal (`mise run play`) |
 | `cmd/web/` | A simple web page for playing with the mouse |
-| `bot/`, `cmd/bot/` | Plays many runs and prints a report |
 
 The only dependency is gopher-lua, which runs the [content](content.md).
 
@@ -53,7 +52,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | Exploring: walking, seeing, doors, stairs, and picking things up | `dungeon.go`, and `tiles.go` for the map itself |
 | Enemies on the map, and the Keeper | `packs.go` |
 | How floors are drawn from a seed | `dig.go` |
-| What you could do now, and copies of a fight for the bot to try things on | `legal.go`, `imagine.go` |
+| What you could do now, and what a card would do before you play it | `legal.go`, `forecast.go` |
 | What the player reads | `wording.go`, and the names and text in `content/` |
 | How the Lua files are read | `content.go`, then `content_cards.go`, `content_auras.go`, `content_people.go`, and `content_dungeons.go` |
 | What a script can see and do | `scripts_game.go`, and `scripts.go` for how they run |
@@ -301,56 +300,7 @@ Three floors, drawn from the seed, so every run is a new place. It's what you ge
 - **He follows you by the stairs,** as far behind as he was.
 - **If he reaches you, the run is over.** You can't fight him yet.
 
-**Not built:** using items while you explore, such as drinking a draught at a suspicious wall. The bot can't explore yet either, so **nothing here has been balanced.**
-
-## Are these numbers sensible?
-
-`mise run bot` plays every build with the same 60 seeds, in seven styles, and prints a report. This is how often it cleared all eight fights, give or take 13% for each build:
-
-| Build | Normal | Never rummages | Never overexerts | Often overexerts | Takes the idol | No techniques | Random techniques |
-|---|---|---|---|---|---|---|---|
-| Marta, rusty sword, shield | 43% | 8% | 0% | 2% | 37% | 20% | 35% |
-| Marta, rusty sword, torch | 15% | 2% | 0% | 0% | 25% | 12% | 27% |
-| Marta, hammer, shield | 60% | 33% | 0% | 0% | 72% | 45% | 65% |
-| Marta, hammer, torch | 55% | 7% | 0% | 3% | 60% | 35% | 42% |
-| Pip, rusty sword, shield | 27% | 0% | 0% | 0% | 20% | 5% | 10% |
-| Pip, rusty sword, torch | 22% | 0% | 0% | 0% | 23% | 0% | 3% |
-| Pip, hammer, shield | 68% | 13% | 0% | 2% | 55% | 25% | 42% |
-| Pip, hammer, torch | 70% | 3% | 0% | 0% | 42% | 2% | 30% |
-| **All** | **45%** | **8%** | **0%** | **1%** | **42%** | **18%** | **32%** |
-
-`mise run bot -- -techniques` compares the techniques. Each is learned before the run, with no others, so luck with the offers can't matter. Give or take 9%:
-
-| Gear | Nothing learned | With one technique |
-|---|---|---|
-| Marta, rusty sword | 16% | Riposte 8%, Judgement 33%, Hold the line 15% |
-| Marta, hammer | 40% | Quake 61%, Sunder 42%, Counterweight 63% |
-| Marta, shield | 32% | Wall 38%, Shove 46%, Rally 33% |
-| Marta, torch | 23% | Ward light 20%, Dazzle 48%, Purge 33% |
-| Pip, rusty sword | 2% | Blood price 8%, Wither 2%, Siphon 15% |
-| Pip, hammer | 13% | Grave blow 34%, Blood smash 23%, Marrow 46% |
-| Pip, shield | 15% | Pact 16%, Life tap 14%, Dark shell 16% |
-| Pip, torch | 1% | Immolate 9%, Soul fire 9%, Ember drain 12% |
-
-**What it suggests**
-
-- **Techniques matter, and so does which you pick.** Choosing well wins 45% of runs, choosing at random 32%, and refusing them all 18%.
-- **Seven techniques clearly help:** Quake, Counterweight, Judgement, Dazzle, and Shove for Marta, and Marrow and Grave blow for Pip. Marrow helps most, taking the hammer from 13% to 46%.
-- **Some don't seem to help at all.** None of Pip's shield techniques make a difference, and nor do Wither, Sunder, or Ward light. Riposte may even be worse than nothing. The rest are too close to call.
-- **When you overexert is nearly everything.** Never doing it wins no runs, and nor does doing it at every chance.
-- **You need to rummage.** Never doing it wins 8%, against 45%. The bot rummages on 38% of its turns, and takes about one item a fight.
-- **What you find being an extra card is what made it work.** When it went on top of the draw pile, and took the place of a gear card, the bot won 21%.
-- **Being choosy pays off.** In a test of 960 runs each, give or take 3%, a bot that turned down 39% of its Rummages won 44%, and one that turned down 17% won 37%.
-- **Working through the pack makes Rummage reliable, not stronger.** Shuffling after every Rummage instead, the choosy bot also won 44%. But it had to turn down 49% of them, and rummaged on 43% of its turns.
-- **The idol isn't a burden yet.** Carrying it from fight two wins about as often as leaving it. Greed is meant to have a price, so this needs another look.
-- **The last two fights do most of the killing.** The first four hardly ever do. They're there to wear you down.
-- **The hammer is far stronger than the rusty sword,** for both of them. The rusty sword is meant to be bad, but perhaps not that bad. Marta and Pip are now about even.
-- **How often you rest matters on a longer run.** In an older test of ten easier fights, give or take 3%, resting whenever it had 2 Strain won 89% of runs. Resting off every one won 84%, because the noise caught it in 7% of them. At 4 attention a rest instead of 3, that fell to 62%.
-- **Well Rested is worth having.** In the same test, rations that did nothing but let you rest won 81%, and ones that gave 2 cards won 89%. Giving 3 or 5 won no more than 2.
-
-**How far to trust it:** the bot adds up damage perfectly and never gets bored or greedy, so people will win less often. Trust the gaps between builds more than the win rates. It plans one turn at a time, so it's poor at saving things for later. It rates a Rummage by how much the item would help at the start of the next turn, plus a fixed amount for looking further if there's more to see. And it can't tell us what's fun.
-
-**Testing a change:** run it, change a number, run it again, and compare. Builds the change doesn't touch should stay exactly the same.
+**Not built:** using items while you explore, such as drinking a draught at a suspicious wall. **Nothing here has been balanced either.**
 
 ## The page
 
@@ -378,9 +328,11 @@ Always show the full cost, including reach, before a card is played.
 
 Test the rules that are easy to get subtly wrong. Don't test every card. Write them as files in `scenarios/` where you can, and in Go only for things a single fight can't show, such as cards never vanishing over hundreds of random fights. **Search `scenarios/` for a rule's name before adding one,** because it may already be there.
 
+**A few whole runs are recorded too,** as `scenarios/whole-run-*.jsonl`. They check that all the rules still work together, but say nothing about balance. [Tech](tech.md#recorded-runs) says what to do when one breaks.
+
 ## What to find out
 
-Write down answers after each session. These matter more than the win rate.
+**Playing is how we judge balance.** Write down answers after each session.
 
 1. Did exertion make you stop and think, or did you just play everything? Did you ever hold back to catch your breath?
 2. Did you ever overexert on purpose? Was it worth it?
@@ -392,8 +344,6 @@ Write down answers after each session. These matter more than the win rate.
 8. Did you take the idol? Did you regret it? And did you ever leave a better weapon behind, because of what you'd taught yours?
 9. In the dungeon, did you ever sneak past someone, or creep up on them? Or did you fight everything?
 10. Did the Keeper scare you, and did you get away?
-
-**The bot's report** should cover: runs cleared, rounds per fight, attention at the end, items taken per fight, times overexerted, and how each quick action was spent.
 
 **What would make us rethink the design**
 

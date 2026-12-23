@@ -132,7 +132,7 @@ func (f *Fight) take(c Command) {
 	if noise > 0 {
 		f.makeNoise(noise)
 	}
-	f.OnShow, f.Passed = 0, 0
+	f.OnShow = 0
 	f.shuffle(f.Bag)
 }
 
@@ -140,7 +140,6 @@ func (f *Fight) take(c Command) {
 // everything. After the last one, it's back to the first.
 func (f *Fight) takeNothing() {
 	f.Bag = slices.Concat(f.Bag[f.OnShow:], f.Bag[:f.OnShow])
-	f.Passed = min(f.Passed+f.OnShow, len(f.Bag))
 	f.OnShow = 0
 }
 
@@ -171,9 +170,6 @@ func (f *Fight) drop(c Command) {
 	f.QuickUsed = true
 	for _, pile := range f.carried() {
 		if i := indexOf(*pile, c.Item); i >= 0 {
-			if pile == &f.Bag && i >= len(f.Bag)-f.Passed {
-				f.Passed--
-			}
 			card := takeOut(pile, i)
 			f.Dropped = append(f.Dropped, card)
 			f.emit(cardEvent(ItemDropped, card))

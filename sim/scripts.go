@@ -131,7 +131,7 @@ func view[T any](L *lua.LState, name string, fields map[string]func(T) lua.LValu
 
 // remembersNothing refuses a script that could behave differently the second
 // time. Each interpreter has its own variables, so replays would drift apart,
-// and the bot's imagined fights would change the real one.
+// and working out what a card would do could change the real fight.
 func remembersNothing(fn *lua.LFunction, seen map[*lua.LFunction]bool) error {
 	if seen[fn] || fn.IsG {
 		return nil

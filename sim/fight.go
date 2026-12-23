@@ -52,7 +52,6 @@ type Fight struct {
 
 	Bag     []Card          // the items you could find by rummaging, with the next one first
 	OnShow  int             // how many of them you're choosing from now, from the front
-	Passed  int             // how many, from the back, you've turned down since it was last shuffled
 	Dropped []Card          // yours again if you win
 	Applied map[Slot]CardID // items applied to your gear
 	onBelt  []Card          // what was on your belt as the fight began
