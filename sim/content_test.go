@@ -20,17 +20,19 @@ func TestContentMistakes(t *testing.T) {
 	who := func(fields string) string {
 		return `item { id = "p", name = "P", heal = 1 } class { id = "c", name = "C", text = "?" } adventurer { id = "x", name = "X", class = "c", recovery = 1, passive = "?", ` + fields + ` }`
 	}
-	const sword = `card { id = "x", name = "X", cost = 1, damage = 1 } card { id = "y", name = "Y", cost = 1, damage = 1 }
+	const sword = `card { id = "x", name = "X", cost = 1, damage = 1 } card { id = "y", name = "Y", cost = 1, damage = 1 } card { id = "w", name = "W", cost = 1, damage = 1 }
 		gear { id = "g", name = "G", slot = "weapon", type = "sword", signature = "x", makes_way = "x", cards = { "x" } } `
 	class := func(skills string) string {
 		return sword + `class { id = "c", name = "C", text = "?", skills = { ` + skills + ` } }`
 	}
 	for _, test := range []struct{ name, text, want string }{
 		{"a class that can't use a sword", sword + `class { id = "c", name = "C", text = "?" }`, `class "c": needs a skill for "sword"`},
-		{"a class with two ways to use a sword", class(`{ type = "sword", card = "y", techniques = { "x" } }, { type = "sword", card = "x", techniques = { "x" } }`), "two skills"},
-		{"a class with a missing card", class(`{ type = "sword", card = "z", techniques = { "x" } }`), `no card called "z"`},
+		{"a class with two ways to use a sword", class(`{ type = "sword", card = "y", techniques = { "w" } }, { type = "sword", card = "w", techniques = { "w" } }`), "two skills"},
+		{"a class with a missing card", class(`{ type = "sword", card = "z", techniques = { "w" } }`), `no card called "z"`},
 		{"a class with a missing technique", class(`{ type = "sword", card = "y", techniques = { "z" } }`), `no card called "z"`},
-		{"a class with an unknown type", class(`{ type = "spoon", card = "y", techniques = { "x" } }`), `no gear of the type "spoon"`},
+		{"a technique that's on gear", class(`{ type = "sword", card = "y", techniques = { "x" } }`), `"x" belongs to something else`},
+		{"a technique that's also the class card", class(`{ type = "sword", card = "y", techniques = { "y" } }`), `"y" belongs to something else`},
+		{"a class with an unknown type", class(`{ type = "spoon", card = "y", techniques = { "w" } }`), `no gear of the type "spoon"`},
 		{"one type in two slots", sword + `gear { id = "h", name = "H", slot = "charm", type = "sword", signature = "y", makes_way = "y", cards = { "y" } }`, "goes in the weapon slot"},
 		{"a signature it doesn't have", `gear { id = "g", name = "G", slot = "weapon", type = "sword", signature = "z", makes_way = "x", cards = { "x" } }`, `"z" isn't one of its cards`},
 		{"a signature without a type", `gear { id = "g", name = "G", slot = "weapon", signature = "x", cards = { "x" } }`, "need a type"},

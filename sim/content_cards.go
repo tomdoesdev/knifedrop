@@ -195,14 +195,15 @@ func (in *interpreter) checkGear() (string, error) {
 			if slices.ContainsFunc(c.skills[:i], func(o skill) bool { return o.gear == s.gear }) {
 				return what, fmt.Errorf("there are two skills for %q", s.gear)
 			}
-			for _, id := range append(slices.Clone(s.techniques), s.card) {
+			for i, id := range append([]CardID{s.card}, s.techniques...) {
 				if err := fit(id, slot); err != nil {
 					return what, err
 				}
-			}
-			for _, id := range s.techniques {
 				card := in.cards[id]
-				card.Technique = true
+				if card.Class != "" || slices.ContainsFunc(in.gear, func(g GearKind) bool { return slices.Contains(g.Cards, id) }) {
+					return what, fmt.Errorf("%q belongs to something else already", id)
+				}
+				card.Class, card.Technique = c.ID, i > 0
 				in.cards[id] = card
 			}
 		}

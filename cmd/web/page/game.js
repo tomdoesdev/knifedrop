@@ -106,7 +106,7 @@ function draw() {
   $('continue').hidden = !game.canContinue
   drawTop()
   if (exploring) showMap(game.place, game.adventurer.ID)
-  else if (game.between) $('camp').replaceChildren(el('h1', '', `Fight ${game.fight} of ${game.fightCount} is won`), choices(game.camp))
+  else if (game.between) $('camp').replaceChildren(el('h1', '', `Fight ${game.fight} of ${game.fightCount} is won`), choices())
   else drawFight()
   drawSide(exploring)
   drawMessage()
@@ -241,7 +241,7 @@ function drawExertion(card) {
     game.sheds >= 0 && !cost ? el('span', 'good', `and clears a ${game.hand[game.sheds].name}`) : '')
 }
 
-const cardClass = card => 'card' + (card.item ? ' item' : '') + (card.negative ? ' negative' : '')
+const cardClass = card => 'card' + (card.class ? ' own' : '') + (card.item ? ' item' : '') + (card.negative ? ' negative' : '')
 const face = card => [
   el('span', 'top', el('span', '', card.name), el('span', 'cost', card.negative ? '' : card.item ? 'quick' : String(card.cost))),
   el('span', '', card.text),
@@ -298,9 +298,30 @@ function openSearch(card, way, picked = []) {
   if (!$('search').open) $('search').showModal()
 }
 
+// Choose a technique, then the card it takes the place of.
+function openLearn(picked) {
+  const dialog = $('learn'), chosen = game.offer[picked]
+  dialog.querySelector('.cards.offered').replaceChildren(...game.offer.map((c, i) => {
+    const b = button(cardClass(c) + (i === picked ? ' picked' : ''), () => openLearn(i), ...face(c), el('span', 'foot', el('span', 'dim', c.from)))
+    b.type = 'button'
+    return b
+  }))
+  dialog.querySelector('h2').textContent = chosen ? `What does ${chosen.name} replace on your ${chosen.from}?` : 'Choose one to see what it could replace.'
+  dialog.querySelector('.cards.held').replaceChildren(...(chosen?.replaces ?? []).map(c => {
+    const b = button(cardClass(c), () => {
+      dialog.close()
+      send({ learn: chosen.id, replace: c.id })
+    }, ...face(c), el('span', 'foot', el('span', c.why ? 'bad' : 'dim', c.why || c.class)))
+    b.type = 'button'
+    b.disabled = !!c.why
+    return b
+  }))
+  if (!dialog.open) dialog.showModal()
+}
+
 function deckCard(card) {
   const left = card.count - card.cleared
-  const foot = el('span', 'foot', el('span', 'dim', card.cleared ? `${left ? `${card.cleared} ` : ''}${card.lasts ? 'gone for good' : 'cleared for this fight'}` : ''), el('span', 'count', `×${card.count}`))
+  const foot = el('span', 'foot', el('span', 'dim', card.cleared ? `${left ? `${card.cleared} ` : ''}${card.lasts ? 'gone for good' : 'cleared for this fight'}` : card.class), el('span', 'count', `×${card.count}`))
   return el('div', cardClass(card) + (left ? '' : ' gone'), ...face(card), foot)
 }
 
@@ -327,7 +348,9 @@ function fill(id, rows) {
   listIn(id).replaceChildren(...rows)
 }
 
-const choices = camp => el('div', 'list', ...camp.map(choice))
+const choices = () => el('div', 'list', ...learning(), ...game.camp.map(choice))
+
+const learning = () => game.offer.length && !game.ending ? [button('main', () => openLearn(), el('span', '', 'Learn a technique'), el('kbd', '', 'T'), el('small', '', 'Choose one of these before your next fight'))] : []
 
 function choice(c) {
   return button('', () => { going++; send(c.line) }, el('span', '', c.name), c.key ? el('kbd', '', c.key.toUpperCase()) : '', el('small', '', c.note))
@@ -339,7 +362,7 @@ function thing(name, title, note, cls) {
 
 function drawSide(exploring) {
   fill('nearby', exploring ? inSight() : [])
-  fill('here', exploring ? game.camp.map(choice) : [])
+  fill('here', exploring ? [...learning(), ...game.camp.map(choice)] : [])
   if (exploring && !game.ending) {
     const explore = button('', () => travel({ explore: true }, () => false), el('span', '', 'Explore'), el('kbd', '', 'X'), el('small', '', 'Until something happens'))
     listIn('here').prepend(explore)
@@ -473,6 +496,7 @@ function exploreKey(key, code) {
   // Bashing shares a key with walking south-west, so it wins when there's something to bash.
   const c = game.camp.find(c => c.key === key || code === 'Numpad5' && c.key === '.')
   if (c) return send(c.line), true
+  if (key === 't' && game.offer.length && !game.ending) return openLearn(), true
   if (!game.place) return false
   if (key === 'm') return toggleWhole(), true
   if (game.ending) return false
@@ -550,6 +574,7 @@ $('battle').style.setProperty('--floor', `url(${sprite('ground').toDataURL()})`)
 $('new').onclick = openStart
 $('help').onclick = () => $('helping').showModal()
 $('viewdeck').onclick = openDeck
+$('refuse').onclick = () => { $('learn').close(); send({ refuse: true }) }
 $('continue').onclick = () => ask('POST', '/fight', { continue: true })
 $('end').onclick = () => send({ end: true })
 $('ability').onclick = () => send({ ability: true })

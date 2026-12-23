@@ -68,6 +68,8 @@ type view struct {
 	Nimble      bool           `json:"nimble"`      // the next item you take is silent
 	CanContinue bool           `json:"canContinue"` // there's a saved run to go back to
 
+	Offer []offerView `json:"offer"` // techniques you could learn
+
 	Choice headless.Choice `json:"choice"` // what this run was started with
 	options
 }
@@ -115,6 +117,7 @@ type cardView struct {
 	Name       string       `json:"name"`
 	Text       string       `json:"text"`
 	Cost       int          `json:"cost"`
+	Class      string       `json:"class"`   // whose it is, and if they learned it
 	NextBar    int          `json:"nextBar"` // if you played this and then stopped
 	Negative   bool         `json:"negative"`
 	Clears     bool         `json:"clears"` // by discarding others
@@ -144,10 +147,22 @@ type deckView struct {
 	Cost     int        `json:"cost"`
 	Negative bool       `json:"negative"`
 	Item     bool       `json:"item"`
+	Class    string     `json:"class"` // whose it is, and if they learned it
 	Lasts    bool       `json:"lasts"` // from fight to fight, so clearing it is for good
 	From     string     `json:"from"`
 	Count    int        `json:"count"`
 	Cleared  int        `json:"cleared"`
+}
+
+// offerView is a technique you could learn, and what it could replace.
+type offerView struct {
+	deckView
+	Replaces []replaceView `json:"replaces"`
+}
+
+type replaceView struct {
+	deckView
+	Why string `json:"why"` // it can't be, or nothing if it can
 }
 
 type itemView struct {
@@ -189,6 +204,23 @@ func (s *server) view() view {
 		CanRummage: f.Check(sim.Command{Kind: sim.Rummage}) == nil, RummageNoise: f.RummageNoise(),
 		Enemies: []enemyView{}, Hand: []cardView{}, Belt: []cardView{}, Applied: map[sim.Slot]string{},
 	}
+	v.Offer = list(r.Offer, func(id sim.CardID) offerView {
+		g := r.GearFor(id)
+		if g == nil {
+			return offerView{deckView: viewDeck(sim.DeckEntry{Card: id, From: "Something you left behind"}), Replaces: []replaceView{}}
+		}
+		kind, _ := sim.FindGear(g.ID)
+		return offerView{
+			deckView: viewDeck(sim.DeckEntry{Card: id, From: kind.Name}),
+			Replaces: list(g.Cards, func(held sim.Card) replaceView {
+				shown := replaceView{deckView: viewDeck(sim.DeckEntry{Card: held.ID, From: kind.Name, Count: 1})}
+				if err := r.Check(sim.Command{Kind: sim.Learn, Item: id, Replace: held.ID}); err != nil {
+					shown.Why = err.Error()
+				}
+				return shown
+			}),
+		}
+	})
 	if r.FightsLeft() {
 		v.Ambush = r.NextAmbush()
 	}
@@ -292,8 +324,8 @@ func (s *server) camp() []campChoice {
 	for _, c := range r.Legal() {
 		choice := campChoice{Line: headless.Record(r.Fight, c), Key: choiceKeys[c.Kind]}
 		switch c.Kind {
-		case sim.Step, sim.PutDown:
-			continue // those are on the map, and next to what you're carrying
+		case sim.Step, sim.PutDown, sim.Learn, sim.Refuse:
+			continue // those are on the map, next to what you're carrying, and in a window of their own
 		case sim.BashDoor, sim.PickUp, sim.Pray, sim.Wait, sim.UseStairs:
 			choice.Name, choice.Note = exploreChoice(r, c)
 			if c.Kind == sim.PickUp && taking {
@@ -323,6 +355,9 @@ func (s *server) camp() []campChoice {
 			choice.Note = fmt.Sprintf("Adds %d attention", sim.FightNoise)
 			if r.IdolHere {
 				choice.Note += ". The idol stays here"
+			}
+			if len(r.Offer) > 0 {
+				choice.Note += ". You'd lose the chance to learn something"
 			}
 		}
 		choices = append(choices, choice)
@@ -370,7 +405,7 @@ func ending(r *sim.Run) string {
 func (s *server) card(held sim.Card, use sim.Command) cardView {
 	f, card := s.session.Run.Fight, held.Kind()
 	c := cardView{
-		ID: held.ID, Name: card.Name, Text: card.Text, Cost: card.Cost, NextBar: f.NextBarAfter(held, sim.Square{}),
+		ID: held.ID, Name: card.Name, Text: card.Text, Cost: card.Cost, Class: classOf(card), NextBar: f.NextBarAfter(held, sim.Square{}),
 		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Targeted: card.Targeted, Item: card.Item(),
 		Overexerts: card.Play != nil && f.WouldOverexert(held, sim.Square{}),
 		Bonus:      f.AttackBonus(held),
@@ -418,12 +453,21 @@ func auraViews(auras []sim.AuraOn) []auraView {
 	})
 }
 
+// classOf is whose card it is, if only one class uses it.
+func classOf(card sim.CardKind) string {
+	name := card.Class.Kind().Name
+	if card.Technique {
+		name += " technique"
+	}
+	return name
+}
+
 func viewDeck(e sim.DeckEntry) deckView {
 	card, from := e.Card.Kind(), e.From
 	if from == "" {
 		from = "Added this fight"
 	}
-	return deckView{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Text, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
+	return deckView{ID: e.Card, Class: classOf(card), Lasts: card.Lasts, Name: card.Name, Text: card.Text, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
 		From: from, Count: e.Count, Cleared: e.Cleared}
 }
 

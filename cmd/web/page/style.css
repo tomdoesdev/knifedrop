@@ -108,6 +108,7 @@ button.square:disabled { opacity: 1; }
 .card .cost { color: var(--gold); }
 .card .foot { margin-top: auto; font-size: 11px; display: flex; justify-content: space-between; align-items: end; }
 .card.item { border-color: #35626b; } .card.item .cost { color: var(--blue); }
+.card.own { border-color: #6a4d8a; } .card.own .top { color: #d3b3ee; }
 .card.negative { border-color: #7a3b2b; } .card.negative .top { color: var(--red); }
 .card.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
 .card.giving { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
@@ -121,6 +122,8 @@ dialog::backdrop { background: #071314b0; }
 .piles { display: flex; flex-wrap: wrap; gap: 14px 24px; }
 .cards { display: flex; flex-wrap: wrap; gap: 8px; }
 .cards .card { flex: none; width: 132px; min-height: 84px; background: var(--raised); border: 1px solid var(--line); translate: none; }
+.cards .card.own { border-color: #6a4d8a; } .cards .card:disabled { opacity: .55; }
+#learn h2 { margin: 16px 0 8px; } .cards .card .bad { font-size: 11px; }
 .cards .card.negative { border-color: #7a3b2b; } .cards .card.item { border-color: #35626b; } .cards .card.gone { opacity: .45; }
 .cards .card.picked { border-color: var(--gold); }
 .cards .count { font-size: 14px; color: var(--bright); }

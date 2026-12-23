@@ -87,6 +87,16 @@
     <menu><button class="main">Close</button></menu>
   </form>
 </dialog>
+<dialog id="learn">
+  <form method="dialog">
+    <h1 tabindex="-1" autofocus>Learn a technique</h1>
+    <p>It takes the place of a card on that gear, for good. Gear holds two techniques.</p>
+    <div class="cards offered"></div>
+    <h2></h2>
+    <div class="cards held"></div>
+    <menu><button type="button" id="refuse">Learn nothing</button><button>Decide later</button></menu>
+  </form>
+</dialog>
 <dialog id="search">
   <form method="dialog">
     <h1 tabindex="-1" autofocus></h1>
@@ -105,6 +115,7 @@
         <p>You see as far as your light, or anywhere a brazier shows. Doors and walls block your view.</p>
         <p>Walk into an enemy to fight everyone it's with. If they're asleep, you get a free turn.</p>
         <p><b>Attention is noise.</b> Fighting, bashing doors, and resting all add to it. Every 25 lets enemies notice you from further away, and brings one more to each fight. At 100, the Keeper comes for you, and he can't be fought.</p>
+        <p><b>Your class changes what your gear does.</b> A sword in a warlock's hands isn't a guardian's sword. After every second fight you win, you can learn one of three techniques, in place of a card on your weapon or offhand.</p>
         <table>
           <tr><td><kbd>Arrows</kbd> <kbd>hjkl</kbd> <kbd>yubn</kbd> <kbd>numpad</kbd><td>walk, or attack
           <tr><td>Click<td>travel there
@@ -115,6 +126,7 @@
           <tr><td><kbd>R</kbd> <kbd>F</kbd> <kbd>.</kbd><td>rest, eat, wait
           <tr><td><kbd>M</kbd><td>see the whole floor
           <tr><td><kbd>D</kbd><td>view your deck, in a fight or not
+          <tr><td><kbd>T</kbd><td>learn a technique, when you're offered some
         </table>
       </div>
       <div>

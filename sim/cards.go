@@ -42,7 +42,8 @@ type CardKind struct {
 	Lasts  bool // stays in your deck from fight to fight, until you use it up or clear it
 	Choose Choices
 
-	Technique bool // something you learn, and not what the gear came with
+	Class     ClassID // whose it is, if only one class uses it
+	Technique bool    // something they learn, and not what they start with
 
 	// Only negative cards have these.
 	NoBreath     bool // while you hold it, leaving cards unplayed recovers nothing
