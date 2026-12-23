@@ -6,26 +6,26 @@ import (
 
 func (f *Fight) canPlay(c Command) error {
 	inHand := within(f.Hand, c.Index)
-	if inHand && f.Hand[c.Index].Kind().Item() {
+	switch {
+	case inHand && f.Hand[c.Index].Kind().Item():
 		return f.canUseItem(f.Hand[c.Index], c)
-	}
-	if f.Winded {
+	case f.Winded:
 		return ErrWinded
-	}
-	if !inHand {
+	case !inHand:
 		return ErrNoCard
 	}
-	card := f.Hand[c.Index].Kind()
-	if card.Play == nil {
+	return f.canPlayCard(f.Hand[c.Index].Kind(), c)
+}
+
+func (f *Fight) canPlayCard(card CardKind, c Command) error {
+	switch {
+	case card.Play == nil:
 		return ErrUnplayable
-	}
-	if card.Targeted && !f.canAim(c.Target) {
+	case card.Targeted && !f.canAim(c.Target):
 		return ErrNoTarget
-	}
-	if card.Pay > 0 && f.Health <= card.Pay {
+	case card.Pay > 0 && f.Health <= card.Pay:
 		return ErrTooHurt
-	}
-	if card.Choose != (Choices{}) {
+	case card.Choose != (Choices{}):
 		return f.checkChoice(card, c)
 	}
 	return nil
@@ -51,12 +51,7 @@ func (f *Fight) play(c Command) {
 	if card.Kind().Loud {
 		f.makeNoise(1)
 	}
-	// Discarded last, so a card that draws can't shuffle itself back in.
-	if card.Kind().Lasts { // it's used up
-		f.Graveyard = append(f.Graveyard, card)
-	} else {
-		f.Discard = append(f.Discard, card)
-	}
+	f.putAway(card) // last, so a card that draws can't shuffle itself back in
 
 	f.Exertion += cost
 	if overexerted {
@@ -73,6 +68,15 @@ func (f *Fight) play(c Command) {
 		}
 		f.enemiesAct()
 	}
+}
+
+// putAway is where a card goes once you've played it.
+func (f *Fight) putAway(card Card) {
+	if card.Kind().Lasts { // it's used up
+		f.Graveyard = append(f.Graveyard, card)
+		return
+	}
+	f.Discard = append(f.Discard, card)
 }
 
 // carryOut does what a card or item says.
@@ -120,14 +124,15 @@ func (f *Fight) canClear(c Command) error {
 	if card.clearHeld > 0 {
 		return card.clearCost()
 	}
+	return f.canPayToClear(card, c)
+}
+
+// canPayToClear checks the cards you'd give up.
+func (f *Fight) canPayToClear(card CardKind, c Command) error {
 	attacks := 0
 	for n, i := range c.Discard {
-		if !within(f.Hand, i) {
-			return ErrNoCard
-		}
-		// Otherwise you could clear one negative card by throwing away another.
-		if i == c.Index || slices.Contains(c.Discard[:n], i) || f.Hand[i].Kind().Play == nil {
-			return ErrBadDiscard
+		if err := f.canGiveUp(c, n); err != nil {
+			return err
 		}
 		given := f.Hand[i].Kind()
 		if card.clearAttacks > 0 && !given.attack() {
@@ -135,8 +140,22 @@ func (f *Fight) canClear(c Command) error {
 		}
 		attacks += given.Cost
 	}
-	if attacks < card.clearAttacks || card.clearCards > 0 && len(c.Discard) != card.clearCards {
+	if !card.clearedBy(len(c.Discard), attacks) {
 		return card.clearCost()
+	}
+	return nil
+}
+
+// canGiveUp says why one of the cards a command would discard isn't allowed. It
+// has to be one you could play, or you could clear one negative card by throwing
+// away another.
+func (f *Fight) canGiveUp(c Command, n int) error {
+	i := c.Discard[n]
+	if !within(f.Hand, i) {
+		return ErrNoCard
+	}
+	if i == c.Index || slices.Contains(c.Discard[:n], i) || f.Hand[i].Kind().Play == nil {
+		return ErrBadDiscard
 	}
 	return nil
 }

@@ -13,21 +13,30 @@ import (
 	"knifedrop/sim"
 )
 
+func TestMain(m *testing.M) {
+	if err := sim.Load(os.DirFS("../assets/content")); err != nil {
+		panic(err)
+	}
+	m.Run()
+}
+
 func TestScenarios(t *testing.T) {
 	files, err := filepath.Glob("../scenarios/*.jsonl")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no scenarios found: %v", err)
 	}
 	for _, name := range files {
-		t.Run(filepath.Base(name), func(t *testing.T) {
-			b, err := os.ReadFile(name)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if _, err := Run(name, bytes.NewReader(b)); err != nil {
-				t.Error(err)
-			}
-		})
+		t.Run(filepath.Base(name), func(t *testing.T) { runScenario(t, name) })
+	}
+}
+
+func runScenario(t *testing.T, name string) {
+	b, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Run(name, bytes.NewReader(b)); err != nil {
+		t.Error(err)
 	}
 }
 
@@ -117,57 +126,87 @@ func TestMistakesAreCaught(t *testing.T) {
 func TestRecordedRunsReplayExactly(t *testing.T) {
 	tried := map[sim.CommandKind]int{}
 	for seed := range uint64(60) {
-		n := int(seed)
-		setup, err := Choice{Delve: sim.Delves()[n%len(sim.Delves())].ID, Weapon: sim.Weapons()[n%2].ID, Offhand: sim.Offhands()[n/2%2].ID,
-			Adventurer: sim.Adventurers()[n/4%2].ID}.Setup(seed)
-		if err != nil {
-			t.Fatal(err)
-		}
-		r, _, err := StartRun(setup)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var file bytes.Buffer
-		save := json.NewEncoder(&file)
-		if err := save.Encode(Line{Run: &setup}); err != nil {
-			t.Fatal(err)
-		}
-		choose := rand.New(rand.NewPCG(seed, 1))
-		for turns := 0; r.Outcome == sim.Ongoing && turns < 600; turns++ {
-			legal := r.Legal()
-			c := legal[choose.IntN(len(legal))]
-			if f := r.Fight; !r.Between() && choose.IntN(2) == 0 {
-				if i := slices.IndexFunc(legal, func(c sim.Command) bool {
-					return c.Kind == sim.PlayCard && f.Hand[c.Index].Kind().Targeted
-				}); i >= 0 {
-					c = legal[i] // or nobody would ever win
-				}
-			}
-			if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn || c.Kind == sim.GoDown }); i >= 0 && choose.IntN(4) == 0 {
-				c = legal[i]
-			}
-			tried[c.Kind]++
-			if err := save.Encode(Record(r, c)); err != nil {
-				t.Fatal(err)
-			}
-			if _, err := r.Apply(c); err != nil {
-				t.Fatal(err)
-			}
-		}
-		again, err := Run("recording", &file)
-		if err != nil {
-			t.Fatalf("seed %d: %v", seed, err)
-		}
-		ending := func(r *sim.Run) []any {
-			return []any{r.Outcome, r.Number, r.Fight.Round, r.Health, r.Strains(), r.Threat, r.Delve.Gold}
-		}
-		if got, want := ending(again), ending(r); !slices.Equal(got, want) {
-			t.Fatalf("seed %d: ended with %v, then %v", seed, want, got)
-		}
+		r, file := recordRun(t, seed, tried)
+		checkReplay(t, seed, r, file)
 	}
 	for kind := sim.PlayCard; kind < sim.CommandKinds; kind++ {
 		if tried[kind] == 0 {
 			t.Errorf("command %d never came up, so recording it wasn't tested", kind)
 		}
 	}
+}
+
+func checkReplay(t *testing.T, seed uint64, r *sim.Run, file *bytes.Buffer) {
+	t.Helper()
+	again, err := Run("recording", file)
+	if err != nil {
+		t.Fatalf("seed %d: %v", seed, err)
+	}
+	if got, want := howItWent(again), howItWent(r); !slices.Equal(got, want) {
+		t.Fatalf("seed %d: ended with %v, then %v", seed, want, got)
+	}
+}
+
+func howItWent(r *sim.Run) []any {
+	return []any{r.Outcome, r.Number, r.Fight.Round, r.Health, r.Strains(), r.Threat, r.Delve.Gold}
+}
+
+// anyRun is a different run for every seed.
+func anyRun(t *testing.T, seed uint64) (RunSetup, *sim.Run) {
+	t.Helper()
+	n := int(seed)
+	setup, err := Choice{Delve: sim.Delves()[n%len(sim.Delves())].ID, Weapon: sim.Weapons()[n%2].ID, Offhand: sim.Offhands()[n/2%2].ID,
+		Adventurer: sim.Adventurers()[n/4%2].ID}.Setup(seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, _, err := StartRun(setup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return setup, r
+}
+
+// recordRun plays at random, and counts each kind of command it tried.
+func recordRun(t *testing.T, seed uint64, tried map[sim.CommandKind]int) (*sim.Run, *bytes.Buffer) {
+	t.Helper()
+	setup, r := anyRun(t, seed)
+	var file bytes.Buffer
+	save := json.NewEncoder(&file)
+	if err := save.Encode(Line{Run: &setup}); err != nil {
+		t.Fatal(err)
+	}
+	choose := rand.New(rand.NewPCG(seed, 1))
+	for turns := 0; r.Outcome == sim.Ongoing && turns < 600; turns++ {
+		c := likely(r, choose)
+		tried[c.Kind]++
+		if err := save.Encode(Record(r, c)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := r.Apply(c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return r, &file
+}
+
+func attackIfYouCan(f *sim.Fight, legal []sim.Command, otherwise sim.Command) sim.Command {
+	i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.PlayCard && f.Hand[c.Index].Kind().Targeted })
+	if i < 0 {
+		return otherwise
+	}
+	return legal[i]
+}
+
+// likely is anything you could do, but more often something that gets you further.
+func likely(r *sim.Run, choose *rand.Rand) sim.Command {
+	legal := r.Legal()
+	c := legal[choose.IntN(len(legal))]
+	if !r.Between() && choose.IntN(2) == 0 {
+		c = attackIfYouCan(r.Fight, legal, c) // or nobody would ever win
+	}
+	if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn || c.Kind == sim.GoDown }); i >= 0 && choose.IntN(4) == 0 {
+		c = legal[i]
+	}
+	return c
 }

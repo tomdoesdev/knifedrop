@@ -47,6 +47,17 @@ var plain = map[string]headless.Line{
 	"walk": {Walk: true}, "down": {GoDown: true}, "ability": {Ability: true},
 }
 
+// named are the ones that take a single name, which can be more than one word.
+var named = map[string]func(name string) headless.Line{
+	"take":   func(name string) headless.Line { return headless.Line{Take: sim.CardID(name)} },
+	"drop":   func(name string) headless.Line { return headless.Line{Drop: sim.CardID(name)} },
+	"eat":    func(name string) headless.Line { return headless.Line{Eat: sim.CardID(name)} },
+	"back":   func(name string) headless.Line { return headless.Line{Back: headless.CardRef(name)} },
+	"give":   func(name string) headless.Line { return headless.Line{GiveUp: headless.CardRef(name)} },
+	"buckle": func(name string) headless.Line { return headless.Line{Buckle: headless.CardRef(name)} },
+	"pick":   func(name string) headless.Line { return headless.Line{Pick: headless.CardRef(name)} },
+}
+
 // read turns what you typed into a line.
 func read(text string) (headless.Line, error) {
 	if strings.HasPrefix(strings.TrimSpace(text), "{") {
@@ -58,40 +69,18 @@ func read(text string) (headless.Line, error) {
 	}
 	word, rest := words[0], words[1:]
 	if len(rest) == 0 {
-		if l, ok := plain[word]; ok {
-			return l, nil
-		}
-		return headless.Line{}, fmt.Errorf("%q doesn't mean anything on its own. Try help", word)
+		return readPlain(word)
 	}
-	name := strings.Join(rest, "_") // so "flash powder" works
+	if line, ok := named[word]; ok {
+		return line(strings.Join(rest, "_")), nil // so "flash powder" works
+	}
 	switch word {
-	case "take":
-		return headless.Line{Take: sim.CardID(name)}, nil
-	case "drop":
-		return headless.Line{Drop: sim.CardID(name)}, nil
-	case "eat":
-		return headless.Line{Eat: sim.CardID(name)}, nil
 	case "clear":
 		return headless.Line{Clear: sim.CardID(rest[0]), Discard: cards(rest[1:])}, nil
 	case "learn":
-		if len(rest) != 2 {
-			return headless.Line{}, errors.New("say what to learn, and which card it replaces, such as: learn siphon slash")
-		}
-		return headless.Line{Learn: sim.CardID(rest[0]), Replace: sim.CardID(rest[1])}, nil
-	case "back":
-		return headless.Line{Back: headless.CardRef(name)}, nil
-	case "give":
-		return headless.Line{GiveUp: headless.CardRef(name)}, nil
-	case "buckle":
-		return headless.Line{Buckle: headless.CardRef(name)}, nil
-	case "pick":
-		return headless.Line{Pick: headless.CardRef(name)}, nil
+		return readLearn(rest)
 	case "put":
-		in, err := strconv.Atoi(rest[len(rest)-1])
-		if err != nil || len(rest) != 2 {
-			return headless.Line{}, errors.New("say which card, and where to put it, such as: put rope 3")
-		}
-		return headless.Line{Put: headless.CardRef(rest[0]), In: in}, nil
+		return readPut(rest)
 	case "play":
 		return readUse(headless.Line{Play: sim.CardID(rest[0])}, rest[1:])
 	case "belt":
@@ -100,23 +89,49 @@ func read(text string) (headless.Line, error) {
 	return headless.Line{}, fmt.Errorf("there's no command called %q. Try help", word)
 }
 
+func readPlain(word string) (headless.Line, error) {
+	if l, ok := plain[word]; ok {
+		return l, nil
+	}
+	return headless.Line{}, fmt.Errorf("%q doesn't mean anything on its own. Try help", word)
+}
+
+func readLearn(words []string) (headless.Line, error) {
+	if len(words) != 2 {
+		return headless.Line{}, errors.New("say what to learn, and which card it replaces, such as: learn siphon slash")
+	}
+	return headless.Line{Learn: sim.CardID(words[0]), Replace: sim.CardID(words[1])}, nil
+}
+
+func readPut(words []string) (headless.Line, error) {
+	in, err := strconv.Atoi(words[len(words)-1])
+	if err != nil || len(words) != 2 {
+		return headless.Line{}, errors.New("say which card, and where to put it, such as: put rope 3")
+	}
+	return headless.Line{Put: headless.CardRef(words[0]), In: in}, nil
+}
+
 // readUse reads what comes after the name of a card or belt item.
 func readUse(l headless.Line, words []string) (headless.Line, error) {
-	for len(words) > 0 {
-		switch {
-		case words[0] == "on" && len(words) > 1:
-			l.On, words = sim.Slot(words[1]), words[2:]
-		case words[0] == "choose" && len(words) > 1:
-			l.Choose, l.Find, words = sim.Way(words[1]), cards(words[2:]), nil
-		default:
-			l.At = new(sim.Rank)
-			if err := l.At.UnmarshalText([]byte(words[0])); err != nil {
-				return l, err
-			}
-			words = words[1:]
-		}
+	var err error
+	for len(words) > 0 && err == nil {
+		words, err = readHow(&l, words)
 	}
-	return l, nil
+	return l, err
+}
+
+// readHow reads one thing about how to use it, and returns the words after that.
+func readHow(l *headless.Line, words []string) ([]string, error) {
+	switch {
+	case words[0] == "on" && len(words) > 1:
+		l.On = sim.Slot(words[1])
+		return words[2:], nil
+	case words[0] == "choose" && len(words) > 1:
+		l.Choose, l.Find = sim.Way(words[1]), cards(words[2:])
+		return nil, nil
+	}
+	l.At = new(sim.Rank)
+	return words[1:], l.At.UnmarshalText([]byte(words[0]))
 }
 
 func cards(words []string) []sim.CardID {
@@ -134,33 +149,44 @@ func write(l headless.Line) string {
 			return word
 		}
 	}
-	var words []any
+	words := append(verb(l), details(l)...)
+	return strings.TrimSuffix(fmt.Sprintln(words...), "\n")
+}
+
+// verb is what to do, and what with.
+func verb(l headless.Line) []any {
 	switch {
 	case l.Take != "":
-		words = []any{"take", l.Take}
+		return []any{"take", l.Take}
 	case l.Drop != "":
-		words = []any{"drop", l.Drop}
+		return []any{"drop", l.Drop}
 	case l.Eat != "":
-		words = []any{"eat", l.Eat}
+		return []any{"eat", l.Eat}
 	case l.Learn != "":
-		words = []any{"learn", l.Learn, l.Replace}
+		return []any{"learn", l.Learn, l.Replace}
 	case l.Clear != "":
-		words = []any{"clear", l.Clear}
+		return []any{"clear", l.Clear}
 	case l.Put != "":
-		words = []any{"put", l.Put, l.In}
+		return []any{"put", l.Put, l.In}
 	case l.Back != "":
-		words = []any{"back", l.Back}
+		return []any{"back", l.Back}
 	case l.GiveUp != "":
-		words = []any{"give", l.GiveUp}
+		return []any{"give", l.GiveUp}
 	case l.Buckle != "":
-		words = []any{"buckle", l.Buckle}
+		return []any{"buckle", l.Buckle}
 	case l.Pick != "":
-		words = []any{"pick", l.Pick}
+		return []any{"pick", l.Pick}
 	case l.Play != "":
-		words = []any{"play", l.Play}
+		return []any{"play", l.Play}
 	case l.Belt != "":
-		words = []any{"belt", l.Belt}
+		return []any{"belt", l.Belt}
 	}
+	return nil
+}
+
+// details is everything after that.
+func details(l headless.Line) []any {
+	var words []any
 	for _, id := range l.Discard {
 		words = append(words, id)
 	}
@@ -176,7 +202,7 @@ func write(l headless.Line) string {
 	for _, id := range l.Find {
 		words = append(words, id)
 	}
-	return strings.TrimSuffix(fmt.Sprintln(words...), "\n")
+	return words
 }
 
 func same(a, b headless.Line) bool {

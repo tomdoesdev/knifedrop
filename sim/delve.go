@@ -215,17 +215,7 @@ func (r *Run) beginRound() {
 		d.Row[at] = d.newCard(pickOne(r.luck(), level.Fixtures), 1)
 		d.Row[at].Fixed = true
 	}
-	// An obstacle you've held until it can't grow any more blocks your way.
-	spots = spots[n:]
-	for _, c := range slices.Clone(d.Hand) {
-		if len(spots) == 0 || c.Kind().Kind != Obstacle || c.Level < TopLevel {
-			continue
-		}
-		d.Hand = without(d.Hand, c)
-		d.Row[spots[0]], c.Fixed = c, true
-		spots = spots[1:]
-		r.emit(Event{Kind: WayBlocked, Name: c.Kind().Name})
-	}
+	r.blockWay(spots[n:])
 	for i, c := range d.Row {
 		if c == nil {
 			d.Grounds[i] = r.rollGround()
@@ -234,6 +224,21 @@ func (r *Run) beginRound() {
 	for len(d.Hand) < DelveHand && len(d.Deck) > 0 {
 		d.Hand = append(d.Hand, d.Deck[len(d.Deck)-1])
 		d.Deck = d.Deck[:len(d.Deck)-1]
+	}
+}
+
+// blockWay puts every obstacle you've held until it can't grow any more in the
+// row, while there are spots for them.
+func (r *Run) blockWay(spots []int) {
+	d := r.Delve
+	for _, c := range slices.Clone(d.Hand) {
+		if len(spots) == 0 || c.Kind().Kind != Obstacle || c.Level < TopLevel {
+			continue
+		}
+		d.Hand = without(d.Hand, c)
+		d.Row[spots[0]], c.Fixed = c, true
+		spots = spots[1:]
+		r.emit(Event{Kind: WayBlocked, Name: c.Kind().Name})
 	}
 }
 
@@ -287,25 +292,39 @@ func (r *Run) endRound(unlocked bool) {
 			r.grow(c)
 		}
 	}
-	if r.settle() {
-		return
+	switch {
+	case r.settle():
+	case unlocked:
+		r.leaveLevel()
+	case d.anyLeft():
+		r.beginRound()
+	case r.wayDown():
+		r.leaveLevel()
 	}
-	if !unlocked {
-		// Tools go round and round, so they don't count.
-		if slices.ContainsFunc(d.Deck, func(c *DelveCard) bool { return c.Kind().Kind != Tool }) {
-			r.beginRound()
-			return
-		}
-		if i := slices.IndexFunc(d.Hand, func(c *DelveCard) bool { return c.ID == keyCard }); i >= 0 {
-			d.Hand = without(d.Hand, d.Hand[i])
-		} else {
-			r.emit(Event{Kind: ForcedDown})
-			r.addThreat(forcedDown)
-			if r.settle() {
-				return
-			}
-		}
+}
+
+// anyLeft says whether there's more of the level to draw. Tools go round and
+// round, so they don't count.
+func (d *Delve) anyLeft() bool {
+	return slices.ContainsFunc(d.Deck, func(c *DelveCard) bool { return c.Kind().Kind != Tool })
+}
+
+// wayDown uses the key you're holding. Without one, you force your way, and it
+// returns false if that stops you.
+func (r *Run) wayDown() bool {
+	d := r.Delve
+	if i := slices.IndexFunc(d.Hand, func(c *DelveCard) bool { return c.ID == keyCard }); i >= 0 {
+		d.Hand = without(d.Hand, d.Hand[i])
+		return true
 	}
+	r.emit(Event{Kind: ForcedDown})
+	r.addThreat(forcedDown)
+	return !r.settle()
+}
+
+// leaveLevel is time to rest, or to meet the Keeper after the last one.
+func (r *Run) leaveLevel() {
+	d := r.Delve
 	if d.Level == len(d.Plan().Levels) {
 		r.meetKeeper()
 		return
@@ -376,21 +395,8 @@ func (r *Run) settle() bool {
 // holding around them.
 func (r *Run) meetKeeper() {
 	d := r.Delve
-	left := 0
-	for i, c := range d.Row {
-		switch {
-		case c == nil:
-		case i <= d.At:
-			if c.Kind().Kind == Treasure && !c.Given {
-				left++
-			}
-			d.strip(c)
-		case c.Fixed:
-			d.strip(c)
-		default:
-			d.toHand(c)
-		}
-	}
+	left := d.leavePassed()
+	d.takeBackAhead()
 	keeper := d.newCard(d.Plan().Keeper, TopLevel)
 	keeper.Fixed = true
 	d.Door, d.Phase, d.At, d.Offer, d.Pending = true, Placing, -1, nil, nil
@@ -400,5 +406,33 @@ func (r *Run) meetKeeper() {
 	r.emit(Event{Kind: KeeperMet, Name: keeper.Kind().Name})
 	if left > 0 {
 		r.emit(Event{Kind: TreasureLeft, Amount: left})
+	}
+}
+
+// leavePassed takes your tools back from every place you've reached, and counts
+// the treasure you're leaving there.
+func (d *Delve) leavePassed() (left int) {
+	for _, c := range d.Row[:min(d.At+1, len(d.Row))] {
+		if c == nil {
+			continue
+		}
+		if c.Kind().Kind == Treasure && !c.Given {
+			left++
+		}
+		d.strip(c)
+	}
+	return left
+}
+
+// takeBackAhead takes back whatever is yours in the places you haven't reached.
+func (d *Delve) takeBackAhead() {
+	for _, c := range d.Row[min(d.At+1, len(d.Row)):] {
+		switch {
+		case c == nil:
+		case c.Fixed:
+			d.strip(c)
+		default:
+			d.toHand(c)
+		}
 	}
 }

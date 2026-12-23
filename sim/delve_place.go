@@ -75,11 +75,24 @@ func (d *Delve) canPlace(num, place int) error {
 	switch {
 	case !alone || c == there:
 		return ErrNoSuchCard
-	case d.Phase != Placing && !(d.Phase == Walking && onBelt && i > d.At):
+	case !d.canChange(i, onBelt):
 		return ErrNotNow
 	case d.Door && c.ID == keyCard:
 		return ErrNotNow
-	case there != nil && (CanStack(c, there) || CanMerge(c, there)):
+	}
+	return canGoOn(c, there)
+}
+
+// canChange says whether it's too late to change a place. While you're walking,
+// you can only use your belt, on what's still ahead.
+func (d *Delve) canChange(i int, fromBelt bool) bool {
+	return d.Phase == Placing || d.Phase == Walking && fromBelt && i > d.At
+}
+
+// canGoOn says why a card can't go where another one is, or in an empty place.
+func canGoOn(c, there *DelveCard) error {
+	switch {
+	case CanStack(c, there) || CanMerge(c, there):
 		return nil
 	case c.Kind().Kind == Tool && !c.Given:
 		return ErrToolAlone
@@ -94,15 +107,9 @@ func (d *Delve) canPlace(num, place int) error {
 // you're walking, on anything still ahead.
 func (d *Delve) place(num, place int) {
 	c, i := d.Find(num), place-1
-	there, was := d.Row[i], slices.Index(d.Row, c)
+	there := d.Row[i]
 	stacks, merges := CanStack(c, there), CanMerge(c, there)
-	if was >= 0 {
-		d.Row[was] = nil
-	} else if slot := slices.Index(d.Belt, c); slot >= 0 {
-		d.Belt[slot] = nil
-	} else {
-		d.Hand = without(d.Hand, c)
-	}
+	was := d.lift(c)
 	switch {
 	case stacks:
 		if there.Own == 0 {
@@ -110,16 +117,30 @@ func (d *Delve) place(num, place int) {
 		}
 		there.Tools = append(there.Tools, c)
 		there.relevel()
+		return
 	case merges:
 		d.merge(c, there)
-	default:
-		if there != nil && was >= 0 {
-			d.Row[was] = there
-		} else if there != nil {
-			d.toHand(there)
-		}
-		d.Row[i] = c
+		return
+	case there != nil && was >= 0:
+		d.Row[was] = there
+	case there != nil:
+		d.toHand(there)
 	}
+	d.Row[i] = c
+}
+
+// lift picks a card up from wherever it is. If that's the row, it returns the
+// place, and otherwise -1.
+func (d *Delve) lift(c *DelveCard) int {
+	was := slices.Index(d.Row, c)
+	if was >= 0 {
+		d.Row[was] = nil
+	} else if slot := slices.Index(d.Belt, c); slot >= 0 {
+		d.Belt[slot] = nil
+	} else {
+		d.Hand = without(d.Hand, c)
+	}
+	return was
 }
 
 // relevel works out a card's level from what's on it: a merged group is as strong
@@ -229,7 +250,7 @@ func (d *Delve) canTakeBack(num int) error {
 		return ErrNoSuchCard
 	case c.Fixed:
 		return ErrFixed
-	case d.Phase != Placing && !(d.Phase == Walking && c.Slot > 0 && i > d.At):
+	case !d.canChange(i, c.Slot > 0):
 		return ErrNotNow
 	}
 	return nil

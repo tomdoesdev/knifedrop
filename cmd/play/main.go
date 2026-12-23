@@ -5,6 +5,8 @@ package main
 
 import (
 	"bufio"
+	"bytes"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -33,6 +35,9 @@ func main() {
 	if flag.NArg() > 0 {
 		log.Fatalf("%q isn't an option. Commands are typed once it's running, or piped in", flag.Arg(0))
 	}
+	if err := headless.LoadContent(); err != nil {
+		log.Fatal(err)
+	}
 	s, err := start(*dir, want, *from, *again)
 	if s != nil && err != nil {
 		screen{os.Stdout, player.Look(s.Run)}.draw() // how things stood when it went wrong
@@ -40,10 +45,10 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer s.Close()
 	info, err := os.Stdin.Stat()
 	typed := err == nil && info.Mode()&os.ModeCharDevice != 0
-	if err := play(s, os.Stdin, os.Stdout, !typed); err != nil {
+	err = play(s, os.Stdin, os.Stdout, !typed)
+	if err := errors.Join(err, s.Close()); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -53,12 +58,11 @@ func start(dir string, want headless.StartSetup, from string, again bool) (*head
 	case again:
 		return headless.Continue(dir)
 	case from != "":
-		file, err := os.Open(from)
+		b, err := os.ReadFile(from)
 		if err != nil {
 			return nil, err
 		}
-		defer file.Close()
-		return headless.Replay(dir, from, file)
+		return headless.Replay(dir, from, bytes.NewReader(b))
 	}
 	return headless.Start(dir, want.Seed, want.Choice)
 }
@@ -68,51 +72,70 @@ func start(dir string, want headless.StartSetup, from string, again bool) (*head
 func play(s *headless.Session, in io.Reader, out io.Writer, echo bool) error {
 	fmt.Fprintf(out, "Seed %d, recorded in %s. Type help for what you can do.\n\n", s.Seed, s.File)
 	tell(out, s.Opening)
-	look := func() screen { return screen{out, player.Look(s.Run)} }
-	look().draw()
+	look(s, out).draw()
 	input := bufio.NewScanner(in)
 	for s.Run.Outcome == sim.Ongoing {
-		fmt.Fprint(out, "\n> ")
-		if !input.Scan() {
-			fmt.Fprintln(out)
+		text, ok := ask(input, out, echo)
+		if !ok {
 			return input.Err()
 		}
-		text := strings.TrimSpace(input.Text())
-		if echo {
-			fmt.Fprintln(out, text)
+		if err := answer(s, out, text); err != nil {
+			return err
 		}
-		switch text {
-		case "", "look":
-			look().draw()
-			continue
-		case "help":
-			fmt.Fprint(out, help)
-			continue
-		case "deck":
-			look().deck()
-			continue
-		case "piles":
-			look().piles()
-			continue
-		case "quit":
-			return nil
-		}
-		line, err := read(text)
-		if err != nil {
-			fmt.Fprintf(out, "%v.\n", err)
-			continue
-		}
-		events, err := s.Play(line)
-		tell(out, events)
-		switch {
-		case s.Crashed != nil:
-			return s.Crashed
-		case err != nil:
-			fmt.Fprintf(out, "%v.\n", err)
-		default:
-			fmt.Fprintln(out)
-			look().draw()
-		}
+	}
+	return nil
+}
+
+func look(s *headless.Session, out io.Writer) screen { return screen{out, player.Look(s.Run)} }
+
+// ask waits for a command. It returns false if there aren't any more, or you quit.
+func ask(input *bufio.Scanner, out io.Writer, echo bool) (string, bool) {
+	fmt.Fprint(out, "\n> ")
+	if !input.Scan() {
+		fmt.Fprintln(out)
+		return "", false
+	}
+	text := strings.TrimSpace(input.Text())
+	if echo {
+		fmt.Fprintln(out, text)
+	}
+	return text, text != "quit"
+}
+
+// answer shows you what you asked to see, or does what you typed.
+func answer(s *headless.Session, out io.Writer, text string) error {
+	switch text {
+	case "", "look":
+		look(s, out).draw()
+	case "help":
+		fmt.Fprint(out, help)
+	case "deck":
+		look(s, out).deck()
+	case "piles":
+		look(s, out).piles()
+	default:
+		return do(s, out, text)
+	}
+	return nil
+}
+
+// do only returns an error if the game can't go on.
+func do(s *headless.Session, out io.Writer, text string) error {
+	line, err := read(text)
+	if err != nil {
+		fmt.Fprintf(out, "%v.\n", err)
+		return nil
+	}
+	events, err := s.Play(line)
+	tell(out, events)
+	switch {
+	case s.Crashed != nil:
+		return s.Crashed
+	case err != nil:
+		fmt.Fprintf(out, "%v.\n", err)
+	default:
+		fmt.Fprintln(out)
+		look(s, out).draw()
 	}
 	return nil
 }

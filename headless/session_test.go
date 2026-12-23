@@ -3,6 +3,7 @@ package headless
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -23,7 +24,7 @@ func TestRecordingsAreNeverOverwritten(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		file.Close()
+		mustClose(t, file)
 		names[file.Name()] = true
 	}
 	if len(names) != 5 {
@@ -38,6 +39,13 @@ func start(t *testing.T, dir string, seed uint64, c Choice) *Session {
 		t.Fatal(err)
 	}
 	return s
+}
+
+func mustClose(t *testing.T, c io.Closer) {
+	t.Helper()
+	if err := c.Close(); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func do(t *testing.T, s *Session, c sim.Command) {
@@ -68,12 +76,16 @@ func fight(t *testing.T, s *Session) {
 	t.Fatal("there was never a fight")
 }
 
+func weaken(r *sim.Run) {
+	for i := range r.Fight.Enemies {
+		r.Fight.Enemies[i].Health = 1
+	}
+}
+
 func win(t *testing.T, s *Session) {
 	t.Helper()
 	for !s.Run.Between() {
-		for i := range s.Run.Fight.Enemies {
-			s.Run.Fight.Enemies[i].Health = 1
-		}
+		weaken(s.Run)
 		legal := s.Run.Legal()
 		best := legal[0] // ends your turn
 		for _, c := range legal {
@@ -94,7 +106,7 @@ func TestCarryingOn(t *testing.T) {
 	fight(t, s)
 	before := s.Run.Health
 	do(t, s, sim.Command{Kind: sim.EndTurn})
-	s.Close()
+	mustClose(t, s)
 	s, err := Continue(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -104,28 +116,34 @@ func TestCarryingOn(t *testing.T) {
 	}
 	win(t, s)
 	health := s.Run.Health
-	s.Close()
+	mustClose(t, s)
 	if s, err = Continue(dir); err != nil || !s.Run.Between() || s.Run.Number != 1 || s.Run.Health != health {
 		t.Fatalf("want to be in the row after the first fight: %v", err)
 	}
 	fight(t, s)
-	number := s.Run.Number
-
-	// Once it's over, there's nothing to go back to.
-	for s.Run.Outcome == sim.Ongoing {
-		do(t, s, sim.Command{Kind: sim.EndTurn})
-	}
+	die(t, s)
 	if CanContinue(dir) {
 		t.Error("you can carry on after dying")
 	}
+	checkRecording(t, s)
+}
 
-	// Its recording starts from the save, and ends with how it went.
+func die(t *testing.T, s *Session) {
+	t.Helper()
+	for s.Run.Outcome == sim.Ongoing {
+		do(t, s, sim.Command{Kind: sim.EndTurn})
+	}
+}
+
+// checkRecording is for a run you've lost. It has to end with how that went.
+func checkRecording(t *testing.T, s *Session) {
+	t.Helper()
 	file, err := os.ReadFile(s.File)
 	if err != nil {
 		t.Fatal(err)
 	}
 	again, err := Run("recording", bytes.NewReader(file))
-	if err != nil || again.Outcome != sim.Lost || again.Number != number {
+	if err != nil || again.Outcome != sim.Lost || again.Number != s.Run.Number {
 		t.Errorf("the recording went differently: %v", err)
 	}
 	wrong := strings.Replace(string(file), `"outcome":"lost"`, `"outcome":"won"`, 1)
@@ -139,10 +157,7 @@ func TestCarryingOnInTheRow(t *testing.T) {
 	dir := t.TempDir()
 	s := start(t, dir, 7, Choice{})
 	luck := rand.New(rand.NewPCG(7, 1))
-	for step := range 60 {
-		if !s.Run.Between() {
-			break
-		}
+	for step := 0; step < 60 && s.Run.Between(); step++ {
 		legal := s.Run.Legal()
 		do(t, s, legal[luck.IntN(len(legal))])
 		again, err := Continue(dir)
@@ -155,14 +170,14 @@ func TestCarryingOnInTheRow(t *testing.T) {
 		if a, b := again.Run, s.Run; !bytes.Equal(was, now) || a.Between() != b.Between() || a.Threat != b.Threat {
 			t.Fatalf("step %d: came back to %s, want %s", step, now, was)
 		}
-		again.Close()
+		mustClose(t, again)
 	}
-	s.Close()
+	mustClose(t, s)
 }
 
 func TestSavesThatCannotBeRead(t *testing.T) {
 	dir := t.TempDir()
-	start(t, dir, 7, hammer).Close()
+	mustClose(t, start(t, dir, 7, hammer))
 	path := filepath.Join(dir, saveFile)
 	b, _ := os.ReadFile(path)
 	for text, want := range map[string]string{
@@ -172,16 +187,22 @@ func TestSavesThatCannotBeRead(t *testing.T) {
 		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := Continue(dir); err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("got %v, want it to mention %s", err, want)
-		}
-		if now, _ := os.ReadFile(path); string(now) != text {
-			t.Error("trying to read a save changed it")
-		}
-		aside, err := SetAside(dir)
-		if kept, _ := os.ReadFile(aside); err != nil || string(kept) != text || CanContinue(dir) {
-			t.Errorf("want it moved out of the way: %v", err)
-		}
+		checkUnreadable(t, dir, text, want)
+	}
+}
+
+// checkUnreadable is for a save that says what's wrong with it, and that's kept.
+func checkUnreadable(t *testing.T, dir, text, want string) {
+	t.Helper()
+	if _, err := Continue(dir); err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("got %v, want it to mention %s", err, want)
+	}
+	if now, _ := os.ReadFile(filepath.Join(dir, saveFile)); string(now) != text {
+		t.Error("trying to read a save changed it")
+	}
+	aside, err := SetAside(dir)
+	if kept, _ := os.ReadFile(aside); err != nil || string(kept) != text || CanContinue(dir) {
+		t.Errorf("want it moved out of the way: %v", err)
 	}
 }
 
@@ -191,7 +212,7 @@ func TestACrashStopsTheSession(t *testing.T) {
 	s := start(t, dir, 7, hammer)
 	fight(t, s)
 	save, _ := os.ReadFile(filepath.Join(dir, saveFile))
-	s.Do(sim.Command{Kind: sim.Rummage})
+	do(t, s, sim.Command{Kind: sim.Rummage})
 	s.Run.Fight.Bag[0].ID = "nonsense" // looking this up panics, after it's left your pack
 	round := s.Run.Fight.Round
 	_, err := s.Do(sim.Command{Kind: sim.TakeItem})

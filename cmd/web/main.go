@@ -5,7 +5,6 @@
 package main
 
 import (
-	"embed"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -22,15 +21,19 @@ import (
 	"knifedrop/sim"
 )
 
-//go:embed page
-var files embed.FS
-
 func main() {
 	log.SetFlags(0)
 	port := flag.Int("port", 7420, "where to serve the page")
 	seed := flag.Uint64("seed", randomSeed(), "replays the same shuffles and enemy plans")
 	dir := flag.String("dir", "runs", "where to record and save")
 	flag.Parse()
+	if err := headless.LoadContent(); err != nil {
+		log.Fatal(err)
+	}
+	page, err := headless.Assets("page")
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	// Only this computer can reach it.
 	listener, err := net.Listen("tcp", fmt.Sprintf("localhost:%d", *port))
@@ -41,7 +44,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	s := &server{dir: *dir}
+	s := &server{dir: *dir, page: page}
 	if err := s.open(*seed); err != nil {
 		log.Fatal(err)
 	}
@@ -52,7 +55,8 @@ func main() {
 func randomSeed() uint64 { return rand.Uint64N(1_000_000) }
 
 type server struct {
-	dir string
+	dir  string
+	page fs.FS
 
 	mu      sync.Mutex // guards everything below
 	session *headless.Session
@@ -87,7 +91,9 @@ func (s *server) use(session *headless.Session, err error) error {
 		return err
 	}
 	if s.session != nil {
-		s.session.Close()
+		if err := s.session.Close(); err != nil {
+			log.Printf("The recording of your last run might not be complete: %v", err)
+		}
 	}
 	s.session, s.log, s.news, s.hits = session, nil, 0, nil
 	s.note(session.Opening)
@@ -107,12 +113,8 @@ func (s *server) note(events []sim.Event) {
 }
 
 func (s *server) handler() http.Handler {
-	page, err := fs.Sub(files, "page")
-	if err != nil {
-		panic(err) // only if the folder's name is wrong above
-	}
 	mux := http.NewServeMux()
-	mux.Handle("GET /", http.FileServerFS(page))
+	mux.Handle("GET /", http.FileServerFS(s.page))
 	mux.HandleFunc("GET /run", s.locked(func(*http.Request) (int, error) { return 0, nil }))
 	mux.HandleFunc("POST /run", s.locked(s.newRun))
 	mux.HandleFunc("POST /command", s.locked(s.command))

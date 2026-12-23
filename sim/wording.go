@@ -27,10 +27,7 @@ func (e Event) String() string {
 	case EnemyDragged:
 		return fmt.Sprintf("The %s is dragged to %s.", e.Name, e.Target.Place())
 	case AuraGained:
-		if e.Amount > 1 {
-			return fmt.Sprintf("%s %s (%d).", e.who("is"), strings.ToLower(e.Text), e.Amount)
-		}
-		return fmt.Sprintf("%s %s.", e.who("is"), strings.ToLower(e.Text))
+		return e.gained()
 	case AuraEnded:
 		return fmt.Sprintf("%s no longer %s.", e.who("is"), strings.ToLower(e.Text))
 	case AuraRefused:
@@ -55,10 +52,7 @@ func (e Event) String() string {
 	case PipsFreed:
 		return fmt.Sprintf("You're carrying less, which frees %d of the bar.", e.Amount)
 	case NoiseMade:
-		if e.Text != "" {
-			return fmt.Sprintf("%s %s: +%d threat.", e.who("is"), strings.ToLower(e.Text), e.Amount)
-		}
-		return fmt.Sprintf("You make some noise: +%d threat.", e.Amount)
+		return e.noise()
 	case HealthPaid:
 		return fmt.Sprintf("It costs you %d health.", e.Amount)
 	case Healed:
@@ -181,6 +175,20 @@ func (e Event) String() string {
 	return fmt.Sprintf("Unknown event %d.", e.Kind)
 }
 
+func (e Event) gained() string {
+	if e.Amount > 1 {
+		return fmt.Sprintf("%s %s (%d).", e.who("is"), strings.ToLower(e.Text), e.Amount)
+	}
+	return fmt.Sprintf("%s %s.", e.who("is"), strings.ToLower(e.Text))
+}
+
+func (e Event) noise() string {
+	if e.Text != "" {
+		return fmt.Sprintf("%s %s: +%d threat.", e.who("is"), strings.ToLower(e.Text), e.Amount)
+	}
+	return fmt.Sprintf("You make some noise: +%d threat.", e.Amount)
+}
+
 // who starts a sentence about an enemy, or about you.
 func (e Event) who(verb string) string {
 	if e.Name != "" {
@@ -198,24 +206,27 @@ func (f *Fight) Plan(e Enemy) string {
 		return strings.ToLower(a.Name) + ", loses its turn"
 	case m.advance:
 		return "moves to the front"
+	case m.Prepares != "":
+		return m.preparing()
 	}
-	stacks := ""
-	if m.stacks > 1 {
-		stacks = fmt.Sprintf("%d ", m.stacks)
-	}
-	if m.Prepares != "" {
-		var does []string
-		if m.aura != "" {
-			does = append(does, "others are "+stacks+strings.ToLower(m.aura.Kind().Name))
-		}
-		if m.text != "" {
-			does = append(does, m.text)
-		}
-		return strings.TrimSuffix(m.Prepares+": "+strings.Join(does, ", "), ": ")
-	}
-	plan := fmt.Sprintf("hits for %d", f.damageFrom(e, m))
+	return m.hitting(f.damageFrom(e, m))
+}
+
+func (m Move) preparing() string {
+	var does []string
 	if m.aura != "" {
-		plan += " + " + stacks + m.aura.Kind().Name
+		does = append(does, "others are "+strings.ToLower(m.gives()))
+	}
+	if m.text != "" {
+		does = append(does, m.text)
+	}
+	return strings.TrimSuffix(m.Prepares+": "+strings.Join(does, ", "), ": ")
+}
+
+func (m Move) hitting(damage int) string {
+	plan := fmt.Sprintf("hits for %d", damage)
+	if m.aura != "" {
+		plan += " + " + m.gives()
 	}
 	if m.Card != "" {
 		plan += " + " + m.Card.Kind().Name
@@ -227,6 +238,14 @@ func (f *Fight) Plan(e Enemy) string {
 		plan += ", then slips back"
 	}
 	return plan
+}
+
+// gives names its aura, and how much of it there is.
+func (m Move) gives() string {
+	if m.stacks > 1 {
+		return fmt.Sprintf("%d %s", m.stacks, m.aura.Kind().Name)
+	}
+	return m.aura.Kind().Name
 }
 
 // named is for whatever gives it out. Once someone has it, the time left

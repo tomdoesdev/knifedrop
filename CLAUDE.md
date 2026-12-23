@@ -26,12 +26,15 @@ A 2D roguelite dungeon crawler where your gear is your deck. The design comes fi
 
 - Follow `docs/combat-prototype.md`. It has the exact rules, content, and numbers, and `docs/rewrite-pitch.md` explains the ones for the row. `docs/prototype.md` says what's still to build.
 - `sim/` holds all the rules, and never prints, reads input, or uses unseeded randomness. `cmd/web/` is the page you play on (`mise run web`), and works out no rules of its own. It's only sent what the player knows, so never add anything hidden to its view. "Where the rules are" in `docs/combat-prototype.md` says which file does what.
-- `sim/content/` has the cards, gear, items, adventurers, enemies, effects, auras, and the row's dungeons, as Lua. Read `docs/content.md` before changing it.
+- `assets/` ships next to the program, and is read when it starts. Never embed it.
+- `assets/content/` has the cards, gear, items, adventurers, enemies, effects, auras, and the row's dungeons, as Lua. Read `docs/content.md` before changing it.
 - The row only changes a fight by who's in it, and by giving out auras. Keep it that way, so combat never has to know about the row.
 - When something depends on a condition, look for an aura's effect with `Has`, not where it came from. `docs/auras.md` explains why.
 - `scenarios/whole-run-*.jsonl` are recorded runs. If one breaks and you meant to change the rules, replace it. "Recorded runs" in `docs/tech.md` says how. They don't measure balance, so ask the user to play instead of simulating it.
 - **Headless first:** give every new rule a file in `scenarios/` that plays it and checks it. The format is in `docs/tech.md`. Run them with `mise run headless`.
 - **The terminal comes before the page.** Anything you can do or see has to work in `mise run play` first. What the player knows belongs in `player/`, never in `cmd/web/`. To look at something yourself, pipe commands in: `printf 'walk\nlook\n' | mise run play -- -seed 7`.
 - **The same seed and commands always give the same run,** whichever client sent them.
-- Run `mise run check` before calling anything done.
+- Run `mise run check` before calling anything done. It vets, lints, and tests.
+- **Keep the Go code clean:** fix every lint warning the check finds, whatever it's about, and even if it was there before your change. Fix the code instead of hiding the warning with `//nolint` or a change to `.golangci.yml`. If you think a warning is wrong, ask first. `mise run lint` runs only the linter.
+- **Keep Go functions simple:** the linter allows a cognitive complexity of 7 or less, tests included. Bring it down by giving a nested block or a separate job its own well-named function. Don't change the order of checks, events, or random rolls to do it.
 - Use Bun instead of Node.js if JavaScript tooling is ever needed.

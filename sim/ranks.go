@@ -145,15 +145,10 @@ func lineUp(ids []EnemyID) []Enemy {
 
 // neverWaits gives someone the last rank, if they'd have had to wait for room.
 func neverWaits(enemies []Enemy, id EnemyID) {
-	for i := range enemies {
-		if e := &enemies[i]; e.ID == id && e.At.Waiting() {
-			for j := range enemies {
-				if enemies[j].At == Ranks-1 {
-					enemies[j].At, e.At = e.At, enemies[j].At
-					return
-				}
-			}
-		}
+	waiting := slices.IndexFunc(enemies, func(e Enemy) bool { return e.ID == id && e.At.Waiting() })
+	last := slices.IndexFunc(enemies, func(e Enemy) bool { return e.At == Ranks-1 })
+	if waiting >= 0 && last >= 0 {
+		enemies[last].At, enemies[waiting].At = enemies[waiting].At, enemies[last].At
 	}
 }
 

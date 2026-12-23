@@ -28,6 +28,27 @@ type grant struct {
 
 const expired = -1
 
+// endsBefore is whether time would end one grant before another.
+func (g grant) endsBefore(o grant) bool { return g.left > 0 && (o.left == 0 || g.left < o.left) }
+
+// countDown takes away a turn, unless time doesn't end it.
+func (g *grant) countDown() {
+	if g.left <= 0 {
+		return
+	}
+	if g.left--; g.left == 0 {
+		g.left = expired
+	}
+}
+
+// heldAura is one aura that someone has, whichever grants are keeping it up.
+type heldAura struct {
+	who Subject
+	id  AuraID
+}
+
+func (h heldAura) keptBy(g grant) bool { return g.on == h.who && g.aura == h.id }
+
 // Stacks is how many of an aura someone has, up to its limit.
 func (f *Fight) Stacks(who Subject, id AuraID) int {
 	n := 0
@@ -164,7 +185,7 @@ func (f *Fight) react(who Subject, a Aura, m moment, each func(part, moment)) {
 // spend uses up stacks, starting with whichever would have ended first. It
 // returns how many there were.
 func (f *Fight) spend(who Subject, id AuraID, stacks int, aloud bool) int {
-	mine := func(g grant) bool { return g.on == who && g.aura == id }
+	mine := heldAura{who, id}.keptBy
 	total := 0
 	for _, g := range f.grants {
 		if mine(g) {
@@ -172,26 +193,39 @@ func (f *Fight) spend(who Subject, id AuraID, stacks int, aloud bool) int {
 		}
 	}
 	if stacks >= total {
-		for i := range f.grants {
-			if mine(f.grants[i]) {
-				f.grants[i].left = expired
-			}
-		}
-		f.endAuras(usedUp, aloud, func(g grant) bool { return mine(g) && g.left == expired })
+		f.spendAll(mine, aloud)
 		return total
 	}
 	for range stacks {
-		first := -1
-		for i, g := range f.grants {
-			if mine(g) && (first < 0 || g.left > 0 && (f.grants[first].left == 0 || g.left < f.grants[first].left)) {
-				first = i
-			}
-		}
-		if f.grants[first].stacks--; f.grants[first].stacks == 0 {
-			f.grants = slices.Delete(f.grants, first, first+1)
+		i := f.firstToEnd(mine)
+		if f.grants[i].stacks--; f.grants[i].stacks == 0 {
+			f.grants = slices.Delete(f.grants, i, i+1)
 		}
 	}
 	return stacks
+}
+
+// spendAll marks the grants before ending them, so that one given again on the
+// way out is kept.
+func (f *Fight) spendAll(mine func(grant) bool, aloud bool) {
+	for i := range f.grants {
+		if mine(f.grants[i]) {
+			f.grants[i].left = expired
+		}
+	}
+	f.endAuras(usedUp, aloud, func(g grant) bool { return mine(g) && g.left == expired })
+}
+
+// firstToEnd is which of the matching grants would run out first, or -1. Any that
+// time doesn't end come last.
+func (f *Fight) firstToEnd(mine func(grant) bool) int {
+	first := -1
+	for i, g := range f.grants {
+		if mine(g) && (first < 0 || g.endsBefore(f.grants[first])) {
+			first = i
+		}
+	}
+	return first
 }
 
 // wasHit uses up anything that only lasts until a hit.
@@ -211,33 +245,8 @@ func (f *Fight) cure(who Subject, id EffectID) {
 // endAuras takes away every grant that matches. An aura only ends once nothing
 // else is keeping it up. Giving it again just before it goes keeps it.
 func (f *Fight) endAuras(why ending, aloud bool, gone func(grant) bool) {
-	type held struct {
-		who Subject
-		id  AuraID
-	}
-	last := map[held]moment{}
-	for _, g := range slices.Clone(f.grants) {
-		h := held{g.on, g.aura}
-		same := func(o grant) bool { return o.on == h.who && o.aura == h.id }
-		if _, asked := last[h]; asked || !gone(g) || !slices.ContainsFunc(f.grants, same) {
-			continue
-		}
-		last[h] = moment{f.Stacks(h.who, h.id), 0, why}
-		if !slices.ContainsFunc(f.grants, func(o grant) bool { return same(o) && !gone(o) }) {
-			f.react(h.who, h.id.Kind(), last[h], func(p part, m moment) { p.beforeRemoved.run(f, h.who, m) })
-		}
-	}
-	var lost []held
-	f.grants = slices.DeleteFunc(f.grants, func(g grant) bool {
-		if !gone(g) {
-			return false
-		}
-		if h := (held{g.on, g.aura}); !slices.Contains(lost, h) {
-			lost = append(lost, h)
-		}
-		return true
-	})
-	for _, h := range lost {
+	last := f.beforeRemoved(why, gone)
+	for _, h := range f.takeGrants(gone) {
 		if f.Stacks(h.who, h.id) > 0 {
 			continue
 		}
@@ -248,6 +257,39 @@ func (f *Fight) endAuras(why ending, aloud bool, gone func(grant) bool) {
 	}
 }
 
+// beforeRemoved lets each aura react to losing the last of its grants. It returns
+// how each one stood just before that.
+func (f *Fight) beforeRemoved(why ending, gone func(grant) bool) map[heldAura]moment {
+	last := map[heldAura]moment{}
+	for _, g := range slices.Clone(f.grants) { // a reaction can change the real list
+		h := heldAura{g.on, g.aura}
+		if _, asked := last[h]; asked || !gone(g) || !slices.ContainsFunc(f.grants, h.keptBy) {
+			continue
+		}
+		last[h] = moment{f.Stacks(h.who, h.id), 0, why}
+		if !slices.ContainsFunc(f.grants, func(o grant) bool { return h.keptBy(o) && !gone(o) }) {
+			f.react(h.who, h.id.Kind(), last[h], func(p part, m moment) { p.beforeRemoved.run(f, h.who, m) })
+		}
+	}
+	return last
+}
+
+// takeGrants removes every grant that matches, and returns the auras they were
+// part of.
+func (f *Fight) takeGrants(gone func(grant) bool) []heldAura {
+	var lost []heldAura
+	f.grants = slices.DeleteFunc(f.grants, func(g grant) bool {
+		if !gone(g) {
+			return false
+		}
+		if h := (heldAura{g.on, g.aura}); !slices.Contains(lost, h) {
+			lost = append(lost, h)
+		}
+		return true
+	})
+	return lost
+}
+
 // aurasPass happens as your turn starts. Everything that acts each turn does so,
 // and then everything has one less turn to go. It can end the fight.
 func (f *Fight) aurasPass() {
@@ -256,26 +298,31 @@ func (f *Fight) aurasPass() {
 		who = append(who, e.num)
 	}
 	for _, w := range append(who, You) {
-		for _, a := range f.Auras(w) {
-			stacks := f.Stacks(w, a.ID)
-			if stacks == 0 {
-				continue // something else has ended it
-			}
-			f.react(w, a.Aura, moment{stacks: stacks}, func(p part, m moment) { p.onTurn.run(f, w, m) })
-			if f.settle() {
-				return
-			}
+		if f.aurasAct(w) {
+			return
 		}
 	}
 	for i := range f.grants {
-		if g := &f.grants[i]; g.left > 0 {
-			if g.left--; g.left == 0 {
-				g.left = expired
-			}
-		}
+		f.grants[i].countDown()
 	}
 	f.endAuras(ranOut, true, func(g grant) bool { return g.left == expired })
 	f.settle()
+}
+
+// aurasAct does whatever someone's auras do each turn, and says whether that
+// ended the fight.
+func (f *Fight) aurasAct(who Subject) bool {
+	for _, a := range f.Auras(who) {
+		stacks := f.Stacks(who, a.ID)
+		if stacks == 0 {
+			continue // something else has ended it
+		}
+		f.react(who, a.Aura, moment{stacks: stacks}, func(p part, m moment) { p.onTurn.run(f, who, m) })
+		if f.settle() {
+			return true
+		}
+	}
+	return false
 }
 
 // deeds are what a hook can do without a script.

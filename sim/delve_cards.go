@@ -47,8 +47,9 @@ const (
 	growsByLevel = "level"
 
 	keyCard DelveCardID = "key"
-	fire                = "fire"  // tags the rules look for
-	water               = "water" // which puts it out
+
+	fire  = "fire"  // tags the rules look for
+	water = "water" // which puts it out
 
 	// These auras are given out by the rules, and not by a card.
 	emboldened AuraID = "emboldened"

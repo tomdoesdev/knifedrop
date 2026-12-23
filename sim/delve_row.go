@@ -67,8 +67,34 @@ type Clash struct {
 // card that isn't one and doesn't conduct.
 func (r *Run) clashAt(from int) Clash {
 	d := r.Delve
-	row := d.Row
-	c := Clash{From: from}
+	at := monstersFrom(d.Row, from)
+	m := &muster{Clash: Clash{From: from, Last: at[len(at)-1]}, d: d, at: at, kinds: map[DelveCardID]bool{}}
+	for _, i := range at {
+		m.kinds[d.Row[i].ID] = true
+	}
+	// Later levels, and more threat, make everything hit harder.
+	m.bold = d.Level - 1 + d.Seen/2
+	for _, i := range at {
+		m.add(i)
+	}
+	if m.Keeper {
+		m.addLate()
+	}
+	for _, id := range d.Pending {
+		m.Yours = append(m.Yours, AuraStack{id, 1})
+	}
+	if m.bold > 0 {
+		m.because("Everyone hits %d harder, because of how deep you are and how high threat is", m.bold)
+	}
+	m.Enemies = lineUp(m.who)
+	if m.Keeper {
+		neverWaits(m.Enemies, d.Plan().Keeper.Kind().enemies(1)[0])
+	}
+	return m.Clash
+}
+
+// monstersFrom is the places of everyone who'd fight together.
+func monstersFrom(row []*DelveCard, from int) []int {
 	var at []int
 	for i := from; i < len(row) && row[i] != nil && !row[i].Given; i++ {
 		if row[i].Kind().fights() {
@@ -77,111 +103,147 @@ func (r *Run) clashAt(from int) Clash {
 			break
 		}
 	}
-	c.Last = at[len(at)-1]
-	kinds := map[DelveCardID]bool{}
-	for _, i := range at {
-		kinds[row[i].ID] = true
-	}
-	why := func(format string, args ...any) { c.Why = append(c.Why, fmt.Sprintf(format, args...)) }
+	return at
+}
 
-	// Later levels, and more threat, make everything hit harder.
-	bold := d.Level - 1 + d.Seen/2
-	var who []EnemyID
-	join := func(ids []EnemyID, auras []AuraStack) {
-		for _, id := range ids {
-			if len(who) == mostRanked {
-				return // there's no more room to wait
-			}
-			who = append(who, id)
-			c.Auras = append(c.Auras, append(slices.Clone(auras), AuraStack{emboldened, bold}))
+// muster is a Clash that's still being worked out.
+type muster struct {
+	Clash
+	d     *Delve
+	at    []int                // the places with monsters in them
+	kinds map[DelveCardID]bool // which monsters those are
+	bold  int                  // how much harder everyone hits
+	who   []EnemyID            // in the same order as Auras
+}
+
+func (m *muster) because(format string, args ...any) {
+	m.Why = append(m.Why, fmt.Sprintf(format, args...))
+}
+
+// join brings enemies into the fight, who all start with the same auras.
+func (m *muster) join(ids []EnemyID, auras []AuraStack) {
+	for _, id := range ids {
+		if len(m.who) == mostRanked {
+			return // there's no more room to wait
+		}
+		m.who = append(m.who, id)
+		m.Auras = append(m.Auras, append(slices.Clone(auras), AuraStack{emboldened, m.bold}))
+	}
+}
+
+// add brings in the monsters from one place, with whatever the row does to them.
+func (m *muster) add(i int) {
+	card := m.d.Row[i]
+	m.Cards = append(m.Cards, card)
+	s := &side{muster: m, card: card, k: card.Kind(), level: card.Level}
+	s.meetNeighbours(i)
+	s.useTools()
+	s.keepCompany()
+	if s.k.Kind == KeeperCard {
+		m.Keeper = true
+		s.give(wellFed, m.d.Fed, "your sacrifices")
+		s.give(collared, m.d.Collars, "the collars you found")
+	}
+	m.join(card.who(s.level), s.auras)
+	if s.k.Becomes != "" {
+		better := len(card.Pile)
+		if len(m.kinds) > 1 {
+			better++
+		}
+		m.Spoils = append(m.Spoils, Spoil{i, s.k.Becomes, min(TopLevel, s.level+better)})
+	}
+}
+
+// addLate brings in everyone you were still holding when you reached the Keeper.
+func (m *muster) addLate() {
+	late := m.d.waiting()
+	for _, c := range late {
+		m.join(c.Kind().enemies(1)[:1], nil)
+	}
+	if len(late) > 0 {
+		m.because("%d you never faced will fight beside the Keeper", len(late))
+	}
+}
+
+// side is the monsters from one card, and what the row does to them.
+type side struct {
+	*muster
+	card  *DelveCard
+	k     DelveCardKind
+	level int // which noise can raise
+	auras []AuraStack
+}
+
+func (s *side) give(id AuraID, stacks int, why string) {
+	if id != "" && stacks > 0 {
+		s.auras = append(s.auras, AuraStack{id, stacks})
+		s.because("%s: %s, because of %s", s.card.Name(), strings.ToLower(id.Kind().Name), why)
+	}
+}
+
+// meetNeighbours is what the cards beside them do, apart from the other monsters
+// in the fight.
+func (s *side) meetNeighbours(i int) {
+	row := s.d.Row
+	canRise := s.k.Kind == Monsters && s.card.Level < TopLevel
+	noise, treasure := 0, 0
+	for _, j := range beside(row, i) {
+		if slices.Contains(s.at, j) {
+			continue
+		}
+		noise += s.link(i, j, canRise && row[j].noisy())
+		treasure += s.link(i, j, s.k.LovesTreasure != "" && row[j].Kind().Kind == Treasure)
+		s.helpedBy(i, j)
+	}
+	if noise > 0 {
+		s.level++
+		s.because("%s: a level higher, because of the noise beside it", s.card.Name())
+	}
+	s.give(s.k.LovesTreasure, treasure, "the treasure beside it")
+}
+
+// helpedBy is for a card that gives an aura to any monsters beside it.
+func (s *side) helpedBy(i, j int) {
+	other := s.d.Row[j].Kind()
+	helps := other.BesideMonsters != "" && !putOut(s.d.Row, j)
+	if helps {
+		s.give(other.BesideMonsters, 1, "the "+other.Name)
+	}
+	s.link(i, j, helps)
+}
+
+// link joins two places if one affects the other, and counts how many it joined.
+func (s *side) link(i, j int, affects bool) int {
+	if !affects {
+		return 0
+	}
+	s.Links = append(s.Links, Link{i, j})
+	return 1
+}
+
+// useTools is what the tools you put on them do, to them and to you.
+func (s *side) useTools() {
+	for _, t := range s.card.Tools {
+		tool := t.Kind()
+		stacks := max(1, tool.Stacks.At(t.Level))
+		s.give(tool.MonstersGet, stacks, "the "+tool.Name)
+		if tool.YouGet != "" {
+			s.Yours = append(s.Yours, AuraStack{tool.YouGet, stacks})
 		}
 	}
-	for _, i := range at {
-		card, k := row[i], row[i].Kind()
-		c.Cards = append(c.Cards, card)
-		var near []int
-		for _, j := range beside(row, i) {
-			if !slices.Contains(at, j) {
-				near = append(near, j)
-			}
-		}
-		level, auras := card.Level, []AuraStack{}
-		give := func(id AuraID, stacks int, because string) {
-			if id != "" && stacks > 0 {
-				auras = append(auras, AuraStack{id, stacks})
-				why("%s: %s, because of %s", card.Name(), strings.ToLower(id.Kind().Name), because)
-			}
-		}
-		noise, treasure := false, 0
-		for _, j := range near {
-			other := row[j].Kind()
-			if row[j].noisy() && k.Kind == Monsters && card.Level < TopLevel {
-				noise = true
-				c.Links = append(c.Links, Link{i, j})
-			}
-			if other.Kind == Treasure && k.LovesTreasure != "" {
-				treasure++
-				c.Links = append(c.Links, Link{i, j})
-			}
-			if other.BesideMonsters != "" && !putOut(row, j) {
-				give(other.BesideMonsters, 1, "the "+other.Name)
-				c.Links = append(c.Links, Link{i, j})
-			}
-		}
-		if noise {
-			level++
-			why("%s: a level higher, because of the noise beside it", card.Name())
-		}
-		give(k.LovesTreasure, treasure, "the treasure beside it")
-		for _, t := range card.Tools {
-			tool := t.Kind()
-			give(tool.MonstersGet, max(1, tool.Stacks.At(t.Level)), "the "+tool.Name)
-			if tool.YouGet != "" {
-				c.Yours = append(c.Yours, AuraStack{tool.YouGet, max(1, tool.Stacks.At(t.Level))})
-			}
-		}
-		for _, p := range loaded.pairs {
-			if p.On == card.ID && kinds[p.Cards[0]] && kinds[p.Cards[1]] {
-				give(p.Aura, 1, "the company it keeps")
-			}
-		}
-		if m := card.merged(); m != nil {
-			give(m.Aura, m.Stacks, "how many there are")
-		}
-		if k.Kind == KeeperCard {
-			c.Keeper = true
-			give(wellFed, d.Fed, "your sacrifices")
-			give(collared, d.Collars, "the collars you found")
-		}
-		join(card.who(level), auras)
-		if k.Becomes != "" {
-			better := len(card.Pile)
-			if len(kinds) > 1 {
-				better++
-			}
-			c.Spoils = append(c.Spoils, Spoil{i, k.Becomes, min(TopLevel, level+better)})
+}
+
+// keepCompany is what they get from who else is there, of another kind or their
+// own.
+func (s *side) keepCompany() {
+	for _, p := range loaded.pairs {
+		if p.On == s.card.ID && s.kinds[p.Cards[0]] && s.kinds[p.Cards[1]] {
+			s.give(p.Aura, 1, "the company it keeps")
 		}
 	}
-	if c.Keeper {
-		late := d.waiting()
-		for _, m := range late {
-			join(m.Kind().enemies(1)[:1], nil)
-		}
-		if len(late) > 0 {
-			why("%d you never faced will fight beside the Keeper", len(late))
-		}
+	if merged := s.card.merged(); merged != nil {
+		s.give(merged.Aura, merged.Stacks, "how many there are")
 	}
-	for _, id := range d.Pending {
-		c.Yours = append(c.Yours, AuraStack{id, 1})
-	}
-	if bold > 0 {
-		why("Everyone hits %d harder, because of how deep you are and how high threat is", bold)
-	}
-	c.Enemies = lineUp(who)
-	if c.Keeper {
-		neverWaits(c.Enemies, d.Plan().Keeper.Kind().enemies(1)[0])
-	}
-	return c
 }
 
 // waiting is the monsters you're still holding when you reach the Keeper.
@@ -207,10 +269,7 @@ func worth(row []*DelveCard, i int) Worth {
 	var w Worth
 	for _, j := range beside(row, i) {
 		other := row[j].Kind()
-		spoils := other.Spoils
-		if other.has(fire) && !alight(row, j) {
-			spoils = 0
-		}
+		spoils := spoiling(row, j)
 		same := k.Matching > 0 && row[j].ID == c.ID
 		if same {
 			matching++
@@ -225,6 +284,15 @@ func worth(row []*DelveCard, i int) Worth {
 	times := func(n int) int { return n * (100 + more) * (100 - spoiled) / 10000 }
 	w.Gold, w.Items, w.Collars = times(k.Gold.At(level)+k.Matching*matching), times(k.Items.At(level)), times(k.Collars.At(level))
 	return w
+}
+
+// spoiling is how much a card takes off the treasure beside it, in percent. A
+// fire that's been put out does nothing.
+func spoiling(row []*DelveCard, i int) int {
+	if putOut(row, i) {
+		return 0
+	}
+	return row[i].Kind().Spoils
 }
 
 // Ahead is what would happen if you walked the row now, apart from the fights
@@ -250,44 +318,73 @@ func (r *Run) Ahead() Ahead {
 	c := &Run{Person: you, Fight: noFight(you), Outcome: Ongoing, seed: r.seed, Delve: r.Delve.clone(), ahead: &Ahead{}}
 	d, a := c.Delve, c.ahead
 	d.Phase = Walking
-	var links []Link
-	for c.Outcome == Ongoing && !a.Keeper {
-		i := d.next()
-		if i == Places || d.Row[i] != nil && !d.Row[i].Given && d.Row[i].Kind().Kind == KeyCard {
-			row := d.Row[:i]
-			for j, card := range row {
-				if card != nil && !card.Given && card.Kind().Kind == Treasure {
-					links = append(links, worth(row, j).Links...)
-				}
-			}
-			c.gather(row)
-			break
-		}
-		if d.Row[i] != nil && putOut(d.Row, i) {
-			for _, j := range beside(d.Row, i) {
-				if d.Row[j].Kind().has(water) {
-					links = append(links, Link{i, j})
-				}
-			}
-		}
-		c.nextPlace()
-	}
+	effects := c.walkAhead()
 	for _, clash := range a.Clashes {
-		links = append(links, clash.Links...)
+		effects = append(effects, clash.Links...)
 	}
-	join := func(l Link, how string) {
-		for i := min(l.From, l.To) + 1; i <= max(l.From, l.To); i++ {
-			a.Links[i] = how
-		}
+	for _, l := range effects {
+		a.join(l, "effect")
 	}
-	for _, l := range links {
-		join(l, "effect")
-	}
-	for _, clash := range a.Clashes {
-		join(Link{clash.From, clash.Last}, "fight")
+	for _, clash := range a.Clashes { // last, because being in one fight matters more
+		a.join(Link{clash.From, clash.Last}, "fight")
 	}
 	a.Health, a.Threat, a.Strain = you.Health-r.Health, you.Threat-r.Threat, countOf(Strain, you.Added)-countOf(Strain, r.Added)
 	a.Gold, a.Items = d.Gold-r.Delve.Gold, len(you.Pack)-len(r.Pack)
 	a.Dies = c.Outcome == Lost
 	return *a
+}
+
+// join marks every place from one end of a link to the other.
+func (a *Ahead) join(l Link, how string) {
+	for i := min(l.From, l.To) + 1; i <= max(l.From, l.To); i++ {
+		a.Links[i] = how
+	}
+}
+
+// walkAhead walks to the end of the round, or as far as you'd get. It returns
+// which cards affected each other on the way, apart from in fights.
+func (r *Run) walkAhead() []Link {
+	d := r.Delve
+	var links []Link
+	for r.Outcome == Ongoing && !r.ahead.Keeper {
+		i := d.next()
+		if i == Places || d.unlocks(i) {
+			links = append(links, treasureLinks(d.Row[:i])...)
+			r.gather(d.Row[:i])
+			break
+		}
+		links = append(links, waterLinks(d.Row, i)...)
+		r.nextPlace()
+	}
+	return links
+}
+
+// unlocks is whether a place has the key in it, which ends the round there.
+func (d *Delve) unlocks(i int) bool {
+	c := d.Row[i]
+	return c != nil && !c.Given && c.Kind().Kind == KeyCard
+}
+
+func treasureLinks(row []*DelveCard) []Link {
+	var links []Link
+	for i, c := range row {
+		if c != nil && !c.Given && c.Kind().Kind == Treasure {
+			links = append(links, worth(row, i).Links...)
+		}
+	}
+	return links
+}
+
+// waterLinks is whatever's putting out the fire in a place, if anything is.
+func waterLinks(row []*DelveCard, i int) []Link {
+	if row[i] == nil || !putOut(row, i) {
+		return nil
+	}
+	var links []Link
+	for _, j := range beside(row, i) {
+		if row[j].Kind().has(water) {
+			links = append(links, Link{i, j})
+		}
+	}
+	return links
 }

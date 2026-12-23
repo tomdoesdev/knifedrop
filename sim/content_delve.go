@@ -84,7 +84,7 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 	}
 	k.Aura, k.YouGet = aura("aura", true), aura("you_get", true)
 	k.BesideMonsters, k.MonstersGet, k.LovesTreasure = aura("beside_monsters", false), aura("monsters_get", false), aura("loves_treasure", false)
-	if k.Aura != "" && in.auras[k.Aura].Outlasts() == false {
+	if k.Aura != "" && !in.auras[k.Aura].Outlasts() {
 		d.fail("aura has to outlast a fight, because you aren't in one yet")
 	}
 	for _, pack := range d.lists("enemies") {
@@ -96,6 +96,12 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 		k.Merged = append(k.Merged, Merge{Name: m.text("name"), Aura: a.ID, Stacks: max(1, m.number("stacks", 1)), JoinedBy: ids[EnemyID](m.list("joined_by"))})
 		m.finish()
 	}
+	k.checkContents(d)
+	return k
+}
+
+// checkContents makes sure it only has what goes with its kind.
+func (k DelveCardKind) checkContents(d *definition) {
 	switch fights := k.Kind == Monsters || k.Kind == KeeperCard; {
 	case fights != (len(k.Enemies) > 0):
 		d.fail("enemies is for monsters and keepers, and they need it")
@@ -106,7 +112,6 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 	case len(k.Merged) > MostMerged-1:
 		d.fail("only %d can be merged", MostMerged)
 	}
-	return k
 }
 
 func (in *interpreter) readGround(d *definition) GroundKind {
@@ -140,56 +145,73 @@ func readDelve(d *definition) DelvePlan {
 	return p
 }
 
-// checkDelves makes sure that everything the row's cards mention exists. It
-// returns what was wrong with which of them.
-func (c content) checkDelves() (what string, err error) {
-	missing := func(cards ...DelveCardID) error {
-		for _, id := range cards {
-			if _, ok := c.delveCards[id]; !ok && id != "" {
-				return fmt.Errorf("there's no delve card called %q", id)
-			}
+// checkDelveCards makes sure that everything the row's cards mention exists.
+func (in *interpreter) checkDelveCards() error {
+	for _, id := range slices.Sorted(maps.Keys(in.delveCards)) {
+		if err := in.checkDelveCard(in.delveCards[id]); err != nil {
+			return in.wrong("delve_card", string(id), ": %v", err)
 		}
+	}
+	return nil
+}
+
+// checkDelves does the same for the dungeons.
+func (in *interpreter) checkDelves() error {
+	for _, p := range in.delves {
+		if err := in.checkDelve(p); err != nil {
+			return in.wrong("delve", p.ID, ": %v", err)
+		}
+	}
+	if len(in.delves) == 0 {
 		return nil
 	}
-	for id, k := range c.delveCards {
-		what = called("delve_card", string(id))
-		if err := missing(append(slices.Clone(k.Offers), k.Becomes, k.Releases)...); err != nil {
-			return what, err
-		}
-		enemies := slices.Concat(k.Enemies...)
-		for _, m := range k.Merged {
-			enemies = append(enemies, m.JoinedBy...)
-		}
-		for _, e := range enemies {
-			if _, ok := c.enemies[e]; !ok {
-				return what, fmt.Errorf("there's no enemy called %q", e)
-			}
+	if err := in.haveDelveCards(keyCard); err != nil {
+		return in.wrong("delve_card", string(keyCard), ": %v", err)
+	}
+	return nil
+}
+
+func (c content) checkDelveCard(k DelveCardKind) error {
+	if err := c.haveDelveCards(append(slices.Clone(k.Offers), k.Becomes, k.Releases)...); err != nil {
+		return err
+	}
+	enemies := slices.Concat(k.Enemies...)
+	for _, m := range k.Merged {
+		enemies = append(enemies, m.JoinedBy...)
+	}
+	for _, e := range enemies {
+		if _, ok := c.enemies[e]; !ok {
+			return fmt.Errorf("there's no enemy called %q", e)
 		}
 	}
-	for _, p := range c.delves {
-		what = called("delve", p.ID)
-		if err := missing(slices.Concat(p.Nasty, p.Pack, p.Belt, []DelveCardID{p.Keeper})...); err != nil {
-			return what, err
-		}
-		if c.delveCards[p.Keeper].Kind != KeeperCard {
-			return what, fmt.Errorf("%q isn't a keeper", p.Keeper)
-		}
-		if len(p.Belt) > BeltSlots || slices.ContainsFunc(p.Belt, func(id DelveCardID) bool { return c.delveCards[id].Kind != Tool }) {
-			return what, fmt.Errorf("a belt holds up to %d tools", BeltSlots)
-		}
-		for i, level := range p.Levels {
-			if err := missing(slices.Concat(level.Deck, level.Fixtures)...); err != nil {
-				return what, fmt.Errorf("level %d: %w", i+1, err)
-			}
-		}
-		for _, id := range p.Finds {
-			if !c.cards[id].Item() {
-				return what, fmt.Errorf("there's no item called %q", id)
-			}
+	return nil
+}
+
+func (c content) checkDelve(p DelvePlan) error {
+	if err := c.haveDelveCards(slices.Concat(p.Nasty, p.Pack, p.Belt, []DelveCardID{p.Keeper})...); err != nil {
+		return err
+	}
+	if c.delveCards[p.Keeper].Kind != KeeperCard {
+		return fmt.Errorf("%q isn't a keeper", p.Keeper)
+	}
+	if len(p.Belt) > BeltSlots || slices.ContainsFunc(p.Belt, func(id DelveCardID) bool { return c.delveCards[id].Kind != Tool }) {
+		return fmt.Errorf("a belt holds up to %d tools", BeltSlots)
+	}
+	for i, level := range p.Levels {
+		if err := c.haveDelveCards(slices.Concat(level.Deck, level.Fixtures)...); err != nil {
+			return fmt.Errorf("level %d: %w", i+1, err)
 		}
 	}
-	if len(c.delves) > 0 {
-		return called("delve_card", string(keyCard)), missing(keyCard)
+	return c.haveItems(p.Finds)
+}
+
+// haveDelveCards says which card is missing, if any are. One that was left out
+// isn't missing.
+func (c content) haveDelveCards(ids ...DelveCardID) error {
+	for _, id := range ids {
+		if _, ok := c.delveCards[id]; !ok && id != "" {
+			return fmt.Errorf("there's no delve card called %q", id)
+		}
 	}
-	return "", nil
+	return nil
 }

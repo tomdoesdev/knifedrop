@@ -30,6 +30,18 @@ func (r *Run) offerTechniques() {
 	if r.won%offerEvery != 0 {
 		return
 	}
+	all := r.newTechniques()
+	if len(all) == 0 {
+		return
+	}
+	luck := rand.New(rand.NewPCG(r.seed, 1<<32+uint64(r.won))) // so it can't change the fights
+	luck.Shuffle(len(all), func(i, j int) { all[i], all[j] = all[j], all[i] })
+	r.Offer = all[:min(offerSize, len(all))]
+	r.emit(Event{Kind: TechniquesOffered, Amount: len(r.Offer)})
+}
+
+// newTechniques is everything you could learn that your gear doesn't have yet.
+func (r *Run) newTechniques() []CardID {
 	var all []CardID
 	for _, g := range r.Worn {
 		for _, id := range r.techniquesFor(g) {
@@ -38,13 +50,7 @@ func (r *Run) offerTechniques() {
 			}
 		}
 	}
-	if len(all) == 0 {
-		return
-	}
-	luck := rand.New(rand.NewPCG(r.seed, 1<<32+uint64(r.won))) // so it can't change the fights
-	luck.Shuffle(len(all), func(i, j int) { all[i], all[j] = all[j], all[i] })
-	r.Offer = all[:min(offerSize, len(all))]
-	r.emit(Event{Kind: TechniquesOffered, Amount: len(r.Offer)})
+	return all
 }
 
 // techniquesFor is everything your class could learn to do with some gear.

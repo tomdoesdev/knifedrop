@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"log"
 	"os"
@@ -14,6 +15,9 @@ import (
 
 func main() {
 	log.SetFlags(0)
+	if err := headless.LoadContent(); err != nil {
+		log.Fatal(err)
+	}
 	files := os.Args[1:]
 	if len(files) == 0 {
 		files, _ = filepath.Glob("scenarios/*.jsonl") // only fails on a bad pattern
@@ -37,10 +41,9 @@ func main() {
 }
 
 func runFile(name string) (*sim.Run, error) {
-	file, err := os.Open(name)
+	b, err := os.ReadFile(name)
 	if err != nil {
 		return nil, err
 	}
-	defer file.Close()
-	return headless.Run(name, file)
+	return headless.Run(name, bytes.NewReader(b))
 }

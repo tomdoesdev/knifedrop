@@ -78,7 +78,7 @@ These are the **hooks**. An effect or an aura can use any of them.
 
 ## The auras so far
 
-All of these are **[Example]**, in `sim/content/auras.lua` and `sim/content/effects.lua`.
+All of these are **[Example]**, in `assets/content/auras.lua` and `assets/content/effects.lua`.
 
 | Aura | What it does | Where it comes from | What it shows |
 |---|---|---|---|

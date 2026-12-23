@@ -43,19 +43,13 @@ func (f *Fight) Rethink() {
 
 // enemyActs is one enemy's turn. Whoever it is might not survive it.
 func (f *Fight) enemyActs(e *Enemy) {
-	who, move := e.num, e.Next()
+	move := e.Next()
 	if e.At.Waiting() {
 		f.advance(e)
 		return
 	}
 	if a, loses := f.losesTurn(*e); loses {
-		f.tell(who, Event{Kind: EnemyLostTurn, Text: a.Name})
-		if !move.advance {
-			e.useStep()
-		}
-		if a.spentBy == spentByLosingTurn {
-			f.spend(who, a.ID, 1, false)
-		}
+		f.loseTurn(e, a)
 		return
 	}
 	if move.advance {
@@ -63,21 +57,36 @@ func (f *Fight) enemyActs(e *Enemy) {
 		return // its real move is still to come
 	}
 	e.useStep()
-	f.as(source{enemy: who}, func() {
-		through := 0
-		if move.Prepares != "" {
-			f.prepare(who, move)
-		} else {
-			through = f.attack(*e, move)
-		}
-		// Looked up again from here, because auras can change the list.
-		if i := f.enemyNumbered(who); i >= 0 && move.act != nil {
-			move.act(f, f.Enemies[i], through)
-		}
-		if i := f.enemyNumbered(who); i >= 0 && move.Retreat {
-			f.retreat(&f.Enemies[i])
-		}
-	})
+	f.as(source{enemy: e.num}, func() { f.makeMove(*e, move) })
+}
+
+// loseTurn skips an enemy's move, and uses up the aura that made it.
+func (f *Fight) loseTurn(e *Enemy, why Aura) {
+	who := e.num
+	f.tell(who, Event{Kind: EnemyLostTurn, Text: why.Name})
+	if !e.Next().advance {
+		e.useStep()
+	}
+	if why.spentBy == spentByLosingTurn {
+		f.spend(who, why.ID, 1, false)
+	}
+}
+
+// makeMove does one step of an enemy's plan. It's looked up again each time,
+// because auras can change the list.
+func (f *Fight) makeMove(e Enemy, move Move) {
+	through := 0
+	if move.Prepares != "" {
+		f.prepare(e.num, move)
+	} else {
+		through = f.attack(e, move)
+	}
+	if i := f.enemyNumbered(e.num); i >= 0 && move.act != nil {
+		move.act(f, f.Enemies[i], through)
+	}
+	if i := f.enemyNumbered(e.num); i >= 0 && move.Retreat {
+		f.retreat(&f.Enemies[i])
+	}
 }
 
 // prepare is a move that only warns you, or helps the others.

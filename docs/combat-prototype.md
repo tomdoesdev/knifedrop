@@ -55,7 +55,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | Walking the row, and what each card does to you | `delve_walk.go` |
 | Who fights together, which auras everyone starts with, and the preview | `delve_row.go` |
 | What you could do now, what a card would do before you play it, and what ending your turn would cost | `legal.go`, `forecast.go` |
-| What the player reads | `wording.go`, `delve_text.go`, and the names and text in `content/` |
+| What the player reads | `wording.go`, `delve_text.go`, and the names and text in `assets/content/` |
 | How the Lua files are read | `content.go`, then `content_cards.go`, `content_auras.go`, `content_people.go`, and `content_delve.go` |
 | What a script can see and do | `scripts_game.go`, and `scripts.go` for how they run |
 
@@ -290,7 +290,7 @@ A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text
 - **Every run is recorded** in the same format as the headless runner. `New run` offers the same one again.
 - **Close it whenever you like.** Your run is [saved](tech.md#saving), and it's there when you come back.
 
-**How it works:** a small Go program serves the page to your own computer only. The page sends a command, and gets back what happened and how things stand now. **It never works out a rule itself,** so throwing it away later loses nothing. It's plain HTML, CSS, and JavaScript in `cmd/web/page/`, with no framework or build step. `row.js` draws the row, `room.js` paints each of its rooms, `sprites.js` has the pictures as text, and `game.js` does everything else.
+**How it works:** a small Go program serves the page to your own computer only. The page sends a command, and gets back what happened and how things stand now. **It never works out a rule itself,** so throwing it away later loses nothing. It's plain HTML, CSS, and JavaScript in `assets/page/`, with no framework or build step. `row.js` draws the row, `room.js` paints each of its rooms, `sprites.js` has the pictures as text, and `game.js` does everything else.
 
 **To add a picture,** draw it in `sprites.js` with 12 rows of 12 characters, under the enemy's or item's `id`. For a card in the row, paint its room in `room.js`, under the card's `id`. Monsters don't need one, because the room shows who's in it. Tests make sure nothing's been forgotten.
 

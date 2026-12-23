@@ -2,7 +2,9 @@ package sim
 
 import (
 	"cmp"
-	"embed"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -18,9 +20,6 @@ import (
 // docs/content.md has every field, and the reasons behind the limits on scripts.
 //
 // This file loads it. The other content files each read one kind of thing.
-
-//go:embed content/*.lua
-var contentFiles embed.FS
 
 // content is everything a set of Lua files defines. Lists are in the order
 // they're written.
@@ -44,28 +43,76 @@ type content struct {
 // a test can swap in its own.
 var loaded *content
 
-// The content is built in, so a mistake in it stops the game from starting.
-func init() {
-	files, err := fs.Sub(contentFiles, "content")
-	if err != nil {
-		panic(err)
-	}
+// ContentVersion changes whenever the Lua files do. A recording repeats commands,
+// so it might go differently with another one.
+var ContentVersion string
+
+// Load reads the Lua files in a folder. Nothing else here works until it has, so
+// do it once, before anything starts.
+func Load(files fs.FS) error {
 	lib, err := loadLibrary(files)
 	if err != nil {
-		panic(fmt.Sprintf("sim/content: %v", err))
+		return err
 	}
-	loaded = &lib.content
+	version, err := contentVersion(files)
+	if err != nil {
+		return err
+	}
+	if err := lib.checkRules(); err != nil {
+		return err
+	}
+	loaded, ContentVersion = &lib.content, version
+	return nil
+}
 
-	// The rules name a few things themselves. Looking them up stops the game if
-	// they're missing.
+// checkRules looks for the few things that the rules can't do without.
+func (c content) checkRules() error {
 	for _, id := range slices.Concat([]CardID{Potion, Ration, Strain, WellRested}, StartingPack) {
-		id.Kind()
+		if _, ok := c.cards[id]; !ok {
+			return fmt.Errorf("the rules need a card or an item called %q", id)
+		}
 	}
-	Exhausted.Kind()
-	emboldened.Kind()
-	wellFed.Kind()
-	collared.Kind()
-	StartingDeck()
+	for _, id := range []AuraID{Exhausted, emboldened, wellFed, collared} {
+		if _, ok := c.auras[id]; !ok {
+			return fmt.Errorf("the rules need an aura called %q", id)
+		}
+	}
+	return c.checkChoices()
+}
+
+// checkChoices makes sure there's something to start a run with.
+func (c content) checkChoices() error {
+	for _, slot := range []Slot{Weapon, Offhand, Armour, Charm} {
+		if !slices.ContainsFunc(c.gear, func(g GearKind) bool { return g.Slot == slot }) {
+			return fmt.Errorf("there's no gear for your %s", slot)
+		}
+	}
+	if len(c.adventurers) == 0 || len(c.delves) == 0 {
+		return errors.New("there has to be at least one adventurer, and one delve")
+	}
+	return nil
+}
+
+func contentVersion(files fs.FS) (string, error) {
+	paths, err := fs.Glob(files, "*.lua")
+	if err != nil {
+		return "", err
+	}
+	h := sha256.New()
+	for _, path := range paths {
+		text, err := fs.ReadFile(files, path)
+		if err != nil {
+			return "", err
+		}
+		fmt.Fprintf(h, "content/%s %d\n%s", path, len(text), text)
+	}
+	return hex.EncodeToString(h.Sum(nil))[:12], nil
+}
+
+// contentID is any kind of ID that content can define.
+type contentID interface {
+	~string
+	Known() bool
 }
 
 // lookup finds what an ID stands for. IDs from outside the rules are checked
@@ -116,15 +163,7 @@ func loadLibrary(files fs.FS) (*library, error) {
 	})
 	lib := &library{}
 	for _, path := range paths {
-		text, err := fs.ReadFile(files, path)
-		if err != nil {
-			return nil, err
-		}
-		chunk, err := parse.Parse(strings.NewReader(string(text)), path)
-		if err != nil {
-			return nil, err
-		}
-		proto, err := lua.Compile(chunk, path)
+		proto, err := compile(files, path)
 		if err != nil {
 			return nil, err
 		}
@@ -137,6 +176,19 @@ func loadLibrary(files fs.FS) (*library, error) {
 	lib.content = in.content
 	lib.pool.Put(in)
 	return lib, nil
+}
+
+// compile gets one file ready to run.
+func compile(files fs.FS, path string) (*lua.FunctionProto, error) {
+	text, err := fs.ReadFile(files, path)
+	if err != nil {
+		return nil, err
+	}
+	chunk, err := parse.Parse(strings.NewReader(string(text)), path)
+	if err != nil {
+		return nil, err
+	}
+	return lua.Compile(chunk, path)
 }
 
 // interpreter starts another copy of Lua, and runs every file in it.
@@ -228,43 +280,75 @@ func (in *interpreter) addGlobals() {
 func called(kind, id string) string { return fmt.Sprintf("%s %q", kind, id) }
 
 // check looks at how everything fits together, once it's all been read, because
-// the files can be in any order.
+// the files can be in any order. The gear goes first, because that's what gives
+// each card its slot.
 func (in *interpreter) check() error {
-	wrong := func(what, format string, args ...any) error {
-		return fmt.Errorf("%s %s%s", in.where[what], what, fmt.Sprintf(format, args...))
+	for _, check := range []func() error{
+		in.checkGear, in.checkCards, in.checkAuras, in.checkAdventurers, in.checkEnemies, in.checkDelveCards, in.checkDelves,
+	} {
+		if err := check(); err != nil {
+			return err
+		}
 	}
-	if name, err := in.checkGear(); err != nil {
-		return wrong(name, ": %v", err)
-	}
+	return nil
+}
+
+// wrong is a problem with one definition, and where to find it.
+func (in *interpreter) wrong(kind, id, format string, args ...any) error {
+	what := called(kind, id)
+	return fmt.Errorf("%s %s%s", in.where[what], what, fmt.Sprintf(format, args...))
+}
+
+func (in *interpreter) checkCards() error {
 	for _, id := range slices.Sorted(maps.Keys(in.cards)) {
 		if c := in.cards[id]; !c.Item() && !c.Negative() && !c.Lasts && c.Slot == "" {
-			return wrong(called("card", string(id)), " isn't on any gear, or for any class")
+			return in.wrong("card", string(id), " isn't on any gear, or for any class")
 		}
 	}
+	return nil
+}
+
+func (in *interpreter) checkAuras() error {
 	for _, id := range slices.Sorted(maps.Keys(in.auras)) {
 		if card := in.auras[id].card; card != "" && !in.cards[card].Negative() {
-			return wrong(called("aura", string(id)), ": there's no negative card called %q", card)
+			return in.wrong("aura", string(id), ": there's no negative card called %q", card)
 		}
 	}
+	return nil
+}
+
+func (in *interpreter) checkAdventurers() error {
 	for _, a := range in.adventurers {
-		if !slices.ContainsFunc(in.classes, func(c Class) bool { return c.ID == a.Class }) {
-			return wrong(called("adventurer", string(a.ID)), ": there's no class called %q", a.Class)
-		}
-		for _, id := range a.Belt {
-			if !in.cards[id].Item() {
-				return wrong(called("adventurer", string(a.ID)), ": there's no item called %q", id)
-			}
+		if err := in.checkAdventurer(a); err != nil {
+			return in.wrong("adventurer", string(a.ID), ": %v", err)
 		}
 	}
+	return nil
+}
+
+func (c content) checkAdventurer(a Adventurer) error {
+	if !slices.ContainsFunc(c.classes, func(c Class) bool { return c.ID == a.Class }) {
+		return fmt.Errorf("there's no class called %q", a.Class)
+	}
+	return c.haveItems(a.Belt)
+}
+
+func (c content) haveItems(ids []CardID) error {
+	for _, id := range ids {
+		if !c.cards[id].Item() {
+			return fmt.Errorf("there's no item called %q", id)
+		}
+	}
+	return nil
+}
+
+func (in *interpreter) checkEnemies() error {
 	for _, id := range slices.Sorted(maps.Keys(in.enemies)) {
 		for i, m := range in.enemies[id].plan {
 			if m.Card != "" && !in.cards[m.Card].Negative() {
-				return wrong(called("enemy", string(id)), ", step %d: there's no negative card called %q", i+1, m.Card)
+				return in.wrong("enemy", string(id), ", step %d: there's no negative card called %q", i+1, m.Card)
 			}
 		}
-	}
-	if name, err := in.checkDelves(); err != nil {
-		return wrong(name, ": %v", err)
 	}
 	return nil
 }

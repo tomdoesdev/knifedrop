@@ -198,10 +198,7 @@ func subject(L *lua.LState, arg int) (Subject, bool) {
 }
 
 // known reads an ID, and checks that it means something.
-func known[ID interface {
-	~string
-	Known() bool
-}](L *lua.LState, arg int, what string) ID {
+func known[ID contentID](L *lua.LState, arg int, what string) ID {
 	id := ID(L.CheckString(arg))
 	if !id.Known() {
 		L.ArgError(arg, fmt.Sprintf("there's no %s called %q", what, id))

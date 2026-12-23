@@ -255,10 +255,7 @@ func (f *Fight) Check(c Command) error {
 		}
 		return nil
 	case UseBelt:
-		if !within(f.Belt, c.Index) {
-			return ErrNoItem
-		}
-		return f.canUseItem(f.Belt[c.Index], c)
+		return f.canUseBelt(c)
 	case Rummage:
 		return f.canRummage()
 	case DropItem:
@@ -272,6 +269,13 @@ func (f *Fight) Check(c Command) error {
 		return ErrInFight
 	}
 	return fmt.Errorf("unknown command %d", c.Kind)
+}
+
+func (f *Fight) canUseBelt(c Command) error {
+	if !within(f.Belt, c.Index) {
+		return ErrNoItem
+	}
+	return f.canUseItem(f.Belt[c.Index], c)
 }
 
 func (f *Fight) startTurn() {

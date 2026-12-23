@@ -27,47 +27,58 @@ func (d *Delve) everyCard() []int {
 // Playing at random never breaks anything: cards are never lost or copied while
 // you set out the row, you're never stuck, and runs end.
 func TestDelvesAtRandom(t *testing.T) {
-	won, lost, levels := 0, 0, 0
+	outcomes, levels := map[Outcome]int{}, 0
 	for seed := range uint64(150) {
-		r := newDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
-		luck := rand.New(rand.NewPCG(seed, 9))
-		for turn := 0; r.Outcome == Ongoing; turn++ {
-			if turn > 3000 {
-				t.Fatalf("seed %d never ends: %+v", seed, r.Delve)
-			}
-			if !r.Between() {
-				if n := len(r.Fight.Enemies); n == 0 || n > mostRanked {
-					t.Fatalf("seed %d: a fight with %d enemies", seed, n)
-				}
-				r.winFight()
-				continue
-			}
-			legal := r.delving()
-			legal = slices.DeleteFunc(legal, func(c Command) bool { return r.Check(c) != nil })
-			if len(legal) == 0 {
-				t.Fatalf("seed %d is stuck in %s", seed, r.Delve.Phase)
-			}
-			c := legal[luck.IntN(len(legal))]
-			if luck.IntN(12) == 0 && r.Check(Command{Kind: WalkOn}) == nil {
-				c = Command{Kind: WalkOn}
-			}
-			before := r.Delve.everyCard()
-			if _, err := r.Apply(c); err != nil {
-				t.Fatal(err)
-			}
-			if after := r.Delve.everyCard(); c.Kind < WalkOn && !slices.Equal(before, after) {
-				t.Fatalf("seed %d: %+v turned %v into %v", seed, c, before, after)
-			}
-			levels = max(levels, r.Delve.Level)
-		}
-		if r.Outcome == Won {
-			won++
-		} else {
-			lost++
-		}
+		outcome, level := delveAtRandom(t, seed)
+		outcomes[outcome]++
+		levels = max(levels, level)
 	}
-	if won == 0 || lost == 0 || levels < 3 {
-		t.Errorf("not every ending came up: %d won, %d lost, reaching level %d", won, lost, levels)
+	if outcomes[Won] == 0 || outcomes[Lost] == 0 || levels < 3 {
+		t.Errorf("not every ending came up: %v, reaching level %d", outcomes, levels)
+	}
+}
+
+// delveAtRandom is how a run went, and the deepest level it got to.
+func delveAtRandom(t *testing.T, seed uint64) (outcome Outcome, level int) {
+	t.Helper()
+	r := newDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
+	luck := rand.New(rand.NewPCG(seed, 9))
+	for turn := 0; r.Outcome == Ongoing; turn++ {
+		if turn > 3000 {
+			t.Fatalf("seed %d never ends: %+v", seed, r.Delve)
+		}
+		if r.Between() {
+			moveAtRandom(t, seed, r, luck)
+			level = max(level, r.Delve.Level)
+			continue
+		}
+		checkCrowd(t, seed, r.Fight)
+		r.winFight()
+	}
+	return r.Outcome, level
+}
+
+func checkCrowd(t *testing.T, seed uint64, f *Fight) {
+	t.Helper()
+	if n := len(f.Enemies); n == 0 || n > mostRanked {
+		t.Fatalf("seed %d: a fight with %d enemies", seed, n)
+	}
+}
+
+func moveAtRandom(t *testing.T, seed uint64, r *Run, luck *rand.Rand) {
+	t.Helper()
+	legal := slices.DeleteFunc(r.delving(), func(c Command) bool { return r.Check(c) != nil })
+	if len(legal) == 0 {
+		t.Fatalf("seed %d is stuck in %s", seed, r.Delve.Phase)
+	}
+	c := pickOne(luck, legal)
+	if luck.IntN(12) == 0 && r.Check(Command{Kind: WalkOn}) == nil {
+		c = Command{Kind: WalkOn}
+	}
+	before := r.Delve.everyCard()
+	mustDo(t, r, c)
+	if after := r.Delve.everyCard(); c.Kind < WalkOn && !slices.Equal(before, after) {
+		t.Fatalf("seed %d: %+v turned %v into %v", seed, c, before, after)
 	}
 }
 
@@ -76,72 +87,102 @@ func TestDelvesAtRandom(t *testing.T) {
 func TestAheadIsRight(t *testing.T) {
 	checked := 0
 	for seed := range uint64(400) {
-		r := newDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
-		luck := rand.New(rand.NewPCG(seed, 5))
-		for range 40 {
-			legal := slices.DeleteFunc(r.delving(), func(c Command) bool { return c.Kind != PlaceCard || r.Check(c) != nil })
-			if len(legal) == 0 {
-				break
-			}
-			if _, err := r.Apply(legal[luck.IntN(len(legal))]); err != nil {
-				t.Fatal(err)
-			}
+		if checkAhead(t, seed) {
+			checked++
 		}
-		rolled := r.Delve.Rolled
-		a := r.Ahead()
-		if r.Delve.Rolled != rolled || r.Delve.Phase != Placing {
-			t.Fatal("looking ahead changed something")
-		}
-		gold, health, threat, fights := r.Delve.Gold, r.Health, r.Threat, 0
-		strains, items := countOf(Strain, r.Added), len(r.Pack)
-		for r.Outcome == Ongoing && r.Delve.Round == 1 && r.Delve.next() < Places {
-			c := Command{Kind: WalkOn}
-			if r.Delve.Phase == Choosing {
-				c = Command{Kind: PickCard}
-			}
-			if _, err := r.Apply(c); err != nil {
-				t.Fatal(err)
-			}
-			if !r.Between() && r.Outcome == Ongoing {
-				if got, want := (Clash{Enemies: r.Fight.Enemies}).Names(), a.Clashes[fights].Names(); got != want {
-					t.Fatalf("seed %d: fought %s, not %s", seed, got, want)
-				}
-				fights++
-				r.winFight()
-			}
-		}
-		if r.Outcome != Ongoing || r.Delve.Phase == Choosing {
-			continue
-		}
-		r.gather(r.Delve.Row)
-		got := []int{r.Health - health, r.Threat - threat, countOf(Strain, r.Added) - strains, r.Delve.Gold - gold, len(r.Pack) - items, fights}
-		want := []int{a.Health, a.Threat, a.Strain, a.Gold, a.Items, len(a.Clashes)}
-		if !slices.Equal(got, want) {
-			t.Fatalf("seed %d: health, threat, Strain, gold, items, and fights were %v, not %v", seed, got, want)
-		}
-		checked++
 	}
 	if checked < 200 {
 		t.Errorf("only %d rows were checked", checked)
 	}
 }
 
+// checkAhead returns false if the row stopped you before the end of it.
+func checkAhead(t *testing.T, seed uint64) bool {
+	t.Helper()
+	r := newDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
+	setOutAtRandom(t, r, rand.New(rand.NewPCG(seed, 5)))
+	rolled := r.Delve.Rolled
+	a := r.Ahead()
+	if r.Delve.Rolled != rolled || r.Delve.Phase != Placing {
+		t.Fatal("looking ahead changed something")
+	}
+	before := r.standing()
+	fights := walkTheRow(t, seed, r, a)
+	if r.Outcome != Ongoing || r.Delve.Phase == Choosing {
+		return false
+	}
+	r.gather(r.Delve.Row)
+	got := r.standing()
+	for i := range got {
+		got[i] -= before[i]
+	}
+	if want := [5]int{a.Health, a.Threat, a.Strain, a.Gold, a.Items}; got != want || fights != len(a.Clashes) {
+		t.Fatalf("seed %d: health, threat, Strain, gold, and items were %v with %d fights, not %v with %d", seed, got, fights, want, len(a.Clashes))
+	}
+	return true
+}
+
+// standing is the health, threat, Strain, gold, and items you have.
+func (r *Run) standing() [5]int {
+	return [5]int{r.Health, r.Threat, countOf(Strain, r.Added), r.Delve.Gold, len(r.Pack)}
+}
+
+func setOutAtRandom(t *testing.T, r *Run, luck *rand.Rand) {
+	t.Helper()
+	for range 40 {
+		legal := slices.DeleteFunc(r.delving(), func(c Command) bool { return c.Kind != PlaceCard || r.Check(c) != nil })
+		if len(legal) == 0 {
+			return
+		}
+		mustDo(t, r, pickOne(luck, legal))
+	}
+}
+
+// onward gets you further along the row, without adding to the deck.
+func (r *Run) onward() Command {
+	if r.Delve.Phase == Choosing {
+		return Command{Kind: PickCard}
+	}
+	return Command{Kind: WalkOn}
+}
+
+// walkTheRow goes as far as you can in the first round, and counts the fights.
+// Each has to be the one you were told about.
+func walkTheRow(t *testing.T, seed uint64, r *Run, a Ahead) (fights int) {
+	t.Helper()
+	for r.Outcome == Ongoing && r.Delve.Round == 1 && r.Delve.next() < Places {
+		mustDo(t, r, r.onward())
+		if r.Between() || r.Outcome != Ongoing {
+			continue
+		}
+		if got, want := (Clash{Enemies: r.Fight.Enemies}).Names(), a.Clashes[fights].Names(); got != want {
+			t.Fatalf("seed %d: fought %s, not %s", seed, got, want)
+		}
+		fights++
+		r.winFight()
+	}
+	return fights
+}
+
 // Beating the Keeper wins, however early it is.
 func TestBeatingTheKeeper(t *testing.T) {
 	for _, plan := range Delves() {
-		r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: StartingDeck(), Threat: 99}, Delve: DelveStart{ID: plan.ID, Exact: true, Hand: []*DelveCard{{ID: "map", Level: 1}, {ID: "hound", Level: 1}}}})
-		for r.Between() {
-			if _, err := r.Apply(Command{Kind: WalkOn}); err != nil {
-				t.Fatal(err)
-			}
-		}
-		if !r.Delve.Door || len(r.Fight.Enemies) != 2 {
-			t.Fatalf("%s: the Keeper should be here, with one more: %+v", plan.ID, r.Fight.Enemies)
-		}
-		r.winFight()
-		if r.Outcome != Won {
-			t.Errorf("%s: beating the Keeper gives %s", plan.ID, r.Outcome)
-		}
+		beatTheKeeper(t, plan.ID)
+	}
+}
+
+func beatTheKeeper(t *testing.T, id string) {
+	t.Helper()
+	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: StartingDeck(), Threat: 99}, Delve: DelveStart{ID: id, Exact: true, Hand: []*DelveCard{{ID: "map", Level: 1}, {ID: "hound", Level: 1}}}})
+	for r.Between() {
+		mustDo(t, r, Command{Kind: WalkOn})
+	}
+	if !r.Delve.Door || len(r.Fight.Enemies) != 2 {
+		t.Fatalf("%s: the Keeper should be here, with one more: %+v", id, r.Fight.Enemies)
+	}
+	r.winFight()
+	if r.Outcome != Won {
+		t.Errorf("%s: beating the Keeper gives %s", id, r.Outcome)
 	}
 }
 

@@ -1,8 +1,11 @@
 package sim
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 const (
@@ -95,8 +98,9 @@ func TestContentMistakes(t *testing.T) {
 		{"a useless ability", who(`belt = { "p" }, ability = { name = "A" }`), `adventurer "x", ability: does nothing`},
 		{"an ability you aim", who(`belt = { "p" }, ability = { name = "A", damage = 1 }`), "abilities can't be aimed"},
 		{"an ability without a name", who(`belt = { "p" }, ability = { recover = 1 }`), "ability: needs name"},
-		{"an aura with a missing card", `aura { id = "a", name = "A", text = "?", card = "rock" }`, `aura "a": there's no negative card called "rock"`},
-		{"an aura with a useful card", item(`heal = 1`) + ` aura { id = "a", name = "A", text = "?", card = "x" }`, `no negative card called "x"`},
+		{"an aura with a missing card", `aura { id = "a", name = "A", ends = "run", text = "?", card = "rock" }`, `aura "a": there's no negative card called "rock"`},
+		{"an aura with a useful card", item(`heal = 1`) + ` aura { id = "a", name = "A", ends = "run", text = "?", card = "x" }`, `no negative card called "x"`},
+		{"an aura's card that never reaches your deck", `aura { id = "a", name = "A", lasts = 2, text = "?", card = "rock" }`, "card needs ends"},
 		{"an aura's card without text", `aura { id = "a", name = "A", card = "rock" }`, "needs text"},
 		{"an aura that does nothing", `aura { id = "a", name = "A", lasts = 2 }`, "does nothing"},
 		{"two of an aura", hurts + hurts, "there are two of these"},
@@ -174,28 +178,30 @@ func useScript(t *testing.T, script string) (f *Fight, failed any) {
 	return f, nil
 }
 
+// scriptActions is what has to be true after each script.
+var scriptActions = map[string]func(f *Fight) bool{
+	`game:damage(target, three)`:         func(f *Fight) bool { return f.Enemies[0].Health == 15 },
+	`game:sweep(target, 3)`:              func(f *Fight) bool { return f.Enemies[0].Health == 15 && f.Enemies[1].Health == 12 },
+	`game:push(target)`:                  func(f *Fight) bool { return f.Enemies[0].At == 2 },
+	`game:push(target)game:drag(target)`: func(f *Fight) bool { return f.Enemies[0].At == 2 }, // the Archer is there now
+	`game:grant(target, "blinded")`:      func(f *Fight) bool { return f.PlannedDamage(f.Enemies[0]) == 0 },
+	`game:gain_block(3)`:                 func(f *Fight) bool { return f.Block == 3 },
+	`game:heal(3)`:                       func(f *Fight) bool { return f.Health == 23 },
+	`game:recover(3)`:                    func(f *Fight) bool { return f.Exertion == 3 },
+	`game:grant(target, "burning", 2) game:heal(game:stacks(target, "burning"))`:                                                                                                 func(f *Fight) bool { return f.Health == 21 },
+	`game:grant(game.you, "bleeding")`:                                                                                                                                           func(f *Fight) bool { return f.Stacks(You, "bleeding") == 1 },
+	`game:grant(target, "burning") game:heal(game:spend(target, "burning", 5))`:                                                                                                  func(f *Fight) bool { return f.Health == 21 && len(f.grants) == 0 },
+	`game:damage(target, 99) game:grant(target, "burning") game:heal(game:stacks(target, "burning") + game:spend(target, "burning"))`:                                            func(f *Fight) bool { return f.Health == 20 && len(f.grants) == 0 },
+	`game:grant(target, "immolated") if game:has(target, "burning") then game:heal(1) end game:cure(target, "burning") if not game:has(target, "burning") then game:heal(1) end`: func(f *Fight) bool { return f.Health == 22 && len(f.grants) == 0 },
+	`game:mend(game.you, 3)`:                       func(f *Fight) bool { return f.Health == 23 },
+	`game:damage(target, 5) game:mend(target, 3)`:  func(f *Fight) bool { return f.Enemies[0].Health == 16 },
+	`game:damage(target, 5) game:mend(target, 30)`: func(f *Fight) bool { return f.Enemies[0].Health == 18 },
+	`game:add_card("fumble")`:                      func(f *Fight) bool { return len(f.Discard) == 1 && f.Discard[0].ID == "fumble" },
+	`game:draw(3)`:                                 func(f *Fight) bool { return len(f.Hand) == 8 },
+}
+
 func TestScriptActions(t *testing.T) {
-	skeleton := func(f *Fight) Enemy { return f.Enemies[0] }
-	for script, works := range map[string]func(f *Fight) bool{
-		`game:damage(target, three)`:         func(f *Fight) bool { return skeleton(f).Health == 15 },
-		`game:sweep(target, 3)`:              func(f *Fight) bool { return skeleton(f).Health == 15 && f.Enemies[1].Health == 12 },
-		`game:push(target)`:                  func(f *Fight) bool { return skeleton(f).At == 2 },
-		`game:push(target)game:drag(target)`: func(f *Fight) bool { return skeleton(f).At == 2 }, // the Archer is there now
-		`game:grant(target, "blinded")`:      func(f *Fight) bool { return f.PlannedDamage(skeleton(f)) == 0 },
-		`game:gain_block(3)`:                 func(f *Fight) bool { return f.Block == 3 },
-		`game:heal(3)`:                       func(f *Fight) bool { return f.Health == 23 },
-		`game:recover(3)`:                    func(f *Fight) bool { return f.Exertion == 3 },
-		`game:grant(target, "burning", 2) game:heal(game:stacks(target, "burning"))`:                                                                                                 func(f *Fight) bool { return f.Health == 21 },
-		`game:grant(game.you, "bleeding")`:                                                                                                                                           func(f *Fight) bool { return f.Stacks(You, "bleeding") == 1 },
-		`game:grant(target, "burning") game:heal(game:spend(target, "burning", 5))`:                                                                                                  func(f *Fight) bool { return f.Health == 21 && len(f.grants) == 0 },
-		`game:damage(target, 99) game:grant(target, "burning") game:heal(game:stacks(target, "burning") + game:spend(target, "burning"))`:                                            func(f *Fight) bool { return f.Health == 20 && len(f.grants) == 0 },
-		`game:grant(target, "immolated") if game:has(target, "burning") then game:heal(1) end game:cure(target, "burning") if not game:has(target, "burning") then game:heal(1) end`: func(f *Fight) bool { return f.Health == 22 && len(f.grants) == 0 },
-		`game:mend(game.you, 3)`:                       func(f *Fight) bool { return f.Health == 23 },
-		`game:damage(target, 5) game:mend(target, 3)`:  func(f *Fight) bool { return skeleton(f).Health == 16 },
-		`game:damage(target, 5) game:mend(target, 30)`: func(f *Fight) bool { return skeleton(f).Health == 18 },
-		`game:add_card("fumble")`:                      func(f *Fight) bool { return len(f.Discard) == 1 && f.Discard[0].ID == "fumble" },
-		`game:draw(3)`:                                 func(f *Fight) bool { return len(f.Hand) == 8 },
-	} {
+	for script, works := range scriptActions {
 		if f, failed := useScript(t, script); failed != nil || !works(f) {
 			t.Errorf("%s didn't work: %v", script, failed)
 		}
@@ -266,18 +272,7 @@ func TestScriptsInsideScripts(t *testing.T) {
 // These scripts run whenever anyone looks at a card or an enemy, so they can't
 // be allowed to change the fight.
 func TestQuestionsCannotChangeAnything(t *testing.T) {
-	ask := func(script string) (answer int, failed any) {
-		lib, err := loadText(`item { id = "p", name = "P", heal = 1 } class { id = "c", name = "C", text = "?" } adventurer { id = "x", name = "X", class = "c", recovery = 1, passive = "?", belt = { "p" },
-			ability = { name = "A", recover = 1 }, attack_bonus = function(game) ` + script + ` end }`)
-		if err != nil {
-			t.Fatal(err)
-		}
-		f := fightWith(NewEnemy("ogre", 0))
-		f.Health = 20
-		defer func() { failed = recover() }()
-		return lib.adventurers[0].attackBonus(f), nil
-	}
-	if n, failed := ask(`return math.floor(game.health / 3)`); n != 6 || failed != nil {
+	if n, failed := askForBonus(t, `return math.floor(game.health / 3)`); n != 6 || failed != nil {
 		t.Errorf("got %d and %v, want 6", n, failed)
 	}
 	for script, want := range map[string]string{
@@ -286,26 +281,28 @@ func TestQuestionsCannotChangeAnything(t *testing.T) {
 		`return -1`:             "isn't a whole number",
 		``:                      "isn't a whole number",
 	} {
-		if _, failed := ask(script); failed == nil || !strings.Contains(failed.(string), want) {
+		if _, failed := askForBonus(t, script); !says(failed, want) {
 			t.Errorf("%q: got %v, want it to mention %s", script, failed, want)
 		}
 	}
 }
 
-func TestEnemiesThatThink(t *testing.T) {
-	choose := func(script string, e Enemy) (step int, failed any) {
-		lib, err := loadText(`enemy { id = "x", name = "X", health = 9, plan = { { name = "a", damage = 1 }, { name = "b", damage = 2 } },
-			choose = function(game, me) ` + script + ` end }`)
-		if err != nil {
-			t.Fatal(err)
-		}
-		f := fightWith(NewEnemy("ogre", 0))
-		f.Health = 20
-		f.Block, f.Exertion, f.Winded = 1, 2, true
-		f.Draw = append(f.Draw, made(Strain, Strain, Strain)...)
-		defer func() { failed = recover() }()
-		return lib.enemies["x"].choose(f, e), nil
+// askForBonus uses a script as an adventurer's attack bonus.
+func askForBonus(t *testing.T, script string) (answer int, failed any) {
+	t.Helper()
+	lib, err := loadText(`item { id = "p", name = "P", heal = 1 } class { id = "c", name = "C", text = "?" } adventurer { id = "x", name = "X", class = "c", recovery = 1, passive = "?", belt = { "p" },
+		ability = { name = "A", recover = 1 }, attack_bonus = function(game) ` + script + ` end }`)
+	if err != nil {
+		t.Fatal(err)
 	}
+	f := fightWith(NewEnemy("ogre", 0))
+	f.Health = 20
+	defer func() { failed = recover() }()
+	return lib.adventurers[0].attackBonus(f), nil
+}
+
+func TestEnemiesThatThink(t *testing.T) {
+
 	hurt := NewEnemy("stalker", 3)
 	hurt.Health = 5
 	second := hurt
@@ -322,7 +319,7 @@ func TestEnemiesThatThink(t *testing.T) {
 		{`if game.round == 1 and game.health == 20 and game.max_health == 50 and game.block == 1 and game.exertion == 2
 			and game.strains == 3 and game.winded then return "b" end return "a"`, hurt, 1},
 	} {
-		if got, failed := choose(test.script, test.e); got != test.want || failed != nil {
+		if got, failed := chooseStep(t, test.script, test.e); got != test.want || failed != nil {
 			t.Errorf("%s: got %d and %v, want %d", test.script, got, failed, test.want)
 		}
 	}
@@ -334,10 +331,26 @@ func TestEnemiesThatThink(t *testing.T) {
 		`me.health = 9 return "a"`:      "a script can't set me.health",
 		`return game.draw_pile`:         `game has nothing called "draw_pile"`,
 	} {
-		if _, failed := choose(script, hurt); failed == nil || !strings.Contains(failed.(string), want) {
+		if _, failed := chooseStep(t, script, hurt); !says(failed, want) {
 			t.Errorf("%q: got %v, want it to mention %s", script, failed, want)
 		}
 	}
+}
+
+// chooseStep uses a script to pick an enemy's next step.
+func chooseStep(t *testing.T, script string, e Enemy) (step int, failed any) {
+	t.Helper()
+	lib, err := loadText(`enemy { id = "x", name = "X", health = 9, plan = { { name = "a", damage = 1 }, { name = "b", damage = 2 } },
+		choose = function(game, me) ` + script + ` end }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := fightWith(NewEnemy("ogre", 0))
+	f.Health = 20
+	f.Block, f.Exertion, f.Winded = 1, 2, true
+	f.Draw = append(f.Draw, made(Strain, Strain, Strain)...)
+	defer func() { failed = recover() }()
+	return lib.enemies["x"].choose(f, e), nil
 }
 
 // A script couldn't use an action with the same name as something it can read.
@@ -452,41 +465,116 @@ func TestNewcomersGetNewNumbers(t *testing.T) {
 	}
 }
 
-func TestSummoning(t *testing.T) {
+// summonerFight is against someone who calls a Stalker every turn, and heals if
+// there's no room for one.
+func summonerFight(t *testing.T) *Fight {
+	t.Helper()
 	withContent(t, `enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = {
 		{ prepare = "calls", text = "?", act = function(game, me) if not game:summon("stalker") then game:mend(me, 5) end end } } }`)
 	f := fightWith(NewEnemy("x", 0))
 	f.Enemies[0].Health = 1
+	return f
+}
+
+func TestSummoning(t *testing.T) {
+	f := summonerFight(t)
 	seen := map[Subject]bool{1: true}
 	for turn := range Ranks - 1 {
 		f.Health = 50
-		health := f.Health
-		for _, e := range mustApply(t, f, Command{Kind: EndTurn}) {
-			if e.Kind == EnemyJoined {
-				if seen[e.Who] {
-					t.Errorf("two enemies are number %d", e.Who)
-				}
-				seen[e.Who] = true
-			}
-		}
+		checkNewcomers(t, mustApply(t, f, Command{Kind: EndTurn}), seen)
 		if len(f.Enemies) != turn+2 {
 			t.Fatalf("turn %d: %d enemies, want one more each turn", turn+1, len(f.Enemies))
 		}
-		if turn == 0 && f.Health != health {
-			t.Error("the newcomer acted before you saw its plan")
-		}
-		for _, e := range f.Enemies {
-			if e.unsure {
-				t.Errorf("turn %d: number %d hasn't chosen what to do", turn+1, e.num)
-			}
+		if n := countWhere(f.Enemies, func(e Enemy) bool { return e.unsure }); n > 0 {
+			t.Errorf("turn %d: %d of them haven't chosen what to do", turn+1, n)
 		}
 	}
-	f.Health = 50
-	if mustApply(t, f, Command{Kind: EndTurn}); len(f.Enemies) != Ranks {
+}
+
+// checkNewcomers makes sure nobody joins with a number that's been seen before.
+func checkNewcomers(t *testing.T, events []Event, seen map[Subject]bool) {
+	t.Helper()
+	for _, e := range events {
+		if e.Kind != EnemyJoined {
+			continue
+		}
+		if seen[e.Who] {
+			t.Errorf("two enemies are number %d", e.Who)
+		}
+		seen[e.Who] = true
+	}
+}
+
+func TestNewcomersWaitATurn(t *testing.T) {
+	f := summonerFight(t)
+	if mustApply(t, f, Command{Kind: EndTurn}); len(f.Enemies) != 2 || f.Health != 50 {
+		t.Errorf("%d enemies, and you have %d health, want the newcomer to act after you've seen its plan", len(f.Enemies), f.Health)
+	}
+}
+
+func TestSummoningWithNoRoom(t *testing.T) {
+	f := summonerFight(t)
+	for range Ranks {
+		f.Health = 50
+		mustApply(t, f, Command{Kind: EndTurn})
+	}
+	if len(f.Enemies) != Ranks {
 		t.Errorf("%d enemies, want it to stop when the line is full", len(f.Enemies))
 	}
 	i := f.enemyNumbered(1)
 	if f.Enemies[i].Health != 6 {
 		t.Errorf("it has %d health, want it to have been told there was no room", f.Enemies[i].Health)
 	}
+}
+
+// The files are next to the program, so any of them could be missing.
+func TestEveryFileIsNeeded(t *testing.T) {
+	paths, err := filepath.Glob("../assets/content/*.lua")
+	if err != nil || len(paths) == 0 {
+		t.Fatalf("no content found: %v", err)
+	}
+	was := loaded
+	for _, missing := range paths {
+		if err := Load(allBut(t, paths, missing)); err == nil {
+			t.Errorf("it loaded without %s", missing)
+		}
+	}
+	if loaded != was {
+		t.Error("content that didn't load replaced what was there")
+	}
+}
+
+func TestOnlyLuaFilesChangeTheVersion(t *testing.T) {
+	files := fstest.MapFS{"a.lua": {Data: []byte("-- a")}}
+	version := func() string {
+		v, err := contentVersion(files)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	was := version()
+	files[".DS_Store"] = &fstest.MapFile{Data: []byte("?")}
+	if version() != was {
+		t.Error("a file that isn't content changed the version")
+	}
+	files["a.lua"] = &fstest.MapFile{Data: []byte("-- b")}
+	if version() == was {
+		t.Error("changing the content didn't change the version")
+	}
+}
+
+func allBut(t *testing.T, paths []string, missing string) fstest.MapFS {
+	t.Helper()
+	files := fstest.MapFS{}
+	for _, path := range paths {
+		text, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if path != missing {
+			files[filepath.Base(path)] = &fstest.MapFile{Data: text}
+		}
+	}
+	return files
 }

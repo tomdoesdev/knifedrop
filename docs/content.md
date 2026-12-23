@@ -17,11 +17,11 @@
 
 - **One place for each number.** A card's text is written from its fields, so the two can't disagree.
 - **Go still owns the rules:** turns, exertion, ranks, weight, threat, and what can be played. It also names the few things the rules depend on, such as Strain, Exhaustion, and Well Rested.
-- **It all ships in one file.** The Lua files are built into the program.
+- **The Lua files ship next to the program,** and are read when it starts. [Shipping the game](tech.md#shipping-the-game-decided) has the details.
 
 ## What it looks like
 
-All of these are in `sim/content/`. Every `.lua` file there is read when the game starts, so how you split them up is only for tidiness.
+All of these are in `assets/content/`. Every `.lua` file there is read when the game starts, so how you split them up is only for tidiness.
 
 ```lua
 -- Plain data. The slot comes from the gear, and the text from the numbers.

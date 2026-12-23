@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"knifedrop/headless"
@@ -21,28 +22,7 @@ func (s screen) cards(v *player.Row) {
 		s.say("The Keeper hits %d harder from sacrifices, and takes %d more from hits because of collars", v.Fed, v.Collars)
 	}
 	if v.Phase != sim.Resting {
-		s.say("\nThe row:")
-		for i, p := range v.Places {
-			mark := " "
-			if i+1 == v.At {
-				mark = "@"
-			}
-			join := map[string]string{"fight": "& ", "effect": "~ "}[p.Link]
-			text := "empty"
-			if p.Ground != "" {
-				text = fmt.Sprintf("empty, with a %s: %s", p.Ground, p.Text)
-			}
-			if p.Card != nil {
-				text = describe(*p.Card)
-			}
-			s.say(" %s%d  %s%s", mark, i+1, join, text)
-			if p.Card == nil {
-				continue
-			}
-			for _, c := range append(p.Card.Tools, p.Card.Pile...) {
-				s.say("       + %s (%s)", describe(c), name(c))
-			}
-		}
+		s.places(v, name)
 		s.ahead(v.Ahead)
 	}
 	if v.Choosing {
@@ -52,16 +32,52 @@ func (s screen) cards(v *player.Row) {
 		}
 		s.row("pick none", "Leave the deck as it is")
 	}
+	s.holding(v, name)
+}
+
+// places draws the row itself, with what's on top of each card.
+func (s screen) places(v *player.Row, name func(player.RowCard) string) {
+	s.say("\nThe row:")
+	for i, p := range v.Places {
+		mark := " "
+		if i+1 == v.At {
+			mark = "@"
+		}
+		join := map[string]string{"fight": "& ", "effect": "~ "}[p.Link]
+		s.say(" %s%d  %s%s", mark, i+1, join, whatsAt(p))
+		if p.Card == nil {
+			continue
+		}
+		for _, c := range onTop(*p.Card) {
+			s.say("       + %s (%s)", describe(c), name(c))
+		}
+	}
+}
+
+func whatsAt(p player.Spot) string {
+	switch {
+	case p.Card != nil:
+		return describe(*p.Card)
+	case p.Ground != "":
+		return fmt.Sprintf("empty, with a %s: %s", p.Ground, p.Text)
+	}
+	return "empty"
+}
+
+func onTop(c player.RowCard) []player.RowCard { return slices.Concat(c.Tools, c.Pile) }
+
+// holding draws the cards in your hand and on your belt.
+func (s screen) holding(v *player.Row, name func(player.RowCard) string) {
 	s.say("\nYour cards (+%d threat if you're still holding them when the round ends):", v.Holding)
 	for _, c := range v.Hand {
-		s.row(name(c), describe(c)+places(c))
+		s.row(name(c), describe(c)+fits(c))
 	}
 	for i, c := range v.Belt {
 		if c == nil {
 			s.say("Row belt %d: empty", i+1)
 			continue
 		}
-		s.say("Row belt %d: %s, %s%s", i+1, name(*c), describe(*c), places(*c))
+		s.say("Row belt %d: %s, %s%s", i+1, name(*c), describe(*c), fits(*c))
 	}
 	if v.Waiting > 0 {
 		s.say("Monsters you're holding will fight beside the Keeper")
@@ -69,6 +85,19 @@ func (s screen) cards(v *player.Row) {
 }
 
 func (s screen) ahead(a player.Ahead) {
+	s.say("If you walk it, not counting what the fights cost: %s", changes(a))
+	for _, f := range a.Fights {
+		s.clash(f)
+	}
+	if a.Keeper {
+		s.say("  Threat fills up on the way, and the Keeper comes")
+	}
+	if a.Dies {
+		s.say("  It would kill you")
+	}
+}
+
+func changes(a player.Ahead) string {
 	var parts []string
 	for _, n := range []struct {
 		what string
@@ -79,24 +108,19 @@ func (s screen) ahead(a player.Ahead) {
 		}
 	}
 	if len(parts) == 0 {
-		parts = []string{"nothing changes"}
+		return "nothing changes"
 	}
-	s.say("If you walk it, not counting what the fights cost: %s", strings.Join(parts, ", "))
-	for _, f := range a.Fights {
-		where := fmt.Sprintf("at %d", f.From)
-		if f.Last > f.From {
-			where = fmt.Sprintf("from %d to %d", f.From, f.Last)
-		}
-		s.say("  Fight %s: %s", where, f.Who)
-		for _, why := range f.Why {
-			s.say("    %s", why)
-		}
+	return strings.Join(parts, ", ")
+}
+
+func (s screen) clash(f player.Clash) {
+	where := fmt.Sprintf("at %d", f.From)
+	if f.Last > f.From {
+		where = fmt.Sprintf("from %d to %d", f.From, f.Last)
 	}
-	if a.Keeper {
-		s.say("  Threat fills up on the way, and the Keeper comes")
-	}
-	if a.Dies {
-		s.say("  It would kill you")
+	s.say("  Fight %s: %s", where, f.Who)
+	for _, why := range f.Why {
+		s.say("    %s", why)
 	}
 }
 
@@ -114,7 +138,7 @@ func describe(c player.RowCard) string {
 	return text + ". " + c.Text
 }
 
-func places(c player.RowCard) string {
+func fits(c player.RowCard) string {
 	if len(c.Fits) == 0 {
 		return ""
 	}
@@ -125,23 +149,10 @@ func places(c player.RowCard) string {
 // another like it.
 func namer(v *player.Row) func(player.RowCard) string {
 	count := map[sim.DelveCardID]int{}
-	add := func(c player.RowCard) {
+	for _, c := range everyCard(v) {
 		count[c.ID]++
-		for _, t := range append(c.Tools, c.Pile...) {
+		for _, t := range onTop(c) {
 			count[t.ID]++
-		}
-	}
-	for _, c := range append(v.Hand, v.Offer...) {
-		add(c)
-	}
-	for _, c := range v.Belt {
-		if c != nil {
-			add(*c)
-		}
-	}
-	for _, p := range v.Places {
-		if p.Card != nil {
-			add(*p.Card)
 		}
 	}
 	return func(c player.RowCard) string {
@@ -150,4 +161,20 @@ func namer(v *player.Row) func(player.RowCard) string {
 		}
 		return string(c.ID)
 	}
+}
+
+// everyCard is all the ones you can see, apart from what's on top of others.
+func everyCard(v *player.Row) []player.RowCard {
+	all := slices.Concat(v.Hand, v.Offer)
+	for _, c := range v.Belt {
+		if c != nil {
+			all = append(all, *c)
+		}
+	}
+	for _, p := range v.Places {
+		if p.Card != nil {
+			all = append(all, *p.Card)
+		}
+	}
+	return all
 }

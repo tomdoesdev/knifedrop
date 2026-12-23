@@ -28,7 +28,17 @@ func (in *interpreter) readEffect(d *definition) Effect {
 func (in *interpreter) readAura(d *definition) Aura {
 	a := Aura{ID: AuraID(d.id), Name: d.text("name"), MaxStacks: max(1, d.number("max_stacks", 1)), Lasts: d.number("lasts", 1),
 		spentBy: d.text("spent_by"), held: d.flag("held"), card: CardID(d.text("card")), ends: d.text("ends")}
-	var text []string
+	text := in.readParts(d, &a)
+	if a.parts == nil && a.card == "" {
+		d.fail("does nothing")
+	}
+	a.Text = strings.Join(append(text, checkEndings(d, a)...), ", ")
+	return a
+}
+
+// readParts reads what an aura does, and describes it. That's its effects, and
+// then anything it does itself.
+func (in *interpreter) readParts(d *definition, a *Aura) (text []string) {
 	strengths := in.readStrengths(d)
 	for _, e := range in.effects {
 		if n := strengths[e.ID]; n > 0 {
@@ -40,17 +50,14 @@ func (in *interpreter) readAura(d *definition) Aura {
 	if own.any() {
 		a.parts = append(a.parts, part{Effect{Name: a.Name, hooks: own}, 1})
 	}
-	if own.any() || a.card != "" {
+	switch {
+	case own.any() || a.card != "":
 		d.need("text")
 		text = append(text, d.text("text"))
-	} else if d.text("text") != "" {
+	case d.text("text") != "":
 		d.fail("doesn't need text, because it's written from the effects")
 	}
-	if a.parts == nil && a.card == "" {
-		d.fail("does nothing")
-	}
-	a.Text = strings.Join(append(text, checkEndings(d, a)...), ", ")
-	return a
+	return text
 }
 
 // readStrengths reads which effects an aura has, and how strong each one is.
@@ -95,14 +102,19 @@ func checkEndings(d *definition, a Aura) (text []string) {
 	if a.held {
 		text = append(text, "while whoever gave it lives")
 	}
-	switch a.ends {
-	case "":
-		return text
-	case atRest:
-		text = append(text, "until you rest")
-	case atRunEnd:
-		text = append(text, "for the rest of the run")
-	default:
+	if a.ends != "" {
+		return append(text, checkOutlasts(d, a))
+	}
+	if a.card != "" {
+		d.fail("card needs ends, because it only goes in your deck as the next fight starts")
+	}
+	return text
+}
+
+// checkOutlasts is for an aura that's still there after the fight.
+func checkOutlasts(d *definition, a Aura) string {
+	text, ok := map[string]string{atRest: "until you rest", atRunEnd: "for the rest of the run"}[a.ends]
+	if !ok {
 		d.fail("ends should be %q or %q", atRest, atRunEnd)
 	}
 	if a.Lasts > 0 || a.held {
@@ -114,23 +126,10 @@ func checkEndings(d *definition, a Aura) (text []string) {
 	return text
 }
 
-// readHooks reads what happens at each moment. It can be the name of a deed, for
-// as much as the effect is strong, or a script.
+// readHooks reads what happens at each moment.
 func (in *interpreter) readHooks(d *definition) hooks {
-	read := func(field string) hook {
-		if name, ok := d.fields.RawGetString(field).(lua.LString); ok {
-			do, known := deeds[string(name)]
-			if d.read[field] = true; !known {
-				d.fail("%s: there's nothing called %q to do", field, name)
-			}
-			return func(f *Fight, who Subject, m moment) { do(f, who, m.amount) }
-		}
-		if script := in.script(d, field, acts); script != nil {
-			return func(f *Fight, who Subject, m moment) { script(f, who, m) }
-		}
-		return nil
-	}
-	h := hooks{onApplied: read("on_applied"), onTurn: read("on_turn"), beforeRemoved: read("before_removed"), afterRemoved: read("after_removed")}
+	h := hooks{onApplied: in.readHook(d, "on_applied"), onTurn: in.readHook(d, "on_turn"),
+		beforeRemoved: in.readHook(d, "before_removed"), afterRemoved: in.readHook(d, "after_removed")}
 	if ask := in.script(d, "before_applied", looks); ask != nil {
 		name := d.what
 		h.beforeApplied = func(f *Fight, who Subject, m moment) bool {
@@ -142,6 +141,22 @@ func (in *interpreter) readHooks(d *definition) hooks {
 		}
 	}
 	return h
+}
+
+// readHook reads one of them. It can be the name of a deed, for as much as the
+// effect is strong, or a script.
+func (in *interpreter) readHook(d *definition, field string) hook {
+	if name, ok := d.fields.RawGetString(field).(lua.LString); ok {
+		do, known := deeds[string(name)]
+		if d.read[field] = true; !known {
+			d.fail("%s: there's nothing called %q to do", field, name)
+		}
+		return func(f *Fight, who Subject, m moment) { do(f, who, m.amount) }
+	}
+	if script := in.script(d, field, acts); script != nil {
+		return func(f *Fight, who Subject, m moment) { script(f, who, m) }
+	}
+	return nil
 }
 
 // auraNamed reads which aura something gives out. An enemy can lose a turn, but

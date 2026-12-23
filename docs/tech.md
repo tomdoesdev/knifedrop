@@ -141,17 +141,30 @@ New commands and new things to check are added here as each system is built.
 
 ### Content in Lua [Decided]
 
-Cards, items, abilities, and enemies are Lua files, run inside the Go program with gopher-lua. It's written in Go, so the game still ships as one file. **Lua describes the content, and Go owns the rules.**
+Cards, items, abilities, and enemies are Lua files, run inside the Go program with gopher-lua. **Lua describes the content, and Go owns the rules.**
 
 [Content in Lua](content.md) has the format, the limits on scripts, and what's still in Go.
 
+### Shipping the game [Decided]
+
+**The game is one program, with an `assets` folder next to it.** Nothing is built into the program, so changing the content never means building it again.
+
+| Folder | What's in it |
+|---|---|
+| `assets/content/` | The Lua files |
+| `assets/page/` | The prototype's web page |
+
+- **It looks next to the program first,** then in the folder you're running it from, which is how `mise run` finds it.
+- **The Lua is read once, as the game starts.** If a file is missing or has a mistake in it, the game says what's wrong and stops.
+- **`sim/` never looks for files.** A program finds the folder, and gives it to `sim.Load` before anything else.
+
 ## Tools [Decided]
 
-The project uses **mise** to pin the Go version and run everyday tasks, such as playing and testing. If we ever need JavaScript tooling, use **Bun** instead of Node.js. The prototype's web page is plain HTML and JavaScript, so it needs neither. The setup is in `mise.toml`.
+The project uses **mise** to pin the Go version and run everyday tasks, such as playing and testing. The linter, **golangci-lint**, is the one thing to install yourself (`brew install golangci-lint`), and `.golangci.yml` is its setup. If we ever need JavaScript tooling, use **Bun** instead of Node.js. The prototype's web page is plain HTML and JavaScript, so it needs neither. The setup is in `mise.toml`.
 
 ## Tech stack options [Open]
 
-**Goals:** ship the game as a single binary, preferably written in Go. C# is acceptable.
+**Goals:** ship the game as [one program and its assets](#shipping-the-game-decided), preferably written in Go. C# is acceptable.
 
 *Researched 2026-12-22 from project docs. None of these have been tested yet.*
 

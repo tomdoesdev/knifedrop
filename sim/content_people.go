@@ -11,35 +11,39 @@ import (
 func (in *interpreter) readAdventurer(d *definition) Adventurer {
 	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Class: ClassID(d.text("class")), Recovery: d.number("recovery", 1), Passive: d.text("passive")}
 	d.need("class", "recovery", "passive", "belt", "ability")
-	for _, id := range d.list("belt") {
-		a.Belt = append(a.Belt, CardID(id))
-	}
+	a.Belt = ids[CardID](d.list("belt"))
 	if ask := in.script(d, "attack_bonus", looks); ask != nil {
-		a.attackBonus = func(f *Fight) int {
-			answer := ask(f)
-			number, given := answer.(lua.LNumber)
-			n, ok := whole(number)
-			if !given || !ok || n < 0 {
-				panic(fmt.Sprintf("adventurer %s.attack_bonus: %v isn't a whole number, 0 or more", a.ID, answer))
-			}
-			return n
-		}
+		a.attackBonus = func(f *Fight) int { return a.ID.bonusFrom(ask(f)) }
 	}
 	for _, ability := range d.tables("ability", "ability") {
-		ability.need("name")
-		a.AbilityName = ability.text("name")
-		var c CardKind // it works just like a card
-		in.readUse(ability, &c)
-		if c.Targeted {
-			ability.fail("abilities can't be aimed")
-		}
-		if c.Text != "" {
-			a.Ability = strings.ToUpper(c.Text[:1]) + c.Text[1:]
-		}
-		a.use = func(f *Fight) { c.Play(f, 0) }
-		ability.finish()
+		in.readAbility(ability, &a)
 	}
 	return a
+}
+
+// bonusFrom makes sure that what the script returned is a bonus.
+func (id AdventurerID) bonusFrom(answer lua.LValue) int {
+	number, given := answer.(lua.LNumber)
+	n, ok := whole(number)
+	if !given || !ok || n < 0 {
+		panic(fmt.Sprintf("adventurer %s.attack_bonus: %v isn't a whole number, 0 or more", id, answer))
+	}
+	return n
+}
+
+func (in *interpreter) readAbility(d *definition, a *Adventurer) {
+	d.need("name")
+	a.AbilityName = d.text("name")
+	var c CardKind // it works just like a card
+	in.readUse(d, &c)
+	if c.Targeted {
+		d.fail("abilities can't be aimed")
+	}
+	if c.Text != "" {
+		a.Ability = strings.ToUpper(c.Text[:1]) + c.Text[1:]
+	}
+	a.use = func(f *Fight) { c.Play(f, 0) }
+	d.finish()
 }
 
 func (in *interpreter) readEnemy(d *definition) enemyKind {
@@ -51,7 +55,7 @@ func (in *interpreter) readEnemy(d *definition) enemyKind {
 		switch {
 		case choose != nil && m.name == "":
 			step.fail("needs a name, so choose can pick it")
-		case slices.ContainsFunc(k.plan, func(other Move) bool { return m.name != "" && other.name == m.name }):
+		case m.name != "" && k.stepCalled(lua.LString(m.name)) >= 0:
 			step.fail("there are two steps called %q", m.name)
 		}
 		step.finish()
@@ -63,15 +67,22 @@ func (in *interpreter) readEnemy(d *definition) enemyKind {
 	if k.fixedStart {
 		d.fail("has choose, so it doesn't need fixed_start")
 	}
-	k.choose = func(f *Fight, e Enemy) int {
-		answer := choose(f, e)
-		i := slices.IndexFunc(k.plan, func(m Move) bool { return lua.LString(m.name) == answer })
-		if i < 0 {
-			panic(fmt.Sprintf("enemy %s.choose: %v isn't one of its steps", e.ID, answer))
-		}
-		return i
-	}
+	k.choose = func(f *Fight, e Enemy) int { return k.chosen(e.ID, choose(f, e)) }
 	return k
+}
+
+// stepCalled finds a step of its plan by name, or gives -1.
+func (k enemyKind) stepCalled(name lua.LValue) int {
+	return slices.IndexFunc(k.plan, func(m Move) bool { return lua.LString(m.name) == name })
+}
+
+// chosen is the step that the script picked.
+func (k enemyKind) chosen(id EnemyID, answer lua.LValue) int {
+	i := k.stepCalled(answer)
+	if i < 0 {
+		panic(fmt.Sprintf("enemy %s.choose: %v isn't one of its steps", id, answer))
+	}
+	return i
 }
 
 // readMove reads one step of an enemy's plan.

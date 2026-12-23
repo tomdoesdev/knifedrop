@@ -122,45 +122,74 @@ func (s DelveSetup) build() (sim.DelveStart, error) {
 	}
 	start := sim.DelveStart{ID: s.ID, Level: s.Level, Grounds: s.Grounds, Fragments: s.Fragments}
 	start.Exact = s.Level != 0 || s.Row != nil || s.Grounds != nil || s.Hand != nil || s.Belt != nil || s.Deck != nil || s.Fragments != 0
-	switch {
-	case s.Level < 0 || s.Level > len(plan.Levels):
-		return start, fmt.Errorf("levels go from 1 to %d, not %d", len(plan.Levels), s.Level)
-	case len(s.Row) > sim.Places || len(s.Grounds) > sim.Places:
-		return start, fmt.Errorf("there are only %d places in the row", sim.Places)
-	case len(s.Belt) > sim.BeltSlots:
-		return start, fmt.Errorf("the belt only holds %d", sim.BeltSlots)
-	case s.Fragments < 0 || s.Fragments > 2:
-		return start, errors.New("fragments has to be from 0 to 2")
+	if err := s.fits(plan); err != nil {
+		return start, err
 	}
-	for _, g := range s.Grounds {
-		if g != "" && !g.Known() {
-			return start, fmt.Errorf("there's no ground called %q", g)
-		}
+	if err := checkGrounds(s.Grounds); err != nil {
+		return start, err
 	}
 	for _, pile := range []struct {
 		from []string
 		to   *[]*sim.DelveCard
 	}{{s.Row, &start.Row}, {s.Hand, &start.Hand}, {s.Belt, &start.Belt}, {s.Deck, &start.Deck}} {
-		for _, text := range pile.from {
-			c, err := readDelveCard(text)
-			if err != nil {
-				return start, err
-			}
-			*pile.to = append(*pile.to, c)
+		var err error
+		if *pile.to, err = readDelveCards(pile.from); err != nil {
+			return start, err
 		}
 	}
+	return start, checkPiles(start)
+}
+
+func checkGrounds(grounds []sim.GroundID) error {
+	for _, g := range grounds {
+		if g != "" && !g.Known() {
+			return fmt.Errorf("there's no ground called %q", g)
+		}
+	}
+	return nil
+}
+
+// fits checks that there's room for everything.
+func (s DelveSetup) fits(plan sim.DelvePlan) error {
+	switch {
+	case s.Level < 0 || s.Level > len(plan.Levels):
+		return fmt.Errorf("levels go from 1 to %d, not %d", len(plan.Levels), s.Level)
+	case len(s.Row) > sim.Places || len(s.Grounds) > sim.Places:
+		return fmt.Errorf("there are only %d places in the row", sim.Places)
+	case len(s.Belt) > sim.BeltSlots:
+		return fmt.Errorf("the belt only holds %d", sim.BeltSlots)
+	case s.Fragments < 0 || s.Fragments > 2:
+		return errors.New("fragments has to be from 0 to 2")
+	}
+	return nil
+}
+
+// checkPiles checks that every card could be where it is.
+func checkPiles(start sim.DelveStart) error {
 	if slices.Contains(start.Hand, nil) || slices.Contains(start.Belt, nil) || slices.Contains(start.Deck, nil) {
-		return start, errors.New("only the row can have an empty place")
+		return errors.New("only the row can have an empty place")
 	}
 	for _, c := range start.Row {
 		if c != nil && c.Kind().Kind == sim.Tool {
-			return start, fmt.Errorf("%s has to go on top of something, so put it there with a command", c.ID)
+			return fmt.Errorf("%s has to go on top of something, so put it there with a command", c.ID)
 		}
 	}
 	if slices.ContainsFunc(start.Belt, func(c *sim.DelveCard) bool { return c.Kind().Kind != sim.Tool }) {
-		return start, errors.New("only tools go on the belt")
+		return errors.New("only tools go on the belt")
 	}
-	return start, nil
+	return nil
+}
+
+func readDelveCards(texts []string) ([]*sim.DelveCard, error) {
+	var cards []*sim.DelveCard
+	for _, text := range texts {
+		c, err := readDelveCard(text)
+		if err != nil {
+			return nil, err
+		}
+		cards = append(cards, c)
+	}
+	return cards, nil
 }
 
 func readDelveCard(text string) (*sim.DelveCard, error) {
@@ -208,6 +237,14 @@ func writeDelveCard(c *sim.DelveCard) string {
 	return text
 }
 
+func writeDelveCards(cards []*sim.DelveCard) []string {
+	var texts []string
+	for _, c := range cards {
+		texts = append(texts, writeDelveCard(c))
+	}
+	return texts
+}
+
 // ExpectDelve checks the row, and everything around it.
 type ExpectDelve struct {
 	Level     *int           `json:"level,omitempty"`
@@ -248,25 +285,9 @@ func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
 	same(m, "level", d.Level, want.Level)
 	same(m, "round of the row", d.Round, want.Round)
 	same(m, "phase", d.Phase, unlessEmpty(want.Phase))
-	lists := func(what string, cards []*sim.DelveCard, want []string, sorted bool) {
-		var got []string
-		for _, c := range cards {
-			got = append(got, writeDelveCard(c))
-		}
-		if want == nil {
-			return
-		}
-		if sorted {
-			slices.Sort(got)
-			want = slices.Sorted(slices.Values(want))
-		}
-		if !slices.Equal(got, want) {
-			m.add(what, fmt.Sprintf("%q", got), fmt.Sprintf("%q", want))
-		}
-	}
-	lists("row", d.Row, want.Row, false)
-	lists("row's hand", d.Hand, want.Hand, true)
-	lists("row's belt", d.Belt, want.Belt, false)
+	sameList(m, "row", writeDelveCards(d.Row), want.Row)
+	sameList(m, "row's hand", slices.Sorted(slices.Values(writeDelveCards(d.Hand))), sortedIfAny(want.Hand))
+	sameList(m, "row's belt", writeDelveCards(d.Belt), want.Belt)
 	if want.Grounds != nil && !slices.Equal(d.Grounds, want.Grounds) {
 		m.add("grounds", d.Grounds, want.Grounds)
 	}
@@ -278,23 +299,35 @@ func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
 	same(m, "fed", d.Fed, want.Fed)
 	same(m, "collars", d.Collars, want.Collars)
 	same(m, "keeper", d.Door, want.Door)
-	if want.Ahead == nil {
-		return
+	if want.Ahead != nil {
+		want.Ahead.check(m, r.Ahead())
 	}
-	a := r.Ahead()
-	same(m, "health ahead", a.Health, want.Ahead.Health)
-	same(m, "threat ahead", a.Threat, want.Ahead.Threat)
-	same(m, "Strain ahead", a.Strain, want.Ahead.Strain)
-	same(m, "gold ahead", a.Gold, want.Ahead.Gold)
-	same(m, "items ahead", a.Items, want.Ahead.Items)
+}
+
+func (want ExpectAhead) check(m *mismatches, a sim.Ahead) {
+	same(m, "health ahead", a.Health, want.Health)
+	same(m, "threat ahead", a.Threat, want.Threat)
+	same(m, "Strain ahead", a.Strain, want.Strain)
+	same(m, "gold ahead", a.Gold, want.Gold)
+	same(m, "items ahead", a.Items, want.Items)
 	var fights []string
 	for _, c := range a.Clashes {
 		fights = append(fights, c.Names())
 	}
-	if want.Ahead.Fights != nil && !slices.Equal(fights, want.Ahead.Fights) {
-		m.add("fights ahead", fmt.Sprintf("%q", fights), fmt.Sprintf("%q", want.Ahead.Fights))
+	sameList(m, "fights ahead", fights, want.Fights)
+	sameList(m, "links", a.Links[:], want.Links)
+}
+
+// sameList checks names in order, unless they were left out.
+func sameList(m *mismatches, what string, got, want []string) {
+	if want != nil && !slices.Equal(got, want) {
+		m.add(what, fmt.Sprintf("%q", got), fmt.Sprintf("%q", want))
 	}
-	if want.Ahead.Links != nil && !slices.Equal(a.Links[:], want.Ahead.Links) {
-		m.add("links", fmt.Sprintf("%q", a.Links), fmt.Sprintf("%q", want.Ahead.Links))
-	}
+}
+
+// sortedIfAny is still nil if it was left out, so it isn't checked.
+func sortedIfAny(names []string) []string {
+	names = slices.Clone(names)
+	slices.Sort(names)
+	return names
 }

@@ -26,30 +26,19 @@ type playing struct {
 	r    *sim.Run
 	seed uint64
 	said []sim.Event // what the last command did
+
+	content string // what it was recorded with, if it says
 }
 
 func play(name string, file io.Reader) (playing, error) {
 	var p playing
-	content := "" // what it was recorded with
 	input := bufio.NewScanner(file)
 	input.Buffer(nil, 1<<20) // a save is all on one line
 	for n := 1; input.Scan(); n++ {
 		if len(bytes.TrimSpace(input.Bytes())) == 0 {
 			continue
 		}
-		line, err := Parse(input.Bytes())
-		if err == nil {
-			if line.Run != nil {
-				content = line.Run.Content
-			} else if line.Load != nil {
-				content = line.Load.Content
-			}
-			err = p.step(line)
-		}
-		if err != nil && content != "" && content != sim.ContentVersion {
-			err = fmt.Errorf("%w\n(the cards or enemies have changed since this was recorded, which could be why)", err)
-		}
-		if err != nil {
+		if err := p.line(input.Bytes()); err != nil {
 			return p, fmt.Errorf("%s:%d: %w", name, n, err)
 		}
 	}
@@ -62,39 +51,70 @@ func play(name string, file io.Reader) (playing, error) {
 	return p, nil
 }
 
+// line plays one line. If it goes wrong, and the content has changed since the
+// file was recorded, the error says so.
+func (p *playing) line(text []byte) error {
+	l, err := Parse(text)
+	if err == nil {
+		switch {
+		case l.Run != nil:
+			p.content = l.Run.Content
+		case l.Load != nil:
+			p.content = l.Load.Content
+		}
+		err = p.step(l)
+	}
+	if err != nil && p.content != "" && p.content != sim.ContentVersion {
+		return fmt.Errorf("%w\n(the cards or enemies have changed since this was recorded, which could be why)", err)
+	}
+	return err
+}
+
 func (p *playing) step(l Line) error {
-	switch {
-	case l.starts() > 0 && p.r != nil:
-		return errors.New("there's already a setup")
-	case l.starts() > 0:
-		if err := p.start(l); err != nil {
-			return err
-		}
-	case p.r == nil && !l.isCommand() && l.Expect == nil:
-		return nil // a note before the setup
-	case p.r == nil:
-		return errors.New("the setup has to come first")
-	case l.Reload:
-		again, said, err := reload(p.r)
-		if err := l.refused(err); err != nil {
-			return err
-		}
-		if again != nil {
-			p.r, p.said = again, said
-		}
-	case l.isCommand():
-		c, err := l.Command(p.r)
-		if err == nil {
-			p.said, err = p.r.Apply(c)
-		}
-		if err := l.refused(err); err != nil {
-			return err
-		}
+	if err := p.do(l); err != nil {
+		return err
 	}
 	if l.Expect != nil {
 		return l.Expect.check(p.r, p.said)
 	}
 	return nil
+}
+
+func (p *playing) do(l Line) error {
+	switch {
+	case l.starts() > 0 && p.r != nil:
+		return errors.New("there's already a setup")
+	case l.starts() > 0:
+		return p.start(l)
+	case p.r == nil && !l.isCommand() && l.Expect == nil:
+		return nil // a note before the setup
+	case p.r == nil:
+		return errors.New("the setup has to come first")
+	case l.Reload:
+		return p.reload(l)
+	case l.isCommand():
+		return p.command(l)
+	}
+	return nil
+}
+
+func (p *playing) reload(l Line) error {
+	again, said, err := reload(p.r)
+	if err := l.refused(err); err != nil {
+		return err
+	}
+	if again != nil {
+		p.r, p.said = again, said
+	}
+	return nil
+}
+
+func (p *playing) command(l Line) error {
+	c, err := l.Command(p.r)
+	if err == nil {
+		p.said, err = p.r.Apply(c)
+	}
+	return l.refused(err)
 }
 
 func (p *playing) start(l Line) (err error) {
@@ -109,18 +129,23 @@ func (p *playing) start(l Line) (err error) {
 		p.seed = l.Load.Seed
 		p.r, p.said, err = l.Load.Continue()
 	default:
-		setup := l.Run
-		if l.Start != nil {
-			real, err := l.Start.Setup(l.Start.Seed)
-			if err != nil {
-				return err
-			}
-			setup = &real
+		setup, err := l.runSetup()
+		if err != nil {
+			return err
 		}
 		p.seed = setup.Seed
-		p.r, p.said, err = StartRun(*setup)
+		p.r, p.said, err = StartRun(setup)
+		return err
 	}
 	return err
+}
+
+// runSetup is for a run that's set up exactly, or by name.
+func (l Line) runSetup() (RunSetup, error) {
+	if l.Start != nil {
+		return l.Start.Setup(l.Start.Seed)
+	}
+	return *l.Run, nil
 }
 
 // reload does what quitting and coming back would.

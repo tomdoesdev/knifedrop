@@ -1,11 +1,8 @@
 package sim
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
-	"io/fs"
 	"slices"
 )
 
@@ -85,29 +82,45 @@ func (s Save) check() error {
 	if err := s.checkDelve(); err != nil {
 		return err
 	}
-	if who := s.You.Adventurer; who != "" && !who.Known() {
-		return fmt.Errorf("this save needs an adventurer called %q", who)
+	return s.checkYou()
+}
+
+func (s Save) checkYou() error {
+	you := s.You
+	if you.Adventurer != "" && !you.Adventurer.Known() {
+		return fmt.Errorf("this save needs an adventurer called %q", you.Adventurer)
 	}
-	cards := slices.Concat(s.You.Added, s.You.Pack, s.You.Belt, s.You.Baggage)
-	for _, g := range s.You.Worn {
+	if err := checkWorn(you.Worn); err != nil {
+		return err
+	}
+	cards := slices.Concat(you.Added, you.Pack, you.Belt, you.Baggage)
+	for _, g := range you.Worn {
+		cards = append(cards, g.Cards...)
+	}
+	if err := needs("a card", append(idsOf(cards), s.Offer...)); err != nil {
+		return err
+	}
+	var auras []AuraID
+	for _, l := range you.Lasting {
+		auras = append(auras, l.Aura)
+	}
+	return needs("an aura", auras)
+}
+
+func checkWorn(gear []Gear) error {
+	for _, g := range gear {
 		if _, ok := FindGear(g.ID); !ok && g.ID != "" { // a deck that isn't on any gear has no name
 			return fmt.Errorf("this save needs gear called %q", g.ID)
 		}
-		cards = append(cards, g.Cards...)
 	}
-	for _, c := range cards {
-		if !c.ID.Known() {
-			return fmt.Errorf("this save needs a card called %q", c.ID)
-		}
-	}
-	for _, id := range s.Offer {
+	return nil
+}
+
+// needs says which of these this version of the game doesn't have, if any.
+func needs[ID contentID](what string, ids []ID) error {
+	for _, id := range ids {
 		if !id.Known() {
-			return fmt.Errorf("this save needs a card called %q", id)
-		}
-	}
-	for _, l := range s.You.Lasting {
-		if !l.Aura.Known() {
-			return fmt.Errorf("this save needs an aura called %q", l.Aura)
+			return fmt.Errorf("this save needs %s called %q", what, id)
 		}
 	}
 	return nil
@@ -125,52 +138,56 @@ func (s Save) checkDelve() error {
 	if d.Level < 1 || d.Level > len(plan.Levels) || len(d.Row) != Places || len(d.Grounds) != Places || len(d.Belt) != BeltSlots || d.At < -1 || d.At > Places {
 		return errors.New("this save has a broken row of cards")
 	}
-	all := slices.Concat(d.Row, d.Hand, d.Belt, d.Deck, d.Packed, d.Offer)
-	for i := 0; i < len(all); i++ {
-		c := all[i]
-		if c == nil {
-			continue
-		}
-		if !c.ID.Known() {
-			return fmt.Errorf("this save needs a card called %q", c.ID)
-		}
-		if c.Level < 1 || c.Level > TopLevel || len(c.Pile) > len(c.Kind().Merged) {
-			return fmt.Errorf("this save has a broken %s", c.ID)
-		}
-		all = append(append(all, c.Tools...), c.Pile...)
+	if err := d.checkContents(); err != nil {
+		return err
 	}
-	for _, g := range d.Grounds {
-		if g != "" && !g.Known() {
-			return fmt.Errorf("this save needs a place called %q", g)
-		}
-	}
-	for _, a := range d.Pending {
-		if !a.Known() {
-			return fmt.Errorf("this save needs an aura called %q", a)
-		}
-	}
-	if s.Fighting && (d.At < 0 || d.At >= Places || d.Row[d.At] == nil || !d.Row[d.At].Kind().fights()) {
+	if s.Fighting && !d.atAFight() {
 		return errors.New("this save is in a fight, but nobody's there")
 	}
 	return nil
 }
 
-// ContentVersion changes whenever the Lua files do. A recording repeats commands,
-// so it might go differently with another one.
-var ContentVersion = contentVersion()
+func (d *Delve) atAFight() bool {
+	return d.At >= 0 && d.At < Places && d.Row[d.At] != nil && d.Row[d.At].Kind().fights()
+}
 
-func contentVersion() string {
-	h := sha256.New()
-	err := fs.WalkDir(contentFiles, ".", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+// checkContents makes sure that everything in the row, and around it, exists.
+func (d *Delve) checkContents() error {
+	placed := slices.DeleteFunc(slices.Concat(d.Row, d.Belt), func(c *DelveCard) bool { return c == nil }) // these can have gaps
+	for _, pile := range []struct {
+		where string
+		cards []*DelveCard
+	}{{"in the row", placed}, {"in your hand", d.Hand}, {"in your deck", d.Deck}, {"in your pack", d.Packed}, {"in what you're offered", d.Offer}} {
+		if err := checkCards(pile.where, pile.cards); err != nil {
 			return err
 		}
-		text, err := contentFiles.ReadFile(path)
-		fmt.Fprintf(h, "%s %d\n%s", path, len(text), text)
-		return err
-	})
-	if err != nil {
-		panic(err) // they're built in
 	}
-	return hex.EncodeToString(h.Sum(nil))[:12]
+	grounds := slices.DeleteFunc(slices.Clone(d.Grounds), func(g GroundID) bool { return g == "" })
+	if err := needs("a place", grounds); err != nil {
+		return err
+	}
+	return needs("an aura", d.Pending)
+}
+
+// checkCards is for cards from a save, and everything on top of them.
+func checkCards(where string, cards []*DelveCard) error {
+	for _, c := range cards {
+		if err := c.check(where); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (c *DelveCard) check(where string) error {
+	if c == nil {
+		return fmt.Errorf("this save has no card %s where there should be one", where)
+	}
+	if err := needs("a card", []DelveCardID{c.ID}); err != nil {
+		return err
+	}
+	if c.Level < 1 || c.Level > TopLevel || len(c.Pile) > len(c.Kind().Merged) {
+		return fmt.Errorf("this save has a broken %s", c.ID)
+	}
+	return checkCards("on top of "+string(c.ID), slices.Concat(c.Tools, c.Pile))
 }

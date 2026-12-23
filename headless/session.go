@@ -149,7 +149,7 @@ func (s *Session) Play(l Line) ([]sim.Event, error) {
 }
 
 // Do applies a command. A refused command changes nothing, and isn't recorded.
-func (s *Session) Do(c sim.Command) (events []sim.Event, err error) {
+func (s *Session) Do(c sim.Command) ([]sim.Event, error) {
 	if s.Crashed != nil {
 		return nil, s.Crashed
 	}
@@ -160,28 +160,37 @@ func (s *Session) Do(c sim.Command) (events []sim.Event, err error) {
 	if err := s.record.Encode(Record(s.Run, c)); err != nil {
 		return nil, fmt.Errorf("recording the run: %w", err)
 	}
-	defer func() {
-		// The turn could be half finished, so nothing after this can be trusted.
-		if broke := recover(); broke != nil {
-			s.Crashed = fmt.Errorf("the game broke in the middle of that: %v. It's recorded in %s", broke, s.File)
-			fmt.Fprintf(os.Stderr, "%v\n%s", s.Crashed, debug.Stack())
-			events, err = nil, s.Crashed
-		}
-	}()
+	return s.apply(c)
+}
+
+// apply does a command that's allowed, and saves if it's time to.
+func (s *Session) apply(c sim.Command) (events []sim.Event, err error) {
+	defer s.catch(&events, &err)
 	fight := s.Run.Fight
 	events, err = s.Run.Apply(c)
 	if err != nil {
 		return nil, err
 	}
-	if s.Run.Outcome != sim.Ongoing {
+	over := s.Run.Outcome != sim.Ongoing
+	if over {
 		if err := s.record.Encode(Line{Expect: ending(s.Run)}); err != nil {
 			return events, fmt.Errorf("recording the run: %w", err)
 		}
 	}
-	if s.Run.Outcome != sim.Ongoing || s.Run.Between() || s.Run.Fight != fight {
+	if over || s.Run.Between() || s.Run.Fight != fight {
 		return events, s.save()
 	}
 	return events, nil
+}
+
+// catch is deferred, in case the rules break. The turn could be half finished, so
+// nothing after that can be trusted.
+func (s *Session) catch(events *[]sim.Event, err *error) {
+	if broke := recover(); broke != nil {
+		s.Crashed = fmt.Errorf("the game broke in the middle of that: %v. It's recorded in %s", broke, s.File)
+		fmt.Fprintf(os.Stderr, "%v\n%s", s.Crashed, debug.Stack())
+		*events, *err = nil, s.Crashed
+	}
 }
 
 // ending is how the run finished, so a recording can tell if it ever goes
@@ -199,10 +208,7 @@ func (s *Session) save() error {
 		return nil
 	}
 	if s.Run.Outcome != sim.Ongoing {
-		if err := os.Remove(s.saves); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return fmt.Errorf("removing the finished run: %w", err)
-		}
-		return nil
+		return s.forget()
 	}
 	run, err := s.Run.Save()
 	if err != nil {
@@ -219,6 +225,14 @@ func (s *Session) save() error {
 	}
 	if err := os.Rename(s.saves+".new", s.saves); err != nil {
 		return fmt.Errorf("saving the run: %w", err)
+	}
+	return nil
+}
+
+// forget removes the save of a run that's over.
+func (s *Session) forget() error {
+	if err := os.Remove(s.saves); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("removing the finished run: %w", err)
 	}
 	return nil
 }

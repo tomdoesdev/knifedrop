@@ -61,51 +61,11 @@ func TestCopiesHaveTheirOwnAuras(t *testing.T) {
 
 // A forecast has to match what really happens, and change nothing.
 func TestForecasts(t *testing.T) {
-	health := func(f *Fight) (n int) {
-		for _, e := range f.Enemies {
-			n += e.Health
-		}
-		return n
-	}
 	checked, changed := 0, 0
 	for seed := range uint64(400) {
-		rng := rand.New(rand.NewPCG(seed, 5))
-		f, _ := NewFight(seed, Setup{Adventurer: "marta", Health: 50, MaxHealth: 50, Pack: StartingPack, Belt: Adventurers()[0].Belt,
-			Deck: Deck(Weapons()[seed%2], Offhands()[seed/2%2])}, someEnemies(int(seed)))
-		for f.Outcome == Ongoing {
-			legal := f.Legal()
-			c := legal[rng.IntN(len(legal))]
-			var card Card
-			switch c.Kind {
-			case PlayCard:
-				card = f.Hand[c.Index]
-			case UseBelt:
-				card = f.Belt[c.Index]
-			}
-			total, round, before := 0, f.Round, health(f)
-			if card.ID != "" {
-				was := f.Copy(0)
-				for _, n := range f.Forecast(card, c.Target) {
-					total += n
-				}
-				if now := f.Copy(0); !reflect.DeepEqual(was, now) {
-					t.Fatalf("seed %d: forecasting %s changed the fight", seed, card)
-				}
-			}
-			if _, err := f.Apply(c); err != nil {
-				t.Fatal(err)
-			}
-			if card.ID == "" || f.Round != round || f.Outcome == Lost {
-				continue // or fires and enemies have had their turn too
-			}
-			checked++
-			if total > 0 {
-				changed++
-			}
-			if lost := before - health(f); lost != total {
-				t.Fatalf("seed %d: %s took %d health, but the forecast was %d", seed, card, lost, total)
-			}
-		}
+		c, h := forecastFight(t, seed)
+		checked += c
+		changed += h
 	}
 	if checked < 1000 || changed < 500 {
 		t.Errorf("only checked %d forecasts, and %d with damage", checked, changed)
@@ -116,6 +76,65 @@ func TestForecasts(t *testing.T) {
 	if got := f.Forecast(made("bash")[0], 0)[0]; got != 9 {
 		t.Errorf("overexerting with Bash forecasts %d, want 3, then 3 and 3 more for being off balance", got)
 	}
+}
+
+// forecastFight plays a fight, and counts the forecasts it checked, and how many
+// of those did any damage.
+func forecastFight(t *testing.T, seed uint64) (checked, changed int) {
+	t.Helper()
+	rng := rand.New(rand.NewPCG(seed, 5))
+	f, _ := NewFight(seed, Setup{Adventurer: "marta", Health: 50, MaxHealth: 50, Pack: StartingPack, Belt: Adventurers()[0].Belt,
+		Deck: Deck(Weapons()[seed%2], Offhands()[seed/2%2])}, someEnemies(int(seed)))
+	for f.Outcome == Ongoing {
+		c := pickOne(rng, f.Legal())
+		card := f.usedBy(c)
+		total := forecast(t, seed, f, card, c.Target)
+		round, before := f.Round, f.enemyHealth()
+		mustApply(t, f, c)
+		if card.ID == "" || f.Round != round || f.Outcome == Lost {
+			continue // or fires and enemies have had their turn too
+		}
+		if lost := before - f.enemyHealth(); lost != total {
+			t.Fatalf("seed %d: %s took %d health, but the forecast was %d", seed, card, lost, total)
+		}
+		checked++
+		changed += min(total, 1)
+	}
+	return checked, changed
+}
+
+// forecast is all the damage a card should do, or nothing if there's no card.
+func forecast(t *testing.T, seed uint64, f *Fight, card Card, target Rank) (total int) {
+	t.Helper()
+	if card.ID == "" {
+		return 0
+	}
+	was := f.Copy(0)
+	for _, n := range f.Forecast(card, target) {
+		total += n
+	}
+	if now := f.Copy(0); !reflect.DeepEqual(was, now) {
+		t.Fatalf("seed %d: forecasting %s changed the fight", seed, card)
+	}
+	return total
+}
+
+// usedBy is the card or item that a command would use, if it's for one.
+func (f *Fight) usedBy(c Command) Card {
+	switch c.Kind {
+	case PlayCard:
+		return f.Hand[c.Index]
+	case UseBelt:
+		return f.Belt[c.Index]
+	}
+	return Card{}
+}
+
+func (f *Fight) enemyHealth() (n int) {
+	for _, e := range f.Enemies {
+		n += e.Health
+	}
+	return n
 }
 
 func TestCardsGiveAurasInTheirOwnName(t *testing.T) {
@@ -262,12 +281,7 @@ func TestAurasEndingTheFight(t *testing.T) {
 		c.Play = func(f *Fight, _ Rank) { f.giveAura(who, "x", 1) }
 		loaded.cards["focus"] = c
 		events, err := f.Apply(Command{Kind: PlayCard})
-		ends := 0
-		for _, e := range events {
-			if e.Kind == FightEnded {
-				ends++
-			}
-		}
+		ends := countWhere(events, func(e Event) bool { return e.Kind == FightEnded })
 		if err != nil || f.Outcome != want || ends != 1 {
 			t.Errorf("%v: %v, ended %d times, want %v once", err, f.Outcome, ends, want)
 		}

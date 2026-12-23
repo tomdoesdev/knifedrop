@@ -17,6 +17,10 @@ run = "go run ./cmd/headless"
 description = "Run all the tests"
 run = "go test ./..."
 
+[tasks.lint]
+description = "Find likely mistakes in the Go code, and functions that are too complex"
+run = "golangci-lint run ./..."
+
 [tasks.check]
-description = "Vet and test before calling anything done"
-run = ["go vet ./...", "go test ./..."]
+description = "Vet, lint, and test before calling anything done"
+run = ["go vet ./...", "golangci-lint run ./...", "go test ./..."]

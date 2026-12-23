@@ -20,14 +20,7 @@ func hitsFrom(f *sim.Fight, events []sim.Event) []hitView {
 		case sim.EnemyHurt:
 			hits = append(hits, hitView{At: e.Target.String(), Text: fmt.Sprintf("-%d", e.Amount)})
 		case sim.AuraHurt:
-			if e.Name == "" {
-				hits = append(hits, hitView{At: "you", Text: fmt.Sprintf("-%d", e.Amount)})
-			}
-			for _, enemy := range f.Enemies {
-				if enemy.Subject() == e.Who {
-					hits = append(hits, hitView{At: enemy.At.String(), Text: fmt.Sprintf("-%d", e.Amount)})
-				}
-			}
+			hits = append(hits, auraHits(f, e)...)
 		case sim.EnemyDied:
 			hits = append(hits, hitView{At: e.Target.String(), Text: "dies"})
 		case sim.PlayerAttacked:
@@ -42,6 +35,21 @@ func hitsFrom(f *sim.Fight, events []sim.Event) []hitView {
 			hits = append(hits, hitView{At: "you", Text: fmt.Sprintf("-%d", e.Amount)})
 		case sim.Healed:
 			hits = append(hits, hitView{At: "you", Text: fmt.Sprintf("+%d", e.Amount), Good: true})
+		}
+	}
+	return hits
+}
+
+// auraHits is empty if it killed an enemy, because there's nobody to show it over.
+func auraHits(f *sim.Fight, e sim.Event) []hitView {
+	text := fmt.Sprintf("-%d", e.Amount)
+	var hits []hitView
+	if e.Name == "" {
+		hits = append(hits, hitView{At: "you", Text: text})
+	}
+	for _, enemy := range f.Enemies {
+		if enemy.Subject() == e.Who {
+			hits = append(hits, hitView{At: enemy.At.String(), Text: text})
 		}
 	}
 	return hits

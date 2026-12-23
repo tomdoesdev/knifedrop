@@ -10,48 +10,9 @@ import (
 func TestRandomRuns(t *testing.T) {
 	outcomes, saw := map[Outcome]int{}, map[EventKind]int{}
 	for seed := range uint64(200) {
-		choose := rand.New(rand.NewPCG(seed, 1))
-		n := int(seed)
-		setup := anyRun(n)
-		a, _ := NewRun(seed, setup)
-		b, _ := NewRun(seed, setup)
-		carried := len(setup.Pack) + len(setup.Belt) + len(setup.Baggage)
-		for range 5000 {
-			if a.Outcome != Ongoing {
-				break
-			}
-			c := a.anything(choose)
-			graveyard := a.Fight.Graveyard
-			events, err := a.applyWeakly(c, n)
-			if err != nil {
-				t.Fatalf("seed %d: %+v: %v", seed, c, err)
-			}
-			if again, _ := b.applyWeakly(c, n); !reflect.DeepEqual(events, again) {
-				t.Fatalf("seed %d: %v then %v", seed, events, again)
-			}
-			for _, e := range events {
-				saw[e.Kind]++
-				if e.Kind == ItemFound {
-					carried++
-				}
-			}
-			// Only items you use up and rations you eat ever leave your pack.
-			for _, id := range a.Fight.Graveyard[min(len(graveyard), len(a.Fight.Graveyard)):] {
-				if id.Kind().Item() {
-					carried--
-				}
-			}
-			if c.Kind == Eat {
-				carried--
-			}
-			if got := len(a.Pack) + len(a.Belt) + len(a.Baggage); a.Between() && got != carried {
-				t.Fatalf("seed %d, after fight %d: carrying %d things, want %d", seed, a.Number, got, carried)
-			}
-			if a.Health > a.MaxHealth() || a.Health < 0 || a.Between() && a.Strains() >= ExhaustedAt || a.Outcome == Ongoing && a.MaxHealth() <= 0 {
-				t.Fatalf("seed %d: impossible numbers: %+v", seed, a)
-			}
-		}
-		outcomes[a.Outcome]++
+		same := newSameRun(t, seed, saw)
+		same.play(rand.New(rand.NewPCG(seed, 1)))
+		outcomes[same.a.Outcome]++
 	}
 	if outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0 {
 		t.Errorf("want every run finished, with some won and some lost: %v", outcomes)
@@ -63,6 +24,72 @@ func TestRandomRuns(t *testing.T) {
 	}
 }
 
+// sameRun is sameFight for a whole run.
+type sameRun struct {
+	t       *testing.T
+	seed    uint64
+	a, b    *Run
+	carried int // how many things you should have
+	saw     map[EventKind]int
+}
+
+func newSameRun(t *testing.T, seed uint64, saw map[EventKind]int) *sameRun {
+	setup := anyRun(int(seed))
+	a, _ := NewRun(seed, setup)
+	b, _ := NewRun(seed, setup)
+	return &sameRun{t: t, seed: seed, a: a, b: b, saw: saw, carried: len(setup.Pack) + len(setup.Belt) + len(setup.Baggage)}
+}
+
+func (s *sameRun) play(choose *rand.Rand) {
+	s.t.Helper()
+	for range 5000 {
+		if s.a.Outcome != Ongoing {
+			return
+		}
+		c := s.a.anything(choose)
+		graveyard := len(s.a.Fight.Graveyard)
+		s.carry(c, s.apply(c), graveyard)
+		s.check()
+	}
+}
+
+func (s *sameRun) apply(c Command) []Event {
+	s.t.Helper()
+	events, err := s.a.applyWeakly(c, int(s.seed))
+	if err != nil {
+		s.t.Fatalf("seed %d: %+v: %v", s.seed, c, err)
+	}
+	if again, _ := s.b.applyWeakly(c, int(s.seed)); !reflect.DeepEqual(events, again) {
+		s.t.Fatalf("seed %d: %v then %v", s.seed, events, again)
+	}
+	return events
+}
+
+// carry works out how much you should have now. Only items you use up and rations
+// you eat ever leave your pack.
+func (s *sameRun) carry(c Command, events []Event, graveyard int) {
+	for _, e := range events {
+		s.saw[e.Kind]++
+	}
+	s.carried += countWhere(events, func(e Event) bool { return e.Kind == ItemFound })
+	gone := s.a.Fight.Graveyard
+	s.carried -= countWhere(gone[min(graveyard, len(gone)):], func(c Card) bool { return c.Kind().Item() })
+	if c.Kind == Eat {
+		s.carried--
+	}
+}
+
+func (s *sameRun) check() {
+	s.t.Helper()
+	a := s.a
+	if got := len(a.Pack) + len(a.Belt) + len(a.Baggage); a.Between() && got != s.carried {
+		s.t.Fatalf("seed %d, after fight %d: carrying %d things, want %d", s.seed, a.Number, got, s.carried)
+	}
+	if a.Health > a.MaxHealth() || a.Health < 0 || a.Between() && a.Strains() >= ExhaustedAt || a.Outcome == Ongoing && a.MaxHealth() <= 0 {
+		s.t.Fatalf("seed %d: impossible numbers: %+v", s.seed, a)
+	}
+}
+
 // How you play one fight mustn't change the shuffles in the next.
 func TestFightsDontDependOnTheLastOne(t *testing.T) {
 	var hands [][]Card
@@ -71,12 +98,10 @@ func TestFightsDontDependOnTheLastOne(t *testing.T) {
 		r := twoFights(7, Setup{Health: StartingHealth, Deck: StartingDeck()})
 		first = slices.Clone(r.Fight.Hand)
 		for range wait {
-			r.Apply(Command{Kind: EndTurn})
+			mustDo(t, r, Command{Kind: EndTurn})
 		}
 		r.winFight()
-		if _, err := r.Apply(Command{Kind: WalkOn}); err != nil {
-			t.Fatal(err)
-		}
+		mustDo(t, r, Command{Kind: WalkOn})
 		hands = append(hands, r.Fight.Hand)
 	}
 	if slices.Equal(first, hands[0]) {

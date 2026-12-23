@@ -78,16 +78,22 @@ func (r *Run) delving() []Command {
 		all = append(all, Command{Kind: PickCard, Num: c.Num})
 	}
 	for _, c := range slices.Concat(d.Hand, d.Belt, d.Row) {
-		if c == nil {
-			continue
+		if c != nil {
+			all = append(all, c.moves()...)
 		}
-		for _, each := range slices.Concat([]*DelveCard{c}, c.Tools, c.Pile) {
-			all = append(all, Command{Kind: TakeBack, Num: each.Num})
-		}
-		all = append(all, Command{Kind: GiveUp, Num: c.Num}, Command{Kind: Buckle, Num: c.Num})
-		for i := range Places {
-			all = append(all, Command{Kind: PlaceCard, Num: c.Num, Place: i + 1})
-		}
+	}
+	return all
+}
+
+// moves is everything you might do with one card, or what's on top of it.
+func (c *DelveCard) moves() []Command {
+	var all []Command
+	for _, each := range slices.Concat([]*DelveCard{c}, c.Tools, c.Pile) {
+		all = append(all, Command{Kind: TakeBack, Num: each.Num})
+	}
+	all = append(all, Command{Kind: GiveUp, Num: c.Num}, Command{Kind: Buckle, Num: c.Num})
+	for i := range Places {
+		all = append(all, Command{Kind: PlaceCard, Num: c.Num, Place: i + 1})
 	}
 	return all
 }
@@ -136,16 +142,7 @@ func (r *Run) nextPlace() {
 		r.addThreat(-GiveRelief(c))
 	case c.Kind().Kind == KeyCard:
 		// Your own cards come with you, or this would be a free way to lose monsters.
-		for _, later := range d.Row[d.At+1:] {
-			if later == nil {
-				continue
-			}
-			if later.Fixed {
-				d.strip(later)
-			} else {
-				d.toHand(later)
-			}
-		}
+		d.takeBackAhead()
 		r.emit(Event{Kind: KeyTurned})
 		r.endRound(true)
 	case c.Kind().fights():
@@ -170,7 +167,7 @@ func (r *Run) tread(g GroundKind) {
 
 // deal is for a card that isn't a fight.
 func (r *Run) deal(c *DelveCard) {
-	d, k := r.Delve, c.Kind()
+	k := c.Kind()
 	obstacle := k.Kind == Obstacle
 	skipped := obstacle && c.skipped()
 	climbs := k.Releases != "" && !skipped
@@ -185,20 +182,36 @@ func (r *Run) deal(c *DelveCard) {
 	}
 	r.spend(c)
 	if obstacle {
-		r.addThreat(-k.Relief.At(c.Level))
-		r.fragment()
-		if climbs {
-			r.become(d.At, k.Releases, c.Level)
-		} else if k.Becomes != "" {
-			r.become(d.At, k.Becomes, c.Level)
-		}
+		r.overcome(c, climbs)
 	}
 	switch {
 	case r.settle():
 	case climbs:
 		r.meet()
-	case obstacle && len(k.Offers) > 0:
-		r.offerCards(k.Offers, c.Level)
+	case obstacle:
+		r.offerFrom(c)
+	}
+}
+
+// overcome is what you get for dealing with an obstacle, and what it leaves
+// behind. That's whoever climbs out, if anyone does.
+func (r *Run) overcome(c *DelveCard, climbs bool) {
+	k := c.Kind()
+	r.addThreat(-k.Relief.At(c.Level))
+	r.fragment()
+	left := k.Becomes
+	if climbs {
+		left = k.Releases
+	}
+	if left != "" {
+		r.become(r.Delve.At, left, c.Level)
+	}
+}
+
+// offerFrom lets you add a card to the deck, if that's something the obstacle does.
+func (r *Run) offerFrom(c *DelveCard) {
+	if offers := c.Kind().Offers; len(offers) > 0 {
+		r.offerCards(offers, c.Level)
 	}
 }
 
@@ -223,17 +236,23 @@ func (r *Run) endure(c *DelveCard) {
 		d.Favour += n
 		r.emit(Event{Kind: FavourGained, Amount: n})
 	}
-	if n := min(k.Clears.At(c.Level), countOf(Strain, r.Added)); n > 0 {
-		for range n {
-			takeOut(&r.Added, indexOf(r.Added, Strain))
-		}
-		r.emit(Event{Kind: StrainRested, Amount: r.Strains()})
-	}
+	r.ease(min(k.Clears.At(c.Level), countOf(Strain, r.Added)))
 	heals := k.Heals.At(c.Level)
 	if slices.ContainsFunc(beside(d.Row, d.At), func(j int) bool { return alight(d.Row, j) }) {
 		heals += k.ByFire
 	}
 	r.recover(heals)
+}
+
+// ease gets rid of some of the Strain in your deck.
+func (r *Run) ease(n int) {
+	if n <= 0 {
+		return
+	}
+	for range n {
+		takeOut(&r.Added, indexOf(r.Added, Strain))
+	}
+	r.emit(Event{Kind: StrainRested, Amount: r.Strains()})
 }
 
 // last gives you an aura that outlasts a fight.
@@ -380,15 +399,19 @@ func (r *Run) gather(row []*DelveCard) {
 		w := worth(row, i)
 		r.emit(Event{Kind: TreasureGathered, Name: c.Kind().Name})
 		r.findGold(w.Gold)
-		for range w.Items {
-			found := r.newCard(pickOne(r.luck(), d.Plan().Finds))
-			r.Pack = append(r.Pack, found)
-			r.emit(cardEvent(ItemFound, found))
-		}
+		r.findItems(w.Items)
 		if w.Collars > 0 {
 			d.Collars += w.Collars
 			r.emit(Event{Kind: CollarFound, Amount: w.Collars})
 		}
+	}
+}
+
+func (r *Run) findItems(n int) {
+	for range n {
+		found := r.newCard(pickOne(r.luck(), r.Delve.Plan().Finds))
+		r.Pack = append(r.Pack, found)
+		r.emit(cardEvent(ItemFound, found))
 	}
 }
 

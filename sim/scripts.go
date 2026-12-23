@@ -141,14 +141,20 @@ func remembersNothing(fn *lua.LFunction, seen map[*lua.LFunction]bool) error {
 		return errors.New("a script can't change a variable from outside it")
 	}
 	for i, up := range fn.Upvalues {
-		switch v := up.Value().(type) {
-		case *lua.LTable:
-			return fmt.Errorf("a script can't use the table %q from outside it, because it could change it", fn.Proto.DbgUpvalues[i])
-		case *lua.LFunction:
-			if err := remembersNothing(v, seen); err != nil {
-				return err
-			}
+		if err := cannotChange(up.Value(), fn.Proto.DbgUpvalues[i], seen); err != nil {
+			return err
 		}
+	}
+	return nil
+}
+
+// cannotChange is for something that a script uses from outside it.
+func cannotChange(v lua.LValue, name string, seen map[*lua.LFunction]bool) error {
+	switch v := v.(type) {
+	case *lua.LTable:
+		return fmt.Errorf("a script can't use the table %q from outside it, because it could change it", name)
+	case *lua.LFunction:
+		return remembersNothing(v, seen)
 	}
 	return nil
 }

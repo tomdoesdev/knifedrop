@@ -97,20 +97,25 @@ func (d *definition) lists(field string) [][]string {
 			d.fail("%s should be a list of lists", field)
 			return
 		}
-		var names []string
-		inside.ForEach(func(_, v lua.LValue) {
-			name, ok := v.(lua.LString)
-			if !ok {
-				d.fail("%s should be a list of lists of names", field)
-			}
-			names = append(names, string(name))
-		})
-		if len(names) == 0 {
-			d.fail("%s has an empty list in it", field)
-		}
-		all = append(all, names)
+		all = append(all, d.namesIn(inside, field))
 	})
 	return all
+}
+
+// namesIn reads one of those lists.
+func (d *definition) namesIn(t *lua.LTable, field string) []string {
+	var names []string
+	t.ForEach(func(_, v lua.LValue) {
+		name, ok := v.(lua.LString)
+		if !ok {
+			d.fail("%s should be a list of lists of names", field)
+		}
+		names = append(names, string(name))
+	})
+	if len(names) == 0 {
+		d.fail("%s has an empty list in it", field)
+	}
+	return names
 }
 
 // tables reads either one table of fields, or a list of them. Finish each one.

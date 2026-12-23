@@ -16,37 +16,11 @@ type DeckEntry struct {
 // Deck is what your deck is made of, sorted so that it gives nothing away about
 // the order. During a fight, that includes anything the fight has added.
 func (r *Run) Deck() []DeckEntry {
-	var gear, others, cleared []Card
-	for _, g := range r.Worn {
-		gear = append(gear, g.Cards...)
-	}
-	if f := r.Fight; f.Outcome == Won { // it's given everything back
-		others = append(others, r.Added...)
-		for _, id := range r.auraCards() {
-			others = append(others, Card{ID: id})
-		}
-	} else {
-		cleared = slices.DeleteFunc(slices.Clone(f.Graveyard), func(c Card) bool { return c.Kind().Item() })
-		for _, card := range slices.Concat(f.Hand, f.Aside, f.Draw, f.Discard, cleared) {
-			if !slices.Contains(gear, card) {
-				others = append(others, card)
-			}
-		}
-	}
+	others, cleared := r.looseCards()
 	slices.SortFunc(others, func(a, b Card) int { return cmp.Compare(a.ID, b.ID) })
 
 	var deck []DeckEntry
-	add := func(card Card, from string) {
-		i := slices.IndexFunc(deck, func(e DeckEntry) bool { return e.Card == card.ID && e.From == from })
-		if i < 0 {
-			i = len(deck)
-			deck = append(deck, DeckEntry{Card: card.ID, From: from})
-		}
-		deck[i].Count++
-		if slices.Contains(cleared, card) {
-			deck[i].Cleared++
-		}
-	}
+	add := func(card Card, from string) { deck = tally(deck, card.ID, from, slices.Contains(cleared, card)) }
 	for _, g := range r.Worn {
 		kind, _ := FindGear(g.ID)
 		for _, card := range g.Cards {
@@ -55,15 +29,59 @@ func (r *Run) Deck() []DeckEntry {
 	}
 	auras := r.Auras()
 	for _, card := range others {
-		from := ""
-		if card.Kind().Lasts {
-			from = "How you're feeling"
-		} else if i := slices.IndexFunc(auras, func(a AuraOn) bool { return a.card == card.ID }); i >= 0 {
-			from = auras[i].Name
-		}
-		add(card, from)
+		add(card, whatAdded(card, auras))
 	}
 	return deck
+}
+
+// tally adds a card to the entry for others like it.
+func tally(deck []DeckEntry, id CardID, from string, cleared bool) []DeckEntry {
+	i := slices.IndexFunc(deck, func(e DeckEntry) bool { return e.Card == id && e.From == from })
+	if i < 0 {
+		i = len(deck)
+		deck = append(deck, DeckEntry{Card: id, From: from})
+	}
+	deck[i].Count++
+	if cleared {
+		deck[i].Cleared++
+	}
+	return deck
+}
+
+// looseCards is everything in your deck that isn't on your gear, and every card
+// you've cleared this fight, wherever it came from.
+func (r *Run) looseCards() (others, cleared []Card) {
+	f := r.Fight
+	if f.Outcome == Won { // it's given everything back
+		others = slices.Clone(r.Added)
+		for _, id := range r.auraCards() {
+			others = append(others, Card{ID: id})
+		}
+		return others, nil
+	}
+	var gear []Card
+	for _, g := range r.Worn {
+		gear = append(gear, g.Cards...)
+	}
+	cleared = slices.DeleteFunc(slices.Clone(f.Graveyard), func(c Card) bool { return c.Kind().Item() })
+	for _, card := range slices.Concat(f.Hand, f.Aside, f.Draw, f.Discard, cleared) {
+		if !slices.Contains(gear, card) {
+			others = append(others, card)
+		}
+	}
+	return others, cleared
+}
+
+// whatAdded is what put a card that isn't on your gear in your deck, or nothing if
+// this fight did.
+func whatAdded(card Card, auras []AuraOn) string {
+	if card.Kind().Lasts {
+		return "How you're feeling"
+	}
+	if i := slices.IndexFunc(auras, func(a AuraOn) bool { return a.card == card.ID }); i >= 0 {
+		return auras[i].Name
+	}
+	return ""
 }
 
 // auraCards are the ones your auras put in your deck as a fight starts.

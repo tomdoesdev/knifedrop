@@ -112,14 +112,18 @@ func rowOf(r *sim.Run) *Row {
 			v.Waiting++
 		}
 	}
-	for i, c := range d.Row {
-		s := Spot{Card: maybe(r, c), Link: a.Links[i]}
-		if g := d.Grounds[i]; g != "" {
-			s.ID, s.Ground, s.Kind, s.Text = g, g.Kind().Name, g.Kind().Kind, g.Kind().Text(d.Level)
-		}
-		v.Places = append(v.Places, s)
+	for i := range d.Row {
+		v.Places = append(v.Places, spotOf(r, i, a.Links[i]))
 	}
 	return v
+}
+
+func spotOf(r *sim.Run, i int, link string) Spot {
+	s := Spot{Card: maybe(r, r.Delve.Row[i]), Link: link}
+	if g := r.Delve.Grounds[i]; g != "" {
+		s.ID, s.Ground, s.Kind, s.Text = g, g.Kind().Name, g.Kind().Kind, g.Kind().Text(r.Delve.Level)
+	}
+	return s
 }
 
 func maybe(r *sim.Run, c *sim.DelveCard) *RowCard {

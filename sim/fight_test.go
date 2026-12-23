@@ -5,7 +5,6 @@ import (
 	"math/rand/v2"
 	"reflect"
 	"slices"
-	"strings"
 	"testing"
 )
 
@@ -13,77 +12,114 @@ func TestRandomFights(t *testing.T) {
 	outcomes := map[Outcome]int{}
 	cleared, overexerted, pushed := 0, 0, 0
 	for seed := range uint64(500) {
-		choose := rand.New(rand.NewPCG(seed, 1))
-		n := int(seed)
-		gear := Outfit(Weapons()[n%2], Offhands()[n/2%2])
-		setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Gear: gear,
-			Pack: append(slices.Clone(StartingPack), "healing_flask"), Belt: Adventurers()[0].Belt, Baggage: slices.Repeat([]CardID{Ration}, 12)}
-		enemies := someEnemies(n / 4)
-		a, _ := NewFight(seed, setup, enemies)
-		b, _ := NewFight(seed, setup, enemies)
-		everything := func(f *Fight) []Card {
-			all := slices.Concat(f.Hand, f.Aside, f.Draw, f.Discard, f.Graveyard, f.Bag, f.Belt, f.Baggage, f.Dropped)
-			slices.SortFunc(all, func(a, b Card) int { return a.Num - b.Num })
-			for i := range all {
-				all[i].Spent = 0 // using something doesn't make it something else
-			}
-			return all
-		}
-		want := everything(a)
-		for i := 1; i < len(want); i++ {
-			if want[i].Num == want[i-1].Num {
-				t.Fatalf("seed %d: %v and %v have the same number", seed, want[i-1], want[i])
-			}
-		}
-		for range 1000 {
-			if a.Outcome != Ongoing {
-				break
-			}
-			cmds := a.Legal()
-			c := cmds[choose.IntN(len(cmds))]
-			events := mustApply(t, a, c)
-
-			// The same seed and commands give the same fight.
-			if again := mustApply(t, b, c); !reflect.DeepEqual(events, again) {
-				t.Fatalf("seed %d: %v then %v", seed, events, again)
-			}
-			// Nothing is left over from the card that was just played.
-			if a.using.ID != "" || a.bonus != 0 || a.source != (source{}) || a.cause != "" {
-				t.Fatalf("seed %d: %v is still happening: +%d, from %+v, %q", seed, a.using, a.bonus, a.source, a.cause)
-			}
-			// Every enemy stands in the line, in a rank of its own.
-			taken := map[Rank]bool{}
-			for _, e := range a.Enemies {
-				if e.At < 0 || e.At >= Ranks || taken[e.At] {
-					t.Fatalf("seed %d: enemies are in impossible ranks: %v", seed, a.Enemies)
-				}
-				taken[e.At] = true
-			}
-			if a.Exertion < a.Blocked || a.Blocked < 0 || a.Health > a.MaxHealth() || a.OnShow > rummageFinds {
-				t.Fatalf("seed %d: impossible numbers: %+v", seed, a)
-			}
-			// Cards never vanish, multiply, or turn into each other.
-			for _, e := range events {
-				if e.Kind == EnemyPushed {
-					pushed++
-				}
-				if e.Kind == CardAdded || e.Kind == Overexerted {
-					want = append(want, e.Card) // which has the highest number so far
-				}
-			}
-			if got := everything(a); !slices.Equal(got, want) {
-				t.Fatalf("seed %d: cards are %v, want %v", seed, got, want)
-			}
-		}
-		outcomes[a.Outcome]++
-		cleared += len(a.Graveyard)
-		overexerted += a.Strains()
+		same := newSameFight(t, seed)
+		same.play(rand.New(rand.NewPCG(seed, 1)))
+		outcomes[same.a.Outcome]++
+		cleared += len(same.a.Graveyard)
+		overexerted += same.a.Strains()
+		pushed += same.pushed
 	}
 	if outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0 {
 		t.Errorf("want every fight finished, with some won and some lost: %v", outcomes)
 	}
 	if cleared == 0 || overexerted == 0 || pushed == 0 {
 		t.Errorf("want some clearing, overexerting, and pushing: %d, %d, %d", cleared, overexerted, pushed)
+	}
+}
+
+// sameFight is one fight played twice, checking everything that always has to be
+// true.
+type sameFight struct {
+	t      *testing.T
+	seed   uint64
+	a, b   *Fight
+	cards  []Card // every one there should be
+	pushed int
+}
+
+func newSameFight(t *testing.T, seed uint64) *sameFight {
+	t.Helper()
+	n := int(seed)
+	gear := Outfit(Weapons()[n%2], Offhands()[n/2%2])
+	setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Gear: gear,
+		Pack: append(slices.Clone(StartingPack), "healing_flask"), Belt: Adventurers()[0].Belt, Baggage: slices.Repeat([]CardID{Ration}, 12)}
+	enemies := someEnemies(n / 4)
+	a, _ := NewFight(seed, setup, enemies)
+	b, _ := NewFight(seed, setup, enemies)
+	cards := a.everyCard()
+	for i := 1; i < len(cards); i++ {
+		if cards[i].Num == cards[i-1].Num {
+			t.Fatalf("seed %d: %v and %v have the same number", seed, cards[i-1], cards[i])
+		}
+	}
+	return &sameFight{t: t, seed: seed, a: a, b: b, cards: cards}
+}
+
+// everyCard is every card in the fight, wherever it's got to.
+func (f *Fight) everyCard() []Card {
+	all := slices.Concat(f.Hand, f.Aside, f.Draw, f.Discard, f.Graveyard, f.Bag, f.Belt, f.Baggage, f.Dropped)
+	slices.SortFunc(all, func(a, b Card) int { return a.Num - b.Num })
+	for i := range all {
+		all[i].Spent = 0 // using something doesn't make it something else
+	}
+	return all
+}
+
+func (s *sameFight) play(choose *rand.Rand) {
+	s.t.Helper()
+	for range 1000 {
+		if s.a.Outcome != Ongoing {
+			return
+		}
+		c := pickOne(choose, s.a.Legal())
+		events := mustApply(s.t, s.a, c)
+		// The same seed and commands give the same fight.
+		if again := mustApply(s.t, s.b, c); !reflect.DeepEqual(events, again) {
+			s.t.Fatalf("seed %d: %v then %v", s.seed, events, again)
+		}
+		s.checkNumbers()
+		s.checkRanks()
+		s.checkCards(events)
+	}
+}
+
+func (s *sameFight) checkNumbers() {
+	s.t.Helper()
+	a := s.a
+	// Nothing is left over from the card that was just played.
+	if a.using.ID != "" || a.bonus != 0 || a.source != (source{}) || a.cause != "" {
+		s.t.Fatalf("seed %d: %v is still happening: +%d, from %+v, %q", s.seed, a.using, a.bonus, a.source, a.cause)
+	}
+	if a.Exertion < a.Blocked || a.Blocked < 0 || a.Health > a.MaxHealth() || a.OnShow > rummageFinds {
+		s.t.Fatalf("seed %d: impossible numbers: %+v", s.seed, a)
+	}
+}
+
+// checkRanks makes sure every enemy stands in the line, in a rank of its own.
+func (s *sameFight) checkRanks() {
+	s.t.Helper()
+	taken := map[Rank]bool{}
+	for _, e := range s.a.Enemies {
+		if e.At < 0 || e.At >= Ranks || taken[e.At] {
+			s.t.Fatalf("seed %d: enemies are in impossible ranks: %v", s.seed, s.a.Enemies)
+		}
+		taken[e.At] = true
+	}
+}
+
+// checkCards makes sure cards never vanish, multiply, or turn into each other.
+func (s *sameFight) checkCards(events []Event) {
+	s.t.Helper()
+	for _, e := range events {
+		switch e.Kind {
+		case EnemyPushed:
+			s.pushed++
+		case CardAdded, Overexerted:
+			s.cards = append(s.cards, e.Card) // which has the highest number so far
+		}
+	}
+	if got := s.a.everyCard(); !slices.Equal(got, s.cards) {
+		s.t.Fatalf("seed %d: cards are %v, want %v", s.seed, got, s.cards)
 	}
 }
 
@@ -107,7 +143,7 @@ func TestClearingCosts(t *testing.T) {
 		f := skeletonFight(1)
 		f.Hand = made(tc.card, "slash", "slash", "brace")
 		err := f.Check(Command{Kind: ClearCard, Discard: tc.discard})
-		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+		if !says(err, tc.want) {
 			t.Errorf("clearing %s with %v: got %v, want %q", tc.card, tc.discard, err, tc.want)
 		}
 		if mustApply(t, f, Command{Kind: EndTurn}); f.Hand[0].ID == "chain" != (tc.card == "chain") {
@@ -169,78 +205,86 @@ func TestItemsCostNoExertion(t *testing.T) {
 
 // The bar you're shown for next turn is the one you get.
 func TestNextBar(t *testing.T) {
-	checked, after := 0, 0
+	turns, cards := 0, 0
 	for seed := range uint64(300) {
-		choose := rand.New(rand.NewPCG(seed, 1))
-		n := int(seed)
-		f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth,
-			Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Pack: StartingPack, Baggage: StartingRations}, someEnemies(n))
-		for range 200 {
-			if f.Outcome != Ongoing {
-				break
-			}
-			cmds := f.Legal()
-			c, want, played := cmds[choose.IntN(len(cmds))], f.NextBar(), false
-			if c.Kind == PlayCard {
-				card := f.Hand[c.Index]
-				// It can't know what Focus will draw, or who a killing blow leaves standing.
-				played = !card.Kind().Item() && card.ID != "focus" && !f.WouldOverexert(card, c.Target)
-				want = f.NextBarAfter(card, c.Target)
-			}
-			round := f.Round
-			mustApply(t, f, c)
-			switch {
-			case f.Outcome != Ongoing:
-			case played:
-				after++
-				if got := f.NextBar(); got != want {
-					t.Fatalf("seed %d: next turn's bar is %d after %+v, want %d", seed, got, c, want)
-				}
-			case c.Kind == EndTurn && f.Round == round+1:
-				checked++
-				if f.Exertion != want {
-					t.Fatalf("seed %d: the bar is at %d, want %d", seed, f.Exertion, want)
-				}
-			}
+		choose, f := rand.New(rand.NewPCG(seed, 1)), anyFight(seed)
+		for n := 0; n < 200 && f.Outcome == Ongoing; n++ {
+			turn, card := checkNextBar(t, seed, f, pickOne(choose, f.Legal()))
+			turns += turn
+			cards += card
 		}
 	}
-	if checked < 200 || after < 200 {
-		t.Errorf("only checked %d turns and %d cards", checked, after)
+	if turns < 200 || cards < 200 {
+		t.Errorf("only checked %d turns and %d cards", turns, cards)
 	}
+}
+
+// checkNextBar does something, and counts what that let it check: a turn, a card,
+// or neither.
+func checkNextBar(t *testing.T, seed uint64, f *Fight, c Command) (turns, cards int) {
+	t.Helper()
+	want, played := f.nextBarAfter(c)
+	round := f.Round
+	mustApply(t, f, c)
+	switch {
+	case f.Outcome != Ongoing:
+	case played:
+		if got := f.NextBar(); got != want {
+			t.Fatalf("seed %d: next turn's bar is %d after %+v, want %d", seed, got, c, want)
+		}
+		return 0, 1
+	case c.Kind == EndTurn && f.Round == round+1:
+		if f.Exertion != want {
+			t.Fatalf("seed %d: the bar is at %d, want %d", seed, f.Exertion, want)
+		}
+		return 1, 0
+	}
+	return 0, 0
+}
+
+// nextBarAfter is what you'd be shown, and whether that's for a card it can be
+// sure of. It can't know what Focus will draw, or who a killing blow leaves
+// standing.
+func (f *Fight) nextBarAfter(c Command) (bar int, played bool) {
+	if c.Kind != PlayCard {
+		return f.NextBar(), false
+	}
+	card := f.Hand[c.Index]
+	played = !card.Kind().Item() && card.ID != "focus" && !f.WouldOverexert(card, c.Target)
+	return f.NextBarAfter(card, c.Target), played
 }
 
 // What you're told you'd lose by stopping is what you lose.
 func TestIfYouStop(t *testing.T) {
 	hurt, killed := 0, 0
 	for seed := range uint64(400) {
-		choose := rand.New(rand.NewPCG(seed, 2))
-		n := int(seed)
-		f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth,
-			Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Pack: StartingPack, Baggage: StartingRations}, someEnemies(n))
-		for range 200 {
-			if f.Outcome != Ongoing {
-				break
-			}
-			cmds := f.Legal()
-			c := cmds[choose.IntN(len(cmds))]
-			lost, dies := f.IfYouStop()
-			health := f.Health
-			mustApply(t, f, c)
-			if c.Kind != EndTurn {
-				continue
-			}
-			if got := max(0, health-f.Health); got != lost || dies != (f.Outcome == Lost) {
-				t.Fatalf("seed %d, round %d: lost %d (%s), but was told %d (dies: %v)", seed, f.Round, got, f.Outcome, lost, dies)
-			}
-			if lost > 0 {
-				hurt++
-			}
-			if dies {
-				killed++
-			}
+		choose, f := rand.New(rand.NewPCG(seed, 2)), anyFight(seed)
+		for n := 0; n < 200 && f.Outcome == Ongoing; n++ {
+			lost, dies := checkIfYouStop(t, seed, f, pickOne(choose, f.Legal()))
+			hurt += min(lost, 1)
+			killed += dies
 		}
 	}
 	if hurt < 200 || killed < 20 {
 		t.Errorf("only checked %d turns that hurt, and %d that killed", hurt, killed)
 	}
+}
+
+// checkIfYouStop does something. If that ends your turn, it returns the health you
+// lost, and 1 if it killed you.
+func checkIfYouStop(t *testing.T, seed uint64, f *Fight, c Command) (lost, killed int) {
+	t.Helper()
+	lost, dies := f.IfYouStop()
+	health := f.Health
+	mustApply(t, f, c)
+	if c.Kind != EndTurn {
+		return 0, 0
+	}
+	if got := max(0, health-f.Health); got != lost || dies != (f.Outcome == Lost) {
+		t.Fatalf("seed %d, round %d: lost %d (%s), but was told %d (dies: %v)", seed, f.Round, got, f.Outcome, lost, dies)
+	}
+	if dies {
+		killed = 1
+	}
+	return lost, killed
 }

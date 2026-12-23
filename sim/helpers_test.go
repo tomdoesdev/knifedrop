@@ -1,12 +1,22 @@
 package sim
 
 import (
+	"fmt"
 	"maps"
 	"math/rand/v2"
+	"os"
 	"slices"
+	"strings"
 	"testing"
 	"testing/fstest"
 )
+
+func TestMain(m *testing.M) {
+	if err := Load(os.DirFS("../assets/content")); err != nil {
+		panic(err)
+	}
+	m.Run()
+}
 
 // fightWith is an ordinary fight, with 50 health and the starting deck.
 func fightWith(enemies ...Enemy) *Fight {
@@ -44,6 +54,43 @@ func mustApply(t *testing.T, f *Fight, c Command) []Event {
 		t.Fatalf("%+v: %v", c, err)
 	}
 	return events
+}
+
+// mustDo is mustApply for a whole run.
+func mustDo(t *testing.T, r *Run, c Command) []Event {
+	t.Helper()
+	events, err := r.Apply(c)
+	if err != nil {
+		t.Fatalf("%+v: %v", c, err)
+	}
+	return events
+}
+
+func countWhere[T any](all []T, is func(T) bool) int {
+	n := 0
+	for _, each := range all {
+		if is(each) {
+			n++
+		}
+	}
+	return n
+}
+
+// says is whether something went wrong in the way you wanted. Wanting nothing
+// means that it shouldn't have.
+func says(wrong any, want string) bool {
+	if want == "" || wrong == nil {
+		return want == "" && wrong == nil
+	}
+	return strings.Contains(fmt.Sprint(wrong), want)
+}
+
+// anyFight is a different fight for every seed.
+func anyFight(seed uint64) *Fight {
+	n := int(seed)
+	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth,
+		Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Pack: StartingPack, Baggage: StartingRations}, someEnemies(n))
+	return f
 }
 
 // anyRun is a different run for every number. Play it weakly, and it can be won at

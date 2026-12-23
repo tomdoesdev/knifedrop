@@ -62,25 +62,26 @@ func Parse(b []byte) (Line, error) {
 	if _, err := d.Token(); err != io.EOF {
 		return l, errors.New("there should be one JSON object on each line")
 	}
-	if l.starts()+l.commands() > 1 {
-		return l, errors.New("a line can only have one setup or command")
+	return l, l.check()
+}
+
+// check makes sure that everything on the line goes together.
+func (l Line) check() error {
+	switch {
+	case l.starts()+l.commands() > 1:
+		return errors.New("a line can only have one setup or command")
+	case (l.At != nil || l.On != "") && l.Play == "" && l.Belt == "":
+		return errors.New(`"at" and "on" only go with "play" and "belt"`)
+	case (l.Learn == "") != (l.Replace == ""):
+		return errors.New(`"learn" and "replace" go together`)
+	case (l.Put == "") != (l.In == 0):
+		return errors.New(`"put" and "in" go together`)
+	case l.Discard != nil && l.Clear == "":
+		return errors.New(`"discard" only goes with "clear"`)
+	case l.Fails != "" && !l.isCommand():
+		return errors.New(`"fails" only goes with a command`)
 	}
-	if (l.At != nil || l.On != "") && l.Play == "" && l.Belt == "" {
-		return l, errors.New(`"at" and "on" only go with "play" and "belt"`)
-	}
-	if (l.Learn == "") != (l.Replace == "") {
-		return l, errors.New(`"learn" and "replace" go together`)
-	}
-	if (l.Put == "") != (l.In == 0) {
-		return l, errors.New(`"put" and "in" go together`)
-	}
-	if l.Discard != nil && l.Clear == "" {
-		return l, errors.New(`"discard" only goes with "clear"`)
-	}
-	if l.Fails != "" && !l.isCommand() {
-		return l, errors.New(`"fails" only goes with a command`)
-	}
-	return l, nil
+	return nil
 }
 
 func (l Line) starts() int { return count(l.Setup != nil, l.Run != nil, l.Start != nil, l.Load != nil) }
@@ -127,28 +128,36 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 	case l.End:
 		return sim.Command{Kind: sim.EndTurn}, nil
 	case l.Clear != "":
-		found, err := find("hand", f.Hand, append([]sim.CardID{l.Clear}, l.Discard...)...)
-		if err != nil {
-			return sim.Command{}, err
-		}
-		return sim.Command{Kind: sim.ClearCard, Index: found[0], Discard: found[1:]}, nil
+		return l.clear(f)
 	case l.Rummage:
 		return sim.Command{Kind: sim.Rummage}, nil
 	case l.Drop != "":
 		return sim.Command{Kind: sim.DropItem, Item: l.Drop}, nil
 	case l.Take != "":
-		if f.OnShow == 0 {
-			return sim.Command{}, errors.New("you have to rummage before you can take anything")
-		}
-		found, err := find("choice", f.Found(), l.Take)
-		if err != nil {
-			return sim.Command{}, err
-		}
-		return sim.Command{Kind: sim.TakeItem, Index: found[0]}, nil
+		return l.take(f)
 	case l.Belt != "":
 		return l.aim(f, sim.UseBelt, l.Belt, "belt", f.Belt)
 	}
 	return l.aim(f, sim.PlayCard, l.Play, "hand", f.Hand)
+}
+
+func (l Line) clear(f *sim.Fight) (sim.Command, error) {
+	found, err := find("hand", f.Hand, append([]sim.CardID{l.Clear}, l.Discard...)...)
+	if err != nil {
+		return sim.Command{}, err
+	}
+	return sim.Command{Kind: sim.ClearCard, Index: found[0], Discard: found[1:]}, nil
+}
+
+func (l Line) take(f *sim.Fight) (sim.Command, error) {
+	if f.OnShow == 0 {
+		return sim.Command{}, errors.New("you have to rummage before you can take anything")
+	}
+	found, err := find("choice", f.Found(), l.Take)
+	if err != nil {
+		return sim.Command{}, err
+	}
+	return sim.Command{Kind: sim.TakeItem, Index: found[0]}, nil
 }
 
 // aim is for a card or item that's used. If there's only one enemy to aim at, or
@@ -180,19 +189,23 @@ func find(where string, pile []sim.Card, cards ...sim.CardID) ([]int, error) {
 		if !id.Known() {
 			return nil, fmt.Errorf("there's no card called %q", id)
 		}
-		at := -1
-		for i, held := range pile {
-			if held.ID == id && !slices.Contains(found, i) {
-				at = i
-				break
-			}
-		}
+		at := another(pile, id, found)
 		if at < 0 {
 			return nil, fmt.Errorf("%s isn't in your %s: %v", id, where, pile)
 		}
 		found = append(found, at)
 	}
 	return found, nil
+}
+
+// another is where the first copy of a card is that isn't already used, or -1.
+func another(pile []sim.Card, id sim.CardID, used []int) int {
+	for i, held := range pile {
+		if held.ID == id && !slices.Contains(used, i) {
+			return i
+		}
+	}
+	return -1
 }
 
 // Record turns a command into a line. Call it before applying the command,
@@ -232,6 +245,11 @@ func Record(r *sim.Run, c sim.Command) Line {
 	case sim.DropItem:
 		return Line{Drop: c.Item}
 	}
+	return recordUse(f, c)
+}
+
+// recordUse is for playing a card, or using something on your belt.
+func recordUse(f *sim.Fight, c sim.Command) Line {
 	l, id := Line{On: c.On, Choose: c.Way, Find: c.Find}, sim.CardID("")
 	if c.Kind == sim.UseBelt {
 		id = f.Belt[c.Index].ID

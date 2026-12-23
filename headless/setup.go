@@ -91,37 +91,52 @@ func StartFight(s Setup) (*sim.Fight, error) {
 	if s.Hand != nil && s.Deck != nil {
 		return nil, errors.New(`use either "deck" or "hand", not both`)
 	}
-	setup, err := s.setup()
-	if err := cmp.Or(err, known(s.Hand, s.Draw)); err != nil {
+	setup, err := s.you()
+	if err != nil {
 		return nil, err
-	}
-	setup.MaxHealth = cmp.Or(s.MaxHealth, sim.StartingHealth)
-	if err := setHealth(&setup, setup.MaxHealth); err != nil {
-		return nil, err
-	}
-	if s.Hand != nil {
-		setup.Deck = slices.Concat(s.Hand, s.Draw) // so everything in it gets weighed
-	}
-	if setup.Deck == nil {
-		setup.Deck = sim.StartingDeck()
 	}
 	enemies, err := place(s.Enemies)
 	if err != nil {
 		return nil, err
 	}
 	f, _ := sim.NewFight(s.Seed, setup, enemies)
-	if s.Exertion != 0 {
-		if s.Exertion < f.Blocked || s.Exertion >= sim.BarSize {
-			return nil, fmt.Errorf("exertion has to be from %d to %d, not %d", f.Blocked, sim.BarSize-1, s.Exertion)
-		}
-		f.Exertion = s.Exertion
+	if err := s.adjust(f); err != nil {
+		return nil, err
+	}
+	f.Rethink() // because so much has changed since they chose
+	return f, nil
+}
+
+// you is who's fighting, and their deck.
+func (s Setup) you() (sim.Setup, error) {
+	you, err := s.setup()
+	if err := cmp.Or(err, known(s.Hand, s.Draw)); err != nil {
+		return you, err
+	}
+	you.MaxHealth = cmp.Or(s.MaxHealth, sim.StartingHealth)
+	if err := setHealth(&you, you.MaxHealth); err != nil {
+		return you, err
+	}
+	if s.Hand != nil {
+		you.Deck = slices.Concat(s.Hand, s.Draw) // so everything in it gets weighed
+	}
+	if you.Deck == nil {
+		you.Deck = sim.StartingDeck()
+	}
+	return you, nil
+}
+
+// adjust changes a fight that's just started into exactly what was asked for.
+func (s Setup) adjust(f *sim.Fight) error {
+	if err := s.exert(f); err != nil {
+		return err
 	}
 	if err := give(f, sim.You, s.Auras); err != nil {
-		return nil, err
+		return err
 	}
 	for i, e := range s.Enemies {
 		if err := give(f, f.Enemies[i].Subject(), e.Auras); err != nil {
-			return nil, err
+			return err
 		}
 	}
 	if s.Hand != nil {
@@ -130,39 +145,25 @@ func StartFight(s Setup) (*sim.Fight, error) {
 		slices.Reverse(f.Draw) // the simulation draws from the end
 		f.Bag = pick(&items, s.Pack)
 	}
-	f.Rethink() // because so much has changed since they chose
-	return f, nil
+	return nil
+}
+
+// exert fills some of the bar, if you asked for that.
+func (s Setup) exert(f *sim.Fight) error {
+	if s.Exertion == 0 {
+		return nil
+	}
+	if s.Exertion < f.Blocked || s.Exertion >= sim.BarSize {
+		return fmt.Errorf("exertion has to be from %d to %d, not %d", f.Blocked, sim.BarSize-1, s.Exertion)
+	}
+	f.Exertion = s.Exertion
+	return nil
 }
 
 // StartRun starts a run, and says what happened as it began.
 func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
-	you, err := s.setup()
+	you, err := s.you()
 	if err != nil {
-		return nil, nil, err
-	}
-	if you.Gear, err = wear(s.Gear, s.Adventurer.Kind().Class); err != nil {
-		return nil, nil, err
-	}
-	if you.Gear == nil && you.Deck == nil {
-		you.Deck = sim.StartingDeck()
-	}
-	for _, id := range s.Added {
-		if !id.Known() || !id.Kind().Lasts {
-			return nil, nil, fmt.Errorf("there's no card called %q that lasts from fight to fight", id)
-		}
-	}
-	you.Added = s.Added
-	for _, id := range slices.Sorted(maps.Keys(s.Auras)) {
-		if !id.Known() || !id.Kind().Outlasts() {
-			return nil, nil, fmt.Errorf("there's no aura called %q that outlasts a fight", id)
-		}
-		if most := id.Kind().MaxStacks; s.Auras[id] < 1 || s.Auras[id] > most {
-			return nil, nil, fmt.Errorf("%s has to be from 1 to %d, not %d", id, most, s.Auras[id])
-		}
-		you.Lasting = append(you.Lasting, sim.Lasting{Aura: id, Stacks: s.Auras[id]})
-	}
-	you.MaxHealth = sim.StartingHealth
-	if err := setHealth(&you, you.FullHealth()); err != nil {
 		return nil, nil, err
 	}
 	if s.Threat < 0 || s.Threat >= sim.FullThreat {
@@ -174,6 +175,54 @@ func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
 	}
 	r, events := sim.NewRun(s.Seed, sim.RunSetup{Setup: you, Delve: delve})
 	return r, events, nil
+}
+
+// you is who's on the run, and what they start it with.
+func (s RunSetup) you() (sim.Setup, error) {
+	you, err := s.setup()
+	if err != nil {
+		return you, err
+	}
+	if you.Gear, err = wear(s.Gear, s.Adventurer.Kind().Class); err != nil {
+		return you, err
+	}
+	if you.Gear == nil && you.Deck == nil {
+		you.Deck = sim.StartingDeck()
+	}
+	if err := checkAdded(s.Added); err != nil {
+		return you, err
+	}
+	you.Added = s.Added
+	if you.Lasting, err = lasting(s.Auras); err != nil {
+		return you, err
+	}
+	you.MaxHealth = sim.StartingHealth
+	err = setHealth(&you, you.FullHealth())
+	return you, err
+}
+
+func checkAdded(cards []sim.CardID) error {
+	for _, id := range cards {
+		if !id.Known() || !id.Kind().Lasts {
+			return fmt.Errorf("there's no card called %q that lasts from fight to fight", id)
+		}
+	}
+	return nil
+}
+
+// lasting is auras you already have as a run starts.
+func lasting(auras map[sim.AuraID]int) ([]sim.Lasting, error) {
+	var all []sim.Lasting
+	for _, id := range slices.Sorted(maps.Keys(auras)) {
+		if !id.Known() || !id.Kind().Outlasts() {
+			return nil, fmt.Errorf("there's no aura called %q that outlasts a fight", id)
+		}
+		if most := id.Kind().MaxStacks; auras[id] < 1 || auras[id] > most {
+			return nil, fmt.Errorf("%s has to be from 1 to %d, not %d", id, most, auras[id])
+		}
+		all = append(all, sim.Lasting{Aura: id, Stacks: auras[id]})
+	}
+	return all, nil
 }
 
 func known(piles ...[]sim.CardID) error {
@@ -188,20 +237,25 @@ func known(piles ...[]sim.CardID) error {
 func wear(gear []GearSetup, class sim.ClassID) ([]sim.GearKind, error) {
 	var worn []sim.GearKind
 	for _, g := range gear {
-		kind, ok := sim.FindGear(g.ID)
-		if !ok {
-			return nil, fmt.Errorf("there's no gear called %q", g.ID)
-		}
-		kind.Cards = kind.CardsFor(class)
-		if g.Cards != nil {
-			if err := known(g.Cards); err != nil {
-				return nil, err
-			}
-			kind.Cards = g.Cards
+		kind, err := g.kind(class)
+		if err != nil {
+			return nil, err
 		}
 		worn = append(worn, kind)
 	}
 	return worn, nil
+}
+
+func (g GearSetup) kind(class sim.ClassID) (sim.GearKind, error) {
+	kind, ok := sim.FindGear(g.ID)
+	if !ok {
+		return kind, fmt.Errorf("there's no gear called %q", g.ID)
+	}
+	kind.Cards = kind.CardsFor(class)
+	if g.Cards != nil {
+		kind.Cards = g.Cards
+	}
+	return kind, known(g.Cards)
 }
 
 func place(setup []EnemySetup) ([]sim.Enemy, error) {
@@ -210,27 +264,41 @@ func place(setup []EnemySetup) ([]sim.Enemy, error) {
 	}
 	var enemies []sim.Enemy
 	for _, e := range setup {
-		if !e.ID.Known() {
-			return nil, fmt.Errorf("there's no enemy called %q", e.ID)
+		if err := e.check(enemies); err != nil {
+			return nil, err
 		}
-		if slices.ContainsFunc(enemies, func(o sim.Enemy) bool { return o.At == e.At }) {
-			return nil, fmt.Errorf("there are two enemies at %s", e.At)
-		}
-		enemy := sim.NewEnemy(e.ID, e.At)
-		if e.Health < 0 {
-			return nil, fmt.Errorf("the enemy at %s needs 1 health or more, not %d", e.At, e.Health)
-		}
-		if e.Health != 0 {
-			enemy.Health = e.Health // which can be more than usual
-		}
-		if e.Step != 0 {
-			if err := enemy.SetStep(e.Step); err != nil {
-				return nil, err
-			}
+		enemy, err := e.enemy()
+		if err != nil {
+			return nil, err
 		}
 		enemies = append(enemies, enemy)
 	}
 	return enemies, nil
+}
+
+// check makes sure an enemy can join the ones before it.
+func (e EnemySetup) check(others []sim.Enemy) error {
+	switch {
+	case !e.ID.Known():
+		return fmt.Errorf("there's no enemy called %q", e.ID)
+	case slices.ContainsFunc(others, func(o sim.Enemy) bool { return o.At == e.At }):
+		return fmt.Errorf("there are two enemies at %s", e.At)
+	case e.Health < 0:
+		return fmt.Errorf("the enemy at %s needs 1 health or more, not %d", e.At, e.Health)
+	}
+	return nil
+}
+
+func (e EnemySetup) enemy() (sim.Enemy, error) {
+	enemy := sim.NewEnemy(e.ID, e.At)
+	if e.Health != 0 {
+		enemy.Health = e.Health // which can be more than usual
+	}
+	if e.Step == 0 {
+		return enemy, nil
+	}
+	err := enemy.SetStep(e.Step)
+	return enemy, err
 }
 
 // pick takes cards out of a pile, in the order they're named.

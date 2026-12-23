@@ -125,14 +125,8 @@ func (r *Run) Check(c Command) error {
 		return ErrRunOver
 	case !r.Between():
 		return ErrInFight
-	case c.Kind == Eat && indexOf(r.Baggage, c.Item) < 0:
-		return ErrNoFood
-	case c.Kind == Eat && c.Item.Kind().Rested == 0:
-		return ErrNotFood
-	case c.Kind == Rest && !r.restHelps():
-		return ErrNotTired
-	case (c.Kind == Rest || c.Kind == Eat) && r.Delve.Phase != Resting:
-		return ErrRestLater
+	case c.Kind == Rest, c.Kind == Eat:
+		return r.canRest(c)
 	case c.Kind == Learn:
 		return r.canLearn(c)
 	case c.Kind == Refuse && len(r.Offer) == 0:
@@ -143,27 +137,60 @@ func (r *Run) Check(c Command) error {
 	return nil
 }
 
+// canRest is for resting on its own, or with something to eat.
+func (r *Run) canRest(c Command) error {
+	switch {
+	case c.Kind == Eat && indexOf(r.Baggage, c.Item) < 0:
+		return ErrNoFood
+	case c.Kind == Eat && c.Item.Kind().Rested == 0:
+		return ErrNotFood
+	case c.Kind == Rest && !r.restHelps():
+		return ErrNotTired
+	case r.Delve.Phase != Resting:
+		return ErrRestLater
+	}
+	return nil
+}
+
 // Legal lists the commands you could give right now, for tests and bots.
 func (r *Run) Legal() []Command {
 	if !r.Between() {
 		return r.Fight.Legal()
 	}
 	between := append(r.delving(), Command{Kind: Rest}, Command{Kind: Refuse})
-	for i, card := range r.Baggage {
-		if indexOf(r.Baggage, card.ID) == i { // another of the same food is the same choice
-			between = append(between, Command{Kind: Eat, Item: card.ID})
-		}
+	for _, id := range different(r.Baggage) {
+		between = append(between, Command{Kind: Eat, Item: id})
 	}
-	for _, id := range r.Offer {
-		if g := r.GearFor(id); g != nil {
-			for i, card := range g.Cards {
-				if indexOf(g.Cards, card.ID) == i {
-					between = append(between, Command{Kind: Learn, Item: id, Replace: card.ID})
-				}
-			}
-		}
-	}
+	between = append(between, r.waysToLearn()...)
 	return slices.DeleteFunc(between, func(c Command) bool { return r.Check(c) != nil })
+}
+
+// waysToLearn is each technique you're offered, in place of each card it could
+// replace.
+func (r *Run) waysToLearn() []Command {
+	var all []Command
+	for _, id := range r.Offer {
+		g := r.GearFor(id)
+		if g == nil {
+			continue
+		}
+		for _, old := range different(g.Cards) {
+			all = append(all, Command{Kind: Learn, Item: id, Replace: old})
+		}
+	}
+	return all
+}
+
+// different leaves out cards that are the same as one before, because choosing
+// either is the same choice.
+func different(cards []Card) []CardID {
+	var ids []CardID
+	for i, card := range cards {
+		if indexOf(cards, card.ID) == i {
+			ids = append(ids, card.ID)
+		}
+	}
+	return ids
 }
 
 // stopToRest clears one Strain, and adds some threat. Eat something while you're

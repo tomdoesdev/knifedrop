@@ -20,7 +20,15 @@ func (c Card) Kind() CardKind { return c.ID.Kind() }
 
 func (c Card) String() string { return string(c.ID) }
 
-// The rules name these themselves. Everything else is only in sim/content/.
+func idsOf(cards []Card) []CardID {
+	var ids []CardID
+	for _, c := range cards {
+		ids = append(ids, c.ID)
+	}
+	return ids
+}
+
+// The rules name these themselves. Everything else is only in assets/content/.
 const (
 	Potion CardID = "potion"
 	Ration CardID = "ration"
@@ -105,6 +113,12 @@ func (c CardKind) Item() bool { return c.Weight > 0 }
 
 // ClearedByDiscarding says whether giving up other cards is what clears it.
 func (c CardKind) ClearedByDiscarding() bool { return c.clearCards+c.clearAttacks > 0 }
+
+// clearedBy says whether giving up some cards, and that much exertion worth of
+// attacks, is what it asks for.
+func (c CardKind) clearedBy(cards, attacks int) bool {
+	return attacks >= c.clearAttacks && (c.clearCards == 0 || cards == c.clearCards)
+}
 
 // Negative says whether this only gets in your way.
 func (c CardKind) Negative() bool { return c.clearCards+c.clearAttacks+c.clearHeld > 0 }

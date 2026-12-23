@@ -176,22 +176,7 @@ func Look(r *sim.Run) View {
 		CanRummage: f.Check(sim.Command{Kind: sim.Rummage}) == nil, RummageNoise: f.RummageNoise(),
 		Rummaged: []Item{}, Aside: []Item{}, Enemies: []Enemy{}, Waiting: []string{}, Hand: []Card{}, Belt: []Card{}, Applied: map[sim.Slot]string{},
 	}
-	v.Offer = list(r.Offer, func(id sim.CardID) Offer {
-		g := r.GearFor(id)
-		if g == nil {
-			return Offer{DeckCard: viewDeck(sim.DeckEntry{Card: id, From: "Not for anything you have"}), Replaces: []Replace{}}
-		}
-		return Offer{
-			DeckCard: viewDeck(sim.DeckEntry{Card: id, From: g.Name()}),
-			Replaces: list(g.Cards, func(held sim.Card) Replace {
-				shown := Replace{DeckCard: viewDeck(sim.DeckEntry{Card: held.ID, From: g.Name(), Count: 1})}
-				if err := r.Check(sim.Command{Kind: sim.Learn, Item: id, Replace: held.ID}); err != nil {
-					shown.Why = err.Error()
-				}
-				return shown
-			}),
-		}
-	})
+	v.Offer = list(r.Offer, func(id sim.CardID) Offer { return offerOf(r, id) })
 	for i, card := range r.Belt {
 		v.Belt = append(v.Belt, cardOf(f, card, sim.Command{Kind: sim.UseBelt, Index: i}))
 	}
@@ -204,6 +189,24 @@ func Look(r *sim.Run) View {
 		v.showFight(f)
 	}
 	return v
+}
+
+// offerOf is a technique you could learn, and what it could take the place of.
+func offerOf(r *sim.Run, id sim.CardID) Offer {
+	g := r.GearFor(id)
+	if g == nil {
+		return Offer{DeckCard: viewDeck(sim.DeckEntry{Card: id, From: "Not for anything you have"}), Replaces: []Replace{}}
+	}
+	return Offer{
+		DeckCard: viewDeck(sim.DeckEntry{Card: id, From: g.Name()}),
+		Replaces: list(g.Cards, func(held sim.Card) Replace {
+			shown := Replace{DeckCard: viewDeck(sim.DeckEntry{Card: held.ID, From: g.Name(), Count: 1})}
+			if err := r.Check(sim.Command{Kind: sim.Learn, Item: id, Replace: held.ID}); err != nil {
+				shown.Why = err.Error()
+			}
+			return shown
+		}),
+	}
 }
 
 // showPacked is for between fights: what you've packed, not how the last fight
@@ -301,34 +304,53 @@ func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 	}
 	switch {
 	case card.Choose.Ways() != nil:
-		for _, w := range card.Choose.Ways() {
-			c.Ways = append(c.Ways, Way{Way: w, Text: card.Choose.Describe(w), Works: f.CanChoose(card.Choose, w) == nil})
-			if w == sim.Find {
-				c.Ways[len(c.Ways)-1].Finds = f.Finds(card.Choose)
-			}
-		}
+		c.Ways = waysOf(f, card.Choose)
 		c.Playable = slices.ContainsFunc(c.Ways, func(w Way) bool { return w.Works })
 	case card.Targeted:
-		for _, e := range fromTheFront(f) {
-			use.Target = e.At
-			if f.Check(use) == nil {
-				loses := f.Forecast(held, e.At)[e.At]
-				c.Targets = append(c.Targets, Target{e.At, f.Cost(held, e.At), f.NextBarAfter(held, e.At), f.WouldOverexert(held, e.At), loses, loses == e.Health})
-			}
-		}
+		c.Targets = targetsOf(f, held, use)
 		c.Playable = len(c.Targets) > 0
 	case card.AppliesTo != nil:
-		for _, slot := range f.ApplyTo(held) {
-			use.On = slot
-			if f.Check(use) == nil {
-				c.Slots = append(c.Slots, slot)
-			}
-		}
+		c.Slots = slotsOf(f, held, use)
 		c.Playable = len(c.Slots) > 0
 	default:
 		c.Playable = f.Check(use) == nil
 	}
 	return c
+}
+
+func waysOf(f *sim.Fight, choices sim.Choices) []Way {
+	return list(choices.Ways(), func(w sim.Way) Way {
+		way := Way{Way: w, Text: choices.Describe(w), Works: f.CanChoose(choices, w) == nil}
+		if w == sim.Find {
+			way.Finds = f.Finds(choices)
+		}
+		return way
+	})
+}
+
+// targetsOf is everyone you could aim something at now, and what it would do.
+func targetsOf(f *sim.Fight, held sim.Card, use sim.Command) []Target {
+	targets := []Target{}
+	for _, e := range fromTheFront(f) {
+		use.Target = e.At
+		if f.Check(use) == nil {
+			loses := f.Forecast(held, e.At)[e.At]
+			targets = append(targets, Target{e.At, f.Cost(held, e.At), f.NextBarAfter(held, e.At), f.WouldOverexert(held, e.At), loses, loses == e.Health})
+		}
+	}
+	return targets
+}
+
+// slotsOf is all the gear you could apply something to now.
+func slotsOf(f *sim.Fight, held sim.Card, use sim.Command) []sim.Slot {
+	slots := []sim.Slot{}
+	for _, slot := range f.ApplyTo(held) {
+		use.On = slot
+		if f.Check(use) == nil {
+			slots = append(slots, slot)
+		}
+	}
+	return slots
 }
 
 func aurasOf(auras []sim.AuraOn) []Aura {

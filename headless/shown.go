@@ -44,11 +44,16 @@ func (want ExpectRun) shown(m *mismatches, r *sim.Run) {
 	if want.Choices != nil {
 		m.choices(v.Choices, want.Choices)
 	}
+	m.hides(v, want.Hides)
+}
+
+// hides checks that nothing you're shown mentions a secret.
+func (m *mismatches) hides(v player.View, secrets []string) {
 	b, err := json.Marshal([]any{v, v.Choices})
 	if err != nil {
 		*m = append(*m, err)
 	}
-	for _, secret := range want.Hides {
+	for _, secret := range secrets {
 		if strings.Contains(strings.ToLower(string(b)), strings.ToLower(secret)) {
 			*m = append(*m, fmt.Errorf("you're shown something about %q: %s", secret, b))
 		}
