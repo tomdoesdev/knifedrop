@@ -1,8 +1,8 @@
-{"note": "Every round after the fifth adds attention."}
-{"setup": {"seed": 1, "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "archer", "at": "a3", "step": 1}]}}
+{"note": "Every round after the fifth adds threat."}
+{"setup": {"seed": 1, "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "archer", "at": "r3", "step": 1}]}}
 {"end": true}
 {"end": true}
 {"end": true}
-{"end": true, "expect": {"round": 5, "attention": 0}}
-{"end": true, "expect": {"round": 6, "attention": 1}}
-{"end": true, "expect": {"round": 7, "attention": 2}}
+{"end": true, "expect": {"round": 5, "threat": 0}}
+{"end": true, "expect": {"round": 6, "threat": 1}}
+{"end": true, "expect": {"round": 7, "threat": 2}}

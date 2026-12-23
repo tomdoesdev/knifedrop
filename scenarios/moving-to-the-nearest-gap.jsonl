@@ -1,4 +1,0 @@
-{"note": "Enemies prefer their own column, then the nearest free one, then the left."}
-{"setup": {"seed": 1, "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "b1", "step": 1}, {"id": "cutthroat", "at": "b3"}]}}
-{"end": true, "expect": {"health": 42, "enemies": [{"at": "b1", "id": "skeleton"}, {"at": "a1", "id": "cutthroat"}]}}
-{"end": true, "expect": {"health": 25, "enemies": [{"at": "b1", "id": "skeleton"}, {"at": "a3", "id": "cutthroat"}]}}

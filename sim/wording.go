@@ -56,9 +56,9 @@ func (e Event) String() string {
 		return fmt.Sprintf("You're carrying less, which frees %d of the bar.", e.Amount)
 	case NoiseMade:
 		if e.Text != "" {
-			return fmt.Sprintf("%s %s: +%d attention.", e.who("is"), strings.ToLower(e.Text), e.Amount)
+			return fmt.Sprintf("%s %s: +%d threat.", e.who("is"), strings.ToLower(e.Text), e.Amount)
 		}
-		return fmt.Sprintf("You make some noise: +%d attention.", e.Amount)
+		return fmt.Sprintf("You make some noise: +%d threat.", e.Amount)
 	case HealthPaid:
 		return fmt.Sprintf("It costs you %d health.", e.Amount)
 	case Healed:
@@ -67,51 +67,8 @@ func (e Event) String() string {
 		return fmt.Sprintf("Your exertion drops by %d.", e.Amount)
 	case AbilityUsed:
 		return fmt.Sprintf("You use %s.", e.Name)
-	case FloorEntered:
-		return fmt.Sprintf("Floor %d: the %s.", e.Amount, strings.ToLower(e.Name))
-	case DoorUnlocked:
-		return "The iron door grinds open."
-	case WallFaded:
-		return "You walk into the wall, and it isn't there any more."
-	case ItemSeen:
-		return fmt.Sprintf("You see %s.", article(e.Name))
-	case ItemsHere:
-		return fmt.Sprintf("Here: %s.", e.Name)
-	case PackSeen:
-		return fmt.Sprintf("You see %s, %s.", e.Name, e.Text)
-	case PackAlerted:
-		if e.Name == "" {
-			return "Something in the dark knows you're here."
-		}
-		return fmt.Sprintf("You've been noticed by %s!", e.Name)
-	case PackLost:
-		return fmt.Sprintf("You've lost %s.", e.Name)
-	case CaughtAsleep:
-		return "You catch them asleep, and get a free turn."
-	case Prayed:
-		return fmt.Sprintf("You kneel, and the dungeon forgets you a little: -%d attention.", e.Amount)
-	case HuntBegan:
-		return "Everything goes quiet. The Keeper is coming for you. Run."
-	case KeeperFollowed:
-		return "The Keeper comes after you."
-	case DoorBashed:
-		return "You bash the door down. Everyone heard that."
-	case ItemPickedUp:
-		return fmt.Sprintf("You pick up the %s.", e.Name)
-	case GearWorn:
-		if e.Text == "" {
-			return fmt.Sprintf("You take the %s.", e.Name)
-		}
-		return fmt.Sprintf("You take the %s, and leave your %s here.", e.Name, e.Text)
-	case ItemPutDown:
-		return fmt.Sprintf("You put down the %s.", e.Name)
 	case FightStarted:
-		if e.Text != "" {
-			return "You're in a fight!"
-		}
-		return fmt.Sprintf("Fight %d.", e.Amount)
-	case Ambushed:
-		return fmt.Sprintf("The noise has drawn a %s, at %s.", e.Name, e.Target)
+		return "You're in a fight!"
 	case ItemFound:
 		return fmt.Sprintf("You find a %s.", e.Name)
 	case StillStrained:
@@ -130,20 +87,11 @@ func (e Event) String() string {
 		return fmt.Sprintf("You learn %s, in place of %s.", e.Name, e.Text)
 	case Rested:
 		return "You stop to rest."
-	case IdolFound:
-		return "Among the bones, there's a golden idol."
-	case IdolTaken:
-		return "You take the golden idol. It's very heavy."
-	case Hunted:
-		return "The Keeper has you."
 	case RunEnded:
 		if e.Name == string(Won) {
 			return "You made it out."
 		}
-		if e.Text != "" {
-			return fmt.Sprintf("Your run ends in the %s.", strings.ToLower(e.Text))
-		}
-		return fmt.Sprintf("Your run ends in fight %d.", e.Amount)
+		return "Your run ends here."
 	case PlayedAgain:
 		return fmt.Sprintf("You give it everything, and %s happens again.", e.Name)
 	case BreathKept:

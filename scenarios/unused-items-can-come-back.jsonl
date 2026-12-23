@@ -1,3 +1,3 @@
 {"note": "An item you draw but don't use goes to your discard pile, and you can draw it again once the pile is reshuffled."}
-{"setup": {"seed": 1, "hand": ["potion"], "draw": ["brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}}
+{"setup": {"seed": 1, "hand": ["potion"], "draw": ["brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}}
 {"end": true, "expect": {"hand": ["brace", "brace", "brace", "brace", "potion"], "discard": [], "draw": []}}

@@ -3,6 +3,6 @@
 {"put":"key","in":2}
 {"put":"ogre","in":3}
 {"walk":true}
-{"walk":true,"expect":{"run":{"attention":2,"delve":{"phase":"between","hand":["ogre"],"gold":15}}}}
+{"walk":true,"expect":{"run":{"threat":2,"delve":{"phase":"between","hand":["ogre"],"gold":15}}}}
 {"rest":true,"fails":"don't need to rest"}
 {"go_down":true,"expect":{"run":{"delve":{"level":2,"round":1}}}}

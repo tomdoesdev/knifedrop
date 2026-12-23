@@ -8,9 +8,7 @@
 <header>
   <div id="you"><canvas id="face" width="12" height="12"></canvas><strong id="name"></strong></div>
   <div class="meter" id="health"><b></b><i></i><span></span></div>
-  <div class="meter" id="attention"><i></i><span></span></div>
-  <div id="weight"></div>
-  <div id="where"></div>
+  <div class="meter" id="threat"><i></i><span></span></div>
   <nav>
     <button id="continue" hidden>Back to your run</button>
     <button id="viewdeck">View deck <kbd>D</kbd></button>
@@ -20,24 +18,19 @@
 </header>
 <main>
   <section id="stage">
-    <canvas id="map" aria-label="The dungeon"></canvas>
     <div id="battle" hidden>
       <div id="journey"></div>
-      <div id="grid"></div>
+      <div id="ranks"></div>
       <div id="fighter"></div>
     </div>
-    <div id="camp" hidden></div>
     <div id="row" hidden></div>
-    <div id="tip" hidden></div>
     <div id="message" role="status"></div>
   </section>
   <aside>
-    <section id="nearby"><h2>In sight</h2><div class="list"></div></section>
-    <section id="here"><h2>Do</h2><div class="list"></div></section>
     <section id="conditions"><h2>Conditions</h2><div class="list"></div></section>
-    <section id="belt"><h2>Belt</h2><div class="list"></div></section>
+    <section id="belt"><h2>Belt, for fights</h2><div class="list"></div></section>
     <section id="pack"><h2>In your pack</h2><div class="list"></div></section>
-    <section id="baggage"><h2>Also carrying</h2><div class="list"></div></section>
+    <section id="baggage"><h2>Also carrying <span id="weight"></span></h2><div class="list"></div></section>
     <section id="log" aria-label="What happened"></section>
   </aside>
   <section id="table" hidden>
@@ -57,15 +50,15 @@
 <dialog id="start">
   <form method="dialog">
     <h1>Knifedrop</h1>
-    <label>Play <select id="fight"></select></label>
+    <label>Dungeon <select id="delve"></select></label>
+    <p class="dim" id="about"></p>
     <label>As <select id="adventurer"></select></label>
     <label>Weapon <select id="weapon"></select></label>
     <label>Offhand <select id="offhand"></select></label>
-    <label class="check"><input type="checkbox" id="idol"> Start with the golden idol, which is very heavy</label>
     <p class="dim" id="seed"></p>
     <menu>
       <button value="cancel">Close</button>
-      <button value="again" title="The same dungeon, shuffles, and gear">Same again</button>
+      <button value="again" title="The same cards, shuffles, and gear">Same again</button>
       <button value="new" class="main">Start</button>
     </menu>
   </form>
@@ -87,14 +80,6 @@
     <p></p>
     <div class="piles"></div>
     <menu><button class="main">Close</button></menu>
-  </form>
-</dialog>
-<dialog id="found">
-  <form method="dialog">
-    <h1 tabindex="-1" autofocus></h1>
-    <p>What you leave behind stays here, with everything you've taught it.</p>
-    <div class="piles"></div>
-    <menu><button>Leave it</button><button type="button" class="main" id="take"></button></menu>
   </form>
 </dialog>
 <dialog id="learn">
@@ -120,33 +105,24 @@
     <h1 tabindex="-1" autofocus>How to play</h1>
     <div class="columns">
       <div>
-        <h2>The row</h2>
-        <p>Set your cards out in the seven places. When you set off, each one becomes a room, and you walk through them from left to right. You only stop for fights and choices. <kbd>Enter</kbd> hurries you along, and any other key stops you. <b>Beat the Keeper to win.</b> He comes after level 3, or as soon as threat reaches 100.</p>
+        <h2>Planning the row</h2>
+        <p>Set your cards out in the seven places. When you set off, each one becomes a room, and you walk through them from left to right. You can't change them after that. <b>Beat the Keeper to win.</b> He comes after level 3, or as soon as threat reaches 100.</p>
         <p>Drag cards, or click one and then a place. Put tools on top of other cards. Put monsters of the same kind on top of each other to merge them. A chain between two cards means one affects the other, and a red one means they fight together. An empty place breaks it.</p>
         <p><b>Whatever you're still holding when the round ends adds threat,</b> and most of it grows. You can sacrifice good cards to lower threat, but the Keeper hits harder for it. Three key fragments make a key, which ends the level.</p>
-        <p><b>Enemies you meet here stand in single file.</b> Most can only hit you from the front two ranks, so killing one lets the next step up. Pushing one back can do the same. Attacks that sweep hit the ranks either side too. Only six fit, and any more wait behind them for room.</p>
-        <h2>Exploring on foot</h2>
-        <p>Find the golden idol on the lowest floor, and carry it back up and out. Or just get out alive.</p>
-        <p>You see as far as your light, or anywhere a brazier shows. Doors and walls block your view.</p>
-        <p>Walk into an enemy to fight everyone it's with. If they're asleep, you get a free turn.</p>
-        <p><b>Attention is noise.</b> Fighting, bashing doors, and resting all add to it. Every 25 lets enemies notice you from further away, and brings one more to each fight. At 100, the Keeper comes for you, and he can't be fought.</p>
-        <p><b>Your class changes what your gear does.</b> A sword in a warlock's hands isn't a guardian's sword. After every second fight you win, you can learn one of three techniques, in place of a card on your weapon or offhand. What you find lying around might be better, but what you've learned stays on your old gear.</p>
+        <h2>Walking it</h2>
+        <p>You walk by yourself, and only stop for fights and choices. The only things you can still use are on the row's belt, on cards ahead of you.</p>
+        <p><b>After every second fight you win, you can learn one of three techniques,</b> in place of a card on your weapon or offhand. Which ones depends on your class.</p>
+        <p><b>Between levels, you can rest.</b> Each rest clears a Strain, but adds threat. Eat something while you rest, and you get Well Rested cards.</p>
         <table>
-          <tr><td><kbd>Arrows</kbd> <kbd>hjkl</kbd> <kbd>yubn</kbd> <kbd>numpad</kbd><td>walk, or attack
-          <tr><td>Click<td>travel there
-          <tr><td><kbd>X</kbd><td>explore until something happens
-          <tr><td><kbd>&lt;</kbd> <kbd>&gt;</kbd><td>walk to the stairs you know about
-          <tr><td><kbd>Enter</kbd><td>take the stairs, or <kbd>&lt;</kbd> to leave the dungeon
-          <tr><td><kbd>G</kbd> <kbd>B</kbd> <kbd>P</kbd><td>take, bash, pray
-          <tr><td><kbd>W</kbd><td>look at a weapon, or something else to hold
-          <tr><td><kbd>R</kbd> <kbd>F</kbd> <kbd>.</kbd><td>rest, eat, wait
-          <tr><td><kbd>M</kbd><td>see the whole floor
-          <tr><td><kbd>D</kbd><td>view your deck, in a fight or not
+          <tr><td><kbd>Enter</kbd><td>set off, or hurry along. Any other key stops you
+          <tr><td><kbd>R</kbd> <kbd>F</kbd><td>rest, or eat, between levels
           <tr><td><kbd>T</kbd><td>learn a technique, when you're offered some
+          <tr><td><kbd>D</kbd><td>view your deck, in a fight or not
         </table>
       </div>
       <div>
         <h2>Fighting</h2>
+        <p><b>Enemies stand in a line.</b> Most can only hit you from the front two ranks, so killing one lets the next step up. Pushing one back can do the same. Attacks that sweep hit the ranks either side too. Only six fit, and any more wait behind them for room.</p>
         <p>Each enemy shows what it will do when you end your turn. Block stops damage, and resets every turn. The faded part of your health bar is what you'd lose if you ended your turn now, and a skull over your head means it would kill you.</p>
         <p>Each card fills your exertion bar. Enemies in the way add 1 more. <b>The card that fills the bar happens twice,</b> then your turn ends. You lose most of your next turn, unless that card kills something, and a Strain goes on top of your draw pile.</p>
         <p><b>You get your breath back by doing less.</b> Each turn you recover a little, plus 1 for each card you leave unplayed. Items and red cards don't count.</p>
@@ -157,7 +133,7 @@
           <span class="pip blocked"></span><span>blocked by the weight you're carrying</span>
           <i class="marker"></i><span>where the bar would start next turn, if you stopped there</span>
         </div>
-        <p><b>Strain stays in your deck, even after the fight.</b> Clear one by ending your turn with it in your hand and 2 gear cards unplayed. Or rest between fights: each rest clears one, but gets you noticed. Eat something while you rest, and you get Well Rested cards.</p>
+        <p><b>Strain stays in your deck, even after the fight.</b> Clear one by ending your turn with it in your hand and 2 gear cards unplayed. Or rest between levels.</p>
         <p><b>Well Rested cards work once each.</b> They're free, and can find 2 cards, clear a Strain, or heal you. They stay in your deck until you use them.</p>
         <p><b>Finish a fight with 5 Strain, and you become exhausted.</b> The Strain goes, but for the rest of the run you have a fifth less health and a Worn Out card in your deck. While you hold one, leaving cards unplayed recovers nothing. The fifth time, you die.</p>
         <p>Once a turn, take a quick action: an item, your ability, Rummage, or dropping something. Belt items are silent, and work straight away.</p>

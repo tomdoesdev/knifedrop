@@ -7,9 +7,6 @@ import (
 // AuraID names a condition, such as "burning".
 type AuraID string
 
-// Surprised is for anyone you attack while they're asleep.
-const Surprised AuraID = "surprised"
-
 // Exhausted is what too much Strain turns into.
 const Exhausted AuraID = "exhausted"
 
@@ -46,8 +43,6 @@ type hooks struct {
 	onTurn        hook                               // as each of your turns starts
 	beforeRemoved hook                               // the last of it is about to go, but still counts
 	afterRemoved  hook                               // it's gone
-
-	turnDamage bool // onTurn does damage, for anyone planning ahead
 }
 
 func (h hooks) any() bool {
@@ -78,7 +73,6 @@ const (
 	cured     ending = "cured"
 	died      ending = "death" // whoever had it
 	giverDied ending = "giver_died"
-	putDown   ending = "dropped" // they stopped carrying what gave it
 )
 
 // Aura is a condition someone can have: a name, how it ends, and what it does.

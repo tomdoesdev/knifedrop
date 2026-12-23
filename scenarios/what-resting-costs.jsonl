@@ -1,0 +1,5 @@
+{"note":"Between levels, every choice says what it costs before you make it."}
+{"run":{"seed":1,"deck":["slash"],"health":30,"added":["strain","strain"],"belt":["bomb"],"baggage":["ration"],"delve":{"id":"crown","row":["rats"]}}}
+{"walk":true}
+{"belt":"bomb","at":"r1"}
+{"walk":true,"expect":{"run":{"choices":{"Rest":"Clears 1 of your 2 Strain. Adds 3 threat","Rest, and eat a Ration":"Puts 2 Well Rested","Go down to level 2":"cards in your hand"}}}}

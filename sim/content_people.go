@@ -36,7 +36,7 @@ func (in *interpreter) readAdventurer(d *definition) Adventurer {
 		if c.Text != "" {
 			a.Ability = strings.ToUpper(c.Text[:1]) + c.Text[1:]
 		}
-		a.use = func(f *Fight) { c.Play(f, Square{}) }
+		a.use = func(f *Fight) { c.Play(f, 0) }
 		ability.finish()
 	}
 	return a

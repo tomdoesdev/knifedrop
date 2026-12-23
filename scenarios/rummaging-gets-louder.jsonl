@@ -1,18 +1,18 @@
-{"note": "Each item you take in a fight is louder than the last: 2, 4, 7, then 11. The next fight starts from 2 again."}
-{"run": {"seed": 1, "pack": ["hook", "hook", "hook", "hook", "hook", "hook"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 12, "step": 1}], [{"id": "skeleton", "at": "a1", "step": 1}]]}, "expect": {"attention": 3}}
-{"rummage": true}
-{"take": "hook", "expect": {"attention": 5}}
-{"end": true}
-{"rummage": true}
-{"take": "hook", "expect": {"attention": 9}}
-{"end": true}
-{"rummage": true}
-{"take": "hook", "expect": {"attention": 16}}
-{"end": true}
-{"rummage": true}
-{"take": "hook", "expect": {"attention": 27}}
-{"play": "slash"}
-{"play": "slash", "expect": {"run": {"between": true, "attention": 27, "pack": ["hook", "hook", "hook", "hook", "hook", "hook"]}}}
-{"next": true, "expect": {"attention": 30}}
-{"rummage": true}
-{"take": "hook", "expect": {"attention": 32}}
+{"note":"Each item you take in a fight is louder than the last: 2, 4, 7, then 11. The next fight starts from 2 again."}
+{"run":{"seed":1,"pack":["hook","hook","hook","hook","hook","hook"],"deck":["cleave","cleave","cleave","cleave","cleave","cleave","cleave","cleave","cleave","cleave"],"delve":{"id":"crown","row":["rats","","rats"]}}}
+{"walk":true,"expect":{"threat":0}}
+{"rummage":true}
+{"take":"hook","expect":{"threat":2}}
+{"end":true}
+{"rummage":true}
+{"take":"hook","expect":{"threat":6}}
+{"end":true}
+{"rummage":true}
+{"take":"hook","expect":{"threat":13}}
+{"end":true}
+{"rummage":true}
+{"take":"hook","expect":{"threat":24}}
+{"play":"cleave","at":"r1","expect":{"run":{"between":true,"threat":24,"pack":["hook","hook","hook","hook","hook","hook"]}}}
+{"walk":true}
+{"rummage":true}
+{"take":"hook","expect":{"threat":26}}

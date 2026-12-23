@@ -1,6 +1,0 @@
-{"note": "The wall doesn't care how you can see through it. A draught works as well as the gem, until you rest."}
-{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "belt": ["sight_draught"], "baggage": ["ration"], "health": 20, "dungeon": {"floors": [{"map": ["#######", "#<A.%.#", "#######"], "legend": {"A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1, "health": 6}], "asleep": true}}}]}}}
-{"go": "e"}
-{"belt": "sight_draught", "expect": {"auras": {"clear_eyed": 1}}}
-{"play": "slash", "expect": {"run": {"between": true, "auras": {"clear_eyed": 1}, "map": ["#######", "#@..%.#", "#######"]}}}
-{"eat": "ration", "expect": {"run": {"auras": {}, "map": ["#######", "#@..#.#", "#######"]}}}

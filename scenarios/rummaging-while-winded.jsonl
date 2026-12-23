@@ -1,5 +1,5 @@
 {"note": "What you take is in your hand next turn even if you're catching your breath and draw nothing. You can use it then, or rummage again."}
-{"setup": {"seed": 1, "exertion": 8, "pack": ["knife", "hook"], "hand": ["slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}]}}
+{"setup": {"seed": 1, "exertion": 8, "pack": ["knife", "hook"], "hand": ["slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
 {"rummage": true}
 {"take": "knife"}
 {"play": "slash", "expect": {"winded": true, "hand": ["knife"], "aside": []}}

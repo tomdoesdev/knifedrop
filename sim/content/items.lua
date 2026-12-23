@@ -3,8 +3,8 @@
 item { id = "potion",    name = "Potion",    heal = 12 }
 item { id = "waterskin", name = "Waterskin", recover = 4 }
 item { id = "knife",     name = "Throwing Knife", damage = 6 }
-item { id = "bomb",      name = "Bomb", damage = 9, row = true }
-item { id = "fireball",  name = "Scroll of Fireball", damage = 5, row = true, aura = "immolated" }
+item { id = "bomb",      name = "Bomb", damage = 9, sweeps = true }
+item { id = "fireball",  name = "Scroll of Fireball", damage = 5, sweeps = true, aura = "immolated" }
 
 item {
   id = "hook", name = "Grappling Hook", reusable = true, targeted = true,
@@ -33,19 +33,9 @@ item {
 -- No use in a fight. "rested" is how many Well Rested cards you get for eating it.
 
 item { id = "ration", name = "Ration", baggage = true, rested = 2 }
-item { id = "luxurious_ration", name = "Luxurious ration", baggage = true, weight = 3, rested = 4 }
 
--- What this is for is a rule, so it's in sim/run.go.
-item { id = "idol", name = "Golden idol", baggage = true, weight = 10, text = "heavy, and worth a fortune" }
-
--- No use in a fight either. Doors look for what they do, not for them.
-
-item { id = "iron_key",  name = "Iron key",   baggage = true, while_carried = "iron_key" }
-item { id = "seers_gem", name = "Seer's gem", baggage = true, while_carried = "true_sight" }
-
--- Nobody starts with these. They're only in the dungeon.
+-- Nobody starts with these. They're only in treasure.
 
 item { id = "water_flask", name = "Flask of water", targeted = true, aura = "soaked" }
 item { id = "fused_bomb",  name = "Fused bomb", targeted = true, aura = "fused" }
 item { id = "healing_flask", name = "Healing flask", charges = 3, heal = 5 }
-item { id = "sight_draught", name = "Draught of sight", aura = "clear_eyed" } -- the same effect as the gem, another way

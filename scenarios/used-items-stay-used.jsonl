@@ -1,7 +1,8 @@
-{"note": "A potion you drink is gone for the rest of the run."}
-{"run": {"seed": 1, "pack": ["potion"], "belt": ["potion"], "health": 20, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
-{"rummage": true}
-{"take": "potion"}
-{"end": true}
-{"play": "potion", "expect": {"graveyard": ["potion"]}}
-{"play": "slash", "expect": {"run": {"pack": [], "belt": ["potion"]}}}
+{"note":"A potion you drink is gone for the rest of the run."}
+{"run":{"seed":1,"pack":["potion"],"belt":["potion"],"health":20,"deck":["cleave","cleave","cleave","cleave","cleave","cleave","cleave","cleave","cleave","cleave"],"delve":{"id":"crown","row":["rats"]}}}
+{"walk":true}
+{"rummage":true}
+{"take":"potion"}
+{"end":true}
+{"play":"potion","expect":{"graveyard":["potion"]}}
+{"play":"cleave","at":"r1","expect":{"run":{"pack":[],"belt":["potion"]}}}

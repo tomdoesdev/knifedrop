@@ -1,7 +1,8 @@
-{"note": "Cards belong to one piece of gear, so your sword can have a technique that no other rusty sword does."}
-{"run": {"seed": 1, "gear": [{"id": "rusty_sword", "cards": ["crush", "crush", "crush", "crush", "crush"]}], "pack": ["oil"], "fights": [[{"id": "skeleton", "at": "a1", "step": 1}]]}, "expect": {"hand": ["crush", "crush", "crush", "crush", "crush"], "draw": []}}
-{"rummage": true}
-{"take": "oil"}
-{"end": true, "expect": {"hand": ["oil", "crush", "crush", "crush", "crush", "crush"]}}
-{"play": "oil"}
-{"play": "crush", "expect": {"enemies": [{"at": "a1", "health": 9}]}}
+{"note":"Cards belong to one piece of gear, so your sword can have a technique that no other rusty sword does."}
+{"run":{"seed":1,"gear":[{"id":"rusty_sword","cards":["crush","crush","crush","crush","crush"]}],"pack":["oil"],"delve":{"id":"crown","row":["skeletons"]}}}
+{"walk":true,"expect":{"hand":["crush","crush","crush","crush","crush"],"draw":[]}}
+{"rummage":true}
+{"take":"oil"}
+{"end":true,"expect":{"hand":["oil","crush","crush","crush","crush","crush"]}}
+{"play":"oil"}
+{"play":"crush","expect":{"enemies":[{"at":"r1","health":9}]}}

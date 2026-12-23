@@ -1,6 +1,6 @@
 {"note": "Marta's attacks do 1 more damage for every 4 full pips, counted before paying for the card. It doesn't help items."}
-{"setup": {"seed": 1, "adventurer": "marta", "belt": ["fireball"], "hand": ["slash", "slash", "lunge"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}]}}
-{"play": "slash", "expect": {"exertion": 2, "enemies": [{"at": "a1", "health": 40}]}}
-{"play": "slash", "expect": {"exertion": 4, "enemies": [{"at": "a1", "health": 34}]}}
-{"play": "lunge", "expect": {"enemies": [{"at": "a1", "health": 28}]}}
-{"belt": "fireball", "expect": {"enemies": [{"at": "a1", "health": 23}]}}
+{"setup": {"seed": 1, "adventurer": "marta", "belt": ["fireball"], "hand": ["slash", "slash", "lunge"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
+{"play": "slash", "expect": {"exertion": 2, "enemies": [{"at": "r1", "health": 40}]}}
+{"play": "slash", "expect": {"exertion": 4, "enemies": [{"at": "r1", "health": 34}]}}
+{"play": "lunge", "expect": {"enemies": [{"at": "r1", "health": 28}]}}
+{"belt": "fireball", "expect": {"enemies": [{"at": "r1", "health": 23}]}}

@@ -21,7 +21,7 @@ func (c *DelveCard) Text() string {
 	if k.fights() {
 		names := []string{}
 		for _, id := range k.enemies(c.Level) {
-			names = append(names, NewEnemy(id, Square{}).Name())
+			names = append(names, NewEnemy(id, 0).Name())
 		}
 		say("fight: %s", together(names))
 	}
@@ -127,7 +127,7 @@ func (c *DelveCard) Text() string {
 	return strings.Join(parts, ". ")
 }
 
-// together turns "Rat, Rat, Ogre" into "2 Rat, Ogre".
+// together turns "Rat, Rat, Ogre" into "2 Rats, Ogre".
 func together(names []string) string {
 	var order []string
 	count := map[string]int{}
@@ -138,7 +138,7 @@ func together(names []string) string {
 	}
 	for i, n := range order {
 		if count[n] > 1 {
-			order[i] = fmt.Sprintf("%d %s", count[n], n)
+			order[i] = fmt.Sprintf("%d %ss", count[n], n)
 		}
 	}
 	return strings.Join(order, ", ")

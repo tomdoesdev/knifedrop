@@ -1,13 +1,13 @@
-{"note": "After a win, only the things you used up are gone. Anything you dropped, or found but didn't use, goes back where it was."}
-{"run": {"seed": 1, "pack": ["bomb", "hook"], "belt": ["potion", "knife"], "baggage": ["idol"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 18, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
-{"rummage": true}
-{"take": "bomb"}
-{"end": true, "expect": {"hand": ["bomb", "slash", "slash", "slash", "slash", "slash"]}}
-{"drop": "potion", "expect": {"belt": ["knife"]}}
-{"end": true, "expect": {}}
-{"drop": "idol"}
-{"end": true}
-{"belt": "knife"}
-{"play": "slash"}
-{"play": "slash", "expect": {"run": {"pack": ["bomb", "hook"], "belt": ["potion"], "baggage": ["idol"]}}}
-{"next": true, "expect": {"belt": ["potion"], "baggage": ["idol"], "dropped": []}}
+{"note":"After a win, only the things you used up are gone. Anything you dropped, or found but didn't use, goes back where it was."}
+{"run":{"seed":1,"pack":["bomb","hook"],"belt":["potion","knife"],"baggage":["ration"],"deck":["cleave","cleave","cleave","cleave","cleave","cleave","cleave","cleave","cleave","cleave"],"delve":{"id":"crown","row":["rats","","rats"]}}}
+{"walk":true}
+{"rummage":true}
+{"take":"bomb"}
+{"end":true,"expect":{"hand":["bomb","cleave","cleave","cleave","cleave","cleave"]}}
+{"drop":"potion","expect":{"belt":["knife"]}}
+{"end":true}
+{"drop":"ration"}
+{"end":true}
+{"belt":"knife","at":"r1"}
+{"play":"cleave","expect":{"run":{"pack":["bomb","hook"],"belt":["potion"],"baggage":["ration"]}}}
+{"walk":true,"expect":{"belt":["potion"],"baggage":["ration"],"dropped":[]}}

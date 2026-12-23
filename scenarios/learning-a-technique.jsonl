@@ -1,8 +1,9 @@
-{"note": "Every second fight you win, you're offered techniques for your class and what you're holding. Learning one replaces a card on that gear."}
-{"run": {"seed": 1, "adventurer": "marta", "gear": [{"id": "rusty_sword"}], "fights": [[{"id": "skeleton", "at": "a1", "health": 1}], [{"id": "skeleton", "at": "a1", "health": 1}], [{"id": "skeleton", "at": "a1", "health": 1}]]}}
-{"play": "slash", "at": "a1", "expect": {"run": {"offer": []}}}
-{"next": true}
-{"play": "slash", "at": "a1", "expect": {"run": {"offer": ["riposte", "judgement", "hold_the_line"]}}}
-{"learn": "riposte", "replace": "slash", "expect": {"run": {"offer": [], "gear": [{"id": "rusty_sword", "cards": ["riposte", "guarded_slash", "cleave", "fumble"]}]}}}
-{"learn": "judgement", "replace": "guarded_slash", "fails": "nothing to learn"}
-{"next": true, "expect": {"hand": ["riposte", "guarded_slash", "cleave", "fumble"], "draw": []}}
+{"note":"Every second fight you win, you're offered techniques for your class and what you're holding. Learning one replaces a card on that gear."}
+{"run":{"seed":1,"adventurer":"marta","gear":[{"id":"rusty_sword"}],"belt":["bomb","bomb","bomb","bomb"],"delve":{"id":"crown","row":["rats","","rats","","rats"]}}}
+{"walk":true}
+{"belt":"bomb","at":"r1","expect":{"run":{"offer":[]}}}
+{"walk":true}
+{"belt":"bomb","at":"r1","expect":{"run":{"offer":["riposte","judgement","hold_the_line"]}}}
+{"learn":"riposte","replace":"slash","expect":{"run":{"offer":[],"gear":[{"id":"rusty_sword","cards":["riposte","guarded_slash","cleave","fumble"]}]}}}
+{"learn":"judgement","replace":"guarded_slash","fails":"nothing to learn"}
+{"walk":true,"expect":{"hand":["riposte","guarded_slash","cleave","fumble"],"draw":[]}}

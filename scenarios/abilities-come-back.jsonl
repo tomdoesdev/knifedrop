@@ -1,8 +1,9 @@
-{"note": "You can use your ability once in every fight."}
-{"run": {"seed": 1, "adventurer": "marta", "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
-{"ability": true}
-{"end": true}
-{"ability": true, "fails": "this fight"}
-{"play": "slash"}
-{"next": true}
-{"ability": true}
+{"note":"You can use your ability once in every fight."}
+{"run":{"seed":1,"adventurer":"marta","belt":["bomb"],"deck":["slash","slash","slash","slash","slash","slash","slash","slash","slash","slash"],"delve":{"id":"crown","row":["rats","","rats"]}}}
+{"walk":true}
+{"ability":true}
+{"end":true}
+{"ability":true,"fails":"this fight"}
+{"belt":"bomb","at":"r1"}
+{"walk":true}
+{"ability":true}

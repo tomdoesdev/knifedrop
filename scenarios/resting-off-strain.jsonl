@@ -1,8 +1,9 @@
-{"note": "Each rest clears one Strain, and doesn't need any food. It adds attention every time."}
-{"run": {"seed": 1, "added": ["strain", "strain"], "health": 30, "baggage": ["ration"], "deck": ["slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}, "expect": {"hand": ["slash", "slash", "strain", "strain"]}}
-{"rest": true, "fails": "during a fight"}
-{"play": "slash", "expect": {"run": {"strains": 2, "attention": 3}}}
-{"rest": true, "expect": {"run": {"strains": 1, "health": 30, "attention": 6, "baggage": ["ration"]}}}
-{"rest": true, "expect": {"run": {"strains": 0, "attention": 9}}}
-{"rest": true, "fails": "don't need to rest"}
-{"next": true, "expect": {"hand": ["slash", "slash"]}}
+{"note":"Each rest clears one Strain, and doesn't need any food. It adds threat every time."}
+{"run":{"seed":1,"added":["strain","strain"],"health":30,"belt":["bomb"],"baggage":["ration"],"deck":["slash","slash"],"delve":{"id":"crown","row":["rats"]}}}
+{"walk":true,"expect":{"hand":["slash","slash","strain","strain"]}}
+{"rest":true,"fails":"during a fight"}
+{"belt":"bomb","at":"r1"}
+{"walk":true,"expect":{"run":{"strains":2,"threat":10}}}
+{"rest":true,"expect":{"run":{"strains":1,"health":30,"threat":13,"baggage":["ration"]}}}
+{"rest":true,"expect":{"run":{"strains":0,"threat":16}}}
+{"rest":true,"fails":"don't need to rest"}

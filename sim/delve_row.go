@@ -177,7 +177,7 @@ func (r *Run) clashAt(from int) Clash {
 	if bold > 0 {
 		why("Everyone hits %d harder, because of how deep you are and how high threat is", bold)
 	}
-	c.Enemies = singleFile(who)
+	c.Enemies = lineUp(who)
 	if c.Keeper {
 		neverWaits(c.Enemies, d.Plan().Keeper.Kind().enemies(1)[0])
 	}
@@ -243,7 +243,7 @@ type Ahead struct {
 // Ahead finds out by walking a copy of the run, and winning every fight. So it
 // can't disagree with what really happens.
 func (r *Run) Ahead() Ahead {
-	if r.Delve == nil || !r.Between() || r.Delve.Phase == Resting {
+	if !r.Between() || r.Delve.Phase == Resting {
 		return Ahead{}
 	}
 	you := r.Person.clone()
@@ -286,7 +286,7 @@ func (r *Run) Ahead() Ahead {
 	for _, clash := range a.Clashes {
 		join(Link{clash.From, clash.Last}, "fight")
 	}
-	a.Health, a.Threat, a.Strain = you.Health-r.Health, you.Attention-r.Attention, countOf(Strain, you.Added)-countOf(Strain, r.Added)
+	a.Health, a.Threat, a.Strain = you.Health-r.Health, you.Threat-r.Threat, countOf(Strain, you.Added)-countOf(Strain, r.Added)
 	a.Gold, a.Items = d.Gold-r.Delve.Gold, len(you.Pack)-len(r.Pack)
 	a.Dies = c.Outcome == Lost
 	return *a

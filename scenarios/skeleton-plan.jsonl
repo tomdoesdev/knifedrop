@@ -1,5 +1,5 @@
 {"note": "A Skeleton hits for 8, 8, then 5 with a Daze, and starts again."}
-{"setup": {"seed": 1, "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}, "expect": {"health": 50, "round": 1, "enemies": [{"at": "a1", "health": 18, "damage": 8}]}}
-{"end": true, "expect": {"health": 42, "enemies": [{"at": "a1", "damage": 8}]}}
-{"end": true, "expect": {"health": 34, "discard": ["brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"at": "a1", "damage": 5}]}}
-{"end": true, "expect": {"health": 29, "discard": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "daze"], "enemies": [{"at": "a1", "damage": 8}]}}
+{"setup": {"seed": 1, "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}, "expect": {"health": 50, "round": 1, "enemies": [{"at": "r1", "health": 18, "damage": 8}]}}
+{"end": true, "expect": {"health": 42, "enemies": [{"at": "r1", "damage": 8}]}}
+{"end": true, "expect": {"health": 34, "discard": ["brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"at": "r1", "damage": 5}]}}
+{"end": true, "expect": {"health": 29, "discard": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "daze"], "enemies": [{"at": "r1", "damage": 8}]}}

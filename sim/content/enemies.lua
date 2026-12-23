@@ -31,7 +31,7 @@ enemy {
   },
 }
 
--- These come later in a run, and in the dungeon.
+-- Nothing in the row brings these four yet, but they show what enemies can do.
 
 -- Every other enemy hits harder, for as long as this one lives.
 enemy {
@@ -72,8 +72,6 @@ enemy {
     { damage = 4, front = true, card = "fumble" },
   },
 }
-
--- These are only in the row.
 
 enemy { id = "rat", name = "Rat", health = 6, plan = { { damage = 3, front = true } } }
 

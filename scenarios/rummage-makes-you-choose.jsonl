@@ -1,5 +1,5 @@
 {"note": "Once you've rummaged, you have to take something, or nothing, before you do anything else."}
-{"setup": {"seed": 1, "adventurer": "marta", "pack": ["oil", "bomb"], "belt": ["potion"], "baggage": ["ration"], "hand": ["slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}}
+{"setup": {"seed": 1, "adventurer": "marta", "pack": ["oil", "bomb"], "belt": ["potion"], "baggage": ["ration"], "hand": ["slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}}
 {"rummage": true, "expect": {"rummaged": ["oil", "bomb"]}}
 {"play": "slash", "fails": "choose what to take first"}
 {"belt": "potion", "fails": "choose what to take first"}
@@ -7,4 +7,4 @@
 {"rummage": true, "fails": "choose what to take first"}
 {"end": true, "fails": "choose what to take first"}
 {"take": "oil"}
-{"play": "slash", "expect": {"enemies": [{"at": "a1", "health": 12}]}}
+{"play": "slash", "expect": {"enemies": [{"at": "r1", "health": 12}]}}

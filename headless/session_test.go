@@ -3,15 +3,17 @@ package headless
 import (
 	"bytes"
 	"encoding/json"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"knifedrop/sim"
 )
 
-var wholeRun = Choice{Adventurer: "marta", Weapon: "hammer", Offhand: "shield"}
+var hammer = Choice{Delve: "forge", Adventurer: "marta", Weapon: "hammer", Offhand: "shield"}
 
 func TestRecordingsAreNeverOverwritten(t *testing.T) {
 	dir := t.TempDir()
@@ -45,6 +47,27 @@ func do(t *testing.T, s *Session, c sim.Command) {
 	}
 }
 
+// fight sets out whatever would start one, and walks into it.
+func fight(t *testing.T, s *Session) {
+	t.Helper()
+	for range 200 {
+		if !s.Run.Between() {
+			return
+		}
+		legal := s.Run.Legal()
+		i := slices.IndexFunc(legal, func(c sim.Command) bool {
+			d := s.Run.Delve
+			card := d.Find(c.Num)
+			return c.Kind == sim.PlaceCard && d.Row[c.Place-1] == nil && card.Kind().Kind == sim.Monsters && slices.Contains(d.Hand, card)
+		})
+		if i < 0 {
+			i = slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind >= sim.WalkOn })
+		}
+		do(t, s, legal[i])
+	}
+	t.Fatal("there was never a fight")
+}
+
 func win(t *testing.T, s *Session) {
 	t.Helper()
 	for !s.Run.Between() {
@@ -67,34 +90,26 @@ func TestCarryingOn(t *testing.T) {
 	if CanContinue(dir) {
 		t.Fatal("there's nothing to carry on with yet")
 	}
-	s := start(t, dir, 7, wholeRun)
+	s := start(t, dir, 7, hammer)
+	fight(t, s)
+	before := s.Run.Health
 	do(t, s, sim.Command{Kind: sim.EndTurn})
 	s.Close()
 	s, err := Continue(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Run.Number != 1 || s.Run.Fight.Round != 1 || s.Run.Health != 50 || s.Seed != 7 || s.Choice != wholeRun || len(s.Opening) == 0 {
+	if s.Run.Number != 1 || s.Run.Fight.Round != 1 || s.Run.Health != before || s.Seed != 7 || s.Choice != hammer || len(s.Opening) == 0 {
 		t.Errorf("want the first fight from its start, got fight %d, round %d, %d health, %+v", s.Run.Number, s.Run.Fight.Round, s.Run.Health, s.Choice)
 	}
 	win(t, s)
 	health := s.Run.Health
 	s.Close()
 	if s, err = Continue(dir); err != nil || !s.Run.Between() || s.Run.Number != 1 || s.Run.Health != health {
-		t.Fatalf("want to be resting after the first fight: %v", err)
+		t.Fatalf("want to be in the row after the first fight: %v", err)
 	}
-	do(t, s, sim.Command{Kind: sim.NextFight})
-	s.Close()
-
-	// Practising is separate, and leaves the run where it was.
-	practice := wholeRun
-	practice.Fight = 6
-	if p := start(t, dir, 1, practice); p.Saving() {
-		t.Error("a practice fight shouldn't replace your run")
-	}
-	if s, err = Continue(dir); err != nil || s.Run.Number != 2 || s.Run.Between() {
-		t.Fatalf("want to be in the second fight: %v", err)
-	}
+	fight(t, s)
+	number := s.Run.Number
 
 	// Once it's over, there's nothing to go back to.
 	for s.Run.Outcome == sim.Ongoing {
@@ -110,7 +125,7 @@ func TestCarryingOn(t *testing.T) {
 		t.Fatal(err)
 	}
 	again, err := Run("recording", bytes.NewReader(file))
-	if err != nil || again.Outcome != sim.Lost || again.Number != 2 {
+	if err != nil || again.Outcome != sim.Lost || again.Number != number {
 		t.Errorf("the recording went differently: %v", err)
 	}
 	wrong := strings.Replace(string(file), `"outcome":"lost"`, `"outcome":"won"`, 1)
@@ -119,29 +134,26 @@ func TestCarryingOn(t *testing.T) {
 	}
 }
 
-// Every step of exploring is saved, so quitting never costs you any of it.
-func TestCarryingOnExploring(t *testing.T) {
+// Every card you move is saved, so quitting never costs you any of it.
+func TestCarryingOnInTheRow(t *testing.T) {
 	dir := t.TempDir()
-	s := start(t, dir, 7, Choice{Fight: PracticeFight() + 1, Adventurer: "marta", Weapon: "rusty_sword", Offhand: "shield"})
-	for range 40 {
-		way, err := s.Run.Explore()
-		if err != nil {
-			break // it's met someone
+	s := start(t, dir, 7, Choice{})
+	luck := rand.New(rand.NewPCG(7, 1))
+	for step := range 60 {
+		if !s.Run.Between() {
+			break
 		}
-		do(t, s, sim.Command{Kind: sim.Step, Dir: way})
+		legal := s.Run.Legal()
+		do(t, s, legal[luck.IntN(len(legal))])
 		again, err := Continue(dir)
 		if err != nil {
-			t.Fatalf("turn %d: %v", s.Run.Dungeon.Turn, err)
+			t.Fatalf("step %d: %v", step, err)
 		}
 		// As JSON, because an empty list can come back as nil.
-		was, _ := json.Marshal(s.Run.Dungeon)
-		now, _ := json.Marshal(again.Run.Dungeon)
-		if a, b := again.Run, s.Run; !bytes.Equal(was, now) || a.Between() != b.Between() || a.Attention != b.Attention || len(a.Baggage) != len(b.Baggage) {
-			t.Fatalf("turn %d: came back to %s, want %s", s.Run.Dungeon.Turn, now, was)
-		}
-		next, _ := s.Run.Explore()
-		if way, _ := again.Run.Explore(); way != next {
-			t.Fatalf("turn %d: after coming back you'd go %q, not %q", s.Run.Dungeon.Turn, way, next)
+		was, _ := json.Marshal(s.Run.Delve)
+		now, _ := json.Marshal(again.Run.Delve)
+		if a, b := again.Run, s.Run; !bytes.Equal(was, now) || a.Between() != b.Between() || a.Threat != b.Threat {
+			t.Fatalf("step %d: came back to %s, want %s", step, now, was)
 		}
 		again.Close()
 	}
@@ -150,12 +162,12 @@ func TestCarryingOnExploring(t *testing.T) {
 
 func TestSavesThatCannotBeRead(t *testing.T) {
 	dir := t.TempDir()
-	start(t, dir, 7, wholeRun).Close()
+	start(t, dir, 7, hammer).Close()
 	path := filepath.Join(dir, saveFile)
 	b, _ := os.ReadFile(path)
 	for text, want := range map[string]string{
 		"{": "save.json: unexpected end",
-		strings.Replace(string(b), `"version":1`, `"version":2`, 1): "save.json: this save is version 2",
+		strings.Replace(string(b), `"version":2`, `"version":1`, 1): "save.json: this save is version 1",
 	} {
 		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 			t.Fatal(err)
@@ -166,13 +178,18 @@ func TestSavesThatCannotBeRead(t *testing.T) {
 		if now, _ := os.ReadFile(path); string(now) != text {
 			t.Error("trying to read a save changed it")
 		}
+		aside, err := SetAside(dir)
+		if kept, _ := os.ReadFile(aside); err != nil || string(kept) != text || CanContinue(dir) {
+			t.Errorf("want it moved out of the way: %v", err)
+		}
 	}
 }
 
 // If the rules break, the turn is half finished, so nothing after it counts.
 func TestACrashStopsTheSession(t *testing.T) {
 	dir := t.TempDir()
-	s := start(t, dir, 7, wholeRun)
+	s := start(t, dir, 7, hammer)
+	fight(t, s)
 	save, _ := os.ReadFile(filepath.Join(dir, saveFile))
 	s.Do(sim.Command{Kind: sim.Rummage})
 	s.Run.Fight.Bag[0].ID = "nonsense" // looking this up panics, after it's left your pack
@@ -194,7 +211,7 @@ func TestACrashStopsTheSession(t *testing.T) {
 
 func TestOldRecordingsSayWhyTheyMightFail(t *testing.T) {
 	line := func(content string) string {
-		b, _ := json.Marshal(Line{Run: &RunSetup{Seed: 1, Content: content, Fights: [][]EnemySetup{{{ID: "skeleton"}}}}})
+		b, _ := json.Marshal(Line{Run: &RunSetup{Seed: 1, Content: content, Delve: DelveSetup{ID: "crown"}}})
 		return string(b) + "\n" + `{"play":"daze"}`
 	}
 	for content, want := range map[string]bool{"": false, sim.ContentVersion: false, "older": true} {
@@ -209,25 +226,25 @@ func TestOldRecordingsSayWhyTheyMightFail(t *testing.T) {
 // with in the same way.
 func TestCarryingOnFromAFile(t *testing.T) {
 	dir := t.TempDir()
-	text := `{"note":"exploring"}
-{"start":{"seed":7,"dungeon":"cellars"}}
-{"explore":true,"far":true}`
+	text := `{"note":"walking"}
+{"start":{"seed":7}}
+{"walk":true}`
 	first, err := Replay(dir, "file", strings.NewReader(text))
 	if err != nil {
 		t.Fatal(err)
 	}
-	do(t, first, sim.Command{Kind: sim.Wait})
+	do(t, first, first.Run.Legal()[0])
 	b, _ := os.ReadFile(first.File)
 	second, err := Replay(dir, "recording", bytes.NewReader(b))
 	if err != nil {
 		t.Fatalf("%v in\n%s", err, b)
 	}
-	was, _ := json.Marshal(first.Run.Dungeon)
-	if now, _ := json.Marshal(second.Run.Dungeon); second.Seed != 7 || !bytes.Equal(was, now) {
+	was, _ := json.Marshal(first.Run.Delve)
+	if now, _ := json.Marshal(second.Run.Delve); second.Seed != 7 || !bytes.Equal(was, now) {
 		t.Errorf("seed %d, got %s, want %s", second.Seed, now, was)
 	}
-	broken, err := Replay(dir, "file", strings.NewReader(text+"\n"+`{"stairs":true}`))
-	if err == nil || broken == nil || broken.Run.Dungeon.Turn == 0 {
+	broken, err := Replay(dir, "file", strings.NewReader(text+"\n"+`{"rest":true}`))
+	if err == nil || broken == nil || broken.Run.Delve.Round == 0 {
 		t.Errorf("want to see where it went wrong, got %v, %v", broken, err)
 	}
 }

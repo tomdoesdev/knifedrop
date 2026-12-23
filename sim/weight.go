@@ -35,17 +35,14 @@ func (f *Fight) loadUp() {
 	f.bringAuras()
 }
 
-// reweigh is for when you're carrying less. It frees pips, lowers the bar to
-// match, and ends anything you only had while you carried it.
+// reweigh is for when you're carrying less. It frees pips, and lowers the bar to
+// match.
 func (f *Fight) reweigh() {
 	if freed := f.Blocked - min(PipsFor(f.Weight()), MaxBlocked); freed > 0 {
 		f.Blocked -= freed
 		f.Exertion -= freed
 		f.emit(Event{Kind: PipsFreed, Amount: freed})
 	}
-	f.carryAuras(func(id AuraID, from source) {
-		f.as(from, func() { f.giveAura(You, id, 1) })
-	})
 }
 
 // bringAuras gives you what you already had when the fight began.
@@ -53,23 +50,4 @@ func (f *Fight) bringAuras() {
 	for _, l := range f.Lasting {
 		f.put(You, l.Aura, source{name: l.From}, l.Stacks)
 	}
-	f.carryAuras(func(id AuraID, from source) { f.put(You, id, from, 1) })
-}
-
-// carryAuras gives you the auras of everything you're carrying, and takes away
-// those of anything you aren't.
-func (f *Fight) carryAuras(give func(AuraID, source)) {
-	carrying := map[CardID]bool{} // by kind, because two gems don't make you see any better
-	for _, card := range slices.Concat(f.everything()...) {
-		id, aura := card.ID, card.Kind().whileCarried
-		if aura == "" || carrying[id] {
-			continue
-		}
-		carrying[id] = true
-		from := source{name: string(id), carried: true}
-		if !slices.ContainsFunc(f.grants, func(g grant) bool { return g.from == from }) {
-			give(aura, from)
-		}
-	}
-	f.endAuras(putDown, true, func(g grant) bool { return g.from.carried && !carrying[CardID(g.from.name)] })
 }

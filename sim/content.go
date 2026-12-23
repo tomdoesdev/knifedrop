@@ -14,7 +14,7 @@ import (
 	"github.com/yuin/gopher-lua/parse"
 )
 
-// Everything you play with is written in Lua, except the fights themselves.
+// Everything you play with is written in Lua.
 // docs/content.md has every field, and the reasons behind the limits on scripts.
 //
 // This file loads it. The other content files each read one kind of thing.
@@ -32,9 +32,8 @@ type content struct {
 	enemies     map[EnemyID]enemyKind
 	auras       map[AuraID]Aura
 	effects     []Effect // which is also the order they happen in
-	dungeons    []DungeonPlan
 
-	// These are for exploring a row of cards.
+	// These are for the row of cards.
 	delveCards map[DelveCardID]DelveCardKind
 	grounds    map[GroundID]GroundKind
 	pairs      []Pair
@@ -59,22 +58,14 @@ func init() {
 
 	// The rules name a few things themselves. Looking them up stops the game if
 	// they're missing.
-	for _, id := range slices.Concat([]CardID{Potion, Ration, Idol, Strain, WellRested}, StartingPack) {
+	for _, id := range slices.Concat([]CardID{Potion, Ration, Strain, WellRested}, StartingPack) {
 		id.Kind()
 	}
-	Surprised.Kind()
 	Exhausted.Kind()
 	emboldened.Kind()
 	wellFed.Kind()
 	collared.Kind()
-	ironKey.Kind()
-	for _, id := range needs {
-		if !id.Known() {
-			panic(fmt.Sprintf("no such effect: %s", id))
-		}
-	}
 	StartingDeck()
-	Encounters()
 }
 
 // lookup finds what an ID stands for. IDs from outside the rules are checked
@@ -207,7 +198,6 @@ func (in *interpreter) addDefinitions() {
 	define("class", unique(), func(d *definition) { in.classes = append(in.classes, readClass(d)) })
 	define("adventurer", unique(), func(d *definition) { in.adventurers = append(in.adventurers, in.readAdventurer(d)) })
 	define("enemy", unique(), func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) })
-	define("dungeon", unique(), func(d *definition) { in.dungeons = append(in.dungeons, readDungeon(d)) })
 	define("delve_card", unique(), func(d *definition) { in.delveCards[DelveCardID(d.id)] = in.readDelveCard(d) })
 	define("delve_ground", unique(), func(d *definition) { in.grounds[GroundID(d.id)] = in.readGround(d) })
 	define("delve_pair", unique(), func(d *definition) { in.pairs = append(in.pairs, in.readPair(d)) })
@@ -271,11 +261,6 @@ func (in *interpreter) check() error {
 			if m.Card != "" && !in.cards[m.Card].Negative() {
 				return wrong(called("enemy", string(id)), ", step %d: there's no negative card called %q", i+1, m.Card)
 			}
-		}
-	}
-	for _, k := range in.dungeons {
-		if err := in.checkDungeon(k); err != nil {
-			return wrong(called("dungeon", k.ID), ", %v", err)
 		}
 	}
 	if name, err := in.checkDelves(); err != nil {

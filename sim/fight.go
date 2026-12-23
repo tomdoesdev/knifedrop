@@ -5,7 +5,6 @@
 package sim
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"math/rand/v2"
@@ -92,23 +91,11 @@ const (
 
 	// These are for between fights, and belong to a Run.
 	Rest
-	Eat // something, while you rest
-	TakeIdol
-	NextFight
+	Eat    // something, while you rest
 	Learn  // one of the techniques you're offered
 	Refuse // all of them
 
-	// And these are for exploring a dungeon.
-	Step // or attack whoever's in the way
-	BashDoor
-	PickUp
-	Wear // something lying here, instead of what you have
-	PutDown
-	Wait
-	Pray
-	UseStairs // which is how you leave, on the first floor
-
-	// And these are for a dungeon made of cards.
+	// And these are for the row of cards.
 	PlaceCard // in the row, or on top of something there
 	TakeBack
 	GiveUp // turn a card face down, for the Keeper, or back up
@@ -117,23 +104,21 @@ const (
 	PickCard
 	GoDown // to the next level
 
-	CommandKinds // how many there are, so tests can tell if they've missed one
+	CommandKinds // how many there are
 )
 
 type Command struct {
 	Kind    CommandKind
-	Index   int       // which card in your hand, item on your belt, or item you found
-	Target  Square    // where it's aimed, if the card needs a target
-	Discard []int     // which cards in your hand you give up to clear a card
-	On      Slot      // which gear to apply an item to
-	Item    CardID    // what to drop, pick up, eat, or learn
-	Gear    string    // what to use instead of what you have
-	Replace CardID    // the card a technique takes the place of
-	Way     Way       // what to do with a card that gives you a choice
-	Find    []CardID  // which cards to find with it
-	Dir     Direction // where to step, or which door to bash
-	Num     int       // which of the row's cards, or 0 to pick none
-	Place   int       // where in the row, from 1
+	Index   int      // which card in your hand, item on your belt, or item you found
+	Target  Rank     // where it's aimed, if the card needs a target
+	Discard []int    // which cards in your hand you give up to clear a card
+	On      Slot     // which gear to apply an item to
+	Item    CardID   // what to drop, eat, or learn
+	Replace CardID   // the card a technique takes the place of
+	Way     Way      // what to do with a card that gives you a choice
+	Find    []CardID // which cards to find with it
+	Num     int      // which of the row's cards, or 0 to pick none
+	Place   int      // where in the row, from 1
 }
 
 var (
@@ -153,7 +138,7 @@ type Setup struct {
 	Health     int
 	MaxHealth  int      // before any auras lower it
 	Added      []CardID // cards in your deck that last until you deal with them
-	Attention  int
+	Threat     int
 	Gear       []GearKind
 	Deck       []CardID // cards that aren't on any gear
 	Pack       []CardID // every combat item, apart from the belt
@@ -282,8 +267,8 @@ func (f *Fight) Check(c Command) error {
 		return f.canUseAbility()
 	case EndTurn:
 		return nil
-	case Rest, Eat, TakeIdol, NextFight, Learn, Refuse, Step, BashDoor, PickUp, Wear, PutDown, Wait, Pray, UseStairs,
-		PlaceCard, TakeBack, GiveUp, Buckle, WalkOn, PickCard, GoDown:
+	}
+	if c.Kind < CommandKinds {
 		return ErrInFight
 	}
 	return fmt.Errorf("unknown command %d", c.Kind)
@@ -344,7 +329,7 @@ func (f *Fight) NextBar() int { return max(f.Blocked, f.Exertion-f.Recovery()) }
 
 // NextBarAfter is the same, but if you played a card first. It can't know what
 // that card might draw.
-func (f *Fight) NextBarAfter(card Card, target Square) int {
+func (f *Fight) NextBarAfter(card Card, target Rank) int {
 	if !card.Kind().fromGear() {
 		return f.NextBar()
 	}
@@ -374,7 +359,7 @@ func (f *Fight) enemiesAct() {
 
 	// The order is fixed before anyone moves, so everyone acts exactly once.
 	slices.SortFunc(f.Enemies, func(a, b Enemy) int {
-		return cmp.Or(a.At.Row-b.At.Row, a.At.Col-b.At.Col)
+		return int(a.At - b.At)
 	})
 	for _, e := range slices.Clone(f.Enemies) { // an aura could kill one of them on the way
 		if i := f.enemyNumbered(e.num); i >= 0 {

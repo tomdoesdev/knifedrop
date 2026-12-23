@@ -1,5 +1,5 @@
 {"note": "Discard any two cards you could play to clear a Worn Out, and you can breathe again. Another one doesn't count."}
-{"setup": {"seed": 1, "adventurer": "marta", "exertion": 8, "hand": ["worn_out", "worn_out", "brace", "slash", "brace", "brace", "brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}]}}
+{"setup": {"seed": 1, "adventurer": "marta", "exertion": 8, "hand": ["worn_out", "worn_out", "brace", "slash", "brace", "brace", "brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
 {"clear": "worn_out", "discard": ["brace"], "fails": "discarding 2 other cards"}
 {"clear": "worn_out", "discard": ["brace", "worn_out"], "fails": "that you could play"}
 {"clear": "worn_out", "discard": ["slash", "brace"], "expect": {"exertion": 8, "quick": true, "graveyard": ["worn_out"], "discard": ["slash", "brace"]}}

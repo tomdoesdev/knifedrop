@@ -1,6 +1,5 @@
-{"note": "Any Strain you don't clear is still in your deck in the next fight. It doesn't touch your health or fill your bar."}
-{"run": {"seed": 1, "added": ["strain"], "deck": ["slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 18, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}, "expect": {"exertion": 0, "strains": 1, "hand": ["slash", "slash", "slash", "strain"]}}
-{"play": "slash"}
-{"play": "slash"}
-{"play": "slash", "expect": {"run": {"strains": 1, "added": ["strain"], "health": 50, "between": true}}}
-{"next": true, "expect": {"exertion": 0, "strains": 1, "hand": ["slash", "slash", "slash", "strain"]}}
+{"note":"Any Strain you don't clear is still in your deck in the next fight. It doesn't touch your health or fill your bar."}
+{"run":{"seed":1,"added":["strain"],"deck":["cleave","cleave","cleave"],"delve":{"id":"crown","row":["rats","","rats"]}}}
+{"walk":true,"expect":{"exertion":0,"strains":1,"hand":["cleave","cleave","cleave","strain"]}}
+{"play":"cleave","at":"r1","expect":{"run":{"strains":1,"added":["strain"],"health":50,"between":true}}}
+{"walk":true,"expect":{"exertion":0,"strains":1,"hand":["cleave","cleave","cleave","strain"]}}

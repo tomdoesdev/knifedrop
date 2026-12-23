@@ -18,26 +18,10 @@ func TestEverythingCanBeTyped(t *testing.T) {
 	tried := map[sim.CommandKind]int{}
 	ended := 0
 	for seed := range uint64(60) {
-		choice := headless.StartSetup{Seed: seed, Adventurer: sim.Adventurers()[seed%2].ID, Idol: seed%3 == 0, Weapon: "hammer"}
-		if seed%4 != 0 {
-			choice.Dungeon = sim.Dungeons()[0].ID
-		}
-		c, err := choice.Choice()
+		n := int(seed)
+		setup, err := headless.Choice{Delve: sim.Delves()[n%len(sim.Delves())].ID, Adventurer: sim.Adventurers()[n/3%2].ID, Weapon: "hammer"}.Setup(seed)
 		if err != nil {
 			t.Fatal(err)
-		}
-		setup, err := c.Setup(seed)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if seed%4 == 1 { // somewhere small, with something of everything
-			setup.Dungeon = &headless.DungeonSetup{Floors: []headless.FloorSetup{
-				{Map: []string{"######", "#<._>#", "##=###", "##.###", "######"}},
-				{Map: []string{"#####", "#<ab#", "#####"}, Legend: map[string]headless.ThingSetup{"a": {Items: []sim.CardID{"potion"}}, "b": {Gear: &headless.GearSetup{ID: "longsword"}}}},
-			}}
-		}
-		if seed%4 == 2 {
-			setup.Dungeon, setup.Delve = nil, &headless.DelveSetup{ID: sim.Delves()[seed/4%uint64(len(sim.Delves()))].ID}
 		}
 		s, err := headless.NewSession(t.TempDir(), setup)
 		if err != nil {
@@ -91,11 +75,9 @@ func TestEverythingCanBeTyped(t *testing.T) {
 
 func TestReading(t *testing.T) {
 	for typed, want := range map[string]string{
-		"explore": `{"explore":true,"far":true}`, "step explore": `{"explore":true}`, "NE": `{"go":"ne"}`,
-		"to 12 4": `{"toward":{"x":12,"y":4},"far":true}`, "to down": `{"to_stairs":"down","far":true}`,
 		"take flash powder": `{"take":"flash_powder"}`, "play oil on offhand": `{"play":"oil","on":"offhand"}`,
 		"play well_rested choose find slash cleave": `{"play":"well_rested","choose":"find","find":["slash","cleave"]}`,
-		`{"wait":true}`: `{"wait":true}`,
+		`{"rest":true}`: `{"rest":true}`,
 		"put rope 3":    `{"put":"rope","in":3}`, "put rope#12 3": `{"put":"rope#12","in":3}`, "back rope": `{"back":"rope"}`,
 		"give potion": `{"give_up":"potion"}`, "buckle picks": `{"buckle":"picks"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "down": `{"go_down":true}`,
 	} {
@@ -110,7 +92,7 @@ func TestReading(t *testing.T) {
 			t.Errorf("%s is written %q", want, write(line))
 		}
 	}
-	for _, wrong := range []string{"", "dance", "play", "to nowhere special", "learn siphon", "play slash z9", `{"wait":`, "play slash a1 b1 on", "put rope", "put rope there"} {
+	for _, wrong := range []string{"", "dance", "play", "learn siphon", "play slash z9", `{"walk":`, "play slash r1 r2 on", "put rope", "put rope there"} {
 		if l, err := read(wrong); err == nil {
 			t.Errorf("%q was read as %+v", wrong, l)
 		}
@@ -120,19 +102,19 @@ func TestReading(t *testing.T) {
 // The screen shows everything you know, and how to do everything you can.
 func TestTheScreenShowsYourChoices(t *testing.T) {
 	for seed := range uint64(12) {
-		s, err := headless.Start(t.TempDir(), seed, headless.Choice{Fight: headless.PracticeFight() + 1, Adventurer: "pip", Weapon: "hammer", Offhand: "torch"})
+		s, err := headless.Start(t.TempDir(), seed, headless.Choice{Adventurer: "pip", Weapon: "hammer", Offhand: "torch"})
 		if err != nil {
 			t.Fatal(err)
 		}
 		luck := rand.New(rand.NewPCG(seed, 4))
-		for range 60 {
+		for range 120 {
 			if s.Run.Outcome != sim.Ongoing {
 				break
 			}
 			var out strings.Builder
 			v := player.Look(s.Run)
 			screen{&out, v}.draw()
-			want := []string{fmt.Sprintf("Health %d/%d", v.Health, v.MaxHealth), fmt.Sprintf("Attention %d", v.Attention)}
+			want := []string{fmt.Sprintf("Health %d/%d", v.Health, v.MaxHealth), fmt.Sprintf("Threat %d", v.Threat)}
 			for _, c := range v.Choices {
 				want = append(want, write(headless.Record(nil, c.Command)), c.Note)
 			}
@@ -143,11 +125,13 @@ func TestTheScreenShowsYourChoices(t *testing.T) {
 				want = append(want, string(c.ID))
 			}
 			if v.Between {
-				for _, l := range v.Place.Items {
-					want = append(want, l.Name+" ")
+				for _, c := range v.Row.Hand {
+					want = append(want, describe(c))
 				}
-				for _, p := range v.Place.Packs {
-					want = append(want, mood(p))
+				for _, p := range v.Row.Places {
+					if p.Card != nil && v.Row.Phase != sim.Resting {
+						want = append(want, describe(*p.Card))
+					}
 				}
 			}
 			for _, text := range want {
@@ -155,11 +139,13 @@ func TestTheScreenShowsYourChoices(t *testing.T) {
 					t.Fatalf("seed %d: there's no %q in\n%s", seed, text, &out)
 				}
 			}
-			if _, err := s.Play(headless.Line{Explore: true, Far: true}); err != nil {
-				legal := s.Run.Legal()
-				if _, err := s.Do(legal[luck.IntN(len(legal))]); err != nil {
-					t.Fatal(err)
-				}
+			legal := s.Run.Legal()
+			c := legal[luck.IntN(len(legal))]
+			if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn }); i >= 0 && luck.IntN(4) == 0 {
+				c = legal[i]
+			}
+			if _, err := s.Do(c); err != nil {
+				t.Fatal(err)
 			}
 		}
 	}

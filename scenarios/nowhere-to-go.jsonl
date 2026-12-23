@@ -1,3 +1,3 @@
-{"note": "If the row is full, an enemy waits."}
-{"setup": {"seed": 1, "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}, {"id": "skeleton", "at": "b1", "step": 1}, {"id": "skeleton", "at": "c1", "step": 1}, {"id": "cutthroat", "at": "a3"}]}}
-{"end": true, "expect": {"health": 26, "enemies": [{"at": "a1"}, {"at": "b1"}, {"at": "c1"}, {"at": "a3", "id": "cutthroat", "plan": "moves to the front"}]}}
+{"note":"If there's no room at the front, an enemy who has to be there waits."}
+{"setup":{"seed":1,"hand":["brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1},{"id":"skeleton","at":"r2","step":1},{"id":"cutthroat","at":"r3"}]}}
+{"end":true,"expect":{"health":34,"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3","id":"cutthroat","plan":"moves to the front"}]}}

@@ -1,4 +1,4 @@
-{"note":"In single file, a push moves someone back two ranks, so they always lose their place at the front. They swap with anyone there, and nobody goes past the last rank."}
+{"note":"A push moves someone back two ranks, so they always lose their place at the front. They swap with anyone there, and nobody goes past the last rank."}
 {"setup":{"seed":1,"hand":["barge","barge"],"draw":["brace","brace","brace","brace","brace"],"enemies":[{"at":"r1","id":"skeleton","step":1},{"at":"r3","id":"archer","step":1},{"at":"r6","id":"skeleton","step":1}]}}
 {"play":"barge","at":"r1","expect":{"enemies":[{"at":"r1","id":"archer"},{"at":"r3","id":"skeleton","health":14,"damage":0},{"at":"r6","id":"skeleton"}]}}
 {"play":"barge","at":"r6","expect":{"enemies":[{"at":"r1","id":"archer"},{"at":"r3","id":"skeleton"},{"at":"r6","id":"skeleton","health":14}]}}

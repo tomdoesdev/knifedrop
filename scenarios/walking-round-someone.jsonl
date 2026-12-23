@@ -1,5 +1,0 @@
-{"note": "Travelling goes round anyone you can see, unless they're where you're going."}
-{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "dungeon": {"floors": [{"map": ["#####", "#<A.#", "#...#", "#####"], "legend": {"A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1}], "asleep": true}}}]}}}
-{"toward": {"x": 3, "y": 1}}
-{"toward": {"x": 3, "y": 1}, "expect": {"run": {"between": true, "packs": ["asleep"], "map": ["#####", "#<S@#", "#...#", "#####"]}}}
-{"toward": {"x": 2, "y": 1}, "expect": {"run": {"between": false}}}

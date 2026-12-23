@@ -83,11 +83,13 @@ func (p *playing) step(l Line) error {
 			p.r, p.said = again, said
 		}
 	case l.isCommand():
-		j, err := Travel(p.r, l, p.r.Apply)
+		c, err := l.Command(p.r)
+		if err == nil {
+			p.said, err = p.r.Apply(c)
+		}
 		if err := l.refused(err); err != nil {
 			return err
 		}
-		p.said = j.Events
 	}
 	if l.Expect != nil {
 		return l.Expect.check(p.r, p.said)
@@ -109,7 +111,7 @@ func (p *playing) start(l Line) (err error) {
 	default:
 		setup := l.Run
 		if l.Start != nil {
-			real, err := l.Start.setup()
+			real, err := l.Start.Setup(l.Start.Seed)
 			if err != nil {
 				return err
 			}

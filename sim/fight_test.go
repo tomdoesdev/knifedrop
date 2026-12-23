@@ -17,8 +17,8 @@ func TestRandomFights(t *testing.T) {
 		n := int(seed)
 		gear := Outfit(Weapons()[n%2], Offhands()[n/2%2])
 		setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Gear: gear,
-			Pack: append(slices.Clone(StartingPack), "healing_flask"), Belt: Adventurers()[0].Belt, Baggage: append([]CardID{Idol}, StartingRations...)}
-		enemies := Encounters()[n/4%len(Encounters())].Enemies
+			Pack: append(slices.Clone(StartingPack), "healing_flask"), Belt: Adventurers()[0].Belt, Baggage: slices.Repeat([]CardID{Ration}, 12)}
+		enemies := someEnemies(n / 4)
 		a, _ := NewFight(seed, setup, enemies)
 		b, _ := NewFight(seed, setup, enemies)
 		everything := func(f *Fight) []Card {
@@ -51,11 +51,11 @@ func TestRandomFights(t *testing.T) {
 			if a.using.ID != "" || a.bonus != 0 || a.source != (source{}) || a.cause != "" {
 				t.Fatalf("seed %d: %v is still happening: +%d, from %+v, %q", seed, a.using, a.bonus, a.source, a.cause)
 			}
-			// Every enemy stands on the grid, on a square of its own.
-			taken := map[Square]bool{}
+			// Every enemy stands in the line, in a rank of its own.
+			taken := map[Rank]bool{}
 			for _, e := range a.Enemies {
-				if e.At.Col < 0 || e.At.Col >= GridSize || e.At.Row < 0 || e.At.Row >= GridSize || taken[e.At] {
-					t.Fatalf("seed %d: enemies are at impossible squares: %v", seed, a.Enemies)
+				if e.At < 0 || e.At >= Ranks || taken[e.At] {
+					t.Fatalf("seed %d: enemies are in impossible ranks: %v", seed, a.Enemies)
 				}
 				taken[e.At] = true
 			}
@@ -130,13 +130,13 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 		{"no such card", f, Command{Kind: PlayCard, Index: 2}, ErrNoCard},
 		{"negative index", f, Command{Kind: PlayCard, Index: -1}, ErrNoCard},
 		{"unplayable", f, Command{Kind: PlayCard, Index: 1}, ErrUnplayable},
-		{"empty square", f, Command{Kind: PlayCard, Target: Square{Col: 2}}, ErrNoTarget},
+		{"empty rank", f, Command{Kind: PlayCard, Target: 2}, ErrNoTarget},
 		{"giving up one card twice", f, Command{Kind: ClearCard, Index: 1, Discard: []int{0, 0}}, ErrBadDiscard},
 		{"clearing a card with itself", f, Command{Kind: ClearCard, Index: 1, Discard: []int{1}}, ErrBadDiscard},
 		{"giving up a missing card", f, Command{Kind: ClearCard, Index: 1, Discard: []int{5}}, ErrNoCard},
 		{"no such item", f, Command{Kind: TakeItem, Index: 0}, ErrNoItem},
 		{"nothing on the belt", f, Command{Kind: UseBelt, Index: 0}, ErrNoItem},
-		{"dropping what you don't have", f, Command{Kind: DropItem, Item: Idol}, ErrNoItem},
+		{"dropping what you don't have", f, Command{Kind: DropItem, Item: Ration}, ErrNoItem},
 		{"fight over", won, Command{Kind: EndTurn}, ErrFightOver},
 	} {
 		before, you := *tc.f, *tc.f.Person
@@ -155,15 +155,15 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 
 // The page shows this before you use an item.
 func TestItemsCostNoExertion(t *testing.T) {
-	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck()}, Encounters()[0].Enemies)
+	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck()}, lineUp([]EnemyID{"skeleton", "skeleton", "archer"}))
 	f.Exertion = BarSize - 1
-	archer := Square{0, 2}
+	archer := Rank(2)
 	knife, slash := made("knife")[0], made("slash")[0]
 	if got := f.Cost(knife, archer); got != 0 || f.WouldOverexert(knife, archer) {
-		t.Errorf("a knife past a Skeleton costs %d", got)
+		t.Errorf("a knife past two Skeletons costs %d", got)
 	}
 	if got := f.Cost(slash, archer); got != 3 {
-		t.Errorf("a Slash past a Skeleton costs %d, want 3", got)
+		t.Errorf("a Slash past two Skeletons costs %d, want 3", got)
 	}
 }
 
@@ -174,7 +174,7 @@ func TestNextBar(t *testing.T) {
 		choose := rand.New(rand.NewPCG(seed, 1))
 		n := int(seed)
 		f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth,
-			Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Pack: StartingPack, Baggage: StartingRations}, Encounters()[n%8].Enemies)
+			Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Pack: StartingPack, Baggage: StartingRations}, someEnemies(n))
 		for range 200 {
 			if f.Outcome != Ongoing {
 				break
@@ -209,22 +209,14 @@ func TestNextBar(t *testing.T) {
 	}
 }
 
-// What you're told you'd lose by stopping is what you lose, on the grid and in ranks.
+// What you're told you'd lose by stopping is what you lose.
 func TestIfYouStop(t *testing.T) {
 	hurt, killed := 0, 0
 	for seed := range uint64(400) {
 		choose := rand.New(rand.NewPCG(seed, 2))
 		n := int(seed)
-		enemies := slices.Clone(Encounters()[n%8].Enemies)
-		if n%16 >= 8 {
-			var ids []EnemyID
-			for _, e := range enemies {
-				ids = append(ids, e.ID)
-			}
-			enemies = singleFile(ids)
-		}
 		f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth,
-			Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Pack: StartingPack, Baggage: StartingRations}, enemies)
+			Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Pack: StartingPack, Baggage: StartingRations}, someEnemies(n))
 		for range 200 {
 			if f.Outcome != Ongoing {
 				break

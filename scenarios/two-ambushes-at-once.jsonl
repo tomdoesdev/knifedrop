@@ -1,2 +1,0 @@
-{"note": "Passing two levels brings two Cutthroats. They fill the back row first, then the middle."}
-{"run": {"seed": 1, "attention": 50, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a3", "health": 6, "step": 1}, {"id": "skeleton", "at": "b3", "health": 6, "step": 1}]]}, "expect": {"enemies": [{"at": "a3", "id": "skeleton"}, {"at": "b3", "id": "skeleton"}, {"at": "c3", "id": "cutthroat"}, {"at": "a2", "id": "cutthroat"}]}}

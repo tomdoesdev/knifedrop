@@ -1,5 +1,5 @@
 {"note": "Well Rested lets you choose 2 cards from your draw pile. It costs nothing, and leaves your hand one card bigger. If there's only one left to find, you get that."}
-{"setup": {"seed": 1, "exertion": 3, "hand": ["well_rested", "well_rested", "brace"], "draw": ["slash", "hunker", "cleave"], "enemies": [{"id": "ogre", "at": "a1"}]}}
+{"setup": {"seed": 1, "exertion": 3, "hand": ["well_rested", "well_rested", "brace"], "draw": ["slash", "hunker", "cleave"], "enemies": [{"id": "ogre", "at": "r1"}]}}
 {"play": "well_rested", "fails": "choose what to do"}
 {"play": "well_rested", "choose": "find", "find": ["cleave"], "fails": "as many cards"}
 {"play": "well_rested", "choose": "find", "find": ["cleave", "cleave"], "fails": "isn't in your draw pile"}

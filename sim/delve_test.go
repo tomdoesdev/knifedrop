@@ -7,7 +7,7 @@ import (
 )
 
 func newDelve(seed uint64, id string) *Run {
-	r, _ := NewRun(seed, RunSetup{Setup: Setup{Adventurer: Adventurers()[0].ID, Health: StartingHealth, Deck: StartingDeck()}, Delve: &DelveStart{ID: id}})
+	r, _ := NewRun(seed, RunSetup{Setup: Setup{Adventurer: Adventurers()[0].ID, Health: StartingHealth, Deck: StartingDeck()}, Delve: DelveStart{ID: id}})
 	return r
 }
 
@@ -24,13 +24,6 @@ func (d *Delve) everyCard() []int {
 	return all
 }
 
-// winFight skips the fight itself, so tests can get on with the row.
-func (r *Run) winFight() {
-	r.Fight.Enemies, r.Fight.Outcome = nil, Won
-	r.catchUp()
-	r.takeEvents()
-}
-
 // Playing at random never breaks anything: cards are never lost or copied while
 // you set out the row, you're never stuck, and runs end.
 func TestDelvesAtRandom(t *testing.T) {
@@ -43,7 +36,7 @@ func TestDelvesAtRandom(t *testing.T) {
 				t.Fatalf("seed %d never ends: %+v", seed, r.Delve)
 			}
 			if !r.Between() {
-				if n := len(r.Fight.Enemies); n == 0 || n > GridSize*GridSize {
+				if n := len(r.Fight.Enemies); n == 0 || n > mostRanked {
 					t.Fatalf("seed %d: a fight with %d enemies", seed, n)
 				}
 				r.winFight()
@@ -99,7 +92,7 @@ func TestAheadIsRight(t *testing.T) {
 		if r.Delve.Rolled != rolled || r.Delve.Phase != Placing {
 			t.Fatal("looking ahead changed something")
 		}
-		gold, health, threat, fights := r.Delve.Gold, r.Health, r.Attention, 0
+		gold, health, threat, fights := r.Delve.Gold, r.Health, r.Threat, 0
 		strains, items := countOf(Strain, r.Added), len(r.Pack)
 		for r.Outcome == Ongoing && r.Delve.Round == 1 && r.Delve.next() < Places {
 			c := Command{Kind: WalkOn}
@@ -121,7 +114,7 @@ func TestAheadIsRight(t *testing.T) {
 			continue
 		}
 		r.gather(r.Delve.Row)
-		got := []int{r.Health - health, r.Attention - threat, countOf(Strain, r.Added) - strains, r.Delve.Gold - gold, len(r.Pack) - items, fights}
+		got := []int{r.Health - health, r.Threat - threat, countOf(Strain, r.Added) - strains, r.Delve.Gold - gold, len(r.Pack) - items, fights}
 		want := []int{a.Health, a.Threat, a.Strain, a.Gold, a.Items, len(a.Clashes)}
 		if !slices.Equal(got, want) {
 			t.Fatalf("seed %d: health, threat, Strain, gold, items, and fights were %v, not %v", seed, got, want)
@@ -136,7 +129,7 @@ func TestAheadIsRight(t *testing.T) {
 // Beating the Keeper wins, however early it is.
 func TestBeatingTheKeeper(t *testing.T) {
 	for _, plan := range Delves() {
-		r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: StartingDeck(), Attention: 99}, Delve: &DelveStart{ID: plan.ID, Exact: true, Hand: []*DelveCard{{ID: "map", Level: 1}, {ID: "hound", Level: 1}}}})
+		r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: StartingDeck(), Threat: 99}, Delve: DelveStart{ID: plan.ID, Exact: true, Hand: []*DelveCard{{ID: "map", Level: 1}, {ID: "hound", Level: 1}}}})
 		for r.Between() {
 			if _, err := r.Apply(Command{Kind: WalkOn}); err != nil {
 				t.Fatal(err)

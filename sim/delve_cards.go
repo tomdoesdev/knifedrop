@@ -5,8 +5,8 @@ import (
 	"slices"
 )
 
-// The dungeon can also be a row of cards. Each round, you set some out, and then
-// walk past them from left to right. The monsters among them are real fights.
+// The dungeon is a row of cards. Each round, you set some out, and then walk past
+// them from left to right. The monsters among them are fights.
 //
 //   - This file is what the cards are, and what's in each dungeon.
 //   - delve.go is where you are, and the rounds and levels.
@@ -257,3 +257,5 @@ func (r *Run) luck() *rand.Rand {
 func shuffled[T any](luck *rand.Rand, list []T) {
 	luck.Shuffle(len(list), func(i, j int) { list[i], list[j] = list[j], list[i] })
 }
+
+func pickOne[T any](luck *rand.Rand, from []T) T { return from[luck.IntN(len(from))] }

@@ -1,3 +1,3 @@
-{"note": "Enemies act from front to back, then left to right, whatever order they were set up in."}
-{"setup": {"seed": 1, "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "cutthroat", "at": "b3", "health": 5}, {"id": "cutthroat", "at": "a3", "health": 7}, {"id": "skeleton", "at": "b1", "step": 1}, {"id": "skeleton", "at": "a1", "step": 1}]}}
-{"end": true, "expect": {"health": 34, "enemies": [{"at": "a1", "id": "skeleton"}, {"at": "b1", "id": "skeleton"}, {"at": "c1", "id": "cutthroat", "health": 7}, {"at": "b3", "id": "cutthroat", "health": 5}]}}
+{"note":"Enemies act from front to back, whatever order they were set up in. Here, the Cutthroat slips away first, which leaves room for the Skeleton to step up."}
+{"setup":{"seed":1,"hand":["brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r3","step":1},{"id":"ogre","at":"r2","step":1},{"id":"cutthroat","at":"r1"}]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","id":"skeleton"},{"at":"r2","id":"ogre"},{"at":"r4","id":"cutthroat"}]}}

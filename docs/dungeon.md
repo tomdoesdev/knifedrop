@@ -52,8 +52,6 @@ Locked doors, chasms, and similar events call for the right item. **They look fo
 
 **[Idea]** Give each obstacle a clean answer and a costly one, so a missing item is never a dead end. Pick a lock quietly, or bash the door down and be heard. At a chasm, use the rope, or jump and risk a fall.
 
-*The [prototype](combat-prototype.md#the-test-dungeon) has locked doors you can open or bash down, and fake walls.*
-
 ## Resting [Direction]
 
 There's one kind of rest. You can do it almost anywhere between fights, as long as nothing is about to attack you.

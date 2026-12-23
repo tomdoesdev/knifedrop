@@ -1,4 +1,4 @@
 {"note": "Blocking the whole hit stops the Daze. Leftover block is gone next turn."}
-{"setup": {"seed": 1, "hand": ["block"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 3}]}}
+{"setup": {"seed": 1, "hand": ["block"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 3}]}}
 {"play": "block", "expect": {"block": 7}}
 {"end": true, "expect": {"health": 50, "block": 0, "discard": ["block"]}}

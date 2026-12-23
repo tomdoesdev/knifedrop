@@ -1,8 +1,5 @@
-{"note": "Finish a fight with 5 Strain, and it all goes. In its place you get Exhaustion, which takes a fifth of your health and puts a Worn Out card in your deck. Here, winning by overexerting is one push too many."}
-{"run": {"seed": 1, "adventurer": "marta", "added": ["strain", "strain", "strain", "strain"], "deck": ["cleave"], "fights": [[{"id": "skeleton", "at": "a1", "health": 18, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}, "expect": {"exertion": 0, "strains": 4, "hand": ["cleave", "strain", "strain", "strain", "strain"]}}
-{"play": "cleave"}
-{"end": true}
-{"play": "cleave"}
-{"end": true, "expect": {"exertion": 6, "strains": 4}}
-{"play": "cleave", "expect": {"outcome": "won", "run": {"strains": 0, "added": [], "max_health": 40, "auras": {"exhausted": 1}, "outcome": "ongoing"}}}
-{"next": true, "expect": {"strains": 0, "hand": ["cleave", "worn_out"], "auras": {"exhausted": 1}}}
+{"note":"Finish a fight with 5 Strain, and it all goes. In its place you get Exhaustion, which takes a fifth of your health and puts a Worn Out card in your deck."}
+{"run":{"seed":1,"adventurer":"marta","added":["strain","strain","strain","strain","strain"],"deck":["cleave"],"belt":["bomb"],"delve":{"id":"crown","row":["rats","","rats"]}}}
+{"walk":true,"expect":{"exertion":0,"strains":5}}
+{"belt":"bomb","at":"r1","expect":{"outcome":"won","run":{"strains":0,"added":[],"max_health":40,"health":40,"auras":{"exhausted":1},"outcome":"ongoing"}}}
+{"walk":true,"expect":{"strains":0,"hand":["cleave","worn_out"],"auras":{"exhausted":1}}}

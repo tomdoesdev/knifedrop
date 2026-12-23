@@ -1,6 +1,6 @@
 {"note":"Places you leave empty can cost you threat, or give you gold and health."}
 {"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"health":30,"delve":{"id":"crown","grounds":["wire","shrine","alcove"],"hand":["rats"]}}}
 {"expect":{"run":{"delve":{"ahead":{"health":6,"threat":4,"gold":15}}}}}
-{"walk":true,"expect":{"attention":4}}
+{"walk":true,"expect":{"threat":4}}
 {"walk":true,"expect":{"health":36}}
 {"walk":true,"expect":{"run":{"delve":{"gold":15}}}}

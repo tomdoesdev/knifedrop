@@ -23,10 +23,10 @@ func (f *Fight) Copy(seed uint64) *Fight {
 
 // Forecast is how much health each enemy would lose to a card or item, before
 // anyone else acts. It's worked out by really doing it, to a copy.
-func (f *Fight) Forecast(card Card, target Square) map[Square]int {
+func (f *Fight) Forecast(card Card, target Rank) map[Rank]int {
 	g := f.Copy(0) // enemies' health never depends on what you'd draw
 	g.carryOut(card, target)
-	lost := map[Square]int{}
+	lost := map[Rank]int{}
 	for _, e := range f.Enemies {
 		now := 0
 		if i := g.enemyNumbered(e.num); i >= 0 {

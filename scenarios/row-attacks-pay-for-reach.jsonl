@@ -1,4 +1,0 @@
-{"note": "An attack on a whole row costs the same as aiming at the enemy you pick in it."}
-{"setup": {"seed": 1, "hand": ["sweep", "sweep"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1"}, {"id": "archer", "at": "a2"}, {"id": "archer", "at": "c2"}]}}
-{"play": "sweep", "at": "a2", "expect": {"exertion": 4, "enemies": [{"at": "a1", "health": 18}, {"at": "a2", "health": 9}, {"at": "c2", "health": 9}]}}
-{"play": "sweep", "at": "c2", "expect": {"exertion": 7, "enemies": [{"at": "a1", "health": 18}, {"at": "a2", "health": 6}, {"at": "c2", "health": 6}]}}

@@ -161,3 +161,12 @@ func (d *definition) finish() {
 
 // whole says whether a Lua number is a whole one, and what it is.
 func whole(v lua.LNumber) (int, bool) { return int(v), lua.LNumber(int(v)) == v }
+
+// ids turns names into IDs.
+func ids[ID ~string](names []string) []ID {
+	var all []ID
+	for _, name := range names {
+		all = append(all, ID(name))
+	}
+	return all
+}

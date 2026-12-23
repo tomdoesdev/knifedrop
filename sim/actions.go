@@ -9,7 +9,7 @@ import (
 // what happened. Auras have their own, in grants.go. The ones a script can use
 // are listed in scripts_game.go.
 
-func (f *Fight) damage(target Square, n int) {
+func (f *Fight) damage(target Rank, n int) {
 	i := f.enemyAt(target)
 	if i < 0 {
 		return // it died earlier in the same card
@@ -25,10 +25,9 @@ func (f *Fight) damage(target Square, n int) {
 	}
 }
 
-// damageRow hits everyone in the same row as the target, or beside it in single
-// file.
-func (f *Fight) damageRow(target Square, n int) {
-	var hit []Square // gathered first, because enemies that die leave the list
+// sweep hits whoever's in a rank, and in the ones on either side.
+func (f *Fight) sweep(target Rank, n int) {
+	var hit []Rank // gathered first, because enemies that die leave the list
 	for _, e := range f.Enemies {
 		if target.swept(e.At) {
 			hit = append(hit, e.At)
@@ -40,7 +39,7 @@ func (f *Fight) damageRow(target Square, n int) {
 }
 
 // push moves an enemy back, swapping it with anyone already there.
-func (f *Fight) push(from Square) {
+func (f *Fight) push(from Rank) {
 	i := f.enemyAt(from)
 	to, room := from.pushed()
 	if i < 0 || !room {
@@ -50,18 +49,18 @@ func (f *Fight) push(from Square) {
 	f.tell(f.Enemies[i].num, Event{Kind: EnemyPushed, Target: to})
 }
 
-// drag moves an enemy to the front of its column, or of the line, swapping it with anyone there.
-func (f *Fight) drag(from Square) {
-	i, to := f.enemyAt(from), Square{from.Col, 0}
-	if i < 0 || from.Row == 0 {
+// drag moves an enemy to the front, swapping it with anyone there.
+func (f *Fight) drag(from Rank) {
+	i := f.enemyAt(from)
+	if i < 0 || from == 0 {
 		return
 	}
-	f.swapInto(i, to)
-	f.tell(f.Enemies[i].num, Event{Kind: EnemyDragged, Target: to})
+	f.swapInto(i, 0)
+	f.tell(f.Enemies[i].num, Event{Kind: EnemyDragged, Target: 0})
 }
 
-// swapInto moves an enemy, and gives its old square to anyone in the new one.
-func (f *Fight) swapInto(i int, to Square) {
+// swapInto moves an enemy, and gives its old place to anyone in the new one.
+func (f *Fight) swapInto(i int, to Rank) {
 	from := f.Enemies[i].At
 	if other := f.enemyAt(to); other >= 0 {
 		f.Enemies[other].At = from
@@ -162,7 +161,7 @@ func (f *Fight) slip(id CardID) {
 // enemies on their own turn, so the newcomer waits for the next one, and you get
 // to see its plan first.
 func (f *Fight) summon(id EnemyID) bool {
-	at, free := freeSquare(f.Enemies)
+	at, free := freeRank(f.Enemies)
 	if !free {
 		return false
 	}
@@ -175,6 +174,6 @@ func (f *Fight) makeNoise(n int) {
 	if n == 0 {
 		return
 	}
-	f.Attention += n
+	f.Threat += n
 	f.emit(Event{Kind: NoiseMade, Amount: n})
 }

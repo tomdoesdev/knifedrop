@@ -12,9 +12,8 @@ const You Subject = 0
 
 // source is what gave someone an aura. It's empty for the rules themselves.
 type source struct {
-	name    string // a card, an item, an adventurer, or another aura
-	enemy   Subject
-	carried bool // it lasts as long as you carry the item
+	name  string // a card, an item, an adventurer, or another aura
+	enemy Subject
 }
 
 // grant is one source's part in an aura. They're all kept apart, so using up
@@ -49,18 +48,6 @@ type AuraOn struct {
 
 // Adds is how much an aura adds to a number, with every stack counted.
 func (a AuraOn) Adds(s Stat) int { return a.Stacks * a.adds(s) }
-
-// DamageATurn is how much health an aura costs as each of your turns starts,
-// leaving out anything a script might do.
-func (a AuraOn) DamageATurn() int {
-	n := 0
-	for _, p := range a.parts {
-		if p.turnDamage {
-			n += a.Stacks * p.strength
-		}
-	}
-	return n
-}
 
 // Auras lists what someone has, oldest first.
 func (f *Fight) Auras(who Subject) []AuraOn {
@@ -293,8 +280,8 @@ func (f *Fight) aurasPass() {
 
 // deeds are what a hook can do without a script.
 var deeds = map[string]func(*Fight, Subject, int){
-	"damage":    (*Fight).hurt,
-	"attention": (*Fight).cryOut,
+	"damage": (*Fight).hurt,
+	"threat": (*Fight).cryOut,
 }
 
 // hurt is damage from an aura. It isn't a hit, so nothing blocks it or adds to
@@ -313,7 +300,7 @@ func (f *Fight) hurt(who Subject, n int) {
 }
 
 func (f *Fight) cryOut(who Subject, n int) {
-	f.Attention += n
+	f.Threat += n
 	f.tell(who, Event{Kind: NoiseMade, Text: f.cause, Amount: n})
 }
 

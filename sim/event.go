@@ -18,7 +18,7 @@ const (
 	AuraHurt                         // Name, or nobody for you, Text is the effect, Amount
 	EnemyLostTurn                    // Name, Text is the aura
 	EnemyMoved                       // Name, Target is where it ended up
-	EnemyWaited                      // Name wanted to move, but the row was full
+	EnemyWaited                      // Name wanted to move, but there was no room
 	EnemyPrepared                    // Name, Text is what it did
 	PlayerAttacked                   // Name is the attacker, Amount got through, Blocked didn't
 	CardAdded                        // Name is a card an enemy put in your discard pile
@@ -29,15 +29,14 @@ const (
 	ItemDropped                      // Name
 	Rummaged                         // Text is what you found
 	PipsFreed                        // Amount, because you're carrying less
-	NoiseMade                        // Amount of attention. If an effect did it, Text is which, and Name is who, or nobody for you
+	NoiseMade                        // Amount of threat. If an effect did it, Text is which, and Name is who, or nobody for you
 	Healed                           // Amount
 	HealthPaid                       // Amount, for playing a card
 	ExertionLowered                  // Amount
 	AbilityUsed                      // Text
 
 	// These come from a run, not a fight.
-	FightStarted      // Amount is its number. In a dungeon, Text is the floor
-	Ambushed          // Name, Target
+	FightStarted      // Amount is its number
 	ItemFound         // Name
 	StillStrained     // Amount is how many Strains you've come out of the fight with
 	StrainRested      // Amount is how many are left
@@ -47,35 +46,14 @@ const (
 	TechniquesOffered // Amount is how many
 	TechniqueLearned  // Name, Text is the card it took the place of
 	Rested
-	IdolFound
-	IdolTaken
-	Hunted      // the Keeper has you
-	RunEnded    // Name is the outcome, Amount is the last fight. In a dungeon, Text is the floor
+	RunEnded    // Name is the outcome
 	PlayedAgain // Name, because it filled the bar
 	BreathKept  // a kill saved you from being winded
 	FightEnded  // Name is the outcome, Amount is the round
 	EnemyJoined // Name, Target
 	EnemyHealed // Name, Amount
 
-	// These are from exploring.
-	FloorEntered // Name, Amount is how deep it is
-	DoorBashed
-	ItemPickedUp // Name
-	ItemPutDown  // Name
-	GearWorn     // Name, Text is what you left behind for it
-	DoorUnlocked
-	WallFaded
-	ItemSeen     // Name
-	ItemsHere    // Name is all of them
-	PackSeen     // Name is everyone in it, Text is its mood
-	PackAlerted  // Name is everyone in it, or nobody if you can't see them
-	PackLost     // Name is everyone in it
-	CaughtAsleep // you get a free turn
-	Prayed       // Amount is how much attention it took away
-	HuntBegan
-	KeeperFollowed
-
-	// These are from a dungeon made of cards.
+	// These are from the row of cards.
 	WentDown         // Amount is the level
 	RoundBegan       // Amount
 	RoundOver        // Amount is how many cards you're holding
@@ -117,7 +95,7 @@ type Event struct {
 	Name    string
 	Who     Subject // the enemy it's about. It's You for anything about you, or nobody
 	Card    Card    // the card or item it's about
-	Target  Square
+	Target  Rank
 	Amount  int
 	Blocked int
 	Text    string

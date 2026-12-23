@@ -1,4 +1,0 @@
-{"note":"The dungeon you'd play on the page, by name. It checks nothing that would change along with the content."}
-{"start":{"seed":7,"dungeon":"cellars","adventurer":"pip","weapon":"hammer","offhand":"torch"},"expect":{"said":["Floor 1"],"run":{"depth":1,"fight":0,"health":50,"hunted":false,"sees":[],"gear":[{"id":"hammer"},{"id":"torch"}]}}}
-{"explore":true,"far":true}
-{"reload":true}

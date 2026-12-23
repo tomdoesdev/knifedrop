@@ -38,9 +38,8 @@ How to write them is in [Content in Lua](content.md#auras).
 | Time runs out | Burning, after 3 turns |
 | A hit, or losing a turn, uses it up | Off balance. Blinded |
 | Whoever gave it dies | Inspired, from the Drummer |
-| You stop carrying what gave it | A gem you drop |
 | Something cures it | Water, for anything burning |
-| You rest | Hexed, from the Gravedigger |
+| You rest | Hexed, from the Drowned Abbess |
 | The run ends | Exhausted, from too much Strain |
 
 An aura that never ends any other way lasts the whole fight. **Only the last two outlast a fight,** and only on you.
@@ -83,38 +82,35 @@ All of these are **[Example]**, in `sim/content/auras.lua` and `sim/content/effe
 
 | Aura | What it does | Where it comes from | What it shows |
 |---|---|---|---|
-| Surprised | Loses its next action | Catching someone asleep | Something the rules give out |
 | Blinded | Loses its next action | Flash Powder, and a guardian's Dazzle | Something the rules look for |
 | Burning | Loses 2 health a turn, for 3 turns | Sweep, and other cards for a torch | Damage that needs time |
-| Immolated | Burning, and screams once for 1 attention | Scroll of Fireball, and a warlock's Immolate | Two effects at once |
+| Immolated | Burning, and screams once for 1 threat | Scroll of Fireball, and a warlock's Immolate | Two effects at once |
 | Off balance | The next hit does 3 more | Bash, from a shield, and some of a guardian's techniques | Something you set up, then use |
 | Exhausted | A fifth less maximum health, and a Worn Out card in your deck, for each stack | Finishing a fight with 5 Strain | Something that never goes away |
 | Bleeding | Loses 2 health a turn, for 2 turns | The Cutthroat, and a warlock's Wither | Block it all, and it never starts |
 
-**These come from items you find, or enemies later in a run:**
+**These come from items you find, or from enemies.** The Drummer and Gravedigger are only in test fights for now:
 
 | Aura | What it does | Where it comes from | What it shows |
 |---|---|---|---|
 | Inspired | Hits for 2 more, then off balance if the Drummer dies | The Drummer, while it lives | Who should you kill first? |
 | Soaked | Puts out fire, and can't burn, for 2 turns | A flask of water | Auras that affect each other |
 | Fused | 12 damage when 2 turns are up | A fused bomb | Something that happens at the end |
-| Hexed | You take 1 more from each hit, until you rest | The Gravedigger | Something you carry into the next fight |
-| Clear-eyed | The same marker as True-sighted, until you rest | A draught of sight | Two ways to have the same effect |
-| True-sighted | A marker for seeing through illusions | A Seer's gem, while you carry it | Something true because of what's in your pack |
-| Holding an iron key | A marker for opening iron doors | An iron key, while you carry it | The dungeon looking for an aura |
+| Hexed | You take 1 more from each hit, until you rest | The Drowned Abbess, the Gravedigger, and Creeping Rust | Something you carry into the next fight |
+
+**The row gives out more,** such as Greedy and Hallowed, so that what you planned changes the fight. [The row](combat-prototype.md#the-row) lists them.
 
 ## Outside fights
 
-**[Direction]** Auras work the same way while you explore, so the dungeon can ask about them too. **[Example]** Uses:
+**[Direction]** Auras work the same way outside a fight, so the dungeon can ask about them too. **[Example]** Uses:
 
 - **Fake walls:** drawn differently, or not at all, if you can see through illusions.
 - **Locked doors:** carrying a key gives you an aura that opens that kind of door. So could a spell.
-- **Shrines and curses:** a blessing or a curse that lasts for a floor.
-- **Light, stealth, and noise:** a torch that lets you see traps, or boots that make you quieter.
+- **Shrines and curses:** a blessing or a curse that lasts for a level.
 
-**What's built:** auras belong to you, not the fight. `run.Has("true_sight")` gives the right answer during a fight, between fights, and after quitting and coming back. It doesn't matter if it came from a gem in your pack or a draught you drank two fights ago.
+**What's built:** auras belong to you, not the fight. `run.Has("exposed")` gives the right answer during a fight, between fights, and after quitting and coming back. Creeping Rust in [the row](combat-prototype.md#the-row) hexes you while you walk, and you stay hexed in every fight until you rest.
 
-**The prototype's test dungeon uses this for a locked door and a fake wall.** Each names the effect it needs, such as `opens_iron`, and the rules never mention a key or a gem. Catching someone asleep is an aura too: they're Surprised, and lose a turn. A gem you're carrying and a draught you drank earlier both get you through the same wall. [Content](content.md#dungeons) shows how a dungeon is written. **What isn't built:** auras from shrines, curses, light, or stealth. Shrines only lower your attention for now.
+**What isn't built:** nothing in the row looks for an aura yet, and carrying something doesn't give you one.
 
 ## What isn't an aura
 
@@ -128,12 +124,12 @@ An adventurer's passive could become an aura that never ends. It isn't one yet, 
 ## Open questions
 
 1. **Should anything remove your own auras?** *Suggestion: a bandage could stop bleeding, as well as going on gear. The cure is built, so it's only a question of whether you want it.*
-2. **How much should fire and water meet?** Soaked works, but the only way to get it is a flask you might find in the dungeon. *Suggestion: wait until an enemy sets you on fire.*
+2. **How much should fire and water meet?** Soaked works, but you only get it from a flask in some treasure, or from water beside a monster. *Suggestion: wait until an enemy sets you on fire.*
 3. **Should carrying something be enough,** or should some things need a slot? *Suggestion: weight already makes you choose what to carry.*
 
 ## Left for later
 
-- **Auras on squares, objects, or doors,** such as burning ground. Doors only look at your auras for now, and don't have any.
+- **Auras on ranks or objects,** such as burning ground.
 - **Hidden auras.** So far you can see everything that affects a fight. If that changes, each grant needs to say who can see it.
 - **Auras that weaken,** such as hitting for less. Every number only adds for now.
 - **More hooks and numbers,** such as reacting to being hit, or a longer exertion bar. Each is a small change in the rules, so add them when something needs one.

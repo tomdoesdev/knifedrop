@@ -67,10 +67,10 @@ func Replay(dir, name string, file io.Reader) (*Session, error) {
 	})
 }
 
-// Start begins what was chosen. A whole run is also saved, so you can carry on
-// with it later. That replaces the last one, but practising a single fight
-// doesn't.
+// Start begins what was chosen. It's also saved, so you can carry on with it
+// later. That replaces the last one.
 func Start(dir string, seed uint64, choice Choice) (*Session, error) {
+	choice = choice.full()
 	setup, err := choice.Setup(seed)
 	if err != nil {
 		return nil, err
@@ -79,10 +79,7 @@ func Start(dir string, seed uint64, choice Choice) (*Session, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.Choice = choice
-	if len(setup.Fights) > 1 || setup.Dungeon != nil || setup.Delve != nil {
-		s.saves = filepath.Join(dir, saveFile)
-	}
+	s.Choice, s.saves = choice, filepath.Join(dir, saveFile)
 	return s, s.save()
 }
 
@@ -90,6 +87,13 @@ func Start(dir string, seed uint64, choice Choice) (*Session, error) {
 func CanContinue(dir string) bool {
 	_, err := os.Stat(filepath.Join(dir, saveFile))
 	return err == nil
+}
+
+// SetAside renames a save that can't be read, so that a new run doesn't replace it.
+// Another version of the game might still read it.
+func SetAside(dir string) (string, error) {
+	aside := filepath.Join(dir, fmt.Sprintf("save-from-%s.json", time.Now().Format("2006-01-02-150405.000")))
+	return aside, os.Rename(filepath.Join(dir, saveFile), aside)
 }
 
 // Continue carries on with the run that was saved.
@@ -129,15 +133,19 @@ func (s *Session) open(dir string, write func(io.Writer) error) error {
 	return nil
 }
 
-// Play does what a line says, and records each step it takes.
-func (s *Session) Play(l Line) (Journey, error) {
+// Play does what a line says.
+func (s *Session) Play(l Line) ([]sim.Event, error) {
 	switch {
 	case s.Crashed != nil:
-		return Journey{}, s.Crashed
+		return nil, s.Crashed
 	case !l.isCommand() || l.Reload:
-		return Journey{}, errors.New("that isn't something you can do")
+		return nil, errors.New("that isn't something you can do")
 	}
-	return Travel(s.Run, l, s.Do)
+	c, err := l.Command(s.Run)
+	if err != nil {
+		return nil, err
+	}
+	return s.Do(c)
 }
 
 // Do applies a command. A refused command changes nothing, and isn't recorded.
@@ -180,12 +188,12 @@ func (s *Session) Do(c sim.Command) (events []sim.Event, err error) {
 // differently.
 func ending(r *sim.Run) *Expect {
 	return &Expect{Round: &r.Fight.Round, Run: &ExpectRun{
-		Outcome: r.Outcome, Fight: &r.Number, Health: &r.Health, Strains: new(r.Strains()), Attention: &r.Attention,
+		Outcome: r.Outcome, Fight: &r.Number, Health: &r.Health, Strains: new(r.Strains()), Threat: &r.Threat,
 	}}
 }
 
-// save happens at the start and end of every fight, and whenever you rest or take
-// a step. Once the run is over, there's nothing left to go back to.
+// save happens at the start and end of every fight, and after everything you do
+// between them. Once the run is over, there's nothing left to go back to.
 func (s *Session) save() error {
 	if s.saves == "" {
 		return nil
@@ -214,9 +222,6 @@ func (s *Session) save() error {
 	}
 	return nil
 }
-
-// Saving says whether this is the run you'd carry on with.
-func (s *Session) Saving() bool { return s.saves != "" }
 
 func (s *Session) Close() error { return s.file.Close() }
 

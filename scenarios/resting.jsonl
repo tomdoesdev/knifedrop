@@ -1,8 +1,9 @@
-{"note": "Eat while you rest, and you're Well Rested: cards that stay in your deck until you use them. Better food gives you more. It still clears a Strain."}
-{"run": {"seed": 1, "health": 30, "added": ["strain"], "baggage": ["ration", "luxurious_ration", "idol"], "deck": ["slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
-{"play": "slash"}
-{"eat": "idol", "fails": "can't eat that"}
-{"eat": "potion", "fails": "don't have that"}
-{"eat": "ration", "expect": {"run": {"health": 30, "added": ["well_rested", "well_rested"], "baggage": ["luxurious_ration", "idol"]}}}
-{"eat": "luxurious_ration", "expect": {"run": {"added": ["well_rested", "well_rested", "well_rested", "well_rested", "well_rested", "well_rested"], "baggage": ["idol"]}}}
-{"eat": "ration", "fails": "don't have that"}
+{"note":"Eat while you rest, and you're Well Rested: cards that stay in your deck until you use them. It still clears a Strain."}
+{"run":{"seed":1,"health":30,"added":["strain"],"belt":["bomb"],"baggage":["ration","potion"],"deck":["slash","slash"],"delve":{"id":"crown","row":["rats"]}}}
+{"walk":true}
+{"belt":"bomb","at":"r1"}
+{"walk":true}
+{"eat":"potion","fails":"can't eat that"}
+{"eat":"bomb","fails":"don't have that"}
+{"eat":"ration","expect":{"run":{"health":30,"added":["well_rested","well_rested"],"baggage":["potion"]}}}
+{"eat":"ration","fails":"don't have that"}

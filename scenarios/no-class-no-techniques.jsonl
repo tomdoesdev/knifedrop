@@ -1,5 +1,6 @@
-{"note": "Without a class, there's nothing to learn."}
-{"run": {"seed": 1, "gear": [{"id": "rusty_sword"}], "fights": [[{"id": "skeleton", "at": "a1", "health": 1}], [{"id": "skeleton", "at": "a1", "health": 1}], [{"id": "skeleton", "at": "a1", "health": 1}]]}}
-{"play": "slash", "at": "a1"}
-{"next": true}
-{"play": "slash", "at": "a1", "expect": {"run": {"offer": []}}}
+{"note":"Without a class, there's nothing to learn."}
+{"run":{"seed":1,"gear":[{"id":"rusty_sword"}],"belt":["bomb","bomb","bomb","bomb"],"delve":{"id":"crown","row":["rats","","rats"]}}}
+{"walk":true}
+{"belt":"bomb","at":"r1"}
+{"walk":true}
+{"belt":"bomb","at":"r1","expect":{"run":{"offer":[]}}}

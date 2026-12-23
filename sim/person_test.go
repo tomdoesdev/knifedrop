@@ -11,15 +11,14 @@ import (
 // else, and has to end up knowing exactly where everyone is and how hurt.
 func TestEventsAreEnoughToFollowAFight(t *testing.T) {
 	type seen struct {
-		at     Square
+		at     Rank
 		health int
 	}
 	alike := 0
 	for seed := range uint64(300) {
 		choose := rand.New(rand.NewPCG(seed, 4))
 		n := int(seed)
-		enemies := slices.Clone(Encounters()[n%8].Enemies)
-		enemies = append(enemies, NewEnemy("skeleton", Square{2, 1}), NewEnemy("drummer", Square{2, 2}))
+		enemies := lineUp(append(slices.Clone(lineUps[n%len(lineUps)]), "skeleton", "drummer")) // so some have to wait
 		f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: 50, MaxHealth: 50, Gear: Outfit(Weapons()[n%2], Offhands()[n/2%2]),
 			Pack: append(slices.Clone(StartingPack), "water_flask", "fused_bomb"), Belt: Adventurers()[n%2].Belt}, enemies)
 		client, cards := map[Subject]seen{}, map[int]CardID{}
@@ -40,8 +39,11 @@ func TestEventsAreEnoughToFollowAFight(t *testing.T) {
 					who.health -= e.Amount
 				case EnemyHealed:
 					who.health += e.Amount
-				case EnemyJoined: // as healthy as they come
-					who, known = seen{e.Target, NewEnemy("skeleton", e.Target).Health}, true
+				case EnemyJoined:
+					if !known { // as healthy as they come. Anyone else was waiting
+						who.health = NewEnemy("skeleton", 0).Health
+					}
+					who.at, known = e.Target, true
 				case EnemyMoved, EnemyPushed, EnemyDragged:
 					who.at = e.Target
 				case EnemyDied:
@@ -107,7 +109,7 @@ func TestGearHasItsOwnCards(t *testing.T) {
 // Oil goes on a slot, so a card has to count as part of whatever it's on.
 func TestACardWorksThroughTheGearItsOn(t *testing.T) {
 	odd := GearKind{ID: "spiked_shield", Name: "Spiked shield", Slot: Offhand, Cards: []CardID{"slash", "fumble"}}
-	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Gear: []GearKind{odd}, Deck: []CardID{"slash"}}, Encounters()[0].Enemies)
+	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Gear: []GearKind{odd}, Deck: []CardID{"slash"}}, someEnemies(0))
 	f.Applied[Weapon] = "oil"
 	got := map[Card]int{}
 	for _, card := range slices.Concat(f.Hand, f.Draw) {
@@ -121,7 +123,7 @@ func TestACardWorksThroughTheGearItsOn(t *testing.T) {
 }
 
 func TestLastingAuras(t *testing.T) {
-	r, _ := NewRun(1, weakRun(0))
+	r := twoFights(1, Setup{Health: 50, Deck: StartingDeck(), Baggage: StartingRations})
 	f := r.Fight
 	for _, from := range []string{"a", "b"} { // two sources, but one aura
 		f.source = source{name: from, enemy: 1}
@@ -129,29 +131,18 @@ func TestLastingAuras(t *testing.T) {
 	}
 	f.giveAura(You, "bleeding", 1)
 	f.source = source{}
-	win := func() []Event {
-		for i := range r.Fight.Enemies {
-			r.Fight.Enemies[i].Health = 1
-		}
-		for len(r.Fight.Enemies) > 0 {
-			r.Fight.damage(r.Fight.Enemies[0].At, 1)
-		}
-		r.Fight.settle()
-		r.catchUp()
-		return r.takeEvents()
+	r.winFight()
+	if on := r.Auras(); !r.Between() || len(on) != 1 || on[0].ID != "hexed" {
+		t.Fatalf("after the fight you have %v, want only the hex", on)
 	}
-	win()
-	if !r.Between() || !r.Has("exposed") || r.Has("bleeding") || len(r.Auras()) != 1 {
-		t.Fatalf("after the fight you have %v, want only the hex", r.Auras())
-	}
-	if _, err := r.Apply(Command{Kind: NextFight}); err != nil {
+	if _, err := r.Apply(Command{Kind: WalkOn}); err != nil {
 		t.Fatal(err)
 	}
 	if r.Fight.Stacks(You, "hexed") != 1 || r.Fight.extra(You, DamageTaken) != 1 || r.Lasting != nil {
 		t.Errorf("in the next fight you have %v", r.Auras())
 	}
-	win()
-	r.Health = 10
+	r.winFight()
+	r.Health, r.Delve.Phase = 10, Resting
 	events, err := r.Apply(Command{Kind: Eat, Item: Ration})
 	if err != nil {
 		t.Fatal(err)
@@ -162,49 +153,22 @@ func TestLastingAuras(t *testing.T) {
 			ended++
 		}
 	}
-	if ended != 1 || r.Has("exposed") {
+	if ended != 1 || len(r.Auras()) != 0 {
 		t.Errorf("resting said it ended %d times, and you have %v", ended, r.Auras())
-	}
-	// What you carry works outside a fight too, with nothing to keep in step.
-	r.Baggage = append(r.Baggage, r.newCard("seers_gem"))
-	if !r.Has("true_sight") {
-		t.Error("the gem doesn't work between fights")
-	}
-	r.Baggage, r.Pack = nil, append(r.Pack, r.newCard("seers_gem"))
-	if !r.Has("true_sight") {
-		t.Error("the gem doesn't work from your pack")
 	}
 }
 
 func TestSomeAurasOutlastARest(t *testing.T) {
 	withContent(t, `aura { id = "x", name = "X", ends = "run", text = "?", on_turn = "damage" }`)
-	setup := weakRun(0)
-	r, _ := NewRun(1, setup)
+	r := twoFights(1, Setup{Health: 50, Deck: StartingDeck(), Baggage: StartingRations})
 	r.Fight.giveAura(You, "x", 1)
 	r.Fight.giveAura(You, "hexed", 1)
-	r.Fight.Enemies = nil
-	r.Fight.settle()
-	r.catchUp()
-	r.Health = 10
+	r.winFight()
+	r.Delve.Phase = Resting
 	if _, err := r.Apply(Command{Kind: Eat, Item: Ration}); err != nil {
 		t.Fatal(err)
 	}
 	if on := r.Auras(); len(on) != 1 || on[0].ID != "x" {
 		t.Errorf("after resting you have %v, want only x", on)
-	}
-}
-
-// Whoever doesn't fit has to wait, rather than stopping the game.
-func TestAmbushesOnAFullGrid(t *testing.T) {
-	setup := weakRun(0)
-	setup.Attention = 75
-	var crowd []Enemy
-	for i := range 7 {
-		crowd = append(crowd, NewEnemy("archer", Square{i % 3, i / 3}))
-	}
-	setup.Fights[0] = crowd
-	r, _ := NewRun(1, setup)
-	if len(r.Fight.Enemies) != 9 || r.Ambush != 2 || r.NextAmbush() != 1 {
-		t.Errorf("%d enemies, %d of them an ambush, and %d still to come; want 9, 2, and 1", len(r.Fight.Enemies), r.Ambush, r.NextAmbush())
 	}
 }

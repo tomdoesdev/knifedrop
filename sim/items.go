@@ -89,7 +89,7 @@ func (f *Fight) canRummage() error {
 	return nil
 }
 
-// RummageNoise is how much attention taking something from a Rummage would add. It
+// RummageNoise is how much threat taking something from a Rummage would add. It
 // climbs by one more each time you do: 2, 4, 7, 11.
 func (f *Fight) RummageNoise() int {
 	if f.Nimble {

@@ -1,5 +1,0 @@
-{"note": "Treasure from the ground is as heavy as any other, so the next fight starts with part of the bar blocked. Put it down first, and it isn't."}
-{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "baggage": ["ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration"], "dungeon": {"floors": [{"map": ["#######", "#A<i.B#", "#######"], "legend": {"i": {"items": ["idol"]}, "A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1, "health": 6}], "asleep": true}, "B": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1, "health": 6}], "asleep": true}}}]}}}
-{"go": "e"}
-{"drop": "ration"}
-{"take": "ration"}

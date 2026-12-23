@@ -1,4 +1,0 @@
-{"note":"You remember where someone was sleeping once they're out of sight, and how close you can get."}
-{"run":{"seed":1,"deck":["slash"],"dungeon":{"floors":[{"map":["#<+.A#"],"legend":{"A":{"enemies":[{"id":"archer","at":"a1"}],"asleep":true}}}]}},"expect":{"run":{"sees":[],"hides":["archer"]}}}
-{"go":"e","expect":{"said":["You see an Archer, asleep"],"run":{"sees":[{"who":["archer"],"mood":"asleep","notices":0}]}}}
-{"go":"w","expect":{"quiet":true,"run":{"sees":[{"who":["archer"],"mood":"asleep","notices":0,"memory":true}]}}}

@@ -1,7 +1,8 @@
-{"note": "Resting clears Strain, but never Exhaustion. Neither does quitting. Clearing a Worn Out only gets rid of it for this fight."}
-{"run": {"seed": 1, "auras": {"exhausted": 2, "hexed": 1}, "baggage": ["ration", "ration"], "deck": ["slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}, "expect": {"health": 30, "hand": ["slash", "slash", "slash", "worn_out", "worn_out"]}}
-{"clear": "worn_out", "discard": ["slash", "slash"], "expect": {"graveyard": ["worn_out"]}}
-{"play": "slash", "expect": {"run": {"max_health": 30, "auras": {"exhausted": 2, "hexed": 1}}}}
-{"rest": true, "expect": {"run": {"auras": {"exhausted": 2}}}}
-{"reload": true, "expect": {"run": {"max_health": 30, "auras": {"exhausted": 2}}}}
-{"next": true, "expect": {"health": 30, "hand": ["slash", "slash", "slash", "worn_out", "worn_out"]}}
+{"note":"Resting clears Strain, but never Exhaustion. Neither does quitting. Clearing a Worn Out only gets rid of it for this fight."}
+{"run":{"seed":1,"auras":{"exhausted":2,"hexed":1},"belt":["bomb"],"deck":["slash","slash","slash"],"delve":{"id":"crown","row":["rats"]}}}
+{"walk":true,"expect":{"health":30,"hand":["slash","slash","slash","worn_out","worn_out"]}}
+{"clear":"worn_out","discard":["slash","slash"],"expect":{"graveyard":["worn_out"]}}
+{"belt":"bomb","at":"r1","expect":{"run":{"max_health":30,"auras":{"exhausted":2,"hexed":1}}}}
+{"walk":true}
+{"rest":true,"expect":{"run":{"auras":{"exhausted":2}}}}
+{"reload":true,"expect":{"run":{"max_health":30,"auras":{"exhausted":2}}}}

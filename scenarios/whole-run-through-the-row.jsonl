@@ -1,4 +1,4 @@
-{"note":"A whole dungeon made of cards, recorded: Marta plays everything she draws, wins seven fights, reaches the Drowned Abbess on level 3, and loses."}
+{"note":"A whole run, recorded: Marta plays everything she draws, wins seven fights, reaches the Drowned Abbess on level 3, and loses."}
 {"run":{"seed":14,"adventurer":"marta","health":50,"pack":["potion","potion","oil","bandage","waterskin","knife","hook","bomb"],"belt":["potion","fireball","flash_powder"],"baggage":["ration","ration","ration"],"gear":[{"id":"rusty_sword","cards":["guarded_slash","slash","cleave","fumble"]},{"id":"shield","cards":["cover","block","bash"]},{"id":"leather_armour","cards":["brace","brace","hunker"]},{"id":"duellists_ring","cards":["focus","lunge"]}],"delve":{"id":"chapel"},"content":"65f5ea136917"}}
 {"put":"rats#19","in":1}
 {"put":"scorched#29","in":2}
@@ -139,4 +139,4 @@
 {"play":"brace"}
 {"play":"focus"}
 {"end":true}
-{"expect":{"round":2,"run":{"outcome":"lost","fight":8,"health":0,"strains":2,"attention":90}}}
+{"expect":{"round":2,"run":{"outcome":"lost","fight":8,"health":0,"strains":2,"threat":90}}}

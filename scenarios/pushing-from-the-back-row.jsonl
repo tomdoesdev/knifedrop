@@ -1,3 +1,0 @@
-{"note": "There's nowhere further back to go, so only the damage counts."}
-{"setup": {"seed": 1, "hand": ["barge"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "archer", "at": "a3", "step": 3}]}}
-{"play": "barge", "at": "a3", "expect": {"enemies": [{"at": "a3", "health": 8, "damage": 12}]}}

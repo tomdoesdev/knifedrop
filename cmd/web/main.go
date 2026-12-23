@@ -59,23 +59,22 @@ type server struct {
 	log     []string
 	news    int // lines the last command added
 	hits    []hitView
-	goesOn  bool // the journey you're on has further to go
 }
 
-// open is what you see first: the run you were on, or a new one. Starting a new
-// one would replace a save that can't be read, so that waits for you to choose.
+// open is what you see first: the run you were on, or a new one.
 func (s *server) open(seed uint64) error {
-	first := headless.Choice{Fight: headless.PracticeFight() + 1, Adventurer: sim.Adventurers()[0].ID, Weapon: sim.Weapons()[0].ID, Offhand: sim.Offhands()[0].ID}
-	if !headless.CanContinue(s.dir) {
-		return s.start(seed, first)
+	if headless.CanContinue(s.dir) {
+		err := s.use(headless.Continue(s.dir))
+		if err == nil {
+			return nil
+		}
+		aside, moved := headless.SetAside(s.dir)
+		if moved != nil {
+			return fmt.Errorf("your last run can't be carried on, and it couldn't be moved out of the way: %w", errors.Join(err, moved))
+		}
+		log.Printf("Your last run can't be carried on, so this is a new one: %v\nThe old one is kept in %s", err, aside)
 	}
-	err := s.use(headless.Continue(s.dir))
-	if err != nil {
-		log.Printf("Your last run can't be carried on, so this is a practice fight instead: %v", err)
-		first.Fight = headless.PracticeFight()
-		return s.start(seed, first)
-	}
-	return nil
+	return s.start(seed, headless.Choice{})
 }
 
 func (s *server) start(seed uint64, choice headless.Choice) error {
@@ -90,15 +89,15 @@ func (s *server) use(session *headless.Session, err error) error {
 	if s.session != nil {
 		s.session.Close()
 	}
-	s.session, s.log, s.news, s.hits, s.goesOn = session, nil, 0, nil, false
+	s.session, s.log, s.news, s.hits = session, nil, 0, nil
 	s.note(session.Opening)
 	return nil
 }
 
-// canContinue says whether there's a saved run to go back to, other than the
-// one you're in.
+// canContinue says whether there's a save to go back to, now that the run has
+// crashed. Otherwise, it's the one you're in.
 func (s *server) canContinue() bool {
-	return headless.CanContinue(s.dir) && (!s.session.Saving() || s.session.Crashed != nil)
+	return s.session.Crashed != nil && headless.CanContinue(s.dir)
 }
 
 func (s *server) note(events []sim.Event) {
@@ -114,8 +113,8 @@ func (s *server) handler() http.Handler {
 	}
 	mux := http.NewServeMux()
 	mux.Handle("GET /", http.FileServerFS(page))
-	mux.HandleFunc("GET /fight", s.locked(func(*http.Request) (int, error) { return 0, nil }))
-	mux.HandleFunc("POST /fight", s.locked(s.newFight))
+	mux.HandleFunc("GET /run", s.locked(func(*http.Request) (int, error) { return 0, nil }))
+	mux.HandleFunc("POST /run", s.locked(s.newRun))
 	mux.HandleFunc("POST /command", s.locked(s.command))
 	// Stops other websites from sending commands to the game.
 	return http.NewCrossOriginProtection().Handler(mux)
@@ -141,9 +140,9 @@ func (s *server) locked(do func(*http.Request) (int, error)) http.HandlerFunc {
 	}
 }
 
-// newFight starts the fight that was chosen, or the last one again with the
-// same seed, or carries on with the run that was saved.
-func (s *server) newFight(r *http.Request) (int, error) {
+// newRun starts the run that was chosen, or this one again with the same seed, or
+// carries on from the save.
+func (s *server) newRun(r *http.Request) (int, error) {
 	var want struct {
 		headless.Choice
 		Again    bool `json:"again"`
@@ -166,12 +165,8 @@ func (s *server) command(r *http.Request) (int, error) {
 	if err := json.NewDecoder(r.Body).Decode(&line); err != nil {
 		return http.StatusBadRequest, err
 	}
-	c, err := line.Command(s.session.Run)
-	if err != nil {
-		return http.StatusUnprocessableEntity, err
-	}
 	was := s.session.Run.Fight
-	events, err := s.session.Do(c)
+	events, err := s.session.Play(line)
 	if s.session.Crashed != nil {
 		return http.StatusInternalServerError, err
 	}
@@ -179,7 +174,7 @@ func (s *server) command(r *http.Request) (int, error) {
 		return http.StatusUnprocessableEntity, err
 	}
 	s.note(events)
-	s.news, s.hits, s.goesOn = len(events), hitsFrom(was, events), line.GoesOn(s.session.Run, events)
+	s.news, s.hits = len(events), hitsFrom(was, events)
 	if err != nil { // it happened, but saving it went wrong
 		s.log = append(s.log, fmt.Sprintf("This might not be saved: %v.", err))
 	}

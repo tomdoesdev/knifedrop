@@ -1,5 +1,5 @@
 {"note": "Two drums are no louder than one, but you have to stop both. They also inspire each other, so losing one knocks the other off balance."}
-{"setup": {"seed": 1, "hand": [], "draw": ["slash", "slash", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}, {"id": "drummer", "at": "b1", "health": 6}, {"id": "drummer", "at": "c1", "health": 6}]}}
-{"end": true, "expect": {"enemies": [{"at": "a1", "damage": 10, "auras": {"inspired": 1}}, {"at": "b1", "damage": 6, "auras": {"inspired": 1}}, {"at": "c1", "damage": 6, "auras": {"inspired": 1}}]}}
-{"play": "slash", "at": "b1", "expect": {"enemies": [{"at": "a1", "damage": 10, "auras": {"inspired": 1}}, {"at": "c1", "damage": 4, "auras": {"off_balance": 1}}]}}
-{"play": "slash", "at": "c1", "expect": {"enemies": [{"at": "a1", "damage": 8, "auras": {"off_balance": 1}}]}}
+{"setup": {"seed": 1, "hand": [], "draw": ["slash", "slash", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}, {"id": "drummer", "at": "r2", "health": 6}, {"id": "drummer", "at": "r3", "health": 6}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "damage": 10, "auras": {"inspired": 1}}, {"at": "r2", "damage": 6, "auras": {"inspired": 1}}, {"at": "r3", "damage": 6, "auras": {"inspired": 1}}]}}
+{"play": "slash", "at": "r2", "expect": {"enemies": [{"at": "r1", "damage": 10, "auras": {"inspired": 1}}, {"at": "r3", "damage": 4, "auras": {"off_balance": 1}}]}}
+{"play": "slash", "at": "r3", "expect": {"enemies": [{"at": "r1", "damage": 8, "auras": {"off_balance": 1}}]}}

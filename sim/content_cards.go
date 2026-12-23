@@ -51,7 +51,7 @@ func readChoices(d *definition, c *CardKind) {
 		text = append(text, c.Choose.Describe(w))
 	}
 	c.Text = "choose one: " + strings.Join(text, ", or ")
-	c.Play = func(f *Fight, _ Square) { f.carryOutChoice(c.Choose) }
+	c.Play = func(f *Fight, _ Rank) { f.carryOutChoice(c.Choose) }
 }
 
 // Describe says what a choice does.
@@ -84,24 +84,13 @@ func (in *interpreter) readItem(d *definition) CardKind {
 		c.Text = d.text("text")
 		if c.Rested = d.number("rested", 1); c.Rested > 0 {
 			c.Text = fmt.Sprintf("eat it when you rest, for %d Well Rested", c.Rested)
-		} else if !d.has("while_carried") {
+		} else {
 			d.need("text")
 		}
 	case d.has("applies_to"):
 		in.readApplied(d, &c)
 	default:
 		in.readUse(d, &c)
-	}
-	if a, ok := in.auraNamed(d, "while_carried", true); ok {
-		if a.Lasts > 0 || a.spentBy != "" || a.ends != "" {
-			d.fail("%s has to last for as long as you carry this, so it can't end any other way", a.ID)
-		}
-		c.whileCarried = a.ID
-		carried := "while you carry it: " + a.Text
-		if c.Text != "" {
-			carried = c.Text + ", " + carried
-		}
-		c.Text = carried
 	}
 	return c
 }
@@ -120,7 +109,7 @@ func (in *interpreter) readApplied(d *definition, c *CardKind) {
 	if c.GearBonus == 0 && c.onBlock == nil {
 		d.fail("needs attack_bonus or on_block, or it does nothing")
 	}
-	c.Play = func(f *Fight, _ Square) { f.applyToGear() }
+	c.Play = func(f *Fight, _ Rank) { f.applyToGear() }
 }
 
 func readGear(d *definition) GearKind {
@@ -130,7 +119,6 @@ func readGear(d *definition) GearKind {
 		g.Cards = append(g.Cards, CardID(id))
 	}
 	g.Type, g.Signature, g.MakesWay = d.text("type"), CardID(d.text("signature")), CardID(d.text("makes_way"))
-	g.Found = d.flag("found")
 	if g.Type == "" {
 		if g.Signature != "" || g.MakesWay != "" {
 			d.fail("signature and makes_way need a type")
@@ -224,7 +212,7 @@ func (in *interpreter) checkGear() (string, error) {
 // happen.
 type use struct {
 	damage  int
-	row     bool // the damage is to a whole row
+	sweeps  bool // the damage is to the ranks either side, too
 	push    bool
 	block   int
 	heal    int
@@ -240,7 +228,7 @@ type use struct {
 // readUse reads what something does, and writes its text from the same numbers.
 func (in *interpreter) readUse(d *definition, c *CardKind) {
 	u := use{
-		damage: d.number("damage", 1), row: d.flag("row"), push: d.flag("push"),
+		damage: d.number("damage", 1), sweeps: d.flag("sweeps"), push: d.flag("push"),
 		block: d.number("block", 1), heal: d.number("heal", 1), recover: d.number("recover", 1), draw: d.number("draw", 1),
 		script: in.script(d, "play", acts),
 	}
@@ -251,8 +239,8 @@ func (in *interpreter) readUse(d *definition, c *CardKind) {
 	} else if d.has("stacks") {
 		d.fail("stacks needs an aura")
 	}
-	if u.row && u.damage == 0 {
-		d.fail("row needs damage")
+	if u.sweeps && u.damage == 0 {
+		d.fail("sweeps needs damage")
 	}
 
 	c.Blocks, c.Targeted, c.Play = u.block > 0, u.targeted, u.happen
@@ -265,34 +253,28 @@ func (in *interpreter) readUse(d *definition, c *CardKind) {
 	case d.text("text") != "":
 		d.fail("doesn't need text, because it's written from the numbers")
 	default:
-		c.Text, c.ranksText = u.describe(*c, false), u.describe(*c, true)
+		c.Text = u.describe(*c)
 	}
 }
 
-// describe says what it does, on a grid or in single file. Scripts have to describe
-// themselves.
-func (u use) describe(c CardKind, ranks bool) string {
+// describe says what it does. Scripts have to describe themselves.
+func (u use) describe(c CardKind) string {
 	var text []string
 	say := func(applies bool, format string, args ...any) {
 		if applies {
 			text = append(text, fmt.Sprintf(format, args...))
 		}
 	}
-	where, back := "", "a row"
-	if ranks {
-		back = fmt.Sprintf("%d ranks", pushRanks)
-	}
-	if u.row && ranks {
+	where := ""
+	if u.sweeps {
 		where = " to it and the ranks either side"
-	} else if u.row {
-		where = " to a row"
 	} else if c.Item() {
 		where = " to any enemy"
 	}
 	say(c.Pay > 0, "lose %d health", c.Pay)
 	say(u.damage > 0, "%d damage%s", u.damage, where)
 	say(c.Reach, "ignores enemies in the way")
-	say(u.push, "push back %s", back)
+	say(u.push, "push back %d ranks", pushRanks)
 	say(u.block > 0, "%d block", u.block)
 	say(u.heal > 0, "heal %d", u.heal)
 	say(u.recover > 0, "lower your exertion by %d", u.recover)
@@ -307,10 +289,10 @@ func (u use) describe(c CardKind, ranks bool) string {
 }
 
 // happen does everything, in order.
-func (u use) happen(f *Fight, target Square) {
+func (u use) happen(f *Fight, target Rank) {
 	getsAura := u.receivers(f, target) // found first, because pushing moves them
-	if u.row {
-		f.damageRow(target, u.damage)
+	if u.sweeps {
+		f.sweep(target, u.damage)
 	} else if u.damage > 0 {
 		f.damage(target, u.damage)
 	}
@@ -334,7 +316,7 @@ func (u use) happen(f *Fight, target Square) {
 }
 
 // receivers is everyone who would get its aura.
-func (u use) receivers(f *Fight, target Square) []Subject {
+func (u use) receivers(f *Fight, target Rank) []Subject {
 	if u.stacks == 0 {
 		return nil
 	}
@@ -343,7 +325,7 @@ func (u use) receivers(f *Fight, target Square) []Subject {
 	}
 	var who []Subject
 	for _, e := range f.Enemies {
-		if e.At == target || u.row && target.swept(e.At) {
+		if e.At == target || u.sweeps && target.swept(e.At) {
 			who = append(who, e.num)
 		}
 	}

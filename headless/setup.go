@@ -30,13 +30,10 @@ type Setup struct {
 type RunSetup struct {
 	Seed uint64 `json:"seed"`
 	Bringing
-	Added     []sim.CardID       `json:"added,omitempty"` // cards that are still in your deck from before, such as Strain
-	Auras     map[sim.AuraID]int `json:"auras,omitempty"` // ones that outlast a fight, with their stacks
-	Gear      []GearSetup        `json:"gear,omitempty"`
-	Fights    [][]EnemySetup     `json:"fights,omitempty"`
-	IdolAfter int                `json:"idol_after,omitempty"` // which fight you find the idol after
-	Dungeon   *DungeonSetup      `json:"dungeon,omitempty"`    // instead of fights
-	Delve     *DelveSetup        `json:"delve,omitempty"`      // or a dungeon made of cards
+	Added []sim.CardID       `json:"added,omitempty"` // cards that are still in your deck from before, such as Strain
+	Auras map[sim.AuraID]int `json:"auras,omitempty"` // ones that outlast a fight, with their stacks
+	Gear  []GearSetup        `json:"gear,omitempty"`
+	Delve DelveSetup         `json:"delve"`
 
 	Content string `json:"content,omitempty"` // the sim.ContentVersion it was recorded with
 }
@@ -45,11 +42,11 @@ type RunSetup struct {
 type Bringing struct {
 	Adventurer sim.AdventurerID `json:"adventurer,omitempty"`
 	Health     int              `json:"health,omitempty"`
-	Attention  int              `json:"attention,omitempty"`
+	Threat     int              `json:"threat,omitempty"`
 	Deck       []sim.CardID     `json:"deck,omitempty"` // cards that aren't on any gear, shuffled using the seed
 	Pack       []sim.CardID     `json:"pack,omitempty"` // every combat item, apart from the belt
 	Belt       []sim.CardID     `json:"belt,omitempty"`
-	Baggage    []sim.CardID     `json:"baggage,omitempty"` // rations and treasure
+	Baggage    []sim.CardID     `json:"baggage,omitempty"` // rations
 }
 
 // setup checks that everything exists, and passes it on to the rules.
@@ -58,7 +55,7 @@ func (b Bringing) setup() (sim.Setup, error) {
 		return sim.Setup{}, fmt.Errorf("there's no adventurer called %q", b.Adventurer)
 	}
 	return sim.Setup{
-		Adventurer: b.Adventurer, Health: b.Health, Attention: b.Attention,
+		Adventurer: b.Adventurer, Health: b.Health, Threat: b.Threat,
 		Deck: b.Deck, Pack: b.Pack, Belt: b.Belt, Baggage: b.Baggage,
 	}, known(b.Deck, b.Pack, b.Belt, b.Baggage)
 }
@@ -78,29 +75,9 @@ type GearSetup struct {
 	Cards []sim.CardID `json:"cards,omitempty"` // the usual ones for your class, if left out
 }
 
-// DungeonSetup is somewhere to explore, with each floor drawn as text.
-type DungeonSetup struct {
-	Floors []FloorSetup `json:"floors"`
-}
-
-type FloorSetup struct {
-	Name   string                `json:"name,omitempty"`
-	Map    []string              `json:"map"`
-	Legend map[string]ThingSetup `json:"legend,omitempty"` // what each letter on the map stands for
-}
-
-// ThingSetup is either items or gear on one tile, or a pack with one letter for
-// each enemy.
-type ThingSetup struct {
-	Items   []sim.CardID `json:"items,omitempty"`
-	Gear    *GearSetup   `json:"gear,omitempty"`
-	Enemies []EnemySetup `json:"enemies,omitempty"`
-	Asleep  bool         `json:"asleep,omitempty"`
-}
-
 type EnemySetup struct {
 	ID     sim.EnemyID        `json:"id"`
-	At     sim.Square         `json:"at"`
+	At     sim.Rank           `json:"at"`
 	Health int                `json:"health,omitempty"`
 	Step   int                `json:"step,omitempty"`  // which step of its plan is next, from 1
 	Auras  map[sim.AuraID]int `json:"auras,omitempty"` // with their stacks
@@ -157,16 +134,8 @@ func StartFight(s Setup) (*sim.Fight, error) {
 	return f, nil
 }
 
-// StartRun starts a run, and says what happened as the first fight began.
+// StartRun starts a run, and says what happened as it began.
 func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
-	switch {
-	case s.Delve != nil && (s.Dungeon != nil || s.Fights != nil || s.IdolAfter != 0):
-		return nil, nil, errors.New("a delve has its own fights, so it can't have a dungeon, fights, or idol_after")
-	case s.Dungeon != nil && (s.Fights != nil || s.IdolAfter != 0):
-		return nil, nil, errors.New("a run in a dungeon can't have fights or idol_after, because they're on the map")
-	case s.Dungeon == nil && s.Delve == nil && len(s.Fights) == 0:
-		return nil, nil, errors.New("the run needs at least one fight, a dungeon, or a delve")
-	}
 	you, err := s.setup()
 	if err != nil {
 		return nil, nil, err
@@ -196,28 +165,14 @@ func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
 	if err := setHealth(&you, you.FullHealth()); err != nil {
 		return nil, nil, err
 	}
-	if s.Attention < 0 || s.Attention >= sim.HuntAt {
-		return nil, nil, fmt.Errorf("attention has to be from 0 to %d, not %d", sim.HuntAt-1, s.Attention)
+	if s.Threat < 0 || s.Threat >= sim.FullThreat {
+		return nil, nil, fmt.Errorf("threat has to be from 0 to %d, not %d", sim.FullThreat-1, s.Threat)
 	}
-	setup := sim.RunSetup{Setup: you, IdolAfter: s.IdolAfter}
-	for n, fight := range s.Fights {
-		enemies, err := placeInRun(fight)
-		if err != nil {
-			return nil, nil, fmt.Errorf("fight %d: %w", n+1, err)
-		}
-		setup.Fights = append(setup.Fights, enemies)
+	delve, err := s.Delve.build()
+	if err != nil {
+		return nil, nil, err
 	}
-	if s.Dungeon != nil {
-		if setup.Dungeon, err = s.Dungeon.build(s.Adventurer.Kind().Class); err != nil {
-			return nil, nil, err
-		}
-	}
-	if s.Delve != nil {
-		if setup.Delve, err = s.Delve.build(); err != nil {
-			return nil, nil, err
-		}
-	}
-	r, events := sim.NewRun(s.Seed, setup)
+	r, events := sim.NewRun(s.Seed, sim.RunSetup{Setup: you, Delve: delve})
 	return r, events, nil
 }
 
@@ -247,55 +202,6 @@ func wear(gear []GearSetup, class sim.ClassID) ([]sim.GearKind, error) {
 		worn = append(worn, kind)
 	}
 	return worn, nil
-}
-
-// build checks that a dungeon makes sense, and passes it on to the rules.
-func (s DungeonSetup) build(class sim.ClassID) (*sim.DungeonKind, error) {
-	k := &sim.DungeonKind{}
-	for i, floor := range s.Floors {
-		f := sim.FloorKind{Name: cmp.Or(floor.Name, "Cellar"), Map: floor.Map, Legend: map[string]sim.Thing{}}
-		for letter, setup := range floor.Legend {
-			thing, err := setup.build(class)
-			if err != nil {
-				return nil, fmt.Errorf("floor %d, %q: %w", i+1, letter, err)
-			}
-			f.Legend[letter] = thing
-		}
-		k.Floors = append(k.Floors, f)
-	}
-	return k, k.Check()
-}
-
-func (s ThingSetup) build(class sim.ClassID) (sim.Thing, error) {
-	t := sim.Thing{Items: s.Items, Asleep: s.Asleep}
-	if err := known(s.Items); err != nil {
-		return t, err
-	}
-	for _, id := range s.Items {
-		if !id.Kind().Item() {
-			return t, fmt.Errorf("%q is a card, not an item", id)
-		}
-	}
-	if s.Gear != nil {
-		gear, err := wear([]GearSetup{*s.Gear}, class)
-		if err != nil {
-			return t, err
-		}
-		t.Gear = &gear[0]
-	}
-	if s.Enemies == nil {
-		return t, nil
-	}
-	var err error
-	t.Enemies, err = placeInRun(s.Enemies)
-	return t, err
-}
-
-func placeInRun(setup []EnemySetup) ([]sim.Enemy, error) {
-	if slices.ContainsFunc(setup, func(e EnemySetup) bool { return e.Auras != nil }) {
-		return nil, errors.New("auras only work in a setup, not a run")
-	}
-	return place(setup)
 }
 
 func place(setup []EnemySetup) ([]sim.Enemy, error) {

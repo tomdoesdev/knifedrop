@@ -1,4 +1,4 @@
 {"note": "If even 1 damage gets through, you still get the Daze."}
-{"setup": {"seed": 1, "hand": ["brace"], "draw": ["block", "block", "block", "block", "block", "block", "block", "block", "block", "block"], "enemies": [{"id": "skeleton", "at": "a1", "step": 3}]}}
+{"setup": {"seed": 1, "hand": ["brace"], "draw": ["block", "block", "block", "block", "block", "block", "block", "block", "block", "block"], "enemies": [{"id": "skeleton", "at": "r1", "step": 3}]}}
 {"play": "brace", "expect": {"block": 4}}
 {"end": true, "expect": {"health": 49, "discard": ["brace", "daze"]}}

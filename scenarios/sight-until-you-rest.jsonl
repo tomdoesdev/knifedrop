@@ -1,8 +1,0 @@
-{"note": "Some auras outlast the fight. A fake wall would ask if you have the effect, whether it came from a draught or a gem."}
-{"run": {"seed": 1, "health": 30, "belt": ["sight_draught"], "baggage": ["ration"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "step": 1, "health": 6}], [{"id": "skeleton", "at": "a1", "step": 1, "health": 6}], [{"id": "skeleton", "at": "a1", "step": 1}]]}, "expect": {"run": {"auras": {}}}}
-{"belt": "sight_draught", "expect": {"auras": {"clear_eyed": 1}}}
-{"play": "slash", "expect": {"run": {"between": true, "auras": {"clear_eyed": 1}}}}
-{"next": true, "expect": {"auras": {"clear_eyed": 1}, "run": {"auras": {"clear_eyed": 1}}}}
-{"play": "slash", "expect": {"run": {"between": true, "auras": {"clear_eyed": 1}}}}
-{"eat": "ration", "expect": {"run": {"auras": {}}}}
-{"next": true, "expect": {"auras": {}}}

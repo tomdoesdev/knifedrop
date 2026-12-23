@@ -21,9 +21,6 @@ func GiveRelief(c *DelveCard) int { return giveRelief.At(c.Level) }
 
 func (r *Run) checkDelving(c Command) error {
 	d := r.Delve
-	if d == nil {
-		return ErrNotDelving
-	}
 	allowed := false
 	switch c.Kind {
 	case PlaceCard:
@@ -76,9 +73,6 @@ func (r *Run) delve(c Command) {
 // delving lists the commands the row might allow.
 func (r *Run) delving() []Command {
 	d := r.Delve
-	if d == nil {
-		return nil
-	}
 	all := []Command{{Kind: WalkOn}, {Kind: PickCard}, {Kind: GoDown}}
 	for _, c := range d.Offer {
 		all = append(all, Command{Kind: PickCard, Num: c.Num})
@@ -411,8 +405,8 @@ func (r *Run) meet() {
 	}
 	r.before = r.snapshot()
 	r.Number++
-	r.Offer, r.Ambush = nil, 0
-	r.emit(Event{Kind: FightStarted, Amount: r.Number, Text: r.floorName()})
+	r.Offer = nil
+	r.emit(Event{Kind: FightStarted, Amount: r.Number})
 	for _, why := range c.Why {
 		r.emit(Event{Kind: RowMatters, Text: why})
 	}

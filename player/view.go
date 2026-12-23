@@ -8,7 +8,6 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
-	"strings"
 
 	"knifedrop/sim"
 )
@@ -32,7 +31,7 @@ type View struct {
 	Winded     bool       `json:"winded"`
 	Auras      []Aura     `json:"auras"` // yours
 	Enemies    []Enemy    `json:"enemies"`
-	Ranks      int        `json:"ranks"`      // how many there are, if enemies stand in single file, or 0
+	Ranks      int        `json:"ranks"`      // how many there are
 	FrontRanks int        `json:"frontRanks"` // how many of them can reach you
 	Waiting    []string   `json:"waiting"`    // behind them, until there's room
 	Sheds      int        `json:"sheds"`      // which card in your hand ending your turn now would clear, or -1
@@ -42,7 +41,7 @@ type View struct {
 	Discard    []string   `json:"discard"`
 	Graveyard  []string   `json:"graveyard"`
 
-	Attention    int                 `json:"attention"`
+	Threat       int                 `json:"threat"`
 	Quick        bool                `json:"quick"` // whether you still have your quick action
 	CanRummage   bool                `json:"canRummage"`
 	RummageNoise int                 `json:"rummageNoise"`
@@ -56,10 +55,7 @@ type View struct {
 	Applied      map[sim.Slot]string `json:"applied"`
 	Deck         []DeckCard          `json:"deck"` // what it's made of, and never the order
 
-	Place       *Place         `json:"place"` // nothing, unless you're in a dungeon
-	Row         *Row           `json:"row"`   // nothing, unless the dungeon's made of cards
-	Fight       int            `json:"fight"` // which one you're on, from 1
-	FightCount  int            `json:"fightCount"`
+	Row         *Row           `json:"row"` // nothing, if it's only a fight that was set up by hand
 	Between     bool           `json:"between"`
 	Choices     []Choice       `json:"-"` // what you can do between fights
 	Strains     int            `json:"strains"`
@@ -67,18 +63,15 @@ type View struct {
 	Exhaustion  int            `json:"exhaustion"`
 	Warning     string         `json:"warning"`   // how winning this fight could exhaust you
 	Toughness   int            `json:"toughness"` // your maximum health, before Exhaustion
-	NextLevel   int            `json:"nextLevel"` // of attention
-	Ambush      int            `json:"ambush"`    // extra enemies waiting in the next fight
 	Adventurer  sim.Adventurer `json:"adventurer"`
 	Class       sim.Class      `json:"class"`
 	CanAbility  bool           `json:"canAbility"`
 
 	Offer []Offer `json:"offer"` // techniques you could learn
-	Found []Found `json:"found"` // gear that's lying here
 }
 
 type Enemy struct {
-	At        sim.Square  `json:"at"`
+	At        sim.Rank    `json:"at"`
 	ID        sim.EnemyID `json:"id"`
 	Name      string      `json:"name"`
 	Health    int         `json:"health"`
@@ -107,7 +100,7 @@ type Card struct {
 	Playable   bool       `json:"playable"`
 	Overexerts bool       `json:"overexerts"` // even with nobody in the way
 	Bonus      int        `json:"bonus"`      // extra damage it would do now
-	Targets    []Target   `json:"targets"`    // the enemies it can be aimed at now
+	Targets    []Target   `json:"targets"`    // the enemies it can be aimed at now, from the front
 	Item       bool       `json:"item"`       // uses your quick action instead of exertion
 	Uses       int        `json:"uses"`       // how many are left, or 0 if it only ever had one
 	Slots      []sim.Slot `json:"slots"`      // the gear it can be applied to now
@@ -148,22 +141,6 @@ type Replace struct {
 	Why string `json:"why"` // it can't be, or nothing if it can
 }
 
-// Found is gear you could use, and what you'd leave behind for it.
-type Found struct {
-	Gear
-	Instead *Gear `json:"instead"` // nothing, if you have nothing there
-}
-
-type Gear struct {
-	ID    string     `json:"id"`
-	Name  string     `json:"name"`
-	Cards []DeckCard `json:"cards"`
-}
-
-func viewGear(g sim.Gear) Gear {
-	return Gear{g.ID, g.Name(), list(sim.Together(g.Cards), viewDeck)}
-}
-
 type Item struct {
 	ID     sim.CardID `json:"id"`
 	Name   string     `json:"name"`
@@ -174,28 +151,27 @@ type Item struct {
 }
 
 type Target struct {
-	At         sim.Square `json:"at"`
-	Cost       int        `json:"cost"` // including reach
-	NextBar    int        `json:"nextBar"`
-	Overexerts bool       `json:"overexerts"`
-	Loses      int        `json:"loses"` // health
-	Dies       bool       `json:"dies"`
+	At         sim.Rank `json:"at"`
+	Cost       int      `json:"cost"` // including reach
+	NextBar    int      `json:"nextBar"`
+	Overexerts bool     `json:"overexerts"`
+	Loses      int      `json:"loses"` // health
+	Dies       bool     `json:"dies"`
 }
 
 // Look is how things stand now.
 func Look(r *sim.Run) View {
 	f := r.Fight
-	exploring := (r.Dungeon != nil || r.Delve != nil) && f.Outcome == sim.Won // even once you've left
 	v := View{
-		Fight: r.Number, FightCount: r.Fights(), Between: r.Between() || exploring, Choices: choices(r), Place: placeOf(r), Row: rowOf(r),
+		Between: r.Delve != nil && f.Outcome == sim.Won, Choices: choices(r), Row: rowOf(r), // even once you've left
 		Over:   f.Outcome != sim.Ongoing || r.Outcome != sim.Ongoing,
 		Ending: ending(r), Won: r.Outcome == sim.Won,
 
 		Adventurer: r.Adventurer.Kind(), Class: r.Adventurer.Kind().Class.Kind(), Health: r.Health, MaxHealth: r.MaxHealth(),
-		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Attention: r.Attention, NextLevel: r.NextLevel(),
+		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Threat: r.Threat,
 		Auras: aurasOf(r.Auras()), Weight: r.Weight(), Load: sim.ComfortableLoad, Baggage: itemsOf(r.Baggage), Deck: list(r.Deck(), viewDeck),
 
-		Round: f.Round, BarSize: sim.BarSize, Quick: !f.QuickUsed,
+		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BarSize: sim.BarSize, Quick: !f.QuickUsed,
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
 		CanRummage: f.Check(sim.Command{Kind: sim.Rummage}) == nil, RummageNoise: f.RummageNoise(),
 		Rummaged: []Item{}, Aside: []Item{}, Enemies: []Enemy{}, Waiting: []string{}, Hand: []Card{}, Belt: []Card{}, Applied: map[sim.Slot]string{},
@@ -216,61 +192,18 @@ func Look(r *sim.Run) View {
 			}),
 		}
 	})
-	v.Found = []Found{}
-	if r.Dungeon != nil {
-		v.Found = list(r.Dungeon.GearHere(), func(g sim.Gear) Found {
-			found := Found{Gear: viewGear(g)}
-			if i := slices.IndexFunc(r.Worn, func(w sim.Gear) bool { return w.Slot == g.Slot }); i >= 0 {
-				had := viewGear(r.Worn[i])
-				found.Instead = &had
-			}
-			return found
-		})
-	}
-	if r.FightsLeft() {
-		v.Ambush = r.NextAmbush()
-	}
 	for i, card := range r.Belt {
 		v.Belt = append(v.Belt, cardOf(f, card, sim.Command{Kind: sim.UseBelt, Index: i}))
 	}
 	for i, item := range v.Baggage {
-		drop, putDown := sim.Command{Kind: sim.DropItem, Item: item.ID}, sim.Command{Kind: sim.PutDown, Item: item.ID}
-		v.Baggage[i].Drops = r.Check(drop) == nil || r.Check(putDown) == nil
+		v.Baggage[i].Drops = r.Check(sim.Command{Kind: sim.DropItem, Item: item.ID}) == nil
 	}
 	if v.Between {
 		v.showPacked(r)
 	} else {
 		v.showFight(f)
 	}
-	if r.Delve != nil || v.Ranks > 0 {
-		v.speakOfRanks()
-	}
 	return v
-}
-
-// speakOfRanks changes what cards say, for fights in single file.
-func (v *View) speakOfRanks() {
-	for _, cards := range [][]Card{v.Hand, v.Belt} {
-		for i, c := range cards {
-			cards[i].Text = c.ID.Kind().TextInRanks()
-		}
-	}
-	for _, items := range [][]Item{v.Pack, v.Rummaged, v.Aside, v.Baggage} {
-		for i, item := range items {
-			items[i].Text = item.ID.Kind().TextInRanks()
-		}
-	}
-	for i := range v.Offer {
-		v.Offer[i].Text = v.Offer[i].ID.Kind().TextInRanks()
-		for j, held := range v.Offer[i].Replaces {
-			v.Offer[i].Replaces[j].Text = held.ID.Kind().TextInRanks()
-		}
-	}
-	for _, cards := range [][]DeckCard{v.Deck, v.Search} {
-		for i, c := range cards {
-			cards[i].Text = c.ID.Kind().TextInRanks()
-		}
-	}
 }
 
 // showPacked is for between fights: what you've packed, not how the last fight
@@ -278,7 +211,7 @@ func (v *View) speakOfRanks() {
 func (v *View) showPacked(r *sim.Run) {
 	v.Pack = itemsOf(r.Pack)
 	v.Draw, v.Discard, v.Graveyard = []string{}, []string{}, []string{}
-	v.Blocked = pips(r.Weight())
+	v.Blocked = min(sim.PipsFor(r.Weight()), sim.MaxBlocked)
 	v.Exertion = v.Blocked
 }
 
@@ -288,10 +221,7 @@ func (v *View) showFight(f *sim.Fight) {
 	v.Rummaged, v.Aside, v.Pack = itemsOf(f.Found()), itemsOf(f.Aside), itemsOf(f.Bag[f.OnShow:])
 	slices.SortFunc(v.Pack, func(a, b Item) int { return cmp.Or(cmp.Compare(a.Name, b.Name), a.Uses-b.Uses) })
 	v.Draw, v.Discard, v.Graveyard = names(f.Draw), names(f.Discard), names(f.Graveyard)
-	for _, e := range f.Enemies {
-		if e.At.Ranked() {
-			v.Ranks, v.FrontRanks = sim.Ranks, sim.FrontRanks
-		}
+	for _, e := range fromTheFront(f) {
 		if e.At.Waiting() {
 			v.Waiting = append(v.Waiting, e.Name())
 			continue
@@ -308,6 +238,10 @@ func (v *View) showFight(f *sim.Fight) {
 	for slot, id := range f.Applied {
 		v.Applied[slot] = id.Kind().Name
 	}
+}
+
+func fromTheFront(f *sim.Fight) []sim.Enemy {
+	return slices.SortedFunc(slices.Values(f.Enemies), func(a, b sim.Enemy) int { return cmp.Compare(a.At, b.At) })
 }
 
 // list turns each thing into what's shown. It's never nil, so it's an empty list as
@@ -335,36 +269,33 @@ func warning(r *sim.Run) string {
 
 // ending says how the run went, or nothing if it isn't over.
 func ending(r *sim.Run) string {
+	d := r.Delve
 	switch {
 	case r.Outcome == sim.Ongoing:
 		return ""
-	case r.Delve != nil:
-		return delveEnding(r)
-	case r.Outcome == sim.Won && r.OneFight():
+	case r.Outcome == sim.Won && d == nil:
 		return fmt.Sprintf("You won with %d health left.", r.Health)
-	case r.Outcome == sim.Won && r.HasIdol():
-		return fmt.Sprintf("You got out with the golden idol, and %d health left. A great run!", r.Health)
+	case r.Outcome == sim.Won && d.Level < len(d.Plan().Levels):
+		return fmt.Sprintf("You beat the Keeper on level %d, long before you were ready. That's a miracle! You leave with %d health and %d gold.", d.Level, r.Health, d.Gold)
 	case r.Outcome == sim.Won:
-		return fmt.Sprintf("You got out alive with %d health left. Next time, get the idol out too.", r.Health)
-	case r.Dungeon != nil && r.Dungeon.Keeper != nil && r.Dungeon.Keeper.At == r.Dungeon.At:
-		return "The whole dungeon heard you, and the Keeper caught you."
-	case r.Dungeon == nil && r.Attention >= sim.HuntAt:
-		return "The whole dungeon heard you, and the Keeper came."
-	case r.Fight.Outcome == sim.Won:
+		return fmt.Sprintf("You beat the Keeper, with %d health left and %d gold.", r.Health, d.Gold)
+	case r.Fight.Outcome == sim.Won && r.MaxHealth() <= 0:
 		return "You won the fight, but died of exhaustion."
-	case r.Dungeon != nil:
-		return fmt.Sprintf("You died in the %s, on floor %d.", strings.ToLower(r.Dungeon.Floor().Name), r.Dungeon.Depth+1)
+	case d == nil:
+		return "You lost the fight."
+	case d.Door:
+		return fmt.Sprintf("The Keeper beat you, on level %d.", d.Level)
 	}
-	return fmt.Sprintf("You died in fight %d of %d.", r.Number, r.Fights())
+	return fmt.Sprintf("You died on level %d, in round %d.", d.Level, d.Round)
 }
 
 // cardOf describes a card, and works out what you could do with it right now.
 func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 	card := held.Kind()
 	c := Card{
-		ID: held.ID, Name: card.Name, Text: card.Text, Cost: card.Cost, Class: classOf(card), NextBar: f.NextBarAfter(held, sim.Square{}),
+		ID: held.ID, Name: card.Name, Text: card.Text, Cost: card.Cost, Class: classOf(card), NextBar: f.NextBarAfter(held, 0),
 		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
-		Overexerts: card.Play != nil && f.WouldOverexert(held, sim.Square{}),
+		Overexerts: card.Play != nil && f.WouldOverexert(held, 0),
 		Bonus:      f.AttackBonus(held),
 		Targets:    []Target{}, Slots: []sim.Slot{}, Ways: []Way{},
 	}
@@ -378,7 +309,7 @@ func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 		}
 		c.Playable = slices.ContainsFunc(c.Ways, func(w Way) bool { return w.Works })
 	case card.Targeted:
-		for _, e := range f.Enemies {
+		for _, e := range fromTheFront(f) {
 			use.Target = e.At
 			if f.Check(use) == nil {
 				loses := f.Forecast(held, e.At)[e.At]

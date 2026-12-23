@@ -1,4 +1,0 @@
-{"note": "Each level of attention brings someone to your next fight, whichever that is."}
-{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "attention": 22, "dungeon": {"floors": [{"map": ["######", "#=<A##", "######"], "legend": {"A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1, "health": 6}], "asleep": true}}}]}}}
-{"expect": {"run": {"ambush": 0}}}
-{"bash": "w", "expect": {"enemies": [{"at": "a1", "id": "skeleton"}, {"at": "a3", "id": "cutthroat"}], "run": {"attention": 30, "ambush": 0}}}

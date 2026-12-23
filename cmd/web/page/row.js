@@ -1,20 +1,9 @@
-// A dungeon made of cards. Like the rest of the page, this only draws what the
+// The row, when you aren't fighting. Like the rest of the page, this only draws what the
 // server says, and sends back what you chose. You plan with cards. Once you set off,
 // they turn into a corridor of rooms, and you watch yourself walk through it.
+import { el, button } from './el.js'
 import { sprite } from './sprites.js'
 import { room, litSides } from './room.js'
-
-const el = (tag, cls, ...children) => {
-  const e = document.createElement(tag)
-  if (cls) e.className = cls
-  e.append(...children)
-  return e
-}
-const press = (cls, onclick, ...children) => {
-  const b = el('button', cls, ...children)
-  b.onclick = onclick
-  return b
-}
 
 const LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>'
 
@@ -113,7 +102,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
   // Anything can be dragged, or picked up with a click and put down with another.
   const face = (c, cls = '') => {
     const kind = [c.nasty && "the Keeper's", c.fixed && 'fixed', c.kind].filter(Boolean).join(' ')
-    const b = press(`delve ${c.kind} ${cls}${c.fixed ? ' fixed' : ''}${c.given ? ' given' : ''}${picked === c.num ? ' picked' : ''}`, () => pick(c),
+    const b = button(`delve ${c.kind} ${cls}${c.fixed ? ' fixed' : ''}${c.given ? ' given' : ''}${picked === c.num ? ' picked' : ''}`, () => pick(c),
       el('strong', '', c.name), el('span', 'kind', `${kind}, level ${c.level}`),
       el('span', '', c.given ? `Face down for the Keeper. -${c.relief} threat, and he hits harder` : c.text),
       el('span', 'foot', c.grows && row.hand.includes(c) && c.level < 3 ? `Grows each ${c.grows} you hold it` : ''))
@@ -142,14 +131,14 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
     const inside = []
     if (c) {
       inside.push(face(c), ...[...c.tools, ...c.pile].map(t => {
-        const chip = press('chip', () => act({ back: ref(t) }), t.kind === 'tool' ? t.name : `with ${t.name}`, t.level > 1 ? ` ${t.level}` : '')
+        const chip = button('chip', () => act({ back: ref(t) }), t.kind === 'tool' ? t.name : `with ${t.name}`, t.level > 1 ? ` ${t.level}` : '')
         chip.disabled = !t.canBack
         chip.title = t.canBack ? `Take it back. ${t.text}` : t.text
         return chip
       }))
       if (fits) inside[0].onclick = () => put(picked, n)
     } else {
-      inside.push(press(`none ${p.kind}`, () => fits && put(picked, n), p.ground ? el('b', '', p.ground) : String(n), p.text ? el('span', '', p.text) : ''))
+      inside.push(button(`none ${p.kind}`, () => fits && put(picked, n), p.ground ? el('b', '', p.ground) : String(n), p.text ? el('span', '', p.text) : ''))
       inside[0].disabled = !fits
     }
     inside[0].setAttribute('aria-label', `Place ${n}: ${c?.name ?? (p.ground || 'empty')}`)
@@ -185,21 +174,21 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
 
   const todo = []
   if (held) {
-    if (held.canBuckle) todo.push(press('', () => act({ buckle: ref(held) }), `Put the ${held.name} on your belt`))
-    if (held.canGive) todo.push(press('', () => act({ give_up: ref(held) }), held.given ? 'Turn it face up' : `Sacrifice it: -${held.relief} threat`))
-    if (held.canBack) todo.push(press('', () => act({ back: ref(held) }), 'Back to your hand'))
+    if (held.canBuckle) todo.push(button('', () => act({ buckle: ref(held) }), `Put the ${held.name} on your belt`))
+    if (held.canGive) todo.push(button('', () => act({ give_up: ref(held) }), held.given ? 'Turn it face up' : `Sacrifice it: -${held.relief} threat`))
+    if (held.canBack) todo.push(button('', () => act({ back: ref(held) }), 'Back to your hand'))
   }
   todo.push(...choices)
 
   const top = [
-    `Round ${row.round}`, row.hasKey ? "You have this level's key" : `Key fragments ${row.pieces} of 3`, `${row.gold} gold`, `${row.deck} in the deck`,
+    `${row.name}, level ${row.level} of ${row.levels}`, `Round ${row.round}`, row.hasKey ? "You have this level's key" : `Key fragments ${row.pieces} of 3`, `${row.gold} gold`, `${row.deck} in the deck`,
     `Empty places: ${row.bane}% bane, ${row.boon}% boon`,
     row.fed ? `Sacrifices: the Keeper hits ${row.fed} harder` : '', row.collars ? `Collars: he takes ${row.collars} more` : '',
   ].filter(Boolean)
 
-  const belt = el('div', 'rowbelt', el('h2', '', "The row's belt. Use these on cards ahead of you, even while walking. Each works once"), ...row.belt.map(c => c
+  const belt = el('div', 'rowbelt', el('h2', '', "Belt, for the row. Use these on cards ahead of you, even while walking"), ...row.belt.map(c => c
     ? face(c, 'slotted ')
-    : drops(press('none slotted', () => held?.canBuckle && act({ buckle: ref(held) }), walking ? 'Empty' : 'Empty. Put a tool from your hand here'), held?.canBuckle, () => act({ buckle: ref(held) }))))
+    : drops(button('none slotted', () => held?.canBuckle && act({ buckle: ref(held) }), walking ? 'Empty' : 'Empty. Put a tool from your hand here'), held?.canBuckle, () => act({ buckle: ref(held) }))))
 
   const keep = into.scrollTop
   if (walking) into.replaceChildren(
@@ -210,7 +199,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
       b.onclick = () => act({ pick: ref(c) })
       b.lastChild.textContent = `+${c.price} threat`
       return b
-    }), press('none', () => act({ pick: 'none' }), 'Leave the deck as it is'))] : []),
+    }), button('none', () => act({ pick: 'none' }), 'Leave the deck as it is'))] : []),
     el('div', 'todo', ...todo, error ? el('span', 'bad', error) : ''),
     belt,
   )

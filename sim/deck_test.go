@@ -6,11 +6,8 @@ import (
 )
 
 func TestDeck(t *testing.T) {
-	weak := []Enemy{{ID: "skeleton", At: Square{Col: 0, Row: 1}, Health: 1}}
 	start := func(seed uint64) *Run {
-		r, _ := NewRun(seed, RunSetup{Fights: [][]Enemy{weak, weak}, Setup: Setup{Health: 1, Gear: Outfit(Weapons()[0], Offhands()[0]),
-			Pack: []CardID{Potion}, Lasting: []Lasting{{Aura: Exhausted, Stacks: 2}}}})
-		return r
+		return twoFights(seed, Setup{Health: 1, Gear: Outfit(Weapons()[0], Offhands()[0]), Pack: []CardID{Potion}, Lasting: []Lasting{{Aura: Exhausted, Stacks: 2}}})
 	}
 	count := func(r *Run, id CardID, from string) (got DeckEntry) {
 		for _, e := range r.Deck() {
@@ -53,9 +50,7 @@ func TestDeck(t *testing.T) {
 		t.Errorf("cleared one Worn Out, but the deck says %+v", got)
 	}
 
-	f.Enemies = nil
-	f.settle()
-	r.catchUp()
+	r.winFight()
 	if got := r.Deck(); !r.Between() || !slices.Equal(got, want) {
 		t.Errorf("after the fight, want everything back and nothing extra: %+v", got)
 	}

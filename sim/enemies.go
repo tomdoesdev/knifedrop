@@ -6,12 +6,9 @@ import (
 
 type EnemyID string
 
-// Cutthroat is who ambushes you, so the rules name it.
-const Cutthroat EnemyID = "cutthroat"
-
 type Enemy struct {
 	ID      EnemyID
-	At      Square
+	At      Rank
 	Health  int
 	step    int     // where it is in its plan
 	num     Subject // to tell it apart from others like it, once a fight starts
@@ -23,9 +20,9 @@ type Enemy struct {
 // Move is one step of an enemy's plan.
 type Move struct {
 	Damage   int
-	Front    bool   // can only be done from the front row
+	Front    bool   // can only be done from the front
 	Card     CardID // a negative card for your discard pile, if any damage gets through
-	Retreat  bool   // slips to the back row afterwards
+	Retreat  bool   // slips to the back afterwards
 	Prepares string // does no damage, but warns you about what's next
 
 	name    string // for enemies that choose
@@ -44,7 +41,7 @@ type enemyKind struct {
 	choose     func(*Fight, Enemy) int // picks a step from the plan, instead of repeating it
 }
 
-func NewEnemy(id EnemyID, at Square) Enemy {
+func NewEnemy(id EnemyID, at Rank) Enemy {
 	e := Enemy{ID: id, At: at}
 	e.Health = e.kind().health
 	return e
@@ -71,8 +68,8 @@ func (e Enemy) Name() string { return e.kind().name }
 
 func (e Enemy) MaxHealth() int { return e.kind().health }
 
-// Next is what the enemy will do when you end your turn. An enemy in the wrong
-// row for its move spends the turn getting into place, and does the move later.
+// Next is what the enemy will do when you end your turn. An enemy too
+// far back for its move spends the turn getting into place, and does the move later.
 func (e Enemy) Next() Move {
 	m := e.kind().plan[e.step]
 	if m.Front && !e.At.Front() || e.At.Waiting() {

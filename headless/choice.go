@@ -1,32 +1,47 @@
 package headless
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
+	"strings"
 
 	"knifedrop/sim"
 )
 
-const idolAfter = 2 // the fight you find the idol after, in a whole run
-
-// Choice is what you pick before a run.
+// Choice is what you pick before a run. Anything left out is the first of its kind.
 type Choice struct {
-	Fight      int              `json:"fight"` // 0 for the whole run, or one fight counting from 1. After the last is the practice one, then each dungeon, and then each delve
-	Adventurer sim.AdventurerID `json:"adventurer"`
-	Weapon     string           `json:"weapon"`
-	Offhand    string           `json:"offhand"`
-	Idol       bool             `json:"idol"` // carry the golden idol
+	Delve      string           `json:"delve,omitempty"` // which dungeon, by its ID
+	Adventurer sim.AdventurerID `json:"adventurer,omitempty"`
+	Weapon     string           `json:"weapon,omitempty"`
+	Offhand    string           `json:"offhand,omitempty"`
 }
 
-// PracticeFight is the choice after all the fights in a run.
-func PracticeFight() int { return len(sim.Encounters()) + 1 }
+// StartSetup is a real run, by name. The same one with the same seed is always the
+// same dungeon, until the content changes.
+type StartSetup struct {
+	Seed uint64 `json:"seed"`
+	Choice
+}
+
+// full fills in whatever was left out.
+func (c Choice) full() Choice {
+	return Choice{
+		Delve: cmp.Or(c.Delve, sim.Delves()[0].ID), Adventurer: cmp.Or(c.Adventurer, sim.Adventurers()[0].ID),
+		Weapon: cmp.Or(c.Weapon, sim.Weapons()[0].ID), Offhand: cmp.Or(c.Offhand, sim.Offhands()[0].ID),
+	}
+}
 
 // Setup writes a choice out in full, so old recordings survive changes to the
-// gear, fights, and dungeons they used.
+// gear they used.
 func (c Choice) Setup(seed uint64) (RunSetup, error) {
+	c = c.full()
+	if _, ok := sim.FindDelve(c.Delve); !ok {
+		return RunSetup{}, noDelve(c.Delve)
+	}
 	weapon, armed := sim.FindGear(c.Weapon)
 	offhand, held := sim.FindGear(c.Offhand)
-	if !armed || !held || weapon.Slot != sim.Weapon || offhand.Slot != sim.Offhand || !c.Adventurer.Known() || c.Fight < 0 || c.Fight > PracticeFight()+len(sim.Dungeons())+len(sim.Delves()) {
+	if !armed || !held || weapon.Slot != sim.Weapon || offhand.Slot != sim.Offhand || !c.Adventurer.Known() {
 		return RunSetup{}, fmt.Errorf("there's no such choice: %+v", c)
 	}
 	s := RunSetup{
@@ -36,56 +51,18 @@ func (c Choice) Setup(seed uint64) (RunSetup, error) {
 			Adventurer: c.Adventurer, Health: sim.StartingHealth, Pack: sim.StartingPack,
 			Belt: c.Adventurer.Kind().Belt, Baggage: slices.Clone(sim.StartingRations),
 		},
+		Delve: DelveSetup{ID: c.Delve},
 	}
 	for _, g := range sim.Outfit(weapon, offhand) {
 		s.Gear = append(s.Gear, GearSetup{g.ID, g.CardsFor(c.Adventurer.Kind().Class)})
 	}
-	if c.Idol {
-		s.Baggage = append(s.Baggage, sim.Idol)
-	}
-	if n := c.Fight - PracticeFight() - len(sim.Dungeons()); n > 0 {
-		s.Delve = &DelveSetup{ID: sim.Delves()[n-1].ID}
-		return s, nil
-	}
-	if n := c.Fight - PracticeFight(); n > 0 {
-		s.Dungeon = writeOut(sim.Dungeons()[n-1].Draw(seed), c.Adventurer.Kind().Class)
-		return s, nil
-	}
-	encounters := sim.Encounters()
-	switch {
-	case c.Fight == PracticeFight():
-		encounters = []sim.Encounter{sim.Practice()}
-	case c.Fight > 0:
-		encounters = encounters[c.Fight-1 : c.Fight]
-	default:
-		s.IdolAfter = idolAfter
-	}
-	for _, encounter := range encounters {
-		s.Fights = append(s.Fights, writeEnemies(encounter.Enemies))
-	}
 	return s, nil
 }
 
-func writeOut(k sim.DungeonKind, class sim.ClassID) *DungeonSetup {
-	s := &DungeonSetup{}
-	for _, f := range k.Floors {
-		floor := FloorSetup{Name: f.Name, Map: f.Map, Legend: map[string]ThingSetup{}}
-		for letter, thing := range f.Legend {
-			s := ThingSetup{Items: thing.Items, Enemies: writeEnemies(thing.Enemies), Asleep: thing.Asleep}
-			if g := thing.Gear; g != nil {
-				s.Gear = &GearSetup{g.ID, g.CardsFor(class)}
-			}
-			floor.Legend[letter] = s
-		}
-		s.Floors = append(s.Floors, floor)
+func noDelve(id string) error {
+	var ids []string
+	for _, d := range sim.Delves() {
+		ids = append(ids, d.ID)
 	}
-	return s
-}
-
-func writeEnemies(enemies []sim.Enemy) []EnemySetup {
-	var written []EnemySetup
-	for _, e := range enemies {
-		written = append(written, EnemySetup{ID: e.ID, At: e.At})
-	}
-	return written
+	return fmt.Errorf("there's no delve called %q, only %s", id, strings.Join(ids, ", "))
 }

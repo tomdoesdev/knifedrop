@@ -25,7 +25,6 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; pad
 #you { display: flex; align-items: center; gap: 8px; }
 #face { width: 24px; height: 24px; }
 #face, #fighter canvas { filter: saturate(calc(1 - var(--lost, 0))) brightness(calc(1 - var(--lost, 0) * .4)); }
-#where { color: var(--gold); }
 nav { margin-left: auto; display: flex; gap: 6px; }
 .meter { position: relative; width: 210px; height: 20px; border: 1px solid var(--line); background: var(--bg); }
 .meter i, .meter b { position: absolute; inset: 0 auto 0 0; transition: width .25s; }
@@ -36,10 +35,10 @@ nav { margin-left: auto; display: flex; gap: 6px; }
   content: ''; position: absolute; inset: 0 0 0 auto; width: calc(var(--lost, 0) * 100%); pointer-events: none;
   background: repeating-linear-gradient(135deg, #24494a 0 3px, #12302f 3px 6px);
 }
-#attention i { background: #7d7234; } #attention.high i { background: #a0561f; } #attention.hunted i { background: #a03a22; }
-#attention::after { /* a mark at every level */
+#threat i { background: #7d7234; } #threat.high i { background: #a0561f; } #threat.full i { background: #a03a22; }
+#threat::after { /* a mark at every level */
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--line) calc(25% - 1px) 25%);
+  background: repeating-linear-gradient(90deg, transparent 0 calc(20% - 1px), var(--line) calc(20% - 1px) 20%);
 }
 
 main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 310px; min-height: 0; }
@@ -48,15 +47,12 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 310px;
   content: ''; position: absolute; inset: 0; pointer-events: none; opacity: var(--lost, 0);
   background: radial-gradient(ellipse, transparent 35%, #000 100%); box-shadow: inset 0 0 90px 30px #000;
 }
-#map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #message { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 14px; pointer-events: none; z-index: 1; background: linear-gradient(transparent, #071314e6 60%); min-height: 34px; padding-top: 14px; }
-#tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); padding: 3px 8px; max-width: 280px; z-index: 2; }
 
 aside { grid-row: 1 / 3; grid-column: 2; background: var(--panel); border-left: 1px solid var(--line); padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
 aside > section { flex: none; }
 .list { display: grid; gap: 3px; }
-.list button, .list .thing { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 8px; width: 100%; text-align: left; padding: 3px 8px; }
-.list .thing { padding-left: 0; }
+.list button { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 8px; width: 100%; text-align: left; padding: 3px 8px; }
 .list canvas { width: 24px; height: 24px; }
 .list small { grid-column: 2 / -1; font-size: 11px; line-height: 1.3; color: var(--dim); }
 .list button > :first-child:not(canvas) { grid-column: 1 / 3; }
@@ -67,41 +63,32 @@ aside > section { flex: none; }
 #log { flex: 1 1 150px; min-height: 150px; overflow-y: auto; border-top: 1px solid var(--line); padding-top: 8px; color: var(--dim); }
 #log p { margin: 0 0 2px; } #log p.new { color: var(--bright); } #log p.round { margin-top: 6px; color: var(--gold); opacity: .7; }
 
-/* Fighting */
-#battle { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 6px; padding: 14px 14px 34px;
-  background: radial-gradient(ellipse at 50% 70%, #e0c84f14, #071314e0 75%), var(--floor) 0 0 / 48px, #11292a; image-rendering: pixelated; }
-#grid { display: grid; grid-template: repeat(3, minmax(0, 1fr)) / 4em repeat(3, minmax(0, 210px)); gap: 6px; width: 100%; justify-content: center; }
-#grid .row { color: var(--dim); align-self: center; text-align: right; padding-right: 6px; font-size: 11px; }
-.square { position: relative; min-height: 0; border: 1px solid #1c3d3c; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px 4px; text-align: center; background: none; line-height: 1.25; }
-button.square:disabled { opacity: 1; }
-.square canvas { height: min(72px, 8.5vh); width: auto; aspect-ratio: 1; filter: drop-shadow(0 3px 0 #0008); }
-.square .life { width: 84px; height: 5px; background: #3a1c14; } .square .life i { display: block; height: 100%; background: var(--green); }
-.square .plan { color: var(--red); }
-.square .forecast { position: absolute; top: 2px; right: 6px; color: var(--gold); }
-.square.target { border-color: var(--gold); background: #e0c84f12; cursor: pointer; }
-.square.target.costly { border-color: var(--red); background: #ee6a4512; }
-.square.aimed { box-shadow: 0 0 0 2px currentColor; }
-#fighter { position: relative; display: flex; align-items: center; gap: 14px; }
-#fighter canvas { width: 60px; height: 60px; }
-#fighter .skull { position: absolute; left: 16px; top: -30px; width: 28px; height: 28px; animation: warn 1.1s ease-in-out infinite; filter: drop-shadow(0 0 3px #ee6a45); }
-@keyframes warn { 50% { translate: 0 -3px; opacity: .65; } }
-/* A fight seen from the side, in single file */
-#journey { display: none; } .side #journey { display: block; grid-area: 1 / 1 / 2 / 3; align-self: start; opacity: .9; } #journey .spot.here canvas { outline: 2px solid var(--red); outline-offset: -2px; }
-#battle.side { grid-template: auto minmax(0, 1fr) / 128px minmax(0, 1fr); align-items: end; gap: 0; padding: 0 0 34px; justify-items: stretch; background: linear-gradient(#07131400 60%, #071314a0), var(--scene) 50% 100% / cover #0c1a1c; }
+/* Fighting, seen from the side */
+#battle { position: absolute; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) / 128px minmax(0, 1fr); align-items: end; padding-bottom: 34px; image-rendering: pixelated;
+  background: linear-gradient(#07131400 60%, #071314a0), var(--scene) 50% 100% / cover #0c1a1c; }
 #battle.meet { animation: meet .45s ease-out; }
 @keyframes meet { from { scale: 1.12; opacity: 0; } }
-.side #fighter { grid-area: 2 / 1; flex-direction: column; gap: 4px; justify-content: end; text-align: center; font-size: 12px; padding: 0 4px 47px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
-.side #fighter canvas { order: 1; width: 84px; height: 84px; }
-.side #fighter .skull { position: static; width: 36px; height: 36px; margin-top: 2px; translate: 0; } .side #fighter .hit { left: 50%; } .side #fighter.strike canvas { translate: 18px 0; } .side #fighter canvas { transition: translate .12s; }
-.side #grid { grid-area: 2 / 2; padding-right: 8px; grid-template: minmax(0, 1fr) / repeat(6, minmax(0, 1fr)); gap: 3px; height: min(100%, 300px); position: relative; justify-content: stretch; }
-.rank { justify-content: end; border-color: transparent; padding: 2px 2px 6px; font-size: 12px; text-shadow: 0 0 3px #000, 0 0 3px #000; overflow-wrap: break-word; min-width: 0; }
-.rank canvas { order: 1; height: 84px; max-width: 100%; object-fit: contain; } .rank.big canvas { height: 132px; margin: 0 -20px; max-width: none; }
-.rank .life { order: 2; } .rank > span:not(.forecast, .hit) { order: 4; } .rank > .plan { order: 0 !important; margin-bottom: 4px; }
-.rank .life + span { min-height: 34px; } .rank > .aura { min-height: 0; order: 0 !important; }
+#journey { grid-area: 1 / 1 / 2 / 3; align-self: start; opacity: .9; } #journey .here canvas { outline: 2px solid var(--red); outline-offset: -2px; }
+#fighter { grid-area: 2 / 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: end; gap: 4px; padding: 0 4px 47px; text-align: center; font-size: 12px; }
+#fighter, .rank { text-shadow: 0 0 3px #000, 0 0 3px #000; }
+#fighter canvas { order: 1; width: 84px; height: 84px; transition: translate .12s; } #fighter.strike canvas { translate: 18px 0; }
+#fighter .skull { width: 36px; height: 36px; margin-top: 2px; animation: warn 1.1s ease-in-out infinite; filter: drop-shadow(0 0 3px #ee6a45); }
+@keyframes warn { 50% { translate: 0 -3px; opacity: .65; } }
+#ranks { grid-area: 2 / 2; position: relative; display: grid; grid-template: minmax(0, 1fr) / repeat(6, minmax(0, 1fr)); gap: 3px; height: min(100%, 300px); padding-right: 8px; }
+.rank { position: relative; min-width: 0; min-height: 0; border: 1px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: end; gap: 1px; padding: 2px 2px 6px; text-align: center; font-size: 12px; line-height: 1.25; overflow-wrap: break-word; background: none; }
 .rank.front { background: linear-gradient(transparent 55%, #ee6a4526); }
+/* what they'll do goes above them, and their name below */
+.rank .plan, .rank .aura { order: 0; } .rank canvas { order: 1; } .rank .life { order: 2; } .rank .who { order: 3; min-height: 34px; }
+.rank canvas { height: 84px; max-width: 100%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 3px 0 #0008); } .rank.big canvas { height: 132px; margin: 0 -20px; max-width: none; }
+.rank .life { width: 84px; max-width: 100%; height: 5px; background: #3a1c14; } .rank .life i { display: block; height: 100%; background: var(--green); }
+.rank .plan { color: var(--red); margin-bottom: 4px; }
+.rank .forecast { position: absolute; top: 2px; right: 6px; color: var(--gold); }
+.rank.target { border-color: var(--gold); background: #e0c84f12; cursor: pointer; }
+.rank.target.costly { border-color: var(--red); background: #ee6a4512; }
+.rank.aimed { box-shadow: 0 0 0 2px currentColor; }
 .waiting { position: absolute; right: 8px; top: 8px; font-size: 12px; }
 .hit { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); font-size: 22px; font-weight: bold; color: var(--red); text-shadow: 0 0 4px #000, 0 0 4px #000; pointer-events: none; opacity: 0; animation: rise .9s ease-out; z-index: 1; white-space: nowrap; }
-#fighter .hit { left: 30px; top: 0; }
+#fighter .hit { top: 0; }
 .hit.good { color: var(--green); }
 @keyframes rise { 0% { opacity: 0; margin-top: 12px; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; margin-top: -34px; } }
 .shake { animation: shake .25s; }
@@ -134,13 +121,10 @@ button.square:disabled { opacity: 1; }
 .card.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
 .card.giving { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
 
-/* Between the fights of a run that isn't in a dungeon */
-#camp { position: absolute; inset: 0; display: grid; gap: 8px; align-content: center; justify-content: center; background: var(--bg); }
-#camp .list { width: 480px; } #camp button { padding: 8px 12px; }
-
-/* A dungeon made of cards */
+/* The row */
 #row { position: absolute; inset: 0; overflow-y: auto; padding: 12px 14px 48px; background: var(--bg); display: flex; flex-direction: column; gap: 10px; }
 #row > * { flex: none; } #row h1, #row h2, #row p { margin: 0; }
+.rowtop > :first-child { color: var(--gold); }
 .rowtop { display: flex; flex-wrap: wrap; gap: 2px 18px; color: var(--dim); }
 .corridor { overflow: hidden; border: 1px solid var(--line); background: #050b0c; }
 .strip { --zoom: 1; --time: 0ms; position: relative; display: grid; grid-template-columns: .5fr repeat(7, minmax(0, 1fr)) .5fr; width: calc(var(--zoom) * 100%);
@@ -167,7 +151,7 @@ button.square:disabled { opacity: 1; }
 .place { position: relative; display: flex; flex-direction: column; gap: 2px; min-height: 172px; }
 .place > :first-child { flex: 1; width: 100%; } .place .delve { padding: 6px; } .place .delve strong { font-size: 12px; }
 .place.fits > :first-child { border-color: var(--gold); border-style: dashed; cursor: pointer; opacity: 1; }
-.link { position: absolute; left: -5px; top: 20px; translate: -50% -50%; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #11292a; z-index: 1; pointer-events: none; }
+.link { position: absolute; left: -5px; top: 0; translate: -50% -50%; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #11292a; z-index: 1; pointer-events: none; }
 .link.fight { background: #a03a22; color: var(--bright); } .link svg { width: 15px; height: 15px; }
 .delve { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 7px 8px; border-top: 4px solid var(--kind, var(--line)); font-size: 12px; line-height: 1.3; overflow-wrap: break-word; }
 .delve strong { color: var(--bright); font-size: 13px; font-weight: normal; } .delve .kind { color: var(--kind); font-size: 11px; }
@@ -183,7 +167,6 @@ button.square:disabled { opacity: 1; }
 .todo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .todo small { display: block; color: var(--dim); font-size: 11px; }
 .rowhand, .offers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; min-height: 60px; }
 .rowbelt { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; } .rowbelt h2 { grid-column: 1 / -1; } .slotted { min-height: 58px; }
-#attention.threat::after { background: repeating-linear-gradient(90deg, transparent 0 calc(20% - 1px), var(--line) calc(20% - 1px) 20%); }
 
 dialog { background: var(--panel); color: var(--text); border: 1px solid var(--gold); padding: 20px 24px; max-width: 900px; }
 dialog::backdrop { background: #071314b0; }
@@ -195,18 +178,16 @@ dialog::backdrop { background: #071314b0; }
 .cards .card.negative { border-color: #7a3b2b; } .cards .card.item { border-color: #35626b; } .cards .card.gone { opacity: .45; }
 .cards .card.picked { border-color: var(--gold); }
 .cards .count { font-size: 14px; color: var(--bright); }
+#start { width: 460px; } #about { min-height: 38px; margin-left: 7em; }
 dialog h1:focus { outline: none; }
-dialog label { display: grid; grid-template-columns: 6em 1fr; align-items: center; margin-bottom: 8px; }
-dialog label.check { display: block; }
+dialog label { display: grid; grid-template-columns: 7em 1fr; align-items: center; margin-bottom: 8px; }
 dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 14px 0 0; padding: 0; }
 dialog p { margin: 0 0 8px; } dialog b { color: var(--bright); font-weight: normal; }
 .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
-td { padding: 2px 12px 2px 0; vertical-align: top; } td kbd:first-child { margin-left: 0; }
+td { padding: 2px 12px 2px 0; vertical-align: top; } td:first-child { white-space: nowrap; } .columns p + h2 { margin-top: 14px; } td kbd:first-child { margin-left: 0; }
 @media (max-width: 860px) {
   html, body { height: auto; }
   #row .places { overflow-x: auto; grid-template-columns: repeat(7, 110px); }
   main { grid-template: 60vh auto auto / minmax(0, 1fr); } aside { grid-row: auto; grid-column: 1; border-left: 0; } .columns { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .hit, .shake, .changes, .setout .spot, #battle.meet { animation-duration: .01s; } .card, .meter i, .meter b { transition: none; } #fighter .skull { animation: none; } }
-
-/* you could take it, but not use it this turn */

@@ -1,5 +1,5 @@
 {"note": "If the Cutthroat gets any damage through, you bleed for 2 as each of your next two turns starts."}
-{"setup": {"seed": 1, "hand": [], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "cutthroat", "at": "a1"}]}}
-{"expect": {"enemies": [{"at": "a1", "damage": 7, "plan": "hits for 7 + Bleeding, then slips back"}]}}
+{"setup": {"seed": 1, "hand": [], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "cutthroat", "at": "r1"}]}}
+{"expect": {"enemies": [{"at": "r1", "damage": 7, "plan": "hits for 7 + Bleeding, then slips back"}]}}
 {"end": true, "expect": {"health": 41, "auras": {"bleeding": 1}}}
 {"end": true, "expect": {"health": 39, "auras": {}}}

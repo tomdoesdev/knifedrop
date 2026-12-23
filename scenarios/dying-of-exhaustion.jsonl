@@ -1,3 +1,4 @@
-{"note": "The fifth Exhaustion leaves you no health at all, so you die, even if you won the fight."}
-{"run": {"seed": 1, "auras": {"exhausted": 4}, "baggage": ["idol", "idol", "idol", "idol"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]], "added": ["strain", "strain", "strain", "strain"]}, "expect": {"health": 10}}
-{"play": "slash", "expect": {"outcome": "won", "run": {"outcome": "lost", "strains": 0, "max_health": 0, "health": 0, "auras": {"exhausted": 5}}}}
+{"note":"The fifth Exhaustion leaves you no health at all, so you die, even if you won the fight."}
+{"run":{"seed":1,"auras":{"exhausted":4},"added":["strain","strain","strain","strain","strain"],"deck":["slash"],"belt":["bomb"],"delve":{"id":"crown","row":["rats","","rats"]}}}
+{"walk":true,"expect":{"health":10}}
+{"belt":"bomb","at":"r1","expect":{"outcome":"won","run":{"outcome":"lost","strains":0,"max_health":0,"health":0,"auras":{"exhausted":5},"ending":"died of exhaustion"}}}

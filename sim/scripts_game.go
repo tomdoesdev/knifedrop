@@ -57,10 +57,10 @@ var mathFunctions = map[string]lua.LGFunction{
 // actions is everything a script can do. Each one uses the same helper as a
 // card without a script.
 var actions = map[string]lua.LGFunction{
-	"damage":     onTarget(func(L *lua.LState, f *Fight, t Square) { f.damage(t, amount(L, 3)) }),
-	"damage_row": onTarget(func(L *lua.LState, f *Fight, t Square) { f.damageRow(t, amount(L, 3)) }),
-	"push":       onTarget(func(_ *lua.LState, f *Fight, t Square) { f.push(t) }),
-	"drag":       onTarget(func(_ *lua.LState, f *Fight, t Square) { f.drag(t) }),
+	"damage": onTarget(func(L *lua.LState, f *Fight, t Rank) { f.damage(t, amount(L, 3)) }),
+	"sweep":  onTarget(func(L *lua.LState, f *Fight, t Rank) { f.sweep(t, amount(L, 3)) }),
+	"push":   onTarget(func(_ *lua.LState, f *Fight, t Rank) { f.push(t) }),
+	"drag":   onTarget(func(_ *lua.LState, f *Fight, t Rank) { f.drag(t) }),
 
 	"mend": onSomeone(func(L *lua.LState, f *Fight, who Subject) { f.mend(who, amount(L, 3)) }),
 	"hurt": onSomeone(hurt),
@@ -144,9 +144,9 @@ func summon(L *lua.LState) int {
 
 // The rest read what a script passed in.
 
-func onTarget(do func(*lua.LState, *Fight, Square)) lua.LGFunction {
+func onTarget(do func(*lua.LState, *Fight, Rank)) lua.LGFunction {
 	return func(L *lua.LState) int {
-		t, ok := L.CheckUserData(2).Value.(Square)
+		t, ok := L.CheckUserData(2).Value.(Rank)
 		if !ok {
 			L.ArgError(2, "this needs a target")
 		}
@@ -187,7 +187,7 @@ func subject(L *lua.LState, arg int) (Subject, bool) {
 		return v, true
 	case Enemy:
 		return v.num, true
-	case Square:
+	case Rank:
 		if i := self(L).enemyAt(v); i >= 0 {
 			return self(L).Enemies[i].num, true
 		}

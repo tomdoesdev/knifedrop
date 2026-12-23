@@ -1,5 +1,5 @@
 {"note":"Full threat brings the Keeper at once. What you were holding is all you have to prepare with, and treasure in the row is lost."}
-{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"attention":90,"delve":{"id":"crown","row":["trinket","door:3"],"hand":["rats","sword"]}}}
+{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"threat":90,"delve":{"id":"crown","row":["trinket","door:3"],"hand":["rats","sword"]}}}
 {"expect":{"run":{"delve":{"ahead":{"threat":10}}}}}
 {"walk":true}
 {"walk":true,"expect":{"said":["The Keeper is here","leave behind: 1"],"run":{"delve":{"keeper":true,"phase":"place","gold":0,"row":["","","","bone_king:3!","","",""],"hand":["rats","sword"]}}}}

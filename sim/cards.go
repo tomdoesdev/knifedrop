@@ -1,7 +1,5 @@
 package sim
 
-import "cmp"
-
 // CardID names a kind of card, such as "slash".
 type CardID string
 
@@ -24,9 +22,8 @@ func (c Card) String() string { return string(c.ID) }
 
 // The rules name these themselves. Everything else is only in sim/content/.
 const (
-	Potion CardID = "potion" // the reward for beating an ambush
+	Potion CardID = "potion"
 	Ration CardID = "ration"
-	Idol   CardID = "idol"
 	Strain CardID = "strain" // what overexerting puts in your deck
 
 	WellRested CardID = "well_rested" // what eating while you rest puts in it
@@ -35,18 +32,17 @@ const (
 // CardKind is what every card with the same ID has in common. It can be a gear
 // card, an item, or a negative card.
 type CardKind struct {
-	Name      string
-	Text      string
-	ranksText string                        // the same, in single file, if that's different
-	Cost      int                           // exertion
-	Pay       int                           // health, once, even if it happens twice
-	Reach     bool                          // ignores enemies in the way
-	Targeted  bool                          // needs an enemy to aim at
-	Play      func(f *Fight, target Square) // nil if it can't be played
+	Name     string
+	Text     string
+	Cost     int                         // exertion
+	Pay      int                         // health, once, even if it happens twice
+	Reach    bool                        // ignores enemies in the way
+	Targeted bool                        // needs an enemy to aim at
+	Play     func(f *Fight, target Rank) // nil if it can't be played
 
 	Slot   Slot // where it usually goes, for a card that isn't on any gear yet
 	Blocks bool // whether it gives block, so a bandage can help it
-	Loud   bool // adds 1 attention when played
+	Loud   bool // adds 1 threat when played
 	Lasts  bool // stays in your deck from fight to fight, until you use it up or clear it
 	Choose Choices
 
@@ -68,8 +64,7 @@ type CardKind struct {
 	GearBonus int          // extra damage for that gear's attacks
 	onBlock   func(*Fight) // happens whenever that gear's cards block
 
-	Rested       int    // how many Well Rested cards you get for eating it
-	whileCarried AuraID // you have this for as long as you carry it
+	Rested int // how many Well Rested cards you get for eating it
 }
 
 // Choices are what a card can do, if you choose one of several.
@@ -115,9 +110,6 @@ func (c CardKind) ClearedByDiscarding() bool { return c.clearCards+c.clearAttack
 func (c CardKind) Negative() bool { return c.clearCards+c.clearAttacks+c.clearHeld > 0 }
 
 // attack says whether this is a gear card you aim at an enemy.
-// TextInRanks is what it does in a fight in single file.
-func (c CardKind) TextInRanks() string { return cmp.Or(c.ranksText, c.Text) }
-
 func (c CardKind) attack() bool { return c.Targeted && !c.Item() }
 
 // Kind looks up a card's definition.

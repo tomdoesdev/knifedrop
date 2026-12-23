@@ -6,7 +6,7 @@ import (
 	"knifedrop/sim"
 )
 
-// Row is a dungeon made of cards, as you know it. You're never told what's in the
+// Row is the row of cards, and everything around it, as you know it. You're never told what's in the
 // deck, or what's in the treasure.
 type Row struct {
 	ID       string     `json:"id"`
@@ -34,7 +34,6 @@ type Row struct {
 	Fed      int        `json:"fed"`
 	Collars  int        `json:"collars"`
 	Ahead    Ahead      `json:"ahead"`
-	CanWalk  bool       `json:"canWalk"`
 	Choosing bool       `json:"choosing"`
 }
 
@@ -104,7 +103,7 @@ func rowOf(r *sim.Run) *Row {
 		Hand: list(d.Hand, card), Offer: list(d.Offer, card), Belt: list(d.Belt, func(c *sim.DelveCard) *RowCard { return maybe(r, c) }),
 		Deck: len(d.Deck), Keeper: d.Door, Pieces: d.Fragments, HasKey: d.HasKey, Gold: d.Gold, Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel,
 		Holding: d.Holding(), Bane: bane, Boon: boon, Fed: d.Fed, Collars: d.Collars,
-		CanWalk: r.Check(sim.Command{Kind: sim.WalkOn}) == nil, Choosing: d.Phase == sim.Choosing,
+		Choosing: d.Phase == sim.Choosing,
 		Ahead: Ahead{Health: a.Health, Threat: a.Threat, Strain: a.Strain, Gold: a.Gold, Items: a.Items, Keeper: a.Keeper, Dies: a.Dies,
 			Fights: list(a.Clashes, func(c sim.Clash) Clash { return Clash{c.From + 1, c.Last + 1, c.Names(), append([]string{}, c.Why...)} })},
 	}
@@ -153,23 +152,14 @@ func delveChoice(r *sim.Run, c sim.Command) (name, note string) {
 	d := r.Delve
 	switch {
 	case c.Kind == sim.GoDown:
-		return fmt.Sprintf("Go down to level %d", d.Level+1), "The cards in your hand come too"
+		name, note = fmt.Sprintf("Go down to level %d", d.Level+1), "The cards in your hand come too"
 	case d.Phase == sim.Placing:
-		return "Walk the row", "You can't change it after this, apart from using your belt"
+		name, note = "Walk the row", "You can't change it after this, apart from using your belt"
+	default:
+		name, note = "Walk on", "To the next card in the row"
 	}
-	return "Walk on", "To the next card in the row"
-}
-
-// delveEnding is how a run through the row went, once it's over.
-func delveEnding(r *sim.Run) string {
-	d := r.Delve
-	switch {
-	case r.Outcome == sim.Won && d.Level < len(d.Plan().Levels):
-		return fmt.Sprintf("You beat the Keeper on level %d, long before you were ready. That's a miracle! You leave with %d health and %d gold.", d.Level, r.Health, d.Gold)
-	case r.Outcome == sim.Won:
-		return fmt.Sprintf("You beat the Keeper, with %d health left and %d gold.", r.Health, d.Gold)
-	case d.Door:
-		return fmt.Sprintf("The Keeper beat you, on level %d.", d.Level)
+	if len(r.Offer) > 0 && c.Kind == sim.WalkOn {
+		note += ". Once you're in another fight, it's too late to learn anything from the last one"
 	}
-	return fmt.Sprintf("You died on level %d, in round %d.", d.Level, d.Round)
+	return name, note
 }

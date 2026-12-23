@@ -1,4 +1,0 @@
-{"note": "Some things work for as long as you carry them. The rest of the game only looks for the aura, never the gem."}
-{"setup": {"seed": 1, "hand": ["brace"], "baggage": ["seers_gem"], "enemies": [{"id": "ogre", "at": "a1", "step": 1}], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"]}}
-{"end": true, "expect": {"auras": {"true_sight": 1}}}
-{"drop": "seers_gem", "expect": {"auras": {}, "baggage": []}}

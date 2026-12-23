@@ -23,7 +23,7 @@ type Gear struct {
 	Cards []Card `json:"cards"`
 }
 
-// GearKind is what gear is like when you find it.
+// GearKind is what every piece of gear with the same ID starts as.
 type GearKind struct {
 	ID    string
 	Name  string
@@ -34,8 +34,6 @@ type GearKind struct {
 	Type      string // such as sword
 	Signature CardID // what makes it what it is, so it can't be replaced
 	MakesWay  CardID // for a card from your class
-
-	Found bool // only in a dungeon, so nobody starts with it
 }
 
 func (g Gear) Name() string {
@@ -45,10 +43,10 @@ func (g Gear) Name() string {
 
 const StartingHealth = 50
 
-// gearFor is all the gear for a slot that you could start with. The first is what
-// you do start with, unless you choose.
+// gearFor is all the gear for a slot. The first is what you start with, unless you
+// choose.
 func gearFor(s Slot) []GearKind {
-	return slices.DeleteFunc(slices.Clone(loaded.gear), func(g GearKind) bool { return g.Slot != s || g.Found })
+	return slices.DeleteFunc(slices.Clone(loaded.gear), func(g GearKind) bool { return g.Slot != s })
 }
 
 func Weapons() []GearKind { return gearFor(Weapon) }

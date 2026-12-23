@@ -1,5 +1,5 @@
 {"note": "A Skeleton can only attack from the front. Push it back, and it spends its turn returning. The attack still comes later."}
-{"setup": {"seed": 1, "hand": ["barge"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}, "expect": {"enemies": [{"at": "a1", "damage": 8}]}}
-{"play": "barge", "at": "a1", "expect": {"exertion": 2, "enemies": [{"at": "a2", "health": 14, "damage": 0, "plan": "moves to the front"}]}}
-{"end": true, "expect": {"health": 50, "enemies": [{"at": "a1", "damage": 8, "plan": "hits for 8"}]}}
+{"setup": {"seed": 1, "hand": ["barge"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}, "expect": {"enemies": [{"at": "r1", "damage": 8}]}}
+{"play": "barge", "at": "r1", "expect": {"exertion": 2, "enemies": [{"at": "r3", "health": 14, "damage": 0, "plan": "moves to the front"}]}}
+{"end": true, "expect": {"health": 50, "enemies": [{"at": "r1", "damage": 8, "plan": "hits for 8"}]}}
 {"end": true, "expect": {"health": 42}}

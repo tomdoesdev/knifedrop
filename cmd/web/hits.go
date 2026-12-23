@@ -8,7 +8,7 @@ import (
 
 // hitView is something to show happening to someone, over their head.
 type hitView struct {
-	At   string `json:"at"` // a square, or "you"
+	At   string `json:"at"` // a rank, or "you"
 	Text string `json:"text"`
 	Good bool   `json:"good"`
 }

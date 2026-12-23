@@ -1,6 +1,6 @@
 {"note": "Go a very long way over with a heavy load, and your next real turn starts with the bar already full. A card that costs nothing still doesn't overexert you, so it only happens once."}
-{"setup": {"seed": 1, "adventurer": "marta", "exertion": 9, "health": 40, "baggage": ["idol", "idol", "idol"], "hand": ["smash"], "draw": ["well_rested", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}, {"id": "ogre", "at": "a2"}, {"id": "ogre", "at": "a3"}]}}
-{"play": "smash", "at": "a3", "expect": {"round": 2, "winded": true, "exertion": 12}}
-{"end": true, "expect": {"round": 3, "exertion": 11, "strains": 1, "health": 22}}
+{"setup": {"seed": 1, "adventurer": "marta", "exertion": 9, "health": 40, "baggage": ["ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration"], "hand": ["smash"], "draw": ["well_rested", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}, {"id": "ogre", "at": "r3"}, {"id": "ogre", "at": "r4"}]}}
+{"play": "smash", "at": "r4", "expect": {"round": 2, "winded": true, "exertion": 11}}
+{"end": true, "expect": {"round": 3, "exertion": 10, "strains": 1, "health": 22}}
 {"play": "well_rested", "choose": "heal", "expect": {"round": 3, "health": 30, "strains": 1}}
 {"play": "brace", "expect": {"round": 4, "winded": true, "strains": 2}}

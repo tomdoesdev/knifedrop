@@ -7,28 +7,12 @@ import (
 	"testing"
 )
 
-// weakRun can be won by playing at random, so every part of a run gets reached.
-func weakRun(n int) RunSetup {
-	who := Adventurers()[n%len(Adventurers())]
-	s := RunSetup{
-		Adventurer: who.ID, Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Pack: StartingPack,
-		Belt: who.Belt, Baggage: append(slices.Clone(StartingRations), "luxurious_ration"), IdolAfter: 2, Health: StartingHealth, Attention: n % 60, Added: slices.Repeat([]CardID{Strain}, n%ExhaustedAt),
-	}
-	for _, e := range Encounters() {
-		enemies := slices.Clone(e.Enemies)
-		for i := range enemies {
-			enemies[i].Health = 1 + n%5
-		}
-		s.Fights = append(s.Fights, enemies)
-	}
-	return s
-}
-
 func TestRandomRuns(t *testing.T) {
 	outcomes, saw := map[Outcome]int{}, map[EventKind]int{}
-	for seed := range uint64(500) {
+	for seed := range uint64(200) {
 		choose := rand.New(rand.NewPCG(seed, 1))
-		setup := weakRun(int(seed))
+		n := int(seed)
+		setup := anyRun(n)
 		a, _ := NewRun(seed, setup)
 		b, _ := NewRun(seed, setup)
 		carried := len(setup.Pack) + len(setup.Belt) + len(setup.Baggage)
@@ -36,19 +20,18 @@ func TestRandomRuns(t *testing.T) {
 			if a.Outcome != Ongoing {
 				break
 			}
-			legal := a.Legal()
-			c := legal[choose.IntN(len(legal))]
+			c := a.anything(choose)
 			graveyard := a.Fight.Graveyard
-			events, err := a.Apply(c)
+			events, err := a.applyWeakly(c, n)
 			if err != nil {
 				t.Fatalf("seed %d: %+v: %v", seed, c, err)
 			}
-			if again, _ := b.Apply(c); !reflect.DeepEqual(events, again) {
+			if again, _ := b.applyWeakly(c, n); !reflect.DeepEqual(events, again) {
 				t.Fatalf("seed %d: %v then %v", seed, events, again)
 			}
 			for _, e := range events {
 				saw[e.Kind]++
-				if e.Kind == ItemFound || e.Kind == IdolTaken {
+				if e.Kind == ItemFound {
 					carried++
 				}
 			}
@@ -73,7 +56,7 @@ func TestRandomRuns(t *testing.T) {
 	if outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0 {
 		t.Errorf("want every run finished, with some won and some lost: %v", outcomes)
 	}
-	for _, kind := range []EventKind{Rested, Ate, StillStrained, BecameExhausted, StrainRested, CardFound, Ambushed, IdolTaken, AbilityUsed, ItemTaken} {
+	for _, kind := range []EventKind{Rested, Ate, StillStrained, BecameExhausted, StrainRested, CardFound, AbilityUsed, ItemTaken, TechniqueLearned} {
 		if saw[kind] == 0 {
 			t.Errorf("event %d never happened", kind)
 		}
@@ -83,27 +66,20 @@ func TestRandomRuns(t *testing.T) {
 // How you play one fight mustn't change the shuffles in the next.
 func TestFightsDontDependOnTheLastOne(t *testing.T) {
 	var hands [][]Card
+	var first []Card
 	for wait := range 3 {
-		r, _ := NewRun(7, RunSetup{Setup: Setup{Health: StartingHealth, Deck: StartingDeck()}, Fights: [][]Enemy{Encounters()[0].Enemies, Encounters()[1].Enemies}})
+		r := twoFights(7, Setup{Health: StartingHealth, Deck: StartingDeck()})
+		first = slices.Clone(r.Fight.Hand)
 		for range wait {
 			r.Apply(Command{Kind: EndTurn})
 		}
-		for i := range r.Fight.Enemies {
-			r.Fight.Enemies[i].Health = 1
-		}
-		for r.Fight.Outcome == Ongoing {
-			r.Fight.damage(r.Fight.Enemies[0].At, 1)
-			if len(r.Fight.Enemies) == 0 {
-				r.Fight.finish(Won)
-			}
-		}
-		if _, err := r.Apply(Command{Kind: NextFight}); err != nil {
+		r.winFight()
+		if _, err := r.Apply(Command{Kind: WalkOn}); err != nil {
 			t.Fatal(err)
 		}
 		hands = append(hands, r.Fight.Hand)
 	}
-	first, _ := NewRun(7, RunSetup{Setup: Setup{Health: StartingHealth, Deck: StartingDeck()}, Fights: [][]Enemy{Encounters()[1].Enemies}})
-	if slices.Equal(first.Fight.Hand, hands[0]) {
+	if slices.Equal(first, hands[0]) {
 		t.Error("the first and second fights are shuffled the same way")
 	}
 	if !slices.Equal(hands[0], hands[1]) || !slices.Equal(hands[1], hands[2]) {
@@ -113,17 +89,11 @@ func TestFightsDontDependOnTheLastOne(t *testing.T) {
 
 // Once a fight gives your things back, they mustn't be counted there as well.
 func TestWeightAfterTheLastFight(t *testing.T) {
-	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: StartingDeck(), Belt: []CardID{"hook"}, Baggage: []CardID{Idol}}, Fights: [][]Enemy{Encounters()[0].Enemies}})
+	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck(), Belt: []CardID{"hook"}, Baggage: []CardID{Ration}}, someEnemies(0))
+	r := SingleFight(f)
 	before := r.Weight()
-	mustApply(t, r.Fight, Command{Kind: UseBelt, Target: Square{0, 2}})
-	for i := range r.Fight.Enemies {
-		r.Fight.Enemies[i].Health = 1
-	}
-	for len(r.Fight.Enemies) > 0 {
-		r.Fight.damage(r.Fight.Enemies[0].At, 1)
-	}
-	r.Fight.settle()
-	if r.catchUp(); r.Outcome != Won || r.Weight() != before {
+	mustApply(t, r.Fight, Command{Kind: UseBelt, Target: 1})
+	if r.winFight(); r.Outcome != Won || r.Weight() != before {
 		t.Errorf("%s, carrying %d, want %d", r.Outcome, r.Weight(), before)
 	}
 }
@@ -140,10 +110,9 @@ func TestExhaustionWarnings(t *testing.T) {
 		{4, 0, 4, false, false},
 		{4, 1, 4, true, true},
 	} {
-		r, _ := NewRun(1, RunSetup{Fights: [][]Enemy{Encounters()[0].Enemies}, Setup: Setup{Health: 1, Deck: StartingDeck(),
-			Lasting: []Lasting{{Aura: Exhausted, Stacks: tc.exhaustion}}}})
-		r.Fight.Discard = made(slices.Repeat([]CardID{Strain}, tc.strains)...)
-		if exhausts, kills := r.WouldExhaust(tc.more); exhausts != tc.exhausts || kills != tc.kills {
+		f, _ := NewFight(1, Setup{Health: 1, MaxHealth: 50, Deck: StartingDeck(), Lasting: []Lasting{{Aura: Exhausted, Stacks: tc.exhaustion}}}, someEnemies(0))
+		f.Discard = made(slices.Repeat([]CardID{Strain}, tc.strains)...)
+		if exhausts, kills := SingleFight(f).WouldExhaust(tc.more); exhausts != tc.exhausts || kills != tc.kills {
 			t.Errorf("%+v: warned %t and %t", tc, exhausts, kills)
 		}
 	}

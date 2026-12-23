@@ -1,0 +1,16 @@
+{"note":"You can beat the Keeper on any level, if threat brings him that soon. It isn't likely."}
+{"run":{"seed":1,"threat":90,"deck":["crush","crush","crush","crush","crush","crush","crush","crush","crush","crush"],"belt":["bomb","bomb","bomb","bomb"],"delve":{"id":"crown","row":["door:3"]}}}
+{"walk":true,"expect":{"run":{"delve":{"keeper":true}}}}
+{"walk":true,"expect":{"enemies":[{"at":"r1","id":"bone_king","health":60}]}}
+{"belt":"bomb"}
+{"play":"crush"}
+{"play":"crush"}
+{"end":true}
+{"belt":"bomb","at":"r1"}
+{"play":"crush","at":"r1"}
+{"end":true}
+{"belt":"bomb","at":"r1"}
+{"play":"crush","at":"r1"}
+{"end":true}
+{"belt":"bomb","at":"r1","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"That's a miracle"}}}
+{"walk":true,"fails":"run is over"}

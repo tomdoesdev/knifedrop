@@ -1,8 +1,0 @@
-{"note": "Exploring never wakes anyone for you, even once they're out of sight. Walk round, or through."}
-{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "dungeon": {"floors": [{"map": ["#################", "#<.+..A.........#", "#################"], "legend": {"A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1}], "asleep": true}}}]}}}
-{"explore": true}
-{"explore": true}
-{"explore": true, "fails": "nowhere left to explore"}
-{"go": "w"}
-{"go": "w", "expect": {"run": {"packs": ["asleep"]}}}
-{"explore": true, "fails": "nowhere left to explore"}

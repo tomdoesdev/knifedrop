@@ -1,5 +1,0 @@
-{"note": "Once the dungeon has noticed you, sleeping enemies wake as you get close. Then they come to you, and there's no free turn."}
-{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "attention": 50, "dungeon": {"floors": [{"map": ["#######", "#<...A#", "#######"], "legend": {"A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1}], "asleep": true}}}]}}}
-{"go": "e", "expect": {"run": {"packs": ["asleep"]}}}
-{"go": "e", "expect": {"run": {"packs": ["hunting"]}}}
-{"wait": true, "expect": {"enemies": [{"at": "a1", "plan": "hits for 8", "auras": {}}, {"at": "a3"}, {"at": "b3"}], "run": {"between": false}}}

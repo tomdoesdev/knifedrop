@@ -1,0 +1,3 @@
+{"note": "A bomb hits whoever you aim at and the ranks either side, and can win the fight."}
+{"setup": {"seed": 1, "hand": ["bomb"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "health": 9}, {"id": "skeleton", "at": "r2", "health": 5}]}}
+{"play": "bomb", "at": "r1", "expect": {"outcome": "won"}}

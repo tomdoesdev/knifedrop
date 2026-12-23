@@ -1,5 +1,5 @@
 {"note": "Block helps on the turn you overexert, but it's gone before the enemies act again."}
-{"setup": {"seed": 1, "exertion": 3, "hand": ["hunker", "cleave"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "health": 18, "step": 1}]}}
+{"setup": {"seed": 1, "exertion": 3, "hand": ["hunker", "cleave"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "health": 18, "step": 1}]}}
 {"play": "hunker", "expect": {"block": 11, "exertion": 6}}
 {"play": "cleave", "expect": {"health": 50, "block": 0, "winded": true}}
 {"end": true, "expect": {"health": 42}}

@@ -1,4 +1,4 @@
 {"note":"Monsters beside each other are one fight, and different kinds can make each other worse."}
 {"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","row":["rats","ogre"]}}}
-{"expect":{"run":{"delve":{"ahead":{"fights":["2 Rat, Ogre"],"links":["","fight","","","","",""]}}}}}
+{"expect":{"run":{"delve":{"ahead":{"fights":["2 Rats, Ogre"],"links":["","fight","","","","",""]}}}}}
 {"walk":true,"expect":{"enemies":[{"at":"r1","id":"rat","auras":{}},{"at":"r2","id":"rat","auras":{}},{"at":"r3","id":"ogre","auras":{"supplied":1}}]}}

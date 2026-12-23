@@ -1,5 +1,5 @@
-{"note": "Loud cards add attention."}
-{"setup": {"seed": 1, "hand": ["smash", "sweep", "slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}}
-{"play": "smash", "expect": {"attention": 1}}
-{"play": "sweep", "expect": {"attention": 2}}
-{"play": "slash", "expect": {"attention": 2}}
+{"note": "Loud cards add threat."}
+{"setup": {"seed": 1, "hand": ["smash", "sweep", "slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}}
+{"play": "smash", "expect": {"threat": 1}}
+{"play": "sweep", "expect": {"threat": 2}}
+{"play": "slash", "expect": {"threat": 2}}

@@ -1,5 +1,0 @@
-{"note": "Losing a fight ends the run there."}
-{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "health": 1, "dungeon": {"floors": [{"map": ["####", "#<A#", "####"], "legend": {"A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1, "health": 18}]}}}]}}}
-{"wait": true, "expect": {"run": {"between": false}}}
-{"end": true, "expect": {"outcome": "lost", "run": {"outcome": "lost", "depth": 1}}}
-{"stairs": true, "fails": "the run is over"}

@@ -1,5 +1,5 @@
 {"note": "Blocked pips always count as full, so the bar never drops below them, even after catching your breath."}
-{"setup": {"seed": 1, "hand": ["brace", "brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "health": 18, "step": 1}], "baggage": ["idol", "idol", "idol"]}, "expect": {"exertion": 7, "blocked": 7}}
+{"setup": {"seed": 1, "hand": ["brace", "brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "health": 18, "step": 1}], "baggage": ["ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration", "ration"]}, "expect": {"exertion": 7, "blocked": 7}}
 {"play": "brace", "expect": {"exertion": 8}}
 {"end": true, "expect": {"exertion": 7}}
 {"play": "brace", "expect": {"exertion": 8}}

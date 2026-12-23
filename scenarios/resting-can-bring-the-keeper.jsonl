@@ -1,7 +1,7 @@
-{"note": "Resting at the wrong time can be the last thing you do."}
-{"run": {"seed": 1, "deck": ["cleave", "cleave", "cleave", "cleave", "cleave", "cleave", "cleave", "cleave", "cleave", "cleave"], "attention": 95, "health": 30, "belt": ["bomb"], "baggage": ["ration"], "fights": [[{"id": "skeleton", "at": "a1", "health": 3, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
-{"play": "cleave", "at": "a1"}
-{"play": "cleave", "at": "a3"}
-{"belt": "bomb", "at": "a3", "expect": {"run": {"between": true, "attention": 98}}}
-{"eat": "ration", "expect": {"run": {"outcome": "lost", "attention": 101}}}
-{"next": true, "fails": "run is over"}
+{"note":"Resting at the wrong time brings the Keeper to you, wherever you are."}
+{"run":{"seed":1,"threat":89,"belt":["bomb"],"baggage":["ration"],"deck":["slash"],"delve":{"id":"crown","row":["rats"]}}}
+{"walk":true}
+{"belt":"bomb","at":"r1"}
+{"walk":true,"expect":{"run":{"threat":99,"delve":{"phase":"between","keeper":false}}}}
+{"eat":"ration","expect":{"run":{"threat":100,"delve":{"phase":"place","keeper":true}}}}
+{"eat":"ration","fails":"don't have that"}

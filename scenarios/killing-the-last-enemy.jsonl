@@ -1,4 +1,4 @@
 {"note": "You win as soon as the last enemy dies, before it can act."}
-{"setup": {"seed": 1, "health": 1, "hand": ["slash", "slash"], "enemies": [{"id": "skeleton", "at": "a1", "health": 6}]}}
+{"setup": {"seed": 1, "health": 1, "hand": ["slash", "slash"], "enemies": [{"id": "skeleton", "at": "r1", "health": 6}]}}
 {"play": "slash", "expect": {"outcome": "won", "health": 1, "enemies": []}}
 {"end": true, "fails": "the fight is over"}

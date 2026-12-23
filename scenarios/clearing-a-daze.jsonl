@@ -1,5 +1,5 @@
 {"note": "Discard any one card you could play to clear a Daze. Another negative card doesn't count."}
-{"setup": {"seed": 1, "hand": ["daze", "daze", "fumble", "brace", "slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "health": 18, "step": 1}]}}
+{"setup": {"seed": 1, "hand": ["daze", "daze", "fumble", "brace", "slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "health": 18, "step": 1}]}}
 {"clear": "daze", "fails": "discarding one other card"}
 {"clear": "daze", "discard": ["brace", "slash"], "fails": "discarding one other card"}
 {"clear": "daze", "discard": ["daze"], "fails": "that you could play"}

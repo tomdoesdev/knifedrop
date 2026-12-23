@@ -1,3 +1,3 @@
-{"note": "Belt items work straight away, add no attention, and never join your deck."}
-{"setup": {"seed": 1, "belt": ["knife", "potion"], "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "archer", "at": "a3"}, {"id": "archer", "at": "b3"}]}}
-{"belt": "knife", "at": "b3", "expect": {"attention": 0, "belt": ["potion"], "discard": [], "enemies": [{"at": "a3", "health": 12}, {"at": "b3", "health": 6}]}}
+{"note": "Belt items work straight away, add no threat, and never join your deck."}
+{"setup": {"seed": 1, "belt": ["knife", "potion"], "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "archer", "at": "r3"}, {"id": "archer", "at": "r4"}]}}
+{"belt": "knife", "at": "r4", "expect": {"threat": 0, "belt": ["potion"], "discard": [], "enemies": [{"at": "r3", "health": 12}, {"at": "r4", "health": 6}]}}

@@ -27,22 +27,14 @@ func (s screen) row(typed, about string) { s.say("  %-26s %s", typed, about) }
 
 func (s screen) draw() {
 	v := s.v
-	noise := fmt.Sprintf("Attention %d (next level at %d)", v.Attention, v.NextLevel)
-	switch {
-	case v.Place != nil:
-		s.say("Floor %d of %d: %s", v.Place.Depth, v.Place.Floors, v.Place.Name)
-	case v.Row != nil:
+	threat := fmt.Sprintf("Threat %d", v.Threat)
+	if v.Row != nil {
 		s.say("%s: level %d of %d, round %d", v.Row.Name, v.Row.Level, v.Row.Levels, v.Row.Round)
-		noise = fmt.Sprintf("Threat %d (level %d, next at %d)", v.Attention, v.Row.Seen, v.Row.NextAt)
-	default:
-		s.say("Fight %d of %d", v.Fight, v.FightCount)
+		threat += fmt.Sprintf(" (level %d, next at %d)", v.Row.Seen, v.Row.NextAt)
 	}
-	s.say("%s   Health %d/%d   %s   Weight %d (comfortable up to %d)", v.Adventurer.Name, v.Health, v.MaxHealth, noise, v.Weight, v.Load)
+	s.say("%s   Health %d/%d   %s   Weight %d (comfortable up to %d)", v.Adventurer.Name, v.Health, v.MaxHealth, threat, v.Weight, v.Load)
 	if v.Strains > 0 || v.Exhaustion > 0 {
 		s.say("Strain %d (%d make you exhausted)   Exhaustion %d", v.Strains, v.ExhaustedAt, v.Exhaustion)
-	}
-	if v.Ambush > 0 {
-		s.say("Extra enemies waiting in the next fight: %d", v.Ambush)
 	}
 	for _, a := range v.Auras {
 		s.say("You're %s. %s", aura(a), a.Text)
@@ -51,33 +43,20 @@ func (s screen) draw() {
 	case v.Ending != "":
 		s.say("\n%s", v.Ending)
 	case v.Between:
-		s.explore()
+		s.between()
 	default:
 		s.fight()
 	}
 }
 
-func (s screen) explore() {
+func (s screen) between() {
 	v := s.v
-	if v.Place != nil {
-		s.floor(v.Place)
-	}
 	if v.Row != nil {
 		s.cards(v.Row)
 	}
 	s.say("\nYou can:")
-	if v.Place != nil {
-		s.row("explore", "Until something happens")
-	}
 	for _, c := range v.Choices {
 		s.row(write(headless.Record(nil, c.Command)), c.Name+". "+c.Note)
-	}
-	for _, g := range v.Found {
-		instead := "nothing"
-		if g.Instead != nil {
-			instead = g.Instead.Name + " (" + cardNames(g.Instead.Cards) + ")"
-		}
-		s.row("wear "+g.ID, fmt.Sprintf("%s (%s), instead of %s", g.Name, cardNames(g.Cards), instead))
 	}
 	for _, o := range v.Offer {
 		s.say("  Learn %s, for your %s: %s", o.Name, o.From, o.Text)
@@ -91,89 +70,6 @@ func (s screen) explore() {
 		s.row("refuse", "Learn nothing")
 	}
 	s.say("\nBelt: %s\nPack: %s\nBaggage: %s", counted(v.Belt, func(c player.Card) sim.CardID { return c.ID }), counted(v.Pack, itemID), counted(v.Baggage, itemID))
-}
-
-func (s screen) floor(p *player.Place) {
-	s.say("")
-	drawMap(s, p)
-	s.say("\nYou're at %d %d, on %s", p.At.X, p.At.Y, p.Tiles[p.Map[p.At.Y][p.At.X:p.At.X+1]])
-	if k := p.Keeper; k != nil && k.Behind > 0 {
-		s.say("The Keeper follows you in %d turns. Don't let him reach you", k.Behind)
-	} else if k != nil {
-		s.say("The Keeper at %d %d: %d steps away, or %d rounds of a fight. Don't let him reach you", k.At.X, k.At.Y, k.Steps, k.Rounds)
-	}
-	for _, pack := range p.Packs {
-		var who []string
-		for _, e := range pack.Who {
-			who = append(who, fmt.Sprintf("%s at %d %d", e.Name, e.At.X, e.At.Y))
-		}
-		s.say("%s: %s", strings.Join(who, ", "), mood(pack))
-	}
-	for _, l := range p.Items {
-		where := fmt.Sprintf("at %d %d", l.At.X, l.At.Y)
-		if l.At == p.At {
-			where = "here"
-		}
-		s.say("%s %s: %s", l.Name, where, l.Text)
-	}
-}
-
-func mood(p player.Pack) string {
-	text := map[sim.Mood]string{
-		sim.Asleep:    "asleep. Attack for a free turn",
-		sim.Wandering: fmt.Sprintf("hasn't seen you. Notices within %d", p.Notices),
-		sim.Hunting:   "hunting you",
-	}[p.Mood]
-	if p.Mood == sim.Asleep && p.Notices > 0 {
-		text = fmt.Sprintf("asleep. Wakes if you're within %d", p.Notices)
-	}
-	if p.Memory {
-		text += ", when you last looked"
-	}
-	return text
-}
-
-// drawMap draws the part of the floor you know, with numbers for "to". You're @,
-// items are !, the Keeper is K, and enemies are their first letter, which is small if
-// you only remember them.
-func drawMap(w io.Writer, p *player.Place) {
-	m := make([][]byte, len(p.Map))
-	left, right, top, bottom := len(p.Map[0]), 0, len(p.Map), 0
-	for y, row := range p.Map {
-		m[y] = []byte(row)
-		for x := range row {
-			if row[x] != sim.Unknown {
-				left, right, top, bottom = min(left, x), max(right, x), min(top, y), max(bottom, y)
-			}
-		}
-	}
-	put := func(at sim.Point, tile byte) { m[at.Y][at.X] = tile }
-	for _, l := range p.Items {
-		put(l.At, '!')
-	}
-	for _, pack := range p.Packs {
-		for _, e := range pack.Who {
-			letter := e.Name[:1]
-			if pack.Memory {
-				letter = strings.ToLower(letter)
-			}
-			put(e.At, letter[0])
-		}
-	}
-	if p.Keeper != nil && p.Keeper.Behind == 0 {
-		put(p.Keeper.At, 'K')
-	}
-	put(p.At, '@')
-	across := ""
-	for x := left; x <= right; x++ {
-		if x%5 == 0 {
-			across = fmt.Sprintf("%-*s%d", x-left, across, x)
-		}
-	}
-	fmt.Fprintf(w, "     %s\n", across)
-	for y := top; y <= bottom; y++ {
-		fmt.Fprintln(w, strings.TrimRight(fmt.Sprintf("%3d  %s", y, m[y][left:right+1]), " "))
-	}
 }
 
 func (s screen) fight() {
@@ -191,11 +87,7 @@ func (s screen) fight() {
 	if v.Warning != "" {
 		s.say("%s", v.Warning)
 	}
-	if v.Ranks > 0 {
-		s.say("\nEnemies, in single file. The front %d ranks can hit you up close, and are the easiest to reach:", sim.FrontRanks)
-	} else {
-		s.say("\nEnemies:")
-	}
+	s.say("\nEnemies, in single file. The front %d ranks can hit you up close, and are the easiest to reach:", v.FrontRanks)
 	for _, e := range v.Enemies {
 		s.say("  %s  %s %d/%d: %s%s", e.At, e.Name, e.Health, e.MaxHealth, e.Plan, auras(e.Auras))
 	}
@@ -339,21 +231,13 @@ func auras(all []player.Aura) string {
 	return text
 }
 
-func cardNames(cards []player.DeckCard) string {
-	var names []string
-	for _, c := range cards {
-		names = append(names, fmt.Sprintf("%d %s", c.Count, c.Name))
-	}
-	return strings.Join(names, ", ")
-}
-
 func itemID(i player.Item) sim.CardID { return i.ID }
 
 func rummageNoise(v player.View) string {
 	if v.RummageNoise == 0 {
 		return "silent"
 	}
-	return fmt.Sprintf("+%d attention", v.RummageNoise)
+	return fmt.Sprintf("+%d threat", v.RummageNoise)
 }
 
 func uses(left int) string {

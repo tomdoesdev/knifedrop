@@ -1,3 +1,0 @@
-{"note": "If you're already carrying the idol, you don't find another."}
-{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "baggage": ["idol"], "idol_after": 1, "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
-{"play": "slash", "expect": {"run": {"between": true, "idol": false}}}

@@ -1,5 +1,5 @@
 {"note": "Hold back to clear a Strain: end your turn with 2 of your cards unplayed. You can't throw cards away for it."}
-{"setup": {"seed": 1, "adventurer": "marta", "exertion": 5, "hand": ["strain", "brace", "brace", "brace", "brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}]}}
+{"setup": {"seed": 1, "adventurer": "marta", "exertion": 5, "hand": ["strain", "brace", "brace", "brace", "brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
 {"play": "strain", "fails": "can't be played"}
 {"clear": "strain", "discard": ["brace", "brace"], "fails": "ending your turn with 2 or more of your cards unplayed"}
 {"play": "brace"}

@@ -130,8 +130,7 @@ func (in *interpreter) readHooks(d *definition) hooks {
 		}
 		return nil
 	}
-	h := hooks{onApplied: read("on_applied"), onTurn: read("on_turn"), beforeRemoved: read("before_removed"), afterRemoved: read("after_removed"),
-		turnDamage: d.fields.RawGetString("on_turn") == lua.LString("damage")}
+	h := hooks{onApplied: read("on_applied"), onTurn: read("on_turn"), beforeRemoved: read("before_removed"), afterRemoved: read("after_removed")}
 	if ask := in.script(d, "before_applied", looks); ask != nil {
 		name := d.what
 		h.beforeApplied = func(f *Fight, who Subject, m moment) bool {

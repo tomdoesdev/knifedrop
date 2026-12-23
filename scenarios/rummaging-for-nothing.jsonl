@@ -1,8 +1,8 @@
 {"note": "Taking nothing costs your quick action, but makes no noise, and doesn't make the next item any louder."}
-{"setup": {"seed": 1, "pack": ["oil", "bomb", "hook", "knife", "potion"], "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}], "health": 50}}
+{"setup": {"seed": 1, "pack": ["oil", "bomb", "hook", "knife", "potion"], "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}], "health": 50}}
 {"refuse": true, "fails": "during a fight"}
 {"rummage": true}
-{"refuse": true, "expect": {"rummaged": [], "aside": [], "attention": 0, "quick": false, "pack": ["oil", "bomb", "hook", "knife", "potion"]}}
+{"refuse": true, "expect": {"rummaged": [], "aside": [], "threat": 0, "quick": false, "pack": ["oil", "bomb", "hook", "knife", "potion"]}}
 {"rummage": true, "fails": "already used your quick action"}
 {"end": true, "expect": {"hand": ["brace", "brace", "brace", "brace", "brace"]}}
 {"rummage": true}

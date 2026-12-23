@@ -1,3 +1,3 @@
 {"note": "However many Fumbles you hold, you always draw at least two cards."}
-{"setup": {"seed": 1, "hand": ["fumble", "fumble", "fumble", "fumble"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}}
+{"setup": {"seed": 1, "hand": ["fumble", "fumble", "fumble", "fumble"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}}
 {"end": true, "expect": {"hand": ["fumble", "fumble", "fumble", "fumble", "brace", "brace"]}}

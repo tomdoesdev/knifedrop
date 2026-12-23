@@ -1,3 +1,0 @@
-{"note": "Enemies who are awake notice you from further away. Once they've noticed you, they come after you together."}
-{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "dungeon": {"floors": [{"map": ["###############", "#<..........AA#", "###############"], "legend": {"A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1, "health": 6}, {"id": "archer", "at": "a3", "health": 6}]}}}]}}}
-{"expect": {"run": {"packs": ["wandering"], "map": ["#########      ", "#@.......      ", "#########      "]}}}

@@ -1,4 +1,5 @@
-{"note": "Whatever you don't use up goes back where it came from, even a reusable item that's been through your deck."}
-{"run": {"seed": 1, "pack": ["hook"], "belt": ["hook", "knife"], "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a3", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "step": 1}]]}}
-{"belt": "hook", "expect": {"belt": ["knife"], "discard": ["hook"], "enemies": [{"at": "a1"}]}}
-{"play": "slash", "expect": {"run": {"between": true, "pack": ["hook"], "belt": ["hook", "knife"]}}}
+{"note":"Whatever you don't use up goes back where it came from, even a reusable item that's been through your deck."}
+{"run":{"seed":1,"pack":["hook"],"belt":["hook","knife"],"deck":["cleave","cleave","cleave","cleave","cleave"],"delve":{"id":"crown","row":["rats"]}}}
+{"walk":true}
+{"belt":"hook","at":"r2","expect":{"belt":["knife"],"discard":["hook"]}}
+{"play":"cleave","at":"r1","expect":{"run":{"between":true,"pack":["hook"],"belt":["hook","knife"]}}}

@@ -1,9 +1,0 @@
-{"note": "Without the key, you can bash a locked door down. It's loud, but only once, and it wakes whoever's near."}
-{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "dungeon": {"floors": [{"map": ["########", "#<.=.+A#", "########"], "legend": {"A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1, "health": 6}], "asleep": true}}}]}}}
-{"bash": "e", "fails": "no locked door"}
-{"go": "e"}
-{"bash": "n", "fails": "no locked door"}
-{"expect": {"run": {"packs": ["asleep"]}}}
-{"bash": "e", "expect": {"run": {"attention": 5, "packs": ["hunting"]}}}
-{"bash": "e", "fails": "no locked door"}
-{"wait": true}

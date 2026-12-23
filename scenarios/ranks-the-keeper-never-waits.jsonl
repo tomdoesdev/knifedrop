@@ -1,5 +1,5 @@
 {"note":"However crowded it gets, the Keeper is always in the fight. He never has to wait for room behind everyone else."}
-{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"attention":90,"delve":{"id":"crown","row":["door:3"],"hand":["rats","rats","rats","rats"]}}}
+{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"threat":90,"delve":{"id":"crown","row":["door:3"],"hand":["rats","rats","rats","rats"]}}}
 {"walk":true,"expect":{"run":{"delve":{"keeper":true}}}}
 {"put":"rats","in":3}
 {"put":"rats","in":5}

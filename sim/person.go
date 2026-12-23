@@ -13,7 +13,7 @@ type Person struct {
 	Adventurer AdventurerID `json:"adventurer,omitempty"`
 	Toughness  int          `json:"toughness"` // your maximum health, before any auras lower it
 	Health     int          `json:"health"`
-	Attention  int          `json:"attention"` // how much noise you've made
+	Threat     int          `json:"threat"` // how close the Keeper is to coming for you
 
 	Worn    []Gear    `json:"worn"`
 	Added   []Card    `json:"added"`   // in your deck, but not on your gear, until you deal with them
@@ -34,7 +34,7 @@ type Lasting struct {
 
 // newPerson turns names into real things.
 func newPerson(s Setup) *Person {
-	p := &Person{Adventurer: s.Adventurer, Toughness: s.MaxHealth, Health: s.Health, Attention: s.Attention, Lasting: slices.Clone(s.Lasting)}
+	p := &Person{Adventurer: s.Adventurer, Toughness: s.MaxHealth, Health: s.Health, Threat: s.Threat, Lasting: slices.Clone(s.Lasting)}
 	for _, kind := range s.Gear {
 		p.Worn = append(p.Worn, p.newGear(kind))
 	}
@@ -105,9 +105,6 @@ func (s Setup) FullHealth() int {
 	p := newPerson(s)
 	return p.maxHealth(p.outsideAuras())
 }
-
-// HasIdol says whether you're carrying it. If you win the run, you got it out.
-func (p *Person) HasIdol() bool { return indexOf(p.Baggage, Idol) >= 0 }
 
 // These are for any pile of cards.
 

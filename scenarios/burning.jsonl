@@ -1,6 +1,6 @@
-{"note": "Burning costs an enemy 2 health as each of your next three turns starts. A row attack sets everyone it hits on fire."}
-{"setup": {"seed": 1, "health": 200, "max_health": 200, "hand": ["sweep"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "step": 1}, {"id": "skeleton", "at": "b1", "step": 1}, {"id": "archer", "at": "a3", "step": 1}]}}
-{"play": "sweep", "at": "a1", "expect": {"enemies": [{"at": "a1", "health": 15, "auras": {"burning": 1}}, {"at": "b1", "health": 15, "auras": {"burning": 1}}, {"at": "a3", "health": 12, "auras": {}}]}}
-{"end": true, "expect": {"enemies": [{"at": "a1", "health": 13, "auras": {"burning": 1}}, {"at": "b1", "health": 13}, {"at": "a3", "health": 12}]}}
-{"end": true, "expect": {"enemies": [{"at": "a1", "health": 11, "auras": {"burning": 1}}, {"at": "b1", "health": 11}, {"at": "a3", "health": 12}]}}
-{"end": true, "expect": {"enemies": [{"at": "a1", "health": 9, "auras": {}}, {"at": "b1", "health": 9}, {"at": "a3", "health": 12}]}}
+{"note": "Burning costs an enemy 2 health as each of your next three turns starts. An attack on several ranks sets everyone it hits on fire."}
+{"setup": {"seed": 1, "health": 200, "max_health": 200, "hand": ["sweep"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}, {"id": "skeleton", "at": "r2", "step": 1}, {"id": "archer", "at": "r3", "step": 1}]}}
+{"play": "sweep", "at": "r1", "expect": {"enemies": [{"at": "r1", "health": 15, "auras": {"burning": 1}}, {"at": "r2", "health": 15, "auras": {"burning": 1}}, {"at": "r3", "health": 12, "auras": {}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 13, "auras": {"burning": 1}}, {"at": "r2", "health": 13}, {"at": "r3", "health": 12}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 11, "auras": {"burning": 1}}, {"at": "r2", "health": 11}, {"at": "r3", "health": 12}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 9, "auras": {}}, {"at": "r2", "health": 9}, {"at": "r3", "health": 12}]}}

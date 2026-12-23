@@ -1,4 +1,4 @@
 {"note":"A Holy Symbol keeps an Open Grave shut, and it still loosens the Keeper's grip."}
-{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"attention":19,"delve":{"id":"crown","row":["grave:2"],"hand":["holy"]}}}
+{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"threat":19,"delve":{"id":"crown","row":["grave:2"],"hand":["holy"]}}}
 {"put":"holy","in":1}
-{"walk":true,"expect":{"run":{"between":true,"attention":4,"delve":{"phase":"walk"}}}}
+{"walk":true,"expect":{"run":{"between":true,"threat":4,"delve":{"phase":"walk"}}}}

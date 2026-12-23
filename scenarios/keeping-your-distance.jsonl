@@ -1,3 +1,0 @@
-{"note": "With no attention, someone awake 8 steps away doesn't notice you."}
-{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "dungeon": {"floors": [{"map": ["###########", "#<.......A#", "###########"], "legend": {"A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}}}]}}}
-{"wait": true, "expect": {"run": {"packs": ["wandering"]}}}

@@ -33,7 +33,7 @@ const (
 )
 
 // Delve is where you are in a dungeon made of cards. It's all plain data. Threat
-// is your attention, so noise in a fight counts too.
+// belongs to you, so noise in a fight counts too.
 type Delve struct {
 	ID    string `json:"id"`
 	Level int    `json:"level"` // from 1
@@ -79,7 +79,6 @@ type DelveStart struct {
 }
 
 var (
-	ErrNotDelving = errors.New("there's no row of cards here")
 	ErrNoSuchCard = errors.New("you don't have that card")
 	ErrFixed      = errors.New("that card is fixed in place")
 	ErrNoPlace    = errors.New("that isn't a place in the row")
@@ -87,7 +86,6 @@ var (
 	ErrNotNow     = errors.New("you can't do that now")
 	ErrNotGiving  = errors.New("you can only sacrifice good cards of your own, with an empty place to put them in")
 	ErrBeltFull   = errors.New("only tools go on your belt, and only in an empty slot")
-	ErrWalkOn     = errors.New("the next fight is in the row")
 	ErrRestLater  = errors.New("you can only rest between levels, or with a Camping Kit")
 )
 
@@ -115,7 +113,7 @@ func (d *Delve) newCard(id DelveCardID, level int) *DelveCard {
 }
 
 func (r *Run) enterDelve(s DelveStart) {
-	d := &Delve{ID: s.ID, At: -1, Belt: make([]*DelveCard, BeltSlots), Seen: min(4, r.Attention/ThreatLevel)}
+	d := &Delve{ID: s.ID, At: -1, Belt: make([]*DelveCard, BeltSlots), Seen: min(4, r.Threat/ThreatLevel)}
 	r.Delve = d
 	plan := d.Plan()
 	if s.Exact {
@@ -333,13 +331,13 @@ func (d *Delve) Holding() int {
 	return n
 }
 
-// addThreat changes your attention, which can't drop below a level you've
+// addThreat changes your threat, which can't drop below a level you've
 // reached.
 func (r *Run) addThreat(n int) {
-	was := r.Attention
-	r.Attention = max(min(was, r.Delve.Seen*ThreatLevel), min(HuntAt, was+n))
-	if r.Attention != was {
-		r.emit(Event{Kind: ThreatChanged, Amount: r.Attention - was, Blocked: r.Attention})
+	was := r.Threat
+	r.Threat = max(min(was, r.Delve.Seen*ThreatLevel), min(FullThreat, was+n))
+	if r.Threat != was {
+		r.emit(Event{Kind: ThreatChanged, Amount: r.Threat - was, Blocked: r.Threat})
 	}
 	r.heedThreat()
 }
@@ -347,8 +345,8 @@ func (r *Run) addThreat(n int) {
 // heedThreat shuffles in the Keeper's cards for each new level of threat, once.
 func (r *Run) heedThreat() {
 	d := r.Delve
-	r.Attention = min(r.Attention, HuntAt)
-	for d.Seen < HuntAt/ThreatLevel-1 && r.Attention >= (d.Seen+1)*ThreatLevel {
+	r.Threat = min(r.Threat, FullThreat)
+	for d.Seen < FullThreat/ThreatLevel-1 && r.Threat >= (d.Seen+1)*ThreatLevel {
 		d.Seen++
 		for range nastyEach {
 			d.Deck = append(d.Deck, r.nasty())
@@ -363,7 +361,7 @@ func (r *Run) settle() bool {
 	if r.Outcome != Ongoing {
 		return true
 	}
-	if r.Delve.Door || r.Attention < HuntAt {
+	if r.Delve.Door || r.Threat < FullThreat {
 		return false
 	}
 	if r.ahead != nil {

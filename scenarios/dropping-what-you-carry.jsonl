@@ -1,0 +1,4 @@
+{"note":"Too much weight blocks part of the bar until you drop something. Then the bar goes down by as much as you freed."}
+{"setup":{"seed":1,"baggage":["ration","ration","ration","ration","ration","ration","ration","ration","ration","ration","ration","ration","ration","ration","ration","ration","ration"],"hand":["slash"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1}]},"expect":{"blocked":1,"exertion":1}}
+{"play":"slash","expect":{"exertion":3}}
+{"drop":"ration","expect":{"blocked":0,"exertion":2,"quick":false,"baggage":["ration","ration","ration","ration","ration","ration","ration","ration","ration","ration","ration","ration","ration","ration","ration","ration"],"dropped":["ration"]}}

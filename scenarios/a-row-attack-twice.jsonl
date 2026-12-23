@@ -1,3 +1,0 @@
-{"note": "If a row attack kills someone the first time, it still hits the rest of the row the second time. It never moves to another row."}
-{"setup": {"seed": 1, "exertion": 9, "hand": ["cleave"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "health": 7, "step": 1}, {"id": "archer", "at": "a3", "step": 1}, {"id": "skeleton", "at": "b1", "health": 18, "step": 1}]}}
-{"play": "cleave", "at": "a1", "expect": {"winded": false, "enemies": [{"at": "b1", "health": 4}, {"at": "a3", "health": 12}]}}

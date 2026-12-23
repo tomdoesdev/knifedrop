@@ -17,6 +17,8 @@ type CardRef string
 
 const pickNone CardRef = "none"
 
+var errNoRow = errors.New("there's no row of cards here")
+
 // RefTo names one particular card.
 func RefTo(c *sim.DelveCard) CardRef { return CardRef(fmt.Sprintf("%s#%d", c.ID, c.Num)) }
 
@@ -41,7 +43,7 @@ func (ref CardRef) find(d *sim.Delve) ([]*sim.DelveCard, error) {
 // the first one that would work.
 func (l Line) delve(r *sim.Run) (sim.Command, error) {
 	if r.Delve == nil {
-		return sim.Command{}, sim.ErrNotDelving
+		return sim.Command{}, errNoRow
 	}
 	c := sim.Command{Place: l.In}
 	switch {
@@ -97,7 +99,7 @@ func recordDelve(r *sim.Run, c sim.Command) Line {
 	return Line{Walk: true}
 }
 
-// DelveSetup is a dungeon made of cards. With only an ID, it's the whole thing.
+// DelveSetup is which dungeon to walk. With only an ID, it's the whole thing.
 // Anything else sets out exactly one round, and nothing you didn't ask for.
 //
 // A card is its name, then its level if it isn't 1, then "!" if it's fixed, such
@@ -113,26 +115,26 @@ type DelveSetup struct {
 	Fragments int            `json:"fragments,omitempty"`
 }
 
-func (s DelveSetup) build() (*sim.DelveStart, error) {
+func (s DelveSetup) build() (sim.DelveStart, error) {
 	plan, ok := sim.FindDelve(s.ID)
 	if !ok {
-		return nil, fmt.Errorf("there's no delve called %q", s.ID)
+		return sim.DelveStart{}, noDelve(s.ID)
 	}
-	start := &sim.DelveStart{ID: s.ID, Level: s.Level, Grounds: s.Grounds, Fragments: s.Fragments}
+	start := sim.DelveStart{ID: s.ID, Level: s.Level, Grounds: s.Grounds, Fragments: s.Fragments}
 	start.Exact = s.Level != 0 || s.Row != nil || s.Grounds != nil || s.Hand != nil || s.Belt != nil || s.Deck != nil || s.Fragments != 0
 	switch {
 	case s.Level < 0 || s.Level > len(plan.Levels):
-		return nil, fmt.Errorf("levels go from 1 to %d, not %d", len(plan.Levels), s.Level)
+		return start, fmt.Errorf("levels go from 1 to %d, not %d", len(plan.Levels), s.Level)
 	case len(s.Row) > sim.Places || len(s.Grounds) > sim.Places:
-		return nil, fmt.Errorf("there are only %d places in the row", sim.Places)
+		return start, fmt.Errorf("there are only %d places in the row", sim.Places)
 	case len(s.Belt) > sim.BeltSlots:
-		return nil, fmt.Errorf("the belt only holds %d", sim.BeltSlots)
+		return start, fmt.Errorf("the belt only holds %d", sim.BeltSlots)
 	case s.Fragments < 0 || s.Fragments > 2:
-		return nil, errors.New("fragments has to be from 0 to 2")
+		return start, errors.New("fragments has to be from 0 to 2")
 	}
 	for _, g := range s.Grounds {
 		if g != "" && !g.Known() {
-			return nil, fmt.Errorf("there's no ground called %q", g)
+			return start, fmt.Errorf("there's no ground called %q", g)
 		}
 	}
 	for _, pile := range []struct {
@@ -142,21 +144,21 @@ func (s DelveSetup) build() (*sim.DelveStart, error) {
 		for _, text := range pile.from {
 			c, err := readDelveCard(text)
 			if err != nil {
-				return nil, err
+				return start, err
 			}
 			*pile.to = append(*pile.to, c)
 		}
 	}
 	if slices.Contains(start.Hand, nil) || slices.Contains(start.Belt, nil) || slices.Contains(start.Deck, nil) {
-		return nil, errors.New("only the row can have an empty place")
+		return start, errors.New("only the row can have an empty place")
 	}
 	for _, c := range start.Row {
 		if c != nil && c.Kind().Kind == sim.Tool {
-			return nil, fmt.Errorf("%s has to go on top of something, so put it there with a command", c.ID)
+			return start, fmt.Errorf("%s has to go on top of something, so put it there with a command", c.ID)
 		}
 	}
 	if slices.ContainsFunc(start.Belt, func(c *sim.DelveCard) bool { return c.Kind().Kind != sim.Tool }) {
-		return nil, errors.New("only tools go on the belt")
+		return start, errors.New("only tools go on the belt")
 	}
 	return start, nil
 }
@@ -206,7 +208,7 @@ func writeDelveCard(c *sim.DelveCard) string {
 	return text
 }
 
-// ExpectDelve checks a dungeon made of cards.
+// ExpectDelve checks the row, and everything around it.
 type ExpectDelve struct {
 	Level     *int           `json:"level,omitempty"`
 	Round     *int           `json:"round,omitempty"`
@@ -233,14 +235,14 @@ type ExpectAhead struct {
 	Strain *int     `json:"strain,omitempty"`
 	Gold   *int     `json:"gold,omitempty"`
 	Items  *int     `json:"items,omitempty"`
-	Fights []string `json:"fights,omitempty"` // who's in each, such as "2 Rat, Ogre"
+	Fights []string `json:"fights,omitempty"` // who's in each, such as "2 Rats, Ogre"
 	Links  []string `json:"links,omitempty"`  // how each place is joined to the one before it
 }
 
 func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
 	d := r.Delve
 	if d == nil {
-		*m = append(*m, sim.ErrNotDelving)
+		*m = append(*m, errNoRow)
 		return
 	}
 	same(m, "level", d.Level, want.Level)

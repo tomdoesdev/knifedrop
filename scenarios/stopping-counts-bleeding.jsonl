@@ -1,4 +1,4 @@
 {"note":"What you'd lose by stopping includes bleeding, which comes after the enemies have acted. Blocking it all means you never start to bleed."}
-{"setup":{"seed":1,"hand":["block"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"at":"a1","id":"cutthroat"}]},"expect":{"enemies":[{"at":"a1","damage":7}],"loses":9}}
+{"setup":{"seed":1,"hand":["block"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"at":"r1","id":"cutthroat"}]},"expect":{"enemies":[{"at":"r1","damage":7}],"loses":9}}
 {"play":"block","expect":{"loses":0}}
 {"end":true,"expect":{"health":50,"auras":{}}}

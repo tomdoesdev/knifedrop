@@ -1,6 +1,8 @@
 # Knifedrop: Design Index
 
-*Working title, a play on Daggerfall, which first inspired it. Living document, last updated 2026-12-23.*
+*Working title, a play on Daggerfall, which first inspired it. Living document, last updated 2026-12-24.*
+
+**The game is being rewritten.** The [rewrite pitch](docs/rewrite-pitch.md) is where it's heading, and the only version you can [play](docs/combat-prototype.md). Everything else here is the first design, where you explored on foot. It's kept until we agree what carries over, so where the two disagree about the dungeon, follow the pitch.
 
 **Start here, then open only the document you need.** Each rule is written in one place, and other documents link to it.
 
@@ -42,7 +44,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 
 | Document | What it covers | Often affects |
 |---|---|---|
-| [Rewrite pitch](docs/rewrite-pitch.md) | A proposal: the dungeon as a deck you put in order, and a party. It replaces nothing until it's agreed | Everything |
+| [Rewrite pitch](docs/rewrite-pitch.md) | Where the game is heading: the dungeon as a deck you put in order, and a party | Everything |
 | [Combat](docs/combat.md) | Rows, turns, enemy plans, quick actions, exertion, Strain, and Exhaustion | Gear, items, attention |
 | [Combat ideas](docs/combat-ideas.md) | A scratch pad for the combat rewrite. Nothing in it is a rule yet | Combat |
 | [Auras](docs/auras.md) | Anything that's true about you or an enemy for a while, such as burning, or seeing through illusions: how it starts, ends, and reacts | Combat, gear, items, dungeon |
@@ -54,7 +56,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 | [Runs and progression](docs/progression.md) | Starting a run, escaping or dying, unlocks, and saving | Treasure, adventurers |
 | [Adventurers](docs/adventurers.md) | Who you play as, classes, passives and abilities, growing stronger, retiring, and fighting your own corpse | Everything |
 | [First prototype](docs/prototype.md) | What's built, what's next, and what it needs to prove | |
-| [Combat prototype](docs/combat-prototype.md) | The prototype's exact rules, content, and numbers, and where they are in the code | |
+| [The prototype](docs/combat-prototype.md) | The prototype's exact rules, content, and numbers, and where they are in the code | |
 | [Tech](docs/tech.md) | Code structure, testing, and the choice of engine | |
 | [Content in Lua](docs/content.md) | How to write cards, items, adventurers, enemies, auras, and effects, and the limits on scripts | |
 
@@ -89,4 +91,4 @@ Every system should serve at least one of these. If it doesn't, question it.
 
 Each document ends with its own open questions, and its example numbers if it has any.
 
-**Next to discuss, then build:** the first [boss](docs/dungeon.md#floors-and-bosses-direction), and what makes bosses different from normal fights. [First prototype](docs/prototype.md) lists what else the dungeon still needs.
+**Next to discuss, then build:** the [combat ideas](docs/combat-ideas.md), and the rewrite pitch's [open questions](docs/rewrite-pitch.md#open-questions-open). [First prototype](docs/prototype.md) lists what's still to build.

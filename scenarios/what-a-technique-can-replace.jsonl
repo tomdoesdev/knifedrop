@@ -1,10 +1,11 @@
-{"note": "You can't get rid of a gear's bad cards, or the one that makes it what it is. Your class card can go."}
-{"run": {"seed": 1, "adventurer": "marta", "gear": [{"id": "rusty_sword"}], "fights": [[{"id": "skeleton", "at": "a1", "health": 1}], [{"id": "skeleton", "at": "a1", "health": 1}], [{"id": "skeleton", "at": "a1", "health": 1}]]}}
-{"play": "slash", "at": "a1"}
-{"next": true}
-{"play": "slash", "at": "a1"}
-{"learn": "riposte", "replace": "fumble", "fails": "bad gear"}
-{"learn": "riposte", "replace": "cleave", "fails": "wouldn't be the same gear"}
-{"learn": "riposte", "replace": "block", "fails": "isn't on the gear"}
-{"learn": "siphon", "replace": "slash", "fails": "aren't being offered"}
-{"learn": "riposte", "replace": "guarded_slash", "expect": {"run": {"gear": [{"id": "rusty_sword", "cards": ["slash", "riposte", "cleave", "fumble"]}]}}}
+{"note":"You can't get rid of a gear's bad cards, or the one that makes it what it is. Your class card can go."}
+{"run":{"seed":1,"adventurer":"marta","gear":[{"id":"rusty_sword"}],"belt":["bomb","bomb","bomb","bomb"],"delve":{"id":"crown","row":["rats","","rats"]}}}
+{"walk":true}
+{"belt":"bomb","at":"r1"}
+{"walk":true}
+{"belt":"bomb","at":"r1"}
+{"learn":"riposte","replace":"fumble","fails":"bad gear"}
+{"learn":"riposte","replace":"cleave","fails":"wouldn't be the same gear"}
+{"learn":"riposte","replace":"block","fails":"isn't on the gear"}
+{"learn":"siphon","replace":"slash","fails":"aren't being offered"}
+{"learn":"riposte","replace":"guarded_slash","expect":{"run":{"gear":[{"id":"rusty_sword","cards":["slash","riposte","cleave","fumble"]}]}}}

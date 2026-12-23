@@ -679,7 +679,7 @@ A new dungeon card then only has to say which aura it gives, in Lua, and the com
 
 **There are two ways to play it.**
 
-- **[The row](combat-prototype.md#the-row)** joins the dungeon phase to the first game's combat, with one hero. Run `mise run web`, and choose a dungeon that starts with "The row". Use this to see how exploring and fighting affect each other.
+- **[The row](combat-prototype.md#the-row)** joins the dungeon phase to the first game's combat, with one hero. Run `mise run web`. Use this to see how exploring and fighting affect each other.
 - **The paper prototype** is only the dungeon phase, with stand-ins for fights. It's quicker for trying out ideas about the row itself.
 
 **The paper prototype** is in `prototypes/delve/index.html`. Open the file in a browser to play. It's throwaway, and shares nothing with the real rules in `sim/`.

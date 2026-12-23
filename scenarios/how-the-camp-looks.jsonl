@@ -1,4 +1,0 @@
-{"note":"Between fights, every choice says what it costs before you make it."}
-{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash"],"health":30,"added":["strain","strain"],"idol_after":1,"baggage":["ration"],"fights":[[{"id":"skeleton","at":"a1","health":1}],[{"id":"skeleton","at":"a1","health":1}]]}}
-{"play":"slash","expect":{"said":["dies","You won in round 1","golden idol"],"run":{"between":true,"choices":{"Rest":"Clears 1 of your 2 Strain. Adds 3 attention","Rest, and eat a Ration":"Puts 2 Well Rested","Take the golden idol":"Weighs","Go on to fight 2 of 2":"The idol stays here"}}}}
-{"take":"idol","expect":{"run":{"choices":{"Rest":"","Rest, and eat a Ration":"","Go on to fight 2 of 2":"Adds"}}}}

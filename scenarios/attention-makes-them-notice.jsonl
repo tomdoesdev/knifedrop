@@ -1,3 +1,0 @@
-{"note": "At 50 attention, everyone notices you from 2 steps further away."}
-{"run": {"seed": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "attention": 50, "dungeon": {"floors": [{"map": ["###########", "#<.......A#", "###########"], "legend": {"A": {"enemies": [{"id": "skeleton", "at": "a1", "step": 1}]}}}]}}}
-{"wait": true, "expect": {"run": {"packs": ["hunting"]}}}

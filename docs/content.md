@@ -2,7 +2,7 @@
 
 *Part of the [Knifedrop design](../DESIGN.md). Cards, items, abilities, and enemies are files that are quick to read and change, and not Go code. This is how to write them.*
 
-**Goal:** adding or changing a card, item, ability, or enemy means editing a Lua file, and never the rules. Everything except the run of eight fights works this way now, including the test dungeon.
+**Goal:** adding or changing a card, item, ability, or enemy means editing a Lua file, and never the rules. All of the prototype's content works this way.
 
 ## The approach
 
@@ -16,7 +16,7 @@
 | Enemies | A list of moves, with a function to choose between them if they need to think | Hit, hit, then daze |
 
 - **One place for each number.** A card's text is written from its fields, so the two can't disagree.
-- **Go still owns the rules:** turns, exertion, rows, weight, attention, and what can be played. It also names the few things the rules depend on, such as Strain, Exhaustion, Well Rested, and the idol.
+- **Go still owns the rules:** turns, exertion, ranks, weight, threat, and what can be played. It also names the few things the rules depend on, such as Strain, Exhaustion, and Well Rested.
 - **It all ships in one file.** The Lua files are built into the program.
 
 ## What it looks like
@@ -25,7 +25,7 @@ All of these are in `sim/content/`. Every `.lua` file there is read when the gam
 
 ```lua
 -- Plain data. The slot comes from the gear, and the text from the numbers.
-card { id = "cleave", name = "Cleave", cost = 4, damage = 7, row = true }
+card { id = "cleave", name = "Cleave", cost = 4, damage = 7, sweeps = true }
 card { id = "bash",   name = "Bash",   cost = 1, damage = 3, block = 3 }
 
 gear {
@@ -57,7 +57,7 @@ item {
 | `id`, `name` | Everything | The `id` is what files and recordings use |
 | `cost` | Cards | Exertion. Only negative cards can leave it out |
 | `pay` | Cards | Health it costs, once, even if it happens twice. You can't play it with your last health |
-| `loud` | Cards | Adds 1 attention when played |
+| `loud` | Cards | Adds 1 threat when played |
 | `long_reach` | Cards | Ignores enemies in the way |
 | `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 3 }` for attack cards costing that much in total, `{ cards = 1 }` for that many others you could play, or `{ unplayed = 2 }` for ending your turn with that many cards from your gear unplayed. Needs `text` |
 | `lasts` | Cards | Stays in your deck from fight to fight. If you can play it, that uses it up for good |
@@ -67,11 +67,10 @@ item {
 | `charges` | Items | How many uses it has, if it's more than one |
 | `weight` | Items | 1 if left out |
 | `reusable` | Items | Never runs out |
-| `baggage` | Items | Can't be used in a fight, such as a ration. Needs `text`, unless it has `while_carried` or `rested` |
+| `baggage` | Items | Can't be used in a fight, such as a ration. Needs `text`, unless it has `rested` |
 | `rested` | Baggage | How many Well Rested cards you get for eating it |
-| `while_carried` | Items | Gives you an [aura](#while-you-carry-it) for as long as you have it |
-| `damage`, `row` | Both | Damage to one enemy, or to its whole row |
-| `push` | Both | Pushes the enemy back a row |
+| `damage`, `sweeps` | Both | Damage to one enemy, or also to the ranks either side |
+| `push` | Both | Pushes the enemy back |
 | `block`, `heal`, `draw` | Both | How much |
 | `recover` | Both | Lowers your exertion |
 | `applies_to` | Items | The slots it can go on: `weapon`, `offhand`, `armour`, or `charm`. Needs `text` |
@@ -92,7 +91,6 @@ Effects always happen in this order: damage, push, block, heal, recover, draw, a
 | `type` | What classes know it as, such as `"sword"`. Everything of one type goes in the same slot |
 | `signature` | The card no [technique](gear-and-deck.md#techniques-direction) can replace |
 | `makes_way` | The plain card that a class card takes the place of |
-| `found` | Nobody can start with it, so it's only in dungeons |
 
 ### Classes
 
@@ -112,7 +110,7 @@ class {
 
 ### What a script can do
 
-`game:damage(target, n)`, `game:damage_row(target, n)`, `game:push(target)`, `game:drag(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, `game:mend(who, n)`, `game:add_card(id)`, and `game:quiet_next_rummage()`, which is Pip's ability. `mend` heals anyone, up to their usual health. `add_card` puts a negative card in your discard pile until the fight ends. `who` is `target` or `game.you`, and `n` is 1 if left out for `grant` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/scripts_game.go`.
+`game:damage(target, n)`, `game:sweep(target, n)`, `game:push(target)`, `game:drag(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, `game:mend(who, n)`, `game:add_card(id)`, and `game:quiet_next_rummage()`, which is Pip's ability. `mend` heals anyone, up to their usual health. `add_card` puts a negative card in your discard pile until the fight ends. `who` is `target` or `game.you`, and `n` is 1 if left out for `grant` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/scripts_game.go`.
 
 ## Adventurers
 
@@ -150,9 +148,9 @@ enemy {
 
 | Field | What it does |
 |---|---|
-| `front` | It has to be in the front row, or the [front two ranks](combat-prototype.md#ranks), and moves there first if it isn't. A step with `prepare` can have this too |
+| `front` | It has to be in the [front two ranks](combat-prototype.md#ranks), and moves there first if it isn't. A step with `prepare` can have this too |
 | `card` | Puts a negative card in your discard pile if any damage gets through, such as `"daze"` |
-| `retreat` | Slips to the back row afterwards, or behind everyone in ranks |
+| `retreat` | Slips behind everyone afterwards |
 | `aura` | Gives you a [condition](#auras) if any damage gets through. With `prepare` instead of damage, every other enemy gets it |
 | `stacks` | How many of that aura. 1 if left out |
 | `act` | A [script](#moves-with-scripts) for anything else. Works with `prepare` too. Needs `text` |
@@ -201,7 +199,7 @@ enemy {
 
 ```lua
 effect { id = "burning",   name = "Burning",   text = "{n} damage a turn", on_turn = "damage" }
-effect { id = "screaming", name = "Screaming", text = "screams for {n} attention", on_applied = "attention" }
+effect { id = "screaming", name = "Screaming", text = "screams for {n} threat", on_applied = "threat" }
 effect { id = "exposed",   name = "Exposed",   text = "+{n} damage from hits", adds = "damage_taken" }
 
 aura { id = "immolated",   name = "Immolated",   lasts = 3,        effects = { burning = 2, screaming = 1 } }
@@ -232,14 +230,14 @@ Effects happen in the order they're written in the file.
 | `held` | Ends when the enemy who gave it dies |
 | `ends` | Makes it outlast the fight: until you `"rest"`, or for the rest of the `"run"`. It can't have `lasts`, `held`, or a removal hook |
 | `max_stacks` | The most that count. 1 if left out |
-| `card`, and `text` | Each stack puts this negative card in your deck as a fight starts. The aura has to outlast a fight, or come from something you carry |
+| `card`, and `text` | Each stack puts this negative card in your deck as a fight starts. The aura has to outlast a fight |
 | Any [hook](#hooks), and `text` | For something only this aura does |
 
 ### Hooks
 
 `before_applied`, `on_applied`, `on_turn`, `before_removed`, and `after_removed`. [Auras](auras.md#when-things-can-react) explains when each one happens.
 
-**A hook can be a word or a script.** The words are `"damage"` and `"attention"`, and they use the effect's strength. To add another, put it in `deeds` in `sim/grants.go`.
+**A hook can be a word or a script.** The words are `"damage"` and `"threat"`, and they use the effect's strength. To add another, put it in `deeds` in `sim/grants.go`.
 
 ```lua
 effect {
@@ -251,54 +249,13 @@ effect {
 ```
 
 - **`who`** is whoever has the aura.
-- **`aura`** has `stacks`, `amount` (the strength for every stack), and `why` when it's being removed: `"time"`, `"spent"`, `"cured"`, `"death"`, `"giver_died"`, or `"dropped"`.
+- **`aura`** has `stacks`, `amount` (the strength for every stack), and `why` when it's being removed: `"time"`, `"spent"`, `"cured"`, `"death"`, or `"giver_died"`.
 - **`before_applied` is a question,** so it can only look, and has to return `true` or `false`. It can't be a word.
 - **Auras that keep setting each other off** stop the game, and say which one it was.
 
-### While you carry it
-
-An item with `while_carried` gives you an aura for as long as you have it, wherever it is in your pack or your deck.
-
-```lua
-item { id = "seers_gem", name = "Seer's gem", baggage = true, while_carried = "true_sight" }
-```
-
-The aura can't run out or be used up.
-
-## Dungeons
-
-A dungeon is a plan for each floor. It says what should be there, and `dig.go` draws a new layout from the run's seed. The prototype has one, in `dungeons.lua`. **[Example]**
-
-```lua
-dungeon {
-  id = "cellars", name = "The old cellars",
-  floors = {
-    {
-      name = "Vault", packs = 4, loot = 4, shrine = true,
-      enemies = { { "skeleton", "archer" }, { "stalker" } },
-      items = { "ration", "potion", "potion" },
-      locked = { "idol" }, guards = { "ogre", "archer" }, hidden = { "fireball" },
-    },
-  },
-}
-```
-
-| Part | What it does |
-|---|---|
-| `packs`, `enemies` | How many packs to put here, and which to choose from. About half of them are asleep |
-| `loot`, `items` | How many items to leave lying around, and which to choose from. Listing one twice makes it likelier |
-| `always` | Items that are always here somewhere |
-| `locked`, `guards` | Items behind an iron door, and who's asleep in there with them. A key is always somewhere else on the floor |
-| `hidden` | Items behind a fake wall. Make sure there's a way to see through it somewhere |
-| `gear` | One of these is lying around |
-| `shrine` | Whether there's a shrine |
-
-- **Everyone lines up by themselves.** Anyone with a move that needs the front row starts there, and everyone else starts at the back.
-- **A test tries hundreds of seeds,** to make sure that everything can be reached, and that there's more than one way round.
-
 ## The row
 
-A dungeon can also be [a row of cards](combat-prototype.md#the-row). These are in `delve.lua`, with a comment above each group. There are no scripts in them: **what a card does to a fight is always an [aura](#auras)**, so a new one never needs new combat rules.
+Each dungeon is [a deck of cards](combat-prototype.md#the-row). These are in `delve.lua`, with a comment above each group. There are no scripts in them: **what a card does to a fight is always an [aura](#auras)**, so a new one never needs new combat rules.
 
 ```lua
 delve_card {
@@ -351,6 +308,6 @@ Questions get asked at any time, even just to draw a card on the page, so they c
 
 ## Left for later
 
-- **The run of eight fights, starting packs, and who ambushes you** are still in Go, in `encounters.go`, `items.go`, and `run.go`. Moving them has to leave the game playing exactly the same: run every scenario before and after, recorded runs included.
+- **Starting packs** are still in Go, in `items.go`. Moving them has to leave the game playing exactly the same: run every scenario before and after, recorded runs included.
 - **[Idea]** Reload the files while the game is running, so you can change a card and see it straight away.
 - **[Idea]** Players' own content. It would need stronger limits, such as on how much memory a script can use.

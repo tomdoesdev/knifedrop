@@ -1,3 +1,0 @@
-{"note": "A bomb hits everyone in the row, and can win the fight."}
-{"setup": {"seed": 1, "hand": ["bomb"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1", "health": 9}, {"id": "skeleton", "at": "c1", "health": 5}]}}
-{"play": "bomb", "at": "a1", "expect": {"outcome": "won"}}

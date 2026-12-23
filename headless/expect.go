@@ -24,7 +24,7 @@ type Expect struct {
 	Winded    *bool              `json:"winded,omitempty"`
 	Auras     map[sim.AuraID]int `json:"auras,omitempty"`   // all of yours, with their stacks
 	Blocked   *int               `json:"blocked,omitempty"` // pips
-	Attention *int               `json:"attention,omitempty"`
+	Threat    *int               `json:"threat,omitempty"`
 	Quick     *bool              `json:"quick,omitempty"`    // whether you still have your quick action
 	Pack      []sim.CardID       `json:"pack,omitempty"`     // combat items that aren't in your deck or on your belt
 	Rummaged  []sim.CardID       `json:"rummaged,omitempty"` // the ones you're choosing from
@@ -53,52 +53,24 @@ type ExpectRun struct {
 	Added     []sim.CardID `json:"added,omitempty"` // what's in your deck that isn't on your gear, between fights
 	Offer     []sim.CardID `json:"offer,omitempty"` // techniques you could learn
 	Gear      []GearSetup  `json:"gear,omitempty"`  // some of what you're wearing, and its cards
-	Attention *int         `json:"attention,omitempty"`
-	Ambush    *int         `json:"ambush,omitempty"` // extra enemies in the next fight
-	Idol      *bool        `json:"idol,omitempty"`   // whether you can take it now
+	Threat    *int         `json:"threat,omitempty"`
 	Pack      []sim.CardID `json:"pack,omitempty"`
 	Belt      []sim.CardID `json:"belt,omitempty"`
 	Baggage   []sim.CardID `json:"baggage,omitempty"`
 
 	Auras map[sim.AuraID]int `json:"auras,omitempty"` // all of yours, in a fight or not
 
-	Depth  *int         `json:"depth,omitempty"`  // which floor you're on, from 1
-	Map    sim.Map      `json:"map,omitempty"`    // all you know of the floor. You're @, items are !, the Keeper is K, and enemies are capitals
-	Ground []sim.CardID `json:"ground,omitempty"` // what you're standing on
-	Found  []GearSetup  `json:"found,omitempty"`  // gear you're standing on, and its cards
-	Packs  []sim.Mood   `json:"packs,omitempty"`  // what every pack on the floor is doing, even if you can't see it
-	Hunted *bool        `json:"hunted,omitempty"`
-
 	// These are what the player is shown.
-	At        *sim.Point        `json:"at,omitempty"`
-	Choices   map[string]string `json:"choices,omitempty"` // everything you can do between fights except walk, with part of what it says it costs
-	Sees      []ExpectPack      `json:"sees,omitempty"`    // every pack you can see or remember
-	Items     []string          `json:"items,omitempty"`   // everything you know is lying on this floor
-	Keeper    *ExpectKeeper     `json:"keeper,omitempty"`
-	Weight    *int              `json:"weight,omitempty"`
-	NextLevel *int              `json:"next_level,omitempty"` // the attention that makes things worse
-	Ending    string            `json:"ending,omitempty"`     // part of how the run went
-	Hides     []string          `json:"hides,omitempty"`      // words that mustn't be anywhere in what you're shown
+	Choices map[string]string `json:"choices,omitempty"` // what you can do between fights, apart from with cards, with part of what it says it costs
+	Weight  *int              `json:"weight,omitempty"`
+	Ending  string            `json:"ending,omitempty"` // part of how the run went
+	Hides   []string          `json:"hides,omitempty"`  // words that mustn't be anywhere in what you're shown
 
 	Delve *ExpectDelve `json:"delve,omitempty"`
 }
 
-// ExpectPack is some enemies, as you know them.
-type ExpectPack struct {
-	Who     []sim.EnemyID `json:"who"`
-	Mood    sim.Mood      `json:"mood,omitempty"`
-	Notices *int          `json:"notices,omitempty"` // how close you can get
-	Memory  bool          `json:"memory,omitempty"`  // you can't see them now
-}
-
-type ExpectKeeper struct {
-	Steps  *int `json:"steps,omitempty"`  // until he reaches you, if you stay where you are
-	Rounds *int `json:"rounds,omitempty"` // the same, if you're fighting
-	Behind *int `json:"behind,omitempty"` // turns until he's on this floor
-}
-
 type ExpectEnemy struct {
-	At     sim.Square         `json:"at"`
+	At     sim.Rank           `json:"at"`
 	ID     sim.EnemyID        `json:"id,omitempty"`
 	Health *int               `json:"health,omitempty"`
 	Damage *int               `json:"damage,omitempty"` // what it plans to do next
@@ -179,7 +151,7 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	same(&m, "exertion", f.Exertion, want.Exertion)
 	same(&m, "strains", f.Strains(), want.Strains)
 	same(&m, "blocked", f.Blocked, want.Blocked)
-	same(&m, "attention", f.Attention, want.Attention)
+	same(&m, "threat", f.Threat, want.Threat)
 	same(&m, "winded", f.Winded, want.Winded)
 	same(&m, "quick action", !f.QuickUsed, want.Quick)
 	m.auras("your auras", f.Auras(sim.You), want.Auras)
@@ -233,9 +205,7 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 		m.add("offer", r.Offer, want.Offer)
 	}
 	m.gear("gear", r.Worn, want.Gear)
-	same(m, "run attention", r.Attention, want.Attention)
-	same(m, "next ambush", r.NextAmbush(), want.Ambush)
-	same(m, "idol to take", r.IdolHere, want.Idol)
+	same(m, "run threat", r.Threat, want.Threat)
 	m.pile("pack after a fight", r.Pack, want.Pack)
 	m.pile("packed belt", r.Belt, want.Belt)
 	m.pile("packed baggage", r.Baggage, want.Baggage)
@@ -243,27 +213,5 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	want.shown(m, r)
 	if want.Delve != nil {
 		want.Delve.check(m, r)
-	}
-	if want.Depth == nil && want.Map == nil && want.Ground == nil && want.Found == nil && want.Packs == nil && want.Hunted == nil {
-		return
-	}
-	if r.Dungeon == nil {
-		*m = append(*m, errors.New("this run isn't in a dungeon"))
-		return
-	}
-	depth, hunted := r.Dungeon.Depth+1, r.Dungeon.Keeper != nil
-	same(m, "depth", depth, want.Depth)
-	same(m, "hunted", hunted, want.Hunted)
-	m.pile("ground", r.Dungeon.Here(), want.Ground)
-	m.gear("found", r.Dungeon.GearHere(), want.Found)
-	var packs []sim.Mood
-	for _, p := range r.Dungeon.Floor().Packs {
-		packs = append(packs, p.Mood)
-	}
-	if want.Packs != nil && !slices.Equal(packs, want.Packs) {
-		m.add("packs", packs, want.Packs)
-	}
-	if got := r.Drawn(); want.Map != nil && !slices.Equal(got, want.Map) {
-		*m = append(*m, fmt.Errorf("map: got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want.Map, "\n")))
 	}
 }

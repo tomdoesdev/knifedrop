@@ -1,5 +1,5 @@
 {"note": "A move's script knows how much damage got through, so blocking the Ghoul stops it healing. It can also slip you a Fumble."}
-{"setup": {"seed": 1, "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ghoul", "at": "a1", "health": 10}]}, "expect": {"enemies": [{"at": "a1", "plan": "hits for 7, heals for what gets through"}]}}
+{"setup": {"seed": 1, "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ghoul", "at": "r1", "health": 10}]}, "expect": {"enemies": [{"at": "r1", "plan": "hits for 7, heals for what gets through"}]}}
 {"play": "brace"}
-{"end": true, "expect": {"enemies": [{"at": "a1", "plan": "hits for 4 + Fumble"}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "plan": "hits for 4 + Fumble"}]}}
 {"end": true, "expect": {"discard": ["brace", "brace", "brace", "brace", "brace", "brace", "fumble"]}}

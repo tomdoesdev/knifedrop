@@ -1,6 +1,0 @@
-{"note": "If you leave the idol, it's gone."}
-{"run": {"seed": 1, "idol_after": 1, "deck": ["slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash", "slash"], "fights": [[{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}], [{"id": "skeleton", "at": "a1", "health": 6, "step": 1}]]}}
-{"play": "slash", "expect": {"run": {"idol": true}}}
-{"next": true}
-{"play": "slash", "expect": {"run": {"idol": false, "baggage": []}}}
-{"take": "idol", "fails": "no idol here"}

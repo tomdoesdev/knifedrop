@@ -2,19 +2,11 @@ package sim
 
 import (
 	"maps"
-	"os"
-	"runtime/debug"
+	"math/rand/v2"
 	"slices"
 	"testing"
 	"testing/fstest"
 )
-
-// Exploring makes lots of short-lived lists. Collecting them less often is many
-// times faster, and still only takes about a hundred megabytes.
-func TestMain(m *testing.M) {
-	debug.SetGCPercent(2000)
-	os.Exit(m.Run())
-}
 
 // fightWith is an ordinary fight, with 50 health and the starting deck.
 func fightWith(enemies ...Enemy) *Fight {
@@ -23,9 +15,24 @@ func fightWith(enemies ...Enemy) *Fight {
 }
 
 func skeletonFight(seed uint64) *Fight {
-	f, _ := NewFight(seed, Setup{Deck: StartingDeck(), Health: 50, MaxHealth: 50}, []Enemy{NewEnemy("skeleton", Square{})})
+	f, _ := NewFight(seed, Setup{Deck: StartingDeck(), Health: 50, MaxHealth: 50}, []Enemy{NewEnemy("skeleton", 0)})
 	return f
 }
+
+// lineUps are all kinds of enemies together, including the ones nothing in the row
+// brings.
+var lineUps = [][]EnemyID{
+	{"skeleton", "archer"},
+	{"skeleton", "cutthroat", "archer"},
+	{"skeleton", "skeleton", "cutthroat"},
+	{"skeleton", "skeleton", "archer", "cutthroat"},
+	{"ogre", "skeleton", "cutthroat", "archer"},
+	{"ghoul", "skeleton", "cutthroat", "drummer"},
+	{"ghoul", "stalker", "skeleton", "gravedigger", "archer"},
+	{"ogre", "ghoul", "drummer", "archer"},
+}
+
+func someEnemies(n int) []Enemy { return lineUp(lineUps[n%len(lineUps)]) }
 
 // made is some cards that aren't part of a fight yet.
 func made(ids ...CardID) []Card { return (&Person{Made: 1000}).newCards(ids) }
@@ -37,6 +44,60 @@ func mustApply(t *testing.T, f *Fight, c Command) []Event {
 		t.Fatalf("%+v: %v", c, err)
 	}
 	return events
+}
+
+// anyRun is a different run for every number. Play it weakly, and it can be won at
+// random, so every part of a run gets reached.
+func anyRun(n int) RunSetup {
+	who := Adventurers()[n%len(Adventurers())]
+	return RunSetup{
+		Setup: Setup{Adventurer: who.ID, Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Pack: append(slices.Clone(StartingPack), "healing_flask"),
+			Belt: who.Belt, Baggage: slices.Repeat([]CardID{Ration}, 6), Health: StartingHealth, Threat: n % 60, Added: slices.Repeat([]CardID{Strain}, n%ExhaustedAt)},
+		Delve: DelveStart{ID: Delves()[n%len(Delves())].ID},
+	}
+}
+
+// applyWeakly is Apply, but nobody you meet has much health.
+func (r *Run) applyWeakly(c Command, n int) ([]Event, error) {
+	was := r.Fight
+	events, err := r.Apply(c)
+	if r.Fight != was {
+		r.weaken(n)
+	}
+	return events, err
+}
+
+func (r *Run) weaken(n int) {
+	for i := range r.Fight.Enemies {
+		r.Fight.Enemies[i].Health = 1 + n%5
+	}
+}
+
+// anything is something you could do now. It doesn't dither over the row for long.
+func (r *Run) anything(luck *rand.Rand) Command {
+	if walk := (Command{Kind: WalkOn}); luck.IntN(8) == 0 && r.Check(walk) == nil {
+		return walk
+	}
+	return pickOne(luck, r.Legal())
+}
+
+// twoFights is a run at the start of the first of two fights with Skeletons, with
+// an empty place between them.
+func twoFights(seed uint64, you Setup) *Run {
+	skeletons := &DelveCard{ID: "skeletons", Level: 1}
+	r, _ := NewRun(seed, RunSetup{Setup: you, Delve: DelveStart{ID: "crown", Exact: true, Row: []*DelveCard{skeletons, nil, skeletons}}})
+	if _, err := r.Apply(Command{Kind: WalkOn}); err != nil {
+		panic(err)
+	}
+	return r
+}
+
+// winFight skips the rest of a fight, so tests can get on with the row.
+func (r *Run) winFight() []Event {
+	r.Fight.Enemies = nil
+	r.Fight.settle()
+	r.catchUp()
+	return r.takeEvents()
 }
 
 func loadText(text string) (*library, error) {
@@ -52,11 +113,9 @@ func withContent(t *testing.T, text string) *library {
 	}
 	real := loaded
 	t.Cleanup(func() { loaded = real })
-	both := content{
-		cards: maps.Clone(real.cards), enemies: maps.Clone(real.enemies), auras: maps.Clone(real.auras), gear: slices.Clone(real.gear),
-		effects: slices.Concat(real.effects, lib.effects), adventurers: slices.Concat(real.adventurers, lib.adventurers),
-		dungeons: slices.Concat(real.dungeons, lib.dungeons),
-	}
+	both := *real
+	both.cards, both.enemies, both.auras = maps.Clone(real.cards), maps.Clone(real.enemies), maps.Clone(real.auras)
+	both.effects, both.adventurers = slices.Concat(real.effects, lib.effects), slices.Concat(real.adventurers, lib.adventurers)
 	maps.Copy(both.cards, lib.cards)
 	maps.Copy(both.enemies, lib.enemies)
 	maps.Copy(both.auras, lib.auras)

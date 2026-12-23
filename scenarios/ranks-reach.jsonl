@@ -1,4 +1,4 @@
-{"note":"In single file, you can hit the front two ranks freely. Each enemy in the way after the first adds 1 exertion, unless the attack has a long reach."}
+{"note":"You can hit the front two ranks freely. Each enemy in the way after the first adds 1 exertion, unless the attack has a long reach."}
 {"setup":{"seed":1,"hand":["slash","slash","lunge"],"draw":["brace","brace","brace","brace","brace"],"enemies":[{"at":"r1","id":"skeleton","step":1},{"at":"r2","id":"skeleton","step":1},{"at":"r3","id":"skeleton","step":1},{"at":"r4","id":"archer","step":2}]}}
 {"play":"slash","at":"r2","expect":{"exertion":2}}
 {"play":"lunge","at":"r4","expect":{"exertion":4}}

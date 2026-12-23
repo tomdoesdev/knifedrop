@@ -1,5 +1,0 @@
-{"note": "Each enemy in the same column, in front of your target, adds 1 to the cost."}
-{"setup": {"seed": 1, "hand": ["slash", "slash", "slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "a1"}, {"id": "skeleton", "at": "a2"}, {"id": "archer", "at": "a3"}, {"id": "archer", "at": "c3"}]}}
-{"play": "slash", "at": "c3", "expect": {"exertion": 2}}
-{"play": "slash", "at": "a2", "expect": {"exertion": 5}}
-{"play": "slash", "at": "a3", "expect": {"exertion": 9, "enemies": [{"at": "a1", "health": 18}, {"at": "a2", "health": 12}, {"at": "a3", "health": 6}, {"at": "c3", "health": 6}]}}

@@ -19,7 +19,7 @@ card { id = "beacon",        name = "Beacon",        cost = 2, damage = 3, block
 card { id = "riposte",       name = "Riposte",       cost = 1, damage = 4, block = 3 }
 card { id = "judgement",     name = "Judgement",     cost = 3, damage = 9, aura = "off_balance" }
 card { id = "hold_the_line", name = "Hold the line", cost = 2, block = 7, draw = 1 }
-card { id = "quake",         name = "Quake",         cost = 4, damage = 5, row = true, loud = true }
+card { id = "quake",         name = "Quake",         cost = 4, damage = 5, sweeps = true, loud = true }
 card { id = "sunder",        name = "Sunder",        cost = 3, damage = 7, aura = "off_balance" }
 card { id = "counterweight", name = "Counterweight", cost = 2, damage = 5, block = 5 }
 card { id = "wall",          name = "Wall",          cost = 3, block = 12 }
@@ -27,7 +27,7 @@ card { id = "shove",         name = "Shove",         cost = 2, damage = 3, push 
 card { id = "rally",         name = "Rally",         cost = 1, block = 4, draw = 1 }
 card { id = "ward_light",    name = "Ward light",    cost = 1, block = 4, heal = 1 }
 card { id = "dazzle",        name = "Dazzle",        cost = 2, damage = 2, aura = "blinded" }
-card { id = "purge",         name = "Purge",         cost = 3, damage = 3, row = true, aura = "burning" }
+card { id = "purge",         name = "Purge",         cost = 3, damage = 3, sweeps = true, aura = "burning" }
 
 class {
   id = "warlock", name = "Warlock", text = "Spends health, then steals it back",
@@ -46,12 +46,12 @@ card { id = "hellfire",   name = "Hellfire",   cost = 1, pay = 1, damage = 5, au
 card { id = "blood_price", name = "Blood price", cost = 1, pay = 2, damage = 9 }
 card { id = "wither",      name = "Wither",      cost = 2, damage = 7, aura = "bleeding" }
 card { id = "siphon",      name = "Siphon",      cost = 3, damage = 7, heal = 5 }
-card { id = "grave_blow",  name = "Grave blow",  cost = 4, damage = 6, row = true }
+card { id = "grave_blow",  name = "Grave blow",  cost = 4, damage = 6, sweeps = true }
 card { id = "blood_smash", name = "Blood smash", cost = 2, pay = 3, damage = 10 }
 card { id = "marrow",      name = "Marrow",      cost = 3, damage = 8, heal = 5 }
 card { id = "pact",        name = "Pact",        cost = 0, pay = 2, draw = 2 }
 card { id = "life_tap",    name = "Life tap",    cost = 0, pay = 2, recover = 3 }
 card { id = "dark_shell",  name = "Dark shell",  cost = 3, block = 11, heal = 3 }
 card { id = "immolate",    name = "Immolate",    cost = 2, damage = 7, aura = "immolated" }
-card { id = "soul_fire",   name = "Soul fire",   cost = 3, damage = 4, row = true, aura = "burning" }
+card { id = "soul_fire",   name = "Soul fire",   cost = 3, damage = 4, sweeps = true, aura = "burning" }
 card { id = "ember_drain", name = "Ember drain", cost = 1, damage = 5, heal = 2 }
