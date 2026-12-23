@@ -18,7 +18,7 @@ func TestEventsAreEnoughToFollowAFight(t *testing.T) {
 	for seed := range uint64(300) {
 		choose := rand.New(rand.NewPCG(seed, 4))
 		n := int(seed)
-		enemies := slices.Clone(Encounters()[n%5].Enemies)
+		enemies := slices.Clone(Encounters()[n%8].Enemies)
 		enemies = append(enemies, NewEnemy("skeleton", Square{2, 1}), NewEnemy("drummer", Square{2, 2}))
 		f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: 50, MaxHealth: 50, Gear: Outfit(Weapons()[n%2], Offhands()[n/2%2]),
 			Satchel: append(slices.Clone(StartingSatchel), "water_flask", "fused_bomb"), Belt: Adventurers()[n%2].Belt}, enemies)
@@ -38,6 +38,10 @@ func TestEventsAreEnoughToFollowAFight(t *testing.T) {
 						continue
 					}
 					who.health -= e.Amount
+				case EnemyHealed:
+					who.health += e.Amount
+				case EnemyJoined: // as healthy as they come
+					who, known = seen{e.Target, NewEnemy("skeleton", e.Target).Health}, true
 				case EnemyMoved, EnemyPushed, EnemyDragged:
 					who.at = e.Target
 				case EnemyDied:

@@ -1,3 +1,3 @@
 {"note": "A card that happens twice is only as loud as playing it once, and is only discarded once."}
 {"setup": {"seed": 1, "exertion": 9, "hand": ["smash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "a1"}]}}
-{"play": "smash", "expect": {"attention": 1, "discard": ["smash"], "enemies": [{"at": "a1", "health": 22}]}}
+{"play": "smash", "expect": {"attention": 1, "discard": ["smash"], "enemies": [{"at": "a1", "health": 24}]}}

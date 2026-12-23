@@ -171,7 +171,7 @@ func TestNextBar(t *testing.T) {
 		choose := rand.New(rand.NewPCG(seed, 1))
 		n := int(seed)
 		f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth,
-			Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Satchel: StartingSatchel, Baggage: StartingRations}, Encounters()[n%5].Enemies)
+			Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Satchel: StartingSatchel, Baggage: StartingRations}, Encounters()[n%8].Enemies)
 		for range 200 {
 			if f.Outcome != Ongoing {
 				break

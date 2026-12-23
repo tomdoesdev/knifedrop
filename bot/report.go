@@ -6,6 +6,8 @@ import (
 	"math"
 	"strings"
 	"text/tabwriter"
+
+	"knifedrop/sim"
 )
 
 // Print writes the report.
@@ -61,11 +63,15 @@ func (r Results) Print(out io.Writer, builds []Build, styles []Style) {
 			}
 			return cells
 		})
-	table("WHERE RUNS END, playing normally", []string{"Fight 1", "Fight 2", "Fight 3", "Fight 4", "Fight 5", "Cleared", "Full attention"},
+	var fights []string
+	for _, e := range sim.Encounters() {
+		fights = append(fights, e.Name)
+	}
+	table("WHERE RUNS END, playing normally", append(fights, "Cleared", "Full attention"),
 		func(_ string, styles []Tally) []string {
 			t := styles[0]
 			var cells []string
-			for _, n := range t.DiedIn[1:] {
+			for _, n := range t.DiedIn[1 : len(fights)+1] {
 				cells = append(cells, percent(n, t.Runs))
 			}
 			return append(cells, percent(t.Won, t.Runs), percent(t.Hunted, t.Runs))

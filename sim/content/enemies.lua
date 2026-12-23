@@ -31,7 +31,7 @@ enemy {
   },
 }
 
--- The rest aren't in any of the five fights yet.
+-- These come later in a run, and in the dungeon.
 
 -- Every other enemy hits harder, for as long as this one lives.
 enemy {

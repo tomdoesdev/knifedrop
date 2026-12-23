@@ -118,7 +118,7 @@ func TestRecordedRunsReplayExactly(t *testing.T) {
 	tried := map[sim.CommandKind]int{}
 	for seed := range uint64(300) {
 		n := int(seed)
-		setup, err := Choice{Fight: n % 7, Weapon: sim.Weapons()[n%2].ID, Offhand: sim.Offhands()[n/2%2].ID,
+		setup, err := Choice{Fight: n % (PracticeFight() + 1), Weapon: sim.Weapons()[n%2].ID, Offhand: sim.Offhands()[n/2%2].ID,
 			Adventurer: sim.Adventurers()[n/4%2].ID, Idol: n%3 == 0}.Setup(seed)
 		if err != nil {
 			t.Fatal(err)

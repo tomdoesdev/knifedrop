@@ -9,7 +9,7 @@ aura { id = "immolated",   name = "Immolated",   lasts = 3,              effects
 aura { id = "bleeding",    name = "Bleeding",    lasts = 2,              effects = { bleeding = 2 } }
 aura { id = "off_balance", name = "Off balance", spent_by = "hit",       effects = { exposed = 3 } }
 
--- These aren't in any of the five fights yet.
+-- This comes from an item you can find.
 
 aura { id = "fused",      name = "Fused",      lasts = 2, effects = { explosive = 12 } }
 

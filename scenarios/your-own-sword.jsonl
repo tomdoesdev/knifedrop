@@ -3,4 +3,4 @@
 {"take": "oil"}
 {"end": true, "expect": {"hand": ["oil", "crush", "crush", "crush", "crush"]}}
 {"play": "oil"}
-{"play": "crush", "expect": {"enemies": [{"at": "a1", "health": 8}]}}
+{"play": "crush", "expect": {"enemies": [{"at": "a1", "health": 9}]}}

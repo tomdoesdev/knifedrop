@@ -13,8 +13,8 @@ gear {
   type = "hammer", signature = "smash", makes_way = "smash",
   cards = { "smash", "smash", "crush", "barge" },
 }
-card { id = "smash", name = "Smash", cost = 4, damage = 12, loud = true }
-card { id = "crush", name = "Crush", cost = 3, damage = 8 }
+card { id = "smash", name = "Smash", cost = 4, damage = 11, loud = true }
+card { id = "crush", name = "Crush", cost = 3, damage = 7 }
 card { id = "barge", name = "Barge", cost = 2, damage = 4, push = true }
 
 gear {

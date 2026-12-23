@@ -164,9 +164,9 @@ func TestSavesThatCannotWork(t *testing.T) {
 		`needs an adventurer called "bob"`:    func(s *Save) { s.You.Adventurer = "bob" },
 		`needs an enemy called "bat"`:         func(s *Save) { s.Fights[4][0].ID = "bat" },
 		`needs an aura called "smug"`:         func(s *Save) { s.You.Lasting = []Lasting{{Aura: "smug"}} },
-		"after fight 5 of 5":                  func(s *Save) { s.Fight = 5 },
-		"after fight -1 of 5":                 func(s *Save) { s.Fight = -1 },
-		"after fight 0 of 5":                  func(s *Save) { s.Fighting = false },
+		"after fight 8 of 8":                  func(s *Save) { s.Fight = 8 },
+		"after fight -1 of 8":                 func(s *Save) { s.Fight = -1 },
+		"after fight 0 of 8":                  func(s *Save) { s.Fighting = false },
 		"a Skeleton has steps 1 to 3, not 12": func(s *Save) { s.Fights[0][0].Step = 12 },
 	} {
 		s := good()

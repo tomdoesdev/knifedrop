@@ -17,7 +17,7 @@ import (
 
 func TestPlayingOverHTTP(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	if err := s.start(42, headless.Choice{Fight: 6, Adventurer: "marta", Weapon: "rusty_sword", Offhand: "shield"}); err != nil {
+	if err := s.start(42, headless.Choice{Fight: headless.PracticeFight(), Adventurer: "marta", Weapon: "rusty_sword", Offhand: "shield"}); err != nil {
 		t.Fatal(err)
 	}
 	h := s.handler()
@@ -76,7 +76,7 @@ func TestPlayingOverHTTP(t *testing.T) {
 	request("POST", "/fight", `{"fight":99,"adventurer":"pip","weapon":"hammer","offhand":"torch"}`, http.StatusUnprocessableEntity)
 	request("POST", "/fight", `{"fight":1,"adventurer":"pip","weapon":"spoon","offhand":"torch"}`, http.StatusUnprocessableEntity)
 	chosen := request("POST", "/fight", `{"fight":5,"adventurer":"pip","weapon":"hammer","offhand":"torch"}`, http.StatusOK)
-	if len(chosen.Enemies) != 3 || chosen.Enemies[0].Name != "Ogre" || chosen.Choice.Weapon != "hammer" {
+	if len(chosen.Enemies) != 4 || chosen.Enemies[0].Name != "Ogre" || chosen.Choice.Weapon != "hammer" {
 		t.Errorf("want fight 5 with the hammer, got %+v", chosen)
 	}
 }
@@ -112,15 +112,15 @@ func TestGoingBackToYourRun(t *testing.T) {
 
 	// Starting the game again goes back to the start of the fight.
 	s, post := open()
-	if v := s.view(); v.Round != 1 || v.Seed != 42 || v.FightCount != 5 || v.Choice.Weapon != sim.Weapons()[0].ID {
+	if v := s.view(); v.Round != 1 || v.Seed != 42 || v.FightCount != len(sim.Encounters()) || v.Choice.Weapon != sim.Weapons()[0].ID {
 		t.Fatalf("unexpected: %+v", v)
 	}
 
 	// A practice fight offers the way back.
-	if v := post("/fight", `{"fight":6,"adventurer":"pip","weapon":"hammer","offhand":"torch"}`, 200); v["canContinue"] != true || v["fightCount"] != 1.0 {
+	if v := post("/fight", fmt.Sprintf(`{"fight":%d,"adventurer":"pip","weapon":"hammer","offhand":"torch"}`, headless.PracticeFight()), 200); v["canContinue"] != true || v["fightCount"] != 1.0 {
 		t.Fatalf("can't get back from a practice fight: %v", v["canContinue"])
 	}
-	if v := post("/fight", `{"continue":true}`, 200); v["seed"] != 42.0 || v["fightCount"] != 5.0 || v["canContinue"] != false {
+	if v := post("/fight", `{"continue":true}`, 200); v["seed"] != 42.0 || v["fightCount"] != float64(len(sim.Encounters())) || v["canContinue"] != false {
 		t.Fatalf("went back to seed %v", v["seed"])
 	}
 
@@ -233,7 +233,7 @@ func TestLookingAtFoundGear(t *testing.T) {
 
 func TestOtherSitesCantPlay(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	if err := s.start(1, headless.Choice{Fight: 6, Adventurer: "marta", Weapon: "rusty_sword", Offhand: "shield"}); err != nil {
+	if err := s.start(1, headless.Choice{Fight: headless.PracticeFight(), Adventurer: "marta", Weapon: "rusty_sword", Offhand: "shield"}); err != nil {
 		t.Fatal(err)
 	}
 	r := httptest.NewRequest("POST", "/fight", nil)
@@ -420,7 +420,7 @@ func TestDungeonChoicesWork(t *testing.T) {
 	names := map[string]bool{}
 	for seed := range uint64(12) {
 		s := &server{dir: t.TempDir()}
-		if err := s.start(seed, headless.Choice{Fight: 7, Adventurer: "marta", Weapon: "hammer", Offhand: "shield"}); err != nil {
+		if err := s.start(seed, headless.Choice{Fight: headless.PracticeFight() + 1, Adventurer: "marta", Weapon: "hammer", Offhand: "shield"}); err != nil {
 			t.Fatal(err)
 		}
 		run := s.session.Run
@@ -460,7 +460,7 @@ func TestDungeonChoicesWork(t *testing.T) {
 
 func TestHits(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	if err := s.start(42, headless.Choice{Fight: 6, Adventurer: "marta", Weapon: "rusty_sword", Offhand: "shield"}); err != nil {
+	if err := s.start(42, headless.Choice{Fight: headless.PracticeFight(), Adventurer: "marta", Weapon: "rusty_sword", Offhand: "shield"}); err != nil {
 		t.Fatal(err)
 	}
 	w := httptest.NewRecorder()

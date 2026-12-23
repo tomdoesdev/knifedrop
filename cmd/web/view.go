@@ -305,7 +305,7 @@ func allOptions() options {
 	for i, k := range sim.Dungeons() {
 		o.Fights = append(o.Fights, option{headless.PracticeFight() + i + 1, "Explore: " + k.Name})
 	}
-	o.Fights = append(o.Fights, option{0, "Five fights in a row"})
+	o.Fights = append(o.Fights, option{0, fmt.Sprintf("%d fights in a row", len(sim.Encounters()))})
 	for i, e := range sim.Encounters() {
 		o.Fights = append(o.Fights, option{i + 1, describe(e)})
 	}

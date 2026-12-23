@@ -14,7 +14,7 @@ import (
 
 func main() {
 	log.SetFlags(0)
-	runs := flag.Int("runs", 100, "how many runs to play with each build and style")
+	runs := flag.Int("runs", 60, "how many runs to play with each build and style")
 	seed := flag.Uint64("seed", 1, "the first seed. The same seeds always give the same report")
 	techniques := flag.Bool("techniques", false, "compare each technique, instead of each build and style")
 	flag.Parse()

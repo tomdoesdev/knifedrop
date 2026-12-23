@@ -3,8 +3,8 @@
 adventurer {
   id = "marta", name = "Marta", class = "guardian", recovery = 1,
   belt = { "potion", "fireball", "flash_powder" },
-  passive = "Attacks do 1 more damage for every 3 full pips",
-  attack_bonus = function(game) return math.floor(game.exertion / 3) end,
+  passive = "Attacks do 1 more damage for every 4 full pips",
+  attack_bonus = function(game) return math.floor(game.exertion / 4) end,
   ability = { name = "Deep breath", recover = 4 },
 }
 

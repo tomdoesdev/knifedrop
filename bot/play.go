@@ -12,6 +12,8 @@ import (
 	"knifedrop/sim"
 )
 
+const mostFights = 10 // in any run it plays
+
 // Tally adds up what happened over many runs.
 type Tally struct {
 	Runs, Won, Hunted int
@@ -26,8 +28,8 @@ type Tally struct {
 	Learned           int // techniques
 	Taken             int // items from the satchel
 	Overexerted       int
-	Quick             [6]int // turns that used each quick action
-	DiedIn            [6]int // by fight, from 1
+	Quick             [6]int              // turns that used each quick action
+	DiedIn            [mostFights + 1]int // by fight, from 1
 }
 
 func (t *Tally) add(o Tally) {
@@ -48,6 +50,8 @@ func (t *Tally) add(o Tally) {
 	t.Overexerted += o.Overexerted
 	for i := range o.Quick {
 		t.Quick[i] += o.Quick[i]
+	}
+	for i := range o.DiedIn {
 		t.DiedIn[i] += o.DiedIn[i]
 	}
 }
