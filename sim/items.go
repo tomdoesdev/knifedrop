@@ -45,7 +45,7 @@ func (f *Fight) canUseItem(item Card, c Command) error {
 		return ErrQuickUsed
 	case card.Play == nil:
 		return ErrUnplayable
-	case card.Targeted && f.enemyAt(c.Target) < 0:
+	case card.Targeted && !f.canAim(c.Target):
 		return ErrNoTarget
 	case card.AppliesTo != nil && !slices.Contains(f.ApplyTo(item), c.On):
 		return ErrNoGear

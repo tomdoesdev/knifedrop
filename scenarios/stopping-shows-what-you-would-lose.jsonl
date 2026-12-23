@@ -1,0 +1,5 @@
+{"note":"You can always see how much health you'd lose if you ended your turn now. Block counts, and so does killing someone."}
+{"setup":{"seed":1,"hand":["block","slash"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"at":"a1","id":"skeleton","step":1,"health":6},{"at":"b1","id":"skeleton","step":1}]},"expect":{"health":50,"loses":16,"dies":false}}
+{"play":"block","expect":{"health":50,"block":7,"loses":9}}
+{"play":"slash","at":"a1","expect":{"loses":1}}
+{"end":true,"expect":{"health":49}}

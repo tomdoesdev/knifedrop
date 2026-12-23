@@ -40,3 +40,24 @@ aura {
   id = "exhausted", name = "Exhausted", max_stacks = 5, ends = "run", effects = { frail = 20 },
   card = "worn_out", text = "a Worn Out card in your deck",
 }
+
+-- These are how the row changes a fight. Some come from what a monster was
+-- beside, some from what you stacked on it, and some from merging it.
+
+aura { id = "greedy",      name = "Greedy",      max_stacks = 4, effects = { fierce = 1 } }
+aura { id = "supplied",    name = "Well supplied",               effects = { fierce = 3 } }
+aura { id = "led",         name = "Led by a hound",              effects = { fierce = 2 } }
+aura { id = "knitting",    name = "Knitting back together", max_stacks = 5, effects = { knitting = 2 } }
+aura { id = "tangled",     name = "Tangled",     spent_by = "lost_turn", effects = { helpless = true } }
+aura { id = "hallowed",    name = "Hallowed",    max_stacks = 3, effects = { exposed = 2 } }
+aura { id = "well_armed",  name = "Well armed",  max_stacks = 9, effects = { fierce = 1 } }
+
+aura { id = "swarming",    name = "Swarming",    max_stacks = 2, effects = { fierce = 1 } }
+aura { id = "enraged",     name = "Enraged",     max_stacks = 2, effects = { fierce = 2 } }
+aura { id = "calling",     name = "Calling the others", max_stacks = 2, effects = { howling = 1 } }
+
+-- The rules give these out themselves: for how deep you are and how high threat
+-- is, for each sacrifice you've made, and for each Keeper's Collar you've found.
+aura { id = "emboldened",  name = "Emboldened",  max_stacks = 9, effects = { fierce = 1 } }
+aura { id = "well_fed",    name = "Well fed",    max_stacks = 9, effects = { fierce = 1 } }
+aura { id = "collared",    name = "Collared",    max_stacks = 9, effects = { exposed = 1 } }

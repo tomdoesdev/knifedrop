@@ -75,6 +75,8 @@ These are the **hooks**. An effect or an aura can use any of them.
 
 **The page shows exactly how hard a card would hit before you play it,** by trying it on a copy of the fight. This matters most for the card that fills the bar, because it happens twice. The first hit might use up an aura the second was counting on. Damage that comes later, such as burning, isn't in the number.
 
+**It also shows how much health you'd lose by ending your turn now,** and warns you if that would kill you. This is worked out the same way, by ending the turn on a copy. So it counts your block, enemies that move instead of attacking, and any bleeding as your next turn starts.
+
 ## The auras so far
 
 All of these are **[Example]**, in `sim/content/auras.lua` and `sim/content/effects.lua`.

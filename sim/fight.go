@@ -108,6 +108,15 @@ const (
 	Pray
 	UseStairs // which is how you leave, on the first floor
 
+	// And these are for a dungeon made of cards.
+	PlaceCard // in the row, or on top of something there
+	TakeBack
+	GiveUp // turn a card face down, for the Keeper, or back up
+	Buckle // move a tool from your hand to your belt
+	WalkOn // to the next card in the row
+	PickCard
+	GoDown // to the next level
+
 	CommandKinds // how many there are, so tests can tell if they've missed one
 )
 
@@ -123,6 +132,8 @@ type Command struct {
 	Way     Way       // what to do with a card that gives you a choice
 	Find    []CardID  // which cards to find with it
 	Dir     Direction // where to step, or which door to bash
+	Num     int       // which of the row's cards, or 0 to pick none
+	Place   int       // where in the row, from 1
 }
 
 var (
@@ -271,7 +282,8 @@ func (f *Fight) Check(c Command) error {
 		return f.canUseAbility()
 	case EndTurn:
 		return nil
-	case Rest, Eat, TakeIdol, NextFight, Learn, Refuse, Step, BashDoor, PickUp, Wear, PutDown, Wait, Pray, UseStairs:
+	case Rest, Eat, TakeIdol, NextFight, Learn, Refuse, Step, BashDoor, PickUp, Wear, PutDown, Wait, Pray, UseStairs,
+		PlaceCard, TakeBack, GiveUp, Buckle, WalkOn, PickCard, GoDown:
 		return ErrInFight
 	}
 	return fmt.Errorf("unknown command %d", c.Kind)

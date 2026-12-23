@@ -19,7 +19,7 @@ func (f *Fight) canPlay(c Command) error {
 	if card.Play == nil {
 		return ErrUnplayable
 	}
-	if card.Targeted && f.enemyAt(c.Target) < 0 {
+	if card.Targeted && !f.canAim(c.Target) {
 		return ErrNoTarget
 	}
 	if card.Pay > 0 && f.Health <= card.Pay {
@@ -188,12 +188,7 @@ func (f *Fight) Cost(card Card, target Square) int {
 	if !kind.Targeted || kind.Reach || kind.Item() {
 		return cost
 	}
-	for _, e := range f.Enemies {
-		if e.At.Col == target.Col && e.At.Row < target.Row {
-			cost++
-		}
-	}
-	return cost
+	return cost + f.inTheWay(target)
 }
 
 // AttackBonus is the extra damage a card would do now, on top of its own.

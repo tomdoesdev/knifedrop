@@ -135,6 +135,71 @@ aa.aaaaa.aa.
 b..aa.aa..b.
 b..a...a..b.
 ..bb...bb...`],
+  rat: [['#a08a72', '#6b5644', '#ee6a45'], `
+............
+............
+............
+............
+..aa........
+.aaaa.......
+acaaaaaaa...
+aaaaaaaaaa..
+.aaaaaaaaab.
+..aaaaaaaa.b
+...b.b.b.b.b
+..bb.bb..bb.`],
+  hound: [['#5a5f6e', '#343846', '#ee6a45'], `
+............
+.a.a........
+.aaaa.......
+acaaaa.....b
+aaaaaaa...b.
+.bbaaaaaaaa.
+...aaaaaaaa.
+...aaaaaaaa.
+...ab.abab..
+...a..a.a.b.
+...a..a.a.b.
+..bb.bb.bb..`],
+  bone_king: [['#e8e2c8', '#5b3f78', '#e0c84f'], `
+...c.cc.c...
+...cccccc...
+...aaaaaa...
+...abaaba...
+...aaaaaa..c
+.bb.abab.b.c
+bbbbaaaabbbc
+bbbabaabbbac
+b.bbaaaabb.c
+..bbbaabbb.c
+..bbbbbbbb.c
+.bbbbbbbbbb.`],
+  abbess: [['#7fc4c9', '#1f4f5e', '#d8e2dc'], `
+....bbbb....
+...bbbbbb...
+..bbccccbb..
+..bcacaacb..
+..bbccccbb..
+..bbbccbbb..
+.bbbbbbbbbb.
+.bcbaaaabcb.
+..bbbaabbb..
+..bbbbbbbb..
+.abbbbbbbba.
+a.aabbbbaa.a`],
+  furnace: [['#6b5a52', '#3a2c28', '#ee6a45'], `
+...b....b...
+...bb..bb...
+..aaaaaaaa..
+.aacaaaacaa.
+.aaaaaaaaaa.
+aabbbbbbbbaa
+aabccccccbaa
+aabccccccbaa
+aabccccccbaa
+.aabbbbbbaa.
+..aaa..aaa..
+..bbb..bbb..`],
   keeper: [['#ee6a45', '#5c1f1a', '#e0c84f'], `
 .b...bb...b.
 .bb.bbbb.bb.
@@ -515,6 +580,19 @@ c...........
 ............
 ............
 ............
+............`],
+  skull: [['#f1f5ea', '#0b1011', '#b9c4b4'], `
+............
+..aaaaaaaa..
+.aaaaaaaaaa.
+.aaaaaaaaaa.
+.abbbaabbba.
+.abbbaabbba.
+.aabaaaabac.
+.caaabbaaac.
+..caaaaaac..
+...abababa..
+...ababab...
 ............`],
   idol: [['#ffd94a', '#b48a1c', '#fff3b8'], `
 ....aaaa....

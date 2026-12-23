@@ -36,6 +36,9 @@ func TestEverythingCanBeTyped(t *testing.T) {
 				{Map: []string{"#####", "#<ab#", "#####"}, Legend: map[string]headless.ThingSetup{"a": {Items: []sim.CardID{"potion"}}, "b": {Gear: &headless.GearSetup{ID: "longsword"}}}},
 			}}
 		}
+		if seed%4 == 2 {
+			setup.Dungeon, setup.Delve = nil, &headless.DelveSetup{ID: sim.Delves()[seed/4%uint64(len(sim.Delves()))].ID}
+		}
 		s, err := headless.NewSession(t.TempDir(), setup)
 		if err != nil {
 			t.Fatal(err)
@@ -53,11 +56,14 @@ func TestEverythingCanBeTyped(t *testing.T) {
 			}
 			legal := s.Run.Legal()
 			c := legal[luck.IntN(len(legal))]
+			if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn || c.Kind == sim.GoDown }); i >= 0 && luck.IntN(3) == 0 {
+				c = legal[i]
+			}
 			if i := slices.IndexFunc(legal, func(c sim.Command) bool { return tried[c.Kind] == 0 }); i >= 0 {
 				c = legal[i]
 			}
 			tried[c.Kind]++
-			want := headless.Record(s.Run.Fight, c)
+			want := headless.Record(s.Run, c)
 			typed := write(want)
 			if got, err := read(typed); err != nil || !same(got, want) {
 				t.Fatalf("%+v is written %q, which reads as %+v, %v", want, typed, got, err)
@@ -90,6 +96,8 @@ func TestReading(t *testing.T) {
 		"take flash powder": `{"take":"flash_powder"}`, "play oil on offhand": `{"play":"oil","on":"offhand"}`,
 		"play well_rested choose find slash cleave": `{"play":"well_rested","choose":"find","find":["slash","cleave"]}`,
 		`{"wait":true}`: `{"wait":true}`,
+		"put rope 3":    `{"put":"rope","in":3}`, "put rope#12 3": `{"put":"rope#12","in":3}`, "back rope": `{"back":"rope"}`,
+		"give potion": `{"give_up":"potion"}`, "buckle picks": `{"buckle":"picks"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "down": `{"go_down":true}`,
 	} {
 		line, err := headless.Parse([]byte(want))
 		if err != nil {
@@ -102,7 +110,7 @@ func TestReading(t *testing.T) {
 			t.Errorf("%s is written %q", want, write(line))
 		}
 	}
-	for _, wrong := range []string{"", "dance", "play", "to nowhere special", "learn siphon", "play slash z9", `{"wait":`, "play slash a1 b1 on"} {
+	for _, wrong := range []string{"", "dance", "play", "to nowhere special", "learn siphon", "play slash z9", `{"wait":`, "play slash a1 b1 on", "put rope", "put rope there"} {
 		if l, err := read(wrong); err == nil {
 			t.Errorf("%q was read as %+v", wrong, l)
 		}

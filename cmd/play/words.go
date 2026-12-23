@@ -25,6 +25,16 @@ const help = `Exploring
   learn siphon slash   learn a technique in place of a card, or "refuse" them all
   next                 go on to the next fight, if you aren't in a dungeon
 
+The row of cards
+  put rope 3           put a card in a place, or on top of what's there. It swaps with other cards
+  back rope            take one back
+  give potion          turn a good card face down for the Keeper, which lowers threat
+  buckle picks         move a tool from your hand to your belt
+  walk                 go to the next card. After the first, you can only use what's on your belt
+  pick potion          add a card to the deck, or "pick none"
+  down                 go down to the next level
+  If you have two the same, add its number, such as "put rope#12 3"
+
 Fighting
   play slash a1        play a card at an enemy. The square can be left out if there's only one
   play oil on offhand  put an item on some gear
@@ -43,7 +53,7 @@ A line from a scenario works too, such as {"explore":true}.
 // plain are the commands that are just one word.
 var plain = map[string]headless.Line{
 	"wait": {Wait: true}, "pray": {Pray: true}, "stairs": {Stairs: true}, "rest": {Rest: true}, "next": {Next: true},
-	"refuse": {Refuse: true}, "end": {End: true}, "rummage": {Rummage: true}, "ability": {Ability: true},
+	"refuse": {Refuse: true}, "end": {End: true}, "rummage": {Rummage: true}, "walk": {Walk: true}, "down": {GoDown: true}, "ability": {Ability: true},
 }
 
 // read turns what you typed into a line.
@@ -96,6 +106,20 @@ func read(text string) (headless.Line, error) {
 			return headless.Line{}, errors.New("say what to learn, and which card it replaces, such as: learn siphon slash")
 		}
 		return headless.Line{Learn: sim.CardID(rest[0]), Replace: sim.CardID(rest[1])}, nil
+	case "back":
+		return headless.Line{Back: headless.CardRef(name)}, nil
+	case "give":
+		return headless.Line{GiveUp: headless.CardRef(name)}, nil
+	case "buckle":
+		return headless.Line{Buckle: headless.CardRef(name)}, nil
+	case "pick":
+		return headless.Line{Pick: headless.CardRef(name)}, nil
+	case "put":
+		in, err := strconv.Atoi(rest[len(rest)-1])
+		if err != nil || len(rest) != 2 {
+			return headless.Line{}, errors.New("say which card, and where to put it, such as: put rope 3")
+		}
+		return headless.Line{Put: headless.CardRef(rest[0]), In: in}, nil
 	case "play":
 		return readUse(headless.Line{Play: sim.CardID(rest[0])}, rest[1:])
 	case "belt":
@@ -174,6 +198,16 @@ func write(l headless.Line) string {
 		words = []any{"learn", l.Learn, l.Replace}
 	case l.Clear != "":
 		words = []any{"clear", l.Clear}
+	case l.Put != "":
+		words = []any{"put", l.Put, l.In}
+	case l.Back != "":
+		words = []any{"back", l.Back}
+	case l.GiveUp != "":
+		words = []any{"give", l.GiveUp}
+	case l.Buckle != "":
+		words = []any{"buckle", l.Buckle}
+	case l.Pick != "":
+		words = []any{"pick", l.Pick}
 	case l.Play != "":
 		words = []any{"play", l.Play}
 	case l.Belt != "":

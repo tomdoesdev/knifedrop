@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -259,6 +260,20 @@ func TestEverythingHasAPicture(t *testing.T) {
 			ids = append(ids, string(enemy.ID))
 		}
 	}
+	for _, plan := range sim.Delves() {
+		cards := []sim.DelveCardID{plan.Keeper}
+		for _, level := range plan.Levels {
+			cards = append(cards, slices.Concat(level.Deck, level.Fixtures, plan.Nasty)...)
+		}
+		for _, card := range cards {
+			for _, id := range slices.Concat(card.Kind().Enemies...) {
+				ids = append(ids, string(id))
+			}
+		}
+		for _, id := range plan.Finds {
+			ids = append(ids, string(id))
+		}
+	}
 	for _, plan := range sim.Dungeons() {
 		for _, f := range plan.Floors {
 			for _, id := range slices.Concat(f.Items, f.Always, f.Locked, f.Hidden) {
@@ -274,6 +289,30 @@ func TestEverythingHasAPicture(t *testing.T) {
 		if !strings.Contains(string(b), " "+id+": ") {
 			t.Errorf("%s has no picture", id)
 		}
+	}
+}
+
+// So does everything that could be in the row, which is painted instead.
+func TestEveryRoomIsPainted(t *testing.T) {
+	b, err := files.ReadFile("page/room.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	painted := func(id string) {
+		if !regexp.MustCompile(`(?m)^  ` + id + `(\(|:)`).Match(b) {
+			t.Errorf("%s has no room", id)
+		}
+	}
+	for _, k := range sim.DelveCards() {
+		if len(k.Enemies) == 0 && k.Kind != sim.Tool {
+			painted(string(k.ID))
+		}
+	}
+	for _, g := range sim.Grounds() {
+		painted(string(g.ID))
+	}
+	for _, d := range sim.Delves() {
+		painted(d.ID)
 	}
 }
 

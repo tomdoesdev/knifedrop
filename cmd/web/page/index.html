@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 <header>
   <div id="you"><canvas id="face" width="12" height="12"></canvas><strong id="name"></strong></div>
-  <div class="meter" id="health"><i></i><span></span></div>
+  <div class="meter" id="health"><b></b><i></i><span></span></div>
   <div class="meter" id="attention"><i></i><span></span></div>
   <div id="weight"></div>
   <div id="where"></div>
@@ -22,10 +22,12 @@
   <section id="stage">
     <canvas id="map" aria-label="The dungeon"></canvas>
     <div id="battle" hidden>
+      <div id="journey"></div>
       <div id="grid"></div>
       <div id="fighter"></div>
     </div>
     <div id="camp" hidden></div>
+    <div id="row" hidden></div>
     <div id="tip" hidden></div>
     <div id="message" role="status"></div>
   </section>
@@ -118,7 +120,12 @@
     <h1 tabindex="-1" autofocus>How to play</h1>
     <div class="columns">
       <div>
-        <h2>Exploring</h2>
+        <h2>The row</h2>
+        <p>Set your cards out in the seven places. When you set off, each one becomes a room, and you walk through them from left to right. You only stop for fights and choices. <kbd>Enter</kbd> hurries you along, and any other key stops you. <b>Beat the Keeper to win.</b> He comes after level 3, or as soon as threat reaches 100.</p>
+        <p>Drag cards, or click one and then a place. Put tools on top of other cards. Put monsters of the same kind on top of each other to merge them. A chain between two cards means one affects the other, and a red one means they fight together. An empty place breaks it.</p>
+        <p><b>Whatever you're still holding when the round ends adds threat,</b> and most of it grows. You can sacrifice good cards to lower threat, but the Keeper hits harder for it. Three key fragments make a key, which ends the level.</p>
+        <p><b>Enemies you meet here stand in single file.</b> Most can only hit you from the front two ranks, so killing one lets the next step up. Pushing one back can do the same. Attacks that sweep hit the ranks either side too. Only six fit, and any more wait behind them for room.</p>
+        <h2>Exploring on foot</h2>
         <p>Find the golden idol on the lowest floor, and carry it back up and out. Or just get out alive.</p>
         <p>You see as far as your light, or anywhere a brazier shows. Doors and walls block your view.</p>
         <p>Walk into an enemy to fight everyone it's with. If they're asleep, you get a free turn.</p>
@@ -140,7 +147,7 @@
       </div>
       <div>
         <h2>Fighting</h2>
-        <p>Each enemy shows what it will do when you end your turn. Block stops damage, and resets every turn.</p>
+        <p>Each enemy shows what it will do when you end your turn. Block stops damage, and resets every turn. The faded part of your health bar is what you'd lose if you ended your turn now, and a skull over your head means it would kill you.</p>
         <p>Each card fills your exertion bar. Enemies in the way add 1 more. <b>The card that fills the bar happens twice,</b> then your turn ends. You lose most of your next turn, unless that card kills something, and a Strain goes on top of your draw pile.</p>
         <p><b>You get your breath back by doing less.</b> Each turn you recover a little, plus 1 for each card you leave unplayed. Items and red cards don't count.</p>
         <div class="key">

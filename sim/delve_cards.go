@@ -1,0 +1,259 @@
+package sim
+
+import (
+	"math/rand/v2"
+	"slices"
+)
+
+// The dungeon can also be a row of cards. Each round, you set some out, and then
+// walk past them from left to right. The monsters among them are real fights.
+//
+//   - This file is what the cards are, and what's in each dungeon.
+//   - delve.go is where you are, and the rounds and levels.
+//   - delve_place.go is setting out the row.
+//   - delve_walk.go is walking it, and what happens on the way.
+//   - delve_row.go is what cards do to each other, and what's ahead of you.
+
+type (
+	DelveCardID string
+	DelveKind   string
+	GroundID    string
+)
+
+const (
+	Monsters   DelveKind = "monster"
+	KeeperCard DelveKind = "keeper"
+	Obstacle   DelveKind = "obstacle"
+	Treasure   DelveKind = "treasure"
+	Room       DelveKind = "room"
+	Happening  DelveKind = "event"
+	Supply     DelveKind = "item"
+	Tool       DelveKind = "tool" // goes on top of another card
+	KeyCard    DelveKind = "key"
+)
+
+var delveKinds = []DelveKind{Monsters, KeeperCard, Obstacle, Treasure, Room, Happening, Supply, Tool, KeyCard}
+
+const (
+	Places     = 7 // in the row
+	TopLevel   = 3 // the highest level a card can reach
+	BeltSlots  = 2
+	MostMerged = 3
+
+	Bane = "bane"
+	Boon = "boon"
+
+	growsByRound = "round"
+	growsByLevel = "level"
+
+	keyCard DelveCardID = "key"
+	fire                = "fire"  // tags the rules look for
+	water               = "water" // which puts it out
+
+	// These auras are given out by the rules, and not by a card.
+	emboldened AuraID = "emboldened"
+	wellFed    AuraID = "well_fed"
+	collared   AuraID = "collared"
+)
+
+// Levels is a number for each level a card can reach.
+type Levels [TopLevel]int
+
+// At is the number for a level, counting from 1.
+func (l Levels) At(level int) int { return l[max(1, min(level, TopLevel))-1] }
+
+// DelveCardKind is what a card in the row is. docs/content.md explains each
+// field.
+type DelveCardKind struct {
+	ID       DelveCardID
+	Name     string
+	Kind     DelveKind
+	Tags     []string
+	Grows    string // growsByRound, growsByLevel, or nothing
+	Nasty    bool   // one of the Keeper's own
+	Conducts bool   // the cards on each side of it affect each other too
+	Becomes  DelveCardID
+	Releases DelveCardID // the monsters that come out of it, unless you skip it
+	Offers   []DelveCardID
+
+	// What happens when you reach it.
+	Hurts, Threat, Strain, Relief, Heals, Clears, Favour Levels
+	ByFire                                               int
+	Aura                                                 AuraID
+
+	// What it's worth when the round ends.
+	Gold, Items, Collars Levels
+	Matching             int // more gold for each card like it beside it
+
+	// What it does to the cards beside it.
+	Noisy          bool // monsters are a level higher
+	BesideMonsters AuraID
+	Raises         int // treasure's level
+	Enriches       int // treasure's worth, in percent
+	Spoils         int
+
+	// Monsters.
+	Enemies       [][]EnemyID
+	LovesTreasure AuraID // one stack for each treasure beside it
+	Merged        []Merge
+
+	// Tools.
+	On                  []string // kinds, tags, or IDs
+	Lost, Many          bool
+	Skips               bool // an obstacle's challenge
+	Lures               bool // makes it a level higher
+	Quiets              bool
+	YouGet, MonstersGet AuraID
+	Stacks              Levels
+}
+
+// Merge is what several of the same monster on top of each other become.
+type Merge struct {
+	Name     string
+	Aura     AuraID
+	Stacks   int
+	JoinedBy []EnemyID
+}
+
+// Pair is what two different kinds of monster do for each other.
+type Pair struct {
+	Name  string
+	Cards []DelveCardID
+	On    DelveCardID // which of them gets the aura
+	Aura  AuraID
+}
+
+// GroundKind is something in the background of a place in the row. It only
+// matters if you leave the place empty.
+type GroundKind struct {
+	ID                  GroundID
+	Name                string
+	Kind                string // Bane or Boon
+	Aura                AuraID // yours, in the next fight this round
+	Threat, Heals, Gold Levels // for each level of the dungeon
+}
+
+// DelvePlan is a dungeon made of cards.
+type DelvePlan struct {
+	ID, Name, Text string
+	Keeper         DelveCardID
+	Nasty          []DelveCardID // which cards threat adds. Listing one twice makes it likelier
+	Pack, Belt     []DelveCardID // what you bring
+	Finds          []CardID      // what's in the treasure
+	Levels         []DelveLevel
+}
+
+type DelveLevel struct {
+	Deck     []DelveCardID
+	Fixtures []DelveCardID // what can be fixed in the row
+	Fixed    int           // how many are, each round
+}
+
+func (k DelveCardKind) has(tag string) bool {
+	return string(k.Kind) == tag || string(k.ID) == tag || slices.Contains(k.Tags, tag)
+}
+
+// Bad says whether it's something you have to deal with.
+func (k DelveCardKind) Bad() bool { return k.Kind == Monsters || k.Kind == Obstacle }
+
+func (k DelveCardKind) fights() bool { return k.Kind == Monsters || k.Kind == KeeperCard }
+
+// enemies is who's there at a level.
+func (k DelveCardKind) enemies(level int) []EnemyID { return k.Enemies[min(level, len(k.Enemies))-1] }
+
+// DelveCard is one card. They're always looked up by their number, because there
+// could be two the same.
+type DelveCard struct {
+	ID    DelveCardID `json:"id"`
+	Num   int         `json:"num"`
+	Level int         `json:"level"`
+
+	Fixed bool         `json:"fixed,omitempty"` // the dungeon's, so you can't move it
+	Given bool         `json:"given,omitempty"` // face down, for the Keeper
+	Quiet bool         `json:"quiet,omitempty"` // opened without a sound
+	Own   int          `json:"own,omitempty"`   // its level without what's on it, if anything is
+	Tools []*DelveCard `json:"tools,omitempty"`
+	Pile  []*DelveCard `json:"pile,omitempty"` // monsters merged with it
+
+	Slot  int  `json:"slot,omitempty"`  // where it goes on your belt, from 1, or 0 if it isn't from there
+	Fresh bool `json:"fresh,omitempty"` // you've only just put it on your belt, so you can take it off again
+}
+
+func (c *DelveCard) Kind() DelveCardKind { return c.ID.Kind() }
+
+// Name is what it's called now, which changes if there's more than one.
+func (c *DelveCard) Name() string {
+	if m := c.merged(); m != nil {
+		return m.Name
+	}
+	return c.Kind().Name
+}
+
+func (c *DelveCard) merged() *Merge {
+	if len(c.Pile) == 0 {
+		return nil
+	}
+	return &c.Kind().Merged[len(c.Pile)-1]
+}
+
+// Who is everyone you'd fight because of this card, unless something beside it
+// changes that.
+func (c *DelveCard) Who() []EnemyID {
+	if !c.Kind().fights() {
+		return nil
+	}
+	return c.who(c.Level)
+}
+
+func (c *DelveCard) who(level int) []EnemyID {
+	who := slices.Clone(c.Kind().enemies(level))
+	if m := c.merged(); m != nil {
+		who = append(who, m.JoinedBy...)
+	}
+	return who
+}
+
+func (c *DelveCard) clone() *DelveCard {
+	if c == nil {
+		return nil
+	}
+	copied := *c
+	copied.Tools, copied.Pile = cloneCards(c.Tools), cloneCards(c.Pile)
+	return &copied
+}
+
+func cloneCards(cards []*DelveCard) []*DelveCard {
+	if cards == nil {
+		return nil
+	}
+	all := make([]*DelveCard, len(cards))
+	for i, c := range cards {
+		all[i] = c.clone()
+	}
+	return all
+}
+
+// carries says whether any of the tools on a card does something.
+func (c *DelveCard) carries(does func(DelveCardKind) bool) bool {
+	return slices.ContainsFunc(c.Tools, func(t *DelveCard) bool { return does(t.Kind()) })
+}
+
+func (c *DelveCard) quiet() bool {
+	return c.Quiet || c.carries(func(k DelveCardKind) bool { return k.Quiets })
+}
+
+// skipped is whether a tool gets you past an obstacle.
+func (c *DelveCard) skipped() bool {
+	return c.carries(func(k DelveCardKind) bool { return k.Skips })
+}
+
+// luck is random, but the same every time for the same run. It's counted instead
+// of kept, so that it can be saved.
+func (r *Run) luck() *rand.Rand {
+	r.Delve.Rolled++
+	return rand.New(rand.NewPCG(r.seed, 2<<32+uint64(r.Delve.Rolled)))
+}
+
+func shuffled[T any](luck *rand.Rand, list []T) {
+	luck.Shuffle(len(list), func(i, j int) { list[i], list[j] = list[j], list[i] })
+}

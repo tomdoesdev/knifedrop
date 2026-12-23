@@ -265,20 +265,26 @@ func (in *interpreter) readUse(d *definition, c *CardKind) {
 	case d.text("text") != "":
 		d.fail("doesn't need text, because it's written from the numbers")
 	default:
-		c.Text = u.describe(*c)
+		c.Text, c.ranksText = u.describe(*c, false), u.describe(*c, true)
 	}
 }
 
-// describe says what it does. Scripts have to describe themselves.
-func (u use) describe(c CardKind) string {
+// describe says what it does, on a grid or in single file. Scripts have to describe
+// themselves.
+func (u use) describe(c CardKind, ranks bool) string {
 	var text []string
 	say := func(applies bool, format string, args ...any) {
 		if applies {
 			text = append(text, fmt.Sprintf(format, args...))
 		}
 	}
-	where := ""
-	if u.row {
+	where, back := "", "a row"
+	if ranks {
+		back = fmt.Sprintf("%d ranks", pushRanks)
+	}
+	if u.row && ranks {
+		where = " to it and the ranks either side"
+	} else if u.row {
 		where = " to a row"
 	} else if c.Item() {
 		where = " to any enemy"
@@ -286,7 +292,7 @@ func (u use) describe(c CardKind) string {
 	say(c.Pay > 0, "lose %d health", c.Pay)
 	say(u.damage > 0, "%d damage%s", u.damage, where)
 	say(c.Reach, "ignores enemies in the way")
-	say(u.push, "push back a row")
+	say(u.push, "push back %s", back)
 	say(u.block > 0, "%d block", u.block)
 	say(u.heal > 0, "heal %d", u.heal)
 	say(u.recover > 0, "lower your exertion by %d", u.recover)
@@ -304,7 +310,7 @@ func (u use) describe(c CardKind) string {
 func (u use) happen(f *Fight, target Square) {
 	getsAura := u.receivers(f, target) // found first, because pushing moves them
 	if u.row {
-		f.damageRow(target.Row, u.damage)
+		f.damageRow(target, u.damage)
 	} else if u.damage > 0 {
 		f.damage(target, u.damage)
 	}
@@ -337,7 +343,7 @@ func (u use) receivers(f *Fight, target Square) []Subject {
 	}
 	var who []Subject
 	for _, e := range f.Enemies {
-		if e.At == target || u.row && e.At.Row == target.Row {
+		if e.At == target || u.row && target.swept(e.At) {
 			who = append(who, e.num)
 		}
 	}

@@ -1,0 +1,3 @@
+{"note":"In single file, a Grappling Hook swaps someone with whoever's at the very front."}
+{"setup":{"seed":1,"hand":["slash"],"draw":["brace","brace","brace","brace","brace"],"belt":["hook"],"enemies":[{"at":"r1","id":"skeleton","step":1},{"at":"r2","id":"skeleton","step":1},{"at":"r3","id":"archer","step":1}]}}
+{"belt":"hook","at":"r3","expect":{"enemies":[{"at":"r1","id":"archer"},{"at":"r2","id":"skeleton"},{"at":"r3","id":"skeleton","damage":0}]}}

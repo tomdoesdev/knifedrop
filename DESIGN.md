@@ -42,7 +42,9 @@ Every system should serve at least one of these. If it doesn't, question it.
 
 | Document | What it covers | Often affects |
 |---|---|---|
+| [Rewrite pitch](docs/rewrite-pitch.md) | A proposal: the dungeon as a deck you put in order, and a party. It replaces nothing until it's agreed | Everything |
 | [Combat](docs/combat.md) | Rows, turns, enemy plans, quick actions, exertion, Strain, and Exhaustion | Gear, items, attention |
+| [Combat ideas](docs/combat-ideas.md) | A scratch pad for the combat rewrite. Nothing in it is a rule yet | Combat |
 | [Auras](docs/auras.md) | Anything that's true about you or an enemy for a while, such as burning, or seeing through illusions: how it starts, ends, and reacts | Combat, gear, items, dungeon |
 | [Gear and your deck](docs/gear-and-deck.md) | Gear slots, weapon styles, techniques, finding gear, negative cards, offhand items, and draw odds | Combat, adventurers, dungeon |
 | [Items in your pack](docs/items.md) | Weight, Rummage, items with several uses, the belt, and combining items with gear | Combat, attention |

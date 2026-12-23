@@ -38,3 +38,16 @@ func (f *Fight) Forecast(card Card, target Square) map[Square]int {
 	}
 	return lost
 }
+
+// IfYouStop is how much health you'd lose if you ended your turn now, up to when
+// you could act again, and whether that would kill you. It gives nothing away,
+// because enemies have already chosen, and your health doesn't depend on what you'd
+// draw.
+func (f *Fight) IfYouStop() (lost int, dies bool) {
+	if f.Outcome != Ongoing {
+		return 0, false
+	}
+	g := f.Copy(0)
+	g.endTurn()
+	return max(0, f.Health-g.Health), g.Outcome == Lost
+}

@@ -49,6 +49,14 @@ type Line struct {
 	Wait     bool          `json:"wait,omitempty"`      // where you are, for a turn
 	Pray     bool          `json:"pray,omitempty"`      // at a shrine
 	Stairs   bool          `json:"stairs,omitempty"`    // take the ones you're on. The first floor's lead out
+	Put      CardRef       `json:"put,omitempty"`       // one of the row's cards, with "in"
+	In       int           `json:"in,omitempty"`        // a place in the row, from 1
+	Back     CardRef       `json:"back,omitempty"`      // take one back from the row
+	GiveUp   CardRef       `json:"give_up,omitempty"`   // turn one face down, for the Keeper
+	Buckle   CardRef       `json:"buckle,omitempty"`    // move a tool to the row's belt
+	Pick     CardRef       `json:"pick,omitempty"`      // a card for the row's deck, or "none"
+	Walk     bool          `json:"walk,omitempty"`      // to the next card in the row
+	GoDown   bool          `json:"go_down,omitempty"`   // to the next level
 	On       sim.Slot      `json:"on,omitempty"`        // the gear to apply an item to, if there's a choice
 	Fails    string        `json:"fails,omitempty"`     // the command must be refused, for this reason
 	Expect   *Expect       `json:"expect,omitempty"`
@@ -77,6 +85,9 @@ func Parse(b []byte) (Line, error) {
 	if l.Far && l.Toward == nil && !l.Explore && l.ToStairs == "" {
 		return l, errors.New(`"far" only goes with "toward", "explore", and "to_stairs"`)
 	}
+	if (l.Put == "") != (l.In == 0) {
+		return l, errors.New(`"put" and "in" go together`)
+	}
 	if l.Discard != nil && l.Clear == "" {
 		return l, errors.New(`"discard" only goes with "clear"`)
 	}
@@ -93,7 +104,8 @@ func (l Line) isCommand() bool { return l.commands() > 0 }
 func (l Line) commands() int {
 	return count(l.Play != "", l.Clear != "", l.Take != "", l.Belt != "", l.Drop != "",
 		l.Rummage, l.Ability, l.End, l.Rest, l.Eat != "", l.Next, l.Learn != "", l.Refuse, l.Wear != "", l.Go != "", l.Bash != "",
-		l.Toward != nil, l.Explore, l.ToStairs != "", l.Wait, l.Pray, l.Stairs, l.Reload)
+		l.Toward != nil, l.Explore, l.ToStairs != "", l.Wait, l.Pray, l.Stairs, l.Reload,
+		l.Put != "", l.Back != "", l.GiveUp != "", l.Buckle != "", l.Pick != "", l.Walk, l.GoDown)
 }
 
 func count(set ...bool) int {
@@ -141,6 +153,8 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 		return sim.Command{Kind: sim.PickUp, Item: l.Take}, nil
 	case exploring && l.Drop != "":
 		return sim.Command{Kind: sim.PutDown, Item: l.Drop}, nil
+	case l.Put != "", l.Back != "", l.GiveUp != "", l.Buckle != "", l.Pick != "", l.Walk, l.GoDown:
+		return l.delve(r)
 	case l.Next:
 		return sim.Command{Kind: sim.NextFight}, nil
 	case l.Learn != "":
@@ -231,8 +245,16 @@ func find(where string, pile []sim.Card, cards ...sim.CardID) ([]int, error) {
 }
 
 // Record turns a command into a line. Call it before applying the command,
-// while the card is still in your hand.
-func Record(f *sim.Fight, c sim.Command) Line {
+// while the card is still in your hand. Only commands that name a card need the
+// run.
+func Record(r *sim.Run, c sim.Command) Line {
+	if c.Kind >= sim.PlaceCard {
+		return recordDelve(r, c)
+	}
+	var f *sim.Fight
+	if r != nil {
+		f = r.Fight
+	}
 	switch c.Kind {
 	case sim.NextFight:
 		return Line{Next: true}

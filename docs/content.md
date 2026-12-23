@@ -150,9 +150,9 @@ enemy {
 
 | Field | What it does |
 |---|---|
-| `front` | It has to be in the front row, and moves there first if it isn't. A step with `prepare` can have this too |
+| `front` | It has to be in the front row, or the [front two ranks](combat-prototype.md#ranks), and moves there first if it isn't. A step with `prepare` can have this too |
 | `card` | Puts a negative card in your discard pile if any damage gets through, such as `"daze"` |
-| `retreat` | Slips to the back row afterwards |
+| `retreat` | Slips to the back row afterwards, or behind everyone in ranks |
 | `aura` | Gives you a [condition](#auras) if any damage gets through. With `prepare` instead of damage, every other enemy gets it |
 | `stacks` | How many of that aura. 1 if left out |
 | `act` | A [script](#moves-with-scripts) for anything else. Works with `prepare` too. Needs `text` |
@@ -295,6 +295,40 @@ dungeon {
 
 - **Everyone lines up by themselves.** Anyone with a move that needs the front row starts there, and everyone else starts at the back.
 - **A test tries hundreds of seeds,** to make sure that everything can be reached, and that there's more than one way round.
+
+## The row
+
+A dungeon can also be [a row of cards](combat-prototype.md#the-row). These are in `delve.lua`, with a comment above each group. There are no scripts in them: **what a card does to a fight is always an [aura](#auras)**, so a new one never needs new combat rules.
+
+```lua
+delve_card {
+  id = "rats", name = "Rats", kind = "monster", grows = "round", becomes = "trinket",
+  enemies = { { "rat", "rat" }, { "rat", "rat", "rat" }, { "rat", "rat", "rat", "rat" } },
+  loves_treasure = "greedy",
+  merged = { { name = "Pack of Rats", aura = "swarming", joined_by = { "rat" } } },
+}
+delve_pair { id = "hound_rats", name = "The Hound leads the pack", cards = { "hound", "rats" }, on = "rats", aura = "led" }
+delve_ground { id = "floor", name = "Loose Floor", kind = "bane", aura = "off_balance" }
+```
+
+| Kind | What it is |
+|---|---|
+| `delve_card` | Anything that can be in the row, or on top of something in it |
+| `delve_pair` | What fighting two kinds of monster together does, and to which of them |
+| `delve_ground` | What can be in the background of an empty place: a `bane` or a `boon` |
+| `delve` | A dungeon: its `keeper`, the `nasty` cards that threat adds, what you `pack` and have on your `belt`, the items you can find, and its `levels` |
+
+**A list of three numbers is for a card at levels 1, 2, and 3.** These are the fields of a `delve_card` that reach into a fight:
+
+| Field | What it does |
+|---|---|
+| `enemies` | Who you fight, with a list for each level. Only for monsters and Keepers |
+| `merged` | What two of them become, then three: a `name`, an `aura`, its `stacks`, and who else is `joined_by` |
+| `beside_monsters` | The aura that monsters beside this card start with |
+| `loves_treasure` | The aura this monster gets, once for each treasure beside it |
+| `monsters_get`, `you_get` | The aura a tool gives to the monsters it's on, or to you |
+| `aura` | One you get straight away. It has to outlast a fight |
+| `noisy` | Monsters beside it count as a level higher |
 
 ## Two kinds of script
 

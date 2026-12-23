@@ -1,5 +1,7 @@
 package sim
 
+import "cmp"
+
 // CardID names a kind of card, such as "slash".
 type CardID string
 
@@ -33,13 +35,14 @@ const (
 // CardKind is what every card with the same ID has in common. It can be a gear
 // card, an item, or a negative card.
 type CardKind struct {
-	Name     string
-	Text     string
-	Cost     int                           // exertion
-	Pay      int                           // health, once, even if it happens twice
-	Reach    bool                          // ignores enemies in the way
-	Targeted bool                          // needs an enemy to aim at
-	Play     func(f *Fight, target Square) // nil if it can't be played
+	Name      string
+	Text      string
+	ranksText string                        // the same, in single file, if that's different
+	Cost      int                           // exertion
+	Pay       int                           // health, once, even if it happens twice
+	Reach     bool                          // ignores enemies in the way
+	Targeted  bool                          // needs an enemy to aim at
+	Play      func(f *Fight, target Square) // nil if it can't be played
 
 	Slot   Slot // where it usually goes, for a card that isn't on any gear yet
 	Blocks bool // whether it gives block, so a bandage can help it
@@ -112,6 +115,9 @@ func (c CardKind) ClearedByDiscarding() bool { return c.clearCards+c.clearAttack
 func (c CardKind) Negative() bool { return c.clearCards+c.clearAttacks+c.clearHeld > 0 }
 
 // attack says whether this is a gear card you aim at an enemy.
+// TextInRanks is what it does in a fight in single file.
+func (c CardKind) TextInRanks() string { return cmp.Or(c.ranksText, c.Text) }
+
 func (c CardKind) attack() bool { return c.Targeted && !c.Item() }
 
 // Kind looks up a card's definition.

@@ -208,3 +208,47 @@ func TestNextBar(t *testing.T) {
 		t.Errorf("only checked %d turns and %d cards", checked, after)
 	}
 }
+
+// What you're told you'd lose by stopping is what you lose, on the grid and in ranks.
+func TestIfYouStop(t *testing.T) {
+	hurt, killed := 0, 0
+	for seed := range uint64(400) {
+		choose := rand.New(rand.NewPCG(seed, 2))
+		n := int(seed)
+		enemies := slices.Clone(Encounters()[n%8].Enemies)
+		if n%16 >= 8 {
+			var ids []EnemyID
+			for _, e := range enemies {
+				ids = append(ids, e.ID)
+			}
+			enemies = singleFile(ids)
+		}
+		f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth,
+			Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Pack: StartingPack, Baggage: StartingRations}, enemies)
+		for range 200 {
+			if f.Outcome != Ongoing {
+				break
+			}
+			cmds := f.Legal()
+			c := cmds[choose.IntN(len(cmds))]
+			lost, dies := f.IfYouStop()
+			health := f.Health
+			mustApply(t, f, c)
+			if c.Kind != EndTurn {
+				continue
+			}
+			if got := max(0, health-f.Health); got != lost || dies != (f.Outcome == Lost) {
+				t.Fatalf("seed %d, round %d: lost %d (%s), but was told %d (dies: %v)", seed, f.Round, got, f.Outcome, lost, dies)
+			}
+			if lost > 0 {
+				hurt++
+			}
+			if dies {
+				killed++
+			}
+		}
+	}
+	if hurt < 200 || killed < 20 {
+		t.Errorf("only checked %d turns that hurt, and %d that killed", hurt, killed)
+	}
+}

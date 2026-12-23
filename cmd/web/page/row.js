@@ -1,0 +1,227 @@
+// A dungeon made of cards. Like the rest of the page, this only draws what the
+// server says, and sends back what you chose. You plan with cards. Once you set off,
+// they turn into a corridor of rooms, and you watch yourself walk through it.
+import { sprite } from './sprites.js'
+import { room, litSides } from './room.js'
+
+const el = (tag, cls, ...children) => {
+  const e = document.createElement(tag)
+  if (cls) e.className = cls
+  e.append(...children)
+  return e
+}
+const press = (cls, onclick, ...children) => {
+  const b = el('button', cls, ...children)
+  b.onclick = onclick
+  return b
+}
+
+const LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>'
+
+const ref = c => `${c.id}#${c.num}`
+let picked = null // the number of the card you've picked up
+
+// The stairs at each end, which are half as wide as a room.
+function end(dungeon, way) {
+  const c = room(dungeon, null, { width: 24 })
+  const pen = c.getContext('2d')
+  for (let i = 0; i < 6; i++) {
+    pen.fillStyle = i % 2 ? '#4b6266' : '#3d5257'
+    if (way === 'in') pen.fillRect(0, 20 + i * 4, 4 + i * 2, 4)
+    else { pen.fillStyle = `rgb(3 8 8 / ${i * .18})`; pen.fillRect(i * 4, 10 + i, 4, 34 - i) }
+  }
+  return el('div', 'end', c)
+}
+
+function hero(who) {
+  const c = el('canvas', 'hero')
+  c.width = c.height = 12
+  c.getContext('2d').drawImage(sprite(who), 0, 0)
+  return c
+}
+
+// corridor is the whole row as rooms, seen from the side.
+function corridor(row, who, spot = p => p) {
+  const spots = row.places.map((p, i) => spot(el('div', 'spot' + (row.at > i + 1 ? ' done' : row.at === i + 1 ? ' here' : ''), room(row.id, p, { lit: litSides(row.places, i) })), p, i + 1))
+  const strip = el('div', 'strip', end(row.id, 'in'), ...spots, end(row.id, 'out'), hero(who))
+  stand(strip, row.at)
+  return el('div', 'corridor', strip)
+}
+
+// journey is the corridor only to look at, for while you're in a fight.
+export const journey = (row, who) => corridor(row, who)
+
+const label = p => {
+  const c = p.card
+  return el('div', `name ${c ? c.given ? 'given' : c.kind : p.kind}`, c ? c.given ? 'Sacrifice' : c.name : p.ground || '', ...(c?.tools ?? []).map(t => el('small', '', `with ${t.name}`)))
+}
+
+// setOut swaps your cards for the rooms they've become, before you take a step.
+export async function setOut(into, row, who, beat) {
+  into.replaceChildren(corridor(row, who, (spot, p) => (spot.append(label(p)), spot)))
+  into.classList.add('setout')
+  await beat(1100)
+  into.classList.remove('setout')
+}
+
+// stand puts your hero in a room, counting from 1, and points the camera at them.
+// There are half rooms at both ends, so it's 8 rooms wide.
+const LENGTH = 8
+function stand(strip, at) {
+  const x = at < 1 ? .12 : at > 7 ? 7.6 : at - .5 + .06
+  strip.style.setProperty('--x', x / LENGTH)
+}
+
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// walk takes your hero along the corridor that's on the page now. After the last
+// room, they leave by the stairs. beat waits, but can be hurried.
+export async function walk(into, from, to, beat) {
+  const strip = into.querySelector('.strip')
+  if (!strip || from === to || still()) return
+  const time = Math.min(2600, 750 * (to - from))
+  strip.classList.add('close', 'walking')
+  strip.style.setProperty('--time', `${time}ms`)
+  strip.getBoundingClientRect() // so it starts from where it was
+  stand(strip, to)
+  await beat(time)
+}
+
+const signed = (n, what) => `${n > 0 ? '+' : ''}${n} ${what}`
+
+// showRow draws everything. send is how to give a command, and choices is whatever
+// else you could do, such as setting off. While you walk, news is what just happened,
+// changes is what it did to you, and stop makes you wait where you are.
+export function showRow(into, row, { send, error, choices, who, news, changes, stop }) {
+  const cards = [...row.hand, ...row.belt.filter(Boolean), ...row.places.map(p => p.card).filter(Boolean)]
+  const held = cards.find(c => c.num === picked)
+  if (!held) picked = null
+  const walking = ['walk', 'choose'].includes(row.phase)
+  const again = () => walking ? stop(true) : showRow(into, row, { send, error, choices, who, news, changes, stop })
+  const pick = c => {
+    picked = picked === c.num || !(c.fits.length || c.canBack || c.canGive || c.canBuckle) ? null : c.num
+    again()
+  }
+  const put = (num, place) => {
+    const c = cards.find(c => c.num === num)
+    picked = null
+    if (c?.fits.includes(place)) send({ put: ref(c), in: place })
+    else again()
+  }
+  const act = (line) => { picked = null; send(line) }
+
+  // Anything can be dragged, or picked up with a click and put down with another.
+  const face = (c, cls = '') => {
+    const kind = [c.nasty && "the Keeper's", c.fixed && 'fixed', c.kind].filter(Boolean).join(' ')
+    const b = press(`delve ${c.kind} ${cls}${c.fixed ? ' fixed' : ''}${c.given ? ' given' : ''}${picked === c.num ? ' picked' : ''}`, () => pick(c),
+      el('strong', '', c.name), el('span', 'kind', `${kind}, level ${c.level}`),
+      el('span', '', c.given ? `Face down for the Keeper. -${c.relief} threat, and he hits harder` : c.text),
+      el('span', 'foot', c.grows && row.hand.includes(c) && c.level < 3 ? `Grows each ${c.grows} you hold it` : ''))
+    b.draggable = c.fits.length > 0
+    b.ondragstart = e => { picked = c.num; e.dataTransfer.setData('text', String(c.num)); setTimeout(again) }
+    b.ondragend = () => { if (picked === c.num) { picked = null; again() } }
+    return b
+  }
+  const drops = (e, ok, onto) => {
+    if (!ok) return e
+    e.ondragover = ev => ev.preventDefault()
+    e.ondrop = ev => { ev.preventDefault(); onto(Number(ev.dataTransfer.getData('text')) || picked) }
+    return e
+  }
+
+  const linked = (e, p) => {
+    if (!p.link) return e
+    const link = el('span', `link ${p.link}`)
+    link.innerHTML = LINK
+    link.title = p.link === 'fight' ? 'These fight together' : 'One of these affects the other'
+    e.append(link)
+    return e
+  }
+  const place = (p, i) => {
+    const n = i + 1, c = p.card, fits = held?.fits.includes(n)
+    const inside = []
+    if (c) {
+      inside.push(face(c), ...[...c.tools, ...c.pile].map(t => {
+        const chip = press('chip', () => act({ back: ref(t) }), t.kind === 'tool' ? t.name : `with ${t.name}`, t.level > 1 ? ` ${t.level}` : '')
+        chip.disabled = !t.canBack
+        chip.title = t.canBack ? `Take it back. ${t.text}` : t.text
+        return chip
+      }))
+      if (fits) inside[0].onclick = () => put(picked, n)
+    } else {
+      inside.push(press(`none ${p.kind}`, () => fits && put(picked, n), p.ground ? el('b', '', p.ground) : String(n), p.text ? el('span', '', p.text) : ''))
+      inside[0].disabled = !fits
+    }
+    inside[0].setAttribute('aria-label', `Place ${n}: ${c?.name ?? (p.ground || 'empty')}`)
+    return linked(drops(el('div', 'place' + (fits ? ' fits' : ''), ...inside), fits, num => put(num, n)), p)
+  }
+
+  // While you walk, the only thing to do to a room is use your belt on it.
+  const scene = () => {
+    const c = corridor(row, who, (spot, p, n) => {
+      const fits = held?.fits.includes(n)
+      spot.append(label(p))
+      if (fits) {
+        spot.classList.add('fits')
+        spot.onclick = () => put(picked, n)
+      }
+      spot.title = p.card?.text ?? p.text ?? ''
+      return drops(spot, fits, num => put(num, n))
+    })
+    const strip = c.firstChild
+    if (!held) strip.classList.add('close') // all of it, while you choose where to use something
+    strip.append(el('div', 'changes', ...changes.map(([n, what, good]) => el('span', good ? 'good' : 'bad', signed(n, what)))))
+    return c
+  }
+
+  const a = row.ahead
+  const sums = [[a.health, 'health'], [a.threat, 'threat'], [a.strain, 'Strain'], [a.gold, 'gold'], [a.items, a.items === 1 ? 'item' : 'items']].filter(([n]) => n).map(([n, what]) => signed(n, what))
+  const ahead = row.phase === 'between' ? [] : [
+    el('p', '', sums.length ? `If you walk it, apart from what the fights cost: ${sums.join(', ')}.` : 'Apart from any fights, walking this changes nothing.'),
+    ...a.fights.map(f => el('p', '', el('b', 'bad', `Fight ${f.from === f.last ? `at ${f.from}` : `from ${f.from} to ${f.last}`}: `), f.who, ...f.why.map(w => el('span', 'why', w)))),
+    a.keeper ? el('p', 'bad', 'Threat fills up on the way, and the Keeper comes.') : '',
+    a.dies ? el('p', 'bad', 'It would kill you.') : '',
+  ]
+
+  const todo = []
+  if (held) {
+    if (held.canBuckle) todo.push(press('', () => act({ buckle: ref(held) }), `Put the ${held.name} on your belt`))
+    if (held.canGive) todo.push(press('', () => act({ give_up: ref(held) }), held.given ? 'Turn it face up' : `Sacrifice it: -${held.relief} threat`))
+    if (held.canBack) todo.push(press('', () => act({ back: ref(held) }), 'Back to your hand'))
+  }
+  todo.push(...choices)
+
+  const top = [
+    `Round ${row.round}`, row.hasKey ? "You have this level's key" : `Key fragments ${row.pieces} of 3`, `${row.gold} gold`, `${row.deck} in the deck`,
+    `Empty places: ${row.bane}% bane, ${row.boon}% boon`,
+    row.fed ? `Sacrifices: the Keeper hits ${row.fed} harder` : '', row.collars ? `Collars: he takes ${row.collars} more` : '',
+  ].filter(Boolean)
+
+  const belt = el('div', 'rowbelt', el('h2', '', "The row's belt. Use these on cards ahead of you, even while walking. Each works once"), ...row.belt.map(c => c
+    ? face(c, 'slotted ')
+    : drops(press('none slotted', () => held?.canBuckle && act({ buckle: ref(held) }), walking ? 'Empty' : 'Empty. Put a tool from your hand here'), held?.canBuckle, () => act({ buckle: ref(held) }))))
+
+  const keep = into.scrollTop
+  if (walking) into.replaceChildren(
+    scene(),
+    el('p', 'news', news),
+    ...(row.choosing ? [el('h2', '', 'Add a card to the deck, or none'), el('div', 'offers', ...row.offer.map(c => {
+      const b = face(c)
+      b.onclick = () => act({ pick: ref(c) })
+      b.lastChild.textContent = `+${c.price} threat`
+      return b
+    }), press('none', () => act({ pick: 'none' }), 'Leave the deck as it is'))] : []),
+    el('div', 'todo', ...todo, error ? el('span', 'bad', error) : ''),
+    belt,
+  )
+  else into.replaceChildren(
+    el('div', 'rowtop', ...top.map(t => el('span', '', t))),
+    row.phase === 'between' ? el('h1', '', `Level ${row.level} is behind you`) : el('div', 'places', ...row.places.map(place)),
+    el('div', 'ahead', ...ahead),
+    el('div', 'todo', ...todo, error ? el('span', 'bad', error) : ''),
+    el('h2', '', `Your cards. Holding these when the round ends: +${row.holding} threat${row.waiting ? `. ${row.waiting} would fight beside the Keeper` : ''}`),
+    drops(el('div', 'rowhand', ...row.hand.map(c => face(c))), held?.canBack, () => act({ back: ref(held) })),
+    belt,
+  )
+  into.scrollTop = keep
+}

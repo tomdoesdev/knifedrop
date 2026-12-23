@@ -31,6 +31,8 @@ type Run struct {
 	*Person // you, shared with the fight
 
 	Dungeon *Dungeon // nil if the fights are in a row
+	Delve   *Delve   // instead of a Dungeon, if it's made of cards
+	ahead   *Ahead   // only for the copy that finds out what's ahead
 
 	Number  int // which fight you're on, or were last in, from 1
 	Fight   *Fight
@@ -60,6 +62,7 @@ type RunSetup struct {
 	Fights    [][]Enemy
 	IdolAfter int          // which fight the idol is found after, or 0 for never
 	Dungeon   *DungeonKind // instead of Fights and IdolAfter
+	Delve     *DelveStart  // instead of any of those
 }
 
 // NewRun starts the first fight, or puts you on the dungeon's stairs. The same
@@ -67,10 +70,14 @@ type RunSetup struct {
 func NewRun(seed uint64, s RunSetup) (*Run, []Event) {
 	s.MaxHealth = cmp.Or(s.MaxHealth, StartingHealth)
 	r := &Run{Person: newPerson(s.Setup), Outcome: Ongoing, seed: seed, fights: s.Fights, idolAfter: s.IdolAfter}
-	if s.Dungeon != nil {
+	switch {
+	case s.Dungeon != nil:
 		r.Fight = noFight(r.Person)
 		r.enterDungeon(*s.Dungeon)
-	} else {
+	case s.Delve != nil:
+		r.Fight = noFight(r.Person)
+		r.enterDelve(*s.Delve)
+	default:
 		r.beginFight(1)
 	}
 	return r, r.takeEvents()
@@ -146,6 +153,8 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		r.Offer = nil
 	case Step, BashDoor, PickUp, Wear, PutDown, Wait, Pray, UseStairs:
 		r.explore(c)
+	case PlaceCard, TakeBack, GiveUp, Buckle, WalkOn, PickCard, GoDown:
+		r.delve(c)
 	default:
 		round := r.Fight.Round
 		events, err := r.Fight.Apply(c)
@@ -183,12 +192,18 @@ func (r *Run) Check(c Command) error {
 		return ErrNoIdol
 	case c.Kind == NextFight && r.Dungeon != nil:
 		return ErrChooseWay
+	case c.Kind == NextFight && r.Delve != nil:
+		return ErrWalkOn
+	case (c.Kind == Rest || c.Kind == Eat) && r.Delve != nil && r.Delve.Phase != Resting:
+		return ErrRestLater
 	case (c.Kind == Rest || c.Kind == Eat) && r.Dungeon != nil && r.inDanger():
 		return ErrNotSafe
 	case c.Kind == Learn:
 		return r.canLearn(c)
 	case c.Kind == Refuse && len(r.Offer) == 0:
 		return ErrNoOffer
+	case c.Kind >= PlaceCard:
+		return r.checkDelving(c)
 	case c.Kind >= Step:
 		return r.checkExploring(c)
 	}
@@ -200,7 +215,7 @@ func (r *Run) Legal() []Command {
 	if !r.Between() {
 		return r.Fight.Legal()
 	}
-	between := append(r.exploring(), Command{Kind: Rest})
+	between := append(slices.Concat(r.exploring(), r.delving()), Command{Kind: Rest})
 	for i, card := range r.Baggage {
 		if indexOf(r.Baggage, card.ID) == i { // another of the same food is the same choice
 			between = append(between, Command{Kind: Eat, Item: card.ID})
@@ -325,9 +340,14 @@ func (r *Run) catchUp() {
 	switch {
 	case r.MaxHealth() <= 0:
 		r.finish(Lost)
-	case r.Dungeon == nil && r.Number >= r.Fights():
+	case r.Dungeon == nil && r.Delve == nil && r.Number >= r.Fights():
 		r.finish(Won)
 	default:
+		if r.Delve != nil {
+			if r.beatClash(); r.Outcome != Ongoing {
+				return
+			}
+		}
 		if r.Number == r.idolAfter && !r.HasIdol() {
 			r.IdolHere = true
 			r.emit(Event{Kind: IdolFound})
@@ -390,6 +410,12 @@ func (r *Run) WouldExhaust(more int) (exhausts, kills bool) {
 // checkHunt sees whether you've been too loud. In a dungeon, the Keeper has to
 // come and get you. In a row of fights there's nowhere to run, so it's over.
 func (r *Run) checkHunt() {
+	if r.Delve != nil && r.Outcome == Ongoing {
+		if r.heedThreat(); r.Between() {
+			r.settle()
+		}
+		return
+	}
 	if r.Outcome != Ongoing || r.Attention < HuntAt {
 		return
 	}
@@ -410,10 +436,13 @@ func (r *Run) finish(o Outcome) {
 }
 
 // OneFight says whether a single fight is all there is.
-func (r *Run) OneFight() bool { return r.Dungeon == nil && r.Fights() == 1 }
+func (r *Run) OneFight() bool { return r.Dungeon == nil && r.Delve == nil && r.Fights() == 1 }
 
 func (r *Run) floorName() string {
-	if r.Dungeon == nil {
+	switch {
+	case r.Delve != nil:
+		return "Dungeon"
+	case r.Dungeon == nil:
 		return ""
 	}
 	return r.Dungeon.Floor().Name

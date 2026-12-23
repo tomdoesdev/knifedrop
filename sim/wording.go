@@ -23,9 +23,9 @@ func (e Event) String() string {
 	case EnemyDied:
 		return fmt.Sprintf("The %s dies.", e.Name)
 	case EnemyPushed:
-		return fmt.Sprintf("The %s is pushed to %s.", e.Name, e.Target)
+		return fmt.Sprintf("The %s is pushed to %s.", e.Name, e.Target.Place())
 	case EnemyDragged:
-		return fmt.Sprintf("The %s is dragged to %s.", e.Name, e.Target)
+		return fmt.Sprintf("The %s is dragged to %s.", e.Name, e.Target.Place())
 	case AuraGained:
 		if e.Amount > 1 {
 			return fmt.Sprintf("%s %s (%d).", e.who("is"), strings.ToLower(e.Text), e.Amount)
@@ -149,11 +149,11 @@ func (e Event) String() string {
 	case BreathKept:
 		return "The kill steadies you. You keep your breath."
 	case EnemyJoined:
-		return fmt.Sprintf("The %s joins the fight, at %s.", e.Name, e.Target)
+		return fmt.Sprintf("The %s joins the fight, at %s.", e.Name, e.Target.Place())
 	case EnemyHealed:
 		return fmt.Sprintf("The %s heals %d.", e.Name, e.Amount)
 	case EnemyMoved:
-		return fmt.Sprintf("The %s moves to %s.", e.Name, e.Target)
+		return fmt.Sprintf("The %s moves to %s.", e.Name, e.Target.Place())
 	case EnemyWaited:
 		return fmt.Sprintf("The %s has nowhere to go, and waits.", e.Name)
 	case EnemyPrepared:
@@ -162,6 +162,66 @@ func (e Event) String() string {
 		return fmt.Sprintf("The %s attacks: you take %d damage and block %d.", e.Name, e.Amount, e.Blocked)
 	case CardAdded:
 		return fmt.Sprintf("A %s goes into your discard pile.", e.Name)
+	case WentDown:
+		return fmt.Sprintf("Level %d of the dungeon.", e.Amount)
+	case RoundBegan:
+		return fmt.Sprintf("Round %d. Set out the row.", e.Amount)
+	case RoundOver:
+		return fmt.Sprintf("The round ends, and you're holding %d.", e.Amount)
+	case WayBlocked:
+		return fmt.Sprintf("You've held the %s for too long. It blocks your way.", e.Name)
+	case CardGrew:
+		return fmt.Sprintf("%s: now level %d.", e.Name, e.Amount)
+	case ThreatChanged:
+		return fmt.Sprintf("Threat %+d, to %d.", e.Amount, e.Blocked)
+	case ThreatRose:
+		return fmt.Sprintf("Threat level %d. The Keeper shuffles in some nasty cards.", e.Amount)
+	case ForcedDown:
+		return "There's nothing left here, and you have no key. You force your way down."
+	case LevelDone:
+		return fmt.Sprintf("Level %d is behind you.", e.Amount)
+	case KeeperMet:
+		return fmt.Sprintf("The Keeper is here: %s. This is your last row.", e.Name)
+	case TreasureLeft:
+		return fmt.Sprintf("Treasure you had to leave behind: %d.", e.Amount)
+	case GroundTrodden:
+		return fmt.Sprintf("You come across a %s.", e.Name)
+	case CardReached:
+		return fmt.Sprintf("Next: %s.", e.Name)
+	case CardSkipped:
+		return fmt.Sprintf("You get past the %s without any trouble.", e.Name)
+	case CardGivenUp:
+		return fmt.Sprintf("You give up the %s. The Keeper grows stronger.", e.Name)
+	case CardLeft:
+		return fmt.Sprintf("Now there's a level %d %s there.", e.Amount, e.Name)
+	case KeyTurned:
+		return "The key turns. You leave the rest of this level behind."
+	case FireOut:
+		return fmt.Sprintf("Water has put out the %s.", e.Name)
+	case FavourGained:
+		return fmt.Sprintf("The Goddess hears you. %d%% more boons, and fewer banes, for the rest of this level.", e.Amount)
+	case Wounded:
+		return fmt.Sprintf("You lose %d health.", e.Amount)
+	case GoldFound:
+		return fmt.Sprintf("You find %d gold.", e.Amount)
+	case StrainGained:
+		return fmt.Sprintf("It wears you out. Strain added to your deck: %d.", e.Amount)
+	case ToolBack:
+		return fmt.Sprintf("The %s goes back into the deck.", e.Name)
+	case FragmentFound:
+		return fmt.Sprintf("You find a key fragment: %d of %d.", e.Amount, e.Blocked)
+	case KeyMade:
+		return "The fragments make a key. It's in your hand."
+	case CardsOffered:
+		return "You can add a card to the deck."
+	case CardChosen:
+		return fmt.Sprintf("You shuffle the %s into the deck.", e.Name)
+	case TreasureGathered:
+		return fmt.Sprintf("You gather up the %s.", e.Name)
+	case CollarFound:
+		return fmt.Sprintf("Collars that make the Keeper easier to hurt: %d.", e.Amount)
+	case RowMatters:
+		return e.Text + "."
 	case Reshuffled:
 		return "You shuffle your discard pile into your draw pile."
 	case FightEnded:

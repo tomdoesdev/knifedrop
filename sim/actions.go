@@ -25,10 +25,12 @@ func (f *Fight) damage(target Square, n int) {
 	}
 }
 
-func (f *Fight) damageRow(row, n int) {
+// damageRow hits everyone in the same row as the target, or beside it in single
+// file.
+func (f *Fight) damageRow(target Square, n int) {
 	var hit []Square // gathered first, because enemies that die leave the list
 	for _, e := range f.Enemies {
-		if e.At.Row == row {
+		if target.swept(e.At) {
 			hit = append(hit, e.At)
 		}
 	}
@@ -37,17 +39,18 @@ func (f *Fight) damageRow(row, n int) {
 	}
 }
 
-// push moves an enemy back one row, swapping it with anyone already there.
+// push moves an enemy back, swapping it with anyone already there.
 func (f *Fight) push(from Square) {
-	i, to := f.enemyAt(from), Square{from.Col, from.Row + 1}
-	if i < 0 || to.Row >= GridSize {
+	i := f.enemyAt(from)
+	to, room := from.pushed()
+	if i < 0 || !room {
 		return
 	}
 	f.swapInto(i, to)
 	f.tell(f.Enemies[i].num, Event{Kind: EnemyPushed, Target: to})
 }
 
-// drag moves an enemy to the front of its column, swapping it with anyone there.
+// drag moves an enemy to the front of its column, or of the line, swapping it with anyone there.
 func (f *Fight) drag(from Square) {
 	i, to := f.enemyAt(from), Square{from.Col, 0}
 	if i < 0 || from.Row == 0 {

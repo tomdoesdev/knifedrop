@@ -16,6 +16,8 @@ type Expect struct {
 	Outcome   sim.Outcome        `json:"outcome,omitempty"`
 	Round     *int               `json:"round,omitempty"`
 	Health    *int               `json:"health,omitempty"`
+	Loses     *int               `json:"loses,omitempty"` // health, if you ended your turn now
+	Dies      *bool              `json:"dies,omitempty"`  // if you ended your turn now
 	Block     *int               `json:"block,omitempty"`
 	Exertion  *int               `json:"exertion,omitempty"`
 	Strains   *int               `json:"strains,omitempty"` // in your hand, draw pile, and discard pile
@@ -77,6 +79,8 @@ type ExpectRun struct {
 	NextLevel *int              `json:"next_level,omitempty"` // the attention that makes things worse
 	Ending    string            `json:"ending,omitempty"`     // part of how the run went
 	Hides     []string          `json:"hides,omitempty"`      // words that mustn't be anywhere in what you're shown
+
+	Delve *ExpectDelve `json:"delve,omitempty"`
 }
 
 // ExpectPack is some enemies, as you know them.
@@ -168,6 +172,9 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	same(&m, "outcome", f.Outcome, unlessEmpty(want.Outcome))
 	same(&m, "round", f.Round, want.Round)
 	same(&m, "health", f.Health, want.Health)
+	loses, dies := f.IfYouStop()
+	same(&m, "health you'd lose", loses, want.Loses)
+	same(&m, "whether you'd die", dies, want.Dies)
 	same(&m, "block", f.Block, want.Block)
 	same(&m, "exertion", f.Exertion, want.Exertion)
 	same(&m, "strains", f.Strains(), want.Strains)
@@ -234,6 +241,9 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	m.pile("packed baggage", r.Baggage, want.Baggage)
 	m.auras("your auras in the run", r.Auras(), want.Auras)
 	want.shown(m, r)
+	if want.Delve != nil {
+		want.Delve.check(m, r)
+	}
 	if want.Depth == nil && want.Map == nil && want.Ground == nil && want.Found == nil && want.Packs == nil && want.Hunted == nil {
 		return
 	}

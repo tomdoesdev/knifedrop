@@ -1,0 +1,3 @@
+{"note":"An obstacle can kill you, and you're told before you walk into it."}
+{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"health":7,"delve":{"id":"crown","row":["firetrap"]}}}
+{"walk":true,"expect":{"run":{"outcome":"lost","ending":"You died on level 1"}}}

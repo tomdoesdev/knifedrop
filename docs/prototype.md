@@ -8,6 +8,7 @@ Start with the cards and combat, then add the dungeon around them, then the town
 |---|---|
 | **Combat** | Built. The [combat prototype](combat-prototype.md) has its exact rules |
 | **A small dungeon** | Started. There are [three floors to explore](combat-prototype.md#the-test-dungeon), with attention, shrines, loose gear, locked doors, an idol, and a simple hunt |
+| **A dungeon made of cards** | Started. [The row](combat-prototype.md#the-row) tries out the [rewrite pitch](rewrite-pitch.md) with the same combat |
 | **The town** | Not started. It has storage, supplies, and the first few unlocks |
 
 The town can wait until the dungeon is fun by itself. So can growing adventurers and fighting their corpses, but a simple version of that fight is worth trying early, because so much rests on it.

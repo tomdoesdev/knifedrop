@@ -1,0 +1,4 @@
+{"note":"With Lockpicks on it, a chest makes no noise, so the monster beside it stays as it is and threat doesn't rise. They go back into the deck."}
+{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","row":["skeletons","chest"],"hand":["picks"]}}}
+{"expect":{"run":{"delve":{"ahead":{"threat":6,"fights":["Skeleton, Archer"]}}}}}
+{"put":"picks","in":2,"expect":{"run":{"delve":{"ahead":{"threat":0,"fights":["Skeleton"]}}}}}

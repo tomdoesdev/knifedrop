@@ -14,6 +14,12 @@ effect { id = "fierce",    name = "Fierce",    text = "hits do {n} more damage",
 effect { id = "frail",     name = "Frail",     text = "{n}% less maximum health", adds = "max_health_lost" }
 effect { id = "helpless",  name = "Helpless",  text = "loses its next action", loses_turn = true }
 
+effect {
+  id = "knitting", name = "Knitting", text = "heals {n} a turn",
+  on_turn = function(game, who, aura) game:mend(who, aura.amount) end,
+}
+effect { id = "howling", name = "Howling", text = "{n} threat a turn", on_turn = "attention" }
+
 -- Only if the time runs out, so it's no use on someone who's about to die.
 effect {
   id = "explosive", name = "Explosion", text = "then {n} damage",

@@ -25,7 +25,7 @@ var gameFields = map[string]func(*Fight) lua.LValue{
 var enemyFields = map[string]func(Enemy) lua.LValue{
 	"health":     func(e Enemy) lua.LValue { return lua.LNumber(e.Health) },
 	"max_health": func(e Enemy) lua.LValue { return lua.LNumber(e.MaxHealth()) },
-	"in_front":   func(e Enemy) lua.LValue { return lua.LBool(e.At.Row == 0) },
+	"in_front":   func(e Enemy) lua.LValue { return lua.LBool(e.At.Front()) },
 	"last": func(e Enemy) lua.LValue { // what it did last, or nil if it hasn't done anything
 		if !e.acted {
 			return lua.LNil
@@ -58,7 +58,7 @@ var mathFunctions = map[string]lua.LGFunction{
 // card without a script.
 var actions = map[string]lua.LGFunction{
 	"damage":     onTarget(func(L *lua.LState, f *Fight, t Square) { f.damage(t, amount(L, 3)) }),
-	"damage_row": onTarget(func(L *lua.LState, f *Fight, t Square) { f.damageRow(t.Row, amount(L, 3)) }),
+	"damage_row": onTarget(func(L *lua.LState, f *Fight, t Square) { f.damageRow(t, amount(L, 3)) }),
 	"push":       onTarget(func(_ *lua.LState, f *Fight, t Square) { f.push(t) }),
 	"drag":       onTarget(func(_ *lua.LState, f *Fight, t Square) { f.drag(t) }),
 

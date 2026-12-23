@@ -1,0 +1,7 @@
+{"note":"You can rest between levels, but not in the middle of one."}
+{"run":{"seed":1,"added":["strain"],"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","row":["flood"],"fragments":2}}}
+{"rest":true,"fails":"between levels"}
+{"walk":true}
+{"pick":"none"}
+{"walk":true,"expect":{"run":{"delve":{"phase":"between"}}}}
+{"rest":true,"expect":{"run":{"strains":1}}}

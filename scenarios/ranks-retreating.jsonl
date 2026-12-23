@@ -1,0 +1,3 @@
+{"note":"In single file, a Cutthroat hits you, then slips behind everyone else."}
+{"setup":{"seed":1,"hand":["brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"at":"r1","id":"cutthroat"},{"at":"r2","id":"skeleton","step":1},{"at":"r3","id":"skeleton","step":1}]}}
+{"end":true,"expect":{"enemies":[{"at":"r4","id":"cutthroat","damage":0},{"at":"r2"},{"at":"r1"}]}}

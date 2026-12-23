@@ -63,7 +63,7 @@ func (s *server) view() view {
 			key = "" // it takes, or eats, the first thing on the list
 		}
 		taken[key] = true
-		v.Camp = append(v.Camp, campChoice{Name: c.Name, Note: c.Note, Key: key, Line: headless.Record(s.session.Run.Fight, c.Command)})
+		v.Camp = append(v.Camp, campChoice{Name: c.Name, Note: c.Note, Key: key, Line: headless.Record(s.session.Run, c.Command)})
 	}
 	return v
 }
@@ -72,6 +72,7 @@ func (s *server) view() view {
 var choiceKeys = map[sim.CommandKind]string{
 	sim.BashDoor: "b", sim.PickUp: "g", sim.Pray: "p", sim.UseStairs: "Enter", sim.Wait: ".",
 	sim.Rest: "r", sim.Eat: "f", sim.TakeIdol: "g", sim.NextFight: "Enter",
+	sim.WalkOn: "Enter", sim.GoDown: "Enter",
 }
 
 func allOptions() options {
@@ -80,6 +81,9 @@ func allOptions() options {
 		Adventurers: list(sim.Adventurers(), func(a sim.Adventurer) option { return option{a.ID, a.Name + ", " + a.Class.Kind().Name} }),
 		Weapons:     list(sim.Weapons(), gearOption),
 		Offhands:    list(sim.Offhands(), gearOption),
+	}
+	for i, k := range sim.Delves() {
+		o.Fights = append(o.Fights, option{headless.PracticeFight() + len(sim.Dungeons()) + i + 1, "The row: " + k.Name + ". " + k.Text})
 	}
 	for i, k := range sim.Dungeons() {
 		o.Fights = append(o.Fights, option{headless.PracticeFight() + i + 1, "Explore: " + k.Name})

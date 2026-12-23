@@ -1,0 +1,298 @@
+package headless
+
+import (
+	"cmp"
+	"errors"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+
+	"knifedrop/sim"
+)
+
+// CardRef is one of the row's cards, by name. If you have several the same, add
+// the number to say which, such as "rope#12".
+type CardRef string
+
+const pickNone CardRef = "none"
+
+// RefTo names one particular card.
+func RefTo(c *sim.DelveCard) CardRef { return CardRef(fmt.Sprintf("%s#%d", c.ID, c.Num)) }
+
+// find is which cards it could mean.
+func (ref CardRef) find(d *sim.Delve) ([]*sim.DelveCard, error) {
+	name, number, exact := strings.Cut(string(ref), "#")
+	num, err := strconv.Atoi(number)
+	if exact && err != nil {
+		return nil, fmt.Errorf("%q isn't a card's number", number)
+	}
+	if id := sim.DelveCardID(name); !id.Known() {
+		return nil, fmt.Errorf("there's no card for the row called %q", name)
+	}
+	found := slices.DeleteFunc(d.Shown(), func(c *sim.DelveCard) bool { return string(c.ID) != name || exact && c.Num != num })
+	if len(found) == 0 {
+		return nil, fmt.Errorf("you don't have %s", ref)
+	}
+	return found, nil
+}
+
+// delve finds the command a line means. If a name could mean several cards, it's
+// the first one that would work.
+func (l Line) delve(r *sim.Run) (sim.Command, error) {
+	if r.Delve == nil {
+		return sim.Command{}, sim.ErrNotDelving
+	}
+	c := sim.Command{Place: l.In}
+	switch {
+	case l.Walk:
+		return sim.Command{Kind: sim.WalkOn}, nil
+	case l.GoDown:
+		return sim.Command{Kind: sim.GoDown}, nil
+	case l.Pick == pickNone:
+		return sim.Command{Kind: sim.PickCard}, nil
+	case l.Put != "":
+		c.Kind = sim.PlaceCard
+	case l.Back != "":
+		c.Kind = sim.TakeBack
+	case l.GiveUp != "":
+		c.Kind = sim.GiveUp
+	case l.Buckle != "":
+		c.Kind = sim.Buckle
+	default:
+		c.Kind = sim.PickCard
+	}
+	found, err := cmp.Or(l.Put, l.Back, l.GiveUp, l.Buckle, l.Pick).find(r.Delve)
+	if err != nil {
+		return c, err
+	}
+	for _, each := range found {
+		if c.Num = each.Num; r.Check(c) == nil {
+			return c, nil
+		}
+	}
+	c.Num = found[0].Num
+	return c, nil
+}
+
+func recordDelve(r *sim.Run, c sim.Command) Line {
+	ref := pickNone
+	if c.Num != 0 {
+		ref = RefTo(r.Delve.Find(c.Num))
+	}
+	switch c.Kind {
+	case sim.PlaceCard:
+		return Line{Put: ref, In: c.Place}
+	case sim.TakeBack:
+		return Line{Back: ref}
+	case sim.GiveUp:
+		return Line{GiveUp: ref}
+	case sim.Buckle:
+		return Line{Buckle: ref}
+	case sim.PickCard:
+		return Line{Pick: ref}
+	case sim.GoDown:
+		return Line{GoDown: true}
+	}
+	return Line{Walk: true}
+}
+
+// DelveSetup is a dungeon made of cards. With only an ID, it's the whole thing.
+// Anything else sets out exactly one round, and nothing you didn't ask for.
+//
+// A card is its name, then its level if it isn't 1, then "!" if it's fixed, such
+// as "rats:2!". An empty place is "".
+type DelveSetup struct {
+	ID        string         `json:"id"`
+	Level     int            `json:"level,omitempty"`
+	Row       []string       `json:"row,omitempty"`
+	Grounds   []sim.GroundID `json:"grounds,omitempty"`
+	Hand      []string       `json:"hand,omitempty"`
+	Belt      []string       `json:"belt,omitempty"`
+	Deck      []string       `json:"deck,omitempty"` // the first one listed is drawn first
+	Fragments int            `json:"fragments,omitempty"`
+}
+
+func (s DelveSetup) build() (*sim.DelveStart, error) {
+	plan, ok := sim.FindDelve(s.ID)
+	if !ok {
+		return nil, fmt.Errorf("there's no delve called %q", s.ID)
+	}
+	start := &sim.DelveStart{ID: s.ID, Level: s.Level, Grounds: s.Grounds, Fragments: s.Fragments}
+	start.Exact = s.Level != 0 || s.Row != nil || s.Grounds != nil || s.Hand != nil || s.Belt != nil || s.Deck != nil || s.Fragments != 0
+	switch {
+	case s.Level < 0 || s.Level > len(plan.Levels):
+		return nil, fmt.Errorf("levels go from 1 to %d, not %d", len(plan.Levels), s.Level)
+	case len(s.Row) > sim.Places || len(s.Grounds) > sim.Places:
+		return nil, fmt.Errorf("there are only %d places in the row", sim.Places)
+	case len(s.Belt) > sim.BeltSlots:
+		return nil, fmt.Errorf("the belt only holds %d", sim.BeltSlots)
+	case s.Fragments < 0 || s.Fragments > 2:
+		return nil, errors.New("fragments has to be from 0 to 2")
+	}
+	for _, g := range s.Grounds {
+		if g != "" && !g.Known() {
+			return nil, fmt.Errorf("there's no ground called %q", g)
+		}
+	}
+	for _, pile := range []struct {
+		from []string
+		to   *[]*sim.DelveCard
+	}{{s.Row, &start.Row}, {s.Hand, &start.Hand}, {s.Belt, &start.Belt}, {s.Deck, &start.Deck}} {
+		for _, text := range pile.from {
+			c, err := readDelveCard(text)
+			if err != nil {
+				return nil, err
+			}
+			*pile.to = append(*pile.to, c)
+		}
+	}
+	if slices.Contains(start.Hand, nil) || slices.Contains(start.Belt, nil) || slices.Contains(start.Deck, nil) {
+		return nil, errors.New("only the row can have an empty place")
+	}
+	for _, c := range start.Row {
+		if c != nil && c.Kind().Kind == sim.Tool {
+			return nil, fmt.Errorf("%s has to go on top of something, so put it there with a command", c.ID)
+		}
+	}
+	if slices.ContainsFunc(start.Belt, func(c *sim.DelveCard) bool { return c.Kind().Kind != sim.Tool }) {
+		return nil, errors.New("only tools go on the belt")
+	}
+	return start, nil
+}
+
+func readDelveCard(text string) (*sim.DelveCard, error) {
+	if text == "" {
+		return nil, nil
+	}
+	rest, fixed := strings.CutSuffix(text, "!")
+	name, number, leveled := strings.Cut(rest, ":")
+	c := &sim.DelveCard{ID: sim.DelveCardID(name), Level: 1, Fixed: fixed}
+	if leveled {
+		n, err := strconv.Atoi(number)
+		if err != nil || n < 1 || n > sim.TopLevel {
+			return nil, fmt.Errorf("%s: levels go from 1 to %d", text, sim.TopLevel)
+		}
+		c.Level = n
+	}
+	if !c.ID.Known() {
+		return nil, fmt.Errorf("there's no card for the row called %q", name)
+	}
+	return c, nil
+}
+
+// writeDelveCard is the same thing backwards, with "*" for how many are merged,
+// "?" if it's face down, and "+" for each tool on it.
+func writeDelveCard(c *sim.DelveCard) string {
+	if c == nil {
+		return ""
+	}
+	text := string(c.ID)
+	if c.Level > 1 {
+		text += fmt.Sprintf(":%d", c.Level)
+	}
+	if c.Fixed {
+		text += "!"
+	}
+	if len(c.Pile) > 0 {
+		text += fmt.Sprintf("*%d", len(c.Pile)+1)
+	}
+	if c.Given {
+		text += "?"
+	}
+	for _, t := range c.Tools {
+		text += "+" + writeDelveCard(t)
+	}
+	return text
+}
+
+// ExpectDelve checks a dungeon made of cards.
+type ExpectDelve struct {
+	Level     *int           `json:"level,omitempty"`
+	Round     *int           `json:"round,omitempty"`
+	Phase     sim.Phase      `json:"phase,omitempty"`
+	Row       []string       `json:"row,omitempty"`     // every place, written the same way as a setup. "rats*2+rope" is two merged, with a rope on them
+	Grounds   []sim.GroundID `json:"grounds,omitempty"` // every place
+	Hand      []string       `json:"hand,omitempty"`    // in any order
+	Belt      []string       `json:"belt,omitempty"`    // each slot
+	Offer     *int           `json:"offer,omitempty"`   // how many cards you can pick from
+	Deck      *int           `json:"deck,omitempty"`    // how many are left
+	Fragments *int           `json:"fragments,omitempty"`
+	Gold      *int           `json:"gold,omitempty"`
+	Seen      *int           `json:"threat_level,omitempty"`
+	Fed       *int           `json:"fed,omitempty"`
+	Collars   *int           `json:"collars,omitempty"`
+	Door      *bool          `json:"keeper,omitempty"` // the Keeper's in the row
+	Ahead     *ExpectAhead   `json:"ahead,omitempty"`
+}
+
+// ExpectAhead checks what you're told would happen if you walked the row.
+type ExpectAhead struct {
+	Health *int     `json:"health,omitempty"`
+	Threat *int     `json:"threat,omitempty"`
+	Strain *int     `json:"strain,omitempty"`
+	Gold   *int     `json:"gold,omitempty"`
+	Items  *int     `json:"items,omitempty"`
+	Fights []string `json:"fights,omitempty"` // who's in each, such as "2 Rat, Ogre"
+	Links  []string `json:"links,omitempty"`  // how each place is joined to the one before it
+}
+
+func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
+	d := r.Delve
+	if d == nil {
+		*m = append(*m, sim.ErrNotDelving)
+		return
+	}
+	same(m, "level", d.Level, want.Level)
+	same(m, "round of the row", d.Round, want.Round)
+	same(m, "phase", d.Phase, unlessEmpty(want.Phase))
+	lists := func(what string, cards []*sim.DelveCard, want []string, sorted bool) {
+		var got []string
+		for _, c := range cards {
+			got = append(got, writeDelveCard(c))
+		}
+		if want == nil {
+			return
+		}
+		if sorted {
+			slices.Sort(got)
+			want = slices.Sorted(slices.Values(want))
+		}
+		if !slices.Equal(got, want) {
+			m.add(what, fmt.Sprintf("%q", got), fmt.Sprintf("%q", want))
+		}
+	}
+	lists("row", d.Row, want.Row, false)
+	lists("row's hand", d.Hand, want.Hand, true)
+	lists("row's belt", d.Belt, want.Belt, false)
+	if want.Grounds != nil && !slices.Equal(d.Grounds, want.Grounds) {
+		m.add("grounds", d.Grounds, want.Grounds)
+	}
+	same(m, "cards offered", len(d.Offer), want.Offer)
+	same(m, "row's deck", len(d.Deck), want.Deck)
+	same(m, "fragments", d.Fragments, want.Fragments)
+	same(m, "gold", d.Gold, want.Gold)
+	same(m, "threat level", d.Seen, want.Seen)
+	same(m, "fed", d.Fed, want.Fed)
+	same(m, "collars", d.Collars, want.Collars)
+	same(m, "keeper", d.Door, want.Door)
+	if want.Ahead == nil {
+		return
+	}
+	a := r.Ahead()
+	same(m, "health ahead", a.Health, want.Ahead.Health)
+	same(m, "threat ahead", a.Threat, want.Ahead.Threat)
+	same(m, "Strain ahead", a.Strain, want.Ahead.Strain)
+	same(m, "gold ahead", a.Gold, want.Ahead.Gold)
+	same(m, "items ahead", a.Items, want.Ahead.Items)
+	var fights []string
+	for _, c := range a.Clashes {
+		fights = append(fights, c.Names())
+	}
+	if want.Ahead.Fights != nil && !slices.Equal(fights, want.Ahead.Fights) {
+		m.add("fights ahead", fmt.Sprintf("%q", fights), fmt.Sprintf("%q", want.Ahead.Fights))
+	}
+	if want.Ahead.Links != nil && !slices.Equal(a.Links[:], want.Ahead.Links) {
+		m.add("links", fmt.Sprintf("%q", a.Links), fmt.Sprintf("%q", want.Ahead.Links))
+	}
+}

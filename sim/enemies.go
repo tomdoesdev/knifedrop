@@ -75,7 +75,7 @@ func (e Enemy) MaxHealth() int { return e.kind().health }
 // row for its move spends the turn getting into place, and does the move later.
 func (e Enemy) Next() Move {
 	m := e.kind().plan[e.step]
-	if m.Front && e.At.Row != 0 {
+	if m.Front && !e.At.Front() || e.At.Waiting() {
 		return Move{advance: true}
 	}
 	return m

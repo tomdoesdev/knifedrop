@@ -16,26 +16,31 @@ import (
 // View is everything the player knows. Anything that shows the game can be drawn
 // from this alone.
 type View struct {
-	Over      bool       `json:"over"`   // nothing more to do in this fight
-	Ending    string     `json:"ending"` // how the run ended, if it has
-	Won       bool       `json:"won"`
-	Round     int        `json:"round"`
-	Health    int        `json:"health"`
-	MaxHealth int        `json:"maxHealth"`
-	Block     int        `json:"block"`
-	Exertion  int        `json:"exertion"`
-	BarSize   int        `json:"barSize"`
-	NextBar   int        `json:"nextBar"` // where the bar would be next turn if you stopped now
-	Blocked   int        `json:"blocked"`
-	Winded    bool       `json:"winded"`
-	Auras     []Aura     `json:"auras"` // yours
-	Enemies   []Enemy    `json:"enemies"`
-	Sheds     int        `json:"sheds"`  // which card in your hand ending your turn now would clear, or -1
-	Search    []DeckCard `json:"search"` // what's in your draw pile, in no order
-	Hand      []Card     `json:"hand"`
-	Draw      []string   `json:"draw"` // sorted, so it doesn't give away the order
-	Discard   []string   `json:"discard"`
-	Graveyard []string   `json:"graveyard"`
+	Over       bool       `json:"over"`   // nothing more to do in this fight
+	Ending     string     `json:"ending"` // how the run ended, if it has
+	Won        bool       `json:"won"`
+	Round      int        `json:"round"`
+	Health     int        `json:"health"`
+	MaxHealth  int        `json:"maxHealth"`
+	Loses      int        `json:"loses"` // health, if you ended your turn now
+	Dies       bool       `json:"dies"`  // if you ended your turn now
+	Block      int        `json:"block"`
+	Exertion   int        `json:"exertion"`
+	BarSize    int        `json:"barSize"`
+	NextBar    int        `json:"nextBar"` // where the bar would be next turn if you stopped now
+	Blocked    int        `json:"blocked"`
+	Winded     bool       `json:"winded"`
+	Auras      []Aura     `json:"auras"` // yours
+	Enemies    []Enemy    `json:"enemies"`
+	Ranks      int        `json:"ranks"`      // how many there are, if enemies stand in single file, or 0
+	FrontRanks int        `json:"frontRanks"` // how many of them can reach you
+	Waiting    []string   `json:"waiting"`    // behind them, until there's room
+	Sheds      int        `json:"sheds"`      // which card in your hand ending your turn now would clear, or -1
+	Search     []DeckCard `json:"search"`     // what's in your draw pile, in no order
+	Hand       []Card     `json:"hand"`
+	Draw       []string   `json:"draw"` // sorted, so it doesn't give away the order
+	Discard    []string   `json:"discard"`
+	Graveyard  []string   `json:"graveyard"`
 
 	Attention    int                 `json:"attention"`
 	Quick        bool                `json:"quick"` // whether you still have your quick action
@@ -52,6 +57,7 @@ type View struct {
 	Deck         []DeckCard          `json:"deck"` // what it's made of, and never the order
 
 	Place       *Place         `json:"place"` // nothing, unless you're in a dungeon
+	Row         *Row           `json:"row"`   // nothing, unless the dungeon's made of cards
 	Fight       int            `json:"fight"` // which one you're on, from 1
 	FightCount  int            `json:"fightCount"`
 	Between     bool           `json:"between"`
@@ -179,9 +185,9 @@ type Target struct {
 // Look is how things stand now.
 func Look(r *sim.Run) View {
 	f := r.Fight
-	exploring := r.Dungeon != nil && f.Outcome == sim.Won // even once you've left
+	exploring := (r.Dungeon != nil || r.Delve != nil) && f.Outcome == sim.Won // even once you've left
 	v := View{
-		Fight: r.Number, FightCount: r.Fights(), Between: r.Between() || exploring, Choices: choices(r), Place: placeOf(r),
+		Fight: r.Number, FightCount: r.Fights(), Between: r.Between() || exploring, Choices: choices(r), Place: placeOf(r), Row: rowOf(r),
 		Over:   f.Outcome != sim.Ongoing || r.Outcome != sim.Ongoing,
 		Ending: ending(r), Won: r.Outcome == sim.Won,
 
@@ -192,7 +198,7 @@ func Look(r *sim.Run) View {
 		Round: f.Round, BarSize: sim.BarSize, Quick: !f.QuickUsed,
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
 		CanRummage: f.Check(sim.Command{Kind: sim.Rummage}) == nil, RummageNoise: f.RummageNoise(),
-		Rummaged: []Item{}, Aside: []Item{}, Enemies: []Enemy{}, Hand: []Card{}, Belt: []Card{}, Applied: map[sim.Slot]string{},
+		Rummaged: []Item{}, Aside: []Item{}, Enemies: []Enemy{}, Waiting: []string{}, Hand: []Card{}, Belt: []Card{}, Applied: map[sim.Slot]string{},
 	}
 	v.Offer = list(r.Offer, func(id sim.CardID) Offer {
 		g := r.GearFor(id)
@@ -236,7 +242,35 @@ func Look(r *sim.Run) View {
 	} else {
 		v.showFight(f)
 	}
+	if r.Delve != nil || v.Ranks > 0 {
+		v.speakOfRanks()
+	}
 	return v
+}
+
+// speakOfRanks changes what cards say, for fights in single file.
+func (v *View) speakOfRanks() {
+	for _, cards := range [][]Card{v.Hand, v.Belt} {
+		for i, c := range cards {
+			cards[i].Text = c.ID.Kind().TextInRanks()
+		}
+	}
+	for _, items := range [][]Item{v.Pack, v.Rummaged, v.Aside, v.Baggage} {
+		for i, item := range items {
+			items[i].Text = item.ID.Kind().TextInRanks()
+		}
+	}
+	for i := range v.Offer {
+		v.Offer[i].Text = v.Offer[i].ID.Kind().TextInRanks()
+		for j, held := range v.Offer[i].Replaces {
+			v.Offer[i].Replaces[j].Text = held.ID.Kind().TextInRanks()
+		}
+	}
+	for _, cards := range [][]DeckCard{v.Deck, v.Search} {
+		for i, c := range cards {
+			cards[i].Text = c.ID.Kind().TextInRanks()
+		}
+	}
 }
 
 // showPacked is for between fights: what you've packed, not how the last fight
@@ -250,10 +284,18 @@ func (v *View) showPacked(r *sim.Run) {
 
 func (v *View) showFight(f *sim.Fight) {
 	v.Block, v.Exertion, v.NextBar, v.Blocked, v.Winded, v.Sheds = f.Block, f.Exertion, f.NextBar(), f.Blocked, f.Winded, f.Sheds()
+	v.Loses, v.Dies = f.IfYouStop()
 	v.Rummaged, v.Aside, v.Pack = itemsOf(f.Found()), itemsOf(f.Aside), itemsOf(f.Bag[f.OnShow:])
 	slices.SortFunc(v.Pack, func(a, b Item) int { return cmp.Or(cmp.Compare(a.Name, b.Name), a.Uses-b.Uses) })
 	v.Draw, v.Discard, v.Graveyard = names(f.Draw), names(f.Discard), names(f.Graveyard)
 	for _, e := range f.Enemies {
+		if e.At.Ranked() {
+			v.Ranks, v.FrontRanks = sim.Ranks, sim.FrontRanks
+		}
+		if e.At.Waiting() {
+			v.Waiting = append(v.Waiting, e.Name())
+			continue
+		}
 		v.Enemies = append(v.Enemies, Enemy{
 			At: e.At, ID: e.ID, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
 			Plan: f.Plan(e), Auras: aurasOf(f.Auras(e.Subject())),
@@ -296,6 +338,8 @@ func ending(r *sim.Run) string {
 	switch {
 	case r.Outcome == sim.Ongoing:
 		return ""
+	case r.Delve != nil:
+		return delveEnding(r)
 	case r.Outcome == sim.Won && r.OneFight():
 		return fmt.Sprintf("You won with %d health left.", r.Health)
 	case r.Outcome == sim.Won && r.HasIdol():

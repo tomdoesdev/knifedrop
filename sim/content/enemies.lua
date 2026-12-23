@@ -72,3 +72,41 @@ enemy {
     { damage = 4, front = true, card = "fumble" },
   },
 }
+
+-- These are only in the row.
+
+enemy { id = "rat", name = "Rat", health = 6, plan = { { damage = 3, front = true } } }
+
+enemy {
+  id = "hound", name = "Keeper's Hound", health = 13,
+  plan = { { damage = 6, front = true }, { damage = 4, front = true, aura = "bleeding" } },
+}
+
+-- The Keepers. Each is a different kind of problem.
+
+enemy {
+  id = "bone_king", name = "Bone King", health = 60, fixed_start = true,
+  plan = {
+    { prepare = "raises his sceptre", text = "a Skeleton joins", act = function(game) game:summon("skeleton") end },
+    { damage = 12 },
+    { damage = 8, card = "daze" },
+  },
+}
+
+enemy {
+  id = "abbess", name = "Drowned Abbess", health = 55, fixed_start = true,
+  plan = {
+    { damage = 8, aura = "hexed" },
+    { prepare = "lets the water rise", text = "a Strain for your deck", act = function(game) game:add_card("strain") end },
+    { damage = 11 },
+  },
+}
+
+enemy {
+  id = "furnace", name = "Furnace", health = 75, fixed_start = true,
+  plan = {
+    { prepare = "draws a breath" },
+    { prepare = "glows white" },
+    { damage = 32 },
+  },
+}

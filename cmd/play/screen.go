@@ -27,12 +27,17 @@ func (s screen) row(typed, about string) { s.say("  %-26s %s", typed, about) }
 
 func (s screen) draw() {
 	v := s.v
-	if v.Place != nil {
+	noise := fmt.Sprintf("Attention %d (next level at %d)", v.Attention, v.NextLevel)
+	switch {
+	case v.Place != nil:
 		s.say("Floor %d of %d: %s", v.Place.Depth, v.Place.Floors, v.Place.Name)
-	} else {
+	case v.Row != nil:
+		s.say("%s: level %d of %d, round %d", v.Row.Name, v.Row.Level, v.Row.Levels, v.Row.Round)
+		noise = fmt.Sprintf("Threat %d (level %d, next at %d)", v.Attention, v.Row.Seen, v.Row.NextAt)
+	default:
 		s.say("Fight %d of %d", v.Fight, v.FightCount)
 	}
-	s.say("%s   Health %d/%d   Attention %d (next level at %d)   Weight %d (comfortable up to %d)", v.Adventurer.Name, v.Health, v.MaxHealth, v.Attention, v.NextLevel, v.Weight, v.Load)
+	s.say("%s   Health %d/%d   %s   Weight %d (comfortable up to %d)", v.Adventurer.Name, v.Health, v.MaxHealth, noise, v.Weight, v.Load)
 	if v.Strains > 0 || v.Exhaustion > 0 {
 		s.say("Strain %d (%d make you exhausted)   Exhaustion %d", v.Strains, v.ExhaustedAt, v.Exhaustion)
 	}
@@ -56,6 +61,9 @@ func (s screen) explore() {
 	v := s.v
 	if v.Place != nil {
 		s.floor(v.Place)
+	}
+	if v.Row != nil {
+		s.cards(v.Row)
 	}
 	s.say("\nYou can:")
 	if v.Place != nil {
@@ -171,15 +179,28 @@ func drawMap(w io.Writer, p *player.Place) {
 func (s screen) fight() {
 	v := s.v
 	s.say("\nRound %d   Block %d   Exertion %d of %d (%d blocked by weight), and %d next turn if you stop now", v.Round, v.Block, v.Exertion, v.BarSize, v.Blocked, v.NextBar)
+	switch {
+	case v.Dies:
+		s.say("If you stop now, you'll DIE")
+	case v.Loses > 0:
+		s.say("If you stop now, you'll lose %d health", v.Loses)
+	}
 	if v.Winded {
 		s.say("You're winded, so all you can do is end your turn")
 	}
 	if v.Warning != "" {
 		s.say("%s", v.Warning)
 	}
-	s.say("\nEnemies:")
+	if v.Ranks > 0 {
+		s.say("\nEnemies, in single file. The front %d ranks can hit you up close, and are the easiest to reach:", sim.FrontRanks)
+	} else {
+		s.say("\nEnemies:")
+	}
 	for _, e := range v.Enemies {
 		s.say("  %s  %s %d/%d: %s%s", e.At, e.Name, e.Health, e.MaxHealth, e.Plan, auras(e.Auras))
+	}
+	if len(v.Waiting) > 0 {
+		s.say("  Waiting behind them: %s", strings.Join(v.Waiting, ", "))
 	}
 	s.say("\nHand:")
 	for _, c := range v.Hand {

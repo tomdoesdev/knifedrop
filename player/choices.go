@@ -15,8 +15,8 @@ type Choice struct {
 	Leaves  bool // it ends the run
 }
 
-// choices lists everything except walking, putting things down, techniques, and
-// gear. The view has those already.
+// choices lists everything except walking, putting things down, techniques, gear,
+// and the row's cards. The view has those already.
 func choices(r *sim.Run) []Choice {
 	var all []Choice
 	if !r.Between() {
@@ -32,11 +32,13 @@ func choices(r *sim.Run) []Choice {
 	for _, c := range r.Legal() {
 		choice := Choice{Command: c}
 		switch c.Kind {
-		case sim.Step, sim.PutDown, sim.Learn, sim.Refuse, sim.Wear:
+		case sim.Step, sim.PutDown, sim.Learn, sim.Refuse, sim.Wear, sim.PlaceCard, sim.TakeBack, sim.GiveUp, sim.Buckle, sim.PickCard:
 			continue
 		case sim.BashDoor, sim.PickUp, sim.Pray, sim.Wait, sim.UseStairs:
 			choice.Name, choice.Note = exploreChoice(r, c)
 			choice.Leaves = c.Kind == sim.UseStairs && leaves(r.Dungeon)
+		case sim.WalkOn, sim.GoDown:
+			choice.Name, choice.Note = delveChoice(r, c)
 		case sim.Rest:
 			choice.Name, choice.Note = "Rest", rest
 		case sim.Eat:

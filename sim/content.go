@@ -33,6 +33,12 @@ type content struct {
 	auras       map[AuraID]Aura
 	effects     []Effect // which is also the order they happen in
 	dungeons    []DungeonPlan
+
+	// These are for exploring a row of cards.
+	delveCards map[DelveCardID]DelveCardKind
+	grounds    map[GroundID]GroundKind
+	pairs      []Pair
+	delves     []DelvePlan
 }
 
 // loaded is the content the game is using. It never changes while you play, but
@@ -58,6 +64,9 @@ func init() {
 	}
 	Surprised.Kind()
 	Exhausted.Kind()
+	emboldened.Kind()
+	wellFed.Kind()
+	collared.Kind()
 	ironKey.Kind()
 	for _, id := range needs {
 		if !id.Known() {
@@ -142,8 +151,9 @@ func loadLibrary(files fs.FS) (*library, error) {
 // interpreter starts another copy of Lua, and runs every file in it.
 func (lib *library) interpreter() (*interpreter, error) {
 	in := &interpreter{
-		content: content{cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{}},
-		lib:     lib, L: lua.NewState(lua.Options{SkipOpenLibs: true}), limit: newLimit(),
+		content: content{cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{},
+			delveCards: map[DelveCardID]DelveCardKind{}, grounds: map[GroundID]GroundKind{}},
+		lib: lib, L: lua.NewState(lua.Options{SkipOpenLibs: true}), limit: newLimit(),
 		scripts: map[string]*lua.LFunction{}, where: map[string]string{},
 	}
 	in.L.SetContext(in.limit)
@@ -198,6 +208,10 @@ func (in *interpreter) addDefinitions() {
 	define("adventurer", unique(), func(d *definition) { in.adventurers = append(in.adventurers, in.readAdventurer(d)) })
 	define("enemy", unique(), func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) })
 	define("dungeon", unique(), func(d *definition) { in.dungeons = append(in.dungeons, readDungeon(d)) })
+	define("delve_card", unique(), func(d *definition) { in.delveCards[DelveCardID(d.id)] = in.readDelveCard(d) })
+	define("delve_ground", unique(), func(d *definition) { in.grounds[GroundID(d.id)] = in.readGround(d) })
+	define("delve_pair", unique(), func(d *definition) { in.pairs = append(in.pairs, in.readPair(d)) })
+	define("delve", unique(), func(d *definition) { in.delves = append(in.delves, readDelve(d)) })
 }
 
 // addGlobals adds the little else that a file or script can use.
@@ -263,6 +277,9 @@ func (in *interpreter) check() error {
 		if err := in.checkDungeon(k); err != nil {
 			return wrong(called("dungeon", k.ID), ", %v", err)
 		}
+	}
+	if name, err := in.checkDelves(); err != nil {
+		return wrong(name, ": %v", err)
 	}
 	return nil
 }

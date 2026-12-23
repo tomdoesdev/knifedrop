@@ -461,7 +461,7 @@ func formation(ids []EnemyID) []Enemy {
 	var enemies []Enemy
 	for _, id := range ids {
 		at, rows := Square{}, []int{2, 1, 0}
-		if slices.ContainsFunc(NewEnemy(id, at).kind().plan, func(m Move) bool { return m.Front }) {
+		if id.needsFront() {
 			rows = []int{0, 1, 2}
 		}
 	place:

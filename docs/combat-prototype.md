@@ -10,7 +10,7 @@ Everything here is a prototype choice, not a design decision. If a rule feels wr
 
 | In | Left out for now |
 |---|---|
-| Eight fights in a row, with rests between them, or [a dungeon with three floors](#the-test-dungeon) | Bosses, chests, chasms, the lantern bearer, events, fighting the Keeper, the town |
+| Eight fights in a row, with rests between them, [a dungeon with three floors](#the-test-dungeon), or [a dungeon made of cards](#the-row) | Bosses, chests, chasms, the lantern bearer, events, fighting the Keeper, the town |
 | Two adventurers with a class each, three weapons, three offhands, techniques, and finding gear | Growth, retiring, risen adventurers, spare gear |
 | Exertion, Strain, Exhaustion, and Well Rested | Fleeing, enemies surprising you, hidden plans |
 | Rummage, the belt, item cards, items with several uses, and dropping | Rearranging the belt |
@@ -42,6 +42,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | What happens in a turn, and in what order | `fight.go` |
 | Playing and clearing cards, costs, and overexerting | `playing.go` |
 | What cards can do to a fight, such as damage, block, and pushing | `actions.go` |
+| Where enemies stand, on the grid or in ranks, and how they move | `grid.go` |
 | Enemies and their turns, and who's in each fight | `enemies.go`, `enemy_turns.go`, `encounters.go` |
 | Auras: what they are, and who has them | `auras.go`, `grants.go` |
 | Items, gear, and weight | `items.go`, `gear.go`, `weight.go` |
@@ -51,10 +52,14 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | You, between fights: the run, resting, and saving | `person.go`, `run.go`, `save.go` |
 | Exploring: walking, seeing, doors, stairs, and picking things up | `dungeon.go`, and `tiles.go` for the map itself |
 | Enemies on the map, and the Keeper | `packs.go` |
+| [The row](#the-row): its cards, rounds, and threat | `delve_cards.go`, `delve.go` |
+| Placing, stacking, merging, and sacrificing cards | `delve_place.go` |
+| Walking the row, and what each card does to you | `delve_walk.go` |
+| Who fights together, which auras everyone starts with, and the preview | `delve_row.go` |
 | How floors are drawn from a seed | `dig.go` |
-| What you could do now, and what a card would do before you play it | `legal.go`, `forecast.go` |
-| What the player reads | `wording.go`, and the names and text in `content/` |
-| How the Lua files are read | `content.go`, then `content_cards.go`, `content_auras.go`, `content_people.go`, and `content_dungeons.go` |
+| What you could do now, what a card would do before you play it, and what ending your turn would cost | `legal.go`, `forecast.go` |
+| What the player reads | `wording.go`, `delve_text.go`, and the names and text in `content/` |
+| How the Lua files are read | `content.go`, then `content_cards.go`, `content_auras.go`, `content_people.go`, `content_dungeons.go`, and `content_delve.go` |
 | What a script can see and do | `scripts_game.go`, and `scripts.go` for how they run |
 
 **Why a web page:** the browser already handles text, hovering, and clicking, so we can spend the time on the rules. It's only for the prototype, and doesn't decide anything about the real game's engine.
@@ -116,6 +121,23 @@ The client sends a **command**. The simulation checks it, applies it, and return
 - **Enemies move** to the row they want in one action, using their own column if it's free, or the nearest free one, preferring the left. If the row is full, they wait.
 - If you move an enemy to a row its attack can't be used from, the attack is cancelled and its plan becomes "move". It hasn't used the attack up, so it comes once the enemy is back in place.
 - **An enemy at the very back can't be pushed further.** Only the card's damage counts.
+
+### Ranks
+
+Fights in [the row](#the-row) are seen from the side, so there's no grid. **Enemies stand in single file instead, in six ranks,** with rank 1 closest to you. The numbers are all placeholders. Everything else works as it does above, apart from this:
+
+| On the grid | In ranks |
+|---|---|
+| Has to be in the front row | Has to be in rank 1 or 2 |
+| Each enemy in the same column, closer to you, adds 1 exertion | The first one is free, then each enemy in the way adds 1 |
+| Hits a whole row | Hits your target, and the ranks either side |
+| Push moves it back a row | Push moves it back two ranks |
+| Drag moves it to the front of its column | Drag swaps it into rank 1 |
+| Slips to the back row | Slips behind everyone |
+
+- **A gap stays open until someone fills it.** Stepping up takes an enemy its whole turn, so killing or pushing one at the front buys you time.
+- **Anyone past rank 6 waits.** They can't act, and you can't aim at them. They join at the back when there's room. A fight can have nine enemies in all.
+- **The Keeper never waits.** If he'd be too far back, he takes rank 6.
 
 ### Rummage and quick actions
 
@@ -302,13 +324,50 @@ Three floors, drawn from the seed, so every run is a new place. It's what you ge
 
 **Not built:** using items while you explore, such as drinking a draught at a suspicious wall. **Nothing here has been balanced either.**
 
+## The row
+
+The dungeon phase from the [rewrite pitch](rewrite-pitch.md), joined to the fights above. It's here to find out **how exploring and combat affect each other**. Choose a dungeon that starts with "The row" on the page, or run `mise run play -- -delve crown`. The pitch explains the rules. This is only what the prototype adds or decides.
+
+**A fight starts when you walk into a monster,** with your real deck, belt, and pack. Enemies stand in [ranks](#ranks). Your health, Strain, and items carry on from one fight to the next.
+
+**The row decides who you fight, and what everyone starts with.** It only ever does it with [auras](auras.md), so combat knows nothing about rows. **[Example]**
+
+| In the row | In the fight |
+|---|---|
+| A card's level | More enemies |
+| Monsters side by side | They fight together. Some pairs also give one of them an aura: Rats keep Skeletons knitting back together |
+| Merged monsters | One more enemy for each card, and an aura: Rats swarm, Skeletons heal, Ogres are enraged, and Hounds raise threat |
+| Fire, or water | Monsters beside it start Burning, or Soaked |
+| A noisy chest | Monsters beside it are a level higher |
+| Treasure beside Rats | They're Greedy, and hit harder |
+| A Rope, or a Holy Symbol | The monsters it's on lose their first turn, or take more damage |
+| A Fine Sword | You hit harder for that fight |
+| An uncovered Loose Floor | You start Off balance |
+| Creeping Rust | You're Hexed until you rest |
+| Deeper levels, and high threat | Everyone hits harder |
+| Sacrifices, and Keeper's Collars | The Keeper hits harder, or takes more damage |
+| Monsters still in your hand when the Keeper comes | Up to four of them fight beside him |
+
+- **It works the other way too.** Threat is the same number as [attention](#attention), so noise in a fight brings the Keeper closer.
+- **A Flooded Room gives you real Strain,** which stays in your deck.
+- **Treasure gives you gold, and items for your pack.** Gold does nothing yet.
+- **What you'd meet is always shown before you walk.** It can't say what a fight will cost you, because that's up to you.
+- **The Keeper is a card in a last row.** You can put tools on him, and cards around him.
+
+**Left out for now:** choosing what to pack, a party, [affixes](rewrite-pitch.md#affixes-direction), [the Keeper's chest](rewrite-pitch.md#the-keepers-chest-direction), and leaving early.
+
 ## The page
 
 A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text, and small pixel pictures in two or three colours. There's no sound yet.
 
-- **While you explore,** the map fills the page, and follows you. It's lit from where you're standing, and what you remember is dim. Press `M` to see the whole floor.
+- **You plan the row with cards.** Drag them into place, or click one and then a place. `Enter` sets off, and then you can't change it.
+- **Then you watch yourself walk it.** Your cards become a corridor of rooms, seen from the side. You go from room to room without pressing anything, and see what each one does to you.
+- **You only stop when something needs you:** a fight, a card to choose, or a technique to learn. `Enter` hurries you along. Any other key stops you, and so does choosing something from your belt.
+- **Fights in the row are seen from the side too,** with you on the left. The two ranks that can hit you are tinted red. The corridor stays along the top, so you can see what's left.
+- **While you explore on foot,** the map fills the page, and follows you. It's lit from where you're standing, and what you remember is dim. Press `M` to see the whole floor.
 - **Walk with the keyboard,** or click somewhere to travel there. `X` explores for you. Both stop as soon as anything happens. They go around anyone you remember sleeping, not only those you can see.
 - **In a fight,** click a card and then an enemy, or use the number keys, arrows, and Enter. Choosing a card shows what it would really do to each enemy.
+- **The faded part of your health bar is what you'd lose if you ended your turn now.** A skull over your head means it would kill you. Both change as you play cards. [Forecasts](auras.md#forecasts) explains what's counted.
 - **Press `?`** for all the keys.
 - **`T` shows the techniques you're offered,** and what each could replace. `W` shows gear you're standing on, next to what you'd leave behind for it.
 - **`View deck`, or `D`,** shows every card in your deck and what put it there, at any time. It never shows the order. During a fight it includes anything the fight added, such as a Daze, and marks what you've cleared.
@@ -316,13 +375,13 @@ A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text
 - **Every run is recorded** in the same format as the headless runner.
 - **Close it whenever you like.** Your run is [saved](tech.md#saving), and it's there when you come back.
 
-**How it works:** a small Go program serves the page to your own computer only. The page sends a command, and gets back what happened and how things stand now. **It never works out a rule itself,** so throwing it away later loses nothing. It's plain HTML, CSS, and JavaScript in `cmd/web/page/`, with no framework or build step. `map.js` draws the dungeon, `sprites.js` has the pictures as text, and `game.js` does everything else.
+**How it works:** a small Go program serves the page to your own computer only. The page sends a command, and gets back what happened and how things stand now. **It never works out a rule itself,** so throwing it away later loses nothing. It's plain HTML, CSS, and JavaScript in `cmd/web/page/`, with no framework or build step. `map.js` draws the dungeon, `row.js` draws the row, `room.js` paints each of its rooms, `sprites.js` has the pictures as text, and `game.js` does everything else.
 
-**To add a picture,** draw it in `sprites.js` with 12 rows of 12 characters, under the enemy's `id`. A test makes sure nobody's been forgotten.
+**To add a picture,** draw it in `sprites.js` with 12 rows of 12 characters, under the enemy's `id`. For a card in the row, paint its room in `room.js`, under the card's `id`. Monsters don't need one, because the room shows who's in it. Tests make sure nothing's been forgotten.
 
 Headless fights cover testing. You can play on the page, or [in the terminal](tech.md#playing-in-the-terminal).
 
-Always show the full cost, including reach, before a card is played.
+Always show the full cost, including reach, before a card is played. Always show what ending your turn would cost you, too.
 
 ## Tests worth writing
 

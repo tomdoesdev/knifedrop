@@ -36,6 +36,7 @@ type RunSetup struct {
 	Fights    [][]EnemySetup     `json:"fights,omitempty"`
 	IdolAfter int                `json:"idol_after,omitempty"` // which fight you find the idol after
 	Dungeon   *DungeonSetup      `json:"dungeon,omitempty"`    // instead of fights
+	Delve     *DelveSetup        `json:"delve,omitempty"`      // or a dungeon made of cards
 
 	Content string `json:"content,omitempty"` // the sim.ContentVersion it was recorded with
 }
@@ -159,10 +160,12 @@ func StartFight(s Setup) (*sim.Fight, error) {
 // StartRun starts a run, and says what happened as the first fight began.
 func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
 	switch {
+	case s.Delve != nil && (s.Dungeon != nil || s.Fights != nil || s.IdolAfter != 0):
+		return nil, nil, errors.New("a delve has its own fights, so it can't have a dungeon, fights, or idol_after")
 	case s.Dungeon != nil && (s.Fights != nil || s.IdolAfter != 0):
 		return nil, nil, errors.New("a run in a dungeon can't have fights or idol_after, because they're on the map")
-	case s.Dungeon == nil && len(s.Fights) == 0:
-		return nil, nil, errors.New("the run needs at least one fight, or a dungeon")
+	case s.Dungeon == nil && s.Delve == nil && len(s.Fights) == 0:
+		return nil, nil, errors.New("the run needs at least one fight, a dungeon, or a delve")
 	}
 	you, err := s.setup()
 	if err != nil {
@@ -206,6 +209,11 @@ func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
 	}
 	if s.Dungeon != nil {
 		if setup.Dungeon, err = s.Dungeon.build(s.Adventurer.Kind().Class); err != nil {
+			return nil, nil, err
+		}
+	}
+	if s.Delve != nil {
+		if setup.Delve, err = s.Delve.build(); err != nil {
 			return nil, nil, err
 		}
 	}

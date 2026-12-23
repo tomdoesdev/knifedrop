@@ -14,6 +14,7 @@ import (
 type StartSetup struct {
 	Seed       uint64           `json:"seed"`
 	Dungeon    string           `json:"dungeon,omitempty"`    // its ID
+	Delve      string           `json:"delve,omitempty"`      // or one made of cards
 	Fight      int              `json:"fight,omitempty"`      // or one fight, from 1. With neither, it's every fight in a row
 	Adventurer sim.AdventurerID `json:"adventurer,omitempty"` // the first of each, if left out
 	Weapon     string           `json:"weapon,omitempty"`
@@ -30,11 +31,23 @@ func (s StartSetup) Choice() (Choice, error) {
 	if s.Fight < 0 || s.Fight > PracticeFight() {
 		return c, fmt.Errorf("fights go from 1 to %d, not %d", PracticeFight(), s.Fight)
 	}
-	if s.Dungeon == "" {
+	if s.Dungeon == "" && s.Delve == "" {
 		return c, nil
 	}
-	if s.Fight != 0 {
-		return c, fmt.Errorf("choose a dungeon or a fight, not both")
+	if s.Fight != 0 || s.Dungeon != "" && s.Delve != "" {
+		return c, fmt.Errorf("choose only one of a dungeon, a delve, and a fight")
+	}
+	if s.Delve != "" {
+		var ids []string
+		for _, d := range sim.Delves() {
+			ids = append(ids, d.ID)
+		}
+		i := slices.Index(ids, s.Delve)
+		if i < 0 {
+			return c, fmt.Errorf("there's no delve called %q, only %s", s.Delve, strings.Join(ids, ", "))
+		}
+		c.Fight = PracticeFight() + len(sim.Dungeons()) + 1 + i
+		return c, nil
 	}
 	var ids []string
 	for _, d := range sim.Dungeons() {

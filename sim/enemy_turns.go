@@ -44,6 +44,10 @@ func (f *Fight) Rethink() {
 // enemyActs is one enemy's turn. Whoever it is might not survive it.
 func (f *Fight) enemyActs(e *Enemy) {
 	who, move := e.num, e.Next()
+	if e.At.Waiting() {
+		f.advance(e)
+		return
+	}
 	if a, loses := f.losesTurn(*e); loses {
 		f.tell(who, Event{Kind: EnemyLostTurn, Text: a.Name})
 		if !move.advance {
@@ -55,7 +59,7 @@ func (f *Fight) enemyActs(e *Enemy) {
 		return
 	}
 	if move.advance {
-		f.moveToRow(e, 0)
+		f.advance(e)
 		return // its real move is still to come
 	}
 	e.useStep()
@@ -71,7 +75,7 @@ func (f *Fight) enemyActs(e *Enemy) {
 			move.act(f, f.Enemies[i], through)
 		}
 		if i := f.enemyNumbered(who); i >= 0 && move.Retreat {
-			f.moveToRow(&f.Enemies[i], GridSize-1)
+			f.retreat(&f.Enemies[i])
 		}
 	})
 }
@@ -104,25 +108,6 @@ func (f *Fight) attack(e Enemy, m Move) int {
 	}
 	return through
 }
-
-// moveToRow takes the nearest free square in a row, starting with the enemy's
-// own column and preferring the left. If the row is full, it stays put.
-func (f *Fight) moveToRow(e *Enemy, row int) {
-	best := -1
-	for col := range GridSize {
-		if f.enemyAt(Square{col, row}) < 0 && (best < 0 || distance(col, e.At.Col) < distance(best, e.At.Col)) {
-			best = col
-		}
-	}
-	if best < 0 {
-		f.tell(e.num, Event{Kind: EnemyWaited})
-		return
-	}
-	e.At = Square{best, row}
-	f.tell(e.num, Event{Kind: EnemyMoved, Target: e.At})
-}
-
-func distance(a, b int) int { return max(a-b, b-a) }
 
 // PlannedDamage is how hard an enemy will hit when you end your turn, including
 // what everyone's auras add.

@@ -1,0 +1,4 @@
+{"note":"Noise you make in a fight is the same number as threat, so it can bring the Keeper's cards."}
+{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"attention":19,"belt":["fireball"],"delve":{"id":"crown","row":["skeletons"],"deck":["map"]}}}
+{"walk":true}
+{"belt":"fireball","at":"r1","expect":{"attention":20,"run":{"delve":{"threat_level":1,"deck":3}}}}

@@ -47,6 +47,7 @@ This only works if the simulation always gives the same result for the same seed
 ```
 mise run play -- -seed 7 -as pip -weapon hammer
 mise run play -- -fight 3
+mise run play -- -delve crown -seed 7
 mise run play -- -from scenarios/walking-into-a-fight.jsonl
 ```
 
@@ -75,7 +76,7 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
 |---|---|
 | `setup` | Starts one fight, set up exactly. Comes first, and only once |
 | `run` | Starts several fights in a row instead. Comes first, and only once |
-| `start` | Starts what you'd play on the page instead, by name: a `dungeon`, such as `"cellars"`, or a `fight` from 1, or neither for every fight in a row. It also takes a `seed`, `adventurer`, `weapon`, `offhand`, and `idol`. Comes first, and only once. It changes along with the content, so only check things that won't |
+| `start` | Starts what you'd play on the page instead, by name: a `dungeon`, such as `"cellars"`, a `delve`, such as `"crown"`, or a `fight` from 1, or none of them for every fight in a row. It also takes a `seed`, `adventurer`, `weapon`, `offhand`, and `idol`. Comes first, and only once. It changes along with the content, so only check things that won't |
 | `play` | Plays a card from your hand by name. `at` aims it, and can be left out if there's only one enemy. `on` says which gear to apply an item to, such as `"offhand"`, if there's a choice. `choose` picks what a card like Well Rested does: `"find"`, `"clear"`, or `"heal"`. With `"find"`, list the cards too, such as `"find":["slash","cleave"]` |
 | `take` | Chooses one of the items you found by rummaging, or takes the `"idol"` between fights. In a dungeon, picks something up |
 | `belt` | Uses a belt item, with `at` to aim it |
@@ -96,6 +97,11 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
 | `wait`, `pray`, `stairs` | Waits a turn, prays at a shrine, or takes the stairs you're on. The first floor's stairs up lead out |
 | `to_stairs` | Takes one step towards stairs you know about, `"up"` or `"down"`. Recordings say `go` instead |
 | `far` | Added to `explore`, `toward`, or `to_stairs` to keep going until something happens, you get there, or there's no way on. Every client travels this way |
+| `put` | In [the row](combat-prototype.md#the-row), puts a card `in` a place from 1 to 7, such as `{"put":"rope","in":3}`. Tools and matching monsters go on top of what's there. If you have several the same, add the card's number: `"rope#12"` |
+| `back`, `give_up`, `buckle` | Takes a card back into your hand, turns it face down as a sacrifice, or puts a tool on your belt |
+| `walk` | Goes on to the next card in the row |
+| `pick` | Adds a card you're offered to the deck, or `"none"` |
+| `go_down` | Goes down to the next level |
 | `load` | Carries on from a save. Comes first, instead of `setup` or `run`. The game writes these, so you won't need to |
 | `reload` | Saves, stops, and carries on, as if you'd quit and come back. Only in a `run` |
 | `expect` | Checks what's true now. It can be on its own line, or added to any line above to check straight after it |
@@ -103,7 +109,7 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
 | `note` | Says what the file is for |
 
 - **Setup** can have a `seed`, `adventurer`, `health`, `max_health`, and `enemies`, plus either a `deck` to shuffle, or a `hand` and `draw` pile to choose exactly what you get. It can also set your `exertion`, `auras`, and `attention`, and what you carry: `pack`, `belt`, and `baggage`, such as rations and the idol. **Blocked pips come from the weight of all that.** With a `hand`, your pack keeps the order you list it in, so the first Rummage finds the first three. An enemy can have its own `health`, `auras`, and the `step` of its plan to start from. `auras` is a list of stacks, such as `{"burning":1}`.
-- **Expect** can check `outcome`, `round`, `health`, `block`, `exertion`, `strains` (how many Strain cards you haven't cleared), `winded`, `auras`, `blocked`, `attention`, `quick` (whether you still have your quick action), `pack` (the combat items you could still find), `rummaged` (the ones you're choosing from), `aside` (what joins your hand next turn), `belt`, `baggage`, `dropped`, `hand`, `draw`, `discard`, `graveyard`, and `enemies`. Anything you leave out isn't checked. `enemies` has to list every living one, and can check each one's `id`, `health`, `auras`, planned `damage`, and part of its `plan`, such as `"moves to the front"`.
+- **Expect** can check `outcome`, `round`, `health`, `loses` and `dies` (what would happen to your health if you ended your turn now), `block`, `exertion`, `strains` (how many Strain cards you haven't cleared), `winded`, `auras`, `blocked`, `attention`, `quick` (whether you still have your quick action), `pack` (the combat items you could still find), `rummaged` (the ones you're choosing from), `aside` (what joins your hand next turn), `belt`, `baggage`, `dropped`, `hand`, `draw`, `discard`, `graveyard`, and `enemies`. Anything you leave out isn't checked. `enemies` has to list every living one, and can check each one's `id`, `health`, `auras`, planned `damage`, and part of its `plan`, such as `"moves to the front"`.
 - **A run** has a `seed`, `adventurer`, `pack`, `belt`, and `baggage`, either a `deck` or `gear`, and a list of `fights`, each with its enemies. It can also start with some `health`, `attention`, `added` cards that last from fight to fight, such as `["strain"]`, and `auras` that outlast a fight, such as `{"exhausted":2}`, and `idol_after` says which fight you find the idol after. Each piece of `gear` has an `id`, and can have its own `cards` instead of the usual ones for your class, such as `{"id":"rusty_sword","cards":["crush","crush"]}`.
 - **A run in a dungeon** has a `dungeon` instead of `fights`, with a list of `floors`. Each has a `map`, which is the floor drawn as text, and a `legend` that says what each letter on it stands for: `items`, one piece of `gear`, or `enemies`, who can be `asleep`. A pack has one letter on the map for each enemy.
 
@@ -112,8 +118,15 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
     "legend":{"k":{"items":["iron_key"]},"A":{"enemies":[{"id":"ogre","at":"b1"}],"asleep":true}}}]}}}
   ```
 
+- **A run in the row** has a `delve` instead of `fights`, with the `id` of a dungeon. Any of these set it up exactly: `level`, `row`, `grounds`, `hand`, `belt`, `deck`, and `fragments`. Cards are written with their level, and a `!` if they're fixed, such as `"rats:2!"`.
+
+  ```json
+  {"run":{"seed":1,"deck":["slash"],"delve":{"id":"crown","row":["skeletons"],"hand":["skeletons","rope"]}}}
+  ```
+
 - **Maps use these characters:** `#` wall, `%` fake wall, `.` ground, `"` moss, `,` rubble, `~` shallow water, `+` door, `=` locked iron door, `/` open iron door, `*` brazier, `<` stairs up, `>` stairs down, and `_` shrine.
 - **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `strains`, `added` (the cards in your deck that aren't from gear), `gear` (some of what you're wearing, and its cards), `offer` (techniques you could learn), `attention`, `ambush` (extra enemies in the next fight), `idol` (whether you can take it now), `auras`, `pack`, `belt`, and `baggage`. In a dungeon, it can also check the `depth` (from 1), what's on the `ground` where you're standing, any gear you've `found` there, what each of the floor's `packs` is doing, whether you're `hunted`, and the `map`. That's everything you know of the floor: you're `@`, items are `!`, the Keeper is `K`, enemies are their first letter, and anything you haven't seen is a space.
+- **Checking the row:** `delve` inside `run` can check its `level`, `round`, `phase`, `row`, `grounds`, `hand`, `belt`, `offer`, `deck`, `fragments`, `gold`, `threat_level`, `fed`, `collars`, `keeper`, and what's `ahead`: the `health`, `threat`, `strain`, `gold`, `items`, `fights`, and `links` it shows before you walk. In a row, `"rats*3"` is three merged, `"potion:2?"` is a face-down sacrifice, and `"skeletons:3+rope"` has a tool on it. Threat is `attention`.
 - **Checking what the player is told:** `said` has part of each message from the last command, in order, and `"quiet":true` means there weren't any. After a journey, that's its last step. Inside `run`, there's also:
   - `at`, `weight`, `next_level` (the attention that makes things worse), and part of the `ending`
   - `choices`: everything you can do between fights except walk, with part of what it says it costs, such as `{"Wait":"","Rest":"Adds 3 attention"}`
@@ -121,7 +134,7 @@ A fight is a **JSON Lines** file: one JSON object on each line, run from top to 
   - `items`: everything you know is lying on the floor
   - `keeper`: how many `steps` and `rounds` away he is, and how many turns `behind`
   - `hides`: words that mustn't be anywhere in what the player is shown
-- **Squares** are a letter for the column and a number for the row, so `a1` is the front left.
+- **Squares** are a letter for the column and a number for the row, so `a1` is the front left. In a fight from the row, they're [ranks](combat-prototype.md#ranks) instead: `r1` is closest to you, and `r7` to `r9` are waiting for room.
 - **Mistakes stop the run.** A misspelled field or card name is an error, so a broken check can't pass quietly.
 
 - **Recordings remember which content they were made with,** as `content`. If one goes differently after the Lua files change, the error says that's probably why.

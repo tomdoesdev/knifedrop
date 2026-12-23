@@ -1,0 +1,3 @@
+{"note":"If there's nothing left on a level and you have no key, you force your way down, which adds threat."}
+{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","level":1}}}
+{"walk":true,"expect":{"said":["force your way down"],"run":{"attention":10,"delve":{"phase":"between"}}}}

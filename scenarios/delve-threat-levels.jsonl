@@ -1,0 +1,5 @@
+{"note":"Every 20 threat, the Keeper shuffles in two nasty cards, and threat can't drop below that level again."}
+{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"attention":17,"delve":{"id":"crown","hand":["potion","ogre"],"deck":["map"]}}}
+{"walk":true,"expect":{"run":{"attention":20,"delve":{"threat_level":1}}}}
+{"give_up":"potion"}
+{"walk":true,"expect":{"attention":20}}

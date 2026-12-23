@@ -1,0 +1,5 @@
+{"note":"Only three can be merged, so a fourth swaps places with them. Different monsters never merge."}
+{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","row":["rats"],"hand":["rats","rats","skeletons"]}}}
+{"put":"rats","in":1}
+{"put":"rats","in":1,"expect":{"run":{"delve":{"row":["rats*3","","","","","",""]}}}}
+{"put":"skeletons","in":1,"expect":{"run":{"delve":{"row":["skeletons","","","","","",""],"hand":["rats","rats","rats"]}}}}

@@ -74,6 +74,38 @@ const (
 	Prayed       // Amount is how much attention it took away
 	HuntBegan
 	KeeperFollowed
+
+	// These are from a dungeon made of cards.
+	WentDown         // Amount is the level
+	RoundBegan       // Amount
+	RoundOver        // Amount is how many cards you're holding
+	WayBlocked       // Name is an obstacle you held for too long
+	CardGrew         // Name, Amount is its new level
+	ThreatChanged    // Amount, Blocked is what it is now
+	ThreatRose       // Amount is the level it reached
+	ForcedDown       // you had no key
+	LevelDone        // Amount
+	KeeperMet        // Name
+	TreasureLeft     // Amount is how many you had to leave behind
+	GroundTrodden    // Name
+	CardReached      // Name
+	CardSkipped      // Name
+	CardGivenUp      // Name
+	CardLeft         // Name is what's there now, Amount is its level
+	KeyTurned        // you leave the level
+	FireOut          // Name
+	FavourGained     // Amount, in percent
+	Wounded          // Amount, outside a fight
+	GoldFound        // Amount
+	StrainGained     // Amount, outside a fight
+	ToolBack         // Name goes back into the deck
+	FragmentFound    // Amount, out of Blocked
+	KeyMade          //
+	CardsOffered     // for the deck
+	CardChosen       // Name
+	TreasureGathered // Name
+	CollarFound      // Amount
+	RowMatters       // Text is how it changed the fight that's starting
 )
 
 // Event is one thing that happened. Which fields are set depends on the kind.

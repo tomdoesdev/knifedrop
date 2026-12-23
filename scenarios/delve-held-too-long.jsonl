@@ -1,0 +1,3 @@
+{"note":"An obstacle you hold until level 3 becomes fixed, and blocks your way."}
+{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","hand":["chasm:2"],"deck":["map"]}}}
+{"walk":true,"expect":{"said":["now level 3","It blocks your way"],"run":{"delve":{"round":2,"hand":["map"]}}}}

@@ -80,7 +80,7 @@ func Start(dir string, seed uint64, choice Choice) (*Session, error) {
 		return nil, err
 	}
 	s.Choice = choice
-	if len(setup.Fights) > 1 || setup.Dungeon != nil {
+	if len(setup.Fights) > 1 || setup.Dungeon != nil || setup.Delve != nil {
 		s.saves = filepath.Join(dir, saveFile)
 	}
 	return s, s.save()
@@ -149,7 +149,7 @@ func (s *Session) Do(c sim.Command) (events []sim.Event, err error) {
 		return nil, err
 	}
 	// Recorded first, so if the command crashes the game, it's in there.
-	if err := s.record.Encode(Record(s.Run.Fight, c)); err != nil {
+	if err := s.record.Encode(Record(s.Run, c)); err != nil {
 		return nil, fmt.Errorf("recording the run: %w", err)
 	}
 	defer func() {

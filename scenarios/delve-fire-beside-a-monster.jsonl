@@ -1,0 +1,5 @@
+{"note":"A monster beside a fire starts the fight Burning, and it burns as your next turn starts."}
+{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","row":["skeletons","scorched"]}}}
+{"expect":{"run":{"delve":{"ahead":{"fights":["Skeleton"],"links":["","effect","","","","",""]}}}}}
+{"walk":true,"expect":{"enemies":[{"at":"r1","id":"skeleton","auras":{"burning":1},"health":18}]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","id":"skeleton","auras":{"burning":1},"health":16}]}}

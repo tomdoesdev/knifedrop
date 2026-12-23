@@ -38,6 +38,7 @@ type Save struct {
 	Fights    [][]savedEnemy `json:"fights"`
 	IdolAfter int            `json:"idol_after,omitempty"`
 	Dungeon   *Dungeon       `json:"dungeon,omitempty"`
+	Delve     *Delve         `json:"delve,omitempty"`
 }
 
 type savedEnemy struct {
@@ -51,7 +52,7 @@ type savedEnemy struct {
 func (r *Run) snapshot() *Save {
 	s := &Save{
 		Version: saveVersion, Content: ContentVersion, Seed: r.seed, Fight: r.Number, You: *r.Person.clone(),
-		IdolHere: r.IdolHere, Answered: r.answered, Won: r.won, Offer: slices.Clone(r.Offer), IdolAfter: r.idolAfter, Dungeon: r.Dungeon.clone(),
+		IdolHere: r.IdolHere, Answered: r.answered, Won: r.won, Offer: slices.Clone(r.Offer), IdolAfter: r.idolAfter, Dungeon: r.Dungeon.clone(), Delve: r.Delve.clone(),
 	}
 	for _, fight := range r.fights {
 		var enemies []savedEnemy
@@ -70,7 +71,7 @@ func (r *Run) snapshot() *Save {
 // Save is everything needed to carry on later.
 func (r *Run) Save() (Save, error) {
 	switch {
-	case r.fights == nil && r.Dungeon == nil:
+	case r.fights == nil && r.Dungeon == nil && r.Delve == nil:
 		return Save{}, ErrSingleFight
 	case r.Outcome != Ongoing:
 		return Save{}, ErrNothingToSave
@@ -78,7 +79,7 @@ func (r *Run) Save() (Save, error) {
 		return *r.snapshot(), nil
 	}
 	s := *r.before
-	s.You, s.Dungeon = *s.You.clone(), s.Dungeon.clone()
+	s.You, s.Dungeon, s.Delve = *s.You.clone(), s.Dungeon.clone(), s.Delve.clone()
 	s.Fighting = true
 	return s, nil
 }
@@ -93,7 +94,7 @@ func (s Save) Continue() (*Run, []Event, error) {
 	r := &Run{
 		Person: you, Number: s.Fight, Outcome: Ongoing, IdolHere: s.IdolHere,
 		seed: s.Seed, answered: s.Answered, won: s.Won, Offer: slices.Clone(s.Offer), idolAfter: s.IdolAfter,
-		Fight: noFight(you), Dungeon: s.Dungeon.clone(),
+		Fight: noFight(you), Dungeon: s.Dungeon.clone(), Delve: s.Delve.clone(),
 	}
 	for _, fight := range s.Fights {
 		var enemies []Enemy
@@ -112,6 +113,8 @@ func (s Save) Continue() (*Run, []Event, error) {
 	switch {
 	case s.Fighting && r.Dungeon != nil:
 		r.beginFight(r.Dungeon.Facing)
+	case s.Fighting && r.Delve != nil:
+		r.meet()
 	case s.Fighting:
 		r.beginFight(r.Number + 1)
 	}
@@ -128,6 +131,10 @@ func (s Save) check() error {
 	}
 	if s.Dungeon != nil {
 		if err := s.checkDungeon(); err != nil {
+			return err
+		}
+	} else if s.Delve != nil {
+		if err := s.checkDelve(); err != nil {
 			return err
 		}
 	} else if s.Fight < 0 || s.Fight >= len(s.Fights) || s.Fight == 0 && !s.Fighting {
@@ -174,6 +181,45 @@ func (s Save) check() error {
 		if !e.ID.Known() {
 			return fmt.Errorf("this save needs an enemy called %q", e.ID)
 		}
+	}
+	return nil
+}
+
+func (s Save) checkDelve() error {
+	d := s.Delve
+	plan, ok := FindDelve(d.ID)
+	if !ok {
+		return fmt.Errorf("this save needs a dungeon called %q", d.ID)
+	}
+	if d.Level < 1 || d.Level > len(plan.Levels) || len(d.Row) != Places || len(d.Grounds) != Places || len(d.Belt) != BeltSlots || d.At < -1 || d.At > Places {
+		return errors.New("this save has a broken row of cards")
+	}
+	all := slices.Concat(d.Row, d.Hand, d.Belt, d.Deck, d.Packed, d.Offer)
+	for i := 0; i < len(all); i++ {
+		c := all[i]
+		if c == nil {
+			continue
+		}
+		if !c.ID.Known() {
+			return fmt.Errorf("this save needs a card called %q", c.ID)
+		}
+		if c.Level < 1 || c.Level > TopLevel || len(c.Pile) > len(c.Kind().Merged) {
+			return fmt.Errorf("this save has a broken %s", c.ID)
+		}
+		all = append(append(all, c.Tools...), c.Pile...)
+	}
+	for _, g := range d.Grounds {
+		if g != "" && !g.Known() {
+			return fmt.Errorf("this save needs a place called %q", g)
+		}
+	}
+	for _, a := range d.Pending {
+		if !a.Known() {
+			return fmt.Errorf("this save needs an aura called %q", a)
+		}
+	}
+	if s.Fighting && (d.At < 0 || d.At >= Places || d.Row[d.At] == nil || !d.Row[d.At].Kind().fights()) {
+		return errors.New("this save is in a fight, but nobody's there")
 	}
 	return nil
 }

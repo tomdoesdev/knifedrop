@@ -23,6 +23,7 @@ func main() {
 	var want headless.StartSetup
 	flag.Uint64Var(&want.Seed, "seed", rand.Uint64N(1_000_000), "the same seed is always the same dungeon and the same luck")
 	flag.StringVar(&want.Dungeon, "dungeon", "", "which dungeon to explore. The first one, if you don't choose a fight")
+	flag.StringVar(&want.Delve, "delve", "", "a dungeon made of cards instead, such as crown, chapel, or forge")
 	flag.IntVar(&want.Fight, "fight", 0, "one fight to play instead, from 1")
 	all := flag.Bool("fights", false, "play every fight in a row instead")
 	flag.StringVar((*string)(&want.Adventurer), "as", "", "who to play, such as pip")
@@ -36,7 +37,7 @@ func main() {
 	if flag.NArg() > 0 {
 		log.Fatalf("%q isn't an option. Commands are typed once it's running, or piped in", flag.Arg(0))
 	}
-	if want.Dungeon == "" && want.Fight == 0 && !*all {
+	if want.Dungeon == "" && want.Delve == "" && want.Fight == 0 && !*all {
 		want.Dungeon = sim.Dungeons()[0].ID
 	}
 	s, err := start(*dir, want, *from, *again)

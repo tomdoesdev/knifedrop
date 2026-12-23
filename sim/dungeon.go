@@ -643,6 +643,9 @@ func (r *Run) changeLoad(change func()) {
 
 // FightsLeft says whether anyone's still waiting for you.
 func (r *Run) FightsLeft() bool {
+	if r.Delve != nil {
+		return false // they're in the row, and noise doesn't bring any more
+	}
 	if r.Dungeon != nil {
 		return slices.ContainsFunc(r.Dungeon.Floors, func(f Floor) bool { return len(f.Packs) > 0 })
 	}

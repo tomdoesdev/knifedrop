@@ -52,7 +52,12 @@ func TestMistakesAreCaught(t *testing.T) {
 		{dungeon + `{"go":"e","expect":{"quiet":true}}`, "want nothing"},
 		{dungeon + `{"wait":true,"far":true}`, `"far" only goes with`},
 		{`{"start":{"seed":1,"dungeon":"attic"}}`, `there's no dungeon called "attic", only cellars`},
-		{`{"start":{"seed":1,"dungeon":"cellars","fight":1}}`, "not both"},
+		{`{"start":{"seed":1,"dungeon":"cellars","fight":1}}`, "only one"},
+		{`{"start":{"seed":1,"dungeon":"cellars","delve":"crown"}}`, "only one"},
+		{`{"start":{"seed":1,"delve":"moon"}}`, "no delve called"},
+		{`{"run":{"seed":1,"delve":{"id":"crown","hand":["rats:9"]}}}`, "levels go from 1 to 3"},
+		{`{"run":{"seed":1,"delve":{"id":"crown","row":["rope"]}}}`, "has to go on top"},
+		{`{"put":"rope"}`, "go together"},
 		{`{"run":{"seed":1,"idol_after":1,"dungeon":{"floors":[]}}}`, "can't have fights or idol_after"},
 		{`{"run":{"seed":1,"dungeon":{"floors":[]}}}`, "there are no floors"},
 		{thing(`{"items":["slash"]}`), `"slash" is a card, not an item`},
@@ -151,6 +156,10 @@ func TestRecordedRunsReplayExactly(t *testing.T) {
 				}
 			}
 		}
+		if n%10 == 4 {
+			setup.Fights, setup.IdolAfter, setup.Dungeon = nil, 0, nil
+			setup.Delve = &DelveSetup{ID: sim.Delves()[n/10%len(sim.Delves())].ID}
+		}
 		r, _, err := StartRun(setup)
 		if err != nil {
 			t.Fatal(err)
@@ -170,8 +179,18 @@ func TestRecordedRunsReplayExactly(t *testing.T) {
 			if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.BashDoor }); i >= 0 {
 				c = legal[i]
 			}
+			if f := r.Fight; r.Delve != nil && !r.Between() && choose.IntN(2) == 0 {
+				if i := slices.IndexFunc(legal, func(c sim.Command) bool {
+					return c.Kind == sim.PlayCard && f.Hand[c.Index].Kind().Targeted
+				}); i >= 0 {
+					c = legal[i] // or nobody would ever win
+				}
+			}
+			if i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.WalkOn || c.Kind == sim.GoDown }); i >= 0 && choose.IntN(4) == 0 {
+				c = legal[i]
+			}
 			tried[c.Kind]++
-			if err := save.Encode(Record(r.Fight, c)); err != nil {
+			if err := save.Encode(Record(r, c)); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := r.Apply(c); err != nil {
