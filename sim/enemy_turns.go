@@ -1,9 +1,5 @@
 package sim
 
-import (
-	"slices"
-)
-
 // join adds an enemy to the fight, and decides where in its plan it starts.
 func (f *Fight) join(e Enemy) Subject {
 	f.joined++
@@ -90,28 +86,12 @@ func (f *Fight) loseTurn(who Subject, why Aura) {
 func (f *Fight) makeMove(e Enemy, move Move) {
 	through := 0
 	if move.Prepares != "" {
-		f.prepare(e.num, move)
+		f.tell(e.num, Event{Kind: EnemyPrepared, Text: move.Prepares})
 	} else {
 		through = f.attack(e, move)
 	}
-	if i := f.enemyNumbered(e.num); i >= 0 && move.act != nil {
-		move.act(f, f.Enemies[i], through)
-	}
-	if i := f.enemyNumbered(e.num); i >= 0 && move.Retreat {
-		f.retreat(&f.Enemies[i])
-	}
-}
-
-// prepare is a move that does no damage, such as helping the others.
-func (f *Fight) prepare(who Subject, m Move) {
-	f.tell(who, Event{Kind: EnemyPrepared, Text: m.Prepares})
-	if m.aura == "" {
-		return
-	}
-	for _, other := range slices.Clone(f.Enemies) {
-		if other.num != who {
-			f.giveAura(other.num, m.aura, m.stacks)
-		}
+	if move.onLand != nil && f.here(e.num) {
+		move.onLand(f, e.num, f.about(e.num, through))
 	}
 }
 
@@ -126,21 +106,11 @@ func (f *Fight) attack(e Enemy, m Move) int {
 	if through == 0 {
 		return 0
 	}
-	if m.aura != "" {
-		f.giveAura(You, m.aura, m.stacks)
+	if m.onHurting != nil {
+		m.onHurting(f, e.num, f.about(e.num, through))
 	}
-	if m.Card != "" {
-		f.slip(m.Card)
-	}
-	f.hurting(e.num)
+	f.happens(e.num, onHurting, f.about(e.num, through))
 	return through
-}
-
-// hurting is whatever an enemy's auras do once it's got past your block.
-func (f *Fight) hurting(who Subject) {
-	for _, a := range f.Auras(who) {
-		f.react(who, a.Aura, moment{stacks: a.Stacks}, func(p part, m moment) { p.onHurting.run(f, who, m) })
-	}
 }
 
 // damageFrom counts what everyone's auras add, and how often you've delayed it.

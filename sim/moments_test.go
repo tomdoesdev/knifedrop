@@ -1,0 +1,117 @@
+package sim
+
+import (
+	"slices"
+	"testing"
+)
+
+// Reactions go in the order their effects are written in, whichever aura you had first.
+func TestReactionsHappenInOrder(t *testing.T) {
+	withContent(t, `effect { id = "first", name = "First", text = "?", on_clear = { block(1) } }
+		effect { id = "second", name = "Second", text = "?", on_clear = { heal(n) } }
+		aura { id = "x", name = "X", effects = { first = true } }
+		aura { id = "y", name = "Y", effects = { second = 2 } }`)
+	for _, had := range [][]AuraID{{"x", "y"}, {"y", "x"}} {
+		f := fightWith(NewEnemy("ogre", 0))
+		f.Health = 20
+		for _, id := range had {
+			f.SetAura(You, id, 1)
+		}
+		f.happens(You, onClear, moment{})
+		var did []EventKind
+		for _, e := range f.takeEvents() {
+			did = append(did, e.Kind)
+		}
+		if want := []EventKind{BlockGained, Healed}; !slices.Equal(did, want) {
+			t.Errorf("having %v: got %v, want %v", had, did, want)
+		}
+	}
+}
+
+// Once a turn is for the whole effect, and not for each moment it reacts to.
+func TestOnceATurn(t *testing.T) {
+	withContent(t, `effect { id = "one", name = "One", text = "?", on_clear = { block(1) }, on_chain = { block(1) }, once_a_turn = true }
+		aura { id = "x", name = "X", effects = { one = true } }`)
+	f := fightWith(NewEnemy("ogre", 0))
+	f.SetAura(You, "x", 1)
+	for turn := range 2 {
+		f.happens(You, onClear, moment{})
+		f.happens(You, onChain, moment{})
+		if g := f.Copy(0); g.firstTime(You, "one") || !g.firstTime(You, "another") || slices.Contains(f.once, reacted{You, "another"}) {
+			t.Error("a copy should know what's already happened, without changing the real fight")
+		}
+		if f.Block != 1 {
+			t.Errorf("turn %d: %d block, want it to have happened once", turn+1, f.Block)
+		}
+		f.pass(t)
+	}
+}
+
+// What a card does goes in the order it's written, and follows whoever it's moved.
+func TestDeedsFollowWhoTheyMove(t *testing.T) {
+	lib := withContent(t, `aura { id = "z", name = "Z", text = "?", on_turn = { mend(1) } }
+		item { id = "x", name = "X", on_use = { push(), damage(5), delay() } }
+		item { id = "y", name = "Y", on_use = { damage(99), sweep(1), gain("z") } }`)
+	f := fightWith(NewEnemy("ogre", 0), NewEnemy("ogre", 1), NewEnemy("ogre", 2))
+	pushed := f.Enemies[0].num
+	lib.cards["x"].Play(f, 0)
+	if e := f.Enemies[f.enemyNumbered(pushed)]; e.At != 2 || e.Health != e.MaxHealth()-5 || e.delays != 1 {
+		t.Errorf("got %+v, want the one that was pushed to be hurt and delayed", e)
+	}
+	lib.cards["y"].Play(f, 1)
+	if len(f.Enemies) != 2 || f.Enemies[0].Health == f.Enemies[0].MaxHealth() || f.Stacks(You, "z") != 1 {
+		t.Errorf("got %+v, want a sweep to reach either side of someone who's died", f.Enemies)
+	}
+}
+
+// An aura can tell running out of time from its giver dying, and both from being cured.
+func TestWhyAnAuraWent(t *testing.T) {
+	withContent(t, `aura { id = "x", name = "X", lasts = 1, held = true, text = "?", on_time_up = { gain("late") }, on_giver_died = { gain("alone") } }
+		aura { id = "late", name = "Late", text = "?", on_turn = { mend(1) } }
+		aura { id = "alone", name = "Alone", text = "?", on_turn = { mend(1) } }`)
+	for name, test := range map[string]struct {
+		ends        func(*Fight, Subject)
+		late, alone int
+	}{
+		"time":  {func(f *Fight, _ Subject) { f.aurasPass() }, 1, 0},
+		"giver": {func(f *Fight, _ Subject) { f.kill(1) }, 0, 1},
+		"spent": {func(f *Fight, who Subject) { f.spend(who, "x", 1, true) }, 0, 0},
+	} {
+		f := fightWith(NewEnemy("ogre", 0), NewEnemy("ogre", 1))
+		who, giver := f.Enemies[0].num, f.Enemies[1].num
+		f.as(source{enemy: giver}, func() { f.giveAura(who, "x", 1) })
+		if test.ends(f, who); f.Stacks(You, "late") != test.late || f.Stacks(You, "alone") != test.alone {
+			t.Errorf("%s: late %d and alone %d, want %d and %d", name, f.Stacks(You, "late"), f.Stacks(You, "alone"), test.late, test.alone)
+		}
+	}
+}
+
+// A number can be made from the strength and the size together.
+func TestMultiplyingNumbers(t *testing.T) {
+	withContent(t, `effect { id = "e", name = "E", text = "?", on_wait = { block(n * size), heal(2 * n) } }
+		aura { id = "x", name = "X", effects = { e = 3 } }`)
+	f := fightWith(NewEnemy("ogre", 0))
+	f.Health = 20
+	f.SetAura(You, "x", 1)
+	f.happens(You, onWait, moment{size: 2})
+	f.happens(You, onWait, moment{})
+	if f.Block != 6 || f.Health != 32 {
+		t.Errorf("%d block and %d health, want 6 and 32", f.Block, f.Health)
+	}
+}
+
+// A move does what comes of getting past your block, and then whatever it always does.
+func TestAMoveCanDoSeveralThings(t *testing.T) {
+	withContent(t, `card { id = "mud", name = "Mud", text = "?", clear = { cards = 1 } }
+		enemy { id = "x", name = "Imp", health = 50, fixed_start = true, plan = {
+			{ damage = 5, on_hurting = { add_card("mud"), mend(size) }, on_land = { summon("x"), retreat() } } } }`)
+	f := fightWith(NewEnemy("x", 0))
+	f.Enemies[0].Health = 10
+	if got, want := f.Plan(f.Enemies[0]), "hits for 5 + Mud, heals for what gets through, an Imp joins, then slips back"; got != want {
+		t.Errorf("the plan is %q, want %q", got, want)
+	}
+	f.pass(t)
+	if e := f.Enemies[f.enemyNumbered(1)]; e.Health != 15 || e.At == 0 || len(f.Enemies) != 2 || countOf("mud", f.Discard, f.Draw, f.Hand) != 1 {
+		t.Errorf("got %+v, want it healed and further back, with someone new and a card of yours", f.Enemies)
+	}
+}

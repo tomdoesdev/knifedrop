@@ -2,9 +2,7 @@ package sim
 
 import (
 	"errors"
-	"fmt"
 	"slices"
-	"strings"
 )
 
 // You can put some cards in the line. There are three kinds:
@@ -27,8 +25,8 @@ type Placed struct {
 
 // blow is what one of them does to an enemy.
 type blow struct {
-	damage int
-	aura   Aura
+	use
+	text string
 }
 
 var (
@@ -47,7 +45,7 @@ func (c CardKind) Strikes() bool { return c.strikes != nil }
 // Does says what it does once it's in the line.
 func (p Placed) Does() string {
 	k := p.Card.Kind()
-	does := k.blow().describe()
+	does := k.blow().text
 	switch {
 	case k.strikes != nil:
 		return does + " to whoever's there next turn"
@@ -67,32 +65,13 @@ func (c CardKind) blow() *blow {
 	return c.stands
 }
 
-func (b blow) describe() string {
-	var does []string
-	if b.damage > 0 {
-		does = append(does, fmt.Sprintf("%d damage", b.damage))
-	}
-	if b.aura.ID != "" {
-		does = append(does, b.aura.named(1))
-	}
-	return strings.Join(does, ", ")
-}
-
 // land does it to whoever's in a rank, if anyone is.
 func (b blow) land(f *Fight, from CardID, at Rank, bonus int) {
-	who := f.whoIsAt(at)
-	if who == You {
+	if f.whoIsAt(at) == You {
 		return
 	}
 	f.withBonus(bonus, func() {
-		f.as(source{name: string(from)}, func() {
-			if b.damage > 0 {
-				f.hit(at, b.damage)
-			}
-			if b.aura.ID != "" {
-				f.giveAura(who, b.aura.ID, 1)
-			}
-		})
+		f.as(source{name: string(from)}, func() { b.happen(f, at) })
 	})
 }
 
@@ -157,13 +136,12 @@ func (f *Fight) callDown(at Rank) {
 	f.putInLine(at, 1)
 }
 
-// strikes is one of them landing. Each can make the next one stronger.
+// strikes is one of them landing.
 func (f *Fight) strikes(id CardID, at Rank) {
-	f.emit(Event{Kind: StrikeLanded, Name: id.Kind().Name, Who: f.whoIsAt(at), Target: at})
-	id.Kind().strikes.land(f, id, at, f.strength(You, charge))
-	if n := f.strength(You, gathering); n > 0 {
-		f.giveAura(You, charged, n)
-	}
+	m := moment{them: f.whoIsAt(at), at: at}
+	f.emit(Event{Kind: StrikeLanded, Name: id.Kind().Name, Who: m.them, Target: at})
+	id.Kind().strikes.land(f, id, at, f.extra(You, StrikeDamage))
+	f.happens(You, onStrike, m)
 }
 
 func (f *Fight) placed(num int) int {

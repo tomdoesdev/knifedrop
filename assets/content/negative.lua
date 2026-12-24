@@ -1,7 +1,7 @@
 -- Cards that get in your way, and stay in your hand until you clear them. "clear" is what you discard to be rid of one. All
 -- names and numbers are examples.
 
-card { id = "fumble", name = "Fumble", clear = { attacks = 1 }, breaks_chains = true, text = "discard an attack to be rid of it. That also breaks any chain" }
+card { id = "fumble", name = "Fumble", clear = { attacks = 1 }, on_clear = { break_chains() }, text = "discard an attack to be rid of it. That also breaks any chain" }
 card { id = "daze",   name = "Daze",   clear = { cards = 1 }, text = "clear it with any card you could play" }
 
 -- Exhaustion puts these in your deck. Holding one stops you catching your breath.

@@ -74,16 +74,17 @@ func (c content) checkRules() error {
 		return fmt.Errorf("the rules need a card or an item called %q", id)
 	}
 	hasAura := func(id AuraID) bool { _, ok := c.auras[id]; return ok }
-	if id, ok := lacking([]AuraID{Exhausted, emboldened, wellFed, collared, poised, charged, offTarget, untouched}, hasAura); ok {
+	if id, ok := lacking([]AuraID{Exhausted, emboldened, wellFed, collared}, hasAura); ok {
 		return fmt.Errorf("the rules need an aura called %q", id)
 	}
-	hasEffect := func(id EffectID) bool {
-		return slices.ContainsFunc(c.effects, func(e Effect) bool { return e.ID == id })
-	}
-	if id, ok := lacking(ruleEffects, hasEffect); ok {
+	if id, ok := lacking(ruleEffects, c.hasEffect); ok {
 		return fmt.Errorf("the rules need an effect called %q", id)
 	}
 	return c.checkChoices()
+}
+
+func (c content) hasEffect(id EffectID) bool {
+	return slices.ContainsFunc(c.effects, func(e Effect) bool { return e.ID == id })
 }
 
 // lacking is the first ID that isn't there, if any aren't.
@@ -148,9 +149,11 @@ type interpreter struct {
 	lib     *library
 	L       *lua.LState
 	limit   *limit
-	scripts map[string]*lua.LFunction // by what they belong to, such as "item hook.play"
+	scripts map[string]*lua.LFunction // by what they belong to, such as "item hook.on_use"
 	where   map[string]string         // the file and line of each definition, such as: card "punch"
 	done    bool                      // it has read everything
+
+	promised []promise // deeds that name something, to check once everything's been read
 
 	// What scripts get to see.
 	acts   *lua.LTable // the game, for scripts that change it
@@ -262,7 +265,7 @@ func (in *interpreter) addDefinitions() {
 	define("enemy", unique(), func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) })
 	define("delve_card", unique(), func(d *definition) { in.delveCards[DelveCardID(d.id)] = in.readDelveCard(d) })
 	define("delve_ground", unique(), func(d *definition) { in.grounds[GroundID(d.id)] = in.readGround(d) })
-	define("delve_stop", unique(), func(d *definition) { in.stops[StopID(d.id)] = readStop(d) })
+	define("delve_stop", unique(), func(d *definition) { in.stops[StopID(d.id)] = in.readStop(d) })
 	define("delve_pair", unique(), func(d *definition) { in.pairs = append(in.pairs, in.readPair(d)) })
 	define("delve", unique(), func(d *definition) { in.delves = append(in.delves, readDelve(d)) })
 }
@@ -275,9 +278,15 @@ func (in *interpreter) addGlobals() {
 	in.enemy = view(L, "me", enemyFields, nil, "")
 	in.moment = view(L, "aura", momentFields, nil, "")
 	L.SetGlobal("math", &lua.LUserData{Metatable: view[any](L, "math", nil, mathFunctions, "")})
+	means := in.deedWords()
 	L.SetMetatable(L.Get(lua.GlobalsIndex), L.SetFuncs(L.NewTable(), map[string]lua.LGFunction{
 		"__index": func(L *lua.LState) int {
-			L.RaiseError("there's nothing called %q", L.CheckString(2))
+			name := L.CheckString(2)
+			if word, ok := means[name]; ok && !in.done {
+				L.Push(word)
+				return 1
+			}
+			L.RaiseError("there's nothing called %q", name)
 			return 0
 		},
 		"__newindex": func(L *lua.LState) int {
@@ -295,7 +304,7 @@ func called(kind, id string) string { return fmt.Sprintf("%s %q", kind, id) }
 // card in your deck, or lets you earn it.
 func (in *interpreter) check() error {
 	for _, check := range []func() error{
-		in.checkTalents, in.checkChains, in.checkCards, in.checkAuras, in.checkAdventurers, in.checkEnemies, in.checkDelveCards, in.checkDelves,
+		in.checkTalents, in.checkChains, in.checkCards, in.checkAuras, in.checkPromises, in.checkAdventurers, in.checkEnemies, in.checkDelveCards, in.checkDelves,
 	} {
 		if err := check(); err != nil {
 			return err

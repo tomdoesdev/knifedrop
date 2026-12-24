@@ -1,0 +1,278 @@
+package sim
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	lua "github.com/yuin/gopher-lua"
+)
+
+// written is a deed as it is in a file, such as heal(4). It could be for a fight or for the
+// row, so it isn't worked out until something reads the list that it's in.
+type written struct {
+	name  string
+	args  []lua.LValue
+	where string // the file and line
+}
+
+// given is what a file gave a deed, such as the 4 in damage(4).
+type given struct {
+	written
+	L    *lua.LState
+	read int        // how many of them it's looked at
+	uses []relative // the ones that depend on the moment
+}
+
+// fail is a mistake on the line that the deed is on.
+func (g *given) fail(format string, args ...any) {
+	g.L.Error(lua.LString(g.where+" "+fmt.Sprintf(format, args...)), 0)
+}
+
+// finish makes sure it used everything it was given.
+func (g *given) finish() {
+	if g.more() {
+		g.fail("%s was given too much", g.name)
+	}
+}
+
+// deedWords is what each deed is called, and the numbers they can use. They only mean
+// something in a file, because a script does things for itself.
+func (in *interpreter) deedWords() map[string]lua.LValue {
+	means := map[string]lua.LValue{}
+	number := in.L.NewTable()
+	in.L.SetFuncs(number, map[string]lua.LGFunction{"__mul": multiply(number)})
+	for _, r := range []relative{byStrength, bySize} {
+		means[string(r)] = &lua.LUserData{Value: quantity{1, []relative{r}}, Metatable: number}
+	}
+	for _, name := range slices.Concat(slices.Collect(maps.Keys(deeds)), slices.Collect(maps.Keys(rowDeeds))) {
+		means[name] = in.L.NewFunction(func(L *lua.LState) int {
+			w := written{name: name, where: L.Where(1)}
+			for i := range L.GetTop() {
+				w.args = append(w.args, L.Get(i+1))
+			}
+			L.Push(&lua.LUserData{Value: w, Metatable: lua.LNil})
+			return 1
+		})
+	}
+	return means
+}
+
+// multiply is for a deed that needs n * size, or n * 2.
+func multiply(number *lua.LTable) lua.LGFunction {
+	return func(L *lua.LState) int {
+		a, b := quantityIn(L.Get(1)), quantityIn(L.Get(2))
+		if a.fixed < 1 || b.fixed < 1 {
+			L.RaiseError("n and size can only be multiplied by a whole number, 1 or more, or by each other")
+		}
+		L.Push(&lua.LUserData{Value: quantity{a.fixed * b.fixed, slices.Concat(a.by, b.by)}, Metatable: number})
+		return 1
+	}
+}
+
+// quantityIn reads a number, or something made from n and size. It's nothing if it isn't
+// either.
+func quantityIn(v lua.LValue) quantity {
+	switch v := v.(type) {
+	case lua.LNumber:
+		if n, ok := whole(v); ok {
+			return quantity{fixed: n}
+		}
+	case *lua.LUserData:
+		q, _ := v.Value.(quantity)
+		return q
+	}
+	return quantity{}
+}
+
+func (g *given) next() lua.LValue {
+	if !g.more() {
+		return lua.LNil
+	}
+	g.read++
+	return g.args[g.read-1]
+}
+
+func (g *given) more() bool { return len(g.args) > g.read }
+
+// amount is how much of something, which has to be more than none.
+func (g *given) amount(what string) quantity {
+	q := quantityIn(g.next())
+	if q.fixed < 1 {
+		g.fail("%s needs %s: a whole number, 1 or more", g.name, what)
+	}
+	g.uses = append(g.uses, q.by...)
+	return q
+}
+
+// times is once, if it's left out.
+func (g *given) times() int {
+	if !g.more() {
+		return 1
+	}
+	q := g.amount("how many times")
+	if len(q.by) > 0 {
+		g.fail("%s can't happen %s times. It has to be a number", g.name, q.by[0])
+	}
+	return q.fixed
+}
+
+func (g *given) id(what string) string {
+	s, ok := g.next().(lua.LString)
+	if !ok {
+		g.fail("%s needs the name of %s", g.name, what)
+	}
+	return string(s)
+}
+
+// aura is which one, and how many stacks of it. That's one if it's left out.
+func (g *given) aura() (AuraID, quantity) {
+	id := AuraID(g.id("an aura"))
+	if !g.more() {
+		return id, quantity{fixed: 1}
+	}
+	return id, g.amount("stacks")
+}
+
+// readDeeds reads a list of things to do in a fight.
+func (in *interpreter) readDeeds(d *definition, field string) []deed {
+	var all []deed
+	for _, w := range d.writtenIn(d.get(field, lua.LTTable), field) {
+		read, ok := deeds[w.name]
+		if !ok {
+			d.fail("%s: %s is only for the row", field, w.name)
+			return nil
+		}
+		g := &given{written: w, L: d.L}
+		do := read(g)
+		g.finish()
+		do.name, do.uses = w.name, g.uses
+		all = append(all, do)
+	}
+	return all
+}
+
+// writtenIn is every deed in a list, if there is one.
+func (d *definition) writtenIn(list lua.LValue, field string) []written {
+	t, ok := list.(*lua.LTable)
+	if !ok {
+		return nil
+	}
+	var all []written
+	t.ForEach(func(_, v lua.LValue) {
+		w, ok := deedIn(v)
+		if !ok {
+			d.fail("%s should be a list of things to do, such as { heal(1) }", field)
+			return
+		}
+		all = append(all, w)
+	})
+	if len(all) == 0 {
+		d.fail("%s is empty", field)
+	}
+	return all
+}
+
+func deedIn(v lua.LValue) (written, bool) {
+	u, ok := v.(*lua.LUserData)
+	if !ok {
+		return written{}, false
+	}
+	w, ok := u.Value.(written)
+	return w, ok
+}
+
+// readHook reads what something of someone's does at a moment: a list of deeds, or a
+// script. It also returns the deeds, so that whatever they name can be checked.
+func (in *interpreter) readHook(d *definition, k momentKind, of owner) (hook, []deed) {
+	field := string(k.when)
+	switch d.fields.RawGetString(field).(type) {
+	case *lua.LNilType:
+		return nil, nil
+	case *lua.LFunction:
+		script := in.script(d, field, acts)
+		return func(f *Fight, who Subject, m moment) { script(f, f.seen(who), m) }, nil
+	}
+	all := in.readDeeds(d, field)
+	for _, do := range all {
+		if err := do.fits(k, of); err != nil {
+			d.fail("%s: %v", field, err)
+		}
+	}
+	return func(f *Fight, who Subject, m moment) {
+		for _, do := range all {
+			do.do(f, who, m)
+		}
+	}, all
+}
+
+// seen is what a script gets to know about someone. It can look inside an enemy.
+func (f *Fight) seen(who Subject) any {
+	if i := f.enemyNumbered(who); i >= 0 {
+		return f.Enemies[i]
+	}
+	return who
+}
+
+// fits looks for a deed that needs something this moment doesn't have.
+func (d deed) fits(k momentKind, of owner) error {
+	switch {
+	case d.only != "" && d.only != of:
+		return fmt.Errorf("%s is only for %s", d.name, d.only)
+	case d.to == toThem && k.nobody:
+		return fmt.Errorf("%s needs an enemy, and this isn't about one", d.name)
+	case k.size == "" && slices.Contains(d.uses, bySize):
+		return fmt.Errorf("%s can't use size, because this doesn't have one", d.name)
+	case of != anAura && slices.Contains(d.uses, byStrength):
+		return fmt.Errorf("%s can't use n, because only an effect has a strength", d.name)
+	}
+	return nil
+}
+
+// promise is a deed that can name something from a file that hasn't been read yet.
+type promise struct {
+	kind, id string
+	deed     deed
+}
+
+func (in *interpreter) promise(d *definition, all []deed) {
+	for _, do := range all {
+		in.promised = append(in.promised, promise{d.kind, d.id, do})
+	}
+}
+
+func (in *interpreter) checkPromises() error {
+	for _, p := range in.promised {
+		if err := p.deed.checkNames(&in.content); err != nil {
+			return in.wrong(p.kind, p.id, ": %v", err)
+		}
+	}
+	return nil
+}
+
+// onCard makes sure a card can do some deeds. Everything they name has been read by now.
+func (in *interpreter) onCard(d *definition, all []deed) []deed {
+	for _, do := range all {
+		if len(do.uses) > 0 {
+			d.fail("%s can't use %s, because that's for effects", do.name, do.uses[0])
+		}
+		if err := do.checkNames(&in.content); err != nil {
+			d.fail("%v", err)
+		}
+	}
+	return all
+}
+
+// tell joins what each deed says. Any that says nothing can't be there.
+func tell(d *definition, all []deed, say func(deed) (string, bool)) string {
+	var text []string
+	for _, do := range all {
+		words, ok := say(do)
+		if !ok {
+			d.fail("%s can't be used here", do.name)
+		}
+		text = append(text, words)
+	}
+	return strings.Join(text, ", ")
+}

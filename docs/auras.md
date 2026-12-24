@@ -46,20 +46,24 @@ An aura that never ends any other way lasts the whole fight. **Only the last two
 
 ### When things can react
 
-These are the **hooks**. An effect or an aura can use any of them.
+These are the **moments** in an aura's own life. An effect or an aura can react to any of them.
 
-| Hook | When | Good for |
+| Moment | When | Good for |
 |---|---|---|
 | `before_applied` | Someone's about to get it. It can say no | A soaked enemy can't be set on fire |
 | `on_applied` | They have it now, and didn't before | Screaming. Water putting out a fire |
 | `on_turn` | As each of your turns starts | Burning |
 | `on_hurting` | An enemy that has it has just got an attack past your block | A bite that makes you bleed |
-| `before_removed` | The last of it is about to go, but still counts | A fuse going off |
-| `after_removed` | It's gone | Losing heart when the Drummer dies |
+| `before_removed` | The last of it is about to go, but still counts | Refusing to go |
+| `on_time_up` | The same, but only if its time has run out | A fuse going off |
+| `after_removed` | It's gone | Leaving something else behind |
+| `on_giver_died` | The same, but only if whoever was keeping it up has died | Losing heart when the Drummer dies |
+
+**There are also moments in the fight itself,** such as breaking an attack, being missed, or killing someone. Most talents are an effect that reacts to one of those. [Content in Lua](content.md#moments) has the full list, and what can happen at each.
 
 - **If one effect says no, the whole aura doesn't happen.** A soaked enemy doesn't burn or scream.
-- **More of the same isn't a new arrival.** `on_applied` only happens when someone goes from not having it to having it, and the removal hooks only when the last source goes.
-- **Removal hooks know why.** A fuse only goes off when its time runs out, not if its carrier dies first.
+- **More of the same isn't a new arrival.** `on_applied` only happens when someone goes from not having it to having it, and the last four only when the last source goes.
+- **A fuse only goes off when its time runs out,** not if its carrier dies first. For any other reason it might have gone, a script can [ask why](content.md#moments).
 - **An aura can refuse to go,** by giving itself again in `before_removed`.
 
 ### When things happen
@@ -115,7 +119,7 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 
 ### Talents [Direction]
 
-**What a talent changes is an aura you have in every fight.** The rules look for the effect, and never the talent. So an item, a shrine, or [gear](character.md#gear-direction) could give you the same thing later, and nothing else would have to change.
+**What a talent changes is an aura you have in every fight.** Either the effect reacts to something in the fight, or it adds to a number, or the rules look for it. They never look for the talent. So an item, a shrine, or [gear](character.md#gear-direction) could give you the same thing later, and nothing else would have to change.
 
 **It's why trees mix.** Each effect bends one shared rule, and doesn't know which others you have.
 
@@ -167,4 +171,4 @@ An adventurer's passive could become an aura that never ends. It isn't one yet, 
 - **Auras on ranks or objects,** such as burning ground. Traps, strikes, and totems belong to a rank, but each is [only a card lying there](combat-prototype.md#cards-you-put-in-the-line) until it does something, so they don't need this.
 - **Hidden auras.** So far you can see everything that affects a fight. If that changes, each grant needs to say who can see it.
 - **Auras that weaken,** such as hitting for less. Every number only adds for now.
-- **More hooks and numbers,** such as reacting to being hit, or a longer exertion bar. Each is a small change in the rules, so add them when something needs one.
+- **More moments and numbers,** such as reacting to gaining block, or a longer exertion bar. Each is a small change in the rules, so add them when something needs one.

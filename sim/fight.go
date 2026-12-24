@@ -47,7 +47,7 @@ type Fight struct {
 
 	struck  []Subject // who you've hit yourself this turn
 	wasHurt bool      // an attack has got past your block since your turn started
-	opened  bool      // you've already had an opening since then
+	once    []reacted // what's already happened since then, if it only can once
 	away    bool      // it isn't your turn
 	owed    int       // cards you'll draw when it is
 
@@ -131,7 +131,8 @@ func startFight(seed uint64, you *Person, belt []Card, enemies []Enemy, ground [
 		f.join(e)
 	}
 	f.bringAuras()
-	f.Exertion = f.strength(You, warmedUp)
+	f.happens(You, onFightStart, moment{})
+	f.events = nil // you came in like this, so nobody has to say so
 	f.carryOn(you.Carried)
 	you.Lasting, you.Added, you.Carried = nil, nil, nil // the fight has them now
 	f.startTurn()
@@ -223,7 +224,7 @@ func (f *Fight) Check(c Command) error {
 func (f *Fight) startTurn() {
 	f.Round++
 	f.Block, f.attacks = 0, 0
-	f.struck, f.wasHurt, f.opened = nil, false, false
+	f.struck, f.wasHurt, f.once = nil, false, nil
 	f.QuickUsed, f.Nimble = false, false
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
 	f.getUp()
@@ -251,7 +252,7 @@ func (f *Fight) startTurn() {
 // discard, and nothing else can happen until you have.
 func (f *Fight) drawUp() {
 	if f.Round == 1 {
-		f.draw(handSize + min(1, f.strength(You, warmedUp)))
+		f.draw(handSize)
 		return
 	}
 	f.draw(drawSize + f.owed)
@@ -301,7 +302,7 @@ func (f *Fight) enemiesAct(unplayed int) {
 		return
 	}
 	f.breath = f.Adventurer.Kind().Recovery + unplayed
-	f.wait(unplayed)
+	f.happens(You, onWait, moment{size: unplayed})
 	f.endChains()
 
 	// The order is fixed before anyone moves, so everyone acts exactly once.
@@ -316,7 +317,9 @@ func (f *Fight) enemiesAct(unplayed int) {
 			return
 		}
 	}
-	f.unhurt()
+	if !f.wasHurt {
+		f.happens(You, onUnhurt, moment{})
+	}
 	f.startTurn()
 }
 

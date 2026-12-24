@@ -18,9 +18,8 @@ func (f *Fight) damage(target Rank, n int) {
 	n += f.bonus + f.extra(e.num, DamageTaken)
 	e.Health -= n
 	f.tell(e.num, Event{Kind: EnemyHurt, Target: target, Amount: n})
-	if left := -e.Health; left >= 0 {
-		f.kill(i)
-		f.carryThrough(target, left)
+	if e.Health <= 0 {
+		f.strikeDown(i)
 		return
 	}
 	who := e.num
@@ -81,8 +80,20 @@ func (f *Fight) swapInto(i int, to Rank) {
 	f.Enemies[i].At = to
 }
 
-// kill takes an enemy out of the fight, with everything it was keeping up.
-func (f *Fight) kill(i int) {
+// strikeDown is killing someone with a blow. If it was yours, there can be some of it left.
+func (f *Fight) strikeDown(i int) {
+	left := 0
+	if f.swinging {
+		left = -f.Enemies[i].Health
+	}
+	f.killWith(i, left)
+}
+
+// kill is anyone dying of something else.
+func (f *Fight) kill(i int) { f.killWith(i, 0) }
+
+// killWith takes an enemy out of the fight, with everything it was keeping up.
+func (f *Fight) killWith(i, left int) {
 	e := f.Enemies[i]
 	f.tell(e.num, Event{Kind: EnemyDied, Target: e.At})
 	if f.Has(e.num, rising) {
@@ -91,7 +102,7 @@ func (f *Fight) kill(i int) {
 	f.Enemies = slices.Delete(f.Enemies, i, i+1)
 	f.endAuras(died, false, func(g grant) bool { return g.on == e.num })
 	f.endAuras(giverDied, true, func(g grant) bool { return g.from.enemy == e.num && g.aura.Kind().held })
-	f.breathe(f.strength(You, whosNext))
+	f.happens(You, onKill, moment{them: e.num, at: e.At, size: left})
 }
 
 // hurtPlayer takes block off first, and returns how much got through.
@@ -102,7 +113,8 @@ func (f *Fight) hurtPlayer(by Enemy, n int) int {
 	f.tell(by.num, Event{Kind: PlayerAttacked, Amount: n - blocked, Blocked: blocked})
 	f.wasHit(You)
 	if n > blocked {
-		f.wounded()
+		f.wasHurt = true
+		f.happens(You, onHurt, f.about(by.num, n-blocked))
 	}
 	return n - blocked
 }

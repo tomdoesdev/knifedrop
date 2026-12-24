@@ -1,0 +1,215 @@
+package sim
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+)
+
+// Things happen in a fight, and whatever someone has can react to them. This is every
+// moment there is. What a reaction does is a list of deeds, or a script: deeds.go has the
+// deeds. The rules only say that something's happened, so most talents are only written
+// in Lua.
+
+// When is a moment that an effect, or an aura itself, can react to.
+type When string
+
+const (
+	// These happen to whoever has the aura.
+	onApplied     When = "on_applied"     // they have it now, and didn't before
+	onTurn        When = "on_turn"        // as each of your turns starts
+	beforeRemoved When = "before_removed" // the last of it is about to go, but still counts
+	onTimeUp      When = "on_time_up"     // the same, but only because it's run out of turns
+	afterRemoved  When = "after_removed"  // it's gone
+	onGiverDied   When = "on_giver_died"  // the same, but only because whoever was keeping it up has died
+
+	// These are for an enemy that has it.
+	onHurting When = "on_hurting" // it's just got an attack past your block
+	onMiss    When = "on_miss"    // its attack has just missed you
+
+	// And these are for you.
+	onFightStart When = "on_fight_start"
+	onAttack     When = "on_attack"    // you've attacked someone, once for each time the card happens
+	onBreak      When = "on_break"     // you've broken someone's attack
+	onDodge      When = "on_dodge"     // someone's attack has missed you
+	onHurt       When = "on_hurt"      // an attack got past your block
+	onUnhurt     When = "on_unhurt"    // everyone's had a turn, and no attack hurt you
+	onKill       When = "on_kill"      // someone's died
+	onCollide    When = "on_collide"   // you've pushed two enemies together, once for each of them
+	onChain      When = "on_chain"     // you've finished a chain
+	onFinisher   When = "on_finisher"  // you've played what a chain earned you
+	onClear      When = "on_clear"     // you've cleared a negative card
+	onOverexert  When = "on_overexert" // you've pushed yourself too far
+	onWait       When = "on_wait"      // your turn's over, however many of your cards you left unplayed
+	onStrike     When = "on_strike"    // a strike has landed
+
+	// This one is for an enemy's move, and not an aura. A move can also use onHurting.
+	onLand When = "on_land" // it's happened, whether or not it got past your block
+)
+
+// owner is what can do something at a moment.
+type owner string
+
+const (
+	anAura owner = "an aura"
+	aMove  owner = "an enemy's move"
+	aCard  owner = "a card" // that gets in your way, when you clear it
+)
+
+// momentKind is what there is to know about a moment.
+type momentKind struct {
+	when   When
+	nobody bool   // it isn't about any enemy
+	size   string // what its size is, if it has one
+}
+
+// moments is all of them, in the order they're read.
+var moments = []momentKind{
+	{when: onApplied}, {when: onTurn}, {when: beforeRemoved}, {when: onTimeUp}, {when: afterRemoved}, {when: onGiverDied},
+	{when: onHurting, size: "how much got through"},
+	{when: onMiss},
+	{when: onFightStart, nobody: true},
+	{when: onAttack},
+	{when: onBreak, size: "how much it would have hurt you"},
+	{when: onDodge},
+	{when: onHurt, size: "how much got through"},
+	{when: onUnhurt, nobody: true},
+	{when: onKill, size: "how much of the blow was left over"},
+	{when: onCollide},
+	{when: onChain, nobody: true}, {when: onFinisher, nobody: true},
+	{when: onClear, nobody: true}, {when: onOverexert, nobody: true},
+	{when: onWait, nobody: true, size: "how many cards you left"},
+	{when: onStrike},
+}
+
+// moment is what a reaction gets to know.
+type moment struct {
+	stacks int
+	amount int    // the effect's strength, for every stack
+	why    ending // only when it's being removed
+	aura   AuraID // the one that's reacting
+
+	them   Subject // the enemy it's about, or You if there isn't one
+	at     Rank    // where they are, or were
+	size   int     // moments says what this is for each one
+	earned CardID  // the card a chain earned you, if that's what you've played
+
+	card bool      // it's a card or an item doing something, and not an aura
+	hit  []Subject // everyone that card is aimed at
+}
+
+// rank is where the enemy it's about is now, or nowhere if they've died.
+func (m moment) rank(f *Fight) Rank {
+	if i := f.enemyNumbered(m.them); i >= 0 {
+		return f.Enemies[i].At
+	}
+	return nowhere
+}
+
+// about is a moment to do with one enemy.
+func (f *Fight) about(who Subject, size int) moment {
+	m := moment{them: who, size: size}
+	m.at = m.rank(f)
+	return m
+}
+
+// hook is what happens at a moment.
+type hook func(*Fight, Subject, moment)
+
+// hooks are the moments that an effect, or an aura itself, reacts to.
+type hooks struct {
+	beforeApplied func(*Fight, Subject, moment) bool // false stops it
+	on            map[When]hook
+}
+
+func (h hooks) any() bool { return h.beforeApplied != nil || len(h.on) > 0 }
+
+// reaction is one part of an aura reacting to something.
+type reaction struct {
+	aura Aura
+	part part
+}
+
+func (a Aura) reactions(when When) []reaction {
+	var all []reaction
+	for _, p := range a.parts {
+		if p.on[when] != nil {
+			all = append(all, reaction{a, p})
+		}
+	}
+	return all
+}
+
+// happens lets everything someone has react to a moment. It goes in the order the effects
+// are written in, however they came by them.
+func (f *Fight) happens(who Subject, when When, m moment) {
+	var all []reaction
+	for _, a := range f.Auras(who) {
+		all = append(all, a.reactions(when)...)
+	}
+	slices.SortStableFunc(all, func(a, b reaction) int { return cmp.Compare(a.part.order, b.part.order) })
+	for _, r := range all {
+		if m.stacks = f.Stacks(who, r.aura.ID); m.stacks > 0 { // or something else has ended it
+			f.reacts(who, r, when, m)
+		}
+	}
+}
+
+// react is one aura reacting to something that's happened to it.
+func (f *Fight) react(who Subject, a Aura, when When, m moment) {
+	m.them = who
+	m.at = m.rank(f)
+	for _, r := range a.reactions(when) {
+		f.reacts(who, r, when, m)
+	}
+}
+
+func (f *Fight) reacts(who Subject, r reaction, when When, m moment) {
+	if r.part.onceATurn && !f.firstTime(who, r.part.ID) {
+		return
+	}
+	f.inTheNameOf(r, m, func(m moment) { r.part.on[when](f, who, m) })
+}
+
+// reacted is something that only happens once a turn, and has.
+type reacted struct {
+	who    Subject
+	effect EffectID
+}
+
+// firstTime is whether it hasn't happened yet this turn. Now it has.
+func (f *Fight) firstTime(who Subject, id EffectID) bool {
+	it := reacted{who, id}
+	if slices.Contains(f.once, it) {
+		return false
+	}
+	f.once = append(f.once, it)
+	return true
+}
+
+const tooDeep = 20 // auras setting off auras
+
+// inTheNameOf does something because of an aura. Whatever that leads to is in the aura's
+// name, and it isn't you hitting anyone, so your bonuses don't count.
+func (f *Fight) inTheNameOf(r reaction, m moment, do func(moment)) {
+	if f.reacting++; f.reacting > tooDeep {
+		panic(fmt.Sprintf("aura %s: it never stops setting itself off", r.aura.ID))
+	}
+	was, cause := f.source, f.cause
+	f.source, f.cause = source{name: string(r.aura.ID)}, r.part.Name
+	m.amount, m.aura = r.part.strength*m.stacks, r.aura.ID
+	f.withBonus(0, func() { do(m) })
+	f.source, f.cause = was, cause
+	f.reacting--
+}
+
+// refuses is whether anything about an aura stops someone from having it.
+func (f *Fight) refuses(who Subject, a Aura, stacks int) bool {
+	refused := false
+	for _, p := range a.parts {
+		if p.beforeApplied != nil && !refused {
+			f.inTheNameOf(reaction{a, p}, moment{stacks: stacks}, func(m moment) { refused = !p.beforeApplied(f, who, m) })
+		}
+	}
+	return refused
+}

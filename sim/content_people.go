@@ -90,27 +90,47 @@ func (k enemyKind) chosen(id EnemyID, answer lua.LValue) int {
 // readMove reads one step of an enemy's plan.
 func (in *interpreter) readMove(step *definition) Move {
 	m := Move{name: step.text("name"), Damage: step.number("damage", 1), Prepares: step.text("prepare"), Front: step.flag("front"),
-		Turns: step.number("turns", 2), Breaks: step.number("breaks", 1), WindsUp: step.text("winds_up"),
-		Card: CardID(step.text("card")), Retreat: step.flag("retreat"), stacks: max(1, step.number("stacks", 1)), text: step.text("text")}
-	if a, ok := in.auraNamed(step, "aura", m.Damage > 0); ok {
-		m.aura = a.ID
-	} else if step.has("stacks") {
-		step.fail("stacks needs an aura")
-	}
-	if script := in.script(step, "act", acts); script != nil {
-		step.need("text")
-		m.act = func(f *Fight, me Enemy, through int) { script(f, me, through) }
-	} else if m.text != "" {
-		step.fail("doesn't need text, because it's written from the other fields")
-	}
+		Turns: step.number("turns", 2), Breaks: step.number("breaks", 1), WindsUp: step.text("winds_up"), text: step.text("text")}
+	in.readOutcome(step, &m)
 	switch {
 	case (m.Damage > 0) == (m.Prepares != ""):
 		step.fail("needs either damage or prepare")
-	case m.Damage == 0 && (m.Card != "" || m.Retreat):
-		step.fail("card and retreat need damage")
+	case m.Damage == 0 && m.onHurting != nil:
+		step.fail("on_hurting needs damage")
 	}
 	checkClock(step, m)
 	return m
+}
+
+// readOutcome reads what else a move does. Its plan is written from the same deeds, but a
+// script has to come with its own text.
+func (in *interpreter) readOutcome(step *definition, m *Move) {
+	through := "how much got through"
+	m.onHurting, m.hits = in.readHook(step, momentKind{when: onHurting, size: through}, aMove)
+	landing := momentKind{when: onLand, size: through}
+	if m.Damage == 0 {
+		landing.size = ""
+	}
+	m.onLand, m.lands = in.readHook(step, landing, aMove)
+	step.refuse(onHurting, m.hits, func(do deed) bool { return do.hits == nil })
+	step.refuse(onLand, m.lands, func(do deed) bool { return do.lands == nil })
+	if m.scripted() {
+		step.need("text")
+	} else if m.text != "" {
+		step.fail("doesn't need text, because it's written from the other fields")
+	}
+}
+
+// refuse is for deeds that an enemy's plan has no way of saying.
+func (d *definition) refuse(when When, all []deed, unsaid func(deed) bool) {
+	if do, found := find(all, unsaid); found {
+		d.fail("%s: %s can't be used here", when, do.name)
+	}
+}
+
+// scripted is whether either thing it does is a script, and not a list.
+func (m Move) scripted() bool {
+	return m.onHurting != nil && m.hits == nil || m.onLand != nil && m.lands == nil
 }
 
 // checkClock makes sure you can see what a slow move is, and break it.
@@ -157,10 +177,12 @@ func (in *interpreter) checkEnemies() error {
 	return nil
 }
 
-// checkMove makes sure a move adds a real card, and could be broken in time.
+// checkMove makes sure everything a move names is real, and that you could break it in time.
 func (in *interpreter) checkMove(m Move, health int) error {
-	if m.Card != "" && !in.cards[m.Card].Negative() {
-		return fmt.Errorf("there's no negative card called %q", m.Card)
+	for _, do := range slices.Concat(m.hits, m.lands) {
+		if err := do.checkNames(&in.content); err != nil {
+			return err
+		}
 	}
 	if m.Breaks >= health {
 		return errors.New("it would be dead before you broke it")

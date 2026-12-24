@@ -24,19 +24,18 @@ type Enemy struct {
 type Move struct {
 	Damage   int
 	Front    bool   // can only be done from the front
-	Card     CardID // a negative card for your discard pile, if any damage gets through
-	Retreat  bool   // slips to the back afterwards
 	Prepares string // does no damage, but something else
 	Turns    int    // how long it takes, if it's more than one
 	Breaks   int    // how much damage breaks it before it lands, if it's slow
 	WindsUp  string // what it looks like while you wait, if it's slow
 
-	name    string // for enemies that choose
-	aura    AuraID // for you if damage gets through, or for every other enemy if it only prepares
-	stacks  int
-	act     func(f *Fight, me Enemy, through int) // anything else it does, knowing how much damage got through
-	text    string                                // what act does, for the player
-	advance bool                                  // moves to the front instead, because the real move needs it
+	name      string // for enemies that choose
+	onHurting hook   // anything else it does if damage gets through, or nil
+	onLand    hook   // and what it does either way
+	hits      []deed // what those are made of, for its plan
+	lands     []deed
+	text      string // what its scripts do, for the player
+	advance   bool   // moves to the front instead, because the real move needs it
 }
 
 type enemyKind struct {

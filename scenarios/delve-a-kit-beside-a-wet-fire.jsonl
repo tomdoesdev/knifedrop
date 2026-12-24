@@ -1,0 +1,3 @@
+{"note":"A fire that water has put out is no use to a Camping Kit. The other one still is."}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"health":20,"delve":{"id":"crown","row":["flood","scorched","kit","firetrap"]}}}
+{"expect":{"run":{"delve":{"ahead":{"health":3,"strain":0}}}}}

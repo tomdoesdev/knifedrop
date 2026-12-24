@@ -8,14 +8,14 @@ talent {
   id = "bare_hands", name = "Bare hands",
   cards = { "punch", "punch", "punch", "roundhouse", "headbutt", "brace", "brace", "guard", "hunker", "feint", "lunge" },
 }
-card { id = "punch",      name = "Punch",      cost = 2, damage = 6 }
-card { id = "roundhouse", name = "Roundhouse", cost = 4, damage = 7, sweeps = true }
-card { id = "headbutt",   name = "Headbutt",   cost = 1, damage = 3, block = 3, delay = true }
-card { id = "brace",      name = "Brace",      cost = 1, block = 4 }
-card { id = "guard",      name = "Guard",      cost = 2, block = 7 }
-card { id = "hunker",     name = "Hunker",     cost = 3, block = 11 }
-card { id = "feint",      name = "Feint",      cost = 1, delay = true }
-card { id = "lunge",      name = "Lunge",      cost = 2, damage = 5, long_reach = true }
+card { id = "punch",      name = "Punch",      cost = 2, on_use = { damage(6) } }
+card { id = "roundhouse", name = "Roundhouse", cost = 4, on_use = { sweep(7) } }
+card { id = "headbutt",   name = "Headbutt",   cost = 1, on_use = { damage(3), delay(), block(3) } }
+card { id = "brace",      name = "Brace",      cost = 1, on_use = { block(4) } }
+card { id = "guard",      name = "Guard",      cost = 2, on_use = { block(7) } }
+card { id = "hunker",     name = "Hunker",     cost = 3, on_use = { block(11) } }
+card { id = "feint",      name = "Feint",      cost = 1, on_use = { delay() } }
+card { id = "lunge",      name = "Lunge",      cost = 2, long_reach = true, on_use = { damage(5) } }
 
 -- The Brawler bends exertion: the more tired you are, the more dangerous you get.
 --
@@ -48,11 +48,11 @@ talent {
     pain_is_fuel = { "knockout", "tireless", "whos_next" },
   },
 }
-card { id = "jab",             name = "Jab",             cost = 2, damage = 4, draw = 1 }
-card { id = "flurry_of_blows", name = "Flurry of Blows", cost = 1, damage = 1, hits = 3 }
-card { id = "slip",            name = "Slip",            cost = 1, slip = true }
-card { id = "sidestep",        name = "Sidestep",        cost = 1, sidestep = true, block = 3 }
-card { id = "uppercut",        name = "Uppercut",        cost = 0, damage = 10, long_reach = true } -- so it's always free
+card { id = "jab",             name = "Jab",             cost = 2, on_use = { damage(4), draw(1) } }
+card { id = "flurry_of_blows", name = "Flurry of Blows", cost = 1, on_use = { damage(1, 3) } }
+card { id = "slip",            name = "Slip",            cost = 1, on_use = { apply("off_target") } }
+card { id = "sidestep",        name = "Sidestep",        cost = 1, on_use = { push_others(), block(3) } }
+card { id = "uppercut",        name = "Uppercut",        cost = 0, long_reach = true, on_use = { damage(10) } } -- so it's always free
 chain { id = "one_two", name = "One-two", cards = { "jab", "flurry_of_blows" }, earns = "uppercut" }
 
 talent { id = "combination", name = "Combination", effects = { combination = true } }
@@ -73,8 +73,8 @@ talent {
     bad_habits = { "tireless", "avalanche", "titan" }, all_in = { "tireless", "avalanche", "titan" }, pain_is_fuel = { "tireless", "avalanche", "titan" },
   },
 }
-card { id = "haymaker",    name = "Haymaker",    cost = 4, damage = 13, loud = true }
-card { id = "hammer_fist", name = "Hammer fist", cost = 3, damage = 7, aura = "off_balance" }
+card { id = "haymaker",    name = "Haymaker",    cost = 4, loud = true, on_use = { damage(13) } }
+card { id = "hammer_fist", name = "Hammer fist", cost = 3, on_use = { damage(7), apply("off_balance") } }
 
 talent {
   id = "grappler", name = "Grappler", cards = { "throw", "throw", "shove", "haul" },
@@ -84,9 +84,9 @@ talent {
     bad_habits = { "tireless", "avalanche", "titan" }, all_in = { "tireless", "avalanche", "titan" }, pain_is_fuel = { "tireless", "avalanche", "titan" },
   },
 }
-card { id = "throw", name = "Throw", cost = 2, damage = 4, push = true }
-card { id = "shove", name = "Shove", cost = 2, damage = 3, push = true, block = 3 }
-card { id = "haul",  name = "Haul",  cost = 1, damage = 2, drag = true, long_reach = true }
+card { id = "throw", name = "Throw", cost = 2, on_use = { damage(4), push() } }
+card { id = "shove", name = "Shove", cost = 2, on_use = { damage(3), push(), block(3) } }
+card { id = "haul",  name = "Haul",  cost = 1, long_reach = true, on_use = { damage(2), drag() } }
 
 -- More majors that any of them can lead to.
 
@@ -114,7 +114,7 @@ talent { id = "pile_up",        name = "Pile-up",        effects = { pile_up = 3
 talent { id = "cover_up",       name = "Cover up",       effects = { cover_up = 6 } }
 
 -- The Shaman bends where everyone stands: you claim the ground, then put them on it.
--- "strikes" lands on a rank next turn, and "stands" stays in an empty one. Each major
+-- "on_strike" lands on a rank next turn, and "on_turn" is for something that stands in an empty one. Each major
 -- brings another card to use it with, whoever you are. None of these has a rule of its own
 -- yet, and there are no minors.
 
@@ -131,7 +131,7 @@ talent {
     rooted = { "endless_storm", "circle", "thunderhead" }, grounded = { "endless_storm", "circle", "thunderhead" }, eye_of_the_storm = { "endless_storm", "circle", "thunderhead" },
   },
 }
-card { id = "lightning", name = "Lightning", cost = 2, strikes = { damage = 10 } }
+card { id = "lightning", name = "Lightning", cost = 2, on_strike = { damage(10) } }
 
 talent {
   id = "totem", name = "Totem", cards = { "totem", "totem" },
@@ -141,7 +141,7 @@ talent {
     rooted = { "endless_storm", "circle", "thunderhead" }, grounded = { "endless_storm", "circle", "thunderhead" }, eye_of_the_storm = { "endless_storm", "circle", "thunderhead" },
   },
 }
-card { id = "totem", name = "Totem", cost = 2, stands = { damage = 3 } }
+card { id = "totem", name = "Totem", cost = 2, on_turn = { damage(3) } }
 
 talent {
   id = "rain", name = "Rain", cards = { "rain", "rain" },
@@ -151,7 +151,7 @@ talent {
     rooted = { "endless_storm", "circle", "thunderhead" }, grounded = { "endless_storm", "circle", "thunderhead" }, eye_of_the_storm = { "endless_storm", "circle", "thunderhead" },
   },
 }
-card { id = "rain", name = "Rain", cost = 1, heal = 3, aura = "drenched", everyone = true }
+card { id = "rain", name = "Rain", cost = 1, on_use = { heal(3), apply_all("drenched") } }
 
 talent { id = "chain",           name = "Chain",           effects = { chaining = 50 } }
 talent { id = "shifting_ground", name = "Shifting ground", cards = { "totem" }, effects = { shifting = true } }

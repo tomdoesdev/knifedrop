@@ -118,7 +118,7 @@ func (f *Fight) strain(e *Enemy, n int) {
 		return
 	}
 	if f.swinging {
-		n += f.strength(You, relentless)
+		n += f.extra(You, BreakDamage)
 	}
 	if e.taken += n; n >= left {
 		f.breakAttack(e)
@@ -126,7 +126,7 @@ func (f *Fight) strain(e *Enemy, n int) {
 }
 
 func (f *Fight) breakAttack(e *Enemy) {
-	who, would := e.num, f.damageFrom(*e, e.move())
+	m := f.about(e.num, f.damageFrom(*e, e.move()))
 	e.broken++
 	e.useStep()
 	e.reeling = !f.Has(e.num, unshaken)
@@ -134,9 +134,7 @@ func (f *Fight) breakAttack(e *Enemy) {
 	if !e.reeling {
 		f.windsUp(e.num)
 	}
-	f.breathe(f.strength(You, secondWind))
-	f.opening()
-	f.turnAround(who, would) // last, because it could kill them
+	f.happens(You, onBreak, m) // last, because it could kill them
 }
 
 // unlessReeling is what an enemy does instead, if breaking its attack didn't stop it.

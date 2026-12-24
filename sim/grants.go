@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"fmt"
 	"slices"
 )
 
@@ -146,13 +145,8 @@ func (f *Fight) gain(who Subject, id AuraID, from source, stacks int, say func()
 	if stacks <= 0 || !f.here(who) {
 		return
 	}
-	a, allowed := id.Kind(), true
-	f.react(who, a, moment{stacks: stacks}, func(p part, m moment) {
-		if allowed && p.beforeApplied != nil {
-			allowed = p.beforeApplied(f, who, m)
-		}
-	})
-	if !allowed {
+	a := id.Kind()
+	if f.refuses(who, a, stacks) {
 		f.tell(who, Event{Kind: AuraRefused, Text: a.Name})
 		return
 	}
@@ -160,26 +154,8 @@ func (f *Fight) gain(who Subject, id AuraID, from source, stacks int, say func()
 	f.put(who, id, from, stacks)
 	say()
 	if !already {
-		f.react(who, a, moment{stacks: f.Stacks(who, id)}, func(p part, m moment) { p.onApplied.run(f, who, m) })
+		f.react(who, a, onApplied, moment{stacks: f.Stacks(who, id)})
 	}
-}
-
-const tooDeep = 20 // auras setting off auras
-
-// react goes through everything an aura does. Whatever that leads to happens in
-// the aura's name.
-func (f *Fight) react(who Subject, a Aura, m moment, each func(part, moment)) {
-	if f.reacting++; f.reacting > tooDeep {
-		panic(fmt.Sprintf("aura %s: it never stops setting itself off", a.ID))
-	}
-	was, cause := f.source, f.cause
-	for _, p := range a.parts {
-		f.source, f.cause = source{name: string(a.ID)}, p.Name
-		m.amount = p.strength * m.stacks
-		each(p, m)
-	}
-	f.source, f.cause = was, cause
-	f.reacting--
 }
 
 // spend uses up stacks, starting with whichever would have ended first. It
@@ -253,7 +229,7 @@ func (f *Fight) endAuras(why ending, aloud bool, gone func(grant) bool) {
 		if aloud && f.here(h.who) {
 			f.tell(h.who, Event{Kind: AuraEnded, Text: h.id.Kind().Name})
 		}
-		f.react(h.who, h.id.Kind(), last[h], func(p part, m moment) { p.afterRemoved.run(f, h.who, m) })
+		f.hasGone(h, last[h])
 	}
 }
 
@@ -266,12 +242,26 @@ func (f *Fight) beforeRemoved(why ending, gone func(grant) bool) map[heldAura]mo
 		if _, asked := last[h]; asked || !gone(g) || !slices.ContainsFunc(f.grants, h.keptBy) {
 			continue
 		}
-		last[h] = moment{f.Stacks(h.who, h.id), 0, why}
+		last[h] = moment{stacks: f.Stacks(h.who, h.id), why: why}
 		if !slices.ContainsFunc(f.grants, func(o grant) bool { return h.keptBy(o) && !gone(o) }) {
-			f.react(h.who, h.id.Kind(), last[h], func(p part, m moment) { p.beforeRemoved.run(f, h.who, m) })
+			f.aboutToGo(h, last[h])
 		}
 	}
 	return last
+}
+
+func (f *Fight) aboutToGo(h heldAura, m moment) {
+	f.react(h.who, h.id.Kind(), beforeRemoved, m)
+	if m.why == ranOut {
+		f.react(h.who, h.id.Kind(), onTimeUp, m)
+	}
+}
+
+func (f *Fight) hasGone(h heldAura, m moment) {
+	f.react(h.who, h.id.Kind(), afterRemoved, m)
+	if m.why == giverDied {
+		f.react(h.who, h.id.Kind(), onGiverDied, m)
+	}
 }
 
 // takeGrants removes every grant that matches, and returns the auras they were
@@ -317,18 +307,12 @@ func (f *Fight) aurasAct(who Subject) bool {
 		if stacks == 0 {
 			continue // something else has ended it
 		}
-		f.react(who, a.Aura, moment{stacks: stacks}, func(p part, m moment) { p.onTurn.run(f, who, m) })
+		f.react(who, a.Aura, onTurn, moment{stacks: stacks})
 		if f.settle() {
 			return true
 		}
 	}
 	return false
-}
-
-// deeds are what a hook can do without a script.
-var deeds = map[string]func(*Fight, Subject, int){
-	"damage": (*Fight).hurt,
-	"threat": (*Fight).cryOut,
 }
 
 // hurt is damage from an aura. It isn't a hit, so nothing blocks it or adds to

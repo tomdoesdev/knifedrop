@@ -2,13 +2,16 @@
 --
 -- "turns" is how long a step takes to land, or one if it's left out. A slow one
 -- also says how much damage "breaks" it, and what it looks like as it "winds_up".
+--
+-- "on_hurting" is what else happens if any damage gets past your block, and "on_land" is
+-- what happens either way. docs/content.md has everything that can go in those lists.
 
 enemy {
   id = "skeleton", name = "Skeleton", health = 18,
   plan = {
     { damage = 8, front = true },
     { damage = 14, front = true, turns = 2, breaks = 14, winds_up = "draws back its sword" },
-    { damage = 5, front = true, card = "daze" },
+    { damage = 5, front = true, on_hurting = { add_card("daze") } },
   },
 }
 
@@ -22,7 +25,7 @@ enemy {
 
 enemy {
   id = "cutthroat", name = "Cutthroat", health = 14,
-  plan = { { damage = 7, front = true, retreat = true, aura = "bleeding" } },
+  plan = { { damage = 7, front = true, on_hurting = { gain("bleeding") }, on_land = { retreat() } } },
 }
 
 enemy {
@@ -38,7 +41,7 @@ enemy {
 enemy {
   id = "drummer", name = "Drummer", health = 12, fixed_start = true,
   plan = {
-    { prepare = "beats a drum", aura = "inspired" },
+    { prepare = "beats a drum", on_land = { apply_others("inspired") } },
     { damage = 4 },
   },
 }
@@ -60,8 +63,8 @@ enemy {
 enemy {
   id = "gravedigger", name = "Gravedigger", health = 16, fixed_start = true,
   plan = {
-    { prepare = "digs up a grave", text = "a Skeleton joins", act = function(game) game:summon("skeleton") end },
-    { damage = 5, aura = "hexed" },
+    { prepare = "digs up a grave", on_land = { summon("skeleton") } },
+    { damage = 5, on_hurting = { gain("hexed") } },
   },
 }
 
@@ -69,8 +72,8 @@ enemy {
 enemy {
   id = "ghoul", name = "Ghoul", health = 22, fixed_start = true,
   plan = {
-    { damage = 7, front = true, text = "heals for what gets through", act = function(game, me, through) game:mend(me, through) end },
-    { damage = 4, front = true, card = "fumble" },
+    { damage = 7, front = true, on_hurting = { mend(size) } },
+    { damage = 4, front = true, on_hurting = { add_card("fumble") } },
   },
 }
 
@@ -78,7 +81,7 @@ enemy { id = "rat", name = "Rat", health = 6, plan = { { damage = 3, front = tru
 
 enemy {
   id = "hound", name = "Keeper's Hound", health = 13,
-  plan = { { damage = 6, front = true }, { damage = 4, front = true, aura = "bleeding" } },
+  plan = { { damage = 6, front = true }, { damage = 4, front = true, on_hurting = { gain("bleeding") } } },
 }
 
 -- The Keepers. Each is a different kind of problem.
@@ -86,17 +89,17 @@ enemy {
 enemy {
   id = "bone_king", name = "Bone King", health = 60, fixed_start = true,
   plan = {
-    { prepare = "raises his sceptre", text = "a Skeleton joins", act = function(game) game:summon("skeleton") end },
+    { prepare = "raises his sceptre", on_land = { summon("skeleton") } },
     { damage = 20, turns = 2, breaks = 22, winds_up = "lifts his axe" },
-    { damage = 8, card = "daze" },
+    { damage = 8, on_hurting = { add_card("daze") } },
   },
 }
 
 enemy {
   id = "abbess", name = "Drowned Abbess", health = 55, fixed_start = true,
   plan = {
-    { damage = 8, aura = "hexed" },
-    { prepare = "lets the water rise", turns = 2, breaks = 20, winds_up = "calls to the water", text = "a Strain for your deck", act = function(game) game:add_card("strain") end },
+    { damage = 8, on_hurting = { gain("hexed") } },
+    { prepare = "lets the water rise", turns = 2, breaks = 20, winds_up = "calls to the water", on_land = { add_card("strain") } },
     { damage = 13 },
   },
 }

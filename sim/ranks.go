@@ -16,6 +16,9 @@ const (
 	mostRanked = 9 // counting everyone who's waiting
 )
 
+// nowhere is for someone who's died, so there's nobody to find there.
+const nowhere Rank = -1
+
 // Waiting is being too far back to do anything, or have anything done to you.
 func (r Rank) Waiting() bool { return r >= Ranks }
 

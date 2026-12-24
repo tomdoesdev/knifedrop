@@ -1,7 +1,9 @@
 package sim
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 )
 
 // AuraID names a condition, such as "burning".
@@ -22,6 +24,8 @@ type Effect struct {
 	text      string // with {n} for how strong it is
 	adds      Stat
 	losesTurn bool
+	onceATurn bool // what it does at a moment, it only does the first time each turn
+	order     int  // effects happen in the order they're written in
 	hooks
 }
 
@@ -32,38 +36,16 @@ const (
 	DamageDealt Stat = "damage_dealt"
 	DamageTaken Stat = "damage_taken"
 
-	MaxHealthLost Stat = "max_health_lost" // a percentage. Only yours, not an enemy's
+	// These are only yours, and not an enemy's.
+	MaxHealthLost  Stat = "max_health_lost" // a percentage
+	TiredDamage    Stat = "tired_damage"    // to your attacks, for every 2 full pips
+	BreakDamage    Stat = "break_damage"    // what each of your blows counts for, towards breaking an attack
+	StrikeDamage   Stat = "strike_damage"   // to strikes
+	AttackDiscount Stat = "attack_discount" // off an attack's cost, for every one you've played this turn
+	Spread         Stat = "spread"          // a percentage of what you do to one enemy, for the ones beside them
 )
 
-// hooks are the moments an effect, or an aura itself, can react to. Any can be
-// nil.
-type hooks struct {
-	beforeApplied func(*Fight, Subject, moment) bool // false stops it
-	onApplied     hook                               // they have it now, and didn't before
-	onTurn        hook                               // as each of your turns starts
-	onHurting     hook                               // an enemy that has it has just got an attack past your block
-	beforeRemoved hook                               // the last of it is about to go, but still counts
-	afterRemoved  hook                               // it's gone
-}
-
-func (h hooks) any() bool {
-	return h.beforeApplied != nil || h.onApplied != nil || h.onTurn != nil || h.onHurting != nil || h.beforeRemoved != nil || h.afterRemoved != nil
-}
-
-type hook func(*Fight, Subject, moment)
-
-func (h hook) run(f *Fight, who Subject, m moment) {
-	if h != nil {
-		h(f, who, m)
-	}
-}
-
-// moment is what a hook gets to know.
-type moment struct {
-	stacks int
-	amount int    // the effect's strength, for every stack
-	why    ending // only when it's being removed
-}
+var stats = []Stat{DamageDealt, DamageTaken, MaxHealthLost, TiredDamage, BreakDamage, StrikeDamage, AttackDiscount, Spread}
 
 // ending is why an aura went away.
 type ending string
@@ -108,6 +90,9 @@ type part struct {
 	Effect
 	strength int
 }
+
+// text is what it does, as strongly as it does it.
+func (p part) text() string { return strings.ReplaceAll(p.Effect.text, "{n}", fmt.Sprint(p.strength)) }
 
 func (a Aura) adds(s Stat) int {
 	n := 0

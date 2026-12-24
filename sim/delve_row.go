@@ -24,14 +24,38 @@ func beside(row []*DelveCard, i int) []int {
 	return found
 }
 
-func (c *DelveCard) noisy() bool { return c.Kind().Noisy && !c.quiet() }
-
 // putOut is whether there's water beside a fire.
 func putOut(row []*DelveCard, i int) bool {
 	return row[i].Kind().has(fire) && slices.ContainsFunc(beside(row, i), func(j int) bool { return row[j].Kind().has(water) })
 }
 
-func alight(row []*DelveCard, i int) bool { return row[i].Kind().has(fire) && !putOut(row, i) }
+// neighbours is every card beside a place that matches something. A fire that's been put
+// out isn't one any more.
+func neighbours(row []*DelveCard, i int, who string) []int {
+	return slices.DeleteFunc(beside(row, i), func(j int) bool {
+		return !row[j].Kind().matches(who) || who == fire && putOut(row, j)
+	})
+}
+
+// doneBy is everything that one card does to another that's beside it. A fire that's been
+// put out does nothing.
+func doneBy(row []*DelveCard, j int, to *DelveCard) []rowDeed {
+	if putOut(row, j) {
+		return nil
+	}
+	var all []rowDeed
+	for _, near := range row[j].Kind().beside {
+		if to.Kind().matches(near.who) {
+			all = append(all, row[j].able(near.does)...)
+		}
+	}
+	return all
+}
+
+// able leaves out anything that a card can't do at its level, or because it's quiet.
+func (c *DelveCard) able(all []rowDeed) []rowDeed {
+	return slices.DeleteFunc(slices.Clone(all), func(r rowDeed) bool { return r.n.At(c.Level) == 0 || r.disturbs && c.quiet() })
+}
 
 // Link is two places where one card is affecting the other.
 type Link struct{ From, To int }
@@ -157,13 +181,14 @@ func (m *muster) add(i int) {
 // fight.
 func (s *side) bringEveryone() {
 	first, led := len(s.who), []AuraStack(nil)
-	for _, g := range s.k.gains(s.level) {
-		if g.Leader {
-			led = append(led, AuraStack{g.Aura, 1})
-			s.because("%s: one is %s, because of their level", s.card.Name(), strings.ToLower(g.Aura.Kind().Name))
+	for _, r := range s.k.gained(s.level) {
+		n := r.n.At(s.level)
+		if r.leader {
+			led = append(led, AuraStack{r.aura, n})
+			s.because("%s: one is %s, because of their level", s.card.Name(), strings.ToLower(r.aura.Kind().Name))
 			continue
 		}
-		s.give(g.Aura, 1, "their level")
+		s.give(r.aura, n, "their level")
 	}
 	s.join(s.card.Who(), s.auras)
 	if first < len(s.who) {
@@ -174,12 +199,12 @@ func (s *side) bringEveryone() {
 // standOn is for monsters you've put in a place where something was waiting. It's in
 // the fight now.
 func (m *muster) standOn(id GroundID) {
-	if id == "" || id.Kind().Fight == "" {
+	if id == "" || id.Kind().onFight == nil {
 		return
 	}
 	g := id.Kind()
-	m.Yours = append(m.Yours, AuraStack{g.Fight, 1})
-	m.because("You fight on the %s, which puts these in your deck for the fight: %s", g.Name, cardNames(g.Fight.Kind().cards, loaded.cards))
+	m.Yours = append(m.Yours, g.yours(m.d.Level)...)
+	m.because("You fight on the %s, which puts these in your deck for the fight: %s", g.Name, cardNames(g.deck(m.d.Level), loaded.cards))
 }
 
 // addLate brings in everyone you were still holding when you reached the Keeper.
@@ -213,51 +238,72 @@ func (s *side) give(id AuraID, stacks int, why string) {
 // in the fight.
 func (s *side) meetNeighbours(i int) {
 	row := s.d.Row
-	canRise := s.k.Kind == Monsters && s.card.Level < TopLevel
-	noise, treasure := 0, 0
+	disturbed := false
 	for _, j := range beside(row, i) {
-		if slices.Contains(s.at, j) {
-			continue
+		if !slices.Contains(s.at, j) {
+			disturbed = s.changedBy(i, j) || disturbed
 		}
-		noise += s.link(i, j, canRise && row[j].noisy())
-		treasure += s.link(i, j, s.k.LovesTreasure != "" && row[j].Kind().Kind == Treasure)
-		s.helpedBy(i, j)
 	}
-	if noise > 0 {
+	if disturbed {
 		s.level++
 		s.because("%s: a level higher, because of the noise beside it", s.card.Name())
 	}
-	s.give(s.k.LovesTreasure, treasure, "the treasure beside it")
+	for _, near := range s.k.forEach {
+		s.countEach(i, near)
+	}
 }
 
-// helpedBy is for a card that gives an aura to any monsters beside it.
-func (s *side) helpedBy(i, j int) {
-	other := s.d.Row[j].Kind()
-	helps := other.BesideMonsters != "" && !putOut(s.d.Row, j)
-	if helps {
-		s.give(other.BesideMonsters, 1, "the "+other.Name)
+// changedBy is what one card does to the monsters beside it. It returns whether it
+// disturbs them, which only matters once.
+func (s *side) changedBy(i, j int) (disturbed bool) {
+	other := s.d.Row[j]
+	canRise := s.k.Kind == Monsters && s.card.Level < TopLevel
+	for _, r := range doneBy(s.d.Row, j, s.card) {
+		s.give(r.aura, r.n.At(other.Level), "the "+other.Kind().Name)
+		disturbed = disturbed || r.disturbs && canRise
+		s.link(i, j, r.aura != "" || r.disturbs && canRise)
 	}
-	s.link(i, j, helps)
+	return disturbed
 }
 
-// link joins two places if one affects the other, and counts how many it joined.
-func (s *side) link(i, j int, affects bool) int {
-	if !affects {
-		return 0
+// countEach is what they get for every neighbour of some kind that isn't in the fight.
+func (s *side) countEach(i int, near nearby) {
+	count := 0
+	for _, j := range neighbours(s.d.Row, i, near.who) {
+		if !slices.Contains(s.at, j) {
+			count++
+			s.link(i, j, true)
+		}
 	}
-	s.Links = append(s.Links, Link{i, j})
-	return 1
+	for _, r := range near.does {
+		s.give(r.aura, count*r.n.At(s.card.Level), "the "+s.k.called(near.who)+" beside it")
+	}
+}
+
+// link joins two places if one affects the other.
+func (s *side) link(i, j int, affects bool) {
+	if affects {
+		s.Links = append(s.Links, Link{i, j})
+	}
 }
 
 // useTools is what the tools you put on them do, to them and to you.
 func (s *side) useTools() {
 	for _, t := range s.card.Tools {
-		tool := t.Kind()
-		stacks := max(1, tool.Stacks.At(t.Level))
-		s.give(tool.MonstersGet, stacks, "the "+tool.Name)
-		if tool.YouGet != "" {
-			s.Yours = append(s.Yours, AuraStack{tool.YouGet, stacks})
+		for _, r := range t.Kind().onFight {
+			s.useTool(t, r)
 		}
+	}
+}
+
+func (s *side) useTool(t *DelveCard, r rowDeed) {
+	n := r.n.At(t.Level)
+	if !r.yours {
+		s.give(r.aura, n, "the "+t.Kind().Name)
+		return
+	}
+	if n > 0 {
+		s.Yours = append(s.Yours, AuraStack{r.aura, n})
 	}
 }
 
@@ -289,29 +335,44 @@ type Worth struct {
 }
 
 func (d *Delve) worth(i int) Worth {
-	row := d.Row
-	c, k := row[i], row[i].Kind()
-	level, more, spoiled, matching := c.Level, 0, 0, 0
+	k := d.Row[i].Kind()
 	var w Worth
-	for _, j := range beside(row, i) {
-		other := row[j].Kind()
-		spoils := spoiling(row, j)
-		same := k.Matching > 0 && row[j].ID == c.ID
-		if same {
-			matching++
-		}
-		level += other.Raises
-		more += other.Enriches
-		spoiled = max(spoiled, spoils)
-		if same || other.Raises > 0 || other.Enriches > 0 || spoils > 0 {
+	a := appraisal{level: d.Row[i].Level}
+	for _, j := range beside(d.Row, i) {
+		if d.appraise(&a, i, j) {
 			w.Links = append(w.Links, Link{i, j})
 		}
 	}
-	times := func(n int) int { return n * (100 + more) * (100 - spoiled) / 10000 }
-	alone := times(k.Gold.At(level) + k.Matching*matching)
-	w.Gold = times(k.Gold.At(level) + k.Matching*matching + d.under(i))
-	w.Items, w.Collars, w.Under = times(k.Items.At(level)), times(k.Collars.At(level)), w.Gold-alone
+	alone := a.of(k.Gold.At(a.level) + a.extra)
+	w.Gold = a.of(k.Gold.At(a.level) + a.extra + d.under(i))
+	w.Items, w.Collars, w.Under = a.of(k.Items.At(a.level)), a.of(k.Collars.At(a.level)), w.Gold-alone
 	return w
+}
+
+// of is how much of something you'd really get.
+func (a appraisal) of(n int) int { return n * (100 + a.more) * (100 - a.less) / 10000 }
+
+// appraise counts what one card does for a treasure beside it, and says whether it has
+// anything to do with it. It can without making a difference, if something else spoils
+// the treasure more.
+func (d *Delve) appraise(a *appraisal, i, j int) bool {
+	c := d.Row[i]
+	done := doneBy(d.Row, j, c)
+	a.addAll(done, d.Row[j].Level)
+	affects := len(done) > 0
+	for _, near := range c.Kind().forEach {
+		if slices.Contains(neighbours(d.Row, i, near.who), j) {
+			a.addAll(near.does, c.Level)
+			affects = true
+		}
+	}
+	return affects
+}
+
+func (a *appraisal) addAll(all []rowDeed, level int) {
+	for _, r := range all {
+		r.appraise(a, r.n.At(level))
+	}
 }
 
 // under is the gold that was waiting in a place. It becomes part of any treasure that
@@ -321,15 +382,6 @@ func (d *Delve) under(i int) int {
 		return 0
 	}
 	return d.Grounds[i].Kind().Gold.At(d.Level)
-}
-
-// spoiling is how much a card takes off the treasure beside it, in percent. A
-// fire that's been put out does nothing.
-func spoiling(row []*DelveCard, i int) int {
-	if putOut(row, i) {
-		return 0
-	}
-	return row[i].Kind().Spoils
 }
 
 // Ahead is what would happen if you walked the row now, apart from the fights

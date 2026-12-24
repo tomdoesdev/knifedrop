@@ -38,6 +38,7 @@ var enemyFields = map[string]func(Enemy) lua.LValue{
 var momentFields = map[string]func(moment) lua.LValue{
 	"stacks": func(m moment) lua.LValue { return lua.LNumber(m.stacks) },
 	"amount": func(m moment) lua.LValue { return lua.LNumber(m.amount) },
+	"size":   func(m moment) lua.LValue { return lua.LNumber(m.size) },
 	"why": func(m moment) lua.LValue { // nil unless it's being removed
 		if m.why == "" {
 			return lua.LNil
@@ -66,7 +67,7 @@ var actions = map[string]lua.LGFunction{
 	"mend": onSomeone(func(L *lua.LState, f *Fight, who Subject) { f.mend(who, amount(L, 3)) }),
 	"hurt": onSomeone(hurt),
 	"cure": onSomeone(func(L *lua.LState, f *Fight, who Subject) { f.cure(who, known[EffectID](L, 3, "effect")) }),
-	"grant": onSomeone(func(L *lua.LState, f *Fight, who Subject) {
+	"apply": onSomeone(func(L *lua.LState, f *Fight, who Subject) {
 		f.giveAura(who, known[AuraID](L, 3, "aura"), stacksArg(L, 4))
 	}),
 	"spend": spendAura,
@@ -75,7 +76,7 @@ var actions = map[string]lua.LGFunction{
 	"heal":       onYou((*Fight).heal),
 	"recover":    onYou((*Fight).calm),
 	"tire":       onYou((*Fight).tire),
-	"draw":       onYou((*Fight).draw),
+	"draw":       onYou((*Fight).drawSoon),
 	"add_card":   addCard,
 	"free_belt":  freeBelt,
 
@@ -139,7 +140,7 @@ func freeBelt(L *lua.LState) int {
 func summon(L *lua.LState) int {
 	id := known[EnemyID](L, 2, "enemy")
 	if self(L).source.enemy == You {
-		L.RaiseError("only an enemy's act can summon anyone")
+		L.RaiseError("only an enemy's move can summon anyone")
 	}
 	L.Push(lua.LBool(self(L).summon(id)))
 	return 1

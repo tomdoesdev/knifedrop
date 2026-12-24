@@ -298,39 +298,38 @@ func (e Enemy) when() string {
 }
 
 func (m Move) preparing() string {
+	return strings.TrimSuffix(m.Prepares+": "+strings.Join(m.landing(), ", "), ": ")
+}
+
+// landing is what else it does, whether or not it gets past your block.
+func (m Move) landing() []string {
 	var does []string
-	if m.aura != "" {
-		does = append(does, "others are "+strings.ToLower(m.gives()))
+	for _, do := range m.lands {
+		does = append(does, do.lands(loaded))
 	}
 	if m.text != "" {
 		does = append(does, m.text)
 	}
-	return strings.TrimSuffix(m.Prepares+": "+strings.Join(does, ", "), ": ")
+	return does
 }
 
 func (m Move) hitting(damage int) string {
 	plan := fmt.Sprintf("hits for %d", damage)
-	if m.aura != "" {
-		plan += " + " + m.gives()
+	for _, do := range m.hits {
+		plan += do.hits(loaded)
 	}
-	if m.Card != "" {
-		plan += " + " + m.Card.Kind().Name
-	}
-	if m.text != "" {
-		plan += ", " + m.text
-	}
-	if m.Retreat {
-		plan += ", then slips back"
+	for _, does := range m.landing() {
+		plan += ", " + does
 	}
 	return plan
 }
 
-// gives names its aura, and how much of it there is.
-func (m Move) gives() string {
-	if m.stacks > 1 {
-		return fmt.Sprintf("%d %s", m.stacks, m.aura.Kind().Name)
+// counted is its name, and how much of it there is.
+func (a Aura) counted(stacks int) string {
+	if stacks > 1 {
+		return fmt.Sprintf("%d %s", stacks, a.Name)
 	}
-	return m.aura.Kind().Name
+	return a.Name
 }
 
 // named is for whatever gives it out. Once someone has it, the time left
@@ -346,6 +345,17 @@ func (a Aura) named(stacks int) string {
 		name += fmt.Sprintf(" for %d turns", a.Lasts)
 	}
 	return fmt.Sprintf("%s (%s)", name, a.Text)
+}
+
+// slipped is for a card that makes someone's attack miss you.
+func (a Aura) slipped() string {
+	text := "someone you've hit this turn misses you with a quick attack"
+	for _, p := range a.parts {
+		if p.ID != misses {
+			text += ", " + p.text()
+		}
+	}
+	return text
 }
 
 // clearCost explains what it takes to clear a negative card.

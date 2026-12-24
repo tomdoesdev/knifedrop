@@ -170,16 +170,9 @@ func (v *delver) nextPlace() {
 func (v *delver) tread(g GroundKind) {
 	d := v.Delve
 	v.emit(Event{Kind: GroundTrodden, Name: g.Name})
-	if v.wound(g.Hurts.At(d.Level)); v.outcome != Ongoing {
-		return
+	if v.happen(g.onTread, d.Level, passing{from: g.Name}); v.outcome == Ongoing {
+		v.findGold(g.Gold.At(d.Level))
 	}
-	if g.Aura != "" {
-		d.Pending = append(d.Pending, g.Aura)
-		v.emit(Event{Kind: AuraGained, Text: g.Aura.Kind().Name})
-	}
-	v.addThreat(g.Threat.At(d.Level))
-	v.recover(g.Heals.At(d.Level))
-	v.findGold(g.Gold.At(d.Level))
 }
 
 // deal is for a card that isn't a fight.
@@ -197,7 +190,7 @@ func (v *delver) deal(c *DelveCard) {
 	if v.outcome != Ongoing {
 		return
 	}
-	v.spend(c)
+	v.pass(c)
 	if obstacle {
 		v.overcome(c, climbs)
 	}
@@ -214,7 +207,6 @@ func (v *delver) deal(c *DelveCard) {
 // behind. That's whoever climbs out, if anyone does.
 func (v *delver) overcome(c *DelveCard, climbs bool) {
 	k := c.Kind()
-	v.addThreat(-k.Relief.At(c.Level))
 	left := k.Becomes
 	if climbs {
 		left = k.Releases
@@ -244,36 +236,24 @@ func (v *delver) offerFrom(c *DelveCard) {
 // endure is what a card does to you.
 func (v *delver) endure(c *DelveCard) {
 	d, k := v.Delve, c.Kind()
-	if putOut(d.Row, d.At) {
+	m := v.passing(c)
+	if m.out {
 		v.emit(Event{Kind: FireOut, Name: k.Name})
-	} else if v.wound(k.Hurts.At(c.Level)); v.outcome != Ongoing {
+	}
+	if v.happen(k.onReach, c.Level, m); v.outcome != Ongoing {
 		return
 	}
-	if !c.quiet() {
-		v.addThreat(k.Threat.At(c.Level))
-	}
-	if v.strain(k.Strain.At(c.Level)); v.outcome != Ongoing {
+	if k.Kind == Treasure { // it isn't yours until the round ends
 		return
 	}
-	if k.Aura != "" {
-		v.last(k.Aura, k.Name)
+	for _, near := range k.forEach {
+		v.happen(times(near.does, len(neighbours(d.Row, d.At, near.who))), c.Level, m)
 	}
-	if n := k.Favour.At(c.Level); n > 0 {
-		d.Favour += n
-		v.emit(Event{Kind: FavourGained, Amount: n})
-	}
-	v.findKeepsake(k.Keepsake.At(c.Level))
-	v.ease(min(k.Clears.At(c.Level), countOf(Strain, v.Added)))
-	heals := k.Heals.At(c.Level)
-	if slices.ContainsFunc(beside(d.Row, d.At), func(j int) bool { return alight(d.Row, j) }) {
-		heals += k.ByFire
-	}
-	v.recover(heals)
 }
 
-// ease gets rid of some of the Strain in your deck.
+// ease gets rid of some of the Strain in your deck, if there is any.
 func (v *delver) ease(n int) {
-	if n <= 0 {
+	if n = min(n, v.strains()); n <= 0 {
 		return
 	}
 	for range n {
@@ -283,13 +263,13 @@ func (v *delver) ease(n int) {
 }
 
 // last gives you an aura that outlasts a fight.
-func (v *delver) last(id AuraID, from string) {
+func (v *delver) last(id AuraID, n int, from string) {
 	i := slices.IndexFunc(v.Lasting, func(l Lasting) bool { return l.Aura == id && l.From == from })
 	if i < 0 {
 		i = len(v.Lasting)
 		v.Lasting = append(v.Lasting, Lasting{Aura: id, From: from})
 	}
-	v.Lasting[i].Stacks = min(v.Lasting[i].Stacks+1, id.Kind().MaxStacks)
+	v.Lasting[i].Stacks = min(v.Lasting[i].Stacks+n, id.Kind().MaxStacks)
 	v.emit(Event{Kind: AuraGained, Text: id.Kind().Name})
 }
 
@@ -343,22 +323,28 @@ func (v *delver) become(i int, id DelveCardID, level int) {
 	v.emit(Event{Kind: CardLeft, Name: c.Kind().Name, Amount: level})
 }
 
-// spend is what happens to the tools on a card once you're past it.
-func (v *delver) spend(c *DelveCard) {
-	tools := c.Tools
+// pass is what happens once you're past a card, starting with the tools on it.
+func (v *delver) pass(c *DelveCard) {
+	tools, m := c.Tools, v.passing(c)
 	c.Quiet = c.quiet()
 	c.Tools = nil
 	for _, t := range tools {
 		v.useUp(t)
 	}
+	v.happen(c.Kind().onPast, c.Level, m)
+}
+
+// passing is how things stand for a card in the row, while its tools are still on it.
+func (v *delver) passing(c *DelveCard) passing {
+	row := v.Delve.Row
+	return passing{from: c.Kind().Name, quiet: c.quiet(), out: putOut(row, v.Delve.placeOf(c))}
 }
 
 // useUp is what a tool does once you're past the card it was on. After that it's gone,
 // unless it has more uses.
 func (v *delver) useUp(t *DelveCard) {
 	k := t.Kind()
-	v.recover(k.Heals.At(t.Level))
-	v.ease(min(k.Clears.At(t.Level), countOf(Strain, v.Added)))
+	v.happen(k.onPast, t.Level, passing{from: k.Name})
 	if t.charges() > 0 {
 		t.Spent++
 	}
@@ -450,7 +436,7 @@ func (v *delver) beat(standing []CardID) {
 		return
 	}
 	for _, card := range c.Cards {
-		v.spend(card)
+		v.pass(card)
 	}
 	for _, s := range c.Spoils {
 		v.become(s.Place, s.ID, s.Level)

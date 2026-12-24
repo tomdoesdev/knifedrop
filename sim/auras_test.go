@@ -225,7 +225,7 @@ func TestWhyItEnded(t *testing.T) {
 // Giving itself again just before it goes is how an aura refuses to end.
 func TestAnAuraThatWillNotGo(t *testing.T) {
 	withContent(t, `aura { id = "x", name = "X", lasts = 1, text = "?",
-		before_removed = function(game, who) game:grant(who, "x") end, after_removed = function(game) game:heal(1) end }`)
+		before_removed = function(game, who) game:apply(who, "x") end, after_removed = function(game) game:heal(1) end }`)
 	f, ogre := ogreFight()
 	f.Health = 1
 	f.giveAura(ogre, "x", 1)
@@ -239,7 +239,7 @@ func TestAnAuraThatWillNotGo(t *testing.T) {
 }
 
 func TestAurasThatNeverStop(t *testing.T) {
-	withContent(t, `aura { id = "x", name = "X", text = "?", after_removed = function(game, who) game:grant(who, "x") game:spend(who, "x") end }`)
+	withContent(t, `aura { id = "x", name = "X", text = "?", after_removed = function(game, who) game:apply(who, "x") game:spend(who, "x") end }`)
 	f, ogre := ogreFight()
 	f.giveAura(ogre, "x", 1)
 	defer func() {
@@ -253,10 +253,10 @@ func TestAurasThatNeverStop(t *testing.T) {
 // A hook can kill someone halfway through the enemies' turn. Everyone else still
 // has to act exactly once, and move themselves rather than each other.
 func TestHooksInTheMiddleOfTheEnemiesTurn(t *testing.T) {
-	withContent(t, `aura { id = "x", name = "X", spent_by = "hit", text = "?", after_removed = function(game) game:grant(game.you, "y") end }
+	withContent(t, `aura { id = "x", name = "X", spent_by = "hit", text = "?", after_removed = function(game) game:apply(game.you, "y") end }
 		aura { id = "y", name = "Y", text = "?", on_applied = function(game) game:heal(1) end }`)
 	x := loaded.auras["x"]
-	x.parts[0].afterRemoved = func(f *Fight, _ Subject, _ moment) { f.kill(0) } // the first enemy, who's just hit you
+	x.parts[0].on[afterRemoved] = func(f *Fight, _ Subject, _ moment) { f.kill(0) } // the first enemy, who's just hit you
 	f, _ := NewFight(1, Setup{Deck: StartingDeck(), Health: 50, MaxHealth: 50}, []Enemy{
 		NewEnemy("cutthroat", 0), NewEnemy("skeleton", 1), NewEnemy("drummer", 2)})
 	_ = f.Enemies[1].SetStep(1)
@@ -275,7 +275,7 @@ func TestHooksInTheMiddleOfTheEnemiesTurn(t *testing.T) {
 
 // Auras can end the fight at any point, but only once.
 func TestAurasEndingTheFight(t *testing.T) {
-	withContent(t, `effect { id = "doomed", name = "Doom", text = "?", on_applied = "damage" }
+	withContent(t, `effect { id = "doomed", name = "Doom", text = "?", on_applied = { hurt(n) } }
 		aura { id = "x", name = "X", effects = { doomed = 99 } }`)
 	for who, want := range map[Subject]Outcome{You: Lost, 1: Won} {
 		f, _ := ogreFight()
@@ -328,7 +328,7 @@ func TestWhoGetsAnAura(t *testing.T) {
 }
 
 func TestComingBackStartsAgain(t *testing.T) {
-	withContent(t, `aura { id = "x", name = "X", max_stacks = 5, text = "?", before_removed = function(game, who) game:grant(who, "x") end }`)
+	withContent(t, `aura { id = "x", name = "X", max_stacks = 5, text = "?", before_removed = function(game, who) game:apply(who, "x") end }`)
 	f, ogre := ogreFight()
 	f.put(ogre, "x", source{name: "x"}, 3) // from itself, as if it had come back before
 	if f.spend(ogre, "x", 3, true); f.Stacks(ogre, "x") != 1 {
@@ -353,7 +353,7 @@ func TestAskingCannotChangeAnything(t *testing.T) {
 
 // Whatever an aura causes is in its name, but what comes next isn't.
 func TestSourcesAfterAHook(t *testing.T) {
-	withContent(t, `aura { id = "x", name = "X", text = "?", on_applied = function(game, who) game:grant(who, "burning") end }`)
+	withContent(t, `aura { id = "x", name = "X", text = "?", on_applied = function(game, who) game:apply(who, "burning") end }`)
 	f, ogre := ogreFight()
 	f.source = source{name: "card"}
 	f.giveAura(ogre, "x", 1)

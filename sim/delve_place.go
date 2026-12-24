@@ -40,7 +40,7 @@ func CanStack(t, c *DelveCard) bool {
 	if k.Kind != Tool || t.Given || c == nil || c.Given || len(c.Tools) >= c.Level {
 		return false
 	}
-	if k.Lures && c.Level >= TopLevel || !slices.ContainsFunc(k.On, c.Kind().has) {
+	if k.power(raising, t.Level) > 0 && c.Level >= TopLevel || !slices.ContainsFunc(k.On, c.Kind().has) {
 		return false
 	}
 	return k.Many || !slices.ContainsFunc(c.Tools, func(o *DelveCard) bool { return o.ID == t.ID })
@@ -142,17 +142,15 @@ func (d *Delve) lift(c *DelveCard) int {
 }
 
 // relevel works out a card's level from what's on it: a merged group is as strong
-// as its strongest monster, and a lure adds one.
+// as its strongest monster, and then a lure adds to that.
 func (c *DelveCard) relevel() {
 	c.Level = c.Own
 	for _, m := range c.Pile {
 		c.Level = max(c.Level, m.Level)
 	}
-	lured := c.carries(func(k DelveCardKind) bool { return k.Lures })
-	if lured {
-		c.Level = min(c.Level+1, TopLevel)
-	}
-	if !lured && len(c.Pile) == 0 {
+	lured := c.power(raising)
+	c.Level = min(c.Level+lured, TopLevel)
+	if lured == 0 && len(c.Pile) == 0 {
 		c.Own = 0 // so growing it later isn't undone
 	}
 }

@@ -13,17 +13,25 @@ import (
 func (in *interpreter) readEffect(d *definition) Effect {
 	d.need("text")
 	e := Effect{ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
-		adds: Stat(d.text("adds")), losesTurn: d.flag("loses_turn"), hooks: in.readHooks(d)}
-	if d.has("adds") && !slices.Contains([]Stat{DamageDealt, DamageTaken, MaxHealthLost}, e.adds) {
+		adds: Stat(d.text("adds")), losesTurn: d.flag("loses_turn"), onceATurn: d.flag("once_a_turn"), order: len(in.effects), hooks: in.readHooks(d)}
+	if d.has("adds") && !slices.Contains(stats, e.adds) {
 		d.fail("there's nothing called %q to add to", e.adds)
 	}
-	does := e.adds != "" || e.losesTurn || e.hooks.any()
-	if marker := d.flag("marker"); marker && does {
-		d.fail("does something, so it isn't only a marker")
-	} else if !marker && !does {
-		d.fail("does nothing. If other things look for it, make it a marker")
-	}
+	e.checkDoes(d)
 	return e
+}
+
+// checkDoes makes sure an effect does something, or says that it's only a marker.
+func (e Effect) checkDoes(d *definition) {
+	does := e.adds != "" || e.losesTurn || e.hooks.any()
+	switch marker := d.flag("marker"); {
+	case marker && does:
+		d.fail("does something, so it isn't only a marker")
+	case !marker && !does:
+		d.fail("does nothing. If other things look for it, make it a marker")
+	case e.onceATurn && len(e.on) == 0:
+		d.fail("once_a_turn is for something it does at a moment")
+	}
 }
 
 func (in *interpreter) readAura(d *definition) Aura {
@@ -46,13 +54,14 @@ func (in *interpreter) readParts(d *definition, a *Aura) (text []string) {
 	strengths := in.readStrengths(d)
 	for _, e := range in.effects {
 		if n := strengths[e.ID]; n > 0 {
-			a.parts = append(a.parts, part{e, n})
-			text = append(text, strings.ReplaceAll(e.text, "{n}", fmt.Sprint(n)))
+			p := part{e, n}
+			a.parts = append(a.parts, p)
+			text = append(text, p.text())
 		}
 	}
 	own := in.readHooks(d)
 	if own.any() {
-		a.parts = append(a.parts, part{Effect{Name: a.Name, hooks: own}, 1})
+		a.parts = append(a.parts, part{Effect{Name: a.Name, order: len(in.effects), hooks: own}, 1})
 	}
 	switch {
 	case own.any() || a.card != "":
@@ -126,16 +135,24 @@ func checkOutlasts(d *definition, a Aura) string {
 	if a.Lasts > 0 || a.held {
 		d.fail("ends means it outlasts the fight, so it can't also use lasts or held")
 	}
-	if slices.ContainsFunc(a.parts, func(p part) bool { return p.beforeRemoved != nil || p.afterRemoved != nil }) {
-		d.fail("can end outside a fight, where nothing can react, so it can't use before_removed or after_removed")
+	for _, when := range []When{beforeRemoved, onTimeUp, afterRemoved, onGiverDied} {
+		if len(a.reactions(when)) > 0 {
+			d.fail("can end outside a fight, where nothing can react, so it can't use %s", when)
+		}
 	}
 	return text
 }
 
 // readHooks reads what happens at each moment.
 func (in *interpreter) readHooks(d *definition) hooks {
-	h := hooks{onApplied: in.readHook(d, "on_applied"), onTurn: in.readHook(d, "on_turn"), onHurting: in.readHook(d, "on_hurting"),
-		beforeRemoved: in.readHook(d, "before_removed"), afterRemoved: in.readHook(d, "after_removed")}
+	h := hooks{on: map[When]hook{}}
+	for _, k := range moments {
+		do, deeds := in.readHook(d, k, anAura)
+		if do != nil {
+			h.on[k.when] = do
+		}
+		in.promise(d, deeds)
+	}
 	if ask := in.script(d, "before_applied", looks); ask != nil {
 		name := d.what
 		h.beforeApplied = func(f *Fight, who Subject, m moment) bool {
@@ -147,22 +164,6 @@ func (in *interpreter) readHooks(d *definition) hooks {
 		}
 	}
 	return h
-}
-
-// readHook reads one of them. It can be the name of a deed, for as much as the
-// effect is strong, or a script.
-func (in *interpreter) readHook(d *definition, field string) hook {
-	if name, ok := d.fields.RawGetString(field).(lua.LString); ok {
-		do, known := deeds[string(name)]
-		if d.read[field] = true; !known {
-			d.fail("%s: there's nothing called %q to do", field, name)
-		}
-		return func(f *Fight, who Subject, m moment) { do(f, who, m.amount) }
-	}
-	if script := in.script(d, field, acts); script != nil {
-		return func(f *Fight, who Subject, m moment) { script(f, who, m) }
-	}
-	return nil
 }
 
 // auraNamed reads which aura something gives out. An enemy can lose a turn, but

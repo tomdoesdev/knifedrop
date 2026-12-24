@@ -79,44 +79,27 @@ type DelveCardKind struct {
 	Releases DelveCardID // the monsters that come out of it, unless you skip it
 	Offers   []DelveCardID
 
-	// What happens when you reach it.
-	Hurts, Threat, Strain, Relief, Heals, Clears, Favour, Keepsake Levels
-	ByFire                                                         int
-	Aura                                                           AuraID
+	onReach []rowDeed // what it does to you, unless you skip it
+	onPast  []rowDeed // and what happens once you're past it. For a tool, that's past the card it's on
 
 	// What it's worth when the round ends.
 	Gold, Items, Collars Levels
 	StandsFor            CardID // what this was in a fight, if you can leave it standing
-	Matching             int    // more gold for each card like it beside it
 
-	// What it does to the cards beside it.
-	Noisy          bool // monsters are a level higher
-	BesideMonsters AuraID
-	Raises         int // treasure's level
-	Enriches       int // treasure's worth, in percent
-	Spoils         int
+	beside  []nearby // what it does to the cards beside it
+	forEach []nearby // and what it gets for each of them
 
 	// Monsters.
-	Enemies       [][]EnemyID // who's there, for each size of group
-	Gains         []Gain      // what each level after the first adds
-	LovesTreasure AuraID      // one stack for each treasure beside it
-	Merged        []string    // what two are called on top of each other, and then three
+	Enemies [][]EnemyID // who's there, for each size of group
+	gains   [][]rowDeed // what each level after the first adds
+	Merged  []string    // what two are called on top of each other, and then three
 
 	// Tools.
-	On                  []string // kinds, tags, or IDs
-	Many                bool
-	Skips               bool // an obstacle's challenge
-	Lures               bool // makes it a level higher
-	Quiets              bool
-	YouGet, MonstersGet AuraID
-	Stacks              Levels
-	InFight             []CardID // what it is on your belt in a fight, for each level, or one for them all
-}
-
-// Gain is what a level lets a group of monsters do that it couldn't before.
-type Gain struct {
-	Aura   AuraID
-	Leader bool // only one of them can
+	On      []string // kinds, tags, or IDs
+	Many    bool
+	whileOn []rowDeed // what it does for as long as it's on a card
+	onFight []rowDeed // what everyone starts with, if it's on someone you fight
+	InFight []CardID  // what it is on your belt in a fight, for each level, or one for them all
 }
 
 // Pair is what two different kinds of monster do for each other.
@@ -130,13 +113,23 @@ type Pair struct {
 // GroundKind is something in the background of a place in the row. It does one thing
 // if you leave the place empty, and another if you put the right card there.
 type GroundKind struct {
-	ID                   GroundID
-	Name                 string
-	Kind                 string // Bane or Boon
-	Aura                 AuraID // yours, in the next fight this round
-	Hurts, Threat, Heals Levels // for each level of the dungeon
-	Gold                 Levels // yours, or added to any treasure there
-	Fight                AuraID // yours, if you fight there. It puts cards in your deck
+	ID      GroundID
+	Name    string
+	Kind    string    // Bane or Boon
+	onTread []rowDeed // if you leave the place empty
+	onFight []rowDeed // if you fight there. It always puts cards in your deck
+	Gold    Levels    // yours if you leave it empty, or added to any treasure there, for each level of the dungeon
+}
+
+// deck is the cards you'd have for a fight there.
+func (g GroundKind) deck(level int) []CardID { return groundCards(g.yours(level)) }
+
+func (g GroundKind) yours(level int) []AuraStack {
+	var all []AuraStack
+	for _, r := range g.onFight {
+		all = append(all, AuraStack{r.aura, r.n.At(level)})
+	}
+	return all
 }
 
 // DelvePlan is a dungeon made of cards.
@@ -199,6 +192,11 @@ func (k DelveCardKind) has(tag string) bool {
 	return string(k.Kind) == tag || string(k.ID) == tag || slices.Contains(k.Tags, tag)
 }
 
+// matches is for neighbours. A Keeper is as much of a monster as any other.
+func (k DelveCardKind) matches(who string) bool {
+	return k.has(who) || who == string(Monsters) && k.fights()
+}
+
 // Bad says whether it's something you have to deal with.
 func (k DelveCardKind) Bad() bool { return k.Kind == Monsters || k.Kind == Obstacle }
 
@@ -207,8 +205,21 @@ func (k DelveCardKind) fights() bool { return k.Kind == Monsters || k.Kind == Ke
 // enemies is who's in a group of a size.
 func (k DelveCardKind) enemies(size int) []EnemyID { return k.Enemies[min(size, len(k.Enemies))-1] }
 
-// gains is everything monsters can do at a level.
-func (k DelveCardKind) gains(level int) []Gain { return k.Gains[:min(level-1, len(k.Gains))] }
+// gained is everything monsters can do at a level.
+func (k DelveCardKind) gained(level int) []rowDeed {
+	return slices.Concat(k.gains[:min(level-1, len(k.gains))]...)
+}
+
+// power is how much of something a tool does while it's on a card.
+func (k DelveCardKind) power(p power, level int) int {
+	n := 0
+	for _, r := range k.whileOn {
+		if r.power == p {
+			n += r.n.At(level)
+		}
+	}
+	return n
+}
 
 // DelveCard is one card. They're always looked up by their number, because there
 // could be two the same.
@@ -278,19 +289,19 @@ func cloneCards(cards []*DelveCard) []*DelveCard {
 	return all
 }
 
-// carries says whether any of the tools on a card does something.
-func (c *DelveCard) carries(does func(DelveCardKind) bool) bool {
-	return slices.ContainsFunc(c.Tools, func(t *DelveCard) bool { return does(t.Kind()) })
+// power is how much of something the tools on a card do between them.
+func (c *DelveCard) power(p power) int {
+	n := 0
+	for _, t := range c.Tools {
+		n += t.Kind().power(p, t.Level)
+	}
+	return n
 }
 
-func (c *DelveCard) quiet() bool {
-	return c.Quiet || c.carries(func(k DelveCardKind) bool { return k.Quiets })
-}
+func (c *DelveCard) quiet() bool { return c.Quiet || c.power(hushing) > 0 }
 
 // skipped is whether a tool gets you past an obstacle.
-func (c *DelveCard) skipped() bool {
-	return c.carries(func(k DelveCardKind) bool { return k.Skips })
-}
+func (c *DelveCard) skipped() bool { return c.power(skipping) > 0 }
 
 func shuffled[T any](luck *rand.Rand, list []T) {
 	luck.Shuffle(len(list), func(i, j int) { list[i], list[j] = list[j], list[i] })

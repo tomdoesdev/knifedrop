@@ -5,7 +5,7 @@ import (
 	"slices"
 )
 
-// Slipping is letting someone's attack go past you, and hitting them for trying. You have
+// Slipping is letting someone's attack go past you, by giving them an aura that makes them miss. You have
 // to be close enough to have hit them this turn. Only a quick attack can be slipped, because
 // you can't dodge something that hasn't started moving yet. A slow one has to be broken.
 
@@ -42,8 +42,9 @@ func (f *Fight) canPutOff() error {
 	return nil
 }
 
-// dodge slips a quick attack, or puts off a slow one.
-func (f *Fight) dodge(target Rank) {
+// dodge slips a quick attack, by giving whoever's making it an aura that makes them miss. It
+// only puts off a slow one.
+func (f *Fight) dodge(target Rank, missing AuraID) {
 	i := f.enemyAt(target)
 	if i < 0 {
 		return
@@ -51,29 +52,24 @@ func (f *Fight) dodge(target Rank) {
 	if e := f.Enemies[i]; e.move().turns() > 1 {
 		f.delay(target)
 	} else {
-		f.giveAura(e.num, offTarget, 1)
+		f.giveAura(e.num, missing, 1)
 	}
 }
 
 // willMiss is whether you've slipped the attack that's about to land.
 func (f *Fight) willMiss(e Enemy) bool { return f.Has(e.num, misses) && f.Lands(e) == 1 }
 
-// miss is an attack that you slipped. You hook whoever threw it, which starts your chains
-// again, so that your next turn carries on from there.
+// miss is an attack that you slipped. What comes of it is up to the aura that made it miss.
 func (f *Fight) miss(who Subject) {
-	f.tell(who, Event{Kind: EnemyMissed, Target: f.Enemies[f.enemyNumbered(who)].At})
-	f.opening()
-	f.swing(f.lastingBonus(), func() {
-		f.hit(f.Enemies[f.enemyNumbered(who)].At, f.strength(who, misses))
-	})
-	for _, c := range loaded.chains {
-		f.played = append(f.played, c.Cards[0])
-	}
+	m := f.about(who, 0)
+	f.tell(who, Event{Kind: EnemyMissed, Target: m.at})
+	f.happens(You, onDodge, m)
+	f.happens(who, onMiss, m)
 }
 
-// sidestep keeps one enemy between you and the rest, by pushing back anyone else who can
+// pushOthers keeps one enemy between you and the rest, by pushing back anyone else who can
 // reach you.
-func (f *Fight) sidestep(target Rank) {
+func (f *Fight) pushOthers(target Rank) {
 	var others []Subject // found first, because pushing one can bring another forward
 	for _, e := range f.Enemies {
 		if e.At.Front() && e.At != target {

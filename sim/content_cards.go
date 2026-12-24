@@ -5,13 +5,15 @@ import (
 	"maps"
 	"slices"
 	"strings"
+
+	lua "github.com/yuin/gopher-lua"
 )
 
 // readCard reads a card of yours, one from the ground, or a negative one.
 func (in *interpreter) readCard(d *definition) CardKind {
 	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Reach: d.flag("long_reach"), Loud: d.flag("loud"), Lasts: d.flag("lasts")}
 	if d.has("clear") {
-		readNegative(d, &c)
+		in.readNegative(d, &c)
 		return c
 	}
 	d.need("cost")
@@ -23,7 +25,7 @@ func (in *interpreter) readCard(d *definition) CardKind {
 		in.readGroundCard(d, &c)
 		return c
 	}
-	if d.has("strikes") || d.has("stands") {
+	if d.has(string(onStrike)) || d.has(string(onTurn)) {
 		in.readPlaced(d, &c)
 		return c
 	}
@@ -35,9 +37,12 @@ func (in *interpreter) readCard(d *definition) CardKind {
 }
 
 // readNegative reads how a card gets in your way, and what clears it.
-func readNegative(d *definition, c *CardKind) {
+func (in *interpreter) readNegative(d *definition, c *CardKind) {
 	d.need("text")
-	c.Text, c.NoBreath, c.breaksChains = d.text("text"), d.flag("no_breath"), d.flag("breaks_chains")
+	c.Text, c.NoBreath = d.text("text"), d.flag("no_breath")
+	var deeds []deed
+	c.onClear, deeds = in.readHook(d, momentKind{when: onClear, nobody: true}, aCard)
+	in.promise(d, deeds)
 	for _, clear := range d.tables("clear", "clear") {
 		c.clearCards, c.clearAttacks, c.clearHeld = clear.number("cards", 1), clear.number("attacks", 1), clear.number("unplayed", 1)
 		ways := min(c.clearCards, 1) + min(c.clearAttacks, 1) + min(c.clearHeld, 1)
@@ -87,71 +92,40 @@ func readBaggage(d *definition, c *CardKind) {
 	d.need("text")
 }
 
-// readUse reads what something does, and writes its text from the same numbers.
+// readUse reads what something does, and writes its text from the same deeds. A script has
+// to come with its own text.
 func (in *interpreter) readUse(d *definition, c *CardKind) {
-	u := use{
-		damage: d.number("damage", 1), hits: d.number("hits", 2), slip: d.flag("slip"), aside: d.flag("sidestep"), sweeps: d.flag("sweeps"), all: d.flag("everyone"), push: d.flag("push"), drag: d.flag("drag"), delay: d.flag("delay"),
-		block: d.number("block", 1), heal: d.number("heal", 1), recover: d.number("recover", 1), draw: d.number("draw", 1),
-		script: in.script(d, "play", acts),
-	}
-	u.targeted = d.flag("targeted") || u.damage > 0 || u.push || u.drag || u.delay || u.evades()
-	in.readGiven(d, &u)
-	u.check(d)
-	c.Targeted, c.Play = u.targeted, u.happen
-	c.slips, c.evades, c.draws = u.slip, u.evades(), u.draw > 0
-	c.Text = u.readText(d, *c)
-}
-
-// readGiven reads the aura it gives, if there is one.
-func (in *interpreter) readGiven(d *definition, u *use) {
-	stacks, gives := max(1, d.number("stacks", 1)), false
-	if u.aura, gives = in.auraNamed(d, "aura", !u.targeted && !u.all); gives {
-		u.stacks = stacks
-	} else if d.has("stacks") {
-		d.fail("stacks needs an aura")
-	}
-}
-
-// check looks for things that don't make sense together.
-func (u use) check(d *definition) {
-	if u.sweeps && u.damage == 0 {
-		d.fail("sweeps needs damage")
-	}
-	if u.all && (u.stacks == 0 || u.targeted) {
-		d.fail("everyone is for an aura, on a card you don't aim")
-	}
-	u.checkBlows(d)
-}
-
-func (u use) checkBlows(d *definition) {
-	if u.hits > 0 && (u.damage == 0 || u.sweeps) {
-		d.fail("hits needs damage to one enemy")
-	}
-	if u.evades() && (u.damage > 0 || u.push || u.drag || u.delay) {
-		d.fail("slip and sidestep can't be part of an attack")
-	}
-}
-
-// readText is the text it came with if it has a script, or one made from the numbers.
-func (u use) readText(d *definition, c CardKind) string {
-	switch {
-	case u.script != nil:
+	if _, ok := d.fields.RawGetString(onUse).(*lua.LFunction); ok {
 		d.need("text")
-		return d.text("text")
-	case u.nothing():
-		d.fail("does nothing")
-	case d.text("text") != "":
-		d.fail("doesn't need text, because it's written from the numbers")
+		u := use{script: in.script(d, onUse, acts)}
+		c.Text, c.Targeted, c.Play = d.text("text"), d.flag("targeted"), u.happen
+		return
 	}
-	return u.describe(c)
+	if !d.has(onUse) {
+		d.fail("does nothing")
+	}
+	if d.text("text") != "" {
+		d.fail("doesn't need text, because it's written from what it does")
+	}
+	u := use{deeds: in.onCard(d, in.readDeeds(d, onUse))}
+	in.sortOut(d, u, c)
+	c.Text = u.describe(d, &in.content, *c)
+	c.Play = u.happen
 }
 
-func (u use) nothing() bool {
-	return u.damage+u.block+u.heal+u.recover+u.draw+u.stacks == 0 && !u.push && !u.drag && !u.delay && !u.evades()
-}
+const onUse = "on_use"
 
-// evades is whether it moves you, and not them.
-func (u use) evades() bool { return u.slip || u.aside }
+// sortOut works out what kind of card it is, from what it does.
+func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
+	evades := func(do deed) bool { return do.evades != nil && do.evades(&in.content) }
+	c.Targeted = u.any(func(do deed) bool { return do.to == toThem })
+	c.draws = u.any(func(do deed) bool { return do.draws })
+	c.evades = u.any(evades)
+	c.slips = u.any(func(do deed) bool { return in.auras[do.gives].has(misses) })
+	if c.evades && u.any(func(do deed) bool { return do.to == toThem && !evades(do) }) {
+		d.fail("moves you out of the way, so it can't be part of an attack")
+	}
+}
 
 func (in *interpreter) checkCards() error {
 	for _, id := range slices.Sorted(maps.Keys(in.cards)) {

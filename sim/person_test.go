@@ -167,7 +167,7 @@ func TestLastingAuras(t *testing.T) {
 }
 
 func TestSomeAurasOutlastARest(t *testing.T) {
-	withContent(t, `aura { id = "x", name = "X", ends = "run", text = "?", on_turn = "damage" }`)
+	withContent(t, `aura { id = "x", name = "X", ends = "run", text = "?", on_turn = { hurt(n) } }`)
 	r := twoFights(1, Setup{Health: 50, Deck: StartingDeck(), Baggage: StartingRations})
 	r.Fight.giveAura(You, "x", 1)
 	r.Fight.giveAura(You, "hexed", 1)

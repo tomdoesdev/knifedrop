@@ -22,10 +22,7 @@ aura { id = "drenched", name = "Drenched", lasts = 2, effects = { wet = true, ex
 
 aura {
   id = "inspired", name = "Inspired", held = true, effects = { fierce = 2 },
-  text = "then off balance",
-  after_removed = function(game, who, aura)
-    if aura.why == "giver_died" then game:grant(who, "off_balance") end
-  end,
+  text = "then off balance", on_giver_died = { apply("off_balance") },
 }
 
 -- What too much Strain turns into. Nothing takes it away until the run is over.
@@ -55,19 +52,17 @@ aura { id = "calling",  name = "Calling", effects = { howling = 1 } }
 aura { id = "harrying", name = "Harrying",           effects = { tiring = 1 } }
 aura {
   id = "underfoot", name = "Underfoot", text = "the first of its attacks to get through puts a Fumble in your deck",
-  on_hurting = function(game, who)
-    game:add_card("fumble")
-    game:spend(who, "underfoot")
-  end,
+  on_hurting = { add_card("fumble"), use_up() },
 }
 
--- The rules give these out when you have a talent for it: for the cards you left
--- unplayed, and for each strike that's landed.
+-- Some talents give you these: for the cards you left unplayed, and for each strike that's
+-- landed.
 aura { id = "poised",  name = "Poised",  max_stacks = 20, spent_by = "attack", effects = { fierce = 1 } }
 aura { id = "charged", name = "Charged", max_stacks = 30, effects = { charge = 1 } }
 
 -- And these are for someone whose attack you've slipped, and for you when nobody's hurt you.
-aura { id = "off_target", name = "Off target", lasts = 1, effects = { misses = 4 } }
+-- Anything with "misses" can only go on someone you've hit, whose attack is about to land.
+aura { id = "off_target", name = "Off target", lasts = 1, effects = { misses = true, hooked = 4 } }
 aura { id = "untouched",  name = "Untouched",  spent_by = "attack", effects = { twice = true } }
 
 -- What a totem you left standing does in the row.

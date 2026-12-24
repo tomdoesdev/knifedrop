@@ -446,7 +446,7 @@ Each card should say which it is, so you always know what waiting will do.
 
 **There are two ways to clear [Strain](combat.md#strain-direction) outside a fight:**
 
-- **Pack for it.** A camping kit is a card in your [delve deck](items.md#preparing-your-delve-deck-direction). It clears Strain when you reach it, but it takes a place in the row, and you have to draw it.
+- **Pack for it.** A camping kit is a card in your [delve deck](items.md#preparing-your-delve-deck-direction). It clears Strain when you reach it, and [heals more beside fires](combat-prototype.md#the-row), but it takes a place in the row, and you have to draw it.
 - **Stop between levels,** or **[Idea]** at a camp on [the map](#the-map-direction). *The prototype only has camps.* Each rest clears one Strain, and adds [threat](threat.md). You can eat something while you rest, to be [Well Rested](#rations-direction).
 
 **The choice:** recover now and bring the Keeper closer, or go down hurt and hope to draw a camping kit?

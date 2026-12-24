@@ -75,9 +75,7 @@ func (f *Fight) pushTooFar() {
 	strain := f.newCard(Strain)
 	f.Draw = append(f.Draw, strain)
 	f.emit(cardEvent(Overexerted, strain))
-	if n := f.strength(You, coverUp); n > 0 {
-		f.gainBlock(n)
-	}
+	f.happens(You, onOverexert, moment{})
 }
 
 // catchBreath is what overexerting does to your next turn. You lose it, unless you've
@@ -222,9 +220,6 @@ func (f *Fight) clear(c Command) {
 	}
 	f.Hand = kept
 	f.cleared(card)
-	if card.Kind().breaksChains {
-		f.breakChains()
-	}
 }
 
 // Sheds is which card in your hand you'd clear by ending your turn now, or -1.
@@ -258,7 +253,7 @@ func (f *Fight) Cost(card Card, target Rank) int {
 		cost += f.inTheWay(target)
 	}
 	if kind.attack() {
-		cost -= f.attacks * f.strength(You, avalanche)
+		cost -= f.attacks * f.extra(You, AttackDiscount)
 	}
 	return max(kind.leastCost(), cost)
 }

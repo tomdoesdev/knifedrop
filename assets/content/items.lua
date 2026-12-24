@@ -2,21 +2,21 @@
 -- from are in delve.lua, and say which of these they are with "in_fight". All
 -- names and numbers are examples.
 
-item { id = "potion",        name = "Potion", heal = 12 }
-item { id = "strong_potion", name = "Strong Potion", heal = 18 }
-item { id = "best_potion",   name = "Best Potion", heal = 26 }
-item { id = "waterskin", name = "Waterskin", recover = 4 }
-item { id = "knife",     name = "Throwing Knife", damage = 6 }
-item { id = "bomb",      name = "Bomb", damage = 9, sweeps = true }
-item { id = "fireball",  name = "Scroll of Fireball", damage = 5, sweeps = true, aura = "immolated" }
+item { id = "potion",        name = "Potion", on_use = { heal(12) } }
+item { id = "strong_potion", name = "Strong Potion", on_use = { heal(18) } }
+item { id = "best_potion",   name = "Best Potion", on_use = { heal(26) } }
+item { id = "waterskin", name = "Waterskin", on_use = { recover(4) } }
+item { id = "knife",     name = "Throwing Knife", on_use = { damage(6) } }
+item { id = "bomb",      name = "Bomb", on_use = { sweep(9) } }
+item { id = "fireball",  name = "Scroll of Fireball", on_use = { sweep(5), apply("immolated") } }
 
-item { id = "rope", name = "Rope", drag = true }
-item { id = "flash_powder", name = "Flash Powder", targeted = true, aura = "blinded" }
+item { id = "rope", name = "Rope", on_use = { drag() } }
+item { id = "flash_powder", name = "Flash Powder", on_use = { apply("blinded") } }
 
 -- These last for the rest of the fight, or a good part of it.
 
-item { id = "oil",     name = "Oil", aura = "sharpened" }
-item { id = "bandage", name = "Bandage", aura = "bandaged" }
+item { id = "oil",     name = "Oil", on_use = { gain("sharpened") } }
+item { id = "bandage", name = "Bandage", on_use = { gain("bandaged") } }
 
 -- No use in a fight, or in the row. "rested" is how many Well Rested cards you get for eating it.
 
@@ -24,6 +24,6 @@ item { id = "ration", name = "Ration", baggage = true, rested = 2 }
 
 -- Nobody starts with these. They're only in treasure.
 
-item { id = "water_flask", name = "Flask of water", targeted = true, aura = "soaked" }
-item { id = "fused_bomb",  name = "Fused bomb", targeted = true, aura = "fused" }
-item { id = "healing_flask", name = "Healing flask", charges = 3, heal = 5 }
+item { id = "water_flask", name = "Flask of water", on_use = { apply("soaked") } }
+item { id = "fused_bomb",  name = "Fused bomb", on_use = { apply("fused") } }
+item { id = "healing_flask", name = "Healing flask", charges = 3, on_use = { heal(5) } }

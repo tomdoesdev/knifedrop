@@ -45,6 +45,8 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | [Chains](#chains) | `chains.go` |
 | [Slip and Sidestep](#slipping-an-attack) | `dodging.go` |
 | What cards can do to a fight, such as damage, block, and pushing | `actions.go`, and `use.go` for cards without a script |
+| The deeds that cards, talents, auras, and enemies' moves are made of | `deeds.go` |
+| The moments that they happen at | `moments.go` |
 | Where enemies stand, and how they move | `ranks.go` |
 | Enemies and their turns | `enemies.go`, `enemy_turns.go` |
 | [Cards from the ground](#cards-from-the-ground) | `traps.go` |
@@ -57,7 +59,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | What's in your deck, and what put it there | `deck.go` |
 | Finding and taking cards from any pile | `piles.go` |
 | [Remembering](#remembering): memories, trees, and what a talent gives you | `talents.go` |
-| What a talent does to the rules of a fight | `talent_rules.go` |
+| What a talent does to the rules of a fight, if it does more than react to something | `talent_rules.go` |
 | You, between fights | `person.go` |
 | Adventurers, their passives, and their abilities | `adventurers.go` |
 | The run: starting and ending fights, and saving | `run.go`, `save.go` |
@@ -65,11 +67,12 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | [Drawing your hand](#drawing-your-hand), and finding items | `delve_deal.go` |
 | [The map](#the-map): drawing it, taking paths, and what each stop does | `delve_map.go` |
 | Placing, stacking, merging, and sacrificing cards | `delve_place.go` |
-| Walking the row, and what each card does to you | `delve_walk.go`, and `delver.go` for who does it |
+| Walking the row | `delve_walk.go`, and `delver.go` for who does it |
+| What a card in the row can do to you, to its neighbours, or to who you fight | `delve_deeds.go` |
 | Who fights together, which auras everyone starts with, and the preview | `delve_row.go` |
 | What you could do now, what a card would do before you play it, and what ending your turn would cost | `legal.go`, `forecast.go` |
 | What the player reads | `wording.go`, `delve_text.go`, and the names and text in `assets/content/` |
-| How the Lua files are read | `content.go` and `content_fields.go`, then `content_cards.go`, `content_talents.go`, `content_traps.go`, `content_auras.go`, `content_people.go`, and `content_delve.go` |
+| How the Lua files are read | `content.go` and `content_fields.go`, then `content_deeds.go`, `content_cards.go`, `content_talents.go`, `content_traps.go`, `content_auras.go`, `content_people.go`, `content_delve.go`, and `content_delve_deeds.go` |
 | What a script can see and do | `scripts_game.go`, and `scripts.go` for how they run |
 
 **The row never sees a fight.** A `delver` is you in the row. It says who you've met, and the run starts the fight and tells it when you've won. The preview of what's ahead uses the same `delver` on a copy, and counts every fight as won, so it can't disagree with the real rules.
@@ -410,6 +413,7 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and
 
 - **It works the other way too.** Making noise in a fight adds threat, so it brings the Keeper closer. That's 1 for each loud card, and 1 for each enemy that screams. A long fight adds nothing by itself.
 - **A Flooded Room gives you real Strain,** which stays in your deck.
+- **A Camping Kit clears Strain and heals you,** and heals 6 more for each fire beside it. A fire that's been put out doesn't count. **[Example]**
 - **Treasure gives you gold, and items.** The items go into your hand at the end of the round, after the threat for what you're holding is counted. Gold does nothing yet.
 - **What you'd meet is always shown before you walk.** It can't say what a fight will cost you, because that's up to you.
 - **The Keeper is a card in a last row.** You can put tools on him, and cards around him.

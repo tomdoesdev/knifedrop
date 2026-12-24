@@ -59,7 +59,7 @@ type CardKind struct {
 
 	// Cards from the ground you're fighting on have these.
 	Ground  bool   // only for this fight, and it's gone once you've used it
-	catches *catch // what it does to you if you don't
+	catches []deed // what it does to you if you don't
 
 	// Cards you can put in the line have one of these. placed.go explains them.
 	springs, strikes, stands *blow
@@ -69,7 +69,7 @@ type CardKind struct {
 
 	// Only negative cards have these.
 	NoBreath     bool // while you hold it, leaving cards unplayed recovers nothing
-	breaksChains bool // when you clear it
+	onClear      hook // what else clearing it does, or nil
 	clearCards   int  // how many cards you discard to clear it, or
 	clearAttacks int  // how many attacks you discard, or
 	clearHeld    int  // how many cards you leave unplayed as your turn ends

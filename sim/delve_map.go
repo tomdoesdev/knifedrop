@@ -33,7 +33,8 @@ type StopKind struct {
 	Down  bool // it's the way to the next level
 	Guard DelveCardID
 
-	Threat, Gold, Items Levels // if it adds threat, you have to choose to open it
+	onArrive []rowDeed
+	onOpen   []rowDeed // only if you choose to open it
 
 	// These are for the rows on the way.
 	Quiet        bool // one less fixed card
@@ -78,7 +79,7 @@ func (s Stop) Kind() StopKind {
 }
 
 // opens is whether you have to choose to take what's there.
-func (k StopKind) opens() bool { return k.Threat != Levels{} }
+func (k StopKind) opens() bool { return k.onOpen != nil }
 
 // Here is the last stop you reached, and Heading is the one you're on your way to.
 func (t Travel) Here() StopKind { return t.Stops[t.From].Kind() }
@@ -223,9 +224,7 @@ func (v *delver) arrive() {
 		return
 	}
 	d.Phase = Routing
-	if !k.opens() {
-		v.takeAll(k)
-	}
+	v.happen(k.onArrive, d.Level, passing{from: k.Name})
 }
 
 // openUp takes what's here, and lets the Keeper hear it.
@@ -234,14 +233,8 @@ func (v *delver) openUp() {
 	d.Used = true
 	k := d.Here()
 	v.emit(Event{Kind: StopOpened, Name: k.Name})
-	v.takeAll(k)
-	v.addThreat(k.Threat.At(d.Level))
+	v.happen(k.onOpen, d.Level, passing{from: k.Name})
 	v.settle()
-}
-
-func (v *delver) takeAll(k StopKind) {
-	v.findGold(k.Gold.At(v.Delve.Level))
-	v.findItems(k.Items.At(v.Delve.Level))
 }
 
 // leaveLevel goes down to the next, or meets the Keeper after the last one.

@@ -1,0 +1,433 @@
+package sim
+
+import (
+	"fmt"
+	"strings"
+)
+
+// A deed is one thing that can happen, such as damage(4) or draw(1). A card's on_use is a
+// list of them, and so is whatever an effect or an enemy's move does at a moment.
+// content_deeds.go reads them.
+//
+// To add one, write what it does here, and put it in the list called deeds.
+
+type deed struct {
+	name string
+	do   hook
+	to   receiver
+
+	say    func(*content, CardKind) string // how a card says it, or nil if a card can't do it
+	caught func(*content) string           // how a card that catches you says it, or nil
+
+	// How an enemy's plan says it, or nil if a move can't do it.
+	hits  func(*content) string // when it's what comes of getting past your block
+	lands func(*content) string // when it happens either way
+
+	only owner // whose moments it's for, or nothing if it's for anyone's
+
+	// For cards. It's worked out from the deeds what kind of card it is.
+	draws  bool
+	sweeps bool
+	evades func(*content) bool // it moves you, and not them. nil if it never does
+
+	gives AuraID               // the aura it gives someone
+	check func(*content) error // looks for what it names, once that's been read
+	uses  []relative           // which numbers it takes from the moment
+}
+
+// receiver is who a deed happens to.
+type receiver int
+
+const (
+	toYou    receiver = iota
+	toThem            // the enemy it's aimed at, or that the moment is about
+	toHolder          // whoever has the aura
+)
+
+// relative is a number that depends on the moment.
+type relative string
+
+const (
+	byStrength relative = "n"    // how strong the effect is, for every stack
+	bySize     relative = "size" // moments says what this is for each one
+)
+
+// quantity is how much of something there is: a number, times anything that isn't always
+// the same.
+type quantity struct {
+	fixed int
+	by    []relative
+}
+
+func (q quantity) in(m moment) int {
+	n := q.fixed
+	for _, by := range q.by {
+		n *= map[relative]int{byStrength: m.amount, bySize: m.size}[by]
+	}
+	return n
+}
+
+// deeds is all of them, by what they're called in Lua.
+var deeds = map[string]func(*given) deed{
+	// To the enemy you aim at, or that the moment is about.
+	"damage": damageDeed,
+	"sweep": func(g *given) deed {
+		q := g.amount("damage")
+		return deed{to: toThem, sweeps: true, do: some(q, sweepFrom), say: words("%d damage to it and the ranks either side", q)}
+	},
+	"push": func(*given) deed {
+		return deed{to: toThem, do: at((*Fight).push), say: words(fmt.Sprintf("push back %d ranks", pushRanks))}
+	},
+	"drag": func(*given) deed {
+		return deed{to: toThem, do: at((*Fight).drag), say: words("drag it to the front")}
+	},
+	"delay": func(*given) deed {
+		return deed{to: toThem, do: at((*Fight).delay), say: words("delays it a turn, but then it hits harder")}
+	},
+	"apply": applyDeed,
+	"push_others": func(*given) deed {
+		return deed{to: toThem, evades: func(*content) bool { return true }, do: at((*Fight).pushOthers), say: words("push back anyone else in the front")}
+	},
+	"counter":       func(g *given) deed { return deed{to: toThem, do: some(g.amount("damage"), counter)} },
+	"damage_behind": func(g *given) deed { return deed{to: toThem, do: some(g.amount("damage"), damageBehind)} },
+	"damage_next":   func(g *given) deed { return deed{to: toThem, do: some(g.amount("damage"), damageNext)} },
+
+	// To every enemy.
+	"apply_all": func(g *given) deed {
+		id, q := g.aura()
+		return deed{gives: id, do: some(q, func(f *Fight, _ Subject, _ moment, n int) { f.giveAuras(f.inLine(), id, n) }),
+			say: func(c *content, _ CardKind) string { return "every enemy is " + c.auras[id].named(q.fixed) }}
+	},
+
+	// To you.
+	"block": func(g *given) deed {
+		q := g.amount("block")
+		return deed{do: some(q, yours((*Fight).gainBlock)), say: words("%d block", q)}
+	},
+	"heal": func(g *given) deed {
+		q := g.amount("health")
+		return deed{do: some(q, yours((*Fight).heal)), say: words("heal %d", q)}
+	},
+	"recover": func(g *given) deed {
+		q := g.amount("exertion")
+		return deed{do: some(q, recovers), say: words("lower your exertion by %d", q)}
+	},
+	"tire": func(g *given) deed {
+		q := g.amount("exertion")
+		return deed{do: some(q, yours((*Fight).tire)), say: words("raise your exertion by %d", q)}
+	},
+	"draw": func(g *given) deed {
+		q := g.amount("cards")
+		say := words("draw %d cards", q)
+		if q.fixed == 1 {
+			say = words("draw a card")
+		}
+		return deed{draws: true, do: some(q, yours((*Fight).drawSoon)), say: say}
+	},
+	"gain": gainDeed,
+	"free_belt": func(*given) deed {
+		return deed{do: func(f *Fight, _ Subject, _ moment) { f.Nimble = true }, say: words("until your turn ends, using your belt doesn't need your quick action")}
+	},
+	"start_chains":  func(*given) deed { return deed{do: func(f *Fight, _ Subject, _ moment) { f.startChains() }} },
+	"restart_chain": func(*given) deed { return deed{do: func(f *Fight, _ Subject, m moment) { f.startAgain(m.earned) }} },
+
+	// To whoever has the aura, or to you if it's a card that catches you.
+	"hurt": func(g *given) deed {
+		q := g.amount("damage")
+		return deed{to: toHolder, do: some(q, func(f *Fight, who Subject, _ moment, n int) { f.hurt(who, n) }), caught: saying("you take %d damage", q)}
+	},
+	"mend": func(g *given) deed {
+		q := g.amount("health")
+		return deed{to: toHolder, do: some(q, func(f *Fight, who Subject, _ moment, n int) { f.mend(who, n) }),
+			hits: func(c *content) string { return ", " + heals(q)(c) }, lands: heals(q)}
+	},
+	"threat": func(g *given) deed {
+		q := g.amount("threat")
+		return deed{to: toHolder, do: some(q, screams), caught: saying("+%d threat", q)}
+	},
+	"cure": func(g *given) deed {
+		id := EffectID(g.id("an effect"))
+		return deed{to: toHolder, check: hasEffectCalled(id), do: func(f *Fight, who Subject, _ moment) { f.cure(who, id) }}
+	},
+	"use_up": func(*given) deed {
+		return deed{to: toHolder, only: anAura, do: func(f *Fight, who Subject, m moment) { f.spend(who, m.aura, 1, true) }}
+	},
+
+	// These are what enemies do.
+	"add_card": addCardDeed,
+	"apply_others": func(g *given) deed {
+		id, q := g.aura()
+		return deed{to: toHolder, gives: id, do: some(q, func(f *Fight, who Subject, _ moment, n int) { f.giveAuras(f.othersThan(who), id, n) }),
+			lands: planned(q, func(c *content) string { return "others are " + strings.ToLower(c.auras[id].counted(q.fixed)) })}
+	},
+	"retreat": func(*given) deed {
+		return deed{to: toHolder, do: retreats, lands: saying("then slips back")}
+	},
+	"summon": func(g *given) deed {
+		id := EnemyID(g.id("an enemy"))
+		return deed{only: aMove, check: hasEnemyCalled(id), do: func(f *Fight, _ Subject, _ moment) { f.summon(id) },
+			lands: func(c *content) string { return article(c.enemies[id].name) + " joins" }}
+	},
+
+	"break_chains": func(*given) deed { return deed{do: func(f *Fight, _ Subject, _ moment) { f.breakChains() }} },
+}
+
+// damageDeed is one blow, or several if it says how many times.
+func damageDeed(g *given) deed {
+	q, times := g.amount("damage"), g.times()
+	return deed{
+		to: toThem,
+		do: some(q, func(f *Fight, _ Subject, m moment, n int) { f.blows(m, n, times) }),
+		say: func(_ *content, c CardKind) string {
+			text := fmt.Sprintf("%d damage", q.fixed)
+			if c.Item() {
+				text += " to any enemy"
+			}
+			if times > 1 {
+				text += fmt.Sprintf(", %d times", times)
+			}
+			return text
+		},
+	}
+}
+
+// blows is damage to one enemy. If it's from an aura, it isn't you hitting them, so it can't
+// reach anyone else.
+func (f *Fight) blows(m moment, n, times int) {
+	at := m.rank(f)
+	if m.card {
+		f.rain(at, n, times)
+		return
+	}
+	for range times {
+		f.damage(at, n)
+	}
+}
+
+// applyDeed gives an aura to whoever you're aiming at. If it makes them miss you, that's
+// slipping their attack, and dodging.go says who you can do that to.
+func applyDeed(g *given) deed {
+	id, q := g.aura()
+	return deed{
+		to: toThem, gives: id,
+		evades: func(c *content) bool { return c.auras[id].has(misses) },
+		do: some(q, func(f *Fight, _ Subject, m moment, n int) {
+			switch {
+			case id.Kind().has(misses):
+				f.dodge(m.rank(f), id)
+			case m.card:
+				f.giveAuras(m.hit, id, n)
+			case m.them != You:
+				f.giveAura(m.them, id, n)
+			}
+		}),
+		say: func(c *content, _ CardKind) string {
+			if a := c.auras[id]; a.has(misses) {
+				return a.slipped()
+			}
+			return c.auras[id].named(q.fixed)
+		},
+	}
+}
+
+// gainDeed gives you an aura. An enemy can lose a turn, but you can't.
+func gainDeed(g *given) deed {
+	id, q := g.aura()
+	return deed{
+		gives: id,
+		check: func(c *content) error {
+			if c.auras[id].losesTurn() {
+				return fmt.Errorf("%s only works on enemies", id)
+			}
+			return nil
+		},
+		do:     some(q, func(f *Fight, _ Subject, _ moment, n int) { f.giveAura(You, id, n) }),
+		say:    func(c *content, _ CardKind) string { return c.auras[id].named(q.fixed) },
+		caught: func(c *content) string { return "you're " + c.auras[id].named(q.fixed) },
+		hits:   planned(q, func(c *content) string { return " + " + c.auras[id].counted(q.fixed) }),
+	}
+}
+
+// addCardDeed puts something that gets in your way in your discard pile.
+func addCardDeed(g *given) deed {
+	id := CardID(g.id("a negative card"))
+	return deed{
+		check: func(c *content) error {
+			if !c.cards[id].Negative() {
+				return fmt.Errorf("there's no negative card called %q", id)
+			}
+			return nil
+		},
+		do:    func(f *Fight, _ Subject, _ moment) { f.slip(id) },
+		hits:  func(c *content) string { return " + " + c.cards[id].Name },
+		lands: func(c *content) string { return article(c.cards[id].Name) + " for your deck" },
+	}
+}
+
+func hasEnemyCalled(id EnemyID) func(*content) error {
+	return func(c *content) error {
+		if _, ok := c.enemies[id]; !ok {
+			return fmt.Errorf("there's no enemy called %q", id)
+		}
+		return nil
+	}
+}
+
+func hasEffectCalled(id EffectID) func(*content) error {
+	return func(c *content) error {
+		if !c.hasEffect(id) {
+			return fmt.Errorf("there's no effect called %q", id)
+		}
+		return nil
+	}
+}
+
+// checkNames looks for whatever a deed gives out or looks for.
+func (d deed) checkNames(c *content) error {
+	if _, ok := c.auras[d.gives]; !ok && d.gives != "" {
+		return fmt.Errorf("there's no aura called %q", d.gives)
+	}
+	if d.check == nil {
+		return nil
+	}
+	return d.check(c)
+}
+
+// The rest are for putting deeds together.
+
+// some does nothing if there's nothing to do it with.
+func some(q quantity, do func(*Fight, Subject, moment, int)) hook {
+	return func(f *Fight, who Subject, m moment) {
+		if n := q.in(m); n > 0 {
+			do(f, who, m, n)
+		}
+	}
+}
+
+// at does something to wherever the enemy is now.
+func at(do func(*Fight, Rank)) hook {
+	return func(f *Fight, _ Subject, m moment) { do(f, m.rank(f)) }
+}
+
+func yours(do func(*Fight, int)) func(*Fight, Subject, moment, int) {
+	return func(f *Fight, _ Subject, _ moment, n int) { do(f, n) }
+}
+
+// words is how a card says something that's always the same, apart from its number.
+func words(format string, q ...quantity) func(*content, CardKind) string {
+	say := saying(format, q...)
+	return func(c *content, _ CardKind) string { return say(c) }
+}
+
+func saying(format string, q ...quantity) func(*content) string {
+	return func(*content) string {
+		var numbers []any
+		for _, n := range q {
+			numbers = append(numbers, n.fixed)
+		}
+		return fmt.Sprintf(format, numbers...)
+	}
+}
+
+// planned is nil if the number isn't known until it happens, because an enemy's plan has to
+// say what it is.
+func planned(q quantity, say func(*content) string) func(*content) string {
+	if len(q.by) > 0 {
+		return nil
+	}
+	return say
+}
+
+// heals is for an enemy, so the only number it might not know yet is how much gets through.
+func heals(q quantity) func(*content) string {
+	if len(q.by) > 0 {
+		return saying("heals for what gets through")
+	}
+	return saying("heals %d", q)
+}
+
+// And these are what some of them do.
+
+// sweepFrom still reaches the ranks on either side if whoever was in the middle has died.
+func sweepFrom(f *Fight, _ Subject, m moment, n int) {
+	at := m.rank(f)
+	if at == nowhere {
+		at = m.at
+	}
+	if at != nowhere {
+		f.sweep(at, n)
+	}
+}
+
+// recovers gets some breath back. An aura says nothing if you haven't lost any.
+func recovers(f *Fight, _ Subject, m moment, n int) {
+	if m.card || f.Exertion > 0 {
+		f.calm(n)
+	}
+}
+
+// screams is noise. An aura says who's making it.
+func screams(f *Fight, who Subject, m moment, n int) {
+	if m.card {
+		f.makeNoise(n)
+	} else {
+		f.cryOut(who, n)
+	}
+}
+
+// counter is you hitting someone without playing a card.
+func counter(f *Fight, _ Subject, m moment, n int) {
+	f.withBonus(f.lastingBonus(), func() {
+		f.swinging = true
+		f.hit(m.rank(f), n)
+	})
+}
+
+func damageBehind(f *Fight, _ Subject, m moment, n int) {
+	at := m.rank(f)
+	if at == nowhere {
+		return
+	}
+	for _, who := range f.inLine() {
+		if i := f.enemyNumbered(who); i >= 0 && f.Enemies[i].At > at {
+			f.damage(f.Enemies[i].At, n)
+		}
+	}
+}
+
+// damageNext is for whoever's next behind them, even if they've just died.
+func damageNext(f *Fight, _ Subject, m moment, n int) {
+	if m.them == You {
+		return
+	}
+	for at := m.at + 1; !at.Waiting(); at++ {
+		if f.enemyAt(at) >= 0 {
+			f.damage(at, n)
+			return
+		}
+	}
+}
+
+// retreats is only for an enemy, and only if they're still alive.
+func retreats(f *Fight, who Subject, _ moment) {
+	if i := f.enemyNumbered(who); i >= 0 {
+		f.retreat(&f.Enemies[i])
+	}
+}
+
+// othersThan is every other enemy, even if they're waiting.
+func (f *Fight) othersThan(who Subject) []Subject {
+	var all []Subject
+	for _, e := range f.Enemies {
+		if e.num != who {
+			all = append(all, e.num)
+		}
+	}
+	return all
+}
+
+func (f *Fight) giveAuras(to []Subject, id AuraID, stacks int) {
+	for _, who := range to {
+		f.giveAura(who, id, stacks)
+	}
+}

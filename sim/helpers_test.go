@@ -193,6 +193,9 @@ func withContent(t *testing.T, text string) *library {
 	maps.Copy(both.enemies, lib.enemies)
 	maps.Copy(both.auras, lib.auras)
 	maps.Copy(both.talents, lib.talents)
+	both.delveCards, both.grounds = maps.Clone(real.delveCards), maps.Clone(real.grounds)
+	maps.Copy(both.delveCards, lib.delveCards)
+	maps.Copy(both.grounds, lib.grounds)
 	loaded = &both
 	return lib
 }

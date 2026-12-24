@@ -5,31 +5,34 @@ import (
 	"slices"
 )
 
+// These are what a card can do apart from when you use it.
+const (
+	onCaught = "on_caught" // you're still holding it as your turn ends
+	onSpring = "on_spring" // you've moved someone onto it
+)
+
 // readGroundCard reads a card that comes from the ground you're fighting on.
 func (in *interpreter) readGroundCard(d *definition, c *CardKind) {
 	c.Ground = true
-	if d.has("catches") {
+	if d.has(onCaught) {
 		in.readCatches(d, c)
 		return
 	}
 	in.readUse(d, c)
-	if d.has("springs") {
+	if d.has(onSpring) {
 		in.readSprings(d, c)
 	}
 }
 
 // readCatches reads a bad one. Playing it does nothing, apart from getting past it.
 func (in *interpreter) readCatches(d *definition, c *CardKind) {
-	c.catches = &catch{}
-	for _, t := range d.tables("catches", "catches") {
-		a, _ := in.auraNamed(t, "aura", true)
-		*c.catches = catch{damage: t.number("damage", 1), threat: t.number("threat", 1), aura: a}
-		t.finish()
-	}
-	does := c.catches.describe()
-	if does == "" {
-		d.fail("catches needs damage, threat, or an aura")
-	}
+	c.catches = in.onCard(d, in.readDeeds(d, onCaught))
+	does := tell(d, c.catches, func(do deed) (string, bool) {
+		if do.caught == nil {
+			return "", false
+		}
+		return do.caught(&in.content), true
+	})
 	c.Play = func(*Fight, Rank) {}
 	c.Text = fmt.Sprintf("If you're holding it when your turn ends, %s. Play it to step around it", does)
 }
@@ -37,40 +40,35 @@ func (in *interpreter) readCatches(d *definition, c *CardKind) {
 // readSprings reads what a good one does if you set it, on top of what it does if you
 // play it on someone.
 func (in *interpreter) readSprings(d *definition, c *CardKind) {
-	c.springs = in.readBlow(d, "springs")
+	c.springs = in.readBlow(d, onSpring)
 	if !c.Targeted {
-		d.fail("springs is for a card you can aim")
+		d.fail("%s is for a card you can aim", onSpring)
 		return
 	}
 	c.Play = orSet(c.Play)
-	c.Text += fmt.Sprintf(". Or set it in an empty rank: %s to whoever you move there", c.springs.describe())
+	c.Text += fmt.Sprintf(". Or set it in an empty rank: %s to whoever you move there", c.springs.text)
 }
 
 // readPlaced reads a card that only goes in the line. It reaches anywhere, because it's
 // the place you're aiming at.
 func (in *interpreter) readPlaced(d *definition, c *CardKind) {
 	c.Targeted, c.Reach = true, true
-	if d.has("strikes") {
-		c.strikes, c.Play = in.readBlow(d, "strikes"), (*Fight).callDown
-		c.Text = fmt.Sprintf("strikes any rank next turn: %s to whoever's there", c.strikes.describe())
+	if d.has(string(onStrike)) {
+		c.strikes, c.Play = in.readBlow(d, string(onStrike)), (*Fight).callDown
+		c.Text = fmt.Sprintf("strikes any rank next turn: %s to whoever's there", c.strikes.text)
 		return
 	}
-	c.stands, c.Play = in.readBlow(d, "stands"), (*Fight).set
-	c.Text = fmt.Sprintf("stands in an empty rank: %s to the ranks either side, each turn. An enemy in its rank knocks it down", c.stands.describe())
+	c.stands, c.Play = in.readBlow(d, string(onTurn)), (*Fight).set
+	c.Text = fmt.Sprintf("stands in an empty rank: %s to the ranks either side, each turn. An enemy in its rank knocks it down", c.stands.text)
 }
 
 // readBlow reads what something in the line does to an enemy.
 func (in *interpreter) readBlow(d *definition, field string) *blow {
-	b := &blow{}
-	for _, t := range d.tables(field, field) {
-		b.damage = t.number("damage", 1)
-		b.aura, _ = in.auraNamed(t, "aura", false)
-		t.finish()
+	u := use{deeds: in.onCard(d, in.readDeeds(d, field))}
+	if u.any(func(do deed) bool { return do.to != toThem || do.evades != nil && do.evades(&in.content) }) {
+		d.fail("%s is only for what happens to an enemy, such as damage", field)
 	}
-	if b.describe() == "" {
-		d.fail("%s needs damage or an aura", field)
-	}
-	return b
+	return &blow{u, u.describe(d, &in.content, CardKind{})}
 }
 
 // checkGroundCards makes sure an aura's cards for one fight are from the ground, and
