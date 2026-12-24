@@ -1,0 +1,6 @@
+{"note":"A Dazing Headbutt knocks someone back and costs them a turn. Unlike a delay, their attack doesn't hit any harder for it. The daze goes first, and then they still have to step up."}
+{"setup":{"seed":1,"hand":["dazing_headbutt"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}
+{"play":"dazing_headbutt","expect":{"exertion":2,"block":0,"enemies":[{"at":"r3","health":15,"auras":{"dazed":1}}]}}
+{"end":true,"expect":{"health":50,"enemies":[{"at":"r3","auras":{}}]}}
+{"end":true,"expect":{"health":50,"enemies":[{"at":"r1","damage":8}]}}
+{"end":true,"expect":{"health":42}}

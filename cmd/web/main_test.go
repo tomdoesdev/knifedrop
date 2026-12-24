@@ -274,10 +274,11 @@ func countPromises(t *testing.T, seed uint64) (kept int) {
 	inAFight(t, s, fmt.Sprintf(`{"seed":%d,"adventurer":"marta","talents":["bare_hands",%q,"worked_up"],"delve":{"id":"crown","row":["ogre","skeletons","rats"]}}`, seed, []string{"heavy_hands", "striker"}[seed%2]))
 	for v := s.view(); !v.Over; {
 		line, aim := firstAimed(v)
+		was := standing(s)
 		next := post[view](t, s, "POST", "/command", line, http.StatusOK)
 		if aim != nil && next.Round == v.Round {
 			kept++
-			checkPromise(t, fmt.Sprintf("seed %d: %s", seed, line), *aim, v, next)
+			checkPromise(t, fmt.Sprintf("seed %d: %s", seed, line), *aim, was, standing(s))
 		}
 		v = next
 	}
@@ -285,10 +286,9 @@ func countPromises(t *testing.T, seed uint64) (kept int) {
 }
 
 // firstAimed plays the first card you can aim at someone, at whoever is furthest
-// away. Sidestep doesn't count, because whoever you aim at
-// changes places. If there isn't one, it ends your turn, and aims at nobody.
+// away. If there isn't one, it ends your turn, and aims at nobody.
 func firstAimed(v view) (line string, aim *player.Target) {
-	i := slices.IndexFunc(v.Hand, func(c player.Card) bool { return len(c.Targets) > 0 && !c.Item && c.ID != "sidestep" })
+	i := slices.IndexFunc(v.Hand, func(c player.Card) bool { return len(c.Targets) > 0 && !c.Item })
 	if i < 0 {
 		return endTurn(v), nil
 	}
@@ -297,22 +297,21 @@ func firstAimed(v view) (line string, aim *player.Target) {
 	return fmt.Sprintf(`{"play":%q,"at":%q}`, card.ID, aim.At), aim
 }
 
-func checkPromise(t *testing.T, what string, aim player.Target, was, now view) {
+// standing is everyone you're fighting.
+func standing(s *server) []sim.Enemy { return slices.Clone(s.session.Run.Fight.Enemies) }
+
+// checkPromise follows whoever you aimed at, because a card can move them.
+func checkPromise(t *testing.T, what string, aim player.Target, was, now []sim.Enemy) {
 	t.Helper()
-	before, _ := healthAt(was, aim.At)
-	after, alive := healthAt(now, aim.At)
-	if before-after != aim.Loses || alive == aim.Dies {
+	i := slices.IndexFunc(was, func(e sim.Enemy) bool { return e.At == aim.At })
+	before, after := was[i].Health, 0
+	j := slices.IndexFunc(now, func(e sim.Enemy) bool { return e.Subject() == was[i].Subject() })
+	if j >= 0 {
+		after = now[j].Health
+	}
+	if before-after != aim.Loses || (j < 0) != aim.Dies {
 		t.Fatalf("%s promised %d (dies: %v), but it went from %d to %d", what, aim.Loses, aim.Dies, before, after)
 	}
-}
-
-// healthAt also says whether there's anyone there.
-func healthAt(v view, at sim.Rank) (int, bool) {
-	i := slices.IndexFunc(v.Enemies, func(e player.Enemy) bool { return e.At == at })
-	if i < 0 {
-		return 0, false
-	}
-	return v.Enemies[i].Health, true
 }
 
 func TestHits(t *testing.T) {

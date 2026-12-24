@@ -3,6 +3,7 @@
 -- that the rules give out "exhausted" themselves.
 
 aura { id = "blinded",     name = "Blinded",     spent_by = "lost_turn", effects = { helpless = true } }
+aura { id = "dazed",       name = "Dazed",       spent_by = "lost_turn", effects = { helpless = true } }
 aura { id = "burning",     name = "Burning",     lasts = 3,              effects = { burning = 2 } }
 aura { id = "immolated",   name = "Immolated",   lasts = 3,              effects = { burning = 2, screaming = 1 } }
 aura { id = "bleeding",    name = "Bleeding",    lasts = 2,              effects = { bleeding = 2 } }

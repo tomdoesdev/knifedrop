@@ -128,7 +128,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 - **Only a move that takes 2 turns or more can be broken,** unless you have [Toe to toe](#remembering). Delaying a quick one doesn't change that. It doesn't have to be an attack.
 - **Delaying** adds a turn, and half the move's usual damage. A second delay adds the same again. Whatever you've already done towards breaking it still counts. The enemy's next move is back to normal.
 - **A card that hits and delays does it in that order,** so if the hit breaks the move, there's nothing left to delay.
-- **A clock stops, with no debt,** on a turn the enemy spends stepping up, waiting past rank 6, or losing to an aura such as Blinded.
+- **A clock stops, with no debt,** on a turn the enemy spends stepping up, waiting past rank 6, or losing to an aura such as Blinded or Dazed.
 - **The next 4 turns each show their total damage.** Your block is already taken off this turn's, and never off the ones after, because it fades. It only counts moves that have started, so an enemy whose attack lands this turn adds nothing to the turns after.
 
 ### Exertion
@@ -224,7 +224,7 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 
 | Keystone | Exactly |
 |---|---|
-| **Striker** | [Fleet Footwork](#fleet-footwork). Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a [bonus card](#bonus-cards)), Braces become [Slip](#slipping-an-attack) (cost 1), Guard becomes [Sidestep](#slipping-an-attack) (cost 1), and Feint becomes Fake Out (cost 1, and draw a [bonus card](#bonus-cards), which costs 1 less if it's an attack). Hunker is gone. Adds 2 Flurry of Blows (cost 1, 1 damage, [3 times](#several-blows)), and [a chain](#chains) |
+| **Striker** | [Fleet Footwork](#fleet-footwork). Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a [bonus card](#bonus-cards)), Braces become [Slip](#slipping-an-attack) (cost 1), Guard becomes [Sidestep](#slipping-an-attack) (cost 1), and Feint becomes Fake Out (cost 1, and draw a [bonus card](#bonus-cards), which costs 1 less if it's an attack). Headbutt becomes Dazing Headbutt (cost 2, 3 damage, [push](#ranks), and dazed, so its [clock](#clocks) stops for a turn). Hunker is gone. Adds 2 Flurry of Blows (cost 1, 1 damage, [3 times](#several-blows)), and [a chain](#chains) |
 | **Heavy hands** | 2 Haymaker (cost 4, 13 damage, loud), Hammer fist (cost 3, 7 damage, and off balance). No rule yet |
 | **Grappler** | 2 Throw (cost 2, 4 damage and push), Shove (cost 2, 3 damage, push, and 3 block), Haul (cost 1, 2 damage and drag, ignores enemies in the way). No rule yet |
 
@@ -334,7 +334,7 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 
 **Slip makes someone miss you, however hard they hit.** You aim it at an enemy whose attack lands as this turn ends. It doesn't matter if it's a quick attack or a slow one, or if you've hit them.
 
-- **You can't slip an attack that's still winding up,** unless you have [Never still](#remembering). Then you can slip a slow one early, but that only delays it, as a Headbutt does.
+- **You can't slip an attack that's still winding up,** unless you have [Never still](#remembering). Then you can slip a slow one early, but that only [delays](#clocks) it.
 - **You can't slip someone who has to step up first,** because their attack won't land this turn.
 
 **You don't have to dodge an attack that misses,** so it takes nothing from [Fleet Footwork](#fleet-footwork).

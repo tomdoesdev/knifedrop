@@ -89,7 +89,7 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 
 | Aura | What it does | Where it comes from | What it shows |
 |---|---|---|---|
-| Blinded | Its [clock](combat-prototype.md#clocks) stops for a turn | Flash Powder | Something the rules look for |
+| Blinded, or Dazed | Its [clock](combat-prototype.md#clocks) stops for a turn | Flash Powder, or the Striker's Dazing Headbutt | Something the rules look for |
 | Burning | Loses 2 health a turn, for 3 turns | Being beside a fire in the row | Damage that needs time |
 | Immolated | Burning, and screams once for 1 threat | Scroll of Fireball | Two effects at once |
 | Off balance | The next hit does 3 more | A talent's Hammer fist, a Trapdoor, and a Loose Floor | Something you set up, then use |

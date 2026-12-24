@@ -33,7 +33,7 @@ tree {
 -- ones, slip whatever's about to land, and dodge the rest for as long as you've breath to.
 talent {
   id = "striker", name = "Striker",
-  swaps = { punch = "jab", brace = "slip", guard = "sidestep", feint = "fake_out" },
+  swaps = { punch = "jab", brace = "slip", guard = "sidestep", feint = "fake_out", headbutt = "dazing_headbutt" },
   loses = { "hunker" },
   cards = { "flurry_of_blows", "flurry_of_blows" },
   effects = { fleet_footwork = true, relentless = 2 },
@@ -54,6 +54,7 @@ card { id = "flurry_of_blows", name = "Flurry of Blows", cost = 1, on_use = { da
 card { id = "slip",            name = "Slip",            cost = 1, on_use = { apply("off_target") } }
 card { id = "sidestep",        name = "Sidestep",        cost = 1, on_use = { step_past(3) } }
 card { id = "fake_out",        name = "Fake Out",        cost = 1, on_use = { set_up(1) } }
+card { id = "dazing_headbutt", name = "Dazing Headbutt", cost = 2, on_use = { damage(3), push(), apply("dazed") } }
 card { id = "uppercut",        name = "Uppercut",        cost = 0, long_reach = true, on_use = { damage(10) } } -- so it's always free
 chain { id = "one_two", name = "One-two", cards = { "jab", "flurry_of_blows" }, earns = "uppercut" }
 

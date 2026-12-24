@@ -1,0 +1,5 @@
+{"note":"With three Skeletons in front of an Archer, knock one of them behind it, and a Sidestep can get to it."}
+{"setup":{"seed":1,"hand":["sidestep","dazing_headbutt"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"skeleton","at":"r2"},{"id":"skeleton","at":"r3"},{"id":"archer","at":"r4"}]}}
+{"play":"sidestep","at":"r4","fails":"too far back"}
+{"play":"dazing_headbutt","at":"r3","expect":{"exertion":3,"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r5"},{"at":"r4","id":"archer"}]}}
+{"play":"sidestep","at":"r4","expect":{"exertion":4,"enemies":[{"at":"r4","id":"skeleton"},{"at":"r2"},{"at":"r5"},{"at":"r1","id":"archer"}]}}

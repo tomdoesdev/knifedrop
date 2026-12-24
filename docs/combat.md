@@ -124,7 +124,7 @@ Once per turn, without adding exertion, you can do **one** of these:
 
 - **You always see how much it takes to break an attack.** Hits on that enemy count towards it from when the attack starts until it lands. After a break, they start their next one, and that enemy takes more to break each time. So you can't stop anyone forever.
 - **Delaying is borrowing.** Nothing stops you from delaying the same attack again, but the debt keeps growing, and it might land on top of something else.
-- **Moving them works too.** An enemy that's [too far back](#fighting-in-a-line-direction) has to step up before its clock moves again. That costs it time, and adds no debt.
+- **Moving them works too.** An enemy that's [too far back](#fighting-in-a-line-direction) has to step up before its clock moves again. That costs it time, and adds no debt. Dazing one does the same, wherever it is.
 
 **Considered and left out**
 
@@ -332,7 +332,7 @@ Some items lower your exertion, or hold it down for a while. This makes them wel
 
 13. **How far ahead can you see?** *The prototype shows four, so the biggest attacks have time to worry you.*
 14. **How much harder does a delayed attack hit?** *The prototype adds half its damage each time. So delaying twice is worse than taking it, unless you have a plan for it.*
-15. **What happens to an enemy that loses its action,** such as one that's [Blinded](auras.md#the-auras-so-far)? *In the prototype, its clock stops for a turn, with no debt. That should be worth using up an item for.*
+15. **What happens to an enemy that loses its action,** such as one that's [Blinded](auras.md#the-auras-so-far)? *In the prototype, its clock stops for a turn, with no debt. It's worth using up an item for, and the Striker can also do it with a card. Play it, to see if that's too cheap.*
 16. **Can you overexert with a slow attack?** *Suggestion: yes, and it lands twice. But it hasn't killed anyone yet, so your pips lock.*
 17. **How much should it take to break an attack?** *In the prototype, most of what you can do while it winds up. Too low and it happens by accident, and too high and you may as well kill them.*
 18. **Can enemies disrupt your slow attacks?** *Suggestion: not at first. Later, a hit that gets through your block could delay one, so you'd have to guard what you've started.*
