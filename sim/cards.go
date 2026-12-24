@@ -14,7 +14,16 @@ type Card struct {
 
 	Spent int `json:"spent,omitempty"` // how many times an item has been used, for good
 	From  int `json:"from,omitempty"`  // which card in the row an item is, if it's one of those
+
+	Given bool `json:"given,omitempty"` // you were handed it in the middle of a fight, so it's a bonus card until the end
 }
+
+// Bonus says whether a card is on top of what you'd usually hold. It doesn't count towards how
+// many cards you can keep, but it can't pay for anything, or get you any breath, either.
+func (c Card) Bonus() bool { return c.Given || c.fleeting() }
+
+// Spare says whether you can discard it when you choose to.
+func (c Card) Spare() bool { return !c.Bonus() && c.Kind().spare() }
 
 // UsesLeft is how many more times you could use an item before it's gone.
 func (c Card) UsesLeft() int { return max(1, c.Kind().Charges) - c.Spent }
@@ -142,10 +151,9 @@ func (c CardKind) Item() bool { return c.item }
 // ClearedByDiscarding says whether giving up other cards is what clears it.
 func (c CardKind) ClearedByDiscarding() bool { return c.clearCards+c.clearAttacks > 0 }
 
-// Spare says whether you can discard this when you choose to. It has to be a good one
-// you could play, or you could be rid of a bad one by throwing it away. One you've earned
-// was free, so it can't pay for anything.
-func (c CardKind) Spare() bool { return c.Play != nil && !c.Catches() && !c.earned }
+// spare has to be a good card you could play, or you could be rid of a bad one by throwing it
+// away.
+func (c CardKind) spare() bool { return c.Play != nil && !c.Catches() }
 
 // Negative says whether this only gets in your way.
 func (c CardKind) Negative() bool { return c.clearCards+c.clearAttacks+c.clearHeld > 0 }

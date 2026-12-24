@@ -1,22 +1,15 @@
 package sim
 
-import (
-	"errors"
-	"slices"
-)
+import "errors"
 
 // There are two ways to dodge. Fleet Footwork is getAway, and it happens by itself. Slipping
 // is a card.
 //
-// Slipping is letting someone's attack go past you, by giving them an aura that makes them miss. You have
-// to be close enough to have hit them this turn. Only a quick attack can be slipped, because
-// you can't dodge something that hasn't started moving yet. A slow one has to be broken.
+// Slipping is letting someone's attack go past you, by giving them an aura that makes them miss.
+// It only works as the attack's about to land, because you can't dodge something that hasn't
+// started moving yet.
 
-var (
-	ErrNotStruck = errors.New("you can only slip someone you've hit this turn")
-	ErrNotComing = errors.New("they aren't about to hit you")
-	ErrTooSlow   = errors.New("you can only slip a quick attack. Break a slow one")
-)
+var ErrNotComing = errors.New("they aren't about to hit you")
 
 // canDodge is whether you could slip what the enemy in a rank is doing.
 func (f *Fight) canDodge(at Rank) error {
@@ -25,38 +18,31 @@ func (f *Fight) canDodge(at Rank) error {
 	}
 	e := f.Enemies[f.enemyAt(at)]
 	switch {
-	case !slices.Contains(f.struck, e.num):
-		return ErrNotStruck
 	case e.reeling, e.move().Damage == 0, f.Has(e.num, misses):
 		return ErrNotComing
-	case e.move().turns() > 1:
-		return f.canPutOff()
-	case f.Lands(e) != 1:
+	case f.Lands(e) != 1 && !f.canPutOff(e):
 		return ErrNotComing
 	}
 	return nil
 }
 
-// canPutOff is whether you could slip a slow attack.
-func (f *Fight) canPutOff() error {
-	if !f.Has(You, neverStill) {
-		return ErrTooSlow
-	}
-	return nil
-}
+// canPutOff is whether you could slip an attack early, while they're still winding up.
+func (f *Fight) canPutOff(e Enemy) bool { return e.move().turns() > 1 && f.Has(You, neverStill) }
 
-// dodge slips a quick attack, by giving whoever's making it an aura that makes them miss. It
-// only puts off a slow one.
+// dodge slips an attack, by giving whoever's making it an aura that makes them miss. If it isn't
+// about to land, it's only put off.
 func (f *Fight) dodge(target Rank, missing AuraID) {
 	i := f.enemyAt(target)
 	if i < 0 {
 		return
 	}
-	if e := f.Enemies[i]; e.move().turns() > 1 {
+	e := f.Enemies[i]
+	if f.Lands(e) != 1 {
 		f.delay(target)
 	} else {
 		f.giveAura(e.num, missing, 1)
 	}
+	f.happens(You, onSlip, f.about(e.num, 0))
 }
 
 // willMiss is whether you've slipped the attack that's about to land.
@@ -70,25 +56,21 @@ func (f *Fight) miss(who Subject) {
 	f.happens(who, onMiss, m)
 }
 
-// getAway is Fleet Footwork: you get out of the way of as much of a hit as you've breath
-// for, and it returns how much that was. Filling the bar this way overexerts you, but
-// there's no card to happen twice.
+// getAway is Fleet Footwork: you get out of the way of as much of a hit as you've breath for,
+// and it returns how much that was. It stops short of filling the bar, so dodging never
+// overexerts you.
 func (f *Fight) getAway(who Subject, n int) int {
 	each := f.strength(You, dodges) // how much damage you dodge for 1 exertion
 	if each == 0 {
 		return 0
 	}
-	cost := min((n+each-1)/each, BarSize-f.Exertion) // rounded up, so small hits add up
+	cost := min((n+each-1)/each, BarSize-1-f.Exertion) // rounded up, so small hits add up
 	if cost <= 0 {
 		return 0
 	}
 	dodged := min(n, cost*each)
 	f.Exertion += cost
 	f.tell(who, Event{Kind: AttackDodged, Amount: dodged, Blocked: cost})
-	if f.Exertion >= BarSize {
-		f.pushTooFar()
-		f.catchBreath(false)
-	}
 	return dodged
 }
 

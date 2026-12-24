@@ -45,7 +45,6 @@ type Fight struct {
 	played   []CardID // this turn, in order, since anything last broke your chains
 	breath   int      // what you'll recover at the start of your next turn
 
-	struck  []Subject // who you've hit yourself this turn
 	wasHurt bool      // an attack has got past your block since your turn started
 	once    []reacted // what's already happened since then, if it only can once
 	away    bool      // it isn't your turn
@@ -224,7 +223,7 @@ func (f *Fight) Check(c Command) error {
 func (f *Fight) startTurn() {
 	f.Round++
 	f.Block, f.attacks = 0, 0
-	f.struck, f.wasHurt, f.once = nil, false, nil
+	f.wasHurt, f.once = false, nil
 	f.QuickUsed, f.Nimble = false, false
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
 	f.getUp()
@@ -257,8 +256,8 @@ func (f *Fight) drawUp() {
 	}
 	f.draw(drawSize + f.owed)
 	f.owed = 0
-	spare := countWhere(f.Hand, func(c Card) bool { return c.Kind().Spare() }) - keepSize
-	f.Drop = max(0, min(len(f.Hand)-handSize, spare))
+	extra := countWhere(f.Hand, func(c Card) bool { return !c.Bonus() }) - handSize
+	f.Drop = max(0, min(extra, countWhere(f.Hand, Card.Spare)-keepSize))
 }
 
 // Recovery is how much exertion you'd get back if your turn ended now. Every
@@ -275,7 +274,7 @@ func (f *Fight) breaths() int {
 		switch k := card.Kind(); {
 		case k.NoBreath:
 			return 0
-		case k.yours():
+		case k.yours() && !card.Given:
 			n++
 		}
 	}

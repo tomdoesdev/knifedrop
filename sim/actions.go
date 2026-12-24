@@ -23,9 +23,6 @@ func (f *Fight) damage(target Rank, n int) {
 		return
 	}
 	who := e.num
-	if f.swinging {
-		f.struck = append(f.struck, who)
-	}
 	f.strain(e, n)
 	f.wasHit(who)
 }
@@ -113,7 +110,6 @@ func (f *Fight) hurtPlayer(by Enemy, n int) int {
 	if dodged > 0 && dodged == n {
 		return 0
 	}
-	blocked += f.soak(n - blocked - dodged) // dodging can overexert you, and that can give you block
 	through := n - blocked - dodged
 	f.Health -= through
 	f.tell(by.num, Event{Kind: PlayerAttacked, Amount: through, Blocked: blocked})
@@ -123,6 +119,14 @@ func (f *Fight) hurtPlayer(by Enemy, n int) int {
 		f.happens(You, onHurt, f.about(by.num, through))
 	}
 	return through
+}
+
+// hold puts a bonus card in your hand. It isn't part of your deck, so it's gone after the fight.
+func (f *Fight) hold(id CardID) {
+	card := f.newCard(id)
+	card.Given = true
+	f.Hand = append(f.Hand, card)
+	f.emit(cardEvent(CardGiven, card))
 }
 
 // soak uses up block, and returns how much it stopped.

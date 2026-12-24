@@ -154,7 +154,8 @@ var deeds = map[string]func(*given) deed{
 	},
 
 	// These are what enemies do.
-	"add_card": addCardDeed,
+	"add_card":    addCardDeed,
+	"add_to_hand": addToHandDeed,
 	"apply_others": func(g *given) deed {
 		id, q := g.aura()
 		return deed{to: toHolder, gives: id, do: some(q, func(f *Fight, who Subject, _ moment, n int) { f.giveAuras(f.othersThan(who), id, n) }),
@@ -261,6 +262,20 @@ func addCardDeed(g *given) deed {
 		do:    func(f *Fight, _ Subject, _ moment) { f.slip(id) },
 		hits:  func(c *content) string { return " + " + c.cards[id].Name },
 		lands: func(c *content) string { return article(c.cards[id].Name) + " for your deck" },
+	}
+}
+
+// addToHandDeed gives you a bonus card, until the fight ends.
+func addToHandDeed(g *given) deed {
+	id := CardID(g.id("a card of yours"))
+	return deed{
+		check: func(c *content) error {
+			if !c.cards[id].yours() || c.cards[id].Name == "" {
+				return fmt.Errorf("there's no card called %q that could be yours", id)
+			}
+			return nil
+		},
+		do: func(f *Fight, _ Subject, _ moment) { f.hold(id) },
 	}
 }
 

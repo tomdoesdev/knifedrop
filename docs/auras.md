@@ -69,7 +69,7 @@ These are the **moments** in an aura's own life. An effect or an aura can react 
 ### When things happen
 
 1. **As your turn starts,** auras do whatever they do each turn. Enemies go first, so you win if the last one burns to death before you'd bleed to death. Block doesn't help.
-2. **Then each one loses a turn of its time,** and ends if there's none left. An aura an enemy gives you counts the turn that's about to start. One can say that a turn you spend catching your breath doesn't count.
+2. **Then each one loses a turn of its time,** and ends if there's none left. An aura an enemy gives you counts the turn that's about to start.
 3. **When a hit lands,** auras change its damage. Then any that are used up by a hit lose one stack.
 4. **When an enemy dies,** its own auras go, and so does anything it was keeping up on others.
 

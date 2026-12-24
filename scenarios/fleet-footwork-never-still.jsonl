@@ -1,0 +1,5 @@
+{"note":"With Never still, slipping a slow attack early only delays it, but that's enough to get your footwork back."}
+{"setup":{"seed":1,"adventurer":"marta","draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"talents":["striker","never_still","tireless"],"exertion":8,"hand":["lunge"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":3}]}}
+{"play":"lunge","expect":{"round":2,"auras":{"striker":1,"flat_footed":1,"never_still":1,"tireless":1},"enemies":[{"at":"r1","in":2}]}}
+{"ability":true}
+{"play":"slip","expect":{"auras":{"striker":1,"fleet_footed":1,"never_still":1,"tireless":1},"enemies":[{"at":"r1","in":3}]}}

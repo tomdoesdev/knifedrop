@@ -66,8 +66,7 @@ type Aura struct {
 	Text string // what it does, but not for how long
 
 	MaxStacks int
-	Lasts     int  // how many of your turns, or 0 if time doesn't end it
-	pauses    bool // a turn you spend catching your breath doesn't count
+	Lasts     int // how many of your turns, or 0 if time doesn't end it
 
 	parts   []part
 	spentBy string   // spentByHit, spentByAttack, spentByLosingTurn, or nothing

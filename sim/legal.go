@@ -83,7 +83,7 @@ func (f *Fight) waysToClear(i int) []Command {
 func (f *Fight) waysToDrop() []Command {
 	var spare []int
 	for i, card := range f.Hand {
-		if card.Kind().Spare() {
+		if card.Spare() {
 			spare = append(spare, i)
 		}
 	}

@@ -35,7 +35,7 @@ func (e Effect) checkDoes(d *definition) {
 }
 
 func (in *interpreter) readAura(d *definition) Aura {
-	a := Aura{ID: AuraID(d.id), Name: d.text("name"), MaxStacks: max(1, d.number("max_stacks", 1)), Lasts: d.number("lasts", 1), pauses: d.flag("pauses_while_winded"),
+	a := Aura{ID: AuraID(d.id), Name: d.text("name"), MaxStacks: max(1, d.number("max_stacks", 1)), Lasts: d.number("lasts", 1),
 		spentBy: d.text("spent_by"), held: d.flag("held"), card: CardID(d.text("card")), cards: ids[CardID](d.list("cards")), ends: d.text("ends")}
 	text := in.readParts(d, &a)
 	if a.parts == nil && a.card == "" && a.cards == nil {
@@ -44,7 +44,7 @@ func (in *interpreter) readAura(d *definition) Aura {
 	if a.cards != nil && (a.parts != nil || a.card != "" || a.ends != "" || a.Lasts > 0) {
 		d.fail("cards is all it can do, because that happens before the fight starts, and it's for the whole fight")
 	}
-	a.Text = strings.Join(slices.Concat(text, checkPauses(d, a), checkEndings(d, a)), ", ")
+	a.Text = strings.Join(append(text, checkEndings(d, a)...), ", ")
 	return a
 }
 
@@ -124,17 +124,6 @@ func checkEndings(d *definition, a Aura) (text []string) {
 		d.fail("card needs ends, because it only goes in your deck as the next fight starts")
 	}
 	return text
-}
-
-// checkPauses makes sure there's some time to pause, and says when it does.
-func checkPauses(d *definition, a Aura) []string {
-	if !a.pauses {
-		return nil
-	}
-	if a.Lasts == 0 {
-		d.fail("has no time to pause, so pauses_while_winded needs lasts")
-	}
-	return []string{"not counting a turn you spend catching your breath"}
 }
 
 // checkOutlasts is for an aura that's still there after the fight.

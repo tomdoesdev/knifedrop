@@ -3,6 +3,7 @@ package sim
 import (
 	"math/rand/v2"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -90,8 +91,8 @@ func forecastFight(t *testing.T, seed uint64) (checked, changed int) {
 		card := f.usedBy(c)
 		total := forecast(t, seed, f, card, c.Target)
 		round, before := f.Round, f.enemyHealth()
-		mustApply(t, f, c)
-		if card.ID == "" || f.Round != round || f.Outcome == Lost {
+		events := mustApply(t, f, c)
+		if card.ID == "" || f.Round != round || f.Outcome == Lost || theyMissed(events) {
 			continue // or fires and enemies have had their turn too
 		}
 		if lost := before - f.enemyHealth(); lost != total {
@@ -101,6 +102,12 @@ func forecastFight(t *testing.T, seed uint64) (checked, changed int) {
 		changed += min(total, 1)
 	}
 	return checked, changed
+}
+
+// theyMissed is whether enemies have had a turn, even if it ended the fight. You can win during
+// it, by hooking whoever misses you.
+func theyMissed(events []Event) bool {
+	return slices.ContainsFunc(events, func(e Event) bool { return e.Kind == EnemyMissed })
 }
 
 // forecast is all the damage a card should do, or nothing if there's no card.

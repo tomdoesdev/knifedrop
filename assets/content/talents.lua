@@ -30,7 +30,7 @@ tree {
 }
 
 -- The striker takes on one enemy at a time. Their attacks are how you win: break the slow
--- ones, slip the quick ones, and dodge the rest for as long as you've breath to.
+-- ones, slip whatever's about to land, and dodge the rest for as long as you've breath to.
 talent {
   id = "striker", name = "Striker",
   swaps = { punch = "jab", brace = "slip", guard = "sidestep" },

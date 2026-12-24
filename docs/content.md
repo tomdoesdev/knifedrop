@@ -117,6 +117,7 @@ And these are mostly for enemies. An aura can have any of them except `summon`:
 | Deed | To | What it does |
 |---|---|---|
 | `add_card("daze")` | You | Puts a negative card in your discard pile |
+| `add_to_hand("slip")` | You | Puts a new [bonus card](combat-prototype.md#bonus-cards) in your hand, until the fight ends. It has to be one you could have in your deck |
 | `apply_others("inspired")` | Every enemy but this one | Gives them an [aura](#auras), and how many stacks |
 | `retreat()` | This enemy | Slips behind everyone |
 | `summon("skeleton")` | | Someone new joins, if there's room. They wait until the next turn, so you see their plan first. It's only for an enemy's move |
@@ -318,7 +319,6 @@ Only the first two do anything for an enemy.
 |---|---|
 | `effects` | Which ones, and how strong. `true` means 1 |
 | `lasts` | How many of your turns. If it's left out, time doesn't end it |
-| `pauses_while_winded` | A turn you spend catching your breath doesn't count towards `lasts` |
 | `spent_by` | What uses it up: a `"hit"` or a `"lost_turn"` takes one stack, and your next `"attack"` takes all of them |
 | `held` | Ends when the enemy who gave it dies |
 | `ends` | Makes it outlast the fight: until you `"rest"`, or for the rest of the `"run"`. It can't have `lasts` or `held`, or do anything when it goes |
@@ -350,6 +350,7 @@ And these are for you, so they're what most talents use. The ones marked * aren'
 | `on_fight_start` * | Before you draw your first hand | |
 | `on_attack` | You've attacked someone. If it happens twice, so does this | |
 | `on_break` | You've broken someone's attack | How much it would have hurt you |
+| `on_slip` | You've just slipped someone's attack, before it lands | |
 | `on_dodge` | Someone's attack has missed you | |
 | `on_hurt` | An attack got past your block | How much got through |
 | `on_unhurt` * | Everyone's had a turn, and no attack hurt you | |

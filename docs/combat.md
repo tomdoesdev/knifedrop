@@ -63,6 +63,7 @@ Pushing and pulling enemies along the line is where positioning comes in:
 - **Holding back still has a price.** It gets you [breath](#exertion-direction), but a full hand has no room for new cards, so you have to throw something away.
 - **So does playing everything.** You only draw a couple of cards, so a huge turn leaves you with little for the next one.
 - **Negative cards stay too,** and take up room until you clear them. You can't discard them just because your hand is full. But however many you have, you always get to keep a couple of good cards, so you're never locked out of a fight.
+- **[Bonus cards](combat-prototype.md#bonus-cards) don't take up room.** Being handed something in the middle of a fight should never cost you a card you were saving.
 
 **The choice:** use this now, save it for the turn that needs it, or give it up for something new?
 
@@ -117,8 +118,8 @@ Once per turn, without adding exertion, you can do **one** of these:
 | **Block it** | Stops the damage on the turn it lands | Block fades every turn, so it's wasted on a quiet one |
 | **Break it** | Hit them hard enough while they wind up, and the attack is lost | Quick attacks can't be broken |
 | **Delay it** | Pushes it to a later turn | It hits harder when it comes |
-| **Slip it** | It misses you, however hard it hits, and you hit back | Only a quick attack, from someone you've hit this turn. You need [the right cards](talents.md#the-striker) |
-| **Dodge it** | It misses you, and tires you out instead. The harder the hit, the more it takes | Only the [Striker](talents.md#fleet-footwork-direction) can, and not after overexerting |
+| **Slip it** | It misses you, however hard it hits, and you hit back | Only on the turn it lands, and one attack at a time. You need [the right cards](talents.md#the-striker) |
+| **Dodge it** | It misses you, and tires you out instead. The harder the hit, the more it takes | Only the [Striker](talents.md#fleet-footwork-direction) can, for as long as they've breath to, and not after overexerting |
 | **Outrun it** | Kill them before it lands | You've done nothing about the others |
 
 - **You always see how much it takes to break an attack.** Hits on that enemy count towards it from when the attack starts until it lands. After a break, they start their next one, and that enemy takes more to break each time. So you can't stop anyone forever.

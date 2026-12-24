@@ -126,6 +126,7 @@ func TestCarryingOn(t *testing.T) {
 	if s.Run.Number != 1 || s.Run.Fight.Round != 1 || s.Run.Health != before || s.Seed != 7 || s.Choice != marta || len(s.Opening) == 0 {
 		t.Errorf("want the first fight from its start, got fight %d, round %d, %d health, %+v", s.Run.Number, s.Run.Fight.Round, s.Run.Health, s.Choice)
 	}
+	s.Run.Talents = []sim.TalentID{sim.BareHands, "grudge"} // because a Striker can dodge someone on their own forever
 	win(t, s)
 	health := s.Run.Health
 	mustClose(t, s)
@@ -142,9 +143,13 @@ func TestCarryingOn(t *testing.T) {
 
 func die(t *testing.T, s *Session) {
 	t.Helper()
-	for s.Run.Outcome == sim.Ongoing {
+	for range 500 {
 		do(t, s, s.Run.Legal()[0]) // which is ending your turn, unless you have to discard first
+		if s.Run.Outcome != sim.Ongoing {
+			return
+		}
 	}
+	t.Fatal("you never died")
 }
 
 // checkRecording is for a run you've lost. It has to end with how that went.

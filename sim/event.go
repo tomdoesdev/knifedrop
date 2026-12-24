@@ -66,6 +66,7 @@ const (
 	PlacedLost   // Name knocked over Text, Target
 	CardDropped  // Name, because your hand was too full
 	CardEarned   // Name, from finishing a chain
+	CardGiven    // Name goes straight into your hand
 	ChainBroken
 
 	// These are from the row of cards.

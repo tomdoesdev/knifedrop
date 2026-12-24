@@ -1,6 +1,4 @@
-{"note":"You can't slip a slow attack, because it has to be broken. You can't slip someone who isn't about to hit you, either."}
-{"setup":{"seed":1,"hand":["flurry_of_blows","lunge","slip"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"},{"id":"skeleton","at":"r3","step":1}]}}
-{"play":"flurry_of_blows","at":"r1"}
-{"play":"slip","at":"r1","fails":"only slip a quick attack"}
-{"play":"lunge","at":"r3"}
+{"note":"You can't slip an attack until it's about to land, or someone who can't reach you yet."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["slip"],"enemies":[{"id":"ogre","at":"r1"},{"id":"skeleton","at":"r3","step":1}]}}
+{"play":"slip","at":"r1","fails":"aren't about to hit you"}
 {"play":"slip","at":"r3","fails":"aren't about to hit you"}

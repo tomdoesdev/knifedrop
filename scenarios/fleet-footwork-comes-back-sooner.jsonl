@@ -1,5 +1,0 @@
-{"note":"If you overexert and keep your breath, there's no winded turn to wait for, so your footwork is back a turn sooner."}
-{"setup":{"seed":1,"talents":["striker","tireless"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"exertion":9,"hand":["jab"],"enemies":[{"id":"ogre","at":"r1"}]}}
-{"play":"jab","expect":{"round":2,"winded":false}}
-{"expect":{"auras":{"striker":1,"tireless":1,"flat_footed":1}}}
-{"end":true,"expect":{"round":3,"auras":{"striker":1,"tireless":1,"fleet_footed":1}}}

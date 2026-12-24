@@ -1,6 +1,5 @@
-{"note":"Slip someone you've hit this turn, and their attack misses. You hook them for it, which starts your chain for next turn."}
-{"setup":{"seed":1,"hand":["slip","flurry_of_blows"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}
-{"play":"slip","fails":"someone you've hit this turn"}
-{"play":"flurry_of_blows"}
+{"note":"Slip someone who's about to attack, and it misses. You don't need to have hit them first. You hook them for it, which starts your chain for next turn."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["slip"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}
 {"play":"slip","expect":{"loses":0,"enemies":[{"at":"r1","hits":0,"plan":"misses you"}]}}
-{"end":true,"expect":{"health":50,"said":["swings at you, and misses"],"chains":{"one_two":1},"enemies":[{"at":"r1","health":11,"breaks":10}]}}
+{"play":"slip","fails":"slip isn't in your hand"}
+{"end":true,"expect":{"health":50,"said":["swings at you, and misses"],"chains":{"one_two":1},"enemies":[{"at":"r1","health":14,"breaks":10}]}}

@@ -112,10 +112,11 @@ const isSelected = (from, i) => selected?.from === from && selected.i === i
 const movable = p => ({ ...p, item: true, ways: [], targets: p.moves.map(at => ({ at, moves: true })) })
 const current = () => selected && (selected.from === 'placed' ? movable(game.placed[selected.i]) : game[selected.from][selected.i])
 const aimedAt = at => current()?.targets.find(t => t.at === at)
-// There can be two the same on your belt, so those need a number.
+// There can be two the same on your belt, so those need a number. In your hand, only
+// bonus cards do, because a name alone means one of your own.
 const use = (from, card, more) => {
   const it = `${card.id}#${card.num}`
-  return send({ ...(from === 'hand' ? { play: card.id } : from === 'placed' ? { move: it } : { belt: it }), ...more })
+  return send({ ...(from === 'hand' ? { play: card.bonusCard ? it : card.id } : from === 'placed' ? { move: it } : { belt: it }), ...more })
 }
 const given = () => giving.map(i => game.hand[i].id)
 const clearIt = () => send({ clear: current().id, discard: given() })
@@ -340,8 +341,8 @@ const marker = el('i', 'marker') // kept between draws, so it slides
 
 // What Fleet Footwork would do if you ended your turn now, or nothing if you wouldn't dodge.
 function dodging() {
-  const { damage, cost, overexerts } = game.dodges
-  return damage && `You'll dodge ${damage} damage if you end your turn now, for ${cost} exertion.${overexerts ? ' That overexerts you.' : ''}`
+  const { damage, cost } = game.dodges
+  return damage && `You'll dodge ${damage} damage if you end your turn now, for ${cost} exertion.`
 }
 
 // Shows what you've used, what a card would add to it, and where the bar would start
@@ -359,7 +360,7 @@ function drawExertion(card) {
     $('exertion').replaceChildren('Exertion', bar, el('span'), el('span'))
   }
   for (let i = 0; i < game.barSize; i++) {
-    bar.children[i].className = 'pip' + (i < game.exertion ? ' full' : i < game.exertion + cost ? over ? ' cost over' : ' cost' : i < game.exertion + dodge ? game.dodges.overexerts ? ' dodge over' : ' dodge' : '')
+    bar.children[i].className = 'pip' + (i < game.exertion ? ' full' : i < game.exertion + cost ? over ? ' cost over' : ' cost' : i < game.exertion + dodge ? ' dodge' : '')
   }
   marker.hidden = over || game.drop > 0 // where it'd be depends on what you keep
   marker.style.setProperty('--at', next)
@@ -368,7 +369,7 @@ function drawExertion(card) {
   then.className = over ? 'bad' : ''
   then.title = dodge ? dodging() : ''
   then.replaceChildren(...game.drop ? [] : over ? ['happens twice, ends your turn, adds a Strain'] : [el('i', 'marker still'), `next turn: ${next}`],
-    dodge ? el('span', game.dodges.overexerts ? 'bad' : 'good', game.dodges.overexerts ? ', dodging overexerts you' : `, dodging costs ${dodge}`) : '',
+    dodge ? el('span', 'good', `, dodging costs ${dodge}`) : '',
     game.sheds >= 0 && !cost && !game.drop ? el('span', 'good', ` and clears a ${game.hand[game.sheds].name}`) : '')
 }
 
@@ -376,6 +377,7 @@ const cardClass = card => 'card' + (card.item ? ' item' : '') + (card.negative ?
 const face = card => [
   el('span', 'top', el('span', '', card.name), el('span', 'cost', card.negative && !card.playable ? '' : card.item ? 'quick' : String(card.cost))),
   el('span', '', card.text),
+  ...card.bonusCard ? [el('span', 'bonus', 'Bonus card')] : [],
 ]
 
 // What you've played of a chain, what's left, and what it earns you.

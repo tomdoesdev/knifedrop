@@ -112,7 +112,7 @@ func (s *sameFight) checkCards(events []Event) {
 		switch e.Kind {
 		case EnemyPushed:
 			s.pushed++
-		case CardAdded, Overexerted, CardEarned:
+		case CardAdded, CardGiven, Overexerted, CardEarned:
 			s.cards = append(s.cards, e.Card) // which has the highest number so far
 		}
 	}
@@ -253,19 +253,19 @@ func (f *Fight) nextBarAfter(c Command) (bar int, played bool) {
 	return f.NextBarAfter(card, c.Target), played
 }
 
-// What you're told you'd dodge is what you dodge, and it never costs more breath than you had.
+// What you're told you'd dodge is what you dodge, and it never overexerts you.
 func TestIfYouDodge(t *testing.T) {
-	dodged, overexerted := 0, 0
+	dodged, worn := 0, 0
 	for seed := range uint64(300) {
 		choose, f := rand.New(rand.NewPCG(seed, 3)), aStriker(seed)
 		for n := 0; n < 100 && f.Outcome == Ongoing; n++ {
-			some, over := checkIfYouDodge(t, seed, f, pickOne(choose, f.Legal()))
+			some, out := checkIfYouDodge(t, seed, f, pickOne(choose, f.Legal()))
 			dodged += some
-			overexerted += over
+			worn += out
 		}
 	}
-	if dodged < 200 || overexerted < 20 {
-		t.Errorf("only checked %d turns with something to dodge, and %d that overexerted you", dodged, overexerted)
+	if dodged < 200 || worn < 20 {
+		t.Errorf("only checked %d turns with something to dodge, and %d that took all the breath you had", dodged, worn)
 	}
 }
 
@@ -276,25 +276,28 @@ func aStriker(seed uint64) *Fight {
 }
 
 // checkIfYouDodge does something. If that ends your turn, it returns 1 if you dodged
-// anything, and 1 if that overexerted you.
-func checkIfYouDodge(t *testing.T, seed uint64, f *Fight, c Command) (dodged, overexerted int) {
+// anything, and 1 if that took all the breath you had.
+func checkIfYouDodge(t *testing.T, seed uint64, f *Fight, c Command) (dodged, worn int) {
 	t.Helper()
-	want, room := f.IfYouDodge(), BarSize-f.Exertion
+	want, room := f.IfYouDodge(), BarSize-1-f.Exertion
 	events := mustApply(t, f, c)
 	if c.Kind != EndTurn {
 		return 0, 0
 	}
 	got := dodgedIn(events)
-	if got != want || got.Cost > max(0, room) || got.Overexerts != (got.Cost > 0 && got.Cost == room) {
+	if got != want || got.Cost > max(0, room) {
 		t.Fatalf("seed %d, round %d: dodged %+v with room for %d, but was told %+v", seed, f.Round, got, room, want)
 	}
-	if !got.Overexerts {
-		return min(got.Damage, 1), 0
+	if slices.ContainsFunc(events, func(e Event) bool { return e.Kind == Overexerted }) {
+		t.Fatalf("seed %d, round %d: ending your turn overexerted you", seed, f.Round)
 	}
-	if f.Has(You, dodges) {
-		t.Fatalf("seed %d, round %d: still fleet-footed after overexerting", seed, f.Round)
+	if got.Cost == 0 {
+		return 0, 0
 	}
-	return 1, 1
+	if got.Cost == room {
+		return 1, 1
+	}
+	return 1, 0
 }
 
 // What you're told you'd lose by stopping is what you lose.

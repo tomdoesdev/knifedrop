@@ -1,0 +1,4 @@
+{"note":"Slipping someone before you overexert doesn't count. When they miss, you're still flat-footed."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"talents":["striker"],"exertion":8,"hand":["slip","lunge"],"enemies":[{"id":"rat","at":"r1","health":40}]}}
+{"play":"slip","expect":{"auras":{"striker":1,"fleet_footed":1}}}
+{"play":"lunge","expect":{"round":2,"health":50,"winded":true,"auras":{"striker":1,"flat_footed":1},"said":["swings at you, and misses"]}}

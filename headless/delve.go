@@ -37,23 +37,23 @@ func (ref CardRef) parts() (name string, num int, exact bool, err error) {
 	return name, num, true, nil
 }
 
-// onBelt is where an item is on your belt in a fight. Without a number, it's the
-// first one with that name.
-func (ref CardRef) onBelt(f *sim.Fight) (int, error) {
+// in is where it is in your hand or on your belt. Without a number, it's the first with that
+// name that's your own.
+func (ref CardRef) in(where string, pile []sim.Card) (int, error) {
 	name, num, exact, err := ref.parts()
 	if err != nil {
 		return 0, err
 	}
 	if !exact {
-		found, err := find("belt", f.Belt, sim.CardID(name))
+		found, err := find(where, pile, sim.CardID(name))
 		if err != nil {
 			return 0, err
 		}
 		return found[0], nil
 	}
-	i := slices.IndexFunc(f.Belt, func(c sim.Card) bool { return string(c.ID) == name && c.Which() == num })
+	i := slices.IndexFunc(pile, func(c sim.Card) bool { return string(c.ID) == name && c.Which() == num })
 	if i < 0 {
-		return 0, fmt.Errorf("%s isn't in your belt: %v", ref, f.Belt)
+		return 0, fmt.Errorf("%s isn't in your %s: %v", ref, where, pile)
 	}
 	return i, nil
 }

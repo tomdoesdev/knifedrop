@@ -159,7 +159,7 @@
 **You can dodge anything, but not everything.** [Fleet Footwork](#fleet-footwork-direction) costs breath for each hit, so you still want a better answer for most of them:
 
 - **Break the slow ones.** Dodging one takes most of what you have.
-- **Slip the quick ones,** because those can't be broken. It costs the same however hard the hit is, but only works on someone you've hit this turn.
+- **Slip whatever's about to land.** It costs the same however hard the hit is, and it's your answer to the quick ones, which can't be broken. But it only works on the turn the attack lands, and it doesn't stop them for long, as a break does.
 - **When they miss, you hook them.** It lands on their turn, and starts your chain, so your next turn begins halfway through one.
 - **Sidestep keeps it one against one.** Whoever else can reach you is pushed back, and most have to spend a turn getting to you again. In a big group, someone else is already there, and it does nothing about an Archer.
 - **Not enough time to break something? Delay it.** What you've already done still counts, so another turn might be all you need.
@@ -177,12 +177,13 @@
 - **Dodging costs breath instead of health.** The harder the hit, the more [exertion](combat.md#exertion-direction) it takes to get out of the way. **[Example]** 1 exertion for every 3 damage, so an Ogre's 24 costs you 8.
 - **If you haven't enough left, you dodge part of it.** You get out of the way of as much as you can pay for, and the rest hurts you. **[Example]** With room for 4 more exertion, you dodge 12 of the Ogre's 24, and take the other 12.
 - **Small hits still cost something.** The price is rounded up, so a swarm of Rats wears you out.
-- **You lose it the moment you [overexert](combat.md#overexertion-direction),** whether that's from dodging or from your own attacks. If it was from dodging, there's no card to happen twice, but you still get the Strain and lose your next turn. Otherwise, it'd be the cheap way to overexert.
-- **It comes back after a turn or two,** not counting the one you spend catching your breath. That turn is the danger you were risking. Until it's back, you have to break, slip, or move whoever's coming for you.
+- **Dodging never overexerts you.** You stop dodging when you're nearly out of breath, and keep your footwork. You've just been hit, so losing your next turn as well would be two punishments for one attack.
+- **You lose it the moment you [overexert](combat.md#overexertion-direction) yourself,** with one of your own cards. That was your choice, so it's a fair price.
+- **You earn it back by slipping someone.** Losing it puts a new [Slip](combat-prototype.md#slipping-an-attack) in your hand, as a [bonus card](combat-prototype.md#bonus-cards). So you always have what you need, and only have to wait for someone to attack. Until then, you have to break, slip, or move whoever's coming for you.
 - **An attack you slip costs none of this,** and you hit back. So [Slip](combat-prototype.md#slipping-an-attack) is how you save your footwork for the big ones.
 - **The block cards you woke up with are gone,** and nothing replaces them.
 
-**The choice:** do I give this attack everything, and be caught flat-footed, or hold something back to dodge with?
+**The choice:** do I give this attack everything, and be caught flat-footed, or hold something back to dodge with? Then, do I get my footwork back now, or use this turn to hit harder?
 
 **Why:** attacking and defending come out of the same bar, so every big swing eats into your defence. Block asks you to add up the damage and cover it. This asks how tired you can afford to be.
 
@@ -191,6 +192,9 @@
 **Considered and left out**
 
 - **A card you play to start dodging.** You'd want it in every fight, so it was only a question of when you drew it.
+- **Getting it back after a turn or two, whatever you do.** You only had to wait, so there was nothing to decide.
+- **Having to earn it at the start of a fight too.** With no block cards, a first hand without a Slip would leave you wide open.
+- **Dodging that could overexert you.** You got a Strain and lost your next turn for being attacked, so enemies had two turns in a row.
 - **A card that costs more each time you use it.** The price depended on how often you'd played it, and not on what you were dodging.
 
 *[The prototype](combat-prototype.md#fleet-footwork) has the exact rules.*
@@ -206,7 +210,7 @@
 | Second major | | Leads to |
 |---|---|---|
 | **Toe to toe** | You can break quick attacks too | Knockout, Tireless, Who's next? |
-| **Never still** | You can slip slow attacks, but that only delays them | Knockout, Untouchable, Who's next? |
+| **Never still** | You can slip slow attacks early, but that only delays them | Knockout, Untouchable, Who's next? |
 | **Keep going** | What you earn from a chain starts the next one | Untouchable, Tireless, Who's next? |
 | **Pain is fuel** | Being hurt gives you breath back | Knockout, Tireless, Who's next? |
 
@@ -298,16 +302,14 @@
 
 1. **Is it a loss that you can't pick freely?** *Suggestion: play it. If it feels tight, let more paths meet.*
 2. **Is the Striker still in trouble against a group?** With [Fleet Footwork](#fleet-footwork-direction), you dodge everyone, but a crowd should tire you out quickly. *Suggestion: play it. A weakness is good, but it has to be one you can plan around when you set out the row.*
-3. **Does "you can't slip a slow attack" make sense?** In real life, a big slow swing is the easy one to dodge. *Suggestion: keep it, because it gives each kind of attack its own answer.*
-4. **Are three majors and three minors the right numbers?** *Suggestion: play it and see. If a build is finished too early, add minors before majors, because majors take far more work to make.*
-5. **Is a minor always the quick, easy pick?** *Suggestion: watch what you do with your first three memories. If it's always the same, change what they cost.*
-6. **Should every keystone be named after a person?** "Striker" says who you were, and "Heavy hands" only says what you've got. *Suggestion: yes. **[Example]** Striker, Bruiser, and Wrestler.*
-7. **What are the Shaman's three?** *Suggestion: keep Lightning and Totem, find something better than Rain, and work out how each one defends.*
-8. **How often should a monster bring back a memory?** Too often and finishing rounds stops mattering, and too rarely and fights feel like they give you nothing. *Suggestion: about one fight in four, and play it.*
-9. **What if you never find a keepsake?** You could only play the tree you started with. *Suggestion: make sure most runs find one by the middle. If bad luck spoils runs, make it more likely each round you go without.*
-10. **When do you reach your last major?** If it's near the end, you hardly play the build you worked for. *Suggestion: around the middle of a run, if you go straight for it.*
-11. **Is Mystic too strong?** Delaying an attack is already one of the best things you can do. *Suggestion: leave that tree until the first two work.*
-12. **How long should Fleet Footwork be gone?** The prototype gives you one turn without it, after the one you spend catching your breath. *Suggestion: play it. If losing it hardly matters, make it two.*
-13. **Does anyone bother with Slip now?** Fleet Footwork already dodges quick attacks. *Suggestion: play it. If nobody does, replace it.*
-14. **Is Fleet Footwork enough without any block cards?** Headbutt still gives a little, because it's an attack that everyone has. *Suggestion: play it before adding anything.*
-15. **Does choosing freely make each run the same?** *Suggestion: let [gear](character.md#gear-direction) pull people apart first, and see if that's enough.*
+3. **Are three majors and three minors the right numbers?** *Suggestion: play it and see. If a build is finished too early, add minors before majors, because majors take far more work to make.*
+4. **Is a minor always the quick, easy pick?** *Suggestion: watch what you do with your first three memories. If it's always the same, change what they cost.*
+5. **Should every keystone be named after a person?** "Striker" says who you were, and "Heavy hands" only says what you've got. *Suggestion: yes. **[Example]** Striker, Bruiser, and Wrestler.*
+6. **What are the Shaman's three?** *Suggestion: keep Lightning and Totem, find something better than Rain, and work out how each one defends.*
+7. **How often should a monster bring back a memory?** Too often and finishing rounds stops mattering, and too rarely and fights feel like they give you nothing. *Suggestion: about one fight in four, and play it.*
+8. **What if you never find a keepsake?** You could only play the tree you started with. *Suggestion: make sure most runs find one by the middle. If bad luck spoils runs, make it more likely each round you go without.*
+9. **When do you reach your last major?** If it's near the end, you hardly play the build you worked for. *Suggestion: around the middle of a run, if you go straight for it.*
+10. **Is Mystic too strong?** Delaying an attack is already one of the best things you can do. *Suggestion: leave that tree until the first two work.*
+11. **Is it still worth breaking a slow attack?** You can wait and slip it instead, whatever its size. *Suggestion: play it. Breaking still leaves them reeling, and you can only slip one attack with each card.*
+12. **Is Fleet Footwork enough without any block cards?** Headbutt still gives a little, because it's an attack that everyone has. *Suggestion: play it before adding anything.*
+13. **Does choosing freely make each run the same?** *Suggestion: let [gear](character.md#gear-direction) pull people apart first, and see if that's enough.*

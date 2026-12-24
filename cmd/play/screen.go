@@ -148,11 +148,7 @@ func (s screen) dodging() {
 	if d.Damage == 0 {
 		return
 	}
-	overexerts := ""
-	if d.Overexerts {
-		overexerts = ". That OVEREXERTS you"
-	}
-	s.say("If you stop now, you'll dodge %d damage, for %d exertion%s", d.Damage, d.Cost, overexerts)
+	s.say("If you stop now, you'll dodge %d damage, for %d exertion", d.Damage, d.Cost)
 }
 
 // breaks says what it takes to stop an enemy doing what it's doing.
@@ -187,7 +183,7 @@ func (s screen) held() {
 		s.say("  Chain: you've played %s. Play %s to earn %s", strings.Join(c.Done, ", "), strings.Join(c.Left, ", "), c.Earns)
 	}
 	for _, c := range v.Hand {
-		s.card("play", string(c.ID), c)
+		s.card("play", handName(v.Hand, c), c)
 	}
 	if len(v.Belt) > 0 {
 		s.say("Belt:")
@@ -226,6 +222,14 @@ func itemName(belt []player.Card, c player.Card) string {
 	return string(c.ID)
 }
 
+// handName only needs a number for a bonus card, if you have one of your own as well.
+func handName(hand []player.Card, c player.Card) string {
+	if c.BonusCard && slices.ContainsFunc(hand, func(o player.Card) bool { return o.ID == c.ID && !o.BonusCard }) {
+		return fmt.Sprintf("%s#%d", c.ID, c.Num)
+	}
+	return string(c.ID)
+}
+
 // card shows each way to use something, or why there isn't one.
 func (s screen) card(verb, name string, c player.Card) {
 	typed, about := verb+" "+name, fmt.Sprintf("%s. %s", c.Name, c.Text)
@@ -258,6 +262,9 @@ func extras(c player.Card) string {
 	}
 	if c.Continues {
 		text += " (next in your chain)"
+	}
+	if c.BonusCard {
+		text += " (bonus card)"
 	}
 	return text
 }

@@ -127,6 +127,7 @@ aside > section { flex: none; }
 .card:hover:not(:disabled), .card.selected { translate: 0 -5px; }
 .card .top { flex-wrap: wrap; display: flex; justify-content: space-between; gap: 6px; color: var(--bright); }
 .card .cost { color: var(--gold); }
+.card .bonus { color: var(--blue); }
 .card .foot { margin-top: auto; font-size: 11px; display: flex; justify-content: space-between; align-items: end; }
 .card.item { border-color: #35626b; } .card.item .cost { color: var(--blue); }
 .card.negative { border-color: #7a3b2b; } .card.negative .top { color: var(--red); }

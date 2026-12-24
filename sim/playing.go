@@ -174,7 +174,7 @@ func (f *Fight) canGiveUp(cards []int) error {
 		if !within(f.Hand, i) {
 			return ErrNoCard
 		}
-		if slices.Contains(cards[:n], i) || !f.Hand[i].Kind().Spare() {
+		if slices.Contains(cards[:n], i) || !f.Hand[i].Spare() {
 			return ErrBadDiscard
 		}
 	}

@@ -12,7 +12,7 @@ func (f *Fight) Copy(seed uint64) *Fight {
 	c.rng = rand.New(rand.NewPCG(seed, 0))
 	c.events = nil
 	c.Enemies, c.grants, c.Placed = slices.Clone(f.Enemies), slices.Clone(f.grants), slices.Clone(f.Placed)
-	c.played, c.fallen, c.struck, c.once = slices.Clone(f.played), slices.Clone(f.fallen), slices.Clone(f.struck), slices.Clone(f.once)
+	c.played, c.fallen, c.once = slices.Clone(f.played), slices.Clone(f.fallen), slices.Clone(f.once)
 	for _, pile := range []*[]Card{&c.Belt, &c.Hand, &c.Draw, &c.Discard, &c.Graveyard} {
 		*pile = slices.Clone(*pile)
 	}
@@ -64,9 +64,8 @@ func (f *Fight) IfYouStop() (lost int, dies bool) {
 
 // Dodging is what Fleet Footwork does about everyone who's about to hit you.
 type Dodging struct {
-	Damage     int  `json:"damage"` // how much of it you dodge
-	Cost       int  `json:"cost"`   // in exertion
-	Overexerts bool `json:"overexerts"`
+	Damage int `json:"damage"` // how much of it you dodge
+	Cost   int `json:"cost"`   // in exertion
 }
 
 // IfYouDodge is what you'd dodge if you ended your turn now. Whatever you couldn't is in
@@ -84,12 +83,9 @@ func (f *Fight) IfYouDodge() Dodging {
 func dodgedIn(events []Event) Dodging {
 	var all Dodging
 	for _, e := range events {
-		switch e.Kind {
-		case AttackDodged:
+		if e.Kind == AttackDodged {
 			all.Damage += e.Amount
 			all.Cost += e.Blocked
-		case Overexerted: // your turn's over by then, so only dodging can have done it
-			all.Overexerts = true
 		}
 	}
 	return all

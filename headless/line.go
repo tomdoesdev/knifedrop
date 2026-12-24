@@ -20,8 +20,8 @@ type Line struct {
 	Start   *StartSetup  `json:"start,omitempty"`  // a real run, by name
 	Load    *sim.Save    `json:"load,omitempty"`   // a run that was already going
 	Reload  bool         `json:"reload,omitempty"` // save the run, stop, and carry on from the save
-	Play    sim.CardID   `json:"play,omitempty"`
-	At      *sim.Rank    `json:"at,omitempty"` // can be left out if there's only one enemy
+	Play    CardRef      `json:"play,omitempty"`   // with its number, if there's another that isn't quite the same
+	At      *sim.Rank    `json:"at,omitempty"`     // can be left out if there's only one enemy
 	Clear   sim.CardID   `json:"clear,omitempty"`
 	Discard []sim.CardID `json:"discard,omitempty"` // the cards given up to clear one
 	Drop    []sim.CardID `json:"drop,omitempty"`    // the cards to discard when your hand is too full
@@ -127,23 +127,32 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 	case l.Clear != "":
 		return l.clear(f)
 	case l.Drop != nil:
-		found, err := find("hand", f.Hand, l.Drop...)
+		found, err := toGiveUp(f.Hand, nil, l.Drop)
 		return sim.Command{Kind: sim.DropCards, Discard: found}, err
 	case l.Belt != "":
 		return l.useBelt(r)
 	}
-	found, err := find("hand", f.Hand, l.Play)
+	at, err := l.Play.in("hand", f.Hand)
 	if err != nil {
 		return sim.Command{}, err
 	}
-	return l.aim(f, sim.PlayCard, found[0], f.Hand[found[0]])
+	return l.aim(f, sim.PlayCard, at, f.Hand[at])
+}
+
+// nameInHand gives a bonus card its number, because it isn't the same as one of your own. Your
+// own copies are all alike, so any of them will do.
+func nameInHand(card sim.Card) CardRef {
+	if card.Given {
+		return numbered(card.ID, card.Num)
+	}
+	return CardRef(card.ID)
 }
 
 func (l Line) useBelt(r *sim.Run) (sim.Command, error) {
 	if r.Between() {
 		return sim.Command{}, errors.New(`you aren't in a fight. To use your belt on a card in the row, "put" it there`)
 	}
-	at, err := l.Belt.onBelt(r.Fight)
+	at, err := l.Belt.in("belt", r.Fight.Belt)
 	if err != nil {
 		return sim.Command{}, err
 	}
@@ -151,11 +160,32 @@ func (l Line) useBelt(r *sim.Run) (sim.Command, error) {
 }
 
 func (l Line) clear(f *sim.Fight) (sim.Command, error) {
-	found, err := find("hand", f.Hand, append([]sim.CardID{l.Clear}, l.Discard...)...)
+	found, err := find("hand", f.Hand, l.Clear)
 	if err != nil {
 		return sim.Command{}, err
 	}
-	return sim.Command{Kind: sim.ClearCard, Index: found[0], Discard: found[1:]}, nil
+	discard, err := toGiveUp(f.Hand, found, l.Discard)
+	return sim.Command{Kind: sim.ClearCard, Index: found[0], Discard: discard}, err
+}
+
+// toGiveUp finds cards to discard, leaving out some you're already using. If there are two
+// copies and only one can be discarded, it's that one.
+func toGiveUp(hand []sim.Card, used []int, cards []sim.CardID) ([]int, error) {
+	used = slices.Clone(used)
+	for i, card := range hand {
+		if !card.Spare() {
+			used = append(used, i)
+		}
+	}
+	var found []int
+	for _, id := range cards {
+		at := another(hand, id, used)
+		if at < 0 { // the rules say why, if you're holding one
+			return find("hand", hand, cards...)
+		}
+		found, used = append(found, at), append(used, at)
+	}
+	return found, nil
 }
 
 // shift finds what you're moving in the line.
@@ -202,14 +232,20 @@ func find(where string, pile []sim.Card, cards ...sim.CardID) ([]int, error) {
 	return found, nil
 }
 
-// another is where the first copy of a card is that isn't already used, or -1.
+// another is where the first copy of a card is that isn't already used, or -1. It's only a bonus
+// card if you've none of your own, wherever they are in your hand.
 func another(pile []sim.Card, id sim.CardID, used []int) int {
+	bonus := -1
 	for i, held := range pile {
-		if held.ID == id && !slices.Contains(used, i) {
+		switch {
+		case held.ID != id || slices.Contains(used, i):
+		case !held.Given:
 			return i
+		case bonus < 0:
+			bonus = i
 		}
 	}
-	return -1
+	return bonus
 }
 
 // Record turns a command into a line. Call it before applying the command,
@@ -268,7 +304,7 @@ func recordUse(f *sim.Fight, c sim.Command) Line {
 		l.Belt = numbered(card.ID, card.Which())
 	} else {
 		card = f.Hand[c.Index]
-		l.Play = card.ID
+		l.Play = nameInHand(card)
 	}
 	if f.Kind(card).Targeted && c.Way != sim.Absorb {
 		l.At = &c.Target

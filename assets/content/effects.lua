@@ -45,7 +45,7 @@ effect {
 effect { id = "knockout", name = "Knockout", text = "breaking an attack hurts them as much as it would have hurt you", on_break = { damage(size) } }
 
 -- You start with this one, and overexerting swaps it for being flat-footed. auras.lua has both.
-effect { id = "fleet_footwork", name = "Fleet Footwork", text = "you start each fight fleet-footed, so you dodge every attack. That costs exertion, and overexerting stops it for a while", on_fight_start = { gain("fleet_footed") } }
+effect { id = "fleet_footwork", name = "Fleet Footwork", text = "you start each fight fleet-footed, so you dodge attacks for as long as you've breath to. Overexerting stops that until you slip someone's attack", on_fight_start = { gain("fleet_footed") } }
 effect { id = "dodges", name = "Dodges", text = "you dodge every attack, for 1 exertion for every {n} damage, rounded up", marker = true }
 
 -- The rules look for "misses", which is what slipping an attack does to someone.
@@ -84,7 +84,7 @@ effect { id = "bad_habits",  name = "Bad habits",  text = "you can play the card
 effect { id = "all_in",      name = "All in",      text = "when you overexert on an attack, the second time is at everyone in the line", marker = true }
 effect { id = "tireless",    name = "Tireless",    text = "you don't lose a turn after overexerting", marker = true }
 effect { id = "toe_to_toe",  name = "Toe to toe",  text = "you can break quick attacks too, by doing as much damage as they'd do to you", marker = true }
-effect { id = "never_still", name = "Never still", text = "you can slip slow attacks too, but that only delays them", marker = true }
+effect { id = "never_still", name = "Never still", text = "you can slip a slow attack before it's about to land, which delays it", marker = true }
 effect { id = "grudge",      name = "Grudge",      text = "if an attack lands before you break it, the damage you'd done still counts towards breaking the next one", marker = true }
 
 effect { id = "shifting",     name = "Shifting",         text = "you can use your quick action to move something you've put in the line", marker = true }

@@ -61,18 +61,19 @@ aura { id = "poised",  name = "Poised",  max_stacks = 20, spent_by = "attack", e
 aura { id = "charged", name = "Charged", max_stacks = 30, effects = { charge = 1 } }
 
 -- And these are for someone whose attack you've slipped, and for you when nobody's hurt you.
--- Anything with "misses" can only go on someone you've hit, whose attack is about to land.
+-- Anything with "misses" can only go on someone whose attack is about to land.
 aura { id = "off_target", name = "Off target", lasts = 1, effects = { misses = true, hooked = 4 } }
 aura { id = "untouched",  name = "Untouched",  spent_by = "attack", effects = { twice = true } }
 
--- These two take turns. You have one or the other for the whole fight.
+-- You have one or the other of these for the whole fight. Overexerting costs you the first,
+-- and gives you the card that gets it back.
 aura {
   id = "fleet_footed", name = "Fleet-footed", effects = { dodges = 3 },
-  text = "until you overexert", on_overexert = { use_up(), gain("flat_footed") },
+  text = "until you overexert", on_overexert = { use_up(), gain("flat_footed"), add_to_hand("slip") },
 }
 aura {
-  id = "flat_footed", name = "Flat-footed", lasts = 2, pauses_while_winded = true,
-  text = "no Fleet Footwork until this ends", on_time_up = { gain("fleet_footed") },
+  id = "flat_footed", name = "Flat-footed",
+  text = "no Fleet Footwork until you slip someone's attack", on_slip = { use_up(), gain("fleet_footed") },
 }
 
 -- What a totem you left standing does in the row.

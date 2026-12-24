@@ -94,7 +94,7 @@ func read(text string) (headless.Line, error) {
 	case "go":
 		return readGo(rest)
 	case "play":
-		return readUse(headless.Line{Play: sim.CardID(rest[0])}, rest[1:])
+		return readUse(headless.Line{Play: headless.CardRef(rest[0])}, rest[1:])
 	case "belt":
 		return readUse(headless.Line{Belt: headless.CardRef(rest[0])}, rest[1:])
 	}

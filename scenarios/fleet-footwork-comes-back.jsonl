@@ -1,6 +1,6 @@
-{"note":"Overexerting on a card loses your footwork too. The turn you spend catching your breath doesn't count, and neither does the rest of this one. So you have one more turn without it, and then it's back."}
-{"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"exertion":9,"hand":["jab"],"enemies":[{"id":"skeleton","at":"r1","step":1},{"id":"skeleton","at":"r4","step":1}]}}
-{"play":"jab","at":"r1","expect":{"round":2,"winded":true,"auras":{"striker":1,"flat_footed":1}}}
-{"expect":{"dodges":{"damage":0,"cost":0,"overexerts":false}}}
-{"end":true,"expect":{"round":3,"winded":false,"auras":{"striker":1,"flat_footed":1}}}
-{"end":true,"expect":{"round":4,"auras":{"striker":1,"fleet_footed":1}}}
+{"note":"Overexerting costs you your footwork, and puts a new Slip in your hand. Slip someone with it, and you're fleet-footed again straight away, so you dodge everyone else this turn."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"talents":["striker"],"exertion":9,"hand":["lunge"],"enemies":[{"id":"rat","at":"r1","health":18},{"id":"rat","at":"r2","health":18}]}}
+{"play":"lunge","at":"r1","expect":{"round":2,"winded":true,"auras":{"striker":1,"flat_footed":1},"hand":["slip"],"said":["You overexert yourself","flat-footed","bonus card: Slip"]}}
+{"end":true,"expect":{"round":3,"winded":false,"auras":{"striker":1,"flat_footed":1},"loses":6}}
+{"play":"slip","at":"r1","expect":{"auras":{"striker":1,"fleet_footed":1},"loses":0,"dodges":{"damage":3,"cost":1}}}
+{"end":true,"expect":{"round":4,"health":38,"auras":{"striker":1,"fleet_footed":1}}}

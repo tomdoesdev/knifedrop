@@ -19,6 +19,8 @@ func (e Event) String() string {
 		return fmt.Sprintf("You discard the %s.", e.Name)
 	case CardEarned:
 		return fmt.Sprintf("You finish the chain, and earn %s.", e.Name)
+	case CardGiven:
+		return fmt.Sprintf("You get a bonus card: %s.", e.Name)
 	case ChainBroken:
 		return "That breaks your chain."
 	case Overexerted:
@@ -351,7 +353,7 @@ func (a Aura) named(stacks int) string {
 
 // slipped is for a card that makes someone's attack miss you.
 func (a Aura) slipped() string {
-	text := "someone you've hit this turn misses you with a quick attack"
+	text := "someone about to attack misses you"
 	for _, p := range a.parts {
 		if p.ID != misses {
 			text += ", " + p.text()

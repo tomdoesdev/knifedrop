@@ -103,9 +103,9 @@ The client sends a **command**. The simulation checks it, applies it, and return
 
 1. Block goes to 0. Then, from the second round on, [strikes land and totems act](#cards-you-put-in-the-line).
 2. If you overexerted last turn without killing anyone, this is a **winded turn**. The bar becomes 5, plus whatever you went over 10 by. You draw nothing.
-3. Otherwise, the bar goes down by your adventurer's recovery, plus 1 for each of your own cards that you left unplayed last turn. Those are the ones from [your talents](#remembering) and your bare hands, and not anything that gets in your way or only came for this fight. It never goes below 0. Skip this in the first round.
+3. Otherwise, the bar goes down by your adventurer's recovery, plus 1 for each of your own cards that you left unplayed last turn. Those are the ones from [your talents](#remembering) and your bare hands, and not [bonus cards](#bonus-cards) or anything that gets in your way. It never goes below 0. Skip this in the first round.
 4. Draw 5 cards in the first round, and 2 in every round after that. If the draw pile runs out, shuffle the discard pile into it.
-5. **If you're now holding more than 5, choose which to discard,** until you have 5. You can't do anything else first. They have to be cards you could play, so negative cards and bad ones from the ground stay. You never have to discard your last two of those, even if that leaves you with more than 5.
+5. **If you're now holding more than 5, choose which to discard,** until you have 5. [Bonus cards](#bonus-cards) don't count. You can't do anything else first. They have to be cards you could play, so negative cards and bad ones from the ground stay. You never have to discard your last two of those, even if that leaves you with more than 5.
 
 **Your turn**
 
@@ -232,7 +232,7 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 | **Combination** | Finishing a chain draws a card, as well as what you earn |
 | **Patience** | Each of your own cards you leave unplayed makes your next attack do 2 more damage. It adds up until you attack |
 | **Toe to toe** | You can break a quick attack, by doing as much damage as it would do to you |
-| **Never still** | You can [slip](#slipping-an-attack) a slow attack, but that only delays it |
+| **Never still** | You can [slip](#slipping-an-attack) a slow attack before it's about to land, but that only delays it |
 | **Keep going** | What you earn from a chain counts as its first card. So after an Uppercut, a Flurry of Blows earns you another |
 | **Bad habits** | You can play cards such as Strain and Daze as attacks, for 1 exertion and 7 damage. They go to your discard pile, so they stay in your deck |
 | **All in** | When you overexert on an attack, the second time happens to everyone in the line |
@@ -276,6 +276,15 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 | **Circle** | When one thing you've put in the line acts, the others act too, even a Lightning that isn't due yet |
 | **Thunderhead** | Lightning lands straight away |
 
+### Bonus cards
+
+Some cards are handed to you in the middle of a fight, on top of the ones you brought. They're marked as **bonus cards**. For now, that's the Slip you get for losing [Fleet Footwork](#fleet-footwork), and what you earn from [a chain](#chains).
+
+- **They don't count towards the 5 you can hold,** so being given one never makes you discard something.
+- **They don't count as cards you left unplayed.** So holding one gets you no breath, and doesn't help to clear a Strain.
+- **You can't discard them,** whether that's because your hand is too full or to clear something.
+- **They're gone when the fight ends,** if not before.
+
 ### Chains
 
 [Chains](combat.md#chains-direction) explains why. There's one so far:
@@ -288,7 +297,7 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 - **Finishing it starts it again,** so a second Jab and Flurry of Blows earn you a second Uppercut.
 - **When someone [misses you](#slipping-an-attack), your hook counts as a Jab.** So your next turn starts with the chain already going. It's the only thing that starts one outside your turn.
 - **What you earn is an attack like any other,** so whatever helps your attacks helps it. It's never in your deck.
-- **It's gone when your turn ends, or if you clear a Fumble.** It doesn't count as a card of yours that you left unplayed, and you can't discard it to clear anything.
+- **It's a [bonus card](#bonus-cards),** and it's gone when your turn ends, or if you clear a Fumble.
 - **Overexerting ends your turn,** so finishing a chain that way earns you nothing.
 
 **Clearing a Fumble** takes one attack from your hand, of your choice, and no exertion. If you've [turned it into an attack](#remembering) with Bad habits and throw it at someone instead, that doesn't break your chain.
@@ -297,24 +306,28 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 
 [Talents](talents.md#fleet-footwork-direction) explains why. A Striker starts every fight **fleet-footed**, which dodges every attack that would hit them:
 
-- **It costs 1 exertion for every 3 damage, rounded up,** separately for each attack. So a Rat's 3 costs 1, a Skeleton's 8 costs 3, and an Ogre's 24 costs 8. A hit of more than 30 is too big to dodge completely, however fresh you are.
+- **It costs 1 exertion for every 3 damage, rounded up,** separately for each attack. So a Rat's 3 costs 1, a Skeleton's 8 costs 3, and an Ogre's 24 costs 8. A hit of more than 27 is too big to dodge completely, however fresh you are.
 - **Block comes off first,** and you only dodge what's left.
-- **Dodging can fill the bar, but never go past it.** If that isn't enough for the whole hit, you dodge 3 damage for each exertion you had room for, and the rest hits you.
-- **Filling the bar by dodging [overexerts you](#exertion).** You get the Strain, and your next turn is a winded one, but nothing happens twice. Anyone who hasn't attacked yet hits you as usual. With Cover up, you get the block in time for the rest of the same hit.
+- **Dodging never [overexerts you](#exertion).** It stops when the bar is 1 short of full. If that isn't enough for the whole hit, you dodge 3 damage for each exertion you had room for, and the rest hits you. You're still fleet-footed.
 - **If you dodge all of an attack, it never hit you.** Nothing that comes with being hurt happens, it doesn't use up Off balance, and Untouchable still counts the turn. But it didn't miss either, so there's no hook, and nothing for Openings.
 - **It happens as they attack,** after you've stopped playing cards. You catch your breath afterwards, as your next turn starts.
-- **You're shown what you'd dodge if you ended your turn now,** what it would cost, and if it would overexert you.
+- **You're shown what you'd dodge if you ended your turn now,** and what it would cost.
 
-**Overexerting in any way leaves you flat-footed instead,** and you dodge nothing. That lasts for the rest of this turn and one more, not counting a winded one. Then you're fleet-footed again. **[Example]** Overexert in round 3, and you're winded in round 4, on your own in round 5, and dodging again from round 6. If you kept your breath, it's back in round 5.
+**Overexerting leaves you flat-footed instead,** and you dodge nothing. Only something you play can do that. A new [Slip](#slipping-an-attack) goes straight into your hand, as a [bonus card](#bonus-cards).
+
+- **Slip anyone, and you're fleet-footed again straight away.** So you also dodge everyone else who attacks this turn.
+- **It has to be after you overexerted.** If you'd already slipped someone, their miss doesn't count.
+- **With [Never still](#remembering), slipping a slow attack early counts,** even though it only delays it. Otherwise, you have to wait for the turn it lands.
+- **The new Slip stays in your hand until you play it.** Then it goes to your discard pile like any other, so you can draw it again this fight. It's still a bonus card when you do.
 
 **Damage that isn't an attack can't be dodged,** such as bleeding.
 
 ### Slipping an attack
 
-**Slip makes someone miss you, however hard they hit.** You aim it at an enemy, and it only works if:
+**Slip makes someone miss you, however hard they hit.** You aim it at an enemy whose attack lands as this turn ends. It doesn't matter if it's a quick attack or a slow one, or if you've hit them.
 
-- **You've hit them yourself this turn.** A strike, a totem, or burning doesn't count.
-- **They're about to hit you as this turn ends,** with a quick attack. A slow one can't be slipped, even on its last turn, unless you have [Never still](#remembering). That delays it instead, the same as Feint.
+- **You can't slip an attack that's still winding up,** unless you have [Never still](#remembering). Then you can slip a slow one early, but that only delays it, the same as Feint.
+- **You can't slip someone who has to step up first,** because their attack won't land this turn.
 
 **You don't have to dodge an attack that misses,** so it takes nothing from [Fleet Footwork](#fleet-footwork).
 
@@ -584,7 +597,7 @@ Test the rules that are easy to get subtly wrong. Don't test every card. Write t
 10. Did the Keeper scare you, or did he only end the run?
 11. How far into a run did your build start to work? Did you ever save up your memories? Did you find a keepsake in time for it to matter?
 12. Did your bare hands' cards get in the way later on? Would you have thrown some out?
-13. As the Striker, could you always tell what to do about each attack? Were groups hard in a way you could plan for, or only unfair? Did you hold back so you could dodge, and did you ever give up your footwork on purpose?
+13. As the Striker, could you always tell what to do about each attack? Were groups hard in a way you could plan for, or only unfair? Did you hold back so you could dodge, and did you ever give up your footwork on purpose? How hard was it to get back?
 
 [First prototype](prototype.md#what-to-look-for) has more questions, about the row and how it joins to fights.
 

@@ -292,18 +292,11 @@ func (f *Fight) aurasPass() {
 			return
 		}
 	}
-	f.timePasses()
+	for i := range f.grants {
+		f.grants[i].countDown()
+	}
 	f.endAuras(ranOut, true, func(g grant) bool { return g.left == expired })
 	f.settle()
-}
-
-// timePasses takes a turn off everything that time ends.
-func (f *Fight) timePasses() {
-	for i := range f.grants {
-		if g := &f.grants[i]; !f.Winded || !g.aura.Kind().pauses {
-			g.countDown()
-		}
-	}
 }
 
 // aurasAct does whatever someone's auras do each turn, and says whether that
