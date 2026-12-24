@@ -1,3 +1,0 @@
-{"note":"A Treasure Map conducts, so monsters on each side of it fight together."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["rats","map","skeletons"]}}}
-{"expect":{"run":{"delve":{"ahead":{"fights":["2 Rats, Skeleton"],"links":["","fight","fight","","","",""]}}}}}

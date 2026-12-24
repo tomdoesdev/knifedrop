@@ -1,3 +1,0 @@
-{"note":"The gold is part of the treasure, so a Treasure Map beside it doubles that too, and fire halves it."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["chest","map","","chest","scorched"],"grounds":["alcove","","","alcove"]}}}
-{"expect":{"run":{"delve":{"ahead":{"gold":62}}}}}

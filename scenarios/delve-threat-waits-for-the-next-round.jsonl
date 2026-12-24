@@ -1,5 +1,6 @@
-{"note":"If threat goes up while you walk, the row you planned stays as it was. The monsters after it are the ones you saw."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"threat":19,"delve":{"id":"crown","row":["door","","skeletons"]}}}
-{"walk":true,"expect":{"run":{"delve":{"threat_level":1}}}}
-{"pick":"none"}
-{"walk":true,"expect":{"enemies":[{"at":"r1","id":"skeleton","auras":{}}]}}
+{"note": "If threat goes up while you walk, the board you planned stays as it was. The monsters after it are the ones you saw."}
+{"run": {"seed": 1, "threat": 39, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats", "heavy_silence", "", "skeletons"], "belt": ["bomb"]}}}
+{"walk": true}
+{"belt": "bomb", "at": "r1"}
+{"walk": true, "expect": {"run": {"delve": {"threat_level": 2}}}}
+{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "skeleton", "auras": {}}]}}

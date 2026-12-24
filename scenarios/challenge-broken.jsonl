@@ -1,0 +1,7 @@
+{"note": "Overexert in Thin air, and crossing it gives you a Strain, on top of the ones you gave yourself."}
+{"run": {"seed": 1, "deck": ["wild_swing", "wild_swing", "wild_swing"], "delve": {"id": "crown", "row": ["skeletons:1x2", "thin_air"]}}}
+{"walk": true, "expect": {"run": {"delve": {"facing": {"thin_air": true}}}}}
+{"play": "wild_swing", "at": "r1"}
+{"play": "wild_swing", "at": "r1", "expect": {"run": {"delve": {"facing": {"thin_air": false}}}}}
+{"play": "wild_swing", "at": "r2", "expect": {"run": {"strains": 2, "between": true}}}
+{"walk": true, "expect": {"said": ["Challenge broken"], "run": {"strains": 3}}}

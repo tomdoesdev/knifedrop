@@ -1,6 +1,0 @@
-{"note":"Creeping Rust leaves you Hexed until you rest, and ruins the treasure beside it."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["trinket","rust","skeletons"]}}}
-{"expect":{"run":{"delve":{"ahead":{"gold":0}}}}}
-{"walk":true}
-{"walk":true}
-{"walk":true,"expect":{"auras":{"hexed":1}}}

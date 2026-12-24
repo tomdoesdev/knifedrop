@@ -22,7 +22,7 @@ var (
 	ErrNotTired   = errors.New("you don't need to rest")
 )
 
-// Run is one trip through a dungeon: a row of cards to set out and walk, over and
+// Run is one trip through a dungeon: a board of cards to set out and walk, over and
 // over, and the fights you meet on the way.
 type Run struct {
 	*Person // you, shared with the fight
@@ -126,7 +126,7 @@ func (r *Run) Check(c Command) error {
 	return nil
 }
 
-// canDelve is for anything to do with the row or the map. You can't set off until you know
+// canDelve is for anything to do with the board or the map. You can't set off until you know
 // who you are.
 func (r *Run) canDelve(c Command) error {
 	if err := r.Delve.check(c); err != nil {
@@ -189,7 +189,7 @@ func (r *Run) fightSeed() uint64 {
 	return rand.New(rand.NewPCG(r.seed, uint64(r.Number))).Uint64()
 }
 
-// delve does something in the row, and then whatever comes of it. That's always the
+// delve does something in the board, and then whatever comes of it. That's always the
 // last thing to happen there: you've met someone, or it's over.
 func (r *Run) delve(do func(*delver)) {
 	v := newDelver(r.Person, r.Delve, r.seed)
@@ -203,7 +203,7 @@ func (r *Run) delve(do func(*delver)) {
 	}
 }
 
-// meet starts a fight. The row has decided who's in it, and which auras everyone
+// meet starts a fight. The board has decided who's in it, and which auras everyone
 // starts with.
 func (r *Run) meet(c Clash) {
 	r.before = r.snapshot()
@@ -215,7 +215,6 @@ func (r *Run) meet(c Clash) {
 	f, events := startFight(r.fightSeed(), r.Person, r.Delve.ready(r.Person), c.Enemies, c.OpeningAuras)
 	r.Fight = f
 	r.events = append(r.events, events...)
-	r.Delve.Pending = nil
 }
 
 // catchUp sees whether what happened in the fight changes anything for the run.
@@ -242,8 +241,8 @@ func (r *Run) catchUp() {
 	case r.Delve == nil:
 		r.finish(Won)
 	default:
-		standing := r.Fight.Rooted()
-		if r.delve(func(v *delver) { v.beat(standing) }); r.Outcome != Ongoing {
+		standing, fought := r.Fight.Rooted(), r.Fight.Fought()
+		if r.delve(func(v *delver) { v.beat(standing, fought) }); r.Outcome != Ongoing {
 			return
 		}
 		r.delve(func(v *delver) {

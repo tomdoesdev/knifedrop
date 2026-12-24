@@ -1,7 +1,0 @@
-{"note":"A face-down card still takes a place, even though it disappears when you reach it."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"trial","row":["rats","prize","ogre"],"belt":["bomb"]}}}
-{"give_up":"prize"}
-{"walk":true}
-{"belt":"bomb","at":"r1"}
-{"walk":true}
-{"walk":true,"expect":{"exertion":3}}

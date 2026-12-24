@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// inARow sets out a row that you can walk straight away.
+// inARow sets out a board that you can walk straight away.
 func inARow(row ...*DelveCard) *Run {
 	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 30, Deck: StartingDeck()}, Delve: DelveStart{ID: Delves()[0].ID, Exact: true, Row: row}})
 	return r
@@ -16,10 +16,10 @@ func placed(id DelveCardID) *DelveCard { return &DelveCard{ID: id, Level: 1, Siz
 
 // A card can do as many things as it likes, and says all of them.
 func TestARowCardCanDoSeveralThings(t *testing.T) {
-	withContent(t, `aura { id = "shaky", name = "Shaky", text = "?", on_turn = { mend(1) }, max_stacks = 5 }
-		delve_card { id = "pit", name = "Pit", kind = "obstacle", on_reach = { hurt { 2, 3, 4 }, strain { 0, 1, 1 }, gain("shaky", 2) }, on_past = { heal(1) },
-			beside = { monster = { apply("shaky", 3), disturb() } } }`)
-	want := "Lose 2 health. You start your next fight this round shaky (2). Heal 1. Monsters beside it start shaky (3). Monsters beside it are a level higher"
+	withContent(t, `aura { id = "shaky", name = "Shaky", text = "?", on_turn = { mend(1) }, max_stacks = 5, ends = "level" }
+		delve_card { id = "pit", name = "Pit", kind = "event", on_reach = { hurt { 2, 3, 4 }, strain { 0, 1, 1 }, gain("shaky", 2) }, on_past = { heal(1) },
+			beside = { monster = { apply("shaky", 3) } } }`)
+	want := "Lose 2 health. You're shaky (2): ?, until you go down a level. Heal 1. Monsters beside it start shaky (3)"
 	if got := placed("pit").Text(); got != want {
 		t.Errorf("it says %q, want %q", got, want)
 	}
@@ -28,94 +28,29 @@ func TestARowCardCanDoSeveralThings(t *testing.T) {
 	if ahead.Health != -1 || ahead.Strain != 0 || len(ahead.Clashes) != 1 {
 		t.Fatalf("got %+v, want 1 less health and a fight", ahead)
 	}
-	c := ahead.Clashes[0]
-	yours := []AuraStack{{"shaky", 1}, {"shaky", 1}}
-	if !slices.Equal(c.Yours, yours) || c.Auras[0][0] != (AuraStack{"shaky", 3}) || !strings.Contains(strings.Join(c.Why, " "), "a level higher") {
-		t.Errorf("got %+v, want everyone to be shaky, and the rats a level higher", c)
+	if c := ahead.Clashes[0]; c.Auras[0][0] != (AuraStack{"shaky", 3}) || !strings.Contains(strings.Join(c.Why, " "), "because of the Pit") {
+		t.Errorf("got %+v, want the rats to be shaky", c)
 	}
 	mustDo(t, r, Command{Kind: WalkOn})
 	mustDo(t, r, Command{Kind: WalkOn})
 	if n := r.Fight.Stacks(You, "shaky"); n != 2 {
 		t.Errorf("you're shaky %d times, want 2", n)
 	}
+	r.winFight()
+	if r.delve((*delver).descend); len(r.Lasting) != 0 {
+		t.Errorf("going down a level should end it: %+v", r.Lasting)
+	}
 }
 
 // A list can be about a kind, a tag, or one card, and counts everything that matches.
 func TestForEachNeighbour(t *testing.T) {
-	withContent(t, `delve_card { id = "nest", name = "Nest", kind = "event", for_each_beside = { nest = { heal(1) }, fire = { heal(2) }, obstacle = { heal(4) } } }`)
-	if got, want := placed("nest").Text(), "2 more for each fire beside it. 1 more for each other Nest beside it. 4 more for each obstacle beside it"; got != want {
+	withContent(t, `delve_card { id = "heap", name = "Heap", kind = "treasure", gold = { 10, 20, 30 }, for_each_beside = { heap = { gold(1) }, event = { gold(4) } } }`)
+	if got, want := placed("heap").Text(), "10 gold. +4 gold for each event beside it. +1 gold for each other Heap beside it"; got != want {
 		t.Errorf("it says %q, want %q", got, want)
 	}
-	if got := healedBy(t, inARow(placed("nest"), placed("nest"), placed("firetrap"))); got != 1+7 {
-		t.Errorf("healed %d, want 1 from the first, and 7 from the one beside a fire", got)
-	}
-}
-
-// A Camping Kit counts every fire that's still lit, even from the far side of a map.
-func TestAKitCountsFires(t *testing.T) {
-	for name, test := range map[string]struct {
-		row  []*DelveCard
-		want int
-	}{
-		"none":        {[]*DelveCard{placed("kit")}, 4},
-		"two":         {[]*DelveCard{placed("scorched"), placed("kit"), placed("firetrap")}, 16},
-		"past a map":  {[]*DelveCard{placed("scorched"), placed("kit"), placed("map"), placed("firetrap")}, 16},
-		"one put out": {[]*DelveCard{placed("flood"), placed("scorched"), placed("kit"), placed("firetrap")}, 10},
-	} {
-		if got := healedBy(t, inARow(test.row...)); got != test.want {
-			t.Errorf("%s: healed %d, want %d", name, got, test.want)
-		}
-	}
-}
-
-// healedBy is how much you heal by walking the row.
-func healedBy(t *testing.T, r *Run) int {
-	t.Helper()
-	r.Health = 15
-	healed := 0
-	for r.Delve.Round == 1 && r.Delve.Phase != Routing {
-		healed += amountOf(Healed, mustDo(t, r, r.goOn()))
-	}
-	return healed
-}
-
-// goOn is the next step along the row, without taking any cards you're offered.
-func (r *Run) goOn() Command {
-	if r.Delve.Phase == Choosing {
-		return Command{Kind: PickCard}
-	}
-	return Command{Kind: WalkOn}
-}
-
-func amountOf(kind EventKind, events []Event) int {
-	n := 0
-	for _, e := range events {
-		if e.Kind == kind {
-			n += e.Amount
-		}
-	}
-	return n
-}
-
-// Being quiet, or being put out, matters just as much once you're past something.
-func TestPassingQuietly(t *testing.T) {
-	withContent(t, `delve_card { id = "alarm", name = "Alarm", kind = "obstacle", tags = { "lock" }, on_past = { threat(5) } }
-		delve_card { id = "embers", name = "Embers", kind = "obstacle", tags = { "fire" }, on_past = { hurt(5) } }`)
-	for name, test := range map[string]struct {
-		row            []*DelveCard
-		tools          []*DelveCard // on the first of them
-		health, threat int
-	}{
-		"loud":    {[]*DelveCard{placed("alarm")}, nil, 0, 5},
-		"quiet":   {[]*DelveCard{placed("alarm")}, []*DelveCard{placed("picks")}, 0, 0},
-		"lit":     {[]*DelveCard{placed("embers")}, nil, -5, 0},
-		"put out": {[]*DelveCard{placed("embers"), placed("flood")}, nil, 0, 0},
-	} {
-		r := inARow(test.row...)
-		r.Delve.Row[0].Tools = test.tools
-		if a := r.Ahead(); a.Health != test.health || a.Threat != test.threat {
-			t.Errorf("%s: %d health and %d threat, want %d and %d", name, a.Health, a.Threat, test.health, test.threat)
-		}
+	r := inARow(placed("heap"), placed("heap"), placed("prayer"))
+	if first, second := r.Delve.worth(0).Gold, r.Delve.worth(1).Gold; first != 11 || second != 15 {
+		t.Errorf("worth %d and %d, want 11 and 15", first, second)
 	}
 }
 
@@ -131,5 +66,21 @@ func TestAStrongerLure(t *testing.T) {
 	}
 	if got := (&DelveCard{ID: "bait", Level: 2}).Text(); got != "Makes a card 2 levels higher" {
 		t.Errorf("it says %q", got)
+	}
+}
+
+// A tool decides for itself how many of it fit, as long as there's room.
+func TestHowManyFit(t *testing.T) {
+	withContent(t, `delve_card { id = "pin", name = "Pin", kind = "tool", on = { "monster" }, on_past = { heal(1) }, fits = function(already) return already < 2 end }`)
+	rats := &DelveCard{ID: "rats", Level: TopLevel}
+	for already, want := range []bool{true, true, false} {
+		if got := CanStack(placed("pin"), rats); got != want {
+			t.Errorf("with %d on it, another fits: %v, want %v", already, got, want)
+		}
+		rats.Tools = append(rats.Tools, placed("pin"))
+	}
+	rats.Tools = []*DelveCard{placed("rope")}
+	if CanStack(placed("rope"), rats) || !slices.Contains(rats.Kind().Tags, "undead") && CanStack(placed("holy"), rats) {
+		t.Error("a second Rope fits, or a Holy Symbol on rats")
 	}
 }

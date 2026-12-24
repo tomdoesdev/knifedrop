@@ -10,7 +10,7 @@ adventurer {
 
 adventurer {
   id = "pip", name = "Pip", tree = "shaman", recovery = 2,
-  belt = { "potion", "rope", "flash_powder", "knife", "picks" },
+  belt = { "potion", "rope", "flash_powder", "knife", "oil" },
   passive = "Five belt slots instead of three",
   ability = { name = "Light fingers", on_use = { free_belt() } },
 }

@@ -128,9 +128,9 @@ func checkEndings(d *definition, a Aura) (text []string) {
 
 // checkOutlasts is for an aura that's still there after the fight.
 func checkOutlasts(d *definition, a Aura) string {
-	text, ok := map[string]string{atRest: "until you rest", atRunEnd: "for the rest of the run"}[a.ends]
+	text, ok := map[string]string{atRest: "until you rest", atLevelEnd: "until you go down a level", atRunEnd: "for the rest of the run"}[a.ends]
 	if !ok {
-		d.fail("ends should be %q or %q", atRest, atRunEnd)
+		d.fail("ends should be %q, %q, or %q", atRest, atLevelEnd, atRunEnd)
 	}
 	if a.Lasts > 0 || a.held {
 		d.fail("ends means it outlasts the fight, so it can't also use lasts or held")

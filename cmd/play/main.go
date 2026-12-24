@@ -1,4 +1,4 @@
-// Command play is the whole game in a terminal: the row of cards, the fights, and
+// Command play is the whole game in a terminal: the board, the fights, and
 // everything between. It reads commands from the keyboard or a pipe, so it's also how to try
 // something without a screen.
 package main

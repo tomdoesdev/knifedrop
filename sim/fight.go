@@ -16,7 +16,7 @@ const (
 	drawSize = 2 // on every turn after the first
 	keepSize = 2 // cards you never have to discard, however full of bad ones your hand is
 
-	BarSize  = 10 // how many pips the exertion bar has. Filling the ones that aren't locked overexerts you
+	BarSize  = 10 // how many pips the exertion bar has, before any auras add to it. Filling the ones that aren't locked overexerts you
 	lockSize = 3  // how many of them overexerting locks
 )
 
@@ -66,6 +66,8 @@ type Fight struct {
 
 	Placed []Placed  // the cards you've put in the line
 	fallen []EnemyID // who's died since your last turn, but could get back up
+	unhurt []Subject // who still had all of their health as your turn started
+	fought Fought    // how it's gone so far
 
 	allEnemies []AuraStack // permanent conditions shared by newcomers
 	grants     []grant     // everyone's auras
@@ -103,9 +105,10 @@ type Setup struct {
 	Trees      []TreeID   // the ones you've opened. Talents open their own
 	Talents    []TalentID // which bring their own cards
 	Memories   int        // to spend
+	Experience int        // towards your next one
 	Keepsakes  int        // to open trees with
 	Deck       []CardID   // any other cards of yours
-	Belt       []CardID   // for a single fight. On a run, it comes from the row
+	Belt       []CardID   // for a single fight. On a run, it comes from the board
 	Baggage    []CardID
 	Lasting    []Lasting
 }
@@ -263,6 +266,7 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 	if opening != nil {
 		f.openFight(*opening)
 	}
+	f.noteUnhurt()
 	if f.Winded {
 		f.enemiesChoose()
 		return // you draw nothing
@@ -283,7 +287,7 @@ func (f *Fight) drawUp() {
 	}
 	f.draw(drawSize + f.owed)
 	f.owed = 0
-	extra := countWhere(f.Hand, func(c Card) bool { return !c.Bonus() }) - handSize
+	extra := countWhere(f.Hand, func(c Card) bool { return !c.Bonus() }) - handSize - f.extra(You, HandSize)
 	f.Drop = max(0, min(extra, countWhere(f.Hand, Card.Spare)-keepSize))
 }
 

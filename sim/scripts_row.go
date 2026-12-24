@@ -1,0 +1,128 @@
+package sim
+
+import (
+	"fmt"
+
+	lua "github.com/yuin/gopher-lua"
+)
+
+// These are for scripts that aren't about a fight: a dungeon's hooks, what a prize pays,
+// what a challenge asks for, and which cards suit you.
+
+// rowFields is everything a script can know about the board. Leave out anything that's
+// hidden from the player, because a card's text can't warn them about it.
+var rowFields = map[string]func(*delver) lua.LValue{
+	"level":        func(v *delver) lua.LValue { return lua.LNumber(v.Delve.Level) },
+	"round":        func(v *delver) lua.LValue { return lua.LNumber(v.Delve.Round) },
+	"threat":       func(v *delver) lua.LValue { return lua.LNumber(v.Threat) },
+	"threat_level": func(v *delver) lua.LValue { return lua.LNumber(v.Delve.Seen) },
+	"guards":       func(v *delver) lua.LValue { return lua.LNumber(v.Delve.guards()) },
+}
+
+// rowActions is everything a script can do to it.
+var rowActions = map[string]lua.LGFunction{
+	"bring":      bringOne,
+	"shuffle_in": shuffleIn,
+
+	"gain_experience": onBoard((*delver).learn),
+	"add_threat":      onBoard((*delver).addThreat),
+	"heal":            onBoard((*delver).recover),
+	"find_gold":       giving("%d gold", (*delver).findGold),
+	"find_items":      giving("items to find: %d", (*delver).findItems),
+	"offer_memories":  offerMemories,
+}
+
+// youFields is what a card can go by, to know whether it suits you.
+var youFields = map[string]func(*Person) lua.LValue{
+	"cards":      func(p *Person) lua.LValue { return lua.LNumber(len(p.Cards)) },
+	"attacks":    func(p *Person) lua.LValue { return lua.LNumber(p.attacks()) },
+	"strains":    func(p *Person) lua.LValue { return lua.LNumber(p.strains()) },
+	"health":     func(p *Person) lua.LValue { return lua.LNumber(p.Health) },
+	"max_health": func(p *Person) lua.LValue { return lua.LNumber(p.mostHealth()) },
+}
+
+var youQuestions = map[string]lua.LGFunction{
+	"count": func(L *lua.LState) int {
+		L.Push(lua.LNumber(countOf(known[CardID](L, 2, "card"), viewed[*Person](L, "you").Cards)))
+		return 1
+	},
+	"knows": func(L *lua.LState) int {
+		id := known[TalentID](L, 2, "talent")
+		_, knows := find(viewed[*Person](L, "you").Talents, func(t TalentID) bool { return t == id })
+		L.Push(lua.LBool(knows))
+		return 1
+	},
+}
+
+// attacks is how many cards in your deck hit someone.
+func (p *Person) attacks() int {
+	return countWhere(p.Cards, func(c Card) bool { return c.Kind().attack() })
+}
+
+// victoryFields is how a fight went.
+var victoryFields = map[string]func(Victory) lua.LValue{
+	"danger":           func(w Victory) lua.LValue { return lua.LNumber(w.Danger) },
+	"rounds":           func(w Victory) lua.LValue { return lua.LNumber(w.Fought.Rounds) },
+	"overexerted":      func(w Victory) lua.LValue { return lua.LNumber(w.Fought.Overexerted) },
+	"felled_in_a_turn": func(w Victory) lua.LValue { return lua.LNumber(w.Fought.Felled) },
+	"last_card_held":   func(w Victory) lua.LValue { return lua.LNumber(w.Fought.LastHeld) },
+}
+
+// viewed is whatever a function was called on.
+func viewed[T any](L *lua.LState, name string) T {
+	v, ok := L.CheckUserData(1).Value.(T)
+	if !ok {
+		L.ArgError(1, fmt.Sprintf("use %s:action(), not %s.action()", name, name))
+	}
+	return v
+}
+
+func onBoard(do func(*delver, int)) lua.LGFunction {
+	return func(L *lua.LState) int {
+		do(viewed[*delver](L, "row"), amount(L, 2))
+		return 0
+	}
+}
+
+// giving is for something you find, so the preview can say what a prize would pay.
+func giving(text string, do func(*delver, int)) lua.LGFunction {
+	return func(L *lua.LState) int {
+		v, n := viewed[*delver](L, "row"), amount(L, 2)
+		v.gives = append(v.gives, fmt.Sprintf(text, n))
+		do(v, n)
+		return 0
+	}
+}
+
+// offerMemories says how many cards there'll be, and never which.
+func offerMemories(L *lua.LState) int {
+	v, choices, picks := viewed[*delver](L, "row"), amount(L, 2), amount(L, 3)
+	v.gives = append(v.gives, fmt.Sprintf("choose %d of %d cards", picks, choices))
+	v.findMemories(choices, picks)
+	return 0
+}
+
+// bringOne puts one of the cards it's given on the board.
+func bringOne(L *lua.LState) int {
+	v := viewed[*delver](L, "row")
+	var from []DelveCardID
+	for i := 2; i <= L.GetTop(); i++ {
+		id := known[DelveCardID](L, i, "delve card")
+		if id.Kind().Kind != Monsters {
+			L.ArgError(i, fmt.Sprintf("a dungeon only brings monsters, and %q isn't one", id))
+		}
+		from = append(from, id)
+	}
+	v.bring(from)
+	return 0
+}
+
+// shuffleIn puts some cards in the deck.
+func shuffleIn(L *lua.LState) int {
+	v, id := viewed[*delver](L, "row"), known[DelveCardID](L, 2, "delve card")
+	for range amount(L, 3) {
+		v.Delve.Deck = append(v.Delve.Deck, v.Delve.newCard(id, 1))
+	}
+	shuffled(v.luck(), v.Delve.Deck)
+	return 0
+}

@@ -90,7 +90,7 @@ effect { id = "never_still", name = "Never still", text = "you can slip a slow a
 effect { id = "grudge",      name = "Grudge",      text = "if an attack lands before you break it, the damage you'd done still counts towards breaking the next one", marker = true }
 
 effect { id = "shifting",     name = "Shifting",         text = "you can use your quick action to move something you've put in the line", marker = true }
-effect { id = "rooted",       name = "Rooted",           text = "what's still standing after a fight takes the next empty place in the row", marker = true }
+effect { id = "rooted",       name = "Rooted",           text = "what's still standing after a fight takes the next empty place in the board", marker = true }
 effect { id = "grounded",     name = "Grounded",         text = "enemies can't step into a rank where you've put something", marker = true }
 effect { id = "eye_of_storm", name = "Eye of the storm", text = "you can take in a strike yourself, to lower your exertion by up to {n}", marker = true }
 effect { id = "endless",      name = "Endless",          text = "what's still in the line after a fight is there in the next one", marker = true }
@@ -106,5 +106,7 @@ effect { id = "patience_damage", name = "Patience", text = "your attacks gain +{
 effect { id = "windup_damage", name = "Wind-up", text = "slow attacks gain +{n} per wind-up turn", adds = "windup_damage" }
 effect { id = "drawn_out", name = "Drawn out", text = "quick attacks gain +{n} per turn the fight has lasted", adds = "drawn_out_damage" }
 effect { id = "bloodied", name = "Bloodied", text = "attacks hit {n} harder per quarter of health lost", adds = "bloodied_damage" }
+effect { id = "long_winded", name = "Long-winded", text = "your exertion bar has {n} more", adds = "extra_pips" }
+effect { id = "roomy", name = "Roomy", text = "you can keep {n} more in your hand", adds = "hand_size" }
 effect { id = "short_of_breath", name = "Short of breath", text = "you recover {n} less breath per turn", adds = "breath_lost" }
 effect { id = "slower", name = "Slower", text = "slow attacks start with +{n} on their clock", adds = "extra_turns" }

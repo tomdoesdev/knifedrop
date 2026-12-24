@@ -1,2 +1,2 @@
-{"note":"Pip's belt holds five things, and everyone else's holds three."}
-{"start":{"seed":1,"delve":"crown","adventurer":"pip"},"expect":{"run":{"delve":{"belt":["potion","rope","flash_powder","knife","picks"]}}}}
+{"note": "Pip's belt holds five things, and everyone else's holds three."}
+{"start": {"seed": 1, "delve": "crown", "adventurer": "pip"}, "expect": {"run": {"delve": {"belt": ["potion", "rope", "flash_powder", "knife", "oil"]}}}}

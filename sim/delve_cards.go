@@ -5,26 +5,31 @@ import (
 	"maps"
 	"math/rand/v2"
 	"slices"
+
+	lua "github.com/yuin/gopher-lua"
 )
 
-// The dungeon is a row of cards. Each round, you set some out, and then walk past
-// them from left to right. The monsters among them are fights.
+// The dungeon is a board of cards. Each round, you set some out, and then walk past
+// them, a floor at a time. The monsters among them are fights.
 //
 //   - This file is what the cards are, and what's in each dungeon.
 //   - delve.go is where you are, and the rounds and levels.
 //   - delve_deal.go is what you're dealt, and what you find.
 //   - delve_map.go is the map of a level, and the paths you take across it.
 //   - delver.go is you in it, for everything that happens apart from the fights.
-//   - delve_place.go is setting out the row.
+//   - delve_place.go is setting out the board.
 //   - delve_walk.go is walking it, and what happens on the way.
 //   - delve_row.go is what cards do to each other, and what's ahead of you.
-//   - delve_trial.go is how terrain, danger and prizes work in The Trial.
-//   - delve_board.go is for a dungeon with more than one floor, and what touches what.
+//   - delve_board.go is the shape of the board, and what touches what.
+//   - delve_danger.go is how dangerous a fight is, and what prizes pay for that.
+//   - delve_challenges.go is what terrain dares you to do, and how it judges you.
+//   - delve_unknown.go is unknown memories, and the cards you can find in them.
+//
+// The code still says "row" for all the places on the board, in the order you walk them.
 
 type (
 	DelveCardID string
 	DelveKind   string
-	GroundID    string
 )
 
 const (
@@ -32,33 +37,22 @@ const (
 	Prize      DelveKind = "prize"
 	Monsters   DelveKind = "monster"
 	KeeperCard DelveKind = "keeper"
-	Obstacle   DelveKind = "obstacle"
 	Treasure   DelveKind = "treasure"
-	Room       DelveKind = "room"
 	Happening  DelveKind = "event"
 	Supply     DelveKind = "item"
 	Tool       DelveKind = "tool" // goes on top of another card
 )
 
-var delveKinds = []DelveKind{Monsters, KeeperCard, Obstacle, Treasure, Room, Happening, Supply, Tool, Terrain, Prize}
+var delveKinds = []DelveKind{Monsters, KeeperCard, Treasure, Happening, Supply, Tool, Terrain, Prize}
 
 const (
-	Places     = 7 // in a row, unless a dungeon has its own board
 	TopLevel   = 3 // the highest level a card can reach
 	TopSize    = 5 // the biggest group of monsters there can be on one card
 	MostMerged = 3
 
-	Bane = "bane"
-	Boon = "boon"
-
-	growsByRound = "round"
-	growsByLevel = "level"
-
-	fire  = "fire"  // tags the rules look for
-	water = "water" // which puts it out
-
 	// These auras are given out by the rules, and not by a card.
 	arrivingTired AuraID = "arriving_tired"
+	caughtBreath  AuraID = "caught_breath"
 	emboldened    AuraID = "emboldened"
 	wellFed       AuraID = "well_fed"
 	collared      AuraID = "collared"
@@ -70,26 +64,30 @@ type Levels [TopLevel]int
 // At is the number for a level, counting from 1.
 func (l Levels) At(level int) int { return l[max(1, min(level, TopLevel))-1] }
 
-// DelveCardKind is what a card in the row is. docs/content.md explains each
+// DelveCardKind is what a card in the board is. docs/content.md explains each
 // field.
 type DelveCardKind struct {
-	ID       DelveCardID
-	Name     string
-	Kind     DelveKind
-	Tags     []string
-	Grows    string // growsByRound, growsByLevel, or nothing
-	Nasty    bool   // one of the Keeper's own
-	Conducts bool   // the cards on each side of it affect each other too
-	Becomes  DelveCardID
-	Releases DelveCardID // the monsters that come out of it, unless you skip it
-	Offers   []DelveCardID
+	ID      DelveCardID
+	Name    string
+	Kind    DelveKind
+	Tags    []string
+	Becomes DelveCardID
+	Says    string // what a function of its own does, because its text can't be written from that
 
-	onReach []rowDeed // what it does to you, unless you skip it
-	onPast  []rowDeed // and what happens once you're past it. For a tool, that's past the card it's on
+	// What happens at each moment. These are the hooks a card has in Lua.
+	onReach   []rowDeed // you get to it
+	onPast    []rowDeed // you're past it. For a tool, that's past the card it's on
+	onHeld    []rowDeed // a round ends, and it's still in your hand
+	onDescend []rowDeed // you go down a level, and it's still in your hand
+	onWon     []rowDeed // you win a fight it touches
+	onClaim   callback  // for a prize, when the round ends
+	appears   callback  // whether you could meet it yet, or nil if you always could
+	fits      callback  // whether another of the same tool fits on a card, or nil if only one ever does
+
+	Challenge *Challenge // for terrain, if it dares you to do anything
 
 	// What it's worth when the round ends.
 	Gold, Items, Collars Levels
-	Pays                 Levels // for a prize, the danger that earns 1, 2, and 3 memories
 	StandsFor            CardID // what this was in a fight, if you can leave it standing
 
 	beside  []nearby // what it does to the cards beside it
@@ -101,8 +99,7 @@ type DelveCardKind struct {
 	Merged  []string    // what two are called on top of each other, and then three
 
 	// Tools.
-	On      []string // kinds, tags, or IDs
-	Many    bool
+	On      []string  // kinds, tags, or IDs
 	whileOn []rowDeed // what it does for as long as it's on a card
 	onFight []rowDeed // opening auras from a tool or adjacent terrain
 	InFight []CardID  // what it is on your belt in a fight, for each level, or one for them all
@@ -116,50 +113,23 @@ type Pair struct {
 	Aura  AuraID
 }
 
-// GroundKind is something in the background of a place in the row. It does one thing
-// if you leave the place empty, and another if you put the right card there.
-type GroundKind struct {
-	ID      GroundID
-	Name    string
-	Kind    string    // Bane or Boon
-	onTread []rowDeed // if you leave the place empty
-	onFight []rowDeed // if you fight there. It always puts cards in your deck
-	Gold    Levels    // yours if you leave it empty, or added to any treasure there, for each level of the dungeon
-}
-
-// deck is the cards you'd have for a fight there.
-func (g GroundKind) deck(level int) []CardID { return groundCards(g.yours(level)) }
-
-func (g GroundKind) yours(level int) []AuraStack {
-	var all []AuraStack
-	for _, r := range g.onFight {
-		all = append(all, AuraStack{r.aura, r.n.At(level)})
-	}
-	return all
-}
-
 // DelvePlan is a dungeon made of cards.
 type DelvePlan struct {
 	ID, Name, Text string
-	Board          Board
-	BuildFights    bool // you provide the terrain and need a gap to rest
-	TerrainGrows   bool // when you win a fight it touches
 	Keeper         DelveCardID
-	Nasty          []DelveCardID // which cards threat adds. Listing one twice makes it likelier
 	Pack           []DelveCardID // what you bring
 	Finds          []DelveCardID // the tools you can find
 	Levels         []DelveLevel
+
+	// These are its hooks. Each is told about the board, and can change it.
+	onRound  callback // a round starts, or the Keeper comes
+	onWin    callback // you win a fight
+	onNotice callback // you reach a level of threat, or take it down a level with you
 }
 
-type DelveLevel struct {
-	Deck     []DelveCardID
-	Fixtures []DelveCardID // what can be fixed in the row
-	Fixed    int           // how many are, each round
-	Adds     []DelveCardID // the monsters you have to find a place for
-	Added    int           // how many there are, each round, counting a guard or the Keeper
-}
+type DelveLevel struct{ Deck []DelveCardID }
 
-// Delves is every dungeon you can explore as a row of cards.
+// Delves is every dungeon you can explore as a board.
 func Delves() []DelvePlan { return loaded.delves }
 
 // FindDelve looks up a dungeon by its ID.
@@ -176,7 +146,7 @@ func DelveCards() []DelveCardKind {
 	return slices.SortedFunc(maps.Values(loaded.delveCards), func(a, b DelveCardKind) int { return cmp.Compare(a.ID, b.ID) })
 }
 
-// standing is what something you left in the line becomes in the row.
+// standing is what something you left in the line becomes in the board.
 func (c content) standing(id CardID) (DelveCardID, bool) {
 	for _, k := range c.delveCards {
 		if k.StandsFor == id {
@@ -186,18 +156,9 @@ func (c content) standing(id CardID) (DelveCardID, bool) {
 	return "", false
 }
 
-// Grounds is everything there could be in the background.
-func Grounds() []GroundKind {
-	return slices.SortedFunc(maps.Values(loaded.grounds), func(a, b GroundKind) int { return cmp.Compare(a.ID, b.ID) })
-}
-
 func (id DelveCardID) Kind() DelveCardKind { return lookup(loaded.delveCards, id, "delve card") }
 
 func (id DelveCardID) Known() bool { _, ok := loaded.delveCards[id]; return ok }
-
-func (id GroundID) Kind() GroundKind { return lookup(loaded.grounds, id, "delve ground") }
-
-func (id GroundID) Known() bool { _, ok := loaded.grounds[id]; return ok }
 
 func (k DelveCardKind) has(tag string) bool {
 	return string(k.Kind) == tag || string(k.ID) == tag || slices.Contains(k.Tags, tag)
@@ -209,9 +170,16 @@ func (k DelveCardKind) matches(who string) bool {
 }
 
 // Bad says whether it's something you have to deal with.
-func (k DelveCardKind) Bad() bool {
-	return k.Kind == Monsters || k.Kind == Obstacle || k.Kind == Terrain
+func (k DelveCardKind) Bad() bool { return k.Kind == Monsters || k.Kind == Terrain }
+
+// Appears is whether you could meet it, at a level of threat.
+func (k DelveCardKind) Appears(seen int) bool {
+	return k.appears == nil || lua.LVAsBool(k.appears(seen))
 }
+
+// GrowsWhenHeld and GrowsByLevel are when a card in your hand gets better, or worse.
+func (k DelveCardKind) GrowsWhenHeld() bool { return doing(k.onHeld, growing) }
+func (k DelveCardKind) GrowsByLevel() bool  { return doing(k.onDescend, growing) }
 
 func (k DelveCardKind) fights() bool { return k.Kind == Monsters || k.Kind == KeeperCard }
 
@@ -223,13 +191,11 @@ func (k DelveCardKind) gained(level int) []rowDeed {
 	return slices.Concat(k.gains[:min(level-1, len(k.gains))]...)
 }
 
-// power is how much of something a tool does while it's on a card.
-func (k DelveCardKind) power(p power, level int) int {
+// raises is how many levels a tool adds to the card it's on.
+func (k DelveCardKind) raises(level int) int {
 	n := 0
 	for _, r := range k.whileOn {
-		if r.power == p {
-			n += r.n.At(level)
-		}
+		n += r.n.At(level)
 	}
 	return n
 }
@@ -249,7 +215,6 @@ type DelveCard struct {
 	Fixed  bool         `json:"fixed,omitempty"`  // the dungeon's, so you can't move it
 	Forced bool         `json:"forced,omitempty"` // the dungeon put it here. You can move it, but not leave it out
 	Given  bool         `json:"given,omitempty"`  // face down, for the Keeper
-	Quiet  bool         `json:"quiet,omitempty"`  // opened without a sound
 	Own    int          `json:"own,omitempty"`    // its level without what's on it, if anything is
 	Tools  []*DelveCard `json:"tools,omitempty"`
 	Pile   []*DelveCard `json:"pile,omitempty"` // monsters merged with it
@@ -303,19 +268,14 @@ func cloneCards(cards []*DelveCard) []*DelveCard {
 	return all
 }
 
-// power is how much of something the tools on a card do between them.
-func (c *DelveCard) power(p power) int {
+// raised is how many levels the tools on a card add to it.
+func (c *DelveCard) raised() int {
 	n := 0
 	for _, t := range c.Tools {
-		n += t.Kind().power(p, t.Level)
+		n += t.Kind().raises(t.Level)
 	}
 	return n
 }
-
-func (c *DelveCard) quiet() bool { return c.Quiet || c.power(hushing) > 0 }
-
-// skipped is whether a tool gets you past an obstacle.
-func (c *DelveCard) skipped() bool { return c.power(skipping) > 0 }
 
 func shuffled[T any](luck *rand.Rand, list []T) {
 	luck.Shuffle(len(list), func(i, j int) { list[i], list[j] = list[j], list[i] })

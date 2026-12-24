@@ -1,5 +1,0 @@
-{"note":"Merging preserves individual card levels and the extra-card bonus. Size and the highest level shared in combat don't multiply danger."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"trial","row":["prize","rats","rats:2x3","thin_air:3"]}}}
-{"expect":{"run":{"delve":{"ahead":{"danger":[7],"prizes":[3]}}}}}
-{"put":"rats#3","in":2,"expect":{"run":{"delve":{"ahead":{"danger":[4],"prizes":[1]}}}}}
-{"put":"thin_air","in":3,"expect":{"run":{"delve":{"ahead":{"danger":[7],"prizes":[3]}}}}}

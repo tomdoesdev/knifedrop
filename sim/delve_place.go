@@ -2,6 +2,8 @@ package sim
 
 import (
 	"slices"
+
+	lua "github.com/yuin/gopher-lua"
 )
 
 // Find looks for one of your cards, wherever it is.
@@ -17,7 +19,7 @@ func (d *Delve) Find(num int) *DelveCard {
 // Shown is every card you can see, including the ones on top of others.
 func (d *Delve) Shown() []*DelveCard {
 	var all []*DelveCard
-	for _, c := range slices.Concat(d.Hand, d.Belt, d.Row, d.Offer) {
+	for _, c := range slices.Concat(d.Hand, d.Belt, d.Row) {
 		if c != nil {
 			all = append(append(append(all, c), c.Tools...), c.Pile...)
 		}
@@ -25,7 +27,7 @@ func (d *Delve) Shown() []*DelveCard {
 	return all
 }
 
-// placeOf is where a card is in the row, by itself or on top of another, or -1.
+// placeOf is where a card is in the board, by itself or on top of another, or -1.
 func (d *Delve) placeOf(c *DelveCard) int {
 	return slices.IndexFunc(d.Row, func(o *DelveCard) bool {
 		return o != nil && (o == c || slices.Contains(o.Tools, c) || slices.Contains(o.Pile, c))
@@ -40,10 +42,14 @@ func CanStack(t, c *DelveCard) bool {
 	if k.Kind != Tool || t.Given || c == nil || c.Given || len(c.Tools) >= c.Level {
 		return false
 	}
-	if k.power(raising, t.Level) > 0 && c.Level >= TopLevel || !slices.ContainsFunc(k.On, c.Kind().has) {
+	if k.raises(t.Level) > 0 && c.Level >= TopLevel || !slices.ContainsFunc(k.On, c.Kind().has) {
 		return false
 	}
-	return k.Many || !slices.ContainsFunc(c.Tools, func(o *DelveCard) bool { return o.ID == t.ID })
+	already := countWhere(c.Tools, func(o *DelveCard) bool { return o.ID == t.ID })
+	if k.fits != nil {
+		return lua.LVAsBool(k.fits(already))
+	}
+	return already == 0
 }
 
 // CanMerge says whether two cards are the same kind of monster, with room for
@@ -100,7 +106,7 @@ func canGoOn(c, there *DelveCard) error {
 	return nil
 }
 
-// place puts a card in the row, on top of another if it's a tool, or merged with
+// place puts a card in the board, on top of another if it's a tool, or merged with
 // another if it's the same kind of monster. Tools on your belt also work while
 // you're walking, on anything still ahead.
 func (d *Delve) place(num, place int) {
@@ -127,7 +133,7 @@ func (d *Delve) place(num, place int) {
 	d.Row[i] = c
 }
 
-// lift picks a card up from wherever it is. If that's the row, it returns the
+// lift picks a card up from wherever it is. If that's the board, it returns the
 // place, and otherwise -1.
 func (d *Delve) lift(c *DelveCard) int {
 	was := slices.Index(d.Row, c)
@@ -148,7 +154,7 @@ func (c *DelveCard) relevel() {
 	for _, m := range c.Pile {
 		c.Level = max(c.Level, m.Level)
 	}
-	lured := c.power(raising)
+	lured := c.raised()
 	c.Level = min(c.Level+lured, TopLevel)
 	if lured == 0 && len(c.Pile) == 0 {
 		c.Own = 0 // so growing it later isn't undone
@@ -287,7 +293,7 @@ func (d *Delve) canSacrifice(num int) error {
 	return ErrNotGiving
 }
 
-// sacrifice turns a card face down in the row, or back up. When you reach it,
+// sacrifice turns a card face down in the board, or back up. When you reach it,
 // it's given to the Keeper.
 func (d *Delve) sacrifice(num int) {
 	c := d.Find(num)

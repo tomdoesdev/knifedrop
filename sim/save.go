@@ -8,7 +8,7 @@ import (
 )
 
 // saveVersion goes up whenever an old save would be read wrongly.
-const saveVersion = 7
+const saveVersion = 8
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
@@ -122,8 +122,8 @@ func (s Save) checkDelve() error {
 	if !ok {
 		return fmt.Errorf("this save needs a dungeon called %q", d.ID)
 	}
-	if d.Level < 1 || d.Level > len(plan.Levels) || len(d.Row) != plan.Board.Places() || len(d.Grounds) != len(d.Row) || len(d.Belt) != s.You.Adventurer.BeltSlots() || d.At < -1 || d.At > len(d.Row) {
-		return errors.New("this save has a broken row of cards")
+	if d.Level < 1 || d.Level > len(plan.Levels) || len(d.Row) != board.Places() || len(d.Belt) != s.You.Adventurer.BeltSlots() || d.At < -1 || d.At > len(d.Row) {
+		return errors.New("this save has a broken board")
 	}
 	if err := cmp.Or(d.checkMap(), d.checkContents()); err != nil {
 		return err
@@ -156,22 +156,38 @@ func (d *Delve) atAFight() bool {
 	return d.At >= 0 && d.At < len(d.Row) && d.Row[d.At] != nil && d.Row[d.At].Kind().fights()
 }
 
-// checkContents makes sure that everything in the row, and around it, exists.
+// checkContents makes sure that everything on the board, and around it, exists.
 func (d *Delve) checkContents() error {
 	placed := slices.DeleteFunc(slices.Concat(d.Row, d.Belt), func(c *DelveCard) bool { return c == nil }) // these can have gaps
 	for _, pile := range []struct {
 		where string
 		cards []*DelveCard
-	}{{"in the row", placed}, {"in your hand", d.Hand}, {"in your deck", d.Deck}, {"in your pack", d.Packed}, {"in what you're offered", d.Offer}} {
+	}{{"on the board", placed}, {"in your hand", d.Hand}, {"in your deck", d.Deck}, {"in your pack", d.Packed}} {
 		if err := checkCards(pile.where, pile.cards); err != nil {
 			return err
 		}
 	}
-	grounds := slices.DeleteFunc(slices.Clone(d.Grounds), func(g GroundID) bool { return g == "" })
-	if err := needs("a place", grounds); err != nil {
-		return err
+	return d.checkFound()
+}
+
+// checkFound makes sure there's something to choose from, if you're choosing.
+func (d *Delve) checkFound() error {
+	if d.Phase == Choosing && len(d.Found) == 0 {
+		return errors.New("this save has nothing to choose from")
 	}
-	return needs("an aura", d.Pending)
+	for _, found := range d.Found {
+		if err := found.check(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (found Found) check() error {
+	if found.Picks < 1 || found.Picks > len(found.Cards) {
+		return errors.New("this save has a broken unknown memory")
+	}
+	return needs("a card", found.Cards)
 }
 
 // checkCards is for cards from a save, and everything on top of them.

@@ -34,16 +34,3 @@ func checkPaths(t *testing.T, seed uint64, d *Delve, s Stop, reached map[int]boo
 		}
 	}
 }
-
-// There's more in your way the further you go, and less on the way to a camp.
-func TestFixedCards(t *testing.T) {
-	d := startDelve(1, Delves()[0].ID).Delve
-	usual := d.Plan().Levels[0].Fixed
-	for i, s := range d.Stops[1:] {
-		d.To = i + 1
-		want := usual + oneIf(s.Column > pastMiddle) - oneIf(s.Kind().Quiet)
-		if got := d.fixedCards(); got != want {
-			t.Errorf("%d fixed cards on the way to %+v, want %d", got, s, want)
-		}
-	}
-}

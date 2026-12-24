@@ -83,6 +83,7 @@ func (s screen) fight() {
 	s.stopping()
 	s.dodging()
 	s.footing()
+	s.challenges(v.Row)
 	if v.Winded {
 		s.say("You've no pips left, so all you can do is take your quick action and end your turn. Then you'll have the whole bar again")
 	}

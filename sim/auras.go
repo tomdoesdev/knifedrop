@@ -64,9 +64,11 @@ const (
 	StrikeDamage   Stat = "strike_damage"   // to strikes
 	AttackDiscount Stat = "attack_discount" // off an attack's cost, for every one you've played this turn
 	Spread         Stat = "spread"          // a percentage of what you do to one enemy, for the ones beside them
+	ExtraPips      Stat = "extra_pips"      // on your exertion bar
+	HandSize       Stat = "hand_size"       // how many more cards you can hold as a turn starts
 )
 
-var stats = []Stat{DamageDealt, DamageTaken, BloodiedDamage, WindupDamage, DrawnOutDamage, ExtraTurns, HeldDamage, BreathLost, MaxHealthLost, TiredDamage, BreakDamage, StrikeDamage, AttackDiscount, Spread}
+var stats = []Stat{DamageDealt, DamageTaken, BloodiedDamage, WindupDamage, DrawnOutDamage, ExtraTurns, HeldDamage, BreathLost, MaxHealthLost, TiredDamage, BreakDamage, StrikeDamage, AttackDiscount, Spread, ExtraPips, HandSize}
 
 // ending is why an aura went away.
 type ending string
@@ -94,7 +96,7 @@ type Aura struct {
 	held    bool     // ends when the enemy who gave it dies
 	card    CardID   // a negative card that each stack puts in your deck as a fight starts
 	cards   []CardID // ones from the ground that each stack puts in your deck, for one fight
-	ends    string   // atRest or atRunEnd, if it outlasts the fight. On enemies, nothing does
+	ends    string   // atRest, atLevelEnd, or atRunEnd, if it outlasts the fight. On enemies, nothing does
 }
 
 const (
@@ -102,8 +104,9 @@ const (
 	spentByAttack     = "attack" // that you play
 	spentByLosingTurn = "lost_turn"
 
-	atRest   = "rest"
-	atRunEnd = "run"
+	atRest     = "rest"
+	atLevelEnd = "level" // when you go down to the next one
+	atRunEnd   = "run"
 )
 
 // part is an effect and how strong it is. An aura's own hooks are one too.

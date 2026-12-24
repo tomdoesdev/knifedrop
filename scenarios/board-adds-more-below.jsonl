@@ -1,0 +1,4 @@
+{"note": "The dungeon puts two monsters on each board of the first level, and three on the second."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "level": 2, "path": ["stairs:2"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest"]}}}
+{"expect": {"run": {"delve": {"level": 2, "row": ["", "", "", "", "", "", "", "", ""]}}}}
+{"walk": true, "expect": {"run": {"delve": {"round": 2, "row": ["", "", "", "ratsx2^", "", "", "ratsx2^", "", "rats^"]}}}}

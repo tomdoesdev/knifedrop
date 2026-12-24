@@ -1,10 +1,9 @@
-{"note":"There's one belt for the row and for fights. What you use up in a fight leaves its slot, and what you don't is still there afterwards."}
-{"run":{"seed":1,"deck":["roundhouse","roundhouse","roundhouse","roundhouse","roundhouse"],"delve":{"id":"crown","row":["rats","chasm","rats"],"belt":["knife","rope","picks"]}}}
-{"walk":true,"expect":{"belt":["knife","rope"]}}
-{"belt":"knife","at":"r2","expect":{"belt":["rope"],"threat":0}}
-{"play":"roundhouse","at":"r1","expect":{"run":{"between":true,"delve":{"belt":["","rope","picks"]}}}}
-{"belt":"rope","fails":"you aren't in a fight"}
-{"put":"rope","in":2}
-{"walk":true,"expect":{"health":50,"run":{"delve":{"belt":["","","picks"]}}}}
-{"pick":"none"}
-{"walk":true,"expect":{"belt":[]}}
+{"note": "There's one belt for the board and for fights. What you use up in a fight leaves its slot, and what you don't is still there afterwards."}
+{"run": {"seed": 1, "deck": ["roundhouse", "roundhouse", "roundhouse", "roundhouse", "roundhouse"], "delve": {"id": "crown", "row": ["rats", "prayer", "rats"], "belt": ["knife", "rope", "lure"]}}}
+{"walk": true, "expect": {"belt": ["knife", "rope"]}}
+{"belt": "knife", "at": "r2", "expect": {"belt": ["rope"], "threat": 0}}
+{"play": "roundhouse", "at": "r1", "expect": {"run": {"between": true, "delve": {"belt": ["", "rope", "lure"]}}}}
+{"belt": "rope", "fails": "you aren't in a fight"}
+{"put": "rope", "in": 3}
+{"walk": true, "expect": {"run": {"delve": {"belt": ["", "", "lure"]}}}}
+{"walk": true, "expect": {"belt": []}}

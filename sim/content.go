@@ -33,9 +33,8 @@ type content struct {
 	auras       map[AuraID]Aura
 	effects     []Effect // which is also the order they happen in
 
-	// These are for the row of cards.
+	// These are for the board.
 	delveCards map[DelveCardID]DelveCardKind
-	grounds    map[GroundID]GroundKind
 	stops      map[StopID]StopKind
 	pairs      []Pair
 	delves     []DelvePlan
@@ -74,7 +73,7 @@ func (c content) checkRules() error {
 		return fmt.Errorf("the rules need a card or an item called %q", id)
 	}
 	hasAura := func(id AuraID) bool { _, ok := c.auras[id]; return ok }
-	if id, ok := lacking([]AuraID{Exhausted, emboldened, wellFed, collared}, hasAura); ok {
+	if id, ok := lacking([]AuraID{Exhausted, emboldened, wellFed, collared, arrivingTired, caughtBreath}, hasAura); ok {
 		return fmt.Errorf("the rules need an aura called %q", id)
 	}
 	if id, ok := lacking(ruleEffects, c.hasEffect); ok {
@@ -99,6 +98,9 @@ func (c content) checkChoices() error {
 	}
 	if len(c.adventurers) == 0 || len(c.delves) == 0 || len(c.trees) == 0 {
 		return errors.New("there has to be at least one adventurer, one delve, and one tree")
+	}
+	if !slices.ContainsFunc(slices.Collect(maps.Values(c.cards)), func(k CardKind) bool { return k.suits != nil }) {
+		return errors.New("there has to be a card that suits someone, or there'd be nothing in an unknown memory")
 	}
 	return nil
 }
@@ -139,7 +141,33 @@ func lookup[ID ~string, Kind any](kinds map[ID]Kind, id ID, what string) Kind {
 type library struct {
 	content
 	files []*lua.FunctionProto
-	pool  sync.Pool // of *interpreter, because each can only run one script at a time
+	spare spares
+}
+
+// spares are the interpreters that aren't busy. Each can only run one script at a time, and
+// starting another is slow. So it keeps them all, which a sync.Pool wouldn't.
+type spares struct {
+	sync.Mutex
+	all []*interpreter
+}
+
+// take is nil if they're all busy.
+func (s *spares) take() *interpreter {
+	s.Lock()
+	defer s.Unlock()
+	if len(s.all) == 0 {
+		return nil
+	}
+	last := len(s.all) - 1
+	in := s.all[last]
+	s.all = s.all[:last]
+	return in
+}
+
+func (s *spares) put(in *interpreter) {
+	s.Lock()
+	defer s.Unlock()
+	s.all = append(s.all, in)
 }
 
 // interpreter runs Lua. Each has its own copy of every script.
@@ -160,6 +188,11 @@ type interpreter struct {
 	looks  *lua.LTable // the game, for scripts that only answer a question
 	enemy  *lua.LTable
 	moment *lua.LTable
+
+	// And for scripts that aren't about a fight.
+	row     *lua.LTable // the board, for a dungeon's hooks and a prize's
+	you     *lua.LTable
+	victory *lua.LTable // a fight you've won
 }
 
 // loadLibrary reads every Lua file in a folder. The error says where to look.
@@ -186,7 +219,7 @@ func loadLibrary(files fs.FS) (*library, error) {
 		return nil, err
 	}
 	lib.content = in.content
-	lib.pool.Put(in)
+	lib.spare.put(in)
 	return lib, nil
 }
 
@@ -207,7 +240,7 @@ func compile(files fs.FS, path string) (*lua.FunctionProto, error) {
 func (lib *library) interpreter() (*interpreter, error) {
 	in := &interpreter{
 		content: content{cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{}, talents: map[TalentID]Talent{},
-			delveCards: map[DelveCardID]DelveCardKind{}, grounds: map[GroundID]GroundKind{}, stops: map[StopID]StopKind{}},
+			delveCards: map[DelveCardID]DelveCardKind{}, stops: map[StopID]StopKind{}},
 		lib: lib, L: lua.NewState(lua.Options{SkipOpenLibs: true}), limit: newLimit(),
 		scripts: map[string]*lua.LFunction{}, where: map[string]string{},
 	}
@@ -264,10 +297,9 @@ func (in *interpreter) addDefinitions() {
 	define("adventurer", unique(), func(d *definition) { in.adventurers = append(in.adventurers, in.readAdventurer(d)) })
 	define("enemy", unique(), func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) })
 	define("delve_card", unique(), func(d *definition) { in.delveCards[DelveCardID(d.id)] = in.readDelveCard(d) })
-	define("delve_ground", unique(), func(d *definition) { in.grounds[GroundID(d.id)] = in.readGround(d) })
 	define("delve_stop", unique(), func(d *definition) { in.stops[StopID(d.id)] = in.readStop(d) })
 	define("delve_pair", unique(), func(d *definition) { in.pairs = append(in.pairs, in.readPair(d)) })
-	define("delve", unique(), func(d *definition) { in.delves = append(in.delves, readDelve(d)) })
+	define("delve", unique(), func(d *definition) { in.delves = append(in.delves, in.readDelve(d)) })
 }
 
 // addGlobals adds the little else that a file or script can use.
@@ -277,6 +309,9 @@ func (in *interpreter) addGlobals() {
 	in.looks = view(L, "game", gameFields, questions, "this script can only look")
 	in.enemy = view(L, "me", enemyFields, nil, "")
 	in.moment = view(L, "aura", momentFields, nil, "")
+	in.row = view(L, "row", rowFields, rowActions, "")
+	in.you = view(L, "you", youFields, youQuestions, "")
+	in.victory = view(L, "fight", victoryFields, nil, "")
 	L.SetGlobal("math", &lua.LUserData{Metatable: view[any](L, "math", nil, mathFunctions, "")})
 	means := in.deedWords()
 	L.SetMetatable(L.Get(lua.GlobalsIndex), L.SetFuncs(L.NewTable(), map[string]lua.LGFunction{

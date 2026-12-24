@@ -1,9 +1,5 @@
-{"note":"A path is as long as the rows you walk. You arrive once you've walked them all."}
-{"run":{"seed":14,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","path":["camp:2"],"deck":["map","map","map","map","map","map","map"]}}}
-{"expect":{"run":{"delve":{"to":"camp","left":2,"phase":"place"}}}}
-{"walk":true,"expect":{"run":{"delve":{"to":"camp","left":1,"round":2}}}}
-{"walk":true}
-{"walk":true}
-{"walk":true}
-{"walk":true,"expect":{"said":["You reach the Camp"],"run":{"delve":{"at":"camp","left":0,"phase":"map"}}}}
-{"walk":true,"fails":"can't do that now"}
+{"note": "A path is as long as the boards you walk. You arrive once you've walked them all."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "path": ["camp:2"], "row": ["prayer"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest", "chest"]}}}
+{"expect": {"run": {"delve": {"to": "camp", "left": 2, "phase": "place"}}}}
+{"walk": true}
+{"walk": true, "expect": {"run": {"delve": {"to": "camp", "left": 1, "round": 2}}}}

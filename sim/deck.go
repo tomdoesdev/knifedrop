@@ -22,13 +22,21 @@ func (r *Run) Deck() []DeckEntry {
 	var deck []DeckEntry
 	add := func(card Card, from string) { deck = tally(deck, card.ID, from, slices.Contains(cleared, card)) }
 	for _, card := range r.Cards {
-		add(card, card.Talent.name())
+		add(card, card.source())
 	}
 	auras := r.Auras()
 	for _, card := range others {
 		add(card, whatAdded(card, auras))
 	}
 	return deck
+}
+
+// source is what put a card of your own in your deck.
+func (c Card) source() string {
+	if c.Found {
+		return UnknownMemory
+	}
+	return c.Talent.name()
 }
 
 // tally adds a card to the entry for others like it.

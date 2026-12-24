@@ -1,23 +1,28 @@
 package sim
 
 import (
-	"maps"
 	"math/rand/v2"
 	"slices"
 	"testing"
 )
 
-// The mix matters because it determines how often the opening hand offers
-// all three pieces of a fight. Check the full deck before choosing a path.
-func TestTrialDeck(t *testing.T) {
-	d := startDelve(1, "trial").Delve
-	got := make(map[DelveKind]int)
-	for _, c := range d.Deck {
-		got[c.Kind().Kind]++
+// Every deck has to have enough of all three parts of a fight, or there's nothing to build.
+func TestEveryDeckHasAllThreeParts(t *testing.T) {
+	for _, plan := range Delves() {
+		for i, level := range plan.Levels {
+			if got := kindsIn(level.Deck); got[Monsters] < 5 || got[Terrain] < 4 || got[Prize] < 4 {
+				t.Errorf("%s, level %d: only %v", plan.ID, i+1, got)
+			}
+		}
 	}
-	if want := map[DelveKind]int{Monsters: 7, Terrain: 6, Prize: 5}; !maps.Equal(got, want) {
-		t.Errorf("Trial deck has %v, want %v", got, want)
+}
+
+func kindsIn(deck []DelveCardID) map[DelveKind]int {
+	got := map[DelveKind]int{}
+	for _, id := range deck {
+		got[id.Kind().Kind]++
 	}
+	return got
 }
 
 func startDelve(seed uint64, id string) *Run {
@@ -39,7 +44,7 @@ func (d *Delve) everyCard() []int {
 }
 
 // Playing at random never breaks anything: cards are never lost or copied while
-// you set out the row, you're never stuck, and runs end.
+// you set out the board, you're never stuck, and runs end.
 func TestDelvesAtRandom(t *testing.T) {
 	outcomes, levels := map[Outcome]int{}, 0
 	for seed := range uint64(150) {
@@ -56,7 +61,7 @@ func TestDelvesAtRandom(t *testing.T) {
 func delveAtRandom(t *testing.T, seed uint64) (outcome Outcome, level int) {
 	t.Helper()
 	r := startDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
-	r.Health = 15 // or the row alone would hardly ever kill you
+	r.Health = 15 // or the board alone would hardly ever kill you
 	luck := rand.New(rand.NewPCG(seed, 9))
 	for turn := 0; r.Outcome == Ongoing; turn++ {
 		if turn > 3000 {
@@ -107,11 +112,12 @@ func TestAheadIsRight(t *testing.T) {
 		}
 	}
 	if checked < 200 {
-		t.Errorf("only %d rows were checked", checked)
+		t.Errorf("only %d boards were checked", checked)
 	}
 }
 
-// checkAhead returns false if the row stopped you before the end of it.
+// checkAhead returns false if you didn't get to the end of the board, or you're judged on
+// how you fought, which nobody can know ahead of time.
 func checkAhead(t *testing.T, seed uint64) bool {
 	t.Helper()
 	r := startDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
@@ -124,7 +130,7 @@ func checkAhead(t *testing.T, seed uint64) bool {
 	}
 	before := r.standing()
 	fights := walkTheRow(t, seed, r, a)
-	if r.Outcome != Ongoing || r.Delve.Phase == Choosing {
+	if r.Outcome != Ongoing || len(a.Judged) > 0 {
 		return false
 	}
 	r.delve(func(v *delver) { v.gather() })
@@ -132,22 +138,21 @@ func checkAhead(t *testing.T, seed uint64) bool {
 	for i := range got {
 		got[i] -= before[i]
 	}
-	if want := [5]int{a.Health, a.Threat, a.Strain, a.Gold, a.Items}; got != want || fights != len(a.Clashes) {
-		t.Fatalf("seed %d: health, threat, Strain, gold, and items were %v with %d fights, not %v with %d", seed, got, fights, want, len(a.Clashes))
+	if want := [6]int{a.Health, a.Threat, a.Strain, a.Gold, a.Items, a.Experience}; got != want || fights != len(a.Clashes) {
+		t.Fatalf("seed %d: health, threat, Strain, gold, items, and experience were %v with %d fights, not %v with %d", seed, got, fights, want, len(a.Clashes))
 	}
 	return true
 }
 
-// standing is the health, threat, Strain, gold, and items you have.
-func (r *Run) standing() [5]int {
+// standing is the health, threat, Strain, gold, items, and experience you have.
+func (r *Run) standing() [6]int {
 	found := countWhere(r.Delve.Hand, func(c *DelveCard) bool { return c.Kind().Kind == Tool })
-	return [5]int{r.Health, r.Threat, countOf(Strain, r.Added), r.Delve.Gold, found}
+	return [6]int{r.Health, r.Threat, countOf(Strain, r.Added), r.Delve.Gold, found, r.Memories*ExperienceFor + r.Experience}
 }
 
 // What a trap puts in your deck is only there for the fight.
 func TestGroundCardsDoNotStay(t *testing.T) {
-	start := DelveStart{ID: Delves()[0].ID, Exact: true, Row: []*DelveCard{{ID: "rats", Level: 1}}, Grounds: []GroundID{"spikes"}}
-	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: StartingDeck()}, Delve: start})
+	r := inARow(placed("rats"), placed("spike_trap"))
 	before := r.Deck()
 	mustDo(t, r, Command{Kind: WalkOn})
 	from := func(e DeckEntry) bool { return e.From == AuraID("on_spikes").Kind().Name }
@@ -185,20 +190,12 @@ func putBackForced(t *testing.T, r *Run) {
 	}
 }
 
-// onward gets you further along the row, without adding to the deck.
-func (r *Run) onward() Command {
-	if r.Delve.Phase == Choosing {
-		return Command{Kind: PickCard}
-	}
-	return Command{Kind: WalkOn}
-}
-
 // walkTheRow goes as far as you can in the first round, and counts the fights.
 // Each has to be the one you were told about.
 func walkTheRow(t *testing.T, seed uint64, r *Run, a Ahead) (fights int) {
 	t.Helper()
 	for r.Outcome == Ongoing && r.Delve.Round == 1 && r.Delve.next() < len(r.Delve.Row) {
-		mustDo(t, r, r.onward())
+		mustDo(t, r, Command{Kind: WalkOn})
 		if r.Between() || r.Outcome != Ongoing {
 			continue
 		}
@@ -220,7 +217,7 @@ func TestBeatingTheKeeper(t *testing.T) {
 
 func beatTheKeeper(t *testing.T, id string) {
 	t.Helper()
-	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: StartingDeck(), Threat: 99}, Delve: DelveStart{ID: id, Exact: true, Hand: []*DelveCard{{ID: "map", Level: 1}, {ID: "hound", Level: 1}}}})
+	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: StartingDeck(), Threat: 99}, Delve: DelveStart{ID: id, Exact: true, Hand: []*DelveCard{{ID: "chest", Level: 1}, {ID: "hound", Level: 1}}}})
 	for r.Between() || !r.Delve.Row[r.Delve.At].Kind().matches("keeper") {
 		if !r.Between() { // someone the dungeon added
 			r.winFight()
@@ -260,11 +257,11 @@ func hold(c *DelveCard, seen int) int {
 func TestRousing(t *testing.T) {
 	for _, c := range []struct{ level, size, seen, wantLevel, wantSize, wantCost int }{
 		{1, 1, 0, 1, 1, 2},
-		{1, 1, 1, 2, 1, 2},
-		{1, 3, 2, 2, 4, 2},
-		{2, 1, 2, 2, 2, 4},
-		{2, 1, 3, 3, 2, 4},
-		{1, 3, 4, 3, TopSize, 2},
+		{1, 1, 1, 1, 1, 2},
+		{1, 3, 2, 2, 3, 2},
+		{2, 1, 2, 2, 1, 4},
+		{2, 1, 3, 2, 2, 4},
+		{1, 4, 4, 3, TopSize, 2},
 	} {
 		card := &DelveCard{ID: "skeletons", Level: c.level, Size: c.size}
 		cost := hold(card, c.seen)

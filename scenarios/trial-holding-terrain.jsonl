@@ -1,4 +1,0 @@
-{"note":"Terrain grows and costs as much threat as a monster. You can't sacrifice it. A prize only costs one."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"trial","hand":["heavy_silence","thin_air:2","blood_in_the_air:3","prize","rats"],"path":["stairs:2"]}}}
-{"give_up":"thin_air","fails":"only sacrifice good cards"}
-{"walk":true,"expect":{"run":{"threat":15,"delve":{"round":2,"hand":["heavy_silence:2","thin_air:3","blood_in_the_air:3","prize","rats:2"],"grounds":["","","","","","",""],"row":["","","","","","",""]}}}}

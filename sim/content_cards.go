@@ -17,6 +17,7 @@ func (in *interpreter) readCard(d *definition) CardKind {
 		in.readNegative(d, &c)
 		return c
 	}
+	c.suits = in.callback(d, "suits")
 	d.need("cost")
 	if d.has("choose") {
 		readChoices(d, &c)
@@ -154,8 +155,8 @@ func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
 
 func (in *interpreter) checkCards() error {
 	for _, id := range slices.Sorted(maps.Keys(in.cards)) {
-		if c := in.cards[id]; c.yours() && !c.taught {
-			return in.wrong("card", string(id), " isn't in anyone's deck, because no talent gives it to you, and no chain earns it")
+		if c := in.cards[id]; c.yours() && !c.taught && c.suits == nil {
+			return in.wrong("card", string(id), " isn't in anyone's deck, because no talent gives it to you, no chain earns it, and it has no suits, so you can't find it")
 		}
 	}
 	return nil

@@ -20,6 +20,8 @@ type Person struct {
 	Memories  int        `json:"memories"`  // you haven't spent yet
 	Keepsakes int        `json:"keepsakes"` // you haven't opened a tree with yet
 
+	Experience int `json:"experience,omitempty"` // towards your next memory
+
 	Cards   []Card    `json:"cards"`   // your deck
 	Added   []Card    `json:"added"`   // in it too, until you deal with them
 	Carried []Placed  `json:"carried"` // in the line when the last fight ended, and still going
@@ -39,7 +41,7 @@ type Lasting struct {
 // newPerson turns names into real things.
 func newPerson(s Setup) *Person {
 	p := &Person{Adventurer: s.Adventurer, Toughness: s.MaxHealth, Health: s.Health, Threat: s.Threat, Lasting: slices.Clone(s.Lasting)}
-	p.Memories, p.Keepsakes = s.Memories, s.Keepsakes
+	p.Memories, p.Keepsakes, p.Experience = s.Memories, s.Keepsakes, s.Experience
 	for _, id := range s.Trees {
 		p.open(id)
 	}
@@ -100,11 +102,11 @@ func (p *Person) outsideAuras() []AuraOn {
 	return f.Auras(You)
 }
 
-// rest ends everything that only lasts until you do, and says which they were.
-func (p *Person) rest() []AuraID {
+// forget ends everything that only lasts until some moment, and says which they were.
+func (p *Person) forget(when string) []AuraID {
 	var ended []AuraID
 	p.Lasting = slices.DeleteFunc(p.Lasting, func(l Lasting) bool {
-		if l.Aura.Kind().ends != atRest {
+		if l.Aura.Kind().ends != when {
 			return false
 		}
 		if !slices.Contains(ended, l.Aura) {

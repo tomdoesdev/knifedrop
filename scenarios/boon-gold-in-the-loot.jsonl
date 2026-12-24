@@ -1,4 +1,0 @@
-{"note":"A Hidden Alcove adds its gold to the treasure in that place. Here it's in the loot of the monsters you beat there, so you have to earn it."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["chasm"],"grounds":["alcove"]}}}
-{"expect":{"run":{"delve":{"ahead":{"gold":25}}}}}
-{"walk":true,"expect":{"run":{"delve":{"gold":0,"row":["chest","","","","","",""]}}}}

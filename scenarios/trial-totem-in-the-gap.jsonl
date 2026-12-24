@@ -1,9 +1,0 @@
-{"note":"A Totem you leave standing takes the gap you left, but you still catch your breath there, as you were told you would. Any other card there isn't a gap."}
-{"run":{"seed":1,"talents":["rooted"],"deck":["totem","totem","totem","totem","totem","totem"],"delve":{"id":"trial","row":["rats","","ogre","prize","rats"],"belt":["bomb","bomb"]}}}
-{"expect":{"run":{"delve":{"ahead":{"danger":[1,1,2],"tired":[false,false,true]}}}}}
-{"walk":true}
-{"play":"totem#1","at":"r5"}
-{"belt":"bomb","at":"r1","expect":{"run":{"delve":{"row":["trinket","standing_totem","ogre","prize","rats","",""],"ahead":{"danger":[1,2],"tired":[false,true]}}}}}
-{"walk":true}
-{"reload":true}
-{"walk":true,"expect":{"exertion":0,"enemies":[{"at":"r1","id":"ogre","auras":{"watched":1}}]}}

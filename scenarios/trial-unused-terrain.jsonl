@@ -1,4 +1,0 @@
-{"note":"Terrain without a fight returns to the deck at its current level."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"trial","row":["thin_air:2"],"hand":["prize","prize","prize","prize"],"path":["stairs:2"]}}}
-{"walk":true}
-{"walk":true,"expect":{"run":{"delve":{"round":2,"hand":["thin_air:2","prize","prize","prize","prize"],"deck":0}}}}

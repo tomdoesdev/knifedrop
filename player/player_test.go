@@ -48,7 +48,7 @@ func TestChoicesWork(t *testing.T) {
 			playOn(t, r, luck)
 		}
 	}
-	for _, want := range []string{"Walk the row", "Walk on", "Camp, 1 round", "Stairs, 1 round", "Open the Vault", "Rest, and eat a Ration"} {
+	for _, want := range []string{"Walk the board", "Walk on", "Camp, 1 round", "Stairs, 1 round", "Open the Vault", "Rest, and eat a Ration"} {
 		if !names[want] {
 			t.Errorf("%q never came up in %v", want, names)
 		}
@@ -85,9 +85,9 @@ func playOn(t *testing.T, r *sim.Run, luck *rand.Rand) {
 	}
 }
 
-// Lockpicks are only for the row, so a fight mustn't offer them.
+// A Lure is only for the board, so a fight mustn't offer them.
 func TestTheBeltInAFight(t *testing.T) {
-	r := start(t, headless.RunSetup{Seed: 1, Delve: headless.DelveSetup{ID: "crown", Row: []string{"skeletons"}, Belt: []string{"picks", "healing_flask"}}})
+	r := start(t, headless.RunSetup{Seed: 1, Delve: headless.DelveSetup{ID: "crown", Row: []string{"skeletons"}, Belt: []string{"lure", "healing_flask"}}})
 	if v := player.Look(r); len(v.Belt) != 0 || v.Row.Belt[0].InFight || !v.Row.Belt[1].InFight || v.Row.Belt[1].Uses != 3 {
 		t.Errorf("before the fight, the belt is %+v and %+v", v.Belt, v.Row.Belt)
 	}

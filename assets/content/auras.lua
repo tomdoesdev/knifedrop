@@ -32,7 +32,7 @@ aura {
   card = "worn_out", text = "a Worn Out card in your deck",
 }
 
--- These are how the row changes a fight. Some come from what a monster was
+-- These are how the board changes a fight. Some come from what a monster was
 -- beside, and some from what you stacked on it.
 
 aura { id = "greedy",      name = "Greedy",      max_stacks = 4, effects = { fierce = 1 } }
@@ -78,7 +78,7 @@ aura {
   text = "until you slip someone's attack", on_slip = { use_up(), gain("fleet_footed") },
 }
 
--- What a totem you left standing does in the row.
+-- What a totem you left standing does in the board.
 aura { id = "watched", name = "Watched by a totem", effects = { exposed = 2 } }
 
 -- The rules give these out themselves: for how deep you are, for each sacrifice you've made, and for each Keeper's Collar you've found.
@@ -86,18 +86,26 @@ aura { id = "emboldened",  name = "Emboldened",  max_stacks = 9, effects = { fie
 aura { id = "well_fed",    name = "Well fed",    max_stacks = 9, effects = { fierce = 1 } }
 aura { id = "collared",    name = "Collared",    max_stacks = 9, effects = { exposed = 1 } }
 
--- What you get from the ground you fight on. Each only puts cards in your deck, for
+-- What you get from fighting beside a trap. Each only puts cards in your deck, for
 -- that fight. The cards are in ground.lua.
 aura { id = "on_spikes",      name = "On a spike trap",  max_stacks = 7, cards = { "spike", "spike", "spike_pit" } }
 aura { id = "on_loose_floor", name = "On a loose floor", max_stacks = 7, cards = { "loose_board", "loose_board", "trapdoor" } }
 aura { id = "on_tripwire",    name = "On a tripwire",    max_stacks = 7, cards = { "trip_line", "trip_line", "snare" } }
-aura { id = "on_holy_ground", name = "On holy ground",   max_stacks = 7, cards = { "blessing", "blessing" } }
 
--- Opening conditions from the Trial.
+-- The rules give you one of these if you go from one fight to the next without a gap, or
+-- leave one just before a fight.
 aura { id = "arriving_tired", name = "Arriving tired", text = "start with 3 exertion", on_fight_start = { tire(3) } }
+aura { id = "caught_breath", name = "Arriving rested", text = "start with an extra card", on_fight_start = { draw(1) } }
+
+-- What terrain does to the fights it touches.
 aura { id = "heavy_silence", name = "Heavy silence", max_stacks = 6, effects = { patience_damage = 1 } }
 aura { id = "long_windup", name = "Heavy silence", max_stacks = 14, effects = { windup_damage = 1 } }
 aura { id = "on_edge", name = "On edge", max_stacks = 6, effects = { drawn_out = 1 } }
 aura { id = "blood_in_the_air", name = "Blood in the air", max_stacks = 6, effects = { bloodied = 1 } }
 aura { id = "thin_air", name = "Thin air", max_stacks = 6, effects = { short_of_breath = 1 } }
 aura { id = "slowed", name = "Thin air", max_stacks = 2, effects = { slower = 1 } }
+
+-- And what you get for keeping to its challenge. These last until you go down a level.
+aura { id = "full_of_breath", name = "Full of breath", max_stacks = 3, ends = "level", effects = { long_winded = 1 } }
+aura { id = "patient",        name = "Patient",        max_stacks = 2, ends = "level", effects = { roomy = 1 } }
+aura { id = "bloodthirsty",   name = "Bloodthirsty",   max_stacks = 3, ends = "level", effects = { whos_next = 1 } }

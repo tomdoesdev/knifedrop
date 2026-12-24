@@ -1,0 +1,4 @@
+{"note": "Cross terrain before you've fought in it, and there's nothing to judge."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["blood_in_the_air", "rats"]}}}
+{"expect": {"run": {"delve": {"ahead": {"judged": []}}}}}
+{"walk": true, "expect": {"health": 50}}

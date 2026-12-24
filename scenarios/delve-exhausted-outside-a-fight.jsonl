@@ -1,3 +1,7 @@
-{"note":"If a Flooded Room gives you your fifth Strain, you're exhausted there and then. It doesn't wait for a fight."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"added":["strain","strain","strain","strain"],"delve":{"id":"crown","row":["flood"]}}}
-{"walk":true,"expect":{"run":{"added":[],"strains":0,"health":40,"max_health":40,"auras":{"exhausted":1}}}}
+{"note": "If crossing Thin air gives you your fifth Strain, you're exhausted there and then. It doesn't wait for a fight."}
+{"run": {"seed": 1, "added": ["strain", "strain"], "deck": ["wild_swing", "wild_swing", "wild_swing"], "delve": {"id": "crown", "row": ["skeletons:1x2", "thin_air"]}}}
+{"walk": true}
+{"play": "wild_swing", "at": "r1"}
+{"play": "wild_swing", "at": "r1"}
+{"play": "wild_swing", "at": "r2", "expect": {"run": {"strains": 4, "between": true}}}
+{"walk": true, "expect": {"run": {"added": [], "strains": 0, "health": 40, "max_health": 40, "auras": {"exhausted": 1}}}}

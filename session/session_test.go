@@ -131,7 +131,7 @@ func TestCarryingOn(t *testing.T) {
 	health := s.Run.Health
 	mustClose(t, s)
 	if s, err = Continue(dir); err != nil || !s.Run.Between() || s.Run.Number != 1 || s.Run.Health != health {
-		t.Fatalf("want to be in the row after the first fight: %v", err)
+		t.Fatalf("want to be in the board after the first fight: %v", err)
 	}
 	fight(t, s)
 	die(t, s)

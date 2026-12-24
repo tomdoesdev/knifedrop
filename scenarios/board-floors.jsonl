@@ -1,0 +1,6 @@
+{"note": "Monsters only join up side by side on the same floor. The Skeletons are straight after the Rats, but down the stairs. Stairs aren't a gap, so you still arrive tired. The Ogre is right below the Skeletons, and fights alone."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["", "", "rats", "skeletons", "", "", "ogre"], "belt": ["bomb"]}}}
+{"expect": {"run": {"delve": {"ahead": {"fights": ["2 Rats", "Skeleton", "Ogre"], "danger": [1, 2, 1], "tired": [false, true, false], "links": ["", "", "", "", "", "", "", "", ""], "above": ["", "", "", "", "", "", "", "", ""]}}}}}
+{"walk": true}
+{"belt": "bomb", "at": "r1"}
+{"walk": true, "expect": {"exertion": 3, "enemies": [{"at": "r1", "id": "skeleton"}]}}

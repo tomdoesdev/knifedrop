@@ -1,3 +1,0 @@
-{"note":"Anything else you put on a trap covers it, and nothing happens."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["kit"],"grounds":["spikes"]}}}
-{"walk":true,"expect":{"health":50,"said":["Next: Camping Kit"],"auras":{}}}

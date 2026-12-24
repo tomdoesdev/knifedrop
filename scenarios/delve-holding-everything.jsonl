@@ -1,3 +1,3 @@
-{"note":"If you hold on to everything, there's less room for what you find. You never carry more than seven cards out of a row."}
-{"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["chest:3"],"hand":["prayer","prayer","prayer","prayer","prayer","prayer"],"deck":["flood","flood","flood","flood","flood","flood","flood","flood"],"path":["camp:2"]}}}
-{"expect":{"run":{"delve":{"ahead":{"items":1,"left":2}}}}}
+{"note": "If you hold on to everything, there's less room for what you find. You never carry more than seven cards out of a round."}
+{"run": {"seed": 1, "deck": ["brace", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["trinket:3"], "hand": ["prayer", "prayer", "prayer", "prayer", "prayer", "prayer"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest"], "path": ["camp:2"]}}}
+{"expect": {"run": {"delve": {"ahead": {"items": 1, "left": 1}}}}}

@@ -6,22 +6,14 @@ import (
 )
 
 func TestTouches(t *testing.T) {
-	line, board := Board{Wide: Places, Floors: 1}, Board{Wide: 3, Floors: 3}
-	for _, c := range []struct {
-		b    Board
-		i    int
-		want []int
-	}{
-		{line, 0, []int{1}},
-		{line, 3, []int{2, 4}},
-		{line, 6, []int{5}},
-		{board, 0, []int{1, 3}},
-		{board, 2, []int{1, 5}}, // the stairs lead to 3, but it doesn't touch it
-		{board, 4, []int{3, 5, 1, 7}},
-		{board, 8, []int{7, 5}},
+	for i, want := range map[int][]int{
+		0: {1, 3},
+		2: {1, 5}, // the stairs lead to 3, but it doesn't touch it
+		4: {3, 5, 1, 7},
+		8: {7, 5},
 	} {
-		if got := c.b.touches(c.i); !slices.Equal(got, c.want) {
-			t.Errorf("place %d of %+v touches %v, want %v", c.i, c.b, got, c.want)
+		if got := board.touches(i); !slices.Equal(got, want) {
+			t.Errorf("place %d touches %v, want %v", i, got, want)
 		}
 	}
 }
@@ -29,7 +21,7 @@ func TestTouches(t *testing.T) {
 // Only terrain and prizes matter to a card on another floor. An empty place could still
 // have one.
 func TestReach(t *testing.T) {
-	d := &Delve{ID: "descent"}
+	d := &Delve{ID: Delves()[0].ID}
 	d.clearBoard()
 	d.Row[1], d.Row[7] = &DelveCard{ID: "rats", Level: 1}, &DelveCard{ID: "thin_air", Level: 1}
 	for id, want := range map[DelveCardID][]int{"ogre": {4, 6, 8}, "thin_air": {4, 6, 2, 8}} {
@@ -39,29 +31,77 @@ func TestReach(t *testing.T) {
 	}
 }
 
-// Every round, there are two monsters you have to find a place for, and a guard is one
-// of them.
+// Every round, there are some monsters you have to find a place for, and a guard is one
+// of them. There are more on the level below.
 func TestTheDungeonAddsMonsters(t *testing.T) {
 	guarded := 0
 	for seed := range uint64(60) {
-		r := startDelve(seed, "descent")
-		mustDo(t, r, Command{Kind: TakePath, Num: 1})
-		d := r.Delve
-		added := slices.DeleteFunc(slices.Clone(d.Row), func(c *DelveCard) bool { return c == nil })
-		if len(added) != 2 || len(d.Hand) != mostDrawn {
-			t.Fatalf("seed %d: %d on the board, and %d in your hand", seed, len(added), len(d.Hand))
-		}
-		guarded += countWhere(added, func(c *DelveCard) bool { return c.Fixed })
+		guarded += checkAdded(t, seed)
 	}
 	if guarded == 0 || guarded == 60 {
 		t.Errorf("%d of 60 rounds had a guard, so one of the two wasn't checked", guarded)
 	}
 }
 
+// checkAdded also counts the guards.
+func checkAdded(t *testing.T, seed uint64) int {
+	t.Helper()
+	r := startDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
+	if seed%2 == 1 {
+		r.delve((*delver).descend)
+	}
+	mustDo(t, r, Command{Kind: TakePath, Num: 1})
+	d := r.Delve
+	added := slices.DeleteFunc(slices.Clone(d.Row), func(c *DelveCard) bool { return c == nil })
+	if len(added) != d.Level+1 || len(d.Hand) != mostDrawn {
+		t.Fatalf("seed %d: %d on the board on level %d, and %d in your hand", seed, len(added), d.Level, len(d.Hand))
+	}
+	return countWhere(added, func(c *DelveCard) bool { return c.Fixed })
+}
+
+// Nobody meets an Ogre before they've been noticed, apart from one that's guarding
+// something.
+func TestWhoTurnsUp(t *testing.T) {
+	for _, seen := range []int{0, 1} {
+		ogres := 0
+		for seed := range uint64(40) {
+			ogres += countWhere(firstBoard(t, seed, seen), func(c *DelveCard) bool { return c.ID == "ogre" && !c.Fixed })
+		}
+		if (ogres > 0) != (seen > 0) {
+			t.Errorf("at threat level %d, there were %d Ogres in 40 boards", seen, ogres)
+		}
+	}
+}
+
+// firstBoard is every card you can see in the first round, at a level of threat.
+func firstBoard(t *testing.T, seed uint64, seen int) []*DelveCard {
+	t.Helper()
+	r := startDelve(seed, Delves()[0].ID)
+	r.Delve.Seen = seen
+	mustDo(t, r, Command{Kind: TakePath, Num: 1})
+	return r.Delve.Shown()
+}
+
+// Every hook works, however deep you are, and however much you've been noticed.
+func TestEveryDungeonHook(t *testing.T) {
+	for _, plan := range Delves() {
+		for level := range plan.Levels {
+			d := &Delve{ID: plan.ID, Level: level + 1}
+			d.clearBoard()
+			v := newDelver(&Person{}, d, 1)
+			plan.onRound(v)
+			plan.onNotice(v)
+			plan.onWin(v, Victory{Danger: 3})
+			if v.Experience != 3 || len(d.Deck) == 0 || d.next() == len(d.Row) {
+				t.Errorf("%s, level %d: a hook did nothing: %+v", plan.ID, level+1, d)
+			}
+		}
+	}
+}
+
 // They were never yours, so you don't end up holding them if the Keeper interrupts you.
 func TestTheKeeperTakesBackWhatTheDungeonAdded(t *testing.T) {
-	start := DelveStart{ID: "descent", Exact: true, Row: []*DelveCard{{ID: "prize", Level: 1}, nil, {ID: "rats", Level: 1, Forced: true}, {ID: "ogre", Level: 1}}}
-	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: StartingDeck()}, Delve: start})
+	r := inARow(&DelveCard{ID: "chest", Level: 1}, nil, &DelveCard{ID: "rats", Level: 1, Forced: true}, &DelveCard{ID: "ogre", Level: 1})
 	mustDo(t, r, Command{Kind: WalkOn})
 	r.Threat = FullThreat
 	r.delve(func(v *delver) { v.settle() })

@@ -1,8 +1,0 @@
-{"note":"A bomb gets you past an obstacle, and water gets you past a fire."}
-{"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["chasm:3","scorched:3"],"hand":["bomb","water_flask"]}}}
-{"put":"water_flask","in":1,"fails":"something it works on"}
-{"put":"bomb","in":1}
-{"put":"water_flask","in":2}
-{"walk":true,"expect":{"health":50}}
-{"pick":"none"}
-{"walk":true,"expect":{"health":50,"run":{"delve":{"hand":[],"deck":0}}}}

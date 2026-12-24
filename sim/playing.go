@@ -48,6 +48,9 @@ func (f *Fight) play(c Command) {
 	if f.Kind(card).attack() {
 		f.attacked()
 	}
+	if len(f.Enemies) == 0 {
+		f.fought.LastHeld = card.held
+	}
 	if card.Kind().Loud {
 		f.makeNoise(1)
 	}
@@ -71,6 +74,7 @@ func (f *Fight) play(c Command) {
 
 // pushTooFar puts a Strain in your deck. Locked pips are what it costs you now, so this is for later.
 func (f *Fight) pushTooFar() {
+	f.fought.Overexerted++
 	strain := f.newCard(Strain)
 	f.Discard = append(f.Discard, strain)
 	f.emit(cardEvent(Overexerted, strain))

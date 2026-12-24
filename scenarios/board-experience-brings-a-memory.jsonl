@@ -1,0 +1,5 @@
+{"note": "The eighth point of experience brings back a memory, and you can use it straight away."}
+{"run": {"seed": 1, "experience": 7, "talents": ["bare_hands", "striker"], "trees": ["brawler"], "deck": ["punch"], "delve": {"id": "crown", "row": ["rats:2"], "belt": ["bomb"]}}}
+{"walk": true}
+{"belt": "bomb", "at": "r1", "expect": {"run": {"experience": 1, "memories": 1}}}
+{"expect": {"run": {"memories": 1}}}

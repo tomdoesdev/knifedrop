@@ -116,15 +116,16 @@ func TestPlayingOverHTTP(t *testing.T) {
 	}
 
 	first := post[view](t, s, "GET", "/run", "", http.StatusOK)
-	if !first.Between || first.Row == nil || len(first.Row.Places) != sim.Places || first.Seed != 42 {
-		t.Fatalf("want a row to plan: %+v", first)
+	if !first.Between || first.Row == nil || len(first.Row.Places) != sim.TheBoard().Places() || first.Seed != 42 {
+		t.Fatalf("want a board to plan: %+v", first)
 	}
 	send(`{"play":"punch"}`, http.StatusUnprocessableEntity)
 	send(`{}`, http.StatusUnprocessableEntity)
 	send(`nonsense`, http.StatusBadRequest)
 
-	// Doing nothing but walking and ending turns gets you killed in the end.
-	v := send(`{"remember":"striker"}`, http.StatusOK)
+	// Doing nothing but walking and ending turns gets you killed in the end. A Striker could
+	// dodge a couple of Rats forever.
+	v := send(`{"remember":"heavy_hands"}`, http.StatusOK)
 	for i := 0; v.Ending == "" && i <= 2000; i++ {
 		v = send(plod(v), http.StatusOK)
 	}
@@ -181,7 +182,7 @@ func open(t *testing.T, dir string) *server {
 	return s
 }
 
-// putACard starts a new run, and puts a card in the row. It returns the place,
+// putACard starts a new run, and puts a card on the board. It returns the place,
 // counting from 0.
 func putACard(t *testing.T, dir string) (s *server, place int) {
 	t.Helper()
@@ -192,9 +193,10 @@ func putACard(t *testing.T, dir string) (s *server, place int) {
 	post[view](t, s, "POST", "/command", `{"remember":"striker"}`, http.StatusOK)
 	post[view](t, s, "POST", "/command", `{"go":1}`, http.StatusOK)
 	hand := s.view().Row.Hand
-	put := hand[slices.IndexFunc(hand, func(c player.RowCard) bool { return len(c.Fits) > 0 })]
-	post[view](t, s, "POST", "/command", fmt.Sprintf(`{"put":%q,"in":%d}`, fmt.Sprintf("%s#%d", put.ID, put.Num), put.Fits[0]), http.StatusOK)
-	return s, put.Fits[0] - 1
+	empty := slices.IndexFunc(s.view().Row.Places, func(p player.Spot) bool { return p.Card == nil })
+	put := hand[slices.IndexFunc(hand, func(c player.RowCard) bool { return slices.Contains(c.Fits, empty+1) })]
+	post[view](t, s, "POST", "/command", fmt.Sprintf(`{"put":%q,"in":%d}`, fmt.Sprintf("%s#%d", put.ID, put.Num), empty+1), http.StatusOK)
+	return s, empty
 }
 
 func TestGoingBackToYourRun(t *testing.T) {
@@ -337,7 +339,7 @@ func TestHits(t *testing.T) {
 func pictured(plan sim.DelvePlan) (ids []string) {
 	cards := []sim.DelveCardID{plan.Keeper}
 	for _, level := range plan.Levels {
-		cards = append(cards, slices.Concat(level.Deck, level.Fixtures, plan.Nasty)...)
+		cards = append(cards, slices.Concat(level.Deck, plan.Pack)...)
 	}
 	for _, card := range cards {
 		for _, id := range slices.Concat(card.Kind().Enemies...) {
@@ -379,7 +381,7 @@ func checkPainted(t *testing.T, rooms []byte, id string) {
 	}
 }
 
-// rowRooms is every card in the row that has a room of its own.
+// rowRooms is every card on the board that has a room of its own.
 func rowRooms() []string {
 	var ids []string
 	for _, k := range sim.DelveCards() {
@@ -390,12 +392,9 @@ func rowRooms() []string {
 	return ids
 }
 
-// placesToPaint is everywhere else: empty places, stops on the map, and dungeons.
+// placesToPaint is everywhere else: stops on the map, and dungeons.
 func placesToPaint() []string {
 	var ids []string
-	for _, g := range sim.Grounds() {
-		ids = append(ids, string(g.ID))
-	}
 	for _, s := range sim.Stops() {
 		ids = append(ids, string(s.ID))
 	}
@@ -405,7 +404,7 @@ func placesToPaint() []string {
 	return ids
 }
 
-// So does everything that could be in the row or on the map, which is painted instead.
+// So does everything that could be on the board or on the map, which is painted instead.
 func TestEveryRoomIsPainted(t *testing.T) {
 	b, err := os.ReadFile("../../assets/page/room.js")
 	if err != nil {
@@ -442,11 +441,10 @@ func TestKeysOnThePage(t *testing.T) {
 	}
 }
 
-// Both layouts come from the same row. Moving the Ogre closes a gap and
-// brings its danger into the prize shown on the page.
-func TestTrialPreview(t *testing.T) {
+// Moving the Ogre closes a gap, and brings its danger into the chest shown on the page.
+func TestBoardPreview(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	start := headless.RunSetup{Seed: 1, Delve: headless.DelveSetup{ID: "trial", Row: []string{"thin_air", "rats", "prize", "", "ogre"}}}
+	start := headless.RunSetup{Seed: 1, Delve: headless.DelveSetup{ID: "crown", Row: []string{"loose_floor", "rats", "chest", "", "ogre", "", "unknown_memory"}}}
 	if err := s.use(session.New(s.dir, start)); err != nil {
 		t.Fatal(err)
 	}
@@ -455,12 +453,12 @@ func TestTrialPreview(t *testing.T) {
 			t.Error(err)
 		}
 	}()
-	before := post[view](t, s, "GET", "/run", "", http.StatusOK).Row.Ahead
-	after := post[view](t, s, "POST", "/command", `{"put":"ogre","in":4}`, http.StatusOK).Row.Ahead
-	if before.Fights[1].Tired || before.Prizes[0].Memories != 0 {
-		t.Errorf("with a gap: %+v", before)
+	before := post[view](t, s, "GET", "/run", "", http.StatusOK).Row
+	after := post[view](t, s, "POST", "/command", `{"put":"ogre","in":4}`, http.StatusOK).Row
+	if f := before.Ahead.Fights[1]; !f.Rested || f.Gap != "" || before.Places[3].Rest == "" || before.Ahead.Prizes[0].Danger != 2 {
+		t.Errorf("with a gap: %+v", before.Ahead)
 	}
-	if !after.Fights[1].Tired || after.Fights[1].Danger != 2 || after.Prizes[0] != (player.Prize{Place: 3, Danger: 4, Memories: 1}) {
-		t.Errorf("without a gap: %+v", after)
+	if f := after.Ahead.Fights[1]; !f.Tired || f.Danger != 4 || f.Gap == "" || after.Places[4].Rest != "" {
+		t.Errorf("without a gap: %+v", after.Ahead)
 	}
 }

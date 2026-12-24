@@ -1,0 +1,4 @@
+{"note": "Prizes count only the fights they touch. One between two fights counts both. Take away a fight, and it's worth less."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["chest", "chest", "ogre:3", "chest", "rats:2"]}}}
+{"expect": {"run": {"delve": {"ahead": {"danger": [3, 3], "tired": [false, true], "prizes": ["", "30 gold, items to find: 2", "15 gold, items to find: 1"]}}}}}
+{"back": "ogre", "expect": {"run": {"delve": {"ahead": {"danger": [2], "tired": [false], "prizes": ["", "10 gold, items to find: 1", "10 gold, items to find: 1"]}}}}}

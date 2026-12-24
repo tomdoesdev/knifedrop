@@ -27,7 +27,7 @@ func throughJSON(t *testing.T, s Save) Save {
 func stateOf(r *Run) string {
 	f := r.Fight
 	delve, _ := json.Marshal(r.Delve)
-	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Added, r.Threat, r.Made, r.Trees, r.Talents, r.Memories, r.Keepsakes, r.Cards, r.Carried, string(delve))
+	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Added, r.Threat, r.Made, r.Trees, r.Talents, r.Memories, r.Experience, r.Keepsakes, r.Cards, r.Carried, string(delve))
 	s += fmt.Sprintf(" %#v", r.Baggage)
 	for _, a := range r.Auras() {
 		s += fmt.Sprint(" ", a.ID, a.Stacks, a.Left)
@@ -39,7 +39,7 @@ func stateOf(r *Run) string {
 }
 
 // Quitting at any moment and coming back has to leave you where the design
-// says: at the start of the fight, or wherever you were in the row. From there,
+// says: at the start of the fight, or wherever you were in the board. From there,
 // the same choices have to lead to the same place.
 func TestSavingAtEveryStep(t *testing.T) {
 	const each = 8 // seeds, in parts that can run at once
@@ -155,7 +155,6 @@ func TestSavesThatCannotWork(t *testing.T) {
 		"no card in your hand":             func(s *Save) { s.Delve.Hand[0] = nil },
 		"no card in your deck":             func(s *Save) { s.Delve.Deck[0] = nil },
 		"no card in your pack":             func(s *Save) { s.Delve.Packed[0] = nil },
-		"no card in what you're offered":   func(s *Save) { s.Delve.Offer = []*DelveCard{nil} },
 		"no card on top of rats":           func(s *Save) { s.Delve.Hand[0] = &DelveCard{ID: "rats", Level: 1, Tools: []*DelveCard{nil}} },
 		"no card on top of skeletons":      func(s *Save) { s.Delve.Hand[0] = &DelveCard{ID: "skeletons", Level: 1, Pile: []*DelveCard{nil}} },
 		"this save is version 99":          func(s *Save) { s.Version = 99 },
@@ -171,11 +170,12 @@ func TestSavesThatCannotWork(t *testing.T) {
 		`needs a dungeon called "attic"`:   func(s *Save) { s.Delve.ID = "attic" },
 		"a broken map":                     func(s *Save) { s.Delve.From = 99 },
 		"broken map":                       func(s *Save) { s.Delve.Stops[0].Paths = []Path{{To: 99, Rounds: 1}} },
-		"a broken row":                     func(s *Save) { s.Delve.Row = nil },
+		"a broken board":                   func(s *Save) { s.Delve.Row = nil },
 		`needs a card called "sofa"`:       func(s *Save) { s.Delve.Hand[0].ID = "sofa" },
 		"a broken rats":                    func(s *Save) { s.Delve.Hand[0] = &DelveCard{ID: "rats", Level: 9} },
-		`needs a place called "patio"`:     func(s *Save) { s.Delve.Grounds[0] = "patio" },
-		`needs an aura called "bashful"`:   func(s *Save) { s.Delve.Pending = []AuraID{"bashful"} },
+		"nothing to choose from":           func(s *Save) { s.Delve.Phase = Choosing },
+		`needs a card called "patio"`:      func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"patio"}, Picks: 1}} },
+		"a broken unknown memory":          func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"punch"}, Picks: 2}} },
 		"in a fight, but nobody's there":   func(s *Save) { s.Fighting = true },
 	} {
 		r, _ := NewRun(1, anyRun(0))

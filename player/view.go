@@ -52,7 +52,7 @@ type View struct {
 	Threat   int        `json:"threat"`
 	Quick    bool       `json:"quick"`    // whether you still have your quick action
 	FreeBelt bool       `json:"freeBelt"` // using your belt doesn't need it this turn
-	Belt     []Card     `json:"belt"`     // what's on it that you can use in this fight. The rest is in the row
+	Belt     []Card     `json:"belt"`     // what's on it that you can use in this fight. The rest is on the board
 	Baggage  []Item     `json:"baggage"`
 	Deck     []DeckCard `json:"deck"` // what it's made of, and never the order
 
@@ -67,8 +67,12 @@ type View struct {
 	Adventurer  Adventurer `json:"adventurer"`
 	CanAbility  bool       `json:"canAbility"`
 
-	Memories  int    `json:"memories"`  // to spend on talents
-	Keepsakes int    `json:"keepsakes"` // to open trees with
+	Memories  int `json:"memories"`  // to spend on talents
+	Keepsakes int `json:"keepsakes"` // to open trees with
+
+	Experience    int `json:"experience"`    // towards your next memory
+	ExperienceFor int `json:"experienceFor"` // how much that takes
+
 	Trees     []Tree `json:"trees"`
 	Tiers     []Tier `json:"tiers"`     // how many of each kind of talent you can have
 	CanGrow   bool   `json:"canGrow"`   // you could take a talent, or open a tree, right now
@@ -195,11 +199,12 @@ func Look(r *sim.Run) View {
 		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Threat: r.Threat,
 		Auras: aurasOf(r.Auras()), Baggage: itemsOf(r.Baggage), Deck: list(r.Deck(), viewDeck),
 
-		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BarSize: sim.BarSize, Quick: !f.QuickUsed, FreeBelt: f.Nimble,
+		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BarSize: f.Bar(), Quick: !f.QuickUsed, FreeBelt: f.Nimble,
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
 		Chains:     []Chain{}, Enemies: []Enemy{}, Coming: []int{}, Waiting: []string{}, GettingUp: []string{}, Placed: []Placed{}, Hand: []Card{}, Belt: []Card{},
 	}
 	v.Memories, v.Keepsakes, v.Trees = r.Memories, r.Keepsakes, treesOf(r)
+	v.Experience, v.ExperienceFor = r.Experience, sim.ExperienceFor
 	v.Tiers, v.CanGrow, v.Undecided = tiersOf(r), canGrow(v.Trees), r.Undecided()
 	if v.Between { // how the last fight ended doesn't matter now
 		v.Draw, v.Discard, v.Graveyard = []string{}, []string{}, []string{}

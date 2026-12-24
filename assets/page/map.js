@@ -1,5 +1,5 @@
 // The map of a level: stops, and the paths between them. A path has a dash for every
-// row you'd walk to get to the end of it.
+// board you'd walk to get to the end of it.
 import { el, button } from './el.js'
 import { room } from './room.js'
 
@@ -44,9 +44,9 @@ export function showMap(row, choices, go) {
   const places = stops.map((s, i) => {
     const choice = choices.find(c => c.line.go === i)
     const b = button(`stop${i === from ? ' here' : ''}${i === to && to ? ' next' : ''}`, () => go(choice.line),
-      room(row.id, { groundId: s.id || 'way_in' }), el('span', '', s.name, choice ? el('kbd', '', choice.key) : ''))
+      room(row.id, { stop: s.id || 'way_in' }), el('span', '', s.name, choice ? el('kbd', '', choice.key) : ''))
     b.disabled = !choice
-    b.title = [s.text, s.way && `On the way: ${s.way}`].filter(Boolean).join('. ')
+    b.title = s.text
     b.style.left = `${at[i].x}%`
     b.style.top = `${at[i].y}%`
     return b
@@ -57,7 +57,7 @@ export function showMap(row, choices, go) {
 // legend is what each kind of stop is for, so you can plan further than the next one.
 export function legend({ stops }) {
   const kinds = stops.filter((s, i) => s.text && stops.findIndex(o => o.id === s.id) === i)
-  return el('div', 'legend', ...kinds.map(s => el('p', '', el('b', 'gold', s.name), ` ${s.text}.`, s.way ? el('span', 'dim', ` On the way: ${s.way}.`) : '')))
+  return el('div', 'legend', ...kinds.map(s => el('p', '', el('b', 'gold', s.name), ` ${s.text}.`)))
 }
 
 // onTheWay is how far you've got to go, for when there's no room for the map.

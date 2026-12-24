@@ -12,8 +12,10 @@ type Card struct {
 	Num    int      `json:"num"`              // no two in a run are the same
 	Talent TalentID `json:"talent,omitempty"` // what taught it to you, if anything did
 
+	Found bool `json:"found,omitempty"` // you got it from an unknown memory
+
 	Spent int `json:"spent,omitempty"` // how many times an item has been used, for good
-	From  int `json:"from,omitempty"`  // which card in the row an item is, if it's one of those
+	From  int `json:"from,omitempty"`  // which card in the board an item is, if it's one of those
 
 	held    int  // complete turns in this hand, reset whenever it leaves
 	Given   bool `json:"given,omitempty"` // you were handed it in the middle of a fight, so it's a bonus card until the end
@@ -83,8 +85,9 @@ type CardKind struct {
 	// Cards you can put in the line have one of these. placed.go explains them.
 	springs, strikes, stands *blow
 
-	taught bool // a talent gives it to you
-	earned bool // you only get it from a chain, for the rest of the turn. chains.go explains them
+	taught bool     // a talent gives it to you
+	suits  callback // how likely you are to find it in an unknown memory, or nil if you never do
+	earned bool     // you only get it from a chain, for the rest of the turn. chains.go explains them
 
 	// Only negative cards have these.
 	NoBreath     bool // while you hold it, leaving cards unplayed recovers nothing

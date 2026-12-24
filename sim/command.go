@@ -17,12 +17,12 @@ const (
 	Remember // a talent
 	OpenTree
 
-	// And these are for the row of cards.
-	PlaceCard // in the row, or on top of something there
+	// And these are for the board.
+	PlaceCard // in the board, or on top of something there
 	TakeBack
 	GiveUp // turn a card face down, for the Keeper, or back up
 	Buckle // move a tool from your hand to your belt
-	WalkOn // to the next card in the row
+	WalkOn // to the next card in the board
 	PickCard
 	TakePath // to another stop on the map
 	OpenUp   // whatever's at this one
@@ -40,6 +40,6 @@ type Command struct {
 	Tree    TreeID   // which to open
 	Way     Way      // what to do with a card that gives you a choice
 	Find    []CardID // which cards to find with it
-	Num     int      // which of the row's cards, or 0 to pick none. For a path, which stop it goes to
-	Place   int      // where in the row, from 1
+	Num     int      // which of the board's cards, or 0 to pick none. For a path, which stop it goes to
+	Place   int      // where in the board, from 1
 }

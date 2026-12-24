@@ -1,0 +1,3 @@
+{"note": "A level raised by threat counts towards danger, even though it's free to hold."}
+{"run": {"seed": 1, "threat": 40, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats", "chest"]}}}
+{"expect": {"run": {"delve": {"ahead": {"danger": [1]}}}}}

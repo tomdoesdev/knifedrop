@@ -1,4 +1,5 @@
-{"note":"In the row, a waterskin clears a Strain. In a fight, it lowers your exertion."}
-{"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"added":["strain","strain"],"delve":{"id":"crown","row":["chasm"],"hand":["waterskin"]}}}
-{"put":"waterskin","in":1,"expect":{"run":{"delve":{"ahead":{"strain":-1,"health":-4}}}}}
-{"walk":true,"expect":{"health":46,"run":{"strains":1}}}
+{"note": "On a monster, a waterskin clears a Strain once you've beaten it. In a fight, it lowers your exertion."}
+{"run": {"seed": 1, "added": ["strain", "strain"], "deck": ["brace", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["rats"], "hand": ["waterskin"], "belt": ["bomb"]}}}
+{"put": "waterskin", "in": 1, "expect": {"run": {"delve": {"ahead": {"strain": -1}}}}}
+{"walk": true}
+{"belt": "bomb", "at": "r1", "expect": {"run": {"strains": 1}}}

@@ -2,14 +2,14 @@ package sim
 
 import "slices"
 
-// The deck only has things that take a place in the row, so everything you draw is
+// The deck only has things that take a place in the board, so everything you draw is
 // something to face or to make use of. You never draw a tool. You find them, and carry
 // them until you use them.
 
 const (
-	DelveHand = 7 // the most cards you're dealt up to, or can carry away from a row
+	DelveHand = 7 // the most cards you're dealt up to, or can carry away from a board
 	mostDrawn = 5 // of them that aren't tools
-	mostItems = 2 // tools, and what you packed to use in the row, so the rest is there to face
+	mostItems = 2 // tools, and what you packed to use in the board, so the rest is there to face
 )
 
 func (d *Delve) handTools() int {
@@ -40,11 +40,12 @@ func (d *Delve) canCarry() bool { return len(d.Hand) < DelveHand && d.roomForIte
 // drawNext takes the next card from the deck. The map decides how long a level is, so
 // if the deck runs out before the end of it, the dungeon has more. You don't.
 //
-// If you've no room for an item, it stays where it is, and you get the one after it.
+// If you've no room for an item, it stays where it is, and you get the one after it. So does
+// a monster that wouldn't turn up yet.
 func (v *delver) drawNext() *DelveCard {
 	d := v.Delve
 	if d.nextCard() < 0 {
-		d.addDungeonCards()
+		d.refill()
 		shuffled(v.luck(), d.Deck)
 		v.emit(Event{Kind: DeckRefilled})
 	}
@@ -55,12 +56,13 @@ func (v *delver) drawNext() *DelveCard {
 	return c
 }
 
-// nextCard is the nearest to the top of the deck that you could hold, or -1. The top is
+// nextCard is the nearest to the top of the deck that you could draw, or -1. The top is
 // the end.
 func (d *Delve) nextCard() int {
 	room := d.roomForItem()
 	for i, c := range slices.Backward(d.Deck) {
-		if room || !c.Kind().useful() {
+		k := c.Kind()
+		if (room || !k.useful()) && k.Appears(d.Seen) {
 			return i
 		}
 	}
@@ -71,6 +73,15 @@ func (d *Delve) nextCard() int {
 func (d *Delve) addDungeonCards() {
 	for _, id := range d.Plan().Levels[d.Level-1].Deck {
 		d.Deck = append(d.Deck, d.newCard(id, 1))
+	}
+}
+
+// refill is the same again, apart from any that are still waiting to turn up.
+func (d *Delve) refill() {
+	for _, id := range d.Plan().Levels[d.Level-1].Deck {
+		if id.Kind().Appears(d.Seen) {
+			d.Deck = append(d.Deck, d.newCard(id, 1))
+		}
 	}
 }
 

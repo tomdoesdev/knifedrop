@@ -1,4 +1,4 @@
-{"note":"If two things on your belt are the same, a number says which one you mean. It's the card's number in the row, so it's the same in a fight."}
+{"note":"If two things on your belt are the same, a number says which one you mean. It's the card's number in the board, so it's the same in a fight."}
 {"run":{"seed":1,"health":20,"deck":["roundhouse","roundhouse","roundhouse","roundhouse","roundhouse"],"delve":{"id":"crown","row":["rats"],"belt":["healing_flask","healing_flask"]}}}
 {"walk":true}
 {"belt":"healing_flask#9","fails":"isn't in your belt"}

@@ -1,8 +1,5 @@
-{"note":"Use an item, and you have room for the one that was waiting in the deck."}
-{"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["prayer"],"hand":["map","map"],"deck":["kit","flood","flood","flood","door"],"path":["camp:4"]}}}
-{"walk":true}
-{"walk":true,"expect":{"run":{"delve":{"round":2,"hand":["map","map","flood","flood","flood"]}}}}
-{"put":"map","in":1}
-{"walk":true}
-{"walk":true}
-{"walk":true,"expect":{"run":{"delve":{"round":3,"hand":["map","kit","flood:2","flood:2","flood:2"]}}}}
+{"note": "Use an item, and you have room for the one that was waiting in the deck."}
+{"run": {"seed": 1, "deck": ["brace", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["prayer", "kit"], "hand": ["rope"], "deck": ["kit", "kit", "thin_air", "thin_air", "thin_air", "thin_air"], "path": ["camp:4"]}}}
+{"walk": true}
+{"walk": true}
+{"walk": true, "expect": {"run": {"delve": {"round": 2, "hand": ["rope", "kit", "thin_air", "thin_air", "thin_air", "thin_air"], "deck": 1}}}}

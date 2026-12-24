@@ -1,0 +1,11 @@
+{"note": "A prize between two fights pays once at the end, even across a save. Terrain and arriving tired count towards the total."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats", "chest", "rats", "", "", "blood_in_the_air"], "belt": ["bomb", "bomb"]}}}
+{"expect": {"run": {"delve": {"ahead": {"danger": [1, 3], "tired": [false, true], "prizes": ["20 gold, items to find: 1"]}}}}}
+{"walk": true}
+{"belt": "bomb", "at": "r1"}
+{"walk": true, "expect": {"run": {"delve": {"ahead": {"danger": [3], "tired": [true], "prizes": ["20 gold, items to find: 1"]}}}}}
+{"walk": true}
+{"reload": true, "expect": {"exertion": 3}}
+{"belt": "bomb", "at": "r1", "expect": {"run": {"delve": {"row": ["trinket", "chest", "trinket", "", "", "blood_in_the_air:2", "", "", ""], "ahead": {"danger": [], "prizes": ["20 gold, items to find: 1"]}}}}}
+{"walk": true}
+{"walk": true, "expect": {"said": ["You gather up the Chest", "You find 20 gold"]}}

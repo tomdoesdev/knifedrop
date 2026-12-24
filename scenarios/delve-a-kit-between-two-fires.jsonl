@@ -1,7 +1,0 @@
-{"note":"A Camping Kit heals more for each fire beside it, so one between two fires counts both."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"health":20,"delve":{"id":"crown","row":["scorched","kit","firetrap"]}}}
-{"expect":{"run":{"delve":{"ahead":{"health":5}}}}}
-{"walk":true,"expect":{"run":{"health":16}}}
-{"pick":"none"}
-{"walk":true,"expect":{"run":{"health":32}}}
-{"walk":true,"expect":{"run":{"health":25}}}

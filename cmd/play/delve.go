@@ -10,45 +10,39 @@ import (
 	"knifedrop/sim"
 )
 
-// summary shows the planning advice that applies in this dungeon.
+// summary is how things stand, and how to plan.
 func (s screen) summary(v *player.Row) {
-	advice := v.Advice
-	if advice == "" {
-		advice = fmt.Sprintf("An empty place has a %d%% chance of a bane, and %d%% of a boon", v.Bane, v.Boon)
-	}
-	s.say("Gold %d   Deck %d   %s", v.Gold, v.Deck, advice)
+	s.say("Gold %d   Deck %d   Experience %d of %d for a memory", v.Gold, v.Deck, s.v.Experience, s.v.ExperienceFor)
+	s.say("%s", v.Advice)
 	if v.Fed > 0 || v.Collars > 0 {
 		s.say("The Keeper hits %d harder from sacrifices, and takes %d more from hits because of collars", v.Fed, v.Collars)
 	}
 }
 
-// cards draws the row, what's ahead of you, and what you're holding.
+// cards draws the board, what's ahead of you, and what you're holding.
 func (s screen) cards(v *player.Row) {
 	name := namer(v)
 	s.summary(v)
-	if v.Phase == sim.Routing {
+	switch v.Phase {
+	case sim.Routing:
 		s.level(v.Map)
-	} else {
+	case sim.Choosing:
+		s.found(v)
+	default:
 		s.heading(v.Map)
 		s.places(v, name)
 		s.ahead(v.Ahead)
 	}
-	if v.Choosing {
-		s.say("\nTake one with you. A tool goes in your hand, and anything else in the deck:")
-		for _, c := range v.Offer {
-			s.offered(c, name(c))
-		}
-		s.row("pick none", "Take nothing")
-	}
 	s.holding(v, name)
 }
 
-func (s screen) offered(c player.RowCard, name string) {
-	if c.NoPick != "" {
-		s.say("  %s, but %s", describe(c), c.NoPick)
-		return
+// found is what's in an unknown memory.
+func (s screen) found(v *player.Row) {
+	s.say("\nAn unknown memory. It isn't yours, but it could be. Cards you can take: %d. They're in your deck for the rest of the run:", v.Picks)
+	for _, c := range v.Found {
+		s.row("pick "+string(c.ID), fmt.Sprintf("%s. [%d] %s", c.Name, c.Cost, c.Text+reaches(c.Reaches)))
 	}
-	s.row("pick "+name, fmt.Sprintf("%s. +%d threat", describe(c), c.Price))
+	s.row("pick none", "Leave the rest")
 }
 
 // level draws the map. Each dash is a round, and each stop has the number you'd type
@@ -90,15 +84,11 @@ func paths(m player.Map, from player.Stop) string {
 	return strings.Join(all, ", ")
 }
 
-// places draws the row itself, or every floor of a board.
+// places draws every floor of the board.
 func (s screen) places(v *player.Row, name func(player.RowCard) string) {
-	if v.Floors > 1 {
-		s.board(v)
-	} else {
-		s.say("\nThe row:")
-	}
+	s.board(v)
 	for i := range v.Places {
-		if v.Floors > 1 && i%v.Wide == 0 {
+		if i%v.Wide == 0 {
 			s.say(" Floor %d", i/v.Wide+1)
 		}
 		s.place(v, i, name)
@@ -113,7 +103,6 @@ func (s screen) place(v *player.Row, i int, name func(player.RowCard) string) {
 	}
 	join := map[string]string{"fight": "& ", "effect": "~ "}[p.Link]
 	s.say(" %s%d  %s%s", mark, i+1, join, whatsAt(p))
-	s.background(p)
 	if p.Card == nil {
 		return
 	}
@@ -147,7 +136,7 @@ func inShort(place int, c *player.RowCard) string {
 	return fmt.Sprintf("%d %s", place, c.Name)
 }
 
-// reaching is what a card on a board touches, leaving out the empty places.
+// reaching is what a card touches, leaving out the empty places.
 func (s screen) reaching(v *player.Row, i int) {
 	c := v.Places[i].Card
 	if len(c.Reaches) == 0 {
@@ -164,25 +153,12 @@ func (s screen) reaching(v *player.Row, i int) {
 	}
 }
 
-// background is what's waiting in a place, and what it does for whatever's there.
-func (s screen) background(p player.Spot) {
-	switch {
-	case p.Ground == "":
-	case p.Card == nil && p.With != "":
-		s.say("       %s", p.With)
-	case p.Card != nil && p.Under != "":
-		s.say("       on a %s. %s", p.Ground, p.Under)
-	case p.Card != nil:
-		s.say("       covers a %s", p.Ground)
-	}
-}
-
 func whatsAt(p player.Spot) string {
 	switch {
 	case p.Card != nil:
 		return describe(*p.Card)
-	case p.Ground != "":
-		return fmt.Sprintf("empty, with a %s. Left empty: %s", p.Ground, p.Text)
+	case p.Rest != "":
+		return "empty. " + p.Rest
 	}
 	return "empty"
 }
@@ -216,11 +192,10 @@ func (s screen) ahead(a player.Ahead) {
 		s.clash(f)
 	}
 	for _, p := range a.Prizes {
-		reward := fmt.Sprintf("%d memories", p.Memories)
-		if p.Memories == 1 {
-			reward = "1 memory"
-		}
-		s.say("  Prize at %d, danger %d → %s", p.Place, p.Danger, reward)
+		s.prize(p)
+	}
+	for _, j := range a.Judged {
+		s.say("  Challenge at %d, %s: %s. Fights it goes by: %d", j.Place, j.Name, j.Text, j.Fights)
 	}
 	if a.Keeper {
 		s.say("  Threat fills up on the way, and the Keeper comes")
@@ -230,12 +205,34 @@ func (s screen) ahead(a player.Ahead) {
 	}
 }
 
+func (s screen) prize(p player.Prize) {
+	if len(p.Gives) == 0 {
+		s.say("  %s at %d touches no fights, so it's worth nothing", p.Name, p.Place)
+		return
+	}
+	s.say("  %s at %d, for %d danger: %s", p.Name, p.Place, p.Danger, strings.Join(p.Gives, ", "))
+}
+
+// challenges is what the terrain around this fight is asking of you.
+func (s screen) challenges(v *player.Row) {
+	if v == nil {
+		return
+	}
+	for _, c := range v.Challenges {
+		so := "broken"
+		if c.Kept {
+			so = "kept"
+		}
+		s.say("Challenge, %s: %s. If you won now: %s", c.Name, c.Text, so)
+	}
+}
+
 func changes(a player.Ahead) string {
 	var parts []string
 	for _, n := range []struct {
 		what string
 		n    int
-	}{{"health", a.Health}, {"threat", a.Threat}, {"Strain", a.Strain}, {"gold", a.Gold}, {"items to find", a.Items}, {"items left behind, with no room for them", a.Left}} {
+	}{{"health", a.Health}, {"threat", a.Threat}, {"Strain", a.Strain}, {"gold", a.Gold}, {"items to find", a.Items}, {"experience", a.Experience}, {"memories", a.Memories}, {"items left behind, with no room for them", a.Left}} {
 		if n.n != 0 {
 			parts = append(parts, fmt.Sprintf("%+d %s", n.n, n.what))
 		}
@@ -253,14 +250,20 @@ func (s screen) clash(f player.Clash) {
 	}
 	if f.Danger > 0 {
 		arrival := "fresh"
-		if f.Tired {
+		switch {
+		case f.Tired:
 			arrival = "arrive tired"
+		case f.Rested:
+			arrival = "arrive rested"
 		}
 		where += fmt.Sprintf(" (danger %d, %s)", f.Danger, arrival)
 	}
 	s.say("  Fight %s: %s", where, f.Who)
 	for _, why := range f.Why {
 		s.say("    %s", why)
+	}
+	if f.Gap != "" {
+		s.say("    %s", f.Gap)
 	}
 }
 
@@ -315,7 +318,7 @@ func namer(v *player.Row) func(player.RowCard) string {
 
 // everyCard is all the ones you can see, apart from what's on top of others.
 func everyCard(v *player.Row) []player.RowCard {
-	all := slices.Concat(v.Hand, v.Offer)
+	all := slices.Clone(v.Hand)
 	for _, c := range v.Belt {
 		if c != nil {
 			all = append(all, *c)

@@ -1,7 +1,7 @@
-{"note":"Full threat brings the Keeper at once. What you were holding is all you have to prepare with, and treasure in the row is lost."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"threat":90,"delve":{"id":"crown","row":["trinket","door:3"],"hand":["rats","sword"]}}}
-{"expect":{"run":{"delve":{"ahead":{"threat":10}}}}}
-{"walk":true}
-{"walk":true,"expect":{"said":["The Keeper is here","leave behind: 1"],"run":{"delve":{"keeper":true,"phase":"place","gold":0,"row":["","","","bone_king:3!","","",""],"hand":["rats","sword"]}}}}
-{"put":"sword","in":4}
-{"walk":true,"expect":{"enemies":[{"at":"r2","id":"bone_king","auras":{}},{"at":"r1","id":"rat","auras":{}}],"auras":{"well_armed":2}}}
+{"note": "Full threat brings the Keeper at once. What you were holding is all you have to prepare with, and treasure on the board is lost. A fight you broke a challenge in is what brings him here."}
+{"run": {"seed": 1, "threat": 92, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats", "heavy_silence:3"], "hand": ["rats", "sword"], "belt": ["bomb"]}}}
+{"walk": true}
+{"belt": "bomb", "at": "r1"}
+{"walk": true, "expect": {"said": ["The Keeper is here"], "run": {"delve": {"keeper": true, "phase": "place", "gold": 0, "hand": ["rats", "sword"]}}}}
+{"put": "sword", "in": 9}
+{"walk": true}

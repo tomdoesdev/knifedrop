@@ -1,6 +1,6 @@
-{"note":"You can carry two items in your hand, and leave anything else you find behind. You're told before you walk, so you can use some first, or put them on your belt."}
-{"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["chest:3"],"hand":["rope","picks"],"deck":["flood","flood","flood","flood","flood","flood","flood","flood"],"path":["camp:2"]}}}
-{"expect":{"run":{"delve":{"ahead":{"items":0,"left":3}}}}}
-{"buckle":"picks","expect":{"run":{"delve":{"ahead":{"items":1,"left":2}}}}}
-{"walk":true}
-{"walk":true,"expect":{"said":["Items left behind: 2"],"run":{"delve":{"round":2}}}}
+{"note": "You can carry two items in your hand, and leave anything else you find behind. You're told before you walk, so you can use some first, or put them on your belt."}
+{"run": {"seed": 1, "deck": ["brace", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["trinket:3"], "hand": ["rope", "lure"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest"], "path": ["camp:2"]}}}
+{"expect": {"run": {"delve": {"ahead": {"items": 0, "left": 2}}}}}
+{"buckle": "lure", "expect": {"run": {"delve": {"ahead": {"items": 1, "left": 1}}}}}
+{"walk": true}
+{"walk": true, "expect": {"said": ["Items left behind: 1"], "run": {"delve": {"round": 2}}}}

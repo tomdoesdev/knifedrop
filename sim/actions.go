@@ -95,6 +95,7 @@ func (f *Fight) kill(i int) { f.killWith(i, 0) }
 func (f *Fight) killWith(i, left int) {
 	e := f.Enemies[i]
 	f.tell(e.num, Event{Kind: EnemyDied, Target: e.At})
+	f.noteDeath(e)
 	if f.Has(e.num, rising) {
 		f.fallen = append(f.fallen, e.ID)
 	}

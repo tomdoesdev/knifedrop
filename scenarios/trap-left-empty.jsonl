@@ -1,3 +1,0 @@
-{"note":"Leave a Spike Trap empty, and you walk onto it."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":[],"grounds":["spikes"]}}}
-{"walk":true,"expect":{"health":47}}

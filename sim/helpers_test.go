@@ -29,7 +29,7 @@ func skeletonFight(seed uint64) *Fight {
 	return f
 }
 
-// lineUps are all kinds of enemies together, including the ones nothing in the row
+// lineUps are all kinds of enemies together, including the ones nothing in the board
 // brings.
 var lineUps = [][]EnemyID{
 	{"skeleton", "archer"},
@@ -145,7 +145,7 @@ func (r *Run) weaken(n int) {
 	}
 }
 
-// anything is something you could do now. It doesn't dither over the row for long.
+// anything is something you could do now. It doesn't dither over the board for long.
 func (r *Run) anything(luck *rand.Rand) Command {
 	if walk := (Command{Kind: WalkOn}); luck.IntN(8) == 0 && r.Check(walk) == nil {
 		return walk
@@ -164,7 +164,7 @@ func twoFights(seed uint64, you Setup) *Run {
 	return r
 }
 
-// winFight skips the rest of a fight, so tests can get on with the row.
+// winFight skips the rest of a fight, so tests can get on with the board.
 func (r *Run) winFight() []Event {
 	r.Fight.Enemies = nil
 	r.Fight.settle()
@@ -193,9 +193,8 @@ func withContent(t *testing.T, text string) *library {
 	maps.Copy(both.enemies, lib.enemies)
 	maps.Copy(both.auras, lib.auras)
 	maps.Copy(both.talents, lib.talents)
-	both.delveCards, both.grounds = maps.Clone(real.delveCards), maps.Clone(real.grounds)
+	both.delveCards = maps.Clone(real.delveCards)
 	maps.Copy(both.delveCards, lib.delveCards)
-	maps.Copy(both.grounds, lib.grounds)
 	loaded = &both
 	return lib
 }

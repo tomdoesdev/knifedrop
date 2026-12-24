@@ -1,15 +1,14 @@
-{"note":"Beating the Keeper wins the run."}
-{"run":{"seed":1,"threat":90,"deck":["hammer_fist","hammer_fist","hammer_fist","hammer_fist","hammer_fist","hammer_fist","hammer_fist","hammer_fist","hammer_fist","hammer_fist"],"delve":{"id":"crown","level":2,"row":["door:3"],"belt":["bomb","bomb","bomb"]}}}
-{"walk":true,"expect":{"run":{"delve":{"keeper":true}}}}
-{"walk":true,"expect":{"enemies":[{"at":"r1","id":"bone_king","health":60}]}}
-{"belt":"bomb"}
-{"play":"hammer_fist"}
-{"play":"hammer_fist"}
-{"end":true}
-{"belt":"bomb","at":"r1"}
-{"play":"hammer_fist","at":"r1"}
-{"end":true}
-{"drop":["hammer_fist"]}
-{"belt":"bomb","at":"r1"}
-{"play":"hammer_fist","at":"r1","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"You beat the Keeper, with"}}}
-{"walk":true,"fails":"run is over"}
+{"note": "Beating the Keeper wins the run."}
+{"run": {"seed": 1, "deck": ["hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist"], "delve": {"id": "crown", "level": 2, "row": ["bone_king!"], "belt": ["bomb", "bomb", "bomb"]}}}
+{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "bone_king", "health": 60}]}}
+{"belt": "bomb"}
+{"play": "hammer_fist"}
+{"play": "hammer_fist"}
+{"end": true}
+{"belt": "bomb", "at": "r1"}
+{"play": "hammer_fist", "at": "r1"}
+{"end": true}
+{"drop": ["hammer_fist"]}
+{"belt": "bomb", "at": "r1"}
+{"play": "hammer_fist", "at": "r1", "expect": {"outcome": "won", "run": {"outcome": "won", "between": false, "ending": "You beat the Keeper, with"}}}
+{"walk": true, "fails": "run is over"}

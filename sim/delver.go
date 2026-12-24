@@ -2,7 +2,7 @@ package sim
 
 import "math/rand/v2"
 
-// delver is you in the row: everything that happens there, apart from the fights.
+// delver is you on the board: everything that happens there, apart from the fights.
 // It's made for as long as it takes to do one thing, and keeps nothing of its own.
 //
 // It never sees a fight. It says who you've met, and is told when you've beaten
@@ -13,7 +13,10 @@ type delver struct {
 	Delve *Delve
 	seed  uint64
 
-	prizes  []Payout // guaranteed rewards, kept separate from random memories
+	prizes  []Payout // what each prize gave you
+	gives   []string // what the one you're claiming now has given you so far
+	looking bool     // it's only a look at what's ahead
+	judged  []Judged // the challenges you'd be judged on, if it is
 	events  []Event
 	met     *Clash  // who you'd fight, if you've just reached them
 	outcome Outcome // of the whole run

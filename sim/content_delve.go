@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"maps"
@@ -34,28 +33,38 @@ func (d *definition) levels(field string) Levels {
 
 func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 	k := DelveCardKind{
-		ID: DelveCardID(d.id), Name: d.text("name"), Kind: DelveKind(d.text("kind")), Tags: d.list("tags"), Grows: d.text("grows"), Nasty: d.flag("nasty"),
-		Conducts: d.flag("conducts"), Becomes: DelveCardID(d.text("becomes")), Releases: DelveCardID(d.text("releases")), Offers: ids[DelveCardID](d.list("offers")),
-		onReach: in.readRowList(d, "on_reach", rowDeed.neverHappens), onPast: in.readRowList(d, "on_past", rowDeed.neverHappens),
-		onFight: in.readRowList(d, "on_fight", rowDeed.neverStarts), whileOn: in.readRowList(d, "while_on", rowDeed.notAPower),
+		ID: DelveCardID(d.id), Name: d.text("name"), Kind: DelveKind(d.text("kind")), Tags: d.list("tags"), Becomes: DelveCardID(d.text("becomes")), Says: d.text("text"),
 		beside: in.readNearby(d, "beside", noUseBeside), gains: in.readGains(d),
-		Gold: d.levels("gold"), Items: d.levels("items"), Collars: d.levels("collars"), Pays: d.levels("pays"),
-		On: d.list("on"), Many: d.flag("many"),
-		InFight: ids[CardID](d.list("in_fight")), Merged: d.list("merged"), StandsFor: CardID(d.text("stands_for")),
+		Gold: d.levels("gold"), Items: d.levels("items"), Collars: d.levels("collars"),
+		On: d.list("on"), InFight: ids[CardID](d.list("in_fight")), Merged: d.list("merged"), StandsFor: CardID(d.text("stands_for")),
 	}
 	d.need("kind")
 	if !slices.Contains(delveKinds, k.Kind) {
 		d.fail("there's no kind called %q", k.Kind)
 	}
-	if k.Grows != "" && k.Grows != growsByRound && k.Grows != growsByLevel {
-		d.fail(`grows should be "round" or "level"`)
-	}
+	in.readMoments(d, &k)
 	k.forEach = in.readNearby(d, "for_each_beside", func(_ string, r rowDeed) bool { return k.noUseForEach(r) })
 	for _, pack := range d.lists("enemies") {
 		k.Enemies = append(k.Enemies, ids[EnemyID](pack))
 	}
 	k.checkContents(d)
 	return k
+}
+
+// readMoments reads a card's hooks: what happens at each moment, as a list or a function.
+func (in *interpreter) readMoments(d *definition, k *DelveCardKind) {
+	k.onReach, k.onPast = in.readHappenings(d, "on_reach"), in.readHappenings(d, "on_past")
+	k.onHeld = in.readRowList(d, "on_held", rowDeed.notToACard)
+	k.onDescend = in.readRowList(d, "on_descend", rowDeed.notToACard)
+	k.onWon = in.readRowList(d, "on_won", rowDeed.notToACard)
+	k.onFight = in.readRowList(d, "on_fight", rowDeed.neverStarts)
+	k.whileOn = in.readRowList(d, "while_on", rowDeed.notAPower)
+	k.onClaim, k.appears, k.fits = in.callback(d, "on_claim"), in.callback(d, "appears"), in.callback(d, "fits")
+	for _, c := range d.tables("challenge", "challenge") {
+		c.need("text", "kept", "on_kept", "on_broken")
+		k.Challenge = &Challenge{Text: c.text("text"), kept: in.callback(c, "kept"), onKept: in.readHappenings(c, "on_kept"), onBroken: in.readHappenings(c, "on_broken")}
+		c.finish()
+	}
 }
 
 // checkContents makes sure it only has what goes with its kind.
@@ -69,6 +78,10 @@ func (k DelveCardKind) checkContents(d *definition) {
 		d.fail("in_fight needs an item for each of %d levels, or only one", TopLevel)
 	case k.Kind != Tool && len(k.InFight) > 0:
 		d.fail("in_fight is for tools, because nothing else goes on your belt")
+	case k.Kind != Tool && k.fits != nil:
+		d.fail("fits is for tools, because nothing else goes on a card")
+	case k.Kind != Monsters && k.appears != nil:
+		d.fail("appears is for monsters")
 	case k.onReach != nil && (k.Kind == Tool || k.fights()):
 		d.fail("on_reach isn't for a %s, because you never reach one without a fight", k.Kind)
 	case len(k.Merged) > MostMerged-1:
@@ -78,17 +91,33 @@ func (k DelveCardKind) checkContents(d *definition) {
 
 // checkLists makes sure that there's a time when each of its lists could happen.
 func (k DelveCardKind) checkLists(d *definition) {
+	k.checkPrize(d)
+	k.checkTerrain(d)
 	inTheRow := k.beside != nil || k.forEach != nil
 	toolOnly := k.whileOn != nil || k.onFight != nil && k.Kind != Terrain
 	switch {
-	case (k.Kind == Prize) != (k.Pays != Levels{}):
-		d.fail("pays is for prizes, and they need it")
-	case k.Kind == Terrain && k.onFight == nil:
-		d.fail("terrain needs on_fight")
 	case k.Kind != Tool && toolOnly:
 		d.fail("while_on and on_fight are for tools, but terrain can also use on_fight")
 	case k.Kind == Tool && inTheRow:
-		d.fail("beside and for_each_beside aren't for tools, because they're never in the row")
+		d.fail("beside and for_each_beside aren't for tools, because they never have a place of their own")
+	}
+}
+
+func (k DelveCardKind) checkPrize(d *definition) {
+	if (k.Kind == Prize) != (k.onClaim != nil) {
+		d.fail("on_claim is for prizes, and they need it")
+	}
+	if (k.onClaim != nil) != (k.Says != "") {
+		d.fail("text is for prizes, and they need it, because a function can't be described. Everything else is written from what it does")
+	}
+}
+
+func (k DelveCardKind) checkTerrain(d *definition) {
+	if k.Kind == Terrain && k.onFight == nil {
+		d.fail("terrain needs on_fight")
+	}
+	if k.Kind != Terrain && (k.onWon != nil || k.Challenge != nil) {
+		d.fail("on_won and challenge are for terrain")
 	}
 }
 
@@ -110,22 +139,10 @@ func (k DelveCardKind) checkWho(d *definition) {
 	}
 }
 
-func (in *interpreter) readGround(d *definition) GroundKind {
-	g := GroundKind{ID: GroundID(d.id), Name: d.text("name"), Kind: d.text("kind"), Gold: d.levels("gold"),
-		onTread: in.readRowList(d, "on_tread", rowDeed.neverHappens), onFight: in.readRowList(d, "on_fight", rowDeed.neverStarts)}
-	if g.Kind != Bane && g.Kind != Boon {
-		d.fail(`kind should be "bane" or "boon"`)
-	}
-	if slices.ContainsFunc(g.onFight, func(r rowDeed) bool { return !r.yours || in.auras[r.aura].cards == nil }) {
-		d.fail("on_fight can only gain an aura with cards, because a place only changes a fight by what's in your deck")
-	}
-	return g
-}
-
 func (in *interpreter) readStop(d *definition) StopKind {
-	k := StopKind{ID: StopID(d.id), Name: d.text("name"), Rest: d.flag("rest"), Down: d.flag("down"), Guard: DelveCardID(d.text("guard")),
-		onArrive: in.readFinds(d, "on_arrive", false), onOpen: in.readFinds(d, "on_open", true),
-		Quiet: d.flag("quiet"), Banes: d.number("banes", 1), Boons: d.number("boons", 1)}
+	k := StopKind{ID: StopID(d.id), Name: d.text("name"), Guard: DelveCardID(d.text("guard")),
+		onArrive: in.readFinds(d, "on_arrive", false), onOpen: in.readFinds(d, "on_open", true)}
+	k.Rest, k.Down = doing(k.onArrive, campHere), doing(k.onArrive, goesDown)
 	if k.opens() && k.finds(k.onOpen, 1) == "" {
 		d.fail("on_open needs something to find")
 	}
@@ -142,26 +159,20 @@ func (in *interpreter) readPair(d *definition) Pair {
 	return p
 }
 
-func readDelve(d *definition) DelvePlan {
-	d.need("text", "keeper", "nasty", "finds", "levels")
-	p := DelvePlan{ID: d.id, Board: Board{Wide: cmp.Or(d.number("wide", 2), Places), Floors: cmp.Or(d.number("floors", 1), 1)}, BuildFights: d.flag("build_fights"), TerrainGrows: d.flag("terrain_grows"), Name: d.text("name"), Text: d.text("text"), Keeper: DelveCardID(d.text("keeper")), Nasty: ids[DelveCardID](d.list("nasty")),
-		Pack: ids[DelveCardID](d.list("pack")), Finds: ids[DelveCardID](d.list("finds"))}
+func (in *interpreter) readDelve(d *definition) DelvePlan {
+	d.need("text", "keeper", "finds", "levels", "on_round", "on_win", "on_notice")
+	p := DelvePlan{ID: d.id, Name: d.text("name"), Text: d.text("text"), Keeper: DelveCardID(d.text("keeper")),
+		Pack: ids[DelveCardID](d.list("pack")), Finds: ids[DelveCardID](d.list("finds")),
+		onRound: in.callback(d, "on_round"), onWin: in.callback(d, "on_win"), onNotice: in.callback(d, "on_notice")}
 	for _, level := range d.tables("levels", "level") {
 		level.need("deck")
-		if level.has("fixed") || level.has("fixtures") {
-			level.need("fixed", "fixtures")
-		}
-		if level.has("added") || level.has("adds") {
-			level.need("added", "adds")
-		}
-		p.Levels = append(p.Levels, DelveLevel{Fixed: level.number("fixed", 1), Fixtures: ids[DelveCardID](level.list("fixtures")), Deck: ids[DelveCardID](level.list("deck")),
-			Added: level.number("added", 1), Adds: ids[DelveCardID](level.list("adds"))})
+		p.Levels = append(p.Levels, DelveLevel{ids[DelveCardID](level.list("deck"))})
 		level.finish()
 	}
 	return p
 }
 
-// checkDelveCards makes sure that everything the row's cards mention exists.
+// checkDelveCards makes sure that everything the board's cards mention exists.
 func (in *interpreter) checkDelveCards() error {
 	for _, id := range slices.Sorted(maps.Keys(in.delveCards)) {
 		if err := in.checkDelveCard(in.delveCards[id]); err != nil {
@@ -208,7 +219,7 @@ func oneIf(yes bool) int {
 }
 
 func (c content) checkDelveCard(k DelveCardKind) error {
-	if err := c.haveDelveCards(append(slices.Clone(k.Offers), k.Becomes, k.Releases)...); err != nil {
+	if err := c.haveDelveCards(k.Becomes); err != nil {
 		return err
 	}
 	for _, e := range slices.Concat(k.Enemies...) {
@@ -227,7 +238,7 @@ func (c content) checkDelveCard(k DelveCardKind) error {
 
 // inTheRow is whether any card could match a kind, a tag, or an ID.
 func (c content) inTheRow(who string) bool {
-	if slices.Contains(append([]string{fire, water}, kindNames()...), who) {
+	if slices.Contains(kindNames(), who) {
 		return true
 	}
 	for _, k := range c.delveCards {
@@ -247,7 +258,7 @@ func kindNames() []string {
 }
 
 func (c content) checkDelve(p DelvePlan) error {
-	if err := c.haveDelveCards(slices.Concat(p.Nasty, p.Pack, p.Finds, []DelveCardID{p.Keeper})...); err != nil {
+	if err := c.haveDelveCards(slices.Concat(p.Pack, p.Finds, []DelveCardID{p.Keeper})...); err != nil {
 		return err
 	}
 	if c.delveCards[p.Keeper].Kind != KeeperCard {
@@ -268,15 +279,11 @@ func (c content) checkDelve(p DelvePlan) error {
 }
 
 func (c content) checkLevel(level DelveLevel) error {
-	cards := slices.Concat(level.Deck, level.Fixtures, level.Adds)
-	if err := c.haveDelveCards(cards...); err != nil {
+	if err := c.haveDelveCards(level.Deck...); err != nil {
 		return err
 	}
-	if i := slices.IndexFunc(cards, c.isTool); i >= 0 {
-		return fmt.Errorf("%q is a tool, so it can't go in the deck", cards[i])
-	}
-	if i := slices.IndexFunc(level.Adds, func(id DelveCardID) bool { return c.delveCards[id].Kind != Monsters }); i >= 0 {
-		return fmt.Errorf("a dungeon only adds monsters, and %q isn't one", level.Adds[i])
+	if i := slices.IndexFunc(level.Deck, c.isTool); i >= 0 {
+		return fmt.Errorf("%q is a tool, so it can't go in the deck", level.Deck[i])
 	}
 	return nil
 }

@@ -1,7 +1,0 @@
-{"note":"Water beside a fire puts it out, so the fire hurts nobody. A monster beside the water is Soaked instead."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["scorched","flood","skeletons"]}}}
-{"walk":true,"expect":{"health":50,"said":["put out"]}}
-{"pick":"none"}
-{"walk":true,"expect":{"run":{"added":["strain"]}}}
-{"pick":"none"}
-{"walk":true,"expect":{"enemies":[{"at":"r1","id":"skeleton","auras":{"soaked":1}}]}}

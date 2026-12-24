@@ -19,6 +19,26 @@ type script func(f *Fight, args ...any) lua.LValue
 
 // script reads a function, or nil if there isn't one.
 func (in *interpreter) script(d *definition, field string, acts bool) script {
+	call := in.callback(d, field)
+	if call == nil {
+		return nil
+	}
+	return func(f *Fight, args ...any) lua.LValue {
+		return call(append([]any{game{f, acts}}, args...)...)
+	}
+}
+
+// game is a fight, as a script gets to see it.
+type game struct {
+	*Fight
+	acts bool
+}
+
+// callback calls a Lua function that isn't about a fight, with whatever it gets to see.
+type callback func(args ...any) lua.LValue
+
+// callback reads one, or nil if there isn't one.
+func (in *interpreter) callback(d *definition, field string) callback {
 	fn, ok := d.get(field, lua.LTFunction).(*lua.LFunction)
 	if !ok {
 		return nil
@@ -29,24 +49,20 @@ func (in *interpreter) script(d *definition, field string, acts bool) script {
 	}
 	in.scripts[name] = fn
 	lib := in.lib // any interpreter can run it, not just this one
-	return func(f *Fight, args ...any) lua.LValue { return lib.run(name, acts, f, args...) }
+	return func(args ...any) lua.LValue { return lib.run(name, args...) }
 }
 
 // run calls a script. If it goes wrong, that's a mistake in our own files, so
 // it stops the game like any other bug.
-func (lib *library) run(name string, acts bool, f *Fight, args ...any) lua.LValue {
-	in, _ := lib.pool.Get().(*interpreter)
+func (lib *library) run(name string, args ...any) lua.LValue {
+	in := lib.spare.take()
 	if in == nil {
 		var err error
 		if in, err = lib.interpreter(); err != nil {
 			panic(err)
 		}
 	}
-	game := &lua.LUserData{Value: f, Metatable: in.looks}
-	if acts {
-		game.Metatable = in.acts
-	}
-	values := []lua.LValue{game}
+	var values []lua.LValue
 	for _, arg := range args {
 		values = append(values, in.value(arg))
 	}
@@ -56,20 +72,38 @@ func (lib *library) run(name string, acts bool, f *Fight, args ...any) lua.LValu
 	}
 	answer := in.L.Get(-1)
 	in.L.Pop(1)
-	lib.pool.Put(in)
+	lib.spare.put(in)
 	return answer
 }
 
 // value is how a script sees something from the rules. It can only look inside
-// enemies and moments. Anything else, such as a target, it can just pass on.
+// the kinds of thing that have a view. Anything else, such as a target, it can just pass on.
 func (in *interpreter) value(v any) lua.LValue {
 	switch v := v.(type) {
 	case int:
 		return lua.LNumber(v)
+	case game:
+		if v.acts {
+			return &lua.LUserData{Value: v.Fight, Metatable: in.acts}
+		}
+		return &lua.LUserData{Value: v.Fight, Metatable: in.looks}
 	case Enemy:
 		return &lua.LUserData{Value: v, Metatable: in.enemy}
 	case moment:
 		return &lua.LUserData{Value: v, Metatable: in.moment}
+	}
+	return in.boardValue(v)
+}
+
+// boardValue is for the scripts that aren't about a fight.
+func (in *interpreter) boardValue(v any) lua.LValue {
+	switch v := v.(type) {
+	case *delver:
+		return &lua.LUserData{Value: v, Metatable: in.row}
+	case *Person:
+		return &lua.LUserData{Value: v, Metatable: in.you}
+	case Victory:
+		return &lua.LUserData{Value: v, Metatable: in.victory}
 	}
 	return &lua.LUserData{Value: v, Metatable: lua.LNil}
 }

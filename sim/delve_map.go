@@ -7,12 +7,11 @@ import (
 )
 
 // Each level of a dungeon is a map of stops, with paths between them. A path is as
-// long as the rows you walk to get to the end of it. You choose which to take, and
+// long as the boards you walk to get to the end of it. You choose which to take, and
 // the stairs are the last stop.
 
 const (
 	columns     = 3 // of stops, between the way in and the stairs
-	pastMiddle  = 2 // columns before there's more fixed in every row
 	leavingCamp = 2 // the least rounds from a camp, so it's worth pressing on
 	pressingOn  = 1 // how many rounds that saves
 
@@ -35,10 +34,6 @@ type StopKind struct {
 
 	onArrive []rowDeed
 	onOpen   []rowDeed // only if you choose to open it
-
-	// These are for the rows on the way.
-	Quiet        bool // one less fixed card
-	Banes, Boons int  // more of them, in percent
 }
 
 // Stop is one place on a level's map. The way in has no ID.
@@ -201,7 +196,7 @@ func (d *Delve) canTravel(c Command) error {
 	return nil
 }
 
-// takePath sets off for another stop. The row is how you get there.
+// takePath sets off for another stop. The board is how you get there.
 func (v *delver) takePath(to int) {
 	d := v.Delve
 	p, _ := d.path(to)
@@ -213,7 +208,7 @@ func (v *delver) takePath(to int) {
 	v.beginRound()
 }
 
-// arrive is for when you've walked every row on the way.
+// arrive is for when you've walked every board on the way.
 func (v *delver) arrive() {
 	d := v.Delve
 	d.From, d.To, d.Left, d.Used = d.To, 0, 0, false
@@ -250,25 +245,10 @@ func (v *delver) leaveLevel() {
 
 func (d *Delve) LastLevel() bool { return d.Level == len(d.Plan().Levels) }
 
-// fixedCards is how many are in every row on this path.
-func (d *Delve) fixedCards() int {
-	n := d.Plan().Levels[d.Level-1].Fixed
-	if n == 0 { // No fixtures to draw, even on the second half of the map.
-		return 0
-	}
-	if d.Stops[d.To].Column > pastMiddle {
-		n++
-	}
-	if d.Heading().Quiet {
-		n--
-	}
-	return max(0, n)
-}
-
-// guarded is whether the last place in this row is where you meet whoever guards
+// guarded is whether the last place on this board is where you meet whoever guards
 // the stop you're about to reach.
 func (d *Delve) guarded() bool { return d.Left == 1 && d.Heading().Guard != "" }
 
-// guardLevel is how strong a guard is. They're a level above anything else that's
-// fixed in the row, and rise as you go down.
+// guardLevel is how strong a guard is. They're always a level above the dungeon's other
+// monsters, and rise as you go down.
 func guardLevel(level int) int { return min(TopLevel, level+1) }

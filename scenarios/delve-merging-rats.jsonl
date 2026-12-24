@@ -1,6 +1,6 @@
-{"note":"Three Rats cards in one place are a Swarm. Each brings its own group, and they can only do what their level lets them. It costs less room, but not less trouble."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","hand":["rats","rats","rats"]}}}
-{"put":"rats","in":1}
-{"put":"rats","in":1}
-{"put":"rats","in":1,"expect":{"run":{"delve":{"row":["rats*3","","","","","",""],"hand":[],"ahead":{"fights":["6 Rats"]}}}}}
-{"walk":true,"expect":{"enemies":[{"at":"r1","id":"rat","auras":{}},{"at":"r2","id":"rat","auras":{}},{"at":"r3","id":"rat","auras":{}},{"at":"r4","id":"rat","auras":{}},{"at":"r5","id":"rat","auras":{}},{"at":"r6","id":"rat","auras":{}}]}}
+{"note": "Three Rats cards in one place are a Swarm. Each brings its own group, and they can only do what their level lets them. It costs less room, but not less trouble."}
+{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "hand": ["rats", "rats", "rats"]}}}
+{"put": "rats", "in": 1}
+{"put": "rats", "in": 1}
+{"put": "rats", "in": 1, "expect": {"run": {"delve": {"row": ["rats*3", "", "", "", "", "", "", "", ""], "hand": [], "ahead": {"fights": ["6 Rats"]}}}}}
+{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "rat", "auras": {}}, {"at": "r2", "id": "rat", "auras": {}}, {"at": "r3", "id": "rat", "auras": {}}, {"at": "r4", "id": "rat", "auras": {}}, {"at": "r5", "id": "rat", "auras": {}}, {"at": "r6", "id": "rat", "auras": {}}]}}

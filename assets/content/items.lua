@@ -18,7 +18,7 @@ item { id = "flash_powder", name = "Flash Powder", on_use = { apply("blinded") }
 item { id = "oil",     name = "Oil", on_use = { gain("sharpened") } }
 item { id = "bandage", name = "Bandage", on_use = { gain("bandaged") } }
 
--- No use in a fight, or in the row. "rested" is how many Well Rested cards you get for eating it.
+-- No use in a fight, or in the board. "rested" is how many Well Rested cards you get for eating it.
 
 item { id = "ration", name = "Ration", baggage = true, rested = 2 }
 

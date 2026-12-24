@@ -35,13 +35,13 @@ type Line struct {
 	Talent  sim.TalentID `json:"remember,omitempty"`
 	Tree    sim.TreeID   `json:"open_tree,omitempty"`
 	Move    CardRef      `json:"move,omitempty"`    // something you've put in the line, with "at" for where to. It needs its number if there are two the same
-	Put     CardRef      `json:"put,omitempty"`     // one of the row's cards, with "in"
-	In      int          `json:"in,omitempty"`      // a place in the row, from 1
-	Back    CardRef      `json:"back,omitempty"`    // take one back from the row
+	Put     CardRef      `json:"put,omitempty"`     // one of the board's cards, with "in"
+	In      int          `json:"in,omitempty"`      // a place on the board, from 1
+	Back    CardRef      `json:"back,omitempty"`    // take one back from the board
 	GiveUp  CardRef      `json:"give_up,omitempty"` // turn one face down, for the Keeper
-	Buckle  CardRef      `json:"buckle,omitempty"`  // move a tool to the row's belt
-	Pick    CardRef      `json:"pick,omitempty"`    // a card for the row's deck, or "none"
-	Walk    bool         `json:"walk,omitempty"`    // to the next card in the row
+	Buckle  CardRef      `json:"buckle,omitempty"`  // move a tool to your belt
+	Pick    CardRef      `json:"pick,omitempty"`    // a card from an unknown memory, or "none"
+	Walk    bool         `json:"walk,omitempty"`    // to the next card on the board
 	Go      int          `json:"go,omitempty"`      // to another stop on the map, counting from the way in, which is 0
 	Open    bool         `json:"open,omitempty"`    // what's at the stop you've reached
 	Fails   string       `json:"fails,omitempty"`   // the command must be refused, for this reason
@@ -152,7 +152,7 @@ func nameInHand(hand []sim.Card, i int, used []int) CardRef {
 
 func (l Line) useBelt(r *sim.Run) (sim.Command, error) {
 	if r.Between() {
-		return sim.Command{}, errors.New(`you aren't in a fight. To use your belt on a card in the row, "put" it there`)
+		return sim.Command{}, errors.New(`you aren't in a fight. To use your belt on a card on the board, "put" it there`)
 	}
 	at, err := l.Belt.in("belt", r.Fight.Belt)
 	if err != nil {

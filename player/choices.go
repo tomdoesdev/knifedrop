@@ -13,7 +13,7 @@ type Choice struct {
 	Command sim.Command
 }
 
-// choices lists everything except your talents and the row's cards. The view has
+// choices lists everything except your talents and the board's cards. The view has
 // those already.
 func choices(r *sim.Run) []Choice {
 	var all []Choice

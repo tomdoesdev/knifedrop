@@ -1,0 +1,5 @@
+{"note": "Breaking a challenge can kill you, and you're told what it costs before you walk."}
+{"run": {"seed": 1, "health": 4, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats", "blood_in_the_air"], "belt": ["bomb"]}}}
+{"walk": true}
+{"belt": "bomb", "at": "r1"}
+{"walk": true, "expect": {"health": 0, "run": {"outcome": "lost", "ending": "You died on level 1"}}}

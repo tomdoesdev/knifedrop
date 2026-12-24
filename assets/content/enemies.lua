@@ -35,7 +35,7 @@ enemy {
   },
 }
 
--- Nothing in the row brings these four yet, but they show what enemies can do.
+-- Nothing in the board brings these four yet, but they show what enemies can do.
 
 -- Every other enemy hits harder, for as long as this one lives.
 enemy {

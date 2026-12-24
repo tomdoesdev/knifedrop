@@ -1,4 +1,4 @@
-{"note":"You can fill your belt from your hand while you set out the row, but never in a fight."}
+{"note":"You can fill your belt from your hand while you set out the board, but never in a fight."}
 {"run":{"seed":1,"deck":["roundhouse","roundhouse","roundhouse","roundhouse","roundhouse"],"delve":{"id":"crown","row":["rats"],"hand":["bomb","knife"]}}}
 {"buckle":"bomb"}
 {"walk":true,"expect":{"belt":["bomb"]}}

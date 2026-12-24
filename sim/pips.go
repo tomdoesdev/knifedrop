@@ -4,8 +4,11 @@ package sim
 // come back. That gets faster every turn, unless you overexert again. If you lock them all, you
 // lose a turn, and then you have the whole bar again.
 
+// Bar is how many pips you have, whether or not you can use them now.
+func (f *Fight) Bar() int { return BarSize + f.extra(You, ExtraPips) }
+
 // Limit is how many pips you can use before you overexert.
-func (f *Fight) Limit() int { return BarSize - f.Locked }
+func (f *Fight) Limit() int { return f.Bar() - f.Locked }
 
 // Locks is how many pips overexerting now would lock, if it doesn't kill anyone.
 func (f *Fight) Locks() int {
@@ -42,7 +45,11 @@ func (f *Fight) recoverBar() {
 	if back := f.Locked - f.NextLocked(); back > 0 {
 		f.Locked -= back
 		f.eased++
-		f.emit(Event{Kind: PipsBack, Amount: back, Blocked: f.Limit()})
+		whole := ""
+		if f.Locked == 0 {
+			whole = "You have the whole bar back"
+		}
+		f.emit(Event{Kind: PipsBack, Amount: back, Blocked: f.Limit(), Text: whole})
 	}
 }
 

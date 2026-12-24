@@ -200,7 +200,7 @@ func rowShown(v player.View) (want []string) {
 	for _, c := range v.Row.Hand {
 		want = append(want, describe(c))
 	}
-	if v.Row.Phase == sim.Routing {
+	if v.Row.Phase == sim.Routing || v.Row.Phase == sim.Choosing {
 		return want
 	}
 	for _, p := range v.Row.Places {
@@ -224,11 +224,11 @@ func wander(t *testing.T, s *session.Session, luck *rand.Rand) {
 	}
 }
 
-// A gap changes both the second fight and the prize. The terminal should
-// update both before the player commits to walking.
-func TestTrialPreview(t *testing.T) {
-	setup := `{"run":{"seed":1,"deck":["punch"],"delve":{"id":"trial","row":["thin_air","rats","prize","","ogre"]}}}`
-	s, err := session.Replay(t.TempDir(), "trial", strings.NewReader(setup))
+// The floors are drawn above each other. You're told how strong the terrain will be by the
+// time you reach each fight, what a gap would do, and what every prize would give you.
+func TestBoardPreview(t *testing.T) {
+	setup := `{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["","rats^","","skeletons","thin_air","unknown_memory","","","ogre"]}}}`
+	s, err := session.Replay(t.TempDir(), "board", strings.NewReader(setup))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -237,22 +237,25 @@ func TestTrialPreview(t *testing.T) {
 			t.Error(err)
 		}
 	}()
-	for _, tc := range []struct{ command, fight, prize string }{
-		{"look", "Fight at 5 (danger 1, fresh)", "Prize at 3, danger 2 → 0 memories"},
-		{"put ogre 4", "Fight at 4 (danger 2, arrive tired)", "Prize at 3, danger 4 → 1 memory"},
-	} {
-		got := typed(t, s, tc.command)
-		if !strings.Contains(got, tc.fight) || !strings.Contains(got, tc.prize) {
-			t.Errorf("%s: wrong preview\n%s", tc.command, got)
-		}
-	}
+	shows(t, typed(t, s, "look"),
+		"  4 Skeletons              5 Thin air               6 Unknown memory\n",
+		" Floor 2\n",
+		"touches Skeletons at 4, Unknown memory at 6, Rats at 2\n",
+		"the dungeon's, so you can't leave it out",
+		"  1  empty. Rest here, and start with an extra card",
+		"Fight at 2 (danger 2, arrive rested)", "Fighting in Thin air, level 1",
+		"Fight at 4 (danger 3, arrive rested)", "Fighting in Thin air, level 2",
+		"Unknown memory at 6, for 1 danger: choose 1 of 3 cards",
+		"Challenge at 5, Thin air: ", "Fights it goes by: 2",
+	)
+	typed(t, s, "back rats")
+	shows(t, typed(t, s, "put rats 6"), "6 Rats", "  unknown_memory ") // they swap
 }
 
-// The floors are drawn above each other, and you're told how strong the terrain will be
-// by the time you reach each fight.
-func TestDescentPreview(t *testing.T) {
-	setup := `{"run":{"seed":1,"deck":["punch"],"delve":{"id":"descent","row":["","rats^","","skeletons","thin_air","deep_prize","","","ogre"]}}}`
-	s, err := session.Replay(t.TempDir(), "descent", strings.NewReader(setup))
+// An unknown memory stops you at the end of the round, until you've chosen.
+func TestChoosingAnUnknownMemory(t *testing.T) {
+	setup := `{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["rats","unknown_memory"]}}}`
+	s, err := session.Replay(t.TempDir(), "unknown", strings.NewReader(setup))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,16 +264,21 @@ func TestDescentPreview(t *testing.T) {
 			t.Error(err)
 		}
 	}()
-	got := typed(t, s, "look")
-	for _, want := range []string{
-		"  4 Skeletons              5 Thin air               6 Memory prize\n",
-		" Floor 2\n",
-		"touches Skeletons at 4, Memory prize at 6, Rats at 2\n",
-		"the dungeon's, so you can't leave it out",
-		"Fight at 2 (danger 2, fresh)", "Fighting in Thin air, level 1",
-		"Fight at 4 (danger 3, fresh)", "Fighting in Thin air, level 2",
-		"Prize at 6, danger 1 → 0 memories",
-	} {
+	typed(t, s, "walk")
+	choose := rand.New(rand.NewPCG(1, 1))
+	for !s.Run.Between() {
+		s.Run.Health, s.Run.Fight.Enemies[0].Health = 50, 1
+		wander(t, s, choose)
+	}
+	typed(t, s, "walk")
+	got := typed(t, s, "walk")
+	shows(t, got, "An unknown memory. ", "Cards you can take: 1", "  pick none ")
+	shows(t, typed(t, s, "pick "+string(s.Run.Delve.Found[0].Cards[0])), "is yours now, for the rest of the run")
+}
+
+func shows(t *testing.T, got string, wants ...string) {
+	t.Helper()
+	for _, want := range wants {
 		if !strings.Contains(got, want) {
 			t.Errorf("it doesn't say %q\n%s", want, got)
 		}

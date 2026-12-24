@@ -1,0 +1,4 @@
+{"note": "Once threat reaches 20, Ogres in the deck are dealt like anything else."}
+{"run": {"seed": 1, "threat": 20, "deck": ["punch"], "delve": {"id": "crown", "path": ["stairs:3"], "row": ["prayer"], "deck": ["ogre", "ogre", "ogre", "chest", "chest"]}}}
+{"walk": true}
+{"walk": true, "expect": {"run": {"delve": {"round": 2, "hand": ["chest", "chest", "ogre", "ogre", "ogre"]}}}}

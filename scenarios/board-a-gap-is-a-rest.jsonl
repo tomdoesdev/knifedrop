@@ -1,0 +1,6 @@
+{"note": "Leave a gap just before a fight, and you start it with an extra card. You're told which empty places would do that. A gap further back only stops you arriving tired."}
+{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "punch", "punch"], "delve": {"id": "crown", "row": ["rats", "", "skeletons", "", "chest", "rats"], "belt": ["bomb", "bomb", "bomb"]}}}
+{"expect": {"run": {"delve": {"ahead": {"rested": [false, true, false], "tired": [false, false, false], "rests": [2]}}}}}
+{"walk": true, "expect": {"auras": {}, "hand": ["punch", "punch", "punch", "punch", "punch"]}}
+{"belt": "bomb", "at": "r1"}
+{"walk": true, "expect": {"auras": {"caught_breath": 1}, "hand": ["punch", "punch", "punch", "punch", "punch", "punch"]}}

@@ -1,5 +1,0 @@
-{"note":"A longer wind-up from Thin air adds one bonus. An actual delay also adds the normal half-damage penalty."}
-{"run":{"seed":1,"deck":["headbutt"],"delve":{"id":"trial","row":["heavy_silence:3","ogre","thin_air"]}}}
-{"walk":true}
-{"walk":true,"expect":{"enemies":[{"at":"r1","hits":45,"in":4}]}}
-{"play":"headbutt","expect":{"enemies":[{"at":"r1","hits":64,"in":5}]}}

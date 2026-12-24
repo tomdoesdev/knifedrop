@@ -51,7 +51,7 @@ const (
 	PlayedAgain  // Name, Text is why
 	BreathKept   // you overexerted, but it didn't lock anything. Text is why
 	PipsLocked   // Amount, and Blocked is how many you can still use
-	PipsBack     // Amount, and Blocked is how many you can use now
+	PipsBack     // Amount, Blocked is how many you can use now, and Text is there if that's all of them
 	FightEnded   // Name is the outcome, Amount is the round
 	EnemyJoined  // Name, Target
 	EnemyMissed  // Name, Target
@@ -71,11 +71,10 @@ const (
 	CardGiven    // Name goes straight into your hand
 	ChainBroken
 
-	// These are from the row of cards.
+	// These are from the board.
 	WentDown         // Amount is the level
 	RoundBegan       // Amount
 	RoundOver        // Amount is how many cards you're holding
-	WayBlocked       // Name is an obstacle you held for too long
 	CardGrew         // Name, Amount is its new level
 	ThreatChanged    // Amount, Blocked is what it is now
 	ThreatRose       // Amount is the level it reached, Text is what that does to monsters
@@ -87,20 +86,18 @@ const (
 	LevelDone        // Amount
 	KeeperMet        // Name
 	TreasureLeft     // Amount is how many you had to leave behind
-	GroundTrodden    // Name
 	CardReached      // Name
-	CardSkipped      // Name
 	CardGivenUp      // Name
 	CardLeft         // Name is what's there now, Amount is its level
-	FireOut          // Name
-	FavourGained     // Amount, in percent
 	Wounded          // Amount, outside a fight
 	GoldFound        // Amount
 	StrainGained     // Amount, outside a fight
-	CardsOffered     // for the deck
+	CardsOffered     // for your own deck. Amount is how many you can take
 	CardChosen       // Name
+	ExperienceGained // Amount, Blocked is what you have towards the next memory
+	ChallengeKept    // Name is the terrain, Text is what it asked for
+	ChallengeBroken  // Name is the terrain, Text is what it asked for
 	TreasureGathered // Name
-	GroundAdded      // Name is what was waiting in that place, Amount is how much more gold it's worth
 	CollarFound      // Amount
 	CardStands       // Name is something that's still standing after a fight
 	RowMatters       // Text is how it changed the fight that's starting

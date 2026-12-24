@@ -29,6 +29,7 @@
     <div id="message" role="status"></div>
   </section>
   <aside>
+    <section id="challenges"><h2>What the terrain wants</h2><div class="list"></div></section>
     <section id="conditions"><h2>Conditions</h2><div class="list"></div></section>
     <section id="baggage"><h2>To eat when you rest</h2><div class="list"></div></section>
     <section id="log" aria-label="What happened"></section>
@@ -84,7 +85,7 @@
 <dialog id="trees">
   <form method="dialog">
     <h1 tabindex="-1" autofocus></h1>
-    <p>You choose who you were for free, and that decides which majors you're offered. Each major decides the next. Minors are for anyone in the tree. Every round you finish brings back a memory, and some monsters do too. A keepsake opens any other tree you like.</p>
+    <p>You choose who you were for free, and that decides which majors you're offered. Each major decides the next. Minors are for anyone in the tree. Winning fights gives you experience, and enough of it brings back a memory. A keepsake opens any other tree you like.</p>
     <p class="room"></p>
     <div class="trees"></div>
     <menu><button class="main">Close</button></menu>
@@ -111,20 +112,21 @@
     <div class="columns">
       <div>
         <h2>The map</h2>
-        <p>Each level has a map. Choose a path, and walk to the end of it. <b>Every dash is one row,</b> so a path with three is three rows to set out. Where you're going changes the rows on the way there. The last stop is the stairs down.</p>
+        <p>Each level has a map. Choose a path, and walk to the end of it. <b>Every dash is one round,</b> so a path with three is three boards to set out. The last stop is the stairs down.</p>
         <p><b>At a camp, you can rest.</b> Each rest clears a Strain, but adds threat. Eat something while you rest, and you get Well Rested cards. Or press on without resting, and your next path is a round shorter.</p>
-        <h2>Planning the row</h2>
-        <p>Set your cards out in the places. When you set off, each one becomes a room, and you walk through them from left to right. You can't change them after that. <b>Beat the Keeper to win.</b> He's at the bottom of the last stairs, or comes as soon as threat reaches 100.</p>
+        <h2>Planning the board</h2>
+        <p>Set your cards out in the places. When you set off, each one becomes a room. You walk each floor from left to right, then take the stairs down to the next. You can't change them after that. <b>Beat the Keeper to win.</b> He's at the bottom of the last stairs, or comes as soon as threat reaches 100.</p>
         <p>Drag cards, or click one and then a place. Put tools on top of other cards. Put monsters of the same kind on top of each other to merge them. A chain between two cards means one affects the other, and a red one means they fight together. An empty place breaks it.</p>
-        <p><b>You never draw tools.</b> You find them, in treasure and at some stops on the map, and can hold two items in your hand, counting cards like a Camping Kit. You never carry more than seven cards out of a row, so anything you have no room for gets left behind. Use tools on other cards, or put them on your belt.</p>
-        <p><b>In The Trial,</b> terrain affects the whole fight on each side. Leave an empty place between fights to catch your breath. A prize pays for the danger of both neighbouring fights. Add up monster and terrain levels, then add 1 for each extra monster card and 1 for arriving tired.</p>
-        <p><b>The Descent has three floors.</b> Walk each from left to right, then take the stairs down. Stairs aren't a gap. Terrain and prizes reach the cards above and below too, but monsters only fight together on the same floor. When you win a fight, any terrain it touches grows, so later fights there are harder and worth more. The dungeon adds two monsters each round. You can move them, but you can't leave them out. Point at a card to see what it touches.</p>
-        <p><b>Some places have something in them already.</b> Leave a bad one empty and you walk into it. Put monsters on it, and it's in your deck for that fight, for better and worse. A good one helps you if it's empty, or adds to the treasure or fight you put there.</p>
-        <p><b>Whatever you're still holding when the round ends adds threat,</b> and most of it grows. <b>At 20, 40, 60, and 80 threat, every monster gets worse:</b> first a higher level, then a bigger group. A level gives them something new they can do. You can sacrifice good cards to lower threat, but the Keeper hits harder for it.</p>
+        <p><b>You never draw tools.</b> You find them, in treasure and at some stops on the map, and can hold two items in your hand, counting cards like a Camping Kit. You never carry more than seven cards out of a round, so anything you have no room for gets left behind. Use tools on other cards, or put them on your belt.</p>
+        <p><b>The dungeon puts monsters on the board too.</b> You can move them, but you can't leave them out. Monsters only fight together side by side on the same floor. Each extra card in a fight makes it more dangerous, and so do levels, terrain, and arriving tired.</p>
+        <p><b>Leave a gap just before a fight</b> to rest there, and you start it with an extra card. Without any gap since your last fight, you arrive tired. The stairs aren't a gap.</p>
+        <p><b>Terrain and prizes reach the cards above and below too.</b> Terrain changes every fight it touches, for both sides. When you win one, it grows, so the next is harder and worth more. Some terrain dares you to do something in those fights. Cross it afterwards, and you're rewarded, or you pay for it.</p>
+        <p><b>Prizes pay for the danger of every fight they touch,</b> once the round's over. A chest has gold and items. An unknown memory has cards that no talent gives you, and you choose one to keep for the rest of the run. Point at a card to see what it touches.</p>
+        <p><b>Whatever you're still holding when the round ends adds threat,</b> and most of it grows. <b>At 20, 40, 60, and 80 threat, the dungeon gets worse:</b> Ogres turn up, then monsters start at a higher level, or in a bigger group. A level gives them something new they can do. You can sacrifice good cards to lower threat, but the Keeper hits harder for it.</p>
         <h2>Walking it</h2>
         <p>You walk by yourself, and only stop for fights and choices. The only things you can still use are on your belt, on cards ahead of you or in a fight.</p>
-        <p><b>Your belt works everywhere,</b> but most things on it only work once. You can only refill it from your hand, while you set out the row. Treasure goes into your hand when the round ends.</p>
-        <p><b>Every round you finish brings back a memory,</b> and some monsters do too. The stronger they've grown, the more likely it is. Spend memories between fights on talents, which add cards to your deck or change how you fight. A major costs 3 and a minor costs 1, and you have room for three of each.</p>
+        <p><b>Your belt works everywhere,</b> but most things on it only work once. You can only refill it from your hand, while you set out the board. Treasure goes into your hand when the round ends.</p>
+        <p><b>Every fight you win gives you experience,</b> 1 for each point of danger, and enough of it brings back a memory. Spend memories between fights on talents, which add cards to your deck or change how you fight. A major costs 3 and a minor costs 1, and you have room for three of each.</p>
         <p><b>First, remember who you were.</b> That's your keystone. It changes the cards you start with, gives you a rule for the whole run, and decides which majors you're offered.</p>
         <p><b>A keepsake opens another tree.</b> You might find one by praying, or at the end of a round. Whoever you were there only adds cards.</p>
         <table>

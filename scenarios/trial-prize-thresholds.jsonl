@@ -1,5 +1,0 @@
-{"note":"Prizes count only adjacent fights. Two prizes can share one fight. The right-hand prize also counts the second fight."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"trial","row":["prize","prize","ogre:3","prize","rats:2","prize","prize"]}}}
-{"expect":{"run":{"delve":{"ahead":{"danger":[3,3],"tired":[false,true],"prizes":[0,1,2,1,0]}}}}}
-{"back":"ogre","expect":{"run":{"delve":{"ahead":{"danger":[2],"tired":[false],"prizes":[0,0,0,0,0]}}}}}
-{"put":"ogre","in":6,"expect":{"run":{"delve":{"ahead":{"danger":[6],"prizes":[0,0,2,2]}}}}}

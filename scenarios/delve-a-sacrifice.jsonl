@@ -1,4 +1,4 @@
-{"note":"A good card face down in the row is given to the Keeper. It lowers threat, and he hits harder when you meet him."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"threat":15,"delve":{"id":"crown","hand":["potion:2"],"deck":["map"]}}}
-{"give_up":"potion","expect":{"run":{"delve":{"row":["potion:2?","","","","","",""],"hand":[],"ahead":{"threat":-15}}}}}
-{"walk":true,"expect":{"threat":0,"run":{"delve":{"fed":2,"row":["","","","","","",""]}}}}
+{"note": "A good card face down on the board is given to the Keeper. It lowers threat, and he hits harder when you meet him."}
+{"run": {"seed": 1, "threat": 15, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "hand": ["potion:2"], "deck": ["chest"]}}}
+{"give_up": "potion", "expect": {"run": {"delve": {"row": ["potion:2?", "", "", "", "", "", "", "", ""], "hand": [], "ahead": {"threat": -15}}}}}
+{"walk": true, "expect": {"threat": 0, "run": {"delve": {"fed": 2, "row": ["", "", "", "", "", "", "", "", ""]}}}}

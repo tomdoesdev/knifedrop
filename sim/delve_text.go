@@ -9,17 +9,37 @@ import (
 // card's numbers, so it can't be wrong about them.
 func (c *DelveCard) Text() string {
 	var s sentences
-	if c.Kind().Kind == Terrain {
-		return c.terrainText() + ". Returns to deck if unused"
+	k := c.Kind()
+	if k.Kind == Terrain {
+		s.say(true, "%s", c.terrainText())
+		s.challenge(k.Challenge, c.Level)
+		s.say(true, "goes back in the deck if you don't fight in it")
+		return s.text()
 	}
-	pays := c.Kind().Pays
-	s.say(c.Kind().Kind == Prize, "add up the danger of every fight it touches. Earn 1 memory at %d, 2 at %d, 3 at %d", pays[0], pays[1], pays[2])
+	s.say(k.Says != "", "pays for the danger of every fight it touches: %s", k.Says)
 	s.monsters(c)
 	s.reaching(c)
 	s.using(c)
 	s.neighbours(c)
 	s.leaving(c.Kind())
 	return s.text()
+}
+
+// challenge is what terrain asks for, and what comes of it.
+func (s *sentences) challenge(c *Challenge, level int) {
+	if c == nil {
+		return
+	}
+	s.say(true, "challenge, for every fight in it before you cross: %s", c.Text)
+	s.say(true, "if you do, %s", said(c.onKept, level))
+	s.say(true, "if not, %s", said(c.onBroken, level))
+}
+
+// said is a whole list, in one sentence.
+func said(all []rowDeed, level int) string {
+	var s sentences
+	s.tell(all, level, happening)
+	return strings.Join(s, ", ")
 }
 
 // terrainText shows the actual bonuses for this level, on both sides of combat.
@@ -106,9 +126,6 @@ func (s *sentences) reaching(c *DelveCard) {
 	k := c.Kind()
 	at := func(l Levels) int { return l.At(c.Level) }
 	s.tell(k.onReach, c.Level, happening)
-	if k.Releases != "" {
-		s.say(true, "%s climb out, and you fight them", k.Releases.Kind().Name)
-	}
 	s.tell(k.onPast, c.Level, happening)
 	s.number("%d gold", at(k.Gold))
 	s.number("items to find: %d", at(k.Items))
@@ -149,8 +166,6 @@ func (s *sentences) neighbours(c *DelveCard) {
 		}
 		s.tell(near.does, c.Level, func(r rowDeed, n int) string { return r.near(who, n) })
 	}
-	s.say(k.has(water), "puts out fires")
-	s.say(k.Conducts, "joins what's on each side of it")
 }
 
 // leaving is what happens to it afterwards.
@@ -160,15 +175,31 @@ func (s *sentences) leaving(k DelveCardKind) {
 	}
 }
 
+// Resting is what a gap just before a fight does for you.
+func Resting() string { return caughtBreath.Kind().Text }
+
 // Rouses is what reaching a level of threat does to every monster, for the player.
 func Rouses(seen int) string {
 	switch {
 	case seen > mostSeen:
 		return "the Keeper comes"
+	case len(newcomers(seen)) > 0:
+		return "you could meet " + strings.Join(newcomers(seen), " and ")
 	case leastLevel(seen) > leastLevel(seen-1):
 		return fmt.Sprintf("every monster is at least level %d", leastLevel(seen))
 	}
 	return "every group of monsters is one bigger"
+}
+
+// newcomers is the monsters that only start turning up at a level of threat.
+func newcomers(seen int) []string {
+	var all []string
+	for _, k := range DelveCards() {
+		if k.Appears(seen) && !k.Appears(seen-1) {
+			all = append(all, article(k.Name))
+		}
+	}
+	return all
 }
 
 // together turns "Rat, Rat, Ogre" into "2 Rats, Ogre".
@@ -197,80 +228,37 @@ func (c Clash) Names() string {
 	return together(names)
 }
 
-// Text is what a place does if you leave it empty, on a level of the dungeon.
-func (g GroundKind) Text(level int) string {
-	var s sentences
-	s.tell(g.onTread, level, happening)
-	s.number("%d gold", g.Gold.At(level))
-	return strings.Join(s, ", ") // in the middle of a sentence
-}
-
-// With is what a place is for, if you put the right thing there.
-func (g GroundKind) With(level int) string {
-	var s sentences
-	s.say(g.onFight != nil, "fight here for these in your deck: %s", cardNames(g.deck(level), loaded.cards))
-	s.number("treasure here is worth %d more gold", g.Gold.At(level))
-	return s.text()
-}
-
-// Under is what a place is doing for the card you've put there, or nothing if it's
-// only covered.
-func (d *Delve) Under(i int) string {
-	c := d.Row[i]
-	if c == nil || c.Given || d.Grounds[i] == "" {
-		return ""
-	}
-	g, k := d.Grounds[i].Kind(), c.Kind()
-	var s sentences
-	s.say(g.onFight != nil && k.fights(), "in your deck to fight here: %s", cardNames(g.deck(d.Level), loaded.cards))
-	if k.leavesTreasure() {
-		s.number("%d more gold in the treasure", g.Gold.At(d.Level))
-	}
-	return s.text()
-}
-
-// leavesTreasure is whether there'll be treasure there once you're past it.
-func (k DelveCardKind) leavesTreasure() bool {
-	return k.Kind == Treasure || k.Becomes != "" && k.Becomes.Kind().Kind == Treasure
-}
-
 // Text is what a stop on the map is for, on a level of the dungeon.
 func (k StopKind) Text(level int) string {
 	var s sentences
-	s.say(k.Rest, "rest, or press on and make your next path a round shorter")
-	s.say(k.Down, "the way down")
+	for _, r := range k.onArrive {
+		s.say(r.here != "", "%s", r.here)
+	}
 	if k.Guard != "" {
 		s.say(true, "a level %d %s guards it, or higher if threat is", guardLevel(level), k.Guard.Kind().Name)
 	}
-	s.say(k.onArrive != nil, "you find %s", k.finds(k.onArrive, level))
+	found := k.finds(k.onArrive, level)
+	s.say(found != "", "you find %s", found)
 	s.say(k.opens(), "open it for %s", k.finds(k.onOpen, level))
 	return s.text()
 }
 
 // finds is what there is to find, and then what it costs you.
 func (k StopKind) finds(all []rowDeed, level int) string {
-	var found, costs sentences
-	for _, r := range all {
-		part := &found
-		if r.costly {
-			part = &costs
-		}
-		if n := r.n.At(level); n > 0 {
-			*part = append(*part, r.found(n))
-		}
+	found, costs := gives(all, level, false), gives(all, level, true)
+	if costs != "" && found != "" {
+		return found + ", but " + costs
 	}
-	text := strings.Join(found, " and ")
-	if len(costs) > 0 && text != "" {
-		text += ", but " + strings.Join(costs, " and ")
-	}
-	return text
+	return found
 }
 
-// Way is what it does to the rows that lead there.
-func (k StopKind) Way() string {
+// gives is only the ones that cost you something, or only the others.
+func gives(all []rowDeed, level int, costly bool) string {
 	var s sentences
-	s.say(k.Quiet, "one less fixed card in each row")
-	s.number("%d%% more boons", k.Boons)
-	s.number("%d%% more banes", k.Banes)
-	return s.text()
+	for _, r := range all {
+		if n := r.n.At(level); n > 0 && r.found != nil && r.costly == costly {
+			s = append(s, r.found(n))
+		}
+	}
+	return strings.Join(s, " and ")
 }

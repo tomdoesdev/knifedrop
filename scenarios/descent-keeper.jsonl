@@ -1,5 +1,0 @@
-{"note": "The Bone King waits at the very end, and counts as one of the two monsters the dungeon adds. Heavy silence grew to level 2 in your hand. Win a fight above the terrain beside him, and it's stronger when you reach him."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "descent", "hand": ["heavy_silence"]}}}
-{"walk": true, "expect": {"run": {"delve": {"keeper": true, "row": ["", "", "ratsx3^", "", "", "", "", "", "bone_king:3!"]}}}}
-{"put": "rats", "in": 5}
-{"put": "heavy_silence", "in": 8, "expect": {"run": {"delve": {"ahead": {"danger": [3, 6], "tired": [false, false]}}}}}

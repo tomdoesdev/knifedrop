@@ -1,4 +1,0 @@
-{"note":"One level leads to the Bone King. Terrain left in hand stays there."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"trial","hand":["thin_air"]}}}
-{"walk":true,"expect":{"run":{"delve":{"keeper":true,"level":1,"row":["","","","bone_king:3!","","",""]}}}}
-{"walk":true,"expect":{"enemies":[{"at":"r1","id":"bone_king"}]}}

@@ -141,7 +141,7 @@ func (in *interpreter) readDeeds(d *definition, field string) []deed {
 	for _, w := range d.writtenIn(d.get(field, lua.LTTable), field) {
 		read, ok := deeds[w.name]
 		if !ok {
-			d.fail("%s: %s is only for the row", field, w.name)
+			d.fail("%s: %s is only for the board", field, w.name)
 			return nil
 		}
 		g := &given{written: w, L: d.L}

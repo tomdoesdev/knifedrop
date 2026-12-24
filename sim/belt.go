@@ -5,8 +5,8 @@ import (
 	"slices"
 )
 
-// Your belt is the one thing that works in the row and in a fight. It belongs to
-// the row. A fight is given items to use, and never sees the cards they're from.
+// Your belt is the one thing that works in the board and in a fight. It belongs to
+// the board. A fight is given items to use, and never sees the cards they're from.
 
 // usualBelt is how many slots there are if nobody in particular is wearing it.
 const usualBelt = 3
@@ -15,7 +15,7 @@ const usualBelt = 3
 // that's however many they start with.
 func (id AdventurerID) BeltSlots() int { return cmp.Or(len(id.Kind().Belt), usualBelt) }
 
-// InFight is the item this card is in a fight, or nothing if it's only for the row.
+// InFight is the item this card is in a fight, or nothing if it's only for the board.
 func (c *DelveCard) InFight() CardID {
 	items := c.Kind().InFight
 	if len(items) == 0 {
@@ -36,7 +36,7 @@ func (c *DelveCard) charges() int {
 func (c *DelveCard) UsesLeft() int { return max(0, c.charges()-c.Spent) }
 
 // Which is the number that tells two of the same item apart. On a run, it's the
-// number of the card in the row.
+// number of the card in the board.
 func (c Card) Which() int { return cmp.Or(c.From, c.Num) }
 
 // ready is everything on your belt that you could use in a fight.

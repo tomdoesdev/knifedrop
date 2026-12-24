@@ -142,17 +142,15 @@ func (e Event) String() string {
 	case WentDown:
 		return fmt.Sprintf("Level %d of the dungeon.", e.Amount)
 	case RoundBegan:
-		return fmt.Sprintf("Round %d. Set out the row.", e.Amount)
+		return fmt.Sprintf("Round %d. Set out the board.", e.Amount)
 	case RoundOver:
 		return fmt.Sprintf("The round ends, and you're holding %d.", e.Amount)
-	case WayBlocked:
-		return fmt.Sprintf("You've held the %s for too long. It blocks your way.", e.Name)
 	case CardGrew:
 		return fmt.Sprintf("%s: now level %d.", e.Name, e.Amount)
 	case ThreatChanged:
 		return fmt.Sprintf("Threat %+d, to %d.", e.Amount, e.Blocked)
 	case ThreatRose:
-		return fmt.Sprintf("Threat level %d. The Keeper shuffles in some nasty cards. From the next round, %s.", e.Amount, e.Text)
+		return fmt.Sprintf("Threat level %d. The Keeper shuffles in some of his own cards. From the next round, %s.", e.Amount, e.Text)
 	case PathTaken:
 		return fmt.Sprintf("You set off for the %s: %s.", e.Name, rounds(e.Amount))
 	case PressedOn:
@@ -166,23 +164,15 @@ func (e Event) String() string {
 	case LevelDone:
 		return fmt.Sprintf("Level %d is behind you.", e.Amount)
 	case KeeperMet:
-		return fmt.Sprintf("The Keeper is here: %s. This is your last row.", e.Name)
+		return fmt.Sprintf("The Keeper is here: %s. This is your last board.", e.Name)
 	case TreasureLeft:
 		return fmt.Sprintf("Treasure you had to leave behind: %d.", e.Amount)
-	case GroundTrodden:
-		return fmt.Sprintf("You come across a %s.", e.Name)
 	case CardReached:
 		return fmt.Sprintf("Next: %s.", e.Name)
-	case CardSkipped:
-		return fmt.Sprintf("You get past the %s without any trouble.", e.Name)
 	case CardGivenUp:
 		return fmt.Sprintf("You give up the %s. The Keeper grows stronger.", e.Name)
 	case CardLeft:
 		return fmt.Sprintf("Now there's a level %d %s there.", e.Amount, e.Name)
-	case FireOut:
-		return fmt.Sprintf("Water has put out the %s.", e.Name)
-	case FavourGained:
-		return fmt.Sprintf("The Goddess hears you. %d%% more boons, and fewer banes, for the rest of this level.", e.Amount)
 	case Wounded:
 		return fmt.Sprintf("You lose %d health.", e.Amount)
 	case GoldFound:
@@ -190,17 +180,21 @@ func (e Event) String() string {
 	case StrainGained:
 		return fmt.Sprintf("It wears you out. Strain added to your deck: %d.", e.Amount)
 	case CardsOffered:
-		return "You can take a card with you."
+		return fmt.Sprintf("You look inside the unknown memory. Cards you can take: %d.", e.Amount)
 	case CardChosen:
-		return fmt.Sprintf("You shuffle the %s into the deck.", e.Name)
+		return fmt.Sprintf("%s is yours now, for the rest of the run.", e.Name)
+	case ExperienceGained:
+		return fmt.Sprintf("Experience: +%d. You have %d of the %d for another memory.", e.Amount, e.Blocked, ExperienceFor)
+	case ChallengeKept:
+		return fmt.Sprintf("Challenge kept, %s: %s.", e.Name, e.Text)
+	case ChallengeBroken:
+		return fmt.Sprintf("Challenge broken, %s: %s.", e.Name, e.Text)
 	case TreasureGathered:
 		return fmt.Sprintf("You gather up the %s.", e.Name)
-	case GroundAdded:
-		return fmt.Sprintf("The %s adds to it: %d more gold.", e.Name, e.Amount)
 	case CollarFound:
 		return fmt.Sprintf("Collars that make the Keeper easier to hurt: %d.", e.Amount)
 	case CardStands:
-		return fmt.Sprintf("The %s is still standing, and takes a place in the row.", e.Name)
+		return fmt.Sprintf("The %s is still standing, and takes a place on the board.", e.Name)
 	case RowMatters:
 		return e.Text + "."
 	case Reshuffled:
@@ -415,8 +409,8 @@ func (e Event) unlocked() string {
 	if e.Amount > 1 {
 		what = pips(e.Amount) + " unlock"
 	}
-	if e.Blocked == BarSize {
-		return what + ". You have the whole bar back."
+	if e.Text != "" {
+		return what + ". " + e.Text + "."
 	}
 	return fmt.Sprintf("%s. You can use %d now.", what, e.Blocked)
 }

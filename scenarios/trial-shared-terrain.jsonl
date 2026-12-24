@@ -1,8 +1,0 @@
-{"note":"One terrain reaches both fights. Rats still attack immediately. Spent terrain stays out of the deck."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"trial","row":["rats","thin_air","rats"],"belt":["bomb","bomb"],"path":["stairs:2"],"deck":["prize","prize","prize","prize","prize"]}}}
-{"walk":true,"expect":{"auras":{"thin_air":1},"enemies":[{"at":"r1","in":1,"hits":3},{"at":"r2","in":1,"hits":3}]}}
-{"belt":"bomb","at":"r1"}
-{"walk":true}
-{"walk":true,"expect":{"auras":{"thin_air":1,"arriving_tired":1},"exertion":3}}
-{"belt":"bomb","at":"r1"}
-{"walk":true,"expect":{"run":{"delve":{"deck":0,"round":2}}}}

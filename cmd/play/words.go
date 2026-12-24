@@ -12,13 +12,13 @@ import (
 	"knifedrop/sim"
 )
 
-const help = `The row of cards
+const help = `The board
   put rope 3           put a card in a place, or on top of what's there. It swaps with other cards
   back rope            take one back
   give potion          turn a good card face down for the Keeper, which lowers threat
-  buckle picks         move a tool from your hand to your belt, to use later in the row, or in a fight
+  buckle rope          move a tool from your hand to your belt, to use later on the board, or in a fight
   walk                 go to the next card. After the first, you can only use what's on your belt
-  pick potion          add a card to the deck, or "pick none"
+  pick grit            take a card from an unknown memory for your own deck, or "pick none"
   If you have two the same, add its number, such as "put rope#12 3"
 
 The map

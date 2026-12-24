@@ -1,6 +1,6 @@
-{"note":"An empty place between two cards stops them affecting each other, or fighting together."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["scorched","","rats","","skeletons"]}}}
-{"expect":{"run":{"delve":{"ahead":{"health":-4,"fights":["2 Rats","Skeleton"],"links":["","","","","","",""]}}}}}
-{"walk":true}
-{"pick":"none"}
-{"walk":true,"expect":{"enemies":[{"at":"r1","id":"rat","auras":{}},{"at":"r2","id":"rat","auras":{}}]}}
+{"note": "An empty place between two cards stops them affecting each other, or fighting together."}
+{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["trinket", "", "rats", "", "skeletons"]}}}
+{"expect": {"run": {"delve": {"ahead": {"fights": ["2 Rats", "Skeleton"]}}}}}
+{"expect": {"run": {"delve": {"ahead": {"links": ["", "", "", "", "", "", "", "", ""]}}}}}
+{"walk": true}
+{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "rat", "auras": {}}, {"at": "r2", "id": "rat", "auras": {}}]}}

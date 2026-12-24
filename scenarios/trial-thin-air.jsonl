@@ -1,9 +1,0 @@
-{"note":"Thin air slows the first and later attacks without adding delay damage. Recovery can't fall below zero."}
-{"run":{"seed":1,"deck":["punch","punch","punch"],"delve":{"id":"trial","row":["thin_air:3","ogre"]}}}
-{"walk":true}
-{"walk":true,"expect":{"coming":[0,0,0,24],"enemies":[{"at":"r1","in":4,"hits":24}]}}
-{"play":"punch"}
-{"end":true,"expect":{"exertion":2}}
-{"end":true}
-{"end":true}
-{"end":true,"expect":{"health":26,"exertion":2,"enemies":[{"at":"r1","in":4,"hits":24}]}}

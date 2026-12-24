@@ -1,0 +1,4 @@
+{"note": "Merging keeps each card's own level, and still counts as an extra card. A bigger group doesn't make a fight more dangerous."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["chest", "rats", "rats:2x3"]}}}
+{"expect": {"run": {"delve": {"ahead": {"danger": [4], "prizes": ["20 gold, items to find: 1"]}}}}}
+{"put": "rats#3", "in": 2, "expect": {"run": {"delve": {"row": ["chest", "rats:2*2", "", "", "", "", "", "", ""], "ahead": {"danger": [4], "prizes": ["20 gold, items to find: 1"]}}}}}

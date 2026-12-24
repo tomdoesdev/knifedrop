@@ -50,7 +50,7 @@ func TestMistakesAreCaught(t *testing.T) {
 	}
 	for _, tc := range []struct{ file, want string }{
 		{run + `{"expect":{"run":{"choices":{"Rest":""},"hides":["rats"],"ending":"won"}}}`,
-			"ending: got , want won\nchoices: got Walk the row, want Rest\nyou're shown something about \"rats\""},
+			"ending: got , want won\nchoices: got Walk the board, want Rest\nyou're shown something about \"rats\""},
 		{run + `{"put":"rats","in":1,"expect":{"said":["You wait"]}}`, "what it said: got [], want You wait"},
 		{fighting + `{"end":true,"expect":{"quiet":true}}`, "want nothing"},
 		{`{"start":{"seed":1,"delve":"moon"}}`, `there's no delve called "moon", only crown, chapel, forge`},
@@ -59,8 +59,8 @@ func TestMistakesAreCaught(t *testing.T) {
 		{`{"run":{"seed":1,"delve":{"id":"crown","hand":["rats:9"]}}}`, "levels go from 1 to 3"},
 		{`{"run":{"seed":1,"delve":{"id":"crown","row":["rope"]}}}`, "has to go on top"},
 		{`{"put":"rope"}`, "go together"},
-		{setup + `{"walk":true}`, "no row of cards"},
-		{setup + `{"expect":{"run":{"delve":{"level":1}}}}`, "no row of cards"},
+		{setup + `{"walk":true}`, "no board here"},
+		{setup + `{"expect":{"run":{"delve":{"level":1}}}}`, "no board here"},
 		{``, "no setup"},
 		{`{"end":true}`, "setup has to come first"},
 		{`{"expect":{"health":50}}`, "setup has to come first"},
@@ -161,6 +161,9 @@ func anyRun(t *testing.T, seed uint64) (RunSetup, *sim.Run) {
 	setup, err := Choice{Delve: sim.Delves()[n%len(sim.Delves())].ID, Adventurer: sim.Adventurers()[n/4%2].ID}.Setup(seed)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if n%5 == 4 {
+		setup.Talents = append(setup.Talents, "shifting_ground") // or there's never a Totem to move
 	}
 	r, _, err := StartRun(setup)
 	if err != nil {

@@ -17,7 +17,7 @@ type Setup struct {
 	MaxHealth int          `json:"max_health,omitempty"`
 	Enemies   []EnemySetup `json:"enemies"`
 
-	Belt     []sim.CardID       `json:"belt,omitempty"` // items. On a run, the belt is in the row
+	Belt     []sim.CardID       `json:"belt,omitempty"` // items. On a run, the belt is with the board
 	Exertion int                `json:"exertion,omitempty"`
 	Locked   int                `json:"locked,omitempty"` // pips you can't use, from overexerting
 	Auras    map[sim.AuraID]int `json:"auras,omitempty"`  // yours, with their stacks
@@ -46,6 +46,7 @@ type Bringing struct {
 	Trees      []sim.TreeID     `json:"trees,omitempty"`   // the ones you've opened, apart from those your talents are from
 	Talents    []sim.TalentID   `json:"talents,omitempty"` // with their cards. Leave out "bare_hands" if you want only what's in "deck"
 	Memories   int              `json:"memories,omitempty"`
+	Experience int              `json:"experience,omitempty"` // towards the next one
 	Keepsakes  int              `json:"keepsakes,omitempty"`
 	Deck       []sim.CardID     `json:"deck,omitempty"`    // any other cards, shuffled using the seed
 	Baggage    []sim.CardID     `json:"baggage,omitempty"` // rations
@@ -58,7 +59,7 @@ func (b Bringing) setup() (sim.Setup, error) {
 	}
 	return sim.Setup{
 		Adventurer: b.Adventurer, Health: b.Health, Threat: b.Threat,
-		Trees: b.Trees, Talents: b.talents(), Memories: b.Memories, Keepsakes: b.Keepsakes,
+		Trees: b.Trees, Talents: b.talents(), Memories: b.Memories, Experience: b.Experience, Keepsakes: b.Keepsakes,
 		Deck: b.Deck, Baggage: b.Baggage,
 	}, cmp.Or(real("tree", b.Trees), real("talent", b.Talents), known(b.Baggage), noItems(b.Deck))
 }

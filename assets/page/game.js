@@ -2,7 +2,7 @@
 import { el, button } from './el.js'
 import { sprite, itemSprite, isDrawn } from './sprites.js'
 import { showRow, setOut, walk, journey, toggleMap } from './row.js'
-import { room, litSides } from './room.js'
+import { room } from './room.js'
 
 const $ = id => document.getElementById(id)
 const listIn = id => $(id).querySelector('.list')
@@ -24,7 +24,7 @@ function picture(name) {
 
 const pause = ms => new Promise(done => setTimeout(done, ms))
 
-// Walking the row. You keep going by yourself, until something needs you.
+// Walking the board. You keep going by yourself, until something needs you.
 let strolling = false
 let hurried = false
 let endBeat = null // cuts short whatever you're waiting for
@@ -63,9 +63,11 @@ const go = line => line.walk ? stroll(true) : send(line)
 
 // What the last thing you did cost you, or gave you.
 let changes = []
+const earned = g => g.memories * g.experienceFor + g.experience
 const changed = before => before?.between ? [
   [game.health - before.health, 'health', 1], [game.threat - before.threat, 'threat', -1],
   [game.strains - before.strains, 'Strain', -1], [game.row.gold - before.row.gold, 'gold', 1],
+  [earned(game) - earned(before), 'experience', 1],
 ].filter(([n]) => n).map(([n, what, way]) => [n, what, n * way > 0]) : []
 
 // ask sends something and draws the answer. It says whether that worked.
@@ -156,6 +158,7 @@ function draw() {
     backdrop = ''
     showRow($('row'), game.row, {
       send, error: error && message()[0], who: game.adventurer.id, news: news(), changes, stop,
+      found: game.row.found.map(c => button(cardClass(c), () => send({ pick: c.id }), ...face(c))),
       choices: game.ending ? [] : strolling && canStroll() ? [{ button: button('', () => stop(), el('span', '', 'Stop here'), el('small', '', 'Enter hurries you along. Any other key stops you')) }]
         : [...growing().map(b => ({ button: b })), ...game.choices.map(c => ({ ...c, button: choice(canStroll() && c.line.walk ? { ...c, note: 'Until something needs you' } : c) }))],
     })
@@ -308,7 +311,7 @@ function drawRanks() {
   if (game.file === backdrop) return
   backdrop = game.file
   const { id, places, at } = game.row
-  $('battle').style.setProperty('--scene', `url(${room(id, places[at - 1], { width: 150, empty: true, above: 54, below: 8, lit: litSides(places, at - 1) }).toDataURL()})`)
+  $('battle').style.setProperty('--scene', `url(${room(id, places[at - 1], { width: 150, empty: true, above: 54, below: 8 }).toDataURL()})`)
   $('journey').replaceChildren(journey(game.row, game.adventurer.id))
   $('battle').classList.remove('meet')
   $('battle').getBoundingClientRect() // so the entrance plays again
@@ -528,7 +531,7 @@ function drawTree(t) {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
-const toSpend = () => `Memories: ${game.memories}` + (game.keepsakes ? `, keepsakes: ${game.keepsakes}` : '')
+const toSpend = () => `Memories: ${game.memories}, experience: ${game.experience}/${game.experienceFor}` + (game.keepsakes ? `, keepsakes: ${game.keepsakes}` : '')
 
 // grow is a button that takes a talent or opens a tree, and keeps the window open for more.
 function grow(it, name, price, line, ...more) {
@@ -583,6 +586,7 @@ function choice(c) {
 }
 
 function drawSide() {
+  fill('challenges', game.row.challenges.map(c => el('div', '', el('b', 'aura', c.name), ` ${c.text}. `, el('span', c.kept ? 'good' : 'bad', `If you won now: ${c.kept ? 'kept' : 'broken'}`))))
   fill('conditions', game.auras.map(a => el('div', '', el('span', 'aura', auraName(a)), el('span', 'dim', ` ${a.text}`))))
 
   fill('baggage', together(game.baggage).map(carried))

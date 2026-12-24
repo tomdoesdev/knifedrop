@@ -15,7 +15,3 @@ card { id = "trip_line",   name = "Trip Line",   ground = true, cost = 1, on_cau
 card { id = "spike_pit", name = "Spike Pit", ground = true, cost = 1, on_use = { damage(4) }, on_spring = { damage(12) } }
 card { id = "trapdoor",  name = "Trapdoor",  ground = true, cost = 1, on_use = { apply("off_balance") }, on_spring = { damage(4), apply("tangled") } }
 card { id = "snare",     name = "Snare",     ground = true, cost = 1, on_use = { delay() }, on_spring = { damage(6), apply("off_balance") } }
-
--- From a boon, so there's nothing bad about it.
-
-card { id = "blessing", name = "Blessing", ground = true, cost = 0, on_use = { heal(4), draw(1) } }
