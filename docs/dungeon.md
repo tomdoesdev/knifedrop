@@ -6,7 +6,7 @@
 
 **You can always see what's ahead [Decided].** Before you walk, the row shows every card, every [boon and bane](#boons-and-banes-direction), what they'll do to each other, and who you'll fight. What you don't know is what you'll draw next, or how well a fight will go.
 
-[The prototype](combat-prototype.md#the-row) has a version you can play.
+[The prototype](combat-prototype.md#the-row) has a version you can play. [The row](row.md) has ideas for what could replace some of this, so that you build your own fights.
 
 ## How a level works [Direction]
 
@@ -494,7 +494,7 @@ It works alongside threat. Threat is the pressure you can see and cause yourself
 1. **What makes left to right matter, and not only who's beside whom?** Most neighbour effects work both ways, so about half of all rows cost the same to walk backwards. *Suggestion: keep both-sided effects, and add a few things that only change what comes after them, such as [traps](#boons-and-banes-direction) that weaken you for your next fight.*
 2. **How does a deeper level feel different,** besides more fixed cards and stronger monsters?
 3. **How far can a card level up?** *Suggestion: twice.* It also sets how many items a card can hold.
-4. **What is an event, and what happens after you play it?** Praying is the first real one: it takes a place in the row, and changes [what the dungeon rolls](#boons-and-banes-direction) from then on. *Suggestion: that's what makes an event different from an item. It changes the dungeon, not one card. It's done for this run once you play it, but you can bring it again on the next.*
+4. **What is an event, and what happens after you play it?** [The row](row.md#events-idea) has newer ideas for what they could be. Praying is the first real one: it takes a place in the row, and changes [what the dungeon rolls](#boons-and-banes-direction) from then on. *Suggestion: that's what makes an event different from an item. It changes the dungeon, not one card. It's done for this run once you play it, but you can bring it again on the next.*
 5. **Where do fixed cards come from?** *Suggestion: each dungeon has its own set, separate from its deck. The prototype does this.*
 6. **Can exploring give you Strain?** Exertion is [meant to come from combat only](threat.md#threat-and-exertion-direction), but a Flooded Room gives you one. *Suggestion: no. Let obstacles cost health, threat, or cards. The prototype keeps it at one for now, because Strain is harder to be rid of than it was.*
 7. **How many Well Rested cards should food give you?** *The prototype uses 2. Too many could crowd out your own cards.*

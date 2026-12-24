@@ -127,6 +127,7 @@ Levels that [came from threat](#threat-makes-monsters-worse-direction) don't cou
 **[Idea]** Getting him right:
 
 - **He's no weaker early on,** or rushing him would be the best way to win. Only what you do changes him, such as the [cards you sacrifice](#sacrifices-direction) and the monsters you never faced.
+- **He could bring the grounds you're holding,** as well as the monsters. [The row](row.md#the-keepers-ground-idea) explains how that lets you shape the fight.
 - **You could let threat fill on purpose.** If you're as strong as you're going to get, fight him now, before you're worn down.
 
 ### Choosing your Keeper [Direction]

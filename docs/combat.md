@@ -150,7 +150,7 @@ Once per turn, without adding exertion, you can do **one** of these:
 
 ### Where a clock starts [Idea]
 
-**What happens in the row can move an enemy's first attack closer or further away.** It would be an [aura](auras.md#how-the-row-changes-a-fight-direction), like everything else the row does to a fight. **[Example]** Monsters who heard you coming start partway through their attack, and ones caught in a trap start behind.
+**What happens in the row can move an enemy's first attack closer or further away.** It would be an [aura](auras.md#how-the-row-changes-a-fight-direction), like everything else the row does to a fight. **[Example]** Monsters who heard you coming start partway through their attack, and ones caught in a trap start behind. [Grounds](row.md#grounds-idea) could do it too.
 
 ### Hidden plans
 

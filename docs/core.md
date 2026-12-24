@@ -28,6 +28,7 @@ You always see the price before you pay it. If an idea has nothing to do with th
 - **What you beat leaves its loot where it stood,** so its neighbours matter after the fight too.
 - **What you hold back grows,** and adds threat.
 - **At the end of a row, you choose one of two ways on.** Each one says what it brings.
+- **[Idea] You build your own fights,** out of who, where, and why. [The row](row.md) has the details, including one more rule: without a gap between two fights, you [arrive tired](row.md#arriving-tired-idea).
 
 **The choice:** what goes next to what, and what can wait?
 
@@ -89,7 +90,7 @@ You always see the price before you pay it. If an idea has nothing to do with th
 
 Each of these could sink it, so they come before any content:
 
-1. **Is the row interesting with only neighbours?** Items used to do some of that work. You should often move a card and be glad you did.
+1. **Is the row interesting with only neighbours?** Items used to do some of that work. You should often move a card and be glad you did. [The row](row.md#what-to-test-first) has ideas for this one.
 2. **Does each talent change how you play?** Try it with [two small trees](talents.md#the-first-two-trees-example) and no gear. Mixing them should feel different from either one alone. [The prototype](combat-prototype.md#remembering) is ready for this one.
 3. **Does gear ever change your plan?** This comes after talents, because there has to be a plan to change.
 4. **Does putting things off tempt you?** It has to be right some of the time, or it's only a punishment.

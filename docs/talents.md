@@ -99,6 +99,7 @@
 - **A stronger monster is more likely to bring one back.** So it's still worth letting one grow.
 - **A keepsake is something from your old life.** It's rare, so finding one is a big moment in a run.
 - **Once there's nothing left to open, you stop finding them.**
+- **[Idea] Some memories could be a dare.** An [echo](row.md#echoes-idea) asks you to fight the way you used to.
 
 **The choice:** do I take the long way round, for the extra memories?
 

@@ -1,6 +1,6 @@
 # Knifedrop: Design Index
 
-*Working title, a play on Daggerfall, which first inspired it. Living document, last updated 2026-12-24.*
+*Working title, a play on Daggerfall, which first inspired it. Living document, last updated 2026-12-25.*
 
 **We're heading for a smaller game [Direction].** [The core game](docs/core.md), [Your character](docs/character.md), and [Talents](docs/talents.md) are what we want to build properly. The other documents, and the systems listed below, describe the bigger game that [the prototype](docs/combat-prototype.md) plays. Where they disagree, those three win. The rest is still right about how the prototype works.
 
@@ -44,6 +44,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 | Document | What it covers | Often affects |
 |---|---|---|
 | [The core game](docs/core.md) | The smaller game we're heading for: one rule, four parts, what it leaves out, and what to test first | Everything |
+| [The row](docs/row.md) | Ideas for building your own fights: grounds that change the rules for both sides, prizes that pay for danger, arriving tired, events to stop for, and what the Keeper brings | Core game, dungeon, threat, combat |
 | [Your character](docs/character.md) | Waking up with nothing, prepared cards, gear, blessings, and forgetting | Core game, talents |
 | [Talents](docs/talents.md) | Remembering who you were: keystones, majors, and minors, opening a second tree, and the first two trees | Core game, character, combat |
 | [The dungeon](docs/dungeon.md) | The row: what's in it, how cards change each other, levels, finding items, the map, resting, and the director | Everything |
