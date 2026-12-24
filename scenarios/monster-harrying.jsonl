@@ -1,0 +1,3 @@
+{"note":"If a Harrying monster's attack gets through, your exertion goes up by 1, so you get less of your breath back."}
+{"setup":{"seed":1,"exertion":8,"hand":["punch"],"draw":["punch","punch","punch","punch","punch","punch"],"enemies":[{"id":"rat","at":"r1","auras":{"harrying":1}}]}}
+{"end":true,"expect":{"said":["Your exertion goes up by 1"],"exertion":8}}

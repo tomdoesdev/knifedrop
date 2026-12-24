@@ -222,6 +222,16 @@ func (v *delver) overcome(c *DelveCard, climbs bool) {
 	if left != "" {
 		v.become(v.Delve.At, left, c.Level)
 	}
+	if climbs {
+		v.climbOut(v.Delve.Row[v.Delve.At])
+	}
+}
+
+// climbOut is for monsters who were in something. There are as many as its level, so you
+// can tell before you open it.
+func (v *delver) climbOut(c *DelveCard) {
+	c.Size = c.Level
+	v.rouse(c)
 }
 
 // offerFrom lets you add a card to the deck, if that's something the obstacle does.

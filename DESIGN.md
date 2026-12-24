@@ -66,12 +66,12 @@ Every system should serve at least one of these. If it doesn't, question it.
 
 - **The row:** seven places for cards. The dungeon fills some, and you fill the rest from your hand, in the order you want to face them. Cards change their neighbours, so where you put them matters.
 - **The map:** each level is about as long as an act in *Slay the Spire*, and has its own map of places to reach, with paths between them. Each dash on a path is one row to walk, so a long way round costs more rounds. The stairs down are at the end.
-- **Monsters:** ones side by side fight together. Stack the same kind, and they merge into a different fight.
+- **Monsters:** ones side by side fight together. Stack the same kind, and they merge into a bigger group. Their level says what they can do, and never only makes them tougher.
 - **Traps and boons:** some places have one waiting. Fight on a trap, and it's shuffled into your deck for that fight, as cards that catch you and cards that let you use it on them. A boon adds to whatever you put on it, such as more gold in the loot, or good cards for a fight.
 - **Loot:** a beaten monster turns into its loot, right where it stood.
 - **Finding items:** items you use on other cards are never drawn. You only find them, in treasure and in what monsters leave behind.
 - **The delve deck:** camping kits and events you pack before you go, shuffled in with what the dungeon has.
-- **Threat:** holding cards back and being greedy raise it. Fighting doesn't, but some of what you use in a fight does. Each level you cross makes the dungeon nastier, and you can't go back below it.
+- **Threat:** holding cards back and being greedy raise it. Fighting doesn't, but some of what you use in a fight does. Each level you cross gives every monster a new ability, or makes every group bigger, and you can't go back below it.
 - **The Keepers:** you choose which one to go after. He comes when threat is full, or waits at the end.
 - **Affixes:** extra rules you turn on for a harder dungeon and better loot.
 - **Timers:** attacks count down over several turns, and you can see when each one lands. Block it, break it, delay it so it hits harder later, or kill them first. Some of your own attacks are slow too.

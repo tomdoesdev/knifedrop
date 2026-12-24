@@ -80,7 +80,7 @@ aside > section { flex: none; }
 .rank.front { background: linear-gradient(transparent 55%, #ee6a4526); }
 /* what they'll do goes above them, and their name below */
 .rank .plan, .rank .clock, .rank .aura { order: 0; } .rank canvas { order: 1; } .rank .life { order: 2; } .rank .who { order: 3; min-height: 34px; }
-.rank canvas { height: 84px; max-width: 100%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 3px 0 #0008); } .rank.big canvas { height: 132px; margin: 0 -20px; max-width: none; }
+.rank canvas { height: 84px; min-height: 52px; max-width: 100%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 3px 0 #0008); } .rank.big canvas { height: 132px; margin: 0 -20px; max-width: none; }
 .rank .life { width: 84px; max-width: 100%; height: 5px; background: #3a1c14; } .rank .life i { display: block; height: 100%; background: var(--green); }
 .rank .plan { color: var(--red); margin-bottom: 4px; }
 .rank .placed { position: absolute; bottom: 2px; left: 4px; right: 4px; border-bottom: 3px dotted var(--gold); color: var(--gold); font-size: 11px; display: grid; }
@@ -94,6 +94,7 @@ aside > section { flex: none; }
 .rank.target.costly { border-color: var(--red); background: #ee6a4512; }
 .rank.aimed { box-shadow: 0 0 0 2px currentColor; }
 .waiting { position: absolute; right: 8px; top: 8px; font-size: 12px; }
+.waiting + .waiting { top: 26px; }
 .hit { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); font-size: 22px; font-weight: bold; color: var(--red); text-shadow: 0 0 4px #000, 0 0 4px #000; pointer-events: none; opacity: 0; animation: rise .9s ease-out; z-index: 1; white-space: nowrap; }
 #fighter .hit { top: 0; }
 .hit.good { color: var(--green); }

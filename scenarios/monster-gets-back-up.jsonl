@@ -1,0 +1,4 @@
+{"note":"An Undying monster gets back up as your next turn starts, with half its health, if any of the others are left. It only happens once."}
+{"setup":{"seed":1,"hand":["haymaker","haymaker","punch"],"draw":["haymaker","punch","punch","punch","punch","punch","punch"],"enemies":[{"id":"skeleton","at":"r1","health":6,"auras":{"undying":1}},{"id":"skeleton","at":"r2","auras":{"undying":1}}]}}
+{"play":"punch","at":"r1","expect":{"enemies":[{"at":"r2"}]}}
+{"end":true,"expect":{"said":["The Skeleton gets back up"],"enemies":[{"at":"r2","health":18},{"at":"r3","health":9,"auras":{}}]}}

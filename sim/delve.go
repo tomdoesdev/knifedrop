@@ -11,6 +11,7 @@ const (
 	ThreatLevel = 20                         // threat between levels. Once you reach one, it can't drop below it
 	mostSeen    = FullThreat/ThreatLevel - 1 // threat levels before the Keeper comes
 	nastyEach   = 2                          // nasty cards for each threat level
+	mostDealt   = 3                          // the biggest group of monsters, before threat adds to it
 
 	baneChance = 15 // percent, for each place
 	boonChance = 10
@@ -53,6 +54,7 @@ type Delve struct {
 	Gold    int      `json:"gold"`
 	Favour  int      `json:"favour,omitempty"`  // how far praying has moved the odds, in percent
 	Seen    int      `json:"seen"`              // threat levels you've reached
+	Alert   int      `json:"alert,omitempty"`   // how many you'd reached as this round began, which is what monsters go by
 	Fed     int      `json:"fed,omitempty"`     // how much stronger sacrifices have made the Keeper
 	Collars int      `json:"collars,omitempty"` // and how much weaker
 	Pending []AuraID `json:"pending,omitempty"` // yours, when the next fight starts
@@ -151,7 +153,7 @@ func (d *Delve) setOut(s DelveStart) {
 	copy(d.Grounds, s.Grounds)
 	add := func(c *DelveCard) *DelveCard {
 		made := d.newCard(c.ID, c.Level)
-		made.Fixed = c.Fixed
+		made.Fixed, made.Size = c.Fixed, c.Size
 		return made
 	}
 	addAll := func(cards []*DelveCard) []*DelveCard {
@@ -215,18 +217,22 @@ func (v *delver) beginRound() {
 	d.Phase, d.At = Placing, -1
 	d.Row, d.Grounds, d.Pending = make([]*DelveCard, Places), make([]GroundID, Places), nil
 	v.emit(Event{Kind: RoundBegan, Amount: d.Round})
+	d.Alert = d.Seen
+	for _, c := range d.Hand {
+		v.rouse(c)
+	}
 
 	// The first place is always yours, so there's room to prepare for anything.
 	spots := []int{1, 2, 3, 4, 5}
 	if last := Places - 1; d.guarded() {
-		d.fix(last, d.newCard(d.Heading().Guard, guardLevel(d.Level)))
+		v.fix(last, d.newCard(d.Heading().Guard, guardLevel(d.Level)))
 	} else {
 		spots = append(spots, last)
 	}
 	shuffled(v.luck(), spots)
 	n := min(d.fixedCards(), len(spots))
 	for _, at := range spots[:n] {
-		d.fix(at, d.newCard(pickOne(v.luck(), d.Plan().Levels[d.Level-1].Fixtures), 1))
+		v.fix(at, d.newCard(pickOne(v.luck(), d.Plan().Levels[d.Level-1].Fixtures), 1))
 	}
 	v.blockWay(spots[n:])
 	for i, c := range d.Row {
@@ -237,7 +243,10 @@ func (v *delver) beginRound() {
 	v.drawHand()
 }
 
-func (d *Delve) fix(at int, c *DelveCard) { d.Row[at], c.Fixed = c, true }
+func (v *delver) fix(at int, c *DelveCard) {
+	v.rouse(c)
+	v.Delve.Row[at], c.Fixed = c, true
+}
 
 // blockWay puts every obstacle you've held until it can't grow any more in the
 // row, while there are spots for them.
@@ -248,7 +257,7 @@ func (v *delver) blockWay(spots []int) {
 			continue
 		}
 		d.Hand = without(d.Hand, c)
-		d.fix(spots[0], c)
+		v.fix(spots[0], c)
 		spots = spots[1:]
 		v.emit(Event{Kind: WayBlocked, Name: c.Kind().Name})
 	}
@@ -339,12 +348,13 @@ func (v *delver) stopToRest(food CardID) {
 }
 
 // HoldCost is the threat a card adds if you're still holding it at the end of
-// the round.
+// the round. You don't pay for levels that threat gave it, or being noticed would get
+// you noticed.
 func HoldCost(c *DelveCard) int {
 	if !c.Kind().Bad() {
 		return 1
 	}
-	return 2 * c.Level
+	return 2 * (c.Level - c.Free)
 }
 
 func (d *Delve) Holding() int {
@@ -376,8 +386,31 @@ func (v *delver) heedThreat() {
 			d.Deck = append(d.Deck, v.nasty())
 		}
 		shuffled(v.luck(), d.Deck)
-		v.emit(Event{Kind: ThreatRose, Amount: d.Seen})
+		v.emit(Event{Kind: ThreatRose, Amount: d.Seen, Text: Rouses(d.Seen)})
 	}
+}
+
+// What threat does to monsters, which takes turns between the two.
+func leastLevel(seen int) int { return 1 + (seen+1)/2 }
+
+func crowding(seen int) int { return seen / 2 }
+
+// rouse decides how big a group of monsters is, the first time you see it, and then
+// makes it as bad as threat says it should be by now. It never does that twice.
+func (v *delver) rouse(c *DelveCard) {
+	if c.Kind().Kind != Monsters {
+		return
+	}
+	if c.Size == 0 {
+		c.Size = 1 + v.luck().IntN(mostDealt)
+	}
+	alert := v.Delve.Alert
+	c.Size = min(TopSize, c.Size+crowding(alert)-crowding(c.Roused))
+	if more := leastLevel(alert) - c.Level; more > 0 {
+		c.Level += more
+		c.Free += more
+	}
+	c.Roused = alert
 }
 
 // settle checks for the Keeper, who interrupts everything once threat is full.

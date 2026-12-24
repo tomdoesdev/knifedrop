@@ -1,0 +1,4 @@
+{"note":"A level never adds more monsters, or more damage. It lets them do something new. Only one of a group of Hounds calls the others."}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["skeletons:1x2","","skeletons:2x2","","hound:3x3"]}}}
+{"expect":{"run":{"delve":{"ahead":{"fights":["2 Skeletons","2 Skeletons","3 Keeper's Hounds"]}}}}}
+{"walk":true,"expect":{"enemies":[{"at":"r1","auras":{}},{"at":"r2","auras":{}}]}}

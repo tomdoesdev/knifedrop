@@ -33,7 +33,7 @@
 
 **Why:** when items came from a deck, you were always dealt something to use, so finding one wasn't exciting. Now everything you draw is something to face, and an item is a reward for facing it.
 
-**You can only carry a few.** Anything you have no room for gets left behind, so a big haul is worth making room for. **Why:** without a limit, one good round could fill your hand with more than you could ever use, and you'd pay threat for all of it.
+**You can only hold a couple,** as well as what's on your belt. That includes the ones you [pack](items.md#preparing-your-delve-deck-direction), such as a camping kit, which wait in the deck until you have room. Anything you find and have no room for gets left behind, so a big haul is worth making room for. **Why:** your hand should mostly be things to face. Without a limit, one good round could fill it with more than you could ever use, and you'd pay threat for all of it.
 
 **The choice:** what do I use up now, to make room for what's ahead?
 
@@ -175,22 +175,26 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 - **The reward has to be worth it.** If splitting them up is always safer, you'd get lots of small fights again.
 - **It stops weak monsters being free.** Their strength adds up, so a few together are still a threat when you have plenty of power.
 
+### Levels and groups [Direction]
+
+**A monster's level says what it can do. The size of its group says how many there are.** The two never do each other's job.
+
+- **Level 1 is plain.** Even a big group of them is easy to read, and fairly easy to beat.
+- **Each level adds an ability,** such as healing or getting back up. It never only adds health or damage, so a harder fight is a different fight.
+- **Groups come in different sizes.** You see how many there are before you place them.
+- **Threat raises both.** [Threat makes monsters worse](threat.md#threat-makes-monsters-worse-direction) says when.
+
+**[Example]** Skeletons on their own are only Skeletons. At level 2, they knit themselves back together. At level 3, one that falls gets back up, unless you beat them all in the same turn. [The prototype](combat-prototype.md#what-monsters-can-do) has abilities for every monster.
+
+**The risk:** the two multiply. An ability that's interesting on one monster could be too much on five, so abilities should start out gentle.
+
 ### Merging monsters [Direction]
 
-**Stack monsters of the same kind on top of each other, and they become one bigger encounter.** It doesn't raise their level or add up their strength. Each one you add gives the fight a new modifier, so it's a different challenge, not only a harder one.
+**Stack monsters of the same kind on top of each other, and they become one bigger group.** That only changes how many there are. What they can do still comes from their [level](#levels-and-groups-direction).
 
-**[Example]** What the modifiers might be. The prototype has [simpler ones](combat-prototype.md#the-row):
+**Different monsters go side by side, and the same kind goes on top.** [Side by side](#monster-groups-direction), they combine what they're each good at. Merged, there are more of what they already are.
 
-| Merged | Becomes | How the fight changes |
-|---|---|---|
-| 2 Rats | A pack | They take turns, so something's always about to bite |
-| 3 Rats | A swarm | Lots of tiny attacks, so stopping one of them hardly helps |
-| 2 Skeletons | A patrol | One gets back up unless you beat them both at once |
-| 2 Ogres | Brothers | Beat one, and the other flies into a rage |
-
-**Different monsters go side by side, and the same kind goes on top.** [Side by side](#monster-groups-direction), they combine what they're each good at. Merged, they become more of what they already are.
-
-- **It turns a bad hand into a plan.** Three Rats are dull one at a time, but a swarm is something you chose to make.
+- **It turns a bad hand into a plan.** Three small groups of Rats are dull one at a time, but a swarm is something you chose to make.
 - **It frees up places, and empties your hand.** That's worth a lot, because it saves you the threat of holding them.
 - **You can add to the dungeon's own monsters,** so a fixed Rat could be the start of a swarm.
 
@@ -199,9 +203,8 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 **[Idea]** Getting this right:
 
 - **The loot merges too,** into something you can't get any other way. **[Example]** A swarm leaves a nest.
-- **You can see the modifier before you walk,** as with everything else in the row.
 
-**The risk:** if the modifier is weak, merging is a cheap way to get rid of three monsters at once. It has to change the fight enough to make you think twice.
+**The risk:** only so many fit in a fight, so a very big group could be a cheap way to get rid of three monsters at once.
 
 **[Open]** What happens when merged monsters have different levels? *Suggestion: it takes the highest.*
 
@@ -411,7 +414,7 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 
 ## Levelling up [Direction]
 
-**Cards you hold back can level up, good or bad.** Monsters get more dangerous, and [obstacles](#obstacles-direction) grow on both sides. Chests and your own cards get more powerful, but the good ones can raise [threat](threat.md#threat-and-exertion-direction) by more too.
+**Cards you hold back can level up, good or bad.** Monsters [learn to do more](#levels-and-groups-direction), and [obstacles](#obstacles-direction) grow on both sides. Chests and your own cards get more powerful, but the good ones can raise [threat](threat.md#threat-and-exertion-direction) by more too.
 
 **[Example]** A treasure chest:
 
@@ -426,7 +429,7 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 
 | Levels up | Cards | Why |
 |---|---|---|
-| Every round | Skeletons, Chasm | More of them gather while you wait, and the ground keeps crumbling |
+| Every round | Skeletons, Chasm | They remember how they used to fight, and the ground keeps crumbling |
 | Each time you go down a level | Potion, chest | The deeper you carry it, the more it's worth |
 | Never | Rope | It's just a rope |
 

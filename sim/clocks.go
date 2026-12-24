@@ -106,9 +106,20 @@ func (f *Fight) strain(e *Enemy, n int) {
 		return
 	}
 	e.useStep()
-	e.reeling = true
-	f.tell(e.num, Event{Kind: EnemyBroken, Target: e.At})
+	e.reeling = !f.Has(e.num, unshaken)
+	f.tell(e.num, Event{Kind: EnemyBroken, Target: e.At, Text: unlessReeling(*e)})
+	if !e.reeling {
+		f.windsUp(e.num)
+	}
 	f.breathe(f.strength(You, secondWind))
+}
+
+// unlessReeling is what an enemy does instead, if breaking its attack didn't stop it.
+func unlessReeling(e Enemy) string {
+	if e.reeling {
+		return ""
+	}
+	return "It starts again straight away"
 }
 
 // delay gives you another turn before a move lands.

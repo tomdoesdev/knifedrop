@@ -79,6 +79,9 @@ func (f *Fight) swapInto(i int, to Rank) {
 func (f *Fight) kill(i int) {
 	e := f.Enemies[i]
 	f.tell(e.num, Event{Kind: EnemyDied, Target: e.At})
+	if f.Has(e.num, rising) {
+		f.fallen = append(f.fallen, e.ID)
+	}
 	f.Enemies = slices.Delete(f.Enemies, i, i+1)
 	f.endAuras(died, false, func(g grant) bool { return g.on == e.num })
 	f.endAuras(giverDied, true, func(g grant) bool { return g.from.enemy == e.num && g.aura.Kind().held })
@@ -132,6 +135,14 @@ func (f *Fight) calm(n int) {
 	f.emit(Event{Kind: ExertionLowered, Amount: n})
 }
 
+// tire raises your exertion, but never past the end of the bar.
+func (f *Fight) tire(n int) {
+	if n = min(n, BarSize-f.Exertion); n > 0 {
+		f.Exertion += n
+		f.emit(Event{Kind: ExertionRaised, Amount: n})
+	}
+}
+
 func (f *Fight) draw(n int) {
 	for range n {
 		if len(f.Draw) == 0 {
@@ -174,6 +185,31 @@ func (f *Fight) summon(id EnemyID) bool {
 	e := NewEnemy(id, at)
 	f.tell(f.join(e), Event{Kind: EnemyJoined, Target: at})
 	return true
+}
+
+// GettingUp is everyone who'll get back up as your next turn starts, unless you beat
+// the rest of them first.
+func (f *Fight) GettingUp() []EnemyID {
+	if !slices.ContainsFunc(f.Enemies, func(e Enemy) bool { return f.Has(e.num, rising) }) {
+		return nil
+	}
+	return f.fallen
+}
+
+// getUp brings them back with half their health. It only happens once, because they've
+// lost the aura that did it.
+func (f *Fight) getUp() {
+	fallen := f.GettingUp()
+	f.fallen = nil
+	for _, id := range fallen {
+		at, free := freeRank(f.Enemies, f.claimed)
+		if !free {
+			return
+		}
+		e := NewEnemy(id, at)
+		e.Health = (e.Health + 1) / 2
+		f.tell(f.join(e), Event{Kind: EnemyRose, Target: at, Amount: e.Health})
+	}
 }
 
 func (f *Fight) makeNoise(n int) {

@@ -1,3 +1,3 @@
-{"note":"Skeletons climb out of an Open Grave, and you fight them straight away. A Holy Symbol keeps it shut."}
+{"note":"Skeletons climb out of an Open Grave, and you fight them straight away. There are as many as its level. A Holy Symbol keeps it shut."}
 {"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"threat":19,"delve":{"id":"crown","row":["grave:2"],"hand":["holy"]}}}
-{"walk":true,"expect":{"enemies":[{"at":"r1","id":"skeleton"},{"at":"r2","id":"archer"}],"run":{"threat":4,"delve":{"row":["skeletons:2","","","","","",""]}}}}
+{"walk":true,"expect":{"enemies":[{"at":"r1","id":"skeleton"},{"at":"r2","id":"skeleton"}],"run":{"threat":4,"delve":{"row":["skeletons:2x2","","","","","",""]}}}}

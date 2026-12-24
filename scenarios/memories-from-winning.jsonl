@@ -1,5 +1,5 @@
 {"note":"Some monsters bring back memories when you beat them. Each level they've grown to is another chance of one, and so is each card merged with them, so a fight you put off can bring back several."}
-{"run":{"seed":1,"deck":["haymaker","haymaker","haymaker","haymaker","haymaker","haymaker"],"delve":{"id":"crown","row":["rats:3"],"belt":["bomb","bomb","bomb"]}}}
+{"run":{"seed":1,"deck":["haymaker","haymaker","haymaker","haymaker","haymaker","haymaker"],"delve":{"id":"crown","row":["rats:3x3"],"belt":["bomb","bomb","bomb"]}}}
 {"walk":true}
 {"belt":"bomb","at":"r2"}
 {"play":"haymaker","expect":{"said":["Memories: +2"],"outcome":"won","run":{"memories":2,"between":true}}}

@@ -4,4 +4,4 @@
 {"walk":true}
 {"walk":true,"expect":{"said":["The Keeper is here","leave behind: 1"],"run":{"delve":{"keeper":true,"phase":"place","gold":0,"row":["","","","bone_king:3!","","",""],"hand":["rats","sword"]}}}}
 {"put":"sword","in":4}
-{"walk":true,"expect":{"enemies":[{"at":"r2","id":"bone_king","auras":{"emboldened":2}},{"at":"r1","id":"rat","auras":{"emboldened":2}}],"auras":{"well_armed":2}}}
+{"walk":true,"expect":{"enemies":[{"at":"r2","id":"bone_king","auras":{}},{"at":"r1","id":"rat","auras":{}}],"auras":{"well_armed":2}}}

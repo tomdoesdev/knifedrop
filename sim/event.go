@@ -21,7 +21,7 @@ const (
 	EnemyWaited                      // Name wanted to move, but there was no room
 	EnemyPrepared                    // Name, Text is what it did
 	EnemyWoundUp                     // Name, Text is what it's doing
-	EnemyBroken                      // Name at Target lost what it was winding up for
+	EnemyBroken                      // Name at Target lost what it was winding up for. Text is what it does instead of reeling, if anything
 	EnemyDelayed                     // Name, Amount is how hard it hits now, Blocked is how many turns are left
 	PlayerAttacked                   // Name is the attacker, Amount got through, Blocked didn't
 	CardAdded                        // Name is a card an enemy put in your discard pile
@@ -30,6 +30,7 @@ const (
 	NoiseMade                        // Amount of threat. If an effect did it, Text is which, and Name is who, or nobody for you
 	Healed                           // Amount
 	ExertionLowered                  // Amount
+	ExertionRaised                   // Amount
 	AbilityUsed                      // Text
 
 	// These come from a run, not a fight.
@@ -51,6 +52,7 @@ const (
 	BreathKept   // you overexerted, but you aren't winded. Text is why
 	FightEnded   // Name is the outcome, Amount is the round
 	EnemyJoined  // Name, Target
+	EnemyRose    // Name, Target, Amount is its health
 	EnemyHealed  // Name, Amount
 	TrapCaught   // Name is a card from the ground that you were still holding
 	TrapSprung   // Name, Target, Text is the card you'd set there
@@ -71,7 +73,7 @@ const (
 	WayBlocked       // Name is an obstacle you held for too long
 	CardGrew         // Name, Amount is its new level
 	ThreatChanged    // Amount, Blocked is what it is now
-	ThreatRose       // Amount is the level it reached
+	ThreatRose       // Amount is the level it reached, Text is what that does to monsters
 	PathTaken        // Name is the stop it goes to, Amount is how many rounds it takes
 	PressedOn        // Amount is how many rounds you save by not resting
 	StopReached      // Name

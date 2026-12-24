@@ -40,7 +40,7 @@ func (s screen) draw() {
 	threat := fmt.Sprintf("Threat %d", v.Threat)
 	if v.Row != nil {
 		s.say("%s", whereabouts(v.Row))
-		threat += fmt.Sprintf(" (level %d, next at %d)", v.Row.Seen, v.Row.NextAt)
+		threat += fmt.Sprintf(" (level %d. At %d, %s)", v.Row.Seen, v.Row.NextAt, v.Row.Next)
 	}
 	health := fmt.Sprintf("Health %d/%d", v.Health, v.MaxHealth)
 	if !v.Between {
@@ -92,6 +92,9 @@ func (s screen) fight() {
 	}
 	if len(v.Waiting) > 0 {
 		s.say("  Waiting behind them: %s", strings.Join(v.Waiting, ", "))
+	}
+	if len(v.GettingUp) > 0 {
+		s.say("  Getting back up next turn, unless you beat the rest first: %s", strings.Join(v.GettingUp, ", "))
 	}
 	for _, p := range v.Placed {
 		s.placed(p)

@@ -53,6 +53,7 @@ These are the **hooks**. An effect or an aura can use any of them.
 | `before_applied` | Someone's about to get it. It can say no | A soaked enemy can't be set on fire |
 | `on_applied` | They have it now, and didn't before | Screaming. Water putting out a fire |
 | `on_turn` | As each of your turns starts | Burning |
+| `on_hurting` | An enemy that has it has just got an attack past your block | A bite that makes you bleed |
 | `before_removed` | The last of it is about to go, but still counts | A fuse going off |
 | `after_removed` | It's gone | Losing heart when the Drummer dies |
 
@@ -108,7 +109,7 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 | Poised | Your next attack does more | Patience, for each card you leave unplayed | Something your next attack uses up |
 | Charged | Your strikes do more | Gathering storm, for each one that lands | Something that builds up over a fight |
 
-**[The row gives out more](#how-the-row-changes-a-fight-direction),** such as Greedy and Hallowed.
+**[The row gives out more](#how-the-row-changes-a-fight-direction),** such as Greedy and Hallowed. What a monster's level lets it do is [an aura too](combat-prototype.md#what-monsters-can-do).
 
 ### Talents [Direction]
 
@@ -126,7 +127,7 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 |---|---|
 | A fire beside the monster | It's Burning |
 | A Flooded Room beside it | It's Soaked, so it can't burn |
-| A swarm of [merged](dungeon.md#merging-monsters-direction) Rats | They're Swarming, and hit harder |
+| Skeletons at [level 2](dungeon.md#levels-and-groups-direction) | They're Knitting, and heal each turn |
 | You left a Loose Floor uncovered | You're Off balance |
 | You're [fighting on a trap](dungeon.md#fighting-on-a-trap-direction), or on [a boon](dungeon.md#building-on-a-boon-direction) | You have an aura that puts its cards in your deck, as Exhaustion does with Worn Out. It ends with the fight |
 

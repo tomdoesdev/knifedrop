@@ -1,0 +1,4 @@
+{"note":"You're never dealt more than two items, counting the tools you hold. One you've no room for stays where it is in the deck, and you get the next card instead."}
+{"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["prayer"],"hand":["rope"],"deck":["map","kit","map","flood","flood","flood","flood","flood"],"path":["camp:3"]}}}
+{"walk":true}
+{"walk":true,"expect":{"run":{"delve":{"round":2,"hand":["rope","map","flood","flood","flood","flood"]}}}}

@@ -188,7 +188,7 @@ function drawTop() {
   meter('threat', game.threat / 100, game.threat >= 100 ? 'Threat 100: the Keeper' : `Threat ${game.threat}, next at ${row.nextAt}`)
   $('threat').classList.toggle('high', game.threat >= 50)
   $('threat').classList.toggle('full', game.threat >= 100)
-  $('threat').title = `You've reached threat level ${row.seen}, and can't drop below it. At 100, the Keeper comes`
+  $('threat').title = `You've reached threat level ${row.seen}, and can't drop below it. At ${row.nextAt}, ${row.next}`
 }
 
 const count = (n, what) => `${n} ${what}${n === 1 ? '' : 's'}`
@@ -281,6 +281,7 @@ let backdrop = '' // the run it was painted for, until the fight's over
 function drawRanks() {
   $('ranks').replaceChildren(...Array.from({ length: game.ranks }, (_, i) => drawRank(`r${i + 1}`, i < game.frontRanks)))
   if (game.waiting.length) $('ranks').append(el('div', 'waiting dim', `${game.waiting.length} more waiting: ${game.waiting.join(', ')}`))
+  if (game.gettingUp.length) $('ranks').append(el('div', 'waiting dim', `Getting back up next turn, unless you beat the rest first: ${game.gettingUp.join(', ')}`))
   if (game.file === backdrop) return
   backdrop = game.file
   const { id, places, at } = game.row

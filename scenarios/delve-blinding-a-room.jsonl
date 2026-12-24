@@ -1,4 +1,4 @@
 {"note":"Flash Powder on a room blinds everyone in it. On your belt, it only blinds one."}
-{"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["skeletons:2"],"hand":["flash_powder"]}}}
+{"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["skeletons:1x2"],"hand":["flash_powder"]}}}
 {"put":"flash_powder","in":1}
 {"walk":true,"expect":{"loses":0,"enemies":[{"at":"r1","auras":{"blinded":1}},{"at":"r2","auras":{"blinded":1}}]}}

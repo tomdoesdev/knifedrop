@@ -71,8 +71,7 @@ func (d *Delve) clashAt(from int) Clash {
 	for _, i := range at {
 		m.kinds[d.Row[i].ID] = true
 	}
-	// Later levels, and more threat, make everything hit harder.
-	m.bold = d.Level - 1 + d.Seen/2
+	m.bold = d.Level - 1
 	for _, i := range at {
 		m.add(i)
 	}
@@ -83,7 +82,7 @@ func (d *Delve) clashAt(from int) Clash {
 		m.Yours = append(m.Yours, AuraStack{id, 1})
 	}
 	if m.bold > 0 {
-		m.because("Everyone hits %d harder, because of how deep you are and how high threat is", m.bold)
+		m.because("Everyone hits %d harder, because of how deep you are", m.bold)
 	}
 	m.Enemies = lineUp(m.who)
 	if m.Keeper {
@@ -144,13 +143,31 @@ func (m *muster) add(i int) {
 		s.give(wellFed, m.d.Fed, "your sacrifices")
 		s.give(collared, m.d.Collars, "the collars you found")
 	}
-	m.join(card.who(s.level), s.auras)
+	s.bringEveryone()
 	if s.k.Becomes != "" {
 		better := len(card.Pile)
 		if len(m.kinds) > 1 {
 			better++
 		}
 		m.Spoils = append(m.Spoils, Spoil{i, s.k.Becomes, min(TopLevel, s.level+better)})
+	}
+}
+
+// bringEveryone gives them whatever their level lets them do, and brings them into the
+// fight.
+func (s *side) bringEveryone() {
+	first, led := len(s.who), []AuraStack(nil)
+	for _, g := range s.k.gains(s.level) {
+		if g.Leader {
+			led = append(led, AuraStack{g.Aura, 1})
+			s.because("%s: one is %s, because of their level", s.card.Name(), strings.ToLower(g.Aura.Kind().Name))
+			continue
+		}
+		s.give(g.Aura, 1, "their level")
+	}
+	s.join(s.card.Who(), s.auras)
+	if first < len(s.who) {
+		s.Auras[first] = append(s.Auras[first], led...)
 	}
 }
 
@@ -244,16 +261,12 @@ func (s *side) useTools() {
 	}
 }
 
-// keepCompany is what they get from who else is there, of another kind or their
-// own.
+// keepCompany is what they get from any other kind of monster that's there.
 func (s *side) keepCompany() {
 	for _, p := range loaded.pairs {
 		if p.On == s.card.ID && s.kinds[p.Cards[0]] && s.kinds[p.Cards[1]] {
 			s.give(p.Aura, 1, "the company it keeps")
 		}
-	}
-	if merged := s.card.merged(); merged != nil {
-		s.give(merged.Aura, merged.Stacks, "how many there are")
 	}
 }
 

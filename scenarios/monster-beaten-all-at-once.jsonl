@@ -1,0 +1,5 @@
+{"note":"Beat every Undying monster in the same turn, and none of them get back up."}
+{"setup":{"seed":1,"hand":["punch","punch"],"draw":["punch","punch","punch","punch"],"enemies":[{"id":"skeleton","at":"r1","health":6,"auras":{"undying":1}},{"id":"skeleton","at":"r2","health":6,"auras":{"undying":1}},{"id":"rat","at":"r3"}]}}
+{"play":"punch","at":"r1"}
+{"play":"punch","at":"r2"}
+{"end":true,"expect":{"enemies":[{"at":"r1","id":"rat"}]}}

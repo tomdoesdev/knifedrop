@@ -134,7 +134,7 @@ func checkOutlasts(d *definition, a Aura) string {
 
 // readHooks reads what happens at each moment.
 func (in *interpreter) readHooks(d *definition) hooks {
-	h := hooks{onApplied: in.readHook(d, "on_applied"), onTurn: in.readHook(d, "on_turn"),
+	h := hooks{onApplied: in.readHook(d, "on_applied"), onTurn: in.readHook(d, "on_turn"), onHurting: in.readHook(d, "on_hurting"),
 		beforeRemoved: in.readHook(d, "before_removed"), afterRemoved: in.readHook(d, "after_removed")}
 	if ask := in.script(d, "before_applied", looks); ask != nil {
 		name := d.what

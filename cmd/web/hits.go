@@ -30,6 +30,8 @@ func hitsOf(f *sim.Fight, e sim.Event) []hitView {
 		return auraHits(f, e)
 	case sim.EnemyBroken:
 		return []hitView{{At: e.Target.String(), Text: "broken", Good: true}}
+	case sim.EnemyRose:
+		return []hitView{{At: e.Target.String(), Text: "gets up"}}
 	case sim.EnemyDied:
 		return []hitView{{At: e.Target.String(), Text: "dies"}}
 	case sim.PlayerAttacked:

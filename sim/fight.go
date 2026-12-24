@@ -56,7 +56,8 @@ type Fight struct {
 	Discard   []Card
 	Graveyard []Card
 
-	Placed []Placed // the cards you've put in the line
+	Placed []Placed  // the cards you've put in the line
+	fallen []EnemyID // who's died since your last turn, but could get back up
 
 	grants []grant // everyone's auras
 	joined Subject // the last number given to an enemy
@@ -215,6 +216,7 @@ func (f *Fight) startTurn() {
 	f.Block, f.attacks = 0, 0
 	f.QuickUsed, f.Nimble = false, false
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
+	f.getUp()
 	if f.aurasPass(); f.Outcome != Ongoing {
 		return
 	}

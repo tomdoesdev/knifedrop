@@ -2,7 +2,7 @@ package sim
 
 import "slices"
 
-// These effects change a rule, so the rules look for them. auras.go explains why it's
+// These effects change a rule, so the rules look for them. Most come from talents. auras.go explains why it's
 // always the effect they look for, and never the talent it came from. What each number
 // means is in the effect's own text, in effects.lua.
 const (
@@ -27,6 +27,10 @@ const (
 	circle      EffectID = "circle"
 	thunderhead EffectID = "thunderhead"
 
+	// Monsters get these, from their level.
+	rising   EffectID = "rising"
+	unshaken EffectID = "unshaken"
+
 	// These auras are given out by the rules.
 	poised  AuraID = "poised"
 	charged AuraID = "charged"
@@ -35,6 +39,7 @@ const (
 var ruleEffects = []EffectID{
 	workedUp, secondWind, patient, badHabits, allIn, fuelled, tireless, avalanche, titan,
 	chaining, shifting, gathering, charge, rooted, grounded, eyeOfStorm, endless, circle, thunderhead,
+	rising, unshaken,
 }
 
 // strength is how strongly someone has an effect, from every aura that has it.

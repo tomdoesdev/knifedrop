@@ -50,7 +50,7 @@ You always see the price before you pay it. If an idea has nothing to do with th
 - **Talents are the plan you control.** Exploring brings back who you were, and you choose what to remember. You start with one tree, and open others with keepsakes you find. They give you most of your cards. There's no luck in it.
 - **Gear is the luck.** It drops as loot, and makes your build stronger or tempts you towards another.
 - **Shrines bless gear, and the murky pond makes you forget talents,** so you can choose again. Both are cards in the row.
-- **The dungeon deals the problems, and you carry the answers.** You have room for a few items that you find. Each works in the row or in a fight, and is gone once it's used. You never draw them, so you're never holding an answer with no problem.
+- **The dungeon deals the problems, and you carry the answers.** You have room for a couple of items in your hand, and a few on your belt. Each works in the row or in a fight, and is gone once it's used. You never draw them, so you're never holding an answer with no problem.
 
 **The choice:** stick to the plan, or follow what I've found?
 

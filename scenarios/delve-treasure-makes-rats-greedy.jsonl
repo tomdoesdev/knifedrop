@@ -1,4 +1,4 @@
 {"note":"Rats hit harder for each treasure beside them, and a noisy chest makes any monster a level higher."}
 {"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["trinket","rats","chest"]}}}
 {"walk":true}
-{"walk":true,"expect":{"enemies":[{"at":"r1","id":"rat","auras":{"greedy":2},"damage":5},{"at":"r2","id":"rat","auras":{"greedy":2},"damage":5},{"at":"r3","id":"rat","auras":{"greedy":2},"damage":0}]}}
+{"walk":true,"expect":{"enemies":[{"at":"r1","id":"rat","auras":{"greedy":2,"gnawing":1},"damage":5},{"at":"r2","id":"rat","auras":{"greedy":2,"gnawing":1},"damage":5}]}}

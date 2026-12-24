@@ -120,7 +120,7 @@ chain { id = "flurry", name = "Flurry", cards = { "one", "one_two" }, earns = "o
 
 ### What a script can do
 
-`game:damage(target, n)`, `game:sweep(target, n)`, `game:push(target)`, `game:drag(target)`, `game:delay(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:draw(n)`, `game:mend(who, n)`, `game:add_card(id)`, and `game:free_belt()`, which is Pip's ability. `mend` heals anyone, up to their usual health. `add_card` puts a negative card in your discard pile until the fight ends. `who` is `target` or `game.you`, and `n` is 1 if left out for `grant` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/scripts_game.go`.
+`game:damage(target, n)`, `game:sweep(target, n)`, `game:push(target)`, `game:drag(target)`, `game:delay(target)`, `game:grant(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:tire(n)`, `game:draw(n)`, `game:mend(who, n)`, `game:add_card(id)`, and `game:free_belt()`, which is Pip's ability. `mend` heals anyone, up to their usual health. `tire` raises your exertion, but never past the end of the bar. `add_card` puts a negative card in your discard pile until the fight ends. `who` is `target` or `game.you`, and `n` is 1 if left out for `grant` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/scripts_game.go`.
 
 ## Adventurers
 
@@ -248,7 +248,7 @@ Effects happen in the order they're written in the file.
 
 ### Hooks
 
-`before_applied`, `on_applied`, `on_turn`, `before_removed`, and `after_removed`. [Auras](auras.md#when-things-can-react) explains when each one happens.
+`before_applied`, `on_applied`, `on_turn`, `on_hurting`, `before_removed`, and `after_removed`. [Auras](auras.md#when-things-can-react) explains when each one happens.
 
 **A hook can be a word or a script.** The words are `"damage"` and `"threat"`, and they use the effect's strength. To add another, put it in `deeds` in `sim/grants.go`.
 
@@ -273,9 +273,10 @@ Each dungeon is [a deck of cards](combat-prototype.md#the-row). These are in `de
 ```lua
 delve_card {
   id = "rats", name = "Rats", kind = "monster", grows = "round", becomes = "trinket",
-  enemies = { { "rat", "rat" }, { "rat", "rat", "rat" }, { "rat", "rat", "rat", "rat" } },
+  enemies = { { "rat", "rat" }, { "rat", "rat", "rat" }, ... },  -- 5 of these
+  gains = { { aura = "gnawing" }, { aura = "underfoot" } },
+  merged = { "Pack of Rats", "Swarm of Rats" },
   loves_treasure = "greedy",
-  merged = { { name = "Pack of Rats", aura = "swarming", joined_by = { "rat" } } },
 }
 delve_pair { id = "hound_rats", name = "The Hound leads the pack", cards = { "hound", "rats" }, on = "rats", aura = "led" }
 delve_ground { id = "floor", name = "Loose Floor", kind = "bane", aura = "off_balance", fight = "on_loose_floor" }
@@ -294,8 +295,9 @@ delve_stop { id = "crypt", name = "Crypt", guard = "ogre", gold = { 40, 70, 100 
 
 | Field | What it does |
 |---|---|
-| `enemies` | Who you fight, with a list for each level. Only for monsters and Keepers |
-| `merged` | What two of them become, then three: a `name`, an `aura`, its `stacks`, and who else is `joined_by` |
+| `enemies` | Who you fight, with a list for each of the 5 [sizes of group](combat-prototype.md#what-monsters-can-do). A Keeper only has one list |
+| `gains` | The aura that level 2 gives them, and then level 3. With `leader = true`, only the first of them gets it. Every monster needs both |
+| `merged` | What two of them are called on top of each other, and then three |
 | `beside_monsters` | The aura that monsters beside this card start with |
 | `loves_treasure` | The aura this monster gets, once for each treasure beside it |
 | `monsters_get`, `you_get` | The aura a tool gives to the monsters it's on, or to you |

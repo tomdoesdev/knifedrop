@@ -57,14 +57,15 @@ func (s *sentences) monsters(c *DelveCard) {
 	k := c.Kind()
 	if k.fights() {
 		var names []string
-		for _, id := range k.enemies(c.Level) {
+		for _, id := range c.Who() {
 			names = append(names, NewEnemy(id, 0).Name())
 		}
 		s.say(true, "fight: %s", together(names))
 	}
-	if m := c.merged(); m != nil {
-		s.aura("each is %s", m.Aura, m.Stacks)
-		s.number("%d more join in", len(m.JoinedBy))
+	for _, g := range k.gains(c.Level) {
+		a := g.Aura.Kind()
+		s.say(!g.Leader, "each is %s: %s", strings.ToLower(a.Name), a.Text)
+		s.say(g.Leader, "one is %s: %s", strings.ToLower(a.Name), a.Text)
 	}
 	s.aura("%s for each treasure beside it", k.LovesTreasure, 1)
 }
@@ -124,6 +125,17 @@ func (s *sentences) leaving(k DelveCardKind) {
 	if k.Becomes != "" {
 		s.say(true, "leaves %s", article(k.Becomes.Kind().Name))
 	}
+}
+
+// Rouses is what reaching a level of threat does to every monster, for the player.
+func Rouses(seen int) string {
+	switch {
+	case seen > mostSeen:
+		return "the Keeper comes"
+	case leastLevel(seen) > leastLevel(seen-1):
+		return fmt.Sprintf("every monster is at least level %d", leastLevel(seen))
+	}
+	return "every group of monsters is one bigger"
 }
 
 // together turns "Rat, Rat, Ogre" into "2 Rats, Ogre".
@@ -206,7 +218,7 @@ func (k StopKind) Text(level int) string {
 	s.say(k.Rest, "rest, or press on and make your next path a round shorter")
 	s.say(k.Down, "the way down")
 	if k.Guard != "" {
-		s.say(true, "a level %d %s guards it", guardLevel(level), k.Guard.Kind().Name)
+		s.say(true, "a level %d %s guards it, or higher if threat is", guardLevel(level), k.Guard.Kind().Name)
 	}
 	if found := k.found(level); found != "" {
 		s.say(!k.opens(), "you find %s", found)

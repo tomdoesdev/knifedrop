@@ -68,7 +68,7 @@
 **Lessons so far**
 
 - **Threat shouldn't go away by itself.** If something you'd do anyway lowers it, you never have to think about it.
-- **High threat has to be scary.** If it isn't, there's no reason to turn anything down. In the prototype, it makes everyone hit harder.
+- **High threat has to be scary.** If it isn't, there's no reason to turn anything down. Making everyone hit harder wasn't enough, and monsters stayed the same however high it got. Now it [makes every monster worse](threat.md#threat-makes-monsters-worse-direction).
 - **Threat has to rise more slowly once it can't drop below its level.** Every mistake now lasts for the whole run.
 - **Items in fights went unused.** This was when the row and fights had separate belts. In six recorded sessions, nobody used a fight item, including in a fight lost with a potion still on the belt. Most did use the row's belt, perhaps because the problem is right there, and the item clearly fits it. There's one belt now, so see whether that changes it.
 
@@ -84,6 +84,9 @@
 - Do you use your belt while you walk, or forget it's there?
 - Do you care who's in which rank? Do you push, drag, or kill to decide who can hit you?
 - Is a big merged group scary, or do most of them only wait their turn?
+- Do you change how you fight because of what a monster's level lets it do, or only notice it's harder?
+- Are there still fights you find boring? Are they early on, before threat has done anything?
+- Is one ability too much on a big group?
 
 **What to look for in the row**
 
@@ -99,7 +102,7 @@
 - Do you ever change where a fight or a chest goes because of a boon?
 - Do you ever leave a place empty for a boon, or put up with a bane to keep a gap?
 - Is praying worth the place it takes? Do you play it early?
-- Do you notice the row getting nastier as threat climbs?
+- Do you notice the row getting nastier as threat climbs? Do you ever stay noticed on purpose, for better loot?
 - Do you use a conductive card to link monsters on purpose, or does it feel like a trap?
 - Do you ever want to break a chain? Do you leave gaps to do it, and does the extra threat make you think twice?
 - Do you save items for the right card, or stack them on the first thing they fit?

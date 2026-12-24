@@ -40,7 +40,7 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 		Gold: d.levels("gold"), Items: d.levels("items"), Collars: d.levels("collars"), Matching: d.number("matching", 1),
 		Noisy: d.flag("noisy"), Raises: d.number("raises", 1), Enriches: d.number("enriches", 1), Spoils: d.number("spoils", 1),
 		On: d.list("on"), Many: d.flag("many"), Skips: d.flag("skips"), Lures: d.flag("lures"), Quiets: d.flag("quiets"), Stacks: d.levels("stacks"),
-		InFight: ids[CardID](d.list("in_fight")), StandsFor: CardID(d.text("stands_for")),
+		InFight: ids[CardID](d.list("in_fight")), Merged: d.list("merged"), StandsFor: CardID(d.text("stands_for")),
 	}
 	d.need("kind")
 	if !slices.Contains(delveKinds, k.Kind) {
@@ -61,11 +61,11 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 	for _, pack := range d.lists("enemies") {
 		k.Enemies = append(k.Enemies, ids[EnemyID](pack))
 	}
-	for _, m := range d.tables("merged", "merged") {
-		m.need("name", "aura")
-		a, _ := in.auraNamed(m, "aura", false)
-		k.Merged = append(k.Merged, Merge{Name: m.text("name"), Aura: a.ID, Stacks: max(1, m.number("stacks", 1)), JoinedBy: ids[EnemyID](m.list("joined_by"))})
-		m.finish()
+	for _, g := range d.tables("gains", "gains") {
+		g.need("aura")
+		a, _ := in.auraNamed(g, "aura", false)
+		k.Gains = append(k.Gains, Gain{Aura: a.ID, Leader: g.flag("leader")})
+		g.finish()
 	}
 	k.checkContents(d)
 	return k
@@ -73,11 +73,8 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 
 // checkContents makes sure it only has what goes with its kind.
 func (k DelveCardKind) checkContents(d *definition) {
-	switch fights := k.Kind == Monsters || k.Kind == KeeperCard; {
-	case fights != (len(k.Enemies) > 0):
-		d.fail("enemies is for monsters and keepers, and they need it")
-	case len(k.Enemies) > 1 && len(k.Enemies) != TopLevel:
-		d.fail("enemies needs a list for each of %d levels, or only one", TopLevel)
+	k.checkWho(d)
+	switch {
 	case (k.Kind == Tool) != (len(k.On) > 0):
 		d.fail("on is for tools, and they need it")
 	case len(k.InFight) > 1 && len(k.InFight) != TopLevel:
@@ -86,6 +83,24 @@ func (k DelveCardKind) checkContents(d *definition) {
 		d.fail("in_fight is for tools, because nothing else goes on your belt")
 	case len(k.Merged) > MostMerged-1:
 		d.fail("only %d can be merged", MostMerged)
+	}
+}
+
+// checkWho makes sure that there's someone to fight, however big the group is, and that
+// each level does something.
+func (k DelveCardKind) checkWho(d *definition) {
+	sizes, gains := 0, 0
+	switch k.Kind {
+	case Monsters:
+		sizes, gains = TopSize, TopLevel-1
+	case KeeperCard:
+		sizes = 1
+	}
+	if len(k.Enemies) != sizes {
+		d.fail("enemies needs %d lists for a %s, one for each size of group", sizes, k.Kind)
+	}
+	if len(k.Gains) != gains {
+		d.fail("gains needs %d auras for a %s, one for each level after the first", gains, k.Kind)
 	}
 }
 
@@ -184,11 +199,7 @@ func (c content) checkDelveCard(k DelveCardKind) error {
 	if err := c.haveDelveCards(append(slices.Clone(k.Offers), k.Becomes, k.Releases)...); err != nil {
 		return err
 	}
-	enemies := slices.Concat(k.Enemies...)
-	for _, m := range k.Merged {
-		enemies = append(enemies, m.JoinedBy...)
-	}
-	for _, e := range enemies {
+	for _, e := range slices.Concat(k.Enemies...) {
 		if _, ok := c.enemies[e]; !ok {
 			return fmt.Errorf("there's no enemy called %q", e)
 		}

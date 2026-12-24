@@ -1,0 +1,7 @@
+{"note":"Threat makes a monster worse, but holding it costs no more. Two Ogres that threat has made level 2 still add 2 each, and the three Piles of Bones add 1 each."}
+{"run":{"seed":33,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"threat":20,"delve":{"id":"crown","hand":["ogre","ogre"],"deck":["bones","bones","bones","bones","bones","bones"],"path":["stairs:4"]}}}
+{"walk":true,"expect":{"run":{"threat":24,"delve":{"round":2,"hand":["bones","bones","bones","ogre:2","ogre:2"]}}}}
+{"walk":true}
+{"walk":true,"expect":{"said":["Iron Door"],"run":{"threat":30}}}
+{"pick":"none"}
+{"walk":true,"expect":{"run":{"threat":37,"delve":{"round":3}}}}

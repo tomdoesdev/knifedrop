@@ -36,6 +36,7 @@ type View struct {
 	Ranks      int        `json:"ranks"`      // how many there are
 	FrontRanks int        `json:"frontRanks"` // how many of them can reach you
 	Waiting    []string   `json:"waiting"`    // behind them, until there's room
+	GettingUp  []string   `json:"gettingUp"`  // who you've beaten, but will be back next turn
 	Sheds      int        `json:"sheds"`      // which card in your hand ending your turn now would clear, or -1
 	Placed     []Placed   `json:"placed"`     // the cards you've put in the line, from the front
 	Search     []DeckCard `json:"search"`     // what's in your draw pile, in no order
@@ -183,7 +184,7 @@ func Look(r *sim.Run) View {
 
 		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BarSize: sim.BarSize, Quick: !f.QuickUsed, FreeBelt: f.Nimble,
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
-		Chains:     []Chain{}, Enemies: []Enemy{}, Coming: []int{}, Waiting: []string{}, Placed: []Placed{}, Hand: []Card{}, Belt: []Card{},
+		Chains:     []Chain{}, Enemies: []Enemy{}, Coming: []int{}, Waiting: []string{}, GettingUp: []string{}, Placed: []Placed{}, Hand: []Card{}, Belt: []Card{},
 	}
 	v.Memories, v.Keepsakes, v.Trees = r.Memories, r.Keepsakes, treesOf(r)
 	v.CanGrow = canGrow(v.Trees)
@@ -210,6 +211,7 @@ func (v *View) showFight(f *sim.Fight) {
 			Plan: f.Plan(e), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: e.ToBreak(), Delays: e.Delays(), Auras: aurasOf(f.Auras(e.Subject())),
 		})
 	}
+	v.GettingUp = list(f.GettingUp(), func(id sim.EnemyID) string { return sim.NewEnemy(id, 0).Name() })
 	v.Chains = list(f.Chains(), viewChain)
 	v.Placed = placedIn(f)
 	v.Search = list(sim.Together(f.Draw), viewDeck)

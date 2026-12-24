@@ -1,5 +1,7 @@
 package sim
 
+import "slices"
+
 // The deck only has things that take a place in the row, so everything you draw is
 // something to face or to make use of. You never draw a tool. You find them, and carry
 // them until you use them.
@@ -7,11 +9,21 @@ package sim
 const (
 	DelveHand = 7 // the most cards you're dealt up to, or can carry away from a row
 	mostDrawn = 5 // of them that aren't tools
-	mostTools = 4 // so there's always room to draw a few things to face
+	mostItems = 2 // tools, and what you packed to use in the row, so the rest is there to face
 )
 
 func (d *Delve) handTools() int {
 	return countWhere(d.Hand, func(c *DelveCard) bool { return c.Kind().Kind == Tool })
+}
+
+// useful is whether a card is an item: a tool, or something like a Camping Kit, which takes
+// up a place.
+func (k DelveCardKind) useful() bool { return k.Kind == Tool || k.Kind == Supply }
+
+// roomForItem is whether you could hold another. Taking cards back can leave you with more
+// than this, and you keep them.
+func (d *Delve) roomForItem() bool {
+	return countWhere(d.Hand, func(c *DelveCard) bool { return c.Kind().useful() }) < mostItems
 }
 
 func (v *delver) drawHand() {
@@ -23,21 +35,36 @@ func (v *delver) drawHand() {
 }
 
 // canCarry is whether you have room for another tool in your hand.
-func (d *Delve) canCarry() bool { return len(d.Hand) < DelveHand && d.handTools() < mostTools }
+func (d *Delve) canCarry() bool { return len(d.Hand) < DelveHand && d.roomForItem() }
 
 // drawNext takes the next card from the deck. The map decides how long a level is, so
 // if the deck runs out before the end of it, the dungeon has more. You don't.
+//
+// If you've no room for an item, it stays where it is, and you get the one after it.
 func (v *delver) drawNext() *DelveCard {
 	d := v.Delve
-	if len(d.Deck) == 0 {
+	if d.nextCard() < 0 {
 		d.addDungeonCards()
 		shuffled(v.luck(), d.Deck)
 		v.emit(Event{Kind: DeckRefilled})
 	}
-	last := len(d.Deck) - 1
-	c := d.Deck[last]
-	d.Deck = d.Deck[:last]
+	i := max(0, d.nextCard())
+	c := d.Deck[i]
+	d.Deck = slices.Delete(d.Deck, i, i+1)
+	v.rouse(c)
 	return c
+}
+
+// nextCard is the nearest to the top of the deck that you could hold, or -1. The top is
+// the end.
+func (d *Delve) nextCard() int {
+	room := d.roomForItem()
+	for i, c := range slices.Backward(d.Deck) {
+		if room || !c.Kind().useful() {
+			return i
+		}
+	}
+	return -1
 }
 
 // addDungeonCards is everything of the dungeon's own on this level.

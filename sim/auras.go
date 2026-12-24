@@ -41,12 +41,13 @@ type hooks struct {
 	beforeApplied func(*Fight, Subject, moment) bool // false stops it
 	onApplied     hook                               // they have it now, and didn't before
 	onTurn        hook                               // as each of your turns starts
+	onHurting     hook                               // an enemy that has it has just got an attack past your block
 	beforeRemoved hook                               // the last of it is about to go, but still counts
 	afterRemoved  hook                               // it's gone
 }
 
 func (h hooks) any() bool {
-	return h.beforeApplied != nil || h.onApplied != nil || h.onTurn != nil || h.beforeRemoved != nil || h.afterRemoved != nil
+	return h.beforeApplied != nil || h.onApplied != nil || h.onTurn != nil || h.onHurting != nil || h.beforeRemoved != nil || h.afterRemoved != nil
 }
 
 type hook func(*Fight, Subject, moment)

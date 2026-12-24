@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 )
@@ -53,6 +54,8 @@ func (e Event) String() string {
 		return fmt.Sprintf("You heal %d.", e.Amount)
 	case ExertionLowered:
 		return fmt.Sprintf("Your exertion drops by %d.", e.Amount)
+	case ExertionRaised:
+		return fmt.Sprintf("Your exertion goes up by %d.", e.Amount)
 	case AbilityUsed:
 		return fmt.Sprintf("You use %s.", e.Name)
 	case FightStarted:
@@ -92,6 +95,8 @@ func (e Event) String() string {
 		return e.Text + ". You keep your breath."
 	case EnemyJoined:
 		return fmt.Sprintf("The %s joins the fight, at %s.", e.Name, e.Target.Place())
+	case EnemyRose:
+		return fmt.Sprintf("The %s gets back up, at %s, with %d health.", e.Name, e.Target.Place(), e.Amount)
 	case TrapCaught:
 		return fmt.Sprintf("The %s catches you.", e.Name)
 	case CardPlaced:
@@ -117,7 +122,7 @@ func (e Event) String() string {
 	case EnemyPrepared, EnemyWoundUp:
 		return fmt.Sprintf("The %s %s.", e.Name, e.Text)
 	case EnemyBroken:
-		return fmt.Sprintf("You break what the %s was doing! It's left reeling.", e.Name)
+		return fmt.Sprintf("You break what the %s was doing! %s.", e.Name, cmp.Or(e.Text, "It's left reeling"))
 	case EnemyDelayed:
 		return e.delayed()
 	case PlayerAttacked:
@@ -137,7 +142,7 @@ func (e Event) String() string {
 	case ThreatChanged:
 		return fmt.Sprintf("Threat %+d, to %d.", e.Amount, e.Blocked)
 	case ThreatRose:
-		return fmt.Sprintf("Threat level %d. The Keeper shuffles in some nasty cards.", e.Amount)
+		return fmt.Sprintf("Threat level %d. The Keeper shuffles in some nasty cards. From the next round, %s.", e.Amount, e.Text)
 	case PathTaken:
 		return fmt.Sprintf("You set off for the %s: %s.", e.Name, rounds(e.Amount))
 	case PressedOn:

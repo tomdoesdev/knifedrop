@@ -35,19 +35,31 @@ aura {
 }
 
 -- These are how the row changes a fight. Some come from what a monster was
--- beside, some from what you stacked on it, and some from merging it.
+-- beside, and some from what you stacked on it.
 
 aura { id = "greedy",      name = "Greedy",      max_stacks = 4, effects = { fierce = 1 } }
 aura { id = "supplied",    name = "Well supplied",               effects = { fierce = 3 } }
 aura { id = "led",         name = "Led by a hound",              effects = { fierce = 2 } }
-aura { id = "knitting",    name = "Knitting back together", max_stacks = 5, effects = { knitting = 2 } }
+aura { id = "knitting",    name = "Knitting", max_stacks = 5, effects = { knitting = 2 } }
 aura { id = "tangled",     name = "Tangled",     spent_by = "lost_turn", effects = { helpless = true } }
 aura { id = "hallowed",    name = "Hallowed",    max_stacks = 3, effects = { exposed = 2 } }
 aura { id = "well_armed",  name = "Well armed",  max_stacks = 9, effects = { fierce = 1 } }
 
-aura { id = "swarming",    name = "Swarming",    max_stacks = 2, effects = { fierce = 1 } }
-aura { id = "enraged",     name = "Enraged",     max_stacks = 2, effects = { fierce = 2 } }
-aura { id = "calling",     name = "Calling the others", max_stacks = 2, effects = { howling = 1 } }
+-- And these come from a monster's level. Each level adds something it can do, and never
+-- only more health or damage. Skeletons also use "knitting", from above.
+aura { id = "gnawing",  name = "Gnawing",            effects = { gnawing = true } }
+aura { id = "undying", name = "Undying",            effects = { rising = true } }
+aura { id = "crushing", name = "Crushing",           effects = { crushing = true } }
+aura { id = "furious",  name = "Furious",            effects = { unshaken = true } }
+aura { id = "calling",  name = "Calling", effects = { howling = 1 } }
+aura { id = "harrying", name = "Harrying",           effects = { tiring = 1 } }
+aura {
+  id = "underfoot", name = "Underfoot", text = "the first of its attacks to get through puts a Fumble in your deck",
+  on_hurting = function(game, who)
+    game:add_card("fumble")
+    game:spend(who, "underfoot")
+  end,
+}
 
 -- The rules give these out when you have a talent for it: for the cards you left
 -- unplayed, and for each strike that's landed.
@@ -57,8 +69,7 @@ aura { id = "charged", name = "Charged", max_stacks = 30, effects = { charge = 1
 -- What a totem you left standing does in the row.
 aura { id = "watched", name = "Watched by a totem", effects = { exposed = 2 } }
 
--- The rules give these out themselves: for how deep you are and how high threat
--- is, for each sacrifice you've made, and for each Keeper's Collar you've found.
+-- The rules give these out themselves: for how deep you are, for each sacrifice you've made, and for each Keeper's Collar you've found.
 aura { id = "emboldened",  name = "Emboldened",  max_stacks = 9, effects = { fierce = 1 } }
 aura { id = "well_fed",    name = "Well fed",    max_stacks = 9, effects = { fierce = 1 } }
 aura { id = "collared",    name = "Collared",    max_stacks = 9, effects = { exposed = 1 } }

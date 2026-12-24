@@ -27,6 +27,7 @@ type Row struct {
 	Gold     int        `json:"gold"`
 	Seen     int        `json:"seen"`   // threat levels you've reached
 	NextAt   int        `json:"nextAt"` // the threat that reaches the next
+	Next     string     `json:"next"`   // what that will do
 	Holding  int        `json:"holding"`
 	Bane     int        `json:"bane"` // the chance of one in each empty place, in percent
 	Boon     int        `json:"boon"`
@@ -124,7 +125,7 @@ func rowOf(r *sim.Run) *Row {
 	v := &Row{
 		ID: plan.ID, Name: plan.Name, Level: d.Level, Levels: len(plan.Levels), Round: d.Round, Phase: d.Phase, At: d.At + 1,
 		Hand: list(d.Hand, card), Offer: list(d.Offer, card), Belt: list(d.Belt, func(c *sim.DelveCard) *RowCard { return maybe(r, c) }),
-		Deck: len(d.Deck), Keeper: d.Door, Map: mapOf(d), Gold: d.Gold, Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel,
+		Deck: len(d.Deck), Keeper: d.Door, Map: mapOf(d), Gold: d.Gold, Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel, Next: sim.Rouses(d.Seen + 1),
 		Holding: d.Holding(), Bane: bane, Boon: boon, Fed: d.Fed, Collars: d.Collars,
 		Choosing: d.Phase == sim.Choosing,
 		Ahead: Ahead{Health: a.Health, Threat: a.Threat, Strain: a.Strain, Gold: a.Gold, Items: a.Items, Left: a.Left, Keeper: a.Keeper, Dies: a.Dies,

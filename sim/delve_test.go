@@ -214,3 +214,46 @@ func TestEveryDelveCardHasText(t *testing.T) {
 		}
 	}
 }
+
+// hold is what a card costs to keep once it's been through a round at some threat.
+func hold(c *DelveCard, seen int) int {
+	v := newDelver(&Person{}, &Delve{Alert: seen}, 1)
+	v.rouse(c)
+	v.rouse(c) // it only counts once
+	return HoldCost(c)
+}
+
+// Threat makes monsters worse, but never costs you more for holding them. You only pay
+// for the levels they gained while you did.
+func TestRousing(t *testing.T) {
+	for _, c := range []struct{ level, size, seen, wantLevel, wantSize, wantCost int }{
+		{1, 1, 0, 1, 1, 2},
+		{1, 1, 1, 2, 1, 2},
+		{1, 3, 2, 2, 4, 2},
+		{2, 1, 2, 2, 2, 4},
+		{2, 1, 3, 3, 2, 4},
+		{1, 3, 4, 3, TopSize, 2},
+	} {
+		card := &DelveCard{ID: "skeletons", Level: c.level, Size: c.size}
+		cost := hold(card, c.seen)
+		if card.Level != c.wantLevel || card.Size != c.wantSize || cost != c.wantCost {
+			t.Errorf("%+v: got level %d, size %d, and %d threat", c, card.Level, card.Size, cost)
+		}
+	}
+}
+
+// You see how big a group is before you do anything with it, and it isn't always the same.
+func TestGroupsComeInSizes(t *testing.T) {
+	sizes := map[int]bool{}
+	for seed := range uint64(30) {
+		r := startDelve(seed, Delves()[0].ID)
+		mustDo(t, r, Command{Kind: TakePath, Num: 1})
+		monsters := slices.DeleteFunc(r.Delve.Shown(), func(c *DelveCard) bool { return c.Kind().Kind != Monsters })
+		for _, c := range monsters {
+			sizes[c.Size] = true
+		}
+	}
+	if len(sizes) != mostDealt || sizes[0] {
+		t.Errorf("got groups of %v, want 1 to %d", sizes, mostDealt)
+	}
+}

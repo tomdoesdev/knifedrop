@@ -1,0 +1,5 @@
+{"note":"A Gnawing monster makes you bleed, but only if its attack gets past your block."}
+{"setup":{"seed":1,"hand":["brace","brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"rat","at":"r1","auras":{"gnawing":1}}]}}
+{"play":"brace"}
+{"end":true,"expect":{"health":50,"auras":{}}}
+{"end":true,"expect":{"health":45,"auras":{"bleeding":1}}}

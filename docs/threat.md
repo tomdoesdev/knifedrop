@@ -43,6 +43,8 @@
 | Monster or obstacle, level 2 | 4 |
 | Monster or obstacle, level 3 | 6 |
 
+Levels that [came from threat](#threat-makes-monsters-worse-direction) don't count.
+
 - **It pushes you to face things.** Clearing an obstacle also stops it adding threat.
 - **It stops you hoarding good cards.** Growing one is an investment you pay for every round.
 - **The dungeon gets tenser the further you go.** Fixed cards take up places, so you're forced to hold more.
@@ -81,7 +83,7 @@
 
 | Level | What happens |
 |---|---|
-| 1 to 4 | The dungeon adds more nasty cards to the deck. **[Idea]** It also makes [banes](dungeon.md#boons-and-banes-direction) more likely |
+| 1 to 4 | Every monster [gets worse](#threat-makes-monsters-worse-direction), and the dungeon adds more nasty cards to the deck. **[Idea]** It also makes [banes](dungeon.md#boons-and-banes-direction) more likely |
 | 5 | Threat is full. Everything stops, and **you fight the Keeper straight away** |
 
 - **If threat never fills,** the Keeper is waiting at the end of the last level.
@@ -90,6 +92,27 @@
 - **You're buying time to get stronger.** The longer you keep threat down, the more you get out of the good cards in your delve deck before you face him.
 
 **The choice:** do I spend this round getting stronger, or keeping him away?
+
+### Threat makes monsters worse [Direction]
+
+**Each threat level makes every monster in the dungeon worse, in a way you can see.** It takes turns between [the two things that make them dangerous](dungeon.md#levels-and-groups-direction): what they can do, and how many there are.
+
+**[Example]**
+
+| Threat | What changes |
+|---|---|
+| 20 | Every monster is at least level 2 |
+| 40 | Every group is one bigger |
+| 60 | Every monster is level 3 |
+| 80 | Every group is one bigger again |
+
+- **It's every monster,** including the ones in your hand and the ones you haven't drawn yet.
+- **It starts from the next round,** so a row you've planned never changes while you walk it.
+- **It never makes a monster cost more to hold.** You only pay for levels it gained while you held it. Otherwise, being noticed would get you noticed.
+- **It doesn't add damage.** Bigger numbers would only make the same fight take longer.
+- **Better monsters leave better things behind,** so staying noticed is a gamble, and not only a punishment.
+
+**The choice:** do I calm things down, or stay noticed for what the harder monsters leave behind?
 
 ## The Keeper [Decided]
 
@@ -150,7 +173,7 @@ Threat never brings the Keeper early, so he always waits at the end of the last 
 
 ## Open questions [Open]
 
-1. **Can you feel threat rising?** Crossing a level adds nasty cards, and the prototype also makes banes more likely and everyone hit harder. *It isn't enough so far. Suggestion: make it change [the map](#threat-on-the-map-idea), where you can't miss it.*
+1. **Can you feel threat rising?** Nasty cards, more banes, and harder hits weren't enough. Now each level [makes every monster worse](#threat-makes-monsters-worse-direction). *Suggestion: play with that first. If it still isn't enough, make it change [the map](#threat-on-the-map-idea), where you can't miss it.*
 2. **Can you turn on any affix from the start, or do you unlock them?** *Suggestion: unlock more each time you beat a Keeper, so a new player isn't choosing from a long list.*
 3. **Should each round on a path add a little threat by itself?** We took out a flat amount each round, because it seemed to come from nowhere. On the map, you'd see it before you chose the path. *Suggestion: not at first. Holding cards already makes a long path cost more, so see if that's enough.*
 4. **How fast should threat climb, now that [levels are longer](dungeon.md#how-long-a-run-takes-direction)?** You hold cards for more rounds, so it could fill too early. *Suggestion: work it out by playing the prototype's map. A careful player should just about reach the stairs on the last level before he comes.*

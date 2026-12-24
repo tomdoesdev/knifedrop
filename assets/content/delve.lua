@@ -3,41 +3,34 @@
 --
 -- A list of three numbers is for a card at levels 1, 2, and 3.
 
--- Monsters. "enemies" is who you fight at each level. "merged" is what two or
--- three of them on top of each other become.
+-- Monsters. "enemies" is who you fight, for each size of group. "gains" is what
+-- levels 2 and 3 let them do, and "merged" is what two or three cards of them on top
+-- of each other are called.
 
 delve_card {
   id = "rats", name = "Rats", kind = "monster", grows = "round", becomes = "trinket",
-  enemies = { { "rat", "rat" }, { "rat", "rat", "rat" }, { "rat", "rat", "rat", "rat" } },
+  enemies = { { "rat", "rat" }, { "rat", "rat", "rat" }, { "rat", "rat", "rat", "rat" }, { "rat", "rat", "rat", "rat", "rat" }, { "rat", "rat", "rat", "rat", "rat", "rat" } },
+  gains = { { aura = "gnawing" }, { aura = "underfoot" } },
+  merged = { "Pack of Rats", "Swarm of Rats" },
   loves_treasure = "greedy",
-  merged = {
-    { name = "Pack of Rats", aura = "swarming", joined_by = { "rat" } },
-    { name = "Swarm of Rats", aura = "swarming", stacks = 2, joined_by = { "rat", "rat" } },
-  },
 }
 delve_card {
   id = "skeletons", name = "Skeletons", kind = "monster", grows = "round", becomes = "bones", tags = { "undead" },
-  enemies = { { "skeleton" }, { "skeleton", "archer" }, { "skeleton", "skeleton", "archer" } },
-  merged = {
-    { name = "Skeleton Patrol", aura = "knitting", joined_by = { "skeleton" } },
-    { name = "Skeleton Legion", aura = "knitting", stacks = 2, joined_by = { "skeleton", "archer" } },
-  },
+  enemies = { { "skeleton" }, { "skeleton", "skeleton" }, { "skeleton", "skeleton", "archer" }, { "skeleton", "skeleton", "skeleton", "archer" }, { "skeleton", "skeleton", "skeleton", "archer", "archer" } },
+  gains = { { aura = "knitting" }, { aura = "undying" } },
+  merged = { "Skeleton Patrol", "Skeleton Legion" },
 }
 delve_card {
   id = "ogre", name = "Ogre", kind = "monster", becomes = "hoard",
-  enemies = { { "ogre" }, { "ogre", "cutthroat" }, { "ogre", "cutthroat", "archer" } },
-  merged = {
-    { name = "Ogre Brothers", aura = "enraged", joined_by = { "ogre" } },
-    { name = "Ogre Clan", aura = "enraged", stacks = 2, joined_by = { "ogre", "ogre" } },
-  },
+  enemies = { { "ogre" }, { "ogre", "cutthroat" }, { "ogre", "cutthroat", "archer" }, { "ogre", "cutthroat", "cutthroat", "archer" }, { "ogre", "cutthroat", "cutthroat", "archer", "archer" } },
+  gains = { { aura = "crushing" }, { aura = "furious" } },
+  merged = { "Ogre Brothers", "Ogre Clan" },
 }
 delve_card {
   id = "hound", name = "Keeper's Hound", kind = "monster", grows = "round", nasty = true, becomes = "collar",
-  enemies = { { "hound" }, { "hound", "hound" }, { "hound", "hound", "hound" } },
-  merged = {
-    { name = "Hunting Hounds", aura = "calling", joined_by = { "hound" } },
-    { name = "The Wild Hunt", aura = "calling", stacks = 2, joined_by = { "hound", "hound" } },
-  },
+  enemies = { { "hound" }, { "hound", "hound" }, { "hound", "hound", "hound" }, { "hound", "hound", "hound", "hound" }, { "hound", "hound", "hound", "hound", "hound" } },
+  gains = { { aura = "calling", leader = true }, { aura = "harrying" } },
+  merged = { "Hunting Hounds", "The Wild Hunt" },
 }
 
 -- What fighting two different kinds together does, and to which of them.

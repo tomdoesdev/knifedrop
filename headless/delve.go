@@ -145,8 +145,9 @@ func recordDelve(r *sim.Run, c sim.Command) Line {
 // is every stop on the way to the stairs, with how many rounds each takes if it
 // isn't 1, such as "camp:2". You're already on your way to the first.
 //
-// A card is its name, then its level if it isn't 1, then "!" if it's fixed, such
-// as "rats:2!". An empty place is "".
+// A card is its name, then its level if it isn't 1, then "x" and how big a group of
+// monsters is if that isn't 1, then "!" if it's fixed, such as "rats:2x3!". An empty
+// place is "".
 type DelveSetup struct {
 	ID      string         `json:"id"`
 	Level   int            `json:"level,omitempty"`
@@ -284,6 +285,7 @@ func readDelveCard(text string) (*sim.DelveCard, error) {
 		return nil, nil
 	}
 	rest, fixed := strings.CutSuffix(text, "!")
+	rest, size := cutSize(rest)
 	name, number, leveled := strings.Cut(rest, ":")
 	c := &sim.DelveCard{ID: sim.DelveCardID(name), Level: 1, Fixed: fixed}
 	if leveled {
@@ -296,7 +298,32 @@ func readDelveCard(text string) (*sim.DelveCard, error) {
 	if !c.ID.Known() {
 		return nil, fmt.Errorf("there's no card for the row called %q", name)
 	}
-	return c, nil
+	return c, setSize(c, size)
+}
+
+// cutSize takes the size of a group off the end, or 0 if it doesn't say.
+func cutSize(text string) (rest string, size int) {
+	i := strings.LastIndex(text, "x")
+	if i < 0 {
+		return text, 0
+	}
+	n, err := strconv.Atoi(text[i+1:])
+	if err != nil {
+		return text, 0 // it's part of the name
+	}
+	return text[:i], n
+}
+
+// setSize is always 1 if you didn't ask, so nothing's left to luck.
+func setSize(c *sim.DelveCard, size int) error {
+	monsters := c.Kind().Kind == sim.Monsters
+	if size != 0 && (!monsters || size < 1 || size > sim.TopSize) {
+		return fmt.Errorf("%s: only monsters come in groups, from 1 to %d", c.ID, sim.TopSize)
+	}
+	if monsters {
+		c.Size = max(1, size)
+	}
+	return nil
 }
 
 // writeDelveCard is the same thing backwards, with "*" for how many are merged,
@@ -310,7 +337,7 @@ func writeDelveCard(c *sim.DelveCard) string {
 		applies bool
 		text    string
 	}{
-		{c.Level > 1, fmt.Sprintf(":%d", c.Level)}, {c.Fixed, "!"}, {len(c.Pile) > 0, fmt.Sprintf("*%d", len(c.Pile)+1)},
+		{c.Level > 1, fmt.Sprintf(":%d", c.Level)}, {c.Size > 1, fmt.Sprintf("x%d", c.Size)}, {c.Fixed, "!"}, {len(c.Pile) > 0, fmt.Sprintf("*%d", len(c.Pile)+1)},
 		{c.UsesLeft() > 0, fmt.Sprintf("(%d)", c.UsesLeft())}, {c.Given, "?"},
 	} {
 		if mark.applies {

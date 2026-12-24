@@ -74,6 +74,7 @@ var actions = map[string]lua.LGFunction{
 	"gain_block": onYou((*Fight).gainBlock),
 	"heal":       onYou((*Fight).heal),
 	"recover":    onYou((*Fight).calm),
+	"tire":       onYou((*Fight).tire),
 	"draw":       onYou((*Fight).draw),
 	"add_card":   addCard,
 	"free_belt":  freeBelt,

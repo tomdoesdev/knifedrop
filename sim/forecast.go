@@ -12,7 +12,7 @@ func (f *Fight) Copy(seed uint64) *Fight {
 	c.rng = rand.New(rand.NewPCG(seed, 0))
 	c.events = nil
 	c.Enemies, c.grants, c.Placed = slices.Clone(f.Enemies), slices.Clone(f.grants), slices.Clone(f.Placed)
-	c.played = slices.Clone(f.played)
+	c.played, c.fallen = slices.Clone(f.played), slices.Clone(f.fallen)
 	for _, pile := range []*[]Card{&c.Belt, &c.Hand, &c.Draw, &c.Discard, &c.Graveyard} {
 		*pile = slices.Clone(*pile)
 	}
@@ -45,8 +45,8 @@ func (f *Fight) WouldBreak(card Card, target Rank) bool {
 	}
 	g := f.Copy(0)
 	g.carryOut(card, target)
-	now := g.enemyNumbered(f.Enemies[i].num)
-	return now >= 0 && g.Enemies[now].reeling
+	who := f.Enemies[i].num // not everyone's left reeling, so what happened is the only way to know
+	return g.enemyNumbered(who) >= 0 && slices.ContainsFunc(g.events, func(e Event) bool { return e.Kind == EnemyBroken && e.Who == who })
 }
 
 // IfYouStop is how much health you'd lose if you ended your turn now, up to when

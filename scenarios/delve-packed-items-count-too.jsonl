@@ -1,0 +1,3 @@
+{"note":"A Camping Kit or a Treasure Map takes up the same room as a tool, so holding on to them leaves none for what you find."}
+{"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["chest:3"],"hand":["map","kit"],"deck":["flood","flood","flood","flood","flood","flood","flood","flood"],"path":["camp:2"]}}}
+{"expect":{"run":{"delve":{"ahead":{"items":0,"left":3}}}}}

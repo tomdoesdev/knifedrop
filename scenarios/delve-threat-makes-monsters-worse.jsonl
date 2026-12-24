@@ -1,0 +1,3 @@
+{"note":"Each threat level makes every monster worse, from the next round. The first gives them a level, and the second makes each group one bigger."}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"threat":16,"delve":{"id":"crown","hand":["ogre","ogre"],"deck":["chest","chest","chest","chest","chest","chest"],"path":["stairs:4"],"row":["",""]}}}
+{"walk":true,"expect":{"said":["every monster is at least level 2"],"run":{"threat":20,"delve":{"threat_level":1,"hand":["chest","chest","grave","ogre:2","ogre:2"]}}}}

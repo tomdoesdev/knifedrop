@@ -18,6 +18,21 @@ effect {
   id = "knitting", name = "Knitting", text = "heals {n} a turn",
   on_turn = function(game, who, aura) game:mend(who, aura.amount) end,
 }
+
+-- What monsters gain as their level goes up. on_hurting is when one gets an attack past
+-- your block.
+effect {
+  id = "gnawing", name = "Gnawing", text = "you bleed if one of its attacks gets through",
+  on_hurting = function(game) game:grant(game.you, "bleeding") end,
+}
+effect {
+  id = "crushing", name = "Crushing", text = "you're off balance if one of its attacks gets through",
+  on_hurting = function(game) game:grant(game.you, "off_balance") end,
+}
+effect {
+  id = "tiring", name = "Tiring", text = "your exertion goes up by {n} if one of its attacks gets through",
+  on_hurting = function(game, who, aura) game:tire(aura.amount) end,
+}
 effect { id = "howling", name = "Howling", text = "{n} threat a turn", on_turn = "threat" }
 
 -- Only if the time runs out, so it's no use on someone who's about to die.
@@ -45,6 +60,11 @@ effect { id = "fuelled",     name = "Fuelled",     text = "whenever a hit hurts 
 effect { id = "tireless",    name = "Tireless",    text = "you don't lose a turn after overexerting", marker = true }
 effect { id = "avalanche",   name = "Avalanche",   text = "each attack costs {n} less for every one you've already played this turn", marker = true }
 effect { id = "titan",       name = "Titan",       text = "whoever you attack is thrown back, and everyone behind them takes {n} damage", marker = true }
+
+-- The same, but for monsters.
+
+effect { id = "rising",   name = "Rising",   text = "gets back up once with half its health, unless you beat them all in the same turn", marker = true }
+effect { id = "unshaken", name = "Unshaken", text = "breaking its attack doesn't leave it reeling, so it starts again straight away", marker = true }
 
 effect { id = "chaining",     name = "Chaining",      text = "{n}% of what you do to one enemy reaches the ones beside them", marker = true }
 effect { id = "shifting",     name = "Shifting",      text = "you can use your quick action to move something you've put in the line", marker = true }

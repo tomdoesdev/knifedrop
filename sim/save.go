@@ -191,7 +191,7 @@ func (c *DelveCard) check(where string) error {
 	if err := needs("a card", []DelveCardID{c.ID}); err != nil {
 		return err
 	}
-	if c.Level < 1 || c.Level > TopLevel || len(c.Pile) > len(c.Kind().Merged) {
+	if c.Level < 1 || c.Level > TopLevel || len(c.Pile) > len(c.Kind().Merged) || c.Size < 0 || c.Size > TopSize || c.Free < 0 || c.Free >= c.Level {
 		return fmt.Errorf("this save has a broken %s", c.ID)
 	}
 	return checkCards("on top of "+string(c.ID), slices.Concat(c.Tools, c.Pile))

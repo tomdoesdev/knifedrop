@@ -41,6 +41,7 @@ var delveKinds = []DelveKind{Monsters, KeeperCard, Obstacle, Treasure, Room, Hap
 const (
 	Places     = 7 // in the row
 	TopLevel   = 3 // the highest level a card can reach
+	TopSize    = 5 // the biggest group of monsters there can be on one card
 	MostMerged = 3
 
 	Bane = "bane"
@@ -96,9 +97,10 @@ type DelveCardKind struct {
 	Spoils         int
 
 	// Monsters.
-	Enemies       [][]EnemyID
-	LovesTreasure AuraID // one stack for each treasure beside it
-	Merged        []Merge
+	Enemies       [][]EnemyID // who's there, for each size of group
+	Gains         []Gain      // what each level after the first adds
+	LovesTreasure AuraID      // one stack for each treasure beside it
+	Merged        []string    // what two are called on top of each other, and then three
 
 	// Tools.
 	On                  []string // kinds, tags, or IDs
@@ -111,12 +113,10 @@ type DelveCardKind struct {
 	InFight             []CardID // what it is on your belt in a fight, for each level, or one for them all
 }
 
-// Merge is what several of the same monster on top of each other become.
-type Merge struct {
-	Name     string
-	Aura     AuraID
-	Stacks   int
-	JoinedBy []EnemyID
+// Gain is what a level lets a group of monsters do that it couldn't before.
+type Gain struct {
+	Aura   AuraID
+	Leader bool // only one of them can
 }
 
 // Pair is what two different kinds of monster do for each other.
@@ -204,8 +204,11 @@ func (k DelveCardKind) Bad() bool { return k.Kind == Monsters || k.Kind == Obsta
 
 func (k DelveCardKind) fights() bool { return k.Kind == Monsters || k.Kind == KeeperCard }
 
-// enemies is who's there at a level.
-func (k DelveCardKind) enemies(level int) []EnemyID { return k.Enemies[min(level, len(k.Enemies))-1] }
+// enemies is who's in a group of a size.
+func (k DelveCardKind) enemies(size int) []EnemyID { return k.Enemies[min(size, len(k.Enemies))-1] }
+
+// gains is everything monsters can do at a level.
+func (k DelveCardKind) gains(level int) []Gain { return k.Gains[:min(level-1, len(k.Gains))] }
 
 // DelveCard is one card. They're always looked up by their number, because there
 // could be two the same.
@@ -213,6 +216,11 @@ type DelveCard struct {
 	ID    DelveCardID `json:"id"`
 	Num   int         `json:"num"`
 	Level int         `json:"level"`
+
+	// Only for monsters.
+	Size   int `json:"size,omitempty"`   // how big the group is, or 0 until you've drawn it
+	Roused int `json:"roused,omitempty"` // the threat level that's already made it worse
+	Free   int `json:"free,omitempty"`   // levels that came from threat, so holding it costs no more for them
 
 	Fixed bool         `json:"fixed,omitempty"` // the dungeon's, so you can't move it
 	Given bool         `json:"given,omitempty"` // face down, for the Keeper
@@ -230,34 +238,24 @@ func (c *DelveCard) Kind() DelveCardKind { return c.ID.Kind() }
 
 // Name is what it's called now, which changes if there's more than one.
 func (c *DelveCard) Name() string {
-	if m := c.merged(); m != nil {
-		return m.Name
+	if n := len(c.Pile); n > 0 {
+		return c.Kind().Merged[n-1]
 	}
 	return c.Kind().Name
 }
 
-func (c *DelveCard) merged() *Merge {
-	if len(c.Pile) == 0 {
-		return nil
-	}
-	return &c.Kind().Merged[len(c.Pile)-1]
-}
-
-// Who is everyone you'd fight because of this card, unless something beside it
-// changes that.
+// Who is everyone you'd fight because of this card. There's only room in a fight for
+// so many, however many you've merged.
 func (c *DelveCard) Who() []EnemyID {
-	if !c.Kind().fights() {
+	k := c.Kind()
+	if !k.fights() {
 		return nil
 	}
-	return c.who(c.Level)
-}
-
-func (c *DelveCard) who(level int) []EnemyID {
-	who := slices.Clone(c.Kind().enemies(level))
-	if m := c.merged(); m != nil {
-		who = append(who, m.JoinedBy...)
+	var who []EnemyID
+	for _, group := range append([]*DelveCard{c}, c.Pile...) {
+		who = append(who, k.enemies(max(1, group.Size))...)
 	}
-	return who
+	return who[:min(len(who), mostRanked)]
 }
 
 func (c *DelveCard) clone() *DelveCard {

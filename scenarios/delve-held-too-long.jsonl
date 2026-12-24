@@ -1,3 +1,3 @@
 {"note":"An obstacle you hold until level 3 becomes fixed, and blocks your way."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","hand":["chasm:2"],"deck":["map","map","map","map","map","map","map"],"path":["camp:2"]}}}
-{"walk":true,"expect":{"said":["now level 3","It blocks your way"],"run":{"delve":{"round":2,"hand":["map","map","map","map","map"]}}}}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","hand":["chasm:2"],"deck":["flood","flood","flood","flood","flood","flood","flood"],"path":["camp:2"]}}}
+{"walk":true,"expect":{"said":["now level 3","It blocks your way"],"run":{"delve":{"round":2,"hand":["flood","flood","flood","flood","flood"]}}}}

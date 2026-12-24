@@ -1,4 +1,4 @@
 {"note":"You're dealt up to five cards that aren't tools, but never past seven in all. So the more tools you hold on to, the fewer others you're dealt."}
-{"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["map"],"hand":["rope","rope","picks","lure"],"deck":["map","map","map","map","map","map","map","map"],"path":["camp:2"]}}}
+{"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["map"],"hand":["rope","rope","picks","lure"],"deck":["flood","flood","flood","flood","flood","flood","flood","flood"],"path":["camp:2"]}}}
 {"walk":true}
-{"walk":true,"expect":{"run":{"delve":{"round":2,"hand":["rope","rope","picks","lure","map","map","map"]}}}}
+{"walk":true,"expect":{"run":{"delve":{"round":2,"hand":["rope","rope","picks","lure","flood","flood","flood"]}}}}

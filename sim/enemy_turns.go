@@ -125,7 +125,15 @@ func (f *Fight) attack(e Enemy, m Move) int {
 	if m.Card != "" {
 		f.slip(m.Card)
 	}
+	f.hurting(e.num)
 	return through
+}
+
+// hurting is whatever an enemy's auras do once it's got past your block.
+func (f *Fight) hurting(who Subject) {
+	for _, a := range f.Auras(who) {
+		f.react(who, a.Aura, moment{stacks: a.Stacks}, func(p part, m moment) { p.onHurting.run(f, who, m) })
+	}
 }
 
 // damageFrom counts what everyone's auras add, and how often you've delayed it.

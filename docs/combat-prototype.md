@@ -331,9 +331,10 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and
 
 | In the row | In the fight |
 |---|---|
-| A card's level | More enemies |
+| A monster's level | [Something more they can do](#what-monsters-can-do) |
+| The size of a group | More enemies |
 | Monsters side by side | They fight together. Some pairs also give one of them an aura: Rats keep Skeletons knitting back together |
-| Merged monsters | One more enemy for each card, and an aura: Rats swarm, Skeletons heal, Ogres are enraged, and Hounds raise threat |
+| Merged monsters | Everyone from each card, all at the highest level among them |
 | Fire, or water | Monsters beside it start Burning, or Soaked |
 | A noisy chest | Monsters beside it are a level higher |
 | Treasure beside Rats | They're Greedy, and hit harder |
@@ -343,9 +344,9 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and
 | An uncovered Loose Floor | You start Off balance |
 | Monsters on [a trap, or a shrine](#traps-and-boons) | You get its cards in your deck for that fight |
 | Creeping Rust | You're Hexed until you rest |
-| Deeper levels, and high threat | Everyone hits harder |
+| Deeper levels | Everyone hits harder |
 | Sacrifices, and Keeper's Collars | The Keeper hits harder, or takes more damage |
-| Monsters still in your hand when the Keeper comes | Up to four of them fight beside him |
+| Monsters still in your hand when the Keeper comes | One from each of up to four cards fights beside him, without any abilities |
 
 - **It works the other way too.** Making noise in a fight adds threat, so it brings the Keeper closer. That's 1 for each loud card, and 1 for each enemy that screams. A long fight adds nothing by itself.
 - **A Flooded Room gives you real Strain,** which stays in your deck.
@@ -353,13 +354,40 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and
 - **What you'd meet is always shown before you walk.** It can't say what a fight will cost you, because that's up to you.
 - **The Keeper is a card in a last row.** You can put tools on him, and cards around him.
 
+### What monsters can do
+
+[Levels and groups](dungeon.md#levels-and-groups-direction) explains why these are separate, and [Threat makes monsters worse](threat.md#threat-makes-monsters-worse-direction) says when threat raises each. The prototype uses the numbers there. **[Example]**
+
+| Monster | Level 2 adds | Level 3 adds |
+|---|---|---|
+| Rats | **Gnawing:** you bleed if a bite gets through | **Underfoot:** the first bite to get through from each one puts a Fumble in your deck |
+| Skeletons | **Knitting:** each heals 2 a turn | **Undying:** each gets back up once with half its health, unless you beat them all in the same turn |
+| Ogre | **Crushing:** you're off balance if a hit gets through | **Furious:** breaking its attack doesn't leave it reeling, so it starts again straight away |
+| Keeper's Hound | **Calling:** the first one adds 1 threat a turn | **Harrying:** your exertion goes up by 1 if a bite gets through |
+
+- **Everyone who comes with them can do it too,** such as an Archer with the Skeletons.
+- **Someone who gets back up does it as your turn starts,** so you see their plan before they act. The fight shows who's about to.
+
+| Size | Rats | Skeletons | Ogre | Hound |
+|---|---|---|---|---|
+| 1 | 2 | 1 | 1 | 1 |
+| 2 | 3 | 2 | And a Cutthroat | 2 |
+| 3 | 4 | 2, and an Archer | And an Archer | 3 |
+| 4 | 5 | 3, and an Archer | And another Cutthroat | 4 |
+| 5 | 6 | 3, and 2 Archers | And another Archer | 5 |
+
+- **A group is size 1, 2, or 3 when you first see it,** each as likely as the others. Only threat makes it bigger, so 4 and 5 are rare.
+- **As many Skeletons climb out of an Open Grave as its level.**
+- **A fight has room for nine.** Any more than that never come.
+
 ### Drawing your hand
 
 **The deck only has things that take up a place in the row.** You never draw a tool, because [items are found, not drawn](dungeon.md#items-are-found-not-drawn-direction).
 
 - **You draw until you're holding five cards that aren't tools,** but never past seven cards in all. So the more tools you hold, the less you're dealt.
-- **You can hold four tools in your hand,** as well as the ones on your belt. So there's always room for at least three other cards.
-- **You leave behind any tools you have no room for.** You're told how many before you walk, so you can use some first, or put them on your belt. You can't take an offered tool if you're full, either.
+- **You can hold two items in your hand,** as well as the tools on your belt. That counts tools, and cards you pack such as a Camping Kit or a Treasure Map.
+- **You're never dealt an item you've no room for.** It stays where it is in the deck, and you get the next card instead. Taking back cards you'd set out can leave you with more than two, and you keep them.
+- **You leave behind any tools you find and have no room for.** You're told how many before you walk, so you can use some first, or put them on your belt. You can't take an offered tool if you're full, either.
 - **You start with the tools on your belt,** and find the rest in treasure. Each is picked at random from the dungeon's list.
 - **You also pack a few cards that take up a place,** such as a Camping Kit. They're spread evenly over the levels.
 - **If the deck runs out, the dungeon shuffles in its own cards again.** You don't get any of yours back.
@@ -417,7 +445,7 @@ They're only in your deck for that fight, and each one works once. They aren't y
 |---|---|---|
 | Camp | Rest as often as you like, or press on, and your next path is a round shorter | One less fixed card in each row |
 | Vault | Leave it, or open it for 40 gold and 2 items, and 10 threat. On level 2, that's 70 gold, 3 items, and 14 threat | Boons are 20% more likely |
-| Crypt | You find what's in a vault on the same level, and it adds no threat | Banes are 20% more likely. In the last row, an Ogre is fixed in the last place, a level higher than the dungeon's level |
+| Crypt | You find what's in a vault on the same level, and it adds no threat | Banes are 20% more likely. In the last row, an Ogre is fixed in the last place, a level higher than the dungeon's level, or higher still if threat is |
 | Stairs | You go straight down. On the last level, the Keeper is there | |
 
 - **Rows have 1 fixed card on level 1, and 2 on level 2.** On the last two of your four paths, there's one more.
