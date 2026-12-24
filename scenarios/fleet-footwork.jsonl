@@ -1,4 +1,4 @@
-{"note":"Fleet Footwork: you dodge a whole attack for 1 exertion for every 5 damage, rounded up. It never touched you, so nothing that comes with being hurt happens."}
+{"note":"Fleet Footwork: you dodge a whole attack for 1 exertion for every 3 damage, rounded up. It never touched you, so nothing that comes with being hurt happens."}
 {"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["jab"],"enemies":[{"id":"skeleton","at":"r1","step":3}]}}
-{"expect":{"auras":{"striker":1,"fleet_footed":1},"loses":0,"dodges":{"damage":5,"cost":1,"overexerts":false}}}
-{"end":true,"expect":{"health":50,"said":["You dodge 5 damage from the Skeleton, for 1 exertion"],"auras":{"striker":1,"fleet_footed":1}}}
+{"expect":{"auras":{"striker":1,"fleet_footed":1},"loses":0,"dodges":{"damage":5,"cost":2,"overexerts":false}}}
+{"end":true,"expect":{"health":50,"said":["You dodge 5 damage from the Skeleton, for 2 exertion"],"auras":{"striker":1,"fleet_footed":1}}}

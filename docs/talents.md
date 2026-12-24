@@ -174,8 +174,8 @@
 
 **You start every fight light on your feet, and dodge every attack.** Nobody has to be aimed at, and there's no card to play. It's part of the keystone's rule, and it's why the Striker needs no block cards.
 
-- **Dodging costs breath instead of health.** The harder the hit, the more [exertion](combat.md#exertion-direction) it takes to get out of the way. **[Example]** 1 exertion for every 5 damage, so an Ogre's 30 costs you 6.
-- **If you haven't enough left, you dodge part of it.** You get out of the way of as much as you can pay for, and the rest hurts you. **[Example]** With room for 4 more exertion, you dodge 20 of the Ogre's 30, and take 10.
+- **Dodging costs breath instead of health.** The harder the hit, the more [exertion](combat.md#exertion-direction) it takes to get out of the way. **[Example]** 1 exertion for every 3 damage, so an Ogre's 24 costs you 8.
+- **If you haven't enough left, you dodge part of it.** You get out of the way of as much as you can pay for, and the rest hurts you. **[Example]** With room for 4 more exertion, you dodge 12 of the Ogre's 24, and take the other 12.
 - **Small hits still cost something.** The price is rounded up, so a swarm of Rats wears you out.
 - **You lose it the moment you [overexert](combat.md#overexertion-direction),** whether that's from dodging or from your own attacks. If it was from dodging, there's no card to happen twice, but you still get the Strain and lose your next turn. Otherwise, it'd be the cheap way to overexert.
 - **It comes back after a turn or two,** not counting the one you spend catching your breath. That turn is the danger you were risking. Until it's back, you have to break, slip, or move whoever's coming for you.
@@ -309,6 +309,5 @@
 11. **Is Mystic too strong?** Delaying an attack is already one of the best things you can do. *Suggestion: leave that tree until the first two work.*
 12. **How long should Fleet Footwork be gone?** The prototype gives you one turn without it, after the one you spend catching your breath. *Suggestion: play it. If losing it hardly matters, make it two.*
 13. **Does anyone bother with Slip now?** Fleet Footwork already dodges quick attacks. *Suggestion: play it. If nobody does, replace it.*
-14. **Is there still a reason to break big attacks?** In the prototype, dodging an Ogre takes half the bar, so you could dodge it and carry on. *Suggestion: play it. If breaking stops mattering, make dodging cost more.*
-15. **Is Fleet Footwork enough without any block cards?** Headbutt still gives a little, because it's an attack that everyone has. *Suggestion: play it before adding anything.*
-16. **Does choosing freely make each run the same?** *Suggestion: let [gear](character.md#gear-direction) pull people apart first, and see if that's enough.*
+14. **Is Fleet Footwork enough without any block cards?** Headbutt still gives a little, because it's an attack that everyone has. *Suggestion: play it before adding anything.*
+15. **Does choosing freely make each run the same?** *Suggestion: let [gear](character.md#gear-direction) pull people apart first, and see if that's enough.*

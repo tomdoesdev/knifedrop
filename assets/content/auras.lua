@@ -67,7 +67,7 @@ aura { id = "untouched",  name = "Untouched",  spent_by = "attack", effects = { 
 
 -- These two take turns. You have one or the other for the whole fight.
 aura {
-  id = "fleet_footed", name = "Fleet-footed", effects = { dodges = 5 },
+  id = "fleet_footed", name = "Fleet-footed", effects = { dodges = 3 },
   text = "until you overexert", on_overexert = { use_up(), gain("flat_footed") },
 }
 aura {

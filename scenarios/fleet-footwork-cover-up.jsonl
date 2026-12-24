@@ -1,4 +1,4 @@
 {"note":"Cover up gives you its block as dodging overexerts you, in time for the part of the hit you couldn't dodge."}
 {"setup":{"seed":1,"talents":["striker","cover_up"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"exertion":7,"hand":[],"enemies":[{"id":"ogre","at":"r1","step":1,"in":1}]}}
-{"expect":{"loses":3}}
-{"end":true,"expect":{"health":47,"winded":true}}
+{"expect":{"loses":9}}
+{"end":true,"expect":{"health":41,"winded":true}}

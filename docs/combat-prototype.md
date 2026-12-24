@@ -297,9 +297,9 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 
 [Talents](talents.md#fleet-footwork-direction) explains why. A Striker starts every fight **fleet-footed**, which dodges every attack that would hit them:
 
-- **It costs 1 exertion for every 5 damage, rounded up,** separately for each attack. So a Rat's 3 costs 1, a Skeleton's 8 costs 2, and an Ogre's 24 costs 5.
+- **It costs 1 exertion for every 3 damage, rounded up,** separately for each attack. So a Rat's 3 costs 1, a Skeleton's 8 costs 3, and an Ogre's 24 costs 8. A hit of more than 30 is too big to dodge completely, however fresh you are.
 - **Block comes off first,** and you only dodge what's left.
-- **Dodging can fill the bar, but never go past it.** If that isn't enough for the whole hit, you dodge 5 damage for each exertion you had room for, and the rest hits you.
+- **Dodging can fill the bar, but never go past it.** If that isn't enough for the whole hit, you dodge 3 damage for each exertion you had room for, and the rest hits you.
 - **Filling the bar by dodging [overexerts you](#exertion).** You get the Strain, and your next turn is a winded one, but nothing happens twice. Anyone who hasn't attacked yet hits you as usual. With Cover up, you get the block in time for the rest of the same hit.
 - **If you dodge all of an attack, it never hit you.** Nothing that comes with being hurt happens, it doesn't use up Off balance, and Untouchable still counts the turn. But it didn't miss either, so there's no hook, and nothing for Openings.
 - **It happens as they attack,** after you've stopped playing cards. You catch your breath afterwards, as your next turn starts.

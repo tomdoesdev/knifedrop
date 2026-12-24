@@ -1,5 +1,5 @@
 {"note":"An attack you've slipped misses, so there's nothing to dodge."}
 {"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["flurry_of_blows","slip"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}
 {"play":"flurry_of_blows"}
-{"expect":{"dodges":{"damage":8,"cost":2,"overexerts":false}}}
+{"expect":{"dodges":{"damage":8,"cost":3,"overexerts":false}}}
 {"play":"slip","expect":{"loses":0,"dodges":{"damage":0,"cost":0,"overexerts":false}}}
