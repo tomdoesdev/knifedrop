@@ -162,8 +162,8 @@
 - **Slip whatever's about to land.** It costs the same however hard the hit is, and it's your answer to the quick ones, which can't be broken. But it only works on the turn the attack lands, and it doesn't stop them for long, as a break does.
 - **When they miss, you hook them.** It lands on their turn, and starts your chain, so your next turn begins halfway through one.
 - **Sidestep picks your fight.** You slip past the front of the line to someone behind it, such as an Archer. It doesn't get you far, so you might have to kill or push someone first. Whoever was in front ends up where they were, and might have to spend a turn getting to you again. It's no use against someone on their own.
-- **Not enough time to break something? Headbutt them.** It knocks them back and leaves them dazed, so they lose a turn. What you've already done still counts, and unlike a delay, the attack doesn't hit any harder for it.
-- **A Headbutt also sets up a Sidestep.** Knock someone behind the enemy you want, and there's one less in the way.
+- **Not enough time to break something? Headbutt them.** It leaves them dazed, so they lose a turn. What you've already done still counts, and unlike a delay, the attack doesn't hit any harder for it.
+- **Someone in the way? Kick them.** They swap places with whoever they land on, so it can bring an Archer within reach by itself, or set up a Sidestep. Anyone who has to be up close loses a turn getting back to you.
 
 **You don't wait for an opening, you make one.** Fake them out, and you draw a card. If it's an attack, it's cheaper. It keeps your chains going, and a Striker would rather finish someone now than put them off until later. That's why none of their cards delays anyone.
 
@@ -238,7 +238,7 @@
 | **Shake it off** | Clearing a bad card draws you a card | Bad cards you *can* clear, such as Daze and Fumble. It does nothing for Strain |
 | **Openings** | The first attack that you break or slip each turn draws you a card | Toe to toe and Never still, which give you more to break and slip |
 | **Follow through** | When a blow kills someone, what's left of it hits whoever's behind them | Who's next?, and anything that hits too hard |
-| **Pile-up** | Pushing someone into someone else hurts them both | The Striker's Headbutt, all of the Grappler's throws, and anything with Titan on it |
+| **Pile-up** | Pushing someone into someone else hurts them both | The Striker's Push Kick, all of the Grappler's throws, and anything with Titan on it |
 | **Cover up** | Overexerting gives you block | Tireless, or any turn you end by giving it everything |
 
 ### Heavy hands and Grappler

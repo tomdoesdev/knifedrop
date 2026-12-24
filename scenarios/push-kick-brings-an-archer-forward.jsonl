@@ -1,0 +1,4 @@
+{"note":"Whoever's in the rank you kick someone into takes their place. So kicking the first of two Skeletons puts the Archer behind them at the front, and the other Skeleton stays where it is."}
+{"setup":{"seed":1,"hand":["push_kick","jab"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"skeleton","at":"r2"},{"id":"archer","at":"r3"}]}}
+{"play":"push_kick","at":"r1","expect":{"enemies":[{"at":"r3","id":"skeleton","health":16},{"at":"r2","id":"skeleton"},{"at":"r1","id":"archer"}]}}
+{"play":"jab","at":"r1","expect":{"exertion":3,"enemies":[{"at":"r3"},{"at":"r2"},{"at":"r1","health":8}]}}

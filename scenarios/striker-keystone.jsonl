@@ -1,4 +1,4 @@
 {"note":"A keystone changes the cards you started with, adds some, and gives you a rule for the whole run."}
 {"run":{"seed":1,"talents":["bare_hands"],"trees":["brawler"],"delve":{"id":"crown","row":["rats"]}}}
-{"remember":"striker","expect":{"run":{"cards":["jab","jab","jab","roundhouse","dazing_headbutt","slip","slip","sidestep","fake_out","lunge","flurry_of_blows","flurry_of_blows"]}}}
+{"remember":"striker","expect":{"run":{"cards":["jab","jab","jab","roundhouse","dazing_headbutt","slip","slip","sidestep","fake_out","lunge","flurry_of_blows","flurry_of_blows","push_kick"]}}}
 {"walk":true,"expect":{"auras":{"striker":1,"fleet_footed":1}}}
