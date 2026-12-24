@@ -30,7 +30,7 @@ card { id = "roundhouse", name = "Roundhouse", cost = 4, damage = 7, sweeps = tr
 card { id = "headbutt",   name = "Headbutt",   cost = 1, damage = 3, block = 3, delay = true }
 
 -- What puts them in your deck.
-talent { id = "grappler", name = "Grappler", cards = { "throw", "throw", "shove", "haul" } }
+talent { id = "gathering_storm", name = "Gathering storm", cards = { "lightning" }, effects = { gathering = 3 } }
 
 -- An item. What it does in the row is a delve_card, in delve.lua.
 item { id = "rope", name = "Rope", drag = true }
@@ -66,6 +66,9 @@ card {
 | `baggage` | Items | Can't be used in a fight, such as a ration. Needs `text`, unless it has `rested` |
 | `rested` | Baggage | How many Well Rested cards you get for eating it |
 | `damage`, `sweeps` | Both | Damage to one enemy, or also to the ranks either side |
+| `hits` | Both | Does its damage this many times, at least 2, as [separate blows](combat-prototype.md#several-blows). Can't be used with `sweeps` |
+| `slip` | Cards | Makes someone [miss you](combat-prototype.md#slipping-an-attack). Can't be part of an attack |
+| `sidestep` | Cards | Pushes back anyone else in the front two ranks. Can't be part of an attack either |
 | `push`, `drag` | Both | Pushes the enemy back, or brings it to the front |
 | `delay` | Both | [Delays](combat-prototype.md#clocks) what the enemy is doing by a turn |
 | `block`, `heal`, `draw` | Both | How much |
@@ -76,7 +79,7 @@ card {
 | `targeted` | Both | Makes you choose an enemy. Damage, moving, and delaying already do |
 | `text` | Both | Only where the table says so. The rest is written for you |
 
-Effects always happen in this order: damage, delay, push, drag, block, heal, recover, draw, aura. **A card you aim at an enemy is an attack, unless it's from the ground,** so oil helps it and it can clear a Fumble. A strike isn't one, because it's aimed at a rank.
+Effects always happen in this order: damage, delay, push, drag, block, heal, recover, draw, aura. **A card you aim at an enemy is an attack, unless it's from the ground, or has `slip` or `sidestep`,** so oil helps it and it can clear a Fumble. A strike isn't one, because it's aimed at a rank.
 
 ### Talents and trees
 
@@ -84,34 +87,48 @@ Effects always happen in this order: damage, delay, push, drag, block, heal, rec
 
 ```lua
 tree {
-  id = "shaman", name = "Shaman", text = "You claim the ground, then put them on it",
-  steps = {
-    { "lightning", "totem", "rain" },        -- choose one of these first
-    { "chain", "shifting_ground", "gathering_storm" },
+  id = "brawler", name = "Brawler", text = "The more tired you are, the more dangerous you get",
+  keystones = { "boxer", "heavy_hands", "grappler" },   -- choose one of these first
+  minors = { "warmed_up", "grudge" },                   -- anyone in the tree can have these
+}
+
+talent {
+  id = "boxer", name = "Boxer",
+  swaps = { punch = "jab", brace = "slip" },            -- every Punch becomes a Jab
+  cards = { "flurry_of_blows", "flurry_of_blows" },
+  effects = { relentless = 2 },
+  majors = { "worked_up", "second_wind", "combination" },
+  paths = {
+    worked_up = { "toe_to_toe", "never_still", "keep_going" },
+    -- and so on, for every major that isn't the last
   },
 }
 
-talent { id = "chain", name = "Chain", effects = { chaining = 50 } }
-talent { id = "gathering_storm", name = "Gathering storm", cards = { "lightning" }, effects = { gathering = 3 } }
+talent { id = "worked_up", name = "Worked up", effects = { worked_up = 1 } }
 ```
 
-| Field | What it does |
-|---|---|
-| `cards` | What it adds to your deck for the rest of the run |
-| `effects` | What it does in every fight, written like an [aura's](#auras) |
+| Field | For | What it does |
+|---|---|---|
+| `keystones`, `minors` | Trees | The talents in it. `minors` can be left out |
+| `cards` | Talents | What it adds to your deck for the rest of the run |
+| `effects` | Talents | What it does in every fight, written like an [aura's](#auras). A keystone's only count if it's your first one |
+| `swaps` | Keystones | Which of your starting cards turn into others. Only for your first one |
+| `majors` | Keystones | The first majors it offers |
+| `paths` | Keystones | What each major leads to. There have to be enough to fill all your room for majors |
 
-- **A talent needs at least one of these,** and its text is written from them.
+- **Where a talent is listed is what makes it a keystone, a major, or a minor.** Nothing in the talent itself says so. Several keystones in a tree can lead to the same major.
+- **A talent needs `cards`, `effects`, or `swaps`,** and its text is written from them.
 - **With `effects`, it becomes an aura with the same `id`,** which you have in every fight. So the rules never look for a talent, only for its effect.
 - **An effect that changes a rule is a `marker`,** and `talent_rules.go` in `sim/` is what it does. That's the only part of a new talent that might need Go. If its cards and effects already exist, it's only Lua.
 - **`bare_hands` is the talent everyone starts with.** It's the only one that isn't in a tree.
-- **Loading fails** if a talent is in two places, or isn't in a tree, or if nothing gives you a card, or lets you [earn](#chains) it.
+- **Loading fails** if a talent is in two places, or isn't in a tree, or if nothing gives you a card, or lets you [earn](#chains) it. It also fails if a path stops too early, comes back to a major it's already been through, or has something that nothing leads to.
 
 ### Chains
 
 [Chains](combat.md#chains-direction) explains how they work.
 
 ```lua
-chain { id = "flurry", name = "Flurry", cards = { "one", "one_two" }, earns = "one_two_three" }
+chain { id = "one_two", name = "One-two", cards = { "jab", "flurry_of_blows" }, earns = "uppercut" }
 ```
 
 - **`cards` are played in that order,** and there have to be at least two. Each one's text says what the chain is.

@@ -1,7 +1,7 @@
 {"note": "You can play anything else in the middle of a chain, even an attack, or another of its own cards."}
-{"setup": {"seed": 1, "hand": ["one", "one", "brace", "punch", "one_two"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
-{"play": "one"}
+{"setup": {"seed": 1, "hand": ["jab", "jab", "brace", "punch", "flurry_of_blows"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
+{"play": "jab"}
 {"play": "brace"}
 {"play": "punch"}
-{"play": "one", "expect": {"chains": {"flurry": 1}}}
-{"play": "one_two", "expect": {"hand": ["brace", "one_two_three"]}}
+{"play": "jab", "expect": {"chains": {"one_two": 1}}}
+{"play": "flurry_of_blows", "expect": {"hand": ["brace", "brace", "uppercut"]}}

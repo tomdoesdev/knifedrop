@@ -436,11 +436,29 @@ function openSearch(card, way, picked = []) {
 // remember something between fights.
 function openTrees() {
   const dialog = $('trees')
-  dialog.querySelector('h1').textContent = toSpend()
-  dialog.querySelector('.trees').replaceChildren(...game.trees.toSorted((a, b) => b.open - a.open).map(t => el('section', t.open ? '' : 'shut',
-    el('h2', '', t.name), el('p', '', `${t.text}.`), t.open ? '' : grow(t, 'Open this tree', 'a keepsake', { open_tree: t.id }),
-    ...t.steps.map((step, i) => el('div', 'step', el('h2', '', `Step ${i + 1}`), ...step.map(it => talent(it, t.open)))))))
+  dialog.querySelector('h1').textContent = game.undecided ? 'Who were you?' : toSpend()
+  dialog.querySelector('.room').textContent = game.tiers.filter(t => t.price).map(t => `${t.taken} of ${t.room} ${t.tier}s`).join(', ')
+  dialog.querySelector('.trees').replaceChildren(...game.trees.toSorted((a, b) => b.open - a.open).map(drawTree))
   if (!dialog.open) dialog.showModal()
+}
+
+// drawTree shows the majors of whoever you are. Until you've chosen, it's whoever you're
+// looking at.
+let looking = {} // which keystone you're looking at, by tree
+function drawTree(t) {
+  const mine = t.keystones.find(k => k.taken) ?? t.keystones.find(k => k.id === looking[t.id]) ?? t.keystones[0]
+  const step = (name, talents) => el('div', 'step', el('h2', '', name), ...talents.map(it => talent(it, t.open)))
+  const who = mine.taken ? [] : t.keystones.map(k => {
+    const b = button(k === mine ? 'main' : '', () => { looking[t.id] = k.id; openTrees() }, k.name)
+    b.type = 'button'
+    return b
+  })
+  return el('section', t.open ? '' : 'shut',
+    el('h2', '', t.name), el('p', '', `${t.text}.`), t.open ? '' : grow(t, 'Open this tree', 'a keepsake', { open_tree: t.id }),
+    el('div', 'who', ...who),
+    el('div', 'step one', el('h2', '', 'Who you were'), talent(mine, t.open)),
+    ...mine.steps.map((talents, i) => step(`Major ${i + 1}`, talents)),
+    ...(t.minors.length ? [step('Minor, for anyone here', t.minors)] : []))
 }
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
@@ -456,7 +474,9 @@ function grow(it, name, price, line, ...more) {
   return b
 }
 
-const talent = (t, open) => grow({ ...t, why: open ? t.why : ' ' }, t.name, plural(t.price, 'memory', 'memories'), { remember: t.id }, el('span', '', t.text), ...t.cards.map(c => el('span', 'teaches', `${c.name} (${c.cost}): ${c.text}`)))
+const talent = (t, open) => grow({ ...t, why: open ? t.why : ' ' }, t.name, t.price ? plural(t.price, 'memory', 'memories') : 'Be this', { remember: t.id }, el('span', '', t.text),
+  ...t.cards.map(c => el('span', 'teaches', `${c.count > 1 ? `${c.count} ` : ''}${c.name} (${c.cost}): ${c.text}`)),
+  ...(t.leads.length ? [el('span', 'teaches', `Leads to ${t.leads.join(', ')}`)] : []))
 
 function deckCard(card) {
   const left = card.count - card.cleared
@@ -491,7 +511,7 @@ function fill(id, rows) {
   listIn(id).replaceChildren(...rows)
 }
 
-const growing = () => game.canGrow && !game.ending ? [button('main', openTrees, el('span', '', 'Remember something'), el('kbd', '', 'T'), el('small', '', `You have ${[game.memories && plural(game.memories, 'memory', 'memories'), game.keepsakes && plural(game.keepsakes, 'keepsake', 'keepsakes')].filter(Boolean).join(' and ')}`))] : []
+const growing = () => game.canGrow && !game.ending ? [button('main', openTrees, el('span', '', game.undecided ? 'Remember who you were' : 'Remember something'), el('kbd', '', 'T'), el('small', '', game.undecided ? 'Before you go anywhere' : `You have ${[game.memories && plural(game.memories, 'memory', 'memories'), game.keepsakes && plural(game.keepsakes, 'keepsake', 'keepsakes')].filter(Boolean).join(' and ')}`))] : []
 
 function choice(c) {
   return button('', () => go(c.line), el('span', '', c.name), c.key ? el('kbd', '', c.key.toUpperCase()) : '', c.line.go ? '' : el('small', '', c.note)) // the map says what each stop is for

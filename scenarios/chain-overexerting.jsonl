@@ -1,4 +1,4 @@
 {"note": "Overexerting ends your turn, so finishing a chain that way earns you nothing."}
-{"setup": {"seed": 1, "hand": ["one", "one_two"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}], "exertion": 8}}
-{"play": "one"}
-{"play": "one_two", "expect": {"winded": true, "graveyard": [], "chains": {}}}
+{"setup": {"seed": 1, "hand": ["jab", "flurry_of_blows"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}], "exertion": 7}}
+{"play": "jab"}
+{"play": "flurry_of_blows", "expect": {"winded": true, "graveyard": [], "chains": {}}}

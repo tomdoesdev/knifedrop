@@ -45,6 +45,12 @@ type Fight struct {
 	played   []CardID // this turn, in order, since anything last broke your chains
 	breath   int      // what you'll recover at the start of your next turn
 
+	struck  []Subject // who you've hit yourself this turn
+	wasHurt bool      // an attack has got past your block since your turn started
+	opened  bool      // you've already had an opening since then
+	away    bool      // it isn't your turn
+	owed    int       // cards you'll draw when it is
+
 	AbilityUsed bool
 	QuickUsed   bool
 	Nimble      bool // this turn, using your belt doesn't need your quick action
@@ -66,6 +72,7 @@ type Fight struct {
 	events   []Event // what the current command has done so far
 	using    Card    // the card or item that's happening now
 	bonus    int     // the extra damage it does
+	swinging bool    // it's you hitting someone yourself
 	chosen   Command // which of a card's choices you made
 	source   source  // what's giving out auras now
 	cause    string  // the effect that's happening now
@@ -124,6 +131,7 @@ func startFight(seed uint64, you *Person, belt []Card, enemies []Enemy, ground [
 		f.join(e)
 	}
 	f.bringAuras()
+	f.Exertion = f.strength(You, warmedUp)
 	f.carryOn(you.Carried)
 	you.Lasting, you.Added, you.Carried = nil, nil, nil // the fight has them now
 	f.startTurn()
@@ -146,10 +154,11 @@ func (f *Fight) giveBack() {
 	}
 }
 
-// bringAuras gives you what you already had when the fight began.
+// bringAuras gives you what you already had when the fight began. Only your first
+// keystone is who you are, so any others only bring their cards.
 func (f *Fight) bringAuras() {
 	for _, id := range f.Talents {
-		if id.Kind().helps {
+		if t := id.Kind(); t.helps && (t.Tier != Keystone || id == f.Keystone()) {
 			f.put(You, AuraID(id), source{name: string(id)}, 1)
 		}
 	}
@@ -214,6 +223,7 @@ func (f *Fight) Check(c Command) error {
 func (f *Fight) startTurn() {
 	f.Round++
 	f.Block, f.attacks = 0, 0
+	f.struck, f.wasHurt, f.opened = nil, false, false
 	f.QuickUsed, f.Nimble = false, false
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
 	f.getUp()
@@ -223,6 +233,7 @@ func (f *Fight) startTurn() {
 	if f.placedAct(); f.Outcome != Ongoing {
 		return
 	}
+	f.away = false
 	if f.Winded {
 		over := max(0, f.Exertion-BarSize)
 		f.Exertion = windedBar + over
@@ -240,10 +251,11 @@ func (f *Fight) startTurn() {
 // discard, and nothing else can happen until you have.
 func (f *Fight) drawUp() {
 	if f.Round == 1 {
-		f.draw(handSize)
+		f.draw(handSize + min(1, f.strength(You, warmedUp)))
 		return
 	}
-	f.draw(drawSize)
+	f.draw(drawSize + f.owed)
+	f.owed = 0
 	spare := countWhere(f.Hand, func(c Card) bool { return c.Kind().Spare() }) - keepSize
 	f.Drop = max(0, min(len(f.Hand)-handSize, spare))
 }
@@ -271,10 +283,11 @@ func (f *Fight) breaths() int {
 
 func (f *Fight) endTurn() {
 	unplayed := f.breaths()
+	f.away = true
 	if i := f.Sheds(); i >= 0 {
 		card := takeOut(&f.Hand, i)
 		f.Graveyard = append(f.Graveyard, card)
-		f.emit(cardEvent(CardCleared, card))
+		f.cleared(card)
 	}
 	f.Winded = false
 	f.enemiesAct(unplayed)
@@ -283,6 +296,7 @@ func (f *Fight) endTurn() {
 // enemiesAct finishes your turn, lets the enemies act, and starts the next one. You
 // keep whatever you're holding, unless you earned it from a chain.
 func (f *Fight) enemiesAct(unplayed int) {
+	f.away = true
 	if f.caught(); f.settle() {
 		return
 	}
@@ -302,6 +316,7 @@ func (f *Fight) enemiesAct(unplayed int) {
 			return
 		}
 	}
+	f.unhurt()
 	f.startTurn()
 }
 

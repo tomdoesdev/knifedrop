@@ -90,14 +90,15 @@ func readBaggage(d *definition, c *CardKind) {
 // readUse reads what something does, and writes its text from the same numbers.
 func (in *interpreter) readUse(d *definition, c *CardKind) {
 	u := use{
-		damage: d.number("damage", 1), sweeps: d.flag("sweeps"), all: d.flag("everyone"), push: d.flag("push"), drag: d.flag("drag"), delay: d.flag("delay"),
+		damage: d.number("damage", 1), hits: d.number("hits", 2), slip: d.flag("slip"), aside: d.flag("sidestep"), sweeps: d.flag("sweeps"), all: d.flag("everyone"), push: d.flag("push"), drag: d.flag("drag"), delay: d.flag("delay"),
 		block: d.number("block", 1), heal: d.number("heal", 1), recover: d.number("recover", 1), draw: d.number("draw", 1),
 		script: in.script(d, "play", acts),
 	}
-	u.targeted = d.flag("targeted") || u.damage > 0 || u.push || u.drag || u.delay
+	u.targeted = d.flag("targeted") || u.damage > 0 || u.push || u.drag || u.delay || u.evades()
 	in.readGiven(d, &u)
 	u.check(d)
 	c.Targeted, c.Play = u.targeted, u.happen
+	c.slips, c.evades, c.draws = u.slip, u.evades(), u.draw > 0
 	c.Text = u.readText(d, *c)
 }
 
@@ -119,6 +120,16 @@ func (u use) check(d *definition) {
 	if u.all && (u.stacks == 0 || u.targeted) {
 		d.fail("everyone is for an aura, on a card you don't aim")
 	}
+	u.checkBlows(d)
+}
+
+func (u use) checkBlows(d *definition) {
+	if u.hits > 0 && (u.damage == 0 || u.sweeps) {
+		d.fail("hits needs damage to one enemy")
+	}
+	if u.evades() && (u.damage > 0 || u.push || u.drag || u.delay) {
+		d.fail("slip and sidestep can't be part of an attack")
+	}
 }
 
 // readText is the text it came with if it has a script, or one made from the numbers.
@@ -136,8 +147,11 @@ func (u use) readText(d *definition, c CardKind) string {
 }
 
 func (u use) nothing() bool {
-	return u.damage+u.block+u.heal+u.recover+u.draw+u.stacks == 0 && !u.push && !u.drag && !u.delay
+	return u.damage+u.block+u.heal+u.recover+u.draw+u.stacks == 0 && !u.push && !u.drag && !u.delay && !u.evades()
 }
+
+// evades is whether it moves you, and not them.
+func (u use) evades() bool { return u.slip || u.aside }
 
 func (in *interpreter) checkCards() error {
 	for _, id := range slices.Sorted(maps.Keys(in.cards)) {

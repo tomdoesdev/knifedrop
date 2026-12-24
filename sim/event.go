@@ -48,10 +48,11 @@ const (
 	BecameExhausted // Amount is your new maximum health
 	Rested
 	RunEnded     // Name is the outcome
-	PlayedAgain  // Name, because it filled the bar
+	PlayedAgain  // Name, Text is why
 	BreathKept   // you overexerted, but you aren't winded. Text is why
 	FightEnded   // Name is the outcome, Amount is the round
 	EnemyJoined  // Name, Target
+	EnemyMissed  // Name, Target
 	EnemyRose    // Name, Target, Amount is its health
 	EnemyHealed  // Name, Amount
 	TrapCaught   // Name is a card from the ground that you were still holding

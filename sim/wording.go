@@ -90,11 +90,13 @@ func (e Event) String() string {
 		}
 		return "Your run ends here."
 	case PlayedAgain:
-		return fmt.Sprintf("You give it everything, and %s happens again.", e.Name)
+		return fmt.Sprintf("%s, and %s happens again.", e.Text, e.Name)
 	case BreathKept:
 		return e.Text + ". You keep your breath."
 	case EnemyJoined:
 		return fmt.Sprintf("The %s joins the fight, at %s.", e.Name, e.Target.Place())
+	case EnemyMissed:
+		return fmt.Sprintf("The %s swings at you, and misses. You hook it.", e.Name)
 	case EnemyRose:
 		return fmt.Sprintf("The %s gets back up, at %s, with %d health.", e.Name, e.Target.Place(), e.Amount)
 	case TrapCaught:
@@ -267,6 +269,9 @@ func (f *Fight) Plan(e Enemy) string {
 	}
 	if e.At.Waiting() {
 		return strings.TrimSuffix(first, ", then ")
+	}
+	if f.willMiss(e) {
+		return "misses you, and gets hooked"
 	}
 	return first + f.doing(e) + e.when()
 }

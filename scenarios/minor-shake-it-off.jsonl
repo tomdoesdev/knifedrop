@@ -1,0 +1,3 @@
+{"note":"Shake it off: clearing a bad card gets you a good one."}
+{"setup":{"seed":1,"talents":["shake_it_off"],"hand":["fumble","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"clear":"fumble","discard":["punch"],"expect":{"hand":["brace"]}}

@@ -1,0 +1,6 @@
+{"note":"Keep going: what a chain earns you starts the next one."}
+{"setup":{"seed":1,"talents":["keep_going"],"hand":["jab","flurry_of_blows","flurry_of_blows"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"jab"}
+{"play":"flurry_of_blows","expect":{"chains":{}}}
+{"play":"uppercut","expect":{"chains":{"one_two":1}}}
+{"play":"flurry_of_blows","expect":{"said":["earn Uppercut"]}}

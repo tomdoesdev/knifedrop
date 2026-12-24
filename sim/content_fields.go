@@ -1,7 +1,9 @@
 package sim
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 
 	lua "github.com/yuin/gopher-lua"
 )
@@ -98,6 +100,41 @@ func (d *definition) lists(field string) [][]string {
 		}
 		all = append(all, d.namesIn(inside, field))
 	})
+	return all
+}
+
+// namedLists reads lists of names that each have a name of their own.
+func (d *definition) namedLists(field string) map[string][]string {
+	t, ok := d.get(field, lua.LTTable).(*lua.LTable)
+	if !ok {
+		return nil
+	}
+	all := map[string][]string{}
+	t.ForEach(func(k, v lua.LValue) {
+		inside, ok := v.(*lua.LTable)
+		if !ok || k.Type() != lua.LTString {
+			d.fail("%s should be lists, each with a name", field)
+			return
+		}
+		all[k.String()] = d.namesIn(inside, field)
+	})
+	return all
+}
+
+// pairs reads names that each stand for another, in order.
+func (d *definition) pairs(field string) [][2]string {
+	t, ok := d.get(field, lua.LTTable).(*lua.LTable)
+	if !ok {
+		return nil
+	}
+	var all [][2]string
+	t.ForEach(func(k, v lua.LValue) {
+		if k.Type() != lua.LTString || v.Type() != lua.LTString {
+			d.fail("%s should be names that each stand for another", field)
+		}
+		all = append(all, [2]string{k.String(), v.String()})
+	})
+	slices.SortFunc(all, func(a, b [2]string) int { return cmp.Compare(a[0], b[0]) }) // because Lua has no order
 	return all
 }
 

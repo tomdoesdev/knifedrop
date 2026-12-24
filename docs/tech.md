@@ -83,7 +83,7 @@ A run is a **JSON Lines** file: one JSON object on each line, played from top to
 | `end` | Ends your turn |
 | `rest` | At a camp, rests to clear a Strain |
 | `eat` | Rests, and eats something, such as `"ration"` |
-| `remember` | Takes a [talent](combat-prototype.md#remembering), such as `{"remember":"totem"}` |
+| `remember` | Takes a [talent](combat-prototype.md#remembering), such as `{"remember":"worked_up"}`. A run needs a keystone before it can go anywhere |
 | `open_tree` | Opens another tree, such as `{"open_tree":"shaman"}` |
 | `put` | Puts a card `in` a place from 1 to 7, such as `{"put":"rope","in":3}`. Tools and matching monsters go on top of what's there. If you have several the same, add the card's number: `"rope#12"` |
 | `back`, `give_up`, `buckle` | Takes a card back into your hand, turns it face down as a sacrifice, or puts a tool on your belt |

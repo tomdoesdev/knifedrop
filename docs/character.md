@@ -15,7 +15,7 @@
 
 ## Remembering [Direction]
 
-**Exploring brings back memories, and you spend them on talents.** You start with one talent tree, and can open any other with a keepsake from your old life. Talents give you most of your cards, and there's no luck in them. [Talents](talents.md) has the rules, and the first trees.
+**Exploring brings back memories, and you spend them on talents.** You start with one talent tree, and choose what kind of fighter you were before you go anywhere. You can open any other tree with a keepsake from your old life. Talents give you most of your cards, and there's no luck in them. [Talents](talents.md) has the rules, and the first trees.
 
 ### Prepared cards [Idea]
 
@@ -56,7 +56,7 @@
 ## Open questions [Open]
 
 1. **How many cards can you prepare, and when can you change them?** *Suggestion: a small, fixed number, changed between rows. It could grow as you remember more.*
-2. **How does the pond work?** Does it take everything, or only your last few talents? Does a tree you opened stay open? What does it cost? *Suggestion: you choose how far back to forget, and it adds threat. Trees stay open. It has to be cheap enough to use when a great item turns up.*
+2. **How does the pond work?** Does it take everything, or only your last few talents? Does a tree you opened stay open? What does it cost? *Suggestion: you choose how far back to forget, and it adds threat. Forgetting a talent means forgetting whatever it led to. Trees stay open. It has to be cheap enough to use when a great item turns up.*
 3. **Should gear use chance in a fight?** So far, the only luck in a fight is what you draw. *Suggestion: try "every third attack" as well as "a chance to". You could plan around the first one, and the second is more of a surprise.*
 4. **Can you see what a monster will drop?** *Suggestion: you see what kind of thing, such as a weapon, but not what it does. That's enough to know which shrine to put it beside.*
 5. **What could you reroll with?** *Suggestion: threat, because rerolling is greedy.*

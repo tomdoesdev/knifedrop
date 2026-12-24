@@ -75,7 +75,7 @@ func (f *Fight) clearStrain() {
 		if i := indexOf(*pile, Strain); i >= 0 {
 			card := takeOut(pile, i)
 			f.Graveyard = append(f.Graveyard, card)
-			f.emit(cardEvent(CardCleared, card))
+			f.cleared(card)
 			return
 		}
 	}

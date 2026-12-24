@@ -2,56 +2,107 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"knifedrop/player"
-	"knifedrop/sim"
 )
 
 // growing is what you could remember or open now.
 func (s screen) growing() {
-	s.say("\nMemories: %d   Keepsakes: %d. Type trees to look through everything you could remember", s.v.Memories, s.v.Keepsakes)
+	if s.v.Undecided {
+		s.say("\nWho were you? Remember that before you go anywhere. Type trees to see where each one leads")
+	} else {
+		s.say("\nMemories: %d   Keepsakes: %d. Type trees to look through everything you could remember", s.v.Memories, s.v.Keepsakes)
+	}
 	for _, t := range s.v.Trees {
 		if t.Why == "" {
 			s.row(fmt.Sprintf("unlock %s", t.ID), fmt.Sprintf("Open the %s tree, with a keepsake. %s", t.Name, t.Text))
 		}
-		for _, step := range t.Steps {
-			s.offers(step)
-		}
+		s.grows(t)
 	}
 }
 
-func (s screen) offers(step []player.Talent) {
-	for _, t := range step {
+func (s screen) grows(t player.Tree) {
+	for _, k := range t.Keystones {
+		s.offers("who you were", k.Talent)
+		if k.Taken { // the others would offer you the same majors again
+			s.offers("major", slices.Concat(k.Steps...)...)
+		}
+	}
+	s.offers("minor", t.Minors...)
+}
+
+func (s screen) offers(tier string, talents ...player.Talent) {
+	for _, t := range talents {
 		if t.Why == "" {
-			s.row(fmt.Sprintf("remember %s", t.ID), fmt.Sprintf("%s, for %d memories: %s", t.Name, t.Price, t.Text))
+			s.row(fmt.Sprintf("remember %s", t.ID), fmt.Sprintf("%s, %s%s: %s", t.Name, tier, price(t.Price), t.Text))
 		}
 	}
 }
 
-// trees is every tree, whether you've opened it or not.
+func price(memories int) string {
+	switch memories {
+	case 0:
+		return ""
+	case 1:
+		return ", for a memory"
+	}
+	return fmt.Sprintf(", for %d memories", memories)
+}
+
+// trees is every tree, whether you've opened it or not. Once you've chosen who you were in
+// one, the others you could have been don't matter.
 func (s screen) trees() {
-	s.say("Memories: %d   Keepsakes: %d. A talent costs %d memories, and a keepsake opens a tree. Choose one talent at each step", s.v.Memories, s.v.Keepsakes, sim.TalentPrice)
+	s.say("Memories: %d   Keepsakes: %d. A keepsake opens a tree", s.v.Memories, s.v.Keepsakes)
+	for _, t := range s.v.Tiers {
+		if t.Price > 0 {
+			s.say("You have %d of %d %s talents%s each", t.Taken, t.Room, t.Tier, price(t.Price))
+		}
+	}
 	for _, t := range s.v.Trees {
-		shut := ""
-		if !t.Open {
-			shut = ", which you haven't opened"
-		}
-		s.say("\n%s%s. %s", t.Name, shut, t.Text)
-		for i, step := range t.Steps {
-			s.say(" Step %d", i+1)
-			s.step(step)
-		}
+		s.tree(t)
 	}
 }
 
-func (s screen) step(talents []player.Talent) {
+func (s screen) tree(t player.Tree) {
+	shut := ""
+	if !t.Open {
+		shut = ", which you haven't opened"
+	}
+	s.say("\n%s%s. %s", t.Name, shut, t.Text)
+	chosen := slices.ContainsFunc(t.Keystones, func(k player.Keystone) bool { return k.Taken })
+	for _, k := range t.Keystones {
+		if k.Taken || !chosen {
+			s.keystone(k)
+		}
+	}
+	if len(t.Minors) > 0 {
+		s.say("\n Minor, for anyone here")
+		s.talents(t.Minors)
+	}
+}
+
+func (s screen) keystone(k player.Keystone) {
+	s.say("")
+	s.talents([]player.Talent{k.Talent})
+	for i, step := range k.Steps {
+		s.say("  Major %d", i+1)
+		s.talents(step)
+	}
+}
+
+func (s screen) talents(talents []player.Talent) {
 	for _, t := range talents {
 		mark := " "
 		if t.Taken {
 			mark = "*"
 		}
-		s.say(" %s %-18s %s: %s", mark, t.ID, t.Name, t.Text)
+		leads := ""
+		if len(t.Leads) > 0 {
+			leads = " (leads to " + strings.Join(t.Leads, ", ") + ")"
+		}
+		s.say(" %s %-18s %s: %s%s", mark, t.ID, t.Name, t.Text, leads)
 		for _, c := range t.Cards {
 			s.say("     %d %s [%d] %s", c.Count, c.Name, c.Cost, c.Text)
 		}

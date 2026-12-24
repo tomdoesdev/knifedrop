@@ -74,7 +74,7 @@ func (c content) checkRules() error {
 		return fmt.Errorf("the rules need a card or an item called %q", id)
 	}
 	hasAura := func(id AuraID) bool { _, ok := c.auras[id]; return ok }
-	if id, ok := lacking([]AuraID{Exhausted, emboldened, wellFed, collared, poised, charged}, hasAura); ok {
+	if id, ok := lacking([]AuraID{Exhausted, emboldened, wellFed, collared, poised, charged, offTarget, untouched}, hasAura); ok {
 		return fmt.Errorf("the rules need an aura called %q", id)
 	}
 	hasEffect := func(id EffectID) bool {

@@ -1,0 +1,3 @@
+{"note":"Untouchable gives you nothing for a turn when an attack got through."}
+{"setup":{"seed":1,"talents":["untouchable"],"hand":["punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"archer","at":"r1","step":1}]}}
+{"end":true,"expect":{"auras":{"untouchable":1}}}

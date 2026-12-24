@@ -200,7 +200,7 @@ func (want ExpectEnemy) check(m *mismatches, f *sim.Fight) {
 	same(m, "planned damage of the "+who, f.PlannedDamage(e), want.Damage)
 	same(m, "turns left for the "+who, f.Lands(e), want.In)
 	same(m, "attack of the "+who, f.Attack(e), want.Hits)
-	same(m, "damage to break the "+who, e.ToBreak(), want.Breaks)
+	same(m, "damage to break the "+who, f.ToBreak(e), want.Breaks)
 	m.auras("auras of the "+who, f.Auras(e.Subject()), want.Auras)
 	if !strings.Contains(f.Plan(e), want.Plan) {
 		m.add("plan of the "+who, f.Plan(e), want.Plan)

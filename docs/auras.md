@@ -108,6 +108,8 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 | Drenched | Soaked, and takes 2 more from each hit, for 2 turns | Rain | An old effect in a new mix |
 | Poised | Your next attack does more | Patience, for each card you leave unplayed | Something your next attack uses up |
 | Charged | Your strikes do more | Gathering storm, for each one that lands | Something that builds up over a fight |
+| Off target | Its attack misses you this turn, and you hook it | [Slip](combat-prototype.md#slipping-an-attack) | Something you do to one enemy, and only for now |
+| Untouched | Your next attack happens twice | Untouchable, when nobody hurts you for a turn | A reward for defending well |
 
 **[The row gives out more](#how-the-row-changes-a-fight-direction),** such as Greedy and Hallowed. What a monster's level lets it do is [an aura too](combat-prototype.md#what-monsters-can-do).
 

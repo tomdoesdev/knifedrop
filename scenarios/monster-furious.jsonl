@@ -1,4 +1,4 @@
 {"note":"Breaking a Furious monster's attack stops it, but doesn't leave it reeling. It starts its next one straight away, so that comes a turn sooner."}
-{"setup":{"seed":1,"hand":["haymaker","one","brace","brace","brace"],"draw":["brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":2,"auras":{"furious":1}}]}}
+{"setup":{"seed":1,"hand":["haymaker","jab","brace","brace","brace"],"draw":["brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":2,"auras":{"furious":1}}]}}
 {"play":"haymaker","expect":{"enemies":[{"at":"r1","in":2,"breaks":1}]}}
-{"play":"one","expect":{"said":["You break what the Skeleton was doing! It starts again straight away"],"enemies":[{"at":"r1","in":1,"hits":5}]}}
+{"play":"jab","expect":{"said":["You break what the Skeleton was doing! It starts again straight away"],"enemies":[{"at":"r1","in":1,"hits":5}]}}

@@ -2,23 +2,82 @@
 
 *Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This is how you remember who you were, and what you can become. [Your character](character.md) covers everything else about you.*
 
-**You grow stronger by remembering who you were.** Exploring brings back memories, and you spend them on talents. By the end of a run, you've built someone.
+**You start by remembering who you were, and everything you remember after that builds on it.** Exploring brings back memories, and you spend them on talents. The strange, overpowered things come from what you find.
 
-## How the trees work [Direction]
+## Keystones, majors, and minors [Direction]
 
-**You start with one tree, and can open more.** The character you pick decides which one you wake up with.
+**There are three kinds of talent,** and you have a set amount of room for each. The numbers are somewhere to start, and we'll change them as we play:
 
-- **You can open any tree you like,** whichever one you started in. Once it's open, you can take talents from it just like your first.
-- **Opening one takes [a keepsake](#memories-and-keepsakes-direction),** and never memories. So mixing doesn't slow down the tree you're in, but you have to find your way to it.
-- **Every talent changes how you play.** It gives you new cards, or changes what your cards do. There are no small bonuses to fill the gaps.
-- **Each tree is a few steps, and you choose one talent at each.** You need one step before the next, so taking a talent means passing up the others beside it.
+| | What it is | How many | What it costs |
+|---|---|---|---|
+| **[Keystone](#keystones-direction)** | Who you were. It changes how you attack and how you defend | 1 | Nothing. You choose it as the run starts |
+| **[Major](#majors-direction)** | A big change to how you fight. Your keystone decides which ones you're offered first, and each one you pick decides the next | 3 | 3 memories |
+| **[Minor](#minors-direction)** | A small twist that changes what your other talents are worth | 3 | 1 memory |
+
+**The choice:** take a minor now, or save up for a major?
+
+**It takes 12 memories to fill everything.** You'd finish your build late in a run, if at all, so what you take first matters.
+
 - **There's no luck in it.** The trees are always the same, and you can look through all of them from the start, even ones you haven't opened. If you want to play the same build every time, you can.
+- **Everything changes how you play,** even the small ones. "1 more damage" is never enough.
+- **We don't stop anyone from building something overpowered.** Finding a broken build is part of the fun. It's the same thinking as for [replaying fights](progression.md#saving-direction): it's a single-player game, and people can play it how they enjoy. But it should be a lucky find, and not what everyone picks.
 
-**The choice:** go deeper into who I am, or become someone else too?
+**Why not pick freely from a list:** the talents were fun, but they didn't add up to a person. The first choice gave you some cards, and then everyone picked from the same nine. So the only question was "which is strongest?", and the answer didn't depend on what you'd chosen before.
+
+## Keystones [Direction]
+
+**A keystone has two halves: its cards, and its rule.**
+
+- **It changes how you defend, as well as how you attack.** Otherwise, [half of every turn](#more-than-block) feels the same whoever you are.
+- **Its cards can replace some of the ones you woke up with.** You stop fighting like a stranger, and your deck stays small.
+- **Its rule is always on,** and it's the reason to play that way.
+- **You choose it before you go anywhere,** so you're already someone in your first fight.
+
+### More than block
+
+**Block is fine, but it's the least interesting thing you can do about an attack.** You add up the damage, and play enough to cover it. This game has [better answers](combat.md#answering-an-attack-direction): break it, delay it, slip it, or move whoever's throwing it.
+
+**So plain block is how a stranger defends.** You wake up with it, and your keystone gives you something better. You always keep one plain block card, for when nothing else will do.
+
+## Majors [Direction]
+
+**Every major you pick changes what you're offered next.** You always choose from three. Your keystone decides the first three, and after that, each major leads to three more.
+
+- **Nothing you're offered is wasted.** Each one builds on something you can already do.
+- **Different majors can lead to the same one.** So paths split and meet again, and there's far less to make than if every choice had its own.
+- **You can plan a whole build, or work it out as you go.** The same picks always lead to the same choices.
+
+**The choice:** which of these do I want now, and where does it take me?
+
+**They get bolder as you go:**
+
+1. **How you do it:** a twist on what your keystone does.
+2. **Which rule you bend:** something nobody else can do.
+3. **What you become:** the talent a build is made around.
+
+**The last one has to work without its keystone.** It uses rules that everyone shares, such as breaking attacks or moving people. That's what lets [gear](#breaking-the-pattern-idea) give it to someone else.
+
+**Considered and left out:** paths that never meet. One keystone would need 39 majors, and you'd hardly ever see most of them.
+
+## Minors [Direction]
+
+**A minor is less powerful, but it should still make you think.** Everyone in a tree can have the same ones, whatever their keystone. You can take them in any order, and they don't change which majors you're offered.
+
+- **It changes what something else is worth.** You should look at one and think "that would go well with this major".
+- **None of them are only numbers.** Even a small one gives you a new reason to do something.
+- **They don't need a particular card,** so none is ever useless.
+- **There are more than you have room for,** or there'd be nothing to choose.
+
+## Opening a second tree [Direction]
+
+**You start with one tree, and can open more.** The character you pick decides which one you wake up with. You can open any other you like with [a keepsake](#memories-and-keepsakes-direction), and never with memories.
+
+- **You only have one keystone, so a second tree adds to who you are.** You choose one of its keystones, and get its cards but not its rule. They're added to your deck, and nothing is taken out.
+- **Then you're offered its majors and minors too.** They go in the same places as your own, so you never have room for more.
+
+**The choice:** finish what I started, or give up a major for something from another life?
 
 **Why you open trees:** starting with one gives you a clear way to play from the first fight, and only a few talents to read. Opening another is a big moment in a run.
-
-**We don't stop anyone from building something overpowered.** Finding a broken build is part of the fun. It's the same thinking as for [replaying fights](progression.md#saving-direction): it's a single-player game, and people can play it how they enjoy.
 
 **Considered and left out**
 
@@ -32,10 +91,10 @@
 
 | | What it's for | Where it comes from |
 |---|---|---|
-| **Memories** | Three of them bring back a talent | One for every round you finish, and sometimes one from a monster |
+| **Memories** | You spend them on majors and minors | One for every round you finish, and sometimes one from a monster |
 | **Keepsakes** | Each opens a tree | Sometimes from an event, or at the end of a round |
 
-- **Three is few enough to count in your head.** You always know how close the next talent is.
+- **The prices are small enough to count in your head.** You always know how close the next talent is.
 - **Rounds are steady, and monsters are lucky.** You keep growing whatever happens, and a fight might get you there sooner.
 - **A stronger monster is more likely to bring one back.** So it's still worth letting one grow.
 - **A keepsake is something from your old life.** It's rare, so finding one is a big moment in a run.
@@ -44,6 +103,19 @@
 **The choice:** do I take the long way round, for the extra memories?
 
 **The risk:** you get a memory for finishing a round, even one where you did nothing. [Threat](threat.md) has to be what makes that a bad idea.
+
+## Breaking the pattern [Idea]
+
+**The rarest [gear](character.md#gear-direction) could give you something your keystone never would.** It works just like the talent, but it belongs to the item. So you lose it if you take the item off.
+
+**[Example]** A pair of brawling gloves has Titan on it, which throws back whoever you hit. A Boxer who puts them on sends people flying with every jab. It makes sense, because it's the gloves doing it.
+
+- **This is where the overpowered builds come from.** They're a lucky find that you build around, and not what everyone picks.
+- **It gives gear a clear job.** Ordinary gear makes your build stronger, and the rarest changes what it can do.
+- **It needs hardly any new rules.** [What a talent changes is already an aura](auras.md#talents-direction), and the rules never ask where it came from. An item could give you the same one.
+- **Some could have effects no talent has,** perhaps with a catch. **[Example]** Your attacks happen twice, but you can't block.
+
+**Gear isn't built yet,** so until it is, those builds aren't possible. That comes [after talents](core.md#what-to-test-first).
 
 ## What makes a good tree [Idea]
 
@@ -56,13 +128,6 @@
 | **Mystic** | [Timers](combat.md#timers-direction) | You decide when things happen |
 | **Sorcerer** | Bad cards and [threat](core.md#4-the-keeper-when-does-it-all-come-due) | You take power now, and pay for it later |
 
-**The steps get bolder as you go:**
-
-1. **What you do:** new cards, and a way to fight.
-2. **How you do it:** a twist on those cards.
-3. **Which rule you bend:** something nobody else can do.
-4. **What you become:** the talent a build is made around.
-
 ### Why mixing works [Direction]
 
 **A talent never mentions another tree. It only uses rules that everyone shares,** such as exertion, or where someone is standing. So trees work together without anyone planning it, and a new tree works with all the old ones.
@@ -71,54 +136,150 @@
 
 - **Throws and lightning:** throw someone onto the place where it's about to strike.
 - **Overexerting and lightning:** the last card happens twice, so you call down two strikes.
-- **Quick blows and rain:** soak everyone, then hit them while they're wet.
+- **Flurry of Blows and rain:** soak everyone, and every one of its small blows hurts more.
 
 ## The first two trees [Example]
 
-**Build these two first, and nothing else until mixing them is fun.** Every talent here only shows the kind of thing it could be. *[The prototype](combat-prototype.md#remembering) has both, and says exactly what each talent does.*
+**Build these two first, and nothing else until mixing them is fun.** Every talent here only shows the kind of thing it could be. *[The prototype](combat-prototype.md#remembering) says exactly what each one does. It has the whole of the Boxer, and the Brawler's minors. The other keystones only have their cards.*
 
-### Brawler
+### The Brawler's keystones
 
-| Step | Choose one |
+| Keystone | Who you were | How you attack | How you defend |
+|---|---|---|---|
+| **Boxer** | Quick hands and quick feet, for one enemy at a time | Lots of small punches, in [chains](combat.md#chains-direction) | **You don't let them finish.** Break the big attacks, and slip the quick ones |
+| **Heavy hands** | One hit is all you need | A few huge, tiring blows | **You take it.** Whatever you block goes into your next blow |
+| **Grappler** | Up close, throwing a crowd around | Throws and shoves | **You use them.** Throw them out of reach, or hold on to one, and they take the next hit for you |
+
+### The Boxer
+
+**Pick someone, and don't let them breathe.** You're the best there is against one enemy, and in trouble against several.
+
+**Every blow counts for extra towards [breaking](combat.md#answering-an-attack-direction) an attack.** It's how many times you hit them that matters, and not only how hard. So a flurry of tiny punches is worth playing from the first fight.
+
+**Every attack has one good answer, and you can see which:**
+
+- **Break the slow ones.** They're too big to duck.
+- **Slip the quick ones,** because those can't be broken. It works however hard the hit is, but only on someone you've hit this turn. So you have to be fighting someone to be safe from them.
+- **When they miss, you hook them.** It lands on their turn, and starts your chain, so your next turn begins halfway through one.
+- **Sidestep keeps it one against one.** Whoever else can reach you is pushed back, and most have to spend a turn getting to you again. In a big group, someone else is already there, and it does nothing about an Archer.
+- **Not enough time to break something? Delay it.** What you've already done still counts, so another turn might be all you need.
+
+**What makes every blow stronger is worth the most.** [A bonus that lasts](combat-prototype.md#several-blows) counts for each one. So being worked up helps a flurry three times over. It all goes into one enemy, and you have to be close to overexerting first, so everyone else is free to hit you.
+
+**What it's good and bad at:** an Ogre on its own is what you were made for. A swarm of Rats is the worst thing you could meet, because you can only slip one of them at a time, and there's nothing slow to break.
+
+**The choice:** who's my fight this turn, and what will I let the others do to me?
+
+**The Boxer's paths**
+
+| First major | | Leads to |
+|---|---|---|
+| **Worked up** | Hit harder the more tired you are | Toe to toe, Never still, Keep going |
+| **Second wind** | Breaking an attack gives you breath back | Toe to toe, Never still, Pain is fuel |
+| **Combination** | Finishing a chain also draws a card | Never still, Keep going, Pain is fuel |
+
+| Second major | | Leads to |
+|---|---|---|
+| **Toe to toe** | You can break quick attacks too | Knockout, Tireless, Who's next? |
+| **Never still** | You can slip slow attacks, but that only delays them | Knockout, Untouchable, Who's next? |
+| **Keep going** | What you earn from a chain starts the next one | Untouchable, Tireless, Who's next? |
+| **Pain is fuel** | Being hurt gives you breath back | Knockout, Tireless, Who's next? |
+
+| Third major | |
 |---|---|
-| **1. What you do** | **Heavy hands:** a few huge, tiring blows |
-| | **Flurry:** quick, cheap ones that make [a chain](combat.md#chains-direction) |
-| | **Grappler:** throws and shoves that move people around |
-| **2. How you do it** | **Worked up:** hit harder the fuller your exertion bar is |
-| | **Second wind:** breaking an attack gives you breath back |
-| | **Patience:** each card you leave unplayed makes your next blow stronger |
-| **3. Which rule you bend** | **Bad habits:** you can play your bad cards as attacks |
-| | **All in:** the card you overexert on hits everyone in the line |
-| | **Pain is fuel:** being hurt gives you breath back |
-| **4. What you become** | **Tireless:** you don't lose a turn after overexerting |
-| | **Avalanche:** each attack in a turn costs less than the one before |
-| | **Titan:** whoever you hit is thrown back into everyone behind them |
+| **Knockout** | Breaking an attack hurts them as much as it would have hurt you |
+| **Untouchable** | Go a turn without being hurt, and your next attack happens twice |
+| **Who's next?** | Beating someone gives you breath back |
+| **Tireless** | You don't lose a turn after overexerting |
+
+**Knockout gets better the longer you leave it.** An attack you've delayed hits harder, so breaking it does too.
+
+**Considered and left out:** a Knockout that beats anyone you break three times. Each break takes more than the last, so they'd nearly always be dead first.
+
+### The Brawler's minors
+
+| Minor | What it does | What it might go with |
+|---|---|---|
+| **Warmed up** | You start each fight already tired, with an extra card | Worked up, which wants you tired |
+| **Grudge** | If an attack lands before you break it, what you'd done still counts towards the next one | Knockout, or anyone too big to break in time |
+| **Stubborn** | The first attack to hurt you each turn draws you a card | Pain is fuel. It's the opposite of Untouchable |
+| **Shake it off** | Clearing a bad card draws you a card | Tireless, because overexerting gives you bad cards |
+| **Openings** | The first attack that you break or slip each turn draws you a card | Toe to toe and Never still, which give you more to break and slip |
+| **Follow through** | When a blow kills someone, what's left of it hits whoever's behind them | Who's next?, and anything that hits too hard |
+| **Pile-up** | Pushing someone into someone else hurts them both | Sidestep, and all of the Grappler's throws |
+| **Cover up** | Overexerting gives you block | Tireless, or any turn you end by giving it everything |
+
+### Heavy hands and Grappler
+
+**[Idea]** Neither has a rule or paths of its own yet. In the prototype, their cards are built, and both lead to the same nine majors. This is what they could be made from. New ones are in *italics*:
+
+| Major | Heavy hands | Grappler |
+|---|---|---|
+| **First** | Worked up | Second wind |
+| | Patience: each card you leave unplayed makes your next blow stronger | *Next in line:* move someone, and your next attack on them is free |
+| | *Dig in:* block you don't use is still there next turn | *Nowhere to go:* throw someone who's already at the back, and they're off balance |
+| **Second** | Pain is fuel | Bad habits |
+| | Bad habits: you can play your bad cards as attacks | *Dead weight:* whoever you throw someone into loses their turn |
+| | *Wind up:* hold a blow for a turn, and it lands twice as hard | *Too many of you:* the more enemies there are, the less it costs to move them |
+| **Third** | Tireless | Titan: whoever you hit is thrown back into everyone behind them |
+| | All in: the card you overexert on hits everyone in the line | *Ringmaster:* anyone who moves gets hurt, whoever moved them |
+| | Avalanche: each attack in a turn costs less than the one before | *Off their feet:* anyone who has to step up is off balance when they get there |
 
 ### Shaman
 
-| Step | Choose one |
+**[Idea]** The Shaman needs the same work, and has no minors yet. These are its talents now, sorted by who could use them. The gaps are what's still to design. In the prototype, all three keystones lead to the same nine:
+
+| Major | Lightning | Totem | Rain |
+|---|---|---|---|
+| **First** | Chain, Gathering storm, Shifting ground | Chain, Shifting ground, and a gap | Chain, and two gaps |
+| **Second** | Eye of the storm, and two gaps | Rooted, Grounded, and a gap | Three gaps |
+| **Third** | Thunderhead, Endless storm, and a gap | Circle, Endless storm, and a gap | Three gaps |
+
+**Rain is nearly empty,** so it isn't a way to play yet. It needs a real idea behind it, or it should be a card that another keystone brings.
+
+| Talent | What it does |
 |---|---|
-| **1. What you do** | **Lightning:** strikes a place in the line on your next turn, whoever is standing there |
-| | **Totem:** stands in an empty place in the line, and does something every turn |
-| | **Rain:** soaks everyone, and heals you a little |
-| **2. How you do it** | **Chain:** what you do to one enemy reaches the ones beside them |
-| | **Shifting ground:** you can move what you've put in the line |
-| | **Gathering storm:** each card that lands later is stronger than the last one |
-| **3. Which rule you bend** | **Rooted:** what you leave standing after a fight stays in [the row](core.md#1-the-row-when-do-i-face-it), and changes its neighbours |
-| | **Grounded:** enemies can't step into a place you've claimed |
-| | **Eye of the storm:** aim something at yourself, and it gives you breath back instead |
-| **4. What you become** | **Endless storm:** whatever is still going when a fight ends carries on into the next |
-| | **Circle:** when one thing you've set in the line acts, they all do |
-| | **Thunderhead:** anything you'd wait a turn for lands straight away |
+| **Lightning** | Strikes a place in the line on your next turn, whoever is standing there |
+| **Totem** | Stands in an empty place in the line, and does something every turn |
+| **Rain** | Soaks everyone, and heals you a little |
+| **Chain** | What you do to one enemy reaches the ones beside them |
+| **Shifting ground** | You can move what you've put in the line |
+| **Gathering storm** | Each card that lands later is stronger than the last one |
+| **Rooted** | What you leave standing after a fight stays in [the row](core.md#1-the-row-when-do-i-face-it), and changes its neighbours |
+| **Grounded** | Enemies can't step into a place you've claimed |
+| **Eye of the storm** | Aim something at yourself, and it gives you breath back instead |
+| **Endless storm** | Whatever is still going when a fight ends carries on into the next |
+| **Circle** | When one thing you've set in the line acts, they all do |
+| **Thunderhead** | Anything you'd wait a turn for lands straight away |
+
+## What other games do
+
+| Game | How it works | What to take | What to watch for |
+|---|---|---|---|
+| ***League of Legends*** | You pick a main path, one powerful keystone from it, then smaller runes. A second path gives a little more, but [never a keystone](https://wiki.leagueoflegends.com/en-us/Runes) | One big choice that everything hangs from, and smaller ones that anyone on the same path can have | The keystone doesn't limit the smaller runes at all. That's fine for our minors, but too loose for majors |
+| ***World of Warcraft*** | [Hero talents](https://worldofwarcraft.blizzard.com/en-us/news/24038519/get-an-early-look-at-hero-talents-in-the-war-within) are small trees built around a kind of hero | Start from who the person is, then work out the rules | Some players say [only one of their choices is any good](https://us.forums.blizzard.com/en/wow/t/the-hero-talents-are-a-good-idea-but-the-execution-is-a-failure/2111737) |
+| ***Path of Exile*** | Its keystones change a rule of the game, and usually cost you something | Big effects with a catch, for the strangest gear | A catch [can feel like a restriction](https://pathofexile.com/forum/view-thread/2105307), so not every one should have it |
+| ***Hades*** | Most of a build is boons you're offered. The rarest need others first, and [duo boons](https://primagames.com/tips/hades-what-are-duo-boons-how-get-duo-boons) join two gods | Finding something rare that suddenly makes sense of your build | You might never be offered the one you need. That's why our trees have no luck in them |
+| ***Slay the Spire*** | Boss relics are very strong, and [most have a downside](https://dood.gg/en/slay-the-spire/guides/relic-guide) | A rare find that can turn a run around | Some are nearly always right, or nearly always wrong |
+
+**The common thread:** something steady that says who you are, and something lucky that surprises you. We want both, and keep them apart.
+
+## What to build next
+
+1. **The other two Brawler keystones,** one at a time, once the Boxer is fun.
+2. **The Shaman,** only once the Brawler is fun.
 
 ## Open questions [Open]
 
-1. **How often should a monster bring back a memory?** Too often and finishing rounds stops mattering, and too rarely and fights feel like they give you nothing. *Suggestion: about one fight in four, and play it.*
-2. **What if you never find a keepsake?** You could only play the tree you started with. *Suggestion: make sure most runs find one by the middle. If bad luck spoils runs, make it more likely each round you go without.*
-3. **Can you open every tree?** *Suggestion: yes, with no rule against it. Keepsakes are rare enough to stop you getting far in all of them.*
-4. **How far do you get in a run?** *Suggestion: enough for about six talents, so all of one tree and half of another.*
-5. **When do you reach the last step?** If it's near the end, you hardly play the build you worked for. *Suggestion: around the middle of a run, if you go straight for it.*
-6. **Is Mystic too strong?** Delaying an attack is already one of the best things you can do. *Suggestion: leave that tree until the first two work.*
-7. **What if a talent does nothing for what you chose before it?** Moving what's in the line is no use if you never put anything there. *Suggestion: let it bring a card it works with, as the prototype does.*
-8. **Do you ever lose a card?** Your deck only gets bigger, so what you started with never goes away. *Suggestion: play it first. If the first cards get in the way, a talent could replace some of them.*
-9. **Does choosing freely make each run the same?** *Suggestion: let [gear](character.md#gear-direction) pull people apart first, and see if that's enough.*
+1. **Is it a loss that you can't pick freely?** *Suggestion: play it. If it feels tight, let more paths meet.*
+2. **Is it too harsh to have almost no block against a group?** *Suggestion: play it. A weakness is good, but it has to be one you can plan around when you set out the row. If it isn't, let one Slip work on everyone you've hit this turn.*
+3. **Does "you can't slip a slow attack" make sense?** In real life, a big slow swing is the easy one to dodge. *Suggestion: keep it, because it gives each kind of attack its own answer.*
+4. **Are three majors and three minors the right numbers?** *Suggestion: play it and see. If a build is finished too early, add minors before majors, because majors take far more work to make.*
+5. **Is a minor always the quick, easy pick?** *Suggestion: watch what you do with your first three memories. If it's always the same, change what they cost.*
+6. **Should every keystone be named after a person?** "Boxer" says who you were, and "Heavy hands" only says what you've got. *Suggestion: yes. **[Example]** Boxer, Bruiser, and Wrestler.*
+7. **What are the Shaman's three?** *Suggestion: keep Lightning and Totem, find something better than Rain, and work out how each one defends.*
+8. **How often should a monster bring back a memory?** Too often and finishing rounds stops mattering, and too rarely and fights feel like they give you nothing. *Suggestion: about one fight in four, and play it.*
+9. **What if you never find a keepsake?** You could only play the tree you started with. *Suggestion: make sure most runs find one by the middle. If bad luck spoils runs, make it more likely each round you go without.*
+10. **When do you reach your last major?** If it's near the end, you hardly play the build you worked for. *Suggestion: around the middle of a run, if you go straight for it.*
+11. **Is Mystic too strong?** Delaying an attack is already one of the best things you can do. *Suggestion: leave that tree until the first two work.*
+12. **Does choosing freely make each run the same?** *Suggestion: let [gear](character.md#gear-direction) pull people apart first, and see if that's enough.*

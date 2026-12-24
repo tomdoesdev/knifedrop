@@ -73,14 +73,16 @@ Pushing and pulling enemies along the line is where positioning comes in:
 - **Most cards aren't part of one,** and chains ignore each other. A card from one never moves another along.
 - **Its cards still work alone.** Out of order, they're ordinary cards, so they're never wasted.
 - **You have to finish it in one turn,** but you can play other cards in between. Getting the right cards together is hard enough.
-- **What you earn is free, and only for that turn.** It doesn't lead to anything else, so a chain always ends.
+- **What you earn is free, and only for that turn.** It doesn't lead to anything else, so a chain always ends, unless a [talent](talents.md) says otherwise.
 - **You always see how far along you are,** and which card comes next.
 - **A chain belongs to its cards,** and not to the talent that taught you them. So [gear](character.md#gear-direction), or another tree, could give you the same one.
 - **Each could ask for something different.** One might want two cards in order, and another might want you to be tired, or to have just thrown someone. **[Idea]** Only playing cards in order is built.
 
 **The choice:** play this now, or hold it until I have the rest of the chain?
 
-**[Example] Flurry:** play a One, then a One-two, and you earn a One-two-three.
+**[Example] One-two:** play a Jab, then a Flurry of Blows, and you earn an Uppercut. The Jab also draws a card, so it helps you find the Flurry.
+
+**[Example] Starting one early:** when someone [misses you](#answering-an-attack-direction), your hook counts as a Jab. So your next turn begins with the chain already going.
 
 **What breaks a chain** is your turn ending, or a [Fumble](gear-and-deck.md#example-negative-card).
 
@@ -115,9 +117,10 @@ Once per turn, without adding exertion, you can do **one** of these:
 | **Block it** | Stops the damage on the turn it lands | Block fades every turn, so it's wasted on a quiet one |
 | **Break it** | Hit them hard enough while they wind up, and the attack is lost | Quick attacks can't be broken |
 | **Delay it** | Pushes it to a later turn | It hits harder when it comes |
+| **Slip it** | It misses you, however hard it hits, and you hit back | Only a quick attack, from someone you've hit this turn. You need [the right cards](talents.md#the-boxer) |
 | **Outrun it** | Kill them before it lands | You've done nothing about the others |
 
-- **You always see how much it takes to break an attack.** Hits on that enemy count towards it from when the attack starts until it lands. After a break, they start their next one.
+- **You always see how much it takes to break an attack.** Hits on that enemy count towards it from when the attack starts until it lands. After a break, they start their next one, and that enemy takes more to break each time. So you can't stop anyone forever.
 - **Delaying is borrowing.** Nothing stops you from delaying the same attack again, but the debt keeps growing, and it might land on top of something else.
 - **Moving them works too.** An enemy that's [too far back](#fighting-in-a-line-direction) has to step up before its clock moves again. That costs it time, and adds no debt.
 

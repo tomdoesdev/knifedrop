@@ -121,7 +121,19 @@ func (r *Run) Check(c Command) error {
 	case c.Kind == OpenTree:
 		return r.CanOpen(c.Tree)
 	case c.Kind >= PlaceCard:
-		return r.Delve.check(c)
+		return r.canDelve(c)
+	}
+	return nil
+}
+
+// canDelve is for anything to do with the row or the map. You can't set off until you know
+// who you are.
+func (r *Run) canDelve(c Command) error {
+	if err := r.Delve.check(c); err != nil {
+		return err
+	}
+	if r.Undecided() && (c.Kind == WalkOn || c.Kind == TakePath) {
+		return ErrWho
 	}
 	return nil
 }

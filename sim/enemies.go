@@ -15,6 +15,8 @@ type Enemy struct {
 	stepSet bool    // its first step was chosen, not rolled
 	acted   bool    // it has used up at least one step
 	unsure  bool    // it needs to choose its next step
+	broken  int     // how many of its attacks you've broken
+	worn    int     // damage that already counts towards breaking its next one
 	clock
 }
 

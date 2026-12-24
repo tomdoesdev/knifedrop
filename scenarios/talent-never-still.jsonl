@@ -1,0 +1,4 @@
+{"note":"Never still: you can slip a slow attack too, but that only delays it, so it hits harder when it comes."}
+{"setup":{"seed":1,"talents":["never_still"],"hand":["flurry_of_blows","slip"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":1}]}}
+{"play":"flurry_of_blows"}
+{"play":"slip","expect":{"loses":0,"enemies":[{"at":"r1","hits":36,"in":2}]}}

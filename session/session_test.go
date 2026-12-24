@@ -67,6 +67,9 @@ func do(t *testing.T, s *Session, c sim.Command) {
 // fight sets out whatever would start one, and walks into it.
 func fight(t *testing.T, s *Session) {
 	t.Helper()
+	if s.Run.Undecided() { // you can't go anywhere yet
+		do(t, s, sim.Command{Kind: sim.Remember, Talent: "boxer"})
+	}
 	for range 200 {
 		if !s.Run.Between() {
 			return
@@ -244,6 +247,7 @@ func TestCarryingOnFromAFile(t *testing.T) {
 	dir := t.TempDir()
 	text := `{"note":"walking"}
 {"start":{"seed":7}}
+{"remember":"boxer"}
 {"go":1}`
 	first, err := Replay(dir, "file", strings.NewReader(text))
 	if err != nil {

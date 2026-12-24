@@ -149,7 +149,7 @@ func together(names []string) string {
 	}
 	for i, n := range order {
 		if count[n] > 1 {
-			order[i] = fmt.Sprintf("%d %ss", count[n], n)
+			order[i] = fmt.Sprintf("%d %ss", count[n], strings.TrimSuffix(n, "s"))
 		}
 	}
 	return strings.Join(order, ", ")

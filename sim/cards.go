@@ -50,6 +50,9 @@ type CardKind struct {
 	Targeted bool                        // needs an enemy to aim at
 	Play     func(f *Fight, target Rank) // nil if it can't be played
 
+	slips  bool // lets someone's attack go past you. dodging.go explains it
+	evades bool // it's about where you are, so it isn't hitting anyone, even if you aim it
+	draws  bool
 	Loud   bool // adds 1 threat when played
 	Lasts  bool // stays in your deck from fight to fight, until you use it up or clear it
 	Choose Choices
@@ -148,7 +151,9 @@ func (c CardKind) Spare() bool { return c.Play != nil && !c.Catches() && !c.earn
 func (c CardKind) Negative() bool { return c.clearCards+c.clearAttacks+c.clearHeld > 0 }
 
 // attack says whether this is you hitting an enemy yourself.
-func (c CardKind) attack() bool { return c.Targeted && !c.Item() && !c.Ground && !c.Sets() }
+func (c CardKind) attack() bool {
+	return c.Targeted && !c.Item() && !c.Ground && !c.Sets() && !c.evades
+}
 
 // Kind looks up a card's definition.
 func (id CardID) Kind() CardKind { return lookup(loaded.cards, id, "card") }

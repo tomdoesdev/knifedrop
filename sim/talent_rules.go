@@ -16,6 +16,26 @@ const (
 	avalanche  EffectID = "avalanche"
 	titan      EffectID = "titan"
 
+	// These are the Boxer's.
+	relentless  EffectID = "relentless"
+	combination EffectID = "combination"
+	toeToToe    EffectID = "toe_to_toe"
+	neverStill  EffectID = "never_still"
+	keepGoing   EffectID = "keep_going"
+	knockout    EffectID = "knockout"
+	untouchable EffectID = "untouchable"
+	whosNext    EffectID = "whos_next"
+
+	// And these are any Brawler's.
+	warmedUp      EffectID = "warmed_up"
+	grudge        EffectID = "grudge"
+	stubborn      EffectID = "stubborn"
+	shakeOff      EffectID = "shake_off"
+	openings      EffectID = "openings"
+	followThrough EffectID = "follow_through"
+	pileUp        EffectID = "pile_up"
+	coverUp       EffectID = "cover_up"
+
 	chaining    EffectID = "chaining"
 	shifting    EffectID = "shifting"
 	gathering   EffectID = "gathering"
@@ -31,15 +51,23 @@ const (
 	rising   EffectID = "rising"
 	unshaken EffectID = "unshaken"
 
+	// The auras below have these.
+	misses EffectID = "misses"
+	twice  EffectID = "twice"
+
 	// These auras are given out by the rules.
-	poised  AuraID = "poised"
-	charged AuraID = "charged"
+	poised    AuraID = "poised"
+	charged   AuraID = "charged"
+	offTarget AuraID = "off_target"
+	untouched AuraID = "untouched"
 )
 
 var ruleEffects = []EffectID{
 	workedUp, secondWind, patient, badHabits, allIn, fuelled, tireless, avalanche, titan,
 	chaining, shifting, gathering, charge, rooted, grounded, eyeOfStorm, endless, circle, thunderhead,
-	rising, unshaken,
+	relentless, combination, toeToToe, neverStill, keepGoing, knockout, untouchable, whosNext,
+	warmedUp, grudge, stubborn, shakeOff, openings, followThrough, pileUp, coverUp,
+	rising, unshaken, misses, twice,
 }
 
 // strength is how strongly someone has an effect, from every aura that has it.
@@ -155,12 +183,98 @@ func (f *Fight) hit(target Rank, n int) {
 	})
 }
 
-// withBonus does something with a different bonus from the card that caused it.
+// withBonus does something with a different bonus from the card that caused it. It isn't
+// you hitting anyone yourself.
 func (f *Fight) withBonus(n int, do func()) {
-	was := f.bonus
-	f.bonus = n
+	bonus, swinging := f.bonus, f.swinging
+	f.bonus, f.swinging = n, false
 	do()
-	f.bonus = was
+	f.bonus, f.swinging = bonus, swinging
+}
+
+// swing is you hitting someone without playing a card.
+func (f *Fight) swing(bonus int, do func()) {
+	f.withBonus(bonus, func() {
+		f.swinging = true
+		do()
+	})
+}
+
+// drawSoon draws some cards. If it isn't your turn, you get them when it is, so they can't
+// change what was in your hand as you ended it.
+func (f *Fight) drawSoon(n int) {
+	if f.away {
+		f.owed += n
+	} else {
+		f.draw(n)
+	}
+}
+
+// cleared is what happens once a negative card is gone.
+func (f *Fight) cleared(card Card) {
+	f.emit(cardEvent(CardCleared, card))
+	f.drawSoon(f.strength(You, shakeOff))
+}
+
+// opening is after someone's attack comes to nothing. It only counts once a turn.
+func (f *Fight) opening() {
+	if !f.opened {
+		f.drawSoon(f.strength(You, openings))
+	}
+	f.opened = true
+}
+
+// wounded is after an attack gets past your block.
+func (f *Fight) wounded() {
+	if !f.wasHurt {
+		f.drawSoon(f.strength(You, stubborn))
+	}
+	f.wasHurt = true
+	f.breathe(f.strength(You, fuelled))
+}
+
+// unhurt is after everyone's had a turn. If none of them hurt you, your next attack is
+// better for it.
+func (f *Fight) unhurt() {
+	if !f.wasHurt && f.Has(You, untouchable) {
+		f.giveAura(You, untouched, 1)
+	}
+}
+
+// turnAround makes a broken attack hurt whoever was making it.
+func (f *Fight) turnAround(who Subject, n int) {
+	if i := f.enemyNumbered(who); i >= 0 && n > 0 && f.Has(You, knockout) {
+		f.withBonus(0, func() { f.damage(f.Enemies[i].At, n) })
+	}
+}
+
+// carryThrough is what's left of a blow that killed someone. It hits whoever was next
+// behind them.
+func (f *Fight) carryThrough(from Rank, n int) {
+	if n == 0 || !f.swinging || !f.Has(You, followThrough) {
+		return
+	}
+	for at := from + 1; !at.Waiting(); at++ {
+		if f.enemyAt(at) >= 0 {
+			f.withBonus(0, func() { f.damage(at, n) })
+			return
+		}
+	}
+}
+
+// collide hurts two enemies that you've pushed into each other.
+func (f *Fight) collide(pushed, into Subject) {
+	n := f.strength(You, pileUp)
+	if n == 0 || into == You {
+		return
+	}
+	f.withBonus(0, func() {
+		for _, who := range []Subject{pushed, into} {
+			if i := f.enemyNumbered(who); i >= 0 {
+				f.damage(f.Enemies[i].At, n)
+			}
+		}
+	})
 }
 
 // whoIsAt is the enemy in a rank, or You if nobody's in the line there.

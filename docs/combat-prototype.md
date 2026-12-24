@@ -43,6 +43,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | What happens in a turn, and in what order | `fight.go` |
 | Playing and clearing cards, costs, and overexerting | `playing.go` |
 | [Chains](#chains) | `chains.go` |
+| [Slip and Sidestep](#slipping-an-attack) | `dodging.go` |
 | What cards can do to a fight, such as damage, block, and pushing | `actions.go`, and `use.go` for cards without a script |
 | Where enemies stand, and how they move | `ranks.go` |
 | Enemies and their turns | `enemies.go`, `enemy_turns.go` |
@@ -119,7 +120,8 @@ The client sends a **command**. The simulation checks it, applies it, and return
 
 - **Each move takes from 1 to 4 turns.** One that takes 1 lands as you end your turn. You see how long is left, how hard it will hit, and what it takes to break it.
 - **Breaking:** once hits have done enough damage since the move started, it's lost. The enemy is left **reeling** for the rest of that turn, and starts its next move as your turn ends. More hits while it's reeling don't count towards anything. Damage from an aura, such as burning, never counts.
-- **Only a move that takes 2 turns or more can be broken.** Delaying a quick one doesn't change that. It doesn't have to be an attack.
+- **Each break makes the next one harder,** for that enemy, in that fight. It takes half as much again each time, so a 30 takes 45, then 60. Otherwise, an enemy who's alone and only has slow attacks would never get a turn.
+- **Only a move that takes 2 turns or more can be broken,** unless you have [Toe to toe](#remembering). Delaying a quick one doesn't change that. It doesn't have to be an attack.
 - **Delaying** adds a turn, and half the move's usual damage. A second delay adds the same again. Whatever you've already done towards breaking it still counts. The enemy's next move is back to normal.
 - **A card that hits and delays does it in that order,** so if the hit breaks the move, there's nothing left to delay.
 - **A clock stops, with no debt,** on a turn the enemy spends stepping up, waiting past rank 6, or losing to an aura such as Blinded.
@@ -182,7 +184,7 @@ Pip's ability uses the quick action itself, so it's only worth it for a turn whe
 
 ### Bare hands
 
-Everyone starts with the same 11 cards, and keeps them for the whole run. They're all **[Example]**s:
+Everyone starts with the same 11 cards, and keeps them for the whole run, unless [their keystone](#remembering) swaps some. They're all **[Example]**s:
 
 | Card | Cost | What it does |
 |---|---|---|
@@ -199,33 +201,62 @@ Everyone starts with the same 11 cards, and keeps them for the whole run. They'r
 
 [Talents](talents.md) explains why, and [lists what's in each tree](talents.md#the-first-two-trees-example). This is what the prototype decides. The numbers are all **[Example]**s:
 
-- **A talent costs 3 memories.** You start with 3, which is enough for your first.
+- **You choose a keystone before you go anywhere.** It's free. You can't take a path or walk until you have.
+- **A major costs 3 memories and a minor costs 1.** You start with none, and have room for 3 of each. Nothing can be swapped out.
+- **Your keystone offers three majors, and each major you take leads to three more.** You take them in order. Minors can be taken at any time.
 - **Every round you finish brings back 1,** whatever you did in it.
 - **Beating a monster might bring back more.** There's a 20% chance of 1 for each of its levels, and another for each card merged into it. So letting them grow, or merging them, makes it more likely.
-- **Opening another tree takes a keepsake,** and no memories.
+- **Opening another tree takes a keepsake,** and no memories. You choose one of its keystones too, whenever you like, but before you can take anything else from it. That one only adds its cards. It has no rule, and swaps nothing. Its majors and minors use the same room as your own.
 - **You might find a keepsake** at the end of a round (10%), or by praying (40%, 50%, or 60%, by the card's level). Praying is the only event so far. You stop finding them once you have enough to open every tree.
-- **You can spend both whenever you aren't in a fight.** You can look through both trees at any time.
-- **A talent's cards are added to your deck.** Nothing is taken out, so each one makes your deck bigger.
-- **After the first step, every Shaman talent but Chain brings another Totem or Lightning.** Otherwise, you could take one that does nothing for the cards you chose before it.
+- **You can spend both whenever you aren't in a fight.** You can look through both trees at any time, and see what each major leads to.
+- **A talent's cards are added to your deck.** Only a keystone can take any out, by turning cards you woke up with into better ones.
+- **Every Shaman major but Chain brings another Totem or Lightning.** Otherwise, you could take one that does nothing for the cards you chose before it.
 
-**What the Brawler's talents do**
+**What the Brawler's keystones do**
 
-| Talent | Exactly |
+| Keystone | Exactly |
 |---|---|
-| **Heavy hands** | 2 Haymaker (cost 4, 13 damage, loud), Hammer fist (cost 3, 7 damage, and off balance) |
-| **Flurry** | 2 One (cost 1, 4 damage), 2 One-two (cost 1, 3 damage, and draw a card), and [a chain](#chains) |
-| **Grappler** | 2 Throw (cost 2, 4 damage and push), Shove (cost 2, 3 damage, push, and 3 block), Haul (cost 1, 2 damage and drag, ignores enemies in the way) |
+| **Boxer** | Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a card), Braces become [Slip](#slipping-an-attack) (cost 1), and Guard becomes [Sidestep](#slipping-an-attack) (cost 1, and 3 block). Adds 2 Flurry of Blows (cost 1, 1 damage, [3 times](#several-blows)), and [a chain](#chains) |
+| **Heavy hands** | 2 Haymaker (cost 4, 13 damage, loud), Hammer fist (cost 3, 7 damage, and off balance). No rule yet |
+| **Grappler** | 2 Throw (cost 2, 4 damage and push), Shove (cost 2, 3 damage, push, and 3 block), Haul (cost 1, 2 damage and drag, ignores enemies in the way). No rule yet |
+
+**What the Brawler's majors do.** [The Boxer's paths](talents.md#the-boxer) say which leads where. The other two keystones start with Worked up, Second wind, or Patience. Then it's Bad habits, All in, or Pain is fuel, and last, Tireless, Avalanche, or Titan:
+
+| Major | Exactly |
+|---|---|
 | **Worked up** | Attacks do 1 more damage for every 2 full pips, counted before paying for the card |
 | **Second wind** | Breaking an attack lowers your exertion by 4 |
+| **Combination** | Finishing a chain draws a card, as well as what you earn |
 | **Patience** | Each of your own cards you leave unplayed makes your next attack do 2 more damage. It adds up until you attack |
+| **Toe to toe** | You can break a quick attack, by doing as much damage as it would do to you |
+| **Never still** | You can [slip](#slipping-an-attack) a slow attack, but that only delays it |
+| **Keep going** | What you earn from a chain counts as its first card. So after an Uppercut, a Flurry of Blows earns you another |
 | **Bad habits** | You can play cards such as Strain and Daze as attacks, for 1 exertion and 7 damage. They go to your discard pile, so they stay in your deck |
 | **All in** | When you overexert on an attack, the second time happens to everyone in the line |
 | **Pain is fuel** | Whenever a hit hurts you, lower your exertion by 2 |
+| **Knockout** | Breaking an attack does as much damage to them as it would have done to you. That includes whatever delaying added |
+| **Untouchable** | If no attack hurts you for a whole turn, your next one happens twice. It lasts until you use it. If you overexert on it, it still only happens twice |
+| **Who's next?** | Beating someone lowers your exertion by 4 |
 | **Tireless** | The turn after you overexert is a normal one. You still get the Strain |
-| **Avalanche** | Each attack costs 1 less for every one you've already played this turn |
+| **Avalanche** | Each attack costs 1 less for every one you've already played this turn. One that draws a card always costs at least 1, or a turn might never end |
 | **Titan** | Whoever you attack is pushed back, and everyone behind them takes 5 damage |
 
-**What the Shaman's talents do**
+**What the Brawler's minors do**
+
+| Minor | Exactly |
+|---|---|
+| **Warmed up** | You start each fight with 4 exertion, and draw one more card |
+| **Grudge** | If an attack lands before you break it, the damage you'd done counts towards breaking their next one |
+| **Stubborn** | The first attack to hurt you each turn draws you a card |
+| **Shake it off** | Clearing a negative card draws you a card |
+| **Openings** | The first time each turn that you break an attack, or one misses you, draw a card |
+| **Follow through** | When one of your blows kills someone, the damage left over hits the next enemy behind them. Once per blow |
+| **Pile-up** | Pushing one enemy into another does 3 damage to both |
+| **Cover up** | Overexerting gives you 6 block |
+
+**If you'd draw one of these while enemies are acting, you get it as your next turn starts.**
+
+**What the Shaman's talents do.** The first three are its keystones, and none has a rule yet. All of them offer Chain, Shifting ground, and Gathering storm, then the next three, then the last three. It has no minors
 
 | Talent | Exactly |
 |---|---|
@@ -248,15 +279,44 @@ Everyone starts with the same 11 cards, and keeps them for the whole run. They'r
 
 | Chain | Play these in order | You earn |
 |---|---|---|
-| **Flurry** | One, One-two | One-two-three (free, 8 damage, ignores enemies in the way) |
+| **One-two** | Jab, Flurry of Blows | Uppercut (free, 10 damage, ignores enemies in the way) |
 
 - **Only your turn ending or clearing a Fumble breaks it.** You can play anything else in between, and use your belt and ability.
-- **Finishing it starts it again,** so a second One and One-two earn you a second One-two-three.
+- **Finishing it starts it again,** so a second Jab and Flurry of Blows earn you a second Uppercut.
+- **When someone [misses you](#slipping-an-attack), your hook counts as a Jab.** So your next turn starts with the chain already going. It's the only thing that starts one outside your turn.
 - **What you earn is an attack like any other,** so whatever helps your attacks helps it. It's never in your deck.
 - **It's gone when your turn ends, or if you clear a Fumble.** It doesn't count as a card of yours that you left unplayed, and you can't discard it to clear anything.
 - **Overexerting ends your turn,** so finishing a chain that way earns you nothing.
 
 **Clearing a Fumble** takes one attack from your hand, of your choice, and no exertion. If you've [turned it into an attack](#remembering) with Bad habits and throw it at someone instead, that doesn't break your chain.
+
+### Slipping an attack
+
+**Slip makes someone miss you, however hard they hit.** You aim it at an enemy, and it only works if:
+
+- **You've hit them yourself this turn.** A strike, a totem, or burning doesn't count.
+- **They're about to hit you as this turn ends,** with a quick attack. A slow one can't be slipped, even on its last turn, unless you have [Never still](#remembering). That delays it instead, the same as Feint.
+
+**When they miss, you hook them for 4.** It's you doing the hitting, so whatever lasts helps it, and so does the Boxer's rule. It doesn't draw a card. Then they start their next move.
+
+**Sidestep pushes back everyone in the front two ranks, except whoever you aim it at.** Someone behind them might be pulled forward by that.
+
+**Neither of these is an attack,** so they aren't helped by what helps attacks, and can't clear a Fumble. Reaching past someone still costs more.
+
+### Several blows
+
+**A card that hits several times is one attack, with several blows.** Flurry of Blows is the only one.
+
+- **A bonus that lasts counts for every blow,** such as Worked up, Marta's passive, or an enemy being drenched. So does the Boxer's rule.
+- **One that's used up only counts for the first,** such as Patience, or an enemy being off balance.
+
+**[Example]** Marta's a Boxer with Worked up, and plays Flurry of Blows:
+
+| Exertion | Each blow | In all | Towards a break |
+|---|---|---|---|
+| 0 | 1 | 3 | 9 |
+| 4 | 4 | 12 | 18 |
+| 8 | 7 | 21 | 27 |
 
 ### Cards you put in the line
 
@@ -465,7 +525,7 @@ A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text
 - **Each enemy has a square for every turn left** on something slow, and the damage that would break it. The row of numbers over your head is the total coming on each of the next four turns. Your block is already off this turn's number, which turns blue. How much you have is beside your health bar. Choosing a card also shows if it would break something.
 - **The faded part of your health bar is what you'd lose if you ended your turn now.** A skull over your head means it would kill you. Both change as you play cards. [Forecasts](auras.md#forecasts) explains what's counted.
 - **Press `?`** for all the keys.
-- **`T` shows both trees,** what each talent does, and what you could take now. The button at the top says how many memories you have, and any keepsakes.
+- **`T` shows both trees,** what each talent does, what it leads to, and what you could take now. Until you've chosen a keystone, you can switch between them to see their paths. The button at the top says how many memories you have, and any keepsakes.
 - **Anything you put in the line is drawn in its rank.** A strike is only a name with a `↯`, because it hasn't landed yet. With Shifting ground, there's a button for each thing you could move.
 - **`View deck`, or `D`,** shows every card in your deck and what put it there, at any time. It never shows the order. During a fight it includes anything the fight added, such as a Daze, and marks what you've cleared.
 - **The page is only sent what you know,** so it can't give away what's in the deck, or in the treasure.
@@ -495,13 +555,14 @@ Test the rules that are easy to get subtly wrong. Don't test every card. Write t
 3. Did you use your belt in fights, or save it for the row? Did you ever regret which one you spent it on?
 4. Did you use your quick action most turns? Which use won most often?
 5. Did you refill your belt with what you found, or stack it on cards straight away?
-6. Did each talent change how you played, or only make you stronger?
+6. Did each talent change how you played, or only make you stronger? Did you ever pick a minor because of a major you had, or the other way round?
 7. Could you tell which turn was going to hurt? What did you do with the quiet ones?
-8. Did you block, break, delay, and outrun attacks, or did one always win? Did you ever regret a delay?
+8. Did you block, break, delay, slip, and outrun attacks, or did one always win? Did you ever regret a delay?
 9. Did the Brawler and the Shaman feel like different games? Did you ever open the other tree, and was it better than going further in your own?
 10. Did the Keeper scare you, or did he only end the run?
 11. How far into a run did your build start to work? Did you ever save up your memories? Did you find a keepsake in time for it to matter?
 12. Did your bare hands' cards get in the way later on? Would you have thrown some out?
+13. As the Boxer, could you always tell what to do about each attack? Were groups hard in a way you could plan for, or only unfair?
 
 [First prototype](prototype.md#what-to-look-for) has more questions, about the row and how it joins to fights.
 

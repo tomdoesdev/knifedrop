@@ -18,7 +18,7 @@ const (
 const taught = `talent { id = "bare_hands", name = "B", cards = { "x" } } `
 
 // aTree is the least an adventurer could start with.
-const aTree = `card { id = "t", name = "T", cost = 1, damage = 1 } talent { id = "t", name = "T", cards = { "t" } } tree { id = "t", name = "T", text = "?", steps = { { "t" } } } `
+const aTree = `card { id = "t", name = "T", cost = 1, damage = 1 } talent { id = "t", name = "T", cards = { "t" } } tree { id = "t", name = "T", text = "?", keystones = { "t" } } `
 
 func TestContentMistakes(t *testing.T) {
 	card := func(fields string) string { return taught + "\ncard { id = \"x\", name = \"X\", " + fields + " }" }
@@ -27,15 +27,32 @@ func TestContentMistakes(t *testing.T) {
 	who := func(fields string) string {
 		return aTree + `item { id = "p", name = "P", heal = 1 } delve_card { id = "p", name = "P", kind = "tool", on = { "monster" }, in_fight = { "p" } } adventurer { id = "x", name = "X", tree = "t", recovery = 1, passive = "?", ` + fields + ` }`
 	}
-	tree := func(steps string) string {
+	tree := func(fields string) string {
 		return card(`cost = 1, damage = 1`) + ` talent { id = "a", name = "A", cards = { "x" } } talent { id = "b", name = "B", cards = { "x" } }
-			tree { id = "t", name = "T", text = "?", steps = { ` + steps + ` } }`
+			tree { id = "t", name = "T", text = "?", ` + fields + ` }`
+	}
+	// keystone is one that leads to a, b, c, and d, unless you change how.
+	keystone := func(fields string) string {
+		text := card(`cost = 1, damage = 1`) + ` tree { id = "t", name = "T", text = "?", keystones = { "k" } } talent { id = "k", name = "K", cards = { "x" }, ` + fields + ` }`
+		for _, id := range []string{"a", "b", "c", "d"} {
+			text += ` talent { id = "` + id + `", name = "?", cards = { "x" } }`
+		}
+		return text
 	}
 	for _, test := range []struct{ name, text, want string }{
-		{"a tree with a missing talent", tree(`{ "a", "z" }`), `tree "t": there's no talent called "z"`},
-		{"a talent in two places", tree(`{ "a", "b" }, { "a" }`), `"a" is somewhere else already`},
-		{"a talent everyone has, in a tree", tree(`{ "a", "b", "bare_hands" }`), `everyone starts with "bare_hands"`},
-		{"a talent in no tree", tree(`{ "a" }`), `talent "b": it isn't in a tree`},
+		{"a tree with a missing talent", tree(`keystones = { "a", "z" }`), `tree "t": there's no talent called "z"`},
+		{"a talent in two places", tree(`keystones = { "a", "b" }, minors = { "a" }`), `"a" is somewhere else already`},
+		{"a talent everyone has, in a tree", tree(`keystones = { "a", "b", "bare_hands" }`), `everyone starts with "bare_hands"`},
+		{"a talent in no tree", tree(`keystones = { "a" }`), `talent "b": it isn't in a tree`},
+		{"a major that leads nowhere", keystone(`majors = { "a", "b" }, paths = { a = { "c" } }`), `tree "t": "k": "b" has to lead somewhere`},
+		{"a major that comes up twice", keystone(`majors = { "a" }, paths = { a = { "b" }, b = { "a" } }`), `"a" comes up twice on the same path`},
+		{"a major that nothing leads to", keystone(`majors = { "a" }, paths = { a = { "b" }, b = { "c" }, d = { "c" } }`), `nothing leads to "d"`},
+		{"paths without names", keystone(`paths = { { "a" } }`), "paths should be lists, each with a name"},
+		{"swapping a card nobody has", keystone(`swaps = { rock = "x" }, majors = { "a" }, paths = { a = { "b", "d" }, b = { "c" }, d = { "c" } }`), `nobody starts with a card called "rock"`},
+		{"swapping for nothing", keystone(`swaps = { x = 1 }`), "swaps should be names that each stand for another"},
+		{"a minor with majors", tree(`keystones = { "a" }, minors = { "b", "c" }`) + ` talent { id = "c", name = "C", cards = { "x" }, majors = { "a" } }`, `"c" isn't a keystone`},
+		{"hitting nobody several times", card(`cost = 1, block = 1, hits = 2`), "hits needs damage"},
+		{"slipping while you hit", card(`cost = 1, damage = 1, slip = true`), "can't be part of an attack"},
 		{"a talent with a missing card", taught, `test.lua:1: talent "bare_hands": there's no card called "x" that could be yours`},
 		{"a talent with an item", taught + item(`heal = 1`), `there's no card called "x" that could be yours`},
 		{"a talent that does nothing", `talent { id = "a", name = "A" }`, "needs cards or effects"},

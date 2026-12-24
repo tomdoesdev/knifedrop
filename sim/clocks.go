@@ -21,7 +21,9 @@ type clock struct {
 func (m Move) turns() int { return max(1, m.Turns) }
 
 // begin starts the clock for the step it's on.
-func (e *Enemy) begin() { e.clock = clock{left: e.kind().plan[e.step].turns()} }
+func (e *Enemy) begin() {
+	e.clock, e.worn = clock{left: e.kind().plan[e.step].turns(), taken: e.worn}, 0
+}
 
 // SetClock picks how many turns are left until its move lands, counting this one.
 func (e *Enemy) SetClock(n int) error {
@@ -32,12 +34,24 @@ func (e *Enemy) SetClock(n int) error {
 	return nil
 }
 
-// ToBreak is how much more damage would break its attack, or 0 if nothing can.
-func (e Enemy) ToBreak() int {
-	if e.reeling || e.move().Breaks == 0 {
+// ToBreak is how much more damage would break an enemy's attack, or 0 if nothing can. It's
+// half as much again for each one you've already broken, so nobody can be stopped forever.
+func (f *Fight) ToBreak(e Enemy) int {
+	n := f.breaksAt(e)
+	if n == 0 || e.reeling || e.unsure {
 		return 0
 	}
-	return e.move().Breaks - e.taken
+	return max(1, n+(n*e.broken+1)/2-e.taken)
+}
+
+// breaksAt is how much it takes the first time. If you can break quick attacks too, they
+// take as much as they'd do to you.
+func (f *Fight) breaksAt(e Enemy) int {
+	m := e.move()
+	if m.Breaks > 0 || !f.Has(You, toeToToe) {
+		return m.Breaks
+	}
+	return f.damageFrom(e, m)
 }
 
 // Delays is how many times you've delayed what it's doing.
@@ -64,7 +78,7 @@ func (f *Fight) Lands(e Enemy) int {
 
 // Attack is how hard its move will hit when it lands.
 func (f *Fight) Attack(e Enemy) int {
-	if e.reeling {
+	if e.reeling || f.willMiss(e) {
 		return 0
 	}
 	return f.damageFrom(e, e.move())
@@ -99,12 +113,21 @@ func (e Enemy) debt(m Move) int { return (m.Damage*e.delays + 1) / 2 }
 
 // strain counts a hit towards breaking an attack.
 func (f *Fight) strain(e *Enemy, n int) {
-	if e.ToBreak() == 0 {
+	left := f.ToBreak(*e)
+	if left == 0 {
 		return
 	}
-	if e.taken += n; e.ToBreak() > 0 {
-		return
+	if f.swinging {
+		n += f.strength(You, relentless)
 	}
+	if e.taken += n; n >= left {
+		f.breakAttack(e)
+	}
+}
+
+func (f *Fight) breakAttack(e *Enemy) {
+	who, would := e.num, f.damageFrom(*e, e.move())
+	e.broken++
 	e.useStep()
 	e.reeling = !f.Has(e.num, unshaken)
 	f.tell(e.num, Event{Kind: EnemyBroken, Target: e.At, Text: unlessReeling(*e)})
@@ -112,6 +135,8 @@ func (f *Fight) strain(e *Enemy, n int) {
 		f.windsUp(e.num)
 	}
 	f.breathe(f.strength(You, secondWind))
+	f.opening()
+	f.turnAround(who, would) // last, because it could kill them
 }
 
 // unlessReeling is what an enemy does instead, if breaking its attack didn't stop it.

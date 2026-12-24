@@ -1,0 +1,3 @@
+{"note":"Pile-up: push one enemy into another, and it hurts them both."}
+{"setup":{"seed":1,"talents":["pile_up"],"hand":["throw"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"archer","at":"r3"}]}}
+{"play":"throw","at":"r1","expect":{"enemies":[{"at":"r1","id":"archer","health":9},{"at":"r3","id":"skeleton","health":11}]}}

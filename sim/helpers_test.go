@@ -47,17 +47,27 @@ func someEnemies(n int) []Enemy { return lineUp(lineUps[n%len(lineUps)]) }
 // made is some cards that aren't part of a fight yet.
 func made(ids ...CardID) []Card { return (&Person{Made: 1000}).newCards(ids) }
 
-// someTalents is a different talent at every step of a tree for every number, on top
-// of what everyone starts with.
+// someTalents is a different way through a tree for every number, on top of what everyone
+// starts with.
 func someTalents(n int) []TalentID {
-	all := []TalentID{BareHands}
-	tree := Trees()[n%len(Trees())]
-	n /= len(Trees())
-	for _, choices := range tree.Steps {
-		all = append(all, choices[n%len(choices)])
-		n /= len(choices)
+	p := &Person{}
+	p.recall(BareHands)
+	tree := take(&n, Trees())
+	p.recall(take(&n, tree.Keystones))
+	for range majorRoom {
+		p.recall(take(&n, p.leadsTo(tree.ID)))
 	}
-	return all
+	for i := range min(Minor.Room(), len(tree.Minors)) {
+		p.recall(tree.Minors[(n+i*3)%len(tree.Minors)])
+	}
+	return p.Talents
+}
+
+// take uses up part of a number to choose something.
+func take[T any](n *int, from []T) T {
+	each := from[*n%len(from)]
+	*n /= len(from)
+	return each
 }
 
 func mustApply(t *testing.T, f *Fight, c Command) []Event {

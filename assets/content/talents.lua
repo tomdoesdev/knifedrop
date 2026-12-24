@@ -18,31 +18,77 @@ card { id = "feint",      name = "Feint",      cost = 1, delay = true }
 card { id = "lunge",      name = "Lunge",      cost = 2, damage = 5, long_reach = true }
 
 -- The Brawler bends exertion: the more tired you are, the more dangerous you get.
+--
+-- A tree's "keystones" are who you could be, and you choose one as you start. Its "majors"
+-- are the first it offers, and its "paths" are what each of those leads to. The "minors"
+-- are for anyone in the tree.
 
 tree {
   id = "brawler", name = "Brawler", text = "The more tired you are, the more dangerous you get",
-  steps = {
-    { "heavy_hands", "flurry", "grappler" },
-    { "worked_up", "second_wind", "patience" },
-    { "bad_habits", "all_in", "pain_is_fuel" },
-    { "tireless", "avalanche", "titan" },
-  },
+  keystones = { "boxer", "heavy_hands", "grappler" },
+  minors = { "warmed_up", "grudge", "stubborn", "shake_it_off", "openings", "follow_through", "pile_up", "cover_up" },
 }
 
-talent { id = "heavy_hands", name = "Heavy hands", cards = { "haymaker", "haymaker", "hammer_fist" } }
+-- The Boxer takes on one enemy at a time. Their attacks are how you win: break the slow
+-- ones, and slip the quick ones.
+talent {
+  id = "boxer", name = "Boxer",
+  swaps = { punch = "jab", brace = "slip", guard = "sidestep" },
+  cards = { "flurry_of_blows", "flurry_of_blows" },
+  effects = { relentless = 2 },
+  majors = { "worked_up", "second_wind", "combination" },
+  paths = {
+    worked_up   = { "toe_to_toe", "never_still", "keep_going" },
+    second_wind = { "toe_to_toe", "never_still", "pain_is_fuel" },
+    combination = { "never_still", "keep_going", "pain_is_fuel" },
+
+    toe_to_toe   = { "knockout", "tireless", "whos_next" },
+    never_still  = { "knockout", "untouchable", "whos_next" },
+    keep_going   = { "untouchable", "tireless", "whos_next" },
+    pain_is_fuel = { "knockout", "tireless", "whos_next" },
+  },
+}
+card { id = "jab",             name = "Jab",             cost = 2, damage = 4, draw = 1 }
+card { id = "flurry_of_blows", name = "Flurry of Blows", cost = 1, damage = 1, hits = 3 }
+card { id = "slip",            name = "Slip",            cost = 1, slip = true }
+card { id = "sidestep",        name = "Sidestep",        cost = 1, sidestep = true, block = 3 }
+card { id = "uppercut",        name = "Uppercut",        cost = 0, damage = 10, long_reach = true } -- so it's always free
+chain { id = "one_two", name = "One-two", cards = { "jab", "flurry_of_blows" }, earns = "uppercut" }
+
+talent { id = "combination", name = "Combination", effects = { combination = true } }
+talent { id = "toe_to_toe",  name = "Toe to toe",  effects = { toe_to_toe = true } }
+talent { id = "never_still", name = "Never still", effects = { never_still = true } }
+talent { id = "keep_going",  name = "Keep going",  effects = { keep_going = true } }
+talent { id = "knockout",    name = "Knockout",    effects = { knockout = true } }
+talent { id = "untouchable", name = "Untouchable", effects = { untouchable = true } }
+talent { id = "whos_next",   name = "Who's next?", effects = { whos_next = 4 } }
+
+-- These two don't have a rule of their own yet, only cards.
+
+talent {
+  id = "heavy_hands", name = "Heavy hands", cards = { "haymaker", "haymaker", "hammer_fist" },
+  majors = { "worked_up", "second_wind", "patience" },
+  paths = {
+    worked_up = { "bad_habits", "all_in", "pain_is_fuel" }, second_wind = { "bad_habits", "all_in", "pain_is_fuel" }, patience = { "bad_habits", "all_in", "pain_is_fuel" },
+    bad_habits = { "tireless", "avalanche", "titan" }, all_in = { "tireless", "avalanche", "titan" }, pain_is_fuel = { "tireless", "avalanche", "titan" },
+  },
+}
 card { id = "haymaker",    name = "Haymaker",    cost = 4, damage = 13, loud = true }
 card { id = "hammer_fist", name = "Hammer fist", cost = 3, damage = 7, aura = "off_balance" }
 
-talent { id = "flurry", name = "Flurry", cards = { "one", "one", "one_two", "one_two" } }
-card { id = "one",           name = "One",           cost = 1, damage = 4 }
-card { id = "one_two",       name = "One-two",       cost = 1, damage = 3, draw = 1 }
-card { id = "one_two_three", name = "One-two-three", cost = 0, damage = 8, long_reach = true } -- so it's always free
-chain { id = "flurry", name = "Flurry", cards = { "one", "one_two" }, earns = "one_two_three" }
-
-talent { id = "grappler", name = "Grappler", cards = { "throw", "throw", "shove", "haul" } }
+talent {
+  id = "grappler", name = "Grappler", cards = { "throw", "throw", "shove", "haul" },
+  majors = { "worked_up", "second_wind", "patience" },
+  paths = {
+    worked_up = { "bad_habits", "all_in", "pain_is_fuel" }, second_wind = { "bad_habits", "all_in", "pain_is_fuel" }, patience = { "bad_habits", "all_in", "pain_is_fuel" },
+    bad_habits = { "tireless", "avalanche", "titan" }, all_in = { "tireless", "avalanche", "titan" }, pain_is_fuel = { "tireless", "avalanche", "titan" },
+  },
+}
 card { id = "throw", name = "Throw", cost = 2, damage = 4, push = true }
 card { id = "shove", name = "Shove", cost = 2, damage = 3, push = true, block = 3 }
 card { id = "haul",  name = "Haul",  cost = 1, damage = 2, drag = true, long_reach = true }
+
+-- More majors that any of them can lead to.
 
 talent { id = "worked_up",   name = "Worked up",   effects = { worked_up = 1 } }
 talent { id = "second_wind", name = "Second wind", effects = { second_wind = 4 } }
@@ -56,27 +102,55 @@ talent { id = "tireless",  name = "Tireless",  effects = { tireless = true } }
 talent { id = "avalanche", name = "Avalanche", effects = { avalanche = 1 } }
 talent { id = "titan",     name = "Titan",     effects = { titan = 5 } }
 
+-- The Brawler's minors.
+
+talent { id = "warmed_up",      name = "Warmed up",      effects = { warmed_up = 4 } }
+talent { id = "grudge",         name = "Grudge",         effects = { grudge = true } }
+talent { id = "stubborn",       name = "Stubborn",       effects = { stubborn = true } }
+talent { id = "shake_it_off",   name = "Shake it off",   effects = { shake_off = true } }
+talent { id = "openings",       name = "Openings",       effects = { openings = true } }
+talent { id = "follow_through", name = "Follow through", effects = { follow_through = true } }
+talent { id = "pile_up",        name = "Pile-up",        effects = { pile_up = 3 } }
+talent { id = "cover_up",       name = "Cover up",       effects = { cover_up = 6 } }
+
 -- The Shaman bends where everyone stands: you claim the ground, then put them on it.
--- "strikes" lands on a rank next turn, and "stands" stays in an empty one. After the
--- first step, each talent brings another card to use it with, whatever you chose first.
+-- "strikes" lands on a rank next turn, and "stands" stays in an empty one. Each major
+-- brings another card to use it with, whoever you are. None of these has a rule of its own
+-- yet, and there are no minors.
 
 tree {
   id = "shaman", name = "Shaman", text = "You claim the ground, then put them on it",
-  steps = {
-    { "lightning", "totem", "rain" },
-    { "chain", "shifting_ground", "gathering_storm" },
-    { "rooted", "grounded", "eye_of_the_storm" },
-    { "endless_storm", "circle", "thunderhead" },
-  },
+  keystones = { "lightning", "totem", "rain" },
 }
 
-talent { id = "lightning", name = "Lightning", cards = { "lightning", "lightning", "lightning" } }
+talent {
+  id = "lightning", name = "Lightning", cards = { "lightning", "lightning", "lightning" },
+  majors = { "chain", "shifting_ground", "gathering_storm" },
+  paths = {
+    chain = { "rooted", "grounded", "eye_of_the_storm" }, shifting_ground = { "rooted", "grounded", "eye_of_the_storm" }, gathering_storm = { "rooted", "grounded", "eye_of_the_storm" },
+    rooted = { "endless_storm", "circle", "thunderhead" }, grounded = { "endless_storm", "circle", "thunderhead" }, eye_of_the_storm = { "endless_storm", "circle", "thunderhead" },
+  },
+}
 card { id = "lightning", name = "Lightning", cost = 2, strikes = { damage = 10 } }
 
-talent { id = "totem", name = "Totem", cards = { "totem", "totem" } }
+talent {
+  id = "totem", name = "Totem", cards = { "totem", "totem" },
+  majors = { "chain", "shifting_ground", "gathering_storm" },
+  paths = {
+    chain = { "rooted", "grounded", "eye_of_the_storm" }, shifting_ground = { "rooted", "grounded", "eye_of_the_storm" }, gathering_storm = { "rooted", "grounded", "eye_of_the_storm" },
+    rooted = { "endless_storm", "circle", "thunderhead" }, grounded = { "endless_storm", "circle", "thunderhead" }, eye_of_the_storm = { "endless_storm", "circle", "thunderhead" },
+  },
+}
 card { id = "totem", name = "Totem", cost = 2, stands = { damage = 3 } }
 
-talent { id = "rain", name = "Rain", cards = { "rain", "rain" } }
+talent {
+  id = "rain", name = "Rain", cards = { "rain", "rain" },
+  majors = { "chain", "shifting_ground", "gathering_storm" },
+  paths = {
+    chain = { "rooted", "grounded", "eye_of_the_storm" }, shifting_ground = { "rooted", "grounded", "eye_of_the_storm" }, gathering_storm = { "rooted", "grounded", "eye_of_the_storm" },
+    rooted = { "endless_storm", "circle", "thunderhead" }, grounded = { "endless_storm", "circle", "thunderhead" }, eye_of_the_storm = { "endless_storm", "circle", "thunderhead" },
+  },
+}
 card { id = "rain", name = "Rain", cost = 1, heal = 3, aura = "drenched", everyone = true }
 
 talent { id = "chain",           name = "Chain",           effects = { chaining = 50 } }

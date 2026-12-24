@@ -1,0 +1,5 @@
+{"note":"An attack that draws a card always costs at least 1, however easy it gets. Otherwise a turn might never end."}
+{"setup":{"seed":1,"talents":["avalanche"],"hand":["punch","punch","jab"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"punch"}
+{"play":"punch","expect":{"exertion":3}}
+{"play":"jab","expect":{"exertion":4}}

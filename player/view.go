@@ -66,7 +66,9 @@ type View struct {
 	Memories  int    `json:"memories"`  // to spend on talents
 	Keepsakes int    `json:"keepsakes"` // to open trees with
 	Trees     []Tree `json:"trees"`
-	CanGrow   bool   `json:"canGrow"` // you could take a talent, or open a tree, right now
+	Tiers     []Tier `json:"tiers"`     // how many of each kind of talent you can have
+	CanGrow   bool   `json:"canGrow"`   // you could take a talent, or open a tree, right now
+	Undecided bool   `json:"undecided"` // you have to choose who you were before you can go anywhere
 }
 
 type Enemy struct {
@@ -187,7 +189,7 @@ func Look(r *sim.Run) View {
 		Chains:     []Chain{}, Enemies: []Enemy{}, Coming: []int{}, Waiting: []string{}, GettingUp: []string{}, Placed: []Placed{}, Hand: []Card{}, Belt: []Card{},
 	}
 	v.Memories, v.Keepsakes, v.Trees = r.Memories, r.Keepsakes, treesOf(r)
-	v.CanGrow = canGrow(v.Trees)
+	v.Tiers, v.CanGrow, v.Undecided = tiersOf(r), canGrow(v.Trees), r.Undecided()
 	if v.Between { // how the last fight ended doesn't matter now
 		v.Draw, v.Discard, v.Graveyard = []string{}, []string{}, []string{}
 	} else {
@@ -208,7 +210,7 @@ func (v *View) showFight(f *sim.Fight) {
 		}
 		v.Enemies = append(v.Enemies, Enemy{
 			At: e.At, ID: e.ID, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
-			Plan: f.Plan(e), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: e.ToBreak(), Delays: e.Delays(), Auras: aurasOf(f.Auras(e.Subject())),
+			Plan: f.Plan(e), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: f.ToBreak(e), Delays: e.Delays(), Auras: aurasOf(f.Auras(e.Subject())),
 		})
 	}
 	v.GettingUp = list(f.GettingUp(), func(id sim.EnemyID) string { return sim.NewEnemy(id, 0).Name() })

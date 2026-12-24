@@ -45,7 +45,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 |---|---|---|
 | [The core game](docs/core.md) | The smaller game we're heading for: one rule, four parts, what it leaves out, and what to test first | Everything |
 | [Your character](docs/character.md) | Waking up with nothing, prepared cards, gear, blessings, and forgetting | Core game, talents |
-| [Talents](docs/talents.md) | Remembering who you were: opening trees, what makes a good one, and the first two | Core game, character |
+| [Talents](docs/talents.md) | Remembering who you were: keystones, majors, and minors, opening a second tree, and the first two trees | Core game, character, combat |
 | [The dungeon](docs/dungeon.md) | The row: what's in it, how cards change each other, levels, finding items, the map, resting, and the director | Everything |
 | [Threat and the Keepers](docs/threat.md) | What raises and lowers threat, what it does, the Keepers, and affixes | Dungeon, combat, items |
 | [Combat](docs/combat.md) | Ranks, turns, your hand, chains, timers, quick actions, exertion, Strain, and Exhaustion | Gear, items, threat, auras |
@@ -74,7 +74,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 - **Threat:** holding cards back and being greedy raise it. Fighting doesn't, but some of what you use in a fight does. Each level you cross gives every monster a new ability, or makes every group bigger, and you can't go back below it.
 - **The Keepers:** you choose which one to go after. He comes when threat is full, or waits at the end.
 - **Affixes:** extra rules you turn on for a harder dungeon and better loot.
-- **Timers:** attacks count down over several turns, and you can see when each one lands. Block it, break it, delay it so it hits harder later, or kill them first. Some of your own attacks are slow too.
+- **Timers:** attacks count down over several turns, and you can see when each one lands. Block it, break it, delay it so it hits harder later, or kill them first. With the right cards, you can slip a quick one. Some of your own attacks are slow too.
 - **Your hand:** cards you don't play stay in your hand, and you draw a couple more each turn. If you're holding too many, you choose what to discard.
 - **Chains:** a few cards earn you another if you play them in order, in one turn.
 - **Combat deck:** your equipped gear always gives you 12 cards. Not in the prototype any more, and neither are the next two.

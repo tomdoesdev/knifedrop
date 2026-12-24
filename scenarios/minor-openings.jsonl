@@ -1,0 +1,6 @@
+{"note":"Openings: break an attack, or have one miss you, and you draw a card. If it misses you, that's as your next turn starts."}
+{"setup":{"seed":1,"talents":["openings"],"auras":{"well_armed":1},"hand":["haymaker","flurry_of_blows","slip"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":2},{"id":"archer","at":"r2","step":1}]}}
+{"play":"flurry_of_blows","at":"r2"}
+{"play":"slip","at":"r2"}
+{"end":true,"expect":{"hand":["haymaker","brace","brace","brace"]}}
+{"play":"haymaker","at":"r1","expect":{"hand":["brace","brace","brace","brace"],"enemies":[{"at":"r1","plan":"reeling"},{"at":"r2"}]}}

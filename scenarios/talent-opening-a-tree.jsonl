@@ -1,8 +1,10 @@
-{"note":"A keepsake opens another tree, and is used up. The tree gives you nothing until you take a talent from it, and a keepsake can't pay for that."}
-{"run":{"seed":1,"trees":["brawler"],"memories":2,"keepsakes":1,"delve":{"id":"crown","row":["rats"]}}}
-{"remember":"flurry","fails":"enough memories"}
+{"note":"A keepsake opens another tree, and is used up. You choose who you were there for free, but it only adds to who you already are, so you get its cards and not its rule."}
+{"run":{"seed":1,"talents":["bare_hands","boxer"],"memories":2,"keepsakes":1,"delve":{"id":"crown","row":["rats"]}}}
+{"remember":"worked_up","fails":"enough memories"}
 {"open_tree":"brawler","fails":"already open"}
 {"open_tree":"shaman","expect":{"said":["Shaman"],"run":{"memories":2,"keepsakes":0}}}
 {"reload":true,"expect":{"run":{"memories":2,"keepsakes":0}}}
-{"remember":"totem","fails":"enough memories"}
+{"remember":"chain","fails":"choose who you were"}
 {"open_tree":"shaman","fails":"already open"}
+{"remember":"totem","expect":{"run":{"memories":2}}}
+{"remember":"chain","fails":"enough memories"}

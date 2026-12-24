@@ -1,3 +1,3 @@
 {"note":"Some quick blows let you draw, so you can keep going."}
-{"setup":{"seed":1,"draw":["one","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["one_two"],"enemies":[{"id":"ogre","at":"r1"}]}}
-{"play":"one_two","expect":{"exertion":1,"hand":["one"],"enemies":[{"at":"r1","health":43}]}}
+{"setup":{"seed":1,"draw":["punch","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["jab"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"jab","expect":{"exertion":2,"hand":["punch"],"enemies":[{"at":"r1","health":42}]}}

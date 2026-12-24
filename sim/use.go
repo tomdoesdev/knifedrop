@@ -9,10 +9,13 @@ import (
 // happen.
 type use struct {
 	damage  int
+	hits    int  // how many times, if it's more than once
 	sweeps  bool // the damage is to the ranks either side, too
 	push    bool
 	drag    bool
 	delay   bool
+	slip    bool // someone's attack
+	aside   bool // push back everyone else who can reach you
 	block   int
 	heal    int
 	recover int
@@ -40,6 +43,9 @@ func (u use) describe(c CardKind) string {
 		where = " to any enemy"
 	}
 	say(u.damage > 0, "%d damage%s", u.damage, where)
+	say(u.hits > 0, "%d times", u.hits)
+	say(u.slip, "someone you've hit this turn misses you with a quick attack, and you hook them")
+	say(u.aside, "push back anyone else in the front")
 	say(c.Reach, "ignores enemies in the way")
 	say(u.push, "push back %d ranks", pushRanks)
 	say(u.drag, "drag it to the front")
@@ -83,7 +89,13 @@ func (u use) strike(f *Fight, target Rank) {
 	if u.sweeps {
 		f.sweep(target, u.damage)
 	} else if u.damage > 0 {
-		f.hit(target, u.damage)
+		f.rain(target, u.damage, max(1, u.hits))
+	}
+	if u.slip {
+		f.dodge(target)
+	}
+	if u.aside {
+		f.sidestep(target)
 	}
 	if u.delay {
 		f.delay(target) // after the damage, which might have broken it
@@ -119,4 +131,17 @@ func (u use) aimedAt(f *Fight, target Rank) []Subject {
 		}
 	}
 	return who
+}
+
+// rain is one blow, or several in the same place. Only the first gets any bonus that an
+// attack uses up.
+func (f *Fight) rain(target Rank, n, times int) {
+	bonus, later := f.bonus, min(f.bonus, f.lastingBonus())
+	for i := range times {
+		if i > 0 {
+			f.bonus = later
+		}
+		f.hit(target, n)
+	}
+	f.bonus = bonus
 }

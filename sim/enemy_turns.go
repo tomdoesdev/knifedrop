@@ -69,6 +69,9 @@ func (f *Fight) enemyActs(e *Enemy) {
 // land is an enemy doing what it's been busy with, and starting its next move.
 func (f *Fight) land(e *Enemy) {
 	now := *e // because its next move starts from nothing
+	if f.Has(You, grudge) {
+		e.worn = e.taken
+	}
 	e.useStep()
 	f.as(source{enemy: now.num}, func() { f.makeMove(now, now.move()) })
 	f.windsUp(now.num)
@@ -115,6 +118,10 @@ func (f *Fight) prepare(who Subject, m Move) {
 // attack hits you, and returns how much got through. Whatever comes with it only
 // happens if some did.
 func (f *Fight) attack(e Enemy, m Move) int {
+	if f.Has(e.num, misses) {
+		f.miss(e.num)
+		return 0
+	}
 	through := f.hurtPlayer(e, f.damageFrom(e, m))
 	if through == 0 {
 		return 0

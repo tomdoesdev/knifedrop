@@ -12,7 +12,7 @@ func (f *Fight) Copy(seed uint64) *Fight {
 	c.rng = rand.New(rand.NewPCG(seed, 0))
 	c.events = nil
 	c.Enemies, c.grants, c.Placed = slices.Clone(f.Enemies), slices.Clone(f.grants), slices.Clone(f.Placed)
-	c.played, c.fallen = slices.Clone(f.played), slices.Clone(f.fallen)
+	c.played, c.fallen, c.struck = slices.Clone(f.played), slices.Clone(f.fallen), slices.Clone(f.struck)
 	for _, pile := range []*[]Card{&c.Belt, &c.Hand, &c.Draw, &c.Discard, &c.Graveyard} {
 		*pile = slices.Clone(*pile)
 	}
@@ -40,7 +40,7 @@ func (f *Fight) Forecast(card Card, target Rank) map[Rank]int {
 // WouldBreak says if a card or item would break what the enemy there is doing.
 func (f *Fight) WouldBreak(card Card, target Rank) bool {
 	i := f.enemyAt(target)
-	if i < 0 || f.Enemies[i].ToBreak() == 0 {
+	if i < 0 || f.ToBreak(f.Enemies[i]) == 0 {
 		return false
 	}
 	g := f.Copy(0)

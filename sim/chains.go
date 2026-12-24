@@ -59,6 +59,19 @@ func (f *Fight) follow(card Card) {
 			earned := f.newCard(c.Earns)
 			f.Hand = append(f.Hand, earned)
 			f.emit(cardEvent(CardEarned, earned))
+			f.draw(f.strength(You, combination))
+		}
+	}
+	if card.fleeting() && f.Has(You, keepGoing) {
+		f.startAgain(card.ID)
+	}
+}
+
+// startAgain makes a card you earned count as the first one of the chain it came from.
+func (f *Fight) startAgain(earned CardID) {
+	for _, c := range loaded.chains {
+		if c.Earns == earned {
+			f.played = append(f.played, c.Cards[0])
 		}
 	}
 }

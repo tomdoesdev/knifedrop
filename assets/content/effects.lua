@@ -61,6 +61,33 @@ effect { id = "tireless",    name = "Tireless",    text = "you don't lose a turn
 effect { id = "avalanche",   name = "Avalanche",   text = "each attack costs {n} less for every one you've already played this turn", marker = true }
 effect { id = "titan",       name = "Titan",       text = "whoever you attack is thrown back, and everyone behind them takes {n} damage", marker = true }
 
+-- These are the Boxer's: hitting one enemy a lot, and what comes of their attacks failing.
+
+effect { id = "relentless",  name = "Relentless",  text = "each of your blows counts for {n} more towards breaking an attack", marker = true }
+effect { id = "combination", name = "Combination", text = "finishing a chain also draws you a card", marker = true }
+effect { id = "toe_to_toe",  name = "Toe to toe",  text = "you can break quick attacks too, by doing as much damage as they'd do to you", marker = true }
+effect { id = "never_still", name = "Never still", text = "you can slip slow attacks too, but that only delays them", marker = true }
+effect { id = "keep_going",  name = "Keep going",  text = "what you earn from a chain counts as its first card, so it starts the next one", marker = true }
+effect { id = "knockout",    name = "Knockout",    text = "breaking an attack hurts them as much as it would have hurt you", marker = true }
+effect { id = "untouchable", name = "Untouchable", text = "if no attack hurts you for a whole turn, your next one happens twice", marker = true }
+effect { id = "whos_next",   name = "Who's next?", text = "beating someone lowers your exertion by {n}", marker = true }
+
+-- Minor ones, for any Brawler. Each is small by itself, but changes what another is worth.
+
+effect { id = "warmed_up",      name = "Warmed up",      text = "you start each fight with {n} exertion, and an extra card in your hand", marker = true }
+effect { id = "grudge",         name = "Grudge",         text = "if an attack lands before you break it, the damage you'd done still counts towards breaking the next one", marker = true }
+effect { id = "stubborn",       name = "Stubborn",       text = "the first attack to hurt you each turn draws you a card", marker = true }
+effect { id = "shake_off",      name = "Shake it off",   text = "clearing a card that gets in your way draws you a card", marker = true }
+effect { id = "openings",       name = "Openings",       text = "the first time each turn that you break an attack or one misses you, draw a card", marker = true }
+effect { id = "follow_through", name = "Follow through", text = "when a blow kills someone, what's left of it hits whoever's next behind them", marker = true }
+effect { id = "pile_up",        name = "Pile-up",        text = "pushing one enemy into another does {n} damage to both", marker = true }
+effect { id = "cover_up",       name = "Cover up",       text = "overexerting gives you {n} block", marker = true }
+
+-- The rules' own auras have these.
+
+effect { id = "misses", name = "Misses", text = "misses you this turn, and you hook it for {n} damage", marker = true }
+effect { id = "twice",  name = "Twice",  text = "your attack happens twice", marker = true }
+
 -- The same, but for monsters.
 
 effect { id = "rising",   name = "Rising",   text = "gets back up once with half its health, unless you beat them all in the same turn", marker = true }

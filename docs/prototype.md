@@ -8,7 +8,7 @@
 |---|---|
 | **The row** | Built. [The prototype](combat-prototype.md#the-row) has three dungeons, with [a map](combat-prototype.md#the-map) for each level, following [The dungeon](dungeon.md) and [Threat and the Keepers](threat.md) |
 | **Combat** | Built, following [Combat](combat.md). Enemies have [clocks](combat-prototype.md#clocks), and your own attacks don't yet |
-| **Talents** | [Built](combat-prototype.md#remembering), with the [first two trees](talents.md#the-first-two-trees-example). Not played enough yet to know if mixing them is fun |
+| **Talents** | [Built](combat-prototype.md#remembering), with [keystones, majors, and minors](talents.md#keystones-majors-and-minors-direction). The Boxer is finished. The other keystones only have their cards |
 | **Gear** | Not started. It comes [after talents](core.md#what-to-test-first) |
 | **The town** | Not started |
 
@@ -44,14 +44,17 @@
 - Do you hold cards back to finish one, or does it only happen by luck?
 - Does finishing one feel like a big moment? Is it still worth it when you have to block?
 - Does a Fumble make you think about when to clear it, and which attack to give up?
-- Is Flurry too strong with Avalanche, which makes its cards cheaper still?
+- Does starting a turn with a chain already going make you want to slip more?
 
 **Talents**
 
 - Does each one change what you do on a turn, or only make the numbers bigger?
 - Does mixing the two trees make something neither could do alone?
 - Is it ever better to open the other tree than to go further in your own?
-- Do you reach the last step early enough to enjoy it?
+- Do you reach your last major early enough to enjoy it?
+- Do your majors build on each other, or are you still only picking the strongest?
+- Does a minor ever change which major you want?
+- Is defending without block more fun? Is there always something you can do?
 - Do you ever let a monster grow, because it's more likely to bring back a memory?
 - Is finding a keepsake exciting? Do you find one early enough?
 

@@ -198,6 +198,7 @@ dialog::backdrop { background: #071314b0; }
 #trees { width: 1100px; max-width: 96vw; } .trees { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 28px; }
 .trees section > h2 { color: var(--gold); } .trees .shut .step { opacity: .7; }
 .step { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; } .step h2 { grid-column: 1 / -1; margin: 0; }
+.step.one { grid-template-columns: 1fr; } .who { display: flex; gap: 6px; } #trees .room { color: var(--bright); }
 .talent { display: flex; flex-direction: column; gap: 3px; text-align: left; font-size: 12px; line-height: 1.3; overflow-wrap: break-word; } .talent small { margin-top: auto; }
 .talent strong { color: var(--bright); font-weight: normal; font-size: 13px; } .talent .teaches { color: var(--dim); font-size: 11px; }
 .talent:disabled { opacity: 1; } .talent.taken { border-color: var(--gold); background: #2a2a14; } .talent.taken small { color: var(--gold); }

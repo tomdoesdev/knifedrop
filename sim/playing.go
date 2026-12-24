@@ -75,6 +75,9 @@ func (f *Fight) pushTooFar() {
 	strain := f.newCard(Strain)
 	f.Draw = append(f.Draw, strain)
 	f.emit(cardEvent(Overexerted, strain))
+	if n := f.strength(You, coverUp); n > 0 {
+		f.gainBlock(n)
+	}
 }
 
 // catchBreath is what overexerting does to your next turn. You lose it, unless you've
@@ -101,20 +104,23 @@ func (f *Fight) putAway(card Card) {
 
 // carryOut does what a card or item says.
 func (f *Fight) carryOut(card Card, target Rank) {
-	f.using, f.bonus = card, f.AttackBonus(card)
+	f.using, f.bonus, f.swinging = card, f.AttackBonus(card), f.Kind(card).attack()
 	f.as(source{name: string(card.ID)}, func() {
-		if f.WouldOverexert(card, target) {
-			f.playTwice(card, target)
-		} else {
+		switch {
+		case f.WouldOverexert(card, target):
+			f.playTwice(card, target, "You give it everything", f.performAgain)
+		case f.swinging && f.Has(You, twice):
+			f.playTwice(card, target, "Nobody's touched you", f.perform)
+		default:
 			f.perform(card, target)
 		}
 	})
-	f.using, f.bonus = Card{}, 0
+	f.using, f.bonus, f.swinging = Card{}, 0, false
 }
 
-// playTwice is the reward for giving a card everything you have left. The second
+// playTwice is mostly the reward for giving a card everything you have left. The second
 // time follows whoever it was aimed at, in case the first one moved them.
-func (f *Fight) playTwice(card Card, target Rank) {
+func (f *Fight) playTwice(card Card, target Rank, why string, again func(Card, Rank)) {
 	i, enemies := f.enemyAt(target), len(f.Enemies)
 	f.perform(card, target)
 	if len(f.Enemies) == 0 {
@@ -124,9 +130,11 @@ func (f *Fight) playTwice(card Card, target Rank) {
 		target = f.Enemies[i].At
 	}
 	said := len(f.events)
-	f.performAgain(card, target)
+	again(card, target)
 	if len(f.events) > said { // otherwise there was nobody left to hit
-		f.events = slices.Insert(f.events, said, cardEvent(PlayedAgain, card))
+		e := cardEvent(PlayedAgain, card)
+		e.Text = why
+		f.events = slices.Insert(f.events, said, e)
 	}
 }
 
@@ -213,7 +221,7 @@ func (f *Fight) clear(c Command) {
 		}
 	}
 	f.Hand = kept
-	f.emit(cardEvent(CardCleared, card))
+	f.cleared(card)
 	if card.Kind().breaksChains {
 		f.breakChains()
 	}
@@ -252,7 +260,16 @@ func (f *Fight) Cost(card Card, target Rank) int {
 	if kind.attack() {
 		cost -= f.attacks * f.strength(You, avalanche)
 	}
-	return max(0, cost)
+	return max(kind.leastCost(), cost)
+}
+
+// leastCost is what a card costs, however easy it gets. An attack that draws is never free,
+// or it could keep finding you more of them.
+func (c CardKind) leastCost() int {
+	if c.draws && c.attack() {
+		return 1
+	}
+	return 0
 }
 
 // AttackBonus is the extra damage a card would do now, on top of its own.
@@ -260,9 +277,25 @@ func (f *Fight) AttackBonus(card Card) int {
 	if !f.Kind(card).attack() {
 		return 0
 	}
-	n := f.tiredBonus() + f.extra(You, DamageDealt)
+	return f.lastingBonus() + f.fleetingBonus()
+}
+
+// lastingBonus is what every blow of yours gets, however many there are.
+func (f *Fight) lastingBonus() int {
+	n := f.tiredBonus() + f.extra(You, DamageDealt) - f.fleetingBonus()
 	if bonus := f.Adventurer.Kind().attackBonus; bonus != nil {
 		n += bonus(f)
+	}
+	return n
+}
+
+// fleetingBonus is from what one attack uses up, so only its first blow gets it.
+func (f *Fight) fleetingBonus() int {
+	n := 0
+	for _, a := range f.Auras(You) {
+		if a.spentBy == spentByAttack {
+			n += a.Adds(DamageDealt)
+		}
 	}
 	return n
 }

@@ -1,0 +1,5 @@
+{"note":"Untouchable: get through a turn without being hurt, and your next attack happens twice."}
+{"setup":{"seed":1,"talents":["untouchable"],"hand":["punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"end":true,"expect":{"auras":{"untouchable":1,"untouched":1}}}
+{"play":"punch","expect":{"said":["Nobody's touched you"],"auras":{"untouchable":1},"exertion":2,"enemies":[{"at":"r1","health":34}]}}
+{"play":"punch","expect":{"enemies":[{"at":"r1","health":28}]}}

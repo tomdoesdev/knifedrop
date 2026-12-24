@@ -9,12 +9,19 @@ import (
 
 // Tree is one way of fighting. You can always see all of them.
 type Tree struct {
-	ID    sim.TreeID `json:"id"`
-	Name  string     `json:"name"`
-	Text  string     `json:"text"`
-	Open  bool       `json:"open"`
-	Why   string     `json:"why"` // you can't open it now, or nothing if you can
-	Steps [][]Talent `json:"steps"`
+	ID        sim.TreeID `json:"id"`
+	Name      string     `json:"name"`
+	Text      string     `json:"text"`
+	Open      bool       `json:"open"`
+	Why       string     `json:"why"` // you can't open it now, or nothing if you can
+	Keystones []Keystone `json:"keystones"`
+	Minors    []Talent   `json:"minors"`
+}
+
+// Keystone is someone you could have been, and every major that leads to.
+type Keystone struct {
+	Talent
+	Steps [][]Talent `json:"steps"` // by which of your majors it would be
 }
 
 // Talent is something you could remember, or have.
@@ -25,33 +32,66 @@ type Talent struct {
 	Price int          `json:"price"` // in memories
 	Taken bool         `json:"taken"`
 	Why   string       `json:"why"`   // you can't take it now, or nothing if you can
+	Leads []string     `json:"leads"` // to these majors, if it's one itself
 	Cards []DeckCard   `json:"cards"` // what it puts in your deck
+}
+
+// Tier is a kind of talent, and how much room you have for them.
+type Tier struct {
+	Tier  sim.Tier `json:"tier"`
+	Taken int      `json:"taken"`
+	Room  int      `json:"room"`
+	Price int      `json:"price"`
+}
+
+func tiersOf(r *sim.Run) []Tier {
+	return list(sim.Tiers, func(t sim.Tier) Tier {
+		return Tier{Tier: t, Taken: r.Taken(t), Room: t.Room(), Price: t.Price()}
+	})
 }
 
 func treesOf(r *sim.Run) []Tree {
 	return list(sim.Trees(), func(t sim.Tree) Tree {
 		return Tree{
 			ID: t.ID, Name: t.Name, Text: t.Text, Open: slices.Contains(r.Trees, t.ID),
-			Why: why(r, sim.Command{Kind: sim.OpenTree, Tree: t.ID}),
-			Steps: list(t.Steps, func(step []sim.TalentID) []Talent {
-				return list(step, func(id sim.TalentID) Talent { return talentOf(r, id) })
-			}),
+			Why:       why(r, sim.Command{Kind: sim.OpenTree, Tree: t.ID}),
+			Keystones: list(t.Keystones, func(id sim.TalentID) Keystone { return keystoneOf(r, id) }),
+			Minors:    list(t.Minors, func(id sim.TalentID) Talent { return talentOf(r, id) }),
 		}
 	})
+}
+
+func keystoneOf(r *sim.Run, id sim.TalentID) Keystone {
+	return Keystone{Talent: talentOf(r, id), Steps: list(id.Kind().Steps(), func(step []sim.TalentID) []Talent {
+		return list(step, func(major sim.TalentID) Talent {
+			t := talentOf(r, major)
+			t.Leads = list(id.Kind().Paths[major], func(next sim.TalentID) string { return next.Kind().Name })
+			return t
+		})
+	})}
 }
 
 func talentOf(r *sim.Run, id sim.TalentID) Talent {
 	t := id.Kind()
 	return Talent{
-		ID: id, Name: t.Name, Text: t.Text, Price: sim.TalentPrice, Taken: slices.Contains(r.Talents, id),
-		Why: why(r, sim.Command{Kind: sim.Remember, Talent: id}), Cards: teaches(t),
+		ID: id, Name: t.Name, Text: t.Text, Price: t.Tier.Price(), Taken: slices.Contains(r.Talents, id),
+		Why: why(r, sim.Command{Kind: sim.Remember, Talent: id}), Leads: []string{}, Cards: teaches(r, t),
 	}
 }
 
+// all is everything in a tree. A major can be in it more than once.
+func (t Tree) all() []Talent {
+	all := slices.Clone(t.Minors)
+	for _, k := range t.Keystones {
+		all = append(append(all, k.Talent), slices.Concat(k.Steps...)...)
+	}
+	return all
+}
+
 // teaches is each card a talent gives you, and how many.
-func teaches(t sim.Talent) []DeckCard {
+func teaches(r *sim.Run, t sim.Talent) []DeckCard {
 	var each []sim.DeckEntry
-	for _, id := range t.Cards {
+	for _, id := range r.Teaches(t.ID) {
 		if i := slices.IndexFunc(each, func(e sim.DeckEntry) bool { return e.Card == id }); i >= 0 {
 			each[i].Count++
 			continue
@@ -72,7 +112,7 @@ func why(r *sim.Run, c sim.Command) string {
 // canGrow is whether there's anything you could remember, or a tree you could open.
 func canGrow(trees []Tree) bool {
 	return slices.ContainsFunc(trees, func(t Tree) bool {
-		return t.Why == "" || slices.ContainsFunc(slices.Concat(t.Steps...), func(each Talent) bool { return each.Why == "" })
+		return t.Why == "" || slices.ContainsFunc(t.all(), func(each Talent) bool { return each.Why == "" })
 	})
 }
 

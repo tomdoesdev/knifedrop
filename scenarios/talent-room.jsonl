@@ -1,0 +1,11 @@
+{"note":"There's room for three majors and three minors, whichever you choose first."}
+{"run":{"seed":1,"talents":["bare_hands","boxer"],"memories":20,"delve":{"id":"crown","row":["rats"]}}}
+{"remember":"openings"}
+{"remember":"combination"}
+{"remember":"cover_up"}
+{"remember":"stubborn"}
+{"remember":"grudge","fails":"don't have room"}
+{"remember":"toe_to_toe","fails":"nothing you've remembered leads to that"}
+{"remember":"keep_going"}
+{"remember":"untouchable","expect":{"run":{"memories":8}}}
+{"remember":"never_still","fails":"don't have room"}

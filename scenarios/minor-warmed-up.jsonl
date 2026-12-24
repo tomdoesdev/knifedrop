@@ -1,0 +1,3 @@
+{"note":"Warmed up: you start a fight already tired, but with another card."}
+{"setup":{"seed":1,"talents":["warmed_up"],"deck":["punch","punch","punch","punch","punch","punch","punch","punch","punch","punch"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"expect":{"exertion":4,"hand":["punch","punch","punch","punch","punch","punch"]}}

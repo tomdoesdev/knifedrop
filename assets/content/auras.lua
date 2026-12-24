@@ -66,6 +66,10 @@ aura {
 aura { id = "poised",  name = "Poised",  max_stacks = 20, spent_by = "attack", effects = { fierce = 1 } }
 aura { id = "charged", name = "Charged", max_stacks = 30, effects = { charge = 1 } }
 
+-- And these are for someone whose attack you've slipped, and for you when nobody's hurt you.
+aura { id = "off_target", name = "Off target", lasts = 1, effects = { misses = 4 } }
+aura { id = "untouched",  name = "Untouched",  spent_by = "attack", effects = { twice = true } }
+
 -- What a totem you left standing does in the row.
 aura { id = "watched", name = "Watched by a totem", effects = { exposed = 2 } }
 

@@ -1,0 +1,4 @@
+{"note":"Grudge: what you did to an attack that landed anyway counts towards breaking the next one."}
+{"setup":{"seed":1,"talents":["grudge"],"hand":["haymaker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":1}]}}
+{"play":"haymaker"}
+{"end":true,"expect":{"health":26,"enemies":[{"at":"r1","breaks":17,"in":3}]}}

@@ -18,11 +18,15 @@ func (f *Fight) damage(target Rank, n int) {
 	n += f.bonus + f.extra(e.num, DamageTaken)
 	e.Health -= n
 	f.tell(e.num, Event{Kind: EnemyHurt, Target: target, Amount: n})
-	if e.Health <= 0 {
+	if left := -e.Health; left >= 0 {
 		f.kill(i)
+		f.carryThrough(target, left)
 		return
 	}
 	who := e.num
+	if f.swinging {
+		f.struck = append(f.struck, who)
+	}
 	f.strain(e, n)
 	f.wasHit(who)
 }
@@ -47,10 +51,12 @@ func (f *Fight) push(from Rank) {
 	if i < 0 || !room {
 		return
 	}
+	pushed, into := f.Enemies[i].num, f.whoIsAt(to)
 	f.swapInto(i, to)
-	f.tell(f.Enemies[i].num, Event{Kind: EnemyPushed, Target: to})
+	f.tell(pushed, Event{Kind: EnemyPushed, Target: to})
 	f.springs(to)
 	f.springs(from)
+	f.collide(pushed, into)
 }
 
 // drag moves an enemy to the front, swapping it with anyone there.
@@ -85,6 +91,7 @@ func (f *Fight) kill(i int) {
 	f.Enemies = slices.Delete(f.Enemies, i, i+1)
 	f.endAuras(died, false, func(g grant) bool { return g.on == e.num })
 	f.endAuras(giverDied, true, func(g grant) bool { return g.from.enemy == e.num && g.aura.Kind().held })
+	f.breathe(f.strength(You, whosNext))
 }
 
 // hurtPlayer takes block off first, and returns how much got through.
@@ -95,7 +102,7 @@ func (f *Fight) hurtPlayer(by Enemy, n int) int {
 	f.tell(by.num, Event{Kind: PlayerAttacked, Amount: n - blocked, Blocked: blocked})
 	f.wasHit(You)
 	if n > blocked {
-		f.breathe(f.strength(You, fuelled))
+		f.wounded()
 	}
 	return n - blocked
 }
