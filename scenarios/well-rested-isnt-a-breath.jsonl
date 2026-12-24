@@ -1,3 +1,3 @@
-{"note": "Holding a Well Rested doesn't get any breath back, or help to clear a Strain. Only your own cards do."}
+{"note":"Holding a Well Rested doesn't get any breath back. Only your own cards do."}
 {"setup": {"seed": 1, "adventurer": "marta", "exertion": 5, "hand": ["well_rested", "well_rested", "strain", "brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
 {"end": true, "expect": {"exertion": 3, "strains": 1, "graveyard": []}}

@@ -24,7 +24,7 @@ func (e Event) String() string {
 	case ChainBroken:
 		return "That breaks your chain."
 	case Overexerted:
-		return "You overexert yourself! A Strain goes on top of your draw pile."
+		return "You overexert yourself! A Strain goes in your discard pile."
 	case BlockGained:
 		return fmt.Sprintf("You gain %d block.", e.Amount)
 	case EnemyHurt:
@@ -75,7 +75,7 @@ func (e Event) String() string {
 	case StrainRested:
 		return fmt.Sprintf("Some of the Strain eases. You have %d left.", e.Amount)
 	case BecameExhausted:
-		return fmt.Sprintf("You're exhausted. Your Strain is gone, but for the rest of the run, you can't have more than %d health.", e.Amount)
+		return fmt.Sprintf("You're exhausted. Five of your Strain are gone, but for the rest of the run, you can't have more than %d health.", e.Amount)
 	case MemoriesGained:
 		return fmt.Sprintf("Something comes back to you. Memories: +%d.", e.Amount)
 	case KeepsakeFound:
@@ -369,8 +369,8 @@ func (a Aura) slipped() string {
 // clearCost explains what it takes to clear a negative card.
 func (c CardKind) clearCost() error {
 	switch {
-	case c.clearHeld > 0:
-		return fmt.Errorf("clearing a %s means ending your turn with %d or more of your cards unplayed", c.Name, c.clearHeld)
+	case c.stuck:
+		return fmt.Errorf("you can't clear a %s in a fight, only by resting", c.Name)
 	case c.clearAttacks == 1:
 		return fmt.Errorf("clearing a %s means discarding an attack", c.Name)
 	case c.clearAttacks > 1:

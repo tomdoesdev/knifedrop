@@ -111,7 +111,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 **Your turn**
 
 - **Normal turn:** play cards and clear negative cards as often as you like, plus one quick action.
-- **Winded turn:** one quick action, then end your turn. So your belt still works. You keep your hand, but it counts for nothing: it clears no Strain, and does nothing for Patience.
+- **Winded turn:** one quick action, then end your turn. So your belt still works. You keep your hand, but it does nothing for Patience.
 - **You can go over 5 during your turn,** such as by finding cards with Well Rested. You only have to discard as a turn starts.
 
 **End of your turn:** you keep your hand.
@@ -134,7 +134,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 ### Exertion
 
 - The bar has 10 pips, and starts each fight empty. After each card, check whether every pip that isn't locked is full. A card that costs nothing never overexerts you.
-- If they are: the card **happens twice**, a Strain goes on top of your draw pile, 3 pips lock, and the turn ends.
+- If they are: the card **happens twice**, a Strain goes in your discard pile, 3 pips lock, and the turn ends.
 - **The pips that lock are 3 of the full ones.** So from an unlocked bar, you're left with 7 full and 3 locked. It doesn't matter how far over you went.
 - **A locked pip can't be used for anything,** so you overexert sooner, and have less to [dodge](#fleet-footwork) with. It isn't a full pip either, so it doesn't count for Worked up or Marta's passive. Lowering your exertion doesn't unlock it.
 - **They come back as each turn starts:** 1 the first time, then 2, then 3, and so on. Overexerting again goes back to 1.
@@ -142,9 +142,9 @@ The client sends a **command**. The simulation checks it, applies it, and return
 - **If that card kills an enemy, nothing locks.** Those 3 pips are empty instead. You still get the Strain, the turn still ends, and anyone left still acts.
 - The second time follows the enemy it was aimed at, even if the first one moved them. If they're dead, a sweep can still hit the ranks beside them. It's still one card, so it costs exertion once and is only loud once.
 - **This still counts if the card wins the fight.** You keep the Strain.
-- **Ending your turn clears one Strain** from your hand, if at least 2 of your own cards are still unplayed. Not on the turn you overexert, not on a winded turn, and not while you hold a Worn Out.
+- **Nothing clears a Strain in a fight.** It stays in your hand, and counts towards the 5 you can hold. Bad habits can throw it, but it only goes to your discard pile.
 - **After a win, each Strain in your hand, draw pile, or discard pile stays in your deck** for the next fight.
-- **Win with 5 Strain or more, and you lose all of it and gain a stack of Exhausted.** Each stack takes 20% (10) off your maximum health, and puts a Worn Out in your deck in every fight. It lasts for the whole run. If your health is above the new maximum, it drops to match.
+- **Win with 5 Strain or more, and 5 of them turn into a stack of Exhausted.** Any others stay, and 10 make two stacks. In the row, it happens as soon as you have 5. Each stack takes 20% (10) off your maximum health, and puts a Worn Out in your deck in every fight. It lasts for the whole run. If your health is above the new maximum, it drops to match.
 - **The fifth Exhaustion kills you,** even if you won the fight.
 
 ### Ranks
@@ -172,10 +172,10 @@ The client sends a **command**. The simulation checks it, applies it, and return
 
 ### Well Rested
 
-- A ration gives you 2. They cost no exertion, and you choose one thing: find 2 cards in your draw pile, clear a Strain from your hand, draw pile, or discard pile, or heal 8.
+- A ration gives you 2. They cost no exertion, and you choose one thing: find 2 cards in your draw pile, or heal 8.
 - If your draw pile has only one card, you find that one. If it's empty, you can't choose to find.
 - **Playing one uses it up for good.** If you don't, it stays in your hand like any other card, and in your deck between fights.
-- It doesn't count as one of your own cards, for getting your breath back or for clearing a Strain.
+- It doesn't count as one of your own cards, for getting your breath back.
 
 ## Starting content
 
@@ -286,7 +286,7 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 Some cards are handed to you in the middle of a fight, on top of the ones you brought. They're marked as **bonus cards**. For now, that's the Slip you get for losing [Fleet Footwork](#fleet-footwork), and what you earn from [a chain](#chains).
 
 - **They don't count towards the 5 you can hold,** so being given one never makes you discard something.
-- **They don't count as cards you left unplayed.** So holding one gets you no breath, and doesn't help to clear a Strain.
+- **They don't count as cards you left unplayed.** So holding one gets you no breath.
 - **You can't discard them,** whether that's because your hand is too full or to clear something.
 - **They're gone when the fight ends,** if not before.
 
@@ -448,7 +448,7 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and
 | Monsters still in your hand when the Keeper comes | One from each of up to four cards fights beside him, without any abilities |
 
 - **It works the other way too.** Making noise in a fight adds threat, so it brings the Keeper closer. That's 1 for each loud card, and 1 for each enemy that screams. A long fight adds nothing by itself.
-- **A Flooded Room gives you real Strain,** which stays in your deck.
+- **A Flooded Room gives you a real Strain,** which stays in your deck. It's one whatever the room's level, and a higher level only means better treasure.
 - **A Camping Kit clears Strain and heals you,** and heals 6 more for each fire beside it. A fire that's been put out doesn't count. **[Example]**
 - **Treasure gives you gold, and items.** The items go into your hand at the end of the round, after the threat for what you're holding is counted. Gold does nothing yet.
 - **What you'd meet is always shown before you walk.** It can't say what a fight will cost you, because that's up to you.
@@ -592,17 +592,18 @@ Test the rules that are easy to get subtly wrong. Don't test every card. Write t
 
 1. Did exertion make you stop and think, or did you just play everything? Did you ever hold back to catch your breath?
 2. Did you ever overexert on purpose? Was it worth it? Did you see a lost turn coming, and stop in time?
-3. Did you use your belt in fights, or save it for the row? Did you ever regret which one you spent it on?
-4. Did you use your quick action most turns? Which use won most often?
-5. Did you refill your belt with what you found, or stack it on cards straight away?
-6. Did each talent change how you played, or only make you stronger? Did you ever pick a minor because of a major you had, or the other way round?
-7. Could you tell which turn was going to hurt? What did you do with the quiet ones?
-8. Did you block, break, delay, slip, dodge, and outrun attacks, or did one always win? Did you ever regret a delay?
-9. Did the Brawler and the Shaman feel like different games? Did you ever open the other tree, and was it better than going further in your own?
-10. Did the Keeper scare you, or did he only end the run?
-11. How far into a run did your build start to work? Did you ever save up your memories? Did you find a keepsake in time for it to matter?
-12. Did your bare hands' cards get in the way later on? Would you have thrown some out?
-13. As the Striker, could you always tell what to do about each attack? Were groups hard in a way you could plan for, or only unfair? Did you hold back so you could dodge, and did you ever give up your footwork on purpose? How hard was it to get back?
+3. Did you go out of your way to rest? Could you reach a camp when you needed one? Did you ever let yourself get exhausted on purpose?
+4. Did you use your belt in fights, or save it for the row? Did you ever regret which one you spent it on?
+5. Did you use your quick action most turns? Which use won most often?
+6. Did you refill your belt with what you found, or stack it on cards straight away?
+7. Did each talent change how you played, or only make you stronger? Did you ever pick a minor because of a major you had, or the other way round?
+8. Could you tell which turn was going to hurt? What did you do with the quiet ones?
+9. Did you block, break, delay, slip, dodge, and outrun attacks, or did one always win? Did you ever regret a delay?
+10. Did the Brawler and the Shaman feel like different games? Did you ever open the other tree, and was it better than going further in your own?
+11. Did the Keeper scare you, or did he only end the run?
+12. How far into a run did your build start to work? Did you ever save up your memories? Did you find a keepsake in time for it to matter?
+13. Did your bare hands' cards get in the way later on? Would you have thrown some out?
+14. As the Striker, could you always tell what to do about each attack? Were groups hard in a way you could plan for, or only unfair? Did you hold back so you could dodge, and did you ever give up your footwork on purpose? How hard was it to get back?
 
 [First prototype](prototype.md#what-to-look-for) has more questions, about the row and how it joins to fights.
 

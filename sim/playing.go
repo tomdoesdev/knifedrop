@@ -70,10 +70,10 @@ func (f *Fight) play(c Command) {
 	f.enemiesAct(unplayed)
 }
 
-// pushTooFar puts a Strain on top of your draw pile, so you have to deal with it next.
+// pushTooFar puts a Strain in your deck. Locked pips are what it costs you now, so this is for later.
 func (f *Fight) pushTooFar() {
 	strain := f.newCard(Strain)
-	f.Draw = append(f.Draw, strain)
+	f.Discard = append(f.Discard, strain)
 	f.emit(cardEvent(Overexerted, strain))
 	f.happens(You, onOverexert, moment{})
 }
@@ -134,7 +134,7 @@ func (f *Fight) canClear(c Command) error {
 	if !card.Negative() {
 		return ErrNotClear
 	}
-	if card.clearHeld > 0 {
+	if card.stuck {
 		return card.clearCost()
 	}
 	return f.canPayToClear(card, c)
@@ -209,17 +209,7 @@ func (f *Fight) clear(c Command) {
 	f.cleared(card)
 }
 
-// Sheds is which card in your hand you'd clear by ending your turn now, or -1.
-// It's only ever one, however long you hold back.
-func (f *Fight) Sheds() int {
-	unplayed := f.breaths()
-	return slices.IndexFunc(f.Hand, func(card Card) bool {
-		held := card.Kind().clearHeld
-		return held > 0 && unplayed >= held
-	})
-}
-
-// Strains is how many you have, not counting any you've cleared.
+// Strains is how many are in your deck.
 func (f *Fight) Strains() int {
 	return countOf(Strain, f.Hand, f.Draw, f.Discard)
 }

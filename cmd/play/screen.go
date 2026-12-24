@@ -212,11 +212,7 @@ func (s screen) otherwise() {
 	if v.CanAbility {
 		s.row("ability", v.Adventurer.AbilityName+": "+v.Adventurer.Ability)
 	}
-	end := "End your turn"
-	if v.Sheds >= 0 && v.Sheds < len(v.Hand) {
-		end += ", which clears the " + v.Hand[v.Sheds].Name
-	}
-	s.row("end", end)
+	s.row("end", "End your turn")
 	switch {
 	case v.FreeBelt:
 		s.say("Using your belt is free until your turn ends")

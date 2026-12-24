@@ -1,4 +1,4 @@
-{"note":"Bad habits: cards that only get in your way can be thrown at someone. That isn't the same as clearing them, so they come back."}
+{"note":"Bad habits: cards that only get in your way can be thrown at someone, even a Strain. That isn't the same as clearing them, so they come back."}
 {"setup":{"seed":1,"talents":["bad_habits"],"hand":["fumble","strain"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
 {"play":"fumble","expect":{"exertion":1,"discard":["fumble"],"enemies":[{"at":"r1","health":39}]}}
 {"play":"strain","expect":{"exertion":2,"discard":["fumble","strain"],"enemies":[{"at":"r1","health":32}]}}

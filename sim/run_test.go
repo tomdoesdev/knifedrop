@@ -107,7 +107,7 @@ func TestFightsDontDependOnTheLastOne(t *testing.T) {
 	}
 }
 
-// The page warns you before it's too late to clear a Strain, so it has to be right.
+// The page warns you before you overexert once too often, so it has to be right.
 func TestExhaustionWarnings(t *testing.T) {
 	for _, tc := range []struct {
 		strains, more, exhaustion int
@@ -116,6 +116,8 @@ func TestExhaustionWarnings(t *testing.T) {
 		{4, 0, 0, false, false},
 		{4, 1, 0, true, false},
 		{5, 0, 3, true, false},
+		{9, 0, 3, true, false},
+		{9, 1, 3, true, true},
 		{4, 0, 4, false, false},
 		{4, 1, 4, true, true},
 	} {

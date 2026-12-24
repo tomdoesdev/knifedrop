@@ -1,3 +1,0 @@
-{"note": "However long you hold back, you only clear one Strain each turn."}
-{"setup": {"seed": 1, "adventurer": "marta", "hand": ["strain", "strain", "brace", "brace", "brace", "brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
-{"end": true, "expect": {"graveyard": ["strain"], "strains": 1}}

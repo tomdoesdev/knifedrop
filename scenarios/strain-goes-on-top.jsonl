@@ -1,3 +1,0 @@
-{"note":"Overexerting puts a Strain on top of your draw pile, so it's the next card you draw. Enemies don't hit any harder."}
-{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"exertion":9,"hand":["punch"],"enemies":[{"id":"rat","at":"r1","health":18}]}}
-{"play":"punch","expect":{"hand":["strain","brace"],"strains":1,"enemies":[{"at":"r1","damage":3}]}}

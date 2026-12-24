@@ -284,11 +284,6 @@ func (f *Fight) breaths() int {
 func (f *Fight) endTurn() {
 	unplayed := f.breaths()
 	f.away = true
-	if i := f.Sheds(); i >= 0 {
-		card := takeOut(&f.Hand, i)
-		f.Graveyard = append(f.Graveyard, card)
-		f.cleared(card)
-	}
 	f.Winded = false
 	f.enemiesAct(unplayed)
 }

@@ -106,13 +106,13 @@ Not every card in your deck helps you. Negative cards come from five places:
 | Your gear | As long as the item is equipped | The price of using that item |
 | Enemies, such as a hit that dazes you | This fight only | A threat you can see coming and try to avoid |
 | [Fighting on a trap](dungeon.md#fighting-on-a-trap-direction) | This fight only, and each one catches you once | The price of the ground you chose |
-| [Overexerting](combat.md#strain-direction), or a [Flooded Room](dungeon.md#obstacles-direction) | Until you clear it, in a fight or by resting | The price of one huge turn, or of what you walked through |
+| [Overexerting](combat.md#strain-direction), or a [Flooded Room](dungeon.md#obstacles-direction) | Until you [rest](dungeon.md#resting-direction) | The price of one huge turn, or of what you walked through |
 | [Exhaustion](combat.md#exhaustion-direction) | The rest of the run | The lasting price of pushing yourself too often |
 
 - **Strong gear can have them too,** not just junk. Heavy armour could protect you well but slow you down.
 - **Each one does one clear thing:** clogs up your hand, tires you, or puts you at risk.
-- **There's always a way to deal with it,** at a price.
-- Once you've dealt with one, it goes to the graveyard for the rest of the fight. Negative cards from gear and Exhaustion are back in your deck for the next fight, but a Strain you clear is gone for good.
+- **There's always a way to deal with it,** at a price. For a Strain, that has to wait until after the fight.
+- Once you've dealt with one, it goes to the graveyard for the rest of the fight. Negative cards from gear and Exhaustion are back in your deck for the next fight.
 
 ## Offhand items [Direction]
 

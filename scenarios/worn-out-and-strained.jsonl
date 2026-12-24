@@ -1,7 +1,0 @@
-{"note": "You can't catch your breath while you're holding a Worn Out, so you can't clear a Strain either. Clear the Worn Out first."}
-{"setup": {"seed": 1, "adventurer": "marta", "hand": ["strain", "worn_out", "brace", "brace", "brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
-{"end": true, "expect": {"graveyard": [], "strains": 1, "drop": 2}}
-{"drop": ["brace", "brace"]}
-{"clear": "worn_out", "discard": ["brace", "brace"]}
-{"end": true, "expect": {"strains": 1, "graveyard": ["worn_out"], "hand": ["strain", "brace", "brace", "brace"]}}
-{"end": true, "expect": {"strains": 0, "graveyard": ["worn_out", "strain"]}}

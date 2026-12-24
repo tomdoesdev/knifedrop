@@ -1,0 +1,5 @@
+{"note":"Overexerting puts a Strain in your discard pile. You already have locked pips to deal with, so you won't draw it until you shuffle. Enemies don't hit any harder."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace"],"exertion":9,"hand":["punch"],"enemies":[{"id":"rat","at":"r1","health":46}]}}
+{"play":"punch","expect":{"hand":["brace","brace"],"discard":["punch","strain"],"strains":1,"enemies":[{"at":"r1","damage":3}],"said":["A Strain goes in your discard pile"]}}
+{"end":true,"expect":{"hand":["brace","brace","brace","brace"],"discard":["punch","strain"]}}
+{"end":true,"expect":{"hand":["brace","brace","brace","brace","punch","strain"],"discard":[]}}

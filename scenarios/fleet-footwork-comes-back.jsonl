@@ -1,6 +1,6 @@
 {"note":"Overexerting costs you your footwork, and puts a new Slip in your hand. Slip someone with it, and you're fleet-footed again straight away, so you dodge everyone else this turn."}
 {"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"talents":["striker"],"exertion":9,"hand":["lunge"],"enemies":[{"id":"rat","at":"r1","health":18},{"id":"rat","at":"r2","health":18}]}}
-{"play":"lunge","at":"r1","expect":{"round":2,"health":44,"exertion":7,"locked":2,"auras":{"striker":1,"flat_footed":1},"loses":6,"hand":["slip","strain","brace"],"said":["You overexert yourself","flat-footed","bonus card: Slip"]}}
-{"end":true,"expect":{"round":3,"exertion":6,"locked":0}}
+{"play":"lunge","at":"r1","expect":{"round":2,"health":44,"exertion":7,"locked":2,"auras":{"striker":1,"flat_footed":1},"loses":6,"hand":["slip","brace","brace"],"said":["You overexert yourself","flat-footed","bonus card: Slip"]}}
+{"end":true,"expect":{"round":3,"exertion":5,"locked":0}}
 {"play":"slip","at":"r1","expect":{"auras":{"striker":1,"fleet_footed":1},"loses":0,"dodges":{"damage":3,"cost":1}}}
 {"end":true,"expect":{"round":4,"health":38,"auras":{"striker":1,"fleet_footed":1}}}

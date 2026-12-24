@@ -58,7 +58,7 @@ delve_card { id = "chasm", name = "Chasm", kind = "obstacle", grows = "round", o
 delve_card { id = "door", name = "Iron Door", kind = "obstacle", grows = "round", tags = { "lock" }, on_reach = { threat { 6, 9, 13 } }, becomes = "vault", offers = { "picks", "sword", "rope", "lure" } }
 delve_card {
   id = "flood", name = "Flooded Room", kind = "obstacle", grows = "round", tags = { "water" },
-  on_reach = { strain { 1, 2, 3 } }, beside = { monster = { apply("soaked") } }, offers = { "cache", "prayer", "map", "potion" },
+  on_reach = { strain(1) }, beside = { monster = { apply("soaked") } }, offers = { "cache", "prayer", "map", "potion" },
 }
 delve_card {
   id = "scorched", name = "Scorched Hall", kind = "obstacle", grows = "round", tags = { "fire" },

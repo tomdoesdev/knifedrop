@@ -121,10 +121,12 @@ func (p *Person) strains() int { return countOf(Strain, p.Added) }
 
 func (p *Person) mostHealth() int { return p.maxHealth(p.outsideAuras()) }
 
-// exhaust swaps all your Strain for something that never goes away. You start
-// again from none, so that being tired doesn't only ever make you more tired.
+// exhaust swaps five Strains for something that never goes away. That gives you your hand
+// back, so that being tired doesn't only ever make you more tired. Any others stay.
 func (p *Person) exhaust() {
-	p.Added = slices.DeleteFunc(p.Added, func(c Card) bool { return c.ID == Strain })
+	for range ExhaustedAt {
+		takeOut(&p.Added, indexOf(p.Added, Strain))
+	}
 	i := slices.IndexFunc(p.Lasting, func(l Lasting) bool { return l.Aura == Exhausted })
 	if i < 0 {
 		i = len(p.Lasting)

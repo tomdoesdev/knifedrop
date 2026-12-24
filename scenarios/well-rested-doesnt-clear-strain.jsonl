@@ -1,0 +1,4 @@
+{"note":"Being Well Rested helps you find cards or heal, but it can't clear a Strain. You have to do that while you rest."}
+{"setup":{"seed":1,"health":40,"hand":["well_rested","strain"],"draw":["brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"well_rested","choose":"clear","fails":"choose what to do"}
+{"play":"well_rested","choose":"heal","expect":{"health":48,"strains":1}}

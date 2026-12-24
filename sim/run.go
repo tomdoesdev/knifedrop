@@ -262,14 +262,14 @@ func (r *Run) catchUp() {
 	}
 }
 
-// tire sees what the Strain you didn't clear has done to you. It's still in your
-// deck for the next fight, unless there's too much.
+// tire sees what your Strain has done to you. It's still in your deck for the next
+// fight, unless there's too much.
 func (r *Run) tire() {
-	switch n := r.strains(); {
-	case n >= ExhaustedAt:
+	for r.strains() >= ExhaustedAt {
 		r.exhaust()
 		r.emit(Event{Kind: BecameExhausted, Amount: r.mostHealth()})
-	case n > 0:
+	}
+	if n := r.strains(); n > 0 {
 		r.emit(Event{Kind: StillStrained, Amount: n})
 	}
 }
@@ -295,8 +295,8 @@ func (r *Run) Exhaustion() int {
 // WouldExhaust says whether winning this fight with some more Strains would be
 // enough to exhaust you, and whether that would kill you.
 func (r *Run) WouldExhaust(more int) (exhausts, kills bool) {
-	exhausts = r.Fight.Strains()+more >= ExhaustedAt
-	return exhausts, exhausts && r.maxHealth(append(r.Auras(), AuraOn{Aura: Exhausted.Kind(), Stacks: 1})) <= 0
+	stacks := (r.Fight.Strains() + more) / ExhaustedAt
+	return stacks > 0, stacks > 0 && r.maxHealth(append(r.Auras(), AuraOn{Aura: Exhausted.Kind(), Stacks: stacks})) <= 0
 }
 
 func (r *Run) finish(o Outcome) {

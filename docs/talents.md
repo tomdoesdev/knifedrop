@@ -232,7 +232,7 @@
 | **Warmed up** | You start each fight already tired, with an extra card | Worked up, which wants you tired |
 | **Grudge** | If an attack lands before you break it, what you'd done still counts towards the next one | Knockout, or anyone too big to break in time |
 | **Stubborn** | The first attack to hurt you each turn draws you a card | Pain is fuel. It's the opposite of Untouchable |
-| **Shake it off** | Clearing a bad card draws you a card | Tireless, because overexerting gives you bad cards |
+| **Shake it off** | Clearing a bad card draws you a card | Bad cards you *can* clear, such as Daze and Fumble. It does nothing for Strain |
 | **Openings** | The first attack that you break or slip each turn draws you a card | Toe to toe and Never still, which give you more to break and slip |
 | **Follow through** | When a blow kills someone, what's left of it hits whoever's behind them | Who's next?, and anything that hits too hard |
 | **Pile-up** | Pushing someone into someone else hurts them both | Sidestep, and all of the Grappler's throws |

@@ -63,7 +63,7 @@ type CardKind struct {
 	evades bool // it's about where you are, so it isn't hitting anyone, even if you aim it
 	draws  bool
 	Loud   bool // adds 1 threat when played
-	Lasts  bool // stays in your deck from fight to fight, until you use it up or clear it
+	Lasts  bool // stays in your deck from fight to fight, until you use it up or rest it off
 	Choose Choices
 
 	// Cards from the ground you're fighting on have these.
@@ -80,8 +80,8 @@ type CardKind struct {
 	NoBreath     bool // while you hold it, leaving cards unplayed recovers nothing
 	onClear      hook // what else clearing it does, or nil
 	clearCards   int  // how many cards you discard to clear it, or
-	clearAttacks int  // how many attacks you discard, or
-	clearHeld    int  // how many cards you leave unplayed as your turn ends
+	clearAttacks int  // how many attacks you discard
+	stuck        bool // nothing you do in a fight clears it
 
 	// Only items have these.
 	item    bool
@@ -92,18 +92,16 @@ type CardKind struct {
 
 // Choices are what a card can do, if you choose one of several.
 type Choices struct {
-	Find  int // this many cards of your choice, from your draw pile
-	Clear int // this many Strains, wherever they are
-	Heal  int
+	Find int // this many cards of your choice, from your draw pile
+	Heal int
 }
 
 // Way is the choice you make.
 type Way string
 
 const (
-	Find  Way = "find"
-	Clear Way = "clear"
-	Heal  Way = "heal"
+	Find Way = "find"
+	Heal Way = "heal"
 
 	Absorb Way = "absorb" // take in a strike yourself, if you can
 )
@@ -114,7 +112,7 @@ func (c Choices) Ways() []Way {
 	for _, w := range []struct {
 		way Way
 		n   int
-	}{{Find, c.Find}, {Clear, c.Clear}, {Heal, c.Heal}} {
+	}{{Find, c.Find}, {Heal, c.Heal}} {
 		if w.n > 0 {
 			ways = append(ways, w.way)
 		}
@@ -124,19 +122,13 @@ func (c Choices) Ways() []Way {
 
 // Describe says what a choice does.
 func (c Choices) Describe(w Way) string {
-	many := func(n int, what string) string {
-		if n == 1 {
-			return "a " + what
-		}
-		return fmt.Sprintf("%d %ss", n, what)
+	switch {
+	case w == Heal:
+		return fmt.Sprintf("heal %d", c.Heal)
+	case c.Find == 1:
+		return "find a card in your draw pile"
 	}
-	switch w {
-	case Find:
-		return "find " + many(c.Find, "card") + " in your draw pile"
-	case Clear:
-		return "clear " + many(c.Clear, "Strain")
-	}
-	return fmt.Sprintf("heal %d", c.Heal)
+	return fmt.Sprintf("find %d cards in your draw pile", c.Find)
 }
 
 // yours says whether this is something you know how to do, so leaving it unplayed is a
@@ -156,7 +148,7 @@ func (c CardKind) ClearedByDiscarding() bool { return c.clearCards+c.clearAttack
 func (c CardKind) spare() bool { return c.Play != nil && !c.Catches() }
 
 // Negative says whether this only gets in your way.
-func (c CardKind) Negative() bool { return c.clearCards+c.clearAttacks+c.clearHeld > 0 }
+func (c CardKind) Negative() bool { return c.stuck || c.ClearedByDiscarding() }
 
 // attack says whether this is you hitting an enemy yourself.
 func (c CardKind) attack() bool {

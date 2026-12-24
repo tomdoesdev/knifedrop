@@ -307,7 +307,7 @@ func (v *delver) strain(n int) {
 		v.Added = append(v.Added, v.newCard(Strain))
 	}
 	v.emit(Event{Kind: StrainGained, Amount: n})
-	if v.strains() >= ExhaustedAt {
+	for v.strains() >= ExhaustedAt {
 		v.exhaust()
 		v.emit(Event{Kind: BecameExhausted, Amount: v.mostHealth()})
 	}

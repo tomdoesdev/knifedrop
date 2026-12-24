@@ -141,7 +141,7 @@ Once per turn, without adding exertion, you can do **one** of these:
 
 ### How it works with exertion
 
-- **A quiet turn has its uses:** get your breath back, clear Strain, or start something slow.
+- **A quiet turn has its uses:** get your breath back, or start something slow.
 - **[Overexerting](#overexertion-direction) is a bet you can read.** You can see exactly what lands while you're catching your breath.
 - **Block cards aren't wasted on a quiet turn.** Leave them unplayed, and they're worth a little breath now, and still there for the turn that hurts.
 
@@ -189,7 +189,7 @@ One bar shows how hard you're pushing yourself. **There's no set number of cards
 Filling the bar makes you overexert yourself:
 
 1. The card that fills it **happens twice**, then **your turn ends automatically**. You can't do anything else, including taking your quick action or dealing with a negative card.
-2. A [Strain](#strain-direction) goes on top of your draw pile.
+2. A [Strain](#strain-direction) goes in your discard pile.
 3. **Some of the bar locks,** so you've less to use on your next few turns.
 4. Time passes, and anything that's due lands.
 
@@ -213,22 +213,28 @@ Filling the bar makes you overexert yourself:
 
 ### Strain [Direction]
 
-Overexerting puts a **Strain** in your deck. It's a [negative card](gear-and-deck.md#negative-cards-direction), and the price of what you just did.
+Overexerting puts a **Strain** in your deck. It's a [negative card](gear-and-deck.md#negative-cards-direction). **Locked pips are what a push costs you in this fight, and Strain is what it costs you in the ones after.**
 
-- **It goes on top of your draw pile,** so it's the next card you draw. In your discard pile, most fights would be over before you saw it.
-- **It takes up space** until you clear it.
-- **You can clear it during the fight.** End your turn with it in your hand and at least 2 of your cards unplayed. That clears one Strain, however long you hold back.
-- **Any you still have when you win stay in your deck,** and they're there in the next fight, until you [rest](dungeon.md#resting-direction). Each rest clears one.
-- **Finish a fight with 5, and they become [Exhaustion](#exhaustion-direction).** So you never have more than 4 to rest off.
+- **You can't clear it in a fight.** Once you draw it, it stays in your hand and takes up room until the fight ends.
+- **Then it goes back in your deck,** and it's there in the next fight, and the one after.
+- **The only way to get rid of it is outside a fight:** [rest at a camp, or use something you brought for the row](dungeon.md#resting-direction).
+- **It goes in your discard pile,** so you don't draw it until you next shuffle. You're already paying with locked pips, and shouldn't pay twice next turn.
+- **Finish a fight with 5, and they become [Exhaustion](#exhaustion-direction).**
 
-**The choice:** spend a turn holding back now, rest later and add threat, or fight on with it in the way?
+**It needs no penalty of its own.** With less room in your hand, you've fewer cards to plan with, and fewer to leave unplayed. So the more strained you are, the more slowly you get your breath back.
 
-- **There's no luck in it.** You always know what a push will cost you, and you have a chance to do something about it.
-- **Winning with an overexerting card always leaves you with one,** because there's no turn left to clear it. That's the price of ending the fight early.
-- **You can't clear it while you hold a Worn Out,** because you can't catch your breath. The more exhausted you are, the harder it is to avoid getting more tired.
+**The choice:** push now and carry it around, or hold back? And is it worth going out of your way to rest?
+
+- **There's no luck in it.** You always know what a push will cost you.
+- **There's no reason to drag a fight out,** because waiting doesn't clear it.
+- **You always keep room for two cards of your own,** so you can't be locked out of a fight.
+
+**[Idea] A few ways to be rid of it in a fight.** Some cards or abilities could do it, at a price. Bad habits, a [talent](talents.md), comes close: you can throw a Strain at someone, and it's out of your hand until you shuffle. They should be rare, or resting stops mattering.
 
 **Considered and left out**
 
+- **Clearing it by holding back,** with two of your cards unplayed. It was too easy, because you'd often do that anyway, so Strain was hardly a threat.
+- **Putting it on top of your draw pile.** That made sense when you had to see it in time to clear it. With locked pips too, it was two punishments at once.
 - **A hidden roll after the fight** for whether overexerting cost you anything. You couldn't act on it, and four pushes in a row could cost nothing.
 - **Enemies hitting harder** after you overexert. With Strain as well, it was too much.
 - **No Strain if the card kills something.** Being tired almost stopped mattering, because that's when people push.
@@ -236,7 +242,10 @@ Overexerting puts a **Strain** in your deck. It's a [negative card](gear-and-dec
 
 ### Exhaustion [Direction]
 
-Exhaustion is what happens when you let [Strain](#strain-direction) build up. **Finish a fight with 5 Strain, and all of it goes, and you gain a stack of Exhaustion instead.** Nothing removes Exhaustion until the run ends.
+Exhaustion is what happens when you let [Strain](#strain-direction) build up. **Finish a fight with 5 Strain, and they turn into a stack of Exhaustion.** Nothing removes Exhaustion until the run ends.
+
+- **Any Strain past 5 stays in your deck,** and 10 would be two stacks. Otherwise, once you had 5, you could overexert for free until the fight ended.
+- **It can happen outside a fight too.** If something in the row gives you your fifth, you're exhausted there and then.
 
 Each stack does two things:
 
@@ -245,8 +254,8 @@ Each stack does two things:
 
 **The fifth stack kills you,** because there's no health left.
 
-- **Starting again from no Strain is what stops a downward spiral.** You're weaker for good, but you aren't tired as well.
-- **The card is what stops that being a free rest.** Losing only maximum health wouldn't matter until you were nearly dead, so you could ignore Strain and let it roll over.
+- **Losing those 5 Strain is what stops a downward spiral.** You're weaker for good, but you have room in your hand again.
+- **The card is what stops that being a free rest.** Losing only maximum health wouldn't matter until you were nearly dead, so you could let Strain roll over instead of resting.
 - **It tempts you to push harder at the worst time.** If holding back gets you nothing this turn, you may as well play everything.
 - **You can feel it.** The edges of the screen close in and your character looks worse with each stack. You're warned when winning the fight now would give you another, and when that would kill you.
 
@@ -254,7 +263,7 @@ Each stack does two things:
 |---|---|---|
 | 100 of 100 health | 4 | 100 of 100 health, and 4 Strain still in your deck |
 | 100 of 100 health | 5 | 80 of 80 health, no Strain, 1 Exhaustion |
-| 60 of 100 health | 6 | 60 of 80 health, no Strain, 1 Exhaustion |
+| 60 of 100 health | 6 | 60 of 80 health, 1 Strain, 1 Exhaustion |
 
 **[Idea] Traits.** Each stack could also give you a flaw you can see, such as blurred vision that hides the plans of anyone at the back, or shaking hands that make every card cost a little more. The card comes first, to see if it's enough by itself.
 
@@ -263,8 +272,8 @@ Each stack does two things:
 Exertion ties every fight to how deep you can go:
 
 1. Overexert yourself, and you can finish the fight sooner, and take less damage.
-2. But it leaves you with Strain, which gets in the way of every fight until you clear it.
-3. Clearing it means holding back in a fight, or [resting](dungeon.md#resting-direction), which costs you a card or some threat.
+2. But it leaves you with Strain, which gets in the way of every fight until you rest.
+3. [Resting](dungeon.md#resting-direction) costs you a card or some threat, and you have to get to a camp first.
 4. Leave it too long, and it becomes Exhaustion, which you can't clear at all.
 
 **You're borrowing from later in the run, and Strain is the debt.** A good player borrows when there's a chance to rest coming up, and paces themselves when there isn't.
@@ -303,7 +312,7 @@ Some items lower your exertion, or hold it down for a while. This makes them wel
 ## Open questions [Open]
 
 1. **Is overexerting too cheap now?** It's meant for one huge turn, not as a routine, and it no longer costs you the next one. *Suggestion: play it. If you do it every turn, lock more pips each time.*
-2. **Will people drag out a fight to clear their Strain?** *Enemies keep hitting you while you wait, which should put them off, but [quiet turns](#timers-direction) could make it easy. Watch for it with real players.*
+2. **Will people overexert on purpose, to swap their Strain for Exhaustion?** *With four, one more gives you your hand back. Suggestion: that's fine as a desperate choice. If it's usually the right one, Exhaustion has to cost more.*
 3. **How much Strain should turn into Exhaustion?** *The prototype uses 5. A lower number makes Exhaustion a normal part of a run, and a higher one makes it a punishment for carelessness.*
 4. **How much threat should a rest add?** *The prototype uses 3. Too low and Exhaustion would hardly ever happen, and too high and resting would bring the Keeper too often.*
 5. **Can enemies affect your exertion?** For example, by making your next card more tiring.
@@ -316,7 +325,7 @@ Some items lower your exertion, or hold it down for a while. This makes them wel
 
 **About [your hand](#your-hand-direction)**
 
-11. **Is drawing two a turn enough?** *Suggestion: play it first. If turns feel samey, or you can't find an answer in time, try holding 7 and drawing 3. That gives you more breath too, so clearing a Strain would have to ask for more unplayed cards.*
+11. **Is drawing two a turn enough?** *Suggestion: play it first. If turns feel samey, or you can't find an answer in time, try holding 7 and drawing 3. That gives you more breath too, and makes each Strain matter less.*
 12. **Can you throw away a bad hand?** *Suggestion: not at first. You only discard when you're holding too much, so a hand you don't want has to be played out.*
 
 **About [timers](#timers-direction)**

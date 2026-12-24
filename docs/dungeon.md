@@ -136,7 +136,7 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 |---|---|---|
 | Chasm | Lose health | Becomes a Chest, and pick a card for the way ahead |
 | Iron Door | Bashing it raises threat | Becomes an Open Vault, which improves treasure beside it, and pick a card |
-| Flooded Room | Gain Strain | Pick from the treasure under the water |
+| Flooded Room | Gain a Strain | Pick from the treasure under the water |
 | Scorched Hall | Lose health | Its fire weakens monsters beside it, and pick a card |
 
 **Both sides grow while you hold it,** so it needs a carrot and a stick.
@@ -444,9 +444,9 @@ Each card should say which it is, so you always know what waiting will do.
 
 ## Resting [Direction]
 
-**There are two ways to clear [Strain](combat.md#strain-direction) outside a fight:**
+**These are the only ways to clear [Strain](combat.md#strain-direction),** because you can't in a fight:
 
-- **Pack for it.** A camping kit is a card in your [delve deck](items.md#preparing-your-delve-deck-direction). It clears Strain when you reach it, and [heals more beside fires](combat-prototype.md#the-row), but it takes a place in the row, and you have to draw it.
+- **Pack for it.** A camping kit is a card in your [delve deck](items.md#preparing-your-delve-deck-direction). It clears Strain when you reach it, and [heals more beside fires](combat-prototype.md#the-row), but it takes a place in the row, and you have to draw it. A Waterskin clears one, and is used up.
 - **Stop between levels,** or **[Idea]** at a camp on [the map](#the-map-direction). *The prototype only has camps.* Each rest clears one Strain, and adds [threat](threat.md). You can eat something while you rest, to be [Well Rested](#rations-direction).
 
 **The choice:** recover now and bring the Keeper closer, or go down hurt and hope to draw a camping kit?
@@ -458,7 +458,6 @@ Eating while you rest puts **Well Rested** cards in your combat deck. **Better f
 A Well Rested card is free to play, and you choose one:
 
 - **Find 2 cards** in your draw pile, and put them in your hand. You see what's in there, but not the order.
-- **Clear a Strain,** wherever it is in your deck.
 - **Heal** a little.
 
 How it works:
@@ -497,9 +496,9 @@ It works alongside threat. Threat is the pressure you can see and cause yourself
 3. **How far can a card level up?** *Suggestion: twice.* It also sets how many items a card can hold.
 4. **What is an event, and what happens after you play it?** Praying is the first real one: it takes a place in the row, and changes [what the dungeon rolls](#boons-and-banes-direction) from then on. *Suggestion: that's what makes an event different from an item. It changes the dungeon, not one card. It's done for this run once you play it, but you can bring it again on the next.*
 5. **Where do fixed cards come from?** *Suggestion: each dungeon has its own set, separate from its deck. The prototype does this.*
-6. **Can exploring give you Strain?** Exertion is [meant to come from combat only](threat.md#threat-and-exertion-direction), but a Flooded Room gives you Strain. *Suggestion: no. Let obstacles cost health, threat, or cards.*
+6. **Can exploring give you Strain?** Exertion is [meant to come from combat only](threat.md#threat-and-exertion-direction), but a Flooded Room gives you one. *Suggestion: no. Let obstacles cost health, threat, or cards. The prototype keeps it at one for now, because Strain is harder to be rid of than it was.*
 7. **How many Well Rested cards should food give you?** *The prototype uses 2. Too many could crowd out your own cards.*
-8. **Do we need camping kits, resting between levels, and camps on [the map](#the-map-direction)?** *The prototype has kits and camps, but no resting between levels, so where you rest is part of your route. Suggestion: keep it that way if you can always reach a camp when you need one.*
+8. **Do we need camping kits, resting between levels, and camps on [the map](#the-map-direction)?** *The prototype has kits and camps, but no resting between levels, so where you rest is part of your route. Suggestion: keep it that way if you can reach a camp when you need one, which matters more now that only resting clears Strain.*
 9. **Should traps and boons still do something if you leave the place empty?** *Suggestion: yes, or a gap on a trap would be free. But keep it small, so using the place is the interesting part. The prototype does this.*
 10. **What if a group of monsters covers several places, and only one has a trap?** *Suggestion: that trap is in the fight. With two, you get the cards from both, so it's a lot to deal with. The prototype does this.*
 11. **What does a boon that isn't about treasure do for a fight,** such as a shrine? *Suggestion: the opposite of a trap. It adds a good card or two to your deck for that fight. The prototype does this.*

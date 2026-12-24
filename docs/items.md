@@ -185,7 +185,7 @@ Some items can be **applied to something you have equipped**, changing how its c
 |---|---|
 | Waterskin | Lowers exertion now |
 | Stamina tonic | Your next few cards add less exertion |
-| Smelling salts | Clear a Strain without holding back |
+| Smelling salts | Clear a Strain in the middle of a fight, which almost nothing else can do |
 
 ## Open questions [Open]
 

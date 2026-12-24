@@ -12,7 +12,7 @@
 |---|---|---|
 | Comes from | Exploring, and a few things you can choose to do in a fight | Combat only |
 | Goes up when | You [hold cards back](#holding-cards-direction), you're greedy, such as opening a chest, or you use something [loud](#threat-from-fights-decided) | You overexert yourself in a fight |
-| Goes down when | You [sacrifice a good card](#sacrifices-direction), or deal with one of the Keeper's nasty cards | You clear your Strain, by holding back in a fight, or by [resting](dungeon.md#resting-direction) |
+| Goes down when | You [sacrifice a good card](#sacrifices-direction), or deal with one of the Keeper's nasty cards | You hold back in a fight, for exertion, or [rest](dungeon.md#resting-direction), for Strain |
 
 - **Avoiding monsters is what gets you in trouble.** You can skip the scary cards, but holding them adds the most threat. Dodge too many, and it builds up fast.
 - **Nothing is hidden or random.** You always see your threat, and how much something will add before you do it.

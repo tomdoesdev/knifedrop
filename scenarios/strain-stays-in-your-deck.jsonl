@@ -1,4 +1,4 @@
-{"note":"Any Strain you don't clear is still in your deck in the next fight. It doesn't touch your health or fill your bar."}
+{"note":"Strain is still in your deck in the next fight. It doesn't touch your health or fill your bar."}
 {"run":{"seed":1,"added":["strain"],"deck":["roundhouse","roundhouse","roundhouse"],"delve":{"id":"crown","row":["rats","","rats"]}}}
 {"walk":true,"expect":{"exertion":0,"strains":1,"hand":["roundhouse","roundhouse","roundhouse","strain"]}}
 {"play":"roundhouse","at":"r1","expect":{"run":{"strains":1,"added":["strain"],"health":50,"between":true}}}

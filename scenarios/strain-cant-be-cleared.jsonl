@@ -1,0 +1,8 @@
+{"note":"Once you draw a Strain, you're stuck with it until the fight ends. You can't clear it or throw it away, and holding back only gets your breath back."}
+{"setup":{"seed":1,"adventurer":"marta","exertion":9,"hand":["strain","brace","brace","brace","brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"strain","fails":"can't be played"}
+{"clear":"strain","discard":["brace","brace"],"fails":"only by resting"}
+{"clear":"strain","fails":"only by resting"}
+{"end":true,"expect":{"round":2,"exertion":4,"strains":1,"graveyard":[],"drop":2}}
+{"drop":["strain","brace"],"fails":"only discard other cards"}
+{"drop":["brace","brace"],"expect":{"hand":["strain","brace","brace","brace","brace"]}}

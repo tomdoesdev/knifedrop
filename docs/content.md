@@ -52,14 +52,15 @@ card {
 | `cost` | Cards | Exertion. Only negative cards can leave it out |
 | `loud` | Cards | Adds 1 threat when played |
 | `long_reach` | Cards | Ignores enemies in the way |
-| `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 1 }` for that many attacks, `{ cards = 1 }` for that many others you could play, or `{ unplayed = 2 }` for ending your turn with that many of your own cards unplayed. Needs `text` |
+| `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 1 }` for that many attacks, or `{ cards = 1 }` for that many others you could play. Needs `text` |
+| `stuck` | Cards | Makes it a negative card that nothing clears in a fight, such as Strain. Use it in place of `clear`. Needs `text` |
 | `lasts` | Cards | Stays in your deck from fight to fight. If you can play it, that uses it up for good |
 | `ground` | Cards | It comes from [the ground you're fighting on](combat-prototype.md#cards-from-the-ground), so it's gone once you've used it. Only an aura's `cards` can put it in your deck |
 | `on_caught` | Ground cards | Makes it a bad one: what it does if you're still holding it when your turn ends. Only `hurt`, `threat`, and `gain`. It can't do anything else |
 | `on_strike` | Your cards | Makes it a [strike](combat-prototype.md#cards-you-put-in-the-line), which lands on a rank next turn, and does this to whoever's there. It can't do anything else |
 | `on_turn` | Your cards | Makes it stand in an empty rank, and do this to the ranks either side each turn. It can't do anything else |
 | `on_spring` | Ground cards | Lets you set it in an empty rank: what it does to whoever you move there. Only for a card you can aim |
-| `choose` | Cards | Lets you choose one of at least two things: `{ find = 2, clear = 1, heal = 8 }`. `find` is cards from your draw pile, and `clear` is Strains. Its text is written for you |
+| `choose` | Cards | Lets you choose one of two things: `{ find = 2, heal = 8 }`. `find` is cards from your draw pile. Its text is written for you |
 | `on_clear` | Negative cards | What else happens once you've cleared it, such as `{ break_chains() }`. A list, or a [script](#moments) |
 | `no_breath` | Negative cards | While you hold it, leaving cards unplayed recovers nothing |
 | `charges` | Items | How many uses it has, if it's more than one |

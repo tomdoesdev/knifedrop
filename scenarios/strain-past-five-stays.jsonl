@@ -1,0 +1,4 @@
+{"note":"Five Strain make one Exhaustion, and any more stay in your deck. So overexerting is never free, however much Strain you already have."}
+{"run":{"seed":1,"adventurer":"marta","added":["strain","strain","strain","strain","strain","strain","strain"],"deck":["roundhouse"],"delve":{"id":"crown","row":["rats","","rats"],"belt":["bomb"]}}}
+{"walk":true,"expect":{"strains":7}}
+{"belt":"bomb","at":"r1","expect":{"outcome":"won","said":["Five of your Strain are gone","Strain in your deck until you rest: 2"],"run":{"strains":2,"added":["strain","strain"],"max_health":40,"auras":{"exhausted":1}}}}

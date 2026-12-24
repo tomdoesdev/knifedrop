@@ -81,7 +81,7 @@
 - Can you feel what the row did once you're in a fight, or is it lost among everything else?
 - Does a bad fight change how you play the next row?
 - Is it worth making noise in a fight, now that it's threat?
-- Do you ever drag a fight out, blocking and clearing Strain, now that long fights don't add threat?
+- Do you ever drag a fight out, now that long fights don't add threat?
 - How long does a fight take, next to setting out a row? Do they get in each other's way?
 - Does watching yourself walk make the row feel like a place? Do you start hurrying through it after a few rounds?
 - Do you use your belt while you walk, or forget it's there?

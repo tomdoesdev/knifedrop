@@ -6,11 +6,10 @@ import (
 )
 
 var (
-	ErrNoChoice    = errors.New("choose what to do with that card")
-	ErrNoDraw      = errors.New("your draw pile is empty")
-	ErrWrongCount  = errors.New("choose as many cards as it lets you find")
-	ErrNotInDraw   = errors.New("that isn't in your draw pile")
-	ErrNotStrained = errors.New("you have no Strain to clear")
+	ErrNoChoice   = errors.New("choose what to do with that card")
+	ErrNoDraw     = errors.New("your draw pile is empty")
+	ErrWrongCount = errors.New("choose as many cards as it lets you find")
+	ErrNotInDraw  = errors.New("that isn't in your draw pile")
 )
 
 // Finds is how many cards you'd get to choose. It's fewer if your draw pile is
@@ -24,8 +23,6 @@ func (f *Fight) CanChoose(c Choices, w Way) error {
 		return ErrNoChoice
 	case w == Find && len(f.Draw) == 0:
 		return ErrNoDraw
-	case w == Clear && f.Strains() == 0:
-		return ErrNotStrained
 	case w == Heal && f.Health >= f.MaxHealth():
 		return ErrFullHealth
 	}
@@ -60,23 +57,7 @@ func (f *Fight) carryOutChoice(c Choices) {
 			f.Hand = append(f.Hand, card)
 			f.emit(cardEvent(CardFound, card))
 		}
-	case Clear:
-		for range c.Clear {
-			f.clearStrain()
-		}
 	case Heal:
 		f.heal(c.Heal)
-	}
-}
-
-// clearStrain gets rid of one, starting with any you're holding.
-func (f *Fight) clearStrain() {
-	for _, pile := range []*[]Card{&f.Hand, &f.Draw, &f.Discard} {
-		if i := indexOf(*pile, Strain); i >= 0 {
-			card := takeOut(pile, i)
-			f.Graveyard = append(f.Graveyard, card)
-			f.cleared(card)
-			return
-		}
 	}
 }

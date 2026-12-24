@@ -12,7 +12,7 @@ import (
 // readCard reads a card of yours, one from the ground, or a negative one.
 func (in *interpreter) readCard(d *definition) CardKind {
 	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Reach: d.flag("long_reach"), Loud: d.flag("loud"), Lasts: d.flag("lasts")}
-	if d.has("clear") {
+	if d.getsInTheWay() {
 		in.readNegative(d, &c)
 		return c
 	}
@@ -36,18 +36,24 @@ func (in *interpreter) readCard(d *definition) CardKind {
 	return c
 }
 
-// readNegative reads how a card gets in your way, and what clears it.
+// getsInTheWay says whether this is a negative card.
+func (d *definition) getsInTheWay() bool { return d.has("clear") || d.has("stuck") }
+
+// readNegative reads how a card gets in your way, and what clears it, if anything does.
 func (in *interpreter) readNegative(d *definition, c *CardKind) {
 	d.need("text")
-	c.Text, c.NoBreath = d.text("text"), d.flag("no_breath")
+	c.Text, c.NoBreath, c.stuck = d.text("text"), d.flag("no_breath"), d.flag("stuck")
 	var deeds []deed
 	c.onClear, deeds = in.readHook(d, momentKind{when: onClear, nobody: true}, aCard)
 	in.promise(d, deeds)
+	if c.stuck && d.has("clear") {
+		d.fail("can't have both stuck and clear")
+	}
 	for _, clear := range d.tables("clear", "clear") {
-		c.clearCards, c.clearAttacks, c.clearHeld = clear.number("cards", 1), clear.number("attacks", 1), clear.number("unplayed", 1)
-		ways := min(c.clearCards, 1) + min(c.clearAttacks, 1) + min(c.clearHeld, 1)
+		c.clearCards, c.clearAttacks = clear.number("cards", 1), clear.number("attacks", 1)
+		ways := min(c.clearCards, 1) + min(c.clearAttacks, 1)
 		if clear.finish(); ways != 1 {
-			d.fail("clear needs one of cards, attacks, or unplayed")
+			d.fail("clear needs one of cards or attacks")
 		}
 	}
 }
@@ -55,11 +61,11 @@ func (in *interpreter) readNegative(d *definition, c *CardKind) {
 // readChoices reads a card that does one of several things.
 func readChoices(d *definition, c *CardKind) {
 	for _, choose := range d.tables("choose", "choose") {
-		c.Choose = Choices{Find: choose.number("find", 1), Clear: choose.number("clear", 1), Heal: choose.number("heal", 1)}
+		c.Choose = Choices{Find: choose.number("find", 1), Heal: choose.number("heal", 1)}
 		choose.finish()
 	}
 	if len(c.Choose.Ways()) < 2 {
-		d.fail("choose needs at least two of find, clear, and heal")
+		d.fail("choose needs both find and heal")
 	}
 	var text []string
 	for _, w := range c.Choose.Ways() {

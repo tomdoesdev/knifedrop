@@ -7,9 +7,9 @@ card { id = "daze",   name = "Daze",   clear = { cards = 1 }, text = "clear it w
 -- Exhaustion puts these in your deck. Holding one stops you catching your breath.
 card { id = "worn_out", name = "Worn Out", clear = { cards = 2 }, no_breath = true, text = "leaving cards unplayed recovers nothing. Clear it with any 2 cards you could play" }
 
--- Overexerting puts one of these on top of your draw pile. It's in your deck until
--- you clear it or rest.
-card { id = "strain", name = "Strain", lasts = true, clear = { unplayed = 2 }, text = "leave 2 of your own cards unplayed to clear it, or rest after the fight" }
+-- Overexerting puts one of these in your deck. It's "stuck", so nothing clears it in a fight.
+-- Only resting does, or something you use in the row.
+card { id = "strain", name = "Strain", lasts = true, stuck = true, text = "takes up room in your hand. You can't clear it in a fight, only by resting" }
 
 -- This one's good. Eating a ration while you rest puts them in your deck, and each works once.
-card { id = "well_rested", name = "Well Rested", cost = 0, lasts = true, choose = { find = 2, clear = 1, heal = 8 } }
+card { id = "well_rested", name = "Well Rested", cost = 0, lasts = true, choose = { find = 2, heal = 8 } }

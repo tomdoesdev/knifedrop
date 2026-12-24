@@ -181,7 +181,7 @@ function drawTop() {
   $('health').title = [
     !game.between && dodging(),
     loses && (game.dies ? "You'll die if you end your turn now." : `You'll lose ${loses} health if you end your turn now.`),
-    game.strains && `Strain cards stay in your deck until you clear them or rest. Finish a fight with ${game.exhaustedAt}, and they turn into Exhaustion.`,
+    game.strains && `Strain cards stay in your deck until you rest. Finish a fight with ${game.exhaustedAt}, and those turn into Exhaustion.`,
     game.exhaustion && `Exhaustion has taken ${game.toughness - game.maxHealth} of your health for the rest of the run.`,
   ].filter(Boolean).join('\n')
   document.body.style.setProperty('--lost', 1 - game.maxHealth / game.toughness) // you look as bad as you feel
@@ -376,8 +376,7 @@ function drawExertion(card) {
   then.className = over ? 'bad' : ''
   then.title = dodge ? dodging() : ''
   then.replaceChildren(...game.drop ? [] : over ? [`happens twice, ends your turn, adds a Strain${tiring()}`] : [el('i', 'marker still'), `next turn: ${next}`],
-    dodge ? el('span', 'good', `, dodging costs ${dodge}`) : '',
-    game.sheds >= 0 && !cost && !game.drop ? el('span', 'good', ` and clears a ${game.hand[game.sheds].name}`) : '')
+    dodge ? el('span', 'good', `, dodging costs ${dodge}`) : '')
 }
 
 const cardClass = card => 'card' + (card.item ? ' item' : '') + (card.negative ? ' negative' : '') + (card.catches ? ' catches' : card.ground ? ' ground' : '') + (card.continues ? ' continues' : '')

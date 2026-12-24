@@ -1,6 +1,6 @@
-{"note":"Strain from the row is a real card in your deck for the next fight. A Camping Kit clears it."}
+{"note":"Strain from the row is a real card in your deck for the next fight. A Flooded Room gives you one, whatever its level. A Camping Kit clears it."}
 {"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"health":20,"delve":{"id":"crown","row":["flood:2","","kit"]}}}
 {"expect":{"run":{"delve":{"ahead":{"strain":0}}}}}
-{"walk":true,"expect":{"run":{"added":["strain","strain"]}}}
+{"walk":true,"expect":{"run":{"added":["strain"]}}}
 {"pick":"none"}
 {"walk":true,"expect":{"run":{"added":[],"health":24}}}

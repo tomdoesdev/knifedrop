@@ -41,7 +41,6 @@ type View struct {
 	FrontRanks int         `json:"frontRanks"` // how many of them can reach you
 	Waiting    []string    `json:"waiting"`    // behind them, until there's room
 	GettingUp  []string    `json:"gettingUp"`  // who you've beaten, but will be back next turn
-	Sheds      int         `json:"sheds"`      // which card in your hand ending your turn now would clear, or -1
 	Placed     []Placed    `json:"placed"`     // the cards you've put in the line, from the front
 	Search     []DeckCard  `json:"search"`     // what's in your draw pile, in no order
 	Hand       []Card      `json:"hand"`
@@ -145,7 +144,7 @@ type DeckCard struct {
 	Cost     int        `json:"cost"`
 	Negative bool       `json:"negative"`
 	Item     bool       `json:"item"`
-	Lasts    bool       `json:"lasts"` // from fight to fight, so clearing it is for good
+	Lasts    bool       `json:"lasts"` // from fight to fight, until you use it up or rest it off
 	From     string     `json:"from"`
 	Count    int        `json:"count"`
 	Cleared  int        `json:"cleared"`
@@ -205,7 +204,7 @@ func Look(r *sim.Run) View {
 
 func (v *View) showFight(f *sim.Fight) {
 	v.Locked, v.Locks, v.NextLocked = f.Locked, f.Locks(), f.NextLocked()
-	v.Block, v.Exertion, v.NextBar, v.Winded, v.Drop, v.Sheds = f.Block, f.Exertion, f.NextBar(), f.Winded, f.Drop, f.Sheds()
+	v.Block, v.Exertion, v.NextBar, v.Winded, v.Drop = f.Block, f.Exertion, f.NextBar(), f.Winded, f.Drop
 	v.Loses, v.Dies = f.IfYouStop()
 	v.Dodges = f.IfYouDodge()
 	v.Coming = f.Coming()
