@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"fmt"
 	"slices"
 )
 
@@ -11,17 +12,21 @@ func (f *Fight) canPlay(c Command) error {
 	case !within(f.Hand, c.Index):
 		return ErrNoCard
 	}
-	return f.canPlayCard(f.Hand[c.Index].Kind(), c)
+	if c.Way == Absorb {
+		if f.Absorbs(f.Hand[c.Index]) == 0 {
+			return ErrNotTaken
+		}
+		return nil
+	}
+	return f.canPlayCard(f.Kind(f.Hand[c.Index]), c)
 }
 
 func (f *Fight) canPlayCard(card CardKind, c Command) error {
 	switch {
 	case card.Play == nil:
 		return ErrUnplayable
-	case card.Targeted && !f.canAim(c.Target):
-		return ErrNoTarget
-	case card.Pay > 0 && f.Health <= card.Pay:
-		return ErrTooHurt
+	case card.Targeted:
+		return f.checkTarget(card, c.Target)
 	case card.Choose != (Choices{}):
 		return f.checkChoice(card, c)
 	}
@@ -29,18 +34,21 @@ func (f *Fight) canPlayCard(card CardKind, c Command) error {
 }
 
 func (f *Fight) play(c Command) {
+	if c.Way == Absorb {
+		f.absorb(c)
+		return
+	}
 	card := takeOut(&f.Hand, c.Index)
 	f.emit(cardEvent(CardPlayed, card))
 	// Worked out first, because a card could move or kill whoever's in the way.
 	cost, overexerted := f.Cost(card, c.Target), f.WouldOverexert(card, c.Target)
 	enemies := len(f.Enemies)
-	if pay := card.Kind().Pay; pay > 0 {
-		f.Health -= pay
-		f.emit(Event{Kind: HealthPaid, Amount: pay})
-	}
 	f.chosen = c
 	f.carryOut(card, c.Target)
 	f.chosen = Command{}
+	if f.Kind(card).attack() {
+		f.attacked()
+	}
 	if card.Kind().Loud {
 		f.makeNoise(1)
 	}
@@ -48,24 +56,43 @@ func (f *Fight) play(c Command) {
 
 	f.Exertion += cost
 	if overexerted {
-		strain := f.newCard(Strain)
-		f.Draw = append(f.Draw, strain) // on top, so you have to deal with it next
-		f.emit(cardEvent(Overexerted, strain))
+		f.pushTooFar()
 	}
+	if f.settle() { // you keep the Strain, even if this card won the fight
+		return
+	}
+	if !overexerted {
+		f.follow(card)
+		return
+	}
+	unplayed := f.breaths() // before you're winded, because they still count this turn
+	f.catchBreath(len(f.Enemies) < enemies)
+	f.enemiesAct(unplayed)
+}
+
+// pushTooFar puts a Strain on top of your draw pile, so you have to deal with it next.
+func (f *Fight) pushTooFar() {
+	strain := f.newCard(Strain)
+	f.Draw = append(f.Draw, strain)
+	f.emit(cardEvent(Overexerted, strain))
+}
+
+// catchBreath is what overexerting does to your next turn. You lose it, unless you've
+// just killed someone, or nothing tires you.
+func (f *Fight) catchBreath(killed bool) {
 	switch {
-	case f.settle(): // you keep the Strain, even if this card won the fight
-	case overexerted:
-		f.Winded = len(f.Enemies) == enemies
-		if !f.Winded {
-			f.emit(Event{Kind: BreathKept})
-		}
-		f.enemiesAct()
+	case killed:
+		f.emit(Event{Kind: BreathKept, Text: "The kill steadies you"})
+	case f.Has(You, tireless):
+		f.emit(Event{Kind: BreathKept, Text: "You don't tire"})
+	default:
+		f.Winded = true
 	}
 }
 
 // putAway is where a card goes once you've played it.
 func (f *Fight) putAway(card Card) {
-	if card.Kind().Lasts { // it's used up
+	if k := card.Kind(); k.Lasts && !k.Negative() || k.Ground || k.earned { // it's used up
 		f.Graveyard = append(f.Graveyard, card)
 		return
 	}
@@ -79,7 +106,7 @@ func (f *Fight) carryOut(card Card, target Rank) {
 		if f.WouldOverexert(card, target) {
 			f.playTwice(card, target)
 		} else {
-			card.Kind().Play(f, target)
+			f.perform(card, target)
 		}
 	})
 	f.using, f.bonus = Card{}, 0
@@ -89,7 +116,7 @@ func (f *Fight) carryOut(card Card, target Rank) {
 // time follows whoever it was aimed at, in case the first one moved them.
 func (f *Fight) playTwice(card Card, target Rank) {
 	i, enemies := f.enemyAt(target), len(f.Enemies)
-	card.Kind().Play(f, target)
+	f.perform(card, target)
 	if len(f.Enemies) == 0 {
 		return
 	}
@@ -97,7 +124,7 @@ func (f *Fight) playTwice(card Card, target Rank) {
 		target = f.Enemies[i].At
 	}
 	said := len(f.events)
-	card.Kind().Play(f, target)
+	f.performAgain(card, target)
 	if len(f.events) > said { // otherwise there was nobody left to hit
 		f.events = slices.Insert(f.events, said, cardEvent(PlayedAgain, card))
 	}
@@ -122,35 +149,54 @@ func (f *Fight) canClear(c Command) error {
 
 // canPayToClear checks the cards you'd give up.
 func (f *Fight) canPayToClear(card CardKind, c Command) error {
-	attacks := 0
-	for n, i := range c.Discard {
-		if err := f.canGiveUp(c, n); err != nil {
-			return err
-		}
-		given := f.Hand[i].Kind()
-		if card.clearAttacks > 0 && !given.attack() {
-			return card.clearCost()
-		}
-		attacks += given.Cost
+	if slices.Contains(c.Discard, c.Index) {
+		return ErrBadDiscard
 	}
-	if !card.clearedBy(len(c.Discard), attacks) {
+	if err := f.canGiveUp(c.Discard); err != nil {
+		return err
+	}
+	notAttack := func(i int) bool { return !f.Hand[i].Kind().attack() }
+	if len(c.Discard) != card.clearCards+card.clearAttacks || card.clearAttacks > 0 && slices.ContainsFunc(c.Discard, notAttack) {
 		return card.clearCost()
 	}
 	return nil
 }
 
-// canGiveUp says why one of the cards a command would discard isn't allowed. It
-// has to be one you could play, or you could clear one negative card by throwing
-// away another.
-func (f *Fight) canGiveUp(c Command, n int) error {
-	i := c.Discard[n]
-	if !within(f.Hand, i) {
-		return ErrNoCard
-	}
-	if i == c.Index || slices.Contains(c.Discard[:n], i) || f.Hand[i].Kind().Play == nil {
-		return ErrBadDiscard
+// canGiveUp says why you can't discard some cards of your choice.
+func (f *Fight) canGiveUp(cards []int) error {
+	for n, i := range cards {
+		if !within(f.Hand, i) {
+			return ErrNoCard
+		}
+		if slices.Contains(cards[:n], i) || !f.Hand[i].Kind().Spare() {
+			return ErrBadDiscard
+		}
 	}
 	return nil
+}
+
+// canDrop is for when your hand is too full. You can't do anything else until it isn't.
+func (f *Fight) canDrop(c Command) error {
+	switch {
+	case f.Drop == 0:
+		return ErrNoDrop
+	case c.Kind != DropCards, len(c.Discard) != f.Drop:
+		return fmt.Errorf("your hand is too full. Cards to discard first: %d", f.Drop)
+	}
+	return f.canGiveUp(c.Discard)
+}
+
+func (f *Fight) drop(c Command) {
+	var kept []Card
+	for i, card := range f.Hand {
+		if !slices.Contains(c.Discard, i) {
+			kept = append(kept, card)
+			continue
+		}
+		f.Discard = append(f.Discard, card)
+		f.emit(cardEvent(CardDropped, card))
+	}
+	f.Hand, f.Drop = kept, 0
 }
 
 func (f *Fight) clear(c Command) {
@@ -168,6 +214,9 @@ func (f *Fight) clear(c Command) {
 	}
 	f.Hand = kept
 	f.emit(cardEvent(CardCleared, card))
+	if card.Kind().breaksChains {
+		f.breakChains()
+	}
 }
 
 // Sheds is which card in your hand you'd clear by ending your turn now, or -1.
@@ -195,20 +244,23 @@ func (f *Fight) WouldOverexert(card Card, target Rank) bool {
 // Cost is how much exertion a card adds when aimed at a square. Each enemy in
 // the way adds 1, unless the card is made for reach.
 func (f *Fight) Cost(card Card, target Rank) int {
-	kind := card.Kind()
+	kind := f.Kind(card)
 	cost := kind.Cost
-	if !kind.Targeted || kind.Reach || kind.Item() {
-		return cost
+	if kind.Targeted && !kind.Reach && !kind.Item() {
+		cost += f.inTheWay(target)
 	}
-	return cost + f.inTheWay(target)
+	if kind.attack() {
+		cost -= f.attacks * f.strength(You, avalanche)
+	}
+	return max(0, cost)
 }
 
 // AttackBonus is the extra damage a card would do now, on top of its own.
 func (f *Fight) AttackBonus(card Card) int {
-	if !card.Kind().attack() {
+	if !f.Kind(card).attack() {
 		return 0
 	}
-	n := f.applied(card.Slot).GearBonus + f.extra(You, DamageDealt)
+	n := f.tiredBonus() + f.extra(You, DamageDealt)
 	if bonus := f.Adventurer.Kind().attackBonus; bonus != nil {
 		n += bonus(f)
 	}

@@ -13,7 +13,7 @@ type Choice struct {
 	Command sim.Command
 }
 
-// choices lists everything except techniques and the row's cards. The view has
+// choices lists everything except your talents and the row's cards. The view has
 // those already.
 func choices(r *sim.Run) []Choice {
 	var all []Choice
@@ -27,7 +27,7 @@ func choices(r *sim.Run) []Choice {
 	for _, c := range r.Legal() {
 		choice := Choice{Command: c}
 		switch c.Kind {
-		case sim.Learn, sim.Refuse, sim.PlaceCard, sim.TakeBack, sim.GiveUp, sim.Buckle, sim.PickCard:
+		case sim.Remember, sim.OpenTree, sim.PlaceCard, sim.TakeBack, sim.GiveUp, sim.Buckle, sim.PickCard:
 			continue
 		case sim.WalkOn, sim.TakePath, sim.OpenUp:
 			choice.Name, choice.Note = delveChoice(r, c)

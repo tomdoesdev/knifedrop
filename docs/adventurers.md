@@ -2,6 +2,8 @@
 
 *Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers who you play as, how they grow, and what happens when they die.*
 
+**[Your character](character.md) replaces this for the game we're building,** and says who you play as and how they grow. This is the older, bigger design. The prototype only follows it for recovery, passives, and active abilities.
+
 ## What makes an adventurer [Direction]
 
 You pick **an adventurer**, and each one is a different mix of parts. Their class changes what gear does in their hands, but it doesn't decide how to play them. A strange mix still makes you work that out.

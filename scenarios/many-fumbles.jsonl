@@ -1,3 +1,6 @@
-{"note": "However many Fumbles you hold, you always draw at least two cards."}
+{"note": "You can't discard bad cards to make room, and you never have to discard your last two good ones. So however bad your hand gets, there's something to play."}
 {"setup": {"seed": 1, "hand": ["fumble", "fumble", "fumble", "fumble"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}}
-{"end": true, "expect": {"hand": ["fumble", "fumble", "fumble", "fumble", "brace", "brace"]}}
+{"end": true, "expect": {"hand": ["fumble", "fumble", "fumble", "fumble", "brace", "brace"], "drop": 0}}
+{"end": true, "expect": {"hand": ["fumble", "fumble", "fumble", "fumble", "brace", "brace", "brace", "brace"], "drop": 2}}
+{"drop": ["fumble", "brace"], "fails": "only discard other cards from your deck that you could play"}
+{"drop": ["brace", "brace"], "expect": {"hand": ["fumble", "fumble", "fumble", "fumble", "brace", "brace"], "drop": 0}}

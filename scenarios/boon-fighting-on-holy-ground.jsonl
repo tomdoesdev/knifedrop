@@ -1,0 +1,3 @@
+{"note":"Fight on a Shrine, and it gives you good cards for that fight, instead of healing you."}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["skeletons"],"grounds":["shrine"]}}}
+{"walk":true,"expect":{"said":["You fight on the Shrine"],"auras":{"on_holy_ground":1}}}

@@ -1,7 +1,7 @@
 {"note":"A Rope tangles a monster, so it loses its first action. A Holy Symbol makes undead easier to hurt, and a Fine Sword makes you hit harder."}
-{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","row":["skeletons:3"],"hand":["rope","holy","sword"]}}}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["skeletons:3"],"hand":["rope","holy","sword"]}}}
 {"put":"rope","in":1}
 {"put":"holy","in":1}
 {"put":"sword","in":1,"expect":{"run":{"delve":{"row":["skeletons:3+rope+holy+sword","","","","","",""]}}}}
 {"walk":true,"expect":{"auras":{"well_armed":2},"enemies":[{"at":"r1","id":"skeleton","auras":{"tangled":1,"hallowed":1}},{"at":"r2","id":"skeleton","auras":{"tangled":1,"hallowed":1}},{"at":"r3","id":"archer","auras":{"tangled":1,"hallowed":1}}]}}
-{"play":"slash","at":"r1","expect":{"enemies":[{"at":"r1","id":"skeleton","auras":{"tangled":1,"hallowed":1},"health":8},{"at":"r2","id":"skeleton","auras":{"tangled":1,"hallowed":1}},{"at":"r3","id":"archer","auras":{"tangled":1,"hallowed":1}}]}}
+{"play":"punch","at":"r1","expect":{"enemies":[{"at":"r1","id":"skeleton","auras":{"tangled":1,"hallowed":1},"health":8},{"at":"r2","id":"skeleton","auras":{"tangled":1,"hallowed":1}},{"at":"r3","id":"archer","auras":{"tangled":1,"hallowed":1}}]}}

@@ -1,0 +1,4 @@
+{"note":"Enemies can step into a totem's rank by themselves too."}
+{"setup":{"seed":1,"hand":["totem"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r3","step":1}]}}
+{"play":"totem","at":"r1"}
+{"end":true,"expect":{"placed":{},"enemies":[{"at":"r1"}]}}

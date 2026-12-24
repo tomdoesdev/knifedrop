@@ -1,5 +1,5 @@
 {"note":"A tool on your belt can go on anything ahead of you while you walk. It only works once, so it doesn't go back into the deck."}
-{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","row":["map","chasm"],"belt":["rope","picks"],"hand":["cloak"]}}}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["map","chasm"],"belt":["rope","picks"],"hand":["cloak"]}}}
 {"walk":true}
 {"put":"cloak","in":2,"fails":"can't do that now"}
 {"put":"rope","in":1,"fails":"can't do that now"}

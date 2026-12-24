@@ -1,0 +1,4 @@
+{"note":"Dragging someone onto a trap works too."}
+{"setup":{"seed":1,"belt":["rope"],"hand":["spike_pit"],"draw":["brace"],"enemies":[{"id":"ogre","at":"r3","health":30}]}}
+{"play":"spike_pit","at":"r1"}
+{"belt":"rope","expect":{"said":["lands on the Spike Pit"],"placed":{},"enemies":[{"at":"r1","health":18}]}}

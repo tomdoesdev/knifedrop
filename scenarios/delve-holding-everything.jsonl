@@ -1,0 +1,3 @@
+{"note":"If you hold on to everything, there's less room for what you find. You never carry more than seven cards out of a row."}
+{"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["chest:3"],"hand":["map","map","kit","kit","prayer"],"deck":["map","map","map","map","map","map","map","map"],"path":["camp:2"]}}}
+{"expect":{"run":{"delve":{"ahead":{"items":2,"left":1}}}}}

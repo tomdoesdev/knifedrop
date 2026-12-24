@@ -1,0 +1,4 @@
+{"note":"Set it in an empty rank, and it does more to whoever you push there. It only works once."}
+{"setup":{"seed":1,"hand":["spike_pit","shove"],"draw":["brace"],"enemies":[{"id":"ogre","at":"r1","health":30}]}}
+{"play":"spike_pit","at":"r3","expect":{"said":["You set the Spike Pit in rank 3"],"placed":{"r3":"spike_pit"},"graveyard":["spike_pit"]}}
+{"play":"shove","expect":{"said":["is pushed to rank 3","lands on the Spike Pit"],"placed":{}}}

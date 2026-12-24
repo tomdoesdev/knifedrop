@@ -27,8 +27,6 @@ type view struct {
 type options struct {
 	Delves      []option `json:"delves"`
 	Adventurers []option `json:"adventurers"`
-	Weapons     []option `json:"weapons"`
-	Offhands    []option `json:"offhands"`
 }
 
 // choice is a button, and the line it sends.
@@ -76,9 +74,7 @@ var choiceKeys = map[sim.CommandKind]string{
 func allOptions() options {
 	return options{
 		Delves:      list(sim.Delves(), func(d sim.DelvePlan) option { return option{d.ID, d.Name, d.Text} }),
-		Adventurers: list(sim.Adventurers(), func(a sim.Adventurer) option { return option{string(a.ID), a.Name, a.Class.Kind().Name} }),
-		Weapons:     list(sim.Weapons(), gearOption),
-		Offhands:    list(sim.Offhands(), gearOption),
+		Adventurers: list(sim.Adventurers(), func(a sim.Adventurer) option { return option{string(a.ID), a.Name, a.Tree.Kind().Name} }),
 	}
 }
 
@@ -90,5 +86,3 @@ func list[From any](from []From, show func(From) option) []option {
 	}
 	return shown
 }
-
-func gearOption(g sim.GearKind) option { return option{ID: g.ID, Name: g.Name} }

@@ -1,0 +1,3 @@
+{"note":"Chain: half of what your hits do to someone reaches the enemies on either side."}
+{"setup":{"seed":1,"talents":["chain"],"hand":["punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"},{"id":"skeleton","at":"r2"},{"id":"archer","at":"r3"}]}}
+{"play":"punch","at":"r2","expect":{"enemies":[{"at":"r1","health":43},{"at":"r2","health":12},{"at":"r3","health":9}]}}

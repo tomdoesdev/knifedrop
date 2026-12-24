@@ -1,4 +1,4 @@
 {"note": "Bleeding can kill you. Block doesn't help."}
-{"setup": {"seed": 1, "health": 2, "auras": {"bleeding": 1}, "hand": ["block"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "auras": {"blinded": 1}}]}}
-{"play": "block"}
+{"setup": {"seed": 1, "health": 2, "auras": {"bleeding": 1}, "hand": ["guard"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "auras": {"blinded": 1}}]}}
+{"play": "guard"}
 {"end": true, "expect": {"outcome": "lost"}}

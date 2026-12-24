@@ -1,0 +1,4 @@
+{"note":"What you've put in the line isn't an attack, so what makes your attacks stronger doesn't help it."}
+{"setup":{"seed":1,"talents":["patience"],"auras":{"well_armed":5},"hand":["lightning"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"lightning"}
+{"end":true,"expect":{"auras":{"patience":1,"well_armed":5},"enemies":[{"at":"r1","health":36}]}}

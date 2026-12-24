@@ -1,6 +1,6 @@
 {"note":"Each rest clears one Strain, and doesn't need any food. It adds threat every time."}
-{"run":{"seed":1,"added":["strain","strain"],"health":30,"baggage":["ration"],"deck":["slash","slash"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"],"path":["camp"]},"threat":10}}
-{"walk":true,"expect":{"hand":["slash","slash","strain","strain"]}}
+{"run":{"seed":1,"added":["strain","strain"],"health":30,"baggage":["ration"],"deck":["punch","punch"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"],"path":["camp"]},"threat":10}}
+{"walk":true,"expect":{"hand":["punch","punch","strain","strain"]}}
 {"rest":true,"fails":"during a fight"}
 {"belt":"bomb","at":"r1"}
 {"walk":true,"expect":{"run":{"strains":2,"threat":10}}}

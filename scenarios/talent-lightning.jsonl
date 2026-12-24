@@ -1,0 +1,5 @@
+{"note":"Lightning strikes a place in the line on your next turn, whoever's there by then. You can aim it at an empty rank."}
+{"setup":{"seed":1,"hand":["lightning","lightning"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"},{"id":"archer","at":"r2","step":1}]}}
+{"play":"lightning","at":"r1","expect":{"exertion":2,"placed":{"r1":"lightning"},"enemies":[{"at":"r1","health":46},{"at":"r2"}]}}
+{"play":"lightning","at":"r4","expect":{"placed":{"r1":"lightning","r4":"lightning"}}}
+{"end":true,"expect":{"placed":{},"enemies":[{"at":"r1","health":36},{"at":"r2","health":12}]}}

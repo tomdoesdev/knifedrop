@@ -1,5 +1,5 @@
 {"note": "Every other enemy hits for 2 more while the Drummer lives."}
-{"setup": {"seed": 1, "hand": ["slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1", "step": 1, "in": 1}, {"id": "drummer", "at": "r2", "health": 6}]}}
+{"setup": {"seed": 1, "hand": ["punch"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1", "step": 1, "in": 1}, {"id": "drummer", "at": "r2", "health": 6}]}}
 {"expect": {"enemies": [{"at": "r1", "damage": 24}, {"at": "r2", "damage": 0, "plan": "beats a drum: others are inspired"}]}}
 {"end": true, "expect": {"health": 26, "enemies": [{"at": "r1", "auras": {"inspired": 1}}, {"at": "r2", "auras": {}, "damage": 4}]}}
 {"end": true, "expect": {"health": 22, "enemies": [{"at": "r1", "hits": 26, "auras": {"inspired": 1}}, {"at": "r2"}]}}

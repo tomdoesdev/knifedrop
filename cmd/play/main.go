@@ -27,8 +27,6 @@ func main() {
 	flag.Uint64Var(&want.Seed, "seed", rand.Uint64N(1_000_000), "the same seed is always the same dungeon and the same luck")
 	flag.StringVar(&want.Delve, "delve", "", "which dungeon, such as crown, chapel, or forge")
 	flag.StringVar((*string)(&want.Adventurer), "as", "", "who to play, such as pip")
-	flag.StringVar(&want.Weapon, "weapon", "", "such as hammer")
-	flag.StringVar(&want.Offhand, "offhand", "", "such as torch")
 	from := flag.String("from", "", "carry on from where a recording or scenario ends")
 	again := flag.Bool("continue", false, "carry on with your last run in the terminal")
 	dir := flag.String("dir", "runs/terminal", "where to record and save. It's not where the page saves, so they can't replace each other's runs")
@@ -110,6 +108,8 @@ func answer(s *session.Session, out io.Writer, text string) error {
 		look(s, out).draw()
 	case "help":
 		fmt.Fprint(out, help)
+	case "trees":
+		look(s, out).trees()
 	case "deck":
 		look(s, out).deck()
 	case "piles":

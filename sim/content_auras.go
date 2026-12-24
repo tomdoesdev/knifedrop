@@ -28,10 +28,13 @@ func (in *interpreter) readEffect(d *definition) Effect {
 
 func (in *interpreter) readAura(d *definition) Aura {
 	a := Aura{ID: AuraID(d.id), Name: d.text("name"), MaxStacks: max(1, d.number("max_stacks", 1)), Lasts: d.number("lasts", 1),
-		spentBy: d.text("spent_by"), held: d.flag("held"), card: CardID(d.text("card")), ends: d.text("ends")}
+		spentBy: d.text("spent_by"), held: d.flag("held"), card: CardID(d.text("card")), cards: ids[CardID](d.list("cards")), ends: d.text("ends")}
 	text := in.readParts(d, &a)
-	if a.parts == nil && a.card == "" {
+	if a.parts == nil && a.card == "" && a.cards == nil {
 		d.fail("does nothing")
+	}
+	if a.cards != nil && (a.parts != nil || a.card != "" || a.ends != "" || a.Lasts > 0) {
+		d.fail("cards is all it can do, because that happens before the fight starts, and it's for the whole fight")
 	}
 	a.Text = strings.Join(append(text, checkEndings(d, a)...), ", ")
 	return a
@@ -93,12 +96,14 @@ func checkEndings(d *definition, a Aura) (text []string) {
 	case "":
 	case spentByHit:
 		text = append(text, "for one hit")
+	case spentByAttack:
+		text = append(text, "for one attack")
 	case spentByLosingTurn:
 		if !a.losesTurn() {
 			d.fail("never loses a turn, so that can't use it up")
 		}
 	default:
-		d.fail("spent_by should be %q or %q", spentByHit, spentByLosingTurn)
+		d.fail("spent_by should be %q, %q, or %q", spentByHit, spentByAttack, spentByLosingTurn)
 	}
 	if a.held {
 		text = append(text, "while whoever gave it lives")
@@ -178,9 +183,19 @@ func (in *interpreter) auraNamed(d *definition, field string, toYou bool) (Aura,
 
 func (in *interpreter) checkAuras() error {
 	for _, id := range slices.Sorted(maps.Keys(in.auras)) {
-		if card := in.auras[id].card; card != "" && !in.cards[card].Negative() {
-			return in.wrong("aura", string(id), ": there's no negative card called %q", card)
+		if err := in.checkAura(in.auras[id]); err != nil {
+			return in.wrong("aura", string(id), ": %v", err)
 		}
+	}
+	return nil
+}
+
+func (in *interpreter) checkAura(a Aura) error {
+	if a.card != "" && !in.cards[a.card].Negative() {
+		return fmt.Errorf("there's no negative card called %q", a.card)
+	}
+	if a.cards != nil {
+		return in.checkGroundCards(a)
 	}
 	return nil
 }

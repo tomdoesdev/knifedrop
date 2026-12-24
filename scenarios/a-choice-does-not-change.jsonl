@@ -1,5 +1,5 @@
 {"note": "An enemy that thinks keeps the plan it showed you, whatever you do before it acts."}
-{"setup": {"seed": 1, "hand": ["slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "stalker", "at": "r1", "step": 1}]}}
+{"setup": {"seed": 1, "hand": ["punch"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "stalker", "at": "r1", "step": 1}]}}
 {"expect": {"enemies": [{"at": "r1", "damage": 14}]}}
-{"play": "slash", "expect": {"enemies": [{"at": "r1", "health": 10, "damage": 14}]}}
+{"play": "punch", "expect": {"enemies": [{"at": "r1", "health": 10, "damage": 14}]}}
 {"end": true, "expect": {"health": 36, "enemies": [{"at": "r1", "damage": 4}]}}

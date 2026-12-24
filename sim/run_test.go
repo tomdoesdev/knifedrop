@@ -17,7 +17,7 @@ func TestRandomRuns(t *testing.T) {
 	if outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0 {
 		t.Errorf("want every run finished, with some won and some lost: %v", outcomes)
 	}
-	for _, kind := range []EventKind{Rested, Ate, StillStrained, BecameExhausted, StrainRested, CardFound, AbilityUsed, ItemUsed, ItemFound, TechniqueLearned} {
+	for _, kind := range []EventKind{Rested, Ate, StillStrained, BecameExhausted, StrainRested, CardFound, AbilityUsed, ItemUsed, ItemFound, MemoriesGained, KeepsakeFound, TalentRemembered, TreeOpened, CardPlaced, StrikeLanded, PlacedActed, PlacedMoved, CardAbsorbed} {
 		if saw[kind] == 0 {
 			t.Errorf("event %d never happened", kind)
 		}
@@ -93,7 +93,7 @@ func TestFightsDontDependOnTheLastOne(t *testing.T) {
 		r := twoFights(7, Setup{Health: StartingHealth, Deck: StartingDeck()})
 		first = slices.Clone(r.Fight.Hand)
 		for range wait {
-			mustDo(t, r, Command{Kind: EndTurn})
+			r.Fight.pass(t)
 		}
 		r.winFight()
 		mustDo(t, r, Command{Kind: WalkOn})

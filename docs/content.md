@@ -1,8 +1,8 @@
 # Content in Lua
 
-*Part of the [Knifedrop design](../DESIGN.md). Cards, items, abilities, and enemies are files that are quick to read and change, and not Go code. This is how to write them.*
+*Part of the [Knifedrop design](../DESIGN.md). Cards, talents, items, abilities, and enemies are files that are quick to read and change, and not Go code. This is how to write them.*
 
-**Goal:** adding or changing a card, item, ability, or enemy means editing a Lua file, and never the rules. All of the prototype's content works this way.
+**Goal:** adding or changing a card, talent, item, ability, or enemy means editing a Lua file, and never the rules. All of the prototype's content works this way.
 
 ## The approach
 
@@ -11,8 +11,9 @@
 | | Written as | Example |
 |---|---|---|
 | Ordinary cards and items | Fields | 6 damage. 7 block. Heal 12 |
-| Unusual cards and items | A `play` function | Drag an enemy to the front |
-| Passives, and items applied to gear | Fields, or functions the game calls at set moments | Attacks do 2 more damage. Heal 1 when you block |
+| Unusual cards and items | A `play` function | Damage equal to your exertion |
+| Passives | Text, and a function the game asks for a number | Attacks do more damage the more tired you are |
+| [Talents](#talents-and-trees) | The cards they give you, and effects, as an [aura](#auras) has | 3 Lightning. Breaking an attack lowers your exertion |
 | Enemies | A list of moves, with a function to choose between them if they need to think | Hit, hit, then daze |
 
 - **One place for each number.** A card's text is written from its fields, so the two can't disagree.
@@ -21,32 +22,24 @@
 
 ## What it looks like
 
-All of these are in `assets/content/`. Every `.lua` file there is read when the game starts, so how you split them up is only for tidiness.
+All but the last of these are in `assets/content/`. Every `.lua` file there is read when the game starts, so how you split them up is only for tidiness.
 
 ```lua
--- Plain data. The slot comes from the gear, and the text from the numbers.
-card { id = "cleave", name = "Cleave", cost = 4, damage = 7, sweeps = true }
-card { id = "bash",   name = "Bash",   cost = 1, damage = 3, block = 3 }
+-- Plain data. The text comes from the numbers.
+card { id = "roundhouse", name = "Roundhouse", cost = 4, damage = 7, sweeps = true }
+card { id = "headbutt",   name = "Headbutt",   cost = 1, damage = 3, block = 3, delay = true }
 
-gear {
-  id = "rusty_sword", name = "Rusty sword", slot = "weapon",
-  type = "sword", signature = "cleave", makes_way = "slash",
-  cards = { "slash", "slash", "cleave", "fumble" },
-}
+-- What puts them in your deck.
+talent { id = "grappler", name = "Grappler", cards = { "throw", "throw", "shove", "haul" } }
+
+-- An item. What it does in the row is a delve_card, in delve.lua.
+item { id = "rope", name = "Rope", drag = true }
 
 -- Something unusual, so it needs a script and its own text.
-item {
-  id = "rope", name = "Rope", targeted = true,
-  text = "drag an enemy to the front",
-  play = function(game, target) game:drag(target) end,
-}
-
--- Applied to gear. The game calls on_block whenever that gear's cards block.
-local healing = 1
-item {
-  id = "bandage", name = "Bandage", applies_to = { "offhand", "armour" },
-  text = "apply to your shield or armour: its block cards also heal " .. healing,
-  on_block = function(game) game:heal(healing) end,
+card {
+  id = "vent", name = "Vent", cost = 1, targeted = true,
+  text = "damage equal to your exertion",
+  play = function(game, target) game:damage(target, game.exertion) end,
 }
 ```
 
@@ -59,53 +52,71 @@ item {
 | `pay` | Cards | Health it costs, once, even if it happens twice. You can't play it with your last health |
 | `loud` | Cards | Adds 1 threat when played |
 | `long_reach` | Cards | Ignores enemies in the way |
-| `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 3 }` for attack cards costing that much in total, `{ cards = 1 }` for that many others you could play, or `{ unplayed = 2 }` for ending your turn with that many cards from your gear unplayed. Needs `text` |
+| `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 1 }` for that many attacks, `{ cards = 1 }` for that many others you could play, or `{ unplayed = 2 }` for ending your turn with that many of your own cards unplayed. Needs `text` |
 | `lasts` | Cards | Stays in your deck from fight to fight. If you can play it, that uses it up for good |
+| `ground` | Cards | It comes from [the ground you're fighting on](combat-prototype.md#cards-from-the-ground), so it's gone once you've used it. Only an aura's `cards` can put it in your deck |
+| `catches` | Ground cards | Makes it a bad one: what it does if you're still holding it when your turn ends. `{ damage = 4 }`, `{ threat = 3 }`, or `{ aura = "off_balance" }`, or several. It can't do anything else |
+| `strikes` | Your cards | Makes it a [strike](combat-prototype.md#cards-you-put-in-the-line), which lands on a rank next turn: `{ damage = 10 }`, an `aura`, or both. It can't do anything else |
+| `stands` | Your cards | Makes it stand in an empty rank, and do this to the ranks either side each turn. It's written the same way, and can't do anything else |
+| `springs` | Ground cards | Lets you set it in an empty rank: what it does to whoever you move there, with `damage`, an `aura`, or both. Only for a card you can aim |
 | `choose` | Cards | Lets you choose one of at least two things: `{ find = 2, clear = 1, heal = 8 }`. `find` is cards from your draw pile, and `clear` is Strains. Its text is written for you |
-| `stuck` | Negative cards | Stays in your hand when your turn ends |
+| `breaks_chains` | Negative cards | Clearing it breaks any [chain](#chains) you've started |
 | `no_breath` | Negative cards | While you hold it, leaving cards unplayed recovers nothing |
 | `charges` | Items | How many uses it has, if it's more than one |
 | `baggage` | Items | Can't be used in a fight, such as a ration. Needs `text`, unless it has `rested` |
 | `rested` | Baggage | How many Well Rested cards you get for eating it |
 | `damage`, `sweeps` | Both | Damage to one enemy, or also to the ranks either side |
-| `push` | Both | Pushes the enemy back |
+| `push`, `drag` | Both | Pushes the enemy back, or brings it to the front |
 | `delay` | Both | [Delays](combat-prototype.md#clocks) what the enemy is doing by a turn |
 | `block`, `heal`, `draw` | Both | How much |
 | `recover` | Both | Lowers your exertion |
-| `applies_to` | Items | The slots it can go on: `weapon`, `offhand`, `armour`, or `charm`. Needs `text` |
-| `attack_bonus`, `on_block` | Applied items | What it does while it's applied |
 | `play` | Both | A script, which runs after any other effects. Needs `text` |
 | `aura`, `stacks` | Both | Gives a [condition](#auras) to every enemy it hits, or to you if it isn't aimed. 1 stack if left out |
-| `targeted` | Both | Makes you choose an enemy. Damage, pushing, and delaying already do |
+| `everyone` | Both | Gives the `aura` to every enemy in the line, without aiming |
+| `targeted` | Both | Makes you choose an enemy. Damage, moving, and delaying already do |
 | `text` | Both | Only where the table says so. The rest is written for you |
 
-Effects always happen in this order: damage, delay, push, block, heal, recover, draw, aura. **A card you aim is an attack,** so oil helps it and it can clear a Fumble. **A card with `block` is a block card,** so a bandage helps it.
+Effects always happen in this order: damage, delay, push, drag, block, heal, recover, draw, aura. **A card you aim at an enemy is an attack, unless it's from the ground,** so oil helps it and it can clear a Fumble. A strike isn't one, because it's aimed at a rank.
 
-### Gear
+### Talents and trees
 
-`gear` has an `id`, a `name`, a `slot`, and its list of `cards`. The first weapon and offhand are the starting ones. Weapons and offhands also have:
+[Talents](talents.md) explains how they work.
+
+```lua
+tree {
+  id = "shaman", name = "Shaman", text = "You claim the ground, then put them on it",
+  steps = {
+    { "lightning", "totem", "rain" },        -- choose one of these first
+    { "chain", "shifting_ground", "gathering_storm" },
+  },
+}
+
+talent { id = "chain", name = "Chain", effects = { chaining = 50 } }
+talent { id = "gathering_storm", name = "Gathering storm", cards = { "lightning" }, effects = { gathering = 3 } }
+```
 
 | Field | What it does |
 |---|---|
-| `type` | What classes know it as, such as `"sword"`. Everything of one type goes in the same slot |
-| `signature` | The card no [technique](gear-and-deck.md#techniques-direction) can replace |
-| `makes_way` | The plain card that a class card takes the place of |
+| `cards` | What it adds to your deck for the rest of the run |
+| `effects` | What it does in every fight, written like an [aura's](#auras) |
 
-### Classes
+- **A talent needs at least one of these,** and its text is written from them.
+- **With `effects`, it becomes an aura with the same `id`,** which you have in every fight. So the rules never look for a talent, only for its effect.
+- **An effect that changes a rule is a `marker`,** and `talent_rules.go` in `sim/` is what it does. That's the only part of a new talent that might need Go. If its cards and effects already exist, it's only Lua.
+- **`bare_hands` is the talent everyone starts with.** It's the only one that isn't in a tree.
+- **Loading fails** if a talent is in two places, or isn't in a tree, or if nothing gives you a card, or lets you [earn](#chains) it.
+
+### Chains
+
+[Chains](combat.md#chains-direction) explains how they work.
 
 ```lua
-class {
-  id = "warlock", name = "Warlock", text = "Spends health, then steals it back",
-  skills = {
-    { type = "sword", card = "drain", techniques = { "blood_price", "wither", "siphon" } },
-    -- and one for every other type
-  },
-}
+chain { id = "flurry", name = "Flurry", cards = { "one", "one_two" }, earns = "one_two_three" }
 ```
 
-- **`card`** is always on that type of gear in their hands. **`techniques`** are what they can learn to do with it.
-- **Loading fails if a class is missing a type,** or if a card belongs to two classes, or to a class and some gear.
-- **To add a type of gear,** every class needs a skill for it.
+- **`cards` are played in that order,** and there have to be at least two. Each one's text says what the chain is.
+- **`earns` is written like any other card of yours.** Only a chain can give it to you, so it's gone when your turn ends. If it should always be free, give it `long_reach` as well as no cost, or enemies in the way still add to it.
+- **Loading fails** if no talent gives you one of the `cards`, or if one gives you what it earns.
 
 ### What a script can do
 
@@ -115,7 +126,7 @@ class {
 
 ```lua
 adventurer {
-  id = "marta", name = "Marta", class = "guardian",
+  id = "marta", name = "Marta", tree = "brawler",
   belt = { "potion", "rope", "fireball" },
   passive = "Attacks do 1 more damage for every 4 full pips",
   recovery = 1,
@@ -125,7 +136,7 @@ adventurer {
 ```
 
 - **An ability works like a card.** It has the same effects and `play` script, and its text is written from the numbers in the same way. It can't be aimed at an enemy yet.
-- **`class`** is one of the [classes](#classes).
+- **`tree`** is the [tree](#talents-and-trees) that's open when they wake up.
 - **`belt`** lists the row's tools they start with, which also decides how many belt slots they have.
 - **`recovery`** is how much exertion they get back each turn, before counting unplayed cards.
 - **`attack_bonus`** is optional. It gives the extra damage for each attack.
@@ -214,7 +225,7 @@ aura { id = "off_balance", name = "Off balance", spent_by = "hit", effects = { e
 | Field | What it does |
 |---|---|
 | `text` | What to tell the player. `{n}` becomes the strength |
-| `adds` | Adds the strength to a number: `damage_taken` by every hit on them, or `damage_dealt` by theirs. On you, that's attacks from your gear, not items. `max_health_lost` takes a percentage off your maximum health, but does nothing to enemies |
+| `adds` | Adds the strength to a number: `damage_taken` by every hit on them, or `damage_dealt` by theirs. On you, that's your attacks, not items. `max_health_lost` takes a percentage off your maximum health, but does nothing to enemies |
 | `loses_turn` | Their [clock](combat-prototype.md#clocks) stops for a turn. Only for enemies |
 | `marker` | It does nothing itself, because something else looks for it |
 | Any [hook](#hooks) | Something happens at that moment |
@@ -227,11 +238,12 @@ Effects happen in the order they're written in the file.
 |---|---|
 | `effects` | Which ones, and how strong. `true` means 1 |
 | `lasts` | How many of your turns. If it's left out, time doesn't end it |
-| `spent_by` | What uses up a stack: `"hit"`, or `"lost_turn"` |
+| `spent_by` | What uses it up: a `"hit"` or a `"lost_turn"` takes one stack, and your next `"attack"` takes all of them |
 | `held` | Ends when the enemy who gave it dies |
 | `ends` | Makes it outlast the fight: until you `"rest"`, or for the rest of the `"run"`. It can't have `lasts`, `held`, or a removal hook |
 | `max_stacks` | The most that count. 1 if left out |
 | `card`, and `text` | Each stack puts this negative card in your deck as a fight starts. The aura has to outlast a fight |
+| `cards` | A list of cards from the ground that each stack puts in your deck for one fight. It can't do anything else, and its text is written for you |
 | Any [hook](#hooks), and `text` | For something only this aura does |
 
 ### Hooks
@@ -266,7 +278,7 @@ delve_card {
   merged = { { name = "Pack of Rats", aura = "swarming", joined_by = { "rat" } } },
 }
 delve_pair { id = "hound_rats", name = "The Hound leads the pack", cards = { "hound", "rats" }, on = "rats", aura = "led" }
-delve_ground { id = "floor", name = "Loose Floor", kind = "bane", aura = "off_balance" }
+delve_ground { id = "floor", name = "Loose Floor", kind = "bane", aura = "off_balance", fight = "on_loose_floor" }
 delve_stop { id = "crypt", name = "Crypt", guard = "ogre", gold = { 40, 70, 100 }, items = { 2, 3, 3 }, banes = 20 }
 ```
 
@@ -274,9 +286,9 @@ delve_stop { id = "crypt", name = "Crypt", guard = "ogre", gold = { 40, 70, 100 
 |---|---|
 | `delve_card` | Anything that can be in the row, or on top of something in it |
 | `delve_pair` | What fighting two kinds of monster together does, and to which of them |
-| `delve_ground` | What can be in the background of an empty place: a `bane` or a `boon` |
+| `delve_ground` | What can be in the background of a place: a `bane` or a `boon` |
 | `delve_stop` | Somewhere on [the map](combat-prototype.md#the-map) of a level |
-| `delve` | A dungeon: its `keeper`, the `nasty` cards that threat adds, what you `pack`, the items it `finds` you in treasure, and its `levels`. What's on your belt is up to the [adventurer](#adventurers) |
+| `delve` | A dungeon: its `keeper`, the `nasty` cards that threat adds, what you `pack`, the tools it `finds` for you in treasure, and its `levels`. A tool can't go in a deck, and nothing else can be found. What's on your belt is up to the [adventurer](#adventurers) |
 
 **A list of three numbers is for a card at levels 1, 2, and 3.** These are the fields of a `delve_card` that reach into a fight:
 
@@ -289,7 +301,19 @@ delve_stop { id = "crypt", name = "Crypt", guard = "ogre", gold = { 40, 70, 100 
 | `monsters_get`, `you_get` | The aura a tool gives to the monsters it's on, or to you |
 | `aura` | One you get straight away. It has to outlast a fight |
 | `noisy` | Monsters beside it count as a level higher |
+| `stands_for` | The card this was in a fight, if you [left it standing](combat-prototype.md#remembering). Only a talent puts it in the row |
 | `in_fight` | The item a tool is when you use it from [your belt](combat-prototype.md#quick-actions-and-your-belt) in a fight, or one for each level. Leave it out if the tool is only for the row |
+
+**An event can have `keepsake`,** which is the chance of finding [one](talents.md#memories-and-keepsakes-direction) when you reach it, in percent.
+
+**A `delve_ground`** can have these. Its lists of three numbers are for levels of the dungeon:
+
+| Field | What it does |
+|---|---|
+| `hurts`, `threat`, `heals` | What happens if you leave the place empty |
+| `aura` | The one you start your next fight with, if you leave it empty |
+| `gold` | What you find if you leave it empty. It's added to any treasure there instead |
+| `fight` | The aura you get if you put monsters there. It has to be one with `cards` |
 
 **A `delve_stop`** can have any of these. Its lists of three numbers are for levels of the dungeon, and there has to be one stop with `down`:
 
@@ -307,7 +331,7 @@ delve_stop { id = "crypt", name = "Crypt", guard = "ogre", gold = { 40, 70, 100 
 
 | Kind | Functions | Can |
 |---|---|---|
-| **Actions** | `play`, `on_block`, `act`, and every hook except `before_applied` | Read the fight, and change it |
+| **Actions** | `play`, `act`, and every hook except `before_applied` | Read the fight, and change it |
 | **Questions** | `attack_bonus`, `choose`, `before_applied` | Only read it |
 
 Questions get asked at any time, even just to draw a card on the page, so they can't be allowed to change anything.
@@ -320,10 +344,10 @@ Questions get asked at any time, even just to draw a card on the page, so they c
 - **They remember nothing.** A script can read a number or some text from outside its function, but can't change it, and can't use a table from outside at all. Otherwise replays would drift, and working out what a card would do could change the real fight.
 - **They can't reach anything else:** no files, clock, random numbers, or `pairs`, which has no promised order. If a card needs luck, `game` will offer it from the fight's seed.
 - **They have to end.** A script that runs for more than 100,000 instructions is stopped, and named in the error. It counts instructions instead of time, so it's the same on every computer.
-- **Mistakes stop the game from starting.** An unknown field, a missing name, or gear that lists a card that doesn't exist is an error that says where to look, such as `weapons.lua:7: card "slash": damge isn't something this can have`. A script that goes wrong while you play also stops the game, so **play each new script in a headless fight**.
+- **Mistakes stop the game from starting.** An unknown field, a missing name, or a talent that lists a card that doesn't exist is an error that says where to look, such as `talents.lua:10: card "punch": damge isn't something this can have`. A script that goes wrong while you play also stops the game, so **play each new script in a headless fight**.
 
 ## Left for later
 
-- **Starting packs** are still in Go, in `items.go`. Moving them has to leave the game playing exactly the same: run every scenario before and after, recorded runs included.
+- **Starting rations** are still in Go, in `items.go`. Moving them has to leave the game playing exactly the same: run every scenario before and after, recorded runs included.
 - **[Idea]** Reload the files while the game is running, so you can change a card and see it straight away.
 - **[Idea]** Players' own content. It would need stronger limits, such as on how much memory a script can use.

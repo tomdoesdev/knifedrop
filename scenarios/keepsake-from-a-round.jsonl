@@ -1,0 +1,4 @@
+{"note":"You might find a keepsake at the end of a round. It has nothing to do with what was in it."}
+{"run":{"seed":26,"trees":["brawler"],"delve":{"id":"crown","path":["camp:3"],"row":["map"],"deck":["map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map"]}}}
+{"walk":true,"expect":{"run":{"keepsakes":0}}}
+{"walk":true,"expect":{"said":["a keepsake"],"run":{"keepsakes":1,"delve":{"round":2}}}}

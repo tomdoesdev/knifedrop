@@ -1,5 +1,5 @@
-{"note":"Dealing with an obstacle offers you three cards for the deck, as strong as it was. Taking one adds threat."}
-{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","row":["chasm:2"]}}}
+{"note":"Dealing with an obstacle offers you three cards, as strong as it was. Taking one adds threat. You keep a tool, such as a Potion, and anything else gets shuffled into the deck."}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["chasm:2"]}}}
 {"walk":true,"expect":{"health":44,"run":{"delve":{"offer":3,"phase":"choose","row":["chest:2","","","","","",""]}}}}
 {"walk":true,"fails":"can't do that now"}
-{"pick":"potion","expect":{"threat":5,"run":{"delve":{"offer":0,"deck":1,"phase":"walk"}}}}
+{"pick":"potion","expect":{"threat":5,"run":{"delve":{"offer":0,"deck":0,"hand":["potion:2"],"phase":"walk"}}}}

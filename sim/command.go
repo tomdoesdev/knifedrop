@@ -7,13 +7,15 @@ const (
 	ClearCard             // deal with a negative card by discarding others
 	UseBelt
 	UseAbility
+	Shift     // something you've put in the line
+	DropCards // when you draw more than you can hold
 	EndTurn
 
 	// These are for between fights, and belong to a Run.
 	Rest
-	Eat    // something, while you rest
-	Learn  // one of the techniques you're offered
-	Refuse // all of them
+	Eat      // something, while you rest
+	Remember // a talent
+	OpenTree
 
 	// And these are for the row of cards.
 	PlaceCard // in the row, or on top of something there
@@ -30,12 +32,12 @@ const (
 
 type Command struct {
 	Kind    CommandKind
-	Index   int      // which card in your hand, or item on your belt
+	Index   int      // which card in your hand, item on your belt, or thing in the line, by its number
 	Target  Rank     // where it's aimed, if the card needs a target
-	Discard []int    // which cards in your hand you give up to clear a card
-	On      Slot     // which gear to apply an item to
-	Item    CardID   // what to eat or learn
-	Replace CardID   // the card a technique takes the place of
+	Discard []int    // which cards in your hand you give up, to clear a card or because it's too full
+	Item    CardID   // what to eat
+	Talent  TalentID // what to remember
+	Tree    TreeID   // which to open
 	Way     Way      // what to do with a card that gives you a choice
 	Find    []CardID // which cards to find with it
 	Num     int      // which of the row's cards, or 0 to pick none. For a path, which stop it goes to

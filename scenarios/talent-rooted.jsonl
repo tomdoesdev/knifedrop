@@ -1,0 +1,8 @@
+{"note":"Rooted: a totem that's still standing when you win stays behind, in the next empty place in the row. Monsters beside it are Watched, so they're easier to hurt."}
+{"run":{"seed":1,"talents":["rooted"],"deck":["totem","totem","totem","totem","totem"],"delve":{"id":"crown","row":["rats","","skeletons"],"belt":["bomb","bomb","bomb"]}}}
+{"walk":true}
+{"play":"totem","at":"r4"}
+{"belt":"bomb","at":"r1"}
+{"expect":{"run":{"between":true,"delve":{"row":["trinket","standing_totem","skeletons","","","",""]}}}}
+{"walk":true}
+{"walk":true,"expect":{"enemies":[{"at":"r1","auras":{"watched":1}}]}}

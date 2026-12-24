@@ -1,0 +1,5 @@
+{"note":"Eye of the storm: you can take a strike in yourself, instead of aiming it, to get breath back. There has to be some to get back."}
+{"setup":{"seed":1,"talents":["eye_of_the_storm"],"hand":["punch","lightning","lightning"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"lightning","choose":"absorb","fails":"only when you're tired"}
+{"play":"punch"}
+{"play":"lightning","choose":"absorb","expect":{"exertion":0,"placed":{},"discard":["punch","lightning"]}}

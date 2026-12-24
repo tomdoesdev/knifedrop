@@ -1,0 +1,6 @@
+{"note":"You can carry four tools in your hand, and leave anything else you find behind. You're told before you walk, so you can use some first, or put them on your belt."}
+{"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["chest:3"],"hand":["rope","rope","picks"],"deck":["map","map","map","map","map","map","map","map"],"path":["camp:2"]}}}
+{"expect":{"run":{"delve":{"ahead":{"items":1,"left":2}}}}}
+{"buckle":"picks","expect":{"run":{"delve":{"ahead":{"items":2,"left":1}}}}}
+{"walk":true}
+{"walk":true,"expect":{"said":["Items left behind: 1"],"run":{"delve":{"round":2}}}}

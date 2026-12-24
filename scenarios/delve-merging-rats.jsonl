@@ -1,5 +1,5 @@
 {"note":"Three Rats cards in one place are a Swarm: more of them, and every one hits harder. It costs less room, but not less trouble."}
-{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","hand":["rats","rats","rats"]}}}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","hand":["rats","rats","rats"]}}}
 {"put":"rats","in":1}
 {"put":"rats","in":1}
 {"put":"rats","in":1,"expect":{"run":{"delve":{"row":["rats*3","","","","","",""],"hand":[]}}}}

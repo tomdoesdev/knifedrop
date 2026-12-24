@@ -41,9 +41,8 @@ type sameFight struct {
 func newSameFight(t *testing.T, seed uint64) *sameFight {
 	t.Helper()
 	n := int(seed)
-	gear := Outfit(Weapons()[n%2], Offhands()[n/2%2])
-	setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Gear: gear,
-		Belt: everyItem}
+	setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Talents: someTalents(n),
+		Added: []CardID{"strain", "strain"}, Belt: everyItem}
 	enemies := someEnemies(n / 4)
 	a, _ := NewFight(seed, setup, enemies)
 	b, _ := NewFight(seed, setup, enemies)
@@ -113,7 +112,7 @@ func (s *sameFight) checkCards(events []Event) {
 		switch e.Kind {
 		case EnemyPushed:
 			s.pushed++
-		case CardAdded, Overexerted:
+		case CardAdded, Overexerted, CardEarned:
 			s.cards = append(s.cards, e.Card) // which has the highest number so far
 		}
 	}
@@ -129,7 +128,7 @@ func (s *sameFight) checkCards(events []Event) {
 // Any negative card has to cost what it says, not just the ones we have now.
 func TestClearingCosts(t *testing.T) {
 	withContent(t, `card { id = "curse", name = "Curse", clear = { cards = 2 }, text = "?" }
-		card { id = "chain", name = "Chain", clear = { attacks = 4 }, stuck = true, text = "?" }`)
+		card { id = "chain", name = "Chain", clear = { attacks = 2 }, text = "?" }`)
 	for _, tc := range []struct {
 		card    CardID
 		discard []int
@@ -138,26 +137,26 @@ func TestClearingCosts(t *testing.T) {
 		{"curse", nil, "clearing a Curse means discarding 2 other cards"},
 		{"curse", []int{1}, "discarding 2 other cards"},
 		{"curse", []int{1, 3}, ""},
-		{"chain", nil, "clearing a Chain means discarding attack cards costing 4 or more"},
-		{"chain", []int{1}, "costing 4 or more"},
-		{"chain", []int{1, 3}, "discarding attack cards"},
+		{"chain", nil, "clearing a Chain means discarding 2 attacks"},
+		{"chain", []int{1}, "discarding 2 attacks"},
+		{"chain", []int{1, 3}, "discarding 2 attacks"},
 		{"chain", []int{1, 2}, ""},
 	} {
 		f := skeletonFight(1)
-		f.Hand = made(tc.card, "slash", "slash", "brace")
+		f.Hand = made(tc.card, "punch", "punch", "brace")
 		err := f.Check(Command{Kind: ClearCard, Discard: tc.discard})
 		if !says(err, tc.want) {
 			t.Errorf("clearing %s with %v: got %v, want %q", tc.card, tc.discard, err, tc.want)
 		}
-		if mustApply(t, f, Command{Kind: EndTurn}); f.Hand[0].ID == "chain" != (tc.card == "chain") {
-			t.Errorf("after ending your turn with %s, you hold %v", tc.card, f.Hand)
+		if mustApply(t, f, Command{Kind: EndTurn}); f.Hand[0].ID != tc.card {
+			t.Errorf("want to be stuck with the %s after your turn ends, but you hold %v", tc.card, f.Hand)
 		}
 	}
 }
 
 func TestIllegalCommandsChangeNothing(t *testing.T) {
 	f := skeletonFight(1)
-	f.Hand = made("slash", "fumble")
+	f.Hand = made("punch", "fumble")
 	won := skeletonFight(1)
 	won.Outcome = Won
 	for _, tc := range []struct {
@@ -195,12 +194,12 @@ func TestItemsCostNoExertion(t *testing.T) {
 	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck()}, lineUp([]EnemyID{"skeleton", "skeleton", "archer"}))
 	f.Exertion = BarSize - 1
 	archer := Rank(2)
-	knife, slash := made("knife")[0], made("slash")[0]
+	knife, punch := made("knife")[0], made("punch")[0]
 	if got := f.Cost(knife, archer); got != 0 || f.WouldOverexert(knife, archer) {
 		t.Errorf("a knife past two Skeletons costs %d", got)
 	}
-	if got := f.Cost(slash, archer); got != 3 {
-		t.Errorf("a Slash past two Skeletons costs %d, want 3", got)
+	if got := f.Cost(punch, archer); got != 3 {
+		t.Errorf("a Punch past two Skeletons costs %d, want 3", got)
 	}
 }
 
@@ -225,10 +224,10 @@ func TestNextBar(t *testing.T) {
 func checkNextBar(t *testing.T, seed uint64, f *Fight, c Command) (turns, cards int) {
 	t.Helper()
 	want, played := f.nextBarAfter(c)
-	round := f.Round
+	round, held := f.Round, len(f.Hand)
 	mustApply(t, f, c)
 	switch {
-	case f.Outcome != Ongoing:
+	case f.Outcome != Ongoing, played && len(f.Hand) >= held: // it drew something, which could let you breathe
 	case played:
 		if got := f.NextBar(); got != want {
 			t.Fatalf("seed %d: next turn's bar is %d after %+v, want %d", seed, got, c, want)
@@ -250,7 +249,7 @@ func (f *Fight) nextBarAfter(c Command) (bar int, played bool) {
 		return f.NextBar(), false
 	}
 	card := f.Hand[c.Index]
-	played = !card.Kind().Item() && !f.WouldOverexert(card, c.Target)
+	played = c.Way != Absorb && !f.WouldOverexert(card, c.Target)
 	return f.NextBarAfter(card, c.Target), played
 }
 

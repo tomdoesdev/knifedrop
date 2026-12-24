@@ -1,0 +1,89 @@
+package sim
+
+import "slices"
+
+// A chain is a few particular cards that earn you another when you play them in order,
+// in one turn. You can play anything else in between. It belongs to the cards, and not to
+// the talent that brought them, so whatever puts them in your deck brings the chain too.
+//
+// Only your turn ending breaks one, or a card that says it does, such as a Fumble.
+
+type ChainID string
+
+type Chain struct {
+	ID    ChainID
+	Name  string
+	Cards []CardID // in order
+	Earns CardID   // gone when your turn ends, and never in your deck
+}
+
+// ChainOn is a chain you've started.
+type ChainOn struct {
+	Chain
+	Done int // how many of its cards you've played
+}
+
+// done is how far along it you are, after playing some cards. Finishing it starts it again.
+func (c Chain) done(played []CardID) int {
+	n := 0
+	for _, id := range played {
+		if id == c.Cards[n] {
+			n = (n + 1) % len(c.Cards)
+		}
+	}
+	return n
+}
+
+// Chains is every one you've started this turn, and not finished.
+func (f *Fight) Chains() []ChainOn {
+	var on []ChainOn
+	for _, c := range loaded.chains {
+		if n := c.done(f.played); n > 0 {
+			on = append(on, ChainOn{c, n})
+		}
+	}
+	return on
+}
+
+// Continues says whether a card is the next one in a chain you've started.
+func (f *Fight) Continues(card Card) bool {
+	return slices.ContainsFunc(f.Chains(), func(c ChainOn) bool { return c.Cards[c.Done] == card.ID })
+}
+
+// follow moves your chains along, once you've played a card.
+func (f *Fight) follow(card Card) {
+	on := f.Chains()
+	f.played = append(f.played, card.ID)
+	for _, c := range on {
+		if c.Cards[c.Done] == card.ID && c.Done == len(c.Cards)-1 {
+			earned := f.newCard(c.Earns)
+			f.Hand = append(f.Hand, earned)
+			f.emit(cardEvent(CardEarned, earned))
+		}
+	}
+}
+
+// breakChains is what a Fumble does. You lose what you've earned too, if you haven't
+// used it.
+func (f *Fight) breakChains() {
+	if len(f.Chains()) > 0 || slices.ContainsFunc(f.Hand, Card.fleeting) {
+		f.emit(Event{Kind: ChainBroken})
+	}
+	f.endChains()
+}
+
+// endChains also puts away whatever you've earned.
+func (f *Fight) endChains() {
+	f.played = nil
+	var kept []Card
+	for _, card := range f.Hand {
+		if card.fleeting() {
+			f.Graveyard = append(f.Graveyard, card)
+		} else {
+			kept = append(kept, card)
+		}
+	}
+	f.Hand = kept
+}
+
+func (c Card) fleeting() bool { return c.Kind().earned }

@@ -1,0 +1,5 @@
+{"note": "Oil makes all your attacks hit harder for the rest of the fight."}
+{"setup": {"seed": 1, "hand": ["punch", "headbutt"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}], "belt": ["oil"]}}
+{"belt": "oil", "expect": {"belt": []}}
+{"play": "punch", "expect": {"enemies": [{"at": "r1", "health": 38}]}}
+{"play": "headbutt", "expect": {"enemies": [{"at": "r1", "health": 33}]}}

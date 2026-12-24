@@ -12,6 +12,7 @@ import (
 //
 //   - This file is what the cards are, and what's in each dungeon.
 //   - delve.go is where you are, and the rounds and levels.
+//   - delve_deal.go is what you're dealt, and what you find.
 //   - delve_map.go is the map of a level, and the paths you take across it.
 //   - delver.go is you in it, for everything that happens apart from the fights.
 //   - delve_place.go is setting out the row.
@@ -78,13 +79,14 @@ type DelveCardKind struct {
 	Offers   []DelveCardID
 
 	// What happens when you reach it.
-	Hurts, Threat, Strain, Relief, Heals, Clears, Favour Levels
-	ByFire                                               int
-	Aura                                                 AuraID
+	Hurts, Threat, Strain, Relief, Heals, Clears, Favour, Keepsake Levels
+	ByFire                                                         int
+	Aura                                                           AuraID
 
 	// What it's worth when the round ends.
 	Gold, Items, Collars Levels
-	Matching             int // more gold for each card like it beside it
+	StandsFor            CardID // what this was in a fight, if you can leave it standing
+	Matching             int    // more gold for each card like it beside it
 
 	// What it does to the cards beside it.
 	Noisy          bool // monsters are a level higher
@@ -100,7 +102,7 @@ type DelveCardKind struct {
 
 	// Tools.
 	On                  []string // kinds, tags, or IDs
-	Lost, Many          bool
+	Many                bool
 	Skips               bool // an obstacle's challenge
 	Lures               bool // makes it a level higher
 	Quiets              bool
@@ -125,14 +127,16 @@ type Pair struct {
 	Aura  AuraID
 }
 
-// GroundKind is something in the background of a place in the row. It only
-// matters if you leave the place empty.
+// GroundKind is something in the background of a place in the row. It does one thing
+// if you leave the place empty, and another if you put the right card there.
 type GroundKind struct {
-	ID                  GroundID
-	Name                string
-	Kind                string // Bane or Boon
-	Aura                AuraID // yours, in the next fight this round
-	Threat, Heals, Gold Levels // for each level of the dungeon
+	ID                   GroundID
+	Name                 string
+	Kind                 string // Bane or Boon
+	Aura                 AuraID // yours, in the next fight this round
+	Hurts, Threat, Heals Levels // for each level of the dungeon
+	Gold                 Levels // yours, or added to any treasure there
+	Fight                AuraID // yours, if you fight there. It puts cards in your deck
 }
 
 // DelvePlan is a dungeon made of cards.
@@ -141,7 +145,7 @@ type DelvePlan struct {
 	Keeper         DelveCardID
 	Nasty          []DelveCardID // which cards threat adds. Listing one twice makes it likelier
 	Pack           []DelveCardID // what you bring
-	Finds          []DelveCardID // what's in the treasure
+	Finds          []DelveCardID // the tools you can find
 	Levels         []DelveLevel
 }
 
@@ -166,6 +170,16 @@ func FindDelve(id string) (DelvePlan, bool) {
 // DelveCards is every card there is, in order of its ID.
 func DelveCards() []DelveCardKind {
 	return slices.SortedFunc(maps.Values(loaded.delveCards), func(a, b DelveCardKind) int { return cmp.Compare(a.ID, b.ID) })
+}
+
+// standing is what something you left in the line becomes in the row.
+func (c content) standing(id CardID) (DelveCardID, bool) {
+	for _, k := range c.delveCards {
+		if k.StandsFor == id {
+			return k.ID, true
+		}
+	}
+	return "", false
 }
 
 // Grounds is everything there could be in the background.

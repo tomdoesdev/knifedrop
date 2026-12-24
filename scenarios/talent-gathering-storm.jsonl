@@ -1,0 +1,5 @@
+{"note":"Gathering storm: each strike is stronger than the last, for the rest of the fight. They land in the order you called them."}
+{"setup":{"seed":1,"talents":["gathering_storm"],"hand":["lightning","lightning"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"lightning"}
+{"play":"lightning"}
+{"end":true,"expect":{"auras":{"gathering_storm":1,"charged":6},"enemies":[{"at":"r1","health":23}]}}

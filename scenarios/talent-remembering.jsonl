@@ -1,0 +1,13 @@
+{"note":"You spend memories on talents, between fights. A talent's cards go in your deck for the rest of the run. You choose one at each step of a tree, in order."}
+{"run":{"seed":1,"talents":["bare_hands"],"trees":["brawler"],"memories":7,"delve":{"id":"crown","row":["rats"]}},"expect":{"run":{"memories":7}}}
+{"remember":"worked_up","fails":"at the step before it first"}
+{"remember":"lightning","fails":"haven't opened that tree"}
+{"remember":"bare_hands","fails":"no talent called"}
+{"remember":"flurry","expect":{"said":["You remember Flurry"],"run":{"memories":4,"cards":["punch","punch","punch","roundhouse","headbutt","brace","brace","guard","hunker","feint","lunge","one","one","one_two","one_two"]}}}
+{"remember":"flurry","fails":"already remembered"}
+{"remember":"grappler","fails":"something else at that step"}
+{"remember":"worked_up","expect":{"run":{"memories":1}}}
+{"remember":"all_in","fails":"enough memories"}
+{"walk":true}
+{"remember":"all_in","fails":"during a fight"}
+{"reload":true,"expect":{"auras":{"worked_up":1},"run":{"memories":1}}}

@@ -1,0 +1,4 @@
+{"note":"Most monsters don't bring back a memory when you beat them, and then you aren't told anything about it."}
+{"run":{"seed":1,"deck":["haymaker","haymaker","haymaker","haymaker","haymaker","haymaker"],"delve":{"id":"crown","row":["rats"],"belt":["bomb","bomb","bomb"]}}}
+{"walk":true}
+{"belt":"bomb","at":"r2","expect":{"outcome":"won","run":{"memories":0,"between":true}}}

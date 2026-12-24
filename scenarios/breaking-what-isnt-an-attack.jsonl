@@ -1,7 +1,7 @@
 {"note":"Anything slow can be broken, not only attacks. Break what the Abbess is calling, and you never get the Strain."}
-{"setup":{"seed":1,"adventurer":"pip","hand":["slash","smash","jab"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"abbess","at":"r1","step":2}]}}
-{"play":"slash","expect":{"enemies":[{"at":"r1","damage":0,"hits":0,"in":2,"breaks":14,"plan":"calls to the water"}]}}
-{"play":"smash"}
-{"play":"jab","expect":{"enemies":[{"at":"r1","plan":"reeling"}]}}
+{"setup":{"seed":1,"adventurer":"pip","hand":["punch","haymaker","one"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"abbess","at":"r1","step":2}]}}
+{"play":"punch","expect":{"enemies":[{"at":"r1","damage":0,"hits":0,"in":2,"breaks":14,"plan":"calls to the water"}]}}
+{"play":"haymaker"}
+{"play":"one","expect":{"enemies":[{"at":"r1","plan":"reeling"}]}}
 {"end":true,"expect":{"strains":0}}
 {"end":true,"expect":{"strains":0,"health":37}}

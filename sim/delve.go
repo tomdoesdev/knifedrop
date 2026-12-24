@@ -8,7 +8,6 @@ import (
 
 // These numbers are all for trying things out.
 const (
-	DelveHand   = 7                          // cards you draw up to
 	ThreatLevel = 20                         // threat between levels. Once you reach one, it can't drop below it
 	mostSeen    = FullThreat/ThreatLevel - 1 // threat levels before the Keeper comes
 	nastyEach   = 2                          // nasty cards for each threat level
@@ -91,6 +90,7 @@ var (
 	ErrNotNow        = errors.New("you can't do that now")
 	ErrNotGiving     = errors.New("you can only sacrifice good cards of your own, with an empty place to put them in")
 	ErrBeltFull      = errors.New("only tools go on your belt, and only in an empty slot")
+	ErrHandFull      = errors.New("you can't carry any more tools")
 	ErrRestLater     = errors.New("you can only rest at a camp on the map, or with a Camping Kit")
 	ErrNoPath        = errors.New("there's no path there from here")
 	ErrNothingToOpen = errors.New("there's nothing to open here")
@@ -154,22 +154,24 @@ func (d *Delve) setOut(s DelveStart) {
 		made.Fixed = c.Fixed
 		return made
 	}
+	addAll := func(cards []*DelveCard) []*DelveCard {
+		var all []*DelveCard
+		for _, c := range cards {
+			all = append(all, add(c))
+		}
+		return all
+	}
 	for i, c := range s.Row {
 		if c != nil {
 			d.Row[i] = add(c)
 		}
 	}
-	for i, c := range s.Belt {
-		d.Belt[i] = add(c)
+	copy(d.Belt, addAll(s.Belt))
+	for i := range s.Belt {
 		d.Belt[i].Slot = i + 1
 	}
 	d.Door = slices.ContainsFunc(d.Row, func(c *DelveCard) bool { return c != nil && c.Kind().Kind == KeeperCard })
-	for _, c := range s.Hand {
-		d.Hand = append(d.Hand, add(c))
-	}
-	for _, c := range s.Deck {
-		d.Deck = append(d.Deck, add(c))
-	}
+	d.Hand, d.Deck = addAll(s.Hand), addAll(s.Deck)
 	slices.Reverse(d.Deck)
 }
 
@@ -185,16 +187,12 @@ func (v *delver) descend() {
 			v.grow(c)
 		}
 	}
-	plan := d.Plan()
 	d.Deck = nil
 	d.addDungeonCards()
 	for range d.Seen { // threat follows you down
 		d.Deck = append(d.Deck, v.nasty())
 	}
-	each := len(plan.Pack) / len(plan.Levels)
-	n := min(each, len(d.Packed))
-	d.Deck = append(d.Deck, d.Packed[:n]...)
-	d.Packed = slices.Clone(d.Packed[n:])
+	d.unpack()
 	shuffled(v.luck(), d.Deck)
 	v.drawMap()
 }
@@ -240,28 +238,6 @@ func (v *delver) beginRound() {
 }
 
 func (d *Delve) fix(at int, c *DelveCard) { d.Row[at], c.Fixed = c, true }
-
-// drawHand fills your hand. The map decides how long a level is, so if the deck
-// runs out before the end of it, the dungeon has more. You don't.
-func (v *delver) drawHand() {
-	d := v.Delve
-	for len(d.Hand) < DelveHand {
-		if len(d.Deck) == 0 {
-			d.addDungeonCards()
-			shuffled(v.luck(), d.Deck)
-			v.emit(Event{Kind: DeckRefilled})
-		}
-		d.Hand = append(d.Hand, d.Deck[len(d.Deck)-1])
-		d.Deck = d.Deck[:len(d.Deck)-1]
-	}
-}
-
-// addDungeonCards is everything of the dungeon's own on this level.
-func (d *Delve) addDungeonCards() {
-	for _, id := range d.Plan().Levels[d.Level-1].Deck {
-		d.Deck = append(d.Deck, d.newCard(id, 1))
-	}
-}
 
 // blockWay puts every obstacle you've held until it can't grow any more in the
 // row, while there are spots for them.
@@ -312,13 +288,15 @@ func (v *delver) rollGround() GroundID {
 	return pickOne(luck, all)
 }
 
-// endRound gives you what's in the row, and then charges you for what you're
-// holding. Then you're a round closer to where you're going.
+// endRound gives you what's in the row, along with a memory, and then charges you for
+// what you're holding. Then you're a round closer to where you're going.
 func (v *delver) endRound() {
 	d := v.Delve
 	held := d.Holding() // before you pick up anything new
 	v.emit(Event{Kind: RoundOver, Amount: len(d.Hand)})
-	v.gather(d.Row)
+	v.gather()
+	v.recallSome(1)
+	v.findKeepsake(keepsakeChance)
 	d.Row, d.Grounds, d.Pending = make([]*DelveCard, Places), make([]GroundID, Places), nil
 	v.addThreat(held)
 	for _, c := range d.Hand {

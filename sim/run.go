@@ -33,10 +33,7 @@ type Run struct {
 	Fight   *Fight
 	Outcome Outcome
 
-	Offer []CardID // techniques you can learn one of, until the next fight
-
 	seed   uint64
-	won    int // how many fights
 	events []Event
 	before *Save // how things stood just before this fight
 }
@@ -61,7 +58,7 @@ func NewRun(seed uint64, s RunSetup) (*Run, []Event) {
 // noFight stands in for the last fight when there wasn't one. All that matters
 // is that you won it.
 func noFight(you *Person) *Fight {
-	return &Fight{Person: you, Outcome: Won, Applied: map[Slot]CardID{}}
+	return &Fight{Person: you, Outcome: Won}
 }
 
 // SingleFight wraps a fight that's already set up, as a run with nothing after it.
@@ -90,10 +87,10 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 	switch c.Kind {
 	case Rest, Eat:
 		r.delve(func(v *delver) { v.stopToRest(c.Item) })
-	case Learn:
-		r.learn(c)
-	case Refuse:
-		r.Offer = nil
+	case Remember:
+		r.remember(c.Talent)
+	case OpenTree:
+		r.openTree(c.Tree)
 	case PlaceCard, TakeBack, GiveUp, Buckle, WalkOn, PickCard, TakePath, OpenUp:
 		r.delve(func(v *delver) { v.do(c) })
 	default:
@@ -119,10 +116,10 @@ func (r *Run) Check(c Command) error {
 		return ErrInFight
 	case c.Kind == Rest, c.Kind == Eat:
 		return r.canRest(c)
-	case c.Kind == Learn:
-		return r.canLearn(c)
-	case c.Kind == Refuse && len(r.Offer) == 0:
-		return ErrNoOffer
+	case c.Kind == Remember:
+		return r.CanRemember(c.Talent)
+	case c.Kind == OpenTree:
+		return r.CanOpen(c.Tree)
 	case c.Kind >= PlaceCard:
 		return r.Delve.check(c)
 	}
@@ -149,28 +146,12 @@ func (r *Run) Legal() []Command {
 	if !r.Between() {
 		return r.Fight.Legal()
 	}
-	between := append(r.Delve.commands(), Command{Kind: Rest}, Command{Kind: Refuse})
+	between := append(r.Delve.commands(), Command{Kind: Rest})
 	for _, id := range different(r.Baggage) {
 		between = append(between, Command{Kind: Eat, Item: id})
 	}
-	between = append(between, r.waysToLearn()...)
+	between = append(between, waysToGrow()...)
 	return slices.DeleteFunc(between, func(c Command) bool { return r.Check(c) != nil })
-}
-
-// waysToLearn is each technique you're offered, in place of each card it could
-// replace.
-func (r *Run) waysToLearn() []Command {
-	var all []Command
-	for _, id := range r.Offer {
-		g := r.GearFor(id)
-		if g == nil {
-			continue
-		}
-		for _, old := range different(g.Cards) {
-			all = append(all, Command{Kind: Learn, Item: id, Replace: old})
-		}
-	}
-	return all
 }
 
 // different leaves out cards that are the same as one before, because choosing
@@ -215,12 +196,11 @@ func (r *Run) delve(do func(*delver)) {
 func (r *Run) meet(c Clash) {
 	r.before = r.snapshot()
 	r.Number++
-	r.Offer = nil
 	r.emit(Event{Kind: FightStarted, Amount: r.Number})
 	for _, why := range c.Why {
 		r.emit(Event{Kind: RowMatters, Text: why})
 	}
-	f, events := startFight(r.fightSeed(), r.Person, r.Delve.ready(r.Person), c.Enemies)
+	f, events := startFight(r.fightSeed(), r.Person, r.Delve.ready(r.Person), c.Enemies, groundCards(c.Yours))
 	r.Fight = f
 	r.events = append(r.events, events...)
 	for i, auras := range c.Auras {
@@ -259,10 +239,10 @@ func (r *Run) catchUp() {
 	case r.Delve == nil:
 		r.finish(Won)
 	default:
-		if r.delve((*delver).beat); r.Outcome != Ongoing {
+		standing := r.Fight.Rooted()
+		if r.delve(func(v *delver) { v.beat(standing) }); r.Outcome != Ongoing {
 			return
 		}
-		r.offerTechniques()
 		r.delve(func(v *delver) {
 			v.heedThreat()
 			v.settle()

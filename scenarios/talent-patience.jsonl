@@ -1,0 +1,5 @@
+{"note":"Patience: each card you leave unplayed makes your next attack stronger, but only that one."}
+{"setup":{"seed":1,"talents":["patience"],"draw":["punch","punch","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"end":true,"expect":{"auras":{"patience":1,"poised":6}}}
+{"play":"punch","expect":{"auras":{"patience":1},"enemies":[{"at":"r1","health":34}]}}
+{"play":"punch","expect":{"enemies":[{"at":"r1","health":28}]}}

@@ -1,0 +1,4 @@
+{"note":"Second wind: breaking an attack gives you breath back."}
+{"setup":{"seed":1,"talents":["second_wind"],"hand":["haymaker","one"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":2}]}}
+{"play":"haymaker","expect":{"exertion":4}}
+{"play":"one","expect":{"exertion":1,"enemies":[{"at":"r1","plan":"reeling"}]}}

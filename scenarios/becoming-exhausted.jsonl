@@ -1,5 +1,5 @@
 {"note":"Finish a fight with 5 Strain, and it all goes. In its place you get Exhaustion, which takes a fifth of your health and puts a Worn Out card in your deck."}
-{"run":{"seed":1,"adventurer":"marta","added":["strain","strain","strain","strain","strain"],"deck":["cleave"],"delve":{"id":"crown","row":["rats","","rats"],"belt":["bomb"]}}}
+{"run":{"seed":1,"adventurer":"marta","added":["strain","strain","strain","strain","strain"],"deck":["roundhouse"],"delve":{"id":"crown","row":["rats","","rats"],"belt":["bomb"]}}}
 {"walk":true,"expect":{"exertion":0,"strains":5}}
 {"belt":"bomb","at":"r1","expect":{"outcome":"won","run":{"strains":0,"added":[],"max_health":40,"health":40,"auras":{"exhausted":1},"outcome":"ongoing"}}}
-{"walk":true,"expect":{"strains":0,"hand":["cleave","worn_out"],"auras":{"exhausted":1}}}
+{"walk":true,"expect":{"strains":0,"hand":["roundhouse","worn_out"],"auras":{"exhausted":1}}}

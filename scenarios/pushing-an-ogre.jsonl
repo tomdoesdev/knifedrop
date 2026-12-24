@@ -1,5 +1,5 @@
 {"note": "Pushing an Ogre with its club raised stops its clock until it steps back up. The hit still comes, but no harder."}
-{"setup": {"seed": 1, "hand": ["barge"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1", "step": 1, "in": 1}]}}
-{"play": "barge", "at": "r1", "expect": {"enemies": [{"at": "r3", "damage": 0, "in": 2}]}}
+{"setup": {"seed": 1, "hand": ["throw"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1", "step": 1, "in": 1}]}}
+{"play": "throw", "at": "r1", "expect": {"enemies": [{"at": "r3", "damage": 0, "in": 2}]}}
 {"end": true, "expect": {"health": 50, "enemies": [{"at": "r1", "damage": 24}]}}
 {"end": true, "expect": {"health": 26}}

@@ -141,9 +141,10 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
         chip.title = t.canBack ? `Take it back. ${t.text}` : t.text
         return chip
       }))
+      if (p.ground) inside.push(el('span', `under ${p.kind}`, p.under ? `On a ${p.ground}: ${p.under}` : `Covers a ${p.ground}`))
       if (fits) inside[0].onclick = () => put(picked, n)
     } else {
-      inside.push(button(`none ${p.kind}`, () => fits && put(picked, n), p.ground ? el('b', '', p.ground) : String(n), p.text ? el('span', '', p.text) : ''))
+      inside.push(button(`none ${p.kind}`, () => fits && put(picked, n), p.ground ? el('b', '', p.ground) : String(n), p.text ? el('span', '', `If left empty: ${p.text}`) : '', p.with ? el('small', '', p.with) : ''))
       inside[0].disabled = !fits
     }
     inside[0].setAttribute('aria-label', `Place ${n}: ${c?.name ?? (p.ground || 'empty')}`)
@@ -159,7 +160,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
         spot.classList.add('fits')
         spot.onclick = () => put(picked, n)
       }
-      spot.title = p.card?.text ?? p.text ?? ''
+      spot.title = [p.card?.text ?? p.text, p.card ? p.under && `On a ${p.ground}: ${p.under}` : p.with].filter(Boolean).join('\n')
       return drops(spot, fits, num => put(num, n))
     })
     const strip = c.firstChild
@@ -171,6 +172,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
   const a = row.ahead
   const sums = [[a.health, 'health'], [a.threat, 'threat'], [a.strain, 'Strain'], [a.gold, 'gold'], [a.items, a.items === 1 ? 'item' : 'items']].filter(([n]) => n).map(([n, what]) => signed(n, what))
   const ahead = routing ? [] : [
+    a.left ? el('p', 'bad', `You don't have room to carry ${a.left} of the items here, so you'd leave ${a.left === 1 ? 'it' : 'them'} behind. Use some tools, or put them on your belt.`) : '',
     el('p', '', sums.length ? `If you walk it, apart from what the fights cost: ${sums.join(', ')}.` : 'Apart from any fights, walking this changes nothing.'),
     ...a.fights.map(f => el('p', '', el('b', 'bad', `Fight ${f.from === f.last ? `at ${f.from}` : `from ${f.from} to ${f.last}`}: `), f.who, ...f.why.map(w => el('span', 'why', w)))),
     a.keeper ? el('p', 'bad', 'Threat fills up on the way, and the Keeper comes.') : '',
@@ -203,7 +205,8 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
     ...(row.choosing ? [el('h2', '', 'Add a card to the deck, or none'), el('div', 'offers', ...row.offer.map(c => {
       const b = face(c)
       b.onclick = () => act({ pick: ref(c) })
-      b.lastChild.textContent = `+${c.price} threat`
+      b.lastChild.textContent = c.noPick || `+${c.price} threat`
+      b.disabled = !!c.noPick
       return b
     }), button('none', () => act({ pick: 'none' }), 'Leave the deck as it is'))] : []),
     el('div', 'todo', ...todo, error ? el('span', 'bad', error) : ''),

@@ -6,7 +6,7 @@ import (
 )
 
 func deckRun(seed uint64) *Run {
-	return twoFights(seed, Setup{Health: 1, Gear: Outfit(Weapons()[0], Offhands()[0]), Lasting: []Lasting{{Aura: Exhausted, Stacks: 2}}})
+	return twoFights(seed, Setup{Health: 1, Talents: []TalentID{BareHands, "heavy_hands"}, Lasting: []Lasting{{Aura: Exhausted, Stacks: 2}}})
 }
 
 func (r *Run) deckEntry(id CardID, from string) DeckEntry {
@@ -25,11 +25,11 @@ func TestDeck(t *testing.T) {
 	for _, e := range want {
 		total += e.Count
 	}
-	if bad := r.deckEntry("worn_out", "Exhausted"); total != 14 || bad.Count != 2 || bad.Cleared != 0 {
+	if bad := r.deckEntry("worn_out", "Exhausted"); total != 16 || bad.Count != 2 || bad.Cleared != 0 {
 		t.Errorf("%d cards, with %d Worn Out: %+v", total, bad.Count, want)
 	}
-	if r.deckEntry("fumble", Weapons()[0].Name).Count != 1 {
-		t.Errorf("no Fumble from the %s: %+v", Weapons()[0].Name, want)
+	if r.deckEntry("haymaker", "Heavy hands").Count != 2 {
+		t.Errorf("want two Haymakers from Heavy hands: %+v", want)
 	}
 	for seed := range uint64(20) {
 		if got := deckRun(seed).Deck(); !slices.Equal(got, want) {

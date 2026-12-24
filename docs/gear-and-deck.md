@@ -2,6 +2,8 @@
 
 *Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers how the gear you wear becomes your cards, and how often you draw them.*
 
+**[Your character](character.md) replaces this for the game we're building,** and says where your cards come from, and what gear does. This is the older, bigger design. The prototype used to follow it, but now only [negative cards](#negative-cards-direction) work this way.
+
 ## Items are the source of cards [Direction]
 
 The item is the real thing. Cards are what it lets you do. One item can matter both in [the row](dungeon.md) and in a fight. For things you pack, [Items](items.md#one-set-of-items-direction) says how.
@@ -131,25 +133,25 @@ Uses in the row should build on things the game already has, such as obstacles, 
 | Pile | What it's for |
 |---|---|
 | Draw pile | Cards you can still draw |
-| Discard pile | Reusable cards you've played, and unplayed cards from your hand. When the draw pile runs out, shuffle this to make a new one. |
+| Discard pile | Reusable cards you've played or [had no room for](combat.md#your-hand-direction). When the draw pile runs out, shuffle this to make a new one. |
 | Graveyard | Cards exiled from this fight. They're never shuffled back in. |
 
 Where each card goes:
 
 | Card | Pile | After the fight |
 |---|---|---|
-| Gear card, such as Cleave, played or not | Discard | Back in your deck |
+| Gear card, such as Cleave, once you've played it | Discard | Back in your deck |
 | Negative card from gear, dealt with | Graveyard | Back in your deck |
 | Negative card from an enemy | Wherever the card says | Gone for good |
 | Card from a trap, once it's played or it's caught you | Graveyard | Gone for good |
 
 ## Draw odds
 
-You draw 5 cards from 12 each turn. These are exact odds for a fresh hand, before anything else is added, such as a card from an enemy.
+You start a fight with 5 of your 12 cards. These are exact odds for that first hand. After that, you [keep what you don't play](combat.md#your-hand-direction) and draw 2 a turn, so what you're holding depends on how you play.
 
 **What each card count means**
 
-| Cards | Example | Average in hand | At least one in a turn | At least two in a turn |
+| Cards | Example | Average in your first hand | At least one | At least two |
 |---|---|---|---|---|
 | 1 | One technique or negative card | 0.4 | 42% | None |
 | 2 | Charm | 0.8 | 68% | 15% |
@@ -157,13 +159,13 @@ You draw 5 cards from 12 each turn. These are exact odds for a fresh hand, befor
 | 4 | Weapon | 1.7 | 93% | 58% |
 | 7 | Two-handed weapon | 2.9 | Almost always | 95% |
 
-You see 10 of your 12 cards in your first two turns, so any one card has an 83% chance of turning up by then.
+You see 7 of your 12 cards by your second turn, and 9 by your third. So any one card has a 58% chance of turning up by then, and then a 75% chance.
 
 **What different gear feels like**
 
 These assume weapons are all attacks, shields and armour are mostly defence, and charms are mostly neither.
 
-| Gear | Attack / defence / negative / other | Turns with no attack | Turns with no defence | Turns with a negative card |
+| Gear | Attack / defence / negative / other | First hands with no attack | With no defence | With a negative card |
 |---|---|---|---|---|
 | Weapon, shield, light armour | 5 / 5 / 0 / 2 | 3% | 3% | None |
 | Weapon, attacking offhand, light armour | 6 / 3 / 0 / 3 | 1% | 16% | None |
@@ -174,25 +176,28 @@ These assume weapons are all attacks, shields and armour are mostly defence, and
 
 **What this tells us**
 
-- **Every slot is noticeable.** Even the smallest, the charm, shows up in two turns out of three.
-- **Giving up your shield is a real risk without any extra rules:** about one turn in six has no defence.
-- **One negative card is a price. Three is misery.** With three, you'd see at least one in five turns out of six, and two or more in a third of them. Starting gear should have one at most.
+- **Every slot is noticeable.** Even the smallest, the charm, is in two first hands out of three.
+- **Giving up your shield is a real risk without any extra rules:** about one first hand in six has no defence.
+- **One negative card is a price. Three is misery.** With three, you'd start five fights out of six with at least one, and a third of them with two or more. They stay in your hand until you clear them, so they add up. Starting gear should have one at most.
 
 **Adding cards mid-fight thins out your gear**
 
-| Cards in the deck | Chance of drawing a particular card in a turn |
+| Cards in your draw pile | Chance that a particular one is in the next 2 you draw |
 |---|---|
-| 12 | 42% |
-| 13 | 38% |
-| 15 | 33% |
+| 12 | 17% |
+| 13 | 15% |
+| 15 | 13% |
 
 ## Example negative card
 
-**[Example] Fumble:** you can't play it, and it stays in your hand. For each Fumble you're holding, you draw one fewer card. To get rid of it, you discard attack cards worth at least 3 exertion in total, without paying their exertion. It could come from a rusty sword, or from an enemy that dazes you.
+**[Example] Fumble:** you've fumbled an attack. To be rid of it, you discard an attack of your choice, which also breaks any [chain](combat.md#chains-direction) you have going. If you have no attack to give up, it stays, and takes up [room in your hand](combat.md#your-hand-direction). It could come from a rusty sword, or from an enemy that dazes you.
 
-## Open questions [Open]
+**The choice:** which attack can I do without, and can it wait until I've finished my chain?
 
-1. **How badly can negative cards clog your hand?** *Suggestion: always draw at least two cards, so you can never be locked out of a fight.*
+**Considered and left out**
+
+- **Giving up attacks worth enough exertion.** You often didn't have them, so it was only a card you couldn't use.
+- **Making your next attack weaker.** Losing the attack says the same thing more simply.
 
 ## More ideas [Idea]
 

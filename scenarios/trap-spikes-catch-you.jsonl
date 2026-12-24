@@ -1,0 +1,4 @@
+{"note":"A bad card from the ground catches you if you're still holding it when your turn ends. Block doesn't help. Then it's in the graveyard, so it only catches you once."}
+{"setup":{"seed":1,"health":30,"hand":["spike","brace"],"draw":["brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1}]}}
+{"play":"brace","expect":{"loses":4,"discard":["brace"]}}
+{"end":true,"expect":{"said":["The Spike catches you","You take 4 damage from spike"],"health":26,"graveyard":["spike"]}}

@@ -1,0 +1,9 @@
+{"note":"Endless storm: whatever's still going when you win carries on into the next fight."}
+{"run":{"seed":1,"talents":["endless_storm"],"deck":["totem","totem","lightning","lightning","lightning"],"delve":{"id":"crown","row":["rats","","skeletons"],"belt":["bomb","bomb","bomb"]}}}
+{"walk":true}
+{"play":"totem","at":"r3"}
+{"play":"lightning","at":"r1"}
+{"belt":"bomb","at":"r1"}
+{"reload":true,"expect":{}}
+{"walk":true,"expect":{"placed":{"r3":"totem","r1":"lightning"}}}
+{"end":true,"expect":{"placed":{"r3":"totem"},"enemies":[{"at":"r1","health":8}]}}

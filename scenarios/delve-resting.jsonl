@@ -1,5 +1,5 @@
 {"note":"You can rest at a camp on the map, but not on the way there."}
-{"run":{"seed":1,"added":["strain"],"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","row":["flood"],"path":["camp"]}}}
+{"run":{"seed":1,"added":["strain"],"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["flood"],"path":["camp"]}}}
 {"rest":true,"fails":"rest at a camp"}
 {"walk":true}
 {"pick":"none"}

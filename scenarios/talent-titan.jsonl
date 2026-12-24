@@ -1,0 +1,3 @@
+{"note":"Titan: whoever you hit is thrown back, and everyone behind them gets hurt."}
+{"setup":{"seed":1,"talents":["titan"],"hand":["punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"archer","at":"r2"},{"id":"ogre","at":"r3"}]}}
+{"play":"punch","at":"r2","expect":{"enemies":[{"at":"r1","health":18},{"at":"r3","id":"ogre","health":41},{"at":"r4","id":"archer","health":6}]}}

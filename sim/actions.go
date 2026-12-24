@@ -49,6 +49,8 @@ func (f *Fight) push(from Rank) {
 	}
 	f.swapInto(i, to)
 	f.tell(f.Enemies[i].num, Event{Kind: EnemyPushed, Target: to})
+	f.springs(to)
+	f.springs(from)
 }
 
 // drag moves an enemy to the front, swapping it with anyone there.
@@ -59,6 +61,8 @@ func (f *Fight) drag(from Rank) {
 	}
 	f.swapInto(i, 0)
 	f.tell(f.Enemies[i].num, Event{Kind: EnemyDragged, Target: 0})
+	f.springs(0)
+	f.springs(from)
 }
 
 // swapInto moves an enemy, and gives its old place to anyone in the new one.
@@ -87,15 +91,15 @@ func (f *Fight) hurtPlayer(by Enemy, n int) int {
 	f.Health -= n - blocked
 	f.tell(by.num, Event{Kind: PlayerAttacked, Amount: n - blocked, Blocked: blocked})
 	f.wasHit(You)
+	if n > blocked {
+		f.breathe(f.strength(You, fuelled))
+	}
 	return n - blocked
 }
 
 func (f *Fight) gainBlock(n int) {
 	f.Block += n
 	f.emit(Event{Kind: BlockGained, Amount: n})
-	if on := f.applied(f.using.Slot).onBlock; on != nil {
-		on(f)
-	}
 }
 
 func (f *Fight) heal(n int) {
@@ -145,7 +149,7 @@ func (f *Fight) draw(n int) {
 }
 
 // shuffle sorts by kind first, so the result depends on which cards are in the
-// pile and not their order. Otherwise, playing one Slash instead of an identical
+// pile and not their order. Otherwise, playing one Punch instead of an identical
 // one would change what you draw later.
 func (f *Fight) shuffle(pile []Card) {
 	slices.SortFunc(pile, func(a, b Card) int { return cmp.Or(cmp.Compare(a.ID, b.ID), a.Num-b.Num) })
@@ -163,7 +167,7 @@ func (f *Fight) slip(id CardID) {
 // enemies on their own turn, so the newcomer waits for the next one, and you get
 // to see its plan first.
 func (f *Fight) summon(id EnemyID) bool {
-	at, free := freeRank(f.Enemies)
+	at, free := freeRank(f.Enemies, f.claimed)
 	if !free {
 		return false
 	}

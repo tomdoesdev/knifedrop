@@ -53,6 +53,10 @@ const rooms = {
     for (const [x, y] of [[-10, 3], [-2, 7], [6, 4], [2, 10], [-6, 6]]) p('#fff3b0', m + x, FLOOR - y, 1, 1)
     p('#ee6a45', m + 7, FLOOR - 6, 2, 2); p('#77bfcf', m - 8, FLOOR - 5, 2, 2)
   },
+  standing_totem(p, m) {
+    p('#5a3b22', m - 4, 18, 8, 26); p('#7a5230', m - 4, 18, 3, 26); p('#7a5230', m - 9, 22, 18, 3)
+    for (const y of [20, 29, 37]) { p('#e0c84f', m - 3, y, 2, 2); p('#e0c84f', m + 1, y, 2, 2); p('#a03a22', m - 2, y + 4, 4, 1) }
+  },
   collar(p, m) { p('#7a3b2b', m - 6, FLOOR - 5, 12, 5); p('#111c1d', m - 4, FLOOR - 4, 8, 2); for (const x of [-6, -1, 4]) p('#b9c7cc', m + x, FLOOR - 7, 2, 2) },
   vault(p, m) {
     p('#e0c84f33', m - 16, 8, 32, 36); p('#050a0a', m - 10, 14, 20, 30); p('#e0c84f55', m - 8, 16, 16, 28)
@@ -80,6 +84,7 @@ const rooms = {
   stairs(p, m) { p('#050a0a', m - 13, 20, 26, 36); for (let i = 0; i < 6; i++) p(['#6c8287', '#596e73', '#4b6266', '#3d5257', '#2b3c40', '#1a282b'][i], m - 13 + i * 2, 24 + i * 5, 26 - i * 4, 3) },
 
   // What's in the background of a place you left empty.
+  spikes(p, m) { p('#050a0a', m - 14, FLOOR + 2, 28, 7); for (let i = 0; i < 6; i++) { p('#8fa39c', m - 12 + i * 4.5, FLOOR - 5, 1, 11); p('#d8e2dc', m - 12 + i * 4.5, FLOOR - 6, 1, 3); p('#59676c', m - 13 + i * 4.5, FLOOR + 1, 3, 5) } },
   floor(p, m) { for (const [x, y, w] of [[-12, 1, 6], [-8, 3, 9], [0, 1, 7], [3, 5, 8], [-10, 6, 5]]) p('#0b1416', m + x, FLOOR + y, w, 1); p('#0b1416', m - 2, FLOOR, 2, 8) },
   wire(p, m) { p('#b9c7cc', m - 12, FLOOR - 3, 24, 1); p('#6c7d7b', m - 13, FLOOR - 5, 2, 5); p('#6c7d7b', m + 12, FLOOR - 5, 2, 5); p('#e0c84f', m + 11, 10, 4, 4); p('#a5862f', m + 12, 14, 2, 1) },
   shrine(p, m) { p('#e0c84f18', m - 9, 12, 18, 32); p('#5d7074', m - 6, 34, 12, 10); p('#8fa39c', m - 8, 32, 16, 2); p('#e0c84f', m - 1, 27, 2, 4); p('#fff3b0', m - 1, 26, 2, 1) },

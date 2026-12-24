@@ -1,6 +1,6 @@
 # Combat
 
-*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers how fights play out: ranks, turns, timers, exertion, Strain, and Exhaustion.*
+*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers how fights play out: ranks, turns, your hand, chains, timers, exertion, Strain, and Exhaustion.*
 
 ## Fighting in a line [Direction]
 
@@ -21,7 +21,7 @@ Pushing and pulling enemies along the line is where positioning comes in:
 
 [The prototype](combat-prototype.md#ranks) has the exact rules.
 
-### Traps in the line [Idea]
+### Traps in the line [Direction]
 
 **Some cards set a trap in one of the ranks, and it hurts whoever you move into it.** You get them by [fighting on a trap](dungeon.md#fighting-on-a-trap-direction).
 
@@ -32,24 +32,57 @@ Pushing and pulling enemies along the line is where positioning comes in:
 
 **The choice:** use it now for a little, or set it and try to make it count?
 
+*[The prototype](combat-prototype.md#cards-from-the-ground) has the exact rules.*
+
 ### How a fight starts [Direction]
 
 **What you planned in the row decides who you fight, and what everyone starts with.** It only ever does that by giving out [auras](auras.md#how-the-row-changes-a-fight-direction).
 
 ## Combat rounds [Direction]
 
-**1. Start of your turn:** any block left from last turn disappears. You get [some breath](#exertion-direction) back and draw a new hand. Some negative cards lower the number you draw.
+**1. Start of your turn:** any block left from last turn disappears. You get [some breath](#exertion-direction) back and draw a couple of cards. If that's more than you can hold, choose what to [discard](#your-hand-direction).
 
 **2. Act,** in any order:
 
 - **Play cards.** Play as many as you like, but your turn ends automatically if the exertion bar fills up.
 - **Take one quick action:** use a belt item, or your active ability.
 
-**3. End of your turn:** cards you didn't play go to your discard pile, except negative cards that say they stay in your hand.
+**3. End of your turn:** you keep whatever you didn't play.
 
 **4. Time passes:** every [clock](#timers-direction) moves on by one turn, and whatever has run out lands. Then anyone who's finished starts something new.
 
 **A fight doesn't add threat by itself,** but some of what you use in one does. See [Threat from fights](threat.md#threat-from-fights-decided).
+
+## Your hand [Direction]
+
+**Cards you don't play stay in your hand.** You start a fight with a full hand, and draw a couple more each turn.
+
+**Why:** [timers](#timers-direction) show you a big hit coming turns ahead. That only matters if you can save a card for it.
+
+- **There's a limit to what you can hold.** Draw past it, and you choose what to discard before you do anything else. You see what you've drawn first, so it's always a real choice.
+- **Holding back still has a price.** It gets you [breath](#exertion-direction), but a full hand has no room for new cards, so you have to throw something away.
+- **So does playing everything.** You only draw a couple of cards, so a huge turn leaves you with little for the next one.
+- **Negative cards stay too,** and take up room until you clear them. You can't discard them just because your hand is full. But however many you have, you always get to keep a couple of good cards, so you're never locked out of a fight.
+
+**The choice:** use this now, save it for the turn that needs it, or give it up for something new?
+
+## Chains [Direction]
+
+**Some cards earn you another one if you play them in order.** Each chain is its own set of particular cards, and what it earns is a card you can't get any other way.
+
+- **Most cards aren't part of one,** and chains ignore each other. A card from one never moves another along.
+- **Its cards still work alone.** Out of order, they're ordinary cards, so they're never wasted.
+- **You have to finish it in one turn,** but you can play other cards in between. Getting the right cards together is hard enough.
+- **What you earn is free, and only for that turn.** It doesn't lead to anything else, so a chain always ends.
+- **You always see how far along you are,** and which card comes next.
+- **A chain belongs to its cards,** and not to the talent that taught you them. So [gear](character.md#gear-direction), or another tree, could give you the same one.
+- **Each could ask for something different.** One might want two cards in order, and another might want you to be tired, or to have just thrown someone. **[Idea]** Only playing cards in order is built.
+
+**The choice:** play this now, or hold it until I have the rest of the chain?
+
+**[Example] Flurry:** play a One, then a One-two, and you earn a One-two-three.
+
+**What breaks a chain** is your turn ending, or a [Fumble](gear-and-deck.md#example-negative-card).
 
 ## Quick action [Decided]
 
@@ -105,7 +138,7 @@ Once per turn, without adding exertion, you can do **one** of these:
 
 - **A quiet turn has its uses:** get your breath back, clear Strain, or start something slow.
 - **[Overexerting](#overexertion-direction) is a bet you can read.** You can see exactly what lands while you're catching your breath.
-- **Block cards aren't wasted on a quiet turn.** Leave them unplayed, and they're worth a little breath.
+- **Block cards aren't wasted on a quiet turn.** Leave them unplayed, and they're worth a little breath now, and still there for the turn that hurts.
 
 ### Where a clock starts [Idea]
 
@@ -153,7 +186,7 @@ Filling the bar makes you overexert yourself:
 1. The card that fills it **happens twice**, then **your turn ends automatically**. You can't do anything else, including taking your quick action or dealing with a negative card.
 2. A [Strain](#strain-direction) goes on top of your draw pile.
 3. Time passes, and anything that's due lands.
-4. **If that card killed an enemy, you keep your breath,** and your next turn is a normal one. Otherwise, you spend it **catching your breath**. You draw no cards, and can only take your quick action. Your old block is gone.
+4. **If that card killed an enemy, you keep your breath,** and your next turn is a normal one. Otherwise, you spend it **catching your breath**. You draw no cards, and can only take your quick action. You keep your hand, but holding it doesn't get you any more breath. Your old block is gone.
 5. After catching your breath, the bar drops partway, **and anything you went over by is added back on**.
 
 The bar doesn't empty completely, because overexerting again and again would then be a better way to play than pacing yourself. It should be good for one huge turn, not as a routine.
@@ -166,7 +199,7 @@ The bar doesn't empty completely, because overexerting again and again would the
 
 Overexerting puts a **Strain** in your deck. It's a [negative card](gear-and-deck.md#negative-cards-direction), and the price of what you just did.
 
-- **It goes on top of your draw pile,** so it's in the next hand you draw. In your discard pile, most fights would be over before you saw it.
+- **It goes on top of your draw pile,** so it's the next card you draw. In your discard pile, most fights would be over before you saw it.
 - **It takes up space** until you clear it.
 - **You can clear it during the fight.** End your turn with it in your hand and at least 2 of your cards unplayed. That clears one Strain, however long you hold back.
 - **Any you still have when you win stay in your deck,** and they're there in the next fight, until you [rest](dungeon.md#resting-direction). Each rest clears one.
@@ -243,6 +276,7 @@ Some items lower your exertion, or hold it down for a while. This makes them wel
 | Attack past other enemies, unless the weapon is made for reach | 1 extra for each one in the way |
 | Use a belt item | None. It takes your quick action |
 
+- **You start with 5 cards, draw 2 a turn, and can hold 5.** Holding three and playing two keeps your hand steady, as well as the bar.
 - **The bar holds 10.** Marta recovers 1 each turn and Pip recovers 2, plus 1 for each card left unplayed. With five cards, playing two and holding three is about steady.
 - **Holding back is a turn's work too.** Playing only a Brace gives you a little block, and about 4 of the bar back.
 - **Costs should be spread from 1 to 4,** so there's usually something that fits what's left of the bar. Holding any card gives back the same, so a cheap card has to be worth playing.
@@ -262,13 +296,18 @@ Some items lower your exertion, or hold it down for a while. This makes them wel
 8. **Can you flee, and what does it cost?** Is it a card, something that adds a lot of exertion, or a chance of failing?
 9. **Should cards say which ranks they reach,** like Darkest Dungeon, or should reaching further only cost more, as it does now? *Suggestion: keep the cost. It uses exertion, which is already the heart of combat.*
 
-10. **Does a trap in the line catch an enemy who steps into it by themselves?** *Suggestion: no, only if you move them. They can see it too, and the push is what you're paying for.*
+10. **Does a trap in the line catch an enemy who steps into it by themselves?** *Suggestion: no, only if you move them. They can see it too, and the push is what you're paying for. The prototype does this.*
+
+**About [your hand](#your-hand-direction)**
+
+11. **Is drawing two a turn enough?** *Suggestion: play it first. If turns feel samey, or you can't find an answer in time, try holding 7 and drawing 3. That gives you more breath too, so clearing a Strain would have to ask for more unplayed cards.*
+12. **Can you throw away a bad hand?** *Suggestion: not at first. You only discard when you're holding too much, so a hand you don't want has to be played out.*
 
 **About [timers](#timers-direction)**
 
-11. **How far ahead can you see?** *The prototype shows four, so the biggest attacks have time to worry you.*
-12. **How much harder does a delayed attack hit?** *The prototype adds half its damage each time. So delaying twice is worse than taking it, unless you have a plan for it.*
-13. **What happens to an enemy that loses its action,** such as one that's [Blinded](auras.md#the-auras-so-far)? *In the prototype, its clock stops for a turn, with no debt. That should be worth using up an item for.*
-14. **Can you overexert with a slow attack?** *Suggestion: yes, and it lands twice. But it hasn't killed anyone yet, so you don't keep your breath.*
-15. **How much should it take to break an attack?** *In the prototype, most of what you can do while it winds up. Too low and it happens by accident, and too high and you may as well kill them.*
-16. **Can enemies disrupt your slow attacks?** *Suggestion: not at first. Later, a hit that gets through your block could delay one, so you'd have to guard what you've started.*
+13. **How far ahead can you see?** *The prototype shows four, so the biggest attacks have time to worry you.*
+14. **How much harder does a delayed attack hit?** *The prototype adds half its damage each time. So delaying twice is worse than taking it, unless you have a plan for it.*
+15. **What happens to an enemy that loses its action,** such as one that's [Blinded](auras.md#the-auras-so-far)? *In the prototype, its clock stops for a turn, with no debt. That should be worth using up an item for.*
+16. **Can you overexert with a slow attack?** *Suggestion: yes, and it lands twice. But it hasn't killed anyone yet, so you don't keep your breath.*
+17. **How much should it take to break an attack?** *In the prototype, most of what you can do while it winds up. Too low and it happens by accident, and too high and you may as well kill them.*
+18. **Can enemies disrupt your slow attacks?** *Suggestion: not at first. Later, a hit that gets through your block could delay one, so you'd have to guard what you've started.*

@@ -36,11 +36,11 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 		ID: DelveCardID(d.id), Name: d.text("name"), Kind: DelveKind(d.text("kind")), Tags: d.list("tags"), Grows: d.text("grows"), Nasty: d.flag("nasty"),
 		Conducts: d.flag("conducts"), Becomes: DelveCardID(d.text("becomes")), Releases: DelveCardID(d.text("releases")), Offers: ids[DelveCardID](d.list("offers")),
 		Hurts: d.levels("hurts"), Threat: d.levels("threat"), Strain: d.levels("strain"), Relief: d.levels("relief"), Heals: d.levels("heals"),
-		Clears: d.levels("clears"), ByFire: d.number("by_fire", 1), Favour: d.levels("favour"),
+		Clears: d.levels("clears"), ByFire: d.number("by_fire", 1), Favour: d.levels("favour"), Keepsake: d.levels("keepsake"),
 		Gold: d.levels("gold"), Items: d.levels("items"), Collars: d.levels("collars"), Matching: d.number("matching", 1),
 		Noisy: d.flag("noisy"), Raises: d.number("raises", 1), Enriches: d.number("enriches", 1), Spoils: d.number("spoils", 1),
-		On: d.list("on"), Lost: d.flag("lost"), Many: d.flag("many"), Skips: d.flag("skips"), Lures: d.flag("lures"), Quiets: d.flag("quiets"), Stacks: d.levels("stacks"),
-		InFight: ids[CardID](d.list("in_fight")),
+		On: d.list("on"), Many: d.flag("many"), Skips: d.flag("skips"), Lures: d.flag("lures"), Quiets: d.flag("quiets"), Stacks: d.levels("stacks"),
+		InFight: ids[CardID](d.list("in_fight")), StandsFor: CardID(d.text("stands_for")),
 	}
 	d.need("kind")
 	if !slices.Contains(delveKinds, k.Kind) {
@@ -91,9 +91,13 @@ func (k DelveCardKind) checkContents(d *definition) {
 
 func (in *interpreter) readGround(d *definition) GroundKind {
 	a, _ := in.auraNamed(d, "aura", true)
-	g := GroundKind{ID: GroundID(d.id), Name: d.text("name"), Kind: d.text("kind"), Aura: a.ID, Threat: d.levels("threat"), Heals: d.levels("heals"), Gold: d.levels("gold")}
+	g := GroundKind{ID: GroundID(d.id), Name: d.text("name"), Kind: d.text("kind"), Aura: a.ID, Hurts: d.levels("hurts"), Threat: d.levels("threat"), Heals: d.levels("heals"), Gold: d.levels("gold")}
 	if g.Kind != Bane && g.Kind != Boon {
 		d.fail(`kind should be "bane" or "boon"`)
+	}
+	fight, ok := in.auraNamed(d, "fight", true)
+	if g.Fight = fight.ID; ok && fight.cards == nil {
+		d.fail("fight needs an aura with cards")
 	}
 	return g
 }
@@ -189,6 +193,9 @@ func (c content) checkDelveCard(k DelveCardKind) error {
 			return fmt.Errorf("there's no enemy called %q", e)
 		}
 	}
+	if k.StandsFor != "" && c.cards[k.StandsFor].stands == nil {
+		return fmt.Errorf("%q isn't a card that stands in the line", k.StandsFor)
+	}
 	return c.haveItems(k.InFight)
 }
 
@@ -199,13 +206,32 @@ func (c content) checkDelve(p DelvePlan) error {
 	if c.delveCards[p.Keeper].Kind != KeeperCard {
 		return fmt.Errorf("%q isn't a keeper", p.Keeper)
 	}
+	if i := slices.IndexFunc(p.Finds, func(id DelveCardID) bool { return !c.isTool(id) }); i >= 0 {
+		return fmt.Errorf("you can only find tools, and %q isn't one", p.Finds[i])
+	}
+	if i := slices.IndexFunc(p.Pack, c.isTool); i >= 0 {
+		return fmt.Errorf("%q is a tool, so it can't go in the deck", p.Pack[i])
+	}
 	for i, level := range p.Levels {
-		if err := c.haveDelveCards(slices.Concat(level.Deck, level.Fixtures)...); err != nil {
+		if err := c.checkLevel(level); err != nil {
 			return fmt.Errorf("level %d: %w", i+1, err)
 		}
 	}
 	return nil
 }
+
+func (c content) checkLevel(level DelveLevel) error {
+	cards := slices.Concat(level.Deck, level.Fixtures)
+	if err := c.haveDelveCards(cards...); err != nil {
+		return err
+	}
+	if i := slices.IndexFunc(cards, c.isTool); i >= 0 {
+		return fmt.Errorf("%q is a tool, so it can't go in the deck", cards[i])
+	}
+	return nil
+}
+
+func (c content) isTool(id DelveCardID) bool { return c.delveCards[id].Kind == Tool }
 
 // haveDelveCards says which card is missing, if any are. One that was left out
 // isn't missing.

@@ -1,4 +1,4 @@
 {"note": "Once the enemy in front dies, there's nothing in the way."}
-{"setup": {"seed": 1, "hand": ["slash", "slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "health": 6}, {"id": "archer", "at": "r3"}]}}
-{"play": "slash", "at": "r1", "expect": {"exertion": 2, "enemies": [{"at": "r3", "health": 12}]}}
-{"play": "slash", "at": "r3", "expect": {"exertion": 4}}
+{"setup": {"seed": 1, "hand": ["punch", "punch"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "health": 6}, {"id": "archer", "at": "r3"}]}}
+{"play": "punch", "at": "r1", "expect": {"exertion": 2, "enemies": [{"at": "r3", "health": 12}]}}
+{"play": "punch", "at": "r3", "expect": {"exertion": 4}}

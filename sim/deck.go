@@ -8,7 +8,7 @@ import (
 // DeckEntry is every copy of one card in your deck that came from the same place.
 type DeckEntry struct {
 	Card    CardID
-	From    string // the gear or aura that put it there, or nothing if this fight did
+	From    string // the talent or aura that put it there, or nothing if this fight did
 	Count   int
 	Cleared int // how many of those you've dealt with, until the next fight
 }
@@ -21,11 +21,8 @@ func (r *Run) Deck() []DeckEntry {
 
 	var deck []DeckEntry
 	add := func(card Card, from string) { deck = tally(deck, card.ID, from, slices.Contains(cleared, card)) }
-	for _, g := range r.Worn {
-		kind, _ := FindGear(g.ID)
-		for _, card := range g.Cards {
-			add(card, kind.Name)
-		}
+	for _, card := range r.Cards {
+		add(card, card.Talent.name())
 	}
 	auras := r.Auras()
 	for _, card := range others {
@@ -48,8 +45,8 @@ func tally(deck []DeckEntry, id CardID, from string, cleared bool) []DeckEntry {
 	return deck
 }
 
-// looseCards is everything in your deck that isn't on your gear, and every card
-// you've cleared this fight, wherever it came from.
+// looseCards is everything in your deck that isn't yours to keep, and every card
+// you've cleared this fight, wherever it came from. What a chain earned was never in it.
 func (r *Run) looseCards() (others, cleared []Card) {
 	f := r.Fight
 	if f.Outcome == Won { // it's given everything back
@@ -59,26 +56,22 @@ func (r *Run) looseCards() (others, cleared []Card) {
 		}
 		return others, nil
 	}
-	var gear []Card
-	for _, g := range r.Worn {
-		gear = append(gear, g.Cards...)
-	}
 	cleared = slices.Clone(f.Graveyard)
 	for _, card := range slices.Concat(f.Hand, f.Draw, f.Discard, cleared) {
-		if !slices.Contains(gear, card) {
+		if !slices.Contains(r.Cards, card) && !card.fleeting() {
 			others = append(others, card)
 		}
 	}
 	return others, cleared
 }
 
-// whatAdded is what put a card that isn't on your gear in your deck, or nothing if
+// whatAdded is what put a card that isn't yours in your deck, or nothing if
 // this fight did.
 func whatAdded(card Card, auras []AuraOn) string {
 	if card.Kind().Lasts {
 		return "How you're feeling"
 	}
-	if i := slices.IndexFunc(auras, func(a AuraOn) bool { return a.card == card.ID }); i >= 0 {
+	if i := slices.IndexFunc(auras, func(a AuraOn) bool { return a.card == card.ID || slices.Contains(a.cards, card.ID) }); i >= 0 {
 		return auras[i].Name
 	}
 	return ""

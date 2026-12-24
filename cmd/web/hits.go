@@ -16,30 +16,37 @@ type hitView struct {
 func hitsFrom(f *sim.Fight, events []sim.Event) []hitView {
 	hits := []hitView{}
 	for _, e := range events {
-		switch e.Kind {
-		case sim.EnemyHurt:
-			hits = append(hits, hitView{At: e.Target.String(), Text: fmt.Sprintf("-%d", e.Amount)})
-		case sim.AuraHurt:
-			hits = append(hits, auraHits(f, e)...)
-		case sim.EnemyBroken:
-			hits = append(hits, hitView{At: e.Target.String(), Text: "broken", Good: true})
-		case sim.EnemyDied:
-			hits = append(hits, hitView{At: e.Target.String(), Text: "dies"})
-		case sim.PlayerAttacked:
-			text := fmt.Sprintf("-%d", e.Amount)
-			if e.Amount == 0 {
-				text = "blocked"
-			}
-			hits = append(hits, hitView{At: "you", Text: text, Good: e.Amount == 0})
-		case sim.BlockGained:
-			hits = append(hits, hitView{At: "you", Text: fmt.Sprintf("+%d block", e.Amount), Good: true})
-		case sim.HealthPaid:
-			hits = append(hits, hitView{At: "you", Text: fmt.Sprintf("-%d", e.Amount)})
-		case sim.Healed:
-			hits = append(hits, hitView{At: "you", Text: fmt.Sprintf("+%d", e.Amount), Good: true})
-		}
+		hits = append(hits, hitsOf(f, e)...)
 	}
 	return hits
+}
+
+// hitsOf is what one event shows, which is usually nothing.
+func hitsOf(f *sim.Fight, e sim.Event) []hitView {
+	switch e.Kind {
+	case sim.EnemyHurt:
+		return []hitView{{At: e.Target.String(), Text: fmt.Sprintf("-%d", e.Amount)}}
+	case sim.AuraHurt:
+		return auraHits(f, e)
+	case sim.EnemyBroken:
+		return []hitView{{At: e.Target.String(), Text: "broken", Good: true}}
+	case sim.EnemyDied:
+		return []hitView{{At: e.Target.String(), Text: "dies"}}
+	case sim.PlayerAttacked:
+		if e.Amount == 0 {
+			return []hitView{{At: "you", Text: "blocked", Good: true}}
+		}
+		return []hitView{{At: "you", Text: fmt.Sprintf("-%d", e.Amount)}}
+	case sim.BlockGained:
+		return []hitView{{At: "you", Text: fmt.Sprintf("+%d block", e.Amount), Good: true}}
+	case sim.StrikeLanded:
+		if e.Who == sim.You {
+			return []hitView{{At: e.Target.String(), Text: "miss"}}
+		}
+	case sim.Healed:
+		return []hitView{{At: "you", Text: fmt.Sprintf("+%d", e.Amount), Good: true}}
+	}
+	return nil
 }
 
 // auraHits is empty if it killed an enemy, because there's nobody to show it over.

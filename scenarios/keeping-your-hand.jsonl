@@ -1,0 +1,7 @@
+{"note": "Cards you don't play stay in your hand, and you draw two more each turn. So you can save a big block for a big hit."}
+{"setup": {"seed": 1, "hand": ["hunker", "punch", "brace"], "draw": ["guard", "feint", "punch", "punch"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}}
+{"play": "punch"}
+{"end": true, "expect": {"hand": ["hunker", "brace", "guard", "feint"], "discard": ["punch"], "drop": 0}}
+{"play": "brace"}
+{"play": "feint"}
+{"end": true, "expect": {"hand": ["hunker", "guard", "punch", "punch"]}}

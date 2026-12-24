@@ -7,15 +7,15 @@ import (
 	"knifedrop/sim"
 )
 
-// Your class changes the gear you start with.
-func TestChoicesSuitYourClass(t *testing.T) {
-	for adventurer, card := range map[sim.AdventurerID]sim.CardID{"marta": "guarded_slash", "pip": "drain"} {
-		s, err := Choice{Adventurer: adventurer, Weapon: "rusty_sword"}.Setup(1)
+// Whoever you pick decides which tree you wake up with.
+func TestChoicesDecideYourTree(t *testing.T) {
+	for adventurer, tree := range map[sim.AdventurerID]sim.TreeID{"marta": "brawler", "pip": "shaman"} {
+		s, err := Choice{Adventurer: adventurer}.Setup(1)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := s.Gear[0].Cards; !slices.Contains(got, card) {
-			t.Errorf("%s starts with %v, without %s", adventurer, got, card)
+		if got := s.Trees; !slices.Equal(got, []sim.TreeID{tree}) {
+			t.Errorf("%s starts with %v, want %s", adventurer, got, tree)
 		}
 	}
 }

@@ -1,16 +1,15 @@
 {"note":"You can beat the Keeper on any level, if threat brings him that soon. It isn't likely."}
-{"run":{"seed":1,"threat":90,"deck":["crush","crush","crush","crush","crush","crush","crush","crush","crush","crush"],"delve":{"id":"crown","row":["door:3"],"belt":["bomb","bomb","bomb"]}}}
+{"run":{"seed":1,"threat":90,"deck":["hammer_fist","hammer_fist","hammer_fist","hammer_fist","hammer_fist","hammer_fist","hammer_fist","hammer_fist","hammer_fist","hammer_fist"],"delve":{"id":"crown","row":["door:3"],"belt":["bomb","bomb","bomb"]}}}
 {"walk":true,"expect":{"run":{"delve":{"keeper":true}}}}
 {"walk":true,"expect":{"enemies":[{"at":"r1","id":"bone_king","health":60}]}}
 {"belt":"bomb"}
-{"play":"crush"}
-{"play":"crush"}
+{"play":"hammer_fist"}
+{"play":"hammer_fist"}
 {"end":true}
 {"belt":"bomb","at":"r1"}
-{"play":"crush","at":"r1"}
+{"play":"hammer_fist","at":"r1"}
 {"end":true}
+{"drop":["hammer_fist"]}
 {"belt":"bomb","at":"r1"}
-{"play":"crush","at":"r1"}
-{"end":true}
-{"play":"crush","at":"r1","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"That's a miracle"}}}
+{"play":"hammer_fist","at":"r1","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"That's a miracle"}}}
 {"walk":true,"fails":"run is over"}

@@ -1,4 +1,4 @@
-{"note": "Overexerting puts a Strain on top of your draw pile, so it's in the next hand you draw. Enemies don't hit any harder."}
-{"setup": {"seed": 1, "exertion": 9, "hand": ["slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "rat", "at": "r1", "health": 18}]}, "expect": {"enemies": [{"at": "r1", "damage": 3}]}}
-{"play": "slash", "expect": {"winded": true, "hand": [], "draw": ["strain", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"at": "r1", "damage": 3}]}}
-{"end": true, "expect": {"hand": ["strain", "brace", "brace", "brace", "brace"], "strains": 1}}
+{"note": "Overexerting puts a Strain on top of your draw pile, so it's the next card you draw. Enemies don't hit any harder."}
+{"setup": {"seed": 1, "exertion": 9, "hand": ["punch"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "rat", "at": "r1", "health": 18}]}, "expect": {"enemies": [{"at": "r1", "damage": 3}]}}
+{"play": "punch", "expect": {"winded": true, "hand": [], "draw": ["strain", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"at": "r1", "damage": 3}]}}
+{"end": true, "expect": {"hand": ["strain", "brace"], "strains": 1}}

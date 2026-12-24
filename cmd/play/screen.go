@@ -51,7 +51,7 @@ func (s screen) draw() {
 		s.say("Strain %d (%d make you exhausted)   Exhaustion %d", v.Strains, v.ExhaustedAt, v.Exhaustion)
 	}
 	for _, a := range v.Auras {
-		s.say("You're %s. %s", aura(a), a.Text)
+		s.say("Condition: %s. %s", aura(a), a.Text)
 	}
 	switch {
 	case v.Ending != "":
@@ -72,34 +72,14 @@ func (s screen) between() {
 	for _, c := range v.Choices {
 		s.row(write(headless.Record(nil, c.Command)), c.Name+". "+c.Note)
 	}
-	for _, o := range v.Offer {
-		s.technique(o)
-	}
-	if len(v.Offer) > 0 {
-		s.row("refuse", "Learn nothing")
-	}
+	s.growing()
 	s.say("\nTo eat when you rest: %s", counted(v.Baggage, itemID))
-}
-
-// technique draws one you could learn, and each card you could swap for it.
-func (s screen) technique(o player.Offer) {
-	s.say("  Learn %s, for your %s: %s", o.Name, o.From, o.Text)
-	for _, r := range o.Replaces {
-		if r.Why == "" {
-			s.row(fmt.Sprintf("learn %s %s", o.ID, r.ID), "In place of "+r.Name)
-		}
-	}
 }
 
 func (s screen) fight() {
 	v := s.v
-	s.say("\nRound %d   Exertion %d of %d, and %d next turn if you stop now", v.Round, v.Exertion, v.BarSize, v.NextBar)
-	switch {
-	case v.Dies:
-		s.say("If you stop now, you'll DIE")
-	case v.Loses > 0:
-		s.say("If you stop now, you'll lose %d health", v.Loses)
-	}
+	s.say("\nRound %d   Exertion %d of %d%s", v.Round, v.Exertion, v.BarSize, nextBar(v))
+	s.stopping()
 	if v.Winded {
 		s.say("You're winded, so all you can do is end your turn")
 	}
@@ -113,9 +93,49 @@ func (s screen) fight() {
 	if len(v.Waiting) > 0 {
 		s.say("  Waiting behind them: %s", strings.Join(v.Waiting, ", "))
 	}
+	for _, p := range v.Placed {
+		s.placed(p)
+	}
 	s.coming()
+	if v.Drop > 0 {
+		s.dropping()
+		return
+	}
 	s.held()
 	s.otherwise()
+}
+
+// dropping is your hand when it's too full, and you can't do anything else yet.
+func (s screen) dropping() {
+	s.say("\nYour hand is too full. Cards to discard first: %d. Type drop, and name them:", s.v.Drop)
+	for _, c := range s.v.Hand {
+		name, about := string(c.ID), fmt.Sprintf("%s. %s", c.Name, c.Text)
+		if !c.Spare {
+			name, about = "("+name+")", about+" (you can't discard this)"
+		}
+		s.row(name, about)
+	}
+	if len(s.v.Belt) > 0 {
+		s.say("On your belt, for afterwards: %s", counted(s.v.Belt, func(c player.Card) sim.CardID { return c.ID }))
+	}
+}
+
+// nextBar is nothing while you have cards to discard, because it depends on what you keep.
+func nextBar(v player.View) string {
+	if v.Drop > 0 {
+		return ""
+	}
+	return fmt.Sprintf(", and %d next turn if you stop now", v.NextBar)
+}
+
+// stopping is what ending your turn now would do to your health.
+func (s screen) stopping() {
+	switch {
+	case s.v.Dies:
+		s.say("If you stop now, you'll DIE")
+	case s.v.Loses > 0:
+		s.say("If you stop now, you'll lose %d health", s.v.Loses)
+	}
 }
 
 // breaks says what it takes to stop an enemy doing what it's doing.
@@ -146,6 +166,9 @@ func (s screen) coming() {
 func (s screen) held() {
 	v := s.v
 	s.say("\nHand:")
+	for _, c := range v.Chains {
+		s.say("  Chain: you've played %s. Play %s to earn %s", strings.Join(c.Done, ", "), strings.Join(c.Left, ", "), c.Earns)
+	}
 	for _, c := range v.Hand {
 		s.card("play", string(c.ID), c)
 	}
@@ -175,9 +198,6 @@ func (s screen) otherwise() {
 	case !v.Quick:
 		s.say("You've used your quick action")
 	}
-	for _, slot := range slices.Sorted(maps.Keys(v.Applied)) {
-		s.say("On your %s: %s", slot, v.Applied[slot])
-	}
 }
 
 // itemName is what you'd type for something on your belt, which only needs a number
@@ -196,9 +216,7 @@ func (s screen) card(verb, name string, c player.Card) {
 		about = fmt.Sprintf("[%d] %s", c.Cost, about)
 	}
 	about += uses(c.Uses)
-	if c.Bonus > 0 {
-		about += fmt.Sprintf(" (+%d damage now)", c.Bonus)
-	}
+	about += extras(c)
 	switch {
 	case c.Clears:
 		s.row("clear "+string(c.ID)+" ...", about+" (and name the cards you give up)")
@@ -207,11 +225,6 @@ func (s screen) card(verb, name string, c player.Card) {
 	case len(c.Targets) > 0:
 		s.say("  %s", about)
 		s.targets(typed, c)
-	case len(c.Slots) > 0:
-		s.say("  %s", about)
-		for _, slot := range c.Slots {
-			s.row(fmt.Sprintf("%s on %s", typed, slot), "")
-		}
 	case len(c.Ways) > 0:
 		s.say("  %s", about)
 		s.ways(typed, c)
@@ -220,19 +233,44 @@ func (s screen) card(verb, name string, c player.Card) {
 	}
 }
 
+// extras is what a card would do now, on top of what it says.
+func extras(c player.Card) string {
+	text := ""
+	if c.Bonus > 0 {
+		text = fmt.Sprintf(" (+%d damage now)", c.Bonus)
+	}
+	if c.Continues {
+		text += " (next in your chain)"
+	}
+	return text
+}
+
 func (s screen) targets(typed string, c player.Card) {
 	for _, t := range c.Targets {
-		does := fmt.Sprintf("costs %d, takes %d health", t.Cost, t.Loses)
-		if c.Item {
-			does = fmt.Sprintf("takes %d health", t.Loses)
+		does := fmt.Sprintf("takes %d health", t.Loses)
+		if c.Strikes {
+			does = "lands there next turn"
+		} else if t.Sets {
+			does = "sets it there"
 		}
-		if t.Dies {
-			does += ", and kills"
-		} else if t.Breaks {
-			does += ", and breaks what it's doing"
+		if !c.Item {
+			does = fmt.Sprintf("costs %d, %s", t.Cost, does)
 		}
-		s.row(fmt.Sprintf("%s %s", typed, t.At), does+over(t.Overexerts))
+		s.row(fmt.Sprintf("%s %s", typed, t.At), does+outcome(t)+over(t.Overexerts))
 	}
+	if c.Absorbs > 0 {
+		s.row(fmt.Sprintf("%s choose %s", typed, sim.Absorb), fmt.Sprintf("take it in yourself, to lower your exertion by %d", c.Absorbs))
+	}
+}
+
+func outcome(t player.Target) string {
+	switch {
+	case t.Dies:
+		return ", and kills"
+	case t.Breaks:
+		return ", and breaks what it's doing"
+	}
+	return ""
 }
 
 func (s screen) ways(typed string, c player.Card) {

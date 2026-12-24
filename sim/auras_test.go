@@ -73,8 +73,8 @@ func TestForecasts(t *testing.T) {
 
 	f, _ := ogreFight()
 	f.Exertion = 9
-	if got := f.Forecast(made("sunder")[0], 0)[0]; got != 17 {
-		t.Errorf("overexerting with Sunder forecasts %d, want 7, then 7 and 3 more for being off balance", got)
+	if got := f.Forecast(made("hammer_fist")[0], 0)[0]; got != 17 {
+		t.Errorf("overexerting with a Hammer fist forecasts %d, want 7, then 7 and 3 more for being off balance", got)
 	}
 }
 
@@ -84,7 +84,7 @@ func forecastFight(t *testing.T, seed uint64) (checked, changed int) {
 	t.Helper()
 	rng := rand.New(rand.NewPCG(seed, 5))
 	f, _ := NewFight(seed, Setup{Adventurer: "marta", Health: 50, MaxHealth: 50, Belt: everyItem,
-		Deck: Deck(Weapons()[seed%2], Offhands()[seed/2%2])}, someEnemies(int(seed)))
+		Talents: someTalents(int(seed))}, someEnemies(int(seed)))
 	for f.Outcome == Ongoing {
 		c := pickOne(rng, f.Legal())
 		card := f.usedBy(c)
@@ -123,6 +123,9 @@ func forecast(t *testing.T, seed uint64, f *Fight, card Card, target Rank) (tota
 func (f *Fight) usedBy(c Command) Card {
 	switch c.Kind {
 	case PlayCard:
+		if c.Way == Absorb {
+			return Card{} // it never lands on anyone
+		}
 		return f.Hand[c.Index]
 	case UseBelt:
 		return f.Belt[c.Index]
@@ -139,13 +142,13 @@ func (f *Fight) enemyHealth() (n int) {
 
 func TestCardsGiveAurasInTheirOwnName(t *testing.T) {
 	f, ogre := ogreFight()
-	f.Hand = made("sunder")
+	f.Hand = made("hammer_fist")
 	if _, err := f.Apply(Command{Kind: PlayCard, Target: 0}); err != nil {
 		t.Fatal(err)
 	}
 	f.put(ogre, "off_balance", source{name: "trip"}, 1)
-	if len(f.grants) != 2 || f.grants[0].from.name != "sunder" {
-		t.Errorf("got %v, want one from Sunder and one from the trip", f.grants)
+	if len(f.grants) != 2 || f.grants[0].from.name != "hammer_fist" {
+		t.Errorf("got %v, want one from the Hammer fist and one from the trip", f.grants)
 	}
 }
 
@@ -153,8 +156,8 @@ func TestInspiringYou(t *testing.T) {
 	f, _ := ogreFight()
 	f.SetAura(You, "inspired", 1)
 	at := Rank(0)
-	if slash, knife := f.Forecast(made("slash")[0], at)[at], f.Forecast(made("knife")[0], at)[at]; slash != 8 || knife != 6 {
-		t.Errorf("slash does %d and a knife %d, want 8 and 6, because items aren't your attacks", slash, knife)
+	if punch, knife := f.Forecast(made("punch")[0], at)[at], f.Forecast(made("knife")[0], at)[at]; punch != 8 || knife != 6 {
+		t.Errorf("a punch does %d and a knife %d, want 8 and 6, because items aren't your attacks", punch, knife)
 	}
 }
 
@@ -291,14 +294,13 @@ func TestAurasEndingTheFight(t *testing.T) {
 // Losing a turn and using up the aura are separate, so a stun can last.
 func TestLosingSeveralTurns(t *testing.T) {
 	withContent(t, `effect { id = "stuck", name = "Stuck", text = "?", loses_turn = true }
-		aura { id = "x", name = "X", lasts = 2, effects = { stuck = true } }`)
-	f := fightWith(NewEnemy("skeleton", 0))
+		aura { id = "x", name = "X", lasts = 2, effects = { stuck = true } }
+		enemy { id = "biter", name = "Biter", health = 9, plan = { { damage = 1 } } }`)
+	f := fightWith(NewEnemy("biter", 0))
 	f.giveAura(f.Enemies[0].num, "x", 1)
 	for turn, hurt := range []bool{false, false, true} {
 		before := f.Health
-		if _, err := f.Apply(Command{Kind: EndTurn}); err != nil {
-			t.Fatal(err)
-		}
+		f.pass(t)
 		if (f.Health < before) != hurt {
 			t.Errorf("turn %d: went from %d health to %d", turn+1, before, f.Health)
 		}

@@ -7,8 +7,8 @@ import { room, litSides } from './room.js'
 const $ = id => document.getElementById(id)
 const listIn = id => $(id).querySelector('.list')
 let game             // the last view from the server
-let selected = null  // what's being aimed, applied, or cleared: { from: 'hand' or 'belt', i }
-let giving = []      // hand positions given up to clear the selected card
+let selected = null  // what's being aimed, moved, or cleared: { from: 'hand', 'belt', or 'placed', i }
+let giving = []      // hand positions given up, to clear the selected card or because your hand is too full
 let aim = 0          // which of the selected card's targets the keyboard is on
 let error = ''
 let busy = false
@@ -100,29 +100,46 @@ async function ask(method, path, body) {
   draw()
   if (worked && !game.between && path === '/command') showHits()
   if (worked && path === '/command' && game.ending) finish()
-  // Go on by yourself, unless you won the chance to learn something. You'd lose it in the next fight.
-  if (worked && path === '/command' && canStroll() && (body.pick || body.learn || !before.between && !game.offer.length)) stroll()
+  // Go on by yourself, unless you've just won and could remember something first.
+  if (worked && path === '/command' && canStroll() && (body.pick || !before.between && !game.canGrow)) stroll()
   return worked
 }
 const send = line => ask('POST', '/command', line)
 
 const deselect = () => { selected = null; giving = []; aim = 0 }
 const isSelected = (from, i) => selected?.from === from && selected.i === i
-const current = () => selected && game[selected.from][selected.i]
+// Something in the line can be moved, so it's aimed like a card.
+const movable = p => ({ ...p, item: true, ways: [], targets: p.moves.map(at => ({ at, moves: true })) })
+const current = () => selected && (selected.from === 'placed' ? movable(game.placed[selected.i]) : game[selected.from][selected.i])
 const aimedAt = at => current()?.targets.find(t => t.at === at)
 // There can be two the same on your belt, so those need a number.
-const use = (from, card, more) => send({ ...(from === 'hand' ? { play: card.id } : { belt: `${card.id}#${card.num}` }), ...more })
-const clearIt = () => send({ clear: current().id, discard: giving.map(i => game.hand[i].id) })
+const use = (from, card, more) => {
+  const it = `${card.id}#${card.num}`
+  return send({ ...(from === 'hand' ? { play: card.id } : from === 'placed' ? { move: it } : { belt: it }), ...more })
+}
+const given = () => giving.map(i => game.hand[i].id)
+const clearIt = () => send({ clear: current().id, discard: given() })
+const dropThem = () => giving.length === game.drop && send({ drop: given() })
+
+// giveUp picks a card to discard, or puts it back. Once you've picked enough, another
+// takes the place of the first.
+function giveUp(i) {
+  if (!game.hand[i]?.spare) return
+  error = ''
+  giving = giving.includes(i) ? giving.filter(g => g !== i) : [...giving, i].slice(-game.drop)
+  draw()
+}
 
 function choose(from, i) {
+  if (game.drop) return from === 'hand' && giveUp(i)
   const card = game[from][i]
   if (!card || (from === 'hand' ? game.over || game.winded : !card.playable)) return
   error = ''
   if (isSelected(from, i)) deselect()
-  else if (from === 'hand' && current()?.negative) {
+  else if (from === 'hand' && current()?.clears) {
     giving = giving.includes(i) ? giving.filter(g => g !== i) : [...giving, i]
-  } else if (card.negative && !card.clears) return send({ clear: card.id }) // which says how to clear it
-  else if (card.negative || card.targeted || card.slots.length > 1 || card.ways.length) {
+  } else if (card.negative && !card.clears && !card.targeted) return send({ clear: card.id }) // which says how to clear it
+  else if (card.negative || card.targeted || card.ways.length) {
     deselect()
     selected = { from, i }
   } else return use(from, card)
@@ -139,7 +156,7 @@ function draw() {
     showRow($('row'), game.row, {
       send, error: error && message()[0], who: game.adventurer.id, news: news(), changes, stop,
       choices: game.ending ? [] : strolling && canStroll() ? [{ button: button('', () => stop(), el('span', '', 'Stop here'), el('small', '', 'Enter hurries you along. Any other key stops you')) }]
-        : [...learning().map(b => ({ button: b })), ...game.choices.map(c => ({ ...c, button: choice(canStroll() && c.line.walk ? { ...c, note: 'Until something needs you' } : c) }))],
+        : [...growing().map(b => ({ button: b })), ...game.choices.map(c => ({ ...c, button: choice(canStroll() && c.line.walk ? { ...c, note: 'Until something needs you' } : c) }))],
     })
   } else drawFight()
   drawSide()
@@ -147,11 +164,11 @@ function draw() {
 }
 
 function drawTop() {
-  const { adventurer: who, class: job, row } = game
+  const { adventurer: who, row } = game
   $('face').getContext('2d').clearRect(0, 0, 12, 12)
   $('face').getContext('2d').drawImage(sprite(who.id), 0, 0)
-  $('name').textContent = who.name + (job.name && `, ${job.name}`)
-  $('you').title = `${job.name && `${job.name}: ${job.text}. `}${who.passive}. ${who.abilityName}: ${who.ability}.`
+  $('name').textContent = who.name
+  $('you').title = `${who.passive}. ${who.abilityName}: ${who.ability}.`
   // The faded part is what you'd lose if you ended your turn now.
   const loses = game.between ? 0 : game.loses
   $('health').querySelector('b').style.width = `${Math.max(0, game.health / game.toughness) * 100}%`
@@ -166,6 +183,8 @@ function drawTop() {
     game.exhaustion && `Exhaustion has taken ${game.toughness - game.maxHealth} of your health for the rest of the run.`,
   ].filter(Boolean).join('\n')
   document.body.style.setProperty('--lost', 1 - game.maxHealth / game.toughness) // you look as bad as you feel
+  $('talents').firstChild.textContent = `${toSpend()} `
+  $('talents').classList.toggle('main', game.canGrow)
   meter('threat', game.threat / 100, game.threat >= 100 ? 'Threat 100: the Keeper' : `Threat ${game.threat}, next at ${row.nextAt}`)
   $('threat').classList.toggle('high', game.threat >= 50)
   $('threat').classList.toggle('full', game.threat >= 100)
@@ -190,10 +209,13 @@ function message() {
   if (error) return [error[0].toUpperCase() + error.slice(1).replace(/\.$/, '') + '.', 'bad']
   if (game.ending) return [game.ending, game.won ? 'good' : 'bad']
   if (game.between) return ['']
-  if (card?.negative) return [`Choose what to discard to clear ${card.name}, then clear it.`]
+  if (game.drop) return [`Your hand is too full. Choose ${count(game.drop, 'card')} to discard.`]
+  if (selected?.from === 'placed') return [`Choose where to move the ${card.name}.`]
+  if (card?.clears) return [card.targeted ? `Choose who to throw ${card.name} at. Or choose what to discard to clear it.` : `Choose what to discard to clear ${card.name}, then clear it.`]
   if (card?.ways.length) return [`Choose what to do with ${card.name}.`]
-  if (card?.slots.length) return [`Choose what to put the ${card.name} on.`]
-  if (card) return [`Choose an enemy for ${card.name}.`]
+  if (card?.strikes) return [`Choose where ${card.name} strikes. There doesn't have to be anyone there.`]
+  if (card?.targets.length && card.targets.every(t => t.sets)) return [`Choose an empty rank for ${card.name}.`]
+  if (card) return [card.targets.some(t => t.sets) ? `Choose an enemy for ${card.name}, or an empty rank to set it in.` : `Choose an enemy for ${card.name}.`]
   if (game.winded) return ["You're catching your breath. You can still use your quick action."]
   return ['']
 }
@@ -205,22 +227,25 @@ function drawFight() {
   $('fighter').replaceChildren(...(game.dies ? [skull()] : []), picture(game.adventurer.id), el('div', '',
     ...drawComing(),
     el('div', game.quick || game.freeBelt ? '' : 'dim', game.freeBelt ? 'Your belt is free this turn' : game.quick ? 'Quick action ready' : 'Quick action used'),
-    ...Object.entries(game.applied).map(([slot, name]) => el('div', 'aura', `${name} on your ${slot}`)),
     ...(game.warning ? [el('div', 'bad', game.warning)] : [])))
 
   const card = current(), over = game.over
   drawExertion(card)
+  $('chains').replaceChildren(...game.chains.map(drawChain))
   $('hand').replaceChildren(...game.hand.map(drawCard))
   $('belt').hidden = !game.belt.length
   $('belt').replaceChildren(...game.belt.map(drawItem))
-  $('end').disabled = over
+  $('end').disabled = over || game.drop > 0
   $('ability').replaceChildren(game.adventurer.abilityName, el('kbd', '', 'A'))
   $('ability').title = game.adventurer.ability
   $('ability').disabled = !game.canAbility
-  $('clear').hidden = !card?.negative
-  $('cancel').hidden = !card
-  $('slots').replaceChildren(...(card?.slots ?? []).map(on => button('main', () => use(selected.from, card, { on }), `Your ${on}`)),
-    ...(card?.ways ?? []).map(wayButton))
+  $('clear').hidden = !card?.clears && !game.drop
+  $('clear').disabled = game.drop > 0 && giving.length < game.drop
+  $('clear').firstChild.textContent = game.drop ? `Discard ${giving.length} of ${game.drop} ` : 'Clear it '
+  $('cancel').hidden = !card && !giving.length
+  $('ways').replaceChildren(...(card?.ways ?? []).map(wayButton),
+    ...(card?.absorbs ? [button('main', () => use('hand', card, { choose: 'absorb' }), `Take it in yourself: -${card.absorbs} exertion`)] : []),
+    ...(card ? [] : game.placed.map(moveButton)))
   $('piles').replaceChildren(...[['Draw', game.draw], ['Discard', game.discard], ['Graveyard', game.graveyard]].map(([name, cards]) => {
     const s = el('span', '', `${name} ${cards.length}`)
     s.title = cards.join(', ') || 'empty'
@@ -266,24 +291,41 @@ function drawRanks() {
   $('battle').classList.add('meet')
 }
 
+// moveButton picks up something you've put in the line, if you could move it now.
+function moveButton(p, i) {
+  if (!p.moves.length) return ''
+  return button('', () => { deselect(); selected = { from: 'placed', i }; draw() }, `Move the ${p.name} at ${p.at}`)
+}
+
 const auraName = a => a.name + (a.stacks ? ` ${a.stacks}` : '') + (a.left ? ` (${a.left})` : '')
 
 function drawRank(at, front) {
   const enemy = game.enemies.find(e => e.at === at)
+  const placed = game.placed.filter(p => p.at === at)
   const target = aimedAt(at), cls = front ? 'rank front' : 'rank'
-  const b = enemy ? button(cls, () => { if (aimedAt(at)) use(selected.from, current(), { at }) }) : el('div', cls)
+  const b = enemy || target ? button(cls, () => { if (aimedAt(at)) use(selected.from, current(), { at }) }) : el('div', cls)
   b.dataset.at = at
-  if (!enemy) return b
+  if (placed.length) {
+    b.append(el('div', 'placed', ...placed.flatMap(p => [isDrawn(p.id) ? picture(p.id) : '', el('span', p.strikes ? 'strikes' : '', p.name)])))
+    b.title = placed.map(p => `Your ${p.name}: ${p.text}`).join('\n')
+  }
+  if (!enemy) return target ? aimable(b, target, at) : b
   if (enemy.maxHealth >= 40) b.classList.add('big')
   const life = el('div', 'life', el('i'))
   life.firstChild.style.width = `${enemy.health / enemy.maxHealth * 100}%`
   b.append(picture(isDrawn(enemy.id) ? enemy.id : 'skeleton'), life,
     el('span', 'who', `${enemy.name} `, el('span', 'good', `${enemy.health}/${enemy.maxHealth}`)), el('span', 'plan', enemy.plan), ...drawClock(enemy))
   if (enemy.auras.length) b.append(el('span', 'aura', enemy.auras.map(auraName).join(', ')))
-  b.title = enemy.auras.map(a => `${a.name}: ${a.text}`).join('\n')
-  if (!target) return b
+  b.title = [b.title, ...enemy.auras.map(a => `${a.name}: ${a.text}`)].filter(Boolean).join('\n')
+  return target ? aimable(b, target, at) : b
+}
+
+const forecast = t => t.dies ? 'kills' : t.breaks ? 'breaks it' : t.loses ? `-${t.loses}` : t.moves ? 'move here' : current().strikes ? 'strike here' : t.sets ? 'set it here' : 'aim'
+
+// aimable is a rank you could use the selected card on.
+function aimable(b, target, at) {
   b.classList.add('target')
-  b.append(el('span', target.overexerts ? 'forecast bad' : 'forecast', target.dies ? 'kills' : target.breaks ? 'breaks it' : target.loses ? `-${target.loses}` : 'aim'))
+  b.append(el('span', target.overexerts ? 'forecast bad' : 'forecast', forecast(target)))
   if (target.overexerts) b.classList.add('costly')
   if (current().targets[aim]?.at === at) b.classList.add('aimed')
   b.onmouseenter = b.onfocus = () => drawExertion({ ...current(), ...target })
@@ -297,7 +339,7 @@ const marker = el('i', 'marker') // kept between draws, so it slides
 // next turn if you stopped there. Those are a fill, an outline, and a marker, so
 // pointing at a card never changes how the pips you've used look.
 function drawExertion(card) {
-  const cost = card && !card.negative && !card.item ? card.cost : 0
+  const cost = card && !game.drop && !card.item && (!card.negative || card.playable) ? card.cost : 0
   const over = cost > 0 && card.overexerts
   const next = cost ? card.nextBar : game.nextBar
   let bar = $('exertion').querySelector('.bar')
@@ -308,20 +350,23 @@ function drawExertion(card) {
   for (let i = 0; i < game.barSize; i++) {
     bar.children[i].className = 'pip' + (i < game.exertion ? ' full' : i < game.exertion + cost ? over ? ' cost over' : ' cost' : '')
   }
-  marker.hidden = over
+  marker.hidden = over || game.drop > 0 // where it'd be depends on what you keep
   marker.style.setProperty('--at', next)
   const [, used, then] = $('exertion').children
   used.textContent = `${game.exertion + cost}/${game.barSize}`
   then.className = over ? 'bad' : ''
-  then.replaceChildren(...over ? ['happens twice, ends your turn, adds a Strain'] : [el('i', 'marker still'), `next turn: ${next}`],
-    game.sheds >= 0 && !cost ? el('span', 'good', ` and clears a ${game.hand[game.sheds].name}`) : '')
+  then.replaceChildren(...game.drop ? [] : over ? ['happens twice, ends your turn, adds a Strain'] : [el('i', 'marker still'), `next turn: ${next}`],
+    game.sheds >= 0 && !cost && !game.drop ? el('span', 'good', ` and clears a ${game.hand[game.sheds].name}`) : '')
 }
 
-const cardClass = card => 'card' + (card.class ? ' own' : '') + (card.item ? ' item' : '') + (card.negative ? ' negative' : '')
+const cardClass = card => 'card' + (card.item ? ' item' : '') + (card.negative ? ' negative' : '') + (card.catches ? ' catches' : card.ground ? ' ground' : '') + (card.continues ? ' continues' : '')
 const face = card => [
-  el('span', 'top', el('span', '', card.name), el('span', 'cost', card.negative ? '' : card.item ? 'quick' : String(card.cost))),
+  el('span', 'top', el('span', '', card.name), el('span', 'cost', card.negative && !card.playable ? '' : card.item ? 'quick' : String(card.cost))),
   el('span', '', card.text),
 ]
+
+// What you've played of a chain, what's left, and what it earns you.
+const drawChain = chain => el('span', '', 'Chain: ', ...chain.done.map(name => el('span', 'done', name)), ...chain.left.map(name => el('span', 'left', name)), 'earns ', el('span', 'earns', chain.earns))
 
 function drawCard(card, i) {
   const foot = el('span', 'foot', el('span', card.overexerts ? 'bad' : 'good', card.overexerts ? 'overexerts, happens twice' : card.bonus ? `+${card.bonus} damage` : usesLeft(card)))
@@ -329,7 +374,7 @@ function drawCard(card, i) {
   const b = button(cardClass(card), () => choose('hand', i), ...face(card), foot)
   if (isSelected('hand', i)) b.classList.add('selected')
   if (giving.includes(i)) b.classList.add('giving')
-  b.disabled = game.over || game.winded // otherwise even an unplayable card can be cleared or given up
+  b.disabled = game.over || game.winded || game.drop > 0 && !card.spare // otherwise even an unplayable card can be cleared or given up
   b.onmouseenter = b.onfocus = () => { if (!selected) drawExertion(card) }
   b.onmouseleave = b.onblur = () => drawExertion(current())
   return b
@@ -386,30 +431,35 @@ function openSearch(card, way, picked = []) {
   if (!$('search').open) $('search').showModal()
 }
 
-// Choose a technique, then the card it takes the place of.
-function openLearn(picked) {
-  const dialog = $('learn'), chosen = game.offer[picked]
-  dialog.querySelector('.cards.offered').replaceChildren(...game.offer.map((c, i) => {
-    const b = button(cardClass(c) + (i === picked ? ' picked' : ''), () => openLearn(i), ...face(c), el('span', 'foot', el('span', 'dim', c.from)))
-    b.type = 'button'
-    return b
-  }))
-  dialog.querySelector('h2').textContent = chosen && !chosen.replaces.length ? `You aren't using anything ${chosen.name} works with.` : chosen ? `What does ${chosen.name} replace on your ${chosen.from}?` : 'Choose one to see what it could replace.'
-  dialog.querySelector('.cards.held').replaceChildren(...(chosen?.replaces ?? []).map(c => {
-    const b = button(cardClass(c), () => {
-      dialog.close()
-      send({ learn: chosen.id, replace: c.id })
-    }, ...face(c), el('span', 'foot', el('span', c.why ? 'bad' : 'dim', c.why || c.class)))
-    b.type = 'button'
-    b.disabled = !!c.why
-    return b
-  }))
+// Every tree, whether or not you've opened it. You can look at any time, but you can only
+// remember something between fights.
+function openTrees() {
+  const dialog = $('trees')
+  dialog.querySelector('h1').textContent = toSpend()
+  dialog.querySelector('.trees').replaceChildren(...game.trees.toSorted((a, b) => b.open - a.open).map(t => el('section', t.open ? '' : 'shut',
+    el('h2', '', t.name), el('p', '', `${t.text}.`), t.open ? '' : grow(t, 'Open this tree', 'a keepsake', { open_tree: t.id }),
+    ...t.steps.map((step, i) => el('div', 'step', el('h2', '', `Step ${i + 1}`), ...step.map(it => talent(it, t.open)))))))
   if (!dialog.open) dialog.showModal()
 }
 
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
+
+const toSpend = () => `Memories: ${game.memories}` + (game.keepsakes ? `, keepsakes: ${game.keepsakes}` : '')
+
+// grow is a button that takes a talent or opens a tree, and keeps the window open for more.
+function grow(it, name, price, line, ...more) {
+  const b = button(it.taken ? 'talent taken' : 'talent', async () => { if (await send(line)) openTrees() },
+    el('strong', '', name), ...more, el('small', it.why ? 'dim' : 'gold', it.taken ? 'Yours' : it.why || price))
+  b.type = 'button'
+  b.disabled = it.taken || !!it.why
+  return b
+}
+
+const talent = (t, open) => grow({ ...t, why: open ? t.why : ' ' }, t.name, plural(t.price, 'memory', 'memories'), { remember: t.id }, el('span', '', t.text), ...t.cards.map(c => el('span', 'teaches', `${c.name} (${c.cost}): ${c.text}`)))
+
 function deckCard(card) {
   const left = card.count - card.cleared
-  const foot = el('span', 'foot', el('span', 'dim', card.cleared ? `${left ? `${card.cleared} ` : ''}${card.lasts ? 'gone for good' : 'cleared for this fight'}` : card.class), el('span', 'count', `×${card.count}`))
+  const foot = el('span', 'foot', el('span', 'dim', card.cleared ? `${left ? `${card.cleared} ` : ''}${card.lasts ? 'gone for good' : 'cleared for this fight'}` : ''), el('span', 'count', `×${card.count}`))
   return el('div', cardClass(card) + (left ? '' : ' gone'), ...face(card), foot)
 }
 
@@ -440,7 +490,7 @@ function fill(id, rows) {
   listIn(id).replaceChildren(...rows)
 }
 
-const learning = () => game.offer.length && !game.ending ? [button('main', () => openLearn(), el('span', '', 'Learn a technique'), el('kbd', '', 'T'), el('small', '', 'Choose one of these before your next fight'))] : []
+const growing = () => game.canGrow && !game.ending ? [button('main', openTrees, el('span', '', 'Remember something'), el('kbd', '', 'T'), el('small', '', `You have ${[game.memories && plural(game.memories, 'memory', 'memories'), game.keepsakes && plural(game.keepsakes, 'keepsake', 'keepsakes')].filter(Boolean).join(' and ')}`))] : []
 
 function choice(c) {
   return button('', () => go(c.line), el('span', '', c.name), c.key ? el('kbd', '', c.key.toUpperCase()) : '', c.line.go ? '' : el('small', '', c.note)) // the map says what each stop is for
@@ -485,6 +535,7 @@ document.addEventListener('keydown', e => {
   stop() // any other key does
   if (key === '?') { $('helping').showModal(); return }
   if (key === 'd') return openDeck()
+  if (key === 't') return openTrees()
   if (game.between ? rowKey(key) : fightKey(key)) e.preventDefault()
 })
 
@@ -492,7 +543,6 @@ function rowKey(key) {
   const c = game.choices.find(c => c.key === key)
   if (c) return go(c.line), true
   if (key === 'm') return toggleMap(), draw(), true
-  if (key === 't' && game.offer.length && !game.ending) return openLearn(), true
   return false
 }
 
@@ -501,7 +551,8 @@ function fightKey(key) {
   if (key >= '1' && key <= '9') return choose('hand', key - 1), true
   if (key.length === 1 && beltKeys.includes(key)) return choose('belt', beltKeys.indexOf(key)), true
   if (key === 'Escape') return $('cancel').click(), true
-  if (key === 'Enter' && card?.negative) return clearIt(), true
+  if (key === 'Enter' && game.drop) return dropThem(), true
+  if (key === 'Enter' && card?.clears && (giving.length || !card.targets.length)) return clearIt(), true
   if (key === 'Enter' && card?.targets.length) return use(selected.from, card, { at: card.targets[aim].at }), true
   if (key.startsWith('Arrow') && card?.targets.length) return moveAim(key, card.targets.length), true
   const press = { e: 'end', a: 'ability' }[key]
@@ -529,7 +580,7 @@ function moveAim(key, targets) {
 
 // Starting and ending
 
-const settings = { delve: 'delves', adventurer: 'adventurers', weapon: 'weapons', offhand: 'offhands' }
+const settings = { delve: 'delves', adventurer: 'adventurers' }
 
 function openStart() {
   for (const [id, options] of Object.entries(settings)) {
@@ -565,10 +616,10 @@ $('delve').onchange = about
 $('new').onclick = openStart
 $('help').onclick = () => $('helping').showModal()
 $('viewdeck').onclick = openDeck
-$('refuse').onclick = () => { $('learn').close(); send({ refuse: true }) }
+$('talents').onclick = openTrees
 $('continue').onclick = () => ask('POST', '/run', { continue: true })
 $('end').onclick = () => send({ end: true })
 $('ability').onclick = () => send({ ability: true })
-$('clear').onclick = clearIt
+$('clear').onclick = () => game.drop ? dropThem() : clearIt()
 $('cancel').onclick = () => { deselect(); error = ''; draw() }
 ask('GET', '/run')

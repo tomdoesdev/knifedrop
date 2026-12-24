@@ -8,6 +8,8 @@
 |---|---|
 | **The row** | Built. [The prototype](combat-prototype.md#the-row) has three dungeons, with [a map](combat-prototype.md#the-map) for each level, following [The dungeon](dungeon.md) and [Threat and the Keepers](threat.md) |
 | **Combat** | Built, following [Combat](combat.md). Enemies have [clocks](combat-prototype.md#clocks), and your own attacks don't yet |
+| **Talents** | [Built](combat-prototype.md#remembering), with the [first two trees](talents.md#the-first-two-trees-example). Not played enough yet to know if mixing them is fun |
+| **Gear** | Not started. It comes [after talents](core.md#what-to-test-first) |
 | **The town** | Not started |
 
 ## Still to build in combat
@@ -16,16 +18,10 @@
 
 ## Still to build in the row
 
-- [Fighting on a trap](dungeon.md#fighting-on-a-trap-direction), which adds cards to that fight, and [traps in the line](combat.md#traps-in-the-line-idea)
-- [Boons that add to what you put on them](dungeon.md#building-on-a-boon-idea)
 - [Threat changing the map](threat.md#threat-on-the-map-idea), and the Keeper moving across it
 - Packing your own delve deck
 - [Affixes](threat.md#affixes-direction), and [the Keeper's chest](treasure.md#the-keepers-chest-direction)
 - Something to spend gold on
-
-## To design first
-
-- **[How an adventurer grows](adventurers.md#growing-stronger-direction).** The prototype has two adventurers, and neither of them grows.
 
 ## What it needs to prove
 
@@ -34,8 +30,30 @@
 - Does exertion make you think twice before playing another card, or do you just play everything?
 - Do players use their belt in most fights, or forget it's there?
 - Do they stack items on monsters, keep them for the fight, or only ever do one?
-- Does combining items with gear change how they plan a fight?
 - Can they adapt when a fight goes wrong, with only their belt?
+
+**Your hand**
+
+- Do you save cards for a hit you can see coming, or just hold what's left over?
+- When you have to discard, is it a real choice, or is there always something you don't want?
+- Does a turn after a big one feel empty in a good way, or do you have nothing to do?
+- How often are you stuck with a hand that doesn't help?
+
+**Chains**
+
+- Do you hold cards back to finish one, or does it only happen by luck?
+- Does finishing one feel like a big moment? Is it still worth it when you have to block?
+- Does a Fumble make you think about when to clear it, and which attack to give up?
+- Is Flurry too strong with Avalanche, which makes its cards cheaper still?
+
+**Talents**
+
+- Does each one change what you do on a turn, or only make the numbers bigger?
+- Does mixing the two trees make something neither could do alone?
+- Is it ever better to open the other tree than to go further in your own?
+- Do you reach the last step early enough to enjoy it?
+- Do you ever let a monster grow, because it's more likely to bring back a memory?
+- Is finding a keepsake exciting? Do you find one early enough?
 
 **Timers**
 
@@ -74,7 +92,11 @@
 - Can you see why a fight costs what it does, or is there too much to read?
 - Do you merge monsters because it sounds fun, or only to empty your hand?
 - What do you keep on your belt? Does it make draws feel fairer, or the dungeon too predictable?
-- Once you can fight on a trap: do you ever do it on purpose? Does it change how the fight plays, or only add a few bad cards?
+- Do you usually have something to use an item on, and an item for what's in your way? Now that you only find items, does finding one feel good?
+- Do you take the way to a vault or a crypt because of what it does to your hand?
+- Do you ever fight on a trap on purpose? Does it change how the fight plays, or only add a few bad cards?
+- Do you set traps in the line, or always play them straight at someone?
+- Do you ever change where a fight or a chest goes because of a boon?
 - Do you ever leave a place empty for a boon, or put up with a bane to keep a gap?
 - Is praying worth the place it takes? Do you play it early?
 - Do you notice the row getting nastier as threat climbs?

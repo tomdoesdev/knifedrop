@@ -1,7 +1,7 @@
--- Cards that get in your way. "clear" is what you discard to be rid of one. All
+-- Cards that get in your way, and stay in your hand until you clear them. "clear" is what you discard to be rid of one. All
 -- names and numbers are examples.
 
-card { id = "fumble", name = "Fumble", clear = { attacks = 3 }, stuck = true, text = "stuck in your hand. Clear it with attacks costing 3+" }
+card { id = "fumble", name = "Fumble", clear = { attacks = 1 }, breaks_chains = true, text = "discard an attack to be rid of it. That also breaks any chain" }
 card { id = "daze",   name = "Daze",   clear = { cards = 1 }, text = "clear it with any card you could play" }
 
 -- Exhaustion puts these in your deck. Holding one stops you catching your breath.
@@ -9,4 +9,7 @@ card { id = "worn_out", name = "Worn Out", clear = { cards = 2 }, no_breath = tr
 
 -- Overexerting puts one of these on top of your draw pile. It's in your deck until
 -- you clear it or rest.
-card { id = "strain", name = "Strain", lasts = true, clear = { unplayed = 2 }, text = "leave 2 gear cards unplayed to clear it, or rest after the fight" }
+card { id = "strain", name = "Strain", lasts = true, clear = { unplayed = 2 }, text = "leave 2 of your own cards unplayed to clear it, or rest after the fight" }
+
+-- This one's good. Eating a ration while you rest puts them in your deck, and each works once.
+card { id = "well_rested", name = "Well Rested", cost = 0, lasts = true, choose = { find = 2, clear = 1, heal = 8 } }

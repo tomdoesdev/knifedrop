@@ -25,13 +25,21 @@ func (s screen) cards(v *player.Row) {
 		s.ahead(v.Ahead)
 	}
 	if v.Choosing {
-		s.say("\nAdd one to the deck:")
+		s.say("\nTake one with you. A tool goes in your hand, and anything else in the deck:")
 		for _, c := range v.Offer {
-			s.row("pick "+name(c), fmt.Sprintf("%s. +%d threat", describe(c), c.Price))
+			s.offered(c, name(c))
 		}
-		s.row("pick none", "Leave the deck as it is")
+		s.row("pick none", "Take nothing")
 	}
 	s.holding(v, name)
+}
+
+func (s screen) offered(c player.RowCard, name string) {
+	if c.NoPick != "" {
+		s.say("  %s, but %s", describe(c), c.NoPick)
+		return
+	}
+	s.row("pick "+name, fmt.Sprintf("%s. +%d threat", describe(c), c.Price))
 }
 
 // level draws the map. Each dash is a round, and each stop has the number you'd type
@@ -83,6 +91,7 @@ func (s screen) places(v *player.Row, name func(player.RowCard) string) {
 		}
 		join := map[string]string{"fight": "& ", "effect": "~ "}[p.Link]
 		s.say(" %s%d  %s%s", mark, i+1, join, whatsAt(p))
+		s.background(p)
 		if p.Card == nil {
 			continue
 		}
@@ -92,12 +101,25 @@ func (s screen) places(v *player.Row, name func(player.RowCard) string) {
 	}
 }
 
+// background is what's waiting in a place, and what it does for whatever's there.
+func (s screen) background(p player.Spot) {
+	switch {
+	case p.Ground == "":
+	case p.Card == nil && p.With != "":
+		s.say("       %s", p.With)
+	case p.Card != nil && p.Under != "":
+		s.say("       on a %s. %s", p.Ground, p.Under)
+	case p.Card != nil:
+		s.say("       covers a %s", p.Ground)
+	}
+}
+
 func whatsAt(p player.Spot) string {
 	switch {
 	case p.Card != nil:
 		return describe(*p.Card)
 	case p.Ground != "":
-		return fmt.Sprintf("empty, with a %s: %s", p.Ground, p.Text)
+		return fmt.Sprintf("empty, with a %s. Left empty: %s", p.Ground, p.Text)
 	}
 	return "empty"
 }
@@ -140,7 +162,7 @@ func changes(a player.Ahead) string {
 	for _, n := range []struct {
 		what string
 		n    int
-	}{{"health", a.Health}, {"threat", a.Threat}, {"Strain", a.Strain}, {"gold", a.Gold}, {"items to find", a.Items}} {
+	}{{"health", a.Health}, {"threat", a.Threat}, {"Strain", a.Strain}, {"gold", a.Gold}, {"items to find", a.Items}, {"items left behind, with no room for them", a.Left}} {
 		if n.n != 0 {
 			parts = append(parts, fmt.Sprintf("%+d %s", n.n, n.what))
 		}

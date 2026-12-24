@@ -27,7 +27,7 @@ func throughJSON(t *testing.T, s Save) Save {
 func stateOf(r *Run) string {
 	f := r.Fight
 	delve, _ := json.Marshal(r.Delve)
-	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Added, r.Threat, r.Made, r.Worn, r.Offer, r.won, string(delve))
+	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Added, r.Threat, r.Made, r.Trees, r.Talents, r.Memories, r.Keepsakes, r.Cards, r.Carried, string(delve))
 	s += fmt.Sprintf(" %#v", r.Baggage)
 	for _, a := range r.Auras() {
 		s += fmt.Sprint(" ", a.ID, a.Stacks, a.Left)
@@ -121,7 +121,7 @@ func doBoth(t *testing.T, seed uint64, r, again *Run, c Command) {
 	}
 }
 
-// changeEverything plays on, and then swaps cards on your gear.
+// changeEverything plays on, and then swaps what you know.
 func changeEverything(t *testing.T, r *Run) {
 	t.Helper()
 	choose := rand.New(rand.NewPCG(1, 1))
@@ -130,14 +130,12 @@ func changeEverything(t *testing.T, r *Run) {
 			t.Fatal(err)
 		}
 	}
-	for i := range r.Worn {
-		r.Worn[i].Cards[0].ID = "daze"
-	}
+	r.Trees[0], r.Talents[0], r.Cards[0].ID = "x", "x", "daze"
 }
 
 // Whatever happens next can't change a save you've already made.
 func TestSavesShareNothing(t *testing.T) {
-	r, _ := NewRun(1, anyRun(0))
+	r, _ := NewRun(1, anyRun(1))
 	s, _ := r.Save()
 	was, _ := json.Marshal(s)
 	again, _, err := s.Continue()
@@ -163,9 +161,10 @@ func TestSavesThatCannotWork(t *testing.T) {
 		"this save is version 99":          func(s *Save) { s.Version = 99 },
 		`needs a card called "spoon"`:      func(s *Save) { s.You.Baggage[0].ID = "spoon" },
 		`needs a card called "ladle"`:      func(s *Save) { s.You.Added = []Card{{ID: "ladle"}} },
-		`needs gear called "trident"`:      func(s *Save) { s.You.Worn[0].ID = "trident" },
-		`needs a card called "whisk"`:      func(s *Save) { s.Offer = []CardID{"whisk"} },
-		`needs a card called "fork"`:       func(s *Save) { s.You.Worn[0].Cards[0].ID = "fork" },
+		`needs a card called "fork"`:       func(s *Save) { s.You.Cards[0].ID = "fork" },
+		`needs a talent called "juggling"`: func(s *Save) { s.You.Talents[0] = "juggling" },
+		`needs a tree called "oak"`:        func(s *Save) { s.You.Trees = []TreeID{"oak"} },
+		`needs a card called "whisk"`:      func(s *Save) { s.You.Carried = []Placed{{Card: "whisk"}} },
 		`needs an adventurer called "bob"`: func(s *Save) { s.You.Adventurer = "bob" },
 		`needs an aura called "smug"`:      func(s *Save) { s.You.Lasting = []Lasting{{Aura: "smug"}} },
 		"isn't in a dungeon":               func(s *Save) { s.Delve = nil },

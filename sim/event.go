@@ -27,30 +27,42 @@ const (
 	CardAdded                        // Name is a card an enemy put in your discard pile
 	Reshuffled                       // the discard pile became the draw pile
 	ItemUsed                         // Name, Amount is how many uses are left, if it had several
-	ItemApplied                      // Name, Text is the slot
 	NoiseMade                        // Amount of threat. If an effect did it, Text is which, and Name is who, or nobody for you
 	Healed                           // Amount
-	HealthPaid                       // Amount, for playing a card
 	ExertionLowered                  // Amount
 	AbilityUsed                      // Text
 
 	// These come from a run, not a fight.
-	FightStarted      // Amount is its number
-	ItemFound         // Name
-	StillStrained     // Amount is how many Strains you've come out of the fight with
-	StrainRested      // Amount is how many are left
-	Ate               // Name is the card it puts in your deck, and Amount is how many
-	CardFound         // Name
-	BecameExhausted   // Amount is your new maximum health
-	TechniquesOffered // Amount is how many
-	TechniqueLearned  // Name, Text is the card it took the place of
+	FightStarted     // Amount is its number
+	ItemFound        // Name
+	ItemsLeft        // Amount you had no room for
+	StillStrained    // Amount is how many Strains you've come out of the fight with
+	StrainRested     // Amount is how many are left
+	MemoriesGained   // Amount
+	TalentRemembered // Name, Text is what it does
+	KeepsakeFound
+	TreeOpened      // Name
+	Ate             // Name is the card it puts in your deck, and Amount is how many
+	CardFound       // Name
+	BecameExhausted // Amount is your new maximum health
 	Rested
-	RunEnded    // Name is the outcome
-	PlayedAgain // Name, because it filled the bar
-	BreathKept  // a kill saved you from being winded
-	FightEnded  // Name is the outcome, Amount is the round
-	EnemyJoined // Name, Target
-	EnemyHealed // Name, Amount
+	RunEnded     // Name is the outcome
+	PlayedAgain  // Name, because it filled the bar
+	BreathKept   // you overexerted, but you aren't winded. Text is why
+	FightEnded   // Name is the outcome, Amount is the round
+	EnemyJoined  // Name, Target
+	EnemyHealed  // Name, Amount
+	TrapCaught   // Name is a card from the ground that you were still holding
+	TrapSprung   // Name, Target, Text is the card you'd set there
+	CardPlaced   // Name is the card, Target, Amount is how many turns until it lands, if it does
+	CardAbsorbed // Name is a strike you took in yourself
+	StrikeLanded // Name is the card, Who is there, Target
+	PlacedActed  // Name is something standing in the line, Target
+	PlacedMoved  // Name is something in the line, Target is where it is now
+	PlacedLost   // Name knocked over Text, Target
+	CardDropped  // Name, because your hand was too full
+	CardEarned   // Name, from finishing a chain
+	ChainBroken
 
 	// These are from the row of cards.
 	WentDown         // Amount is the level
@@ -78,18 +90,19 @@ const (
 	Wounded          // Amount, outside a fight
 	GoldFound        // Amount
 	StrainGained     // Amount, outside a fight
-	ToolBack         // Name goes back into the deck
 	CardsOffered     // for the deck
 	CardChosen       // Name
 	TreasureGathered // Name
+	GroundAdded      // Name is what was waiting in that place, Amount is how much more gold it's worth
 	CollarFound      // Amount
+	CardStands       // Name is something that's still standing after a fight
 	RowMatters       // Text is how it changed the fight that's starting
 )
 
 // Event is one thing that happened. Which fields are set depends on the kind.
 //
 // Names are only for telling the player. To show what happened, use Who and
-// Card, because there could be two Skeletons, or two Slashes.
+// Card, because there could be two Skeletons, or two Punches.
 type Event struct {
 	Kind    EventKind
 	Name    string

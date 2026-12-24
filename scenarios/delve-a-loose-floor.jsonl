@@ -1,4 +1,4 @@
 {"note":"A Loose Floor in a place you leave empty puts you Off balance for the next fight. Covering it with a card stops it."}
-{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","row":["","skeletons"],"grounds":["floor"],"hand":["map"]}}}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["","skeletons"],"grounds":["floor"],"hand":["map"]}}}
 {"walk":true,"expect":{"said":["Loose Floor","off balance"]}}
 {"walk":true,"expect":{"auras":{"off_balance":1}}}

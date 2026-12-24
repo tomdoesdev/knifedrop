@@ -1,0 +1,4 @@
+{"note":"If an enemy ends up where a totem is, it knocks the totem down."}
+{"setup":{"seed":1,"hand":["totem","throw"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"totem","at":"r3"}
+{"play":"throw","expect":{"placed":{},"enemies":[{"at":"r3","health":42}]}}

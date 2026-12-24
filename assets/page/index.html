@@ -12,6 +12,7 @@
   <div class="meter" id="threat"><i></i><span></span></div>
   <nav>
     <button id="continue" hidden>Back to your run</button>
+    <button id="talents">Memories <kbd>T</kbd></button>
     <button id="viewdeck">View deck <kbd>D</kbd></button>
     <button id="new">New run</button>
     <button id="help">Help <kbd>?</kbd></button>
@@ -38,11 +39,12 @@
       <button id="end" class="main">End turn <kbd>E</kbd></button>
       <button id="ability"></button>
       <button id="clear" hidden>Clear it <kbd>Enter</kbd></button>
-      <span id="slots"></span>
+      <span id="ways"></span>
       <button id="cancel" hidden>Cancel <kbd>Esc</kbd></button>
     </div>
     <div id="piles"></div>
     <div id="belt" class="list" role="group" aria-label="Your belt"></div>
+    <div id="chains"></div>
     <div id="hand"></div>
   </section>
 </main>
@@ -52,12 +54,10 @@
     <label>Dungeon <select id="delve"></select></label>
     <p class="dim" id="about"></p>
     <label>As <select id="adventurer"></select></label>
-    <label>Weapon <select id="weapon"></select></label>
-    <label>Offhand <select id="offhand"></select></label>
     <p class="dim" id="seed"></p>
     <menu>
       <button value="cancel">Close</button>
-      <button value="again" title="The same cards, shuffles, and gear">Same again</button>
+      <button value="again" title="The same cards and shuffles">Same again</button>
       <button value="new" class="main">Start</button>
     </menu>
   </form>
@@ -81,14 +81,12 @@
     <menu><button class="main">Close</button></menu>
   </form>
 </dialog>
-<dialog id="learn">
+<dialog id="trees">
   <form method="dialog">
-    <h1 tabindex="-1" autofocus>Learn a technique</h1>
-    <p>It takes the place of a card on that gear, for good. Gear holds two techniques.</p>
-    <div class="cards offered"></div>
-    <h2></h2>
-    <div class="cards held"></div>
-    <menu><button type="button" id="refuse">Learn nothing</button><button>Decide later</button></menu>
+    <h1 tabindex="-1" autofocus></h1>
+    <p>Every round you finish brings back a memory, and some monsters do too. Choose one talent at each step of a tree. A keepsake opens any other tree you like.</p>
+    <div class="trees"></div>
+    <menu><button class="main">Close</button></menu>
   </form>
 </dialog>
 <dialog id="search">
@@ -110,18 +108,21 @@
         <h2>Planning the row</h2>
         <p>Set your cards out in the seven places. When you set off, each one becomes a room, and you walk through them from left to right. You can't change them after that. <b>Beat the Keeper to win.</b> He's at the bottom of the last stairs, or comes as soon as threat reaches 100.</p>
         <p>Drag cards, or click one and then a place. Put tools on top of other cards. Put monsters of the same kind on top of each other to merge them. A chain between two cards means one affects the other, and a red one means they fight together. An empty place breaks it.</p>
+        <p><b>You never draw tools.</b> You find them, in treasure and at some stops on the map, and can carry four in your hand. You never carry more than seven cards out of a row, so anything you have no room for gets left behind. Use tools on other cards, or put them on your belt.</p>
+        <p><b>Some places have something in them already.</b> Leave a bad one empty and you walk into it. Put monsters on it, and it's in your deck for that fight, for better and worse. A good one helps you if it's empty, or adds to the treasure or fight you put there.</p>
         <p><b>Whatever you're still holding when the round ends adds threat,</b> and most of it grows. You can sacrifice good cards to lower threat, but the Keeper hits harder for it.</p>
         <h2>Walking it</h2>
         <p>You walk by yourself, and only stop for fights and choices. The only things you can still use are on your belt, on cards ahead of you or in a fight.</p>
         <p><b>Your belt works everywhere,</b> but most things on it only work once. You can only refill it from your hand, while you set out the row. Treasure goes into your hand when the round ends.</p>
-        <p><b>After every second fight you win, you can learn one of three techniques,</b> in place of a card on your weapon or offhand. Which ones depends on your class.</p>
+        <p><b>Every round you finish brings back a memory,</b> and some monsters do too. The stronger they've grown, the more likely it is. Spend memories between fights on talents, which add cards to your deck or change how you fight.</p>
+        <p><b>A keepsake opens another tree.</b> You might find one by praying, or at the end of a round.</p>
         <table>
           <tr><td><kbd>Enter</kbd><td>set off, or hurry along. Any other key stops you
           <tr><td><kbd>1</kbd> to <kbd>3</kbd><td>take a path
           <tr><td><kbd>M</kbd><td>look at the map
           <tr><td><kbd>R</kbd> <kbd>F</kbd><td>rest, or eat, at a camp
           <tr><td><kbd>O</kbd><td>open a vault
-          <tr><td><kbd>T</kbd><td>learn a technique, when you're offered some
+          <tr><td><kbd>T</kbd><td>look through the talents, and remember one between fights
           <tr><td><kbd>D</kbd><td>view your deck, in a fight or not
         </table>
       </div>
@@ -131,6 +132,7 @@
         <p>Each enemy shows what it's doing. Most attacks land when you end your turn, but big ones take several, with a square for each turn left. <b>Hit an enemy hard enough before then, and you break the attack.</b> Or delay it, but then it hits harder. The numbers over your head are how hard they'll all hit on each of the next few turns.</p>
         <p>Block stops damage, and resets every turn. It comes straight off the first of those numbers, which turns blue. The faded part of your health bar is what you'd lose if you ended your turn now, and a skull over your head means it would kill you.</p>
         <p>Each card fills your exertion bar. Enemies in the way add 1 more. <b>The card that fills the bar happens twice,</b> then your turn ends. You lose most of your next turn, unless that card kills something, and a Strain goes on top of your draw pile.</p>
+        <p><b>Cards you don't play stay in your hand.</b> You start with five, and draw two more each turn. If that's more than five, choose which to discard before you do anything else.</p>
         <p><b>You get your breath back by doing less.</b> Each turn you recover a little, plus 1 for each card you leave unplayed. Red cards don't count.</p>
         <div class="key">
           <span class="pip full"></span><span>exertion you've used</span>
@@ -138,11 +140,14 @@
           <span class="pip cost over"></span><span>the same, but it would fill the bar</span>
           <i class="marker"></i><span>where the bar would start next turn, if you stopped there</span>
         </div>
-        <p><b>Strain stays in your deck, even after the fight.</b> Clear one by ending your turn with it in your hand and 2 gear cards unplayed. Or rest at a camp.</p>
+        <p><b>Strain stays in your deck, even after the fight.</b> Clear one by ending your turn with it in your hand and 2 cards of yours unplayed. Or rest at a camp.</p>
         <p><b>Well Rested cards work once each.</b> They're free, and can find 2 cards, clear a Strain, or heal you. They stay in your deck until you use them.</p>
         <p><b>Finish a fight with 5 Strain, and you become exhausted.</b> The Strain goes, but for the rest of the run you have a fifth less health and a Worn Out card in your deck. While you hold one, leaving cards unplayed recovers nothing. The fifth time, you die.</p>
-        <p>Once a turn, take a quick action: something from your belt, or your ability. It costs no exertion, and you can even do it while you catch your breath.</p>
-        <p><b>Red cards get in your way.</b> Choose one, then what to discard with it, and clear it.</p>
+        <p>Once a turn, take a quick action: something from your belt, or your ability. It costs no exertion, and you can even do it while you catch your breath. You keep your hand that turn, but holding it doesn't get you any more breath.</p>
+        <p><b>Red cards get in your way.</b> They stay in your hand until you clear them, and you can't discard them to make room. Choose one, then what to discard with it, and clear it. Getting rid of a Fumble takes an attack, and breaks your chain.</p>
+        <p><b>Some cards are part of a chain.</b> Play them in order in one turn, and you earn another card. Use it before your turn ends, or it's gone. You can play other cards in between, and the next one in the chain has a purple edge.</p>
+        <p><b>Cards from the ground work once.</b> Ones with a dashed red edge catch you if you're still holding them when your turn ends, so play them to step around them. The good ones can be played on an enemy, or set in an empty rank. Then push or drag someone there.</p>
+        <p><b>Some talents put things in the line.</b> A strike lands on its rank next turn, whoever's there by then. A totem stands in an empty rank and hurts the ranks beside it, until an enemy ends up where it is.</p>
         <table>
           <tr><td><kbd>1</kbd> to <kbd>9</kbd><td>choose a card
           <tr><td><kbd>Z</kbd> to <kbd>B</kbd><td>choose something on your belt

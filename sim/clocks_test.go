@@ -20,7 +20,7 @@ func TestBreakingSaysWhere(t *testing.T) {
 func TestBreaksAreForecast(t *testing.T) {
 	broken := 0
 	for _, taken := range []int{0, 18, 19, 23, 24, 29} {
-		for _, id := range []CardID{"slash", "smash", "bash", "feint"} {
+		for _, id := range []CardID{"punch", "haymaker", "headbutt", "feint"} {
 			broken += checkBreak(t, id, taken)
 		}
 	}

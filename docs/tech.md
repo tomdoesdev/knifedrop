@@ -43,7 +43,7 @@ This only works if the simulation always gives the same result for the same seed
 `mise run play` is the whole game as text. The screen shows each thing you can do the way you'd type it, and `help` lists the rest.
 
 ```
-mise run play -- -seed 7 -as pip -weapon hammer
+mise run play -- -seed 7 -as pip
 mise run play -- -delve forge
 mise run play -- -from scenarios/delve-resting.jsonl
 ```
@@ -62,27 +62,29 @@ The `player` package turns a run into everything the player can see and do, and 
 A run is a **JSON Lines** file: one JSON object on each line, played from top to bottom. The same format is used for tests and for recordings of real runs, so **a recording becomes a test once you add what you expected to happen**.
 
 ```json
-{"note":"A Fumble can't be played, stays in your hand, and costs you a draw."}
-{"setup":{"seed":1,"hand":["fumble","slash"],"draw":["brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}
+{"note":"A Fumble can't be played, and stays in your hand until you clear it."}
+{"setup":{"seed":1,"hand":["fumble","punch"],"draw":["brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}
 {"play":"fumble","fails":"can't be played"}
-{"play":"slash","at":"r1","expect":{"enemies":[{"at":"r1","health":12}]}}
-{"end":true,"expect":{"health":42,"hand":["fumble","brace","brace","brace","brace"]}}
+{"play":"punch","at":"r1","expect":{"enemies":[{"at":"r1","health":12}]}}
+{"end":true,"expect":{"health":42,"hand":["fumble","brace","brace"]}}
 ```
 
 | Line | What it does |
 |---|---|
 | `setup` | Starts one fight by itself, set up exactly. Only files can do this. Comes first, and only once |
 | `run` | Starts a run along [the row](combat-prototype.md#the-row), set up exactly. Comes first, and only once |
-| `start` | Starts what you'd play on the page, by name. It takes a `seed`, `delve`, `adventurer`, `weapon`, and `offhand`, and uses the first of anything left out. Comes first, and only once. It changes along with the content, so only check things that won't |
-| `play` | Plays a card from your hand by name. `at` aims it, and can be left out if there's only one enemy. `choose` picks what a card like Well Rested does: `"find"`, `"clear"`, or `"heal"`. With `"find"`, list the cards too, such as `"find":["slash","cleave"]` |
-| `belt` | In a fight, uses something from your belt, with `at` to aim it, or `on` for the gear to apply it to. If you have two the same, add the number: `"bomb#46"` |
+| `start` | Starts what you'd play on the page, by name. It takes a `seed`, `delve`, and `adventurer`, and uses the first of anything left out. Comes first, and only once. It changes along with the content, so only check things that won't |
+| `play` | Plays a card from your hand by name. `at` aims it, and can be left out if there's only one enemy. To put something [in the line](combat-prototype.md#cards-you-put-in-the-line), `at` is a rank. `choose` picks what a card like Well Rested does: `"find"`, `"clear"`, or `"heal"`. With `"find"`, list the cards too, such as `"find":["punch","lunge"]`. `"choose":"absorb"` takes in a strike yourself |
+| `move` | Moves something you've put in the line, with `at` for where to. If you have two the same, add the number |
+| `belt` | In a fight, uses something from your belt, with `at` to aim it. If you have two the same, add the number: `"bomb#46"` |
 | `ability` | Uses your adventurer's ability |
 | `clear` | Clears a negative card, with `discard` listing the cards you give up |
+| `drop` | Discards cards when your hand is too full, all at once, such as `{"drop":["punch","brace"]}` |
 | `end` | Ends your turn |
 | `rest` | At a camp, rests to clear a Strain |
 | `eat` | Rests, and eats something, such as `"ration"` |
-| `learn` | Learns a technique you're offered, with `replace` naming the card it takes the place of, such as `{"learn":"siphon","replace":"slash"}` |
-| `refuse` | Turns down every technique you're offered |
+| `remember` | Takes a [talent](combat-prototype.md#remembering), such as `{"remember":"totem"}` |
+| `open_tree` | Opens another tree, such as `{"open_tree":"shaman"}` |
 | `put` | Puts a card `in` a place from 1 to 7, such as `{"put":"rope","in":3}`. Tools and matching monsters go on top of what's there. If you have several the same, add the card's number: `"rope#12"` |
 | `back`, `give_up`, `buckle` | Takes a card back into your hand, turns it face down as a sacrifice, or puts a tool on your belt |
 | `walk` | Goes on to the next card in the row |
@@ -95,17 +97,17 @@ A run is a **JSON Lines** file: one JSON object on each line, played from top to
 | `fails` | Added to a command that should be refused, with part of the reason |
 | `note` | Says what the file is for |
 
-- **Setup** can have a `seed`, `adventurer`, `health`, `max_health`, and `enemies`, plus either a `deck` to shuffle, or a `hand` and `draw` pile to choose exactly what you get. It can also set your `exertion`, `auras`, and `threat`, and what you carry: a `belt` of items, and `baggage`, such as rations. Items can't be in your hand or deck. An enemy can have its own `health`, `auras`, and the `step` of its plan to start from. With a `step`, it can also have `in`, for how many turns until that lands. `auras` is a list of stacks, such as `{"burning":1}`.
-- **Expect** can check `outcome`, `round`, `health`, `loses` and `dies` (what would happen to your health if you ended your turn now), `block`, `exertion`, `strains` (how many Strain cards you haven't cleared), `winded`, `auras`, `threat`, `quick` (whether you still have your quick action), `belt` (what you could use from it in this fight), `hand`, `draw`, `discard`, `graveyard`, `coming` (the total damage on each of the next 4 turns, with your block taken off the first), and `enemies`. Anything you leave out isn't checked. `enemies` has to list every living one, and can check each one's `id`, `health`, `auras`, part of its `plan`, such as `"moves to the front"`, and its [clock](combat-prototype.md#clocks): the `damage` it does if you end your turn now, `in` (turns until it lands), `hits` (how hard, whenever that is), and `breaks` (how much more damage breaks it, or 0 if nothing can).
-- **A run** has a `seed`, `adventurer`, and `baggage`, either a `deck` or `gear`, and a `delve`. It can also start with some `health`, `threat`, `added` cards that last from fight to fight, such as `["strain"]`, and `auras` that outlast a fight, such as `{"exhausted":2}`. Each piece of `gear` has an `id`, and can have its own `cards` instead of the usual ones for your class, such as `{"id":"rusty_sword","cards":["crush","crush"]}`.
+- **Setup** can have a `seed`, `adventurer`, `health`, `max_health`, and `enemies`, plus either a `deck` to shuffle, or a `hand` and `draw` pile to choose exactly what you get. `talents` are ones you already have. With a `hand`, you only get what they do, and not their cards. It can also set your `exertion`, `auras`, and `threat`, and what you carry: a `belt` of items, and `baggage`, such as rations. Items can't be in your hand or deck. An enemy can have its own `health`, `auras`, and the `step` of its plan to start from. With a `step`, it can also have `in`, for how many turns until that lands. `auras` is a list of stacks, such as `{"burning":1}`.
+- **Expect** can check `outcome`, `round`, `health`, `loses` and `dies` (what would happen to your health if you ended your turn now), `block`, `exertion`, `strains` (how many Strain cards you haven't cleared), `winded`, `chains` (the ones you've started, with how many of their cards you've played), `drop` (how many cards you have to discard before you can do anything else), `auras`, `threat`, `quick` (whether you still have your quick action), `belt` (what you could use from it in this fight), `hand`, `draw`, `discard`, `graveyard`, `coming` (the total damage on each of the next 4 turns, with your block taken off the first), `placed` (everything you've put in the line, by its rank, such as `{"r3":"spike_pit"}`. Two in one rank are joined with `+`), and `enemies`. Anything you leave out isn't checked. `enemies` has to list every living one, and can check each one's `id`, `health`, `auras`, part of its `plan`, such as `"moves to the front"`, and its [clock](combat-prototype.md#clocks): the `damage` it does if you end your turn now, `in` (turns until it lands), `hits` (how hard, whenever that is), and `breaks` (how much more damage breaks it, or 0 if nothing can).
+- **A run** has a `seed`, `adventurer`, `baggage`, and a `delve`. Your cards come from `talents`, a `deck` of any others, or both. Leave `bare_hands` out of `talents` if you only want what's in `deck`. `trees` are any others you've opened, and `memories` and `keepsakes` are what you have to spend. It can also start with some `health`, `threat`, `added` cards that last from fight to fight, such as `["strain"]`, and `auras` that outlast a fight, such as `{"exhausted":2}`.
 - **A `delve`** has the `id` of a dungeon. Any of these set it up exactly: `level`, `row`, `grounds`, `hand`, `belt`, `deck`, and `path`. A `path` is a map with only one way to go, such as `["camp:2","stairs"]` for two rounds to a camp and then one to the stairs, and you've already set off. Cards are written with their level, and a `!` if they're fixed, such as `"rats:2!"`. Your belt is here, because it belongs to the row.
 
   ```json
-  {"run":{"seed":1,"deck":["slash"],"delve":{"id":"crown","row":["skeletons"],"hand":["skeletons","rope"]}}}
+  {"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["skeletons"],"hand":["skeletons","rope"]}}}
   ```
 
-- **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `strains`, `added` (the cards in your deck that aren't from gear), `gear` (some of what you're wearing, and its cards), `offer` (techniques you could learn), `threat`, `auras`, and `baggage`.
-- **Checking the row:** `delve` inside `run` can check its `level`, `round`, `phase`, `row`, `grounds`, `hand`, `belt`, `offer`, `deck`, `at` (the stop you last reached), `to` (the one you're heading for), `left` (rounds until you get there), `gold`, `threat_level`, `fed`, `collars`, `keeper`, and what's `ahead`: the `health`, `threat`, `strain`, `gold`, `items`, `fights`, and `links` it shows before you walk. In a row, `"rats*3"` is three merged, `"potion:2?"` is a face-down sacrifice, `"skeletons:3+rope"` has a tool on it, and `"healing_flask(2)"` has two uses left.
+- **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `strains`, `added` (cards that stay in your deck until you deal with them, such as Strain), `cards` (all of your own), `memories`, `keepsakes`, `threat`, `auras`, and `baggage`.
+- **Checking the row:** `delve` inside `run` can check its `level`, `round`, `phase`, `row`, `grounds`, `hand`, `belt`, `offer`, `deck` (how many cards are left in it), `at` (the stop you last reached), `to` (the one you're heading for), `left` (rounds until you get there), `gold`, `threat_level`, `fed`, `collars`, `keeper`, and what's `ahead`: the `health`, `threat`, `strain`, `gold`, `items`, `left` (items you'd have no room for), `fights`, and `links` it shows before you walk. In a row, `"rats*3"` is three merged, `"potion:2?"` is a face-down sacrifice, `"skeletons:3+rope"` has a tool on it, and `"healing_flask(2)"` has two uses left.
 - **Checking what the player is told:** `said` has part of each message from the last command, in order, and `"quiet":true` means there weren't any. Inside `run`, there's also:
   - part of the `ending`
   - `choices`: everything you can do between fights except move cards, with part of what it says it costs, such as `{"Rest":"Adds 3 threat"}`
@@ -139,7 +141,7 @@ New commands and new things to check are added here as each system is built.
 
 ### Content in Lua [Decided]
 
-Cards, items, abilities, and enemies are Lua files, run inside the Go program with gopher-lua. **Lua describes the content, and Go owns the rules.**
+Cards, talents, items, abilities, and enemies are Lua files, run inside the Go program with gopher-lua. **Lua describes the content, and Go owns the rules.**
 
 [Content in Lua](content.md) has the format, the limits on scripts, and what's still in Go.
 

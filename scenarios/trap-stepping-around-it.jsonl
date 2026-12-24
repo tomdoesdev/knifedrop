@@ -1,0 +1,4 @@
+{"note":"Play one, and you've stepped around it. That costs exertion, isn't a breath either way, and it's gone for the rest of the fight."}
+{"setup":{"seed":1,"health":30,"hand":["spike","punch"],"draw":["brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1}]}}
+{"play":"spike","expect":{"said":["You step around the Spike"],"exertion":1,"loses":0,"graveyard":["spike"]}}
+{"end":true,"expect":{"health":30}}

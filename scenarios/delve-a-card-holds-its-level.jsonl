@@ -1,4 +1,4 @@
 {"note":"A card holds as many tools as its level."}
-{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","row":["skeletons"],"hand":["rope","holy"]}}}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["skeletons"],"hand":["rope","holy"]}}}
 {"put":"rope","in":1}
 {"put":"holy","in":1,"fails":"has to go on something"}

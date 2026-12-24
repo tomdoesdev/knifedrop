@@ -1,4 +1,4 @@
-{"note": "A Fumble can't be played, stays in your hand, and costs you a draw."}
-{"setup": {"seed": 1, "hand": ["fumble", "slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}}
-{"play": "fumble", "fails": "can't be played", "expect": {"hand": ["fumble", "slash"]}}
-{"end": true, "expect": {"hand": ["fumble", "brace", "brace", "brace", "brace"], "discard": ["slash"]}}
+{"note": "A Fumble can't be played, and like any card, it stays in your hand. So it takes up room until you clear it."}
+{"setup": {"seed": 1, "hand": ["fumble", "punch"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}}
+{"play": "fumble", "fails": "can't be played", "expect": {"hand": ["fumble", "punch"]}}
+{"end": true, "expect": {"hand": ["fumble", "punch", "brace", "brace"], "discard": []}}

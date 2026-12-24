@@ -32,9 +32,9 @@ Everything else you own stays in storage, in town.
 
 **The risk:** if one way is nearly always better, the other may as well not exist. Stacking should be stronger, because you commit to it early. The belt is worth it because you can wait and see.
 
-### Finding items [Idea]
+### Finding items [Direction]
 
-**An item you find goes into your hand,** when you gather up [the loot](dungeon.md#loot-lands-in-the-row-direction). Then it's like any card you drew: stack it, put it on your belt, or hold it and pay the threat.
+**This is [the only way to get one](dungeon.md#items-are-found-not-drawn-direction) once you're inside.** It goes into your hand when you gather up [the loot](dungeon.md#loot-lands-in-the-row-direction). Then you stack it, put it on your belt, or hold it and pay the threat.
 
 ### Considered and left out
 
@@ -48,23 +48,23 @@ Everything else you own stays in storage, in town.
 
 **The choice:** do I pack for safety, or for power?
 
-**It's shuffled into [the dungeon's deck](dungeon.md#how-a-level-works-direction).** It holds items and events, and you can add [obstacles](dungeon.md#obstacles-direction) too:
+**It's shuffled in with what the dungeon has,** so it only holds things that take up a place in the row. Items you stack go on [your belt](#your-belt-direction) instead. It has items and events, and you can add [obstacles](dungeon.md#obstacles-direction) too:
 
 | | Items | Events |
 |---|---|---|
 | What they are | Things from your inventory | Things that happen on the way |
-| **[Example]** | Potion, camping kit, rope, lockpicks, a fireproof cloak | Praying to a goddess, or finding a hidden chest |
+| **[Example]** | Camping kit, Treasure Map | Praying to a goddess, or finding a hidden chest |
 | When you play one | It may be used up, and gone from your delve deck | **[Open]** |
 
 - **Your inventory is what you own.** Your delve deck is what you chose to bring from it, plus your events.
-- **Holding on to an item makes it stronger.** Drink the potion now, or carry it deeper and it'll do more.
+- **Holding on to some items makes them stronger.** Use it now, or carry it deeper and it'll do more.
 - **The dungeon deck can have events too,** but the ones in your delve deck are the kind you want.
 
 **Some items go on top of a card, and some take up a place of their own.** Rope is [stacked on](#stacking-items-on-cards-direction) whatever it helps with. A camping kit or a Treasure Map goes in the row like any other card, and affects its neighbours.
 
 **[Idea]** Making preparation a real choice:
 
-- **Your delve deck has a fixed size.** Every camping kit is a rare item you left at home. Without a limit, you'd pack everything, and your good cards would bury the dungeon's bad ones.
+- **Your delve deck has a fixed size.** Every camping kit is a rare item you left at home. Without a limit, you'd pack everything, and always find just what you need.
 - **It's dealt out evenly across the levels.** Otherwise, you could draw and use most of it on the first one.
 
 ### Stacking items on cards [Direction]
@@ -75,10 +75,7 @@ Everything else you own stays in storage, in town.
 
 **Stacking on monsters links the two phases.** What you spend in the dungeon phase changes the combat you're about to walk into.
 
-**Once you're past the card, the item is either lost or recycled,** depending on what it is:
-
-- **Lost:** it's used up, and gone.
-- **Recycled:** it's shuffled back into the deck, so you can draw it again.
+**Once you're past the card, the item is used up,** and gone.
 
 **[Idea]** Why it should work well:
 
@@ -93,13 +90,11 @@ Everything else you own stays in storage, in town.
 
 **[Idea] The Keeper is a card you can stack on, too,** so some items are worth saving for him.
 
-**[Open]** If you leave a level while a recycled item is still in the deck, do you lose it? *Suggestion: yes. It's one more reason to stay a little longer.*
-
 ### Your belt [Direction]
 
-**A few items sit on your belt instead of in your deck,** so they're there whenever you want them.
+**A few items sit on your belt instead of in your hand,** so they're there whenever you want them.
 
-**Why:** drawing is random, and that's fun for finding out what the dungeon throws at you. It's less fun when you packed lockpicks for exactly this door, and never drew them. **Luck picks the problem, and you pick the answer.**
+**Why:** drawing is random, and that's fun for finding out what the dungeon throws at you. It's less fun when you brought lockpicks for exactly this door, and never drew them. **Luck picks the problem, and you pick the answer.**
 
 **It's the same belt in the row and in a fight.** An item you use on a door isn't there for the Ogre.
 
@@ -109,21 +104,19 @@ Everything else you own stays in storage, in town.
 - **In the row, you can use one at any time:** while you're setting it out, or partway along it.
 - **In a fight, using one takes your [quick action](combat.md#quick-action-decided),** and no exertion. You get one a turn, so items can be strong without letting you use your whole belt at once.
 - **It doesn't add threat,** because it isn't in your hand.
-- **Each one works once, and then it's gone,** unless it has [uses left](#items-with-several-uses-decided). That's true even for items that are normally recycled into the deck.
+- **Each one works once, and then it's gone,** unless it has [uses left](#items-with-several-uses-decided).
 - **You refill an empty slot from your hand,** while you're setting out the row. So what you start a fight with is all you have until it's over.
 
-**Refilling it is a trade.** Putting lockpicks on your belt gets a card out of your hand, which saves you threat every round, and means you'll have them when you need them. But you only get to use them once more, where in your deck they'd keep coming back.
+**Refilling it is a trade.** Putting lockpicks on your belt gets a card out of your hand, which saves you threat every round. But it fills a slot you might want for something better.
 
-**Belt or deck?**
+**Belt or hand?**
 
-| | On your belt | In your deck |
+| | On your belt | In your hand |
 |---|---|---|
-| When you have it | Until you use it | When you draw it |
 | Holding it | Free | Adds threat every round |
 | Levels up | No | Some items do |
-| Used | Once, and it's gone | Some items are recycled |
 | In a fight | Yes | No, unless you stacked it on the monsters |
-| How many | Three | As many as you pack |
+| How many | Three | As many as you find |
 
 **The choice:** which few problems do I never want to be caught out by, and are they in the row or in a fight?
 
@@ -135,7 +128,7 @@ Everything else you own stays in storage, in town.
 
 **You have about three accessory slots,** for things like a cloak, a necklace, and boots, as in *World of Warcraft*. Whatever's in them also turns up as an item card in the dungeon phase. **[Example]** If you're wearing an Ash Cloak, you have an Ash Cloak card to stack on a fire.
 
-**Your delve deck is a combination of the two:** cards from your accessories, and cards you pack yourself. This is for later, and the prototype only has the cards you pack.
+**Your delve deck is a combination of the two:** cards from your accessories, and cards you pack yourself. This is for later, and the prototype only has a few packed cards.
 
 **It makes one choice matter in both phases.** The best gear for a fight might not be the gear that gets you safely to it.
 
@@ -198,10 +191,10 @@ Some items can be **applied to something you have equipped**, changing how its c
 
 1. **How many items should your belt hold?** *Suggestion: three. It has to cover the row and fights now, but if you never run out, there's nothing to choose.*
 2. **Where do rations go?** You only eat them when you rest, so they don't fit in the deck or on the belt. *Suggestion: decide it along with [camping kits and resting](dungeon.md#open-questions-open), because one could replace the other.*
-3. **How big is your delve deck, and how is it spread across the levels?** *Suggestion: keep it at 15 cards for now, dealt evenly. [Longer levels](dungeon.md#how-long-a-run-takes-direction) need more cards to draw, but let the dungeon add them, or your own will bury the bad ones.*
+3. **How big is your delve deck, and how is it spread across the levels?** *Suggestion: keep it at 15 cards for now, dealt evenly. [Longer levels](dungeon.md#how-long-a-run-takes-direction) need more cards to draw, but let the dungeon add them, or the deck is only what you packed.*
 4. **Is a [lost item](#stacking-items-on-cards-direction) gone for the run, or for good?** *Suggestion: for good, so you have to find or buy another.*
 5. **Does an item stacked on one monster help against its whole group?** *Suggestion: yes, because it's one fight.*
-6. **Can one piece of gear have several items applied to it?** *Suggestion: one at a time, so a new one replaces the old one. The prototype does this.*
+6. **Can one piece of gear have several items applied to it?** *Suggestion: one at a time, so a new one replaces the old one.*
 
 ## More ideas [Idea]
 

@@ -1,0 +1,5 @@
+{"note": "What a chain earns you is gone when your turn ends. It's not one of your own cards, so holding it doesn't get you any breath."}
+{"setup": {"seed": 1, "hand": ["one", "one_two"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}], "exertion": 5}}
+{"play": "one"}
+{"play": "one_two", "expect": {"exertion": 7, "hand": ["brace", "one_two_three"]}}
+{"end": true, "expect": {"hand": ["brace", "brace", "brace"], "graveyard": ["one_two_three"]}}

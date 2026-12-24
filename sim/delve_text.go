@@ -88,6 +88,7 @@ func (s *sentences) reaching(c *DelveCard) {
 	s.say(k.Matching > 0, "+%d gold for each other %s beside it", k.Matching, k.Name)
 	s.number("hits on the Keeper do %d more", at(k.Collars))
 	s.number("%d%% more boons and fewer banes, for the rest of the level", at(k.Favour))
+	s.number("%d%% chance of a keepsake, if there's a tree left to open", at(k.Keepsake))
 	s.number("clear %d Strain", at(k.Clears))
 	s.number("heal %d", at(k.Heals))
 	s.number("%d more beside a fire", k.ByFire)
@@ -123,7 +124,6 @@ func (s *sentences) leaving(k DelveCardKind) {
 	if k.Becomes != "" {
 		s.say(true, "leaves %s", article(k.Becomes.Kind().Name))
 	}
-	s.say(k.Kind == Tool && k.Lost, "lost once it's used")
 }
 
 // together turns "Rat, Rat, Ogre" into "2 Rats, Ogre".
@@ -155,6 +155,8 @@ func (c Clash) Names() string {
 // Text is what a place does if you leave it empty, on a level of the dungeon.
 func (g GroundKind) Text(level int) string {
 	switch {
+	case g.Hurts.At(level) > 0:
+		return fmt.Sprintf("lose %d health", g.Hurts.At(level))
 	case g.Aura != "":
 		return fmt.Sprintf("you start your next fight this round %s", strings.ToLower(g.Aura.Kind().Name))
 	case g.Threat.At(level) > 0:
@@ -163,6 +165,39 @@ func (g GroundKind) Text(level int) string {
 		return fmt.Sprintf("heal %d", g.Heals.At(level))
 	}
 	return fmt.Sprintf("%d gold", g.Gold.At(level))
+}
+
+// With is what a place is for, if you put the right thing there.
+func (g GroundKind) With(level int) string {
+	var s sentences
+	if g.Fight != "" {
+		s.say(true, "fight here for these in your deck: %s", cardNames(g.Fight.Kind().cards, loaded.cards))
+	}
+	s.number("treasure here is worth %d more gold", g.Gold.At(level))
+	return s.text()
+}
+
+// Under is what a place is doing for the card you've put there, or nothing if it's
+// only covered.
+func (d *Delve) Under(i int) string {
+	c := d.Row[i]
+	if c == nil || c.Given || d.Grounds[i] == "" {
+		return ""
+	}
+	g, k := d.Grounds[i].Kind(), c.Kind()
+	var s sentences
+	if g.Fight != "" && k.fights() {
+		s.say(true, "in your deck to fight here: %s", cardNames(g.Fight.Kind().cards, loaded.cards))
+	}
+	if k.leavesTreasure() {
+		s.number("%d more gold in the treasure", g.Gold.At(d.Level))
+	}
+	return s.text()
+}
+
+// leavesTreasure is whether there'll be treasure there once you're past it.
+func (k DelveCardKind) leavesTreasure() bool {
+	return k.Kind == Treasure || k.Becomes != "" && k.Becomes.Kind().Kind == Treasure
 }
 
 // Text is what a stop on the map is for, on a level of the dungeon.

@@ -2,7 +2,6 @@ package sim
 
 import (
 	"fmt"
-	"slices"
 
 	lua "github.com/yuin/gopher-lua"
 )
@@ -14,7 +13,7 @@ type definition struct {
 	read   map[string]bool
 	kind   string
 	id     string
-	what   string // for errors, such as: card "slash"
+	what   string // for errors, such as: card "punch"
 	wrong  string // the first problem found
 }
 
@@ -141,14 +140,6 @@ func (d *definition) tables(field, each string) []*definition {
 		all = append(all, inside(fields, what, what))
 	})
 	return all
-}
-
-func (d *definition) slot(name string) Slot {
-	s := Slot(name)
-	if !slices.Contains([]Slot{Weapon, Offhand, Armour, Charm}, s) {
-		d.fail("there's no slot called %q", name)
-	}
-	return s
 }
 
 // finish reports the first problem. Fields nobody asked for come before

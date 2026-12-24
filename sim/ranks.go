@@ -69,37 +69,43 @@ func (f *Fight) inTheWay(target Rank) int {
 }
 
 // freeRank is where someone new would stand, if there's room: behind everyone
-// else, or in the furthest gap if the line reaches the end.
-func freeRank(enemies []Enemy) (at Rank, ok bool) {
-	last := Rank(-1)
-	for _, e := range enemies {
-		if !e.At.Waiting() {
-			last = max(last, e.At)
-		}
-	}
-	if last+1 < Ranks {
-		return last + 1, true
+// else, or in the furthest gap if the line reaches the end. Some ranks can be out of
+// bounds.
+func freeRank(enemies []Enemy, shut func(Rank) bool) (at Rank, ok bool) {
+	if behind := lastTaken(enemies) + 1; behind < Ranks && !shut(behind) {
+		return behind, true
 	}
 	for at := Rank(Ranks - 1); at >= 0; at-- {
-		if !slices.ContainsFunc(enemies, func(e Enemy) bool { return e.At == at }) {
+		if !shut(at) && !slices.ContainsFunc(enemies, func(e Enemy) bool { return e.At == at }) {
 			return at, true
 		}
 	}
 	return 0, false
 }
 
+// lastTaken is the furthest rank anyone's in, or -1 if nobody's in the line.
+func lastTaken(enemies []Enemy) Rank {
+	last := Rank(-1)
+	for _, e := range enemies {
+		if !e.At.Waiting() {
+			last = max(last, e.At)
+		}
+	}
+	return last
+}
+
 // advance moves an enemy to the front, or into the line if it was waiting for
 // room. If there isn't any, it stays put.
 func (f *Fight) advance(e *Enemy) {
 	if e.At.Waiting() {
-		if at, free := freeRank(f.Enemies); free {
+		if at, free := freeRank(f.Enemies, f.claimed); free {
 			e.At = at
 			f.tell(e.num, Event{Kind: EnemyJoined, Target: at})
 		}
 		return
 	}
 	for at := range Rank(FrontRanks) {
-		if f.enemyAt(at) < 0 {
+		if f.enemyAt(at) < 0 && !f.claimed(at) {
 			f.moveTo(e, at)
 			return
 		}
@@ -112,7 +118,7 @@ func (f *Fight) retreat(e *Enemy) {
 	others := slices.DeleteFunc(slices.Clone(f.Enemies), func(o Enemy) bool { return o.num == e.num })
 	at := Rank(FrontRanks)
 	if len(others) > 0 {
-		behind, free := freeRank(others)
+		behind, free := freeRank(others, f.claimed)
 		if !free {
 			f.tell(e.num, Event{Kind: EnemyWaited})
 			return

@@ -1,5 +1,5 @@
 {"note":"An attack that lands the same turn can't be broken, however hard you hit. Not even if you delay it."}
-{"setup":{"seed":1,"adventurer":"pip","hand":["slash","slash","feint"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}
-{"play":"slash","expect":{"enemies":[{"at":"r1","breaks":0,"damage":8}]}}
+{"setup":{"seed":1,"adventurer":"pip","hand":["punch","punch","feint"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}
+{"play":"punch","expect":{"enemies":[{"at":"r1","breaks":0,"damage":8}]}}
 {"play":"feint","expect":{"enemies":[{"at":"r1","breaks":0,"in":2}]}}
-{"play":"slash","expect":{"enemies":[{"at":"r1","health":6,"breaks":0,"in":2}]}}
+{"play":"punch","expect":{"enemies":[{"at":"r1","health":6,"breaks":0,"in":2}]}}

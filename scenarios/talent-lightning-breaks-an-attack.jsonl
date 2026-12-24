@@ -1,0 +1,5 @@
+{"note":"A strike counts towards breaking an attack, like any other damage."}
+{"setup":{"seed":1,"draw":["one","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["lightning","one"],"enemies":[{"id":"skeleton","at":"r1","step":2}]}}
+{"play":"lightning"}
+{"play":"one"}
+{"end":true,"expect":{"enemies":[{"at":"r1","health":4,"plan":"reeling"}]}}

@@ -1,0 +1,5 @@
+{"note": "Play a chain's cards in order, and you earn a card you can't get any other way. It's free, and works once."}
+{"setup": {"seed": 1, "hand": ["one", "one_two"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
+{"play": "one", "expect": {"chains": {"flurry": 1}, "hand": ["one_two"]}}
+{"play": "one_two", "expect": {"said": ["You finish the chain, and earn One-two-three"], "chains": {}, "exertion": 2, "hand": ["brace", "one_two_three"]}}
+{"play": "one_two_three", "expect": {"exertion": 2, "hand": ["brace"], "discard": ["one", "one_two"], "graveyard": ["one_two_three"], "enemies": [{"at": "r1", "health": 31}]}}

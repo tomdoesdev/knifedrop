@@ -12,24 +12,32 @@
 
 **A dungeon has a few long levels, each with [its own map](#the-map-direction).** Two is a starting point.
 
-**Two decks are shuffled together:**
-
-| Deck | Who builds it | What's in it |
-|---|---|---|
-| **Dungeon deck** | The game generates it for each dungeon | Mostly monsters and obstacles, with some chests and events |
-| **[Delve deck](items.md#preparing-your-delve-deck-direction)** | You do, before you go in | Items from your inventory, events, and obstacles |
+**You draw from one deck: things that take up a place.** Monsters, obstacles, chests, and events. The dungeon decides most of it, and your [delve deck](items.md#preparing-your-delve-deck-direction) adds a few. Items you use on other cards [aren't in it](#items-are-found-not-drawn-direction).
 
 **Each level takes several rounds.** In a round:
 
 1. The dungeon fills some of the seven places on the board with [its own cards](#fixed-cards-direction).
-2. Draw seven cards from the shuffled deck. Seven is a starting point.
+2. Draw until you're holding five cards that aren't items, or seven in all. Those numbers are a starting point.
 3. Put your cards in the empty places, in the order you want to face them. You don't have to use them all.
 4. You walk along the row, one card at a time.
 5. You gather up the [loot](#loot-lands-in-the-row-direction) lying in the row.
-6. Any cards you didn't place stay in your hand. Some kinds [level up](#levelling-up-direction) while they wait.
-7. [Threat](threat.md#threat-and-exertion-direction) goes up for every card you're still holding.
+6. You remember [something](talents.md#memories-and-keepsakes-direction) for getting this far.
+7. Any cards you didn't place stay in your hand. Some kinds [level up](#levelling-up-direction) while they wait.
+8. [Threat](threat.md#threat-and-exertion-direction) goes up for every card you're still holding.
 
 **The choice:** do I play this now, or hold off and let it grow?
+
+### Items are found, not drawn [Direction]
+
+**You only get an item by finding it,** such as in a chest, a vault, or [the loot](#loot-lands-in-the-row-direction) from a fight. Then you carry it until you use it.
+
+**Why:** when items came from a deck, you were always dealt something to use, so finding one wasn't exciting. Now everything you draw is something to face, and an item is a reward for facing it.
+
+**You can only carry a few.** Anything you have no room for gets left behind, so a big haul is worth making room for. **Why:** without a limit, one good round could fill your hand with more than you could ever use, and you'd pay threat for all of it.
+
+**The choice:** what do I use up now, to make room for what's ahead?
+
+**The risk:** you might reach something you can't get past, with nothing to use on it. *Suggestion: never put anything in the row that you can't pass without one.*
 
 ### Seeing it from the side [Idea]
 
@@ -219,7 +227,7 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 
 **[Idea]** Loot suits whoever dropped it, so you might hunt a particular monster for what it carries. The higher the monster's level, the better its loot.
 
-**Gold and treasure go straight to your pile,** and [items go into your hand](items.md#finding-items-idea). **[Open]** What about gear, such as a shield? In the prototype, treasure is only gold and items.
+**Gold and treasure go straight to your pile,** and [items go into your hand](items.md#finding-items-direction). **[Open]** What about gear, such as a shield? In the prototype, treasure is only gold and items.
 
 ## Making the order matter [Direction]
 
@@ -268,7 +276,7 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 **What they do depends on what you put there [Idea]:**
 
 - **Monsters on a trap:** [the trap becomes part of the fight](#fighting-on-a-trap-direction).
-- **Monsters or treasure on a boon:** [it makes what's there better](#building-on-a-boon-idea).
+- **Monsters or treasure on a boon:** [it makes what's there better](#building-on-a-boon-direction).
 - **Nothing:** you walk straight into it.
 - **Anything else:** it's covered, and does nothing.
 
@@ -295,7 +303,7 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 | What | Which way |
 |---|---|
 | Threat | Every level makes banes more likely, so you can see the dungeon turning on you |
-| Prayer, and events like it | Boons become more likely, for the rest of the level |
+| Prayer, and events like it | Boons become more likely, for the rest of the level. You might also find [a keepsake](talents.md#memories-and-keepsakes-direction) |
 | The Keeper you chose | Different banes, such as fire in the Furnace's dungeon |
 
 - **Prayer is how you answer threat without lowering it.** The Keeper pulls the table one way, and you pull it back.
@@ -318,7 +326,7 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 **Put monsters on a trap, and it's shuffled into your deck for that fight.** It cuts both ways, so you get bad cards and good ones:
 
 - **The bad ones are the trap catching you.** Spend exertion to play one, and you've stepped around it. If it's still in your hand when your turn ends, it hurts you. Either way, it then goes to the graveyard.
-- **The good ones are you using the trap on them.** Play one on an enemy to hurt them, or [set it in the line](combat.md#traps-in-the-line-idea) and push someone into it.
+- **The good ones are you using the trap on them.** Play one on an enemy to hurt them, or [set it in the line](combat.md#traps-in-the-line-direction) and push someone into it.
 
 **[Example]** A spike trap adds a few Spikes, which hurt you if you don't deal with them, and a Spike Pit for you to use.
 
@@ -335,9 +343,9 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 
 **The risk:** if the good cards are worth more than the bad ones cost, every trap is a gift. If they're worth much less, you'd never fight on one, and it's only a place you can't use.
 
-*The prototype doesn't have this yet. Its traps only do something if you leave the place empty.*
+*[The prototype](combat-prototype.md#traps-and-boons) has this, with three kinds of trap.*
 
-### Building on a boon [Idea]
+### Building on a boon [Direction]
 
 **A boon adds to whatever you put on it,** so it's worth planning around. A few coins for leaving a place empty isn't.
 
@@ -351,7 +359,7 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 
 **The risk:** unlike a trap, a boon has no bad side. It only makes you think if the best place for your loot is an awkward place for something else.
 
-*The prototype doesn't have this yet. Its boons only do something if you leave the place empty.*
+*[The prototype](combat-prototype.md#traps-and-boons) has this.*
 
 ### Conductive cards [Direction]
 
@@ -454,7 +462,7 @@ How it works:
 
 - **Each one works once,** then it's gone for good. Until you use it, it stays in your deck from fight to fight.
 - **It finds 2 cards so it's never just in the way.** Playing it leaves you with one more card than you had.
-- **It isn't one of your gear's cards,** so leaving it unplayed doesn't get your breath back.
+- **It isn't one of your own cards,** so leaving it unplayed doesn't get your breath back.
 - **Eating doesn't heal you by itself.** The healing is on the card, so you have to draw it.
 
 **The choice:** eat now, or save it? And once you have the card, is this the turn to use it?
@@ -489,10 +497,10 @@ It works alongside threat. Threat is the pressure you can see and cause yourself
 6. **Can exploring give you Strain?** Exertion is [meant to come from combat only](threat.md#threat-and-exertion-direction), but a Flooded Room gives you Strain. *Suggestion: no. Let obstacles cost health, threat, or cards.*
 7. **How many Well Rested cards should food give you?** *The prototype uses 2. Too many could crowd out your own cards.*
 8. **Do we need camping kits, resting between levels, and camps on [the map](#the-map-direction)?** *The prototype has kits and camps, but no resting between levels, so where you rest is part of your route. Suggestion: keep it that way if you can always reach a camp when you need one.*
-9. **Should traps and boons still do something if you leave the place empty?** *Suggestion: yes, or a gap on a trap would be free. But keep it small, so using the place is the interesting part.*
-10. **What if a group of monsters covers several places, and only one has a trap?** *Suggestion: that trap is in the fight. With two, you get the cards from both, so it's a lot to deal with.*
-11. **What does a boon that isn't about treasure do for a fight,** such as a shrine? *Suggestion: the opposite of a trap. It adds a good card or two to your deck for that fight.*
-12. **Does a trap do anything to enemies by itself,** or only through the cards you play? *Suggestion: only through the cards. Then it's something you did to them, and there's less to keep track of.*
+9. **Should traps and boons still do something if you leave the place empty?** *Suggestion: yes, or a gap on a trap would be free. But keep it small, so using the place is the interesting part. The prototype does this.*
+10. **What if a group of monsters covers several places, and only one has a trap?** *Suggestion: that trap is in the fight. With two, you get the cards from both, so it's a lot to deal with. The prototype does this.*
+11. **What does a boon that isn't about treasure do for a fight,** such as a shrine? *Suggestion: the opposite of a trap. It adds a good card or two to your deck for that fight. The prototype does this.*
+12. **Does a trap do anything to enemies by itself,** or only through the cards you play? *Suggestion: only through the cards. Then it's something you did to them, and there's less to keep track of. The prototype does this.*
 13. **Does the director still fit,** now that you can see everything ahead of you? If it does, should players be told it exists?
 14. **How many levels should a run have?** *Suggestion: two, then try three if runs feel short. The prototype has two.*
 15. **How many dashes and choices should a level have?** *Suggestion: four or five choices, with one or two dashes on most paths and three on a long way round. The prototype has four choices, and mostly one or two dashes. Time a few levels before settling it.*

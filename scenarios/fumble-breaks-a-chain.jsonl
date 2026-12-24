@@ -1,0 +1,5 @@
+{"note": "Getting rid of a Fumble breaks any chain you've started, so you have to begin it again."}
+{"setup": {"seed": 1, "hand": ["one", "fumble", "punch", "one_two"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
+{"play": "one"}
+{"clear": "fumble", "discard": ["punch"], "expect": {"said": ["You clear the Fumble", "That breaks your chain"], "chains": {}}}
+{"play": "one_two", "expect": {"hand": ["brace"]}}

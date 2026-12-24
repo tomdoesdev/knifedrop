@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -24,36 +25,45 @@ The map
   go 3                 take the path to a stop, by its number on the map
   open                 open a vault
   rest, eat ration     clear a Strain, at a camp
-  learn siphon slash   learn a technique in place of a card, or "refuse" them all.
-                       You can do this any time before the next fight
+
+Growing, any time between fights
+  trees                look through every tree, and what's in it
+  remember flurry      take a talent
+  unlock shaman        open another tree
 
 Fighting
-  play slash r1        play a card at an enemy. The rank can be left out if there's only one
-  play well_rested choose find slash cleave
+  play punch r1        play a card at an enemy. The rank can be left out if there's only one
+  play spike_pit r4    set a trap in an empty rank, then push or drag someone there
+  play lightning choose absorb
+                       take a strike in yourself, with the right talent
+  move totem r3        move something you've put in the line, with the right talent
+  play well_rested choose find punch roundhouse
   belt bomb r1         use something on your belt
-  belt oil on weapon   put it on some gear
-  clear daze slash     clear a card by giving up others
+  clear daze punch     clear a card by giving up others
+  drop punch brace     discard cards, when you draw more than you can hold
   ability, end
 
 Looking
-  look, map, deck, piles, help, quit
+  look, map, trees, deck, piles, help, quit
 
 A line from a scenario works too, such as {"walk":true}.
 `
 
 // plain are the commands that are just one word.
 var plain = map[string]headless.Line{
-	"rest": {Rest: true}, "refuse": {Refuse: true}, "end": {End: true},
+	"rest": {Rest: true}, "end": {End: true},
 	"walk": {Walk: true}, "open": {Open: true}, "ability": {Ability: true},
 }
 
 // named are the ones that take a single name, which can be more than one word.
 var named = map[string]func(name string) headless.Line{
-	"eat":    func(name string) headless.Line { return headless.Line{Eat: sim.CardID(name)} },
-	"back":   func(name string) headless.Line { return headless.Line{Back: headless.CardRef(name)} },
-	"give":   func(name string) headless.Line { return headless.Line{GiveUp: headless.CardRef(name)} },
-	"buckle": func(name string) headless.Line { return headless.Line{Buckle: headless.CardRef(name)} },
-	"pick":   func(name string) headless.Line { return headless.Line{Pick: headless.CardRef(name)} },
+	"eat":      func(name string) headless.Line { return headless.Line{Eat: sim.CardID(name)} },
+	"remember": func(name string) headless.Line { return headless.Line{Talent: sim.TalentID(name)} },
+	"unlock":   func(name string) headless.Line { return headless.Line{Tree: sim.TreeID(name)} },
+	"back":     func(name string) headless.Line { return headless.Line{Back: headless.CardRef(name)} },
+	"give":     func(name string) headless.Line { return headless.Line{GiveUp: headless.CardRef(name)} },
+	"buckle":   func(name string) headless.Line { return headless.Line{Buckle: headless.CardRef(name)} },
+	"pick":     func(name string) headless.Line { return headless.Line{Pick: headless.CardRef(name)} },
 }
 
 // read turns what you typed into a line.
@@ -75,8 +85,10 @@ func read(text string) (headless.Line, error) {
 	switch word {
 	case "clear":
 		return headless.Line{Clear: sim.CardID(rest[0]), Discard: cards(rest[1:])}, nil
-	case "learn":
-		return readLearn(rest)
+	case "drop":
+		return headless.Line{Drop: cards(rest)}, nil
+	case "move":
+		return readMove(rest)
 	case "put":
 		return readPut(rest)
 	case "go":
@@ -96,13 +108,6 @@ func readPlain(word string) (headless.Line, error) {
 	return headless.Line{}, fmt.Errorf("%q doesn't mean anything on its own. Try help", word)
 }
 
-func readLearn(words []string) (headless.Line, error) {
-	if len(words) != 2 {
-		return headless.Line{}, errors.New("say what to learn, and which card it replaces, such as: learn siphon slash")
-	}
-	return headless.Line{Learn: sim.CardID(words[0]), Replace: sim.CardID(words[1])}, nil
-}
-
 func readGo(words []string) (headless.Line, error) {
 	to, err := strconv.Atoi(words[0])
 	if err != nil || len(words) != 1 || to < 1 {
@@ -119,6 +124,14 @@ func readPut(words []string) (headless.Line, error) {
 	return headless.Line{Put: headless.CardRef(words[0]), In: in}, nil
 }
 
+func readMove(words []string) (headless.Line, error) {
+	l := headless.Line{Move: headless.CardRef(words[0]), At: new(sim.Rank)}
+	if len(words) != 2 {
+		return l, errors.New("say what to move, and where to, such as: move totem r3")
+	}
+	return l, l.At.UnmarshalText([]byte(words[1]))
+}
+
 // readUse reads what comes after the name of a card or belt item.
 func readUse(l headless.Line, words []string) (headless.Line, error) {
 	var err error
@@ -131,9 +144,6 @@ func readUse(l headless.Line, words []string) (headless.Line, error) {
 // readHow reads one thing about how to use it, and returns the words after that.
 func readHow(l *headless.Line, words []string) ([]string, error) {
 	switch {
-	case words[0] == "on" && len(words) > 1:
-		l.On = sim.Slot(words[1])
-		return words[2:], nil
 	case words[0] == "choose" && len(words) > 1:
 		l.Choose, l.Find = sim.Way(words[1]), cards(words[2:])
 		return nil, nil
@@ -166,10 +176,16 @@ func verb(l headless.Line) []any {
 	switch {
 	case l.Eat != "":
 		return []any{"eat", l.Eat}
-	case l.Learn != "":
-		return []any{"learn", l.Learn, l.Replace}
+	case l.Talent != "":
+		return []any{"remember", l.Talent}
+	case l.Tree != "":
+		return []any{"unlock", l.Tree}
+	case l.Move != "":
+		return []any{"move", l.Move}
 	case l.Clear != "":
 		return []any{"clear", l.Clear}
+	case l.Drop != nil:
+		return []any{"drop"}
 	case l.Put != "":
 		return []any{"put", l.Put, l.In}
 	case l.Go != 0:
@@ -193,14 +209,11 @@ func verb(l headless.Line) []any {
 // details is everything after that.
 func details(l headless.Line) []any {
 	var words []any
-	for _, id := range l.Discard {
+	for _, id := range slices.Concat(l.Discard, l.Drop) {
 		words = append(words, id)
 	}
 	if l.At != nil {
 		words = append(words, *l.At)
-	}
-	if l.On != "" {
-		words = append(words, "on", l.On)
 	}
 	if l.Choose != "" {
 		words = append(words, "choose", l.Choose)

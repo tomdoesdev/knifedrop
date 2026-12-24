@@ -22,7 +22,17 @@ func countOf(id CardID, piles ...[]Card) int {
 	return n
 }
 
-func takeOut(pile *[]Card, i int) Card {
+func countWhere[T any](all []T, is func(T) bool) int {
+	n := 0
+	for _, each := range all {
+		if is(each) {
+			n++
+		}
+	}
+	return n
+}
+
+func takeOut[T any](pile *[]T, i int) T {
 	card := (*pile)[i]
 	*pile = slices.Delete(*pile, i, i+1)
 	return card

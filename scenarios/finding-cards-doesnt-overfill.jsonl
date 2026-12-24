@@ -1,0 +1,4 @@
+{"note": "Your hand is only too full as your turn starts. Cards you get in the middle of one are yours to use."}
+{"setup": {"seed": 1, "hand": ["well_rested", "brace", "brace", "brace", "brace"], "draw": ["punch", "hunker", "guard", "guard"], "enemies": [{"id": "ogre", "at": "r1"}]}}
+{"play": "well_rested", "choose": "find", "find": ["punch", "hunker"], "expect": {"hand": ["brace", "brace", "brace", "brace", "punch", "hunker"], "drop": 0}}
+{"end": true, "expect": {"hand": ["brace", "brace", "brace", "brace", "punch", "hunker", "guard", "guard"], "drop": 3}}

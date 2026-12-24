@@ -1,4 +1,4 @@
 {"note":"The stairs go down to the next level, which has a map of its own. The cards in your hand come too, and some of them grow."}
-{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","hand":["chest","rats"]}}}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","hand":["chest","rats"]}}}
 {"walk":true,"expect":{"said":["You reach the Stairs","Level 2 of the dungeon"],"run":{"delve":{"level":2,"round":0,"phase":"map","hand":["chest:2","rats:2"]}}}}
 {"go":1,"expect":{"run":{"delve":{"round":1,"phase":"place"}}}}

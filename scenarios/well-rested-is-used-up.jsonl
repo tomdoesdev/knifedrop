@@ -1,6 +1,6 @@
 {"note":"A Well Rested you use is gone for good. One you don't use is still in your deck next time."}
-{"run":{"seed":1,"health":20,"added":["well_rested","well_rested"],"deck":["cleave","cleave","cleave"],"delve":{"id":"crown","row":["rats","","rats"]}}}
-{"walk":true,"expect":{"hand":["cleave","cleave","cleave","well_rested","well_rested"]}}
+{"run":{"seed":1,"health":20,"added":["well_rested","well_rested"],"deck":["roundhouse","roundhouse","roundhouse"],"delve":{"id":"crown","row":["rats","","rats"]}}}
+{"walk":true,"expect":{"hand":["roundhouse","roundhouse","roundhouse","well_rested","well_rested"]}}
 {"play":"well_rested","choose":"heal"}
-{"play":"cleave","at":"r1","expect":{"run":{"added":["well_rested"]}}}
-{"walk":true,"expect":{"hand":["cleave","cleave","cleave","well_rested"]}}
+{"play":"roundhouse","at":"r1","expect":{"run":{"added":["well_rested"]}}}
+{"walk":true,"expect":{"hand":["roundhouse","roundhouse","roundhouse","well_rested"]}}

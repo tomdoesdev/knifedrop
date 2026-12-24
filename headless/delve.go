@@ -245,7 +245,7 @@ func (s DelveSetup) fits(plan sim.DelvePlan, slots int) error {
 
 // checkPiles checks that every card could be where it is.
 func checkPiles(start sim.DelveStart) error {
-	if slices.Contains(start.Hand, nil) || slices.Contains(start.Belt, nil) || slices.Contains(start.Deck, nil) {
+	if slices.Contains(slices.Concat(start.Hand, start.Belt, start.Deck), nil) {
 		return errors.New("only the row can have an empty place")
 	}
 	for _, c := range start.Row {
@@ -253,10 +253,18 @@ func checkPiles(start sim.DelveStart) error {
 			return fmt.Errorf("%s has to go on top of something, so put it there with a command", c.ID)
 		}
 	}
-	if slices.ContainsFunc(start.Belt, func(c *sim.DelveCard) bool { return c.Kind().Kind != sim.Tool }) {
+	isTool := func(c *sim.DelveCard) bool { return c.Kind().Kind == sim.Tool }
+	if !every(start.Belt, isTool) {
 		return errors.New("only tools go on the belt")
 	}
+	if slices.ContainsFunc(start.Deck, isTool) {
+		return errors.New("you never draw tools, so they can't be in the deck")
+	}
 	return nil
+}
+
+func every[T any](all []T, is func(T) bool) bool {
+	return !slices.ContainsFunc(all, func(each T) bool { return !is(each) })
 }
 
 func readDelveCards(texts []string) ([]*sim.DelveCard, error) {
@@ -352,6 +360,7 @@ type ExpectAhead struct {
 	Strain *int     `json:"strain,omitempty"`
 	Gold   *int     `json:"gold,omitempty"`
 	Items  *int     `json:"items,omitempty"`
+	Left   *int     `json:"left,omitempty"`   // items you'd have no room for
 	Fights []string `json:"fights,omitempty"` // who's in each, such as "2 Rats, Ogre"
 	Links  []string `json:"links,omitempty"`  // how each place is joined to the one before it
 }
@@ -392,6 +401,7 @@ func (want ExpectAhead) check(m *mismatches, a sim.Ahead) {
 	same(m, "Strain ahead", a.Strain, want.Strain)
 	same(m, "gold ahead", a.Gold, want.Gold)
 	same(m, "items ahead", a.Items, want.Items)
+	same(m, "items left behind", a.Left, want.Left)
 	var fights []string
 	for _, c := range a.Clashes {
 		fights = append(fights, c.Names())

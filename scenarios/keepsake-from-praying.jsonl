@@ -1,0 +1,4 @@
+{"note":"An event can give you a keepsake, as soon as you reach it. You're told how likely it is, and never whether it will happen."}
+{"run":{"seed":1,"trees":["brawler"],"delve":{"id":"crown","row":["prayer"],"deck":["map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map"]}},"expect":{"run":{"hides":["You find a keepsake"]}}}
+{"walk":true,"expect":{"said":["You find a keepsake"],"run":{"keepsakes":1}}}
+{"reload":true,"expect":{"run":{"keepsakes":1}}}

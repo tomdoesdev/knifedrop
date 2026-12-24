@@ -7,7 +7,7 @@ import (
 // Person is you: everything about you that lasts from one fight to the next.
 // A run and the fight you're in share one, so there's nothing to keep in step.
 //
-// A fight borrows what's in Lasting and Added, and gives back what's left if you
+// A fight borrows what's in Lasting, Added, and Carried, and gives back what's left if you
 // win. Until then, they're empty.
 type Person struct {
 	Adventurer AdventurerID `json:"adventurer,omitempty"`
@@ -15,12 +15,18 @@ type Person struct {
 	Health     int          `json:"health"`
 	Threat     int          `json:"threat"` // how close the Keeper is to coming for you
 
-	Worn    []Gear    `json:"worn"`
-	Added   []Card    `json:"added"`   // in your deck, but not on your gear, until you deal with them
+	Trees     []TreeID   `json:"trees"`     // the ones you've opened
+	Talents   []TalentID `json:"talents"`   // what you've remembered, in order
+	Memories  int        `json:"memories"`  // you haven't spent yet
+	Keepsakes int        `json:"keepsakes"` // you haven't opened a tree with yet
+
+	Cards   []Card    `json:"cards"`   // your deck
+	Added   []Card    `json:"added"`   // in it too, until you deal with them
+	Carried []Placed  `json:"carried"` // in the line when the last fight ended, and still going
 	Baggage []Card    `json:"baggage"` // things you carry that are no use in a fight
 	Lasting []Lasting `json:"lasting"` // auras that outlast a fight
 
-	Made int `json:"made"` // the last number given to a card or piece of gear
+	Made int `json:"made"` // the last number given to a card, or to something in the line
 }
 
 // Lasting is an aura you still have when a fight is over.
@@ -33,12 +39,14 @@ type Lasting struct {
 // newPerson turns names into real things.
 func newPerson(s Setup) *Person {
 	p := &Person{Adventurer: s.Adventurer, Toughness: s.MaxHealth, Health: s.Health, Threat: s.Threat, Lasting: slices.Clone(s.Lasting)}
-	for _, kind := range s.Gear {
-		p.Worn = append(p.Worn, p.newGear(kind))
+	p.Memories, p.Keepsakes = s.Memories, s.Keepsakes
+	for _, id := range s.Trees {
+		p.open(id)
 	}
-	if s.Deck != nil {
-		p.Worn = append(p.Worn, Gear{Cards: p.newCards(s.Deck)})
+	for _, id := range s.Talents {
+		p.recall(id)
 	}
+	p.Cards = append(p.Cards, p.newCards(s.Deck)...)
 	p.Added = p.newCards(s.Added)
 	p.Baggage = p.newCards(s.Baggage)
 	return p
@@ -46,7 +54,7 @@ func newPerson(s Setup) *Person {
 
 func (p *Person) newCard(id CardID) Card {
 	p.Made++
-	return Card{ID: id, Num: p.Made, Slot: id.Kind().Slot}
+	return Card{ID: id, Num: p.Made}
 }
 
 func (p *Person) newCards(ids []CardID) []Card {
@@ -57,29 +65,10 @@ func (p *Person) newCards(ids []CardID) []Card {
 	return made
 }
 
-func (p *Person) newGear(kind GearKind) Gear {
-	p.Made++
-	g := Gear{ID: kind.ID, Num: p.Made, Slot: kind.Slot, Cards: p.newCards(kind.Cards)}
-	for i := range g.Cards {
-		if g.Cards[i].Kind().Play != nil { // negative cards don't work through your gear
-			g.Cards[i].Slot = kind.Slot
-		}
-	}
-	return g
-}
-
-func (g Gear) clone() Gear {
-	g.Cards = slices.Clone(g.Cards)
-	return g
-}
-
 // clone shares nothing with the original.
 func (p *Person) clone() *Person {
 	c := *p
-	c.Worn = slices.Clone(p.Worn)
-	for i, g := range c.Worn {
-		c.Worn[i] = g.clone()
-	}
+	c.Trees, c.Talents, c.Cards, c.Carried = slices.Clone(p.Trees), slices.Clone(p.Talents), slices.Clone(p.Cards), slices.Clone(p.Carried)
 	c.Added = slices.Clone(p.Added)
 	c.Baggage = slices.Clone(p.Baggage)
 	c.Lasting = slices.Clone(p.Lasting)

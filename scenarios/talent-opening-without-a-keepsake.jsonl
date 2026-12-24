@@ -1,0 +1,3 @@
+{"note":"Memories can't open another tree, however many you have. You need a keepsake."}
+{"run":{"seed":1,"trees":["brawler"],"memories":12,"delve":{"id":"crown","row":["rats"]}}}
+{"open_tree":"shaman","fails":"need a keepsake"}

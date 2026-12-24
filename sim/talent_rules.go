@@ -1,0 +1,210 @@
+package sim
+
+import "slices"
+
+// These effects change a rule, so the rules look for them. auras.go explains why it's
+// always the effect they look for, and never the talent it came from. What each number
+// means is in the effect's own text, in effects.lua.
+const (
+	workedUp   EffectID = "worked_up"
+	secondWind EffectID = "second_wind"
+	patient    EffectID = "patient"
+	badHabits  EffectID = "bad_habits"
+	allIn      EffectID = "all_in"
+	fuelled    EffectID = "fuelled"
+	tireless   EffectID = "tireless"
+	avalanche  EffectID = "avalanche"
+	titan      EffectID = "titan"
+
+	chaining    EffectID = "chaining"
+	shifting    EffectID = "shifting"
+	gathering   EffectID = "gathering"
+	charge      EffectID = "charge"
+	rooted      EffectID = "rooted"
+	grounded    EffectID = "grounded"
+	eyeOfStorm  EffectID = "eye_of_storm"
+	endless     EffectID = "endless"
+	circle      EffectID = "circle"
+	thunderhead EffectID = "thunderhead"
+
+	// These auras are given out by the rules.
+	poised  AuraID = "poised"
+	charged AuraID = "charged"
+)
+
+var ruleEffects = []EffectID{
+	workedUp, secondWind, patient, badHabits, allIn, fuelled, tireless, avalanche, titan,
+	chaining, shifting, gathering, charge, rooted, grounded, eyeOfStorm, endless, circle, thunderhead,
+}
+
+// strength is how strongly someone has an effect, from every aura that has it.
+func (f *Fight) strength(who Subject, id EffectID) int {
+	n := 0
+	for _, a := range f.Auras(who) {
+		n += a.Stacks * a.strength(id)
+	}
+	return n
+}
+
+// Kind is what a card is in this fight. With Bad habits, the ones that only get in
+// your way can be thrown at someone.
+func (f *Fight) Kind(card Card) CardKind {
+	k := card.Kind()
+	n := f.strength(You, badHabits)
+	if n == 0 || !k.Negative() {
+		return k
+	}
+	k.Cost, k.Targeted = 1, true
+	k.Play = func(f *Fight, target Rank) { f.hit(target, n) }
+	return k
+}
+
+// tiredBonus is the extra damage your attacks do for being tired. Only every other pip
+// counts.
+func (f *Fight) tiredBonus() int { return f.strength(You, workedUp) * (f.Exertion / 2) }
+
+// breathe gets some breath back, if you've lost any.
+func (f *Fight) breathe(n int) {
+	if n > 0 && f.Exertion > 0 {
+		f.calm(n)
+	}
+}
+
+// wait makes your next attack stronger, for what you left unplayed.
+func (f *Fight) wait(unplayed int) {
+	if n := f.strength(You, patient) * unplayed; n > 0 {
+		f.giveAura(You, poised, n)
+	}
+}
+
+// attacked is after you play an attack. It makes the next one easier, and uses up
+// anything that was only for this one.
+func (f *Fight) attacked() {
+	f.attacks++
+	for _, a := range f.Auras(You) {
+		if a.spentBy == spentByAttack {
+			f.spend(You, a.ID, a.Stacks, true)
+		}
+	}
+}
+
+// perform plays a card on someone, along with anything that always comes with it.
+func (f *Fight) perform(card Card, target Rank) {
+	kind, who := f.Kind(card), f.whoIsAt(target)
+	kind.Play(f, target)
+	if kind.attack() {
+		f.throwBack(who)
+	}
+}
+
+// performAgain is the second time an overexerted card happens. That can be to
+// everyone.
+func (f *Fight) performAgain(card Card, target Rank) {
+	if !f.Has(You, allIn) || !f.Kind(card).attack() {
+		f.perform(card, target)
+		return
+	}
+	for _, who := range f.inLine() {
+		if i := f.enemyNumbered(who); i >= 0 {
+			f.perform(card, f.Enemies[i].At)
+		}
+	}
+}
+
+// throwBack knocks someone into everyone behind them.
+func (f *Fight) throwBack(who Subject) {
+	n, i := f.strength(You, titan), f.enemyNumbered(who)
+	if n == 0 || i < 0 {
+		return
+	}
+	at := f.Enemies[i].At
+	f.withBonus(0, func() { f.hurtBehind(at, n) })
+	f.push(at)
+}
+
+func (f *Fight) hurtBehind(at Rank, n int) {
+	for _, who := range f.inLine() {
+		if i := f.enemyNumbered(who); i >= 0 && f.Enemies[i].At > at {
+			f.damage(f.Enemies[i].At, n)
+		}
+	}
+}
+
+// hit is damage to one enemy, which can reach the ones on either side.
+func (f *Fight) hit(target Rank, n int) {
+	if f.enemyAt(target) < 0 {
+		return
+	}
+	spreads := (n + f.bonus) * f.strength(You, chaining) / 100
+	near := []Subject{f.whoIsAt(target - 1), f.whoIsAt(target + 1)}
+	f.damage(target, n)
+	if spreads == 0 {
+		return
+	}
+	f.withBonus(0, func() {
+		for _, who := range near {
+			if i := f.enemyNumbered(who); i >= 0 {
+				f.damage(f.Enemies[i].At, spreads)
+			}
+		}
+	})
+}
+
+// withBonus does something with a different bonus from the card that caused it.
+func (f *Fight) withBonus(n int, do func()) {
+	was := f.bonus
+	f.bonus = n
+	do()
+	f.bonus = was
+}
+
+// whoIsAt is the enemy in a rank, or You if nobody's in the line there.
+func (f *Fight) whoIsAt(at Rank) Subject {
+	if i := f.enemyAt(at); i >= 0 && !at.Waiting() {
+		return f.Enemies[i].num
+	}
+	return You
+}
+
+// inLine is everyone who isn't waiting. It's for going through them when some might
+// die on the way.
+func (f *Fight) inLine() []Subject {
+	var all []Subject
+	for _, e := range f.Enemies {
+		if !e.At.Waiting() {
+			all = append(all, e.num)
+		}
+	}
+	return all
+}
+
+// Absorbs is how much breath you'd get back for taking in a strike yourself, or 0 if
+// you can't.
+func (f *Fight) Absorbs(card Card) int {
+	if card.Kind().strikes == nil {
+		return 0
+	}
+	return min(f.Exertion, f.strength(You, eyeOfStorm))
+}
+
+func (f *Fight) absorb(c Command) {
+	card := takeOut(&f.Hand, c.Index)
+	f.emit(cardEvent(CardAbsorbed, card))
+	f.calm(f.Absorbs(card))
+	f.putAway(card)
+}
+
+// Rooted is the cards that will still be standing when the fight's over, if you can
+// leave them there.
+func (f *Fight) Rooted() []CardID {
+	var all []CardID
+	if !f.Has(You, rooted) {
+		return nil
+	}
+	for _, p := range f.Placed {
+		if p.Card.Kind().stands != nil && !slices.Contains(all, p.Card) {
+			all = append(all, p.Card)
+		}
+	}
+	return all
+}

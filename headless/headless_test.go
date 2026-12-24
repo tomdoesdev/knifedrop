@@ -42,7 +42,7 @@ func runScenario(t *testing.T, name string) {
 
 // A runner that lets mistakes through is worse than none, so check it complains.
 func TestMistakesAreCaught(t *testing.T) {
-	const setup = `{"setup":{"seed":1,"hand":["slash","fumble"],"enemies":[{"id":"skeleton","at":"r1"}]}}` + "\n"
+	const setup = `{"setup":{"seed":1,"hand":["punch","fumble"],"enemies":[{"id":"skeleton","at":"r1"}]}}` + "\n"
 	const run = `{"run":{"seed":1,"delve":{"id":"crown","hand":["rats"]}}}` + "\n"
 	const fighting = `{"run":{"seed":1,"delve":{"id":"crown","row":["skeletons"]}}}` + "\n" + `{"walk":true}` + "\n"
 	with := func(fields string) string {
@@ -54,7 +54,7 @@ func TestMistakesAreCaught(t *testing.T) {
 		{run + `{"put":"rats","in":1,"expect":{"said":["You wait"]}}`, "what it said: got [], want You wait"},
 		{fighting + `{"end":true,"expect":{"quiet":true}}`, "want nothing"},
 		{`{"start":{"seed":1,"delve":"moon"}}`, `there's no delve called "moon", only crown, chapel, forge`},
-		{`{"start":{"seed":1,"weapon":"spoon"}}`, "no such choice"},
+		{`{"start":{"seed":1,"adventurer":"spoon"}}`, `no adventurer called "spoon"`},
 		{`{"run":{"seed":1}}`, `there's no delve called ""`},
 		{`{"run":{"seed":1,"delve":{"id":"crown","hand":["rats:9"]}}}`, "levels go from 1 to 3"},
 		{`{"run":{"seed":1,"delve":{"id":"crown","row":["rope"]}}}`, "has to go on top"},
@@ -67,28 +67,28 @@ func TestMistakesAreCaught(t *testing.T) {
 		{setup + setup, "x:2: there's already a setup"},
 		{setup + `{"expect":{"helth":50}}`, `unknown field "helth"`},
 		{setup + `{"end":true} {"end":true}`, "one JSON object"},
-		{setup + `{"end":true,"play":"slash"}`, "only have one setup or command"},
-		{setup + `{"end":true,"at":"r1"}`, "only go with"},
-		{setup + `{"play":"slash","at":"d4"}`, "isn't a rank"},
+		{setup + `{"end":true,"play":"punch"}`, "only have one setup or command"},
+		{setup + `{"end":true,"at":"r1"}`, "only goes with"},
+		{setup + `{"play":"punch","at":"d4"}`, "isn't a rank"},
 		{setup + `{"play":"slahs"}`, `no card called "slahs"`},
-		{setup + `{"play":"block"}`, "block isn't in your hand"},
+		{setup + `{"play":"guard"}`, "guard isn't in your hand"},
 		{setup + `{"play":"fumble"}`, "can't be played"},
-		{setup + `{"play":"slash","fails":"tired"}`, "but it worked"},
+		{setup + `{"play":"punch","fails":"tired"}`, "but it worked"},
 		{setup + `{"play":"fumble","fails":"tired"}`, `not "tired"`},
-		{setup + `{"play":"slash","expect":{"health":49,"block":1}}`, "health: got 50, want 49\nblock: got 0, want 1"},
+		{setup + `{"play":"punch","expect":{"health":49,"block":1}}`, "health: got 50, want 49\nblock: got 0, want 1"},
 		{setup + `{"expect":{"hand":[]}}`, "hand: got"},
 		{setup + `{"expect":{"enemies":[]}}`, "living enemies: got 1, want 0"},
 		{setup + `{"expect":{"enemies":[{"at":"r2"}]}}`, "no enemy at r2"},
 		{setup + `{"expect":{"enemies":[{"at":"r1","health":0}]}}`, "health of the enemy at r1: got 18, want 0"},
-		{setup + `{"end":true,"discard":["slash"]}`, "only goes with"},
-		{setup + `{"clear":"fumble","discard":["slash","slash"]}`, "slash isn't in your hand"},
+		{setup + `{"end":true,"discard":["punch"]}`, "only goes with"},
+		{setup + `{"clear":"fumble","discard":["punch","punch"]}`, "punch isn't in your hand"},
 		{setup + `{"expect":{"winded":true}}`, "winded: got false, want true"},
 		{setup + `{"expect":{"exertion":1}}`, "exertion: got 0, want 1"},
 		{setup + `{"expect":{"strains":1}}`, "strains: got 0, want 1"},
 		{`{"setup":{"seed":1,"exertion":10,"enemies":[{"id":"skeleton","at":"r1"}]}}`, "exertion has to be from 0 to 9"},
 		{setup + `{"belt":"oil"}`, "oil isn't in your belt"},
 		{setup + `{"take":"oil"}`, `unknown field "take"`},
-		{setup + `{"end":true,"on":"weapon"}`, "only go with"},
+		{setup + `{"end":true,"on":"weapon"}`, `unknown field "on"`},
 		{`{"setup":{"seed":1,"hand":["oil"],"enemies":[{"id":"skeleton","at":"r1"}]}}`, "goes on your belt"},
 		{`{"run":{"seed":1,"deck":["oil"],"delve":{"id":"crown"}}}`, "goes on your belt"},
 		{`{"run":{"seed":1,"delve":{"id":"crown","belt":["rope","rope","rope","rope"]}}}`, "the belt only holds 3"},
@@ -107,8 +107,10 @@ func TestMistakesAreCaught(t *testing.T) {
 		{with(`"auras":{"burning":1}`), `no aura called "burning" that outlasts a fight`},
 		{with(`"auras":{"exhausted":6}`), "from 1 to 5"},
 		{`{"setup":{"seed":1,"enemies":[{"id":"skeleton","at":"r1","health":-5}]}}`, "needs 1 health or more, not -5"},
-		{with(`"gear":[{"id":"spoon"}]`), `no gear called "spoon"`},
-		{with(`"gear":[{"id":"hammer","cards":["spoon"]}]`), `no card called "spoon"`},
+		{with(`"talents":["spoon"]`), `no talent called "spoon"`},
+		{with(`"trees":["spoon"]`), `no tree called "spoon"`},
+		{run + `{"remember":"spoon"}`, `no talent called "spoon"`},
+		{run + `{"open_tree":"spoon"}`, `no tree called "spoon"`},
 		{`{"load":{"version":99}}`, "this save is version 99"},
 		{run + `{"load":{"version":1}}`, "already a setup"},
 		{setup + `{"reload":true}`, "can't be saved"},
@@ -126,7 +128,7 @@ func TestMistakesAreCaught(t *testing.T) {
 // play a different copy of the same card. That mustn't change the run.
 func TestRecordedRunsReplayExactly(t *testing.T) {
 	tried := map[sim.CommandKind]int{}
-	for seed := range uint64(60) {
+	for seed := range uint64(240) { // enough to clear a card, which is rare when you play at random
 		r, file := recordRun(t, seed, tried)
 		checkReplay(t, seed, r, file)
 	}
@@ -156,8 +158,7 @@ func howItWent(r *sim.Run) []any {
 func anyRun(t *testing.T, seed uint64) (RunSetup, *sim.Run) {
 	t.Helper()
 	n := int(seed)
-	setup, err := Choice{Delve: sim.Delves()[n%len(sim.Delves())].ID, Weapon: sim.Weapons()[n%2].ID, Offhand: sim.Offhands()[n/2%2].ID,
-		Adventurer: sim.Adventurers()[n/4%2].ID}.Setup(seed)
+	setup, err := Choice{Delve: sim.Delves()[n%len(sim.Delves())].ID, Adventurer: sim.Adventurers()[n/4%2].ID}.Setup(seed)
 	if err != nil {
 		t.Fatal(err)
 	}

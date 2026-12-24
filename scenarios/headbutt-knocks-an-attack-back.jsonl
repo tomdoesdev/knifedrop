@@ -1,0 +1,7 @@
+{"note":"Headbutt hits first, then delays, so if it breaks the attack there's nothing left to delay."}
+{"setup":{"seed":1,"auras":{"well_armed":5},"hand":["headbutt","punch","one","headbutt"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":2}]}}
+{"play":"headbutt","expect":{"block":3,"enemies":[{"at":"r1","in":3,"hits":36,"breaks":22}]}}
+{"play":"punch"}
+{"play":"one"}
+{"play":"headbutt","expect":{"enemies":[{"at":"r1","plan":"reeling"}]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","in":3,"hits":24}]}}

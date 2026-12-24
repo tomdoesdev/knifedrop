@@ -1,5 +1,5 @@
 {"note":"A card covers whatever was in the background of its place."}
-{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","row":["","skeletons"],"grounds":["floor"],"hand":["map"]}}}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["","skeletons"],"grounds":["floor"],"hand":["map"]}}}
 {"put":"map","in":1}
 {"walk":true}
 {"walk":true,"expect":{"auras":{}}}

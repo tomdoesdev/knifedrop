@@ -2,15 +2,15 @@ package sim
 
 import "fmt"
 
-// CardID names a kind of card, such as "slash".
+// CardID names a kind of card, such as "punch".
 type CardID string
 
-// Card is one particular card or item. Two Slashes are the same kind, but they
+// Card is one particular card or item. Two Punches are the same kind, but they
 // aren't the same card.
 type Card struct {
-	ID   CardID `json:"id"`
-	Num  int    `json:"num"`            // no two in a run are the same
-	Slot Slot   `json:"slot,omitempty"` // the gear it's on. Items and negative cards have none
+	ID     CardID   `json:"id"`
+	Num    int      `json:"num"`              // no two in a run are the same
+	Talent TalentID `json:"talent,omitempty"` // what taught it to you, if anything did
 
 	Spent int `json:"spent,omitempty"` // how many times an item has been used, for good
 	From  int `json:"from,omitempty"`  // which card in the row an item is, if it's one of those
@@ -40,39 +40,40 @@ const (
 	WellRested CardID = "well_rested" // what eating while you rest puts in it
 )
 
-// CardKind is what every card with the same ID has in common. It can be a gear
-// card, an item, or a negative card.
+// CardKind is what every card with the same ID has in common. It can be one of yours,
+// an item, or a negative card.
 type CardKind struct {
 	Name     string
 	Text     string
 	Cost     int                         // exertion
-	Pay      int                         // health, once, even if it happens twice
 	Reach    bool                        // ignores enemies in the way
 	Targeted bool                        // needs an enemy to aim at
 	Play     func(f *Fight, target Rank) // nil if it can't be played
 
-	Slot   Slot // where it usually goes, for a card that isn't on any gear yet
-	Blocks bool // whether it gives block, so a bandage can help it
 	Loud   bool // adds 1 threat when played
 	Lasts  bool // stays in your deck from fight to fight, until you use it up or clear it
 	Choose Choices
 
-	Class     ClassID // whose it is, if only one class uses it
-	Technique bool    // something they learn, and not what they start with
+	// Cards from the ground you're fighting on have these.
+	Ground  bool   // only for this fight, and it's gone once you've used it
+	catches *catch // what it does to you if you don't
+
+	// Cards you can put in the line have one of these. placed.go explains them.
+	springs, strikes, stands *blow
+
+	taught bool // a talent gives it to you
+	earned bool // you only get it from a chain, for the rest of the turn. chains.go explains them
 
 	// Only negative cards have these.
 	NoBreath     bool // while you hold it, leaving cards unplayed recovers nothing
-	Stuck        bool // stays in your hand, and takes up a draw, until you clear it
+	breaksChains bool // when you clear it
 	clearCards   int  // how many cards you discard to clear it, or
-	clearAttacks int  // the exertion worth of attacks you do, or
+	clearAttacks int  // how many attacks you discard, or
 	clearHeld    int  // how many cards you leave unplayed as your turn ends
 
 	// Only items have these.
-	item      bool
-	Charges   int          // how many uses it has, if it's more than one
-	AppliesTo []Slot       // gear it can be applied to
-	GearBonus int          // extra damage for that gear's attacks
-	onBlock   func(*Fight) // happens whenever that gear's cards block
+	item    bool
+	Charges int // how many uses it has, if it's more than one
 
 	Rested int // how many Well Rested cards you get for eating it
 }
@@ -91,6 +92,8 @@ const (
 	Find  Way = "find"
 	Clear Way = "clear"
 	Heal  Way = "heal"
+
+	Absorb Way = "absorb" // take in a strike yourself, if you can
 )
 
 // Ways lists the choices a card gives you.
@@ -124,26 +127,28 @@ func (c Choices) Describe(w Way) string {
 	return fmt.Sprintf("heal %d", c.Heal)
 }
 
-// fromGear says whether leaving this unplayed is a chance to breathe.
-func (c CardKind) fromGear() bool { return !c.Item() && !c.Negative() && !c.Lasts }
+// yours says whether this is something you know how to do, so leaving it unplayed is a
+// chance to breathe.
+func (c CardKind) yours() bool {
+	return !c.Item() && !c.Negative() && !c.Lasts && !c.Ground && !c.earned
+}
 
-// Item says whether this is something you carry, not part of your gear.
+// Item says whether this is something you carry, and not part of your deck.
 func (c CardKind) Item() bool { return c.item }
 
 // ClearedByDiscarding says whether giving up other cards is what clears it.
 func (c CardKind) ClearedByDiscarding() bool { return c.clearCards+c.clearAttacks > 0 }
 
-// clearedBy says whether giving up some cards, and that much exertion worth of
-// attacks, is what it asks for.
-func (c CardKind) clearedBy(cards, attacks int) bool {
-	return attacks >= c.clearAttacks && (c.clearCards == 0 || cards == c.clearCards)
-}
+// Spare says whether you can discard this when you choose to. It has to be a good one
+// you could play, or you could be rid of a bad one by throwing it away. One you've earned
+// was free, so it can't pay for anything.
+func (c CardKind) Spare() bool { return c.Play != nil && !c.Catches() && !c.earned }
 
 // Negative says whether this only gets in your way.
 func (c CardKind) Negative() bool { return c.clearCards+c.clearAttacks+c.clearHeld > 0 }
 
-// attack says whether this is a gear card you aim at an enemy.
-func (c CardKind) attack() bool { return c.Targeted && !c.Item() }
+// attack says whether this is you hitting an enemy yourself.
+func (c CardKind) attack() bool { return c.Targeted && !c.Item() && !c.Ground && !c.Sets() }
 
 // Kind looks up a card's definition.
 func (id CardID) Kind() CardKind { return lookup(loaded.cards, id, "card") }

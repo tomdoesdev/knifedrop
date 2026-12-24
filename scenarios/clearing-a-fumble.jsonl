@@ -1,7 +1,6 @@
-{"note": "Discard attack cards costing 3 or more in total to clear a Fumble. It costs no exertion, and you draw a full hand again."}
-{"setup": {"seed": 1, "hand": ["fumble", "slash", "bash", "hunker"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "health": 18, "step": 1}]}}
-{"clear": "fumble", "discard": ["slash"], "fails": "costing 3 or more"}
-{"clear": "fumble", "discard": ["hunker"], "fails": "discarding attack cards"}
-{"clear": "hunker", "discard": ["slash", "bash"], "fails": "doesn't need clearing"}
-{"clear": "fumble", "discard": ["slash", "bash"], "expect": {"exertion": 0, "hand": ["hunker"], "discard": ["slash", "bash"], "graveyard": ["fumble"]}}
-{"end": true, "expect": {"hand": ["brace", "brace", "brace", "brace", "brace"], "graveyard": ["fumble"]}}
+{"note": "Discard an attack of your choice to clear a Fumble, whatever it costs. It takes no exertion, and there's room in your hand again."}
+{"setup": {"seed": 1, "hand": ["fumble", "punch", "headbutt", "hunker"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "health": 18, "step": 1}]}}
+{"clear": "fumble", "discard": ["hunker"], "fails": "discarding an attack"}
+{"clear": "fumble", "discard": ["punch", "headbutt"], "fails": "discarding an attack"}
+{"clear": "hunker", "discard": ["punch"], "fails": "doesn't need clearing"}
+{"clear": "fumble", "discard": ["headbutt"], "expect": {"exertion": 0, "quiet": false, "hand": ["punch", "hunker"], "discard": ["headbutt"], "graveyard": ["fumble"]}}

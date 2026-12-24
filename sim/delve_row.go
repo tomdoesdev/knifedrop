@@ -134,6 +134,7 @@ func (m *muster) join(ids []EnemyID, auras []AuraStack) {
 func (m *muster) add(i int) {
 	card := m.d.Row[i]
 	m.Cards = append(m.Cards, card)
+	m.standOn(m.d.Grounds[i])
 	s := &side{muster: m, card: card, k: card.Kind(), level: card.Level}
 	s.meetNeighbours(i)
 	s.useTools()
@@ -151,6 +152,17 @@ func (m *muster) add(i int) {
 		}
 		m.Spoils = append(m.Spoils, Spoil{i, s.k.Becomes, min(TopLevel, s.level+better)})
 	}
+}
+
+// standOn is for monsters you've put in a place where something was waiting. It's in
+// the fight now.
+func (m *muster) standOn(id GroundID) {
+	if id == "" || id.Kind().Fight == "" {
+		return
+	}
+	g := id.Kind()
+	m.Yours = append(m.Yours, AuraStack{g.Fight, 1})
+	m.because("You fight on the %s, which puts these in your deck for the fight: %s", g.Name, cardNames(g.Fight.Kind().cards, loaded.cards))
 }
 
 // addLate brings in everyone you were still holding when you reached the Keeper.
@@ -259,10 +271,12 @@ func (d *Delve) waiting() []*DelveCard {
 // Worth is what a treasure in the row gives you when the round ends.
 type Worth struct {
 	Gold, Items, Collars int
+	Under                int // how much of the gold was waiting in that place
 	Links                []Link
 }
 
-func worth(row []*DelveCard, i int) Worth {
+func (d *Delve) worth(i int) Worth {
+	row := d.Row
 	c, k := row[i], row[i].Kind()
 	level, more, spoiled, matching := c.Level, 0, 0, 0
 	var w Worth
@@ -281,8 +295,19 @@ func worth(row []*DelveCard, i int) Worth {
 		}
 	}
 	times := func(n int) int { return n * (100 + more) * (100 - spoiled) / 10000 }
-	w.Gold, w.Items, w.Collars = times(k.Gold.At(level)+k.Matching*matching), times(k.Items.At(level)), times(k.Collars.At(level))
+	alone := times(k.Gold.At(level) + k.Matching*matching)
+	w.Gold = times(k.Gold.At(level) + k.Matching*matching + d.under(i))
+	w.Items, w.Collars, w.Under = times(k.Items.At(level)), times(k.Collars.At(level)), w.Gold-alone
 	return w
+}
+
+// under is the gold that was waiting in a place. It becomes part of any treasure that
+// ends up there.
+func (d *Delve) under(i int) int {
+	if d.Grounds[i] == "" {
+		return 0
+	}
+	return d.Grounds[i].Kind().Gold.At(d.Level)
 }
 
 // spoiling is how much a card takes off the treasure beside it, in percent. A
@@ -302,6 +327,8 @@ type Ahead struct {
 
 	// How each would change.
 	Health, Threat, Strain, Gold, Items int
+
+	Left int // items you'd have no room for
 
 	Keeper bool // threat fills up on the way
 	Dies   bool
@@ -327,6 +354,7 @@ func (r *Run) Ahead() Ahead {
 	}
 	a.Health, a.Threat, a.Strain = v.Health-r.Health, v.Threat-r.Threat, v.strains()-r.strains()
 	a.Gold, a.Items = v.Delve.Gold-r.Delve.Gold, v.count(ItemFound)
+	a.Left = v.leftBehind()
 	return a
 }
 
@@ -345,8 +373,8 @@ func (v *delver) walkAhead() (a Ahead, links []Link) {
 	for v.outcome == Ongoing && d.Door == atDoor {
 		i := d.next()
 		if i == Places {
-			links = append(links, treasureLinks(d.Row)...)
-			v.gather(d.Row)
+			links = append(links, d.treasureLinks()...)
+			v.gather()
 			break
 		}
 		links = append(links, waterLinks(d.Row, i)...)
@@ -354,18 +382,18 @@ func (v *delver) walkAhead() (a Ahead, links []Link) {
 		if v.met != nil {
 			a.Clashes = append(a.Clashes, *v.met)
 			v.met, d.Pending = nil, nil
-			v.beat()
+			v.beat(nil) // it can't know what you'd leave standing
 		}
 	}
 	a.Keeper, a.Dies = d.Door != atDoor, v.outcome == Lost
 	return a, links
 }
 
-func treasureLinks(row []*DelveCard) []Link {
+func (d *Delve) treasureLinks() []Link {
 	var links []Link
-	for i, c := range row {
+	for i, c := range d.Row {
 		if c != nil && !c.Given && c.Kind().Kind == Treasure {
-			links = append(links, worth(row, i).Links...)
+			links = append(links, d.worth(i).Links...)
 		}
 	}
 	return links

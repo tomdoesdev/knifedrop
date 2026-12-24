@@ -1,0 +1,4 @@
+{"note":"An enemy who walks onto a trap by itself isn't caught. Only being moved there by you sets it off."}
+{"setup":{"seed":1,"health":40,"hand":["spike_pit"],"draw":["brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r3","health":30}]}}
+{"play":"spike_pit","at":"r1"}
+{"end":true,"expect":{"said":["moves to rank 1"],"placed":{"r1":"spike_pit"},"enemies":[{"at":"r1","health":30}]}}

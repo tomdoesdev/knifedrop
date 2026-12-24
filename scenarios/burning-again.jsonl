@@ -1,8 +1,8 @@
 {"note": "Setting fire to someone who's already burning starts the time again. It doesn't burn any hotter."}
-{"setup": {"seed": 1, "hand": ["sweep"], "draw": ["sweep", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
-{"play": "sweep", "expect": {"enemies": [{"at": "r1", "health": 43}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "health": 41}]}}
-{"play": "sweep", "expect": {"enemies": [{"at": "r1", "health": 38, "auras": {"burning": 1}}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "health": 36}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "health": 34, "auras": {"burning": 1}}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "health": 32, "auras": {}}]}}
+{"setup": {"seed": 1, "belt": ["fireball", "fireball"], "hand": ["brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
+{"belt": "fireball", "expect": {"enemies": [{"at": "r1", "health": 41}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 39}]}}
+{"belt": "fireball", "expect": {"enemies": [{"at": "r1", "health": 34, "auras": {"immolated": 1}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 32}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 30, "auras": {"immolated": 1}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 28, "auras": {}}]}}

@@ -1,19 +1,18 @@
 package sim
 
 import (
-	"maps"
 	"math/rand/v2"
 	"slices"
 )
 
 // Copy is an exact copy, except for what future shuffles will do.
 func (f *Fight) Copy(seed uint64) *Fight {
-	c, you := *f, *f.Person // your gear is shared, because nothing changes it during a fight
+	c, you := *f, *f.Person // your deck is shared, because nothing changes it during a fight
 	c.Person = &you
 	c.rng = rand.New(rand.NewPCG(seed, 0))
 	c.events = nil
-	c.Applied = maps.Clone(f.Applied)
-	c.Enemies, c.grants = slices.Clone(f.Enemies), slices.Clone(f.grants)
+	c.Enemies, c.grants, c.Placed = slices.Clone(f.Enemies), slices.Clone(f.grants), slices.Clone(f.Placed)
+	c.played = slices.Clone(f.played)
 	for _, pile := range []*[]Card{&c.Belt, &c.Hand, &c.Draw, &c.Discard, &c.Graveyard} {
 		*pile = slices.Clone(*pile)
 	}
@@ -61,4 +60,37 @@ func (f *Fight) IfYouStop() (lost int, dies bool) {
 	g := f.Copy(0)
 	g.endTurn()
 	return max(0, f.Health-g.Health), g.Outcome == Lost
+}
+
+// NextBar is how full the bar would be next turn if you stopped now. Being hurt can
+// change it, so it's worked out by really stopping, in a copy.
+func (f *Fight) NextBar() int { return f.Copy(0).stop() }
+
+// NextBarAfter is the same, but if you played a card first. It can't know what that
+// card might draw, so there's nothing for the copy to draw.
+func (f *Fight) NextBarAfter(card Card, target Rank) int {
+	g := f.Copy(0)
+	g.Draw, g.Discard = nil, nil
+	if i := slices.Index(g.Hand, card); i >= 0 {
+		takeOut(&g.Hand, i)
+	}
+	cost, kind := g.Cost(card, target), g.Kind(card)
+	if kind.Play != nil && (!kind.Targeted || g.checkTarget(kind, target) == nil) {
+		g.carryOut(card, target)
+	}
+	g.Exertion += cost
+	return g.stop()
+}
+
+// stop ends your turn, and says how full the bar is afterwards. If that ends the
+// fight, it's how full it would have been.
+func (f *Fight) stop() int {
+	bar, next := max(0, f.Exertion-f.Recovery()), f.Round+1
+	if f.settle() {
+		return bar
+	}
+	if f.endTurn(); f.Outcome == Ongoing && f.Round == next {
+		return f.Exertion
+	}
+	return bar
 }

@@ -1,5 +1,5 @@
 {"note":"Resting at the wrong time brings the Keeper to you, wherever you are."}
-{"run":{"seed":1,"threat":99,"baggage":["ration"],"deck":["slash"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"],"path":["camp"]}}}
+{"run":{"seed":1,"threat":99,"baggage":["ration"],"deck":["punch"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"],"path":["camp"]}}}
 {"walk":true}
 {"belt":"bomb","at":"r1"}
 {"walk":true,"expect":{"run":{"threat":99,"delve":{"phase":"map","keeper":false}}}}

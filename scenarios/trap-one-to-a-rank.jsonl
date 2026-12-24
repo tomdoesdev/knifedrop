@@ -1,0 +1,5 @@
+{"note":"Two can't share a rank."}
+{"setup":{"seed":1,"hand":["spike_pit","snare"],"draw":["brace"],"enemies":[{"id":"ogre","at":"r1","health":30}]}}
+{"play":"spike_pit","at":"r3"}
+{"play":"snare","at":"r3","fails":"no enemy there"}
+{"play":"snare","at":"r4","expect":{"placed":{"r3":"spike_pit","r4":"snare"}}}

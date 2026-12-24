@@ -1,6 +1,0 @@
-{"note": "Without a class card, a torch has nothing that blocks, so a bandage can only go on your armour."}
-{"setup": {"seed": 1, "health": 40, "hand": ["jab"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}], "belt": ["bandage"]}}
-{"belt": "bandage", "on": "offhand", "fails": "can't be applied there"}
-{"belt": "bandage"}
-{"end": true}
-{"play": "brace", "expect": {"health": 33, "block": 4}}

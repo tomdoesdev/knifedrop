@@ -2,7 +2,7 @@
 
 *Part of the [Knifedrop design](../DESIGN.md). This is the first playable version of [the row](dungeon.md) and [threat](threat.md), joined to [combat](combat.md). The design documents say what we want. This one says exactly what the prototype does.*
 
-**Goal:** find out whether planning a row of cards and fighting what's in it make each other better.
+**Goal:** find out whether planning a row of cards and fighting what's in it make each other better, and whether [talents](talents.md) change how you play.
 
 Everything here is a prototype choice, not a design decision. If a rule feels wrong when you play it, change it.
 
@@ -12,10 +12,9 @@ Everything here is a prototype choice, not a design decision. If a rule feels wr
 |---|---|
 | Three dungeons made of cards, each with its own Keeper, and a map for each level | [Threat changing the map](threat.md#threat-on-the-map-idea), [affixes](threat.md#affixes-direction), [the Keeper's chest](treasure.md#the-keepers-chest-direction), packing your own delve deck, leaving early, the town |
 | Fights in a line, seen from the side | [Your own slow attacks](combat.md#your-own-slow-attacks-direction), and what the row does to clocks |
-| Two adventurers with a class each, two weapons, two offhands, and techniques | Finding gear, growth, retiring, risen adventurers |
+| Two adventurers, who fight with their bare hands and remember [talents](#remembering) from two trees | [Gear](character.md#gear-direction), blessings, forgetting a talent, and the other trees |
 | Exertion, Strain, Exhaustion, and Well Rested | Fleeing, enemies surprising you, hidden plans |
-| One belt for the row and fights, and items with several uses | Items from your gear |
-| Oil and bandages applied to gear | Sound |
+| One belt for the row and fights, and items with several uses | Sound |
 | Saving after everything you do between fights | Saving during a fight |
 
 ## Setup
@@ -43,28 +42,33 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | Everything you can tell the game to do | `command.go` |
 | What happens in a turn, and in what order | `fight.go` |
 | Playing and clearing cards, costs, and overexerting | `playing.go` |
+| [Chains](#chains) | `chains.go` |
 | What cards can do to a fight, such as damage, block, and pushing | `actions.go`, and `use.go` for cards without a script |
 | Where enemies stand, and how they move | `ranks.go` |
 | Enemies and their turns | `enemies.go`, `enemy_turns.go` |
+| [Cards from the ground](#cards-from-the-ground) | `traps.go` |
+| [Anything you put in the line](#cards-you-put-in-the-line): traps, strikes, and totems | `placed.go` |
 | Clocks, and breaking and delaying what's on them | `clocks.go` |
 | Auras: what they are, and who has them | `auras.go`, `grants.go` |
-| Items and gear | `items.go`, `gear.go` |
+| Items | `items.go` |
 | Your belt, in the row and in a fight | `belt.go` |
 | Cards that let you choose, such as Well Rested | `choosing.go` |
 | What's in your deck, and what put it there | `deck.go` |
 | Finding and taking cards from any pile | `piles.go` |
-| What a class does to gear, and learning techniques | `classes.go`, `techniques.go` |
+| [Remembering](#remembering): memories, trees, and what a talent gives you | `talents.go` |
+| What a talent does to the rules of a fight | `talent_rules.go` |
 | You, between fights | `person.go` |
 | Adventurers, their passives, and their abilities | `adventurers.go` |
 | The run: starting and ending fights, and saving | `run.go`, `save.go` |
 | [The row](#the-row): its cards, rounds, resting, and threat | `delve_cards.go`, `delve.go` |
+| [Drawing your hand](#drawing-your-hand), and finding items | `delve_deal.go` |
 | [The map](#the-map): drawing it, taking paths, and what each stop does | `delve_map.go` |
 | Placing, stacking, merging, and sacrificing cards | `delve_place.go` |
 | Walking the row, and what each card does to you | `delve_walk.go`, and `delver.go` for who does it |
 | Who fights together, which auras everyone starts with, and the preview | `delve_row.go` |
 | What you could do now, what a card would do before you play it, and what ending your turn would cost | `legal.go`, `forecast.go` |
 | What the player reads | `wording.go`, `delve_text.go`, and the names and text in `assets/content/` |
-| How the Lua files are read | `content.go` and `content_fields.go`, then `content_cards.go`, `content_auras.go`, `content_people.go`, and `content_delve.go` |
+| How the Lua files are read | `content.go` and `content_fields.go`, then `content_cards.go`, `content_talents.go`, `content_traps.go`, `content_auras.go`, `content_people.go`, and `content_delve.go` |
 | What a script can see and do | `scripts_game.go`, and `scripts.go` for how they run |
 
 **The row never sees a fight.** A `delver` is you in the row. It says who you've met, and the run starts the fight and tells it when you've won. The preview of what's ahead uses the same `delver` on a copy, and counts every fight as won, so it can't disagree with the real rules.
@@ -79,11 +83,11 @@ The client sends a **command**. The simulation checks it, applies it, and return
 
 **Rules for the code**
 
-- **A thing isn't its definition.** Piles hold particular cards, each with a number, and the definitions live in one table. So the state is plain data that's easy to print, compare, and save, and one sword can change without changing every sword.
-- **You exist outside the fight.** `Person` is your health, threat, gear, rations, lasting auras, and the cards that stay in your deck, such as Strain. A fight borrows those cards and gets items from your belt, and gives back what's left if you win.
+- **A thing isn't its definition.** Piles hold particular cards, each with a number, and the definitions live in one table. So the state is plain data that's easy to print, compare, and save, and one card can change without changing every card like it.
+- **You exist outside the fight.** `Person` is your health, threat, talents, memories, keepsakes, rations, lasting auras, and your cards, along with any that stay in your deck, such as Strain. A fight borrows those cards and gets items from your belt, and gives back what's left if you win.
 - **All randomness comes from one seeded source per fight:** `rand.New(rand.NewPCG(seed, 0))` from `math/rand/v2`. Never use the global random functions, and never let the order of a Go map affect the rules.
 - **Each fight's seed comes from the run's seed and the fight's number,** so a fight is the same however the last one went.
-- **Cards, gear, items, adventurers, and enemies are Lua files,** covered in [Content in Lua](content.md). They only change the fight through a few helpers, such as `damage`, `gainBlock`, `push`, and `drag`.
+- **Cards, talents, items, adventurers, and enemies are Lua files,** covered in [Content in Lua](content.md). They only change the fight through a few helpers, such as `damage`, `gainBlock`, `push`, and `drag`.
 - **Every run you play is recorded in a file** the headless runner can read, so any bug or great moment can be replayed or turned into a test.
 - **Sort a pile before shuffling it,** so the result depends on which cards are in it, not their order. Otherwise, playing one of two identical cards would change later draws.
 
@@ -93,17 +97,19 @@ The client sends a **command**. The simulation checks it, applies it, and return
 
 **Start of your turn**
 
-1. Block goes to 0.
+1. Block goes to 0. Then, from the second round on, [strikes land and totems act](#cards-you-put-in-the-line).
 2. If you overexerted last turn without killing anyone, this is a **winded turn**. The bar becomes 5, plus whatever you went over 10 by. You draw nothing.
-3. Otherwise, the bar goes down by your adventurer's recovery, plus 1 for each card from your gear that you left unplayed last turn. It never goes below 0. Skip this in the first round.
-4. Draw 5 cards, minus one for each Fumble in your hand, but always at least 2. If the draw pile runs out, shuffle the discard pile into it.
+3. Otherwise, the bar goes down by your adventurer's recovery, plus 1 for each of your own cards that you left unplayed last turn. Those are the ones from [your talents](#remembering) and your bare hands, and not anything that gets in your way or only came for this fight. It never goes below 0. Skip this in the first round.
+4. Draw 5 cards in the first round, and 2 in every round after that. If the draw pile runs out, shuffle the discard pile into it.
+5. **If you're now holding more than 5, choose which to discard,** until you have 5. You can't do anything else first. They have to be cards you could play, so negative cards and bad ones from the ground stay. You never have to discard your last two of those, even if that leaves you with more than 5.
 
 **Your turn**
 
 - **Normal turn:** play cards and clear negative cards as often as you like, plus one quick action.
-- **Winded turn:** one quick action, then end your turn. So your belt still works.
+- **Winded turn:** one quick action, then end your turn. So your belt still works. You keep your hand, but it counts for nothing: it gets you no breath, clears no Strain, and does nothing for Patience.
+- **You can go over 5 during your turn,** such as by finding cards with Well Rested. You only have to discard as a turn starts.
 
-**End of your turn:** discard your hand, except Fumbles.
+**End of your turn:** you keep your hand.
 
 **Enemies act** one at a time, from the front to the back. Acting moves an enemy's clock on by a turn, and if it runs out, what they were doing lands. Then they start their next move, and you see it straight away.
 
@@ -126,7 +132,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 - **If that card kills an enemy, you keep your breath:** the next turn is a normal one. You still get the Strain, the turn still ends, and anyone left still acts.
 - The second time follows the enemy it was aimed at, even if the first one moved them. If they're dead, a sweep can still hit the ranks beside them. It's still one card, so it costs exertion once and is only loud once.
 - **This still counts if the card wins the fight.** You keep the Strain.
-- **Ending your turn clears one Strain** from your hand, if at least 2 cards from your gear are still unplayed. Not on the turn you overexert, and not while you hold a Worn Out.
+- **Ending your turn clears one Strain** from your hand, if at least 2 of your own cards are still unplayed. Not on the turn you overexert, not on a winded turn, and not while you hold a Worn Out.
 - **After a win, each Strain in your hand, draw pile, or discard pile stays in your deck** for the next fight.
 - **Win with 5 Strain or more, and you lose all of it and gain a stack of Exhausted.** Each stack takes 20% (10) off your maximum health, and puts a Worn Out in your deck in every fight. It lasts for the whole run. If your health is above the new maximum, it drops to match.
 - **The fifth Exhaustion kills you,** even if you won the fight.
@@ -153,14 +159,13 @@ The client sends a **command**. The simulation checks it, applies it, and return
 - Using one costs no exertion, whoever is in the way, and adds no threat.
 - **Used up is gone,** in the row and in fights. An item with several uses goes back to its slot with whatever it has left, and shares those uses between the row and fights.
 - **You can't refill it in a fight.** Put tools on it from your hand while you set out the row.
-- Items applied to gear last until the fight ends. Each piece of gear holds one, and a new one replaces it. A bandage needs gear with block cards, so it can't go on Pip's torch. It can go on Marta's, because Beacon blocks.
 
 ### Well Rested
 
 - A ration gives you 2. They cost no exertion, and you choose one thing: find 2 cards in your draw pile, clear a Strain from your hand, draw pile, or discard pile, or heal 8.
 - If your draw pile has only one card, you find that one. If it's empty, you can't choose to find.
-- **Playing one uses it up for good.** If you don't, it's discarded as usual, and stays in your deck between fights.
-- It doesn't count as one of your gear's cards, for getting your breath back or for clearing a Strain.
+- **Playing one uses it up for good.** If you don't, it stays in your hand like any other card, and in your deck between fights.
+- It doesn't count as one of your own cards, for getting your breath back or for clearing a Strain.
 
 ## Starting content
 
@@ -168,39 +173,105 @@ You start with 50 health, and 3 rations to eat when you rest.
 
 ### Adventurers
 
-| | Recovery | Passive | Active ability, once per fight | Belt |
-|---|---|---|---|---|
-| **Marta** | 1 | Attacks do 1 more damage for every 4 full pips, counted before paying for the card | Lower your exertion by 4 | Potion, Rope, Scroll of Fireball |
-| **Pip** | 2 | Five belt slots instead of three | Until the turn ends, using the belt doesn't need the quick action | Potion, Rope, Flash Powder, Throwing Knife, Lockpicks |
+| | First tree | Recovery | Passive | Active ability, once per fight | Belt |
+|---|---|---|---|---|---|
+| **Marta** | Brawler | 1 | Attacks do 1 more damage for every 4 full pips, counted before paying for the card | Lower your exertion by 4 | Potion, Rope, Scroll of Fireball |
+| **Pip** | Shaman | 2 | Five belt slots instead of three | Until the turn ends, using the belt doesn't need the quick action | Potion, Rope, Flash Powder, Throwing Knife, Lockpicks |
 
 Pip's ability uses the quick action itself, so it's only worth it for a turn when you want at least two things from the belt.
 
-### Classes and techniques
+### Bare hands
 
-Marta is a **Guardian**, and Pip is a **Warlock**. [Adventurers](adventurers.md#classes-direction) explains classes, and [Gear and your deck](gear-and-deck.md#techniques-direction) has the rules for techniques. These are the prototype's cards, all **[Example]**s:
+Everyone starts with the same 11 cards, and keeps them for the whole run. They're all **[Example]**s:
 
-| Gear | Guardian's card | Guardian's techniques | Warlock's card | Warlock's techniques |
-|---|---|---|---|---|
-| **Sword** | Guarded slash (cost 2, 4 damage, 3 block) | Riposte, Judgement, Hold the line | Drain (cost 3, 8 damage, heal 3) | Blood price, Wither, Siphon |
-| **Hammer** | Braced blow (cost 3, 6 damage, 4 block) | Quake, Sunder, Counterweight | Soul crush (cost 3, 7 damage, heal 3) | Grave blow, Blood smash, Marrow |
-| **Shield** | Cover (cost 1, 4 block) | Wall, Shove, Rally | Bone ward (cost 2, 6 block, heal 2) | Pact, Life tap, Dark shell |
-| **Torch** | Beacon (cost 2, 3 damage, 4 block) | Ward light, Dazzle, Purge | Hellfire (cost 1 and 1 health, 5 damage, burning) | Immolate, Soul fire, Ember drain |
+| Card | Cost | What it does |
+|---|---|---|
+| 3 Punch | 2 | 6 damage |
+| Roundhouse | 4 | 7 damage, sweeps |
+| Headbutt | 1 | 3 damage, 3 block, and [delays](#clocks) |
+| Lunge | 2 | 5 damage, ignores enemies in the way |
+| Feint | 1 | [Delays](#clocks) |
+| 2 Brace | 1 | 4 block |
+| Guard | 2 | 7 block |
+| Hunker | 3 | 11 block |
 
-- **Offers come after every second fight you win,** and last until your next one.
-- **Some cards cost health,** once, even if they happen twice. You can't play one with your last health.
+### Remembering
 
-### Gear
+[Talents](talents.md) explains why, and [lists what's in each tree](talents.md#the-first-two-trees-example). This is what the prototype decides. The numbers are all **[Example]**s:
 
-Pick one weapon and one offhand. Everyone wears the same armour and charm. Your class card takes the place of one Slash, Smash, Block, or Jab.
+- **A talent costs 3 memories.** You start with 3, which is enough for your first.
+- **Every round you finish brings back 1,** whatever you did in it.
+- **Beating a monster might bring back more.** There's a 20% chance of 1 for each of its levels, and another for each card merged into it. So letting them grow, or merging them, makes it more likely.
+- **Opening another tree takes a keepsake,** and no memories.
+- **You might find a keepsake** at the end of a round (10%), or by praying (40%, 50%, or 60%, by the card's level). Praying is the only event so far. You stop finding them once you have enough to open every tree.
+- **You can spend both whenever you aren't in a fight.** You can look through both trees at any time.
+- **A talent's cards are added to your deck.** Nothing is taken out, so each one makes your deck bigger.
+- **After the first step, every Shaman talent but Chain brings another Totem or Lightning.** Otherwise, you could take one that does nothing for the cards you chose before it.
 
-| Gear | Cards |
+**What the Brawler's talents do**
+
+| Talent | Exactly |
 |---|---|
-| **Rusty sword** | 2 Slash (cost 2, 6 damage), Cleave (cost 4, 7 damage, sweeps), Fumble |
-| **Hammer** | 2 Smash (cost 4, 11 damage, loud), Crush (cost 3, 7 damage), Barge (cost 2, 4 damage and push) |
-| **Shield** | 2 Block (cost 2, 7 block), Bash (cost 1, 3 damage, 3 block, and [delays](#clocks)) |
-| **Torch** | 2 Jab (cost 1, 4 damage), Sweep (cost 3, 3 damage, sweeps, burning, loud) |
-| **Leather armour** | 2 Brace (cost 1, 4 block), Hunker (cost 3, 11 block) |
-| **Duellist's ring** | Feint (cost 1, [delays](#clocks)), Lunge (cost 2, 5 damage, ignores enemies in the way) |
+| **Heavy hands** | 2 Haymaker (cost 4, 13 damage, loud), Hammer fist (cost 3, 7 damage, and off balance) |
+| **Flurry** | 2 One (cost 1, 4 damage), 2 One-two (cost 1, 3 damage, and draw a card), and [a chain](#chains) |
+| **Grappler** | 2 Throw (cost 2, 4 damage and push), Shove (cost 2, 3 damage, push, and 3 block), Haul (cost 1, 2 damage and drag, ignores enemies in the way) |
+| **Worked up** | Attacks do 1 more damage for every 2 full pips, counted before paying for the card |
+| **Second wind** | Breaking an attack lowers your exertion by 4 |
+| **Patience** | Each of your own cards you leave unplayed makes your next attack do 2 more damage. It adds up until you attack |
+| **Bad habits** | You can play cards such as Strain and Daze as attacks, for 1 exertion and 7 damage. They go to your discard pile, so they stay in your deck |
+| **All in** | When you overexert on an attack, the second time happens to everyone in the line |
+| **Pain is fuel** | Whenever a hit hurts you, lower your exertion by 2 |
+| **Tireless** | The turn after you overexert is a normal one. You still get the Strain |
+| **Avalanche** | Each attack costs 1 less for every one you've already played this turn |
+| **Titan** | Whoever you attack is pushed back, and everyone behind them takes 5 damage |
+
+**What the Shaman's talents do**
+
+| Talent | Exactly |
+|---|---|
+| **Lightning** | 3 Lightning (cost 2): 10 damage to a rank next turn |
+| **Totem** | 2 Totem (cost 2): stands in an empty rank, and does 3 damage a turn to the ranks either side |
+| **Rain** | 2 Rain (cost 1): heal 3, and drench everyone for 2 turns. They can't burn, and take 2 more from each hit |
+| **Chain** | Half of what you do to one enemy reaches the ones beside them |
+| **Shifting ground** | Use your quick action to move anything you've put in the line |
+| **Gathering storm** | Each strike that lands makes later ones in that fight do 3 more damage |
+| **Rooted** | A Totem that's still standing when you win takes the next empty place in the row. Monsters beside it start the fight taking 2 more from each hit |
+| **Grounded** | Enemies can't step into a rank where you've put something. You can still throw them there |
+| **Eye of the storm** | Take in a Lightning yourself instead of calling it down. It costs nothing, and lowers your exertion by up to 5 |
+| **Endless storm** | Anything still in the line when you win is there when the next fight starts, except traps from the ground |
+| **Circle** | When one thing you've put in the line acts, the others act too, even a Lightning that isn't due yet |
+| **Thunderhead** | Lightning lands straight away |
+
+### Chains
+
+[Chains](combat.md#chains-direction) explains why. There's one so far:
+
+| Chain | Play these in order | You earn |
+|---|---|---|
+| **Flurry** | One, One-two | One-two-three (free, 8 damage, ignores enemies in the way) |
+
+- **Only your turn ending or clearing a Fumble breaks it.** You can play anything else in between, and use your belt and ability.
+- **Finishing it starts it again,** so a second One and One-two earn you a second One-two-three.
+- **What you earn is an attack like any other,** so whatever helps your attacks helps it. It's never in your deck.
+- **It's gone when your turn ends, or if you clear a Fumble.** It doesn't count as a card of yours that you left unplayed, and you can't discard it to clear anything.
+- **Overexerting ends your turn,** so finishing a chain that way earns you nothing.
+
+**Clearing a Fumble** takes one attack from your hand, of your choice, and no exertion. If you've [turned it into an attack](#remembering) with Bad habits and throw it at someone instead, that doesn't break your chain.
+
+### Cards you put in the line
+
+[Where enemies stand](combat.md#fighting-in-a-line-direction) matters more once you can put things there yourself. There are three kinds:
+
+| | Where it can go | What it does |
+|---|---|---|
+| **A trap,** from [the ground](#cards-from-the-ground) | An empty rank | Waits for someone you move there |
+| **A strike,** such as Lightning | Any rank | Lands as your next turn starts, on whoever's there by then. If nobody is, it's wasted |
+| **Something that stands,** such as a Totem | An empty rank | Acts as each of your turns starts, on the ranks either side |
+
+- **Only one trap or standing thing fits in a rank.** Strikes don't take up room.
+- **An enemy who ends up where a Totem stands knocks it down,** whether they walked there or you threw them.
+- **None of these count as your attacks,** because it isn't you doing the hitting. So nothing that helps your attacks helps them. They're still hits, so they can [break](#clocks) what an enemy is doing, and being off balance or drenched makes them hurt more.
+- **They're gone when the fight ends,** unless a talent says otherwise. The cards are back in your deck.
 
 ### Items
 
@@ -213,14 +284,9 @@ These are all tools in the row that also work in a fight. They're all **[Example
 | Scroll of Fireball | Monsters start immolated | 5 damage, sweeps, and immolates everyone it hits: 2 damage a turn for 3 turns, and each screams for 1 threat |
 | Flash Powder | Monsters start blinded | Blinds one enemy, so its [clock](#clocks) stops for a turn |
 | Bomb | Skip an obstacle | 9 damage, sweeps |
-| Oil | You hit harder in that fight | Apply to your weapon: its attacks do 2 more damage |
+| Oil | You hit harder in that fight | Your attacks do 2 more damage for the rest of the fight |
 | Throwing Knife | Monsters start bleeding | 6 damage to any enemy, ignoring anyone in the way |
-
-**Only in treasure:**
-
-| Item | On a card in the row | From your belt, in a fight |
-|---|---|---|
-| Bandage | Heal 6 | Apply to your shield or armour: each of its block cards also heals 1 |
+| Bandage | Heal 6 | Heal 2 a turn, for 5 turns |
 | Waterskin | Clears a Strain | Lower your exertion by 4 |
 | Flask of water | Skip a fire, or monsters start soaked | Soaks an enemy |
 | Fused bomb | Monsters start with a lit fuse | Goes off after 2 turns |
@@ -273,7 +339,9 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and
 | Treasure beside Rats | They're Greedy, and hit harder |
 | A Rope, or a Holy Symbol | The monsters it's on lose their first turn, or take more damage |
 | A Fine Sword | You hit harder for that fight |
+| A Totem you [left standing](#remembering) | Monsters beside it are Watched, and take more from each hit |
 | An uncovered Loose Floor | You start Off balance |
+| Monsters on [a trap, or a shrine](#traps-and-boons) | You get its cards in your deck for that fight |
 | Creeping Rust | You're Hexed until you rest |
 | Deeper levels, and high threat | Everyone hits harder |
 | Sacrifices, and Keeper's Collars | The Keeper hits harder, or takes more damage |
@@ -284,6 +352,57 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and
 - **Treasure gives you gold, and items.** The items go into your hand at the end of the round, after the threat for what you're holding is counted. Gold does nothing yet.
 - **What you'd meet is always shown before you walk.** It can't say what a fight will cost you, because that's up to you.
 - **The Keeper is a card in a last row.** You can put tools on him, and cards around him.
+
+### Drawing your hand
+
+**The deck only has things that take up a place in the row.** You never draw a tool, because [items are found, not drawn](dungeon.md#items-are-found-not-drawn-direction).
+
+- **You draw until you're holding five cards that aren't tools,** but never past seven cards in all. So the more tools you hold, the less you're dealt.
+- **You can hold four tools in your hand,** as well as the ones on your belt. So there's always room for at least three other cards.
+- **You leave behind any tools you have no room for.** You're told how many before you walk, so you can use some first, or put them on your belt. You can't take an offered tool if you're full, either.
+- **You start with the tools on your belt,** and find the rest in treasure. Each is picked at random from the dungeon's list.
+- **You also pack a few cards that take up a place,** such as a Camping Kit. They're spread evenly over the levels.
+- **If the deck runs out, the dungeon shuffles in its own cards again.** You don't get any of yours back.
+
+### Traps and boons
+
+These follow [Fighting on a trap](dungeon.md#fighting-on-a-trap-direction) and [Building on a boon](dungeon.md#building-on-a-boon-direction). **[Example]** The three numbers are for each level of the dungeon.
+
+| In the background | If you leave it empty | If you fight there | With treasure there |
+|---|---|---|---|
+| Spike Trap | Lose 3, 5, or 7 health | 2 Spikes and a Spike Pit | Nothing |
+| Loose Floor | You start your next fight this round off balance | 2 Loose Boards and a Trapdoor | Nothing |
+| Tripwire | 4, 6, or 8 threat | 2 Trip Lines and a Snare | Nothing |
+| Shrine | Heal 6, 9, or 12 | 2 Blessings | Nothing |
+| Hidden Alcove | 15, 25, or 40 gold | The gold is added to what they leave behind | The treasure is worth that much more |
+
+- **Anything else you put there covers it,** and nothing happens.
+- **If monsters who fight together cover several, you get the cards from all of them.**
+- **The alcove's gold is part of the treasure.** A Treasure Map doubles it, and fire halves it.
+- **You see all of this before you walk,** in the place itself and in what's ahead.
+
+### Cards from the ground
+
+They're only in your deck for that fight, and each one works once. They aren't your own cards, so holding one doesn't give you any breath back, and nothing that helps your attacks helps them. **[Example]**
+
+| Card | Cost | If you're still holding it when your turn ends |
+|---|---|---|
+| Spike | 1 | You take 4 damage |
+| Loose Board | 1 | You're off balance |
+| Trip Line | 1 | 3 threat |
+
+**Playing one of these only gets rid of it.** Block doesn't help if it catches you, and it can kill you. That happens before the enemies act, and ending your turn by overexerting counts too. You can't discard one to clear a red card, or because your hand is too full.
+
+| Card | Cost | On an enemy | Set in the line |
+|---|---|---|---|
+| Spike Pit | 1 | 4 damage | 12 damage |
+| Trapdoor | 1 | Off balance | 4 damage, and tangled |
+| Snare | 1 | [Delays](#clocks) them | 6 damage, and off balance |
+| Blessing | 0 | It isn't aimed. Heal 4, and draw a card | |
+
+- **You can set one [in the line](#cards-you-put-in-the-line).** Enemies in the way make it cost more, as usual.
+- **It goes off when you push or drag someone there,** including anyone who gets swapped into that rank. Then it's gone.
+- **Enemies who walk there by themselves don't set it off.** They can see it.
 
 ### The map
 
@@ -303,7 +422,6 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and
 
 - **Rows have 1 fixed card on level 1, and 2 on level 2.** On the last two of your four paths, there's one more.
 - **Each rest clears one Strain and adds 3 threat.** You can eat one thing as you rest, for [Well Rested](#well-rested) cards. Camps are the only place to stop and rest, so you can't do it between levels.
-- **If the deck runs out, the dungeon shuffles in its own cards again.** You don't get any of yours back.
 
 ## The page
 
@@ -312,13 +430,15 @@ A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text
 - **The map comes first.** Click a stop to set off for it, or press its number. Every path has a dash for each round, and the ones you can take are gold. While you're on the way, the top of the page counts down the rounds, and `M` shows the map again.
 - **You plan the row with cards.** Drag them into place, or click one and then a place. `Enter` sets off, and then you can't change it.
 - **Then you watch yourself walk it.** Your cards become a corridor of rooms, seen from the side. You go from room to room without pressing anything, and see what each one does to you.
-- **You only stop when something needs you:** a fight, a card to choose, or a technique to learn. `Enter` hurries you along. Any other key stops you, and so does choosing something from your belt.
+- **You only stop when something needs you:** a fight, a card to choose, or something you could remember after a win. `Enter` hurries you along. Any other key stops you, and so does choosing something from your belt.
 - **Fights are seen from the side too,** with you on the left. The two ranks that can hit you are tinted red. The corridor stays along the top, so you can see what's left.
 - **In a fight,** click a card and then an enemy, or use the number keys, arrows, and Enter. Your belt is in a strip above your hand, on `Z` to `B`. Choosing a card shows what it would really do to each enemy.
+- **When your hand is too full,** click the cards to discard, or use their numbers, then press `Enter`.
 - **Each enemy has a square for every turn left** on something slow, and the damage that would break it. The row of numbers over your head is the total coming on each of the next four turns. Your block is already off this turn's number, which turns blue. How much you have is beside your health bar. Choosing a card also shows if it would break something.
 - **The faded part of your health bar is what you'd lose if you ended your turn now.** A skull over your head means it would kill you. Both change as you play cards. [Forecasts](auras.md#forecasts) explains what's counted.
 - **Press `?`** for all the keys.
-- **`T` shows the techniques you're offered,** and what each could replace.
+- **`T` shows both trees,** what each talent does, and what you could take now. The button at the top says how many memories you have, and any keepsakes.
+- **Anything you put in the line is drawn in its rank.** A strike is only a name with a `↯`, because it hasn't landed yet. With Shifting ground, there's a button for each thing you could move.
 - **`View deck`, or `D`,** shows every card in your deck and what put it there, at any time. It never shows the order. During a fight it includes anything the fight added, such as a Daze, and marks what you've cleared.
 - **The page is only sent what you know,** so it can't give away what's in the deck, or in the treasure.
 - **Every run is recorded** in the same format as the headless runner. `New run` offers the same one again.
@@ -347,11 +467,13 @@ Test the rules that are easy to get subtly wrong. Don't test every card. Write t
 3. Did you use your belt in fights, or save it for the row? Did you ever regret which one you spent it on?
 4. Did you use your quick action most turns? Which use won most often?
 5. Did you refill your belt with what you found, or stack it on cards straight away?
-6. Did oil or a bandage change how you played the rest of a fight?
+6. Did each talent change how you played, or only make you stronger?
 7. Could you tell which turn was going to hurt? What did you do with the quiet ones?
 8. Did you block, break, delay, and outrun attacks, or did one always win? Did you ever regret a delay?
-9. Did Marta and Pip feel different with the same gear? Did you ever learn something because it fit your deck, and not because it was strong?
+9. Did the Brawler and the Shaman feel like different games? Did you ever open the other tree, and was it better than going further in your own?
 10. Did the Keeper scare you, or did he only end the run?
+11. How far into a run did your build start to work? Did you ever save up your memories? Did you find a keepsake in time for it to matter?
+12. Did your bare hands' cards get in the way later on? Would you have thrown some out?
 
 [First prototype](prototype.md#what-to-look-for) has more questions, about the row and how it joins to fights.
 

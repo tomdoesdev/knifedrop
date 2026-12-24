@@ -1,4 +1,0 @@
-{"note":"And in a warlock's hands, it's a Drain."}
-{"run":{"seed":1,"adventurer":"pip","health":30,"gear":[{"id":"rusty_sword"}],"delve":{"id":"crown","row":["ogre"]}}}
-{"walk":true,"expect":{"hand":["slash","drain","cleave","fumble"],"draw":[]}}
-{"play":"drain","expect":{"run":{"health":33}}}

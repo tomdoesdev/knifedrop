@@ -8,7 +8,7 @@ import (
 )
 
 // saveVersion goes up whenever an old save would be read wrongly.
-const saveVersion = 4
+const saveVersion = 6
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
@@ -27,16 +27,14 @@ type Save struct {
 	Fighting bool   `json:"fighting"` // you'd started the next one
 	You      Person `json:"you"`
 
-	Won   int      `json:"won,omitempty"` // how many fights
-	Offer []CardID `json:"offer,omitempty"`
-	Delve *Delve   `json:"delve"`
+	Delve *Delve `json:"delve"`
 }
 
 // snapshot is the run between fights. It shares nothing with the real one.
 func (r *Run) snapshot() *Save {
 	return &Save{
 		Version: saveVersion, Content: ContentVersion, Seed: r.seed, Fight: r.Number, You: *r.Person.clone(),
-		Won: r.won, Offer: slices.Clone(r.Offer), Delve: r.Delve.clone(),
+		Delve: r.Delve.clone(),
 	}
 }
 
@@ -65,7 +63,7 @@ func (s Save) Continue() (*Run, []Event, error) {
 	you := s.You.clone()
 	r := &Run{
 		Person: you, Number: s.Fight, Outcome: Ongoing, Fight: noFight(you), Delve: s.Delve.clone(),
-		seed: s.Seed, won: s.Won, Offer: slices.Clone(s.Offer),
+		seed: s.Seed,
 	}
 	if s.Fighting {
 		r.meet(r.Delve.clashAt(r.Delve.At))
@@ -91,14 +89,11 @@ func (s Save) checkYou() error {
 	if you.Adventurer != "" && !you.Adventurer.Known() {
 		return fmt.Errorf("this save needs an adventurer called %q", you.Adventurer)
 	}
-	if err := checkWorn(you.Worn); err != nil {
-		return err
+	cards := idsOf(slices.Concat(you.Cards, you.Added, you.Baggage))
+	for _, p := range you.Carried {
+		cards = append(cards, p.Card)
 	}
-	cards := slices.Concat(you.Added, you.Baggage)
-	for _, g := range you.Worn {
-		cards = append(cards, g.Cards...)
-	}
-	if err := needs("a card", append(idsOf(cards), s.Offer...)); err != nil {
+	if err := cmp.Or(needs("a tree", you.Trees), needs("a talent", you.Talents), needs("a card", cards)); err != nil {
 		return err
 	}
 	var auras []AuraID
@@ -106,15 +101,6 @@ func (s Save) checkYou() error {
 		auras = append(auras, l.Aura)
 	}
 	return needs("an aura", auras)
-}
-
-func checkWorn(gear []Gear) error {
-	for _, g := range gear {
-		if _, ok := FindGear(g.ID); !ok && g.ID != "" { // a deck that isn't on any gear has no name
-			return fmt.Errorf("this save needs gear called %q", g.ID)
-		}
-	}
-	return nil
 }
 
 // needs says which of these this version of the game doesn't have, if any.

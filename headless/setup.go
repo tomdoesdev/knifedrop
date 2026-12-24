@@ -32,7 +32,6 @@ type RunSetup struct {
 	Bringing
 	Added []sim.CardID       `json:"added,omitempty"` // cards that are still in your deck from before, such as Strain
 	Auras map[sim.AuraID]int `json:"auras,omitempty"` // ones that outlast a fight, with their stacks
-	Gear  []GearSetup        `json:"gear,omitempty"`
 	Delve DelveSetup         `json:"delve"`
 
 	Content string `json:"content,omitempty"` // the sim.ContentVersion it was recorded with
@@ -43,7 +42,11 @@ type Bringing struct {
 	Adventurer sim.AdventurerID `json:"adventurer,omitempty"`
 	Health     int              `json:"health,omitempty"`
 	Threat     int              `json:"threat,omitempty"`
-	Deck       []sim.CardID     `json:"deck,omitempty"`    // cards that aren't on any gear, shuffled using the seed
+	Trees      []sim.TreeID     `json:"trees,omitempty"`   // the ones you've opened, apart from those your talents are from
+	Talents    []sim.TalentID   `json:"talents,omitempty"` // with their cards. Leave out "bare_hands" if you want only what's in "deck"
+	Memories   int              `json:"memories,omitempty"`
+	Keepsakes  int              `json:"keepsakes,omitempty"`
+	Deck       []sim.CardID     `json:"deck,omitempty"`    // any other cards, shuffled using the seed
 	Baggage    []sim.CardID     `json:"baggage,omitempty"` // rations
 }
 
@@ -54,8 +57,30 @@ func (b Bringing) setup() (sim.Setup, error) {
 	}
 	return sim.Setup{
 		Adventurer: b.Adventurer, Health: b.Health, Threat: b.Threat,
+		Trees: b.Trees, Talents: b.talents(), Memories: b.Memories, Keepsakes: b.Keepsakes,
 		Deck: b.Deck, Baggage: b.Baggage,
-	}, cmp.Or(known(b.Baggage), noItems(b.Deck))
+	}, cmp.Or(real("tree", b.Trees), real("talent", b.Talents), known(b.Baggage), noItems(b.Deck))
+}
+
+// talents adds what everyone starts with, unless you've chosen your own deck.
+func (b Bringing) talents() []sim.TalentID {
+	if b.Deck != nil || slices.Contains(b.Talents, sim.BareHands) {
+		return b.Talents
+	}
+	return append([]sim.TalentID{sim.BareHands}, b.Talents...)
+}
+
+// real checks that content has all of these.
+func real[ID interface {
+	~string
+	Known() bool
+}](what string, ids []ID) error {
+	for _, id := range ids {
+		if !id.Known() {
+			return fmt.Errorf("there's no %s called %q", what, id)
+		}
+	}
+	return nil
 }
 
 // setHealth starts you at full health, unless you asked for less.
@@ -65,12 +90,6 @@ func setHealth(s *sim.Setup, most int) error {
 		return fmt.Errorf("health has to be from 1 to %d, not %d", most, s.Health)
 	}
 	return nil
-}
-
-// GearSetup is something you're wearing.
-type GearSetup struct {
-	ID    string       `json:"id"`
-	Cards []sim.CardID `json:"cards,omitempty"` // the usual ones for your class, if left out
 }
 
 type EnemySetup struct {
@@ -118,10 +137,7 @@ func (s Setup) you() (sim.Setup, error) {
 		return you, err
 	}
 	if s.Hand != nil {
-		you.Deck = slices.Concat(s.Hand, s.Draw)
-	}
-	if you.Deck == nil {
-		you.Deck = sim.StartingDeck()
+		you.Deck, you.Talents = slices.Concat(s.Hand, s.Draw), s.Talents
 	}
 	return you, nil
 }
@@ -182,12 +198,6 @@ func (s RunSetup) you() (sim.Setup, error) {
 	if err != nil {
 		return you, err
 	}
-	if you.Gear, err = wear(s.Gear, s.Adventurer.Kind().Class); err != nil {
-		return you, err
-	}
-	if you.Gear == nil && you.Deck == nil {
-		you.Deck = sim.StartingDeck()
-	}
 	if err := checkAdded(s.Added); err != nil {
 		return you, err
 	}
@@ -225,12 +235,7 @@ func lasting(auras map[sim.AuraID]int) ([]sim.Lasting, error) {
 }
 
 func known(piles ...[]sim.CardID) error {
-	for _, id := range slices.Concat(piles...) {
-		if !id.Known() {
-			return fmt.Errorf("there's no card called %q", id)
-		}
-	}
-	return nil
+	return real("card", slices.Concat(piles...))
 }
 
 // noItems checks that there are only cards, because items only work from your belt.
@@ -244,30 +249,6 @@ func noItems(piles ...[]sim.CardID) error {
 		}
 	}
 	return nil
-}
-
-func wear(gear []GearSetup, class sim.ClassID) ([]sim.GearKind, error) {
-	var worn []sim.GearKind
-	for _, g := range gear {
-		kind, err := g.kind(class)
-		if err != nil {
-			return nil, err
-		}
-		worn = append(worn, kind)
-	}
-	return worn, nil
-}
-
-func (g GearSetup) kind(class sim.ClassID) (sim.GearKind, error) {
-	kind, ok := sim.FindGear(g.ID)
-	if !ok {
-		return kind, fmt.Errorf("there's no gear called %q", g.ID)
-	}
-	kind.Cards = kind.CardsFor(class)
-	if g.Cards != nil {
-		kind.Cards = g.Cards
-	}
-	return kind, known(g.Cards)
 }
 
 func place(setup []EnemySetup) ([]sim.Enemy, error) {

@@ -1,0 +1,5 @@
+{"note": "Without an attack to discard, you're stuck with a Fumble."}
+{"setup": {"seed": 1, "hand": ["fumble", "brace", "hunker"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
+{"clear": "fumble", "fails": "discarding an attack"}
+{"clear": "fumble", "discard": ["brace"], "fails": "discarding an attack"}
+{"end": true, "expect": {"hand": ["fumble", "brace", "hunker", "brace", "brace"]}}

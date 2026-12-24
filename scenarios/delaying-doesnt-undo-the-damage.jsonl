@@ -1,8 +1,8 @@
 {"note":"What you've already done towards breaking an attack still counts after you delay it, so a delay buys you time to finish the job."}
-{"setup":{"seed":1,"hand":["smash","slash","feint","brace","brace","brace"],"draw":["smash","jab","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":1}]}}
-{"play":"smash"}
-{"play":"slash"}
-{"play":"feint","expect":{"enemies":[{"at":"r1","breaks":13,"in":2}]}}
+{"setup":{"seed":1,"hand":["haymaker","punch","feint","brace","brace","brace"],"draw":["hammer_fist","one","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":1}]}}
+{"play":"haymaker"}
+{"play":"punch"}
+{"play":"feint","expect":{"enemies":[{"at":"r1","breaks":11,"in":2}]}}
 {"end":true}
-{"play":"smash"}
-{"play":"jab","expect":{"enemies":[{"at":"r1","plan":"reeling"}]}}
+{"play":"hammer_fist"}
+{"play":"one","expect":{"enemies":[{"at":"r1","plan":"reeling"}]}}

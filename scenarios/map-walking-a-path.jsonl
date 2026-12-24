@@ -1,5 +1,5 @@
 {"note":"A path is as long as the rows you walk. You arrive once you've walked them all."}
-{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","path":["camp:2"],"deck":["map","map","map","map","map","map","map"]}}}
+{"run":{"seed":14,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","path":["camp:2"],"deck":["map","map","map","map","map","map","map"]}}}
 {"expect":{"run":{"delve":{"to":"camp","left":2,"phase":"place"}}}}
 {"walk":true,"expect":{"run":{"delve":{"to":"camp","left":1,"round":2}}}}
 {"walk":true}

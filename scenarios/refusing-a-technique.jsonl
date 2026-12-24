@@ -1,8 +1,0 @@
-{"note":"Refusing changes nothing, and there's nothing left to choose from."}
-{"run":{"seed":1,"adventurer":"marta","gear":[{"id":"rusty_sword"}],"delve":{"id":"crown","row":["rats","","rats"],"belt":["bomb","bomb"]}}}
-{"walk":true}
-{"belt":"bomb","at":"r1"}
-{"walk":true}
-{"belt":"bomb","at":"r1"}
-{"refuse":true,"expect":{"run":{"offer":[],"gear":[{"id":"rusty_sword","cards":["slash","guarded_slash","cleave","fumble"]}]}}}
-{"refuse":true,"fails":"nothing to learn"}

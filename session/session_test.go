@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -22,7 +23,7 @@ func TestMain(m *testing.M) {
 	m.Run()
 }
 
-var hammer = headless.Choice{Delve: "forge", Adventurer: "marta", Weapon: "hammer", Offhand: "shield"}
+var marta = headless.Choice{Delve: "forge", Adventurer: "marta"}
 
 func TestRecordingsAreNeverOverwritten(t *testing.T) {
 	dir := t.TempDir()
@@ -110,7 +111,7 @@ func TestCarryingOn(t *testing.T) {
 	if CanContinue(dir) {
 		t.Fatal("there's nothing to carry on with yet")
 	}
-	s := start(t, dir, 7, hammer)
+	s := start(t, dir, 7, marta)
 	fight(t, s)
 	before := s.Run.Health
 	do(t, s, sim.Command{Kind: sim.EndTurn})
@@ -119,7 +120,7 @@ func TestCarryingOn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Run.Number != 1 || s.Run.Fight.Round != 1 || s.Run.Health != before || s.Seed != 7 || s.Choice != hammer || len(s.Opening) == 0 {
+	if s.Run.Number != 1 || s.Run.Fight.Round != 1 || s.Run.Health != before || s.Seed != 7 || s.Choice != marta || len(s.Opening) == 0 {
 		t.Errorf("want the first fight from its start, got fight %d, round %d, %d health, %+v", s.Run.Number, s.Run.Fight.Round, s.Run.Health, s.Choice)
 	}
 	win(t, s)
@@ -139,7 +140,7 @@ func TestCarryingOn(t *testing.T) {
 func die(t *testing.T, s *Session) {
 	t.Helper()
 	for s.Run.Outcome == sim.Ongoing {
-		do(t, s, sim.Command{Kind: sim.EndTurn})
+		do(t, s, s.Run.Legal()[0]) // which is ending your turn, unless you have to discard first
 	}
 }
 
@@ -185,12 +186,12 @@ func TestCarryingOnInTheRow(t *testing.T) {
 
 func TestSavesThatCannotBeRead(t *testing.T) {
 	dir := t.TempDir()
-	mustClose(t, start(t, dir, 7, hammer))
+	mustClose(t, start(t, dir, 7, marta))
 	path := filepath.Join(dir, saveFile)
 	b, _ := os.ReadFile(path)
 	for text, want := range map[string]string{
 		"{": "save.json: unexpected end",
-		strings.Replace(string(b), `"version":4`, `"version":1`, 1): "save.json: this save is version 1",
+		regexp.MustCompile(`"version":\d+`).ReplaceAllString(string(b), `"version":1`): "save.json: this save is version 1",
 	} {
 		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 			t.Fatal(err)
@@ -217,7 +218,7 @@ func checkUnreadable(t *testing.T, dir, text, want string) {
 // If the rules break, the turn is half finished, so nothing after it counts.
 func TestACrashStopsTheSession(t *testing.T) {
 	dir := t.TempDir()
-	s := start(t, dir, 7, hammer)
+	s := start(t, dir, 7, marta)
 	fight(t, s)
 	save, _ := os.ReadFile(filepath.Join(dir, saveFile))
 	s.Run.Fight.Enemies[0].ID = "nonsense" // looking this up panics, once it's their turn

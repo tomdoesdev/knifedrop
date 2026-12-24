@@ -7,9 +7,9 @@ import (
 	"strings"
 )
 
-// readCard reads a card that comes from gear, or a negative one.
+// readCard reads a card of yours, one from the ground, or a negative one.
 func (in *interpreter) readCard(d *definition) CardKind {
-	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Reach: d.flag("long_reach"), Pay: d.number("pay", 1), Loud: d.flag("loud"), Lasts: d.flag("lasts")}
+	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Reach: d.flag("long_reach"), Loud: d.flag("loud"), Lasts: d.flag("lasts")}
 	if d.has("clear") {
 		readNegative(d, &c)
 		return c
@@ -17,6 +17,14 @@ func (in *interpreter) readCard(d *definition) CardKind {
 	d.need("cost")
 	if d.has("choose") {
 		readChoices(d, &c)
+		return c
+	}
+	if d.flag("ground") {
+		in.readGroundCard(d, &c)
+		return c
+	}
+	if d.has("strikes") || d.has("stands") {
+		in.readPlaced(d, &c)
 		return c
 	}
 	in.readUse(d, &c)
@@ -29,7 +37,7 @@ func (in *interpreter) readCard(d *definition) CardKind {
 // readNegative reads how a card gets in your way, and what clears it.
 func readNegative(d *definition, c *CardKind) {
 	d.need("text")
-	c.Text, c.Stuck, c.NoBreath = d.text("text"), d.flag("stuck"), d.flag("no_breath")
+	c.Text, c.NoBreath, c.breaksChains = d.text("text"), d.flag("no_breath"), d.flag("breaks_chains")
 	for _, clear := range d.tables("clear", "clear") {
 		c.clearCards, c.clearAttacks, c.clearHeld = clear.number("cards", 1), clear.number("attacks", 1), clear.number("unplayed", 1)
 		ways := min(c.clearCards, 1) + min(c.clearAttacks, 1) + min(c.clearHeld, 1)
@@ -61,12 +69,9 @@ func (in *interpreter) readItem(d *definition) CardKind {
 	if c.Charges > 0 && d.flag("baggage") {
 		d.fail("charges are for items you use up in a fight")
 	}
-	switch {
-	case d.flag("baggage"):
+	if d.flag("baggage") {
 		readBaggage(d, &c)
-	case d.has("applies_to"):
-		in.readApplied(d, &c)
-	default:
+	} else {
 		in.readUse(d, &c)
 	}
 	return c
@@ -82,185 +87,62 @@ func readBaggage(d *definition, c *CardKind) {
 	d.need("text")
 }
 
-// readApplied reads an item that goes on your gear, such as oil.
-func (in *interpreter) readApplied(d *definition, c *CardKind) {
-	d.need("text")
-	c.Text = d.text("text")
-	for _, s := range d.list("applies_to") {
-		c.AppliesTo = append(c.AppliesTo, d.slot(s))
-	}
-	c.GearBonus = d.number("attack_bonus", 1)
-	if script := in.script(d, "on_block", acts); script != nil {
-		c.onBlock = func(f *Fight) { script(f) }
-	}
-	if c.GearBonus == 0 && c.onBlock == nil {
-		d.fail("needs attack_bonus or on_block, or it does nothing")
-	}
-	c.Play = func(f *Fight, _ Rank) { f.applyToGear() }
-}
-
-func readGear(d *definition) GearKind {
-	g := GearKind{ID: d.id, Name: d.text("name"), Slot: d.slot(d.text("slot"))}
-	d.need("cards")
-	g.Cards = ids[CardID](d.list("cards"))
-	g.Type, g.Signature, g.MakesWay = d.text("type"), CardID(d.text("signature")), CardID(d.text("makes_way"))
-	if g.Type == "" {
-		if g.Signature != "" || g.MakesWay != "" {
-			d.fail("signature and makes_way need a type")
-		}
-		return g
-	}
-	d.need("signature", "makes_way")
-	for _, id := range []CardID{g.Signature, g.MakesWay} {
-		if !slices.Contains(g.Cards, id) {
-			d.fail("%q isn't one of its cards", id)
-		}
-	}
-	return g
-}
-
-func readClass(d *definition) Class {
-	c := Class{ID: ClassID(d.id), Name: d.text("name"), Text: d.text("text")}
-	d.need("text")
-	for _, s := range d.tables("skills", "skill") {
-		s.need("type", "card", "techniques")
-		c.skills = append(c.skills, skill{gear: s.text("type"), card: CardID(s.text("card")), techniques: ids[CardID](s.list("techniques"))})
-		s.finish()
-	}
-	return c
-}
-
-// checkGear makes sure every class knows what to do with all the gear, and gives
-// each card the slot it's for.
-func (in *interpreter) checkGear() error {
-	slots := map[string]Slot{} // that each type of gear goes in
-	for _, g := range in.gear {
-		if err := in.checkPiece(g, slots); err != nil {
-			return in.wrong("gear", g.ID, ": %v", err)
-		}
-	}
-	for _, c := range in.classes {
-		if err := in.checkClass(c, slots); err != nil {
-			return in.wrong("class", string(c.ID), ": %v", err)
-		}
-	}
-	return nil
-}
-
-// checkPiece looks at one piece of gear, and notes which slot its type goes in.
-func (in *interpreter) checkPiece(g GearKind, slots map[string]Slot) error {
-	for _, id := range g.Cards {
-		if err := in.fit(id, g.Slot); err != nil {
-			return err
-		}
-	}
-	if g.Type == "" {
-		return nil
-	}
-	if s, met := slots[g.Type]; met && s != g.Slot {
-		return fmt.Errorf("another %s goes in the %s slot", g.Type, s)
-	}
-	slots[g.Type] = g.Slot
-	return nil
-}
-
-// checkClass makes sure a class has one skill for each type of gear.
-func (in *interpreter) checkClass(c Class, slots map[string]Slot) error {
-	for i, s := range c.skills {
-		slot, ok := slots[s.gear]
-		if !ok {
-			return fmt.Errorf("there's no gear of the type %q", s.gear)
-		}
-		if slices.ContainsFunc(c.skills[:i], func(o skill) bool { return o.gear == s.gear }) {
-			return fmt.Errorf("there are two skills for %q", s.gear)
-		}
-		if err := in.claim(s, c.ID, slot); err != nil {
-			return err
-		}
-	}
-	return c.checkCovers(slices.Sorted(maps.Keys(slots)))
-}
-
-// checkCovers makes sure there's a skill for every type of gear.
-func (c Class) checkCovers(types []string) error {
-	for _, kind := range types {
-		if c.with(kind).gear == "" {
-			return fmt.Errorf("needs a skill for %q", kind)
-		}
-	}
-	return nil
-}
-
-// claim makes a skill's cards belong to its class.
-func (in *interpreter) claim(s skill, class ClassID, slot Slot) error {
-	for i, id := range append([]CardID{s.card}, s.techniques...) {
-		if err := in.fit(id, slot); err != nil {
-			return err
-		}
-		card := in.cards[id]
-		if card.Class != "" || slices.ContainsFunc(in.gear, func(g GearKind) bool { return slices.Contains(g.Cards, id) }) {
-			return fmt.Errorf("%q belongs to something else already", id)
-		}
-		card.Class, card.Technique = class, i > 0
-		in.cards[id] = card
-	}
-	return nil
-}
-
-// fit gives a card the slot it's for. It can only have one.
-func (in *interpreter) fit(id CardID, s Slot) error {
-	c, ok := in.cards[id]
-	switch {
-	case !ok:
-		return fmt.Errorf("there's no card called %q", id)
-	case c.Item():
-		return fmt.Errorf("%q is an item, not a card", id)
-	case c.Negative():
-		return nil // these don't belong to a slot
-	case c.Slot != "" && c.Slot != s:
-		return fmt.Errorf("%q is already a card for the %s slot", id, c.Slot)
-	}
-	c.Slot = s
-	in.cards[id] = c
-	return nil
-}
-
 // readUse reads what something does, and writes its text from the same numbers.
 func (in *interpreter) readUse(d *definition, c *CardKind) {
 	u := use{
-		damage: d.number("damage", 1), sweeps: d.flag("sweeps"), push: d.flag("push"), delay: d.flag("delay"),
+		damage: d.number("damage", 1), sweeps: d.flag("sweeps"), all: d.flag("everyone"), push: d.flag("push"), drag: d.flag("drag"), delay: d.flag("delay"),
 		block: d.number("block", 1), heal: d.number("heal", 1), recover: d.number("recover", 1), draw: d.number("draw", 1),
 		script: in.script(d, "play", acts),
 	}
-	u.targeted = d.flag("targeted") || u.damage > 0 || u.push || u.delay
+	u.targeted = d.flag("targeted") || u.damage > 0 || u.push || u.drag || u.delay
+	in.readGiven(d, &u)
+	u.check(d)
+	c.Targeted, c.Play = u.targeted, u.happen
+	c.Text = u.readText(d, *c)
+}
+
+// readGiven reads the aura it gives, if there is one.
+func (in *interpreter) readGiven(d *definition, u *use) {
 	stacks, gives := max(1, d.number("stacks", 1)), false
-	if u.aura, gives = in.auraNamed(d, "aura", !u.targeted); gives {
+	if u.aura, gives = in.auraNamed(d, "aura", !u.targeted && !u.all); gives {
 		u.stacks = stacks
 	} else if d.has("stacks") {
 		d.fail("stacks needs an aura")
 	}
+}
+
+// check looks for things that don't make sense together.
+func (u use) check(d *definition) {
 	if u.sweeps && u.damage == 0 {
 		d.fail("sweeps needs damage")
 	}
+	if u.all && (u.stacks == 0 || u.targeted) {
+		d.fail("everyone is for an aura, on a card you don't aim")
+	}
+}
 
-	c.Blocks, c.Targeted, c.Play = u.block > 0, u.targeted, u.happen
+// readText is the text it came with if it has a script, or one made from the numbers.
+func (u use) readText(d *definition, c CardKind) string {
 	switch {
 	case u.script != nil:
 		d.need("text")
-		c.Text = d.text("text")
-	case u.damage+u.block+u.heal+u.recover+u.draw+u.stacks == 0 && !u.push && !u.delay:
+		return d.text("text")
+	case u.nothing():
 		d.fail("does nothing")
 	case d.text("text") != "":
 		d.fail("doesn't need text, because it's written from the numbers")
-	default:
-		c.Text = u.describe(*c)
 	}
+	return u.describe(c)
+}
+
+func (u use) nothing() bool {
+	return u.damage+u.block+u.heal+u.recover+u.draw+u.stacks == 0 && !u.push && !u.drag && !u.delay
 }
 
 func (in *interpreter) checkCards() error {
 	for _, id := range slices.Sorted(maps.Keys(in.cards)) {
-		if c := in.cards[id]; !c.Item() && !c.Negative() && !c.Lasts && c.Slot == "" {
-			return in.wrong("card", string(id), " isn't on any gear, or for any class")
+		if c := in.cards[id]; c.yours() && !c.taught {
+			return in.wrong("card", string(id), " isn't in anyone's deck, because no talent gives it to you, and no chain earns it")
 		}
 	}
 	return nil

@@ -47,6 +47,19 @@ func someEnemies(n int) []Enemy { return lineUp(lineUps[n%len(lineUps)]) }
 // made is some cards that aren't part of a fight yet.
 func made(ids ...CardID) []Card { return (&Person{Made: 1000}).newCards(ids) }
 
+// someTalents is a different talent at every step of a tree for every number, on top
+// of what everyone starts with.
+func someTalents(n int) []TalentID {
+	all := []TalentID{BareHands}
+	tree := Trees()[n%len(Trees())]
+	n /= len(Trees())
+	for _, choices := range tree.Steps {
+		all = append(all, choices[n%len(choices)])
+		n /= len(choices)
+	}
+	return all
+}
+
 func mustApply(t *testing.T, f *Fight, c Command) []Event {
 	t.Helper()
 	events, err := f.Apply(c)
@@ -54,6 +67,15 @@ func mustApply(t *testing.T, f *Fight, c Command) []Event {
 		t.Fatalf("%+v: %v", c, err)
 	}
 	return events
+}
+
+// pass ends your turn, once you've discarded whatever you have to.
+func (f *Fight) pass(t *testing.T) []Event {
+	t.Helper()
+	if f.Drop > 0 {
+		mustApply(t, f, f.waysToDrop()[0])
+	}
+	return mustApply(t, f, Command{Kind: EndTurn})
 }
 
 // mustDo is mustApply for a whole run.
@@ -64,16 +86,6 @@ func mustDo(t *testing.T, r *Run, c Command) []Event {
 		t.Fatalf("%+v: %v", c, err)
 	}
 	return events
-}
-
-func countWhere[T any](all []T, is func(T) bool) int {
-	n := 0
-	for _, each := range all {
-		if is(each) {
-			n++
-		}
-	}
-	return n
 }
 
 // says is whether something went wrong in the way you wanted. Wanting nothing
@@ -92,7 +104,7 @@ var everyItem = []CardID{"potion", "oil", "bandage", "waterskin", "knife", "rope
 func anyFight(seed uint64) *Fight {
 	n := int(seed)
 	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth,
-		Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]), Belt: everyItem}, someEnemies(n))
+		Talents: someTalents(n), Belt: everyItem}, someEnemies(n))
 	return f
 }
 
@@ -101,7 +113,7 @@ func anyFight(seed uint64) *Fight {
 func anyRun(n int) RunSetup {
 	who := Adventurers()[n%len(Adventurers())]
 	return RunSetup{
-		Setup: Setup{Adventurer: who.ID, Gear: Outfit(Weapons()[n/2%2], Offhands()[n/4%2]),
+		Setup: Setup{Adventurer: who.ID, Talents: someTalents(n * 7)[:1+n%5], Memories: n % 10, Keepsakes: n % 2,
 			Baggage: slices.Repeat([]CardID{Ration}, 6), Health: StartingHealth, Threat: n % 60, Added: slices.Repeat([]CardID{Strain}, n%ExhaustedAt)},
 		Delve: DelveStart{ID: Delves()[n%len(Delves())].ID},
 	}
@@ -164,11 +176,13 @@ func withContent(t *testing.T, text string) *library {
 	real := loaded
 	t.Cleanup(func() { loaded = real })
 	both := *real
-	both.cards, both.enemies, both.auras = maps.Clone(real.cards), maps.Clone(real.enemies), maps.Clone(real.auras)
+	both.cards, both.enemies, both.auras, both.talents = maps.Clone(real.cards), maps.Clone(real.enemies), maps.Clone(real.auras), maps.Clone(real.talents)
+	both.chains = slices.Concat(real.chains, lib.chains)
 	both.effects, both.adventurers = slices.Concat(real.effects, lib.effects), slices.Concat(real.adventurers, lib.adventurers)
 	maps.Copy(both.cards, lib.cards)
 	maps.Copy(both.enemies, lib.enemies)
 	maps.Copy(both.auras, lib.auras)
+	maps.Copy(both.talents, lib.talents)
 	loaded = &both
 	return lib
 }

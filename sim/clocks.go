@@ -108,6 +108,7 @@ func (f *Fight) strain(e *Enemy, n int) {
 	e.useStep()
 	e.reeling = true
 	f.tell(e.num, Event{Kind: EnemyBroken, Target: e.At})
+	f.breathe(f.strength(You, secondWind))
 }
 
 // delay gives you another turn before a move lands.

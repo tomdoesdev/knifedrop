@@ -1,0 +1,5 @@
+{"note":"Talents from different trees work together, because they only use rules they share. A strike lands on whoever you've thrown there."}
+{"setup":{"seed":1,"hand":["lightning","throw"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"archer","at":"r1","step":1},{"id":"skeleton","at":"r2","step":2}]}}
+{"play":"lightning","at":"r3"}
+{"play":"throw","at":"r1"}
+{"end":true,"expect":{"enemies":[{"at":"r2","id":"skeleton","health":18}]}}

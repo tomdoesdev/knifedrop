@@ -1,8 +1,0 @@
-{"note":"Bash hits first, then delays, so if it breaks the attack there's nothing left to delay."}
-{"setup":{"seed":1,"adventurer":"pip","hand":["bash","slash","blood_price","blood_price","bash"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":2}]}}
-{"play":"bash","expect":{"block":3,"enemies":[{"at":"r1","in":3,"hits":36,"breaks":27}]}}
-{"play":"slash"}
-{"play":"blood_price"}
-{"play":"blood_price"}
-{"play":"bash","expect":{"enemies":[{"at":"r1","plan":"reeling"}]}}
-{"end":true,"expect":{"enemies":[{"at":"r1","in":3,"hits":24}]}}

@@ -1,0 +1,3 @@
+{"note":"Pain is fuel: losing health gives you breath back."}
+{"setup":{"seed":1,"talents":["pain_is_fuel"],"exertion":9,"hand":["punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"archer","at":"r1","step":1}]}}
+{"end":true,"expect":{"health":45,"exertion":5}}

@@ -1,0 +1,3 @@
+{"note":"Titan and Chain both come with a hit, and neither sets off the other."}
+{"setup":{"seed":1,"talents":["chain","titan"],"hand":["punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"},{"id":"ogre","at":"r2"}]}}
+{"play":"punch","at":"r1","expect":{"enemies":[{"at":"r2","health":38},{"at":"r3","health":40}]}}

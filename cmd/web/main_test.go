@@ -54,10 +54,25 @@ func post[Answer any](t *testing.T, s *server, method, path, body string, wantSt
 	return answer
 }
 
+// endTurn does that, or first discards what it has to.
+func endTurn(v view) string {
+	if v.Drop == 0 {
+		return `{"end":true}`
+	}
+	var line headless.Line
+	for _, c := range v.Hand {
+		if c.Spare && len(line.Drop) < v.Drop {
+			line.Drop = append(line.Drop, c.ID)
+		}
+	}
+	b, _ := json.Marshal(line)
+	return string(b)
+}
+
 // plod is the least you can do: end your turn, press Enter, or take the first path.
 func plod(v view) string {
 	if !v.Between {
-		return `{"end":true}`
+		return endTurn(v)
 	}
 	i := slices.IndexFunc(v.Choices, func(c choice) bool { return c.Key == "Enter" || c.Key == "1" })
 	if i < 0 {
@@ -104,7 +119,7 @@ func TestPlayingOverHTTP(t *testing.T) {
 	if !first.Between || first.Row == nil || len(first.Row.Places) != sim.Places || first.Seed != 42 {
 		t.Fatalf("want a row to plan: %+v", first)
 	}
-	send(`{"play":"slash"}`, http.StatusUnprocessableEntity)
+	send(`{"play":"punch"}`, http.StatusUnprocessableEntity)
 	send(`{}`, http.StatusUnprocessableEntity)
 	send(`nonsense`, http.StatusBadRequest)
 
@@ -129,9 +144,9 @@ func TestChoosingARun(t *testing.T) {
 		t.Fatal(err)
 	}
 	post[view](t, s, "POST", "/run", `{"delve":"nowhere"}`, http.StatusUnprocessableEntity)
-	post[view](t, s, "POST", "/run", `{"weapon":"spoon"}`, http.StatusUnprocessableEntity)
-	chosen := post[view](t, s, "POST", "/run", `{"delve":"forge","adventurer":"pip","weapon":"hammer","offhand":"torch"}`, http.StatusOK)
-	if chosen.Row.ID != "forge" || chosen.Adventurer.ID != "pip" || chosen.Choice.Weapon != "hammer" {
+	post[view](t, s, "POST", "/run", `{"adventurer":"spoon"}`, http.StatusUnprocessableEntity)
+	chosen := post[view](t, s, "POST", "/run", `{"delve":"forge","adventurer":"pip"}`, http.StatusOK)
+	if chosen.Row.ID != "forge" || chosen.Adventurer.ID != "pip" {
 		t.Errorf("want what was chosen, got %+v", chosen.Choice)
 	}
 }
@@ -255,7 +270,7 @@ func TestThePageKeepsItsPromises(t *testing.T) {
 func countPromises(t *testing.T, seed uint64) (kept int) {
 	t.Helper()
 	s := &server{dir: t.TempDir()}
-	inAFight(t, s, fmt.Sprintf(`{"seed":%d,"adventurer":"marta","gear":[{"id":"rusty_sword"},{"id":%q}],"delve":{"id":"crown","row":["ogre","skeletons","rats"]}}`, seed, []string{"shield", "torch"}[seed%2]))
+	inAFight(t, s, fmt.Sprintf(`{"seed":%d,"adventurer":"marta","talents":["bare_hands",%q,"worked_up"],"delve":{"id":"crown","row":["ogre","skeletons","rats"]}}`, seed, []string{"heavy_hands", "flurry"}[seed%2]))
 	for v := s.view(); !v.Over; {
 		line, aim := firstAimed(v)
 		next := post[view](t, s, "POST", "/command", line, http.StatusOK)
@@ -273,7 +288,7 @@ func countPromises(t *testing.T, seed uint64) (kept int) {
 func firstAimed(v view) (line string, aim *player.Target) {
 	i := slices.IndexFunc(v.Hand, func(c player.Card) bool { return len(c.Targets) > 0 && !c.Item })
 	if i < 0 {
-		return `{"end":true}`, nil
+		return endTurn(v), nil
 	}
 	card := v.Hand[i]
 	aim = &card.Targets[len(card.Targets)-1]
@@ -316,7 +331,8 @@ func TestHits(t *testing.T) {
 	}
 }
 
-// pictured is everyone you could fight in a dungeon, and what you could find.
+// pictured is everyone you could fight in a dungeon, and what you could find to use
+// in a fight. Other tools are only ever cards.
 func pictured(plan sim.DelvePlan) (ids []string) {
 	cards := []sim.DelveCardID{plan.Keeper}
 	for _, level := range plan.Levels {
@@ -327,8 +343,10 @@ func pictured(plan sim.DelvePlan) (ids []string) {
 			ids = append(ids, string(id))
 		}
 	}
-	for _, id := range plan.Finds {
-		ids = append(ids, string(id))
+	for _, tool := range plan.Finds {
+		for _, item := range tool.Kind().InFight {
+			ids = append(ids, string(item))
+		}
 	}
 	return ids
 }
@@ -409,7 +427,7 @@ func playLines(t *testing.T, s *server, lines ...headless.Line) {
 // Each key does one thing, and every button works.
 func TestKeysOnThePage(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	inAFight(t, s, `{"seed":1,"deck":["slash"],"added":["strain"],"baggage":["ration","ration"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"],"path":["camp","vault"]}}`)
+	inAFight(t, s, `{"seed":1,"deck":["punch"],"added":["strain"],"baggage":["ration","ration"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"],"path":["camp","vault"]}}`)
 	playLines(t, s, headless.Line{Belt: "bomb", At: new(sim.Rank)}, headless.Line{Walk: true})
 	got := map[string]string{}
 	for _, c := range s.view().Choices {

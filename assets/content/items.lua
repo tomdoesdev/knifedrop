@@ -10,29 +10,13 @@ item { id = "knife",     name = "Throwing Knife", damage = 6 }
 item { id = "bomb",      name = "Bomb", damage = 9, sweeps = true }
 item { id = "fireball",  name = "Scroll of Fireball", damage = 5, sweeps = true, aura = "immolated" }
 
-item {
-  id = "rope", name = "Rope", targeted = true,
-  text = "drag an enemy to the front",
-  play = function(game, target) game:drag(target) end,
-}
-
+item { id = "rope", name = "Rope", drag = true }
 item { id = "flash_powder", name = "Flash Powder", targeted = true, aura = "blinded" }
 
--- These are applied to gear, and last for the rest of the fight.
+-- These last for the rest of the fight, or a good part of it.
 
-local sharper = 2
-item {
-  id = "oil", name = "Oil", applies_to = { "weapon" },
-  text = "apply to your weapon: its attacks do " .. sharper .. " more damage",
-  attack_bonus = sharper,
-}
-
-local healing = 1
-item {
-  id = "bandage", name = "Bandage", applies_to = { "offhand", "armour" },
-  text = "apply to your shield or armour: its block cards also heal " .. healing,
-  on_block = function(game) game:heal(healing) end,
-}
+item { id = "oil",     name = "Oil", aura = "sharpened" }
+item { id = "bandage", name = "Bandage", aura = "bandaged" }
 
 -- No use in a fight, or in the row. "rested" is how many Well Rested cards you get for eating it.
 

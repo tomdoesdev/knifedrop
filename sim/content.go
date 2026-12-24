@@ -25,8 +25,9 @@ import (
 // they're written.
 type content struct {
 	cards       map[CardID]CardKind // and items
-	gear        []GearKind
-	classes     []Class
+	talents     map[TalentID]Talent
+	trees       []Tree
+	chains      []Chain
 	adventurers []Adventurer
 	enemies     map[EnemyID]enemyKind
 	auras       map[AuraID]Aura
@@ -68,28 +69,35 @@ func Load(files fs.FS) error {
 
 // checkRules looks for the few things that the rules can't do without.
 func (c content) checkRules() error {
-	for _, id := range []CardID{Ration, Strain, WellRested} {
-		if _, ok := c.cards[id]; !ok {
-			return fmt.Errorf("the rules need a card or an item called %q", id)
-		}
+	hasCard := func(id CardID) bool { _, ok := c.cards[id]; return ok }
+	if id, ok := lacking([]CardID{Ration, Strain, WellRested}, hasCard); ok {
+		return fmt.Errorf("the rules need a card or an item called %q", id)
 	}
-	for _, id := range []AuraID{Exhausted, emboldened, wellFed, collared} {
-		if _, ok := c.auras[id]; !ok {
-			return fmt.Errorf("the rules need an aura called %q", id)
-		}
+	hasAura := func(id AuraID) bool { _, ok := c.auras[id]; return ok }
+	if id, ok := lacking([]AuraID{Exhausted, emboldened, wellFed, collared, poised, charged}, hasAura); ok {
+		return fmt.Errorf("the rules need an aura called %q", id)
+	}
+	hasEffect := func(id EffectID) bool {
+		return slices.ContainsFunc(c.effects, func(e Effect) bool { return e.ID == id })
+	}
+	if id, ok := lacking(ruleEffects, hasEffect); ok {
+		return fmt.Errorf("the rules need an effect called %q", id)
 	}
 	return c.checkChoices()
 }
 
+// lacking is the first ID that isn't there, if any aren't.
+func lacking[ID ~string](ids []ID, has func(ID) bool) (ID, bool) {
+	return find(ids, func(id ID) bool { return !has(id) })
+}
+
 // checkChoices makes sure there's something to start a run with.
 func (c content) checkChoices() error {
-	for _, slot := range []Slot{Weapon, Offhand, Armour, Charm} {
-		if !slices.ContainsFunc(c.gear, func(g GearKind) bool { return g.Slot == slot }) {
-			return fmt.Errorf("there's no gear for your %s", slot)
-		}
+	if _, ok := c.talents[BareHands]; !ok {
+		return fmt.Errorf("everyone starts with %q, so there has to be one", BareHands)
 	}
-	if len(c.adventurers) == 0 || len(c.delves) == 0 {
-		return errors.New("there has to be at least one adventurer, and one delve")
+	if len(c.adventurers) == 0 || len(c.delves) == 0 || len(c.trees) == 0 {
+		return errors.New("there has to be at least one adventurer, one delve, and one tree")
 	}
 	return nil
 }
@@ -141,7 +149,7 @@ type interpreter struct {
 	L       *lua.LState
 	limit   *limit
 	scripts map[string]*lua.LFunction // by what they belong to, such as "item hook.play"
-	where   map[string]string         // the file and line of each definition, such as: card "slash"
+	where   map[string]string         // the file and line of each definition, such as: card "punch"
 	done    bool                      // it has read everything
 
 	// What scripts get to see.
@@ -195,7 +203,7 @@ func compile(files fs.FS, path string) (*lua.FunctionProto, error) {
 // interpreter starts another copy of Lua, and runs every file in it.
 func (lib *library) interpreter() (*interpreter, error) {
 	in := &interpreter{
-		content: content{cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{},
+		content: content{cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{}, talents: map[TalentID]Talent{},
 			delveCards: map[DelveCardID]DelveCardKind{}, grounds: map[GroundID]GroundKind{}, stops: map[StopID]StopKind{}},
 		lib: lib, L: lua.NewState(lua.Options{SkipOpenLibs: true}), limit: newLimit(),
 		scripts: map[string]*lua.LFunction{}, where: map[string]string{},
@@ -247,8 +255,9 @@ func (in *interpreter) addDefinitions() {
 	cards := unique() // items share these, because both can be in your hand
 	define("card", cards, func(d *definition) { in.cards[CardID(d.id)] = in.readCard(d) })
 	define("item", cards, func(d *definition) { in.cards[CardID(d.id)] = in.readItem(d) })
-	define("gear", unique(), func(d *definition) { in.gear = append(in.gear, readGear(d)) })
-	define("class", unique(), func(d *definition) { in.classes = append(in.classes, readClass(d)) })
+	define("talent", unique(), func(d *definition) { in.talents[TalentID(d.id)] = in.readTalent(d) })
+	define("tree", unique(), func(d *definition) { in.trees = append(in.trees, readTree(d)) })
+	define("chain", unique(), func(d *definition) { in.chains = append(in.chains, readChain(d)) })
 	define("adventurer", unique(), func(d *definition) { in.adventurers = append(in.adventurers, in.readAdventurer(d)) })
 	define("enemy", unique(), func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) })
 	define("delve_card", unique(), func(d *definition) { in.delveCards[DelveCardID(d.id)] = in.readDelveCard(d) })
@@ -278,15 +287,15 @@ func (in *interpreter) addGlobals() {
 	}))
 }
 
-// called is how errors name a definition, such as: card "slash".
+// called is how errors name a definition, such as: card "punch".
 func called(kind, id string) string { return fmt.Sprintf("%s %q", kind, id) }
 
 // check looks at how everything fits together, once it's all been read, because
-// the files can be in any order. The gear goes first, because that's what gives
-// each card its slot.
+// the files can be in any order. The talents go first, because that's what puts each
+// card in your deck, or lets you earn it.
 func (in *interpreter) check() error {
 	for _, check := range []func() error{
-		in.checkGear, in.checkCards, in.checkAuras, in.checkAdventurers, in.checkEnemies, in.checkDelveCards, in.checkDelves,
+		in.checkTalents, in.checkChains, in.checkCards, in.checkAuras, in.checkAdventurers, in.checkEnemies, in.checkDelveCards, in.checkDelves,
 	} {
 		if err := check(); err != nil {
 			return err

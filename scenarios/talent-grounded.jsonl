@@ -1,0 +1,4 @@
+{"note":"Grounded: enemies can't step into a rank where you've put something, so they have to stop short."}
+{"setup":{"seed":1,"talents":["grounded"],"hand":["totem"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r3","step":1}]}}
+{"play":"totem","at":"r1"}
+{"end":true,"expect":{"placed":{"r1":"totem"},"enemies":[{"at":"r2","health":15}]}}

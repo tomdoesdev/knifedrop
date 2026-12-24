@@ -2,7 +2,6 @@ package sim
 
 import (
 	"fmt"
-	"maps"
 	"math/rand/v2"
 	"slices"
 	"testing"
@@ -26,7 +25,7 @@ func followFight(t *testing.T, seed uint64) (alike int) {
 	choose := rand.New(rand.NewPCG(seed, 4))
 	n := int(seed)
 	enemies := lineUp(append(slices.Clone(lineUps[n%len(lineUps)]), "skeleton", "drummer")) // so some have to wait
-	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: 50, MaxHealth: 50, Gear: Outfit(Weapons()[n%2], Offhands()[n/2%2]),
+	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: 50, MaxHealth: 50, Talents: someTalents(n),
 		Belt: everyItem}, enemies)
 	c := newClient(f)
 	for f.Outcome == Ongoing {
@@ -91,7 +90,7 @@ func (c client) see(e Event) error {
 		return c.seeEnemy(e)
 	case EnemyDied:
 		delete(c.enemies, e.Who)
-	case CardPlayed, CardCleared, PlayedAgain, CardAdded, ItemUsed, ItemApplied:
+	case CardPlayed, CardCleared, PlayedAgain, CardAdded, ItemUsed, CardPlaced, CardAbsorbed:
 		return c.seeCard(e)
 	}
 	return nil
@@ -138,46 +137,6 @@ func (c client) compare(f *Fight) error {
 		}
 	}
 	return nil
-}
-
-// Changing your sword mustn't change every other sword like it.
-func TestGearHasItsOwnCards(t *testing.T) {
-	sword, _ := FindGear("rusty_sword")
-	better := sword
-	better.Cards = []CardID{"slash", "crush", "cleave"} // a new technique, and no Fumble
-	mine := newPerson(Setup{MaxHealth: 50, Gear: []GearKind{better, sword}})
-	ids := func(g Gear) (ids []CardID) {
-		for _, c := range g.Cards {
-			ids = append(ids, c.ID)
-		}
-		return ids
-	}
-	if got := ids(mine.Worn[0]); !slices.Equal(got, better.Cards) {
-		t.Errorf("the better sword has %v", got)
-	}
-	if got := ids(mine.Worn[1]); !slices.Equal(got, sword.Cards) {
-		t.Errorf("the ordinary sword has %v", got)
-	}
-	mine.Worn[0].Cards[0].ID = "smash"
-	if again, _ := FindGear("rusty_sword"); again.Cards[0] != "slash" || mine.Worn[1].Cards[0].ID != "slash" {
-		t.Error("changing one sword changed another")
-	}
-}
-
-// Oil goes on a slot, so a card has to count as part of whatever it's on.
-func TestACardWorksThroughTheGearItsOn(t *testing.T) {
-	odd := GearKind{ID: "spiked_shield", Name: "Spiked shield", Slot: Offhand, Cards: []CardID{"slash", "fumble"}}
-	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Gear: []GearKind{odd}, Deck: []CardID{"slash"}}, someEnemies(0))
-	f.Applied[Weapon] = "oil"
-	got := map[Card]int{}
-	for _, card := range slices.Concat(f.Hand, f.Draw) {
-		got[card] = f.AttackBonus(card)
-	}
-	// The gear is number 1. The loose Slash goes where a Slash usually would.
-	want := map[Card]int{{ID: "slash", Num: 2, Slot: Offhand}: 0, {ID: "fumble", Num: 3}: 0, {ID: "slash", Num: 4, Slot: Weapon}: 2}
-	if !maps.Equal(got, want) {
-		t.Errorf("oil on your weapon gives %v, want %v", got, want)
-	}
 }
 
 func TestLastingAuras(t *testing.T) {

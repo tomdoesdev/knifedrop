@@ -13,7 +13,7 @@ var (
 
 const offered = 3 // cards to choose from
 
-// OfferPrice is the threat for adding a card you're offered to the deck.
+// OfferPrice is the threat for taking a card you're offered.
 func OfferPrice(c *DelveCard) int { return offerPrice.At(c.Level) }
 
 // GiveRelief is the threat that sacrificing a card takes away.
@@ -34,15 +34,29 @@ func (d *Delve) check(c Command) error {
 	case WalkOn:
 		allowed = d.Phase == Placing || d.Phase == Walking
 	case PickCard:
-		if d.Phase == Choosing && c.Num != 0 && !slices.ContainsFunc(d.Offer, func(o *DelveCard) bool { return o.Num == c.Num }) {
-			return ErrNoSuchCard
-		}
-		allowed = d.Phase == Choosing
+		return d.canPick(c.Num)
 	case TakePath, OpenUp:
 		return d.canTravel(c)
 	}
 	if !allowed {
 		return ErrNotNow
+	}
+	return nil
+}
+
+func (d *Delve) canPick(num int) error {
+	if d.Phase != Choosing {
+		return ErrNotNow
+	}
+	if num == 0 {
+		return nil
+	}
+	c, ok := find(d.Offer, func(o *DelveCard) bool { return o.Num == num })
+	switch {
+	case !ok:
+		return ErrNoSuchCard
+	case c.Kind().Kind == Tool && !d.canCarry():
+		return ErrHandFull
 	}
 	return nil
 }
@@ -156,6 +170,9 @@ func (v *delver) nextPlace() {
 func (v *delver) tread(g GroundKind) {
 	d := v.Delve
 	v.emit(Event{Kind: GroundTrodden, Name: g.Name})
+	if v.wound(g.Hurts.At(d.Level)); v.outcome != Ongoing {
+		return
+	}
 	if g.Aura != "" {
 		d.Pending = append(d.Pending, g.Aura)
 		v.emit(Event{Kind: AuraGained, Text: g.Aura.Kind().Name})
@@ -235,6 +252,7 @@ func (v *delver) endure(c *DelveCard) {
 		d.Favour += n
 		v.emit(Event{Kind: FavourGained, Amount: n})
 	}
+	v.findKeepsake(k.Keepsake.At(c.Level))
 	v.ease(min(k.Clears.At(c.Level), countOf(Strain, v.Added)))
 	heals := k.Heals.At(c.Level)
 	if slices.ContainsFunc(beside(d.Row, d.At), func(j int) bool { return alight(d.Row, j) }) {
@@ -317,42 +335,30 @@ func (v *delver) become(i int, id DelveCardID, level int) {
 
 // spend is what happens to the tools on a card once you're past it.
 func (v *delver) spend(c *DelveCard) {
-	d := v.Delve
 	tools := c.Tools
 	c.Quiet = c.quiet()
 	c.Tools = nil
-	back := false
 	for _, t := range tools {
-		back = v.useUp(t) || back
-	}
-	if back {
-		shuffled(v.luck(), d.Deck)
+		v.useUp(t)
 	}
 }
 
-// useUp is what a tool does once you're past the card it was on. It says whether it
-// goes back in the deck.
-func (v *delver) useUp(t *DelveCard) bool {
-	d, k := v.Delve, t.Kind()
+// useUp is what a tool does once you're past the card it was on. After that it's gone,
+// unless it has more uses.
+func (v *delver) useUp(t *DelveCard) {
+	k := t.Kind()
 	v.recover(k.Heals.At(t.Level))
 	v.ease(min(k.Clears.At(t.Level), countOf(Strain, v.Added)))
 	if t.charges() > 0 {
 		t.Spent++
 	}
-	switch {
-	case t.UsesLeft() > 0:
-		d.hang(t)
-		return false
-	case k.Lost || t.Slot > 0: // anything on your belt only works once
-		return false
+	if t.UsesLeft() > 0 {
+		v.Delve.hang(t)
 	}
-	d.Deck = append(d.Deck, t)
-	v.emit(Event{Kind: ToolBack, Name: k.Name})
-	return true
 }
 
 // offerCards is how you answer the Keeper's cards: clear an obstacle, and you can
-// add a good one to the deck, as strong as the obstacle was.
+// have a good one, as strong as the obstacle was.
 func (v *delver) offerCards(ids []DelveCardID, level int) {
 	d := v.Delve
 	ids = slices.Clone(ids)
@@ -368,46 +374,50 @@ func (v *delver) offerCards(ids []DelveCardID, level int) {
 	v.emit(Event{Kind: CardsOffered})
 }
 
-// pickCard shuffles one of them into the deck, or none.
+// pickCard gives you one of them, or none. You keep a tool, and anything else is
+// shuffled into the deck.
 func (v *delver) pickCard(num int) {
 	d := v.Delve
 	for _, c := range d.Offer {
-		if c.Num == num {
+		if c.Num != num {
+			continue
+		}
+		if c.Kind().Kind == Tool {
+			v.pickUp(c)
+		} else {
 			d.Deck = append(d.Deck, c)
 			shuffled(v.luck(), d.Deck)
 			v.emit(Event{Kind: CardChosen, Name: c.Kind().Name})
-			v.addThreat(OfferPrice(c))
 		}
+		v.addThreat(OfferPrice(c))
 	}
 	d.Offer, d.Phase = nil, Walking
 	v.settle()
 }
 
 // gather gives you the treasure in the row. What's in it is luck.
-func (v *delver) gather(row []*DelveCard) {
+func (v *delver) gather() {
 	d := v.Delve
-	for i, c := range row {
+	for i, c := range d.Row {
 		if c == nil || c.Given || c.Kind().Kind != Treasure {
 			continue
 		}
-		w := worth(row, i)
 		v.emit(Event{Kind: TreasureGathered, Name: c.Kind().Name})
-		v.findGold(w.Gold)
-		v.findItems(w.Items)
-		if w.Collars > 0 {
-			d.Collars += w.Collars
-			v.emit(Event{Kind: CollarFound, Amount: w.Collars})
-		}
+		v.take(i, d.worth(i))
 	}
 }
 
-// findItems puts them in your hand, like any card you'd drawn.
-func (v *delver) findItems(n int) {
+// take gives you what the treasure in a place was worth.
+func (v *delver) take(i int, w Worth) {
 	d := v.Delve
-	for range n {
-		found := d.newCard(pickOne(v.luck(), d.Plan().Finds), 1)
-		d.Hand = append(d.Hand, found)
-		v.emit(Event{Kind: ItemFound, Name: found.Kind().Name})
+	if w.Under > 0 {
+		v.emit(Event{Kind: GroundAdded, Name: d.Grounds[i].Kind().Name, Amount: w.Under})
+	}
+	v.findGold(w.Gold)
+	v.findItems(w.Items)
+	if w.Collars > 0 {
+		d.Collars += w.Collars
+		v.emit(Event{Kind: CollarFound, Amount: w.Collars})
 	}
 }
 
@@ -419,13 +429,13 @@ func (v *delver) meet() {
 }
 
 // beat is for when you've won. The row hasn't changed since the fight started, so
-// working it out again gives the same answer.
-func (v *delver) beat() {
+// working it out again gives the same answer. standing is any cards you left in the line.
+func (v *delver) beat(standing []CardID) {
 	d := v.Delve
 	c := d.clashAt(d.At)
 	d.At = c.Last
 	if c.Keeper {
-		v.gather(d.Row)
+		v.gather()
 		v.outcome = Won
 		return
 	}
@@ -434,5 +444,49 @@ func (v *delver) beat() {
 	}
 	for _, s := range c.Spoils {
 		v.become(s.Place, s.ID, s.Level)
+	}
+	v.leaveStanding(standing)
+	v.recallFrom(c.Cards)
+}
+
+// recallFrom can bring back memories for everyone you've beaten. The stronger they were,
+// the more likely it is.
+func (v *delver) recallFrom(beaten []*DelveCard) {
+	n := 0
+	for _, c := range beaten {
+		for range c.Level + len(c.Pile) {
+			n += oneIf(v.chance(memoryChance))
+		}
+	}
+	v.recallSome(n)
+}
+
+func (v *delver) recallSome(n int) {
+	if n > 0 {
+		v.Memories += n
+		v.emit(Event{Kind: MemoriesGained, Amount: n})
+	}
+}
+
+// findKeepsake might give you one, as long as there's still a tree to open with it.
+func (v *delver) findKeepsake(percent int) {
+	if percent > 0 && v.canUseKeepsake() && v.chance(percent) {
+		v.Keepsakes++
+		v.emit(Event{Kind: KeepsakeFound})
+	}
+}
+
+// leaveStanding puts whatever you left standing in the next empty places in the row, if
+// there are any.
+func (v *delver) leaveStanding(cards []CardID) {
+	d := v.Delve
+	for _, id := range cards {
+		stands, ok := loaded.standing(id)
+		at := slices.Index(d.Row[d.At+1:], nil)
+		if !ok || at < 0 {
+			continue
+		}
+		d.Row[d.At+1+at] = d.newCard(stands, 1)
+		v.emit(Event{Kind: CardStands, Name: id.Kind().Name})
 	}
 }

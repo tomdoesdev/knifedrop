@@ -86,14 +86,16 @@ type Aura struct {
 	Lasts     int // how many of your turns, or 0 if time doesn't end it
 
 	parts   []part
-	spentBy string // spentByHit, spentByLosingTurn, or nothing
-	held    bool   // ends when the enemy who gave it dies
-	card    CardID // a negative card that each stack puts in your deck as a fight starts
-	ends    string // atRest or atRunEnd, if it outlasts the fight. On enemies, nothing does
+	spentBy string   // spentByHit, spentByAttack, spentByLosingTurn, or nothing
+	held    bool     // ends when the enemy who gave it dies
+	card    CardID   // a negative card that each stack puts in your deck as a fight starts
+	cards   []CardID // ones from the ground that each stack puts in your deck, for one fight
+	ends    string   // atRest or atRunEnd, if it outlasts the fight. On enemies, nothing does
 }
 
 const (
-	spentByHit        = "hit"
+	spentByHit        = "hit"    // that they take
+	spentByAttack     = "attack" // that you play
 	spentByLosingTurn = "lost_turn"
 
 	atRest   = "rest"
@@ -118,6 +120,15 @@ func (a Aura) adds(s Stat) int {
 
 func (a Aura) has(id EffectID) bool {
 	return slices.ContainsFunc(a.parts, func(p part) bool { return p.ID == id })
+}
+
+// strength is how much of an effect it has.
+func (a Aura) strength(id EffectID) int {
+	i := slices.IndexFunc(a.parts, func(p part) bool { return p.ID == id })
+	if i < 0 {
+		return 0
+	}
+	return a.parts[i].strength
 }
 
 // Outlasts says whether you'd still have it when a fight is over.

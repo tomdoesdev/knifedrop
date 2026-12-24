@@ -1,0 +1,3 @@
+{"note":"Without Bad habits, you can't play them."}
+{"setup":{"seed":1,"hand":["fumble"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"fumble","fails":"can't be played"}

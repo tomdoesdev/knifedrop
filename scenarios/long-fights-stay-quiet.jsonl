@@ -1,5 +1,5 @@
 {"note": "A fight adds no threat by itself, however long it goes on."}
-{"setup": {"seed": 1, "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "archer", "at": "r3", "step": 1}]}}
+{"setup": {"seed": 1, "hand": ["brace"], "enemies": [{"id": "archer", "at": "r3", "step": 1}]}}
 {"end": true}
 {"end": true}
 {"end": true}

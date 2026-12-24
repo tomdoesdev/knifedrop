@@ -13,8 +13,6 @@ import (
 type Choice struct {
 	Delve      string           `json:"delve,omitempty"` // which dungeon, by its ID
 	Adventurer sim.AdventurerID `json:"adventurer,omitempty"`
-	Weapon     string           `json:"weapon,omitempty"`
-	Offhand    string           `json:"offhand,omitempty"`
 }
 
 // StartSetup is a real run, by name. The same one with the same seed is always the
@@ -28,34 +26,27 @@ type StartSetup struct {
 func (c Choice) Full() Choice {
 	return Choice{
 		Delve: cmp.Or(c.Delve, sim.Delves()[0].ID), Adventurer: cmp.Or(c.Adventurer, sim.Adventurers()[0].ID),
-		Weapon: cmp.Or(c.Weapon, sim.Weapons()[0].ID), Offhand: cmp.Or(c.Offhand, sim.Offhands()[0].ID),
 	}
 }
 
-// Setup writes a choice out in full, so old recordings survive changes to the
-// gear they used.
+// Setup writes a choice out in full, so old recordings survive changes to how you start.
 func (c Choice) Setup(seed uint64) (RunSetup, error) {
 	c = c.Full()
 	if _, ok := sim.FindDelve(c.Delve); !ok {
 		return RunSetup{}, noDelve(c.Delve)
 	}
-	weapon, armed := sim.FindGear(c.Weapon)
-	offhand, held := sim.FindGear(c.Offhand)
-	if !armed || !held || weapon.Slot != sim.Weapon || offhand.Slot != sim.Offhand || !c.Adventurer.Known() {
-		return RunSetup{}, fmt.Errorf("there's no such choice: %+v", c)
+	if !c.Adventurer.Known() {
+		return RunSetup{}, fmt.Errorf("there's no adventurer called %q", c.Adventurer)
 	}
-	s := RunSetup{
+	return RunSetup{
 		Seed:    seed,
 		Content: sim.ContentVersion,
 		Bringing: Bringing{
 			Adventurer: c.Adventurer, Health: sim.StartingHealth, Baggage: slices.Clone(sim.StartingRations),
+			Trees: []sim.TreeID{c.Adventurer.Kind().Tree}, Talents: []sim.TalentID{sim.BareHands}, Memories: sim.StartingMemories,
 		},
 		Delve: DelveSetup{ID: c.Delve},
-	}
-	for _, g := range sim.Outfit(weapon, offhand) {
-		s.Gear = append(s.Gear, GearSetup{g.ID, g.CardsFor(c.Adventurer.Kind().Class)})
-	}
-	return s, nil
+	}, nil
 }
 
 func noDelve(id string) error {

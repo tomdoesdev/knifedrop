@@ -1,5 +1,4 @@
 {"note": "Loud cards add threat."}
-{"setup": {"seed": 1, "hand": ["smash", "sweep", "slash"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}}
-{"play": "smash", "expect": {"threat": 1}}
-{"play": "sweep", "expect": {"threat": 2}}
-{"play": "slash", "expect": {"threat": 2}}
+{"setup": {"seed": 1, "hand": ["haymaker", "punch"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}]}}
+{"play": "haymaker", "expect": {"threat": 1}}
+{"play": "punch", "expect": {"threat": 1}}

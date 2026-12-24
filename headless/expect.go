@@ -13,28 +13,31 @@ import (
 // Expect lists what should be true. Anything left out isn't checked.
 // The order of cards in a pile doesn't matter.
 type Expect struct {
-	Outcome   sim.Outcome        `json:"outcome,omitempty"`
-	Round     *int               `json:"round,omitempty"`
-	Health    *int               `json:"health,omitempty"`
-	Loses     *int               `json:"loses,omitempty"` // health, if you ended your turn now
-	Dies      *bool              `json:"dies,omitempty"`  // if you ended your turn now
-	Block     *int               `json:"block,omitempty"`
-	Exertion  *int               `json:"exertion,omitempty"`
-	Strains   *int               `json:"strains,omitempty"` // in your hand, draw pile, and discard pile
-	Winded    *bool              `json:"winded,omitempty"`
-	Auras     map[sim.AuraID]int `json:"auras,omitempty"` // all of yours, with their stacks
-	Threat    *int               `json:"threat,omitempty"`
-	Quick     *bool              `json:"quick,omitempty"` // whether you still have your quick action
-	Belt      []sim.CardID       `json:"belt,omitempty"`  // what you can use from it in this fight
-	Hand      []sim.CardID       `json:"hand,omitempty"`
-	Draw      []sim.CardID       `json:"draw,omitempty"`
-	Discard   []sim.CardID       `json:"discard,omitempty"`
-	Graveyard []sim.CardID       `json:"graveyard,omitempty"`
-	Enemies   []ExpectEnemy      `json:"enemies,omitempty"` // every living enemy
-	Coming    []int              `json:"coming,omitempty"`  // how much they'll hit for on each of the next few turns, from this one, with your block taken off
-	Run       *ExpectRun         `json:"run,omitempty"`
-	Said      []string           `json:"said,omitempty"`  // part of each thing the last command told you, in order. There can be others
-	Quiet     bool               `json:"quiet,omitempty"` // it told you nothing
+	Outcome   sim.Outcome           `json:"outcome,omitempty"`
+	Round     *int                  `json:"round,omitempty"`
+	Health    *int                  `json:"health,omitempty"`
+	Loses     *int                  `json:"loses,omitempty"` // health, if you ended your turn now
+	Dies      *bool                 `json:"dies,omitempty"`  // if you ended your turn now
+	Block     *int                  `json:"block,omitempty"`
+	Exertion  *int                  `json:"exertion,omitempty"`
+	Strains   *int                  `json:"strains,omitempty"` // in your hand, draw pile, and discard pile
+	Winded    *bool                 `json:"winded,omitempty"`
+	Drop      *int                  `json:"drop,omitempty"`   // how many cards you have to discard before you can do anything else
+	Auras     map[sim.AuraID]int    `json:"auras,omitempty"`  // all of yours, with their stacks
+	Chains    map[sim.ChainID]int   `json:"chains,omitempty"` // every one you've started, with how many of its cards you've played
+	Threat    *int                  `json:"threat,omitempty"`
+	Quick     *bool                 `json:"quick,omitempty"` // whether you still have your quick action
+	Belt      []sim.CardID          `json:"belt,omitempty"`  // what you can use from it in this fight
+	Hand      []sim.CardID          `json:"hand,omitempty"`
+	Draw      []sim.CardID          `json:"draw,omitempty"`
+	Discard   []sim.CardID          `json:"discard,omitempty"`
+	Graveyard []sim.CardID          `json:"graveyard,omitempty"`
+	Enemies   []ExpectEnemy         `json:"enemies,omitempty"` // every living enemy
+	Placed    map[string]sim.CardID `json:"placed,omitempty"`  // every card you've put in the line, by its rank. Two in one are joined with "+"
+	Coming    []int                 `json:"coming,omitempty"`  // how much they'll hit for on each of the next few turns, from this one, with your block taken off
+	Run       *ExpectRun            `json:"run,omitempty"`
+	Said      []string              `json:"said,omitempty"`  // part of each thing the last command told you, in order. There can be others
+	Quiet     bool                  `json:"quiet,omitempty"` // it told you nothing
 }
 
 // ExpectRun checks what carries over from one fight to the next.
@@ -45,9 +48,10 @@ type ExpectRun struct {
 	Health    *int         `json:"health,omitempty"`
 	MaxHealth *int         `json:"max_health,omitempty"`
 	Strains   *int         `json:"strains,omitempty"`
-	Added     []sim.CardID `json:"added,omitempty"` // what's in your deck that isn't on your gear, between fights
-	Offer     []sim.CardID `json:"offer,omitempty"` // techniques you could learn
-	Gear      []GearSetup  `json:"gear,omitempty"`  // some of what you're wearing, and its cards
+	Added     []sim.CardID `json:"added,omitempty"` // what's in your deck until you deal with it, between fights
+	Cards     []sim.CardID `json:"cards,omitempty"` // your own deck, without those
+	Memories  *int         `json:"memories,omitempty"`
+	Keepsakes *int         `json:"keepsakes,omitempty"`
 	Threat    *int         `json:"threat,omitempty"`
 	Baggage   []sim.CardID `json:"baggage,omitempty"`
 
@@ -110,18 +114,6 @@ func (m *mismatches) pile(what string, cards []sim.Card, want []sim.CardID) {
 	}
 }
 
-// gear looks for each piece, and ignores any others.
-func (m *mismatches) gear(what string, all []sim.Gear, want []GearSetup) {
-	for _, g := range want {
-		i := slices.IndexFunc(all, func(a sim.Gear) bool { return a.ID == g.ID })
-		if i < 0 {
-			m.add(what, "no "+g.ID, "one")
-			continue
-		}
-		m.pile(g.ID, all[i].Cards, g.Cards)
-	}
-}
-
 func (m *mismatches) auras(what string, on []sim.AuraOn, want map[sim.AuraID]int) {
 	got := map[sim.AuraID]int{}
 	for _, a := range on {
@@ -129,6 +121,30 @@ func (m *mismatches) auras(what string, on []sim.AuraOn, want map[sim.AuraID]int
 	}
 	if want != nil && !maps.Equal(got, want) {
 		m.add(what, got, want)
+	}
+}
+
+func (m *mismatches) chains(on []sim.ChainOn, want map[sim.ChainID]int) {
+	got := map[sim.ChainID]int{}
+	for _, c := range on {
+		got[c.ID] = c.Done
+	}
+	if want != nil && !maps.Equal(got, want) {
+		m.add("your chains", got, want)
+	}
+}
+
+func (m *mismatches) placed(set []sim.Placed, want map[string]sim.CardID) {
+	got := map[string]sim.CardID{}
+	for _, p := range set {
+		at := p.At.String()
+		if got[at] != "" {
+			got[at] += "+"
+		}
+		got[at] += p.Card
+	}
+	if want != nil && !maps.Equal(got, want) {
+		m.add("what's in the line", got, want)
 	}
 }
 
@@ -147,8 +163,10 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	same(&m, "strains", f.Strains(), want.Strains)
 	same(&m, "threat", f.Threat, want.Threat)
 	same(&m, "winded", f.Winded, want.Winded)
+	same(&m, "cards to discard", f.Drop, want.Drop)
 	same(&m, "quick action", !f.QuickUsed, want.Quick)
 	m.auras("your auras", f.Auras(sim.You), want.Auras)
+	m.chains(f.Chains(), want.Chains)
 	m.pile("belt", f.Belt, want.Belt)
 	m.pile("hand", f.Hand, want.Hand)
 	m.pile("draw", f.Draw, want.Draw)
@@ -157,6 +175,7 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	if want.Enemies != nil && len(f.Enemies) != len(want.Enemies) {
 		m.add("living enemies", len(f.Enemies), len(want.Enemies))
 	}
+	m.placed(f.Placed, want.Placed)
 	if want.Coming != nil && !slices.Equal(f.Coming(), want.Coming) {
 		m.add("damage coming each turn", f.Coming(), want.Coming)
 	}
@@ -196,10 +215,9 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	same(m, "run maximum health", r.MaxHealth(), want.MaxHealth)
 	same(m, "strains", r.Strains(), want.Strains)
 	m.pile("added", r.Added, want.Added)
-	if want.Offer != nil && !slices.Equal(slices.Sorted(slices.Values(r.Offer)), slices.Sorted(slices.Values(want.Offer))) {
-		m.add("offer", r.Offer, want.Offer)
-	}
-	m.gear("gear", r.Worn, want.Gear)
+	m.pile("your cards", r.Cards, want.Cards)
+	same(m, "memories", r.Memories, want.Memories)
+	same(m, "keepsakes", r.Keepsakes, want.Keepsakes)
 	same(m, "run threat", r.Threat, want.Threat)
 	m.pile("baggage", r.Baggage, want.Baggage)
 	m.auras("your auras in the run", r.Auras(), want.Auras)

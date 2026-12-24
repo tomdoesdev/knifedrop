@@ -1,7 +1,7 @@
--- Who you play as. The first one is the default. All names and numbers are examples.
+-- Who you play as. The first one is the default. "tree" is the one they start with. All names and numbers are examples.
 
 adventurer {
-  id = "marta", name = "Marta", class = "guardian", recovery = 1,
+  id = "marta", name = "Marta", tree = "brawler", recovery = 1,
   belt = { "potion", "rope", "fireball" },
   passive = "Attacks do 1 more damage for every 4 full pips",
   attack_bonus = function(game) return math.floor(game.exertion / 4) end,
@@ -9,7 +9,7 @@ adventurer {
 }
 
 adventurer {
-  id = "pip", name = "Pip", class = "warlock", recovery = 2,
+  id = "pip", name = "Pip", tree = "shaman", recovery = 2,
   belt = { "potion", "rope", "flash_powder", "knife", "picks" },
   passive = "Five belt slots instead of three",
   ability = {

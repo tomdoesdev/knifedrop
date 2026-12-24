@@ -61,7 +61,9 @@ type Spot struct {
 	ID     sim.GroundID `json:"groundId"`
 	Kind   string       `json:"kind"` // sim.Bane, sim.Boon, or nothing
 	Text   string       `json:"text"`
-	Link   string       `json:"link"` // how it's joined to the one before: "fight", "effect", or nothing
+	With   string       `json:"with"`  // what it's for, if you put the right thing there
+	Under  string       `json:"under"` // what it's doing for the card that's there now
+	Link   string       `json:"link"`  // how it's joined to the one before: "fight", "effect", or nothing
 }
 
 type RowCard struct {
@@ -86,7 +88,8 @@ type RowCard struct {
 	CanGive  bool            `json:"canGive"`
 	Relief   int             `json:"relief"` // how much threat that takes away
 	CanStrap bool            `json:"canBuckle"`
-	Price    int             `json:"price"` // threat, to add it to the deck
+	Price    int             `json:"price"`  // threat, to take it when it's offered
+	NoPick   string          `json:"noPick"` // why you can't take it, or nothing if you can. It's only for a card you're offered
 }
 
 // Ahead is what would happen if you walked the row now, apart from what the
@@ -97,6 +100,7 @@ type Ahead struct {
 	Strain int     `json:"strain"`
 	Gold   int     `json:"gold"`
 	Items  int     `json:"items"`
+	Left   int     `json:"left"`   // items you'd have no room for
 	Keeper bool    `json:"keeper"` // threat fills up on the way
 	Dies   bool    `json:"dies"`
 	Fights []Clash `json:"fights"`
@@ -123,7 +127,7 @@ func rowOf(r *sim.Run) *Row {
 		Deck: len(d.Deck), Keeper: d.Door, Map: mapOf(d), Gold: d.Gold, Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel,
 		Holding: d.Holding(), Bane: bane, Boon: boon, Fed: d.Fed, Collars: d.Collars,
 		Choosing: d.Phase == sim.Choosing,
-		Ahead: Ahead{Health: a.Health, Threat: a.Threat, Strain: a.Strain, Gold: a.Gold, Items: a.Items, Keeper: a.Keeper, Dies: a.Dies,
+		Ahead: Ahead{Health: a.Health, Threat: a.Threat, Strain: a.Strain, Gold: a.Gold, Items: a.Items, Left: a.Left, Keeper: a.Keeper, Dies: a.Dies,
 			Fights: list(a.Clashes, func(c sim.Clash) Clash { return Clash{c.From + 1, c.Last + 1, c.Names(), append([]string{}, c.Why...)} })},
 	}
 	for _, c := range d.Hand {
@@ -162,6 +166,7 @@ func spotOf(r *sim.Run, i int, link string) Spot {
 	s := Spot{Card: maybe(r, r.Delve.Row[i]), Link: link}
 	if g := r.Delve.Grounds[i]; g != "" {
 		s.ID, s.Ground, s.Kind, s.Text = g, g.Kind().Name, g.Kind().Kind, g.Kind().Text(r.Delve.Level)
+		s.With, s.Under = g.Kind().With(r.Delve.Level), r.Delve.Under(i)
 	}
 	return s
 }
@@ -181,7 +186,7 @@ func rowCard(r *sim.Run, c *sim.DelveCard) RowCard {
 	v := RowCard{
 		ID: c.ID, Num: c.Num, Name: c.Name(), Kind: k.Kind, Level: c.Level, Text: c.Text(), Who: append([]sim.EnemyID{}, c.Who()...), Nasty: k.Nasty, Fixed: c.Fixed, Given: c.Given, Grows: k.Grows,
 		Uses: c.UsesLeft(), InFight: c.InFight() != "", Holding: sim.HoldCost(c), Tools: list(c.Tools, card), Pile: list(c.Pile, card), Fits: []int{},
-		CanBack: can(sim.TakeBack), CanGive: can(sim.GiveUp), Relief: sim.GiveRelief(c), CanStrap: can(sim.Buckle), Price: sim.OfferPrice(c),
+		CanBack: can(sim.TakeBack), CanGive: can(sim.GiveUp), Relief: sim.GiveRelief(c), CanStrap: can(sim.Buckle), Price: sim.OfferPrice(c), NoPick: why(r, sim.Command{Kind: sim.PickCard, Num: c.Num}),
 	}
 	for i := range sim.Places {
 		if r.Check(sim.Command{Kind: sim.PlaceCard, Num: c.Num, Place: i + 1}) == nil {
@@ -203,9 +208,6 @@ func delveChoice(r *sim.Run, c sim.Command) (name, note string) {
 		name, note = "Walk the row", "You can't change it after this, apart from using your belt"
 	default:
 		name, note = "Walk on", "To the next card in the row"
-	}
-	if len(r.Offer) > 0 && c.Kind == sim.WalkOn {
-		note += ". Once you're in another fight, it's too late to learn anything from the last one"
 	}
 	return name, note
 }

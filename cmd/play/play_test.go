@@ -46,7 +46,7 @@ func TestEverythingCanBeTyped(t *testing.T) {
 func typeARun(t *testing.T, seed uint64, tried map[sim.CommandKind]int) bool {
 	t.Helper()
 	n := int(seed)
-	setup, err := headless.Choice{Delve: sim.Delves()[n%len(sim.Delves())].ID, Adventurer: sim.Adventurers()[n/3%2].ID, Weapon: "hammer"}.Setup(seed)
+	setup, err := headless.Choice{Delve: sim.Delves()[n%len(sim.Delves())].ID, Adventurer: sim.Adventurers()[n/3%2].ID}.Setup(seed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,15 +130,18 @@ func checkReading(t *testing.T, typed, want string) {
 
 func TestReading(t *testing.T) {
 	for typed, want := range map[string]string{
-		"back flash powder": `{"back":"flash_powder"}`, "belt oil on offhand": `{"belt":"oil","on":"offhand"}`,
-		"play well_rested choose find slash cleave": `{"play":"well_rested","choose":"find","find":["slash","cleave"]}`,
-		`{"rest":true}`: `{"rest":true}`,
-		"put rope 3":    `{"put":"rope","in":3}`, "put rope#12 3": `{"put":"rope#12","in":3}`, "back rope": `{"back":"rope"}`,
-		"give potion": `{"give_up":"potion"}`, "buckle picks": `{"buckle":"picks"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "go 3": `{"go":3}`, "open": `{"open":true}`,
+		"back flash powder": `{"back":"flash_powder"}`, "belt oil": `{"belt":"oil"}`,
+		"play well_rested choose find punch roundhouse": `{"play":"well_rested","choose":"find","find":["punch","roundhouse"]}`,
+		"drop punch brace": `{"drop":["punch","brace"]}`,
+		`{"rest":true}`:    `{"rest":true}`,
+		"put rope 3":       `{"put":"rope","in":3}`, "put rope#12 3": `{"put":"rope#12","in":3}`, "back rope": `{"back":"rope"}`,
+		"give potion": `{"give_up":"potion"}`, "buckle picks": `{"buckle":"picks"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "go 3": `{"go":3}`,
+		"remember heavy hands": `{"remember":"heavy_hands"}`, "unlock shaman": `{"open_tree":"shaman"}`, "move totem#12 r3": `{"move":"totem#12","at":"r3"}`,
+		"play lightning choose absorb": `{"play":"lightning","choose":"absorb"}`, "open": `{"open":true}`,
 	} {
 		checkReading(t, typed, want)
 	}
-	for _, wrong := range []string{"", "dance", "play", "learn siphon", "play slash z9", `{"walk":`, "play slash r1 r2 on", "put rope", "put rope there", "go", "go down", "go 0"} {
+	for _, wrong := range []string{"", "dance", "play", "learn siphon", "play punch z9", `{"walk":`, "play punch r1 r2 on", "move totem", "remember", "put rope", "put rope there", "go", "go down", "go 0"} {
 		if l, err := read(wrong); err == nil {
 			t.Errorf("%q was read as %+v", wrong, l)
 		}
@@ -148,7 +151,7 @@ func TestReading(t *testing.T) {
 // The screen shows everything you know, and how to do everything you can.
 func TestTheScreenShowsYourChoices(t *testing.T) {
 	for seed := range uint64(12) {
-		s, err := session.Start(t.TempDir(), seed, headless.Choice{Adventurer: "pip", Weapon: "hammer", Offhand: "torch"})
+		s, err := session.Start(t.TempDir(), seed, headless.Choice{Adventurer: "pip"})
 		if err != nil {
 			t.Fatal(err)
 		}

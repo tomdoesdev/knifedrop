@@ -8,18 +8,17 @@ aura { id = "immolated",   name = "Immolated",   lasts = 3,              effects
 aura { id = "bleeding",    name = "Bleeding",    lasts = 2,              effects = { bleeding = 2 } }
 aura { id = "off_balance", name = "Off balance", spent_by = "hit",       effects = { exposed = 3 } }
 
--- This comes from an item you can find.
+-- These come from items you can find.
 
+aura { id = "sharpened", name = "Sharpened", effects = { fierce = 2 } }
+aura { id = "bandaged",  name = "Bandaged",  lasts = 5, effects = { knitting = 2 } }
 aura { id = "fused",      name = "Fused",      lasts = 2, effects = { explosive = 12 } }
 
 -- This outlasts the fight.
 aura { id = "hexed", name = "Hexed", ends = "rest", effects = { exposed = 1 } }
 
-aura {
-  id = "soaked", name = "Soaked", lasts = 2, effects = { wet = true },
-  text = "puts out fire",
-  on_applied = function(game, who) game:cure(who, "burning") end,
-}
+aura { id = "soaked",   name = "Soaked",   lasts = 2, effects = { wet = true } }
+aura { id = "drenched", name = "Drenched", lasts = 2, effects = { wet = true, exposed = 2 } }
 
 aura {
   id = "inspired", name = "Inspired", held = true, effects = { fierce = 2 },
@@ -50,8 +49,23 @@ aura { id = "swarming",    name = "Swarming",    max_stacks = 2, effects = { fie
 aura { id = "enraged",     name = "Enraged",     max_stacks = 2, effects = { fierce = 2 } }
 aura { id = "calling",     name = "Calling the others", max_stacks = 2, effects = { howling = 1 } }
 
+-- The rules give these out when you have a talent for it: for the cards you left
+-- unplayed, and for each strike that's landed.
+aura { id = "poised",  name = "Poised",  max_stacks = 20, spent_by = "attack", effects = { fierce = 1 } }
+aura { id = "charged", name = "Charged", max_stacks = 30, effects = { charge = 1 } }
+
+-- What a totem you left standing does in the row.
+aura { id = "watched", name = "Watched by a totem", effects = { exposed = 2 } }
+
 -- The rules give these out themselves: for how deep you are and how high threat
 -- is, for each sacrifice you've made, and for each Keeper's Collar you've found.
 aura { id = "emboldened",  name = "Emboldened",  max_stacks = 9, effects = { fierce = 1 } }
 aura { id = "well_fed",    name = "Well fed",    max_stacks = 9, effects = { fierce = 1 } }
 aura { id = "collared",    name = "Collared",    max_stacks = 9, effects = { exposed = 1 } }
+
+-- What you get from the ground you fight on. Each only puts cards in your deck, for
+-- that fight. The cards are in ground.lua.
+aura { id = "on_spikes",      name = "On a spike trap",  max_stacks = 7, cards = { "spike", "spike", "spike_pit" } }
+aura { id = "on_loose_floor", name = "On a loose floor", max_stacks = 7, cards = { "loose_board", "loose_board", "trapdoor" } }
+aura { id = "on_tripwire",    name = "On a tripwire",    max_stacks = 7, cards = { "trip_line", "trip_line", "snare" } }
+aura { id = "on_holy_ground", name = "On holy ground",   max_stacks = 7, cards = { "blessing", "blessing" } }

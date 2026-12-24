@@ -28,26 +28,28 @@ type View struct {
 	BarSize    int        `json:"barSize"`
 	NextBar    int        `json:"nextBar"` // where the bar would be next turn if you stopped now
 	Winded     bool       `json:"winded"`
-	Auras      []Aura     `json:"auras"` // yours
+	Drop       int        `json:"drop"`   // how many cards you have to discard before you can do anything else
+	Auras      []Aura     `json:"auras"`  // yours
+	Chains     []Chain    `json:"chains"` // the ones you've started this turn
 	Enemies    []Enemy    `json:"enemies"`
 	Coming     []int      `json:"coming"`     // how much they'll hit for on each of the next few turns, from this one, with your block taken off
 	Ranks      int        `json:"ranks"`      // how many there are
 	FrontRanks int        `json:"frontRanks"` // how many of them can reach you
 	Waiting    []string   `json:"waiting"`    // behind them, until there's room
 	Sheds      int        `json:"sheds"`      // which card in your hand ending your turn now would clear, or -1
+	Placed     []Placed   `json:"placed"`     // the cards you've put in the line, from the front
 	Search     []DeckCard `json:"search"`     // what's in your draw pile, in no order
 	Hand       []Card     `json:"hand"`
 	Draw       []string   `json:"draw"` // sorted, so it doesn't give away the order
 	Discard    []string   `json:"discard"`
 	Graveyard  []string   `json:"graveyard"`
 
-	Threat   int                 `json:"threat"`
-	Quick    bool                `json:"quick"`    // whether you still have your quick action
-	FreeBelt bool                `json:"freeBelt"` // using your belt doesn't need it this turn
-	Belt     []Card              `json:"belt"`     // what's on it that you can use in this fight. The rest is in the row
-	Baggage  []Item              `json:"baggage"`
-	Applied  map[sim.Slot]string `json:"applied"`
-	Deck     []DeckCard          `json:"deck"` // what it's made of, and never the order
+	Threat   int        `json:"threat"`
+	Quick    bool       `json:"quick"`    // whether you still have your quick action
+	FreeBelt bool       `json:"freeBelt"` // using your belt doesn't need it this turn
+	Belt     []Card     `json:"belt"`     // what's on it that you can use in this fight. The rest is in the row
+	Baggage  []Item     `json:"baggage"`
+	Deck     []DeckCard `json:"deck"` // what it's made of, and never the order
 
 	Row         *Row       `json:"row"` // nothing, if it's only a fight that was set up by hand
 	Between     bool       `json:"between"`
@@ -58,10 +60,12 @@ type View struct {
 	Warning     string     `json:"warning"`   // how winning this fight could exhaust you
 	Toughness   int        `json:"toughness"` // your maximum health, before Exhaustion
 	Adventurer  Adventurer `json:"adventurer"`
-	Class       Class      `json:"class"`
 	CanAbility  bool       `json:"canAbility"`
 
-	Offer []Offer `json:"offer"` // techniques you could learn
+	Memories  int    `json:"memories"`  // to spend on talents
+	Keepsakes int    `json:"keepsakes"` // to open trees with
+	Trees     []Tree `json:"trees"`
+	CanGrow   bool   `json:"canGrow"` // you could take a talent, or open a tree, right now
 }
 
 type Enemy struct {
@@ -85,24 +89,35 @@ type Aura struct {
 	Left   int    `json:"left"`   // turns, or 0 for the rest of the fight
 }
 
+// Chain is one you've started. Finish it before your turn ends to earn a card.
+type Chain struct {
+	Done  []string `json:"done"`
+	Left  []string `json:"left"`
+	Earns string   `json:"earns"`
+}
+
 type Card struct {
 	ID         sim.CardID `json:"id"`
 	Num        int        `json:"num"` // which one, if it's on your belt and there's another like it
 	Name       string     `json:"name"`
 	Text       string     `json:"text"`
 	Cost       int        `json:"cost"`
-	Class      string     `json:"class"`   // whose it is, and if they learned it
 	NextBar    int        `json:"nextBar"` // if you played this and then stopped
 	Negative   bool       `json:"negative"`
-	Clears     bool       `json:"clears"` // by discarding others
+	Clears     bool       `json:"clears"`    // by discarding others
+	Spare      bool       `json:"spare"`     // you can discard it, to clear another or because your hand is too full
+	Ground     bool       `json:"ground"`    // from the ground you're fighting on, so it only works once
+	Catches    bool       `json:"catches"`   // you, if you're still holding it when your turn ends
+	Continues  bool       `json:"continues"` // a chain you've started
 	Targeted   bool       `json:"targeted"`
 	Playable   bool       `json:"playable"`
 	Overexerts bool       `json:"overexerts"` // even with nobody in the way
 	Bonus      int        `json:"bonus"`      // extra damage it would do now
-	Targets    []Target   `json:"targets"`    // the enemies it can be aimed at now, from the front
+	Targets    []Target   `json:"targets"`    // the enemies it can be aimed at now, from the front, and then any empty ranks
 	Item       bool       `json:"item"`       // uses your quick action instead of exertion
 	Uses       int        `json:"uses"`       // how many are left, or 0 if it only ever had one
-	Slots      []sim.Slot `json:"slots"`      // the gear it can be applied to now
+	Absorbs    int        `json:"absorbs"`    // how much breath you'd get back for taking it in yourself, or 0 if you can't
+	Strikes    bool       `json:"strikes"`    // it lands on a rank next turn, whoever's there
 	Ways       []Way      `json:"ways"`       // what you can choose to do with it
 }
 
@@ -122,22 +137,10 @@ type DeckCard struct {
 	Cost     int        `json:"cost"`
 	Negative bool       `json:"negative"`
 	Item     bool       `json:"item"`
-	Class    string     `json:"class"` // whose it is, and if they learned it
 	Lasts    bool       `json:"lasts"` // from fight to fight, so clearing it is for good
 	From     string     `json:"from"`
 	Count    int        `json:"count"`
 	Cleared  int        `json:"cleared"`
-}
-
-// Offer is a technique you could learn, and what it could replace.
-type Offer struct {
-	DeckCard
-	Replaces []Replace `json:"replaces"`
-}
-
-type Replace struct {
-	DeckCard
-	Why string `json:"why"` // it can't be, or nothing if it can
 }
 
 type Item struct {
@@ -154,6 +157,7 @@ type Target struct {
 	Loses      int      `json:"loses"` // health
 	Dies       bool     `json:"dies"`
 	Breaks     bool     `json:"breaks"` // what it's doing
+	Sets       bool     `json:"sets"`   // there's nobody there, so it waits for someone
 }
 
 // Adventurer is who you're playing.
@@ -165,12 +169,6 @@ type Adventurer struct {
 	Ability     string           `json:"ability"`
 }
 
-// Class is empty if they don't have one.
-type Class struct {
-	Name string `json:"name"`
-	Text string `json:"text"`
-}
-
 // Look is how things stand now.
 func Look(r *sim.Run) View {
 	f := r.Fight
@@ -179,15 +177,16 @@ func Look(r *sim.Run) View {
 		Over:   f.Outcome != sim.Ongoing || r.Outcome != sim.Ongoing,
 		Ending: ending(r), Won: r.Outcome == sim.Won,
 
-		Adventurer: viewAdventurer(r.Adventurer.Kind()), Class: viewClass(r.Adventurer.Kind().Class.Kind()), Health: r.Health, MaxHealth: r.MaxHealth(),
+		Adventurer: viewAdventurer(r.Adventurer.Kind()), Health: r.Health, MaxHealth: r.MaxHealth(),
 		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Threat: r.Threat,
 		Auras: aurasOf(r.Auras()), Baggage: itemsOf(r.Baggage), Deck: list(r.Deck(), viewDeck),
 
 		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BarSize: sim.BarSize, Quick: !f.QuickUsed, FreeBelt: f.Nimble,
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
-		Enemies:    []Enemy{}, Coming: []int{}, Waiting: []string{}, Hand: []Card{}, Belt: []Card{}, Applied: map[sim.Slot]string{},
+		Chains:     []Chain{}, Enemies: []Enemy{}, Coming: []int{}, Waiting: []string{}, Placed: []Placed{}, Hand: []Card{}, Belt: []Card{},
 	}
-	v.Offer = list(r.Offer, func(id sim.CardID) Offer { return offerOf(r, id) })
+	v.Memories, v.Keepsakes, v.Trees = r.Memories, r.Keepsakes, treesOf(r)
+	v.CanGrow = canGrow(v.Trees)
 	if v.Between { // how the last fight ended doesn't matter now
 		v.Draw, v.Discard, v.Graveyard = []string{}, []string{}, []string{}
 	} else {
@@ -196,26 +195,8 @@ func Look(r *sim.Run) View {
 	return v
 }
 
-// offerOf is a technique you could learn, and what it could take the place of.
-func offerOf(r *sim.Run, id sim.CardID) Offer {
-	g := r.GearFor(id)
-	if g == nil {
-		return Offer{DeckCard: viewDeck(sim.DeckEntry{Card: id, From: "Not for anything you have"}), Replaces: []Replace{}}
-	}
-	return Offer{
-		DeckCard: viewDeck(sim.DeckEntry{Card: id, From: g.Name()}),
-		Replaces: list(g.Cards, func(held sim.Card) Replace {
-			shown := Replace{DeckCard: viewDeck(sim.DeckEntry{Card: held.ID, From: g.Name(), Count: 1})}
-			if err := r.Check(sim.Command{Kind: sim.Learn, Item: id, Replace: held.ID}); err != nil {
-				shown.Why = err.Error()
-			}
-			return shown
-		}),
-	}
-}
-
 func (v *View) showFight(f *sim.Fight) {
-	v.Block, v.Exertion, v.NextBar, v.Winded, v.Sheds = f.Block, f.Exertion, f.NextBar(), f.Winded, f.Sheds()
+	v.Block, v.Exertion, v.NextBar, v.Winded, v.Drop, v.Sheds = f.Block, f.Exertion, f.NextBar(), f.Winded, f.Drop, f.Sheds()
 	v.Loses, v.Dies = f.IfYouStop()
 	v.Coming = f.Coming()
 	v.Draw, v.Discard, v.Graveyard = names(f.Draw), names(f.Discard), names(f.Graveyard)
@@ -229,6 +210,8 @@ func (v *View) showFight(f *sim.Fight) {
 			Plan: f.Plan(e), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: e.ToBreak(), Delays: e.Delays(), Auras: aurasOf(f.Auras(e.Subject())),
 		})
 	}
+	v.Chains = list(f.Chains(), viewChain)
+	v.Placed = placedIn(f)
 	v.Search = list(sim.Together(f.Draw), viewDeck)
 	for i, card := range f.Hand {
 		v.Hand = append(v.Hand, cardOf(f, card, sim.Command{Kind: sim.PlayCard, Index: i}))
@@ -236,9 +219,11 @@ func (v *View) showFight(f *sim.Fight) {
 	for i, card := range f.Belt {
 		v.Belt = append(v.Belt, cardOf(f, card, sim.Command{Kind: sim.UseBelt, Index: i}))
 	}
-	for slot, id := range f.Applied {
-		v.Applied[slot] = id.Kind().Name
-	}
+}
+
+func viewChain(c sim.ChainOn) Chain {
+	name := func(id sim.CardID) string { return id.Kind().Name }
+	return Chain{Done: list(c.Cards[:c.Done], name), Left: list(c.Cards[c.Done:], name), Earns: name(c.Earns)}
 }
 
 func fromTheFront(f *sim.Fight) []sim.Enemy {
@@ -292,13 +277,13 @@ func ending(r *sim.Run) string {
 
 // cardOf describes a card, and works out what you could do with it right now.
 func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
-	card := held.Kind()
+	card := f.Kind(held)
 	c := Card{
-		ID: held.ID, Num: held.Which(), Name: card.Name, Text: card.Text, Cost: card.Cost, Class: classOf(card), NextBar: f.NextBarAfter(held, 0),
-		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
+		ID: held.ID, Num: held.Which(), Name: card.Name, Text: card.Text, Cost: card.Cost, NextBar: f.NextBarAfter(held, 0),
+		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: card.Spare(), Ground: card.Ground, Catches: card.Catches(), Continues: f.Continues(held), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
 		Overexerts: card.Play != nil && f.WouldOverexert(held, 0),
 		Bonus:      f.AttackBonus(held),
-		Targets:    []Target{}, Slots: []sim.Slot{}, Ways: []Way{},
+		Targets:    []Target{}, Absorbs: f.Absorbs(held), Strikes: card.Strikes(), Ways: []Way{},
 	}
 	switch {
 	case card.Choose.Ways() != nil:
@@ -307,9 +292,6 @@ func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 	case card.Targeted:
 		c.Targets = targetsOf(f, held, use)
 		c.Playable = len(c.Targets) > 0
-	case card.AppliesTo != nil:
-		c.Slots = slotsOf(f, held, use)
-		c.Playable = len(c.Slots) > 0
 	default:
 		c.Playable = f.Check(use) == nil
 	}
@@ -333,22 +315,25 @@ func targetsOf(f *sim.Fight, held sim.Card, use sim.Command) []Target {
 		use.Target = e.At
 		if f.Check(use) == nil {
 			loses := f.Forecast(held, e.At)[e.At]
-			targets = append(targets, Target{e.At, f.Cost(held, e.At), f.NextBarAfter(held, e.At), f.WouldOverexert(held, e.At), loses, loses == e.Health, f.WouldBreak(held, e.At)})
+			target := aimAt(f, held, e.At)
+			target.Loses, target.Dies, target.Breaks = loses, loses == e.Health, f.WouldBreak(held, e.At)
+			targets = append(targets, target)
+		}
+	}
+	for at := range sim.Rank(sim.Ranks) {
+		use.Target = at
+		if held.Kind().Sets() && !slices.ContainsFunc(targets, func(t Target) bool { return t.At == at }) && f.Check(use) == nil {
+			target := aimAt(f, held, at)
+			target.Sets = true
+			targets = append(targets, target)
 		}
 	}
 	return targets
 }
 
-// slotsOf is all the gear you could apply something to now.
-func slotsOf(f *sim.Fight, held sim.Card, use sim.Command) []sim.Slot {
-	slots := []sim.Slot{}
-	for _, slot := range f.ApplyTo(held) {
-		use.On = slot
-		if f.Check(use) == nil {
-			slots = append(slots, slot)
-		}
-	}
-	return slots
+// aimAt is what it would cost to aim something at a rank.
+func aimAt(f *sim.Fight, held sim.Card, at sim.Rank) Target {
+	return Target{At: at, Cost: f.Cost(held, at), NextBar: f.NextBarAfter(held, at), Overexerts: f.WouldOverexert(held, at)}
 }
 
 func aurasOf(auras []sim.AuraOn) []Aura {
@@ -361,21 +346,12 @@ func aurasOf(auras []sim.AuraOn) []Aura {
 	})
 }
 
-// classOf is whose card it is, if only one class uses it.
-func classOf(card sim.CardKind) string {
-	name := card.Class.Kind().Name
-	if card.Technique {
-		name += " technique"
-	}
-	return name
-}
-
 func viewDeck(e sim.DeckEntry) DeckCard {
 	card, from := e.Card.Kind(), e.From
 	if from == "" {
 		from = "Added this fight"
 	}
-	return DeckCard{ID: e.Card, Class: classOf(card), Lasts: card.Lasts, Name: card.Name, Text: card.Text, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
+	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Text, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
 		From: from, Count: e.Count, Cleared: e.Cleared}
 }
 
@@ -403,5 +379,3 @@ func names(pile []sim.Card) []string {
 func viewAdventurer(a sim.Adventurer) Adventurer {
 	return Adventurer{ID: a.ID, Name: a.Name, Passive: a.Passive, AbilityName: a.AbilityName, Ability: a.Ability}
 }
-
-func viewClass(c sim.Class) Class { return Class{Name: c.Name, Text: c.Text} }

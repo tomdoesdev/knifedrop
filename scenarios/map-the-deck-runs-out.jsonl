@@ -1,3 +1,3 @@
 {"note":"If the deck runs out before you get there, the dungeon shuffles in more of its own cards, and none of yours."}
-{"run":{"seed":1,"deck":["slash","slash","slash","slash","slash","slash","brace","brace","brace","brace"],"delve":{"id":"crown","path":["stairs:2"],"deck":["map"]}}}
-{"walk":true,"expect":{"said":["The deck runs out"],"run":{"delve":{"deck":6}}}}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","path":["stairs:2"],"deck":["map"]}}}
+{"walk":true,"expect":{"said":["The deck runs out"],"run":{"delve":{"deck":8}}}}

@@ -113,7 +113,7 @@ func checkAhead(t *testing.T, seed uint64) bool {
 	if r.Outcome != Ongoing || r.Delve.Phase == Choosing {
 		return false
 	}
-	r.delve(func(v *delver) { v.gather(v.Delve.Row) })
+	r.delve(func(v *delver) { v.gather() })
 	got := r.standing()
 	for i := range got {
 		got[i] -= before[i]
@@ -126,8 +126,24 @@ func checkAhead(t *testing.T, seed uint64) bool {
 
 // standing is the health, threat, Strain, gold, and items you have.
 func (r *Run) standing() [5]int {
-	found := countWhere(r.Delve.Hand, func(c *DelveCard) bool { return slices.Contains(r.Delve.Plan().Finds, c.ID) })
+	found := countWhere(r.Delve.Hand, func(c *DelveCard) bool { return c.Kind().Kind == Tool })
 	return [5]int{r.Health, r.Threat, countOf(Strain, r.Added), r.Delve.Gold, found}
+}
+
+// What a trap puts in your deck is only there for the fight.
+func TestGroundCardsDoNotStay(t *testing.T) {
+	start := DelveStart{ID: Delves()[0].ID, Exact: true, Row: []*DelveCard{{ID: "rats", Level: 1}}, Grounds: []GroundID{"spikes"}}
+	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: StartingDeck()}, Delve: start})
+	before := r.Deck()
+	mustDo(t, r, Command{Kind: WalkOn})
+	from := func(e DeckEntry) bool { return e.From == AuraID("on_spikes").Kind().Name }
+	if n := countWhere(r.Deck(), from); n != 2 {
+		t.Errorf("want Spikes and a Spike Pit in your deck: %+v", r.Deck())
+	}
+	r.winFight()
+	if after := r.Deck(); !slices.Equal(after, before) {
+		t.Errorf("after the fight, your deck is %+v, not %+v", after, before)
+	}
 }
 
 func setOutAtRandom(t *testing.T, r *Run, luck *rand.Rand) {

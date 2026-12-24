@@ -1,0 +1,4 @@
+{"note":"Throws push someone away, and a haul drags them to you from anywhere."}
+{"setup":{"seed":1,"hand":["throw","haul"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"archer","at":"r4"}]}}
+{"play":"throw","at":"r1","expect":{"enemies":[{"at":"r3","health":14},{"at":"r4"}]}}
+{"play":"haul","at":"r4","expect":{"enemies":[{"at":"r3"},{"at":"r1","id":"archer","health":10}]}}

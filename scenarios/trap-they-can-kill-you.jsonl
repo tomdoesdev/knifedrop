@@ -1,0 +1,4 @@
+{"note":"Being caught can kill you, before anyone else acts."}
+{"setup":{"seed":1,"health":4,"hand":["spike"],"draw":["brace"],"enemies":[{"id":"ogre","at":"r1","step":1}]}}
+{"expect":{"loses":4,"dies":true}}
+{"end":true,"expect":{"outcome":"lost"}}

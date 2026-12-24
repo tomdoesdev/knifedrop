@@ -1,0 +1,6 @@
+{"note":"Avalanche: each attack costs less than the one before it in the same turn."}
+{"setup":{"seed":1,"talents":["avalanche"],"draw":["punch","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["punch","punch","punch","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"punch","expect":{"exertion":2}}
+{"play":"brace","expect":{"exertion":3}}
+{"play":"punch","expect":{"exertion":4}}
+{"play":"punch","expect":{"exertion":4}}
