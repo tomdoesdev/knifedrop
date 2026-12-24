@@ -56,7 +56,7 @@ func TestContentMistakes(t *testing.T) {
 		{"swapping for nothing", keystone(`swaps = { x = 1 }`), "swaps should be names that each stand for another"},
 		{"a minor with majors", tree(`keystones = { "a" }, minors = { "b", "c" }`) + ` talent { id = "c", name = "C", cards = { "x" }, majors = { "a" } }`, `"c" isn't a keystone`},
 		{"hitting them half a time", card(`cost = 1, on_use = { damage(1, 0.5) }`), "damage needs how many times: a whole number"},
-		{"dodging while you hit", card(`cost = 1, on_use = { damage(1), push_others() }`), "can't be part of an attack"},
+		{"dodging while you hit", card(`cost = 1, on_use = { damage(1), step_past(3) }`), "can't be part of an attack"},
 		{"a talent with a missing card", taught, `test.lua:1: talent "bare_hands": there's no card called "x" that could be yours`},
 		{"a talent with an item", taught + item(`on_use = { heal(1) }`), `there's no card called "x" that could be yours`},
 		{"a talent that does nothing", `talent { id = "a", name = "A" }`, "needs cards or effects"},

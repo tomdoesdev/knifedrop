@@ -1,0 +1,5 @@
+{"note":"With two copies of a card, its name means the one that isn't a bonus card. Add the number for the other."}
+{"setup":{"seed":1,"hand":["fake_out","punch"],"draw":["punch","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","health":60}]}}
+{"play":"fake_out","expect":{"exertion":1,"hand":["punch","punch"]}}
+{"play":"punch","expect":{"exertion":3}}
+{"play":"punch","expect":{"exertion":4}}

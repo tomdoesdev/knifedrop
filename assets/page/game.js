@@ -383,7 +383,7 @@ const cardClass = card => 'card' + (card.item ? ' item' : '') + (card.negative ?
 const face = card => [
   el('span', 'top', el('span', '', card.name), el('span', 'cost', card.negative && !card.playable ? '' : card.item ? 'quick' : String(card.cost))),
   el('span', '', card.text),
-  ...card.bonusCard ? [el('span', 'bonus', 'Bonus card')] : [],
+  ...card.bonusCard ? [el('span', 'bonus', 'Bonus card' + (card.cheaper ? `, costs ${card.cheaper} less` : ''))] : [],
 ]
 
 // What you've played of a chain, what's left, and what it earns you.

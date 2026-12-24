@@ -146,7 +146,7 @@ func (f *Fight) giveBack() {
 	f.Carried = f.stillGoing()
 	for _, card := range slices.Concat(f.Hand, f.Draw, f.Discard) {
 		if card.Kind().Lasts {
-			f.Added = append(f.Added, card)
+			f.Added = append(f.Added, card.afterHolding())
 		}
 	}
 	for _, g := range f.grants {
@@ -274,7 +274,7 @@ func (f *Fight) breaths() int {
 		switch k := card.Kind(); {
 		case k.NoBreath:
 			return 0
-		case k.yours() && !card.Given:
+		case k.yours() && !card.Bonus():
 			n++
 		}
 	}

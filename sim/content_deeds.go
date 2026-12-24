@@ -111,9 +111,14 @@ func (g *given) times() int {
 	if !g.more() {
 		return 1
 	}
-	q := g.amount("how many times")
+	return g.plain("how many times")
+}
+
+// plain is a number that's always the same.
+func (g *given) plain(what string) int {
+	q := g.amount(what)
 	if len(q.by) > 0 {
-		g.fail("%s can't happen %s times. It has to be a number", g.name, q.by[0])
+		g.fail("%s can't use %s for %s. It has to be a number", g.name, q.by[0], what)
 	}
 	return q.fixed
 }

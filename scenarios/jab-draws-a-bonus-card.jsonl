@@ -1,0 +1,7 @@
+{"note":"The card a Jab draws is a bonus card while you hold it. It doesn't count towards how many you can hold or get you any breath, and you can't discard it. Once you've played it, it's one of your own again."}
+{"setup":{"seed":1,"adventurer":"marta","exertion":6,"hand":["jab","guard","guard","guard","guard"],"draw":["punch","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"jab","expect":{"exertion":8,"hand":["guard","guard","guard","guard","punch"]}}
+{"end":true,"expect":{"round":2,"exertion":3,"drop":1,"hand":["guard","guard","guard","guard","punch","brace","brace"]}}
+{"drop":["punch"],"fails":"only discard other cards"}
+{"drop":["guard"],"expect":{"drop":0}}
+{"play":"punch","expect":{"discard":["jab","guard","punch"]}}

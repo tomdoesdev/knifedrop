@@ -60,6 +60,9 @@ func newSameFight(t *testing.T, seed uint64) *sameFight {
 func (f *Fight) everyCard() []Card {
 	all := slices.Concat(f.Hand, f.Draw, f.Discard, f.Graveyard)
 	slices.SortFunc(all, func(a, b Card) int { return a.Num - b.Num })
+	for i := range all {
+		all[i] = all[i].afterHolding()
+	}
 	return all
 }
 

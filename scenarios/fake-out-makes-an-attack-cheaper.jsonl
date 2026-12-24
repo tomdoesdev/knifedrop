@@ -1,0 +1,8 @@
+{"note":"Fake Out draws you a bonus card. If it's an attack, it costs 1 less for as long as you hold it, even on a later turn. Once you've played it, it costs what it always did."}
+{"setup":{"seed":1,"adventurer":"marta","hand":["fake_out"],"draw":["punch","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","health":60}]}}
+{"play":"fake_out","expect":{"exertion":1,"hand":["punch"]}}
+{"end":true,"expect":{"round":2,"exertion":0}}
+{"play":"punch","at":"r1","expect":{"exertion":1,"discard":["fake_out","punch"]}}
+{"end":true}
+{"end":true}
+{"play":"punch","expect":{"exertion":2}}

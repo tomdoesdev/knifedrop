@@ -113,6 +113,7 @@ type Card struct {
 	Clears     bool       `json:"clears"`    // by discarding others
 	Spare      bool       `json:"spare"`     // you can discard it, to clear another or because your hand is too full
 	BonusCard  bool       `json:"bonusCard"` // it doesn't count towards how many you can hold
+	Cheaper    int        `json:"cheaper"`   // how much less it costs than usual, which Cost already counts
 	Ground     bool       `json:"ground"`    // from the ground you're fighting on, so it only works once
 	Catches    bool       `json:"catches"`   // you, if you're still holding it when your turn ends
 	Continues  bool       `json:"continues"` // a chain you've started
@@ -290,7 +291,7 @@ func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 	card := f.Kind(held)
 	c := Card{
 		ID: held.ID, Num: held.Which(), Name: card.Name, Text: card.Text, Cost: card.Cost, NextBar: f.NextBarAfter(held, 0),
-		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(), BonusCard: held.Bonus(), Ground: card.Ground, Catches: card.Catches(), Continues: f.Continues(held), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
+		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(), BonusCard: held.Bonus(), Cheaper: held.Cheaper, Ground: card.Ground, Catches: card.Catches(), Continues: f.Continues(held), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
 		Overexerts: card.Play != nil && f.WouldOverexert(held, 0),
 		Bonus:      f.AttackBonus(held),
 		Targets:    []Target{}, Absorbs: f.Absorbs(held), Strikes: card.Strikes(), Ways: []Way{},

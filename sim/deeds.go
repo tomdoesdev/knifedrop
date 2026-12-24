@@ -28,7 +28,8 @@ type deed struct {
 	// For cards. It's worked out from the deeds what kind of card it is.
 	draws  bool
 	sweeps bool
-	evades func(*content) bool // it moves you, and not them. nil if it never does
+	evades func(*content) bool // it's you that moves, so it isn't hitting them. nil if it never does
+	passes int                 // it gets you to someone who's one of this many from the front
 
 	gives AuraID               // the aura it gives someone
 	check func(*content) error // looks for what it names, once that's been read
@@ -85,8 +86,10 @@ var deeds = map[string]func(*given) deed{
 		return deed{to: toThem, do: at((*Fight).delay), say: words("delays it a turn, but then it hits harder")}
 	},
 	"apply": applyDeed,
-	"push_others": func(*given) deed {
-		return deed{to: toThem, evades: func(*content) bool { return true }, do: at((*Fight).pushOthers), say: words("push back anyone else in the front")}
+	"step_past": func(g *given) deed {
+		n := g.plain("how many enemies")
+		return deed{to: toThem, passes: n, evades: func(*content) bool { return true }, do: at((*Fight).stepPast),
+			say: words(fmt.Sprintf("swap one of the first %d enemies with whoever's at the front", n))}
 	},
 	"counter":       func(g *given) deed { return deed{to: toThem, do: some(g.amount("damage"), counter)} },
 	"damage_behind": func(g *given) deed { return deed{to: toThem, do: some(g.amount("damage"), damageBehind)} },
@@ -123,6 +126,18 @@ var deeds = map[string]func(*given) deed{
 			say = words("draw a card")
 		}
 		return deed{draws: true, do: some(q, yours((*Fight).drawSoon)), say: say}
+	},
+	"draw_bonus": func(g *given) deed {
+		q := g.amount("cards")
+		say := words("draw %d bonus cards", q)
+		if q.fixed == 1 {
+			say = words("draw a bonus card")
+		}
+		return deed{draws: true, do: some(q, yours((*Fight).drawExtra)), say: say}
+	},
+	"set_up": func(g *given) deed {
+		q := g.amount("exertion")
+		return deed{draws: true, do: some(q, yours((*Fight).setUp)), say: words("draw a bonus card. If it's an attack, it costs %d less", q)}
 	},
 	"gain": gainDeed,
 	"free_belt": func(*given) deed {

@@ -92,6 +92,8 @@ func (f *Fight) checkTarget(card CardKind, at Rank) error {
 	switch {
 	case card.slips:
 		return f.canDodge(at)
+	case card.passes > 0:
+		return f.canStepPast(at, card.passes)
 	case card.strikes != nil && at >= 0 && !at.Waiting():
 	case card.stands != nil && !f.canSet(at):
 		return ErrNoRoom

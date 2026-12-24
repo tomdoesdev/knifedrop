@@ -274,6 +274,9 @@ func extras(c player.Card) string {
 	if c.BonusCard {
 		text += " (bonus card)"
 	}
+	if c.Cheaper > 0 {
+		text += fmt.Sprintf(" (costs %d less)", c.Cheaper)
+	}
 	return text
 }
 

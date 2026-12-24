@@ -224,7 +224,7 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 
 | Keystone | Exactly |
 |---|---|
-| **Striker** | [Fleet Footwork](#fleet-footwork). Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a card), Braces become [Slip](#slipping-an-attack) (cost 1), and Guard becomes [Sidestep](#slipping-an-attack) (cost 1). Hunker is gone. Adds 2 Flurry of Blows (cost 1, 1 damage, [3 times](#several-blows)), and [a chain](#chains) |
+| **Striker** | [Fleet Footwork](#fleet-footwork). Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a [bonus card](#bonus-cards)), Braces become [Slip](#slipping-an-attack) (cost 1), Guard becomes [Sidestep](#slipping-an-attack) (cost 1), and Feint becomes Fake Out (cost 1, and draw a [bonus card](#bonus-cards), which costs 1 less if it's an attack). Hunker is gone. Adds 2 Flurry of Blows (cost 1, 1 damage, [3 times](#several-blows)), and [a chain](#chains) |
 | **Heavy hands** | 2 Haymaker (cost 4, 13 damage, loud), Hammer fist (cost 3, 7 damage, and off balance). No rule yet |
 | **Grappler** | 2 Throw (cost 2, 4 damage and push), Shove (cost 2, 3 damage, push, and 3 block), Haul (cost 1, 2 damage and drag, ignores enemies in the way). No rule yet |
 
@@ -283,12 +283,15 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 
 ### Bonus cards
 
-Some cards are handed to you in the middle of a fight, on top of the ones you brought. They're marked as **bonus cards**. For now, that's the Slip you get for losing [Fleet Footwork](#fleet-footwork), and what you earn from [a chain](#chains).
+Some cards come to you in the middle of a fight, on top of what you'd usually hold. They're marked as **bonus cards**. For now, that's the Slip you get for losing [Fleet Footwork](#fleet-footwork), what you earn from [a chain](#chains), and what a Jab or a Fake Out draws.
 
 - **They don't count towards the 5 you can hold,** so being given one never makes you discard something.
 - **They don't count as cards you left unplayed.** So holding one gets you no breath.
 - **You can't discard them,** whether that's because your hand is too full or to clear something.
-- **They're gone when the fight ends,** if not before.
+- **One you're handed is gone when the fight ends,** if not before.
+- **One you draw this way is your own,** from your deck. It's only a bonus card until you play it, and it's still in your deck for the next fight.
+- **An attack from a Fake Out costs 1 less until you play it,** even on a later turn. An attack that draws a card still costs at least 1.
+- **Something that only gets in your way is never a bonus card,** however you draw it. A Strain still takes up room.
 
 ### Chains
 
@@ -331,16 +334,21 @@ Some cards are handed to you in the middle of a fight, on top of the ones you br
 
 **Slip makes someone miss you, however hard they hit.** You aim it at an enemy whose attack lands as this turn ends. It doesn't matter if it's a quick attack or a slow one, or if you've hit them.
 
-- **You can't slip an attack that's still winding up,** unless you have [Never still](#remembering). Then you can slip a slow one early, but that only delays it, the same as Feint.
+- **You can't slip an attack that's still winding up,** unless you have [Never still](#remembering). Then you can slip a slow one early, but that only delays it, as a Headbutt does.
 - **You can't slip someone who has to step up first,** because their attack won't land this turn.
 
 **You don't have to dodge an attack that misses,** so it takes nothing from [Fleet Footwork](#fleet-footwork).
 
 **When they miss, you hook them for 4.** It's you doing the hitting, so whatever lasts helps it, and so does the Striker's rule. It doesn't draw a card. Then they start their next move.
 
-**Sidestep pushes back everyone in the front two ranks, except whoever you aim it at.** Someone behind them might be pulled forward by that.
+**Sidestep gets you to one of the first three enemies.** Whoever you aim it at swaps places with whoever's at the front, the same as if you'd [dragged](#ranks) them.
 
-**Neither of these is an attack,** so they aren't helped by what helps attacks, and can't clear a Fumble. Reaching past someone still costs more.
+- **Empty ranks don't count.** An Archer behind three Skeletons is too far back. Kill one, or push one behind it, and you can get to it.
+- **It costs the same for any of the three,** because going around them is the point.
+- **You can't aim it at someone in rank 1,** because you've already reached them.
+- **It's also a way to defend.** Whoever goes to the back might not be able to hit you from there.
+
+**Neither of these is an attack,** so they aren't helped by what helps attacks, and can't clear a Fumble. Slipping someone still costs more if there are enemies in the way.
 
 ### Several blows
 
@@ -529,7 +537,7 @@ They're only in your deck for that fight, and each one works once. They aren't y
 | Blessing | 0 | It isn't aimed. Heal 4, and draw a card | |
 
 - **You can set one [in the line](#cards-you-put-in-the-line).** Enemies in the way make it cost more, as usual.
-- **It goes off when you push or drag someone there,** including anyone who gets swapped into that rank. Then it's gone.
+- **It goes off when you push, drag, or [Sidestep](#slipping-an-attack) someone there,** including anyone who gets swapped into that rank. Then it's gone.
 - **Enemies who walk there by themselves don't set it off.** They can see it.
 
 ### The map

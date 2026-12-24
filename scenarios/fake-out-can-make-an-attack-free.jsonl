@@ -1,0 +1,4 @@
+{"note":"An attack that costs 1 can be free, unless it draws a card. A free one never overexerts you."}
+{"setup":{"seed":1,"exertion":8,"hand":["fake_out"],"draw":["flurry_of_blows","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","health":60}]}}
+{"play":"fake_out","expect":{"exertion":9}}
+{"play":"flurry_of_blows","expect":{"round":1,"exertion":9,"strains":0,"locked":0}}

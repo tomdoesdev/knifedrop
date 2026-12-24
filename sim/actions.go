@@ -56,13 +56,15 @@ func (f *Fight) push(from Rank) {
 }
 
 // drag moves an enemy to the front, swapping it with anyone there.
-func (f *Fight) drag(from Rank) {
+func (f *Fight) drag(from Rank) { f.toFront(from, EnemyDragged) }
+
+func (f *Fight) toFront(from Rank, how EventKind) {
 	i := f.enemyAt(from)
 	if i < 0 || from == 0 {
 		return
 	}
 	f.swapInto(i, 0)
-	f.tell(f.Enemies[i].num, Event{Kind: EnemyDragged, Target: 0})
+	f.tell(f.Enemies[i].num, Event{Kind: how, Target: 0})
 	f.springs(0)
 	f.springs(from)
 }

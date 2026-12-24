@@ -1,0 +1,4 @@
+{"note":"Whoever Sidestep brings to the front lands on whatever's waiting there, the same as if you'd dragged them."}
+{"setup":{"seed":1,"hand":["spike_pit","sidestep"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"archer","at":"r3"},{"id":"ogre","at":"r2","health":30}]}}
+{"play":"spike_pit","at":"r1"}
+{"play":"sidestep","at":"r2","expect":{"said":["lands on the Spike Pit"],"placed":{},"enemies":[{"at":"r3","health":12},{"at":"r1","id":"ogre","health":18}]}}

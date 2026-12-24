@@ -1,0 +1,4 @@
+{"note":"If what Fake Out draws isn't an attack, it costs the same as ever."}
+{"setup":{"seed":1,"hand":["fake_out"],"draw":["guard","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","health":60}]}}
+{"play":"fake_out","expect":{"exertion":1,"hand":["guard"]}}
+{"play":"guard","expect":{"exertion":3}}

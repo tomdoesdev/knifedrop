@@ -1,0 +1,3 @@
+{"note":"If nobody's at the front, Sidestep still gets you to someone. There's just nobody to swap."}
+{"setup":{"seed":1,"hand":["sidestep"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"archer","at":"r3"},{"id":"rat","at":"r4"}]}}
+{"play":"sidestep","at":"r3","expect":{"exertion":1,"enemies":[{"at":"r1","id":"archer"},{"at":"r4","id":"rat"}]}}

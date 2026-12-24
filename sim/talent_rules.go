@@ -49,10 +49,13 @@ func (f *Fight) strength(who Subject, id EffectID) int {
 	return n
 }
 
-// Kind is what a card is in this fight. With Bad habits, the ones that only get in
-// your way can be thrown at someone.
+// Kind is what a card is in this fight. It could be cheaper than usual, and with Bad habits, the
+// ones that only get in your way can be thrown at someone.
 func (f *Fight) Kind(card Card) CardKind {
 	k := card.Kind()
+	if card.Cheaper > 0 {
+		k.Cost = max(k.leastCost(), k.Cost-card.Cheaper)
+	}
 	n := f.strength(You, badHabits)
 	if n == 0 || !k.Negative() {
 		return k
@@ -136,6 +139,27 @@ func (f *Fight) drawSoon(n int) {
 		f.owed += n
 	} else {
 		f.draw(n)
+	}
+}
+
+// drawExtra makes what you draw into bonus cards, until they leave your hand. One that only gets
+// in your way isn't a bonus, so it still takes up room.
+func (f *Fight) drawExtra(n int) {
+	held := len(f.Hand)
+	f.drawSoon(n)
+	for i := held; i < len(f.Hand); i++ {
+		f.Hand[i].Extra = f.Hand[i].Kind().spare()
+	}
+}
+
+// setUp draws you a bonus card. If it's an attack, it's cheaper for as long as you hold it.
+func (f *Fight) setUp(cheaper int) {
+	held := len(f.Hand)
+	f.drawExtra(1)
+	for i := held; i < len(f.Hand); i++ {
+		if f.Hand[i].Kind().attack() {
+			f.Hand[i].Cheaper = cheaper
+		}
 	}
 }
 

@@ -127,6 +127,9 @@ func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
 	c.Targeted = u.any(func(do deed) bool { return do.to == toThem })
 	c.draws = u.any(func(do deed) bool { return do.draws })
 	c.evades = u.any(evades)
+	for _, do := range u.deeds {
+		c.passes = max(c.passes, do.passes)
+	}
 	c.slips = u.any(func(do deed) bool { return in.auras[do.gives].has(misses) })
 	if c.evades && u.any(func(do deed) bool { return do.to == toThem && !evades(do) }) {
 		d.fail("moves you out of the way, so it can't be part of an attack")

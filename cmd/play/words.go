@@ -84,9 +84,9 @@ func read(text string) (headless.Line, error) {
 	}
 	switch word {
 	case "clear":
-		return headless.Line{Clear: sim.CardID(rest[0]), Discard: cards(rest[1:])}, nil
+		return headless.Line{Clear: headless.CardRef(rest[0]), Discard: cards[headless.CardRef](rest[1:])}, nil
 	case "drop":
-		return headless.Line{Drop: cards(rest)}, nil
+		return headless.Line{Drop: cards[headless.CardRef](rest)}, nil
 	case "move":
 		return readMove(rest)
 	case "put":
@@ -145,17 +145,17 @@ func readUse(l headless.Line, words []string) (headless.Line, error) {
 func readHow(l *headless.Line, words []string) ([]string, error) {
 	switch {
 	case words[0] == "choose" && len(words) > 1:
-		l.Choose, l.Find = sim.Way(words[1]), cards(words[2:])
+		l.Choose, l.Find = sim.Way(words[1]), cards[sim.CardID](words[2:])
 		return nil, nil
 	}
 	l.At = new(sim.Rank)
 	return words[1:], l.At.UnmarshalText([]byte(words[0]))
 }
 
-func cards(words []string) []sim.CardID {
-	var ids []sim.CardID
+func cards[ID ~string](words []string) []ID {
+	var ids []ID
 	for _, w := range words {
-		ids = append(ids, sim.CardID(w))
+		ids = append(ids, ID(w))
 	}
 	return ids
 }

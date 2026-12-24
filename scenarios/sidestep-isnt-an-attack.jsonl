@@ -1,0 +1,4 @@
+{"note":"Sidestep is you moving, so it isn't an attack, and discarding it can't clear a Fumble. Dragging someone with a Haul is one, and can."}
+{"setup":{"seed":1,"hand":["fumble","sidestep","haul"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"clear":"fumble","discard":["sidestep"],"fails":"discarding an attack"}
+{"clear":"fumble","discard":["haul"],"expect":{"hand":["sidestep"]}}

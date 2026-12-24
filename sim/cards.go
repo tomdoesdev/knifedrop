@@ -15,12 +15,20 @@ type Card struct {
 	Spent int `json:"spent,omitempty"` // how many times an item has been used, for good
 	From  int `json:"from,omitempty"`  // which card in the row an item is, if it's one of those
 
-	Given bool `json:"given,omitempty"` // you were handed it in the middle of a fight, so it's a bonus card until the end
+	Given   bool `json:"given,omitempty"` // you were handed it in the middle of a fight, so it's a bonus card until the end
+	Extra   bool `json:"-"`               // another card drew it, so it's a bonus card for as long as you hold it
+	Cheaper int  `json:"-"`               // how much less it costs until then
+}
+
+// afterHolding is the same card once it's left your hand, and back to normal.
+func (c Card) afterHolding() Card {
+	c.Extra, c.Cheaper = false, 0
+	return c
 }
 
 // Bonus says whether a card is on top of what you'd usually hold. It doesn't count towards how
 // many cards you can keep, but it can't pay for anything, or get you any breath, either.
-func (c Card) Bonus() bool { return c.Given || c.fleeting() }
+func (c Card) Bonus() bool { return c.Given || c.Extra || c.fleeting() }
 
 // Spare says whether you can discard it when you choose to.
 func (c Card) Spare() bool { return !c.Bonus() && c.Kind().spare() }
@@ -60,6 +68,7 @@ type CardKind struct {
 	Play     func(f *Fight, target Rank) // nil if it can't be played
 
 	slips  bool // lets someone's attack go past you. dodging.go explains it
+	passes int  // gets you to anyone who's one of this many enemies from the front. dodging.go explains it
 	evades bool // it's about where you are, so it isn't hitting anyone, even if you aim it
 	draws  bool
 	Loud   bool // adds 1 threat when played

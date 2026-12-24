@@ -79,8 +79,8 @@ card {
 **A deed is one thing that can happen.** They're the same everywhere in a fight: in what a card does, in what a [talent or an aura](#moments) does, and in an [enemy's move](#what-comes-with-a-move). Cards in the row have [their own](#what-a-card-in-the-row-can-do).
 
 ```lua
-card { id = "jab",      name = "Jab",      cost = 2, on_use = { damage(4), draw(1) } }
-card { id = "sidestep", name = "Sidestep", cost = 1, on_use = { push_others(), block(3) } }
+card { id = "jab",      name = "Jab",      cost = 2, on_use = { damage(4), draw_bonus(1) } }
+card { id = "sidestep", name = "Sidestep", cost = 1, on_use = { step_past(3) } }
 effect { id = "cover_up", name = "Cover up", text = "overexerting gives you {n} block", on_overexert = { block(n) } }
 ```
 
@@ -91,10 +91,12 @@ effect { id = "cover_up", name = "Cover up", text = "overexerting gives you {n} 
 | `push()`, `drag()` | An enemy | Pushes it back, or brings it to the front |
 | `delay()` | An enemy | [Delays](combat-prototype.md#clocks) what it's doing by a turn |
 | `apply("burning")`, `apply("burning", 2)` | An enemy | Gives it an [aura](#auras), and how many stacks. A card gives it to everyone it hits. One with the `misses` effect is for [slipping an attack](combat-prototype.md#slipping-an-attack), so it can only go on someone you could slip |
-| `push_others()` | An enemy | Pushes back anyone else in the front two ranks |
+| `step_past(3)` | An enemy | You get to one of the first three enemies, by swapping it with whoever's at the front. Unlike `drag`, it isn't an attack, you can't aim it at rank 1, and enemies in the way never make it cost more |
 | `apply_all("drenched")` | Every enemy in the line | Gives them all an aura, without aiming |
 | `gain("sharpened")` | You | Gives you an aura |
 | `block(4)`, `heal(12)`, `draw(1)` | You | How much |
+| `draw_bonus(1)` | You | The same as `draw`, but they're [bonus cards](combat-prototype.md#bonus-cards) for as long as you hold them |
+| `set_up(1)` | You | Draws one bonus card. If it's an attack, that's how much less it costs for as long as you hold it |
 | `recover(4)`, `tire(1)` | You | Lowers or raises your exertion |
 | `free_belt()` | You | Until your turn ends, your belt doesn't need your quick action |
 

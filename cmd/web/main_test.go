@@ -62,7 +62,7 @@ func endTurn(v view) string {
 	var line headless.Line
 	for _, c := range v.Hand {
 		if c.Spare && len(line.Drop) < v.Drop {
-			line.Drop = append(line.Drop, c.ID)
+			line.Drop = append(line.Drop, headless.CardRef(c.ID))
 		}
 	}
 	b, _ := json.Marshal(line)
@@ -285,7 +285,8 @@ func countPromises(t *testing.T, seed uint64) (kept int) {
 }
 
 // firstAimed plays the first card you can aim at someone, at whoever is furthest
-// away. Sidestep doesn't count, because it's everyone else that moves. If there isn't one, it ends your turn, and aims at nobody.
+// away. Sidestep doesn't count, because whoever you aim at
+// changes places. If there isn't one, it ends your turn, and aims at nobody.
 func firstAimed(v view) (line string, aim *player.Target) {
 	i := slices.IndexFunc(v.Hand, func(c player.Card) bool { return len(c.Targets) > 0 && !c.Item && c.ID != "sidestep" })
 	if i < 0 {

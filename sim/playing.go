@@ -80,6 +80,7 @@ func (f *Fight) pushTooFar() {
 
 // putAway is where a card goes once you've played it.
 func (f *Fight) putAway(card Card) {
+	card = card.afterHolding()
 	if k := card.Kind(); k.Lasts && !k.Negative() || k.Ground || k.earned { // it's used up
 		f.Graveyard = append(f.Graveyard, card)
 		return
@@ -222,11 +223,11 @@ func (f *Fight) WouldOverexert(card Card, target Rank) bool {
 }
 
 // Cost is how much exertion a card adds when aimed at a square. Each enemy in
-// the way adds 1, unless the card is made for reach.
+// the way adds 1, unless the card is made for reach, or for getting past them.
 func (f *Fight) Cost(card Card, target Rank) int {
 	kind := f.Kind(card)
 	cost := kind.Cost
-	if kind.Targeted && !kind.Reach && !kind.Item() {
+	if kind.Targeted && !kind.Reach && kind.passes == 0 && !kind.Item() {
 		cost += f.inTheWay(target)
 	}
 	if kind.attack() {

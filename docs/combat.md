@@ -81,7 +81,7 @@ Pushing and pulling enemies along the line is where positioning comes in:
 
 **The choice:** play this now, or hold it until I have the rest of the chain?
 
-**[Example] One-two:** play a Jab, then a Flurry of Blows, and you earn an Uppercut. The Jab also draws a card, so it helps you find the Flurry.
+**[Example] One-two:** play a Jab, then a Flurry of Blows, and you earn an Uppercut. The Jab also draws a [bonus card](combat-prototype.md#bonus-cards), so it helps you find the Flurry without filling up your hand.
 
 **[Example] Starting one early:** when someone [misses you](#answering-an-attack-direction), your hook counts as a Jab. So your next turn begins with the chain already going.
 

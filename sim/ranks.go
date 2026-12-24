@@ -62,13 +62,18 @@ func (f *Fight) canAim(r Rank) bool { return f.enemyAt(r) >= 0 && !r.Waiting() }
 // inTheWay is how much harder it is to reach a rank, because of who's in front of
 // it. You can reach past the first of them.
 func (f *Fight) inTheWay(target Rank) int {
+	return max(0, f.before(target)-(FrontRanks-1))
+}
+
+// before is how many enemies are closer to you than a rank. Gaps don't count.
+func (f *Fight) before(target Rank) int {
 	n := 0
 	for _, e := range f.Enemies {
 		if e.At < target {
 			n++
 		}
 	}
-	return max(0, n-(FrontRanks-1))
+	return n
 }
 
 // freeRank is where someone new would stand, if there's room: behind everyone

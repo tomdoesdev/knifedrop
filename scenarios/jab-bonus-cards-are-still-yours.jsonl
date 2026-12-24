@@ -1,0 +1,8 @@
+{"note":"A bonus card that came from your deck is still in it for the next fight, even if you win while you're holding it."}
+{"run":{"seed":1,"added":["well_rested"],"deck":["jab","brace","jab","jab","jab","jab"],"delve":{"id":"crown","row":["skeletons","","skeletons"],"belt":["bomb"]}}}
+{"walk":true}
+{"play":"jab","at":"r1"}
+{"play":"jab","at":"r1"}
+{"belt":"bomb","at":"r1"}
+{"play":"jab","at":"r1","expect":{"run":{"added":["well_rested"],"cards":["jab","brace","jab","jab","jab","jab"]}}}
+{"walk":true}

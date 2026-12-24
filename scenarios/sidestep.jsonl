@@ -1,3 +1,6 @@
-{"note":"Sidestep pushes back everyone in the front except whoever you aim it at."}
-{"setup":{"seed":1,"hand":["sidestep"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"rat","at":"r2"},{"id":"archer","at":"r3"}]}}
-{"play":"sidestep","at":"r1","expect":{"block":0,"exertion":1,"enemies":[{"at":"r1","id":"skeleton","health":18},{"at":"r3","id":"archer"},{"at":"r4","id":"rat","health":6}]}}
+{"note":"Sidestep gets you to one of the first three enemies, by swapping them with whoever's at the front. Empty ranks don't count, and nobody in the way makes it cost more. Whoever ends up further back can't reach you."}
+{"setup":{"seed":1,"hand":["sidestep","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1},{"id":"rat","at":"r3"},{"id":"archer","at":"r5"}]}}
+{"play":"sidestep","at":"r1","fails":"already at the front"}
+{"play":"sidestep","at":"r4","fails":"no enemy there"}
+{"play":"sidestep","at":"r5","expect":{"exertion":1,"enemies":[{"at":"r5","id":"skeleton","health":18,"damage":0},{"at":"r3","id":"rat"},{"at":"r1","id":"archer","health":12}]}}
+{"play":"punch","at":"r1","expect":{"exertion":3,"enemies":[{"at":"r5"},{"at":"r3"},{"at":"r1","health":6}]}}

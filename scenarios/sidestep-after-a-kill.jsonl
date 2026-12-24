@@ -1,0 +1,5 @@
+{"note":"Killing someone in the way brings whoever's behind them within reach of a Sidestep, even before anyone steps up to fill the gap."}
+{"setup":{"seed":1,"hand":["sidestep","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"rat","at":"r1"},{"id":"skeleton","at":"r2"},{"id":"skeleton","at":"r3"},{"id":"archer","at":"r4"}]}}
+{"play":"sidestep","at":"r4","fails":"too far back"}
+{"play":"punch","at":"r1","expect":{"enemies":[{"at":"r2"},{"at":"r3"},{"at":"r4"}]}}
+{"play":"sidestep","at":"r4","expect":{"enemies":[{"at":"r2"},{"at":"r3"},{"at":"r1","id":"archer"}]}}

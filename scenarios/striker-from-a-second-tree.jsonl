@@ -1,5 +1,5 @@
 {"note":"A keystone from another tree only adds to who you are. You get one of each card it would have swapped in, and what it adds, but not its rule."}
 {"run":{"seed":1,"talents":["bare_hands","totem"],"keepsakes":1,"delve":{"id":"crown","row":["rats"]}}}
 {"open_tree":"brawler"}
-{"remember":"striker","expect":{"run":{"cards":["punch","punch","punch","roundhouse","headbutt","brace","brace","guard","hunker","feint","lunge","totem","totem","slip","sidestep","jab","flurry_of_blows","flurry_of_blows"]}}}
+{"remember":"striker","expect":{"run":{"cards":["punch","punch","punch","roundhouse","headbutt","brace","brace","guard","hunker","feint","lunge","totem","totem","slip","sidestep","jab","fake_out","flurry_of_blows","flurry_of_blows"]}}}
 {"walk":true,"expect":{"auras":{}}}

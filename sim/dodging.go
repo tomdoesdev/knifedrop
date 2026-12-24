@@ -1,6 +1,9 @@
 package sim
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 // There are two ways to dodge. Fleet Footwork is getAway, and it happens by itself. Slipping
 // is a card.
@@ -9,7 +12,10 @@ import "errors"
 // It only works as the attack's about to land, because you can't dodge something that hasn't
 // started moving yet.
 
-var ErrNotComing = errors.New("they aren't about to hit you")
+var (
+	ErrNotComing = errors.New("they aren't about to hit you")
+	ErrAtFront   = errors.New("they're already at the front")
+)
 
 // canDodge is whether you could slip what the enemy in a rank is doing.
 func (f *Fight) canDodge(at Rank) error {
@@ -74,18 +80,20 @@ func (f *Fight) getAway(who Subject, n int) int {
 	return dodged
 }
 
-// pushOthers keeps one enemy between you and the rest, by pushing back anyone else who can
-// reach you.
-func (f *Fight) pushOthers(target Rank) {
-	var others []Subject // found first, because pushing one can bring another forward
-	for _, e := range f.Enemies {
-		if e.At.Front() && e.At != target {
-			others = append(others, e.num)
-		}
+// stepPast is you getting to someone further back. You don't have a place in the line, so it's
+// them who swaps with whoever's at the front.
+func (f *Fight) stepPast(target Rank) { f.toFront(target, EnemyMoved) }
+
+// canStepPast is whether you could get to someone who isn't at the front already. They have to be
+// one of so many enemies, however many gaps there are between them.
+func (f *Fight) canStepPast(at Rank, reach int) error {
+	switch {
+	case !f.canAim(at):
+		return ErrNoTarget
+	case at == 0:
+		return ErrAtFront
+	case f.before(at) >= reach:
+		return fmt.Errorf("they're too far back. You can only get to the first %d enemies", reach)
 	}
-	for _, who := range others {
-		if i := f.enemyNumbered(who); i >= 0 {
-			f.push(f.Enemies[i].At)
-		}
-	}
+	return nil
 }

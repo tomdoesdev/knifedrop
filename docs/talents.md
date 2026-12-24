@@ -161,8 +161,10 @@
 - **Break the slow ones.** Dodging one takes most of what you have.
 - **Slip whatever's about to land.** It costs the same however hard the hit is, and it's your answer to the quick ones, which can't be broken. But it only works on the turn the attack lands, and it doesn't stop them for long, as a break does.
 - **When they miss, you hook them.** It lands on their turn, and starts your chain, so your next turn begins halfway through one.
-- **Sidestep keeps it one against one.** Whoever else can reach you is pushed back, and most have to spend a turn getting to you again. In a big group, someone else is already there, and it does nothing about an Archer.
-- **Not enough time to break something? Delay it.** What you've already done still counts, so another turn might be all you need.
+- **Sidestep picks your fight.** You slip past the front of the line to someone behind it, such as an Archer. It doesn't get you far, so you might have to kill or push someone first. Whoever was in front ends up where they were, and might have to spend a turn getting to you again. It's no use against someone on their own.
+- **Not enough time to break something? Delay it** with a Headbutt. What you've already done still counts, so another turn might be all you need.
+
+**You don't wait for an opening, you make one.** Fake them out, and you draw a card. If it's an attack, it's cheaper. It keeps your chains going, and a Striker would rather finish someone now than put them off until later. That's why only the Headbutt delays.
 
 **What makes every blow stronger is worth the most.** [A bonus that lasts](combat-prototype.md#several-blows) counts for each one. So being worked up helps a flurry three times over. It all goes into one enemy, and you have to be close to overexerting first, so everyone else is free to hit you.
 
@@ -235,7 +237,7 @@
 | **Shake it off** | Clearing a bad card draws you a card | Bad cards you *can* clear, such as Daze and Fumble. It does nothing for Strain |
 | **Openings** | The first attack that you break or slip each turn draws you a card | Toe to toe and Never still, which give you more to break and slip |
 | **Follow through** | When a blow kills someone, what's left of it hits whoever's behind them | Who's next?, and anything that hits too hard |
-| **Pile-up** | Pushing someone into someone else hurts them both | Sidestep, and all of the Grappler's throws |
+| **Pile-up** | Pushing someone into someone else hurts them both | All of the Grappler's throws, and anything with Titan on it |
 | **Cover up** | Overexerting gives you block | Tireless, or any turn you end by giving it everything |
 
 ### Heavy hands and Grappler
