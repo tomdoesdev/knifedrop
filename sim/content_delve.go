@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"maps"
@@ -38,7 +39,7 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 		onReach: in.readRowList(d, "on_reach", rowDeed.neverHappens), onPast: in.readRowList(d, "on_past", rowDeed.neverHappens),
 		onFight: in.readRowList(d, "on_fight", rowDeed.neverStarts), whileOn: in.readRowList(d, "while_on", rowDeed.notAPower),
 		beside: in.readNearby(d, "beside", noUseBeside), gains: in.readGains(d),
-		Gold: d.levels("gold"), Items: d.levels("items"), Collars: d.levels("collars"),
+		Gold: d.levels("gold"), Items: d.levels("items"), Collars: d.levels("collars"), Pays: d.levels("pays"),
 		On: d.list("on"), Many: d.flag("many"),
 		InFight: ids[CardID](d.list("in_fight")), Merged: d.list("merged"), StandsFor: CardID(d.text("stands_for")),
 	}
@@ -80,6 +81,8 @@ func (k DelveCardKind) checkLists(d *definition) {
 	inTheRow := k.beside != nil || k.forEach != nil
 	toolOnly := k.whileOn != nil || k.onFight != nil && k.Kind != Terrain
 	switch {
+	case (k.Kind == Prize) != (k.Pays != Levels{}):
+		d.fail("pays is for prizes, and they need it")
 	case k.Kind == Terrain && k.onFight == nil:
 		d.fail("terrain needs on_fight")
 	case k.Kind != Tool && toolOnly:
@@ -141,14 +144,18 @@ func (in *interpreter) readPair(d *definition) Pair {
 
 func readDelve(d *definition) DelvePlan {
 	d.need("text", "keeper", "nasty", "finds", "levels")
-	p := DelvePlan{ID: d.id, BuildFights: d.flag("build_fights"), Name: d.text("name"), Text: d.text("text"), Keeper: DelveCardID(d.text("keeper")), Nasty: ids[DelveCardID](d.list("nasty")),
+	p := DelvePlan{ID: d.id, Board: Board{Wide: cmp.Or(d.number("wide", 2), Places), Floors: cmp.Or(d.number("floors", 1), 1)}, BuildFights: d.flag("build_fights"), TerrainGrows: d.flag("terrain_grows"), Name: d.text("name"), Text: d.text("text"), Keeper: DelveCardID(d.text("keeper")), Nasty: ids[DelveCardID](d.list("nasty")),
 		Pack: ids[DelveCardID](d.list("pack")), Finds: ids[DelveCardID](d.list("finds"))}
 	for _, level := range d.tables("levels", "level") {
 		level.need("deck")
 		if level.has("fixed") || level.has("fixtures") {
 			level.need("fixed", "fixtures")
 		}
-		p.Levels = append(p.Levels, DelveLevel{Fixed: level.number("fixed", 1), Fixtures: ids[DelveCardID](level.list("fixtures")), Deck: ids[DelveCardID](level.list("deck"))})
+		if level.has("added") || level.has("adds") {
+			level.need("added", "adds")
+		}
+		p.Levels = append(p.Levels, DelveLevel{Fixed: level.number("fixed", 1), Fixtures: ids[DelveCardID](level.list("fixtures")), Deck: ids[DelveCardID](level.list("deck")),
+			Added: level.number("added", 1), Adds: ids[DelveCardID](level.list("adds"))})
 		level.finish()
 	}
 	return p
@@ -261,12 +268,15 @@ func (c content) checkDelve(p DelvePlan) error {
 }
 
 func (c content) checkLevel(level DelveLevel) error {
-	cards := slices.Concat(level.Deck, level.Fixtures)
+	cards := slices.Concat(level.Deck, level.Fixtures, level.Adds)
 	if err := c.haveDelveCards(cards...); err != nil {
 		return err
 	}
 	if i := slices.IndexFunc(cards, c.isTool); i >= 0 {
 		return fmt.Errorf("%q is a tool, so it can't go in the deck", cards[i])
+	}
+	if i := slices.IndexFunc(level.Adds, func(id DelveCardID) bool { return c.delveCards[id].Kind != Monsters }); i >= 0 {
+		return fmt.Errorf("a dungeon only adds monsters, and %q isn't one", level.Adds[i])
 	}
 	return nil
 }

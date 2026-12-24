@@ -6,7 +6,7 @@
 
 | Part | Where it is |
 |---|---|
-| **The row** | Built. [The prototype](combat-prototype.md#the-row) has three dungeons following [The dungeon](dungeon.md) and [Threat and the Keepers](threat.md), plus [The Trial](#next-building-your-own-fights-idea). Each level has [a map](combat-prototype.md#the-map) |
+| **The row** | Built. [The prototype](combat-prototype.md#the-row) has three dungeons following [The dungeon](dungeon.md) and [Threat and the Keepers](threat.md), plus [The Trial](#next-building-your-own-fights-idea) and [The Descent](combat-prototype.md#the-descent). Each level has [a map](combat-prototype.md#the-map) |
 | **Combat** | Built, following [Combat](combat.md). Enemies have [clocks](combat-prototype.md#clocks), and your own attacks don't yet |
 | **Talents** | [Built](combat-prototype.md#remembering), with [keystones, majors, and minors](talents.md#keystones-majors-and-minors-direction). The Striker is finished. The other keystones only have their cards |
 | **Gear** | Not started. It comes [after talents](core.md#what-to-test-first) |
@@ -76,9 +76,9 @@ Play three or four runs. Before you walk, find a safe layout and a greedy one fo
 
 ## Then: a board of three floors [Idea]
 
-**The next test.** It has to answer one question: on a board where each win makes the next fight harder, do you care what goes in the middle, and which fight comes last?
+**It's built, and it's been played.** It has to answer one question: on a board where each win makes the next fight harder, do you care what goes in the middle, and which fight comes last?
 
-**It's a fifth dungeon,** with the Trial's cards. You can play the line and the board side by side, and the Trial's scenarios and saved runs keep working. Once you've picked one, delete the other.
+**It's a fifth dungeon, called [The Descent](combat-prototype.md#the-descent),** with the Trial's cards. You can play the line and the board side by side, and the Trial's scenarios and saved runs keep working. Once you've picked one, delete the other.
 
 **What's in it:** [three floors](row.md#more-than-one-floor-idea), [two monsters from the dungeon](row.md#what-the-dungeon-adds-idea), and [grounds that grow when you win](row.md#winning-changes-whats-beside-it-idea). It leaves out [marked sides](row.md#sides-idea), [traps](row.md#traps-as-grounds-idea), [curios](row.md#curios-idea), extra dungeon monsters, and anything already on the board.
 
@@ -96,22 +96,9 @@ Everything else uses [the Trial's numbers](#the-numbers-example).
 - **There are fewer monsters in the deck,** because the dungeon brings its own, at level 1.
 - **Being greedy should be worth it.** On an average first hand, the best plan could pay about 2.7 memories. The best one with every monster apart, and no arriving tired, could pay 1.3. This only counts what prizes could pay, and says nothing about how hard the fights are.
 
-### The board's steps
-
-Each new rule gets a scenario, and `mise run check` passes after every step.
-
-1. **Let each dungeon have its own board shape.** The others stay one line of seven, and nothing about them changes.
-2. **Work out neighbours from the shape,** for fights, grounds, and prizes. A fight you've won has to remember every place it touched, and not only its two ends.
-3. **Add the dungeon's two monsters.**
-4. **Make grounds grow when you win,** in the preview as well as on the walk.
-5. **Show it in the terminal:** the three floors, what each card touches, and what level each ground will be when you reach each fight.
-6. **Show it on the page:** a board that lights up what a card touches as you move it. The walking view shows one floor at a time.
-
-Combat shouldn't need to change. A ground that's grown is the same aura at a higher level.
-
 ### What to look for on the board
 
-Play three or four runs.
+Play three or four runs with `mise run web`, or `mise run play -- -delve descent`.
 
 | What you notice | What it means |
 |---|---|
@@ -122,6 +109,20 @@ Play three or four runs.
 | You can't tell why a fight is hard | Fix how it's shown before adding any rules |
 
 **The biggest worry is being worn out.** Play your whole hand, and that's three or four monster cards a round.
+
+### What playing it showed
+
+The idea works, but parts of it need more to them:
+
+| What happened | What we could do |
+|---|---|
+| Walking across a ground is boring, because nothing happens | [Challenges](row.md#challenges-idea) |
+| There wasn't enough danger to get much from a prize, even on a board. Memories were hard to get, and didn't feel rewarding | [Experience](talents.md#experience-idea) for memories, and [other kinds of prize](row.md#kinds-of-prize-idea) |
+| Your deck hardly changes after you pick a keystone | [Unknown memories](row.md#unknown-memories-idea) |
+| Two Ogres turned up at the very start | [Threat decides who you meet](threat.md#threat-decides-who-you-meet-idea) |
+| Gaps weren't planned, because it wasn't clear what they were worth | [Rewarding them, and showing it on the board](row.md#arriving-tired-idea) |
+
+"Breath" and "exertion" are also two words for the same thing. *Suggestion: only say exertion on cards.*
 
 ## After that: grounds that change waiting [Idea]
 
@@ -138,7 +139,7 @@ Play three or four runs.
 | Do you ever hold a ground on purpose? | You keep one for the Keeper, and worry about the threat it adds |
 | Can you follow it all? | You're never surprised by damage that lands late |
 
-**What it leaves out:** Held breath, Listening dark, echoes, and events. An [echo](row.md#echoes-idea) could suit a ground, but the grounds have to feel right first. **[Example]** In Heavy silence, win with a card you've held for three turns.
+**What it leaves out:** Held breath, Listening dark, echoes, and events.
 
 **What it can't tell us:** whether a ground is worth something different to each build, because only the Striker is finished. [Heavy hands](talents.md#heavy-hands-and-grappler) is the natural opposite, patient and with one big blow. *Suggestion: finish it before adding any more grounds.*
 

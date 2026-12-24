@@ -1,6 +1,6 @@
 # The row
 
-*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This is part 1 of [the core game](core.md#1-the-row-when-do-i-face-it). You can try three grounds, a prize and arriving tired in [The Trial](combat-prototype.md#the-row). [The dungeon](dungeon.md) covers the other three dungeons.*
+*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This is part 1 of [the core game](core.md#1-the-row-when-do-i-face-it). You can try the board in [The Descent](combat-prototype.md#the-descent), and three grounds, a prize and arriving tired in [The Trial](combat-prototype.md#the-row). [The dungeon](dungeon.md) covers the other three dungeons.*
 
 **The dungeon deals you the parts, and you build the fights.** You decide who you face together, where you face them, and what it's worth. So a hard fight is one you chose, for a reason.
 
@@ -73,17 +73,63 @@
 
 **The choice:** can I use this better than it uses me?
 
+### Challenges [Idea]
+
+**Each ground dares you to fight a certain way. When you walk across it, you find out how you did.** Keep to it and you get something, and break it and you pay.
+
+**Why:** at the moment, walking across a ground is only a change of scenery. This gives it a moment of its own, and a reason to care about it during the fight.
+
+**[Example]**
+
+| Ground | What it asks | If you keep to it | If you don't |
+|---|---|---|---|
+| Thin air | Don't [overexert](combat.md#overexertion-direction) yourself | One more pip of exertion, for the rest of the level | A [Strain](combat.md#strain-direction) goes in your deck |
+| Heavy silence | *Suggestion:* win with a card you've held for three turns | | |
+| Blood in the air | *Suggestion:* beat someone in a single turn, from full health | | |
+
+- **It suits what the ground does.** Thin air gives you less breath back, so it asks you to pace yourself.
+- **It goes by the fights you've already had in it.** So a ground you cross after a fight is a dare, and one you cross before it isn't. *Suggestion: if you haven't fought in it yet, nothing happens when you cross it.*
+- **You see the dare, the reward, and the price before you walk,** and how you're doing during the fight.
+- **The reward should change how you play for a while,** and not only be a bigger number.
+- **Overexerting already gives you a Strain.** So failing in Thin air would leave you with two.
+
+**The choice:** do I put this where I'll be judged on it, or where it's only in the way?
+
 ## Prizes [Idea]
 
 **A prize pays for the danger beside it.** On its own, it's worth very little. Beside a big fight on awkward ground, it's worth a lot.
 
 - **It pays for the fights on both sides of it.** So the best place for one is between two fights, but then there's no gap, and you [arrive tired](#arriving-tired-idea) at the second.
 - **You see what it would pay before you walk,** and it changes as you move cards around. That's how you know what a harder layout is worth.
-- **It pays in something you want:** memories, items, and [gear](character.md#gear-direction) when there is some.
+- **There are [different kinds](#kinds-of-prize-idea),** and none of them pays memories. Those come from [experience](talents.md#experience-idea).
+- **It should always be worth something.** When it paid nothing below a set amount of danger, that was hard to reach, even on a board.
 - **It should give you more to choose from,** and not only more power. Otherwise, whoever is already winning pulls further ahead.
 - **Monsters still leave [loot](dungeon.md#loot-lands-in-the-row-direction) where they stood.** Loot is what they were carrying, and a prize is what you were playing for.
 
 **The choice:** how hard am I willing to make this, for what it would pay?
+
+### Kinds of prize [Idea]
+
+**What you place is what you're playing for,** so each kind pulls you towards a different layout.
+
+| Prize | What it gives you | What more danger could do |
+|---|---|---|
+| **Chest** | [Loot](character.md#gear-direction), once there's gear to find | Better loot |
+| **[Unknown memory](#unknown-memories-idea)** | A new card for your deck | More to choose from, or a second pick |
+
+### Unknown memories [Idea]
+
+**You find a memory that isn't quite yours. Choose one of three cards, and add it to your deck.**
+
+**Why:** after you pick a keystone, only talents change your deck, and you choose those from a plan. Nothing you come across makes you rethink it. This is where [planning turns into adapting](../DESIGN.md#the-spirit-of-the-game).
+
+- **The cards don't have to suit your keystone.** They belonged to someone else. A strange one could be what sends your build somewhere new.
+- **It's luck that leans your way.** You're more likely to be offered cards that work with what you have, but not certain to be. *Suggestion: at least one of the three always fits.*
+- **It doesn't replace talents.** They're still your plan, and [most of your cards](character.md#remembering-direction).
+- **Start with a few cards anyone could use,** and add stranger ones later.
+- **You can turn them all down.** *Suggestion.* A smaller deck is worth something too, so taking a card should be a choice.
+
+**The choice:** does this make me better at what I do, or give me something new to try?
 
 ### Danger [Idea]
 
@@ -101,7 +147,7 @@
 
 ### Echoes [Idea]
 
-**Some prizes ask how you fight, and not only who.** An echo is a memory of who you were. Fight the way that person would have, and it comes back to you as [memories](talents.md#memories-and-keepsakes-direction).
+**Some prizes ask how you fight, and not only who.** An echo is a memory of who you were. Fight the way that person would have, and it comes back to you.
 
 **[Example]**
 
@@ -130,6 +176,13 @@
 - **A card between two fights isn't a gap,** unless it's an [event](#events-idea) that lets you rest.
 - **Being tired counts as [danger](#danger-idea),** so a prize beside the second fight pays more.
 - **Some builds want it.** Anyone who gets more dangerous as they tire might never leave a gap.
+
+**Playing it showed that nobody plans for this yet.** It was easy to miss what a gap was worth, so gaps were only where no card had gone. It needs two things:
+
+- **Make a gap feel like a reward.** *Suggestion: as well as not being tired, you start the next fight with something extra.* **[Example]** You draw one more card. Making tiredness worse would work too, but it's harder on someone who's already struggling.
+- **Show it on the board, where you're looking.** An empty place before a fight says what the rest will give you. A fight without one says what you'll be missing. At the moment, it's one word in the list underneath.
+
+Only the gap just before a fight should count, so leaving several in a row isn't worth more.
 
 **It's an exception to [neighbours being the only rule](core.md#1-the-row-when-do-i-face-it),** so it has to earn its place. It does fit [the one rule](core.md#the-one-rule): you put off resting, and pay for it in the next fight.
 
@@ -226,7 +279,7 @@
 
 **Why:** in a single line, a card only has two neighbours, so there's rarely more than one good place for anything. With two prizes and one ground, it can feel as if nothing fits.
 
-- **A card touches the ones above and below it too.** So a ground or a prize can reach up to four cards, on up to three floors. It counts once for each fight, even if it touches two monsters in the same one.
+- **A card touches the ones above and below it too.** So a ground or a prize can reach up to four cards, on up to three floors.
 - **Where you put something matters more.** The middle has four neighbours, the edges have three, and the corners have two.
 - **Monsters only fight together if they're side by side on the same floor.** Up and down is for grounds and prizes. Otherwise, one tall stack would pull everyone into the same fight.
 - **You still meet one card at a time,** so the [side view](dungeon.md#seeing-it-from-the-side-idea) stays, and so does the order you fight in.
@@ -246,7 +299,7 @@
 - **The prize on the right pays for both.** It's under the Skeletons, and beside the Ogre. The one on the left only pays for the Ogre.
 - **You pay for it by reaching the Ogre tired,** because there's no empty place on the way.
 
-**How the shapes compare,** for first hands that have a monster and a prize. This only counts what prizes could pay, and says nothing about how hard the fights are:
+**How the shapes compare,** for first hands that have a monster and a prize, back when prizes paid memories. This only counts what prizes could pay, and says nothing about how hard the fights are:
 
 | | One line of seven | Three floors of three |
 |---|---|---|
@@ -257,7 +310,7 @@
 **What could go wrong:**
 
 - **There might be too much room.** Five cards in nine places leaves four gaps, so playing it safe is easy. With [the dungeon's two](#what-the-dungeon-adds-idea), most first hands still have a safe layout, but only about 1 layout in 20 is one. So you have to look for it.
-- **Prizes would pay too often.** The dungeon's monsters add danger too, so the best payout goes from 1.8 memories to 3.9 on an average first hand. **[Example]** Asking for 6, 9, and 12 danger brings that back to about 2.6, even with [winning growing grounds](#winning-changes-whats-beside-it-idea).
+- **What prizes pay is hard to get right.** We worked out that the board would pay too much, so we asked for 6, 9, and 12 danger instead of 3, 5, and 7. Then [playing it](prototype.md#what-playing-it-showed) showed that was very hard to reach. What a layout could pay on paper isn't what you'll manage in a run.
 - **It's more to read.** You should see what a card touches as you move it, without tracing it yourself.
 
 **The choice:** which card gets the middle?
@@ -352,3 +405,7 @@ If this works, these go from [the dungeon](dungeon.md):
 13. **Is it free to walk past a [curio](#curios-idea)?** *Suggestion: yes, because it's already used up a place. If nobody ever touches one, the good outcomes aren't good enough.*
 14. **Do you know what a curio might do the first time you see one?** Not knowing is part of the fun, but you should [always see what's coming](../DESIGN.md#the-spirit-of-the-game). *Suggestion: show both outcomes. Or hide them until you've seen each one happen, and remember them between runs.*
 15. **Do curios grow while you hold them?** *Suggestion: both outcomes get stronger, and the odds stay the same.*
+16. **What does an [echo](#echoes-idea) give you, now that prizes don't pay memories?** *Suggestion: a choice of cards from your own trees. An unknown memory is someone else's, and an echo is yours.*
+17. **Do we need both echoes and [challenges](#challenges-idea)?** Both dare you to fight a certain way, and several at once would be a lot to follow. *Suggestion: build challenges first, and only add echoes if you miss them.*
+18. **What if a ground touches two fights before you cross it?** *Suggestion: you have to keep to it in both. It's grown by then, so the reward and the price are both bigger.*
+19. **Can you get rid of a card from an unknown memory?** *Suggestion: not at first. Turning it down is enough of a choice.*

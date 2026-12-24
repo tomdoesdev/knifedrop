@@ -12,7 +12,24 @@ type Victory struct {
 	Last   int `json:"last"`
 }
 
-func (w Victory) beside(i int) bool { return i == w.From-1 || i == w.Last+1 }
+// wonBeside is every fight you've won that touches a place.
+func (d *Delve) wonBeside(i int) []Victory {
+	b := d.board()
+	return slices.DeleteFunc(slices.Clone(d.Victories), func(w Victory) bool {
+		return !slices.ContainsFunc(b.around(w.From, w.Last), func(l Link) bool { return l.From == i })
+	})
+}
+
+// claim remembers a fight you've won, for the prizes it touches. Terrain only grows once
+// its danger has been counted, so that's for later fights.
+func (v *delver) claim(c Clash) {
+	d := v.Delve
+	d.Tired = true
+	d.Victories = append(d.Victories, Victory{From: c.From, Last: c.Last, Danger: c.Danger})
+	if d.Plan().TerrainGrows && !c.Keeper {
+		v.growAround(c)
+	}
+}
 
 // returnTerrain shuffles unused terrain back in once, preserving its level.
 // It isn't held, so it neither grows nor adds threat.
@@ -23,7 +40,7 @@ func (v *delver) returnTerrain() {
 		if c == nil || c.Kind().Kind != Terrain {
 			continue
 		}
-		if !slices.ContainsFunc(d.Victories, func(w Victory) bool { return w.beside(i) }) {
+		if len(d.wonBeside(i)) == 0 {
 			d.Deck = append(d.Deck, c)
 		}
 	}
@@ -33,8 +50,8 @@ func (v *delver) returnTerrain() {
 }
 
 // assessFight counts cards, not the number of enemies they produce. The
-// first card has no company bonus. Only the two exposed edges can touch
-// terrain or prizes, however many cards make up the fight.
+// first card has no company bonus. Terrain and prizes count if they
+// touch any of its cards, from either side, or from the floors above and below.
 func (m *muster) assessFight() {
 	if !m.d.Plan().BuildFights {
 		return
@@ -43,8 +60,9 @@ func (m *muster) assessFight() {
 	for _, c := range m.Cards {
 		m.Danger += c.monsterDanger()
 	}
-	m.edge(m.From-1, m.From)
-	m.edge(m.Last+1, m.Last)
+	for _, l := range m.d.board().around(m.From, m.Last) {
+		m.edge(l)
+	}
 }
 
 // monsterDanger counts every card as if it were standing separately. The
@@ -60,24 +78,21 @@ func (c *DelveCard) monsterDanger() int {
 
 // edge links a prize to this fight or applies the neighbouring terrain
 // to everyone. Both cards stay in place for a fight on their far side.
-func (m *muster) edge(i, edge int) {
-	if i < 0 || i >= len(m.d.Row) {
-		return
-	}
-	c := m.d.Row[i]
+func (m *muster) edge(l Link) {
+	c := m.d.Row[l.From]
 	if c == nil || c.Given {
 		return
 	}
 	switch c.Kind().Kind {
 	case Terrain:
 		m.Danger += c.Level
-		m.because("Fighting in %s", c.Name())
+		m.because("Fighting in %s, level %d", c.Name(), c.Level)
 		m.applyTerrain(c)
 	case Prize:
 	default:
 		return
 	}
-	m.Links = append(m.Links, Link{i, edge})
+	m.Links = append(m.Links, l)
 }
 
 // applyTerrain separates your opening auras from those shared by all enemies.
@@ -92,22 +107,18 @@ func (m *muster) applyTerrain(c *DelveCard) {
 	}
 }
 
-// Payout is what one prize earns from completed fights on either side.
+// Payout is what one prize earns from the completed fights that touch it.
 // Both the real walk and the preview gather these at the end of the row.
 type Payout struct {
 	Place, Danger, Memories int
 }
 
-var prizeThresholds = [...]int{3, 5, 7}
-
 func (d *Delve) prizeAt(i int) Payout {
 	p := Payout{Place: i}
-	for _, w := range d.Victories {
-		if w.beside(i) {
-			p.Danger += w.Danger
-		}
+	for _, w := range d.wonBeside(i) {
+		p.Danger += w.Danger
 	}
-	for _, threshold := range prizeThresholds {
+	for _, threshold := range d.Row[i].Kind().Pays {
 		if p.Danger >= threshold {
 			p.Memories++
 		}

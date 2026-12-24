@@ -99,11 +99,22 @@
 - **A stronger monster is more likely to bring one back.** So it's still worth letting one grow.
 - **A keepsake is something from your old life.** It's rare, so finding one is a big moment in a run.
 - **Once there's nothing left to open, you stop finding them.**
-- **[Idea] Some memories could be a dare.** An [echo](row.md#echoes-idea) asks you to fight the way you used to.
 
 **The choice:** do I take the long way round, for the extra memories?
 
 **The risk:** you get a memory for finishing a round, even one where you did nothing. [Threat](threat.md) has to be what makes that a bad idea.
+
+### Experience [Idea]
+
+**Winning fights gives you experience, and enough of it brings back a memory.** You'd still spend memories in the same way. It would replace getting one for every round, and the chance of one from a monster.
+
+**Why:** when we tried paying them out as [prizes](row.md#prizes-idea), they were hard to get and didn't feel like much of a reward. This way, you can always see the next one getting closer.
+
+- **Harder fights give more.** *Suggestion: a fight is worth its [danger](row.md#danger-idea).* You can already see that before you walk, and it would make a harder layout pay off wherever you put your prizes.
+- **There's no luck in it.** You know what a fight will give you before you start it.
+- **A round where you do nothing gives you nothing,** so that risk goes away.
+
+**The choice:** do I take the harder fight to remember sooner?
 
 ## Breaking the pattern [Idea]
 
@@ -314,7 +325,7 @@
 4. **Is a minor always the quick, easy pick?** *Suggestion: watch what you do with your first three memories. If it's always the same, change what they cost.*
 5. **Should every keystone be named after a person?** "Striker" says who you were, and "Heavy hands" only says what you've got. *Suggestion: yes. **[Example]** Striker, Bruiser, and Wrestler.*
 6. **What are the Shaman's three?** *Suggestion: keep Lightning and Totem, find something better than Rain, and work out how each one defends.*
-7. **How often should a monster bring back a memory?** Too often and finishing rounds stops mattering, and too rarely and fights feel like they give you nothing. *Suggestion: about one fight in four, and play it.*
+7. **How often should a monster bring back a memory?** Too often and finishing rounds stops mattering, and too rarely and fights feel like they give you nothing. *Suggestion: about one fight in four, and play it. [Experience](#experience-idea) would settle it, because there'd be no chance involved.*
 8. **What if you never find a keepsake?** You could only play the tree you started with. *Suggestion: make sure most runs find one by the middle. If bad luck spoils runs, make it more likely each round you go without.*
 9. **When do you reach your last major?** If it's near the end, you hardly play the build you worked for. *Suggestion: around the middle of a run, if you go straight for it.*
 10. **Is Mystic too strong?** Delaying an attack is already one of the best things you can do. *Suggestion: leave that tree until the first two work.*

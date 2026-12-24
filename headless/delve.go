@@ -146,8 +146,8 @@ func recordDelve(r *sim.Run, c sim.Command) Line {
 // isn't 1, such as "camp:2". You're already on your way to the first.
 //
 // A card is its name, then its level if it isn't 1, then "x" and how big a group of
-// monsters is if that isn't 1, then "!" if it's fixed, such as "rats:2x3!". An empty
-// place is "".
+// monsters is if that isn't 1, then "!" if it's fixed, such as "rats:2x3!", or "^" if the
+// dungeon put it there and you can't leave it out. An empty place is "".
 type DelveSetup struct {
 	ID      string         `json:"id"`
 	Level   int            `json:"level,omitempty"`
@@ -236,8 +236,8 @@ func (s DelveSetup) fits(plan sim.DelvePlan, slots int) error {
 	switch {
 	case s.Level < 0 || s.Level > len(plan.Levels):
 		return fmt.Errorf("levels go from 1 to %d, not %d", len(plan.Levels), s.Level)
-	case len(s.Row) > sim.Places || len(s.Grounds) > sim.Places:
-		return fmt.Errorf("there are only %d places in the row", sim.Places)
+	case max(len(s.Row), len(s.Grounds)) > plan.Board.Places():
+		return fmt.Errorf("there are only %d places in the row", plan.Board.Places())
 	case len(s.Belt) > slots:
 		return fmt.Errorf("the belt only holds %d", slots)
 	}
@@ -285,9 +285,10 @@ func readDelveCard(text string) (*sim.DelveCard, error) {
 		return nil, nil
 	}
 	rest, fixed := strings.CutSuffix(text, "!")
+	rest, forced := strings.CutSuffix(rest, "^")
 	rest, size := cutSize(rest)
 	name, number, leveled := strings.Cut(rest, ":")
-	c := &sim.DelveCard{ID: sim.DelveCardID(name), Level: 1, Fixed: fixed}
+	c := &sim.DelveCard{ID: sim.DelveCardID(name), Level: 1, Fixed: fixed, Forced: forced}
 	if leveled {
 		n, err := strconv.Atoi(number)
 		if err != nil || n < 1 || n > sim.TopLevel {
@@ -337,7 +338,7 @@ func writeDelveCard(c *sim.DelveCard) string {
 		applies bool
 		text    string
 	}{
-		{c.Level > 1, fmt.Sprintf(":%d", c.Level)}, {c.Size > 1, fmt.Sprintf("x%d", c.Size)}, {c.Fixed, "!"}, {len(c.Pile) > 0, fmt.Sprintf("*%d", len(c.Pile)+1)},
+		{c.Level > 1, fmt.Sprintf(":%d", c.Level)}, {c.Size > 1, fmt.Sprintf("x%d", c.Size)}, {c.Fixed, "!"}, {c.Forced, "^"}, {len(c.Pile) > 0, fmt.Sprintf("*%d", len(c.Pile)+1)},
 		{c.UsesLeft() > 0, fmt.Sprintf("(%d)", c.UsesLeft())}, {c.Given, "?"},
 	} {
 		if mark.applies {
@@ -393,6 +394,7 @@ type ExpectAhead struct {
 	Left   *int     `json:"left,omitempty"`   // items you'd have no room for
 	Fights []string `json:"fights,omitempty"` // who's in each, such as "2 Rats, Ogre"
 	Links  []string `json:"links,omitempty"`  // how each place is joined to the one before it
+	Above  []string `json:"above,omitempty"`  // and to the one above it
 }
 
 func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
@@ -447,7 +449,8 @@ func (want ExpectAhead) check(m *mismatches, a sim.Ahead) {
 	sameList(m, "arriving tired", tired, want.Tired)
 	sameList(m, "prizes ahead", prizes, want.Prizes)
 	sameList(m, "fights ahead", fights, want.Fights)
-	sameList(m, "links", a.Links[:], want.Links)
+	sameList(m, "links", a.Links, want.Links)
+	sameList(m, "links above", a.Above, want.Above)
 }
 
 // sameList checks names in order, unless they were left out.

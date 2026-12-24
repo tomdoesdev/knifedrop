@@ -64,7 +64,7 @@ func (d *Delve) canPlace(num, place int) error {
 	switch {
 	case c == nil:
 		return ErrNoSuchCard
-	case i < 0 || i >= Places:
+	case i < 0 || i >= len(d.Row):
 		return ErrNoPlace
 	case c.Fixed:
 		return ErrFixed

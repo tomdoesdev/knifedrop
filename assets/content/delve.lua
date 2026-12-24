@@ -186,7 +186,9 @@ delve_card { id = "blood_in_the_air", name = "Blood in the air", kind = "terrain
   on_fight = { gain("blood_in_the_air", { 1, 2, 3 }), apply("blood_in_the_air", { 1, 2, 3 }) } }
 delve_card { id = "thin_air", name = "Thin air", kind = "terrain", grows = "round",
   on_fight = { gain("thin_air", { 1, 2, 3 }), apply("slowed", 1) } }
-delve_card { id = "prize", name = "Memory prize", kind = "prize" }
+delve_card { id = "prize", name = "Memory prize", kind = "prize", pays = { 3, 5, 7 } }
+-- For a board, where more fights can touch it.
+delve_card { id = "deep_prize", name = "Memory prize", kind = "prize", pays = { 6, 9, 12 } }
 
 delve {
   id = "trial", name = "The Trial", text = "Build fights on terrain. Risk more danger for more memories. Leave a gap to catch your breath.",
@@ -195,5 +197,18 @@ delve {
     { deck = { "rats", "rats", "rats", "skeletons", "skeletons", "ogre", "ogre",
                "heavy_silence", "heavy_silence", "blood_in_the_air", "blood_in_the_air", "thin_air", "thin_air",
                "prize", "prize", "prize", "prize", "prize" } },
+  },
+}
+
+-- The Trial's cards, on three floors. The dungeon brings its own monsters, so there are
+-- fewer in the deck.
+delve {
+  id = "descent", name = "The Descent", text = "Build fights over three floors. Win one, and the terrain it touches grows. You can't leave out the dungeon's own monsters.",
+  build_fights = true, wide = 3, floors = 3, terrain_grows = true, keeper = "bone_king", nasty = { "hound" }, finds = finds,
+  levels = {
+    { deck = { "rats", "rats", "skeletons", "skeletons", "ogre",
+               "heavy_silence", "heavy_silence", "blood_in_the_air", "blood_in_the_air", "thin_air", "thin_air",
+               "deep_prize", "deep_prize", "deep_prize", "deep_prize", "deep_prize" },
+      added = 2, adds = { "rats", "skeletons", "ogre" } },
   },
 }

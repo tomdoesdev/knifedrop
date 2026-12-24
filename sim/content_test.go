@@ -145,6 +145,7 @@ func TestContentMistakes(t *testing.T) {
 		{"a delve monster whose levels do nothing", `enemy { id = "e", name = "E", health = 1, plan = { { damage = 1 } } } delve_card { id = "a", name = "A", kind = "monster", enemies = { { "e" }, { "e" }, { "e" }, { "e" }, { "e" } } }`, "gains needs 2 lists"},
 		{"a delve card with two levels", `delve_card { id = "a", name = "A", kind = "obstacle", on_reach = { hurt { 1, 2 } } }`, "hurt needs a number for each of 3 levels"},
 		{"terrain with no effect", row(`kind = "terrain"`), "terrain needs on_fight"},
+		{"a prize that never pays", row(`kind = "prize"`), "pays is for prizes, and they need it"},
 		{"a tool for nothing", `delve_card { id = "a", name = "A", kind = "tool" }`, "on is for tools"},
 		{"a delve card becoming nothing", `delve_card { id = "a", name = "A", kind = "obstacle", becomes = "b" }`, `there's no delve card called "b"`},
 		{"hurting at no level", row(`kind = "obstacle", on_reach = { hurt { 0, 0, 0 } }`), "hurt needs health, at some level"},

@@ -33,12 +33,20 @@ function hero(who) {
   return c
 }
 
-// corridor is the whole row as rooms, seen from the side.
-function corridor(row, who, spot = p => p) {
-  const spots = row.places.map((p, i) => spot(el('div', 'spot' + (row.at > i + 1 ? ' done' : row.at === i + 1 ? ' here' : ''), room(row.id, p, { lit: litSides(row.places, i) })), p, i + 1))
-  const strip = el('div', 'strip', end(row.id, 'in'), ...spots, end(row.id, 'out'), hero(who))
-  stand(strip, row.at)
-  return el('div', 'corridor', strip)
+// Which floor a place is on, from 0, and how far along it is, from 1. You're before the
+// first place when you haven't set off, and after the last once you've left.
+const floorOf = (row, at) => Math.max(0, Math.min(row.floors, Math.ceil(at / row.wide)) - 1)
+const along = (row, at) => at - floorOf(row, at) * row.wide
+
+// corridor is one floor as rooms, seen from the side. In a row, that's everything.
+function corridor(row, who, spot = p => p, floor = floorOf(row, row.at)) {
+  const start = floor * row.wide
+  const spots = row.places.slice(start, start + row.wide).map((p, on) => [p, start + on]).map(([p, i]) => spot(el('div', 'spot' + (row.at > i + 1 ? ' done' : row.at === i + 1 ? ' here' : ''), room(row.id, p, { lit: litSides(row.places, i) })), p, i + 1))
+  const strip = el('div', 'strip', end(row.id, 'in'), ...spots, end(row.id, 'out'), floor === floorOf(row, row.at) ? hero(who) : '')
+  stand(strip, row.wide, along(row, row.at))
+  const c = el('div', 'corridor', strip, row.floors > 1 ? el('span', 'floor', `Floor ${floor + 1} of ${row.floors}`) : '')
+  c.style.setProperty('--rooms', row.wide)
+  return c
 }
 
 // journey is the corridor only to look at, for while you're in a fight.
@@ -49,34 +57,46 @@ const label = p => {
   return el('div', `name ${c ? c.given ? 'given' : c.kind : p.kind}`, c ? c.given ? 'Sacrifice' : c.name : p.ground || '', ...(c?.tools ?? []).map(t => el('small', '', `with ${t.name}`)))
 }
 
+const labelled = (spot, p) => (spot.append(label(p)), spot)
+
 // setOut swaps your cards for the rooms they've become, before you take a step.
 export async function setOut(into, row, who, beat) {
-  into.replaceChildren(corridor(row, who, (spot, p) => (spot.append(label(p)), spot)))
+  into.replaceChildren(corridor(row, who, labelled))
   into.classList.add('setout')
   await beat(1100)
   into.classList.remove('setout')
 }
 
-// stand puts your hero in a room, counting from 1, and points the camera at them.
-// There are half rooms at both ends, so it's 8 rooms wide.
-const LENGTH = 8
-function stand(strip, at) {
-  const x = at < 1 ? .12 : at > 7 ? 7.6 : at - .5 + .06
-  strip.style.setProperty('--x', x / LENGTH)
+// stand puts your hero in one of the rooms on a floor, counting from 1, and points the
+// camera at them. There are half rooms at both ends, so it's one room longer.
+function stand(strip, rooms, at) {
+  const x = at < 1 ? .12 : at > rooms ? rooms + .6 : at - .5 + .06
+  strip.style.setProperty('--x', x / (rooms + 1))
 }
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// walk takes your hero along the corridor that's on the page now. After the last
-// room, they leave by the stairs. beat waits, but can be hurried.
-export async function walk(into, from, to, beat) {
-  const strip = into.querySelector('.strip')
-  if (!strip || from === to || still()) return
+// walk takes your hero along the corridor that's on the page now, and down the stairs to
+// any floor after it. After the last room, they leave by the stairs. beat waits, but can
+// be hurried.
+export async function walk(into, row, who, to, beat) {
+  if (!into.querySelector('.strip') || row.at === to || still()) return
+  const last = floorOf(row, to)
+  let from = along(row, row.at)
+  for (let floor = floorOf(row, row.at); floor <= last; floor++, from = 0) {
+    if (floor > floorOf(row, row.at)) into.querySelector('.corridor').replaceWith(corridor({ ...row, at: floor * row.wide }, who, labelled, floor))
+    await stroll(into.querySelector('.strip'), row.wide, from, floor < last ? row.wide + 1 : along(row, to), beat)
+  }
+}
+
+// stroll is walking along one floor.
+async function stroll(strip, rooms, from, to, beat) {
   const time = Math.min(2600, 750 * (to - from))
   strip.classList.add('close', 'walking')
-  strip.style.setProperty('--time', `${time}ms`)
+  stand(strip, rooms, from)
   strip.getBoundingClientRect() // so it starts from where it was
-  stand(strip, to)
+  strip.style.setProperty('--time', `${time}ms`)
+  stand(strip, rooms, to)
   await beat(time)
 }
 
@@ -111,11 +131,11 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
 
   // Anything can be dragged, or picked up with a click and put down with another.
   const face = (c, cls = '') => {
-    const kind = [c.nasty && "the Keeper's", c.fixed && 'fixed', c.kind].filter(Boolean).join(' ')
-    const b = button(`delve ${c.kind} ${cls}${c.fixed ? ' fixed' : ''}${c.given ? ' given' : ''}${picked === c.num ? ' picked' : ''}`, () => pick(c),
+    const kind = [c.nasty && "the Keeper's", c.fixed && 'fixed', c.forced && "the dungeon's", c.kind].filter(Boolean).join(' ')
+    const b = button(`delve ${c.kind} ${cls}${c.fixed ? ' fixed' : ''}${c.forced ? ' forced' : ''}${c.given ? ' given' : ''}${picked === c.num ? ' picked' : ''}`, () => pick(c),
       el('strong', '', c.name), el('span', 'kind', `${kind}, level ${c.level}`),
       el('span', '', c.given ? `Face down for the Keeper. -${c.relief} threat, and he hits harder` : c.text),
-      el('span', 'foot', c.grows && row.hand.includes(c) && c.level < 3 ? `Grows each ${c.grows} you hold it` : c.uses ? `${c.uses} left` : ''))
+      el('span', 'foot', c.grows && row.hand.includes(c) && c.level < 3 ? `Grows each ${c.grows} you hold it` : c.uses ? `${c.uses} left` : c.forced ? "You can move it, but you can't leave it out" : ''))
     b.draggable = c.fits.length > 0
     b.ondragstart = e => { picked = c.num; e.dataTransfer.setData('text', String(c.num)); setTimeout(again) }
     b.ondragend = () => { if (picked === c.num) { picked = null; again() } }
@@ -128,12 +148,24 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
     return e
   }
 
-  const linked = (e, p) => {
-    if (!p.link) return e
-    const link = el('span', `link ${p.link}`)
-    link.innerHTML = LINK
-    link.title = p.link === 'fight' ? 'These fight together' : 'One of these affects the other'
-    e.append(link)
+  const link = (how, cls = '') => {
+    if (!how) return ''
+    const e = el('span', `link ${how}${cls}`)
+    e.innerHTML = LINK
+    e.title = how === 'fight' ? 'These fight together' : 'One of these affects the other'
+    return e
+  }
+  // On a board, point at a card to see what it touches, or hold one over a place to see
+  // what it would touch there. The server says what that is.
+  const touching = (e, n, c) => {
+    const near = (held ?? c)?.reaches?.[n - 1]
+    if (!near) return e
+    const light = on => () => near.forEach(at => e.parentElement?.children[at - 1].classList.toggle('touched', on))
+    e.onmouseenter = e.ondragenter = light(true)
+    e.onmouseleave = e.ondrop = light(false)
+    e.ondragleave = ev => e.contains(ev.relatedTarget) || light(false)()
+    e.addEventListener('focusin', light(true))
+    e.addEventListener('focusout', light(false))
     return e
   }
   const place = (p, i) => {
@@ -155,11 +187,19 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
       inside[0].disabled = !fits
     }
     inside[0].setAttribute('aria-label', `Place ${n}: ${c?.name ?? (p.ground || 'empty')}${prize ? ', ' + reward(prize) : ''}`)
-    return linked(drops(el('div', 'place' + (fits ? ' fits' : ''), ...inside), fits, num => put(num, n)), p)
+    const e = touching(el('div', 'place' + (fits ? ' fits' : ''), ...inside, link(p.link), link(p.above, ' above')), n, c)
+    return drops(e, fits, num => put(num, n))
   }
 
-  // While you walk, the only thing to do to a room is use your belt on it.
+  // While you walk, the only thing to do to a room is use your belt on it. You can do that
+  // to anything ahead, so you see the floors below while you choose.
   const scene = () => {
+    const at = floorOf(row, row.at)
+    const floors = Array.from({ length: held ? row.floors - at : 1 }, (_, i) => scenery(at + i))
+    floors[0].firstChild.append(el('div', 'changes', ...changes.map(([n, what, good]) => el('span', good ? 'good' : 'bad', signed(n, what)))))
+    return floors
+  }
+  const scenery = floor => {
     const c = corridor(row, who, (spot, p, n) => {
       const fits = held?.fits.includes(n)
       spot.append(label(p))
@@ -169,10 +209,8 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
       }
       spot.title = [p.card?.text ?? p.text, p.card ? p.under && `On a ${p.ground}: ${p.under}` : p.with].filter(Boolean).join('\n')
       return drops(spot, fits, num => put(num, n))
-    })
-    const strip = c.firstChild
-    if (!held) strip.classList.add('close') // all of it, while you choose where to use something
-    strip.append(el('div', 'changes', ...changes.map(([n, what, good]) => el('span', good ? 'good' : 'bad', signed(n, what)))))
+    }, floor)
+    if (!held) c.firstChild.classList.add('close') // all of it, while you choose where to use something
     return c
   }
 
@@ -194,6 +232,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
     if (held.canBack) todo.push(button('', () => act({ back: ref(held) }), 'Back to your hand'))
   }
   todo.push(...choices.map(c => c.button))
+  if (row.noWalk) todo.push(el('span', 'bad', `You can't set off yet: ${row.noWalk}`))
   const paths = choices.filter(c => c.line?.go)
 
   const top = [
@@ -206,9 +245,15 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
     ? face(c, 'slotted ')
     : drops(button('none slotted', () => held?.canBuckle && act({ buckle: ref(held) }), walking ? 'Empty' : 'Empty. Put a tool from your hand here'), held?.canBuckle, () => act({ buckle: ref(held) }))))
 
+  const board = places => {
+    const e = el('div', row.floors > 1 ? 'places floors' : 'places', ...places)
+    e.style.setProperty('--rooms', row.wide)
+    return e
+  }
+
   const keep = into.scrollTop
   if (walking) into.replaceChildren(
-    scene(),
+    ...scene(),
     el('p', 'news', news),
     ...(row.choosing ? [el('h2', '', 'Add a card to the deck, or none'), el('div', 'offers', ...row.offer.map(c => {
       const b = face(c)
@@ -224,7 +269,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
     el('div', 'rowtop', ...top.map(t => el('span', '', t)), onTheWay(row.map, mapOpen, () => { toggleMap(); again() })),
     ...(routing ? [el('h1', '', row.map.from ? `The ${row.map.stops[row.map.from].name}` : `Level ${row.level}. Which way?`)] : []),
     ...(routing || mapOpen && row.map.to ? [showMap(row, paths, send), legend(row.map)] : []),
-    routing ? '' : el('div', 'places', ...row.places.map(place)),
+    routing ? '' : board(row.places.map(place)),
     routing ? '' : el('div', 'ahead', ...ahead),
     el('div', 'todo', ...todo, error ? el('span', 'bad', error) : ''),
     el('h2', '', `Your cards. Holding these when the round ends: +${row.holding} threat${row.waiting ? `. ${row.waiting} would fight beside the Keeper` : ''}`),

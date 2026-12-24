@@ -418,6 +418,8 @@ delve_stop { id = "crypt", name = "Crypt", guard = "ogre", on_arrive = { gold { 
 
 For [The Trial](combat-prototype.md#the-row), `build_fights = true` turns on arriving tired, danger, `terrain` and `prize` cards, and turns off background boons and banes. Omit `pack` to deal only from the level deck. Omit both `fixed` and `fixtures` to leave out random fixed cards.
 
+For a board such as [The Descent](combat-prototype.md#the-descent), set how many `floors` it has, and how many places `wide` each one is. Without them, it's one row of seven. `terrain_grows = true` makes terrain grow when you win a fight it touches. In a level, `added` is how many monsters the dungeon adds each round, and `adds` is which ones it picks from.
+
 **Three numbers are for levels 1, 2, and 3,** as in `hurt { 7, 10, 13 }`. They're the card's own levels, or the dungeon's for a ground or a stop. One number, as in `heal(4)`, is the same at every level.
 
 ### When a card in the row does something
@@ -469,6 +471,7 @@ The rest of a card's fields are what you, or the rules, need to know before you 
 | `becomes`, `releases` | What it leaves behind, or the monsters that climb out if you don't skip it |
 | `conducts` | The cards on each side of it count as beside each other |
 | `gold`, `items`, `collars` | What treasure is worth when the round ends |
+| `pays` | For a prize, the danger that earns 1, 2, and 3 memories |
 | `on`, `many` | What a tool can go on, and whether you can put several of them on the same card |
 | `stands_for` | The card this was in a fight, if you [left it standing](combat-prototype.md#remembering). Only a talent puts it in the row |
 | `in_fight` | The item a tool is when you use it from [your belt](combat-prototype.md#quick-actions-and-your-belt) in a fight, or one for each level. Leave it out if the tool is only for the row |

@@ -90,23 +90,77 @@ func paths(m player.Map, from player.Stop) string {
 	return strings.Join(all, ", ")
 }
 
-// places draws the row itself, with what's on top of each card.
+// places draws the row itself, or every floor of a board.
 func (s screen) places(v *player.Row, name func(player.RowCard) string) {
-	s.say("\nThe row:")
-	for i, p := range v.Places {
-		mark := " "
-		if i+1 == v.At {
-			mark = "@"
+	if v.Floors > 1 {
+		s.board(v)
+	} else {
+		s.say("\nThe row:")
+	}
+	for i := range v.Places {
+		if v.Floors > 1 && i%v.Wide == 0 {
+			s.say(" Floor %d", i/v.Wide+1)
 		}
-		join := map[string]string{"fight": "& ", "effect": "~ "}[p.Link]
-		s.say(" %s%d  %s%s", mark, i+1, join, whatsAt(p))
-		s.background(p)
-		if p.Card == nil {
-			continue
+		s.place(v, i, name)
+	}
+}
+
+// place draws one of them, with what's on top of the card there.
+func (s screen) place(v *player.Row, i int, name func(player.RowCard) string) {
+	p, mark := v.Places[i], " "
+	if i+1 == v.At {
+		mark = "@"
+	}
+	join := map[string]string{"fight": "& ", "effect": "~ "}[p.Link]
+	s.say(" %s%d  %s%s", mark, i+1, join, whatsAt(p))
+	s.background(p)
+	if p.Card == nil {
+		return
+	}
+	s.reaching(v, i)
+	for _, c := range onTop(*p.Card) {
+		s.say("       + %s (%s)", describe(c), name(c))
+	}
+}
+
+// board draws every floor at once, so you can see what's above what. The details of each
+// place come after it.
+func (s screen) board(v *player.Row) {
+	s.say("\nThe board. Walk each floor from left to right, then take the stairs down to the next:")
+	for from := 0; from < len(v.Places); from += v.Wide {
+		line := ""
+		for i, p := range v.Places[from : from+v.Wide] {
+			line += fmt.Sprintf(" %-24s", inShort(from+i+1, p.Card))
 		}
-		for _, c := range onTop(*p.Card) {
-			s.say("       + %s (%s)", describe(c), name(c))
+		s.say(" %s", strings.TrimRight(line, " "))
+	}
+	s.say("")
+}
+
+func inShort(place int, c *player.RowCard) string {
+	switch {
+	case c == nil:
+		return fmt.Sprintf("%d -", place)
+	case c.Level > 1:
+		return fmt.Sprintf("%d %s %d", place, c.Name, c.Level)
+	}
+	return fmt.Sprintf("%d %s", place, c.Name)
+}
+
+// reaching is what a card on a board touches, leaving out the empty places.
+func (s screen) reaching(v *player.Row, i int) {
+	c := v.Places[i].Card
+	if len(c.Reaches) == 0 {
+		return
+	}
+	var near []string
+	for _, at := range c.Reaches[i] {
+		if other := v.Places[at-1].Card; other != nil {
+			near = append(near, fmt.Sprintf("%s at %d", other.Name, at))
 		}
+	}
+	if len(near) > 0 {
+		s.say("       touches %s", strings.Join(near, ", "))
 	}
 }
 
@@ -147,6 +201,9 @@ func (s screen) holding(v *player.Row, name func(player.RowCard) string) {
 			continue
 		}
 		s.say("Belt %d: %s, %s%s", i+1, name(*c), describe(*c), fits(*c))
+	}
+	if v.NoWalk != "" {
+		s.say("You can't set off yet: %s", v.NoWalk)
 	}
 	if v.Waiting > 0 {
 		s.say("Monsters you're holding will fight beside the Keeper")
@@ -211,6 +268,9 @@ func describe(c player.RowCard) string {
 	text := fmt.Sprintf("%s, level %d", c.Name, c.Level)
 	if c.Fixed {
 		text += ", fixed"
+	}
+	if c.Forced {
+		text += ", the dungeon's, so you can't leave it out"
 	}
 	if c.Given {
 		return text + ", face down for the Keeper: " + fmt.Sprintf("-%d threat", c.Relief)

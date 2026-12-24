@@ -247,3 +247,32 @@ func TestTrialPreview(t *testing.T) {
 		}
 	}
 }
+
+// The floors are drawn above each other, and you're told how strong the terrain will be
+// by the time you reach each fight.
+func TestDescentPreview(t *testing.T) {
+	setup := `{"run":{"seed":1,"deck":["punch"],"delve":{"id":"descent","row":["","rats^","","skeletons","thin_air","deep_prize","","","ogre"]}}}`
+	s, err := session.Replay(t.TempDir(), "descent", strings.NewReader(setup))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := s.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	got := typed(t, s, "look")
+	for _, want := range []string{
+		"  4 Skeletons              5 Thin air               6 Memory prize\n",
+		" Floor 2\n",
+		"touches Skeletons at 4, Memory prize at 6, Rats at 2\n",
+		"the dungeon's, so you can't leave it out",
+		"Fight at 2 (danger 2, fresh)", "Fighting in Thin air, level 1",
+		"Fight at 4 (danger 3, fresh)", "Fighting in Thin air, level 2",
+		"Prize at 6, danger 1 → 0 memories",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("it doesn't say %q\n%s", want, got)
+		}
+	}
+}

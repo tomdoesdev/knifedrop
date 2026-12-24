@@ -114,6 +114,21 @@ Levels that [came from threat](#threat-makes-monsters-worse-direction) don't cou
 
 **The choice:** do I calm things down, or stay noticed for what the harder monsters leave behind?
 
+### Threat decides who you meet [Idea]
+
+**While the dungeon hasn't noticed you, you only meet its weaker monsters. The dangerous ones turn up as threat climbs.** That goes for the ones you draw, and the ones [the dungeon adds](row.md#what-the-dungeon-adds-idea).
+
+**Why:** an Ogre should be close to an elite. But in [The Descent](combat-prototype.md#the-descent), about 1 first board in 4 has two of them, before you've done anything to be noticed.
+
+**[Example]** With no threat, you meet Rats and Skeletons. Ogres join them at the first threat level, and worse things later.
+
+- **It gives a run a shape.** It starts gently, and you can feel it turn.
+- **It works with [making monsters worse](#threat-makes-monsters-worse-direction).** One decides who's there, and the other how bad they are. *Suggestion: don't let both happen at the same level, or it'll jump too much at once.*
+- **Staying quiet should cost you something.** Weak monsters are worth less [danger](row.md#danger-idea), so prizes and [experience](talents.md#experience-idea) come more slowly.
+- **Guards are different.** You chose to go past them, and you saw them on the map.
+
+**The choice:** do I stay unnoticed, or go looking for something worth fighting?
+
 ## The Keeper [Decided]
 
 **The Keeper is the boss at the end of a run.** There are several, you choose which one to go after, and beating him wins the run. "Keeper" is only the name for that role, so each one is a different character with a dungeon of their own.

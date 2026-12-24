@@ -122,7 +122,7 @@ func (s Save) checkDelve() error {
 	if !ok {
 		return fmt.Errorf("this save needs a dungeon called %q", d.ID)
 	}
-	if d.Level < 1 || d.Level > len(plan.Levels) || len(d.Row) != Places || len(d.Grounds) != Places || len(d.Belt) != s.You.Adventurer.BeltSlots() || d.At < -1 || d.At > Places {
+	if d.Level < 1 || d.Level > len(plan.Levels) || len(d.Row) != plan.Board.Places() || len(d.Grounds) != len(d.Row) || len(d.Belt) != s.You.Adventurer.BeltSlots() || d.At < -1 || d.At > len(d.Row) {
 		return errors.New("this save has a broken row of cards")
 	}
 	if err := cmp.Or(d.checkMap(), d.checkContents()); err != nil {
@@ -153,7 +153,7 @@ func (t Travel) leadsNowhere(p Path) bool { return !t.has(p.To) || p.Rounds < 1 
 func (t Travel) has(stop int) bool { return stop >= 0 && stop < len(t.Stops) }
 
 func (d *Delve) atAFight() bool {
-	return d.At >= 0 && d.At < Places && d.Row[d.At] != nil && d.Row[d.At].Kind().fights()
+	return d.At >= 0 && d.At < len(d.Row) && d.Row[d.At] != nil && d.Row[d.At].Kind().fights()
 }
 
 // checkContents makes sure that everything in the row, and around it, exists.

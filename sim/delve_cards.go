@@ -19,6 +19,7 @@ import (
 //   - delve_walk.go is walking it, and what happens on the way.
 //   - delve_row.go is what cards do to each other, and what's ahead of you.
 //   - delve_trial.go is how terrain, danger and prizes work in The Trial.
+//   - delve_board.go is for a dungeon with more than one floor, and what touches what.
 
 type (
 	DelveCardID string
@@ -42,7 +43,7 @@ const (
 var delveKinds = []DelveKind{Monsters, KeeperCard, Obstacle, Treasure, Room, Happening, Supply, Tool, Terrain, Prize}
 
 const (
-	Places     = 7 // in the row
+	Places     = 7 // in a row, unless a dungeon has its own board
 	TopLevel   = 3 // the highest level a card can reach
 	TopSize    = 5 // the biggest group of monsters there can be on one card
 	MostMerged = 3
@@ -88,6 +89,7 @@ type DelveCardKind struct {
 
 	// What it's worth when the round ends.
 	Gold, Items, Collars Levels
+	Pays                 Levels // for a prize, the danger that earns 1, 2, and 3 memories
 	StandsFor            CardID // what this was in a fight, if you can leave it standing
 
 	beside  []nearby // what it does to the cards beside it
@@ -139,7 +141,9 @@ func (g GroundKind) yours(level int) []AuraStack {
 // DelvePlan is a dungeon made of cards.
 type DelvePlan struct {
 	ID, Name, Text string
+	Board          Board
 	BuildFights    bool // you provide the terrain and need a gap to rest
+	TerrainGrows   bool // when you win a fight it touches
 	Keeper         DelveCardID
 	Nasty          []DelveCardID // which cards threat adds. Listing one twice makes it likelier
 	Pack           []DelveCardID // what you bring
@@ -151,6 +155,8 @@ type DelveLevel struct {
 	Deck     []DelveCardID
 	Fixtures []DelveCardID // what can be fixed in the row
 	Fixed    int           // how many are, each round
+	Adds     []DelveCardID // the monsters you have to find a place for
+	Added    int           // how many there are, each round, counting a guard or the Keeper
 }
 
 // Delves is every dungeon you can explore as a row of cards.
@@ -240,12 +246,13 @@ type DelveCard struct {
 	Roused int `json:"roused,omitempty"` // the threat level that's already made it worse
 	Free   int `json:"free,omitempty"`   // levels that came from threat, so holding it costs no more for them
 
-	Fixed bool         `json:"fixed,omitempty"` // the dungeon's, so you can't move it
-	Given bool         `json:"given,omitempty"` // face down, for the Keeper
-	Quiet bool         `json:"quiet,omitempty"` // opened without a sound
-	Own   int          `json:"own,omitempty"`   // its level without what's on it, if anything is
-	Tools []*DelveCard `json:"tools,omitempty"`
-	Pile  []*DelveCard `json:"pile,omitempty"` // monsters merged with it
+	Fixed  bool         `json:"fixed,omitempty"`  // the dungeon's, so you can't move it
+	Forced bool         `json:"forced,omitempty"` // the dungeon put it here. You can move it, but not leave it out
+	Given  bool         `json:"given,omitempty"`  // face down, for the Keeper
+	Quiet  bool         `json:"quiet,omitempty"`  // opened without a sound
+	Own    int          `json:"own,omitempty"`    // its level without what's on it, if anything is
+	Tools  []*DelveCard `json:"tools,omitempty"`
+	Pile   []*DelveCard `json:"pile,omitempty"` // monsters merged with it
 
 	Spent int  `json:"spent,omitempty"` // how many times you've used it, if it has several
 	Slot  int  `json:"slot,omitempty"`  // where it goes on your belt, from 1, or 0 if it isn't from there

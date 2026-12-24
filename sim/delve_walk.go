@@ -21,7 +21,6 @@ func GiveRelief(c *DelveCard) int { return giveRelief.At(c.Level) }
 
 // check says why a command isn't allowed in the row, or returns nil if it is.
 func (d *Delve) check(c Command) error {
-	allowed := false
 	switch c.Kind {
 	case PlaceCard:
 		return d.canPlace(c.Num, c.Place)
@@ -32,14 +31,21 @@ func (d *Delve) check(c Command) error {
 	case Buckle:
 		return d.canBuckle(c.Num)
 	case WalkOn:
-		allowed = d.Phase == Placing || d.Phase == Walking
+		return d.canWalk()
 	case PickCard:
 		return d.canPick(c.Num)
 	case TakePath, OpenUp:
 		return d.canTravel(c)
 	}
-	if !allowed {
+	return ErrNotNow
+}
+
+func (d *Delve) canWalk() error {
+	switch {
+	case d.Phase != Placing && d.Phase != Walking:
 		return ErrNotNow
+	case d.leavesOut():
+		return ErrLeftOut
 	}
 	return nil
 }
@@ -98,20 +104,20 @@ func (d *Delve) commands() []Command {
 	}
 	for _, c := range slices.Concat(d.Hand, d.Belt, d.Row) {
 		if c != nil {
-			all = append(all, c.moves()...)
+			all = append(all, c.moves(len(d.Row))...)
 		}
 	}
 	return all
 }
 
 // moves is everything you might do with one card, or what's on top of it.
-func (c *DelveCard) moves() []Command {
+func (c *DelveCard) moves(places int) []Command {
 	var all []Command
 	for _, each := range slices.Concat([]*DelveCard{c}, c.Tools, c.Pile) {
 		all = append(all, Command{Kind: TakeBack, Num: each.Num})
 	}
 	all = append(all, Command{Kind: GiveUp, Num: c.Num}, Command{Kind: Buckle, Num: c.Num})
-	for i := range Places {
+	for i := range places {
 		all = append(all, Command{Kind: PlaceCard, Num: c.Num, Place: i + 1})
 	}
 	return all
@@ -131,20 +137,20 @@ func (d *Delve) setOff() {
 	}
 }
 
-// next is the next place with anything in it, or Places if there isn't one.
+// next is the next place with anything in it, or the end if there isn't one.
 func (d *Delve) next() int {
-	for i := d.At + 1; i < Places; i++ {
+	for i := d.At + 1; i < len(d.Row); i++ {
 		if d.Row[i] != nil || d.Grounds[i] != "" {
 			return i
 		}
 	}
-	return Places
+	return len(d.Row)
 }
 
 // leftStanding is whether a place has something you left there after a fight. It only ever
 // takes an empty one, so you still get the gap you left.
 func (d *Delve) leftStanding(i int) bool {
-	return i < Places && d.Row[i] != nil && d.Row[i].Kind().StandsFor != ""
+	return i < len(d.Row) && d.Row[i] != nil && d.Row[i].Kind().StandsFor != ""
 }
 
 // nextPlace takes you to the next card, and plays it out.
@@ -157,7 +163,7 @@ func (v *delver) nextPlace() {
 		d.Tired = false
 	}
 	d.At = next
-	if d.At == Places {
+	if d.At == len(d.Row) {
 		v.endRound()
 		return
 	}
@@ -259,7 +265,7 @@ func (v *delver) endure(c *DelveCard) {
 		return
 	}
 	for _, near := range k.forEach {
-		v.happen(times(near.does, len(neighbours(d.Row, d.At, near.who))), c.Level, m)
+		v.happen(times(near.does, len(d.neighbours(d.At, near.who))), c.Level, m)
 	}
 }
 
@@ -348,8 +354,8 @@ func (v *delver) pass(c *DelveCard) {
 
 // passing is how things stand for a card in the row, while its tools are still on it.
 func (v *delver) passing(c *DelveCard) passing {
-	row := v.Delve.Row
-	return passing{from: c.Kind().Name, quiet: c.quiet(), out: putOut(row, v.Delve.placeOf(c))}
+	d := v.Delve
+	return passing{from: c.Kind().Name, quiet: c.quiet(), out: d.putOut(d.placeOf(c))}
 }
 
 // useUp is what a tool does once you're past the card it was on. After that it's gone,
@@ -451,8 +457,7 @@ func (v *delver) beat(standing []CardID) {
 	c := d.clashAt(d.At)
 	d.At = c.Last
 	if d.Plan().BuildFights {
-		d.Tired = true
-		d.Victories = append(d.Victories, Victory{From: c.From, Last: c.Last, Danger: c.Danger})
+		v.claim(c)
 	}
 	if c.Keeper {
 		v.gather()

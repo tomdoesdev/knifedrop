@@ -15,7 +15,9 @@ type Row struct {
 	Levels   int        `json:"levels"`
 	Round    int        `json:"round"`
 	Phase    sim.Phase  `json:"phase"`
-	At       int        `json:"at"` // the place you've reached, from 1, or 0
+	At       int        `json:"at"`     // the place you've reached, from 1, or 0
+	Wide     int        `json:"wide"`   // how many places there are on each floor
+	Floors   int        `json:"floors"` // one above the next. A row only has one
 	Places   []Spot     `json:"places"`
 	Hand     []RowCard  `json:"hand"`
 	Belt     []*RowCard `json:"belt"`  // nothing in an empty slot
@@ -36,6 +38,7 @@ type Row struct {
 	Collars  int        `json:"collars"`
 	Ahead    Ahead      `json:"ahead"`
 	Choosing bool       `json:"choosing"`
+	NoWalk   string     `json:"noWalk"` // why you can't set off yet, or nothing if you can
 }
 
 // Map is this level's. You can see all of it from the start.
@@ -66,6 +69,7 @@ type Spot struct {
 	With   string       `json:"with"`  // what it's for, if you put the right thing there
 	Under  string       `json:"under"` // what it's doing for the card that's there now
 	Link   string       `json:"link"`  // how it's joined to the one before: "fight", "effect", or nothing
+	Above  string       `json:"above"` // and to the one on the floor above
 }
 
 type RowCard struct {
@@ -78,14 +82,16 @@ type RowCard struct {
 	Who      []sim.EnemyID   `json:"who"` // you'd fight
 	Nasty    bool            `json:"nasty"`
 	Fixed    bool            `json:"fixed"`
+	Forced   bool            `json:"forced"` // the dungeon put it here, so you can't leave it out
 	Given    bool            `json:"given"`
 	Grows    string          `json:"grows"`
 	Holding  int             `json:"holding"` // threat, if you still have it at the end of the round
 	Uses     int             `json:"uses"`    // how many are left, or 0 if it only ever had one
 	InFight  bool            `json:"inFight"` // you can use it in a fight too, if it's on your belt
 	Tools    []RowCard       `json:"tools"`
-	Pile     []RowCard       `json:"pile"` // merged with it
-	Fits     []int           `json:"fits"` // places you could put it, from 1
+	Pile     []RowCard       `json:"pile"`              // merged with it
+	Fits     []int           `json:"fits"`              // places you could put it, from 1
+	Reaches  [][]int         `json:"reaches,omitempty"` // with more than one floor, the places it could have something to do with, from each place
 	CanBack  bool            `json:"canBack"`
 	CanGive  bool            `json:"canGive"`
 	Relief   int             `json:"relief"` // how much threat that takes away
@@ -134,7 +140,7 @@ func rowOf(r *sim.Run) *Row {
 	bane, boon := d.Odds()
 	card := func(c *sim.DelveCard) RowCard { return rowCard(r, c) }
 	v := &Row{
-		ID: plan.ID, Name: plan.Name, Level: d.Level, Levels: len(plan.Levels), Round: d.Round, Phase: d.Phase, At: d.At + 1,
+		ID: plan.ID, Name: plan.Name, Level: d.Level, Levels: len(plan.Levels), Round: d.Round, Phase: d.Phase, At: d.At + 1, Wide: plan.Board.Wide, Floors: plan.Board.Floors,
 		Hand: list(d.Hand, card), Offer: list(d.Offer, card), Belt: list(d.Belt, func(c *sim.DelveCard) *RowCard { return maybe(r, c) }),
 		Deck: len(d.Deck), Keeper: d.Door, Map: mapOf(d), Gold: d.Gold, Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel, Next: sim.Rouses(d.Seen + 1),
 		Holding: d.Holding(), Bane: bane, Boon: boon, Fed: d.Fed, Collars: d.Collars,
@@ -143,8 +149,9 @@ func rowOf(r *sim.Run) *Row {
 			Fights: list(a.Clashes, showClash),
 			Prizes: list(a.Prizes, func(p sim.Payout) Prize { return Prize{p.Place + 1, p.Danger, p.Memories} })},
 	}
-	if plan.BuildFights {
-		v.Advice = "Terrain affects both adjacent fights. Leave a gap to rest."
+	v.Advice = advice(plan)
+	if d.Phase == sim.Placing {
+		v.NoWalk = why(r, sim.Command{Kind: sim.WalkOn})
 	}
 	for _, c := range d.Hand {
 		if d.Door && c.Kind().Kind == sim.Monsters {
@@ -152,9 +159,20 @@ func rowOf(r *sim.Run) *Row {
 		}
 	}
 	for i := range d.Row {
-		v.Places = append(v.Places, spotOf(r, i, a.Links[i]))
+		v.Places = append(v.Places, spotOf(r, i, a))
 	}
 	return v
+}
+
+// advice is how to plan, where you build your own fights.
+func advice(p sim.DelvePlan) string {
+	switch {
+	case !p.BuildFights:
+		return ""
+	case p.Board.Floors > 1:
+		return "Terrain and prizes reach up and down too. Win a fight, and the terrain it touches grows. Leave a gap to rest."
+	}
+	return "Terrain affects both adjacent fights. Leave a gap to rest."
 }
 
 // showClash converts positions to the numbers players use in both clients.
@@ -186,8 +204,8 @@ func stopOf(d *sim.Delve, s sim.Stop) Stop {
 	return v
 }
 
-func spotOf(r *sim.Run, i int, link string) Spot {
-	s := Spot{Card: maybe(r, r.Delve.Row[i]), Link: link}
+func spotOf(r *sim.Run, i int, a sim.Ahead) Spot {
+	s := Spot{Card: maybe(r, r.Delve.Row[i]), Link: a.Links[i], Above: a.Above[i]}
 	if g := r.Delve.Grounds[i]; g != "" {
 		s.ID, s.Ground, s.Kind, s.Text = g, g.Kind().Name, g.Kind().Kind, g.Kind().Text(r.Delve.Level)
 		s.With, s.Under = g.Kind().With(r.Delve.Level), r.Delve.Under(i)
@@ -208,16 +226,33 @@ func rowCard(r *sim.Run, c *sim.DelveCard) RowCard {
 	card := func(c *sim.DelveCard) RowCard { return rowCard(r, c) }
 	can := func(kind sim.CommandKind) bool { return r.Check(sim.Command{Kind: kind, Num: c.Num}) == nil }
 	v := RowCard{
-		ID: c.ID, Num: c.Num, Name: c.Name(), Kind: k.Kind, Level: c.Level, Text: c.Text(), Who: append([]sim.EnemyID{}, c.Who()...), Nasty: k.Nasty, Fixed: c.Fixed, Given: c.Given, Grows: k.Grows,
+		ID: c.ID, Num: c.Num, Name: c.Name(), Kind: k.Kind, Level: c.Level, Text: c.Text(), Who: append([]sim.EnemyID{}, c.Who()...), Nasty: k.Nasty, Fixed: c.Fixed, Forced: c.Forced, Given: c.Given, Grows: k.Grows,
 		Uses: c.UsesLeft(), InFight: c.InFight() != "", Holding: sim.HoldCost(c), Tools: list(c.Tools, card), Pile: list(c.Pile, card), Fits: []int{},
 		CanBack: can(sim.TakeBack), CanGive: can(sim.GiveUp), Relief: sim.GiveRelief(c), CanStrap: can(sim.Buckle), Price: sim.OfferPrice(c), NoPick: why(r, sim.Command{Kind: sim.PickCard, Num: c.Num}),
 	}
-	for i := range sim.Places {
+	for i := range r.Delve.Row {
 		if r.Check(sim.Command{Kind: sim.PlaceCard, Num: c.Num, Place: i + 1}) == nil {
 			v.Fits = append(v.Fits, i+1)
 		}
 	}
+	v.Reaches = reaches(r.Delve, c)
+	if c.Forced { // you can't hold it, so it never gets the chance
+		v.Grows = ""
+	}
 	return v
+}
+
+// reaches is only for a board. In a row, it's always the card on each side. A tool works
+// on whatever it's on top of, so it doesn't reach anything.
+func reaches(d *sim.Delve, c *sim.DelveCard) [][]int {
+	if d.Plan().Board.Floors < 2 || c.Kind().Kind == sim.Tool {
+		return nil
+	}
+	var all [][]int
+	for i := range d.Row {
+		all = append(all, d.Reach(c, i+1))
+	}
+	return all
 }
 
 // delveChoice describes something you can do in the row that isn't about one card.

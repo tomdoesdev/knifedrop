@@ -10,11 +10,12 @@ func (c *DelveCard) conducts() bool { return c.Kind().Conducts && !c.Given }
 
 // beside is every card that can affect the one in a place: the one on each side,
 // and if that one conducts, the next one along too, and so on. An empty place
-// breaks the chain, and so does a face-down card.
-func beside(row []*DelveCard, i int) []int {
+// breaks the chain, and so do a face-down card and the end of a floor.
+func (d *Delve) beside(i int) []int {
+	row, b := d.Row, d.board()
 	var found []int
 	for _, way := range []int{-1, 1} {
-		for j := i + way; j >= 0 && j < len(row) && row[j] != nil && !row[j].Given; j += way {
+		for j := i + way; b.sameFloor(i, j) && row[j] != nil && !row[j].Given; j += way {
 			found = append(found, j)
 			if !row[j].conducts() {
 				break
@@ -25,28 +26,28 @@ func beside(row []*DelveCard, i int) []int {
 }
 
 // putOut is whether there's water beside a fire.
-func putOut(row []*DelveCard, i int) bool {
-	return row[i].Kind().has(fire) && slices.ContainsFunc(beside(row, i), func(j int) bool { return row[j].Kind().has(water) })
+func (d *Delve) putOut(i int) bool {
+	return d.Row[i].Kind().has(fire) && slices.ContainsFunc(d.beside(i), func(j int) bool { return d.Row[j].Kind().has(water) })
 }
 
 // neighbours is every card beside a place that matches something. A fire that's been put
 // out isn't one any more.
-func neighbours(row []*DelveCard, i int, who string) []int {
-	return slices.DeleteFunc(beside(row, i), func(j int) bool {
-		return !row[j].Kind().matches(who) || who == fire && putOut(row, j)
+func (d *Delve) neighbours(i int, who string) []int {
+	return slices.DeleteFunc(d.beside(i), func(j int) bool {
+		return !d.Row[j].Kind().matches(who) || who == fire && d.putOut(j)
 	})
 }
 
 // doneBy is everything that one card does to another that's beside it. A fire that's been
 // put out does nothing.
-func doneBy(row []*DelveCard, j int, to *DelveCard) []rowDeed {
-	if putOut(row, j) {
+func (d *Delve) doneBy(j int, to *DelveCard) []rowDeed {
+	if d.putOut(j) {
 		return nil
 	}
 	var all []rowDeed
-	for _, near := range row[j].Kind().beside {
+	for _, near := range d.Row[j].Kind().beside {
 		if to.Kind().matches(near.who) {
-			all = append(all, row[j].able(near.does)...)
+			all = append(all, d.Row[j].able(near.does)...)
 		}
 	}
 	return all
@@ -85,7 +86,7 @@ type Clash struct {
 // clashAt works out who you'd fight: every monster up to an empty place, or a
 // card that isn't one and doesn't conduct.
 func (d *Delve) clashAt(from int) Clash {
-	at := monstersFrom(d.Row, from)
+	at := d.monstersFrom(from)
 	m := &muster{Clash: Clash{From: from, Last: at[len(at)-1]}, d: d, at: at, kinds: map[DelveCardID]bool{}}
 	for _, i := range at {
 		m.kinds[d.Row[i].ID] = true
@@ -116,10 +117,12 @@ func (d *Delve) clashAt(from int) Clash {
 	return m.Clash
 }
 
-// monstersFrom is the places of everyone who'd fight together.
-func monstersFrom(row []*DelveCard, from int) []int {
+// monstersFrom is the places of everyone who'd fight together. Nobody comes up or down
+// the stairs to join in.
+func (d *Delve) monstersFrom(from int) []int {
+	row, b := d.Row, d.board()
 	var at []int
-	for i := from; i < len(row) && row[i] != nil && !row[i].Given; i++ {
+	for i := from; b.sameFloor(from, i) && row[i] != nil && !row[i].Given; i++ {
 		if row[i].Kind().fights() {
 			at = append(at, i)
 		} else if !row[i].conducts() {
@@ -238,9 +241,8 @@ func (s *side) give(id AuraID, stacks int, why string) {
 // meetNeighbours is what the cards beside them do, apart from the other monsters
 // in the fight.
 func (s *side) meetNeighbours(i int) {
-	row := s.d.Row
 	disturbed := false
-	for _, j := range beside(row, i) {
+	for _, j := range s.d.beside(i) {
 		if !slices.Contains(s.at, j) {
 			disturbed = s.changedBy(i, j) || disturbed
 		}
@@ -259,7 +261,7 @@ func (s *side) meetNeighbours(i int) {
 func (s *side) changedBy(i, j int) (disturbed bool) {
 	other := s.d.Row[j]
 	canRise := s.k.Kind == Monsters && s.card.Level < TopLevel
-	for _, r := range doneBy(s.d.Row, j, s.card) {
+	for _, r := range s.d.doneBy(j, s.card) {
 		s.give(r.aura, r.n.At(other.Level), "the "+other.Kind().Name)
 		disturbed = disturbed || r.disturbs && canRise
 		s.link(i, j, r.aura != "" || r.disturbs && canRise)
@@ -270,7 +272,7 @@ func (s *side) changedBy(i, j int) (disturbed bool) {
 // countEach is what they get for every neighbour of some kind that isn't in the fight.
 func (s *side) countEach(i int, near nearby) {
 	count := 0
-	for _, j := range neighbours(s.d.Row, i, near.who) {
+	for _, j := range s.d.neighbours(i, near.who) {
 		if !slices.Contains(s.at, j) {
 			count++
 			s.link(i, j, true)
@@ -339,7 +341,7 @@ func (d *Delve) worth(i int) Worth {
 	k := d.Row[i].Kind()
 	var w Worth
 	a := appraisal{level: d.Row[i].Level}
-	for _, j := range beside(d.Row, i) {
+	for _, j := range d.beside(i) {
 		if d.appraise(&a, i, j) {
 			w.Links = append(w.Links, Link{i, j})
 		}
@@ -358,11 +360,11 @@ func (a appraisal) of(n int) int { return n * (100 + a.more) * (100 - a.less) / 
 // the treasure more.
 func (d *Delve) appraise(a *appraisal, i, j int) bool {
 	c := d.Row[i]
-	done := doneBy(d.Row, j, c)
+	done := d.doneBy(j, c)
 	a.addAll(done, d.Row[j].Level)
 	affects := len(done) > 0
 	for _, near := range c.Kind().forEach {
-		if slices.Contains(neighbours(d.Row, i, near.who), j) {
+		if slices.Contains(d.neighbours(i, near.who), j) {
 			a.addAll(near.does, c.Level)
 			affects = true
 		}
@@ -390,7 +392,8 @@ func (d *Delve) under(i int) int {
 type Ahead struct {
 	Clashes []Clash
 	Prizes  []Payout
-	Links   [Places]string // how each place is joined to the one before it: "fight", "effect", or not at all
+	Links   []string // how each place is joined to the one before it: "fight", "effect", or not at all
+	Above   []string // and to the one above it
 
 	// How each would change.
 	Health, Threat, Strain, Gold, Items int
@@ -404,21 +407,27 @@ type Ahead struct {
 // Ahead finds out by walking a copy of the row, and winning every fight. So it
 // can't disagree with what really happens.
 func (r *Run) Ahead() Ahead {
-	if !r.Between() || r.Delve.Phase == Routing {
+	if r.Delve == nil {
 		return Ahead{}
+	}
+	n := len(r.Delve.Row)
+	nothing := Ahead{Links: make([]string, n), Above: make([]string, n)}
+	if !r.Between() || r.Delve.Phase == Routing {
+		return nothing
 	}
 	v := newDelver(r.Person.clone(), r.Delve.clone(), r.seed)
 	v.Delve.Phase = Walking
 	a, effects := v.walkAhead()
+	a.Links, a.Above = nothing.Links, nothing.Above
 	a.Prizes = v.prizes
 	for _, clash := range a.Clashes {
 		effects = append(effects, clash.Links...)
 	}
 	for _, l := range effects {
-		a.join(l, "effect")
+		a.join(v.Delve.board(), l, "effect")
 	}
 	for _, clash := range a.Clashes { // last, because being in one fight matters more
-		a.join(Link{clash.From, clash.Last}, "fight")
+		a.join(v.Delve.board(), Link{clash.From, clash.Last}, "fight")
 	}
 	a.Health, a.Threat, a.Strain = v.Health-r.Health, v.Threat-r.Threat, v.strains()-r.strains()
 	a.Gold, a.Items = v.Delve.Gold-r.Delve.Gold, v.count(ItemFound)
@@ -426,9 +435,15 @@ func (r *Run) Ahead() Ahead {
 	return a
 }
 
-// join marks every place from one end of a link to the other.
-func (a *Ahead) join(l Link, how string) {
-	for i := min(l.From, l.To) + 1; i <= max(l.From, l.To); i++ {
+// join marks every place from one end of a link to the other. If there are stairs
+// between them, one is above the other.
+func (a *Ahead) join(b Board, l Link, how string) {
+	from, to := min(l.From, l.To), max(l.From, l.To)
+	if !b.sameFloor(from, to) {
+		a.Above[to] = how
+		return
+	}
+	for i := from + 1; i <= to; i++ {
 		a.Links[i] = how
 	}
 }
@@ -440,12 +455,12 @@ func (v *delver) walkAhead() (a Ahead, links []Link) {
 	atDoor := d.Door
 	for v.outcome == Ongoing && d.Door == atDoor {
 		i := d.next()
-		if i == Places {
+		if i == len(d.Row) {
 			links = append(links, d.treasureLinks()...)
 			v.gather()
 			break
 		}
-		links = append(links, waterLinks(d.Row, i)...)
+		links = append(links, d.waterLinks(i)...)
 		v.nextPlace()
 		if v.met != nil {
 			a.Clashes = append(a.Clashes, *v.met)
@@ -468,13 +483,13 @@ func (d *Delve) treasureLinks() []Link {
 }
 
 // waterLinks is whatever's putting out the fire in a place, if anything is.
-func waterLinks(row []*DelveCard, i int) []Link {
-	if row[i] == nil || !putOut(row, i) {
+func (d *Delve) waterLinks(i int) []Link {
+	if d.Row[i] == nil || !d.putOut(i) {
 		return nil
 	}
 	var links []Link
-	for _, j := range beside(row, i) {
-		if row[j].Kind().has(water) {
+	for _, j := range d.beside(i) {
+		if d.Row[j].Kind().has(water) {
 			links = append(links, Link{i, j})
 		}
 	}

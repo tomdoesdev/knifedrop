@@ -12,7 +12,8 @@ func (c *DelveCard) Text() string {
 	if c.Kind().Kind == Terrain {
 		return c.terrainText() + ". Returns to deck if unused"
 	}
-	s.say(c.Kind().Kind == Prize, "add danger on both sides. Earn 1 memory at %d, 2 at %d, 3 at %d", prizeThresholds[0], prizeThresholds[1], prizeThresholds[2])
+	pays := c.Kind().Pays
+	s.say(c.Kind().Kind == Prize, "add up the danger of every fight it touches. Earn 1 memory at %d, 2 at %d, 3 at %d", pays[0], pays[1], pays[2])
 	s.monsters(c)
 	s.reaching(c)
 	s.using(c)

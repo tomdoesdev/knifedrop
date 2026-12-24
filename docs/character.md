@@ -17,6 +17,8 @@
 
 **Exploring brings back memories, and you spend them on talents.** You start with one talent tree, and choose what kind of fighter you were before you go anywhere. You can open any other tree with a keepsake from your old life. Talents give you most of your cards, and there's no luck in them. [Talents](talents.md) has the rules, and the first trees.
 
+**[Idea]** The rest could come from [unknown memories](row.md#unknown-memories-idea), which offer you cards that were never yours.
+
 ### Prepared cards [Idea]
 
 **You know more cards than you fight with.** Your talents teach you cards, and you choose which ones to prepare, like spells in *Dungeons & Dragons*. Those are your deck.

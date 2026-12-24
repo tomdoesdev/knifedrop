@@ -17,7 +17,6 @@ const (
 	boonChance = 10
 	dread      = 8 // more banes for each threat level
 
-	keeperPlace = 3 // the middle of the row
 	mostWaiting = 4 // monsters you never faced, who fight beside the Keeper
 )
 
@@ -90,6 +89,7 @@ type Along struct {
 var (
 	ErrNoSuchCard    = errors.New("you don't have that card")
 	ErrFixed         = errors.New("that card is fixed in place")
+	ErrLeftOut       = errors.New("you can't leave out a monster the dungeon put here, so find a place for it")
 	ErrNoPlace       = errors.New("that isn't a place in the row")
 	ErrToolAlone     = errors.New("a tool has to go on something it works on, with room for it")
 	ErrNotNow        = errors.New("you can't do that now")
@@ -153,11 +153,11 @@ func (v *delver) enter(s DelveStart) {
 func (d *Delve) setOut(s DelveStart) {
 	d.Level, d.Round, d.Phase = cmp.Or(s.Level, 1), 1, Placing
 	d.line(s.Path)
-	d.Row, d.Grounds = make([]*DelveCard, Places), make([]GroundID, Places)
+	d.clearBoard()
 	copy(d.Grounds, s.Grounds)
 	add := func(c *DelveCard) *DelveCard {
 		made := d.newCard(c.ID, c.Level)
-		made.Fixed, made.Size = c.Fixed, c.Size
+		made.Fixed, made.Forced, made.Size = c.Fixed, c.Forced, c.Size
 		return made
 	}
 	addAll := func(cards []*DelveCard) []*DelveCard {
@@ -186,7 +186,7 @@ func (v *delver) descend() {
 	d := v.Delve
 	d.Level++
 	d.Round, d.Favour, d.Phase, d.At = 0, 0, Routing, -1
-	d.Row, d.Grounds = make([]*DelveCard, Places), make([]GroundID, Places)
+	d.clearBoard()
 	v.emit(Event{Kind: WentDown, Amount: d.Level})
 	for _, c := range d.Hand {
 		if c.Kind().Grows == growsByLevel {
@@ -219,7 +219,8 @@ func (v *delver) beginRound() {
 	d := v.Delve
 	d.Round++
 	d.Phase, d.At = Placing, -1
-	d.Row, d.Grounds, d.Pending = make([]*DelveCard, Places), make([]GroundID, Places), nil
+	d.clearBoard()
+	d.Pending = nil
 	v.emit(Event{Kind: RoundBegan, Amount: d.Round})
 	d.Alert = d.Seen
 	for _, c := range d.Hand {
@@ -227,18 +228,24 @@ func (v *delver) beginRound() {
 	}
 
 	// The first place is always yours, so there's room to prepare for anything.
-	spots := []int{1, 2, 3, 4, 5}
-	if last := Places - 1; d.guarded() {
+	var spots []int
+	last := len(d.Row) - 1
+	for i := 1; i < last; i++ {
+		spots = append(spots, i)
+	}
+	if d.guarded() {
 		v.fix(last, d.newCard(d.Heading().Guard, guardLevel(d.Level)))
 	} else {
 		spots = append(spots, last)
 	}
 	shuffled(v.luck(), spots)
+	level := d.Plan().Levels[d.Level-1]
 	n := min(d.fixedCards(), len(spots))
 	for _, at := range spots[:n] {
-		v.fix(at, d.newCard(pickOne(v.luck(), d.Plan().Levels[d.Level-1].Fixtures), 1))
+		v.fix(at, d.newCard(pickOne(v.luck(), level.Fixtures), 1))
 	}
 	v.blockWay(spots[n:])
+	v.bring(level.Added - oneIf(d.guarded())) // a guard is one of them
 	if !d.Plan().BuildFights {
 		v.fillGrounds()
 	}
@@ -322,7 +329,8 @@ func (v *delver) endRound() {
 	d.Victories, d.Tired = nil, false
 	v.recallSome(1)
 	v.findKeepsake(keepsakeChance)
-	d.Row, d.Grounds, d.Pending = make([]*DelveCard, Places), make([]GroundID, Places), nil
+	d.clearBoard()
+	d.Pending = nil
 	v.addThreat(held)
 	for _, c := range d.Hand {
 		if c.Kind().Grows == growsByRound {
@@ -367,6 +375,9 @@ func (v *delver) stopToRest(food CardID) {
 // the round. You don't pay for levels that threat gave it, or being noticed would get
 // you noticed.
 func HoldCost(c *DelveCard) int {
+	if c.Forced { // you have to put it back before you walk
+		return 0
+	}
 	if !c.Kind().Bad() {
 		return 1
 	}
@@ -447,12 +458,14 @@ func (v *delver) meetKeeper() {
 	d := v.Delve
 	left := d.leavePassed()
 	d.takeBackAhead()
+	d.dropForced()
 	keeper := d.newCard(d.Plan().Keeper, TopLevel)
 	keeper.Fixed = true
 	d.Door, d.Phase, d.At, d.Offer, d.Pending = true, Placing, -1, nil, nil
-	d.Row, d.Grounds = make([]*DelveCard, Places), make([]GroundID, Places)
+	d.clearBoard()
 	d.Victories, d.Tired = nil, false
-	d.Row[keeperPlace] = keeper
+	d.Row[d.board().keeperPlace()] = keeper
+	v.bring(d.Plan().Levels[d.Level-1].Added - 1) // he's one of them
 	d.To, d.Left = 0, 0
 	v.emit(Event{Kind: KeeperMet, Name: keeper.Kind().Name})
 	if left > 0 {

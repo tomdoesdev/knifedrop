@@ -72,6 +72,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | What a card in the row can do to you, to its neighbours, or to who you fight | `delve_deeds.go` |
 | Who fights together, which auras everyone starts with, and the preview | `delve_row.go` |
 | Terrain, danger and prizes in The Trial | `delve_trial.go` |
+| The shape of the board, what touches what, and the monsters the dungeon adds in The Descent | `delve_board.go` |
 | What you could do now, what a card would do before you play it, and what ending your turn would cost | `legal.go`, `forecast.go` |
 | What the player reads | `wording.go`, `delve_text.go`, and the names and text in `assets/content/` |
 | How the Lua files are read | `content.go` and `content_fields.go`, then `content_deeds.go`, `content_cards.go`, `content_talents.go`, `content_traps.go`, `content_auras.go`, `content_people.go`, `content_delve.go`, and `content_delve_deeds.go` |
@@ -449,6 +450,8 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and
 
 Heavy silence counts the turns spent winding up before a hit lands. An Ogre takes three turns to attack, so it earns two bonuses. Thin air gives it another turn to wind up. Delaying the blow also adds a turn and still carries the usual damage penalty. Quick attacks have no wind-up, so they count the turns the fight has lasted instead: nothing on the first turn, one bonus on the second, and so on. Delaying one, or making it move forward first, gives it another.
 
+**[The Descent](#the-descent)** has the same cards on a board of three floors.
+
 **A fight starts when you walk into a monster,** with your real deck and belt. Your health, Strain, and items carry on from one fight to the next.
 
 **The row decides who you fight, and what everyone starts with.** It only ever does it with [auras](auras.md), so combat knows nothing about rows. **[Example]**
@@ -478,6 +481,20 @@ Heavy silence counts the turns spent winding up before a hit lands. An Ogre take
 - **Treasure gives you gold, and items.** The items go into your hand at the end of the round, after the threat for what you're holding is counted. Gold does nothing yet.
 - **What you'd meet is always shown before you walk.** It can't say what a fight will cost you, because that's up to you.
 - **The Keeper is a card in a last row.** You can put tools on him, and cards around him.
+
+### The Descent
+
+**[The board test](prototype.md#then-a-board-of-three-floors-idea).** It works like The Trial, apart from this:
+
+- **There are three floors of three places.** You walk each from left to right, and then take the stairs down. Stairs aren't a gap.
+- **Terrain and prizes also reach the cards above and below them.** Everything else only affects what's beside it on the same floor, so monsters never join up across floors.
+- **When you win a fight, any terrain touching it grows a level,** up to 3. Its danger has already been counted by then, so only later fights feel it. Terrain that touched a fight is still gone when the round ends.
+- **The dungeon adds two monsters at the start of each round,** in random places. They're Rats, Skeletons, or an Ogre, and threat makes them worse like any others. You can move and merge them, but you can't set off with one in your hand. They add no threat.
+- **A guard counts as one of the two, and so does the Bone King.** They both stand in the last place, and you can't move them.
+- **If threat brings the Keeper early,** the dungeon's monsters you hadn't reached are gone, and don't go into your hand.
+- **The deck has 5 monsters, 6 terrain, and 5 prizes.** Prizes pay 1, 2, or 3 memories at 6, 9, and 12 danger.
+
+**[Example]** With Rats above Thin air, and Skeletons to the left of it, the Rats fight in level 1 Thin air, and the Skeletons in level 2.
 
 ### What monsters can do
 

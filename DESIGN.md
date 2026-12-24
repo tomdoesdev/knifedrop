@@ -44,11 +44,11 @@ Every system should serve at least one of these. If it doesn't, question it.
 | Document | What it covers | Often affects |
 |---|---|---|
 | [The core game](docs/core.md) | The smaller game we're heading for: one rule, four parts, what it leaves out, and what to test first | Everything |
-| [The row](docs/row.md) | Ideas for building your own fights: grounds that change the rules for both sides, prizes that pay for danger, arriving tired, monsters the dungeon makes you play, a board of three floors where winning changes what comes next, events to stop for, curios to gamble on, and what the Keeper brings | Core game, dungeon, threat, combat |
+| [The row](docs/row.md) | Ideas for building your own fights: grounds that change the rules for both sides and dare you to fight a certain way, prizes that pay for danger, new cards from memories that aren't yours, arriving tired, monsters the dungeon makes you play, a board of three floors where winning changes what comes next, events to stop for, curios to gamble on, and what the Keeper brings | Core game, dungeon, threat, combat |
 | [Your character](docs/character.md) | Waking up with nothing, prepared cards, gear, blessings, and forgetting | Core game, talents |
-| [Talents](docs/talents.md) | Remembering who you were: keystones, majors, and minors, opening a second tree, and the first two trees | Core game, character, combat |
+| [Talents](docs/talents.md) | Remembering who you were: keystones, majors, and minors, opening a second tree, earning memories with experience, and the first two trees | Core game, character, combat |
 | [The dungeon](docs/dungeon.md) | The row: what's in it, how cards change each other, levels, finding items, the map, resting, and the director | Everything |
-| [Threat and the Keepers](docs/threat.md) | What raises and lowers threat, what it does, the Keepers, and affixes | Dungeon, combat, items |
+| [Threat and the Keepers](docs/threat.md) | What raises and lowers threat, what it does, who it brings, the Keepers, and affixes | Dungeon, combat, items |
 | [Combat](docs/combat.md) | Ranks, turns, your hand, chains, timers, quick actions, exertion, Strain, and Exhaustion | Gear, items, threat, auras |
 | [Auras](docs/auras.md) | Anything that's true about you or an enemy for a while, such as burning, or seeing through illusions: how it starts, ends, and reacts, and how the row changes a fight | Combat, gear, items, dungeon |
 | [Gear and your deck](docs/gear-and-deck.md) | Gear slots, weapon styles, techniques, finding gear, negative cards, offhand items, and draw odds | Combat, adventurers, dungeon |

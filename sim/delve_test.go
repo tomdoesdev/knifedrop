@@ -165,9 +165,23 @@ func setOutAtRandom(t *testing.T, r *Run, luck *rand.Rand) {
 	for range 40 {
 		legal := slices.DeleteFunc(r.Delve.commands(), func(c Command) bool { return c.Kind != PlaceCard || r.Check(c) != nil })
 		if len(legal) == 0 {
-			return
+			break
 		}
 		mustDo(t, r, pickOne(luck, legal))
+	}
+	putBackForced(t, r)
+}
+
+// putBackForced finds a place for anything the dungeon put there, so that you can walk.
+func putBackForced(t *testing.T, r *Run) {
+	t.Helper()
+	for r.Delve.leavesOut() {
+		c, _ := find(r.Delve.Hand, func(c *DelveCard) bool { return c.Forced })
+		at := slices.Index(r.Delve.Row, nil)
+		if at < 0 {
+			t.Fatalf("there's no room for the %s", c.ID)
+		}
+		mustDo(t, r, Command{Kind: PlaceCard, Num: c.Num, Place: at + 1})
 	}
 }
 
@@ -183,7 +197,7 @@ func (r *Run) onward() Command {
 // Each has to be the one you were told about.
 func walkTheRow(t *testing.T, seed uint64, r *Run, a Ahead) (fights int) {
 	t.Helper()
-	for r.Outcome == Ongoing && r.Delve.Round == 1 && r.Delve.next() < Places {
+	for r.Outcome == Ongoing && r.Delve.Round == 1 && r.Delve.next() < len(r.Delve.Row) {
 		mustDo(t, r, r.onward())
 		if r.Between() || r.Outcome != Ongoing {
 			continue
@@ -207,7 +221,11 @@ func TestBeatingTheKeeper(t *testing.T) {
 func beatTheKeeper(t *testing.T, id string) {
 	t.Helper()
 	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: StartingDeck(), Threat: 99}, Delve: DelveStart{ID: id, Exact: true, Hand: []*DelveCard{{ID: "map", Level: 1}, {ID: "hound", Level: 1}}}})
-	for r.Between() {
+	for r.Between() || !r.Delve.Row[r.Delve.At].Kind().matches("keeper") {
+		if !r.Between() { // someone the dungeon added
+			r.winFight()
+			continue
+		}
 		mustDo(t, r, Command{Kind: WalkOn})
 	}
 	if !r.Delve.Door || len(r.Fight.Enemies) != 2 {

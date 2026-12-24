@@ -9,6 +9,7 @@ const FLOOR = 44 // where people stand
 const boneStone = ['#1d2b35', '#141f27', '#2a3a40', '#3d5257']
 const stone = {
   trial: boneStone,
+  descent: boneStone,
   crown: boneStone,
   chapel: ['#17303a', '#0f222a', '#23434a', '#386269'],
   forge: ['#33231f', '#241714', '#41302a', '#644539'],
@@ -21,6 +22,7 @@ const rooms = {
   blood_in_the_air: (...args) => rooms.scorched(...args),
   thin_air: (...args) => rooms.floor(...args),
   prize: (...args) => rooms.shrine(...args),
+  deep_prize: (...args) => rooms.shrine(...args),
   chasm(p, m) {
     p('#030808', m - 14, FLOOR, 28, TALL - FLOOR)
     for (const [x, w] of [[-16, 3], [-13, 2], [11, 2], [13, 3]]) p('#0a1414', m + x, FLOOR + 3, w, TALL)

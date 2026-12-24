@@ -93,7 +93,7 @@ async function ask(method, path, body) {
   if (worked && path === '/command' && before?.between && body.walk) {
     if (before.row.phase === 'place') await setOut($('row'), before.row, before.adventurer.id, beat)
     const arrived = !game.between || ['walk', 'choose'].includes(game.row.phase)
-    await walk($('row'), before.row.at, arrived ? game.row.at : 8, beat)
+    await walk($('row'), before.row, before.adventurer.id, arrived ? game.row.at : before.row.places.length + 1, beat)
   }
   busy = false
   if (!game) { $('message').textContent = error; return false }
