@@ -117,9 +117,20 @@ func answer(s *session.Session, out io.Writer, text string) error {
 	case "map":
 		look(s, out).showMap()
 	default:
+		if at, ok := inspects(text); ok {
+			look(s, out).inspect(at)
+			return nil
+		}
 		return do(s, out, text)
 	}
 	return nil
+}
+
+// inspects is whether you asked to look closely at an enemy, and where. Without a rank, it's
+// everyone.
+func inspects(text string) (at string, ok bool) {
+	word, at, _ := strings.Cut(strings.ToLower(text), " ")
+	return strings.TrimSpace(at), word == "inspect"
 }
 
 // do only returns an error if the game can't go on.

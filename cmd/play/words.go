@@ -44,6 +44,7 @@ Fighting
   ability, end
 
 Looking
+  inspect r1           see what an enemy's doing, and what everything on it does. Without a rank, it's all of them
   look, map, trees, deck, piles, help, quit
 
 A line from a scenario works too, such as {"walk":true}.

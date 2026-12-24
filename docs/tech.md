@@ -40,7 +40,7 @@ This only works if the simulation always gives the same result for the same seed
 
 #### Playing in the terminal
 
-`mise run play` is the whole game as text. The screen shows each thing you can do the way you'd type it, and `help` lists the rest.
+`mise run play` is the whole game as text. The screen shows each thing you can do the way you'd type it, and `help` lists the rest. `inspect r2` looks closely at one enemy, and `inspect` at all of them, the same as [on the page](combat-prototype.md#the-page). Only looking is never recorded.
 
 ```
 mise run play -- -seed 7 -as pip

@@ -92,6 +92,7 @@ aside > section { flex: none; }
 .rank .forecast { position: absolute; bottom: 58px; left: 50%; translate: -50%; z-index: 1; padding: 0 4px; background: #000d; color: var(--gold); white-space: nowrap; } /* by their health */
 .rank.target { border-color: var(--gold); background: #e0c84f12; cursor: pointer; }
 .rank.target.costly { border-color: var(--red); background: #ee6a4512; }
+.rank.inspectable { cursor: help; } .rank.inspectable:hover { border-color: var(--line); }
 .rank.beyond { opacity: .35; } /* the selected card can't be aimed there */
 .rank.aimed { box-shadow: 0 0 0 2px currentColor; }
 .waiting { position: absolute; right: 8px; top: 8px; font-size: 12px; }
@@ -212,6 +213,7 @@ dialog::backdrop { background: #071314b0; }
 .cards .card.picked { border-color: var(--gold); }
 .cards .count { font-size: 14px; color: var(--bright); }
 #start { width: 460px; } #about { min-height: 38px; margin-left: 7em; }
+#inspect { width: 420px; } #inspect section + section { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; } #inspect p { margin: 0 0 4px; }
 dialog h1:focus { outline: none; }
 dialog label { display: grid; grid-template-columns: 7em 1fr; align-items: center; margin-bottom: 8px; }
 dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 14px 0 0; padding: 0; }

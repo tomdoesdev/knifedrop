@@ -81,6 +81,7 @@ type Enemy struct {
 	Health    int         `json:"health"`
 	MaxHealth int         `json:"maxHealth"`
 	Plan      string      `json:"plan"`
+	About     []string    `json:"about"`  // what else there is to know about that
 	Lands     int         `json:"lands"`  // how many turns until it does that, counting this one, or 0 if it's not doing anything
 	Hits      int         `json:"hits"`   // how hard
 	Breaks    int         `json:"breaks"` // how much more damage would break it, or 0 if nothing can
@@ -215,10 +216,12 @@ func (v *View) showFight(f *sim.Fight) {
 			v.Waiting = append(v.Waiting, e.Name())
 			continue
 		}
-		v.Enemies = append(v.Enemies, Enemy{
+		seen := Enemy{
 			At: e.At, ID: e.ID, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
 			Plan: f.Plan(e), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: f.ToBreak(e), Delays: e.Delays(), Auras: aurasOf(f.Auras(e.Subject())),
-		})
+		}
+		seen.About = about(seen)
+		v.Enemies = append(v.Enemies, seen)
 	}
 	v.GettingUp = list(f.GettingUp(), func(id sim.EnemyID) string { return sim.NewEnemy(id, 0).Name() })
 	v.Chains = list(f.Chains(), viewChain)

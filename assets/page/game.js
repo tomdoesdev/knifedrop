@@ -267,14 +267,10 @@ function drawComing() {
 }
 
 // How long until an enemy does something slow, and how much damage would break it.
-function drawClock({ lands, breaks, delays }) {
+function drawClock({ lands, breaks, about }) {
   if (!breaks && lands < 2) return []
   const clock = el('span', lands === 1 ? 'clock now' : 'clock', ...Array.from({ length: lands }, () => el('i')), breaks ? `breaks at ${breaks}` : '')
-  clock.title = [
-    lands === 1 ? 'Lands when you end your turn.' : `Lands in ${lands} turns, counting this one.`,
-    breaks && `${breaks} more damage from hits breaks it, and they lose it.`,
-    delays && `You've delayed it ${delays === 1 ? 'once' : `${delays} times`}, so it hits harder.`,
-  ].filter(Boolean).join('\n')
+  clock.title = about.join('\n')
   return [clock]
 }
 
@@ -307,7 +303,7 @@ function drawRank(at, front) {
   const enemy = game.enemies.find(e => e.at === at)
   const placed = game.placed.filter(p => p.at === at)
   const target = aimedAt(at), cls = front ? 'rank front' : 'rank'
-  const b = enemy || target ? button(cls, () => { if (aimedAt(at)) use(selected.from, current(), { at }) }) : el('div', cls)
+  const b = enemy || target ? button(cls, () => aimedAt(at) ? use(selected.from, current(), { at }) : !current() && inspect([enemy])) : el('div', cls)
   b.dataset.at = at
   if (placed.length) {
     b.append(el('div', 'placed', ...placed.flatMap(p => [isDrawn(p.id) ? picture(p.id) : '', el('span', p.strikes ? 'strikes' : '', p.name)])))
@@ -322,6 +318,7 @@ function drawRank(at, front) {
   if (enemy.auras.length) b.append(el('span', 'aura', enemy.auras.map(auraName).join(', ')))
   b.title = [b.title, ...enemy.auras.map(a => `${a.name}: ${a.text}`)].filter(Boolean).join('\n')
   if (!target && current()?.reaches) b.classList.add('beyond')
+  if (!current()) b.classList.add('inspectable')
   return target ? aimable(b, target, at) : b
 }
 
@@ -424,6 +421,18 @@ function openDeck() {
   $('deck').querySelector('.piles').replaceChildren(...[...Map.groupBy(game.deck, c => c.from)].map(([from, cards]) =>
     el('section', '', el('h2', '', `${from} (${total(cards)})`), el('div', 'cards', ...cards.map(deckCard)))))
   $('deck').showModal()
+}
+
+// Everything you know about some enemies: what they're doing, and what each thing on them does.
+function inspect(enemies) {
+  $('inspect').querySelector('h1').textContent = enemies.length === 1 ? enemies[0].name : 'Everyone in the line'
+  $('inspect').querySelector('.seen').replaceChildren(...enemies.map(e => el('section', '',
+    el('h2', '', `${enemies.length === 1 ? '' : `${e.name}, `}rank ${e.at.slice(1)}, `, el('span', 'good', `${e.health}/${e.maxHealth} health`)),
+    el('p', 'bad', e.plan),
+    ...e.about.map(line => el('p', 'dim', line)),
+    ...e.auras.map(a => el('p', '', el('span', 'aura', auraName({ ...a, left: 0 })), a.left ? ` for ${count(a.left, 'more turn')}: ` : ': ', a.text)),
+    ...e.auras.length ? [] : [el('p', 'dim', "Nothing's affecting it")])))
+  $('inspect').showModal()
 }
 
 // A choice, such as healing. Finding cards needs you to pick which ones.
@@ -593,6 +602,7 @@ function fightKey(key) {
   const card = current()
   if (key >= '1' && key <= '9') return choose('hand', key - 1), true
   if (key.length === 1 && beltKeys.includes(key)) return choose('belt', beltKeys.indexOf(key)), true
+  if (key === 'i') return inspect(game.enemies), true
   if (key === 'Escape') return $('cancel').click(), true
   if (key === 'Enter' && game.drop) return dropThem(), true
   if (key === 'Enter' && card?.clears && (giving.length || !card.targets.length)) return clearIt(), true
