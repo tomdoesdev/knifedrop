@@ -1,0 +1,4 @@
+{"note":"With too little breath left, you dodge part of a hit and the rest hurts you. Dodging fills the bar, so you overexert: a Strain, a winded turn, and no footwork."}
+{"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"exertion":7,"hand":[],"enemies":[{"id":"ogre","at":"r1","step":1,"in":1}]}}
+{"expect":{"loses":9,"dodges":{"damage":15,"cost":3,"overexerts":true}}}
+{"end":true,"expect":{"health":41,"exertion":5,"winded":true,"strains":1,"auras":{"striker":1,"flat_footed":1},"said":["You dodge 15 damage","You overexert yourself","flat-footed","you take 9 damage"]}}

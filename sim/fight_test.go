@@ -253,6 +253,50 @@ func (f *Fight) nextBarAfter(c Command) (bar int, played bool) {
 	return f.NextBarAfter(card, c.Target), played
 }
 
+// What you're told you'd dodge is what you dodge, and it never costs more breath than you had.
+func TestIfYouDodge(t *testing.T) {
+	dodged, overexerted := 0, 0
+	for seed := range uint64(300) {
+		choose, f := rand.New(rand.NewPCG(seed, 3)), aStriker(seed)
+		for n := 0; n < 100 && f.Outcome == Ongoing; n++ {
+			some, over := checkIfYouDodge(t, seed, f, pickOne(choose, f.Legal()))
+			dodged += some
+			overexerted += over
+		}
+	}
+	if dodged < 200 || overexerted < 20 {
+		t.Errorf("only checked %d turns with something to dodge, and %d that overexerted you", dodged, overexerted)
+	}
+}
+
+func aStriker(seed uint64) *Fight {
+	n := int(seed)
+	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth, Talents: []TalentID{BareHands, "striker"}}, someEnemies(n))
+	return f
+}
+
+// checkIfYouDodge does something. If that ends your turn, it returns 1 if you dodged
+// anything, and 1 if that overexerted you.
+func checkIfYouDodge(t *testing.T, seed uint64, f *Fight, c Command) (dodged, overexerted int) {
+	t.Helper()
+	want, room := f.IfYouDodge(), BarSize-f.Exertion
+	events := mustApply(t, f, c)
+	if c.Kind != EndTurn {
+		return 0, 0
+	}
+	got := dodgedIn(events)
+	if got != want || got.Cost > max(0, room) || got.Overexerts != (got.Cost > 0 && got.Cost == room) {
+		t.Fatalf("seed %d, round %d: dodged %+v with room for %d, but was told %+v", seed, f.Round, got, room, want)
+	}
+	if !got.Overexerts {
+		return min(got.Damage, 1), 0
+	}
+	if f.Has(You, dodges) {
+		t.Fatalf("seed %d, round %d: still fleet-footed after overexerting", seed, f.Round)
+	}
+	return 1, 1
+}
+
 // What you're told you'd lose by stopping is what you lose.
 func TestIfYouStop(t *testing.T) {
 	hurt, killed := 0, 0

@@ -55,6 +55,7 @@ type Talent struct {
 
 	// Only a keystone has these.
 	Swaps  []Swap
+	Loses  []CardID                // every copy you start with is gone
 	Majors []TalentID              // the first ones it offers you
 	Paths  map[TalentID][]TalentID // what each major leads to
 
@@ -184,13 +185,22 @@ func (p *Person) recall(id TalentID) {
 // become changes the cards you started with. It's only for your first keystone, because
 // a second one adds to who you are.
 func (p *Person) become(t Talent) {
-	for _, swap := range t.Swaps {
-		for i := range p.Cards {
-			if card := &p.Cards[i]; card.ID == swap.From && card.Talent == BareHands {
-				card.ID, card.Talent = swap.To, t.ID
-			}
+	p.Cards = slices.DeleteFunc(p.Cards, func(c Card) bool { return c.Talent == BareHands && slices.Contains(t.Loses, c.ID) })
+	for i := range p.Cards {
+		card := &p.Cards[i]
+		if swap, ok := find(t.Swaps, func(s Swap) bool { return s.From == card.ID }); ok && card.Talent == BareHands {
+			card.ID, card.Talent = swap.To, t.ID
 		}
 	}
+}
+
+// replaces is every card you start with that a keystone changes or takes away.
+func (t Talent) replaces() []CardID {
+	all := slices.Clone(t.Loses)
+	for _, swap := range t.Swaps {
+		all = append(all, swap.From)
+	}
+	return all
 }
 
 // swappedIn is one of each card a keystone would have given you by changing others.

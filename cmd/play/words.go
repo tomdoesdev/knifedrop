@@ -28,7 +28,7 @@ The map
 
 Growing, any time between fights
   trees                look through every tree, and what's in it
-  remember boxer       take a talent
+  remember striker     take a talent
   unlock shaman        open another tree
 
 Fighting

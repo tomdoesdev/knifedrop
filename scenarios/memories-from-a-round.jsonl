@@ -1,4 +1,4 @@
 {"note":"Every round you finish brings back a memory, whatever you did in it. It comes when the round ends, and not before."}
-{"run":{"seed":1,"talents":["bare_hands","boxer"],"trees":["shaman"],"delve":{"id":"crown","path":["camp:3"],"row":["map"],"deck":["map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map"]}}}
+{"run":{"seed":1,"talents":["bare_hands","striker"],"trees":["shaman"],"delve":{"id":"crown","path":["camp:3"],"row":["map"],"deck":["map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map","map"]}}}
 {"walk":true,"expect":{"run":{"memories":0}}}
 {"walk":true,"expect":{"said":["Memories: +1"],"run":{"memories":1,"delve":{"round":2}}}}

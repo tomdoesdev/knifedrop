@@ -80,6 +80,7 @@ func (s screen) fight() {
 	v := s.v
 	s.say("\nRound %d   Exertion %d of %d%s", v.Round, v.Exertion, v.BarSize, nextBar(v))
 	s.stopping()
+	s.dodging()
 	if v.Winded {
 		s.say("You're winded, so all you can do is end your turn")
 	}
@@ -139,6 +140,19 @@ func (s screen) stopping() {
 	case s.v.Loses > 0:
 		s.say("If you stop now, you'll lose %d health", s.v.Loses)
 	}
+}
+
+// dodging is what ending your turn now would make you dodge.
+func (s screen) dodging() {
+	d := s.v.Dodges
+	if d.Damage == 0 {
+		return
+	}
+	overexerts := ""
+	if d.Overexerts {
+		overexerts = ". That OVEREXERTS you"
+	}
+	s.say("If you stop now, you'll dodge %d damage, for %d exertion%s", d.Damage, d.Cost, overexerts)
 }
 
 // breaks says what it takes to stop an enemy doing what it's doing.

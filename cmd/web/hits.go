@@ -32,6 +32,8 @@ func hitsOf(f *sim.Fight, e sim.Event) []hitView {
 		return []hitView{{At: e.Target.String(), Text: "broken", Good: true}}
 	case sim.EnemyMissed:
 		return []hitView{{At: e.Target.String(), Text: "misses", Good: true}}
+	case sim.AttackDodged:
+		return []hitView{{At: "you", Text: "dodged", Good: true}}
 	case sim.EnemyRose:
 		return []hitView{{At: e.Target.String(), Text: "gets up"}}
 	case sim.EnemyDied:

@@ -124,7 +124,7 @@ func TestPlayingOverHTTP(t *testing.T) {
 	send(`nonsense`, http.StatusBadRequest)
 
 	// Doing nothing but walking and ending turns gets you killed in the end.
-	v := send(`{"remember":"boxer"}`, http.StatusOK)
+	v := send(`{"remember":"striker"}`, http.StatusOK)
 	for i := 0; v.Ending == "" && i <= 2000; i++ {
 		v = send(plod(v), http.StatusOK)
 	}
@@ -189,7 +189,7 @@ func putACard(t *testing.T, dir string) (s *server, place int) {
 	if v := s.view(); v.Row == nil || v.Seed != 42 || v.CanContinue {
 		t.Fatalf("want a new run: %+v", v)
 	}
-	post[view](t, s, "POST", "/command", `{"remember":"boxer"}`, http.StatusOK)
+	post[view](t, s, "POST", "/command", `{"remember":"striker"}`, http.StatusOK)
 	post[view](t, s, "POST", "/command", `{"go":1}`, http.StatusOK)
 	hand := s.view().Row.Hand
 	put := hand[slices.IndexFunc(hand, func(c player.RowCard) bool { return len(c.Fits) > 0 })]
@@ -271,7 +271,7 @@ func TestThePageKeepsItsPromises(t *testing.T) {
 func countPromises(t *testing.T, seed uint64) (kept int) {
 	t.Helper()
 	s := &server{dir: t.TempDir()}
-	inAFight(t, s, fmt.Sprintf(`{"seed":%d,"adventurer":"marta","talents":["bare_hands",%q,"worked_up"],"delve":{"id":"crown","row":["ogre","skeletons","rats"]}}`, seed, []string{"heavy_hands", "boxer"}[seed%2]))
+	inAFight(t, s, fmt.Sprintf(`{"seed":%d,"adventurer":"marta","talents":["bare_hands",%q,"worked_up"],"delve":{"id":"crown","row":["ogre","skeletons","rats"]}}`, seed, []string{"heavy_hands", "striker"}[seed%2]))
 	for v := s.view(); !v.Over; {
 		line, aim := firstAimed(v)
 		next := post[view](t, s, "POST", "/command", line, http.StatusOK)

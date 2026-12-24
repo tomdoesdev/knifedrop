@@ -31,6 +31,7 @@ func readKeystone(d *definition, t *Talent) {
 	for _, swap := range d.pairs("swaps") {
 		t.Swaps = append(t.Swaps, Swap{CardID(swap[0]), CardID(swap[1])})
 	}
+	t.Loses = ids[CardID](d.list("loses"))
 	t.Majors = ids[TalentID](d.list("majors"))
 	if paths := d.namedLists("paths"); paths != nil {
 		t.Paths = map[TalentID][]TalentID{}
@@ -88,8 +89,8 @@ func (in *interpreter) placeAll(all []TalentID, tree TreeID, tier Tier) error {
 			return fmt.Errorf("everyone starts with %q", id)
 		case t.Tree != "" && (tier != Major || t.Tier != Major || t.Tree != tree):
 			return fmt.Errorf("%q is somewhere else already", id)
-		case tier != Keystone && (t.Majors != nil || t.Paths != nil || t.Swaps != nil):
-			return fmt.Errorf("%q isn't a keystone, so it can't have majors, paths, or swaps", id)
+		case tier != Keystone && (t.Majors != nil || t.Paths != nil || t.replaces() != nil):
+			return fmt.Errorf("%q isn't a keystone, so it can't have majors, paths, swaps, or loses", id)
 		}
 		t.Tree, t.Tier = tree, tier
 		in.talents[id] = t
@@ -132,6 +133,7 @@ func (in *interpreter) finishTalent(id TalentID) error {
 	for _, swap := range t.Swaps {
 		s.say(true, "every %s becomes %s", in.cards[swap.From].Name, in.cards[swap.To].Name)
 	}
+	s.say(t.Loses != nil, "out of your deck: %s", cardNames(t.Loses, in.cards))
 	s.say(t.Cards != nil, "for your deck: %s", cardNames(t.Cards, in.cards))
 	if t.helps {
 		s.say(true, "%s", in.auras[AuraID(id)].Text)
@@ -151,10 +153,8 @@ func (in *interpreter) teach(t Talent) error {
 		c.taught = true
 		in.cards[id] = c
 	}
-	for _, swap := range t.Swaps {
-		if !slices.Contains(in.talents[BareHands].Cards, swap.From) {
-			return fmt.Errorf("nobody starts with a card called %q", swap.From)
-		}
+	if id, ok := lacking(t.replaces(), func(id CardID) bool { return slices.Contains(in.talents[BareHands].Cards, id) }); ok {
+		return fmt.Errorf("nobody starts with a card called %q", id)
 	}
 	return nil
 }

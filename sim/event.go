@@ -53,6 +53,7 @@ const (
 	FightEnded   // Name is the outcome, Amount is the round
 	EnemyJoined  // Name, Target
 	EnemyMissed  // Name, Target
+	AttackDodged // Name is the attacker, Amount is how much damage you dodged, Blocked is the exertion it cost
 	EnemyRose    // Name, Target, Amount is its health
 	EnemyHealed  // Name, Amount
 	TrapCaught   // Name is a card from the ground that you were still holding

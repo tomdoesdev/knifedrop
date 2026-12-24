@@ -132,13 +132,14 @@ And these are mostly for enemies. An aura can have any of them except `summon`:
 ```lua
 tree {
   id = "brawler", name = "Brawler", text = "The more tired you are, the more dangerous you get",
-  keystones = { "boxer", "heavy_hands", "grappler" },   -- choose one of these first
+  keystones = { "striker", "heavy_hands", "grappler" },   -- choose one of these first
   minors = { "warmed_up", "grudge" },                   -- anyone in the tree can have these
 }
 
 talent {
-  id = "boxer", name = "Boxer",
+  id = "striker", name = "Striker",
   swaps = { punch = "jab", brace = "slip" },            -- every Punch becomes a Jab
+  loses = { "hunker" },                                 -- and every Hunker is gone
   cards = { "flurry_of_blows", "flurry_of_blows" },
   effects = { relentless = 2 },
   majors = { "worked_up", "second_wind", "combination" },
@@ -157,6 +158,7 @@ talent { id = "worked_up", name = "Worked up", effects = { worked_up = 1 } }
 | `cards` | Talents | What it adds to your deck for the rest of the run |
 | `effects` | Talents | What it does in every fight, written like an [aura's](#auras). A keystone's only count if it's your first one |
 | `swaps` | Keystones | Which of your starting cards turn into others. Only for your first one |
+| `loses` | Keystones | Which of your starting cards you lose. Only for your first one |
 | `majors` | Keystones | The first majors it offers |
 | `paths` | Keystones | What each major leads to. There have to be enough to fill all your room for majors |
 
@@ -316,6 +318,7 @@ Only the first two do anything for an enemy.
 |---|---|
 | `effects` | Which ones, and how strong. `true` means 1 |
 | `lasts` | How many of your turns. If it's left out, time doesn't end it |
+| `pauses_while_winded` | A turn you spend catching your breath doesn't count towards `lasts` |
 | `spent_by` | What uses it up: a `"hit"` or a `"lost_turn"` takes one stack, and your next `"attack"` takes all of them |
 | `held` | Ends when the enemy who gave it dies |
 | `ends` | Makes it outlast the fight: until you `"rest"`, or for the rest of the `"run"`. It can't have `lasts` or `held`, or do anything when it goes |

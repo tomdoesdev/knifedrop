@@ -97,6 +97,8 @@ func (e Event) String() string {
 		return fmt.Sprintf("The %s joins the fight, at %s.", e.Name, e.Target.Place())
 	case EnemyMissed:
 		return fmt.Sprintf("The %s swings at you, and misses. You hook it.", e.Name)
+	case AttackDodged:
+		return fmt.Sprintf("You dodge %d damage from the %s, for %d exertion.", e.Amount, e.Name, e.Blocked)
 	case EnemyRose:
 		return fmt.Sprintf("The %s gets back up, at %s, with %d health.", e.Name, e.Target.Place(), e.Amount)
 	case TrapCaught:

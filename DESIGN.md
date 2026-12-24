@@ -74,7 +74,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 - **Threat:** holding cards back and being greedy raise it. Fighting doesn't, but some of what you use in a fight does. Each level you cross gives every monster a new ability, or makes every group bigger, and you can't go back below it.
 - **The Keepers:** you choose which one to go after. He comes when threat is full, or waits at the end.
 - **Affixes:** extra rules you turn on for a harder dungeon and better loot.
-- **Timers:** attacks count down over several turns, and you can see when each one lands. Block it, break it, delay it so it hits harder later, or kill them first. With the right cards, you can slip a quick one. Some of your own attacks are slow too.
+- **Timers:** attacks count down over several turns, and you can see when each one lands. Block it, break it, delay it so it hits harder later, or kill them first. With the right cards, you can slip a quick one, and the Striker dodges everything until they run out of breath. Some of your own attacks are slow too.
 - **Your hand:** cards you don't play stay in your hand, and you draw a couple more each turn. If you're holding too many, you choose what to discard.
 - **Chains:** a few cards earn you another if you play them in order, in one turn.
 - **Combat deck:** your equipped gear always gives you 12 cards. Not in the prototype any more, and neither are the next two.

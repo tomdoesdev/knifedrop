@@ -25,17 +25,18 @@ card { id = "lunge",      name = "Lunge",      cost = 2, long_reach = true, on_u
 
 tree {
   id = "brawler", name = "Brawler", text = "The more tired you are, the more dangerous you get",
-  keystones = { "boxer", "heavy_hands", "grappler" },
+  keystones = { "striker", "heavy_hands", "grappler" },
   minors = { "warmed_up", "grudge", "stubborn", "shake_it_off", "openings", "follow_through", "pile_up", "cover_up" },
 }
 
--- The Boxer takes on one enemy at a time. Their attacks are how you win: break the slow
--- ones, and slip the quick ones.
+-- The striker takes on one enemy at a time. Their attacks are how you win: break the slow
+-- ones, slip the quick ones, and dodge the rest for as long as you've breath to.
 talent {
-  id = "boxer", name = "Boxer",
+  id = "striker", name = "Striker",
   swaps = { punch = "jab", brace = "slip", guard = "sidestep" },
+  loses = { "hunker" },
   cards = { "flurry_of_blows", "flurry_of_blows" },
-  effects = { relentless = 2 },
+  effects = { fleet_footwork = true, relentless = 2 },
   majors = { "worked_up", "second_wind", "combination" },
   paths = {
     worked_up   = { "toe_to_toe", "never_still", "keep_going" },
@@ -51,7 +52,7 @@ talent {
 card { id = "jab",             name = "Jab",             cost = 2, on_use = { damage(4), draw(1) } }
 card { id = "flurry_of_blows", name = "Flurry of Blows", cost = 1, on_use = { damage(1, 3) } }
 card { id = "slip",            name = "Slip",            cost = 1, on_use = { apply("off_target") } }
-card { id = "sidestep",        name = "Sidestep",        cost = 1, on_use = { push_others(), block(3) } }
+card { id = "sidestep",        name = "Sidestep",        cost = 1, on_use = { push_others() } }
 card { id = "uppercut",        name = "Uppercut",        cost = 0, long_reach = true, on_use = { damage(10) } } -- so it's always free
 chain { id = "one_two", name = "One-two", cards = { "jab", "flurry_of_blows" }, earns = "uppercut" }
 

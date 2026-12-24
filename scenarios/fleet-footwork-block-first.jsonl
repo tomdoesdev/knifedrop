@@ -1,0 +1,4 @@
+{"note":"Block goes first, so you only dodge what's left."}
+{"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["brace"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}
+{"play":"brace","expect":{"dodges":{"damage":4,"cost":1,"overexerts":false}}}
+{"end":true,"expect":{"health":50}}

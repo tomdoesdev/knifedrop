@@ -35,6 +35,7 @@ type Expect struct {
 	Enemies   []ExpectEnemy         `json:"enemies,omitempty"` // every living enemy
 	Placed    map[string]sim.CardID `json:"placed,omitempty"`  // every card you've put in the line, by its rank. Two in one are joined with "+"
 	Coming    []int                 `json:"coming,omitempty"`  // how much they'll hit for on each of the next few turns, from this one, with your block taken off
+	Dodges    *sim.Dodging          `json:"dodges,omitempty"`  // what Fleet Footwork would do if you ended your turn now
 	Run       *ExpectRun            `json:"run,omitempty"`
 	Said      []string              `json:"said,omitempty"`  // part of each thing the last command told you, in order. There can be others
 	Quiet     bool                  `json:"quiet,omitempty"` // it told you nothing
@@ -158,6 +159,7 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	loses, dies := f.IfYouStop()
 	same(&m, "health you'd lose", loses, want.Loses)
 	same(&m, "whether you'd die", dies, want.Dies)
+	same(&m, "what you'd dodge", f.IfYouDodge(), want.Dodges)
 	same(&m, "block", f.Block, want.Block)
 	same(&m, "exertion", f.Exertion, want.Exertion)
 	same(&m, "strains", f.Strains(), want.Strains)

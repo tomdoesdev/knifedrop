@@ -44,6 +44,10 @@ effect {
 }
 effect { id = "knockout", name = "Knockout", text = "breaking an attack hurts them as much as it would have hurt you", on_break = { damage(size) } }
 
+-- You start with this one, and overexerting swaps it for being flat-footed. auras.lua has both.
+effect { id = "fleet_footwork", name = "Fleet Footwork", text = "you start each fight fleet-footed, so you dodge every attack. That costs exertion, and overexerting stops it for a while", on_fight_start = { gain("fleet_footed") } }
+effect { id = "dodges", name = "Dodges", text = "you dodge every attack, for 1 exertion for every {n} damage, rounded up", marker = true }
+
 -- The rules look for "misses", which is what slipping an attack does to someone.
 effect { id = "misses", name = "Misses", text = "misses you this turn", marker = true }
 effect { id = "hooked", name = "Hooked", text = "and you hook it for {n} damage", on_miss = { counter(n), start_chains() } }

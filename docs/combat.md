@@ -117,7 +117,8 @@ Once per turn, without adding exertion, you can do **one** of these:
 | **Block it** | Stops the damage on the turn it lands | Block fades every turn, so it's wasted on a quiet one |
 | **Break it** | Hit them hard enough while they wind up, and the attack is lost | Quick attacks can't be broken |
 | **Delay it** | Pushes it to a later turn | It hits harder when it comes |
-| **Slip it** | It misses you, however hard it hits, and you hit back | Only a quick attack, from someone you've hit this turn. You need [the right cards](talents.md#the-boxer) |
+| **Slip it** | It misses you, however hard it hits, and you hit back | Only a quick attack, from someone you've hit this turn. You need [the right cards](talents.md#the-striker) |
+| **Dodge it** | It misses you, and tires you out instead. The harder the hit, the more it takes | Only the [Striker](talents.md#fleet-footwork-direction) can, and not after overexerting |
 | **Outrun it** | Kill them before it lands | You've done nothing about the others |
 
 - **You always see how much it takes to break an attack.** Hits on that enemy count towards it from when the attack starts until it lands. After a break, they start their next one, and that enemy takes more to break each time. So you can't stop anyone forever.

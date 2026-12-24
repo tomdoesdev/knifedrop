@@ -31,12 +31,13 @@ const (
 	// These are from what you do in a fight.
 	misses EffectID = "misses"
 	twice  EffectID = "twice"
+	dodges EffectID = "dodges"
 )
 
 var ruleEffects = []EffectID{
 	badHabits, allIn, tireless, toeToToe, neverStill, grudge,
 	shifting, rooted, grounded, eyeOfStorm, endless, circle, thunderhead,
-	rising, unshaken, misses, twice,
+	rising, unshaken, misses, twice, dodges,
 }
 
 // strength is how strongly someone has an effect, from every aura that has it.

@@ -1,0 +1,3 @@
+{"note":"The Striker's rule: every blow counts for more towards breaking an attack than the damage it does, so several quick ones are best."}
+{"setup":{"seed":1,"talents":["striker"],"hand":["flurry_of_blows"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":2}]}}
+{"play":"flurry_of_blows","expect":{"enemies":[{"at":"r1","health":15,"breaks":5}]}}

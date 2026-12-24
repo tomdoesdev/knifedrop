@@ -105,18 +105,31 @@ func (f *Fight) killWith(i, left int) {
 	f.happens(You, onKill, moment{them: e.num, at: e.At, size: left})
 }
 
-// hurtPlayer takes block off first, and returns how much got through.
+// hurtPlayer takes block off first, then whatever you dodge, and returns how much got
+// through. If you dodge all of it, it never hit you.
 func (f *Fight) hurtPlayer(by Enemy, n int) int {
+	blocked := f.soak(n)
+	dodged := f.getAway(by.num, n-blocked)
+	if dodged > 0 && dodged == n {
+		return 0
+	}
+	blocked += f.soak(n - blocked - dodged) // dodging can overexert you, and that can give you block
+	through := n - blocked - dodged
+	f.Health -= through
+	f.tell(by.num, Event{Kind: PlayerAttacked, Amount: through, Blocked: blocked})
+	f.wasHit(You)
+	if through > 0 {
+		f.wasHurt = true
+		f.happens(You, onHurt, f.about(by.num, through))
+	}
+	return through
+}
+
+// soak uses up block, and returns how much it stopped.
+func (f *Fight) soak(n int) int {
 	blocked := min(f.Block, n)
 	f.Block -= blocked
-	f.Health -= n - blocked
-	f.tell(by.num, Event{Kind: PlayerAttacked, Amount: n - blocked, Blocked: blocked})
-	f.wasHit(You)
-	if n > blocked {
-		f.wasHurt = true
-		f.happens(You, onHurt, f.about(by.num, n-blocked))
-	}
-	return n - blocked
+	return blocked
 }
 
 func (f *Fight) gainBlock(n int) {

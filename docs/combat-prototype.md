@@ -43,7 +43,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | What happens in a turn, and in what order | `fight.go` |
 | Playing and clearing cards, costs, and overexerting | `playing.go` |
 | [Chains](#chains) | `chains.go` |
-| [Slip and Sidestep](#slipping-an-attack) | `dodging.go` |
+| [Fleet Footwork](#fleet-footwork), and [Slip and Sidestep](#slipping-an-attack) | `dodging.go` |
 | What cards can do to a fight, such as damage, block, and pushing | `actions.go`, and `use.go` for cards without a script |
 | The deeds that cards, talents, auras, and enemies' moves are made of | `deeds.go` |
 | The moments that they happen at | `moments.go` |
@@ -212,18 +212,18 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 - **Opening another tree takes a keepsake,** and no memories. You choose one of its keystones too, whenever you like, but before you can take anything else from it. That one only adds its cards. It has no rule, and swaps nothing. Its majors and minors use the same room as your own.
 - **You might find a keepsake** at the end of a round (10%), or by praying (40%, 50%, or 60%, by the card's level). Praying is the only event so far. You stop finding them once you have enough to open every tree.
 - **You can spend both whenever you aren't in a fight.** You can look through both trees at any time, and see what each major leads to.
-- **A talent's cards are added to your deck.** Only a keystone can take any out, by turning cards you woke up with into better ones.
+- **A talent's cards are added to your deck.** Only a keystone can take any out. It turns cards you woke up with into others, or gets rid of them.
 - **Every Shaman major but Chain brings another Totem or Lightning.** Otherwise, you could take one that does nothing for the cards you chose before it.
 
 **What the Brawler's keystones do**
 
 | Keystone | Exactly |
 |---|---|
-| **Boxer** | Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a card), Braces become [Slip](#slipping-an-attack) (cost 1), and Guard becomes [Sidestep](#slipping-an-attack) (cost 1, and 3 block). Adds 2 Flurry of Blows (cost 1, 1 damage, [3 times](#several-blows)), and [a chain](#chains) |
+| **Striker** | [Fleet Footwork](#fleet-footwork). Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a card), Braces become [Slip](#slipping-an-attack) (cost 1), and Guard becomes [Sidestep](#slipping-an-attack) (cost 1). Hunker is gone. Adds 2 Flurry of Blows (cost 1, 1 damage, [3 times](#several-blows)), and [a chain](#chains) |
 | **Heavy hands** | 2 Haymaker (cost 4, 13 damage, loud), Hammer fist (cost 3, 7 damage, and off balance). No rule yet |
 | **Grappler** | 2 Throw (cost 2, 4 damage and push), Shove (cost 2, 3 damage, push, and 3 block), Haul (cost 1, 2 damage and drag, ignores enemies in the way). No rule yet |
 
-**What the Brawler's majors do.** [The Boxer's paths](talents.md#the-boxer) say which leads where. The other two keystones start with Worked up, Second wind, or Patience. Then it's Bad habits, All in, or Pain is fuel, and last, Tireless, Avalanche, or Titan:
+**What the Brawler's majors do.** [The Striker's paths](talents.md#the-striker) say which leads where. The other two keystones start with Worked up, Second wind, or Patience. Then it's Bad habits, All in, or Pain is fuel, and last, Tireless, Avalanche, or Titan:
 
 | Major | Exactly |
 |---|---|
@@ -293,6 +293,22 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 
 **Clearing a Fumble** takes one attack from your hand, of your choice, and no exertion. If you've [turned it into an attack](#remembering) with Bad habits and throw it at someone instead, that doesn't break your chain.
 
+### Fleet Footwork
+
+[Talents](talents.md#fleet-footwork-direction) explains why. A Striker starts every fight **fleet-footed**, which dodges every attack that would hit them:
+
+- **It costs 1 exertion for every 5 damage, rounded up,** separately for each attack. So a Rat's 3 costs 1, a Skeleton's 8 costs 2, and an Ogre's 24 costs 5.
+- **Block comes off first,** and you only dodge what's left.
+- **Dodging can fill the bar, but never go past it.** If that isn't enough for the whole hit, you dodge 5 damage for each exertion you had room for, and the rest hits you.
+- **Filling the bar by dodging [overexerts you](#exertion).** You get the Strain, and your next turn is a winded one, but nothing happens twice. Anyone who hasn't attacked yet hits you as usual. With Cover up, you get the block in time for the rest of the same hit.
+- **If you dodge all of an attack, it never hit you.** Nothing that comes with being hurt happens, it doesn't use up Off balance, and Untouchable still counts the turn. But it didn't miss either, so there's no hook, and nothing for Openings.
+- **It happens as they attack,** after you've stopped playing cards. You catch your breath afterwards, as your next turn starts.
+- **You're shown what you'd dodge if you ended your turn now,** what it would cost, and if it would overexert you.
+
+**Overexerting in any way leaves you flat-footed instead,** and you dodge nothing. That lasts for the rest of this turn and one more, not counting a winded one. Then you're fleet-footed again. **[Example]** Overexert in round 3, and you're winded in round 4, on your own in round 5, and dodging again from round 6. If you kept your breath, it's back in round 5.
+
+**Damage that isn't an attack can't be dodged,** such as bleeding.
+
 ### Slipping an attack
 
 **Slip makes someone miss you, however hard they hit.** You aim it at an enemy, and it only works if:
@@ -300,7 +316,9 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 - **You've hit them yourself this turn.** A strike, a totem, or burning doesn't count.
 - **They're about to hit you as this turn ends,** with a quick attack. A slow one can't be slipped, even on its last turn, unless you have [Never still](#remembering). That delays it instead, the same as Feint.
 
-**When they miss, you hook them for 4.** It's you doing the hitting, so whatever lasts helps it, and so does the Boxer's rule. It doesn't draw a card. Then they start their next move.
+**You don't have to dodge an attack that misses,** so it takes nothing from [Fleet Footwork](#fleet-footwork).
+
+**When they miss, you hook them for 4.** It's you doing the hitting, so whatever lasts helps it, and so does the Striker's rule. It doesn't draw a card. Then they start their next move.
 
 **Sidestep pushes back everyone in the front two ranks, except whoever you aim it at.** Someone behind them might be pulled forward by that.
 
@@ -310,10 +328,10 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 
 **A card that hits several times is one attack, with several blows.** Flurry of Blows is the only one.
 
-- **A bonus that lasts counts for every blow,** such as Worked up, Marta's passive, or an enemy being drenched. So does the Boxer's rule.
+- **A bonus that lasts counts for every blow,** such as Worked up, Marta's passive, or an enemy being drenched. So does the Striker's rule.
 - **One that's used up only counts for the first,** such as Patience, or an enemy being off balance.
 
-**[Example]** Marta's a Boxer with Worked up, and plays Flurry of Blows:
+**[Example]** Marta's a Striker with Worked up, and plays Flurry of Blows:
 
 | Exertion | Each blow | In all | Towards a break |
 |---|---|---|---|
@@ -561,12 +579,12 @@ Test the rules that are easy to get subtly wrong. Don't test every card. Write t
 5. Did you refill your belt with what you found, or stack it on cards straight away?
 6. Did each talent change how you played, or only make you stronger? Did you ever pick a minor because of a major you had, or the other way round?
 7. Could you tell which turn was going to hurt? What did you do with the quiet ones?
-8. Did you block, break, delay, slip, and outrun attacks, or did one always win? Did you ever regret a delay?
+8. Did you block, break, delay, slip, dodge, and outrun attacks, or did one always win? Did you ever regret a delay?
 9. Did the Brawler and the Shaman feel like different games? Did you ever open the other tree, and was it better than going further in your own?
 10. Did the Keeper scare you, or did he only end the run?
 11. How far into a run did your build start to work? Did you ever save up your memories? Did you find a keepsake in time for it to matter?
 12. Did your bare hands' cards get in the way later on? Would you have thrown some out?
-13. As the Boxer, could you always tell what to do about each attack? Were groups hard in a way you could plan for, or only unfair?
+13. As the Striker, could you always tell what to do about each attack? Were groups hard in a way you could plan for, or only unfair? Did you hold back so you could dodge, and did you ever give up your footwork on purpose?
 
 [First prototype](prototype.md#what-to-look-for) has more questions, about the row and how it joins to fights.
 

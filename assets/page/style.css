@@ -111,6 +111,7 @@ aside > section { flex: none; }
 .pip { width: 15px; height: 16px; border: 1px solid var(--line); }
 .pip.full { background: var(--gold); border-color: var(--gold); }
 .pip.cost { border: 2px solid var(--gold); }
+.pip.dodge { border: 2px dashed var(--gold); }
 .pip.over { border-color: var(--red); }
 .marker { border: 5px solid transparent; border-top: 0; border-bottom: 7px solid var(--bright); } /* where the bar would start next turn */
 .bar .marker { position: absolute; top: 18px; left: calc(var(--at) * 18px - 6.5px); transition: left .15s; }

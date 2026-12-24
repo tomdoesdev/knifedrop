@@ -65,6 +65,16 @@ aura { id = "charged", name = "Charged", max_stacks = 30, effects = { charge = 1
 aura { id = "off_target", name = "Off target", lasts = 1, effects = { misses = true, hooked = 4 } }
 aura { id = "untouched",  name = "Untouched",  spent_by = "attack", effects = { twice = true } }
 
+-- These two take turns. You have one or the other for the whole fight.
+aura {
+  id = "fleet_footed", name = "Fleet-footed", effects = { dodges = 5 },
+  text = "until you overexert", on_overexert = { use_up(), gain("flat_footed") },
+}
+aura {
+  id = "flat_footed", name = "Flat-footed", lasts = 2, pauses_while_winded = true,
+  text = "no Fleet Footwork until this ends", on_time_up = { gain("fleet_footed") },
+}
+
 -- What a totem you left standing does in the row.
 aura { id = "watched", name = "Watched by a totem", effects = { exposed = 2 } }
 

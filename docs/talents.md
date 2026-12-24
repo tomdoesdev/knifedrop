@@ -37,7 +37,7 @@
 
 **Block is fine, but it's the least interesting thing you can do about an attack.** You add up the damage, and play enough to cover it. This game has [better answers](combat.md#answering-an-attack-direction): break it, delay it, slip it, or move whoever's throwing it.
 
-**So plain block is how a stranger defends.** You wake up with it, and your keystone gives you something better. You always keep one plain block card, for when nothing else will do.
+**So plain block is how a stranger defends.** You wake up with it, and your keystone gives you something better. Most keep one plain block card, for when nothing else will do. The [Striker](#the-striker) keeps none.
 
 ## Majors [Direction]
 
@@ -108,7 +108,7 @@
 
 **The rarest [gear](character.md#gear-direction) could give you something your keystone never would.** It works just like the talent, but it belongs to the item. So you lose it if you take the item off.
 
-**[Example]** A pair of brawling gloves has Titan on it, which throws back whoever you hit. A Boxer who puts them on sends people flying with every jab. It makes sense, because it's the gloves doing it.
+**[Example]** A pair of brawling gloves has Titan on it, which throws back whoever you hit. A Striker who puts them on sends people flying with every jab. It makes sense, because it's the gloves doing it.
 
 - **This is where the overpowered builds come from.** They're a lucky find that you build around, and not what everyone picks.
 - **It gives gear a clear job.** Ordinary gear makes your build stronger, and the rarest changes what it can do.
@@ -140,37 +140,62 @@
 
 ## The first two trees [Example]
 
-**Build these two first, and nothing else until mixing them is fun.** Every talent here only shows the kind of thing it could be. *[The prototype](combat-prototype.md#remembering) says exactly what each one does. It has the whole of the Boxer, and the Brawler's minors. The other keystones only have their cards.*
+**Build these two first, and nothing else until mixing them is fun.** Every talent here only shows the kind of thing it could be. *[The prototype](combat-prototype.md#remembering) says exactly what each one does. It has the whole of the Striker, and the Brawler's minors. The other keystones only have their cards.*
 
 ### The Brawler's keystones
 
 | Keystone | Who you were | How you attack | How you defend |
 |---|---|---|---|
-| **Boxer** | Quick hands and quick feet, for one enemy at a time | Lots of small punches, in [chains](combat.md#chains-direction) | **You don't let them finish.** Break the big attacks, and slip the quick ones |
+| **Striker** | Quick hands and quick feet, for one enemy at a time | Lots of small punches, in [chains](combat.md#chains-direction) | **You're never where the blow lands.** [Dodge everything](#fleet-footwork-direction), for as long as your breath lasts |
 | **Heavy hands** | One hit is all you need | A few huge, tiring blows | **You take it.** Whatever you block goes into your next blow |
 | **Grappler** | Up close, throwing a crowd around | Throws and shoves | **You use them.** Throw them out of reach, or hold on to one, and they take the next hit for you |
 
-### The Boxer
+### The Striker
 
 **Pick someone, and don't let them breathe.** You're the best there is against one enemy, and in trouble against several.
 
 **Every blow counts for extra towards [breaking](combat.md#answering-an-attack-direction) an attack.** It's how many times you hit them that matters, and not only how hard. So a flurry of tiny punches is worth playing from the first fight.
 
-**Every attack has one good answer, and you can see which:**
+**You can dodge anything, but not everything.** [Fleet Footwork](#fleet-footwork-direction) costs breath for each hit, so you still want a better answer for most of them:
 
-- **Break the slow ones.** They're too big to duck.
-- **Slip the quick ones,** because those can't be broken. It works however hard the hit is, but only on someone you've hit this turn. So you have to be fighting someone to be safe from them.
+- **Break the slow ones.** Dodging one takes most of what you have.
+- **Slip the quick ones,** because those can't be broken. It costs the same however hard the hit is, but only works on someone you've hit this turn.
 - **When they miss, you hook them.** It lands on their turn, and starts your chain, so your next turn begins halfway through one.
 - **Sidestep keeps it one against one.** Whoever else can reach you is pushed back, and most have to spend a turn getting to you again. In a big group, someone else is already there, and it does nothing about an Archer.
 - **Not enough time to break something? Delay it.** What you've already done still counts, so another turn might be all you need.
 
 **What makes every blow stronger is worth the most.** [A bonus that lasts](combat-prototype.md#several-blows) counts for each one. So being worked up helps a flurry three times over. It all goes into one enemy, and you have to be close to overexerting first, so everyone else is free to hit you.
 
-**What it's good and bad at:** an Ogre on its own is what you were made for. A swarm of Rats is the worst thing you could meet, because you can only slip one of them at a time, and there's nothing slow to break.
+**What it's good and bad at:** an Ogre on its own is what you were made for. A swarm of Rats is the worst thing you could meet, because every bite costs you breath, you can only slip one of them at a time, and there's nothing slow to break.
 
 **The choice:** who's my fight this turn, and what will I let the others do to me?
 
-**The Boxer's paths**
+#### Fleet Footwork [Direction]
+
+**You start every fight light on your feet, and dodge every attack.** Nobody has to be aimed at, and there's no card to play. It's part of the keystone's rule, and it's why the Striker needs no block cards.
+
+- **Dodging costs breath instead of health.** The harder the hit, the more [exertion](combat.md#exertion-direction) it takes to get out of the way. **[Example]** 1 exertion for every 5 damage, so an Ogre's 30 costs you 6.
+- **If you haven't enough left, you dodge part of it.** You get out of the way of as much as you can pay for, and the rest hurts you. **[Example]** With room for 4 more exertion, you dodge 20 of the Ogre's 30, and take 10.
+- **Small hits still cost something.** The price is rounded up, so a swarm of Rats wears you out.
+- **You lose it the moment you [overexert](combat.md#overexertion-direction),** whether that's from dodging or from your own attacks. If it was from dodging, there's no card to happen twice, but you still get the Strain and lose your next turn. Otherwise, it'd be the cheap way to overexert.
+- **It comes back after a turn or two,** not counting the one you spend catching your breath. That turn is the danger you were risking. Until it's back, you have to break, slip, or move whoever's coming for you.
+- **An attack you slip costs none of this,** and you hit back. So [Slip](combat-prototype.md#slipping-an-attack) is how you save your footwork for the big ones.
+- **The block cards you woke up with are gone,** and nothing replaces them.
+
+**The choice:** do I give this attack everything, and be caught flat-footed, or hold something back to dodge with?
+
+**Why:** attacking and defending come out of the same bar, so every big swing eats into your defence. Block asks you to add up the damage and cover it. This asks how tired you can afford to be.
+
+**It already works with talents you can take.** Worked up makes you hit harder the more tired you are, so every hit you dodge winds you up. Second wind gives you breath back for breaking an attack, and that's breath to dodge with. Cover up gives you block for overexerting, just as you lose your footwork.
+
+**Considered and left out**
+
+- **A card you play to start dodging.** You'd want it in every fight, so it was only a question of when you drew it.
+- **A card that costs more each time you use it.** The price depended on how often you'd played it, and not on what you were dodging.
+
+*[The prototype](combat-prototype.md#fleet-footwork) has the exact rules.*
+
+**The Striker's paths**
 
 | First major | | Leads to |
 |---|---|---|
@@ -266,20 +291,24 @@
 
 ## What to build next
 
-1. **The other two Brawler keystones,** one at a time, once the Boxer is fun.
+1. **The other two Brawler keystones,** one at a time, once the Striker is fun.
 2. **The Shaman,** only once the Brawler is fun.
 
 ## Open questions [Open]
 
 1. **Is it a loss that you can't pick freely?** *Suggestion: play it. If it feels tight, let more paths meet.*
-2. **Is it too harsh to have almost no block against a group?** *Suggestion: play it. A weakness is good, but it has to be one you can plan around when you set out the row. If it isn't, let one Slip work on everyone you've hit this turn.*
+2. **Is the Striker still in trouble against a group?** With [Fleet Footwork](#fleet-footwork-direction), you dodge everyone, but a crowd should tire you out quickly. *Suggestion: play it. A weakness is good, but it has to be one you can plan around when you set out the row.*
 3. **Does "you can't slip a slow attack" make sense?** In real life, a big slow swing is the easy one to dodge. *Suggestion: keep it, because it gives each kind of attack its own answer.*
 4. **Are three majors and three minors the right numbers?** *Suggestion: play it and see. If a build is finished too early, add minors before majors, because majors take far more work to make.*
 5. **Is a minor always the quick, easy pick?** *Suggestion: watch what you do with your first three memories. If it's always the same, change what they cost.*
-6. **Should every keystone be named after a person?** "Boxer" says who you were, and "Heavy hands" only says what you've got. *Suggestion: yes. **[Example]** Boxer, Bruiser, and Wrestler.*
+6. **Should every keystone be named after a person?** "Striker" says who you were, and "Heavy hands" only says what you've got. *Suggestion: yes. **[Example]** Striker, Bruiser, and Wrestler.*
 7. **What are the Shaman's three?** *Suggestion: keep Lightning and Totem, find something better than Rain, and work out how each one defends.*
 8. **How often should a monster bring back a memory?** Too often and finishing rounds stops mattering, and too rarely and fights feel like they give you nothing. *Suggestion: about one fight in four, and play it.*
 9. **What if you never find a keepsake?** You could only play the tree you started with. *Suggestion: make sure most runs find one by the middle. If bad luck spoils runs, make it more likely each round you go without.*
 10. **When do you reach your last major?** If it's near the end, you hardly play the build you worked for. *Suggestion: around the middle of a run, if you go straight for it.*
 11. **Is Mystic too strong?** Delaying an attack is already one of the best things you can do. *Suggestion: leave that tree until the first two work.*
-12. **Does choosing freely make each run the same?** *Suggestion: let [gear](character.md#gear-direction) pull people apart first, and see if that's enough.*
+12. **How long should Fleet Footwork be gone?** The prototype gives you one turn without it, after the one you spend catching your breath. *Suggestion: play it. If losing it hardly matters, make it two.*
+13. **Does anyone bother with Slip now?** Fleet Footwork already dodges quick attacks. *Suggestion: play it. If nobody does, replace it.*
+14. **Is there still a reason to break big attacks?** In the prototype, dodging an Ogre takes half the bar, so you could dodge it and carry on. *Suggestion: play it. If breaking stops mattering, make dodging cost more.*
+15. **Is Fleet Footwork enough without any block cards?** Headbutt still gives a little, because it's an attack that everyone has. *Suggestion: play it before adding anything.*
+16. **Does choosing freely make each run the same?** *Suggestion: let [gear](character.md#gear-direction) pull people apart first, and see if that's enough.*

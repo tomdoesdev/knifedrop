@@ -1,3 +1,3 @@
 {"note":"Sidestep pushes back everyone in the front except whoever you aim it at."}
 {"setup":{"seed":1,"hand":["sidestep"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"rat","at":"r2"},{"id":"archer","at":"r3"}]}}
-{"play":"sidestep","at":"r1","expect":{"block":3,"exertion":1,"enemies":[{"at":"r1","id":"skeleton","health":18},{"at":"r3","id":"archer"},{"at":"r4","id":"rat","health":6}]}}
+{"play":"sidestep","at":"r1","expect":{"block":0,"exertion":1,"enemies":[{"at":"r1","id":"skeleton","health":18},{"at":"r3","id":"archer"},{"at":"r4","id":"rat","health":6}]}}

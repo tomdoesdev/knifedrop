@@ -8,7 +8,7 @@
 |---|---|
 | **The row** | Built. [The prototype](combat-prototype.md#the-row) has three dungeons, with [a map](combat-prototype.md#the-map) for each level, following [The dungeon](dungeon.md) and [Threat and the Keepers](threat.md) |
 | **Combat** | Built, following [Combat](combat.md). Enemies have [clocks](combat-prototype.md#clocks), and your own attacks don't yet |
-| **Talents** | [Built](combat-prototype.md#remembering), with [keystones, majors, and minors](talents.md#keystones-majors-and-minors-direction). The Boxer is finished. The other keystones only have their cards |
+| **Talents** | [Built](combat-prototype.md#remembering), with [keystones, majors, and minors](talents.md#keystones-majors-and-minors-direction). The Striker is finished. The other keystones only have their cards |
 | **Gear** | Not started. It comes [after talents](core.md#what-to-test-first) |
 | **The town** | Not started |
 

@@ -5,6 +5,9 @@ import (
 	"slices"
 )
 
+// There are two ways to dodge. Fleet Footwork is getAway, and it happens by itself. Slipping
+// is a card.
+//
 // Slipping is letting someone's attack go past you, by giving them an aura that makes them miss. You have
 // to be close enough to have hit them this turn. Only a quick attack can be slipped, because
 // you can't dodge something that hasn't started moving yet. A slow one has to be broken.
@@ -65,6 +68,28 @@ func (f *Fight) miss(who Subject) {
 	f.tell(who, Event{Kind: EnemyMissed, Target: m.at})
 	f.happens(You, onDodge, m)
 	f.happens(who, onMiss, m)
+}
+
+// getAway is Fleet Footwork: you get out of the way of as much of a hit as you've breath
+// for, and it returns how much that was. Filling the bar this way overexerts you, but
+// there's no card to happen twice.
+func (f *Fight) getAway(who Subject, n int) int {
+	each := f.strength(You, dodges) // how much damage you dodge for 1 exertion
+	if each == 0 {
+		return 0
+	}
+	cost := min((n+each-1)/each, BarSize-f.Exertion) // rounded up, so small hits add up
+	if cost <= 0 {
+		return 0
+	}
+	dodged := min(n, cost*each)
+	f.Exertion += cost
+	f.tell(who, Event{Kind: AttackDodged, Amount: dodged, Blocked: cost})
+	if f.Exertion >= BarSize {
+		f.pushTooFar()
+		f.catchBreath(false)
+	}
+	return dodged
 }
 
 // pushOthers keeps one enemy between you and the rest, by pushing back anyone else who can

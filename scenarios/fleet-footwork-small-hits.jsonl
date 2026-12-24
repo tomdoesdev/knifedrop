@@ -1,0 +1,4 @@
+{"note":"Small hits cost 1 each to dodge, however small they are, so a swarm wears you out."}
+{"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"exertion":6,"hand":[],"enemies":[{"id":"rat","at":"r1"},{"id":"rat","at":"r2"}]}}
+{"expect":{"loses":0,"dodges":{"damage":6,"cost":2,"overexerts":false}}}
+{"end":true,"expect":{"health":50,"winded":false,"auras":{"striker":1,"fleet_footed":1}}}

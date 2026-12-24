@@ -178,6 +178,7 @@ function drawTop() {
   $('block').className = game.block ? 'block' : 'dim'
   $('health').classList.toggle('low', game.health * 3 < game.maxHealth)
   $('health').title = [
+    !game.between && dodging(),
     loses && (game.dies ? "You'll die if you end your turn now." : `You'll lose ${loses} health if you end your turn now.`),
     game.strains && `Strain cards stay in your deck until you clear them or rest. Finish a fight with ${game.exhaustedAt}, and they turn into Exhaustion.`,
     game.exhaustion && `Exhaustion has taken ${game.toughness - game.maxHealth} of your health for the rest of the run.`,
@@ -260,6 +261,7 @@ function drawComing() {
   const turns = el('div', 'coming', ...game.coming.map((n, i) => el('span', i === 0 && game.block ? 'block' : n ? 'bad' : 'dim', String(n))))
   turns.title = "How hard they'll all hit on each of the next few turns, starting with this one. It doesn't count what they haven't started yet."
     + (game.block ? `\nYour ${game.block} block is already taken off this turn's.` : '')
+    + (game.dodges.damage ? `\n${dodging()}` : '')
   return [el('div', 'dim', 'Coming hits'), turns]
 }
 
@@ -336,12 +338,20 @@ function aimable(b, target, at) {
 
 const marker = el('i', 'marker') // kept between draws, so it slides
 
+// What Fleet Footwork would do if you ended your turn now, or nothing if you wouldn't dodge.
+function dodging() {
+  const { damage, cost, overexerts } = game.dodges
+  return damage && `You'll dodge ${damage} damage if you end your turn now, for ${cost} exertion.${overexerts ? ' That overexerts you.' : ''}`
+}
+
 // Shows what you've used, what a card would add to it, and where the bar would start
 // next turn if you stopped there. Those are a fill, an outline, and a marker, so
-// pointing at a card never changes how the pips you've used look.
+// pointing at a card never changes how the pips you've used look. Until you point at one,
+// the outline is what you'd spend on dodging.
 function drawExertion(card) {
   const cost = card && !game.drop && !card.item && (!card.negative || card.playable) ? card.cost : 0
   const over = cost > 0 && card.overexerts
+  const dodge = cost || game.drop ? 0 : game.dodges.cost
   const next = cost ? card.nextBar : game.nextBar
   let bar = $('exertion').querySelector('.bar')
   if (!bar) {
@@ -349,14 +359,16 @@ function drawExertion(card) {
     $('exertion').replaceChildren('Exertion', bar, el('span'), el('span'))
   }
   for (let i = 0; i < game.barSize; i++) {
-    bar.children[i].className = 'pip' + (i < game.exertion ? ' full' : i < game.exertion + cost ? over ? ' cost over' : ' cost' : '')
+    bar.children[i].className = 'pip' + (i < game.exertion ? ' full' : i < game.exertion + cost ? over ? ' cost over' : ' cost' : i < game.exertion + dodge ? game.dodges.overexerts ? ' dodge over' : ' dodge' : '')
   }
   marker.hidden = over || game.drop > 0 // where it'd be depends on what you keep
   marker.style.setProperty('--at', next)
   const [, used, then] = $('exertion').children
   used.textContent = `${game.exertion + cost}/${game.barSize}`
   then.className = over ? 'bad' : ''
+  then.title = dodge ? dodging() : ''
   then.replaceChildren(...game.drop ? [] : over ? ['happens twice, ends your turn, adds a Strain'] : [el('i', 'marker still'), `next turn: ${next}`],
+    dodge ? el('span', game.dodges.overexerts ? 'bad' : 'good', game.dodges.overexerts ? ', dodging overexerts you' : `, dodging costs ${dodge}`) : '',
     game.sheds >= 0 && !cost && !game.drop ? el('span', 'good', ` and clears a ${game.hand[game.sheds].name}`) : '')
 }
 

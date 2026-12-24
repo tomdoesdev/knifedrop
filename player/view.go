@@ -15,35 +15,36 @@ import (
 // View is everything the player knows. Anything that shows the game can be drawn
 // from this alone.
 type View struct {
-	Over       bool       `json:"over"`   // nothing more to do in this fight
-	Ending     string     `json:"ending"` // how the run ended, if it has
-	Won        bool       `json:"won"`
-	Round      int        `json:"round"`
-	Health     int        `json:"health"`
-	MaxHealth  int        `json:"maxHealth"`
-	Loses      int        `json:"loses"` // health, if you ended your turn now
-	Dies       bool       `json:"dies"`  // if you ended your turn now
-	Block      int        `json:"block"`
-	Exertion   int        `json:"exertion"`
-	BarSize    int        `json:"barSize"`
-	NextBar    int        `json:"nextBar"` // where the bar would be next turn if you stopped now
-	Winded     bool       `json:"winded"`
-	Drop       int        `json:"drop"`   // how many cards you have to discard before you can do anything else
-	Auras      []Aura     `json:"auras"`  // yours
-	Chains     []Chain    `json:"chains"` // the ones you've started this turn
-	Enemies    []Enemy    `json:"enemies"`
-	Coming     []int      `json:"coming"`     // how much they'll hit for on each of the next few turns, from this one, with your block taken off
-	Ranks      int        `json:"ranks"`      // how many there are
-	FrontRanks int        `json:"frontRanks"` // how many of them can reach you
-	Waiting    []string   `json:"waiting"`    // behind them, until there's room
-	GettingUp  []string   `json:"gettingUp"`  // who you've beaten, but will be back next turn
-	Sheds      int        `json:"sheds"`      // which card in your hand ending your turn now would clear, or -1
-	Placed     []Placed   `json:"placed"`     // the cards you've put in the line, from the front
-	Search     []DeckCard `json:"search"`     // what's in your draw pile, in no order
-	Hand       []Card     `json:"hand"`
-	Draw       []string   `json:"draw"` // sorted, so it doesn't give away the order
-	Discard    []string   `json:"discard"`
-	Graveyard  []string   `json:"graveyard"`
+	Over       bool        `json:"over"`   // nothing more to do in this fight
+	Ending     string      `json:"ending"` // how the run ended, if it has
+	Won        bool        `json:"won"`
+	Round      int         `json:"round"`
+	Health     int         `json:"health"`
+	MaxHealth  int         `json:"maxHealth"`
+	Loses      int         `json:"loses"`  // health, if you ended your turn now
+	Dies       bool        `json:"dies"`   // if you ended your turn now
+	Dodges     sim.Dodging `json:"dodges"` // if you ended your turn now. All 0 if you wouldn't dodge anything
+	Block      int         `json:"block"`
+	Exertion   int         `json:"exertion"`
+	BarSize    int         `json:"barSize"`
+	NextBar    int         `json:"nextBar"` // where the bar would be next turn if you stopped now
+	Winded     bool        `json:"winded"`
+	Drop       int         `json:"drop"`   // how many cards you have to discard before you can do anything else
+	Auras      []Aura      `json:"auras"`  // yours
+	Chains     []Chain     `json:"chains"` // the ones you've started this turn
+	Enemies    []Enemy     `json:"enemies"`
+	Coming     []int       `json:"coming"`     // how much they'll hit for on each of the next few turns, from this one, with your block taken off
+	Ranks      int         `json:"ranks"`      // how many there are
+	FrontRanks int         `json:"frontRanks"` // how many of them can reach you
+	Waiting    []string    `json:"waiting"`    // behind them, until there's room
+	GettingUp  []string    `json:"gettingUp"`  // who you've beaten, but will be back next turn
+	Sheds      int         `json:"sheds"`      // which card in your hand ending your turn now would clear, or -1
+	Placed     []Placed    `json:"placed"`     // the cards you've put in the line, from the front
+	Search     []DeckCard  `json:"search"`     // what's in your draw pile, in no order
+	Hand       []Card      `json:"hand"`
+	Draw       []string    `json:"draw"` // sorted, so it doesn't give away the order
+	Discard    []string    `json:"discard"`
+	Graveyard  []string    `json:"graveyard"`
 
 	Threat   int        `json:"threat"`
 	Quick    bool       `json:"quick"`    // whether you still have your quick action
@@ -201,6 +202,7 @@ func Look(r *sim.Run) View {
 func (v *View) showFight(f *sim.Fight) {
 	v.Block, v.Exertion, v.NextBar, v.Winded, v.Drop, v.Sheds = f.Block, f.Exertion, f.NextBar(), f.Winded, f.Drop, f.Sheds()
 	v.Loses, v.Dies = f.IfYouStop()
+	v.Dodges = f.IfYouDodge()
 	v.Coming = f.Coming()
 	v.Draw, v.Discard, v.Graveyard = names(f.Draw), names(f.Discard), names(f.Graveyard)
 	for _, e := range fromTheFront(f) {

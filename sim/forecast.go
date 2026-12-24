@@ -62,6 +62,39 @@ func (f *Fight) IfYouStop() (lost int, dies bool) {
 	return max(0, f.Health-g.Health), g.Outcome == Lost
 }
 
+// Dodging is what Fleet Footwork does about everyone who's about to hit you.
+type Dodging struct {
+	Damage     int  `json:"damage"` // how much of it you dodge
+	Cost       int  `json:"cost"`   // in exertion
+	Overexerts bool `json:"overexerts"`
+}
+
+// IfYouDodge is what you'd dodge if you ended your turn now. Whatever you couldn't is in
+// IfYouStop.
+func (f *Fight) IfYouDodge() Dodging {
+	if f.Outcome != Ongoing {
+		return Dodging{}
+	}
+	g := f.Copy(0)
+	g.endTurn()
+	return dodgedIn(g.events)
+}
+
+// dodgedIn adds up what you dodged after your turn had ended.
+func dodgedIn(events []Event) Dodging {
+	var all Dodging
+	for _, e := range events {
+		switch e.Kind {
+		case AttackDodged:
+			all.Damage += e.Amount
+			all.Cost += e.Blocked
+		case Overexerted: // your turn's over by then, so only dodging can have done it
+			all.Overexerts = true
+		}
+	}
+	return all
+}
+
 // NextBar is how full the bar would be next turn if you stopped now. Being hurt can
 // change it, so it's worked out by really stopping, in a copy.
 func (f *Fight) NextBar() int { return f.Copy(0).stop() }

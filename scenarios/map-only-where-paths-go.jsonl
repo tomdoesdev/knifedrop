@@ -4,6 +4,6 @@
 {"go":1,"fails":"choose who you were"}
 {"go":8,"fails":"no path there"}
 {"walk":true,"fails":"can't do that now"}
-{"remember":"boxer"}
+{"remember":"striker"}
 {"go":1,"expect":{"run":{"delve":{"phase":"place","round":1}}}}
 {"go":2,"fails":"can't do that now"}
