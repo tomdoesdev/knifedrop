@@ -198,4 +198,4 @@ Some items can be **applied to something you have equipped**, changing how its c
 
 ## More ideas [Idea]
 
-- **Thrown knives stick in enemies:** a thrown knife ignores anyone in the way, but it stays stuck in the target until that enemy dies. Then it's back on your belt.
+- **Thrown knives stick in enemies:** a thrown knife reaches anyone, but it stays stuck in the target until that enemy dies. Then it's back on your belt.

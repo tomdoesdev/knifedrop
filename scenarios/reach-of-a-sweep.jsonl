@@ -1,0 +1,4 @@
+{"note":"You have to aim a sweep at someone you can reach, but it still hits whoever's beside them."}
+{"setup":{"seed":1,"hand":["roundhouse"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"skeleton","at":"r2"},{"id":"archer","at":"r3"},{"id":"archer","at":"r4"}]}}
+{"play":"roundhouse","at":"r3","fails":"only reaches the first 2"}
+{"play":"roundhouse","at":"r2","expect":{"exertion":4,"enemies":[{"at":"r1","health":11},{"at":"r2","health":11},{"at":"r3","health":5},{"at":"r4","health":12}]}}

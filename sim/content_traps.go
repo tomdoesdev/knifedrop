@@ -19,6 +19,7 @@ func (in *interpreter) readGroundCard(d *definition, c *CardKind) {
 		return
 	}
 	in.readUse(d, c)
+	readReach(d, c)
 	if d.has(onSpring) {
 		in.readSprings(d, c)
 	}
@@ -52,7 +53,7 @@ func (in *interpreter) readSprings(d *definition, c *CardKind) {
 // readPlaced reads a card that only goes in the line. It reaches anywhere, because it's
 // the place you're aiming at.
 func (in *interpreter) readPlaced(d *definition, c *CardKind) {
-	c.Targeted, c.Reach = true, true
+	c.Targeted = true
 	if d.has(string(onStrike)) {
 		c.strikes, c.Play = in.readBlow(d, string(onStrike)), (*Fight).callDown
 		c.Text = fmt.Sprintf("strikes any rank next turn: %s to whoever's there", c.strikes.text)

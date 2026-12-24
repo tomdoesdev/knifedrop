@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -11,7 +12,7 @@ import (
 
 // readCard reads a card of yours, one from the ground, or a negative one.
 func (in *interpreter) readCard(d *definition) CardKind {
-	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Reach: d.flag("long_reach"), Loud: d.flag("loud"), Lasts: d.flag("lasts")}
+	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Loud: d.flag("loud"), Lasts: d.flag("lasts")}
 	if d.getsInTheWay() {
 		in.readNegative(d, &c)
 		return c
@@ -30,10 +31,27 @@ func (in *interpreter) readCard(d *definition) CardKind {
 		return c
 	}
 	in.readUse(d, &c)
-	if c.Reach && !c.Targeted {
-		d.fail("long_reach needs something to aim at")
-	}
+	readReach(d, &c)
 	return c
+}
+
+// usualReach is how many enemies deep a card gets, if it doesn't say.
+const usualReach = 2
+
+// readReach reads how far you can aim a card: a number, or "any".
+func readReach(d *definition, c *CardKind) {
+	d.read["reach"] = true
+	switch {
+	case !c.Targeted && d.has("reach"):
+		d.fail("reach needs something to aim at")
+	case !c.Targeted:
+	case d.fields.RawGetString("reach").Type() == lua.LTString:
+		if d.text("reach") != "any" {
+			d.fail(`reach should be a number, or "any"`)
+		}
+	default:
+		c.Reach = cmp.Or(d.number("reach", 1), usualReach)
+	}
 }
 
 // getsInTheWay says whether this is a negative card.
@@ -127,9 +145,7 @@ func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
 	c.Targeted = u.any(func(do deed) bool { return do.to == toThem })
 	c.draws = u.any(func(do deed) bool { return do.draws })
 	c.evades = u.any(evades)
-	for _, do := range u.deeds {
-		c.passes = max(c.passes, do.passes)
-	}
+	c.passes = u.any(func(do deed) bool { return do.passes })
 	c.slips = u.any(func(do deed) bool { return in.auras[do.gives].has(misses) })
 	if c.evades && u.any(func(do deed) bool { return do.to == toThem && !evades(do) }) {
 		d.fail("moves you out of the way, so it can't be part of an attack")

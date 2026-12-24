@@ -163,7 +163,7 @@
 - **When they miss, you hook them.** It lands on their turn, and starts your chain, so your next turn begins halfway through one.
 - **Sidestep picks your fight.** You slip past the front of the line to someone behind it, such as an Archer. It doesn't get you far, so you might have to kill or push someone first. Whoever was in front ends up where they were, and might have to spend a turn getting to you again. It's no use against someone on their own.
 - **Not enough time to break something? Headbutt them.** It leaves them dazed, so they lose a turn. What you've already done still counts, and unlike a delay, the attack doesn't hit any harder for it.
-- **Someone in the way? Kick them.** They swap places with whoever they land on, so it can bring an Archer within reach by itself, or set up a Sidestep. Anyone who has to be up close loses a turn getting back to you.
+- **Someone in the way? Kick them.** They swap places with whoever they land on, so it can bring an Archer close enough to jab. Anyone who has to be up close loses a turn getting back to you.
 
 **You don't wait for an opening, you make one.** Fake them out, and you draw a card. If it's an attack, it's cheaper. It keeps your chains going, and a Striker would rather finish someone now than put them off until later. That's why none of their cards delays anyone.
 

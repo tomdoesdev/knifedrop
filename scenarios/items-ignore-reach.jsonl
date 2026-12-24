@@ -1,3 +1,3 @@
-{"note": "Items cost no exertion, however many enemies are in the way."}
-{"setup": {"seed": 1, "exertion": 9, "hand": [], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1"}, {"id": "archer", "at": "r3"}], "belt": ["knife"]}}
-{"belt": "knife", "at": "r3", "expect": {"exertion": 9, "winded": false, "enemies": [{"at": "r1", "health": 18}, {"at": "r3", "health": 6}]}}
+{"note":"Items reach anyone, and cost no exertion."}
+{"setup":{"seed":1,"exertion":9,"hand":[],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"skeleton","at":"r2"},{"id":"skeleton","at":"r3"},{"id":"archer","at":"r4"}],"belt":["knife"]}}
+{"belt":"knife","at":"r4","expect":{"exertion":9,"winded":false,"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3"},{"at":"r4","health":6}]}}

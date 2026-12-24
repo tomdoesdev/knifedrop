@@ -196,13 +196,12 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 func TestItemsCostNoExertion(t *testing.T) {
 	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck()}, lineUp([]EnemyID{"skeleton", "skeleton", "archer"}))
 	f.Exertion = BarSize - 1
-	archer := Rank(2)
 	knife, punch := made("knife")[0], made("punch")[0]
-	if got := f.Cost(knife, archer); got != 0 || f.WouldOverexert(knife, archer) {
-		t.Errorf("a knife past two Skeletons costs %d", got)
+	if got := f.Cost(knife); got != 0 || f.WouldOverexert(knife) {
+		t.Errorf("a knife costs %d", got)
 	}
-	if got := f.Cost(punch, archer); got != 3 {
-		t.Errorf("a Punch past two Skeletons costs %d, want 3", got)
+	if got := f.Cost(punch); got != 2 || !f.WouldOverexert(punch) {
+		t.Errorf("a Punch costs %d, want 2, and to overexert you", got)
 	}
 }
 
@@ -252,7 +251,7 @@ func (f *Fight) nextBarAfter(c Command) (bar int, played bool) {
 		return f.NextBar(), false
 	}
 	card := f.Hand[c.Index]
-	played = c.Way != Absorb && !f.WouldOverexert(card, c.Target)
+	played = c.Way != Absorb && !f.WouldOverexert(card)
 	return f.NextBarAfter(card, c.Target), played
 }
 

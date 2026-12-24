@@ -27,7 +27,7 @@ There are a few big slots instead of lots of small ones, so finding a new item r
 
 | Slot | Cards | What it's for |
 |---|---|---|
-| Weapon | 4 | Your attacks, and how tiring it is to reach past other enemies |
+| Weapon | 4 | Your attacks, and how far they reach |
 | Offhand | 3 | Defence or tricks, plus a use in the row |
 | Armour | 3 | Blocking. Heavy armour can add negative cards |
 | Charm | 2 | Unusual cards that change your plan |
@@ -48,7 +48,7 @@ A weapon's costs and noise give it its feel.
 |---|---|---|
 | Dagger | Cards costing 1 or 2, so you play lots of them | Quiet |
 | Sword | A balanced mix of costs | Mostly quiet |
-| Spear | Attacks past other enemies at no extra cost, with weaker hits | Mostly quiet |
+| Spear | Reaches further than most, with weaker hits | Mostly quiet |
 | Hammer | Cards costing 3 or 4, good for one huge turn | Loud, but ends fights fast |
 
 **[Idea]** How long its attacks take could be part of a weapon's style too, now that some of yours are [slow](combat.md#your-own-slow-attacks-direction).

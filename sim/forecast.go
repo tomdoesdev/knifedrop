@@ -103,7 +103,7 @@ func (f *Fight) NextBarAfter(card Card, target Rank) int {
 	if i := slices.Index(g.Hand, card); i >= 0 {
 		takeOut(&g.Hand, i)
 	}
-	cost, kind := g.Cost(card, target), g.Kind(card)
+	cost, kind := g.Cost(card), g.Kind(card)
 	if kind.Play != nil && (!kind.Targeted || g.checkTarget(kind, target) == nil) {
 		g.carryOut(card, target)
 	}

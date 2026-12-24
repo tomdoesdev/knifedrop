@@ -1,3 +1,0 @@
-{"note": "Lunge never pays extra for enemies in the way."}
-{"setup": {"seed": 1, "hand": ["lunge"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1"}, {"id": "skeleton", "at": "r3"}, {"id": "archer", "at": "r4"}]}}
-{"play": "lunge", "at": "r4", "expect": {"exertion": 2}}

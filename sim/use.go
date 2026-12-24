@@ -39,17 +39,11 @@ func (u use) aimedAt(f *Fight, target Rank) []Subject {
 
 // describe says what it does.
 func (u use) describe(d *definition, in *content, c CardKind) string {
-	first := true
 	text := tell(d, u.deeds, func(do deed) (string, bool) {
 		if do.say == nil {
 			return "", false
 		}
-		words := do.say(in, c)
-		if first && c.Reach {
-			words += ", ignores enemies in the way"
-		}
-		first = false
-		return words, true
+		return do.say(in, c), true
 	})
 	if c.Charges > 0 {
 		text += fmt.Sprintf(", %d uses", c.Charges)

@@ -152,8 +152,10 @@ The client sends a **command**. The simulation checks it, applies it, and return
 **Enemies stand in a line of six ranks,** with rank 1 closest to you. The numbers are all placeholders.
 
 - **Up close, only ranks 1 and 2 can hit you.** Anyone further back who has to be at the front steps up to the first free place there, which takes their whole turn. If there's no room, they wait. So killing or pushing one at the front buys you time.
-- **Reaching past enemies costs more.** The first one is free to reach. After that, each enemy in the way adds 1 exertion.
-- **A sweep** hits your target and the ranks either side, and costs the same as aiming at the target.
+- **Each card says how many enemies deep it reaches,** and costs the same for any of them. It's the first 2 for most, and that's what they do if nothing here says otherwise. Empty ranks don't count, so someone is always first.
+- **You can only aim at someone the card reaches.** What it does after that can go further, such as a sweep, or an overexerted attack with [All in](#remembering).
+- **Items always reach anyone.**
+- **A sweep** hits your target and the ranks either side.
 - **Push** moves an enemy back two ranks. **Drag** moves it to rank 1. If someone's already there, the two swap. Nobody can be pushed past the last rank, but they still take the damage.
 - **Slipping away** puts an enemy behind everyone else.
 - **If you move an enemy to a rank its attack can't be used from,** its [clock](#clocks) stops until it's back in place.
@@ -166,7 +168,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 
 - **One quick action a turn:** use something from your belt, or use your active ability.
 - **When a fight starts, everything on your belt that works in a fight is ready to use.** A few tools are only for the row, such as lockpicks, and stay on your belt.
-- Using one costs no exertion, whoever is in the way, and adds no threat.
+- Using one costs no exertion, and adds no threat.
 - **Used up is gone,** in the row and in fights. An item with several uses goes back to its slot with whatever it has left, and shares those uses between the row and fights.
 - **You can't refill it in a fight.** Put tools on it from your hand while you set out the row.
 
@@ -199,8 +201,8 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 | 3 Punch | 2 | 6 damage |
 | Roundhouse | 4 | 7 damage, sweeps |
 | Headbutt | 1 | 3 damage, 3 block, and [delays](#clocks) |
-| Lunge | 2 | 5 damage, ignores enemies in the way |
-| Feint | 1 | [Delays](#clocks) |
+| Lunge | 2 | 5 damage, and [reaches](#ranks) the first 4 |
+| Feint | 1 | [Delays](#clocks), and reaches the first 3 |
 | 2 Brace | 1 | 4 block |
 | Guard | 2 | 7 block |
 | Hunker | 3 | 11 block |
@@ -226,7 +228,7 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 |---|---|
 | **Striker** | [Fleet Footwork](#fleet-footwork). Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a [bonus card](#bonus-cards)), Braces become [Slip](#slipping-an-attack) (cost 1), Guard becomes [Sidestep](#slipping-an-attack) (cost 1), and Feint becomes Fake Out (cost 1, and draw a [bonus card](#bonus-cards), which costs 1 less if it's an attack). Headbutt becomes Dazing Headbutt (cost 1, 3 damage, and dazed, so its [clock](#clocks) stops for a turn). Hunker is gone. Adds 2 Flurry of Blows (cost 1, 1 damage, [3 times](#several-blows)), a Push Kick (cost 1, 2 damage, and [push](#ranks)), and [a chain](#chains) |
 | **Heavy hands** | 2 Haymaker (cost 4, 13 damage, loud), Hammer fist (cost 3, 7 damage, and off balance). No rule yet |
-| **Grappler** | 2 Throw (cost 2, 4 damage and push), Shove (cost 2, 3 damage, push, and 3 block), Haul (cost 1, 2 damage and drag, ignores enemies in the way). No rule yet |
+| **Grappler** | 2 Throw (cost 2, 4 damage and push), Shove (cost 2, 3 damage, push, and 3 block), Haul (cost 1, 2 damage and drag, [reaches](#ranks) anyone). No rule yet |
 
 **What the Brawler's majors do.** [The Striker's paths](talents.md#the-striker) say which leads where. The other two keystones start with Worked up, Second wind, or Patience. Then it's Bad habits, All in, or Pain is fuel, and last, Tireless, Avalanche, or Titan:
 
@@ -239,7 +241,7 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 | **Toe to toe** | You can break a quick attack, by doing as much damage as it would do to you |
 | **Never still** | You can [slip](#slipping-an-attack) a slow attack before it's about to land, but that only delays it |
 | **Keep going** | What you earn from a chain counts as its first card. So after an Uppercut, a Flurry of Blows earns you another |
-| **Bad habits** | You can play cards such as Strain and Daze as attacks, for 1 exertion and 7 damage. They go to your discard pile, so they stay in your deck |
+| **Bad habits** | You can play cards such as Strain and Daze as attacks, for 1 exertion and 7 damage, at anyone. They go to your discard pile, so they stay in your deck |
 | **All in** | When you overexert on an attack, the second time happens to everyone in the line |
 | **Pain is fuel** | Whenever a hit hurts you, lower your exertion by 2 |
 | **Knockout** | Breaking an attack does as much damage to them as it would have done to you. That includes whatever delaying added |
@@ -299,7 +301,7 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 
 | Chain | Play these in order | You earn |
 |---|---|---|
-| **One-two** | Jab, Flurry of Blows | Uppercut (free, 10 damage, ignores enemies in the way) |
+| **One-two** | Jab, Flurry of Blows | Uppercut (free, 10 damage) |
 
 - **Only your turn ending or clearing a Fumble breaks it.** You can play anything else in between, and use your belt and ability.
 - **Finishing it starts it again,** so a second Jab and Flurry of Blows earn you a second Uppercut.
@@ -335,20 +337,19 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 **Slip makes someone miss you, however hard they hit.** You aim it at an enemy whose attack lands as this turn ends. It doesn't matter if it's a quick attack or a slow one, or if you've hit them.
 
 - **You can't slip an attack that's still winding up,** unless you have [Never still](#remembering). Then you can slip a slow one early, but that only [delays](#clocks) it.
+- **It reaches anyone,** because it's their attack that's coming to you.
 - **You can't slip someone who has to step up first,** because their attack won't land this turn.
 
 **You don't have to dodge an attack that misses,** so it takes nothing from [Fleet Footwork](#fleet-footwork).
 
 **When they miss, you hook them for 4.** It's you doing the hitting, so whatever lasts helps it, and so does the Striker's rule. It doesn't draw a card. Then they start their next move.
 
-**Sidestep gets you to one of the first three enemies.** Whoever you aim it at swaps places with whoever's at the front, the same as if you'd [dragged](#ranks) them.
+**Sidestep gets you to someone further back,** and reaches the first 3. Whoever you aim it at swaps places with whoever's at the front, the same as if you'd [dragged](#ranks) them.
 
-- **Empty ranks don't count.** An Archer behind three Skeletons is too far back. Kill one, or push one behind it, and you can get to it.
-- **It costs the same for any of the three,** because going around them is the point.
 - **You can't aim it at someone in rank 1,** because you've already reached them.
 - **It's also a way to defend.** Whoever goes to the back might not be able to hit you from there.
 
-**Neither of these is an attack,** so they aren't helped by what helps attacks, and can't clear a Fumble. Slipping someone still costs more if there are enemies in the way.
+**Neither of these is an attack,** so they aren't helped by what helps attacks, and can't clear a Fumble.
 
 ### Several blows
 
@@ -392,7 +393,7 @@ These are all tools in the row that also work in a fight. They're all **[Example
 | Flash Powder | Monsters start blinded | Blinds one enemy, so its [clock](#clocks) stops for a turn |
 | Bomb | Skip an obstacle | 9 damage, sweeps |
 | Oil | You hit harder in that fight | Your attacks do 2 more damage for the rest of the fight |
-| Throwing Knife | Monsters start bleeding | 6 damage to any enemy, ignoring anyone in the way |
+| Throwing Knife | Monsters start bleeding | 6 damage to any enemy |
 | Bandage | Heal 6 | Heal 2 a turn, for 5 turns |
 | Waterskin | Clears a Strain | Lower your exertion by 4 |
 | Flask of water | Skip a fire, or monsters start soaked | Soaks an enemy |
@@ -536,7 +537,7 @@ They're only in your deck for that fight, and each one works once. They aren't y
 | Snare | 1 | [Delays](#clocks) them | 6 damage, and off balance |
 | Blessing | 0 | It isn't aimed. Heal 4, and draw a card | |
 
-- **You can set one [in the line](#cards-you-put-in-the-line).** Enemies in the way make it cost more, as usual.
+- **You can set one [in the line](#cards-you-put-in-the-line).** Any empty rank will do, but to use one straight on an enemy, they have to be one of the first 2.
 - **It goes off when you push, drag, or [Sidestep](#slipping-an-attack) someone there,** including anyone who gets swapped into that rank. Then it's gone.
 - **Enemies who walk there by themselves don't set it off.** They can see it.
 
@@ -586,7 +587,7 @@ A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text
 
 Headless fights cover testing. You can play on the page, or [in the terminal](tech.md#playing-in-the-terminal).
 
-Always show the full cost, including reach, before a card is played. Always show what ending your turn would cost you, too.
+Always show what a card costs, and who it reaches, before it's played. Always show what ending your turn would cost you, too.
 
 ## Tests worth writing
 

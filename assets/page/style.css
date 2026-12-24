@@ -92,6 +92,7 @@ aside > section { flex: none; }
 .rank .forecast { position: absolute; bottom: 58px; left: 50%; translate: -50%; z-index: 1; padding: 0 4px; background: #000d; color: var(--gold); white-space: nowrap; } /* by their health */
 .rank.target { border-color: var(--gold); background: #e0c84f12; cursor: pointer; }
 .rank.target.costly { border-color: var(--red); background: #ee6a4512; }
+.rank.beyond { opacity: .35; } /* the selected card can't be aimed there */
 .rank.aimed { box-shadow: 0 0 0 2px currentColor; }
 .waiting { position: absolute; right: 8px; top: 8px; font-size: 12px; }
 .waiting + .waiting { top: 26px; }
@@ -129,6 +130,7 @@ aside > section { flex: none; }
 .card:hover:not(:disabled), .card.selected { translate: 0 -5px; }
 .card .top { flex-wrap: wrap; display: flex; justify-content: space-between; gap: 6px; color: var(--bright); }
 .card .cost { color: var(--gold); }
+.card .reach { color: var(--dim); }
 .card .bonus { color: var(--blue); }
 .card .foot { margin-top: auto; font-size: 11px; display: flex; justify-content: space-between; align-items: end; }
 .card.item { border-color: #35626b; } .card.item .cost { color: var(--blue); }

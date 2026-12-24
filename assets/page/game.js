@@ -321,6 +321,7 @@ function drawRank(at, front) {
     el('span', 'who', `${enemy.name} `, el('span', 'good', `${enemy.health}/${enemy.maxHealth}`)), el('span', 'plan', enemy.plan), ...drawClock(enemy))
   if (enemy.auras.length) b.append(el('span', 'aura', enemy.auras.map(auraName).join(', ')))
   b.title = [b.title, ...enemy.auras.map(a => `${a.name}: ${a.text}`)].filter(Boolean).join('\n')
+  if (!target && current()?.reaches) b.classList.add('beyond')
   return target ? aimable(b, target, at) : b
 }
 
@@ -329,8 +330,8 @@ const forecast = t => t.dies ? 'kills' : t.breaks ? 'breaks it' : t.loses ? `-${
 // aimable is a rank you could use the selected card on.
 function aimable(b, target, at) {
   b.classList.add('target')
-  b.append(el('span', target.overexerts ? 'forecast bad' : 'forecast', forecast(target)))
-  if (target.overexerts) b.classList.add('costly')
+  b.append(el('span', current().overexerts ? 'forecast bad' : 'forecast', forecast(target)))
+  if (current().overexerts) b.classList.add('costly')
   if (current().targets[aim]?.at === at) b.classList.add('aimed')
   b.onmouseenter = b.onfocus = () => drawExertion({ ...current(), ...target })
   b.onmouseleave = b.onblur = () => drawExertion(current())
@@ -383,6 +384,7 @@ const cardClass = card => 'card' + (card.item ? ' item' : '') + (card.negative ?
 const face = card => [
   el('span', 'top', el('span', '', card.name), el('span', 'cost', card.negative && !card.playable ? '' : card.item ? 'quick' : String(card.cost))),
   el('span', '', card.text),
+  ...card.reaches ? [el('span', 'reach', card.reaches)] : [],
   ...card.bonusCard ? [el('span', 'bonus', 'Bonus card' + (card.cheaper ? `, costs ${card.cheaper} less` : ''))] : [],
 ]
 
@@ -495,7 +497,7 @@ function grow(it, name, price, line, ...more) {
 }
 
 const talent = (t, open) => grow({ ...t, why: open ? t.why : ' ' }, t.name, t.price ? plural(t.price, 'memory', 'memories') : 'Be this', { remember: t.id }, el('span', '', t.text),
-  ...t.cards.map(c => el('span', 'teaches', `${c.count > 1 ? `${c.count} ` : ''}${c.name} (${c.cost}): ${c.text}`)),
+  ...t.cards.map(c => el('span', 'teaches', `${c.count > 1 ? `${c.count} ` : ''}${c.name} (${c.cost}): ${c.text}${c.reaches && `. ${c.reaches}`}`)),
   ...(t.leads.length ? [el('span', 'teaches', `Leads to ${t.leads.join(', ')}`)] : []))
 
 function deckCard(card) {

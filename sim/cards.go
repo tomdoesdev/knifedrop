@@ -63,12 +63,12 @@ type CardKind struct {
 	Name     string
 	Text     string
 	Cost     int                         // exertion
-	Reach    bool                        // ignores enemies in the way
+	Reach    int                         // how many enemies deep you can aim it, or 0 for anyone
 	Targeted bool                        // needs an enemy to aim at
 	Play     func(f *Fight, target Rank) // nil if it can't be played
 
 	slips  bool // lets someone's attack go past you. dodging.go explains it
-	passes int  // gets you to anyone who's one of this many enemies from the front. dodging.go explains it
+	passes bool // gets you to someone who isn't at the front. dodging.go explains it
 	evades bool // it's about where you are, so it isn't hitting anyone, even if you aim it
 	draws  bool
 	Loud   bool // adds 1 threat when played
@@ -158,6 +158,18 @@ func (c CardKind) spare() bool { return c.Play != nil && !c.Catches() }
 
 // Negative says whether this only gets in your way.
 func (c CardKind) Negative() bool { return c.stuck || c.ClearedByDiscarding() }
+
+// Reaches says who you can aim it at, or nothing if you don't aim it at an enemy. Items always
+// reach anyone, so they don't say.
+func (c CardKind) Reaches() string {
+	switch {
+	case !c.Targeted, c.item, c.strikes != nil, c.stands != nil:
+		return ""
+	case c.Reach == 0:
+		return "Reaches anyone"
+	}
+	return fmt.Sprintf("Reaches the first %d", c.Reach)
+}
 
 // attack says whether this is you hitting an enemy yourself.
 func (c CardKind) attack() bool {

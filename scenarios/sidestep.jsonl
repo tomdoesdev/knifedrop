@@ -1,4 +1,4 @@
-{"note":"Sidestep gets you to one of the first three enemies, by swapping them with whoever's at the front. Empty ranks don't count, and nobody in the way makes it cost more. Whoever ends up further back can't reach you."}
+{"note":"Sidestep gets you to one of the first three enemies, by swapping them with whoever's at the front. Empty ranks don't count. Whoever ends up further back can't reach you."}
 {"setup":{"seed":1,"hand":["sidestep","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1},{"id":"rat","at":"r3"},{"id":"archer","at":"r5"}]}}
 {"play":"sidestep","at":"r1","fails":"already at the front"}
 {"play":"sidestep","at":"r4","fails":"no enemy there"}

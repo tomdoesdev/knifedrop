@@ -29,7 +29,7 @@ type deed struct {
 	draws  bool
 	sweeps bool
 	evades func(*content) bool // it's you that moves, so it isn't hitting them. nil if it never does
-	passes int                 // it gets you to someone who's one of this many from the front
+	passes bool                // it gets you to someone further back
 
 	gives AuraID               // the aura it gives someone
 	check func(*content) error // looks for what it names, once that's been read
@@ -86,10 +86,8 @@ var deeds = map[string]func(*given) deed{
 		return deed{to: toThem, do: at((*Fight).delay), say: words("delays it a turn, but then it hits harder")}
 	},
 	"apply": applyDeed,
-	"step_past": func(g *given) deed {
-		n := g.plain("how many enemies")
-		return deed{to: toThem, passes: n, evades: func(*content) bool { return true }, do: at((*Fight).stepPast),
-			say: words(fmt.Sprintf("swap one of the first %d enemies with whoever's at the front", n))}
+	"step_past": func(*given) deed {
+		return deed{to: toThem, passes: true, evades: func(*content) bool { return true }, do: at((*Fight).stepPast), say: words("swap it with whoever's at the front")}
 	},
 	"counter":       func(g *given) deed { return deed{to: toThem, do: some(g.amount("damage"), counter)} },
 	"damage_behind": func(g *given) deed { return deed{to: toThem, do: some(g.amount("damage"), damageBehind)} },

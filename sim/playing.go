@@ -40,8 +40,7 @@ func (f *Fight) play(c Command) {
 	}
 	card := takeOut(&f.Hand, c.Index)
 	f.emit(cardEvent(CardPlayed, card))
-	// Worked out first, because a card could move or kill whoever's in the way.
-	cost, overexerted := f.Cost(card, c.Target), f.WouldOverexert(card, c.Target)
+	cost, overexerted := f.Cost(card), f.WouldOverexert(card)
 	enemies := len(f.Enemies)
 	f.chosen = c
 	f.carryOut(card, c.Target)
@@ -93,7 +92,7 @@ func (f *Fight) carryOut(card Card, target Rank) {
 	f.using, f.bonus, f.swinging = card, f.AttackBonus(card), f.Kind(card).attack()
 	f.as(source{name: string(card.ID)}, func() {
 		switch {
-		case f.WouldOverexert(card, target):
+		case f.WouldOverexert(card):
 			f.playTwice(card, target, "You give it everything", f.performAgain)
 		case f.swinging && f.Has(You, twice):
 			f.playTwice(card, target, "Nobody's touched you", f.perform)
@@ -217,19 +216,15 @@ func (f *Fight) Strains() int {
 
 // WouldOverexert says whether playing a card now would fill what you can use of the bar. One that
 // costs nothing never does, even if the bar's already full.
-func (f *Fight) WouldOverexert(card Card, target Rank) bool {
-	cost := f.Cost(card, target)
+func (f *Fight) WouldOverexert(card Card) bool {
+	cost := f.Cost(card)
 	return !card.Kind().Item() && cost > 0 && f.Exertion+cost >= f.Limit()
 }
 
-// Cost is how much exertion a card adds when aimed at a square. Each enemy in
-// the way adds 1, unless the card is made for reach, or for getting past them.
-func (f *Fight) Cost(card Card, target Rank) int {
+// Cost is how much exertion a card adds, whoever you aim it at.
+func (f *Fight) Cost(card Card) int {
 	kind := f.Kind(card)
 	cost := kind.Cost
-	if kind.Targeted && !kind.Reach && kind.passes == 0 && !kind.Item() {
-		cost += f.inTheWay(target)
-	}
 	if kind.attack() {
 		cost -= f.attacks * f.extra(You, AttackDiscount)
 	}

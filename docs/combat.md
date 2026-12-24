@@ -7,16 +7,19 @@
 Meeting a monster in [the row](dungeon.md) starts a fight, and **you're locked in until it's over**. You see it from the side, with you on the left. Enemies stand in a line of **ranks**, and what matters is who can **reach** whom.
 
 - **Most enemies have to be near the front to hit you.** An archer can attack from anywhere.
-- **You can attack anyone, but every enemy in the way makes it more tiring.** The full cost is shown before you commit.
-- **Killing or moving an enemy opens a gap,** which can give you a clear shot at whoever's behind it.
+- **Each of your cards reaches so many enemies deep.** Most only reach the first couple, so you have to deal with whoever's in front, or get past them. It's always printed on the card.
+- **You count enemies, and not empty spaces.** So someone is always close enough to hit, and an attack is never a dead card.
+- **Killing or moving an enemy brings the ones behind it closer.** Knock someone into an archer, and they swap places, so now the archer is the one in front of you.
 - **An enemy that's too far back has to move before it can attack.** Knock a swordsman back, and you've bought yourself some time.
-- **Some weapons are made for reach,** such as spears and bows, so they never pay extra.
+- **Some weapons are made for reach,** such as spears and bows, so their cards go deeper.
+
+**Why reach, and not paying more to hit someone further back:** you could nearly always afford to, so it hardly mattered where anyone stood. Now, getting to someone is something you have to do.
 
 Pushing and pulling enemies along the line is where positioning comes in:
 
 | Card type **[Example]** | What it does |
 |---|---|
-| Lasso | Drags an enemy to the front, where nothing is in the way |
+| Lasso | Drags an enemy to the front, where anything can reach it |
 | Shove | Knocks an enemy back. If someone's already there, they swap |
 
 [The prototype](combat-prototype.md#ranks) has the exact rules.
@@ -169,7 +172,7 @@ You can't simply walk away. Fleeing could be a card, or cost something, such as 
 
 One bar shows how hard you're pushing yourself. **There's no set number of cards you can play in a turn.** Every card adds exertion instead, so you can keep going until the bar is full.
 
-- **Bigger actions tire you more.** Reaching past enemies costs exertion too.
+- **Bigger actions tire you more.**
 - **You get your breath back by doing less.** You recover a little each turn, plus 1 for each card you leave unplayed. Negative cards don't count.
 - **Your recovery is a stat.** It's the part you get back whatever you do. It depends on your adventurer, and **[Idea]** gear and auras could change it.
 - **Costs should vary,** so there's usually something that fits what you have left.
@@ -298,7 +301,6 @@ Some items lower your exertion, or hold it down for a while. This makes them wel
 | Light card, such as Block | 2 |
 | Heavy card | 3 |
 | Big card, such as Cleave | 4 |
-| Attack past other enemies, unless the weapon is made for reach | 1 extra for each one in the way |
 | Use a belt item | None. It takes your quick action |
 
 - **You start with 5 cards, draw 2 a turn, and can hold 5.** Holding three and playing two keeps your hand steady, as well as the bar.
@@ -319,7 +321,7 @@ Some items lower your exertion, or hold it down for a while. This makes them wel
 6. **What are the other combat numbers?** How much health do you have, and how much do hits and blocks do?
 7. **How many ranks are there, and how many enemies can hit you at once?** *The prototype has six, and only the front two can hit you up close. So a big group is a long fight more than a deadly one.*
 8. **Can you flee, and what does it cost?** Is it a card, something that adds a lot of exertion, or a chance of failing?
-9. **Should cards say which ranks they reach,** like Darkest Dungeon, or should reaching further only cost more, as it does now? *Suggestion: keep the cost. It uses exertion, which is already the heart of combat.*
+9. **Does everyone have a way to get to the back?** The Striker can push and sidestep, but Heavy hands only have a Lunge and whatever's on their belt, and most of what the Shaman does is slow. *Suggestion: play it. If they struggle, give each a card that makes their attacks reach one further for a turn.*
 
 10. **Does a trap in the line catch an enemy who steps into it by themselves?** *Suggestion: no, only if you move them. They can see it too, and the push is what you're paying for. The prototype does this.*
 

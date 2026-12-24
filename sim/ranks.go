@@ -59,10 +59,10 @@ func (f *Fight) enemyAt(r Rank) int {
 // canAim is whether there's anyone in a rank you could aim at.
 func (f *Fight) canAim(r Rank) bool { return f.enemyAt(r) >= 0 && !r.Waiting() }
 
-// inTheWay is how much harder it is to reach a rank, because of who's in front of
-// it. You can reach past the first of them.
-func (f *Fight) inTheWay(target Rank) int {
-	return max(0, f.before(target)-(FrontRanks-1))
+// tooFar is whether there's an enemy in a rank, but a card doesn't reach that many deep. An
+// empty rank is never too far, because you can set something down in any of them.
+func (f *Fight) tooFar(card CardKind, at Rank) bool {
+	return card.Reach > 0 && f.canAim(at) && f.before(at) >= card.Reach
 }
 
 // before is how many enemies are closer to you than a rank. Gaps don't count.

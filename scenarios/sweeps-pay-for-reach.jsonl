@@ -1,3 +1,0 @@
-{"note":"An attack on several ranks costs the same as aiming at the enemy you pick."}
-{"setup":{"seed":1,"hand":["roundhouse"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"skeleton","at":"r2"},{"id":"archer","at":"r3"},{"id":"archer","at":"r4"}]}}
-{"play":"roundhouse","at":"r3","expect":{"exertion":5,"enemies":[{"at":"r1","health":18},{"at":"r2","health":11},{"at":"r3","health":5},{"at":"r4","health":5}]}}

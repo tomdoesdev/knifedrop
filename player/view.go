@@ -107,6 +107,7 @@ type Card struct {
 	Num        int        `json:"num"` // which one, if it's on your belt and there's another like it
 	Name       string     `json:"name"`
 	Text       string     `json:"text"`
+	Reaches    string     `json:"reaches"` // who you can aim it at, or nothing if you don't aim it at an enemy
 	Cost       int        `json:"cost"`
 	NextBar    int        `json:"nextBar"` // if you played this and then stopped
 	Negative   bool       `json:"negative"`
@@ -119,14 +120,14 @@ type Card struct {
 	Continues  bool       `json:"continues"` // a chain you've started
 	Targeted   bool       `json:"targeted"`
 	Playable   bool       `json:"playable"`
-	Overexerts bool       `json:"overexerts"` // even with nobody in the way
-	Bonus      int        `json:"bonus"`      // extra damage it would do now
-	Targets    []Target   `json:"targets"`    // the enemies it can be aimed at now, from the front, and then any empty ranks
-	Item       bool       `json:"item"`       // uses your quick action instead of exertion
-	Uses       int        `json:"uses"`       // how many are left, or 0 if it only ever had one
-	Absorbs    int        `json:"absorbs"`    // how much breath you'd get back for taking it in yourself, or 0 if you can't
-	Strikes    bool       `json:"strikes"`    // it lands on a rank next turn, whoever's there
-	Ways       []Way      `json:"ways"`       // what you can choose to do with it
+	Overexerts bool       `json:"overexerts"`
+	Bonus      int        `json:"bonus"`   // extra damage it would do now
+	Targets    []Target   `json:"targets"` // the enemies it can be aimed at now, from the front, and then any empty ranks
+	Item       bool       `json:"item"`    // uses your quick action instead of exertion
+	Uses       int        `json:"uses"`    // how many are left, or 0 if it only ever had one
+	Absorbs    int        `json:"absorbs"` // how much breath you'd get back for taking it in yourself, or 0 if you can't
+	Strikes    bool       `json:"strikes"` // it lands on a rank next turn, whoever's there
+	Ways       []Way      `json:"ways"`    // what you can choose to do with it
 }
 
 // Way is one of the things a card can do, if you have to choose.
@@ -142,6 +143,7 @@ type DeckCard struct {
 	ID       sim.CardID `json:"id"`
 	Name     string     `json:"name"`
 	Text     string     `json:"text"`
+	Reaches  string     `json:"reaches"`
 	Cost     int        `json:"cost"`
 	Negative bool       `json:"negative"`
 	Item     bool       `json:"item"`
@@ -158,14 +160,12 @@ type Item struct {
 }
 
 type Target struct {
-	At         sim.Rank `json:"at"`
-	Cost       int      `json:"cost"` // including reach
-	NextBar    int      `json:"nextBar"`
-	Overexerts bool     `json:"overexerts"`
-	Loses      int      `json:"loses"` // health
-	Dies       bool     `json:"dies"`
-	Breaks     bool     `json:"breaks"` // what it's doing
-	Sets       bool     `json:"sets"`   // there's nobody there, so it waits for someone
+	At      sim.Rank `json:"at"`
+	NextBar int      `json:"nextBar"`
+	Loses   int      `json:"loses"` // health
+	Dies    bool     `json:"dies"`
+	Breaks  bool     `json:"breaks"` // what it's doing
+	Sets    bool     `json:"sets"`   // there's nobody there, so it waits for someone
 }
 
 // Adventurer is who you're playing.
@@ -290,9 +290,9 @@ func ending(r *sim.Run) string {
 func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 	card := f.Kind(held)
 	c := Card{
-		ID: held.ID, Num: held.Which(), Name: card.Name, Text: card.Text, Cost: card.Cost, NextBar: f.NextBarAfter(held, 0),
+		ID: held.ID, Num: held.Which(), Name: card.Name, Text: card.Text, Reaches: card.Reaches(), Cost: f.Cost(held), NextBar: f.NextBarAfter(held, 0),
 		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(), BonusCard: held.Bonus(), Cheaper: held.Cheaper, Ground: card.Ground, Catches: card.Catches(), Continues: f.Continues(held), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
-		Overexerts: card.Play != nil && f.WouldOverexert(held, 0),
+		Overexerts: card.Play != nil && f.WouldOverexert(held),
 		Bonus:      f.AttackBonus(held),
 		Targets:    []Target{}, Absorbs: f.Absorbs(held), Strikes: card.Strikes(), Ways: []Way{},
 	}
@@ -342,9 +342,9 @@ func targetsOf(f *sim.Fight, held sim.Card, use sim.Command) []Target {
 	return targets
 }
 
-// aimAt is what it would cost to aim something at a rank.
+// aimAt is a rank you could aim something at, and how tired you'd be if you did.
 func aimAt(f *sim.Fight, held sim.Card, at sim.Rank) Target {
-	return Target{At: at, Cost: f.Cost(held, at), NextBar: f.NextBarAfter(held, at), Overexerts: f.WouldOverexert(held, at)}
+	return Target{At: at, NextBar: f.NextBarAfter(held, at)}
 }
 
 func aurasOf(auras []sim.AuraOn) []Aura {
@@ -362,7 +362,7 @@ func viewDeck(e sim.DeckEntry) DeckCard {
 	if from == "" {
 		from = "Added this fight"
 	}
-	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Text, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
+	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Text, Reaches: card.Reaches(), Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
 		From: from, Count: e.Count, Cleared: e.Cleared}
 }
 

@@ -1,6 +1,7 @@
 -- What you can remember, and the cards it puts in your deck. "cards" are yours for the
 -- rest of the run, and "effects" are what a talent does in every fight, like an aura
--- that never ends. A "chain" is cards that earn you another when you play them in order.
+-- that never ends. A card's "reach" is how many enemies deep you can aim it, or 2 if it's left
+-- out. A "chain" is cards that earn you another when you play them in order.
 -- docs/content.md explains them all. All names and numbers are examples.
 
 -- Everyone has this from the start. It isn't in a tree.
@@ -14,8 +15,8 @@ card { id = "headbutt",   name = "Headbutt",   cost = 1, on_use = { damage(3), d
 card { id = "brace",      name = "Brace",      cost = 1, on_use = { block(4) } }
 card { id = "guard",      name = "Guard",      cost = 2, on_use = { block(7) } }
 card { id = "hunker",     name = "Hunker",     cost = 3, on_use = { block(11) } }
-card { id = "feint",      name = "Feint",      cost = 1, on_use = { delay() } }
-card { id = "lunge",      name = "Lunge",      cost = 2, long_reach = true, on_use = { damage(5) } }
+card { id = "feint",      name = "Feint",      cost = 1, reach = 3, on_use = { delay() } }
+card { id = "lunge",      name = "Lunge",      cost = 2, reach = 4, on_use = { damage(5) } }
 
 -- The Brawler bends exertion: the more tired you are, the more dangerous you get.
 --
@@ -51,12 +52,12 @@ talent {
 }
 card { id = "jab",             name = "Jab",             cost = 2, on_use = { damage(4), draw_bonus(1) } }
 card { id = "flurry_of_blows", name = "Flurry of Blows", cost = 1, on_use = { damage(1, 3) } }
-card { id = "slip",            name = "Slip",            cost = 1, on_use = { apply("off_target") } }
-card { id = "sidestep",        name = "Sidestep",        cost = 1, on_use = { step_past(3) } }
+card { id = "slip",            name = "Slip",            cost = 1, reach = "any", on_use = { apply("off_target") } }
+card { id = "sidestep",        name = "Sidestep",        cost = 1, reach = 3, on_use = { step_past() } }
 card { id = "fake_out",        name = "Fake Out",        cost = 1, on_use = { set_up(1) } }
 card { id = "dazing_headbutt", name = "Dazing Headbutt", cost = 1, on_use = { damage(3), apply("dazed") } }
 card { id = "push_kick",       name = "Push Kick",       cost = 1, on_use = { damage(2), push() } }
-card { id = "uppercut",        name = "Uppercut",        cost = 0, long_reach = true, on_use = { damage(10) } } -- so it's always free
+card { id = "uppercut",        name = "Uppercut",        cost = 0, on_use = { damage(10) } }
 chain { id = "one_two", name = "One-two", cards = { "jab", "flurry_of_blows" }, earns = "uppercut" }
 
 talent { id = "combination", name = "Combination", effects = { combination = true } }
@@ -90,7 +91,7 @@ talent {
 }
 card { id = "throw", name = "Throw", cost = 2, on_use = { damage(4), push() } }
 card { id = "shove", name = "Shove", cost = 2, on_use = { damage(3), push(), block(3) } }
-card { id = "haul",  name = "Haul",  cost = 1, long_reach = true, on_use = { damage(2), drag() } }
+card { id = "haul",  name = "Haul",  cost = 1, reach = "any", on_use = { damage(2), drag() } }
 
 -- More majors that any of them can lead to.
 

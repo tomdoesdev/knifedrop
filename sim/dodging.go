@@ -1,9 +1,6 @@
 package sim
 
-import (
-	"errors"
-	"fmt"
-)
+import "errors"
 
 // There are two ways to dodge. Fleet Footwork is getAway, and it happens by itself. Slipping
 // is a card.
@@ -84,16 +81,13 @@ func (f *Fight) getAway(who Subject, n int) int {
 // them who swaps with whoever's at the front.
 func (f *Fight) stepPast(target Rank) { f.toFront(target, EnemyMoved) }
 
-// canStepPast is whether you could get to someone who isn't at the front already. They have to be
-// one of so many enemies, however many gaps there are between them.
-func (f *Fight) canStepPast(at Rank, reach int) error {
+// canStepPast is whether you could get to someone who isn't at the front already.
+func (f *Fight) canStepPast(at Rank) error {
 	switch {
 	case !f.canAim(at):
 		return ErrNoTarget
 	case at == 0:
 		return ErrAtFront
-	case f.before(at) >= reach:
-		return fmt.Errorf("they're too far back. You can only get to the first %d enemies", reach)
 	}
 	return nil
 }

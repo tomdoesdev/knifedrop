@@ -1,3 +1,0 @@
-{"note":"You pay for reach based on where the enemy stood before you pushed it."}
-{"setup":{"seed":1,"hand":["throw"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"skeleton","at":"r2"},{"id":"skeleton","at":"r3"}]}}
-{"play":"throw","at":"r3","expect":{"exertion":3,"enemies":[{"at":"r1","health":18},{"at":"r2","health":18},{"at":"r5","health":14}]}}

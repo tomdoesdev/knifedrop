@@ -51,7 +51,7 @@ card {
 | `id`, `name` | Everything | The `id` is what files and recordings use |
 | `cost` | Cards | Exertion. Only negative cards can leave it out |
 | `loud` | Cards | Adds 1 threat when played |
-| `long_reach` | Cards | Ignores enemies in the way |
+| `reach` | Cards | How many enemies deep you can [aim it](combat-prototype.md#ranks), or `"any"`. It's 2 if you leave it out. Only for a card you aim at an enemy, and not a strike or something that stands |
 | `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 1 }` for that many attacks, or `{ cards = 1 }` for that many others you could play. Needs `text` |
 | `stuck` | Cards | Makes it a negative card that nothing clears in a fight, such as Strain. Use it in place of `clear`. Needs `text` |
 | `lasts` | Cards | Stays in your deck from fight to fight. If you can play it, that uses it up for good |
@@ -80,7 +80,7 @@ card {
 
 ```lua
 card { id = "jab",      name = "Jab",      cost = 2, on_use = { damage(4), draw_bonus(1) } }
-card { id = "sidestep", name = "Sidestep", cost = 1, on_use = { step_past(3) } }
+card { id = "sidestep", name = "Sidestep", cost = 1, reach = 3, on_use = { step_past() } }
 effect { id = "cover_up", name = "Cover up", text = "overexerting gives you {n} block", on_overexert = { block(n) } }
 ```
 
@@ -91,7 +91,7 @@ effect { id = "cover_up", name = "Cover up", text = "overexerting gives you {n} 
 | `push()`, `drag()` | An enemy | Pushes it back, or brings it to the front |
 | `delay()` | An enemy | [Delays](combat-prototype.md#clocks) what it's doing by a turn |
 | `apply("burning")`, `apply("burning", 2)` | An enemy | Gives it an [aura](#auras), and how many stacks. A card gives it to everyone it hits. One with the `misses` effect is for [slipping an attack](combat-prototype.md#slipping-an-attack), so it can only go on someone you could slip |
-| `step_past(3)` | An enemy | You get to one of the first three enemies, by swapping it with whoever's at the front. Unlike `drag`, it isn't an attack, you can't aim it at rank 1, and enemies in the way never make it cost more |
+| `step_past()` | An enemy | You get to it, by swapping it with whoever's at the front. Unlike `drag`, it isn't an attack, and you can't aim it at rank 1 |
 | `apply_all("drenched")` | Every enemy in the line | Gives them all an aura, without aiming |
 | `gain("sharpened")` | You | Gives you an aura |
 | `block(4)`, `heal(12)`, `draw(1)` | You | How much |
@@ -183,7 +183,7 @@ chain { id = "one_two", name = "One-two", cards = { "jab", "flurry_of_blows" }, 
 ```
 
 - **`cards` are played in that order,** and there have to be at least two. Each one's text says what the chain is.
-- **`earns` is written like any other card of yours.** Only a chain can give it to you, so it's gone when your turn ends. If it should always be free, give it `long_reach` as well as no cost, or enemies in the way still add to it.
+- **`earns` is written like any other card of yours.** Only a chain can give it to you, so it's gone when your turn ends.
 - **Loading fails** if no talent gives you one of the `cards`, or if one gives you what it earns.
 
 ### What a script can do

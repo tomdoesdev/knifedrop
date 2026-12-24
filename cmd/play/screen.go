@@ -88,7 +88,7 @@ func (s screen) fight() {
 	if v.Warning != "" {
 		s.say("%s", v.Warning)
 	}
-	s.say("\nEnemies, in single file. The front %d ranks can hit you up close, and are the easiest to reach:", v.FrontRanks)
+	s.say("\nEnemies, in single file. The front %d ranks can hit you up close:", v.FrontRanks)
 	for _, e := range v.Enemies {
 		s.say("  %s  %s %d/%d: %s%s%s", e.At, e.Name, e.Health, e.MaxHealth, e.Plan, breaks(e), auras(e.Auras))
 	}
@@ -240,7 +240,7 @@ func handName(hand []player.Card, c player.Card) string {
 
 // card shows each way to use something, or why there isn't one.
 func (s screen) card(verb, name string, c player.Card) {
-	typed, about := verb+" "+name, fmt.Sprintf("%s. %s", c.Name, c.Text)
+	typed, about := verb+" "+name, fmt.Sprintf("%s. %s", c.Name, c.Text+reaches(c.Reaches))
 	if !c.Item && !c.Negative {
 		about = fmt.Sprintf("[%d] %s", c.Cost, about)
 	}
@@ -260,6 +260,14 @@ func (s screen) card(verb, name string, c player.Card) {
 	default:
 		s.row(typed, about+over(c.Overexerts))
 	}
+}
+
+// reaches is who you can aim a card at, after what it does.
+func reaches(who string) string {
+	if who == "" {
+		return ""
+	}
+	return ". " + who
 }
 
 // extras is what a card would do now, on top of what it says.
@@ -288,10 +296,7 @@ func (s screen) targets(typed string, c player.Card) {
 		} else if t.Sets {
 			does = "sets it there"
 		}
-		if !c.Item {
-			does = fmt.Sprintf("costs %d, %s", t.Cost, does)
-		}
-		s.row(fmt.Sprintf("%s %s", typed, t.At), does+outcome(t)+over(t.Overexerts))
+		s.row(fmt.Sprintf("%s %s", typed, t.At), does+outcome(t)+over(c.Overexerts))
 	}
 	if c.Absorbs > 0 {
 		s.row(fmt.Sprintf("%s choose %s", typed, sim.Absorb), fmt.Sprintf("take it in yourself, to lower your exertion by %d", c.Absorbs))
@@ -334,7 +339,7 @@ func (s screen) deck() {
 		if c.Cleared > 0 {
 			cleared = fmt.Sprintf(", %d cleared", c.Cleared)
 		}
-		s.say("  %d %-18s [%d] %s (%s%s)", c.Count, c.ID, c.Cost, c.Text, c.From, cleared)
+		s.say("  %d %-18s [%d] %s (%s%s)", c.Count, c.ID, c.Cost, c.Text+reaches(c.Reaches), c.From, cleared)
 	}
 }
 

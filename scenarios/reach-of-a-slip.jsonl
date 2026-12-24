@@ -1,0 +1,3 @@
+{"note":"You can slip anyone's attack, however far back they are, because it's their attack that's coming to you."}
+{"setup":{"seed":1,"hand":["slip"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"rat","at":"r1"},{"id":"rat","at":"r2"},{"id":"rat","at":"r3"},{"id":"rat","at":"r4"},{"id":"archer","at":"r5","step":1}]}}
+{"play":"slip","at":"r5","expect":{"exertion":1,"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3"},{"at":"r4"},{"at":"r5","damage":0}]}}

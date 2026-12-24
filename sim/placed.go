@@ -2,6 +2,7 @@ package sim
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 )
 
@@ -90,10 +91,12 @@ func (f *Fight) standingAt(at Rank) int {
 // rank itself.
 func (f *Fight) checkTarget(card CardKind, at Rank) error {
 	switch {
+	case f.tooFar(card, at):
+		return fmt.Errorf("they're too far back. It only reaches the first %d enemies", card.Reach)
 	case card.slips:
 		return f.canDodge(at)
-	case card.passes > 0:
-		return f.canStepPast(at, card.passes)
+	case card.passes:
+		return f.canStepPast(at)
 	case card.strikes != nil && at >= 0 && !at.Waiting():
 	case card.stands != nil && !f.canSet(at):
 		return ErrNoRoom
