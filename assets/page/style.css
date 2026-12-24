@@ -18,6 +18,7 @@ button { cursor: pointer; }
 button:hover:not(:disabled), button:focus-visible, select:focus-visible { border-color: var(--gold); outline: none; }
 button:disabled { cursor: default; opacity: .5; }
 button.main { border-color: var(--gold); color: var(--gold); }
+button.danger { border-color: var(--red); } #toll { color: var(--red); } #toll:not(:empty) { margin-left: 8px; }
 kbd { font: inherit; font-size: 11px; color: var(--dim); border: 1px solid var(--line); padding: 0 4px; margin-left: 4px; }
 .good { color: var(--green); } .block, .aura { color: var(--blue); } .bad { color: var(--red); } .dim { color: var(--dim); } .gold { color: var(--gold); }
 
@@ -73,6 +74,8 @@ aside > section { flex: none; }
 #fighter { grid-area: 2 / 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: end; gap: 4px; padding: 0 4px 47px; text-align: center; font-size: 12px; }
 #fighter, .rank { text-shadow: 0 0 3px #000, 0 0 3px #000; }
 #fighter canvas { order: 1; width: 84px; height: 84px; transition: translate .12s; } #fighter.strike canvas { translate: 18px 0; }
+.footing { display: grid; margin-bottom: 4px; border: 1px solid currentColor; background: #000a; } .footing b { font-weight: normal; } .footing span { font-size: 11px; }
+.footing.fleet { color: var(--green); } .footing.spent { color: var(--gold); } .footing.flat { color: var(--red); }
 #fighter .skull { width: 36px; height: 36px; margin-top: 2px; animation: warn 1.1s ease-in-out infinite; filter: drop-shadow(0 0 3px #ee6a45); }
 @keyframes warn { 50% { translate: 0 -3px; opacity: .65; } }
 #ranks { grid-area: 2 / 2; position: relative; display: grid; grid-template: minmax(0, 1fr) / repeat(6, minmax(0, 1fr)); gap: 3px; height: min(100%, 300px); padding-right: 8px; }
@@ -92,6 +95,7 @@ aside > section { flex: none; }
 .rank .forecast { position: absolute; bottom: 58px; left: 50%; translate: -50%; z-index: 1; padding: 0 4px; background: #000d; color: var(--gold); white-space: nowrap; } /* by their health */
 .rank.target { border-color: var(--gold); background: #e0c84f12; cursor: pointer; }
 .rank.target.costly { border-color: var(--red); background: #ee6a4512; }
+.rank.steadies { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); } .rank.steadies .forecast, .card .steady { color: var(--green); }
 .rank.inspectable { cursor: help; } .rank.inspectable:hover { border-color: var(--line); }
 .rank.beyond { opacity: .35; } /* the selected card can't be aimed there */
 .rank.aimed { box-shadow: 0 0 0 2px currentColor; }
@@ -138,6 +142,7 @@ aside > section { flex: none; }
 .card.negative { border-color: #7a3b2b; } .card.negative .top { color: var(--red); }
 .card.ground { border-color: #8a7a35; } .card.ground .top { color: var(--gold); } .card.catches { border-color: var(--red); border-style: dashed; } .card.catches .top { color: var(--red); }
 .card.continues { border-color: var(--purple); box-shadow: 0 0 0 1px var(--purple); }
+.card.danger { border-color: var(--red); } .card.steadies { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
 .card.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
 .card.giving { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
 

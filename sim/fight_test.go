@@ -318,13 +318,32 @@ func TestIfYouStop(t *testing.T) {
 	}
 }
 
+// checkIfYouDo is the same for anything else that ends your turn. It leaves out what you draw,
+// so it only might be wrong if that could catch you.
+func checkIfYouDo(t *testing.T, seed uint64, c Command, told Aftermath, before, now *Fight) {
+	t.Helper()
+	catches := func(card Card) bool { return card.Kind().Catches() }
+	if slices.ContainsFunc(before.Draw, catches) || slices.ContainsFunc(before.Discard, catches) {
+		return
+	}
+	lost := 0
+	if now.Round > before.Round || now.Outcome == Lost {
+		lost = max(0, before.Health-now.Health)
+	}
+	if told.Loses != lost || told.Dies != (now.Outcome == Lost) {
+		t.Fatalf("seed %d, round %d, %+v: lost %d (%s), but was told %+v", seed, before.Round, c, lost, now.Outcome, told)
+	}
+}
+
 // checkIfYouStop does something. If that ends your turn, it returns the health you
 // lost, and 1 if it killed you.
 func checkIfYouStop(t *testing.T, seed uint64, f *Fight, c Command) (lost, killed int) {
 	t.Helper()
 	lost, dies := f.IfYouStop()
-	health := f.Health
+	then, before := f.IfYouDo(c), f.Copy(0)
 	mustApply(t, f, c)
+	checkIfYouDo(t, seed, c, then, before, f)
+	health := before.Health
 	if c.Kind != EndTurn {
 		return 0, 0
 	}

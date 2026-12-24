@@ -227,6 +227,7 @@ function message() {
 function drawFight() {
   drawRanks()
   $('fighter').replaceChildren(...(game.dies ? [skull()] : []), picture(game.adventurer.id), el('div', '',
+    ...drawFooting(),
     ...drawComing(),
     el('div', game.quick || game.freeBelt ? '' : 'dim', game.freeBelt ? 'Your belt is free this turn' : game.quick ? 'Quick action ready' : 'Quick action used'),
     ...(game.warning ? [el('div', 'bad', game.warning)] : [])))
@@ -238,6 +239,8 @@ function drawFight() {
   $('belt').hidden = !game.belt.length
   $('belt').replaceChildren(...game.belt.map(drawItem))
   $('end').disabled = over || game.drop > 0
+  $('toll').textContent = over || game.drop ? '' : toll([game])
+  $('end').classList.toggle('danger', !!$('toll').textContent)
   $('ability').replaceChildren(game.adventurer.abilityName, el('kbd', '', 'A'))
   $('ability').title = game.adventurer.ability
   $('ability').disabled = !game.canAbility
@@ -254,6 +257,27 @@ function drawFight() {
     return s
   }))
 }
+
+// How you're standing, if you fight with your feet, and how much you could still dodge.
+function drawFooting() {
+  const { fleet, flat, damage, attacks } = game.footing
+  if (!fleet && !flat) return []
+  const [cls, name, note] = flat ? ['flat', 'Flat-footed', 'Slip to recover']
+    : attacks ? ['fleet', 'Weaving', `can dodge ${count(attacks, 'hit')}`]
+    : damage ? ['fleet', 'Fleet-footed', `can dodge ${damage}`] : ['spent', 'Out of breath', "can't dodge"]
+  const sign = el('div', `footing ${cls}`, el('b', '', name), el('span', '', note))
+  sign.title = flat ? "You can't dodge until you slip someone's attack." : damage || attacks ? 'Dodging takes breath, so the fuller your bar, the less you can dodge.' : "You're fleet-footed, but there's no room on your bar to dodge with."
+  return [sign]
+}
+
+// What your health would lose. There's more than one answer if it depends on who you aim at.
+function toll(ways) {
+  if (ways.every(w => !w.loses && !w.dies)) return ''
+  if (ways.some(w => w.dies)) return ways.every(w => w.dies) ? "you'd die" : 'you could die'
+  const lost = ways.map(w => w.loses), least = Math.min(...lost), most = Math.max(...lost)
+  return `lose ${least === most ? most : `${least} to ${most}`} health`
+}
+const outcomes = card => card.targets.length ? card.targets.map(t => t.then) : [card.then]
 
 // How hard everyone will hit on each of the next few turns, starting with this one.
 // Your block is already off this turn's, which goes blue to show it.
@@ -319,10 +343,14 @@ function drawRank(at, front) {
   b.title = [b.title, ...enemy.auras.map(a => `${a.name}: ${a.text}`)].filter(Boolean).join('\n')
   if (!target && current()?.reaches) b.classList.add('beyond')
   if (!current()) b.classList.add('inspectable')
+  if (!current() && game.hand.some(c => c.targets.some(t => t.at === at && t.then.steadies))) {
+    b.classList.add('steadies')
+    b.append(el('span', 'forecast', 'can slip'))
+  }
   return target ? aimable(b, target, at) : b
 }
 
-const forecast = t => t.dies ? 'kills' : t.breaks ? 'breaks it' : t.loses ? `-${t.loses}` : t.moves ? 'move here' : current().strikes ? 'strike here' : t.sets ? 'set it here' : 'aim'
+const forecast = t => t.dies ? 'kills' : t.breaks ? 'breaks it' : t.loses ? `-${t.loses}` : t.moves ? 'move here' : current().strikes ? 'strike here' : t.sets ? 'set it here' : t.then?.steadies ? 'get steady' : 'aim'
 
 // aimable is a rank you could use the selected card on.
 function aimable(b, target, at) {
@@ -330,7 +358,7 @@ function aimable(b, target, at) {
   b.append(el('span', current().overexerts ? 'forecast bad' : 'forecast', forecast(target)))
   if (current().overexerts) b.classList.add('costly')
   if (current().targets[aim]?.at === at) b.classList.add('aimed')
-  b.onmouseenter = b.onfocus = () => drawExertion({ ...current(), ...target })
+  b.onmouseenter = b.onfocus = () => drawExertion({ ...current(), ...target, targets: [target] })
   b.onmouseleave = b.onblur = () => drawExertion(current())
   return b
 }
@@ -374,8 +402,9 @@ function drawExertion(card) {
   used.textContent = `${game.exertion + cost}/${usable}`
   then.className = over ? 'bad' : ''
   then.title = dodge ? dodging() : ''
-  then.replaceChildren(...game.drop ? [] : over ? [`happens twice, ends your turn, adds a Strain${tiring()}`] : [el('i', 'marker still'), `next turn: ${next}`],
-    dodge ? el('span', 'good', `, dodging costs ${dodge}`) : '')
+  const lost = plays && card.playable ? toll(outcomes(card)) : ''
+  then.replaceChildren(...game.drop ? [] : over ? [lost && el('b', '', `${lost}, `), `happens twice, ends your turn, adds a Strain${tiring()}`] : [el('i', 'marker still'), `next turn: ${next}`],
+    !over && lost ? el('span', 'bad', `, ${lost}`) : '', dodge ? el('span', 'good', `, dodging costs ${dodge}`) : '')
 }
 
 const cardClass = card => 'card' + (card.item ? ' item' : '') + (card.negative ? ' negative' : '') + (card.catches ? ' catches' : card.ground ? ' ground' : '') + (card.continues ? ' continues' : '')
@@ -390,9 +419,13 @@ const face = card => [
 const drawChain = chain => el('span', '', 'Chain: ', ...chain.done.map(name => el('span', 'done', name)), ...chain.left.map(name => el('span', 'left', name)), 'earns ', el('span', 'earns', chain.earns))
 
 function drawCard(card, i) {
+  const lost = toll(outcomes(card)), steadies = card.targets.some(t => t.then.steadies)
   const foot = el('span', 'foot', el('span', card.overexerts ? 'bad' : 'good', card.overexerts ? 'overexerts, happens twice' : card.bonus ? `+${card.bonus} damage` : usesLeft(card)))
   if (i < 9) foot.append(el('kbd', '', String(i + 1)))
-  const b = button(cardClass(card), () => choose('hand', i), ...face(card), foot)
+  const b = button(cardClass(card), () => choose('hand', i), ...face(card),
+    steadies ? el('span', 'steady', 'Gets you fleet-footed again') : '', lost ? el('span', 'bad', `Ends your turn: ${lost}`) : '', foot)
+  b.classList.toggle('danger', !!lost)
+  b.classList.toggle('steadies', steadies)
   if (isSelected('hand', i)) b.classList.add('selected')
   if (giving.includes(i)) b.classList.add('giving')
   b.disabled = game.over || game.winded || game.drop > 0 && !card.spare // otherwise even an unplayable card can be cleared or given up

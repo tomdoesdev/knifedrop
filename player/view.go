@@ -24,6 +24,7 @@ type View struct {
 	Loses      int         `json:"loses"`  // health, if you ended your turn now
 	Dies       bool        `json:"dies"`   // if you ended your turn now
 	Dodges     sim.Dodging `json:"dodges"` // if you ended your turn now. All 0 if you wouldn't dodge anything
+	Footing    sim.Footing `json:"footing"`
 	Block      int         `json:"block"`
 	Exertion   int         `json:"exertion"`
 	BarSize    int         `json:"barSize"`
@@ -129,6 +130,8 @@ type Card struct {
 	Absorbs    int        `json:"absorbs"` // how much breath you'd get back for taking it in yourself, or 0 if you can't
 	Strikes    bool       `json:"strikes"` // it lands on a rank next turn, whoever's there
 	Ways       []Way      `json:"ways"`    // what you can choose to do with it
+
+	Then sim.Aftermath `json:"then"` // what it would mean for you, if you don't aim it. Otherwise it's in Targets
 }
 
 // Way is one of the things a card can do, if you have to choose.
@@ -167,6 +170,8 @@ type Target struct {
 	Dies    bool     `json:"dies"`
 	Breaks  bool     `json:"breaks"` // what it's doing
 	Sets    bool     `json:"sets"`   // there's nobody there, so it waits for someone
+
+	Then sim.Aftermath `json:"then"` // what it would mean for you
 }
 
 // Adventurer is who you're playing.
@@ -209,6 +214,7 @@ func (v *View) showFight(f *sim.Fight) {
 	v.Block, v.Exertion, v.NextBar, v.Winded, v.Drop = f.Block, f.Exertion, f.NextBar(), f.Winded, f.Drop
 	v.Loses, v.Dies = f.IfYouStop()
 	v.Dodges = f.IfYouDodge()
+	v.Footing = f.Footing()
 	v.Coming = f.Coming()
 	v.Draw, v.Discard, v.Graveyard = names(f.Draw), names(f.Discard), names(f.Graveyard)
 	for _, e := range fromTheFront(f) {
@@ -308,6 +314,7 @@ func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 		c.Playable = len(c.Targets) > 0
 	default:
 		c.Playable = f.Check(use) == nil
+		c.Then = f.IfYouDo(use)
 	}
 	return c
 }
@@ -329,7 +336,7 @@ func targetsOf(f *sim.Fight, held sim.Card, use sim.Command) []Target {
 		use.Target = e.At
 		if f.Check(use) == nil {
 			loses := f.Forecast(held, e.At)[e.At]
-			target := aimAt(f, held, e.At)
+			target := aimAt(f, held, use)
 			target.Loses, target.Dies, target.Breaks = loses, loses == e.Health, f.WouldBreak(held, e.At)
 			targets = append(targets, target)
 		}
@@ -337,7 +344,7 @@ func targetsOf(f *sim.Fight, held sim.Card, use sim.Command) []Target {
 	for at := range sim.Rank(sim.Ranks) {
 		use.Target = at
 		if held.Kind().Sets() && !slices.ContainsFunc(targets, func(t Target) bool { return t.At == at }) && f.Check(use) == nil {
-			target := aimAt(f, held, at)
+			target := aimAt(f, held, use)
 			target.Sets = true
 			targets = append(targets, target)
 		}
@@ -345,9 +352,9 @@ func targetsOf(f *sim.Fight, held sim.Card, use sim.Command) []Target {
 	return targets
 }
 
-// aimAt is a rank you could aim something at, and how tired you'd be if you did.
-func aimAt(f *sim.Fight, held sim.Card, at sim.Rank) Target {
-	return Target{At: at, NextBar: f.NextBarAfter(held, at)}
+// aimAt is a rank you could aim something at, and what it would mean for you if you did.
+func aimAt(f *sim.Fight, held sim.Card, use sim.Command) Target {
+	return Target{At: use.Target, NextBar: f.NextBarAfter(held, use.Target), Then: f.IfYouDo(use)}
 }
 
 func aurasOf(auras []sim.AuraOn) []Aura {

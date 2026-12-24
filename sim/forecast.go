@@ -62,6 +62,28 @@ func (f *Fight) IfYouStop() (lost int, dies bool) {
 	return max(0, f.Health-g.Health), g.Outcome == Lost
 }
 
+// Aftermath is what doing something would mean for you, and not for whoever you do it to.
+type Aftermath struct {
+	Loses    int  `json:"loses"`    // health, if it ends your turn
+	Dies     bool `json:"dies"`     // you would, and not them
+	Steadies bool `json:"steadies"` // it gets your footing back
+}
+
+// IfYouDo is what would come of a command, worked out by really doing it, to a copy. It can't
+// know what you'd draw, so there's nothing for the copy to draw.
+func (f *Fight) IfYouDo(c Command) Aftermath {
+	g := f.Copy(0)
+	g.Draw, g.Discard = nil, nil
+	if _, err := g.Apply(c); err != nil {
+		return Aftermath{}
+	}
+	after := Aftermath{Dies: g.Outcome == Lost, Steadies: f.Footing().Flat && g.Footing().Fleet}
+	if after.Dies || g.Round > f.Round {
+		after.Loses = max(0, f.Health-g.Health)
+	}
+	return after
+}
+
 // Dodging is what Fleet Footwork does about everyone who's about to hit you.
 type Dodging struct {
 	Damage int `json:"damage"` // how much of it you dodge

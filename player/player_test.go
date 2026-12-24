@@ -1,9 +1,11 @@
 package player_test
 
 import (
+	"fmt"
 	"math/rand/v2"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"knifedrop/headless"
@@ -94,5 +96,47 @@ func TestTheBeltInAFight(t *testing.T) {
 	}
 	if v := player.Look(r); len(v.Belt) != 1 || v.Belt[0].ID != "healing_flask" || v.Belt[0].Uses != 3 {
 		t.Errorf("in the fight, the belt is %+v", v.Belt)
+	}
+}
+
+// lookAt is what you'd see in a fight set up by hand, after doing some things.
+func lookAt(t *testing.T, lines ...string) player.View {
+	t.Helper()
+	p, err := headless.Play("fight", strings.NewReader(strings.Join(lines, "\n")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return player.Look(p.Run)
+}
+
+func TestHowYouAreStanding(t *testing.T) {
+	const setup = `{"setup":{"seed":1,"talents":["striker"],"hand":["weave","jab","slip"],"draw":["brace"],"exertion":%d,"enemies":[{"id":"rat","at":"r1","health":40}]}}`
+	for _, c := range []struct {
+		what  string
+		lines []string
+		want  sim.Footing
+	}{
+		{"fresh", []string{fmt.Sprintf(setup, 0)}, sim.Footing{Fleet: true, Damage: 27}},
+		{"weaving", []string{fmt.Sprintf(setup, 4), `{"play":"weave"}`}, sim.Footing{Fleet: true, Attacks: 4}},
+		{"out of breath", []string{fmt.Sprintf(setup, 9)}, sim.Footing{Fleet: true}},
+		{"after overexerting", []string{fmt.Sprintf(setup, 9), `{"play":"jab","at":"r1"}`}, sim.Footing{Flat: true}},
+		{"not a Striker", []string{`{"setup":{"seed":1,"hand":["brace"],"enemies":[{"id":"rat","at":"r1"}]}}`}, sim.Footing{}},
+	} {
+		if got := lookAt(t, c.lines...).Footing; got != c.want {
+			t.Errorf("%s: got %+v, want %+v", c.what, got, c.want)
+		}
+	}
+}
+
+// The Slip you're given for overexerting gets your footing back, but only if you kept a card, and
+// so got enough breath back to play it. Otherwise it would overexert you again.
+func TestSlipSaysItSteadiesYou(t *testing.T) {
+	for hand, want := range map[string]bool{`"lunge","brace"`: true, `"lunge"`: false} {
+		v := lookAt(t, fmt.Sprintf(`{"setup":{"seed":1,"talents":["striker"],"hand":[%s],"draw":["brace","brace"],"exertion":9,"enemies":[{"id":"rat","at":"r1","health":40}]}}`, hand),
+			`{"play":"lunge","at":"r1"}`)
+		i := slices.IndexFunc(v.Hand, func(c player.Card) bool { return c.ID == "slip" })
+		if slip := v.Hand[i]; slip.Targets[0].Then.Steadies != want || slip.Overexerts == want {
+			t.Errorf("holding %s: %+v", hand, slip)
+		}
 	}
 }

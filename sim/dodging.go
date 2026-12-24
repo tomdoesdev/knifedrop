@@ -84,6 +84,27 @@ func (f *Fight) getAway(who Subject, n int) int {
 	return dodged
 }
 
+// Footing is how much Fleet Footwork could still do for you this turn.
+type Footing struct {
+	Fleet   bool `json:"fleet"`
+	Flat    bool `json:"flat"`    // you've lost it, and could get it back
+	Damage  int  `json:"damage"`  // the most you've breath to dodge
+	Attacks int  `json:"attacks"` // or how many, if you're weaving and it doesn't matter how hard they hit
+}
+
+// Footing is all empty if you don't fight that way.
+func (f *Fight) Footing() Footing {
+	each := f.strength(You, dodges)
+	if each == 0 {
+		return Footing{Flat: f.Has(You, flatFooted)}
+	}
+	room := max(0, f.Limit()-1-f.Exertion)
+	if most := f.strength(You, weaving); most > 0 {
+		return Footing{Fleet: true, Attacks: room / most}
+	}
+	return Footing{Fleet: true, Damage: room * each}
+}
+
 // stepPast is you getting to someone further back. You don't have a place in the line, so it's
 // them who swaps with whoever's at the front.
 func (f *Fight) stepPast(target Rank) { f.toFront(target, EnemyMoved) }

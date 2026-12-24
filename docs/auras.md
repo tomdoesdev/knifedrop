@@ -83,6 +83,8 @@ These are the **moments** in an aura's own life. An effect or an aura can react 
 
 **It also shows how much health you'd lose by ending your turn now,** and warns you if that would kill you. This is worked out the same way, by ending the turn on a copy. So it counts your block, enemies that move instead of attacking, and any bleeding as your next turn starts.
 
+**A card that would end your turn shows the same thing,** worked out by playing it on the copy. The copy has nothing left to draw, so it can't give away your next card. If you draw something that [catches you](combat-prototype.md#cards-from-the-ground), you could lose more than it said.
+
 ## The auras so far
 
 All of these are **[Example]**, in `assets/content/auras.lua` and `assets/content/effects.lua`.

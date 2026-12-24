@@ -321,11 +321,12 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 - **Dodging never [overexerts you](#exertion).** It stops 1 short of filling the pips that aren't locked. If that isn't enough for the whole hit, you dodge 3 damage for each exertion you had room for, and the rest hits you. You're still fleet-footed.
 - **If you dodge all of an attack, it never hit you.** Nothing that comes with being hurt happens, it doesn't use up Off balance, and Untouchable still counts the turn. But it didn't miss either, so there's no hook, and nothing for Openings.
 - **It happens as they attack,** after you've stopped playing cards. You catch your breath afterwards, as your next turn starts.
-- **You're shown what you'd dodge if you ended your turn now,** and what it would cost.
+- **You're shown what you'd dodge if you ended your turn now,** and what it would cost. You also always see how you're standing, and the most you've breath to dodge.
 
 **Overexerting leaves you flat-footed instead,** and you dodge nothing. Only something you play can do that. A new [Slip](#slipping-an-attack) goes straight into your hand, as a [bonus card](#bonus-cards).
 
 - **Slip anyone, and you're fleet-footed again straight away.** So you also dodge everyone else who attacks this turn.
+- **You need breath for the Slip too.** If you overexert with nothing left in your hand, you can recover so little that it would overexert you again, and you'd stay flat-footed. Any card you kept helps.
 - **It has to be after you overexerted.** If you'd already slipped someone, their miss doesn't count.
 - **With [Never still](#remembering), slipping a slow attack early counts,** even though it only delays it. Otherwise, you have to wait for the turn it lands.
 - **The new Slip stays in your hand until you play it.** Then it goes to your discard pile like any other, so you can draw it again this fight. It's still a bonus card when you do.
@@ -582,6 +583,8 @@ A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text
 - **When your hand is too full,** click the cards to discard, or use their numbers, then press `Enter`.
 - **Each enemy has a square for every turn left** on something slow, and the damage that would break it. The row of numbers over your head is the total coming on each of the next four turns. Your block is already off this turn's number, which turns blue. How much you have is beside your health bar. Choosing a card also shows if it would break something.
 - **The faded part of your health bar is what you'd lose if you ended your turn now.** A skull over your head means it would kill you. Both change as you play cards. [Forecasts](auras.md#forecasts) explains what's counted.
+- **`End turn` says how much health you'd lose too,** and so does any card that would end your turn, by overexerting or because that's what it does. If it depends on who you aim it at, it gives both ends, such as `lose 5 to 24 health`.
+- **If you fight with your feet, a sign over your head says how you're standing.** Green is fleet-footed, with how much you've breath to dodge. Yellow is out of breath. Red is flat-footed, and then any card that would get your footing back lights up, along with whoever you could use it on.
 - **Press `?`** for all the keys.
 - **`T` shows both trees,** what each talent does, what it leads to, and what you could take now. Until you've chosen a keystone, you can switch between them to see their paths. The button at the top says how many memories you have, and any keepsakes.
 - **Anything you put in the line is drawn in its rank.** A strike is only a name with a `↯`, because it hasn't landed yet. With Shifting ground, there's a button for each thing you could move.

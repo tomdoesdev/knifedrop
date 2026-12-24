@@ -74,8 +74,8 @@ aura {
   text = "until you overexert", on_overexert = { use_up(), gain("flat_footed"), add_to_hand("slip") },
 }
 aura {
-  id = "flat_footed", name = "Flat-footed",
-  text = "no Fleet Footwork until you slip someone's attack", on_slip = { use_up(), gain("fleet_footed") },
+  id = "flat_footed", name = "Flat-footed", effects = { flat_footed = true },
+  text = "until you slip someone's attack", on_slip = { use_up(), gain("fleet_footed") },
 }
 
 -- What a totem you left standing does in the row.

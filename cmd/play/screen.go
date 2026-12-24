@@ -82,6 +82,7 @@ func (s screen) fight() {
 	s.locked()
 	s.stopping()
 	s.dodging()
+	s.footing()
 	if v.Winded {
 		s.say("You've no pips left, so all you can do is take your quick action and end your turn. Then you'll have the whole bar again")
 	}
@@ -161,6 +162,20 @@ func (s screen) dodging() {
 		return
 	}
 	s.say("If you stop now, you'll dodge %d damage, for %d exertion", d.Damage, d.Cost)
+}
+
+// footing is how you're standing, and how much you could still dodge.
+func (s screen) footing() {
+	switch f := s.v.Footing; {
+	case f.Flat:
+		s.say("You're FLAT-FOOTED, so you can't dodge until you slip someone's attack")
+	case f.Attacks > 0:
+		s.say("You're fleet-footed, with breath to dodge %d attacks, however hard they hit", f.Attacks)
+	case f.Damage > 0:
+		s.say("You're fleet-footed, with breath to dodge up to %d damage", f.Damage)
+	case f.Fleet:
+		s.say("You're OUT OF BREATH, so you can't dodge, even though you're fleet-footed")
+	}
 }
 
 // breaks says what it takes to stop an enemy doing what it's doing.
@@ -258,7 +273,7 @@ func (s screen) card(verb, name string, c player.Card) {
 		s.say("  %s", about)
 		s.ways(typed, c)
 	default:
-		s.row(typed, about+over(c.Overexerts))
+		s.row(typed, about+over(c.Overexerts)+after(c.Then))
 	}
 }
 
@@ -296,7 +311,7 @@ func (s screen) targets(typed string, c player.Card) {
 		} else if t.Sets {
 			does = "sets it there"
 		}
-		s.row(fmt.Sprintf("%s %s", typed, t.At), does+outcome(t)+over(c.Overexerts))
+		s.row(fmt.Sprintf("%s %s", typed, t.At), does+outcome(t)+over(c.Overexerts)+after(t.Then))
 	}
 	if c.Absorbs > 0 {
 		s.row(fmt.Sprintf("%s choose %s", typed, sim.Absorb), fmt.Sprintf("take it in yourself, to lower your exertion by %d", c.Absorbs))
@@ -331,6 +346,21 @@ func over(exerts bool) string {
 		return ", and you'd overexert"
 	}
 	return ""
+}
+
+// after is what doing something would mean for you.
+func after(then sim.Aftermath) string {
+	text := ""
+	switch {
+	case then.Dies:
+		text = ", and you'd DIE"
+	case then.Loses > 0:
+		text = fmt.Sprintf(", and you'd lose %d health this turn", then.Loses)
+	}
+	if then.Steadies {
+		text += ", and you'd be fleet-footed again"
+	}
+	return text
 }
 
 func (s screen) deck() {
