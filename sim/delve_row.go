@@ -67,24 +67,19 @@ type Spoil struct {
 	Level int
 }
 
-// AuraStack is an aura someone starts a fight with.
-type AuraStack struct {
-	Aura   AuraID
-	Stacks int
-}
-
 // Clash is everyone you'd fight together from one place in the row, and what the
 // row does to them and you.
 type Clash struct {
 	From, Last int
 	Cards      []*DelveCard
 	Enemies    []Enemy
-	Auras      [][]AuraStack // for each enemy
-	Yours      []AuraStack
-	Why        []string // what caused all that
-	Spoils     []Spoil
-	Links      []Link
-	Keeper     bool
+	OpeningAuras
+	Why    []string // what caused all that
+	Spoils []Spoil
+	Links  []Link
+	Keeper bool
+	Tired  bool
+	Danger int
 }
 
 // clashAt works out who you'd fight: every monster up to an empty place, or a
@@ -105,6 +100,12 @@ func (d *Delve) clashAt(from int) Clash {
 	for _, id := range d.Pending {
 		m.Yours = append(m.Yours, AuraStack{id, 1})
 	}
+	if d.Tired {
+		m.Tired = true
+		m.Yours = append(m.Yours, AuraStack{arrivingTired, 1})
+		m.because("No gap since the previous fight. You %s", arrivingTired.Kind().Text)
+	}
+	m.assessFight()
 	if m.bold > 0 {
 		m.because("Everyone hits %d harder, because of how deep you are", m.bold)
 	}
@@ -388,6 +389,7 @@ func (d *Delve) under(i int) int {
 // themselves. It can't know what they'll cost you.
 type Ahead struct {
 	Clashes []Clash
+	Prizes  []Payout
 	Links   [Places]string // how each place is joined to the one before it: "fight", "effect", or not at all
 
 	// How each would change.
@@ -408,6 +410,7 @@ func (r *Run) Ahead() Ahead {
 	v := newDelver(r.Person.clone(), r.Delve.clone(), r.seed)
 	v.Delve.Phase = Walking
 	a, effects := v.walkAhead()
+	a.Prizes = v.prizes
 	for _, clash := range a.Clashes {
 		effects = append(effects, clash.Links...)
 	}

@@ -44,7 +44,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 | Document | What it covers | Often affects |
 |---|---|---|
 | [The core game](docs/core.md) | The smaller game we're heading for: one rule, four parts, what it leaves out, and what to test first | Everything |
-| [The row](docs/row.md) | Ideas for building your own fights: grounds that change the rules for both sides, prizes that pay for danger, arriving tired, events to stop for, and what the Keeper brings | Core game, dungeon, threat, combat |
+| [The row](docs/row.md) | Ideas for building your own fights: grounds that change the rules for both sides, prizes that pay for danger, arriving tired, monsters the dungeon makes you play, a board of three floors where winning changes what comes next, events to stop for, curios to gamble on, and what the Keeper brings | Core game, dungeon, threat, combat |
 | [Your character](docs/character.md) | Waking up with nothing, prepared cards, gear, blessings, and forgetting | Core game, talents |
 | [Talents](docs/talents.md) | Remembering who you were: keystones, majors, and minors, opening a second tree, and the first two trees | Core game, character, combat |
 | [The dungeon](docs/dungeon.md) | The row: what's in it, how cards change each other, levels, finding items, the map, resting, and the director | Everything |

@@ -212,18 +212,9 @@ func (r *Run) meet(c Clash) {
 	for _, why := range c.Why {
 		r.emit(Event{Kind: RowMatters, Text: why})
 	}
-	f, events := startFight(r.fightSeed(), r.Person, r.Delve.ready(r.Person), c.Enemies, groundCards(c.Yours))
+	f, events := startFight(r.fightSeed(), r.Person, r.Delve.ready(r.Person), c.Enemies, c.OpeningAuras)
 	r.Fight = f
 	r.events = append(r.events, events...)
-	for i, auras := range c.Auras {
-		for _, a := range auras {
-			f.SetAura(Subject(i+1), a.Aura, a.Stacks)
-		}
-	}
-	for _, a := range c.Yours {
-		f.SetAura(You, a.Aura, a.Stacks)
-	}
-	f.Rethink() // because so much has changed since they chose
 	r.Delve.Pending = nil
 }
 

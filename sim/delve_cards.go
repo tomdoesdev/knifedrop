@@ -18,6 +18,7 @@ import (
 //   - delve_place.go is setting out the row.
 //   - delve_walk.go is walking it, and what happens on the way.
 //   - delve_row.go is what cards do to each other, and what's ahead of you.
+//   - delve_trial.go is how terrain, danger and prizes work in The Trial.
 
 type (
 	DelveCardID string
@@ -26,6 +27,8 @@ type (
 )
 
 const (
+	Terrain    DelveKind = "terrain"
+	Prize      DelveKind = "prize"
 	Monsters   DelveKind = "monster"
 	KeeperCard DelveKind = "keeper"
 	Obstacle   DelveKind = "obstacle"
@@ -36,7 +39,7 @@ const (
 	Tool       DelveKind = "tool" // goes on top of another card
 )
 
-var delveKinds = []DelveKind{Monsters, KeeperCard, Obstacle, Treasure, Room, Happening, Supply, Tool}
+var delveKinds = []DelveKind{Monsters, KeeperCard, Obstacle, Treasure, Room, Happening, Supply, Tool, Terrain, Prize}
 
 const (
 	Places     = 7 // in the row
@@ -54,9 +57,10 @@ const (
 	water = "water" // which puts it out
 
 	// These auras are given out by the rules, and not by a card.
-	emboldened AuraID = "emboldened"
-	wellFed    AuraID = "well_fed"
-	collared   AuraID = "collared"
+	arrivingTired AuraID = "arriving_tired"
+	emboldened    AuraID = "emboldened"
+	wellFed       AuraID = "well_fed"
+	collared      AuraID = "collared"
 )
 
 // Levels is a number for each level a card can reach.
@@ -98,7 +102,7 @@ type DelveCardKind struct {
 	On      []string // kinds, tags, or IDs
 	Many    bool
 	whileOn []rowDeed // what it does for as long as it's on a card
-	onFight []rowDeed // what everyone starts with, if it's on someone you fight
+	onFight []rowDeed // opening auras from a tool or adjacent terrain
 	InFight []CardID  // what it is on your belt in a fight, for each level, or one for them all
 }
 
@@ -135,6 +139,7 @@ func (g GroundKind) yours(level int) []AuraStack {
 // DelvePlan is a dungeon made of cards.
 type DelvePlan struct {
 	ID, Name, Text string
+	BuildFights    bool // you provide the terrain and need a gap to rest
 	Keeper         DelveCardID
 	Nasty          []DelveCardID // which cards threat adds. Listing one twice makes it likelier
 	Pack           []DelveCardID // what you bring
@@ -198,7 +203,9 @@ func (k DelveCardKind) matches(who string) bool {
 }
 
 // Bad says whether it's something you have to deal with.
-func (k DelveCardKind) Bad() bool { return k.Kind == Monsters || k.Kind == Obstacle }
+func (k DelveCardKind) Bad() bool {
+	return k.Kind == Monsters || k.Kind == Obstacle || k.Kind == Terrain
+}
 
 func (k DelveCardKind) fights() bool { return k.Kind == Monsters || k.Kind == KeeperCard }
 

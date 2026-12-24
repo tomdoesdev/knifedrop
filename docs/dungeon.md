@@ -105,6 +105,8 @@
 
 **You see them before you place your own cards,** so you can plan around them.
 
+**[Idea]** You could be allowed to [move them, but not leave them out](row.md#what-the-dungeon-adds-idea).
+
 **[Example]** A round where the dungeon has taken two places:
 
 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
@@ -121,6 +123,8 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 - **There are more of them the further you go,** across each map as well as on deeper levels. With so few levels, going down can't be the only thing that makes it harder.
 
 ### Obstacles [Direction]
+
+**[Idea]** [Curios](row.md#curios-idea) could take over from these: a gamble you can tilt, and not only a price to pay.
 
 **Every obstacle has two sides: a challenge and a reward.** When they were all challenge, holding them forever was simply the right thing to do.
 
@@ -386,7 +390,7 @@ Your camping kit could go just after the Skeletons, and you could [stack your Ro
 
 ### Side rooms [Idea]
 
-**Some cards could add a place above or below the row,** so you build the dungeon as well as fill it. The row itself stays seven places long.
+**Some cards could add a place above or below the row,** so you build the dungeon as well as fill it. The row itself stays seven places long. [More than one floor](row.md#more-than-one-floor-idea) is a newer idea that would replace this.
 
 **[Example]** Play a Corridor on place 3, and a side room opens above it:
 

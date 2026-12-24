@@ -25,7 +25,7 @@ func main() {
 	log.SetFlags(0)
 	var want headless.StartSetup
 	flag.Uint64Var(&want.Seed, "seed", rand.Uint64N(1_000_000), "the same seed is always the same dungeon and the same luck")
-	flag.StringVar(&want.Delve, "delve", "", "which dungeon, such as crown, chapel, or forge")
+	flag.StringVar(&want.Delve, "delve", "", "which dungeon, such as crown, chapel, forge, or trial")
 	flag.StringVar((*string)(&want.Adventurer), "as", "", "who to play, such as pip")
 	from := flag.String("from", "", "carry on from where a recording or scenario ends")
 	again := flag.Bool("continue", false, "carry on with your last run in the terminal")

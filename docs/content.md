@@ -287,7 +287,7 @@ aura { id = "immolated",   name = "Immolated",   lasts = 3,        effects = { b
 aura { id = "off_balance", name = "Off balance", spent_by = "hit", effects = { exposed = 3 } }
 ```
 
-**The number after each effect is its strength,** for each stack. It's `{n}` in the effect's text, and `n` in what it does. An aura's text is written from its effects.
+**The number after each effect is its strength,** for each stack. It's `{n}` in the effect's text, and `n` in what it does. An aura's text is written from its effects. On someone who has it, that shows the total for all their stacks, but only if everything it does is an effect with `adds`. Otherwise, it's for one stack.
 
 ### Effects
 
@@ -308,6 +308,12 @@ Effects happen in the order they're written in the file, whichever you had first
 |---|---|
 | `damage_taken` | By every hit on them |
 | `damage_dealt` | By their hits. On you, that's your attacks, not items |
+| `bloodied_damage` | Extra attack damage for each full quarter of the attacker's health lost |
+| `windup_damage` | Extra damage for each turn an enemy spends winding up a slow attack before it lands |
+| `drawn_out_damage` | Extra damage on an enemy's quick attacks for each turn the fight has lasted before they land. The first turn adds nothing |
+| `extra_turns` | Extra turns for an enemy's slow attacks from a starting aura, without the usual delay penalty |
+| `held_damage` | Extra damage for each turn an attack card has stayed in your hand |
+| `breath_lost` | How much less exertion you recover each turn, down to zero recovery |
 | `max_health_lost` | A percentage off your maximum health |
 | `tired_damage` | What your attacks gain for every 2 full pips |
 | `break_damage` | What each of your blows adds towards [breaking](combat-prototype.md#clocks) an attack |
@@ -315,7 +321,7 @@ Effects happen in the order they're written in the file, whichever you had first
 | `strike_damage` | What your strikes gain |
 | `spread` | The percentage of what you do to one enemy that reaches the ones beside it |
 
-Only the first two do anything for an enemy.
+Only the first six do anything for an enemy.
 
 ### Auras
 
@@ -410,6 +416,8 @@ delve_stop { id = "crypt", name = "Crypt", guard = "ogre", on_arrive = { gold { 
 | `delve_stop` | Somewhere on [the map](combat-prototype.md#the-map) of a level |
 | `delve` | A dungeon: its `keeper`, the `nasty` cards that threat adds, what you `pack`, the tools it `finds` for you in treasure, and its `levels`. A tool can't go in a deck, and nothing else can be found. What's on your belt is up to the [adventurer](#adventurers) |
 
+For [The Trial](combat-prototype.md#the-row), `build_fights = true` turns on arriving tired, danger, `terrain` and `prize` cards, and turns off background boons and banes. Omit `pack` to deal only from the level deck. Omit both `fixed` and `fixtures` to leave out random fixed cards.
+
 **Three numbers are for levels 1, 2, and 3,** as in `hurt { 7, 10, 13 }`. They're the card's own levels, or the dungeon's for a ground or a stop. One number, as in `heal(4)`, is the same at every level.
 
 ### When a card in the row does something
@@ -422,7 +430,7 @@ delve_stop { id = "crypt", name = "Crypt", guard = "ogre", on_arrive = { gold { 
 | `for_each_beside` | The same, but it's what the card gets. It counts once for every neighbour of that kind | Any but a tool |
 | `gains` | They reach a level. It has a list for level 2, and one for level 3, and every monster needs both | Monsters |
 | `while_on` | For as long as it's on a card | Tools |
-| `on_fight` | You fight the monsters it's on | Tools |
+| `on_fight` | A tool affects the monsters it's on. Terrain affects each fight beside it, with `gain` for you and `apply` for every enemy | Tools and terrain |
 
 - **A neighbour can be a kind, a tag, or the ID of one card,** the same as what a tool can go `on`. So `for_each_beside = { bones = { gold(15) } }` only counts Piles of Bones. A Keeper counts as a `monster`.
 - **A fire that water has put out** doesn't hurt you, does nothing to its neighbours, and doesn't count as a `fire`.

@@ -10,8 +10,8 @@ Everything here is a prototype choice, not a design decision. If a rule feels wr
 
 | In | Left out for now |
 |---|---|
-| Three dungeons made of cards, each with its own Keeper, and a map for each level | [Threat changing the map](threat.md#threat-on-the-map-idea), [affixes](threat.md#affixes-direction), [the Keeper's chest](treasure.md#the-keepers-chest-direction), packing your own delve deck, leaving early, the town |
-| Fights in a line, seen from the side | [Your own slow attacks](combat.md#your-own-slow-attacks-direction), and what the row does to clocks |
+| Four dungeons made of cards, with a Keeper and a map for each level | [Threat changing the map](threat.md#threat-on-the-map-idea), [affixes](threat.md#affixes-direction), [the Keeper's chest](treasure.md#the-keepers-chest-direction), packing your own delve deck, leaving early, the town |
+| Fights in a line, seen from the side, with terrain that can change their clocks | [Your own slow attacks](combat.md#your-own-slow-attacks-direction) |
 | Two adventurers, who fight with their bare hands and remember [talents](#remembering) from two trees | [Gear](character.md#gear-direction), blessings, forgetting a talent, and the other trees |
 | Exertion, Strain, Exhaustion, and Well Rested | Fleeing, enemies surprising you, hidden plans |
 | One belt for the row and fights, and items with several uses | Sound |
@@ -71,6 +71,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | Walking the row | `delve_walk.go`, and `delver.go` for who does it |
 | What a card in the row can do to you, to its neighbours, or to who you fight | `delve_deeds.go` |
 | Who fights together, which auras everyone starts with, and the preview | `delve_row.go` |
+| Terrain, danger and prizes in The Trial | `delve_trial.go` |
 | What you could do now, what a card would do before you play it, and what ending your turn would cost | `legal.go`, `forecast.go` |
 | What the player reads | `wording.go`, `delve_text.go`, and the names and text in `assets/content/` |
 | How the Lua files are read | `content.go` and `content_fields.go`, then `content_deeds.go`, `content_cards.go`, `content_talents.go`, `content_traps.go`, `content_auras.go`, `content_people.go`, `content_delve.go`, and `content_delve_deeds.go` |
@@ -276,7 +277,7 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 | **Chain** | Half of what you do to one enemy reaches the ones beside them |
 | **Shifting ground** | Use your quick action to move anything you've put in the line |
 | **Gathering storm** | Each strike that lands makes later ones in that fight do 3 more damage |
-| **Rooted** | A Totem that's still standing when you win takes the next empty place in the row. Monsters beside it start the fight taking 2 more from each hit |
+| **Rooted** | A Totem that's still standing when you win takes the next empty place in the row. Monsters beside it start the fight taking 2 more from each hit. In [The Trial](#the-row), you still catch your breath there, because it only ever takes a gap |
 | **Grounded** | Enemies can't step into a rank where you've put something. You can still throw them there |
 | **Eye of the storm** | Take in a Lightning yourself instead of calling it down. It costs nothing, and lowers your exertion by up to 5 |
 | **Endless storm** | Anything still in the line when you win is there when the next fight starts, except traps from the ground |
@@ -440,7 +441,13 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and
 
 [The dungeon](dungeon.md) and [Threat and the Keepers](threat.md) explain the rules. This is only what the prototype adds or decides. It's here to find out **how exploring and combat affect each other**.
 
-**Choose one of three dungeons,** each named after its Keeper. In the terminal, that's `mise run play -- -delve crown`, or `chapel` or `forge`. The seed decides everything else.
+**Choose one of four dungeons.** In the terminal, that's `mise run play -- -delve crown`, or `chapel`, `forge` or `trial`.
+
+**[The Trial](prototype.md#next-building-your-own-fights-idea)** has one level ending with the Bone King. The map still has guards, but the row has no random fixtures, boons or banes. You place the terrain yourself. It affects both adjacent fights. Hold it and it grows, costing as much threat as a monster. Place it beside no fight and it goes back into the deck unchanged.
+
+**Try two plans for the same hand** with `mise run play -- -from scenarios/trial-two-plans.jsonl`. The two packs of Rats are together and the Skeletons come straight after the prize. That's 6 danger and 2 memories. Enter `back rats#6`, `put rats#6 7` and `put skeletons 5` to split the fights and leave gaps. Now you start every fight fresh, but the prize pays nothing.
+
+Heavy silence counts the turns spent winding up before a hit lands. An Ogre takes three turns to attack, so it earns two bonuses. Thin air gives it another turn to wind up. Delaying the blow also adds a turn and still carries the usual damage penalty. Quick attacks have no wind-up, so they count the turns the fight has lasted instead: nothing on the first turn, one bonus on the second, and so on. Delaying one, or making it move forward first, gives it another.
 
 **A fight starts when you walk into a monster,** with your real deck and belt. Your health, Strain, and items carry on from one fight to the next.
 

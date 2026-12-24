@@ -92,3 +92,12 @@ aura { id = "on_spikes",      name = "On a spike trap",  max_stacks = 7, cards =
 aura { id = "on_loose_floor", name = "On a loose floor", max_stacks = 7, cards = { "loose_board", "loose_board", "trapdoor" } }
 aura { id = "on_tripwire",    name = "On a tripwire",    max_stacks = 7, cards = { "trip_line", "trip_line", "snare" } }
 aura { id = "on_holy_ground", name = "On holy ground",   max_stacks = 7, cards = { "blessing", "blessing" } }
+
+-- Opening conditions from the Trial.
+aura { id = "arriving_tired", name = "Arriving tired", text = "start with 3 exertion", on_fight_start = { tire(3) } }
+aura { id = "heavy_silence", name = "Heavy silence", max_stacks = 6, effects = { patience_damage = 1 } }
+aura { id = "long_windup", name = "Heavy silence", max_stacks = 14, effects = { windup_damage = 1 } }
+aura { id = "on_edge", name = "On edge", max_stacks = 6, effects = { drawn_out = 1 } }
+aura { id = "blood_in_the_air", name = "Blood in the air", max_stacks = 6, effects = { bloodied = 1 } }
+aura { id = "thin_air", name = "Thin air", max_stacks = 6, effects = { short_of_breath = 1 } }
+aura { id = "slowed", name = "Thin air", max_stacks = 2, effects = { slower = 1 } }

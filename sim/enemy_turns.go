@@ -1,9 +1,26 @@
 package sim
 
-// join adds an enemy to the fight, and decides where in its plan it starts.
-func (f *Fight) join(e Enemy) Subject {
+// addEnemy assigns a stable subject before any starting auras are given out.
+func (f *Fight) addEnemy(e Enemy) *Enemy {
 	f.joined++
 	e.num = f.joined
+	f.Enemies = append(f.Enemies, e)
+	return &f.Enemies[len(f.Enemies)-1]
+}
+
+// join is for reinforcements. The original enemies wait for opening upkeep.
+func (f *Fight) join(e Enemy) Subject {
+	added := f.addEnemy(e)
+	f.firstMove(added)
+	return added.num
+}
+
+// firstMove chooses a starting step, or leaves the decision to enemiesChoose
+// for an enemy that needs to see what you're doing.
+func (f *Fight) firstMove(e *Enemy) {
+	for _, a := range f.allEnemies {
+		f.SetAura(e.num, a.Aura, a.Stacks)
+	}
 	if k := e.kind(); k.choose != nil {
 		e.unsure = !e.stepSet
 	} else if !k.fixedStart {
@@ -13,8 +30,6 @@ func (f *Fight) join(e Enemy) Subject {
 			e.begin()
 		}
 	}
-	f.Enemies = append(f.Enemies, e)
-	return e.num
 }
 
 // enemiesChoose happens once, as your turn starts. Their plans then stay the
@@ -118,7 +133,21 @@ func (f *Fight) damageFrom(e Enemy, m Move) int {
 	if m.Damage == 0 {
 		return 0
 	}
-	return m.Damage + e.debt(m) + f.extra(e.num, DamageDealt) + f.extra(You, DamageTaken)
+	bonus := f.extra(e.num, BloodiedDamage)*quartersLost(e.Health, e.MaxHealth()) + f.patience(e, m)
+	return m.Damage + e.debt(m) + f.extra(e.num, DamageDealt) + f.extra(You, DamageTaken) + bonus
+}
+
+// patience is what a move gains from time passing before it lands. Slow attacks count their
+// own wind-up, and quick ones count how long the fight has lasted.
+func (f *Fight) patience(e Enemy, m Move) int {
+	if m.turns() > 1 {
+		// Forecast the full wind-up. A delay gives it another turn to
+		// build strength, but moving forward or losing a turn pauses it.
+		return (m.turns() - 1 + e.extraWindup(m) + e.delays) * f.extra(e.num, WindupDamage)
+	}
+	// It might not land this turn, if it has to move forward first or you've delayed it.
+	until := max(0, f.Lands(e)-1)
+	return (f.Round - 1 + until) * f.extra(e.num, DrawnOutDamage)
 }
 
 // losesTurn finds the aura that will stop an enemy's clock for a turn, if any.

@@ -67,8 +67,9 @@ type Fight struct {
 	Placed []Placed  // the cards you've put in the line
 	fallen []EnemyID // who's died since your last turn, but could get back up
 
-	grants []grant // everyone's auras
-	joined Subject // the last number given to an enemy
+	allEnemies []AuraStack // permanent conditions shared by newcomers
+	grants     []grant     // everyone's auras
+	joined     Subject     // the last number given to an enemy
 
 	rng      *rand.Rand
 	events   []Event // what the current command has done so far
@@ -113,31 +114,50 @@ type Setup struct {
 // setup, enemies, and commands always give the same fight.
 func NewFight(seed uint64, s Setup, enemies []Enemy) (*Fight, []Event) {
 	you := newPerson(s)
-	return startFight(seed, you, you.newCards(s.Belt), enemies, nil)
+	return startFight(seed, you, you.newCards(s.Belt), enemies, OpeningAuras{})
 }
 
-// startFight also puts in any cards that are only for this one, from the ground
-// you're on.
-func startFight(seed uint64, you *Person, belt []Card, enemies []Enemy, ground []CardID) (*Fight, []Event) {
+// openFight runs after the opening upkeep so timed effects get their
+// full duration. Give everyone their auras before starting any clocks.
+func (f *Fight) openFight(o OpeningAuras) {
+	for i, auras := range o.Auras {
+		for _, a := range auras {
+			f.SetAura(Subject(i+1), a.Aura, a.Stacks)
+		}
+	}
+	for _, a := range o.Yours {
+		f.SetAura(You, a.Aura, a.Stacks)
+	}
+	for i := range f.Enemies {
+		f.firstMove(&f.Enemies[i])
+	}
+	// Starting effects react once, in the usual order, even when several
+	// sources contributed to one aura. Only report what happens afterwards.
+	before := len(f.events)
+	f.happens(You, onFightStart, moment{})
+	f.events = f.events[:before]
+}
+
+// startFight shuffles in any temporary cards before drawing the first hand.
+func startFight(seed uint64, you *Person, belt []Card, enemies []Enemy, opening OpeningAuras) (*Fight, []Event) {
 	f := &Fight{
-		Person:  you,
-		Belt:    belt,
-		Outcome: Ongoing,
-		rng:     rand.New(rand.NewPCG(seed, 0)),
+		Person:     you,
+		allEnemies: opening.AllEnemies,
+		Belt:       belt,
+		Outcome:    Ongoing,
+		rng:        rand.New(rand.NewPCG(seed, 0)),
 	}
 	f.Draw = slices.Concat(you.Cards, you.Added)
 	f.Draw = append(f.Draw, you.newCards(you.auraCards())...)
-	f.Draw = append(f.Draw, you.newCards(ground)...)
+	f.Draw = append(f.Draw, you.newCards(groundCards(opening.Yours))...)
 	f.shuffle(f.Draw)
 	for _, e := range enemies {
-		f.join(e)
+		f.addEnemy(e)
 	}
 	f.bringAuras()
-	f.happens(You, onFightStart, moment{})
-	f.events = nil // you came in like this, so nobody has to say so
 	f.carryOn(you.Carried)
 	you.Lasting, you.Added, you.Carried = nil, nil, nil // the fight has them now
-	f.startTurn()
+	f.startTurn(&opening)
 	return f, f.takeEvents()
 }
 
@@ -226,7 +246,7 @@ func (f *Fight) Check(c Command) error {
 	return fmt.Errorf("unknown command %d", c.Kind)
 }
 
-func (f *Fight) startTurn() {
+func (f *Fight) startTurn(opening *OpeningAuras) {
 	f.Round++
 	f.Block, f.attacks = 0, 0
 	f.wasHurt, f.once, f.stopping = false, nil, false
@@ -240,6 +260,9 @@ func (f *Fight) startTurn() {
 		return
 	}
 	f.away = false
+	if opening != nil {
+		f.openFight(*opening)
+	}
 	if f.Winded {
 		f.enemiesChoose()
 		return // you draw nothing
@@ -266,7 +289,12 @@ func (f *Fight) drawUp() {
 
 // Recovery is how much exertion you'd get back if your turn ended now. Every
 // card of yours that you leave unplayed is a chance to breathe.
-func (f *Fight) Recovery() int { return f.Adventurer.Kind().Recovery + f.breaths() }
+func (f *Fight) Recovery() int { return f.recovery(f.breaths()) }
+
+// recovery applies a penalty once to the whole turn, including base recovery.
+func (f *Fight) recovery(unplayed int) int {
+	return max(0, f.Adventurer.Kind().Recovery+unplayed-f.extra(You, BreathLost))
+}
 
 // breaths is none while you're winded, because you've already caught your breath.
 func (f *Fight) breaths() int {
@@ -292,6 +320,14 @@ func (f *Fight) endTurn() {
 	f.enemiesAct(unplayed)
 }
 
+// holdCards counts only cards kept through the end of your turn. Those
+// drawn during the enemies' actions start fresh.
+func (f *Fight) holdCards() {
+	for i := range f.Hand {
+		f.Hand[i].held++
+	}
+}
+
 // enemiesAct finishes your turn, lets the enemies act, and starts the next one. You
 // keep whatever you're holding, unless you earned it from a chain.
 func (f *Fight) enemiesAct(unplayed int) {
@@ -299,9 +335,10 @@ func (f *Fight) enemiesAct(unplayed int) {
 	if f.caught(); f.settle() {
 		return
 	}
-	f.breath = f.Adventurer.Kind().Recovery + unplayed
+	f.breath = f.recovery(unplayed)
 	f.happens(You, onWait, moment{size: unplayed})
 	f.endChains()
+	f.holdCards()
 
 	// The order is fixed before anyone moves, so everyone acts exactly once.
 	slices.SortFunc(f.Enemies, func(a, b Enemy) int {
@@ -318,7 +355,7 @@ func (f *Fight) enemiesAct(unplayed int) {
 	if !f.wasHurt {
 		f.happens(You, onUnhurt, moment{})
 	}
-	f.startTurn()
+	f.startTurn(nil)
 }
 
 // settle ends the fight if anything has decided it, and says whether it's over.

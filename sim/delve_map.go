@@ -253,6 +253,9 @@ func (d *Delve) LastLevel() bool { return d.Level == len(d.Plan().Levels) }
 // fixedCards is how many are in every row on this path.
 func (d *Delve) fixedCards() int {
 	n := d.Plan().Levels[d.Level-1].Fixed
+	if n == 0 { // No fixtures to draw, even on the second half of the map.
+		return 0
+	}
 	if d.Stops[d.To].Column > pastMiddle {
 		n++
 	}

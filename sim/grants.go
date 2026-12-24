@@ -69,6 +69,9 @@ type AuraOn struct {
 // Adds is how much an aura adds to a number, with every stack counted.
 func (a AuraOn) Adds(s Stat) int { return a.Stacks * a.adds(s) }
 
+// Explain is what it's doing to whoever has it, with every stack counted if they add up.
+func (a AuraOn) Explain() string { return a.scaledText(a.Stacks) }
+
 // Auras lists what someone has, oldest first.
 func (f *Fight) Auras(who Subject) []AuraOn {
 	var on []AuraOn
@@ -110,7 +113,20 @@ func (f *Fight) as(from source, do func()) {
 }
 
 // SetAura gives someone an aura they start the fight with, so nothing reacts.
-func (f *Fight) SetAura(who Subject, id AuraID, stacks int) { f.put(who, id, source{}, stacks) }
+func (f *Fight) SetAura(who Subject, id AuraID, stacks int) {
+	f.put(who, id, source{}, stacks)
+	if who == You || id.Kind().adds(ExtraTurns) == 0 {
+		return
+	}
+	// Fixed starts and scenario setups already have a clock. Adjust it
+	// by the change in wind-up so multiple sources respect the stack cap.
+	if i := f.enemyNumbered(who); i >= 0 {
+		e := &f.Enemies[i]
+		before := e.extraWindup(e.move())
+		e.slowBy = f.extra(who, ExtraTurns)
+		e.left += e.extraWindup(e.move()) - before
+	}
+}
 
 func (f *Fight) put(who Subject, id AuraID, from source, stacks int) {
 	if stacks <= 0 {

@@ -13,6 +13,7 @@ type delver struct {
 	Delve *Delve
 	seed  uint64
 
+	prizes  []Payout // guaranteed rewards, kept separate from random memories
 	events  []Event
 	met     *Clash  // who you'd fight, if you've just reached them
 	outcome Outcome // of the whole run

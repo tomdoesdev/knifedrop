@@ -16,6 +16,7 @@ type Enemy struct {
 	acted   bool    // it has used up at least one step
 	unsure  bool    // it needs to choose its next step
 	broken  int     // how many of its attacks you've broken
+	slowBy  int     // extra turns on each slow attack from fight-long effects
 	worn    int     // damage that already counts towards breaking its next one
 	clock
 }

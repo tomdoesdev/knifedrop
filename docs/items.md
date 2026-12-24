@@ -90,6 +90,15 @@ Everything else you own stays in storage, in town.
 
 **[Idea] The Keeper is a card you can stack on, too,** so some items are worth saving for him.
 
+### Items for curios [Idea]
+
+**The right item makes a [curio](row.md#curios-idea) safer.** You put it on the card, like any other, and it turns marks good. **[Example]** Holy water suits a Shrine, and a crowbar suits a Sealed coffin.
+
+- **It does the job of a neighbour,** so it frees up a place in your layout. An item is what you spend when the board won't work out.
+- **The wrong item shouldn't be wasted.** You should see what it would do before you use it up.
+
+**The choice:** do I spend an item on better odds, or build the odds myself?
+
 ### Your belt [Direction]
 
 **A few items sit on your belt instead of in your hand,** so they're there whenever you want them.

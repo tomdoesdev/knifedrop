@@ -6,7 +6,8 @@ import "fmt"
 // clock moves on as your turn ends, and whatever has run out lands. You can break
 // an attack before then, or delay it, but a delayed one hits harder.
 
-// MostTurns is the longest anything takes, unless you delay it.
+// MostTurns limits a move's base duration and the forecast. Starting
+// conditions and delays can put a hit beyond that forecast.
 const MostTurns = 4
 
 // clock is how far an enemy has got with its move.
@@ -22,7 +23,16 @@ func (m Move) turns() int { return max(1, m.Turns) }
 
 // begin starts the clock for the step it's on.
 func (e *Enemy) begin() {
-	e.clock, e.worn = clock{left: e.kind().plan[e.step].turns(), taken: e.worn}, 0
+	m := e.move()
+	e.clock, e.worn = clock{left: m.turns() + e.extraWindup(m), taken: e.worn}, 0
+}
+
+// extraWindup never turns a quick hit or a preparation into a slow attack.
+func (e Enemy) extraWindup(m Move) int {
+	if m.Damage > 0 && m.turns() > 1 {
+		return e.slowBy
+	}
+	return 0
 }
 
 // SetClock picks how many turns are left until its move lands, counting this one.

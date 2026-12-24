@@ -382,6 +382,9 @@ type ExpectDelve struct {
 
 // ExpectAhead checks what you're told would happen if you walked the row.
 type ExpectAhead struct {
+	Danger []int    `json:"danger,omitempty"` // for each fight in walking order
+	Tired  []bool   `json:"tired,omitempty"`
+	Prizes []int    `json:"prizes,omitempty"` // memories for each prize from left to right
 	Health *int     `json:"health,omitempty"`
 	Threat *int     `json:"threat,omitempty"`
 	Strain *int     `json:"strain,omitempty"`
@@ -430,17 +433,27 @@ func (want ExpectAhead) check(m *mismatches, a sim.Ahead) {
 	same(m, "items ahead", a.Items, want.Items)
 	same(m, "items left behind", a.Left, want.Left)
 	var fights []string
+	var danger, prizes []int
+	var tired []bool
 	for _, c := range a.Clashes {
 		fights = append(fights, c.Names())
+		danger = append(danger, c.Danger)
+		tired = append(tired, c.Tired)
 	}
+	for _, p := range a.Prizes {
+		prizes = append(prizes, p.Memories)
+	}
+	sameList(m, "danger ahead", danger, want.Danger)
+	sameList(m, "arriving tired", tired, want.Tired)
+	sameList(m, "prizes ahead", prizes, want.Prizes)
 	sameList(m, "fights ahead", fights, want.Fights)
 	sameList(m, "links", a.Links[:], want.Links)
 }
 
 // sameList checks names in order, unless they were left out.
-func sameList(m *mismatches, what string, got, want []string) {
+func sameList[T comparable](m *mismatches, what string, got, want []T) {
 	if want != nil && !slices.Equal(got, want) {
-		m.add(what, fmt.Sprintf("%q", got), fmt.Sprintf("%q", want))
+		m.add(what, fmt.Sprintf("%#v", got), fmt.Sprintf("%#v", want))
 	}
 }
 

@@ -10,13 +10,22 @@ import (
 	"knifedrop/sim"
 )
 
-// cards draws the row, what's ahead of you, and what you're holding.
-func (s screen) cards(v *player.Row) {
-	name := namer(v)
-	s.say("Gold %d   Deck %d   An empty place has a %d%% chance of a bane, and %d%% of a boon", v.Gold, v.Deck, v.Bane, v.Boon)
+// summary shows the planning advice that applies in this dungeon.
+func (s screen) summary(v *player.Row) {
+	advice := v.Advice
+	if advice == "" {
+		advice = fmt.Sprintf("An empty place has a %d%% chance of a bane, and %d%% of a boon", v.Bane, v.Boon)
+	}
+	s.say("Gold %d   Deck %d   %s", v.Gold, v.Deck, advice)
 	if v.Fed > 0 || v.Collars > 0 {
 		s.say("The Keeper hits %d harder from sacrifices, and takes %d more from hits because of collars", v.Fed, v.Collars)
 	}
+}
+
+// cards draws the row, what's ahead of you, and what you're holding.
+func (s screen) cards(v *player.Row) {
+	name := namer(v)
+	s.summary(v)
 	if v.Phase == sim.Routing {
 		s.level(v.Map)
 	} else {
@@ -149,6 +158,13 @@ func (s screen) ahead(a player.Ahead) {
 	for _, f := range a.Fights {
 		s.clash(f)
 	}
+	for _, p := range a.Prizes {
+		reward := fmt.Sprintf("%d memories", p.Memories)
+		if p.Memories == 1 {
+			reward = "1 memory"
+		}
+		s.say("  Prize at %d, danger %d → %s", p.Place, p.Danger, reward)
+	}
 	if a.Keeper {
 		s.say("  Threat fills up on the way, and the Keeper comes")
 	}
@@ -177,6 +193,13 @@ func (s screen) clash(f player.Clash) {
 	where := fmt.Sprintf("at %d", f.From)
 	if f.Last > f.From {
 		where = fmt.Sprintf("from %d to %d", f.From, f.Last)
+	}
+	if f.Danger > 0 {
+		arrival := "fresh"
+		if f.Tired {
+			arrival = "arrive tired"
+		}
+		where += fmt.Sprintf(" (danger %d, %s)", f.Danger, arrival)
 	}
 	s.say("  Fight %s: %s", where, f.Who)
 	for _, why := range f.Why {

@@ -380,3 +380,27 @@ func TestAnAbilityCanEndTheFight(t *testing.T) {
 		t.Errorf("%v: %v, want a win", err, f.Outcome)
 	}
 }
+
+// The number after a condition's name is its stacks, so the text has to say what they all come
+// to. One that also does something else is worded for a single stack throughout.
+func TestConditionsShowTheirTotal(t *testing.T) {
+	for _, tc := range []struct {
+		aura   AuraID
+		stacks int
+		want   string
+	}{
+		{"long_windup", 7, "slow attacks gain +7 per wind-up turn"},
+		{"long_windup", 99, "slow attacks gain +14 per wind-up turn"},
+		{"slowed", 2, "slow attacks start with +2 on their clock"},
+		{"emboldened", 3, "hits do 3 more damage"},
+		{"knitting", 3, "heals 2 a turn"},
+	} {
+		if got := (AuraOn{Aura: tc.aura.Kind(), Stacks: tc.stacks}).Explain(); got != tc.want {
+			t.Errorf("%d %s: got %q, want %q", tc.stacks, tc.aura, got, tc.want)
+		}
+	}
+	tired := Exhausted.Kind()
+	if got := (AuraOn{Aura: tired, Stacks: 2}).Explain(); got != tired.Text {
+		t.Errorf("exhausted: got %q, want %q", got, tired.Text)
+	}
+}

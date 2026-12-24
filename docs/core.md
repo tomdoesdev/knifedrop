@@ -28,7 +28,7 @@ You always see the price before you pay it. If an idea has nothing to do with th
 - **What you beat leaves its loot where it stood,** so its neighbours matter after the fight too.
 - **What you hold back grows,** and adds threat.
 - **At the end of a row, you choose one of two ways on.** Each one says what it brings.
-- **[Idea] You build your own fights,** out of who, where, and why. [The row](row.md) has the details, including one more rule: without a gap between two fights, you [arrive tired](row.md#arriving-tired-idea).
+- **[Idea] You build your own fights,** out of who, where, and why. [The row](row.md) has the details, including one more rule: without a gap between two fights, you [arrive tired](row.md#arriving-tired-idea). It could also have [more than one floor](row.md#more-than-one-floor-idea), so cards have neighbours above and below.
 
 **The choice:** what goes next to what, and what can wait?
 

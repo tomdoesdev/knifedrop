@@ -441,3 +441,26 @@ func TestKeysOnThePage(t *testing.T) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
+
+// Both layouts come from the same row. Moving the Ogre closes a gap and
+// brings its danger into the prize shown on the page.
+func TestTrialPreview(t *testing.T) {
+	s := &server{dir: t.TempDir()}
+	start := headless.RunSetup{Seed: 1, Delve: headless.DelveSetup{ID: "trial", Row: []string{"thin_air", "rats", "prize", "", "ogre"}}}
+	if err := s.use(session.New(s.dir, start)); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := s.session.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	before := post[view](t, s, "GET", "/run", "", http.StatusOK).Row.Ahead
+	after := post[view](t, s, "POST", "/command", `{"put":"ogre","in":4}`, http.StatusOK).Row.Ahead
+	if before.Fights[1].Tired || before.Prizes[0].Memories != 0 {
+		t.Errorf("with a gap: %+v", before)
+	}
+	if !after.Fights[1].Tired || after.Fights[1].Danger != 2 || after.Prizes[0] != (player.Prize{Place: 3, Danger: 4, Memories: 1}) {
+		t.Errorf("without a gap: %+v", after)
+	}
+}

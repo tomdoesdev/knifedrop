@@ -80,6 +80,11 @@ export async function walk(into, from, to, beat) {
   await beat(time)
 }
 
+// Both previews use the totals from the simulated walk, including any
+// victories that have already left loot in the row.
+const reward = p => `${p.danger} danger → ${p.memories} ${p.memories === 1 ? 'memory' : 'memories'}`
+const risk = f => f.danger ? ` · ${f.danger} danger · ${f.tired ? 'arrive tired' : 'fresh'}` : ''
+
 const signed = (n, what) => `${n > 0 ? '+' : ''}${n} ${what}`
 
 // showRow draws everything. send is how to give a command, and choices is whatever
@@ -133,6 +138,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
   }
   const place = (p, i) => {
     const n = i + 1, c = p.card, fits = held?.fits.includes(n)
+    const prize = row.ahead.prizes.find(p => p.place === n)
     const inside = []
     if (c) {
       inside.push(face(c), ...[...c.tools, ...c.pile].map(t => {
@@ -141,13 +147,14 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
         chip.title = t.canBack ? `Take it back. ${t.text}` : t.text
         return chip
       }))
+      if (prize) inside[0].append(el('strong', 'payout', reward(prize)))
       if (p.ground) inside.push(el('span', `under ${p.kind}`, p.under ? `On a ${p.ground}: ${p.under}` : `Covers a ${p.ground}`))
       if (fits) inside[0].onclick = () => put(picked, n)
     } else {
       inside.push(button(`none ${p.kind}`, () => fits && put(picked, n), p.ground ? el('b', '', p.ground) : String(n), p.text ? el('span', '', `If left empty: ${p.text}`) : '', p.with ? el('small', '', p.with) : ''))
       inside[0].disabled = !fits
     }
-    inside[0].setAttribute('aria-label', `Place ${n}: ${c?.name ?? (p.ground || 'empty')}`)
+    inside[0].setAttribute('aria-label', `Place ${n}: ${c?.name ?? (p.ground || 'empty')}${prize ? ', ' + reward(prize) : ''}`)
     return linked(drops(el('div', 'place' + (fits ? ' fits' : ''), ...inside), fits, num => put(num, n)), p)
   }
 
@@ -174,7 +181,8 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
   const ahead = routing ? [] : [
     a.left ? el('p', 'bad', `You don't have room to carry ${a.left} of the items here, so you'd leave ${a.left === 1 ? 'it' : 'them'} behind. Use some tools, or put them on your belt.`) : '',
     el('p', '', sums.length ? `If you walk it, apart from what the fights cost: ${sums.join(', ')}.` : 'Apart from any fights, walking this changes nothing.'),
-    ...a.fights.map(f => el('p', '', el('b', 'bad', `Fight ${f.from === f.last ? `at ${f.from}` : `from ${f.from} to ${f.last}`}: `), f.who, ...f.why.map(w => el('span', 'why', w)))),
+    ...a.fights.map(f => el('p', '', el('b', 'bad', `Fight ${f.from === f.last ? `at ${f.from}` : `from ${f.from} to ${f.last}`}${risk(f)}: `), f.who, ...f.why.map(w => el('span', 'why', w)))),
+    ...a.prizes.map(p => el('p', 'gold', `Prize at ${p.place} · ${reward(p)}`)),
     a.keeper ? el('p', 'bad', 'Threat fills up on the way, and the Keeper comes.') : '',
     a.dies ? el('p', 'bad', 'It would kill you.') : '',
   ]
@@ -190,7 +198,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
 
   const top = [
     `${row.name}, level ${row.level} of ${row.levels}`, routing ? '' : `Round ${row.round}`, `${row.gold} gold`, `${row.deck} in the deck`,
-    `Empty places: ${row.bane}% bane, ${row.boon}% boon`,
+    row.advice || `Empty places: ${row.bane}% bane, ${row.boon}% boon`,
     row.fed ? `Sacrifices: the Keeper hits ${row.fed} harder` : '', row.collars ? `Collars: he takes ${row.collars} more` : '',
   ].filter(Boolean)
 

@@ -49,6 +49,9 @@ type Delve struct {
 	Packed  []*DelveCard `json:"packed"` // yours, for the levels to come
 	Offer   []*DelveCard `json:"offer,omitempty"`
 
+	Tired     bool      `json:"tired,omitempty"`     // no gap crossed since the last fight
+	Victories []Victory `json:"victories,omitempty"` // fights won in this row
+
 	Travel // where you are on this level's map
 
 	Gold    int      `json:"gold"`
@@ -107,6 +110,7 @@ func (d *Delve) clone() *Delve {
 		*cards = cloneCards(*cards)
 	}
 	c.Grounds, c.Pending = slices.Clone(d.Grounds), slices.Clone(d.Pending)
+	c.Victories = slices.Clone(d.Victories)
 	c.Stops = slices.Clone(d.Stops) // nothing ever changes a path
 	return &c
 }
@@ -235,12 +239,19 @@ func (v *delver) beginRound() {
 		v.fix(at, d.newCard(pickOne(v.luck(), d.Plan().Levels[d.Level-1].Fixtures), 1))
 	}
 	v.blockWay(spots[n:])
-	for i, c := range d.Row {
-		if c == nil {
-			d.Grounds[i] = v.rollGround()
-		}
+	if !d.Plan().BuildFights {
+		v.fillGrounds()
 	}
 	v.drawHand()
+}
+
+// fillGrounds rolls only for places left open by the dungeon.
+func (v *delver) fillGrounds() {
+	for i, c := range v.Delve.Row {
+		if c == nil {
+			v.Delve.Grounds[i] = v.rollGround()
+		}
+	}
 }
 
 func (v *delver) fix(at int, c *DelveCard) {
@@ -271,6 +282,9 @@ func without(cards []*DelveCard, c *DelveCard) []*DelveCard {
 // Threat pulls it one way, and praying pulls it back. Where you're going can do
 // either.
 func (d *Delve) Odds() (bane, boon int) {
+	if d.Plan().BuildFights {
+		return 0, 0
+	}
 	to := d.Heading()
 	return max(0, baneChance+dread*d.Seen+to.Banes-d.Favour), min(60, boonChance+to.Boons+d.Favour)
 }
@@ -304,6 +318,8 @@ func (v *delver) endRound() {
 	held := d.Holding() // before you pick up anything new
 	v.emit(Event{Kind: RoundOver, Amount: len(d.Hand)})
 	v.gather()
+	v.returnTerrain()
+	d.Victories, d.Tired = nil, false
 	v.recallSome(1)
 	v.findKeepsake(keepsakeChance)
 	d.Row, d.Grounds, d.Pending = make([]*DelveCard, Places), make([]GroundID, Places), nil
@@ -435,6 +451,7 @@ func (v *delver) meetKeeper() {
 	keeper.Fixed = true
 	d.Door, d.Phase, d.At, d.Offer, d.Pending = true, Placing, -1, nil, nil
 	d.Row, d.Grounds = make([]*DelveCard, Places), make([]GroundID, Places)
+	d.Victories, d.Tired = nil, false
 	d.Row[keeperPlace] = keeper
 	d.To, d.Left = 0, 0
 	v.emit(Event{Kind: KeeperMet, Name: keeper.Kind().Name})

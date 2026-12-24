@@ -359,7 +359,7 @@ func aimAt(f *sim.Fight, held sim.Card, use sim.Command) Target {
 
 func aurasOf(auras []sim.AuraOn) []Aura {
 	return list(auras, func(a sim.AuraOn) Aura {
-		v := Aura{Name: a.Name, Text: a.Text, Stacks: a.Stacks, Left: a.Left}
+		v := Aura{Name: a.Name, Text: a.Explain(), Stacks: a.Stacks, Left: a.Left}
 		if a.MaxStacks == 1 {
 			v.Stacks = 0
 		}

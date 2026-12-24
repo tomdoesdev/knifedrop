@@ -29,7 +29,8 @@ type Row struct {
 	NextAt   int        `json:"nextAt"` // the threat that reaches the next
 	Next     string     `json:"next"`   // what that will do
 	Holding  int        `json:"holding"`
-	Bane     int        `json:"bane"` // the chance of one in each empty place, in percent
+	Advice   string     `json:"advice,omitempty"` // how to plan a row with terrain
+	Bane     int        `json:"bane"`             // the chance of one in each empty place, in percent
 	Boon     int        `json:"boon"`
 	Fed      int        `json:"fed"`
 	Collars  int        `json:"collars"`
@@ -105,13 +106,23 @@ type Ahead struct {
 	Keeper bool    `json:"keeper"` // threat fills up on the way
 	Dies   bool    `json:"dies"`
 	Fights []Clash `json:"fights"`
+	Prizes []Prize `json:"prizes"`
+}
+
+// Prize is a guaranteed payout, separate from chance memories and loot.
+type Prize struct {
+	Place    int `json:"place"`
+	Danger   int `json:"danger"`
+	Memories int `json:"memories"`
 }
 
 type Clash struct {
-	From int      `json:"from"` // places, from 1
-	Last int      `json:"last"`
-	Who  string   `json:"who"`
-	Why  []string `json:"why"`
+	Danger int      `json:"danger,omitempty"`
+	Tired  bool     `json:"tired,omitempty"`
+	From   int      `json:"from"` // places, from 1
+	Last   int      `json:"last"`
+	Who    string   `json:"who"`
+	Why    []string `json:"why"`
 }
 
 func rowOf(r *sim.Run) *Row {
@@ -129,7 +140,11 @@ func rowOf(r *sim.Run) *Row {
 		Holding: d.Holding(), Bane: bane, Boon: boon, Fed: d.Fed, Collars: d.Collars,
 		Choosing: d.Phase == sim.Choosing,
 		Ahead: Ahead{Health: a.Health, Threat: a.Threat, Strain: a.Strain, Gold: a.Gold, Items: a.Items, Left: a.Left, Keeper: a.Keeper, Dies: a.Dies,
-			Fights: list(a.Clashes, func(c sim.Clash) Clash { return Clash{c.From + 1, c.Last + 1, c.Names(), append([]string{}, c.Why...)} })},
+			Fights: list(a.Clashes, showClash),
+			Prizes: list(a.Prizes, func(p sim.Payout) Prize { return Prize{p.Place + 1, p.Danger, p.Memories} })},
+	}
+	if plan.BuildFights {
+		v.Advice = "Terrain affects both adjacent fights. Leave a gap to rest."
 	}
 	for _, c := range d.Hand {
 		if d.Door && c.Kind().Kind == sim.Monsters {
@@ -140,6 +155,11 @@ func rowOf(r *sim.Run) *Row {
 		v.Places = append(v.Places, spotOf(r, i, a.Links[i]))
 	}
 	return v
+}
+
+// showClash converts positions to the numbers players use in both clients.
+func showClash(c sim.Clash) Clash {
+	return Clash{From: c.From + 1, Last: c.Last + 1, Who: c.Names(), Why: append([]string{}, c.Why...), Danger: c.Danger, Tired: c.Tired}
 }
 
 func mapOf(d *sim.Delve) Map {
@@ -157,6 +177,9 @@ func mapOf(d *sim.Delve) Map {
 func stopOf(d *sim.Delve, s sim.Stop) Stop {
 	k := s.Kind()
 	v := Stop{ID: s.ID, Name: k.Name, Column: s.Column, Text: k.Text(d.Level), Way: k.Way(), Paths: append([]sim.Path{}, s.Paths...)}
+	if d.Plan().BuildFights {
+		v.Way = "" // these paths don't change fixtures or background odds
+	}
 	if k.Down && d.LastLevel() {
 		v.Text = "The Keeper is waiting"
 	}

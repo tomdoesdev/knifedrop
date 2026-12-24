@@ -1,0 +1,12 @@
+{"note":"A prize between two fights pays once at the end, even across a save. Terrain and arriving tired contribute to the total of five."}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"trial","row":["thin_air","rats","prize","rats","heavy_silence"],"belt":["bomb","bomb"]}}}
+{"expect":{"run":{"delve":{"ahead":{"danger":[2,3],"tired":[false,true],"prizes":[2],"links":["","effect","effect","effect","effect","",""]}}}}}
+{"walk":true}
+{"walk":true}
+{"belt":"bomb","at":"r1"}
+{"walk":true,"expect":{"run":{"delve":{"ahead":{"danger":[3],"tired":[true],"prizes":[2]}}}}}
+{"walk":true}
+{"reload":true,"expect":{"exertion":3}}
+{"belt":"bomb","at":"r1","expect":{"run":{"delve":{"row":["thin_air","trinket","prize","trinket","heavy_silence","",""],"ahead":{"danger":[],"prizes":[2]}}}}}
+{"walk":true}
+{"walk":true,"expect":{"said":["gather up the Memory prize","Memories: +2","Memories: +1"],"run":{"delve":{"keeper":true,"gold":30}}}}

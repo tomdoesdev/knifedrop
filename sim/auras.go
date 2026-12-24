@@ -9,6 +9,20 @@ import (
 // AuraID names a condition, such as "burning".
 type AuraID string
 
+// AuraStack is an aura someone starts a fight with.
+type AuraStack struct {
+	Aura   AuraID
+	Stacks int
+}
+
+// OpeningAuras are the extra conditions of a fight. The shared ones
+// apply even to enemies summoned after the first turn.
+type OpeningAuras struct {
+	Yours      []AuraStack
+	Auras      [][]AuraStack // one list per starting enemy
+	AllEnemies []AuraStack
+}
+
 // Exhausted is what too much Strain turns into.
 const Exhausted AuraID = "exhausted"
 
@@ -36,7 +50,14 @@ const (
 	DamageDealt Stat = "damage_dealt"
 	DamageTaken Stat = "damage_taken"
 
+	BloodiedDamage Stat = "bloodied_damage"  // per full quarter lost by the attacker
+	WindupDamage   Stat = "windup_damage"    // per turn before a slow attack lands
+	DrawnOutDamage Stat = "drawn_out_damage" // to quick attacks, per turn the fight has lasted
+	ExtraTurns     Stat = "extra_turns"      // extra time for a slow attack, without delay debt
+
 	// These are only yours, and not an enemy's.
+	HeldDamage     Stat = "held_damage" // per turn a card stayed in hand
+	BreathLost     Stat = "breath_lost"
 	MaxHealthLost  Stat = "max_health_lost" // a percentage
 	TiredDamage    Stat = "tired_damage"    // to your attacks, for every 2 full pips
 	BreakDamage    Stat = "break_damage"    // what each of your blows counts for, towards breaking an attack
@@ -45,7 +66,7 @@ const (
 	Spread         Stat = "spread"          // a percentage of what you do to one enemy, for the ones beside them
 )
 
-var stats = []Stat{DamageDealt, DamageTaken, MaxHealthLost, TiredDamage, BreakDamage, StrikeDamage, AttackDiscount, Spread}
+var stats = []Stat{DamageDealt, DamageTaken, BloodiedDamage, WindupDamage, DrawnOutDamage, ExtraTurns, HeldDamage, BreathLost, MaxHealthLost, TiredDamage, BreakDamage, StrikeDamage, AttackDiscount, Spread}
 
 // ending is why an aura went away.
 type ending string
@@ -93,6 +114,26 @@ type part struct {
 
 // text is what it does, as strongly as it does it.
 func (p part) text() string { return strings.ReplaceAll(p.Effect.text, "{n}", fmt.Sprint(p.strength)) }
+
+// onlyAdds is whether all it does is add to numbers.
+func (a Aura) onlyAdds() bool {
+	return a.card == "" && len(a.cards) == 0 && !slices.ContainsFunc(a.parts, func(p part) bool { return p.adds == "" })
+}
+
+// scaledText shows the total, with every stack counted. If it does anything besides adding
+// to numbers, it all stays as it is for one stack, so the text never mixes the two.
+func (a Aura) scaledText(stacks int) string {
+	text := a.Text
+	if !a.onlyAdds() {
+		return text
+	}
+	for _, p := range a.parts {
+		one := p.text()
+		p.strength *= min(stacks, a.MaxStacks)
+		text = strings.Replace(text, one, p.text(), 1)
+	}
+	return text
+}
 
 func (a Aura) adds(s Stat) int {
 	n := 0

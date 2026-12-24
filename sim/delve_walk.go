@@ -141,10 +141,22 @@ func (d *Delve) next() int {
 	return Places
 }
 
+// leftStanding is whether a place has something you left there after a fight. It only ever
+// takes an empty one, so you still get the gap you left.
+func (d *Delve) leftStanding(i int) bool {
+	return i < Places && d.Row[i] != nil && d.Row[i].Kind().StandsFor != ""
+}
+
 // nextPlace takes you to the next card, and plays it out.
 func (v *delver) nextPlace() {
 	d := v.Delve
-	d.At = d.next()
+	// A sacrifice disappears on the way. Only places we actually skipped
+	// count as gaps, so looking back at the row would give the wrong answer.
+	next := d.next()
+	if next > d.At+1 || d.leftStanding(next) {
+		d.Tired = false
+	}
+	d.At = next
 	if d.At == Places {
 		v.endRound()
 		return
@@ -395,11 +407,19 @@ func (v *delver) pickCard(num int) {
 func (v *delver) gather() {
 	d := v.Delve
 	for i, c := range d.Row {
-		if c == nil || c.Given || c.Kind().Kind != Treasure {
+		if c == nil || c.Given {
 			continue
 		}
-		v.emit(Event{Kind: TreasureGathered, Name: c.Kind().Name})
-		v.take(i, d.worth(i))
+		switch c.Kind().Kind {
+		case Treasure:
+			v.emit(Event{Kind: TreasureGathered, Name: c.Kind().Name})
+			v.take(i, d.worth(i))
+		case Prize:
+			p := d.prizeAt(i)
+			v.prizes = append(v.prizes, p)
+			v.emit(Event{Kind: TreasureGathered, Name: c.Kind().Name})
+			v.recallSome(p.Memories)
+		}
 	}
 }
 
@@ -430,6 +450,10 @@ func (v *delver) beat(standing []CardID) {
 	d := v.Delve
 	c := d.clashAt(d.At)
 	d.At = c.Last
+	if d.Plan().BuildFights {
+		d.Tired = true
+		d.Victories = append(d.Victories, Victory{From: c.From, Last: c.Last, Danger: c.Danger})
+	}
 	if c.Keeper {
 		v.gather()
 		v.outcome = Won

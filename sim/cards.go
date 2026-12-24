@@ -15,6 +15,7 @@ type Card struct {
 	Spent int `json:"spent,omitempty"` // how many times an item has been used, for good
 	From  int `json:"from,omitempty"`  // which card in the row an item is, if it's one of those
 
+	held    int  // complete turns in this hand, reset whenever it leaves
 	Given   bool `json:"given,omitempty"` // you were handed it in the middle of a fight, so it's a bonus card until the end
 	Extra   bool `json:"-"`               // another card drew it, so it's a bonus card for as long as you hold it
 	Cheaper int  `json:"-"`               // how much less it costs until then
@@ -22,7 +23,7 @@ type Card struct {
 
 // afterHolding is the same card once it's left your hand, and back to normal.
 func (c Card) afterHolding() Card {
-	c.Extra, c.Cheaper = false, 0
+	c.Extra, c.Cheaper, c.held = false, 0, 0
 	return c
 }
 

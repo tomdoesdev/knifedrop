@@ -9,11 +9,36 @@ import (
 // card's numbers, so it can't be wrong about them.
 func (c *DelveCard) Text() string {
 	var s sentences
+	if c.Kind().Kind == Terrain {
+		return c.terrainText() + ". Returns to deck if unused"
+	}
+	s.say(c.Kind().Kind == Prize, "add danger on both sides. Earn 1 memory at %d, 2 at %d, 3 at %d", prizeThresholds[0], prizeThresholds[1], prizeThresholds[2])
 	s.monsters(c)
 	s.reaching(c)
 	s.using(c)
 	s.neighbours(c)
 	s.leaving(c.Kind())
+	return s.text()
+}
+
+// terrainText shows the actual bonuses for this level, on both sides of combat.
+func (c *DelveCard) terrainText() string {
+	var you, them []string
+	for _, r := range c.Kind().onFight {
+		text := r.aura.Kind().scaledText(r.n.At(c.Level))
+		if r.yours {
+			you = append(you, text)
+		} else {
+			them = append(them, text)
+		}
+	}
+	mine, theirs := strings.Join(you, ", "), strings.Join(them, ", ")
+	if mine == theirs {
+		return "Both sides' " + mine
+	}
+	var s sentences
+	s.say(mine != "", "%s", mine)
+	s.say(theirs != "", "enemy %s", theirs)
 	return s.text()
 }
 

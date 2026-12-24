@@ -100,3 +100,11 @@ effect { id = "thunderhead",  name = "Thunderhead",      text = "strikes land st
 effect { id = "twice",    name = "Twice",    text = "your attack happens twice", marker = true }
 effect { id = "rising",   name = "Rising",   text = "gets back up once with half its health, unless you beat them all in the same turn", marker = true }
 effect { id = "unshaken", name = "Unshaken", text = "breaking its attack doesn't leave it reeling, so it starts again straight away", marker = true }
+
+-- Effects of terrain, measured per stack.
+effect { id = "patience_damage", name = "Patience", text = "your attacks gain +{n} per turn held", adds = "held_damage" }
+effect { id = "windup_damage", name = "Wind-up", text = "slow attacks gain +{n} per wind-up turn", adds = "windup_damage" }
+effect { id = "drawn_out", name = "Drawn out", text = "quick attacks gain +{n} per turn the fight has lasted", adds = "drawn_out_damage" }
+effect { id = "bloodied", name = "Bloodied", text = "attacks hit {n} harder per quarter of health lost", adds = "bloodied_damage" }
+effect { id = "short_of_breath", name = "Short of breath", text = "you recover {n} less breath per turn", adds = "breath_lost" }
+effect { id = "slower", name = "Slower", text = "slow attacks start with +{n} on their clock", adds = "extra_turns" }

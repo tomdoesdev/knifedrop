@@ -1,0 +1,6 @@
+{"note":"Two copies of Thin air affect the same fight. Their levels add for recovery and danger, but each slows the Ogre by just one turn."}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"trial","row":["thin_air:2","ogre","thin_air:3"]}}}
+{"expect":{"run":{"delve":{"ahead":{"danger":[6]}}}}}
+{"walk":true}
+{"walk":true,"expect":{"auras":{"thin_air":5},"enemies":[{"at":"r1","in":5,"hits":24,"auras":{"slowed":2}}]}}
+{"end":true,"expect":{"coming":[0,0,0,24]}}

@@ -144,6 +144,7 @@ func TestContentMistakes(t *testing.T) {
 		{"a delve monster with nobody in it", `delve_card { id = "a", name = "A", kind = "monster" }`, "enemies needs 5 lists"},
 		{"a delve monster whose levels do nothing", `enemy { id = "e", name = "E", health = 1, plan = { { damage = 1 } } } delve_card { id = "a", name = "A", kind = "monster", enemies = { { "e" }, { "e" }, { "e" }, { "e" }, { "e" } } }`, "gains needs 2 lists"},
 		{"a delve card with two levels", `delve_card { id = "a", name = "A", kind = "obstacle", on_reach = { hurt { 1, 2 } } }`, "hurt needs a number for each of 3 levels"},
+		{"terrain with no effect", row(`kind = "terrain"`), "terrain needs on_fight"},
 		{"a tool for nothing", `delve_card { id = "a", name = "A", kind = "tool" }`, "on is for tools"},
 		{"a delve card becoming nothing", `delve_card { id = "a", name = "A", kind = "obstacle", becomes = "b" }`, `there's no delve card called "b"`},
 		{"hurting at no level", row(`kind = "obstacle", on_reach = { hurt { 0, 0, 0 } }`), "hurt needs health, at some level"},
@@ -423,6 +424,25 @@ func TestNoNameMeansTwoThings(t *testing.T) {
 		if actions[name] != nil {
 			t.Errorf("game.%s and game:%s() have the same name", name, name)
 		}
+	}
+}
+
+// A fixed plan can't tell us whether a script saw both sides of the fight
+// before committing to its first attack.
+func TestEnemyChoosesAfterOpeningAuras(t *testing.T) {
+	withContent(t, `enemy { id = "observer", name = "Observer", health = 9,
+		plan = { { name = "wait", damage = 1 }, { name = "strike", damage = 9 } },
+		choose = function(game, me)
+			if game.exertion == 3 and game:stacks(me, "slowed") == 1 then return "strike" end
+			return "wait"
+		end }`)
+	you := newPerson(Setup{Health: 50, MaxHealth: 50})
+	f, _ := startFight(1, you, nil, []Enemy{NewEnemy("observer", 0)}, OpeningAuras{
+		Yours:      []AuraStack{{arrivingTired, 1}},
+		AllEnemies: []AuraStack{{"slowed", 1}},
+	})
+	if got := f.PlannedDamage(f.Enemies[0]); got != 9 {
+		t.Errorf("opening attack plans %d damage, want 9", got)
 	}
 }
 

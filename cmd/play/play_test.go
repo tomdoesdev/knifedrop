@@ -223,3 +223,27 @@ func wander(t *testing.T, s *session.Session, luck *rand.Rand) {
 		t.Fatal(err)
 	}
 }
+
+// A gap changes both the second fight and the prize. The terminal should
+// update both before the player commits to walking.
+func TestTrialPreview(t *testing.T) {
+	setup := `{"run":{"seed":1,"deck":["punch"],"delve":{"id":"trial","row":["thin_air","rats","prize","","ogre"]}}}`
+	s, err := session.Replay(t.TempDir(), "trial", strings.NewReader(setup))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := s.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	for _, tc := range []struct{ command, fight, prize string }{
+		{"look", "Fight at 5 (danger 1, fresh)", "Prize at 3, danger 2 → 0 memories"},
+		{"put ogre 4", "Fight at 4 (danger 2, arrive tired)", "Prize at 3, danger 4 → 1 memory"},
+	} {
+		got := typed(t, s, tc.command)
+		if !strings.Contains(got, tc.fight) || !strings.Contains(got, tc.prize) {
+			t.Errorf("%s: wrong preview\n%s", tc.command, got)
+		}
+	}
+}

@@ -1,0 +1,6 @@
+{"note":"Opening effects count on the first clock, but lose no duration until the next turn."}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["ogre:2"],"hand":["rope","fireball"]}}}
+{"put":"rope","in":1}
+{"put":"fireball","in":1}
+{"walk":true,"expect":{"enemies":[{"at":"r1","health":46,"in":4,"auras":{"crushing":1,"tangled":1,"immolated":1}}]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","health":44,"in":3,"auras":{"crushing":1,"immolated":1}}]}}

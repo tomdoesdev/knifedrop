@@ -1,10 +1,24 @@
 package sim
 
 import (
+	"maps"
 	"math/rand/v2"
 	"slices"
 	"testing"
 )
+
+// The mix matters because it determines how often the opening hand offers
+// all three pieces of a fight. Check the full deck before choosing a path.
+func TestTrialDeck(t *testing.T) {
+	d := startDelve(1, "trial").Delve
+	got := make(map[DelveKind]int)
+	for _, c := range d.Deck {
+		got[c.Kind().Kind]++
+	}
+	if want := map[DelveKind]int{Monsters: 7, Terrain: 6, Prize: 5}; !maps.Equal(got, want) {
+		t.Errorf("Trial deck has %v, want %v", got, want)
+	}
+}
 
 func startDelve(seed uint64, id string) *Run {
 	r, _ := NewRun(seed, RunSetup{Setup: Setup{Adventurer: Adventurers()[0].ID, Health: StartingHealth, Deck: StartingDeck()}, Delve: DelveStart{ID: id}})

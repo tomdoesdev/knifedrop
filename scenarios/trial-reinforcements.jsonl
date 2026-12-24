@@ -1,0 +1,4 @@
+{"note":"Summoned enemies fight on the same terrain."}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"trial","row":["bone_king!","blood_in_the_air"]}}}
+{"walk":true}
+{"end":true,"expect":{"enemies":[{"at":"r1","id":"bone_king","auras":{"blood_in_the_air":1}},{"at":"r2","id":"skeleton","auras":{"blood_in_the_air":1}}]}}

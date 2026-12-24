@@ -54,7 +54,7 @@ func (u use) describe(d *definition, in *content, c CardKind) string {
 // rain is one blow, or several in the same place. Only the first gets any bonus that an
 // attack uses up.
 func (f *Fight) rain(target Rank, n, times int) {
-	bonus, later := f.bonus, min(f.bonus, f.lastingBonus())
+	bonus, later := f.bonus, min(f.bonus, f.cardBonus(f.using))
 	for i := range times {
 		if i > 0 {
 			f.bonus = later

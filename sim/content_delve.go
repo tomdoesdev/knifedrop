@@ -68,6 +68,8 @@ func (k DelveCardKind) checkContents(d *definition) {
 		d.fail("in_fight needs an item for each of %d levels, or only one", TopLevel)
 	case k.Kind != Tool && len(k.InFight) > 0:
 		d.fail("in_fight is for tools, because nothing else goes on your belt")
+	case k.onReach != nil && (k.Kind == Tool || k.fights()):
+		d.fail("on_reach isn't for a %s, because you never reach one without a fight", k.Kind)
 	case len(k.Merged) > MostMerged-1:
 		d.fail("only %d can be merged", MostMerged)
 	}
@@ -75,14 +77,15 @@ func (k DelveCardKind) checkContents(d *definition) {
 
 // checkLists makes sure that there's a time when each of its lists could happen.
 func (k DelveCardKind) checkLists(d *definition) {
-	inTheRow, onTop := k.beside != nil || k.forEach != nil, k.whileOn != nil || k.onFight != nil
+	inTheRow := k.beside != nil || k.forEach != nil
+	toolOnly := k.whileOn != nil || k.onFight != nil && k.Kind != Terrain
 	switch {
-	case k.Kind != Tool && onTop:
-		d.fail("while_on and on_fight are for tools")
+	case k.Kind == Terrain && k.onFight == nil:
+		d.fail("terrain needs on_fight")
+	case k.Kind != Tool && toolOnly:
+		d.fail("while_on and on_fight are for tools, but terrain can also use on_fight")
 	case k.Kind == Tool && inTheRow:
 		d.fail("beside and for_each_beside aren't for tools, because they're never in the row")
-	case k.onReach != nil && (k.Kind == Tool || k.fights()):
-		d.fail("on_reach isn't for a %s, because you never reach one without a fight", k.Kind)
 	}
 }
 
@@ -137,11 +140,14 @@ func (in *interpreter) readPair(d *definition) Pair {
 }
 
 func readDelve(d *definition) DelvePlan {
-	d.need("text", "keeper", "nasty", "pack", "finds", "levels")
-	p := DelvePlan{ID: d.id, Name: d.text("name"), Text: d.text("text"), Keeper: DelveCardID(d.text("keeper")), Nasty: ids[DelveCardID](d.list("nasty")),
+	d.need("text", "keeper", "nasty", "finds", "levels")
+	p := DelvePlan{ID: d.id, BuildFights: d.flag("build_fights"), Name: d.text("name"), Text: d.text("text"), Keeper: DelveCardID(d.text("keeper")), Nasty: ids[DelveCardID](d.list("nasty")),
 		Pack: ids[DelveCardID](d.list("pack")), Finds: ids[DelveCardID](d.list("finds"))}
 	for _, level := range d.tables("levels", "level") {
-		level.need("fixed", "fixtures", "deck")
+		level.need("deck")
+		if level.has("fixed") || level.has("fixtures") {
+			level.need("fixed", "fixtures")
+		}
 		p.Levels = append(p.Levels, DelveLevel{Fixed: level.number("fixed", 1), Fixtures: ids[DelveCardID](level.list("fixtures")), Deck: ids[DelveCardID](level.list("deck"))})
 		level.finish()
 	}

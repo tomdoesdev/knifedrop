@@ -186,7 +186,7 @@ func (f *Fight) drop(c Command) {
 			kept = append(kept, card)
 			continue
 		}
-		f.Discard = append(f.Discard, card)
+		f.Discard = append(f.Discard, card.afterHolding())
 		f.emit(cardEvent(CardDropped, card))
 	}
 	f.Hand, f.Drop = kept, 0
@@ -200,7 +200,7 @@ func (f *Fight) clear(c Command) {
 		case i == c.Index:
 			f.Graveyard = append(f.Graveyard, other)
 		case slices.Contains(c.Discard, i):
-			f.Discard = append(f.Discard, other)
+			f.Discard = append(f.Discard, other.afterHolding())
 		default:
 			kept = append(kept, other)
 		}
@@ -245,12 +245,25 @@ func (f *Fight) AttackBonus(card Card) int {
 	if !f.Kind(card).attack() {
 		return 0
 	}
-	return f.lastingBonus() + f.fleetingBonus()
+	return f.cardBonus(card) + f.fleetingBonus()
+}
+
+// cardBonus follows the specific card through every blow of a multi-hit attack.
+func (f *Fight) cardBonus(card Card) int {
+	return f.lastingBonus() + card.held*f.extra(You, HeldDamage)
+}
+
+// quartersLost counts complete quarters even when maximum health isn't divisible by four.
+func quartersLost(health, full int) int {
+	return 4 * max(0, full-health) / max(1, full)
 }
 
 // lastingBonus is what every blow of yours gets, however many there are.
 func (f *Fight) lastingBonus() int {
 	n := f.tiredBonus() + f.extra(You, DamageDealt) - f.fleetingBonus()
+	if per := f.extra(You, BloodiedDamage); per > 0 {
+		n += per * quartersLost(f.Health, f.MaxHealth())
+	}
 	if bonus := f.Adventurer.Kind().attackBonus; bonus != nil {
 		n += bonus(f)
 	}

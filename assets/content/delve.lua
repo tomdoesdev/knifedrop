@@ -177,3 +177,23 @@ delve {
       deck = { "rats", "ogre", "ogre", "skeletons", "skeletons", "scorched", "scorched", "chasm", "door", "chest", "prayer", "flood" } },
   },
 }
+
+-- The Trial has no packed cards, random fixtures or background effects. Each
+-- terrain changes both adjacent fights, and a prize pays for both victories.
+delve_card { id = "heavy_silence", name = "Heavy silence", kind = "terrain", grows = "round",
+  on_fight = { gain("heavy_silence", { 1, 2, 3 }), apply("long_windup", { 3, 5, 7 }), apply("on_edge", { 1, 2, 3 }) } }
+delve_card { id = "blood_in_the_air", name = "Blood in the air", kind = "terrain", grows = "round",
+  on_fight = { gain("blood_in_the_air", { 1, 2, 3 }), apply("blood_in_the_air", { 1, 2, 3 }) } }
+delve_card { id = "thin_air", name = "Thin air", kind = "terrain", grows = "round",
+  on_fight = { gain("thin_air", { 1, 2, 3 }), apply("slowed", 1) } }
+delve_card { id = "prize", name = "Memory prize", kind = "prize" }
+
+delve {
+  id = "trial", name = "The Trial", text = "Build fights on terrain. Risk more danger for more memories. Leave a gap to catch your breath.",
+  build_fights = true, keeper = "bone_king", nasty = { "hound" }, finds = finds,
+  levels = {
+    { deck = { "rats", "rats", "rats", "skeletons", "skeletons", "ogre", "ogre",
+               "heavy_silence", "heavy_silence", "blood_in_the_air", "blood_in_the_air", "thin_air", "thin_air",
+               "prize", "prize", "prize", "prize", "prize" } },
+  },
+}
