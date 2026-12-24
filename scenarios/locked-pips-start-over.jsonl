@@ -1,0 +1,8 @@
+{"note":"Overexert while pips are still coming back, and they go back to coming one at a time."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"locked":6,"hand":["roundhouse"],"enemies":[{"id":"rat","at":"r1","health":46}]}}
+{"end":true,"expect":{"locked":5}}
+{"end":true,"expect":{"locked":3}}
+{"play":"brace"}
+{"play":"brace"}
+{"play":"brace"}
+{"play":"roundhouse","expect":{"locked":5}}

@@ -66,7 +66,7 @@ func (f *Fight) play(c Command) {
 		return
 	}
 	unplayed := f.breaths() // before you're winded, because they still count this turn
-	f.catchBreath(len(f.Enemies) < enemies)
+	f.tireOut(len(f.Enemies) < enemies)
 	f.enemiesAct(unplayed)
 }
 
@@ -76,19 +76,6 @@ func (f *Fight) pushTooFar() {
 	f.Draw = append(f.Draw, strain)
 	f.emit(cardEvent(Overexerted, strain))
 	f.happens(You, onOverexert, moment{})
-}
-
-// catchBreath is what overexerting does to your next turn. You lose it, unless you've
-// just killed someone, or nothing tires you.
-func (f *Fight) catchBreath(killed bool) {
-	switch {
-	case killed:
-		f.emit(Event{Kind: BreathKept, Text: "The kill steadies you"})
-	case f.Has(You, tireless):
-		f.emit(Event{Kind: BreathKept, Text: "You don't tire"})
-	default:
-		f.Winded = true
-	}
 }
 
 // putAway is where a card goes once you've played it.
@@ -237,11 +224,11 @@ func (f *Fight) Strains() int {
 	return countOf(Strain, f.Hand, f.Draw, f.Discard)
 }
 
-// WouldOverexert says whether playing a card now would fill the bar. One that
+// WouldOverexert says whether playing a card now would fill what you can use of the bar. One that
 // costs nothing never does, even if the bar's already full.
 func (f *Fight) WouldOverexert(card Card, target Rank) bool {
 	cost := f.Cost(card, target)
-	return !card.Kind().Item() && cost > 0 && f.Exertion+cost >= BarSize
+	return !card.Kind().Item() && cost > 0 && f.Exertion+cost >= f.Limit()
 }
 
 // Cost is how much exertion a card adds when aimed at a square. Each enemy in

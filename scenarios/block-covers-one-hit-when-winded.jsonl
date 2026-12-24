@@ -1,5 +1,4 @@
-{"note": "Block helps on the turn you overexert, but it's gone before the enemies act again."}
-{"setup": {"seed": 1, "exertion": 3, "hand": ["hunker", "roundhouse"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "rat", "at": "r1", "health": 18}]}}
-{"play": "hunker", "expect": {"block": 11, "exertion": 6}}
-{"play": "roundhouse", "expect": {"health": 50, "block": 0, "winded": true}}
-{"end": true, "expect": {"health": 47}}
+{"note":"Block helps on the turn you overexert, but if that costs you your next turn, it's gone before the enemies act again."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"locked":6,"hand":["hunker","roundhouse"],"enemies":[{"id":"rat","at":"r1","health":18}]}}
+{"play":"hunker","expect":{"block":11,"exertion":3}}
+{"play":"roundhouse","expect":{"health":50,"block":0,"locked":8}}

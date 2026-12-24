@@ -190,15 +190,26 @@ Filling the bar makes you overexert yourself:
 
 1. The card that fills it **happens twice**, then **your turn ends automatically**. You can't do anything else, including taking your quick action or dealing with a negative card.
 2. A [Strain](#strain-direction) goes on top of your draw pile.
-3. Time passes, and anything that's due lands.
-4. **If that card killed an enemy, you keep your breath,** and your next turn is a normal one. Otherwise, you spend it **catching your breath**. You draw no cards, and can only take your quick action. You keep your hand, but holding it doesn't get you any more breath. Your old block is gone.
-5. After catching your breath, the bar drops partway, **and anything you went over by is added back on**.
+3. **Some of the bar locks,** so you've less to use on your next few turns.
+4. Time passes, and anything that's due lands.
 
-The bar doesn't empty completely, because overexerting again and again would then be a better way to play than pacing yourself. It should be good for one huge turn, not as a routine.
+**Locked pips come back faster the longer you pace yourself:** one, then two, then three a turn. Overexert again before they're all back, and more lock on top, and it starts over at one.
+
+**Lock the whole bar, and you lose a turn.** You draw no cards, and can only take your quick action. Then you get everything back, and start again with an empty bar.
+
+**If the card that fills the bar kills an enemy, nothing locks.** You still get the Strain.
+
+**Why it's gradual:** you can see the trouble coming, and choose to stop. One push makes the next few turns smaller. Pushing every turn squeezes you until there's nothing left.
 
 **Why you'd do it:** the last card counts double, and one huge turn can end a fight before the next attack lands. Overexerting doesn't add threat, because it already has a price.
 
-**The choice:** you can throw everything into one massive turn, but you'd better kill something with it. If you don't, two turns pass before you can play another card, and your block only covers the first.
+**The choice:** push again while there's less to push with, or hold back until the bar is yours again?
+
+**Considered and left out**
+
+- **Losing your next turn every time.** Enemies had two turns in a row for one mistake, so it was worth it only if you killed something.
+- **Adding on what you went over by.** With locked pips too, one big card could leave you with nothing to use next turn.
+- **Pips that come back one at a time, or all at once.** One at a time is far too slow from a fully locked bar, and all at once means they never build up.
 
 ### Strain [Direction]
 
@@ -285,13 +296,13 @@ Some items lower your exertion, or hold it down for a while. This makes them wel
 - **The bar holds 10.** Marta recovers 1 each turn and Pip recovers 2, plus 1 for each card left unplayed. With five cards, playing two and holding three is about steady.
 - **Holding back is a turn's work too.** Playing only a Brace gives you a little block, and about 4 of the bar back.
 - **Costs should be spread from 1 to 4,** so there's usually something that fits what's left of the bar. Holding any card gives back the same, so a cheap card has to be worth playing.
-- **After catching your breath,** the bar drops to 5, plus anything you went over by.
+- **Overexerting locks 3 pips.** One comes back as your next turn starts, and the other two on the turn after. Overexert five turns in a row, and you lock them all.
 
-**Example:** you're at 9 and play Cleave for 4, reaching 13. After catching your breath, the bar is at 8 instead of 5.
+**Example:** you're at 9 and play Cleave for 4, which fills the bar. Three of the full pips lock, so you have 7 full and 3 locked. Your next turn starts with one of those back, plus whatever breath you recovered.
 
 ## Open questions [Open]
 
-1. **Does overexerting happen too often?** It's meant for one huge turn, not as a routine. *Watch how often real players do it.*
+1. **Is overexerting too cheap now?** It's meant for one huge turn, not as a routine, and it no longer costs you the next one. *Suggestion: play it. If you do it every turn, lock more pips each time.*
 2. **Will people drag out a fight to clear their Strain?** *Enemies keep hitting you while you wait, which should put them off, but [quiet turns](#timers-direction) could make it easy. Watch for it with real players.*
 3. **How much Strain should turn into Exhaustion?** *The prototype uses 5. A lower number makes Exhaustion a normal part of a run, and a higher one makes it a punishment for carelessness.*
 4. **How much threat should a rest add?** *The prototype uses 3. Too low and Exhaustion would hardly ever happen, and too high and resting would bring the Keeper too often.*
@@ -313,6 +324,6 @@ Some items lower your exertion, or hold it down for a while. This makes them wel
 13. **How far ahead can you see?** *The prototype shows four, so the biggest attacks have time to worry you.*
 14. **How much harder does a delayed attack hit?** *The prototype adds half its damage each time. So delaying twice is worse than taking it, unless you have a plan for it.*
 15. **What happens to an enemy that loses its action,** such as one that's [Blinded](auras.md#the-auras-so-far)? *In the prototype, its clock stops for a turn, with no debt. That should be worth using up an item for.*
-16. **Can you overexert with a slow attack?** *Suggestion: yes, and it lands twice. But it hasn't killed anyone yet, so you don't keep your breath.*
+16. **Can you overexert with a slow attack?** *Suggestion: yes, and it lands twice. But it hasn't killed anyone yet, so your pips lock.*
 17. **How much should it take to break an attack?** *In the prototype, most of what you can do while it winds up. Too low and it happens by accident, and too high and you may as well kill them.*
 18. **Can enemies disrupt your slow attacks?** *Suggestion: not at first. Later, a hit that gets through your block could delay one, so you'd have to guard what you've started.*

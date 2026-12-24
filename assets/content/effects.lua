@@ -82,7 +82,7 @@ effect { id = "chaining",   name = "Chaining",   text = "{n}% of what you do to 
 
 effect { id = "bad_habits",  name = "Bad habits",  text = "you can play the cards that get in your way as attacks, for {n} damage. They stay in your deck", marker = true }
 effect { id = "all_in",      name = "All in",      text = "when you overexert on an attack, the second time is at everyone in the line", marker = true }
-effect { id = "tireless",    name = "Tireless",    text = "you don't lose a turn after overexerting", marker = true }
+effect { id = "tireless",    name = "Tireless",    text = "overexerting doesn't lock any of your pips", marker = true }
 effect { id = "toe_to_toe",  name = "Toe to toe",  text = "you can break quick attacks too, by doing as much damage as they'd do to you", marker = true }
 effect { id = "never_still", name = "Never still", text = "you can slip a slow attack before it's about to land, which delays it", marker = true }
 effect { id = "grudge",      name = "Grudge",      text = "if an attack lands before you break it, the damage you'd done still counts towards breaking the next one", marker = true }

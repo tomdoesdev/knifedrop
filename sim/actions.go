@@ -173,7 +173,7 @@ func (f *Fight) calm(n int) {
 
 // tire raises your exertion, but never past the end of the bar.
 func (f *Fight) tire(n int) {
-	if n = min(n, BarSize-f.Exertion); n > 0 {
+	if n = min(n, f.Limit()-f.Exertion); n > 0 {
 		f.Exertion += n
 		f.emit(Event{Kind: ExertionRaised, Amount: n})
 	}

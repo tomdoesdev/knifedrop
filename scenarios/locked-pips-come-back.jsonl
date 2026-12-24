@@ -1,0 +1,5 @@
+{"note":"Locked pips come back faster the longer you go without overexerting: one, then two, then three. Overexert again, and it starts over at one."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"locked":9,"hand":[],"enemies":[{"id":"ogre","at":"r1","health":46}]}}
+{"end":true,"expect":{"locked":8}}
+{"end":true,"expect":{"locked":6}}
+{"end":true,"expect":{"locked":3}}

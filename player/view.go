@@ -27,7 +27,10 @@ type View struct {
 	Block      int         `json:"block"`
 	Exertion   int         `json:"exertion"`
 	BarSize    int         `json:"barSize"`
+	Locked     int         `json:"locked"`  // how many of its pips you can't use, from overexerting
+	Locks      int         `json:"locks"`   // how many more overexerting would lock, if it kills nobody
 	NextBar    int         `json:"nextBar"` // where the bar would be next turn if you stopped now
+	NextLocked int         `json:"nextLocked"`
 	Winded     bool        `json:"winded"`
 	Drop       int         `json:"drop"`   // how many cards you have to discard before you can do anything else
 	Auras      []Aura      `json:"auras"`  // yours
@@ -201,6 +204,7 @@ func Look(r *sim.Run) View {
 }
 
 func (v *View) showFight(f *sim.Fight) {
+	v.Locked, v.Locks, v.NextLocked = f.Locked, f.Locks(), f.NextLocked()
 	v.Block, v.Exertion, v.NextBar, v.Winded, v.Drop, v.Sheds = f.Block, f.Exertion, f.NextBar(), f.Winded, f.Drop, f.Sheds()
 	v.Loses, v.Dies = f.IfYouStop()
 	v.Dodges = f.IfYouDodge()

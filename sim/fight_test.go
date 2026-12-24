@@ -279,7 +279,7 @@ func aStriker(seed uint64) *Fight {
 // anything, and 1 if that took all the breath you had.
 func checkIfYouDodge(t *testing.T, seed uint64, f *Fight, c Command) (dodged, worn int) {
 	t.Helper()
-	want, room := f.IfYouDodge(), BarSize-1-f.Exertion
+	want, room := f.IfYouDodge(), f.Limit()-1-f.Exertion
 	events := mustApply(t, f, c)
 	if c.Kind != EndTurn {
 		return 0, 0

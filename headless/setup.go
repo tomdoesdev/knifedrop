@@ -19,7 +19,8 @@ type Setup struct {
 
 	Belt     []sim.CardID       `json:"belt,omitempty"` // items. On a run, the belt is in the row
 	Exertion int                `json:"exertion,omitempty"`
-	Auras    map[sim.AuraID]int `json:"auras,omitempty"` // yours, with their stacks
+	Locked   int                `json:"locked,omitempty"` // pips you can't use, from overexerting
+	Auras    map[sim.AuraID]int `json:"auras,omitempty"`  // yours, with their stacks
 
 	// Set a hand to choose exactly what you hold and draw, instead of a deck.
 	Hand []sim.CardID `json:"hand,omitempty"`
@@ -163,13 +164,17 @@ func (s Setup) adjust(f *sim.Fight) error {
 	return nil
 }
 
-// exert fills some of the bar, if you asked for that.
+// exert locks and fills some of the bar, if you asked for that.
 func (s Setup) exert(f *sim.Fight) error {
+	if s.Locked < 0 || s.Locked >= sim.BarSize {
+		return fmt.Errorf("locked pips have to be from 0 to %d, not %d", sim.BarSize-1, s.Locked)
+	}
+	f.Locked = s.Locked
 	if s.Exertion == 0 {
 		return nil
 	}
-	if s.Exertion < 0 || s.Exertion >= sim.BarSize {
-		return fmt.Errorf("exertion has to be from 0 to %d, not %d", sim.BarSize-1, s.Exertion)
+	if s.Exertion < 0 || s.Exertion >= f.Limit() {
+		return fmt.Errorf("exertion has to be from 0 to %d, not %d", f.Limit()-1, s.Exertion)
 	}
 	f.Exertion = s.Exertion
 	return nil

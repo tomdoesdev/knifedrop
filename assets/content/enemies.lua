@@ -54,7 +54,7 @@ enemy {
     { name = "circle", damage = 4 },
   },
   choose = function(game, me)
-    if game.winded then return "pounce" end
+    if game.locked > 0 then return "pounce" end
     return "circle"
   end,
 }

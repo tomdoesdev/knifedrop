@@ -1,0 +1,9 @@
+{"note":"Pips stay locked if you overexert again before they come back, so there are fewer each time. Lock them all, and you lose your next turn. Then you have the whole bar again."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"exertion":9,"hand":["brace"],"enemies":[{"id":"rat","at":"r1","health":46}]}}
+{"play":"brace","expect":{"locked":2,"exertion":7}}
+{"play":"brace","expect":{"locked":4,"exertion":5}}
+{"play":"brace","expect":{"locked":6,"exertion":3}}
+{"play":"brace","expect":{"locked":8,"exertion":1,"winded":false}}
+{"play":"brace","expect":{"locked":10,"exertion":0,"winded":true,"said":["The last of your pips lock"]}}
+{"clear":"strain","fails":"catching your breath"}
+{"end":true,"expect":{"locked":0,"exertion":0,"winded":false,"said":["10 pips unlock. You have the whole bar back"]}}

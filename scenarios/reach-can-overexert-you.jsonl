@@ -1,3 +1,3 @@
 {"note":"The extra cost counts towards filling the bar."}
 {"setup":{"seed":1,"exertion":7,"hand":["punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"skeleton","at":"r2"},{"id":"archer","at":"r3","health":20}]}}
-{"play":"punch","at":"r3","expect":{"winded":true,"strains":1}}
+{"play":"punch","at":"r3","expect":{"locked":2,"strains":1}}

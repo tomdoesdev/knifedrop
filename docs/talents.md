@@ -177,7 +177,7 @@
 - **Dodging costs breath instead of health.** The harder the hit, the more [exertion](combat.md#exertion-direction) it takes to get out of the way. **[Example]** 1 exertion for every 3 damage, so an Ogre's 24 costs you 8.
 - **If you haven't enough left, you dodge part of it.** You get out of the way of as much as you can pay for, and the rest hurts you. **[Example]** With room for 4 more exertion, you dodge 12 of the Ogre's 24, and take the other 12.
 - **Small hits still cost something.** The price is rounded up, so a swarm of Rats wears you out.
-- **Dodging never overexerts you.** You stop dodging when you're nearly out of breath, and keep your footwork. You've just been hit, so losing your next turn as well would be two punishments for one attack.
+- **Dodging never overexerts you.** You stop dodging when you're nearly out of breath, and keep your footwork. It's something enemies make you do, so it shouldn't cost you a Strain and part of the bar.
 - **You lose it the moment you [overexert](combat.md#overexertion-direction) yourself,** with one of your own cards. That was your choice, so it's a fair price.
 - **You earn it back by slipping someone.** Losing it puts a new [Slip](combat-prototype.md#slipping-an-attack) in your hand, as a [bonus card](combat-prototype.md#bonus-cards). So you always have what you need, and only have to wait for someone to attack. Until then, you have to break, slip, or move whoever's coming for you.
 - **An attack you slip costs none of this,** and you hit back. So [Slip](combat-prototype.md#slipping-an-attack) is how you save your footwork for the big ones.
@@ -219,7 +219,7 @@
 | **Knockout** | Breaking an attack hurts them as much as it would have hurt you |
 | **Untouchable** | Go a turn without being hurt, and your next attack happens twice |
 | **Who's next?** | Beating someone gives you breath back |
-| **Tireless** | You don't lose a turn after overexerting |
+| **Tireless** | Overexerting doesn't lock any of the bar |
 
 **Knockout gets better the longer you leave it.** An attack you've delayed hits harder, so breaking it does too.
 

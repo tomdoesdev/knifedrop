@@ -49,7 +49,9 @@ const (
 	Rested
 	RunEnded     // Name is the outcome
 	PlayedAgain  // Name, Text is why
-	BreathKept   // you overexerted, but you aren't winded. Text is why
+	BreathKept   // you overexerted, but it didn't lock anything. Text is why
+	PipsLocked   // Amount, and Blocked is how many you can still use
+	PipsBack     // Amount, and Blocked is how many you can use now
 	FightEnded   // Name is the outcome, Amount is the round
 	EnemyJoined  // Name, Target
 	EnemyMissed  // Name, Target

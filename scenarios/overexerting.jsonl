@@ -1,6 +1,4 @@
-{"note": "The card that fills the bar happens twice, then your turn ends. You spend the next turn catching your breath, and what you went over by is added back on."}
-{"setup": {"seed": 1, "exertion": 9, "hand": ["roundhouse", "punch", "fumble"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "rat", "at": "r1", "health": 18}], "adventurer": "pip"}}
-{"play": "roundhouse", "expect": {"round": 2, "health": 47, "winded": true, "exertion": 8, "strains": 1, "hand": ["fumble", "punch"], "discard": ["roundhouse"], "enemies": [{"at": "r1", "health": 4, "damage": 3}]}}
-{"play": "fumble", "fails": "catching your breath"}
-{"clear": "fumble", "fails": "catching your breath"}
-{"end": true, "expect": {"round": 3, "health": 44, "winded": false, "exertion": 6, "strains": 1, "hand": ["fumble", "punch", "strain", "brace"]}}
+{"note":"The card that fills the bar happens twice, then your turn ends. Three of the pips you filled lock, and you get one back as your next turn starts. How far over you went doesn't matter."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"adventurer":"pip","exertion":9,"hand":["roundhouse","punch","fumble"],"enemies":[{"id":"rat","at":"r1","health":18}]}}
+{"play":"roundhouse","expect":{"round":2,"health":47,"winded":false,"exertion":4,"locked":2,"strains":1,"hand":["fumble","punch","strain","brace"],"discard":["roundhouse"],"enemies":[{"at":"r1","health":4,"damage":3}],"said":["3 pips of your exertion lock","1 pip unlocks. You can use 8 now"]}}
+{"end":true,"expect":{"round":3,"locked":0,"said":["2 pips unlock. You have the whole bar back"]}}

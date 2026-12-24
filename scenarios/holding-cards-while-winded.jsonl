@@ -1,4 +1,4 @@
-{"note": "You keep your hand while you catch your breath, but holding it does nothing for you that turn. It doesn't get you more breath, clear a Strain, or make your next attack stronger."}
-{"setup": {"seed": 1, "adventurer": "marta", "talents": ["patience"], "exertion": 9, "hand": ["strain", "guard", "brace", "brace", "brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
-{"play": "guard", "expect": {"round": 2, "winded": true, "exertion": 6, "hand": ["strain", "brace", "brace", "brace"], "auras": {"patience": 1, "poised": 6}}}
-{"end": true, "expect": {"round": 3, "winded": false, "exertion": 5, "strains": 2, "graveyard": [], "auras": {"patience": 1, "poised": 6}}}
+{"note":"You keep your hand on a turn you've lost, but holding it does nothing for you. It doesn't clear a Strain, or make your next attack stronger."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"adventurer":"marta","talents":["patience"],"locked":7,"exertion":2,"hand":["strain","guard","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"guard","expect":{"round":2,"winded":true,"hand":["strain","brace","brace","brace"],"auras":{"patience":1,"poised":6}}}
+{"end":true,"expect":{"round":3,"winded":false,"locked":0,"exertion":0,"strains":2,"graveyard":[],"auras":{"patience":1,"poised":6}}}

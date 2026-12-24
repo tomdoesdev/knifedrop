@@ -1,4 +1,4 @@
 {"note": "Killing something earlier in the turn doesn't help. It has to be the card that fills the bar."}
 {"setup": {"seed": 1, "exertion": 6, "hand": ["punch", "punch"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "health": 6, "step": 1}, {"id": "skeleton", "at": "r2", "health": 30, "step": 1}]}}
 {"play": "punch", "at": "r1", "expect": {"round": 1}}
-{"play": "punch", "at": "r2", "expect": {"round": 2, "winded": true, "enemies": [{"at": "r2", "health": 18}]}}
+{"play": "punch", "at": "r2", "expect": {"round": 2, "locked":2, "enemies": [{"at": "r2", "health": 18}]}}

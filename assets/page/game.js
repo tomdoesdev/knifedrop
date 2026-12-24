@@ -218,7 +218,7 @@ function message() {
   if (card?.strikes) return [`Choose where ${card.name} strikes. There doesn't have to be anyone there.`]
   if (card?.targets.length && card.targets.every(t => t.sets)) return [`Choose an empty rank for ${card.name}.`]
   if (card) return [card.targets.some(t => t.sets) ? `Choose an enemy for ${card.name}, or an empty rank to set it in.` : `Choose an enemy for ${card.name}.`]
-  if (game.winded) return ["You're catching your breath. You can still use your quick action."]
+  if (game.winded) return ["You've no pips left, so you lose this turn. You can still use your quick action, and then you get them all back."]
   return ['']
 }
 
@@ -345,6 +345,12 @@ function dodging() {
   return damage && `You'll dodge ${damage} damage if you end your turn now, for ${cost} exertion.`
 }
 
+// What overexerting would do to the bar, unless the card kills someone.
+function tiring() {
+  if (!game.locks) return ''
+  return game.locks === game.barSize - game.locked ? ', and costs you your next turn unless it kills' : `, locks ${game.locks} pips unless it kills`
+}
+
 // Shows what you've used, what a card would add to it, and where the bar would start
 // next turn if you stopped there. Those are a fill, an outline, and a marker, so
 // pointing at a card never changes how the pips you've used look. Until you point at one,
@@ -354,21 +360,22 @@ function drawExertion(card) {
   const over = cost > 0 && card.overexerts
   const dodge = cost || game.drop ? 0 : game.dodges.cost
   const next = cost ? card.nextBar : game.nextBar
+  const usable = game.barSize - game.locked
   let bar = $('exertion').querySelector('.bar')
   if (!bar) {
     bar = el('span', 'bar', ...Array.from({ length: game.barSize }, () => el('span')), marker)
     $('exertion').replaceChildren('Exertion', bar, el('span'), el('span'))
   }
   for (let i = 0; i < game.barSize; i++) {
-    bar.children[i].className = 'pip' + (i < game.exertion ? ' full' : i < game.exertion + cost ? over ? ' cost over' : ' cost' : i < game.exertion + dodge ? ' dodge' : '')
+    bar.children[i].className = 'pip' + (i >= usable ? i >= game.barSize - game.nextLocked ? ' locked' : ' locked soon' : i < game.exertion ? ' full' : i < game.exertion + cost ? over ? ' cost over' : ' cost' : i < game.exertion + dodge ? ' dodge' : '')
   }
   marker.hidden = over || game.drop > 0 // where it'd be depends on what you keep
   marker.style.setProperty('--at', next)
   const [, used, then] = $('exertion').children
-  used.textContent = `${game.exertion + cost}/${game.barSize}`
+  used.textContent = `${game.exertion + cost}/${usable}`
   then.className = over ? 'bad' : ''
   then.title = dodge ? dodging() : ''
-  then.replaceChildren(...game.drop ? [] : over ? ['happens twice, ends your turn, adds a Strain'] : [el('i', 'marker still'), `next turn: ${next}`],
+  then.replaceChildren(...game.drop ? [] : over ? [`happens twice, ends your turn, adds a Strain${tiring()}`] : [el('i', 'marker still'), `next turn: ${next}`],
     dodge ? el('span', 'good', `, dodging costs ${dodge}`) : '',
     game.sheds >= 0 && !cost && !game.drop ? el('span', 'good', ` and clears a ${game.hand[game.sheds].name}`) : '')
 }

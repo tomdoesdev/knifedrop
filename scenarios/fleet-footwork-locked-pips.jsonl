@@ -1,0 +1,4 @@
+{"note":"You can't dodge with pips that are locked, and dodging still never overexerts you."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"talents":["striker"],"locked":6,"hand":[],"enemies":[{"id":"ogre","at":"r1","step":1,"in":1}]}}
+{"expect":{"loses":15,"dodges":{"damage":9,"cost":3}}}
+{"end":true,"expect":{"round":2,"health":35,"locked":5,"strains":0,"auras":{"striker":1,"fleet_footed":1}}}

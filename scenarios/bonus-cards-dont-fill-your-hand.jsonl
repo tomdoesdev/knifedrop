@@ -1,8 +1,7 @@
 {"note":"A card you're handed in the middle of a fight is a bonus card. It doesn't count towards how many you can hold, but it gets you no breath, and you can't discard it."}
 {"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"talents":["striker"],"exertion":9,"hand":["lunge","slip","jab","roundhouse"],"enemies":[{"id":"rat","at":"r1","health":40}]}}
-{"play":"lunge","expect":{"round":2,"winded":true,"hand":["jab","roundhouse","slip","slip"]}}
-{"end":true,"expect":{"round":3,"drop":0,"hand":["jab","roundhouse","slip","slip","strain","brace"]}}
-{"end":true,"expect":{"round":4,"drop":1,"hand":["brace","brace","brace","jab","roundhouse","slip","slip"]}}
+{"play":"lunge","expect":{"round":2,"drop":0,"hand":["jab","roundhouse","slip","slip","strain","brace"]}}
+{"end":true,"expect":{"round":3,"drop":1,"hand":["brace","brace","brace","jab","roundhouse","slip","slip"]}}
 {"drop":["slip","slip"],"fails":"Cards to discard first: 1"}
 {"drop":["slip"],"expect":{"drop":0,"hand":["brace","brace","brace","jab","roundhouse","slip"]}}
 {"play":"jab","expect":{"drop":0}}

@@ -18,6 +18,7 @@ var gameFields = map[string]func(*Fight) lua.LValue{
 	"exertion":   func(f *Fight) lua.LValue { return lua.LNumber(f.Exertion) },
 	"strains":    func(f *Fight) lua.LValue { return lua.LNumber(f.Strains()) },
 	"you":        func(f *Fight) lua.LValue { return &lua.LUserData{Value: You, Metatable: lua.LNil} },
+	"locked":     func(f *Fight) lua.LValue { return lua.LNumber(f.Locked) },
 	"winded":     func(f *Fight) lua.LValue { return lua.LBool(f.Winded) },
 }
 

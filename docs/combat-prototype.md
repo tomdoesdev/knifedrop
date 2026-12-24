@@ -42,6 +42,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | Everything you can tell the game to do | `command.go` |
 | What happens in a turn, and in what order | `fight.go` |
 | Playing and clearing cards, costs, and overexerting | `playing.go` |
+| [Locked pips](#exertion), and getting your breath back | `pips.go` |
 | [Chains](#chains) | `chains.go` |
 | [Fleet Footwork](#fleet-footwork), and [Slip and Sidestep](#slipping-an-attack) | `dodging.go` |
 | What cards can do to a fight, such as damage, block, and pushing | `actions.go`, and `use.go` for cards without a script |
@@ -102,15 +103,15 @@ The client sends a **command**. The simulation checks it, applies it, and return
 **Start of your turn**
 
 1. Block goes to 0. Then, from the second round on, [strikes land and totems act](#cards-you-put-in-the-line).
-2. If you overexerted last turn without killing anyone, this is a **winded turn**. The bar becomes 5, plus whatever you went over 10 by. You draw nothing.
-3. Otherwise, the bar goes down by your adventurer's recovery, plus 1 for each of your own cards that you left unplayed last turn. Those are the ones from [your talents](#remembering) and your bare hands, and not [bonus cards](#bonus-cards) or anything that gets in your way. It never goes below 0. Skip this in the first round.
+2. If every pip is [locked](#exertion), this is a **winded turn**. You draw nothing.
+3. Otherwise, the bar goes down by your adventurer's recovery, plus 1 for each of your own cards that you left unplayed last turn. Those are the ones from [your talents](#remembering) and your bare hands, and not [bonus cards](#bonus-cards) or anything that gets in your way. It never goes below 0. Then some [locked pips](#exertion) come back. Skip this in the first round.
 4. Draw 5 cards in the first round, and 2 in every round after that. If the draw pile runs out, shuffle the discard pile into it.
 5. **If you're now holding more than 5, choose which to discard,** until you have 5. [Bonus cards](#bonus-cards) don't count. You can't do anything else first. They have to be cards you could play, so negative cards and bad ones from the ground stay. You never have to discard your last two of those, even if that leaves you with more than 5.
 
 **Your turn**
 
 - **Normal turn:** play cards and clear negative cards as often as you like, plus one quick action.
-- **Winded turn:** one quick action, then end your turn. So your belt still works. You keep your hand, but it counts for nothing: it gets you no breath, clears no Strain, and does nothing for Patience.
+- **Winded turn:** one quick action, then end your turn. So your belt still works. You keep your hand, but it counts for nothing: it clears no Strain, and does nothing for Patience.
 - **You can go over 5 during your turn,** such as by finding cards with Well Rested. You only have to discard as a turn starts.
 
 **End of your turn:** you keep your hand.
@@ -132,9 +133,13 @@ The client sends a **command**. The simulation checks it, applies it, and return
 
 ### Exertion
 
-- The bar holds 10, and starts each fight empty. After each card, check whether it has reached 10. A card that costs nothing never overexerts you.
-- If it has: the card **happens twice**, a Strain goes on top of your draw pile, and the turn ends. The next turn is a winded turn.
-- **If that card kills an enemy, you keep your breath:** the next turn is a normal one. You still get the Strain, the turn still ends, and anyone left still acts.
+- The bar has 10 pips, and starts each fight empty. After each card, check whether every pip that isn't locked is full. A card that costs nothing never overexerts you.
+- If they are: the card **happens twice**, a Strain goes on top of your draw pile, 3 pips lock, and the turn ends.
+- **The pips that lock are 3 of the full ones.** So from an unlocked bar, you're left with 7 full and 3 locked. It doesn't matter how far over you went.
+- **A locked pip can't be used for anything,** so you overexert sooner, and have less to [dodge](#fleet-footwork) with. It isn't a full pip either, so it doesn't count for Worked up or Marta's passive. Lowering your exertion doesn't unlock it.
+- **They come back as each turn starts:** 1 the first time, then 2, then 3, and so on. Overexerting again goes back to 1.
+- **If you lock the last one, your next turn is a winded turn.** The turn after that starts with nothing locked and an empty bar.
+- **If that card kills an enemy, nothing locks.** Those 3 pips are empty instead. You still get the Strain, the turn still ends, and anyone left still acts.
 - The second time follows the enemy it was aimed at, even if the first one moved them. If they're dead, a sweep can still hit the ranks beside them. It's still one card, so it costs exertion once and is only loud once.
 - **This still counts if the card wins the fight.** You keep the Strain.
 - **Ending your turn clears one Strain** from your hand, if at least 2 of your own cards are still unplayed. Not on the turn you overexert, not on a winded turn, and not while you hold a Worn Out.
@@ -240,7 +245,7 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 | **Knockout** | Breaking an attack does as much damage to them as it would have done to you. That includes whatever delaying added |
 | **Untouchable** | If no attack hurts you for a whole turn, your next one happens twice. It lasts until you use it. If you overexert on it, it still only happens twice |
 | **Who's next?** | Beating someone lowers your exertion by 4 |
-| **Tireless** | The turn after you overexert is a normal one. You still get the Strain |
+| **Tireless** | Overexerting doesn't [lock any pips](#exertion). They're empty instead, as if you'd killed someone. You still get the Strain |
 | **Avalanche** | Each attack costs 1 less for every one you've already played this turn. One that draws a card always costs at least 1, or a turn might never end |
 | **Titan** | Whoever you attack is pushed back, and everyone behind them takes 5 damage |
 
@@ -308,7 +313,7 @@ Some cards are handed to you in the middle of a fight, on top of the ones you br
 
 - **It costs 1 exertion for every 3 damage, rounded up,** separately for each attack. So a Rat's 3 costs 1, a Skeleton's 8 costs 3, and an Ogre's 24 costs 8. A hit of more than 27 is too big to dodge completely, however fresh you are.
 - **Block comes off first,** and you only dodge what's left.
-- **Dodging never [overexerts you](#exertion).** It stops when the bar is 1 short of full. If that isn't enough for the whole hit, you dodge 3 damage for each exertion you had room for, and the rest hits you. You're still fleet-footed.
+- **Dodging never [overexerts you](#exertion).** It stops 1 short of filling the pips that aren't locked. If that isn't enough for the whole hit, you dodge 3 damage for each exertion you had room for, and the rest hits you. You're still fleet-footed.
 - **If you dodge all of an attack, it never hit you.** Nothing that comes with being hurt happens, it doesn't use up Off balance, and Untouchable still counts the turn. But it didn't miss either, so there's no hook, and nothing for Openings.
 - **It happens as they attack,** after you've stopped playing cards. You catch your breath afterwards, as your next turn starts.
 - **You're shown what you'd dodge if you ended your turn now,** and what it would cost.
@@ -410,7 +415,7 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and
 |---|---|---|---|
 | Ghoul | 22 | Front | 7 damage, healing itself for what gets through, then 4 damage and a Fumble |
 | Drummer | 12 | Anywhere | Beat a drum, so every other enemy hits harder while it lives, then 4 damage |
-| Stalker | 16 | Front to pounce | 14 damage if you're winded, or 4 if you aren't |
+| Stalker | 16 | Front to pounce | 14 damage if any of your pips are [locked](#exertion), or 4 if none are |
 | Gravedigger | 16 | Anywhere | Dig up a Skeleton, then 5 damage, which hexes you |
 
 ## The row
@@ -586,7 +591,7 @@ Test the rules that are easy to get subtly wrong. Don't test every card. Write t
 **Playing is how we judge balance.** Write down answers after each session.
 
 1. Did exertion make you stop and think, or did you just play everything? Did you ever hold back to catch your breath?
-2. Did you ever overexert on purpose? Was it worth it?
+2. Did you ever overexert on purpose? Was it worth it? Did you see a lost turn coming, and stop in time?
 3. Did you use your belt in fights, or save it for the row? Did you ever regret which one you spent it on?
 4. Did you use your quick action most turns? Which use won most often?
 5. Did you refill your belt with what you found, or stack it on cards straight away?

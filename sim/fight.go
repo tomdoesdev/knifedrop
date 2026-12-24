@@ -16,8 +16,8 @@ const (
 	drawSize = 2 // on every turn after the first
 	keepSize = 2 // cards you never have to discard, however full of bad ones your hand is
 
-	BarSize   = 10 // filling the exertion bar overexerts you
-	windedBar = 5  // where the bar drops to while you catch your breath
+	BarSize  = 10 // how many pips the exertion bar has. Filling the ones that aren't locked overexerts you
+	lockSize = 3  // how many of them overexerting locks
 )
 
 type Outcome string
@@ -38,8 +38,9 @@ type Fight struct {
 	Enemies []Enemy // only the living ones, in the order they act
 	Outcome Outcome
 
-	Exertion int      // how full the bar is. It can go past BarSize
-	Winded   bool     // you're spending this turn catching your breath
+	Exertion int      // how many pips are full
+	Locked   int      // how many pips you can't use, from overexerting
+	Winded   bool     // you've locked them all, so you're spending this turn catching your breath
 	Drop     int      // how many cards you have to discard before you can do anything else
 	attacks  int      // how many you've played this turn
 	played   []CardID // this turn, in order, since anything last broke your chains
@@ -48,6 +49,7 @@ type Fight struct {
 	wasHurt bool      // an attack has got past your block since your turn started
 	once    []reacted // what's already happened since then, if it only can once
 	away    bool      // it isn't your turn
+	eased   int       // how many turns pips have been coming back for, since you last overexerted
 	owed    int       // cards you'll draw when it is
 
 	AbilityUsed bool
@@ -235,13 +237,11 @@ func (f *Fight) startTurn() {
 	}
 	f.away = false
 	if f.Winded {
-		over := max(0, f.Exertion-BarSize)
-		f.Exertion = windedBar + over
 		f.enemiesChoose()
 		return // you draw nothing
 	}
 	if f.Round > 1 {
-		f.Exertion = max(0, f.Exertion-f.breath)
+		f.recoverBar()
 	}
 	f.enemiesChoose()
 	f.drawUp()

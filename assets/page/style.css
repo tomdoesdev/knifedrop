@@ -112,6 +112,8 @@ aside > section { flex: none; }
 .pip.full { background: var(--gold); border-color: var(--gold); }
 .pip.cost { border: 2px solid var(--gold); }
 .pip.dodge { border: 2px dashed var(--gold); }
+.pip.locked { border-color: var(--red); background: repeating-linear-gradient(45deg, var(--red) 0 2px, transparent 2px 5px); opacity: .75; }
+.pip.soon { opacity: .4; }
 .pip.over { border-color: var(--red); }
 .marker { border: 5px solid transparent; border-top: 0; border-bottom: 7px solid var(--bright); } /* where the bar would start next turn */
 .bar .marker { position: absolute; top: 18px; left: calc(var(--at) * 18px - 6.5px); transition: left .15s; }

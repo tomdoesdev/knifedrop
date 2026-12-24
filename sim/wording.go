@@ -94,7 +94,11 @@ func (e Event) String() string {
 	case PlayedAgain:
 		return fmt.Sprintf("%s, and %s happens again.", e.Text, e.Name)
 	case BreathKept:
-		return e.Text + ". You keep your breath."
+		return e.Text + ". None of your pips lock."
+	case PipsLocked:
+		return e.locked()
+	case PipsBack:
+		return e.unlocked()
 	case EnemyJoined:
 		return fmt.Sprintf("The %s joins the fight, at %s.", e.Name, e.Target.Place())
 	case EnemyMissed:
@@ -390,4 +394,29 @@ func rounds(n int) string {
 		return "1 round"
 	}
 	return fmt.Sprintf("%d rounds", n)
+}
+
+func pips(n int) string {
+	if n == 1 {
+		return "1 pip"
+	}
+	return fmt.Sprintf("%d pips", n)
+}
+
+func (e Event) locked() string {
+	if e.Blocked == 0 {
+		return "The last of your pips lock. You lose your next turn, and then you get them all back."
+	}
+	return fmt.Sprintf("%s of your exertion lock. You can use %d until they come back.", pips(e.Amount), e.Blocked)
+}
+
+func (e Event) unlocked() string {
+	what := "1 pip unlocks"
+	if e.Amount > 1 {
+		what = pips(e.Amount) + " unlock"
+	}
+	if e.Blocked == BarSize {
+		return what + ". You have the whole bar back."
+	}
+	return fmt.Sprintf("%s. You can use %d now.", what, e.Blocked)
 }

@@ -64,7 +64,7 @@ func (f *Fight) getAway(who Subject, n int) int {
 	if each == 0 {
 		return 0
 	}
-	cost := min((n+each-1)/each, BarSize-1-f.Exertion) // rounded up, so small hits add up
+	cost := min((n+each-1)/each, f.Limit()-1-f.Exertion) // rounded up, so small hits add up
 	if cost <= 0 {
 		return 0
 	}

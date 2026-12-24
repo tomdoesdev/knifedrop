@@ -78,11 +78,12 @@ func (s screen) between() {
 
 func (s screen) fight() {
 	v := s.v
-	s.say("\nRound %d   Exertion %d of %d%s", v.Round, v.Exertion, v.BarSize, nextBar(v))
+	s.say("\nRound %d   Exertion %d of %d%s", v.Round, v.Exertion, v.BarSize-v.Locked, nextBar(v))
+	s.locked()
 	s.stopping()
 	s.dodging()
 	if v.Winded {
-		s.say("You're winded, so all you can do is end your turn")
+		s.say("You've no pips left, so all you can do is take your quick action and end your turn. Then you'll have the whole bar again")
 	}
 	if v.Warning != "" {
 		s.say("%s", v.Warning)
@@ -130,6 +131,17 @@ func nextBar(v player.View) string {
 		return ""
 	}
 	return fmt.Sprintf(", and %d next turn if you stop now", v.NextBar)
+}
+
+// locked is what overexerting has done to the bar, or could do next.
+func (s screen) locked() {
+	v := s.v
+	if v.Locked > 0 && !v.Winded {
+		s.say("Locked: %d of the bar's %d, and %d next turn if you don't overexert", v.Locked, v.BarSize, v.NextLocked)
+	}
+	if !v.Winded && v.Locks > 0 && v.Locks == v.BarSize-v.Locked {
+		s.say("If you overexert without killing anyone, you'll have none left, and LOSE your next turn")
+	}
 }
 
 // stopping is what ending your turn now would do to your health.
