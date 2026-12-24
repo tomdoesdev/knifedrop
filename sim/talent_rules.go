@@ -32,12 +32,14 @@ const (
 	misses EffectID = "misses"
 	twice  EffectID = "twice"
 	dodges EffectID = "dodges"
+	// weaving is the most a dodge can cost you, however hard the hit.
+	weaving EffectID = "weaving"
 )
 
 var ruleEffects = []EffectID{
 	badHabits, allIn, tireless, toeToToe, neverStill, grudge,
 	shifting, rooted, grounded, eyeOfStorm, endless, circle, thunderhead,
-	rising, unshaken, misses, twice, dodges,
+	rising, unshaken, misses, twice, dodges, weaving,
 }
 
 // strength is how strongly someone has an effect, from every aura that has it.

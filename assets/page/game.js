@@ -354,10 +354,11 @@ function tiring() {
 // pointing at a card never changes how the pips you've used look. Until you point at one,
 // the outline is what you'd spend on dodging.
 function drawExertion(card) {
-  const cost = card && !game.drop && !card.item && (!card.negative || card.playable) ? card.cost : 0
+  const plays = card && !game.drop && !card.item && (!card.negative || card.playable)
+  const cost = plays ? card.cost : 0
   const over = cost > 0 && card.overexerts
   const dodge = cost || game.drop ? 0 : game.dodges.cost
-  const next = cost ? card.nextBar : game.nextBar
+  const next = plays ? card.nextBar : game.nextBar
   const usable = game.barSize - game.locked
   let bar = $('exertion').querySelector('.bar')
   if (!bar) {

@@ -78,6 +78,7 @@ func TestContentMistakes(t *testing.T) {
 		{"doing something that isn't a deed", card(`cost = 1, on_use = { damage }`), "on_use should be a list of things to do"},
 		{"being given too much", card(`cost = 1, on_use = { damage(1, 2, 3) }`), "damage was given too much"},
 		{"a card with an effect's strength", card(`cost = 1, on_use = { damage(n) }`), "damage can't use n, because that's for effects"},
+		{"an aura that ends your turn", `aura { id = "b", name = "B", text = "?", on_hurt = { end_turn() } }`, "end_turn is only for something you use"},
 		{"a card that does what an aura does", card(`cost = 1, on_use = { mend(1) }`), "mend can't be used here"},
 		{"reaching for nothing", card(`cost = 1, on_use = { block(1) }, reach = 3`), "reach needs something to aim at"},
 		{"reaching a word", card(`cost = 1, on_use = { damage(1) }, reach = "far"`), `reach should be a number, or "any"`},

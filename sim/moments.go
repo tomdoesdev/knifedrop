@@ -55,6 +55,7 @@ const (
 	anAura owner = "an aura"
 	aMove  owner = "an enemy's move"
 	aCard  owner = "a card" // that gets in your way, when you clear it
+	aUse   owner = "something you use"
 )
 
 // momentKind is what there is to know about a moment.

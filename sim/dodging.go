@@ -67,11 +67,18 @@ func (f *Fight) getAway(who Subject, n int) int {
 	if each == 0 {
 		return 0
 	}
-	cost := min((n+each-1)/each, f.Limit()-1-f.Exertion) // rounded up, so small hits add up
+	price := (n + each - 1) / each // rounded up, so small hits add up
+	if most := f.strength(You, weaving); most > 0 {
+		price = min(price, most)
+	}
+	cost := min(price, f.Limit()-1-f.Exertion)
 	if cost <= 0 {
 		return 0
 	}
-	dodged := min(n, cost*each)
+	dodged := n
+	if cost < price {
+		dodged = cost * each
+	}
 	f.Exertion += cost
 	f.tell(who, Event{Kind: AttackDodged, Amount: dodged, Blocked: cost})
 	return dodged

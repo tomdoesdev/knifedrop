@@ -1,0 +1,5 @@
+{"note":"Weave: until your next turn, dodging an attack costs 1 exertion at most, however hard it hits."}
+{"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["weave"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":1},{"id":"archer","at":"r2","step":1}]}}
+{"expect":{"dodges":{"damage":27,"cost":9},"loses":2}}
+{"play":"weave","expect":{"exertion":1,"loses":0,"dodges":{"damage":29,"cost":2},"auras":{"striker":1,"fleet_footed":1,"weaving":1}}}
+{"end":true,"expect":{"round":2,"health":50,"exertion":3,"auras":{"striker":1,"fleet_footed":1}}}

@@ -163,11 +163,15 @@
 - **When they miss, you hook them.** It lands on their turn, and starts your chain, so your next turn begins halfway through one.
 - **Sidestep picks your fight.** You slip past the front of the line to someone behind it, such as an Archer. It doesn't get you far, so you might have to kill or push someone first. Whoever was in front ends up where they were, and might have to spend a turn getting to you again. It's no use against someone on their own.
 - **Not enough time to break something? Headbutt them.** It leaves them dazed, so they lose a turn. What you've already done still counts, and unlike a delay, the attack doesn't hit any harder for it.
+- **Weave through the big hits.** For a turn, dodging costs next to nothing, however hard they swing. It doesn't help against lots of small ones, so a crowd of Rats is still trouble.
+- **Finish with a breather.** It gives you back a lot of breath, but your turn's over. So it goes at the end of a combo, and leaves you with enough to dodge what's coming.
 - **Someone in the way? Kick them.** They swap places with whoever they land on, so it can bring an Archer close enough to jab. Anyone who has to be up close loses a turn getting back to you.
 
 **You don't wait for an opening, you make one.** Fake them out, and you draw a card. If it's an attack, it's cheaper. It keeps your chains going, and a Striker would rather finish someone now than put them off until later. That's why none of their cards delays anyone.
 
 **What makes every blow stronger is worth the most.** [A bonus that lasts](combat-prototype.md#several-blows) counts for each one. So being worked up helps a flurry three times over. It all goes into one enemy, and you have to be close to overexerting first, so everyone else is free to hit you.
+
+**There's nothing in it for hitting a crowd.** A Striker gets through a room one enemy at a time.
 
 **What it's good and bad at:** an Ogre on its own is what you were made for. A swarm of Rats is the worst thing you could meet, because every bite costs you breath, you can only slip one of them at a time, and there's nothing slow to break.
 
@@ -184,7 +188,7 @@
 - **You lose it the moment you [overexert](combat.md#overexertion-direction) yourself,** with one of your own cards. That was your choice, so it's a fair price.
 - **You earn it back by slipping someone.** Losing it puts a new [Slip](combat-prototype.md#slipping-an-attack) in your hand, as a [bonus card](combat-prototype.md#bonus-cards). So you always have what you need, and only have to wait for someone to attack. Until then, you have to break, slip, or move whoever's coming for you.
 - **An attack you slip costs none of this,** and you hit back. So [Slip](combat-prototype.md#slipping-an-attack) is how you save your footwork for the big ones.
-- **The block cards you woke up with are gone,** and nothing replaces them.
+- **The block cards you woke up with are gone.** So is everything else you started with. A Striker's cards are all their own.
 
 **The choice:** do I give this attack everything, and be caught flat-footed, or hold something back to dodge with? Then, do I get my footwork back now, or use this turn to hit harder?
 

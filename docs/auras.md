@@ -113,6 +113,7 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 | Poised | Your next attack does more | Patience, for each card you leave unplayed | Something your next attack uses up |
 | Charged | Your strikes do more | Gathering storm, for each one that lands | Something that builds up over a fight |
 | Off target | Its attack misses you this turn, and you hook it | [Slip](combat-prototype.md#slipping-an-attack) | Something you do to one enemy, and only for now |
+| Weaving | Dodging an attack costs you 1 exertion at most | [Weave](combat-prototype.md#fleet-footwork) | Something that only helps if you already dodge |
 | Untouched | Your next attack happens twice | Untouchable, when nobody hurts you for a turn | A reward for defending well |
 
 **[The row gives out more](#how-the-row-changes-a-fight-direction),** such as Greedy and Hallowed. What a monster's level lets it do is [an aura too](combat-prototype.md#what-monsters-can-do).

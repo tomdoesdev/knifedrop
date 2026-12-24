@@ -138,6 +138,9 @@ var deeds = map[string]func(*given) deed{
 		return deed{draws: true, do: some(q, yours((*Fight).setUp)), say: words("draw a bonus card. If it's an attack, it costs %d less", q)}
 	},
 	"gain": gainDeed,
+	"end_turn": func(*given) deed {
+		return deed{only: aUse, do: func(f *Fight, _ Subject, _ moment) { f.stopping = true }, say: words("then your turn ends")}
+	},
 	"free_belt": func(*given) deed {
 		return deed{do: func(f *Fight, _ Subject, _ moment) { f.Nimble = true }, say: words("until your turn ends, using your belt doesn't need your quick action")}
 	},

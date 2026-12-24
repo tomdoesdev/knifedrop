@@ -93,6 +93,7 @@ effect { id = "cover_up", name = "Cover up", text = "overexerting gives you {n} 
 | `apply("burning")`, `apply("burning", 2)` | An enemy | Gives it an [aura](#auras), and how many stacks. A card gives it to everyone it hits. One with the `misses` effect is for [slipping an attack](combat-prototype.md#slipping-an-attack), so it can only go on someone you could slip |
 | `step_past()` | An enemy | You get to it, by swapping it with whoever's at the front. Unlike `drag`, it isn't an attack, and you can't aim it at rank 1 |
 | `apply_all("drenched")` | Every enemy in the line | Gives them all an aura, without aiming |
+| `end_turn()` | You | Your turn ends, once everything else the card or item does has happened. Only for something you use |
 | `gain("sharpened")` | You | Gives you an aura |
 | `block(4)`, `heal(12)`, `draw(1)` | You | How much |
 | `draw_bonus(1)` | You | The same as `draw`, but they're [bonus cards](combat-prototype.md#bonus-cards) for as long as you hold them |

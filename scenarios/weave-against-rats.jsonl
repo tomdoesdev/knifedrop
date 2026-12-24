@@ -1,0 +1,4 @@
+{"note":"Weave is no help against small hits, which already cost 1 each to dodge."}
+{"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["weave"],"enemies":[{"id":"rat","at":"r1"},{"id":"rat","at":"r2"}]}}
+{"expect":{"dodges":{"damage":6,"cost":2}}}
+{"play":"weave","expect":{"exertion":1,"dodges":{"damage":6,"cost":2}}}

@@ -1,0 +1,4 @@
+{"note":"Breather lowers your exertion by 4 and ends your turn. It happens before they attack, so you've breath to dodge with, and the cards you're holding still count."}
+{"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["breather","jab"],"exertion":8,"enemies":[{"id":"archer","at":"r1","step":2,"in":1}]}}
+{"expect":{"loses":9,"dodges":{"damage":3,"cost":1}}}
+{"play":"breather","expect":{"round":2,"health":50,"exertion":7,"said":["Your exertion drops by 4","You dodge 12 damage from the Archer, for 4 exertion"]}}

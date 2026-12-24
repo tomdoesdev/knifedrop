@@ -46,11 +46,12 @@ type Fight struct {
 	played   []CardID // this turn, in order, since anything last broke your chains
 	breath   int      // what you'll recover at the start of your next turn
 
-	wasHurt bool      // an attack has got past your block since your turn started
-	once    []reacted // what's already happened since then, if it only can once
-	away    bool      // it isn't your turn
-	eased   int       // how many turns pips have been coming back for, since you last overexerted
-	owed    int       // cards you'll draw when it is
+	wasHurt  bool      // an attack has got past your block since your turn started
+	once     []reacted // what's already happened since then, if it only can once
+	away     bool      // it isn't your turn
+	stopping bool      // what you just used ends your turn
+	eased    int       // how many turns pips have been coming back for, since you last overexerted
+	owed     int       // cards you'll draw when it is
 
 	AbilityUsed bool
 	QuickUsed   bool
@@ -191,6 +192,9 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 	case EndTurn:
 		f.endTurn()
 	}
+	if f.stopping && f.Outcome == Ongoing {
+		f.endTurn()
+	}
 	return f.takeEvents(), nil
 }
 
@@ -225,7 +229,7 @@ func (f *Fight) Check(c Command) error {
 func (f *Fight) startTurn() {
 	f.Round++
 	f.Block, f.attacks = 0, 0
-	f.wasHurt, f.once = false, nil
+	f.wasHurt, f.once, f.stopping = false, nil, false
 	f.QuickUsed, f.Nimble = false, false
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
 	f.getUp()

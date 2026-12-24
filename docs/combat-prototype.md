@@ -226,7 +226,7 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 
 | Keystone | Exactly |
 |---|---|
-| **Striker** | [Fleet Footwork](#fleet-footwork). Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a [bonus card](#bonus-cards)), Braces become [Slip](#slipping-an-attack) (cost 1), Guard becomes [Sidestep](#slipping-an-attack) (cost 1), and Feint becomes Fake Out (cost 1, and draw a [bonus card](#bonus-cards), which costs 1 less if it's an attack). Headbutt becomes Dazing Headbutt (cost 1, 3 damage, and dazed, so its [clock](#clocks) stops for a turn). Hunker is gone. Adds 2 Flurry of Blows (cost 1, 1 damage, [3 times](#several-blows)), a Push Kick (cost 1, 2 damage, and [push](#ranks)), and [a chain](#chains) |
+| **Striker** | [Fleet Footwork](#fleet-footwork). Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a [bonus card](#bonus-cards)), Braces become [Slip](#slipping-an-attack) (cost 1), Guard becomes [Sidestep](#slipping-an-attack) (cost 1), and Feint becomes Fake Out (cost 1, and draw a [bonus card](#bonus-cards), which costs 1 less if it's an attack). Headbutt becomes Dazing Headbutt (cost 1, 3 damage, and dazed, so its [clock](#clocks) stops for a turn). Roundhouse becomes [Weave](#fleet-footwork) (cost 1), and Lunge becomes Breather (free, lower your exertion by 4, and your turn ends). Hunker is gone, so none of the cards you woke up with are left. Adds 2 Flurry of Blows (cost 1, 1 damage, [3 times](#several-blows)), a Push Kick (cost 1, 2 damage, and [push](#ranks)), and [a chain](#chains) |
 | **Heavy hands** | 2 Haymaker (cost 4, 13 damage, loud), Hammer fist (cost 3, 7 damage, and off balance). No rule yet |
 | **Grappler** | 2 Throw (cost 2, 4 damage and push), Shove (cost 2, 3 damage, push, and 3 block), Haul (cost 1, 2 damage and drag, [reaches](#ranks) anyone). No rule yet |
 
@@ -329,6 +329,14 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 - **It has to be after you overexerted.** If you'd already slipped someone, their miss doesn't count.
 - **With [Never still](#remembering), slipping a slow attack early counts,** even though it only delays it. Otherwise, you have to wait for the turn it lands.
 - **The new Slip stays in your hand until you play it.** Then it goes to your discard pile like any other, so you can draw it again this fight. It's still a bonus card when you do.
+
+**Weave makes dodging cheap.** Until your next turn, an attack costs 1 exertion at most to dodge, however hard it hits.
+
+- **It's no help against small hits.** A Rat's 3 already costs 1.
+- **You still need the breath.** With no room for another 1, the next attack hits you.
+- **It does nothing while you're flat-footed.** But if you slip someone the same turn, it helps with everyone else.
+
+**Breather is a card that ends your turn.** You lower your exertion by 4 first, before anyone attacks, so you can dodge with what you got back. The cards you're still holding count as usual when you catch your breath. It costs nothing, so it never overexerts you.
 
 **Damage that isn't an attack can't be dodged,** such as bleeding.
 
