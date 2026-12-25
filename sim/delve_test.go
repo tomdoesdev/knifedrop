@@ -85,6 +85,37 @@ func checkCrowd(t *testing.T, seed uint64, f *Fight) {
 	}
 }
 
+// The first two bands alone can fill the fight. A follower gets in first, but the
+// Keeper and both escorts must still arrive with the rope meant for their card.
+func TestCrowdedKeeper(t *testing.T) {
+	row := []*DelveCard{nil, nil, nil, nil, nil, nil,
+		{ID: "rats", Size: 3}, {ID: "skeletons", Size: 2}, {ID: "bone_king", Level: 3, Fixed: true},
+	}
+	r, _ := NewRun(1, RunSetup{
+		Setup: Setup{Health: StartingHealth, Deck: StartingDeck()},
+		Delve: DelveStart{ID: "crown", Exact: true, Row: row, Belt: []*DelveCard{placed("rope")}},
+	})
+	r.Delve.Following = []EnemyID{"skeleton"}
+	mustDo(t, r, Command{Kind: PlaceCard, Num: r.Delve.Belt[0].Num, Place: len(row)})
+	mustDo(t, r, Command{Kind: WalkOn})
+
+	want := []EnemyID{"skeleton", "rat", "rat", "giant_rat", "rat", "plague_rat", "bone_king", "skeleton_warrior", "archer"}
+	if len(r.Fight.Enemies) != len(want) {
+		t.Fatalf("got %d enemies, want %d", len(r.Fight.Enemies), len(want))
+	}
+	for i, e := range r.Fight.Enemies {
+		if e.ID != want[i] {
+			t.Errorf("enemy %d is %s, want %s", i, e.ID, want[i])
+		}
+		if n := r.Fight.Stacks(e.Subject(), "tangled"); n != oneIf(i >= 6) {
+			t.Errorf("enemy %d (%s) has %d tangled, only the Keeper's band should be tangled", i, e.ID, n)
+		}
+	}
+	if r.Fight.Enemies[6].At.Waiting() {
+		t.Error("the Keeper must start in an active rank")
+	}
+}
+
 func moveAtRandom(t *testing.T, seed uint64, r *Run, luck *rand.Rand) {
 	t.Helper()
 	legal := slices.DeleteFunc(r.Delve.commands(), func(c Command) bool { return r.Check(c) != nil })

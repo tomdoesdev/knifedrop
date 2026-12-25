@@ -1,0 +1,8 @@
+{"note":"Nine rats arrive before the Bone King. Leave room for him and both escorts, or the three bombs alone win the run."}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["","","","","","","rats[rat+rat+rat+rat+rat]x3","rats[rat+rat+rat+rat]x2","bone_king:3!"],"belt":["bomb","bomb","bomb"]}}}
+{"walk":true,"expect":{"enemies":[{"at":"r1","id":"rat"},{"at":"r2","id":"rat"},{"at":"r3","id":"rat"},{"at":"r4","id":"rat"},{"at":"r5","id":"rat"},{"at":"r6","id":"bone_king"},{"at":"r7","id":"skeleton_warrior"},{"at":"r8","id":"rat"},{"at":"r9","id":"archer"}]}}
+{"belt":"bomb","at":"r2"}
+{"end":true}
+{"belt":"bomb","at":"r5"}
+{"end":true}
+{"belt":"bomb","at":"r2","expect":{"run":{"outcome":"ongoing"}}}

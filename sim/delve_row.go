@@ -49,7 +49,13 @@ func (d *Delve) clashAt(from int) Clash {
 	at := d.monstersFrom(from)
 	m := &muster{Clash: Clash{From: from, Last: at[len(at)-1]}, d: d, at: at, kinds: map[DelveCardID]bool{}}
 	for _, i := range at {
-		m.kinds[d.Row[i].ID] = true
+		card := d.Row[i]
+		m.kinds[card.ID] = true
+		// Leave room for the whole Keeper band without changing board order
+		// or separating anyone from the opening auras of their card.
+		if card.Kind().Kind == KeeperCard {
+			m.reserved += len(card.band())
+		}
 	}
 	m.bold = d.Level - 1
 	m.joinFollowers()
@@ -99,11 +105,12 @@ func (m *muster) arrive() {
 // muster is a Clash that's still being worked out.
 type muster struct {
 	Clash
-	d     *Delve
-	at    []int                // the places with monsters in them
-	kinds map[DelveCardID]bool // which monsters those are
-	bold  int                  // how much harder everyone hits
-	who   []EnemyID            // in the same order as Auras
+	d        *Delve
+	at       []int                // the places with monsters in them
+	kinds    map[DelveCardID]bool // which monsters those are
+	bold     int                  // how much harder everyone hits
+	who      []EnemyID            // in the same order as Auras
+	reserved int                  // places still owed to the Keeper and escorts
 }
 
 func (m *muster) because(format string, args ...any) {
@@ -113,7 +120,7 @@ func (m *muster) because(format string, args ...any) {
 // join brings enemies into the fight, who all start with the same auras.
 func (m *muster) join(ids []EnemyID, auras []AuraStack) {
 	for _, id := range ids {
-		if len(m.who) == mostRanked {
+		if len(m.who)+m.reserved >= mostRanked {
 			return // there's no more room to wait
 		}
 		m.who = append(m.who, id)
@@ -130,6 +137,7 @@ func (m *muster) add(i int) {
 	s.useTools()
 	s.keepCompany()
 	if s.k.Kind == KeeperCard {
+		m.reserved -= len(card.band())
 		m.Keeper = true
 		s.give(collared, m.d.Collars, "the collars you found")
 	}

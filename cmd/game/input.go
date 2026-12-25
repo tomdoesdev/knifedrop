@@ -93,6 +93,15 @@ func (ptr *pointer) named(id string) *zone {
 	return nil
 }
 
+// playbackInput consumes the skip before it can start a click or drag. Discard
+// any earlier press too, since the same zone ID may do something else after a redraw.
+func (a *app) playbackInput() {
+	a.ptr.held, a.ptr.dragging = "", false
+	if a.in.pressed || a.pressed(ebiten.KeySpace) {
+		a.hurry()
+	}
+}
+
 // point works out what the mouse is doing.
 func (a *app) point() {
 	ptr, in := &a.ptr, a.in

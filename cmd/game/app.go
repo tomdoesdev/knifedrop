@@ -229,17 +229,18 @@ func (a *app) Update() error {
 		a.in = in
 	}
 	a.fading()
+	playing := a.next != nil // even on the last tick, the player still sees the old controls
 	a.rolling()
 	if a.fade == nil || a.fade.change == nil {
-		a.point()
-		a.press()
+		a.press(playing)
 	}
 	a.move()
 	a.goOn()
 	return nil
 }
 
-func (a *app) press() {
+// press keeps global shortcuts available while playback owns the game controls.
+func (a *app) press(playing bool) {
 	if a.in.cancel || a.pressed(ebiten.KeyEscape) {
 		a.back()
 		return
@@ -249,11 +250,14 @@ func (a *app) press() {
 		a.keepPrefs()
 		ebiten.SetFullscreen(a.prefs.Full)
 	}
-	if a.next != nil && (a.in.pressed || a.pressed(ebiten.KeySpace)) {
-		a.hurry()
+	if playing {
+		a.playbackInput()
 		return
 	}
-	a.keys()
+	a.point()
+	if a.next == nil {
+		a.keys()
+	}
 }
 
 // back closes whatever's open, or puts down what you're holding.

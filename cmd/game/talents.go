@@ -113,7 +113,7 @@ func (a *app) talents(p pen) {
 	if i := slices.IndexFunc(t.Keystones, func(k player.Keystone) bool { return k.Taken }); i >= 0 {
 		a.grown(p, t, t.Keystones[i])
 	} else {
-		a.closed(p, t)
+		a.unstarted(p, t)
 	}
 	a.treeTabs(p)
 	a.topBar(p)
@@ -228,8 +228,9 @@ func (a *app) prices(p pen) {
 	}
 }
 
-// closed is a tree you haven't started on, and who you could have been.
-func (a *app) closed(p pen, t player.Tree) {
+// unstarted previews a locked tree and lets you choose a keystone once it's open.
+// Only the first tree gets the compulsory full-screen choice at the start of a run.
+func (a *app) unstarted(p pen, t player.Tree) {
 	n := len(t.Keystones)
 	p.fitted(bold, 60, 1230, 150, 1200, bone, middle, t.Name)
 	p.paragraph(plain, 26, 1230, 196, 900, faint(bone, .8), middle, t.Text)
@@ -241,7 +242,16 @@ func (a *app) closed(p pen, t player.Tree) {
 		if len(k.Signs) > 0 {
 			p.fittedSigns(k.Signs[0], x, 640, 42, 360, middle, onDark)
 		}
-		a.zone(zone{id: "could" + string(k.ID), x: x - 205, y: 300, w: 410, h: 480, tip: a.aboutTalent(k.Talent)})
+		z := zone{id: "could" + string(k.ID), x: x - 205, y: 300, w: 410, h: 480, tip: a.aboutTalent(k.Talent)}
+		if k.Why == "" {
+			p.arrowed(x-150, 696, 300, 60, 12, pick(a.hot(z.id), pale, lamp))
+			p.write(bold, 32, x, 726, ink, middle, "Remember")
+			z.do = func() { a.do(sim.Command{Kind: sim.Remember, Talent: k.ID}) }
+		}
+		a.zone(z)
+	}
+	if t.Open {
+		return
 	}
 	if t.Why != "" {
 		p.symbol(sim.SignLocking, 1230, 850, 46, fog)
