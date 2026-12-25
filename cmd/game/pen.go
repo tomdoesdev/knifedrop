@@ -6,7 +6,6 @@ import (
 	"math"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/vector"
 
 	"knifedrop/look"
 )
@@ -135,28 +134,6 @@ func (p pen) pasted(img *ebiten.Image, x, y, w, h float64, c color.RGBA, how ebi
 	p.on.DrawImage(img, op)
 }
 
-// shape fills in an outline, given as x and y after x and y.
-func (p pen) shape(c color.RGBA, points ...float64) {
-	if p.alpha <= 0 {
-		return
-	}
-	var path vector.Path
-	for i := 0; i+1 < len(points); i += 2 {
-		x, y := p.m.Apply(points[i], points[i+1])
-		if i == 0 {
-			path.MoveTo(float32(x), float32(y))
-			continue
-		}
-		path.LineTo(float32(x), float32(y))
-	}
-	path.Close()
-	p.fill(&path, c)
-}
-
-func (p pen) fill(path *vector.Path, c color.RGBA) {
-	vector.FillPath(p.on, path, nil, &vector.DrawPathOptions{AntiAlias: true, ColorScale: p.scale(c)})
-}
-
 func (p pen) box(x, y, w, h float64, c color.RGBA) { p.shape(c, x, y, x+w, y, x+w, y+h, x, y+h) }
 
 // notched is a box with its corners cut off, which is what most things are written on.
@@ -171,31 +148,6 @@ func (p pen) arrowed(x, y, w, h, by float64, c color.RGBA) {
 }
 
 func (p pen) diamond(x, y, r float64, c color.RGBA) { p.shape(c, x, y-r, x+r, y, x, y+r, x-r, y) }
-
-func (p pen) dot(x, y, r float64, c color.RGBA) {
-	if p.alpha <= 0 {
-		return
-	}
-	var path vector.Path
-	cx, cy := p.m.Apply(x, y)
-	path.Arc(float32(cx), float32(cy), float32(r*p.grain()), 0, 2*math.Pi, vector.Clockwise)
-	path.Close()
-	p.fill(&path, c)
-}
-
-// curve is a thick line between two points that bends on the way. The bend is how far
-// sideways it leaves and arrives.
-func (p pen) curve(x, y, u, v, bend, thick float64, c color.RGBA) {
-	var path vector.Path
-	at := func(x, y float64) (float32, float32) { a, b := p.m.Apply(x, y); return float32(a), float32(b) }
-	ax, ay := at(x, y)
-	bx, by := at(x+bend, y)
-	cx, cy := at(u-bend, v)
-	dx, dy := at(u, v)
-	path.MoveTo(ax, ay)
-	path.CubicTo(bx, by, cx, cy, dx, dy)
-	vector.StrokePath(p.on, &path, &vector.StrokeOptions{Width: float32(thick * p.grain()), LineCap: vector.LineCapRound, LineJoin: vector.LineJoinRound}, &vector.DrawPathOptions{AntiAlias: true, ColorScale: p.scale(c)})
-}
 
 // glow is light with no edge.
 func (p pen) glow(x, y, across, down float64, c color.RGBA, how float64) {

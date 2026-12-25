@@ -80,7 +80,8 @@ func (a *app) leave() {
 		if err := a.close(); err != nil {
 			log.Printf("The recording might not be complete: %v", err)
 		}
-		a.session, a.scene, a.over = nil, "title", ""
+		a.session = nil
+		a.wakeAt("title")
 	})
 }
 

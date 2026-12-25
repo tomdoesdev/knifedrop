@@ -167,7 +167,16 @@ You can also put any picture of your own in the folder. `mise run art` would rep
 |---|---|
 | `sim/signs_test.go` | Nothing is missing its signs, and a card's signs have the same numbers as its sentence |
 | `look/look_test.go` | Everything in the game has a picture, no picture is left over, and every clip uses poses that exist |
-| `cmd/game/game_test.go` | The whole recorded run plays with every animation, and the screen shows how things really stand after each step |
+| `cmd/game/game_test.go` | The whole recorded run plays with every animation, and the screen shows how things really stand after each step. Drawing never changes anything |
+| `cmd/game/shapes_test.go` | Shapes are filled in once, with smooth edges, and lines have round ends |
+| `cmd/game/album_test.go` | Old cards are let go, and a screen full of cards keeps them all |
+
+**To keep it fast:**
+
+- **Draw shapes with the pen,** and never with the engine's own `vector` package. The pen draws every shape and curve straight onto the screen. `cmd/game/shapes.go` says why that matters so much.
+- **Only draw while drawing.** Anything that moves by itself does it in `move`, in `cmd/game/theatre.go`. That happens 60 times a second, however often the screen's drawn, so a slow computer doesn't slow the cards down as well. A test plays a whole run to check that drawing changes nothing.
+- **Don't read any files while drawing,** apart from a picture the first time it's needed.
+- **Whole cards are kept once they've been put together,** because that's slow. `cmd/game/album.go` keeps every card on the screen, and up to 32 in all. It lets go of whichever was seen longest ago.
 
 **To look at a screen without playing up to it,** give the game a script. [Tech](../tech.md#playing-the-real-game) says how.
 

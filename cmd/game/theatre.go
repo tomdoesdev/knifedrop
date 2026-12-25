@@ -228,6 +228,30 @@ func (a *app) move() {
 	for _, e := range a.view.Enemies {
 		a.hang(e)
 	}
+	a.moveScreen()
+}
+
+// moveScreen is whatever moves on only one screen. It's here, and not where the screen's drawn,
+// so that it takes as long however often that is.
+func (a *app) moveScreen() {
+	if a.scene != "run" {
+		return
+	}
+	switch where := a.where(); {
+	case where == "fight":
+		a.follow()
+		for i := range a.sprites {
+			a.place(i)
+		}
+	case where == string(sim.Placing):
+		for i, c := range a.view.Row.Hand {
+			a.moveBoardCard(i, c)
+		}
+	case where == "stop":
+		a.walkIn(stopAt)
+	case a.walking():
+		a.walkIn(walkAt)
+	}
 }
 
 // hang lets a plan down to the line it's on.

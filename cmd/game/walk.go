@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"math"
 	"slices"
+	"strings"
 
 	"knifedrop/player"
 	"knifedrop/sim"
@@ -22,11 +23,10 @@ func (a *app) walk(p pen) {
 	if at := r.At - 1; at >= 0 && at < len(r.Places) {
 		a.roomAround(p, r.Places[at].Card)
 	}
-	a.standAt(p, 480)
+	a.standAt(p, walkAt)
 	a.strip(p)
 	a.crossroads(p)
 	a.topBar(p)
-	a.goOn()
 }
 
 // roomAround is what's in here with you. If it was monsters, you've beaten them.
@@ -45,8 +45,11 @@ func (a *app) roomAround(p pen, c *player.RowCard) {
 	}
 }
 
-// standAt is you, somewhere that isn't a fight. You walk in from the left.
-func (a *app) standAt(p pen, x float64) {
+// Where you stand when it isn't a fight.
+const walkAt, stopAt = 480.0, 690.0
+
+// walkIn is you coming in from the left.
+func (a *app) walkIn(x float64) {
 	you := a.you()
 	since := a.now - a.since
 	you.goal = x
@@ -59,6 +62,11 @@ func (a *app) standAt(p pen, x float64) {
 		usual = "walk"
 	}
 	you.settle(usual, a.now)
+}
+
+// standAt is you, somewhere that isn't a fight.
+func (a *app) standAt(p pen, x float64) {
+	you := a.you()
 	p.actor(you, floor, youTall, a.now)
 	v := a.view
 	p.health(you.x, floor+8, 250, v.Health, v.MaxHealth, 0, green)
@@ -147,10 +155,13 @@ func (a *app) offer(p pen, x float64, id string, line sim.Signs, main bool, do f
 	return w
 }
 
+// walking is whether you're in a room that you're only passing through.
+func (a *app) walking() bool { return a.scene == "run" && strings.HasPrefix(a.where(), "walk") }
+
 // goOn walks to the next room, once you've had a look at this one. It waits if there's
 // anything to choose.
 func (a *app) goOn() {
-	busy := a.next != nil || a.fade != nil || a.over != "" || a.now-a.since < lookRound
+	busy := !a.walking() || a.next != nil || a.fade != nil || a.over != "" || a.now-a.since < lookRound
 	on := a.offers(sim.WalkOn)
 	if busy || on == nil || a.view.CanGrow || a.offers(sim.OpenUp) != nil || a.script != nil && a.script.manual {
 		return
@@ -165,7 +176,7 @@ func (a *app) stop(p pen) {
 	here := r.Map.Stops[r.Map.From]
 	rest, open := a.offers(sim.Rest), a.offers(sim.OpenUp)
 	a.stopAround(p, here.ID)
-	a.standAt(p, 690)
+	a.standAt(p, stopAt)
 	leave := func() { a.turn(func() { a.left = true }) }
 	line := sim.Signs{{Means: sim.SignHoldingOn}, {Means: sim.SignThen}}
 	do := open

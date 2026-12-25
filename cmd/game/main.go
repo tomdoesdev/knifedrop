@@ -22,13 +22,15 @@ func main() {
 	dir := flag.String("dir", "runs/game", "where to record and save")
 	replay := flag.String("replay", "", "carry on from the end of a recording or a scenario")
 	script := flag.String("script", "", "play by itself from this file, or - to read what's piped in. cmd/game/script.go says how")
+	probe := flag.String("probe", "", "measure how fast it runs, into files that start with this. cmd/game/probe.go says how")
+	dots := flag.Float64("dots", 2880, "how many dots wide the screen is, while it's being measured")
 	flag.Parse()
-	if err := run(*dir, *seed, *replay, *script); err != nil {
+	if err := run(*dir, *seed, *replay, *script, *probe, *dots); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(dir string, seed uint64, replay, script string) error {
+func run(dir string, seed uint64, replay, script, probe string, dots float64) error {
 	if err := session.LoadContent(); err != nil {
 		return err
 	}
@@ -45,6 +47,9 @@ func run(dir string, seed uint64, replay, script string) error {
 		return err
 	}
 	a.window()
+	if probe != "" {
+		return errors.Join(a.probed(probe, dots), a.close())
+	}
 	if err := ebiten.RunGameWithOptions(a, &ebiten.RunGameOptions{InitUnfocused: a.script != nil}); err != nil {
 		return err
 	}

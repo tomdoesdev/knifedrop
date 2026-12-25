@@ -62,10 +62,9 @@ func (a *app) follow() {
 
 // hand is your cards, in a fan.
 func (a *app) hand(p pen) {
-	a.follow()
 	order, up := []int{}, -1
 	for i := range a.view.Hand {
-		a.place(i)
+		a.handZone(i)
 		if a.raised(i) {
 			up = i
 			continue
@@ -92,19 +91,29 @@ func cardZone(i int) string { return fmt.Sprintf("card%d", i) }
 // spread is how far apart cards are in your hand.
 func spread(n int) float64 { return min(196, 1056/float64(max(1, n))) }
 
-// place is where a card should be, and lists where it can be pressed. That doesn't move when
-// the card does, or it'd flicker.
-func (a *app) place(i int) {
-	n, s := len(a.view.Hand), a.sprites[i]
+// inFan is where a card goes when nothing's happening to it, and how far it is to the next.
+func (a *app) inFan(i int) (x, y, turn, k, gap float64) {
+	n := len(a.view.Hand)
 	o := float64(i) - float64(n-1)/2
-	mid := min(1075, 1010+50*max(0, float64(n)-5)) // a big hand keeps clear of your pips
-	x, y, turn, k, gap := mid+o*spread(n), 1066+o*o*2.5, o*1.6, .82, spread(n)
 	if a.view.Drop > 0 {
 		gap = min(236, 1760/float64(n))
-		x, y, turn, k = wide/2+o*gap, 870, o*.8, min(1, gap/232)
+		return wide/2 + o*gap, 870, o * .8, min(1, gap/232), gap
 	}
+	mid := min(1075, 1010+50*max(0, float64(n)-5)) // a big hand keeps clear of your pips
+	return mid + o*spread(n), 1066 + o*o*2.5, o * 1.6, .82, spread(n)
+}
+
+// handZone lists where a card can be pressed. That doesn't move when the card does, or it'd
+// flicker.
+func (a *app) handZone(i int) {
+	x, y, _, k, gap := a.inFan(i)
 	top := y - cardHigh*k
 	a.zone(zone{id: cardZone(i), x: x - max(gap, 60)/2, y: top, w: max(gap, 60), h: high - top, do: func() { a.choose("hand", i) }, lift: func() { a.pickUp("hand", i) }, tip: a.aboutCard(a.view.Hand[i])})
+}
+
+// place moves a card towards where it should be.
+func (a *app) place(i int) {
+	x, y, turn, k, _ := a.inFan(i)
 	switch {
 	case slices.Contains(a.giving, i):
 		y += pick(a.view.Drop > 0, 90.0, -70)
@@ -115,7 +124,7 @@ func (a *app) place(i int) {
 	case a.raised(i):
 		y, turn, k = 1074, 0, 1.12
 	}
-	s.toward(x, y, turn, k, a.dt)
+	a.sprites[i].toward(x, y, turn, k, a.dt)
 }
 
 // dragged is whether a card's following the mouse. One that needs aiming stays where it is.

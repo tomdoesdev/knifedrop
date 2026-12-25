@@ -2,10 +2,14 @@ package main
 
 import (
 	"bufio"
+	"fmt"
+	"math"
 	"os"
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/hajimehoshi/ebiten/v2"
 
 	"knifedrop/headless"
 	"knifedrop/player"
@@ -84,9 +88,12 @@ func TestTheScreenCatchesUp(t *testing.T) {
 		if err := a.line(line, false); err != nil || a.trouble != "" {
 			t.Fatalf("line %d, %s: %v %s", i, line, err, a.trouble)
 		}
+		a.checkDrawing(t)
 		a.finish(t)
 		a.checkView(t)
 		a.checkStage(t)
+		a.now += 2 * lookRound // long enough to walk on by yourself
+		a.checkDrawing(t)
 	}
 	if a.where() != "end" {
 		t.Errorf("it finished at %q, and not at the end", a.where())
@@ -116,6 +123,52 @@ func (a *app) checkStage(t *testing.T) {
 	}
 	if len(a.people) != len(a.view.Enemies)+1 {
 		t.Errorf("there are %d people on the stage, and %d enemies", len(a.people), len(a.view.Enemies))
+	}
+}
+
+// checkDrawing makes sure that drawing the screen doesn't move anything on it, or do anything.
+// If it did, the game would go at a different speed when the screen's drawn less often.
+func (a *app) checkDrawing(t *testing.T) {
+	t.Helper()
+	a.move()
+	a.w, a.h = wide, high
+	before := a.moving()
+	a.Draw(ebiten.NewImage(wide, high))
+	if after := a.moving(); after != before {
+		t.Fatalf("drawing %q changed something:\n%s\n%s", a.where(), before, after)
+	}
+}
+
+// moving is where everything that moves has got to.
+func (a *app) moving() string {
+	cards, people := map[int]sprite{}, map[sim.Subject]string{}
+	for i, s := range a.sprites {
+		cards[-i] = *s
+	}
+	for num, s := range a.cards {
+		cards[num] = *s
+	}
+	for num, who := range a.people {
+		people[num] = fmt.Sprint(who.x, who.goal, who.usual, who.pose)
+	}
+	return fmt.Sprintln(a.next != nil, len(a.floats), len(a.fliers), len(a.beats), a.signsAt, cards, people)
+}
+
+// Your hand gets to where it's going even if the screen's hardly ever drawn.
+func TestYourHandMovesWithoutBeingDrawn(t *testing.T) {
+	a := &app{scene: "run", dt: 1000.0 / 60}
+	a.view.Hand = []player.Card{{ID: "jab"}, {ID: "slip"}, {ID: "weave"}}
+	a.people = map[sim.Subject]*actor{}
+	for range 60 {
+		a.move()
+	}
+	for i, s := range a.sprites {
+		if x, y, _, _, _ := a.inFan(i); math.Hypot(s.x-x, s.y-y) > 1 {
+			t.Errorf("card %d is at %.0f, %.0f after a second, and not %.0f, %.0f", i, s.x, s.y, x, y)
+		}
+	}
+	if len(a.sprites) != len(a.view.Hand) {
+		t.Errorf("there are %d cards on the screen, and %d in your hand", len(a.sprites), len(a.view.Hand))
 	}
 }
 

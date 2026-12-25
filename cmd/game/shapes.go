@@ -1,0 +1,254 @@
+package main
+
+import (
+	"image"
+	"image/color"
+	"math"
+	"slices"
+
+	"github.com/hajimehoshi/ebiten/v2"
+
+	"knifedrop/look"
+)
+
+// Shapes are drawn as triangles, straight onto the screen. The engine can fill in a shape itself,
+// but it uses another texture first, and going back and forth between the two for every few
+// shapes is far too slow.
+
+// mesh is triangles, all in one colour. Every corner is there twice, half a dot inside the shape
+// and half a dot outside, and the colour fades between them so that the edge is smooth.
+type mesh struct {
+	corners []ebiten.Vertex
+	order   []uint32
+	c       ebiten.ColorScale
+}
+
+// corner adds one, on the edge. out is which way is out, and how far it is for the edge to move
+// by one dot.
+func (m *mesh) corner(at, out look.Point) {
+	m.corners = append(m.corners, ebiten.Vertex{
+		DstX: float32(at[0] - out[0]/2), DstY: float32(at[1] - out[1]/2), SrcX: dotAt, SrcY: dotAt,
+		ColorR: m.c.R(), ColorG: m.c.G(), ColorB: m.c.B(), ColorA: m.c.A(),
+	}, ebiten.Vertex{DstX: float32(at[0] + out[0]/2), DstY: float32(at[1] + out[1]/2), SrcX: dotAt, SrcY: dotAt})
+}
+
+// inside is a triangle between three corners.
+func (m *mesh) inside(a, b, c int) { m.order = append(m.order, uint32(2*a), uint32(2*b), uint32(2*c)) }
+
+// edge is where the colour fades, between two corners.
+func (m *mesh) edge(a, b int) {
+	in, out, next, beyond := uint32(2*a), uint32(2*a+1), uint32(2*b), uint32(2*b+1)
+	m.order = append(m.order, in, out, next, out, beyond, next)
+}
+
+// outline is the corners of a shape, in real dots.
+type outline []look.Point
+
+// outlined is where the corners of a shape are on the screen, given as x and y after x and y.
+func (p pen) outlined(points []float64) outline {
+	o := make(outline, 0, len(points)/2)
+	for i := 0; i+1 < len(points); i += 2 {
+		x, y := p.m.Apply(points[i], points[i+1])
+		if at := (look.Point{x, y}); len(o) == 0 || !same(o[len(o)-1], at) {
+			o = append(o, at)
+		}
+	}
+	if n := len(o); n > 1 && same(o[0], o[n-1]) {
+		return o[:n-1]
+	}
+	return o
+}
+
+// same is whether two corners are in one place, so there's no edge between them.
+func same(a, b look.Point) bool { return math.Hypot(a[0]-b[0], a[1]-b[1]) < .01 }
+
+// around is a corner, counting on past the last one to the first.
+func (o outline) around(i int) look.Point { return o[(i+len(o))%len(o)] }
+
+// turn is how sharply you'd turn at b on your way from a to c, and which way.
+func turn(a, b, c look.Point) float64 {
+	return (b[0]-a[0])*(c[1]-b[1]) - (b[1]-a[1])*(c[0]-b[0])
+}
+
+const straight = 1e-6 // less of a turn than this isn't one
+
+// way is which way round the corners go: 1 or -1, or 0 if there's nothing inside.
+func (o outline) way() float64 {
+	area := 0.0
+	for i, at := range o {
+		next := o.around(i + 1)
+		area += at[0]*next[1] - next[0]*at[1]
+	}
+	if math.Abs(area) < straight {
+		return 0
+	}
+	return math.Copysign(1, area)
+}
+
+// convex is whether it never bends inwards.
+func (o outline) convex(way float64) bool {
+	for i, at := range o {
+		if turn(o.around(i-1), at, o.around(i+1))*way < -straight {
+			return false
+		}
+	}
+	return true
+}
+
+// outward is how far to move a corner so that both of its edges move out by one dot.
+func (o outline) outward(i int, way float64) look.Point {
+	ax, ay := facing(o.around(i-1), o[i], way)
+	bx, by := facing(o[i], o.around(i+1), way)
+	far := 1 / max(.5, 1+ax*bx+ay*by) // a sharp point would go on for ever
+	return look.Point{(ax + bx) * far, (ay + by) * far}
+}
+
+// facing is the way out through an edge.
+func facing(a, b look.Point, way float64) (x, y float64) {
+	dx, dy := b[0]-a[0], b[1]-a[1]
+	long := math.Hypot(dx, dy)
+	return way * dy / long, -way * dx / long
+}
+
+// mesh fills it in.
+func (o outline) mesh(c ebiten.ColorScale) mesh {
+	m, way := mesh{c: c}, o.way()
+	if way == 0 {
+		return m
+	}
+	m.corners, m.order = make([]ebiten.Vertex, 0, 2*len(o)), make([]uint32, 0, 9*len(o))
+	for i, at := range o {
+		m.corner(at, o.outward(i, way))
+		m.edge(i, (i+1)%len(o))
+	}
+	if !o.convex(way) {
+		o.clip(&m, way)
+		return m
+	}
+	for i := 2; i < len(o); i++ {
+		m.inside(0, i-1, i)
+	}
+	return m
+}
+
+// clip fills in a shape that bends inwards, by cutting off one corner after another.
+func (o outline) clip(m *mesh, way float64) {
+	left := make([]int, len(o))
+	for i := range left {
+		left[i] = i
+	}
+	for len(left) > 2 {
+		n := len(left)
+		i := max(0, slices.IndexFunc(left, func(at int) bool { return o.canCut(left, slices.Index(left, at), way) }))
+		m.inside(left[(i+n-1)%n], left[i], left[(i+1)%n])
+		left = slices.Delete(left, i, i+1)
+	}
+}
+
+// canCut is whether a corner can come off without taking any of the outside with it.
+func (o outline) canCut(left []int, i int, way float64) bool {
+	n := len(left)
+	a, b, c := left[(i+n-1)%n], left[i], left[(i+1)%n]
+	if turn(o[a], o[b], o[c])*way <= straight {
+		return false
+	}
+	return !slices.ContainsFunc(left, func(at int) bool {
+		return at != a && at != b && at != c &&
+			turn(o[a], o[b], o[at])*way >= 0 && turn(o[b], o[c], o[at])*way >= 0 && turn(o[c], o[a], o[at])*way >= 0
+	})
+}
+
+// line is points along a curve, in real dots.
+type line []look.Point
+
+// along is which way it's going at one of its points.
+func (l line) along(i int) look.Point {
+	from, to := l[max(0, i-1)], l[min(len(l)-1, i+1)]
+	long := math.Hypot(to[0]-from[0], to[1]-from[1])
+	if long < straight {
+		return look.Point{1, 0}
+	}
+	return look.Point{(to[0] - from[0]) / long, (to[1] - from[1]) / long}
+}
+
+// mesh is a line this thick, with round ends. It's pairs of corners, one on each side. At the
+// ends they lean further and further forwards, until they meet.
+func (l line) mesh(thick float64, c ebiten.ColorScale) mesh {
+	const round = 6 // how many steps it takes to turn a corner
+	m, last := mesh{c: c}, len(l)-1
+	for i := -round; i < 0; i++ {
+		m.pair(l[0], l.along(0), thick/2, math.Pi/2*float64(i)/round)
+	}
+	for i, at := range l {
+		m.pair(at, l.along(i), thick/2, 0)
+	}
+	for i := 1; i <= round; i++ {
+		m.pair(l[last], l.along(last), thick/2, math.Pi/2*float64(i)/round)
+	}
+	return m
+}
+
+// pair adds a corner on each side of a line, and joins them to the pair before.
+func (m *mesh) pair(at, along look.Point, far, lean float64) {
+	n := len(m.corners) / 2
+	sin, cos := math.Sincos(lean)
+	for _, side := range []float64{1, -1} {
+		out := look.Point{along[0]*sin - along[1]*cos*side, along[1]*sin + along[0]*cos*side}
+		m.corner(look.Point{at[0] + out[0]*far, at[1] + out[1]*far}, out)
+	}
+	if n == 0 {
+		return
+	}
+	m.inside(n-2, n-1, n)
+	m.inside(n-1, n+1, n)
+	m.edge(n-2, n)
+	m.edge(n-1, n+1)
+}
+
+// dotAt is the middle of the picture that newDot makes.
+const dotAt = 1.5
+
+// newDot is a plain white dot, to colour triangles with. There's more white around it, so
+// nothing else can show through at its edge.
+func newDot() *ebiten.Image {
+	img := ebiten.NewImage(3, 3)
+	img.Fill(color.White)
+	return img.SubImage(image.Rect(1, 1, 2, 2)).(*ebiten.Image)
+}
+
+func (p pen) fill(m mesh) {
+	if len(m.order) == 0 || p.alpha <= 0 {
+		return
+	}
+	p.on.DrawTriangles32(m.corners, m.order, p.kit.dot, &ebiten.DrawTrianglesOptions{ColorScaleMode: ebiten.ColorScaleModePremultipliedAlpha, Filter: ebiten.FilterLinear})
+}
+
+// shape fills in an outline, given as x and y after x and y.
+func (p pen) shape(c color.RGBA, points ...float64) { p.fill(p.outlined(points).mesh(p.scale(c))) }
+
+// dot is a circle, with enough sides that you can't tell.
+func (p pen) dot(x, y, r float64, c color.RGBA) {
+	const sides = 32
+	points := make([]float64, 0, 2*sides)
+	for i := range sides {
+		sin, cos := math.Sincos(2 * math.Pi * float64(i) / sides)
+		points = append(points, x+r*cos, y+r*sin)
+	}
+	p.shape(c, points...)
+}
+
+// curve is a thick line between two points that bends on the way. The bend is how far
+// sideways it leaves and arrives.
+func (p pen) curve(x, y, u, v, bend, thick float64, c color.RGBA) {
+	const each = 10 // about how many dots long a step is
+	long := (2*math.Abs(bend) + math.Hypot(u-x-2*bend, v-y)) * p.grain()
+	steps := int(min(100, 2+long/each))
+	l := make(line, 0, steps+1)
+	for i := range steps + 1 {
+		t := float64(i) / float64(steps)
+		s := 1 - t
+		dx, dy := p.m.Apply(s*s*s*x+3*s*s*t*(x+bend)+3*s*t*t*(u-bend)+t*t*t*u, s*s*(s+3*t)*y+t*t*(t+3*s)*v)
+		l = append(l, look.Point{dx, dy})
+	}
+	p.fill(l.mesh(thick*p.grain(), p.scale(c)))
+}

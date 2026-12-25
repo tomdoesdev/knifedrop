@@ -66,6 +66,7 @@ echo 'wait 500; point 960 950; wait 700; shot fight.png' | mise run game -- -rep
 
 - **`-replay` carries on from where a file ends,** the same as `-from` in the terminal.
 - **`-script` moves the mouse and presses keys,** so it can only do what you could. The top of `cmd/game/script.go` lists the steps. The screen is always 1920 by 1080 to a script.
+- **`-probe fight` measures how fast it runs,** into `fight.csv`, `fight.cpu`, and `fight.heap`. It draws as many dots as a big screen has, which `-dots` can change. The top of `cmd/game/probe.go` says more.
 
 #### What the player knows
 

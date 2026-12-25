@@ -83,15 +83,12 @@ func (p pen) silhouette(f face, by float64, c color.RGBA) {
 // moment to the next.
 func (k *kit) whole(f face) *ebiten.Image {
 	key := fmt.Sprintf("%+v", f)
-	if img, ok := k.cards[key]; ok {
+	if img := k.cards.find(key); img != nil {
 		return img
-	}
-	if len(k.cards) > 400 {
-		clear(k.cards)
 	}
 	img := ebiten.NewImage(int((cardWide+2*cardRim)*cardFine), int((cardHigh+2*cardRim)*cardFine))
 	pen{on: img, alpha: 1, kit: k}.sized(cardFine).to(cardRim, cardRim).layers(f)
-	k.cards[key] = img
+	k.cards.keep(key, img)
 	return img
 }
 
@@ -108,7 +105,7 @@ func (p pen) layers(f face) {
 // pictured is only the picture, cut to the shape of the frame.
 func (k *kit) pictured(f face) *ebiten.Image {
 	if k.bench == nil {
-		k.bench = ebiten.NewImage(cardWide*cardFine, cardHigh*cardFine)
+		k.bench = ebiten.NewImageWithOptions(image.Rect(0, 0, cardWide*cardFine, cardHigh*cardFine), &ebiten.NewImageOptions{Unmanaged: true}) // or it'd keep moving, like the canvas
 	}
 	k.bench.Clear()
 	clip := k.bench.SubImage(image.Rect(7*cardFine, 7*cardFine, 213*cardFine, 149*cardFine)).(*ebiten.Image)

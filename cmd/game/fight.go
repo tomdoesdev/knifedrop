@@ -222,7 +222,7 @@ func (a *app) auraSign(each player.Aura) sim.Signs {
 func (a *app) coins(p pen, auras []player.Aura, x, y, size float64) {
 	var line sim.Signs
 	for _, each := range auras {
-		if each.Stacks > 0 || a.kit.look.Has("coins/"+string(each.ID)+".png") {
+		if each.Stacks > 0 || a.kit.picture("coins/"+string(each.ID)) != nil {
 			line = append(line, a.auraSign(each)...)
 		}
 	}

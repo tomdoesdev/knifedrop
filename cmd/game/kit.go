@@ -19,11 +19,12 @@ import (
 type kit struct {
 	look *look.Look
 	halo *ebiten.Image
+	dot  *ebiten.Image
 
 	pictures map[string]*ebiten.Image // by file, or nothing if there isn't one
 	puppets  map[string]*look.Puppet
-	cards    map[string]*ebiten.Image // whole cards, by what's on them
-	bench    *ebiten.Image            // where cards are put together
+	cards    album         // whole cards
+	bench    *ebiten.Image // where cards are put together
 
 	title, small, words *text.GoTextFaceSource
 }
@@ -33,7 +34,7 @@ func newKit(files fs.FS) (*kit, error) {
 	if err != nil {
 		return nil, err
 	}
-	k := &kit{look: l, halo: newHalo(), pictures: map[string]*ebiten.Image{}, puppets: map[string]*look.Puppet{}, cards: map[string]*ebiten.Image{}}
+	k := &kit{look: l, halo: newHalo(), dot: newDot(), pictures: map[string]*ebiten.Image{}, puppets: map[string]*look.Puppet{}, cards: newAlbum()}
 	for name, into := range map[string]**text.GoTextFaceSource{"title": &k.title, "small": &k.small, "words": &k.words} {
 		if *into, err = readFont(files, "fonts/"+name+".ttf"); err != nil {
 			return nil, err

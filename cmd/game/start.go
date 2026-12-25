@@ -6,7 +6,6 @@ import (
 
 	"knifedrop/look"
 	"knifedrop/player"
-	"knifedrop/session"
 	"knifedrop/sim"
 )
 
@@ -42,7 +41,7 @@ func (a *app) title(p pen) {
 	p.write(bold, 236, 560, 640, ink, left, "Knifedrop")
 	p.write(bold, 236, 560, 626, bone, left, "Knifedrop")
 	x := 820.0
-	if session.CanContinue(a.dir) {
+	if a.saved {
 		a.bigButton(p, "go", 800, 856, sim.SignThen, "Carry on", true, a.carryOn)
 		x = 1230
 	}
@@ -53,7 +52,7 @@ func (a *app) title(p pen) {
 }
 
 func (a *app) to(scene string) func() {
-	return func() { a.turn(func() { a.scene, a.over = scene, "" }) }
+	return func() { a.turn(func() { a.wakeAt(scene) }) }
 }
 
 func (a *app) goBack(p pen, scene string) {

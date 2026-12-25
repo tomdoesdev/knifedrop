@@ -493,7 +493,7 @@ func (a *app) boardHand(p pen) {
 	r := a.view.Row
 	var up []player.RowCard // drawn last, so nothing's in front of it
 	for i, c := range r.Hand {
-		a.boardCard(i, len(r.Hand), c)
+		a.boardZone(i, c)
 		if a.hot(rowZone(c.Num)) || a.carrying == c.Num {
 			up = append(up, c)
 		}
@@ -509,7 +509,22 @@ func rowZone(num int) string { return fmt.Sprintf("row%d", num) }
 
 func (a *app) dragging(num int) bool { return a.ptr.dragging && a.carrying == num }
 
-func (a *app) boardCard(i, n int, c player.RowCard) {
+// onBoard is where a card in your hand goes, and how far it is to the next.
+func (a *app) onBoard(i int) (x, y, turn, gap float64) {
+	n := float64(len(a.view.Row.Hand))
+	o := float64(i) - (n-1)/2
+	gap = min(202, 1180/n)
+	return 1010 + o*gap, 1070 + o*o*2.5, o * 1.6, gap
+}
+
+func (a *app) boardZone(i int, c player.RowCard) {
+	x, y, _, gap := a.onBoard(i)
+	top := y - cardHigh*.82
+	a.zone(zone{id: rowZone(c.Num), x: x - gap/2, y: top, w: gap, h: high - top, do: func() { a.carry(c.Num) }, lift: func() { a.letGo(); a.carrying = c.Num }, drop: a.takeBack, tip: a.aboutRowCard(c)})
+}
+
+// moveBoardCard moves a card in your hand towards where it should be.
+func (a *app) moveBoardCard(i int, c player.RowCard) {
 	if a.cards == nil {
 		a.cards = map[int]*sprite{}
 	}
@@ -519,18 +534,14 @@ func (a *app) boardCard(i, n int, c player.RowCard) {
 		a.cards[c.Num] = s
 	}
 	s.face = rowFace(c)
-	o := float64(i) - float64(n-1)/2
-	gap := min(202, 1180/float64(n))
-	x, y := 1010+o*gap, 1070+o*o*2.5
-	top := y - cardHigh*.82
-	a.zone(zone{id: rowZone(c.Num), x: x - gap/2, y: top, w: gap, h: high - top, do: func() { a.carry(c.Num) }, lift: func() { a.letGo(); a.carrying = c.Num }, drop: a.takeBack, tip: a.aboutRowCard(c)})
+	x, y, turn, _ := a.onBoard(i)
 	switch {
 	case a.dragging(c.Num):
 		s.toward(a.in.x, a.in.y+110, 0, .7, a.dt)
 	case a.carrying == c.Num || a.carrying == 0 && a.hot(rowZone(c.Num)):
 		s.toward(x, 1074, 0, 1.1, a.dt)
 	default:
-		s.toward(x, y, o*1.6, .82, a.dt)
+		s.toward(x, y, turn, .82, a.dt)
 	}
 }
 

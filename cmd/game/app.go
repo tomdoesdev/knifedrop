@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"image"
 	"log"
 	"os"
 	"path/filepath"
@@ -33,6 +34,7 @@ type app struct {
 	prefs   prefs
 
 	scene  string // "title", "who", "doors", or "run"
+	saved  bool   // there's a run to carry on with
 	over   string // something open on top of it
 	opened float64
 	quit   bool
@@ -45,8 +47,9 @@ type app struct {
 }
 
 func newApp(k *kit, dir string, seed uint64) *app {
-	a := &app{kit: k, dir: dir, seed: seed, scene: "title", choice: headless.Choice{}.Full(), prefs: readPrefs(dir)}
+	a := &app{kit: k, dir: dir, seed: seed, choice: headless.Choice{}.Full(), prefs: readPrefs(dir)}
 	a.theatre.shows = showing()
+	a.wakeAt("title")
 	return a
 }
 
@@ -92,6 +95,12 @@ func (a *app) close() error {
 	return a.session.Close()
 }
 
+// wakeAt goes to a screen that isn't part of a run.
+func (a *app) wakeAt(scene string) {
+	a.scene, a.over = scene, ""
+	a.saved = session.CanContinue(a.dir)
+}
+
 // begin starts a new run.
 func (a *app) begin() {
 	s, err := session.Start(a.dir, a.seed, a.choice)
@@ -113,6 +122,7 @@ func (a *app) carryOn() {
 	if aside, moved := session.SetAside(a.dir); moved == nil {
 		log.Printf("Your last run can't be carried on, so it's been kept in %s", aside)
 	}
+	a.saved = session.CanContinue(a.dir)
 }
 
 // do sends a command, and starts playing back what came of it.
@@ -225,6 +235,7 @@ func (a *app) Update() error {
 		a.press()
 	}
 	a.move()
+	a.goOn()
 	return nil
 }
 
@@ -278,17 +289,28 @@ func (a *app) Draw(screen *ebiten.Image) {
 	a.ptr.zones = a.ptr.zones[:0]
 	k, x, y := a.fit()
 	if a.canvas == nil || a.canvas.Bounds().Dx() != int(wide*k) {
-		a.canvas = ebiten.NewImage(int(wide*k), int(high*k))
+		a.unroll(int(wide*k), int(high*k))
 	}
 	a.canvas.Clear()
 	p := pen{on: a.canvas, alpha: 1, kit: a.kit}.sized(k)
 	a.paint(p)
+	a.kit.cards.tidy()
 	a.ptr.last = append(a.ptr.last[:0], a.ptr.zones...)
 	a.snap()
 	op := &ebiten.DrawImageOptions{}
 	op.GeoM.Translate(x, y)
 	screen.Fill(ink)
 	screen.DrawImage(a.canvas, op)
+}
+
+// unroll makes a canvas this big. It has a texture to itself, because the engine would put it in
+// with other pictures. Each time one of those was drawn on it, it'd have to move to a new
+// texture, and leave the old one behind.
+func (a *app) unroll(w, h int) {
+	if a.canvas != nil {
+		a.canvas.Deallocate()
+	}
+	a.canvas = ebiten.NewImageWithOptions(image.Rect(0, 0, w, h), &ebiten.NewImageOptions{Unmanaged: true})
 }
 
 // snap takes the picture that a script asked for.
