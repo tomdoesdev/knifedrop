@@ -97,7 +97,7 @@ func (p *probe) note(at time.Time, drawing time.Duration) {
 	const mb = 1 << 20
 	_, err := fmt.Fprintf(p.out, "%.1f,%.2f,%d,%.2f,%.2f,%s,%d,%d,%d,%d,%d,%d,%d,%d,%.1f,%.1f,%d,%d,%.1f\n",
 		ms(at.Sub(p.began)), ms(at.Sub(p.last)), p.updates, ms(p.updating), ms(drawing), p.where(),
-		len(p.view.Enemies), len(p.people), len(p.beats), len(p.floats), len(p.fliers), len(p.ptr.last), len(p.kit.cards.pages), len(p.kit.pictures),
+		len(p.view.Enemies), len(p.people), len(p.beats), len(p.floats), len(p.fliers), len(p.ptr.last), len(p.kit.cards.pages), len(p.kit.ready),
 		float64(m.HeapAlloc)/mb, float64(m.TotalAlloc)/mb, m.NumGC, runtime.NumGoroutine(), float64(gpu.TotalGPUImageMemoryUsageInBytes)/mb)
 	if err != nil {
 		p.quit = true

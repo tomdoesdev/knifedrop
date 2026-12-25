@@ -167,16 +167,22 @@ You can also put any picture of your own in the folder. `mise run art` would rep
 |---|---|
 | `sim/signs_test.go` | Nothing is missing its signs, and a card's signs have the same numbers as its sentence |
 | `look/look_test.go` | Everything in the game has a picture, no picture is left over, and every clip uses poses that exist |
-| `cmd/game/game_test.go` | The whole recorded run plays with every animation, and the screen shows how things really stand after each step. Drawing never changes anything |
+| `cmd/game/game_test.go` | The whole recorded run plays with every animation, and the screen shows how things really stand after each step. Drawing never changes anything, and nothing is drawn twice |
 | `cmd/game/shapes_test.go` | Shapes are filled in once, with smooth edges, and lines have round ends |
 | `cmd/game/album_test.go` | Old cards are let go, and a screen full of cards keeps them all |
+| `cmd/game/cards_test.go` | Cards that look different never share a picture |
+| `cmd/game/pictures_test.go` | Pictures are found however they were read, and the right size is used |
 
 **To keep it fast:**
 
 - **Draw shapes with the pen,** and never with the engine's own `vector` package. The pen draws every shape and curve straight onto the screen. `cmd/game/shapes.go` says why that matters so much.
 - **Only draw while drawing.** Anything that moves by itself does it in `move`, in `cmd/game/theatre.go`. That happens 60 times a second, however often the screen's drawn, so a slow computer doesn't slow the cards down as well. A test plays a whole run to check that drawing changes nothing.
-- **Don't read any files while drawing,** apart from a picture the first time it's needed.
-- **Whole cards are kept once they've been put together,** because that's slow. `cmd/game/album.go` keeps every card on the screen, and up to 32 in all. It lets go of whichever was seen longest ago.
+- **Only draw when something's changed.** The game moves 60 times a second, but a fast screen asks for more pictures than that. `Draw` leaves the screen alone if nothing's moved, so never count on it being called.
+- **Don't read any files while drawing,** apart from a picture that nobody saw coming. `cmd/game/soon.go` says which pictures will be needed next, and they're read in the background. If a new screen needs big pictures, add them there.
+- **Let the pen choose how big a picture to use.** `cmd/game/pictures.go` keeps smaller copies of each one, and says why the engine shouldn't make its own.
+- **Whole cards are kept once they've been put together,** because that's slow. `cmd/game/album.go` keeps every card on the screen, and up to 32 in all. It lets go of whichever was seen longest ago. Numbers with a thick edge are kept the same way.
+- **Everything on a card has to be in its `key`,** or it could be drawn as a different card. A test checks that.
+- **A zone's tip is a function,** so it's only put together when you point at it.
 
 **To look at a screen without playing up to it,** give the game a script. [Tech](../tech.md#playing-the-real-game) says how.
 

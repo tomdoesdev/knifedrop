@@ -33,11 +33,18 @@ var (
 	cream  = hex("#fff6e6")
 )
 
+// hexes is every colour that's been read. Reading one is slow, and they're used in every frame.
+var hexes = map[string]color.RGBA{}
+
 func hex(s string) color.RGBA {
+	if c, ok := hexes[s]; ok {
+		return c
+	}
 	c, err := look.Hex(s)
 	if err != nil {
-		panic(err) // it's a mistake in this file
+		panic(err) // it's a mistake in the code
 	}
+	hexes[s] = c
 	return c
 }
 
@@ -105,6 +112,11 @@ func (p pen) grain() float64 {
 	return math.Hypot(p.m.Element(0, 0), p.m.Element(1, 0))
 }
 
+// tallness is the same, up and down. It's only different if the pen's been stretched.
+func (p pen) tallness() float64 {
+	return math.Hypot(p.m.Element(0, 1), p.m.Element(1, 1))
+}
+
 func (p pen) scale(c color.RGBA) ebiten.ColorScale {
 	var s ebiten.ColorScale
 	s.ScaleWithColor(c)
@@ -127,7 +139,9 @@ func (p pen) pasted(img *ebiten.Image, x, y, w, h float64, c color.RGBA, how ebi
 		return
 	}
 	size := img.Bounds().Size()
-	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear, ColorScale: p.scale(c), Blend: how}
+	img = p.kit.sized(img, max(w*p.grain()/float64(size.X), h*p.tallness()/float64(size.Y)))
+	size = img.Bounds().Size()
+	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear, ColorScale: p.scale(c), Blend: how, DisableMipmaps: size.X < background}
 	op.GeoM.Scale(w/float64(size.X), h/float64(size.Y))
 	op.GeoM.Translate(x, y)
 	op.GeoM.Concat(p.m)

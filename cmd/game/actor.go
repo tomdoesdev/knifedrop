@@ -2,7 +2,6 @@ package main
 
 import (
 	"math"
-	"strings"
 
 	"knifedrop/look"
 )
@@ -13,7 +12,7 @@ func (p pen) puppet(who *look.Puppet, turns look.Turns, x, floor, tall float64) 
 	q := p.to(x, floor).sized(s).to(-look.Feet[0], -look.Feet[1])
 	at := who.Stand(turns)
 	for _, part := range who.Parts {
-		img := p.kit.picture("people/" + who.ID + "/" + strings.TrimSuffix(part.File, ".png"))
+		img := p.kit.picture(partOf(who, part))
 		if img == nil {
 			continue
 		}

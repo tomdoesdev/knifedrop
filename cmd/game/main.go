@@ -59,6 +59,7 @@ func run(dir string, seed uint64, replay, script, probe string, dots float64) er
 func (a *app) window() {
 	ebiten.SetWindowTitle("Knifedrop")
 	ebiten.SetWindowSize(1280, 720)
+	ebiten.SetScreenClearedEveryFrame(false) // Draw does it, when there's something new
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	ebiten.SetFullscreen(a.prefs.Full && a.script == nil)
 	if a.script != nil { // as fast as it'll go

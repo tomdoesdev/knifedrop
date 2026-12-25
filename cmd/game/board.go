@@ -162,9 +162,7 @@ func (a *app) trail(p pen) {
 	end := boardX + roomWide*float64(r.Wide)
 	for f := range r.Floors {
 		y := boardY + float64(f)*roomHigh + 191
-		for x := boardX + 14; x < end-14; x += 18 {
-			p.box(x, y-2.5, 5, 5, faint(lamp, .85))
-		}
+		p.dots(boardX+14, end-14, 18, y, 5, faint(lamp, .85))
 		if f < r.Floors-1 {
 			p.shape(lamp, end-20, y-10, end, y, end-20, y+10)
 		}
@@ -229,7 +227,7 @@ func (a *app) putIn(place int) {
 func (a *app) placeZone(p pen, i int) {
 	x, y := a.placeAt(i)
 	id := fmt.Sprintf("place%d", i)
-	z := zone{id: id, x: x, y: y, w: roomWide, h: roomHigh, tip: a.aboutPlace(i)}
+	z := zone{id: id, x: x, y: y, w: roomWide, h: roomHigh, tip: func() *tip { return a.aboutPlace(i) }}
 	z.drop = func() { a.putIn(i) }
 	here, held := a.view.Row.Places[i].Card, a.carried()
 	switch {
@@ -411,7 +409,7 @@ func (a *app) ask(p pen, floor int, ask player.Ask) {
 	}
 	p.symbol(pick(ask.Met, sim.SignClearing, sim.SignNo), x+38, y+122, 40, pick(ask.Met, green, hex("#7f7cb3")))
 	q.fittedSigns(ask.Signs, x+68, y+122, 34, 132, left, onDark)
-	a.zone(zone{id: fmt.Sprintf("ask%d", floor), x: x, y: y, w: 214, h: 176, tip: says(ask.Text, pick(ask.Met, "You'll have done this. ", "You won't have done this. ")+ask.Then)})
+	a.zone(zone{id: fmt.Sprintf("ask%d", floor), x: x, y: y, w: 214, h: 176, tip: saying(ask.Text, pick(ask.Met, "You'll have done this. ", "You won't have done this. ")+ask.Then)})
 }
 
 func (p pen) tile(x, y float64, t string) {
@@ -443,14 +441,14 @@ func (a *app) summary(p pen) {
 	const x, y, w, h = 1524.0, 86.0, 362.0, 618.0
 	r, s := a.view.Row, a.view.Row.Ahead
 	p.shape(faint(ink, .8), x+16, y, x+w, y, x+w, y+h, x+16, y+h, x, y+h/2)
-	a.zone(zone{id: "summary", x: x, y: y, w: w, h: h, tip: says("If you walked it now", "What you'd have at the end, apart from what the fights cost you", pick(s.Left > 0, fmt.Sprintf("You'd have no room for %d of the items", s.Left), ""))})
+	a.zone(zone{id: "summary", x: x, y: y, w: w, h: h, tip: saying("If you walked it now", "What you'd have at the end, apart from what the fights cost you", pick(s.Left > 0, fmt.Sprintf("You'd have no room for %d of the items", s.Left), ""))})
 	if to := r.Map.To; to < len(r.Map.Stops) {
 		stop := r.Map.Stops[to]
 		p.symbol(stopSign(stop.ID), x+78, y+58, 62, lamp)
 		if len(stop.Signs) > 0 {
 			p.fittedSigns(stop.Signs[0], x+124, y+58, 38, 218, left, onDark)
 		}
-		a.zone(zone{id: "ahead", x: x + 30, y: y + 14, w: w - 40, h: 90, tip: says(stop.Name, stop.Text)})
+		a.zone(zone{id: "ahead", x: x + 30, y: y + 14, w: w - 40, h: 90, tip: saying(stop.Name, stop.Text)})
 	}
 	var lines []sim.Signs
 	for _, each := range []sim.Sign{
@@ -520,7 +518,7 @@ func (a *app) onBoard(i int) (x, y, turn, gap float64) {
 func (a *app) boardZone(i int, c player.RowCard) {
 	x, y, _, gap := a.onBoard(i)
 	top := y - cardHigh*.82
-	a.zone(zone{id: rowZone(c.Num), x: x - gap/2, y: top, w: gap, h: high - top, do: func() { a.carry(c.Num) }, lift: func() { a.letGo(); a.carrying = c.Num }, drop: a.takeBack, tip: a.aboutRowCard(c)})
+	a.zone(zone{id: rowZone(c.Num), x: x - gap/2, y: top, w: gap, h: high - top, do: func() { a.carry(c.Num) }, lift: func() { a.letGo(); a.carrying = c.Num }, drop: a.takeBack, tip: func() *tip { return a.aboutRowCard(c) }})
 }
 
 // moveBoardCard moves a card in your hand towards where it should be.
@@ -596,7 +594,7 @@ func (a *app) strapped(p pen, c player.RowCard, x float64, z *zone) {
 	if c.Uses > 0 {
 		p.tag(x+70, 1040, 19, bone, times(c.Uses))
 	}
-	z.tip = a.aboutRowCard(c)
+	z.tip = func() *tip { return a.aboutRowCard(c) }
 	if len(c.Fits) > 0 || c.CanBack {
 		z.do = func() { a.carry(c.Num) }
 		z.lift = func() { a.letGo(); a.carrying = c.Num }
@@ -611,9 +609,9 @@ func (a *app) walkButton(p pen) {
 	if i := slices.IndexFunc(r.Places, func(s player.Spot) bool { return s.Card != nil }); i >= 0 {
 		means = kindSign(r.Places[i].Card.Kind)
 	}
-	t := says("Set off", "You can't change it after this, apart from using your belt")
+	t := saying("Set off", "You can't change it after this, apart from using your belt")
 	if !can {
-		t = says("Not yet", r.NoWalk)
+		t = saying("Not yet", r.NoWalk)
 	}
 	q := a.goButton(p, "go", can, func() { a.do(sim.Command{Kind: sim.WalkOn}) }, t)
 	line := sim.Signs{{Means: means}, {Means: sim.SignThen}}

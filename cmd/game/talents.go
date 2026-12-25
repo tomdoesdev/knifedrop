@@ -121,7 +121,7 @@ func (a *app) talents(p pen) {
 
 // grown is a tree you've started on.
 func (a *app) grown(p pen, t player.Tree, k player.Keystone) {
-	a.nameplate(p, k.Name, says(k.Name, k.Text))
+	a.nameplate(p, k.Name, saying(k.Name, k.Text))
 	at := laidOut(k)
 	for i, step := range k.Steps {
 		for _, m := range step {
@@ -152,7 +152,7 @@ func spaced(i, n int, mid, room float64) float64 {
 	return mid + (float64(i)-float64(n-1)/2)*min(230, room/float64(max(1, n-1)))
 }
 
-func (a *app) nameplate(p pen, name string, t *tip) {
+func (a *app) nameplate(p pen, name string, t func() *tip) {
 	w := min(500, a.kit.width(bold, 44, name)+130)
 	p.arrowed(300-w/2, 926, w, 78, 17, lamp)
 	p.symbol(sim.SignYou, 300-w/2+52, 965, 40, ink)
@@ -193,7 +193,7 @@ func (a *app) talent(p pen, m player.Talent, x, y, w, h float64) {
 		q.fittedSigns(m.Signs[0], x, y-up, size, w-28, middle, on)
 	}
 	q.fitted(bold, pick(small, 21.0, 25), x, y+up, w-24, words, middle, m.Name)
-	z := zone{id: id, x: x - w/2, y: y - h/2, w: w, h: h, tip: a.aboutTalent(m)}
+	z := zone{id: id, x: x - w/2, y: y - h/2, w: w, h: h, tip: func() *tip { return a.aboutTalent(m) }}
 	if can {
 		z.do = func() { a.do(sim.Command{Kind: sim.Remember, Talent: m.ID}) }
 	}
@@ -224,7 +224,7 @@ func (a *app) prices(p pen) {
 		}
 		p.plaque(sim.Signs{{Means: "memory", N: t.Price}}, x-52, 985, 36, ink, onDark)
 		p.write(bold, 30, x+22, 985, faint(bone, .75), left, fmt.Sprintf("%d/%d", t.Taken, t.Room))
-		a.zone(zone{id: "tier" + string(t.Tier), x: x - 110, y: 950, w: 220, h: 70, tip: says(fmt.Sprintf("%d of %d", t.Taken, t.Room), fmt.Sprintf("How many %ss you've remembered. Each costs %d memories", t.Tier, t.Price))})
+		a.zone(zone{id: "tier" + string(t.Tier), x: x - 110, y: 950, w: 220, h: 70, tip: saying(fmt.Sprintf("%d of %d", t.Taken, t.Room), fmt.Sprintf("How many %ss you've remembered. Each costs %d memories", t.Tier, t.Price))})
 	}
 }
 
@@ -242,7 +242,7 @@ func (a *app) unstarted(p pen, t player.Tree) {
 		if len(k.Signs) > 0 {
 			p.fittedSigns(k.Signs[0], x, 640, 42, 360, middle, onDark)
 		}
-		z := zone{id: "could" + string(k.ID), x: x - 205, y: 300, w: 410, h: 480, tip: a.aboutTalent(k.Talent)}
+		z := zone{id: "could" + string(k.ID), x: x - 205, y: 300, w: 410, h: 480, tip: func() *tip { return a.aboutTalent(k.Talent) }}
 		if k.Why == "" {
 			p.arrowed(x-150, 696, 300, 60, 12, pick(a.hot(z.id), pale, lamp))
 			p.write(bold, 32, x, 726, ink, middle, "Remember")

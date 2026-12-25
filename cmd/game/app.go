@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"log"
+	"math"
 	"os"
 	"path/filepath"
 
@@ -27,7 +28,7 @@ type app struct {
 
 	now, dt float64 // milliseconds
 	w, h    float64 // of the window, in real dots
-	canvas  *ebiten.Image
+	painted painting
 	script  *script
 	in      input
 	ptr     pointer
@@ -84,6 +85,7 @@ func (a *app) enter(s *session.Session) {
 	a.theatre = theatre{shows: a.shows}
 	a.picking, a.intermission = picking{}, intermission{}
 	a.view, a.next = player.Look(s.Run), nil
+	a.soon(a.view)
 	a.setTheStage()
 	a.tell(s.Opening)
 }
@@ -98,6 +100,7 @@ func (a *app) close() error {
 // wakeAt goes to a screen that isn't part of a run.
 func (a *app) wakeAt(scene string) {
 	a.scene, a.over = scene, ""
+	a.soonAt(scene)
 	a.saved = session.CanContinue(a.dir)
 }
 
@@ -140,6 +143,7 @@ func (a *app) do(c sim.Command) {
 	}
 	v := player.Look(a.session.Run)
 	a.next = &v
+	a.soon(v)
 	a.direct(events)
 }
 
@@ -217,6 +221,7 @@ func (a *app) fading() {
 func (a *app) Update() error {
 	a.dt = 1000 / 60.0 * a.prefs.pace()
 	a.now += a.dt
+	a.kit.hangSome()
 	a.in = a.read()
 	if a.quit {
 		return ebiten.Termination
@@ -286,43 +291,41 @@ func (a *app) Layout(w, h int) (int, int) {
 // fit is how big the picture is in the window, and how far from the left and top.
 func (a *app) fit() (scale, x, y float64) {
 	scale = min(a.w/wide, a.h/high)
-	return scale, (a.w - wide*scale) / 2, (a.h - high*scale) / 2
+	return scale, math.Floor((a.w - wide*scale) / 2), math.Floor((a.h - high*scale) / 2)
 }
 
+// painting is what was drawn last, and when.
+type painting struct {
+	screen *ebiten.Image
+	now    float64
+}
+
+// Draw leaves the screen as it was if nothing's moved since the last time. A fast screen asks more
+// often than things move. The engine doesn't clear it, because window tells it not to.
 func (a *app) Draw(screen *ebiten.Image) {
+	latest := painting{screen, a.now}
+	if a.painted == latest {
+		return
+	}
+	a.painted = latest
 	a.ptr.zones = a.ptr.zones[:0]
 	k, x, y := a.fit()
-	if a.canvas == nil || a.canvas.Bounds().Dx() != int(wide*k) {
-		a.unroll(int(wide*k), int(high*k))
-	}
-	a.canvas.Clear()
-	p := pen{on: a.canvas, alpha: 1, kit: a.kit}.sized(k)
-	a.paint(p)
-	a.kit.cards.tidy()
-	a.ptr.last = append(a.ptr.last[:0], a.ptr.zones...)
-	a.snap()
-	op := &ebiten.DrawImageOptions{}
-	op.GeoM.Translate(x, y)
 	screen.Fill(ink)
-	screen.DrawImage(a.canvas, op)
-}
-
-// unroll makes a canvas this big. It has a texture to itself, because the engine would put it in
-// with other pictures. Each time one of those was drawn on it, it'd have to move to a new
-// texture, and leave the old one behind.
-func (a *app) unroll(w, h int) {
-	if a.canvas != nil {
-		a.canvas.Deallocate()
-	}
-	a.canvas = ebiten.NewImageWithOptions(image.Rect(0, 0, w, h), &ebiten.NewImageOptions{Unmanaged: true})
+	inside := image.Rect(int(x), int(y), int(x+wide*k), int(y+high*k)) // so nothing's drawn past the edge
+	on := screen.SubImage(inside).(*ebiten.Image)
+	a.paint(pen{on: on, alpha: 1, kit: a.kit}.to(x, y).sized(k))
+	a.kit.cards.tidy()
+	a.kit.edged.tidy()
+	a.ptr.last = append(a.ptr.last[:0], a.ptr.zones...)
+	a.snap(on)
 }
 
 // snap takes the picture that a script asked for.
-func (a *app) snap() {
+func (a *app) snap(screen *ebiten.Image) {
 	if a.script == nil || a.script.shot == "" {
 		return
 	}
-	if err := savePicture(a.script.shot, a.canvas); err != nil {
+	if err := savePicture(a.script.shot, screen); err != nil {
 		log.Print(err)
 	}
 	a.script.shot = ""

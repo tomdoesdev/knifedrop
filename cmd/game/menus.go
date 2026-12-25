@@ -139,9 +139,7 @@ func (a *app) deck(p pen) {
 	for i, c := range cards {
 		x := 56 + 1420/float64(across)*(float64(i%across)+.5)
 		y := 118 + float64(i/across)*cardHigh*k*1.13
-		t := inWords(c.Name, c.Text, c.Reaches)
-		t.rows = append(t.rows, tipRow{text: "From: " + c.From})
-		a.gridCard(p, fmt.Sprintf("deck%d", i), deckFace(c), x, y, k, c.Count, t, nil)
+		a.gridCard(p, fmt.Sprintf("deck%d", i), deckFace(c), x, y, k, c.Count, saying(c.Name, c.Text, c.Reaches, "From: "+c.From), nil)
 	}
 	a.pack(p)
 	a.topBar(p)
@@ -164,7 +162,7 @@ func (a *app) pack(p pen) {
 		if len(c.Signs) > 0 {
 			p.fittedSigns(c.Signs[0], x+118, at+63, 29, w-150, left, onDark)
 		}
-		a.zone(zone{id: fmt.Sprintf("pack%d", i), x: x + 24, y: at, w: w - 48, h: 94, tip: says(c.Name, c.Text)})
+		a.zone(zone{id: fmt.Sprintf("pack%d", i), x: x + 24, y: at, w: w - 48, h: 94, tip: saying(c.Name, c.Text)})
 		at += 106
 	}
 	p.signs(a.kinds(), x+34, y+h-50, 34, left, onDark)

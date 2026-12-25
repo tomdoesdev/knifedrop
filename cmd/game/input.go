@@ -24,10 +24,10 @@ type input struct {
 type zone struct {
 	id         string
 	x, y, w, h float64
-	do         func() // when you click it
-	lift       func() // when you drag it away
-	drop       func() // when you drag something onto it
-	tip        *tip
+	do         func()      // when you click it
+	lift       func()      // when you drag it away
+	drop       func()      // when you drag something onto it
+	tip        func() *tip // put together only when you're pointing at it
 }
 
 func (z zone) has(x, y float64) bool {
@@ -53,6 +53,11 @@ func says(title string, lines ...string) *tip {
 		}
 	}
 	return t
+}
+
+// saying is a tip that's only words.
+func saying(title string, lines ...string) func() *tip {
+	return func() *tip { return says(title, lines...) }
 }
 
 // pointer is what's under the mouse, and what it's holding.
@@ -84,10 +89,12 @@ func (ptr *pointer) under(x, y float64) *zone {
 	return nil
 }
 
-func (ptr *pointer) named(id string) *zone {
-	for i := range ptr.last {
-		if ptr.last[i].id == id {
-			return &ptr.last[i]
+func (ptr *pointer) named(id string) *zone { return named(ptr.last, id) }
+
+func named(zones []zone, id string) *zone {
+	for i := range zones {
+		if zones[i].id == id {
+			return &zones[i]
 		}
 	}
 	return nil
