@@ -1,5 +1,0 @@
-{"note":"With three Skeletons in front of an Archer, Sidestep can't get to it. Push one of them past it, and it can."}
-{"setup":{"seed":1,"hand":["sidestep","throw"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"skeleton","at":"r2"},{"id":"skeleton","at":"r3"},{"id":"archer","at":"r4"}]}}
-{"play":"sidestep","at":"r4","fails":"too far back"}
-{"play":"throw","at":"r2","expect":{"enemies":[{"at":"r1"},{"at":"r4","health":14},{"at":"r3"},{"at":"r2","id":"archer"}]}}
-{"play":"sidestep","at":"r2","expect":{"enemies":[{"at":"r2","id":"skeleton"},{"at":"r4"},{"at":"r3"},{"at":"r1","id":"archer"}]}}

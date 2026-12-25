@@ -43,7 +43,7 @@ async function mask(path, inside) {
 
 // What each meaning in sim/signs.go looks like.
 const SYMBOLS = {
-  damage: 'knife', shot: 'bow', block: 'shield', death: 'skull', danger: 'skull', break: 'snap', others: 'group', through: 'crack', exertion: 'pip', overexert: 'burst',
+  damage: 'knife', shot: 'bow', block: 'shield', death: 'skull', danger: 'skull', break: 'snap', others: 'group', through: 'crack', super: 'target', exertion: 'pip', overexert: 'burst',
   end_turn: 'endturn', later: 'wait', each_turn: 'loop', quick: 'tool', attack_card: 'attackcard', bad_card: 'badcard', threat: 'eye', items: 'pouch', experience: 'spark', rest: 'sun', grow: 'up', you: 'fist', them: 'fang',
   prepare: 'hush', reeling: 'spiral', beside: 'swap',
 }
@@ -54,7 +54,7 @@ const MENU = ink('M6 12H58V20H6ZM6 28H58V36H6ZM6 44H58V52H6Z')
 
 const COINS = {
   off_balance: 'tilt', dazed: 'spiral', tangled: 'knot', blinded: 'blind', burning: 'flame', immolated: 'flame', bleeding: 'blood', drenched: 'wave', soaked: 'wave', hexed: 'hex', sharpened: 'whet', weaving: 'weave', fleet_footed: 'wing', flat_footed: 'flat',
-  mended: 'needle', bandaged: 'bandage', knitting: 'needle', inspired: 'drum', undying: 'rise', caught_breath: 'sun', thin_air: 'mist', slowed: 'mist', fused: 'bomb', exhausted: 'heart', greedy: 'pouch', supplied: 'bag', led: 'group', hallowed: 'sigil', well_armed: 'sword', gnawing: 'fang',
+  mended: 'needle', bandaged: 'bandage', knitting: 'needle', inspired: 'drum', taunting: 'shield', undying: 'rise', caught_breath: 'sun', thin_air: 'mist', slowed: 'mist', fused: 'bomb', exhausted: 'heart', greedy: 'pouch', supplied: 'bag', led: 'group', hallowed: 'sigil', well_armed: 'sword', gnawing: 'fang',
   crushing: 'snap', furious: 'burst', calling: 'loud', harrying: 'delay', foul: 'skull', underfoot: 'swap', poised: 'wait', charged: 'bolt', off_target: 'miss', untouched: 'heart', watched: 'totem', emboldened: 'up', collared: 'collar', riled: 'paw', dug_in: 'shield', unrelenting: 'loop',
   looming: 'eye', surging: 'wave', waterfed: 'rain', grasping: 'held', stoked: 'flame', scorching: 'flame', on_spikes: 'spring', on_loose_floor: 'spring', on_tripwire: 'spring', arriving_tired: 'pip', heavy_silence: 'hush', long_windup: 'wait', on_edge: 'whet', blood_in_the_air: 'blood', full_of_breath: 'breath', patient: 'wait', bloodthirsty: 'blood',
 }

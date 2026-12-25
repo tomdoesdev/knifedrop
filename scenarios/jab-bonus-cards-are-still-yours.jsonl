@@ -2,7 +2,6 @@
 {"run":{"seed":1,"added":["well_rested"],"deck":["jab","brace","jab","jab","jab","jab"],"delve":{"id":"crown","row":["skeletons[skeleton]","","skeletons[skeleton]"],"belt":["bomb"]}}}
 {"walk":true}
 {"play":"jab","at":"r1"}
-{"play":"jab","at":"r1"}
 {"belt":"bomb","at":"r1"}
 {"play":"jab","at":"r1","expect":{"run":{"added":["well_rested"],"cards":["jab","brace","jab","jab","jab","jab"]}}}
 {"walk":true}

@@ -1,0 +1,4 @@
+{"note":"You can set a trap in any empty rank, or use it straight on any enemy."}
+{"setup":{"seed":1,"hand":["spike_pit","spike_pit"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"skeleton","at":"r2"},{"id":"archer","at":"r3"}]}}
+{"play":"spike_pit","at":"r3","expect":{"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3","health":8}]}}
+{"play":"spike_pit","at":"r6","expect":{"exertion":2,"placed":{"r6":"spike_pit"}}}

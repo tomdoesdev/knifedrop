@@ -1,3 +1,3 @@
-{"note": "Throw pushes an enemy back, and the second one follows it, pushing it back again."}
+{"note": "Throw pushes an enemy back, and the second one follows it, pushing it back again. Only the first was in range to leave it off balance, so the second does 3 more damage."}
 {"setup": {"seed": 1, "exertion": 9, "hand": ["throw"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "archer", "at": "r1", "health": 46, "step": 1}]}}
-{"play": "throw", "expect": {"locked":2, "enemies": [{"at": "r5", "id": "archer", "health": 38}]}}
+{"play": "throw", "expect": {"locked":2, "enemies": [{"at": "r5", "id": "archer", "health": 35}]}}

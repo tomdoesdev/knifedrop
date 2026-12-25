@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -32,27 +31,7 @@ func (in *interpreter) readCard(d *definition) CardKind {
 		return c
 	}
 	in.readUse(d, &c)
-	readReach(d, &c)
 	return c
-}
-
-// usualReach is how many enemies deep a card gets, if it doesn't say.
-const usualReach = 2
-
-// readReach reads how far you can aim a card: a number, or "any".
-func readReach(d *definition, c *CardKind) {
-	d.read["reach"] = true
-	switch {
-	case !c.Targeted && d.has("reach"):
-		d.fail("reach needs something to aim at")
-	case !c.Targeted:
-	case d.fields.RawGetString("reach").Type() == lua.LTString:
-		if d.text("reach") != "any" {
-			d.fail(`reach should be a number, or "any"`)
-		}
-	default:
-		c.Reach = cmp.Or(d.number("reach", 1), usualReach)
-	}
 }
 
 // getsInTheWay says whether this is a negative card.
@@ -123,9 +102,11 @@ func (in *interpreter) readItem(d *definition) CardKind {
 // readUse reads what something does, and writes its text from the same deeds. A script has
 // to come with its own text.
 func (in *interpreter) readUse(d *definition, c *CardKind) {
+	near := in.readZone(d)
+	defer func() { in.sayZone(d, near, c) }()
 	if _, ok := d.fields.RawGetString(onUse).(*lua.LFunction); ok {
 		d.need("text")
-		u := use{script: in.script(d, onUse, acts)}
+		u := use{script: in.script(d, onUse, acts), near: near}
 		c.Text, c.Targeted, c.Play, c.Signs = d.text("text"), d.flag("targeted"), u.happen, d.signsIn("signs").at(0)
 		return
 	}
@@ -135,7 +116,7 @@ func (in *interpreter) readUse(d *definition, c *CardKind) {
 	if d.text("text") != "" {
 		d.fail("doesn't need text, because it's written from what it does")
 	}
-	u := use{deeds: in.onCard(d, in.readDeeds(d, onUse))}
+	u := use{deeds: in.onCard(d, in.readDeeds(d, onUse)), near: near}
 	in.sortOut(d, u, c)
 	c.Text = u.describe(d, &in.content, *c)
 	c.Signs = in.signing().linesOf(u.deeds)
@@ -147,7 +128,7 @@ const onUse = "on_use"
 // sortOut works out what kind of card it is, from what it does.
 func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
 	evades := func(do deed) bool { return do.evades != nil && do.evades(&in.content) }
-	c.Targeted = u.any(func(do deed) bool { return do.to == toThem })
+	c.Targeted = slices.ContainsFunc(u.deeds, func(do deed) bool { return do.to == toThem })
 	c.draws = u.any(func(do deed) bool { return do.draws })
 	c.hits = u.any(func(do deed) bool { return do.blow })
 	c.calls = u.any(func(do deed) bool { return do.calls })

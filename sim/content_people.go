@@ -48,7 +48,7 @@ func (in *interpreter) readAbility(d *definition, a *Adventurer) {
 }
 
 func (in *interpreter) readEnemy(d *definition) enemyKind {
-	k := enemyKind{name: d.text("name"), health: d.number("health", 1), fixedStart: d.flag("fixed_start")}
+	k := enemyKind{name: d.text("name"), health: d.number("health", 1), fixedStart: d.flag("fixed_start"), auras: ids[AuraID](d.list("auras"))}
 	d.need("health", "plan")
 	choose := in.script(d, "choose", looks)
 	for _, step := range d.tables("plan", "step") {
@@ -165,6 +165,18 @@ func (in *interpreter) checkEnemies() error {
 		for i, m := range in.enemies[id].plan {
 			if err := in.checkMove(m, in.enemies[id].health); err != nil {
 				return in.wrong("enemy", string(id), ", step %d: %v", i+1, err)
+			}
+		}
+	}
+	return nil
+}
+
+// checkAlways makes sure the auras that enemies always have are real.
+func (in *interpreter) checkAlways() error {
+	for _, id := range slices.Sorted(maps.Keys(in.enemies)) {
+		for _, a := range in.enemies[id].auras {
+			if _, ok := in.auras[a]; !ok {
+				return in.wrong("enemy", string(id), ": there's no aura called %q", a)
 			}
 		}
 	}

@@ -1,4 +1,4 @@
 {"note":"An enemy that spends its turn stepping up doesn't hit you, so it isn't counted in what you'd lose."}
 {"setup":{"seed":1,"hand":["punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"at":"r1","id":"rat"},{"at":"r2","id":"rat"},{"at":"r3","id":"rat"}]},"expect":{"loses":6}}
-{"play":"punch","at":"r1","expect":{"loses":3}}
-{"end":true,"expect":{"health":47,"loses":6}}
+{"play":"punch","at":"r1","expect":{"loses":1}}
+{"end":true,"expect":{"health":49,"loses":6}}

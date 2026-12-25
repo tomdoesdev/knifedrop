@@ -1,4 +1,4 @@
 {"note": "At 9 of 10 you haven't overexerted, so the card only happens once, and your turn carries on."}
 {"setup": {"seed": 1, "exertion": 7, "hand": ["punch", "brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "health": 18, "step": 1}]}}
 {"play": "punch", "expect": {"exertion": 9, "strains": 0, "round": 1, "hand": ["brace"], "enemies": [{"at": "r1", "health": 12}]}}
-{"end": true, "expect": {"exertion": 8, "winded": false, "health": 42}}
+{"end": true, "expect": {"exertion": 8, "winded": false, "health": 44}}

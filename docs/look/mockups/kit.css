@@ -36,11 +36,11 @@ b, .n { font-family: var(--display); font-weight: 900; letter-spacing: -0.02em; 
 .card .art { position: absolute; left: 0; right: 0; top: 0; height: 142px; background: var(--hue); overflow: hidden; } .card .art svg.pic { position: absolute; inset: 0; width: 100%; height: 100%; }
 .card .name { position: absolute; left: 0; right: 0; top: 142px; height: 30px; background: var(--ink); color: var(--bone); font: 600 19px/30px var(--small); text-align: center; letter-spacing: .02em; }
 .card .do { position: absolute; left: 0; right: 0; top: 172px; bottom: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
-.card .do { font-size: 50px; } .card .do.wide { font-size: 40px; } .card .do.two { font-size: 37px; } .card .do.three { font-size: 28px; gap: 3px; } .defend .do { bottom: 42px; } .card.defend .reach { bottom: 46px; } .defend .do.wide, .defend:has(.reach) .do { bottom: 66px; font-size: 38px; } .ground .do.two { font-size: 32px; }
-.card .reach { position: absolute; left: 0; right: 0; bottom: 9px; height: 18px; display: flex; justify-content: center; align-items: center; gap: 7px; }
-.reach i { width: 13px; height: 13px; border-radius: 50%; border: 2.500px solid #8d7c5f; } .reach i.on { background: #cf2f22; border-color: #cf2f22; }
-.reach.all i + i { margin-left: -7px; border-left: 0; } .reach.all i { border-radius: 0; height: 9px; width: 20px; } .reach.all i:first-child { border-radius: 9px 0 0 9px; } .reach.all i:last-child { border-radius: 0 9px 9px 0; }
-.reach .i { font-size: 18px; color: #6d5d44; }
+.card .do { font-size: 50px; } .card .do.wide { font-size: 40px; } .card .do.two { font-size: 37px; } .card .do.three { font-size: 28px; gap: 3px; } .defend .do { bottom: 42px; } .card.defend .range { bottom: 46px; } .defend .do.wide, .defend:has(.range) .do { bottom: 66px; font-size: 38px; } .ground .do.two { font-size: 32px; }
+.card .range { position: absolute; left: 0; right: 0; bottom: 9px; height: 18px; display: flex; justify-content: center; align-items: center; gap: 7px; }
+.range i { width: 13px; height: 13px; border-radius: 50%; border: 2.500px solid #8d7c5f; } .range i.on { background: #cf2f22; border-color: #cf2f22; }
+.range.all i + i { margin-left: -7px; border-left: 0; } .range.all i { border-radius: 0; height: 9px; width: 20px; } .range.all i:first-child { border-radius: 9px 0 0 9px; } .range.all i:last-child { border-radius: 0 9px 9px 0; }
+.range .i { font-size: 18px; color: #6d5d44; }
 .card .cost { position: absolute; left: -15px; top: -15px; width: 66px; height: 66px; display: grid; place-items: center; font: 900 32px/1 var(--display); color: var(--ink); z-index: 2; }
 .card .cost::before, .card .cost::after { content: ""; position: absolute; inset: 0; background: var(--ink); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); z-index: -1; } .card .cost::after { inset: 7px; background: #ffb02e; }
 .card .corner { position: absolute; right: 4px; top: 12px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); font-size: 27px; color: #d96bf5; z-index: 2; }
@@ -115,5 +115,5 @@ body.long { background: var(--night); }
 code, .code { font: 500 23px/1.5 Menlo, ui-monospace, monospace; color: #d8cdea; } .code { background: var(--ink); padding: 20px 24px; white-space: pre; } .code em, code em { font-style: normal; color: #ffb445; } .code u, code u { text-decoration: none; color: #86e0e6; }
 /* One layer of a card at a time. */
 .layer .card { filter: none; } .layer .card > *, .layer .face > * { visibility: hidden; } .layer .body, .layer .face { background: none; } .layer { position: relative; width: 220px; height: 312px; } .layer::before { content: ""; position: absolute; inset: 0; border: 3px dashed #7f7cb355; }
-.l-frame .card .body { visibility: visible; background: var(--ink); } .l-frame .card .face { visibility: visible; background: #f4e8cf; } .l-art .art { visibility: visible !important; } .l-name .name { visibility: visible !important; } .l-do .do { visibility: visible !important; } .l-cost .card > .cost, .l-cost .reach { visibility: visible !important; } .layer.l-do .do { --cut: #1e1733; filter: brightness(1.5); }
+.l-frame .card .body { visibility: visible; background: var(--ink); } .l-frame .card .face { visibility: visible; background: #f4e8cf; } .l-art .art { visibility: visible !important; } .l-name .name { visibility: visible !important; } .l-do .do { visibility: visible !important; } .l-cost .card > .cost, .l-cost .range { visibility: visible !important; } .layer.l-do .do { --cut: #1e1733; filter: brightness(1.5); }
 .named .fx { flex-wrap: wrap; }

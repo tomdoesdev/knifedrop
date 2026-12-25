@@ -30,7 +30,8 @@ type face struct {
 	Who   []sim.EnemyID // drawn instead of a picture
 	Name  string
 	Lines []sim.Signs
-	Reach string
+	Range []sim.Rank // where it's super effective
+	Calls bool       // it's on everyone
 	Cost  string
 	Quick bool // it uses your quick action instead
 	Loud  bool
@@ -42,7 +43,7 @@ type face struct {
 }
 
 func faceOf(id sim.CardID, name string, f player.Face) face {
-	return face{Frame: string(f.Shape), Art: "cards/" + string(id), Name: name, Lines: f.Signs, Reach: f.Reach, Loud: f.Loud}
+	return face{Frame: string(f.Shape), Art: "cards/" + string(id), Name: name, Lines: f.Signs, Range: f.Range, Calls: f.Calls, Loud: f.Loud}
 }
 
 func handFace(c player.Card) face {
@@ -126,7 +127,10 @@ func halfOf(img *ebiten.Image) *ebiten.Image {
 
 // key is everything on a card, so that two only share a picture if they look the same.
 func (f face) key(b []byte) []byte {
-	b = keyed(b, []string{f.Frame, f.Art, f.Name, f.Reach, f.Cost}, []int{f.Up, f.Uses, f.Hold, f.Level, len(f.Who)}, []bool{f.Quick, f.Loud, f.Bonus})
+	b = keyed(b, []string{f.Frame, f.Art, f.Name, f.Cost}, []int{f.Up, f.Uses, f.Hold, f.Level, len(f.Range), len(f.Who)}, []bool{f.Quick, f.Loud, f.Bonus, f.Calls})
+	for _, at := range f.Range {
+		b = append(b, byte(at))
+	}
 	for _, id := range f.Who {
 		b = append(append(b, id...), 0)
 	}
@@ -157,7 +161,7 @@ func (p pen) layers(f face) {
 	p.picture(p.kit.pictured(f), 0, 0, cardWide, cardHigh)
 	p.fitted(label, 19, cardWide/2, 164, 176, bone, middle, f.Name)
 	p.does(f)
-	p.reach(f)
+	p.ranks(f)
 	p.cost(f)
 	p.badges(f)
 }
@@ -213,7 +217,7 @@ func (p pen) does(f face) {
 		return
 	}
 	mid := 229.0
-	if f.Frame == string(sim.Defend) || f.Reach != "" || f.Hold > 0 {
+	if f.Frame == string(sim.Defend) || len(f.Range) > 0 || f.Calls || f.Hold > 0 {
 		mid = pick(n > 2, 228.0, 224)
 	}
 	size := []float64{0, 50, 36, 26, 20, 17}[min(n, 5)]
@@ -223,27 +227,22 @@ func (p pen) does(f face) {
 	}
 }
 
-// reach is a dot for each rank you could aim it at.
-func (p pen) reach(f face) {
+// ranks is a dot for each rank, with the ones it's super effective in filled. A bar is everyone.
+func (p pen) ranks(f face) {
 	y := 293.0
 	if f.Frame == string(sim.Defend) {
 		y = 264
 	}
-	on := 6
-	switch f.Reach {
-	case "":
-		return
-	case "all":
+	if f.Calls {
 		p.notched(cardWide/2-60, y-5, 120, 10, 4, hex("#cf2f22"))
-		return
-	case "any":
-	default:
-		_, _ = fmt.Sscan(f.Reach, &on) // it's any of them if it isn't a number
 	}
-	for i := range 6 {
+	if len(f.Range) == 0 {
+		return
+	}
+	for i := range sim.Ranks {
 		x := cardWide/2 + (float64(i)-2.5)*19
 		p.dot(x, y, 6.5, hex("#8d7c5f"))
-		if i < on {
+		if slices.Contains(f.Range, sim.Rank(i)) {
 			p.dot(x, y, 6.5, hex("#cf2f22"))
 			continue
 		}

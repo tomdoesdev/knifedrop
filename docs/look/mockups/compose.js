@@ -56,21 +56,21 @@ const wordIn = (lua, field) => lua.match(new RegExp(`\\b${field}\\s*=\\s*"?([\\w
 
 const HUES = { shaman: ['lightning', 'totem', 'rain'] }
 function compose(lua) {
-  const id = wordIn(lua, 'id'), name = wordIn(lua, 'name'), cost = wordIn(lua, 'cost'), reach = wordIn(lua, 'reach')
+  const id = wordIn(lua, 'id'), name = wordIn(lua, 'name'), cost = wordIn(lua, 'cost'), range = lua.match(/\brange = \{ (\d), (\d) \}/), near = listIn(lua, 'in_range')
   const use = listIn(lua, 'on_use'), spring = listIn(lua, 'on_spring'), caught = listIn(lua, 'on_caught'), strike = listIn(lua, 'on_strike'), turn = listIn(lua, 'on_turn'), wait = listIn(lua, 'on_wait')
   const clear = lua.match(/\bclear = \{ (\w+) = (\d+) \}/), choose = lua.match(/\bchoose = \{ find = (\d+), heal = (\d+) \}/), stuck = /\bstuck = true/.test(lua)
   const does = [
-    ...(use ? linesFor(use) : []), ...(spring ? [`spring > ${oneLine(spring)}`] : []), ...(caught ? [`held > ${oneLine(caught)}`] : []),
+    ...(use ? linesFor(use) : []), ...(near ? [`target > ${oneLine(near)}`] : []), ...(spring ? [`spring > ${oneLine(spring)}`] : []), ...(caught ? [`held > ${oneLine(caught)}`] : []),
     ...(strike ? [`wait > ${oneLine(strike)}`] : []), ...(turn ? [`loop > ${oneLine(turn)}`] : []),
     ...(/\bno_breath = true/.test(lua) ? ['no breath'] : []), ...(wait ? [`endturn > ${oneLine(wait)}`] : []), ...(stuck ? ['camp > clear'] : []),
     ...(clear ? [`${clear[2]} ${clear[1] === 'attacks' ? 'attackcard' : 'card'} > clear`] : []), ...(choose ? [`${choose[1]} find or ${choose[2]} heal`] : []),
   ]
-  const aimed = use?.some(d => d.to === 'them'), evades = /misses|step_past|off_target/.test(lua), hits = use?.some(d => /knife|sweep/.test(d.say) && !/miss/.test(d.say))
+  const evades = /misses|step_past|off_target/.test(lua), hits = use?.some(d => /knife|sweep/.test(d.say) && !/miss/.test(d.say))
   const kind = clear || stuck || caught ? 'junk' : /\bground = true/.test(lua) ? 'ground' : HUES.shaman.includes(id) ? 'storm' : hits ? 'attack'
     : evades || use?.some(d => /shield|weave/.test(d.say)) ? 'defend' : 'trick'
   return {
     id, name, kind, do: does, cost: cost === undefined ? undefined : +cost, corner: /\bloud = true/.test(lua) ? 'loud' : undefined,
-    reach: strike ? 'any' : use?.some(d => d.to === 'all') ? 'all' : aimed ? (reach === 'any' ? 'any' : +(reach ?? 2)) : null,
+    range: use?.some(d => d.to === 'all') ? 'all' : range ? `${range[1]}-${range[2]}` : null,
   }
 }
 if (typeof module !== 'undefined') module.exports = { compose, AURAS }

@@ -1,4 +1,4 @@
 {"note":"Only the front two ranks can hit you up close. Everyone else who has to waits behind them, and steps up once there's a gap."}
 {"setup":{"seed":1,"hand":["punch"],"draw":["punch","punch","punch","punch","punch","punch","punch","punch","punch","punch"],"enemies":[{"at":"r1","id":"skeleton","step":1,"health":6},{"at":"r2","id":"skeleton","step":1},{"at":"r3","id":"skeleton","step":1}]},"expect":{"enemies":[{"at":"r1","damage":8},{"at":"r2","damage":8},{"at":"r3","damage":0,"plan":"moves to the front"}]}}
 {"play":"punch","at":"r1","expect":{"enemies":[{"at":"r2"},{"at":"r3"}]}}
-{"end":true,"expect":{"health":42,"enemies":[{"at":"r1","damage":8},{"at":"r2"}]}}
+{"end":true,"expect":{"health":44,"enemies":[{"at":"r1","damage":8},{"at":"r2"}]}}

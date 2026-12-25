@@ -19,6 +19,7 @@ effect { id = "screaming", name = "Screaming", bad = true, text = "screams for {
 effect { id = "exposed",   name = "Exposed", bad = true,   text = "+{n} damage from hits", adds = "damage_taken" }
 effect { id = "fierce",    name = "Fierce",    text = "hits do {n} more damage", adds = "damage_dealt" }
 effect { id = "frail",     name = "Frail", bad = true,     text = "{n}% less maximum health", adds = "max_health_lost" }
+effect { id = "sheltering", name = "Sheltering", text = "hits on anyone behind it do {n}% less damage", adds = "shelter" }
 effect { id = "helpless",  name = "Helpless", bad = true,  text = "its clock stops for a turn", loses_turn = true }
 effect { id = "knitting",  name = "Knitting",  text = "heals {n} a turn", on_turn = { mend(n) } }
 

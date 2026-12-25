@@ -77,7 +77,7 @@ func TestMistakesAreCaught(t *testing.T) {
 		{setup + `{"play":"fumble"}`, "can't be played"},
 		{setup + `{"play":"punch","fails":"tired"}`, "but it worked"},
 		{setup + `{"play":"fumble","fails":"tired"}`, `not "tired"`},
-		{setup + `{"play":"punch","expect":{"health":49,"block":1}}`, "health: got 50, want 49\nblock: got 0, want 1"},
+		{setup + `{"play":"punch","expect":{"health":49,"block":1}}`, "health: got 50, want 49\nblock: got 2, want 1"},
 		{setup + `{"expect":{"hand":[]}}`, "hand: got"},
 		{setup + `{"expect":{"enemies":[]}}`, "living enemies: got 1, want 0"},
 		{setup + `{"expect":{"enemies":[{"at":"r2"}]}}`, "no enemy at r2"},

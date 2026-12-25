@@ -15,7 +15,7 @@ func (f *Fight) damage(target Rank, n int) {
 		return // it died earlier in the same card
 	}
 	e := &f.Enemies[i]
-	n += f.bonus + f.extra(e.num, DamageTaken)
+	n = f.sheltered(*e, n+f.bonus+f.extra(e.num, DamageTaken))
 	e.Health -= n
 	f.tell(e.num, Event{Kind: EnemyHurt, Target: target, Amount: n})
 	if e.Health <= 0 {

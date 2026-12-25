@@ -118,7 +118,7 @@ type Card struct {
 	Name string     `json:"name"`
 	Text string     `json:"text"`
 	Face
-	Reaches    string   `json:"reaches"` // who you can aim it at, or nothing if you don't aim it at an enemy
+	Super      string   `json:"super"` // what else it does in the ranks it's super effective in, or nothing
 	Cost       int      `json:"cost"`
 	NextBar    int      `json:"nextBar"` // if you played this and then stopped
 	Negative   bool     `json:"negative"`
@@ -159,7 +159,7 @@ type DeckCard struct {
 	Name string     `json:"name"`
 	Text string     `json:"text"`
 	Face
-	Reaches  string `json:"reaches"`
+	Super    string `json:"super"`
 	Cost     int    `json:"cost"`
 	Negative bool   `json:"negative"`
 	Item     bool   `json:"item"`
@@ -173,13 +173,14 @@ type DeckCard struct {
 type Face struct {
 	Signs []sim.Signs `json:"signs"`
 	Notes []sim.Note  `json:"notes"` // what anything it names means
-	Reach string      `json:"reach"` // how many enemies deep, "any", or "all"
+	Range []sim.Rank  `json:"range"` // where it's super effective
+	Calls bool        `json:"calls"` // it's on everyone at once
 	Shape sim.Shape   `json:"shape"`
 	Loud  bool        `json:"loud"`
 }
 
 func faceOf(k sim.CardKind) Face {
-	return Face{Signs: linesOf(k.Signs), Notes: sim.Notes(k.Signs), Reach: k.ReachSign(), Shape: k.Shape(), Loud: k.Loud}
+	return Face{Signs: linesOf(k.Signs), Notes: sim.Notes(k.Signs), Range: append([]sim.Rank{}, k.Range...), Calls: k.Calls(), Shape: k.Shape(), Loud: k.Loud}
 }
 
 // linesOf is never nil, so it's never a null as JSON.
@@ -197,6 +198,7 @@ type Target struct {
 	Loses   int      `json:"loses"` // health
 	Dies    bool     `json:"dies"`
 	Breaks  bool     `json:"breaks"` // what it's doing
+	Super   bool     `json:"super"`  // it's in range, so it gets something extra
 	Sets    bool     `json:"sets"`   // there's nobody there, so it waits for someone
 
 	Then sim.Aftermath `json:"then"` // what it would mean for you
@@ -329,7 +331,7 @@ func ending(r *sim.Run) string {
 func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 	card := f.Kind(held)
 	c := Card{
-		ID: held.ID, Num: held.Which(), Name: card.Name, Text: card.Text, Face: faceOf(card), Reaches: card.Reaches(), Cost: f.Cost(held), NextBar: f.NextBarAfter(held, 0),
+		ID: held.ID, Num: held.Which(), Name: card.Name, Text: card.Text, Face: faceOf(card), Super: card.Super, Cost: f.Cost(held), NextBar: f.NextBarAfter(held, 0),
 		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(), BonusCard: held.Bonus(), Cheaper: held.Cheaper, Ground: card.Ground, Catches: card.Catches(), Continues: f.Continues(held), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
 		Overexerts: card.Play != nil && f.WouldOverexert(held),
 		Bonus:      f.AttackBonus(held),
@@ -369,6 +371,7 @@ func targetsOf(f *sim.Fight, held sim.Card, use sim.Command) []Target {
 			loses := f.Forecast(held, e.At)[e.At]
 			target := aimAt(f, held, use)
 			target.Loses, target.Dies, target.Breaks = loses, loses == e.Health, f.WouldBreak(held, e.At)
+			target.Super = f.SuperAt(held, e.At)
 			targets = append(targets, target)
 		}
 	}
@@ -403,7 +406,7 @@ func viewDeck(e sim.DeckEntry) DeckCard {
 	if from == "" {
 		from = "Added this fight"
 	}
-	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Text, Face: faceOf(card), Reaches: card.Reaches(), Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
+	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Text, Face: faceOf(card), Super: card.Super, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
 		From: from, Count: e.Count, Cleared: e.Cleared}
 }
 

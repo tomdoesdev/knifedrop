@@ -1,5 +1,0 @@
-{"note":"With three Skeletons in front of an Archer, kick the second one. It lands where the Archer was, and the Archer ends up close enough to jab."}
-{"setup":{"seed":1,"hand":["push_kick","jab"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"skeleton","at":"r2"},{"id":"skeleton","at":"r3"},{"id":"archer","at":"r4"}]}}
-{"play":"jab","at":"r4","fails":"too far back"}
-{"play":"push_kick","at":"r2","expect":{"enemies":[{"at":"r1"},{"at":"r4","id":"skeleton","health":16},{"at":"r3"},{"at":"r2","id":"archer"}]}}
-{"play":"jab","at":"r2","expect":{"exertion":3,"enemies":[{"at":"r1"},{"at":"r4"},{"at":"r3"},{"at":"r2","health":8}]}}

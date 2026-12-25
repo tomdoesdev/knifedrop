@@ -51,7 +51,8 @@ card {
 | `id`, `name` | Everything | The `id` is what files and recordings use |
 | `cost` | Cards | Exertion. Only negative cards can leave it out |
 | `loud` | Cards | Adds 1 threat when played |
-| `reach` | Cards | How many enemies deep you can [aim it](rules.md#ranks), or `"any"`. It's 2 if you leave it out. Only for a card you aim at an enemy, and not a strike or something that stands |
+| `range` | Cards and items | The first and last rank it's [super effective](rules.md#super-effective-range) in, such as `{ 1, 2 }`. It needs `in_range`, and something to aim at |
+| `in_range` | Cards and items | What else it does to someone in its `range`: a list of [deeds](#deeds). They happen last. Its text is written for you |
 | `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 1 }` for that many attacks, or `{ cards = 1 }` for that many others you could play. Needs `text` |
 | `stuck` | Cards | Makes it a negative card that nothing clears in a fight, such as Strain. Use it in place of `clear`. Needs `text` |
 | `lasts` | Cards | Stays in your deck from fight to fight. If you can play it, that uses it up for good |
@@ -80,8 +81,8 @@ card {
 **A deed is one thing that can happen.** They're the same everywhere in a fight: in what a card does, in what a [talent or an aura](#moments) does, and in an [enemy's move](#what-comes-with-a-move). Cards on the board have [their own](#what-a-card-on-the-board-can-do).
 
 ```lua
-card { id = "jab",      name = "Jab",      cost = 2, on_use = { damage(4), draw_bonus(1) } }
-card { id = "sidestep", name = "Sidestep", cost = 1, reach = 3, on_use = { step_past() } }
+card { id = "jab",      name = "Jab",      cost = 2, on_use = { damage(4), draw_bonus(1) }, range = { 1, 2 }, in_range = { apply("off_balance") } }
+card { id = "sidestep", name = "Sidestep", cost = 1, on_use = { step_past() } }
 effect { id = "cover_up", name = "Cover up", text = "overexerting gives you {n} block", on_overexert = { block(n) } }
 ```
 
@@ -225,7 +226,7 @@ enemy {
 }
 ```
 
-**An enemy repeats its `plan` in order.** It starts from a random step, unless it has `fixed_start`. Each step has either `damage`, or `prepare` for something that does none, such as calling for help. It can also have the fields below.
+**An enemy repeats its `plan` in order.** It starts from a random step, unless it has `fixed_start`. `auras` lists any [auras](#auras) it always has, such as `{ "taunting" }`. Each step has either `damage`, or `prepare` for something that does none, such as calling for help. It can also have the fields below.
 
 | Field | What it does |
 |---|---|
@@ -329,6 +330,7 @@ Effects happen in the order they're written in the file, whichever you had first
 | `windup_damage` | Extra damage for each turn an enemy spends winding up a slow attack before it lands |
 | `drawn_out_damage` | Extra damage on an enemy's quick attacks for each turn the fight has lasted before they land. The first turn adds nothing |
 | `extra_turns` | Extra turns for an enemy's slow attacks from a starting aura, without the usual delay penalty |
+| `shelter` | A percentage off hits on everyone behind them. Only the best one counts |
 | `held_damage` | Extra damage for each turn an attack card has stayed in your hand |
 | `breath_lost` | How much less exertion you recover each turn, down to zero recovery |
 | `extra_pips` | How much longer your exertion bar is |
@@ -340,7 +342,7 @@ Effects happen in the order they're written in the file, whichever you had first
 | `strike_damage` | What your strikes gain |
 | `spread` | The percentage of what you do to one enemy that reaches the ones beside it |
 
-Only `damage_taken`, `damage_dealt`, `bloodied_damage`, `windup_damage`, `drawn_out_damage`, and `extra_turns` do anything for an enemy.
+Only `damage_taken`, `damage_dealt`, `bloodied_damage`, `windup_damage`, `drawn_out_damage`, `extra_turns`, and `shelter` do anything for an enemy.
 
 ### Auras
 

@@ -11,7 +11,7 @@ type Rank int
 
 const (
 	Ranks      = 6 // how many fit in the line
-	FrontRanks = 2 // how many of those can reach you, and you them
+	FrontRanks = 2 // how many of those can hit you up close
 	pushRanks  = 2 // so a push always gets someone out of the front
 	mostRanked = 9 // counting everyone who's waiting
 )
@@ -58,23 +58,6 @@ func (f *Fight) enemyAt(r Rank) int {
 
 // canAim is whether there's anyone in a rank you could aim at.
 func (f *Fight) canAim(r Rank) bool { return f.enemyAt(r) >= 0 && !r.Waiting() }
-
-// tooFar is whether there's an enemy in a rank, but a card doesn't reach that many deep. An
-// empty rank is never too far, because you can set something down in any of them.
-func (f *Fight) tooFar(card CardKind, at Rank) bool {
-	return card.Reach > 0 && f.canAim(at) && f.before(at) >= card.Reach
-}
-
-// before is how many enemies are closer to you than a rank. Gaps don't count.
-func (f *Fight) before(target Rank) int {
-	n := 0
-	for _, e := range f.Enemies {
-		if e.At < target {
-			n++
-		}
-	}
-	return n
-}
 
 // freeRank is where someone new would stand, if there's room: behind everyone
 // else, or in the furthest gap if the line reaches the end. Some ranks can be out of

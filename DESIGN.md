@@ -48,7 +48,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 | [The board](docs/board.md) | Building your own fights: three floors of three, rooms and what each floor asks for, monsters, terrain and its challenges, danger, prizes, unknown memories, gaps, events, and curios. Then ideas that aren't built, such as terrain with sides | Everything |
 | [The dungeon](docs/dungeon.md) | What's around the board: levels, the map, finding items, growing, resting, and how long a run takes | Board, threat, items |
 | [Threat and the Keepers](docs/threat.md) | What raises threat, what each level of it changes, and the Keepers | Board, dungeon, combat |
-| [Combat](docs/combat.md) | Ranks, turns, your hand, chains, timers, quick actions, exertion, Strain, and other cards that get in your way | Talents, items, auras |
+| [Combat](docs/combat.md) | Ranks, super effective range, taunting, turns, your hand, chains, timers, quick actions, exertion, Strain, and other cards that get in your way | Talents, items, auras |
 | [Your character](docs/character.md) | Waking up with nothing, where your cards come from, gear, blessings, and forgetting | Talents, board |
 | [Talents](docs/talents.md) | Remembering who you were: keystones, majors, and minors, experience, keepsakes, and the first two trees | Character, combat |
 | [Items](docs/items.md) | Stacking items on monsters, your belt, and items in a fight | Board, combat |
@@ -80,7 +80,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 **In a fight**
 
 - **Timers:** attacks count down over several turns, and you can see when each one lands. Block it, break it, delay it so it hits harder later, or kill them first.
-- **Ranks:** enemies stand in a line, and most can only hit you from the front. You can push and drag them.
+- **Ranks:** enemies stand in a line, and most can only hit you from the front. You can hit anyone, push and drag them, and some cards do more to whoever's in the right place. Some enemies protect whoever's behind them.
 - **Exertion:** playing cards tires you, and leaving them unplayed gets it back. Push too far, and part of the bar locks for a few turns.
 - **Strain:** the bad card you get for that. Whenever you draw it, it takes up room in your hand for a turn, in every fight until you rest.
 - **Your hand:** cards you don't play stay in it, and you draw a couple more each turn.

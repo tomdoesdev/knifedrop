@@ -2,4 +2,4 @@
 {"setup": {"seed": 1, "hand": ["jab", "flurry_of_blows"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
 {"play": "jab", "expect": {"chains": {"one_two": 1}, "hand": ["flurry_of_blows", "brace"]}}
 {"play": "flurry_of_blows", "expect": {"said": ["You finish the chain, and earn Uppercut"], "chains": {}, "exertion": 3, "hand": ["brace", "uppercut"]}}
-{"play": "uppercut", "expect": {"exertion": 3, "hand": ["brace"], "discard": ["jab", "flurry_of_blows"], "graveyard": ["uppercut"], "enemies": [{"at": "r1", "health": 29}]}}
+{"play": "uppercut", "expect": {"exertion": 3, "hand": ["brace"], "discard": ["jab", "flurry_of_blows"], "graveyard": ["uppercut"], "enemies": [{"at": "r1", "health": 26}]}}

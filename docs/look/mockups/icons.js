@@ -36,6 +36,7 @@ const ICONS = {
   endturn: ink('M40 4C22 10 20 46 48 52C26 68 2 52 4 30C6 12 24 0 40 4Z') + ink('M46 12L49 21L58 24L49 27L46 36L43 27L34 24L43 21Z'),
   crack: ink('M32 3L57 11V31C57 46 46 56 32 62C18 56 7 46 7 31V11Z') + hole('M36 4L26 24L36 30L24 60L31 61L47 27L36 22L44 7Z'),
   held: ink('M14 30V14H21V28H23V6H31V27H33V4H41V28H43V10H50V38L58 30L62 36L48 56V62H20V56L10 44V30Z') + cut('M22 44H42'),
+  target: ink('M32 3A29 29 0 1 0 32.100 3Z') + hole('M32 12A20 20 0 1 0 32.100 12Z') + ink('M32 21A11 11 0 1 0 32.100 21Z'),
   spring: ink('M2 30H20V60H44V30H62V38H52V62H12V38H2Z') + ink('M27 2H37V22H46L32 42L18 22H27Z'),
   clear: line('M10 34L26 50L56 14', 11),
   no: ink('M12 4L32 24L52 4L60 12L40 32L60 52L52 60L32 40L12 60L4 52L24 32L4 12Z'),
@@ -115,7 +116,7 @@ const ICONS = {
 
 // What a symbol's about, which is also its colour. The same thing is always the same colour.
 const TONE = {
-  hurt: 'knife bow sweep twice flame blood hurt snap skull fang burst crack spring held',
+  hurt: 'knife bow sweep twice flame blood hurt snap skull fang burst crack spring held target',
   guard: 'shield miss dodge wing weave',
   heal: 'heal heart needle bandage',
   breath: 'pip breath camp sun fist',

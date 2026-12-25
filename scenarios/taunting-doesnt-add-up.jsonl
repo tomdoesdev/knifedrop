@@ -1,0 +1,4 @@
+{"note":"Two Skeleton Warriors in front are no better than one. A hit always does at least 1."}
+{"setup":{"seed":1,"hand":["punch","flurry_of_blows"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton_warrior","at":"r1"},{"id":"skeleton_warrior","at":"r2"},{"id":"skeleton_mage","at":"r3"}]}}
+{"play":"punch","at":"r3","expect":{"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3","health":6}]}}
+{"play":"flurry_of_blows","at":"r3","expect":{"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3","health":3}]}}

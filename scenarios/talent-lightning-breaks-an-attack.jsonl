@@ -2,4 +2,4 @@
 {"setup":{"seed":1,"draw":["jab","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["lightning","jab"],"enemies":[{"id":"skeleton","at":"r1","step":2}]}}
 {"play":"lightning"}
 {"play":"jab"}
-{"end":true,"expect":{"enemies":[{"at":"r1","health":4,"plan":"reeling"}]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","health":1,"plan":"reeling"}]}}

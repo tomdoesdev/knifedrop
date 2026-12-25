@@ -1,7 +1,7 @@
 -- What you can remember, and the cards it puts in your deck. "cards" are yours for the
 -- rest of the run, and "effects" are what a talent does in every fight, like an aura
--- that never ends. A card's "reach" is how many enemies deep you can aim it, or 2 if it's left
--- out. A "chain" is cards that earn you another when you play them in order.
+-- that never ends. A card's "range" is the first and last rank it's super effective in, and
+-- "in_range" is what else it does to someone there. A "chain" is cards that earn you another when you play them in order.
 -- docs/content.md explains them all. All names and numbers are examples.
 
 -- Everyone has this from the start. It isn't in a tree.
@@ -9,14 +9,14 @@ talent {
   id = "bare_hands", name = "Bare hands",
   cards = { "punch", "punch", "punch", "roundhouse", "headbutt", "brace", "brace", "guard", "hunker", "feint", "lunge" },
 }
-card { id = "punch",      name = "Punch",      cost = 2, on_use = { damage(6) } }
+card { id = "punch",      name = "Punch",      cost = 2, on_use = { damage(6) }, range = { 1, 2 }, in_range = { block(2) } }
 card { id = "roundhouse", name = "Roundhouse", cost = 4, on_use = { sweep(7) } }
 card { id = "headbutt",   name = "Headbutt",   cost = 1, on_use = { damage(3), delay(), block(3) } }
 card { id = "brace",      name = "Brace",      cost = 1, on_use = { block(4) } }
 card { id = "guard",      name = "Guard",      cost = 2, on_use = { block(7) } }
 card { id = "hunker",     name = "Hunker",     cost = 3, on_use = { block(11) } }
-card { id = "feint",      name = "Feint",      cost = 1, reach = 3, on_use = { delay() } }
-card { id = "lunge",      name = "Lunge",      cost = 2, reach = 4, on_use = { damage(5) } }
+card { id = "feint",      name = "Feint",      cost = 1, on_use = { delay() } }
+card { id = "lunge",      name = "Lunge",      cost = 2, on_use = { damage(5) }, range = { 3, 4 }, in_range = { apply("off_balance") } }
 
 -- The Brawler bends exertion: the more tired you are, the more dangerous you get.
 --
@@ -50,13 +50,13 @@ talent {
     pain_is_fuel = { "knockout", "tireless", "whos_next" },
   },
 }
-card { id = "jab",             name = "Jab",             cost = 2, on_use = { damage(4), draw_bonus(1) } }
+card { id = "jab",             name = "Jab",             cost = 2, on_use = { damage(4), draw_bonus(1) }, range = { 1, 2 }, in_range = { apply("off_balance") } }
 card { id = "flurry_of_blows", name = "Flurry of Blows", cost = 1, on_use = { damage(1, 3) } }
-card { id = "slip",            name = "Slip",            cost = 1, reach = "any", on_use = { apply("off_target") } }
-card { id = "sidestep",        name = "Sidestep",        cost = 1, reach = 3, on_use = { step_past() } }
+card { id = "slip",            name = "Slip",            cost = 1, on_use = { apply("off_target") } }
+card { id = "sidestep",        name = "Sidestep",        cost = 1, on_use = { step_past() } }
 card { id = "fake_out",        name = "Fake Out",        cost = 1, on_use = { set_up(1) } }
 card { id = "dazing_headbutt", name = "Dazing Headbutt", cost = 1, on_use = { damage(3), apply("dazed") } }
-card { id = "push_kick",       name = "Push Kick",       cost = 1, on_use = { damage(2), push() } }
+card { id = "push_kick",       name = "Push Kick",       cost = 1, on_use = { damage(2), push() }, range = { 1, 2 }, in_range = { block(3) } }
 card { id = "weave",           name = "Weave",           cost = 1, on_use = { gain("weaving") } }
 card { id = "breather",        name = "Breather",        cost = 0, on_use = { recover(4), end_turn() } }
 card { id = "uppercut",        name = "Uppercut",        cost = 0, on_use = { damage(10) } }
@@ -80,8 +80,8 @@ talent {
     bad_habits = { "tireless", "avalanche", "titan" }, all_in = { "tireless", "avalanche", "titan" }, pain_is_fuel = { "tireless", "avalanche", "titan" },
   },
 }
-card { id = "haymaker",    name = "Haymaker",    cost = 4, loud = true, on_use = { damage(13) } }
-card { id = "hammer_fist", name = "Hammer fist", cost = 3, on_use = { damage(7), apply("off_balance") } }
+card { id = "haymaker",    name = "Haymaker",    cost = 4, loud = true, on_use = { damage(13) }, range = { 1, 2 }, in_range = { apply("off_balance") } }
+card { id = "hammer_fist", name = "Hammer fist", cost = 3, on_use = { damage(7), apply("off_balance") }, range = { 1, 2 }, in_range = { draw(1) } }
 
 talent {
   id = "grappler", name = "Grappler", cards = { "throw", "throw", "shove", "haul" },
@@ -91,9 +91,9 @@ talent {
     bad_habits = { "tireless", "avalanche", "titan" }, all_in = { "tireless", "avalanche", "titan" }, pain_is_fuel = { "tireless", "avalanche", "titan" },
   },
 }
-card { id = "throw", name = "Throw", cost = 2, on_use = { damage(4), push() } }
+card { id = "throw", name = "Throw", cost = 2, on_use = { damage(4), push() }, range = { 1, 2 }, in_range = { apply("off_balance") } }
 card { id = "shove", name = "Shove", cost = 2, on_use = { damage(3), push(), block(3) } }
-card { id = "haul",  name = "Haul",  cost = 1, reach = "any", on_use = { damage(2), drag() } }
+card { id = "haul",  name = "Haul",  cost = 1, on_use = { damage(2), drag() }, range = { 4, 6 }, in_range = { apply("off_balance") } }
 
 -- More majors that any of them can lead to.
 

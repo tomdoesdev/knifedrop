@@ -19,7 +19,6 @@ func (in *interpreter) readGroundCard(d *definition, c *CardKind) {
 		return
 	}
 	in.readUse(d, c)
-	readReach(d, c)
 	if d.has(onSpring) {
 		in.readSprings(d, c)
 	}
@@ -52,8 +51,8 @@ func (in *interpreter) readSprings(d *definition, c *CardKind) {
 	c.Text += fmt.Sprintf(". Or set a trap: %s", c.springs.text)
 }
 
-// readPlaced reads a card that only goes in the line. It reaches anywhere, because it's
-// the place you're aiming at.
+// readPlaced reads a card that only goes in the line. You aim it at a
+// place, and not at anyone.
 func (in *interpreter) readPlaced(d *definition, c *CardKind) {
 	c.Targeted = true
 	if d.has(string(onStrike)) {

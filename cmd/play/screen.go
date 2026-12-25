@@ -270,7 +270,7 @@ func handName(hand []player.Card, c player.Card) string {
 
 // card shows each way to use something, or why there isn't one.
 func (s screen) card(verb, name string, c player.Card) {
-	typed, about := verb+" "+name, fmt.Sprintf("%s. %s", c.Name, c.Text+reaches(c.Reaches))
+	typed, about := verb+" "+name, fmt.Sprintf("%s. %s", c.Name, c.Text+more(c.Super))
 	if !c.Item && !c.Negative {
 		about = fmt.Sprintf("[%d] %s", c.Cost, about)
 	}
@@ -292,12 +292,12 @@ func (s screen) card(verb, name string, c player.Card) {
 	}
 }
 
-// reaches is who you can aim a card at, after what it does.
-func reaches(who string) string {
-	if who == "" {
+// more is what else a card does in its range, after what it always does.
+func more(super string) string {
+	if super == "" {
 		return ""
 	}
-	return ". " + who
+	return ". " + super
 }
 
 // extras is what a card would do now, on top of what it says.
@@ -329,7 +329,7 @@ func (s screen) targets(typed string, c player.Card) {
 		} else if t.Sets {
 			does = "sets it there"
 		}
-		s.row(fmt.Sprintf("%s %s", typed, t.At), does+outcome(t)+over(c.Overexerts)+after(t.Then))
+		s.row(fmt.Sprintf("%s %s", typed, t.At), does+outcome(t)+super(t)+over(c.Overexerts)+after(t.Then))
 	}
 	if c.Absorbs > 0 {
 		s.row(fmt.Sprintf("%s choose %s", typed, sim.Absorb), fmt.Sprintf("take it in yourself, to lower your exertion by %d", c.Absorbs))
@@ -342,6 +342,13 @@ func outcome(t player.Target) string {
 		return ", and kills"
 	case t.Breaks:
 		return ", and breaks what it's doing"
+	}
+	return ""
+}
+
+func super(t player.Target) string {
+	if t.Super {
+		return ", super effective"
 	}
 	return ""
 }
@@ -387,7 +394,7 @@ func (s screen) deck() {
 		if c.Cleared > 0 {
 			cleared = fmt.Sprintf(", %d cleared", c.Cleared)
 		}
-		s.say("  %d %-18s [%d] %s (%s%s)", c.Count, c.ID, c.Cost, c.Text+reaches(c.Reaches), c.From, cleared)
+		s.say("  %d %-18s [%d] %s (%s%s)", c.Count, c.ID, c.Cost, c.Text+more(c.Super), c.From, cleared)
 	}
 	s.notes(notesIn(s.v.Deck))
 }

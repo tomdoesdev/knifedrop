@@ -18,6 +18,9 @@ aura { id = "fused",      name = "Fused",      lasts = 2, effects = { explosive 
 -- This outlasts the fight.
 aura { id = "hexed", name = "Hexed", ends = "rest", effects = { exposed = 1 } }
 
+-- A Skeleton Warrior always has this. Get past it, or get rid of it, to hurt whoever's behind.
+aura { id = "taunting", name = "Taunting", effects = { sheltering = 75 } }
+
 -- What a Skeleton Mage does for the others.
 aura { id = "mended", name = "Mended", lasts = 2, effects = { knitting = 3 } }
 

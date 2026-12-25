@@ -9,6 +9,7 @@ import (
 type use struct {
 	deeds  []deed
 	script script
+	near   zone // what else it does to someone in range
 }
 
 // happen does everything, in order. Whoever's in the way of it is found first, because it
@@ -21,9 +22,17 @@ func (u use) happen(f *Fight, target Rank) {
 	if u.script != nil {
 		u.script(f, target)
 	}
+	if !u.near.has(target) {
+		return
+	}
+	for _, d := range u.near.deeds {
+		d.do(f, You, m)
+	}
 }
 
-func (u use) any(is func(deed) bool) bool { return slices.ContainsFunc(u.deeds, is) }
+func (u use) any(is func(deed) bool) bool {
+	return slices.ContainsFunc(u.deeds, is) || slices.ContainsFunc(u.near.deeds, is)
+}
 
 // aimedAt is everyone it hits when you aim it at a rank.
 func (u use) aimedAt(f *Fight, target Rank) []Subject {

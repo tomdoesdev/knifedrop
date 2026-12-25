@@ -1,5 +1,0 @@
-{"note":"Kill someone in front, and whoever's behind them is one closer."}
-{"setup":{"seed":1,"hand":["punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"rat","at":"r1"},{"id":"skeleton","at":"r2"},{"id":"archer","at":"r3"}]}}
-{"play":"punch","at":"r3","fails":"too far back"}
-{"play":"punch","at":"r1","expect":{"enemies":[{"at":"r2"},{"at":"r3","health":12}]}}
-{"play":"punch","at":"r3","expect":{"exertion":4,"enemies":[{"at":"r2"},{"at":"r3","health":6}]}}

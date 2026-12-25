@@ -47,7 +47,7 @@ Change `damage(3)` to `damage(5)`, and the card says 5 the next time the game st
 | **Name** | `name` | Lua |
 | **What it does** | `on_use`, and any other moments it has | Worked out |
 | **Cost** | `cost`, and anything making it cheaper right now | Worked out |
-| **Reach** | `reach` | Worked out |
+| **Range** | `range` | Worked out |
 | **Badges** | Loud, how many uses are left, or that it's a bonus card | Worked out |
 
 - **A picture never has a number, a symbol, or a word in it.** It's only the art, and the game draws everything else on top.

@@ -126,7 +126,7 @@ If it's still too long, there are two more ways to bring it down:
 
 1. **Play it, and make it feel good before adding more.** Cards that move, hits that land, and the walk from one room to the next. This is the first time we can tell if it's fun to *do*, and not only to think about.
 2. **Add sound.** The moment an attack breaks needs it most.
-3. **A first run that teaches you.** There are a lot of rules to meet at once: timers, exertion, reach, terrain, danger, gaps, threat, and talents. *Suggestion: let the first few boards hold back terrain, then challenges, then threat.*
+3. **A first run that teaches you.** There are a lot of rules to meet at once: timers, exertion, ranges, taunting, terrain, danger, gaps, threat, and talents. *Suggestion: let the first few boards hold back terrain, then challenges, then threat.*
 4. **The rest of [what's missing](look/building.md#whats-missing),** such as better letters and a controller.
 
 **New content can carry on in Lua at the same time.** A card works without a picture, so art never has to come first.
