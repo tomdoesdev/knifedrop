@@ -17,7 +17,7 @@ func (a *app) fight(p pen) {
 	a.hall(p)
 	a.frontOfTheLine(p)
 	a.lines(p)
-	a.spots(p)
+	a.drawRankDots(p)
 	a.zone(zone{id: "field", w: wide, h: 790, drop: a.dropped, do: a.letGo})
 	a.underfoot(p)
 	a.drawYou(p)
@@ -54,9 +54,8 @@ func pick[T any](yes bool, a, b T) T {
 	return b
 }
 
-// spots is a dot on the floor for each rank. They light up where what you're holding is super
-// effective.
-func (a *app) spots(p pen) {
+// drawRankDots marks each rank on the floor and lights up the held card's effective range.
+func (a *app) drawRankDots(p pen) {
 	c := a.held()
 	for i := range sim.Rank(a.view.Ranks) {
 		x := rankX(i)
