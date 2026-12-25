@@ -1,4 +1,4 @@
-// Command game is the game with pictures. It plays the same runs as the other two clients.
+// Command game is the game with pictures. It plays the same runs as the terminal.
 //
 // It works out no rules. It draws player.View, sends commands, and plays back the events that
 // come of them. assets/look has everything it draws with, and docs/look says how it should look.

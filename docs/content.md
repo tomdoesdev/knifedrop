@@ -573,7 +573,7 @@ card {
 | **Actions** | `on_use`, and every [moment](#moments) except `before_applied` | Read the fight, and change it |
 | **Questions** | `attack_bonus`, `choose`, `before_applied` | Only read it |
 
-Questions get asked at any time, even just to draw a card on the page, so they can't be allowed to change anything.
+Questions get asked at any time, even just to draw a card, so they can't be allowed to change anything.
 
 **Both can read** `game.round`, `game.health`, `game.max_health`, `game.block`, `game.exertion`, `game.locked` (pips you can't use), `game.strains`, and `game.winded`, and use `math.floor`. They can also count someone's aura with `game:stacks(who, aura)`, or look for an effect with `game:has(who, effect)`, where `who` is `target`, `game.you`, or `me`. **Look for the effect if you can,** so it works wherever it came from. **Nothing hidden from the player is ever added to this list,** such as the draw pile, so enemies can't cheat.
 

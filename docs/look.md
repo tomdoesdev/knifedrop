@@ -2,7 +2,7 @@
 
 *How the real game looks, and how it tells you things. Part of the [design index](../DESIGN.md).*
 
-**Nothing here is built.** It replaces the idea of the prototype's page, and not the page itself, which still works as [the exact rules](rules.md#the-page) describe. The mockups are pictures of what the [real game](plan.md#building-the-real-game) could be.
+**The mockups are pictures of what the [real game](plan.md#building-the-real-game) could be.** [Building the look](look/building.md#whats-missing) says what it doesn't have yet.
 
 - **[Every screen](look/screens.md)** has a picture of each one, and why it's laid out that way.
 - **[Symbols](look/symbols.md)** has how to read them, and what they all mean.

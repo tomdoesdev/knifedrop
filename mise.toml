@@ -10,12 +10,8 @@ run = "go run ./cmd/game"
 description = "Turn the drawings in docs/look/mockups into the pictures the game uses. Needs Bun and Chrome"
 run = "bun docs/look/bake/bake.js"
 
-[tasks.web]
-description = "Play the prototype in your browser"
-run = "go run ./cmd/web"
-
 [tasks.play]
-description = "Play the prototype in your terminal, or pipe commands into it"
+description = "Play the game in your terminal, or pipe commands into it"
 run = "go run ./cmd/play"
 
 [tasks.headless]

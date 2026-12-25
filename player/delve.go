@@ -224,7 +224,7 @@ func aheadOf(d *sim.Delve, a sim.Ahead, odds []sim.Odds) Ahead {
 	}
 }
 
-// showClash converts positions to the numbers players use in both clients.
+// showClash converts positions to the numbers players use.
 func showClash(c sim.Clash) Clash {
 	v := Clash{From: c.From + 1, Last: c.Last + 1, Who: c.Names(), Why: append([]string{}, c.Why...), Danger: c.Danger, Tired: c.Tired, Rested: c.Rested}
 	if !c.Rested && c.From > 0 {
