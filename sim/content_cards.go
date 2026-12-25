@@ -65,6 +65,8 @@ func (in *interpreter) readNegative(d *definition, c *CardKind) {
 	var deeds []deed
 	c.onClear, deeds = in.readHook(d, momentKind{when: onClear, nobody: true}, aCard)
 	in.promise(d, deeds)
+	c.onWait, deeds = in.readHook(d, momentKind{when: onWait, nobody: true}, aHeld)
+	in.promise(d, deeds)
 	if c.stuck && d.has("clear") {
 		d.fail("can't have both stuck and clear")
 	}
@@ -75,7 +77,7 @@ func (in *interpreter) readNegative(d *definition, c *CardKind) {
 			d.fail("clear needs one of cards or attacks")
 		}
 	}
-	c.Signs = c.inTheWay()
+	c.Signs = append(in.signing().when(means(SignEnding), deeds), c.inTheWay()...)
 }
 
 // inTheWay is how a negative card says what it does, and what gets rid of it.
@@ -85,7 +87,7 @@ func (c CardKind) inTheWay() []Signs {
 		lines = append(lines, means(SignNo, SignBreathing))
 	}
 	if c.stuck {
-		return append(lines, means(SignLocking), means(SignCamping, SignThen, SignClearing))
+		return append(lines, means(SignCamping, SignThen, SignClearing))
 	}
 	cost := Sign{Means: SignAnyCard, N: c.clearCards}
 	if c.clearAttacks > 0 {

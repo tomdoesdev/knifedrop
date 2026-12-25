@@ -182,6 +182,7 @@ You can also put any picture of your own in the folder. `mise run art` would rep
 - **Let the pen choose how big a picture to use.** `cmd/game/pictures.go` keeps smaller copies of each one, and says why the engine shouldn't make its own.
 - **Whole cards are kept once they've been put together,** because that's slow. `cmd/game/album.go` keeps every card on the screen, and up to 32 in all. It lets go of whichever was seen longest ago. Numbers with a thick edge are kept the same way.
 - **Everything on a card has to be in its `key`,** or it could be drawn as a different card. A test checks that.
+- **Whatever's behind a card isn't part of it,** such as the light around one that's [worth playing now](../rules.md#cards-worth-playing-now). So a card can shimmer without being put together again. `cmd/game/shimmer.go` draws that.
 - **A zone's tip is a function,** so it's only put together when you point at it.
 
 **To look at a screen without playing up to it,** give the game a script. [Tech](../tech.md#playing-the-real-game) says how.

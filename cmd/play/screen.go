@@ -309,6 +309,9 @@ func extras(c player.Card) string {
 	if c.Continues {
 		text += " (next in your chain)"
 	}
+	if c.Timely {
+		text += " (GOOD TO PLAY NOW)"
+	}
 	if c.BonusCard {
 		text += " (bonus card)"
 	}

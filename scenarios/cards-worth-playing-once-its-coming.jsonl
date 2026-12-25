@@ -1,0 +1,4 @@
+{"note":"It's not the moment for a Slip until someone's attack is about to land."}
+{"setup":{"seed":1,"talents":["striker"],"exertion":9,"hand":["lunge","brace"],"draw":["brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","health":60}]}}
+{"play":"lunge","at":"r1","expect":{"round":2,"auras":{"striker":1,"flat_footed":1},"timely":[]}}
+{"end":true,"expect":{"timely":["slip"]}}

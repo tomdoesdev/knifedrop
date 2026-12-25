@@ -56,6 +56,6 @@ const CARDS = {
   fumble: j('Fumble', 'fumble', '1 attackcard > clear'),
   daze: j('Daze', 'daze', '1 card > clear'),
   wornout: j('Worn Out', 'wornout', 'no breath', '2 card > clear'),
-  strain: j('Strain', 'strain', 'lock', 'camp > clear'),
+  strain: j('Strain', 'strain', 'endturn > drop', 'camp > clear'),
   rested: t('Well Rested', 0, 'rested', null, '2 find or 8 heal'),
 }

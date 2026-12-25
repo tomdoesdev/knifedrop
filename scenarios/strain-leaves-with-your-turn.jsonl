@@ -1,0 +1,5 @@
+{"note":"You only hold a Strain for one turn. It goes in your discard pile as the turn ends, however many you have, so they can never fill your hand for good. Once you shuffle, you can draw them again."}
+{"setup":{"seed":1,"adventurer":"marta","hand":["strain","strain","strain","strain","guard"],"draw":["brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"end":true,"expect":{"round":2,"drop":0,"strains":4,"hand":["guard","brace","brace"],"draw":[],"discard":["strain","strain","strain","strain"],"said":["You discard the Strain"]}}
+{"end":true,"expect":{"round":3,"strains":4,"hand":["guard","brace","brace","strain","strain"],"discard":[]}}
+{"end":true,"expect":{"round":4,"strains":4,"hand":["guard","brace","brace","strain","strain"],"discard":["strain","strain"]}}

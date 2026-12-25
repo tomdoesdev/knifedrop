@@ -34,7 +34,7 @@ func (c Card) afterHolding() Card {
 
 // Bonus says whether a card is on top of what you'd usually hold. It doesn't count towards how
 // many cards you can keep, but it can't pay for anything, or get you any breath, either.
-func (c Card) Bonus() bool { return c.Given || c.Extra || c.fleeting() }
+func (c Card) Bonus() bool { return c.Given || c.Extra || c.Fleeting() }
 
 // Spare says whether you can discard it when you choose to.
 func (c Card) Spare() bool { return !c.Bonus() && c.Kind().spare() }
@@ -98,6 +98,7 @@ type CardKind struct {
 	// Only negative cards have these.
 	NoBreath     bool // while you hold it, leaving cards unplayed recovers nothing
 	onClear      hook // what else clearing it does, or nil
+	onWait       hook // what it does if you're still holding it as your turn ends, or nil
 	clearCards   int  // how many cards you discard to clear it, or
 	clearAttacks int  // how many attacks you discard
 	stuck        bool // nothing you do in a fight clears it
