@@ -196,6 +196,26 @@ func (f *Fight) drop(c Command) {
 	f.Hand, f.Drop = kept, 0
 }
 
+// stillHolding is what cards that get in your way do as your turn ends.
+func (f *Fight) stillHolding() {
+	for _, card := range slices.Clone(f.Hand) {
+		if do := card.Kind().onWait; do != nil {
+			f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
+		}
+	}
+}
+
+// letGo discards one card you're holding, without you choosing to.
+func (f *Fight) letGo(num int) {
+	i := slices.IndexFunc(f.Hand, func(c Card) bool { return c.Num == num })
+	if i < 0 {
+		return
+	}
+	card := takeOut(&f.Hand, i)
+	f.Discard = append(f.Discard, card.afterHolding())
+	f.emit(cardEvent(CardDropped, card))
+}
+
 func (f *Fight) clear(c Command) {
 	card := f.Hand[c.Index]
 	var kept []Card

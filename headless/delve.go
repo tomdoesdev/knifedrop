@@ -358,7 +358,19 @@ func writeDelveCard(c *sim.DelveCard) string {
 	if c == nil {
 		return ""
 	}
-	text := string(c.ID)
+	text := string(c.ID) + writeMarks(c)
+	for _, t := range c.Tools {
+		text += "+" + writeDelveCard(t)
+	}
+	if c.Given != nil {
+		text += "+" + writeDelveCard(c.Given)
+	}
+	return text
+}
+
+// writeMarks is everything about a card that goes straight after its name.
+func writeMarks(c *sim.DelveCard) string {
+	text := ""
 	for _, mark := range []struct {
 		applies bool
 		text    string
@@ -369,12 +381,6 @@ func writeDelveCard(c *sim.DelveCard) string {
 		if mark.applies {
 			text += mark.text
 		}
-	}
-	for _, t := range c.Tools {
-		text += "+" + writeDelveCard(t)
-	}
-	if c.Given != nil {
-		text += "+" + writeDelveCard(c.Given)
 	}
 	return text
 }

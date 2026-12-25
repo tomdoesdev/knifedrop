@@ -1,4 +1,4 @@
-{"note":"Each Strain you hold leaves room for one card fewer, so there's less to plan with, and less to hold back. You can always keep two cards of your own."}
-{"setup":{"seed":1,"adventurer":"marta","exertion":9,"hand":["strain","strain","strain","strain","brace","brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
-{"end":true,"expect":{"exertion":6,"drop":2}}
-{"drop":["brace","brace"],"expect":{"drop":0,"strains":4,"hand":["strain","strain","strain","strain","brace","brace"]}}
+{"note":"Each Strain you draw leaves room for one card fewer that turn, so there's less to plan with, and less to hold back."}
+{"setup":{"seed":1,"adventurer":"marta","exertion":9,"hand":["brace","brace","brace","brace","brace"],"draw":["strain","strain","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"end":true,"expect":{"drop":2}}
+{"drop":["brace","brace"],"expect":{"drop":0,"strains":2,"hand":["strain","strain","brace","brace","brace"]}}

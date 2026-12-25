@@ -82,7 +82,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 - **Timers:** attacks count down over several turns, and you can see when each one lands. Block it, break it, delay it so it hits harder later, or kill them first.
 - **Ranks:** enemies stand in a line, and most can only hit you from the front. You can push and drag them.
 - **Exertion:** playing cards tires you, and leaving them unplayed gets it back. Push too far, and part of the bar locks for a few turns.
-- **Strain:** the bad card you get for that. It takes up room in your hand in every fight until you rest.
+- **Strain:** the bad card you get for that. Whenever you draw it, it takes up room in your hand for a turn, in every fight until you rest.
 - **Your hand:** cards you don't play stay in it, and you draw a couple more each turn.
 - **Chains:** a few cards earn you another if you play them in order, in one turn.
 - **Quick action:** one a turn, for using a belt item or your ability.

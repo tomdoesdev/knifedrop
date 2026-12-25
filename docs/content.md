@@ -63,6 +63,7 @@ card {
 | `choose` | Cards | Lets you choose one of two things: `{ find = 2, heal = 8 }`. `find` is cards from your draw pile. Its text is written for you |
 | `suits` | Your cards | Lets it turn up in [an unknown memory](#cards-in-an-unknown-memory) |
 | `on_clear` | Negative cards | What else happens once you've cleared it, such as `{ break_chains() }`. A list, or a [script](#moments) |
+| `on_wait` | Negative cards | What it does if you're still holding it when your turn ends, such as `{ discard() }`. A list, or a [script](#moments) |
 | `no_breath` | Negative cards | While you hold it, leaving cards unplayed recovers nothing |
 | `charges` | Items | How many uses it has, if it's more than one |
 | `on_use` | Both | What it does: a list of [deeds](#deeds), in order, or a [script](#what-a-script-can-do) |
@@ -114,6 +115,7 @@ These are for effects and auras. `on_caught` can use the first two as well, and 
 | `damage_next(size)` | The enemy it's about | Damage to whoever's next behind them, even if they've just died |
 | `start_chains()`, `restart_chain()` | You | Counts as playing the first card of every [chain](#chains), or of the one that earned you the card you've just played |
 | `break_chains()` | You | Breaks any [chain](#chains) you've started |
+| `discard()` | You | Puts the card that's doing this in your discard pile. Only for a negative card's `on_wait` |
 | `use_up()` | Whoever has it | Uses up one stack of the aura that's doing this |
 
 And these are mostly for enemies. An aura can have any of them except `summon`:
