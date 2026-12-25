@@ -1,5 +1,5 @@
 {"note": "If threat goes up while you walk, the board you planned stays as it was. The monsters after it are the ones you saw."}
-{"run": {"seed": 1, "threat": 39, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats", "heavy_silence", "", "skeletons"], "belt": ["bomb"]}}}
+{"run": {"seed": 1, "threat": 39, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats[rat+rat]", "heavy_silence", "", "skeletons[skeleton]"], "belt": ["bomb"]}}}
 {"walk": true}
 {"belt": "bomb", "at": "r1"}
 {"walk": true, "expect": {"run": {"delve": {"threat_level": 2}}}}

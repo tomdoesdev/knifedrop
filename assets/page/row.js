@@ -54,7 +54,7 @@ export const journey = (row, who) => corridor(row, who)
 
 const label = p => {
   const c = p.card
-  return el('div', `name ${c?.kind ?? ''}`, c?.name ?? '', ...(c?.tools ?? []).map(t => el('small', '', `with ${t.name}`)))
+  return el('div', `name ${c?.kind ?? ''}`, c?.name ?? '', ...(c?.tools ?? []).map(t => el('small', '', `with ${t.name}`)), c?.given ? el('small', '', `keeping ${c.given.name}`) : '')
 }
 
 const labelled = (spot, p) => (spot.append(label(p)), spot)
@@ -105,6 +105,8 @@ async function stroll(strip, rooms, from, to, beat) {
 const reward = p => p.gives.length ? `${p.danger} danger: ${p.gives.join(', ')}` : 'Touches no fights'
 const risk = f => f.danger ? ` · ${f.danger} danger · ${f.tired ? 'arrive tired' : f.rested ? 'arrive rested' : 'fresh'}` : ''
 
+const marks = o => `${o.good} of ${o.marks} marks are good`
+
 const signed = (n, what) => `${n > 0 ? '+' : ''}${n} ${what}`
 
 // showRow draws everything. send is how to give a command, and choices is whatever
@@ -136,7 +138,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
     const b = button(`delve ${c.kind} ${cls}${c.fixed ? ' fixed' : ''}${c.forced ? ' forced' : ''}${picked === c.num ? ' picked' : ''}`, () => pick(c),
       el('strong', '', c.name), el('span', 'kind', `${kind}, level ${c.level}`),
       el('span', '', c.text),
-      el('span', 'foot', c.grows && row.hand.includes(c) && c.level < 3 ? `Grows each ${c.grows} you hold it` : c.uses ? `${c.uses} left` : c.forced ? "You can move it, but you can't leave it out" : ''))
+      el('span', 'foot', c.grows && row.hand.includes(c) && c.level < 3 ? `Grows each ${c.grows} you hold it` : c.uses ? `${c.uses} left` : c.forced ? `${c.floor ? `It stays on floor ${c.floor}, and you` : 'You'} can't leave it out` : ''))
     b.draggable = c.fits.length > 0
     b.ondragstart = e => { picked = c.num; e.dataTransfer.setData('text', String(c.num)); setTimeout(again) }
     b.ondragend = () => { if (picked === c.num) { picked = null; again() } }
@@ -161,7 +163,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
   const touching = (e, n, c) => {
     const near = (held ?? c)?.reaches?.[n - 1]
     if (!near) return e
-    const light = on => () => near.forEach(at => e.parentElement?.children[at - 1].classList.toggle('touched', on))
+    const light = on => () => near.forEach(at => e.parentElement?.querySelectorAll('.place')[at - 1].classList.toggle('touched', on))
     e.onmouseenter = e.ondragenter = light(true)
     e.onmouseleave = e.ondrop = light(false)
     e.ondragleave = ev => e.contains(ev.relatedTarget) || light(false)()
@@ -171,25 +173,34 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
   }
   const place = (p, i) => {
     const n = i + 1, c = p.card, fits = held?.fits.includes(n)
-    const prize = row.ahead.prizes.find(p => p.place === n)
+    const prize = row.ahead.prizes.find(p => p.place === n), odds = row.ahead.odds.find(o => o.place === n)
     const inside = []
     if (c) {
-      inside.push(face(c), ...[...c.tools, ...c.pile].map(t => {
-        const chip = button('chip', () => act({ back: ref(t) }), t.kind === 'tool' ? t.name : `with ${t.name}`, t.level > 1 ? ` ${t.level}` : '')
+      inside.push(face(c), ...[...c.tools, ...c.pile, ...(c.given ? [c.given] : [])].map(t => {
+        const chip = button('chip', () => act({ back: ref(t) }), t === c.given ? `keeping ${t.name}` : t.kind === 'tool' ? t.name : `with ${t.name}`, t.level > 1 ? ` ${t.level}` : '')
         chip.disabled = !t.canBack
         chip.title = t.canBack ? `Take it back. ${t.text}` : t.text
         return chip
       }))
       if (prize) inside[0].append(el('strong', 'payout', reward(prize)))
+      if (odds) inside[0].append(el('strong', 'payout', marks(odds)))
       if (fits) inside[0].onclick = () => put(picked, n)
     } else {
       inside.push(button(`none${p.rest ? ' rest' : ''}`, () => fits && put(picked, n), String(n), p.rest ? el('span', '', p.rest) : ''))
       inside[0].disabled = !fits
     }
-    inside[0].setAttribute('aria-label', `Place ${n}: ${c?.name ?? 'empty'}${p.rest ? `. ${p.rest}` : ''}${prize ? ', ' + reward(prize) : ''}`)
+    inside[0].setAttribute('aria-label', `Place ${n}: ${c?.name ?? 'empty'}${p.rest ? `. ${p.rest}` : ''}${prize ? ', ' + reward(prize) : ''}${odds ? ', ' + marks(odds) : ''}`)
     const e = touching(el('div', 'place' + (fits ? ' fits' : ''), ...inside, link(p.link), link(p.above, ' above')), n, c)
     return drops(e, fits, num => put(num, n))
   }
+
+  // What a floor asks for goes just above it. While you plan, it changes as you move cards.
+  const asks = a => el('div', `asks${a.met ? ' met' : ''}`,
+    el('b', '', `Floor ${a.floor}`), el('span', 'what', a.text), el('span', 'so', a.met ? 'Done' : walking ? 'Missed' : 'Not yet'), el('span', 'then', a.then))
+  const floors = () => row.places.map(place).flatMap((p, i) => {
+    const a = i % row.wide === 0 && row.asks[i / row.wide]
+    return a ? [asks(a), p] : [p]
+  })
 
   // While you walk, the only thing to do to a room is use your belt on it. You can do that
   // to anything ahead, so you see the floors below while you choose.
@@ -221,6 +232,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
     el('p', '', sums.length ? `If you walk it, apart from what the fights cost: ${sums.join(', ')}.` : 'Apart from any fights, walking this changes nothing.'),
     ...a.fights.map(f => el('p', '', el('b', 'bad', `Fight ${f.from === f.last ? `at ${f.from}` : `from ${f.from} to ${f.last}`}${risk(f)}: `), f.who, ...[...f.why, f.gap].filter(Boolean).map(w => el('span', 'why', w)))),
     ...a.prizes.map(p => el('p', 'gold', `${p.name} at ${p.place} · ${reward(p)}`)),
+    ...a.odds.map(o => el('p', 'gold', `${o.name} at ${o.place} · ${marks(o)}. Well: ${o.well}. Badly: ${o.badly}`, o.left ? el('span', 'why', `You'd have to leave behind ${o.left} of the items`) : '')),
     ...a.judged.map(j => el('p', 'aura', `${j.name} at ${j.place} · Challenge: ${j.text}. It goes by ${j.fights === 1 ? 'one fight' : `${j.fights} fights`}`)),
     a.keeper ? el('p', 'bad', 'Threat fills up on the way, and the Keeper comes.') : '',
     a.dies ? el('p', 'bad', 'It would kill you.') : '',
@@ -239,11 +251,14 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
     `${row.name}, level ${row.level} of ${row.levels}`, routing ? '' : `Round ${row.round}`, `${row.deck} in the deck`,
     row.advice,
     row.collars ? `Collars: he takes ${row.collars} more` : '',
+    row.kept.length ? `Coming back to you next round: ${row.kept.join(', ')}` : '',
   ].filter(Boolean)
 
   const belt = el('div', 'rowbelt', el('h2', '', 'Your belt. Use these on cards ahead of you, even while walking, or in a fight'), ...row.belt.map(c => c
     ? face(c, 'slotted ')
     : drops(button('none slotted', () => held?.canBuckle && act({ buckle: ref(held) }), walking ? 'Empty' : 'Empty. Put a tool from your hand here'), held?.canBuckle, () => act({ buckle: ref(held) }))))
+
+  const follows = row.following.length ? el('p', 'bad', `Following you, and in your next fight: ${row.following.join(', ')}`) : ''
 
   const board = places => {
     const e = el('div', 'places', ...places)
@@ -255,6 +270,8 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
   if (walking) into.replaceChildren(
     ...scene(),
     el('p', 'news', news),
+    follows,
+    ...row.asks.map(asks),
     ...(row.choosing ? [
       el('h2', '', `An unknown memory. It isn't yours, but it could be. Cards you can take: ${row.picks}`),
       el('div', 'cards', ...found, button('none', () => act({ pick: 'none' }), 'Leave the rest')),
@@ -266,7 +283,8 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
     el('div', 'rowtop', ...top.map(t => el('span', '', t)), onTheWay(row.map, mapOpen, () => { toggleMap(); again() })),
     ...(routing ? [el('h1', '', row.map.from ? `The ${row.map.stops[row.map.from].name}` : `Level ${row.level}. Which way?`)] : []),
     ...(routing || mapOpen && row.map.to ? [showMap(row, paths, send), legend(row.map)] : []),
-    routing ? '' : board(row.places.map(place)),
+    follows,
+    routing ? '' : board(floors()),
     routing ? '' : el('div', 'ahead', ...ahead),
     el('div', 'todo', ...todo, error ? el('span', 'bad', error) : ''),
     el('h2', '', `Your cards. Holding these when the round ends: +${row.holding} threat${row.waiting ? `. ${row.waiting} would fight beside the Keeper` : ''}`),

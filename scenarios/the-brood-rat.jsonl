@@ -1,0 +1,4 @@
+{"note": "A Brood Rat stays at the back, and calls another Rat every few turns."}
+{"setup": {"seed": 1, "hand": ["punch"], "draw": ["punch", "punch", "punch", "punch", "punch", "punch", "punch", "punch"], "enemies": [{"id": "brood_rat", "at": "r1"}]}, "expect": {"enemies": [{"at": "r1", "in": 2, "breaks": 7}]}}
+{"end": true}
+{"end": true, "expect": {"enemies": [{"at": "r1", "id": "brood_rat"}, {"at": "r2", "id": "rat"}]}}

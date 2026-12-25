@@ -1,5 +1,5 @@
 {"note":"Two prizes don't give you a rest. One empty space does."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["rats","chest","chest","rats","","chest","ogre"],"belt":["bomb","bomb"]}}}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["rats[rat+rat]","chest","chest","rats[rat+rat]","","chest","ogre[ogre]"],"belt":["bomb","bomb"]}}}
 {"walk":true,"expect":{"exertion":0}}
 {"belt":"bomb","at":"r1"}
 {"walk":true}

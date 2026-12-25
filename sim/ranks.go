@@ -124,16 +124,24 @@ func (f *Fight) advance(e *Enemy) {
 // retreat moves an enemy behind everyone else.
 func (f *Fight) retreat(e *Enemy) {
 	others := slices.DeleteFunc(slices.Clone(f.Enemies), func(o Enemy) bool { return o.num == e.num })
-	at := Rank(FrontRanks)
-	if len(others) > 0 {
-		behind, free := freeRank(others, f.claimed)
-		if !free {
-			f.tell(e.num, Event{Kind: EnemyWaited})
-			return
-		}
-		at = max(at, behind)
+	at, free := f.behind(others)
+	if !free {
+		f.tell(e.num, Event{Kind: EnemyWaited})
+		return
 	}
 	f.moveTo(e, at)
+}
+
+// behind is somewhere to stand behind some others, which is never at the front. If the only
+// gaps are there, there's nowhere.
+func (f *Fight) behind(others []Enemy) (at Rank, ok bool) {
+	if len(others) == 0 {
+		return FrontRanks, true
+	}
+	at, free := freeRank(others, f.claimed)
+	at = max(at, FrontRanks)
+	taken := slices.ContainsFunc(others, func(o Enemy) bool { return o.At == at })
+	return at, free && !taken
 }
 
 func (f *Fight) moveTo(e *Enemy, at Rank) {

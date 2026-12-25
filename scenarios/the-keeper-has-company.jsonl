@@ -1,0 +1,3 @@
+{"note": "No Keeper is alone. Two others are always there, and his health is lower to make up for it."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "chapel", "row": ["abbess!"]}}}
+{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "drowned"}, {"at": "r2", "id": "drowned"}, {"at": "r3", "id": "abbess", "health": 42}]}}

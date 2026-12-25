@@ -5,15 +5,13 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 
 	lua "github.com/yuin/gopher-lua"
 )
 
 func (in *interpreter) readAdventurer(d *definition) Adventurer {
-	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Tree: TreeID(d.text("tree")), Recovery: d.number("recovery", 1), Passive: d.text("passive")}
-	d.need("tree", "recovery", "passive", "belt", "ability")
-	a.Belt = ids[DelveCardID](d.list("belt"))
+	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Tree: TreeID(d.text("tree")), Recovery: d.number("recovery", 1), Passive: d.text("passive"), Slots: d.number("slots", 1)}
+	d.need("tree", "recovery", "passive", "slots", "ability")
 	if ask := in.script(d, "attack_bonus", looks); ask != nil {
 		a.attackBonus = func(f *Fight) int { return a.ID.bonusFrom(ask(f)) }
 	}
@@ -42,7 +40,7 @@ func (in *interpreter) readAbility(d *definition, a *Adventurer) {
 		d.fail("abilities can't be aimed")
 	}
 	if c.Text != "" {
-		a.Ability = strings.ToUpper(c.Text[:1]) + c.Text[1:]
+		a.Ability = capital(c.Text)
 	}
 	a.use = func(f *Fight) { c.Play(f, 0) }
 	d.finish()
@@ -157,11 +155,6 @@ func (in *interpreter) checkAdventurers() error {
 func (c content) checkAdventurer(a Adventurer) error {
 	if !slices.ContainsFunc(c.trees, func(t Tree) bool { return t.ID == a.Tree }) {
 		return fmt.Errorf("there's no tree called %q", a.Tree)
-	}
-	for _, id := range a.Belt {
-		if c.delveCards[id].Kind != Tool {
-			return fmt.Errorf("%q can't go on a belt, because it isn't a tool", id)
-		}
 	}
 	return nil
 }

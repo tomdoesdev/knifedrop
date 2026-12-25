@@ -61,7 +61,7 @@ func TestDelvesAtRandom(t *testing.T) {
 func delveAtRandom(t *testing.T, seed uint64) (outcome Outcome, level int) {
 	t.Helper()
 	r := startDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
-	r.Health = 15 // or the board alone would hardly ever kill you
+	r.Health = 4 // or the board alone would hardly ever kill you
 	luck := rand.New(rand.NewPCG(seed, 9))
 	for turn := 0; r.Outcome == Ongoing; turn++ {
 		if turn > 3000 {
@@ -133,7 +133,7 @@ func checkAhead(t *testing.T, seed uint64) bool {
 	if r.Outcome != Ongoing || len(a.Judged) > 0 {
 		return false
 	}
-	r.delve(func(v *delver) { v.gather() })
+	r.delve(func(v *delver) { v.collect() })
 	got := r.standing()
 	for i := range got {
 		got[i] -= before[i]
@@ -180,10 +180,11 @@ func setOutAtRandom(t *testing.T, r *Run, luck *rand.Rand) {
 // putBackForced finds a place for anything the dungeon put there, so that you can walk.
 func putBackForced(t *testing.T, r *Run) {
 	t.Helper()
-	for r.Delve.leavesOut() {
-		c, _ := find(r.Delve.Hand, func(c *DelveCard) bool { return c.Forced })
-		at := slices.Index(r.Delve.Row, nil)
-		if at < 0 {
+	d := r.Delve
+	for d.leavesOut() {
+		c, _ := find(d.Hand, func(c *DelveCard) bool { return c.Forced })
+		at, found := find(board.onFloor(c.Floor-1), func(i int) bool { return d.Row[i] == nil || !d.Row[i].Fixed && !d.Row[i].Forced })
+		if !found {
 			t.Fatalf("there's no room for the %s", c.ID)
 		}
 		mustDo(t, r, Command{Kind: PlaceCard, Num: c.Num, Place: at + 1})
@@ -225,7 +226,7 @@ func beatTheKeeper(t *testing.T, id string) {
 		}
 		mustDo(t, r, Command{Kind: WalkOn})
 	}
-	if !r.Delve.Door || len(r.Fight.Enemies) != 2 {
+	if !r.Delve.Door || len(r.Fight.Enemies) != smallest+1 {
 		t.Fatalf("%s: the Keeper should be here, with one more: %+v", id, r.Fight.Enemies)
 	}
 	r.winFight()
@@ -258,15 +259,38 @@ func TestRousing(t *testing.T) {
 	for _, c := range []struct{ level, size, seen, wantLevel, wantSize, wantCost int }{
 		{1, 1, 0, 1, 1, 2},
 		{1, 1, 1, 1, 1, 2},
-		{1, 3, 2, 2, 3, 2},
+		{1, 2, 2, 2, 2, 2},
 		{2, 1, 2, 2, 1, 4},
 		{2, 1, 3, 2, 2, 4},
-		{1, 4, 4, 3, TopSize, 2},
+		{1, 3, 4, 3, TopSize, 2},
 	} {
 		card := &DelveCard{ID: "skeletons", Level: c.level, Size: c.size}
 		cost := hold(card, c.seen)
 		if card.Level != c.wantLevel || card.Size != c.wantSize || cost != c.wantCost {
 			t.Errorf("%+v: got level %d, size %d, and %d threat", c, card.Level, card.Size, cost)
+		}
+	}
+}
+
+// However it's drawn, a card of monsters is always a proper fight, with more than one kind of
+// enemy in it. Each kind of card has several bands to meet.
+func TestEveryBandIsMixed(t *testing.T) {
+	for _, k := range DelveCards() {
+		if k.Kind == Monsters {
+			checkBands(t, k)
+		}
+	}
+}
+
+func checkBands(t *testing.T, k DelveCardKind) {
+	t.Helper()
+	if len(k.Bands) < 3 {
+		t.Errorf("%s only has %d bands", k.ID, len(k.Bands))
+	}
+	for _, band := range k.Bands {
+		few := (&DelveCard{ID: k.ID, Level: 1, Size: 1, Band: band}).Who()
+		if len(few) != smallest || len(union(nil, few)) < 2 {
+			t.Errorf("%s: %v isn't much of a fight", k.ID, few)
 		}
 	}
 }

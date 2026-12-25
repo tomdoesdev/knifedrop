@@ -57,6 +57,8 @@ func TestMistakesAreCaught(t *testing.T) {
 		{`{"start":{"seed":1,"adventurer":"spoon"}}`, `no adventurer called "spoon"`},
 		{`{"run":{"seed":1}}`, `there's no delve called ""`},
 		{`{"run":{"seed":1,"delve":{"id":"crown","hand":["rats:9"]}}}`, "levels go from 1 to 3"},
+		{`{"run":{"seed":1,"delve":{"id":"crown","asks":["gap"]}}}`, "one for each of 3 floors"},
+		{`{"run":{"seed":1,"delve":{"id":"crown","asks":["gap","gap","tea"]}}}`, `called "tea"`},
 		{`{"run":{"seed":1,"delve":{"id":"crown","row":["rope"]}}}`, "has to go on top"},
 		{`{"put":"rope"}`, "go together"},
 		{setup + `{"walk":true}`, "no board here"},

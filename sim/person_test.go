@@ -35,9 +35,22 @@ func followFight(t *testing.T, seed uint64) (alike int) {
 		if err := c.compare(f); err != nil {
 			t.Fatalf("seed %d: %v", seed, err)
 		}
+		if at, shared := sharedRank(f.Enemies); shared {
+			t.Fatalf("seed %d: two enemies are both in %v: %+v", seed, at, f.Enemies)
+		}
 		alike += sameKind(f.Enemies)
 	}
 	return alike
+}
+
+// sharedRank finds a rank with two enemies in it, which there should never be.
+func sharedRank(enemies []Enemy) (at Rank, shared bool) {
+	for i, e := range enemies {
+		if slices.ContainsFunc(enemies[:i], func(o Enemy) bool { return o.At == e.At }) {
+			return e.At, true
+		}
+	}
+	return 0, false
 }
 
 // sameKind counts the enemies that have another like them ahead in the list.
@@ -96,6 +109,16 @@ func (c client) see(e Event) error {
 	return nil
 }
 
+// healthOf is how healthy someone is when they arrive, going by what they're called.
+func healthOf(name string) int {
+	for _, k := range loaded.enemies {
+		if k.name == name {
+			return k.health
+		}
+	}
+	return 0
+}
+
 func (c client) seeEnemy(e Event) error {
 	who, known := c.enemies[e.Who]
 	switch e.Kind {
@@ -105,7 +128,7 @@ func (c client) seeEnemy(e Event) error {
 		who.health += e.Amount
 	case EnemyJoined:
 		if !known { // as healthy as they come. Anyone else was waiting
-			who.health = NewEnemy("skeleton", 0).Health
+			who.health = healthOf(e.Name)
 		}
 		who.at, known = e.Target, true
 	case EnemyMoved, EnemyPushed, EnemyDragged:

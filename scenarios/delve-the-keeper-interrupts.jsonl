@@ -1,5 +1,5 @@
 {"note": "Full threat brings the Keeper at once. What you were holding is all you have to prepare with, and treasure on the board is lost. A fight you broke a challenge in is what brings him here."}
-{"run": {"seed": 1, "threat": 92, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats", "heavy_silence:3"], "hand": ["rats", "sword"], "belt": ["bomb"]}}}
+{"run": {"seed": 1, "threat": 92, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats[rat+rat]", "heavy_silence:3"], "hand": ["rats[rat+rat]", "sword"], "belt": ["bomb"]}}}
 {"walk": true}
 {"belt": "bomb", "at": "r1"}
 {"walk": true, "expect": {"said": ["The Keeper is here"], "run": {"delve": {"keeper": true, "phase": "place", "hand": ["rats", "sword"]}}}}

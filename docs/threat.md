@@ -77,7 +77,7 @@ Levels that [came from threat](#threat-makes-monsters-worse-direction) don't cou
 - **Staying quiet costs you something.** Weak monsters are worth less [danger](board.md#danger-decided), so prizes and [experience](talents.md#experience-decided) come more slowly.
 - **Guards are different.** You chose to go past them, and you saw them on the map.
 
-*Ogres are the only ones who wait for this so far, because there are only three kinds of monster to draw.*
+*Ogres are the only ones who wait for this so far.*
 
 **The choice:** do I stay unnoticed, or go looking for something worth fighting?
 
@@ -105,6 +105,7 @@ Levels that [came from threat](#threat-makes-monsters-worse-direction) don't cou
 - **It's a real fight with no special rules,** so a great build can beat him however he arrives.
 - **He brings the monsters you're still holding.** [He could bring your terrain too](board.md#what-the-keeper-brings-idea).
 - **He's a card on the last board,** in the last place, and you can build around him like any other fight.
+- **His board is a [boss's room](board.md#rooms-direction).** Do what its floors ask, and you take away some of his help. That's true however he arrives, so if he comes early, you still get to prepare with what you're holding.
 - **He's no weaker early on,** or rushing him would be the best way to win.
 - **You can let threat fill on purpose.** If you're as strong as you're going to get, fight him now, before you're worn down.
 
@@ -114,16 +115,16 @@ Levels that [came from threat](#threat-makes-monsters-worse-direction) don't cou
 
 **[Example]**
 
-| Keeper | What's in their dungeon | How the fight might go |
-|---|---|---|
-| The Bone King | Skeletons, Heavy silence, and spikes | He keeps raising the dead, so you need to hit whole groups |
-| The Drowned Abbess | Thin air, and rotten floors | She fills your deck with Strain |
-| The Furnace | Blood in the air, and tripwires | One huge attack, coming from a long way off |
+| Keeper | What's in their dungeon | How the fight might go | What [his room](board.md#rooms-direction) could add |
+|---|---|---|---|
+| The Bone King | Skeletons, Heavy silence, and spikes | He keeps raising the dead, so you need to hit whole groups | The dead get back up. His axe lands harder. Hits leave you off balance |
+| The Drowned Abbess | Thin air, and rotten floors | She fills your deck with Strain | She hits harder as time passes. She heals. Hits give you more Strain |
+| The Furnace | Blood in the air, and tripwires | One huge attack, coming from a long way off | It burns hotter as it's hurt. Breaking its attack doesn't stop it for long. Hits set you on fire |
 
-*The three dungeons play much the same for now. They need monsters, events, and terrain of their own.*
+*The three dungeons still play much the same on the way there. They need monsters, events, and terrain of their own.*
 
 ## Open questions [Open]
 
 1. **Can you feel threat rising?** *Suggestion: play it now that the first level brings new monsters. If it still isn't enough, make it change [the map](#threat-on-the-map-idea), where you can't miss it.*
 2. **How fast should threat climb?** *Suggestion: a careful player should just about reach the stairs on the last level before he comes.*
-3. **Is there still something to be greedy about?** Opening a vault is the only thing you can choose that adds threat, apart from holding cards. *Suggestion: [events](board.md#events-idea) and [curios](board.md#curios-idea) should bring more.*
+3. **Is there still something to be greedy about?** Opening a vault is the only thing you can choose that adds threat, apart from holding cards. *Suggestion: [events](board.md#events-direction) and [curios](board.md#curios-direction) should bring more.*

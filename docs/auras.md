@@ -98,11 +98,12 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 | Exhausted | A fifth less maximum health, and a Worn Out card in your deck, for each stack | Finishing a fight with 5 Strain | Something that never goes away |
 | Bleeding | Loses 2 health a turn, for 2 turns | The Cutthroat, and a Throwing Knife on the board | Block it all, and it never starts |
 
-**These come from items you find, or from enemies.** The Drummer and Gravedigger [aren't in any dungeon yet](plan.md#half-built):
+**These come from items you find, or from enemies:**
 
 | Aura | What it does | Where it comes from | What it shows |
 |---|---|---|---|
 | Inspired | Hits for 2 more, then off balance if the Drummer dies | The Drummer, while it lives | Who should you kill first? |
+| Mended | Heals 3 a turn, for 2 turns | A Skeleton Mage, for everyone else | Someone at the back who's worth reaching |
 | Soaked | Puts out fire, and can't burn, for 2 turns | A flask of water | Auras that affect each other |
 | Fused | 12 damage when 2 turns are up | A fused bomb | Something that happens at the end |
 | Hexed | You take 1 more from each hit, until you rest | The Drowned Abbess, and the Gravedigger | Something you carry into the next fight |
@@ -136,6 +137,7 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 |---|---|
 | It touches Thin air | You recover less exertion, and their slow attacks take longer |
 | Skeletons at [level 2](board.md#monsters-direction) | They're Knitting, and heal each turn |
+| A floor in [a boss's room](board.md#rooms-direction) doesn't have what it asks for | Everyone on the last floor has something that helps them, such as being Dug in |
 | There was no [gap](board.md#gaps-direction) before it | You're Arriving tired |
 | It touches [a trap](board.md#traps-decided) | You have an aura that puts its cards in your deck, as Exhaustion does with Worn Out. It ends with the fight |
 

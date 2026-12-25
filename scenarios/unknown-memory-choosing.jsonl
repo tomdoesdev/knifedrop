@@ -1,5 +1,5 @@
 {"note": "An unknown memory lets you choose one of three cards that no talent gives you, once the round ends. It's in your own deck for the rest of the run."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats", "unknown_memory"], "belt": ["bomb"], "path": ["camp"]}}}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats[rat+rat]", "unknown_memory"], "belt": ["bomb"], "path": ["camp"]}}}
 {"expect": {"run": {"delve": {"ahead": {"prizes": ["choose 1 of 3 cards"]}}}}}
 {"walk": true}
 {"belt": "bomb", "at": "r1"}

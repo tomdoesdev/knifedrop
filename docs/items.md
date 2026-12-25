@@ -41,11 +41,13 @@
 
 **The choice:** which fight is worth spending an item on?
 
-**Items only go on monsters now.** Everything else they used to work on, such as a chasm or a locked chest, has [gone from the board](board.md#what-we-took-out). **[Idea]** They could also [tilt a curio](board.md#curios-idea), or do something to terrain. **[Example]** A torch in Heavy silence.
+**Items only go on monsters now.** Everything else they used to work on, such as a chasm or a locked chest, has [gone from the board](board.md#what-we-took-out). **[Idea]** They could also [tilt a curio](board.md#curios-direction), or do something to terrain. **[Example]** A torch in Heavy silence.
 
 ## Your belt [Direction]
 
 **A few items sit on your belt, so they're there whenever you want them.** It's the same belt on the board and in a fight.
+
+**It starts empty. [Decided]** [You wake up with nothing](character.md#waking-up-at-the-bottom-direction), and finding your first item should feel good.
 
 - **On the board, you can use one at any time:** while you're setting it out, or partway along it.
 - **In a fight, using one takes your [quick action](combat.md#quick-action-decided),** and no exertion. You get one a turn, so items can be strong without letting you use your whole belt at once.
@@ -67,8 +69,7 @@ Some items have **charges**, such as a flask you can drink from three times. Eac
 ## Open questions [Open]
 
 1. **How many items should your belt hold?** *Suggestion: three. If you never run out, there's nothing to choose.*
-2. **Should you start with a full belt?** *Suggestion: no. [You wake up with nothing](character.md#waking-up-at-the-bottom-direction), and finding your first item should feel good.*
-3. **Are there too many that only do damage?** Most items on the board are "monsters start with something bad". *Suggestion: fewer of them, and each should change a rule, as terrain does.*
+2. **Are there too many that only do damage?** Most items on the board are "monsters start with something bad". *Suggestion: fewer of them, and each should change a rule, as terrain does.*
 
 ## More ideas [Idea]
 

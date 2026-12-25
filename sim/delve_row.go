@@ -52,6 +52,7 @@ func (d *Delve) clashAt(from int) Clash {
 		m.kinds[d.Row[i].ID] = true
 	}
 	m.bold = d.Level - 1
+	m.joinFollowers()
 	for _, i := range at {
 		m.add(i)
 	}
@@ -60,12 +61,14 @@ func (d *Delve) clashAt(from int) Clash {
 	}
 	m.arrive()
 	m.assessFight()
+	m.faceRoom()
 	if m.bold > 0 {
+		m.AllEnemies = append(m.AllEnemies, AuraStack{emboldened, m.bold})
 		m.because("Everyone hits %d harder, because of how deep you are", m.bold)
 	}
 	m.Enemies = lineUp(m.who)
 	if m.Keeper {
-		neverWaits(m.Enemies, d.Plan().Keeper.Kind().enemies(1)[0])
+		neverWaits(m.Enemies, d.Plan().Keeper.Kind().Bands[0][0])
 	}
 	return m.Clash
 }
@@ -114,7 +117,7 @@ func (m *muster) join(ids []EnemyID, auras []AuraStack) {
 			return // there's no more room to wait
 		}
 		m.who = append(m.who, id)
-		m.Auras = append(m.Auras, append(slices.Clone(auras), AuraStack{emboldened, m.bold}))
+		m.Auras = append(m.Auras, slices.Clone(auras))
 	}
 }
 
@@ -163,7 +166,7 @@ func (s *side) bringEveryone() {
 func (m *muster) addLate() {
 	late := m.d.waiting()
 	for _, c := range late {
-		m.join(c.Kind().enemies(1)[:1], nil)
+		m.join(c.Who()[:1], nil)
 	}
 	if len(late) > 0 {
 		m.because("%d you never faced will fight beside the Keeper", len(late))
@@ -318,8 +321,8 @@ func (r *Run) Ahead() Ahead {
 	if !r.Between() || r.Delve.Phase != Placing && r.Delve.Phase != Walking {
 		return nothing
 	}
-	v := newDelver(r.Person.clone(), r.Delve.clone(), r.seed)
-	v.Delve.Phase, v.looking = Walking, true
+	v := newDelver(r.Person.clone(), r.Delve.asWalked(), r.seed)
+	v.looking = true
 	a := v.walkAhead()
 	var effects []Link
 	a.Links, a.Above = nothing.Links, nothing.Above
@@ -361,7 +364,7 @@ func (v *delver) walkAhead() (a Ahead) {
 	for v.outcome == Ongoing && d.Door == atDoor {
 		i := d.next()
 		if i == len(d.Row) {
-			v.gather()
+			v.collect()
 			break
 		}
 		if i > d.At+1 && d.Row[i].Kind().fights() {

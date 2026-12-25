@@ -58,6 +58,20 @@ const rooms = {
     p('#5a3b22', m - 15, FLOOR - 1, 9, 2); flame(p, m - 11, FLOOR - 1, 8)
   },
 
+  coffin(p, m) {
+    p('#3d5257', m - 16, FLOOR - 2, 32, 4); p('#5a3b22', m - 13, FLOOR - 13, 26, 11); p('#7a5230', m - 14, FLOOR - 15, 28, 4); p('#2b1a10', m - 13, FLOOR - 11, 26, 1)
+    for (const x of [-11, -1, 9]) p('#8fa39c', m + x, FLOOR - 14, 2, 2)
+    p('#d8e2dc', m - 1, FLOOR - 9, 2, 6); p('#d8e2dc', m - 3, FLOOR - 7, 6, 2)
+    for (const x of [-15, 14]) { p('#d8c9a0', m + x, FLOOR - 7, 2, 5); flame(p, m + x, FLOOR - 7, 4) }
+  },
+  prisoner(p, m) {
+    p('#0b1416', m - 13, 14, 26, 30)
+    p('#c98f63', m - 3, 23, 6, 6); p('#5a3b22', m - 4, 21, 8, 3); p('#0b1416', m - 2, 25, 1, 1); p('#0b1416', m + 1, 25, 1, 1)
+    p('#8c8266', m - 5, 29, 10, 10); p('#6f674f', m - 5, 39, 4, 5); p('#6f674f', m + 1, 39, 4, 5); p('#c98f63', m - 8, 31, 3, 5); p('#c98f63', m + 5, 31, 3, 5)
+    for (const x of [-12, -6, 6, 11]) { p('#77878c', m + x, 14, 1, 30); p('#aebcc0', m + x, 14, 1, 8) }
+    p('#59676c', m - 13, 12, 26, 2) // the middle of the bars is bent, so they can get out to you
+  },
+
   // Where the paths on the map lead
   vault(p, m) {
     p('#e0c84f33', m - 16, 8, 32, 36); p('#050a0a', m - 10, 14, 20, 30); p('#e0c84f55', m - 8, 16, 16, 28)

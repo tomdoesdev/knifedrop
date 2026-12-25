@@ -1,5 +1,5 @@
 {"note": "An empty place between two cards stops them affecting each other, or fighting together."}
-{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["trinket", "", "rats", "", "skeletons"]}}}
+{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["trinket", "", "rats[rat+rat]", "", "skeletons[skeleton]"]}}}
 {"expect": {"run": {"delve": {"ahead": {"fights": ["2 Rats", "Skeleton"]}}}}}
 {"expect": {"run": {"delve": {"ahead": {"links": ["", "", "", "", "", "", "", "", ""]}}}}}
 {"walk": true}

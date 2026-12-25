@@ -45,7 +45,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 | Document | What it covers | Often affects |
 |---|---|---|
 | [The core game](docs/core.md) | The whole game on one page: one rule, four parts, what it leaves out, and what to test first | Everything |
-| [The board](docs/board.md) | Building your own fights: three floors of three, monsters, terrain and its challenges, danger, prizes, unknown memories, and gaps. Then ideas that aren't built, such as events, curios, and terrain with sides | Everything |
+| [The board](docs/board.md) | Building your own fights: three floors of three, rooms and what each floor asks for, monsters, terrain and its challenges, danger, prizes, unknown memories, gaps, events, and curios. Then ideas that aren't built, such as terrain with sides | Everything |
 | [The dungeon](docs/dungeon.md) | What's around the board: levels, the map, finding items, growing, resting, and how long a run takes | Board, threat, items |
 | [Threat and the Keepers](docs/threat.md) | What raises threat, what each level of it changes, and the Keepers | Board, dungeon, combat |
 | [Combat](docs/combat.md) | Ranks, turns, your hand, chains, timers, quick actions, exertion, Strain, and other cards that get in your way | Talents, items, auras |
@@ -53,6 +53,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 | [Talents](docs/talents.md) | Remembering who you were: keystones, majors, and minors, experience, keepsakes, and the first two trees | Character, combat |
 | [Items](docs/items.md) | Stacking items on monsters, your belt, and items in a fight | Board, combat |
 | [Auras](docs/auras.md) | Anything that's true about you or an enemy for a while: how it starts, ends, and reacts, and how the board changes a fight | Combat, board, talents |
+| [The look](docs/look.md) | How the real game looks: symbols instead of sentences, attacks that hang over an enemy and drop each turn, colours, [a mockup of every screen](docs/look/screens.md), and [how to build it](docs/look/building.md) | Combat, board |
 | [Later](docs/later.md) | Ideas for once a single run is fun: unlocks, the last one who didn't get out, affixes, relics, and the director | |
 | [The plan](docs/plan.md) | How far along everything is, what doesn't have a job any more, what to build next, and what to look for when you play | |
 | [Exact rules](docs/rules.md) | Every rule and number in the prototype, and where it is in the code | |
@@ -64,14 +65,15 @@ Every system should serve at least one of these. If it doesn't, question it.
 **On the board**
 
 - **The board:** three floors of three places. You put your cards where you like, then walk across each floor and take the stairs down.
-- **Monsters:** ones side by side fight together. Stack the same kind, and they merge into a bigger group. Their level says what they can do, and never only makes them tougher.
-- **The dungeon's own monsters:** it puts a few on the board each round. You can move them, but not leave them out.
+- **Monsters:** one card is a mixed band of at least three. Ones side by side fight together. Stack the same kind, and they merge into a bigger group. Their level says what they can do, and never only makes them tougher.
+- **Rooms:** each floor asks for something about how you set it out. Do it, and you weaken a boss, or earn more on the way to treasure.
+- **The dungeon's own monsters:** it puts a few on the board each round. You can slide them along their floor, but not leave them out.
 - **Terrain:** changes a rule for both sides in every fight it touches, and grows each time you win one. It also dares you to fight a certain way.
 - **Danger:** how hard a fight is, as one number you can add up in your head. Everything pays by it.
 - **Prizes:** pay for the danger of the fights they touch. An unknown memory offers you cards that were never yours.
 - **Gaps:** leave one just before a fight, and you start it with an extra card. Go straight from one to the next, and you start it tired.
-- **Loot and items:** what a monster leaves lies where it stood. You never draw an item, only find one, and it works on the board or in a fight.
-- **The map:** each level has its own, with paths between places. Each path is one board to walk.
+- **Loot and items:** you start with nothing. What a monster leaves lies where it stood. You never draw an item, only find one, and it works on the board or in a fight.
+- **The map:** each level has its own, with paths between places. Each path is one board to walk, and where it leads says what kind of room it is.
 - **Threat:** holding cards back raises it. Each level of it changes something, such as who you meet, and nothing brings it back down.
 - **The Keepers:** the boss of each dungeon. He comes when threat is full, or waits at the end.
 

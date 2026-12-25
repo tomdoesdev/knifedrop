@@ -1,0 +1,3 @@
+{"note": "Only the last floor gets anything from what you didn't meet. Rats on the floor above fight as usual."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "path": ["crypt"], "asks": ["terrain", "terrain", "terrain"], "row": ["", "", "", "rats[rat+rat]", "", "", "", "", "ogre[ogre]!"]}}}
+{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "rat", "auras": {}}, {"at": "r2", "id": "rat", "auras": {}}]}}

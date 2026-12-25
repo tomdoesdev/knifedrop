@@ -1,0 +1,5 @@
+{"note": "Everyone hits 1 harder on level 2, and that goes for anyone who joins partway through."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "level": 2, "row": ["ghouls[gravedigger]"]}}}
+{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "gravedigger", "auras": {"emboldened": 1}}]}}
+{"end": true}
+{"end": true, "expect": {"enemies": [{"at": "r1", "id": "gravedigger"}, {"at": "r2", "id": "skeleton_warrior", "auras": {"emboldened": 1}}]}}

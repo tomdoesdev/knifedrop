@@ -1,5 +1,5 @@
 {"note": "You don't have to take anything from an unknown memory."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats", "unknown_memory"], "belt": ["bomb"], "path": ["camp"]}}}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats[rat+rat]", "unknown_memory"], "belt": ["bomb"], "path": ["camp"]}}}
 {"walk": true}
 {"belt": "bomb", "at": "r1"}
 {"walk": true}

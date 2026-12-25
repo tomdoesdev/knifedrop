@@ -1,5 +1,5 @@
 {"note":"Quit in the middle of a fight, and you start it again: the same cards in the same order, and the same health."}
-{"run":{"seed":1,"health":40,"threat":3,"added":["strain"],"delve":{"id":"crown","row":["skeletons"],"belt":["knife"]}}}
+{"run":{"seed":1,"health":40,"threat":3,"added":["strain"],"delve":{"id":"crown","row":["skeletons[skeleton]"],"belt":["knife"]}}}
 {"walk":true}
 {"belt":"knife"}
 {"end":true,"expect":{"round":2,"belt":[]}}

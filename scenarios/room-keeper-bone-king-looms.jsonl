@@ -1,0 +1,4 @@
+{"note": "Looming adds 6 for each turn the Bone King winds up his axe, so it hits for 26 and not 20."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "level": 1, "asks": ["gap", "terrain", "gap"], "row": ["", "", "", "", "", "", "", "", "bone_king[bone_king]:3!"]}}}
+{"walk": true}
+{"end": true, "expect": {"enemies": [{"at": "r1", "id": "bone_king", "hits": 26}, {"at": "r2", "id": "skeleton"}]}}

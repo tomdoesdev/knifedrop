@@ -104,6 +104,8 @@ func (in *interpreter) boardValue(v any) lua.LValue {
 		return &lua.LUserData{Value: v, Metatable: in.you}
 	case Victory:
 		return &lua.LUserData{Value: v, Metatable: in.victory}
+	case floorCards:
+		return &lua.LUserData{Value: v, Metatable: in.floor}
 	}
 	return &lua.LUserData{Value: v, Metatable: lua.LNil}
 }

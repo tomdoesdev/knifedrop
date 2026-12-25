@@ -50,7 +50,7 @@
 
 **Fewer, bigger fights.** A level has room for about five or six proper fights.
 
-**We're still well over that.** Crossing a level takes four boards, with about three fights on each. The run we recorded had 28 fights, and it was 44 when paths could be longer. [The plan](plan.md#1-make-a-run-the-right-length) has more ways to bring it down.
+**We're still well over that.** Crossing a level takes four boards, with about three fights on each. Runs we've recorded had 24 and 28 fights, and it was 44 when paths could be longer. [The plan](plan.md#1-make-a-run-the-right-length) has more ways to bring it down.
 
 ### The map [Direction]
 
@@ -62,10 +62,12 @@
 
 | Place | When you arrive | On the way |
 |---|---|---|
-| Camp | [Rest](#resting-direction), for some threat | |
-| Vault | Lots of treasure, but opening it raises threat | |
-| Crypt | The same treasure for free | Someone's guarding it, at the end of the board |
-| Stairs | Go down a level | |
+| Camp | [Rest](#resting-direction), for some threat | A treasure room that helps you recover |
+| Vault | Lots of treasure, but opening it raises threat | A treasure room that teaches you something |
+| Crypt | The same treasure for free | A boss's room. Someone's guarding it, at the end of the board |
+| Stairs | Go down a level | A treasure room that heals you for the next level |
+
+**[Rooms](board.md#rooms-direction) explains what's different about each.**
 
 **The choice:** which places do I need most before the stairs, and which paths go through them?
 
@@ -75,7 +77,7 @@
 **What could go wrong**
 
 - **You could walk past everything,** and leave your monsters in your hand. Threat has to be what stops you.
-- **One way could always be best.** Each path needs something the others don't have. *Only the crypt changes the boards on the way to it now, and they're all the same length, so only where they lead sets them apart.* **[Idea]** Where you're heading could change what the dungeon puts on the board, or which cards turn up.
+- **One way could always be best.** Each path needs something the others don't have. *[Rooms](board.md#rooms-direction) give each one its own rewards or trouble.* **[Idea]** Where you're heading could also change which cards turn up.
 
 **Considered and left out**
 
@@ -92,7 +94,8 @@
 |---|---|---|
 | Every round | Skeletons, and terrain | They remember how they used to fight, and the silence gets deeper |
 | Each time you go down a level | A Potion, or a Quiet Corner | The deeper you carry it, the more it's worth |
-| Never | Rope, prizes, and an Ogre | It's just a rope |
+| When you give it to [Another Prisoner](rules.md#events) | Anything | They bring it back worse, or better |
+| Never on its own | Rope, prizes, and an Ogre | It's just a rope |
 
 **There's no limit on how long you can hold something.** [Threat](threat.md#holding-cards-direction) is the price.
 
@@ -116,4 +119,4 @@
 1. **How does a deeper level feel different?** There are more monsters, and they hit harder. *Suggestion: give each level terrain and events of its own.*
 2. **How many levels should a run have?** *Suggestion: two, until [a run is the right length](#how-long-a-run-takes-direction).*
 3. **Do we need the map, or only [two ways on](core.md#1-the-board-what-do-i-face-and-when)?** *Suggestion: keep the map while it's cheap, and see whether you plan a route or only pick the next stop.*
-4. **Do we need the Quiet Corner as well as camps?** *Suggestion: yes. It's the only thing on the board that rests you, so it's the first [event](board.md#events-idea).*
+4. **Do we need the Quiet Corner as well as camps?** *Suggestion: yes. It's the only [event](board.md#events-direction) that rests you.*

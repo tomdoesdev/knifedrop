@@ -14,6 +14,12 @@ import (
 func (s screen) summary(v *player.Row) {
 	s.say("Deck %d   Experience %d of %d for a memory", v.Deck, s.v.Experience, s.v.ExperienceFor)
 	s.say("%s", v.Advice)
+	if len(v.Following) > 0 {
+		s.say("Following you, and in your next fight: %s", strings.Join(v.Following, ", "))
+	}
+	if len(v.Kept) > 0 {
+		s.say("Coming back to you next round: %s", strings.Join(v.Kept, ", "))
+	}
 	if v.Collars > 0 {
 		s.say("The Keeper takes %d more from hits, because of the collars you found", v.Collars)
 	}
@@ -85,10 +91,26 @@ func (s screen) places(v *player.Row, name func(player.RowCard) string) {
 	s.board(v)
 	for i := range v.Places {
 		if i%v.Wide == 0 {
-			s.say(" Floor %d", i/v.Wide+1)
+			s.floor(v, i/v.Wide)
 		}
 		s.place(v, i, name)
 	}
+}
+
+// floor is the start of one, with what it asks for.
+func (s screen) floor(v *player.Row, floor int) {
+	if floor >= len(v.Asks) {
+		s.say(" Floor %d", floor+1)
+		return
+	}
+	a, so := v.Asks[floor], "not yet"
+	switch {
+	case a.Met:
+		so = "done"
+	case v.Phase != sim.Placing:
+		so = "missed"
+	}
+	s.say(" Floor %d asks you to: %s [%s]. %s", a.Floor, a.Text, so, a.Then)
 }
 
 // place draws one of them, with what's on top of the card there.
@@ -159,7 +181,13 @@ func whatsAt(p player.Spot) string {
 	return "empty"
 }
 
-func onTop(c player.RowCard) []player.RowCard { return slices.Concat(c.Tools, c.Pile) }
+func onTop(c player.RowCard) []player.RowCard {
+	all := slices.Concat(c.Tools, c.Pile)
+	if c.Given != nil {
+		all = append(all, *c.Given)
+	}
+	return all
+}
 
 // holding draws the cards in your hand and on your belt.
 func (s screen) holding(v *player.Row, name func(player.RowCard) string) {
@@ -190,6 +218,9 @@ func (s screen) ahead(a player.Ahead) {
 	for _, p := range a.Prizes {
 		s.prize(p)
 	}
+	for _, o := range a.Odds {
+		s.gamble(o)
+	}
 	for _, j := range a.Judged {
 		s.say("  Challenge at %d, %s: %s. Fights it goes by: %d", j.Place, j.Name, j.Text, j.Fights)
 	}
@@ -198,6 +229,13 @@ func (s screen) ahead(a player.Ahead) {
 	}
 	if a.Dies {
 		s.say("  It would kill you")
+	}
+}
+
+func (s screen) gamble(o player.Odds) {
+	s.say("  %s at %d: %d of its %d marks are good. Well: %s. Badly: %s", o.Name, o.Place, o.Good, o.Marks, o.Well, o.Badly)
+	if o.Left > 0 {
+		s.say("    You'd have to leave behind %d of the items", o.Left)
 	}
 }
 
@@ -270,6 +308,9 @@ func describe(c player.RowCard) string {
 	}
 	if c.Forced {
 		text += ", the dungeon's, so you can't leave it out"
+	}
+	if c.Floor > 0 {
+		text += fmt.Sprintf(", and it stays on floor %d", c.Floor)
 	}
 	if c.Grows != "" {
 		text += ", grows each " + c.Grows

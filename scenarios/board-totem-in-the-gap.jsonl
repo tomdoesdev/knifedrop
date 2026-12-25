@@ -1,5 +1,5 @@
 {"note": "A Totem you leave standing takes the gap you left, but you still catch your breath there, as you were told you would. A chest there isn't a gap."}
-{"run": {"seed": 1, "talents": ["rooted"], "deck": ["totem", "totem", "totem", "totem", "totem", "totem"], "delve": {"id": "crown", "row": ["rats", "", "ogre", "chest", "rats"], "belt": ["bomb", "bomb"]}}}
+{"run": {"seed": 1, "talents": ["rooted"], "deck": ["totem", "totem", "totem", "totem", "totem", "totem"], "delve": {"id": "crown", "row": ["rats[rat+rat]", "", "ogre[ogre]", "chest", "rats[rat+rat]"], "belt": ["bomb", "bomb"]}}}
 {"expect": {"run": {"delve": {"ahead": {"danger": [1, 1, 2], "tired": [false, false, true]}}}}}
 {"walk": true}
 {"play": "totem#1", "at": "r5"}

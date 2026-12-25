@@ -1,0 +1,7 @@
+{"note": "If threat brings the Keeper partway through a board, you get straight back whatever you gave away, and it hasn't grown."}
+{"run": {"seed": 1, "deck": ["punch"], "threat": 99, "delve": {"id": "crown", "path": ["camp"], "row": ["prisoner", "hound[rat]:2", "chest"], "hand": ["ghouls"], "belt": ["bomb"]}}}
+{"put": "ghouls", "in": 1}
+{"walk": true}
+{"walk": true}
+{"end": true}
+{"belt": "bomb", "at": "r1", "expect": {"run": {"between": true, "threat": 100, "delve": {"keeper": true, "hand": ["chest", "ghouls"], "kept": []}}}}

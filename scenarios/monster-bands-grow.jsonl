@@ -1,0 +1,3 @@
+{"note": "A bigger group is the same band with more of them there: four at size 2, and five at size 3."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["ratsx1", "", "ratsx2", "", "ratsx3"]}}}
+{"expect": {"run": {"delve": {"ahead": {"fights": ["2 Rats, Giant Rat", "3 Rats, Giant Rat", "3 Rats, Giant Rat, Plague Rat"]}}}}}

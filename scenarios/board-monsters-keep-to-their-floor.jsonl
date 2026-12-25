@@ -1,0 +1,12 @@
+{"note": "Nothing gets one of the dungeon's monsters onto another floor: not moving it, swapping it with a card from there, or moving a card it's been merged with. Swapping two cards on one floor is fine."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats^", "", "", "thin_air", "ogre^"], "hand": ["rats"]}}}
+{"put": "rats#1", "in": 4, "fails": "has to stay on its floor"}
+{"put": "thin_air", "in": 1, "fails": "has to stay on its floor"}
+{"put": "thin_air", "in": 5, "expect": {"run": {"delve": {"row": ["rats^", "", "", "ogre^", "thin_air", "", "", "", ""]}}}}
+{"put": "rats#4", "in": 2}
+{"put": "rats#1", "in": 2, "expect": {"run": {"delve": {"row": ["", "rats*2", "", "ogre^", "thin_air", "", "", "", ""]}}}}
+{"put": "rats#4", "in": 7, "fails": "has to stay on its floor"}
+{"put": "rats#4", "in": 3, "expect": {"run": {"delve": {"row": ["", "", "rats*2", "ogre^", "thin_air", "", "", "", ""]}}}}
+{"back": "rats#1"}
+{"put": "rats#4", "in": 7, "expect": {"run": {"delve": {"hand": ["rats^"]}}}}
+{"walk": true, "fails": "can't leave out"}

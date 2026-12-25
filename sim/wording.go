@@ -183,12 +183,26 @@ func (e Event) String() string {
 		return fmt.Sprintf("Challenge kept, %s: %s.", e.Name, e.Text)
 	case ChallengeBroken:
 		return fmt.Sprintf("Challenge broken, %s: %s.", e.Name, e.Text)
+	case AskMet:
+		return fmt.Sprintf("Floor %d has what it asked for: %s.", e.Amount, lowerFirst(e.Name))
+	case AskMissed:
+		return fmt.Sprintf("Floor %d doesn't have what it asked for: %s.", e.Amount, lowerFirst(e.Name))
 	case TreasureGathered:
 		return fmt.Sprintf("You gather up the %s.", e.Name)
 	case CollarFound:
 		return fmt.Sprintf("Collars that make the Keeper easier to hurt: %d.", e.Amount)
 	case CardStands:
 		return fmt.Sprintf("The %s is still standing, and takes a place on the board.", e.Name)
+	case WentWell:
+		return fmt.Sprintf("You open the %s, and it goes well.", e.Name)
+	case WentBadly:
+		return fmt.Sprintf("You open the %s, and it goes badly.", e.Name)
+	case BeingFollowed:
+		return fmt.Sprintf("%s climbs out, and follows you. It'll be in your next fight.", capital(article(e.Name)))
+	case CardHandedOver:
+		return fmt.Sprintf("They take the %s, and promise to bring it back.", e.Name)
+	case CardReturned:
+		return fmt.Sprintf("You get the %s back.", e.Name)
 	case RowMatters:
 		return e.Text + "."
 	case Reshuffled:
@@ -370,6 +384,8 @@ func (c CardKind) clearCost() error {
 }
 
 // article puts "a" or "an" in front of a name.
+func capital(text string) string { return strings.ToUpper(text[:1]) + text[1:] }
+
 func article(name string) string {
 	if strings.ContainsRune("AEIOU", rune(name[0])) {
 		return "an " + name
@@ -401,3 +417,6 @@ func (e Event) unlocked() string {
 	}
 	return fmt.Sprintf("%s. You can use %d now.", what, e.Blocked)
 }
+
+// lowerFirst is for something with a capital, in the middle of a sentence.
+func lowerFirst(text string) string { return strings.ToLower(text[:1]) + text[1:] }

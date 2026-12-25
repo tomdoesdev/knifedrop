@@ -8,7 +8,7 @@ import (
 )
 
 // saveVersion goes up whenever an old save would be read wrongly.
-const saveVersion = 10
+const saveVersion = 13
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
@@ -162,12 +162,24 @@ func (d *Delve) checkContents() error {
 	for _, pile := range []struct {
 		where string
 		cards []*DelveCard
-	}{{"on the board", placed}, {"in your hand", d.Hand}, {"in your deck", d.Deck}} {
+	}{{"on the board", placed}, {"in your hand", d.Hand}, {"in your deck", d.Deck}, {"that you gave away", d.Kept}} {
 		if err := checkCards(pile.where, pile.cards); err != nil {
 			return err
 		}
 	}
-	return d.checkFound()
+	return cmp.Or(d.checkFound(), d.checkAsks(), needs("an enemy", d.Following))
+}
+
+// checkAsks makes sure that either every floor's asking for something, or none of them are.
+func (d *Delve) checkAsks() error {
+	if n := len(d.Asks); n != 0 && n != board.Floors {
+		return errors.New("this save has a floor that isn't asking for anything")
+	}
+	var ids []AskID
+	for _, a := range d.Asks {
+		ids = append(ids, a.ID)
+	}
+	return needs("something to ask for", ids)
 }
 
 // checkFound makes sure there's something to choose from, if you're choosing.
@@ -204,11 +216,11 @@ func (c *DelveCard) check(where string) error {
 	if c == nil {
 		return fmt.Errorf("this save has no card %s where there should be one", where)
 	}
-	if err := needs("a card", []DelveCardID{c.ID}); err != nil {
+	if err := cmp.Or(needs("a card", []DelveCardID{c.ID}), needs("an enemy", c.Band)); err != nil {
 		return err
 	}
-	if c.Level < 1 || c.Level > TopLevel || len(c.Pile) > len(c.Kind().Merged) || c.Size < 0 || c.Size > TopSize || c.Free < 0 || c.Free >= c.Level {
+	if c.Level < 1 || c.Level > TopLevel || len(c.Pile) > len(c.Kind().Merged) || c.Size < 0 || c.Size > TopSize || c.Free < 0 || c.Free >= c.Level || c.Floor < 0 || c.Floor > board.Floors {
 		return fmt.Errorf("this save has a broken %s", c.ID)
 	}
-	return checkCards("on top of "+string(c.ID), slices.Concat(c.Tools, c.Pile))
+	return checkCards("on top of "+string(c.ID), c.stack()[1:])
 }

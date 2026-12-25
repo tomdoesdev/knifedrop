@@ -1,0 +1,3 @@
+{"note": "An enemy that wants to fall back stays where it is if the only gap is at the front. Two enemies never share a rank."}
+{"setup": {"seed": 1, "hand": ["punch"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "goblin", "at": "r1", "step": 1}, {"id": "archer", "at": "r3"}, {"id": "archer", "at": "r4"}, {"id": "archer", "at": "r5"}, {"id": "archer", "at": "r6"}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "id": "goblin"}, {"at": "r3", "id": "archer"}, {"at": "r4", "id": "archer"}, {"at": "r5", "id": "archer"}, {"at": "r6", "id": "archer"}]}}

@@ -1,5 +1,5 @@
 {"note":"Each rest clears one Strain, and adds threat. After the first, there's no point unless you have some."}
-{"run":{"seed":1,"added":["strain","strain"],"health":30,"deck":["punch","punch"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"],"path":["camp"]},"threat":10}}
+{"run":{"seed":1,"added":["strain","strain"],"health":30,"deck":["punch","punch"],"delve":{"id":"crown","row":["rats[rat+rat]"],"belt":["bomb"],"path":["camp"]},"threat":10}}
 {"walk":true,"expect":{"hand":["punch","punch","strain","strain"]}}
 {"rest":true,"fails":"during a fight"}
 {"belt":"bomb","at":"r1"}

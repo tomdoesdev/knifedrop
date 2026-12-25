@@ -61,8 +61,10 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | What a card on the board can do to you, to its neighbours, or to who you fight | `delve_deeds.go` |
 | Who fights together, which auras everyone starts with, and the preview | `delve_row.go` |
 | [Danger](#danger-and-what-it-pays), and what prizes pay | `delve_danger.go` |
+| [Events](#events) you can gamble on, or give a card to | `delve_events.go` |
 | [Challenges](#terrain), and what a fight remembers for them | `delve_challenges.go` |
 | [Unknown memories](#unknown-memories), and experience | `delve_unknown.go` |
+| [What each floor asks for](#what-each-floor-asks-for), and what comes of it | `delve_rooms.go` |
 | The shape of the board, what touches what, and the dungeon's own monsters | `delve_board.go` |
 | What you could do now, what a card would do before you play it, and what ending your turn would cost | `legal.go`, `forecast.go` |
 | What the player reads | `wording.go`, `delve_text.go`, and the names and text in `assets/content/` |
@@ -178,10 +180,12 @@ You start with 50 health.
 
 ### Adventurers
 
-| | First tree | Recovery | Passive | Active ability, once per fight | Belt |
+| | First tree | Recovery | Passive | Active ability, once per fight | Belt slots |
 |---|---|---|---|---|---|
-| **Marta** | Brawler | 1 | Attacks do 1 more damage for every 4 full pips, counted before paying for the card | Lower your exertion by 4 | Potion, Rope, Scroll of Fireball |
-| **Pip** | Shaman | 2 | Five belt slots instead of three | Until the turn ends, using the belt doesn't need the quick action | Potion, Rope, Flash Powder, Throwing Knife, Oil |
+| **Marta** | Brawler | 1 | Attacks do 1 more damage for every 4 full pips, counted before paying for the card | Lower your exertion by 4 | 3 |
+| **Pip** | Shaman | 2 | Five belt slots instead of three | Until the turn ends, using the belt doesn't need the quick action | 5 |
+
+Everyone's belt starts empty.
 
 Pip's ability uses the quick action itself, so it's only worth it for a turn when you want at least two things from the belt.
 
@@ -436,30 +440,39 @@ You put these on some monsters, or use them from your belt. Unless it says other
 
 ### Enemies
 
-Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and Keepers always start with step one, and the rest start from a random one. The slow moves say how many turns they take, and how much damage [breaks](#clocks) them.
+Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, Brood Rat, and Keepers always start with step one, and the rest start from a random one. The slow moves say how many turns they take, and how much damage [breaks](#clocks) them.
 
 **Breaking something should take most of your effort while it's winding up.** With lower numbers, ordinary attacks broke nearly everything by accident, so nothing big ever landed.
 
 | Enemy | Health | Attacks from | Plan |
 |---|---|---|---|
 | Rat | 6 | Front | 3 damage |
-| Skeleton | 18 | Front | 8 damage, 14 damage (2 turns, breaks at 14), then 5 damage and a Daze if any gets through |
-| Archer | 12 | Anywhere | 5 damage, then 12 damage (2 turns, breaks at 9) |
+| Giant Rat | 12 | Front | 5 damage, then 4 damage and bleeding |
+| Plague Rat | 5 | Front | 2 damage, and you're off balance |
+| Brood Rat | 8 | Anywhere | Call another Rat (2 turns, breaks at 7), then 2 damage |
+| Skeleton | 18 | Front | 8 damage, 14 damage (2 turns, breaks at 14), then 5 damage and a Daze if any gets through. It only comes when the Bone King raises it |
+| Skeleton Warrior | 10 | Front | 5 damage, then 9 damage (2 turns, breaks at 8) |
+| Skeleton Brute | 16 | Front | 14 damage (3 turns, breaks at 13), then 6 damage |
+| Skeleton Mage | 8 | Anywhere | Mend everyone else, so they heal 3 a turn for 2 turns (2 turns, breaks at 7), then 4 damage, and you're off balance |
+| Skeleton Archer | 12 | Anywhere | 5 damage, then 12 damage (2 turns, breaks at 9) |
 | Cutthroat | 14 | Front | 7 damage and bleeding, then slip behind everyone |
 | Keeper's Hound | 13 | Front | 6 damage, then 4 damage and bleeding |
-| Ogre | 46 | Front | 24 damage (3 turns, breaks at 30) |
-| **The Bone King** | 60 | Anywhere | Raise a Skeleton, 20 damage (2 turns, breaks at 22), then 8 damage and a Daze |
-| **The Drowned Abbess** | 55 | Anywhere | 8 damage, which hexes you, give you a Strain (2 turns, breaks at 20), then 13 damage |
-| **The Furnace** | 75 | Anywhere | 32 damage (3 turns, breaks at 38) |
-
-**Nothing on the board brings these yet.** They're here to show what enemies can do, and `scenarios/` plays them:
-
-| Enemy | Health | Attacks from | Plan |
-|---|---|---|---|
-| Ghoul | 22 | Front | 7 damage, healing itself for what gets through, then 4 damage and a Fumble |
-| Drummer | 12 | Anywhere | Beat a drum, so every other enemy hits harder while it lives, then 4 damage |
+| Whelp | 7 | Front | 3 damage |
 | Stalker | 16 | Front to pounce | 14 damage if any of your pips are [locked](#exertion), or 4 if none are |
-| Gravedigger | 16 | Anywhere | Dig up a Skeleton, then 5 damage, which hexes you |
+| Ogre | 46 | Front | 24 damage (3 turns, breaks at 30) |
+| Goblin | 8 | Front | 4 damage, then 3 damage and slip behind everyone |
+| Goblin Slinger | 7 | Anywhere | 3 damage, then 7 damage (2 turns, breaks at 6) |
+| Drummer | 12 | Anywhere | Beat a drum, so every other enemy hits harder while it lives, then 4 damage |
+| Ghoul | 22 | Front | 7 damage, healing itself for what gets through, then 4 damage and a Fumble |
+| Crawling Hand | 6 | Front | 2 damage and a Fumble |
+| Gravedigger | 16 | Anywhere | Dig up a Skeleton Warrior (2 turns, breaks at 12), then 5 damage, which hexes you |
+| Drowned Sister | 7 | Front | 3 damage, then 2 damage and a Daze |
+| Cinder | 6 | Front | 3 damage, and you burn |
+| **The Bone King** | 45 | Anywhere | Raise a Skeleton, 20 damage (2 turns, breaks at 22), then 8 damage and a Daze |
+| **The Drowned Abbess** | 42 | Anywhere | 8 damage, which hexes you, give you a Strain (2 turns, breaks at 20), then 13 damage |
+| **The Furnace** | 63 | Anywhere | 32 damage (3 turns, breaks at 38) |
+
+**An enemy that falls back stays put if the only gaps are at the front.** Two enemies never share a rank.
 
 ## The board
 
@@ -472,15 +485,51 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and
 
 ### A round on the board
 
-1. **The dungeon adds its monsters,** in random empty places. There are 2 on level 1, and 3 on level 2. A guard or the Keeper counts as one of them. They're Rats, Skeletons, or an Ogre once [threat](#threat) allows it, at level 1 unless threat says more. You can move and merge them, but you can't set off with one in your hand.
-2. **You draw** until you're holding 5 cards that aren't tools, or 7 in all.
+1. **The dungeon adds its monsters,** each in a random empty place on a floor with the fewest of them. There are 2 on level 1, and 3 on level 2. A guard or the Keeper counts as one of them. They're Rats, Skeletons, Ghouls, or an Ogre once [threat](#threat) allows it, at level 1 unless threat says more. You can move and merge them, but only on their own floor, and you can't set off with one in your hand. A card merged with one has to stay there too.
+2. **You draw** until you're holding 5 cards that aren't tools, or 7 in all. Then [each floor asks for something](#what-each-floor-asks-for).
 3. **You place cards.** Putting one on a taken place swaps it back into your hand, unless it [stacks or merges](#putting-cards-on-top-of-others).
 4. **You walk,** one card at a time. Terrain's [challenges](#terrain) are judged as you cross them.
-5. **You get what's lying there,** which is loot and prizes. Then terrain that touched no fight goes back in the deck, at the same level.
+5. **You get what's lying there,** which is loot and prizes, and then what a treasure room owes you. Then terrain that touched no fight goes back in the deck, at the same level.
 6. **You look inside any unknown memories,** and might find a [keepsake](#remembering).
-7. **Threat goes up** for each card you were holding when you finished walking, and not for anything you've just found. Then the ones that grow each round do.
+7. **Threat goes up** for each card you were holding when you set off, and not for anything you've found since. Then the ones that grow each round do. Another Prisoner leaves with [the card you gave them](#events), which grows, and comes back as the next round starts.
 
-**What touches what:** terrain and prizes reach the places beside them on their floor, and directly above and below. Everything else only reaches the places beside it on the same floor.
+**What touches what:** terrain and prizes reach the places beside them on their floor, and directly above and below. A Sealed Coffin [counts the empty ones](#events) in all of those too. Everything else only reaches the places beside it on the same floor.
+
+### What each floor asks for
+
+**Each floor asks for one thing, and all three are different.** The page and the terminal show whether it has it as you move cards. It's settled when you set off, so nothing that happens on the way changes it.
+
+| It asks you to | It has that if |
+|---|---|
+| Leave no empty places | All three places have a card |
+| Leave an empty place | At least one doesn't |
+| Have a fight, with nobody on their own | There's a fight, and every one has at least two cards of monsters. Merged cards count |
+| Have exactly one card of monsters | There's one, and it isn't merged |
+| Have some terrain | There's at least one |
+| Have a prize | There's at least one |
+| Start with a fight | The first place has a monster |
+| Have three different kinds of card | It has three of monsters, terrain, prizes, and events. The Keeper counts as a monster |
+
+**They're picked once you have your hand.** The rules set out random boards from it, and only use three that could each be met, with at least two at once. After 30 tries without finding any, the floors ask for nothing on that board, and nothing comes of it.
+
+| On the way to | Floor 1 | Floor 2 | Floor 3 |
+|---|---|---|---|
+| **Crypt,** for each one you miss | Riled: hits do 2 more damage, or 3 on level 2 | Dug in: heals 2 a turn | Unrelenting: your exertion goes up by 1 if an attack gets through |
+| **Vault,** for each one you meet | 2 experience | 2 experience | Choose 1 of 3 cards, as an [Unknown memory](#unknown-memories) offers |
+| **Camp** | Heal 5 | Clear 1 Strain | 2 experience |
+| **Stairs** | Heal 6 | Clear 1 Strain | Heal 6 |
+
+**On a Keeper's own board, it's his three,** at the same strength on both levels:
+
+| Keeper | Floor 1 | Floor 2 | Floor 3 |
+|---|---|---|---|
+| **The Bone King** | Undying: gets back up once with half its health, unless you beat them all in the same turn | Looming: slow attacks do 6 more for each turn they wind up, so his axe does 26 | Crushing: you're off balance if an attack gets through |
+| **The Drowned Abbess** | Surging: quick attacks do 1 more for each turn the fight has lasted | Water-fed: heals 3 a turn | Grasping: the first attack to get through from each one gives you a Strain |
+| **The Furnace** | Stoked: attacks do 3 more for each quarter of its health it's lost | Furious: breaking its attack doesn't leave it reeling, so it starts again straight away | Scorching: you burn if an attack gets through, for 2 damage a turn over 3 turns |
+
+- **Everyone in any fight on the last floor gets a boss's help,** and not only the boss. So does anyone he raises. It adds no danger.
+- **You get rewards at the end of the board,** before you look inside any unknown memories.
+- **If the Keeper comes early,** what the floors were asking for is forgotten, and his board asks for something new.
 
 ### Danger, and what it pays
 
@@ -558,6 +607,7 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 | Monsters side by side on one floor | They fight together. Some pairs also give one of them an aura |
 | Terrain | [Its rule](#terrain), for everyone |
 | A gap, or none | You start [rested or tired](#gaps) |
+| A floor without [what it asks for](#what-each-floor-asks-for), on the way to a Crypt or the Keeper | Everyone on the last floor starts with something |
 | Treasure beside Rats | They're Greedy, and hit 1 harder for each |
 | A tool on some monsters | [What it says](#items) |
 | A Totem you [left standing](#remembering) | Monsters beside it are Watched, and take 2 more from each hit |
@@ -569,6 +619,7 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 |---|---|
 | Rats and Skeletons | The Skeletons are Knitting, and heal 2 a turn |
 | Rats and an Ogre | The Ogre hits 3 harder |
+| Ghouls and Skeletons | The Ghouls are Knitting, and heal 2 a turn |
 | A Hound and anyone else | They hit 2 harder |
 
 ### What monsters can do
@@ -578,20 +629,25 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 | Rats | **Gnawing:** you bleed if a bite gets through | **Underfoot:** the first bite to get through from each one puts a Fumble in your deck |
 | Skeletons | **Knitting:** each heals 2 a turn | **Undying:** each gets back up once with half its health, unless you beat them all in the same turn |
 | Ogre | **Crushing:** you're off balance if a hit gets through | **Furious:** breaking its attack doesn't leave it reeling, so it starts again straight away |
+| Ghouls | **Harrying:** your exertion goes up by 1 if a bite gets through | **Foul:** a bite that gets through hexes you |
 | Keeper's Hound | **Calling:** the first one adds 1 threat a turn | **Harrying:** your exertion goes up by 1 if a bite gets through |
 
-- **Everyone who comes with them can do it too,** such as an Archer with the Skeletons.
+- **Everyone who comes with them can do it too,** such as a Gravedigger with the Skeletons.
 - **Someone who gets back up does it as your turn starts,** so you see their plan before they act. The fight shows who's about to.
 
-| Size | Rats | Skeletons | Ogre | Hound |
-|---|---|---|---|---|
-| 1 | 2 | 1 | 1 | 1 |
-| 2 | 3 | 2 | And a Cutthroat | 2 |
-| 3 | 4 | 2, and an Archer | And an Archer | 3 |
-| 4 | 5 | 3, and an Archer | And another Cutthroat | 4 |
-| 5 | 6 | 3, and 2 Archers | And another Archer | 5 |
+**Each card is a band, picked from a few when you first see it.** They're listed in full in `delve.lua`. **[Example]**
 
-- **A group is size 1, 2, or 3 when you first see it,** each as likely as the others. Only threat makes it bigger, and only by one, so nothing reaches 5 yet.
+| Card | Who could be in it |
+|---|---|
+| Rats | Rats and a Giant Rat, with a Plague Rat or a Brood Rat |
+| Skeletons | Warriors, with a Brute, Mage, Archer, Drummer, or Gravedigger |
+| Ogre | One Ogre, with Goblins, Goblin Slingers, or a Cutthroat |
+| Keeper's Hound | Hounds and Whelps, or a Stalker |
+| Ghouls | Ghouls and Crawling Hands, with a Gravedigger, or a Skeleton Warrior and Archer |
+
+- **There are at least three in a band.** Size 1 is three of them, size 2 is four, and size 3 is five. A bigger one is the same band, with more of it there.
+- **A group is size 1 or 2 when you first see it,** each as likely as the other. Only threat makes it bigger, and only by one.
+- **A Keeper always has two others with him:** a Skeleton Warrior and Archer, two Drowned Sisters, or two Cinders.
 - **A fight has room for nine.** Any more than that never come.
 
 **What they leave** lies where they stood until the round ends. It's a level higher for each extra card merged into them, and if they fought beside a different kind.
@@ -600,6 +656,7 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 |---|---|---|
 | Rats | Stolen Trinket | 1, 1, or 2 items |
 | Skeletons | Nothing | |
+| Ghouls | Stolen Trinket | 1, 1, or 2 items |
 | Ogre | Ogre's Hoard | 1, 1, or 2 items |
 | Keeper's Hound | Keeper's Collar | 1, 1, or 2 collars. Each makes hits on the Keeper do 1 more |
 
@@ -611,13 +668,29 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 ### Your hand and the deck
 
 - **You can hold two items,** as well as the tools on your belt. You leave behind any you've no room for.
-- **You start with the tools on [your belt](#adventurers),** and find the rest. Each is picked at random from the dungeon's list.
-- **Each level's deck has 17 cards:** 6 monsters, 5 terrain, 3 Unknown memories, 2 Chests, and a Quiet Corner.
+- **You start with nothing,** and find every item. Each is picked at random from the dungeon's list.
+- **Each level's deck has 19 cards:** 6 monsters, 5 terrain, 3 Unknown memories, 2 Chests, and one of each [event](#events).
 - **If the deck runs out, the dungeon shuffles in its own cards again.** You don't get any of yours back.
+
+### Events
 
 | Event | What it does |
 |---|---|
-| Quiet Corner | Clears 2, 3, or 4 Strain, heals 6, 9, or 12, and counts as a gap. It's a level higher each time you go down |
+| Quiet Corner | Clears 2, 3, or 4 Strain, heals 6, 9, or 12, and counts as a [gap](#gaps). It's a level higher each time you go down |
+| Sealed Coffin | You can open it when you get there. If it goes well, you find 2, 3, or 3 items. If it goes badly, a Ghoul joins your next fight |
+| Another Prisoner | Keeps one card for you, and brings it back a level higher |
+
+**The Sealed Coffin's odds:** it has 4 marks, and 1 starts good. Each empty place it touches, above and below included, turns another good, up to all 4. That's worked out as you open it. Then one mark is picked.
+
+- **You can only open it once,** while you're standing there. Walking past does nothing.
+- **Whoever climbs out follows you until your next fight,** on this board or a later one, the Keeper's included. They're at the front unless they fight from further back, and they add no [danger](#danger-and-what-it-pays).
+
+**Giving Another Prisoner a card:** put it on top of them.
+
+- **It adds no threat,** because you aren't holding it. It does nothing on the board either.
+- **They take one card, and a tool counts.** Another one swaps places with them instead. They won't take a monster that the dungeon added, or another prisoner. Anything on top of the card goes back to you.
+- **It comes back at the start of the next round,** a level higher, up to 3. That level counts when you hold it, so it adds more threat than before. It's one of your 5 cards again, so you draw one less.
+- **If threat brings the Keeper first,** you get it straight back, at the level it was.
 
 ### Threat
 

@@ -1,0 +1,4 @@
+{"note": "The way to a Camp heals you, clears a Strain, and teaches you something."}
+{"run": {"seed": 1, "deck": ["punch"], "health": 20, "added": ["strain", "strain"], "delve": {"id": "crown", "path": ["camp"], "asks": ["gap", "gap", "gap"]}}}
+{"expect": {"run": {"delve": {"ahead": {"health": 5, "strain": -1, "experience": 2}}}}}
+{"walk": true, "expect": {"run": {"health": 25, "strains": 1, "experience": 2, "delve": {"at": "camp"}}}}

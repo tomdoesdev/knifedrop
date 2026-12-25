@@ -1,5 +1,5 @@
 {"note": "Put monsters beside a trap, and its cards are in your deck for that fight. They're gone afterwards. Winning makes the trap worse for the next one."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["", "rats", "spike_trap"], "belt": ["bomb"]}}}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["", "rats[rat+rat]", "spike_trap"], "belt": ["bomb"]}}}
 {"walk": true, "expect": {"said": ["Fighting in Spike Trap, level 1"], "health": 50, "auras": {"on_spikes": 1, "caught_breath": 1}, "hand": ["punch", "spike", "spike", "spike_pit"]}}
 {"reload": true, "expect": {"auras": {"on_spikes": 1, "caught_breath": 1}}}
 {"belt": "bomb", "at": "r1", "expect": {"run": {"added": [], "delve": {"row": ["", "trinket", "spike_trap:2", "", "", "", "", "", ""]}}}}

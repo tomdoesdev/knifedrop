@@ -94,9 +94,16 @@ const (
 	ExperienceGained // Amount, Blocked is what you have towards the next memory
 	ChallengeKept    // Name is the terrain, Text is what it asked for
 	ChallengeBroken  // Name is the terrain, Text is what it asked for
+	AskMet           // Name is what floor Amount asked for, and you've set it out that way
+	AskMissed        // Name is what floor Amount asked for, and you haven't
 	TreasureGathered // Name
 	CollarFound      // Amount
 	CardStands       // Name is something that's still standing after a fight
+	WentWell         // Name is something you took a chance on
+	WentBadly        // Name is the same
+	BeingFollowed    // Name is who'll be in your next fight
+	CardHandedOver   // Name is a card that someone's looking after
+	CardReturned     // Name is the same card, back in your hand
 	RowMatters       // Text is how it changed the fight that's starting
 )
 

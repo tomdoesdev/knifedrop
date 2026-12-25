@@ -24,6 +24,7 @@ type StopKind struct {
 	Rest  bool // you can rest here
 	Down  bool // it's the way to the next level
 	Guard DelveCardID
+	Room  // on the way there
 
 	onArrive []rowDeed
 	onOpen   []rowDeed // only if you choose to open it

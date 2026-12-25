@@ -1,4 +1,4 @@
 {"note":"There's only room for nine in a fight, however many you merge. Any more never come."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["rats:1x3"],"hand":["rats:1x3","rats:1x3"]}}}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["rats[rat+rat+rat+rat]:1x3"],"hand":["rats[rat+rat+rat+rat]:1x3","rats[rat+rat+rat+rat]:1x3"]}}}
 {"put":"rats","in":1}
 {"put":"rats","in":1,"expect":{"run":{"delve":{"ahead":{"fights":["9 Rats"]}}}}}

@@ -21,6 +21,7 @@ import (
 //   - delve_walk.go is walking it, and what happens on the way.
 //   - delve_row.go is what cards do to each other, and what's ahead of you.
 //   - delve_board.go is the shape of the board, and what touches what.
+//   - delve_events.go is gambles, and whoever looks after a card for you.
 //   - delve_danger.go is how dangerous a fight is, and what prizes pay for that.
 //   - delve_challenges.go is what terrain dares you to do, and how it judges you.
 //   - delve_unknown.go is unknown memories, and the cards you can find in them.
@@ -46,7 +47,8 @@ var delveKinds = []DelveKind{Monsters, KeeperCard, Treasure, Happening, Tool, Te
 
 const (
 	TopLevel   = 3 // the highest level a card can reach
-	TopSize    = 5 // the biggest group of monsters there can be on one card
+	TopSize    = 3 // the biggest group of monsters there can be on one card
+	smallest   = 3 // how many are in a group of size 1. Each size after adds one more
 	MostMerged = 3
 
 	// These auras are given out by the rules, and not by a card.
@@ -78,11 +80,14 @@ type DelveCardKind struct {
 	onHeld    []rowDeed // a round ends, and it's still in your hand
 	onDescend []rowDeed // you go down a level, and it's still in your hand
 	onWon     []rowDeed // you win a fight it touches
+	onGiven   []rowDeed // a round ends, and it's looking after a card. It happens to that card
 	onClaim   callback  // for a prize, when the round ends
 	appears   callback  // whether you could meet it yet, or nil if you always could
 	fits      callback  // whether another of the same tool fits on a card, or nil if only one ever does
 
+	room      Room       // for a Keeper
 	Challenge *Challenge // for terrain, if it dares you to do anything
+	Gamble    *Gamble    // for an event, if it could go well or badly
 
 	// What it's worth when the round ends.
 	Items, Collars Levels
@@ -92,9 +97,9 @@ type DelveCardKind struct {
 	forEach []nearby // and what it gets for each of them
 
 	// Monsters.
-	Enemies [][]EnemyID // who's there, for each size of group
-	gains   [][]rowDeed // what each level after the first adds
-	Merged  []string    // what two are called on top of each other, and then three
+	Bands  [][]EnemyID // who might be there. A group is the first few of one of these
+	gains  [][]rowDeed // what each level after the first adds
+	Merged []string    // what two are called on top of each other, and then three
 
 	// Tools.
 	On      []string  // kinds, tags, or IDs
@@ -180,9 +185,6 @@ func (k DelveCardKind) GrowsByLevel() bool  { return doing(k.onDescend, growing)
 
 func (k DelveCardKind) fights() bool { return k.Kind == Monsters || k.Kind == KeeperCard }
 
-// enemies is who's in a group of a size.
-func (k DelveCardKind) enemies(size int) []EnemyID { return k.Enemies[min(size, len(k.Enemies))-1] }
-
 // gained is everything monsters can do at a level.
 func (k DelveCardKind) gained(level int) []rowDeed {
 	return slices.Concat(k.gains[:min(level-1, len(k.gains))]...)
@@ -205,15 +207,19 @@ type DelveCard struct {
 	Level int         `json:"level"`
 
 	// Only for monsters.
-	Size   int `json:"size,omitempty"`   // how big the group is, or 0 until you've drawn it
-	Roused int `json:"roused,omitempty"` // the threat level that's already made it worse
-	Free   int `json:"free,omitempty"`   // levels that came from threat, so holding it costs no more for them
+	Size   int       `json:"size,omitempty"`   // how big the group is, or 0 until you've drawn it
+	Band   []EnemyID `json:"band,omitempty"`   // who's in it, and who'd join if it got bigger
+	Roused int       `json:"roused,omitempty"` // the threat level that's already made it worse
+	Free   int       `json:"free,omitempty"`   // levels that came from threat, so holding it costs no more for them
 
 	Fixed  bool         `json:"fixed,omitempty"`  // the dungeon's, so you can't move it
 	Forced bool         `json:"forced,omitempty"` // the dungeon put it here. You can move it, but not leave it out
+	Floor  int          `json:"floor,omitempty"`  // the only floor it can be on, from 1, or 0 if it can go anywhere
 	Own    int          `json:"own,omitempty"`    // its level without what's on it, if anything is
 	Tools  []*DelveCard `json:"tools,omitempty"`
-	Pile   []*DelveCard `json:"pile,omitempty"` // monsters merged with it
+	Pile   []*DelveCard `json:"pile,omitempty"`  // monsters merged with it
+	Given  *DelveCard   `json:"given,omitempty"` // a card it's looking after for you
+	Tried  bool         `json:"tried,omitempty"` // you've taken this gamble
 
 	Spent int  `json:"spent,omitempty"` // how many times you've used it, if it has several
 	Slot  int  `json:"slot,omitempty"`  // where it goes on your belt, from 1, or 0 if it isn't from there
@@ -233,15 +239,24 @@ func (c *DelveCard) Name() string {
 // Who is everyone you'd fight because of this card. There's only room in a fight for
 // so many, however many you've merged.
 func (c *DelveCard) Who() []EnemyID {
-	k := c.Kind()
-	if !k.fights() {
+	if !c.Kind().fights() {
 		return nil
 	}
 	var who []EnemyID
 	for _, group := range append([]*DelveCard{c}, c.Pile...) {
-		who = append(who, k.enemies(max(1, group.Size))...)
+		who = append(who, group.band()...)
 	}
 	return who[:min(len(who), mostRanked)]
+}
+
+// band is who's in this one group. Until it's been drawn, or for the Keeper, that's whoever's
+// listed first.
+func (c *DelveCard) band() []EnemyID {
+	all := c.Band
+	if all == nil {
+		all = c.Kind().Bands[0]
+	}
+	return all[:min(len(all), smallest-1+max(1, c.Size))]
 }
 
 func (c *DelveCard) clone() *DelveCard {
@@ -249,7 +264,7 @@ func (c *DelveCard) clone() *DelveCard {
 		return nil
 	}
 	copied := *c
-	copied.Tools, copied.Pile = cloneCards(c.Tools), cloneCards(c.Pile)
+	copied.Tools, copied.Pile, copied.Given = cloneCards(c.Tools), cloneCards(c.Pile), c.Given.clone()
 	return &copied
 }
 

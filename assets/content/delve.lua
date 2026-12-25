@@ -8,35 +8,67 @@
 -- One that has to work something out is a function, and needs its own text.
 -- docs/content.md has every hook, and everything that can go in one.
 
--- Monsters. "enemies" is who you fight, for each size of group. "gains" is what
+-- Monsters. Each list in "enemies" is one band you could meet, picked when you first see the
+-- card. A group is the first three, four, or five of them, by its size, so whoever's last only
+-- comes when it's big. Every band needs something at the front, and something worth reaching. "gains" is what
 -- levels 2 and 3 let them do, and "merged" is what two or three cards of them on top
 -- of each other are called. "appears" is whether you could meet them yet.
 
 delve_card {
   id = "rats", name = "Rats", kind = "monster", becomes = "trinket", on_held = { grow() },
-  enemies = { { "rat", "rat" }, { "rat", "rat", "rat" }, { "rat", "rat", "rat", "rat" }, { "rat", "rat", "rat", "rat", "rat" }, { "rat", "rat", "rat", "rat", "rat", "rat" } },
+  enemies = {
+    { "rat", "rat", "giant_rat", "rat", "plague_rat" },
+    { "giant_rat", "rat", "plague_rat", "rat", "brood_rat" },
+    { "rat", "rat", "brood_rat", "plague_rat", "giant_rat" },
+    { "rat", "plague_rat", "rat", "giant_rat", "rat" },
+  },
   gains = { { apply("gnawing") }, { apply("underfoot") } },
   merged = { "Pack of Rats", "Swarm of Rats" },
   for_each_beside = { treasure = { apply("greedy") } },
 }
 delve_card {
   id = "skeletons", name = "Skeletons", kind = "monster", tags = { "undead" }, on_held = { grow() },
-  enemies = { { "skeleton" }, { "skeleton", "skeleton" }, { "skeleton", "skeleton", "archer" }, { "skeleton", "skeleton", "skeleton", "archer" }, { "skeleton", "skeleton", "skeleton", "archer", "archer" } },
+  enemies = {
+    { "skeleton_warrior", "skeleton_brute", "skeleton_mage", "skeleton_warrior", "archer" },
+    { "skeleton_warrior", "skeleton_warrior", "archer", "skeleton_brute", "skeleton_mage" },
+    { "skeleton_warrior", "archer", "skeleton_mage", "skeleton_warrior", "drummer" },
+    { "skeleton_warrior", "skeleton_warrior", "drummer", "archer", "skeleton_brute" },
+    { "skeleton_warrior", "archer", "gravedigger", "skeleton_warrior", "skeleton_brute" },
+  },
   gains = { { apply("knitting") }, { apply("undying") } },
   merged = { "Skeleton Patrol", "Skeleton Legion" },
 }
 delve_card {
   id = "ogre", name = "Ogre", kind = "monster", becomes = "hoard",
   appears = function(threat_level) return threat_level >= 1 end,
-  enemies = { { "ogre" }, { "ogre", "cutthroat" }, { "ogre", "cutthroat", "archer" }, { "ogre", "cutthroat", "cutthroat", "archer" }, { "ogre", "cutthroat", "cutthroat", "archer", "archer" } },
+  enemies = {
+    { "ogre", "goblin", "goblin_slinger", "goblin", "cutthroat" },
+    { "ogre", "cutthroat", "goblin_slinger", "goblin", "goblin" },
+    { "ogre", "goblin", "cutthroat", "goblin_slinger", "goblin_slinger" },
+  },
   gains = { { apply("crushing") }, { apply("furious") } },
   merged = { "Ogre Brothers", "Ogre Clan" },
 }
 delve_card {
   id = "hound", name = "Keeper's Hound", kind = "monster", becomes = "collar", on_held = { grow() },
-  enemies = { { "hound" }, { "hound", "hound" }, { "hound", "hound", "hound" }, { "hound", "hound", "hound", "hound" }, { "hound", "hound", "hound", "hound", "hound" } },
+  enemies = {
+    { "hound", "whelp", "whelp", "hound", "stalker" },
+    { "hound", "stalker", "whelp", "whelp", "hound" },
+    { "hound", "hound", "whelp", "stalker", "whelp" },
+  },
   gains = { { apply_one("calling") }, { apply("harrying") } },
   merged = { "Hunting Hounds", "The Wild Hunt" },
+}
+
+delve_card {
+  id = "ghouls", name = "Ghouls", kind = "monster", tags = { "undead" }, becomes = "trinket", on_held = { grow() },
+  enemies = {
+    { "ghoul", "crawler", "crawler", "ghoul", "gravedigger" },
+    { "ghoul", "crawler", "gravedigger", "crawler", "ghoul" },
+    { "ghoul", "skeleton_warrior", "crawler", "crawler", "archer" },
+  },
+  gains = { { apply("harrying") }, { apply("foul") } },
+  merged = { "Ghoul Pack", "Ghoul Feast" },
 }
 
 -- What fighting two different kinds together does, and to which of them.
@@ -46,12 +78,45 @@ delve_pair { id = "rats_ogre", name = "The Ogre throws rats at you", cards = { "
 delve_pair { id = "hound_rats", name = "The Hound leads the pack", cards = { "hound", "rats" }, on = "rats", aura = "led" }
 delve_pair { id = "hound_bones", name = "The Hound leads the pack", cards = { "hound", "skeletons" }, on = "skeletons", aura = "led" }
 delve_pair { id = "hound_ogre", name = "The Hound leads the pack", cards = { "hound", "ogre" }, on = "ogre", aura = "led" }
+delve_pair { id = "hound_ghouls", name = "The Hound leads the pack", cards = { "hound", "ghouls" }, on = "ghouls", aura = "led" }
+delve_pair { id = "ghouls_bones", name = "The ghouls gnaw on the bones", cards = { "ghouls", "skeletons" }, on = "ghouls", aura = "knitting" }
 
--- The Keepers. You can stack tools on one, like any other monster.
+-- What a floor can ask for. Every board has three, one for each floor. They're about how
+-- you set the floor out, and never about how you fight. "name" is what it asks you to do.
 
-delve_card { id = "bone_king", name = "The Bone King", kind = "keeper", tags = { "undead" }, enemies = { { "bone_king" } } }
-delve_card { id = "abbess", name = "The Drowned Abbess", kind = "keeper", tags = { "undead" }, enemies = { { "abbess" } } }
-delve_card { id = "furnace", name = "The Furnace", kind = "keeper", enemies = { { "furnace" } } }
+delve_ask { id = "full", name = "Leave no empty places", met = function(floor) return floor.empty == 0 end }
+delve_ask { id = "gap", name = "Leave an empty place", met = function(floor) return floor.empty > 0 end }
+delve_ask { id = "company", name = "Have a fight, with nobody on their own", met = function(floor) return floor.fights > 0 and floor.alone == 0 end }
+delve_ask { id = "one", name = "Have exactly one card of monsters", met = function(floor) return floor:count("monster") == 1 end }
+delve_ask { id = "terrain", name = "Have some terrain", met = function(floor) return floor:count("terrain") > 0 end }
+delve_ask { id = "prize", name = "Have a prize", met = function(floor) return floor:count("prize") > 0 end }
+delve_ask { id = "first", name = "Start with a fight", met = function(floor) return floor:starts_with("monster") end }
+delve_ask { id = "mixed", name = "Have three different kinds of card", met = function(floor) return floor.kinds == 3 end }
+
+-- What comes of that depends on where you're going. Both of these have something for each
+-- floor, from the top. "on_met" is what you get for every floor that had what it asked for,
+-- once you've walked the board. "on_unmet" is what everyone on the last floor starts with,
+-- for every one that didn't.
+
+-- The Keepers. You can stack tools on one, like any other monster. What each has in
+-- "on_unmet" makes more of how he already fights, and every one of the three asks something
+-- different of you.
+
+-- Beat everyone at once, don't let the axe land, and don't get hit.
+delve_card {
+  id = "bone_king", name = "The Bone King", kind = "keeper", tags = { "undead" }, enemies = { { "bone_king", "skeleton_warrior", "archer" } },
+  on_unmet = { apply("undying"), apply("looming"), apply("crushing") },
+}
+-- Finish it quickly, hit harder than she heals, and don't get hit.
+delve_card {
+  id = "abbess", name = "The Drowned Abbess", kind = "keeper", tags = { "undead" }, enemies = { { "abbess", "drowned", "drowned" } },
+  on_unmet = { apply("surging"), apply("waterfed"), apply("grasping") },
+}
+-- Don't leave it half dead, don't count on breaking the big one, and don't get hit.
+delve_card {
+  id = "furnace", name = "The Furnace", kind = "keeper", enemies = { { "furnace", "cinder", "cinder" } },
+  on_unmet = { apply("stoked"), apply("furious"), apply("scorching") },
+}
 
 -- Terrain changes every fight it touches, for both sides. "on_won" is when you win one of
 -- them. A "challenge" is judged as you walk across, by the fights you've already had in
@@ -131,6 +196,18 @@ delve_card { id = "collar", name = "Keeper's Collar", kind = "treasure", collars
 
 delve_card { id = "quiet_corner", name = "Quiet Corner", kind = "event", on_descend = { grow() }, on_reach = { clear_strain { 2, 3, 4 }, heal { 6, 9, 12 }, catch_breath() } }
 
+-- "gamble" is something you can try when you get there, or walk past. One of its four marks
+-- starts good, and everything it "likes" that it touches turns another. "likes" is "empty"
+-- for an empty place, or a kind, a tag, or an ID.
+delve_card {
+  id = "coffin", name = "Sealed Coffin", kind = "event",
+  gamble = { likes = "empty", on_well = { items { 2, 3, 3 } }, on_badly = { follow("ghoul") } },
+}
+
+-- "on_given" means you can leave a card with it. It's what happens to that card before you
+-- get it back, as the next round starts.
+delve_card { id = "prisoner", name = "Another Prisoner", kind = "event", on_given = { grow() } }
+
 -- What something you left standing in a fight is here. "stands_for" says which card it
 -- was. Only a talent puts one on the board.
 
@@ -169,10 +246,13 @@ delve_card { id = "healing_flask", name = "Healing flask", kind = "tool", fits =
 -- and "on_open" is only if you choose to open it. "guard" waits in the last place of
 -- the board before it.
 
-delve_stop { id = "camp", name = "Camp", on_arrive = { make_camp() } }
-delve_stop { id = "vault", name = "Vault", on_open = { items { 2, 3, 3 }, threat { 10, 14, 18 } } }
-delve_stop { id = "crypt", name = "Crypt", guard = "ogre", on_arrive = { items { 2, 3, 3 } } }
-delve_stop { id = "stairs", name = "Stairs", on_arrive = { go_down() } }
+delve_stop { id = "camp", name = "Camp", on_met = { heal(5), clear_strain(1), experience(2) }, on_arrive = { make_camp() } }
+delve_stop { id = "vault", name = "Vault", on_met = { experience(2), experience(2), offer_memory(3) }, on_open = { items { 2, 3, 3 }, threat { 10, 14, 18 } } }
+delve_stop {
+  id = "crypt", name = "Crypt", guard = "ogre", on_arrive = { items { 2, 3, 3 } },
+  on_unmet = { apply("riled", { 2, 3, 3 }), apply("dug_in"), apply("unrelenting") },
+}
+delve_stop { id = "stairs", name = "Stairs", on_met = { heal(6), clear_strain(1), heal(6) }, on_arrive = { go_down() } }
 
 -- The dungeons. Each level lists what's in its deck. "finds" is the tools you can find.
 --
@@ -187,7 +267,7 @@ local finds = { "sword", "holy", "lure", "potion", "rope", "knife", "bomb", "oil
 -- A guard is one of them, and so is the Keeper.
 local function fill_the_board(row)
   for _ = row.guards + 1, row.level + 1 do
-    row:bring("rats", "skeletons", "ogre")
+    row:bring("rats", "skeletons", "ghouls", "ogre")
   end
 end
 
@@ -204,12 +284,12 @@ delve {
     row:shuffle_in("skeletons", 2)
   end,
   levels = {
-    { deck = { "rats", "rats", "skeletons", "skeletons", "skeletons", "ogre",
+    { deck = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre",
                "heavy_silence", "heavy_silence", "blood_in_the_air", "thin_air", "spike_trap",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" } },
-    { deck = { "rats", "skeletons", "skeletons", "skeletons", "ogre", "ogre",
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" } },
+    { deck = { "rats", "skeletons", "skeletons", "ghouls", "ogre", "ogre",
                "heavy_silence", "heavy_silence", "blood_in_the_air", "thin_air", "spike_trap",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" } },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" } },
   },
 }
 delve {
@@ -220,12 +300,12 @@ delve {
     row:shuffle_in("thin_air", 2)
   end,
   levels = {
-    { deck = { "rats", "rats", "rats", "skeletons", "skeletons", "ogre",
+    { deck = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre",
                "thin_air", "thin_air", "heavy_silence", "blood_in_the_air", "loose_floor",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" } },
-    { deck = { "rats", "rats", "skeletons", "skeletons", "ogre", "ogre",
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" } },
+    { deck = { "rats", "rats", "skeletons", "ghouls", "ogre", "ogre",
                "thin_air", "thin_air", "heavy_silence", "blood_in_the_air", "loose_floor",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" } },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" } },
   },
 }
 delve {
@@ -236,11 +316,11 @@ delve {
     row:shuffle_in("blood_in_the_air", 2)
   end,
   levels = {
-    { deck = { "rats", "rats", "rats", "skeletons", "skeletons", "ogre",
+    { deck = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre",
                "blood_in_the_air", "blood_in_the_air", "heavy_silence", "thin_air", "tripwire",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" } },
-    { deck = { "rats", "rats", "skeletons", "skeletons", "ogre", "ogre",
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" } },
+    { deck = { "rats", "rats", "skeletons", "ghouls", "ogre", "ogre",
                "blood_in_the_air", "blood_in_the_air", "heavy_silence", "thin_air", "tripwire",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" } },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" } },
   },
 }

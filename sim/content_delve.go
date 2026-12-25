@@ -43,9 +43,11 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 		d.fail("there's no kind called %q", k.Kind)
 	}
 	in.readMoments(d, &k)
+	k.room.onUnmet = in.readUnmet(d)
+	k.Gamble = in.readGamble(d)
 	k.forEach = in.readNearby(d, "for_each_beside", func(_ string, r rowDeed) bool { return k.noUseForEach(r) })
 	for _, pack := range d.lists("enemies") {
-		k.Enemies = append(k.Enemies, ids[EnemyID](pack))
+		k.Bands = append(k.Bands, ids[EnemyID](pack))
 	}
 	k.checkContents(d)
 	return k
@@ -57,6 +59,7 @@ func (in *interpreter) readMoments(d *definition, k *DelveCardKind) {
 	k.onHeld = in.readRowList(d, "on_held", rowDeed.notToACard)
 	k.onDescend = in.readRowList(d, "on_descend", rowDeed.notToACard)
 	k.onWon = in.readRowList(d, "on_won", rowDeed.notToACard)
+	k.onGiven = in.readRowList(d, "on_given", rowDeed.notToACard)
 	k.onFight = in.readRowList(d, "on_fight", rowDeed.neverStarts)
 	k.whileOn = in.readRowList(d, "while_on", rowDeed.notAPower)
 	k.onClaim, k.appears, k.fits = in.callback(d, "on_claim"), in.callback(d, "appears"), in.callback(d, "fits")
@@ -93,6 +96,8 @@ func (k DelveCardKind) checkContents(d *definition) {
 func (k DelveCardKind) checkLists(d *definition) {
 	k.checkPrize(d)
 	k.checkTerrain(d)
+	k.checkRoom(d)
+	k.checkEvent(d)
 	inTheRow := k.beside != nil || k.forEach != nil
 	toolOnly := k.whileOn != nil || k.onFight != nil && k.Kind != Terrain
 	switch {
@@ -101,6 +106,29 @@ func (k DelveCardKind) checkLists(d *definition) {
 	case k.Kind == Tool && inTheRow:
 		d.fail("beside and for_each_beside aren't for tools, because they never have a place of their own")
 	}
+}
+
+func (k DelveCardKind) checkRoom(d *definition) {
+	if k.Kind != KeeperCard && k.room.asks() {
+		d.fail("on_unmet is for a Keeper, or a stop on the map")
+	}
+}
+
+func (k DelveCardKind) checkEvent(d *definition) {
+	if k.Kind != Happening && (k.Gamble != nil || k.onGiven != nil) {
+		d.fail("gamble and on_given are for events")
+	}
+}
+
+// readGamble reads what could come of trying it.
+func (in *interpreter) readGamble(d *definition) *Gamble {
+	for _, g := range d.tables("gamble", "gamble") {
+		g.need("likes", "on_well", "on_badly")
+		read := &Gamble{likes: g.text("likes"), onWell: in.readHappenings(g, "on_well"), onBadly: in.readHappenings(g, "on_badly")}
+		g.finish()
+		return read
+	}
+	return nil
 }
 
 func (k DelveCardKind) checkPrize(d *definition) {
@@ -124,29 +152,61 @@ func (k DelveCardKind) checkTerrain(d *definition) {
 // checkWho makes sure that there's someone to fight, however big the group is, and that
 // each level does something.
 func (k DelveCardKind) checkWho(d *definition) {
-	sizes, gains := 0, 0
+	most, gains := 0, 0
 	switch k.Kind {
 	case Monsters:
-		sizes, gains = TopSize, TopLevel-1
+		most, gains = smallest-1+TopSize, TopLevel-1
 	case KeeperCard:
-		sizes = 1
+		most = smallest
 	}
-	if len(k.Enemies) != sizes {
-		d.fail("enemies needs %d lists for a %s, one for each size of group", sizes, k.Kind)
-	}
+	k.checkBands(d, most)
 	if len(k.gains) != gains {
 		d.fail("gains needs %d lists for a %s, one for each level after the first", gains, k.Kind)
+	}
+}
+
+// checkBands makes sure every list has enough people in it for the biggest group.
+func (k DelveCardKind) checkBands(d *definition, most int) {
+	if (len(k.Bands) > 0) != k.fights() {
+		d.fail("enemies is for a monster or a keeper, and they need it")
+	}
+	if slices.ContainsFunc(k.Bands, func(band []EnemyID) bool { return len(band) != most }) {
+		d.fail("each list in enemies needs %d for a %s", most, k.Kind)
 	}
 }
 
 func (in *interpreter) readStop(d *definition) StopKind {
 	k := StopKind{ID: StopID(d.id), Name: d.text("name"), Guard: DelveCardID(d.text("guard")),
 		onArrive: in.readFinds(d, "on_arrive", false), onOpen: in.readFinds(d, "on_open", true)}
+	k.Room = Room{onMet: in.readHappenings(d, "on_met"), onUnmet: in.readUnmet(d)}
+	d.oneForEachFloor("on_met", k.onMet)
+	if k.onMet != nil && k.onUnmet != nil {
+		d.fail("it can have on_met or on_unmet, but not both")
+	}
 	k.Rest, k.Down = doing(k.onArrive, campHere), doing(k.onArrive, goesDown)
 	if k.opens() && k.finds(k.onOpen, 1) == "" {
 		d.fail("on_open needs something to find")
 	}
 	return k
+}
+
+// readUnmet reads what everyone on the last floor starts with, for each floor that doesn't
+// have what it asks for.
+func (in *interpreter) readUnmet(d *definition) []rowDeed {
+	all := in.readRowList(d, "on_unmet", func(r rowDeed) bool { return r.starts == nil || r.yours })
+	d.oneForEachFloor("on_unmet", all)
+	return all
+}
+
+func (d *definition) oneForEachFloor(field string, all []rowDeed) {
+	if all != nil && len(all) != board.Floors {
+		d.fail("%s needs one for each of %d floors", field, board.Floors)
+	}
+}
+
+func (in *interpreter) readAsk(d *definition) AskKind {
+	d.need("met")
+	return AskKind{ID: AskID(d.id), Name: d.text("name"), met: in.callback(d, "met")}
 }
 
 func (in *interpreter) readPair(d *definition) Pair {
@@ -222,18 +282,29 @@ func (c content) checkDelveCard(k DelveCardKind) error {
 	if err := c.haveDelveCards(k.Becomes); err != nil {
 		return err
 	}
-	for _, e := range slices.Concat(k.Enemies...) {
+	for _, e := range slices.Concat(k.Bands...) {
 		if _, ok := c.enemies[e]; !ok {
 			return fmt.Errorf("there's no enemy called %q", e)
 		}
 	}
-	if near, ok := find(slices.Concat(k.beside, k.forEach), func(n nearby) bool { return !c.inTheRow(n.who) }); ok {
-		return fmt.Errorf("there's nothing called %q to be beside", near.who)
+	if err := c.checkNeighbours(k); err != nil {
+		return err
 	}
 	if k.StandsFor != "" && c.cards[k.StandsFor].stands == nil {
 		return fmt.Errorf("%q isn't a card that stands in the line", k.StandsFor)
 	}
 	return c.haveItems(k.InFight)
+}
+
+// checkNeighbours makes sure that whatever it wants beside it exists.
+func (c content) checkNeighbours(k DelveCardKind) error {
+	if g := k.Gamble; g != nil && g.likes != emptyPlace && !c.inTheRow(g.likes) {
+		return fmt.Errorf("there's nothing called %q for it to like", g.likes)
+	}
+	if near, ok := find(slices.Concat(k.beside, k.forEach), func(n nearby) bool { return !c.inTheRow(n.who) }); ok {
+		return fmt.Errorf("there's nothing called %q to be beside", near.who)
+	}
+	return nil
 }
 
 // inTheRow is whether any card could match a kind, a tag, or an ID.

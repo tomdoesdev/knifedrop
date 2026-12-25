@@ -33,6 +33,8 @@ const beat = ms => hurried ? null : new Promise(done => {
   endBeat = () => { clearTimeout(timer); done() }
 })
 const canStroll = () => game.between && !game.ending && game.row.phase === 'walk'
+const tempted = () => game.choices.some(c => c.line.open) // there's something here to open, or walk past
+const movingOn = () => canStroll() && !tempted()
 const news = () => game.news ? game.log.slice(-game.news).join(' ') : ''
 
 async function stroll(first) {
@@ -44,7 +46,7 @@ async function stroll(first) {
     draw()
     await beat(1200)
   }
-  while (mine === going && await send({ walk: true }) && canStroll()) {
+  while (mine === going && await send({ walk: true }) && movingOn()) {
     if (mine === going) await beat(Math.min(2600, 900 + news().length * 14))
   }
   if (mine === going) strolling = false
@@ -159,7 +161,7 @@ function draw() {
     showRow($('row'), game.row, {
       send, error: error && message()[0], who: game.adventurer.id, news: news(), changes, stop,
       found: game.row.found.map(c => button(cardClass(c), () => send({ pick: c.id }), ...face(c))),
-      choices: game.ending ? [] : strolling && canStroll() ? [{ button: button('', () => stop(), el('span', '', 'Stop here'), el('small', '', 'Enter hurries you along. Any other key stops you')) }]
+      choices: game.ending ? [] : strolling && movingOn() ? [{ button: button('', () => stop(), el('span', '', 'Stop here'), el('small', '', 'Enter hurries you along. Any other key stops you')) }]
         : [...growing().map(b => ({ button: b })), ...game.choices.map(c => ({ ...c, button: choice(canStroll() && c.line.walk ? { ...c, note: 'Until something needs you' } : c) }))],
     })
   } else drawFight()

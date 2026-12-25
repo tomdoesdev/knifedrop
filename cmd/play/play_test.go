@@ -241,15 +241,34 @@ func TestBoardPreview(t *testing.T) {
 		"  4 Skeletons              5 Thin air               6 Unknown memory\n",
 		" Floor 2\n",
 		"touches Skeletons at 4, Unknown memory at 6, Rats at 2\n",
-		"the dungeon's, so you can't leave it out",
+		"the dungeon's, so you can't leave it out, and it stays on floor 1",
 		"  1  empty. Rest here, and start with an extra card",
 		"Fight at 2 (danger 2, arrive rested)", "Fighting in Thin air, level 1",
 		"Fight at 4 (danger 3, arrive rested)", "Fighting in Thin air, level 2",
 		"Unknown memory at 6, for 1 danger: choose 1 of 3 cards",
 		"Challenge at 5, Thin air: ", "Fights it goes by: 2",
 	)
-	typed(t, s, "back rats")
-	shows(t, typed(t, s, "put rats 6"), "6 Rats", "  unknown_memory ") // they swap
+	typed(t, s, "back skeletons")
+	shows(t, typed(t, s, "put skeletons 6"), "6 Skeletons", "  unknown_memory ") // they swap
+}
+
+// Each floor says what it asks for, whether it has that, and what comes of it.
+func TestRoomsOnTheScreen(t *testing.T) {
+	setup := `{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","path":["crypt"],"asks":["terrain","gap","full"],"row":["","","","","","","","","ogre!"],"hand":["thin_air"]}}}`
+	s, err := session.Replay(t.TempDir(), "room", strings.NewReader(setup))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := s.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	shows(t, typed(t, s, "look"),
+		"Floor 1 asks you to: Have some terrain [not yet]. If not, everyone on floor 3 is riled (2): hits do 2 more damage\n",
+		"Floor 2 asks you to: Leave an empty place [done]", "Everyone here is riled (2), because floor 1")
+	shows(t, typed(t, s, "put thin_air 1"), "Floor 1 asks you to: Have some terrain [done]")
+	shows(t, typed(t, s, "walk"), "Floor 3 doesn't have what it asked for: leave no empty places")
 }
 
 // An unknown memory stops you at the end of the round, until you've chosen.

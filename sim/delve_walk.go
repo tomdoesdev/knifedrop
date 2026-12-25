@@ -18,6 +18,9 @@ func (d *Delve) check(c Command) error {
 	case PickCard:
 		return d.canPick(c.Num)
 	case TakePath, OpenUp:
+		if d.Phase == Walking && c.Kind == OpenUp {
+			return d.canTry()
+		}
 		return d.canTravel(c)
 	}
 	return ErrNotNow
@@ -46,6 +49,7 @@ func (v *delver) do(c Command) {
 	case WalkOn:
 		if d.Phase == Placing {
 			d.setOff()
+			v.tellAsks()
 		}
 		v.nextPlace()
 	case PickCard:
@@ -53,6 +57,10 @@ func (v *delver) do(c Command) {
 	case TakePath:
 		v.takePath(c.Num)
 	case OpenUp:
+		if d.Phase == Walking {
+			v.try()
+			return
+		}
 		v.openUp()
 	}
 }
@@ -79,7 +87,7 @@ func (d *Delve) commands() []Command {
 // moves is everything you might do with one card, or what's on top of it.
 func (c *DelveCard) moves(places int) []Command {
 	var all []Command
-	for _, each := range slices.Concat([]*DelveCard{c}, c.Tools, c.Pile) {
+	for _, each := range c.stack() {
 		all = append(all, Command{Kind: TakeBack, Num: each.Num})
 	}
 	all = append(all, Command{Kind: Buckle, Num: c.Num})
@@ -91,7 +99,8 @@ func (c *DelveCard) moves(places int) []Command {
 
 // setOff is the end of setting out the board. What's on your belt stays there now.
 func (d *Delve) setOff() {
-	d.Phase = Walking
+	d.Phase, d.Owed = Walking, d.Holding()
+	d.settleAsks()
 	for _, c := range slices.Concat(d.Belt, d.Row) {
 		if c == nil {
 			continue
@@ -239,6 +248,12 @@ func (v *delver) useUp(t *DelveCard) {
 	}
 }
 
+// collect is everything you get for walking a board.
+func (v *delver) collect() {
+	v.gather()
+	v.payRoom()
+}
+
 // gather gives you the treasure in the board. What's in it is luck.
 func (v *delver) gather() {
 	d := v.Delve
@@ -279,7 +294,7 @@ func (v *delver) meet() {
 func (v *delver) beat(standing []CardID, fought Fought) {
 	d := v.Delve
 	c := d.clashAt(d.At)
-	d.At = c.Last
+	d.At, d.Following = c.Last, nil
 	v.claim(c, fought)
 	if c.Keeper {
 		v.gather()

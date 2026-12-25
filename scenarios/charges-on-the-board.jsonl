@@ -1,5 +1,5 @@
 {"note": "Its uses are shared between the board and fights. After each one, it goes back where it came from."}
-{"run": {"seed": 1, "health": 20, "deck": ["roundhouse", "roundhouse", "roundhouse", "roundhouse", "roundhouse"], "delve": {"id": "crown", "row": ["rats", "", "rats"], "hand": ["healing_flask"], "belt": ["healing_flask", "bomb"]}}}
+{"run": {"seed": 1, "health": 20, "deck": ["roundhouse", "roundhouse", "roundhouse", "roundhouse", "roundhouse"], "delve": {"id": "crown", "row": ["rats[rat+rat]", "", "rats[rat+rat]"], "hand": ["healing_flask"], "belt": ["healing_flask", "bomb"]}}}
 {"put": "healing_flask#5", "in": 1}
 {"walk": true}
 {"belt": "bomb", "at": "r1", "expect": {"health": 25}}

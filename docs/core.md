@@ -30,7 +30,7 @@ You always see the price before you pay it. If an idea has nothing to do with th
 - **Neighbours change each other.** Terrain and prizes reach the floors above and below them too.
 - **Winning a fight makes the terrain around it stronger,** so the order matters.
 - **What you hold back grows,** and adds threat.
-- **The dungeon always has a say.** It adds monsters you can move, but not leave out.
+- **The dungeon always has a say.** It adds monsters you can move along their floor, but not leave out. [Each floor asks for something](board.md#rooms-direction) too.
 
 **The choice:** what goes next to what, and what can wait?
 
@@ -68,7 +68,7 @@ You always see the price before you pay it. If an idea has nothing to do with th
 
 ## Keeping it small
 
-**Everything new has to be a card on the board, a talent, a piece of gear, an item, or an enemy.** If an idea needs a sixth kind of thing, leave it out.
+**Everything new has to be a card on the board, something [a floor asks for](board.md#rooms-direction), a talent, a piece of gear, an item, or an enemy.** If an idea needs another kind of thing, leave it out.
 
 - **Most cards should use the rules that make this game different:** timers, where enemies stand, exertion, and neighbours. Plain damage and plain block are there to hold those together, and shouldn't be most of a deck.
 - **Nothing is only a tax.** If all a card does is take some health, it isn't finished.
@@ -80,7 +80,6 @@ You always see the price before you pay it. If an idea has nothing to do with th
 | In the prototype | Here |
 |---|---|
 | Strain, Exhaustion, Worn Out, and Well Rested | One kind of bad card |
-| Starting with a full belt | Nothing. You wake up with empty hands |
 | The map | Perhaps only two ways on at the end of a board |
 
 **For later, once a single run is fun:** anything that carries over between runs. [Later](later.md) keeps those ideas safe.

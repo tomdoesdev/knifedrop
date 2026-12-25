@@ -154,7 +154,7 @@ func TestChoosingARun(t *testing.T) {
 
 func TestTheBeltOnThePage(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	inAFight(t, s, `{"seed":1,"deck":["brace"],"delve":{"id":"crown","row":["skeletons"],"belt":["fireball","healing_flask"]}}`)
+	inAFight(t, s, `{"seed":1,"deck":["brace"],"delve":{"id":"crown","row":["skeletons[skeleton]"],"belt":["fireball","healing_flask"]}}`)
 	send := func(line string, status int) view {
 		t.Helper()
 		return post[view](t, s, "POST", "/command", line, status)
@@ -318,7 +318,7 @@ func checkPromise(t *testing.T, what string, aim player.Target, was, now []sim.E
 
 func TestHits(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	inAFight(t, s, `{"seed":3,"deck":["brace"],"delve":{"id":"crown","row":["skeletons"],"belt":["fireball"]}}`)
+	inAFight(t, s, `{"seed":3,"deck":["brace"],"delve":{"id":"crown","row":["skeletons[skeleton]"],"belt":["fireball"]}}`)
 	w := httptest.NewRecorder()
 	s.handler().ServeHTTP(w, httptest.NewRequest("POST", "/command", strings.NewReader(`{"belt":"fireball"}`)))
 	v := s.view()
@@ -342,7 +342,7 @@ func pictured(plan sim.DelvePlan) (ids []string) {
 		cards = append(cards, level.Deck...)
 	}
 	for _, card := range cards {
-		for _, id := range slices.Concat(card.Kind().Enemies...) {
+		for _, id := range slices.Concat(card.Kind().Bands...) {
 			ids = append(ids, string(id))
 		}
 	}
@@ -385,7 +385,7 @@ func checkPainted(t *testing.T, rooms []byte, id string) {
 func rowRooms() []string {
 	var ids []string
 	for _, k := range sim.DelveCards() {
-		if len(k.Enemies) == 0 && k.Kind != sim.Tool {
+		if len(k.Bands) == 0 && k.Kind != sim.Tool {
 			ids = append(ids, string(k.ID))
 		}
 	}
@@ -427,7 +427,7 @@ func playLines(t *testing.T, s *server, lines ...headless.Line) {
 // Each key does one thing, and every button works.
 func TestKeysOnThePage(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	inAFight(t, s, `{"seed":1,"deck":["punch"],"added":["strain"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"],"path":["camp","vault"]}}`)
+	inAFight(t, s, `{"seed":1,"deck":["punch"],"added":["strain"],"delve":{"id":"crown","row":["rats[rat]"],"belt":["bomb"],"path":["camp","vault"]}}`)
 	playLines(t, s, headless.Line{Belt: "bomb", At: new(sim.Rank)}, headless.Line{Walk: true})
 	got := map[string]string{}
 	for _, c := range s.view().Choices {

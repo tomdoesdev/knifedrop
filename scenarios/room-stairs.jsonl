@@ -1,0 +1,3 @@
+{"note": "The way to the stairs gets you ready for the next level."}
+{"run": {"seed": 1, "deck": ["punch"], "health": 20, "delve": {"id": "crown", "asks": ["gap", "terrain", "gap"]}}}
+{"walk": true, "expect": {"run": {"health": 32, "delve": {"level": 2}}}}

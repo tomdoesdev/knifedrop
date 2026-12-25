@@ -1,0 +1,10 @@
+{"note": "Stoked adds 3 to the Furnace's attack for each quarter of its health it's lost. Furious means that breaking the attack doesn't stop it, and it starts the next one straight away."}
+{"run": {"seed": 1, "deck": ["hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist"], "delve": {"id": "forge", "level": 1, "asks": ["terrain", "terrain", "gap"], "row": ["", "", "", "", "", "", "", "", "furnace[furnace]:3!"], "belt": ["bomb", "bomb"]}}}
+{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "furnace", "health": 63, "hits": 32}]}}
+{"belt": "bomb"}
+{"play": "hammer_fist"}
+{"play": "hammer_fist", "expect": {"enemies": [{"at": "r1", "id": "furnace", "hits": 35}]}}
+{"end": true}
+{"drop": ["hammer_fist"]}
+{"belt": "bomb", "expect": {"said": ["You use the Bomb", "takes 12 damage", "You break", "draws a breath", "no longer off balance"], "enemies": [{"at": "r1", "id": "furnace", "hits": 38, "in": 3, "breaks": 57}]}}
+{"note": "It takes more to break the next one, as it does for anyone."}

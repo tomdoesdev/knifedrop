@@ -1,5 +1,5 @@
 {"note": "Stopping in the middle of a fight, and coming back, starts that fight again from the same place on the board."}
-{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["thin_air", "rats"], "deck": ["chest"], "belt": ["bomb"]}}}
+{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["thin_air", "rats[rat+rat]"], "deck": ["chest"], "belt": ["bomb"]}}}
 {"walk": true}
 {"walk": true}
 {"end": true}

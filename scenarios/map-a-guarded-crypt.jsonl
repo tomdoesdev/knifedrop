@@ -1,4 +1,4 @@
 {"note": "Whoever guards a crypt waits in the last place of the board before it, and is one of the monsters the dungeon adds. Get there, and what's inside is yours, without any threat."}
 {"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "path": ["camp", "crypt"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest", "chest"]}}}
 {"walk": true}
-{"go": 2, "expect": {"run": {"delve": {"to": "crypt", "row": ["", "", "skeletonsx3^", "", "", "", "", "", "ogre:2!"]}}}}
+{"go": 2, "expect": {"run": {"delve": {"to": "crypt", "row": ["", "", "rats^", "", "", "", "", "", "ogre:2!"]}}}}

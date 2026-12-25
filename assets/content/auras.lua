@@ -18,6 +18,9 @@ aura { id = "fused",      name = "Fused",      lasts = 2, effects = { explosive 
 -- This outlasts the fight.
 aura { id = "hexed", name = "Hexed", ends = "rest", effects = { exposed = 1 } }
 
+-- What a Skeleton Mage does for the others.
+aura { id = "mended", name = "Mended", lasts = 2, effects = { knitting = 3 } }
+
 aura { id = "soaked",   name = "Soaked",   lasts = 2, effects = { wet = true } }
 aura { id = "drenched", name = "Drenched", lasts = 2, effects = { wet = true, exposed = 2 } }
 
@@ -51,6 +54,7 @@ aura { id = "crushing", name = "Crushing",           effects = { crushing = true
 aura { id = "furious",  name = "Furious",            effects = { unshaken = true } }
 aura { id = "calling",  name = "Calling", effects = { howling = 1 } }
 aura { id = "harrying", name = "Harrying",           effects = { tiring = 1 } }
+aura { id = "foul", name = "Foul", text = "you're hexed if one of its attacks gets through", on_hurting = { gain("hexed") } }
 aura {
   id = "underfoot", name = "Underfoot", text = "the first of its attacks to get through puts a Fumble in your deck",
   on_hurting = { add_card("fumble"), use_up() },
@@ -84,6 +88,28 @@ aura { id = "watched", name = "Watched by a totem", effects = { exposed = 2 } }
 -- The rules give these out themselves: for how deep you are, and for each Keeper's Collar you've found.
 aura { id = "emboldened",  name = "Emboldened",  max_stacks = 9, effects = { fierce = 1 } }
 aura { id = "collared",    name = "Collared",    max_stacks = 9, effects = { exposed = 1 } }
+
+-- What everyone on the last floor of a room has, for each floor that didn't get what it
+-- asked for. They're meant to be bad in different ways, so that which to get rid of depends
+-- on how you fight. These three are for guards.
+aura { id = "riled",       name = "Riled",       max_stacks = 5, effects = { fierce = 1 } }
+aura { id = "dug_in",      name = "Dug in",                      effects = { knitting = 2 } }
+aura { id = "unrelenting", name = "Unrelenting",                 effects = { tiring = 1 } }
+
+-- Each Keeper has his own three instead, which make more of what he already does. Some are
+-- from a monster's level, above.
+aura { id = "looming",  name = "Looming",   effects = { windup_damage = 6 } }
+aura { id = "surging",  name = "Surging",   effects = { drawn_out = 1 } }
+aura { id = "waterfed", name = "Water-fed", effects = { knitting = 3 } }
+aura {
+  id = "grasping", name = "Grasping", text = "the first of its attacks to get through puts a Strain in your deck",
+  on_hurting = { add_card("strain"), use_up() },
+}
+aura { id = "stoked", name = "Stoked", effects = { bloodied = 3 } }
+aura {
+  id = "scorching", name = "Scorching", text = "you burn if one of its attacks gets through",
+  on_hurting = { gain("burning") },
+}
 
 -- What you get from fighting beside a trap. Each only puts cards in your deck, for
 -- that fight. The cards are in ground.lua.

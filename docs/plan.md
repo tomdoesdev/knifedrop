@@ -10,12 +10,12 @@
 
 | Part | How far along it is |
 |---|---|
-| [The board](board.md) | Built: three floors, terrain, challenges, prizes, unknown memories, danger, gaps, and the dungeon's own monsters |
+| [The board](board.md) | Built: three floors, terrain, challenges, prizes, unknown memories, danger, gaps, the dungeon's own monsters, and [rooms](board.md#rooms-direction) |
 | [Fights](combat.md) | Built. Your own slow attacks are only the Shaman's |
 | [Threat, and three Keepers](threat.md) | Built |
 | [Talents](talents.md) | One keystone of six is finished |
 | [The map](dungeon.md#the-map-direction), camps, and [items](items.md) | Built, but parts of them have lost their job |
-| [Events](board.md#events-idea) | One, the Quiet Corner, which is a rest |
+| [Events](board.md#events-direction) | Three: a rest, a gamble, and someone who keeps a card for you |
 | [Gear](character.md#gear-direction), blessings, and forgetting | Not started |
 | Sound, art, and [a real client](#building-the-real-game) | Not started |
 
@@ -25,7 +25,7 @@
 
 ### 1. Make a run the right length
 
-**We want [five or six proper fights a level](dungeon.md#how-long-a-run-takes-direction), and we're still at about twice that.** Every path is one board now, so a run is eight boards and the Keeper. That took the run we recorded from 44 fights to 28, or about three a board.
+**We want [five or six proper fights a level](dungeon.md#how-long-a-run-takes-direction), and we're still at about twice that.** Every path is one board now, so a run is eight boards and the Keeper. That took the runs we recorded from 44 fights to between 24 and 28, or about three a board.
 
 **Play it before cutting any more.** Some of those fights are quick, and some were only there because the board was set out greedily. So time a run, and don't only count the fights.
 
@@ -38,8 +38,8 @@ If it's still too long, there are two more ways to bring it down:
 
 **What to check in the first few runs:**
 
-- **Does your build come together around the middle of level 2?** A memory takes 5 experience now, down from 8, because there are fewer boards to earn it on. In the run we recorded, the last talent came on the second board of level 2.
-- **Does threat still get anywhere?** There are fewer rounds to pay for cards you hold, but nothing lowers it now. The run we recorded met the Keeper at 61. *Suggestion: if it hardly ever gets past 40, make holding cards cost more.*
+- **Does your build come together around the middle of level 2?** A memory takes 5 experience now, down from 8, because there are fewer boards to earn it on. In an earlier run we recorded, the last talent came on the second board of level 2. Treasure rooms can teach you more now, so it may be sooner.
+- **Does threat still get anywhere?** There are fewer rounds to pay for cards you hold, but nothing lowers it now. An earlier run we recorded met the Keeper at 61, and in the latest one, threat filled. *Suggestion: if it hardly ever gets past 40, make holding cards cost more.*
 - **Do you find enough items, and a keepsake?** There are fewer boards to find them on, and a keepsake is only a 10% chance at the end of each.
 
 ### 2. Finish a second way to fight
@@ -57,10 +57,13 @@ If it's still too long, there are two more ways to bring it down:
 
 ### 4. Give the board more to stop for
 
-**A handful of [events](board.md#events-idea) and [curios](board.md#curios-idea).** Without obstacles, every card is a fight, or something that pays for one. These are where the surprises would come from, and they could make the three dungeons feel different.
+**More [events](board.md#events-direction) and [curios](board.md#curios-direction).** Without obstacles, every card is a fight, or something that pays for one. These are where the surprises come from, and they could make the three dungeons feel different.
 
-- **Start with two:** one that's a gamble, and one that takes a card off your hands for a price. The Quiet Corner already rests you.
-- **You wanted to talk about obstacles coming back.** Curios are the best idea we have for that, so this is the time.
+**The first two are built,** and nobody has played them yet. Before adding more, find out:
+
+- **Do you ever open the Sealed Coffin?** It should be tempting at 2 good marks out of 4. If you only open it for a sure thing, going well isn't worth enough. A sure thing is meant to cost a lot too, so see how often you get one without trying.
+- **Is Another Prisoner a real price?** They take a whole place, and what comes back is worse to hold. If giving them your worst card is always right, they should ask for more.
+- **Do they pull your layout in different directions?** One wants empty places, and the other fills one up.
 
 ### 5. Then find something to wear
 
@@ -72,18 +75,16 @@ If it's still too long, there are two more ways to bring it down:
 
 | What | What's wrong | Suggestion |
 |---|---|---|
-| **Starting with a full belt** | You wake up as a prisoner with nothing. It also means that finding your first item isn't exciting | Start with it empty, or with one thing |
 | **Keeper's Collars** | Only a Hound drops one, and Hounds only come with threat | Keep them only if the Hound stays. It's a good reason to fight one |
 | **Exhaustion and Worn Out** | Three systems for being tired is a lot to learn, and the core game wants one kind of bad card | Play without them, and keep Strain |
-| **Vaults** | Only items, and they aren't worth much | They need gear, or an unknown memory |
-| **The map** | Vaults and crypts used to change the boards on the way to them. Now the path to one is much like any other, and they're all the same length too | Keep it, and give each path something of its own. [Where you're heading](dungeon.md#the-map-direction) could change the board on the way |
+| **Vaults** | Opening one only gives you items, and they aren't worth much. The way there does pay experience and an unknown memory now | They need gear |
 
 ## Half built
 
 **We started these, and they'd be worth finishing:**
 
 - **Five keystones of six.** Heavy hands and the Grappler have cards, but no rule or paths. All three of the Shaman's are the same, and the Shaman has no minors. Rain has almost nothing.
-- **Four enemies that nothing brings:** the Ghoul, Drummer, Stalker, and Gravedigger. They're written and tested, and only appear in scenarios. With so few monsters on the board, they're the cheapest variety we have. *Suggestion: the Drummer and Gravedigger make good groups, and could turn up with threat, as Ogres do.*
+- **How hard [bands](rules.md#what-monsters-can-do) are.** On paper, a card has 15% to 45% more health in it than before, and nobody has played them yet. A fight only has room for nine, so stacking three big bands gets you the danger of some who never come.
 - **The three dungeons.** Each has its own Keeper, but their decks only differ by a card or two.
 - **Traps have no [challenge](board.md#challenges-direction),** so walking across one still does nothing.
 - **The Keeper brings the monsters you're holding, and not [your terrain](board.md#what-the-keeper-brings-idea).** So holding terrain when he comes costs you nothing.
@@ -97,8 +98,6 @@ If it's still too long, there are two more ways to bring it down:
 
 **None of these are bugs. They're things that can't happen, or that nothing uses:**
 
-- **Groups of 5.** Every monster lists who's in one, but the most you can meet is 4. A group starts at 3 or less, and threat only adds 1.
-- **The Burning aura.** Fire on the board is gone, so nothing gives it. A Scroll of Fireball uses Immolated instead. Only scenarios still use Burning.
 - **A Striker can't be beaten by two Rats.** If you only end your turn, you dodge them forever, and the fight never ends. Quick attacks need to wear you down eventually, as they do in Heavy silence.
 - **"Breath" and "exertion" are two words for one thing.** *Suggestion: only say exertion on cards.*
 - **The code says "row"** for all the places on the board, in scenarios and saves too. It's harmless, and renaming it would touch nearly every file. *Suggestion: do it when we start the real client, or not at all.*
@@ -133,7 +132,7 @@ If it's still too long, there are two more ways to bring it down:
 **What the real client needs that the prototype never had:**
 
 - **A first run that teaches you.** There are a lot of rules to meet at once: timers, exertion, reach, terrain, danger, gaps, threat, and talents. *Suggestion: let the first few boards hold back terrain, then challenges, then threat.*
-- **Less text.** The page explains itself in sentences. The board has to show most of it with pictures.
+- **Less text.** The page explains itself in sentences. [The look](look.md) is a design for doing it with pictures and symbols instead. It's only mockups so far, and [Building the look](look/building.md) says how to make it real. Its first two steps don't need an engine.
 - **Settings, a controller, and different screen sizes.**
 
 ## What to look for when you play
@@ -148,11 +147,14 @@ If it's still too long, there are two more ways to bring it down:
 | The middle always gets the same kind of card | The board has one right answer, so it needs [sides](board.md#sides-idea) sooner |
 | You put terrain anywhere | It doesn't change a fight enough to notice |
 | You never plan around a challenge | The rewards are too small, or they're too easy to forget |
+| You do whatever all three floors ask, every time | [Rooms](board.md#rooms-direction) are deciding the board for you |
+| You never look at what the floors ask | What comes of it isn't worth bending a plan for |
 | You're worn out before the last floor | There are too many fights |
 
 **On the board**
 
 - Do you move cards around to change which fight comes last?
+- Do you ever choose which floor's request to miss? Does it depend on your build?
 - Do you ever leave a gap on purpose, for the extra card?
 - Do you ever hold something back, hoping it grows? Is the threat worth it?
 - Is it exciting to find an unknown memory? Do you ever turn one down?
@@ -186,6 +188,6 @@ If it's still too long, there are two more ways to bring it down:
 ## Questions for you
 
 1. **How long should a run be?** The target is still 30 to 40 minutes. *Suggestion: keep it, and [time a run](#1-make-a-run-the-right-length) before cutting more fights.*
-2. **What about the rest of [the list](#what-doesnt-have-a-job-any-more)?** *Suggestion: start with an empty belt, and try playing without Exhaustion and Worn Out.*
+2. **What about the rest of [the list](#what-doesnt-have-a-job-any-more)?** *Suggestion: try playing without Exhaustion and Worn Out.*
 3. **Should there be three dungeons at the start of the real game?** *Suggestion: make one good one first, and keep the other two Keepers for later.*
 4. **Are the numbers about right?** What prizes pay, and when threat changes things, were chosen without anyone playing them. 5 experience for a memory comes from recorded runs, and those can't say how it feels.

@@ -1,0 +1,4 @@
+{"note": "One of a coffin's four marks starts good, and each empty place it touches turns another. In a corner that's 3, and in the middle it could be all 4. Filling a place beside it makes the odds worse."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["coffin", "", "", "", "coffin"], "hand": ["rats", "chest"]}}, "expect": {"run": {"delve": {"ahead": {"odds": ["3 of 4", "4 of 4"]}}}}}
+{"put": "rats", "in": 2, "expect": {"run": {"delve": {"ahead": {"odds": ["2 of 4", "4 of 4"]}}}}}
+{"put": "chest", "in": 4, "expect": {"run": {"delve": {"ahead": {"odds": ["1 of 4", "3 of 4"]}}}}}

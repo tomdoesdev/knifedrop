@@ -1,5 +1,5 @@
 {"note": "Quit at a camp, and you come back to where you were resting. You've already had your good night's sleep there."}
-{"run": {"seed": 1, "health": 20, "added": ["strain", "strain"], "deck": ["punch"], "delve": {"id": "crown", "row": ["rats"], "belt": ["bomb", "knife"], "path": ["camp"]}, "threat": 10}}
+{"run": {"seed": 1, "health": 20, "added": ["strain", "strain"], "deck": ["punch"], "delve": {"id": "crown", "row": ["rats[rat+rat]"], "belt": ["bomb", "knife"], "path": ["camp"]}, "threat": 10}}
 {"walk": true}
 {"belt": "bomb", "at": "r1"}
 {"walk": true, "expect": {"run": {"threat": 10, "delve": {"phase": "map"}}}}

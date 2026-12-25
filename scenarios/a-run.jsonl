@@ -1,5 +1,5 @@
 {"note":"Health and threat carry over between fights, and everything else about the fight starts fresh."}
-{"run":{"seed":1,"health":40,"threat":5,"deck":["roundhouse","roundhouse","roundhouse","roundhouse","roundhouse"],"delve":{"id":"crown","row":["rats","","rats"]}}}
+{"run":{"seed":1,"health":40,"threat":5,"deck":["roundhouse","roundhouse","roundhouse","roundhouse","roundhouse"],"delve":{"id":"crown","row":["rats[rat+rat]","","rats[rat+rat]"]}}}
 {"walk":true,"expect":{"run":{"fight":1,"between":false}}}
 {"walk":true,"fails":"during a fight"}
 {"play":"roundhouse","at":"r1","expect":{"run":{"outcome":"ongoing","between":true,"health":40,"strains":0,"threat":5}}}

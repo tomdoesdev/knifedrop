@@ -11,9 +11,8 @@ import (
 // usualBelt is how many slots there are if nobody in particular is wearing it.
 const usualBelt = 3
 
-// BeltSlots is how many things their belt holds. It's full when they set off, so
-// that's however many they start with.
-func (id AdventurerID) BeltSlots() int { return cmp.Or(len(id.Kind().Belt), usualBelt) }
+// BeltSlots is how many things their belt holds.
+func (id AdventurerID) BeltSlots() int { return cmp.Or(id.Kind().Slots, usualBelt) }
 
 // InFight is the item this card is in a fight, or nothing if it's only for the board.
 func (c *DelveCard) InFight() CardID {

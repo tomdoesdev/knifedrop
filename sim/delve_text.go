@@ -19,6 +19,8 @@ func (c *DelveCard) Text() string {
 	s.say(k.Says != "", "pays for the danger of every fight it touches: %s", k.Says)
 	s.monsters(c)
 	s.reaching(c)
+	s.gamble(c)
+	s.keeping(k, c.Level)
 	s.using(c)
 	s.neighbours(c)
 	s.leaving(c.Kind())
@@ -69,7 +71,7 @@ type sentences []string
 
 func (s sentences) text() string {
 	for i, part := range s {
-		s[i] = strings.ToUpper(part[:1]) + part[1:]
+		s[i] = capital(part)
 	}
 	return strings.Join(s, ". ")
 }
@@ -239,7 +241,16 @@ func (k StopKind) Text(level int) string {
 	found := k.finds(k.onArrive, level)
 	s.say(found != "", "you find %s", found)
 	s.say(k.opens(), "open it for %s", k.finds(k.onOpen, level))
+	s.say(k.onMet != nil, "do what each floor asks on the way, and get: %s", said(k.onMet, level))
+	s.say(k.onUnmet != nil, "do what each floor asks on the way, or everyone on the last one is: %s", starting(k.onUnmet, level))
 	return s.text()
+}
+
+// starting is every aura in a list, by name.
+func starting(all []rowDeed, level int) string {
+	var s sentences
+	s.tell(all, level, func(r rowDeed, n int) string { return r.aura.stacked(n) })
+	return strings.Join(s, ", ")
 }
 
 // finds is what there is to find, and then what it costs you.

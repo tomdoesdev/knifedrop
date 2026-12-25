@@ -17,7 +17,7 @@
 | [Cards on the board](#the-board) | Facts, and hooks. Most are lists of deeds, and a few are functions | Terrain grows when you win a fight it touches |
 | Enemies | A list of moves, which can each have lists of deeds too, with a function to choose between them if they need to think | Hit, hit, then daze |
 
-- **One place for each number.** A card's text is written from what it does, so the two can't disagree.
+- **One place for each number.** A card's text is written from what it does, so the two can't disagree. In the real game, [its symbols will be too](look/building.md#symbols-from-code-decided).
 - **Go still owns the rules:** turns, exertion, ranks, threat, and what can be played. It also names the few things the rules depend on, such as Strain, Exhaustion, and Well Rested.
 - **The Lua files ship next to the program,** and are read when it starts. [Shipping the game](tech.md#shipping-the-game-decided) has the details.
 
@@ -195,7 +195,7 @@ chain { id = "one_two", name = "One-two", cards = { "jab", "flurry_of_blows" }, 
 ```lua
 adventurer {
   id = "marta", name = "Marta", tree = "brawler",
-  belt = { "potion", "rope", "fireball" },
+  slots = 3,
   passive = "Attacks do 1 more damage for every 4 full pips",
   recovery = 1,
   attack_bonus = function(game) return math.floor(game.exertion / 4) end,
@@ -205,7 +205,7 @@ adventurer {
 
 - **An ability works like a card.** It has an `on_use`, and its text is written from that in the same way. It can't be aimed at an enemy yet.
 - **`tree`** is the [tree](#talents-and-trees) that's open when they wake up.
-- **`belt`** lists the tools they start with, which also decides how many belt slots they have.
+- **`slots`** is how many things their belt holds. It starts empty.
 - **`recovery`** is how much exertion they get back each turn, before counting unplayed cards.
 - **`attack_bonus`** is optional. It gives the extra damage for each attack.
 - The first adventurer in the file is the default.
@@ -240,7 +240,7 @@ enemy {
 { damage = 7, front = true, on_hurting = { gain("bleeding") }, on_land = { retreat() } },
 { damage = 7, front = true, on_hurting = { mend(size) } },      -- heals for what gets through
 { prepare = "beats a drum", on_land = { apply_others("inspired") } },
-{ prepare = "digs up a grave", on_land = { summon("skeleton") } },
+{ prepare = "digs up a grave", on_land = { summon("skeleton_warrior") } },
 ```
 
 - **Both are lists of [deeds](#deeds).** `on_hurting` can use `add_card`, `gain`, and `mend`. `on_land` can use `add_card`, `apply_others`, `mend`, `retreat`, and `summon`.
@@ -411,7 +411,11 @@ delve_card {
   },
 }
 delve_pair { id = "hound_rats", name = "The Hound leads the pack", cards = { "hound", "rats" }, on = "rats", aura = "led" }
-delve_stop { id = "crypt", name = "Crypt", guard = "ogre", on_arrive = { items { 2, 3, 3 } } }
+delve_stop {
+  id = "crypt", name = "Crypt", guard = "ogre", on_arrive = { items { 2, 3, 3 } },
+  on_unmet = { apply("riled", { 2, 3, 3 }), apply("dug_in"), apply("unrelenting") },
+}
+delve_ask { id = "full", name = "Leave no empty places", met = function(floor) return floor.empty == 0 end }
 ```
 
 | In the file | What it is |
@@ -419,6 +423,7 @@ delve_stop { id = "crypt", name = "Crypt", guard = "ogre", on_arrive = { items {
 | `delve_card` | Anything that can be on the board, or on top of something on it. Its `kind` is `monster`, `keeper`, `terrain`, `prize`, `treasure`, `event`, or `tool` |
 | `delve_pair` | What fighting two kinds of monster together does, and to which of them |
 | `delve_stop` | Somewhere on [the map](rules.md#the-map) of a level |
+| `delve_ask` | [Something a floor can ask for](#what-a-floor-asks-for) |
 | `delve` | [A dungeon](#dungeons) |
 
 **Three numbers are for levels 1, 2, and 3,** as in `hurt { 4, 6, 8 }`. They're the card's own levels, or the dungeon's for a stop. One number, as in `heal(4)`, is the same at every level.
@@ -432,6 +437,8 @@ delve_stop { id = "crypt", name = "Crypt", guard = "ogre", on_arrive = { items {
 | `on_held` | A round ends, and it's still in your hand. Only `grow()` can go in it | Any |
 | `on_descend` | You go down a level with it in your hand. Only `grow()` | Any |
 | `on_won` | You've won a fight it touches. Only `grow()` | Terrain |
+| `on_given` | A round ends, and you've given it a card. It happens to that card, so it's only `grow()`. Having it is what lets you give it one | Events |
+| `gamble` | You choose to try it when you get there. `likes` is what turns its marks good, and then either `on_well` or `on_badly` happens. The odds are in [the rules](rules.md#events) | Events |
 | `on_fight` | A fight starts that it touches, or that a tool is on. It has `gain` for you, and `apply` for everyone else | Terrain and tools |
 | `on_claim` | The round ends, and you've won a fight it touches. It's a function, told `row` and how much `danger` there was | Prizes |
 | `challenge` | You walk across it. `kept` is a function, asked about each `fight` you've had in it, and then either `on_kept` or `on_broken` happens | Terrain |
@@ -442,7 +449,7 @@ delve_stop { id = "crypt", name = "Crypt", guard = "ogre", on_arrive = { items {
 | `appears` | It might be drawn, or put on the board. It's a function, told the threat level, that says whether you could meet it yet | Monsters |
 | `fits` | You put it on a card. It's a function, told how many of the same are there already. Only one fits if it's left out | Tools |
 
-**A neighbour can be a kind, a tag, or the ID of one card,** the same as what a tool can go `on`. So `for_each_beside = { hound = { apply("led") } }` only counts Hounds.
+**A neighbour can be a kind, a tag, or the ID of one card,** the same as what a tool can go `on`. What a gamble `likes` can also be `"empty"`, for an empty place. So `for_each_beside = { hound = { apply("led") } }` only counts Hounds.
 
 ### What a card on the board can do
 
@@ -455,8 +462,11 @@ These are [deeds](#deeds) too, but they happen on the board, so they aren't the 
 | `gain("patient")` | The same, and `on_fight` | Gives you an aura, and how many stacks. Outside a fight, it has to be one that [outlasts a fight](#auras) |
 | `catch_breath()` | The same | Counts as a [gap](board.md#gaps-direction) |
 | `items(1)` | The same, and at a stop | You find some |
-| `grow()` | `on_held`, `on_descend`, `on_won` | The card goes up a level |
-| `apply("burning")` | `beside`, `for_each_beside`, `gains`, `on_fight` | Gives monsters an aura, and how many stacks |
+| `experience(2)` | The same | You learn that much |
+| `offer_memory(3)` | The same | You choose one of that many cards, as an [unknown memory](#cards-in-an-unknown-memory) would offer |
+| `follow("ghoul")` | The same | An enemy follows you, and is in your next fight |
+| `grow()` | `on_held`, `on_descend`, `on_won`, `on_given` | The card goes up a level |
+| `apply("burning")` | `beside`, `for_each_beside`, `gains`, `on_fight`, `on_unmet` | Gives monsters an aura, and how many stacks |
 | `apply_one("calling")` | `gains` | Gives it to only the first of them |
 | `level(1)` | `while_on` | Makes the card it's on that many levels higher |
 | `make_camp()`, `go_down()` | A stop's `on_arrive` | You can rest here, or it's the way to the next level |
@@ -468,7 +478,7 @@ These are [deeds](#deeds) too, but they happen on the board, so they aren't the 
 
 | Field | What it is |
 |---|---|
-| `enemies` | Who you fight, with a list for each of the 5 [sizes of group](rules.md#what-monsters-can-do). A Keeper only has one list |
+| `enemies` | The [bands](rules.md#what-monsters-can-do) you could meet, with a list for each. A monster's lists each have five in them, and a group is the first three, four, or five, so put whoever makes the fight interesting in the first three. A Keeper's have three, and he's first |
 | `merged` | What two of them are called on top of each other, and then three |
 | `becomes` | What it leaves behind |
 | `items`, `collars` | What treasure is worth when the round ends |
@@ -484,12 +494,31 @@ These are [deeds](#deeds) too, but they happen on the board, so they aren't the 
 | `on_arrive` | What happens when you get there |
 | `on_open` | The same, but only if you choose to open it. It can cost `threat` too |
 | `guard` | The card fixed in the last place on the board before it |
+| `on_met` | What you get for each floor on the way that has what it asks for. It's one deed for each floor, from the top |
+| `on_unmet` | What everyone on the last floor starts with, for each floor that doesn't. It's the same kind of list, but only `apply` can go in it |
 
-There has to be one stop that goes down, one where you can rest, and at least three in all.
+There has to be one stop that goes down, one where you can rest, and at least three in all. A stop can have `on_met` or `on_unmet`, but not both. **A `keeper` card can have `on_unmet` too,** for his own board.
+
+### What a floor asks for
+
+**A `delve_ask` has a `name`, which is what it tells you to do, and `met`.** That's a function, told about the `floor`, that says whether it has what it asks for. It's asked again every time you move a card.
+
+| On the `floor` | What it is |
+|---|---|
+| `empty` | How many places have nothing in them |
+| `kinds` | How many different kinds of card there are. A Keeper counts as a monster |
+| `fights` | How many separate fights there are |
+| `alone` | How many of those are only one card of monsters. Merged cards count as more than one |
+| `floor:count("terrain")` | How many cards match a kind, a tag, or an ID, with every merged one counted |
+| `floor:starts_with("monster")` | Whether the first place has one |
+
+- **Only ask about the layout,** and never about a fight. A [challenge](#when-a-card-on-the-board-does-something) is for that.
+- **You don't have to say when it's fair to ask.** The rules look for a board that would meet it, with the hand you have. Something that hardly ever fits just won't come up much.
+- **To add a new fact,** put it in `floorFields` or `floorQuestions` in `sim/scripts_row.go`.
 
 ### Dungeons
 
-A `delve` has its `keeper`, the tools it `finds` for you, and a `deck` for each of its `levels`. A tool can't go in a deck, and nothing else can be found. What's on your belt is up to the [adventurer](#adventurers).
+A `delve` has its `keeper`, the tools it `finds` for you, and a `deck` for each of its `levels`. A tool can't go in a deck, and nothing else can be found. How much your belt holds is up to the [adventurer](#adventurers).
 
 **It has three hooks, and all of them are functions:**
 
@@ -501,7 +530,7 @@ A `delve` has its `keeper`, the tools it `finds` for you, and a `deck` for each 
 
 | What it's told | What's in it |
 |---|---|
-| `row` | It can read `level`, `round`, `threat`, `threat_level`, and `guards`, which is how many monsters are fixed on the board. It can do `row:bring("rats", "ogre")`, which puts one of those in a random empty place, and `row:shuffle_in("hound", 1)`. It can also do `row:gain_experience(n)`, `row:add_threat(n)`, `row:heal(n)`, `row:find_items(n)`, and `row:offer_memories(choices, picks)` |
+| `row` | It can read `level`, `round`, `threat`, `threat_level`, and `guards`, which is how many monsters are fixed on the board. It can do `row:bring("rats", "ogre")`, which puts one of those in a random empty place, on a floor with the fewest of the dungeon's cards, and `row:shuffle_in("hound", 1)`. It can also do `row:gain_experience(n)`, `row:add_threat(n)`, `row:heal(n)`, `row:find_items(n)`, and `row:offer_memories(choices, picks)` |
 | `fight` | `danger`, `rounds`, `overexerted` (how many times), `felled_in_a_turn` (the most health of anyone you beat in one turn, from full), and `last_card_held` (how many turns you'd held the card that won it) |
 
 - **Nothing hidden from the player is ever in either of these,** because the preview runs the same hooks.

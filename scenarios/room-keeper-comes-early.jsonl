@@ -1,0 +1,3 @@
+{"note": "If the Keeper comes early, what the floors were asking for is forgotten, and his board asks for something new. You have what you were holding, so it's always something you could do."}
+{"run": {"seed": 1, "deck": ["punch"], "threat": 99, "delve": {"id": "crown", "path": ["vault"], "asks": ["terrain", "terrain", "terrain"], "hand": ["chest", "thin_air", "rats"]}}}
+{"walk": true, "expect": {"run": {"delve": {"keeper": true, "phase": "place", "asks": ["prize", "mixed", "gap"]}}}}

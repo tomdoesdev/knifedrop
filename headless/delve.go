@@ -171,6 +171,7 @@ type DelveSetup struct {
 	Belt  []string `json:"belt,omitempty"`
 	Deck  []string `json:"deck,omitempty"` // the first one listed is drawn first
 	Path  []string `json:"path,omitempty"`
+	Asks  []string `json:"asks,omitempty"` // what each floor asks for, from the top. Without it, none of them do
 }
 
 // build needs to know how many slots your belt has.
@@ -180,7 +181,7 @@ func (s DelveSetup) build(slots int) (sim.DelveStart, error) {
 		return sim.DelveStart{}, noDelve(s.ID)
 	}
 	start := sim.DelveStart{ID: s.ID, Level: s.Level}
-	start.Exact = s.Level != 0 || s.Row != nil || s.Hand != nil || s.Belt != nil || s.Deck != nil || s.Path != nil
+	start.Exact = s.Level != 0 || s.Row != nil || s.Hand != nil || s.Belt != nil || s.Deck != nil || s.Path != nil || s.Asks != nil
 	if err := s.fits(plan, slots); err != nil {
 		return start, err
 	}
@@ -191,6 +192,9 @@ func (s DelveSetup) build(slots int) (sim.DelveStart, error) {
 func (s DelveSetup) fill(start *sim.DelveStart) error {
 	var err error
 	if start.Path, err = readPath(s.Path); err != nil {
+		return err
+	}
+	if start.Asks, err = readAsks(s.Asks); err != nil {
 		return err
 	}
 	for _, pile := range []struct {
@@ -214,6 +218,21 @@ func readPath(texts []string) ([]sim.StopID, error) {
 		path = append(path, id)
 	}
 	return path, nil
+}
+
+func readAsks(texts []string) ([]sim.Ask, error) {
+	if floors := sim.TheBoard().Floors; len(texts) != 0 && len(texts) != floors {
+		return nil, fmt.Errorf("asks needs one for each of %d floors", floors)
+	}
+	var asks []sim.Ask
+	for _, text := range texts {
+		id := sim.AskID(text)
+		if !id.Known() {
+			return nil, fmt.Errorf("there's nothing a floor can ask for called %q", text)
+		}
+		asks = append(asks, sim.Ask{ID: id})
+	}
+	return asks, nil
 }
 
 // fits checks that there's room for everything.
@@ -271,9 +290,13 @@ func readDelveCard(text string) (*sim.DelveCard, error) {
 	}
 	rest, fixed := strings.CutSuffix(text, "!")
 	rest, forced := strings.CutSuffix(rest, "^")
+	rest, band, err := cutBand(rest)
+	if err != nil {
+		return nil, err
+	}
 	rest, size := cutSize(rest)
 	name, number, leveled := strings.Cut(rest, ":")
-	c := &sim.DelveCard{ID: sim.DelveCardID(name), Level: 1, Fixed: fixed, Forced: forced}
+	c := &sim.DelveCard{ID: sim.DelveCardID(name), Level: 1, Band: band, Fixed: fixed, Forced: forced}
 	if leveled {
 		n, err := strconv.Atoi(number)
 		if err != nil || n < 1 || n > sim.TopLevel {
@@ -285,6 +308,23 @@ func readDelveCard(text string) (*sim.DelveCard, error) {
 		return nil, fmt.Errorf("there's no card for the board called %q", name)
 	}
 	return c, setSize(c, size)
+}
+
+// cutBand takes out exactly who's in a group, such as "[rat+rat]", or nil if it doesn't say.
+func cutBand(text string) (rest string, band []sim.EnemyID, err error) {
+	before, inside, given := strings.Cut(text, "[")
+	if !given {
+		return text, nil, nil
+	}
+	inside, after, _ := strings.Cut(inside, "]")
+	for _, name := range strings.Split(inside, "+") {
+		id := sim.EnemyID(name)
+		if !id.Known() {
+			return "", nil, fmt.Errorf("%s: there's no enemy called %q", text, name)
+		}
+		band = append(band, id)
+	}
+	return before + after, band, nil
 }
 
 // cutSize takes the size of a group off the end, or 0 if it doesn't say.
@@ -313,7 +353,7 @@ func setSize(c *sim.DelveCard, size int) error {
 }
 
 // writeDelveCard is the same thing backwards, with "*" for how many are merged,
-// "(2)" for how many uses are left, and "+" for each tool on it.
+// "(2)" for how many uses are left, and "+" for each tool on it, or the card it's looking after.
 func writeDelveCard(c *sim.DelveCard) string {
 	if c == nil {
 		return ""
@@ -332,6 +372,9 @@ func writeDelveCard(c *sim.DelveCard) string {
 	}
 	for _, t := range c.Tools {
 		text += "+" + writeDelveCard(t)
+	}
+	if c.Given != nil {
+		text += "+" + writeDelveCard(c.Given)
 	}
 	return text
 }
@@ -360,7 +403,11 @@ type ExpectDelve struct {
 	To      sim.StopID      `json:"to,omitempty"`     // the one you're on your way to
 	Seen    *int            `json:"threat_level,omitempty"`
 	Collars *int            `json:"collars,omitempty"`
-	Door    *bool           `json:"keeper,omitempty"` // the Keeper's on the board
+	Door    *bool           `json:"keeper,omitempty"`    // the Keeper's on the board
+	Asks    []sim.AskID     `json:"asks,omitempty"`      // what each floor asks for
+	Follows []sim.EnemyID   `json:"following,omitempty"` // who will be in your next fight
+	Kept    []string        `json:"kept,omitempty"`      // the cards you gave away, which come back next round
+	Met     []bool          `json:"met,omitempty"`       // and whether it has that
 	Ahead   *ExpectAhead    `json:"ahead,omitempty"`
 }
 
@@ -371,6 +418,7 @@ type ExpectAhead struct {
 	Rested     []bool   `json:"rested,omitempty"`
 	Rests      []int    `json:"rests,omitempty"`  // the empty places where you'd catch your breath, from 1
 	Prizes     []string `json:"prizes,omitempty"` // what each would give you, in the order you walk them
+	Odds       []string `json:"odds,omitempty"`   // of each gamble, such as "3 of 4"
 	Judged     []int    `json:"judged,omitempty"` // the places with a challenge you'd be judged on, from 1
 	Experience *int     `json:"experience,omitempty"`
 	Memories   *int     `json:"memories,omitempty"`
@@ -398,6 +446,9 @@ func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
 	sameList(m, "board's belt", writeDelveCards(d.Belt), want.Belt)
 	want.choosing(m, d)
 	want.facing(m, r)
+	want.asked(m, d)
+	sameList(m, "following you", append([]sim.EnemyID{}, d.Following...), want.Follows)
+	sameList(m, "cards you gave away", writeDelveCards(d.Kept), want.Kept)
 	same(m, "board's deck", len(d.Deck), want.Deck)
 	same(m, "last stop", d.Here().ID, unlessEmpty(want.At))
 	same(m, "heading to", d.Heading().ID, unlessEmpty(want.To))
@@ -406,6 +457,7 @@ func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
 	same(m, "keeper", d.Door, want.Door)
 	if want.Ahead != nil {
 		want.Ahead.check(m, r.Ahead())
+		want.Ahead.odds(m, r.Odds())
 	}
 }
 
@@ -430,6 +482,14 @@ func (want ExpectAhead) check(m *mismatches, a sim.Ahead) {
 	sameList(m, "fights ahead", fights, want.Fights)
 	sameList(m, "links", a.Links, want.Links)
 	sameList(m, "links above", a.Above, want.Above)
+}
+
+func (want ExpectAhead) odds(m *mismatches, all []sim.Odds) {
+	var odds []string
+	for _, o := range all {
+		odds = append(odds, o.String())
+	}
+	sameList(m, "odds ahead", odds, want.Odds)
 }
 
 // pays is what you'd earn on the way, and what you'd be judged on.
@@ -460,6 +520,17 @@ func (want ExpectDelve) choosing(m *mismatches, d *sim.Delve) {
 	}
 	same(m, "cards offered", len(found.Cards), want.Offer)
 	same(m, "cards you can take", found.Picks, want.Picks)
+}
+
+// asked is what each floor asks for.
+func (want ExpectDelve) asked(m *mismatches, d *sim.Delve) {
+	var asks []sim.AskID
+	var met []bool
+	for i, a := range d.Asked() {
+		asks, met = append(asks, d.Asks[i].ID), append(met, a.Met)
+	}
+	sameList(m, "what the floors ask for", asks, want.Asks)
+	sameList(m, "what they have", met, want.Met)
 }
 
 func (want ExpectDelve) facing(m *mismatches, r *sim.Run) {

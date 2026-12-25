@@ -1,5 +1,5 @@
 {"note": "Heavy silence dares you to win with a card you've held for two turns. You can see how you're doing during the fight. Keep to it, and you can hold one more card at a time until you go down a level."}
-{"run": {"seed": 1, "deck": ["wild_swing"], "delve": {"id": "crown", "row": ["skeletons", "heavy_silence"]}}}
+{"run": {"seed": 1, "deck": ["wild_swing"], "delve": {"id": "crown", "row": ["skeletons[skeleton]", "heavy_silence"]}}}
 {"walk": true}
 {"end": true, "expect": {"run": {"delve": {"facing": {"heavy_silence": false}}}}}
 {"end": true}

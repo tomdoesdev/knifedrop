@@ -13,8 +13,6 @@
 
 **Why:** you feel the climb in what you can do. It also puts every choice about your build inside the run, where the game is.
 
-*The prototype still gives you a full belt. That's from when you prepared for a trip, and [should go](plan.md#what-doesnt-have-a-job-any-more).*
-
 ### What makes them different [Direction]
 
 **[Example]** Marta hits harder the more tired she is, and Pip can use more from their belt.
@@ -71,7 +69,7 @@
 
 *This isn't built either.*
 
-**Drink from the murky pond, and you forget.** It takes talents away and lets you choose again, so you can follow what you've found. It's [an event](board.md#events-idea), like a shrine.
+**Drink from the murky pond, and you forget.** It takes talents away and lets you choose again, so you can follow what you've found. It's [an event](board.md#events-direction), like a shrine.
 
 **Why:** gear can only tempt you off your plan if you're able to leave it.
 

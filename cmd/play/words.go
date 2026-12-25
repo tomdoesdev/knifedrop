@@ -13,10 +13,12 @@ import (
 )
 
 const help = `The board
-  put rope 3           put a card in a place, or on top of what's there. It swaps with other cards
+  put rope 3           put a card in a place, or on top of what's there. It swaps with other cards,
+                       and Another Prisoner keeps it for you
   back rope            take one back
   buckle rope          move a tool from your hand to your belt, to use later on the board, or in a fight
   walk                 go to the next card. After the first, you can only use what's on your belt
+  open                 try your luck with what's where you're standing, such as a coffin
   pick grit            take a card from an unknown memory for your own deck, or "pick none"
   If you have two the same, add its number, such as "put rope#12 3"
 

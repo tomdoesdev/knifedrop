@@ -10,7 +10,7 @@ import (
 const (
 	ThreatLevel = 20                         // threat between levels
 	mostSeen    = FullThreat/ThreatLevel - 1 // threat levels before the Keeper comes
-	mostDealt   = 3                          // the biggest group of monsters, before threat adds to it
+	mostDealt   = 2                          // the biggest group of monsters, before threat adds to it
 	mostWaiting = 4                          // monsters you never faced, who fight beside the Keeper
 )
 
@@ -46,7 +46,12 @@ type Delve struct {
 
 	Travel // where you are on this level's map
 
-	Owed    int `json:"owed,omitempty"`    // threat for what you were holding as the round ended
+	Following []EnemyID    `json:"following,omitempty"` // who you've let loose, and will be in your next fight
+	Kept      []*DelveCard `json:"kept,omitempty"`      // cards you gave away, which come back next round
+
+	Asks []Ask `json:"asks,omitempty"` // what each floor is asking for, or nothing if they aren't
+
+	Owed    int `json:"owed,omitempty"`    // threat for what you were holding as you set off
 	Seen    int `json:"seen"`              // threat levels you've reached
 	Alert   int `json:"alert,omitempty"`   // how many you'd reached as this round began, which is what monsters go by
 	Collars int `json:"collars,omitempty"` // how much weaker you've made the Keeper
@@ -67,12 +72,14 @@ type DelveStart struct {
 	Belt  []*DelveCard
 	Deck  []*DelveCard // the first is drawn first
 	Path  []StopID     // every stop on the way to the stairs
+	Asks  []Ask        // what each floor asks for, or nothing
 }
 
 var (
 	ErrNoSuchCard    = errors.New("you don't have that card")
 	ErrFixed         = errors.New("that card is fixed in place")
 	ErrLeftOut       = errors.New("you can't leave out a monster the dungeon put here, so find a place for it")
+	ErrOtherFloor    = errors.New("a monster the dungeon put here has to stay on its floor")
 	ErrNoPlace       = errors.New("that isn't a place on the board")
 	ErrToolAlone     = errors.New("a tool has to go on something it works on, with room for it")
 	ErrNotNow        = errors.New("you can't do that now")
@@ -87,11 +94,12 @@ func (d *Delve) clone() *Delve {
 		return nil
 	}
 	c := *d
-	for _, cards := range []*[]*DelveCard{&c.Row, &c.Hand, &c.Belt, &c.Deck} {
+	for _, cards := range []*[]*DelveCard{&c.Row, &c.Hand, &c.Belt, &c.Deck, &c.Kept} {
 		*cards = cloneCards(*cards)
 	}
 	c.Victories, c.Found = slices.Clone(d.Victories), slices.Clone(d.Found)
 	c.Stops = slices.Clone(d.Stops) // nothing ever changes a path
+	c.Asks, c.Following = slices.Clone(d.Asks), slices.Clone(d.Following)
 	return &c
 }
 
@@ -117,10 +125,6 @@ func (v *delver) enter(s DelveStart) {
 		d.setOut(s)
 		return
 	}
-	for i, id := range v.Adventurer.Kind().Belt {
-		d.Belt[i] = d.newCard(id, 1)
-		d.Belt[i].Slot = i + 1
-	}
 	v.descend()
 }
 
@@ -131,7 +135,7 @@ func (d *Delve) setOut(s DelveStart) {
 	d.clearBoard()
 	add := func(c *DelveCard) *DelveCard {
 		made := d.newCard(c.ID, c.Level)
-		made.Fixed, made.Forced, made.Size = c.Fixed, c.Forced, c.Size
+		made.Fixed, made.Forced, made.Size, made.Band = c.Fixed, c.Forced, c.Size, c.Band
 		return made
 	}
 	addAll := func(cards []*DelveCard) []*DelveCard {
@@ -144,6 +148,7 @@ func (d *Delve) setOut(s DelveStart) {
 	for i, c := range s.Row {
 		if c != nil {
 			d.Row[i] = add(c)
+			d.Row[i].settleOn(board.floorOf(i) + 1)
 		}
 	}
 	copy(d.Belt, addAll(s.Belt))
@@ -153,6 +158,14 @@ func (d *Delve) setOut(s DelveStart) {
 	d.Door = slices.ContainsFunc(d.Row, func(c *DelveCard) bool { return c != nil && c.Kind().Kind == KeeperCard })
 	d.Hand, d.Deck = addAll(s.Hand), addAll(s.Deck)
 	slices.Reverse(d.Deck)
+	d.Asks = slices.Clone(s.Asks)
+}
+
+// settleOn keeps a card on a floor, counting from 1, if the dungeon put it there.
+func (c *DelveCard) settleOn(floor int) {
+	if c.Forced {
+		c.Floor = floor
+	}
 }
 
 // descend goes down a level. The cards in your hand come too.
@@ -192,6 +205,7 @@ func (v *delver) beginRound() {
 	d.clearBoard()
 	v.emit(Event{Kind: RoundBegan, Amount: d.Round})
 	d.Alert = d.Seen
+	v.comeBack()
 	for _, c := range d.Hand {
 		v.rouse(c)
 	}
@@ -200,6 +214,7 @@ func (v *delver) beginRound() {
 	}
 	d.Plan().onRound(v)
 	v.drawHand()
+	v.ask()
 }
 
 func (v *delver) fix(at int, c *DelveCard) {
@@ -220,8 +235,8 @@ func without(cards []*DelveCard, c *DelveCard) []*DelveCard {
 // before anything else happens.
 func (v *delver) endRound() {
 	v.emit(Event{Kind: RoundOver, Amount: len(v.Delve.Hand)})
-	v.Delve.Owed = v.Delve.Holding() // before you pick up anything new
-	v.gather()
+	v.collect()
+	v.handOver()
 	v.returnTerrain()
 	v.lookInside()
 }
@@ -229,7 +244,7 @@ func (v *delver) endRound() {
 // finishRound charges you for what you were holding. Then you're where you were going.
 func (v *delver) finishRound() {
 	d := v.Delve
-	d.Victories, d.Tired, d.Rested = nil, false, false
+	d.Victories, d.Tired, d.Rested, d.Asks = nil, false, false, nil
 	v.findKeepsake(keepsakeChance)
 	d.clearBoard()
 	held := d.Owed
@@ -264,8 +279,8 @@ func (v *delver) stopToRest() {
 	v.settle()
 }
 
-// HoldCost is the threat a card adds if you're still holding it at the end of
-// the round. You don't pay for levels that threat gave it, or being noticed would get
+// HoldCost is the threat a card adds if you're still holding it as you set off. It's added
+// at the end of the round, and anything you find on the way is free. You don't pay for levels that threat gave it, or being noticed would get
 // you noticed.
 func HoldCost(c *DelveCard) int {
 	if c.Forced { // you have to put it back before you walk
@@ -313,14 +328,16 @@ func leastLevel(seen int) int { return 1 + seen/2 }
 
 func crowding(seen int) int { return max(0, seen-1) / 2 }
 
-// rouse decides how big a group of monsters is, the first time you see it, and then
+// rouse decides who's in a group of monsters, and how many of them, the first time you see it, and then
 // makes it as bad as threat says it should be by now. It never does that twice.
 func (v *delver) rouse(c *DelveCard) {
 	if c.Kind().Kind != Monsters {
 		return
 	}
 	if c.Size == 0 {
-		c.Size = 1 + v.luck().IntN(mostDealt)
+		luck := v.luck()
+		c.Size = 1 + luck.IntN(mostDealt)
+		c.Band = pickOne(luck, c.Kind().Bands)
 	}
 	alert := v.Delve.Alert
 	c.Size = min(TopSize, c.Size+crowding(alert)-crowding(c.Roused))
@@ -350,6 +367,7 @@ func (v *delver) meetKeeper() {
 	left := d.leavePassed()
 	d.takeBackAhead()
 	d.dropForced()
+	v.comeBack()
 	keeper := d.newCard(d.Plan().Keeper, TopLevel)
 	keeper.Fixed = true
 	d.Door, d.Phase, d.At = true, Placing, -1
@@ -357,6 +375,7 @@ func (v *delver) meetKeeper() {
 	d.Victories, d.Tired, d.Rested = nil, false, false
 	d.Row[len(d.Row)-1] = keeper
 	d.Plan().onRound(v)
+	v.ask()
 	d.To = 0
 	v.emit(Event{Kind: KeeperMet, Name: keeper.Kind().Name})
 	if left > 0 {

@@ -1,0 +1,10 @@
+{"note": "What a floor has is settled when you set off. Floor 1 asked for exactly one card of monsters. Once you've beaten it, only its loot is there, but it still counts."}
+{"run": {"seed": 1, "deck": ["hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist"], "delve": {"id": "crown", "path": ["vault"], "asks": ["one", "terrain", "terrain"], "row": ["skeletons[skeleton]"]}}}
+{"expect": {"run": {"delve": {"met": [true, false, false], "ahead": {"experience": 3}}}}}
+{"walk": true}
+{"play": "hammer_fist"}
+{"end": true}
+{"drop": ["hammer_fist"]}
+{"play": "hammer_fist"}
+{"play": "hammer_fist", "expect": {"run": {"between": true, "experience": 1, "delve": {"met": [true, false, false]}}}}
+{"walk": true, "expect": {"run": {"experience": 3, "delve": {"at": "vault"}}}}

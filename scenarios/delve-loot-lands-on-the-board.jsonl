@@ -1,6 +1,6 @@
 {"note": "Beating monsters leaves loot in their place, a level higher if different ones fought together. You gather it when the round ends."}
-{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["rats"], "deck": ["chest"], "belt": ["bomb"], "path": ["camp"]}}}
+{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["rats[rat+rat]"], "deck": ["chest"], "belt": ["bomb"], "path": ["camp"]}}}
 {"walk": true}
 {"belt": "bomb", "at": "r1", "expect": {"run": {"between": true, "delve": {"row": ["trinket", "", "", "", "", "", "", "", ""], "phase": "walk"}}}}
 {"walk": true}
-{"go": 2, "expect": {"run": {"threat": 0, "delve": {"round": 2, "hand": ["chest", "chest", "potion", "skeletonsx3", "unknown_memory", "unknown_memory"]}}}}
+{"go": 2, "expect": {"run": {"threat": 0, "delve": {"round": 2, "hand": ["chest", "chest", "heavy_silence", "potion", "prisoner", "skeletonsx2"]}}}}

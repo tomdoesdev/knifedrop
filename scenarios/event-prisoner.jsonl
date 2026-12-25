@@ -1,0 +1,7 @@
+{"note": "Give another prisoner a card, and it adds no threat. They keep it for the round, and it comes back at the start of the next one, a level higher. It's one of the cards you're holding again, so you draw one less."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "path": ["camp", "vault"], "row": ["prisoner"], "hand": ["ogre:2"], "deck": ["chest", "chest", "chest", "chest", "chest"]}}}
+{"put": "ogre", "in": 1, "expect": {"run": {"delve": {"row": ["prisoner+ogre:2", "", "", "", "", "", "", "", ""], "hand": [], "ahead": {"fights": []}}}}}
+{"walk": true}
+{"walk": true, "expect": {"run": {"threat": 0, "delve": {"at": "camp", "hand": [], "kept": ["ogre:3"]}}}}
+{"reload": true, "expect": {"run": {"delve": {"kept": ["ogre:3"]}}}}
+{"go": 2, "expect": {"run": {"delve": {"hand": ["chest", "chest", "chest", "chest", "ogre:3"], "kept": []}}}}

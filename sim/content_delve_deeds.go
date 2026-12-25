@@ -66,6 +66,9 @@ func (in *interpreter) readRowDeeds(d *definition, list lua.LValue, field string
 
 // checkRowDeed makes sure there's an aura to give you. Auras are always read first.
 func (in *interpreter) checkRowDeed(d *definition, r rowDeed) {
+	if r.enemy != "" {
+		in.promise(d, []deed{{name: r.name, check: hasEnemyCalled(r.enemy)}})
+	}
 	if r.aura == "" {
 		return
 	}

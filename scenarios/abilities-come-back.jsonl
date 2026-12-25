@@ -1,5 +1,5 @@
 {"note":"You can use your ability once in every fight."}
-{"run":{"seed":1,"adventurer":"marta","deck":["punch","punch","punch","punch","punch","punch","punch","punch","punch","punch"],"delve":{"id":"crown","row":["rats","","rats"],"belt":["bomb"]}}}
+{"run":{"seed":1,"adventurer":"marta","deck":["punch","punch","punch","punch","punch","punch","punch","punch","punch","punch"],"delve":{"id":"crown","row":["rats[rat+rat]","","rats[rat+rat]"],"belt":["bomb"]}}}
 {"walk":true}
 {"ability":true}
 {"end":true}

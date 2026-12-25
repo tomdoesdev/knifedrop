@@ -1,5 +1,5 @@
 {"note":"Something with several uses stays on your belt until the last one. What's left is still there in the next fight, even after quitting."}
-{"run":{"seed":1,"health":20,"deck":["roundhouse","roundhouse","roundhouse","roundhouse","roundhouse"],"delve":{"id":"crown","row":["rats","","rats"],"belt":["healing_flask","knife"]}}}
+{"run":{"seed":1,"health":20,"deck":["roundhouse","roundhouse","roundhouse","roundhouse","roundhouse"],"delve":{"id":"crown","row":["rats[rat+rat]","","rats[rat+rat]"],"belt":["healing_flask","knife"]}}}
 {"walk":true}
 {"belt":"healing_flask","expect":{"health":25,"belt":["healing_flask","knife"],"said":["Uses left: 2","heal 5"]}}
 {"end":true}

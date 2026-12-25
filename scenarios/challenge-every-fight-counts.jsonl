@@ -1,5 +1,5 @@
 {"note": "A challenge goes by every fight you've had in it by the time you cross, and one that broke it is enough. Fights after it don't count."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["", "rats", "", "rats", "heavy_silence", "rats"], "belt": ["bomb", "bomb", "bomb"]}}}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["", "rats[rat+rat]", "", "rats[rat+rat]", "heavy_silence", "rats[rat+rat]"], "belt": ["bomb", "bomb", "bomb"]}}}
 {"expect": {"run": {"delve": {"ahead": {"judged": [5]}}}}}
 {"walk": true}
 {"belt": "bomb", "at": "r1"}

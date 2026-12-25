@@ -21,8 +21,17 @@ func (d *Delve) Shown() []*DelveCard {
 	var all []*DelveCard
 	for _, c := range slices.Concat(d.Hand, d.Belt, d.Row) {
 		if c != nil {
-			all = append(append(append(all, c), c.Tools...), c.Pile...)
+			all = append(all, c.stack()...)
 		}
+	}
+	return all
+}
+
+// stack is a card, and everything on top of it.
+func (c *DelveCard) stack() []*DelveCard {
+	all := slices.Concat([]*DelveCard{c}, c.Tools, c.Pile)
+	if c.Given != nil {
+		all = append(all, c.Given)
 	}
 	return all
 }
@@ -30,7 +39,7 @@ func (d *Delve) Shown() []*DelveCard {
 // placeOf is where a card is in the board, by itself or on top of another, or -1.
 func (d *Delve) placeOf(c *DelveCard) int {
 	return slices.IndexFunc(d.Row, func(o *DelveCard) bool {
-		return o != nil && (o == c || slices.Contains(o.Tools, c) || slices.Contains(o.Pile, c))
+		return o != nil && slices.Contains(o.stack(), c)
 	})
 }
 
@@ -78,6 +87,8 @@ func (d *Delve) canPlace(num, place int) error {
 		return ErrNoSuchCard
 	case !d.canChange(i, onBelt):
 		return ErrNotNow
+	case !d.staysHome(c, i):
+		return ErrOtherFloor
 	}
 	return canGoOn(c, there)
 }
@@ -88,10 +99,15 @@ func (d *Delve) canChange(i int, fromBelt bool) bool {
 	return d.Phase == Placing || d.Phase == Walking && fromBelt && i > d.At
 }
 
+// goesOnTop is whether a card would go on another, instead of swapping with it.
+func goesOnTop(c, there *DelveCard) bool {
+	return CanStack(c, there) || CanMerge(c, there) || CanGive(c, there)
+}
+
 // canGoOn says why a card can't go where another one is, or in an empty place.
 func canGoOn(c, there *DelveCard) error {
 	switch {
-	case CanStack(c, there) || CanMerge(c, there):
+	case goesOnTop(c, there):
 		return nil
 	case c.Kind().Kind == Tool:
 		return ErrToolAlone
@@ -102,12 +118,12 @@ func canGoOn(c, there *DelveCard) error {
 }
 
 // place puts a card in the board, on top of another if it's a tool, or merged with
-// another if it's the same kind of monster. Tools on your belt also work while
+// another if it's the same kind of monster. It could also be given to someone. Tools on your belt also work while
 // you're walking, on anything still ahead.
 func (d *Delve) place(num, place int) {
 	c, i := d.Find(num), place-1
 	there := d.Row[i]
-	stacks, merges := CanStack(c, there), CanMerge(c, there)
+	stacks, merges, gives := CanStack(c, there), CanMerge(c, there), CanGive(c, there)
 	was := d.lift(c)
 	switch {
 	case stacks:
@@ -119,6 +135,9 @@ func (d *Delve) place(num, place int) {
 		return
 	case merges:
 		d.merge(c, there)
+		return
+	case gives:
+		d.give(c, there)
 		return
 	case there != nil && was >= 0:
 		d.Row[was] = there
@@ -204,6 +223,9 @@ func (d *Delve) strip(c *DelveCard) {
 	for len(c.Pile) > 0 {
 		d.split(c, c.Pile[len(c.Pile)-1])
 	}
+	if c.Given != nil {
+		d.ungive(c)
+	}
 }
 
 func (d *Delve) toHand(c *DelveCard) {
@@ -267,6 +289,8 @@ func (d *Delve) takeBack(num int) {
 		d.toHand(c)
 	case slices.Contains(under.Tools, c):
 		d.unstack(under, c)
+	case under.Given == c:
+		d.ungive(under)
 	default:
 		d.split(under, c)
 	}

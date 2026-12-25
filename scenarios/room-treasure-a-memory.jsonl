@@ -1,0 +1,4 @@
+{"note": "The last floor on the way to a Vault gives you a choice of cards for your own deck."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "path": ["vault"], "asks": ["terrain", "terrain", "gap"]}}}
+{"walk": true, "expect": {"run": {"experience": 0, "delve": {"phase": "choose", "offer": 3, "picks": 1}}}}
+{"pick": "none", "expect": {"run": {"delve": {"at": "vault", "phase": "map"}}}}

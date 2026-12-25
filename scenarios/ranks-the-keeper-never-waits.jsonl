@@ -1,3 +1,3 @@
 {"note": "However crowded it gets, the Keeper is always in the fight. He never has to wait for room behind everyone else."}
-{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "level": 2, "row": ["rats:1x5", "bone_king!", "rats:1x5"]}}}
+{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "level": 2, "row": ["rats[rat+rat+rat+rat+rat+rat]", "bone_king[bone_king]!", "rats[rat+rat+rat+rat+rat+rat]"]}}}
 {"walk": true, "expect": {}}

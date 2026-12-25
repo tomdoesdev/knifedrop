@@ -27,6 +27,30 @@
 - **One line of seven.** With two prizes and one piece of terrain, it often felt as if nothing fitted.
 - **Turning round and walking back** along the next floor. It joins up more naturally, but the walk and the board would face opposite ways on every other floor.
 
+## Rooms [Direction]
+
+**Every board is a room, and what you came for is on its last floor.** Each floor asks for something about how you set it out, and what comes of that depends on where you're going.
+
+**[Example]** Leave no empty places. Have some terrain. Start with a fight.
+
+| Room | What meeting a floor's request does |
+|---|---|
+| **A boss's,** on the way to a crypt, or the Keeper's own | It stops helping everyone on the last floor. For each one you miss, they all start the fight with something extra |
+| **A treasure room,** on the way to a vault, a camp, or the stairs | It adds one more reward, once you've walked the board |
+
+**Why:** when nothing asks for a particular layout, most of them are about as good as each other, so placing cards feels random. This gives you three things to aim for on every board, and they pull against prizes, gaps, and terrain.
+
+- **You see what they ask for, and what comes of it, before you place anything.** It's settled when you set off.
+- **They only ask about the layout,** and never about how you fight. [Challenges](#challenges-direction) do that.
+- **Missing one adds no threat.** You go without a reward, or the boss keeps his help. That's the whole price.
+- **A boss gets three different kinds of help,** and not one bigger number. So which to take away depends on how you fight. **[Example]** They hit harder, they heal, or their hits tire you.
+- **Each Keeper gets help of his own,** which makes more of [how he already fights](threat.md#choosing-your-keeper-direction). So the same request can matter a lot against one, and hardly at all against another. Guards all share the same three.
+- **That help isn't [danger](#danger-decided).** If it were, you'd be paid for leaving it.
+- **It's always fair.** You're dealt your hand first. Then the floors only ask for things you could do, and at least two of them at once.
+- **You choose the room on [the map](dungeon.md#the-map-direction),** so you know which kind is coming.
+
+**The choice:** which of these is worth bending my plan for?
+
 ## Three questions [Direction]
 
 **Most cards answer one of these:**
@@ -39,7 +63,7 @@
 
 **A few of each make a lot of different fights,** because any terrain can go with any monster. So we need fewer cards, and each one matters more.
 
-**Everything else is an [event](#events-idea),** which is something to stop for on the way.
+**Everything else is an [event](#events-direction),** which is something to stop for on the way.
 
 ## Monsters [Direction]
 
@@ -47,6 +71,8 @@
 
 - **Some work well together.** **[Example]** Rats drag the bones back, so Skeletons beside them keep healing.
 - **Stack the same kind, and they merge into one bigger group.** Different monsters go side by side, and the same kind goes on top. Three small groups of Rats are dull one at a time, but a swarm is something you chose to make.
+- **One card is a whole band. [Decided]** There are always at least three of them, and they aren't all the same. You might get two warriors and an archer, or a warrior, a brute, and a mage. Which band it is gets picked when you first see the card, and you always know who's in it. So the same card is a different fight each time.
+- **A band needs a reason to pick your targets.** Some hold the front, and someone at the back is worth getting to.
 - **Their level says what they can do. The size of the group says how many there are.** The two never do each other's job. Level 1 is plain, and each level after adds an ability. It never only adds health or damage, so a harder fight is a different fight.
 - **What they leave behind lies where they stood,** until the round ends. So it can sit beside something you haven't reached yet. **[Example]** Rats hit harder next to treasure.
 
@@ -58,7 +84,9 @@
 
 **The dungeon puts some monsters on the board before you start. You can move them, but you can't leave them out.** So it always has a say in your fights, and you decide what to do about it.
 
-**Why:** if everything on the board is your own choice, you can hold back whatever's awkward. Something you have to face gives you a problem to build around, and moving it keeps the building yours.
+**They stay on their own floor.** There's one on each floor before any floor gets a second, and you can only slide them along it.
+
+**Why:** if everything on the board is your own choice, you can hold back whatever's awkward. Something you have to face gives you a problem to build around, and moving it keeps the building yours. When they could go anywhere, you could always tuck them out of the way, so where they started didn't matter.
 
 - **You see them before you place anything,** and they count like any other card. You can merge them with your own, or put one beside a prize and get paid for it.
 - **There are more of them on deeper levels.**
@@ -179,7 +207,7 @@
 - **It makes left to right matter.** Neighbours mostly work the same in both directions. Now it matters which fight comes first.
 - **A gap still costs something.** It's another card in your hand, adding threat.
 - **Only the one just before a fight counts,** so leaving several in a row isn't worth more.
-- **A card between two fights isn't a gap,** unless it's something you can stop at, such as a Quiet Corner.
+- **A card between two fights isn't a gap,** unless it lets you rest, such as a Quiet Corner. Most [events](#events-direction) don't.
 - **The board shows it where you're looking.** An empty place before a fight says what it will give you.
 - **Some builds want to be tired.** Anyone who gets more dangerous as they tire might never leave a gap.
 
@@ -187,15 +215,17 @@
 
 **The choice:** push straight on, or stop?
 
-## Not built yet
+## Events [Direction]
 
-These all fit on the board as it is. [The plan](plan.md) says which come first.
+**An event is something to stop for between fights, and each one offers something different.** Only some of them let you rest. So when you've room for one, you're often choosing between a rest and getting something.
 
-### Events [Idea]
+**Three are built.** [The rules](rules.md#events) have the details.
 
-**An event is something to stop for between fights, and each one offers something different.** Only some of them let you rest. So when you've room for one, you're often choosing between a rest and getting something. *The Quiet Corner is the only one so far, and it's a rest.*
+- **The Quiet Corner** is a rest.
+- **The Sealed Coffin** is a [gamble](#curios-direction). It wants empty places around it, while some floors ask you to leave none.
+- **Another Prisoner** takes a card off your hands, and brings it back next round, a level higher. So you can put off a bad fight and make it worse, or use them to grow something good.
 
-**[Example]**
+**[Idea]** Others we could add. These are only **[Example]**s:
 
 | Event | What it offers | Does it count as a gap? |
 |---|---|---|
@@ -203,32 +233,31 @@ These all fit on the board as it is. [The plan](plan.md) says which come first.
 | A [shrine](character.md#blessings-direction) | Blesses the loot beside it | No |
 | The [murky pond](character.md#changing-your-mind-direction) | Forget talents, and choose again | No |
 | A cursed idol | A prize, and a curse that comes with it | No |
-| Another prisoner | They take a card you're holding, but it's back next round, a level higher | No |
-| Something asleep | You take what it's guarding, but it wakes, and joins your next fight on this board. If there isn't one, it's in your hand | No |
+| Something asleep | You take what it's guarding, but it wakes, and joins your next fight | No |
 
 - **This is where the variety can come from.** Monsters, terrain, and prizes need to work together, so there should only be a few. An event mostly stands alone, so there can be lots.
-- **It says what it does before you walk,** curses included. A [curio](#curios-idea) is the exception: it only says what it *might* do.
+- **It says what it does before you walk,** curses included. A [curio](#curios-direction) is the exception: it only says what it *might* do.
 - **One that lets you rest does something lasting too,** such as healing you or clearing a bad card. Otherwise, it's only a gap that costs a card.
 
 **The choice:** do I rest, or take what's on offer and walk into the next fight tired?
 
-### Curios [Idea]
+### Curios [Direction]
 
-**A curio is an event that could go well or badly, and your layout tilts the odds.** You come across a shrine, a coffin, or a strange idol. Do you touch it? They're like the curios in *Darkest Dungeon*, and they're how [obstacles](#what-we-took-out) could come back.
+**A curio is an event that could go well or badly, and your layout tilts the odds.** You come across a shrine, a coffin, or a strange idol. Do you touch it? They're like the curios in *Darkest Dungeon*, and they do the job that [obstacles](#what-we-took-out) used to.
 
 **Why:** an obstacle was a bill. You paid it, or you had the right tool. A curio is a gamble you can improve, so where you put it matters, and so does what you do before you reach it.
 
 1. **It has four marks, and one starts good.** The rest are bad.
-2. **Each neighbour it likes turns another mark good.** What it likes is written on the card.
-3. **When you reach it, you choose:** use it, or walk past.
+2. **Each neighbour it likes turns another mark good,** above and below included. What it likes is written on the card.
+3. **When you reach it, you choose:** use it, or walk past. Walking past is free, because it's already used up a place.
 4. **If you use it, one mark is picked,** and that decides whether it goes well or badly.
 
-**[Example]**
+**[Example]** Only the Sealed Coffin is built.
 
 | Curio | What it likes beside it | If it goes well | If it goes badly |
 |---|---|---|---|
+| **Sealed Coffin** | An empty place, so there's room to open it carefully | Items | Someone climbs out, and joins your next fight |
 | **Shrine** | A fight you've already won | You're blessed for the rest of the board | You're cursed for the rest of the board |
-| **Sealed coffin** | An empty place, so there's room to open it carefully | Items | Someone climbs out, and joins your next fight |
 | **Strange idol** | A prize | Those prizes count 3 more danger | The dungeon adds another monster next round |
 | **Glowing mushrooms** | Terrain | It counts as a gap | You start the next fight off balance |
 
@@ -236,10 +265,18 @@ These all fit on the board as it is. [The plan](plan.md) says which come first.
 - **Each one likes something different,** so they pull against the rest of your plan.
 - **A sure thing is possible, but it costs a lot.** It takes three neighbours it likes, so most of the board has to be about it.
 - **Both outcomes last beyond the curio.** They change a fight, a prize, or the next round. One that only takes some health is an obstacle again.
-- **It could take the place of one of [the dungeon's monsters](#the-dungeons-own-monsters-direction),** so the board stays as full as it is now.
-- **The right item could turn marks good.** **[Example]** Holy water suits a Shrine, and a crowbar suits a Sealed coffin. It does the job of a neighbour, so it frees up a place. You should see what it would do before you use it up.
+- **Whoever you let loose follows you until your next fight,** even if that's on another board. You can't get out of it by having nobody left to meet.
+
+**[Idea]** Two more things we could do with them:
+
+- **One could take the place of one of [the dungeon's monsters](#the-dungeons-own-monsters-direction),** so the board stays as full as it is now.
+- **The right item could turn marks good.** **[Example]** Holy water suits a Shrine, and a crowbar suits a Sealed Coffin. It does the job of a neighbour, so it frees up a place. You should see what it would do before you use it up.
 
 **The choice:** do I build around this, risk it as it is, or leave it alone?
+
+## Not built yet
+
+These all fit on the board as it is. [The plan](plan.md) says which come first.
 
 ### Terrain that changes waiting [Idea]
 
@@ -301,6 +338,7 @@ These all fit on the board as it is. [The plan](plan.md) says which come first.
 
 ## What could go wrong
 
+- **[Rooms](#rooms-direction) could decide the board for you.** If you always do what all three floors ask, there's no choice left. If you never look at them, what they give isn't worth it.
 - **It could be too much to read.** Several pieces of terrain in one fight could be a puzzle. *Suggestion: at most two in any fight, if it comes to that.*
 - **Greed could always be right.** If you never leave a gap, arriving tired doesn't cost enough.
 - **Safe could always be right.** If you never build a hard fight, prizes don't pay enough.
@@ -312,7 +350,7 @@ These all fit on the board as it is. [The plan](plan.md) says which come first.
 **So we don't build them again by accident:**
 
 - **Boons and banes** behind empty places. Traps are terrain now, and an empty place is always a gap.
-- **Obstacles,** such as a Chasm or a Flooded Room. They only took health or added threat. [Curios](#curios-idea) are how they could come back.
+- **Obstacles,** such as a Chasm or a Flooded Room. They only took health or added threat. [Curios](#curios-direction) do their job now, as a gamble instead of a bill.
 - **Cards the dungeon fixed at random,** which you couldn't move. [Its monsters](#the-dungeons-own-monsters-direction) replaced them.
 - **Conductive cards,** which joined up the cards either side of them. The board does that with a second floor.
 - **Prizes that paid memories.** They were hard to get, and didn't feel like much of a reward. [Experience](talents.md#experience-decided) does it now.
@@ -324,6 +362,5 @@ These all fit on the board as it is. [The plan](plan.md) says which come first.
 3. **Is Thin air in two fights a fair dare?** You have to keep to it in both. *Suggestion: yes. It's grown by then, so the reward and the price are both bigger.*
 4. **Can you get rid of a card from an unknown memory?** *Suggestion: not at first. Turning it down is enough of a choice.*
 5. **Can you move what's already part of the place?** *Suggestion: no. That's what makes one board different from the next.*
-6. **Is it free to walk past a curio?** *Suggestion: yes, because it's already used up a place. If nobody ever touches one, the good outcomes aren't good enough.*
-7. **Do you know what a curio might do the first time you see one?** *Suggestion: show both outcomes. Not knowing is fun, but you should [always see what's coming](../DESIGN.md#the-spirit-of-the-game).*
-8. **Do we need both Cave-in and traps?** *Suggestion: yes. A trap waits for you to push someone, and a Cave-in happens whether you're ready or not.*
+6. **Should stacking terrain, or leaving it idle, change?** Terrain that touches no fight still goes back in the deck for free. *Suggestion: play [rooms](#rooms-direction) first. They may give it enough to do.*
+7. **Do we need both Cave-in and traps?** *Suggestion: yes. A trap waits for you to push someone, and a Cave-in happens whether you're ready or not.*

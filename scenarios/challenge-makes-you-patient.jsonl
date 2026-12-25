@@ -1,5 +1,5 @@
 {"note": "Keep to Heavy silence's challenge, and you can hold one more card until you go down a level. So you don't have to discard as many."}
-{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "punch", "punch", "punch"], "delve": {"id": "crown", "row": ["rats", "heavy_silence", "ogre"]}}}
+{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "punch", "punch", "punch"], "delve": {"id": "crown", "row": ["rats[rat+rat]", "heavy_silence", "ogre[ogre]"]}}}
 {"walk": true}
 {"end": true, "expect": {"drop": 2}}
 {"drop": ["punch#1", "punch#3"]}

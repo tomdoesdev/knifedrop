@@ -1,5 +1,5 @@
 {"note": "Blood in the air dares you to beat someone with at least 12 health in one turn, from full. Keep to it, and you're Bloodthirsty until you go down a level."}
-{"run": {"seed": 1, "deck": ["wild_swing", "wild_swing", "wild_swing"], "delve": {"id": "crown", "row": ["skeletons", "blood_in_the_air"]}}}
+{"run": {"seed": 1, "deck": ["wild_swing", "wild_swing", "wild_swing"], "delve": {"id": "crown", "row": ["skeletons[skeleton]", "blood_in_the_air"]}}}
 {"walk": true}
 {"play": "wild_swing", "at": "r1", "expect": {"run": {"delve": {"facing": {"blood_in_the_air": false}}}}}
 {"play": "wild_swing", "at": "r1"}

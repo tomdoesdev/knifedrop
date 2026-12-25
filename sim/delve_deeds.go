@@ -20,6 +20,7 @@ type rowDeed struct {
 	aura   AuraID                            // which one it gives someone
 	yours  bool                              // that's you, and not the monsters
 	leader bool                              // only one of the monsters gets it
+	enemy  EnemyID                           // who it lets loose
 	raises bool                              // it makes the card it's on that many levels higher
 
 	// How a card says it, or nil if it can't be in that kind of list.
@@ -77,7 +78,14 @@ var rowDeeds = map[string]func(*given) rowDeed{
 	"clear_strain": yourDeed("Strain", "clear %d Strain", (*delver).ease),
 	"heal":         yourDeed("health", "heal %d", (*delver).recover),
 	"catch_breath": simpleDeed("you catch your breath, so it counts as a gap", (*delver).catchBreath),
-	"items":        findDeed("items", "%d items", (*delver).findItems),
+	"experience":   yourDeed("experience", "+%d experience", (*delver).learn),
+	"offer_memory": yourDeed("cards to choose from", "choose 1 of %d cards for your own deck", func(v *delver, n int) { v.findMemories(n, 1) }),
+	"follow": func(g *given) rowDeed {
+		id := EnemyID(g.id("an enemy"))
+		return rowDeed{n: once, enemy: id, say: func(int) string { return article(id.Name()) + " joins your next fight" },
+			do: func(v *delver, _ int, _ passing) { v.follow(id) }}
+	},
+	"items": findDeed("items", "%d items", (*delver).findItems),
 
 	// To the card itself.
 	growing: func(*given) rowDeed {

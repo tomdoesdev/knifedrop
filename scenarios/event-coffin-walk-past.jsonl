@@ -1,0 +1,6 @@
+{"note": "You can walk past a coffin. Nothing happens, and it isn't a rest, so you're still tired from the fight before it."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "path": ["camp"], "row": ["rats[rat]", "coffin", "rats[rat]"], "belt": ["bomb"]}}, "expect": {"run": {"delve": {"ahead": {"tired": [false, true], "odds": ["2 of 4"]}}}}}
+{"walk": true}
+{"belt": "bomb", "at": "r1"}
+{"walk": true, "expect": {"run": {"between": true, "delve": {"following": []}}}}
+{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "rat"}], "auras": {"arriving_tired": 1}}}

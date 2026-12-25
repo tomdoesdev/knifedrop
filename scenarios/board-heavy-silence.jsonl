@@ -1,5 +1,5 @@
 {"note":"An Ogre winds up twice before it hits. A held card gains damage each turn, then resets on redraw."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["ogre","heavy_silence:2"]}}}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["ogre[ogre]","heavy_silence:2"]}}}
 {"walk":true,"expect":{"coming":[0,0,34,0],"enemies":[{"at":"r1","in":3,"hits":34}]}}
 {"end":true}
 {"end":true,"expect":{"loses":34}}
