@@ -115,7 +115,6 @@ const BareHands TalentID = "bare_hands"
 const (
 	StartingHealth = 50
 
-	memoryChance   = 20 // in percent, for each level of a monster you beat, and each one merged with it
 	keepsakeChance = 10 // in percent, for each round. An event has its own
 )
 

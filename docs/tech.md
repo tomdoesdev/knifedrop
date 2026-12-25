@@ -8,7 +8,7 @@ Build the game in two parts, like a client and server, but inside **one program 
 
 | Part | Job | Knows about graphics? |
 |---|---|---|
-| **Simulation** (Go) | All the rules: dungeon, enemies, combat, cards, inventory | No |
+| **Simulation** (Go) | All the rules: the board, enemies, combat, and cards | No |
 | **Client** | Draws the game, plays sound, takes input | Yes |
 
 How they talk:
@@ -40,7 +40,7 @@ This only works if the simulation always gives the same result for the same seed
 
 #### Playing in the terminal
 
-`mise run play` is the whole game as text. The screen shows each thing you can do the way you'd type it, and `help` lists the rest. `inspect r2` looks closely at one enemy, and `inspect` at all of them, the same as [on the page](combat-prototype.md#the-page). Only looking is never recorded.
+`mise run play` is the whole game as text. The screen shows each thing you can do the way you'd type it, and `help` lists the rest. `inspect r2` looks closely at one enemy, and `inspect` at all of them, the same as [on the page](rules.md#the-page). Only looking is never recorded.
 
 ```
 mise run play -- -seed 7 -as pip
@@ -72,9 +72,9 @@ A run is a **JSON Lines** file: one JSON object on each line, played from top to
 | Line | What it does |
 |---|---|
 | `setup` | Starts one fight by itself, set up exactly. Only files can do this. Comes first, and only once |
-| `run` | Starts a run along [the row](combat-prototype.md#the-row), set up exactly. Comes first, and only once |
+| `run` | Starts a run on [the board](rules.md#the-board), set up exactly. Comes first, and only once |
 | `start` | Starts what you'd play on the page, by name. It takes a `seed`, `delve`, and `adventurer`, and uses the first of anything left out. Comes first, and only once. It changes along with the content, so only check things that won't |
-| `play` | Plays a card from your hand by name. If you have two the same, that means the first that isn't a [bonus card](combat-prototype.md#bonus-cards). For another, add the number: `"slip#79"`. A recording adds it whenever the name alone would mean a different copy. `clear` and `drop` work the same way. `at` aims it, and can be left out if there's only one enemy. To put something [in the line](combat-prototype.md#cards-you-put-in-the-line), `at` is a rank. `choose` picks what a card like Well Rested does: `"find"` or `"heal"`. With `"find"`, list the cards too, such as `"find":["punch","lunge"]`. `"choose":"absorb"` takes in a strike yourself |
+| `play` | Plays a card from your hand by name. If you have two the same, that means the first that isn't a [bonus card](rules.md#bonus-cards). For another, add the number: `"slip#79"`. A recording adds it whenever the name alone would mean a different copy. `clear` and `drop` work the same way. `at` aims it, and can be left out if there's only one enemy. To put something [in the line](rules.md#cards-you-put-in-the-line), `at` is a rank. `choose` picks what a card like Well Rested does: `"find"` or `"heal"`. With `"find"`, list the cards too, such as `"find":["punch","lunge"]`. `"choose":"absorb"` takes in a strike yourself |
 | `move` | Moves something you've put in the line, with `at` for where to. If you have two the same, add the number |
 | `belt` | In a fight, uses something from your belt, with `at` to aim it. If you have two the same, add the number: `"bomb#46"` |
 | `ability` | Uses your adventurer's ability |
@@ -83,13 +83,13 @@ A run is a **JSON Lines** file: one JSON object on each line, played from top to
 | `end` | Ends your turn |
 | `rest` | At a camp, rests to clear a Strain |
 | `eat` | Rests, and eats something, such as `"ration"` |
-| `remember` | Takes a [talent](combat-prototype.md#remembering), such as `{"remember":"worked_up"}`. A run needs a keystone before it can go anywhere |
+| `remember` | Takes a [talent](rules.md#remembering), such as `{"remember":"worked_up"}`. A run needs a keystone before it can go anywhere |
 | `open_tree` | Opens another tree, such as `{"open_tree":"shaman"}` |
-| `put` | Puts a card `in` a place from 1 to 7, such as `{"put":"rope","in":3}`. Tools and matching monsters go on top of what's there. If you have several the same, add the card's number: `"rope#12"` |
+| `put` | Puts a card `in` a place from 1 to 9, such as `{"put":"rope","in":3}`. The top floor is 1 to 3, and the bottom is 7 to 9. Tools and matching monsters go on top of what's there, and anything else swaps with it. If you have several the same, add the card's number: `"rope#12"` |
 | `back`, `give_up`, `buckle` | Takes a card back into your hand, turns it face down as a sacrifice, or puts a tool on your belt |
-| `walk` | Goes on to the next card in the row |
-| `pick` | Adds a card you're offered to the deck, or `"none"` |
-| `go` | Takes a path on [the map](combat-prototype.md#the-map) to another stop, by its number. The way in is 0 |
+| `walk` | Goes on to the next card on the board |
+| `pick` | Takes a card from [an unknown memory](rules.md#unknown-memories), by name, or `"none"` for the rest of it |
+| `go` | Takes a path on [the map](rules.md#the-map) to another stop, by its number. The way in is 0 |
 | `open` | Opens the stop you're at, such as a vault |
 | `load` | Carries on from a save. Comes first, instead of `setup` or `run`. The game writes these, so you won't need to |
 | `reload` | Saves, stops, and carries on, as if you'd quit and come back. Not in a `setup` |
@@ -98,22 +98,28 @@ A run is a **JSON Lines** file: one JSON object on each line, played from top to
 | `note` | Says what the file is for |
 
 - **Setup** can have a `seed`, `adventurer`, `health`, `max_health`, and `enemies`, plus either a `deck` to shuffle, or a `hand` and `draw` pile to choose exactly what you get. `talents` are ones you already have. With a `hand`, you only get what they do, and not their cards. It can also set your `exertion`, how many pips are `locked`, `auras`, and `threat`, and what you carry: a `belt` of items, and `baggage`, such as rations. Items can't be in your hand or deck. An enemy can have its own `health`, `auras`, and the `step` of its plan to start from. With a `step`, it can also have `in`, for how many turns until that lands. `auras` is a list of stacks, such as `{"burning":1}`.
-- **Expect** can check `outcome`, `round`, `health`, `loses` and `dies` (what would happen to your health if you ended your turn now), `dodges` (what [Fleet Footwork](combat-prototype.md#fleet-footwork) would do, as `damage` and `cost`), `block`, `exertion`, `locked` (how many pips you can't use), `strains` (how many Strain cards you haven't cleared), `winded`, `chains` (the ones you've started, with how many of their cards you've played), `drop` (how many cards you have to discard before you can do anything else), `auras`, `threat`, `quick` (whether you still have your quick action), `belt` (what you could use from it in this fight), `hand`, `draw`, `discard`, `graveyard`, `coming` (the total damage on each of the next 4 turns, with your block taken off the first), `placed` (everything you've put in the line, by its rank, such as `{"r3":"spike_pit"}`. Two in one rank are joined with `+`), and `enemies`. Anything you leave out isn't checked. `enemies` has to list every living one, and can check each one's `id`, `health`, `auras`, part of its `plan`, such as `"moves to the front"`, and its [clock](combat-prototype.md#clocks): the `damage` it does if you end your turn now, `in` (turns until it lands), `hits` (how hard, whenever that is), and `breaks` (how much more damage breaks it, or 0 if nothing can).
-- **A run** has a `seed`, `adventurer`, `baggage`, and a `delve`. Your cards come from `talents`, a `deck` of any others, or both. Leave `bare_hands` out of `talents` if you only want what's in `deck`. `trees` are any others you've opened, and `memories` and `keepsakes` are what you have to spend. It can also start with some `health`, `threat`, `added` cards that last from fight to fight, such as `["strain"]`, and `auras` that outlast a fight, such as `{"exhausted":2}`.
-- **A `delve`** has the `id` of a dungeon. Any of these set it up exactly: `level`, `row`, `grounds`, `hand`, `belt`, `deck`, and `path`. A `path` is a map with only one way to go, such as `["camp:2","stairs"]` for two rounds to a camp and then one to the stairs, and you've already set off. Cards are written with their level, an `x` and the size of the group for monsters, and a `!` if they're fixed, such as `"rats:2x3!"`, or a `^` if the dungeon added them and you can't leave them out. Monsters you set up are size 1 if you don't say. Your belt is here, because it belongs to the row.
+- **Expect** can check `outcome`, `round`, `health`, `loses` and `dies` (what would happen to your health if you ended your turn now), `dodges` (what [Fleet Footwork](rules.md#fleet-footwork) would do, as `damage` and `cost`), `block`, `exertion`, `locked` (how many pips you can't use), `strains` (how many Strain cards you haven't cleared), `winded`, `chains` (the ones you've started, with how many of their cards you've played), `drop` (how many cards you have to discard before you can do anything else), `auras`, `threat`, `quick` (whether you still have your quick action), `belt` (what you could use from it in this fight), `hand`, `draw`, `discard`, `graveyard`, `coming` (the total damage on each of the next 4 turns, with your block taken off the first), `placed` (everything you've put in the line, by its rank, such as `{"r3":"spike_pit"}`. Two in one rank are joined with `+`), and `enemies`. Anything you leave out isn't checked. `enemies` has to list every living one, and can check each one's `id`, `health`, `auras`, part of its `plan`, such as `"moves to the front"`, and its [clock](rules.md#clocks): the `damage` it does if you end your turn now, `in` (turns until it lands), `hits` (how hard, whenever that is), and `breaks` (how much more damage breaks it, or 0 if nothing can).
+- **A run** has a `seed`, `adventurer`, `baggage`, and a `delve`. Your cards come from `talents`, a `deck` of any others, or both. Leave `bare_hands` out of `talents` if you only want what's in `deck`. `trees` are any others you've opened, `memories` and `keepsakes` are what you have to spend, and `experience` is what you have towards the next memory. It can also start with some `health`, `threat`, `added` cards that last from fight to fight, such as `["strain"]`, and `auras` that outlast a fight, such as `{"exhausted":2}`.
+- **A `delve`** has the `id` of a dungeon. Any of these set it up exactly: `level`, `row`, `hand`, `belt`, `deck`, and `path`. `row` is every place in the order you walk them, with `""` for an empty one. A `path` is a map with only one way to go, such as `["camp:2","stairs"]` for two rounds to a camp and then one to the stairs, and you've already set off. Cards are written with their level, an `x` and the size of the group for monsters, and a `!` if they're fixed, such as `"rats:2x3!"`, or a `^` if the dungeon added them and you can't leave them out. Monsters you set up are size 1 if you don't say. Your belt is here, because it belongs to the board.
 
   ```json
   {"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["skeletons"],"hand":["skeletons","rope"]}}}
   ```
 
-- **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `strains`, `added` (cards that stay in your deck until you deal with them, such as Strain), `cards` (all of your own), `memories`, `keepsakes`, `threat`, `auras`, and `baggage`.
-- **Checking the row:** `delve` inside `run` can check its `level`, `round`, `phase`, `row`, `grounds`, `hand`, `belt`, `offer`, `deck` (how many cards are left in it), `at` (the stop you last reached), `to` (the one you're heading for), `left` (rounds until you get there), `gold`, `threat_level`, `fed`, `collars`, `keeper`, and what's `ahead`: the `health`, `threat`, `strain`, `gold`, `items`, `left` (items you'd have no room for), `fights`, and `links` it shows before you walk. In a row, `"rats*3"` is three merged, `"potion:2?"` is a face-down sacrifice, `"skeletons:3+rope"` has a tool on it, and `"healing_flask(2)"` has two uses left.
-- **Checking The Trial.** Inside `ahead`, `danger` and `tired` are lists in order of the fights still to come. `prizes` lists the memories each prize would pay from left to right, including danger from fights already won. In The Descent, `above` is how each place is joined to the one above it, and `links` stops at the end of each floor.
+- **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `strains`, `added` (cards that stay in your deck until you deal with them, such as Strain), `cards` (all of your own), `memories`, `experience`, `keepsakes`, `threat`, `auras`, and `baggage`.
+- **Checking the board:** `delve` inside `run` can check its `level`, `round`, `phase`, `row`, `hand`, `belt`, `offer` (how many cards are in an unknown memory), `picks` (how many you can still take), `facing` (each challenge this fight counts towards, and whether you're keeping to it), `deck` (how many cards are left in it), `at` (the stop you last reached), `to` (the one you're heading for), `left` (rounds until you get there), `gold`, `threat_level`, `fed`, `collars`, `keeper`, and what's `ahead`: the `health`, `threat`, `strain`, `gold`, `items`, `left` (items you'd have no room for), `fights`, and more, which are below. In a `row`, `"rats*3"` is three merged, `"potion:2?"` is a face-down sacrifice, `"skeletons:3+rope"` has a tool on it, and `"healing_flask(2)"` has two uses left.
+- **Checking what's ahead.** These can be inside `ahead`, for everything you're shown before you walk:
+  - `danger`, `tired`, and `rested`: lists in order of the fights still to come
+  - `experience` and `memories`: what winning them all would bring
+  - `prizes`: what each would give you, in the order you walk them, such as `"choose 1 of 3 cards"`, or `""` for nothing
+  - `rests`: the empty places that would let you start a fight rested
+  - `judged`: the places with a challenge you'd be judged on
+  - `links` and `above`: how each place is joined to the one before it, and the one above it
 - **Checking what the player is told:** `said` has part of each message from the last command, in order, and `"quiet":true` means there weren't any. Inside `run`, there's also:
   - part of the `ending`
   - `choices`: everything you can do between fights except move cards, with part of what it says it costs, such as `{"Rest":"Adds 3 threat"}`
   - `hides`: words that mustn't be anywhere in what the player is shown
-- **Where enemies stand** is a [rank](combat-prototype.md#ranks): `r1` is closest to you, `r6` is furthest away, and `r7` to `r9` are waiting for room.
+- **Where enemies stand** is a [rank](rules.md#ranks): `r1` is closest to you, `r6` is furthest away, and `r7` to `r9` are waiting for room.
 - **Mistakes stop the run.** A misspelled field or card name is an error, so a broken check can't pass quietly.
 
 - **Recordings remember which content they were made with,** as `content`. If one goes differently after the Lua files change, the error says that's probably why.
@@ -131,11 +137,15 @@ New commands and new things to check are added here as each system is built.
 
 ### Saving
 
-[Progression](progression.md#saving-direction) says when the game saves. This is how:
+**The game saves by itself after everything you do on the board, and as each fight starts.** If you quit in the middle of a fight, you start that fight again.
+
+**We don't try to stop players from replaying fights.** Each has a fixed seed, so quitting doesn't get you a better hand. But this is a single-player game, and players who want to try a fight again are playing the way they enjoy. It isn't worth adding rules to police it.
+
+This is how it works:
 
 - **A save is what you were when the fight began,** plus the run's seed. It isn't a copy of the fight. The seed deals the same fight again, so nothing in the middle of one ever needs saving.
 - **It's one JSON file,** `runs/save.json`. It's written to a temporary file first, so quitting halfway through can't spoil it.
-- **Between fights, everything you do is saved.** The save has the whole row, your hand, and the deck.
+- **Between fights, everything you do is saved.** The save has the whole board, your hand, and the deck.
 - **There's one save for the page, and one for the terminal.** Starting a new run replaces it. Runs from files are never saved.
 - **It has a version number.** A save from a different version, or one that needs a card that's gone, is refused with a reason. The page then renames it, so nothing's lost, and starts a new run. If only the content's numbers have changed, it carries on with the new ones.
 - **If the rules crash, the game stops there.** The turn is only half finished, so nothing more is allowed, and the save isn't touched. You can go back to the last thing that was saved.
@@ -143,6 +153,8 @@ New commands and new things to check are added here as each system is built.
 ### Content in Lua [Decided]
 
 Cards, talents, items, abilities, and enemies are Lua files, run inside the Go program with gopher-lua. **Lua describes the content, and Go owns the rules.**
+
+**Starting Lua is slow, so interpreters are kept and shared.** Each can only run one script at a time. When one is needed, `sim` takes a spare, and only starts another if there isn't one. It matters most for the tests, which play thousands of fights at once.
 
 [Content in Lua](content.md) has the format, the limits on scripts, and what's still in Go.
 
@@ -184,9 +196,9 @@ The project uses **mise** to pin the versions of Go and the linter, and to run e
 
 *Researched 2026-12-22 from project docs. None of these have been tested yet.*
 
-**This can wait.** The [combat prototype](combat-prototype.md) uses a simple web page, so the engine only matters once we build the real game.
+**This is close to the front of the queue.** The prototype uses a simple web page, and [the plan](plan.md#building-the-real-game) says what should be settled before we leave it. Everything the player sees and does already comes from `player`, so a new client only has to draw it.
 
-The game is now fully 2D, so 3D support no longer matters. That makes Ebitengine a much stronger option than before.
+The game is fully 2D, so 3D support doesn't matter.
 
 | Option | Language | Single binary? | Cards and menus |
 |---|---|---|---|

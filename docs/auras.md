@@ -4,7 +4,7 @@
 
 **An aura is something that's true about someone for now.** Good and bad ones work the same way, like in World of Warcraft. That includes being on fire, but also things like seeing through illusions because of a gem you carry. **[Direction]**
 
-**The rest of the game looks for what you have, never where you got it.** A card in the row that hides what it is asks "can they see through illusions?", not "are they carrying the gem?". Then a potion, a spell, or an adventurer's passive can give the same thing, and the card never needs to change.
+**The rest of the game looks for what you have, never where you got it.** A card on the board that hides what it is asks "can they see through illusions?", not "are they carrying the gem?". Then a potion, a spell, or an adventurer's passive can give the same thing, and the card never needs to change.
 
 ## The three parts
 
@@ -40,9 +40,10 @@ How to write them is in [Content in Lua](content.md#auras).
 | Whoever gave it dies | Inspired, from the Drummer |
 | Something cures it | Water, for anything burning |
 | You rest | Hexed, from the Drowned Abbess |
+| You go down a level | Full of breath, from [a challenge](board.md#challenges-direction) you kept to |
 | The run ends | Exhausted, from too much Strain |
 
-An aura that never ends any other way lasts the whole fight. **Only the last two outlast a fight,** and only on you.
+An aura that never ends any other way lasts the whole fight. **Only the last three outlast a fight,** and only on you.
 
 ### When things can react
 
@@ -79,11 +80,11 @@ These are the **moments** in an aura's own life. An effect or an aura can react 
 
 **The page shows exactly how hard a card would hit before you play it,** by trying it on a copy of the fight. This matters most for the card that fills the bar, because it happens twice. The first hit might use up an aura the second was counting on. Damage that comes later, such as burning, isn't in the number.
 
-**The same copy shows if a card would [break](combat-prototype.md#clocks) what an enemy is doing.**
+**The same copy shows if a card would [break](rules.md#clocks) what an enemy is doing.**
 
 **It also shows how much health you'd lose by ending your turn now,** and warns you if that would kill you. This is worked out the same way, by ending the turn on a copy. So it counts your block, enemies that move instead of attacking, and any bleeding as your next turn starts.
 
-**A card that would end your turn shows the same thing,** worked out by playing it on the copy. The copy has nothing left to draw, so it can't give away your next card. If you draw something that [catches you](combat-prototype.md#cards-from-the-ground), you could lose more than it said.
+**A card that would end your turn shows the same thing,** worked out by playing it on the copy. The copy has nothing left to draw, so it can't give away your next card. If you draw something that [catches you](rules.md#cards-from-a-trap), you could lose more than it said.
 
 ## The auras so far
 
@@ -91,21 +92,20 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 
 | Aura | What it does | Where it comes from | What it shows |
 |---|---|---|---|
-| Blinded, or Dazed | Its [clock](combat-prototype.md#clocks) stops for a turn | Flash Powder, or the Striker's Dazing Headbutt | Something the rules look for |
-| Burning | Loses 2 health a turn, for 3 turns | Being beside a fire in the row | Damage that needs time |
+| Blinded, or Dazed | Its [clock](rules.md#clocks) stops for a turn | Flash Powder, or the Striker's Dazing Headbutt | Something the rules look for |
 | Immolated | Burning, and screams once for 1 threat | Scroll of Fireball | Two effects at once |
-| Off balance | The next hit does 3 more | A talent's Hammer fist, a Trapdoor, and a Loose Floor | Something you set up, then use |
+| Off balance | The next hit does 3 more | A Hammer fist, a Trapdoor, and a Loose Board that catches you | Something you set up, then use |
 | Exhausted | A fifth less maximum health, and a Worn Out card in your deck, for each stack | Finishing a fight with 5 Strain | Something that never goes away |
-| Bleeding | Loses 2 health a turn, for 2 turns | The Cutthroat, and a Throwing Knife in the row | Block it all, and it never starts |
+| Bleeding | Loses 2 health a turn, for 2 turns | The Cutthroat, and a Throwing Knife on the board | Block it all, and it never starts |
 
-**These come from items you find, or from enemies.** The Drummer and Gravedigger are only in test fights for now:
+**These come from items you find, or from enemies.** The Drummer and Gravedigger [aren't in any dungeon yet](plan.md#half-built):
 
 | Aura | What it does | Where it comes from | What it shows |
 |---|---|---|---|
 | Inspired | Hits for 2 more, then off balance if the Drummer dies | The Drummer, while it lives | Who should you kill first? |
 | Soaked | Puts out fire, and can't burn, for 2 turns | A flask of water | Auras that affect each other |
 | Fused | 12 damage when 2 turns are up | A fused bomb | Something that happens at the end |
-| Hexed | You take 1 more from each hit, until you rest | The Drowned Abbess, the Gravedigger, and Creeping Rust | Something you carry into the next fight |
+| Hexed | You take 1 more from each hit, until you rest | The Drowned Abbess, and the Gravedigger | Something you carry into the next fight |
 
 **These come from [talents](talents.md):**
 
@@ -114,11 +114,11 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 | Drenched | Soaked, and takes 2 more from each hit, for 2 turns | Rain | An old effect in a new mix |
 | Poised | Your next attack does more | Patience, for each card you leave unplayed | Something your next attack uses up |
 | Charged | Your strikes do more | Gathering storm, for each one that lands | Something that builds up over a fight |
-| Off target | Its attack misses you this turn, and you hook it | [Slip](combat-prototype.md#slipping-an-attack) | Something you do to one enemy, and only for now |
-| Weaving | Dodging an attack costs you 1 exertion at most | [Weave](combat-prototype.md#fleet-footwork) | Something that only helps if you already dodge |
+| Off target | Its attack misses you this turn, and you hook it | [Slip](rules.md#slipping-an-attack) | Something you do to one enemy, and only for now |
+| Weaving | Dodging an attack costs you 1 exertion at most | [Weave](rules.md#fleet-footwork) | Something that only helps if you already dodge |
 | Untouched | Your next attack happens twice | Untouchable, when nobody hurts you for a turn | A reward for defending well |
 
-**[The row gives out more](#how-the-row-changes-a-fight-direction),** such as Greedy and Hallowed. What a monster's level lets it do is [an aura too](combat-prototype.md#what-monsters-can-do).
+**[The board gives out more](#how-the-board-changes-a-fight-direction),** such as Thin air, Greedy, and Arriving tired. What a monster's level lets it do is [an aura too](rules.md#what-monsters-can-do).
 
 ### Talents [Direction]
 
@@ -126,33 +126,32 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 
 **It's why trees mix.** Each effect bends one shared rule, and doesn't know which others you have.
 
-## How the row changes a fight [Direction]
+## How the board changes a fight [Direction]
 
-**Whatever happens in [the row](dungeon.md) becomes an aura as the fight starts.** Combat never needs to know about rows, neighbours, or traps. It only asks who has which aura, which is what auras were made for.
+**Whatever happens on [the board](board.md) becomes an aura as the fight starts.** Combat never needs to know about floors, neighbours, or terrain. It only asks who has which aura, which is what auras were made for.
 
 **[Example]**
 
-| In the row | As the fight starts |
+| On the board | As the fight starts |
 |---|---|
-| A fire beside the monster | It's Burning |
-| A Flooded Room beside it | It's Soaked, so it can't burn |
-| Skeletons at [level 2](dungeon.md#levels-and-groups-direction) | They're Knitting, and heal each turn |
-| You left a Loose Floor uncovered | You're Off balance |
-| You're [fighting on a trap](dungeon.md#fighting-on-a-trap-direction), or on [a boon](dungeon.md#building-on-a-boon-direction) | You have an aura that puts its cards in your deck, as Exhaustion does with Worn Out. It ends with the fight |
+| It touches Thin air | You recover less exertion, and their slow attacks take longer |
+| Skeletons at [level 2](board.md#monsters-direction) | They're Knitting, and heal each turn |
+| There was no [gap](board.md#gaps-direction) before it | You're Arriving tired |
+| It touches [a trap](board.md#traps-decided) | You have an aura that puts its cards in your deck, as Exhaustion does with Worn Out. It ends with the fight |
 
-A new dungeon card then only has to say which aura it gives, in Lua, and the combat rules don't change. [The prototype](combat-prototype.md#the-row) lists every one it uses.
+A new card then only has to say which aura it gives, in Lua, and the combat rules don't change. [Exact rules](rules.md#what-the-board-does-to-a-fight) lists every one.
 
 ## Outside fights
 
 **[Direction]** Auras work the same way outside a fight, so the dungeon can ask about them too. **[Example]** Uses:
 
-- **Illusions:** a card in the row shows what it really is, if you can see through them.
+- **Illusions:** a card on the board shows what it really is, if you can see through them.
 - **Locked doors and chests:** something you carry gives you an aura that opens that kind of lock. So could a spell.
 - **Boons and curses:** a blessing or a curse that lasts for a level.
 
-**What's built:** auras belong to you, not the fight. `run.Has("exposed")` gives the right answer during a fight, between fights, and after quitting and coming back. Creeping Rust in [the row](combat-prototype.md#the-row) hexes you while you walk, and you stay hexed in every fight until you rest.
+**What's built:** auras belong to you, not the fight. `run.Has("exposed")` gives the right answer during a fight, between fights, and after quitting and coming back. Keeping to [a challenge](board.md#challenges-direction) gives you one that lasts for the rest of the level.
 
-**What isn't built:** nothing in the row looks for an aura yet, and carrying something doesn't give you one.
+**What isn't built:** nothing on the board looks for an aura yet, and carrying something doesn't give you one.
 
 ## What isn't an aura
 
@@ -166,12 +165,12 @@ An adventurer's passive could become an aura that never ends. It isn't one yet, 
 ## Open questions
 
 1. **Should anything remove your own auras?** *Suggestion: a bandage could stop bleeding, as well as healing you. The cure is built, so it's only a question of whether you want it.*
-2. **How much should fire and water meet?** Soaked works, but you only get it from a flask in some treasure, or from water beside a monster. *Suggestion: wait until an enemy sets you on fire.*
-3. **Should carrying something be enough,** or should some things need a slot? *Suggestion: only something you're wearing, such as [an accessory](items.md#your-gear-gives-you-items-direction). Items in your deck or on your belt are there to be used.*
+2. **How much should fire and water meet?** Soaked works, but you only get it from a flask you might find, and only a Scroll of Fireball sets anyone alight. *Suggestion: leave it, unless we add terrain for either.*
+3. **Should carrying something be enough,** or should some things need a slot? *Suggestion: only something you're wearing. Items in your hand or on your belt are there to be used.*
 
 ## Left for later
 
-- **Auras on ranks or objects,** such as burning ground. Traps, strikes, and totems belong to a rank, but each is [only a card lying there](combat-prototype.md#cards-you-put-in-the-line) until it does something, so they don't need this.
+- **Auras on ranks or objects,** such as burning ground. Traps, strikes, and totems belong to a rank, but each is [only a card lying there](rules.md#cards-you-put-in-the-line) until it does something, so they don't need this.
 - **Hidden auras.** So far you can see everything that affects a fight. If that changes, each grant needs to say who can see it.
 - **Auras that weaken,** such as hitting for less. Every number only adds for now.
 - **More moments and numbers,** such as reacting to gaining block, or a longer exertion bar. Each is a small change in the rules, so add them when something needs one.

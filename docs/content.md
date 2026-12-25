@@ -14,7 +14,7 @@
 | Unusual cards and items | A function instead of the list | Damage equal to your exertion |
 | Passives | Text, and a function the game asks for a number | Attacks do more damage the more tired you are |
 | [Talents](#talents-and-trees) | The cards they give you, and effects, which are lists of deeds for a [moment](#moments) in a fight | 3 Lightning. Breaking an attack lowers your exertion |
-| [Cards in the row](#the-row) | Facts, and lists of deeds for when you reach it, for its neighbours, and so on. Never a script | Lose 4 health. Monsters beside it start burning |
+| [Cards on the board](#the-board) | Facts, and hooks. Most are lists of deeds, and a few are functions | Terrain grows when you win a fight it touches |
 | Enemies | A list of moves, which can each have lists of deeds too, with a function to choose between them if they need to think | Hit, hit, then daze |
 
 - **One place for each number.** A card's text is written from what it does, so the two can't disagree.
@@ -33,7 +33,7 @@ card { id = "headbutt",   name = "Headbutt",   cost = 1, on_use = { damage(3), d
 -- What puts them in your deck.
 talent { id = "gathering_storm", name = "Gathering storm", cards = { "lightning" }, effects = { gathering = 3 } }
 
--- An item. What it does in the row is a delve_card, in delve.lua.
+-- An item. What it does on the board is a delve_card, in delve.lua.
 item { id = "rope", name = "Rope", on_use = { drag() } }
 
 -- Something unusual, so it needs a script and its own text.
@@ -51,16 +51,17 @@ card {
 | `id`, `name` | Everything | The `id` is what files and recordings use |
 | `cost` | Cards | Exertion. Only negative cards can leave it out |
 | `loud` | Cards | Adds 1 threat when played |
-| `reach` | Cards | How many enemies deep you can [aim it](combat-prototype.md#ranks), or `"any"`. It's 2 if you leave it out. Only for a card you aim at an enemy, and not a strike or something that stands |
+| `reach` | Cards | How many enemies deep you can [aim it](rules.md#ranks), or `"any"`. It's 2 if you leave it out. Only for a card you aim at an enemy, and not a strike or something that stands |
 | `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 1 }` for that many attacks, or `{ cards = 1 }` for that many others you could play. Needs `text` |
 | `stuck` | Cards | Makes it a negative card that nothing clears in a fight, such as Strain. Use it in place of `clear`. Needs `text` |
 | `lasts` | Cards | Stays in your deck from fight to fight. If you can play it, that uses it up for good |
-| `ground` | Cards | It comes from [the ground you're fighting on](combat-prototype.md#cards-from-the-ground), so it's gone once you've used it. Only an aura's `cards` can put it in your deck |
+| `ground` | Cards | It comes from [a trap](rules.md#cards-from-a-trap), so it's gone once you've used it. Only an aura's `cards` can put it in your deck |
 | `on_caught` | Ground cards | Makes it a bad one: what it does if you're still holding it when your turn ends. Only `hurt`, `threat`, and `gain`. It can't do anything else |
-| `on_strike` | Your cards | Makes it a [strike](combat-prototype.md#cards-you-put-in-the-line), which lands on a rank next turn, and does this to whoever's there. It can't do anything else |
+| `on_strike` | Your cards | Makes it a [strike](rules.md#cards-you-put-in-the-line), which lands on a rank next turn, and does this to whoever's there. It can't do anything else |
 | `on_turn` | Your cards | Makes it stand in an empty rank, and do this to the ranks either side each turn. It can't do anything else |
 | `on_spring` | Ground cards | Lets you set it in an empty rank: what it does to whoever you move there. Only for a card you can aim |
 | `choose` | Cards | Lets you choose one of two things: `{ find = 2, heal = 8 }`. `find` is cards from your draw pile. Its text is written for you |
+| `suits` | Your cards | Lets it turn up in [an unknown memory](#cards-in-an-unknown-memory) |
 | `on_clear` | Negative cards | What else happens once you've cleared it, such as `{ break_chains() }`. A list, or a [script](#moments) |
 | `no_breath` | Negative cards | While you hold it, leaving cards unplayed recovers nothing |
 | `charges` | Items | How many uses it has, if it's more than one |
@@ -76,7 +77,7 @@ card {
 
 ### Deeds
 
-**A deed is one thing that can happen.** They're the same everywhere in a fight: in what a card does, in what a [talent or an aura](#moments) does, and in an [enemy's move](#what-comes-with-a-move). Cards in the row have [their own](#what-a-card-in-the-row-can-do).
+**A deed is one thing that can happen.** They're the same everywhere in a fight: in what a card does, in what a [talent or an aura](#moments) does, and in an [enemy's move](#what-comes-with-a-move). Cards on the board have [their own](#what-a-card-on-the-board-can-do).
 
 ```lua
 card { id = "jab",      name = "Jab",      cost = 2, on_use = { damage(4), draw_bonus(1) } }
@@ -86,17 +87,17 @@ effect { id = "cover_up", name = "Cover up", text = "overexerting gives you {n} 
 
 | Deed | To | What it does |
 |---|---|---|
-| `damage(4)`, `damage(1, 3)` | An enemy | Damage, or the same damage several times, as [separate blows](combat-prototype.md#several-blows) |
+| `damage(4)`, `damage(1, 3)` | An enemy | Damage, or the same damage several times, as [separate blows](rules.md#several-blows) |
 | `sweep(7)` | An enemy | Damage to it and the ranks either side |
 | `push()`, `drag()` | An enemy | Pushes it back, or brings it to the front |
-| `delay()` | An enemy | [Delays](combat-prototype.md#clocks) what it's doing by a turn |
-| `apply("burning")`, `apply("burning", 2)` | An enemy | Gives it an [aura](#auras), and how many stacks. A card gives it to everyone it hits. One with the `misses` effect is for [slipping an attack](combat-prototype.md#slipping-an-attack), so it can only go on someone you could slip |
+| `delay()` | An enemy | [Delays](rules.md#clocks) what it's doing by a turn |
+| `apply("burning")`, `apply("burning", 2)` | An enemy | Gives it an [aura](#auras), and how many stacks. A card gives it to everyone it hits. One with the `misses` effect is for [slipping an attack](rules.md#slipping-an-attack), so it can only go on someone you could slip |
 | `step_past()` | An enemy | You get to it, by swapping it with whoever's at the front. Unlike `drag`, it isn't an attack, and you can't aim it at rank 1 |
 | `apply_all("drenched")` | Every enemy in the line | Gives them all an aura, without aiming |
 | `end_turn()` | You | Your turn ends, once everything else the card or item does has happened. Only for something you use |
 | `gain("sharpened")` | You | Gives you an aura |
 | `block(4)`, `heal(12)`, `draw(1)` | You | How much |
-| `draw_bonus(1)` | You | The same as `draw`, but they're [bonus cards](combat-prototype.md#bonus-cards) for as long as you hold them |
+| `draw_bonus(1)` | You | The same as `draw`, but they're [bonus cards](rules.md#bonus-cards) for as long as you hold them |
 | `set_up(1)` | You | Draws one bonus card. If it's an attack, that's how much less it costs for as long as you hold it |
 | `recover(4)`, `tire(1)` | You | Lowers or raises your exertion |
 | `free_belt()` | You | Until your turn ends, your belt doesn't need your quick action |
@@ -121,7 +122,7 @@ And these are mostly for enemies. An aura can have any of them except `summon`:
 | Deed | To | What it does |
 |---|---|---|
 | `add_card("daze")` | You | Puts a negative card in your discard pile |
-| `add_to_hand("slip")` | You | Puts a new [bonus card](combat-prototype.md#bonus-cards) in your hand, until the fight ends. It has to be one you could have in your deck |
+| `add_to_hand("slip")` | You | Puts a new [bonus card](rules.md#bonus-cards) in your hand, until the fight ends. It has to be one you could have in your deck |
 | `apply_others("inspired")` | Every enemy but this one | Gives them an [aura](#auras), and how many stacks |
 | `retreat()` | This enemy | Slips behind everyone |
 | `summon("skeleton")` | | Someone new joins, if there's room. They wait until the next turn, so you see their plan first. It's only for an enemy's move |
@@ -206,7 +207,7 @@ adventurer {
 
 - **An ability works like a card.** It has an `on_use`, and its text is written from that in the same way. It can't be aimed at an enemy yet.
 - **`tree`** is the [tree](#talents-and-trees) that's open when they wake up.
-- **`belt`** lists the row's tools they start with, which also decides how many belt slots they have.
+- **`belt`** lists the tools they start with, which also decides how many belt slots they have.
 - **`recovery`** is how much exertion they get back each turn, before counting unplayed cards.
 - **`attack_bonus`** is optional. It gives the extra damage for each attack.
 - The first adventurer in the file is the default.
@@ -227,9 +228,9 @@ enemy {
 | Field | What it does |
 |---|---|
 | `turns` | How long it takes to land, from 2 to 4. It lands the same turn if this is left out. A step with this needs `breaks` and `winds_up` too |
-| `breaks` | How much damage from hits [breaks](combat-prototype.md#clocks) it. It has to be less than the enemy's health |
+| `breaks` | How much damage from hits [breaks](rules.md#clocks) it. It has to be less than the enemy's health |
 | `winds_up` | What it looks like while you wait, such as "raises its club" |
-| `front` | It has to be in the [front two ranks](combat-prototype.md#ranks), and moves there first if it isn't |
+| `front` | It has to be in the [front two ranks](rules.md#ranks), and moves there first if it isn't |
 | `on_hurting` | [What else happens](#what-comes-with-a-move) if any damage gets past your block. Needs `damage` |
 | `on_land` | What else happens either way |
 | `text` | Only for a script. The rest of the plan is written for you |
@@ -295,7 +296,7 @@ aura { id = "off_balance", name = "Off balance", spent_by = "hit", effects = { e
 |---|---|
 | `text` | What to tell the player. `{n}` becomes the strength |
 | `adds` | Adds the strength to one of [the rules' numbers](#numbers) |
-| `loses_turn` | Their [clock](combat-prototype.md#clocks) stops for a turn. Only for enemies |
+| `loses_turn` | Their [clock](rules.md#clocks) stops for a turn. Only for enemies |
 | `marker` | It does nothing itself, because something else looks for it |
 | Any [moment](#moments) | What happens then |
 | `once_a_turn` | Whatever it does at its moments, it only does the first time each turn, counting all of them together |
@@ -314,14 +315,16 @@ Effects happen in the order they're written in the file, whichever you had first
 | `extra_turns` | Extra turns for an enemy's slow attacks from a starting aura, without the usual delay penalty |
 | `held_damage` | Extra damage for each turn an attack card has stayed in your hand |
 | `breath_lost` | How much less exertion you recover each turn, down to zero recovery |
+| `extra_pips` | How much longer your exertion bar is |
+| `hand_size` | How many more cards you can hold as a turn starts |
 | `max_health_lost` | A percentage off your maximum health |
 | `tired_damage` | What your attacks gain for every 2 full pips |
-| `break_damage` | What each of your blows adds towards [breaking](combat-prototype.md#clocks) an attack |
+| `break_damage` | What each of your blows adds towards [breaking](rules.md#clocks) an attack |
 | `attack_discount` | What an attack costs less, for every one you've already played this turn |
 | `strike_damage` | What your strikes gain |
 | `spread` | The percentage of what you do to one enemy that reaches the ones beside it |
 
-Only the first six do anything for an enemy.
+Only `damage_taken`, `damage_dealt`, `bloodied_damage`, `windup_damage`, `drawn_out_damage`, and `extra_turns` do anything for an enemy.
 
 ### Auras
 
@@ -331,10 +334,10 @@ Only the first six do anything for an enemy.
 | `lasts` | How many of your turns. If it's left out, time doesn't end it |
 | `spent_by` | What uses it up: a `"hit"` or a `"lost_turn"` takes one stack, and your next `"attack"` takes all of them |
 | `held` | Ends when the enemy who gave it dies |
-| `ends` | Makes it outlast the fight: until you `"rest"`, or for the rest of the `"run"`. It can't have `lasts` or `held`, or do anything when it goes |
+| `ends` | Makes it outlast the fight: until you `"rest"`, for the rest of the `"level"`, or for the rest of the `"run"`. It can't have `lasts` or `held`, or do anything when it goes |
 | `max_stacks` | The most that count. 1 if left out |
 | `card`, and `text` | Each stack puts this negative card in your deck as a fight starts. The aura has to outlast a fight |
-| `cards` | A list of cards from the ground that each stack puts in your deck for one fight. It can't do anything else, and its text is written for you |
+| `cards` | A list of cards from a trap that each stack puts in your deck for one fight. It can't do anything else, and its text is written for you |
 | Any [moment](#moments), and `text` | For something only this aura does |
 
 ### Moments
@@ -392,113 +395,137 @@ effect {
 - **`before_applied` is a question,** so it can only look, and has to return `true` or `false`.
 - **Auras that keep setting each other off** stop the game, and say which one it was.
 
-## The row
+## The board
 
-Each dungeon is [a deck of cards](combat-prototype.md#the-row). These are in `delve.lua`, with a comment above each group. There are no scripts in them: a card has facts about it, and lists of what it does. **What a card does to a fight is always an [aura](#auras)**, so a new one never needs new combat rules.
+Everything in [the dungeon](dungeon.md) is in `delve.lua`, with a comment above each group. **What a card does to a fight is always an [aura](#auras)**, so a new one never needs new combat rules.
+
+**Never add a switch to say how something behaves.** Everything here is a hook: `on_` and the moment it happens. Most are lists of [deeds](#what-a-card-on-the-board-can-do), and the card's text is written from them. One that has to work something out is a function, and needs its own `text`.
 
 ```lua
 delve_card {
-  id = "firetrap", name = "Fire Trap", kind = "obstacle", tags = { "fire" }, nasty = true,
-  on_reach = { hurt { 7, 10, 13 } },
-  on_past = { lower_threat { 10, 15, 20 } },
-  beside = { monster = { apply("burning") }, treasure = { worth_less(50) } },
+  id = "thin_air", name = "Thin air", kind = "terrain", on_held = { grow() }, on_won = { grow() },
+  on_fight = { gain("thin_air", { 1, 2, 3 }), apply("slowed") },
+  challenge = {
+    text = "don't overexert",
+    kept = function(fight) return fight.overexerted == 0 end,
+    on_kept = { gain("full_of_breath") },
+    on_broken = { strain(1) },
+  },
 }
 delve_pair { id = "hound_rats", name = "The Hound leads the pack", cards = { "hound", "rats" }, on = "rats", aura = "led" }
-delve_ground { id = "floor", name = "Loose Floor", kind = "bane", on_tread = { gain("off_balance") }, on_fight = { gain("on_loose_floor") } }
-delve_stop { id = "crypt", name = "Crypt", guard = "ogre", on_arrive = { gold { 40, 70, 100 }, items { 2, 3, 3 } }, banes = 20 }
+delve_stop { id = "crypt", name = "Crypt", guard = "ogre", on_arrive = { gold { 40, 70, 100 }, items { 2, 3, 3 } } }
 ```
 
-| Kind | What it is |
+| In the file | What it is |
 |---|---|
-| `delve_card` | Anything that can be in the row, or on top of something in it |
+| `delve_card` | Anything that can be on the board, or on top of something on it. Its `kind` is `monster`, `keeper`, `terrain`, `prize`, `treasure`, `event`, `item` for something you pack, or `tool` |
 | `delve_pair` | What fighting two kinds of monster together does, and to which of them |
-| `delve_ground` | What can be in the background of a place: a `bane` or a `boon` |
-| `delve_stop` | Somewhere on [the map](combat-prototype.md#the-map) of a level |
-| `delve` | A dungeon: its `keeper`, the `nasty` cards that threat adds, what you `pack`, the tools it `finds` for you in treasure, and its `levels`. A tool can't go in a deck, and nothing else can be found. What's on your belt is up to the [adventurer](#adventurers) |
+| `delve_stop` | Somewhere on [the map](rules.md#the-map) of a level |
+| `delve` | [A dungeon](#dungeons) |
 
-For [The Trial](combat-prototype.md#the-row), `build_fights = true` turns on arriving tired, danger, `terrain` and `prize` cards, and turns off background boons and banes. Omit `pack` to deal only from the level deck. Omit both `fixed` and `fixtures` to leave out random fixed cards.
+**Three numbers are for levels 1, 2, and 3,** as in `hurt { 4, 6, 8 }`. They're the card's own levels, or the dungeon's for a stop. One number, as in `heal(4)`, is the same at every level.
 
-For a board such as [The Descent](combat-prototype.md#the-descent), set how many `floors` it has, and how many places `wide` each one is. Without them, it's one row of seven. `terrain_grows = true` makes terrain grow when you win a fight it touches. In a level, `added` is how many monsters the dungeon adds each round, and `adds` is which ones it picks from.
+### When a card on the board does something
 
-**Three numbers are for levels 1, 2, and 3,** as in `hurt { 7, 10, 13 }`. They're the card's own levels, or the dungeon's for a ground or a stop. One number, as in `heal(4)`, is the same at every level.
-
-### When a card in the row does something
-
-| List | When it happens | Which cards |
+| Hook | When it happens | Which cards |
 |---|---|---|
-| `on_reach` | You reach it, and don't skip it | Any that you don't fight |
-| `on_past` | You've got past it, even if you skipped it. For a tool, that's past the card it's on | Any |
-| `beside` | For as long as it's in the row. It has a list for each kind of neighbour it does something to | Any but a tool |
-| `for_each_beside` | The same, but it's what the card gets. It counts once for every neighbour of that kind | Any but a tool |
+| `on_reach` | You reach it | Any that you don't fight |
+| `on_past` | You've got past it. For a tool, that's past the card it's on | Any |
+| `on_held` | A round ends, and it's still in your hand. Only `grow()` can go in it | Any |
+| `on_descend` | You go down a level with it in your hand. Only `grow()` | Any |
+| `on_won` | You've won a fight it touches. Only `grow()` | Terrain |
+| `on_fight` | A fight starts that it touches, or that a tool is on. It has `gain` for you, and `apply` for everyone else | Terrain and tools |
+| `on_claim` | The round ends, and you've won a fight it touches. It's a function, told `row` and how much `danger` there was | Prizes |
+| `challenge` | You walk across it. `kept` is a function, asked about each `fight` you've had in it, and then either `on_kept` or `on_broken` happens | Terrain |
+| `beside` | For as long as it's on the board. It has a list for each kind of neighbour it does something to | Any but a tool |
+| `for_each_beside` | The same, but it's what the card gets. It counts once for every neighbour of that kind | Monsters and treasure |
 | `gains` | They reach a level. It has a list for level 2, and one for level 3, and every monster needs both | Monsters |
 | `while_on` | For as long as it's on a card | Tools |
-| `on_fight` | A tool affects the monsters it's on. Terrain affects each fight beside it, with `gain` for you and `apply` for every enemy | Tools and terrain |
+| `appears` | It might be drawn, or put on the board. It's a function, told the threat level, that says whether you could meet it yet | Monsters |
+| `fits` | You put it on a card. It's a function, told how many of the same are there already. Only one fits if it's left out | Tools |
 
-- **A neighbour can be a kind, a tag, or the ID of one card,** the same as what a tool can go `on`. So `for_each_beside = { bones = { gold(15) } }` only counts Piles of Bones. A Keeper counts as a `monster`.
-- **A fire that water has put out** doesn't hurt you, does nothing to its neighbours, and doesn't count as a `fire`.
+**A neighbour can be a kind, a tag, or the ID of one card,** the same as what a tool can go `on`. So `for_each_beside = { bones = { gold(15) } }` only counts Piles of Bones.
 
-### What a card in the row can do
+### What a card on the board can do
 
-These are [deeds](#deeds) too, but they happen in the row, so they aren't the same list. Some have the same name as one for a fight, because they mean the same to you.
+These are [deeds](#deeds) too, but they happen on the board, so they aren't the same list. Some have the same name as one for a fight, because they mean the same to you.
 
 | Deed | Where | What it does |
 |---|---|---|
-| `hurt(4)`, `strain(1)` | `on_reach`, `on_past` | Takes health, or puts Strain in your deck |
-| `heal(4)`, `clear_strain(2)` | `on_reach`, `on_past`. `heal` can be in `for_each_beside` too | The opposite |
-| `threat(6)`, `lower_threat(10)` | `on_reach`, `on_past` | Raises or lowers threat. `threat` does nothing if the card was opened quietly |
-| `gain("hexed")` | `on_reach`, `on_past`, `on_fight` | Gives you an aura, and how many stacks. Outside a fight, one that can't [outlast a fight](#auras) waits for your next one this round |
-| `favour(15)`, `keepsake(40)` | `on_reach`, `on_past` | Makes boons likelier for the rest of the level, or is the chance of finding [a keepsake](talents.md#memories-and-keepsakes-direction). Both are in percent |
-| `gold(15)`, `items(1)` | `on_reach`, `on_past`. For treasure, `gold` can be in `for_each_beside` | You find some |
+| `hurt(4)`, `strain(1)`, `threat(6)` | Whenever something happens to you | Takes health, puts Strain in your deck, or raises threat |
+| `heal(4)`, `clear_strain(2)` | The same | The opposite of the first two |
+| `gain("patient")` | The same, and `on_fight` | Gives you an aura, and how many stacks. Outside a fight, it has to be one that [outlasts a fight](#auras) |
+| `catch_breath()` | The same | Counts as a [gap](board.md#gaps-direction) |
+| `keepsake(40)` | The same | The chance of finding [a keepsake](talents.md#memories-and-keepsakes-direction), in percent |
+| `gold(15)`, `items(1)` | The same, and at a stop. For treasure, `gold` can be in `for_each_beside` | You find some |
+| `grow()` | `on_held`, `on_descend`, `on_won` | The card goes up a level |
 | `apply("burning")` | `beside`, `for_each_beside`, `gains`, `on_fight` | Gives monsters an aura, and how many stacks |
 | `apply_one("calling")` | `gains` | Gives it to only the first of them |
-| `disturb()` | `beside` | Makes monsters a level higher. It only counts once, however many things disturb them, and not if the card was opened quietly |
-| `level(1)` | `beside`, `while_on` | Makes treasure beside it that many levels higher, or the card a tool is on |
-| `worth(100)`, `worth_less(50)` | `beside` | Makes treasure worth more or less, in percent. More adds up, but only the worst of the others counts |
-| `skip()` | `while_on` | Gets you past an obstacle without reaching it |
-| `hush()` | `while_on` | Opens something quietly |
+| `level(1)` | `while_on` | Makes the card it's on that many levels higher |
+| `make_camp()`, `go_down()` | A stop's `on_arrive` | You can rest here, or it's the way to the next level |
 
-- **A list that can't use a deed says so when the game starts.** Treasure can't be disturbed, and a monster can't be worth more.
-- **To add one,** put it in `rowDeeds` in `sim/delve_deeds.go`, with how a card says it in each list that can have it. Anywhere that has no way to say it can't use it.
+- **A list that can't use a deed says so when the game starts.**
+- **To add one,** put it in `rowDeeds` in `sim/delve_deeds.go`, with how a card says it in each list that can have it.
 
-### Facts about a card in the row
-
-The rest of a card's fields are what you, or the rules, need to know before you reach it. These are the ones that aren't obvious:
+### Facts about a card on the board
 
 | Field | What it is |
 |---|---|
-| `enemies` | Who you fight, with a list for each of the 5 [sizes of group](combat-prototype.md#what-monsters-can-do). A Keeper only has one list |
+| `enemies` | Who you fight, with a list for each of the 5 [sizes of group](rules.md#what-monsters-can-do). A Keeper only has one list |
 | `merged` | What two of them are called on top of each other, and then three |
-| `becomes`, `releases` | What it leaves behind, or the monsters that climb out if you don't skip it |
-| `conducts` | The cards on each side of it count as beside each other |
+| `becomes` | What it leaves behind |
 | `gold`, `items`, `collars` | What treasure is worth when the round ends |
-| `pays` | For a prize, the danger that earns 1, 2, and 3 memories |
-| `on`, `many` | What a tool can go on, and whether you can put several of them on the same card |
-| `stands_for` | The card this was in a fight, if you [left it standing](combat-prototype.md#remembering). Only a talent puts it in the row |
-| `in_fight` | The item a tool is when you use it from [your belt](combat-prototype.md#quick-actions-and-your-belt) in a fight, or one for each level. Leave it out if the tool is only for the row |
+| `on` | What a tool can go on |
+| `tags` | Anything other cards might look for, such as `undead` |
+| `stands_for` | The card this was in a fight, if you [left it standing](rules.md#remembering). Only a talent puts it on the board |
+| `in_fight` | The item a tool is when you use it from [your belt](rules.md#quick-actions-and-your-belt) in a fight, or one for each level. Leave it out if the tool is only for the board |
 
-### Grounds and stops
-
-**A `delve_ground`** can have these:
+### Stops on the map
 
 | Field | What it does |
 |---|---|
-| `on_tread` | What happens if you leave the place empty. It can have anything that `on_reach` can |
-| `on_fight` | What you `gain` if you put monsters there. It has to be an aura with `cards` |
-| `gold` | What you find if you leave it empty. It's added to any treasure there instead |
-
-**A `delve_stop`** can have any of these, and there has to be one stop with `down`:
-
-| Field | What it does |
-|---|---|
-| `rest` | You can rest here, or press on |
-| `down` | It's the way to the next level, and always the last stop |
-| `on_arrive` | The `gold` and `items` you find when you arrive |
+| `on_arrive` | What happens when you get there |
 | `on_open` | The same, but only if you choose to open it. It can cost `threat` too |
-| `guard` | The card fixed in the last place, in the last row on the way |
-| `quiet` | One less fixed card in each row on the way |
-| `banes`, `boons` | How much more likely they are on the way, in percent |
+| `guard` | The card fixed in the last place, on the last board on the way |
 
-## Two kinds of script
+There has to be one stop that goes down, one where you can rest, and at least three in all.
+
+### Dungeons
+
+A `delve` has its `keeper`, what you `pack`, the tools it `finds` for you, and a `deck` for each of its `levels`. A tool can't go in a deck, and nothing else can be found. What's on your belt is up to the [adventurer](#adventurers).
+
+**It has three hooks, and all of them are functions:**
+
+| Hook | When it happens | What it's told |
+|---|---|---|
+| `on_round` | Each round starts, or the Keeper comes | `row` |
+| `on_win` | You've won a fight | `row`, and the `fight` |
+| `on_notice` | You reach a level of threat, and again for each of them when you go down | `row` |
+
+| What it's told | What's in it |
+|---|---|
+| `row` | It can read `level`, `round`, `threat`, `threat_level`, and `guards`, which is how many monsters are fixed on the board. It can do `row:bring("rats", "ogre")`, which puts one of those in a random empty place, and `row:shuffle_in("hound", 1)`. It can also do `row:gain_experience(n)`, `row:add_threat(n)`, `row:heal(n)`, `row:find_gold(n)`, `row:find_items(n)`, and `row:offer_memories(choices, picks)` |
+| `fight` | `danger`, `rounds`, `overexerted` (how many times), `felled_in_a_turn` (the most health of anyone you beat in one turn, from full), and `last_card_held` (how many turns you'd held the card that won it) |
+
+- **Nothing hidden from the player is ever in either of these,** because the preview runs the same hooks.
+- **To add something,** put it in `rowFields`, `rowActions`, or `victoryFields` in `sim/scripts_row.go`.
+
+### Cards in an unknown memory
+
+**Give any card of yours a `suits` hook, and it can turn up in an [unknown memory](board.md#unknown-memories-decided).** They're in `unknown.lua`. It says how likely you are to be offered it, where 2 is usual, and 0 is never.
+
+```lua
+card {
+  id = "trip", name = "Trip", cost = 2, on_use = { damage(2), apply("tangled") },
+  suits = function(you) if you:knows("heavy_hands") then return 5 end return 2 end,
+}
+```
+
+`you` has `cards` and `attacks` (how many are in your deck), `strains`, `health`, and `max_health`. It can also ask `you:count("jab")` for how many of a card you have, and `you:knows("striker")` for a talent.
+
+## Two kinds of script in a fight
+
+*[The board's hooks](#dungeons) have their own lists of what they can see and do.*
 
 | Kind | Functions | Can |
 |---|---|---|
@@ -519,6 +546,7 @@ Questions get asked at any time, even just to draw a card on the page, so they c
 
 ## Left for later
 
-- **Starting rations** are still in Go, in `items.go`. Moving them has to leave the game playing exactly the same: run every scenario before and after, recorded runs included.
+- **Combat still has switches,** such as `loud`, `stuck`, `no_breath`, `once_a_turn`, and every effect that's only a `marker`. The board doesn't. [The plan](plan.md#lua-that-isnt-hooks-yet) says which ones are worth changing.
+- **Some numbers are still in Go:** starting rations, how much experience brings back a memory, what a rest or a sacrifice does to threat, and what each threat level changes.
 - **[Idea]** Reload the files while the game is running, so you can change a card and see it straight away.
 - **[Idea]** Players' own content. It would need stronger limits, such as on how much memory a script can use.

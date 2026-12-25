@@ -2,7 +2,7 @@
 
 *Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This is how you remember who you were, and what you can become. [Your character](character.md) covers everything else about you.*
 
-**You start by remembering who you were, and everything you remember after that builds on it.** Exploring brings back memories, and you spend them on talents. The strange, overpowered things come from what you find.
+**You start by remembering who you were, and everything you remember after that builds on it.** Winning fights brings back memories, and you spend them on talents. The strange, overpowered things come from what you find.
 
 ## Keystones, majors, and minors [Direction]
 
@@ -20,7 +20,7 @@
 
 - **There's no luck in it.** The trees are always the same, and you can look through all of them from the start, even ones you haven't opened. If you want to play the same build every time, you can.
 - **Everything changes how you play,** even the small ones. "1 more damage" is never enough.
-- **We don't stop anyone from building something overpowered.** Finding a broken build is part of the fun. It's the same thinking as for [replaying fights](progression.md#saving-direction): it's a single-player game, and people can play it how they enjoy. But it should be a lucky find, and not what everyone picks.
+- **We don't stop anyone from building something overpowered.** Finding a broken build is part of the fun. It's the same thinking as for [replaying fights](tech.md#saving): it's a single-player game, and people can play it how they enjoy. But it should be a lucky find, and not what everyone picks.
 
 **Why not pick freely from a list:** the talents were fun, but they didn't add up to a person. The first choice gave you some cards, and then everyone picked from the same nine. So the only question was "which is strongest?", and the answer didn't depend on what you'd chosen before.
 
@@ -91,30 +91,31 @@
 
 | | What it's for | Where it comes from |
 |---|---|---|
-| **Memories** | You spend them on majors and minors | One for every round you finish, and sometimes one from a monster |
+| **Memories** | You spend them on majors and minors | [Experience](#experience-decided), from winning fights |
 | **Keepsakes** | Each opens a tree | Sometimes from an event, or at the end of a round |
 
 - **The prices are small enough to count in your head.** You always know how close the next talent is.
-- **Rounds are steady, and monsters are lucky.** You keep growing whatever happens, and a fight might get you there sooner.
-- **A stronger monster is more likely to bring one back.** So it's still worth letting one grow.
 - **A keepsake is something from your old life.** It's rare, so finding one is a big moment in a run.
 - **Once there's nothing left to open, you stop finding them.**
 
-**The choice:** do I take the long way round, for the extra memories?
+**The risk:** keepsakes are the only luck left in how you grow. If you never find one, you can only play the tree you started with.
 
-**The risk:** you get a memory for finishing a round, even one where you did nothing. [Threat](threat.md) has to be what makes that a bad idea.
+### Experience [Decided]
 
-### Experience [Idea]
+**Winning a fight gives you experience, and enough of it brings back a memory.**
 
-**Winning fights gives you experience, and enough of it brings back a memory.** You'd still spend memories in the same way. It would replace getting one for every round, and the chance of one from a monster.
-
-**Why:** when we tried paying them out as [prizes](row.md#prizes-idea), they were hard to get and didn't feel like much of a reward. This way, you can always see the next one getting closer.
-
-- **Harder fights give more.** *Suggestion: a fight is worth its [danger](row.md#danger-idea).* You can already see that before you walk, and it would make a harder layout pay off wherever you put your prizes.
-- **There's no luck in it.** You know what a fight will give you before you start it.
-- **A round where you do nothing gives you nothing,** so that risk goes away.
+- **A fight is worth its [danger](board.md#danger-decided).** So a harder board pays off wherever you put your prizes, and so does letting a monster grow.
+- **There's no luck in it.** You know what a fight will give you before you start it, and you can always see the next memory getting closer.
+- **What's left over still counts towards the next one.**
+- **A round where you do nothing gives you nothing.**
 
 **The choice:** do I take the harder fight to remember sooner?
+
+**Considered and left out**
+
+- **A memory for every round you finish.** You got one for doing nothing.
+- **A chance of one from each monster.** It was exciting, but you couldn't plan around it.
+- **Memories as [prizes](board.md#prizes-direction).** They were hard to get, and didn't feel like much of a reward.
 
 ## Breaking the pattern [Idea]
 
@@ -127,7 +128,7 @@
 - **It needs hardly any new rules.** [What a talent changes is already an aura](auras.md#talents-direction), and the rules never ask where it came from. An item could give you the same one.
 - **Some could have effects no talent has,** perhaps with a catch. **[Example]** Your attacks happen twice, but you can't block.
 
-**Gear isn't built yet,** so until it is, those builds aren't possible. That comes [after talents](core.md#what-to-test-first).
+**Gear isn't built yet,** so until it is, those builds aren't possible. For now, [unknown memories](board.md#unknown-memories-decided) are the only thing you find that can pull a build off its plan.
 
 ## What makes a good tree [Idea]
 
@@ -138,7 +139,7 @@
 | **Brawler** | [Exertion](combat.md#exertion-direction) | The more tired you are, the more dangerous you get |
 | **Shaman** | [Where enemies stand](combat.md#fighting-in-a-line-direction) | You claim the ground, then put them on it |
 | **Mystic** | [Timers](combat.md#timers-direction) | You decide when things happen |
-| **Sorcerer** | Bad cards and [threat](core.md#4-the-keeper-when-does-it-all-come-due) | You take power now, and pay for it later |
+| **Sorcerer** | Bad cards and [threat](threat.md) | You take power now, and pay for it later |
 
 ### Why mixing works [Direction]
 
@@ -152,7 +153,7 @@
 
 ## The first two trees [Example]
 
-**Build these two first, and nothing else until mixing them is fun.** Every talent here only shows the kind of thing it could be. *[The prototype](combat-prototype.md#remembering) says exactly what each one does. It has the whole of the Striker, and the Brawler's minors. The other keystones only have their cards.*
+**Build these two first, and nothing else until mixing them is fun.** Every talent here only shows the kind of thing it could be. *[Exact rules](rules.md#remembering) says exactly what each one does. It has the whole of the Striker, and the Brawler's minors. The other keystones only have their cards.*
 
 ### The Brawler's keystones
 
@@ -181,7 +182,7 @@
 
 **You don't wait for an opening, you make one.** Fake them out, and you draw a card. If it's an attack, it's cheaper. It keeps your chains going, and a Striker would rather finish someone now than put them off until later. That's why none of their cards delays anyone.
 
-**What makes every blow stronger is worth the most.** [A bonus that lasts](combat-prototype.md#several-blows) counts for each one. So being worked up helps a flurry three times over. It all goes into one enemy, and you have to be close to overexerting first, so everyone else is free to hit you.
+**What makes every blow stronger is worth the most.** [A bonus that lasts](rules.md#several-blows) counts for each one. So being worked up helps a flurry three times over. It all goes into one enemy, and you have to be close to overexerting first, so everyone else is free to hit you.
 
 **There's nothing in it for hitting a crowd.** A Striker gets through a room one enemy at a time.
 
@@ -198,8 +199,8 @@
 - **Small hits still cost something.** The price is rounded up, so a swarm of Rats wears you out.
 - **Dodging never overexerts you.** You stop dodging when you're nearly out of breath, and keep your footwork. It's something enemies make you do, so it shouldn't cost you a Strain and part of the bar.
 - **You lose it the moment you [overexert](combat.md#overexertion-direction) yourself,** with one of your own cards. That was your choice, so it's a fair price.
-- **You earn it back by slipping someone.** Losing it puts a new [Slip](combat-prototype.md#slipping-an-attack) in your hand, as a [bonus card](combat-prototype.md#bonus-cards). So you always have what you need, and only have to wait for someone to attack. Until then, you have to break, slip, or move whoever's coming for you.
-- **An attack you slip costs none of this,** and you hit back. So [Slip](combat-prototype.md#slipping-an-attack) is how you save your footwork for the big ones.
+- **You earn it back by slipping someone.** Losing it puts a new [Slip](rules.md#slipping-an-attack) in your hand, as a [bonus card](rules.md#bonus-cards). So you always have what you need, and only have to wait for someone to attack. Until then, you have to break, slip, or move whoever's coming for you.
+- **An attack you slip costs none of this,** and you hit back. So [Slip](rules.md#slipping-an-attack) is how you save your footwork for the big ones.
 - **The block cards you woke up with are gone.** So is everything else you started with. A Striker's cards are all their own.
 
 **The choice:** do I give this attack everything, and be caught flat-footed, or hold something back to dodge with? Then, do I get my footwork back now, or use this turn to hit harder?
@@ -216,7 +217,7 @@
 - **Dodging that could overexert you.** You got a Strain and lost your next turn for being attacked, so enemies had two turns in a row.
 - **A card that costs more each time you use it.** The price depended on how often you'd played it, and not on what you were dodging.
 
-*[The prototype](combat-prototype.md#fleet-footwork) has the exact rules.*
+*[The prototype](rules.md#fleet-footwork) has the exact rules.*
 
 **The Striker's paths**
 
@@ -259,7 +260,7 @@
 
 ### Heavy hands and Grappler
 
-**[Idea]** Neither has a rule or paths of its own yet. In the prototype, their cards are built, and both lead to the same nine majors. This is what they could be made from. New ones are in *italics*:
+**[Idea]** Neither has a rule or paths of its own yet. Their cards are built, and both lead to the same nine majors. This is what they could be made from. New ones are in *italics*:
 
 | Major | Heavy hands | Grappler |
 |---|---|---|
@@ -275,7 +276,7 @@
 
 ### Shaman
 
-**[Idea]** The Shaman needs the same work, and has no minors yet. These are its talents now, sorted by who could use them. The gaps are what's still to design. In the prototype, all three keystones lead to the same nine:
+**[Idea]** The Shaman needs the same work, and has no minors yet. These are its talents now, sorted by who could use them. The gaps are what's still to design. For now, all three keystones lead to the same nine:
 
 | Major | Lightning | Totem | Rain |
 |---|---|---|---|
@@ -293,7 +294,7 @@
 | **Chain** | What you do to one enemy reaches the ones beside them |
 | **Shifting ground** | You can move what you've put in the line |
 | **Gathering storm** | Each card that lands later is stronger than the last one |
-| **Rooted** | What you leave standing after a fight stays in [the row](core.md#1-the-row-when-do-i-face-it), and changes its neighbours |
+| **Rooted** | What you leave standing after a fight stays on [the board](board.md), and changes its neighbours |
 | **Grounded** | Enemies can't step into a place you've claimed |
 | **Eye of the storm** | Aim something at yourself, and it gives you breath back instead |
 | **Endless storm** | Whatever is still going when a fight ends carries on into the next |
@@ -314,21 +315,22 @@
 
 ## What to build next
 
-1. **The other two Brawler keystones,** one at a time, once the Striker is fun.
-2. **The Shaman,** only once the Brawler is fun.
+1. **Heavy hands.** They're the opposite of the Striker: patient, with one big blow. Until there's a second way to fight, we can't tell whether [terrain](board.md#terrain-direction) is worth something different to each build.
+2. **The Grappler,** who'd go looking for [traps](board.md#traps-decided).
+3. **The Shaman,** only once the Brawler is fun.
 
 ## Open questions [Open]
 
 1. **Is it a loss that you can't pick freely?** *Suggestion: play it. If it feels tight, let more paths meet.*
-2. **Is the Striker still in trouble against a group?** With [Fleet Footwork](#fleet-footwork-direction), you dodge everyone, but a crowd should tire you out quickly. *Suggestion: play it. A weakness is good, but it has to be one you can plan around when you set out the row.*
+2. **Is the Striker still in trouble against a group?** With [Fleet Footwork](#fleet-footwork-direction), you dodge everyone, but a crowd should tire you out quickly. *Suggestion: play it. A weakness is good, but it has to be one you can plan around when you set out the board.*
 3. **Are three majors and three minors the right numbers?** *Suggestion: play it and see. If a build is finished too early, add minors before majors, because majors take far more work to make.*
 4. **Is a minor always the quick, easy pick?** *Suggestion: watch what you do with your first three memories. If it's always the same, change what they cost.*
 5. **Should every keystone be named after a person?** "Striker" says who you were, and "Heavy hands" only says what you've got. *Suggestion: yes. **[Example]** Striker, Bruiser, and Wrestler.*
 6. **What are the Shaman's three?** *Suggestion: keep Lightning and Totem, find something better than Rain, and work out how each one defends.*
-7. **How often should a monster bring back a memory?** Too often and finishing rounds stops mattering, and too rarely and fights feel like they give you nothing. *Suggestion: about one fight in four, and play it. [Experience](#experience-idea) would settle it, because there'd be no chance involved.*
+7. **How much experience should a memory take?** *Suggestion: play it. It has to change whenever [the number of fights](dungeon.md#how-long-a-run-takes-direction) does, or builds finish too early or never.*
 8. **What if you never find a keepsake?** You could only play the tree you started with. *Suggestion: make sure most runs find one by the middle. If bad luck spoils runs, make it more likely each round you go without.*
 9. **When do you reach your last major?** If it's near the end, you hardly play the build you worked for. *Suggestion: around the middle of a run, if you go straight for it.*
 10. **Is Mystic too strong?** Delaying an attack is already one of the best things you can do. *Suggestion: leave that tree until the first two work.*
 11. **Is it still worth breaking a slow attack?** You can wait and slip it instead, whatever its size. *Suggestion: play it. Breaking still leaves them reeling, and you can only slip one attack with each card.*
-12. **Is Fleet Footwork enough without any block cards?** Not even their Headbutt gives any. *Suggestion: play it before adding anything.*
-13. **Does choosing freely make each run the same?** *Suggestion: let [gear](character.md#gear-direction) pull people apart first, and see if that's enough.*
+12. **Is Fleet Footwork enough without any block cards?** Not even their Headbutt gives any. *Suggestion: play it before adding anything. It might even be too much: a Striker who only ends their turn dodges two Rats forever.*
+13. **Does choosing freely make each run the same?** *Suggestion: let [unknown memories](board.md#unknown-memories-decided) pull people apart first, and see if that's enough.*

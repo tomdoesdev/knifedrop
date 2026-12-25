@@ -1,10 +1,10 @@
 # Combat
 
-*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers how fights play out: ranks, turns, your hand, chains, timers, exertion, Strain, and Exhaustion.*
+*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers how fights play out: ranks, turns, your hand, chains, timers, exertion, and the bad cards you end up with. [Exact rules](rules.md#in-a-fight) has the numbers.*
 
 ## Fighting in a line [Direction]
 
-Meeting a monster in [the row](dungeon.md) starts a fight, and **you're locked in until it's over**. You see it from the side, with you on the left. Enemies stand in a line of **ranks**, and what matters is who can **reach** whom.
+Meeting a monster on [the board](board.md) starts a fight, and **you're locked in until it's over**. You see it from the side, with you on the left. Enemies stand in a line of **ranks**, and what matters is who can **reach** whom.
 
 - **Most enemies have to be near the front to hit you.** An archer can attack from anywhere.
 - **Each of your cards reaches so many enemies deep.** Most only reach the first couple, so you have to deal with whoever's in front, or get past them. It's always printed on the card.
@@ -22,28 +22,26 @@ Pushing and pulling enemies along the line is where positioning comes in:
 | Lasso | Drags an enemy to the front, where anything can reach it |
 | Shove | Knocks an enemy back. If someone's already there, they swap |
 
-[The prototype](combat-prototype.md#ranks) has the exact rules.
 
 ### Traps in the line [Direction]
 
-**Some cards set a trap in one of the ranks, and it hurts whoever you move into it.** You get them by [fighting on a trap](dungeon.md#fighting-on-a-trap-direction).
+**Some cards set a trap in one of the ranks, and it hurts whoever you move into it.** You get them by [fighting beside a trap](board.md#traps-decided).
 
 - **You could also play one straight at an enemy,** for less damage. So it's never a dead card, even if you can't push anyone.
 - **Setting it up takes two steps,** so it should hit harder than an attack that costs the same.
+- **It only catches people you move.** Enemies who walk there by themselves can see it too, and the push is what you're paying for.
 - **It gives pushing and dragging a second reason.** You're already buying time and opening gaps. Now it matters exactly where they end up.
 - **It works well with [your own slow attacks](#your-own-slow-attacks-direction).** Both are aimed at a place, so you're deciding who will be standing where.
 
 **The choice:** use it now for a little, or set it and try to make it count?
 
-*[The prototype](combat-prototype.md#cards-from-the-ground) has the exact rules.*
-
 ### How a fight starts [Direction]
 
-**What you planned in the row decides who you fight, and what everyone starts with.** It only ever does that by giving out [auras](auras.md#how-the-row-changes-a-fight-direction).
+**What you planned on the board decides who you fight, and what everyone starts with.** It only ever does that by giving out [auras](auras.md#how-the-board-changes-a-fight-direction).
 
 ## Combat rounds [Direction]
 
-**1. Start of your turn:** any block left from last turn disappears. You get [some breath](#exertion-direction) back and draw a couple of cards. If that's more than you can hold, choose what to [discard](#your-hand-direction).
+**1. Start of your turn:** any block left from last turn disappears. You get [some exertion](#exertion-direction) back and draw a couple of cards. If that's more than you can hold, choose what to [discard](#your-hand-direction).
 
 **2. Act,** in any order:
 
@@ -63,10 +61,10 @@ Pushing and pulling enemies along the line is where positioning comes in:
 **Why:** [timers](#timers-direction) show you a big hit coming turns ahead. That only matters if you can save a card for it.
 
 - **There's a limit to what you can hold.** Draw past it, and you choose what to discard before you do anything else. You see what you've drawn first, so it's always a real choice.
-- **Holding back still has a price.** It gets you [breath](#exertion-direction), but a full hand has no room for new cards, so you have to throw something away.
+- **Holding back still has a price.** It gets you [exertion](#exertion-direction) back, but a full hand has no room for new cards, so you have to throw something away.
 - **So does playing everything.** You only draw a couple of cards, so a huge turn leaves you with little for the next one.
 - **Negative cards stay too,** and take up room until you clear them. You can't discard them just because your hand is full. But however many you have, you always get to keep a couple of good cards, so you're never locked out of a fight.
-- **[Bonus cards](combat-prototype.md#bonus-cards) don't take up room.** Being handed something in the middle of a fight should never cost you a card you were saving.
+- **[Bonus cards](rules.md#bonus-cards) don't take up room.** Being handed something in the middle of a fight should never cost you a card you were saving.
 
 **The choice:** use this now, save it for the turn that needs it, or give it up for something new?
 
@@ -84,26 +82,24 @@ Pushing and pulling enemies along the line is where positioning comes in:
 
 **The choice:** play this now, or hold it until I have the rest of the chain?
 
-**[Example] One-two:** play a Jab, then a Flurry of Blows, and you earn an Uppercut. The Jab also draws a [bonus card](combat-prototype.md#bonus-cards), so it helps you find the Flurry without filling up your hand.
+**[Example] One-two:** play a Jab, then a Flurry of Blows, and you earn an Uppercut. The Jab also draws a [bonus card](rules.md#bonus-cards), so it helps you find the Flurry without filling up your hand.
 
 **[Example] Starting one early:** when someone [misses you](#answering-an-attack-direction), your hook counts as a Jab. So your next turn begins with the chain already going.
 
-**What breaks a chain** is your turn ending, or a [Fumble](gear-and-deck.md#example-negative-card).
+**What breaks a chain** is your turn ending, or clearing a [Fumble](#cards-that-get-in-your-way-direction).
 
 ## Quick action [Decided]
 
 Once per turn, without adding exertion, you can do **one** of these:
 
 - **Use a belt item**, such as drinking a potion, or putting oil on your sword. See [Your belt](items.md#your-belt-direction).
-- **Use your adventurer's active ability [Direction].** See [Adventurers](adventurers.md).
+- **Use your active ability [Direction].** See [Your character](character.md#what-makes-them-different-direction).
 
 **The choice:** you only get one, so which matters most this turn?
 
 ## Timers [Direction]
 
-**Every fight has its own row.** The next few turns are its places, and attacks sit in them until they land. The [dungeon's row](dungeon.md) asks what order you'll face things in. A fight asks the same about time.
-
-*[The prototype](combat-prototype.md#clocks) has these for enemies, and the exact rules. It doesn't have your own slow attacks yet.*
+**A fight is laid out in time, as the board is laid out in space.** The next few turns are its places, and attacks sit in them until they land. [The board](board.md) asks what order you'll face things in. A fight asks the same about what's coming at you.
 
 - **Each enemy has one attack on the clock.** You see what it is, how hard it hits, and which turn it lands. When it lands, that enemy starts another.
 - **Time only passes when you end your turn.** Exertion already prices each card, so charging time as well would make you pay twice.
@@ -136,6 +132,8 @@ Once per turn, without adding exertion, you can do **one** of these:
 
 ### Your own slow attacks [Direction]
 
+*Only the Shaman's Lightning works like this so far.*
+
 **You pay for these now, and they land on a later turn.** They hit harder than anything quick.
 
 **They're aimed at a place in the line, not at a person.** Whoever is standing there when it lands gets hit, and if nobody is, it's wasted. So pushing and dragging are also how you line someone up with a blow you've already started.
@@ -144,13 +142,9 @@ Once per turn, without adding exertion, you can do **one** of these:
 
 ### How it works with exertion
 
-- **A quiet turn has its uses:** get your breath back, or start something slow.
+- **A quiet turn has its uses:** catch your breath, or start something slow.
 - **[Overexerting](#overexertion-direction) is a bet you can read.** You can see exactly what lands while you're catching your breath.
-- **Block cards aren't wasted on a quiet turn.** Leave them unplayed, and they're worth a little breath now, and still there for the turn that hurts.
-
-### Where a clock starts [Idea]
-
-**What happens in the row can move an enemy's first attack closer or further away.** It would be an [aura](auras.md#how-the-row-changes-a-fight-direction), like everything else the row does to a fight. **[Example]** Monsters who heard you coming start partway through their attack, and ones caught in a trap start behind. [Grounds](row.md#grounds-idea) could do it too.
+- **Block cards aren't wasted on a quiet turn.** Leave them unplayed, and they're worth a little exertion now, and still there for the turn that hurts.
 
 ### Hidden plans
 
@@ -166,7 +160,7 @@ Once per turn, without adding exertion, you can do **one** of these:
 
 ## Fleeing [Idea]
 
-You can't simply walk away. Fleeing could be a card, or cost something, such as leaving some of your loot behind.
+You can't simply walk away. *Suggestion: don't add it. You built the fight and saw it coming, so there should be no way out of it but through.*
 
 ## Exertion [Direction]
 
@@ -174,13 +168,13 @@ One bar shows how hard you're pushing yourself. **There's no set number of cards
 
 - **Bigger actions tire you more.**
 - **You get your breath back by doing less.** You recover a little each turn, plus 1 for each card you leave unplayed. Negative cards don't count.
-- **Your recovery is a stat.** It's the part you get back whatever you do. It depends on your adventurer, and **[Idea]** gear and auras could change it.
+- **Your recovery is a stat.** It's the part you get back whatever you do. It depends on who you're playing, and auras such as [Thin air](board.md#terrain-direction) can change it.
 - **Costs should vary,** so there's usually something that fits what you have left.
 - **A nearly full bar is its own warning,** because it limits what you can do next turn.
 - **You always see what you're borrowing.** The bar shows how full it would be next turn if you stopped now.
 - **It resets after each fight.** [Strain](#strain-direction) is the part that stays with you.
 
-**The choice:** every card is worth something now, or a little breath next turn. Do you press on, or hold back and get ready for a big turn?
+**The choice:** every card is worth something now, or a little exertion next turn. Do you press on, or hold back and get ready for a big turn?
 
 **Considered and left out**
 
@@ -216,11 +210,11 @@ Filling the bar makes you overexert yourself:
 
 ### Strain [Direction]
 
-Overexerting puts a **Strain** in your deck. It's a [negative card](gear-and-deck.md#negative-cards-direction). **Locked pips are what a push costs you in this fight, and Strain is what it costs you in the ones after.**
+Overexerting puts a **Strain** in your deck. It's a [card that gets in your way](#cards-that-get-in-your-way-direction). **Locked pips are what a push costs you in this fight, and Strain is what it costs you in the ones after.**
 
 - **You can't clear it in a fight.** Once you draw it, it stays in your hand and takes up room until the fight ends.
 - **Then it goes back in your deck,** and it's there in the next fight, and the one after.
-- **The only way to get rid of it is outside a fight:** [rest at a camp, or use something you brought for the row](dungeon.md#resting-direction).
+- **The only way to get rid of it is outside a fight:** [rest at a camp, or use something on the board](dungeon.md#resting-direction).
 - **It goes in your discard pile,** so you don't draw it until you next shuffle. You're already paying with locked pips, and shouldn't pay twice next turn.
 - **Finish a fight with 5, and they become [Exhaustion](#exhaustion-direction).**
 
@@ -248,12 +242,12 @@ Overexerting puts a **Strain** in your deck. It's a [negative card](gear-and-dec
 Exhaustion is what happens when you let [Strain](#strain-direction) build up. **Finish a fight with 5 Strain, and they turn into a stack of Exhaustion.** Nothing removes Exhaustion until the run ends.
 
 - **Any Strain past 5 stays in your deck,** and 10 would be two stacks. Otherwise, once you had 5, you could overexert for free until the fight ended.
-- **It can happen outside a fight too.** If something in the row gives you your fifth, you're exhausted there and then.
+- **It can happen outside a fight too.** If something on the board gives you your fifth, you're exhausted there and then.
 
 Each stack does two things:
 
 - **It lowers your maximum health,** by a fifth of what you started with. The lost part of the health bar is greyed out.
-- **It puts a Worn Out card in your deck,** in every fight. While you hold one, leaving cards unplayed doesn't get any breath back. You still recover the little you always do. You can [clear it](gear-and-deck.md#negative-cards-direction) for that fight by giving up two other cards.
+- **It puts a Worn Out card in your deck,** in every fight. While you hold one, leaving cards unplayed doesn't get any breath back. You still recover the little you always do. You can clear it for that fight by giving up two other cards.
 
 **The fifth stack kills you,** because there's no health left.
 
@@ -276,7 +270,7 @@ Exertion ties every fight to how deep you can go:
 
 1. Overexert yourself, and you can finish the fight sooner, and take less damage.
 2. But it leaves you with Strain, which gets in the way of every fight until you rest.
-3. [Resting](dungeon.md#resting-direction) costs you a card or some threat, and you have to get to a camp first.
+3. [Resting](dungeon.md#resting-direction) costs you a place on the board or some threat, and you have to get to a camp first.
 4. Leave it too long, and it becomes Exhaustion, which you can't clear at all.
 
 **You're borrowing from later in the run, and Strain is the debt.** A good player borrows when there's a chance to rest coming up, and paces themselves when there isn't.
@@ -285,11 +279,36 @@ Exertion ties every fight to how deep you can go:
 
 ### Items that help you recover [Direction]
 
-Some items lower your exertion, or hold it down for a while. This makes them well worth bringing. There are examples in [Items](items.md#items-that-help-you-recover-example).
+Some items lower your exertion, such as a Waterskin. Others could hold it down for a while, or clear a Strain in the middle of a fight, which almost nothing else can do.
 
 **Any card that lowers exertion goes to the graveyard when you play it, unless it costs health.** Exertion is the main limit on your turn, and your deck is small, so a free, reusable one could let you play cards forever. Paying health is a limit of its own.
 
-**[Idea]** Some adventurers could also have their own way to recover.
+## Cards that get in your way [Direction]
+
+**Not every card in your deck helps you.** Each of these does one clear thing: clogs up your hand, tires you, or puts you at risk.
+
+| Where it comes from | How long it lasts | What it's for |
+|---|---|---|
+| Enemies, such as a hit that dazes you | This fight only | Something you can see coming, and try to avoid |
+| [A trap](board.md#traps-decided) | This fight only, and each one catches you once | The price of where you chose to fight |
+| [Overexerting](#strain-direction) | Until you [rest](dungeon.md#resting-direction) | The price of one huge turn |
+| [Exhaustion](#exhaustion-direction) | The rest of the run | The lasting price of pushing yourself too often |
+
+- **There's always a way to deal with it,** at a price. For a Strain, that has to wait until after the fight.
+- **One is a price, and three is misery.** They stay in your hand until you clear them, so they add up.
+- **[Idea] The best [gear](character.md#gear-direction) could bring one too,** as the price of using it.
+
+**[Example] Fumble:** to be rid of it, you discard an attack of your choice, which also breaks any [chain](#chains-direction) you have going. If you have no attack to give up, it stays. **The choice:** which attack can I do without, and can it wait until I've finished my chain?
+
+**[Open] Do we need so many kinds?** [The core game](core.md#what-it-leaves-out) wants only one kind of lasting bad card, and there are three systems here: Strain, Exhaustion, and Worn Out. *Suggestion: keep Strain, and play without the other two.*
+
+### Where cards go
+
+| Pile | What it's for |
+|---|---|
+| Draw pile | Cards you can still draw |
+| Discard pile | Cards you've played or [had no room for](#your-hand-direction). When the draw pile runs out, this is shuffled to make a new one |
+| Graveyard | Cards that are gone for this fight, such as ones you've cleared, or anything from a trap |
 
 ## Starting numbers
 
@@ -300,7 +319,7 @@ Some items lower your exertion, or hold it down for a while. This makes them wel
 | Very light card | 1 |
 | Light card, such as Block | 2 |
 | Heavy card | 3 |
-| Big card, such as Cleave | 4 |
+| Big card, such as Haymaker | 4 |
 | Use a belt item | None. It takes your quick action |
 
 - **You start with 5 cards, draw 2 a turn, and can hold 5.** Holding three and playing two keeps your hand steady, as well as the bar.
@@ -309,7 +328,7 @@ Some items lower your exertion, or hold it down for a while. This makes them wel
 - **Costs should be spread from 1 to 4,** so there's usually something that fits what's left of the bar. Holding any card gives back the same, so a cheap card has to be worth playing.
 - **Overexerting locks 3 pips.** One comes back as your next turn starts, and the other two on the turn after. Overexert five turns in a row, and you lock them all.
 
-**Example:** you're at 9 and play Cleave for 4, which fills the bar. Three of the full pips lock, so you have 7 full and 3 locked. Your next turn starts with one of those back, plus whatever breath you recovered.
+**Example:** you're at 9 and play Haymaker for 4, which fills the bar. Three of the full pips lock, so you have 7 full and 3 locked. Your next turn starts with one of those back, plus whatever breath you recovered.
 
 ## Open questions [Open]
 
@@ -320,21 +339,18 @@ Some items lower your exertion, or hold it down for a while. This makes them wel
 5. **Can enemies affect your exertion?** For example, by making your next card more tiring.
 6. **What are the other combat numbers?** How much health do you have, and how much do hits and blocks do?
 7. **How many ranks are there, and how many enemies can hit you at once?** *The prototype has six, and only the front two can hit you up close. So a big group is a long fight more than a deadly one.*
-8. **Can you flee, and what does it cost?** Is it a card, something that adds a lot of exertion, or a chance of failing?
-9. **Does everyone have a way to get to the back?** The Striker can push and sidestep, but Heavy hands only have a Lunge and whatever's on their belt, and most of what the Shaman does is slow. *Suggestion: play it. If they struggle, give each a card that makes their attacks reach one further for a turn.*
-
-10. **Does a trap in the line catch an enemy who steps into it by themselves?** *Suggestion: no, only if you move them. They can see it too, and the push is what you're paying for. The prototype does this.*
+8. **Does everyone have a way to get to the back?** The Striker can push and sidestep, but Heavy hands only have a Lunge and whatever's on their belt, and most of what the Shaman does is slow. *Suggestion: play it. If they struggle, give each a card that makes their attacks reach one further for a turn.*
 
 **About [your hand](#your-hand-direction)**
 
-11. **Is drawing two a turn enough?** *Suggestion: play it first. If turns feel samey, or you can't find an answer in time, try holding 7 and drawing 3. That gives you more breath too, and makes each Strain matter less.*
-12. **Can you throw away a bad hand?** *Suggestion: not at first. You only discard when you're holding too much, so a hand you don't want has to be played out.*
+9. **Is drawing two a turn enough?** *Suggestion: play it first. If turns feel samey, or you can't find an answer in time, try holding 7 and drawing 3. That gives you more breath too, and makes each Strain matter less.*
+10. **Can you throw away a bad hand?** *Suggestion: not at first. You only discard when you're holding too much, so a hand you don't want has to be played out.*
 
 **About [timers](#timers-direction)**
 
-13. **How far ahead can you see?** *The prototype shows four, so the biggest attacks have time to worry you.*
-14. **How much harder does a delayed attack hit?** *The prototype adds half its damage each time. So delaying twice is worse than taking it, unless you have a plan for it.*
-15. **What happens to an enemy that loses its action,** such as one that's [Blinded](auras.md#the-auras-so-far)? *In the prototype, its clock stops for a turn, with no debt. It's worth using up an item for, and the Striker can also do it with a card. Play it, to see if that's too cheap.*
-16. **Can you overexert with a slow attack?** *Suggestion: yes, and it lands twice. But it hasn't killed anyone yet, so your pips lock.*
-17. **How much should it take to break an attack?** *In the prototype, most of what you can do while it winds up. Too low and it happens by accident, and too high and you may as well kill them.*
-18. **Can enemies disrupt your slow attacks?** *Suggestion: not at first. Later, a hit that gets through your block could delay one, so you'd have to guard what you've started.*
+11. **How far ahead can you see?** *The prototype shows four, so the biggest attacks have time to worry you.*
+12. **How much harder does a delayed attack hit?** *The prototype adds half its damage each time. So delaying twice is worse than taking it, unless you have a plan for it.*
+13. **Is making an enemy lose a turn too cheap?** Its clock stops, with no debt. It's worth using up an item for, and the Striker can also do it with a card. *Suggestion: play it.*
+14. **Can you overexert with a slow attack?** *Suggestion: yes, and it lands twice. But it hasn't killed anyone yet, so your pips lock.*
+15. **How much should it take to break an attack?** *In the prototype, most of what you can do while it winds up. Too low and it happens by accident, and too high and you may as well kill them.*
+16. **Can enemies disrupt your slow attacks?** *Suggestion: not at first. Later, a hit that gets through your block could delay one, so you'd have to guard what you've started.*
