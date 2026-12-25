@@ -106,6 +106,7 @@ func (s screen) talents(talents []player.Talent) {
 		for _, c := range t.Cards {
 			s.say("     %d %s [%d] %s", c.Count, c.Name, c.Cost, c.Text+reaches(c.Reaches))
 		}
+		s.notes(notesIn(t.Cards))
 	}
 }
 

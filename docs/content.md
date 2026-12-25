@@ -128,6 +128,7 @@ And these are mostly for enemies. An aura can have any of them except `summon`:
 
 - **They happen in the order you write them,** and follow whoever they're aimed at. So something that comes after `push()` still happens to the enemy you pushed.
 - **A card's text says them in the same order,** so the two can't disagree.
+- **An aura is only named in a card's text.** What it means goes in a note under it, which is written from the aura, so the card stays short. `sim/notes.go` writes them, and has the few other things that get one. A test stops any card taking more than 90 letters.
 - **To add one,** put it in `deeds` in `sim/deeds.go`, with how a card says it, and how an enemy's plan does. Anywhere that has no way to say it can't use it.
 
 ### Talents and trees

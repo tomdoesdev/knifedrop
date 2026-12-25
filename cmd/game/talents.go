@@ -203,7 +203,8 @@ func (a *app) talent(p pen, m player.Talent, x, y, w, h float64) {
 func (a *app) aboutTalent(m player.Talent) *tip {
 	t := says(m.Name, m.Text)
 	for _, c := range m.Cards {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignAnyCard, N: c.Count}}, c.Name + ". " + c.Text})
+		t.rows = append(t.rows, noting("", c.Name+": "+c.Text, c.Notes).rows...)
+		t.rows[len(t.rows)-1-len(c.Notes)].signs = sim.Signs{{Means: sim.SignAnyCard, N: c.Count}}
 	}
 	switch {
 	case m.Taken:

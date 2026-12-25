@@ -213,6 +213,26 @@ func (s screen) held() {
 	for _, c := range v.Belt {
 		s.card("belt", itemName(v.Belt, c), c)
 	}
+	s.notes(slices.Concat(notesOn(v.Hand), notesOn(v.Belt)))
+}
+
+func notesOn(cards []player.Card) []sim.Note {
+	var all []sim.Note
+	for _, c := range cards {
+		all = append(all, c.Notes...)
+	}
+	return all
+}
+
+// notes is what everything that's only been named means, once each.
+func (s screen) notes(all []sim.Note) {
+	said := map[string]bool{}
+	for _, n := range all {
+		if !said[n.Name] {
+			s.say("  %s: %s", n.Name, n.Text)
+		}
+		said[n.Name] = true
+	}
 }
 
 // otherwise is what you can do apart from using what you're holding.
@@ -366,6 +386,15 @@ func (s screen) deck() {
 		}
 		s.say("  %d %-18s [%d] %s (%s%s)", c.Count, c.ID, c.Cost, c.Text+reaches(c.Reaches), c.From, cleared)
 	}
+	s.notes(notesIn(s.v.Deck))
+}
+
+func notesIn(cards []player.DeckCard) []sim.Note {
+	var all []sim.Note
+	for _, c := range cards {
+		all = append(all, c.Notes...)
+	}
+	return all
 }
 
 func (s screen) piles() {

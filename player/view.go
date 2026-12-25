@@ -87,6 +87,7 @@ type Enemy struct {
 	Num       sim.Subject `json:"num"` // to tell it apart from others like it
 	Plan      string      `json:"plan"`
 	Signs     []sim.Signs `json:"signs"`  // its plan, without words
+	Notes     []sim.Note  `json:"notes"`  // what anything it names means
 	About     []string    `json:"about"`  // what else there is to know about that
 	Lands     int         `json:"lands"`  // how many turns until it does that, counting this one, or 0 if it's not doing anything
 	Hits      int         `json:"hits"`   // how hard
@@ -170,13 +171,14 @@ type DeckCard struct {
 // Face is what a card says without words, and what sort of card it is.
 type Face struct {
 	Signs []sim.Signs `json:"signs"`
+	Notes []sim.Note  `json:"notes"` // what anything it names means
 	Reach string      `json:"reach"` // how many enemies deep, "any", or "all"
 	Shape sim.Shape   `json:"shape"`
 	Loud  bool        `json:"loud"`
 }
 
 func faceOf(k sim.CardKind) Face {
-	return Face{Signs: linesOf(k.Signs), Reach: k.ReachSign(), Shape: k.Shape(), Loud: k.Loud}
+	return Face{Signs: linesOf(k.Signs), Notes: sim.Notes(k.Signs), Reach: k.ReachSign(), Shape: k.Shape(), Loud: k.Loud}
 }
 
 // linesOf is never nil, so it's never a null as JSON.
@@ -253,7 +255,7 @@ func (v *View) showFight(f *sim.Fight) {
 			At: e.At, ID: e.ID, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
 			Num: e.Subject(), Plan: f.Plan(e), Signs: linesOf(f.PlanSigns(e)), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: f.ToBreak(e), Delays: e.Delays(), Auras: aurasOf(f.Auras(e.Subject())),
 		}
-		seen.About = about(seen)
+		seen.About, seen.Notes = about(seen), sim.Notes(seen.Signs)
 		v.Enemies = append(v.Enemies, seen)
 	}
 	v.GettingUp = list(f.GettingUp(), func(id sim.EnemyID) string { return sim.NewEnemy(id, 0).Name() })

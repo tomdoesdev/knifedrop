@@ -23,7 +23,8 @@ func (f *Fight) PlanSigns(e Enemy) []Signs {
 	return append(lines, e.move().signs(f.damageFrom(e, e.move()))...)
 }
 
-// signs is the move itself, then what else comes of it.
+// signs is the move itself, with what comes of being hurt by it. Then anything that happens
+// either way.
 func (m Move) signs(damage int) []Signs {
 	s := signing{content: loaded}
 	landing := s.linesOf(m.lands)
@@ -37,5 +38,5 @@ func (m Move) signs(damage int) []Signs {
 	if m.Front {
 		hit.Means = SignDamaging
 	}
-	return slices.Concat([]Signs{{hit}}, s.when(means(SignThrough), m.hits), landing)
+	return slices.Concat([]Signs{slices.Concat(Signs{hit}, s.inOne(m.hits))}, landing)
 }

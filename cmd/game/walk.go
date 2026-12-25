@@ -364,7 +364,7 @@ func (a *app) memory(p pen) {
 		x := 960 + (float64(i)-float64(len(r.Found)-1)/2)*(cardWide*k+80)
 		id := fmt.Sprintf("found%d", i)
 		up := pick(a.hot(id), 22.0, 0)
-		a.gridCard(p, id, deckFace(c), x, 380-up, k, 1, saying(c.Name, c.Text, c.Reaches), func() { a.do(sim.Command{Kind: sim.PickCard, Num: i + 1}) })
+		a.gridCard(p, id, deckFace(c), x, 380-up, k, 1, func() *tip { return noting(c.Name, c.Text, c.Notes, c.Reaches) }, func() { a.do(sim.Command{Kind: sim.PickCard, Num: i + 1}) })
 	}
 	if r.Picks > 1 {
 		p.plaque(sim.Signs{{Means: sim.SignAnyCard, N: r.Picks}}, 960, 960, 44, ink, onDark)

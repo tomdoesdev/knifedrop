@@ -153,7 +153,7 @@ func (s *sentences) using(c *DelveCard) {
 	s.tell(k.whileOn, c.Level, carrying)
 	s.tell(k.onFight, c.Level, fighting)
 	if item := c.InFight(); item != "" {
-		s.say(true, "on your belt, in a fight: %s", item.Kind().Text)
+		s.say(true, "on your belt, in a fight: %s", item.Kind().Explained())
 	}
 }
 
