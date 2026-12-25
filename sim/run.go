@@ -89,7 +89,7 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		r.remember(c.Talent)
 	case OpenTree:
 		r.openTree(c.Tree)
-	case PlaceCard, TakeBack, Buckle, WalkOn, PickCard, TakePath, OpenUp:
+	case PlaceCard, TakeBack, Buckle, WalkOn, PickCard, TakePath, OpenUp, ResetBoard:
 		r.delve(func(v *delver) { v.do(c) })
 	default:
 		events, err := r.Fight.Apply(c)

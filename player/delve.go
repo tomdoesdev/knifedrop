@@ -332,6 +332,8 @@ func delveChoice(r *sim.Run, c sim.Command) (name, note string) {
 		return tempting(r)
 	case c.Kind == sim.OpenUp:
 		return "Open the " + d.Here().Name, d.Here().Text(d.Level)
+	case c.Kind == sim.ResetBoard:
+		name, note = "Reset the board", "Puts every card back where it was before you moved any"
 	case d.Phase == sim.Placing:
 		name, note = "Walk the board", "You can't change it after this, apart from using your belt"
 	default:

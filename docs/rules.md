@@ -60,6 +60,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | [Your hand and the deck](#your-hand-and-the-deck), and finding items | `delve_deal.go` |
 | [The map](#the-map): drawing it, taking paths, and what each stop does | `delve_map.go` |
 | Placing, stacking, and merging cards | `delve_place.go` |
+| Putting the board back how it started | `delve_reset.go` |
 | Walking the board | `delve_walk.go`, and `delver.go` for who does it |
 | What a card on the board can do to you, to its neighbours, or to who you fight | `delve_deeds.go` |
 | Who fights together, which auras everyone starts with, and the preview | `delve_row.go` |
@@ -503,7 +504,7 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, Bro
 
 1. **The dungeon adds its monsters,** each in a random empty place on a floor with the fewest of them. There are 2 on level 1, and 3 on level 2. A guard or the Keeper counts as one of them. They're Rats, Skeletons, Ghouls, or an Ogre once [threat](#threat) allows it, at level 1 unless threat says more. You can move and merge them, but only on their own floor, and you can't set off with one in your hand. A card merged with one has to stay there too.
 2. **You draw** until you're holding 5 cards that aren't tools, or 7 in all. Then [each floor asks for something](#what-each-floor-asks-for).
-3. **You place cards.** Putting one on a taken place swaps it back into your hand, unless it [stacks or merges](#putting-cards-on-top-of-others).
+3. **You place cards.** Putting one on a taken place swaps it back into your hand, unless it [stacks or merges](#putting-cards-on-top-of-others). Until you set off, you can reset the board, which puts every card back where it was before you moved any. That includes your hand, your belt, and the dungeon's monsters. It costs nothing.
 4. **You walk,** one card at a time. Terrain's [challenges](#terrain) are judged as you cross them.
 5. **You get what's lying there,** which is loot and prizes, and then what a treasure room owes you. Then terrain that touched no fight goes back in the deck, at the same level.
 6. **You look inside any unknown memories,** and might find a [keepsake](#remembering).

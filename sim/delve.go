@@ -37,7 +37,8 @@ type Delve struct {
 	Row   []*DelveCard `json:"row"` // every place on the board, in the order you walk them. It's nothing where one is empty
 	Hand  []*DelveCard `json:"hand"`
 	Belt  []*DelveCard `json:"belt"`
-	Deck  []*DelveCard `json:"deck"` // the next to draw is last
+	Deck  []*DelveCard `json:"deck"`            // the next to draw is last
+	Start *Layout      `json:"start,omitempty"` // where everything was before you moved it, until you set off
 	Found []Found      `json:"found,omitempty"`
 
 	Tired     bool      `json:"tired,omitempty"`     // no gap crossed since the last fight
@@ -99,6 +100,7 @@ func (d *Delve) clone() *Delve {
 	}
 	c.Victories, c.Found = slices.Clone(d.Victories), slices.Clone(d.Found)
 	c.Stops = slices.Clone(d.Stops) // nothing ever changes a path
+	c.Start = d.Start.clone()
 	c.Asks, c.Following = slices.Clone(d.Asks), slices.Clone(d.Following)
 	return &c
 }
@@ -159,6 +161,7 @@ func (d *Delve) setOut(s DelveStart) {
 	d.Hand, d.Deck = addAll(s.Hand), addAll(s.Deck)
 	slices.Reverse(d.Deck)
 	d.Asks = slices.Clone(s.Asks)
+	d.remember()
 }
 
 // settleOn keeps a card on a floor, counting from 1, if the dungeon put it there.
@@ -215,6 +218,7 @@ func (v *delver) beginRound() {
 	d.Plan().onRound(v)
 	v.drawHand()
 	v.ask()
+	d.remember()
 }
 
 func (v *delver) fix(at int, c *DelveCard) {
@@ -376,6 +380,7 @@ func (v *delver) meetKeeper() {
 	d.Row[len(d.Row)-1] = keeper
 	d.Plan().onRound(v)
 	v.ask()
+	d.remember()
 	d.To = 0
 	v.emit(Event{Kind: KeeperMet, Name: keeper.Kind().Name})
 	if left > 0 {

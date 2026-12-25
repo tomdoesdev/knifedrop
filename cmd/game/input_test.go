@@ -156,3 +156,30 @@ func TestKeyboardDuringPlayback(t *testing.T) {
 		t.Fatal("E should end the turn after skipping")
 	}
 }
+
+// Resetting puts back a card you've moved, whether you click or press R. Then there's nothing
+// left to reset.
+func TestResettingTheBoard(t *testing.T) {
+	c := newControls(t, headless.Bringing{Talents: []sim.TalentID{"striker"}})
+	c.frame(t, input{})
+	c.button(t, "reset", false)
+	for _, reset := range []func(){
+		func() { c.click(t, "reset") },
+		func() { c.frame(t, input{keys: []ebiten.Key{ebiten.KeyR}}) },
+	} {
+		c.click(t, "place0")
+		c.click(t, "place4")
+		c.finish(t)
+		c.frame(t, input{})
+		if row := c.view.Row.Places; row[0].Card != nil || row[4].Card == nil {
+			t.Fatal("the rats should have moved")
+		}
+		reset()
+		c.finish(t)
+		c.frame(t, input{})
+		if row := c.view.Row.Places; row[0].Card == nil || row[4].Card != nil {
+			t.Fatal("the rats should be back where they started")
+		}
+		c.button(t, "reset", false)
+	}
+}
