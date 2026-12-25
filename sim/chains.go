@@ -62,7 +62,7 @@ func (f *Fight) follow(card Card) {
 			f.happens(You, onChain, moment{})
 		}
 	}
-	if card.fleeting() {
+	if card.Fleeting() {
 		f.happens(You, onFinisher, moment{earned: card.ID})
 	}
 }
@@ -86,7 +86,7 @@ func (f *Fight) startAgain(earned CardID) {
 // breakChains is what a Fumble does. You lose what you've earned too, if you haven't
 // used it.
 func (f *Fight) breakChains() {
-	if len(f.Chains()) > 0 || slices.ContainsFunc(f.Hand, Card.fleeting) {
+	if len(f.Chains()) > 0 || slices.ContainsFunc(f.Hand, Card.Fleeting) {
 		f.emit(Event{Kind: ChainBroken})
 	}
 	f.endChains()
@@ -97,7 +97,7 @@ func (f *Fight) endChains() {
 	f.played = nil
 	var kept []Card
 	for _, card := range f.Hand {
-		if card.fleeting() {
+		if card.Fleeting() {
 			f.Graveyard = append(f.Graveyard, card)
 		} else {
 			kept = append(kept, card)
@@ -106,4 +106,5 @@ func (f *Fight) endChains() {
 	f.Hand = kept
 }
 
-func (c Card) fleeting() bool { return c.Kind().earned }
+// Fleeting is whether a chain earned you it, so it's gone when your turn ends.
+func (c Card) Fleeting() bool { return c.Kind().earned }

@@ -76,7 +76,7 @@ Pushing and pulling enemies along the line is where positioning comes in:
 - **Its cards still work alone.** Out of order, they're ordinary cards, so they're never wasted.
 - **You have to finish it in one turn,** but you can play other cards in between. Getting the right cards together is hard enough.
 - **What you earn is free, and only for that turn.** It doesn't lead to anything else, so a chain always ends, unless a [talent](talents.md) says otherwise.
-- **You always see how far along you are,** and which card comes next.
+- **You always see how far along you are,** and the card that comes next [stands out](rules.md#cards-worth-playing-now).
 - **A chain belongs to its cards,** and not to the talent that taught you them. So [gear](character.md#gear-direction), or another tree, could give you the same one.
 - **Each could ask for something different.** One might want two cards in order, and another might want you to be tired, or to have just thrown someone. **[Idea]** Only playing cards in order is built.
 

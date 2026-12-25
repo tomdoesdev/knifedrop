@@ -112,7 +112,7 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 This one also shows what a Striker sees:
 
 - **Under the total, how much you'd dodge,** and the breath it takes. Those pips are blue.
-- **A chain that's halfway done,** and what it would earn. The card that finishes it is lit up.
+- **A chain that's halfway done,** and what it would earn. The card that finishes it glows, like any card that's [worth playing now](../rules.md#cards-worth-playing-now).
 - **A dazed brute:** the clock says it's lost its turn, and its attack waits underneath.
 - **At the top left, a dare from the terrain,** with a tick while you're still keeping to it.
 

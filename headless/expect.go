@@ -30,6 +30,7 @@ type Expect struct {
 	Quick     *bool                 `json:"quick,omitempty"` // whether you still have your quick action
 	Belt      []sim.CardID          `json:"belt,omitempty"`  // what you can use from it in this fight
 	Hand      []sim.CardID          `json:"hand,omitempty"`
+	Timely    []sim.CardID          `json:"timely,omitempty"` // the cards in your hand that you're told are good to play now
 	Draw      []sim.CardID          `json:"draw,omitempty"`
 	Discard   []sim.CardID          `json:"discard,omitempty"`
 	Graveyard []sim.CardID          `json:"graveyard,omitempty"`
@@ -109,6 +110,11 @@ func (m *mismatches) pile(what string, cards []sim.Card, want []sim.CardID) {
 	for _, c := range cards {
 		got = append(got, c.ID)
 	}
+	m.cards(what, got, want)
+}
+
+// cards compares two lots of them, whatever order they're in.
+func (m *mismatches) cards(what string, got, want []sim.CardID) {
 	slices.Sort(got)
 	want = slices.Sorted(slices.Values(want))
 	if !slices.Equal(got, want) {
@@ -173,6 +179,7 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	m.chains(f.Chains(), want.Chains)
 	m.pile("belt", f.Belt, want.Belt)
 	m.pile("hand", f.Hand, want.Hand)
+	m.timely(r, want.Timely)
 	m.pile("draw", f.Draw, want.Draw)
 	m.pile("discard", f.Discard, want.Discard)
 	m.pile("graveyard", f.Graveyard, want.Graveyard)
