@@ -17,11 +17,7 @@ func (a *app) fight(p pen) {
 	a.hall(p)
 	a.frontOfTheLine(p)
 	a.lines(p)
-	for i := range a.view.Ranks {
-		x := rankX(sim.Rank(i))
-		p.dot(x, floor+54, 9, hex("#7f7cb3"))
-		p.dot(x, floor+54, 6, hex("#4b4378"))
-	}
+	a.spots(p)
 	a.zone(zone{id: "field", w: wide, h: 790, drop: a.dropped, do: a.letGo})
 	a.drawYou(p)
 	for _, e := range slices.Backward(v.Enemies) {
@@ -55,6 +51,23 @@ func pick[T any](yes bool, a, b T) T {
 		return a
 	}
 	return b
+}
+
+// spots is a dot on the floor for each rank. They light up where what you're holding is super
+// effective.
+func (a *app) spots(p pen) {
+	c := a.held()
+	for i := range sim.Rank(a.view.Ranks) {
+		x := rankX(i)
+		if c != nil && slices.Contains(c.Range, i) {
+			p.glow(x, floor+54, 90, 34, lamp, .5)
+			p.dot(x, floor+54, 13, ink)
+			p.dot(x, floor+54, 10, lamp)
+			continue
+		}
+		p.dot(x, floor+54, 9, hex("#7f7cb3"))
+		p.dot(x, floor+54, 6, hex("#4b4378"))
+	}
 }
 
 // hall is the room you're in, with a lamp on the left.
@@ -259,8 +272,8 @@ func (a *app) enemy(p pen, e player.Enemy) {
 		return
 	}
 	t, aimed := a.aimingAt(e.At)
-	if a.targetAt(e.At) != nil {
-		p.glow(who.x, 560, 120, 175, pale, pick(aimed, .55, .24))
+	if at := a.targetAt(e.At); at != nil {
+		p.glow(who.x, 560, 120, 175, pick(at.Super, lamp, pale), pick(aimed, .55, .24))
 	}
 	p.actor(who, floor, foeHeight(e), a.now)
 	if who.died == 0 {

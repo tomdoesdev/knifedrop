@@ -1,0 +1,6 @@
+{"note":"A Skeleton Warrior taunts you, so hits on anyone behind it do 75% less damage. Beat it, and they do as much as usual."}
+{"setup":{"seed":1,"hand":["punch","punch","punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton_warrior","at":"r1"},{"id":"skeleton_mage","at":"r2"}]}}
+{"play":"punch","at":"r2","expect":{"enemies":[{"at":"r1","auras":{"taunting":1}},{"at":"r2","health":6}]}}
+{"play":"punch","at":"r1"}
+{"play":"punch","at":"r1","expect":{"enemies":[{"at":"r2","health":6}]}}
+{"play":"punch","at":"r2","expect":{"outcome":"won"}}

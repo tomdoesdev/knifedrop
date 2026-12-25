@@ -21,7 +21,11 @@ func (f *Fight) firstMove(e *Enemy) {
 	for _, a := range f.allEnemies {
 		f.SetAura(e.num, a.Aura, a.Stacks)
 	}
-	if k := e.kind(); k.choose != nil {
+	k := e.kind()
+	for _, id := range k.auras {
+		f.SetAura(e.num, id, 1)
+	}
+	if k.choose != nil {
 		e.unsure = !e.stepSet
 	} else if !k.fixedStart {
 		// Rolled even if it isn't needed, so choosing a step changes nothing else.

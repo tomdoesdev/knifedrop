@@ -109,7 +109,7 @@
 | Blood in the air | The more hurt someone is, the harder they hit, and that includes you | Someone who finishes an enemy in one burst |
 | A trap, such as a Tripwire | There's a trap in the fight. You can push people into it, but it can catch you too | Someone who moves enemies around |
 
-- **It uses the rules that make our fights different:** [timers](combat.md#timers-direction), [who can reach whom](combat.md#fighting-in-a-line-direction), and [exertion](combat.md#exertion-direction). Terrain that only adds damage isn't finished.
+- **It uses the rules that make our fights different:** [timers](combat.md#timers-direction), [where everyone stands](combat.md#fighting-in-a-line-direction), and [exertion](combat.md#exertion-direction). Terrain that only adds damage isn't finished.
 - **It has to matter against one enemy, as well as a crowd.** Otherwise, you could put it beside someone it does nothing to, and get the [danger](#danger-decided) for free.
 - **It counts for every fight it touches.** One card between two fights changes both.
 - **You can't throw it away.** Place it where it touches no fight, and it does nothing, but it goes back in the deck and you'll draw it again.
@@ -296,7 +296,7 @@ These all fit on the board as it is. [The plan](plan.md) says which come first.
 - **Blood in the air is the weakest one we have.** It mostly adds damage, and nothing in it waits. *Suggestion: swap it for Numbing cold.*
 - **Numbing cold still hurts you after you've won,** or finishing quickly means you never pay. As it grows, the damage lands harder, and not later.
 
-**Narrow passage is another idea [Example]:** only the front enemy can reach you, you can only reach them, and nobody can be moved.
+**Narrow passage is another idea [Example]:** only the front enemy can hit you, you can only hit them, and nobody can be moved.
 
 ### Sides [Idea]
 

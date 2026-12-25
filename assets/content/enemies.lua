@@ -4,7 +4,7 @@
 -- also says how much damage "breaks" it, and what it looks like as it "winds_up".
 --
 -- "on_hurting" is what else happens if any damage gets past your block, and "on_land" is
--- what happens either way. docs/content.md has everything that can go in those lists.
+-- what happens either way. "auras" are ones it always has. docs/content.md has everything that can go in those lists.
 
 enemy {
   id = "skeleton", name = "Skeleton", health = 18,
@@ -19,7 +19,7 @@ enemy {
 -- a job: two to hold the front, and two worth getting to at the back.
 
 enemy {
-  id = "skeleton_warrior", name = "Skeleton Warrior", health = 10,
+  id = "skeleton_warrior", name = "Skeleton Warrior", health = 10, auras = { "taunting" },
   plan = {
     { damage = 5, front = true },
     { damage = 9, front = true, turns = 2, breaks = 8, winds_up = "raises its sword" },

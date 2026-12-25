@@ -23,11 +23,11 @@ card {
   suits = function(you) if you:count("roundhouse") == 0 then return 4 end return 2 end,
 }
 card {
-  id = "shoulder_barge", name = "Shoulder Barge", cost = 2, on_use = { damage(5), push() },
+  id = "shoulder_barge", name = "Shoulder Barge", cost = 2, on_use = { damage(5), push() }, range = { 1, 2 }, in_range = { block(3) },
   suits = function(you) if you:knows("grappler") or you:knows("pile_up") then return 5 end return 2 end,
 }
 card {
-  id = "kick_dirt", name = "Kick Dirt", cost = 1, reach = "any", on_use = { apply("off_balance") },
+  id = "kick_dirt", name = "Kick Dirt", cost = 1, on_use = { apply("off_balance") },
   suits = function(you) if you.attacks > 8 then return 4 end return 2 end,
 }
 card {

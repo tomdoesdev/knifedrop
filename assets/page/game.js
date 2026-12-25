@@ -346,7 +346,7 @@ function drawRank(at, front) {
     el('span', 'who', `${enemy.name} `, el('span', 'good', `${enemy.health}/${enemy.maxHealth}`)), el('span', 'plan', enemy.plan), ...drawClock(enemy))
   if (enemy.auras.length) b.append(el('span', 'aura', enemy.auras.map(auraName).join(', ')))
   b.title = [b.title, ...enemy.auras.map(a => `${a.name}: ${a.text}`)].filter(Boolean).join('\n')
-  if (!target && current()?.reaches) b.classList.add('beyond')
+  if (!target && current()?.targets?.length) b.classList.add('beyond')
   if (!current()) b.classList.add('inspectable')
   if (!current() && game.hand.some(c => c.targets.some(t => t.at === at && t.then.steadies))) {
     b.classList.add('steadies')
@@ -416,7 +416,7 @@ const cardClass = card => 'card' + (card.item ? ' item' : '') + (card.negative ?
 const face = card => [
   el('span', 'top', el('span', '', card.name), el('span', 'cost', card.negative && !card.playable ? '' : card.item ? 'quick' : String(card.cost))),
   el('span', '', card.text),
-  ...card.reaches ? [el('span', 'reach', card.reaches)] : [],
+  ...card.super ? [el('span', 'reach', card.super)] : [],
   ...card.bonusCard ? [el('span', 'bonus', 'Bonus card' + (card.cheaper ? `, costs ${card.cheaper} less` : ''))] : [],
 ]
 
@@ -545,7 +545,7 @@ function grow(it, name, price, line, ...more) {
 }
 
 const talent = (t, open) => grow({ ...t, why: open ? t.why : ' ' }, t.name, t.price ? plural(t.price, 'memory', 'memories') : 'Be this', { remember: t.id }, el('span', '', t.text),
-  ...t.cards.map(c => el('span', 'teaches', `${c.count > 1 ? `${c.count} ` : ''}${c.name} (${c.cost}): ${c.text}${c.reaches && `. ${c.reaches}`}`)),
+  ...t.cards.map(c => el('span', 'teaches', `${c.count > 1 ? `${c.count} ` : ''}${c.name} (${c.cost}): ${c.text}${c.super && `. ${c.super}`}`)),
   ...(t.leads.length ? [el('span', 'teaches', `Leads to ${t.leads.join(', ')}`)] : []))
 
 function deckCard(card) {

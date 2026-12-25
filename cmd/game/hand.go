@@ -185,7 +185,7 @@ func (a *app) dull(i int) bool {
 }
 
 func (a *app) aboutCard(c player.Card) *tip {
-	t := says(c.Name, c.Text, c.Reaches)
+	t := says(c.Name, c.Text, c.Super)
 	if c.Overexerts {
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignOverexerts}}, "It'd take more breath than you have. It happens twice, then your turn ends and you get a Strain"})
 	}
@@ -321,7 +321,7 @@ func (a *app) item(p pen, i int) {
 	if it.Uses > 0 {
 		p.tag(x+70, 1040, 19, bone, times(it.Uses))
 	}
-	z := zone{id: id, x: x, y: 964, w: 88, h: 88, tip: saying(it.Name, it.Text, it.Reaches)}
+	z := zone{id: id, x: x, y: 964, w: 88, h: 88, tip: saying(it.Name, it.Text, it.Super)}
 	if it.Playable {
 		z.do, z.lift = func() { a.choose("belt", i) }, func() { a.pickUp("belt", i) }
 	}
@@ -492,7 +492,7 @@ func (a *app) searching(p pen) {
 		}
 		id := fmt.Sprintf("find%d", i)
 		x, y := gridAt(i, len(a.view.Search), 7, 262, 220, 300)
-		a.gridCard(p, id, deckFace(c), x, y, .86, c.Count-taken, saying(c.Name, c.Text, c.Reaches), pick(taken < c.Count, func() { a.finds(c.ID) }, nil))
+		a.gridCard(p, id, deckFace(c), x, y, .86, c.Count-taken, saying(c.Name, c.Text, c.Super), pick(taken < c.Count, func() { a.finds(c.ID) }, nil))
 	}
 }
 

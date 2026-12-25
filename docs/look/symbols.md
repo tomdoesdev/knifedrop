@@ -19,7 +19,7 @@
 | **A small card is about cards** | card with a plus | Draw one |
 | **▸ means "then"** | cracked shield ▸ bad card | If it gets past your block, you get a bad card |
 
-**Who does it happen to?** If the card has [reach dots](#cards-direction), attacks and coins go to whoever you aim at. If it doesn't, they're for you. Shields, hearts, and breath are always yours.
+**Who does it happen to?** Attacks always go to whoever you aim at, and so do coins with a red ring. Coins with a blue ring are for you. Shields, hearts, and breath are always yours.
 
 **Nobody writes these by hand.** The game works them out from [what the card does in Lua](building.md#symbols-from-code-decided), so they have to work with cards we haven't thought of yet. If one takes more than three lines, it's probably too complicated.
 
@@ -44,8 +44,9 @@
 | Gold edge | A [bonus card](../rules.md#bonus-cards) |
 
 - **The cost is in an amber diamond,** the same shape as the pips it fills on your exertion bar. So a 3 fills three of them.
-- **The dots along the bottom are how far it reaches.** There are six, one for each [rank](../combat.md#fighting-in-a-line-direction), and the nearest is on the left. When you pick the card up, the same dots light up on the floor under the enemies.
-- **One solid bar instead of dots means everyone at once.** No dots means you don't aim it.
+- **The dots along the bottom are where it's [super effective](../combat.md#super-effective-range-decided).** There are six, one for each [rank](../combat.md#fighting-in-a-line-direction), and the nearest is on the left. When you pick the card up, the same dots light up on the floor under the enemies. No dots means it's the same everywhere.
+- **What comes after a target only happens there.** So a target ▸ a shield is block for hitting someone in range.
+- **One solid bar instead of dots means everyone at once.**
 - **The number changes when something changes it.** If you'd do 3 more to whoever you're pointing at, the card says so.
 
 ![Every card in a fight](pictures/cards.png)

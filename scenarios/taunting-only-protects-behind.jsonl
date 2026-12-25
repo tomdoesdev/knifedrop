@@ -1,0 +1,4 @@
+{"note":"Sidestep a Skeleton Warrior, and it can't protect whoever you got to."}
+{"setup":{"seed":1,"hand":["sidestep","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton_warrior","at":"r1"},{"id":"skeleton_mage","at":"r3"}]}}
+{"play":"sidestep","at":"r3","expect":{"enemies":[{"at":"r3","id":"skeleton_warrior"},{"at":"r1","id":"skeleton_mage"}]}}
+{"play":"punch","at":"r1","expect":{"enemies":[{"at":"r3"},{"at":"r1","health":2}]}}

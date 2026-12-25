@@ -1,5 +1,0 @@
-{"note":"Most attacks reach the first two enemies. Empty ranks don't count, and it costs the same for either of them."}
-{"setup":{"seed":1,"hand":["punch","punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r2"},{"id":"skeleton","at":"r5"},{"id":"archer","at":"r6"}]}}
-{"play":"punch","at":"r6","fails":"only reaches the first 2"}
-{"play":"punch","at":"r5","expect":{"exertion":2}}
-{"play":"punch","at":"r2","expect":{"exertion":4}}

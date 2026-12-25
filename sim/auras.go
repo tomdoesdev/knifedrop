@@ -56,6 +56,7 @@ const (
 	WindupDamage   Stat = "windup_damage"    // per turn before a slow attack lands
 	DrawnOutDamage Stat = "drawn_out_damage" // to quick attacks, per turn the fight has lasted
 	ExtraTurns     Stat = "extra_turns"      // extra time for a slow attack, without delay debt
+	Shelter        Stat = "shelter"          // a percentage off hits on whoever's behind them
 
 	// These are only yours, and not an enemy's.
 	HeldDamage     Stat = "held_damage" // per turn a card stayed in hand
@@ -70,7 +71,7 @@ const (
 	HandSize       Stat = "hand_size"       // how many more cards you can hold as a turn starts
 )
 
-var stats = []Stat{DamageDealt, DamageTaken, BloodiedDamage, WindupDamage, DrawnOutDamage, ExtraTurns, HeldDamage, BreathLost, MaxHealthLost, TiredDamage, BreakDamage, StrikeDamage, AttackDiscount, Spread, ExtraPips, HandSize}
+var stats = []Stat{DamageDealt, DamageTaken, BloodiedDamage, WindupDamage, DrawnOutDamage, ExtraTurns, Shelter, HeldDamage, BreathLost, MaxHealthLost, TiredDamage, BreakDamage, StrikeDamage, AttackDiscount, Spread, ExtraPips, HandSize}
 
 // ending is why an aura went away.
 type ending string

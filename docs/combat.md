@@ -4,24 +4,43 @@
 
 ## Fighting in a line [Direction]
 
-Meeting a monster on [the board](board.md) starts a fight, and **you're locked in until it's over**. You see it from the side, with you on the left. Enemies stand in a line of **ranks**, and what matters is who can **reach** whom.
+Meeting a monster on [the board](board.md) starts a fight, and **you're locked in until it's over**. You see it from the side, with you on the left. Enemies stand in a line of **ranks**. You can hit anyone in it, and what matters is **where they're standing** when you do.
 
 - **Most enemies have to be near the front to hit you.** An archer can attack from anywhere.
-- **Each of your cards reaches so many enemies deep.** Most only reach the first couple, so you have to deal with whoever's in front, or get past them. It's always printed on the card.
-- **You count enemies, and not empty spaces.** So someone is always close enough to hit, and an attack is never a dead card.
-- **Killing or moving an enemy brings the ones behind it closer.** Knock someone into an archer, and they swap places, so now the archer is the one in front of you.
+- **You can aim any card at anyone in the line.** Some do more in their [super effective range](#super-effective-range-decided).
+- **Killing or moving an enemy changes who's where.** Knock someone into an archer, and they swap places, so now the archer is the one in front of you.
 - **An enemy that's too far back has to move before it can attack.** Knock a swordsman back, and you've bought yourself some time.
-- **Some weapons are made for reach,** such as spears and bows, so their cards go deeper.
-
-**Why reach, and not paying more to hit someone further back:** you could nearly always afford to, so it hardly mattered where anyone stood. Now, getting to someone is something you have to do.
+- **Some enemies [taunt you](#taunting-direction),** so whoever's behind them is hard to hurt.
 
 Pushing and pulling enemies along the line is where positioning comes in:
 
 | Card type **[Example]** | What it does |
 |---|---|
-| Lasso | Drags an enemy to the front, where anything can reach it |
+| Lasso | Drags an enemy to the front, where most of your cards are super effective |
 | Shove | Knocks an enemy back. If someone's already there, they swap |
 
+
+### Super effective range [Decided]
+
+**Some cards do something extra to an enemy who's standing in the right ranks.** It's on top of what the card always does. So a Jab hits anyone just as hard, but up close, it also leaves them off balance.
+
+- **The bonus doesn't have to be damage.** It could be block, a card, or a condition, and that's usually more interesting.
+- **It goes by ranks, and empty ones count.** So you can see where it works by looking at the floor.
+- **It isn't always up close.** A Lunge is best against someone in the middle of the line.
+- **Not every card has one.** Slip, items, and cards that already do a lot are the same everywhere, so there's less to read.
+- **What counts is where they're standing as you play the card,** even if it moves them.
+
+**The choice:** hit whoever matters most from here, or move someone first, and get more out of it?
+
+**Why not a limit on how far you can reach:** we tried one. Holding a card you couldn't use on anyone you wanted to hit wasn't fun, it forced fights to be laid out in certain ways, and it made them hard to balance. A bonus asks the same question about where people stand, but never says no.
+
+### Taunting [Direction]
+
+**An enemy that taunts you protects everyone behind it.** You can still aim at them, but your hits do much less. It's how someone at the back stays worth getting to, now that you can hit anyone.
+
+- **There are always ways past it.** Beat it, push it behind them, or drag or [sidestep](rules.md#slipping-an-attack) to whoever you want.
+- **It only takes from hits.** Fire and bleeding do as much as usual, and so do conditions such as a daze.
+- **Only some enemies do it,** so it says what kind of fight this is. **[Example]** A Skeleton Warrior taunts, and guards the Mages and Archers behind it.
 
 ### Traps in the line [Direction]
 
@@ -339,7 +358,7 @@ Some items lower your exertion, such as a Waterskin. Others could hold it down f
 5. **Can enemies affect your exertion?** For example, by making your next card more tiring.
 6. **What are the other combat numbers?** How much health do you have, and how much do hits and blocks do?
 7. **How many ranks are there, and how many enemies can hit you at once?** *The prototype has six, and only the front two can hit you up close. So a big group is a long fight more than a deadly one.*
-8. **Does everyone have a way to get to the back?** The Striker can push and sidestep, but Heavy hands only have a Lunge and whatever's on their belt, and most of what the Shaman does is slow. *Suggestion: play it. If they struggle, give each a card that makes their attacks reach one further for a turn.*
+8. **Is everyone able to deal with [taunting](#taunting-direction)?** The Striker can push and sidestep, but Heavy hands have to beat whoever's taunting them, and most of what the Shaman does is slow. *Suggestion: play it. If they struggle, take less off each hit before adding cards.*
 
 **About [your hand](#your-hand-direction)**
 

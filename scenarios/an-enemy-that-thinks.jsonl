@@ -1,5 +1,5 @@
 {"note": "The Stalker chooses as your turn starts. It pounces while any of your pips are locked, and goes back to circling afterwards."}
 {"setup": {"seed": 1, "exertion": 9, "hand": ["punch"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "stalker", "at": "r1", "health": 30}]}}
 {"expect": {"enemies": [{"at": "r1", "damage": 4}]}}
-{"play": "punch", "expect": {"locked":2, "health": 46, "enemies": [{"at": "r1", "health": 18, "damage": 14}]}}
-{"end": true, "expect": {"locked": 0, "health": 32, "enemies": [{"at": "r1", "damage": 4}]}}
+{"play": "punch", "expect": {"locked":2, "health": 50, "enemies": [{"at": "r1", "health": 18, "damage": 14}]}}
+{"end": true, "expect": {"locked": 0, "health": 36, "enemies": [{"at": "r1", "damage": 4}]}}

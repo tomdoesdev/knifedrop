@@ -1,0 +1,4 @@
+{"note":"A Punch does the same damage to anyone in the line. Up close, it's super effective, so you get 2 block as well."}
+{"setup":{"seed":1,"hand":["punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"skeleton","at":"r2"},{"id":"skeleton","at":"r3"},{"id":"skeleton","at":"r4"},{"id":"skeleton","at":"r5"},{"id":"archer","at":"r6"}]}}
+{"play":"punch","at":"r6","expect":{"exertion":2,"block":0,"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3"},{"at":"r4"},{"at":"r5"},{"at":"r6","health":6}]}}
+{"play":"punch","at":"r2","expect":{"exertion":4,"block":2,"enemies":[{"at":"r1"},{"at":"r2","health":12},{"at":"r3"},{"at":"r4"},{"at":"r5"},{"at":"r6"}]}}

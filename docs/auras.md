@@ -94,7 +94,7 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 |---|---|---|---|
 | Blinded, or Dazed | Its [clock](rules.md#clocks) stops for a turn | Flash Powder, or the Striker's Dazing Headbutt | Something the rules look for |
 | Immolated | Burning, and screams once for 1 threat | Scroll of Fireball | Two effects at once |
-| Off balance | The next hit does 3 more | A Hammer fist, a Trapdoor, and a Loose Board that catches you | Something you set up, then use |
+| Off balance | The next hit does 3 more | A Hammer fist, a Trapdoor, a Loose Board that catches you, and several cards in their [super effective range](rules.md#super-effective-range) | Something you set up, then use |
 | Exhausted | A fifth less maximum health, and a Worn Out card in your deck, for each stack | Finishing a fight with 5 Strain | Something that never goes away |
 | Bleeding | Loses 2 health a turn, for 2 turns | The Cutthroat, and a Throwing Knife on the board | Block it all, and it never starts |
 
@@ -103,7 +103,8 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 | Aura | What it does | Where it comes from | What it shows |
 |---|---|---|---|
 | Inspired | Hits for 2 more, then off balance if the Drummer dies | The Drummer, while it lives | Who should you kill first? |
-| Mended | Heals 3 a turn, for 2 turns | A Skeleton Mage, for everyone else | Someone at the back who's worth reaching |
+| Mended | Heals 3 a turn, for 2 turns | A Skeleton Mage, for everyone else | Someone at the back who's worth getting to |
+| Taunting | Hits on anyone behind it do 75% less damage | A Skeleton Warrior, always | Something that protects others for as long as it's there |
 | Soaked | Puts out fire, and can't burn, for 2 turns | A flask of water | Auras that affect each other |
 | Fused | 12 damage when 2 turns are up | A fused bomb | Something that happens at the end |
 | Hexed | You take 1 more from each hit, until you rest | The Drowned Abbess, and the Gravedigger | Something you carry into the next fight |

@@ -1,4 +1,4 @@
 {"note":"Your quick action is the one thing you can do on a turn you've lost."}
-{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"locked":7,"exertion":1,"belt":["potion"],"hand":["punch"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"health":46,"locked":7,"exertion":1,"belt":["potion"],"hand":["punch"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}
 {"play":"punch","expect":{"winded":true,"health":42}}
 {"belt":"potion","expect":{"health":50,"quick":false,"belt":[]}}

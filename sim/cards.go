@@ -2,7 +2,6 @@ package sim
 
 import (
 	"fmt"
-	"strconv"
 )
 
 // CardID names a kind of card, such as "punch".
@@ -69,7 +68,8 @@ type CardKind struct {
 	Text     string
 	Signs    []Signs                     // the same, without words. signs.go explains them
 	Cost     int                         // exertion
-	Reach    int                         // how many enemies deep you can aim it, or 0 for anyone
+	Range    []Rank                      // where it's super effective, or nil. super.go explains it
+	Super    string                      // what else it does there
 	Targeted bool                        // needs an enemy to aim at
 	Play     func(f *Fight, target Rank) // nil if it can't be played
 
@@ -175,30 +175,8 @@ func (c CardKind) spare() bool { return c.Play != nil && !c.Catches() }
 // Negative says whether this only gets in your way.
 func (c CardKind) Negative() bool { return c.stuck || c.ClearedByDiscarding() }
 
-// Reaches says who you can aim it at, or nothing if you don't aim it at an enemy. Items always
-// reach anyone, so they don't say.
-func (c CardKind) Reaches() string {
-	switch {
-	case !c.Targeted, c.item, c.strikes != nil, c.stands != nil:
-		return ""
-	case c.Reach == 0:
-		return "Reaches anyone"
-	}
-	return fmt.Sprintf("Reaches the first %d", c.Reach)
-}
-
-// ReachSign is the same as Reaches without words: how many enemies deep, "any", or "all".
-func (c CardKind) ReachSign() string {
-	switch {
-	case c.calls:
-		return "all"
-	case !c.Targeted || c.item:
-		return ""
-	case c.Reach == 0 || c.strikes != nil:
-		return "any"
-	}
-	return strconv.Itoa(c.Reach)
-}
+// Calls says whether it's on everyone at once, so you don't aim it.
+func (c CardKind) Calls() bool { return c.calls }
 
 // Shape is what sort of card it is, so that you can tell them apart at a glance.
 type Shape string

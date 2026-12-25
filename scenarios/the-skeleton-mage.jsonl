@@ -1,4 +1,4 @@
 {"note": "Leave a Skeleton Mage alone for two turns, and it mends everyone else for 3 a turn. It takes 7 damage to stop it."}
 {"setup": {"seed": 1, "hand": ["punch"], "draw": ["punch", "punch", "punch", "punch", "punch", "punch", "punch", "punch"], "enemies": [{"id": "skeleton_warrior", "at": "r1", "health": 4, "step": 0}, {"id": "skeleton_mage", "at": "r2", "step": 0}]}, "expect": {"enemies": [{"at": "r1"}, {"at": "r2", "in": 2, "breaks": 7}]}}
 {"end": true}
-{"end": true, "expect": {"enemies": [{"at": "r1", "health": 7, "auras": {"mended": 1}}, {"at": "r2", "auras": {}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 7, "auras": {"mended": 1, "taunting": 1}}, {"at": "r2", "auras": {}}]}}

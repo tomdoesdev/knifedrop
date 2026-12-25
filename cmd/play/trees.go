@@ -104,7 +104,7 @@ func (s screen) talents(talents []player.Talent) {
 		}
 		s.say(" %s %-18s %s: %s%s", mark, t.ID, t.Name, t.Text, leads)
 		for _, c := range t.Cards {
-			s.say("     %d %s [%d] %s", c.Count, c.Name, c.Cost, c.Text+reaches(c.Reaches))
+			s.say("     %d %s [%d] %s", c.Count, c.Name, c.Cost, c.Text+more(c.Super))
 		}
 	}
 }

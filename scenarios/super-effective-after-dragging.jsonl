@@ -1,0 +1,4 @@
+{"note":"Dragging someone to the front puts them in range of what you do up close."}
+{"setup":{"seed":1,"hand":["haul","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"archer","at":"r3"}]}}
+{"play":"haul","at":"r3","expect":{"enemies":[{"at":"r3"},{"at":"r1","id":"archer","health":10,"auras":{}}]}}
+{"play":"punch","at":"r1","expect":{"block":2,"enemies":[{"at":"r3"},{"at":"r1","health":4}]}}

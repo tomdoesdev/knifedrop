@@ -46,7 +46,7 @@ func (s screen) cards(v *player.Row) {
 func (s screen) found(v *player.Row) {
 	s.say("\nAn unknown memory. It isn't yours, but it could be. Cards you can take: %d. They're in your deck for the rest of the run:", v.Picks)
 	for _, c := range v.Found {
-		s.row("pick "+string(c.ID), fmt.Sprintf("%s. [%d] %s", c.Name, c.Cost, c.Text+reaches(c.Reaches)))
+		s.row("pick "+string(c.ID), fmt.Sprintf("%s. [%d] %s", c.Name, c.Cost, c.Text+more(c.Super)))
 	}
 	s.row("pick none", "Leave the rest")
 }

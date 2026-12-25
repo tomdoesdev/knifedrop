@@ -343,7 +343,7 @@ func called(kind, id string) string { return fmt.Sprintf("%s %q", kind, id) }
 // card in your deck, or lets you earn it.
 func (in *interpreter) check() error {
 	for _, check := range []func() error{
-		in.checkTalents, in.checkChains, in.checkCards, in.checkAuras, in.checkPromises, in.checkAdventurers, in.checkEnemies, in.checkDelveCards, in.checkDelves,
+		in.checkTalents, in.checkChains, in.checkCards, in.checkAuras, in.checkPromises, in.checkAdventurers, in.checkEnemies, in.checkAlways, in.checkDelveCards, in.checkDelves,
 	} {
 		if err := check(); err != nil {
 			return err

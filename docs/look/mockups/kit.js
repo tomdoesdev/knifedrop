@@ -26,11 +26,11 @@ function fx(text, cls = '') {
   return `<span class="fx ${cls}">${inside.join('')}</span>`
 }
 
-// reach is how many enemies deep it goes: a number, "any", "all" for everyone at once, or nothing if you don't aim it.
-function reach(n) {
-  if (n === undefined || n === null) return ''
-  const on = n === 'any' || n === 'all' ? 6 : n
-  return `<div class="reach ${n === 'all' ? 'all' : ''}">${[1, 2, 3, 4, 5, 6].map(i => `<i class="${i <= on ? 'on' : ''}"></i>`).join('')}</div>`
+// range is where it's super effective: "1-2", "all" for everyone at once, or nothing if it's the same everywhere.
+function range(at) {
+  if (!at) return ''
+  const [from, to] = at === 'all' ? [1, 6] : at.split('-').map(Number)
+  return `<div class="range ${at === 'all' ? 'all' : ''}">${[1, 2, 3, 4, 5, 6].map(i => `<i class="${i >= from && i <= to ? 'on' : ''}"></i>`).join('')}</div>`
 }
 
 // How far it's grown, out of three.
@@ -40,7 +40,7 @@ function card(c, style = '') {
   const lines = c.do ?? [], wide = lines.length === 1 && words(lines[0]).length > 3
   return `<div class="card ${c.kind} ${c.bonus ? 'bonus-card' : ''} ${c.cls ?? ''}" style="${style}">
     <div class="body"></div><div class="face paper"><div class="art">${c.art ? picture(c.art) : ''}</div><div class="name">${c.name}</div>
-    <div class="do ${lines.length === 2 ? 'two' : lines.length > 2 ? 'three' : wide ? 'wide' : ''}">${lines.map(l => fx(l)).join('')}</div>${reach(c.reach)}${c.hold ? `<div class="hold">+${c.hold}${icon('eye')}</div>` : ''}</div>
+    <div class="do ${lines.length === 2 ? 'two' : lines.length > 2 ? 'three' : wide ? 'wide' : ''}">${lines.map(l => fx(l)).join('')}</div>${range(c.range)}${c.hold ? `<div class="hold">+${c.hold}${icon('eye')}</div>` : ''}</div>
     ${c.level ? levels(c.level) : ''}
     ${c.cost === undefined ? '' : `<div class="cost">${c.cost}</div>`}${c.corner ? `<div class="corner">${icon(c.corner)}</div>` : ''}</div>`
 }

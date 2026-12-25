@@ -1,3 +1,3 @@
 {"note": "Ghouls tire you at level 2. Beside skeletons, they have something to gnaw on, so they heal."}
 {"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["ghouls:2", "skeletons[skeleton_warrior]"]}}}
-{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "ghoul", "auras": {"harrying": 1, "knitting": 1}}, {"at": "r2", "id": "crawler", "auras": {"harrying": 1, "knitting": 1}}, {"at": "r3", "id": "crawler"}, {"at": "r4", "id": "skeleton_warrior", "auras": {}}]}}
+{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "ghoul", "auras": {"harrying": 1, "knitting": 1}}, {"at": "r2", "id": "crawler", "auras": {"harrying": 1, "knitting": 1}}, {"at": "r3", "id": "crawler"}, {"at": "r4", "id": "skeleton_warrior", "auras": {"taunting": 1}}]}}

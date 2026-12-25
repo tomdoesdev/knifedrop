@@ -45,6 +45,7 @@ type enemyKind struct {
 	plan       []Move                  // repeated in order
 	fixedStart bool                    // always starts with the first step, instead of a random one
 	choose     func(*Fight, Enemy) int // picks a step from the plan, instead of repeating it
+	auras      []AuraID                // it always has these
 }
 
 func NewEnemy(id EnemyID, at Rank) Enemy {

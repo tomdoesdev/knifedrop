@@ -4,7 +4,7 @@
     "threat": ["#d96bf5", "#8a27ad"], "time": ["#86e0e6", "#12707f"], "plain": ["#f4e8cf", "#2a2140"]
   },
   "means": {
-    "hurt": ["damage", "shot", "sweep", "twice", "hurt", "break", "death", "danger", "them", "overexert", "through", "spring", "held"],
+    "hurt": ["damage", "shot", "sweep", "twice", "hurt", "break", "death", "danger", "them", "overexert", "through", "spring", "held", "super"],
     "guard": ["block", "miss", "dodge"],
     "heal": ["heal", "clear", "heart"],
     "breath": ["breath", "exertion", "rest", "camp", "you", "experience", "grow"],

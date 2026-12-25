@@ -40,6 +40,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | The deeds that cards, talents, auras, and enemies' moves are made of | `deeds.go` |
 | The moments that they happen at | `moments.go` |
 | Where enemies stand, and how they move | `ranks.go` |
+| [Super effective range](#super-effective-range), and [taunting](#taunting) | `super.go` |
 | Enemies and their turns | `enemies.go`, `enemy_turns.go` |
 | [Cards from a trap](#cards-from-a-trap) | `traps.go` |
 | [Anything you put in the line](#cards-you-put-in-the-line): traps, strikes, and totems | `placed.go` |
@@ -151,15 +152,43 @@ The client sends a **command**. The simulation checks it, applies it, and return
 **Enemies stand in a line of six ranks,** with rank 1 closest to you. The numbers are all placeholders.
 
 - **Up close, only ranks 1 and 2 can hit you.** Anyone further back who has to be at the front steps up to the first free place there, which takes their whole turn. If there's no room, they wait. So killing or pushing one at the front buys you time.
-- **Each card says how many enemies deep it reaches,** and costs the same for any of them. It's the first 2 for most, and that's what they do if nothing here says otherwise. Empty ranks don't count, so someone is always first.
-- **You can only aim at someone the card reaches.** What it does after that can go further, such as a sweep, or an overexerted attack with [All in](#remembering).
-- **Items always reach anyone.**
+- **You can aim at anyone in the line,** with any card or item, and it costs the same.
 - **A sweep** hits your target and the ranks either side.
 - **Push** moves an enemy back two ranks. **Drag** moves it to rank 1. If someone's already there, the two swap. Nobody can be pushed past the last rank, but they still take the damage.
 - **Slipping away** puts an enemy behind everyone else.
 - **If you move an enemy to a rank its attack can't be used from,** its [clock](#clocks) stops until it's back in place.
 - **Anyone past rank 6 waits.** They can't act, and you can't aim at them. They join at the back when there's room. A fight can have nine enemies in all.
 - **The Keeper never waits.** If he'd be too far back, he takes rank 6.
+
+### Super effective range
+
+[Combat](combat.md#super-effective-range-decided) explains why. These cards do something extra to an enemy in the right ranks. The numbers are all **[Example]**s:
+
+| Card | Ranks | What else it does there |
+|---|---|---|
+| Punch | 1 and 2 | 2 block |
+| Lunge | 3 and 4 | Off balance |
+| Jab | 1 and 2 | Off balance |
+| Push Kick | 1 and 2 | 3 block |
+| Haymaker | 1 and 2 | Off balance |
+| Hammer fist | 1 and 2 | Draw a card |
+| Throw | 1 and 2 | Off balance |
+| Haul | 4 to 6 | Off balance |
+| Shoulder Barge | 1 and 2 | 3 block |
+
+- **Empty ranks count.** If the only enemy is in rank 3, a Jab gets nothing extra.
+- **It goes by where they were as the card was played,** and happens after everything else the card does. So a Throw from rank 1 still leaves them off balance, once they've landed.
+- **If the card happens twice,** each time goes by where they are by then.
+- **Only the one you aim at has to be in range,** if the card hits more than one.
+
+### Taunting
+
+[Combat](combat.md#taunting-direction) explains why. For now, only Skeleton Warriors taunt you. **Hits on anyone behind one do 75% less damage,** rounded up, so a hit always does at least 1.
+
+- **Behind means in a rank further back.** That includes another Skeleton Warrior.
+- **Two in front are no better than one.**
+- **It's worked out last,** after everything that adds to the hit. So less counts towards [breaking](#clocks) an attack too, and the Striker's rule adds nothing.
+- **It's the same for every hit,** whether it's from a card, an item, a trap, or something in the line. Damage from [an aura](auras.md) isn't a hit, so that does as much as usual.
 
 ### Quick actions and your belt
 
@@ -202,11 +231,13 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 | 3 Punch | 2 | 6 damage |
 | Roundhouse | 4 | 7 damage, sweeps |
 | Headbutt | 1 | 3 damage, 3 block, and [delays](#clocks) |
-| Lunge | 2 | 5 damage, and [reaches](#ranks) the first 4 |
-| Feint | 1 | [Delays](#clocks), and reaches the first 3 |
+| Lunge | 2 | 5 damage |
+| Feint | 1 | [Delays](#clocks) |
 | 2 Brace | 1 | 4 block |
 | Guard | 2 | 7 block |
 | Hunker | 3 | 11 block |
+
+Some of these, and of the cards below, do more in their [super effective range](#super-effective-range).
 
 ### Remembering
 
@@ -228,7 +259,7 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 |---|---|
 | **Striker** | [Fleet Footwork](#fleet-footwork). Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a [bonus card](#bonus-cards)), Braces become [Slip](#slipping-an-attack) (cost 1), Guard becomes [Sidestep](#slipping-an-attack) (cost 1), and Feint becomes Fake Out (cost 1, and draw a [bonus card](#bonus-cards), which costs 1 less if it's an attack). Headbutt becomes Dazing Headbutt (cost 1, 3 damage, and dazed, so its [clock](#clocks) stops for a turn). Roundhouse becomes [Weave](#fleet-footwork) (cost 1), and Lunge becomes Breather (free, lower your exertion by 4, and your turn ends). Hunker is gone, so none of the cards you woke up with are left. Adds 2 Flurry of Blows (cost 1, 1 damage, [3 times](#several-blows)), a Push Kick (cost 1, 2 damage, and [push](#ranks)), and [a chain](#chains) |
 | **Heavy hands** | 2 Haymaker (cost 4, 13 damage, loud), Hammer fist (cost 3, 7 damage, and off balance). No rule yet |
-| **Grappler** | 2 Throw (cost 2, 4 damage and push), Shove (cost 2, 3 damage, push, and 3 block), Haul (cost 1, 2 damage and drag, [reaches](#ranks) anyone). No rule yet |
+| **Grappler** | 2 Throw (cost 2, 4 damage and push), Shove (cost 2, 3 damage, push, and 3 block), Haul (cost 1, 2 damage and drag). No rule yet |
 
 **What the Brawler's majors do.** [The Striker's paths](talents.md#the-striker) say which leads where. The other two keystones start with Worked up, Second wind, or Patience. Then it's Bad habits, All in, or Pain is fuel, and last, Tireless, Avalanche, or Titan:
 
@@ -346,14 +377,13 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 **Slip makes someone miss you, however hard they hit.** You aim it at an enemy whose attack lands as this turn ends. It doesn't matter if it's a quick attack or a slow one, or if you've hit them.
 
 - **You can't slip an attack that's still winding up,** unless you have [Never still](#remembering). Then you can slip a slow one early, but that only [delays](#clocks) it.
-- **It reaches anyone,** because it's their attack that's coming to you.
 - **You can't slip someone who has to step up first,** because their attack won't land this turn.
 
 **You don't have to dodge an attack that misses,** so it takes nothing from [Fleet Footwork](#fleet-footwork).
 
 **When they miss, you hook them for 4.** It's you doing the hitting, so whatever lasts helps it, and so does the Striker's rule. It doesn't draw a card. Then they start their next move.
 
-**Sidestep gets you to someone further back,** and reaches the first 3. Whoever you aim it at swaps places with whoever's at the front, the same as if you'd [dragged](#ranks) them.
+**Sidestep gets you to someone further back.** Whoever you aim it at swaps places with whoever's at the front, the same as if you'd [dragged](#ranks) them.
 
 - **You can't aim it at someone in rank 1,** because you've already reached them.
 - **It's also a way to defend.** Whoever goes to the back might not be able to hit you from there.
@@ -455,7 +485,7 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, Bro
 | Plague Rat | 5 | Front | 2 damage, and you're off balance |
 | Brood Rat | 8 | Anywhere | Call another Rat (2 turns, breaks at 7), then 2 damage |
 | Skeleton | 18 | Front | 8 damage, 14 damage (2 turns, breaks at 14), then 5 damage and a Daze if any gets through. It only comes when the Bone King raises it |
-| Skeleton Warrior | 10 | Front | 5 damage, then 9 damage (2 turns, breaks at 8) |
+| Skeleton Warrior | 10 | Front | 5 damage, then 9 damage (2 turns, breaks at 8). It [taunts you](#taunting) |
 | Skeleton Brute | 16 | Front | 14 damage (3 turns, breaks at 13), then 6 damage |
 | Skeleton Mage | 8 | Anywhere | Mend everyone else, so they heal 3 a turn for 2 turns (2 turns, breaks at 7), then 4 damage, and you're off balance |
 | Skeleton Archer | 12 | Anywhere | 5 damage, then 12 damage (2 turns, breaks at 9) |
@@ -597,7 +627,7 @@ There are 8 cards you could find, and no talent gives you any of them. Each says
 | Wild Swing | 5 | 17 damage |
 | Wide Kick | 3 | 5 damage, sweeps |
 | Shoulder Barge | 2 | 5 damage, and push |
-| Kick Dirt | 1 | Off balance, and reaches anyone |
+| Kick Dirt | 1 | Off balance |
 | Trip | 2 | 2 damage, and tangled, so its [clock](#clocks) stops for a turn |
 | Grit | 2 | 5 block, and heal 2 |
 
@@ -756,7 +786,7 @@ A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text
 
 Headless fights cover testing. You can play on the page, or [in the terminal](tech.md#playing-in-the-terminal).
 
-Always show what a card costs, and who it reaches, before it's played. Always show what ending your turn would cost you, too.
+Always show what a card costs, and where it's [super effective](#super-effective-range), before it's played. Always show what ending your turn would cost you, too.
 
 ## Tests worth writing
 
