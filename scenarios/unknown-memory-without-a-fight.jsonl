@@ -1,7 +1,8 @@
 {"note": "A prize that doesn't touch a fight you've won is worth nothing."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats", "", "unknown_memory"], "belt": ["bomb"], "path": ["stairs:2"]}}}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats", "", "unknown_memory"], "belt": ["bomb"], "path": ["camp"]}}}
 {"expect": {"run": {"delve": {"ahead": {"prizes": [""]}}}}}
 {"walk": true}
 {"belt": "bomb", "at": "r1"}
 {"walk": true}
-{"walk": true, "expect": {"run": {"delve": {"phase": "place", "round": 2, "offer": 0}}}}
+{"walk": true}
+{"go": 2, "expect": {"run": {"delve": {"round": 2, "offer": 0}}}}

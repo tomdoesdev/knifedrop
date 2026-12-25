@@ -162,8 +162,7 @@ func recordDelve(r *sim.Run, c sim.Command) Line {
 
 // DelveSetup is which dungeon to walk. With only an ID, it's the whole thing.
 // Anything else sets out exactly one round, and nothing you didn't ask for. The path
-// is every stop on the way to the stairs, with how many rounds each takes if it
-// isn't 1, such as "camp:2". You're already on your way to the first.
+// is every stop on the way to the stairs, and you're already on your way to the first.
 //
 // A card is its name, then its level if it isn't 1, then "x" and how big a group of
 // monsters is if that isn't 1, then "!" if it's fixed, such as "rats:2x3!", or "^" if the
@@ -209,33 +208,16 @@ func (s DelveSetup) fill(start *sim.DelveStart) error {
 	return checkPiles(*start)
 }
 
-func readPath(texts []string) ([]sim.Along, error) {
-	var path []sim.Along
+func readPath(texts []string) ([]sim.StopID, error) {
+	var path []sim.StopID
 	for _, text := range texts {
-		a, err := readStop(text)
-		if err != nil {
-			return nil, err
+		id := sim.StopID(text)
+		if !id.Known() {
+			return nil, fmt.Errorf("there's nothing on a map called %q", text)
 		}
-		path = append(path, a)
+		path = append(path, id)
 	}
 	return path, nil
-}
-
-func readStop(text string) (sim.Along, error) {
-	name, number, long := strings.Cut(text, ":")
-	a := sim.Along{Stop: sim.StopID(name), Rounds: 1}
-	if !a.Stop.Known() {
-		return a, fmt.Errorf("there's nothing on a map called %q", name)
-	}
-	if !long {
-		return a, nil
-	}
-	n, err := strconv.Atoi(number)
-	if err != nil || n < 1 {
-		return a, fmt.Errorf("%s: a path takes 1 round or more", text)
-	}
-	a.Rounds = n
-	return a, nil
 }
 
 // fits checks that there's room for everything.
@@ -380,7 +362,6 @@ type ExpectDelve struct {
 	Deck    *int            `json:"deck,omitempty"`   // how many are left
 	At      sim.StopID      `json:"at,omitempty"`     // the last stop you reached
 	To      sim.StopID      `json:"to,omitempty"`     // the one you're on your way to
-	Left    *int            `json:"left,omitempty"`   // rounds until you get there, with this one
 	Gold    *int            `json:"gold,omitempty"`
 	Seen    *int            `json:"threat_level,omitempty"`
 	Fed     *int            `json:"fed,omitempty"`
@@ -427,7 +408,6 @@ func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
 	same(m, "board's deck", len(d.Deck), want.Deck)
 	same(m, "last stop", d.Here().ID, unlessEmpty(want.At))
 	same(m, "heading to", d.Heading().ID, unlessEmpty(want.To))
-	same(m, "rounds left", d.Left, want.Left)
 	same(m, "gold", d.Gold, want.Gold)
 	same(m, "threat level", d.Seen, want.Seen)
 	same(m, "fed", d.Fed, want.Fed)

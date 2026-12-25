@@ -45,15 +45,11 @@ func (s screen) found(v *player.Row) {
 	s.row("pick none", "Leave the rest")
 }
 
-// level draws the map. Each dash is a round, and each stop has the number you'd type
-// to go there.
+// level draws the map. Each stop has the number you'd type to go there.
 func (s screen) level(m player.Map) {
-	s.say("\nThe map of this level. Each dash is a round:")
+	s.say("\nThe map of this level. Each path is one board to walk:")
 	for i, stop := range m.Stops {
 		s.say(" %s%d  %-7s %-46s %s", mark(m, i), i, stop.Name, paths(m, stop), stop.Text)
-	}
-	if m.Shorter {
-		s.say("If you don't rest here, your next path is a round shorter")
 	}
 }
 
@@ -71,15 +67,15 @@ func mark(m player.Map, stop int) string {
 // heading is the part of the map you're on. You can look at the rest whenever you like.
 func (s screen) heading(m player.Map) {
 	if m.To > 0 {
-		s.say("On your way to the %s: %s left, with this one. %s", m.Stops[m.To].Name, player.Rounds(m.Left), m.Stops[m.To].Text)
+		s.say("On your way to the %s. %s", m.Stops[m.To].Name, m.Stops[m.To].Text)
 	}
 }
 
-// paths is everywhere you can go from a stop, such as "-- 4 Camp".
+// paths is everywhere you can go from a stop, such as "-> 4 Camp".
 func paths(m player.Map, from player.Stop) string {
 	var all []string
-	for _, p := range from.Paths {
-		all = append(all, fmt.Sprintf("%s %d %s", strings.Repeat("-", p.Rounds), p.To, m.Stops[p.To].Name))
+	for _, to := range from.Paths {
+		all = append(all, fmt.Sprintf("-> %d %s", to, m.Stops[to].Name))
 	}
 	return strings.Join(all, ", ")
 }

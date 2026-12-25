@@ -1,4 +1,5 @@
-{"note":"Terrain without a fight returns to the deck at its current level."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["thin_air:2"],"hand":["chest","chest","chest","chest"],"path":["stairs:2"]}}}
-{"walk":true}
-{"walk":true,"expect":{"run":{"delve":{"round":2,"hand":["thin_air:2","chest","chest","chest","chest"],"deck":0}}}}
+{"note": "Terrain without a fight returns to the deck at its current level."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["thin_air:2"], "hand": ["chest", "chest", "chest", "chest"], "path": ["camp"]}}}
+{"walk": true}
+{"walk": true}
+{"go": 2, "expect": {"run": {"delve": {"round": 2, "hand": ["thin_air:2", "chest", "chest", "chest", "chest"], "deck": 0}}}}

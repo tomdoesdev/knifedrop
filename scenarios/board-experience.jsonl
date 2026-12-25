@@ -1,5 +1,5 @@
-{"note": "Winning a fight gives you as much experience as it was dangerous. Every 8 brings back a memory, and the rest is kept. Nothing about it is luck."}
-{"run": {"seed": 1, "experience": 2, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats", "", "ogre:3", "skeletons:3"], "belt": ["bomb"]}}}
+{"note": "Winning a fight gives you as much experience as it was dangerous. Every 5 brings back a memory, and the rest is kept. Nothing about it is luck."}
+{"run": {"seed": 1, "experience": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats", "", "ogre:3", "skeletons:3"], "belt": ["bomb"]}}}
 {"expect": {"run": {"delve": {"ahead": {"experience": 8, "memories": 1}}}}}
 {"walk": true}
-{"belt": "bomb", "at": "r1", "expect": {"said": ["Experience: +1"], "run": {"experience": 3, "memories": 0}}}
+{"belt": "bomb", "at": "r1", "expect": {"said": ["Experience: +1"], "run": {"experience": 2, "memories": 0}}}

@@ -486,7 +486,7 @@ These are [deeds](#deeds) too, but they happen on the board, so they aren't the 
 |---|---|
 | `on_arrive` | What happens when you get there |
 | `on_open` | The same, but only if you choose to open it. It can cost `threat` too |
-| `guard` | The card fixed in the last place, on the last board on the way |
+| `guard` | The card fixed in the last place on the board before it |
 
 There has to be one stop that goes down, one where you can rest, and at least three in all.
 

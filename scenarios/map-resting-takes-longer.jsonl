@@ -1,6 +1,0 @@
-{"note":"Resting at a camp means you can't press on, so the next path is as long as it looks. You can keep resting."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"added":["strain","strain"],"delve":{"id":"crown","path":["camp","stairs:3"]}}}
-{"walk":true}
-{"rest":true}
-{"rest":true,"expect":{"run":{"strains":0,"threat":6}}}
-{"go":2,"expect":{"run":{"delve":{"left":3}}}}

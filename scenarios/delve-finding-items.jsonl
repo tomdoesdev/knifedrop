@@ -1,5 +1,6 @@
 {"note": "Items you find go into your hand when you gather the treasure. You only pay for holding what you already had, so you get a round to use them."}
-{"run": {"seed": 1, "deck": ["brace", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["trinket:3"], "hand": ["ogre"], "deck": ["prayer"], "path": ["stairs:2"]}}}
+{"run": {"seed": 1, "deck": ["brace", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["trinket:3"], "hand": ["ogre"], "deck": ["prayer"], "path": ["camp"]}}}
 {"expect": {"run": {"delve": {"ahead": {"items": 2, "left": 0}}}}}
 {"walk": true}
-{"walk": true, "expect": {"threat": 2, "run": {"delve": {"round": 2}}}}
+{"walk": true}
+{"go": 2, "expect": {"threat": 2, "run": {"delve": {"round": 2}}}}

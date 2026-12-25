@@ -493,7 +493,7 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and
 
 | It pays | How much |
 |---|---|
-| **Experience,** for every fight you win | Its danger. 8 brings back a memory, and what's left over is kept |
+| **Experience,** for every fight you win | Its danger. 5 brings back a memory, and what's left over is kept |
 | **A Chest,** for all the danger it touches | 5 gold for each danger, and an item. With 5 danger, it's 2 items. With 9, it's 3 |
 | **An Unknown memory,** for all the danger it touches | Choose 1 of 3 cards. With 5 danger, it's 1 of 4. With 9, take 2 of them |
 
@@ -643,20 +643,20 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 
 - **You take four paths to cross it.** From the way in, there are three columns of stops, and then the stairs. The first two columns have two or three stops, and the third has one of each kind, so every map has a camp on it.
 - **Paths go to the nearest stops in the next column,** and never back.
-- **A path is 1, 2, or 3 rounds.** Half are 1, a third are 2, and the rest are 3. From a camp, they're always at least 2, so pressing on always saves you a round.
+- **Every path is one board.** So you walk four on each level, and the Keeper's after the last.
 
 | Stop | When you arrive |
 |---|---|
-| Camp | Rest as often as you like, or press on, and your next path is a round shorter. Each rest clears one Strain and adds 3 threat. You can eat one thing as you rest, for [Well Rested](#well-rested) cards |
+| Camp | Rest as often as you like, or not at all. Each rest clears one Strain and adds 3 threat. You can eat one thing as you rest, for [Well Rested](#well-rested) cards |
 | Vault | Leave it, or open it for 40 gold and 2 items, and 10 threat. On level 2, that's 70 gold, 3 items, and 14 threat |
-| Crypt | You find what's in a vault on the same level, and it adds no threat. An Ogre is fixed in the last place of the last board on the way, a level higher than the dungeon's level |
-| Stairs | You go straight down. On the last level, the Keeper is in the last place of the last board |
+| Crypt | You find what's in a vault on the same level, and it adds no threat. An Ogre is fixed in the last place of the board on the way, a level higher than the dungeon's level |
+| Stairs | You go straight down. On the last level, you meet the Keeper on one more board, in the last place |
 
 ## The page
 
 A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text, and small pixel pictures in two or three colours. There's no sound yet.
 
-- **The map comes first.** Click a stop to set off for it, or press its number. Every path has a dash for each round, and the ones you can take are gold. While you're on the way, the top of the page counts down the rounds, and `M` shows the map again.
+- **The map comes first.** Click a stop to set off for it, or press its number. The paths you can take are gold. While you're on the way, the top of the page says where you're going, and `M` shows the map again.
 - **You plan the board with cards.** Drag them into place, or click one and then a place. It shows what a card would touch as you move it, what each gap would give you, and what each prize would pay. `Enter` sets off, and then you can't change it.
 - **Then you watch yourself walk it.** Each floor becomes a corridor of rooms, seen from the side. You go from room to room without pressing anything, and see what each one does to you.
 - **You only stop when something needs you:** a fight, a card to choose, or something you could remember after a win. `Enter` hurries you along. Any other key stops you, and so does choosing something from your belt.

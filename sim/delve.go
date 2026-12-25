@@ -69,13 +69,7 @@ type DelveStart struct {
 	Hand  []*DelveCard
 	Belt  []*DelveCard
 	Deck  []*DelveCard // the first is drawn first
-	Path  []Along
-}
-
-// Along is one stop on the way to the stairs, and how many rounds it takes to reach.
-type Along struct {
-	Stop   StopID
-	Rounds int
+	Path  []StopID     // every stop on the way to the stairs
 }
 
 var (
@@ -243,8 +237,7 @@ func (v *delver) endRound() {
 	v.lookInside()
 }
 
-// finishRound charges you for what you were holding. Then you're a round closer to where
-// you're going.
+// finishRound charges you for what you were holding. Then you're where you were going.
 func (v *delver) finishRound() {
 	d := v.Delve
 	d.Victories, d.Tired, d.Rested = nil, false, false
@@ -257,10 +250,6 @@ func (v *delver) finishRound() {
 		v.happen(c.Kind().onHeld, c.Level, passing{from: c.Kind().Name, card: c})
 	}
 	if v.settle() {
-		return
-	}
-	if d.Left--; d.Left > 0 {
-		v.beginRound()
 		return
 	}
 	v.arrive()
@@ -384,7 +373,7 @@ func (v *delver) meetKeeper() {
 	d.Victories, d.Tired, d.Rested = nil, false, false
 	d.Row[len(d.Row)-1] = keeper
 	d.Plan().onRound(v)
-	d.To, d.Left = 0, 0
+	d.To = 0
 	v.emit(Event{Kind: KeeperMet, Name: keeper.Kind().Name})
 	if left > 0 {
 		v.emit(Event{Kind: TreasureLeft, Amount: left})

@@ -94,7 +94,7 @@ var rowDeeds = map[string]func(*given) rowDeed{
 
 	// At a stop on the map. They're only there for the rules to find, because what they do is
 	// up to the map.
-	campHere: mapDeed("rest, or press on and make your next path a round shorter"),
+	campHere: mapDeed("rest, as often as you like"),
 	goesDown: mapDeed("the way down"),
 
 	// To monsters, or whatever's beside a card.

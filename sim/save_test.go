@@ -169,7 +169,7 @@ func TestSavesThatCannotWork(t *testing.T) {
 		"isn't in a dungeon":               func(s *Save) { s.Delve = nil },
 		`needs a dungeon called "attic"`:   func(s *Save) { s.Delve.ID = "attic" },
 		"a broken map":                     func(s *Save) { s.Delve.From = 99 },
-		"broken map":                       func(s *Save) { s.Delve.Stops[0].Paths = []Path{{To: 99, Rounds: 1}} },
+		"broken map":                       func(s *Save) { s.Delve.Stops[0].Paths = []int{99} },
 		"a broken board":                   func(s *Save) { s.Delve.Row = nil },
 		`needs a card called "sofa"`:       func(s *Save) { s.Delve.Hand[0].ID = "sofa" },
 		"a broken rats":                    func(s *Save) { s.Delve.Hand[0] = &DelveCard{ID: "rats", Level: 9} },

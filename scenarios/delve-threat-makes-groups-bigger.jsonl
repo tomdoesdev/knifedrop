@@ -1,3 +1,3 @@
 {"note": "At 60 threat, every group of monsters is one bigger, on top of being at least level 2."}
-{"run": {"seed": 1, "threat": 58, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "hand": ["ogre"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest"], "path": ["stairs:4"]}}}
+{"run": {"seed": 1, "threat": 58, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "hand": ["ogre"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest"], "path": ["camp"]}}}
 {"walk": true, "expect": {"said": ["every group of monsters is one bigger"], "run": {"threat": 60, "delve": {"threat_level": 3}}}}

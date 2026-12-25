@@ -1,10 +1,9 @@
-// The map of a level: stops, and the paths between them. A path has a dash for every
-// board you'd walk to get to the end of it.
+// The map of a level: stops, and the paths between them. Each path is one board to walk.
 import { el, button } from './el.js'
 import { room } from './room.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
-const LONG = .12, GAP = .045 // of a dash, along the way from one stop to the next. Three have to fit between them
+const LONG = .4 // how much of the way from one stop to the next a path is drawn along
 
 // spots says where each stop goes, in percent. The columns go from left to right.
 function spots(stops) {
@@ -15,19 +14,13 @@ function spots(stops) {
   })
 }
 
-function dashes(from, to, rounds, cls) {
-  const length = rounds * LONG + (rounds - 1) * GAP
-  return Array.from({ length: rounds }, (_, i) => {
-    const start = .5 - length / 2 + i * (LONG + GAP)
-    const line = document.createElementNS(SVG, 'line')
-    const at = t => [from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t]
-    const [[x1, y1], [x2, y2]] = [at(start), at(start + LONG)]
-    for (const [name, value] of Object.entries({ x1, y1, x2, y2, class: cls })) line.setAttribute(name, value)
-    return line
-  })
+function path(from, to, cls) {
+  const line = document.createElementNS(SVG, 'line')
+  const at = t => [from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t]
+  const [[x1, y1], [x2, y2]] = [at(.5 - LONG / 2), at(.5 + LONG / 2)]
+  for (const [name, value] of Object.entries({ x1, y1, x2, y2, class: cls })) line.setAttribute(name, value)
+  return line
 }
-
-const rounds = n => n === 1 ? '1 round' : `${n} rounds`
 
 // showMap draws it. choices are the paths you could take, if you're choosing one, and go
 // takes it.
@@ -37,9 +30,9 @@ export function showMap(row, choices, go) {
   const lines = document.createElementNS(SVG, 'svg')
   lines.setAttribute('viewBox', '0 0 100 100')
   lines.setAttribute('preserveAspectRatio', 'none')
-  stops.forEach((s, i) => s.paths.forEach(p => {
-    const cls = i !== from ? '' : p.to === to ? 'on' : to ? '' : 'open'
-    lines.append(...dashes(at[i], at[p.to], p.rounds, cls))
+  stops.forEach((s, i) => s.paths.forEach(end => {
+    const cls = i !== from ? '' : end === to ? 'on' : to ? '' : 'open'
+    lines.append(path(at[i], at[end], cls))
   }))
   const places = stops.map((s, i) => {
     const choice = choices.find(c => c.line.go === i)
@@ -60,10 +53,10 @@ export function legend({ stops }) {
   return el('div', 'legend', ...kinds.map(s => el('p', '', el('b', 'gold', s.name), ` ${s.text}.`)))
 }
 
-// onTheWay is how far you've got to go, for when there's no room for the map.
-export function onTheWay({ stops, to, left }, open, toggle) {
+// onTheWay is where you're going, for when there's no room for the map.
+export function onTheWay({ stops, to }, open, toggle) {
   if (!to) return ''
-  const b = button('way', toggle, el('span', 'left', ...Array.from({ length: left }, () => el('i'))), `${rounds(left)} to the ${stops[to].name}`, el('kbd', '', 'M'))
+  const b = button('way', toggle, `On the way to the ${stops[to].name}`, el('kbd', '', 'M'))
   b.title = open ? 'Put the map away' : 'Look at the map'
   return b
 }

@@ -78,8 +78,7 @@ const (
 	CardGrew         // Name, Amount is its new level
 	ThreatChanged    // Amount, Blocked is what it is now
 	ThreatRose       // Amount is the level it reached, Text is what that does to monsters
-	PathTaken        // Name is the stop it goes to, Amount is how many rounds it takes
-	PressedOn        // Amount is how many rounds you save by not resting
+	PathTaken        // Name is the stop it goes to
 	StopReached      // Name
 	StopOpened       // Name
 	DeckRefilled     // with the dungeon's cards

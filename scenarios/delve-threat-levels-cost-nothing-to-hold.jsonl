@@ -1,3 +1,4 @@
 {"note": "Threat makes a monster worse, but holding it costs no more. Skeletons that threat has made level 2 still add 2."}
-{"run": {"seed": 1, "threat": 40, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "hand": ["ogre", "ogre"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest"], "path": ["stairs:4"]}}}
-{"walk": true, "expect": {"run": {"threat": 44, "delve": {"round": 2}}}}
+{"run": {"seed": 1, "threat": 40, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "hand": ["ogre", "ogre"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest"], "path": ["camp"]}}}
+{"walk": true}
+{"go": 2, "expect": {"run": {"threat": 44, "delve": {"round": 2}}}}

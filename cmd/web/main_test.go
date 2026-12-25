@@ -436,7 +436,7 @@ func TestKeysOnThePage(t *testing.T) {
 			t.Errorf("%s doesn't work: %v", c.Name, err)
 		}
 	}
-	if want := map[string]string{"Vault, 1 round": "1", "Rest": "r", "Rest, and eat a Ration": "f"}; !maps.Equal(got, want) {
+	if want := map[string]string{"Vault": "1", "Rest": "r", "Rest, and eat a Ration": "f"}; !maps.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }

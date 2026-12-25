@@ -169,8 +169,8 @@ delve_card { id = "fused_bomb", name = "Fused bomb", kind = "tool", on = { "mons
 delve_card { id = "healing_flask", name = "Healing flask", kind = "tool", fits = always, on = { "monster" }, on_past = { heal(5) }, in_fight = { "healing_flask" } }
 
 -- Where the paths on a level's map lead. What's in "on_arrive" happens when you get there,
--- and "on_open" is only if you choose to open it. "guard" waits at the end of the last
--- round.
+-- and "on_open" is only if you choose to open it. "guard" waits in the last place of
+-- the board before it.
 
 delve_stop { id = "camp", name = "Camp", on_arrive = { make_camp() } }
 delve_stop { id = "vault", name = "Vault", on_open = { gold { 40, 70, 100 }, items { 2, 3, 3 }, threat { 10, 14, 18 } } }

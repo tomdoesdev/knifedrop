@@ -8,7 +8,7 @@ import (
 )
 
 // saveVersion goes up whenever an old save would be read wrongly.
-const saveVersion = 8
+const saveVersion = 9
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
@@ -135,7 +135,7 @@ func (s Save) checkDelve() error {
 }
 
 func (t Travel) checkMap() error {
-	broken := !t.has(t.From) || !t.has(t.To) || t.Left < 0
+	broken := !t.has(t.From) || !t.has(t.To)
 	for i, s := range t.Stops {
 		if i > wayIn && !s.ID.Known() {
 			return fmt.Errorf("this save needs a stop on the map called %q", s.ID)
@@ -148,7 +148,7 @@ func (t Travel) checkMap() error {
 	return nil
 }
 
-func (t Travel) leadsNowhere(p Path) bool { return !t.has(p.To) || p.Rounds < 1 }
+func (t Travel) leadsNowhere(to int) bool { return !t.has(to) }
 
 func (t Travel) has(stop int) bool { return stop >= 0 && stop < len(t.Stops) }
 

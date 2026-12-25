@@ -1,7 +1,6 @@
 package player
 
 import (
-	"fmt"
 	"slices"
 
 	"knifedrop/sim"
@@ -52,11 +51,9 @@ type Challenge struct {
 
 // Map is this level's. You can see all of it from the start.
 type Map struct {
-	Stops   []Stop `json:"stops"`
-	From    int    `json:"from"`    // the last stop you reached
-	To      int    `json:"to"`      // the one you're on your way to, or 0
-	Left    int    `json:"left"`    // rounds until you get there, with this one
-	Shorter bool   `json:"shorter"` // the next path is, because you haven't rested here
+	Stops []Stop `json:"stops"`
+	From  int    `json:"from"` // the last stop you reached
+	To    int    `json:"to"`   // the one you're on your way to, or 0
 }
 
 type Stop struct {
@@ -64,7 +61,7 @@ type Stop struct {
 	Name   string     `json:"name"`
 	Column int        `json:"column"`
 	Text   string     `json:"text"` // what it's for
-	Paths  []sim.Path `json:"paths"`
+	Paths  []int      `json:"paths"`
 }
 
 // Spot is one place on the board.
@@ -205,20 +202,16 @@ func showClash(c sim.Clash) Clash {
 }
 
 func mapOf(d *sim.Delve) Map {
-	m := Map{From: d.From, To: d.To, Left: d.Left, Shorter: d.Here().Rest && !d.Used && d.Phase == sim.Routing}
+	m := Map{From: d.From, To: d.To}
 	for _, s := range d.Stops {
 		m.Stops = append(m.Stops, stopOf(d, s))
-	}
-	here := m.Stops[d.From].Paths
-	for i, p := range here {
-		here[i].Rounds = d.Rounds(p)
 	}
 	return m
 }
 
 func stopOf(d *sim.Delve, s sim.Stop) Stop {
 	k := s.Kind()
-	v := Stop{ID: s.ID, Name: k.Name, Column: s.Column, Text: k.Text(d.Level), Paths: append([]sim.Path{}, s.Paths...)}
+	v := Stop{ID: s.ID, Name: k.Name, Column: s.Column, Text: k.Text(d.Level), Paths: append([]int{}, s.Paths...)}
 	if k.Down && d.LastLevel() {
 		v.Text = "The Keeper is waiting"
 	}
@@ -291,7 +284,8 @@ func delveChoice(r *sim.Run, c sim.Command) (name, note string) {
 	d := r.Delve
 	switch {
 	case c.Kind == sim.TakePath:
-		return pathChoice(mapOf(d), c.Num)
+		stop := mapOf(d).Stops[c.Num]
+		return stop.Name, stop.Text
 	case c.Kind == sim.OpenUp:
 		return "Open the " + d.Here().Name, d.Here().Text(d.Level)
 	case d.Phase == sim.Placing:
@@ -300,23 +294,4 @@ func delveChoice(r *sim.Run, c sim.Command) (name, note string) {
 		name, note = "Walk on", "To the next card on the board"
 	}
 	return name, note
-}
-
-// pathChoice is one way you could go, how long it takes, and why you might.
-func pathChoice(m Map, to int) (name, note string) {
-	stop := m.Stops[to]
-	for _, p := range m.Stops[m.From].Paths {
-		if p.To == to {
-			name = fmt.Sprintf("%s, %s", stop.Name, Rounds(p.Rounds))
-		}
-	}
-	return name, stop.Text
-}
-
-// Rounds is how long a path is, in words.
-func Rounds(n int) string {
-	if n == 1 {
-		return "1 round"
-	}
-	return fmt.Sprintf("%d rounds", n)
 }

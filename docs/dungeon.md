@@ -50,32 +50,37 @@
 
 **Fewer, bigger fights.** A level has room for about five or six proper fights.
 
-**We're a long way over that.** The dungeon brings monsters every round, so there's always someone to fight. The run we recorded had 44 fights over two levels. It has to come down, and [the plan](plan.md#1-make-a-run-the-right-length) has some ways to do it.
+**We're still well over that.** Crossing a level takes four boards, with about three fights on each. The run we recorded had 28 fights, and it was 44 when paths could be longer. [The plan](plan.md#1-make-a-run-the-right-length) has more ways to bring it down.
 
 ### The map [Direction]
 
 **Each level has its own map of places, with paths between them,** like an act in *Slay the Spire*. You choose which way to go, and see the whole level from the start. The stairs are the last place on it, and on the last level that's where the Keeper is.
 
-**Boards are how you travel.** Each dash on a path is one round, so a path with three dashes is three boards to set out and walk. When you've walked them all, you arrive, do whatever that place is for, and choose your next path.
+**Boards are how you travel.** Every path is one board. When you've walked it, you arrive, do whatever that place is for, and choose your next path.
 
 **[Example]**
 
 | Place | When you arrive | On the way |
 |---|---|---|
-| Camp | [Rest](#resting-direction), or press on and make your next path a round shorter | |
+| Camp | [Rest](#resting-direction), for some threat | |
 | Vault | Lots of treasure, but opening it raises threat | |
-| Crypt | The same treasure for free | Someone's guarding it, at the end of the last board |
+| Crypt | The same treasure for free | Someone's guarding it, at the end of the board |
 | Stairs | Go down a level | |
 
-**The choice:** do I take the short, dangerous way, or the long one with more to find?
+**The choice:** which places do I need most before the stairs, and which paths go through them?
 
-- **Cards you're holding come with you,** from one path to the next. A long path is more chances to play them, and more rounds of paying for them.
-- **The map sets how long a level takes,** and you can count the rounds before you pick a path. If the deck runs out first, the dungeon shuffles in more of its own cards.
+- **Cards you're holding come with you,** from one path to the next.
+- **Every way across is the same length,** so you always know how many boards are left before the stairs. If the deck runs out first, the dungeon shuffles in more of its own cards.
 
 **What could go wrong**
 
 - **You could walk past everything,** and leave your monsters in your hand. Threat has to be what stops you.
-- **One way could always be best.** Each path needs something the others don't have. *Only the crypt changes the boards on the way to it now, so paths differ less than they used to.* **[Idea]** Where you're heading could change what the dungeon puts on the board, or which cards turn up.
+- **One way could always be best.** Each path needs something the others don't have. *Only the crypt changes the boards on the way to it now, and they're all the same length, so only where they lead sets them apart.* **[Idea]** Where you're heading could change what the dungeon puts on the board, or which cards turn up.
+
+**Considered and left out**
+
+- **Paths of one to three boards.** They made a run far too long, and a board matters more when there are fewer of them.
+- **Pressing on from a camp,** to make your next path shorter. There's nothing left to shorten.
 
 ## Growing [Direction]
 

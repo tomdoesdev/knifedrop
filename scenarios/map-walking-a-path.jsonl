@@ -1,5 +1,6 @@
-{"note": "A path is as long as the boards you walk. You arrive once you've walked them all."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "path": ["camp:2"], "row": ["prayer"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest", "chest"]}}}
-{"expect": {"run": {"delve": {"to": "camp", "left": 2, "phase": "place"}}}}
+{"note": "Every path is one board. Walk it, and you've arrived, so you choose where to go next."}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "path": ["camp"], "row": ["prayer"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest", "chest"]}}}
+{"expect": {"run": {"delve": {"to": "camp", "phase": "place"}}}}
 {"walk": true}
-{"walk": true, "expect": {"run": {"delve": {"to": "camp", "left": 1, "round": 2}}}}
+{"walk": true, "expect": {"run": {"choices": {"Stairs": "way down"}, "delve": {"at": "camp", "phase": "map"}}}}
+{"go": 2, "expect": {"said": ["You set off for the Stairs"], "run": {"delve": {"to": "stairs", "round": 2, "phase": "place"}}}}

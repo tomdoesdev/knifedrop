@@ -16,7 +16,7 @@
 
 **The choice:** take a minor now, or save up for a major?
 
-**It takes 12 memories to fill everything.** You'd finish your build late in a run, if at all, so what you take first matters.
+**It takes 12 memories to fill everything.** The aim is for a build to come together around the middle of the last level, so there's time to play it. What you take first still matters.
 
 - **There's no luck in it.** The trees are always the same, and you can look through all of them from the start, even ones you haven't opened. If you want to play the same build every time, you can.
 - **Everything changes how you play,** even the small ones. "1 more damage" is never enough.
@@ -327,9 +327,9 @@
 4. **Is a minor always the quick, easy pick?** *Suggestion: watch what you do with your first three memories. If it's always the same, change what they cost.*
 5. **Should every keystone be named after a person?** "Striker" says who you were, and "Heavy hands" only says what you've got. *Suggestion: yes. **[Example]** Striker, Bruiser, and Wrestler.*
 6. **What are the Shaman's three?** *Suggestion: keep Lightning and Totem, find something better than Rain, and work out how each one defends.*
-7. **How much experience should a memory take?** *Suggestion: play it. It has to change whenever [the number of fights](dungeon.md#how-long-a-run-takes-direction) does, or builds finish too early or never.*
+7. **How much experience should a memory take?** It's 5 for now, worked out from what the recorded run earned on each board. *Suggestion: play it. It has to change whenever [the number of fights](dungeon.md#how-long-a-run-takes-direction) does, or builds finish too early or never.*
 8. **What if you never find a keepsake?** You could only play the tree you started with. *Suggestion: make sure most runs find one by the middle. If bad luck spoils runs, make it more likely each round you go without.*
-9. **When do you reach your last major?** If it's near the end, you hardly play the build you worked for. *Suggestion: around the middle of a run, if you go straight for it.*
+9. **When do you reach your last major?** If it's near the end, you hardly play the build you worked for. *Suggestion: around the middle of a run, if you go straight for it. That's what 5 experience for a memory is meant to do.*
 10. **Is Mystic too strong?** Delaying an attack is already one of the best things you can do. *Suggestion: leave that tree until the first two work.*
 11. **Is it still worth breaking a slow attack?** You can wait and slip it instead, whatever its size. *Suggestion: play it. Breaking still leaves them reeling, and you can only slip one attack with each card.*
 12. **Is Fleet Footwork enough without any block cards?** Not even their Headbutt gives any. *Suggestion: play it before adding anything. It might even be too much: a Striker who only ends their turn dodges two Rats forever.*

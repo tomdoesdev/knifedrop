@@ -25,17 +25,22 @@
 
 ### 1. Make a run the right length
 
-**We want [five or six proper fights a level](dungeon.md#how-long-a-run-takes-direction). The run we recorded had 44 fights over two levels.** It's only one run, but it isn't bad luck: the dungeon adds 2 or 3 monsters every round, a level is 4 to 12 rounds, and your own hand goes on top.
+**We want [five or six proper fights a level](dungeon.md#how-long-a-run-takes-direction), and we're still at about twice that.** Every path is one board now, so a run is eight boards and the Keeper. That took the run we recorded from 44 fights to 28, or about three a board.
 
-**Fix this first, because everything else is measured against it:** how much experience a memory takes, how fast threat climbs, how much you find, and how worn out you get.
+**Play it before cutting any more.** Some of those fights are quick, and some were only there because the board was set out greedily. So time a run, and don't only count the fights.
+
+If it's still too long, there are two more ways to bring it down:
 
 | What we could change | What it does |
 |---|---|
-| **Make every path one board** *(suggested)* | Four boards a level, and about ten fights. It's the smallest change, and each board matters more. Paths would then need something else to tell them apart |
-| Have the dungeon add its monsters as one group | Fewer fights, and each is bigger. But you'd have less to move around |
+| **Have the dungeon add its monsters as one group** *(suggested)* | Fewer fights, and each is bigger. But you'd have less to move around |
 | Have fewer monsters in the deck | More room for terrain and prizes, but less of the board is up to you |
 
-Then play it, and set how much experience a memory takes so that a build is finished around the middle of level 2.
+**What to check in the first few runs:**
+
+- **Does your build come together around the middle of level 2?** A memory takes 5 experience now, down from 8, because there are fewer boards to earn it on. In the run we recorded, the last talent came right after the second board of level 2.
+- **Does threat still get anywhere?** There are fewer rounds to pay for cards you hold. The run we recorded met the Keeper at 37 threat, where it used to be 69. *Suggestion: if it hardly ever gets past 40, make holding cards cost more.*
+- **Do you find enough items, and a keepsake?** There are fewer boards to find them on, and a keepsake is only a 10% chance at the end of each.
 
 ### 2. Finish a second way to fight
 
@@ -65,8 +70,8 @@ Then play it, and set how much experience a memory takes so that a build is fini
 
 | What | What's wrong | Suggestion |
 |---|---|---|
-| **Rations, and eating** | You start with 3 and never find more. You can only eat at a camp, and it's easy to never do it. The run we recorded never did | Take them out. Resting gives you a Well Rested card by itself |
-| **Gold** | You finish with over a thousand, and there's nothing to buy | Take it out until something needs it. If gear comes with rerolls or a merchant, it could come back |
+| **Rations, and eating** | You start with 3 and never find more. You can only eat at a camp, so you might as well eat all of them at the first one | Take them out. Resting gives you a Well Rested card by itself |
+| **Gold** | You finish with hundreds, and there's nothing to buy | Take it out until something needs it. If gear comes with rerolls or a merchant, it could come back |
 | **Cards you "pack"** (2 Camping Kits, 2 prayers) | You wake up as a prisoner with nothing, so there was no packing. You don't choose them either | Put a rest in the dungeon's own deck, as an [event](board.md#events-idea) |
 | **Praying** | It used to bring shrines and keep traps away. Now it's only a chance of a keepsake | Replace it with a better event |
 | **Starting with a full belt** | The same story. It also means that finding your first item isn't exciting | Start with it empty, or with one thing |
@@ -74,7 +79,7 @@ Then play it, and set how much experience a memory takes so that a build is fini
 | **Keeper's Collars** | Only a Hound drops one, and Hounds only come with threat | Keep them only if the Hound stays. It's a good reason to fight one |
 | **Exhaustion and Worn Out** | Three systems for being tired is a lot to learn, and the core game wants one kind of bad card | Play without them, and keep Strain |
 | **Vaults** | Gold and items, and neither is worth much | They need gear, or an unknown memory |
-| **The map** | Vaults and crypts used to change the boards on the way to them. Now the path to one is much like any other | Keep it for now, and decide after [a run is the right length](#1-make-a-run-the-right-length) |
+| **The map** | Vaults and crypts used to change the boards on the way to them. Now the path to one is much like any other, and they're all the same length too | Keep it, and give each path something of its own. [Where you're heading](dungeon.md#the-map-direction) could change the board on the way |
 
 ## Half built
 
@@ -182,7 +187,7 @@ Then play it, and set how much experience a memory takes so that a build is fini
 
 ## Questions for you
 
-1. **How long should a run be?** The target is still 30 to 40 minutes. *Suggestion: keep it, and [cut the fights](#1-make-a-run-the-right-length) to match.*
+1. **How long should a run be?** The target is still 30 to 40 minutes. *Suggestion: keep it, and [time a run](#1-make-a-run-the-right-length) before cutting more fights.*
 2. **Can everything in [the list](#what-doesnt-have-a-job-any-more) go?** *Suggestion: yes, apart from collars and the map.*
 3. **Should there be three dungeons at the start of the real game?** *Suggestion: make one good one first, and keep the other two Keepers for later.*
-4. **Are the numbers about right?** 8 experience for a memory, what prizes pay, and when threat changes things were all chosen without anyone playing them.
+4. **Are the numbers about right?** What prizes pay, and when threat changes things, were chosen without anyone playing them. 5 experience for a memory comes from recorded runs, and those can't say how it feels.

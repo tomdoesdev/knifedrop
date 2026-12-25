@@ -178,7 +178,7 @@ aside > section { flex: none; }
 .stop { position: absolute; translate: -50% -50%; width: 66px; padding: 2px; text-align: center; font-size: 11px; } .stop canvas { width: 100%; display: block; margin-bottom: 2px; }
 .stop:disabled { opacity: 1; color: var(--dim); } .stop.here { border-color: var(--bright); color: var(--bright); } .stop.next, .stop:enabled { border-color: var(--gold); color: var(--gold); }
 .legend { display: grid; gap: 2px; font-size: 12px; }
-.way { color: var(--gold); padding: 0 8px; } .way .left { display: inline-flex; gap: 4px; margin-right: 8px; vertical-align: middle; } .way i { width: 14px; height: 4px; background: var(--gold); }
+.way { color: var(--gold); padding: 0 8px; }
 /* the same places as cards, while you plan */
 .places { display: grid; grid-template-columns: repeat(var(--rooms), minmax(0, 1fr)); gap: 14px; }
 .place.touched > :first-child { box-shadow: 0 0 0 2px var(--blue); }

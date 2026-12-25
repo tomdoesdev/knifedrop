@@ -152,9 +152,7 @@ func (e Event) String() string {
 	case ThreatRose:
 		return fmt.Sprintf("Threat level %d. The Keeper shuffles in some of his own cards. From the next round, %s.", e.Amount, e.Text)
 	case PathTaken:
-		return fmt.Sprintf("You set off for the %s: %s.", e.Name, rounds(e.Amount))
-	case PressedOn:
-		return "You press on without resting, and make good time."
+		return fmt.Sprintf("You set off for the %s.", e.Name)
 	case StopReached:
 		return fmt.Sprintf("You reach the %s.", e.Name)
 	case StopOpened:
@@ -381,13 +379,6 @@ func article(name string) string {
 		return "an " + name
 	}
 	return "a " + name
-}
-
-func rounds(n int) string {
-	if n == 1 {
-		return "1 round"
-	}
-	return fmt.Sprintf("%d rounds", n)
 }
 
 func pips(n int) string {

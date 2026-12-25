@@ -70,8 +70,8 @@ func (v *delver) do(c Command) {
 // commands lists what the board might allow.
 func (d *Delve) commands() []Command {
 	all := []Command{{Kind: WalkOn}, {Kind: PickCard}, {Kind: OpenUp}}
-	for _, p := range d.Stops[d.From].Paths {
-		all = append(all, Command{Kind: TakePath, Num: p.To})
+	for _, to := range d.Stops[d.From].Paths {
+		all = append(all, Command{Kind: TakePath, Num: to})
 	}
 	if d.Phase == Choosing {
 		for i := range d.Found[0].Cards {

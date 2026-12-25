@@ -1,8 +1,9 @@
 {"note": "One terrain reaches both fights, and it's stronger in the second. Rats still attack immediately. Spent terrain stays out of the deck."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats", "tripwire", "rats"], "belt": ["bomb", "bomb"], "path": ["stairs:2"], "deck": ["chest", "chest", "chest", "chest", "chest"]}}}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats", "tripwire", "rats"], "belt": ["bomb", "bomb"], "path": ["camp"], "deck": ["chest", "chest", "chest", "chest", "chest"]}}}
 {"walk": true, "expect": {"auras": {"on_tripwire": 1}, "enemies": [{"at": "r1", "in": 1, "hits": 3}, {"at": "r2", "in": 1, "hits": 3}]}}
 {"belt": "bomb", "at": "r1"}
 {"walk": true}
 {"walk": true, "expect": {"auras": {"on_tripwire": 1, "arriving_tired": 1}, "exertion": 3}}
 {"belt": "bomb", "at": "r1"}
-{"walk": true, "expect": {"run": {"delve": {"deck": 0, "round": 2}}}}
+{"walk": true}
+{"go": 2, "expect": {"run": {"delve": {"deck": 0, "round": 2}}}}

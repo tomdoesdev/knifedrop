@@ -130,7 +130,7 @@ func (v *delver) lookInside() {
 }
 
 // ExperienceFor is how much brings back a memory.
-const ExperienceFor = 8
+const ExperienceFor = 5
 
 // learn gives you experience, and a memory each time there's enough of it.
 func (v *delver) learn(n int) {

@@ -1,5 +1,5 @@
 {"note": "With 5 danger, you choose from four cards. With 9, you can take two of them, one after the other."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats:3", "rats:3", "rats:3", "", "", "unknown_memory"], "belt": ["bomb", "bomb", "bomb"], "path": ["stairs:2"], "deck": ["chest", "chest", "chest", "chest", "chest"]}}}
+{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats:3", "rats:3", "rats:3", "", "", "unknown_memory"], "belt": ["bomb", "bomb", "bomb"], "path": ["camp"], "deck": ["chest", "chest", "chest", "chest", "chest"]}}}
 {"expect": {"run": {"delve": {"ahead": {"danger": [11], "prizes": ["choose 2 of 4 cards"]}}}}}
 {"walk": true}
 {"belt": "bomb", "at": "r2"}

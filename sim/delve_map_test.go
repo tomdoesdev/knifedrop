@@ -27,10 +27,10 @@ func checkMap(t *testing.T, seed uint64, d *Delve) {
 // checkPaths also notes where they go.
 func checkPaths(t *testing.T, seed uint64, d *Delve, s Stop, reached map[int]bool) {
 	t.Helper()
-	for _, p := range s.Paths {
-		reached[p.To] = true
-		if d.Stops[p.To].Column != s.Column+1 || s.Kind().Rest && p.Rounds < leavingCamp {
-			t.Fatalf("seed %d: a path that shouldn't be there: %+v from %+v", seed, p, s)
+	for _, to := range s.Paths {
+		reached[to] = true
+		if d.Stops[to].Column != s.Column+1 {
+			t.Fatalf("seed %d: a path that shouldn't be there: to %d from %+v", seed, to, s)
 		}
 	}
 }

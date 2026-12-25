@@ -48,7 +48,7 @@ func TestChoicesWork(t *testing.T) {
 			playOn(t, r, luck)
 		}
 	}
-	for _, want := range []string{"Walk the board", "Walk on", "Camp, 1 round", "Stairs, 1 round", "Open the Vault", "Rest, and eat a Ration"} {
+	for _, want := range []string{"Walk the board", "Walk on", "Camp", "Stairs", "Open the Vault", "Rest, and eat a Ration"} {
 		if !names[want] {
 			t.Errorf("%q never came up in %v", want, names)
 		}

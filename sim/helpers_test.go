@@ -201,6 +201,6 @@ func withContent(t *testing.T, text string) *library {
 
 // atCamp puts you at a camp on the map, with nowhere to go but down.
 func (d *Delve) atCamp() {
-	d.line([]Along{{Stop: "camp", Rounds: 1}})
-	d.From, d.To, d.Left, d.Phase = 1, 0, 0, Routing
+	d.line([]StopID{"camp"})
+	d.From, d.To, d.Phase = 1, 0, Routing
 }

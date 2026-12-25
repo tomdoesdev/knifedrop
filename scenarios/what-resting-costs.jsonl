@@ -2,4 +2,4 @@
 {"run":{"seed":1,"deck":["punch"],"health":30,"added":["strain","strain"],"baggage":["ration"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"],"path":["camp"]}}}
 {"walk":true}
 {"belt":"bomb","at":"r1"}
-{"walk":true,"expect":{"run":{"choices":{"Rest":"Clears 1 of your 2 Strain. Adds 3 threat","Rest, and eat a Ration":"Puts 2 Well Rested","Stairs, 1 round":"way down"}}}}
+{"walk":true,"expect":{"run":{"choices":{"Rest":"Clears 1 of your 2 Strain. Adds 3 threat","Rest, and eat a Ration":"Puts 2 Well Rested","Stairs":"way down"}}}}

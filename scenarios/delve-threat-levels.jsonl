@@ -1,3 +1,3 @@
 {"note": "Every 20 threat, the Keeper shuffles in three of his own cards, and threat can't drop below that level again."}
-{"run": {"seed": 1, "threat": 17, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "hand": ["potion", "ogre"], "deck": ["chest"], "path": ["stairs:3"]}}}
+{"run": {"seed": 1, "threat": 17, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "hand": ["potion", "ogre"], "deck": ["chest"], "path": ["camp"]}}}
 {"walk": true, "expect": {"run": {"threat": 20, "delve": {"threat_level": 1}}}}
