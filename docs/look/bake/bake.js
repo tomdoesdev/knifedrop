@@ -11,7 +11,7 @@ const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/M
 const scripts = ['icons', 'kit', 'art', 'people', 'rig', 'cards', 'scene', 'board'].map(f => `/mockups/${f}.js`).concat('/bake/puppets.js', '/bake/page.js')
 const page = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/mockups/kit.css"><body><div id="game"></div><script>onerror = (what, file, line) => { fetch('/done' + location.search + '&wrong=' + encodeURIComponent(what + ' at ' + file + ':' + line)) }</script>${scripts.map(s => `<script ${s.endsWith("page.js") ? "type=module" : ""} src="${s}"></script>`).join('')}`
 
-const jobs = process.argv[2]?.split(',') ?? ['symbols', 'cards', 'rooms', 'halls', 'things', 'people', 'more']
+const jobs = process.argv[2]?.split(',') ?? ['symbols', 'cards', 'placed', 'rooms', 'halls', 'things', 'people', 'more']
 const finished = new Map(jobs.map(j => [j, Promise.withResolvers()]))
 let saved = 0
 const server = Bun.serve({

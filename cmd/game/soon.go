@@ -36,6 +36,7 @@ func (a *app) soon(v player.View) {
 	}
 	for _, c := range v.Hand {
 		k.prepare(k.drawnOn(handFace(c))...)
+		k.prepare(placedArt(c.ID))
 	}
 	for _, e := range v.Enemies {
 		k.prepare(k.parts(string(e.ID))...)

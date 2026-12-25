@@ -53,6 +53,7 @@ Change `damage(3)` to `damage(5)`, and the card says 5 the next time the game st
 - **A picture never has a number, a symbol, or a word in it.** It's only the art, and the game draws everything else on top.
 - **To swap a picture, swap the file.** No Lua and no Go changes.
 - **A card with no picture still works.** Its first symbol stands in, drawn big.
+- **A card you can put [in the line](../rules.md#cards-you-put-in-the-line) has a second picture,** of what's there once you have. Without one, a small copy of the card stands in.
 - **Frames, symbols, and coins are files too,** so the whole game can be given a new style without touching a card.
 - **Letters are drawn by the game,** so a name can be translated.
 
@@ -64,6 +65,7 @@ Change `damage(3)` to `damage(5)`, and the card says 5 the next time the game st
 assets/look/
   look.json                colours, and which clip each card uses
   cards/headbutt.png       a picture for each card, by id
+  placed/spike_pit.png     what's standing there once a card's in the line, by the card's id
   rooms/  items/           the same, for cards on the board and for items
   frames/                  a frame for each kind of card
   symbols/damage.png       a symbol for each thing that can happen

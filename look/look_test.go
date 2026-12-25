@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path"
+	"slices"
 	"strings"
 	"testing"
 
@@ -38,11 +39,19 @@ func TestEverythingIsDrawn(t *testing.T) {
 	for _, id := range sim.EveryCard() {
 		want = append(want, "cards/"+string(id)+".png")
 	}
+	for _, id := range placeable() {
+		want = append(want, "placed/"+string(id)+".png")
+	}
 	for _, name := range want {
 		if !l.Has(name) {
 			t.Errorf("there's no picture called %s", name)
 		}
 	}
+}
+
+// placeable is every card you can put in the line.
+func placeable() []sim.CardID {
+	return slices.DeleteFunc(sim.EveryCard(), func(id sim.CardID) bool { return !id.Kind().Sets() })
 }
 
 func TestEveryoneIsAPuppet(t *testing.T) {
@@ -93,7 +102,10 @@ func TestPicturesBelongToSomething(t *testing.T) {
 	for _, id := range sim.EveryCard() {
 		known["cards/"+string(id)] = true
 	}
-	for _, name := range append(pictures(t, l, "coins"), pictures(t, l, "cards")...) {
+	for _, id := range placeable() {
+		known["placed/"+string(id)] = true
+	}
+	for _, name := range slices.Concat(pictures(t, l, "coins"), pictures(t, l, "cards"), pictures(t, l, "placed")) {
 		if !known[name] {
 			t.Errorf("%s isn't a picture of anything", name)
 		}

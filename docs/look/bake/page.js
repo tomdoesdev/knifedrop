@@ -192,6 +192,9 @@ const JOBS = {
     for (const [id, [icon, fill]] of Object.entries(ITEMS)) await picture(id, rays(103, 76, '#ffffff16') + floor() + `<g transform="translate(56 18) scale(1.5)">${thing(icon, fill, HUES.item)}</g>`, HUES.item)
     for (const kind of Object.keys(FRAMES)) await frame(kind)
   },
+  async placed() {
+    for (const [id, draw] of Object.entries(PLACED)) await save(`placed/${id}.png`, await paint(wrap(draw(), [0, -20, 240, 240], 2)))
+  },
   async rooms() {
     for (const [id, draw] of Object.entries(BOARD)) await save(`board/${id}.png`, await paint(wrap(draw(), [0, 0, 400, 206], 2)))
     for (const [id, [icon, fill]] of Object.entries(TOOLS)) await save(`board/${id}.png`, await paint(wrap(`<g transform="translate(152 44) scale(1.6)">${thing(icon, fill, '#4d6b45')}</g>`, [0, 0, 400, 206], 2)))
