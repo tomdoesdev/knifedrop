@@ -22,8 +22,9 @@ const (
 	Buckle // move a tool from your hand to your belt
 	WalkOn // to the next card in the board
 	PickCard
-	TakePath // to another stop on the map
-	OpenUp   // whatever's at this one
+	TakePath   // to another stop on the map
+	OpenUp     // whatever's at this one
+	ResetBoard // put every card back where it was before you moved any
 
 	CommandKinds // how many there are
 )

@@ -126,6 +126,7 @@ func TestContentMistakes(t *testing.T) {
 		{"summoning nobody", enemy(`plan = { { prepare = "calls", on_land = { summon("bat") } } }`), `enemy "x", step 1: there's no enemy called "bat"`},
 		{"an effect that summons", `effect { id = "e", name = "E", text = "?", on_turn = { summon("bat") } }`, "summon is only for an enemy's move"},
 		{"half a stack", `effect { id = "e", name = "E", text = "?", on_turn = { hurt(n * 0.5) } }`, "can only be multiplied by a whole number"},
+		{"discarding a card you aren't holding", `card { id = "x", name = "X", text = "?", clear = { cards = 1 }, on_clear = { discard() } }`, "on_clear: discard is only for a card you're still holding"},
 		{"clearing that hits nobody", `card { id = "x", name = "X", text = "?", clear = { cards = 1 }, on_clear = { damage(1) } }`, "on_clear: damage needs an enemy"},
 		{"a move that remembers", "local n = 0" + enemy(`plan = { { damage = 1 }, { damage = 1, text = "?", on_land = function() n = n + 1 end } }`), "can't change a variable"},
 		{"spelling in a step", enemy(`plan = { { damage = 1, frnt = true } }`), "step 1: frnt isn't something this can have"},

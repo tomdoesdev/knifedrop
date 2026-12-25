@@ -120,7 +120,7 @@ If it's still too long, there are two more ways to bring it down:
 
 ## Building the real game
 
-**It's a third client, next to the terminal and the page,** and starts from `player` like both of them. `mise run game` plays it, and [Building the look](look/building.md) says how it works. The prototype still works, so either can be used to try out a rule.
+**It's a second client, next to the terminal,** and both start from `player`. `mise run game` plays it, and [Building the look](look/building.md) says how it works. Either can be used to try out a rule.
 
 **What to do with it next:**
 

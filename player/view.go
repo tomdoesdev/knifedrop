@@ -128,6 +128,7 @@ type Card struct {
 	Ground     bool     `json:"ground"`    // from the ground you're fighting on, so it only works once
 	Catches    bool     `json:"catches"`   // you, if you're still holding it when your turn ends
 	Continues  bool     `json:"continues"` // a chain you've started
+	Timely     bool     `json:"timely"`    // now's the moment for it. timely.go says when that is
 	Targeted   bool     `json:"targeted"`
 	Playable   bool     `json:"playable"`
 	Overexerts bool     `json:"overexerts"`
@@ -345,6 +346,7 @@ func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 		c.Playable = f.Check(use) == nil
 		c.Then = f.IfYouDo(use)
 	}
+	c.Timely = c.timely(held.Fleeting())
 	return c
 }
 

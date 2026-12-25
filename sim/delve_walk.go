@@ -13,6 +13,8 @@ func (d *Delve) check(c Command) error {
 		return d.canTakeBack(c.Num)
 	case Buckle:
 		return d.canBuckle(c.Num)
+	case ResetBoard:
+		return d.canReset()
 	case WalkOn:
 		return d.canWalk()
 	case PickCard:
@@ -46,6 +48,8 @@ func (v *delver) do(c Command) {
 		d.takeBack(c.Num)
 	case Buckle:
 		d.buckle(c.Num)
+	case ResetBoard:
+		d.reset()
 	case WalkOn:
 		if d.Phase == Placing {
 			d.setOff()
@@ -67,7 +71,7 @@ func (v *delver) do(c Command) {
 
 // commands lists what the board might allow.
 func (d *Delve) commands() []Command {
-	all := []Command{{Kind: WalkOn}, {Kind: PickCard}, {Kind: OpenUp}}
+	all := []Command{{Kind: WalkOn}, {Kind: PickCard}, {Kind: OpenUp}, {Kind: ResetBoard}}
 	for _, to := range d.Stops[d.From].Paths {
 		all = append(all, Command{Kind: TakePath, Num: to})
 	}
@@ -101,6 +105,7 @@ func (c *DelveCard) moves(places int) []Command {
 func (d *Delve) setOff() {
 	d.Phase, d.Owed = Walking, d.Holding()
 	d.settleAsks()
+	d.Start = nil // it's too late to go back
 	for _, c := range slices.Concat(d.Belt, d.Row) {
 		if c == nil {
 			continue

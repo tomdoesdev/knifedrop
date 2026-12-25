@@ -78,7 +78,7 @@ These are the **moments** in an aura's own life. An effect or an aura can react 
 
 ### Forecasts
 
-**The page shows exactly how hard a card would hit before you play it,** by trying it on a copy of the fight. This matters most for the card that fills the bar, because it happens twice. The first hit might use up an aura the second was counting on. Damage that comes later, such as burning, isn't in the number.
+**The game shows exactly how hard a card would hit before you play it,** by trying it on a copy of the fight. This matters most for the card that fills the bar, because it happens twice. The first hit might use up an aura the second was counting on. Damage that comes later, such as burning, isn't in the number.
 
 **The same copy shows if a card would [break](rules.md#clocks) what an enemy is doing.**
 

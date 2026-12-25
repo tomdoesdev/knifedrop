@@ -20,7 +20,7 @@ const DEEDS = {
   draw: n => ({ to: 'you', say: n > 1 ? `${n} draw` : 'draw' }),
   draw_bonus: n => ({ to: 'you', say: n > 1 ? `${n} bonus` : 'bonus' }),
   set_up: n => [{ to: 'you', say: 'bonus' }, { to: 'you', say: `attackcard > -${n} pip` }],
-  end_turn: () => ({ to: 'you', say: 'endturn' }),
+  end_turn: () => ({ to: 'you', say: 'endturn' }), discard: () => ({ to: 'you', say: 'drop' }),
   hurt: n => ({ to: 'you', say: `${n} hurt` }),
   threat: n => ({ to: 'you', say: `${n} eye` }),
 }
@@ -57,12 +57,12 @@ const wordIn = (lua, field) => lua.match(new RegExp(`\\b${field}\\s*=\\s*"?([\\w
 const HUES = { shaman: ['lightning', 'totem', 'rain'] }
 function compose(lua) {
   const id = wordIn(lua, 'id'), name = wordIn(lua, 'name'), cost = wordIn(lua, 'cost'), range = lua.match(/\brange = \{ (\d), (\d) \}/), near = listIn(lua, 'in_range')
-  const use = listIn(lua, 'on_use'), spring = listIn(lua, 'on_spring'), caught = listIn(lua, 'on_caught'), strike = listIn(lua, 'on_strike'), turn = listIn(lua, 'on_turn')
+  const use = listIn(lua, 'on_use'), spring = listIn(lua, 'on_spring'), caught = listIn(lua, 'on_caught'), strike = listIn(lua, 'on_strike'), turn = listIn(lua, 'on_turn'), wait = listIn(lua, 'on_wait')
   const clear = lua.match(/\bclear = \{ (\w+) = (\d+) \}/), choose = lua.match(/\bchoose = \{ find = (\d+), heal = (\d+) \}/), stuck = /\bstuck = true/.test(lua)
   const does = [
     ...(use ? linesFor(use) : []), ...(near ? [`target > ${oneLine(near)}`] : []), ...(spring ? [`spring > ${oneLine(spring)}`] : []), ...(caught ? [`held > ${oneLine(caught)}`] : []),
     ...(strike ? [`wait > ${oneLine(strike)}`] : []), ...(turn ? [`loop > ${oneLine(turn)}`] : []),
-    ...(/\bno_breath = true/.test(lua) ? ['no breath'] : []), ...(stuck ? ['lock', 'camp > clear'] : []),
+    ...(/\bno_breath = true/.test(lua) ? ['no breath'] : []), ...(wait ? [`endturn > ${oneLine(wait)}`] : []), ...(stuck ? ['camp > clear'] : []),
     ...(clear ? [`${clear[2]} ${clear[1] === 'attacks' ? 'attackcard' : 'card'} > clear`] : []), ...(choose ? [`${choose[1]} find or ${choose[2]} heal`] : []),
   ]
   const evades = /misses|step_past|off_target/.test(lua), hits = use?.some(d => /knife|sweep/.test(d.say) && !/miss/.test(d.say))

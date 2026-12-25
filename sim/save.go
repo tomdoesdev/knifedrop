@@ -125,7 +125,7 @@ func (s Save) checkDelve() error {
 	if d.Level < 1 || d.Level > len(plan.Levels) || len(d.Row) != board.Places() || len(d.Belt) != s.You.Adventurer.BeltSlots() || d.At < -1 || d.At > len(d.Row) {
 		return errors.New("this save has a broken board")
 	}
-	if err := cmp.Or(d.checkMap(), d.checkContents()); err != nil {
+	if err := cmp.Or(d.checkMap(), checkLayout(d.Row, d.Hand, d.Belt), d.checkStart(), d.checkContents()); err != nil {
 		return err
 	}
 	if s.Fighting && !d.atAFight() {
@@ -158,16 +158,25 @@ func (d *Delve) atAFight() bool {
 
 // checkContents makes sure that everything on the board, and around it, exists.
 func (d *Delve) checkContents() error {
-	placed := slices.DeleteFunc(slices.Concat(d.Row, d.Belt), func(c *DelveCard) bool { return c == nil }) // these can have gaps
-	for _, pile := range []struct {
-		where string
-		cards []*DelveCard
-	}{{"on the board", placed}, {"in your hand", d.Hand}, {"in your deck", d.Deck}, {"that you gave away", d.Kept}} {
-		if err := checkCards(pile.where, pile.cards); err != nil {
-			return err
-		}
+	return cmp.Or(checkCards("in your deck", d.Deck), checkCards("that you gave away", d.Kept), d.checkFound(), d.checkAsks(), needs("an enemy", d.Following))
+}
+
+// checkLayout is for everything you can see and move.
+func checkLayout(row, hand, belt []*DelveCard) error {
+	placed := slices.DeleteFunc(slices.Concat(row, belt), func(c *DelveCard) bool { return c == nil }) // these can have gaps
+	return cmp.Or(checkCards("on the board", placed), checkCards("in your hand", hand))
+}
+
+// checkStart makes sure that resetting the board would give you one that works.
+func (d *Delve) checkStart() error {
+	s := d.Start
+	switch {
+	case s == nil:
+		return nil
+	case len(s.Row) != len(d.Row) || len(s.Belt) != len(d.Belt):
+		return errors.New("this save can't put its board back")
 	}
-	return cmp.Or(d.checkFound(), d.checkAsks(), needs("an enemy", d.Following))
+	return checkLayout(s.Row, s.Hand, s.Belt)
 }
 
 // checkAsks makes sure that either every floor's asking for something, or none of them are.

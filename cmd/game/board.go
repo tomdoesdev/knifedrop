@@ -56,6 +56,7 @@ func (a *app) board(p pen) {
 	a.carriedBelt(p)
 	a.boardHand(p)
 	a.walkButton(p)
+	a.resetButton(p)
 	a.topBar(p)
 	a.dragCard(p)
 }
@@ -619,6 +620,20 @@ func (a *app) walkButton(p pen) {
 		line = append(line, sim.Sign{Means: sim.SignDying})
 	}
 	q.fittedSigns(line, 1770, 994, 52, 180, middle, onlyIn(pick(can, ink, fog)))
+}
+
+// resetButton puts everything back where it was. It goes dim when there's nothing to put back.
+func (a *app) resetButton(p pen) {
+	const x, y, w, h = 1682.0, 862.0, 176.0, 62.0
+	can := a.offers(sim.ResetBoard) != nil
+	z := zone{id: "reset", x: x, y: y, w: w, h: h, tip: saying("Nothing to reset", "You haven't moved any cards")}
+	if can {
+		z.do = func() { a.do(sim.Command{Kind: sim.ResetBoard}) }
+		z.tip = saying("Reset the board", "Puts every card back where it was before you moved any", "Or press R")
+	}
+	p.arrowed(x, y, w, h, 14, pick(can && a.hot(z.id), slate, ink))
+	p.write(bold, 32, x+w/2, y+h/2-1, faint(bone, pick(can, 1, .35)), middle, "Reset")
+	a.zone(z)
 }
 
 func kindSign(k sim.DelveKind) string {

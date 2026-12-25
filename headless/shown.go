@@ -31,6 +31,20 @@ func (m *mismatches) said(events []sim.Event, want Expect) {
 	}
 }
 
+// timely checks which cards in your hand you're told are good to play now.
+func (m *mismatches) timely(r *sim.Run, want []sim.CardID) {
+	if want == nil {
+		return
+	}
+	var got []sim.CardID
+	for _, c := range player.Look(r).Hand {
+		if c.Timely {
+			got = append(got, c.ID)
+		}
+	}
+	m.cards("cards that are good to play now", got, want)
+}
+
 // shown checks what the player knows, which is what every client draws.
 func (want ExpectRun) shown(m *mismatches, r *sim.Run) {
 	if want.Choices == nil && want.Ending == "" && want.Hides == nil {

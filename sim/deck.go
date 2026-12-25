@@ -67,7 +67,7 @@ func (r *Run) looseCards() (others, cleared []Card) {
 	cleared = slices.Clone(f.Graveyard)
 	for _, card := range slices.Concat(f.Hand, f.Draw, f.Discard, cleared) {
 		mine := slices.ContainsFunc(r.Cards, func(c Card) bool { return c.Num == card.Num })
-		if !mine && !card.fleeting() {
+		if !mine && !card.Fleeting() {
 			others = append(others, card)
 		}
 	}

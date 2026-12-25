@@ -55,6 +55,7 @@ const (
 	anAura owner = "an aura"
 	aMove  owner = "an enemy's move"
 	aCard  owner = "a card" // that gets in your way, when you clear it
+	aHeld  owner = "a card you're still holding as your turn ends"
 	aUse   owner = "something you use"
 )
 
@@ -95,6 +96,8 @@ type moment struct {
 	at     Rank    // where they are, or were
 	size   int     // moments says what this is for each one
 	earned CardID  // the card a chain earned you, if that's what you've played
+
+	holding int // the number of the card that's doing it, if you're still holding it
 
 	card bool      // it's a card or an item doing something, and not an aura
 	hit  []Subject // everyone that card is aimed at

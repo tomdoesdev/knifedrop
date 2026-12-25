@@ -82,7 +82,7 @@ Pushing and pulling enemies along the line is where positioning comes in:
 - **There's a limit to what you can hold.** Draw past it, and you choose what to discard before you do anything else. You see what you've drawn first, so it's always a real choice.
 - **Holding back still has a price.** It gets you [exertion](#exertion-direction) back, but a full hand has no room for new cards, so you have to throw something away.
 - **So does playing everything.** You only draw a couple of cards, so a huge turn leaves you with little for the next one.
-- **Negative cards stay too,** and take up room until you clear them. You can't discard them just because your hand is full. But however many you have, you always get to keep a couple of good cards, so you're never locked out of a fight.
+- **Most negative cards stay too,** and take up room until you clear them. A [Strain](#strain-direction) only stays for a turn. You can't choose to discard any of them just because your hand is full. But however many you have, you always get to keep a couple of good cards, so you're never locked out of a fight.
 - **[Bonus cards](rules.md#bonus-cards) don't take up room.** Being handed something in the middle of a fight should never cost you a card you were saving.
 
 **The choice:** use this now, save it for the turn that needs it, or give it up for something new?
@@ -95,7 +95,7 @@ Pushing and pulling enemies along the line is where positioning comes in:
 - **Its cards still work alone.** Out of order, they're ordinary cards, so they're never wasted.
 - **You have to finish it in one turn,** but you can play other cards in between. Getting the right cards together is hard enough.
 - **What you earn is free, and only for that turn.** It doesn't lead to anything else, so a chain always ends, unless a [talent](talents.md) says otherwise.
-- **You always see how far along you are,** and which card comes next.
+- **You always see how far along you are,** and the card that comes next [stands out](rules.md#cards-worth-playing-now).
 - **A chain belongs to its cards,** and not to the talent that taught you them. So [gear](character.md#gear-direction), or another tree, could give you the same one.
 - **Each could ask for something different.** One might want two cards in order, and another might want you to be tired, or to have just thrown someone. **[Idea]** Only playing cards in order is built.
 
@@ -231,24 +231,25 @@ Filling the bar makes you overexert yourself:
 
 Overexerting puts a **Strain** in your deck. It's a [card that gets in your way](#cards-that-get-in-your-way-direction). **Locked pips are what a push costs you in this fight, and Strain is what it costs you in the ones after.**
 
-- **You can't clear it in a fight.** Once you draw it, it stays in your hand and takes up room until the fight ends.
-- **Then it goes back in your deck,** and it's there in the next fight, and the one after.
+- **It gets in your way for one turn at a time.** When you draw it, it takes up room in your hand. As your turn ends, it goes in your discard pile, and you can draw it again once you shuffle.
+- **You can't clear it in a fight.** It's still in your deck in the next fight, and the one after.
 - **The only way to get rid of it is outside a fight:** [rest at a camp, or use something on the board](dungeon.md#resting-direction).
 - **It goes in your discard pile,** so you don't draw it until you next shuffle. You're already paying with locked pips, and shouldn't pay twice next turn.
 - **Finish a fight with 5, and they become [Exhaustion](#exhaustion-direction).**
 
-**It needs no penalty of its own.** With less room in your hand, you've fewer cards to plan with, and fewer to leave unplayed. So the more strained you are, the more slowly you get your breath back.
+**It needs no penalty of its own.** You drew it instead of a card you could use, and it takes up room. So that turn, you've fewer cards to plan with, and fewer to leave unplayed. The more strained you are, the more often that happens, and the more slowly you get your breath back.
 
 **The choice:** push now and carry it around, or hold back? And is it worth going out of your way to rest?
 
 - **There's no luck in it.** You always know what a push will cost you.
 - **There's no reason to drag a fight out,** because waiting doesn't clear it.
-- **You always keep room for two cards of your own,** so you can't be locked out of a fight.
+- **It can't lock you out of a fight,** because it never builds up in your hand. You always keep room for two cards of your own, too.
 
-**[Idea] A few ways to be rid of it in a fight.** Some cards or abilities could do it, at a price. Bad habits, a [talent](talents.md), comes close: you can throw a Strain at someone, and it's out of your hand until you shuffle. They should be rare, or resting stops mattering.
+**[Idea] A few ways to be rid of it in a fight.** Some cards or abilities could do it, at a price. Bad habits, a [talent](talents.md), comes close: you can throw a Strain at someone, so at least you get something for it. They should be rare, or resting stops mattering.
 
 **Considered and left out**
 
+- **Keeping it in your hand until the fight ends.** Every one you drew was there for good, so after a few, you had no room left and the fight couldn't be won.
 - **Clearing it by holding back,** with two of your cards unplayed. It was too easy, because you'd often do that anyway, so Strain was hardly a threat.
 - **Putting it on top of your draw pile.** That made sense when you had to see it in time to clear it. With locked pips too, it was two punishments at once.
 - **A hidden roll after the fight** for whether overexerting cost you anything. You couldn't act on it, and four pushes in a row could cost nothing.
@@ -314,7 +315,7 @@ Some items lower your exertion, such as a Waterskin. Others could hold it down f
 | [Exhaustion](#exhaustion-direction) | The rest of the run | The lasting price of pushing yourself too often |
 
 - **There's always a way to deal with it,** at a price. For a Strain, that has to wait until after the fight.
-- **One is a price, and three is misery.** They stay in your hand until you clear them, so they add up.
+- **One is a price, and three is misery.** Most stay in your hand until you clear them, so they add up. A Strain only stays for a turn, because you can't clear it.
 - **[Idea] The best [gear](character.md#gear-direction) could bring one too,** as the price of using it.
 
 **[Example] Fumble:** to be rid of it, you discard an attack of your choice, which also breaks any [chain](#chains-direction) you have going. If you have no attack to give up, it stays. **The choice:** which attack can I do without, and can it wait until I've finished my chain?
@@ -326,7 +327,7 @@ Some items lower your exertion, such as a Waterskin. Others could hold it down f
 | Pile | What it's for |
 |---|---|
 | Draw pile | Cards you can still draw |
-| Discard pile | Cards you've played or [had no room for](#your-hand-direction). When the draw pile runs out, this is shuffled to make a new one |
+| Discard pile | Cards you've played or [had no room for](#your-hand-direction), and any [Strain](#strain-direction) you were holding as your turn ended. When the draw pile runs out, this is shuffled to make a new one |
 | Graveyard | Cards that are gone for this fight, such as ones you've cleared, or anything from a trap |
 
 ## Starting numbers

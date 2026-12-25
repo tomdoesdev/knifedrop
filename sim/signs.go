@@ -76,6 +76,7 @@ const (
 	SignBonusCard  = "bonus"
 	SignFinding    = "find"
 	SignClearing   = "clear"
+	SignDiscarding = "drop"
 	SignChaining   = "chain"
 	SignHoldingOn  = "held"
 	SignSpringing  = "spring"
@@ -100,7 +101,7 @@ var meanings = []string{
 	SignThen, SignOr, SignNo, SignDamaging, SignShooting, SignSweeping, SignTwice, SignBlocking, SignHealing, SignHurting, SignDying, SignBreaking, SignDelaying, SignMissing, SignDodged,
 	SignPushing, SignDragging, SignSwapping, SignStepping, SignRetreats, SignSummoning, SignEveryone, SignReeling, SignPreparing, SignThrough, SignSuper, SignExerting, SignBreathing,
 	SignOverexerts, SignLocking, SignEnding, SignLater, SignEachTurn, SignStarting, SignQuickly, SignAnyCard, SignAttackCard, SignBadCard, SignDrawing, SignBonusCard, SignFinding,
-	SignClearing, SignChaining, SignHoldingOn, SignSpringing, SignDanger, SignThreat, SignItems, SignCamping, SignGoingDown, SignLearning, SignCollar, SignResting, SignGrowing,
+	SignClearing, SignDiscarding, SignChaining, SignHoldingOn, SignSpringing, SignDanger, SignThreat, SignItems, SignCamping, SignGoingDown, SignLearning, SignCollar, SignResting, SignGrowing,
 	SignYou, SignThem, SignNeighbours,
 }
 

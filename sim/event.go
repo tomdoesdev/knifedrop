@@ -66,7 +66,7 @@ const (
 	PlacedActed  // Name is something standing in the line, Target
 	PlacedMoved  // Name is something in the line, Target is where it is now
 	PlacedLost   // Name knocked over Text, Target
-	CardDropped  // Name, because your hand was too full
+	CardDropped  // Name, because your hand was too full, or it only stays for a turn
 	CardEarned   // Name, from finishing a chain
 	CardGiven    // Name goes straight into your hand
 	ChainBroken
