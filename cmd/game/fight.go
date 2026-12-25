@@ -23,6 +23,7 @@ func (a *app) fight(p pen) {
 		p.dot(x, floor+54, 6, hex("#4b4378"))
 	}
 	a.zone(zone{id: "field", w: wide, h: 790, drop: a.dropped, do: a.letGo})
+	a.underfoot(p)
 	a.drawYou(p)
 	for _, e := range slices.Backward(v.Enemies) {
 		a.enemy(p, e)
@@ -419,35 +420,81 @@ func (a *app) waiting(p pen) {
 	}
 }
 
-// placed is the cards you've put in the line, and the empty places you could put one.
-func (a *app) placed(p pen) {
+// spot is where something you've put in the line is. If it isn't the first in its rank, it's a
+// little to the right of the one before.
+type spot struct {
+	player.Placed
+	i     int // which it is in the view
+	x     float64
+	along float64 // how far right of the middle of its rank
+}
+
+func (s spot) id() string { return fmt.Sprintf("placed%d", s.Num) }
+
+func (a *app) spots() []spot {
+	var all []spot
 	count := map[sim.Rank]int{}
 	for i, each := range a.view.Placed {
-		a.standingCard(p, i, each, rankX(each.At)-84+26*float64(count[each.At]))
+		along := 26 * float64(count[each.At])
+		all = append(all, spot{Placed: each, i: i, x: rankX(each.At) + along, along: along})
 		count[each.At]++
+	}
+	return all
+}
+
+// underfoot is what you've put in the line. Whoever's there stands in front of it, and the first
+// in a rank is in front of the rest.
+func (a *app) underfoot(p pen) {
+	for _, s := range slices.Backward(a.spots()) {
+		switch {
+		case a.from == "placed" && a.which == s.i:
+			p.glow(s.x, floor-30, 150, 130, lamp, .85)
+		case a.hot(s.id()):
+			p.glow(s.x, floor-30, 140, 120, pale, .4)
+		}
+		a.standing(p, s)
+	}
+}
+
+// standing is one of them, or its card if nobody's drawn it.
+func (a *app) standing(p pen, s spot) {
+	const size, feet = 190.0, 200.0 / 240 // how far down the picture the floor is
+	if img := a.kit.picture(placedArt(s.ID)); img != nil {
+		p.picture(img, s.x-size/2, floor-size*feet, size, size)
+		return
+	}
+	p.to(s.x-84, floor-86).turned(-3).sized(.28).card(faceOf(s.ID, s.Name, s.Face))
+}
+
+func placedArt(id sim.CardID) string { return "placed/" + string(id) }
+
+// placed is what you can do with what's in the line, and the empty places you could put more.
+func (a *app) placed(p pen) {
+	for _, s := range a.spots() {
+		if s.Left > 0 {
+			p.signs(sim.Signs{{Means: sim.SignLater, N: s.Left}}, s.x-84-s.along, floor-78-s.along*1.2, 26, middle, onDark)
+		}
+		a.placedZone(s)
 	}
 	a.emptyRanks(p)
 }
 
-func (a *app) standingCard(p pen, i int, each player.Placed, x float64) {
-	id := fmt.Sprintf("placed%d", each.Num)
-	bob := 0.0
-	if a.hot(id) {
-		bob = 8
+// placedZone is where you point at one. If someone's standing there, it's only the edge of it, so
+// you can still point at them.
+func (a *app) placedZone(s spot) {
+	z := zone{id: s.id(), x: s.x - 80, y: floor - 110, w: 160 - s.along, h: 135, tip: func() *tip { return noting(s.Name, s.Text, s.Notes) }}
+	if a.taken(s.At) {
+		z.x, z.w = s.x-105, 47
 	}
-	q := p.to(x, floor-86-bob).turned(-3).sized(.28)
-	if a.from == "placed" && a.which == i {
-		q.silhouette(face{Frame: string(each.Shape)}, 14, lamp)
-	}
-	q.card(faceOf(each.ID, each.Name, each.Face))
-	if each.Left > 0 {
-		p.signs(sim.Signs{{Means: sim.SignLater, N: each.Left}}, x, floor-104-bob, 26, middle, onDark)
-	}
-	z := zone{id: id, x: x - 31, y: floor - 88, w: 62, h: 90, tip: func() *tip { return noting(each.Name, each.Text, each.Notes) }}
-	if len(each.Moves) > 0 {
-		z.do, z.lift = func() { a.choose("placed", i) }, func() { a.pickUp("placed", i) }
+	if len(s.Moves) > 0 {
+		z.do, z.lift = func() { a.choose("placed", s.i) }, func() { a.pickUp("placed", s.i) }
 	}
 	a.zone(z)
+}
+
+// taken is whether an enemy's standing in a rank.
+func (a *app) taken(at sim.Rank) bool {
+	return slices.ContainsFunc(a.view.Enemies, func(e player.Enemy) bool { return e.At == at })
 }
 
 func (a *app) emptyRanks(p pen) {
@@ -456,7 +503,7 @@ func (a *app) emptyRanks(p pen) {
 		return
 	}
 	for _, t := range c.Targets {
-		if slices.ContainsFunc(a.view.Enemies, func(e player.Enemy) bool { return e.At == t.At }) {
+		if a.taken(t.At) {
 			continue
 		}
 		x := rankX(t.At)
@@ -539,7 +586,7 @@ func (a *app) heldAt() (x, y float64) {
 		return s.x, s.y - cardHigh*s.k
 	}
 	if a.from == "placed" && a.which < len(a.view.Placed) {
-		return rankX(a.view.Placed[a.which].At) - 84, floor - 90
+		return rankX(a.view.Placed[a.which].At), floor - 90
 	}
 	return beltX(a.which) + 44, 960
 }
