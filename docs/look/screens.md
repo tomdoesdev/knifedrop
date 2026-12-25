@@ -4,7 +4,7 @@
 
 **The numbers and names are all [Example]s.** The pictures are 1920 by 1080. Each has a page with the same name in `docs/look/mockups/`.
 
-**The strip along the top never changes:** where you are, the Keeper's eye, your experience, your memories, and your cards. The eye opens as [threat](../threat.md) builds, and the marks under it are where something changes.
+**The strip along the top stays the same:** where you are, the Keeper's eye, your experience, your memories, and your cards. Your experience and memories are left out of a fight, because you can't use them there. The eye opens as [threat](../threat.md) builds, and the marks under it are where something changes.
 
 ## The title [Idea]
 
@@ -74,9 +74,9 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 **You're on the left, and trouble's on the right.** The attacks hanging over them work as [the big idea](../look.md#the-big-idea-knives-that-drop-direction) describes.
 
 - **The red floor is where they can hit you from.**
-- **The striped part of your health is what you'd lose if you ended your turn now.** The big button says the same number.
+- **The striped part of your health is what you'd lose if you ended your turn now.** It counts anything that would hurt you, such as bleeding, and not only attacks.
 - **The striped pips are the breath you'd get back.** The last pip has a warning on it, because filling it is going too far.
-- **On the left is your belt, and then your ability.** The hammer above them says if you still have your quick action.
+- **On the left is your ability, and then whatever's on your belt.** Empty places aren't shown. The hammer above them says if you still have your quick action.
 
 **The choice:** what can I stop, and what can I afford to?
 
@@ -102,7 +102,7 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 
 ![Asking what something means](pictures/fight-words.png)
 
-**Hold on anyone, and everything else goes dark.** Each symbol they have is next to its sentence, so every time you ask, you learn to read it.
+**Hold on anyone, and everything else goes dark.** It says what they're doing in one short line. Then each thing that needs explaining, such as being off balance, gets its symbol and a sentence, once. Your own box leaves out your talents, which have a screen.
 
 ## The Keeper [Direction]
 
@@ -112,7 +112,7 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 
 This one also shows what a Striker sees:
 
-- **Under the total, how much you'd dodge,** and the breath it takes. Those pips are blue.
+- **The breath that dodging would take,** as blue pips. What you'd dodge is already off the number over your head.
 - **A chain that's halfway done,** and what it would earn. The card that finishes it glows, like any card that's [worth playing now](../rules.md#cards-worth-playing-now).
 - **A dazed brute:** the clock says it's lost its turn, and its attack waits underneath.
 - **At the top left, a dare from the terrain,** with a tick while you're still keeping to it.

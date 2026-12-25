@@ -62,6 +62,36 @@ func (f *Fight) IfYouStop() (lost int, dies bool) {
 	return max(0, f.Health-g.Health), g.Outcome == Lost
 }
 
+// getsThrough is how much their attacks would hurt you if you ended your turn now, after
+// your block, and whatever you'd dodge. If they'd kill you, it still counts all of them, so
+// you can see how much you'd have to stop.
+func (f *Fight) getsThrough() int {
+	if f.Outcome != Ongoing {
+		return 0
+	}
+	g := f.Copy(0)
+	if g.endTurn(); g.Outcome == Lost {
+		g = f.Copy(0)
+		g.Health += plenty
+		g.endTurn()
+	}
+	return hurtIn(g.events)
+}
+
+// plenty is more health than any turn could take.
+const plenty = 1_000_000
+
+// hurtIn adds up what got through to you when you were attacked.
+func hurtIn(events []Event) int {
+	n := 0
+	for _, e := range events {
+		if e.Kind == PlayerAttacked {
+			n += e.Amount
+		}
+	}
+	return n
+}
+
 // Aftermath is what doing something would mean for you, and not for whoever you do it to.
 type Aftermath struct {
 	Loses    int  `json:"loses"`    // health, if it ends your turn

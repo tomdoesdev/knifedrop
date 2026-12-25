@@ -355,3 +355,31 @@ func checkIfYouStop(t *testing.T, seed uint64, f *Fight, c Command) (lost, kille
 	}
 	return lost, killed
 }
+
+// What you're told would get through is what the attacks do to you, if you live through them.
+func TestWhatGetsThrough(t *testing.T) {
+	hurt := 0
+	for seed := range uint64(300) {
+		choose, f := rand.New(rand.NewPCG(seed, 4)), aStriker(seed)
+		for n := 0; n < 100 && f.Outcome == Ongoing; n++ {
+			hurt += checkGetsThrough(t, seed, f, pickOne(choose, f.Legal()))
+		}
+	}
+	if hurt < 100 {
+		t.Errorf("only checked %d turns where something got through", hurt)
+	}
+}
+
+// checkGetsThrough does something. If that ends your turn, it returns 1 if you were hurt.
+func checkGetsThrough(t *testing.T, seed uint64, f *Fight, c Command) int {
+	t.Helper()
+	want := f.Coming()[0]
+	got := hurtIn(mustApply(t, f, c))
+	if c.Kind != EndTurn {
+		return 0
+	}
+	if got > want || f.Outcome != Lost && got != want {
+		t.Fatalf("seed %d, round %d: %d got through, but was told %d", seed, f.Round, got, want)
+	}
+	return min(got, 1)
+}

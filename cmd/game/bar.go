@@ -93,8 +93,22 @@ func (p pen) lens(x, y, across, open float64, c color.RGBA) {
 	p.shape(c, points...)
 }
 
-// lessons is what you've learned, and what you could remember with it.
+// lessons is what you've learned, and the deck you've made of it.
 func (a *app) lessons(p pen) {
+	v := a.view
+	if a.where() != "fight" { // you can't spend any of it in the middle of one
+		a.memories(p)
+	}
+	n := 0
+	for _, c := range v.Deck {
+		n += c.Count
+	}
+	p.symbol(sim.SignAnyCard, 1764, 31, 30, bone)
+	p.write(bold, 27, 1788, 31, bone, left, fmt.Sprint(n))
+	a.zone(zone{id: "deck", x: 1740, y: 6, w: 96, h: 54, do: a.opens("deck"), tip: saying("Your deck", "Or press D")})
+}
+
+func (a *app) memories(p pen) {
 	v := a.view
 	if v.Row != nil {
 		p.symbol(sim.SignLearning, 1508, 31, 32, lamp)
@@ -109,13 +123,6 @@ func (a *app) lessons(p pen) {
 	p.symbol("memory", 1668, 31, 32, pick(v.CanGrow && v.Between, lamp, bone))
 	p.write(bold, 27, 1694, 31, bone, left, fmt.Sprint(v.Memories))
 	a.zone(zone{id: "talents", x: 1642, y: 6, w: 90, h: 54, do: a.opens("talents"), tip: saying("Memories", "Spend them on talents, between fights", "Or press T")})
-	n := 0
-	for _, c := range v.Deck {
-		n += c.Count
-	}
-	p.symbol(sim.SignAnyCard, 1764, 31, 30, bone)
-	p.write(bold, 27, 1788, 31, bone, left, fmt.Sprint(n))
-	a.zone(zone{id: "deck", x: 1740, y: 6, w: 96, h: 54, do: a.opens("deck"), tip: saying("Your deck", "Or press D")})
 }
 
 // keys is what the keyboard does, wherever you are.
@@ -186,6 +193,7 @@ func (a *app) explain(p pen) {
 const (
 	tipWide  = 430.0
 	tipSigns = 128.0
+	tipSign  = 88.0 // for only one
 	tipSize  = 24.0
 )
 
@@ -193,7 +201,8 @@ func (r tipRow) room() (indent, room float64) {
 	if len(r.signs) == 0 {
 		return 0, tipWide - 48
 	}
-	return tipSigns, tipWide - 48 - tipSigns
+	indent = pick(len(r.signs) == 1, tipSign, tipSigns)
+	return indent, tipWide - 48 - indent
 }
 
 const lineHigh = 1.24 // the same as a paragraph
@@ -224,7 +233,7 @@ func (p pen) tip(t *tip, x, y, tall float64) {
 		h := p.kit.rowHeight(r)
 		indent, room := r.room()
 		if indent > 0 {
-			p.fittedSigns(r.signs, x+24, y+22, 34, tipSigns-12, left, onPaper)
+			p.fittedSigns(r.signs, x+24, y+22, 34, indent-12, left, onPaper)
 		}
 		if r.text != "" {
 			n := float64(len(p.kit.wrap(plain, tipSize, room, r.text)))

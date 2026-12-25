@@ -103,9 +103,10 @@ func (f *Fight) PlannedDamage(e Enemy) int {
 }
 
 // Coming is how much all the enemies will hit for on each of the next few turns,
-// starting with this one. Your block comes off this turn's, and never the ones after,
-// because it fades. It only counts what's already on their clocks, because what
-// they'll start after that isn't known.
+// starting with this one. This turn's is only what would get through to you, after
+// everything that would stop some of it. The ones after are in full, because your block
+// fades, and nobody knows how much breath you'll have. It only counts what's already on
+// their clocks, because what they'll start after that isn't known.
 func (f *Fight) Coming() []int {
 	coming := make([]int, MostTurns)
 	for _, e := range f.Enemies {
@@ -113,7 +114,7 @@ func (f *Fight) Coming() []int {
 			coming[n-1] += f.Attack(e)
 		}
 	}
-	coming[0] = max(0, coming[0]-f.Block)
+	coming[0] = f.getsThrough()
 	return coming
 }
 

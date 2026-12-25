@@ -115,16 +115,26 @@ func (a *app) total(p pen, i int, y float64) {
 	if i < len(a.view.Coming) {
 		n = a.view.Coming[i]
 	}
-	if n == 0 {
-		p.write(bold, 26, youAt, y, faint(bone, .33), middle, "–")
-		return
-	}
 	line := sim.Signs{{Means: sim.SignDamaging, N: n}}
-	if i == 0 {
+	switch {
+	case i == 0 && n == 0:
+		p.unhurt(youAt, y, 46)
+	case i == 0:
 		p.plaque(line, youAt, y, 46, blood, onlyIn(cream))
-		return
+	case n > 0:
+		p.signs(line, youAt, y, 34, middle, onlyIn(rose))
 	}
-	p.signs(line, youAt, y, 34, middle, onlyIn(rose))
+}
+
+// unhurt is a knife that won't do anything to you. A sign never says 0, so it's put together
+// here.
+func (p pen) unhurt(x, y, size float64) {
+	const zero = "0"
+	n := p.kit.width(bold, size*.92, zero) + size*.05
+	w := n + size
+	p.arrowed(x-w/2-size*.43, y-size*.68, w+size*.86, size*1.36, size*.27, ink)
+	p.write(bold, size*.92, x-w/2, y, bone, left, zero)
+	p.symbol(sim.SignDamaging, x-w/2+n+size/2, y, size, faint(bone, .6))
 }
 
 // aimedAt is the enemy or place you're pointing something at, or -1.
@@ -159,32 +169,20 @@ func (a *app) drawYou(p pen) {
 	if v.Dies {
 		p.symbol(sim.SignDying, youAt, floor-youTall-44, 58, red)
 	}
-	a.standing(p)
 	a.coins(p, v.Auras, youAt, floor+66, 30)
 	a.zone(zone{id: "you", x: youAt - 110, y: floor - youTall, w: 220, h: youTall + 40, drop: a.dropped, tip: func() *tip { return a.aboutYou() }})
-}
-
-// standing is how you're standing, if you fight with your feet.
-func (a *app) standing(p pen) {
-	f, d := a.view.Footing, a.view.Dodges
-	switch {
-	case d.Damage > 0:
-		p.plaque(sim.Signs{{Means: sim.SignDodged, N: d.Damage}, {Means: sim.SignExerting, N: d.Cost}}, youAt, 446, 25, ink, onDark)
-	case f.Flat:
-		p.plaque(sim.Signs{{Means: sim.SignNo}, {Means: sim.SignDodged}}, youAt, 446, 25, ink, onDark)
-	}
 }
 
 func (a *app) aboutYou() *tip {
 	v := a.view
 	t := says(v.Adventurer.Name, v.Adventurer.Passive)
 	if v.Loses > 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignHurting, N: v.Loses}}, pick(v.Dies, "You'll die if you end your turn now", "What you'll lose if you end your turn now")})
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignHurting, N: v.Loses}}, pick(v.Dies, "Enough to kill you when your turn ends", "Lost when your turn ends")})
 	}
 	if v.Dodges.Damage > 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDodged, N: v.Dodges.Damage}}, fmt.Sprintf("What you'll dodge if you end your turn now, for %d exertion", v.Dodges.Cost)})
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDodged, N: v.Dodges.Damage}}, fmt.Sprintf("Dodged, for %d exertion", v.Dodges.Cost)})
 	}
-	t.rows = append(t.rows, a.aurasInWords(v.Auras)...)
+	t.rows = append(t.rows, a.aurasInWords(a.affecting(v.Auras))...)
 	if v.Warning != "" {
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignBadCard}}, v.Warning})
 	}
@@ -194,7 +192,7 @@ func (a *app) aboutYou() *tip {
 func (a *app) aurasInWords(auras []player.Aura) []tipRow {
 	var rows []tipRow
 	for _, each := range auras {
-		text := each.Name + ". " + each.Text
+		text := each.Name + ": " + each.Text
 		if each.Left > 0 {
 			text += fmt.Sprintf(". Turns left: %d", each.Left)
 		}
@@ -212,13 +210,22 @@ func (a *app) auraSign(each player.Aura) sim.Signs {
 	return sim.Signs{s}
 }
 
-// coins is what's stuck to someone. Your talents aren't here, unless they've something to count.
+// affecting is whatever's true about someone for now. Your talents aren't, unless they've
+// something to count, because they're always true and have a screen of their own.
+func (a *app) affecting(auras []player.Aura) []player.Aura {
+	return slices.DeleteFunc(slices.Clone(auras), func(each player.Aura) bool {
+		return each.Stacks == 0 && a.kit.picture("coins/"+string(each.ID)) == nil
+	})
+}
+
+// coins is what's stuck to someone.
+// How strong each one is only shows when you point at them, because it never changes.
 func (a *app) coins(p pen, auras []player.Aura, x, y, size float64) {
 	var line sim.Signs
-	for _, each := range auras {
-		if each.Stacks > 0 || a.kit.picture("coins/"+string(each.ID)) != nil {
-			line = append(line, a.auraSign(each)...)
-		}
+	for _, each := range a.affecting(auras) {
+		sign := a.auraSign(each)[0]
+		sign.N = each.Stacks
+		line = append(line, sign)
 	}
 	if len(line) > 0 {
 		p.fittedSigns(line, x, y+size*.6, size, 204, middle, onDark)
@@ -305,21 +312,9 @@ func sentence(s string) string {
 }
 
 func (a *app) aboutEnemy(e player.Enemy) *tip {
-	t := says(e.Name)
-	for i, line := range e.Signs {
-		t.rows = append(t.rows, tipRow{line, pick(i == 0, sentence(e.Plan), "")})
-	}
-	if len(e.Signs) == 0 {
-		t.rows = append(t.rows, tipRow{text: sentence(e.Plan)})
-	}
-	if e.Lands > 1 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignLater, N: e.Lands}}, "Turns until it lands, counting this one"})
-	}
+	t := noting(e.Name, e.Plan, e.Notes)
 	if e.Breaks > 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignBreaking, N: e.Breaks}}, "How much more damage would break it"})
-	}
-	for _, line := range e.About {
-		t.rows = append(t.rows, tipRow{text: line})
+		t.rows = slices.Insert(t.rows, 1, tipRow{sim.Signs{{Means: sim.SignBreaking, N: e.Breaks}}, "Damage to break it"})
 	}
 	t.rows = append(t.rows, a.aurasInWords(e.Auras)...)
 	return t
@@ -355,17 +350,41 @@ func (a *app) hangs(p pen, e player.Enemy, x, y float64) {
 	if w := a.kit.signsWidth(e.Signs[0], size); w > 178 {
 		size *= 178 / w
 	}
-	p.plaque(e.Signs[0], x, y, size, c, on)
+	p.plaque(uncounted(e.Signs[0]), x, y, size, c, on)
 	a.more(p, e, x, y+size*.68+17)
+}
+
+// uncounted leaves off how strong each coin is. Pointing at whoever's giving it out says so.
+func uncounted(line sim.Signs) sim.Signs {
+	line = slices.Clone(line)
+	for i := range line {
+		if line[i].Coin {
+			line[i].N = 0
+		}
+	}
+	return line
+}
+
+// breaking is whether you might be about to break an attack, because you're thinking about
+// hitting someone, or looking at them.
+func (a *app) breaking(e player.Enemy) bool {
+	return e.Breaks > 0 && (a.hot(rankID(e.At)) || harms(a.considering()))
+}
+
+func harms(c *player.Card) bool {
+	return c != nil && slices.ContainsFunc(slices.Concat(c.Signs...), func(s sim.Sign) bool {
+		return s.Means == sim.SignDamaging || s.Means == sim.SignSweeping
+	})
 }
 
 // more is whatever else there is to say about a plan, under it.
 func (a *app) more(p pen, e player.Enemy, x, y float64) {
 	lines := slices.Clone(e.Signs[1:])
-	if e.Breaks > 0 {
+	if a.breaking(e) {
 		lines = slices.Insert(lines, 0, sim.Signs{{Means: sim.SignBreaking, N: e.Breaks}})
 	}
 	for _, line := range lines {
+		line = uncounted(line)
 		w := min(200, a.kit.signsWidth(line, 25)+24)
 		p.box(x-w/2, y-17, w, 33, ink)
 		on := onDark
@@ -424,7 +443,7 @@ func (a *app) standingCard(p pen, i int, each player.Placed, x float64) {
 	if each.Left > 0 {
 		p.signs(sim.Signs{{Means: sim.SignLater, N: each.Left}}, x, floor-104-bob, 26, middle, onDark)
 	}
-	z := zone{id: id, x: x - 31, y: floor - 88, w: 62, h: 90, tip: saying(each.Name, each.Text)}
+	z := zone{id: id, x: x - 31, y: floor - 88, w: 62, h: 90, tip: func() *tip { return noting(each.Name, each.Text, each.Notes) }}
 	if len(each.Moves) > 0 {
 		z.do, z.lift = func() { a.choose("placed", i) }, func() { a.pickUp("placed", i) }
 	}

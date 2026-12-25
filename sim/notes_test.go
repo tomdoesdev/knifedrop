@@ -1,0 +1,38 @@
+package sim
+
+import (
+	"strings"
+	"testing"
+)
+
+// longest is how many letters a card's words can take. What they mean goes in its notes.
+const longest = 90
+
+func TestCardsAreShort(t *testing.T) {
+	for id, c := range loaded.cards {
+		if len(c.Text) > longest {
+			t.Errorf("%s takes %d letters to say what it does: %q", id, len(c.Text), c.Text)
+		}
+	}
+}
+
+// An aura a card gives out is only named on the card, so its note has to say what it does.
+func TestNotesExplainAuras(t *testing.T) {
+	c := CardID("snare").Kind()
+	if strings.Contains(c.Text, "+3") {
+		t.Errorf("a Snare explains itself in %q", c.Text)
+	}
+	names := []string{}
+	for _, n := range Notes(c.Signs) {
+		if n.Text == "" {
+			t.Errorf("nothing says what %s means", n.Name)
+		}
+		names = append(names, n.Name)
+	}
+	if got := strings.Join(names, ", "); got != "Delayed, Trap, Off balance" {
+		t.Errorf("a Snare explains %s", got)
+	}
+	if text := c.Explained(); !strings.HasSuffix(text, "Off balance: +3 damage from hits, for one hit") {
+		t.Errorf("a Snare is explained as %q", text)
+	}
+}

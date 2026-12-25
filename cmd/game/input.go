@@ -55,6 +55,16 @@ func says(title string, lines ...string) *tip {
 	return t
 }
 
+// noting is what a card does, and then what anything it names means.
+func noting(name, words string, notes []sim.Note, more ...string) *tip {
+	t := says(name, sentence(words))
+	for _, n := range notes {
+		t.rows = append(t.rows, tipRow{sim.Signs{n.Sign}, n.Name + ": " + n.Text})
+	}
+	t.rows = append(t.rows, says("", more...).rows...)
+	return t
+}
+
 // saying is a tip that's only words.
 func saying(title string, lines ...string) func() *tip {
 	return func() *tip { return says(title, lines...) }

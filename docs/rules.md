@@ -127,7 +127,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 - **Delaying** adds a turn, and half the move's usual damage. A second delay adds the same again. Whatever you've already done towards breaking it still counts. The enemy's next move is back to normal.
 - **A card that hits and delays does it in that order,** so if the hit breaks the move, there's nothing left to delay.
 - **A clock stops, with no debt,** on a turn the enemy spends stepping up, waiting past rank 6, or losing to an aura such as Blinded or Dazed.
-- **The next 4 turns each show their total damage.** Your block is already taken off this turn's, and never off the ones after, because it fades. It only counts moves that have started, so an enemy whose attack lands this turn adds nothing to the turns after.
+- **The next 4 turns each show their total damage.** This turn's is only what would get through to you, after your block, anything you'd [dodge](#fleet-footwork), and anything that misses. So if nothing would touch you, it's 0. If it would kill you, it still counts every attack. The turns after are in full, because block fades. It only counts moves that have started, so an enemy whose attack lands this turn adds nothing to the turns after.
 
 ### Exertion
 
@@ -331,7 +331,7 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 - **Dodging never [overexerts you](#exertion).** It stops 1 short of filling the pips that aren't locked. If that isn't enough for the whole hit, you dodge 3 damage for each exertion you had room for, and the rest hits you. You're still fleet-footed.
 - **If you dodge all of an attack, it never hit you.** Nothing that comes with being hurt happens, it doesn't use up Off balance, and Untouchable still counts the turn. But it didn't miss either, so there's no hook, and nothing for Openings.
 - **It happens as they attack,** after you've stopped playing cards. You catch your breath afterwards, as your next turn starts.
-- **You're shown what you'd dodge if you ended your turn now,** and what it would cost. You also always see how you're standing, and the most you've breath to dodge.
+- **What you'd dodge is already off [this turn's damage](#clocks),** and you're shown what it would cost in exertion. You also always see how you're standing, and the most you've breath to dodge.
 
 **Overexerting leaves you flat-footed instead,** and you dodge nothing. Only something you play can do that. A new [Slip](#slipping-an-attack) goes straight into your hand, as a [bonus card](#bonus-cards).
 

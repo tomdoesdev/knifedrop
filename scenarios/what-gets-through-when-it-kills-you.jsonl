@@ -1,0 +1,2 @@
+{"note":"If they'd kill you, this turn's damage still counts all of them, so you can see how much you'd have to stop."}
+{"setup":{"seed":1,"health":3,"draw":["brace","brace","brace","brace","brace","brace"],"hand":["brace"],"enemies":[{"id":"skeleton","at":"r1","step":3},{"id":"skeleton","at":"r2","step":3}]},"expect":{"coming":[10,0,0,0],"dies":true}}
