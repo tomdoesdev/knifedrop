@@ -101,6 +101,7 @@ A run is a **JSON Lines** file: one JSON object on each line, played from top to
 | `open_tree` | Opens another tree, such as `{"open_tree":"shaman"}` |
 | `put` | Puts a card `in` a place from 1 to 9, such as `{"put":"rope","in":3}`. The top floor is 1 to 3, and the bottom is 7 to 9. Tools and matching monsters go on top of what's there, Another Prisoner takes whatever you put on them, and anything else swaps with it. If you have several the same, add the card's number: `"rope#12"` |
 | `back`, `buckle` | Takes a card back into your hand, or puts a tool on your belt |
+| `reset` | Puts every card back where it was before you moved any, until you set off |
 | `walk` | Goes on to the next card on the board |
 | `pick` | Takes a card from [an unknown memory](rules.md#unknown-memories), by name, or `"none"` for the rest of it |
 | `go` | Takes a path on [the map](rules.md#the-map) to another stop, by its number. The way in is 0 |

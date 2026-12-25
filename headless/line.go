@@ -38,6 +38,7 @@ type Line struct {
 	In      int          `json:"in,omitempty"`     // a place on the board, from 1
 	Back    CardRef      `json:"back,omitempty"`   // take one back from the board
 	Buckle  CardRef      `json:"buckle,omitempty"` // move a tool to your belt
+	Reset   bool         `json:"reset,omitempty"`  // put every card back where it was before you moved any
 	Pick    CardRef      `json:"pick,omitempty"`   // a card from an unknown memory, or "none"
 	Walk    bool         `json:"walk,omitempty"`   // to the next card on the board
 	Go      int          `json:"go,omitempty"`     // to another stop on the map, counting from the way in, which is 0
@@ -86,7 +87,7 @@ func (l Line) IsCommand() bool { return l.commands() > 0 }
 func (l Line) commands() int {
 	return count(l.Play != "", l.Clear != "", l.Drop != nil, l.Belt != "",
 		l.Ability, l.End, l.Rest, l.Talent != "", l.Tree != "", l.Move != "", l.Reload,
-		l.Put != "", l.Back != "", l.Buckle != "", l.Pick != "", l.Walk, l.Go != 0, l.Open)
+		l.Put != "", l.Back != "", l.Buckle != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset)
 }
 
 func count(set ...bool) int {
@@ -103,7 +104,7 @@ func count(set ...bool) int {
 func (l Line) Command(r *sim.Run) (sim.Command, error) {
 	f := r.Fight
 	switch {
-	case l.Put != "", l.Back != "", l.Buckle != "", l.Pick != "", l.Walk, l.Go != 0, l.Open:
+	case l.Put != "", l.Back != "", l.Buckle != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset:
 		return l.delve(r)
 	case l.Talent != "":
 		return sim.Command{Kind: sim.Remember, Talent: l.Talent}, nil

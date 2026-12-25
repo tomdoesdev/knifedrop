@@ -17,6 +17,7 @@ const help = `The board
                        and Another Prisoner keeps it for you
   back rope            take one back
   buckle rope          move a tool from your hand to your belt, to use later on the board, or in a fight
+  reset                put every card back where it was before you moved any
   walk                 go to the next card. After the first, you can only use what's on your belt
   open                 try your luck with what's where you're standing, such as a coffin
   pick grit            take a card from an unknown memory for your own deck, or "pick none"
@@ -55,7 +56,7 @@ A line from a scenario works too, such as {"walk":true}.
 // plain are the commands that are just one word.
 var plain = map[string]headless.Line{
 	"rest": {Rest: true}, "end": {End: true},
-	"walk": {Walk: true}, "open": {Open: true}, "ability": {Ability: true},
+	"walk": {Walk: true}, "open": {Open: true}, "reset": {Reset: true}, "ability": {Ability: true},
 }
 
 // named are the ones that take a single name, which can be more than one word.

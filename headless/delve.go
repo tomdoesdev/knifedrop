@@ -89,6 +89,8 @@ func (l Line) delve(r *sim.Run) (sim.Command, error) {
 		return sim.Command{Kind: sim.TakePath, Num: l.Go}, nil
 	case l.Open:
 		return sim.Command{Kind: sim.OpenUp}, nil
+	case l.Reset:
+		return sim.Command{Kind: sim.ResetBoard}, nil
 	case l.Pick == pickNone:
 		return sim.Command{Kind: sim.PickCard}, nil
 	case l.Put != "":
@@ -145,6 +147,8 @@ func recordDelve(r *sim.Run, c sim.Command) Line {
 		return Line{Go: c.Num}
 	case sim.OpenUp:
 		return Line{Open: true}
+	case sim.ResetBoard:
+		return Line{Reset: true}
 	}
 	ref := RefTo(r.Delve.Find(c.Num))
 	switch c.Kind {
@@ -358,7 +362,19 @@ func writeDelveCard(c *sim.DelveCard) string {
 	if c == nil {
 		return ""
 	}
-	text := string(c.ID)
+	text := string(c.ID) + writeMarks(c)
+	for _, t := range c.Tools {
+		text += "+" + writeDelveCard(t)
+	}
+	if c.Given != nil {
+		text += "+" + writeDelveCard(c.Given)
+	}
+	return text
+}
+
+// writeMarks is everything about the card itself that comes after its name.
+func writeMarks(c *sim.DelveCard) string {
+	text := ""
 	for _, mark := range []struct {
 		applies bool
 		text    string
@@ -369,12 +385,6 @@ func writeDelveCard(c *sim.DelveCard) string {
 		if mark.applies {
 			text += mark.text
 		}
-	}
-	for _, t := range c.Tools {
-		text += "+" + writeDelveCard(t)
-	}
-	if c.Given != nil {
-		text += "+" + writeDelveCard(c.Given)
 	}
 	return text
 }
