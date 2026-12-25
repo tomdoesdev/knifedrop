@@ -40,7 +40,7 @@ This only works if the simulation always gives the same result for the same seed
 
 #### Playing in the terminal
 
-`mise run play` is the whole game as text. The screen shows each thing you can do the way you'd type it, and `help` lists the rest. `inspect r2` looks closely at one enemy, and `inspect` at all of them, the same as [on the page](rules.md#the-page). Only looking is never recorded.
+`mise run play` is the whole game as text. The screen shows each thing you can do the way you'd type it, and `help` lists the rest. `inspect r2` looks closely at one enemy, and `inspect` at all of them. Only looking is never recorded.
 
 ```
 mise run play -- -seed 7 -as pip
@@ -50,7 +50,7 @@ mise run play -- -from scenarios/delve-resting.jsonl
 
 - **Commands can be piped in,** one on each line, so a script can play too.
 - **`-from` carries on from where a file ends,** such as a recording or a scenario. That includes the middle of a fight. If the file goes wrong, it shows how things stood just before that.
-- **`-continue` carries on with your last run.** It saves in `runs/terminal`, away from the page's run, so they can't replace each other.
+- **`-continue` carries on with your last run.** It saves in `runs/terminal`, away from the real game's run, so they can't replace each other.
 - **It's recorded like any other run,** so anything you find can become a scenario.
 
 #### Playing the real game
@@ -70,7 +70,7 @@ echo 'wait 500; point 960 950; wait 700; shot fight.png' | mise run game -- -rep
 
 #### What the player knows
 
-The `player` package turns a run into everything the player can see and do, and nothing they can't. The game, the page, the terminal, and the checks in scenarios all start from it. **A client only has to draw it and send commands.**
+The `player` package turns a run into everything the player can see and do, and nothing they can't. The game, the terminal, and the checks in scenarios all start from it. **A client only has to draw it and send commands.**
 
 #### Runs as files
 
@@ -88,7 +88,7 @@ A run is a **JSON Lines** file: one JSON object on each line, played from top to
 |---|---|
 | `setup` | Starts one fight by itself, set up exactly. Only files can do this. Comes first, and only once |
 | `run` | Starts a run on [the board](rules.md#the-board), set up exactly. Comes first, and only once |
-| `start` | Starts what you'd play on the page, by name. It takes a `seed`, `delve`, and `adventurer`, and uses the first of anything left out. Comes first, and only once. It changes along with the content, so only check things that won't |
+| `start` | Starts what you'd choose in the real game, by name. It takes a `seed`, `delve`, and `adventurer`, and uses the first of anything left out. Comes first, and only once. It changes along with the content, so only check things that won't |
 | `play` | Plays a card from your hand by name. If you have two the same, that means the first that isn't a [bonus card](rules.md#bonus-cards). For another, add the number: `"slip#79"`. A recording adds it whenever the name alone would mean a different copy. `clear` and `drop` work the same way. `at` aims it, and can be left out if there's only one enemy. To put something [in the line](rules.md#cards-you-put-in-the-line), `at` is a rank. `choose` picks what a card like Well Rested does: `"find"` or `"heal"`. With `"find"`, list the cards too, such as `"find":["punch","lunge"]`. `"choose":"absorb"` takes in a strike yourself |
 | `move` | Moves something you've put in the line, with `at` for where to. If you have two the same, add the number |
 | `belt` | In a fight, uses something from your belt, with `at` to aim it. If you have two the same, add the number: `"bomb#46"` |
@@ -160,10 +160,10 @@ New commands and new things to check are added here as each system is built.
 This is how it works:
 
 - **A save is what you were when the fight began,** plus the run's seed. It isn't a copy of the fight. The seed deals the same fight again, so nothing in the middle of one ever needs saving.
-- **It's one JSON file,** `runs/save.json`. It's written to a temporary file first, so quitting halfway through can't spoil it.
+- **It's one JSON file,** `save.json`, in `runs/game` or `runs/terminal`. It's written to a temporary file first, so quitting halfway through can't spoil it.
 - **Between fights, everything you do is saved.** The save has the whole board, your hand, and the deck.
-- **There's one save for the page, and one for the terminal.** Starting a new run replaces it. Runs from files are never saved.
-- **It has a version number.** A save from a different version, or one that needs a card that's gone, is refused with a reason. The page then renames it, so nothing's lost, and starts a new run. If only the content's numbers have changed, it carries on with the new ones.
+- **There's one save for the real game, and one for the terminal.** Starting a new run replaces it. Runs from files are never saved.
+- **It has a version number.** A save from a different version, or one that needs a card that's gone, is refused with a reason. The real game then renames it, so nothing's lost, and you start a new run. If only the content's numbers have changed, it carries on with the new ones.
 - **If the rules crash, the game stops there.** The turn is only half finished, so nothing more is allowed, and the save isn't touched. You can go back to the last thing that was saved.
 
 ### Content in Lua [Decided]
@@ -182,7 +182,6 @@ Cards, talents, items, abilities, and enemies are Lua files, run inside the Go p
 |---|---|
 | `assets/content/` | The Lua files |
 | `assets/look/` | [Every picture, puppet, and font](look/building.md#where-the-files-go) |
-| `assets/page/` | The prototype's web page |
 
 - **It looks next to the program first,** then in the folder you're running it from, which is how `mise run` finds it.
 - **The Lua is read once, as the game starts.** If a file is missing or has a mistake in it, the game says what's wrong and stops.
@@ -190,7 +189,7 @@ Cards, talents, items, abilities, and enemies are Lua files, run inside the Go p
 
 ## Tools [Decided]
 
-The project uses **mise** to pin the versions of Go and the linter, and to run everyday tasks, such as playing and testing. The linter is **golangci-lint**, and `.golangci.yml` is its setup. If we ever need JavaScript tooling, use **Bun** instead of Node.js. The prototype's web page is plain HTML and JavaScript, so it needs neither. Only `mise run art` uses Bun. The setup is in `mise.toml`.
+The project uses **mise** to pin the versions of Go and the linter, and to run everyday tasks, such as playing and testing. The linter is **golangci-lint**, and `.golangci.yml` is its setup. If we ever need JavaScript tooling, use **Bun** instead of Node.js. Only `mise run art` uses it. The setup is in `mise.toml`.
 
 ### Checking the code
 

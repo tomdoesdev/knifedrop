@@ -140,3 +140,86 @@ func TestSlipSaysItSteadiesYou(t *testing.T) {
 		}
 	}
 }
+
+// A card says what it will do to each enemy, so that has to come true.
+func TestCardsKeepTheirPromises(t *testing.T) {
+	kept := 0
+	for seed := range uint64(60) {
+		kept += countPromises(t, seed)
+	}
+	if kept < 200 {
+		t.Errorf("only checked %d promises", kept)
+	}
+}
+
+// countPromises plays a fight with every card it can, and counts the promises kept.
+func countPromises(t *testing.T, seed uint64) (kept int) {
+	t.Helper()
+	keystone := []string{"heavy_hands", "striker"}[seed%2]
+	r := start(t, headless.RunSetup{Seed: seed, Adventurer: "marta", Talents: []sim.TalentID{"bare_hands", sim.TalentID(keystone), "worked_up"},
+		Delve: headless.DelveSetup{ID: "crown", Row: []string{"ogre", "skeletons", "rats"}}})
+	play(t, r, headless.Line{Walk: true})
+	for v := player.Look(r); !v.Over; {
+		line, aim := firstAimed(v)
+		was := slices.Clone(r.Fight.Enemies)
+		play(t, r, line)
+		next := player.Look(r)
+		if aim != nil && next.Round == v.Round {
+			kept++
+			checkPromise(t, fmt.Sprintf("seed %d: %s", seed, line.Play), *aim, was, r.Fight.Enemies)
+		}
+		v = next
+	}
+	return kept
+}
+
+func play(t *testing.T, r *sim.Run, line headless.Line) {
+	t.Helper()
+	c, err := line.Command(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Apply(c); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// firstAimed plays the first card you can aim at someone, at whoever is furthest
+// away. If there isn't one, it ends your turn, and aims at nobody.
+func firstAimed(v player.View) (line headless.Line, aim *player.Target) {
+	i := slices.IndexFunc(v.Hand, func(c player.Card) bool { return len(c.Targets) > 0 && !c.Item })
+	if i < 0 {
+		return endTurn(v), nil
+	}
+	card := v.Hand[i]
+	aim = &card.Targets[len(card.Targets)-1]
+	return headless.Line{Play: headless.CardRef(card.ID), At: &aim.At}, aim
+}
+
+// endTurn does that, or first discards what it has to.
+func endTurn(v player.View) headless.Line {
+	if v.Drop == 0 {
+		return headless.Line{End: true}
+	}
+	var line headless.Line
+	for _, c := range v.Hand {
+		if c.Spare && len(line.Drop) < v.Drop {
+			line.Drop = append(line.Drop, headless.CardRef(c.ID))
+		}
+	}
+	return line
+}
+
+// checkPromise follows whoever you aimed at, because a card can move them.
+func checkPromise(t *testing.T, what string, aim player.Target, was, now []sim.Enemy) {
+	t.Helper()
+	i := slices.IndexFunc(was, func(e sim.Enemy) bool { return e.At == aim.At })
+	before, after := was[i].Health, 0
+	j := slices.IndexFunc(now, func(e sim.Enemy) bool { return e.Subject() == was[i].Subject() })
+	if j >= 0 {
+		after = now[j].Health
+	}
+	if before-after != aim.Loses || (j < 0) != aim.Dies {
+		t.Fatalf("%s promised %d (dies: %v), but it went from %d to %d", what, aim.Loses, aim.Dies, before, after)
+	}
+}

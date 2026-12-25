@@ -1,6 +1,6 @@
 # Knifedrop
 
-A 2D roguelite dungeon crawler where your gear is your deck. The design comes first. The code is one set of rules with three ways to play it: the real game, a terminal, and a simple web page. You build your own fights on a board of cards, walk it, and fight what's there.
+A 2D roguelite dungeon crawler where your gear is your deck. The design comes first. The code is one set of rules with two ways to play it: the real game, and a terminal. You build your own fights on a board of cards, walk it, and fight what's there.
 
 ## Finding your way around
 
@@ -25,7 +25,7 @@ A 2D roguelite dungeon crawler where your gear is your deck. The design comes fi
 ## Working on the prototype
 
 - Follow `docs/rules.md`. It has the exact rules, content, and numbers, and `docs/board.md`, `docs/dungeon.md`, and `docs/threat.md` explain the ones outside a fight. `docs/plan.md` says what's next, and what's only half built.
-- `sim/` holds all the rules, and never prints, reads input, or uses unseeded randomness. `cmd/game/` is the real game (`mise run game`), and `cmd/web/` is the prototype's page (`mise run web`). Neither works out any rules of its own. They only get what the player knows, so never add anything hidden to the view. "Where the rules are" in `docs/rules.md` says which file does what.
+- `sim/` holds all the rules, and never prints, reads input, or uses unseeded randomness. `cmd/game/` is the real game (`mise run game`), and `cmd/play/` is the terminal (`mise run play`). Neither works out any rules of its own. They only get what the player knows, so never add anything hidden to the view. "Where the rules are" in `docs/rules.md` says which file does what.
 - `assets/` ships next to the program, and is read when it starts. Never embed it.
 - `assets/content/` has the cards, talents, items, adventurers, enemies, effects, auras, and dungeons, as Lua. Read `docs/content.md` before changing it.
 - `assets/look/` has the art. Most of it is made from the drawings in `docs/look/mockups/` by `mise run art`, so change those instead of the pictures. Cards' symbols and numbers are worked out from their Lua, never drawn or typed. Read `docs/look/building.md` before changing how anything looks.
@@ -34,7 +34,7 @@ A 2D roguelite dungeon crawler where your gear is your deck. The design comes fi
 - When something depends on a condition, look for an aura's effect with `Has`, not where it came from. `docs/auras.md` explains why.
 - `scenarios/whole-run-*.jsonl` are recorded runs. If one breaks and you meant to change the rules, replace it. "Recorded runs" in `docs/tech.md` says how. They don't measure balance, so ask the user to play instead of simulating it.
 - **Headless first:** give every new rule a file in `scenarios/` that plays it and checks it. The format is in `docs/tech.md`. Run them with `mise run headless`.
-- **The terminal comes first.** Anything you can do or see has to work in `mise run play` first. What the player knows belongs in `player/`, never in `cmd/game/` or `cmd/web/`. To look at something yourself, pipe commands in: `printf 'walk\nlook\n' | mise run play -- -seed 7`.
+- **The terminal comes first.** Anything you can do or see has to work in `mise run play` first. What the player knows belongs in `player/`, never in `cmd/game/` or `cmd/play/`. To look at something yourself, pipe commands in: `printf 'walk\nlook\n' | mise run play -- -seed 7`.
 - **The same seed and commands always give the same run,** whichever client sent them.
 - Run `mise run check` before calling anything done. It vets, lints, and tests. A hook also runs it when you finish. `mise run fix` fixes the formatting.
 - **Keep the Go code clean:** fix every lint warning the check finds, whatever it's about, and even if it was there before your change. Fix the code instead of hiding the warning with `//nolint` or a change to `.golangci.yml`. If you think a warning is wrong, ask first. `mise run lint` runs only the linter.

@@ -20,7 +20,6 @@ The project uses **mise** for its tools and tasks. They're in `mise.toml`, and `
 | `cmd/play/` | The whole game in the terminal (`mise run play`) |
 | `cmd/game/` | [The real game](look/building.md), with art and animation (`mise run game`) |
 | `look/` | Colours, puppets, poses, and clips for the real game. It reads them, and never draws anything |
-| `cmd/web/` | A simple web page for playing with the mouse |
 
 The main dependencies are gopher-lua, which runs the [content](content.md), and [Ebitengine](tech.md#the-engine-direction), which draws the real game.
 
@@ -78,8 +77,6 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | What a script can see and do | `scripts_game.go` in a fight, `scripts_row.go` on the board, and `scripts.go` for how they run |
 
 **The board never sees a fight.** A `delver` is you on the board. It says who you've met, and the run starts the fight, then says how it went when you've won. The preview of what's ahead uses the same `delver` on a copy, and counts every fight as won, so it can't disagree with the real rules.
-
-**Why a web page:** the browser already handles text, hovering, and clicking, so we can spend the time on the rules. It's only for the prototype, and doesn't decide anything about the real game's engine.
 
 ## How the code fits together
 
@@ -514,7 +511,7 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, Bro
 
 ### What each floor asks for
 
-**Each floor asks for one thing, and all three are different.** The page and the terminal show whether it has it as you move cards. It's settled when you set off, so nothing that happens on the way changes it.
+**Each floor asks for one thing, and all three are different.** The game and the terminal show whether it has it as you move cards. It's settled when you set off, so nothing that happens on the way changes it.
 
 | It asks you to | It has that if |
 |---|---|
@@ -739,35 +736,7 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 | Crypt | You find what's in a vault on the same level, and it adds no threat. An Ogre is fixed in the last place of the board on the way, a level higher than the dungeon's level |
 | Stairs | You go straight down. On the last level, you meet the Keeper on one more board, in the last place |
 
-## The page
-
-A web page in the spirit of **Caves of Qud**: a dark teal world, monospaced text, and small pixel pictures in two or three colours. There's no sound yet.
-
-- **The map comes first.** Click a stop to set off for it, or press its number. The paths you can take are gold. While you're on the way, the top of the page says where you're going, and `M` shows the map again.
-- **You plan the board with cards.** Drag them into place, or click one and then a place. It shows what a card would touch as you move it, what each gap would give you, and what each prize would pay. `Enter` sets off, and then you can't change it.
-- **Then you watch yourself walk it.** Each floor becomes a corridor of rooms, seen from the side. You go from room to room without pressing anything, and see what each one does to you.
-- **You only stop when something needs you:** a fight, a card to choose, or something you could remember after a win. `Enter` hurries you along. Any other key stops you, and so does choosing something from your belt.
-- **Fights are seen from the side too,** with you on the left. The two ranks that can hit you are tinted red. The corridor stays along the top, so you can see what's left. Beside it is what the terrain wants from you, and whether you'd keep to it if you won now.
-- **In a fight,** click a card and then an enemy, or use the number keys, arrows, and Enter. Your belt is in a strip above your hand, on `Z` to `B`. Choosing a card shows what it would really do to each enemy.
-- **Inspect an enemy by clicking it,** when you haven't chosen a card. You see its health, what it's doing and when that lands, what would break it, and what every aura on it does. `I` shows everyone in the line. It never shows what they'll do after that, or uses up anything.
-- **When your hand is too full,** click the cards to discard, or use their numbers, then press `Enter`.
-- **Each enemy has a square for every turn left** on something slow, and the damage that would break it. The row of numbers over your head is the total coming on each of the next four turns. Your block is already off this turn's number, which turns blue. How much you have is beside your health bar. Choosing a card also shows if it would break something.
-- **The faded part of your health bar is what you'd lose if you ended your turn now.** A skull over your head means it would kill you. Both change as you play cards. [Forecasts](auras.md#forecasts) explains what's counted.
-- **`End turn` says how much health you'd lose too,** and so does any card that would end your turn, by overexerting or because that's what it does. If it depends on who you aim it at, it gives both ends, such as `lose 5 to 24 health`.
-- **If you fight with your feet, a sign over your head says how you're standing.** Green is fleet-footed, with how much you've breath to dodge. Yellow is out of breath. Red is flat-footed, and then any card that would get your footing back lights up, along with whoever you could use it on.
-- **Press `?`** for all the keys.
-- **`T` shows both trees,** what each talent does, what it leads to, and what you could take now. Until you've chosen a keystone, you can switch between them to see their paths. The button at the top says how many memories you have, and any keepsakes.
-- **Anything you put in the line is drawn in its rank.** A strike is only a name with a `↯`, because it hasn't landed yet. With Shifting ground, there's a button for each thing you could move.
-- **`View deck`, or `D`,** shows every card in your deck and what put it there, at any time. It never shows the order. During a fight it includes anything the fight added, such as a Daze, and marks what you've cleared.
-- **The page is only sent what you know,** so it can't give away what's in the deck, or in the treasure.
-- **Every run is recorded** in the same format as the headless runner. `New run` offers the same one again.
-- **Close it whenever you like.** Your run is [saved](tech.md#saving), and it's there when you come back.
-
-**How it works:** a small Go program serves the page to your own computer only. The page sends a command, and gets back what happened and how things stand now. **It never works out a rule itself,** so throwing it away later loses nothing. It's plain HTML, CSS, and JavaScript in `assets/page/`, with no framework or build step. `map.js` draws the map, `row.js` draws the board, `room.js` paints each of its rooms, `sprites.js` has the pictures as text, and `game.js` does everything else.
-
-**To add a picture,** draw it in `sprites.js` with 12 rows of 12 characters, under the enemy's or item's `id`. For a card on the board, paint its room in `room.js`, under the card's `id`. A stop on the map works the same way. Monsters don't need one, because the room shows who's in it. Tests make sure nothing's been forgotten.
-
-Headless fights cover testing. You can play on the page, or [in the terminal](tech.md#playing-in-the-terminal).
+## What you're always shown
 
 Always show what a card costs, and who it reaches, before it's played. Always show what ending your turn would cost you, too.
 

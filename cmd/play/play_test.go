@@ -22,7 +22,7 @@ func TestMain(m *testing.M) {
 }
 
 // Anything you can do can be typed, and whole runs can be played that way. If this
-// fails after adding a command, teach words.go about it before the page.
+// fails after adding a command, teach words.go about it before the real game.
 func TestEverythingCanBeTyped(t *testing.T) {
 	tried := map[sim.CommandKind]int{}
 	ended := 0
