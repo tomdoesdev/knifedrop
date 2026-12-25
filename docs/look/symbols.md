@@ -44,7 +44,7 @@
 | Gold edge | A [bonus card](../rules.md#bonus-cards) |
 
 - **The cost is in an amber diamond,** the same shape as the pips it fills on your exertion bar. So a 3 fills three of them.
-- **The dots along the bottom are where it's [super effective](../combat.md#super-effective-range-decided).** There are six, one for each [rank](../combat.md#fighting-in-a-line-direction), and the nearest is on the left. When you pick the card up, the same dots light up on the floor under the enemies. No dots means it's the same everywhere.
+- **The dots along the bottom are where it's [super effective](../combat.md#super-effective-range-decided).** There are six, one for each [rank](../combat.md#fighting-in-a-line-direction), and the nearest is on the left. When you pick the card up, the same dots light up on the floor under the enemies. In your hand, a card only shows them when you point at it or pick it up. No dots means it's the same everywhere.
 - **What comes after a target only happens there.** So a target ▸ a shield is block for hitting someone in range.
 - **One solid bar instead of dots means everyone at once.**
 - **The number changes when something changes it.** If you'd do 3 more to whoever you're pointing at, the card says so.
@@ -55,7 +55,7 @@
 
 **A knife has to be up close, and an arrow doesn't.** So you know who you can get away from by pushing them.
 
-- **The top line is what they'll do.** The small line under it is how much damage breaks it, and anything extra.
+- **The top line is what they'll do.** What you'd get for being hurt by it is on the same line, such as a bad card. A small line under it is how much damage breaks it, but only while you're thinking about an attack, or pointing at them.
 - **Other plans have their own symbols:** a hand coming out of the ground brings someone new, two people and a needle mends the others, and two people and a drum makes them hit harder.
 - **If they'll lose the turn,** a clock takes the place of the attack, and the attack waits underneath it.
 - **If they're too far away to attack,** an arrow says they'll step up instead.

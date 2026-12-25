@@ -343,7 +343,7 @@ func (a Aura) counted(stacks int) string {
 }
 
 // named is for whatever gives it out. Once someone has it, the time left
-// matters more.
+// matters more. What it does is in the notes, which notes.go writes.
 func (a Aura) named(stacks int) string {
 	name := strings.ToLower(a.Name)
 	if stacks > 1 {
@@ -354,7 +354,7 @@ func (a Aura) named(stacks int) string {
 	} else if a.Lasts > 1 {
 		name += fmt.Sprintf(" for %d turns", a.Lasts)
 	}
-	return fmt.Sprintf("%s (%s)", name, a.Text)
+	return name
 }
 
 // slipped is for a card that makes someone's attack miss you.

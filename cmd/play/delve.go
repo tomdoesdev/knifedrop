@@ -49,6 +49,7 @@ func (s screen) found(v *player.Row) {
 		s.row("pick "+string(c.ID), fmt.Sprintf("%s. [%d] %s", c.Name, c.Cost, c.Text+more(c.Super)))
 	}
 	s.row("pick none", "Leave the rest")
+	s.notes(notesIn(v.Found))
 }
 
 // level draws the map. Each stop has the number you'd type to go there.

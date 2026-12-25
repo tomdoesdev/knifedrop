@@ -35,7 +35,7 @@ func (in *interpreter) readCatches(d *definition, c *CardKind) {
 	})
 	c.Play = func(*Fight, Rank) {}
 	c.Signs = in.signing().when(means(SignHoldingOn), c.catches)
-	c.Text = fmt.Sprintf("If you're holding it when your turn ends, %s. Play it to step around it", does)
+	c.Text = fmt.Sprintf("At the end of your turn, %s. Play it to be rid of it", does)
 }
 
 // readSprings reads what a good one does if you set it, on top of what it does if you
@@ -48,7 +48,7 @@ func (in *interpreter) readSprings(d *definition, c *CardKind) {
 	}
 	c.Play = orSet(c.Play)
 	c.Signs = append(c.Signs, in.signing().when(means(SignSpringing), c.springs.deeds)...)
-	c.Text += fmt.Sprintf(". Or set it in an empty rank: %s to whoever you move there", c.springs.text)
+	c.Text += fmt.Sprintf(". Or set a trap: %s", c.springs.text)
 }
 
 // readPlaced reads a card that only goes in the line. You aim it at a
@@ -63,7 +63,7 @@ func (in *interpreter) readPlaced(d *definition, c *CardKind) {
 	}
 	c.stands, c.Play = in.readBlow(d, string(onTurn)), (*Fight).set
 	c.Signs = in.signing().when(means(SignEachTurn), c.stands.deeds)
-	c.Text = fmt.Sprintf("stands in an empty rank: %s to the ranks either side, each turn. An enemy in its rank knocks it down", c.stands.text)
+	c.Text = fmt.Sprintf("stands in an empty rank until an enemy steps there: %s a turn, to either side", c.stands.text)
 }
 
 // readBlow reads what something in the line does to an enemy.

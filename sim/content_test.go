@@ -237,7 +237,7 @@ func TestTextComesFromTheNumbers(t *testing.T) {
 		`sweep(6), push()`:                       "6 damage to it and the ranks either side, push back 2 ranks",
 		`block(2), heal(3), recover(4), draw(1)`: "2 block, heal 3, lower your exertion by 4, draw a card",
 		`draw(2)`:                                "draw 2 cards",
-		`damage(2, 3), delay()`:                  "2 damage to any enemy, 3 times, delays it a turn, but then it hits harder",
+		`damage(2, 3), delay()`:                  "2 damage to any enemy, 3 times, delay it a turn",
 	} {
 		lib, err := loadText(`item { id = "x", name = "X", on_use = { ` + fields + ` } }`)
 		if err != nil {
@@ -488,11 +488,20 @@ func TestAuraText(t *testing.T) {
 		t.Fatal(err)
 	}
 	for id, want := range map[CardID]string{
-		"x": "6 damage to any enemy, 2 ablaze for 3 turns (4 damage a turn, +1 from hits)", // in the order the effects are written
-		"y": "heal 1, bold (+2 from hits, for one hit, while whoever gave it lives)",
-		"z": "heal 1, cold for a turn (+1 from hits, shivers)",
+		"x": "6 damage to any enemy, 2 ablaze for 3 turns",
+		"y": "heal 1, bold",
+		"z": "heal 1, cold for a turn",
 	} {
 		if got := lib.cards[id].Text; got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+	for id, want := range map[AuraID]string{
+		"a": "4 damage a turn, +1 from hits", // in the order the effects are written
+		"b": "+2 from hits, for one hit, while whoever gave it lives",
+		"c": "+1 from hits, shivers",
+	} {
+		if got := lib.auras[id].Text; got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	}

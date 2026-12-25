@@ -23,6 +23,7 @@ func (s screen) closely(e player.Enemy) {
 	for _, line := range e.About {
 		s.say("       %s", line)
 	}
+	s.notes(e.Notes)
 	for _, a := range e.Auras {
 		s.say("  %s: %s", aura(a), a.Text)
 	}

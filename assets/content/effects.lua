@@ -49,8 +49,8 @@ effect {
 effect { id = "knockout", name = "Knockout", text = "breaking an attack hurts them as much as it would have hurt you", on_break = { damage(size) } }
 
 -- You start with this one, and overexerting swaps it for being flat-footed. auras.lua has both.
-effect { id = "fleet_footwork", name = "Fleet Footwork", text = "you start each fight fleet-footed, so you dodge attacks for as long as you've breath to. Overexerting stops that until you slip someone's attack", signs = { "start > dodge" }, on_fight_start = { gain("fleet_footed") } }
-effect { id = "dodges", name = "Dodges", text = "you dodge every attack, for 1 exertion for every {n} damage, rounded up", signs = { "dodge" }, marker = true }
+effect { id = "fleet_footwork", name = "Fleet Footwork", text = "you start each fight fleet-footed. Overexerting stops that until you slip an attack", signs = { "start > dodge" }, on_fight_start = { gain("fleet_footed") } }
+effect { id = "dodges", name = "Dodges", text = "you dodge attacks, for 1 exertion per {n} damage", signs = { "dodge" }, marker = true }
 effect { id = "flat_footed", name = "Flat-footed", bad = true, text = "you can't dodge", signs = { "no dodge" }, marker = true }
 effect { id = "weaving", name = "Weaving", text = "dodging an attack costs {n} exertion at most", signs = { "dodge > n exertion" }, marker = true }
 
@@ -103,7 +103,7 @@ effect { id = "thunderhead",  name = "Thunderhead",      text = "strikes land st
 
 effect { id = "twice",    name = "Twice",    text = "your attack happens twice", signs = { "twice" }, marker = true }
 effect { id = "rising",   name = "Rising",   text = "gets back up once with half its health, unless you beat them all in the same turn", signs = { "death > start" }, marker = true }
-effect { id = "unshaken", name = "Unshaken", text = "breaking its attack doesn't leave it reeling, so it starts again straight away", signs = { "break > no reeling" }, marker = true }
+effect { id = "unshaken", name = "Unshaken", text = "starts again straight away if you break its attack", signs = { "break > no reeling" }, marker = true }
 
 -- Effects of terrain, measured per stack.
 effect { id = "patience_damage", name = "Patience", text = "your attacks gain +{n} per turn held", adds = "held_damage" }

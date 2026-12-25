@@ -155,13 +155,12 @@ func (s screen) stopping() {
 	}
 }
 
-// dodging is what ending your turn now would make you dodge.
+// dodging is what dodging would take if you ended your turn now. How much it saves you is
+// already off what they'll hit for.
 func (s screen) dodging() {
-	d := s.v.Dodges
-	if d.Damage == 0 {
-		return
+	if s.v.Dodges.Cost > 0 {
+		s.say("If you stop now, dodging will take %d exertion", s.v.Dodges.Cost)
 	}
-	s.say("If you stop now, you'll dodge %d damage, for %d exertion", d.Damage, d.Cost)
 }
 
 // footing is how you're standing, and how much you could still dodge.
@@ -195,11 +194,7 @@ func (s screen) coming() {
 	for _, n := range s.v.Coming[1:] {
 		later = append(later, strconv.Itoa(n))
 	}
-	now := "this turn"
-	if s.v.Block > 0 {
-		now += fmt.Sprintf(" after your %d block", s.v.Block)
-	}
-	s.say("Together they'll hit for %d %s, then %s on the turns after, not counting what they haven't started", s.v.Coming[0], now, strings.Join(later, ", "))
+	s.say("Together they'll hurt you for %d this turn, after anything you block or dodge. Then they'll hit for %s on the turns after, not counting what they haven't started", s.v.Coming[0], strings.Join(later, ", "))
 }
 
 // held is everything you could use.
@@ -217,6 +212,26 @@ func (s screen) held() {
 	}
 	for _, c := range v.Belt {
 		s.card("belt", itemName(v.Belt, c), c)
+	}
+	s.notes(slices.Concat(notesOn(v.Hand), notesOn(v.Belt)))
+}
+
+func notesOn(cards []player.Card) []sim.Note {
+	var all []sim.Note
+	for _, c := range cards {
+		all = append(all, c.Notes...)
+	}
+	return all
+}
+
+// notes is what everything that's only been named means, once each.
+func (s screen) notes(all []sim.Note) {
+	said := map[string]bool{}
+	for _, n := range all {
+		if !said[n.Name] {
+			s.say("  %s: %s", n.Name, n.Text)
+		}
+		said[n.Name] = true
 	}
 }
 
@@ -381,6 +396,15 @@ func (s screen) deck() {
 		}
 		s.say("  %d %-18s [%d] %s (%s%s)", c.Count, c.ID, c.Cost, c.Text+more(c.Super), c.From, cleared)
 	}
+	s.notes(notesIn(s.v.Deck))
+}
+
+func notesIn(cards []player.DeckCard) []sim.Note {
+	var all []sim.Note
+	for _, c := range cards {
+		all = append(all, c.Notes...)
+	}
+	return all
 }
 
 func (s screen) piles() {

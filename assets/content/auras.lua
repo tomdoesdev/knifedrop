@@ -59,7 +59,7 @@ aura { id = "calling",  name = "Calling", effects = { howling = 1 } }
 aura { id = "harrying", name = "Harrying",           effects = { tiring = 1 } }
 aura { id = "foul", name = "Foul", text = "you're hexed if one of its attacks gets through", on_hurting = { gain("hexed") } }
 aura {
-  id = "underfoot", name = "Underfoot", text = "the first of its attacks to get through puts a Fumble in your deck",
+  id = "underfoot", name = "Underfoot", text = "its first attack to get through gives you a Fumble",
   on_hurting = { add_card("fumble"), use_up() },
 }
 
@@ -105,7 +105,7 @@ aura { id = "looming",  name = "Looming",   effects = { windup_damage = 6 } }
 aura { id = "surging",  name = "Surging",   effects = { drawn_out = 1 } }
 aura { id = "waterfed", name = "Water-fed", effects = { knitting = 3 } }
 aura {
-  id = "grasping", name = "Grasping", text = "the first of its attacks to get through puts a Strain in your deck",
+  id = "grasping", name = "Grasping", text = "its first attack to get through gives you a Strain",
   on_hurting = { add_card("strain"), use_up() },
 }
 aura { id = "stoked", name = "Stoked", effects = { bloodied = 3 } }

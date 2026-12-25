@@ -88,7 +88,7 @@ var deeds = map[string]func(*given) deed{
 		return deed{to: toThem, do: at((*Fight).drag), say: words("drag it to the front"), show: showing(SignDragging)}
 	},
 	"delay": func(*given) deed {
-		return deed{to: toThem, do: at((*Fight).delay), say: words("delays it a turn, but then it hits harder"), show: showing(SignDelaying)}
+		return deed{to: toThem, do: at((*Fight).delay), say: words("delay it a turn"), show: showing(SignDelaying)}
 	},
 	"apply": applyDeed,
 	"step_past": func(*given) deed {

@@ -136,6 +136,10 @@ func (a *app) dragged(i int) bool {
 
 func (a *app) handCard(p pen, i int) {
 	c, s := a.view.Hand[i], a.sprites[i]
+	shown := s.face
+	if !a.raised(i) {
+		shown.Range, shown.Calls = nil, false // it only matters once you're thinking of playing it
+	}
 	q := p.to(s.x, s.y).turned(s.turn).sized(s.k).to(0, -cardHigh)
 	q.faded(.4).to(0, 10).silhouette(s.face, 0, ink)
 	switch {
@@ -146,7 +150,7 @@ func (a *app) handCard(p pen, i int) {
 	case c.BonusCard:
 		q.silhouette(s.face, 6, faint(pale, .8))
 	}
-	q.card(s.face)
+	q.card(shown)
 	if a.dull(i) {
 		q.silhouette(s.face, 0, faint(ink, .5))
 	}
@@ -179,7 +183,7 @@ func (a *app) dull(i int) bool {
 }
 
 func (a *app) aboutCard(c player.Card) *tip {
-	t := says(c.Name, c.Text, c.Super)
+	t := noting(c.Name, c.Text, c.Notes, c.Super)
 	t.rows = append(t.rows, whyNow(c)...)
 	if c.Overexerts {
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignOverexerts}}, "It'd take more breath than you have. It happens twice, then your turn ends and you get a Strain"})
@@ -300,7 +304,10 @@ func (a *app) costs(p pen) {
 	p.plaque(append(line, sim.Sign{Means: sim.SignBadCard}, sim.Sign{Means: sim.SignEnding}), 272, 876, 36, blood, onlyIn(cream))
 }
 
-func beltX(i int) float64 { return 32 + 96*float64(i) }
+// Your ability is first, so it stays where it is as you use things up.
+const abilityX = 32.0
+
+func beltX(i int) float64 { return abilityX + 108 + 96*float64(i) }
 
 func (p pen) slot(x, y float64, c color.RGBA) { p.notched(x, y, 88, 88, 12, c) }
 
@@ -311,13 +318,11 @@ func (a *app) belt(p pen) {
 	c := pick(ready, lamp, slate)
 	p.symbol(sim.SignQuickly, 50, 936, 30, c)
 	p.write(bold, 23, 70, 936, c, left, times(pick(ready, 1, 0)))
-	for i := range max(3, len(v.Belt)) {
-		p.slot(beltX(i), 964, faint(ink, pick(i < len(v.Belt), .85, .5)))
-		if i < len(v.Belt) {
-			a.item(p, i)
-		}
+	a.abilityButton(p, abilityX)
+	for i := range v.Belt {
+		p.slot(beltX(i), 964, faint(ink, .85))
+		a.item(p, i)
 	}
-	a.abilityButton(p, beltX(max(3, len(v.Belt)))+12)
 }
 
 func (a *app) item(p pen, i int) {
@@ -333,7 +338,7 @@ func (a *app) item(p pen, i int) {
 	if it.Uses > 0 {
 		p.tag(x+70, 1040, 19, bone, times(it.Uses))
 	}
-	z := zone{id: id, x: x, y: 964, w: 88, h: 88, tip: saying(it.Name, it.Text, it.Super)}
+	z := zone{id: id, x: x, y: 964, w: 88, h: 88, tip: func() *tip { return noting(it.Name, it.Text, it.Notes, it.Super) }}
 	if it.Playable {
 		z.do, z.lift = func() { a.choose("belt", i) }, func() { a.pickUp("belt", i) }
 	}
@@ -366,11 +371,7 @@ func (a *app) abilityButton(p pen, x float64) {
 
 func (a *app) aboutAbility() *tip {
 	who := a.view.Adventurer
-	t := says(who.AbilityName, who.Ability)
-	for _, line := range who.Signs {
-		t.rows = append(t.rows, tipRow{signs: line})
-	}
-	return t
+	return noting(who.AbilityName, who.Ability, sim.Notes(who.Signs))
 }
 
 func (a *app) piles(p pen) {
@@ -402,27 +403,20 @@ func countUp(names []string) string {
 	return pick(text == "", "Nothing", text)
 }
 
-// endButton ends your turn, and says what that would cost.
+// endButton ends your turn. What that would cost is over your head, and on your health bar.
 func (a *app) endButton(p pen) {
 	v := a.view
 	lit := a.next == nil && (v.Drop == 0 || len(a.giving) == v.Drop)
 	if v.Over {
 		return
 	}
-	line := sim.Signs{{Means: sim.SignEnding}}
-	switch {
-	case v.Drop > 0:
-		line = sim.Signs{{Means: "drop"}}
-	case v.Loses > 0:
-		line = append(line, sim.Sign{Means: sim.SignHurting, N: -v.Loses})
-	}
-	q := a.goButton(p, "end", lit, a.endTurn, pick(v.Drop > 0, saying("Too many cards", fmt.Sprintf("Choose %d to discard", v.Drop)), saying("End your turn", "Or press E")))
+	q := a.goButton(p, "end", lit, a.endTurn, pick(v.Drop > 0, saying("Too many cards", fmt.Sprintf("Choose %d to discard", v.Drop)), saying("End your turn", pick(v.Loses > 0, fmt.Sprintf("You'd lose %d health", v.Loses), "You wouldn't lose any health"), "Or press E")))
 	if v.Drop > 0 {
 		q.symbol("drop", 1748, 994, 46, ink)
 		q.write(bold, 36, 1784, 993, ink, left, fmt.Sprintf("%d/%d", len(a.giving), v.Drop))
 		return
 	}
-	q.fittedSigns(line, 1770, 994, 48, 180, middle, onlyIn(ink))
+	q.symbol(sim.SignEnding, 1770, 994, 48, ink)
 }
 
 // goButton is the big one in the corner that moves things along.
@@ -504,7 +498,7 @@ func (a *app) searching(p pen) {
 		}
 		id := fmt.Sprintf("find%d", i)
 		x, y := gridAt(i, len(a.view.Search), 7, 262, 220, 300)
-		a.gridCard(p, id, deckFace(c), x, y, .86, c.Count-taken, saying(c.Name, c.Text, c.Super), pick(taken < c.Count, func() { a.finds(c.ID) }, nil))
+		a.gridCard(p, id, deckFace(c), x, y, .86, c.Count-taken, func() *tip { return noting(c.Name, c.Text, c.Notes, c.Super) }, pick(taken < c.Count, func() { a.finds(c.ID) }, nil))
 	}
 }
 
