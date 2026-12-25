@@ -22,13 +22,13 @@ func (a *app) topBar(p pen) {
 		p.symbol(sim.SignGoingDown, 48, 32, 32, bone)
 		p.write(bold, 27, 74, 31, bone, left, fmt.Sprint(r.Level))
 		p.write(bold, 27, 100, 31, faint(bone, .4), left, fmt.Sprintf("/%d", r.Levels))
-		a.zone(zone{id: "map", x: 24, y: 6, w: 130, h: 54, do: a.opens("map"), tip: says(r.Name, fmt.Sprintf("Level %d of %d, round %d", r.Level, r.Levels, r.Round), "Look at the map")})
+		a.zone(zone{id: "map", x: 24, y: 6, w: 130, h: 54, do: a.opens("map"), tip: saying(r.Name, fmt.Sprintf("Level %d of %d, round %d", r.Level, r.Levels, r.Round), "Look at the map")})
 		a.dares(p, r)
 	}
 	a.eye(p)
 	a.lessons(p)
 	p.symbol("menu", 1873, 32, 30, faint(bone, pick(a.hot("menu"), 1, .75)))
-	a.zone(zone{id: "menu", x: 1845, y: 6, w: 60, h: 54, do: a.opens("menu"), tip: says("Settings")})
+	a.zone(zone{id: "menu", x: 1845, y: 6, w: 60, h: 54, do: a.opens("menu"), tip: saying("Settings")})
 }
 
 func (a *app) opens(what string) func() {
@@ -49,7 +49,7 @@ func (a *app) dares(p pen, r *player.Row) {
 		p.arrowed(x, 14, 82, 38, 9, ink)
 		p.symbol("hill", x+25, 33, 24, bone)
 		p.symbol(pick(c.Kept, sim.SignClearing, sim.SignNo), x+56, 33, 24, pick(c.Kept, green, violet))
-		a.zone(zone{id: fmt.Sprintf("dare%d", i), x: x, y: 10, w: 82, h: 46, tip: says(c.Name, c.Text, pick(c.Kept, "You're keeping to it so far", "You haven't kept to it"))})
+		a.zone(zone{id: fmt.Sprintf("dare%d", i), x: x, y: 10, w: 82, h: 46, tip: saying(c.Name, c.Text, pick(c.Kept, "You're keeping to it so far", "You haven't kept to it"))})
 	}
 }
 
@@ -69,11 +69,15 @@ func (a *app) eye(p pen) {
 	p.dot(x, y, iris, violet)
 	p.shape(ink, x, y-iris, x+5, y, x, y+iris, x-5, y)
 	p.write(bold, 27, 1056, 32, violet, left, fmt.Sprint(a.view.Threat))
+	a.zone(zone{id: "eye", x: 850, y: 4, w: 280, h: 66, tip: a.aboutThreat})
+}
+
+func (a *app) aboutThreat() *tip {
 	t := says("Threat", "The Keeper hears everything. When this fills up, they come for you")
 	if r := a.view.Row; r != nil {
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignThreat, N: r.NextAt}}, r.Next})
 	}
-	a.zone(zone{id: "eye", x: 850, y: 4, w: 280, h: 66, tip: t})
+	return t
 }
 
 // lens is the shape of an eye.
@@ -97,21 +101,21 @@ func (a *app) lessons(p pen) {
 		for i := range v.ExperienceFor {
 			p.box(1534+float64(i)*17, 19, 11, 24, pick(i < v.Experience, lamp, slate))
 		}
-		a.zone(zone{id: "xp", x: 1488, y: 6, w: 130, h: 54, tip: says("Experience", fmt.Sprintf("%d of %d towards your next memory", v.Experience, v.ExperienceFor))})
+		a.zone(zone{id: "xp", x: 1488, y: 6, w: 130, h: 54, tip: saying("Experience", fmt.Sprintf("%d of %d towards your next memory", v.Experience, v.ExperienceFor))})
 	}
 	if v.CanGrow && v.Between {
 		p.glow(1682, 31, 70, 50, lamp, .5+.25*math.Sin(a.now/260))
 	}
 	p.symbol("memory", 1668, 31, 32, pick(v.CanGrow && v.Between, lamp, bone))
 	p.write(bold, 27, 1694, 31, bone, left, fmt.Sprint(v.Memories))
-	a.zone(zone{id: "talents", x: 1642, y: 6, w: 90, h: 54, do: a.opens("talents"), tip: says("Memories", "Spend them on talents, between fights", "Or press T")})
+	a.zone(zone{id: "talents", x: 1642, y: 6, w: 90, h: 54, do: a.opens("talents"), tip: saying("Memories", "Spend them on talents, between fights", "Or press T")})
 	n := 0
 	for _, c := range v.Deck {
 		n += c.Count
 	}
 	p.symbol(sim.SignAnyCard, 1764, 31, 30, bone)
 	p.write(bold, 27, 1788, 31, bone, left, fmt.Sprint(n))
-	a.zone(zone{id: "deck", x: 1740, y: 6, w: 96, h: 54, do: a.opens("deck"), tip: says("Your deck", "Or press D")})
+	a.zone(zone{id: "deck", x: 1740, y: 6, w: 96, h: 54, do: a.opens("deck"), tip: saying("Your deck", "Or press D")})
 }
 
 // keys is what the keyboard does, wherever you are.
@@ -160,19 +164,20 @@ func (a *app) overlay(p pen) {
 // explain says what you're pointing at in words, if you wait a moment.
 func (a *app) explain(p pen) {
 	const wait = 330
-	z := a.ptr.named(a.ptr.hot)
+	z := named(a.ptr.zones, a.ptr.hot) // from this frame, because the last one's could be about something that's gone
 	if z == nil || z.tip == nil || a.now-a.ptr.since < wait || a.ptr.dragging || a.ptr.quiet || a.next != nil || a.fade != nil {
 		return
 	}
 	q := p.faded((a.now - a.ptr.since - wait) / 110)
-	tall := a.kit.tipHeight(z.tip)
+	t := z.tip()
+	tall := a.kit.tipHeight(t)
 	x := z.x + z.w + 18
 	if x+tipWide > wide-16 {
 		x = z.x - tipWide - 18
 	}
 	x = max(16, min(wide-16-tipWide, x))
 	y := max(84, min(high-20-tall, z.y+z.h/2-tall/2))
-	q.tip(z.tip, x, y, tall)
+	q.tip(t, x, y, tall)
 }
 
 // How a tip's laid out.

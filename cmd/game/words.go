@@ -47,34 +47,65 @@ func (p pen) write(h hand, size, x, y float64, c color.RGBA, a align, s string) 
 	grain := p.grain()
 	real := max(1, math.Round(size*grain*2)/2) // so that growing something doesn't need new letters for every step
 	face := &text.GoTextFace{Source: p.kit.source(h), Size: real}
+	start, down := -text.AdvanceAt(s, len(s), face)*float64(a)/2, real*capital/2-face.Metrics().HAscent
 	op := &text.DrawOptions{}
 	op.ColorScale = p.scale(c)
-	op.GeoM.Translate(-text.AdvanceAt(s, len(s), face)*float64(a)/2, real*capital/2-face.Metrics().HAscent)
-	op.GeoM.Scale(size/real, size/real)
-	op.GeoM.Translate(x, y)
-	op.GeoM.Concat(p.m)
-	text.Draw(p.on, s, face, op)
-	if h != bold || c.A < 255 || p.alpha < 1 {
-		return
-	}
-	for _, by := range []float64{-1, 1} { // it's a heavy hand, so it's thickened sideways
-		again := *op
-		again.GeoM = ebiten.GeoM{}
-		again.GeoM.Translate(-text.AdvanceAt(s, len(s), face)*float64(a)/2+by*real*.028, real*capital/2-face.Metrics().HAscent)
-		again.GeoM.Scale(size/real, size/real)
-		again.GeoM.Translate(x, y)
-		again.GeoM.Concat(p.m)
-		text.Draw(p.on, s, face, &again)
+	op.Filter = ebiten.FilterLinear // the same as everything else, so the engine can draw them all at once
+	for _, by := range strokes(h, c.A == 255 && p.alpha >= 1) {
+		op.GeoM.Reset()
+		op.GeoM.Translate(start+by*real, down)
+		op.GeoM.Scale(size/real, size/real)
+		op.GeoM.Translate(x, y)
+		op.GeoM.Concat(p.m)
+		text.Draw(p.on, s, face, op)
 	}
 }
 
-// carved is words with a thick edge, for on top of something busy.
-func (p pen) carved(h hand, size, x, y, edge float64, c, around color.RGBA, a align, s string) {
+var light, heavy = []float64{0}, []float64{0, -.028, .028}
+
+// strokes is how far sideways to write each letter, next to its size. Bold is a heavy hand, so
+// it's thickened, unless you'd see through it.
+func strokes(h hand, solid bool) []float64 {
+	if h == bold && solid {
+		return heavy
+	}
+	return light
+}
+
+// engraving is words with a thick edge. They're slow to write, so they're kept.
+type engraving struct {
+	size, edge, grain float64
+	c, around         color.RGBA
+	s                 string
+}
+
+// carved is bold words with a thick edge, for on top of something busy. Their middle is at x, y.
+func (p pen) carved(size, x, y, edge float64, c, around color.RGBA, s string) {
+	e := engraving{size, edge, p.grain(), c, around, s}
+	made := p.kit.edged.find(e)
+	if made == nil {
+		made = p.kit.edged.keep(e, p.kit.engrave(e))
+	}
+	img := made.sizes[0]
+	at := img.Bounds().Size()
+	u, v := p.m.Apply(x, y)
+	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear, ColorScale: p.scale(white), DisableMipmaps: true}
+	op.GeoM.Translate(math.Round(u-float64(at.X)/2), math.Round(v-float64(at.Y)/2)) // on whole dots, so it's sharp
+	p.on.DrawImage(img, op)
+}
+
+func (k *kit) engrave(e engraving) *ebiten.Image {
+	room := 2*e.edge + e.size*.3
+	w, h := (k.width(bold, e.size, e.s)+room)*e.grain, (e.size+room)*e.grain
+	img := ebiten.NewImage(int(math.Ceil(w)), int(math.Ceil(h)))
+	at := img.Bounds().Size()
+	p := pen{on: img, alpha: 1, kit: k}.to(float64(at.X)/2, float64(at.Y)/2).sized(e.grain)
 	for i := range 12 {
 		sin, cos := math.Sincos(float64(i) * math.Pi / 6)
-		p.write(h, size, x+cos*edge, y+sin*edge, around, a, s)
+		p.write(bold, e.size, cos*e.edge, sin*e.edge, e.around, middle, e.s)
 	}
-	p.write(h, size, x, y, c, a, s)
+	p.write(bold, e.size, 0, 0, e.c, middle, e.s)
+	return img
 }
 
 // wrap breaks words into lines that fit.

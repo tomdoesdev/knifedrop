@@ -101,18 +101,12 @@ func (a *app) lines(p pen) {
 			p.box(180, y-2, 1700, 4, faint(red, .53))
 			p.symbol(sim.SignEnding, 146, y, 26, hex("#ffb3a8"))
 		} else {
-			p.dotted(180, 1880, y, faint(bone, .17))
+			p.dots(180, 1880, 9, y, 3, faint(bone, .17))
 			for d := range i {
 				p.dot(152-float64(d)*15, y, 4.5, hex("#86e0e6"))
 			}
 		}
 		a.total(p, i, y)
-	}
-}
-
-func (p pen) dotted(from, to, y float64, c color.RGBA) {
-	for x := from; x < to; x += 9 {
-		p.box(x, y-1.5, 3, 3, c)
 	}
 }
 
@@ -160,14 +154,14 @@ func (a *app) drawYou(p pen) {
 	p.health(youAt, floor+8, 250, v.Health, v.MaxHealth, lose, green)
 	if v.Block > 0 {
 		p.symbol(sim.SignBlocking, youAt-146, floor+22, 62, blue)
-		p.carved(bold, 27, youAt-146, floor+19, 3, cream, ink, middle, fmt.Sprint(v.Block))
+		p.carved(27, youAt-146, floor+19, 3, cream, ink, fmt.Sprint(v.Block))
 	}
 	if v.Dies {
 		p.symbol(sim.SignDying, youAt, floor-youTall-44, 58, red)
 	}
 	a.standing(p)
 	a.coins(p, v.Auras, youAt, floor+66, 30)
-	a.zone(zone{id: "you", x: youAt - 110, y: floor - youTall, w: 220, h: youTall + 40, drop: a.dropped, tip: a.aboutYou()})
+	a.zone(zone{id: "you", x: youAt - 110, y: floor - youTall, w: 220, h: youTall + 40, drop: a.dropped, tip: func() *tip { return a.aboutYou() }})
 }
 
 // standing is how you're standing, if you fight with your feet.
@@ -246,7 +240,7 @@ func (p pen) health(x, y, w float64, now, most, lose int, c color.RGBA) {
 			p.shape(cream, from+s+5, y+4, from+min(wide, s+10), y+4, from+s+5, y+tall-4, from+s, y+tall-4)
 		}
 	}
-	p.carved(bold, 26, x, y+tall/2, 3.4, cream, ink, middle, fmt.Sprint(max(0, now)))
+	p.carved(26, x, y+tall/2, 3.4, cream, ink, fmt.Sprint(max(0, now)))
 }
 
 func foeHeight(e player.Enemy) float64 {
@@ -292,7 +286,7 @@ func (a *app) aboutThem(p pen, e player.Enemy, who *actor, t player.Target) {
 	if t.Dies {
 		p.symbol(sim.SignDying, who.x, 545, 96, red)
 	}
-	a.zone(zone{id: rankID(e.At), x: who.x - 105, y: 130, w: 210, h: 660, do: a.aimAt(e.At), drop: a.aimAt(e.At), tip: a.aboutEnemy(e)})
+	a.zone(zone{id: rankID(e.At), x: who.x - 105, y: 130, w: 210, h: 660, do: a.aimAt(e.At), drop: a.aimAt(e.At), tip: func() *tip { return a.aboutEnemy(e) }})
 }
 
 func (a *app) aimAt(at sim.Rank) func() {
@@ -398,11 +392,11 @@ func (a *app) strike(p pen) {
 func (a *app) waiting(p pen) {
 	if n := len(a.view.Waiting); n > 0 {
 		p.plaque(sim.Signs{{Means: "them", N: n, Plus: true}}, 1850, 560, 30, ink, onDark)
-		a.zone(zone{id: "waiting", x: 1800, y: 535, w: 110, h: 50, tip: says("Waiting for room", a.view.Waiting...)})
+		a.zone(zone{id: "waiting", x: 1800, y: 535, w: 110, h: 50, tip: saying("Waiting for room", a.view.Waiting...)})
 	}
 	if n := len(a.view.GettingUp); n > 0 {
 		p.plaque(sim.Signs{{Means: sim.SignDying, N: n}, {Means: sim.SignThen}, {Means: sim.SignGrowing}}, 1800, 610, 30, ink, onDark)
-		a.zone(zone{id: "rising", x: 1700, y: 585, w: 210, h: 50, tip: says("Getting back up next turn, unless you beat the rest first", a.view.GettingUp...)})
+		a.zone(zone{id: "rising", x: 1700, y: 585, w: 210, h: 50, tip: saying("Getting back up next turn, unless you beat the rest first", a.view.GettingUp...)})
 	}
 }
 
@@ -430,7 +424,7 @@ func (a *app) standingCard(p pen, i int, each player.Placed, x float64) {
 	if each.Left > 0 {
 		p.signs(sim.Signs{{Means: sim.SignLater, N: each.Left}}, x, floor-104-bob, 26, middle, onDark)
 	}
-	z := zone{id: id, x: x - 31, y: floor - 88, w: 62, h: 90, tip: says(each.Name, each.Text)}
+	z := zone{id: id, x: x - 31, y: floor - 88, w: 62, h: 90, tip: saying(each.Name, each.Text)}
 	if len(each.Moves) > 0 {
 		z.do, z.lift = func() { a.choose("placed", i) }, func() { a.pickUp("placed", i) }
 	}
@@ -464,7 +458,7 @@ func (a *app) chains(p pen) {
 		p.write(bold, 21, x-48, y, ink, left, fmt.Sprintf("%d/%d", n, n+len(c.Left)))
 		p.symbol(sim.SignThen, x+18, y, 15, ink)
 		p.symbol(sim.SignBonusCard, x+52, y, 30, ink)
-		a.zone(zone{id: fmt.Sprintf("chain%d", i), x: x - 100, y: y - 20, w: 200, h: 40, tip: says(c.Earns, "You've played "+join(c.Done), "Next: "+join(c.Left))})
+		a.zone(zone{id: fmt.Sprintf("chain%d", i), x: x - 100, y: y - 20, w: 200, h: 40, tip: saying(c.Earns, "You've played "+join(c.Done), "Next: "+join(c.Left))})
 	}
 }
 

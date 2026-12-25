@@ -139,6 +139,31 @@ func (a *app) checkDrawing(t *testing.T) {
 	}
 }
 
+// A fast screen asks for the same picture more than once. It's only drawn when something's changed.
+func TestNothingIsDrawnTwice(t *testing.T) {
+	a := newTestApp(t)
+	a.w, a.h = wide, high
+	screen := ebiten.NewImage(wide, high)
+	draws := func(screen *ebiten.Image) bool {
+		before := a.kit.cards.drawn
+		a.Draw(screen)
+		return a.kit.cards.drawn != before
+	}
+	if !draws(screen) || draws(screen) {
+		t.Error("it should be drawn the first time, and not the second")
+	}
+	if len(a.ptr.last) == 0 {
+		t.Error("you should still be able to press what's on it")
+	}
+	a.now++
+	if !draws(screen) {
+		t.Error("it's later, so it should be drawn again")
+	}
+	if !draws(ebiten.NewImage(wide, high)) {
+		t.Error("it's a new screen, so it's empty until it's drawn")
+	}
+}
+
 // moving is where everything that moves has got to.
 func (a *app) moving() string {
 	cards, people := map[int]sprite{}, map[sim.Subject]string{}

@@ -108,7 +108,7 @@ func (a *app) inFan(i int) (x, y, turn, k, gap float64) {
 func (a *app) handZone(i int) {
 	x, y, _, k, gap := a.inFan(i)
 	top := y - cardHigh*k
-	a.zone(zone{id: cardZone(i), x: x - max(gap, 60)/2, y: top, w: max(gap, 60), h: high - top, do: func() { a.choose("hand", i) }, lift: func() { a.pickUp("hand", i) }, tip: a.aboutCard(a.view.Hand[i])})
+	a.zone(zone{id: cardZone(i), x: x - max(gap, 60)/2, y: top, w: max(gap, 60), h: high - top, do: func() { a.choose("hand", i) }, lift: func() { a.pickUp("hand", i) }, tip: func() *tip { return a.aboutCard(a.view.Hand[i]) }})
 }
 
 // place moves a card towards where it should be.
@@ -185,7 +185,7 @@ func (a *app) dull(i int) bool {
 }
 
 func (a *app) aboutCard(c player.Card) *tip {
-	t := inWords(c.Name, c.Text, c.Reaches)
+	t := says(c.Name, c.Text, c.Reaches)
 	if c.Overexerts {
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignOverexerts}}, "It'd take more breath than you have. It happens twice, then your turn ends and you get a Strain"})
 	}
@@ -200,8 +200,6 @@ func (a *app) aboutCard(c player.Card) *tip {
 	}
 	return t
 }
-
-func inWords(name, text, reaches string) *tip { return says(name, text, reaches) }
 
 // pips is your breath. Filled ones are spent, and striped ones come back next turn.
 func (a *app) pips(p pen, y float64) {
@@ -224,7 +222,7 @@ func (a *app) pips(p pen, y float64) {
 			p.symbol(sim.SignOverexerts, x, y, 19, hex("#ffe6e0"))
 		}
 	}
-	a.zone(zone{id: "pips", x: left, y: y - 26, w: float64(v.BarSize) * 42, h: 52, tip: a.aboutPips(usable)})
+	a.zone(zone{id: "pips", x: left, y: y - 26, w: float64(v.BarSize) * 42, h: 52, tip: func() *tip { return a.aboutPips(usable) }})
 }
 
 func (a *app) aboutPips(usable int) *tip {
@@ -323,7 +321,7 @@ func (a *app) item(p pen, i int) {
 	if it.Uses > 0 {
 		p.tag(x+70, 1040, 19, bone, times(it.Uses))
 	}
-	z := zone{id: id, x: x, y: 964, w: 88, h: 88, tip: inWords(it.Name, it.Text, it.Reaches)}
+	z := zone{id: id, x: x, y: 964, w: 88, h: 88, tip: saying(it.Name, it.Text, it.Reaches)}
 	if it.Playable {
 		z.do, z.lift = func() { a.choose("belt", i) }, func() { a.pickUp("belt", i) }
 	}
@@ -351,11 +349,16 @@ func (a *app) abilityButton(p pen, x float64) {
 		means = who.Signs[0][len(who.Signs[0])-1].Means
 	}
 	q.symbol(means, x+44, 1008, 56, ink)
+	a.zone(zone{id: "ability", x: x, y: 964, w: 88, h: 88, do: a.ability, tip: a.aboutAbility})
+}
+
+func (a *app) aboutAbility() *tip {
+	who := a.view.Adventurer
 	t := says(who.AbilityName, who.Ability)
 	for _, line := range who.Signs {
 		t.rows = append(t.rows, tipRow{signs: line})
 	}
-	a.zone(zone{id: "ability", x: x, y: 964, w: 88, h: 88, do: a.ability, tip: t})
+	return t
 }
 
 func (a *app) piles(p pen) {
@@ -367,7 +370,7 @@ func (a *app) piles(p pen) {
 	}{{"Draw pile", sim.SignDrawing, drawX, v.Draw}, {"Discard pile", "drop", discX, v.Discard}} {
 		p.symbol(each.means, each.x-20, pilesY-14, 28, bone)
 		p.write(bold, 24, each.x, pilesY-14, bone, left, fmt.Sprint(len(each.cards)))
-		a.zone(zone{id: each.id, x: each.x - 40, y: pilesY - 40, w: 84, h: 50, tip: says(each.id, countUp(each.cards))})
+		a.zone(zone{id: each.id, x: each.x - 40, y: pilesY - 40, w: 84, h: 50, tip: saying(each.id, countUp(each.cards))})
 	}
 }
 
@@ -401,7 +404,7 @@ func (a *app) endButton(p pen) {
 	case v.Loses > 0:
 		line = append(line, sim.Sign{Means: sim.SignHurting, N: -v.Loses})
 	}
-	q := a.goButton(p, "end", lit, a.endTurn, pick(v.Drop > 0, says("Too many cards", fmt.Sprintf("Choose %d to discard", v.Drop)), says("End your turn", "Or press E")))
+	q := a.goButton(p, "end", lit, a.endTurn, pick(v.Drop > 0, saying("Too many cards", fmt.Sprintf("Choose %d to discard", v.Drop)), saying("End your turn", "Or press E")))
 	if v.Drop > 0 {
 		q.symbol("drop", 1748, 994, 46, ink)
 		q.write(bold, 36, 1784, 993, ink, left, fmt.Sprintf("%d/%d", len(a.giving), v.Drop))
@@ -411,7 +414,7 @@ func (a *app) endButton(p pen) {
 }
 
 // goButton is the big one in the corner that moves things along.
-func (a *app) goButton(p pen, id string, lit bool, do func(), t *tip) pen {
+func (a *app) goButton(p pen, id string, lit bool, do func(), t func() *tip) pen {
 	p.arrowed(1654, 942, 232, 104, 18, ink)
 	c := slate
 	if lit {
@@ -444,18 +447,18 @@ func (a *app) waysToPlay(p pen) {
 	}
 	x := 640.0
 	for i, w := range c.Ways {
-		x += a.option(p, x, fmt.Sprintf("way%d", i), w.Signs, w.Works, func() { a.choosesWay(w) }, says(c.Name, w.Text)) + 24
+		x += a.option(p, x, fmt.Sprintf("way%d", i), w.Signs, w.Works, func() { a.choosesWay(w) }, saying(c.Name, w.Text)) + 24
 	}
 	if c.Clears {
-		x += a.option(p, x, "clear", sim.Signs{{Means: sim.SignAnyCard, N: len(a.giving)}, {Means: sim.SignThen}, {Means: sim.SignClearing}}, len(a.giving) > 0, a.clearIt, says("Clear it", "Choose which cards to give up, then press this")) + 24
+		x += a.option(p, x, "clear", sim.Signs{{Means: sim.SignAnyCard, N: len(a.giving)}, {Means: sim.SignThen}, {Means: sim.SignClearing}}, len(a.giving) > 0, a.clearIt, saying("Clear it", "Choose which cards to give up, then press this")) + 24
 	}
 	if c.Absorbs > 0 {
-		a.option(p, x, "absorb", sim.Signs{{Means: sim.SignYou}, {Means: sim.SignThen}, {Means: sim.SignBreathing, N: c.Absorbs}}, true, func() { a.use(0, sim.Absorb, nil) }, says(c.Name, fmt.Sprintf("Take it in yourself, and get %d breath back", c.Absorbs)))
+		a.option(p, x, "absorb", sim.Signs{{Means: sim.SignYou}, {Means: sim.SignThen}, {Means: sim.SignBreathing, N: c.Absorbs}}, true, func() { a.use(0, sim.Absorb, nil) }, saying(c.Name, fmt.Sprintf("Take it in yourself, and get %d breath back", c.Absorbs)))
 	}
 }
 
 // option is a choice made of signs. It says how wide it was.
-func (a *app) option(p pen, x float64, id string, line sim.Signs, works bool, do func(), t *tip) float64 {
+func (a *app) option(p pen, x float64, id string, line sim.Signs, works bool, do func(), t func() *tip) float64 {
 	const y, tall = 640.0, 92.0
 	w := a.kit.signsWidth(line, 52) + 76
 	c, on := pick(a.hot(id), pale, lamp), onlyIn(ink)
@@ -489,7 +492,7 @@ func (a *app) searching(p pen) {
 		}
 		id := fmt.Sprintf("find%d", i)
 		x, y := gridAt(i, len(a.view.Search), 7, 262, 220, 300)
-		a.gridCard(p, id, deckFace(c), x, y, .86, c.Count-taken, inWords(c.Name, c.Text, c.Reaches), pick(taken < c.Count, func() { a.finds(c.ID) }, nil))
+		a.gridCard(p, id, deckFace(c), x, y, .86, c.Count-taken, saying(c.Name, c.Text, c.Reaches), pick(taken < c.Count, func() { a.finds(c.ID) }, nil))
 	}
 }
 
@@ -500,7 +503,7 @@ func gridAt(i, n, across int, wideEach, top, tallEach float64) (x, y float64) {
 }
 
 // gridCard is a card you can press, with how many there are.
-func (a *app) gridCard(p pen, id string, f face, x, y, k float64, n int, t *tip, do func()) {
+func (a *app) gridCard(p pen, id string, f face, x, y, k float64, n int, t func() *tip, do func()) {
 	q := p.to(x, y).sized(k)
 	if n > 1 {
 		q.to(9, 9).faded(.6).card(f)

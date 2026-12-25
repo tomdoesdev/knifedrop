@@ -48,7 +48,7 @@ func (a *app) title(p pen) {
 	a.bigButton(p, pick(x > 1000, "new", "go"), x, 856, sim.SignThen, "Wake up", x < 1000, a.to("who"))
 	p.arrowed(x+230, 808, 130, 96, 21, pick(a.hot("menu"), slate, ink))
 	p.symbol("menu", x+295, 856, 46, bone)
-	a.zone(zone{id: "menu", x: x + 230, y: 808, w: 130, h: 96, do: a.opens("menu"), tip: says("Settings")})
+	a.zone(zone{id: "menu", x: x + 230, y: 808, w: 130, h: 96, do: a.opens("menu"), tip: saying("Settings")})
 }
 
 func (a *app) to(scene string) func() {
@@ -149,7 +149,7 @@ func (a *app) door(p pen, d sim.DelvePlan, x float64) {
 	for i, room := range groundIn(d) {
 		p.to(x+(float64(i)-1)*146-66, 868).room(room, .33)
 	}
-	a.zone(zone{id: id, x: x - 260, y: 60, w: 520, h: 910, do: func() { a.choice.Delve = d.ID; a.turn(a.begin) }, tip: says(d.Name, d.Text)})
+	a.zone(zone{id: id, x: x - 260, y: 60, w: 520, h: 910, do: func() { a.choice.Delve = d.ID; a.turn(a.begin) }, tip: saying(d.Name, d.Text)})
 }
 
 // room is a small picture of a place.

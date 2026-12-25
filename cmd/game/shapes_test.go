@@ -78,6 +78,19 @@ func (m mesh) covers() float64 {
 	return area
 }
 
+// Shapes that are drawn at once mustn't join up, even if one of them bends inwards.
+func TestShapesInOneMesh(t *testing.T) {
+	box := []float64{0, 0, 1000, 0, 1000, 2000, 0, 2000}
+	arrow := []float64{5000, 0, 9000, 2000, 5000, 4000, 6000, 2000}
+	m := mesh{}
+	for _, points := range [][]float64{box, arrow, box} {
+		(pen{}).outlined(points).into(&m)
+	}
+	if got, want := m.covers(), 2*2e6+areaOf(arrow); math.Abs(got/want-1) > .01 {
+		t.Errorf("they fill %.0f, and not %.0f", got, want)
+	}
+}
+
 // These are big enough that half a dot off each edge hardly matters.
 func TestShapesAreFilledInOnce(t *testing.T) {
 	bolt := []float64{-2600, 0, 400, -1300, 400, -500, 7400, -500, 7400, 500, 400, 500, 400, 1300}
@@ -109,7 +122,9 @@ func TestLinesHaveRoundEnds(t *testing.T) {
 	const long, thick = 5000.0, 1000.0
 	l := line{{0, 0}, {long / 2, 0}, {long, 0}}
 	want := long*thick + math.Pi*thick*thick/4
-	if got := l.mesh(thick, ebiten.ColorScale{}).covers(); math.Abs(got/want-1) > .01 {
+	m := mesh{}
+	l.into(&m, thick)
+	if got := m.covers(); math.Abs(got/want-1) > .01 {
 		t.Errorf("it fills %.0f, and not %.0f", got, want)
 	}
 }

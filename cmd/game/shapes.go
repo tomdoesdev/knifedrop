@@ -112,27 +112,33 @@ func facing(a, b look.Point, way float64) (x, y float64) {
 
 // mesh fills it in.
 func (o outline) mesh(c ebiten.ColorScale) mesh {
-	m, way := mesh{c: c}, o.way()
-	if way == 0 {
-		return m
-	}
-	m.corners, m.order = make([]ebiten.Vertex, 0, 2*len(o)), make([]uint32, 0, 9*len(o))
-	for i, at := range o {
-		m.corner(at, o.outward(i, way))
-		m.edge(i, (i+1)%len(o))
-	}
-	if !o.convex(way) {
-		o.clip(&m, way)
-		return m
-	}
-	for i := 2; i < len(o); i++ {
-		m.inside(0, i-1, i)
-	}
+	m := mesh{c: c}
+	o.into(&m)
 	return m
 }
 
-// clip fills in a shape that bends inwards, by cutting off one corner after another.
-func (o outline) clip(m *mesh, way float64) {
+// into fills it in, along with whatever's in a mesh already.
+func (o outline) into(m *mesh) {
+	way, first := o.way(), len(m.corners)/2
+	if way == 0 {
+		return
+	}
+	for i, at := range o {
+		m.corner(at, o.outward(i, way))
+		m.edge(first+i, first+(i+1)%len(o))
+	}
+	if !o.convex(way) {
+		o.clip(m, first, way)
+		return
+	}
+	for i := 2; i < len(o); i++ {
+		m.inside(first, first+i-1, first+i)
+	}
+}
+
+// clip fills in a shape that bends inwards, by cutting off one corner after another. first is
+// where its corners start in the mesh.
+func (o outline) clip(m *mesh, first int, way float64) {
 	left := make([]int, len(o))
 	for i := range left {
 		left[i] = i
@@ -140,7 +146,7 @@ func (o outline) clip(m *mesh, way float64) {
 	for len(left) > 2 {
 		n := len(left)
 		i := max(0, slices.IndexFunc(left, func(at int) bool { return o.canCut(left, slices.Index(left, at), way) }))
-		m.inside(left[(i+n-1)%n], left[i], left[(i+1)%n])
+		m.inside(first+left[(i+n-1)%n], first+left[i], first+left[(i+1)%n])
 		left = slices.Delete(left, i, i+1)
 	}
 }
@@ -171,11 +177,11 @@ func (l line) along(i int) look.Point {
 	return look.Point{(to[0] - from[0]) / long, (to[1] - from[1]) / long}
 }
 
-// mesh is a line this thick, with round ends. It's pairs of corners, one on each side. At the
+// into fills in a line this thick, with round ends. It's pairs of corners, one on each side. At the
 // ends they lean further and further forwards, until they meet.
-func (l line) mesh(thick float64, c ebiten.ColorScale) mesh {
+func (l line) into(m *mesh, thick float64) {
 	const round = 6 // how many steps it takes to turn a corner
-	m, last := mesh{c: c}, len(l)-1
+	last := len(l) - 1
 	for i := -round; i < 0; i++ {
 		m.pair(l[0], l.along(0), thick/2, math.Pi/2*float64(i)/round)
 	}
@@ -185,7 +191,6 @@ func (l line) mesh(thick float64, c ebiten.ColorScale) mesh {
 	for i := 1; i <= round; i++ {
 		m.pair(l[last], l.along(last), thick/2, math.Pi/2*float64(i)/round)
 	}
-	return m
 }
 
 // pair adds a corner on each side of a line, and joins them to the pair before.
@@ -216,7 +221,15 @@ func newDot() *ebiten.Image {
 	return img.SubImage(image.Rect(1, 1, 2, 2)).(*ebiten.Image)
 }
 
-func (p pen) fill(m mesh) {
+// blank is an empty mesh. There's only one, so that drawing doesn't leave thousands of them behind.
+// Fill it in before asking for another.
+func (p pen) blank(c color.RGBA) *mesh {
+	m := &p.kit.spare
+	m.corners, m.order, m.c = m.corners[:0], m.order[:0], p.scale(c)
+	return m
+}
+
+func (p pen) fill(m *mesh) {
 	if len(m.order) == 0 || p.alpha <= 0 {
 		return
 	}
@@ -224,7 +237,21 @@ func (p pen) fill(m mesh) {
 }
 
 // shape fills in an outline, given as x and y after x and y.
-func (p pen) shape(c color.RGBA, points ...float64) { p.fill(p.outlined(points).mesh(p.scale(c))) }
+func (p pen) shape(c color.RGBA, points ...float64) {
+	m := p.blank(c)
+	p.outlined(points).into(m)
+	p.fill(m)
+}
+
+// dots is a row of small boxes, all drawn at once. y is their middle.
+func (p pen) dots(from, to, step, y, size float64, c color.RGBA) {
+	m := p.blank(c)
+	for x := from; x < to; x += step {
+		r, top, bottom := x+size, y-size/2, y+size/2
+		p.outlined([]float64{x, top, r, top, r, bottom, x, bottom}).into(m)
+	}
+	p.fill(m)
+}
 
 // dot is a circle, with enough sides that you can't tell.
 func (p pen) dot(x, y, r float64, c color.RGBA) {
@@ -250,5 +277,7 @@ func (p pen) curve(x, y, u, v, bend, thick float64, c color.RGBA) {
 		dx, dy := p.m.Apply(s*s*s*x+3*s*s*t*(x+bend)+3*s*t*t*(u-bend)+t*t*t*u, s*s*(s+3*t)*y+t*t*(t+3*s)*v)
 		l = append(l, look.Point{dx, dy})
 	}
-	p.fill(l.mesh(thick*p.grain(), p.scale(c)))
+	m := p.blank(c)
+	l.into(m, thick*p.grain())
+	p.fill(m)
 }

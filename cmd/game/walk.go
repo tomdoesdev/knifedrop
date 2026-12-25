@@ -71,7 +71,7 @@ func (a *app) standAt(p pen, x float64) {
 	v := a.view
 	p.health(you.x, floor+8, 250, v.Health, v.MaxHealth, 0, green)
 	a.coins(p, v.Auras, you.x, floor+66, 30)
-	a.zone(zone{id: "you", x: x - 110, y: floor - youTall, w: 220, h: youTall + 40, tip: a.aboutYou()})
+	a.zone(zone{id: "you", x: x - 110, y: floor - youTall, w: 220, h: youTall + 40, tip: func() *tip { return a.aboutYou() }})
 }
 
 // strip is a small board, with where you are on it.
@@ -89,7 +89,7 @@ func (a *app) strip(p pen) {
 		p.box(x, y, 50, 50, c)
 		if s.Card != nil {
 			p.symbol(kindSign(s.Card.Kind), x+25, y+25, 32, on)
-			a.zone(zone{id: fmt.Sprintf("strip%d", i), x: x, y: y, w: 50, h: 50, tip: a.aboutRowCard(*s.Card)})
+			a.zone(zone{id: fmt.Sprintf("strip%d", i), x: x, y: y, w: 50, h: 50, tip: func() *tip { return a.aboutRowCard(*s.Card) }})
 		}
 	}
 }
@@ -111,8 +111,8 @@ func (a *app) crossroads(p pen) {
 	case open != nil:
 		a.fork(p, append(sim.Signs{{Means: sim.SignHoldingOn}, {Means: sim.SignThen}}, line...), open, on)
 	case on != nil && a.view.CanGrow:
-		w := a.offer(p, 760, "grow", sim.Signs{{Means: "memory", N: a.view.Memories}, {Means: sim.SignThen}, {Means: sim.SignGrowing}}, true, a.opens("talents"), says("Remember something", "You've enough to take a talent"))
-		a.offer(p, 760+w+36, "go", sim.Signs{{Means: sim.SignStarting}}, false, func() { a.do(on.Command) }, says(on.Name, on.Note))
+		w := a.offer(p, 760, "grow", sim.Signs{{Means: "memory", N: a.view.Memories}, {Means: sim.SignThen}, {Means: sim.SignGrowing}}, true, a.opens("talents"), saying("Remember something", "You've enough to take a talent"))
+		a.offer(p, 760+w+36, "go", sim.Signs{{Means: sim.SignStarting}}, false, func() { a.do(on.Command) }, saying(on.Name, on.Note))
 	}
 }
 
@@ -125,9 +125,9 @@ func (a *app) cardAt(place int) *player.RowCard {
 
 // fork is doing something, or leaving it.
 func (a *app) fork(p pen, line sim.Signs, do, leave *player.Choice) {
-	w := a.offer(p, 610, "do", line, true, func() { a.do(do.Command) }, says(do.Name, do.Note))
+	w := a.offer(p, 610, "do", line, true, func() { a.do(do.Command) }, saying(do.Name, do.Note))
 	if leave != nil {
-		a.offer(p, 610+w+40, "go", sim.Signs{{Means: sim.SignStarting}}, false, func() { a.do(leave.Command) }, says(leave.Name, leave.Note))
+		a.offer(p, 610+w+40, "go", sim.Signs{{Means: sim.SignStarting}}, false, func() { a.do(leave.Command) }, saying(leave.Name, leave.Note))
 	}
 }
 
@@ -142,7 +142,7 @@ func (a *app) marks(p pen, o player.Odds) {
 }
 
 // offer is a big button along the bottom. It says how wide it was.
-func (a *app) offer(p pen, x float64, id string, line sim.Signs, main bool, do func(), t *tip) float64 {
+func (a *app) offer(p pen, x float64, id string, line sim.Signs, main bool, do func(), t func() *tip) float64 {
 	const y, tall, size = 890.0, 112.0, 56.0
 	w := a.kit.signsWidth(line, size) + 86
 	c, on := pick(a.hot(id), slate, ink), onDark
@@ -186,8 +186,8 @@ func (a *app) stop(p pen) {
 	if len(here.Signs) > 0 {
 		line = append(line, here.Signs[0]...)
 	}
-	w := a.offer(p, 610, "do", line, true, func() { a.do(do.Command) }, says(do.Name, do.Note))
-	a.offer(p, 610+w+40, "go", sim.Signs{{Means: sim.SignStarting}}, false, leave, says("Move on"))
+	w := a.offer(p, 610, "do", line, true, func() { a.do(do.Command) }, saying(do.Name, do.Note))
+	a.offer(p, 610+w+40, "go", sim.Signs{{Means: sim.SignStarting}}, false, leave, saying("Move on"))
 	a.topBar(p)
 }
 
@@ -345,7 +345,7 @@ func (a *app) cave(p pen, i int, way *player.Choice) {
 	if len(s.Signs) > 0 && s.Signs[0][0].Means != stopSign(s.ID) && !here && s.Column > m.Stops[m.From].Column {
 		q.plaque(s.Signs[0], 0, 26, 27, ink, onDark)
 	}
-	z := zone{id: id, x: x - 100*k, y: y + 70 - 150*k, w: 200 * k, h: 200 * k, tip: says(s.Name, s.Text)}
+	z := zone{id: id, x: x - 100*k, y: y + 70 - 150*k, w: 200 * k, h: 200 * k, tip: saying(s.Name, s.Text)}
 	if way != nil {
 		z.do = func() { a.do(way.Command) }
 	}
@@ -364,13 +364,13 @@ func (a *app) memory(p pen) {
 		x := 960 + (float64(i)-float64(len(r.Found)-1)/2)*(cardWide*k+80)
 		id := fmt.Sprintf("found%d", i)
 		up := pick(a.hot(id), 22.0, 0)
-		a.gridCard(p, id, deckFace(c), x, 380-up, k, 1, inWords(c.Name, c.Text, c.Reaches), func() { a.do(sim.Command{Kind: sim.PickCard, Num: i + 1}) })
+		a.gridCard(p, id, deckFace(c), x, 380-up, k, 1, saying(c.Name, c.Text, c.Reaches), func() { a.do(sim.Command{Kind: sim.PickCard, Num: i + 1}) })
 	}
 	if r.Picks > 1 {
 		p.plaque(sim.Signs{{Means: sim.SignAnyCard, N: r.Picks}}, 960, 960, 44, ink, onDark)
 	}
 	p.arrowed(1700, 950, 150, 92, 20, pick(a.hot("skip"), slate, ink))
 	p.symbol(sim.SignNo, 1775, 996, 48, bone)
-	a.zone(zone{id: "skip", x: 1700, y: 950, w: 150, h: 92, do: func() { a.do(sim.Command{Kind: sim.PickCard}) }, tip: says("Leave it", "Don't take any of these")})
+	a.zone(zone{id: "skip", x: 1700, y: 950, w: 150, h: 92, do: func() { a.do(sim.Command{Kind: sim.PickCard}) }, tip: saying("Leave it", "Don't take any of these")})
 	a.topBar(p)
 }

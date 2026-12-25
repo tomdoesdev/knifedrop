@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"math"
 	"slices"
+	"strconv"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -17,7 +19,7 @@ import (
 const (
 	cardWide, cardHigh = 220.0, 312.0
 	cardRim            = 24.0
-	cardFine           = 2.0 // how many dots there are to each step
+	cardFine           = 1.9 // how many dots there are to each step. With 2, a card takes a texture twice as big
 )
 
 // face is everything that's on a card. It's put together from layers, and none of them know
@@ -68,7 +70,7 @@ func rowFace(c player.RowCard) face {
 
 // card draws one with its top middle at 0, 0.
 func (p pen) card(f face) {
-	img := p.kit.whole(f)
+	img := p.kit.whole(f).sized(p.grain() / cardFine)
 	p.picture(img, -cardWide/2-cardRim, -cardRim, cardWide+2*cardRim, cardHigh+2*cardRim)
 }
 
@@ -81,15 +83,73 @@ func (p pen) silhouette(f face, by float64, c color.RGBA) {
 
 // whole is a card that's already been put together, because most don't change from one
 // moment to the next.
-func (k *kit) whole(f face) *ebiten.Image {
-	key := fmt.Sprintf("%+v", f)
-	if img := k.cards.find(key); img != nil {
-		return img
+func (k *kit) whole(f face) *page {
+	k.key = f.key(k.key[:0])
+	key := string(k.key)
+	if made := k.cards.find(key); made != nil {
+		return made
 	}
-	img := ebiten.NewImage(int((cardWide+2*cardRim)*cardFine), int((cardHigh+2*cardRim)*cardFine))
+	img := ownTexture((cardWide+2*cardRim)*cardFine, (cardHigh+2*cardRim)*cardFine)
 	pen{on: img, alpha: 1, kit: k}.sized(cardFine).to(cardRim, cardRim).layers(f)
-	k.cards.keep(key, img)
-	return img
+	return k.cards.keep(key, img)
+}
+
+// ownTexture is a picture that the engine doesn't put in with others. When it did, each one that
+// was drawn on moved to another texture later, and often kept the old one from being let go.
+func ownTexture(w, h float64) *ebiten.Image {
+	return ebiten.NewImageWithOptions(image.Rect(0, 0, int(w), int(h)), &ebiten.NewImageOptions{Unmanaged: true})
+}
+
+// sized is the best copy of a card at this scale. The engine doesn't make smaller ones of a picture
+// with its own texture, so this does, the first time it's drawn that small.
+func (p *page) sized(scale float64) *ebiten.Image {
+	const copies = 3
+	i := 0
+	for ; scale < .5 && i < copies; i++ {
+		scale *= 2
+		if i+1 == len(p.sizes) {
+			p.sizes = append(p.sizes, halfOf(p.sizes[i]))
+		}
+	}
+	return p.sizes[i]
+}
+
+func halfOf(img *ebiten.Image) *ebiten.Image {
+	size := img.Bounds().Size()
+	w, h := float64(size.X/2), float64(size.Y/2)
+	half := ownTexture(w, h)
+	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear}
+	op.GeoM.Scale(w/float64(size.X), h/float64(size.Y))
+	half.DrawImage(img, op)
+	return half
+}
+
+// key is everything on a card, so that two only share a picture if they look the same.
+func (f face) key(b []byte) []byte {
+	b = keyed(b, []string{f.Frame, f.Art, f.Name, f.Reach, f.Cost}, []int{f.Up, f.Uses, f.Hold, f.Level, len(f.Who)}, []bool{f.Quick, f.Loud, f.Bonus})
+	for _, id := range f.Who {
+		b = append(append(b, id...), 0)
+	}
+	for _, line := range f.Lines {
+		for _, s := range line {
+			b = keyed(b, []string{s.Means}, []int{s.N, s.Times, s.Turns}, []bool{s.Plus, s.Coin, s.Good})
+		}
+		b = append(b, 1) // or two lines would be the same as one long one
+	}
+	return b
+}
+
+func keyed(b []byte, words []string, numbers []int, flags []bool) []byte {
+	for _, s := range words {
+		b = append(append(b, s...), 0)
+	}
+	for _, n := range numbers {
+		b = append(strconv.AppendInt(b, int64(n), 10), 0)
+	}
+	for _, yes := range flags {
+		b = strconv.AppendBool(b, yes)
+	}
+	return b
 }
 
 func (p pen) layers(f face) {
@@ -105,10 +165,11 @@ func (p pen) layers(f face) {
 // pictured is only the picture, cut to the shape of the frame.
 func (k *kit) pictured(f face) *ebiten.Image {
 	if k.bench == nil {
-		k.bench = ebiten.NewImageWithOptions(image.Rect(0, 0, cardWide*cardFine, cardHigh*cardFine), &ebiten.NewImageOptions{Unmanaged: true}) // or it'd keep moving, like the canvas
+		k.bench = ownTexture(cardWide*cardFine, math.Ceil(cardHigh*cardFine))
 	}
 	k.bench.Clear()
-	clip := k.bench.SubImage(image.Rect(7*cardFine, 7*cardFine, 213*cardFine, 149*cardFine)).(*ebiten.Image)
+	at := func(n float64) int { return int(math.Round(n * cardFine)) }
+	clip := k.bench.SubImage(image.Rect(at(7), at(7), at(213), at(149))).(*ebiten.Image)
 	p := pen{on: clip, alpha: 1, kit: k}.sized(cardFine).to(7, 7)
 	p.art(f)
 	whole := pen{on: k.bench, alpha: 1, kit: k}.sized(cardFine)

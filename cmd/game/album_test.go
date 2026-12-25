@@ -8,7 +8,7 @@ import (
 )
 
 // show is drawing a screen with these cards on it. It says how many had to be put together.
-func (b *album) show(from, to int) int {
+func show(b *album[string], from, to int) int {
 	fresh := 0
 	for i := from; i < to; i++ {
 		key := fmt.Sprint(i)
@@ -22,29 +22,29 @@ func (b *album) show(from, to int) int {
 }
 
 func TestOldCardsAreLetGo(t *testing.T) {
-	b := newAlbum()
+	b := newAlbum[string](mostCards)
 	for i := range 10 * mostCards {
-		b.show(i, i+5)
+		show(&b, i, i+5)
 	}
 	if len(b.pages) != mostCards {
 		t.Errorf("it kept %d cards, and not %d", len(b.pages), mostCards)
 	}
-	if n := b.show(10*mostCards-1, 10*mostCards+4); n != 0 {
+	if n := show(&b, 10*mostCards-1, 10*mostCards+4); n != 0 {
 		t.Errorf("%d of the last cards it showed were gone", n)
 	}
 }
 
 // A deck can be bigger than the album. It mustn't be put together again each time it's drawn.
 func TestABigScreenKeepsItsCards(t *testing.T) {
-	b := newAlbum()
-	b.show(0, 5)
-	b.show(5, 5+3*mostCards)
+	b := newAlbum[string](mostCards)
+	show(&b, 0, 5)
+	show(&b, 5, 5+3*mostCards)
 	for range 3 {
-		if n := b.show(5, 5+3*mostCards); n != 0 {
+		if n := show(&b, 5, 5+3*mostCards); n != 0 {
 			t.Fatalf("%d cards had to be put together again", n)
 		}
 	}
-	b.show(0, 5)
+	show(&b, 0, 5)
 	if len(b.pages) != mostCards {
 		t.Errorf("it kept %d cards after the big screen closed, and not %d", len(b.pages), mostCards)
 	}

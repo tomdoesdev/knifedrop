@@ -2,10 +2,6 @@ package main
 
 import (
 	"bytes"
-	"errors"
-	"fmt"
-	"image"
-	_ "image/png" // what the pictures are
 	"io/fs"
 	"log"
 
@@ -21,10 +17,13 @@ type kit struct {
 	halo *ebiten.Image
 	dot  *ebiten.Image
 
-	pictures map[string]*ebiten.Image // by file, or nothing if there isn't one
-	puppets  map[string]*look.Puppet
-	cards    album         // whole cards
-	bench    *ebiten.Image // where cards are put together
+	gallery
+	puppets map[string]*look.Puppet
+	cards   album[string] // whole cards
+	key     []byte        // for looking one up, to use again
+	bench   *ebiten.Image // where cards are put together
+	edged   album[engraving]
+	spare   mesh // for whichever shape's being drawn
 
 	title, small, words *text.GoTextFaceSource
 }
@@ -34,7 +33,7 @@ func newKit(files fs.FS) (*kit, error) {
 	if err != nil {
 		return nil, err
 	}
-	k := &kit{look: l, halo: newHalo(), dot: newDot(), pictures: map[string]*ebiten.Image{}, puppets: map[string]*look.Puppet{}, cards: newAlbum()}
+	k := &kit{look: l, halo: newHalo(), dot: newDot(), gallery: newGallery(files), puppets: map[string]*look.Puppet{}, cards: newAlbum[string](mostCards), edged: newAlbum[engraving](mostCarved)}
 	for name, into := range map[string]**text.GoTextFaceSource{"title": &k.title, "small": &k.small, "words": &k.words} {
 		if *into, err = readFont(files, "fonts/"+name+".ttf"); err != nil {
 			return nil, err
@@ -51,30 +50,8 @@ func readFont(files fs.FS, name string) (*text.GoTextFaceSource, error) {
 	return text.NewGoTextFaceSource(bytes.NewReader(b))
 }
 
-// picture is one from assets/look, or nothing if nobody's drawn it. The game works either way.
-func (k *kit) picture(name string) *ebiten.Image {
-	if img, ok := k.pictures[name]; ok {
-		return img
-	}
-	img, err := readPicture(k.look.Files, name+".png")
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		log.Print(err)
-	}
-	k.pictures[name] = img
-	return img
-}
-
-func readPicture(files fs.FS, name string) (*ebiten.Image, error) {
-	b, err := fs.ReadFile(files, name)
-	if err != nil {
-		return nil, err
-	}
-	img, _, err := image.Decode(bytes.NewReader(b))
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", name, err)
-	}
-	return ebiten.NewImageFromImage(img), nil
-}
+// picture is one from assets/look, or nothing if nobody's drawn it.
+func (k *kit) picture(name string) *ebiten.Image { return k.find(name) }
 
 // puppet is someone, or a skeleton if nobody's drawn them.
 func (k *kit) puppet(id string) *look.Puppet {
