@@ -1,0 +1,15 @@
+{"note": "Resetting puts every card back where it was before you moved any: the dungeon's monsters, whatever you merged or put a tool on, and what's on your belt. You can't once you've set off."}
+{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch"], "health": 40, "delve": {"id": "crown", "row": ["quiet_corner", "rats^", "", "", "ogre^"], "hand": ["rats", "thin_air", "rope", "oil"], "belt": ["flash_powder"]}}}
+{"reset": true, "fails": "already where it started"}
+{"put": "ogre", "in": 6}
+{"put": "rats#5", "in": 2}
+{"put": "thin_air", "in": 3}
+{"put": "flash_powder", "in": 6}
+{"buckle": "oil"}
+{"put": "rope", "in": 2, "expect": {"run": {"delve": {"row": ["quiet_corner", "rats^*2+rope", "thin_air", "", "", "ogre^+flash_powder", "", "", ""], "hand": [], "belt": ["oil", "", ""]}}}}
+{"reload": true}
+{"reset": true, "expect": {"run": {"threat": 0, "delve": {"row": ["quiet_corner", "rats^", "", "", "ogre^", "", "", "", ""], "hand": ["rats", "thin_air", "rope", "oil"], "belt": ["flash_powder", "", ""]}}}}
+{"reset": true, "fails": "already where it started"}
+{"put": "thin_air", "in": 3}
+{"walk": true}
+{"reset": true, "fails": "can't do that now"}

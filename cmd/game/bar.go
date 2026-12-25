@@ -145,6 +145,8 @@ func (a *app) keys() {
 		a.fightKeys()
 	case a.pressed(ebiten.KeyEnter):
 		a.press1("go")
+	case a.pressed(ebiten.KeyR):
+		a.press1("reset")
 	}
 }
 

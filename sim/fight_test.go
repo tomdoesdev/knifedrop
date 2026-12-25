@@ -192,7 +192,7 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 	}
 }
 
-// The page shows this before you use an item.
+// The game shows this before you use an item.
 func TestItemsCostNoExertion(t *testing.T) {
 	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck()}, lineUp([]EnemyID{"skeleton", "skeleton", "archer"}))
 	f.Exertion = BarSize - 1

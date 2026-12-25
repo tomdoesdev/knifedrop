@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// The page shows a break over whoever it happened to.
+// The game shows a break over whoever it happened to.
 func TestBreakingSaysWhere(t *testing.T) {
 	f := fightWith(NewEnemy("rat", 0), NewEnemy("ogre", 1))
 	f.damage(1, 30)

@@ -22,7 +22,7 @@ func TestMain(m *testing.M) {
 }
 
 // Anything you can do can be typed, and whole runs can be played that way. If this
-// fails after adding a command, teach words.go about it before the page.
+// fails after adding a command, teach words.go about it before the real game.
 func TestEverythingCanBeTyped(t *testing.T) {
 	tried := map[sim.CommandKind]int{}
 	ended := 0
@@ -137,7 +137,7 @@ func TestReading(t *testing.T) {
 		"put rope 3":       `{"put":"rope","in":3}`, "put rope#12 3": `{"put":"rope#12","in":3}`, "back rope": `{"back":"rope"}`,
 		"buckle picks": `{"buckle":"picks"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "go 3": `{"go":3}`,
 		"remember heavy hands": `{"remember":"heavy_hands"}`, "unlock shaman": `{"open_tree":"shaman"}`, "move totem#12 r3": `{"move":"totem#12","at":"r3"}`,
-		"play lightning choose absorb": `{"play":"lightning","choose":"absorb"}`, "open": `{"open":true}`,
+		"play lightning choose absorb": `{"play":"lightning","choose":"absorb"}`, "open": `{"open":true}`, "reset": `{"reset":true}`,
 	} {
 		checkReading(t, typed, want)
 	}

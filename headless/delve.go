@@ -89,6 +89,8 @@ func (l Line) delve(r *sim.Run) (sim.Command, error) {
 		return sim.Command{Kind: sim.TakePath, Num: l.Go}, nil
 	case l.Open:
 		return sim.Command{Kind: sim.OpenUp}, nil
+	case l.Reset:
+		return sim.Command{Kind: sim.ResetBoard}, nil
 	case l.Pick == pickNone:
 		return sim.Command{Kind: sim.PickCard}, nil
 	case l.Put != "":
@@ -145,6 +147,8 @@ func recordDelve(r *sim.Run, c sim.Command) Line {
 		return Line{Go: c.Num}
 	case sim.OpenUp:
 		return Line{Open: true}
+	case sim.ResetBoard:
+		return Line{Reset: true}
 	}
 	ref := RefTo(r.Delve.Find(c.Num))
 	switch c.Kind {

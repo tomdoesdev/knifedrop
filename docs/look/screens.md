@@ -42,6 +42,7 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 - **On the left is what each floor asks for,** and what you'd get. A tick means you've done it.
 - **On the right is where you're going,** and what the whole board adds up to: experience, items, and the threat for what's still in your hand. Along the bottom is each fight's danger, in order.
 - **A padlock means the dungeon put it there.** You can slide it along, but not take it off.
+- **Reset is above the button that sets off,** and puts every card back where it was before you moved any. It's dim when there's nothing to put back. `R` does the same.
 
 **The choice:** is this board worth what it'll cost me? The two halves of that are next to each other.
 
