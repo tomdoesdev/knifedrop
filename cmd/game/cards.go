@@ -1,0 +1,244 @@
+package main
+
+import (
+	"fmt"
+	"image"
+	"image/color"
+	"slices"
+
+	"github.com/hajimehoshi/ebiten/v2"
+
+	"knifedrop/look"
+	"knifedrop/player"
+	"knifedrop/sim"
+)
+
+// How big a card is, and how much further than its edge things stick out.
+const (
+	cardWide, cardHigh = 220.0, 312.0
+	cardRim            = 24.0
+	cardFine           = 2.0 // how many dots there are to each step
+)
+
+// face is everything that's on a card. It's put together from layers, and none of them know
+// about the others: a frame, a picture, a name, and whatever the rules say it does.
+type face struct {
+	Frame string
+	Art   string        // which picture, or nothing
+	Who   []sim.EnemyID // drawn instead of a picture
+	Name  string
+	Lines []sim.Signs
+	Reach string
+	Cost  string
+	Quick bool // it uses your quick action instead
+	Loud  bool
+	Bonus bool
+	Up    int // extra damage, right now
+	Uses  int
+	Hold  int // threat for holding it
+	Level int
+}
+
+func faceOf(id sim.CardID, name string, f player.Face) face {
+	return face{Frame: string(f.Shape), Art: "cards/" + string(id), Name: name, Lines: f.Signs, Reach: f.Reach, Loud: f.Loud}
+}
+
+func handFace(c player.Card) face {
+	f := faceOf(c.ID, c.Name, c.Face)
+	f.Cost, f.Quick, f.Bonus, f.Up, f.Uses = costOf(c.Cost, c.Item, c.Negative && !c.Playable), c.Item, c.BonusCard, c.Bonus, c.Uses
+	return f
+}
+
+func deckFace(c player.DeckCard) face {
+	f := faceOf(c.ID, c.Name, c.Face)
+	f.Cost, f.Quick = costOf(c.Cost, c.Item, c.Negative && c.Cost == 0), c.Item
+	return f
+}
+
+func costOf(cost int, item, stuck bool) string {
+	if item || stuck {
+		return ""
+	}
+	return fmt.Sprint(cost)
+}
+
+func rowFace(c player.RowCard) face {
+	return face{Frame: string(c.Kind), Art: "board/" + string(c.ID), Who: c.Who, Name: c.Name, Lines: c.Signs, Hold: c.Holding, Level: c.Level, Uses: c.Uses}
+}
+
+// card draws one with its top middle at 0, 0.
+func (p pen) card(f face) {
+	img := p.kit.whole(f)
+	p.picture(img, -cardWide/2-cardRim, -cardRim, cardWide+2*cardRim, cardHigh+2*cardRim)
+}
+
+// silhouette is a card's shape in one colour, to go behind it. It's bigger than the card by a
+// little on every side.
+func (p pen) silhouette(f face, by float64, c color.RGBA) {
+	w, h := cardWide+2*by, cardHigh+2*by
+	p.tinted(p.kit.picture("frames/"+f.Frame+"-shadow"), -w/2, -by, w, h, c)
+}
+
+// whole is a card that's already been put together, because most don't change from one
+// moment to the next.
+func (k *kit) whole(f face) *ebiten.Image {
+	key := fmt.Sprintf("%+v", f)
+	if img, ok := k.cards[key]; ok {
+		return img
+	}
+	if len(k.cards) > 400 {
+		clear(k.cards)
+	}
+	img := ebiten.NewImage(int((cardWide+2*cardRim)*cardFine), int((cardHigh+2*cardRim)*cardFine))
+	pen{on: img, alpha: 1, kit: k}.sized(cardFine).to(cardRim, cardRim).layers(f)
+	k.cards[key] = img
+	return img
+}
+
+func (p pen) layers(f face) {
+	p.picture(p.kit.picture("frames/"+f.Frame), 0, 0, cardWide, cardHigh)
+	p.picture(p.kit.pictured(f), 0, 0, cardWide, cardHigh)
+	p.fitted(label, 19, cardWide/2, 164, 176, bone, middle, f.Name)
+	p.does(f)
+	p.reach(f)
+	p.cost(f)
+	p.badges(f)
+}
+
+// pictured is only the picture, cut to the shape of the frame.
+func (k *kit) pictured(f face) *ebiten.Image {
+	if k.bench == nil {
+		k.bench = ebiten.NewImage(cardWide*cardFine, cardHigh*cardFine)
+	}
+	k.bench.Clear()
+	clip := k.bench.SubImage(image.Rect(7*cardFine, 7*cardFine, 213*cardFine, 149*cardFine)).(*ebiten.Image)
+	p := pen{on: clip, alpha: 1, kit: k}.sized(cardFine).to(7, 7)
+	p.art(f)
+	whole := pen{on: k.bench, alpha: 1, kit: k}.sized(cardFine)
+	whole.pasted(k.picture("frames/"+f.Frame+"-window"), 0, 0, cardWide, cardHigh, white, ebiten.BlendDestinationIn)
+	return k.bench
+}
+
+// art fills 206 by 142.
+func (p pen) art(f face) {
+	const crop = 142.0 / 202
+	img := p.kit.picture(f.Art)
+	room := p.sized(crop).to(-56, 2)
+	switch {
+	case len(f.Who) > 0:
+		room.crowd(f.Who, func(int) look.Turns { return look.Turns{} })
+	case img == nil && len(f.Lines) > 0 && len(f.Lines[0]) > 0:
+		p.sign(sim.Sign{Means: f.Lines[0][0].Means}, 58, 71, 90, onlyIn(bone)) // nobody's drawn it yet
+	case img != nil && img.Bounds().Dx() == 800: // it's a whole room
+		room.picture(img, 0, 0, 400, 206)
+	default:
+		p.picture(img, 0, 0, 206, 142)
+	}
+}
+
+// crowd is everyone in a room, which is 400 by 206.
+func (p pen) crowd(who []sim.EnemyID, how func(i int) look.Turns) {
+	who = who[:min(len(who), 7)]
+	n := float64(len(who))
+	tall := []float64{0, 176, 158, 146, 128, 112, 100, 90}[len(who)]
+	for i := range slices.Backward(who) {
+		x := 200 + (float64(i)-(n-1)/2)*330/(n+.6)
+		one := p.kit.puppet(string(who[i]))
+		p.puppet(one, how(i), x, 184, min(tall, 176*look.Tall/one.High())) // or a Keeper's crown would be in the room above
+	}
+}
+
+// does is the lines of signs.
+func (p pen) does(f face) {
+	n := len(f.Lines)
+	if n == 0 {
+		return
+	}
+	mid := 229.0
+	if f.Frame == string(sim.Defend) || f.Reach != "" || f.Hold > 0 {
+		mid = pick(n > 2, 228.0, 224)
+	}
+	size := []float64{0, 50, 36, 26, 20, 17}[min(n, 5)]
+	step := size * 1.27
+	for i, line := range f.Lines {
+		p.fittedSigns(line, cardWide/2, mid+(float64(i)-float64(n-1)/2)*step, size, 186, middle, onPaper)
+	}
+}
+
+// reach is a dot for each rank you could aim it at.
+func (p pen) reach(f face) {
+	y := 293.0
+	if f.Frame == string(sim.Defend) {
+		y = 264
+	}
+	on := 6
+	switch f.Reach {
+	case "":
+		return
+	case "all":
+		p.notched(cardWide/2-60, y-5, 120, 10, 4, hex("#cf2f22"))
+		return
+	case "any":
+	default:
+		_, _ = fmt.Sscan(f.Reach, &on) // it's any of them if it isn't a number
+	}
+	for i := range 6 {
+		x := cardWide/2 + (float64(i)-2.5)*19
+		p.dot(x, y, 6.5, hex("#8d7c5f"))
+		if i < on {
+			p.dot(x, y, 6.5, hex("#cf2f22"))
+			continue
+		}
+		p.dot(x, y, 4.2, bone)
+	}
+}
+
+func (p pen) cost(f face) {
+	if f.Cost == "" && !f.Quick {
+		return
+	}
+	p.diamond(18, 18, 34, ink)
+	p.diamond(18, 18, 26, hex("#ffb02e"))
+	if f.Quick {
+		p.symbol(sim.SignQuickly, 18, 18, 25, ink)
+		return
+	}
+	p.write(bold, 30, 18, 17, ink, middle, f.Cost)
+}
+
+func (p pen) badges(f face) {
+	if f.Loud {
+		p.dot(196, 34, 22, ink)
+		p.symbol("loud", 196, 34, 26, violet)
+	}
+	if f.Bonus {
+		p.dot(196, 34, 22, ink)
+		p.symbol(sim.SignBonusCard, 196, 34, 27, pale)
+	}
+	if f.Up > 0 {
+		p.plaque(sim.Signs{{Means: sim.SignDamaging, N: f.Up, Plus: true}}, cardWide/2, 128, 25, hex("#26803a"), onlyIn(cream))
+	}
+	if f.Uses > 0 {
+		p.tag(196, 292, 24, bone, times(f.Uses))
+	}
+	if f.Hold > 0 {
+		p.signs(sim.Signs{{Means: sim.SignThreat, N: f.Hold, Plus: true}}, cardWide/2, 290, 22, middle, onPaper)
+	}
+	for i := range f.Level {
+		p.pennant(14+float64(i)*17, 14)
+	}
+}
+
+// pennant is one level.
+func (p pen) pennant(x, y float64) {
+	p.shape(ink, x-3, y-3, x+16, y-3, x+16, y+18, x+6.5, y+28, x-3, y+18)
+	p.shape(lamp, x, y, x+13, y, x+13, y+15, x+6.5, y+22, x, y+15)
+}
+
+// plaque is signs on a dark board, with its middle at x, y.
+func (p pen) plaque(line sim.Signs, x, y, size float64, c color.RGBA, on ground) {
+	w := p.kit.signsWidth(line, size) + size*.86
+	h := size * 1.36
+	p.arrowed(x-w/2, y-h/2, w, h, size*.27, c)
+	p.signs(line, x, y, size, middle, on)
+}

@@ -84,7 +84,9 @@ type Enemy struct {
 	Name      string      `json:"name"`
 	Health    int         `json:"health"`
 	MaxHealth int         `json:"maxHealth"`
+	Num       sim.Subject `json:"num"` // to tell it apart from others like it
 	Plan      string      `json:"plan"`
+	Signs     []sim.Signs `json:"signs"`  // its plan, without words
 	About     []string    `json:"about"`  // what else there is to know about that
 	Lands     int         `json:"lands"`  // how many turns until it does that, counting this one, or 0 if it's not doing anything
 	Hits      int         `json:"hits"`   // how hard
@@ -94,10 +96,12 @@ type Enemy struct {
 }
 
 type Aura struct {
-	Name   string `json:"name"`
-	Text   string `json:"text"`
-	Stacks int    `json:"stacks"` // 0 if it never stacks
-	Left   int    `json:"left"`   // turns, or 0 for the rest of the fight
+	ID     sim.AuraID `json:"id"`
+	Name   string     `json:"name"`
+	Text   string     `json:"text"`
+	Sign   sim.Sign   `json:"sign"`
+	Stacks int        `json:"stacks"` // 0 if it never stacks
+	Left   int        `json:"left"`   // turns, or 0 for the rest of the fight
 }
 
 // Chain is one you've started. Finish it before your turn ends to earn a card.
@@ -108,57 +112,75 @@ type Chain struct {
 }
 
 type Card struct {
-	ID         sim.CardID `json:"id"`
-	Num        int        `json:"num"` // which one, if it's on your belt and there's another like it
-	Name       string     `json:"name"`
-	Text       string     `json:"text"`
-	Reaches    string     `json:"reaches"` // who you can aim it at, or nothing if you don't aim it at an enemy
-	Cost       int        `json:"cost"`
-	NextBar    int        `json:"nextBar"` // if you played this and then stopped
-	Negative   bool       `json:"negative"`
-	Clears     bool       `json:"clears"`    // by discarding others
-	Spare      bool       `json:"spare"`     // you can discard it, to clear another or because your hand is too full
-	BonusCard  bool       `json:"bonusCard"` // it doesn't count towards how many you can hold
-	Cheaper    int        `json:"cheaper"`   // how much less it costs than usual, which Cost already counts
-	Ground     bool       `json:"ground"`    // from the ground you're fighting on, so it only works once
-	Catches    bool       `json:"catches"`   // you, if you're still holding it when your turn ends
-	Continues  bool       `json:"continues"` // a chain you've started
-	Targeted   bool       `json:"targeted"`
-	Playable   bool       `json:"playable"`
-	Overexerts bool       `json:"overexerts"`
-	Bonus      int        `json:"bonus"`   // extra damage it would do now
-	Targets    []Target   `json:"targets"` // the enemies it can be aimed at now, from the front, and then any empty ranks
-	Item       bool       `json:"item"`    // uses your quick action instead of exertion
-	Uses       int        `json:"uses"`    // how many are left, or 0 if it only ever had one
-	Absorbs    int        `json:"absorbs"` // how much breath you'd get back for taking it in yourself, or 0 if you can't
-	Strikes    bool       `json:"strikes"` // it lands on a rank next turn, whoever's there
-	Ways       []Way      `json:"ways"`    // what you can choose to do with it
+	ID   sim.CardID `json:"id"`
+	Num  int        `json:"num"` // which one, if it's on your belt and there's another like it
+	Name string     `json:"name"`
+	Text string     `json:"text"`
+	Face
+	Reaches    string   `json:"reaches"` // who you can aim it at, or nothing if you don't aim it at an enemy
+	Cost       int      `json:"cost"`
+	NextBar    int      `json:"nextBar"` // if you played this and then stopped
+	Negative   bool     `json:"negative"`
+	Clears     bool     `json:"clears"`    // by discarding others
+	Spare      bool     `json:"spare"`     // you can discard it, to clear another or because your hand is too full
+	BonusCard  bool     `json:"bonusCard"` // it doesn't count towards how many you can hold
+	Cheaper    int      `json:"cheaper"`   // how much less it costs than usual, which Cost already counts
+	Ground     bool     `json:"ground"`    // from the ground you're fighting on, so it only works once
+	Catches    bool     `json:"catches"`   // you, if you're still holding it when your turn ends
+	Continues  bool     `json:"continues"` // a chain you've started
+	Targeted   bool     `json:"targeted"`
+	Playable   bool     `json:"playable"`
+	Overexerts bool     `json:"overexerts"`
+	Bonus      int      `json:"bonus"`   // extra damage it would do now
+	Targets    []Target `json:"targets"` // the enemies it can be aimed at now, from the front, and then any empty ranks
+	Item       bool     `json:"item"`    // uses your quick action instead of exertion
+	Uses       int      `json:"uses"`    // how many are left, or 0 if it only ever had one
+	Absorbs    int      `json:"absorbs"` // how much breath you'd get back for taking it in yourself, or 0 if you can't
+	Strikes    bool     `json:"strikes"` // it lands on a rank next turn, whoever's there
+	Ways       []Way    `json:"ways"`    // what you can choose to do with it
 
 	Then sim.Aftermath `json:"then"` // what it would mean for you, if you don't aim it. Otherwise it's in Targets
 }
 
 // Way is one of the things a card can do, if you have to choose.
 type Way struct {
-	Way   sim.Way `json:"way"`
-	Text  string  `json:"text"`
-	Finds int     `json:"finds"` // how many cards you choose, if it's for finding some
-	Works bool    `json:"works"` // it would do something now
+	Way   sim.Way   `json:"way"`
+	Text  string    `json:"text"`
+	Signs sim.Signs `json:"signs"`
+	Finds int       `json:"finds"` // how many cards you choose, if it's for finding some
+	Works bool      `json:"works"` // it would do something now
 }
 
 // DeckCard is every copy of a card in your deck that came from the same place.
 type DeckCard struct {
-	ID       sim.CardID `json:"id"`
-	Name     string     `json:"name"`
-	Text     string     `json:"text"`
-	Reaches  string     `json:"reaches"`
-	Cost     int        `json:"cost"`
-	Negative bool       `json:"negative"`
-	Item     bool       `json:"item"`
-	Lasts    bool       `json:"lasts"` // from fight to fight, until you use it up or rest it off
-	From     string     `json:"from"`
-	Count    int        `json:"count"`
-	Cleared  int        `json:"cleared"`
+	ID   sim.CardID `json:"id"`
+	Name string     `json:"name"`
+	Text string     `json:"text"`
+	Face
+	Reaches  string `json:"reaches"`
+	Cost     int    `json:"cost"`
+	Negative bool   `json:"negative"`
+	Item     bool   `json:"item"`
+	Lasts    bool   `json:"lasts"` // from fight to fight, until you use it up or rest it off
+	From     string `json:"from"`
+	Count    int    `json:"count"`
+	Cleared  int    `json:"cleared"`
 }
+
+// Face is what a card says without words, and what sort of card it is.
+type Face struct {
+	Signs []sim.Signs `json:"signs"`
+	Reach string      `json:"reach"` // how many enemies deep, "any", or "all"
+	Shape sim.Shape   `json:"shape"`
+	Loud  bool        `json:"loud"`
+}
+
+func faceOf(k sim.CardKind) Face {
+	return Face{Signs: linesOf(k.Signs), Reach: k.ReachSign(), Shape: k.Shape(), Loud: k.Loud}
+}
+
+// linesOf is never nil, so it's never a null as JSON.
+func linesOf(lines []sim.Signs) []sim.Signs { return append([]sim.Signs{}, lines...) }
 
 type Item struct {
 	ID   sim.CardID `json:"id"`
@@ -184,6 +206,7 @@ type Adventurer struct {
 	Passive     string           `json:"passive"`
 	AbilityName string           `json:"abilityName"`
 	Ability     string           `json:"ability"`
+	Signs       []sim.Signs      `json:"signs"` // what the ability does
 }
 
 // Look is how things stand now.
@@ -228,7 +251,7 @@ func (v *View) showFight(f *sim.Fight) {
 		}
 		seen := Enemy{
 			At: e.At, ID: e.ID, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
-			Plan: f.Plan(e), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: f.ToBreak(e), Delays: e.Delays(), Auras: aurasOf(f.Auras(e.Subject())),
+			Num: e.Subject(), Plan: f.Plan(e), Signs: linesOf(f.PlanSigns(e)), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: f.ToBreak(e), Delays: e.Delays(), Auras: aurasOf(f.Auras(e.Subject())),
 		}
 		seen.About = about(seen)
 		v.Enemies = append(v.Enemies, seen)
@@ -303,7 +326,7 @@ func ending(r *sim.Run) string {
 func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 	card := f.Kind(held)
 	c := Card{
-		ID: held.ID, Num: held.Which(), Name: card.Name, Text: card.Text, Reaches: card.Reaches(), Cost: f.Cost(held), NextBar: f.NextBarAfter(held, 0),
+		ID: held.ID, Num: held.Which(), Name: card.Name, Text: card.Text, Face: faceOf(card), Reaches: card.Reaches(), Cost: f.Cost(held), NextBar: f.NextBarAfter(held, 0),
 		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(), BonusCard: held.Bonus(), Cheaper: held.Cheaper, Ground: card.Ground, Catches: card.Catches(), Continues: f.Continues(held), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
 		Overexerts: card.Play != nil && f.WouldOverexert(held),
 		Bonus:      f.AttackBonus(held),
@@ -325,7 +348,7 @@ func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 
 func waysOf(f *sim.Fight, choices sim.Choices) []Way {
 	return list(choices.Ways(), func(w sim.Way) Way {
-		way := Way{Way: w, Text: choices.Describe(w), Works: f.CanChoose(choices, w) == nil}
+		way := Way{Way: w, Text: choices.Describe(w), Signs: choices.Signs(w), Works: f.CanChoose(choices, w) == nil}
 		if w == sim.Find {
 			way.Finds = f.Finds(choices)
 		}
@@ -363,7 +386,7 @@ func aimAt(f *sim.Fight, held sim.Card, use sim.Command) Target {
 
 func aurasOf(auras []sim.AuraOn) []Aura {
 	return list(auras, func(a sim.AuraOn) Aura {
-		v := Aura{Name: a.Name, Text: a.Explain(), Stacks: a.Stacks, Left: a.Left}
+		v := Aura{ID: a.ID, Name: a.Name, Text: a.Explain(), Sign: a.Sign(a.Stacks), Stacks: a.Stacks, Left: a.Left}
 		if a.MaxStacks == 1 {
 			v.Stacks = 0
 		}
@@ -376,7 +399,7 @@ func viewDeck(e sim.DeckEntry) DeckCard {
 	if from == "" {
 		from = "Added this fight"
 	}
-	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Text, Reaches: card.Reaches(), Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
+	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Text, Face: faceOf(card), Reaches: card.Reaches(), Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
 		From: from, Count: e.Count, Cleared: e.Cleared}
 }
 
@@ -395,5 +418,5 @@ func names(pile []sim.Card) []string {
 }
 
 func viewAdventurer(a sim.Adventurer) Adventurer {
-	return Adventurer{ID: a.ID, Name: a.Name, Passive: a.Passive, AbilityName: a.AbilityName, Ability: a.Ability}
+	return Adventurer{ID: a.ID, Name: a.Name, Passive: a.Passive, AbilityName: a.AbilityName, Ability: a.Ability, Signs: linesOf(a.Signs)}
 }

@@ -13,7 +13,7 @@ import (
 func (in *interpreter) readEffect(d *definition) Effect {
 	d.need("text")
 	e := Effect{ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
-		adds: Stat(d.text("adds")), losesTurn: d.flag("loses_turn"), onceATurn: d.flag("once_a_turn"), order: len(in.effects), hooks: in.readHooks(d)}
+		adds: Stat(d.text("adds")), losesTurn: d.flag("loses_turn"), onceATurn: d.flag("once_a_turn"), harms: d.flag("bad"), own: d.signsIn("signs"), order: len(in.effects), hooks: in.readHooks(d)}
 	if d.has("adds") && !slices.Contains(stats, e.adds) {
 		d.fail("there's nothing called %q to add to", e.adds)
 	}
@@ -36,7 +36,7 @@ func (e Effect) checkDoes(d *definition) {
 
 func (in *interpreter) readAura(d *definition) Aura {
 	a := Aura{ID: AuraID(d.id), Name: d.text("name"), MaxStacks: max(1, d.number("max_stacks", 1)), Lasts: d.number("lasts", 1),
-		spentBy: d.text("spent_by"), held: d.flag("held"), card: CardID(d.text("card")), cards: ids[CardID](d.list("cards")), ends: d.text("ends")}
+		spentBy: d.text("spent_by"), held: d.flag("held"), card: CardID(d.text("card")), cards: ids[CardID](d.list("cards")), ends: d.text("ends"), harms: d.flag("bad")}
 	text := in.readParts(d, &a)
 	if a.parts == nil && a.card == "" && a.cards == nil {
 		d.fail("does nothing")
@@ -145,11 +145,11 @@ func checkOutlasts(d *definition, a Aura) string {
 
 // readHooks reads what happens at each moment.
 func (in *interpreter) readHooks(d *definition) hooks {
-	h := hooks{on: map[When]hook{}}
+	h := hooks{on: map[When]hook{}, does: map[When][]deed{}}
 	for _, k := range moments {
 		do, deeds := in.readHook(d, k, anAura)
 		if do != nil {
-			h.on[k.when] = do
+			h.on[k.when], h.does[k.when] = do, deeds
 		}
 		in.promise(d, deeds)
 	}

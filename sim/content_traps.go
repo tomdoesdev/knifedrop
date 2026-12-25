@@ -35,6 +35,7 @@ func (in *interpreter) readCatches(d *definition, c *CardKind) {
 		return do.caught(&in.content), true
 	})
 	c.Play = func(*Fight, Rank) {}
+	c.Signs = in.signing().when(means(SignHoldingOn), c.catches)
 	c.Text = fmt.Sprintf("If you're holding it when your turn ends, %s. Play it to step around it", does)
 }
 
@@ -47,6 +48,7 @@ func (in *interpreter) readSprings(d *definition, c *CardKind) {
 		return
 	}
 	c.Play = orSet(c.Play)
+	c.Signs = append(c.Signs, in.signing().when(means(SignSpringing), c.springs.deeds)...)
 	c.Text += fmt.Sprintf(". Or set it in an empty rank: %s to whoever you move there", c.springs.text)
 }
 
@@ -56,10 +58,12 @@ func (in *interpreter) readPlaced(d *definition, c *CardKind) {
 	c.Targeted = true
 	if d.has(string(onStrike)) {
 		c.strikes, c.Play = in.readBlow(d, string(onStrike)), (*Fight).callDown
+		c.Signs = in.signing().when(means(SignLater), c.strikes.deeds)
 		c.Text = fmt.Sprintf("strikes any rank next turn: %s to whoever's there", c.strikes.text)
 		return
 	}
 	c.stands, c.Play = in.readBlow(d, string(onTurn)), (*Fight).set
+	c.Signs = in.signing().when(means(SignEachTurn), c.stands.deeds)
 	c.Text = fmt.Sprintf("stands in an empty rank: %s to the ranks either side, each turn. An enemy in its rank knocks it down", c.stands.text)
 }
 

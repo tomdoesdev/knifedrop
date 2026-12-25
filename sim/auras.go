@@ -38,8 +38,10 @@ type Effect struct {
 	text      string // with {n} for how strong it is
 	adds      Stat
 	losesTurn bool
-	onceATurn bool // what it does at a moment, it only does the first time each turn
-	order     int  // effects happen in the order they're written in
+	onceATurn bool     // what it does at a moment, it only does the first time each turn
+	order     int      // effects happen in the order they're written in
+	harms     bool     // it's bad for whoever has it
+	own       ownSigns // what it does in signs, if they can't be worked out
 	hooks
 }
 
@@ -96,6 +98,7 @@ type Aura struct {
 	held    bool     // ends when the enemy who gave it dies
 	card    CardID   // a negative card that each stack puts in your deck as a fight starts
 	cards   []CardID // ones from the ground that each stack puts in your deck, for one fight
+	harms   bool     // it's bad for whoever has it, whatever its effects are
 	ends    string   // atRest, atLevelEnd, or atRunEnd, if it outlasts the fight. On enemies, nothing does
 }
 

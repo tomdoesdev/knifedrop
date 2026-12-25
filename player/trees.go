@@ -29,6 +29,7 @@ type Talent struct {
 	ID    sim.TalentID `json:"id"`
 	Name  string       `json:"name"`
 	Text  string       `json:"text"`
+	Signs []sim.Signs  `json:"signs"`
 	Price int          `json:"price"` // in memories
 	Taken bool         `json:"taken"`
 	Why   string       `json:"why"`   // you can't take it now, or nothing if you can
@@ -74,7 +75,7 @@ func keystoneOf(r *sim.Run, id sim.TalentID) Keystone {
 func talentOf(r *sim.Run, id sim.TalentID) Talent {
 	t := id.Kind()
 	return Talent{
-		ID: id, Name: t.Name, Text: t.Text, Price: t.Tier.Price(), Taken: slices.Contains(r.Talents, id),
+		ID: id, Name: t.Name, Text: t.Text, Signs: linesOf(t.Signs()), Price: t.Tier.Price(), Taken: slices.Contains(r.Talents, id),
 		Why: why(r, sim.Command{Kind: sim.Remember, Talent: id}), Leads: []string{}, Cards: teaches(r, t),
 	}
 }
@@ -118,11 +119,12 @@ func canGrow(trees []Tree) bool {
 
 // Placed is a card you've put in the line.
 type Placed struct {
-	Num     int        `json:"num"`
-	At      sim.Rank   `json:"at"`
-	ID      sim.CardID `json:"id"`
-	Name    string     `json:"name"`
-	Text    string     `json:"text"`
+	Num  int        `json:"num"`
+	At   sim.Rank   `json:"at"`
+	ID   sim.CardID `json:"id"`
+	Name string     `json:"name"`
+	Text string     `json:"text"`
+	Face
 	Strikes bool       `json:"strikes"` // it lands, whoever's there
 	Left    int        `json:"left"`    // turns until it does
 	Moves   []sim.Rank `json:"moves"`   // where you could move it now
@@ -132,7 +134,7 @@ func placedIn(f *sim.Fight) []Placed {
 	set := slices.SortedStableFunc(slices.Values(f.Placed), func(a, b sim.Placed) int { return cmp.Compare(a.At, b.At) })
 	return list(set, func(p sim.Placed) Placed {
 		k := p.Card.Kind()
-		return Placed{Num: p.Num, At: p.At, ID: p.Card, Name: k.Name, Text: p.Does(), Strikes: k.Strikes(), Left: p.Left, Moves: movesOf(f, p)}
+		return Placed{Num: p.Num, At: p.At, ID: p.Card, Name: k.Name, Text: p.Does(), Face: faceOf(k), Strikes: k.Strikes(), Left: p.Left, Moves: movesOf(f, p)}
 	})
 }
 

@@ -6,7 +6,8 @@
 
 - **[Every screen](look/screens.md)** has a picture of each one, and why it's laid out that way.
 - **[Symbols](look/symbols.md)** has how to read them, and what they all mean.
-- **[Building it](look/building.md)** has how cards get their faces from Lua, how people move, and what order to do it in.
+- **[Building the look](look/building.md)** has how cards get their faces from Lua, how people move, and what's still missing.
+- **To play it,** run `mise run game`.
 - **To see the mockups full size,** open `docs/look/mockups/index.html` in a browser.
 
 ![A fight](look/pictures/fight.png)
@@ -76,7 +77,7 @@ It also gives the game's name something to do.
 
 **Two kinds.** Heavy and blocky for numbers and names of places, like a wooden printing block. Narrow and plain for card names and anything you hold to read.
 
-The mockups use fonts that come with a Mac, which can't be shipped with a game. *Suggestion: Alfa Slab One and Barlow Condensed, which look close and have open licences.* Check both licences before using them.
+**The game uses DejaVu for now,** because it can be shipped with a game. The mockups use fonts that come with a Mac, which can't. So the letters are the biggest difference between the two. *Suggestion: Alfa Slab One and Barlow Condensed, which look closer. Check both licences first, then swap the files in `assets/look/fonts/`.*
 
 ## How much to say [Direction]
 
@@ -97,7 +98,7 @@ The mockups use fonts that come with a Mac, which can't be shipped with a game. 
 
 ## How it moves [Idea]
 
-**People are paper puppets on a skeleton,** which [Building the look](look/building.md#people-are-puppets-direction) explains. `rig.html` in the mockups moves. The rest of these are only ideas:
+**People are paper puppets on a skeleton,** which [Building the look](look/building.md#people-are-puppets-direction) explains. All of these are in the game, and none of them have been tried on anyone yet:
 
 - **Ending your turn:** the red line flashes, everything on it lands from left to right, then every other knife drops a line with a clack.
 - **Breaking an attack:** the knife snaps, the pieces fall, and the enemy sags. It should be the best feeling in the game.
@@ -107,7 +108,7 @@ The mockups use fonts that come with a Mac, which can't be shipped with a game. 
 
 ## Open questions
 
-- **Do people understand it?** Show someone who's never played `fight.png`, and ask what's about to happen to them. *Suggestion: do this before building anything.*
+- **Do people understand it?** Show someone who's never played `fight.png`, and ask what's about to happen to them. *Suggestion: do this next, now that they can play it too.*
 - **Is the knife for damage too close to a knife you can throw?** The item uses the same symbol. *Suggestion: give the item a shape of its own.*
 - **What happens on a small screen?** Coins and the numbers under an attack are the first things to get too small.
 - **What if a line is full?** Six enemies with attacks on the same line fit. Six with extras under each might not.

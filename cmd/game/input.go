@@ -1,0 +1,173 @@
+package main
+
+import (
+	"math"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
+
+	"knifedrop/sim"
+)
+
+// input is what the mouse and keyboard have just done.
+type input struct {
+	x, y     float64 // on the screen, in the pen's steps
+	pressed  bool
+	released bool
+	cancel   bool // the other button
+	keys     []ebiten.Key
+	scroll   float64
+}
+
+// zone is somewhere you can press. They're listed again every time the screen's drawn, so
+// they can't be anywhere but where they look like they are.
+type zone struct {
+	id         string
+	x, y, w, h float64
+	do         func() // when you click it
+	lift       func() // when you drag it away
+	drop       func() // when you drag something onto it
+	tip        *tip
+}
+
+func (z zone) has(x, y float64) bool {
+	return x >= z.x && x < z.x+z.w && y >= z.y && y < z.y+z.h
+}
+
+// tip is what something means, in words. You see it by pointing at something and waiting.
+type tip struct {
+	title string
+	rows  []tipRow
+}
+
+type tipRow struct {
+	signs sim.Signs
+	text  string
+}
+
+func says(title string, lines ...string) *tip {
+	t := &tip{title: title}
+	for _, line := range lines {
+		if line != "" {
+			t.rows = append(t.rows, tipRow{text: line})
+		}
+	}
+	return t
+}
+
+// pointer is what's under the mouse, and what it's holding.
+type pointer struct {
+	zones, last []zone
+	hot         string // what it's over
+	since       float64
+	held        string // what was pressed
+	fromX       float64
+	fromY       float64
+	dragging    bool
+	quiet       bool // you've just done something, so don't explain anything until the mouse moves
+	x, y        float64
+}
+
+func (a *app) zone(z zone) { a.ptr.zones = append(a.ptr.zones, z) }
+
+// cover stops anything drawn so far from being pressed.
+func (a *app) cover() { a.ptr.zones = a.ptr.zones[:0] }
+
+func (a *app) hot(id string) bool { return a.ptr.hot == id }
+
+func (ptr *pointer) under(x, y float64) *zone {
+	for i := len(ptr.last) - 1; i >= 0; i-- {
+		if ptr.last[i].has(x, y) {
+			return &ptr.last[i]
+		}
+	}
+	return nil
+}
+
+func (ptr *pointer) named(id string) *zone {
+	for i := range ptr.last {
+		if ptr.last[i].id == id {
+			return &ptr.last[i]
+		}
+	}
+	return nil
+}
+
+// point works out what the mouse is doing.
+func (a *app) point() {
+	ptr, in := &a.ptr, a.in
+	z := ptr.under(in.x, in.y)
+	if math.Hypot(in.x-ptr.x, in.y-ptr.y) > 3 {
+		ptr.x, ptr.y = in.x, in.y
+		if ptr.quiet {
+			ptr.quiet, ptr.since = false, a.now
+		}
+	}
+	hot := ""
+	if z != nil {
+		hot = z.id
+	}
+	if hot != ptr.hot {
+		ptr.hot, ptr.since = hot, a.now
+	}
+	if in.pressed {
+		ptr.held, ptr.fromX, ptr.fromY, ptr.dragging = hot, in.x, in.y, false
+	}
+	a.lift()
+	if in.released {
+		a.release(z)
+	}
+}
+
+// lift starts dragging, once you've moved far enough to mean it.
+func (a *app) lift() {
+	ptr := &a.ptr
+	if ptr.held == "" || ptr.dragging || math.Hypot(a.in.x-ptr.fromX, a.in.y-ptr.fromY) < 16 {
+		return
+	}
+	if z := ptr.named(ptr.held); z != nil && z.lift != nil {
+		ptr.dragging = true
+		z.lift()
+	}
+}
+
+func (a *app) release(z *zone) {
+	ptr := &a.ptr
+	held, dragged := ptr.held, ptr.dragging
+	ptr.held, ptr.dragging = "", false
+	switch {
+	case dragged:
+		if z != nil && z.drop != nil {
+			z.drop()
+			return
+		}
+		a.letGo()
+	case z != nil && z.id == held && z.do != nil:
+		z.do()
+	}
+}
+
+func (a *app) pressed(k ebiten.Key) bool {
+	for _, each := range a.in.keys {
+		if each == k {
+			return true
+		}
+	}
+	return false
+}
+
+// read is the real mouse and keyboard.
+func (a *app) read() input {
+	x, y := ebiten.CursorPosition()
+	k, left, top := a.fit()
+	return input{
+		x: (float64(x) - left) / k, y: (float64(y) - top) / k,
+		pressed: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft), released: inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft),
+		cancel: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight), keys: inpututil.AppendJustPressedKeys(nil), scroll: scrolled(),
+	}
+}
+
+func scrolled() float64 {
+	_, y := ebiten.Wheel()
+	return y
+}

@@ -235,16 +235,18 @@ func (m *muster) faceRoom() {
 // Asked is what one floor is asking for, for the player.
 type Asked struct {
 	Floor int // from 1
+	ID    AskID
 	Text  string
 	Met   bool
 	Then  string // what comes of it
+	Signs Signs  // the same, without words
 }
 
 // Asked is every floor's, from the top.
 func (d *Delve) Asked() []Asked {
 	var all []Asked
 	for floor, a := range d.Asks {
-		all = append(all, Asked{floor + 1, a.ID.Kind().Name, d.meets(floor), d.room().comes(floor, d.Level)})
+		all = append(all, Asked{floor + 1, a.ID, a.ID.Kind().Name, d.meets(floor), d.room().comes(floor, d.Level), d.room().comesSigns(floor, d.Level)})
 	}
 	return all
 }

@@ -1,0 +1,73 @@
+{
+ "lean": 0.35,
+ "scale": 2,
+ "bones": {
+  "hips": {
+   "on": "",
+   "at": [
+    150,
+    220
+   ]
+  },
+  "chest": {
+   "on": "hips",
+   "at": [
+    152,
+    348
+   ]
+  },
+  "head": {
+   "on": "chest",
+   "at": [
+    146,
+    114
+   ]
+  },
+  "arm_a": {
+   "on": "chest",
+   "at": [
+    116,
+    140
+   ]
+  },
+  "arm_b": {
+   "on": "chest",
+   "at": [
+    192,
+    140
+   ]
+  }
+ },
+ "parts": [
+  {
+   "bone": "chest",
+   "file": "00-chest.png",
+   "x": 81.5,
+   "y": 121.5
+  },
+  {
+   "bone": "head",
+   "file": "01-head.png",
+   "x": 95.5,
+   "y": 26
+  },
+  {
+   "bone": "arm_a",
+   "file": "02-arm_a.png",
+   "x": 44.5,
+   "y": 135
+  },
+  {
+   "bone": "arm_b",
+   "file": "03-arm_b.png",
+   "x": 182,
+   "y": 131
+  },
+  {
+   "bone": "chest",
+   "file": "04-chest.png",
+   "x": 116.5,
+   "y": 150.5
+  }
+ ]
+}

@@ -33,7 +33,7 @@ func (d *definition) levels(field string) Levels {
 
 func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 	k := DelveCardKind{
-		ID: DelveCardID(d.id), Name: d.text("name"), Kind: DelveKind(d.text("kind")), Tags: d.list("tags"), Becomes: DelveCardID(d.text("becomes")), Says: d.text("text"),
+		ID: DelveCardID(d.id), Name: d.text("name"), Kind: DelveKind(d.text("kind")), Tags: d.list("tags"), Becomes: DelveCardID(d.text("becomes")), Says: d.text("text"), own: d.signsIn("signs"),
 		beside: in.readNearby(d, "beside", noUseBeside), gains: in.readGains(d),
 		Items: d.levels("items"), Collars: d.levels("collars"),
 		On: d.list("on"), InFight: ids[CardID](d.list("in_fight")), Merged: d.list("merged"), StandsFor: CardID(d.text("stands_for")),

@@ -1,6 +1,9 @@
 package sim
 
-import "fmt"
+import (
+	"fmt"
+	"strconv"
+)
 
 // CardID names a kind of card, such as "punch".
 type CardID string
@@ -64,6 +67,7 @@ const (
 type CardKind struct {
 	Name     string
 	Text     string
+	Signs    []Signs                     // the same, without words. signs.go explains them
 	Cost     int                         // exertion
 	Reach    int                         // how many enemies deep you can aim it, or 0 for anyone
 	Targeted bool                        // needs an enemy to aim at
@@ -73,6 +77,9 @@ type CardKind struct {
 	passes bool // gets you to someone who isn't at the front. dodging.go explains it
 	evades bool // it's about where you are, so it isn't hitting anyone, even if you aim it
 	draws  bool
+	hits   bool // does damage
+	guards bool // blocks, or makes you harder to hit
+	calls  bool // on everyone at once
 	Loud   bool // adds 1 threat when played
 	Lasts  bool // stays in your deck from fight to fight, until you use it up or rest it off
 	Choose Choices
@@ -141,6 +148,14 @@ func (c Choices) Describe(w Way) string {
 	return fmt.Sprintf("find %d cards in your draw pile", c.Find)
 }
 
+// Signs is the same, without words.
+func (c Choices) Signs(w Way) Signs {
+	if w == Heal {
+		return Signs{{Means: SignHealing, N: c.Heal}}
+	}
+	return Signs{{Means: SignFinding, N: c.Find}}
+}
+
 // yours says whether this is something you know how to do, so leaving it unplayed is a
 // chance to breathe.
 func (c CardKind) yours() bool {
@@ -170,6 +185,45 @@ func (c CardKind) Reaches() string {
 		return "Reaches anyone"
 	}
 	return fmt.Sprintf("Reaches the first %d", c.Reach)
+}
+
+// ReachSign is the same as Reaches without words: how many enemies deep, "any", or "all".
+func (c CardKind) ReachSign() string {
+	switch {
+	case c.calls:
+		return "all"
+	case !c.Targeted || c.item:
+		return ""
+	case c.Reach == 0 || c.strikes != nil:
+		return "any"
+	}
+	return strconv.Itoa(c.Reach)
+}
+
+// Shape is what sort of card it is, so that you can tell them apart at a glance.
+type Shape string
+
+const (
+	Attack Shape = "attack"
+	Defend Shape = "defend"
+	Trick  Shape = "trick"
+	Ground Shape = "ground"
+	Storm  Shape = "storm" // something you call down, or leave in the line
+	Junk   Shape = "junk"  // it only gets in your way
+	Carry  Shape = "item"
+)
+
+// Shape is worked out from what the card does, so nothing has to say it.
+func (c CardKind) Shape() Shape {
+	for _, s := range []struct {
+		is    bool
+		shape Shape
+	}{{c.item, Carry}, {c.Negative() || c.Catches(), Junk}, {c.Ground, Ground}, {c.calls || c.Sets(), Storm}, {c.hits, Attack}, {c.evades || c.guards, Defend}} {
+		if s.is {
+			return s.shape
+		}
+	}
+	return Trick
 }
 
 // attack says whether this is you hitting an enemy yourself.

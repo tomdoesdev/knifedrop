@@ -17,7 +17,7 @@
 | [Cards on the board](#the-board) | Facts, and hooks. Most are lists of deeds, and a few are functions | Terrain grows when you win a fight it touches |
 | Enemies | A list of moves, which can each have lists of deeds too, with a function to choose between them if they need to think | Hit, hit, then daze |
 
-- **One place for each number.** A card's text is written from what it does, so the two can't disagree. In the real game, [its symbols will be too](look/building.md#symbols-from-code-decided).
+- **One place for each number.** A card's text is written from what it does, so the two can't disagree. So are [its symbols](look/building.md#symbols-from-code-decided).
 - **Go still owns the rules:** turns, exertion, ranks, threat, and what can be played. It also names the few things the rules depend on, such as Strain, Exhaustion, and Well Rested.
 - **The Lua files ship next to the program,** and are read when it starts. [Shipping the game](tech.md#shipping-the-game-decided) has the details.
 
@@ -68,6 +68,7 @@ card {
 | `on_use` | Both | What it does: a list of [deeds](#deeds), in order, or a [script](#what-a-script-can-do) |
 | `targeted` | Scripts | Makes you choose an enemy. With a list, anything done to an enemy already does |
 | `text` | Both | Only where the table says so. The rest is written for you |
+| `signs` | Scripts | The same without words. See [Signs](#signs) |
 
 **The fields are facts about the card, and the lists are what it does.** The game has to know a fact before you play it, such as what it costs.
 
@@ -288,11 +289,25 @@ aura { id = "off_balance", name = "Off balance", spent_by = "hit", effects = { e
 
 **The number after each effect is its strength,** for each stack. It's `{n}` in the effect's text, and `n` in what it does. An aura's text is written from its effects. On someone who has it, that shows the total for all their stacks, but only if everything it does is an effect with `adds`. Otherwise, it's for one stack.
 
+### Signs
+
+**The symbols on a card are [worked out from what it does](look/building.md#symbols-from-code-decided).** You only type them for something that can't be worked out: a script, a `marker`, or a prize that pays for danger.
+
+```lua
+signs = { "danger > find", "5 danger > +1 find" }
+```
+
+- **Each piece of text is one line.** Words are meanings, and `>` is the ▸ between a reason and what comes of it.
+- **A number goes before what it counts.** `n` is the effect's strength.
+- **`sim/signs.go` lists every meaning,** and loading fails if you use one that isn't there. `mise run play` then `signs` prints them for everything you can see.
+
 ### Effects
 
 | Field | What it does |
 |---|---|
 | `text` | What to tell the player. `{n}` becomes the strength |
+| `bad` | It's bad for whoever has it. Auras can say this too |
+| `signs` | The same without words, for a `marker`. See [Signs](#signs) |
 | `adds` | Adds the strength to one of [the rules' numbers](#numbers) |
 | `loses_turn` | Their [clock](rules.md#clocks) stops for a turn. Only for enemies |
 | `marker` | It does nothing itself, because something else looks for it |

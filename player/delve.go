@@ -47,10 +47,12 @@ type Row struct {
 
 // Ask is what a floor wants from how you set it out.
 type Ask struct {
-	Floor int    `json:"floor"` // from 1
-	Text  string `json:"text"`
-	Met   bool   `json:"met"`
-	Then  string `json:"then"` // what comes of it
+	Floor int       `json:"floor"` // from 1
+	ID    sim.AskID `json:"id"`
+	Text  string    `json:"text"`
+	Met   bool      `json:"met"`
+	Then  string    `json:"then"` // what comes of it
+	Signs sim.Signs `json:"signs"`
 }
 
 // Challenge is what a piece of terrain dares you to do.
@@ -68,11 +70,12 @@ type Map struct {
 }
 
 type Stop struct {
-	ID     sim.StopID `json:"id"`
-	Name   string     `json:"name"`
-	Column int        `json:"column"`
-	Text   string     `json:"text"` // what it's for
-	Paths  []int      `json:"paths"`
+	ID     sim.StopID  `json:"id"`
+	Name   string      `json:"name"`
+	Column int         `json:"column"`
+	Text   string      `json:"text"` // what it's for
+	Signs  []sim.Signs `json:"signs"`
+	Paths  []int       `json:"paths"`
 }
 
 // Spot is one place on the board.
@@ -90,6 +93,7 @@ type RowCard struct {
 	Kind     sim.DelveKind   `json:"kind"`
 	Level    int             `json:"level"`
 	Text     string          `json:"text"`
+	Signs    []sim.Signs     `json:"signs"`
 	Who      []sim.EnemyID   `json:"who"` // you'd fight
 	Fixed    bool            `json:"fixed"`
 	Forced   bool            `json:"forced"`  // the dungeon put it here, so you can't leave it out
@@ -178,7 +182,7 @@ func rowOf(r *sim.Run) *Row {
 		Deck: len(d.Deck), Keeper: d.Door, Map: mapOf(d), Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel, Next: sim.Rouses(d.Seen + 1),
 		Holding: d.Holding(), Collars: d.Collars,
 		Ahead: aheadOf(d, a, r.Odds()), Advice: "Terrain and prizes reach up and down too. Win a fight, and the terrain it touches grows. Leave a gap just before a fight to rest",
-		Asks:       list(d.Asked(), func(a sim.Asked) Ask { return Ask{a.Floor, a.Text, a.Met, a.Then} }),
+		Asks:       list(d.Asked(), func(a sim.Asked) Ask { return Ask(a) }),
 		Following:  list(d.Following, sim.EnemyID.Name),
 		Kept:       list(d.Kept, (*sim.DelveCard).Name),
 		Challenges: list(r.Facing(), func(f sim.Facing) Challenge { return Challenge{f.Card.Name(), f.Card.Kind().Challenge.Text, f.Kept} }),
@@ -239,7 +243,7 @@ func mapOf(d *sim.Delve) Map {
 
 func stopOf(d *sim.Delve, s sim.Stop) Stop {
 	k := s.Kind()
-	v := Stop{ID: s.ID, Name: k.Name, Column: s.Column, Text: k.Text(d.Level), Paths: append([]int{}, s.Paths...)}
+	v := Stop{ID: s.ID, Name: k.Name, Column: s.Column, Text: k.Text(d.Level), Signs: linesOf(k.Signs(d.Level)), Paths: append([]int{}, s.Paths...)}
 	if k.Down && d.LastLevel() {
 		v.Text = "The Keeper is waiting"
 	}
@@ -267,7 +271,7 @@ func rowCard(r *sim.Run, c *sim.DelveCard) RowCard {
 	card := func(c *sim.DelveCard) RowCard { return rowCard(r, c) }
 	can := func(kind sim.CommandKind) bool { return r.Check(sim.Command{Kind: kind, Num: c.Num}) == nil }
 	v := RowCard{
-		ID: c.ID, Num: c.Num, Name: c.Name(), Kind: k.Kind, Level: c.Level, Text: c.Text(), Who: append([]sim.EnemyID{}, c.Who()...), Fixed: c.Fixed, Forced: c.Forced, Floor: c.Floor, Grows: growsEach(k),
+		ID: c.ID, Num: c.Num, Name: c.Name(), Kind: k.Kind, Level: c.Level, Text: c.Text(), Signs: linesOf(c.Signs()), Who: append([]sim.EnemyID{}, c.Who()...), Fixed: c.Fixed, Forced: c.Forced, Floor: c.Floor, Grows: growsEach(k),
 		Uses: c.UsesLeft(), InFight: c.InFight() != "", Holding: sim.HoldCost(c), Tools: list(c.Tools, card), Pile: list(c.Pile, card), Given: maybe(r, c.Given), Fits: []int{},
 		CanBack: can(sim.TakeBack), CanStrap: can(sim.Buckle),
 	}

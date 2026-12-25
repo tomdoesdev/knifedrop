@@ -72,7 +72,8 @@ type DelveCardKind struct {
 	Kind    DelveKind
 	Tags    []string
 	Becomes DelveCardID
-	Says    string // what a function of its own does, because its text can't be written from that
+	Says    string   // what a function of its own does, because its text can't be written from that
+	own     ownSigns // the same, in signs
 
 	// What happens at each moment. These are the hooks a card has in Lua.
 	onReach   []rowDeed // you get to it

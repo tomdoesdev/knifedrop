@@ -53,12 +53,12 @@ Every system should serve at least one of these. If it doesn't, question it.
 | [Talents](docs/talents.md) | Remembering who you were: keystones, majors, and minors, experience, keepsakes, and the first two trees | Character, combat |
 | [Items](docs/items.md) | Stacking items on monsters, your belt, and items in a fight | Board, combat |
 | [Auras](docs/auras.md) | Anything that's true about you or an enemy for a while: how it starts, ends, and reacts, and how the board changes a fight | Combat, board, talents |
-| [The look](docs/look.md) | How the real game looks: symbols instead of sentences, attacks that hang over an enemy and drop each turn, colours, [a mockup of every screen](docs/look/screens.md), and [how to build it](docs/look/building.md) | Combat, board |
+| [The look](docs/look.md) | How the real game looks: symbols instead of sentences, attacks that hang over an enemy and drop each turn, colours, [a mockup of every screen](docs/look/screens.md), and [how it's built](docs/look/building.md) | Combat, board |
 | [Later](docs/later.md) | Ideas for once a single run is fun: unlocks, the last one who didn't get out, affixes, relics, and the director | |
 | [The plan](docs/plan.md) | How far along everything is, what doesn't have a job any more, what to build next, and what to look for when you play | |
 | [Exact rules](docs/rules.md) | Every rule and number in the prototype, and where it is in the code | |
 | [Content in Lua](docs/content.md) | How to write cards, items, characters, enemies, auras, and dungeons, and the limits on scripts | |
-| [Tech](docs/tech.md) | Code structure, testing, saving, and the choice of engine | |
+| [Tech](docs/tech.md) | Code structure, testing, saving, and the engine | |
 
 ## The main systems in a sentence
 

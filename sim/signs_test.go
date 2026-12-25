@@ -1,0 +1,147 @@
+package sim
+
+import (
+	"maps"
+	"regexp"
+	"slices"
+	"strconv"
+	"testing"
+)
+
+// mostLines is as many as fit on a card.
+const mostLines = 3
+
+var digits = regexp.MustCompile(`\d+`)
+
+// numbers is each one a line of signs has, and any that its coins stand for.
+func numbers(lines []Signs) map[string]bool {
+	seen := map[string]bool{}
+	for _, s := range slices.Concat(lines...) {
+		if s.Coin {
+			maps.Copy(seen, numbers(AuraID(s.Means).Kind().signs(loaded, 1)))
+		}
+		for _, n := range []int{s.N, -s.N, s.Times, s.Turns} {
+			seen[strconv.Itoa(n)] = true
+		}
+	}
+	return seen
+}
+
+// Every card fits its signs on its face.
+func TestCardsHaveSigns(t *testing.T) {
+	for id, c := range loaded.cards {
+		if len(c.Signs) == 0 || len(c.Signs) > mostLines {
+			t.Errorf("%s has %d lines of signs, and it should be from 1 to %d", id, len(c.Signs), mostLines)
+		}
+	}
+}
+
+// A card says the same thing twice, so its two faces have to agree.
+func TestSignsSayWhatTheWordsDo(t *testing.T) {
+	for id, c := range loaded.cards {
+		if n, ok := unsigned(c); ok {
+			t.Errorf("%s says %q, but its signs are %v, with no %s", id, c.Text, c.Signs, n)
+		}
+	}
+}
+
+// unsigned is a number in a card's words that isn't in its signs, if there is one. A negative
+// card's words are typed in, so they could say anything.
+func unsigned(c CardKind) (string, bool) {
+	if c.Negative() {
+		return "", false
+	}
+	seen := numbers(c.Signs)
+	return find(digits.FindAllString(c.Text, -1), func(n string) bool { return !seen[n] && !alwaysTrue(n, c) })
+}
+
+// alwaysTrue is for a number that's part of what a sign means, such as how far a push goes.
+func alwaysTrue(n string, c CardKind) bool {
+	return n == strconv.Itoa(pushRanks) && slices.Contains(slices.Concat(c.Signs...), Sign{Means: SignPushing}) || n == strconv.Itoa(c.Charges)
+}
+
+// Nothing can be added to the game without a way to show it.
+func TestEverythingHasSigns(t *testing.T) {
+	silent := map[string]bool{}
+	for id, a := range loaded.auras {
+		silent["the aura "+string(id)] = a.card == "" && len(a.signs(loaded, 1)) == 0
+	}
+	for _, k := range DelveCards() {
+		silent["the board's "+string(k.ID)] = len((&DelveCard{ID: k.ID, Level: 1}).Signs()) == 0
+	}
+	nobodySilent(t, silent)
+}
+
+func TestEveryoneHasSigns(t *testing.T) {
+	silent := map[string]bool{}
+	for id, k := range loaded.enemies {
+		silent["the enemy "+string(id)] = slices.ContainsFunc(k.plan, func(m Move) bool { return len(m.signs(m.Damage)) == 0 })
+	}
+	for id, k := range loaded.stops {
+		silent["the stop "+string(id)] = len(k.Signs(1)) == 0
+	}
+	nobodySilent(t, silent)
+}
+
+func nobodySilent(t *testing.T, silent map[string]bool) {
+	t.Helper()
+	for what, is := range silent {
+		if is {
+			t.Errorf("%s says nothing in signs", what)
+		}
+	}
+}
+
+// Everything that's a sign is a word we know, an aura, or a card, so a client can draw it.
+func TestSignsAreKnown(t *testing.T) {
+	var all []Signs
+	for _, c := range loaded.cards {
+		all = append(all, c.Signs...)
+	}
+	for _, id := range slices.Collect(maps.Keys(loaded.auras)) {
+		all = append(all, id.Kind().signs(loaded, 1)...)
+	}
+	for _, s := range slices.Concat(all...) {
+		if !s.known() {
+			t.Errorf("nobody knows what %q means", s.Means)
+		}
+	}
+}
+
+func (s Sign) known() bool {
+	if s.Coin {
+		return AuraID(s.Means).Known()
+	}
+	return slices.Contains(meanings, s.Means)
+}
+
+func TestReadSigns(t *testing.T) {
+	for text, want := range map[string]string{
+		"5 danger > +1 items":   "5 danger > +1 items",
+		"overexert > no lock":   "overexert > no lock",
+		"n breath":              "7 breath",
+		"-n exertion or damage": "-7 exertion or damage",
+	} {
+		if line, err := readSigns(text, 7); err != nil || line.String() != want {
+			t.Errorf("%q became %q, and not %q: %v", text, line, want, err)
+		}
+	}
+	for _, wrong := range []string{"", "3", "damage 3", "3 bananas"} {
+		if line, err := readSigns(wrong, 1); err == nil {
+			t.Errorf("%q became %v", wrong, line)
+		}
+	}
+}
+
+// An enemy's plan says how hard it'll really hit, and not only what's in the file.
+func TestPlanSigns(t *testing.T) {
+	f := fightWith(NewEnemy("rat", 0))
+	f.giveAura(f.Enemies[0].num, "sharpened", 1)
+	if lines := f.PlanSigns(f.Enemies[0]); len(lines) != 1 || lines[0].String() != "5 damage" {
+		t.Errorf("a sharpened rat's signs are %v", lines)
+	}
+	f.giveAura(f.Enemies[0].num, "tangled", 1)
+	if lines := f.PlanSigns(f.Enemies[0]); len(lines) != 2 || lines[0].String() != "(tangled)" {
+		t.Errorf("a tangled rat's signs are %v", lines)
+	}
+}

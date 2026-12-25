@@ -1,0 +1,41 @@
+package sim
+
+import "slices"
+
+// PlanSigns is what an enemy's about to do, without words. Plan says the same in words. How
+// long it'll be is left out, because that's Lands.
+func (f *Fight) PlanSigns(e Enemy) []Signs {
+	if e.reeling {
+		return []Signs{means(SignReeling)}
+	}
+	var lines []Signs
+	if a, loses := f.losesTurn(e); loses {
+		lines = append(lines, Signs{a.Sign(1)})
+	} else if e.Next().advance {
+		lines = append(lines, means(SignStepping))
+	}
+	switch {
+	case e.At.Waiting():
+		return lines
+	case f.willMiss(e):
+		return []Signs{means(SignMissing)}
+	}
+	return append(lines, e.move().signs(f.damageFrom(e, e.move()))...)
+}
+
+// signs is the move itself, then what else comes of it.
+func (m Move) signs(damage int) []Signs {
+	s := signing{content: loaded}
+	landing := s.linesOf(m.lands)
+	if m.Prepares != "" {
+		if landing == nil {
+			return []Signs{means(SignPreparing)}
+		}
+		return landing
+	}
+	hit := Sign{Means: SignShooting, N: damage}
+	if m.Front {
+		hit.Means = SignDamaging
+	}
+	return slices.Concat([]Signs{{hit}}, s.when(means(SignThrough), m.hits), landing)
+}

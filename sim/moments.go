@@ -122,6 +122,7 @@ type hook func(*Fight, Subject, moment)
 type hooks struct {
 	beforeApplied func(*Fight, Subject, moment) bool // false stops it
 	on            map[When]hook
+	does          map[When][]deed // what those are made of, unless they're scripts
 }
 
 func (h hooks) any() bool { return h.beforeApplied != nil || len(h.on) > 0 }

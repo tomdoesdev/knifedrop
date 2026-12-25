@@ -1,0 +1,53 @@
+{
+ "scale": 2,
+ "bones": {
+  "hips": {
+   "on": "",
+   "at": [
+    150,
+    220
+   ]
+  },
+  "head": {
+   "on": "chest",
+   "at": [
+    150,
+    346
+   ]
+  },
+  "chest": {
+   "on": "hips",
+   "at": [
+    150,
+    350
+   ]
+  },
+  "smoke": {
+   "on": "chest",
+   "at": [
+    150,
+    260
+   ]
+  }
+ },
+ "parts": [
+  {
+   "bone": "head",
+   "file": "00-head.png",
+   "x": 77,
+   "y": 146.5
+  },
+  {
+   "bone": "chest",
+   "file": "01-chest.png",
+   "x": 80,
+   "y": 257
+  },
+  {
+   "bone": "smoke",
+   "file": "02-smoke.png",
+   "x": 75,
+   "y": 159.5
+  }
+ ]
+}

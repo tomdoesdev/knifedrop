@@ -8,7 +8,7 @@
 
 ## Setup
 
-The project uses **mise** for its tools and tasks. They're in `mise.toml`, and `mise tasks` lists them. To start, run `mise trust`, `mise install`, `mise run hooks`, and `mise run web`. [Tech](tech.md#checking-the-code) explains the hooks.
+The project uses **mise** for its tools and tasks. They're in `mise.toml`, and `mise tasks` lists them. To start, run `mise trust`, `mise install`, `mise run hooks`, and `mise run game`. [Tech](tech.md#checking-the-code) explains the hooks.
 
 | Folder | What's in it |
 |---|---|
@@ -18,9 +18,11 @@ The project uses **mise** for its tools and tasks. They're in `mise.toml`, and `
 | `scenarios/` | The runs and fights we use as tests |
 | `player/` | What the player can see and do. Every client starts from it |
 | `cmd/play/` | The whole game in the terminal (`mise run play`) |
+| `cmd/game/` | [The real game](look/building.md), with art and animation (`mise run game`) |
+| `look/` | Colours, puppets, poses, and clips for the real game. It reads them, and never draws anything |
 | `cmd/web/` | A simple web page for playing with the mouse |
 
-The only dependency is gopher-lua, which runs the [content](content.md).
+The main dependencies are gopher-lua, which runs the [content](content.md), and [Ebitengine](tech.md#the-engine-direction), which draws the real game.
 
 ### Where the rules are
 
@@ -68,6 +70,8 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | The shape of the board, what touches what, and the dungeon's own monsters | `delve_board.go` |
 | What you could do now, what a card would do before you play it, and what ending your turn would cost | `legal.go`, `forecast.go` |
 | What the player reads | `wording.go`, `delve_text.go`, and the names and text in `assets/content/` |
+| What everything looks like [in signs](look/building.md#symbols-from-code-decided) | `signs.go`, `plan_signs.go` for enemies' plans, and `delve_signs.go` for the board |
+| Lists of everything there is, for tests and for the page of symbols | `every.go` |
 | How the Lua files are read | `content.go` and `content_fields.go`, then `content_deeds.go`, `content_cards.go`, `content_talents.go`, `content_traps.go`, `content_auras.go`, `content_people.go`, `content_delve.go`, and `content_delve_deeds.go` |
 | What a script can see and do | `scripts_game.go` in a fight, `scripts_row.go` on the board, and `scripts.go` for how they run |
 

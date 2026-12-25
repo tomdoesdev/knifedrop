@@ -1,0 +1,270 @@
+package main
+
+import (
+	"fmt"
+	"math"
+	"slices"
+
+	"knifedrop/player"
+	"knifedrop/sim"
+)
+
+// keystones is remembering who you were. You can't go anywhere until you have.
+func (a *app) keystones(p pen) {
+	a.dusk(p, 960, 420)
+	i := slices.IndexFunc(a.view.Trees, func(t player.Tree) bool {
+		return t.Open && !slices.ContainsFunc(t.Keystones, func(k player.Keystone) bool { return k.Taken })
+	})
+	if i < 0 {
+		return
+	}
+	all := a.view.Trees[i].Keystones
+	a.was = min(a.was, len(all)-1)
+	for n, k := range all {
+		a.keystone(p, n, len(all), k)
+	}
+	a.bigButton(p, "go", 960, 976, "memory", "Remember", true, func() { a.do(sim.Command{Kind: sim.Remember, Talent: all[a.was].ID}) })
+}
+
+// dusk is the stone behind anything that isn't in the dungeon, with a light on it.
+func (a *app) dusk(p pen, x, y float64) {
+	p.box(0, 0, wide, high, dusk)
+	p.picture(a.kit.picture("halls/rays"), x-2560, y-1440, 5120, 2880)
+	flicker := 0.0
+	if !a.prefs.Still {
+		flicker = .03 * math.Sin(a.now/700)
+	}
+	p.glow(x, y, 900, 760, hex("#ff9c4a"), .28+flicker)
+}
+
+func (a *app) keystone(p pen, n, of int, k player.Keystone) {
+	const w = 600.0
+	x := wide/2 + (float64(n)-float64(of-1)/2)*620 - w/2
+	chosen, y, h, id := n == a.was, 92.0, 794.0, fmt.Sprintf("keystone%d", n)
+	if chosen {
+		y, h = 64, 850
+	}
+	p.notched(x, y, w, h, 24, pick(chosen, lamp, pick(a.hot(id), slate, hex("#2a2140"))))
+	p.notched(x+7, y+7, w-14, h-14, 20, ink)
+	mid := x + w/2
+	p.fitted(bold, 56, mid, y+82, w-60, bone, middle, k.Name)
+	a.fans(p, k.Cards, mid, y+pick(len(k.Cards) > 4, 142.0, 178))
+	for i, line := range k.Signs {
+		p.fittedSigns(line, mid, y+520+float64(i)*66, 52, w-90, middle, onDark)
+	}
+	top := y + 500 + float64(len(k.Signs))*64
+	p.fittedParagraph(25, mid, top, w-80, y+h-24-top, faint(bone, .8), k.Text)
+	a.zone(zone{id: id, x: x, y: y, w: w, h: h, do: func() { a.was = n }})
+}
+
+// fans is as many rows of cards as it takes.
+func (a *app) fans(p pen, cards []player.DeckCard, x, y float64) {
+	const most = 5
+	if len(cards) <= most {
+		a.fan(p, cards, x, y)
+		return
+	}
+	half := (len(cards) + 1) / 2
+	a.fan(p, cards[:half], x, y)
+	a.fan(p, cards[half:], x, y+160)
+}
+
+// fan is a few cards, side by side.
+func (a *app) fan(p pen, cards []player.DeckCard, x, y float64) {
+	n := float64(len(cards))
+	k := min(.84, 2.5/max(1, n))
+	for i, c := range cards {
+		o := float64(i) - (n-1)/2
+		p.to(x+o*cardWide*k*1.04, y+o*o*4).turned(o * 3).sized(k).card(deckFace(c))
+	}
+}
+
+// bigButton has words on it, with its middle at x, y.
+func (a *app) bigButton(p pen, id string, x, y float64, means, words string, main bool, do func()) {
+	const size, tall = 50.0, 96.0
+	w := a.kit.width(bold, size, words) + 190
+	c, on := pick(a.hot(id), slate, ink), bone
+	if main {
+		c, on = pick(a.hot(id), pale, lamp), ink
+	}
+	p.arrowed(x-w/2, y-tall/2, w, tall, 21, c)
+	p.symbol(means, x-w/2+66, y, 48, on)
+	p.write(bold, size, x-w/2+112, y-1, on, left, words)
+	a.zone(zone{id: id, x: x - w/2, y: y - tall/2, w: w, h: tall, do: do})
+}
+
+// Where talents go, by how far along they are.
+var majorsAt = []float64{760, 1080, 1400}
+
+const (
+	minorsAt  = 1736.0
+	nodeWide  = 268.0
+	minorWide = 300.0
+)
+
+// talents is everything you could remember, a tree at a time.
+func (a *app) talents(p pen) {
+	a.dusk(p, 300, 520)
+	a.zone(zone{id: "away", w: wide, h: high, do: a.back})
+	trees := a.view.Trees
+	a.tree = min(a.tree, len(trees)-1)
+	t := trees[a.tree]
+	p.puppet(a.you().puppet, a.you().pose, 300, 880, 560)
+	if i := slices.IndexFunc(t.Keystones, func(k player.Keystone) bool { return k.Taken }); i >= 0 {
+		a.grown(p, t, t.Keystones[i])
+	} else {
+		a.closed(p, t)
+	}
+	a.treeTabs(p)
+	a.topBar(p)
+}
+
+// grown is a tree you've started on.
+func (a *app) grown(p pen, t player.Tree, k player.Keystone) {
+	a.nameplate(p, k.Name, says(k.Name, k.Text))
+	at := laidOut(k)
+	for i, step := range k.Steps {
+		for _, m := range step {
+			a.leads(p, i, m, at)
+		}
+	}
+	for _, m := range slices.Concat(k.Steps...) {
+		a.talent(p, m, at[m.Name][0], at[m.Name][1], nodeWide, 128)
+	}
+	for n, m := range t.Minors {
+		a.talent(p, m, minorsAt, spaced(n, len(t.Minors), 516, 742), minorWide, 76)
+	}
+	a.prices(p)
+}
+
+// laidOut is where each major goes, by its name.
+func laidOut(k player.Keystone) map[string][2]float64 {
+	at := map[string][2]float64{}
+	for i, step := range k.Steps {
+		for n, m := range step {
+			at[m.Name] = [2]float64{majorsAt[min(i, len(majorsAt)-1)], spaced(n, len(step), 500, 720)}
+		}
+	}
+	return at
+}
+
+func spaced(i, n int, mid, room float64) float64 {
+	return mid + (float64(i)-float64(n-1)/2)*min(230, room/float64(max(1, n-1)))
+}
+
+func (a *app) nameplate(p pen, name string, t *tip) {
+	w := min(500, a.kit.width(bold, 44, name)+130)
+	p.arrowed(300-w/2, 926, w, 78, 17, lamp)
+	p.symbol(sim.SignYou, 300-w/2+52, 965, 40, ink)
+	p.fitted(bold, 44, 300-w/2+84, 964, w-120, ink, left, name)
+	a.zone(zone{id: "keystone", x: 300 - w/2, y: 926, w: w, h: 78, tip: t})
+}
+
+func (a *app) leads(p pen, step int, m player.Talent, at map[string][2]float64) {
+	from := at[m.Name]
+	c := pick(m.Taken, lamp, slate)
+	if step == 0 {
+		p.curve(430, 520, from[0]-nodeWide/2, from[1], 90, pick(m.Taken, 7.0, 4), c)
+	}
+	for _, next := range m.Leads {
+		if to, ok := at[next]; ok {
+			p.curve(from[0]+nodeWide/2, from[1], to[0]-nodeWide/2, to[1], 46, pick(m.Taken, 7.0, 4), c)
+		}
+	}
+}
+
+// talent is one you have, could have, or can't have yet.
+func (a *app) talent(p pen, m player.Talent, x, y, w, h float64) {
+	id := "talent" + string(m.ID)
+	can := m.Why == "" && !m.Taken
+	c, on, words, q := faint(hex("#2a2450"), .9), onDark, bone, p
+	switch {
+	case m.Taken:
+		c, on, words = lamp, onlyIn(ink), ink
+	case can:
+		c = pick(a.hot(id), slate, hex("#5a3b7c"))
+	default:
+		q = p.faded(.5)
+	}
+	p.notched(x-w/2, y-h/2, w, h, 12, c)
+	small := h < 100
+	size, up := pick(small, 26.0, 36), pick(small, 14.0, 24)
+	if len(m.Signs) > 0 {
+		q.fittedSigns(m.Signs[0], x, y-up, size, w-28, middle, on)
+	}
+	q.fitted(bold, pick(small, 21.0, 25), x, y+up, w-24, words, middle, m.Name)
+	z := zone{id: id, x: x - w/2, y: y - h/2, w: w, h: h, tip: a.aboutTalent(m)}
+	if can {
+		z.do = func() { a.do(sim.Command{Kind: sim.Remember, Talent: m.ID}) }
+	}
+	a.zone(z)
+}
+
+func (a *app) aboutTalent(m player.Talent) *tip {
+	t := says(m.Name, m.Text)
+	for _, c := range m.Cards {
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignAnyCard, N: c.Count}}, c.Name + ". " + c.Text})
+	}
+	switch {
+	case m.Taken:
+	case m.Why != "":
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignNo}}, m.Why})
+	default:
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: "memory", N: m.Price}}, "Click to remember it"})
+	}
+	return t
+}
+
+// prices is what each kind costs, and how many more you've room for.
+func (a *app) prices(p pen) {
+	for _, t := range a.view.Tiers {
+		x := map[sim.Tier]float64{"major": majorsAt[1], "minor": minorsAt}[t.Tier]
+		if x == 0 {
+			continue
+		}
+		p.plaque(sim.Signs{{Means: "memory", N: t.Price}}, x-52, 985, 36, ink, onDark)
+		p.write(bold, 30, x+22, 985, faint(bone, .75), left, fmt.Sprintf("%d/%d", t.Taken, t.Room))
+		a.zone(zone{id: "tier" + string(t.Tier), x: x - 110, y: 950, w: 220, h: 70, tip: says(fmt.Sprintf("%d of %d", t.Taken, t.Room), fmt.Sprintf("How many %ss you've remembered. Each costs %d memories", t.Tier, t.Price))})
+	}
+}
+
+// closed is a tree you haven't started on, and who you could have been.
+func (a *app) closed(p pen, t player.Tree) {
+	n := len(t.Keystones)
+	p.fitted(bold, 60, 1230, 150, 1200, bone, middle, t.Name)
+	p.paragraph(plain, 26, 1230, 196, 900, faint(bone, .8), middle, t.Text)
+	for i, k := range t.Keystones {
+		x := 1230 + (float64(i)-float64(n-1)/2)*430
+		p.notched(x-205, 300, 410, 480, 18, ink)
+		p.fitted(bold, 36, x, 350, 370, bone, middle, k.Name)
+		a.fan(p.to(x, 400).sized(.72), k.Cards, 0, 0)
+		if len(k.Signs) > 0 {
+			p.fittedSigns(k.Signs[0], x, 640, 42, 360, middle, onDark)
+		}
+		a.zone(zone{id: "could" + string(k.ID), x: x - 205, y: 300, w: 410, h: 480, tip: a.aboutTalent(k.Talent)})
+	}
+	if t.Why != "" {
+		p.symbol(sim.SignLocking, 1230, 850, 46, fog)
+		p.paragraph(label, 26, 1230, 886, 900, fog, middle, t.Why)
+		return
+	}
+	a.bigButton(p, "open", 1230, 880, "keepsake", "Open this tree", true, func() { a.do(sim.Command{Kind: sim.OpenTree, Tree: t.ID}) })
+}
+
+func (a *app) treeTabs(p pen) {
+	if len(a.view.Trees) < 2 {
+		return
+	}
+	x := 34.0
+	for i, t := range a.view.Trees {
+		w := a.kit.width(label, 24, t.Name) + 44
+		c, on := ink, faint(bone, pick(t.Open, .9, .5))
+		if i == a.tree {
+			c, on = lamp, ink
+		}
+		p.arrowed(x, 92, w, 48, 11, c)
+		p.write(label, 24, x+w/2, 116, on, middle, t.Name)
+		a.zone(zone{id: "tab" + string(t.ID), x: x, y: 92, w: w, h: 48, do: func() { a.tree = i }})
+		x += w + 10
+	}
+}

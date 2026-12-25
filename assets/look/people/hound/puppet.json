@@ -1,0 +1,111 @@
+{
+ "scale": 2,
+ "bones": {
+  "hips": {
+   "on": "",
+   "at": [
+    150,
+    220
+   ]
+  },
+  "leg_b": {
+   "on": "hips",
+   "at": [
+    262,
+    222
+   ]
+  },
+  "leg_a": {
+   "on": "hips",
+   "at": [
+    126,
+    240
+   ]
+  },
+  "leg_c": {
+   "on": "hips",
+   "at": [
+    172,
+    246
+   ]
+  },
+  "chest": {
+   "on": "hips",
+   "at": [
+    230,
+    240
+   ]
+  },
+  "tail": {
+   "on": "chest",
+   "at": [
+    278,
+    214
+   ]
+  },
+  "head": {
+   "on": "chest",
+   "at": [
+    122,
+    180
+   ]
+  },
+  "leg_d": {
+   "on": "hips",
+   "at": [
+    244,
+    240
+   ]
+  }
+ },
+ "parts": [
+  {
+   "bone": "leg_b",
+   "file": "00-leg_b.png",
+   "x": 204.5,
+   "y": 195
+  },
+  {
+   "bone": "leg_a",
+   "file": "01-leg_a.png",
+   "x": 104,
+   "y": 237.5
+  },
+  {
+   "bone": "leg_c",
+   "file": "02-leg_c.png",
+   "x": 155,
+   "y": 241
+  },
+  {
+   "bone": "chest",
+   "file": "03-chest.png",
+   "x": 93.5,
+   "y": 152.5
+  },
+  {
+   "bone": "tail",
+   "file": "04-tail.png",
+   "x": 269.5,
+   "y": 150.5
+  },
+  {
+   "bone": "head",
+   "file": "05-head.png",
+   "x": 14,
+   "y": 69.5
+  },
+  {
+   "bone": "chest",
+   "file": "06-chest.png",
+   "x": 91.5,
+   "y": 163.5
+  },
+  {
+   "bone": "leg_d",
+   "file": "07-leg_d.png",
+   "x": 214,
+   "y": 235
+  }
+ ]
+}

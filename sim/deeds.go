@@ -2,6 +2,7 @@ package sim
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -17,6 +18,7 @@ type deed struct {
 	to   receiver
 
 	say    func(*content, CardKind) string // how a card says it, or nil if a card can't do it
+	show   show                            // how anything says it in signs. signs.go explains them
 	caught func(*content) string           // how a card that catches you says it, or nil
 
 	// How an enemy's plan says it, or nil if a move can't do it.
@@ -28,6 +30,9 @@ type deed struct {
 	// For cards. It's worked out from the deeds what kind of card it is.
 	draws  bool
 	sweeps bool
+	blow   bool // it's damage
+	guards bool
+	calls  bool                // it's to every enemy
 	evades func(*content) bool // it's you that moves, so it isn't hitting them. nil if it never does
 	passes bool                // it gets you to someone further back
 
@@ -74,48 +79,48 @@ var deeds = map[string]func(*given) deed{
 	"damage": damageDeed,
 	"sweep": func(g *given) deed {
 		q := g.amount("damage")
-		return deed{to: toThem, sweeps: true, do: some(q, sweepFrom), say: words("%d damage to it and the ranks either side", q)}
+		return deed{to: toThem, sweeps: true, blow: true, do: some(q, sweepFrom), say: words("%d damage to it and the ranks either side", q), show: signs(SignSweeping, q)}
 	},
 	"push": func(*given) deed {
-		return deed{to: toThem, do: at((*Fight).push), say: words(fmt.Sprintf("push back %d ranks", pushRanks))}
+		return deed{to: toThem, do: at((*Fight).push), say: words(fmt.Sprintf("push back %d ranks", pushRanks)), show: showing(SignPushing)}
 	},
 	"drag": func(*given) deed {
-		return deed{to: toThem, do: at((*Fight).drag), say: words("drag it to the front")}
+		return deed{to: toThem, do: at((*Fight).drag), say: words("drag it to the front"), show: showing(SignDragging)}
 	},
 	"delay": func(*given) deed {
-		return deed{to: toThem, do: at((*Fight).delay), say: words("delays it a turn, but then it hits harder")}
+		return deed{to: toThem, do: at((*Fight).delay), say: words("delays it a turn, but then it hits harder"), show: showing(SignDelaying)}
 	},
 	"apply": applyDeed,
 	"step_past": func(*given) deed {
-		return deed{to: toThem, passes: true, evades: func(*content) bool { return true }, do: at((*Fight).stepPast), say: words("swap it with whoever's at the front")}
+		return deed{to: toThem, passes: true, evades: func(*content) bool { return true }, do: at((*Fight).stepPast), say: words("swap it with whoever's at the front"), show: showing(SignSwapping)}
 	},
-	"counter":       func(g *given) deed { return deed{to: toThem, do: some(g.amount("damage"), counter)} },
-	"damage_behind": func(g *given) deed { return deed{to: toThem, do: some(g.amount("damage"), damageBehind)} },
-	"damage_next":   func(g *given) deed { return deed{to: toThem, do: some(g.amount("damage"), damageNext)} },
+	"counter":       blowDeed(counter, SignDamaging),
+	"damage_behind": blowDeed(damageBehind, SignDamaging, SignEveryone),
+	"damage_next":   blowDeed(damageNext, SignDamaging, SignStepping),
 
 	// To every enemy.
 	"apply_all": func(g *given) deed {
 		id, q := g.aura()
-		return deed{gives: id, do: some(q, func(f *Fight, _ Subject, _ moment, n int) { f.giveAuras(f.inLine(), id, n) }),
-			say: func(c *content, _ CardKind) string { return "every enemy is " + c.auras[id].named(q.fixed) }}
+		return deed{gives: id, calls: true, do: some(q, func(f *Fight, _ Subject, _ moment, n int) { f.giveAuras(f.inLine(), id, n) }),
+			say: func(c *content, _ CardKind) string { return "every enemy is " + c.auras[id].named(q.fixed) }, show: coins(id, q)}
 	},
 
 	// To you.
 	"block": func(g *given) deed {
 		q := g.amount("block")
-		return deed{do: some(q, yours((*Fight).gainBlock)), say: words("%d block", q)}
+		return deed{guards: true, do: some(q, yours((*Fight).gainBlock)), say: words("%d block", q), show: signs(SignBlocking, q)}
 	},
 	"heal": func(g *given) deed {
 		q := g.amount("health")
-		return deed{do: some(q, yours((*Fight).heal)), say: words("heal %d", q)}
+		return deed{do: some(q, yours((*Fight).heal)), say: words("heal %d", q), show: signs(SignHealing, q)}
 	},
 	"recover": func(g *given) deed {
 		q := g.amount("exertion")
-		return deed{do: some(q, recovers), say: words("lower your exertion by %d", q)}
+		return deed{do: some(q, recovers), say: words("lower your exertion by %d", q), show: signs(SignBreathing, q)}
 	},
 	"tire": func(g *given) deed {
 		q := g.amount("exertion")
-		return deed{do: some(q, yours((*Fight).tire)), say: words("raise your exertion by %d", q)}
+		return deed{do: some(q, yours((*Fight).tire)), say: words("raise your exertion by %d", q), show: signs(SignExerting, q)}
 	},
 	"draw": func(g *given) deed {
 		q := g.amount("cards")
@@ -123,7 +128,7 @@ var deeds = map[string]func(*given) deed{
 		if q.fixed == 1 {
 			say = words("draw a card")
 		}
-		return deed{draws: true, do: some(q, yours((*Fight).drawSoon)), say: say}
+		return deed{draws: true, do: some(q, yours((*Fight).drawSoon)), say: say, show: several(SignDrawing, q)}
 	},
 	"draw_bonus": func(g *given) deed {
 		q := g.amount("cards")
@@ -131,39 +136,42 @@ var deeds = map[string]func(*given) deed{
 		if q.fixed == 1 {
 			say = words("draw a bonus card")
 		}
-		return deed{draws: true, do: some(q, yours((*Fight).drawExtra)), say: say}
+		return deed{draws: true, do: some(q, yours((*Fight).drawExtra)), say: say, show: several(SignBonusCard, q)}
 	},
 	"set_up": func(g *given) deed {
 		q := g.amount("exertion")
-		return deed{draws: true, do: some(q, yours((*Fight).setUp)), say: words("draw a bonus card. If it's an attack, it costs %d less", q)}
+		return deed{draws: true, do: some(q, yours((*Fight).setUp)), say: words("draw a bonus card. If it's an attack, it costs %d less", q),
+			show: func(s signing) []Signs { return []Signs{means(SignBonusCard), statSigns[AttackDiscount](s.amount(q))} }}
 	},
 	"gain": gainDeed,
 	"end_turn": func(*given) deed {
-		return deed{only: aUse, do: func(f *Fight, _ Subject, _ moment) { f.stopping = true }, say: words("then your turn ends")}
+		return deed{only: aUse, do: func(f *Fight, _ Subject, _ moment) { f.stopping = true }, say: words("then your turn ends"), show: showing(SignEnding)}
 	},
 	"free_belt": func(*given) deed {
-		return deed{do: func(f *Fight, _ Subject, _ moment) { f.Nimble = true }, say: words("until your turn ends, using your belt doesn't need your quick action")}
+		return deed{do: func(f *Fight, _ Subject, _ moment) { f.Nimble = true }, say: words("until your turn ends, using your belt doesn't need your quick action"), show: showing(SignNo, SignQuickly)}
 	},
-	"start_chains":  func(*given) deed { return deed{do: func(f *Fight, _ Subject, _ moment) { f.startChains() }} },
-	"restart_chain": func(*given) deed { return deed{do: func(f *Fight, _ Subject, m moment) { f.startAgain(m.earned) }} },
+	"start_chains": func(*given) deed { return deed{do: func(f *Fight, _ Subject, _ moment) { f.startChains() }} },
+	"restart_chain": func(*given) deed {
+		return deed{do: func(f *Fight, _ Subject, m moment) { f.startAgain(m.earned) }, show: showing(SignChaining)}
+	},
 
 	// To whoever has the aura, or to you if it's a card that catches you.
 	"hurt": func(g *given) deed {
 		q := g.amount("damage")
-		return deed{to: toHolder, do: some(q, func(f *Fight, who Subject, _ moment, n int) { f.hurt(who, n) }), caught: saying("you take %d damage", q)}
+		return deed{to: toHolder, do: some(q, func(f *Fight, who Subject, _ moment, n int) { f.hurt(who, n) }), caught: saying("you take %d damage", q), show: signs(SignHurting, q)}
 	},
 	"mend": func(g *given) deed {
 		q := g.amount("health")
 		return deed{to: toHolder, do: some(q, func(f *Fight, who Subject, _ moment, n int) { f.mend(who, n) }),
-			hits: func(c *content) string { return ", " + heals(q)(c) }, lands: heals(q)}
+			hits: func(c *content) string { return ", " + heals(q)(c) }, lands: heals(q), show: signs(SignHealing, q)}
 	},
 	"threat": func(g *given) deed {
 		q := g.amount("threat")
-		return deed{to: toHolder, do: some(q, screams), caught: saying("+%d threat", q)}
+		return deed{to: toHolder, do: some(q, screams), caught: saying("+%d threat", q), show: signs(SignThreat, q)}
 	},
 	"cure": func(g *given) deed {
 		id := EffectID(g.id("an effect"))
-		return deed{to: toHolder, check: hasEffectCalled(id), do: func(f *Fight, who Subject, _ moment) { f.cure(who, id) }}
+		return deed{to: toHolder, check: hasEffectCalled(id), do: func(f *Fight, who Subject, _ moment) { f.cure(who, id) }, show: showing(SignClearing)}
 	},
 	"use_up": func(*given) deed {
 		return deed{to: toHolder, only: anAura, do: func(f *Fight, who Subject, m moment) { f.spend(who, m.aura, 1, true) }}
@@ -175,25 +183,28 @@ var deeds = map[string]func(*given) deed{
 	"apply_others": func(g *given) deed {
 		id, q := g.aura()
 		return deed{to: toHolder, gives: id, do: some(q, func(f *Fight, who Subject, _ moment, n int) { f.giveAuras(f.othersThan(who), id, n) }),
-			lands: planned(q, func(c *content) string { return "others are " + strings.ToLower(c.auras[id].counted(q.fixed)) })}
+			lands: planned(q, func(c *content) string { return "others are " + strings.ToLower(c.auras[id].counted(q.fixed)) }),
+			show:  func(s signing) []Signs { return []Signs{slices.Concat(means(SignEveryone), coins(id, q)(s)[0])} }}
 	},
 	"retreat": func(*given) deed {
-		return deed{to: toHolder, do: retreats, lands: saying("then slips back")}
+		return deed{to: toHolder, do: retreats, lands: saying("then slips back"), show: showing(SignRetreats)}
 	},
 	"summon": func(g *given) deed {
 		id := EnemyID(g.id("an enemy"))
 		return deed{only: aMove, check: hasEnemyCalled(id), do: func(f *Fight, _ Subject, _ moment) { f.summon(id) },
-			lands: func(c *content) string { return article(c.enemies[id].name) + " joins" }}
+			lands: func(c *content) string { return article(c.enemies[id].name) + " joins" }, show: showing(SignSummoning)}
 	},
 
-	"break_chains": func(*given) deed { return deed{do: func(f *Fight, _ Subject, _ moment) { f.breakChains() }} },
+	"break_chains": func(*given) deed {
+		return deed{do: func(f *Fight, _ Subject, _ moment) { f.breakChains() }, show: showing(SignNo, SignChaining)}
+	},
 }
 
 // damageDeed is one blow, or several if it says how many times.
 func damageDeed(g *given) deed {
 	q, times := g.amount("damage"), g.times()
 	return deed{
-		to: toThem,
+		to: toThem, blow: true,
 		do: some(q, func(f *Fight, _ Subject, m moment, n int) { f.blows(m, n, times) }),
 		say: func(_ *content, c CardKind) string {
 			text := fmt.Sprintf("%d damage", q.fixed)
@@ -205,6 +216,23 @@ func damageDeed(g *given) deed {
 			}
 			return text
 		},
+		show: func(s signing) []Signs {
+			sign := Sign{Means: SignDamaging, N: s.amount(q)}
+			if times > 1 {
+				sign.Times = times
+			}
+			return []Signs{{sign}}
+		},
+	}
+}
+
+// blowDeed is damage that only comes from something an aura does.
+func blowDeed(do func(*Fight, Subject, moment, int), shown string, whom ...string) func(*given) deed {
+	return func(g *given) deed {
+		q := g.amount("damage")
+		return deed{to: toThem, do: some(q, do), show: func(s signing) []Signs {
+			return []Signs{slices.Concat(signs(shown, q)(s)[0], means(whom...))}
+		}}
 	}
 }
 
@@ -244,6 +272,12 @@ func applyDeed(g *given) deed {
 			}
 			return c.auras[id].named(q.fixed)
 		},
+		show: func(s signing) []Signs {
+			if a := s.auras[id]; a.has(misses) {
+				return a.slipSigns(s.content)
+			}
+			return coins(id, q)(s)
+		},
 	}
 }
 
@@ -262,6 +296,7 @@ func gainDeed(g *given) deed {
 		say:    func(c *content, _ CardKind) string { return c.auras[id].named(q.fixed) },
 		caught: func(c *content) string { return "you're " + c.auras[id].named(q.fixed) },
 		hits:   planned(q, func(c *content) string { return " + " + c.auras[id].counted(q.fixed) }),
+		show:   coins(id, q),
 	}
 }
 
@@ -278,6 +313,7 @@ func addCardDeed(g *given) deed {
 		do:    func(f *Fight, _ Subject, _ moment) { f.slip(id) },
 		hits:  func(c *content) string { return " + " + c.cards[id].Name },
 		lands: func(c *content) string { return article(c.cards[id].Name) + " for your deck" },
+		show:  showing(SignBadCard),
 	}
 }
 
@@ -291,7 +327,8 @@ func addToHandDeed(g *given) deed {
 			}
 			return nil
 		},
-		do: func(f *Fight, _ Subject, _ moment) { f.hold(id) },
+		do:   func(f *Fight, _ Subject, _ moment) { f.hold(id) },
+		show: showing(SignBonusCard),
 	}
 }
 

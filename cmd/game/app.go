@@ -1,0 +1,373 @@
+package main
+
+import (
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+
+	"github.com/hajimehoshi/ebiten/v2"
+
+	"knifedrop/headless"
+	"knifedrop/player"
+	"knifedrop/session"
+	"knifedrop/sim"
+)
+
+// app is the game. The rules live in the session, and everything here is about showing them.
+type app struct {
+	kit     *kit
+	dir     string
+	seed    uint64
+	session *session.Session
+
+	view player.View  // what's on the screen
+	next *player.View // how things really stand, while the screen catches up
+
+	now, dt float64 // milliseconds
+	w, h    float64 // of the window, in real dots
+	canvas  *ebiten.Image
+	script  *script
+	in      input
+	ptr     pointer
+	prefs   prefs
+
+	scene  string // "title", "who", "doors", or "run"
+	over   string // something open on top of it
+	opened float64
+	quit   bool
+	fade   *fade
+	choice headless.Choice
+
+	theatre
+	picking
+	intermission
+}
+
+func newApp(k *kit, dir string, seed uint64) *app {
+	a := &app{kit: k, dir: dir, seed: seed, scene: "title", choice: headless.Choice{}.Full(), prefs: readPrefs(dir)}
+	a.theatre.shows = showing()
+	return a
+}
+
+func (a *app) replay(name string) error {
+	if name == "" {
+		return nil
+	}
+	file, err := os.Open(name)
+	if err != nil {
+		return err
+	}
+	s, wrong := session.Replay(a.dir, name, file)
+	if err := file.Close(); err != nil {
+		return err
+	}
+	if s == nil {
+		return wrong
+	}
+	if wrong != nil {
+		log.Print(wrong)
+	}
+	a.enter(s)
+	return nil
+}
+
+// enter swaps to another run.
+func (a *app) enter(s *session.Session) {
+	if err := a.close(); err != nil {
+		log.Printf("The recording of your last run might not be complete: %v", err)
+	}
+	a.session, a.scene, a.over = s, "run", ""
+	a.theatre = theatre{shows: a.shows}
+	a.picking, a.intermission = picking{}, intermission{}
+	a.view, a.next = player.Look(s.Run), nil
+	a.setTheStage()
+	a.tell(s.Opening)
+}
+
+func (a *app) close() error {
+	if a.session == nil {
+		return nil
+	}
+	return a.session.Close()
+}
+
+// begin starts a new run.
+func (a *app) begin() {
+	s, err := session.Start(a.dir, a.seed, a.choice)
+	if err != nil {
+		a.complain(err)
+		return
+	}
+	a.seed = a.seed*31 + 7 // so the next one's different
+	a.enter(s)
+}
+
+func (a *app) carryOn() {
+	s, err := session.Continue(a.dir)
+	if err == nil {
+		a.enter(s)
+		return
+	}
+	a.complain(err)
+	if aside, moved := session.SetAside(a.dir); moved == nil {
+		log.Printf("Your last run can't be carried on, so it's been kept in %s", aside)
+	}
+}
+
+// do sends a command, and starts playing back what came of it.
+func (a *app) do(c sim.Command) {
+	a.hurry()
+	a.ptr.quiet, a.aimed = true, c.Target
+	events, err := a.session.Do(c)
+	a.letGo()
+	if events == nil && err != nil {
+		a.complain(err)
+		return
+	}
+	if err != nil {
+		log.Printf("This might not be saved: %v", err)
+	}
+	v := player.Look(a.session.Run)
+	a.next = &v
+	a.direct(events)
+}
+
+// arrive is when the screen has caught up.
+func (a *app) arrive() {
+	if a.next == nil {
+		return
+	}
+	old, was := a.view, a.where()
+	a.view, a.next = *a.next, nil
+	if a.where() == was {
+		a.setTheStage()
+		return
+	}
+	now := a.view
+	a.view = old // it stays until it's dark
+	a.turn(func() { a.view = now; a.intermission = intermission{since: a.now, tree: a.tree}; a.setTheStage() })
+}
+
+// where is which screen the run is on.
+func (a *app) where() string {
+	v := a.view
+	switch {
+	case v.Ending != "":
+		return "end"
+	case v.Undecided:
+		return "keystone"
+	case !v.Between || v.Row == nil:
+		return "fight"
+	case v.Row.Phase == sim.Walking:
+		return fmt.Sprintf("walk %d", v.Row.At)
+	case v.Row.Phase == sim.Routing && !a.left && (a.offers(sim.OpenUp) != nil || a.offers(sim.Rest) != nil):
+		return "stop"
+	}
+	return string(v.Row.Phase)
+}
+
+// offers is how you'd do something between fights, or nothing if you can't.
+func (a *app) offers(kind sim.CommandKind) *player.Choice {
+	for i := range a.view.Choices {
+		if a.view.Choices[i].Command.Kind == kind {
+			return &a.view.Choices[i]
+		}
+	}
+	return nil
+}
+
+// fade goes dark, changes something, and comes back.
+type fade struct {
+	since  float64
+	change func()
+}
+
+const fadeTakes = 190.0
+
+func (a *app) turn(change func()) {
+	if a.fade != nil && a.fade.change != nil {
+		a.fade.change()
+	}
+	a.fade = &fade{since: a.now, change: change}
+}
+
+func (a *app) fading() {
+	switch f := a.fade; {
+	case f == nil:
+	case f.change != nil && a.now-f.since >= fadeTakes:
+		change := f.change
+		f.change, f.since = nil, a.now
+		change()
+	case f.change == nil && a.now-f.since >= fadeTakes:
+		a.fade = nil
+	}
+}
+
+func (a *app) Update() error {
+	a.dt = 1000 / 60.0 * a.prefs.pace()
+	a.now += a.dt
+	a.in = a.read()
+	if a.quit {
+		return ebiten.Termination
+	}
+	if a.script != nil {
+		in, err := a.script.next(a)
+		if err != nil {
+			return err
+		}
+		a.in = in
+	}
+	a.fading()
+	a.rolling()
+	if a.fade == nil || a.fade.change == nil {
+		a.point()
+		a.press()
+	}
+	a.move()
+	return nil
+}
+
+func (a *app) press() {
+	if a.in.cancel || a.pressed(ebiten.KeyEscape) {
+		a.back()
+		return
+	}
+	if a.pressed(ebiten.KeyF) {
+		a.prefs.Full = !a.prefs.Full
+		a.keepPrefs()
+		ebiten.SetFullscreen(a.prefs.Full)
+	}
+	if a.next != nil && (a.in.pressed || a.pressed(ebiten.KeySpace)) {
+		a.hurry()
+		return
+	}
+	a.keys()
+}
+
+// back closes whatever's open, or puts down what you're holding.
+func (a *app) back() {
+	switch {
+	case a.over != "":
+		a.over = ""
+	case a.holding():
+		a.letGo()
+	case a.scene == "run":
+		a.over = "menu"
+	}
+}
+
+// Layout is every dot the screen really has, so that nothing's blurry.
+func (a *app) Layout(w, h int) (int, int) {
+	if a.script != nil {
+		a.w, a.h = wide, high
+		return wide, high
+	}
+	dots := ebiten.Monitor().DeviceScaleFactor()
+	a.w, a.h = float64(w)*dots, float64(h)*dots
+	return int(a.w), int(a.h)
+}
+
+// fit is how big the picture is in the window, and how far from the left and top.
+func (a *app) fit() (scale, x, y float64) {
+	scale = min(a.w/wide, a.h/high)
+	return scale, (a.w - wide*scale) / 2, (a.h - high*scale) / 2
+}
+
+func (a *app) Draw(screen *ebiten.Image) {
+	a.ptr.zones = a.ptr.zones[:0]
+	k, x, y := a.fit()
+	if a.canvas == nil || a.canvas.Bounds().Dx() != int(wide*k) {
+		a.canvas = ebiten.NewImage(int(wide*k), int(high*k))
+	}
+	a.canvas.Clear()
+	p := pen{on: a.canvas, alpha: 1, kit: a.kit}.sized(k)
+	a.paint(p)
+	a.ptr.last = append(a.ptr.last[:0], a.ptr.zones...)
+	a.snap()
+	op := &ebiten.DrawImageOptions{}
+	op.GeoM.Translate(x, y)
+	screen.Fill(ink)
+	screen.DrawImage(a.canvas, op)
+}
+
+// snap takes the picture that a script asked for.
+func (a *app) snap() {
+	if a.script == nil || a.script.shot == "" {
+		return
+	}
+	if err := savePicture(a.script.shot, a.canvas); err != nil {
+		log.Print(err)
+	}
+	a.script.shot = ""
+}
+
+func (a *app) paint(p pen) {
+	switch a.scene {
+	case "title":
+		a.title(p)
+	case "who":
+		a.who(p)
+	case "doors":
+		a.doors(p)
+	default:
+		a.run(p)
+	}
+	a.overlay(p)
+	a.complaint(p)
+	a.explain(p)
+	a.dark(p)
+}
+
+// run is whichever part of a run you're in.
+func (a *app) run(p pen) {
+	shaken := p.to(a.jolt())
+	switch a.where() {
+	case "end":
+		a.ending(p)
+	case "keystone":
+		a.keystones(p)
+	case "fight":
+		a.fight(shaken)
+	case "stop":
+		a.stop(p)
+	case string(sim.Routing):
+		a.chart(p)
+	case string(sim.Placing):
+		a.board(p)
+	case string(sim.Choosing):
+		a.memory(p)
+	default:
+		a.walk(p)
+	}
+	a.rising(p)
+}
+
+func (a *app) dark(p pen) {
+	f := a.fade
+	if f == nil {
+		return
+	}
+	t := (a.now - f.since) / fadeTakes
+	if f.change == nil {
+		t = 1 - t
+	}
+	p.faded(t).box(0, 0, wide, high, ink)
+}
+
+// complain says why something didn't work.
+func (a *app) complain(err error) { a.trouble, a.troubled = err.Error(), a.now }
+
+func (a *app) complaint(p pen) {
+	const takes = 3200
+	since := a.now - a.troubled
+	if a.trouble == "" || since > takes {
+		return
+	}
+	q := p.faded((takes - since) / 400)
+	w := min(1200, a.kit.width(label, 28, a.trouble)+80)
+	q.notched(wide/2-w/2, 92, w, 58, 12, bone)
+	q.fitted(label, 28, wide/2, 121, w-60, ink, middle, a.trouble)
+}
+
+func (a *app) path(name string) string { return filepath.Join(a.dir, name) }

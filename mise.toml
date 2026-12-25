@@ -2,6 +2,14 @@
 go = "1.27.4"
 "go:github.com/golangci/golangci-lint/v2/cmd/golangci-lint" = "2.16.0"
 
+[tasks.game]
+description = "Play the real game"
+run = "go run ./cmd/game"
+
+[tasks.art]
+description = "Turn the drawings in docs/look/mockups into the pictures the game uses. Needs Bun and Chrome"
+run = "bun docs/look/bake/bake.js"
+
 [tasks.web]
 description = "Play the prototype in your browser"
 run = "go run ./cmd/web"

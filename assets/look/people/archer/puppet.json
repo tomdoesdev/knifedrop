@@ -1,0 +1,124 @@
+{
+ "scale": 2,
+ "bones": {
+  "hips": {
+   "on": "",
+   "at": [
+    150,
+    220
+   ]
+  },
+  "cape": {
+   "on": "chest",
+   "at": [
+    150,
+    112
+   ]
+  },
+  "thigh_b": {
+   "on": "hips",
+   "at": [
+    168,
+    228
+   ]
+  },
+  "shin_b": {
+   "on": "thigh_b",
+   "at": [
+    184,
+    286
+   ]
+  },
+  "thigh_a": {
+   "on": "hips",
+   "at": [
+    128,
+    228
+   ]
+  },
+  "shin_a": {
+   "on": "thigh_a",
+   "at": [
+    121,
+    286
+   ]
+  },
+  "chest": {
+   "on": "hips",
+   "at": [
+    148,
+    216
+   ]
+  },
+  "head": {
+   "on": "chest",
+   "at": [
+    148,
+    108
+   ]
+  },
+  "arm_a": {
+   "on": "chest",
+   "at": [
+    150,
+    126
+   ]
+  }
+ },
+ "parts": [
+  {
+   "bone": "cape",
+   "file": "00-cape.png",
+   "x": 103.5,
+   "y": 107
+  },
+  {
+   "bone": "thigh_b",
+   "file": "01-thigh_b.png",
+   "x": 156.5,
+   "y": 223
+  },
+  {
+   "bone": "shin_b",
+   "file": "02-shin_b.png",
+   "x": 155.5,
+   "y": 285
+  },
+  {
+   "bone": "thigh_a",
+   "file": "03-thigh_a.png",
+   "x": 113.5,
+   "y": 222
+  },
+  {
+   "bone": "shin_a",
+   "file": "04-shin_a.png",
+   "x": 82,
+   "y": 281.5
+  },
+  {
+   "bone": "shin_b",
+   "file": "05-shin_b.png",
+   "x": 174,
+   "y": 281
+  },
+  {
+   "bone": "chest",
+   "file": "06-chest.png",
+   "x": 97.5,
+   "y": 107
+  },
+  {
+   "bone": "head",
+   "file": "07-head.png",
+   "x": 89,
+   "y": 9
+  },
+  {
+   "bone": "arm_a",
+   "file": "08-arm_a.png",
+   "x": -4.5,
+   "y": 19
+  }
+ ]
+}

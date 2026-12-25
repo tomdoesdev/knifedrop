@@ -75,6 +75,23 @@ func (in *interpreter) readNegative(d *definition, c *CardKind) {
 			d.fail("clear needs one of cards or attacks")
 		}
 	}
+	c.Signs = c.inTheWay()
+}
+
+// inTheWay is how a negative card says what it does, and what gets rid of it.
+func (c CardKind) inTheWay() []Signs {
+	var lines []Signs
+	if c.NoBreath {
+		lines = append(lines, means(SignNo, SignBreathing))
+	}
+	if c.stuck {
+		return append(lines, means(SignLocking), means(SignCamping, SignThen, SignClearing))
+	}
+	cost := Sign{Means: SignAnyCard, N: c.clearCards}
+	if c.clearAttacks > 0 {
+		cost = Sign{Means: SignAttackCard, N: c.clearAttacks}
+	}
+	return append(lines, slices.Concat(Signs{cost}, means(SignThen, SignClearing)))
 }
 
 // readChoices reads a card that does one of several things.
@@ -91,6 +108,7 @@ func readChoices(d *definition, c *CardKind) {
 		text = append(text, c.Choose.Describe(w))
 	}
 	c.Text = "choose one: " + strings.Join(text, ", or ")
+	c.Signs = []Signs{slices.Concat(c.Choose.Signs(Find), means(SignOr), c.Choose.Signs(Heal))}
 	c.Play = func(f *Fight, _ Rank) { f.carryOutChoice(c.Choose) }
 }
 
@@ -106,7 +124,7 @@ func (in *interpreter) readUse(d *definition, c *CardKind) {
 	if _, ok := d.fields.RawGetString(onUse).(*lua.LFunction); ok {
 		d.need("text")
 		u := use{script: in.script(d, onUse, acts)}
-		c.Text, c.Targeted, c.Play = d.text("text"), d.flag("targeted"), u.happen
+		c.Text, c.Targeted, c.Play, c.Signs = d.text("text"), d.flag("targeted"), u.happen, d.signsIn("signs").at(0)
 		return
 	}
 	if !d.has(onUse) {
@@ -118,6 +136,7 @@ func (in *interpreter) readUse(d *definition, c *CardKind) {
 	u := use{deeds: in.onCard(d, in.readDeeds(d, onUse))}
 	in.sortOut(d, u, c)
 	c.Text = u.describe(d, &in.content, *c)
+	c.Signs = in.signing().linesOf(u.deeds)
 	c.Play = u.happen
 }
 
@@ -128,6 +147,9 @@ func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
 	evades := func(do deed) bool { return do.evades != nil && do.evades(&in.content) }
 	c.Targeted = u.any(func(do deed) bool { return do.to == toThem })
 	c.draws = u.any(func(do deed) bool { return do.draws })
+	c.hits = u.any(func(do deed) bool { return do.blow })
+	c.calls = u.any(func(do deed) bool { return do.calls })
+	c.guards = u.any(func(do deed) bool { return do.guards || in.auras[do.gives].has(weaving) })
 	c.evades = u.any(evades)
 	c.passes = u.any(func(do deed) bool { return do.passes })
 	c.slips = u.any(func(do deed) bool { return in.auras[do.gives].has(misses) })

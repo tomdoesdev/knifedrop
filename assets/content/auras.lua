@@ -119,7 +119,7 @@ aura { id = "on_tripwire",    name = "On a tripwire",    max_stacks = 7, cards =
 
 -- The rules give you one of these if you go from one fight to the next without a gap, or
 -- leave one just before a fight.
-aura { id = "arriving_tired", name = "Arriving tired", text = "start with 3 exertion", on_fight_start = { tire(3) } }
+aura { id = "arriving_tired", name = "Arriving tired", bad = true, text = "start with 3 exertion", on_fight_start = { tire(3) } }
 aura { id = "caught_breath", name = "Arriving rested", text = "start with an extra card", on_fight_start = { draw(1) } }
 
 -- What terrain does to the fights it touches.

@@ -17,7 +17,8 @@
 | [The map](dungeon.md#the-map-direction), camps, and [items](items.md) | Built, but parts of them have lost their job |
 | [Events](board.md#events-direction) | Three: a rest, a gamble, and someone who keeps a card for you |
 | [Gear](character.md#gear-direction), blessings, and forgetting | Not started |
-| Sound, art, and [a real client](#building-the-real-game) | Not started |
+| [The real game](#building-the-real-game), with art and animation | Built, and you can play a whole run. Nobody's played it for long yet |
+| Sound | Not started |
 
 ## What to do next
 
@@ -100,7 +101,7 @@ If it's still too long, there are two more ways to bring it down:
 
 - **A Striker can't be beaten by two Rats.** If you only end your turn, you dodge them forever, and the fight never ends. Quick attacks need to wear you down eventually, as they do in Heavy silence.
 - **"Breath" and "exertion" are two words for one thing.** *Suggestion: only say exertion on cards.*
-- **The code says "row"** for all the places on the board, in scenarios and saves too. It's harmless, and renaming it would touch nearly every file. *Suggestion: do it when we start the real client, or not at all.*
+- **The code says "row"** for all the places on the board, in scenarios and saves too. It's harmless, and renaming it would touch nearly every file. *Suggestion: leave it.*
 
 ### Lua that isn't hooks yet
 
@@ -119,21 +120,16 @@ If it's still too long, there are two more ways to bring it down:
 
 ## Building the real game
 
-**The rules can move across as they are.** `sim` never draws anything, `player` says everything the player can see and do, and the terminal and the page are both only clients. So the real game is a third client, and the prototype can stay playable next to it.
+**It's a third client, next to the terminal and the page,** and starts from `player` like both of them. `mise run game` plays it, and [Building the look](look/building.md) says how it works. The prototype still works, so either can be used to try out a rule.
 
-**Don't wait for the design to be finished, but do steps 1 to 3 above first.** They change how many boards, fights, and cards there are, and that decides what the screens need to show.
+**What to do with it next:**
 
-1. **Choose an engine.** Build one small scene in Ebitengine and in raylib-go: a board you can drag cards around, with a hand below it. [Tech](tech.md#tech-stack-options-open) compares them. *Suggestion: start with Ebitengine, because it's the easiest to build and ship. Only try the other if dragging cards is a fight.*
-2. **Build one whole round in it,** with plain shapes: set out a board, walk it, fight, and choose a card. It should start from `player`, the same as the page does.
-3. **Make it feel good before adding more.** Cards that move, hits that land, and the walk from one room to the next. This is the first time we can tell if it's fun to *do*, and not only to think about.
-4. **Then art and sound,** starting with one dungeon.
-5. **Then content,** which can carry on in Lua at the same time.
+1. **Play it, and make it feel good before adding more.** Cards that move, hits that land, and the walk from one room to the next. This is the first time we can tell if it's fun to *do*, and not only to think about.
+2. **Add sound.** The moment an attack breaks needs it most.
+3. **A first run that teaches you.** There are a lot of rules to meet at once: timers, exertion, reach, terrain, danger, gaps, threat, and talents. *Suggestion: let the first few boards hold back terrain, then challenges, then threat.*
+4. **The rest of [what's missing](look/building.md#whats-missing),** such as better letters and a controller.
 
-**What the real client needs that the prototype never had:**
-
-- **A first run that teaches you.** There are a lot of rules to meet at once: timers, exertion, reach, terrain, danger, gaps, threat, and talents. *Suggestion: let the first few boards hold back terrain, then challenges, then threat.*
-- **Less text.** The page explains itself in sentences. [The look](look.md) is a design for doing it with pictures and symbols instead. It's only mockups so far, and [Building the look](look/building.md) says how to make it real. Its first two steps don't need an engine.
-- **Settings, a controller, and different screen sizes.**
+**New content can carry on in Lua at the same time.** A card works without a picture, so art never has to come first.
 
 ## What to look for when you play
 

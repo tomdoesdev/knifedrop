@@ -53,9 +53,23 @@ mise run play -- -from scenarios/delve-resting.jsonl
 - **`-continue` carries on with your last run.** It saves in `runs/terminal`, away from the page's run, so they can't replace each other.
 - **It's recorded like any other run,** so anything you find can become a scenario.
 
+#### Playing the real game
+
+`mise run game` opens it. It takes `-seed`, and saves in `runs/game`.
+
+**It can also play by itself,** to check a screen or take a picture of it:
+
+```
+mise run game -- -replay scenarios/delve-resting.jsonl
+echo 'wait 500; point 960 950; wait 700; shot fight.png' | mise run game -- -replay fight.jsonl -script -
+```
+
+- **`-replay` carries on from where a file ends,** the same as `-from` in the terminal.
+- **`-script` moves the mouse and presses keys,** so it can only do what you could. The top of `cmd/game/script.go` lists the steps. The screen is always 1920 by 1080 to a script.
+
 #### What the player knows
 
-The `player` package turns a run into everything the player can see and do, and nothing they can't. The page, the terminal, and the checks in scenarios all start from it. **A new client only has to draw it and send commands.**
+The `player` package turns a run into everything the player can see and do, and nothing they can't. The game, the page, the terminal, and the checks in scenarios all start from it. **A client only has to draw it and send commands.**
 
 #### Runs as files
 
@@ -165,6 +179,7 @@ Cards, talents, items, abilities, and enemies are Lua files, run inside the Go p
 | Folder | What's in it |
 |---|---|
 | `assets/content/` | The Lua files |
+| `assets/look/` | [Every picture, puppet, and font](look/building.md#where-the-files-go) |
 | `assets/page/` | The prototype's web page |
 
 - **It looks next to the program first,** then in the folder you're running it from, which is how `mise run` finds it.
@@ -173,7 +188,7 @@ Cards, talents, items, abilities, and enemies are Lua files, run inside the Go p
 
 ## Tools [Decided]
 
-The project uses **mise** to pin the versions of Go and the linter, and to run everyday tasks, such as playing and testing. The linter is **golangci-lint**, and `.golangci.yml` is its setup. If we ever need JavaScript tooling, use **Bun** instead of Node.js. The prototype's web page is plain HTML and JavaScript, so it needs neither. The setup is in `mise.toml`.
+The project uses **mise** to pin the versions of Go and the linter, and to run everyday tasks, such as playing and testing. The linter is **golangci-lint**, and `.golangci.yml` is its setup. If we ever need JavaScript tooling, use **Bun** instead of Node.js. The prototype's web page is plain HTML and JavaScript, so it needs neither. Only `mise run art` uses Bun. The setup is in `mise.toml`.
 
 ### Checking the code
 
@@ -190,58 +205,10 @@ The project uses **mise** to pin the versions of Go and the linter, and to run e
 - **The linter knows some of our rules too:** `sim/` can't print, read input, look for files, use the time, or roll anything without a seed, and nothing can embed the assets.
 - **`mise run fix` fixes the formatting.**
 
-## Tech stack options [Open]
+## The engine [Direction]
 
-**Goals:** ship the game as [one program and its assets](#shipping-the-game-decided), preferably written in Go. C# is acceptable.
+**The real game uses [Ebitengine](https://ebitengine.org).** It's a 2D engine, and the game is fully 2D.
 
-*Researched 2026-12-22 from project docs. None of these have been tested yet.*
-
-**This is close to the front of the queue.** The prototype uses a simple web page, and [the plan](plan.md#building-the-real-game) says what should be settled before we leave it. Everything the player sees and does already comes from `player`, so a new client only has to draw it.
-
-The game is fully 2D, so 3D support doesn't matter.
-
-| Option | Language | Single binary? | Cards and menus |
-|---|---|---|---|
-| **raylib-go** (suggested) | Go | Yes | Build your own |
-| **Ebitengine** (suggested) | Go | Yes, and the easiest to build | Build your own, or use a library such as Ebitenui |
-| **Wails** (maybe) | Go and TypeScript | One file, but it needs the system's web view | HTML and CSS, the easiest option |
-| **C# with raylib** (Raylib-cs) | C# | Not confirmed | Build your own |
-| **Godot with C#** | C# | No, it ships with a data folder | Built in |
-
-### raylib-go [Suggested]
-
-- raylib is a small library, not a full engine, so it won't force a way of working on you.
-- It has 2D, sound, and input built in, all from Go.
-- raylib is either compiled into the program, or embedded in it if you build without a C compiler. Either way, it's one file.
-- It's actively maintained: version 0.63.0 came out in November 2026.
-- **The cost:** you write the card and inventory interface yourself, including text wrapping, dragging, and animation.
-
-### Ebitengine [Suggested]
-
-- Desktop builds have been pure Go since version 2.10, so no C compiler is needed and building for other systems is simple.
-- It's a 2D engine at heart, which is now exactly what the game needs.
-- **The cost:** like raylib-go, you build the card interface yourself, though libraries such as Ebitenui can help with menus.
-
-### Wails [Maybe]
-
-- Cards, inventory, and menus are what HTML and CSS are good at.
-- It's one file, but relies on WebView2 on Windows and WebKitGTK on Linux. The game can look or perform differently on each system.
-- With the simulation in Go, only the visuals would be in TypeScript. That removes the worry about the game being mostly TypeScript, but adds the work of passing commands and events between the two languages.
-
-### C#
-
-- Godot's C# exports need a data folder next to the program, so they aren't a single file.
-- MonoGame can be published as one file, but its docs describe that file as unpacking itself to a temporary folder when it runs.
-- None of the C# options is a clear improvement on Go for this goal.
-
-### Whichever is chosen
-
-- This choice now only affects the client. See "Architecture" above.
-- It has to draw [cards made of layers, and people on a skeleton](look/building.md).
-- Only build what the prototype needs. It's easy to end up making an engine instead of a game.
-
-**Test before committing [Idea]:** build one tiny scene with a skeleton and a hand of five cards you can hover over and play, once in Ebitengine and once in raylib-go. The cards are the real test, since both leave most of that work to you.
-
-## Open questions [Open]
-
-1. **Which engine?** *Suggestion: Ebitengine or raylib-go, after a small test of each.* See "Tech stack options" above.
+- **It's all Go,** so it needs no C compiler, and builds for other systems are simple. That suits [one program and its assets](#shipping-the-game-decided).
+- **The cost:** we draw the cards, menus, and dragging ourselves. That's all in `cmd/game/` now, and nothing in it was a fight.
+- **Only `cmd/game/` knows about it.** Changing engine would mean drawing it all again, but no rules, content, or art would change.
