@@ -16,7 +16,8 @@ type picking struct {
 	giving []int // cards in your hand you'd give up
 	way    *player.Way
 	found  []sim.CardID // so far, if you're finding some
-	aiming int          // which target the keyboard's on
+	aiming int          // which target you're on, while you're aiming with the keyboard
+	keyed  bool         // you are, so it doesn't matter where the mouse was left
 
 	lifted   int // the card that's being played
 	struck   sim.Rank
@@ -29,7 +30,7 @@ func (a *app) letGo() {
 	if a.from == "hand" {
 		a.lifted = a.which
 	}
-	a.from, a.which, a.giving, a.way, a.found, a.aiming = "", 0, nil, nil, nil, 0
+	a.from, a.which, a.giving, a.way, a.found, a.aiming, a.keyed = "", 0, nil, nil, nil, 0, false
 	a.carrying = 0
 }
 
@@ -180,15 +181,17 @@ var beltKeys = []ebiten.Key{ebiten.KeyZ, ebiten.KeyX, ebiten.KeyC, ebiten.KeyV, 
 func (a *app) fightKeys() {
 	if i := a.anyOf(numberKeys); i >= 0 && i < len(a.view.Hand) {
 		a.choose("hand", i)
+		a.aimByKeys(0)
 		return
 	}
 	if i := a.anyOf(beltKeys); i >= 0 && i < len(a.view.Belt) {
 		a.choose("belt", i)
+		a.aimByKeys(0)
 		return
 	}
 	for key, do := range map[ebiten.Key]func(){
 		ebiten.KeyE: a.endTurn, ebiten.KeyA: a.ability, ebiten.KeyEnter: a.confirm,
-		ebiten.KeyArrowRight: func() { a.steer(1) }, ebiten.KeyArrowLeft: func() { a.steer(-1) },
+		ebiten.KeyArrowRight: func() { a.aimByKeys(1) }, ebiten.KeyArrowLeft: func() { a.aimByKeys(-1) },
 	} {
 		if a.pressed(key) {
 			do()
@@ -205,11 +208,41 @@ func (a *app) ability() {
 	}
 }
 
-// steer aims at the next one along.
-func (a *app) steer(by int) {
-	if c := a.held(); c != nil && len(c.Targets) > 0 {
-		a.aiming = max(0, min(len(c.Targets)-1, a.aiming+by))
+// aimByKeys moves along from whoever you're aiming at. If that's nobody, it starts with the first.
+func (a *app) aimByKeys(by int) {
+	c := a.held()
+	if c == nil || len(c.Targets) == 0 {
+		return
 	}
+	if at := a.aimedTarget(); at >= 0 {
+		a.aiming = max(0, min(len(c.Targets)-1, at+by))
+	}
+	a.keyed = true
+}
+
+// aimByMouse is for when the mouse moves. If it's over someone you could aim at, it's them.
+func (a *app) aimByMouse() {
+	if at := a.pointedTarget(); at >= 0 {
+		a.aiming = at
+	}
+}
+
+// aimedTarget is which of the targets you'd hit, or -1. What you're shown and what Enter does
+// both come from here, so they can't disagree.
+func (a *app) aimedTarget() int {
+	if a.keyed && a.held() != nil {
+		return a.aiming
+	}
+	return a.pointedTarget()
+}
+
+// pointedTarget is which one the mouse is over, or -1.
+func (a *app) pointedTarget() int {
+	c := a.held()
+	if c == nil {
+		return -1
+	}
+	return slices.IndexFunc(c.Targets, func(t player.Target) bool { return a.hot(rankID(t.At)) })
 }
 
 func (a *app) confirm() {
@@ -220,7 +253,9 @@ func (a *app) confirm() {
 	case c == nil:
 	case c.Clears && (len(a.giving) > 0 || len(c.Targets) == 0):
 		a.clearIt()
-	case len(c.Targets) > 0:
-		a.use(c.Targets[a.aiming].At, "", nil)
+	case a.aimedTarget() >= 0:
+		a.use(a.aimedAt(), "", nil)
+	default:
+		a.aimByKeys(0) // you should see what it'd do first
 	}
 }

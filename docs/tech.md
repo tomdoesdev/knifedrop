@@ -64,7 +64,7 @@ mise run game -- -replay scenarios/delve-resting.jsonl
 echo 'wait 500; point 960 950; wait 700; shot fight.png' | mise run game -- -replay fight.jsonl -script -
 ```
 
-- **`-replay` carries on from where a file ends,** the same as `-from` in the terminal.
+- **`-replay` carries on from where a file ends,** the same as `-from` in the terminal. If the file goes wrong, it says where and doesn't open. Use the terminal to see how things stood.
 - **`-script` moves the mouse and presses keys,** so it can only do what you could. The top of `cmd/game/script.go` lists the steps. The screen is always 1920 by 1080 to a script.
 - **`-probe fight` measures how fast it runs,** into `fight.csv`, `fight.cpu`, and `fight.heap`. It draws as many dots as a big screen has, which `-dots` can change. The top of `cmd/game/probe.go` says more.
 
@@ -122,7 +122,7 @@ A run is a **JSON Lines** file: one JSON object on each line, played from top to
   ```
 
 - **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `strains`, `added` (cards that stay in your deck until you deal with them, such as Strain), `cards` (all of your own), `memories`, `experience`, `keepsakes`, `threat`, and `auras`.
-- **Checking the board:** `delve` inside `run` can check its `level`, `round`, `phase`, `row`, `hand`, `belt`, `offer` (how many cards are in an unknown memory), `picks` (how many you can still take), `facing` (each challenge this fight counts towards, and whether you're keeping to it), `deck` (how many cards are left in it), `at` (the stop you last reached), `to` (the one you're heading for), `threat_level`, `collars`, `keeper`, `asks` (what each floor asks for), `met` (whether each has it, such as `[true,false,true]`), `following` (who will be in your next fight), `kept` (the cards you gave away, which come back next round), and what's `ahead`: the `health`, `threat`, `strain`, `items`, `left` (items you'd have no room for), `fights`, and more, which are below. In a `row`, `"rats*3"` is three merged, `"skeletons:3+rope"` has a tool on it, `"prisoner+rats"` is looking after a card, and `"healing_flask(2)"` has two uses left.
+- **Checking the board:** `delve` inside `run` can check its `level`, `round`, `phase`, `row`, `hand`, `belt`, `offer` (how many cards are in an unknown memory), `picks` (how many you can still take), `facing` (each challenge this fight counts towards, and whether you're keeping to it), `deck` (how many cards are left in it), `at` (the stop you last reached), `to` (the one you're heading for), `threat_level`, `collars`, `keeper`, `asks` (what each floor asks for), `met` (whether each has it, such as `[true,false,true]`), `following` (who will be in your next fight), `kept` (the cards you gave away, which come back next round), and what's `ahead`: the `health`, `threat`, `strain`, `items`, `left` (items you'd have no room for), `keeper` (whether threat would fill up), `fights`, and more, which are below. In a `row`, `"rats*3"` is three merged, `"skeletons:3+rope"` has a tool on it, `"prisoner+rats"` is looking after a card, and `"healing_flask(2)"` has two uses left.
 - **Checking what's ahead.** These can be inside `ahead`, for everything you're shown before you walk:
   - `danger`, `tired`, and `rested`: lists in order of the fights still to come
   - `experience` and `memories`: what winning them all would bring
@@ -164,6 +164,7 @@ This is how it works:
 - **Between fights, everything you do is saved.** The save has the whole board, your hand, and the deck.
 - **There's one save for the real game, and one for the terminal.** Starting a new run replaces it. Runs from files are never saved.
 - **It has a version number.** A save from a different version, or one that needs a card that's gone, is refused with a reason. The real game then renames it, so nothing's lost, and you start a new run. If only the content's numbers have changed, it carries on with the new ones.
+- **If it can't be saved, you're told, and you can keep playing.** What you did still happened. `session.ErrUnsaved` is how a client tells that apart from a command that was refused.
 - **If the rules crash, the game stops there.** The turn is only half finished, so nothing more is allowed, and the save isn't touched. You can go back to the last thing that was saved.
 
 ### Content in Lua [Decided]

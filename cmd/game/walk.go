@@ -19,14 +19,18 @@ const lookRound = 1150.0
 // walk is going through the board, a room at a time.
 func (a *app) walk(p pen) {
 	a.hall(p)
+	a.zone(zone{id: "stone", w: wide, h: high, do: a.letGo})
 	r := a.view.Row
 	if at := r.At - 1; at >= 0 && at < len(r.Places) {
 		a.roomAround(p, r.Places[at].Card)
 	}
 	a.standAt(p, walkAt)
 	a.strip(p)
+	p.symbol("bag", 84, 1008, 34, bone)
+	a.carriedBelt(p)
 	a.crossroads(p)
 	a.topBar(p)
+	a.dragCard(p)
 }
 
 // roomAround is what's in here with you. If it was monsters, you've beaten them.
@@ -74,11 +78,12 @@ func (a *app) standAt(p pen, x float64) {
 	a.zone(zone{id: "you", x: x - 110, y: floor - youTall, w: 220, h: youTall + 40, tip: func() *tip { return a.aboutYou() }})
 }
 
-// strip is a small board, with where you are on it.
+// strip is a small board, with where you are on it. It's also where you use your belt, on
+// whatever's still ahead.
 func (a *app) strip(p pen) {
 	r := a.view.Row
 	for i, s := range r.Places {
-		x, y := 34+float64(i%r.Wide)*56, 846+float64(i/r.Wide)*56
+		x, y := 34+float64(i%r.Wide)*56, 788+float64(i/r.Wide)*56
 		c, on := slate, bone
 		switch {
 		case i+1 == r.At:
@@ -89,31 +94,77 @@ func (a *app) strip(p pen) {
 		p.box(x, y, 50, 50, c)
 		if s.Card != nil {
 			p.symbol(kindSign(s.Card.Kind), x+25, y+25, 32, on)
-			a.zone(zone{id: fmt.Sprintf("strip%d", i), x: x, y: y, w: 50, h: 50, tip: func() *tip { return a.aboutRowCard(*s.Card) }})
+			a.stripZone(p, i, x, y)
 		}
 	}
 }
 
-// crossroads is anything to choose here: a gamble, or resting before you go on.
-func (a *app) crossroads(p pen) {
-	r := a.view.Row
-	open, on := a.offers(sim.OpenUp), a.offers(sim.WalkOn)
-	var line sim.Signs
-	if len(r.Ahead.Odds) > 0 && open != nil {
-		o := r.Ahead.Odds[0]
-		a.marks(p, o)
-		line = sim.Signs{{Means: sim.SignClearing, N: o.Good}, {Means: sim.SignOr}, {Means: sim.SignDanger, N: o.Marks - o.Good}}
-		if c := a.cardAt(r.At); c != nil && len(c.Signs) > 0 {
-			line = c.Signs[0]
+// stripZone is somewhere you could put the tool you're holding, or take back the last one you did.
+func (a *app) stripZone(p pen, i int, x, y float64) {
+	c := a.view.Row.Places[i].Card
+	z := zone{id: fmt.Sprintf("strip%d", i), x: x, y: y, w: 56, h: 56, do: a.letGo, tip: func() *tip { return a.aboutRowCard(*c) }}
+	z.drop = func() { a.putIn(i) }
+	if n := len(c.Tools); n > 0 {
+		last := c.Tools[n-1]
+		p.box(x+27, y+27, 23, 23, ink)
+		p.itemPicture(string(last.ID), x+38, y+38, 20)
+		if last.CanBack {
+			z.do = func() { a.do(sim.Command{Kind: sim.TakeBack, Num: last.Num}) }
+			z.tip = func() *tip {
+				t := a.aboutRowCard(*c)
+				t.rows = append(t.rows, tipRow{text: "Click to take back the " + last.Name})
+				return t
+			}
 		}
 	}
+	if held := a.carried(); held != nil && slices.Contains(held.Fits, i+1) {
+		z.do = z.drop
+		p.frame(x, y, 50, 50, 4, pick(a.hot(z.id), pale, lamp))
+	}
+	a.zone(z)
+}
+
+// lingering is whether you're busy with your belt, so you shouldn't walk on by yourself.
+func (a *app) lingering() bool {
+	return a.carrying != 0 || a.beltHelps() && (strings.HasPrefix(a.ptr.hot, "slot") || strings.HasPrefix(a.ptr.hot, "strip"))
+}
+
+// beltHelps is whether there's anything ahead that you could use your belt on, or already have.
+func (a *app) beltHelps() bool {
+	r := a.view.Row
+	return slices.ContainsFunc(r.Belt, func(c *player.RowCard) bool { return c != nil && len(c.Fits) > 0 }) ||
+		slices.ContainsFunc(r.Places, func(s player.Spot) bool {
+			return slices.ContainsFunc(onTop(s.Card), func(c *player.RowCard) bool { return c.CanBack })
+		})
+}
+
+// crossroads is anything to choose here: a gamble, or resting before you go on.
+func (a *app) crossroads(p pen) {
+	open, on := a.offers(sim.OpenUp), a.offers(sim.WalkOn)
 	switch {
 	case open != nil:
-		a.fork(p, append(sim.Signs{{Means: sim.SignHoldingOn}, {Means: sim.SignThen}}, line...), open, on)
-	case on != nil && a.view.CanGrow:
+		a.fork(p, append(sim.Signs{{Means: sim.SignHoldingOn}, {Means: sim.SignThen}}, a.gamble(p)...), open, on)
+	case on == nil:
+	case a.view.CanGrow:
 		w := a.offer(p, 760, "grow", sim.Signs{{Means: "memory", N: a.view.Memories}, {Means: sim.SignThen}, {Means: sim.SignGrowing}}, true, a.opens("talents"), saying("Remember something", "You've enough to take a talent"))
 		a.offer(p, 760+w+36, "go", sim.Signs{{Means: sim.SignStarting}}, false, func() { a.do(on.Command) }, saying(on.Name, on.Note))
+	case a.lingering():
+		a.offer(p, 760, "go", sim.Signs{{Means: sim.SignStarting}}, false, func() { a.do(on.Command) }, saying(on.Name, on.Note))
 	}
+}
+
+// gamble is what could come of the one you're standing at, if it is one.
+func (a *app) gamble(p pen) sim.Signs {
+	r := a.view.Row
+	if len(r.Ahead.Odds) == 0 {
+		return nil
+	}
+	o := r.Ahead.Odds[0]
+	a.marks(p, o)
+	if c := a.cardAt(r.At); c != nil && len(c.Signs) > 0 {
+		return c.Signs[0]
+	}
+	return sim.Signs{{Means: sim.SignClearing, N: o.Good}, {Means: sim.SignOr}, {Means: sim.SignDanger, N: o.Marks - o.Good}}
 }
 
 func (a *app) cardAt(place int) *player.RowCard {
@@ -159,11 +210,11 @@ func (a *app) offer(p pen, x float64, id string, line sim.Signs, main bool, do f
 func (a *app) walking() bool { return a.scene == "run" && strings.HasPrefix(a.where(), "walk") }
 
 // goOn walks to the next room, once you've had a look at this one. It waits if there's
-// anything to choose.
+// anything to choose, or you're using your belt.
 func (a *app) goOn() {
 	busy := !a.walking() || a.next != nil || a.fade != nil || a.over != "" || a.now-a.since < lookRound
 	on := a.offers(sim.WalkOn)
-	if busy || on == nil || a.view.CanGrow || a.offers(sim.OpenUp) != nil || a.script != nil && a.script.manual {
+	if busy || a.lingering() || on == nil || a.view.CanGrow || a.offers(sim.OpenUp) != nil || a.script != nil && a.script.manual {
 		return
 	}
 	a.do(on.Command)

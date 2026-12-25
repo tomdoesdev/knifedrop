@@ -87,6 +87,7 @@ func (d *Delve) asWalked() *Delve {
 	c := d.clone()
 	if d.Phase == Placing {
 		c.settleAsks()
+		c.Owed = c.Holding()
 	}
 	c.Phase = Walking
 	return c

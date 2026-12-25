@@ -251,9 +251,7 @@ func (v *delver) finishRound() {
 	d.Victories, d.Tired, d.Rested, d.Asks = nil, false, false, nil
 	v.findKeepsake(keepsakeChance)
 	d.clearBoard()
-	held := d.Owed
-	d.Owed = 0
-	v.addThreat(held)
+	v.payOwed()
 	for _, c := range d.Hand {
 		v.happen(c.Kind().onHeld, c.Level, passing{from: c.Kind().Name, card: c})
 	}
@@ -261,6 +259,13 @@ func (v *delver) finishRound() {
 		return
 	}
 	v.arrive()
+}
+
+// payOwed adds the threat for what you were holding as you set off.
+func (v *delver) payOwed() {
+	owed := v.Delve.Owed
+	v.Delve.Owed = 0
+	v.addThreat(owed)
 }
 
 // stopToRest clears one Strain, and adds some threat. The first time at each camp, you also

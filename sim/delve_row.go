@@ -314,7 +314,7 @@ type Ahead struct {
 
 	Left int // items you'd have no room for
 
-	Keeper bool // threat fills up on the way
+	Keeper bool // threat fills up on the way, or as the round ends
 	Dies   bool
 }
 
@@ -373,6 +373,8 @@ func (v *delver) walkAhead() (a Ahead) {
 		i := d.next()
 		if i == len(d.Row) {
 			v.collect()
+			v.payOwed()
+			v.settle()
 			break
 		}
 		if i > d.At+1 && d.Row[i].Kind().fights() {

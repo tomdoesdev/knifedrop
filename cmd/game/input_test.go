@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"slices"
 	"testing"
 
@@ -20,10 +21,13 @@ type controls struct {
 
 func newControls(t *testing.T, bringing headless.Bringing) controls {
 	t.Helper()
+	return newBoard(t, bringing, headless.DelveSetup{ID: "crown", Row: []string{"rats[rat]"}})
+}
+
+func newBoard(t *testing.T, bringing headless.Bringing, delve headless.DelveSetup) controls {
+	t.Helper()
 	a := newTestApp(t)
-	s, err := session.New(a.dir, headless.RunSetup{
-		Seed: 1, Bringing: bringing, Delve: headless.DelveSetup{ID: "crown", Row: []string{"rats[rat]"}},
-	})
+	s, err := session.New(a.dir, headless.RunSetup{Seed: 1, Bringing: bringing, Delve: delve})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,5 +185,207 @@ func TestResettingTheBoard(t *testing.T) {
 			t.Fatal("the rats should be back where they started")
 		}
 		c.button(t, "reset", false)
+	}
+}
+
+func (c controls) at(t *testing.T, id string) input {
+	t.Helper()
+	z := c.ptr.named(id)
+	if z == nil {
+		t.Fatalf("there's no %q on the screen", id)
+	}
+	return input{x: z.x + z.w/2, y: z.y + z.h/2}
+}
+
+func (c controls) key(t *testing.T, k ebiten.Key) {
+	t.Helper()
+	c.frame(t, input{x: c.ptr.x, y: c.ptr.y, keys: []ebiten.Key{k}})
+}
+
+// drag goes from the middle of one thing to the middle of another.
+func (c controls) drag(t *testing.T, from, to string) {
+	t.Helper()
+	c.dragTo(t, from, c.at(t, to))
+}
+
+func (c controls) dragTo(t *testing.T, from string, over input) {
+	t.Helper()
+	down := c.at(t, from)
+	down.pressed = true
+	c.frame(t, down)
+	c.frame(t, over)
+	over.released = true
+	c.frame(t, over)
+}
+
+func (c controls) settle(t *testing.T) {
+	t.Helper()
+	c.finish(t)
+	c.frame(t, input{x: c.ptr.x, y: c.ptr.y})
+}
+
+var twoRats = headless.DelveSetup{ID: "crown", Row: []string{"rats[rat+rat]"}}
+
+// Whoever you're shown hitting is who Enter hits, wherever the mouse was left.
+func TestEnterHitsWhoYouSee(t *testing.T) {
+	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"punch"}}, twoRats)
+	c.do(sim.Command{Kind: sim.WalkOn})
+	c.settle(t)
+	first := c.session.Run.Fight.Enemies[0].Subject()
+
+	c.frame(t, c.at(t, rankID(1)))
+	c.key(t, ebiten.Key1)
+	if c.aimedAt() != 1 {
+		t.Fatalf("aiming at %v, and not whoever the mouse is over", c.aimedAt())
+	}
+	c.key(t, ebiten.KeyArrowLeft)
+	if _, aimed := c.aimingAt(1); aimed || c.aimedAt() != 0 {
+		t.Fatal("the arrow keys should win over a mouse that hasn't moved")
+	}
+	c.frame(t, c.at(t, rankID(1)))
+	if c.aimedAt() != 1 {
+		t.Fatal("moving the mouse should aim again")
+	}
+	c.frame(t, c.at(t, "you"))
+	if c.aimedAt() != 1 {
+		t.Fatal("moving the mouse to something else shouldn't lose who you're aiming at")
+	}
+	c.key(t, ebiten.KeyEnter)
+	if left := c.session.Run.Fight.Enemies; len(left) != 1 || left[0].Subject() != first {
+		t.Errorf("a punch kills a rat, and it should have been the second: %+v", left)
+	}
+}
+
+// If you're not shown hitting anyone, Enter shows you first.
+func TestEnterShowsYouFirst(t *testing.T) {
+	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"punch"}}, twoRats)
+	c.do(sim.Command{Kind: sim.WalkOn})
+	c.settle(t)
+	c.click(t, cardZone(0))
+	if c.aimedAt() != -1 {
+		t.Fatal("the mouse isn't over anyone")
+	}
+	c.key(t, ebiten.KeyEnter)
+	if c.next != nil || c.aimedAt() != 0 {
+		t.Fatal("Enter should aim at the first one, and not hit them yet")
+	}
+	c.key(t, ebiten.KeyEnter)
+	if c.next == nil {
+		t.Error("now it should hit them")
+	}
+}
+
+// A tool can come off a card that's fixed in place, by clicking it or dragging it away.
+func TestTakingBackATool(t *testing.T) {
+	c := newBoard(t, headless.Bringing{Talents: []sim.TalentID{"striker"}}, headless.DelveSetup{ID: "crown", Row: []string{"bone_king:3!"}, Belt: []string{"rope"}})
+	c.frame(t, input{})
+	rope := rowZone(c.view.Row.Belt[0].Num)
+	for how, back := range map[string]func(){
+		"clicking":             func() { c.click(t, rope) },
+		"dragging to the belt": func() { c.drag(t, rope, "slot0") },
+		"dragging it off":      func() { c.dragTo(t, rope, input{x: 240, y: 780}) },
+	} {
+		c.drag(t, "slot0", "place0")
+		c.settle(t)
+		if len(c.view.Row.Places[0].Card.Tools) != 1 || c.view.Row.Belt[0] != nil {
+			t.Fatal("the rope should be on the Bone King")
+		}
+		back()
+		c.settle(t)
+		if len(c.view.Row.Places[0].Card.Tools) != 0 || c.view.Row.Belt[0] == nil {
+			t.Fatalf("%s should put the rope back on your belt", how)
+		}
+	}
+}
+
+// The same goes for monsters who've merged with one that's fixed.
+func TestSplittingAGroup(t *testing.T) {
+	c := newBoard(t, headless.Bringing{Talents: []sim.TalentID{"striker"}}, headless.DelveSetup{ID: "crown", Row: []string{"rats[rat]!"}, Hand: []string{"rats[rat]"}})
+	c.frame(t, input{})
+	rats := rowZone(c.view.Row.Hand[0].Num)
+	c.drag(t, rats, "place0")
+	c.settle(t)
+	if len(c.view.Row.Places[0].Card.Pile) != 1 {
+		t.Fatal("they should have merged")
+	}
+	c.click(t, rats)
+	c.settle(t)
+	if len(c.view.Row.Places[0].Card.Pile) != 0 || len(c.view.Row.Hand) != 1 {
+		t.Error("they should be back in your hand")
+	}
+}
+
+// You can use your belt on what's ahead as you walk, and you don't walk on while you do.
+func TestUsingYourBeltAsYouWalk(t *testing.T) {
+	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"punch"}}, headless.DelveSetup{ID: "crown", Row: []string{"quiet_corner", "skeletons[skeleton]"}, Belt: []string{"rope"}})
+	c.script.manual = false
+	c.do(sim.Command{Kind: sim.WalkOn})
+	c.settle(t)
+	c.click(t, "slot0")
+	c.linger(t)
+	c.click(t, "strip1")
+	c.settle(t)
+	if tools := c.view.Row.Places[1].Card.Tools; len(tools) != 1 {
+		t.Fatal("the rope should be on the skeletons")
+	}
+	c.click(t, "strip1")
+	c.settle(t)
+	if c.view.Row.Belt[0] == nil {
+		t.Fatal("clicking it again should take the rope back")
+	}
+	c.drag(t, "slot0", "strip1")
+	c.settle(t)
+	c.frame(t, input{})
+	c.now += 2 * lookRound
+	c.frame(t, input{})
+	c.settle(t)
+	f := c.session.Run.Fight
+	if c.where() != "fight" || f.Stacks(f.Enemies[0].Subject(), "tangled") != 1 {
+		t.Error("you should have walked on by yourself, and met a tangled skeleton")
+	}
+}
+
+// linger waits longer than it'd usually take to walk on.
+func (c controls) linger(t *testing.T) {
+	t.Helper()
+	c.now += 2 * lookRound
+	c.frame(t, input{x: c.ptr.x, y: c.ptr.y})
+	if c.next != nil || !c.walking() {
+		t.Fatal("you shouldn't walk on while you're using your belt")
+	}
+	c.button(t, "go", true)
+}
+
+// A run that goes wrong as it's played back can't be carried on with, so it's never opened.
+func TestABrokenReplayIsNotOpened(t *testing.T) {
+	a := newTestApp(t)
+	name := a.path("broken.jsonl")
+	if err := os.WriteFile(name, []byte(`{"start":{"seed":7}}`+"\n"+`{"rest":true}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.replay(name); err == nil || a.session != nil {
+		t.Errorf("got %v, want it to say what went wrong, and not start", err)
+	}
+}
+
+// If a save fails, the screen still shows what you did, and says so.
+func TestAFailedSaveStillShows(t *testing.T) {
+	a := newTestApp(t)
+	s, err := session.Start(a.dir, 7, headless.Choice{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.enter(s)
+	if err := os.Mkdir(a.path("save.json.new"), 0o755); err != nil { // so it can't be written
+		t.Fatal(err)
+	}
+	a.do(sim.Command{Kind: sim.Remember, Talent: "striker"})
+	a.finish(t)
+	a.checkView(t)
+	if a.view.Undecided || a.trouble == "" {
+		t.Error("you should have a keystone, and know it might not be saved")
+	}
+	if err := a.close(); err != nil {
+		t.Error(err)
 	}
 }

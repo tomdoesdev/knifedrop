@@ -40,8 +40,9 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 - **Terrain leaks into the rooms it touches,** above and below too.
 - **The dotted line is the way you'll walk,** with a sign at each place that does something: how dangerous a fight is, what a prize pays, and where you'd arrive rested.
 - **On the left is what each floor asks for,** and what you'd get. A tick means you've done it.
-- **On the right is where you're going,** and what the whole board adds up to: experience, items, and the threat for what's still in your hand. Along the bottom is each fight's danger, in order.
+- **On the right is where you're going,** and what the whole board adds up to: experience, items, and the threat for what's still in your hand. Along the bottom is each fight's danger, in order, and an eye if the Keeper would come.
 - **A padlock means the dungeon put it there.** You can slide it along, but not take it off.
+- **Click anything on top of a card to take it back,** or drag it off. That's a tool, a card someone's looking after, or the number on a group, which splits one off. It works on cards that can't move too.
 - **Reset is above the button that sets off,** and puts every card back where it was before you moved any. It's dim when there's nothing to put back. `R` does the same.
 
 **The choice:** is this board worth what it'll cost me? The two halves of that are next to each other.
@@ -54,6 +55,7 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 
 - **A gamble shows its odds as things you can count.** The [coffin](../board.md) has four marks, and one gets picked. Here, two are good and two aren't.
 - **The button says what could happen,** and not only "open".
+- **Your belt is under the small board.** Put a tool on any lit room ahead, and click that room to take it back. You don't walk on by yourself while you're doing it, and a flag appears for when you're ready.
 
 ### A camp
 
@@ -86,6 +88,8 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 ![Aiming a card](pictures/fight-aiming.png)
 
 **You see everything it would do before you let go.** The knife snaps, its number is crossed off your side, their health goes stripy, and the pips it costs turn pale. Haymaker is loud, so the eye says `+1` too.
+
+**The arrow keys aim too, and Enter hits whoever you're shown hitting.** Whichever you used last decides, the mouse or the keys. If you aren't aiming at anyone yet, Enter shows you the first one.
 
 ### Going too far
 

@@ -122,19 +122,16 @@ func (a *app) playbackInput() {
 // point works out what the mouse is doing.
 func (a *app) point() {
 	ptr, in := &a.ptr, a.in
-	z := ptr.under(in.x, in.y)
-	if math.Hypot(in.x-ptr.x, in.y-ptr.y) > 3 {
-		ptr.x, ptr.y = in.x, in.y
-		if ptr.quiet {
-			ptr.quiet, ptr.since = false, a.now
-		}
-	}
+	z, moved := ptr.under(in.x, in.y), ptr.moves(in.x, in.y, a.now)
 	hot := ""
 	if z != nil {
 		hot = z.id
 	}
 	if hot != ptr.hot {
 		ptr.hot, ptr.since = hot, a.now
+	}
+	if moved {
+		a.aimByMouse()
 	}
 	if in.pressed {
 		ptr.held, ptr.fromX, ptr.fromY, ptr.dragging = hot, in.x, in.y, false
@@ -143,6 +140,18 @@ func (a *app) point() {
 	if in.released {
 		a.release(z)
 	}
+}
+
+// moves is whether the mouse has really gone anywhere.
+func (ptr *pointer) moves(x, y, now float64) bool {
+	if math.Hypot(x-ptr.x, y-ptr.y) <= 3 {
+		return false
+	}
+	ptr.x, ptr.y = x, y
+	if ptr.quiet {
+		ptr.quiet, ptr.since = false, now
+	}
+	return true
 }
 
 // lift starts dragging, once you've moved far enough to mean it.

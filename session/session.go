@@ -41,6 +41,13 @@ type savedRun struct {
 
 const saveFile = "save.json"
 
+// ErrUnsaved is for a command that worked, when keeping a record of it didn't. The run has moved
+// on, so show how it stands now. Any other error means nothing changed.
+var ErrUnsaved = errors.New("that might not be saved")
+
+// errNoRecording is for a session that's only there to be looked at.
+var errNoRecording = errors.New("this run went wrong as it was played back, so you can't carry on with it")
+
 // New starts a run, and records it in dir.
 func New(dir string, setup headless.RunSetup) (*Session, error) {
 	r, opening, err := headless.StartRun(setup)
@@ -53,7 +60,7 @@ func New(dir string, setup headless.RunSetup) (*Session, error) {
 
 // Replay carries on from wherever a file ends, such as a recording or a scenario.
 // The new recording starts with everything in that file. If the file goes wrong,
-// the session is still returned, as things stood just before that.
+// the session is still returned, as things stood just before that. You can only look at it.
 func Replay(dir, name string, file io.Reader) (*Session, error) {
 	var text bytes.Buffer
 	p, wrong := headless.Play(name, io.TeeReader(file, &text))
@@ -151,10 +158,14 @@ func (s *Session) Play(l headless.Line) ([]sim.Event, error) {
 	return s.Do(c)
 }
 
-// Do applies a command. A refused command changes nothing, and isn't recorded.
+// Do applies a command. A refused command changes nothing, and isn't recorded. If the error is
+// ErrUnsaved, it wasn't refused.
 func (s *Session) Do(c sim.Command) ([]sim.Event, error) {
 	if s.Crashed != nil {
 		return nil, s.Crashed
+	}
+	if s.record == nil {
+		return nil, errNoRecording
 	}
 	if err := s.Run.Check(c); err != nil {
 		return nil, err
@@ -174,16 +185,21 @@ func (s *Session) apply(c sim.Command) (events []sim.Event, err error) {
 	if err != nil {
 		return nil, err
 	}
-	over := s.Run.Outcome != sim.Ongoing
-	if over {
-		if err := s.record.Encode(headless.Line{Expect: ending(s.Run)}); err != nil {
-			return events, fmt.Errorf("recording the run: %w", err)
-		}
-	}
-	if over || s.Run.Between() || s.Run.Fight != fight {
-		return events, s.save()
+	if err := s.keep(s.Run.Fight != fight); err != nil {
+		return events, fmt.Errorf("%w: %w", ErrUnsaved, err)
 	}
 	return events, nil
+}
+
+// keep records how the run ended, if it has, and saves if it's time to.
+func (s *Session) keep(newFight bool) error {
+	switch {
+	case s.Run.Outcome != sim.Ongoing:
+		return errors.Join(s.record.Encode(headless.Line{Expect: ending(s.Run)}), s.save())
+	case newFight || s.Run.Between():
+		return s.save()
+	}
+	return nil
 }
 
 // catch is deferred, in case the rules break. The turn could be half finished, so

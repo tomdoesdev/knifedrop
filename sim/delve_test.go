@@ -164,7 +164,7 @@ func checkAhead(t *testing.T, seed uint64) bool {
 	if r.Outcome != Ongoing || len(a.Judged) > 0 {
 		return false
 	}
-	r.delve(func(v *delver) { v.collect() })
+	r.delve(func(v *delver) { v.collect(); v.payOwed() })
 	got := r.standing()
 	for i := range got {
 		got[i] -= before[i]
