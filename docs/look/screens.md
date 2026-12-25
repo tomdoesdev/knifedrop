@@ -73,7 +73,7 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 **You're on the left, and trouble's on the right.** The attacks hanging over them work as [the big idea](../look.md#the-big-idea-knives-that-drop-direction) describes.
 
 - **The red floor is where they can hit you from.**
-- **The striped part of your health is what you'd lose if you ended your turn now.** The big button says the same number.
+- **The striped part of your health is what you'd lose if you ended your turn now.** It counts anything that would hurt you, such as bleeding, and not only attacks.
 - **The striped pips are the breath you'd get back.** The last pip has a warning on it, because filling it is going too far.
 - **On the left is your belt, and then your ability.** The hammer above them says if you still have your quick action.
 
@@ -111,7 +111,7 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 
 This one also shows what a Striker sees:
 
-- **Under the total, how much you'd dodge,** and the breath it takes. Those pips are blue.
+- **The breath that dodging would take,** as blue pips. What you'd dodge is already off the number over your head.
 - **A chain that's halfway done,** and what it would earn. The card that finishes it is lit up.
 - **A dazed brute:** the clock says it's lost its turn, and its attack waits underneath.
 - **At the top left, a dare from the terrain,** with a tick while you're still keeping to it.

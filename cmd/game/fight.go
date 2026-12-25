@@ -115,16 +115,26 @@ func (a *app) total(p pen, i int, y float64) {
 	if i < len(a.view.Coming) {
 		n = a.view.Coming[i]
 	}
-	if n == 0 {
-		p.write(bold, 26, youAt, y, faint(bone, .33), middle, "–")
-		return
-	}
 	line := sim.Signs{{Means: sim.SignDamaging, N: n}}
-	if i == 0 {
+	switch {
+	case i == 0 && n == 0:
+		p.unhurt(youAt, y, 46)
+	case i == 0:
 		p.plaque(line, youAt, y, 46, blood, onlyIn(cream))
-		return
+	case n > 0:
+		p.signs(line, youAt, y, 34, middle, onlyIn(rose))
 	}
-	p.signs(line, youAt, y, 34, middle, onlyIn(rose))
+}
+
+// unhurt is a knife that won't do anything to you. A sign never says 0, so it's put together
+// here.
+func (p pen) unhurt(x, y, size float64) {
+	const zero = "0"
+	n := p.kit.width(bold, size*.92, zero) + size*.05
+	w := n + size
+	p.arrowed(x-w/2-size*.43, y-size*.68, w+size*.86, size*1.36, size*.27, ink)
+	p.write(bold, size*.92, x-w/2, y, bone, left, zero)
+	p.symbol(sim.SignDamaging, x-w/2+n+size/2, y, size, faint(bone, .6))
 }
 
 // aimedAt is the enemy or place you're pointing something at, or -1.
@@ -159,20 +169,8 @@ func (a *app) drawYou(p pen) {
 	if v.Dies {
 		p.symbol(sim.SignDying, youAt, floor-youTall-44, 58, red)
 	}
-	a.standing(p)
 	a.coins(p, v.Auras, youAt, floor+66, 30)
 	a.zone(zone{id: "you", x: youAt - 110, y: floor - youTall, w: 220, h: youTall + 40, drop: a.dropped, tip: func() *tip { return a.aboutYou() }})
-}
-
-// standing is how you're standing, if you fight with your feet.
-func (a *app) standing(p pen) {
-	f, d := a.view.Footing, a.view.Dodges
-	switch {
-	case d.Damage > 0:
-		p.plaque(sim.Signs{{Means: sim.SignDodged, N: d.Damage}, {Means: sim.SignExerting, N: d.Cost}}, youAt, 446, 25, ink, onDark)
-	case f.Flat:
-		p.plaque(sim.Signs{{Means: sim.SignNo}, {Means: sim.SignDodged}}, youAt, 446, 25, ink, onDark)
-	}
 }
 
 func (a *app) aboutYou() *tip {
@@ -213,11 +211,14 @@ func (a *app) auraSign(each player.Aura) sim.Signs {
 }
 
 // coins is what's stuck to someone. Your talents aren't here, unless they've something to count.
+// How strong each one is only shows when you point at them, because it never changes.
 func (a *app) coins(p pen, auras []player.Aura, x, y, size float64) {
 	var line sim.Signs
 	for _, each := range auras {
 		if each.Stacks > 0 || a.kit.picture("coins/"+string(each.ID)) != nil {
-			line = append(line, a.auraSign(each)...)
+			sign := a.auraSign(each)[0]
+			sign.N = each.Stacks
+			line = append(line, sign)
 		}
 	}
 	if len(line) > 0 {

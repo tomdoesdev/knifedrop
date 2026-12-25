@@ -390,27 +390,20 @@ func countUp(names []string) string {
 	return pick(text == "", "Nothing", text)
 }
 
-// endButton ends your turn, and says what that would cost.
+// endButton ends your turn. What that would cost is over your head, and on your health bar.
 func (a *app) endButton(p pen) {
 	v := a.view
 	lit := a.next == nil && (v.Drop == 0 || len(a.giving) == v.Drop)
 	if v.Over {
 		return
 	}
-	line := sim.Signs{{Means: sim.SignEnding}}
-	switch {
-	case v.Drop > 0:
-		line = sim.Signs{{Means: "drop"}}
-	case v.Loses > 0:
-		line = append(line, sim.Sign{Means: sim.SignHurting, N: -v.Loses})
-	}
-	q := a.goButton(p, "end", lit, a.endTurn, pick(v.Drop > 0, saying("Too many cards", fmt.Sprintf("Choose %d to discard", v.Drop)), saying("End your turn", "Or press E")))
+	q := a.goButton(p, "end", lit, a.endTurn, pick(v.Drop > 0, saying("Too many cards", fmt.Sprintf("Choose %d to discard", v.Drop)), saying("End your turn", pick(v.Loses > 0, fmt.Sprintf("You'd lose %d health", v.Loses), "You wouldn't lose any health"), "Or press E")))
 	if v.Drop > 0 {
 		q.symbol("drop", 1748, 994, 46, ink)
 		q.write(bold, 36, 1784, 993, ink, left, fmt.Sprintf("%d/%d", len(a.giving), v.Drop))
 		return
 	}
-	q.fittedSigns(line, 1770, 994, 48, 180, middle, onlyIn(ink))
+	q.symbol(sim.SignEnding, 1770, 994, 48, ink)
 }
 
 // goButton is the big one in the corner that moves things along.

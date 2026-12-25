@@ -37,7 +37,7 @@ type View struct {
 	Auras      []Aura      `json:"auras"`  // yours
 	Chains     []Chain     `json:"chains"` // the ones you've started this turn
 	Enemies    []Enemy     `json:"enemies"`
-	Coming     []int       `json:"coming"`     // how much they'll hit for on each of the next few turns, from this one, with your block taken off
+	Coming     []int       `json:"coming"`     // how much they'll hit for on each of the next few turns, from this one. This turn's is only what would get through to you
 	Ranks      int         `json:"ranks"`      // how many there are
 	FrontRanks int         `json:"frontRanks"` // how many of them can reach you
 	Waiting    []string    `json:"waiting"`    // behind them, until there's room

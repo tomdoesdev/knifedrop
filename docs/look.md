@@ -19,8 +19,9 @@
 1. **Show it, don't say it.** A picture first, then a symbol and a number. Words are the last choice.
 2. **Put it where it happens.** What an enemy will do is over their head. What you'd lose is on your health bar. There's no panel to look things up in.
 3. **The same thing always looks the same.** A symbol means one thing on a card, over a head, on the board, and in a talent.
-4. **Words are always one touch away.** Hold on anything, and it tells you in plain English. Nobody has to memorise a symbol.
-5. **What matters now is the biggest.** What's coming later is there, but quieter.
+4. **Say it once.** If two things on the screen would tell you the same number, only the most useful one stays. What makes a number up can wait until you point at it.
+5. **Words are always one touch away.** Hold on anything, and it tells you in plain English. Nobody has to memorise a symbol.
+6. **What matters now is the biggest.** What's coming later is there, but quieter.
 
 This is how the game keeps its promise that [you can always see what's coming](../DESIGN.md#the-spirit-of-the-game).
 
@@ -31,7 +32,7 @@ This is how the game keeps its promise that [you can always see what's coming](.
 - **It shows more than the next turn.** Most games like this only show you what's about to happen. Ours has attacks that take [several turns](combat.md#timers-direction), so you need to see all of them at once, and in order.
 - **Left to right is where they are, and up and down is when.** You can read the whole fight as one picture.
 - **What lands now is big, red, and solid.** What's further off is smaller and dark.
-- **Each line adds up over your own head.** So you can see that this turn is easy, and the one after isn't.
+- **Each line adds up over your own head.** So you can see that this turn is easy, and the one after isn't. This turn's number is [only what would get through to you](rules.md#clocks), and it's 0 if nothing would.
 - **Breaking one snaps it.** The bar under it fills as you hurt them, and the number is how much is left to do.
 - **Delaying one pulls it back up a line.** You see what you bought, and that the number went up.
 
@@ -85,7 +86,7 @@ It also gives the game's name something to do.
 
 | How often | For example | What it gets |
 |---|---|---|
-| Every turn | Cards, attacks, coins | Symbols and numbers. A card also has its name |
+| Every turn | Cards, attacks, coins | Symbols and numbers. A card also has its name. A coin on someone only has a number if it's counting something |
 | Every board | Rooms, prizes, what a floor asks for | Symbols, numbers, and a picture |
 | A few times a run | [Talents](talents.md) | Symbols, a name, and one short sentence |
 | When you ask | Hold on anything | Plain English |

@@ -35,7 +35,7 @@ type Expect struct {
 	Graveyard []sim.CardID          `json:"graveyard,omitempty"`
 	Enemies   []ExpectEnemy         `json:"enemies,omitempty"` // every living enemy
 	Placed    map[string]sim.CardID `json:"placed,omitempty"`  // every card you've put in the line, by its rank. Two in one are joined with "+"
-	Coming    []int                 `json:"coming,omitempty"`  // how much they'll hit for on each of the next few turns, from this one, with your block taken off
+	Coming    []int                 `json:"coming,omitempty"`  // how much they'll hit for on each of the next few turns, from this one. This turn's is only what would get through to you
 	Dodges    *sim.Dodging          `json:"dodges,omitempty"`  // what Fleet Footwork would do if you ended your turn now
 	Run       *ExpectRun            `json:"run,omitempty"`
 	Said      []string              `json:"said,omitempty"`  // part of each thing the last command told you, in order. There can be others
