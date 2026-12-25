@@ -1,0 +1,3 @@
+{"note": "A Quiet Corner just before a fight counts as a gap. A prize there doesn't."}
+{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "punch", "punch"], "delve": {"id": "crown", "row": ["rats", "quiet_corner", "rats", "chest", "rats"]}}}
+{"expect": {"run": {"delve": {"ahead": {"rested": [false, true, false], "tired": [false, false, true]}}}}}

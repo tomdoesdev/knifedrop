@@ -59,8 +59,6 @@ aside > section { flex: none; }
 .list small { grid-column: 2 / -1; font-size: 11px; line-height: 1.3; color: var(--dim); }
 .list button > :first-child:not(canvas) { grid-column: 1 / 3; }
 .list button > small { grid-column: 1 / -1; }
-.list:has(> .carried) { grid-template-columns: 1fr 1fr; gap: 1px 8px; }
-.carried { display: flex; align-items: center; gap: 6px; line-height: 1.15; font-size: 12px; } .carried canvas { flex: none; }
 .list button.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
 #log { flex: 1 1 150px; min-height: 150px; overflow-y: auto; border-top: 1px solid var(--line); padding-top: 8px; color: var(--dim); }
 #log p { margin: 0 0 2px; } #log p.new { color: var(--bright); } #log p.round { margin-top: 6px; color: var(--gold); opacity: .7; }
@@ -191,10 +189,10 @@ aside > section { flex: none; }
 .delve { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 7px 8px; border-top: 4px solid var(--kind, var(--line)); font-size: 12px; line-height: 1.3; overflow-wrap: break-word; }
 .delve strong { color: var(--bright); font-size: 13px; font-weight: normal; } .delve .kind { color: var(--kind); font-size: 11px; }
 .delve .foot { margin-top: auto; color: var(--gold); font-size: 11px; }
-.monster, .keeper { --kind: var(--red); } .treasure, .prize { --kind: var(--gold); } .event, .given { --kind: var(--purple); } .tool { --kind: var(--blue); }
+.monster, .keeper { --kind: var(--red); } .treasure, .prize { --kind: var(--gold); } .event { --kind: var(--purple); } .tool { --kind: var(--blue); }
 .terrain { --kind: var(--blue); }
 .delve .payout { color: var(--gold); font-weight: bold; }
-.delve.fixed { background: #1b2526; } .delve.forced { border-style: solid dashed dashed; border-color: var(--red); } .delve.given { background: #2a2030; }
+.delve.fixed { background: #1b2526; } .delve.forced { border-style: solid dashed dashed; border-color: var(--red); }
 .delve.picked { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
 .none { border-style: dashed; background: none; color: var(--dim); display: grid; gap: 3px; place-content: center; text-align: center; font-size: 12px; overflow-wrap: break-word; }
 .none.rest { border-color: var(--green); color: var(--green); }

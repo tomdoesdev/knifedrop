@@ -16,8 +16,6 @@ const (
 var (
 	ErrInFight    = errors.New("you can't do that during a fight")
 	ErrRunOver    = errors.New("the run is over")
-	ErrNoFood     = errors.New("you don't have that to eat")
-	ErrNotFood    = errors.New("you can't eat that")
 	ErrFullHealth = errors.New("you can't heal any further")
 	ErrNotTired   = errors.New("you don't need to rest")
 )
@@ -85,13 +83,13 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		return nil, err
 	}
 	switch c.Kind {
-	case Rest, Eat:
-		r.delve(func(v *delver) { v.stopToRest(c.Item) })
+	case Rest:
+		r.delve((*delver).stopToRest)
 	case Remember:
 		r.remember(c.Talent)
 	case OpenTree:
 		r.openTree(c.Tree)
-	case PlaceCard, TakeBack, GiveUp, Buckle, WalkOn, PickCard, TakePath, OpenUp:
+	case PlaceCard, TakeBack, Buckle, WalkOn, PickCard, TakePath, OpenUp:
 		r.delve(func(v *delver) { v.do(c) })
 	default:
 		events, err := r.Fight.Apply(c)
@@ -114,8 +112,8 @@ func (r *Run) Check(c Command) error {
 		return ErrRunOver
 	case !r.Between():
 		return ErrInFight
-	case c.Kind == Rest, c.Kind == Eat:
-		return r.canRest(c)
+	case c.Kind == Rest:
+		return r.canRest()
 	case c.Kind == Remember:
 		return r.CanRemember(c.Talent)
 	case c.Kind == OpenTree:
@@ -138,17 +136,12 @@ func (r *Run) canDelve(c Command) error {
 	return nil
 }
 
-// canRest is for resting on its own, or with something to eat.
-func (r *Run) canRest(c Command) error {
+func (r *Run) canRest() error {
 	switch {
-	case c.Kind == Eat && indexOf(r.Baggage, c.Item) < 0:
-		return ErrNoFood
-	case c.Kind == Eat && c.Item.Kind().Rested == 0:
-		return ErrNotFood
-	case c.Kind == Rest && !r.restHelps():
-		return ErrNotTired
 	case r.Delve.Phase != Routing || !r.Delve.Here().Rest:
 		return ErrRestLater
+	case !r.restHelps():
+		return ErrNotTired
 	}
 	return nil
 }
@@ -159,28 +152,13 @@ func (r *Run) Legal() []Command {
 		return r.Fight.Legal()
 	}
 	between := append(r.Delve.commands(), Command{Kind: Rest})
-	for _, id := range different(r.Baggage) {
-		between = append(between, Command{Kind: Eat, Item: id})
-	}
 	between = append(between, waysToGrow()...)
 	return slices.DeleteFunc(between, func(c Command) bool { return r.Check(c) != nil })
 }
 
-// different leaves out cards that are the same as one before, because choosing
-// either is the same choice.
-func different(cards []Card) []CardID {
-	var ids []CardID
-	for i, card := range cards {
-		if indexOf(cards, card.ID) == i {
-			ids = append(ids, card.ID)
-		}
-	}
-	return ids
-}
-
-// restHelps says whether resting would do anything without a ration.
+// restHelps says whether resting would do anything. The first time always does.
 func (r *Run) restHelps() bool {
-	return r.Strains() > 0 || slices.ContainsFunc(r.Lasting, func(l Lasting) bool { return l.Aura.Kind().ends == atRest })
+	return !r.Delve.Used || r.Strains() > 0 || slices.ContainsFunc(r.Lasting, func(l Lasting) bool { return l.Aura.Kind().ends == atRest })
 }
 
 // fightSeed only depends on the run and the fight's number, so a fight is the

@@ -20,7 +20,7 @@ delve_card {
   for_each_beside = { treasure = { apply("greedy") } },
 }
 delve_card {
-  id = "skeletons", name = "Skeletons", kind = "monster", becomes = "bones", tags = { "undead" }, on_held = { grow() },
+  id = "skeletons", name = "Skeletons", kind = "monster", tags = { "undead" }, on_held = { grow() },
   enemies = { { "skeleton" }, { "skeleton", "skeleton" }, { "skeleton", "skeleton", "archer" }, { "skeleton", "skeleton", "skeleton", "archer" }, { "skeleton", "skeleton", "skeleton", "archer", "archer" } },
   gains = { { apply("knitting") }, { apply("undying") } },
   merged = { "Skeleton Patrol", "Skeleton Legion" },
@@ -110,12 +110,11 @@ delve_card {
 }
 delve_card {
   id = "chest", name = "Chest", kind = "prize",
-  text = "5 gold for each danger, and an item. With 5 danger, it's 2 items. With 9, it's 3",
+  text = "an item to find. With 5 danger, it's 2 items. With 9, it's 3",
   on_claim = function(row, danger)
     local items = 1
     if danger >= 5 then items = 2 end
     if danger >= 9 then items = 3 end
-    row:find_gold(danger * 5)
     row:find_items(items)
   end,
 }
@@ -123,16 +122,14 @@ delve_card {
 -- Treasure is what monsters leave behind. It lies there until the round ends. "items" is
 -- how many you find. They go into your hand.
 
-delve_card { id = "trinket", name = "Stolen Trinket", kind = "treasure", gold = { 15, 30, 50 }, items = { 1, 1, 2 } }
-delve_card { id = "bones", name = "Pile of Bones", kind = "treasure", gold = { 15, 25, 40 }, for_each_beside = { bones = { gold(15) } } }
-delve_card { id = "hoard", name = "Ogre's Hoard", kind = "treasure", gold = { 30, 50, 80 }, items = { 1, 1, 2 } }
+delve_card { id = "trinket", name = "Stolen Trinket", kind = "treasure", items = { 1, 1, 2 } }
+delve_card { id = "hoard", name = "Ogre's Hoard", kind = "treasure", items = { 1, 1, 2 } }
 delve_card { id = "collar", name = "Keeper's Collar", kind = "treasure", collars = { 1, 1, 2 } }
 
 -- Events are something to stop for. Only one that lets you catch your breath counts as a
 -- gap between fights.
 
-delve_card { id = "prayer", name = "Pray to the Goddess", kind = "event", on_descend = { grow() }, on_reach = { keepsake { 40, 50, 60 } } }
-delve_card { id = "kit", name = "Camping Kit", kind = "item", on_descend = { grow() }, on_reach = { clear_strain { 2, 3, 4 }, heal { 6, 9, 12 }, catch_breath() } }
+delve_card { id = "quiet_corner", name = "Quiet Corner", kind = "event", on_descend = { grow() }, on_reach = { clear_strain { 2, 3, 4 }, heal { 6, 9, 12 }, catch_breath() } }
 
 -- What something you left standing in a fight is here. "stands_for" says which card it
 -- was. Only a talent puts one on the board.
@@ -173,19 +170,17 @@ delve_card { id = "healing_flask", name = "Healing flask", kind = "tool", fits =
 -- the board before it.
 
 delve_stop { id = "camp", name = "Camp", on_arrive = { make_camp() } }
-delve_stop { id = "vault", name = "Vault", on_open = { gold { 40, 70, 100 }, items { 2, 3, 3 }, threat { 10, 14, 18 } } }
-delve_stop { id = "crypt", name = "Crypt", guard = "ogre", on_arrive = { gold { 40, 70, 100 }, items { 2, 3, 3 } } }
+delve_stop { id = "vault", name = "Vault", on_open = { items { 2, 3, 3 }, threat { 10, 14, 18 } } }
+delve_stop { id = "crypt", name = "Crypt", guard = "ogre", on_arrive = { items { 2, 3, 3 } } }
 delve_stop { id = "stairs", name = "Stairs", on_arrive = { go_down() } }
 
--- The dungeons. Each level lists what's in its deck. "pack" is what you bring, apart from
--- your belt, which is in adventurers.lua. "finds" is the tools you can find.
+-- The dungeons. Each level lists what's in its deck. "finds" is the tools you can find.
 --
 -- "on_round" is as each round starts, and when the Keeper comes. "on_win" is after each
 -- fight. "on_notice" is for each level of threat you reach, and again for each of them when
 -- you go down a level. These are the same in every dungeon, apart from what the Keeper
 -- sends when he notices you.
 
-local pack = { "kit", "kit", "prayer", "prayer" }
 local finds = { "sword", "holy", "lure", "potion", "rope", "knife", "bomb", "oil", "bandage", "flash_powder", "waterskin", "water_flask", "fused_bomb", "healing_flask", "fireball" }
 
 -- The dungeon puts its own monsters on the board, and there are more of them further down.
@@ -203,7 +198,7 @@ end
 
 delve {
   id = "crown", name = "The Bone King", text = "Skeletons and spikes. He never stops raising the dead",
-  keeper = "bone_king", pack = pack, finds = finds, on_round = fill_the_board, on_win = learn,
+  keeper = "bone_king", finds = finds, on_round = fill_the_board, on_win = learn,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
     row:shuffle_in("skeletons", 2)
@@ -211,15 +206,15 @@ delve {
   levels = {
     { deck = { "rats", "rats", "skeletons", "skeletons", "skeletons", "ogre",
                "heavy_silence", "heavy_silence", "blood_in_the_air", "thin_air", "spike_trap",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest" } },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" } },
     { deck = { "rats", "skeletons", "skeletons", "skeletons", "ogre", "ogre",
                "heavy_silence", "heavy_silence", "blood_in_the_air", "thin_air", "spike_trap",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest" } },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" } },
   },
 }
 delve {
   id = "chapel", name = "The Drowned Abbess", text = "Thin air and rotten floors. She fills your deck with Strain",
-  keeper = "abbess", pack = pack, finds = finds, on_round = fill_the_board, on_win = learn,
+  keeper = "abbess", finds = finds, on_round = fill_the_board, on_win = learn,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
     row:shuffle_in("thin_air", 2)
@@ -227,15 +222,15 @@ delve {
   levels = {
     { deck = { "rats", "rats", "rats", "skeletons", "skeletons", "ogre",
                "thin_air", "thin_air", "heavy_silence", "blood_in_the_air", "loose_floor",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest" } },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" } },
     { deck = { "rats", "rats", "skeletons", "skeletons", "ogre", "ogre",
                "thin_air", "thin_air", "heavy_silence", "blood_in_the_air", "loose_floor",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest" } },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" } },
   },
 }
 delve {
   id = "forge", name = "The Furnace", text = "Blood and tripwires. One enormous attack, every three turns",
-  keeper = "furnace", pack = pack, finds = finds, on_round = fill_the_board, on_win = learn,
+  keeper = "furnace", finds = finds, on_round = fill_the_board, on_win = learn,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
     row:shuffle_in("blood_in_the_air", 2)
@@ -243,9 +238,9 @@ delve {
   levels = {
     { deck = { "rats", "rats", "rats", "skeletons", "skeletons", "ogre",
                "blood_in_the_air", "blood_in_the_air", "heavy_silence", "thin_air", "tripwire",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest" } },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" } },
     { deck = { "rats", "rats", "skeletons", "skeletons", "ogre", "ogre",
                "blood_in_the_air", "blood_in_the_air", "heavy_silence", "thin_air", "tripwire",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest" } },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" } },
   },
 }

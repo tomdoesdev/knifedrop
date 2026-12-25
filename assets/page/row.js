@@ -54,7 +54,7 @@ export const journey = (row, who) => corridor(row, who)
 
 const label = p => {
   const c = p.card
-  return el('div', `name ${c?.given ? 'given' : c?.kind ?? ''}`, c?.given ? 'Sacrifice' : c?.name ?? '', ...(c?.tools ?? []).map(t => el('small', '', `with ${t.name}`)))
+  return el('div', `name ${c?.kind ?? ''}`, c?.name ?? '', ...(c?.tools ?? []).map(t => el('small', '', `with ${t.name}`)))
 }
 
 const labelled = (spot, p) => (spot.append(label(p)), spot)
@@ -133,9 +133,9 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
   // Anything can be dragged, or picked up with a click and put down with another.
   const face = (c, cls = '') => {
     const kind = [c.fixed && 'fixed', c.forced && "the dungeon's", c.kind].filter(Boolean).join(' ')
-    const b = button(`delve ${c.kind} ${cls}${c.fixed ? ' fixed' : ''}${c.forced ? ' forced' : ''}${c.given ? ' given' : ''}${picked === c.num ? ' picked' : ''}`, () => pick(c),
+    const b = button(`delve ${c.kind} ${cls}${c.fixed ? ' fixed' : ''}${c.forced ? ' forced' : ''}${picked === c.num ? ' picked' : ''}`, () => pick(c),
       el('strong', '', c.name), el('span', 'kind', `${kind}, level ${c.level}`),
-      el('span', '', c.given ? `Face down for the Keeper. -${c.relief} threat, and he hits harder` : c.text),
+      el('span', '', c.text),
       el('span', 'foot', c.grows && row.hand.includes(c) && c.level < 3 ? `Grows each ${c.grows} you hold it` : c.uses ? `${c.uses} left` : c.forced ? "You can move it, but you can't leave it out" : ''))
     b.draggable = c.fits.length > 0
     b.ondragstart = e => { picked = c.num; e.dataTransfer.setData('text', String(c.num)); setTimeout(again) }
@@ -215,7 +215,7 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
   }
 
   const a = row.ahead
-  const sums = [[a.health, 'health'], [a.threat, 'threat'], [a.strain, 'Strain'], [a.gold, 'gold'], [a.items, a.items === 1 ? 'item' : 'items'], [a.experience, 'experience'], [a.memories, a.memories === 1 ? 'memory' : 'memories']].filter(([n]) => n).map(([n, what]) => signed(n, what))
+  const sums = [[a.health, 'health'], [a.threat, 'threat'], [a.strain, 'Strain'], [a.items, a.items === 1 ? 'item' : 'items'], [a.experience, 'experience'], [a.memories, a.memories === 1 ? 'memory' : 'memories']].filter(([n]) => n).map(([n, what]) => signed(n, what))
   const ahead = routing ? [] : [
     a.left ? el('p', 'bad', `You don't have room to carry ${a.left} of the items here, so you'd leave ${a.left === 1 ? 'it' : 'them'} behind. Use some tools, or put them on your belt.`) : '',
     el('p', '', sums.length ? `If you walk it, apart from what the fights cost: ${sums.join(', ')}.` : 'Apart from any fights, walking this changes nothing.'),
@@ -229,7 +229,6 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
   const todo = []
   if (held) {
     if (held.canBuckle) todo.push(button('', () => act({ buckle: ref(held) }), `Put the ${held.name} on your belt`))
-    if (held.canGive) todo.push(button('', () => act({ give_up: ref(held) }), held.given ? 'Turn it face up' : `Sacrifice it: -${held.relief} threat`))
     if (held.canBack) todo.push(button('', () => act({ back: ref(held) }), 'Back to your hand'))
   }
   todo.push(...choices.map(c => c.button))
@@ -237,9 +236,9 @@ export function showRow(into, row, { send, error, choices, who, news, changes, s
   const paths = choices.filter(c => c.line?.go)
 
   const top = [
-    `${row.name}, level ${row.level} of ${row.levels}`, routing ? '' : `Round ${row.round}`, `${row.gold} gold`, `${row.deck} in the deck`,
+    `${row.name}, level ${row.level} of ${row.levels}`, routing ? '' : `Round ${row.round}`, `${row.deck} in the deck`,
     row.advice,
-    row.fed ? `Sacrifices: the Keeper hits ${row.fed} harder` : '', row.collars ? `Collars: he takes ${row.collars} more` : '',
+    row.collars ? `Collars: he takes ${row.collars} more` : '',
   ].filter(Boolean)
 
   const belt = el('div', 'rowbelt', el('h2', '', 'Your belt. Use these on cards ahead of you, even while walking, or in a fight'), ...row.belt.map(c => c

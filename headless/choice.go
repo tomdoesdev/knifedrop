@@ -3,7 +3,6 @@ package headless
 import (
 	"cmp"
 	"fmt"
-	"slices"
 	"strings"
 
 	"knifedrop/sim"
@@ -42,7 +41,7 @@ func (c Choice) Setup(seed uint64) (RunSetup, error) {
 		Seed:    seed,
 		Content: sim.ContentVersion,
 		Bringing: Bringing{
-			Adventurer: c.Adventurer, Health: sim.StartingHealth, Baggage: slices.Clone(sim.StartingRations),
+			Adventurer: c.Adventurer, Health: sim.StartingHealth,
 			Trees: []sim.TreeID{c.Adventurer.Kind().Tree}, Talents: []sim.TalentID{sim.BareHands},
 		},
 		Delve: DelveSetup{ID: c.Delve},

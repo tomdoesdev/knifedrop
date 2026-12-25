@@ -8,7 +8,7 @@ import (
 
 // These numbers are all for trying things out.
 const (
-	ThreatLevel = 20                         // threat between levels. Once you reach one, it can't drop below it
+	ThreatLevel = 20                         // threat between levels
 	mostSeen    = FullThreat/ThreatLevel - 1 // threat levels before the Keeper comes
 	mostDealt   = 3                          // the biggest group of monsters, before threat adds to it
 	mostWaiting = 4                          // monsters you never faced, who fight beside the Keeper
@@ -34,12 +34,11 @@ type Delve struct {
 	At    int    `json:"at"`             // which place you've reached, or -1
 	Door  bool   `json:"door,omitempty"` // the Keeper's in the board, so this is the last round
 
-	Row    []*DelveCard `json:"row"` // every place on the board, in the order you walk them. It's nothing where one is empty
-	Hand   []*DelveCard `json:"hand"`
-	Belt   []*DelveCard `json:"belt"`
-	Deck   []*DelveCard `json:"deck"`   // the next to draw is last
-	Packed []*DelveCard `json:"packed"` // yours, for the levels to come
-	Found  []Found      `json:"found,omitempty"`
+	Row   []*DelveCard `json:"row"` // every place on the board, in the order you walk them. It's nothing where one is empty
+	Hand  []*DelveCard `json:"hand"`
+	Belt  []*DelveCard `json:"belt"`
+	Deck  []*DelveCard `json:"deck"` // the next to draw is last
+	Found []Found      `json:"found,omitempty"`
 
 	Tired     bool      `json:"tired,omitempty"`     // no gap crossed since the last fight
 	Rested    bool      `json:"rested,omitempty"`    // the last thing you crossed was a gap
@@ -47,12 +46,10 @@ type Delve struct {
 
 	Travel // where you are on this level's map
 
-	Gold    int `json:"gold"`
 	Owed    int `json:"owed,omitempty"`    // threat for what you were holding as the round ended
 	Seen    int `json:"seen"`              // threat levels you've reached
 	Alert   int `json:"alert,omitempty"`   // how many you'd reached as this round began, which is what monsters go by
-	Fed     int `json:"fed,omitempty"`     // how much stronger sacrifices have made the Keeper
-	Collars int `json:"collars,omitempty"` // and how much weaker
+	Collars int `json:"collars,omitempty"` // how much weaker you've made the Keeper
 
 	Made   int `json:"made"`
 	Rolled int `json:"rolled"`
@@ -79,10 +76,8 @@ var (
 	ErrNoPlace       = errors.New("that isn't a place on the board")
 	ErrToolAlone     = errors.New("a tool has to go on something it works on, with room for it")
 	ErrNotNow        = errors.New("you can't do that now")
-	ErrNotGiving     = errors.New("you can only sacrifice good cards of your own, with an empty place to put them in")
 	ErrBeltFull      = errors.New("only tools go on your belt, and only in an empty slot")
-	ErrHandFull      = errors.New("you can't carry any more tools")
-	ErrRestLater     = errors.New("you can only rest at a camp on the map, or with a Camping Kit")
+	ErrRestLater     = errors.New("you can only rest at a camp on the map,")
 	ErrNoPath        = errors.New("there's no path there from here")
 	ErrNothingToOpen = errors.New("there's nothing to open here")
 )
@@ -92,7 +87,7 @@ func (d *Delve) clone() *Delve {
 		return nil
 	}
 	c := *d
-	for _, cards := range []*[]*DelveCard{&c.Row, &c.Hand, &c.Belt, &c.Deck, &c.Packed} {
+	for _, cards := range []*[]*DelveCard{&c.Row, &c.Hand, &c.Belt, &c.Deck} {
 		*cards = cloneCards(*cards)
 	}
 	c.Victories, c.Found = slices.Clone(d.Victories), slices.Clone(d.Found)
@@ -118,15 +113,10 @@ func newDelve(id string, threat, slots int) *Delve {
 // enter starts at the top of the dungeon, or wherever you've been set down.
 func (v *delver) enter(s DelveStart) {
 	d := v.Delve
-	plan := d.Plan()
 	if s.Exact {
 		d.setOut(s)
 		return
 	}
-	for _, id := range plan.Pack {
-		d.Packed = append(d.Packed, d.newCard(id, 1))
-	}
-	shuffled(v.luck(), d.Packed)
 	for i, id := range v.Adventurer.Kind().Belt {
 		d.Belt[i] = d.newCard(id, 1)
 		d.Belt[i].Slot = i + 1
@@ -183,7 +173,6 @@ func (v *delver) descend() {
 	for range d.Seen { // threat follows you down
 		d.Plan().onNotice(v)
 	}
-	d.unpack()
 	shuffled(v.luck(), d.Deck)
 	v.drawMap()
 }
@@ -255,10 +244,9 @@ func (v *delver) finishRound() {
 	v.arrive()
 }
 
-// stopToRest clears one Strain, and adds some threat. Eat something while you're
-// at it, and you'll be Well Rested in the fights to come.
-func (v *delver) stopToRest(food CardID) {
-	v.Delve.Used = true
+// stopToRest clears one Strain, and adds some threat. The first time at each camp, you also
+// get something to use in the fights to come.
+func (v *delver) stopToRest() {
 	v.emit(Event{Kind: Rested})
 	for _, id := range v.forget(atRest) {
 		v.emit(Event{Kind: AuraEnded, Text: id.Kind().Name})
@@ -267,14 +255,11 @@ func (v *delver) stopToRest(food CardID) {
 		takeOut(&v.Added, i)
 		v.emit(Event{Kind: StrainRested, Amount: v.strains()})
 	}
-	if food != "" {
-		takeOut(&v.Baggage, indexOf(v.Baggage, food))
-		n := food.Kind().Rested
-		for range n {
-			v.Added = append(v.Added, v.newCard(WellRested))
-		}
-		v.emit(Event{Kind: Ate, Name: WellRested.Kind().Name, Amount: n})
+	if !v.Delve.Used {
+		v.Added = append(v.Added, v.newCard(WellRested))
+		v.emit(Event{Kind: SleptWell, Name: WellRested.Kind().Name})
 	}
+	v.Delve.Used = true
 	v.addThreat(RestThreat)
 	v.settle()
 }
@@ -300,11 +285,10 @@ func (d *Delve) Holding() int {
 	return n
 }
 
-// addThreat changes your threat, which can't drop below a level you've
-// reached.
+// addThreat is the only thing that changes your threat, and it only ever goes up.
 func (v *delver) addThreat(n int) {
 	was := v.Threat
-	v.Threat = max(min(was, v.Delve.Seen*ThreatLevel), min(FullThreat, was+n))
+	v.Threat = min(FullThreat, was+n)
 	if v.Threat != was {
 		v.emit(Event{Kind: ThreatChanged, Amount: v.Threat - was, Blocked: v.Threat})
 	}
@@ -387,7 +371,7 @@ func (d *Delve) leavePassed() (left int) {
 		if c == nil {
 			continue
 		}
-		if c.Kind().Kind == Treasure && !c.Given {
+		if c.Kind().Kind == Treasure {
 			left++
 		}
 		d.strip(c)

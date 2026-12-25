@@ -12,10 +12,10 @@ import (
 
 // summary is how things stand, and how to plan.
 func (s screen) summary(v *player.Row) {
-	s.say("Gold %d   Deck %d   Experience %d of %d for a memory", v.Gold, v.Deck, s.v.Experience, s.v.ExperienceFor)
+	s.say("Deck %d   Experience %d of %d for a memory", v.Deck, s.v.Experience, s.v.ExperienceFor)
 	s.say("%s", v.Advice)
-	if v.Fed > 0 || v.Collars > 0 {
-		s.say("The Keeper hits %d harder from sacrifices, and takes %d more from hits because of collars", v.Fed, v.Collars)
+	if v.Collars > 0 {
+		s.say("The Keeper takes %d more from hits, because of the collars you found", v.Collars)
 	}
 }
 
@@ -228,7 +228,7 @@ func changes(a player.Ahead) string {
 	for _, n := range []struct {
 		what string
 		n    int
-	}{{"health", a.Health}, {"threat", a.Threat}, {"Strain", a.Strain}, {"gold", a.Gold}, {"items to find", a.Items}, {"experience", a.Experience}, {"memories", a.Memories}, {"items left behind, with no room for them", a.Left}} {
+	}{{"health", a.Health}, {"threat", a.Threat}, {"Strain", a.Strain}, {"items to find", a.Items}, {"experience", a.Experience}, {"memories", a.Memories}, {"items left behind, with no room for them", a.Left}} {
 		if n.n != 0 {
 			parts = append(parts, fmt.Sprintf("%+d %s", n.n, n.what))
 		}
@@ -270,9 +270,6 @@ func describe(c player.RowCard) string {
 	}
 	if c.Forced {
 		text += ", the dungeon's, so you can't leave it out"
-	}
-	if c.Given {
-		return text + ", face down for the Keeper: " + fmt.Sprintf("-%d threat", c.Relief)
 	}
 	if c.Grows != "" {
 		text += ", grows each " + c.Grows

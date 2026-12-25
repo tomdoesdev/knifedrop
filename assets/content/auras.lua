@@ -81,9 +81,8 @@ aura {
 -- What a totem you left standing does in the board.
 aura { id = "watched", name = "Watched by a totem", effects = { exposed = 2 } }
 
--- The rules give these out themselves: for how deep you are, for each sacrifice you've made, and for each Keeper's Collar you've found.
+-- The rules give these out themselves: for how deep you are, and for each Keeper's Collar you've found.
 aura { id = "emboldened",  name = "Emboldened",  max_stacks = 9, effects = { fierce = 1 } }
-aura { id = "well_fed",    name = "Well fed",    max_stacks = 9, effects = { fierce = 1 } }
 aura { id = "collared",    name = "Collared",    max_stacks = 9, effects = { exposed = 1 } }
 
 -- What you get from fighting beside a trap. Each only puts cards in your deck, for

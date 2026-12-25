@@ -31,20 +31,18 @@ type Line struct {
 	Choose  sim.Way      `json:"choose,omitempty"` // for a card that gives you a choice
 	Find    []sim.CardID `json:"find,omitempty"`   // which cards to find with it
 	Rest    bool         `json:"rest,omitempty"`
-	Eat     sim.CardID   `json:"eat,omitempty"` // what to eat while you rest
 	Talent  sim.TalentID `json:"remember,omitempty"`
 	Tree    sim.TreeID   `json:"open_tree,omitempty"`
-	Move    CardRef      `json:"move,omitempty"`    // something you've put in the line, with "at" for where to. It needs its number if there are two the same
-	Put     CardRef      `json:"put,omitempty"`     // one of the board's cards, with "in"
-	In      int          `json:"in,omitempty"`      // a place on the board, from 1
-	Back    CardRef      `json:"back,omitempty"`    // take one back from the board
-	GiveUp  CardRef      `json:"give_up,omitempty"` // turn one face down, for the Keeper
-	Buckle  CardRef      `json:"buckle,omitempty"`  // move a tool to your belt
-	Pick    CardRef      `json:"pick,omitempty"`    // a card from an unknown memory, or "none"
-	Walk    bool         `json:"walk,omitempty"`    // to the next card on the board
-	Go      int          `json:"go,omitempty"`      // to another stop on the map, counting from the way in, which is 0
-	Open    bool         `json:"open,omitempty"`    // what's at the stop you've reached
-	Fails   string       `json:"fails,omitempty"`   // the command must be refused, for this reason
+	Move    CardRef      `json:"move,omitempty"`   // something you've put in the line, with "at" for where to. It needs its number if there are two the same
+	Put     CardRef      `json:"put,omitempty"`    // one of the board's cards, with "in"
+	In      int          `json:"in,omitempty"`     // a place on the board, from 1
+	Back    CardRef      `json:"back,omitempty"`   // take one back from the board
+	Buckle  CardRef      `json:"buckle,omitempty"` // move a tool to your belt
+	Pick    CardRef      `json:"pick,omitempty"`   // a card from an unknown memory, or "none"
+	Walk    bool         `json:"walk,omitempty"`   // to the next card on the board
+	Go      int          `json:"go,omitempty"`     // to another stop on the map, counting from the way in, which is 0
+	Open    bool         `json:"open,omitempty"`   // what's at the stop you've reached
+	Fails   string       `json:"fails,omitempty"`  // the command must be refused, for this reason
 	Expect  *Expect      `json:"expect,omitempty"`
 }
 
@@ -87,8 +85,8 @@ func (l Line) IsCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
 	return count(l.Play != "", l.Clear != "", l.Drop != nil, l.Belt != "",
-		l.Ability, l.End, l.Rest, l.Eat != "", l.Talent != "", l.Tree != "", l.Move != "", l.Reload,
-		l.Put != "", l.Back != "", l.GiveUp != "", l.Buckle != "", l.Pick != "", l.Walk, l.Go != 0, l.Open)
+		l.Ability, l.End, l.Rest, l.Talent != "", l.Tree != "", l.Move != "", l.Reload,
+		l.Put != "", l.Back != "", l.Buckle != "", l.Pick != "", l.Walk, l.Go != 0, l.Open)
 }
 
 func count(set ...bool) int {
@@ -104,11 +102,8 @@ func count(set ...bool) int {
 // Command finds what a line means right now. It doesn't check if it's allowed.
 func (l Line) Command(r *sim.Run) (sim.Command, error) {
 	f := r.Fight
-	if l.Eat != "" && !l.Eat.Known() {
-		return sim.Command{}, fmt.Errorf("there's nothing called %q", l.Eat)
-	}
 	switch {
-	case l.Put != "", l.Back != "", l.GiveUp != "", l.Buckle != "", l.Pick != "", l.Walk, l.Go != 0, l.Open:
+	case l.Put != "", l.Back != "", l.Buckle != "", l.Pick != "", l.Walk, l.Go != 0, l.Open:
 		return l.delve(r)
 	case l.Talent != "":
 		return sim.Command{Kind: sim.Remember, Talent: l.Talent}, nil
@@ -118,8 +113,6 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 		return l.shift(f)
 	case l.Rest:
 		return sim.Command{Kind: sim.Rest}, nil
-	case l.Eat != "":
-		return sim.Command{Kind: sim.Eat, Item: l.Eat}, nil
 	case l.Ability:
 		return sim.Command{Kind: sim.UseAbility}, nil
 	case l.End:
@@ -299,8 +292,6 @@ func Record(r *sim.Run, c sim.Command) Line {
 		return recordShift(f, c)
 	case sim.Rest:
 		return Line{Rest: true}
-	case sim.Eat:
-		return Line{Eat: c.Item}
 	case sim.UseAbility:
 		return Line{Ability: true}
 	case sim.EndTurn:

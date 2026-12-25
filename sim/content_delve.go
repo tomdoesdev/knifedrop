@@ -35,7 +35,7 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 	k := DelveCardKind{
 		ID: DelveCardID(d.id), Name: d.text("name"), Kind: DelveKind(d.text("kind")), Tags: d.list("tags"), Becomes: DelveCardID(d.text("becomes")), Says: d.text("text"),
 		beside: in.readNearby(d, "beside", noUseBeside), gains: in.readGains(d),
-		Gold: d.levels("gold"), Items: d.levels("items"), Collars: d.levels("collars"),
+		Items: d.levels("items"), Collars: d.levels("collars"),
 		On: d.list("on"), InFight: ids[CardID](d.list("in_fight")), Merged: d.list("merged"), StandsFor: CardID(d.text("stands_for")),
 	}
 	d.need("kind")
@@ -162,7 +162,7 @@ func (in *interpreter) readPair(d *definition) Pair {
 func (in *interpreter) readDelve(d *definition) DelvePlan {
 	d.need("text", "keeper", "finds", "levels", "on_round", "on_win", "on_notice")
 	p := DelvePlan{ID: d.id, Name: d.text("name"), Text: d.text("text"), Keeper: DelveCardID(d.text("keeper")),
-		Pack: ids[DelveCardID](d.list("pack")), Finds: ids[DelveCardID](d.list("finds")),
+		Finds:   ids[DelveCardID](d.list("finds")),
 		onRound: in.callback(d, "on_round"), onWin: in.callback(d, "on_win"), onNotice: in.callback(d, "on_notice")}
 	for _, level := range d.tables("levels", "level") {
 		level.need("deck")
@@ -258,7 +258,7 @@ func kindNames() []string {
 }
 
 func (c content) checkDelve(p DelvePlan) error {
-	if err := c.haveDelveCards(slices.Concat(p.Pack, p.Finds, []DelveCardID{p.Keeper})...); err != nil {
+	if err := c.haveDelveCards(append([]DelveCardID{p.Keeper}, p.Finds...)...); err != nil {
 		return err
 	}
 	if c.delveCards[p.Keeper].Kind != KeeperCard {
@@ -266,9 +266,6 @@ func (c content) checkDelve(p DelvePlan) error {
 	}
 	if i := slices.IndexFunc(p.Finds, func(id DelveCardID) bool { return !c.isTool(id) }); i >= 0 {
 		return fmt.Errorf("you can only find tools, and %q isn't one", p.Finds[i])
-	}
-	if i := slices.IndexFunc(p.Pack, c.isTool); i >= 0 {
-		return fmt.Errorf("%q is a tool, so it can't go in the deck", p.Pack[i])
 	}
 	for i, level := range p.Levels {
 		if err := c.checkLevel(level); err != nil {

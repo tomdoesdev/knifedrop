@@ -96,25 +96,8 @@ func readChoices(d *definition, c *CardKind) {
 
 func (in *interpreter) readItem(d *definition) CardKind {
 	c := CardKind{Name: d.text("name"), item: true, Charges: d.number("charges", 2)}
-	if c.Charges > 0 && d.flag("baggage") {
-		d.fail("charges are for items you use up in a fight")
-	}
-	if d.flag("baggage") {
-		readBaggage(d, &c)
-	} else {
-		in.readUse(d, &c)
-	}
+	in.readUse(d, &c)
 	return c
-}
-
-// readBaggage reads something you only use between fights.
-func readBaggage(d *definition, c *CardKind) {
-	c.Text = d.text("text")
-	if c.Rested = d.number("rested", 1); c.Rested > 0 {
-		c.Text = fmt.Sprintf("eat it when you rest, for %d Well Rested", c.Rested)
-		return
-	}
-	d.need("text")
 }
 
 // readUse reads what something does, and writes its text from the same deeds. A script has

@@ -95,14 +95,12 @@ func (l Line) delve(r *sim.Run) (sim.Command, error) {
 		c.Kind = sim.PlaceCard
 	case l.Back != "":
 		c.Kind = sim.TakeBack
-	case l.GiveUp != "":
-		c.Kind = sim.GiveUp
 	case l.Buckle != "":
 		c.Kind = sim.Buckle
 	default:
 		return l.pick(r.Delve)
 	}
-	found, err := cmp.Or(l.Put, l.Back, l.GiveUp, l.Buckle).find(r.Delve)
+	found, err := cmp.Or(l.Put, l.Back, l.Buckle).find(r.Delve)
 	if err != nil {
 		return c, err
 	}
@@ -154,8 +152,6 @@ func recordDelve(r *sim.Run, c sim.Command) Line {
 		return Line{Put: ref, In: c.Place}
 	case sim.TakeBack:
 		return Line{Back: ref}
-	case sim.GiveUp:
-		return Line{GiveUp: ref}
 	}
 	return Line{Buckle: ref}
 }
@@ -317,7 +313,7 @@ func setSize(c *sim.DelveCard, size int) error {
 }
 
 // writeDelveCard is the same thing backwards, with "*" for how many are merged,
-// "(2)" for how many uses are left, "?" if it's face down, and "+" for each tool on it.
+// "(2)" for how many uses are left, and "+" for each tool on it.
 func writeDelveCard(c *sim.DelveCard) string {
 	if c == nil {
 		return ""
@@ -328,7 +324,7 @@ func writeDelveCard(c *sim.DelveCard) string {
 		text    string
 	}{
 		{c.Level > 1, fmt.Sprintf(":%d", c.Level)}, {c.Size > 1, fmt.Sprintf("x%d", c.Size)}, {c.Fixed, "!"}, {c.Forced, "^"}, {len(c.Pile) > 0, fmt.Sprintf("*%d", len(c.Pile)+1)},
-		{c.UsesLeft() > 0, fmt.Sprintf("(%d)", c.UsesLeft())}, {c.Given, "?"},
+		{c.UsesLeft() > 0, fmt.Sprintf("(%d)", c.UsesLeft())},
 	} {
 		if mark.applies {
 			text += mark.text
@@ -362,9 +358,7 @@ type ExpectDelve struct {
 	Deck    *int            `json:"deck,omitempty"`   // how many are left
 	At      sim.StopID      `json:"at,omitempty"`     // the last stop you reached
 	To      sim.StopID      `json:"to,omitempty"`     // the one you're on your way to
-	Gold    *int            `json:"gold,omitempty"`
 	Seen    *int            `json:"threat_level,omitempty"`
-	Fed     *int            `json:"fed,omitempty"`
 	Collars *int            `json:"collars,omitempty"`
 	Door    *bool           `json:"keeper,omitempty"` // the Keeper's on the board
 	Ahead   *ExpectAhead    `json:"ahead,omitempty"`
@@ -383,7 +377,6 @@ type ExpectAhead struct {
 	Health     *int     `json:"health,omitempty"`
 	Threat     *int     `json:"threat,omitempty"`
 	Strain     *int     `json:"strain,omitempty"`
-	Gold       *int     `json:"gold,omitempty"`
 	Items      *int     `json:"items,omitempty"`
 	Left       *int     `json:"left,omitempty"`   // items you'd have no room for
 	Fights     []string `json:"fights,omitempty"` // who's in each, such as "2 Rats, Ogre"
@@ -408,9 +401,7 @@ func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
 	same(m, "board's deck", len(d.Deck), want.Deck)
 	same(m, "last stop", d.Here().ID, unlessEmpty(want.At))
 	same(m, "heading to", d.Heading().ID, unlessEmpty(want.To))
-	same(m, "gold", d.Gold, want.Gold)
 	same(m, "threat level", d.Seen, want.Seen)
-	same(m, "fed", d.Fed, want.Fed)
 	same(m, "collars", d.Collars, want.Collars)
 	same(m, "keeper", d.Door, want.Door)
 	if want.Ahead != nil {
@@ -422,7 +413,6 @@ func (want ExpectAhead) check(m *mismatches, a sim.Ahead) {
 	same(m, "health ahead", a.Health, want.Health)
 	same(m, "threat ahead", a.Threat, want.Threat)
 	same(m, "Strain ahead", a.Strain, want.Strain)
-	same(m, "gold ahead", a.Gold, want.Gold)
 	same(m, "items ahead", a.Items, want.Items)
 	same(m, "items left behind", a.Left, want.Left)
 	var fights []string

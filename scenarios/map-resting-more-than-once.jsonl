@@ -1,4 +1,4 @@
-{"note": "You can rest at a camp as often as you like. Each time clears a Strain, and adds threat."}
+{"note": "You can rest at a camp as often as you like, while you have Strain. Each time clears one, and adds threat."}
 {"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "added": ["strain", "strain"], "delve": {"id": "crown", "path": ["camp"]}}}
 {"walk": true}
 {"rest": true, "expect": {"run": {"strains": 1, "threat": 3}}}

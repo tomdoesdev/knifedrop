@@ -72,7 +72,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 - **Gaps:** leave one just before a fight, and you start it with an extra card. Go straight from one to the next, and you start it tired.
 - **Loot and items:** what a monster leaves lies where it stood. You never draw an item, only find one, and it works on the board or in a fight.
 - **The map:** each level has its own, with paths between places. Each path is one board to walk.
-- **Threat:** holding cards back raises it. Each level of it changes something, such as who you meet, and you can't go back below it.
+- **Threat:** holding cards back raises it. Each level of it changes something, such as who you meet, and nothing brings it back down.
 - **The Keepers:** the boss of each dungeon. He comes when threat is full, or waits at the end.
 
 **In a fight**

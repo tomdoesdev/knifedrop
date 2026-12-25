@@ -28,7 +28,6 @@ func stateOf(r *Run) string {
 	f := r.Fight
 	delve, _ := json.Marshal(r.Delve)
 	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Added, r.Threat, r.Made, r.Trees, r.Talents, r.Memories, r.Experience, r.Keepsakes, r.Cards, r.Carried, string(delve))
-	s += fmt.Sprintf(" %#v", r.Baggage)
 	for _, a := range r.Auras() {
 		s += fmt.Sprint(" ", a.ID, a.Stacks, a.Left)
 	}
@@ -154,11 +153,9 @@ func TestSavesThatCannotWork(t *testing.T) {
 	for want, spoil := range map[string]func(*Save){
 		"no card in your hand":             func(s *Save) { s.Delve.Hand[0] = nil },
 		"no card in your deck":             func(s *Save) { s.Delve.Deck[0] = nil },
-		"no card in your pack":             func(s *Save) { s.Delve.Packed[0] = nil },
 		"no card on top of rats":           func(s *Save) { s.Delve.Hand[0] = &DelveCard{ID: "rats", Level: 1, Tools: []*DelveCard{nil}} },
 		"no card on top of skeletons":      func(s *Save) { s.Delve.Hand[0] = &DelveCard{ID: "skeletons", Level: 1, Pile: []*DelveCard{nil}} },
 		"this save is version 99":          func(s *Save) { s.Version = 99 },
-		`needs a card called "spoon"`:      func(s *Save) { s.You.Baggage[0].ID = "spoon" },
 		`needs a card called "ladle"`:      func(s *Save) { s.You.Added = []Card{{ID: "ladle"}} },
 		`needs a card called "fork"`:       func(s *Save) { s.You.Cards[0].ID = "fork" },
 		`needs a talent called "juggling"`: func(s *Save) { s.You.Talents[0] = "juggling" },

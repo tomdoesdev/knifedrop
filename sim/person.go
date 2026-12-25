@@ -25,7 +25,6 @@ type Person struct {
 	Cards   []Card    `json:"cards"`   // your deck
 	Added   []Card    `json:"added"`   // in it too, until you deal with them
 	Carried []Placed  `json:"carried"` // in the line when the last fight ended, and still going
-	Baggage []Card    `json:"baggage"` // things you carry that are no use in a fight
 	Lasting []Lasting `json:"lasting"` // auras that outlast a fight
 
 	Made int `json:"made"` // the last number given to a card, or to something in the line
@@ -50,7 +49,6 @@ func newPerson(s Setup) *Person {
 	}
 	p.Cards = append(p.Cards, p.newCards(s.Deck)...)
 	p.Added = p.newCards(s.Added)
-	p.Baggage = p.newCards(s.Baggage)
 	return p
 }
 
@@ -72,7 +70,6 @@ func (p *Person) clone() *Person {
 	c := *p
 	c.Trees, c.Talents, c.Cards, c.Carried = slices.Clone(p.Trees), slices.Clone(p.Talents), slices.Clone(p.Cards), slices.Clone(p.Carried)
 	c.Added = slices.Clone(p.Added)
-	c.Baggage = slices.Clone(p.Baggage)
 	c.Lasting = slices.Clone(p.Lasting)
 	return &c
 }

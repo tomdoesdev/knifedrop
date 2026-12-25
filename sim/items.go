@@ -10,9 +10,6 @@ var (
 	ErrNoItem    = errors.New("you don't have that item there")
 )
 
-// StartingRations is what you have to eat. The number is an example.
-var StartingRations = []CardID{Ration, Ration, Ration}
-
 func (f *Fight) canUseItem(c Command) error {
 	if !within(f.Belt, c.Index) {
 		return ErrNoItem

@@ -97,7 +97,7 @@ func (r *Run) Facing() []Facing {
 	var all []Facing
 	for _, i := range d.around(c) {
 		card := d.Row[i]
-		if i < c.Last || card == nil || card.Given || card.Kind().Challenge == nil {
+		if i < c.Last || card == nil || card.Kind().Challenge == nil {
 			continue
 		}
 		challenge := card.Kind().Challenge

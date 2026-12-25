@@ -56,7 +56,6 @@ type ExpectRun struct {
 	Experience *int         `json:"experience,omitempty"` // towards the next one
 	Keepsakes  *int         `json:"keepsakes,omitempty"`
 	Threat     *int         `json:"threat,omitempty"`
-	Baggage    []sim.CardID `json:"baggage,omitempty"`
 
 	Auras map[sim.AuraID]int `json:"auras,omitempty"` // all of yours, in a fight or not
 
@@ -225,7 +224,6 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	same(m, "experience", r.Experience, want.Experience)
 	same(m, "keepsakes", r.Keepsakes, want.Keepsakes)
 	same(m, "run threat", r.Threat, want.Threat)
-	m.pile("baggage", r.Baggage, want.Baggage)
 	m.auras("your auras in the run", r.Auras(), want.Auras)
 	want.shown(m, r)
 	if want.Delve != nil {

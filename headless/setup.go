@@ -48,8 +48,7 @@ type Bringing struct {
 	Memories   int              `json:"memories,omitempty"`
 	Experience int              `json:"experience,omitempty"` // towards the next one
 	Keepsakes  int              `json:"keepsakes,omitempty"`
-	Deck       []sim.CardID     `json:"deck,omitempty"`    // any other cards, shuffled using the seed
-	Baggage    []sim.CardID     `json:"baggage,omitempty"` // rations
+	Deck       []sim.CardID     `json:"deck,omitempty"` // any other cards, shuffled using the seed
 }
 
 // setup checks that everything exists, and passes it on to the rules.
@@ -60,8 +59,8 @@ func (b Bringing) setup() (sim.Setup, error) {
 	return sim.Setup{
 		Adventurer: b.Adventurer, Health: b.Health, Threat: b.Threat,
 		Trees: b.Trees, Talents: b.talents(), Memories: b.Memories, Experience: b.Experience, Keepsakes: b.Keepsakes,
-		Deck: b.Deck, Baggage: b.Baggage,
-	}, cmp.Or(real("tree", b.Trees), real("talent", b.Talents), known(b.Baggage), noItems(b.Deck))
+		Deck: b.Deck,
+	}, cmp.Or(real("tree", b.Trees), real("talent", b.Talents), noItems(b.Deck))
 }
 
 // talents adds what everyone starts with, unless you've chosen your own deck.

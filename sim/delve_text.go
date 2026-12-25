@@ -127,7 +127,6 @@ func (s *sentences) reaching(c *DelveCard) {
 	at := func(l Levels) int { return l.At(c.Level) }
 	s.tell(k.onReach, c.Level, happening)
 	s.tell(k.onPast, c.Level, happening)
-	s.number("%d gold", at(k.Gold))
 	s.number("items to find: %d", at(k.Items))
 	s.number("hits on the Keeper do %d more", at(k.Collars))
 	for _, near := range k.forEach {

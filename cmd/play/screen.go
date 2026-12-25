@@ -73,7 +73,6 @@ func (s screen) between() {
 		s.row(write(headless.Record(nil, c.Command)), c.Name+". "+c.Note)
 	}
 	s.growing()
-	s.say("\nTo eat when you rest: %s", counted(v.Baggage, itemID))
 }
 
 func (s screen) fight() {
@@ -398,8 +397,6 @@ func auras(all []player.Aura) string {
 	}
 	return text
 }
-
-func itemID(i player.Item) sim.CardID { return i.ID }
 
 func uses(left int) string {
 	if left == 0 {

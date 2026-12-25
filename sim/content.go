@@ -69,11 +69,11 @@ func Load(files fs.FS) error {
 // checkRules looks for the few things that the rules can't do without.
 func (c content) checkRules() error {
 	hasCard := func(id CardID) bool { _, ok := c.cards[id]; return ok }
-	if id, ok := lacking([]CardID{Ration, Strain, WellRested}, hasCard); ok {
+	if id, ok := lacking([]CardID{Strain, WellRested}, hasCard); ok {
 		return fmt.Errorf("the rules need a card or an item called %q", id)
 	}
 	hasAura := func(id AuraID) bool { _, ok := c.auras[id]; return ok }
-	if id, ok := lacking([]AuraID{Exhausted, emboldened, wellFed, collared, arrivingTired, caughtBreath}, hasAura); ok {
+	if id, ok := lacking([]AuraID{Exhausted, emboldened, collared, arrivingTired, caughtBreath}, hasAura); ok {
 		return fmt.Errorf("the rules need an aura called %q", id)
 	}
 	if id, ok := lacking(ruleEffects, c.hasEffect); ok {

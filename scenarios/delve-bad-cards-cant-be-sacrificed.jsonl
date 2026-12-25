@@ -1,3 +1,0 @@
-{"note":"You can only sacrifice good cards."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","hand":["rats"]}}}
-{"give_up":"rats","fails":"only sacrifice good cards"}

@@ -56,7 +56,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | [The board](#the-board): its cards, rounds, resting, and threat | `delve_cards.go`, `delve.go` |
 | [Your hand and the deck](#your-hand-and-the-deck), and finding items | `delve_deal.go` |
 | [The map](#the-map): drawing it, taking paths, and what each stop does | `delve_map.go` |
-| Placing, stacking, merging, and sacrificing cards | `delve_place.go` |
+| Placing, stacking, and merging cards | `delve_place.go` |
 | Walking the board | `delve_walk.go`, and `delver.go` for who does it |
 | What a card on the board can do to you, to its neighbours, or to who you fight | `delve_deeds.go` |
 | Who fights together, which auras everyone starts with, and the preview | `delve_row.go` |
@@ -82,7 +82,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 **Rules for the code**
 
 - **A thing isn't its definition.** Piles hold particular cards, each with a number, and the definitions live in one table. So the state is plain data that's easy to print, compare, and save, and one card can change without changing every card like it.
-- **You exist outside the fight.** `Person` is your health, threat, talents, memories, experience, keepsakes, rations, lasting auras, and your cards, along with any that stay in your deck, such as Strain. A fight borrows those cards and gets items from your belt, and gives back what's left if you win.
+- **You exist outside the fight.** `Person` is your health, threat, talents, memories, experience, keepsakes, lasting auras, and your cards, along with any that stay in your deck, such as Strain. A fight borrows those cards and gets items from your belt, and gives back what's left if you win.
 - **All randomness comes from one seeded source per fight:** `rand.New(rand.NewPCG(seed, 0))` from `math/rand/v2`. Never use the global random functions, and never let the order of a Go map affect the rules.
 - **Each fight's seed comes from the run's seed and the fight's number,** so a fight is the same however the last one went.
 - **Cards, talents, items, adventurers, and enemies are Lua files,** covered in [Content in Lua](content.md). They only change the fight through a few helpers, such as `damage`, `gainBlock`, `push`, and `drag`.
@@ -167,14 +167,14 @@ The client sends a **command**. The simulation checks it, applies it, and return
 
 ### Well Rested
 
-- A ration gives you 2. They cost no exertion, and you choose one thing: find 2 cards in your draw pile, or heal 8.
+- You get one the first time you rest at [each camp](#the-map). It costs no exertion, and you choose one thing: find 2 cards in your draw pile, or heal 8.
 - If your draw pile has only one card, you find that one. If it's empty, you can't choose to find.
 - **Playing one uses it up for good.** If you don't, it stays in your hand like any other card, and in your deck between fights.
 - It doesn't count as one of your own cards, for getting your breath back.
 
 ## Starting content
 
-You start with 50 health, and 3 rations to eat when you rest.
+You start with 50 health.
 
 ### Adventurers
 
@@ -209,7 +209,7 @@ Everyone starts with the same 11 cards, and keeps them for the whole run, unless
 - **Your keystone offers three majors, and each major you take leads to three more.** You take them in order. Minors can be taken at any time.
 - **They come from [experience](#danger-and-what-it-pays),** and nothing else.
 - **Opening another tree takes a keepsake,** and no memories. You choose one of its keystones too, whenever you like, but before you can take anything else from it. That one only adds its cards. It has no rule, and swaps nothing. Its majors and minors use the same room as your own.
-- **You might find a keepsake** at the end of a round (10%), or by praying (40%, 50%, or 60%, by the card's level). Praying is the only event so far. You stop finding them once you have enough to open every tree.
+- **You might find a keepsake** at the end of a round (10%). You stop finding them once you have enough to open every tree.
 - **You can spend both whenever you aren't in a fight.** You can look through both trees at any time, and see what each major leads to.
 - **A talent's cards are added to your deck.** Only a keystone can take any out. It turns cards you woke up with into others, or gets rid of them.
 - **Every Shaman major but Chain brings another Totem or Lightning.** Otherwise, you could take one that does nothing for the cards you chose before it.
@@ -494,7 +494,7 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, and
 | It pays | How much |
 |---|---|
 | **Experience,** for every fight you win | Its danger. 5 brings back a memory, and what's left over is kept |
-| **A Chest,** for all the danger it touches | 5 gold for each danger, and an item. With 5 danger, it's 2 items. With 9, it's 3 |
+| **A Chest,** for all the danger it touches | An item. With 5 danger, it's 2 items. With 9, it's 3 |
 | **An Unknown memory,** for all the danger it touches | Choose 1 of 3 cards. With 5 danger, it's 1 of 4. With 9, take 2 of them |
 
 A prize pays nothing if you haven't won a fight it touches.
@@ -504,10 +504,10 @@ A prize pays nothing if you haven't won a fight it touches.
 | Before a fight | You start it |
 |---|---|
 | No gap since your last fight on this board | **Tired:** with 3 exertion |
-| The place just before it was empty, or was a Camping Kit or a Totem you left standing | **Rested:** with an extra card |
+| The place just before it was empty, or was a Quiet Corner or a Totem you left standing | **Rested:** with an extra card |
 | Anything else | As usual |
 
-Stairs aren't a gap. A card you gave up isn't one either.
+Stairs aren't a gap.
 
 ### Terrain
 
@@ -522,7 +522,6 @@ Where there are three numbers, they're for levels 1, 2, and 3.
 
 - **It grows a level when you win a fight it touches,** after that fight's danger is counted, and a level for each round you hold it. It stops at 3. **[Example]** With Rats above Thin air, and Skeletons to the left of it, the Rats fight in level 1 Thin air, and the Skeletons in level 2.
 - **A turn that's added to an attack counts as winding up,** so Thin air makes Heavy silence worse. Delaying an attack does too, on top of the usual penalty.
-- **You can't sacrifice it.**
 
 **The challenges.** Each is judged on every fight you've already had in that terrain. If there weren't any, nothing happens. What you get lasts until you go down a level.
 
@@ -563,7 +562,7 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 | A tool on some monsters | [What it says](#items) |
 | A Totem you [left standing](#remembering) | Monsters beside it are Watched, and take 2 more from each hit |
 | Level 2 of the dungeon | Everyone hits 1 harder |
-| Sacrifices, and Keeper's Collars | The Keeper hits harder, or takes more damage |
+| Keeper's Collars | The Keeper takes 1 more from each hit, for each of them |
 | Monsters still in your hand when the Keeper comes | One from each of up to four cards fights beside him, without any abilities |
 
 | Side by side | What it does |
@@ -599,9 +598,9 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 
 | Monster | What it leaves | What it's worth, by its level |
 |---|---|---|
-| Rats | Stolen Trinket | 15, 30, or 50 gold, and 1, 1, or 2 items |
-| Skeletons | Pile of Bones | 15, 25, or 40 gold, and 15 more for each pile beside it |
-| Ogre | Ogre's Hoard | 30, 50, or 80 gold, and 1, 1, or 2 items |
+| Rats | Stolen Trinket | 1, 1, or 2 items |
+| Skeletons | Nothing | |
+| Ogre | Ogre's Hoard | 1, 1, or 2 items |
 | Keeper's Hound | Keeper's Collar | 1, 1, or 2 collars. Each makes hits on the Keeper do 1 more |
 
 ### Putting cards on top of others
@@ -611,16 +610,14 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 
 ### Your hand and the deck
 
-- **You can hold two items,** as well as the tools on your belt. That counts tools, and Camping Kits. You're never dealt a Camping Kit you've no room for, and you leave behind any tools you've no room for.
+- **You can hold two items,** as well as the tools on your belt. You leave behind any you've no room for.
 - **You start with the tools on [your belt](#adventurers),** and find the rest. Each is picked at random from the dungeon's list.
-- **You also pack 2 Camping Kits and 2 prayers,** spread evenly over the levels.
-- **Each level's deck has 16 cards:** 6 monsters, 5 terrain, 3 Unknown memories, and 2 Chests.
+- **Each level's deck has 17 cards:** 6 monsters, 5 terrain, 3 Unknown memories, 2 Chests, and a Quiet Corner.
 - **If the deck runs out, the dungeon shuffles in its own cards again.** You don't get any of yours back.
 
-| Card you can place | What it does |
+| Event | What it does |
 |---|---|
-| Camping Kit | Clears 2, 3, or 4 Strain, heals 6, 9, or 12, and counts as a gap. It's a level higher each time you go down |
-| Pray to the Goddess | A 40, 50, or 60% chance of a [keepsake](#remembering). It's a level higher each time you go down |
+| Quiet Corner | Clears 2, 3, or 4 Strain, heals 6, 9, or 12, and counts as a gap. It's a level higher each time you go down |
 
 ### Threat
 
@@ -633,7 +630,7 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 | 100 | The Keeper comes straight away |
 
 - **What adds threat:** holding cards ([the numbers](threat.md#holding-cards-direction)), opening a vault, resting (3), breaking Heavy silence's challenge, loud cards, screams, a Hound's howling, and a Trip Line.
-- **What lowers it:** only giving up a good card, for 8, 18, or 30 by its level. It can't take you below the last level you reached.
+- **Nothing lowers it.**
 - **Each level also shuffles in cards,** and again whenever you go down: a Keeper's Hound, and 2 more Skeletons, Thin air, or Blood in the air, depending on the Keeper.
 - **If threat brings the Keeper early,** you take back your cards that you hadn't reached, and set them out around him with your hand. The dungeon's monsters you hadn't reached are gone, and he brings some new ones. You lose whatever was lying on the board.
 
@@ -647,8 +644,8 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 
 | Stop | When you arrive |
 |---|---|
-| Camp | Rest as often as you like, or not at all. Each rest clears one Strain and adds 3 threat. You can eat one thing as you rest, for [Well Rested](#well-rested) cards |
-| Vault | Leave it, or open it for 40 gold and 2 items, and 10 threat. On level 2, that's 70 gold, 3 items, and 14 threat |
+| Camp | Rest as long as it does something, or not at all. Each rest clears one Strain and adds 3 threat. The first one here also gives you a [Well Rested](#well-rested) card |
+| Vault | Leave it, or open it for 2 items, and 10 threat. On level 2, that's 3 items, and 14 threat |
 | Crypt | You find what's in a vault on the same level, and it adds no threat. An Ogre is fixed in the last place of the board on the way, a level higher than the dungeon's level |
 | Stairs | You go straight down. On the last level, you meet the Keeper on one more board, in the last place |
 

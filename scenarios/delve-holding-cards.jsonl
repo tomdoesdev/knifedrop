@@ -1,4 +1,4 @@
 {"note": "Cards you hold cost threat at the end of the round: 1 for a good card, and 2 for each level of a bad one. Then most monsters and terrain grow."}
-{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "hand": ["rats:2", "thin_air", "chest"], "deck": ["prayer", "chest", "chest"], "path": ["camp"]}}}
+{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "hand": ["rats:2", "thin_air", "chest"], "deck": ["quiet_corner", "chest", "chest"], "path": ["camp"]}}}
 {"walk": true}
-{"go": 2, "expect": {"run": {"threat": 7, "delve": {"round": 2, "hand": ["rats:3", "thin_air:2", "chest", "chest", "prayer"]}}}}
+{"go": 2, "expect": {"run": {"threat": 7, "delve": {"round": 2, "hand": ["rats:3", "thin_air:2", "chest", "chest", "quiet_corner"]}}}}

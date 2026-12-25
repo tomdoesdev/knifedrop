@@ -109,7 +109,6 @@ type Setup struct {
 	Keepsakes  int        // to open trees with
 	Deck       []CardID   // any other cards of yours
 	Belt       []CardID   // for a single fight. On a run, it comes from the board
-	Baggage    []CardID
 	Lasting    []Lasting
 }
 

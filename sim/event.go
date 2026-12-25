@@ -43,7 +43,7 @@ const (
 	TalentRemembered // Name, Text is what it does
 	KeepsakeFound
 	TreeOpened      // Name
-	Ate             // Name is the card it puts in your deck, and Amount is how many
+	SleptWell       // Name is the card it puts in your deck
 	CardFound       // Name
 	BecameExhausted // Amount is your new maximum health
 	Rested
@@ -86,10 +86,8 @@ const (
 	KeeperMet        // Name
 	TreasureLeft     // Amount is how many you had to leave behind
 	CardReached      // Name
-	CardGivenUp      // Name
 	CardLeft         // Name is what's there now, Amount is its level
 	Wounded          // Amount, outside a fight
-	GoldFound        // Amount
 	StrainGained     // Amount, outside a fight
 	CardsOffered     // for your own deck. Amount is how many you can take
 	CardChosen       // Name

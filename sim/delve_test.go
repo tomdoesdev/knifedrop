@@ -33,7 +33,7 @@ func startDelve(seed uint64, id string) *Run {
 // everyCard is the number of every card there is, wherever it's got to.
 func (d *Delve) everyCard() []int {
 	var all []int
-	for _, c := range slices.Concat(d.Shown(), d.Deck, d.Packed) {
+	for _, c := range slices.Concat(d.Shown(), d.Deck) {
 		all = append(all, c.Num)
 		if c.Level < 1 || c.Level > TopLevel || len(c.Tools) > c.Level {
 			panic("a broken card")
@@ -138,16 +138,16 @@ func checkAhead(t *testing.T, seed uint64) bool {
 	for i := range got {
 		got[i] -= before[i]
 	}
-	if want := [6]int{a.Health, a.Threat, a.Strain, a.Gold, a.Items, a.Experience}; got != want || fights != len(a.Clashes) {
-		t.Fatalf("seed %d: health, threat, Strain, gold, items, and experience were %v with %d fights, not %v with %d", seed, got, fights, want, len(a.Clashes))
+	if want := [5]int{a.Health, a.Threat, a.Strain, a.Items, a.Experience}; got != want || fights != len(a.Clashes) {
+		t.Fatalf("seed %d: health, threat, Strain, items, and experience were %v with %d fights, not %v with %d", seed, got, fights, want, len(a.Clashes))
 	}
 	return true
 }
 
-// standing is the health, threat, Strain, gold, items, and experience you have.
-func (r *Run) standing() [6]int {
+// standing is the health, threat, Strain, items, and experience you have.
+func (r *Run) standing() [5]int {
 	found := countWhere(r.Delve.Hand, func(c *DelveCard) bool { return c.Kind().Kind == Tool })
-	return [6]int{r.Health, r.Threat, countOf(Strain, r.Added), r.Delve.Gold, found, r.Memories*ExperienceFor + r.Experience}
+	return [5]int{r.Health, r.Threat, countOf(Strain, r.Added), found, r.Memories*ExperienceFor + r.Experience}
 }
 
 // What a trap puts in your deck is only there for the fight.

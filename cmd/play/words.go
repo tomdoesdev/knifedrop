@@ -15,7 +15,6 @@ import (
 const help = `The board
   put rope 3           put a card in a place, or on top of what's there. It swaps with other cards
   back rope            take one back
-  give potion          turn a good card face down for the Keeper, which lowers threat
   buckle rope          move a tool from your hand to your belt, to use later on the board, or in a fight
   walk                 go to the next card. After the first, you can only use what's on your belt
   pick grit            take a card from an unknown memory for your own deck, or "pick none"
@@ -24,7 +23,7 @@ const help = `The board
 The map
   go 3                 take the path to a stop, by its number on the map
   open                 open a vault
-  rest, eat ration     clear a Strain, at a camp
+  rest                 clear a Strain, at a camp. The first time, you also get a Well Rested card
 
 Growing, any time between fights
   trees                look through every tree, and what's in it
@@ -58,11 +57,9 @@ var plain = map[string]headless.Line{
 
 // named are the ones that take a single name, which can be more than one word.
 var named = map[string]func(name string) headless.Line{
-	"eat":      func(name string) headless.Line { return headless.Line{Eat: sim.CardID(name)} },
 	"remember": func(name string) headless.Line { return headless.Line{Talent: sim.TalentID(name)} },
 	"unlock":   func(name string) headless.Line { return headless.Line{Tree: sim.TreeID(name)} },
 	"back":     func(name string) headless.Line { return headless.Line{Back: headless.CardRef(name)} },
-	"give":     func(name string) headless.Line { return headless.Line{GiveUp: headless.CardRef(name)} },
 	"buckle":   func(name string) headless.Line { return headless.Line{Buckle: headless.CardRef(name)} },
 	"pick":     func(name string) headless.Line { return headless.Line{Pick: headless.CardRef(name)} },
 }
@@ -175,8 +172,6 @@ func write(l headless.Line) string {
 // verb is what to do, and what with.
 func verb(l headless.Line) []any {
 	switch {
-	case l.Eat != "":
-		return []any{"eat", l.Eat}
 	case l.Talent != "":
 		return []any{"remember", l.Talent}
 	case l.Tree != "":
@@ -193,8 +188,6 @@ func verb(l headless.Line) []any {
 		return []any{"go", l.Go}
 	case l.Back != "":
 		return []any{"back", l.Back}
-	case l.GiveUp != "":
-		return []any{"give", l.GiveUp}
 	case l.Buckle != "":
 		return []any{"buckle", l.Buckle}
 	case l.Pick != "":

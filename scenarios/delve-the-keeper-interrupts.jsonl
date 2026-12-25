@@ -2,6 +2,6 @@
 {"run": {"seed": 1, "threat": 92, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats", "heavy_silence:3"], "hand": ["rats", "sword"], "belt": ["bomb"]}}}
 {"walk": true}
 {"belt": "bomb", "at": "r1"}
-{"walk": true, "expect": {"said": ["The Keeper is here"], "run": {"delve": {"keeper": true, "phase": "place", "gold": 0, "hand": ["rats", "sword"]}}}}
+{"walk": true, "expect": {"said": ["The Keeper is here"], "run": {"delve": {"keeper": true, "phase": "place", "hand": ["rats", "sword"]}}}}
 {"put": "sword", "in": 9}
 {"walk": true}

@@ -11,5 +11,5 @@ card { id = "worn_out", name = "Worn Out", clear = { cards = 2 }, no_breath = tr
 -- Only resting does, or something you use in the board.
 card { id = "strain", name = "Strain", lasts = true, stuck = true, text = "takes up room in your hand. You can't clear it in a fight, only by resting" }
 
--- This one's good. Eating a ration while you rest puts them in your deck, and each works once.
+-- This one's good. The first rest at each camp puts one in your deck, and it works once.
 card { id = "well_rested", name = "Well Rested", cost = 0, lasts = true, choose = { find = 2, heal = 8 } }

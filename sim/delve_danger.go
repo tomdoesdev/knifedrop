@@ -32,7 +32,7 @@ func (v *delver) claim(c Clash, fought Fought) {
 		return
 	}
 	for _, i := range d.around(c) {
-		if t := d.Row[i]; t != nil && !t.Given {
+		if t := d.Row[i]; t != nil {
 			v.happen(t.Kind().onWon, t.Level, passing{from: t.Kind().Name, card: t})
 		}
 	}
@@ -84,7 +84,7 @@ func (c *DelveCard) monsterDanger() int {
 // to everyone. Both cards stay in place for a fight on their far side.
 func (m *muster) edge(l Link) {
 	c := m.d.Row[l.From]
-	if c == nil || c.Given {
+	if c == nil {
 		return
 	}
 	switch c.Kind().Kind {

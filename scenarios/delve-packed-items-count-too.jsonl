@@ -1,3 +1,0 @@
-{"note": "A Camping Kit takes up the same room as a tool, so holding on to two leaves none for what you find."}
-{"run": {"seed": 1, "deck": ["brace", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["trinket:3"], "hand": ["kit", "kit"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest"], "path": ["camp"]}}}
-{"expect": {"run": {"delve": {"ahead": {"items": 0, "left": 2}}}}}

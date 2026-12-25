@@ -13,7 +13,7 @@
 
 **Why:** you feel the climb in what you can do. It also puts every choice about your build inside the run, where the game is.
 
-*The prototype still gives you a full belt, some food, and a few cards you "packed". Those are from when you prepared for a trip, and [should go](plan.md#what-doesnt-have-a-job-any-more).*
+*The prototype still gives you a full belt. That's from when you prepared for a trip, and [should go](plan.md#what-doesnt-have-a-job-any-more).*
 
 ### What makes them different [Direction]
 
@@ -50,7 +50,7 @@
 - **The best gear changes how something plays.** **[Example]** An item that strengthens totems is no use to you yet, but it might make you want some.
 - **It can work through the cards you already have.** **[Example]** When you attack with this mace, there's a chance that a lightning card appears in your hand, and costs no exertion to play.
 - **You can only wear so much,** so putting something on means taking something off.
-- **It's what a [Chest](board.md#prizes-direction) is really for.** A chest pays gold and items until then.
+- **It's what a [Chest](board.md#prizes-direction) is really for.** A chest pays items until then.
 
 **The choice:** stick to the plan, or follow what I've found?
 
@@ -81,4 +81,4 @@
 2. **How does the pond work?** *Suggestion: you choose how far back to forget, and it adds threat. Forgetting a talent means forgetting whatever it led to. Trees stay open. It has to be cheap enough to use when a great item turns up.*
 3. **Should gear use chance in a fight?** So far, the only luck in a fight is what you draw. *Suggestion: try "every third attack" as well as "a chance to". You could plan around the first one, and the second is more of a surprise.*
 4. **Can you see what a monster will drop?** *Suggestion: you see what kind of thing, such as a weapon, but not what it does. That's enough to know which shrine to put it beside.*
-5. **What could you reroll with?** *Suggestion: threat, because rerolling is greedy. Or gold, which has nothing to do yet.*
+5. **What could you reroll with?** *Suggestion: threat, because rerolling is greedy.*

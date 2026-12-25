@@ -339,7 +339,7 @@ func TestHits(t *testing.T) {
 func pictured(plan sim.DelvePlan) (ids []string) {
 	cards := []sim.DelveCardID{plan.Keeper}
 	for _, level := range plan.Levels {
-		cards = append(cards, slices.Concat(level.Deck, plan.Pack)...)
+		cards = append(cards, level.Deck...)
 	}
 	for _, card := range cards {
 		for _, id := range slices.Concat(card.Kind().Enemies...) {
@@ -427,7 +427,7 @@ func playLines(t *testing.T, s *server, lines ...headless.Line) {
 // Each key does one thing, and every button works.
 func TestKeysOnThePage(t *testing.T) {
 	s := &server{dir: t.TempDir()}
-	inAFight(t, s, `{"seed":1,"deck":["punch"],"added":["strain"],"baggage":["ration","ration"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"],"path":["camp","vault"]}}`)
+	inAFight(t, s, `{"seed":1,"deck":["punch"],"added":["strain"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"],"path":["camp","vault"]}}`)
 	playLines(t, s, headless.Line{Belt: "bomb", At: new(sim.Rank)}, headless.Line{Walk: true})
 	got := map[string]string{}
 	for _, c := range s.view().Choices {
@@ -436,7 +436,7 @@ func TestKeysOnThePage(t *testing.T) {
 			t.Errorf("%s doesn't work: %v", c.Name, err)
 		}
 	}
-	if want := map[string]string{"Vault": "1", "Rest": "r", "Rest, and eat a Ration": "f"}; !maps.Equal(got, want) {
+	if want := map[string]string{"Vault": "1", "Rest": "r"}; !maps.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }

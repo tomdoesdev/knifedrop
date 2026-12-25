@@ -98,9 +98,9 @@ func TestMistakesAreCaught(t *testing.T) {
 		{`{"setup":{"seed":1,"enemies":[{"id":"skeleton","at":"r1","step":4}]}}`, "steps 1 to 3"},
 		{run + run, "already a setup"},
 		{run + setup, "already a setup"},
-		{run + `{"eat":"cake"}`, `nothing called "cake"`},
+		{run + `{"eat":"ration"}`, `unknown field "eat"`},
 		{fighting + `{"rest":true}`, "during a fight"},
-		{run + `{"walk":true,"eat":"ration"}`, "only have one"},
+		{run + `{"walk":true,"rest":true}`, "only have one"},
 		{fighting + `{"expect":{"run":{"fight":2,"strains":1,"between":true}}}`, "fight: got 1, want 2\nbetween fights: got false, want true\nstrains: got 0, want 1"},
 		{with(`"added":["daze"]`), "lasts from fight to fight"},
 		{with(`"auras":{"exhausted":1},"health":41`), "from 1 to 40"},
@@ -151,7 +151,7 @@ func checkReplay(t *testing.T, seed uint64, r *sim.Run, file *bytes.Buffer) {
 }
 
 func howItWent(r *sim.Run) []any {
-	return []any{r.Outcome, r.Number, r.Fight.Round, r.Health, r.Strains(), r.Threat, r.Delve.Gold}
+	return []any{r.Outcome, r.Number, r.Fight.Round, r.Health, r.Strains(), r.Threat}
 }
 
 // anyRun is a different run for every seed.

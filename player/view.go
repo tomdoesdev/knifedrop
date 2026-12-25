@@ -53,8 +53,7 @@ type View struct {
 	Quick    bool       `json:"quick"`    // whether you still have your quick action
 	FreeBelt bool       `json:"freeBelt"` // using your belt doesn't need it this turn
 	Belt     []Card     `json:"belt"`     // what's on it that you can use in this fight. The rest is on the board
-	Baggage  []Item     `json:"baggage"`
-	Deck     []DeckCard `json:"deck"` // what it's made of, and never the order
+	Deck     []DeckCard `json:"deck"`     // what it's made of, and never the order
 
 	Row         *Row       `json:"row"` // nothing, if it's only a fight that was set up by hand
 	Between     bool       `json:"between"`
@@ -197,7 +196,7 @@ func Look(r *sim.Run) View {
 
 		Adventurer: viewAdventurer(r.Adventurer.Kind()), Health: r.Health, MaxHealth: r.MaxHealth(),
 		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Threat: r.Threat,
-		Auras: aurasOf(r.Auras()), Baggage: itemsOf(r.Baggage), Deck: list(r.Deck(), viewDeck),
+		Auras: aurasOf(r.Auras()), Deck: list(r.Deck(), viewDeck),
 
 		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BarSize: f.Bar(), Quick: !f.QuickUsed, FreeBelt: f.Nimble,
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
@@ -287,9 +286,9 @@ func ending(r *sim.Run) string {
 	case r.Outcome == sim.Won && d == nil:
 		return fmt.Sprintf("You won with %d health left.", r.Health)
 	case r.Outcome == sim.Won && d.Level < len(d.Plan().Levels):
-		return fmt.Sprintf("You beat the Keeper on level %d, long before you were ready. That's a miracle! You leave with %d health and %d gold.", d.Level, r.Health, d.Gold)
+		return fmt.Sprintf("You beat the Keeper on level %d, long before you were ready. That's a miracle! You leave with %d health.", d.Level, r.Health)
 	case r.Outcome == sim.Won:
-		return fmt.Sprintf("You beat the Keeper, with %d health left and %d gold.", r.Health, d.Gold)
+		return fmt.Sprintf("You beat the Keeper, with %d health left.", r.Health)
 	case r.Fight.Outcome == sim.Won && r.MaxHealth() <= 0:
 		return "You won the fight, but died of exhaustion."
 	case d == nil:
@@ -379,13 +378,6 @@ func viewDeck(e sim.DeckEntry) DeckCard {
 	}
 	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Text, Reaches: card.Reaches(), Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
 		From: from, Count: e.Count, Cleared: e.Cleared}
-}
-
-func itemsOf(pile []sim.Card) []Item {
-	return list(pile, func(item sim.Card) Item {
-		card := item.Kind()
-		return Item{ID: item.ID, Name: card.Name, Text: card.Text}
-	})
 }
 
 // usesOf is only for items that started with several, because the rest say nothing.

@@ -15,7 +15,7 @@
 | [Threat, and three Keepers](threat.md) | Built |
 | [Talents](talents.md) | One keystone of six is finished |
 | [The map](dungeon.md#the-map-direction), camps, and [items](items.md) | Built, but parts of them have lost their job |
-| [Events](board.md#events-idea) | Two, and both are left over from before |
+| [Events](board.md#events-idea) | One, the Quiet Corner, which is a rest |
 | [Gear](character.md#gear-direction), blessings, and forgetting | Not started |
 | Sound, art, and [a real client](#building-the-real-game) | Not started |
 
@@ -38,8 +38,8 @@ If it's still too long, there are two more ways to bring it down:
 
 **What to check in the first few runs:**
 
-- **Does your build come together around the middle of level 2?** A memory takes 5 experience now, down from 8, because there are fewer boards to earn it on. In the run we recorded, the last talent came right after the second board of level 2.
-- **Does threat still get anywhere?** There are fewer rounds to pay for cards you hold. The run we recorded met the Keeper at 37 threat, where it used to be 69. *Suggestion: if it hardly ever gets past 40, make holding cards cost more.*
+- **Does your build come together around the middle of level 2?** A memory takes 5 experience now, down from 8, because there are fewer boards to earn it on. In the run we recorded, the last talent came on the second board of level 2.
+- **Does threat still get anywhere?** There are fewer rounds to pay for cards you hold, but nothing lowers it now. The run we recorded met the Keeper at 61. *Suggestion: if it hardly ever gets past 40, make holding cards cost more.*
 - **Do you find enough items, and a keepsake?** There are fewer boards to find them on, and a keepsake is only a 10% chance at the end of each.
 
 ### 2. Finish a second way to fight
@@ -51,18 +51,20 @@ If it's still too long, there are two more ways to bring it down:
 
 ### 3. Clear out what doesn't have a job
 
-**See [the list](#what-doesnt-have-a-job-any-more).** It's quicker than building anything, and leaves less to carry into the real game. Do it before adding events, because some of those jobs are what events are for.
+**Most of this is done.** Rations, gold, packing, praying, and sacrifices are gone, and threat only ever goes up. [What's left](#what-doesnt-have-a-job-any-more) needs you to decide, or needs something built first.
+
+**The one thing to watch is keepsakes.** Praying was where most of them came from. Now it's only the 10% chance at the end of each board, so a little over half of all runs find one, where it used to be nearly nine in ten. *Suggestion: make it 20%, which brings most of that back.*
 
 ### 4. Give the board more to stop for
 
 **A handful of [events](board.md#events-idea) and [curios](board.md#curios-idea).** Without obstacles, every card is a fight, or something that pays for one. These are where the surprises would come from, and they could make the three dungeons feel different.
 
-- **Start with three:** one that rests you, one that's a gamble, and one that takes a card off your hands for a price.
+- **Start with two:** one that's a gamble, and one that takes a card off your hands for a price. The Quiet Corner already rests you.
 - **You wanted to talk about obstacles coming back.** Curios are the best idea we have for that, so this is the time.
 
 ### 5. Then find something to wear
 
-**[Gear](character.md#gear-direction) comes after there are two builds to pull between.** It gives chests, monsters' loot, shrines, and gold something to do, so it fixes several gaps at once. It's also the biggest piece of work here, so it might be better done in [the real game](#building-the-real-game).
+**[Gear](character.md#gear-direction) comes after there are two builds to pull between.** It gives chests, monsters' loot, and shrines something to do, so it fixes several gaps at once. It's also the biggest piece of work here, so it might be better done in [the real game](#building-the-real-game).
 
 ## What doesn't have a job any more
 
@@ -70,15 +72,10 @@ If it's still too long, there are two more ways to bring it down:
 
 | What | What's wrong | Suggestion |
 |---|---|---|
-| **Rations, and eating** | You start with 3 and never find more. You can only eat at a camp, so you might as well eat all of them at the first one | Take them out. Resting gives you a Well Rested card by itself |
-| **Gold** | You finish with hundreds, and there's nothing to buy | Take it out until something needs it. If gear comes with rerolls or a merchant, it could come back |
-| **Cards you "pack"** (2 Camping Kits, 2 prayers) | You wake up as a prisoner with nothing, so there was no packing. You don't choose them either | Put a rest in the dungeon's own deck, as an [event](board.md#events-idea) |
-| **Praying** | It used to bring shrines and keep traps away. Now it's only a chance of a keepsake | Replace it with a better event |
-| **Starting with a full belt** | The same story. It also means that finding your first item isn't exciting | Start with it empty, or with one thing |
-| **Sacrifices** | [The core game](core.md#what-it-leaves-out) says that threat only goes up. They're also a way to get rid of cards you'd otherwise have to play | Take them out, along with the Keeper being "well fed" |
+| **Starting with a full belt** | You wake up as a prisoner with nothing. It also means that finding your first item isn't exciting | Start with it empty, or with one thing |
 | **Keeper's Collars** | Only a Hound drops one, and Hounds only come with threat | Keep them only if the Hound stays. It's a good reason to fight one |
 | **Exhaustion and Worn Out** | Three systems for being tired is a lot to learn, and the core game wants one kind of bad card | Play without them, and keep Strain |
-| **Vaults** | Gold and items, and neither is worth much | They need gear, or an unknown memory |
+| **Vaults** | Only items, and they aren't worth much | They need gear, or an unknown memory |
 | **The map** | Vaults and crypts used to change the boards on the way to them. Now the path to one is much like any other, and they're all the same length too | Keep it, and give each path something of its own. [Where you're heading](dungeon.md#the-map-direction) could change the board on the way |
 
 ## Half built
@@ -93,6 +90,7 @@ If it's still too long, there are two more ways to bring it down:
 - **Only one [chain](combat.md#chains-direction),** and only the Striker has it.
 - **[Threat doesn't touch the map](threat.md#threat-on-the-map-idea).**
 - **Items are mostly the same idea:** monsters start the fight with something bad. Only the Lure makes you think about [danger](board.md#danger-decided).
+- **Skeletons leave nothing behind.** Their Pile of Bones only held gold. It's a fair reason to leave them until last, but nobody planned it that way.
 - **Unknown memories are eight plain cards.** They were meant to start that way. The strange ones are what would send a build somewhere new.
 
 ## Leftovers in the code
@@ -188,6 +186,6 @@ If it's still too long, there are two more ways to bring it down:
 ## Questions for you
 
 1. **How long should a run be?** The target is still 30 to 40 minutes. *Suggestion: keep it, and [time a run](#1-make-a-run-the-right-length) before cutting more fights.*
-2. **Can everything in [the list](#what-doesnt-have-a-job-any-more) go?** *Suggestion: yes, apart from collars and the map.*
+2. **What about the rest of [the list](#what-doesnt-have-a-job-any-more)?** *Suggestion: start with an empty belt, and try playing without Exhaustion and Worn Out.*
 3. **Should there be three dungeons at the start of the real game?** *Suggestion: make one good one first, and keep the other two Keepers for later.*
 4. **Are the numbers about right?** What prizes pay, and when threat changes things, were chosen without anyone playing them. 5 experience for a memory comes from recorded runs, and those can't say how it feels.

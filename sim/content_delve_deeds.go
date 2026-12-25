@@ -153,16 +153,9 @@ func (in *interpreter) readNearby(d *definition, field string, wrong func(who st
 // noUseBeside is whether a deed does nothing to a kind of neighbour.
 func noUseBeside(_ string, r rowDeed) bool { return r.near == nil }
 
-// noUseForEach is whether a deed does nothing for a kind of card, whatever's beside it.
-func (k DelveCardKind) noUseForEach(r rowDeed) bool {
-	switch {
-	case k.fights():
-		return r.each == nil || r.aura == ""
-	case k.Kind == Treasure:
-		return r.each == nil || !r.worth
-	}
-	return true
-}
+// noUseForEach is whether a deed does nothing for a kind of card, whatever's beside it. Only
+// monsters get anything from that.
+func (k DelveCardKind) noUseForEach(r rowDeed) bool { return !k.fights() || r.each == nil }
 
 // readFinds reads what happens at a stop on the map. It's described as what you find there,
 // so it can't be anything else.

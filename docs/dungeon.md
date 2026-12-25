@@ -91,7 +91,7 @@
 | Levels up | Cards | Why |
 |---|---|---|
 | Every round | Skeletons, and terrain | They remember how they used to fight, and the silence gets deeper |
-| Each time you go down a level | A Potion, or a Camping Kit | The deeper you carry it, the more it's worth |
+| Each time you go down a level | A Potion, or a Quiet Corner | The deeper you carry it, the more it's worth |
 | Never | Rope, prizes, and an Ogre | It's just a rope |
 
 **There's no limit on how long you can hold something.** [Threat](threat.md#holding-cards-direction) is the price.
@@ -100,21 +100,20 @@
 
 **These are the only ways to clear [Strain](combat.md#strain-direction),** because you can't in a fight:
 
-- **Stop at a camp** on [the map](#the-map-direction). Each rest clears one Strain, and adds [threat](threat.md). You can eat while you rest.
-- **Use something on the board.** A Camping Kit clears some when you reach it, but it takes a place, and you have to draw it. A Waterskin clears one, and is used up.
+- **Stop at a camp** on [the map](#the-map-direction). Each rest clears one Strain, and adds [threat](threat.md). The first time you rest at each camp, you also get a [Well Rested](#well-rested-direction) card.
+- **Use something on the board.** A Quiet Corner clears some when you reach it, but it takes a place, and you have to draw it. A Waterskin clears one, and is used up.
 
 **The choice:** recover now and bring the Keeper closer, or go on hurt?
 
-### Rations [Open]
+### Well Rested [Direction]
 
-**Eating while you rest puts Well Rested cards in your deck.** Each is free to play and works once. You choose whether it finds you two cards, or heals you a little.
+**It's a good card that goes in your deck, and works once.** It's free to play, and you choose whether it finds you some cards or heals you a little.
 
-**They don't have a home any more.** You start with a few, never find another, and can only eat at a camp. They're left over from when you packed for a trip. *Suggestion: resting gives you a Well Rested card by itself, and rations go.* See [the plan](plan.md#what-doesnt-have-a-job-any-more).
+**Why:** a camp is worth stopping at even when you have no Strain. You only get one at each camp, or you'd stay and collect them.
 
 ## Open questions [Open]
 
 1. **How does a deeper level feel different?** There are more monsters, and they hit harder. *Suggestion: give each level terrain and events of its own.*
 2. **How many levels should a run have?** *Suggestion: two, until [a run is the right length](#how-long-a-run-takes-direction).*
 3. **Do we need the map, or only [two ways on](core.md#1-the-board-what-do-i-face-and-when)?** *Suggestion: keep the map while it's cheap, and see whether you plan a route or only pick the next stop.*
-4. **Do we need camping kits as well as camps?** *Suggestion: yes. A kit is the only thing on the board that rests you, so it's the first [event](board.md#events-idea).*
-5. **Does Praying still make sense?** It used to bring shrines and keep traps away, and now it's only a chance of a [keepsake](talents.md#memories-and-keepsakes-direction). *Suggestion: replace it when there are more events.*
+4. **Do we need the Quiet Corner as well as camps?** *Suggestion: yes. It's the only thing on the board that rests you, so it's the first [event](board.md#events-idea).*

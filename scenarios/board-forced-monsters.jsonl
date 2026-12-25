@@ -2,7 +2,6 @@
 {"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats^", "", "", "", "ogre^"], "hand": ["rats", "thin_air"]}}}
 {"back": "ogre", "expect": {"run": {"delve": {"hand": ["ogre^", "rats", "thin_air"]}}}}
 {"walk": true, "fails": "can't leave out"}
-{"give_up": "ogre", "fails": "sacrifice"}
 {"put": "ogre", "in": 9}
 {"put": "rats#3", "in": 1, "expect": {"run": {"delve": {"row": ["rats^*2", "", "", "", "", "", "", "", "ogre^"], "hand": ["thin_air"]}}}}
 {"put": "thin_air", "in": 1, "expect": {"run": {"delve": {"row": ["thin_air", "", "", "", "", "", "", "", "ogre^"], "hand": ["rats", "rats^"]}}}}

@@ -9,21 +9,17 @@ import "slices"
 const (
 	DelveHand = 7 // the most cards you're dealt up to, or can carry away from a board
 	mostDrawn = 5 // of them that aren't tools
-	mostItems = 2 // tools, and what you packed to use in the board, so the rest is there to face
+	mostItems = 2 // tools, so the rest is there to face
 )
 
 func (d *Delve) handTools() int {
 	return countWhere(d.Hand, func(c *DelveCard) bool { return c.Kind().Kind == Tool })
 }
 
-// useful is whether a card is an item: a tool, or something like a Camping Kit, which takes
-// up a place.
-func (k DelveCardKind) useful() bool { return k.Kind == Tool || k.Kind == Supply }
-
 // roomForItem is whether you could hold another. Taking cards back can leave you with more
 // than this, and you keep them.
 func (d *Delve) roomForItem() bool {
-	return countWhere(d.Hand, func(c *DelveCard) bool { return c.Kind().useful() }) < mostItems
+	return d.handTools() < mostItems
 }
 
 func (v *delver) drawHand() {
@@ -38,10 +34,9 @@ func (v *delver) drawHand() {
 func (d *Delve) canCarry() bool { return len(d.Hand) < DelveHand && d.roomForItem() }
 
 // drawNext takes the next card from the deck. The map decides how long a level is, so
-// if the deck runs out before the end of it, the dungeon has more. You don't.
+// if the deck runs out before the end of it, the dungeon has more.
 //
-// If you've no room for an item, it stays where it is, and you get the one after it. So does
-// a monster that wouldn't turn up yet.
+// A monster that wouldn't turn up yet stays where it is, and you get the one after it.
 func (v *delver) drawNext() *DelveCard {
 	d := v.Delve
 	if d.nextCard() < 0 {
@@ -59,10 +54,8 @@ func (v *delver) drawNext() *DelveCard {
 // nextCard is the nearest to the top of the deck that you could draw, or -1. The top is
 // the end.
 func (d *Delve) nextCard() int {
-	room := d.roomForItem()
 	for i, c := range slices.Backward(d.Deck) {
-		k := c.Kind()
-		if (room || !k.useful()) && k.Appears(d.Seen) {
+		if c.Kind().Appears(d.Seen) {
 			return i
 		}
 	}
@@ -83,13 +76,6 @@ func (d *Delve) refill() {
 			d.Deck = append(d.Deck, d.newCard(id, 1))
 		}
 	}
-}
-
-// unpack takes this level's share of what you brought.
-func (d *Delve) unpack() {
-	n := len(d.Packed) / (len(d.Plan().Levels) - d.Level + 1) // with this one
-	d.Deck = append(d.Deck, d.Packed[:n]...)
-	d.Packed = d.Packed[n:]
 }
 
 // findItems puts some tools in your hand, and leaves behind any you've no room for.

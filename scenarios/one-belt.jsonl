@@ -1,5 +1,5 @@
 {"note": "There's one belt for the board and for fights. What you use up in a fight leaves its slot, and what you don't is still there afterwards."}
-{"run": {"seed": 1, "deck": ["roundhouse", "roundhouse", "roundhouse", "roundhouse", "roundhouse"], "delve": {"id": "crown", "row": ["rats", "prayer", "rats"], "belt": ["knife", "rope", "lure"]}}}
+{"run": {"seed": 1, "deck": ["roundhouse", "roundhouse", "roundhouse", "roundhouse", "roundhouse"], "delve": {"id": "crown", "row": ["rats", "quiet_corner", "rats"], "belt": ["knife", "rope", "lure"]}}}
 {"walk": true, "expect": {"belt": ["knife", "rope"]}}
 {"belt": "knife", "at": "r2", "expect": {"belt": ["rope"], "threat": 0}}
 {"play": "roundhouse", "at": "r1", "expect": {"run": {"between": true, "delve": {"belt": ["", "rope", "lure"]}}}}

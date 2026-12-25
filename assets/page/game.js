@@ -66,7 +66,7 @@ let changes = []
 const earned = g => g.memories * g.experienceFor + g.experience
 const changed = before => before?.between ? [
   [game.health - before.health, 'health', 1], [game.threat - before.threat, 'threat', -1],
-  [game.strains - before.strains, 'Strain', -1], [game.row.gold - before.row.gold, 'gold', 1],
+  [game.strains - before.strains, 'Strain', -1],
   [earned(game) - earned(before), 'experience', 1],
 ].filter(([n]) => n).map(([n, what, way]) => [n, what, n * way > 0]) : []
 
@@ -193,7 +193,7 @@ function drawTop() {
   meter('threat', game.threat / 100, game.threat >= 100 ? 'Threat 100: the Keeper' : `Threat ${game.threat}, next at ${row.nextAt}`)
   $('threat').classList.toggle('high', game.threat >= 50)
   $('threat').classList.toggle('full', game.threat >= 100)
-  $('threat').title = `You've reached threat level ${row.seen}, and can't drop below it. At ${row.nextAt}, ${row.next}`
+  $('threat').title = `You've reached threat level ${row.seen}, and nothing brings it down. At ${row.nextAt}, ${row.next}`
 }
 
 const count = (n, what) => `${n} ${what}${n === 1 ? '' : 's'}`
@@ -589,7 +589,6 @@ function drawSide() {
   fill('challenges', game.row.challenges.map(c => el('div', '', el('b', 'aura', c.name), ` ${c.text}. `, el('span', c.kept ? 'good' : 'bad', `If you won now: ${c.kept ? 'kept' : 'broken'}`))))
   fill('conditions', game.auras.map(a => el('div', '', el('span', 'aura', auraName(a)), el('span', 'dim', ` ${a.text}`))))
 
-  fill('baggage', together(game.baggage).map(carried))
 
   const fresh = game.log.length - game.news
   $('log').replaceChildren(...game.log.slice(-200).map((text, i) => {
@@ -597,22 +596,6 @@ function drawSide() {
     return el('p', /^(Round|Fight|Level) \d/.test(text) ? 'round' : n >= fresh ? 'new' : '', text)
   }))
   $('log').scrollTop = $('log').scrollHeight
-}
-
-// carried is something to eat when you rest.
-function carried(item) {
-  const e = el('div', 'carried', picture(itemSprite(item.id)), item.count > 1 ? `${item.count} ${item.name}s` : item.name)
-  e.title = item.text
-  return e
-}
-
-// together makes three rations one row.
-function together(items) {
-  const counts = new Map()
-  for (const item of items) {
-    counts.set(item.id, { ...item, count: (counts.get(item.id)?.count ?? 0) + 1 })
-  }
-  return [...counts.values()]
 }
 
 // The keyboard

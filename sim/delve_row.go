@@ -6,12 +6,11 @@ import (
 	"strings"
 )
 
-// beside is the card on each side of a place, if there is one, on the same floor. One
-// that's face down doesn't affect anything.
+// beside is the card on each side of a place, if there is one, on the same floor.
 func (d *Delve) beside(i int) []int {
 	var found []int
 	for _, j := range []int{i - 1, i + 1} {
-		if board.sameFloor(i, j) && d.Row[j] != nil && !d.Row[j].Given {
+		if board.sameFloor(i, j) && d.Row[j] != nil {
 			found = append(found, j)
 		}
 	}
@@ -75,7 +74,7 @@ func (d *Delve) clashAt(from int) Clash {
 // the stairs to join in.
 func (d *Delve) monstersFrom(from int) []int {
 	var at []int
-	for i := from; board.sameFloor(from, i) && d.Row[i] != nil && !d.Row[i].Given && d.Row[i].Kind().fights(); i++ {
+	for i := from; board.sameFloor(from, i) && d.Row[i] != nil && d.Row[i].Kind().fights(); i++ {
 		at = append(at, i)
 	}
 	return at
@@ -129,7 +128,6 @@ func (m *muster) add(i int) {
 	s.keepCompany()
 	if s.k.Kind == KeeperCard {
 		m.Keeper = true
-		s.give(wellFed, m.d.Fed, "your sacrifices")
 		s.give(collared, m.d.Collars, "the collars you found")
 	}
 	s.bringEveryone()
@@ -276,24 +274,11 @@ func (d *Delve) waiting() []*DelveCard {
 }
 
 // Worth is what a treasure on the board gives you when the round ends.
-type Worth struct {
-	Gold, Items, Collars int
-	Links                []Link
-}
+type Worth struct{ Items, Collars int }
 
-func (d *Delve) worth(i int) Worth {
-	c := d.Row[i]
+func (c *DelveCard) worth() Worth {
 	k := c.Kind()
-	w := Worth{Gold: k.Gold.At(c.Level), Items: k.Items.At(c.Level), Collars: k.Collars.At(c.Level)}
-	for _, near := range k.forEach {
-		for _, j := range d.neighbours(i, near.who) {
-			for _, r := range near.does {
-				w.Gold += r.n.At(c.Level)
-			}
-			w.Links = append(w.Links, Link{i, j})
-		}
-	}
-	return w
+	return Worth{Items: k.Items.At(c.Level), Collars: k.Collars.At(c.Level)}
 }
 
 // neighbours is every card beside a place that matches something.
@@ -312,7 +297,7 @@ type Ahead struct {
 	Above   []string // and to the one above it
 
 	// How each would change.
-	Health, Threat, Strain, Gold, Items int
+	Health, Threat, Strain, Items int
 
 	Experience, Memories int
 
@@ -335,7 +320,8 @@ func (r *Run) Ahead() Ahead {
 	}
 	v := newDelver(r.Person.clone(), r.Delve.clone(), r.seed)
 	v.Delve.Phase, v.looking = Walking, true
-	a, effects := v.walkAhead()
+	a := v.walkAhead()
+	var effects []Link
 	a.Links, a.Above = nothing.Links, nothing.Above
 	a.Prizes, a.Judged = v.prizes, v.judged
 	for _, clash := range a.Clashes {
@@ -348,7 +334,7 @@ func (r *Run) Ahead() Ahead {
 		a.join(Link{clash.From, clash.Last}, "fight")
 	}
 	a.Health, a.Threat, a.Strain = v.Health-r.Health, v.Threat-r.Threat, v.strains()-r.strains()
-	a.Gold, a.Items = v.Delve.Gold-r.Delve.Gold, v.count(ItemFound)
+	a.Items = v.count(ItemFound)
 	a.Left = v.leftBehind()
 	a.Memories = v.Memories - r.Memories
 	a.Experience = a.Memories*ExperienceFor + v.Experience - r.Experience
@@ -368,15 +354,13 @@ func (a *Ahead) join(l Link, how string) {
 	}
 }
 
-// walkAhead walks to the end of the round, or as far as you'd get. It also returns
-// which cards affected each other on the way, apart from in fights.
-func (v *delver) walkAhead() (a Ahead, links []Link) {
+// walkAhead walks to the end of the round, or as far as you'd get.
+func (v *delver) walkAhead() (a Ahead) {
 	d := v.Delve
 	atDoor := d.Door
 	for v.outcome == Ongoing && d.Door == atDoor {
 		i := d.next()
 		if i == len(d.Row) {
-			links = append(links, d.treasureLinks()...)
 			v.gather()
 			break
 		}
@@ -387,7 +371,7 @@ func (v *delver) walkAhead() (a Ahead, links []Link) {
 		a.Clashes = append(a.Clashes, v.winAhead()...)
 	}
 	a.Keeper, a.Dies = d.Door != atDoor, v.outcome == Lost
-	return a, links
+	return a
 }
 
 // winAhead is the fight you've just reached, if there is one. You win it, but it can't know
@@ -400,14 +384,4 @@ func (v *delver) winAhead() []Clash {
 	v.met = nil
 	v.beat(nil, Fought{})
 	return []Clash{c}
-}
-
-func (d *Delve) treasureLinks() []Link {
-	var links []Link
-	for i, c := range d.Row {
-		if c != nil && !c.Given && c.Kind().Kind == Treasure {
-			links = append(links, d.worth(i).Links...)
-		}
-	}
-	return links
 }

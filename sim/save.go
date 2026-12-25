@@ -8,7 +8,7 @@ import (
 )
 
 // saveVersion goes up whenever an old save would be read wrongly.
-const saveVersion = 9
+const saveVersion = 10
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
@@ -89,7 +89,7 @@ func (s Save) checkYou() error {
 	if you.Adventurer != "" && !you.Adventurer.Known() {
 		return fmt.Errorf("this save needs an adventurer called %q", you.Adventurer)
 	}
-	cards := idsOf(slices.Concat(you.Cards, you.Added, you.Baggage))
+	cards := idsOf(slices.Concat(you.Cards, you.Added))
 	for _, p := range you.Carried {
 		cards = append(cards, p.Card)
 	}
@@ -162,7 +162,7 @@ func (d *Delve) checkContents() error {
 	for _, pile := range []struct {
 		where string
 		cards []*DelveCard
-	}{{"on the board", placed}, {"in your hand", d.Hand}, {"in your deck", d.Deck}, {"in your pack", d.Packed}} {
+	}{{"on the board", placed}, {"in your hand", d.Hand}, {"in your deck", d.Deck}} {
 		if err := checkCards(pile.where, pile.cards); err != nil {
 			return err
 		}

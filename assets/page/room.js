@@ -43,10 +43,6 @@ const rooms = {
     p('#5a3b22', m - 8, FLOOR - 11, 16, 11); p('#7a5230', m - 8, FLOOR - 11, 16, 4); p('#c9a93a', m - 8, FLOOR - 7, 16, 1); p('#c9a93a', m - 8, FLOOR - 11, 1, 11); p('#c9a93a', m + 7, FLOOR - 11, 1, 11); p('#fff3b0', m - 1, FLOOR - 7, 2, 3)
   },
   trinket(p, m) { p('#e0c84f', m - 3, FLOOR - 3, 6, 3); p('#f1f5ea', m - 1, FLOOR - 4, 2, 1); p('#a5862f', m + 6, FLOOR - 1, 3, 1); p('#e0c84f', m - 9, FLOOR - 1, 2, 1) },
-  bones(p, m) {
-    for (const [x, y, w] of [[-10, 2, 9], [-6, 4, 11], [2, 2, 8], [-3, 6, 6]]) p('#c9d3cc', m + x, FLOOR - y, w, 1)
-    p('#d8e2dc', m - 3, FLOOR - 11, 7, 5); p('#0b1416', m - 2, FLOOR - 9, 2, 2); p('#0b1416', m + 1, FLOOR - 9, 2, 2)
-  },
   hoard(p, m) {
     for (const [w, y] of [[30, 2], [24, 5], [16, 8], [8, 11]]) p('#c9a93a', m - w / 2, FLOOR - y, w, 3)
     for (const [x, y] of [[-10, 3], [-2, 7], [6, 4], [2, 10], [-6, 6]]) p('#fff3b0', m + x, FLOOR - y, 1, 1)
@@ -57,11 +53,7 @@ const rooms = {
     for (const y of [20, 29, 37]) { p('#e0c84f', m - 3, y, 2, 2); p('#e0c84f', m + 1, y, 2, 2); p('#a03a22', m - 2, y + 4, 4, 1) }
   },
   collar(p, m) { p('#7a3b2b', m - 6, FLOOR - 5, 12, 5); p('#111c1d', m - 4, FLOOR - 4, 8, 2); for (const x of [-6, -1, 4]) p('#b9c7cc', m + x, FLOOR - 7, 2, 2) },
-  prayer(p, m) {
-    p('#f1f5ea18', m - 12, 0, 24, 44); p('#f1f5ea18', m - 7, 0, 14, 44)
-    p('#5d7074', m - 10, 39, 20, 5); p('#b9c7cc', m - 5, 22, 10, 17); p('#b9c7cc', m - 3, 14, 6, 7); p('#8fa39c', m - 8, 24, 3, 9); p('#8fa39c', m + 5, 24, 3, 9); p('#e0c84f', m - 4, 11, 8, 1)
-  },
-  kit(p, m) {
+  quiet_corner(p, m) {
     for (let i = 0; i < 12; i++) p(i % 4 ? '#5d6f3c' : '#75894c', m + 3 - i * .7, FLOOR - 13 + i, 2 + i * 1.4, 1)
     p('#5a3b22', m - 15, FLOOR - 1, 9, 2); flame(p, m - 11, FLOOR - 1, 8)
   },
@@ -107,9 +99,7 @@ export function room(dungeon, place, { width = WIDE, empty = false, above = 0, b
   p(edge, 0, FLOOR, width, 1)
   for (let x = 4; x < width; x += 13) p(gap, x, FLOOR + 5 + x % 2 * 3, 8, 1)
 
-  if (card?.given) { // only a shape under a cloth
-    p('#b277e022', m - 14, 10, 28, 34); p('#4a2f66', m - 8, 28, 16, 16); p('#5d3d80', m - 6, 24, 12, 5); p('#7a55a3', m - 6, 24, 12, 1)
-  } else if (card?.who.length) {
+  if (card?.who.length) {
     if (!empty) crowd(pen, card.who, width)
   } else rooms[card ? card.id : place?.stop]?.(p, m, width)
 

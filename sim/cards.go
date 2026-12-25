@@ -54,10 +54,9 @@ func idsOf(cards []Card) []CardID {
 // The rules name these themselves. Everything else is only in assets/content/.
 const (
 	Potion CardID = "potion"
-	Ration CardID = "ration"
 	Strain CardID = "strain" // what overexerting puts in your deck
 
-	WellRested CardID = "well_rested" // what eating while you rest puts in it
+	WellRested CardID = "well_rested" // what a good rest puts in it
 )
 
 // CardKind is what every card with the same ID has in common. It can be one of yours,
@@ -99,8 +98,6 @@ type CardKind struct {
 	// Only items have these.
 	item    bool
 	Charges int // how many uses it has, if it's more than one
-
-	Rested int // how many Well Rested cards you get for eating it
 }
 
 // Choices are what a card can do, if you choose one of several.

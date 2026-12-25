@@ -39,11 +39,10 @@ const (
 	KeeperCard DelveKind = "keeper"
 	Treasure   DelveKind = "treasure"
 	Happening  DelveKind = "event"
-	Supply     DelveKind = "item"
 	Tool       DelveKind = "tool" // goes on top of another card
 )
 
-var delveKinds = []DelveKind{Monsters, KeeperCard, Treasure, Happening, Supply, Tool, Terrain, Prize}
+var delveKinds = []DelveKind{Monsters, KeeperCard, Treasure, Happening, Tool, Terrain, Prize}
 
 const (
 	TopLevel   = 3 // the highest level a card can reach
@@ -54,7 +53,6 @@ const (
 	arrivingTired AuraID = "arriving_tired"
 	caughtBreath  AuraID = "caught_breath"
 	emboldened    AuraID = "emboldened"
-	wellFed       AuraID = "well_fed"
 	collared      AuraID = "collared"
 )
 
@@ -87,8 +85,8 @@ type DelveCardKind struct {
 	Challenge *Challenge // for terrain, if it dares you to do anything
 
 	// What it's worth when the round ends.
-	Gold, Items, Collars Levels
-	StandsFor            CardID // what this was in a fight, if you can leave it standing
+	Items, Collars Levels
+	StandsFor      CardID // what this was in a fight, if you can leave it standing
 
 	beside  []nearby // what it does to the cards beside it
 	forEach []nearby // and what it gets for each of them
@@ -117,7 +115,6 @@ type Pair struct {
 type DelvePlan struct {
 	ID, Name, Text string
 	Keeper         DelveCardID
-	Pack           []DelveCardID // what you bring
 	Finds          []DelveCardID // the tools you can find
 	Levels         []DelveLevel
 
@@ -214,7 +211,6 @@ type DelveCard struct {
 
 	Fixed  bool         `json:"fixed,omitempty"`  // the dungeon's, so you can't move it
 	Forced bool         `json:"forced,omitempty"` // the dungeon put it here. You can move it, but not leave it out
-	Given  bool         `json:"given,omitempty"`  // face down, for the Keeper
 	Own    int          `json:"own,omitempty"`    // its level without what's on it, if anything is
 	Tools  []*DelveCard `json:"tools,omitempty"`
 	Pile   []*DelveCard `json:"pile,omitempty"` // monsters merged with it

@@ -135,7 +135,7 @@ func TestReading(t *testing.T) {
 		"drop punch brace": `{"drop":["punch","brace"]}`,
 		`{"rest":true}`:    `{"rest":true}`,
 		"put rope 3":       `{"put":"rope","in":3}`, "put rope#12 3": `{"put":"rope#12","in":3}`, "back rope": `{"back":"rope"}`,
-		"give potion": `{"give_up":"potion"}`, "buckle picks": `{"buckle":"picks"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "go 3": `{"go":3}`,
+		"buckle picks": `{"buckle":"picks"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "go 3": `{"go":3}`,
 		"remember heavy hands": `{"remember":"heavy_hands"}`, "unlock shaman": `{"open_tree":"shaman"}`, "move totem#12 r3": `{"move":"totem#12","at":"r3"}`,
 		"play lightning choose absorb": `{"play":"lightning","choose":"absorb"}`, "open": `{"open":true}`,
 	} {

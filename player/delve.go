@@ -27,13 +27,11 @@ type Row struct {
 	Keeper   bool       `json:"keeper"`
 	Waiting  int        `json:"waiting"` // monsters in your hand that would join the Keeper
 	Map      Map        `json:"map"`
-	Gold     int        `json:"gold"`
 	Seen     int        `json:"seen"`   // threat levels you've reached
 	NextAt   int        `json:"nextAt"` // the threat that reaches the next
 	Next     string     `json:"next"`   // what that will do
 	Holding  int        `json:"holding"`
 	Advice   string     `json:"advice"` // how to plan a board
-	Fed      int        `json:"fed"`
 	Collars  int        `json:"collars"`
 	Ahead    Ahead      `json:"ahead"`
 	Choosing bool       `json:"choosing"`
@@ -81,8 +79,7 @@ type RowCard struct {
 	Text     string          `json:"text"`
 	Who      []sim.EnemyID   `json:"who"` // you'd fight
 	Fixed    bool            `json:"fixed"`
-	Forced   bool            `json:"forced"` // the dungeon put it here, so you can't leave it out
-	Given    bool            `json:"given"`
+	Forced   bool            `json:"forced"`  // the dungeon put it here, so you can't leave it out
 	Grows    string          `json:"grows"`   // each "round" or "level" that you hold it
 	Holding  int             `json:"holding"` // threat, if you still have it at the end of the round
 	Uses     int             `json:"uses"`    // how many are left, or 0 if it only ever had one
@@ -92,8 +89,6 @@ type RowCard struct {
 	Fits     []int           `json:"fits"`              // places you could put it, from 1
 	Reaches  [][]int         `json:"reaches,omitempty"` // the places it could have something to do with, from each place
 	CanBack  bool            `json:"canBack"`
-	CanGive  bool            `json:"canGive"`
-	Relief   int             `json:"relief"` // how much threat that takes away
 	CanStrap bool            `json:"canBuckle"`
 }
 
@@ -103,7 +98,6 @@ type Ahead struct {
 	Health int     `json:"health"`
 	Threat int     `json:"threat"`
 	Strain int     `json:"strain"`
-	Gold   int     `json:"gold"`
 	Items  int     `json:"items"`
 	Left   int     `json:"left"`   // items you'd have no room for
 	Keeper bool    `json:"keeper"` // threat fills up on the way
@@ -153,8 +147,8 @@ func rowOf(r *sim.Run) *Row {
 	v := &Row{
 		ID: plan.ID, Name: plan.Name, Level: d.Level, Levels: len(plan.Levels), Round: d.Round, Phase: d.Phase, At: d.At + 1, Wide: sim.TheBoard().Wide, Floors: sim.TheBoard().Floors,
 		Hand: list(d.Hand, card), Found: []DeckCard{}, Belt: list(d.Belt, func(c *sim.DelveCard) *RowCard { return maybe(r, c) }),
-		Deck: len(d.Deck), Keeper: d.Door, Map: mapOf(d), Gold: d.Gold, Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel, Next: sim.Rouses(d.Seen + 1),
-		Holding: d.Holding(), Fed: d.Fed, Collars: d.Collars,
+		Deck: len(d.Deck), Keeper: d.Door, Map: mapOf(d), Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel, Next: sim.Rouses(d.Seen + 1),
+		Holding: d.Holding(), Collars: d.Collars,
 		Ahead: aheadOf(d, a), Advice: "Terrain and prizes reach up and down too. Win a fight, and the terrain it touches grows. Leave a gap just before a fight to rest",
 		Challenges: list(r.Facing(), func(f sim.Facing) Challenge { return Challenge{f.Card.Name(), f.Card.Kind().Challenge.Text, f.Kept} }),
 	}
@@ -180,7 +174,7 @@ func foundCard(id sim.CardID) DeckCard {
 
 func aheadOf(d *sim.Delve, a sim.Ahead) Ahead {
 	return Ahead{
-		Health: a.Health, Threat: a.Threat, Strain: a.Strain, Gold: a.Gold, Items: a.Items, Left: a.Left, Keeper: a.Keeper, Dies: a.Dies,
+		Health: a.Health, Threat: a.Threat, Strain: a.Strain, Items: a.Items, Left: a.Left, Keeper: a.Keeper, Dies: a.Dies,
 		Experience: a.Experience, Memories: a.Memories, Fights: list(a.Clashes, showClash),
 		Prizes: list(a.Prizes, func(p sim.Payout) Prize {
 			return Prize{p.Place + 1, d.Row[p.Place].Name(), p.Danger, append([]string{}, p.Gives...)}
@@ -239,9 +233,9 @@ func rowCard(r *sim.Run, c *sim.DelveCard) RowCard {
 	card := func(c *sim.DelveCard) RowCard { return rowCard(r, c) }
 	can := func(kind sim.CommandKind) bool { return r.Check(sim.Command{Kind: kind, Num: c.Num}) == nil }
 	v := RowCard{
-		ID: c.ID, Num: c.Num, Name: c.Name(), Kind: k.Kind, Level: c.Level, Text: c.Text(), Who: append([]sim.EnemyID{}, c.Who()...), Fixed: c.Fixed, Forced: c.Forced, Given: c.Given, Grows: growsEach(k),
+		ID: c.ID, Num: c.Num, Name: c.Name(), Kind: k.Kind, Level: c.Level, Text: c.Text(), Who: append([]sim.EnemyID{}, c.Who()...), Fixed: c.Fixed, Forced: c.Forced, Grows: growsEach(k),
 		Uses: c.UsesLeft(), InFight: c.InFight() != "", Holding: sim.HoldCost(c), Tools: list(c.Tools, card), Pile: list(c.Pile, card), Fits: []int{},
-		CanBack: can(sim.TakeBack), CanGive: can(sim.GiveUp), Relief: sim.GiveRelief(c), CanStrap: can(sim.Buckle),
+		CanBack: can(sim.TakeBack), CanStrap: can(sim.Buckle),
 	}
 	for i := range r.Delve.Row {
 		if r.Check(sim.Command{Kind: sim.PlaceCard, Num: c.Num, Place: i + 1}) == nil {

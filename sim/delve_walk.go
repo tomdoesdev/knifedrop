@@ -4,12 +4,6 @@ import (
 	"slices"
 )
 
-// What the Keeper takes for a card you sacrifice, by its level.
-var giveRelief = Levels{8, 18, 30}
-
-// GiveRelief is the threat that sacrificing a card takes away.
-func GiveRelief(c *DelveCard) int { return giveRelief.At(c.Level) }
-
 // check says why a command isn't allowed in the board, or returns nil if it is.
 func (d *Delve) check(c Command) error {
 	switch c.Kind {
@@ -17,8 +11,6 @@ func (d *Delve) check(c Command) error {
 		return d.canPlace(c.Num, c.Place)
 	case TakeBack:
 		return d.canTakeBack(c.Num)
-	case GiveUp:
-		return d.canSacrifice(c.Num)
 	case Buckle:
 		return d.canBuckle(c.Num)
 	case WalkOn:
@@ -49,8 +41,6 @@ func (v *delver) do(c Command) {
 		d.place(c.Num, c.Place)
 	case TakeBack:
 		d.takeBack(c.Num)
-	case GiveUp:
-		d.sacrifice(c.Num)
 	case Buckle:
 		d.buckle(c.Num)
 	case WalkOn:
@@ -92,7 +82,7 @@ func (c *DelveCard) moves(places int) []Command {
 	for _, each := range slices.Concat([]*DelveCard{c}, c.Tools, c.Pile) {
 		all = append(all, Command{Kind: TakeBack, Num: each.Num})
 	}
-	all = append(all, Command{Kind: GiveUp, Num: c.Num}, Command{Kind: Buckle, Num: c.Num})
+	all = append(all, Command{Kind: Buckle, Num: c.Num})
 	for i := range places {
 		all = append(all, Command{Kind: PlaceCard, Num: c.Num, Place: i + 1})
 	}
@@ -129,8 +119,6 @@ func (v *delver) catchBreath() { v.Delve.Tired, v.Delve.Rested = false, true }
 // nextPlace takes you to the next card, and plays it out.
 func (v *delver) nextPlace() {
 	d := v.Delve
-	// A sacrifice disappears on the way. Only places we actually skipped
-	// count as gaps, so looking back at the board would give the wrong answer.
 	next := d.next()
 	if next > d.At+1 {
 		v.catchBreath()
@@ -141,18 +129,11 @@ func (v *delver) nextPlace() {
 		return
 	}
 	c := d.Row[d.At]
-	switch {
-	case c.Given:
-		d.Rested = false
-		v.emit(Event{Kind: CardGivenUp, Name: c.Kind().Name})
-		d.Row[d.At] = nil
-		d.Fed += c.Level
-		v.addThreat(-GiveRelief(c))
-	case c.Kind().fights():
+	if c.Kind().fights() {
 		v.meet()
-	default:
-		v.deal(c)
+		return
 	}
+	v.deal(c)
 }
 
 // deal is for a card that isn't a fight.
@@ -210,13 +191,6 @@ func (v *delver) recover(n int) {
 	}
 }
 
-func (v *delver) findGold(n int) {
-	if n > 0 {
-		v.Delve.Gold += n
-		v.emit(Event{Kind: GoldFound, Amount: n})
-	}
-}
-
 // strain puts Strain in your deck, the same as overexerting yourself in a fight.
 func (v *delver) strain(n int) {
 	if n == 0 {
@@ -269,13 +243,13 @@ func (v *delver) useUp(t *DelveCard) {
 func (v *delver) gather() {
 	d := v.Delve
 	for i, c := range d.Row {
-		if c == nil || c.Given {
+		if c == nil {
 			continue
 		}
 		switch c.Kind().Kind {
 		case Treasure:
 			v.emit(Event{Kind: TreasureGathered, Name: c.Kind().Name})
-			v.take(d.worth(i))
+			v.take(c.worth())
 		case Prize:
 			v.payOut(i)
 		}
@@ -285,7 +259,6 @@ func (v *delver) gather() {
 // take gives you what the treasure in a place was worth.
 func (v *delver) take(w Worth) {
 	d := v.Delve
-	v.findGold(w.Gold)
 	v.findItems(w.Items)
 	if w.Collars > 0 {
 		d.Collars += w.Collars

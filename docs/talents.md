@@ -92,7 +92,7 @@
 | | What it's for | Where it comes from |
 |---|---|---|
 | **Memories** | You spend them on majors and minors | [Experience](#experience-decided), from winning fights |
-| **Keepsakes** | Each opens a tree | Sometimes from an event, or at the end of a round |
+| **Keepsakes** | Each opens a tree | Sometimes at the end of a round |
 
 - **The prices are small enough to count in your head.** You always know how close the next talent is.
 - **A keepsake is something from your old life.** It's rare, so finding one is a big moment in a run.
@@ -328,7 +328,7 @@
 5. **Should every keystone be named after a person?** "Striker" says who you were, and "Heavy hands" only says what you've got. *Suggestion: yes. **[Example]** Striker, Bruiser, and Wrestler.*
 6. **What are the Shaman's three?** *Suggestion: keep Lightning and Totem, find something better than Rain, and work out how each one defends.*
 7. **How much experience should a memory take?** It's 5 for now, worked out from what the recorded run earned on each board. *Suggestion: play it. It has to change whenever [the number of fights](dungeon.md#how-long-a-run-takes-direction) does, or builds finish too early or never.*
-8. **What if you never find a keepsake?** You could only play the tree you started with. *Suggestion: make sure most runs find one by the middle. If bad luck spoils runs, make it more likely each round you go without.*
+8. **What if you never find a keepsake?** You could only play the tree you started with. They're only a 10% chance at the end of each board now, so nearly half of all runs never find one. *Suggestion: make sure most runs find one by the middle. If bad luck spoils runs, make it more likely each round you go without.*
 9. **When do you reach your last major?** If it's near the end, you hardly play the build you worked for. *Suggestion: around the middle of a run, if you go straight for it. That's what 5 experience for a memory is meant to do.*
 10. **Is Mystic too strong?** Delaying an attack is already one of the best things you can do. *Suggestion: leave that tree until the first two work.*
 11. **Is it still worth breaking a slow attack?** You can wait and slip it instead, whatever its size. *Suggestion: play it. Breaking still leaves them reeling, and you can only slip one attack with each card.*

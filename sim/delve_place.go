@@ -39,7 +39,7 @@ func (d *Delve) placeOf(c *DelveCard) int {
 // solve it.
 func CanStack(t, c *DelveCard) bool {
 	k := t.Kind()
-	if k.Kind != Tool || t.Given || c == nil || c.Given || len(c.Tools) >= c.Level {
+	if k.Kind != Tool || c == nil || len(c.Tools) >= c.Level {
 		return false
 	}
 	if k.raises(t.Level) > 0 && c.Level >= TopLevel || !slices.ContainsFunc(k.On, c.Kind().has) {
@@ -56,11 +56,6 @@ func CanStack(t, c *DelveCard) bool {
 // both.
 func CanMerge(t, c *DelveCard) bool {
 	return c != nil && t != c && t.ID == c.ID && len(t.Pile)+len(c.Pile)+1 <= len(c.Kind().Merged)
-}
-
-// CanGive says whether a card is good enough to sacrifice.
-func CanGive(c *DelveCard) bool {
-	return !c.Fixed && !c.Kind().Bad() && c.Kind().Kind != KeeperCard && c.Slot == 0
 }
 
 // canPlace says why a card can't go in a place, counting from 1.
@@ -98,7 +93,7 @@ func canGoOn(c, there *DelveCard) error {
 	switch {
 	case CanStack(c, there) || CanMerge(c, there):
 		return nil
-	case c.Kind().Kind == Tool && !c.Given:
+	case c.Kind().Kind == Tool:
 		return ErrToolAlone
 	case there != nil && there.Fixed:
 		return ErrFixed
@@ -213,7 +208,6 @@ func (d *Delve) strip(c *DelveCard) {
 
 func (d *Delve) toHand(c *DelveCard) {
 	d.strip(c)
-	c.Given = false
 	d.Hand = append(d.Hand, c)
 }
 
@@ -275,38 +269,6 @@ func (d *Delve) takeBack(num int) {
 		d.unstack(under, c)
 	default:
 		d.split(under, c)
-	}
-}
-
-func (d *Delve) canSacrifice(num int) error {
-	c := d.Find(num)
-	switch {
-	case d.Phase != Placing:
-		return ErrNotNow
-	case c == nil:
-		return ErrNoSuchCard
-	case !CanGive(c):
-		return ErrNotGiving
-	case slices.Contains(d.Hand, c) && slices.Index(d.Row, nil) >= 0, slices.Contains(d.Row, c):
-		return nil
-	}
-	return ErrNotGiving
-}
-
-// sacrifice turns a card face down in the board, or back up. When you reach it,
-// it's given to the Keeper.
-func (d *Delve) sacrifice(num int) {
-	c := d.Find(num)
-	switch {
-	case slices.Contains(d.Hand, c):
-		d.Hand = without(d.Hand, c)
-		c.Given = true
-		d.Row[slices.Index(d.Row, nil)] = c
-	case c.Kind().Kind == Tool: // it can't do anything in a place of its own
-		d.takeBack(num)
-	default:
-		d.strip(c)
-		c.Given = !c.Given
 	}
 }
 

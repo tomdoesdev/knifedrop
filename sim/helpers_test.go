@@ -124,7 +124,7 @@ func anyRun(n int) RunSetup {
 	who := Adventurers()[n%len(Adventurers())]
 	return RunSetup{
 		Setup: Setup{Adventurer: who.ID, Talents: someTalents(n * 7)[:1+n%5], Memories: n % 10, Keepsakes: n % 2,
-			Baggage: slices.Repeat([]CardID{Ration}, 6), Health: StartingHealth, Threat: n % 60, Added: slices.Repeat([]CardID{Strain}, n%ExhaustedAt)},
+			Health: StartingHealth, Threat: n % 60, Added: slices.Repeat([]CardID{Strain}, n%ExhaustedAt)},
 		Delve: DelveStart{ID: Delves()[n%len(Delves())].ID},
 	}
 }

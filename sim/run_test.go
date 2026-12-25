@@ -17,7 +17,7 @@ func TestRandomRuns(t *testing.T) {
 	if outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0 {
 		t.Errorf("want every run finished, with some won and some lost: %v", outcomes)
 	}
-	for _, kind := range []EventKind{Rested, Ate, StillStrained, BecameExhausted, StrainRested, CardFound, AbilityUsed, ItemUsed, ItemFound, MemoriesGained, KeepsakeFound, TalentRemembered, TreeOpened, CardPlaced, StrikeLanded, PlacedActed, PlacedMoved, CardAbsorbed} {
+	for _, kind := range []EventKind{Rested, SleptWell, StillStrained, BecameExhausted, StrainRested, CardFound, AbilityUsed, ItemUsed, ItemFound, MemoriesGained, KeepsakeFound, TalentRemembered, TreeOpened, CardPlaced, StrikeLanded, PlacedActed, PlacedMoved, CardAbsorbed} {
 		if saw[kind] == 0 {
 			t.Errorf("event %d never happened", kind)
 		}
@@ -26,18 +26,18 @@ func TestRandomRuns(t *testing.T) {
 
 // sameRun is sameFight for a whole run.
 type sameRun struct {
-	t       *testing.T
-	seed    uint64
-	a, b    *Run
-	rations int // how many you should have
-	saw     map[EventKind]int
+	t      *testing.T
+	seed   uint64
+	a, b   *Run
+	threat int // as it was before
+	saw    map[EventKind]int
 }
 
 func newSameRun(t *testing.T, seed uint64, saw map[EventKind]int) *sameRun {
 	setup := anyRun(int(seed))
 	a, _ := NewRun(seed, setup)
 	b, _ := NewRun(seed, setup)
-	return &sameRun{t: t, seed: seed, a: a, b: b, saw: saw, rations: len(setup.Baggage)}
+	return &sameRun{t: t, seed: seed, a: a, b: b, saw: saw, threat: a.Threat}
 }
 
 func (s *sameRun) play(choose *rand.Rand) {
@@ -47,7 +47,7 @@ func (s *sameRun) play(choose *rand.Rand) {
 			return
 		}
 		c := s.a.anything(choose)
-		s.count(c, s.apply(c))
+		s.count(s.apply(c))
 		s.check()
 	}
 }
@@ -64,22 +64,20 @@ func (s *sameRun) apply(c Command) []Event {
 	return events
 }
 
-// count remembers what's happened, and how many rations you should have left.
-func (s *sameRun) count(c Command, events []Event) {
+// count remembers what's happened.
+func (s *sameRun) count(events []Event) {
 	for _, e := range events {
 		s.saw[e.Kind]++
-	}
-	if c.Kind == Eat {
-		s.rations--
 	}
 }
 
 func (s *sameRun) check() {
 	s.t.Helper()
 	a := s.a
-	if got := len(a.Baggage); got != s.rations {
-		s.t.Fatalf("seed %d, after fight %d: %d rations, want %d", s.seed, a.Number, got, s.rations)
+	if a.Threat < s.threat {
+		s.t.Fatalf("seed %d, after fight %d: threat dropped from %d to %d", s.seed, a.Number, s.threat, a.Threat)
 	}
+	s.threat = a.Threat
 	if a.Health > a.MaxHealth() || a.Health < 0 || a.Between() && a.Strains() >= ExhaustedAt || a.Outcome == Ongoing && a.MaxHealth() <= 0 {
 		s.t.Fatalf("seed %d: impossible numbers: %+v", s.seed, a)
 	}

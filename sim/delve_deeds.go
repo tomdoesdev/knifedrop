@@ -21,7 +21,6 @@ type rowDeed struct {
 	yours  bool                              // that's you, and not the monsters
 	leader bool                              // only one of the monsters gets it
 	raises bool                              // it makes the card it's on that many levels higher
-	worth  bool                              // it adds gold to a treasure
 
 	// How a card says it, or nil if it can't be in that kind of list.
 	say    func(n int) string             // when it happens to you
@@ -78,14 +77,7 @@ var rowDeeds = map[string]func(*given) rowDeed{
 	"clear_strain": yourDeed("Strain", "clear %d Strain", (*delver).ease),
 	"heal":         yourDeed("health", "heal %d", (*delver).recover),
 	"catch_breath": simpleDeed("you catch your breath, so it counts as a gap", (*delver).catchBreath),
-	"keepsake":     yourDeed("a percentage", "%d%% chance of a keepsake, if there's a tree left to open", (*delver).findKeepsake),
-	"gold": func(g *given) rowDeed {
-		r := findDeed("gold", "%d gold", (*delver).findGold)(g)
-		r.worth = true
-		r.each = func(who string, n int) string { return fmt.Sprintf("+%d gold for each %s beside it", n, who) }
-		return r
-	},
-	"items": findDeed("items", "%d items", (*delver).findItems),
+	"items":        findDeed("items", "%d items", (*delver).findItems),
 
 	// To the card itself.
 	growing: func(*given) rowDeed {
@@ -94,7 +86,7 @@ var rowDeeds = map[string]func(*given) rowDeed{
 
 	// At a stop on the map. They're only there for the rules to find, because what they do is
 	// up to the map.
-	campHere: mapDeed("rest, as often as you like"),
+	campHere: mapDeed("rest to clear Strain. The first time, you get a Well Rested card too"),
 	goesDown: mapDeed("the way down"),
 
 	// To monsters, or whatever's beside a card.

@@ -42,18 +42,6 @@ func TestARowCardCanDoSeveralThings(t *testing.T) {
 	}
 }
 
-// A list can be about a kind, a tag, or one card, and counts everything that matches.
-func TestForEachNeighbour(t *testing.T) {
-	withContent(t, `delve_card { id = "heap", name = "Heap", kind = "treasure", gold = { 10, 20, 30 }, for_each_beside = { heap = { gold(1) }, event = { gold(4) } } }`)
-	if got, want := placed("heap").Text(), "10 gold. +4 gold for each event beside it. +1 gold for each other Heap beside it"; got != want {
-		t.Errorf("it says %q, want %q", got, want)
-	}
-	r := inARow(placed("heap"), placed("heap"), placed("prayer"))
-	if first, second := r.Delve.worth(0).Gold, r.Delve.worth(1).Gold; first != 11 || second != 15 {
-		t.Errorf("worth %d and %d, want 11 and 15", first, second)
-	}
-}
-
 // A lure can be worth more than one level, but nothing goes past the top.
 func TestAStrongerLure(t *testing.T) {
 	withContent(t, `delve_card { id = "bait", name = "Bait", kind = "tool", on = { "monster" }, while_on = { level { 1, 2, 2 } } }`)

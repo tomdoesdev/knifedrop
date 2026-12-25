@@ -68,8 +68,8 @@ func (e Event) String() string {
 		return fmt.Sprintf("You can't carry any more. Items left behind: %d.", e.Amount)
 	case StillStrained:
 		return fmt.Sprintf("You pushed yourself too hard. Strain in your deck until you rest: %d.", e.Amount)
-	case Ate:
-		return fmt.Sprintf("You eat well: %d %s cards for your deck.", e.Amount, e.Name)
+	case SleptWell:
+		return fmt.Sprintf("You sleep well. For your deck: %s.", e.Name)
 	case CardFound:
 		return fmt.Sprintf("You find a %s.", e.Name)
 	case StrainRested:
@@ -167,14 +167,10 @@ func (e Event) String() string {
 		return fmt.Sprintf("Treasure you had to leave behind: %d.", e.Amount)
 	case CardReached:
 		return fmt.Sprintf("Next: %s.", e.Name)
-	case CardGivenUp:
-		return fmt.Sprintf("You give up the %s. The Keeper grows stronger.", e.Name)
 	case CardLeft:
 		return fmt.Sprintf("Now there's a level %d %s there.", e.Amount, e.Name)
 	case Wounded:
 		return fmt.Sprintf("You lose %d health.", e.Amount)
-	case GoldFound:
-		return fmt.Sprintf("You find %d gold.", e.Amount)
 	case StrainGained:
 		return fmt.Sprintf("It wears you out. Strain added to your deck: %d.", e.Amount)
 	case CardsOffered:

@@ -68,7 +68,7 @@ func (s *server) view() view {
 
 // choiceKeys are the keys that do each thing, so the page can show them.
 var choiceKeys = map[sim.CommandKind]string{
-	sim.Rest: "r", sim.Eat: "f", sim.WalkOn: "Enter", sim.OpenUp: "o",
+	sim.Rest: "r", sim.WalkOn: "Enter", sim.OpenUp: "o",
 }
 
 func allOptions() options {

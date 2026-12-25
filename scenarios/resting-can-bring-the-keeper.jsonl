@@ -1,7 +1,7 @@
-{"note":"Resting at the wrong time brings the Keeper to you, wherever you are."}
-{"run":{"seed":1,"threat":99,"baggage":["ration"],"deck":["punch"],"delve":{"id":"crown","row":["rats"],"belt":["bomb"],"path":["camp"]}}}
-{"walk":true}
-{"belt":"bomb","at":"r1"}
-{"walk":true,"expect":{"run":{"threat":99,"delve":{"phase":"map","keeper":false}}}}
-{"eat":"ration","expect":{"run":{"threat":100,"delve":{"phase":"place","keeper":true}}}}
-{"eat":"ration","fails":"don't have that"}
+{"note": "Resting at the wrong time brings the Keeper to you, wherever you are."}
+{"run": {"seed": 1, "threat": 99, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats"], "belt": ["bomb"], "path": ["camp"]}}}
+{"walk": true}
+{"belt": "bomb", "at": "r1"}
+{"walk": true, "expect": {"run": {"threat": 99, "delve": {"phase": "map", "keeper": false}}}}
+{"rest": true, "expect": {"run": {"threat": 100, "added": ["well_rested"], "delve": {"phase": "place", "keeper": true}}}}
+{"rest": true, "fails": "rest at a camp"}

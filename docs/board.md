@@ -48,7 +48,7 @@
 - **Some work well together.** **[Example]** Rats drag the bones back, so Skeletons beside them keep healing.
 - **Stack the same kind, and they merge into one bigger group.** Different monsters go side by side, and the same kind goes on top. Three small groups of Rats are dull one at a time, but a swarm is something you chose to make.
 - **Their level says what they can do. The size of the group says how many there are.** The two never do each other's job. Level 1 is plain, and each level after adds an ability. It never only adds health or damage, so a harder fight is a different fight.
-- **What they leave behind lies where they stood,** until the round ends. **[Example]** A Pile of Bones is worth more beside other piles.
+- **What they leave behind lies where they stood,** until the round ends. So it can sit beside something you haven't reached yet. **[Example]** Rats hit harder next to treasure.
 
 **The choice:** do I take them all at once, or give up a place to split them?
 
@@ -153,7 +153,7 @@
 
 | Prize | What it gives you | What more danger does |
 |---|---|---|
-| **Chest** | Gold and items. *It's meant to be [gear](character.md#gear-direction), once there is any* | More of them |
+| **Chest** | Items. *It's meant to be [gear](character.md#gear-direction), once there is any* | More of them |
 | **[Unknown memory](#unknown-memories-decided)** | A new card for your deck | More to choose from, then a second pick |
 
 **The choice:** how hard am I willing to make this, for what it would pay?
@@ -179,7 +179,7 @@
 - **It makes left to right matter.** Neighbours mostly work the same in both directions. Now it matters which fight comes first.
 - **A gap still costs something.** It's another card in your hand, adding threat.
 - **Only the one just before a fight counts,** so leaving several in a row isn't worth more.
-- **A card between two fights isn't a gap,** unless it's something you can stop at, such as a Camping Kit.
+- **A card between two fights isn't a gap,** unless it's something you can stop at, such as a Quiet Corner.
 - **The board shows it where you're looking.** An empty place before a fight says what it will give you.
 - **Some builds want to be tired.** Anyone who gets more dangerous as they tire might never leave a gap.
 
@@ -193,7 +193,7 @@ These all fit on the board as it is. [The plan](plan.md) says which come first.
 
 ### Events [Idea]
 
-**An event is something to stop for between fights, and each one offers something different.** Only some of them let you rest. So when you've room for one, you're often choosing between a rest and getting something. *Praying and the Camping Kit are the only two so far.*
+**An event is something to stop for between fights, and each one offers something different.** Only some of them let you rest. So when you've room for one, you're often choosing between a rest and getting something. *The Quiet Corner is the only one so far, and it's a rest.*
 
 **[Example]**
 

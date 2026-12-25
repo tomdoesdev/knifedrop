@@ -1,3 +1,3 @@
 {"note": "Terrain and prizes reach the floors above and below. Thin air in the middle is in three fights, and stronger in each. The chest pays for the fight below it, but not for the Rats diagonally above."}
 {"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["", "rats", "", "skeletons", "thin_air", "chest", "", "ogre", "rats"]}}}
-{"expect": {"run": {"delve": {"ahead": {"fights": ["2 Rats", "Skeleton", "Ogre, 2 Rats"], "danger": [2, 3, 6], "tired": [false, false, false], "prizes": ["30 gold, items to find: 2"], "links": ["", "", "", "", "effect", "", "", "", "fight"], "above": ["", "", "", "", "effect", "", "", "effect", "effect"]}}}}}
+{"expect": {"run": {"delve": {"ahead": {"fights": ["2 Rats", "Skeleton", "Ogre, 2 Rats"], "danger": [2, 3, 6], "tired": [false, false, false], "prizes": ["items to find: 2"], "links": ["", "", "", "", "effect", "", "", "", "fight"], "above": ["", "", "", "", "effect", "", "", "effect", "effect"]}}}}}

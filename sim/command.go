@@ -13,14 +13,12 @@ const (
 
 	// These are for between fights, and belong to a Run.
 	Rest
-	Eat      // something, while you rest
 	Remember // a talent
 	OpenTree
 
 	// And these are for the board.
 	PlaceCard // in the board, or on top of something there
 	TakeBack
-	GiveUp // turn a card face down, for the Keeper, or back up
 	Buckle // move a tool from your hand to your belt
 	WalkOn // to the next card in the board
 	PickCard
@@ -35,7 +33,6 @@ type Command struct {
 	Index   int      // which card in your hand, item on your belt, or thing in the line, by its number
 	Target  Rank     // where it's aimed, if the card needs a target
 	Discard []int    // which cards in your hand you give up, to clear a card or because it's too full
-	Item    CardID   // what to eat
 	Talent  TalentID // what to remember
 	Tree    TreeID   // which to open
 	Way     Way      // what to do with a card that gives you a choice

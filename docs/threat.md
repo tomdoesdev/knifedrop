@@ -12,13 +12,13 @@
 |---|---|---|
 | Comes from | Exploring, and a few things you can choose to do in a fight | Combat, and breaking [Thin air's challenge](board.md#challenges-direction) |
 | Goes up when | You [hold cards back](#holding-cards-direction), you're greedy, such as opening a vault, or you use something [loud](#threat-from-fights-decided) | You overexert yourself in a fight |
-| Goes down when | You [sacrifice a good card](#sacrifices-open) | You hold back in a fight, for exertion, or [rest](dungeon.md#resting-direction), for Strain |
+| Goes down when | Never | You hold back in a fight, for exertion, or [rest](dungeon.md#resting-direction), for Strain |
 
 - **Avoiding monsters is what gets you in trouble.** You can skip the scary cards, but holding them adds the most threat.
 - **Nothing is hidden or random.** You always see your threat, and how much something will add before you do it.
 - **It never punishes you for doing badly.** Being hurt doesn't raise it.
 
-**Winning a fight doesn't lower threat.** When it did, fights wiped out most of what you'd built up, so you never had to think about it. Now it's a clock: how much can you get done before he comes?
+**Nothing lowers threat.** When winning a fight did, fights wiped out most of what you'd built up, so you never had to think about it. Now it's a clock: how much can you get done before he comes?
 
 **The choice:** do I fight this now, or skip it and be in a worse spot later?
 
@@ -94,12 +94,6 @@ Levels that [came from threat](#threat-makes-monsters-worse-direction) don't cou
 ### Threat on the map [Idea]
 
 **When threat crosses a level, places you haven't reached get nastier, and you watch it happen.** The Keeper could be on [the map](dungeon.md#the-map-direction) too. Each level brings him a step closer, and when it's full, he's caught you. So you'd see him coming, instead of watching a number go up.
-
-## Sacrifices [Open]
-
-**Give up a good card to lower threat.** You place it face down, and it's gone when you reach it. Whatever you give up goes to the Keeper, and makes him stronger. So you're putting him off, but arming him for later.
-
-**[The core game](core.md#what-it-leaves-out) says threat should only go up, so this may have to go.** *Suggestion: take it out, and see if you miss it. If you're too hurt to fight, a [rest](dungeon.md#resting-direction) should be the way out.*
 
 ## The Keeper [Decided]
 

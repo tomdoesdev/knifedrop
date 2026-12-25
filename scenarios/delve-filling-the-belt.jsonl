@@ -1,5 +1,5 @@
 {"note": "An empty belt slot takes a tool from your hand. You can change your mind until you walk."}
-{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["prayer"], "belt": ["rope", "rope"], "hand": ["lure", "holy"]}}}
+{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["quiet_corner"], "belt": ["rope", "rope"], "hand": ["lure", "holy"]}}}
 {"buckle": "lure", "expect": {"run": {"delve": {"belt": ["rope", "rope", "lure"], "hand": ["holy"]}}}}
 {"buckle": "holy", "fails": "empty slot"}
 {"back": "lure", "expect": {"run": {"delve": {"belt": ["rope", "rope", ""], "hand": ["holy", "lure"]}}}}

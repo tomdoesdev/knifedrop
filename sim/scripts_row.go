@@ -27,7 +27,6 @@ var rowActions = map[string]lua.LGFunction{
 	"gain_experience": onBoard((*delver).learn),
 	"add_threat":      onBoard((*delver).addThreat),
 	"heal":            onBoard((*delver).recover),
-	"find_gold":       giving("%d gold", (*delver).findGold),
 	"find_items":      giving("items to find: %d", (*delver).findItems),
 	"offer_memories":  offerMemories,
 }

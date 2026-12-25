@@ -79,9 +79,8 @@ You always see the price before you pay it. If an idea has nothing to do with th
 
 | In the prototype | Here |
 |---|---|
-| Sacrifices, and anything else that lowers threat | Nothing. Threat only goes up |
 | Strain, Exhaustion, Worn Out, and Well Rested | One kind of bad card |
-| Packing, and starting with a full belt | Nothing. You wake up with empty hands |
+| Starting with a full belt | Nothing. You wake up with empty hands |
 | The map | Perhaps only two ways on at the end of a board |
 
 **For later, once a single run is fun:** anything that carries over between runs. [Later](later.md) keeps those ideas safe.
@@ -99,5 +98,5 @@ Each of these could sink it, so they come before any more content:
 
 1. **What stops you holding everything back until your build is ready?** *Suggestion: threat should, and you only get stronger by fighting. If it doesn't, cards need to grow faster.*
 2. **How often should you remember something?** *Suggestion: often enough to change how you fight several times in a run.*
-3. **What is greed, now that you're here to escape?** *Suggestion: wanting better gear, and a bigger prize. Gold needs a use, or it has to go.*
+3. **What is greed, now that you're here to escape?** *Suggestion: wanting better gear, and a bigger prize.*
 4. **Is there still more than one Keeper, and do you choose him?** We'd [decided](threat.md#the-keeper-decided) there were several, and that you pick which one to go after. *Suggestion: keep several, but you find out whose dungeon you're in when you wake up.*
