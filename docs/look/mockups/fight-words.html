@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: asking what something means</title>
+<link rel="stylesheet" href="kit.css">
+<body>
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="cards.js"></script><script src="scene.js"></script>
+<script>
+show(DEFS + hall() + front + ladder([5, 12, 14, 0])
+  + folk('marta', 300, FLOOR + 6, 235) + hp(300, FLOOR + 14, 250, 41, 50, 5, 'you') + `<div class="coins" style="left:300px;top:${FLOOR + 54}px;font-size:32px">${coin('@+needle:2:4')}</div>`
+  + [
+    { id: 'skeleton_warrior', at: 1, health: 10, max: 10, plan: { in: 1, what: '5 knife' } },
+    { id: 'skeleton_brute', at: 2, health: 16, max: 16, tall: 215, plan: { in: 3, what: '14 knife', breaks: 13 } },
+    { id: 'skeleton_mage', at: 3, health: 8, max: 8, plan: { in: 2, kind: 'kind', what: 'group needle', breaks: 7 } },
+    { id: 'archer', at: 4, health: 8, max: 12, coins: '@blood:2:2', plan: { in: 2, what: '12 bow', breaks: 9, done: 4 } },
+  ].map(enemy).join('')
+  + dots(0) + pips('bbb.......') + hand(['punch', 'haymaker', 'guard', 'headbutt', 'hammer']) + belt([['bomb', '#f4e8cf'], ['flask', '#6fd673'], null]) + piles(6, 4) + end(5) + topbar({})
+  + `<div class="abs" style="inset:0;background:#120d1d8c;z-index:39;-webkit-mask:radial-gradient(ellipse 150px 300px at 1345px 480px,transparent 96%,#000)"></div>`
+  + `<div class="abs" style="left:1500px;top:150px;width:390px;z-index:40;background:#f4e8cf;color:#120d1d;padding:22px 24px 24px;clip-path:polygon(0 10px,10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px))"><div class="paper" style="display:grid;gap:15px;font:500 25px/1.22 var(--small)">
+      <div style="font:900 31px/1.1 var(--display)">Skeleton Archer</div>
+      <div style="display:grid;grid-template-columns:92px 1fr;gap:13px 14px;align-items:center">
+      <span style="font-size:38px">${fx('12 bow')}</span><span>Shoots you for 12, from anywhere in the line</span>
+      <span style="font-size:38px">${fx('2 wait')}</span><span>It lands at the end of your next turn</span>
+      <span style="font-size:38px">${fx('5 snap')}</span><span>Do 5 more damage before then, and it's broken</span>
+      <span style="font-size:42px;padding-left:18px">${coin('@blood:2:2')}</span><span>Bleeding. Loses 2 health a turn, for 2 more turns</span></div></div></div>`)
+</script>

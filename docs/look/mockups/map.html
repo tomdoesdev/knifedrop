@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: the map</title>
+<link rel="stylesheet" href="kit.css">
+<body>
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="cards.js"></script><script src="scene.js"></script><script src="board.js"></script>
+<script>
+const X = [170, 560, 930, 1300, 1690], tops = [300, 760]
+const level = [
+  { cols: [['door'], ['vault', 'camp'], ['crypt', 'camp', 'vault'], ['vault', 'crypt', 'camp'], ['stairs']], paths: [[0, 0, 0], [0, 0, 1], [1, 0, 0], [1, 0, 1], [1, 1, 1], [1, 1, 2], [2, 0, 0], [2, 1, 1], [2, 1, 2], [2, 2, 2], [3, 0, 0], [3, 1, 0], [3, 2, 0]] },
+  { cols: [['stairs'], ['camp', 'crypt'], ['vault', 'camp'], ['crypt', 'camp', 'vault'], ['skull']], paths: [[0, 0, 0], [0, 0, 1], [1, 0, 0], [1, 0, 1], [1, 1, 1], [2, 0, 0], [2, 0, 1], [2, 1, 1], [2, 1, 2], [3, 0, 0], [3, 1, 0], [3, 2, 0]] },
+]
+const Y = (l, c, i) => tops[l] + (i - (level[l].cols[c].length - 1) / 2) * 152
+const ON = { camp: 'badcard > clear +3 eye', vault: '2 pouch +10 eye', crypt: 'fang > 2 pouch' }, ON2 = { ...ON, vault: '3 pouch +14 eye', crypt: 'fang > 3 pouch' }
+const walked = [[0, 0, 0, 1]], here = [0, 1, 1], can = ['0-2-1', '0-2-2']
+const tunnels = level.map(({ paths }, l) => paths.map(([c, a, b]) => { const p = `M${X[c]} ${Y(l, c, a) + 26}C${X[c] + 150} ${Y(l, c, a) + 26} ${X[c + 1] - 150} ${Y(l, c + 1, b) + 26} ${X[c + 1]} ${Y(l, c + 1, b) + 26}`, go = l === 0 && c === 1 && a === 1; return { p, go, done: walked.some(w => w.join() === [l, c, a, b].join()) } })).flat()
+const caves = level.map(({ cols }, l) => cols.map((stops, c) => stops.map((s, i) => { const y = Y(l, c, i), lit = can.includes(`${l}-${c}-${i}`), at = here.join() === [l, c, i].join(), old = l === 0 && c < 2 && !at
+  return arch(X[c], y + 54, lit || at ? 172 : 156, lit || at ? 122 : 108, lit ? '#ffb445' : at ? '#f4e8cf' : '#5d589a') + arch(X[c], y + 50, lit || at ? 158 : 142, lit || at ? 110 : 96, lit ? '#8a4a2a' : at ? '#6a4a5e' : old ? '#241d3d' : l ? '#2d4a5e' : '#3a3465') }))).flat(2).join('')
+const signs = level.map(({ cols }, l) => cols.map((stops, c) => stops.map((s, i) => { const y = Y(l, c, i), lit = can.includes(`${l}-${c}-${i}`), at = here.join() === [l, c, i].join(), old = l === 0 && c < 2 && !at, does = (l ? ON2 : ON)[s]
+  return (at ? '' : `<div class="abs" style="left:${X[c]}px;top:${y + 8}px;transform:translate(-50%,-50%);font-size:${lit ? 70 : 58}px;color:${s === 'skull' ? '#ff5a45' : lit ? '#ffe0a0' : old ? '#5f5a92' : '#f4e8cf'};--cut:#1a1430">${icon(s)}</div>`) + (does && !old && !at ? `<div class="plaque" style="left:${X[c]}px;top:${y + 63}px;font-size:22px;padding:3px 12px 4px;${lit ? '' : 'opacity:.8'}">${fx(does)}</div>` : '') }))).flat(2).join('')
+show(DEFS + svg(`<rect width="1920" height="1080" fill="#1a1430"/><g filter="url(#rough)">${bricks('#231b3e', Array.from({ length: 90 }, (_, i) => [(i * 173) % 1900, 40 + (i * 97) % 1020, 90, 30]))}${P('#120d1d', '0,524 500,534 1000,522 1500,536 1920,526 1920,540 1400,548 900,536 400,548 0,538')}
+  ${tunnels.map(t => `<path d="${t.p}" fill="none" stroke="#0c0815" stroke-width="44"/>`).join('')}${tunnels.map(t => `<path d="${t.p}" fill="none" stroke="${t.go ? '#6b4550' : '#332c58'}" stroke-width="28"/>`).join('')}${tunnels.filter(t => t.go || t.done).map(t => `<path d="${t.p}" fill="none" stroke="${t.done ? '#7f7cb3' : '#ffb445'}" stroke-width="7" stroke-dasharray="${t.done ? '3 13' : '16 13'}"/>`).join('')}${caves}</g>${glow(560, 370, 420, .4)}`)
+  + folk('marta', 560, Y(0, 1, 1) + 54, 84) + signs
+  + `<div class="abs" style="left:34px;top:996px;font-size:34px;display:flex;gap:34px;align-items:center;background:#120d1d;padding:12px 24px">${hpText()}<span>${fx('1 badcard')}</span><span>${fx('2 pouch')}</span></div>` + topbar({ threat: 41, xp: 2, memories: 2, cards: 19 }))
+function hpText() { return `<span class="heal" style="display:flex;gap:8px;align-items:center">${icon('heart')}<b style="font-size:30px">29</b></span>` }
+</script>

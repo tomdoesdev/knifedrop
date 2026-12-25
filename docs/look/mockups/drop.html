@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: too many cards</title>
+<link rel="stylesheet" href="kit.css">
+<body>
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="people.js"></script><script src="rig.js"></script><script src="compose.js"></script><script src="cards.js"></script><script src="scene.js"></script><script src="board.js"></script>
+<script>
+const H = ['punch', 'guard', 'headbutt', 'strain', 'lunge', 'brace', 'roundhouse'], out = [4, 5]
+show(DEFS + hall() + front + ladder([12, 14, 0, 0]) + folk('marta', 300, FLOOR + 6, 235) + hp(300, FLOOR + 14, 250, 36, 50, 0, 'you')
+  + [{ id: 'skeleton_warrior', at: 1, health: 4, max: 10, plan: { in: 3, what: 'wait', more: '9 knife' } }, { id: 'skeleton_mage', at: 3, health: 8, max: 8, plan: { in: 1, kind: 'kind', what: 'group needle', breaks: 7 } }, { id: 'archer', at: 4, health: 8, max: 12, plan: { in: 1, what: '12 bow', breaks: 9, done: 4 } }].map(enemy).join('')
+  + `<div class="abs" style="inset:0;background:#120d1db0"></div>`
+  + `<div class="handrow" style="bottom:210px">${H.map((id, i) => { const o = i - 3, gone = out.includes(i), stuck = id === 'strain'; return card(CARDS[id], `left:${850 + o * 236}px;transform:translateY(${gone ? 96 : 0}px) rotate(${o * .8}deg);${stuck ? 'filter:brightness(.55)' : gone ? 'filter:brightness(.72) saturate(.6)' : ''}`) + (gone ? `<div class="abs" style="left:${850 + o * 236 + 50}px;bottom:14px;font-size:120px;color:#ff5a45;z-index:9;filter:drop-shadow(0 5px 0 #120d1d)">${icon('no')}</div>` : stuck ? `<div class="abs" style="left:${850 + o * 236 + 74}px;bottom:200px;font-size:72px;z-index:9">${icon('lock')}</div>` : '') }).join('')}</div>`
+  + `<div class="plaque" style="left:960px;top:330px;font-size:64px;padding:12px 34px 16px;z-index:9">${icon('card')}<b class="hurt">7</b>${icon('then')}<b>5</b></div>` + go(`${icon('drop')}<span>2/2</span>`) + topbar({ threat: 27, cards: 17 }))
+</script>

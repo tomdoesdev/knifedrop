@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: the Keeper</title>
+<link rel="stylesheet" href="kit.css">
+<body>
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="cards.js"></script><script src="scene.js"></script>
+<script>
+show(DEFS + hall() + front + `<div class="abs" style="left:1000px;top:230px;width:760px;height:640px;background:radial-gradient(closest-side,#d96bf566,#d96bf500)"></div>` + ladder([13, 14, 0, 0])
+  + `<div class="sub" style="left:300px;top:438px">${fx('8 dodge 3 breath!pip')}</div>`
+  + folk('marta', 300, FLOOR + 6, 235) + hp(300, FLOOR + 14, 250, 33, 50, 5, 'you') + `<div class="coins" style="left:300px;top:${FLOOR + 54}px;font-size:32px">${coin('@+wing')}${coin('@hex:1')}</div>`
+  + [
+    { id: 'archer', at: 6, health: 12, max: 12, plan: { in: 2, what: '14 bow', breaks: 9, done: 3 } },
+    { id: 'bone_king', at: 4, health: 31, max: 45, tall: 184, wide: 300, coins: '@+rise @+up:6', plan: { in: 1, what: '8 bow', more: 'crack > badcard' } },
+    { id: 'skeleton_brute', at: 2, health: 9, max: 16, coins: '@spiral', plan: { in: 3, what: 'wait' , more: '14 knife' } },
+    { id: 'skeleton_warrior', at: 1, health: 6, max: 10, plan: { in: 1, what: '5 knife' } },
+  ].map(enemy).join('')
+  + dots(0) + pips('ooooooddd.') + hand([{ ...CARDS.flurry, cls: 'lit' }, 'pushkick', 'slip', 'strain', 'breather'])
+  + belt([['sigil', '#f4e8cf'], null, null], false) + piles(3, 9) + end(5)
+  + topbar({ threat: 100, xp: 1, cards: 24, dare: `<div class="dare">${icon('mist', 'time')}${fx('no burst')}${icon('clear', 'ok')}</div>` })
+  + `<div class="abs" style="left:636px;top:762px;z-index:30;display:flex;align-items:center;gap:8px;background:#ffe0a0;color:#120d1d;padding:3px 14px 5px;font-size:25px;--cut:#ffe0a0;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%)">${icon('chain')}<b style="font-size:21px">1/2</b>${icon('then')}<span style="font-size:30px;display:flex">${icon('bonus')}</span></div>`)
+</script>

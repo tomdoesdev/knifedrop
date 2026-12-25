@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: aiming a card</title>
+<link rel="stylesheet" href="kit.css">
+<body>
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="cards.js"></script><script src="scene.js"></script>
+<script>
+show(DEFS + hall() + front + ladder([5, 12, '14 gone', 0])
+  + folk('marta', 330, FLOOR + 6, 235) + hp(300, FLOOR + 14, 250, 41, 50, 5, 'you') + `<div class="coins" style="left:300px;top:${FLOOR + 54}px;font-size:32px">${coin('@+needle:2:4')}</div>`
+  + `<div class="abs" style="left:800px;top:380px;width:230px;height:330px;background:radial-gradient(closest-side,#ffe0a066,#ffe0a000)"></div>`
+  + [
+    { id: 'skeleton_warrior', at: 1, health: 10, max: 10, plan: { in: 1, what: '5 knife' } },
+    { id: 'skeleton_brute', at: 2, health: 16, max: 16, lose: 13, tall: 215, plan: { in: 3, what: '14 knife', gone: true } },
+    { id: 'skeleton_mage', at: 3, health: 8, max: 8, plan: { in: 2, kind: 'kind', what: 'group needle', breaks: 7 } },
+    { id: 'archer', at: 4, health: 8, max: 12, coins: '@blood:2:2', plan: { in: 2, what: '12 bow', breaks: 9, done: 4 } },
+  ].map(enemy).join('')
+  + `<div class="abs" style="left:915px;top:243px;transform:translate(-50%,-50%);font-size:96px;color:#ffb445;--cut:#120d1d;filter:drop-shadow(0 5px 0 #120d1d)">${icon('snap')}</div>`
+  + `<svg class="scene" viewBox="0 0 1920 1080" style="z-index:15"><path d="M812 790Q740 560 850 570" fill="none" stroke="#120d1d" stroke-width="20"/><path d="M812 790Q740 560 850 570" fill="none" stroke="#ffb445" stroke-width="10" stroke-dasharray="26 12"/><polygon points="842,540 892,576 838,600" fill="#ffb445" stroke="#120d1d" stroke-width="5"/></svg>`
+  + dots(2) + pips('ooowwww...') + hand(['punch', 'haymaker', 'guard', 'headbutt', 'hammer'], 1) + belt([['bomb', '#f4e8cf'], ['flask', '#6fd673'], null]) + piles(6, 4) + end(5) + topbar({ soon: 1 }))
+</script>

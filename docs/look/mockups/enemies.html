@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: every enemy's plans</title>
+<link rel="stylesheet" href="kit.css">
+<body class="long">
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="people.js"></script><script src="cards.js"></script><script src="scene.js"></script><script src="board.js"></script>
+<script>
+// name, health, picture, then each move: turns, what it does, what else, and what breaks it.
+const m = (turns, what, more, breaks) => ({ turns, what, more, breaks })
+const SETS = {
+  Skeletons: [['Skeleton', 18, 'skeleton', m(1, '8 knife'), m(2, '14 knife', '', 14), m(1, '5 knife', 'crack > badcard')], ['Skeleton Warrior', 10, 'skeleton_warrior', m(1, '5 knife'), m(2, '9 knife', '', 8)], ['Skeleton Brute', 16, 'skeleton_brute', m(3, '14 knife', '', 13), m(1, '6 knife')], ['Skeleton Mage', 8, 'skeleton_mage', m(2, 'group needle', '', 7), m(1, '4 bow', 'crack > @tilt:3')], ['Skeleton Archer', 12, 'archer', m(1, '5 bow'), m(2, '12 bow', '', 9)], ['Gravedigger', 16, 'gravedigger', m(2, 'summon', '', 12), m(1, '5 bow', 'crack > @hex:1')]],
+  Vermin: [['Rat', 6, 'rat', m(1, '3 knife')], ['Giant Rat', 12, 'giant_rat', m(1, '5 knife'), m(1, '4 knife', 'crack > @blood:2:2')], ['Plague Rat', 5, 'plague_rat', m(1, '2 knife', 'crack > @tilt:3')], ['Brood Rat', 8, 'brood_rat', m(2, 'summon', '', 7), m(1, '2 bow')], ['Ghoul', 22, 'ghoul', m(1, '7 knife', 'crack > heal'), m(1, '4 knife', 'crack > badcard')], ['Crawling Hand', 6, 'crawler', m(1, '2 knife', 'crack > badcard')]],
+  'Ogres and their friends': [['Ogre', 46, 'ogre', m(3, '24 knife', '', 30)], ['Goblin', 8, 'goblin', m(1, '4 knife'), m(1, '3 knife', 'retreat')], ['Goblin Slinger', 7, 'goblin_slinger', m(1, '3 bow'), m(2, '7 bow', '', 6)], ['Drummer', 12, 'drummer', m(1, 'group drum'), m(1, '4 bow')], ['Cutthroat', 14, 'cutthroat', m(1, '7 knife', 'crack > @blood:2:2 retreat')], ['Stalker', 16, 'stalker', m(1, '14 knife'), m(1, '4 bow')]],
+  'Keepers, and who they bring': [['Bone King', 45, 'bone_king', m(1, 'summon'), m(2, '20 bow', '', 22), m(1, '8 bow', 'crack > badcard')], ['Drowned Abbess', 42, 'abbess', m(1, '8 bow', 'crack > @hex:1'), m(2, 'badcard', '', 20), m(1, '13 bow')], ['Furnace', 63, 'furnace', m(3, '32 bow', '', 38)], ['Keeper’s Hound', 13, 'hound', m(1, '6 knife'), m(1, '4 knife', 'crack > @blood:2:2')], ['Drowned Sister', 7, 'drowned', m(1, '3 knife'), m(1, '2 knife', 'crack > badcard')], ['Cinder', 6, 'cinder', m(1, '3 knife', 'crack > @flame:2:3')], ['Whelp', 7, 'whelp', m(1, '3 knife')]],
+}
+const VIEW = { plague_rat: '0 150 300 260', brood_rat: '0 130 300 260', abbess: '0 -100 300 330', furnace: '10 -80 330 380', goblin: '30 90 240 250', goblin_slinger: '30 70 240 250', hound: '0 60 250 270', whelp: '50 170 180 200', cinder: '40 130 220 240', stalker: '20 60 260 290', drummer: '20 -10 230 260', gravedigger: '40 -10 210 250', rat: '0 150 300 260', giant_rat: '0 130 300 260', crawler: '0 160 300 260', bone_king: '10 -90 280 300', ogre: '10 -60 280 300', skeleton_brute: '10 -60 280 300' }
+const face = id => id ? `<svg class="pic" viewBox="${VIEW[id] ?? '40 20 220 240'}" preserveAspectRatio="xMidYMid slice"><g filter="url(#rough)">${FOLK[id]()}</g></svg>` : icon('fang')
+show(DEFS + `<div class="sheet"><h1>Every enemy’s plans</h1><p>The pale dots are the turns before it lands. In a fight you only ever see the move they’re making now, not the ones after it.</p>`
+  + Object.entries(SETS).map(([t, foes]) => `<h2>${t}</h2><div class="foes">${foes.map(([name, health, id, ...moves]) => `<div class="foe"><div class="face">${face(id)}</div><div class="in"><div class="who">${name}<span class="heal" style="display:flex;align-items:center;gap:4px;margin-left:auto">${icon('heart')}<b style="font-size:20px">${health}</b></span></div><div class="moves">${moves.map(v => `<div class="move">${fx(v.what)}<div class="row2"><span class="turns">${'<i></i>'.repeat(v.turns)}</span>${v.breaks ? `<span style="display:flex;gap:3px;align-items:center;color:#ffb445">${icon('snap')}<b style="font-size:19px">${v.breaks}</b></span>` : ''}${v.more ? fx(v.more) : ''}</div></div>`).join('')}</div></div></div>`).join('')}</div>`).join('') + '</div>')
+</script>

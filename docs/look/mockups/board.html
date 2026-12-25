@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: setting out the board</title>
+<link rel="stylesheet" href="kit.css">
+<body>
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="cards.js"></script><script src="scene.js"></script><script src="board.js"></script>
+<script>
+const backdrop = svg(`<rect width="1920" height="1080" fill="#1a1430"/><g filter="url(#rough)">${bricks('#231b3e', Array.from({ length: 60 }, (_, i) => [(i * 173) % 1900, 40 + (i * 97) % 1000, 90, 30]))}</g>${glow(150, 60, 700, .3)}`)
+const fight = (x, y, text, coins = '') => `<div class="plaque fight" style="left:${x}px;top:${y}px">${fx(text)}${coins ? words(coins).map(coin).join('') : ''}</div>`
+const note = (x, y, text, cls = '') => `<div class="plaque ${cls}" style="left:${x}px;top:${y}px">${fx(text)}</div>`
+const lv = (i, n) => { const [x, y] = placeAt(i); return `<div class="abs" style="left:${x + 20}px;top:${y + 16}px">${levels(n)}</div>` }
+show(DEFS + backdrop + building(['rats', 'skeletons', 'chest', 'thin_air', 'empty', 'mages', 'coffin', 'empty', 'ogre'], { spills: [[3, 0, '#a9e4ee'], [3, 6, '#a9e4ee']] })
+  + lv(0, 1) + lv(1, 1) + lv(3, 1) + lv(5, 2) + lv(8, 1)
+  + fight(672, 270, '4 skull', '@mist') + fight(1272, 476, '2 skull', '@+sun') + fight(1272, 682, '1 skull', '@+sun')
+  + note(1272, 270, '2 pouch') + note(472, 682, '2 clear 2 skull') + note(872, 392, 'sun > draw', 'soft') + note(872, 598, 'sun > draw', 'soft')
+  + ask(0, 'company', true, '5 heal') + ask(1, 'gap', true, 'badcard > clear') + ask(2, 'terrain', false, '2 spark')
+  + `<div class="abs" style="left:${LEFT + 800 + 338}px;top:${TOP + 206 + 14}px;font-size:36px;color:#ff9385">${icon('lock')}</div>`
+  + `<div class="abs" style="left:1524px;top:86px;width:362px;height:618px;background:#120d1dcc;clip-path:polygon(16px 0,100% 0,100% 100%,16px 100%,0 50%);display:grid;grid-template-rows:auto 1fr auto;padding:26px 30px 26px 46px">
+      <div style="display:flex;align-items:center;gap:16px;font-size:64px">${icon('camp', 'breath')}<span style="font-size:42px">${fx('badcard > clear')}</span></div>
+      <div style="display:grid;gap:4px;align-content:center;font-size:58px;justify-items:start">${fx('+7 spark')}${fx('+3 pouch')}${fx('+5 eye')}</div>
+      <div style="display:flex;gap:9px;align-items:center;font-size:40px">${fx('skull')}<b style="font-size:34px;color:#ff9385">4</b><span style="opacity:.5">${icon('then', 'x')}</span><b style="font-size:34px;color:#ff9385">2</b><span style="opacity:.5">${icon('then')}</span><b style="font-size:34px;color:#ff9385">1</b></div></div>`
+  + hand([BOARD_CARDS.silence, BOARD_CARDS.memory, BOARD_CARDS.quiet, BOARD_CARDS.prisoner])
+  + `<div class="abs" style="left:32px;bottom:140px;font-size:30px;color:#dcc9a2;display:flex;gap:10px">${icon('bag')}</div>`
+  + belt([['rope', '#f4e8cf'], ['flask', '#6fd673'], null]).replace(/<div class="abs"[^]*?<\/div>/, '').replace(/<div class="slot" style="left:332px[^]*?<\/div>/, '')
+  + go(`${icon('event')}${icon('then')}`) + topbar({ threat: 26, xp: 3 }))
+</script>

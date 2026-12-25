@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: an unknown memory</title>
+<link rel="stylesheet" href="kit.css">
+<body>
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="cards.js"></script><script src="scene.js"></script><script src="board.js"></script>
+<script>
+const big = (id, x, r, up = 0) => card(CARDS[id], `position:absolute;left:${x - 110}px;top:${470 - up}px;transform:scale(1.62) rotate(${r}deg);transform-origin:50% 50%;${up ? 'filter:drop-shadow(0 0 22px #ffd070)' : ''}`)
+show(DEFS + hall('water') + `<div class="abs" style="inset:0;background:#120d1db8"></div><div class="abs" style="left:560px;top:-60px;width:800px;height:640px;background:radial-gradient(closest-side,#bfe9f277,#bfe9f200)"></div>`
+  + svg(`<g filter="url(#rough)" transform="translate(720 76) scale(1.2)">${ROOMS.memory()}</g>`)
+  + big('trip', 480, -3) + big('steady', 960, 0, 26) + big('widekick', 1440, 3)
+  + `${[[480, 1], [960, 3], [1440, 2]].map(([x, n]) => `<div class="abs" style="left:${x}px;top:930px;transform:translateX(-50%);font-size:44px;color:#ffb445;display:flex;gap:4px">${[1, 2, 3].map(i => `<span style="opacity:${i <= n ? 1 : .2}">${icon('up')}</span>`).join('')}</div>`).join('')}`
+  + `<div class="choose" style="left:1690px;bottom:46px;font-size:48px;padding:14px 32px">${icon('no', 'plain')}</div>`
+  + topbar({ threat: 32, xp: 4, cards: 18 }))
+</script>

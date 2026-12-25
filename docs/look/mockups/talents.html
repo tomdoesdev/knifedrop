@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: remembering</title>
+<link rel="stylesheet" href="kit.css">
+<body>
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="cards.js"></script><script src="scene.js"></script><script src="board.js"></script>
+<script>
+const T = {
+  worked: ['pip pip > +1 knife', 'Worked up', 'The more tired you are, the harder you hit'], wind: ['snap > 4 breath', 'Second wind', 'Break an attack to catch your breath'], combo: ['chain > draw', 'Combination', 'Finish a chain to draw a card'],
+  toe: ['endturn knife > snap', 'Toe to toe', 'You can break quick attacks too'], still: ['miss > delay', 'Never still', 'Slip slow attacks before they land'], going: ['bonus > chain', 'Keep going', 'What a chain earns starts the next'], fuel: ['hurt > 2 breath', 'Pain is fuel', 'Being hurt gives you breath'],
+  knock: ['snap > knife', 'Knockout', 'Break it, and they take the damage'], touch: ['no hurt > twice', 'Untouchable', 'Go unhurt, and hit twice'], next: ['skull > 4 breath', 'Who’s next?', 'Beat someone to catch your breath'], tire: ['burst > no lock', 'Tireless', 'Going too far locks nothing'],
+}
+const at2 = { worked: [760, 300], wind: [760, 530], combo: [760, 760], toe: [1080, 215], still: [1080, 420], fuel: [1080, 640], going: [1080, 850], knock: [1400, 215], next: [1400, 420], tire: [1400, 640], touch: [1400, 850] }
+const has = ['wind'], can = ['toe', 'still', 'fuel']
+const lines = [['wind', 'toe'], ['wind', 'still'], ['wind', 'fuel'], ['toe', 'knock'], ['toe', 'tire'], ['toe', 'next'], ['still', 'knock'], ['still', 'touch'], ['still', 'next'], ['fuel', 'knock'], ['fuel', 'tire'], ['fuel', 'next']]
+const minors = [['start > 4 pip draw', 'Warmed up'], ['snap > loop', 'Grudge'], ['hurt > draw', 'Stubborn'], ['badcard clear > draw', 'Shake it off'], ['snap or miss > draw', 'Openings'], ['skull > knife push', 'Follow through'], ['push > 3 knife', 'Pile-up'], ['burst > 6 shield', 'Cover up']]
+show(DEFS + svg(`<rect width="1920" height="1080" fill="#1e1733"/>${glow(300, 520, 760, .42)}<g filter="url(#rough)">${rays(300, 540, '#ffb4450d', 14).replace(/points/g, 'transform="translate(-900 -1620) scale(4)" points')}${lines.map(([a, b]) => { const [x, y] = at2[a], [u, v] = at2[b], lit = a === 'wind'; return `<path d="M${x + 120} ${y}C${x + 175} ${y} ${u - 175} ${v} ${u - 120} ${v}" fill="none" stroke="${lit ? '#ffb445' : '#4a4579'}" stroke-width="${lit ? 8 : 4}"/>` }).join('')}${['worked', 'wind', 'combo'].map(k => `<path d="M480 530C560 530 560 ${at2[k][1]} 640 ${at2[k][1]}" fill="none" stroke="${k === 'wind' ? '#ffb445' : '#4a4579'}" stroke-width="${k === 'wind' ? 8 : 4}"/>`).join('')}</g>`)
+  + folk('marta', 290, 940, 700) + `<div class="plaque" style="left:300px;top:966px;font-size:46px;background:#ffb445;--cut:#ffb445;color:#120d1d;padding:10px 30px 13px">${icon('fist')}<b>Striker</b></div>`
+  + Object.entries(T).map(([k, [rule, title, say]]) => `<div class="node ${has.includes(k) ? 'has' : can.includes(k) ? 'can' : 'far'}" style="left:${at2[k][0]}px;top:${at2[k][1]}px"><div class="rule">${fx(rule)}</div><div class="title">${title}</div><div class="say">${say}</div></div>`).join('')
+  + minors.map(([rule, title], i) => `<div class="node small ${i === 2 ? 'has' : 'can'}" style="left:1736px;top:${168 + i * 98}px"><div class="rule">${fx(rule)}</div><div class="title">${title}</div></div>`).join('')
+  + `<div class="plaque" style="left:1080px;top:985px;font-size:38px">${fx('3 memory')}</div><div class="plaque" style="left:1736px;top:985px;font-size:38px">${fx('1 memory')}</div><div class="plaque" style="left:760px;top:985px;font-size:34px;opacity:.6">${icon('keepsake')}${icon('then')}${icon('bolt')}${icon('lock')}</div>` + topbar({ threat: 41, xp: 2, memories: 3, cards: 19 }))
+</script>

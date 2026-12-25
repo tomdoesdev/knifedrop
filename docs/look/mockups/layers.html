@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: how a card is put together</title>
+<link rel="stylesheet" href="kit.css">
+<body class="long">
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="people.js"></script><script src="rig.js"></script><script src="compose.js"></script><script src="cards.js"></script><script src="scene.js"></script><script src="board.js"></script>
+<script>
+// Everything on these cards comes from the Lua beside them, through compose.js.
+const HEADBUTT = 'card { id = "headbutt", name = "Headbutt", cost = 1,\n  on_use = { damage(3), delay(), block(3) } }'
+const made = (lua, art, more = {}) => ({ ...compose(lua), art, ...more })
+const lit = lua => lua.replace(/&/g, '&amp;').replace(/(\w+)(?=\()/g, '<u>$1</u>').replace(/(\d+)/g, '<em>$1</em>')
+const code = (lua, style = '') => `<div class="code" style="${style}">${lit(lua)}</div>`
+const layer = (cls, name, from) => `<div style="width:250px"><div class="layer ${cls}">${card(made(HEADBUTT, 'headbutt'))}</div><div class="what-is" style="margin-top:22px;font-weight:700;color:#f4e8cf">${name}</div><div class="what-is" style="margin-top:4px">${from}</div></div>`
+const pair = (lua, art, note) => `<div class="row" style="gap:44px;margin-bottom:44px">${card(made(lua, art))}<div>${code(lua, 'font-size:20px')}${note ? `<div class="what-is" style="margin-top:14px">${note}</div>` : ''}</div></div>`
+const alt = (art, say) => `<div style="width:250px">${card(made(HEADBUTT, art))}<div class="what-is" style="margin-top:20px">${say}</div></div>`
+// With no picture, its first symbol stands in
+for (const id of ['sweep', 'knife']) PICTURES[`no_art_${id}`] = () => rays(103, 71, '#ffffff14') + sign(id, 55, 23, 1.5, '#fff8e8')
+const PLAIN = made(HEADBUTT, 'no_art_knife')
+show(DEFS + `<div class="sheet"><h1>How a card is put together</h1><p>Lua says what a card does. The game works out its face from that. Only the picture is drawn by hand, and you can swap it without touching anything else.</p>
+<h2>One card, in layers</h2>
+<div class="row" style="align-items:flex-start;gap:34px"><div style="width:270px">${card(made(HEADBUTT, 'headbutt'), 'margin-left:14px')}<div class="what-is" style="margin:22px 0 0 14px;font-weight:700;color:#f4e8cf">The whole card</div></div>${layer('l-frame', 'Frame', 'Its shape and colour, from what kind of card it is')}${layer('l-art', 'Picture', 'A file with the card’s id. The only part anyone draws')}${layer('l-name', 'Name', '<code>name</code>')}${layer('l-do', 'What it does', 'From <code>on_use</code>, one deed at a time')}${layer('l-cost', 'Cost and reach', '<code>cost</code> and <code>reach</code>')}</div>
+<h2>From Lua to symbols</h2>
+<div class="row" style="align-items:center;gap:56px">${code(HEADBUTT)}<div style="font-size:60px">${icon('then', 'plain')}</div><div style="display:grid;grid-template-columns:auto auto;gap:22px 40px;align-items:center">${[['damage(3)', '3 knife'], ['delay()', 'delay'], ['block(3)', '3 shield']].map(([d, s]) => `<code style="font-size:30px">${lit(d)}</code><span style="font-size:54px">${fx(s)}</span>`).join('')}</div><div style="font-size:60px">${icon('then', 'plain')}</div>${card(made(HEADBUTT, 'headbutt'))}</div>
+<h2>Change the Lua, and the card changes</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr">${pair('card { id = "headbutt", name = "Headbutt",\n  cost = 2,\n  on_use = { damage(5), push() } }', 'headbutt', 'Nobody edited a picture')}${pair('card { id = "sweeper", name = "Sweeper",\n  cost = 3, reach = 4,\n  on_use = { sweep(9), draw(1) } }', 'no_art_sweep', 'A new card works before it has any art')}${pair('card { id = "trapdoor", name = "Trapdoor",\n  ground = true, cost = 1,\n  on_use = { apply("off_balance") },\n  on_spring = { damage(4),\n    apply("tangled") } }', 'trapdoor', 'Each moment gets a line of its own')}${pair('card { id = "slip", name = "Slip",\n  cost = 1, reach = "any",\n  on_use = { apply("off_target") } }', 'slip', 'It gives a condition, so it borrows that condition’s symbols')}</div>
+<h2>Swap the picture, and nothing else changes</h2>
+<div class="row" style="align-items:flex-start;gap:44px">${alt('headbutt', 'The one it ships with')}${alt('dazing', 'Another picture')}${alt('guard', 'And another')}<div style="width:250px">${card(PLAIN)}<div class="what-is" style="margin-top:20px">No picture yet, so its first symbol stands in</div></div></div>
+<h2>Numbers that move during a fight</h2>
+<div class="row" style="align-items:flex-start;gap:44px"><div style="width:250px">${card(made(HEADBUTT, 'headbutt'))}<div class="what-is" style="margin-top:20px">As it’s written</div></div><div class="bumped" style="width:300px">${card({ ...made(HEADBUTT, 'headbutt'), do: ['5 knife delay', '3 shield'] }, '').replace(/class="n hurt/, 'style="color:#1f7a35" class="n up')}<div class="what-is" style="margin-top:20px">2 more damage, because you’re tired. A number that’s gone up turns green</div></div><div style="width:300px">${card({ ...made(HEADBUTT, 'headbutt'), cost: 0 })}<div class="what-is" style="margin-top:20px">Cheaper this turn</div></div></div></div>`)
+</script>

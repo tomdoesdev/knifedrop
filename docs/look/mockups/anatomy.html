@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: how to read it</title>
+<link rel="stylesheet" href="kit.css">
+<body class="long">
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="cards.js"></script><script src="scene.js"></script><script src="board.js"></script>
+<script>
+const call = (x, y, t, say, w = 330) => `<div class="call" style="left:${x}px;top:${y}px;width:${w}px"><b>${t}</b><span>${say}</span></div>`
+const wire = (...p) => p.map(q => `<polyline points="${q}" fill="none" stroke="#ffb445" stroke-width="3" opacity=".8"/>`).join('')
+const kinds = [['punch', 'Peaked: attack'], ['guard', 'Pointed: defence'], ['steady', 'Cut corners: trick'], ['lightning', 'Teal: the storm'], ['spikepit', 'Square: the ground'], ['daze', 'Torn: in your way'], ['uppercut', 'Gold edge: bonus']]
+const reads = [['6 knife', 'Do 6 damage'], ['3 knife delay', 'Do 3 damage, and delay them'], ['1 knife x3', 'Do 1 damage, three times'], ['7 knife @tilt:3', 'Do 7 damage, and leave them off balance'], ['spring > 12 knife', 'If someone’s pushed onto it, 12 damage'], ['held > 4 hurt', 'Still holding it as your turn ends? Lose 4 health'], ['crack > badcard', 'If it gets past your block, you get a bad card'], ['2 find or 8 heal', 'Find 2 cards, or heal 8']]
+show(DEFS + `<div class="sheet" style="position:relative"><h1>How to read it</h1><p>Learn these two pictures, and you can read everything in the game.</p>
+  <h2>A card</h2><div style="position:relative;height:760px">${card(CARDS.hammer, 'position:absolute;left:770px;top:70px;transform:scale(2.05);transform-origin:0 0')}
+    <svg class="abs" style="left:0;top:0" width="1780" height="760">${wire('430,92 690,92 746,92', '430,322 760,322', '1185,200 1330,200', '1040,502 1330,502', '1062,592 1300,592 1330,632', '430,660 862,660')}</svg>
+    ${call(90, 62, 'What it costs you', 'The same diamond as the pips on your exertion bar')}${call(90, 292, 'Its shape', 'Attacks are peaked. You can tell a hand apart without reading it')}${call(90, 630, 'How far it reaches', 'One dot for each rank. Two filled dots hit the front two')}
+    ${call(1350, 170, 'A picture of the move', 'The quickest way to know a card you’ve used before')}${call(1350, 470, 'What it does', 'A number, then a symbol. 7 damage')}${call(1350, 602, 'What it leaves on them', 'A coin stays on someone. This one makes the next hit do 3 more')}</div>
+  <div class="line" style="grid-template-columns:repeat(7,1fr);gap:22px;margin-top:20px">${kinds.map(([c, say]) => `<div style="text-align:center">${card(CARDS[c])}<div class="what-is" style="margin-top:14px;width:220px">${say}</div></div>`).join('')}</div>
+  <h2>An enemy’s plan</h2><p>It hangs over their head, and drops one line each turn. When it’s on the red line, it lands as you end your turn.</p>
+  <div style="position:relative;height:640px;margin:26px -70px 0;overflow:hidden"><div class="abs" style="left:0;top:-90px;width:1920px;height:900px">${hall()}${front}${ladder([5, 12, 14, 0])}${folk('marta', 300, FLOOR + 6, 235)}${[{ id: 'skeleton_warrior', at: 1, health: 10, max: 10, plan: { in: 1, what: '5 knife' } }, { id: 'skeleton_brute', at: 3, health: 16, max: 16, tall: 215, plan: { in: 3, what: '14 knife', breaks: 13, done: 4 } }, { id: 'archer', at: 5, health: 12, max: 12, plan: { in: 2, what: '12 bow', breaks: 9 } }].map(enemy).join('')}</div>
+    ${[[388, 292, 'Red line: this turn'], [800, 214, 'Lands now'], [1235, 142, 'Lands in 3 turns'], [1235, 192, 'Do 9 more to break it'], [1655, 222, 'Lands next turn'], [395, 138, 'All the damage coming, turn by turn']].map(([x, y, t]) => `<div class="tag" style="left:${x}px;top:${y - 12}px">${t}</div>`).join('')}</div>
+  <h2>Reading a line of symbols</h2><div class="line" style="grid-template-columns:repeat(2,1fr)">${reads.map(([f, say]) => `<div class="key" style="min-height:92px"><span style="font-size:48px;width:330px;display:flex">${fx(f)}</span><span class="what-is" style="font-size:26px">${say}</span></div>`).join('')}</div></div>`)
+</script>

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: the Sealed Coffin</title>
+<link rel="stylesheet" href="kit.css">
+<body>
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="cards.js"></script><script src="scene.js"></script><script src="board.js"></script>
+<script>
+const mark = (good, x) => `<div class="abs" style="left:${x}px;top:262px;transform:translate(-50%,-50%);width:112px;height:112px;background:${good ? '#ffb445' : '#7a1f2c'};--cut:${good ? '#ffb445' : '#7a1f2c'};color:${good ? '#120d1d' : '#ff9385'};clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);display:grid;place-items:center;font-size:52px">${icon(good ? 'pouch' : 'fang')}</div>`
+const cells = ['fang', 'fang', 'chest', 'hill', null, 'fang', 'event', null, 'fang']
+const strip = cells.map((c, i) => `<div style="width:50px;height:50px;display:grid;place-items:center;font-size:32px;background:${i === 6 ? '#ffb445' : i < 6 ? '#2a2140' : '#4a4579'};color:${i === 6 ? '#120d1d' : i < 6 ? '#5f5a92' : '#f4e8cf'};--cut:${i === 6 ? '#ffb445' : i < 6 ? '#2a2140' : '#4a4579'}">${c ? icon(c) : ''}</div>`).join('')
+show(DEFS + hall() + `<div class="abs" style="left:700px;top:180px;width:820px;height:640px;background:radial-gradient(closest-side,#ffcf7a55,#ffcf7a00)"></div>`
+  + svg(`<g filter="url(#rough)" transform="translate(620 268) scale(2.4)">${ROOMS.coffin()}</g>`)
+  + folk('marta', 480, FLOOR + 6, 235) + hp(480, FLOOR + 14, 250, 29, 50, 0, 'you')
+  + mark(true, 920) + mark(true, 1040) + mark(false, 1160) + mark(false, 1280)
+  + `<div class="choose main" style="left:610px;bottom:78px">${icon('held')}${icon('then')}${fx('2 pouch or fang')}</div><div class="choose" style="left:1170px;bottom:78px">${icon('start')}</div>`
+  + `<div class="abs" style="left:34px;bottom:64px;display:grid;grid-template-columns:repeat(3,50px);gap:6px">${strip}</div>`
+  + topbar({ threat: 32, xp: 4, cards: 18 }))
+</script>

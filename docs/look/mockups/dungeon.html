@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: choosing a dungeon</title>
+<link rel="stylesheet" href="kit.css">
+<body>
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="people.js"></script><script src="rig.js"></script><script src="compose.js"></script><script src="cards.js"></script><script src="scene.js"></script><script src="board.js"></script>
+<script>
+const DOORS = [
+  { who: 'bone_king', name: 'The Bone King', mood: 'crypt', h: 250, does: ['loop > summon', '2 wait > 20 bow'], rooms: ['silence', 'spikes', 'blood'] },
+  { who: 'abbess', name: 'The Drowned Abbess', mood: 'water', h: 270, does: ['2 wait > badcard', 'crack > @hex:1'], rooms: ['thin_air', 'loose', 'silence'], pick: true },
+  { who: 'furnace', name: 'The Furnace', mood: 'forge', h: 250, does: ['3 wait > 32 bow', '38 snap'], rooms: ['blood', 'wire', 'thin_air'] },
+]
+const room = r => `<span class="thumb"><svg viewBox="40 0 320 206"><rect width="400" height="206" fill="${WALL.terrain[0]}"/><g filter="url(#rough)">${ROOMS[r]()}</g></svg></span>`
+show(DEFS + svg(`<rect width="1920" height="1080" fill="#1a1430"/><g filter="url(#rough)">${bricks('#231b3e', Array.from({ length: 70 }, (_, i) => [(i * 173) % 1900, 30 + (i * 97) % 1020, 90, 30]))}${DOORS.map((d, i) => { const m = MOODS[d.mood], x = 380 + i * 580; return arch(x, 660, d.pick ? 500 : 470, d.pick ? 560 : 520, d.pick ? '#ffb445' : '#0c0815') + arch(x, 652, d.pick ? 476 : 446, d.pick ? 536 : 496, m.far) + arch(x, 652, 340, 400, m.sky) + P(m.floor, `${x - 216},612 ${x + 216},612 ${x + 236},656 ${x - 236},656`) }).join('')}</g>${glow(960, 420, 520, .3)}`)
+  + DOORS.map((d, i) => folk(d.who, 380 + i * 580, 640, d.h * .92)).join('')
+  + DOORS.map((d, i) => `<div class="panel ${d.pick ? 'pick' : ''}" style="left:${130 + i * 580}px;top:676px;width:500px;height:300px;padding:6px"><div class="panel" style="position:relative;width:100%;height:100%;background:#120d1d;padding:20px 26px;text-align:center"><div class="title">${d.name}</div><div class="row" style="justify-content:center;gap:34px;font-size:44px;margin:16px 0 20px">${d.does.map(x => fx(x)).join('')}</div><div class="row" style="justify-content:center">${d.rooms.map(room).join('')}</div></div></div>`).join('')
+  + `<div class="stat" style="left:auto;top:auto;right:34px;bottom:22px">${icon('stairs')}2</div>`)
+</script>

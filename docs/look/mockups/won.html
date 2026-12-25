@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: getting out</title>
+<link rel="stylesheet" href="kit.css">
+<body>
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="people.js"></script><script src="rig.js"></script><script src="compose.js"></script><script src="cards.js"></script><script src="scene.js"></script><script src="board.js"></script>
+<script>
+const m = MOODS.crypt
+show(DEFS + svg(`<rect width="1920" height="1080" fill="#1a1430"/><g filter="url(#rough)">${bricks('#241d40', Array.from({ length: 70 }, (_, i) => [(i * 173) % 1900, 30 + (i * 97) % 900, 90, 30]))}${arch(1370, 860, 900, 800, '#120d1d')}${arch(1370, 852, 830, 748, '#ffe0a0')}${arch(1370, 852, 830, 748, '#ffd98a')}${P('#f7b267', '962,700 1120,560 1240,660 1390,520 1560,670 1680,580 1780,690 1780,852 962,852')}${P('#d98a55', '962,770 1140,700 1330,770 1520,700 1780,780 1780,852 962,852')}${C('#fff6da', [1390, 380, 84])}${P(m.near, '0,846 1920,846 1920,1080 0,1080')}${P('#ffb445', '1000,850 1740,850 1500,1080 420,1080').replace('/>', ' opacity=".35"/>')}</g>${glow(1390, 420, 900, .75)}`)
+  + rigged('marta', 'step', 1240, 890, 330)
+  + `<div class="abs" style="left:90px;top:170px;font:900 124px/.98 var(--display);letter-spacing:-.04em">You<br>got out</div>`
+  + `<div class="panel" style="left:90px;top:490px;width:560px;padding:30px 36px;font-size:46px;display:grid;grid-template-columns:1fr 1fr;gap:26px">${fx('22 heart')}${fx('28 fang')}${fx('74 eye')}${fx('13 pouch')}${fx('41 snap')}${fx('6 memory')}</div><div class="panel" style="left:90px;top:762px;width:560px;padding:20px 36px;display:flex;align-items:center;gap:20px"><div style="font-size:52px;color:#ffb445">${icon('fist')}</div><div><b style="font-size:34px">Striker</b><div class="say">Second wind, Pain is fuel, Knockout</div></div></div>`
+  + `<div class="choose main" style="left:90px;bottom:66px;font-size:50px;padding:16px 52px 18px 38px">${icon('then')}<b>Wake up again</b></div>`)
+</script>

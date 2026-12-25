@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: a vault</title>
+<link rel="stylesheet" href="kit.css">
+<body>
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="people.js"></script><script src="rig.js"></script><script src="compose.js"></script><script src="cards.js"></script><script src="scene.js"></script><script src="board.js"></script>
+<script>
+show(DEFS + hall('water') + `<div class="abs" style="left:700px;top:60px;width:900px;height:840px;background:radial-gradient(closest-side,#ffcf7a77,#ffcf7a00)"></div>`
+  + svg(`<g filter="url(#rough)">${arch(1150, 692, 520, 520, '#0f2032')}${arch(1150, 692, 440, 456, '#6c6a86')}${arch(1132, 692, 380, 420, '#8d8fae')}${P('#45435e', '930,420 1370,410 1370,446 930,456', '930,580 1370,572 1370,606 930,614')}${C('#e0b050', [962, 438, 11], [1338, 428, 11], [962, 598, 11], [1338, 590, 11])}</g><g filter="url(#rough)" transform="translate(1054 400) scale(3)"><g style="color:#ffc85a;--cut:#120d1d">${ICONS.vault}</g></g>`)
+  + folk('marta', 640, FLOOR + 6, 235) + hp(640, FLOOR + 14, 250, 29, 50, 0, 'you')
+  + `<div class="choose main" style="left:610px;bottom:78px">${icon('held')}${icon('then')}${fx('2 pouch')}<span style="font-size:52px">${fx('+10 eye')}</span></div><div class="choose" style="left:1230px;bottom:78px">${icon('start')}</div>` + topbar({ threat: 35, xp: 4, cards: 18, soon: 10 })
+  + `<div class="abs" style="left:1012px;top:78px;font-size:30px" class="threat">${fx('40 eye > fang up')}</div>`)
+</script>

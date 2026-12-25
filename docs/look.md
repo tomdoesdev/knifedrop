@@ -1,0 +1,114 @@
+# The look
+
+*How the real game looks, and how it tells you things. Part of the [design index](../DESIGN.md).*
+
+**Nothing here is built.** It replaces the idea of the prototype's page, and not the page itself, which still works as [the exact rules](rules.md#the-page) describe. The mockups are pictures of what the [real game](plan.md#building-the-real-game) could be.
+
+- **[Every screen](look/screens.md)** has a picture of each one, and why it's laid out that way.
+- **[Symbols](look/symbols.md)** has how to read them, and what they all mean.
+- **[Building it](look/building.md)** has how cards get their faces from Lua, how people move, and what order to do it in.
+- **To see the mockups full size,** open `docs/look/mockups/index.html` in a browser.
+
+![A fight](look/pictures/fight.png)
+
+## What it's for [Direction]
+
+**You should be able to play a whole fight without reading a sentence.** The rules are deep enough. Finding out what's happening shouldn't be the hard part.
+
+1. **Show it, don't say it.** A picture first, then a symbol and a number. Words are the last choice.
+2. **Put it where it happens.** What an enemy will do is over their head. What you'd lose is on your health bar. There's no panel to look things up in.
+3. **The same thing always looks the same.** A symbol means one thing on a card, over a head, on the board, and in a talent.
+4. **Words are always one touch away.** Hold on anything, and it tells you in plain English. Nobody has to memorise a symbol.
+5. **What matters now is the biggest.** What's coming later is there, but quieter.
+
+This is how the game keeps its promise that [you can always see what's coming](../DESIGN.md#the-spirit-of-the-game).
+
+## The big idea: knives that drop [Direction]
+
+**An enemy's attack hangs over their head, and drops one line each turn.** How high it is says how long you've got. When it reaches the red line, it lands as you end your turn.
+
+- **It shows more than the next turn.** Most games like this only show you what's about to happen. Ours has attacks that take [several turns](combat.md#timers-direction), so you need to see all of them at once, and in order.
+- **Left to right is where they are, and up and down is when.** You can read the whole fight as one picture.
+- **What lands now is big, red, and solid.** What's further off is smaller and dark.
+- **Each line adds up over your own head.** So you can see that this turn is easy, and the one after isn't.
+- **Breaking one snaps it.** The bar under it fills as you hurt them, and the number is how much is left to do.
+- **Delaying one pulls it back up a line.** You see what you bought, and that the number went up.
+
+It also gives the game's name something to do.
+
+**The choice:** which of these can I stop, and which can I let fall?
+
+## How it's drawn [Direction]
+
+**Like a print cut out of paper.** Flat shapes, rough edges, a few strong colours, and one warm lamp.
+
+| | |
+|---|---|
+| **The dungeon** | Deep violet, and always darker than the people in it |
+| **The light** | One warm lamp, always on your side. Everything else is cold |
+| **The people** | Big shapes you could tell apart as shadows. A brute is tall and carries a hammer, and a mage is a cloak and a staff |
+| **The cards** | Pale paper with black edges. They're the brightest things on the screen, because they're what you touch |
+| **The edges** | Slightly uneven, as if they were cut by hand |
+
+**Why this style:**
+
+- **It's readable when it's small.** Flat shapes still work on a laptop or a handheld.
+- **One person could draw it.** There's no shading or fine detail to keep consistent.
+- **It moves cheaply.** Paper people can lean, hop, and fall over without being drawn again for each frame.
+
+## Colours [Direction]
+
+**A colour is a kind of thing, everywhere in the game.**
+
+| Colour | What it means | On dark | On a card |
+|---|---|---|---|
+| Red | Damage, and what hurts | `#ff5a45` | `#cf2f22` |
+| Blue | Protection | `#58aefc` | `#1c62b3` |
+| Green | Health | `#6fd673` | `#26803a` |
+| Amber | Breath, and what you can press | `#ffb02e` | `#b86200` |
+| Violet | Threat, and cards that get in your way | `#d96bf5` | `#8a27ad` |
+| Pale blue-green | Time | `#86e0e6` | `#12707f` |
+| Bone | Anything else | `#f4e8cf` | `#2a2140` |
+
+**Colour is never the only clue.** Every symbol has its own shape, each type of card has its own outline, and good and bad coins still differ by symbol. We looked at the fight in grey, and you can still read it.
+
+## Letters [Direction]
+
+**Two kinds.** Heavy and blocky for numbers and names of places, like a wooden printing block. Narrow and plain for card names and anything you hold to read.
+
+The mockups use fonts that come with a Mac, which can't be shipped with a game. *Suggestion: Alfa Slab One and Barlow Condensed, which look close and have open licences.* Check both licences before using them.
+
+## How much to say [Direction]
+
+**The more often you see something, the fewer words it gets.**
+
+| How often | For example | What it gets |
+|---|---|---|
+| Every turn | Cards, attacks, coins | Symbols and numbers. A card also has its name |
+| Every board | Rooms, prizes, what a floor asks for | Symbols, numbers, and a picture |
+| A few times a run | [Talents](talents.md) | Symbols, a name, and one short sentence |
+| When you ask | Hold on anything | Plain English |
+
+**Learning the symbols:**
+
+- **The first few times you meet a symbol, its name is next to it.** Then the name goes away.
+- **A setting keeps the names on,** for anyone who'd rather have them.
+- **There's a page of all of them** in the menu.
+
+## How it moves [Idea]
+
+**People are paper puppets on a skeleton,** which [Building the look](look/building.md#people-are-puppets-direction) explains. `rig.html` in the mockups moves. The rest of these are only ideas:
+
+- **Ending your turn:** the red line flashes, everything on it lands from left to right, then every other knife drops a line with a clack.
+- **Breaking an attack:** the knife snaps, the pieces fall, and the enemy sags. It should be the best feeling in the game.
+- **Going too far:** the last pip bursts, the card hits twice, and three pips slam shut.
+- **Threat going up:** the eye at the top opens a little more, and looks at you.
+- **Setting off across the board:** the view moves in to the first room, and you walk. It's the same picture, only closer.
+
+## Open questions
+
+- **Do people understand it?** Show someone who's never played `fight.png`, and ask what's about to happen to them. *Suggestion: do this before building anything.*
+- **Is the knife for damage too close to a knife you can throw?** The item uses the same symbol. *Suggestion: give the item a shape of its own.*
+- **What happens on a small screen?** Coins and the numbers under an attack are the first things to get too small.
+- **What if a line is full?** Six enemies with attacks on the same line fit. Six with extras under each might not.
+- **How does it work with a controller?** Holding to read needs a button of its own.

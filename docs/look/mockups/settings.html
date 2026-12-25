@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: settings</title>
+<link rel="stylesheet" href="kit.css">
+<body>
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="people.js"></script><script src="rig.js"></script><script src="compose.js"></script><script src="cards.js"></script><script src="scene.js"></script><script src="board.js"></script>
+<script>
+const row = (sym, name, control) => `<div class="row" style="height:92px;border-bottom:3px solid #2f2850"><span style="font-size:46px;width:80px">${icon(sym, toneOf(sym))}</span><span style="font:600 33px var(--small);width:560px">${name}</span>${control}</div>`
+const tick = on => `<div class="tick ${on ? 'on' : ''}"></div>`, slide = n => `<div class="slider"><i style="width:${n}%"></i><b style="left:${n}%"></b></div>`
+const key = (s, name) => `<span style="display:inline-grid;justify-items:center;gap:7px"><span style="font-size:50px;display:flex">${fx(s)}</span><span style="font:600 20px var(--small);color:#5b4d72">${name}</span></span>`
+show(DEFS + hall() + `<div class="abs" style="inset:0;background:#120d1dc4"></div>`
+  + `<div class="panel" style="left:90px;top:104px;width:1160px;height:870px;padding:34px 48px">${row('eye', 'Names under symbols', tick(true))}${row('knife', 'Bigger symbols', tick(false))}${row('burst', 'Screen shake', tick(true))}${row('retreat', 'Less movement', tick(false))}${row('wait', 'Fight speed', slide(50))}${row('loud', 'Sound', slide(80))}${row('drum', 'Music', slide(55))}${row('held', 'Hold to read', slide(25))}<div class="row" style="margin-top:26px;gap:18px"><div class="choose" style="position:relative;background:#2f2850;font-size:36px;padding:12px 30px 14px">${icon('card')}<b>Every symbol</b></div><div class="choose" style="position:relative;background:#2f2850;font-size:36px;padding:12px 30px 14px">${icon('door')}<b>Save and leave</b></div></div></div>`
+  + `<div class="abs" style="left:1410px;top:236px">${card({ ...CARDS.headbutt, do: [] }, 'transform:scale(1.72);transform-origin:0 0')}</div><div class="abs paper" style="left:1424px;top:548px;width:352px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 26px;z-index:9;--cut:#f4e8cf">${key('3 knife', 'damage')}${key('delay', 'delay')}${key('3 shield', 'block')}</div>`)
+</script>

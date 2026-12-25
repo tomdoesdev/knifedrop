@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: a camp</title>
+<link rel="stylesheet" href="kit.css">
+<body>
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="people.js"></script><script src="rig.js"></script><script src="compose.js"></script><script src="cards.js"></script><script src="scene.js"></script><script src="board.js"></script>
+<script>
+show(DEFS + hall() + `<div class="abs" style="left:620px;top:160px;width:1000px;height:860px;background:radial-gradient(closest-side,#ffb44599,#ff7a3a33 50%,#ff7a3a00)"></div>`
+  + svg(`<g filter="url(#rough)">${P('#6b4526', '1330,664 1560,652 1566,696 1330,700') + P('#94643a', '1330,664 1560,652 1560,664 1330,676')}${P('#3d2212', '1410,690 1410,560 1420,560 1420,690')}</g><g filter="url(#rough)" transform="translate(1010 480) scale(3.5)"><g style="color:#ffb445;--cut:#7a3a10">${ICONS.camp}</g></g>`)
+  + folk('marta', 760, FLOOR + 6, 235) + hp(760, FLOOR + 14, 250, 29, 50, 0, 'you')
+  + `<div class="plaque" style="left:760px;top:396px;font-size:50px;gap:16px">${icon('badcard', 'threat')}${icon('badcard', 'threat')}</div>`
+  + card(CARDS.rested, 'position:absolute;left:1390px;top:226px;transform:rotate(5deg) scale(1.06)') + `<div class="plaque" style="left:1500px;top:196px;font-size:36px;z-index:4">+1${icon('card')}</div>`
+  + `<div class="choose main" style="left:560px;bottom:78px">${icon('camp')}${icon('then')}${fx('1 badcard clear')}<span style="opacity:.75;font-size:48px">${fx('+3 eye')}</span></div><div class="choose" style="left:1230px;bottom:78px">${icon('start')}</div>` + topbar({ threat: 32, xp: 4, cards: 18, soon: 3 }))
+</script>
