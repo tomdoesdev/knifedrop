@@ -368,7 +368,7 @@ func writeDelveCard(c *sim.DelveCard) string {
 	return text
 }
 
-// writeMarks is everything about a card that goes straight after its name.
+// writeMarks is everything about the card itself that comes after its name.
 func writeMarks(c *sim.DelveCard) string {
 	text := ""
 	for _, mark := range []struct {
