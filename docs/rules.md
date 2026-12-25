@@ -35,6 +35,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | Playing and clearing cards, costs, and overexerting | `playing.go` |
 | [Locked pips](#exertion), and getting your breath back | `pips.go` |
 | [Chains](#chains) | `chains.go` |
+| [Which cards stand out](#cards-worth-playing-now) | `player/timely.go`, because it's only about what you're told |
 | [Fleet Footwork](#fleet-footwork), and [Slip and Sidestep](#slipping-an-attack) | `dodging.go` |
 | What cards can do to a fight, such as damage, block, and pushing | `actions.go`, and `use.go` for cards without a script |
 | The deeds that cards, talents, auras, and enemies' moves are made of | `deeds.go` |
@@ -311,6 +312,16 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 - **Overexerting ends your turn,** so finishing a chain that way earns you nothing.
 
 **Clearing a Fumble** takes one attack from your hand, of your choice, and no exertion. If you've [turned it into an attack](#remembering) with Bad habits and throw it at someone instead, that doesn't break your chain.
+
+### Cards worth playing now
+
+**A card stands out when something that's true right now makes this the moment for it.** In the game, it rises out of your hand with a glowing border that shimmers. The terminal says so in words. It's one of these:
+
+- **The next card in a [chain](#chains) you've started,** such as a Flurry of Blows after a Jab.
+- **What a chain earned you,** because it's gone when your turn ends.
+- **Anything that would get you [fleet-footed](#fleet-footwork) again,** such as a Slip while you're flat-footed. It has to be able to right now, so there has to be an attack you can slip.
+
+**It never is if playing it would [overexert](#exertion) you, or kill you.** Overexerting ends your turn, so you'd lose what the chain earns. It's only ever a hint, and changes nothing about the card.
 
 ### Fleet Footwork
 

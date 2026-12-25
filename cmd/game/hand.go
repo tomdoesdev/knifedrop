@@ -123,6 +123,8 @@ func (a *app) place(i int) {
 		y, turn, k = 1104, 0, .98 // out of the way of whoever you're aiming at
 	case a.raised(i):
 		y, turn, k = 1074, 0, 1.12
+	case a.shimmers(i):
+		y -= 20
 	}
 	a.sprites[i].toward(x, y, turn, k, a.dt)
 }
@@ -139,8 +141,8 @@ func (a *app) handCard(p pen, i int) {
 	switch {
 	case a.from == "hand" && a.which == i:
 		q.silhouette(s.face, 10, lamp)
-	case c.Continues:
-		q.silhouette(s.face, 9, pale)
+	case a.shimmers(i):
+		a.shimmer(q, s.face)
 	case c.BonusCard:
 		q.silhouette(s.face, 6, faint(pale, .8))
 	}
@@ -160,17 +162,9 @@ func (a *app) warnings(q pen, i int, c player.Card) {
 	if a.view.Drop == 0 && c.Overexerts && c.Playable {
 		q.plaque(sim.Signs{{Means: sim.SignTwice}, {Means: sim.SignOverexerts}}, 0, 0, 26, blood, onlyIn(cream))
 	}
-	if a.view.Drop == 0 && dies(c) {
+	if a.view.Drop == 0 && c.Deadly() {
 		q.symbol(sim.SignDying, 76, 26, 46, red)
 	}
-}
-
-// dies is whether playing a card would be the end of you, however you aim it.
-func dies(c player.Card) bool {
-	if len(c.Targets) == 0 {
-		return c.Then.Dies
-	}
-	return !slices.ContainsFunc(c.Targets, func(t player.Target) bool { return !t.Then.Dies })
 }
 
 func (a *app) dull(i int) bool {
@@ -186,6 +180,7 @@ func (a *app) dull(i int) bool {
 
 func (a *app) aboutCard(c player.Card) *tip {
 	t := says(c.Name, c.Text, c.Reaches)
+	t.rows = append(t.rows, whyNow(c)...)
 	if c.Overexerts {
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignOverexerts}}, "It'd take more breath than you have. It happens twice, then your turn ends and you get a Strain"})
 	}
@@ -199,6 +194,23 @@ func (a *app) aboutCard(c player.Card) *tip {
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: "loud"}}, "It's loud, so the Keeper hears it"})
 	}
 	return t
+}
+
+// shimmers is whether a card stands out because now's the moment for it. None do while you're
+// choosing what to give up.
+func (a *app) shimmers(i int) bool { return a.view.Hand[i].Timely && !a.dull(i) && len(a.giving) == 0 }
+
+// whyNow is what makes a card shimmer, unless its own words say so already.
+func whyNow(c player.Card) []tipRow {
+	switch {
+	case !c.Timely:
+		return nil
+	case c.Continues:
+		return []tipRow{{sim.Signs{{Means: sim.SignChaining}}, "It's next in your chain"}}
+	case c.Steadies():
+		return []tipRow{{sim.Signs{{Means: sim.SignDodged}}, "You'd be fleet-footed again"}}
+	}
+	return nil
 }
 
 // pips is your breath. Filled ones are spent, and striped ones come back next turn.
