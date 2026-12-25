@@ -332,7 +332,7 @@ func (f *Fight) holdCards() {
 }
 
 // enemiesAct finishes your turn, lets the enemies act, and starts the next one. You
-// keep whatever you're holding, unless you earned it from a chain.
+// keep whatever you're holding, unless you earned it from a chain, or the card says otherwise.
 func (f *Fight) enemiesAct(unplayed int) {
 	f.away = true
 	if f.caught(); f.settle() {
@@ -340,6 +340,7 @@ func (f *Fight) enemiesAct(unplayed int) {
 	}
 	f.breath = f.recovery(unplayed)
 	f.happens(You, onWait, moment{size: unplayed})
+	f.stillHolding()
 	f.endChains()
 	f.holdCards()
 

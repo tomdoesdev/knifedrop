@@ -367,7 +367,7 @@ func (a *app) piles(p pen) {
 		id, means string
 		x         float64
 		cards     []string
-	}{{"Draw pile", sim.SignDrawing, drawX, v.Draw}, {"Discard pile", "drop", discX, v.Discard}} {
+	}{{"Draw pile", sim.SignDrawing, drawX, v.Draw}, {"Discard pile", sim.SignDiscarding, discX, v.Discard}} {
 		p.symbol(each.means, each.x-20, pilesY-14, 28, bone)
 		p.write(bold, 24, each.x, pilesY-14, bone, left, fmt.Sprint(len(each.cards)))
 		a.zone(zone{id: each.id, x: each.x - 40, y: pilesY - 40, w: 84, h: 50, tip: saying(each.id, countUp(each.cards))})

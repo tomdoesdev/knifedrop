@@ -1,4 +1,4 @@
-{"note":"If a Jab draws something that only gets in your way, that isn't a bonus. It takes up room like it always does."}
+{"note":"If a Jab draws something that only gets in your way, that isn't a bonus. It's a Strain like any other, and it's gone when your turn ends."}
 {"setup":{"seed":1,"adventurer":"marta","hand":["jab","guard","guard","guard","guard"],"draw":["strain","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
 {"play":"jab","expect":{"hand":["guard","guard","guard","guard","strain"]}}
-{"end":true,"expect":{"drop":2}}
+{"end":true,"expect":{"drop":1,"hand":["guard","guard","guard","guard","brace","brace"]}}

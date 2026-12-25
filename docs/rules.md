@@ -113,7 +113,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 - **Winded turn:** one quick action, then end your turn. So your belt still works. You keep your hand, but it does nothing for Patience.
 - **You can go over 5 during your turn,** such as by finding cards with Well Rested. You only have to discard as a turn starts.
 
-**End of your turn:** you keep your hand.
+**End of your turn:** you keep your hand, apart from any [Strain](#exertion) and whatever a [chain](#chains) earned you.
 
 **Enemies act** one at a time, from the front to the back. Acting moves an enemy's clock on by a turn, and if it runs out, what they were doing lands. Then they start their next move, and you see it straight away.
 
@@ -141,7 +141,8 @@ The client sends a **command**. The simulation checks it, applies it, and return
 - **If that card kills an enemy, nothing locks.** Those 3 pips are empty instead. You still get the Strain, the turn still ends, and anyone left still acts.
 - The second time follows the enemy it was aimed at, even if the first one moved them. If they're dead, a sweep can still hit the ranks beside them. It's still one card, so it costs exertion once and is only loud once.
 - **This still counts if the card wins the fight.** You keep the Strain.
-- **Nothing clears a Strain in a fight.** It stays in your hand, and counts towards the 5 you can hold. Bad habits can throw it, but it only goes to your discard pile.
+- **You hold a Strain for one turn.** It counts towards the 5 you can hold, and you can't choose to discard it. As your turn ends, however it ends, every Strain in your hand goes in your discard pile. Then you can draw it again after a shuffle. A winded turn counts too.
+- **Nothing clears a Strain in a fight.** Bad habits can throw it, but it only goes to your discard pile.
 - **After a win, each Strain in your hand, draw pile, or discard pile stays in your deck** for the next fight.
 - **Win with 5 Strain or more, and 5 of them turn into a stack of Exhausted.** Any others stay, and 10 make two stacks. On the board, it happens as soon as you have 5. Each stack takes 20% (10) off your maximum health, and puts a Worn Out in your deck in every fight. It lasts for the whole run. If your health is above the new maximum, it drops to match.
 - **The fifth Exhaustion kills you,** even if you won the fight.

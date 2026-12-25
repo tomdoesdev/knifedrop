@@ -1,8 +1,9 @@
-{"note":"Once you draw a Strain, you're stuck with it until the fight ends. You can't clear it or throw it away, and holding back only gets your breath back."}
-{"setup":{"seed":1,"adventurer":"marta","exertion":9,"hand":["strain","brace","brace","brace","brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"note":"Nothing you do in a fight gets rid of a Strain. You can't clear it, and you can't pick it to discard when your hand is too full. It goes in your discard pile by itself as your turn ends, and it's still in your deck."}
+{"setup":{"seed":1,"adventurer":"marta","exertion":9,"hand":["brace","brace","brace","brace","brace"],"draw":["strain","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"end":true,"expect":{"round":2,"hand":["strain","brace","brace","brace","brace","brace","brace"],"drop":2}}
+{"drop":["strain","brace"],"fails":"only discard other cards"}
+{"drop":["brace","brace"],"expect":{"hand":["strain","brace","brace","brace","brace"]}}
 {"play":"strain","fails":"can't be played"}
 {"clear":"strain","discard":["brace","brace"],"fails":"only by resting"}
 {"clear":"strain","fails":"only by resting"}
-{"end":true,"expect":{"round":2,"exertion":4,"strains":1,"graveyard":[],"drop":2}}
-{"drop":["strain","brace"],"fails":"only discard other cards"}
-{"drop":["brace","brace"],"expect":{"hand":["strain","brace","brace","brace","brace"]}}
+{"end":true,"expect":{"round":3,"strains":1,"graveyard":[],"discard":["brace","brace","strain"]}}

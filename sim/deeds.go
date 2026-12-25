@@ -195,6 +195,10 @@ var deeds = map[string]func(*given) deed{
 			lands: func(c *content) string { return article(c.enemies[id].name) + " joins" }, show: showing(SignSummoning)}
 	},
 
+	// These are for a card that gets in your way.
+	"discard": func(*given) deed {
+		return deed{only: aHeld, do: func(f *Fight, _ Subject, m moment) { f.letGo(m.holding) }, show: showing(SignDiscarding)}
+	},
 	"break_chains": func(*given) deed {
 		return deed{do: func(f *Fight, _ Subject, _ moment) { f.breakChains() }, show: showing(SignNo, SignChaining)}
 	},

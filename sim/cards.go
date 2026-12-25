@@ -98,6 +98,7 @@ type CardKind struct {
 	// Only negative cards have these.
 	NoBreath     bool // while you hold it, leaving cards unplayed recovers nothing
 	onClear      hook // what else clearing it does, or nil
+	onWait       hook // what it does if you're still holding it as your turn ends, or nil
 	clearCards   int  // how many cards you discard to clear it, or
 	clearAttacks int  // how many attacks you discard
 	stuck        bool // nothing you do in a fight clears it
