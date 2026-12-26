@@ -109,6 +109,10 @@ How to write them is in [Content in Lua](content.md#auras).
 - **When only some get used up,** the one that would have run out first goes first.
 - **They end with the fight,** unless they say otherwise. See [Outside fights](#outside-fights).
 
+### Keeping up another aura
+
+**An aura can keep up a different one, for as long as someone has it.** Frenzied gives you Fierce that depends on how much your enemies are bleeding, and it's worked out again whenever that changes. What you see is one Fierce, and everything that looks for it works as usual.
+
 ### How they end
 
 | Way | Example |
@@ -117,8 +121,8 @@ How to write them is in [Content in Lua](content.md#auras).
 | A hit, or your next attack, ends it | Vulnerability from a Hammer fist. Fierce from Patience |
 | It does its job, which uses up a stack | Blinded, Aegis, and Stunned |
 | Whoever gave it dies | Fierce, from the Drummer |
-| You take off what gives it | Fierce, from a [Burning Gauntlet](items.md) |
 | Something cures it | Water, for Burning |
+| What keeps it up stops | Fierce, from a [Rupture Axe](items.md), once nobody's bleeding |
 | You rest | Vulnerability, from the Drowned Abbess |
 | You go down a level | Full of breath, from [a challenge](board.md#challenges-direction) you kept to |
 | The run ends | Exhausted, from too much Strain |
@@ -190,8 +194,11 @@ All of these are **[Example]**, in `assets/content/`, each next to whatever give
 | Soaked | Nothing it does can set anyone on fire | Scenario setup |
 | Fused | 12 damage when 2 turns are up | Timed damage in scenarios |
 | Charged | Your strikes do more | Gathering storm, for each one that lands |
-| Deflecting, Resounding, Stomping, Cleaving, Snagging | Something the first time each turn | A Buckler, Bell Charm, Iron Boots, Greatsword, or Hookblade, [for as long as you wear it](items.md) |
+| Deflecting, Resounding, Stomping, Cleaving, Snagging | Something the first time each turn | A Buckler, Bell Charm, Iron Boots, Greatsword, or Hookblade. [Each copy has its own go](items.md#during-a-fight) |
 | Kindled | Gain a Flamethrower at the start of each turn, for that turn only | A [Burning Gauntlet](items.md) |
+| Barbed | Each blow of your attacks gives them Bleeding 1 | [Spiked Knuckles](items.md) |
+| Frenzied | Keeps you Fierce, by 1 for every 4 Bleeding on your enemies | A [Rupture Axe](items.md) |
+| Rupturing | Gain a Rupture at the start of each turn, for that turn only | A [Rupture Axe](items.md) |
 | Rhythm | Start the next turn one Jab into One-two | Keep going |
 | Weaving | Dodging an attack costs you 1 exertion at most | [Weave](rules.md#fleet-footwork) |
 | Untouched | Your next attack happens twice | Untouchable, when someone you Blinded misses |

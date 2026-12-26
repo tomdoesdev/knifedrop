@@ -15,7 +15,9 @@ const You Subject = 0
 type source struct {
 	name  string // a card, an item, an adventurer, or another aura
 	enemy Subject
-	worn  int // the number of the equipment, if you only have it while you wear that
+	worn  int // the number of the equipment, if you have it because you're wearing that
+
+	keeps bool // it's an aura that's keeping up another, which keeping.go explains
 }
 
 // grant is one source's part in an aura. They're all kept apart, so using up
@@ -60,10 +62,15 @@ func (h heldAura) keptBy(g grant) bool { return g.on == h.who && g.aura == h.id 
 // Stacks is how many of an aura someone has, up to its limit. If more of it only lasts
 // longer, that's the strongest part of it.
 func (f *Fight) Stacks(who Subject, id AuraID) int {
+	return f.stacksWhere(id, heldAura{who, id}.keptBy)
+}
+
+// stacksWhere only counts some of the grants of an aura.
+func (f *Fight) stacksWhere(id AuraID, counts func(grant) bool) int {
 	n, a := 0, id.Kind()
 	for _, g := range f.grants {
 		switch {
-		case g.on != who || g.aura != id:
+		case !counts(g):
 		case a.more == lastsLonger:
 			n = max(n, g.stacks)
 		default:
@@ -225,6 +232,7 @@ func (f *Fight) put(who Subject, id AuraID, from source, stacks int, t Term) {
 		f.addTo(given, a.MaxStacks)
 	}
 	f.setPace(who)
+	f.keepUp()
 }
 
 // startAgainFrom makes everything that time would end last as long as the newest of it.
@@ -339,6 +347,7 @@ func (f *Fight) spend(who Subject, id AuraID, stacks int, aloud bool) int {
 			f.grants = slices.Delete(f.grants, i, i+1)
 		}
 	}
+	f.keepUp()
 	return stacks
 }
 
@@ -440,6 +449,7 @@ func (f *Fight) takeGrants(gone func(grant) bool) []heldAura {
 	for _, h := range lost {
 		f.setPace(h.who)
 	}
+	f.keepUp()
 	return lost
 }
 

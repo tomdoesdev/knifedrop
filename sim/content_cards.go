@@ -131,6 +131,7 @@ func (in *interpreter) readUse(d *definition, c *CardKind) {
 		d.need("text")
 		u := use{script: in.script(d, onUse, acts), near: near}
 		c.Text, c.Targeted, c.Play, c.Signs = d.text("text"), d.flag("targeted"), u.happen, d.signsIn("signs").at(0)
+		c.hits = shows(c.Signs, SignDamaging) // a script can't be looked into, but its signs can
 		return
 	}
 	if !d.has(onUse) {
@@ -147,6 +148,11 @@ func (in *interpreter) readUse(d *definition, c *CardKind) {
 }
 
 const onUse = "on_use"
+
+// shows is whether any of these lines has a sign that means something.
+func shows(lines []Signs, means string) bool {
+	return slices.ContainsFunc(slices.Concat(lines...), func(s Sign) bool { return s.Means == means })
+}
 
 // sortOut works out what kind of card it is, from what it does.
 func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {

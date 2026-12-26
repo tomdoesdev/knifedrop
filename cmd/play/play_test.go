@@ -139,14 +139,13 @@ func checkReading(t *testing.T, typed, want string) {
 
 func TestReading(t *testing.T) {
 	for typed, want := range map[string]string{
-		"activate buckler":                              `{"activate":"buckler"}`,
-		"activate hookblade#2 r3":                       `{"activate":"hookblade#2","at":"r3"}`,
-		"equip greatsword remove hookblade buckler":     `{"equip":"greatsword","remove":["hookblade","buckler"]}`,
-		"play buckler remove greatsword":                `{"play":"buckler","remove":["greatsword"]}`,
-		"unequip buckler#5":                             `{"unequip":"buckler#5"}`,
+		"activate buckler":        `{"activate":"buckler"}`,
+		"activate hookblade#2 r3": `{"activate":"hookblade#2","at":"r3"}`,
+		"prepare":                 `{"prepare":true}`,
+		"unequip buckler#5":       `{"unequip":"buckler#5"}`,
 		"play well_rested choose find punch roundhouse": `{"play":"well_rested","choose":"find","find":["punch","roundhouse"]}`,
-		"drop punch brace":                              `{"drop":["punch","brace"]}`,
-		`{"rest":true}`:                                 `{"rest":true}`,
+		"drop punch brace": `{"drop":["punch","brace"]}`,
+		`{"rest":true}`:    `{"rest":true}`,
 
 		"select 2": `{"select":2}`, "force rats#12 3": `{"force":"rats#12","in":3}`, "swap quiet_corner 3": `{"swap":"quiet_corner","in":3}`, "undo": `{"undo":true}`, "commit": `{"commit":true}`,
 		"equip buckler": `{"equip":"buckler"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "go 3": `{"go":3}`,

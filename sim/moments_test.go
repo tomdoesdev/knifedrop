@@ -42,7 +42,7 @@ func TestOnceATurn(t *testing.T) {
 		if g.happens(You, onClear, moment{}); g.Block != 1 {
 			t.Error("a copy forgot what's already happened")
 		}
-		if g.pass(t); !slices.Contains(f.once, reacted{You, "one"}) {
+		if g.pass(t); !slices.Contains(f.once, reacted{who: You, effect: "one"}) {
 			t.Error("the copy's next turn made the real fight forget")
 		}
 		if f.Block != 1 {

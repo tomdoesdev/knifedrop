@@ -46,9 +46,9 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | [Cards from a trap](#cards-from-a-trap) | `traps.go` |
 | [Anything you put in the line](#cards-you-put-in-the-line): traps, strikes, and totems | `placed.go` |
 | Clocks, and breaking and delaying what's on them | `clocks.go` |
-| Auras: what they are, and who has them | `auras.go`, `grants.go` |
+| Auras: what they are, who has them, and ones that keep up another | `auras.go`, `grants.go`, `keeping.go` |
 | Items | `items.go` |
-| Equipping and replacing physical cards | `loadout.go` |
+| Equipment, and the slots for it | `loadout.go` |
 | Cards that let you choose, such as Well Rested | `choosing.go` |
 | What's in your deck, and what put it there | `deck.go` |
 | Finding and taking cards from any pile | `piles.go` |
@@ -214,10 +214,10 @@ You start with 50 health.
 
 | | First tree | Recovery | Passive | Active ability, once per fight | Equipment slots |
 |---|---|---|---|---|---|
-| **Marta** | Brawler | 1 | Attacks do 1 more damage for every 4 full pips, counted before paying for the card | Lower your exertion by 4 | 3 |
-| **Pip** | Shaman | 2 | Five slots | Draw a bonus card | 5 |
+| **Marta** | Brawler | 1 | Attacks do 1 more damage for every 4 full pips, counted before paying for the card | Lower your exertion by 4 | 0 |
+| **Pip** | Shaman | 2 | Starts with five equipment slots | Draw a bonus card | 5 |
 
-Everyone starts without equipment.
+Everyone starts without equipment. [Slots](items.md#slots-decided) only matter before a fight.
 
 ### Bare hands
 
@@ -456,7 +456,7 @@ They're only in your deck for that fight, and each one works once. They aren't y
 
 ### Items
 
-See [equipment](items.md) for all six pieces, their costs, charges, hand requirements and passives.
+See [equipment](items.md) for every piece, with its cost, charges and passive.
 
 ### Enemies
 
@@ -741,7 +741,7 @@ At 100, go directly to the Keeper. Finish an active fight and drain earned offer
 
 | Stop | When you arrive |
 |---|---|
-| Camp | Rest as long as it does something, or not at all. Each rest clears one Strain and adds 3 threat. The first one here also gives you a [Well Rested](#well-rested) card |
+| Camp | Rest as long as it does something, or not at all. Each rest clears one Strain and adds 3 threat. The first one here also gives you a [Well Rested](#well-rested) card. Instead of resting, you can prepare your equipment once: gain an [equipment slot](items.md#slots-decided), and 3 threat |
 | Vault | Leave it, or open it for 2 items, and 10 threat. On level 2, that's 3 items, and 14 threat |
 | Crypt | Fight the Ogre guard after the line, then receive the same items as a Vault with no opening charge |
 | Stairs | Descend immediately or fight the Keeper at the last exit |

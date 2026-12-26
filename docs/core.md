@@ -46,7 +46,7 @@ A Chest might promise an item but lead only to monsters. Take the fight, replace
 
 - **Talents are the plan you control.** Winning fights brings back who you were, and you choose what to remember. They give you most of your cards, and there's no luck in them.
 - **What you find is the luck.** [Unknown memories](board.md#unknown-memories-decided) offer you cards that were never yours. Gear will make your build stronger, or tempt you towards another.
-- **You choose your equipment.** Prepare [items](items.md) to start each fight with their passives, or draw and equip them in combat.
+- **You choose your equipment.** Put [items](items.md) in your slots to start each fight with them, or draw and equip them in combat.
 
 **The choice:** stick to the plan, or follow what I've found?
 

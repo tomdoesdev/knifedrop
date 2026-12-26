@@ -47,6 +47,7 @@ const (
 	KeepsakeFound
 	TreeOpened      // Name
 	SleptWell       // Name is the card it puts in your deck
+	SlotGained      // Amount is how many equipment slots you have now
 	CardFound       // Name
 	BecameExhausted // Amount is your new maximum health
 	Rested

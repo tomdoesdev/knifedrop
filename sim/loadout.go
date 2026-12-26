@@ -1,45 +1,43 @@
 package sim
 
 import (
-	"cmp"
 	"errors"
+	"math"
 	"slices"
 )
 
+// Slots are only for before a fight. Whatever's in one is on you from the start, and any other
+// equipment is a card in your deck, which you can play during a fight without needing a slot.
+
 var (
-	ErrNoItem  = errors.New("you don't have that equipment here")
-	ErrReplace = errors.New("choose what to remove to fit your slots and two hands")
+	ErrNoItem    = errors.New("you don't have that equipment here")
+	ErrNoSlot    = errors.New("you don't have a free equipment slot")
+	ErrMostSlots = errors.New("you can't have any more equipment slots")
 )
 
-// Slots includes the default for custom fights without an adventurer.
-func (id AdventurerID) Slots() int { return cmp.Or(id.Kind().Slots, 3) }
+const (
+	nobodysSlots = 3             // for custom fights without an adventurer
+	mostSlots    = math.MaxInt32 // there's no limit yet. Lower this to set one
+)
 
-// checkGear is shared by scenarios, saves and both ways of equipping cards.
-func (id AdventurerID) checkGear(gear []Card) error {
-	hands := 0
-	for _, c := range gear {
-		if !c.ID.Known() || !c.Kind().Item() {
-			return ErrNoItem
-		}
-		hands += c.Kind().Gear.Hands
+// startingSlots is how many slots someone begins a run with. It can be none.
+func (id AdventurerID) startingSlots() int {
+	if id == "" {
+		return nobodysSlots
 	}
-	if hands > 2 || len(gear) > id.Slots() {
-		return ErrReplace
+	return id.Kind().Slots
+}
+
+// CheckEquipment makes sure all of these are equipment. Scenarios and saves share it.
+func CheckEquipment(gear []CardID) error {
+	if slices.ContainsFunc(gear, func(id CardID) bool { return !id.Known() || !id.Kind().Item() }) {
+		return ErrNoItem
 	}
 	return nil
 }
 
-// CheckEquipment validates explicit scenario gear before making physical copies.
-func (id AdventurerID) CheckEquipment(ids []CardID) error {
-	var gear []Card
-	for _, k := range ids {
-		gear = append(gear, Card{ID: k})
-	}
-	return id.checkGear(gear)
-}
-
 // Loadout resolves permanent card numbers in slot order. Combat gets its own
-// values, so spending charges and replacing gear cannot change the next fight.
+// values, so spending charges cannot change the next fight.
 func (p *Person) Loadout() []Card {
 	var gear []Card
 	for _, num := range p.Worn {
@@ -58,60 +56,16 @@ func gearNumbers(gear []Card) []int {
 	return ids
 }
 
-// changeGear preserves the other slots and returns displaced copies separately.
-func changeGear(gear []Card, add Card, off []int) (kept, removed []Card) {
-	for _, c := range gear {
-		if slices.Contains(off, c.Num) {
-			removed = append(removed, c)
-		} else {
-			kept = append(kept, c)
-		}
-	}
-	if add.ID != "" {
-		kept = append(kept, add)
-	}
-	return kept, removed
-}
-
-// Replacements lists only the smallest legal removals. Even a two-handed
-// weapon never requires taking off more than two pieces.
-func (id AdventurerID) Replacements(gear []Card, add Card) [][]int {
-	var all [][]int
-	for n := 0; n <= 2 && len(all) == 0; n++ {
-		for _, off := range picks(gearNumbers(gear), n) {
-			next, _ := changeGear(gear, add, off)
-			if id.checkGear(next) == nil {
-				all = append(all, off)
-			}
-		}
-	}
-	return all
-}
-
-// checkSwap requires an explicit choice, even when only one replacement fits.
-func (id AdventurerID) checkSwap(gear []Card, add Card, off []int) error {
-	for _, option := range id.Replacements(gear, add) {
-		if len(option) == len(off) && !slices.ContainsFunc(option, func(n int) bool { return !slices.Contains(off, n) }) {
-			return nil
-		}
-	}
-	return ErrReplace
-}
-
 // gearCommands provides the same choices to clients and the legal move list.
 func (p *Person) gearCommands() []Command {
 	var all []Command
-	gear := p.Loadout()
 	for _, c := range p.Cards {
-		if !c.Kind().Item() {
-			continue
-		}
-		if slices.Contains(p.Worn, c.Num) {
+		switch {
+		case !c.Kind().Item():
+		case slices.Contains(p.Worn, c.Num):
 			all = append(all, Command{Kind: Unequip, Num: c.Num})
-			continue
-		}
-		for _, off := range p.Adventurer.Replacements(gear, c) {
-			all = append(all, Command{Kind: Equip, Num: c.Num, Remove: off})
+		default:
+			all = append(all, Command{Kind: Equip, Num: c.Num})
 		}
 	}
 	return all
@@ -121,15 +75,15 @@ func (r *Run) checkLoadout(c Command) error {
 	if r.Delve == nil || r.Delve.Phase != Placing {
 		return ErrNotNow
 	}
-	worn := slices.Contains(r.Worn, c.Num)
-	if c.Kind == Unequip && worn && len(c.Remove) == 0 {
-		return nil
-	}
 	item, ok := find(r.Cards, func(t Card) bool { return t.Num == c.Num })
-	if !ok || !item.Kind().Item() || worn || c.Kind != Equip {
+	worn := slices.Contains(r.Worn, c.Num)
+	switch {
+	case !ok || !item.Kind().Item() || worn != (c.Kind == Unequip):
 		return ErrNoItem
+	case c.Kind == Equip && len(r.Worn) >= r.Slots:
+		return ErrNoSlot
 	}
-	return r.Adventurer.checkSwap(r.Loadout(), item, c.Remove)
+	return nil
 }
 
 // dress changes only the saved selection. Ownership never moves out of Cards.
@@ -138,16 +92,12 @@ func (p *Person) dress(c Command) {
 		p.Worn = slices.DeleteFunc(p.Worn, func(n int) bool { return n == c.Num })
 		return
 	}
-	p.Worn = slices.DeleteFunc(p.Worn, func(n int) bool { return slices.Contains(c.Remove, n) })
 	p.Worn = append(p.Worn, c.Num)
 }
 
-// wear retires displaced copies for this fight, including their spent charges.
-func (f *Fight) wear(card Card, off []int) {
-	kept, removed := changeGear(f.Equipped, card.afterHolding(), off)
-	f.Equipped = kept
-	f.Graveyard = append(f.Graveyard, removed...)
-	f.endAuras(takenOff, true, func(g grant) bool { return g.from.worn != 0 && slices.Contains(off, g.from.worn) })
+// wear puts equipment on for the rest of this fight. It never takes anything else off.
+func (f *Fight) wear(card Card) {
+	f.Equipped = append(f.Equipped, card.afterHolding())
 	f.as(card.worn(), func() {
 		for _, a := range card.Kind().Gear.auras {
 			f.giveAura(You, a.Aura, a.Stacks, Term{})
@@ -156,5 +106,5 @@ func (f *Fight) wear(card Card, off []int) {
 }
 
 // worn is a piece of equipment giving you something for as long as you wear it. Two copies are
-// two sources, so taking one off leaves what the other gives you.
+// two sources, so each has its own go at anything that only happens once a turn.
 func (c Card) worn() source { return source{name: string(c.ID), worn: c.Num} }

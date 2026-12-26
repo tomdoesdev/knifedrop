@@ -364,6 +364,11 @@ func (p part) signs(c *content, stacks int, on holder) []Signs {
 	if add, ok := statSigns[p.adds]; ok {
 		lines = append(lines, add(s.strength))
 	}
+	if p.keepsUp != "" { // how much depends on the fight, so it isn't known yet
+		coin := c.auras[p.keepsUp].Sign(1, Term{})
+		coin.N, coin.On = 0, on
+		lines = append(lines, Signs{coin})
+	}
 	for _, k := range moments {
 		if when, ok := momentSigns[k.when]; ok {
 			lines = append(lines, s.when(when, p.does[k.when])...)

@@ -20,8 +20,8 @@ const help = `The Hollow Stair
   undo                 take back the last pick and its hand change
   commit               start the walk once every row is chosen
   walk                 continue along the line
-  equip buckler        prepare gear before walking. Use "unequip buckler" to take it off
-  equip greatsword remove hookblade buckler
+  equip buckler        put gear in a slot before walking, so you start fights with it.
+                       Use "unequip buckler" to put it back in your deck
   pick grit            take a card from loot or an unknown memory, or "pick none"
   Use the copy number to distinguish duplicates, e.g. "force rats#12 13"
 
@@ -29,6 +29,7 @@ The map
   go 3                 take the path to a stop, by its number on the map
   open                 open a vault
   rest                 clear a Strain, at a camp. The first time, you also get a Well Rested card
+  prepare              gain an equipment slot at a camp, instead of resting
 
 Growing, any time between fights
   trees                look through every tree, and what's in it
@@ -44,7 +45,7 @@ Fighting
   move totem r3        move something you've put in the line, with the right talent
   play well_rested choose find punch roundhouse
   activate hookblade r2    use a charge and your quick action
-  play buckler remove greatsword    equip from hand for this fight
+  play buckler         put gear on from your hand for this fight. It doesn't need a slot
   clear daze punch     clear a card by giving up others
   drop punch brace     discard cards, when you draw more than you can hold
   ability, end
@@ -61,7 +62,7 @@ A line from a scenario works too, such as {"walk":true}.
 // plain are the commands that are just one word.
 var plain = map[string]headless.Line{
 	"undo": {Undo: true}, "commit": {Commit: true},
-	"rest": {Rest: true}, "end": {End: true},
+	"rest": {Rest: true}, "prepare": {Prepare: true}, "end": {End: true},
 	"walk": {Walk: true}, "open": {Open: true}, "ability": {Ability: true},
 }
 
@@ -70,6 +71,7 @@ var named = map[string]func(name string) headless.Line{
 	"remember": readMemory,
 	"unlock":   func(name string) headless.Line { return headless.Line{Tree: sim.TreeID(name)} },
 
+	"equip":   func(name string) headless.Line { return headless.Line{Equip: headless.CardRef(name)} },
 	"unequip": func(name string) headless.Line { return headless.Line{Unequip: headless.CardRef(name)} },
 	"pick":    func(name string) headless.Line { return headless.Line{Pick: headless.CardRef(name)} },
 }
@@ -103,8 +105,6 @@ func read(text string) (headless.Line, error) {
 		return readGo(rest)
 	case "play":
 		return readUse(headless.Line{Play: headless.CardRef(rest[0])}, rest[1:])
-	case "equip":
-		return readUse(headless.Line{Equip: headless.CardRef(rest[0])}, rest[1:])
 	case "activate":
 		return readUse(headless.Line{Activate: headless.CardRef(rest[0])}, rest[1:])
 	}
@@ -146,9 +146,6 @@ func readUse(l headless.Line, words []string) (headless.Line, error) {
 // readHow reads one thing about how to use it, and returns the words after that.
 func readHow(l *headless.Line, words []string) ([]string, error) {
 	switch {
-	case words[0] == "remove" && len(words) > 1:
-		l.Remove = cards[headless.CardRef](words[1:])
-		return nil, nil
 	case words[0] == "choose" && len(words) > 1:
 		l.Choose, l.Find = sim.Way(words[1]), cards[sim.CardID](words[2:])
 		return nil, nil
@@ -216,12 +213,6 @@ func verb(l headless.Line) []any {
 // details is everything after that.
 func details(l headless.Line) []any {
 	var words []any
-	if len(l.Remove) > 0 {
-		words = append(words, "remove")
-		for _, ref := range l.Remove {
-			words = append(words, ref)
-		}
-	}
 	for _, id := range slices.Concat(l.Discard, l.Drop) {
 		words = append(words, id)
 	}

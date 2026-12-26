@@ -1,0 +1,4 @@
+{"note":"The Rupture Axe gives you Fierce 1 for every 4 Bleeding, counting every enemy. It goes up and down as they do."}
+{"setup":{"seed":1,"hand":["punch","punch"],"equipped":["rupture_axe"],"enemies":[{"id":"ogre","at":"r1","auras":{"bleeding":3}},{"id":"rat","at":"r2","auras":{"bleeding":5}}]}}
+{"expect":{"auras":{"fierce":2,"frenzied":1,"rupturing":1}}}
+{"play":"punch","at":"r2","expect":{"auras":{"frenzied":1,"rupturing":1}}}

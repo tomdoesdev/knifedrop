@@ -8,17 +8,14 @@ import (
 // readItem keeps targeting on the quick action. Playing the physical card
 // always equips it, even when the action needs an enemy.
 func (in *interpreter) readItem(d *definition) CardKind {
-	d.need("cost", "hands", "auras")
-	g := &Equipment{Hands: d.number("hands", 0), auras: d.auras("auras")}
-	if g.Hands > 2 {
-		d.fail("needs 0–2 hands")
-	}
+	d.need("cost", "auras")
+	g := &Equipment{auras: d.auras("auras")}
 	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 1), Charges: d.number("charges", 1), Gear: g}
-	c.Play = func(f *Fight, _ Rank) { f.wear(f.using, f.chosen.Remove) }
+	c.Play = func(f *Fight, _ Rank) { f.wear(f.using) }
 	if in.canWear(d, g.auras) {
 		c.Text, c.Signs = in.worn(g)
 	}
-	full := []string{"Hands free", "One hand", "Two hands"}[min(g.Hands, 2)] + ". " + c.Text
+	full := c.Text
 	if d.has(onUse) != d.has("charges") {
 		d.fail("needs both charges and on_use for a quick action, or neither")
 	}

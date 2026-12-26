@@ -85,9 +85,9 @@ func (a *app) use(at sim.Rank, way sim.Way, find []sim.CardID) {
 	case "placed":
 		c = sim.Command{Kind: sim.Shift, Index: a.view.Placed[a.which].Num, Target: at}
 	}
-	if held := a.held(); held != nil && held.Playable && (len(held.Swaps) > 0 || held.Quick && held.Grant != nil) {
+	if held := a.held(); held != nil && held.Playable && held.Quick && held.Grant != nil {
 		a.gearChoice = *held
-		a.over = "replace"
+		a.over = "grant"
 		a.opened = a.now
 		return
 	}

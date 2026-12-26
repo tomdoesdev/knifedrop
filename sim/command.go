@@ -13,7 +13,8 @@ const (
 
 	// These are for between fights, and belong to a Run.
 	Rest
-	Remember // a talent
+	PrepareGear // instead of resting, for another equipment slot
+	Remember    // a talent
 	OpenTree
 	Equip
 	Unequip
@@ -40,7 +41,6 @@ type Command struct {
 	Kind    CommandKind
 	Index   int      // which card in your hand, equipped item, or thing in the line, by its number
 	Target  Rank     // where it's aimed, if the card needs a target
-	Remove  []int    // physical copies to take off before equipping
 	Discard []int    // which cards in your hand you give up, to clear a card or because it's too full
 	Talent  TalentID // what to remember
 	Tree    TreeID   // which to open

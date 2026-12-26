@@ -100,11 +100,11 @@ func (a *app) inFan(i int) (x, y, turn, k, gap float64) {
 		return wide/2 + o*gap, 870, o * .8, min(1, gap/232), gap
 	}
 	mid := min(1075, 1010+50*max(0, float64(n)-5)) // a big hand keeps clear of your pips
-	// Keep the leftmost card (even when raised) clear of Pip's fifth slot.
+	// Keep the leftmost card (even when raised) clear of a full row of equipment.
 	// The discard step has its own layout above the entire row of controls.
 	gap = spread(n)
-	if a.view.Slots > 3 {
-		left, right := gearX(a.view.Slots-1)+88+134, 1510.
+	if n := len(a.view.Equipped); n > 3 {
+		left, right := gearX(n-1, n)+gearStep(n)+126, 1510.
 		mid = (left + right) / 2
 		gap = min(gap, (right-left)/float64(max(1, n-1)))
 	}
@@ -365,9 +365,12 @@ func (a *app) costs(p pen) {
 // Your ability is first, so it stays where it is as you use things up.
 const abilityX = 32.0
 
-func gearX(i int) float64 { return abilityX + 108 + 96*float64(i) }
+// gearStep is how far apart your equipment is. More than five pieces have to squeeze up.
+func gearStep(n int) float64 { return min(96, 480/float64(max(1, n))) }
 
-func (p pen) slot(x, y float64, c color.RGBA) { p.notched(x, y, 88, 88, 12, c) }
+func gearX(i, n int) float64 { return abilityX + 108 + gearStep(n)*float64(i) }
+
+func (p pen) slot(x, y, size float64, c color.RGBA) { p.notched(x, y, size, size, size*3/22, c) }
 
 // gear is what you're carrying, and what you can do yourself.
 func (a *app) gear(p pen) {
@@ -377,23 +380,22 @@ func (a *app) gear(p pen) {
 	p.symbol(sim.SignQuickly, 50, 936, 30, c)
 	p.write(bold, 23, 70, 936, c, left, times(pick(ready, 1, 0)))
 	a.abilityButton(p, abilityX)
-	p.fitted(label, 22, 120, 936, 176, bone, left, gearCount(v))
-	for i := range v.Slots {
-		p.slot(gearX(i), 964, faint(ink, .85))
-		if i < len(v.Equipped) {
-			a.item(p, i)
-		}
+	for i := range v.Equipped {
+		a.item(p, i)
 	}
 }
 
 func (a *app) item(p pen, i int) {
 	it, id := a.view.Equipped[i], fmt.Sprintf("gear%d", i)
-	x := gearX(i)
+	n := len(a.view.Equipped)
+	x, size := gearX(i, n), gearStep(n)-8
+	y := 1008 - size/2
+	p.slot(x, y, size, faint(ink, .85))
 	if a.from == "gear" && a.which == i || a.hot(id) && it.Playable {
-		p.slot(x, 964, slate)
+		p.slot(x, y, size, slate)
 	}
-	p.worn(it, x)
-	z := zone{id: id, x: x, y: 964, w: 88, h: 88, tip: func() *tip { return describing(it.Name, it.Text, it.Words, it.Notes, it.Super) }}
+	p.worn(it, x, size)
+	z := zone{id: id, x: x, y: y, w: size, h: size, tip: func() *tip { return describing(it.Name, it.Text, it.Words, it.Notes, it.Super) }}
 	if it.Playable {
 		z.do, z.lift = func() { a.choose("gear", i) }, func() { a.pickUp("gear", i) }
 	}
@@ -401,13 +403,14 @@ func (a *app) item(p pen, i int) {
 }
 
 // worn is dimmed while you can't use its quick action. If it doesn't have one, it's always working.
-func (p pen) worn(it player.Card, x float64) {
+func (p pen) worn(it player.Card, x, size float64) {
+	x, k := x+size/2, size/88
 	if !it.Quick {
-		p.itemPicture(string(it.ID), x+44, 1008, 60)
+		p.itemPicture(string(it.ID), x, 1008, 60*k)
 		return
 	}
-	p.faded(pick(it.Playable, 1, .45)).itemPicture(string(it.ID), x+44, 1008, 60)
-	p.tag(x+70, 1040, 19, bone, fmt.Sprint(it.Uses))
+	p.faded(pick(it.Playable, 1, .45)).itemPicture(string(it.ID), x, 1008, 60*k)
+	p.tag(x+26*k, 1008+32*k, 19*k, bone, fmt.Sprint(it.Uses))
 }
 
 func (p pen) itemPicture(id string, x, y, size float64) {
@@ -425,7 +428,7 @@ func (a *app) abilityButton(p pen, x float64) {
 	if !a.view.CanAbility {
 		q = p.faded(.35)
 	}
-	q.slot(x, 964, pick(a.hot("ability"), pale, lamp))
+	q.slot(x, 964, 88, pick(a.hot("ability"), pale, lamp))
 	means := sim.SignResting
 	if len(who.Signs) > 0 && len(who.Signs[0]) > 0 {
 		means = who.Signs[0][len(who.Signs[0])-1].Means

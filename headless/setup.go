@@ -60,7 +60,7 @@ func (b Bringing) setup() (sim.Setup, error) {
 		Adventurer: b.Adventurer, Health: b.Health, Threat: b.Threat,
 		Trees: b.Trees, Talents: b.talents(), Memories: b.Memories, Experience: b.Experience, Keepsakes: b.Keepsakes,
 		Deck: b.Deck, Equipped: b.Equipped,
-	}, cmp.Or(real("tree", b.Trees), real("talent", b.Talents), known(b.Deck, b.Equipped), b.Adventurer.CheckEquipment(b.Equipped))
+	}, cmp.Or(real("tree", b.Trees), real("talent", b.Talents), known(b.Deck, b.Equipped), sim.CheckEquipment(b.Equipped))
 }
 
 // talents adds what everyone starts with, unless you've chosen your own deck.

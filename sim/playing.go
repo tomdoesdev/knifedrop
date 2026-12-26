@@ -12,9 +12,6 @@ func (f *Fight) canPlay(c Command) error {
 	case !within(f.Hand, c.Index):
 		return ErrNoCard
 	}
-	if len(c.Remove) > 0 && !f.Hand[c.Index].Kind().Item() {
-		return ErrReplace
-	}
 	if c.Way == Absorb {
 		if f.Absorbs(f.Hand[c.Index]) == 0 {
 			return ErrNotTaken
@@ -23,7 +20,7 @@ func (f *Fight) canPlay(c Command) error {
 	}
 	held := f.Hand[c.Index]
 	if held.Kind().Item() {
-		return f.Adventurer.checkSwap(f.Equipped, held, c.Remove)
+		return nil // it doesn't need a slot during a fight
 	}
 	return f.canPlayCard(f.Kind(held), c)
 }

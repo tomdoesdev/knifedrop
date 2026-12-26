@@ -33,11 +33,6 @@ func (f *Fight) waysToUse(held Card, c Command) []Command {
 			return f.waysToAim(card, c)
 		}
 		return []Command{c}
-	case card.Item():
-		for _, off := range f.Adventurer.Replacements(f.Equipped, held) {
-			c.Remove = off
-			all = append(all, c)
-		}
 	case card.Targeted:
 		return f.waysToAim(card, c)
 	case card.Choose.Ways() != nil:

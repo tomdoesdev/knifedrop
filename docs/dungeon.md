@@ -58,7 +58,7 @@ Each piece of loot offers a card for your combat deck. You can inspect it and pa
 
 | Place | When you arrive | On the way |
 |---|---|---|
-| Camp | [Rest](#resting-direction), for some threat | A treasure room that helps you recover |
+| Camp | [Rest](#resting-direction), or [prepare your equipment](#preparing-equipment-decided), for some threat | A treasure room that helps you recover |
 | Vault | Lots of treasure, but opening it raises threat | A treasure room that teaches you something |
 | Crypt | The same treasure for free | A boss's room. Someone's guarding it, at the end of the board |
 | Stairs | Go down a level | A treasure room that heals you for the next level |
@@ -110,9 +110,18 @@ Each piece of loot offers a card for your combat deck. You can inspect it and pa
 
 **Why:** a camp is worth stopping at even when you have no Strain. You only get one at each camp, or you'd stay and collect them.
 
+### Preparing equipment [Decided]
+
+**Instead of resting, you can prepare your equipment, and get another [equipment slot](items.md#slots-decided) for the rest of the run.** You only get to do one of them at each camp. If you've rested, you can keep resting, but it's too late to prepare.
+
+**The choice:** shake off your Strain now, or be stronger in every fight from here on?
+
+**[Example]** Preparing adds as much threat as one rest.
+
 ## Open questions [Open]
 
 1. **How does a deeper level feel different?** There are more monsters, and they hit harder. *Suggestion: give each level terrain and events of its own.*
 2. **How many levels should a run have?** *Suggestion: two, until [a run is the right length](#how-long-a-run-takes-direction).*
 3. **Do we need the map, or only [two ways on](core.md#1-the-board-what-do-i-face-and-when)?** *Suggestion: keep the map while it's cheap, and see whether you plan a route or only pick the next stop.*
-4. **Do we need the Quiet Corner as well as camps?** *Suggestion: yes. It's the only [event](board.md#events-direction) that rests you.*
+4. **Should preparing your equipment add threat?** *Suggestion: yes, as much as a rest. If it were free, resting would be the only choice with a price.*
+5. **Do we need the Quiet Corner as well as camps?** *Suggestion: yes. It's the only [event](board.md#events-direction) that rests you.*

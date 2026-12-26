@@ -6,7 +6,7 @@
 -- you go down a level. These are the same in every dungeon, apart from what the Keeper
 -- sends when he notices you.
 
-local finds = { "burning_gauntlet", "hookblade", "buckler", "greatsword", "iron_boots", "bell_charm" }
+local finds = { "burning_gauntlet", "hookblade", "buckler", "greatsword", "iron_boots", "bell_charm", "spiked_knuckles", "rupture_axe" }
 
 -- The dungeon puts its own monsters on the board, and there are more of them further down.
 -- A guard is one of them, and so is the Keeper.

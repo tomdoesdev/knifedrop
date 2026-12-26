@@ -208,13 +208,37 @@ func (h hooks) reacts() bool { return len(h.asks) > 0 || len(h.on) > 0 }
 type reaction struct {
 	aura Aura
 	part part
+	worn int // which piece of equipment it's from, if that has a go of its own
+}
+
+// goes is one reaction for everything that gets its own go at something that only happens once
+// a turn. That's each piece of equipment you're wearing, and then everything else together.
+func (f *Fight) goes(who Subject, r reaction) []reaction {
+	if !r.part.onceATurn {
+		return []reaction{r}
+	}
+	var all []reaction
+	for _, g := range f.grants {
+		mine := func(o reaction) bool { return o.worn == g.from.worn }
+		if (heldAura{who, r.aura.ID}).keptBy(g) && !slices.ContainsFunc(all, mine) {
+			all = append(all, reaction{r.aura, r.part, g.from.worn})
+		}
+	}
+	return all
+}
+
+// stacksFor is how many stacks a reaction counts: all of them, or only that equipment's.
+func (f *Fight) stacksFor(who Subject, r reaction) int {
+	return f.stacksWhere(r.aura.ID, func(g grant) bool {
+		return heldAura{who, r.aura.ID}.keptBy(g) && (!r.part.onceATurn || g.from.worn == r.worn)
+	})
 }
 
 func (a Aura) reactions(when When) []reaction {
 	var all []reaction
 	for _, p := range a.parts {
 		if p.on[when] != nil {
-			all = append(all, reaction{a, p})
+			all = append(all, reaction{aura: a, part: p})
 		}
 	}
 	return all
@@ -225,11 +249,13 @@ func (a Aura) reactions(when When) []reaction {
 func (f *Fight) happens(who Subject, when When, m moment) {
 	var all []reaction
 	for _, a := range f.Auras(who) {
-		all = append(all, a.reactions(when)...)
+		for _, r := range a.reactions(when) {
+			all = append(all, f.goes(who, r)...)
+		}
 	}
 	slices.SortStableFunc(all, func(a, b reaction) int { return cmp.Compare(a.part.order, b.part.order) })
 	for _, r := range all {
-		if m.stacks = f.Stacks(who, r.aura.ID); m.stacks > 0 { // or something else has ended it
+		if m.stacks = f.stacksFor(who, r); m.stacks > 0 { // or something else has ended it
 			f.reacts(who, r, when, m)
 		}
 	}
@@ -240,7 +266,19 @@ func (f *Fight) react(who Subject, a Aura, when When, m moment) {
 	m.them = who
 	m.at = m.rank(f)
 	for _, r := range a.reactions(when) {
+		if r.part.onceATurn {
+			f.reactOnce(who, r, when, m)
+			continue
+		}
 		f.reacts(who, r, when, m)
+	}
+}
+
+// reactOnce is the same, for something that can only happen once a turn for each source.
+func (f *Fight) reactOnce(who Subject, r reaction, when When, m moment) {
+	for _, each := range f.goes(who, r) {
+		m.stacks = f.stacksFor(who, each)
+		f.reacts(who, each, when, m)
 	}
 }
 
@@ -258,7 +296,7 @@ func (f *Fight) mayReact(who Subject, r reaction, m moment) bool {
 		return false
 	}
 	if r.part.onceATurn {
-		f.once = append(f.once, reacted{who, r.part.ID})
+		f.once = append(f.once, reacted{who, r.part.ID, r.worn})
 	}
 	return true
 }
@@ -268,7 +306,7 @@ func (f *Fight) wouldReact(who Subject, r reaction, m moment) bool {
 	if r.part.onlyIf != nil && !r.part.onlyIf(f, who, r.told(m)) {
 		return false
 	}
-	return !r.part.onceATurn || !slices.Contains(f.once, reacted{who, r.part.ID})
+	return !r.part.onceATurn || !slices.Contains(f.once, reacted{who, r.part.ID, r.worn})
 }
 
 // told is a moment, with what an aura needs to know about itself.
@@ -281,12 +319,23 @@ func (r reaction) told(m moment) moment {
 func (f *Fight) asks(who Subject, when When, m moment) Sum {
 	var all Sum
 	for _, a := range f.Auras(who) {
-		m.stacks = a.Stacks
 		for _, p := range a.parts {
-			all = all.with(Part{f.answer(who, reaction{a.Aura, p}, when, m), a.Name})
+			if p.asks[when] != nil {
+				all = all.with(Part{f.answers(who, reaction{aura: a.Aura, part: p}, when, m), a.Name})
+			}
 		}
 	}
 	return all
+}
+
+// answers adds up what every source of an aura answers.
+func (f *Fight) answers(who Subject, r reaction, when When, m moment) int {
+	n := 0
+	for _, each := range f.goes(who, r) {
+		m.stacks = f.stacksFor(who, each)
+		n += f.answer(who, each, when, m)
+	}
+	return n
 }
 
 // ask is a question that's only about you.
@@ -298,17 +347,17 @@ func (f *Fight) answered(when When) bool {
 }
 
 func (f *Fight) answer(who Subject, r reaction, when When, m moment) int {
-	ask := r.part.asks[when]
-	if ask == nil || !f.mayReact(who, r, m) {
+	if !f.mayReact(who, r, m) {
 		return 0
 	}
-	return ask(f, who, r.told(m))
+	return r.part.asks[when](f, who, r.told(m))
 }
 
 // reacted is something that only happens once a turn, and has.
 type reacted struct {
 	who    Subject
 	effect EffectID
+	worn   int // which piece of equipment it was from, because each gets its own go
 }
 
 const tooDeep = 20 // auras setting off auras
@@ -331,7 +380,7 @@ func (f *Fight) refuses(who Subject, a Aura, stacks int) bool {
 	refused, now := false, moment{stacks: stacks, giver: f.source.enemy}
 	for _, p := range a.parts {
 		if p.beforeApplied != nil && !refused {
-			f.inTheNameOf(who, reaction{a, p}, now, func(m moment) { refused = !p.beforeApplied(f, who, m) })
+			f.inTheNameOf(who, reaction{aura: a, part: p}, now, func(m moment) { refused = !p.beforeApplied(f, who, m) })
 		}
 	}
 	return refused

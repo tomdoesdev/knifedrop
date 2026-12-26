@@ -195,7 +195,7 @@ func (a *app) where() string {
 		return "fight"
 	case v.Row.Phase == sim.Walking:
 		return fmt.Sprintf("walk %d", v.Row.At)
-	case v.Row.Phase == sim.Routing && !a.left && (a.offers(sim.OpenUp) != nil || a.offers(sim.Rest) != nil):
+	case v.Row.Phase == sim.Routing && !a.left && len(a.stopOffers()) > 0:
 		return "stop"
 	}
 	return string(v.Row.Phase)
@@ -290,8 +290,8 @@ func (a *app) press(playing bool) {
 // back closes whatever's open, or puts down what you're holding.
 func (a *app) back() {
 	switch {
-	case a.over == "replace":
-		a.over = pick(a.where() == "place", "loadout", "")
+	case a.over == "grant":
+		a.over = ""
 		a.letGo()
 	case a.over == "exchange":
 		a.over = "talents"

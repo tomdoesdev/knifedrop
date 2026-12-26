@@ -106,9 +106,9 @@ var rowDeeds = map[string]func(*given) rowDeed{
 	// At a stop on the map. They're only there for the rules to find, because what they do is
 	// up to the map.
 	campHere: func(g *given) rowDeed {
-		r := mapDeed("rest to clear Strain. The first time, you get a Well Rested card too", SignCamping)(g)
+		r := mapDeed("either rest to clear Strain, with a Well Rested card the first time, or prepare your equipment for another slot", SignCamping)(g)
 		r.show = func(int) Signs {
-			return Signs{{Means: SignBadCard, N: 1}, {Means: SignThen}, {Means: SignClearing}, {Means: SignThreat, N: RestThreat, Plus: true}}
+			return Signs{{Means: SignBadCard, N: 1}, {Means: SignThen}, {Means: SignClearing}, {Means: SignThreat, N: CampThreat, Plus: true}}
 		}
 		return r
 	},

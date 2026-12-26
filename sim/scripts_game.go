@@ -109,10 +109,13 @@ var actions = map[string]lua.LGFunction{
 	"summon": summon,
 	"stacks": countAura,
 	"has":    hasEffect,
+
+	"enemy_stacks": countOnEnemies,
+	"turns_left":   countTurns,
 }
 
 // questions are what a script can ask, even if it can't change anything.
-var questions = map[string]lua.LGFunction{"stacks": countAura, "has": hasEffect}
+var questions = map[string]lua.LGFunction{"stacks": countAura, "has": hasEffect, "enemy_stacks": countOnEnemies, "turns_left": countTurns}
 
 // spendAura answers with how many there were to use up.
 func spendAura(L *lua.LState) int {
@@ -128,6 +131,22 @@ func countAura(L *lua.LState) int {
 	n := 0
 	if who, ok := subject(L, 2); ok {
 		n = self(L).Stacks(who, known[AuraID](L, 3, "aura"))
+	}
+	L.Push(lua.LNumber(n))
+	return 1
+}
+
+// countOnEnemies adds up how much of an aura every enemy has.
+func countOnEnemies(L *lua.LState) int {
+	L.Push(lua.LNumber(self(L).onEnemies(known[AuraID](L, 2, "aura"))))
+	return 1
+}
+
+// countTurns answers with 0 if time doesn't end it.
+func countTurns(L *lua.LState) int {
+	n := 0
+	if who, ok := subject(L, 2); ok {
+		n = self(L).turnsLeft(who, known[AuraID](L, 3, "aura"))
 	}
 	L.Push(lua.LNumber(n))
 	return 1

@@ -114,7 +114,7 @@ type Setup struct {
 	Experience int        // towards your next one
 	Keepsakes  int        // to open trees with
 	Deck       []CardID   // any other cards of yours
-	Equipped   []CardID   // explicit scenario copies, also owned
+	Equipped   []CardID   // explicit scenario copies, also owned. There are always enough slots for them
 	Lasting    []Lasting
 }
 
@@ -265,9 +265,6 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 func (f *Fight) Check(c Command) error {
 	if f.Outcome != Ongoing {
 		return ErrFightOver
-	}
-	if len(c.Remove) > 0 && c.Kind != PlayCard {
-		return ErrReplace
 	}
 	if f.Drop > 0 || c.Kind == DropCards {
 		return f.canDrop(c)

@@ -46,14 +46,24 @@ func (a Aura) stops(when When) bool {
 func (f *Fight) stopper(who Subject, when When) (reaction, bool) {
 	m := f.about(who, 0)
 	for _, a := range f.Auras(who) {
-		m.stacks = a.Stacks
 		for _, p := range a.parts {
-			if r := (reaction{a.Aura, p}); p.stops(when) && f.wouldReact(who, r, m) {
+			if r, found := f.readyToStop(who, reaction{aura: a.Aura, part: p}, when, m); found {
 				return r, true
 			}
 		}
 	}
 	return reaction{}, false
+}
+
+// readyToStop is the first source of an aura that can still react this turn.
+func (f *Fight) readyToStop(who Subject, r reaction, when When, m moment) (reaction, bool) {
+	if !r.part.stops(when) {
+		return reaction{}, false
+	}
+	return find(f.goes(who, r), func(each reaction) bool {
+		m.stacks = f.stacksFor(who, each)
+		return f.wouldReact(who, each, m)
+	})
 }
 
 // wouldStop is whether anything of someone's would stop something. Nothing happens.
@@ -73,6 +83,6 @@ func (f *Fight) stopped(who Subject, when When) bool {
 }
 
 func (f *Fight) stopIt(who Subject, r reaction, when When, m moment) {
-	m.stacks = f.Stacks(who, r.aura.ID)
+	m.stacks = f.stacksFor(who, r)
 	f.reacts(who, r, when, m)
 }

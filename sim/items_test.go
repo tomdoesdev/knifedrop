@@ -31,22 +31,19 @@ func checkPreview(t *testing.T, f *Fight, c Card, at Rank, want int) {
 	}
 }
 
-// Swapping ends the passive immediately. It never recalls the card that was
-// already granted and never puts the temporary card in the permanent deck.
-func TestGrantedCardOutlivesEquipment(t *testing.T) {
+// Playing more equipment leaves what you're wearing alone, and the card it already gave you. The
+// temporary card never joins the permanent deck.
+func TestPlayingEquipmentKeepsTheRest(t *testing.T) {
 	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: []CardID{"hookblade", "punch"}, Equipped: []CardID{"greatsword"}}, lineUp([]EnemyID{"ogre"}))
 	mustApply(t, f, Command{Kind: Activate})
 	blade := slices.Index(idsOf(f.Hand), CardID("hookblade"))
-	mustApply(t, f, Command{Kind: PlayCard, Index: blade, Remove: []int{f.Equipped[0].Num}})
-	if !f.Hand[1].Bonus() || f.Hand[1].Spare() || f.Graveyard[0].Spent != 1 {
-		t.Fatal("swap lost the grant or restored the spent charge")
-	}
-	if n := f.Forecast(f.Hand[0], 0)[0]; n != 6 {
-		t.Fatalf("punch after removal dealt %d", n)
+	mustApply(t, f, Command{Kind: PlayCard, Index: blade})
+	if !f.Hand[1].Bonus() || f.Hand[1].Spare() || len(f.Equipped) != 2 || f.Equipped[0].Spent != 1 {
+		t.Fatal("playing equipment lost the grant or restored the spent charge")
 	}
 	mustApply(t, f, Command{Kind: PlayCard, Index: 1})
-	if f.Exertion != 3 || f.Graveyard[1].ID != "wide_swing" || len(SingleFight(f).Deck()) != 3 {
-		t.Fatal("grant cost or destination changed")
+	if f.Graveyard[0].ID != "wide_swing" || len(SingleFight(f).Deck()) != 3 {
+		t.Fatal("wrong destination for the grant")
 	}
 }
 

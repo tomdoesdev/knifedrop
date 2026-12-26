@@ -200,7 +200,9 @@ func (s screen) held() {
 	for _, c := range v.Hand {
 		s.card("play", handName(v.Hand, c), c)
 	}
-	s.gearCount()
+	if len(v.Equipped) > 0 {
+		s.say("Equipment you have on:")
+	}
 	for _, c := range v.Equipped {
 		if !c.Quick {
 			s.row("Wearing "+string(c.ID), c.Name+". "+c.Text)
@@ -279,8 +281,6 @@ func (s screen) card(verb, name string, c player.Card) {
 		s.row("clear "+string(c.ID)+" ...", about+" (and name the cards you give up)")
 	case !c.Playable:
 		s.row("("+name+")", about)
-	case len(c.Swaps) > 0:
-		s.replacements(typed, c, about+over(c.Overexerts))
 	case len(c.Targets) > 0:
 		s.say("  %s", about)
 		s.targets(typed, c)
@@ -471,14 +471,9 @@ func counted[T any](all []T, id func(T) sim.CardID) string {
 	return cmp.Or(strings.Join(parts, ", "), "nothing")
 }
 
-// gearCount makes the hand limit visible even when there are free slots.
-func (s screen) gearCount() {
-	s.say("Equipment  %d/%d slots  %d/2 hands", len(s.v.Equipped), s.v.Slots, s.v.Hands)
-}
-
 // loadout only offers changes while setting out a board.
 func (s screen) loadout(edit bool) {
-	s.gearCount()
+	s.say("Equipment  %d/%d slots", len(s.v.Equipped), s.v.Slots)
 	for _, c := range s.v.Equipped {
 		typed := "Wearing " + string(c.ID)
 		if edit {
@@ -486,30 +481,19 @@ func (s screen) loadout(edit bool) {
 		}
 		s.row(typed, c.Name+". "+c.Text)
 	}
-	if !edit {
-		return
-	}
-	for _, c := range s.v.Pack {
-		typed := "equip " + itemName(s.v.Pack, c)
-		about := fmt.Sprintf("[%d] %s. %s", c.Cost, c.Name, c.Text)
-		if len(c.Swaps) > 0 {
-			s.replacements(typed, c, about)
-			continue
-		}
-		s.row(typed, about)
+	if edit {
+		s.pack()
 	}
 }
 
-// replacements prints complete commands. Typing one confirms that exact trade.
-func (s screen) replacements(typed string, c player.Card, about string) {
-	s.say("  %s", about)
-	for _, choice := range c.Swaps {
-		names := []string{}
-		for _, item := range s.v.Equipped {
-			if slices.Contains(choice.Command.Remove, item.Num) {
-				names = append(names, itemName(s.v.Equipped, item))
-			}
+func (s screen) pack() {
+	for _, c := range s.v.Pack {
+		name := itemName(s.v.Pack, c)
+		about := fmt.Sprintf("[%d] %s. %s", c.Cost, c.Name, c.Text)
+		if c.Playable {
+			s.row("equip "+name, about)
+		} else {
+			s.row("("+name+")", about+" (no free slot)")
 		}
-		s.row(typed+" remove "+strings.Join(names, " "), choice.Name)
 	}
 }

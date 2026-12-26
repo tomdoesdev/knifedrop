@@ -59,7 +59,7 @@ const COINS = {
   soaked: 'wave', fused: 'bomb', exhausted: 'heart', taunting: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held', scorching: 'flame', kindled: 'flame',
   caught_breath: 'sun', arriving_tired: 'pip', on_spikes: 'spring', on_loose_floor: 'spring', on_tripwire: 'spring',
   heavy_silence: 'hush', looming: 'eye', on_edge: 'whet', stoked: 'flame', full_of_breath: 'breath', patient: 'wait', bloodthirsty: 'blood',
-  deflecting: 'buckler', resounding: 'bell', stomping: 'boots', cleaving: 'sword', snagging: 'hookblade',
+  deflecting: 'buckler', resounding: 'bell', stomping: 'boots', cleaving: 'sword', snagging: 'hookblade', barbed: 'knuckles', frenzied: 'axe', rupturing: 'blood',
 }
 
 const CARD_ART = {
@@ -75,6 +75,7 @@ const ITEMS = {
   burning_gauntlet: ['gauntlet', '#ff803f'], hookblade: ['hookblade', '#88e2d7'],
   buckler: ['buckler', '#ffc85a'], greatsword: ['sword', '#dfe3f2'],
   iron_boots: ['boots', '#c3baff'], bell_charm: ['bell', '#ffe08a'],
+  spiked_knuckles: ['knuckles', '#c9cbe0'], rupture_axe: ['axe', '#ff6b5e'],
 }
 const thing = (id, fill, cut) => `<g transform="translate(5 7)" style="color:${K};--cut:${K}">${ICONS[id]}</g><g style="color:${fill};--cut:${cut}">${ICONS[id]}</g>`
 
@@ -184,9 +185,9 @@ const JOBS = {
   // Bake just the equipment and its granted cards without touching other art.
   async equipment() {
     for (const [id, [icon, fill]] of Object.entries(ITEMS)) await save(`items/${id}.png`, await paint(wrap(thing(icon, fill, K), [-4, -4, 76, 76], 3)))
-    const all = { ...ITEMS, wide_swing: ['sweep', '#ffe3a8'], flamethrower: ['flame', '#ffb442'] }
+    const all = { ...ITEMS, wide_swing: ['sweep', '#ffe3a8'], flamethrower: ['flame', '#ffb442'], rupture: ['blood', '#ff6b5e'] }
     for (const [id, [icon, fill]] of Object.entries(all)) {
-      const hue = ITEMS[id] ? HUES.item : id === 'wide_swing' ? HUES.attack : HUES.storm
+      const hue = ITEMS[id] ? HUES.item : id === 'wide_swing' || id === 'rupture' ? HUES.attack : HUES.storm
       const art = rays(103, 76, '#ffffff16') + floor() + `<g transform="translate(56 18) scale(1.5)">${thing(icon, fill, hue)}</g>`
       await save(`cards/${id}.png`, await paint(wrap(art, [0, 0, 206, 142], 2.5, { cut: hue, hue })))
     }

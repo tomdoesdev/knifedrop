@@ -121,6 +121,8 @@ type Effect struct {
 	harms     bool       // it's bad for whoever has it
 	only      holder     // whose it does anything for, or nothing if it's the same for anyone
 	own       ownSigns   // what it does in signs, if they can't be worked out
+	keepsUp   AuraID     // another aura that you have because of it. keeping.go explains it
+	howMuch   question[int]
 	hooks
 }
 
@@ -156,7 +158,6 @@ const (
 	cured     ending = "cured"
 	died      ending = "death" // whoever had it
 	giverDied ending = "giver_died"
-	takenOff  ending = "taken_off" // the equipment that gave it
 )
 
 // Aura is a condition someone can have: a name, what it does, and what more of it does.

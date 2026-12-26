@@ -1,7 +1,7 @@
--- Equipment that takes both hands.
+-- Equipment for hitting whoever is behind the front.
 
 item {
-  id = "greatsword", name = "Greatsword", cost = 2, hands = 2, charges = 1,
+  id = "greatsword", name = "Greatsword", cost = 2, charges = 1,
   auras = { cleaving = 3 },
   on_use = { add_to_hand("wide_swing") },
 }

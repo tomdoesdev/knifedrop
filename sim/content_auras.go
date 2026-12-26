@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -12,12 +13,16 @@ import (
 func (in *interpreter) readEffect(d *definition) Effect {
 	d.need("text")
 	e := Effect{ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
-		adds: Stat(d.text("adds")), onceATurn: d.flag("once_a_turn"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), after: ids[EffectID](d.list("after")), hooks: in.readHooks(d)}
+		adds: Stat(d.text("adds")), onceATurn: d.flag("once_a_turn"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), after: ids[EffectID](d.list("after")), hooks: in.readHooks(d),
+		keepsUp: AuraID(d.text("keeps_up")), howMuch: in.howMuch(d, "how_much")}
 	if d.has("adds") && !slices.Contains(stats, e.adds) {
 		d.fail("there's nothing called %q to add to", e.adds)
 	}
 	if !slices.Contains([]holder{"", youHave, theyHave}, e.only) {
 		d.fail("only should be %q or %q", youHave, theyHave)
+	}
+	if (e.keepsUp == "") != (e.howMuch == nil) {
+		d.fail("keeps_up and how_much go together")
 	}
 	e.checkDoes(d)
 	return e
@@ -53,7 +58,7 @@ func (e Effect) waitsFor(others []Effect) bool {
 
 // checkDoes makes sure an effect does something, or says that it's only a marker.
 func (e Effect) checkDoes(d *definition) {
-	does := e.adds != "" || e.hooks.any()
+	does := e.adds != "" || e.keepsUp != "" || e.hooks.any()
 	switch marker := d.flag("marker"); {
 	case marker && does:
 		d.fail("does something, so it isn't only a marker")
@@ -272,6 +277,23 @@ func (in *interpreter) checkAuras() error {
 	return nil
 }
 
+// checkKept makes sure that whatever an aura keeps up is real, and only ends along with it.
+func (in *interpreter) checkKept(a Aura) error {
+	for _, p := range a.parts {
+		if p.keepsUp == "" {
+			continue
+		}
+		k, ok := in.auras[p.keepsUp]
+		switch {
+		case !ok:
+			return fmt.Errorf("there's no aura called %q", p.keepsUp)
+		case k.usual != (Term{}) || k.shuffled() != nil || k.keeps():
+			return fmt.Errorf("%s ends by itself, or keeps up something else, so nothing can keep it up", p.keepsUp)
+		}
+	}
+	return nil
+}
+
 // checkAura writes what an aura does, if that's only to put cards in your deck. They've all
 // been read by now.
 func (in *interpreter) checkAura(a Aura) error {
@@ -279,5 +301,5 @@ func (in *interpreter) checkAura(a Aura) error {
 		a.Text = "In your deck for this fight: " + cardNames(a.shuffled(), in.cards)
 		in.auras[a.ID] = a
 	}
-	return nil
+	return in.checkKept(a)
 }

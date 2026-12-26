@@ -23,10 +23,10 @@ const aTree = `card { id = "t", name = "T", cost = 1, on_use = { damage(1) } } t
 func TestContentMistakes(t *testing.T) {
 	card := func(fields string) string { return taught + "\ncard { id = \"x\", name = \"X\", " + fields + " }" }
 	item := func(fields string) string {
-		return "\n" + `aura { id = "w", name = "W", text = "?", on_turn = { heal(1) } }` + "\nitem { cost = 1, hands = 1, charges = 1, auras = { \"w\" }, id = \"x\", name = \"X\", " + fields + " }"
+		return "\n" + `aura { id = "w", name = "W", text = "?", on_turn = { heal(1) } }` + "\nitem { cost = 1, charges = 1, auras = { \"w\" }, id = \"x\", name = \"X\", " + fields + " }"
 	}
 	worn := func(fields string) string {
-		return "\nitem { cost = 1, hands = 1, id = \"x\", name = \"X\", " + fields + " }"
+		return "\nitem { cost = 1, id = \"x\", name = \"X\", " + fields + " }"
 	}
 	enemy := func(fields string) string { return "\nenemy { id = \"x\", name = \"X\", health = 5, " + fields + " }" }
 	row := func(fields string) string { return "delve_card { id = \"x\", name = \"X\", " + fields + " }" }
@@ -72,7 +72,7 @@ func TestContentMistakes(t *testing.T) {
 		{"hitting them half a time", card(`cost = 1, on_use = { damage(1, 0.5) }`), "damage needs how many times: a whole number"},
 		{"dodging while you hit", card(`cost = 1, on_use = { damage(1), step_past() }`), "can't be part of an attack"},
 		{"a talent with a missing card", taught, `test.lua:1: talent "bare_hands": there's no card called "x" that could be yours`},
-		{"equipment that does nothing while you wear it", "\nitem { id = \"x\", name = \"X\", cost = 1, hands = 1, charges = 1, on_use = { block(5) } }", "needs auras"},
+		{"equipment that does nothing while you wear it", "\nitem { id = \"x\", name = \"X\", cost = 1, charges = 1, on_use = { block(5) } }", "needs auras"},
 		{"missing equipment grant", item(`on_use = { add_to_hand("missing") }`), `there's no card called "missing"`},
 		{"wearing a missing aura", worn(`auras = { "rock" }`), `item "x": there's no aura called "rock"`},
 		{"wearing something that runs out", hurts + `aura { id = "short", name = "S", text = "?", lasts = 2, on_turn = { hurt(1) } }` + worn(`auras = { "short" }`), "short ends by itself"},
@@ -161,7 +161,9 @@ func TestContentMistakes(t *testing.T) {
 		{"two steps with one name", enemy(`plan = { { name = "a", damage = 1 }, { name = "a", damage = 2 } }`), `there are two steps called "a"`},
 		{"choosing from a fixed start", enemy(`fixed_start = true, plan = { { name = "a", damage = 1 } }, choose = function() end`), "doesn't need fixed_start"},
 		{"two of an enemy", enemy(`plan = { { damage = 1 } }`) + enemy(`plan = { { damage = 1 } }`), "there are two of these"},
-		{"no slots", who(`ability = { name = "A", on_use = { recover(1) } }`), `adventurer "x": needs slots`},
+		{"keeping up nothing real", "\n" + `effect { id = "e", name = "E", text = "?", keeps_up = "luck", how_much = function() return 1 end } aura { id = "w", name = "W", max_stacks = 1, effects = { e = 1 } }`, `there's no aura called "luck"`},
+		{"keeping up something without saying how much", "\n" + `effect { id = "e", name = "E", text = "?", keeps_up = "w" }`, "keeps_up and how_much go together"},
+		{"slots below none", who(`slots = -1, ability = { name = "A", on_use = { recover(1) } }`), `slots should be a whole number`},
 		{"a useless ability", who(`slots = 1, ability = { name = "A" }`), `adventurer "x", ability: does nothing`},
 		{"an ability you aim", who(`slots = 1, ability = { name = "A", on_use = { damage(1) } }`), "abilities can't be aimed"},
 		{"an ability without a name", who(`slots = 1, ability = { on_use = { recover(1) } }`), "ability: needs name"},
