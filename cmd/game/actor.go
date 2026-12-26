@@ -38,6 +38,9 @@ type actor struct {
 	died    float64 // when, or 0
 	hit     float64 // when they were last hurt
 	came    float64
+	flight  flight
+	torn    bool // a finisher's about to tear them apart
+	gone    bool // and now there's nobody to draw
 }
 
 func (a *actor) play(clip string, now float64) {
@@ -60,6 +63,7 @@ func (a *actor) settle(usual string, now float64) {
 // move works out how they look now. still is for people who'd rather nothing moved.
 func (a *actor) move(now, dt float64, still bool) {
 	a.x += (a.goal - a.x) * min(1, dt/90)
+	a.flight.move(now)
 	if now > a.back {
 		a.jump = 0
 	}
@@ -98,17 +102,31 @@ func (a *actor) rest(clip look.Clip, now float64, still bool) {
 // lands is how long until a clip hits.
 func (a *actor) lands(clip string) float64 { return a.puppet.Moves.Clips[clip].Lands() }
 
+// lying is how far over someone is when they're flat on the floor.
+const lying = 82.0
+
 // draw is them, wherever they are, falling over if they're beaten.
 func (p pen) actor(a *actor, floor, tall, now float64) {
-	q := p.faded((now-a.came)/260).to(a.x+a.lunge, floor)
+	q := p.faded((now-a.came)/260).standing(a, floor, tall, now)
 	if a.died > 0 {
-		t := look.Ease((now - a.died) / 420)
-		q = q.turned(t * 82 * a.away()).faded(1 - (now-a.died-300)/320)
+		q = q.faded(1 - (now-a.died-300)/320)
 	}
 	q.puppet(a.puppet, a.pose, 0, 0, tall)
 	if since := now - a.hit; a.hit > 0 && since < 170 {
 		q.glow(0, -tall*.55, tall*.5, tall*.62, cream, .75*(1-since/170))
 	}
+}
+
+// standing is a pen for someone, from their feet, even if they're not on them any more.
+func (p pen) standing(a *actor, floor, tall, now float64) pen {
+	p = p.to(a.x+a.lunge, floor)
+	switch {
+	case a.flight.since > 0:
+		return p.tumbling(a, tall)
+	case a.died > 0:
+		return p.turned(look.Ease((now-a.died)/420) * lying * a.away())
+	}
+	return p
 }
 
 // away is which way they fall.

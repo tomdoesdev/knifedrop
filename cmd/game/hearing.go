@@ -229,7 +229,9 @@ func louder(name string) func(*app, sim.Event) {
 const aLot = 8
 
 // hearCard is a card's own sound, or how you move for it.
-func (a *app) hearCard(id sim.CardID) { a.hear("cards/"+string(id), a.clipFor(id)) }
+func (a *app) hearCard(id sim.CardID) {
+	a.hear("cards/"+string(id), a.kit.look.Sound(a.moved(id).Swing(0)))
+}
 
 // hearVoice is whoever that was. Everyone who can be beaten has a sound of their own.
 func (a *app) hearVoice(who sim.Subject) {

@@ -75,10 +75,14 @@ func showing() map[sim.EventKind]func(*app, sim.Event) {
 
 // Where signs rise up from.
 func (a *app) overHead(who sim.Subject) (x, y float64) {
-	if on := a.people[who]; on != nil && who != sim.You {
-		return on.goal, floor - 190
+	on := a.people[who]
+	switch {
+	case on == nil || who == sim.You:
+		return a.you().goal, floor - 236
+	case on.flight.since > 0: // behind you, so it doesn't cover them
+		return on.goal - 340, floor - 330
 	}
-	return a.you().goal, floor - 236
+	return on.goal, floor - 190
 }
 
 func (a *app) riseOver(who sim.Subject, size float64, line ...sim.Sign) {
@@ -137,33 +141,17 @@ func (a *app) gesture(clip string) {
 	a.wait(a.you().lands(clip))
 }
 
-// clipFor is how you move for a card.
-func (a *app) clipFor(id sim.CardID) string {
-	if clip := a.kit.look.Clip(string(id)); clip != "" {
-		return clip
-	}
-	switch id.Kind().Shape() {
-	case sim.Attack:
-		return "punch"
-	case sim.Defend:
-		return "block"
-	}
-	return "reach"
-}
-
 func (a *app) showPlayed(e sim.Event) {
 	a.then(func() { a.throwCard(e.Card.ID, 1180, 300, .62) })
-	if at := a.aimedCard(e); at != nil {
-		a.then(func() { a.you().leap(at.goal-165, a.now, 330) })
+	if e.Card.ID.Kind().Shape() == sim.Attack {
+		a.attack(e.Card, a.aimedCard(), a.rest)
+		return
 	}
-	a.gesture(a.clipFor(e.Card.ID))
+	a.gesture(a.moved(e.Card.ID).Swing(0))
 }
 
 // aimedCard is whoever you're about to hit, if you've got to go over there to do it.
-func (a *app) aimedCard(e sim.Event) *actor {
-	if e.Card.ID.Kind().Shape() != sim.Attack {
-		return nil
-	}
+func (a *app) aimedCard() *actor {
 	for _, foe := range a.view.Enemies {
 		if foe.At == a.aimed && a.people[foe.Num] != nil {
 			return a.people[foe.Num]
@@ -260,6 +248,9 @@ func (a *app) showDied(e sim.Event) {
 			foe.Health, foe.Signs, foe.Breaks, foe.Auras = 0, nil, 0, nil
 		}
 	})
+	if on := a.people[e.Who]; on != nil && !on.torn && a.worthy(e.Who) {
+		a.later(260, func() { a.tear(e.Who) }) // something else killed them, such as Burning
+	}
 	a.wait(200)
 	a.later(520, func() {
 		a.view.Enemies = slices.DeleteFunc(slices.Clone(a.view.Enemies), func(foe player.Enemy) bool { return foe.Num == e.Who })

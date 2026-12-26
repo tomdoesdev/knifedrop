@@ -240,7 +240,6 @@ const JOBS = {
     await save('stops/vault.png', await paint(wrap(arch(300, 552, 520, 520, '#0f2032') + arch(300, 552, 440, 456, '#6c6a86') + arch(282, 552, 380, 420, '#8d8fae') + P('#45435e', '80,280 520,270 520,306 80,316', '80,440 520,432 520,466 80,474') + C('#e0b050', [112, 298, 11], [488, 288, 11], [112, 458, 11], [488, 450, 11]) + `<g transform="translate(204 260) scale(3)" style="color:#ffc85a;--cut:#120d1d">${ICONS.vault}</g>`, [0, 0, 600, 570], 2)))
     await save('stops/crypt.png', await paint(wrap(arch(300, 552, 520, 480, '#120d1d') + arch(300, 552, 440, 420, '#2b2549') + P('#6c6a86', '60,190 300,60 540,190 540,226 60,226') + P('#8d8fae', '60,190 300,60 310,64 100,196 100,226 60,226') + P('#6c6a86', '96,226 146,226 146,552 96,552', '454,226 504,226 504,552 454,552') + P('#8d8fae', '96,226 114,226 114,552 96,552', '454,226 472,226 472,552 454,552') + `<g transform="translate(220 290) scale(2.5)" style="color:#ff5a45;--cut:#120d1d">${ICONS.skull}</g>`, [0, 0, 600, 570], 2)))
     await save('stops/lamp.png', await paint(wrap(lamp(60, 420), [0, 0, 120, 500], 2)))
-    await save('people/you.json', { clips: YOUR_CLIPS })
     await save('people/foe.json', { poses: FOE_POSES, clips: FOE_CLIPS })
     await marta()
   },

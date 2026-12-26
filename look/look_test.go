@@ -72,7 +72,11 @@ func TestEveryoneIsAPuppet(t *testing.T) {
 
 func TestClipsUsePosesThatExist(t *testing.T) {
 	l := load(t)
-	for _, id := range []string{"marta", "pip", "skeleton"} {
+	who := []string{"skeleton"}
+	for _, a := range sim.Adventurers() {
+		who = append(who, string(a.ID))
+	}
+	for _, id := range who {
 		p, err := l.Puppet(id)
 		if err != nil {
 			t.Fatal(err)

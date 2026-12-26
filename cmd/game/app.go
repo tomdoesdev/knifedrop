@@ -183,7 +183,7 @@ func (a *app) arrive() {
 	a.turn(func() {
 		a.view = now
 		a.intermission = intermission{since: a.now, tree: a.tree}
-		a.people = nil
+		a.people, a.camera, a.remains = nil, camera{}, nil
 		a.setTheStage()
 		if a.walking() {
 			a.hear("steps")
@@ -248,7 +248,7 @@ func (a *app) fading() {
 }
 
 func (a *app) Update() error {
-	a.dt = 1000 / 60.0 * a.prefs.pace()
+	a.dt = a.camera.passes(1000 / 60.0 * a.prefs.pace())
 	a.now += a.dt
 	a.kit.hangSome()
 	a.in = a.read()

@@ -1,0 +1,157 @@
+package main
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"knifedrop/session"
+)
+
+// fighting starts a fight with some cards in your hand.
+func fighting(t *testing.T, setup string) *app {
+	t.Helper()
+	a := newTestApp(t)
+	line := fmt.Sprintf(`{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace"],%s}}`, setup)
+	s, err := session.Replay(a.dir, "a fight", strings.NewReader(line))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.enter(s)
+	t.Cleanup(func() {
+		if err := a.close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return a
+}
+
+// watched is what you saw of one card.
+type watched struct {
+	clips []string // each time you started one
+	near  float64  // the closest the camera got
+	took  float64  // how long, in milliseconds that don't slow down
+}
+
+func (a *app) watch(t *testing.T, line string) watched {
+	t.Helper()
+	const frame, most = 1000.0 / 60, 60 * 10
+	if err := a.line(line, false); err != nil || a.trouble != "" {
+		t.Fatal(err, a.trouble)
+	}
+	var w watched
+	was := a.you().since
+	for range most {
+		if a.next == nil {
+			return w
+		}
+		a.dt = a.camera.passes(frame)
+		a.now += a.dt
+		a.rolling()
+		a.move()
+		was = w.see(a, was)
+		w.took += frame
+	}
+	t.Fatal("it's still being shown ten seconds later")
+	return w
+}
+
+// see notices a new clip, and says when the latest one started.
+func (w *watched) see(a *app, was float64) float64 {
+	w.near = max(w.near, a.camera.near)
+	you := a.you()
+	if you.clip != "" && you.since != was {
+		w.clips = append(w.clips, you.clip)
+		return you.since
+	}
+	return was
+}
+
+func TestEachBlowIsASwing(t *testing.T) {
+	for name, c := range map[string]struct {
+		setup, play string
+		want        []string
+	}{
+		"three blows":     {`"hand":["flurry_of_blows"],"enemies":[{"id":"ogre","at":"r1"}]`, `{"play":"flurry_of_blows"}`, []string{"jab", "cross", "hook"}},
+		"one blow":        {`"hand":["jab"],"enemies":[{"id":"ogre","at":"r1"}]`, `{"play":"jab"}`, []string{"jab"}},
+		"a sweep":         {`"hand":["roundhouse"],"enemies":[{"id":"ogre","at":"r1"},{"id":"ogre","at":"r2"}]`, `{"play":"roundhouse","at":"r1"}`, []string{"kick"}},
+		"not an attack":   {`"hand":["brace"],"enemies":[{"id":"ogre","at":"r1"}]`, `{"play":"brace"}`, []string{"block"}},
+		"the second ends": {`"hand":["flurry_of_blows"],"enemies":[{"id":"rat","at":"r1","health":2},{"id":"ogre","at":"r3"}]`, `{"play":"flurry_of_blows","at":"r1"}`, []string{"jab", "rising_fist"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := fighting(t, c.setup).watch(t, c.play).clips; !slices.Equal(got, c.want) {
+				t.Errorf("you did %q, and it should be %q", got, c.want)
+			}
+		})
+	}
+}
+
+const twoLeft = `"hand":["punch"],"enemies":[{"id":"rat","at":"r1","health":%d},{"id":"ogre","at":"r3"}]`
+
+// punching is a fight of its own, so that each of them starts from the same place.
+func punching(t *testing.T, name, setup string, still bool) (w watched, after camera) {
+	t.Helper()
+	t.Run(name, func(t *testing.T) {
+		a := fighting(t, setup)
+		a.prefs.Still = still
+		w = a.watch(t, `{"play":"punch","at":"r1"}`)
+		after = a.camera
+	})
+	return w, after
+}
+
+// mostTime is 3 seconds, without the pause that a run has at the end of a fight.
+const mostTime = 3000 - 620
+
+// quick checks that a finisher comes in close, and then goes back without holding you up.
+// near is how close it has to get, and longer is the most time that can take.
+func quick(t *testing.T, setup string, near, longer float64) {
+	t.Helper()
+	kill, after := punching(t, "filmed", setup, false)
+	plain, _ := punching(t, "less movement", setup, true)
+	if kill.near < near || kill.took > plain.took+longer {
+		t.Errorf("it got %.2f closer, and took %.0f instead of %.0f", kill.near, kill.took, plain.took)
+	}
+	if kill.took > mostTime {
+		t.Errorf("it took %.0f, and it can't be more than %d", kill.took, mostTime)
+	}
+	if after.on != nil || after.near > .05 {
+		t.Errorf("it's over, and the camera's still %.2f closer", after.near)
+	}
+	if plain.near != 0 || !slices.Contains(plain.clips, "haymaker") {
+		t.Errorf("with less movement, it got %.2f closer, and you did %q", plain.near, plain.clips)
+	}
+}
+
+func TestFinishersAreQuick(t *testing.T) {
+	quick(t, fmt.Sprintf(twoLeft, 1), .2, 550)
+}
+
+func TestTheLastFinisherIsCloser(t *testing.T) {
+	quick(t, `"hand":["punch"],"enemies":[{"id":"rat","at":"r1","health":1}]`, .4, 900)
+}
+
+// This is the longest there is: two blows, and then the last kill.
+func TestAFlurryIsQuickToo(t *testing.T) {
+	a := fighting(t, `"hand":["flurry_of_blows"],"enemies":[{"id":"rat","at":"r1","health":3}]`)
+	if w := a.watch(t, `{"play":"flurry_of_blows"}`); w.took > mostTime || w.near < .4 {
+		t.Errorf("it took %.0f, and got %.2f closer", w.took, w.near)
+	}
+}
+
+func TestNobodyDyingIsNotAFinisher(t *testing.T) {
+	if blow, _ := punching(t, "a blow", fmt.Sprintf(twoLeft, 40), false); blow.near != 0 {
+		t.Errorf("it got %.2f closer, and nobody died", blow.near)
+	}
+}
+
+func TestSkippingPutsTheCameraBack(t *testing.T) {
+	a := fighting(t, fmt.Sprintf(twoLeft, 1))
+	if err := a.line(`{"play":"punch","at":"r1"}`, true); err != nil {
+		t.Fatal(err)
+	}
+	if a.camera != (camera{}) {
+		t.Errorf("it's still %+v", a.camera)
+	}
+}

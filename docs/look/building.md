@@ -63,7 +63,8 @@ Change `damage(3)` to `damage(5)`, and the card says 5 the next time the game st
 
 ```text
 assets/look/
-  look.json                colours, and which clip each card uses
+  look.json                colours
+  moves/brawler.lua        how you move for each card, and your finishers
   cards/headbutt.png       a picture for each card, by id
   placed/spike_pit.png     what's standing there once a card's in the line, by the card's id
   rooms/  items/           the same, for cards on the board and for items
@@ -71,7 +72,7 @@ assets/look/
   symbols/damage.png       a symbol for each thing that can happen
   coins/vulnerability.png  a symbol for each aura, by id
   people/skeleton/         one person's parts, and what each hangs from
-  people/you.json          the poses and clips for you, and foe.json for everyone else
+  people/foe.json          the poses and clips for everyone who isn't you
   halls/  doors/  map/  stops/  board/    everything behind them
   fonts/                   the letters, and their licence
 ```
@@ -138,11 +139,69 @@ You can also put any picture of your own in the folder. `mise run art` would rep
 |---|---|
 | Standing | All the time. You breathe harder as your pips fill |
 | Winding up | A slow attack. **They hold this pose for as long as it takes,** so you can see it from their body as well as the sign |
-| Hitting | Has one marked moment when it lands. You also have a kick, a headbutt, and a reach |
+| Hitting | Has one marked moment when it lands. You have several, such as a kick, a headbutt, and a hook |
 | Blocking, dodging, resting | Only you |
 | Reeling, hurt, walking, dying | Anyone |
 
-**A card can use a clip of its own,** which `look.json` lists by the card's id. If it doesn't, attacks punch, and everything else is a short gesture.
+### How you move
+
+**Your clips and finishers are written in Lua,** in `assets/look/moves/`. `everyone.lua` has what anybody can use, and each tree has a file of its own. A new class needs a new file there, and no Go. Every file in the folder is read when the game starts.
+
+**They aren't with the cards in `assets/content/`,** because changing those files changes the version of the rules. This way, you can change how a punch looks without affecting saved runs or recordings.
+
+```lua
+-- Which clips a card uses. There's a swing for each blow.
+moves { cards = { "flurry_of_blows" }, swings = { "jab", "cross", "hook" } }
+
+-- A clip: the poses to move through, how long each takes, and when it hits.
+clip { id = "jab", sound = "punch", finisher = "rising_fist", steps = { { "cocked", 90 }, { "jab", 55, "hit" }, { "jab", 110 }, { "idle", 200 } } }
+
+-- What a blow looks like when it kills someone.
+finisher {
+  id = "rising_fist", swing = "rising_fist", zoom = 1.25, speed = .3, early = 40, slow_for = 700, throws = 70,
+  last = { zoom = 1.6, slow_for = 1100, throws = 120 },
+  uber = { swing = "skyward_fist", zoom = 1.5, slow_for = 500, throws = 200, lifts = 190, dims = .5, tears = 300, lingers = 900 },
+}
+
+-- Who's worth an uber finisher, and the colour of what's inside them.
+uber { enemies = { "abbess", "bone_king" }, blood = "#7d0f1c" }
+
+-- A pose, for each adventurer.
+pose { id = "jab", bodies = { marta = { hips = { 26, 5 }, arm_b = -64 }, pip = { hips = { 26, 5 }, staff = 34 } } }
+```
+
+| Word | What it says |
+|---|---|
+| `moves` | The `swings` for some `cards`. After the last swing, it starts again from the first. It can name a `finisher` to use instead of its clips' own. A card with no `moves` punches if it's an attack, blocks if it defends, and reaches for anything else |
+| `clip` | The `steps`, in milliseconds. `sound` is the name of a sound, if it isn't the clip's own name. `finisher` is what it turns into when it kills |
+| `finisher` | The clip to `swing` instead, or nothing to keep the same one. `zoom` is how much bigger everyone gets. `speed` is how fast time goes as it lands, for `slow_for` milliseconds. `early` is how many milliseconds before it lands that starts, so you see it coming. `throws` is how far back it knocks them. `lifts` knocks them off their feet, that high. `dims` is how much darker the room gets. `tears` is how many milliseconds after it lands they're torn apart, and `lingers` is how long time's slow for then. `last` is whatever's different when nobody's left to fight, and `uber` is whatever's different for an [uber finisher](#uber-finishers) |
+| `uber` | The `enemies` who get an uber finisher, and the colour of their `blood` |
+| `pose` | How many degrees each bone turns from how it was drawn, for each adventurer. The poses that came with the drawings are in `docs/look/bake/puppets.js` and `docs/look/mockups/rig.js` |
+
+**Every adventurer needs every pose.** `mise run check` says which are missing. If a file names a clip or a finisher that isn't there, or has a word it doesn't know, the game won't start, and says why.
+
+**Several blows are several swings, and nothing has to say so.** If a card hits the same enemy again, you swing again. That goes for any card, and for one that happens twice. A sweep is still one swing.
+
+### Finishers
+
+**When your attack kills someone, the camera follows you in.** You use the finisher's swing, time slows for a moment as it lands, and they're thrown back.
+
+The last enemy in a fight gets a closer shot, and your hand gets out of the way.
+
+- **It should never take more than 3 seconds** at the normal fight speed. The slow moment adds about half a second to a kill, and a little under a second to the last one.
+- **Only your own blows get one.** Someone who dies of Burning, or of lightning, falls over as usual.
+- **"Less movement" turns the camera and the slow moment off.** You still see the finisher's swing.
+
+### Uber finishers
+
+**A Keeper gets torn apart.** You do a bigger move, and knock them off their feet. The room gets darker, and they burst into pieces in the air, with their blood going everywhere. It all stays on the floor for the rest of the fight.
+
+- **It's only for whoever's in `ubers.lua`.** That's the Keepers for now. Elites should join them once there are some.
+- **It can take up to 4 seconds,** because it's rare.
+- **Nobody needs any more art for it.** Whatever hangs from their body comes off whole, such as their head and arms. Their body breaks into chunks of its own picture.
+- **They come apart however they die.** If it wasn't your blow, the camera stays where it is.
+- **It should look grim, and not like a cartoon.** So there are no bright lights, and the blood is dark.
+- **"Less movement" turns it off.** They fall over like anyone else.
 
 ### From events to movement
 
@@ -151,15 +210,15 @@ You can also put any picture of your own in the folder. `mise run art` would rep
 | Event | What you see |
 |---|---|
 | `CardPlayed` | The card flies out of your hand, and your clip for it starts |
-| `EnemyHurt` | At the clip's marked moment: they flinch, and the number pops up |
+| `EnemyHurt` | At the clip's marked moment: they flinch, and the number pops up. If you've just hit them with the same card, you swing again first |
 | `EnemyWoundUp` | They move into the winding up pose, and stay there |
 | `EnemyBroken` | The sign snaps, and they reel |
 | `PlayerAttacked` | They leap at you and hit. You block, or flinch if any got through |
 | `AttackDodged` | They hit, and you lean out of the way |
 | `EnemyPushed`, `EnemyDragged`, `EnemyMoved` | They slide or walk to `Target` |
-| `EnemyDied` | They fall over |
+| `EnemyDied` | They fall over. If your blow did it, that blow was a [finisher](#finishers). A Keeper is [torn apart](#uber-finishers) |
 
-`cmd/game/events.go` has the rest.
+`cmd/game/events.go` has the rest. `swings.go` has your blows, `camera.go` has the finishers, and `uber.go` has the uber finishers.
 
 - **Use `Who`, and never the name,** because there could be two Skeletons.
 - **You can always skip ahead.** Clicking finishes whatever's playing, and the screen always ends up matching `player.View`.
@@ -172,6 +231,9 @@ You can also put any picture of your own in the folder. `mise run art` would rep
 | `sim/signs_test.go` | Nothing is missing its signs, and a card's signs have the same numbers as its sentence |
 | `look/look_test.go` | Everything in the game has a picture, no picture is left over, and every clip uses poses that exist |
 | `cmd/game/game_test.go` | The whole recorded run plays with every animation, and the screen shows how things really stand after each step. Drawing never changes anything, and nothing is drawn twice |
+| `look/moves_test.go` | Your moves are for cards that exist, and a mistake in one says where it is |
+| `cmd/game/swings_test.go` | Each blow is a swing, a kill is a finisher, and the camera always goes back |
+| `cmd/game/uber_test.go` | Only Keepers are torn apart, however they die, and every piece comes down |
 | `cmd/game/shapes_test.go` | Shapes are filled in once, with smooth edges, and lines have round ends |
 | `cmd/game/album_test.go` | Old cards are let go, and a screen full of cards keeps them all |
 | `cmd/game/cards_test.go` | Cards that look different never share a picture |

@@ -92,4 +92,4 @@ The [design](../DESIGN.md) explains why. For the exact numbers, open a linked ca
 
 [Both halves](../player/log.go) · [source attribution](../scenarios/log-says-where-it-came-from.jsonl) · [attack calculation](../scenarios/log-explains-their-damage.jsonl)
 
-For presentation, [look/](../look/) reads colours, puppets, poses and clips. [Building the look](look/building.md) covers animation.
+For presentation, [look/](../look/) reads colours, puppets, poses, clips and finishers. [Building the look](look/building.md) covers animation.

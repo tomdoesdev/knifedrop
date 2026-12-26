@@ -76,6 +76,7 @@ func (l *Look) Puppet(id string) (*Puppet, error) {
 		p.Moves = l.You
 	}
 	if len(p.Poses) > 0 {
+		maps.Copy(p.Poses, l.poses[id])
 		p.Moves.Poses = p.Poses
 	}
 	if p.Lean == 0 {

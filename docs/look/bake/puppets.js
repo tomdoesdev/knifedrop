@@ -86,14 +86,7 @@ const PIP_POSES = {
 }
 
 // A clip is the poses to move through, and how long each takes in milliseconds. "hit" is the
-// moment it lands.
-const blow = pose => [['wind_up', 130], ['wind_up', 40], [pose, 70, 'hit'], [pose, 150], ['idle', 230]]
-const YOUR_CLIPS = {
-  idle: [['breathe', 1000], ['idle', 1000]], tired: [['tired', 700], ['breathe', 700]], walk: [['step', 190], ['idle', 190]],
-  punch: blow('punch'), kick: blow('kick'), butt: blow('butt'), reach: [['reach', 170, 'hit'], ['reach', 260], ['idle', 220]],
-  block: [['block', 80, 'hit'], ['block', 320], ['idle', 200]], dodge: [['lean', 90, 'hit'], ['lean', 240], ['idle', 220]], rest: [['rest', 260, 'hit'], ['rest', 280], ['idle', 260]],
-  hurt: [['hurt', 60, 'hit'], ['hurt', 160], ['idle', 280]], die: [['hurt', 90, 'hit'], ['fall', 420], ['fall', 900]],
-}
+// moment it lands. Yours are in assets/look/moves, with any pose that only one of them needs.
 const FOE_CLIPS = {
   idle: [['breathe', 1000], ['idle', 1000]], ready: [['wind_up', 700], ['wind_up', 500]], walk: [['step', 190], ['idle', 190]], reeling: [['reel', 500], ['hurt', 900]],
   strike: [['wind_up', 150], ['strike', 80, 'hit'], ['strike', 130], ['idle', 220]], cast: [['cast', 190, 'hit'], ['cast', 260], ['idle', 220]], wind_up: [['wind_up', 260, 'hit'], ['wind_up', 200]],

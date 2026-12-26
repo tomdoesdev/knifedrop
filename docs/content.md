@@ -21,6 +21,8 @@ Group a talent, enemy or item with its own support cards and effects. Keep share
 | An enemy | An `enemy`, in the file for its kind | That file's `enemies` lists |
 | A card on the board | A `delve_card`, in `monsters/` or `board/` | A `deck` in `dungeons.lua` |
 
+**A card can have its own moves,** such as a swing for each blow, or a finisher. They're in Lua too, but not in this folder. [How you move](look/building.md#how-you-move) explains them.
+
 ### Fields
 
 `mise run fields` lists the top-level fields and types the readers request when loading the shipped definitions. This includes optional fields and depends on which branches those definitions exercise. Use the readers below for nested fields and constraints.

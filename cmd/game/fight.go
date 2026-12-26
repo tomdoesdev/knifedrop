@@ -13,26 +13,41 @@ import (
 
 // fight is a fight. Attacks hang over whoever's making them, and come down a line each turn.
 func (a *app) fight(p pen) {
-	v := a.view
+	a.stage(a.camera.through(p))
+	a.inFront(a.camera.beside(p))
+	if a.flash > .02 {
+		p.box(0, 0, wide, high, faint(pick(a.struckAt == a.now || a.now-a.struckAt < 200, white, red), a.flash*.4))
+	}
+}
+
+// stage is the room, and everyone in it.
+func (a *app) stage(p pen) {
 	a.hall(p)
 	a.endsOfTheLine(p)
-	a.lines(p)
+	a.lines(a.camera.beside(p))
 	a.drawRankDots(p)
 	a.zone(zone{id: "field", w: wide, h: 790, drop: a.dropped, do: a.letGo})
 	a.underfoot(p)
+	a.camera.dimmed(p)
+	a.stained(p)
 	a.drawYou(p)
-	for _, e := range slices.Backward(v.Enemies) {
+	for _, e := range slices.Backward(a.view.Enemies) {
 		a.enemy(p, e)
 	}
+	a.scattered(p)
 	a.placed(p)
 	a.strike(p)
 	a.waiting(p)
+}
+
+// inFront is what you're holding, and everything you can press.
+func (a *app) inFront(p pen) {
 	a.pips(p, 840)
 	a.costs(p)
 	a.gear(p)
 	a.piles(p)
 	a.chains(p)
-	if v.Drop > 0 {
+	if a.view.Drop > 0 {
 		p.box(0, 0, wide, high, faint(ink, .62))
 		a.dropping(p)
 	}
@@ -42,9 +57,6 @@ func (a *app) fight(p pen) {
 	a.topBar(p)
 	a.waysToPlay(p)
 	a.searching(p)
-	if a.flash > .02 {
-		p.box(0, 0, wide, high, faint(pick(a.struckAt == a.now || a.now-a.struckAt < 200, white, red), a.flash*.4))
-	}
 }
 
 func pick[T any](yes bool, a, b T) T {
@@ -175,6 +187,7 @@ func (a *app) drawYou(p pen) {
 	v := a.view
 	you := a.you()
 	p.actor(you, floor, youTall, a.now)
+	p = a.camera.beside(p)
 	lose := v.Loses
 	if c := a.held(); c != nil && !c.Targeted {
 		lose = max(lose, c.Then.Loses)
@@ -283,20 +296,20 @@ func foeHeight(e player.Enemy) float64 {
 
 func (a *app) enemy(p pen, e player.Enemy) {
 	who := a.people[e.Num]
-	if who == nil {
+	if who == nil || who.gone {
 		return
 	}
 	t, aimed := a.aimingAt(e.At)
 	if !aimed {
 		t.Loses = a.otherLoss(e.At)
-		t.Dies = t.Loses >= e.Health
+		t.Dies = t.Loses > 0 && t.Loses >= e.Health
 	}
 	if at := a.targetAt(e.At); at != nil {
 		p.glow(who.x, 560, 120, 175, pick(at.Super, p.kit.colour(sim.SignBonusCard, onDark), pale), pick(aimed, .55, .24))
 	}
 	p.actor(who, floor, foeHeight(e), a.now)
 	if who.died == 0 {
-		a.aboutThem(p, e, who, t)
+		a.aboutThem(a.camera.beside(p), e, who, t)
 	}
 }
 
