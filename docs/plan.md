@@ -18,7 +18,7 @@
 | [Events](board.md#events-direction) | Three: a rest, a gamble, and someone who keeps a card for you |
 | [Gear](character.md#gear-direction), blessings, and forgetting | Not started |
 | [The real game](#building-the-real-game), with art and animation | Built, and you can play a whole run. Nobody's played it for long yet |
-| [Sound and music](sound.md) | Built, and nobody's listened to it for long yet |
+| [Sound and music](sound.md) | Built, and it works well in play. |
 
 ## What to do next
 
@@ -122,9 +122,8 @@ If it's still too long, there are two more ways to bring it down:
 **What to do with it next:**
 
 1. **Play it, and make it feel good before adding more.** Cards that move, hits that land, and the walk from one room to the next. This is the first time we can tell if it's fun to *do*, and not only to think about.
-2. **Listen to it.** [The sound and music](sound.md) were made without anyone hearing them. The moment an attack breaks matters most.
-3. **A first run that teaches you.** There are a lot of rules to meet at once: timers, exertion, ranges, taunting, terrain, danger, gaps, threat, and talents. *Suggestion: let the first few boards hold back terrain, then challenges, then threat.*
-4. **The rest of [what's missing](look/building.md#whats-missing),** such as better letters and a controller.
+2. **A first run that teaches you.** There are a lot of rules to meet at once: timers, exertion, ranges, taunting, terrain, danger, gaps, threat, and talents. *Suggestion: let the first few boards hold back terrain, then challenges, then threat.*
+3. **The rest of [what's missing](look/building.md#whats-missing),** such as better letters and a controller.
 
 **New content can carry on in Lua at the same time.** A card works without a picture, so art never has to come first.
 

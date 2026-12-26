@@ -52,6 +52,26 @@ func dulcimer(r *rand.Rand, hz, long, hard float64) wave {
 	return w.shaped(held(.0005, long+1, .6)).times(hard)
 }
 
+// pizz is a bowed string, plucked with a finger. It's gone almost as soon as you hear it.
+func pizz(r *rand.Rand, hz, _, hard float64) wave {
+	w := plucked(r, hz, .7, .9, .1+hard*.25)
+	return w.through(.7, body).shaped(held(.001, .16, .1)).times(hard)
+}
+
+// pipe is a wooden flute. You can hear the breath in it, and it takes a moment to settle.
+func pipe(r *rand.Rand, hz, long, hard float64) wave {
+	seconds := long + .4
+	start := r.Float64() * 6
+	bend := func(t float64) float64 {
+		return hz * (1 - .012*math.Exp(-t/.05) + .005*min(1, t/.9)*math.Sin(2*math.Pi*4.7*t+start))
+	}
+	times := func(n float64) shape { return func(t float64) float64 { return bend(t) * n } }
+	w := pure(seconds, bend).plus(0, pure(seconds, times(2)), .16+.14*hard).plus(0, pure(seconds, times(3)), .1*hard)
+	w = w.plus(0, hiss(r, seconds).band(steady(hz*2), 3), .1)
+	w = w.plus(0, hiss(r, .09).band(steady(hz*3), 1.2).shaped(dies(.012, .025)), .3*hard) // the start of the breath
+	return w.shaped(held(.07, long*.94, .1)).times(hard)
+}
+
 // bass is a big gut string.
 func bass(r *rand.Rand, hz, long, hard float64) wave {
 	seconds := min(long+.4, 2.6)

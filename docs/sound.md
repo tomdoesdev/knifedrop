@@ -18,7 +18,7 @@
 | Tune | When | What it's like |
 |---|---|---|
 | `title` | Before a run | A slow waltz, on a lute |
-| `stair` | Choosing your way, and setting out the line | Mostly wind and drips, with pieces of the tune. You'll hear it for longest, so it leaves you room to think |
+| `stair` | Choosing your way, and setting out the line | Creeping through the dark. A plucked bass takes a few steps and waits, and a pipe plays the tune a long way off. Halfway through, it opens out into somewhere huge |
 | `fight` | Fights, and walking between them | Low strings that never stop running |
 | `keeper` | [The Keeper](threat.md) | Slower and much heavier. Its second note is too close to its first |
 | `camp` | At a camp | The same tune in a major key, by a fire |
@@ -79,6 +79,5 @@ Monsters are the exception. A test checks that everyone you can beat has a voice
 
 ## Open questions
 
-- **Does it sound good?** Nobody's listened to much of it yet. *Suggestion: play a few fights, and start with whatever annoys you first.*
 - **Should threat change the music?** The fight could get another layer at each level. *Suggestion: yes, but once the tunes themselves are settled.*
 - **Should each Keeper have a tune?** They share one now. *Suggestion: yes, because you meet them once and remember it.*

@@ -183,6 +183,15 @@ func softer(k float64, notes []note) []note {
 	return notes
 }
 
+// higher is the same notes, some semitones up, for someone else to play along.
+func higher(up int, notes []note) []note {
+	moved := append([]note{}, notes...)
+	for i := range moved {
+		moved[i].hz *= semitones(up)
+	}
+	return moved
+}
+
 // Putting it together.
 
 func (s *score) seconds() float64 { return s.beats * 60 / s.speed }

@@ -32,7 +32,7 @@ func cents(w wave, hz float64) float64 {
 
 // A string is a loop of noise, so if its length's a little wrong, it's out of tune with everyone.
 func TestEveryoneIsInTune(t *testing.T) {
-	voices := map[string]voice{"lute": lute, "dulcimer": dulcimer, "bass": bass, "viol": viol, "horn": horn, "bell": bell, "glass": glass}
+	voices := map[string]voice{"lute": lute, "dulcimer": dulcimer, "bass": bass, "viol": viol, "horn": horn, "bell": bell, "glass": glass, "pizz": pizz, "pipe": pipe}
 	for name, v := range voices {
 		for _, note := range []string{"d3", "a3", "f4", "d5"} {
 			if off := cents(v(testRand(), pitch(note), 1, .7), pitch(note)); math.Abs(off) > 8 {

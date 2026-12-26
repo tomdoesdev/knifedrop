@@ -49,27 +49,50 @@ func droning(s *score, many float64, names ...string) []note {
 	return notes
 }
 
-// stair is for thinking. It's mostly the sound of the place, with the tune here and there, so it
-// can go round for a long time.
+// stair is creeping through somewhere you shouldn't be. The bass is your feet: a step, a wait, and
+// a few more. A pipe has the tune, a long way off. Halfway through, the walls open out into
+// somewhere huge, and then it's dark again, and something else is down here.
 func stair() *score {
-	s := &score{name: "stair", speed: 72, bar: 4, beats: 112, loud: -25, hall: 4.5}
+	s := &score{name: "stair", speed: 84, bar: 4, beats: 160, loud: -25, hall: 5}
 	r := rand.New(rand.NewPCG(4, 7))
+	steps := all(s.creeping(0, "d2 d2 d2 d2 d2 d2 g1 a1 d2 d2 g1 a1 bb1 g1 a1 a1"), s.creeping(24, "d2 d2 d2 ab1 g1 bb1 a1 a1 d2 d2 d2 d2 g1 a1 d2 d2"))
 	s.parts = []part{
-		{name: "drone", voice: drone, loud: -29, wide: true, far: .5, notes: droning(s, 8, "d2", "a2")},
-		{name: "wind", voice: wind, loud: -36, wide: true, far: .3, notes: all(windy(s, 7, 420), windy(s, 5, 760))},
-		{name: "lute", voice: lute, loud: -24, side: -.3, far: .5, notes: all(
-			s.picked(0, "1-3-2-4-", "dm dm dm dm bb bb bb bb gm gm gm gm a a a a"), s.picked(16, "1-3-2-4-", "dm dm eb dm bb bb gm a"),
-			s.picked(24, "1---2-3-", "dm dm dm dm"))},
-		{name: "dulcimer", voice: dulcimer, loud: -23, side: .3, far: .9, notes: all(
-			s.play(2, "d4/1 f4 a4/2 | d5/3 c5/1 |"), s.play(6, "bb4/2 a4/1 g4 | a4/4 |"), s.play(10, "g4/1 bb4 d5/2 | a4/4 |"),
-			s.play(14, "e4/1.5 f4/.5 e4/1 d4 | c#4/4 |"), s.play(17, "a4/1 d5 f5/2 | eb5/3 d5/1 | a4/4 |"), s.play(21, "f5/1 d5 bb4 a4 | g4/2 bb4 | a4/4 |"))},
-		{name: "glass", voice: glass, loud: -32, side: .6, far: 1.4, notes: all(
-			s.play(4, "-/2 a5/.5 f5 d5 a4 |"), s.play(12, "-/2 d6/.5 bb5 g5 d5 |"), s.play(20, "-/2 a5/.5 f5 d5 a4 |"), s.play(25, "d6/.5 a5 f5 d5 a4/2 |"))},
-		{name: "low viol", voice: viol, loud: -31, side: -.5, far: .8, notes: s.play(8, "g2/4 | d3 | g2 | bb2 | a2/8 | a2 |")},
-		{name: "drips", voice: drip, loud: -37, side: .4, far: 2.2, notes: scattered(r, 26, s.beats, 700, 1900)},
-		{name: "far drum", voice: big, loud: -36, side: -.2, far: 1.2, notes: s.drummed(0, 28, "x-------------o-")},
+		{name: "bass", voice: bass, loud: -25, far: .3, notes: steps},
+		{name: "fingers", voice: pizz, loud: -24, side: -.25, far: .7, notes: softer(.8, higher(12, steps))},
+		{name: "pipe", voice: pipe, loud: -22, side: .25, far: 1.3, notes: all(
+			s.play(4, "-/1 d4 f4 a4 | d5/3 c5/1 | bb4/1.5 a4/.5 ab4/1 f4 | a4/4 |"),
+			s.play(12, "-/1 f4 a4 d5 | eb5/3 d5/1 | c5/1 bb4 a4 g4 | a4/4 |"),
+			softer(.7, s.play(28, "d5/1 c#5 c5 b4 | bb4/3 a4/1 | ab4/2 a4 | e4/4 |")),
+			s.play(34, "-/1 d4 f4 a4 | d5/3 c5/1 | bb4/1.5 a4/.5 ab4/1 f4 | d4/4 |"))},
+		{name: "dulcimer", voice: dulcimer, loud: -27, side: .45, far: 1, notes: all(
+			s.play(8, "-/2 a4/.5 ab4 f4 d4 | -/4 | -/2 a4/.5 bb4 a4 f4 | -/4 |"), s.play(26, "-/2 a4/.5 ab4 f4 d4 | -/4 | -/2 g4/.5 ab4 g4 d4 | -/4 |"),
+			s.play(33, "-/2 a4/.5 ab4 f4 d4 |"))},
+		{name: "viol", voice: viol, loud: -24, side: .1, far: 1, notes: s.play(16,
+			"g4/2 bb4 | eb5/3 d5/1 | a4/4 | f4/1 a4 d5/2 | d5/2 f5 | d5/1 bb4 g4/2 | a4/4 | c#5 |")},
+		{name: "choir", voice: choir(ooh), loud: -25, wide: true, far: 1.2, notes: all(s.chorded(16, "eb eb dm dm bb gm a a"), softer(.5, s.chorded(24, "dm")))},
+		{name: "low viol", voice: viol, loud: -28, side: -.5, far: .8, notes: s.play(16, "eb3/4 | eb3 | d3 | d3 | bb2 | g2 | a2 | a2 | d3 | eb3 | d3 | ab2 | g2 | bb2 | a2 | a2 |")},
+		{name: "glass", voice: glass, loud: -32, side: .6, far: 1.5, notes: all(
+			s.play(7, "-/2 a5/.5 ab5 f5 d5 |"), s.play(16, "g5/.5 bb5 eb6 bb5 g5/2 | -/4 | a5/.5 d6 f6 d6 a5/2 | -/4 | bb5/.5 d6 f6 d6 bb5/2 | -/4 | a5/.5 c#6 e6 c#6 a5/2 | -/4 |"),
+			s.play(27, "-/2 ab5/.5 d5 ab5 d5 |"), s.play(39, "-/2 a5/.5 ab5 f5 d5 |"))},
+		{name: "bell", voice: bell, loud: -31, side: -.35, far: 1.5, notes: all(s.play(16, "d3/4 |"), s.play(24, "d3/4 | - | - | - | d3 |"))},
+		{name: "heart", voice: big, loud: -33, far: .7, notes: all(s.drummed(24, 8, "x-o-------------"), s.drummed(8, 8, "o---------------"))},
+		{name: "knocks", voice: rim, loud: -36, side: .5, far: 2, notes: all(s.drummed(1, 7, "----------o-----"), s.drummed(8, 8, "------o---o--o--"), s.drummed(33, 7, "----------o-----"))},
+		{name: "drone", voice: drone, loud: -32, wide: true, far: .5, notes: droning(s, 10, "d2")},
+		{name: "wind", voice: wind, loud: -37, wide: true, far: .3, notes: all(windy(s, 7, 420), windy(s, 5, 760))},
+		{name: "drips", voice: drip, loud: -36, side: .4, far: 2.2, notes: scattered(r, 34, s.beats, 700, 1900)},
 	}
 	return s
+}
+
+// creeping is a low string following the chords, one bar for each. It slides down through a note
+// that doesn't belong, and then waits before it goes on.
+func (s *score) creeping(from float64, roots string) []note {
+	down, wait := []int{0, -1, 7, -1, 6, -1, 3, -1}, []int{0, -1, -1, -1, -1, 3, 1, -1}
+	var notes []note
+	for i, root := range words(roots) {
+		notes = append(notes, s.riff(from+float64(i), pick(i%2 == 0, down, wait), root)...)
+	}
+	return notes
 }
 
 func windy(s *score, many float64, hz float64) []note {
