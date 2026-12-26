@@ -437,6 +437,7 @@ type ExpectAhead struct {
 	Strain     *int     `json:"strain,omitempty"`
 	Items      *int     `json:"items,omitempty"`
 	Left       *int     `json:"left,omitempty"`   // items you'd have no room for
+	Keeper     *bool    `json:"keeper,omitempty"` // threat would fill up
 	Fights     []string `json:"fights,omitempty"` // who's in each, such as "2 Rats, Ogre"
 	Links      []string `json:"links,omitempty"`  // how each place is joined to the one before it
 	Above      []string `json:"above,omitempty"`  // and to the one above it
@@ -477,6 +478,7 @@ func (want ExpectAhead) check(m *mismatches, a sim.Ahead) {
 	same(m, "Strain ahead", a.Strain, want.Strain)
 	same(m, "items ahead", a.Items, want.Items)
 	same(m, "items left behind", a.Left, want.Left)
+	same(m, "the Keeper coming", a.Keeper, want.Keeper)
 	var fights []string
 	var danger []int
 	var tired, rested []bool
