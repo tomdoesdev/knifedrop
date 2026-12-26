@@ -24,6 +24,9 @@ func (in *interpreter) cardRules(d *definition) CardKind {
 		return c
 	}
 	c.suits = in.callback(d, "suits")
+	if c.temporary {
+		in.readWait(d, &c)
+	}
 	d.need("cost")
 	if d.has("choose") {
 		readChoices(d, &c)
@@ -51,8 +54,7 @@ func (in *interpreter) readNegative(d *definition, c *CardKind) {
 	var deeds []deed
 	c.onClear, deeds = in.readHook(d, momentKind{when: onClear, nobody: true}, aCard)
 	in.promise(d, deeds)
-	c.onWait, deeds = in.readHook(d, momentKind{when: onWait, nobody: true}, aHeld)
-	in.promise(d, deeds)
+	deeds = in.readWait(d, c)
 	if c.stuck && d.has("clear") {
 		d.fail("can't have both stuck and clear")
 	}
@@ -64,6 +66,14 @@ func (in *interpreter) readNegative(d *definition, c *CardKind) {
 		}
 	}
 	c.Signs = append(in.signing().when(means(SignEnding), deeds), c.inTheWay()...)
+}
+
+// readWait reads what a card does if you're still holding it when your turn ends.
+func (in *interpreter) readWait(d *definition, c *CardKind) []deed {
+	var deeds []deed
+	c.onWait, deeds = in.readHook(d, momentKind{when: onWait, nobody: true}, aHeld)
+	in.promise(d, deeds)
+	return deeds
 }
 
 // inTheWay is how a negative card says what it does, and what gets rid of it.

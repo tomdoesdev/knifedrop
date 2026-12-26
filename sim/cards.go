@@ -38,7 +38,7 @@ func (c Card) Bonus() bool { return c.Given || c.Extra || c.Fleeting() }
 func (c Card) Spare() bool { return !c.Bonus() && c.Kind().spare() }
 
 // UsesLeft is how many more times you could use an item this fight.
-func (c Card) UsesLeft() int { return max(1, c.Kind().Charges) - c.Spent }
+func (c Card) UsesLeft() int { return c.Kind().Charges - c.Spent }
 
 func (c Card) Kind() CardKind { return c.ID.Kind() }
 
@@ -96,10 +96,11 @@ type CardKind struct {
 	suits  callback // how likely you are to find it in an unknown memory, or nil if you never do
 	earned bool     // you only get it from a chain, for the rest of the turn. chains.go explains them
 
+	onWait hook // what a negative or temporary card does if you're still holding it as your turn ends, or nil
+
 	// Only negative cards have these.
 	NoBreath     bool // while you hold it, leaving cards unplayed recovers nothing
 	onClear      hook // what else clearing it does, or nil
-	onWait       hook // what it does if you're still holding it as your turn ends, or nil
 	clearCards   int  // how many cards you discard to clear it, or
 	clearAttacks int  // how many attacks you discard
 	stuck        bool // nothing you do in a fight clears it
@@ -107,7 +108,7 @@ type CardKind struct {
 	// Only items have these.
 	Gear      *Equipment
 	step      Rank // signed single-rank movement
-	temporary bool // granted by equipment, spent on play
+	temporary bool // something in a fight gave it to you, and it's spent on play
 	wide      bool // a direct attack against both front ranks
 	Charges   int  // how many uses it has, if it's more than one
 }

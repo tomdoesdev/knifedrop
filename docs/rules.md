@@ -320,7 +320,7 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 - **They don't count towards the 5 you can hold,** so being given one never makes you discard something.
 - **They don't count as cards you left unplayed.** So holding one gets you no breath.
 - **You can't discard them,** whether that's because your hand is too full or to clear something.
-- **One you're handed is gone when the fight ends,** if not before.
+- **One you're handed is gone when the fight ends,** if not before. A Flamethrower only lasts for the turn you get it.
 - **One you draw this way is your own,** from your deck. It's only a bonus card until you play it, and it's still in your deck for the next fight.
 - **An attack from a Fake Out costs 1 less until you play it,** even on a later turn. An attack that draws a card still costs at least 1.
 - **Something that only gets in your way is never a bonus card,** however you draw it. A Strain still takes up room.
@@ -765,7 +765,7 @@ Always show what a card costs, and where it's [super effective](#super-effective
 - **It says what caused each thing,** such as a card, an item, a trap, a talent, or an enemy. Damage from a condition also says who or what gave it out: `The Skeleton takes 2 damage from burning (Flamethrower).`
 - **It says why a hit did what it did.** The number the hit starts from comes first, then everything that changed it: `The Ogre takes 5 damage from Jab (4, +1 Marta's passive).` If there's nothing in brackets, nothing changed it.
 - **An attack on you also says where it went:** `The Skeleton attacks for 7 (5, +3 your Vulnerability, −1 your Protection): you block 4 and take 3.`
-- **What everyone started the fight with is there too,** if it came from terrain or another board effect.
+- **What everyone started the fight with is there too,** if it came from terrain, your equipment, or another board effect.
 - **If there are two enemies the same, it says which rank that one was in** at the time.
 - **It only has what you've already been shown,** and starts again with each fight.
 

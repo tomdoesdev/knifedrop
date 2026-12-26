@@ -8,15 +8,19 @@ import (
 var (
 	ErrQuickUsed = errors.New("you've already used your quick action this turn")
 	ErrEmpty     = errors.New("no charges left this fight")
+	ErrNoQuick   = errors.New("that equipment has no quick action")
 )
 
-// Equipment separates the card's equip cost from its quick action. The
-// numerical effects are read from the equipped copies at the moment they fire.
+// Equipment separates the card's equip cost from its quick action, if it has one. What it does
+// while you wear it is an aura. The numbers are an older way to say that, and they're read from
+// the equipped copies at the moment they fire.
 type Equipment struct {
-	Hands                                      int
-	Active                                     CardKind
-	Grants                                     CardID
-	perBlow, moved, miss, behind, push, broken int
+	Hands  int
+	Active CardKind // Play is nil if it has no quick action
+	Grants CardID
+	auras  []AuraStack // what you have for as long as you wear it
+
+	moved, miss, behind, push, broken int
 }
 
 func (f *Fight) canUseItem(c Command) error {
@@ -26,6 +30,8 @@ func (f *Fight) canUseItem(c Command) error {
 	item := f.Equipped[c.Index]
 	active := item.Kind().Gear.Active
 	switch {
+	case active.Play == nil:
+		return ErrNoQuick
 	case f.QuickUsed:
 		return ErrQuickUsed
 	case item.UsesLeft() <= 0:
@@ -58,9 +64,12 @@ func (f *Fight) useItem(c Command) {
 	f.settle()
 }
 
-// activate bypasses attack and overexertion effects. Previews use this same path.
+// activate bypasses attack and overexertion effects. Previews use this same path, even for
+// equipment with no quick action.
 func (f *Fight) activate(card Card, target Rank) {
-	f.as(source{name: string(card.ID)}, func() { card.Kind().Gear.Active.Play(f, target) })
+	if play := card.Kind().Gear.Active.Play; play != nil {
+		f.as(source{name: string(card.ID)}, func() { play(f, target) })
+	}
 }
 
 // equipmentTurn tracks identities across swaps and rank changes. Each copy

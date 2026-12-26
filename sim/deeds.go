@@ -203,9 +203,12 @@ var deeds = map[string]func(*given) deed{
 			lands: func(c *content) string { return article(c.enemies[id].name) + " joins" }, show: showing(SignSummoning)}
 	},
 
-	// These are for a card that gets in your way.
+	// These are for a card you're still holding, or one that gets in your way.
 	"discard": func(*given) deed {
 		return deed{only: aHeld, do: func(f *Fight, _ Subject, m moment) { f.letGo(m.holding) }, show: showing(SignDiscarding)}
+	},
+	"vanish": func(*given) deed {
+		return deed{only: aHeld, do: func(f *Fight, _ Subject, m moment) { f.vanish(m.holding) }, show: showing(SignNo, SignAnyCard)}
 	},
 	"break_chains": func(*given) deed {
 		return deed{do: func(f *Fight, _ Subject, _ moment) { f.breakChains() }, show: showing(SignNo, SignChaining)}
@@ -324,18 +327,25 @@ func addCardDeed(g *given) deed {
 	}
 }
 
-// addToHandDeed gives you a bonus card, until the fight ends.
+// addToHandDeed gives you a bonus card, or several, until the fight ends or the card says otherwise.
 func addToHandDeed(g *given) deed {
-	id := CardID(g.id("a card of yours"))
+	id, q := CardID(g.id("a card of yours")), quantity{fixed: 1}
+	if g.more() {
+		q = g.amount("how many")
+	}
 	return deed{
 		check: func(c *content) error {
-			if !c.cards[id].yours() || c.cards[id].Name == "" {
+			if k := c.cards[id]; !k.yours() && !k.temporary || k.Name == "" {
 				return fmt.Errorf("there's no card called %q that could be yours", id)
 			}
 			return nil
 		},
-		do:   func(f *Fight, _ Subject, _ moment) { f.hold(id) },
-		show: showing(SignBonusCard),
+		do: some(q, func(f *Fight, _ Subject, _ moment, n int) {
+			for range n {
+				f.hold(id)
+			}
+		}),
+		show: several(SignBonusCard, q),
 	}
 }
 

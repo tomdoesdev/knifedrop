@@ -202,6 +202,10 @@ func (s screen) held() {
 	}
 	s.gearCount()
 	for _, c := range v.Equipped {
+		if !c.Quick {
+			s.row("Wearing", c.Name+". "+c.Text)
+			continue
+		}
 		s.card("activate", itemName(v.Equipped, c), c)
 	}
 	s.notes(slices.Concat(notesOn(v.Hand), notesOn(v.Equipped)))

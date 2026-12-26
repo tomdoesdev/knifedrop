@@ -47,7 +47,7 @@ func (c *Card) equipment(f *sim.Fight, held sim.Card, use sim.Command) {
 	c.Hands = g.Hands
 	c.previewGrant(g)
 	if use.Kind == sim.Activate {
-		c.Quick, c.Cost, c.Overexerts, c.Targeted = true, 0, false, g.Active.Targeted
+		c.Quick, c.Cost, c.Overexerts, c.Targeted = g.Active.Play != nil, 0, false, g.Active.Targeted
 		return
 	}
 	c.Swaps = swaps(f.Adventurer, f.Equipped, held, use)
@@ -75,9 +75,17 @@ func outgoing(gear []sim.Card, off []int, fighting bool) string {
 		}
 		name := fmt.Sprintf("%s #%d", c.Kind().Name, c.Num)
 		if fighting {
-			name += fmt.Sprintf(" (slot %d, %d/%d)", slot+1, c.UsesLeft(), c.Kind().Charges)
+			name += fmt.Sprintf(" (slot %d%s)", slot+1, chargesLeft(c))
 		}
 		names = append(names, name)
 	}
 	return strings.Join(names, " + ")
+}
+
+// chargesLeft is nothing for equipment that has no quick action.
+func chargesLeft(c sim.Card) string {
+	if c.Kind().Charges == 0 {
+		return ""
+	}
+	return fmt.Sprintf(", %d/%d", c.UsesLeft(), c.Kind().Charges)
 }

@@ -25,6 +25,9 @@ func TestContentMistakes(t *testing.T) {
 	item := func(fields string) string {
 		return "\nitem { cost=1,hands=1,charges=1,first_push=3,id = \"x\", name = \"X\", " + fields + " }"
 	}
+	worn := func(fields string) string {
+		return "\nitem { cost = 1, hands = 1, id = \"x\", name = \"X\", " + fields + " }"
+	}
 	enemy := func(fields string) string { return "\nenemy { id = \"x\", name = \"X\", health = 5, " + fields + " }" }
 	row := func(fields string) string { return "delve_card { id = \"x\", name = \"X\", " + fields + " }" }
 	terrain := func(fields string) string { return hurts + row(`kind = "terrain", on_fight = { apply("a") }, `+fields) }
@@ -71,6 +74,10 @@ func TestContentMistakes(t *testing.T) {
 		{"a talent with a missing card", taught, `test.lua:1: talent "bare_hands": there's no card called "x" that could be yours`},
 		{"two equipment passives", item(`first_break = 3, on_use = { block(5) }`), "exactly one equipment passive"},
 		{"missing equipment grant", item(`grants = "missing"`), "needs a temporary card"},
+		{"wearing a missing aura", worn(`auras = { "rock" }`), `item "x": there's no aura called "rock"`},
+		{"wearing something that runs out", hurts + `aura { id = "short", name = "S", text = "?", lasts = 2, on_turn = { hurt(1) } }` + worn(`auras = { "short" }`), "short ends by itself"},
+		{"charges with nothing to spend them on", worn(`charges = 1, auras = { "rock" }`), "charges and a quick action together"},
+		{"a card that vanishes when you play it", card(`cost = 1, temporary = true, on_use = { vanish() }`), "vanish can't be used here"},
 		{"two quick actions", item(`grants = "missing", on_use = { block(5) }`), "either on_use or grants"},
 		{"a talent with an item", taught + item(`on_use = { heal(1) }`), `there's no card called "x" that could be yours`},
 		{"a talent that does nothing", `talent { id = "a", name = "A" }`, "needs cards or effects"},

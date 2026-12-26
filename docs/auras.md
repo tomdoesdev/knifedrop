@@ -117,6 +117,7 @@ How to write them is in [Content in Lua](content.md#auras).
 | A hit, or your next attack, ends it | Vulnerability from a Hammer fist. Fierce from Patience |
 | It does its job, which uses up a stack | Blinded, Aegis, and Stunned |
 | Whoever gave it dies | Fierce, from the Drummer |
+| You take off what gives it | Fierce, from a [Burning Gauntlet](items.md) |
 | Something cures it | Water, for Burning |
 | You rest | Vulnerability, from the Drowned Abbess |
 | You go down a level | Full of breath, from [a challenge](board.md#challenges-direction) you kept to |
@@ -188,6 +189,7 @@ All of these are **[Example]**, in `assets/content/`, each next to whatever give
 | Soaked | Nothing it does can set anyone on fire | Scenario setup |
 | Fused | 12 damage when 2 turns are up | Timed damage in scenarios |
 | Charged | Your strikes do more | Gathering storm, for each one that lands |
+| Kindled | Gain a Flamethrower at the start of each turn, for that turn only | A [Burning Gauntlet](items.md) |
 | Rhythm | Start the next turn one Jab into One-two | Keep going |
 | Weaving | Dodging an attack costs you 1 exertion at most | [Weave](rules.md#fleet-footwork) |
 | Untouched | Your next attack happens twice | Untouchable, when someone you Blinded misses |
@@ -226,7 +228,7 @@ A new card then only has to say which aura it gives, in Lua, and the combat rule
 
 **What's built:** auras belong to you, not the fight. `run.Has("exposed")` gives the right answer during a fight, between fights, and after quitting and coming back. Keeping to [a challenge](board.md#challenges-direction) gives you one that lasts for the rest of the level.
 
-**What isn't built:** nothing on the board looks for an aura yet, and carrying something doesn't give you one.
+**What isn't built:** nothing on the board looks for an aura yet, and what your [equipment](items.md) gives you only counts in a fight.
 
 ## What isn't an aura
 

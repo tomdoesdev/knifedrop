@@ -257,15 +257,29 @@ func TestEquipmentInView(t *testing.T) {
 	if v.Slots != 3 || len(v.Pack)+len(v.Equipped) != 0 {
 		t.Fatal("expected three empty slots")
 	}
-	r = start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"greatsword"}, Equipped: []sim.CardID{"buckler", "burning_gauntlet"}}, Delve: headless.DelveSetup{ID: "crown", Row: []string{"ogre[ogre]"}}})
+	r = start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"burning_gauntlet"}, Equipped: []sim.CardID{"iron_boots", "greatsword"}}, Delve: headless.DelveSetup{ID: "crown", Row: []string{"ogre[ogre]"}}})
 	play(t, r, headless.Line{Walk: true})
 	v = player.Look(r)
 	g := v.Equipped[1]
-	if !g.Quick || g.Uses != 2 || g.Grant == nil || g.Grant.Cost != 2 || !strings.Contains(g.Grant.Text, "Burning") {
+	if !g.Quick || g.Uses != 1 || g.Grant == nil || g.Grant.Cost != 2 || !strings.Contains(g.Grant.Text, "ranks 1 and 2") {
 		t.Fatalf("missing grant preview: %+v", g)
 	}
-	if swaps := v.Hand[0].Swaps; len(swaps) != 1 || len(swaps[0].Command.Remove) != 2 || r.Check(swaps[0].Command) != nil {
+	if swaps := v.Hand[0].Swaps; len(swaps) != 1 || len(swaps[0].Command.Remove) != 1 || r.Check(swaps[0].Command) != nil {
 		t.Fatalf("wrong equipment choices: %v", swaps)
+	}
+}
+
+// Something you only wear has no quick action to offer, but the card it gives you is there to
+// play, and says so.
+func TestWornEquipmentInView(t *testing.T) {
+	r := start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"punch"}, Equipped: []sim.CardID{"burning_gauntlet"}}, Delve: headless.DelveSetup{ID: "crown", Row: []string{"ogre[ogre]"}}})
+	play(t, r, headless.Line{Walk: true})
+	v := player.Look(r)
+	if g := v.Equipped[0]; g.Quick || g.Playable || g.Uses != 0 || len(g.Notes) != 2 {
+		t.Fatalf("it should only say what it gives you: %+v", g)
+	}
+	if c := v.Hand[0]; c.ID != "flamethrower" || !c.BonusCard || !c.Playable || c.Timely {
+		t.Fatalf("expected an ordinary bonus card: %+v", c)
 	}
 }
 

@@ -10,6 +10,6 @@
 {"reload":true,"expect":{"loadout":["burning_gauntlet"]}}
 {"unequip":"burning_gauntlet","expect":{"loadout":[]}}
 {"equip":"burning_gauntlet"}
-{"walk":true,"expect":{"equipped":["burning_gauntlet"],"charges":[2],"hand":["punch","punch","punch","punch","punch"],"draw":[]}}
-{"activate":"burning_gauntlet"}
-{"reload":true,"expect":{"charges":[1],"quick":false,"hand":["punch","punch","punch","punch","punch","flamethrower"]}}
+{"walk":true,"expect":{"equipped":["burning_gauntlet"],"charges":[0],"hand":["flamethrower","punch","punch","punch","punch","punch"],"draw":[]}}
+{"play":"flamethrower"}
+{"reload":true,"expect":{"quick":true,"hand":["punch","punch","punch","punch","punch"],"graveyard":["flamethrower"]}}

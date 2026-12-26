@@ -147,4 +147,14 @@ func (f *Fight) wear(card Card, off []int) {
 	kept, removed := changeGear(f.Equipped, card.afterHolding(), off)
 	f.Equipped = kept
 	f.Graveyard = append(f.Graveyard, removed...)
+	f.endAuras(takenOff, true, func(g grant) bool { return g.from.worn != 0 && slices.Contains(off, g.from.worn) })
+	f.as(card.worn(), func() {
+		for _, a := range card.Kind().Gear.auras {
+			f.giveAura(You, a.Aura, a.Stacks, Term{})
+		}
+	})
 }
+
+// worn is a piece of equipment giving you something for as long as you wear it. Two copies are
+// two sources, so taking one off leaves what the other gives you.
+func (c Card) worn() source { return source{name: string(c.ID), worn: c.Num} }

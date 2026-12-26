@@ -1,10 +1,9 @@
-{"note":"Granted cards stay through turns without taking hand space. The passive survives spending both charges."}
-{"setup":{"seed":1,"hand":["flurry_of_blows"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace"],"equipped":["burning_gauntlet"],"enemies":[{"at":"r1","id":"ogre"}]}}
-{"activate":"burning_gauntlet","expect":{"hand":["flurry_of_blows","flamethrower"],"charges":[1],"exertion":0}}
-{"end":true}
-{"activate":"burning_gauntlet","expect":{"charges":[0]}}
-{"play":"flurry_of_blows","expect":{"enemies":[{"at":"r1","health":40}]}}
-{"play":"flamethrower","expect":{"graveyard":["flamethrower"]}}
-{"end":true,"expect":{"drop":0,"enemies":[{"at":"r1","health":38}]}}
-{"activate":"burning_gauntlet","fails":"no charges"}
-{"play":"flamethrower","expect":{"graveyard":["flamethrower","flamethrower"],"discard":["flurry_of_blows"]}}
+{"note":"A Burning Gauntlet gives you Fierce, and a Flamethrower at the start of each turn. One you don't use is gone, and not discarded. It takes no room in your hand, and gets you no breath."}
+{"setup":{"seed":1,"hand":["flurry_of_blows","brace","brace","brace","brace"],"draw":["brace","brace","brace","brace","brace","brace"],"equipped":["burning_gauntlet"],"enemies":[{"at":"r1","id":"ogre"}]}}
+{"expect":{"hand":["flurry_of_blows","brace","brace","brace","brace","flamethrower"],"auras":{"fierce":1,"kindled":1},"charges":[0],"drop":0}}
+{"activate":"burning_gauntlet","fails":"no quick action"}
+{"play":"flurry_of_blows","expect":{"enemies":[{"at":"r1","health":40}],"quick":true}}
+{"end":true,"expect":{"hand":["brace","brace","brace","brace","brace","brace","flamethrower"],"discard":["flurry_of_blows"],"graveyard":[],"drop":1}}
+{"drop":["brace"]}
+{"play":"flamethrower","expect":{"graveyard":["flamethrower"],"discard":["flurry_of_blows","brace"]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","health":38}]}}

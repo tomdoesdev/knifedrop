@@ -22,6 +22,25 @@ A 2D roguelite dungeon crawler where your gear is your deck. The design comes fi
 - When an open question is answered, remove it from that document's list.
 - Delete replaced designs instead of keeping them for reference.
 
+## Hooks and auras, never flags
+
+**This is the most important rule for content, and the user has had to ask for it more than once.** Nothing on a card, item, talent, enemy, or terrain may be a flag or a special number that Go has to know the meaning of, such as `bloodied = true`, `per_blow = 1`, or `first_miss = 3`.
+
+- **If someone has it for a while, it's an aura.** Give it with `auras`, `effects`, `gain`, or `apply`. Use one of the shared words, such as Fierce, before writing a new one.
+- **If something happens, it's a hook:** a moment, such as `on_turn` or `on_wait`, with a list of deeds, or a function when it has to work something out.
+- **If there's no hook for it, add a general one** that any content could use. Never add a field, a `marker`, or a number to `adds` that only one thing needs, and never write a formula for one effect in Go.
+- **Plain facts are fine,** such as `cost`, `hands`, `range`, and `health`.
+- **Don't copy the old flags.** Some are still there, and "Lua that isn't hooks yet" in `docs/plan.md` lists them. Don't add to them. Before you finish, check your change for new ones.
+
+```lua
+-- Wrong: Go has to know what per_blow means.
+item { id = "burning_gauntlet", per_blow = 1, grants = "flamethrower" }
+
+-- Right: it gives you auras, and what they do is written in Lua.
+item { id = "burning_gauntlet", auras = { fierce = 1, kindled = 1 } }
+effect { id = "kindling", on_turn = { add_to_hand("flamethrower", n) } }
+```
+
 ## Working on the prototype
 
 - Follow `docs/rules.md`. It has the exact rules, content, and numbers, and `docs/board.md`, `docs/dungeon.md`, and `docs/threat.md` explain the ones outside a fight. `docs/plan.md` says what's next, and what's only half built.
@@ -29,7 +48,6 @@ A 2D roguelite dungeon crawler where your gear is your deck. The design comes fi
 - `assets/` ships next to the program, and is read when it starts. Never embed it.
 - `assets/content/` has the cards, talents, items, adventurers, enemies, effects, auras, and dungeons, as Lua. Each file has one group of related things, with everything it needs, such as a talent with its cards and effects. Read `docs/content.md` before changing it, and "Where everything goes" in it before adding a file.
 - `assets/look/` has the art. Most of it is made from the drawings in `docs/look/mockups/` by `mise run art`, so change those instead of the pictures. Cards' symbols and numbers are worked out from their Lua, never drawn or typed. Read `docs/look/building.md` before changing how anything looks.
-- **Lua says what happens with hooks, never with switches.** Use a list of what happens at a moment, or a function when it has to work something out.
 - The board only changes a fight by who's in it, and by giving out auras. Keep it that way, so combat never has to know about the board.
 - When something depends on a condition, look for an aura's effect with `Has`, not where it came from. `docs/auras.md` explains why.
 - `scenarios/whole-run-*.jsonl` are recorded runs. If one breaks and you meant to change the rules, replace it. "Recorded runs" in `docs/tech.md` says how. They don't measure balance, so ask the user to play instead of simulating it.

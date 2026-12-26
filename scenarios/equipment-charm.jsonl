@@ -1,5 +1,5 @@
 {"note":"The draw is a bonus even on a full hand. Breaking a move grants block with no charges left."}
 {"setup":{"seed":1,"hand":["haymaker","haymaker","punch","punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace"],"equipped":["bell_charm","burning_gauntlet"],"enemies":[{"at":"r1","id":"ogre"}]}}
-{"activate":"bell_charm","expect":{"hand":["haymaker","haymaker","punch","punch","punch","brace"],"charges":[0,2]}}
+{"activate":"bell_charm","expect":{"hand":["haymaker","haymaker","punch","punch","punch","flamethrower","brace"],"charges":[0,0]}}
 {"play":"haymaker"}
 {"play":"haymaker","expect":{"block":3}}

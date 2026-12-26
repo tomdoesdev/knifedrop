@@ -15,6 +15,7 @@ const You Subject = 0
 type source struct {
 	name  string // a card, an item, an adventurer, or another aura
 	enemy Subject
+	worn  int // the number of the equipment, if you only have it while you wear that
 }
 
 // grant is one source's part in an aura. They're all kept apart, so using up
