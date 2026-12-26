@@ -88,8 +88,8 @@ func (s *sameFight) checkNumbers() {
 	s.t.Helper()
 	a := s.a
 	// Nothing is left over from the card that was just played.
-	if a.using.ID != "" || a.bonus != 0 || a.source != (source{}) || a.cause != "" {
-		s.t.Fatalf("seed %d: %v is still happening: +%d, from %+v, %q", s.seed, a.using, a.bonus, a.source, a.cause)
+	if a.using.ID != "" || a.bonus != nil || a.source != (source{}) || a.cause != "" {
+		s.t.Fatalf("seed %d: %v is still happening: +%v, from %+v, %q", s.seed, a.using, a.bonus, a.source, a.cause)
 	}
 	if a.Exertion < 0 || a.Health > a.MaxHealth() {
 		s.t.Fatalf("seed %d: impossible numbers: %+v", s.seed, a)

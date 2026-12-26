@@ -116,14 +116,18 @@ func (f *Fight) SuperAt(card Card, at Rank) bool {
 
 // sheltered is what's left of a hit on someone who's behind an enemy that takes hits for them.
 // It's rounded up, so a hit always does something.
-func (f *Fight) sheltered(who Enemy, n int) int { return n - n*min(f.shelter(who), 100)/100 }
+func (f *Fight) sheltered(who Enemy, n Sum) Sum {
+	off := f.shelter(who)
+	return n.with(Part{-(n.total() * min(off.N, 100) / 100), off.What})
+}
 
-// shelter is the percentage that takes off. If there are several, only the best one counts.
-func (f *Fight) shelter(who Enemy) int {
-	most := 0
+// shelter is the percentage that takes off, and whose it is. If there are several, only the
+// best one counts.
+func (f *Fight) shelter(who Enemy) Part {
+	var most Part
 	for _, e := range f.Enemies {
-		if e.At < who.At {
-			most = max(most, f.extra(e.num, Shelter))
+		if n := f.extra(e.num, Shelter); e.At < who.At && n > most.N {
+			most = Part{n, fmt.Sprintf("the %s's %s", f.which(e.num), f.adding(e.num, Shelter, 1).names())}
 		}
 	}
 	return most

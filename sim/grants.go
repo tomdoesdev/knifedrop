@@ -483,11 +483,12 @@ func (f *Fight) aurasAct(who Subject) bool {
 // it.
 func (f *Fight) hurt(who Subject, n int, t DamageType) {
 	i := f.enemyNumbered(who)
-	n = f.softened(who, n, t)
+	why := f.softened(who, Sum{{N: n}}, t)
+	n = why.total()
 	if n == 0 || i < 0 && (who != You || f.Health <= 0) {
 		return
 	}
-	f.tell(who, Event{Kind: AuraHurt, Text: f.cause, Amount: n, Type: t, Cause: Cause{Gave: f.giversOf(who, AuraID(f.source.name))}})
+	f.tell(who, Event{Kind: AuraHurt, Text: f.cause, Amount: n, Type: t, Sum: why, Cause: Cause{Gave: f.giversOf(who, AuraID(f.source.name))}})
 	if who == You {
 		f.Health -= n
 	} else if f.Enemies[i].Health -= n; f.Enemies[i].Health <= 0 {

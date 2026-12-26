@@ -1,0 +1,6 @@
+{"note":"The log says how each of your hits came to what it did. The first two Jabs only do the 4 they say. Once Marta has 4 full pips, her passive adds 1. Taunting takes 75% off a hit on whoever's behind the Skeleton Warrior."}
+{"setup":{"seed":1,"health":50,"adventurer":"marta","hand":["jab","jab","jab","lunge"],"draw":["brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":0},{"id":"skeleton_warrior","at":"r2","step":0},{"id":"ghoul","at":"r3","step":0}]}}
+{"play":"jab","at":"r1"}
+{"play":"jab","at":"r1"}
+{"play":"jab","at":"r1"}
+{"play":"lunge","at":"r3","expect":{"log":{"by_you":["The Ogre takes 4 damage from Jab.","The Ogre takes 4 damage from Jab.","The Ogre takes 5 damage from Jab (4, +1 Marta's passive).","The Ghoul takes 2 damage from Lunge (5, +1 Marta's passive, −4 the Skeleton Warrior's Taunting)."]}}}
