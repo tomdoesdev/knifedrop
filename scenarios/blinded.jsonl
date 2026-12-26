@@ -1,0 +1,4 @@
+{"note":"An Ogre swings and misses, and starts winding up again."}
+{"setup":{"seed":1,"hand":["brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":1,"auras":{"blinded":1}}]}}
+{"expect":{"enemies":[{"at":"r1","damage":0,"plan":"misses you"}]}}
+{"end":true,"expect":{"health":50,"enemies":[{"at":"r1","in":3,"auras":{}}]}}

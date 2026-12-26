@@ -38,17 +38,6 @@ func (v *delver) count(kind EventKind) int {
 	return n
 }
 
-// leftBehind is how many items you've had no room for.
-func (v *delver) leftBehind() int {
-	n := 0
-	for _, e := range v.events {
-		if e.Kind == ItemsLeft {
-			n += e.Amount
-		}
-	}
-	return n
-}
-
 // luck is random, but the same every time for the same run. It's counted instead
 // of kept, so that it can be saved.
 func (v *delver) luck() *rand.Rand {

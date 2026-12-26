@@ -31,9 +31,10 @@ type Run struct {
 	Fight   *Fight
 	Outcome Outcome
 
-	seed   uint64
-	events []Event
-	before *Save // how things stood just before this fight
+	seed    uint64
+	events  []Event
+	actions []Command // accepted since this fight began
+	before  *Save     // how things stood just before this fight
 }
 
 // RunSetup is who you are, what you bring, and where you're going.
@@ -48,7 +49,7 @@ func NewRun(seed uint64, s RunSetup) (*Run, []Event) {
 	s.MaxHealth = cmp.Or(s.MaxHealth, StartingHealth)
 	r := &Run{Person: newPerson(s.Setup), Outcome: Ongoing, seed: seed}
 	r.Fight = noFight(r.Person)
-	r.Delve = newDelve(s.Delve.ID, s.Threat, s.Adventurer.BeltSlots())
+	r.Delve = newDelve(s.Delve.ID, s.Threat)
 	r.delve(func(v *delver) { v.enter(s.Delve) })
 	return r, r.takeEvents()
 }
@@ -85,11 +86,13 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 	switch c.Kind {
 	case Rest:
 		r.delve((*delver).stopToRest)
+	case Equip, Unequip:
+		r.dress(c)
 	case Remember:
 		r.remember(c)
 	case OpenTree:
 		r.openTree(c.Tree)
-	case PlaceCard, TakeBack, Buckle, WalkOn, PickCard, TakePath, OpenUp, ResetBoard:
+	case PlaceCard, TakeBack, WalkOn, PickCard, TakePath, OpenUp, ResetBoard:
 		r.delve(func(v *delver) { v.do(c) })
 	default:
 		events, err := r.Fight.Apply(c)
@@ -97,6 +100,7 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 			return nil, err
 		}
 		r.events = append(r.events, events...)
+		r.actions = append(r.actions, copyCommands([]Command{c})...)
 		r.catchUp()
 	}
 	return r.takeEvents(), nil
@@ -114,6 +118,8 @@ func (r *Run) Check(c Command) error {
 		return ErrInFight
 	case c.Kind == Rest:
 		return r.canRest()
+	case c.Kind == Equip || c.Kind == Unequip:
+		return r.checkLoadout(c)
 	case c.Kind == Remember:
 		return r.checkMemory(c)
 	case c.Kind == OpenTree:
@@ -153,6 +159,9 @@ func (r *Run) Legal() []Command {
 	}
 	between := append(r.Delve.commands(), Command{Kind: Rest})
 	between = append(between, r.waysToGrow()...)
+	if r.Delve.Phase == Placing {
+		between = append(between, r.gearCommands()...)
+	}
 	return slices.DeleteFunc(between, func(c Command) bool { return r.Check(c) != nil })
 }
 
@@ -185,21 +194,19 @@ func (r *Run) delve(do func(*delver)) {
 // starts with.
 func (r *Run) meet(c Clash) {
 	r.before = r.snapshot()
+	r.actions = nil
 	r.Number++
 	r.emit(Event{Kind: FightStarted, Amount: r.Number})
 	for _, why := range c.Why {
 		r.emit(Event{Kind: RowMatters, Text: why})
 	}
-	f, events := startFight(r.fightSeed(), r.Person, r.Delve.ready(r.Person), c.Enemies, c.OpeningAuras)
+	f, events := startFight(r.fightSeed(), r.Person, c.Enemies, c.OpeningAuras)
 	r.Fight = f
 	r.events = append(r.events, events...)
 }
 
 // catchUp sees whether what happened in the fight changes anything for the run.
 func (r *Run) catchUp() {
-	if r.Delve != nil {
-		r.Delve.keep(r.Fight.Belt)
-	}
 	switch r.Fight.Outcome {
 	case Lost:
 		r.finish(Lost)

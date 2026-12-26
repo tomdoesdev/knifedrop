@@ -40,10 +40,9 @@ const (
 	KeeperCard DelveKind = "keeper"
 	Treasure   DelveKind = "treasure"
 	Happening  DelveKind = "event"
-	Tool       DelveKind = "tool" // goes on top of another card
 )
 
-var delveKinds = []DelveKind{Monsters, KeeperCard, Treasure, Happening, Tool, Terrain, Prize}
+var delveKinds = []DelveKind{Monsters, KeeperCard, Treasure, Happening, Terrain, Prize}
 
 const (
 	TopLevel   = 3 // the highest level a card can reach
@@ -77,14 +76,13 @@ type DelveCardKind struct {
 
 	// What happens at each moment. These are the hooks a card has in Lua.
 	onReach   []rowDeed // you get to it
-	onPast    []rowDeed // you're past it. For a tool, that's past the card it's on
+	onPast    []rowDeed // you're past it
 	onHeld    []rowDeed // a round ends, and it's still in your hand
 	onDescend []rowDeed // you go down a level, and it's still in your hand
 	onWon     []rowDeed // you win a fight it touches
 	onGiven   []rowDeed // a round ends, and it's looking after a card. It happens to that card
 	onClaim   callback  // for a prize, when the round ends
 	appears   callback  // whether you could meet it yet, or nil if you always could
-	fits      callback  // whether another of the same tool fits on a card, or nil if only one ever does
 
 	room      Room       // for a Keeper
 	Challenge *Challenge // for terrain, if it dares you to do anything
@@ -102,11 +100,7 @@ type DelveCardKind struct {
 	gains  [][]rowDeed // what each level after the first adds
 	Merged []string    // what two are called on top of each other, and then three
 
-	// Tools.
-	On      []string  // kinds, tags, or IDs
-	whileOn []rowDeed // what it does for as long as it's on a card
-	onFight []rowDeed // opening auras from a tool or adjacent terrain
-	InFight []CardID  // what it is on your belt in a fight, for each level, or one for them all
+	onFight []rowDeed // opening auras from adjacent terrain
 }
 
 // Pair is what two different kinds of monster do for each other.
@@ -121,7 +115,7 @@ type Pair struct {
 type DelvePlan struct {
 	ID, Name, Text string
 	Keeper         DelveCardID
-	Finds          []DelveCardID // the tools you can find
+	Finds          []CardID // equipment rewards
 	Levels         []DelveLevel
 
 	// These are its hooks. Each is told about the board, and can change it.
@@ -191,15 +185,6 @@ func (k DelveCardKind) gained(level int) []rowDeed {
 	return slices.Concat(k.gains[:min(level-1, len(k.gains))]...)
 }
 
-// raises is how many levels a tool adds to the card it's on.
-func (k DelveCardKind) raises(level int) int {
-	n := 0
-	for _, r := range k.whileOn {
-		n += r.n.At(level)
-	}
-	return n
-}
-
 // DelveCard is one card. They're always looked up by their number, because there
 // could be two the same.
 type DelveCard struct {
@@ -217,14 +202,9 @@ type DelveCard struct {
 	Forced bool         `json:"forced,omitempty"` // the dungeon put it here. You can move it, but not leave it out
 	Floor  int          `json:"floor,omitempty"`  // the only floor it can be on, from 1, or 0 if it can go anywhere
 	Own    int          `json:"own,omitempty"`    // its level without what's on it, if anything is
-	Tools  []*DelveCard `json:"tools,omitempty"`
-	Pile   []*DelveCard `json:"pile,omitempty"`  // monsters merged with it
-	Given  *DelveCard   `json:"given,omitempty"` // a card it's looking after for you
-	Tried  bool         `json:"tried,omitempty"` // you've taken this gamble
-
-	Spent int  `json:"spent,omitempty"` // how many times you've used it, if it has several
-	Slot  int  `json:"slot,omitempty"`  // where it goes on your belt, from 1, or 0 if it isn't from there
-	Fresh bool `json:"fresh,omitempty"` // you've only just put it on your belt, so you can take it off again
+	Pile   []*DelveCard `json:"pile,omitempty"`   // monsters merged with it
+	Given  *DelveCard   `json:"given,omitempty"`  // a card it's looking after for you
+	Tried  bool         `json:"tried,omitempty"`  // you've taken this gamble
 }
 
 func (c *DelveCard) Kind() DelveCardKind { return c.ID.Kind() }
@@ -265,7 +245,7 @@ func (c *DelveCard) clone() *DelveCard {
 		return nil
 	}
 	copied := *c
-	copied.Tools, copied.Pile, copied.Given = cloneCards(c.Tools), cloneCards(c.Pile), c.Given.clone()
+	copied.Pile, copied.Given = cloneCards(c.Pile), c.Given.clone()
 	return &copied
 }
 
@@ -278,15 +258,6 @@ func cloneCards(cards []*DelveCard) []*DelveCard {
 		all[i] = c.clone()
 	}
 	return all
-}
-
-// raised is how many levels the tools on a card add to it.
-func (c *DelveCard) raised() int {
-	n := 0
-	for _, t := range c.Tools {
-		n += t.Kind().raises(t.Level)
-	}
-	return n
 }
 
 func shuffled[T any](luck *rand.Rand, list []T) {

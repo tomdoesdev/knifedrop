@@ -2,5 +2,7 @@
 {"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","path":["vault"]}}}
 {"open":true,"fails":"can't do that now"}
 {"walk":true,"expect":{"run":{"threat":0,"delve":{"hand":[]}}}}
-{"open":true,"expect":{"said":["You open the Vault"],"run":{"threat":10,"delve":{"hand":["lure","sword"]}}}}
+{"open":true,"expect":{"said":["You open the Vault"]}}
+{"pick":"none"}
+{"pick":"none","expect":{"run":{"threat":10,"delve":{"hand":[]}}}}
 {"open":true,"fails":"nothing to open"}

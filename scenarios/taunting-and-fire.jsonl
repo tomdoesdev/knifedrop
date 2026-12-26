@@ -1,0 +1,4 @@
+{"note":"Taunting takes the same off a hit. Being on fire isn't a hit, so that does as much as usual."}
+{"setup":{"seed":1,"hand":["brace","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton_warrior","at":"r1"},{"id":"archer","at":"r2","auras":{"burning":2}}]}}
+{"at":"r2","expect":{"enemies":[{"at":"r1"},{"at":"r2","health":10}]},"play":"punch"}
+{"end":true,"expect":{"enemies":[{"at":"r1"},{"at":"r2","health":8}]}}

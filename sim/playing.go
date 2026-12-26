@@ -12,13 +12,20 @@ func (f *Fight) canPlay(c Command) error {
 	case !within(f.Hand, c.Index):
 		return ErrNoCard
 	}
+	if len(c.Remove) > 0 && !f.Hand[c.Index].Kind().Item() {
+		return ErrReplace
+	}
 	if c.Way == Absorb {
 		if f.Absorbs(f.Hand[c.Index]) == 0 {
 			return ErrNotTaken
 		}
 		return nil
 	}
-	return f.canPlayCard(f.Kind(f.Hand[c.Index]), c)
+	held := f.Hand[c.Index]
+	if held.Kind().Item() {
+		return f.Adventurer.checkSwap(f.Equipped, held, c.Remove)
+	}
+	return f.canPlayCard(f.Kind(held), c)
 }
 
 func (f *Fight) canPlayCard(card CardKind, c Command) error {
@@ -80,8 +87,11 @@ func (f *Fight) pushTooFar() {
 
 // putAway is where a card goes once you've played it.
 func (f *Fight) putAway(card Card) {
+	if card.Kind().Item() {
+		return
+	}
 	card = card.afterHolding()
-	if k := card.Kind(); k.Lasts && !k.Negative() || k.Ground || k.earned { // it's used up
+	if k := card.Kind(); k.Lasts && !k.Negative() || k.Ground || k.earned || k.temporary { // it's used up
 		f.Graveyard = append(f.Graveyard, card)
 		return
 	}
@@ -89,7 +99,7 @@ func (f *Fight) putAway(card Card) {
 }
 
 // playFromHand charges footwork once per attack card, even when it hits several
-// times. Bar previews need the same charge. Belt items bypass it.
+// times. Bar previews need the same charge. Quick actions bypass it.
 func (f *Fight) playFromHand(card Card, target Rank) {
 	f.carryOut(card, target)
 	if f.Kind(card).attack() {
@@ -108,6 +118,8 @@ func (f *Fight) carryOut(card Card, target Rank) {
 	f.using, f.bonus, f.swinging = card, f.AttackBonus(card), f.Kind(card).attack()
 	f.as(source{name: string(card.ID)}, func() {
 		switch {
+		case card.Kind().Item():
+			f.perform(card, target)
 		case f.WouldOverexert(card):
 			f.playTwice(card, target, "You give it everything", f.performAgain)
 		case f.Repeats(card):
@@ -254,7 +266,7 @@ func (f *Fight) Strains() int {
 // costs nothing never does, even if the bar's already full.
 func (f *Fight) WouldOverexert(card Card) bool {
 	cost := f.Cost(card)
-	return !card.Kind().Item() && cost > 0 && f.Exertion+cost >= f.Limit()
+	return cost > 0 && f.Exertion+cost >= f.Limit()
 }
 
 // Cost is how much exertion a card adds, whoever you aim it at.
@@ -286,7 +298,7 @@ func (f *Fight) AttackBonus(card Card) int {
 
 // cardBonus follows the specific card through every blow of a multi-hit attack.
 func (f *Fight) cardBonus(card Card) int {
-	return f.lastingBonus() + card.held*f.extra(You, HeldDamage)
+	return f.blowBonus() + f.lastingBonus() + card.held*f.extra(You, HeldDamage)
 }
 
 // quartersLost counts complete quarters even when maximum health isn't divisible by four.

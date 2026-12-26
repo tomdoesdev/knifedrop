@@ -1,0 +1,4 @@
+{"note":"Push by one rank, then deal damage. A second push this turn only deals its printed damage."}
+{"setup":{"seed":1,"hand":["throw"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace"],"equipped":["iron_boots"],"enemies":[{"at":"r1","id":"ogre"}]}}
+{"activate":"iron_boots","expect":{"enemies":[{"at":"r2","health":43}]}}
+{"play":"throw","at":"r2","expect":{"enemies":[{"at":"r4","health":39}]}}

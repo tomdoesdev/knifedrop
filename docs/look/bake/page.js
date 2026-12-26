@@ -70,10 +70,13 @@ const PLAIN = 'punch roundhouse headbutt brace guard hunker feint lunge jab side
 const HUES = { attack: '#b8372b', defend: '#24599b', trick: '#a4620f', storm: '#1c6a75', ground: '#55506f', junk: '#3a2147', item: '#4d6b45' }
 
 // An item, the colours it's made of, and the symbol that it's cut from.
-const ITEMS = { potion: ['flask', '#6fd673'], strong_potion: ['flask', '#9be86f'], best_potion: ['flask', '#ffe08a'], waterskin: ['skin', '#d99a5b'], knife: ['knife', '#dfe3f2'], bomb: ['bomb', '#8d8fae'], fireball: ['flame', '#ff8a2e'], rope: ['rope', '#dcc9a2'], flash_powder: ['powder', '#ffe0a0'], oil: ['oil', '#c98a3a'], bandage: ['bandage', '#f4e8cf'], water_flask: ['flask', '#86e0e6'], fused_bomb: ['bomb', '#ff9560'], healing_flask: ['flask', '#ff9385'] }
+const ITEMS = {
+  burning_gauntlet: ['gauntlet', '#ff803f'], hookblade: ['hookblade', '#88e2d7'],
+  buckler: ['buckler', '#ffc85a'], greatsword: ['sword', '#dfe3f2'],
+  iron_boots: ['boots', '#c3baff'], bell_charm: ['bell', '#ffe08a'],
+}
 const thing = (id, fill, cut) => `<g transform="translate(5 7)" style="color:${K};--cut:${K}">${ICONS[id]}</g><g style="color:${fill};--cut:${cut}">${ICONS[id]}</g>`
 
-const TOOLS = { ...ITEMS, lure: ['lure', '#e0b050'], sword: ['sword', '#dfe3f2'], holy: ['sigil', '#ffe08a'] }
 const BOARD = {
   heavy_silence: ROOMS.silence, blood_in_the_air: ROOMS.blood, thin_air: ROOMS.thin_air, spike_trap: ROOMS.spikes, loose_floor: ROOMS.loose, tripwire: ROOMS.wire, unknown_memory: ROOMS.memory, chest: ROOMS.chest, quiet_corner: ROOMS.quiet, coffin: ROOMS.coffin, prisoner: ROOMS.prisoner,
   trinket: () => glow(200, 130, 130, .5) + P('#6b4526', '140,150 260,146 264,178 136,178') + P('#94643a', '140,150 260,146 258,156 142,160') + `<g transform="translate(164 72) scale(1.15)" style="color:#ffc85a;--cut:#8a4a1a">${ICONS.keepsake}</g>`,
@@ -177,12 +180,21 @@ const back = (path, inside) => paint(wrap(inside, FULL, HALL, { rough: false }))
 const rough = inside => `<g filter="url(#rough)">${inside}</g>`
 
 const JOBS = {
+  // Bake just the equipment and its granted cards without touching other art.
+  async equipment() {
+    for (const [id, [icon, fill]] of Object.entries(ITEMS)) await save(`items/${id}.png`, await paint(wrap(thing(icon, fill, K), [-4, -4, 76, 76], 3)))
+    const all = { ...ITEMS, wide_swing: ['sweep', '#ffe3a8'], flamethrower: ['flame', '#ffb442'] }
+    for (const [id, [icon, fill]] of Object.entries(all)) {
+      const hue = ITEMS[id] ? HUES.item : id === 'wide_swing' ? HUES.attack : HUES.storm
+      const art = rays(103, 76, '#ffffff16') + floor() + `<g transform="translate(56 18) scale(1.5)">${thing(icon, fill, hue)}</g>`
+      await save(`cards/${id}.png`, await paint(wrap(art, [0, 0, 206, 142], 2.5, { cut: hue, hue })))
+    }
+  },
   async symbols() {
     for (const [means, id] of Object.entries(SYMBOLS)) await mask(`symbols/${means}.png`, ICONS[id])
     for (const id of new Set([...SAME.split(' '), ...OURS.split(' ')])) await mask(`symbols/${id}.png`, ICONS[id])
     await mask('symbols/menu.png', MENU)
     for (const [aura, id] of Object.entries(COINS)) await mask(`coins/${aura}.png`, ICONS[id])
-    for (const [id, [icon, fill]] of Object.entries(TOOLS)) await save(`items/${id}.png`, await paint(wrap(thing(icon, fill, K), [-4, -4, 76, 76], 3)))
   },
   async cards() {
     const picture = async (id, inside, hue) => save(`cards/${id}.png`, await paint(wrap(inside, [0, 0, 206, 142], 2.5, { cut: hue, hue })))
@@ -192,7 +204,6 @@ const JOBS = {
       await picture(id, PICTURES[art](), hue)
     }
     await picture('wide_kick', PICTURES.roundhouse(), HUES.attack)
-    for (const [id, [icon, fill]] of Object.entries(ITEMS)) await picture(id, rays(103, 76, '#ffffff16') + floor() + `<g transform="translate(56 18) scale(1.5)">${thing(icon, fill, HUES.item)}</g>`, HUES.item)
     for (const kind of Object.keys(FRAMES)) await frame(kind)
   },
   async placed() {
@@ -200,7 +211,6 @@ const JOBS = {
   },
   async rooms() {
     for (const [id, draw] of Object.entries(BOARD)) await save(`board/${id}.png`, await paint(wrap(draw(), [0, 0, 400, 206], 2)))
-    for (const [id, [icon, fill]] of Object.entries(TOOLS)) await save(`board/${id}.png`, await paint(wrap(`<g transform="translate(152 44) scale(1.6)">${thing(icon, fill, '#4d6b45')}</g>`, [0, 0, 400, 206], 2)))
     for (const [kind, wall] of Object.entries(KINDS)) {
       const [fill, brick] = WALL[wall]
       await save(`rooms/${kind}.png`, await paint(wrap(P(fill, '0,0 400,0 400,206 0,206') + rough(bricks(brick, [[30, 34, 60, 20], [120, 62, 60, 20], [300, 30, 64, 20], [250, 88, 56, 20], [40, 110, 60, 20], [340, 120, 56, 20], [170, 24, 50, 18]])) + P(K + '99', '0,178 400,178 400,206 0,206') + P(kind === 'empty' ? '#3a3260' : '#8f8bc044', '0,178 400,178 400,183 0,183'), [0, 0, 400, 206], 2, { rough: false })))

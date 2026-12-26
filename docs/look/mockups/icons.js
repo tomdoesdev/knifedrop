@@ -9,6 +9,12 @@ const cardShape = 'M14 6H42L46 10V54L42 58H14L10 54V10Z'
 const plainCard = ink(cardShape) + hole('M17 13H39V32H17Z')
 
 const ICONS = {
+  // Equipment silhouettes share the same carved highlights as the combat signs.
+  gauntlet: ink('M9 38L5 23L9 21L16 28L14 10L21 7L25 23L26 4H33L35 22L40 6L47 9L45 26L53 15L59 21L51 40L45 46L51 59L19 62L21 47Z') + hole('M31 44Q19 39 25 29L30 34L36 23L41 36Q40 42 31 44Z') + cut('M23 50L44 48'),
+  hookblade: ink('M7 51L17 41L10 34L15 29L22 34L44 6L59 3L61 24L49 34L53 18L31 42L37 48L32 54L24 48L13 60Z') + cut('M28 35L45 15'),
+  buckler: ink('M31 2L50 8L62 25L59 44L43 60L22 61L5 45L2 24L14 9Z') + hole('M31 10L47 16L54 29L49 44L34 54L18 49L10 33L15 18Z') + ink('M32 18L46 31L32 46L18 32Z'),
+  boots: ink('M4 5H31L27 22L30 31L44 36L46 43H4L9 24ZM21 48L49 47L46 33L36 28L37 12L57 10L54 36L62 49L61 59H19Z') + cut('M10 15H25M40 21H54M6 37H24M26 54H56'),
+  bell: ink('M26 12V4L38 3L40 13Q52 17 52 34L60 47L57 51H6L3 46L12 34Q11 17 26 12ZM24 54H40Q38 66 24 59Z') + cut('M20 32Q20 22 29 20M14 43H49'),
   // Things that happen at once
   knife: ink('M27 1H37V13H27ZM13 13H51V20H13ZM20 22H44L43 42L32 63L21 42Z') + cut('M32 27V46'),
   bow: ink('M27 2H37V8L46 2V14L37 21V30H27V21L18 14V2L27 8ZM18 30H46L32 62Z') + cut('M32 34V46'),
@@ -110,23 +116,15 @@ const ICONS = {
   tool: ink('M6 12L20 2L40 8L36 20L28 18L62 52L52 62L18 28L14 34L4 26Z'),
   door: ink('M8 62V22C8 -4 56 -4 56 22V62H46V24C46 10 18 10 18 24V62Z'),
   bag: ink('M14 2H50V12H14ZM10 14H54V62H10Z') + cut('M10 30H54') + hole('M27 26H37V38H27Z'),
-  flask: ink('M24 2H40V8H37V22L54 50C58 60 50 62 44 62H20C14 62 6 60 10 50L27 22V8H24Z') + hole('M29 30H35L43 44H21Z'),
   bomb: ink('M28 18A21 21 0 1 0 28.100 18ZM36 8H46V20H36Z') + line('M44 10C52 0 56 8 60 4', 5) + cut('M15 38C16 32 20 28 24 27'),
-  rope: line('M20 12C48 4 54 22 32 26C10 30 14 46 34 44C54 42 54 58 36 58', 8),
   sword: ink('M52 2H62V12L30 44L20 34ZM14 32L32 50L26 56L20 50L10 60L4 54L14 44L8 38Z'),
-  sigil: ink('M28 2H36V20H54V28H36V62H28V28H10V20H28Z') + line('M32 12A12 12 0 1 0 32.100 12', 5),
-  lure: line('M44 4V34C44 56 16 56 16 38', 7) + ink('M6 44L16 28L26 44ZM38 2H50V12H38Z'),
-  powder: ink('M16 28H48L56 62H8ZM22 20H42V26H22Z') + ink('M12 2L15 10L23 12L15 15L12 22L9 15L2 12L9 10ZM44 0L46 7L53 9L46 11L44 18L42 11L35 9L42 7Z'),
-  scroll: ink('M12 4H56V16H50V60H8V48H14V16C14 10 12 8 12 4Z') + cut('M22 24H42M22 34H42M22 44H36'),
-  oil: ink('M22 4H42V14H38V20H46V62H18V20H26V14H22Z') + hole('M32 28C35 36 40 40 40 46C40 51 36 54 32 54C28 54 24 51 24 46C24 40 29 36 32 28Z'),
-  bandage: ink('M8 34L34 8L56 30L30 56Z') + cut('M20 24L42 46M27 17L49 39'),
 }
 
 // What a symbol's about, which is also its colour. The same thing is always the same colour.
 const TONE = {
   hurt: 'knife bow sweep twice flame blood hurt snap skull fang burst crack spring held target',
   guard: 'shield miss dodge wing weave',
-  heal: 'heal heart needle bandage',
+  heal: 'heal heart needle',
   breath: 'pip breath camp sun fist',
   threat: 'eye loud hex summon badcard no',
   time: 'loop delay wait spiral blind knot wave rain bolt endturn mist hush',

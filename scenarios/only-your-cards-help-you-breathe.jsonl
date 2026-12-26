@@ -1,3 +1,3 @@
-{"note": "Items and negative cards don't count as cards you left unplayed, so a Fumble takes up room without helping."}
-{"setup": {"seed": 1, "adventurer": "marta", "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}], "health": 50, "exertion": 9, "hand": ["punch", "fumble", "daze"], "belt": ["oil", "rope"]}}
-{"end": true, "expect": {"exertion": 7}}
+{"note":"Equipped cards and negative cards do not count as cards you left unplayed."}
+{"setup":{"seed":1,"adventurer":"marta","draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}],"health":50,"exertion":9,"hand":["punch","fumble","daze"],"equipped":["iron_boots","buckler"]}}
+{"end":true,"expect":{"exertion":7}}

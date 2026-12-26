@@ -28,7 +28,9 @@ type Expect struct {
 	Chains    map[sim.ChainID]int   `json:"chains,omitempty"` // every one you've started, with how many of its cards you've played
 	Threat    *int                  `json:"threat,omitempty"`
 	Quick     *bool                 `json:"quick,omitempty"` // whether you still have your quick action
-	Belt      []sim.CardID          `json:"belt,omitempty"`  // what you can use from it in this fight
+	Equipped  []sim.CardID          `json:"equipped,omitempty"`
+	Charges   []int                 `json:"charges,omitempty"`
+	Loadout   []sim.CardID          `json:"loadout,omitempty"`
 	Hand      []sim.CardID          `json:"hand,omitempty"`
 	Timely    []sim.CardID          `json:"timely,omitempty"` // the cards in your hand that you're told are good to play now
 	Draw      []sim.CardID          `json:"draw,omitempty"`
@@ -167,7 +169,13 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	same(&m, "quick action", !f.QuickUsed, want.Quick)
 	m.checkAuras("your auras", f.Auras(sim.You), want.Auras)
 	m.chains(f.Chains(), want.Chains)
-	m.pile("belt", f.Belt, want.Belt)
+	m.pile("equipped", f.Equipped, want.Equipped)
+	m.pile("loadout", r.Loadout(), want.Loadout)
+	var charges []int
+	for _, c := range f.Equipped {
+		charges = append(charges, c.UsesLeft())
+	}
+	sameList(&m, "charges", charges, want.Charges)
 	m.pile("hand", f.Hand, want.Hand)
 	m.timely(r, want.Timely)
 	m.pile("draw", f.Draw, want.Draw)

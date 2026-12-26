@@ -107,14 +107,13 @@ func says(wrong any, want string) bool {
 	return strings.Contains(fmt.Sprint(wrong), want)
 }
 
-// everyItem is one of everything you can use in a fight.
-var everyItem = []CardID{"potion", "oil", "bandage", "waterskin", "knife", "rope", "bomb", "fireball", "flash_powder", "water_flask", "fused_bomb", "healing_flask"}
+var testGear = []CardID{"hookblade", "buckler", "iron_boots"}
 
 // anyFight is a different fight for every seed.
 func anyFight(seed uint64) *Fight {
 	n := int(seed)
 	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth,
-		Talents: someTalents(n), Belt: everyItem}, someEnemies(n))
+		Talents: someTalents(n), Equipped: testGear}, someEnemies(n))
 	return f
 }
 

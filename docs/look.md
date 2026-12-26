@@ -104,7 +104,6 @@ It also gives the game's name something to do.
 ## Open questions
 
 - **Do people understand it?** Show someone who's never played `fight.png`, and ask what's about to happen to them. *Suggestion: do this next, now that they can play it too.*
-- **Is the knife for damage too close to a knife you can throw?** The item uses the same symbol. *Suggestion: give the item a shape of its own.*
 - **What happens on a small screen?** Coins and the numbers under an attack are the first things to get too small.
 - **What if a line is full?** Six enemies with attacks on the same line fit. Six with extras under each might not.
 - **How does it work with a controller?** Holding to read needs a button of its own.

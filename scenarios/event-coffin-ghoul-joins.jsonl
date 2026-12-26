@@ -1,7 +1,8 @@
-{"note": "Whoever climbed out is in the very next fight, even beside monsters that weren't expecting it. They add no danger. After that fight, nobody's following you."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "path": ["camp"], "row": ["rats[rat]", "coffin", "rats[rat]", "", "rats[rat]"], "belt": ["bomb", "bomb", "bomb"]}}}
-{"walk": true}
-{"belt": "bomb", "at": "r1"}
-{"walk": true}
-{"open": true, "expect": {"run": {"delve": {"ahead": {"fights": ["Ghoul, Rat", "Rat"], "danger": [2, 1]}}}}}
-{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "ghoul", "health": 22}, {"at": "r2", "id": "rat"}]}}
+{"note":"Whoever climbed out is in the very next fight, even beside monsters that weren't expecting it. They add no danger. After that fight, nobody's following you."}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","path":["camp"],"row":["rats[rat]","coffin","rats[rat]","","rats[rat]"]},"equipped":["greatsword"]}}
+{"walk":true}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
+{"walk":true}
+{"open":true,"expect":{"run":{"delve":{"ahead":{"fights":["Ghoul, Rat","Rat"],"danger":[2,1]}}}}}
+{"walk":true,"expect":{"enemies":[{"at":"r1","id":"ghoul","health":22},{"at":"r2","id":"rat"}]}}

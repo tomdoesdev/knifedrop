@@ -21,8 +21,7 @@ type Row struct {
 	Floors   int        `json:"floors"` // one above the next
 	Places   []Spot     `json:"places"`
 	Hand     []RowCard  `json:"hand"`
-	Belt     []*RowCard `json:"belt"`  // nothing in an empty slot
-	Found    []DeckCard `json:"found"` // in an unknown memory, for your own deck
+	Found    []DeckCard `json:"found"` // offered for the permanent deck
 	Picks    int        `json:"picks"` // how many of those you can still take
 	Deck     int        `json:"deck"`  // how many are left
 	Keeper   bool       `json:"keeper"`
@@ -87,29 +86,25 @@ type Spot struct {
 }
 
 type RowCard struct {
-	Summary  string          `json:"summary"` // main effect, with full rules in Text
-	ID       sim.DelveCardID `json:"id"`
-	Num      int             `json:"num"`
-	Name     string          `json:"name"`
-	Kind     sim.DelveKind   `json:"kind"`
-	Level    int             `json:"level"`
-	Text     string          `json:"text"`
-	Signs    []sim.Signs     `json:"signs"`
-	Who      []sim.EnemyID   `json:"who"` // you'd fight
-	Fixed    bool            `json:"fixed"`
-	Forced   bool            `json:"forced"`  // the dungeon put it here, so you can't leave it out
-	Floor    int             `json:"floor"`   // the only one it can be on, from 1, or 0 if it can go anywhere
-	Grows    string          `json:"grows"`   // each "round" or "level" that you hold it
-	Holding  int             `json:"holding"` // threat, if you still have it at the end of the round
-	Uses     int             `json:"uses"`    // how many are left, or 0 if it only ever had one
-	InFight  bool            `json:"inFight"` // you can use it in a fight too, if it's on your belt
-	Tools    []RowCard       `json:"tools"`
-	Pile     []RowCard       `json:"pile"`              // merged with it
-	Given    *RowCard        `json:"given"`             // it's looking after for you
-	Fits     []int           `json:"fits"`              // places you could put it, from 1
-	Reaches  [][]int         `json:"reaches,omitempty"` // the places it could have something to do with, from each place
-	CanBack  bool            `json:"canBack"`
-	CanStrap bool            `json:"canBuckle"`
+	Summary string          `json:"summary"` // main effect, with full rules in Text
+	ID      sim.DelveCardID `json:"id"`
+	Num     int             `json:"num"`
+	Name    string          `json:"name"`
+	Kind    sim.DelveKind   `json:"kind"`
+	Level   int             `json:"level"`
+	Text    string          `json:"text"`
+	Signs   []sim.Signs     `json:"signs"`
+	Who     []sim.EnemyID   `json:"who"` // you'd fight
+	Fixed   bool            `json:"fixed"`
+	Forced  bool            `json:"forced"`            // the dungeon put it here, so you can't leave it out
+	Floor   int             `json:"floor"`             // the only one it can be on, from 1, or 0 if it can go anywhere
+	Grows   string          `json:"grows"`             // each "round" or "level" that you hold it
+	Holding int             `json:"holding"`           // threat, if you still have it at the end of the round
+	Pile    []RowCard       `json:"pile"`              // merged with it
+	Given   *RowCard        `json:"given"`             // it's looking after for you
+	Fits    []int           `json:"fits"`              // places you could put it, from 1
+	Reaches [][]int         `json:"reaches,omitempty"` // the places it could have something to do with, from each place
+	CanBack bool            `json:"canBack"`
 }
 
 // Ahead is what would happen if you walked the board now, apart from what the
@@ -119,7 +114,6 @@ type Ahead struct {
 	Threat int     `json:"threat"`
 	Strain int     `json:"strain"`
 	Items  int     `json:"items"`
-	Left   int     `json:"left"`   // items you'd have no room for
 	Keeper bool    `json:"keeper"` // threat fills up on the way, or as the round ends
 	Dies   bool    `json:"dies"`
 	Fights []Clash `json:"fights"`
@@ -148,7 +142,6 @@ type Odds struct {
 	Marks int    `json:"marks"`
 	Well  string `json:"well"`
 	Badly string `json:"badly"`
-	Left  int    `json:"left"` // items you'd have no room for, if it goes well
 }
 
 // Prize is what you'd get for one, but never exactly what's in it.
@@ -179,7 +172,7 @@ func rowOf(r *sim.Run) *Row {
 	card := func(c *sim.DelveCard) RowCard { return rowCard(r, c) }
 	v := &Row{
 		ID: plan.ID, Name: plan.Name, Level: d.Level, Levels: len(plan.Levels), Round: d.Round, Phase: d.Phase, At: d.At + 1, Wide: sim.TheBoard().Wide, Floors: sim.TheBoard().Floors,
-		Hand: list(d.Hand, card), Found: []DeckCard{}, Belt: list(d.Belt, func(c *sim.DelveCard) *RowCard { return maybe(r, c) }),
+		Hand: list(d.Hand, card), Found: []DeckCard{},
 		Deck: len(d.Deck), Keeper: d.Door, Map: mapOf(d), Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel, Next: sim.Rouses(d.Seen + 1),
 		Holding: d.Holding(), Collars: d.Collars,
 		Ahead: aheadOf(d, a, r.Odds()), Advice: "Terrain and prizes reach up and down too. Win a fight, and the terrain it touches grows. Leave a gap just before a fight to rest",
@@ -203,20 +196,20 @@ func rowOf(r *sim.Run) *Row {
 	return v
 }
 
-// foundCard is one of the cards in an unknown memory.
+// foundCard is a preview of a card reward.
 func foundCard(id sim.CardID) DeckCard {
-	return viewDeck(sim.DeckEntry{Card: id, From: sim.UnknownMemory, Count: 1})
+	return viewDeck(sim.DeckEntry{Card: id, From: (sim.Card{ID: id, Found: true}).Source(), Count: 1})
 }
 
 func aheadOf(d *sim.Delve, a sim.Ahead, odds []sim.Odds) Ahead {
 	return Ahead{
-		Health: a.Health, Threat: a.Threat, Strain: a.Strain, Items: a.Items, Left: a.Left, Keeper: a.Keeper, Dies: a.Dies,
+		Health: a.Health, Threat: a.Threat, Strain: a.Strain, Items: a.Items, Keeper: a.Keeper, Dies: a.Dies,
 		Experience: a.Experience, Memories: a.Memories, Fights: list(a.Clashes, showClash),
 		Prizes: list(a.Prizes, func(p sim.Payout) Prize {
 			return Prize{p.Place + 1, d.Row[p.Place].Name(), p.Danger, append([]string{}, p.Gives...)}
 		}),
 		Odds: list(odds, func(o sim.Odds) Odds {
-			return Odds{o.Place + 1, d.Row[o.Place].Name(), o.Good, o.Marks, o.Well, o.Badly, o.Left}
+			return Odds{o.Place + 1, d.Row[o.Place].Name(), o.Good, o.Marks, o.Well, o.Badly}
 		}),
 		Judged: list(a.Judged, func(j sim.Judged) Judged {
 			c := d.Row[j.Place]
@@ -273,8 +266,8 @@ func rowCard(r *sim.Run, c *sim.DelveCard) RowCard {
 	can := func(kind sim.CommandKind) bool { return r.Check(sim.Command{Kind: kind, Num: c.Num}) == nil }
 	v := RowCard{
 		ID: c.ID, Num: c.Num, Name: c.Name(), Kind: k.Kind, Level: c.Level, Text: c.Text(), Summary: c.Summary(), Signs: linesOf(c.Signs()), Who: append([]sim.EnemyID{}, c.Who()...), Fixed: c.Fixed, Forced: c.Forced, Floor: c.Floor, Grows: growsEach(k),
-		Uses: c.UsesLeft(), InFight: c.InFight() != "", Holding: sim.HoldCost(c), Tools: list(c.Tools, card), Pile: list(c.Pile, card), Given: maybe(r, c.Given), Fits: []int{},
-		CanBack: can(sim.TakeBack), CanStrap: can(sim.Buckle),
+		Holding: sim.HoldCost(c), Pile: list(c.Pile, card), Given: maybe(r, c.Given), Fits: []int{},
+		CanBack: can(sim.TakeBack),
 	}
 	for i := range r.Delve.Row {
 		if r.Check(sim.Command{Kind: sim.PlaceCard, Num: c.Num, Place: i + 1}) == nil {
@@ -299,12 +292,8 @@ func growsEach(k sim.DelveCardKind) string {
 	return ""
 }
 
-// reaches is every place a card could have something to do with. A tool works on whatever
-// it's on top of, so it doesn't reach anything.
+// reaches is every place a card could have something to do with.
 func reaches(d *sim.Delve, c *sim.DelveCard) [][]int {
-	if c.Kind().Kind == sim.Tool {
-		return nil
-	}
 	var all [][]int
 	for i := range d.Row {
 		all = append(all, d.Reach(c, i+1))
@@ -316,9 +305,6 @@ func reaches(d *sim.Delve, c *sim.DelveCard) [][]int {
 func tempting(r *sim.Run) (name, note string) {
 	o := r.Odds()[0]
 	note = fmt.Sprintf("%s marks are good. Well: %s. Badly: %s", o, o.Well, o.Badly)
-	if o.Left > 0 {
-		note += fmt.Sprintf(". You'd have to leave behind %d of the items", o.Left)
-	}
 	return "Open the " + r.Delve.Row[o.Place].Name(), note
 }
 
@@ -336,7 +322,7 @@ func delveChoice(r *sim.Run, c sim.Command) (name, note string) {
 	case c.Kind == sim.ResetBoard:
 		name, note = "Reset the board", "Puts every card back where it was before you moved any"
 	case d.Phase == sim.Placing:
-		name, note = "Walk the board", "You can't change it after this, apart from using your belt"
+		name, note = "Walk the board", "You can't change it after this"
 	default:
 		name, note = "Walk on", "To the next card on the board"
 	}

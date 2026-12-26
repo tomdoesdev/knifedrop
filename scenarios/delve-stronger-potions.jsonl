@@ -1,4 +1,0 @@
-{"note":"A potion that's grown in your hand heals more in a fight too."}
-{"run":{"seed":1,"health":20,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["skeletons"],"belt":["potion:3"]}}}
-{"walk":true}
-{"belt":"best_potion","expect":{"health":46}}

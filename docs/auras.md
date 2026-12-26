@@ -69,8 +69,8 @@
 
 | Type | Where it comes from | What cares about it |
 |---|---|---|
-| **Physical** | Fists, blades, arrows, spikes, and Bleeding | A bandage stops Bleeding |
-| **Fire** | Fireball, Cinders, the Furnace, and Burning | A flask of water stops Burning |
+| **Physical** | Fists, blades, arrows, spikes, and Bleeding | Block stops incoming attacks |
+| **Fire** | Flamethrower, Cinders, the Furnace, and Burning | Soaked prevents ignition |
 | **Poison** | Poison | Nothing else yet |
 | **True** | Torment | Protection doesn't reduce it |
 
@@ -78,7 +78,6 @@
 - **No resistances or weaknesses.** Then you'd have to check every enemy before choosing a card, and a deck would be right or wrong before the fight began. **[Direction]**
 - **No lightning, and no kinds of physical damage,** such as crushing or slashing. It's far too much to learn for what it adds. **[Decided]**
 
-**If you're Burning, use a flask of water on yourself, and you're not.** That makes it worth planning for on the way to the Furnace. On the board, it goes on a monster instead, and then nothing it does can set you on fire. **[Idea]**
 
 ## When a hit gets through
 
@@ -92,7 +91,7 @@ Most of them only give you a condition you already know. [What monsters can do](
 |---|---|---|
 | **Effect** | One thing that can happen | Burning: fire damage each turn. Pinned: can't move |
 | **Aura** | A name, which effects it has, and what more of it does | Poison: damage each turn, and less healing |
-| **Grant** | One source's part in someone's aura: how much, and how long it's for | The Burning 2, for 3 turns, that came from your Fireball |
+| **Grant** | One source's part in someone's aura: how much, and how long it's for | Burning 2 for two turns from Flamethrower |
 
 - **Whatever gives an aura says how much and how long.** So a Hammer fist gives Vulnerability 3 until the next hit, and Rain gives Vulnerability 2 for 2 turns, and they're one aura.
 - **Many auras can share an effect.** Thorns could be part of something else one day, at whatever strength it likes.
@@ -173,7 +172,7 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 | Aura | Where it comes from |
 |---|---|
 | Torment | The Stalker, if its pounce gets through |
-| Immobilized | A Rope on the board |
+| Immobilized | A movement restriction |
 | Aegis | The Drowned Abbess, for everyone else |
 | Alacrity | Steady Breath |
 | Protection | Grit |
@@ -186,8 +185,8 @@ All of these are **[Example]**, in `assets/content/auras.lua` and `assets/conten
 |---|---|---|
 | Exhausted | A fifth less maximum health, and a Worn Out card in your deck, for each stack | Finishing a fight with 5 Strain |
 | Taunting | Hits on anyone behind it do 75% less damage | A Skeleton Warrior, always |
-| Soaked | Nothing it does can set anyone on fire | A flask of water, on the board |
-| Fused | 12 damage when 2 turns are up | A fused bomb |
+| Soaked | Nothing it does can set anyone on fire | Scenario setup |
+| Fused | 12 damage when 2 turns are up | Timed damage in scenarios |
 | Charged | Your strikes do more | Gathering storm, for each one that lands |
 | Rhythm | Start the next turn one Jab into One-two | Keep going |
 | Weaving | Dodging an attack costs you 1 exertion at most | [Weave](rules.md#fleet-footwork) |
@@ -242,7 +241,6 @@ An adventurer's passive could become an aura that never ends. It isn't one yet, 
 
 1. **Are the parts marked [Idea] right?** *Suggestion: play them before deciding. Watch how much Poison cuts healing, and whether Slow on you is worth noticing.*
 2. **Does anything pile up too fast?** Bleeding, Fierce, and Vulnerability all add up now, and what the Abbess gives you stays until you rest. *Suggestion: if you can't answer it in time, make each stack smaller before changing how it stacks.*
-3. **Should carrying something be enough,** or should some things need a slot? *Suggestion: only something you're wearing. Items in your hand or on your belt are there to be used.*
 
 ## Left for later
 

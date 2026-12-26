@@ -11,13 +11,15 @@ import (
 
 // picking is what you're in the middle of choosing in a fight. None of it has happened yet.
 type picking struct {
-	from   string // "hand", "belt", or "placed", or nothing
-	which  int
-	giving []int // cards in your hand you'd give up
-	way    *player.Way
-	found  []sim.CardID // so far, if you're finding some
-	aiming int          // which target you're on, while you're aiming with the keyboard
-	keyed  bool         // you are, so it doesn't matter where the mouse was left
+	gearChoice player.Card
+	gearPage   int
+	from       string // "hand", "gear", or "placed", or nothing
+	which      int
+	giving     []int // cards in your hand you'd give up
+	way        *player.Way
+	found      []sim.CardID // so far, if you're finding some
+	aiming     int          // which target you're on, while you're aiming with the keyboard
+	keyed      bool         // you are, so it doesn't matter where the mouse was left
 
 	lifted   int // the card that's being played
 	struck   sim.Rank
@@ -42,8 +44,8 @@ func (a *app) held() *player.Card {
 	switch {
 	case a.from == "hand" && a.which < len(a.view.Hand):
 		return &a.view.Hand[a.which]
-	case a.from == "belt" && a.which < len(a.view.Belt):
-		return &a.view.Belt[a.which]
+	case a.from == "gear" && a.which < len(a.view.Equipped):
+		return &a.view.Equipped[a.which]
 	case a.from == "placed" && a.which < len(a.view.Placed):
 		p := a.view.Placed[a.which]
 		c := &player.Card{ID: p.ID, Num: p.Num, Name: p.Name, Text: p.Text, Face: p.Face, Item: true, Targeted: true}
@@ -78,10 +80,16 @@ func (a *app) pickUp(from string, i int) {
 func (a *app) use(at sim.Rank, way sim.Way, find []sim.CardID) {
 	c := sim.Command{Kind: sim.PlayCard, Index: a.which, Target: at, Way: way, Find: find}
 	switch a.from {
-	case "belt":
-		c.Kind = sim.UseBelt
+	case "gear":
+		c.Kind = sim.Activate
 	case "placed":
 		c = sim.Command{Kind: sim.Shift, Index: a.view.Placed[a.which].Num, Target: at}
+	}
+	if held := a.held(); held != nil && held.Playable && (len(held.Swaps) > 0 || held.Quick && held.Grant != nil) {
+		a.gearChoice = *held
+		a.over = "replace"
+		a.opened = a.now
+		return
 	}
 	a.do(c)
 }
@@ -175,7 +183,7 @@ func (a *app) endTurn() {
 }
 
 var numberKeys = []ebiten.Key{ebiten.Key1, ebiten.Key2, ebiten.Key3, ebiten.Key4, ebiten.Key5, ebiten.Key6, ebiten.Key7, ebiten.Key8, ebiten.Key9}
-var beltKeys = []ebiten.Key{ebiten.KeyZ, ebiten.KeyX, ebiten.KeyC, ebiten.KeyV, ebiten.KeyB}
+var gearKeys = []ebiten.Key{ebiten.KeyZ, ebiten.KeyX, ebiten.KeyC, ebiten.KeyV, ebiten.KeyB}
 
 // fightKeys is playing without a mouse.
 func (a *app) fightKeys() {
@@ -184,8 +192,8 @@ func (a *app) fightKeys() {
 		a.aimByKeys(0)
 		return
 	}
-	if i := a.anyOf(beltKeys); i >= 0 && i < len(a.view.Belt) {
-		a.choose("belt", i)
+	if i := a.anyOf(gearKeys); i >= 0 && i < len(a.view.Equipped) {
+		a.choose("gear", i)
 		a.aimByKeys(0)
 		return
 	}

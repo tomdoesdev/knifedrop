@@ -1,0 +1,3 @@
+{"note":"Two misses in one enemy turn trigger the equipped shield once."}
+{"setup":{"seed":1,"hand":[],"draw":["brace","brace","brace","brace","brace","brace","brace","brace"],"equipped":["buckler"],"enemies":[{"id":"skeleton","at":"r1","step":1,"auras":{"blinded":1}},{"id":"skeleton","at":"r2","step":1,"auras":{"blinded":1}}]}}
+{"end":true,"expect":{"said":["You gain 3 block"],"health":50}}

@@ -1,0 +1,4 @@
+{"note":"Equipping on a full bar creates exactly one active piece."}
+{"setup":{"seed":1,"hand":["buckler"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace"],"equipped":[],"enemies":[{"at":"r1","id":"ogre"}],"exertion":9}}
+{"play":"buckler","expect":{"equipped":["buckler"],"charges":[2],"strains":1,"round":2}}
+{"activate":"buckler","expect":{"block":5,"charges":[1]}}

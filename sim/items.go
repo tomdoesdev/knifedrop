@@ -7,38 +7,118 @@ import (
 
 var (
 	ErrQuickUsed = errors.New("you've already used your quick action this turn")
-	ErrNoItem    = errors.New("you don't have that item there")
+	ErrEmpty     = errors.New("no charges left this fight")
 )
 
+// Equipment separates the card's equip cost from its quick action. The
+// numerical effects are read from the equipped copies at the moment they fire.
+type Equipment struct {
+	Hands                                      int
+	Active                                     CardKind
+	Grants                                     CardID
+	perBlow, moved, miss, behind, push, broken int
+}
+
 func (f *Fight) canUseItem(c Command) error {
-	if !within(f.Belt, c.Index) {
+	if !within(f.Equipped, c.Index) {
 		return ErrNoItem
 	}
-	card := f.Belt[c.Index].Kind()
+	item := f.Equipped[c.Index]
+	active := item.Kind().Gear.Active
 	switch {
-	case f.QuickUsed && !f.Nimble:
+	case f.QuickUsed:
 		return ErrQuickUsed
-	case card.Play == nil:
-		return ErrUnplayable
-	case card.Targeted && !f.canAim(c.Target):
+	case item.UsesLeft() <= 0:
+		return ErrEmpty
+	case active.Targeted && !f.canAim(c.Target):
 		return ErrNoTarget
+	case active.step != 0:
+		return f.checkStep(c.Target, active.step)
 	}
 	return nil
 }
 
-// useItem spends one of its uses. After the last one, it's gone for good.
+// checkStep avoids consuming a charge for an impossible move.
+func (f *Fight) checkStep(at, step Rank) error {
+	if at+step < 0 || (at + step).Waiting() || f.Has(f.whoIsAt(at), unshaken) {
+		return errors.New("that enemy can't move there")
+	}
+	return nil
+}
+
+// useItem consumes the shared quick action even if the effect ends combat.
 func (f *Fight) useItem(c Command) {
-	card := takeOut(&f.Belt, c.Index)
 	f.QuickUsed = true
-	card.Spent++
+	f.Equipped[c.Index].Spent++
+	card := f.Equipped[c.Index]
 	used := cardEvent(ItemUsed, card)
-	if card.Kind().Charges > 0 {
-		used.Amount = card.UsesLeft()
-	}
+	used.Amount = card.UsesLeft()
 	f.emit(used)
-	f.carryOut(card, c.Target)
-	if card.UsesLeft() > 0 {
-		f.Belt = slices.Insert(f.Belt, c.Index, card)
-	}
+	f.activate(card, c.Target)
 	f.settle()
+}
+
+// activate bypasses attack and overexertion effects. Previews use this same path.
+func (f *Fight) activate(card Card, target Rank) {
+	f.as(source{name: string(card.ID)}, func() { card.Kind().Gear.Active.Play(f, target) })
+}
+
+// equipmentTurn tracks identities across swaps and rank changes. Each copy
+// has one conditional passive and a separate counter for its quick action.
+type equipmentTurn struct {
+	moved     []Subject
+	triggered []int
+}
+
+func (f *Fight) blowBonus() int {
+	n := 0
+	for _, c := range f.Equipped {
+		n += c.Kind().Gear.perBlow
+	}
+	return n
+}
+
+// trigger collects all eligible copies before resolving a reaction that
+// might itself cause another break or death.
+func (f *Fight) trigger(effect func(*Equipment) int) int {
+	total := 0
+	for _, c := range f.Equipped {
+		n := effect(c.Kind().Gear)
+		if n > 0 && !slices.Contains(f.gearTurn.triggered, c.Num) {
+			f.gearTurn.triggered = append(f.gearTurn.triggered, c.Num)
+			total += n
+		}
+	}
+	return total
+}
+
+func (f *Fight) gearBlock(effect func(*Equipment) int) {
+	if n := f.trigger(effect); n > 0 {
+		f.gainBlock(n)
+	}
+}
+
+// movedBonus follows an enemy rather than the rank it used to stand in.
+func (f *Fight) movedBonus(who Subject) int {
+	if !f.swinging || !slices.Contains(f.gearTurn.moved, who) {
+		return 0
+	}
+	return f.trigger(func(g *Equipment) int { return g.moved })
+}
+
+// cleave uses the original rank, even if the direct hit killed the target.
+func (f *Fight) cleave(at Rank) {
+	if !at.Front() {
+		return
+	}
+	if n := f.trigger(func(g *Equipment) int { return g.behind }); n > 0 {
+		f.withBonus(0, func() { f.damage(at+1, n, Physical) })
+	}
+}
+
+// pushedDamage happens after the swap and before any later movement.
+func (f *Fight) pushedDamage(at Rank) {
+	if n := f.trigger(func(g *Equipment) int { return g.push }); n > 0 {
+		f.withBonus(0, func() { f.damage(at, n, Physical) })
+	}
 }

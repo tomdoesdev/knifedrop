@@ -1,8 +1,10 @@
-{"note": "Win a fight, and the terrain it touches grows, once its own danger is counted. So Thin air is level 1, 2, and then 3. It stops there, and it's gone when the round ends."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["", "rats[rat+rat]", "", "rats[rat+rat]", "thin_air", "", "", "rats[rat+rat]"], "belt": ["bomb", "bomb"], "path": ["camp"], "deck": ["chest", "chest", "chest", "chest", "chest"]}}}
-{"expect": {"run": {"delve": {"ahead": {"danger": [2, 3, 4], "tired": [false, false, false]}}}}}
-{"walk": true, "expect": {"auras":{"slow":1,"caught_breath":1}}}
-{"belt": "bomb", "at": "r1", "expect": {"said": ["Thin air: now level 2."], "run": {"delve": {"row": ["", "trinket", "", "rats", "thin_air:2", "", "", "rats", ""], "ahead": {"danger": [3, 4]}}}}}
-{"walk": true, "expect": {"auras":{"slow":2,"caught_breath":1}}}
-{"reload": true}
-{"belt": "bomb", "at": "r1", "expect": {"run": {"delve": {"row": ["", "trinket", "", "trinket", "thin_air:3", "", "", "rats", ""], "ahead": {"danger": [4]}}}}}
+{"note":"Win a fight, and the terrain it touches grows, once its own danger is counted. So Thin air is level 1, 2, and then 3. It stops there, and it's gone when the round ends."}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["","rats[rat+rat]","","rats[rat+rat]","thin_air","","","rats[rat+rat]"],"path":["camp"],"deck":["chest","chest","chest","chest","chest"]},"equipped":["greatsword"]}}
+{"expect":{"run":{"delve":{"ahead":{"danger":[2,3,4],"tired":[false,false,false]}}}}}
+{"walk":true,"expect":{"auras":{"slow":1,"caught_breath":1}}}
+{"activate":"greatsword"}
+{"expect":{"said":["Thin air: now level 2."],"run":{"delve":{"row":["","trinket","","rats","thin_air:2","","","rats",""],"ahead":{"danger":[3,4]}}}},"play":"wide_swing"}
+{"walk":true,"expect":{"auras":{"slow":2,"caught_breath":1}}}
+{"reload":true}
+{"activate":"greatsword"}
+{"expect":{"run":{"delve":{"row":["","trinket","","trinket","thin_air:3","","","rats",""],"ahead":{"danger":[4]}}}},"play":"wide_swing"}

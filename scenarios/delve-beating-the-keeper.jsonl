@@ -1,14 +1,7 @@
-{"note": "Beating the Keeper wins the run."}
-{"run": {"seed": 1, "deck": ["hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist", "hammer_fist"], "delve": {"id": "crown", "level": 2, "row": ["bone_king[bone_king]!"], "belt": ["bomb", "bomb", "bomb"]}}}
-{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "bone_king", "health": 45}]}}
-{"belt": "bomb"}
-{"play": "hammer_fist"}
-{"play": "hammer_fist"}
-{"end": true}
-{"drop": ["hammer_fist", "hammer_fist"]}
-{"belt": "bomb", "at": "r1"}
-{"play": "hammer_fist", "at": "r1"}
-{"end": true}
-{"drop": ["hammer_fist", "hammer_fist"]}
-{"belt": "bomb", "at": "r2", "expect": {"outcome": "won", "run": {"outcome": "won", "between": false, "ending": "You beat the Keeper, with"}}}
-{"walk": true, "fails": "run is over"}
+{"note":"Beating the Keeper wins the run."}
+{"run":{"seed":1,"deck":["haymaker","haymaker","haymaker","haymaker","haymaker","haymaker","haymaker","haymaker","haymaker","haymaker"],"delve":{"id":"crown","level":2,"row":["bone_king[bone_king]!"]}}}
+{"walk":true,"expect":{"enemies":[{"at":"r1","id":"bone_king","health":45}]}}
+{"play":"haymaker"}
+{"play":"haymaker"}
+{"play":"haymaker","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"You beat the Keeper, with"}}}
+{"walk":true,"fails":"run is over"}

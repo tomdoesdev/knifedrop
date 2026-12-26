@@ -11,8 +11,6 @@ func (d *Delve) check(c Command) error {
 		return d.canPlace(c.Num, c.Place)
 	case TakeBack:
 		return d.canTakeBack(c.Num)
-	case Buckle:
-		return d.canBuckle(c.Num)
 	case ResetBoard:
 		return d.canReset()
 	case WalkOn:
@@ -46,8 +44,6 @@ func (v *delver) do(c Command) {
 		d.place(c.Num, c.Place)
 	case TakeBack:
 		d.takeBack(c.Num)
-	case Buckle:
-		d.buckle(c.Num)
 	case ResetBoard:
 		d.reset()
 	case WalkOn:
@@ -80,7 +76,7 @@ func (d *Delve) commands() []Command {
 			all = append(all, Command{Kind: PickCard, Num: i + 1})
 		}
 	}
-	for _, c := range slices.Concat(d.Hand, d.Belt, d.Row) {
+	for _, c := range slices.Concat(d.Hand, d.Row) {
 		if c != nil {
 			all = append(all, c.moves(len(d.Row))...)
 		}
@@ -94,27 +90,17 @@ func (c *DelveCard) moves(places int) []Command {
 	for _, each := range c.stack() {
 		all = append(all, Command{Kind: TakeBack, Num: each.Num})
 	}
-	all = append(all, Command{Kind: Buckle, Num: c.Num})
 	for i := range places {
 		all = append(all, Command{Kind: PlaceCard, Num: c.Num, Place: i + 1})
 	}
 	return all
 }
 
-// setOff is the end of setting out the board. What's on your belt stays there now.
+// setOff is the end of setting out the board.
 func (d *Delve) setOff() {
 	d.Phase, d.Owed = Walking, d.Holding()
 	d.settleAsks()
 	d.Start = nil // it's too late to go back
-	for _, c := range slices.Concat(d.Belt, d.Row) {
-		if c == nil {
-			continue
-		}
-		c.Fresh = false
-		for _, t := range c.Tools {
-			t.Fresh = false
-		}
-	}
 }
 
 // next is the next place with anything in it, or the end if there isn't one.
@@ -230,27 +216,9 @@ func (v *delver) become(i int, id DelveCardID, level int) {
 	v.emit(Event{Kind: CardLeft, Name: c.Kind().Name, Amount: level})
 }
 
-// pass is what happens once you're past a card, starting with the tools on it.
+// pass is what happens once you're past a card.
 func (v *delver) pass(c *DelveCard) {
-	tools := c.Tools
-	c.Tools = nil
-	for _, t := range tools {
-		v.useUp(t)
-	}
 	v.happen(c.Kind().onPast, c.Level, passing{from: c.Kind().Name, card: c})
-}
-
-// useUp is what a tool does once you're past the card it was on. After that it's gone,
-// unless it has more uses.
-func (v *delver) useUp(t *DelveCard) {
-	k := t.Kind()
-	v.happen(k.onPast, t.Level, passing{from: k.Name, card: t})
-	if t.charges() > 0 {
-		t.Spent++
-	}
-	if t.UsesLeft() > 0 {
-		v.Delve.hang(t)
-	}
 }
 
 // collect is everything you get for walking a board.
@@ -303,6 +271,7 @@ func (v *delver) beat(standing []CardID, fought Fought) {
 	v.claim(c, fought)
 	if c.Keeper {
 		v.gather()
+		d.Found = nil // There is no next fight to prepare for after the Keeper.
 		v.outcome = Won
 		return
 	}

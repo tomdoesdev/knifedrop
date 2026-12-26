@@ -1,4 +1,0 @@
-{"note":"Thorns are for attacks of your own. Throwing a Knife from your belt doesn't set them off, and neither does fire."}
-{"setup":{"seed":1,"hand":[],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"belt":["knife"],"enemies":[{"id":"ogre","at":"r1","auras":{"thorns":2,"burning":2}}]}}
-{"belt":"knife","expect":{"health":50}}
-{"end":true,"expect":{"health":50}}

@@ -1,7 +1,9 @@
-{"note": "Stopping in the middle of a fight, and coming back, starts that fight again from the same place on the board."}
-{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["thin_air", "rats[rat+rat]"], "deck": ["chest"], "belt": ["bomb"]}}}
-{"walk": true}
-{"walk": true}
-{"end": true}
-{"reload": true, "expect": {"round": 1, "enemies": [{"at": "r1", "health": 6}, {"at": "r2", "health": 6}], "run": {"delve": {"row": ["thin_air", "rats", "", "", "", "", "", "", ""]}}}}
-{"belt": "bomb", "at": "r1", "expect": {"run": {"delve": {"row": ["thin_air:2", "trinket", "", "", "", "", "", "", ""]}}}}
+{"note":"Reloading during combat preserves the round and its pending discard."}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["thin_air","rats[rat+rat]"],"deck":["chest"]},"equipped":["greatsword"]}}
+{"walk":true}
+{"walk":true}
+{"end":true}
+{"reload":true,"expect":{"round":2,"enemies":[{"at":"r1","health":6},{"at":"r2","health":6}],"run":{"delve":{"row":["thin_air","rats","","","","","","",""]}}}}
+{"drop":["punch","punch"]}
+{"activate":"greatsword"}
+{"expect":{"run":{"delve":{"row":["thin_air:2","trinket","","","","","","",""]}}},"play":"wide_swing"}

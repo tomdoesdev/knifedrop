@@ -14,7 +14,7 @@ import (
 // UnknownMemory is where the deck says those cards came from.
 const UnknownMemory = "An unknown memory"
 
-// Found is the cards in one unknown memory, and how many of them you can still take.
+// Found is one reward offer, either equipment or an unknown memory.
 type Found struct {
 	Cards []CardID `json:"cards"`
 	Picks int      `json:"picks"`
@@ -117,12 +117,27 @@ func (v *delver) pickCard(num int) {
 	v.lookInside()
 }
 
-// lookInside stops at the next unknown memory, or finishes the round if there aren't any
-// more.
+// offerLoot pauses travel without paying out the board a second time.
+func (v *delver) offerLoot() bool {
+	d := v.Delve
+	if len(d.Found) == 0 {
+		return false
+	}
+	d.Resume = d.Phase
+	v.lookInside()
+	return true
+}
+
+// lookInside advances the queue before resuming travel or paying held threat.
 func (v *delver) lookInside() {
 	d := v.Delve
 	if len(d.Found) == 0 {
-		v.finishRound()
+		if d.Resume != "" {
+			d.Phase, d.Resume = d.Resume, ""
+			v.settle()
+		} else {
+			v.finishRound()
+		}
 		return
 	}
 	d.Phase = Choosing

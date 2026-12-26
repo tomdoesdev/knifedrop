@@ -1,0 +1,12 @@
+{"note":"A two-handed weapon needs both hands. Swapping retires the old cards for this fight only."}
+{"run":{"seed":1,"deck":["greatsword","punch"],"equipped":["buckler","hookblade","bell_charm"],"delve":{"id":"crown","row":["rats[rat+rat]","","ogre[ogre]"]}}}
+{"equip":"greatsword","remove":["buckler"],"fails":"choose what"}
+{"walk":true,"expect":{"hand":["greatsword","punch"],"equipped":["buckler","hookblade","bell_charm"],"draw":[]}}
+{"activate":"buckler"}
+{"play":"greatsword","fails":"choose what"}
+{"play":"greatsword","remove":["buckler","hookblade"],"expect":{"loadout":["buckler","hookblade","bell_charm"],"equipped":["greatsword","bell_charm"],"graveyard":["buckler","hookblade"],"charges":[1,1],"quick":false,"exertion":2}}
+{"reload":true,"expect":{"equipped":["greatsword","bell_charm"],"graveyard":["buckler","hookblade"],"quick":false}}
+{"end":true}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
+{"walk":true,"expect":{"equipped":["buckler","hookblade","bell_charm"],"charges":[2,2,1],"hand":["greatsword","punch"]}}

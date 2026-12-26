@@ -48,7 +48,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | Clocks, and breaking and delaying what's on them | `clocks.go` |
 | Auras: what they are, and who has them | `auras.go`, `grants.go` |
 | Items | `items.go` |
-| Your belt, on the board and in a fight | `belt.go` |
+| Equipping and replacing physical cards | `loadout.go` |
 | Cards that let you choose, such as Well Rested | `choosing.go` |
 | What's in your deck, and what put it there | `deck.go` |
 | Finding and taking cards from any pile | `piles.go` |
@@ -89,7 +89,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 **Rules for the code**
 
 - **A thing isn't its definition.** Piles hold particular cards, each with a number, and the definitions live in one table. So the state is plain data that's easy to print, compare, and save, and one card can change without changing every card like it.
-- **You exist outside the fight.** `Person` is your health, threat, talents, memories, experience, keepsakes, lasting auras, and your cards, along with any that stay in your deck, such as Strain. A fight borrows those cards and gets items from your belt, and gives back what's left if you win.
+- **You exist outside the fight.** `Person` is your health, threat, talents, memories, experience, keepsakes, lasting auras, and your cards, along with any that stay in your deck, such as Strain. Each fight starts with the saved loadout and shuffles the remaining cards.
 - **All randomness comes from one seeded source per fight:** `rand.New(rand.NewPCG(seed, 0))` from `math/rand/v2`. Never use the global random functions, and never let the order of a Go map affect the rules.
 - **Each fight's seed comes from the run's seed and the fight's number,** so a fight is the same however the last one went.
 - **Cards, talents, items, adventurers, and enemies are Lua files,** covered in [Content in Lua](content.md). They only change the fight through a few helpers, such as `damage`, `gainBlock`, `push`, and `drag`.
@@ -111,7 +111,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 **Your turn**
 
 - **Normal turn:** play cards and clear negative cards as often as you like, plus one quick action.
-- **Winded turn:** one quick action, then end your turn. So your belt still works. You keep your hand, but it does nothing for Patience.
+- **Winded turn:** one quick action, then end your turn. Equipped actions still work. You keep your hand, but it does nothing for Patience.
 - **You can go over 5 during your turn,** such as by finding cards with Well Rested. You only have to discard as a turn starts.
 
 **End of your turn:** you keep your hand, apart from any [Strain](#exertion) and whatever a [chain](#chains) earned you.
@@ -134,7 +134,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 ### Exertion
 
 - The bar has 10 pips, and starts each fight empty. After each card, check whether every pip that isn't locked is full. A card that costs nothing never overexerts you.
-- If they are: the card **happens twice**, a Strain goes in your discard pile, 3 pips lock, and the turn ends.
+- If they are: the card **happens twice** (equipment equips once), a Strain goes in your discard pile, 3 pips lock, and the turn ends.
 - **The pips that lock are 3 of the full ones.** So from an unlocked bar, you're left with 7 full and 3 locked. It doesn't matter how far over you went.
 - **A locked pip can't be used for anything,** so you overexert sooner, and have less to [dodge](#fleet-footwork) with. It isn't a full pip either, so it doesn't count for Worked up or Marta's passive. Lowering your exertion doesn't unlock it.
 - **They come back as each turn starts:** 1 the first time, then 2, then 3, and so on. Overexerting again goes back to 1.
@@ -190,15 +190,9 @@ The client sends a **command**. The simulation checks it, applies it, and return
 - **It's worked out last,** after everything that adds to the hit. So less counts towards [breaking](#clocks) an attack too, and the Striker's rule adds nothing.
 - **It's the same for every hit,** whether it's from a card, an item, a trap, or something in the line. Damage from [an aura](auras.md) isn't a hit, so that does as much as usual.
 
-### Quick actions and your belt
+### Quick actions and equipment
 
-[Your belt](items.md#your-belt-direction) explains why there's only one, and how it works on the board.
-
-- **One quick action a turn:** use something from your belt, or use your active ability.
-- **When a fight starts, everything on your belt that works in a fight is ready to use.** A few tools are only for the board, such as a Lure, and stay on your belt.
-- Using one costs no exertion, and adds no threat.
-- **Used up is gone,** on the board and in fights. An item with several uses goes back to its slot with whatever it has left, and shares those uses between the two.
-- **You can't refill it in a fight.** Put tools on it from your hand while you set out the board.
+One quick action per turn covers activating [equipment](items.md), your ability or Shifting Ground. Activating a piece spends a charge without exertion. Playing a drawn piece spends exertion and leaves the quick action available.
 
 ### Well Rested
 
@@ -213,14 +207,12 @@ You start with 50 health.
 
 ### Adventurers
 
-| | First tree | Recovery | Passive | Active ability, once per fight | Belt slots |
+| | First tree | Recovery | Passive | Active ability, once per fight | Equipment slots |
 |---|---|---|---|---|---|
 | **Marta** | Brawler | 1 | Attacks do 1 more damage for every 4 full pips, counted before paying for the card | Lower your exertion by 4 | 3 |
-| **Pip** | Shaman | 2 | Five belt slots instead of three | Until the turn ends, using the belt doesn't need the quick action | 5 |
+| **Pip** | Shaman | 2 | Five slots | Draw a bonus card | 5 |
 
-Everyone's belt starts empty.
-
-Pip's ability uses the quick action itself, so it's only worth it for a turn when you want at least two things from the belt.
+Everyone starts without equipment.
 
 ### Bare hands
 
@@ -318,7 +310,7 @@ Some of these, and of the cards below, do more in their [super effective range](
 
 ### Bonus cards
 
-Some cards come to you in the middle of a fight, on top of what you'd usually hold. They're marked as **bonus cards**. For now, that's the Pocket Sand you get for losing [Fleet Footwork](#fleet-footwork), what you earn from [a chain](#chains), and what a Jab or a Fake Out draws.
+Some cards come to you in the middle of a fight, on top of what you'd usually hold. They're marked as **bonus cards**. These include granted equipment cards and the Pocket Sand you get for losing [Fleet Footwork](#fleet-footwork), what you earn from [a chain](#chains), and what a Jab or a Fake Out draws.
 
 - **They don't count towards the 5 you can hold,** so being given one never makes you discard something.
 - **They don't count as cards you left unplayed.** So holding one gets you no breath.
@@ -336,7 +328,7 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 |---|---|---|
 | **One-two** | Jab, Jab, consecutively | Uppercut (free, 10 damage, ends your turn) |
 
-- **Playing a different card interrupts the pair.** You can use your belt or ability in between. Finishing the pair resets it.
+- **Playing a different card interrupts the pair.** You can activate gear or ability in between. Finishing the pair resets it.
 - **Keep going** lets you start the next turn with one Jab already counted after playing Uppercut. Open with a Jab to earn another Uppercut.
 - **What you earn is an attack like any other,** so whatever helps your attacks helps it. It's never in your deck.
 - **It's a [bonus card](#bonus-cards),** and it's gone when your turn ends, or if you clear a Fumble.
@@ -368,7 +360,7 @@ A Striker starts every fight **fleet-footed**. Each turn, you can spend up to 3 
 
 **Overexerting leaves you flat-footed instead,** and you dodge nothing. Only something you play can do that. A new [Pocket Sand](#pocket-sand-and-sidestep) goes straight into your hand, as a [bonus card](#bonus-cards).
 
-- **Blind anyone, and you're fleet-footed again straight away.** Flash Powder works too. Your remaining dodge allowance applies to other attacks this turn.
+- **Blind anyone, and you're fleet-footed again straight away.** Your remaining dodge allowance applies to other attacks this turn.
 - **You need breath for the Pocket Sand too.** If you overexert with nothing left in your hand, you can recover so little that it would overexert you again, and you'd stay flat-footed. Any card you kept helps.
 - **It has to be after you overexerted.** If you'd already Blinded someone, their miss doesn't count.
 - **With [Never still](#remembering), throwing it at a slow attack early counts,** even though it only delays it. Otherwise, you have to wait for the turn it lands.
@@ -391,7 +383,6 @@ A Striker starts every fight **fleet-footed**. Each turn, you can spend up to 3 
 - **You can't throw it at someone who's still winding up,** unless you have [Never still](#remembering). Then you can throw it early, but that only [delays](#clocks) them.
 - **You can't throw it at someone who has to step up first,** because their attack won't land this turn.
 - **It works while you're Immobilized,** because it isn't footwork. Sidestep and dodging don't.
-- **Being Blinded for longer has no timing to get right.** Flash Powder can go on anyone, and lasts until they attack.
 
 **You don't have to dodge an attack that misses,** so it takes nothing from [Fleet Footwork](#fleet-footwork).
 
@@ -460,27 +451,7 @@ They're only in your deck for that fight, and each one works once. They aren't y
 
 ### Items
 
-You put these on some monsters, or use them from your belt. Unless it says otherwise, they work on the Keeper too.
-
-| Item | On some monsters | From your belt, in a fight |
-|---|---|---|
-| Potion | Heal 8, 14, or 22, by its level, once you've won. Not on the Keeper | Heal 12, 18, or 26, by its level |
-| Rope | They start Immobilized for 2 turns, so whoever has to step up can't reach you | Drag an enemy to the front |
-| Scroll of Fireball | They start with Burning 2 | 5 fire damage, sweeps, and Burning 2 for everyone it hits. It makes 1 threat |
-| Flash Powder | They start Blinded | Blinds one enemy for its next attack, whenever that is |
-| Bomb | They start with Vulnerability 3 until the next hit | 9 damage, sweeps |
-| Oil | You start with Fierce 3 | Fierce 2 |
-| Throwing Knife | They start with Bleeding 2 | 6 damage to any enemy |
-| Bandage | Heal 6, once you've won. Not on the Keeper | Mending 2 for 5 turns, and you stop Bleeding |
-| Waterskin | Clears a Strain, once you've won. Not on the Keeper | Lower your exertion by 4 |
-| Flask of water | They start Soaked, so nothing they do can set you on fire | You stop Burning |
-| Fused bomb | They start with a lit fuse, for 12 damage each | Goes off after 2 turns |
-| Healing flask (three uses) | Heal 5, once you've won. Not on the Keeper | Heal 5 |
-| Fine Sword | You start with Fierce 2, 3, or 4, by its level | |
-| Holy Symbol | Only on the undead. They start with Vulnerability 2, 4, or 6, by its level | |
-| Lure | They're a level higher. Not on the Keeper | |
-
-**A Potion, a Fine Sword, and a Holy Symbol go up a level each time you go down one,** if they're in your hand.
+See [equipment](items.md) for all six pieces, their costs, charges, hand requirements and passives.
 
 ### Enemies
 
@@ -523,18 +494,18 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, Bro
 [The board](board.md) and [The dungeon](dungeon.md) explain why. **Choose one of three dungeons.** In the terminal, that's `mise run play -- -delve crown`, or `chapel` or `forge`.
 
 - **Your health, Strain, and items carry on** from one fight to the next.
-- **A fight starts when you walk into a monster,** with your real deck and belt.
+- **A fight starts when you walk into a monster,** with your deck and prepared equipment.
 - **What you'd meet and get is always shown before you walk.** It can't say what a fight will cost you, because that's up to you. It never says what's in an unknown memory, or what items you'd find.
 - **It works the other way too.** Making noise in a fight adds threat: 1 for each loud card, and 1 for each enemy that screams.
 
 ### A round on the board
 
 1. **The dungeon adds its monsters,** each in a random empty place on a floor with the fewest of them. There are 2 on level 1, and 3 on level 2. A guard or the Keeper counts as one of them. They're Rats, Skeletons, Ghouls, or an Ogre once [threat](#threat) allows it, at level 1 unless threat says more. You can move and merge them, but only on their own floor, and you can't set off with one in your hand. A card merged with one has to stay there too.
-2. **You draw** until you're holding 5 cards that aren't tools, or 7 in all. Then [each floor asks for something](#what-each-floor-asks-for).
-3. **You place cards.** Putting one on a taken place swaps it back into your hand, unless it [stacks or merges](#putting-cards-on-top-of-others). Until you set off, you can reset the board, which puts every card back where it was before you moved any. That includes your hand, your belt, and the dungeon's monsters. It costs nothing.
+2. **You draw** until you're holding 5 board cards. Then [each floor asks for something](#what-each-floor-asks-for).
+3. **You place cards.** Putting one on a taken place swaps it back into your hand, unless it [stacks or merges](#putting-cards-on-top-of-others). Until you set off, you can reset the board, which puts every card back where it was before you moved any. That includes your hand and the dungeon's monsters. It costs nothing.
 4. **You walk,** one card at a time. Terrain's [challenges](#terrain) are judged as you cross them.
 5. **You get what's lying there,** which is loot and prizes, and then what a treasure room owes you. Then terrain that touched no fight goes back in the deck, at the same level.
-6. **You look inside any unknown memories,** and might find a [keepsake](#remembering).
+6. **You choose equipment and unknown memory rewards,** and might find a [keepsake](#remembering).
 7. **Threat goes up** for each card you were holding when you set off, and not for anything you've found since. Then the ones that grow each round do. Another Prisoner leaves with [the card you gave them](#events), which grows, and comes back as the next round starts.
 
 **What touches what:** terrain and prizes reach the places beside them on their floor, and directly above and below. A Sealed Coffin [counts the empty ones](#events) in all of those too. Everything else only reaches the places beside it on the same floor.
@@ -579,7 +550,7 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, Bro
 
 | In a fight | Danger |
 |---|---|
-| Each monster card, merged or not | Its level. A guard, a Lure, and threat all count. The Keeper is 3 |
+| Each monster card, merged or not | Its level. Guards and threat count. The Keeper is 3 |
 | Each monster card after the first | 1 |
 | Each piece of terrain touching it | Its level |
 | You arrive tired | 1 |
@@ -654,7 +625,6 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 | A gap, or none | You start [rested or tired](#gaps) |
 | A floor without [what it asks for](#what-each-floor-asks-for), on the way to a Crypt or the Keeper | Everyone on the last floor starts with something |
 | Treasure beside Rats | Fierce 1 for each |
-| A tool on some monsters | [What it says](#items) |
 | A Totem you [left standing](#remembering) | Monsters beside it have Vulnerability 2 |
 | Level 2 of the dungeon | Every enemy has Fierce 1 |
 | Keeper's Collars | The Keeper has Vulnerability 1 for each of them |
@@ -708,11 +678,10 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 ### Putting cards on top of others
 
 - **Up to three cards of the same kind of monster merge.** Everyone from each card fights, all at the highest level among them.
-- **A tool goes on whatever it works on.** A card holds as many tools as its level, and only one of each, except Potions, Fine Swords, and Healing flasks. It's used up once you're past, unless it has uses left.
 
 ### Your hand and the deck
 
-- **You can hold two items,** as well as the tools on your belt. You leave behind any you've no room for.
+- **Each piece of loot is optional.** Accepted equipment joins the combat deck.
 - **You start with nothing,** and find every item. Each is picked at random from the dungeon's list.
 - **Each level's deck has 19 cards:** 6 monsters, 5 terrain, 3 Unknown memories, 2 Chests, and one of each [event](#events).
 - **If the deck runs out, the dungeon shuffles in its own cards again.** You don't get any of yours back.
@@ -733,7 +702,7 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 **Giving Another Prisoner a card:** put it on top of them.
 
 - **It adds no threat,** because you aren't holding it. It does nothing on the board either.
-- **They take one card, and a tool counts.** Another one swaps places with them instead. They won't take a monster that the dungeon added, or another prisoner. Anything on top of the card goes back to you.
+- **They take one board card.** Another one swaps places with them instead. They won't take a monster that the dungeon added, or another prisoner. Anything on top of the card goes back to you.
 - **It comes back at the start of the next round,** a level higher, up to 3. That level counts when you hold it, so it adds more threat than before. It's one of your 5 cards again, so you draw one less.
 - **If threat brings the Keeper first,** you get it straight back, at the level it was.
 

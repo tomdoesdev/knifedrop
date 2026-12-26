@@ -100,7 +100,15 @@ func (a *app) inFan(i int) (x, y, turn, k, gap float64) {
 		return wide/2 + o*gap, 870, o * .8, min(1, gap/232), gap
 	}
 	mid := min(1075, 1010+50*max(0, float64(n)-5)) // a big hand keeps clear of your pips
-	return mid + o*spread(n), 1066 + o*o*2.5, o * 1.6, .82, spread(n)
+	// Keep the leftmost card (even when raised) clear of Pip's fifth slot.
+	// The discard step has its own layout above the entire row of controls.
+	gap = spread(n)
+	if a.view.Slots > 3 {
+		left, right := gearX(a.view.Slots-1)+88+134, 1510.
+		mid = (left + right) / 2
+		gap = min(gap, (right-left)/float64(max(1, n-1)))
+	}
+	return mid + o*gap, 1066 + o*o*2.5, o * 1.6, .82, gap
 }
 
 // handZone lists where a card can be pressed. That doesn't move when the card does, or it'd
@@ -203,7 +211,7 @@ func (a *app) warnings(q pen, i int, c player.Card) {
 	}
 	if a.view.Drop == 0 && (c.Overexerts || c.Repeats) && c.Playable {
 		q.notched(-65, -16, 130, 32, 7, pick(c.Overexerts, blood, ink))
-		q.write(label, 19, 0, 0, pick(c.Overexerts, cream, q.kit.colour(sim.SignBonusCard, onDark)), middle, pick(c.Overexerts, "Overexert ×2", "Plays twice"))
+		q.write(label, 19, 0, 0, pick(c.Overexerts, cream, q.kit.colour(sim.SignBonusCard, onDark)), middle, pick(c.Overexerts, pick(c.Item, "Overexert", "Overexert ×2"), "Plays twice"))
 	}
 	if a.view.Drop == 0 && c.Deadly() {
 		q.symbol(sim.SignDying, 76, 26, 46, red)
@@ -225,7 +233,7 @@ func (a *app) aboutCard(c player.Card) *tip {
 	t := describing(c.Name, c.Text, c.Words, c.Notes, c.Super)
 	t.rows = append(t.rows, whyNow(c)...)
 	if c.Overexerts {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignOverexerts}}, "It'd take more breath than you have. It happens twice, then your turn ends and you get a Strain"})
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignOverexerts}}, pick(c.Item, "Equip once, then end your turn and gain Strain", "It happens twice, then your turn ends and you get a Strain")})
 	}
 	if c.Repeats {
 		t.rows = append(t.rows, tipRow{text: "They missed you, so this attack happens twice."})
@@ -318,7 +326,7 @@ func (a *app) pip(i, usable, cost int) color.RGBA {
 // costNow is what the card you're holding or pointing at would take.
 func (a *app) costNow() int {
 	c := a.considering()
-	if c == nil || c.Item || a.view.Drop > 0 || c.Negative && !c.Playable {
+	if c == nil || c.Quick || a.view.Drop > 0 || c.Negative && !c.Playable {
 		return 0
 	}
 	return c.Cost
@@ -347,7 +355,7 @@ func (a *app) costs(p pen) {
 		}
 		return
 	}
-	line := sim.Signs{{Means: sim.SignTwice}, {Means: sim.SignThen}}
+	line := sim.Signs{{Means: pick(c.Item, sim.SignItems, sim.SignTwice)}, {Means: sim.SignThen}}
 	if a.view.Locks > 0 {
 		line = append(line, sim.Sign{Means: sim.SignLocking, N: a.view.Locks})
 	}
@@ -357,40 +365,41 @@ func (a *app) costs(p pen) {
 // Your ability is first, so it stays where it is as you use things up.
 const abilityX = 32.0
 
-func beltX(i int) float64 { return abilityX + 108 + 96*float64(i) }
+func gearX(i int) float64 { return abilityX + 108 + 96*float64(i) }
 
 func (p pen) slot(x, y float64, c color.RGBA) { p.notched(x, y, 88, 88, 12, c) }
 
-// belt is what you're carrying, and what you can do yourself.
-func (a *app) belt(p pen) {
+// gear is what you're carrying, and what you can do yourself.
+func (a *app) gear(p pen) {
 	v := a.view
-	ready := v.Quick || v.FreeBelt
+	ready := v.Quick
 	c := pick(ready, lamp, slate)
 	p.symbol(sim.SignQuickly, 50, 936, 30, c)
 	p.write(bold, 23, 70, 936, c, left, times(pick(ready, 1, 0)))
 	a.abilityButton(p, abilityX)
-	for i := range v.Belt {
-		p.slot(beltX(i), 964, faint(ink, .85))
-		a.item(p, i)
+	p.fitted(label, 22, 120, 936, 176, bone, left, gearCount(v))
+	for i := range v.Slots {
+		p.slot(gearX(i), 964, faint(ink, .85))
+		if i < len(v.Equipped) {
+			a.item(p, i)
+		}
 	}
 }
 
 func (a *app) item(p pen, i int) {
-	it, id := a.view.Belt[i], fmt.Sprintf("belt%d", i)
-	x, q := beltX(i), p
-	if a.from == "belt" && a.which == i || a.hot(id) && it.Playable {
+	it, id := a.view.Equipped[i], fmt.Sprintf("gear%d", i)
+	x, q := gearX(i), p
+	if a.from == "gear" && a.which == i || a.hot(id) && it.Playable {
 		p.slot(x, 964, slate)
 	}
 	if !it.Playable {
 		q = p.faded(.45)
 	}
 	q.itemPicture(string(it.ID), x+44, 1008, 60)
-	if it.Uses > 0 {
-		p.tag(x+70, 1040, 19, bone, times(it.Uses))
-	}
+	p.tag(x+70, 1040, 19, bone, fmt.Sprint(it.Uses))
 	z := zone{id: id, x: x, y: 964, w: 88, h: 88, tip: func() *tip { return describing(it.Name, it.Text, it.Words, it.Notes, it.Super) }}
 	if it.Playable {
-		z.do, z.lift = func() { a.choose("belt", i) }, func() { a.pickUp("belt", i) }
+		z.do, z.lift = func() { a.choose("gear", i) }, func() { a.pickUp("gear", i) }
 	}
 	a.zone(z)
 }

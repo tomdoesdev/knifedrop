@@ -1,4 +1,6 @@
 {"note":"Opening a vault can fill your threat, and bring the Keeper. What was in it is still yours."}
 {"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"threat":95,"delve":{"id":"crown","path":["vault"]}}}
 {"walk":true}
-{"open":true,"expect":{"said":["The Keeper is here"],"run":{"threat":100,"delve":{"keeper":true,"phase":"place"}}}}
+{"open":true}
+{"pick":"none"}
+{"pick":"none","expect":{"said":["The Keeper is here"],"run":{"threat":100,"delve":{"keeper":true,"phase":"place"}}}}

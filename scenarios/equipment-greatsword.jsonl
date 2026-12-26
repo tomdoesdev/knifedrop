@@ -1,0 +1,5 @@
+{"note":"Only the first front attack also hits the enemy behind. Wide Swing hits both even at zero charges."}
+{"setup":{"seed":1,"hand":["punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace"],"equipped":["greatsword"],"enemies":[{"id":"ogre","at":"r1"},{"id":"ogre","at":"r2"}]}}
+{"activate":"greatsword"}
+{"play":"wide_swing","expect":{"enemies":[{"at":"r1","health":40},{"at":"r2","health":37}],"charges":[0]}}
+{"play":"punch","at":"r1","expect":{"enemies":[{"at":"r1","health":34},{"at":"r2","health":37}]}}

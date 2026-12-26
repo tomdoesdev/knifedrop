@@ -29,7 +29,7 @@ func (a *app) fight(p pen) {
 	a.waiting(p)
 	a.pips(p, 840)
 	a.costs(p)
-	a.belt(p)
+	a.gear(p)
 	a.piles(p)
 	a.chains(p)
 	if v.Drop > 0 {
@@ -281,6 +281,10 @@ func (a *app) enemy(p pen, e player.Enemy) {
 		return
 	}
 	t, aimed := a.aimingAt(e.At)
+	if !aimed {
+		t.Loses = a.otherLoss(e.At)
+		t.Dies = t.Loses >= e.Health
+	}
 	if at := a.targetAt(e.At); at != nil {
 		p.glow(who.x, 560, 120, 175, pick(at.Super, p.kit.colour(sim.SignBonusCard, onDark), pale), pick(aimed, .55, .24))
 	}
@@ -298,6 +302,18 @@ func (a *app) aimingAt(at sim.Rank) (player.Target, bool) {
 		return player.Target{}, false
 	}
 	return *t, true
+}
+
+// otherLoss previews cleave and area attacks on the enemies they would
+// actually hit, without making those secondary targets selectable.
+func (a *app) otherLoss(at sim.Rank) int {
+	if target := a.targetAt(a.aimedAt()); target != nil {
+		return target.Others[at]
+	}
+	if c := a.considering(); c != nil {
+		return c.Losses[at]
+	}
+	return 0
 }
 
 // aboutThem is everything around an enemy: their health, and what they're about to do.
@@ -535,7 +551,7 @@ func (a *app) emptyRanks(p pen) {
 func (a *app) chains(p pen) {
 	for i, c := range a.view.Chains {
 		n := len(c.Done)
-		x, y := 296.0+float64(i)*210, 924.0
+		x, y := 406.0+float64(i)*210, 936.0
 		p.arrowed(x-100, y-20, 200, 40, 9, pale)
 		p.symbol(sim.SignChaining, x-70, y, 27, ink)
 		p.write(bold, 21, x-48, y, ink, left, fmt.Sprintf("%d/%d", n, n+len(c.Left)))
@@ -605,5 +621,5 @@ func (a *app) heldAt() (x, y float64) {
 	if a.from == "placed" && a.which < len(a.view.Placed) {
 		return rankX(a.view.Placed[a.which].At), floor - 90
 	}
-	return beltX(a.which) + 44, 960
+	return gearX(a.which) + 44, 960
 }

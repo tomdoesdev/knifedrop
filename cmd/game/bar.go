@@ -140,6 +140,8 @@ func (a *app) keys() {
 		}
 	}
 	switch {
+	case a.over == "replace":
+		a.gearKeys()
 	case a.over != "":
 	case a.where() == "fight":
 		a.fightKeys()
@@ -160,7 +162,7 @@ func (a *app) press1(id string) {
 // overlay is whatever's open on top.
 func (a *app) overlay(p pen) {
 	show := map[string]func(pen){
-		"deck": a.deck, "talents": a.talents, "exchange": a.exchange, "map": a.lookAtMap, "menu": a.settings, "symbols": a.symbols,
+		"loadout": a.loadout, "replace": a.replaceGear, "deck": a.deck, "talents": a.talents, "exchange": a.exchange, "map": a.lookAtMap, "menu": a.settings, "symbols": a.symbols,
 	}[a.over]
 	if show == nil {
 		return

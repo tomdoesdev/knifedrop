@@ -49,11 +49,14 @@ type View struct {
 	Discard    []string    `json:"discard"`
 	Graveyard  []string    `json:"graveyard"`
 
-	Threat   int        `json:"threat"`
-	Quick    bool       `json:"quick"`    // whether you still have your quick action
-	FreeBelt bool       `json:"freeBelt"` // using your belt doesn't need it this turn
-	Belt     []Card     `json:"belt"`     // what's on it that you can use in this fight. The rest is on the board
-	Deck     []DeckCard `json:"deck"`     // what it's made of, and never the order
+	Threat int  `json:"threat"`
+	Quick  bool `json:"quick"` // whether you still have your quick action
+
+	Slots    int        `json:"slots"`
+	Hands    int        `json:"hands"`
+	Equipped []Card     `json:"equipped"`
+	Pack     []Card     `json:"pack"` // unequipped copies during board setup
+	Deck     []DeckCard `json:"deck"` // what it's made of, and never the order
 
 	Row         *Row       `json:"row"` // nothing, if it's only a fight that was set up by hand
 	Between     bool       `json:"between"`
@@ -116,33 +119,38 @@ type Chain struct {
 
 type Card struct {
 	ID   sim.CardID `json:"id"`
-	Num  int        `json:"num"` // which one, if it's on your belt and there's another like it
+	Num  int        `json:"num"` // physical copy
 	Name string     `json:"name"`
 	Text string     `json:"text"`
 	Face
-	Super      string   `json:"super"` // what else it does in the ranks it's super effective in, or nothing
-	Cost       int      `json:"cost"`
-	NextBar    int      `json:"nextBar"` // if you played this and then stopped
-	Negative   bool     `json:"negative"`
-	Clears     bool     `json:"clears"`    // by discarding others
-	Spare      bool     `json:"spare"`     // you can discard it, to clear another or because your hand is too full
-	BonusCard  bool     `json:"bonusCard"` // it doesn't count towards how many you can hold
-	Cheaper    int      `json:"cheaper"`   // how much less it costs than usual, which Cost already counts
-	Ground     bool     `json:"ground"`    // from the ground you're fighting on, so it only works once
-	Catches    bool     `json:"catches"`   // you, if you're still holding it when your turn ends
-	Continues  bool     `json:"continues"` // a chain you've started
-	Timely     bool     `json:"timely"`    // now's the moment for it. timely.go says when that is
-	Targeted   bool     `json:"targeted"`
-	Playable   bool     `json:"playable"`
-	Repeats    bool     `json:"repeats"` // doubled by an effect
-	Overexerts bool     `json:"overexerts"`
-	Bonus      int      `json:"bonus"`   // extra damage it would do now
-	Targets    []Target `json:"targets"` // the enemies it can be aimed at now, from the front, and then any empty ranks
-	Item       bool     `json:"item"`    // uses your quick action instead of exertion
-	Uses       int      `json:"uses"`    // how many are left, or 0 if it only ever had one
-	Absorbs    int      `json:"absorbs"` // how much breath you'd get back for taking it in yourself, or 0 if you can't
-	Strikes    bool     `json:"strikes"` // it lands on a rank next turn, whoever's there
-	Ways       []Way    `json:"ways"`    // what you can choose to do with it
+	Super      string           `json:"super"` // what else it does in the ranks it's super effective in, or nothing
+	Cost       int              `json:"cost"`
+	NextBar    int              `json:"nextBar"` // if you played this and then stopped
+	Negative   bool             `json:"negative"`
+	Clears     bool             `json:"clears"`    // by discarding others
+	Spare      bool             `json:"spare"`     // you can discard it, to clear another or because your hand is too full
+	BonusCard  bool             `json:"bonusCard"` // it doesn't count towards how many you can hold
+	Cheaper    int              `json:"cheaper"`   // how much less it costs than usual, which Cost already counts
+	Ground     bool             `json:"ground"`    // from the ground you're fighting on, so it only works once
+	Catches    bool             `json:"catches"`   // you, if you're still holding it when your turn ends
+	Continues  bool             `json:"continues"` // a chain you've started
+	Timely     bool             `json:"timely"`    // now's the moment for it. timely.go says when that is
+	Targeted   bool             `json:"targeted"`
+	Playable   bool             `json:"playable"`
+	Repeats    bool             `json:"repeats"` // doubled by an effect
+	Overexerts bool             `json:"overexerts"`
+	Bonus      int              `json:"bonus"`            // extra damage it would do now
+	Losses     map[sim.Rank]int `json:"losses,omitempty"` // all ranks affected by an unaimed attack
+	Targets    []Target         `json:"targets"`          // the enemies it can be aimed at now, from the front, and then any empty ranks
+	Item       bool             `json:"item"`
+	Quick      bool             `json:"quick"`
+	Hands      int              `json:"hands"`
+	Grant      *DeckCard        `json:"grant,omitempty"`
+	Swaps      []Choice         `json:"swaps,omitempty"`
+	Uses       int              `json:"uses"`    // charges remaining on this copy
+	Absorbs    int              `json:"absorbs"` // how much breath you'd get back for taking it in yourself, or 0 if you can't
+	Strikes    bool             `json:"strikes"` // it lands on a rank next turn, whoever's there
+	Ways       []Way            `json:"ways"`    // what you can choose to do with it
 
 	Then sim.Aftermath `json:"then"` // what it would mean for you, if you don't aim it. Otherwise it's in Targets
 }
@@ -186,6 +194,10 @@ type Face struct {
 
 func faceOf(k sim.CardKind) Face {
 	notes := sim.Notes(k.Signs)
+	if k.Item() && k.Gear.Grants != "" {
+		grant := k.Gear.Grants.Kind()
+		notes = append(notes, sim.Note{Name: grant.Name, Sign: sim.Sign{Means: sim.SignBonusCard}, Text: grant.Description.String()})
+	}
 	if k.ChainText != "" && len(k.Description) > 0 {
 		notes = append(notes, sim.Note{Name: "Chain", Sign: sim.Sign{Means: sim.SignChaining}, Text: k.ChainText})
 	}
@@ -195,21 +207,16 @@ func faceOf(k sim.CardKind) Face {
 // linesOf is never nil, so it's never a null as JSON.
 func linesOf(lines []sim.Signs) []sim.Signs { return append([]sim.Signs{}, lines...) }
 
-type Item struct {
-	ID   sim.CardID `json:"id"`
-	Name string     `json:"name"`
-	Text string     `json:"text"`
-}
-
 type Target struct {
-	Words   sim.Description `json:"words,omitempty"` // direct hits against this specific enemy
-	At      sim.Rank        `json:"at"`
-	NextBar int             `json:"nextBar"`
-	Loses   int             `json:"loses"` // health
-	Dies    bool            `json:"dies"`
-	Breaks  bool            `json:"breaks"` // what it's doing
-	Super   bool            `json:"super"`  // it's in range, so it gets something extra
-	Sets    bool            `json:"sets"`   // there's nobody there, so it waits for someone
+	Others  map[sim.Rank]int `json:"others,omitempty"` // collateral damage, by original rank
+	Words   sim.Description  `json:"words,omitempty"`  // direct hits against this specific enemy
+	At      sim.Rank         `json:"at"`
+	NextBar int              `json:"nextBar"`
+	Loses   int              `json:"loses"` // health
+	Dies    bool             `json:"dies"`
+	Breaks  bool             `json:"breaks"` // what it's doing
+	Super   bool             `json:"super"`  // it's in range, so it gets something extra
+	Sets    bool             `json:"sets"`   // there's nobody there, so it waits for someone
 
 	Then sim.Aftermath `json:"then"` // what it would mean for you
 }
@@ -237,14 +244,15 @@ func Look(r *sim.Run) View {
 		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Threat: r.Threat,
 		Auras: aurasOf(r.Auras()), Deck: list(r.Deck(), viewDeck),
 
-		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BarSize: f.Bar(), Quick: !f.QuickUsed, FreeBelt: f.Nimble,
+		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BarSize: f.Bar(), Quick: !f.QuickUsed, Slots: r.Adventurer.Slots(),
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
-		Chains:     []Chain{}, Enemies: []Enemy{}, Coming: []int{}, Waiting: []string{}, GettingUp: []string{}, Placed: []Placed{}, Hand: []Card{}, Belt: []Card{},
+		Chains:     []Chain{}, Enemies: []Enemy{}, Coming: []int{}, Waiting: []string{}, GettingUp: []string{}, Placed: []Placed{}, Hand: []Card{}, Equipped: []Card{},
 	}
 	v.Memories, v.Keepsakes, v.Trees = r.Memories, r.Keepsakes, treesOf(r)
 	v.Experience, v.ExperienceFor = r.Experience, sim.ExperienceFor
 	v.Tiers, v.CanGrow, v.Undecided = tiersOf(r), canGrow(v.Trees), r.Undecided()
 	if v.Between { // how the last fight ended doesn't matter now
+		v.showLoadout(r)
 		v.Draw, v.Discard, v.Graveyard = []string{}, []string{}, []string{}
 	} else {
 		v.showFight(f)
@@ -279,8 +287,9 @@ func (v *View) showFight(f *sim.Fight) {
 	for i, card := range f.Hand {
 		v.Hand = append(v.Hand, cardOf(f, card, sim.Command{Kind: sim.PlayCard, Index: i}))
 	}
-	for i, card := range f.Belt {
-		v.Belt = append(v.Belt, cardOf(f, card, sim.Command{Kind: sim.UseBelt, Index: i}))
+	for i, card := range f.Equipped {
+		v.Hands += card.Kind().Gear.Hands
+		v.Equipped = append(v.Equipped, cardOf(f, card, sim.Command{Kind: sim.Activate, Index: i}))
 	}
 }
 
@@ -342,7 +351,7 @@ func ending(r *sim.Run) string {
 func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 	card := f.Kind(held)
 	c := Card{
-		ID: held.ID, Num: held.Which(), Name: card.Name, Text: card.Text, Face: faceOf(card), Super: card.Super, Cost: f.Cost(held), NextBar: f.NextBarAfter(held, 0),
+		ID: held.ID, Num: held.Num, Name: card.Name, Text: card.Text, Face: faceOf(card), Super: card.Super, Cost: f.Cost(held), NextBar: f.NextBarAfter(held, 0),
 		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(), BonusCard: held.Bonus(), Cheaper: held.Cheaper, Ground: card.Ground, Catches: card.Catches(), Continues: f.Continues(held), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
 		Repeats: f.Repeats(held) && !f.WouldOverexert(held), Overexerts: card.Play != nil && f.WouldOverexert(held),
 		Bonus:   f.AttackBonus(held),
@@ -351,19 +360,34 @@ func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 	if words := f.Describe(held); len(words) > 0 {
 		c.Words, c.Text = words, words.String()
 	}
+	if card.Item() {
+		c.equipment(f, held, use)
+	}
+	c.previewPlay(f, held, use)
+	c.Timely = c.timely(held.Fleeting())
+	return c
+}
+
+// previewPlay checks the complete command for each choice. A gear swap
+// needs its outgoing copies before the simulation can accept the play.
+func (c *Card) previewPlay(f *sim.Fight, held sim.Card, use sim.Command) {
+	card := f.Kind(held)
 	switch {
+	case len(c.Swaps) > 0:
+		c.Playable = f.Check(c.Swaps[0].Command) == nil
 	case card.Choose.Ways() != nil:
 		c.Ways = waysOf(f, card.Choose)
 		c.Playable = slices.ContainsFunc(c.Ways, func(w Way) bool { return w.Works })
-	case card.Targeted:
+	case c.Targeted:
 		c.Targets = targetsOf(f, held, use)
 		c.Playable = len(c.Targets) > 0
 	default:
 		c.Playable = f.Check(use) == nil
 		c.Then = f.IfYouDo(use)
+		if c.Playable && card.Calls() {
+			c.Losses = f.Forecast(held, 0)
+		}
 	}
-	c.Timely = c.timely(held.Fleeting())
-	return c
 }
 
 func waysOf(f *sim.Fight, choices sim.Choices) []Way {
@@ -386,7 +410,8 @@ func targetsOf(f *sim.Fight, held sim.Card, use sim.Command) []Target {
 			loses := lost[e.At]
 			target := aimAt(f, held, use)
 			target.Loses, target.Dies, target.Breaks = loses, loses == e.Health, f.WouldBreak(held, e.At)
-			target.Words = words
+			delete(lost, e.At)
+			target.Others, target.Words = lost, words
 			target.Super = f.SuperAt(held, e.At)
 			targets = append(targets, target)
 		}
@@ -430,7 +455,7 @@ func viewDeck(e sim.DeckEntry) DeckCard {
 		From: from, Count: e.Count, Cleared: e.Cleared}
 }
 
-// usesOf is only for items that started with several, because the rest say nothing.
+// usesOf leaves ordinary cards unmarked.
 func usesOf(item sim.Card) int {
 	if item.Kind().Charges == 0 {
 		return 0

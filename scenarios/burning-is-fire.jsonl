@@ -1,4 +1,0 @@
-{"note":"A Flask of Water stops you Burning, so it's worth carrying against the Furnace."}
-{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":[],"belt":["water_flask"],"auras":{"burning":{"stacks":4,"turns":3}},"enemies":[{"id":"ogre","at":"r1"}]}}
-{"belt":"water_flask","expect":{"auras":{}}}
-{"end":true,"expect":{"health":50}}

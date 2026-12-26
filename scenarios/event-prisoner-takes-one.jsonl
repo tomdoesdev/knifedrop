@@ -1,7 +1,5 @@
-{"note": "They only take one card. Another one swaps places with them, and you get back whatever they had. They won't take a monster that the dungeon put here, or another prisoner."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "path": ["camp"], "row": ["prisoner", "rats^"], "hand": ["chest", "thin_air", "prisoner"], "belt": ["rope"]}}}
-{"put": "rats", "in": 1, "expect": {"run": {"delve": {"row": ["rats^", "prisoner", "", "", "", "", "", "", ""]}}}}
-{"put": "rope", "in": 2, "expect": {"run": {"delve": {"row": ["rats^", "prisoner+rope", "", "", "", "", "", "", ""], "belt": ["", "", ""]}}}}
-{"back": "rope", "expect": {"run": {"delve": {"belt": ["rope", "", ""]}}}}
-{"put": "chest", "in": 2, "expect": {"run": {"delve": {"row": ["rats^", "prisoner+chest", "", "", "", "", "", "", ""]}}}}
-{"put": "thin_air", "in": 2, "expect": {"run": {"delve": {"row": ["rats^", "thin_air", "", "", "", "", "", "", ""], "hand": ["chest", "prisoner", "prisoner"]}}}}
+{"note":"They only take one card. Another one swaps places with them, and you get back whatever they had. They won't take a monster that the dungeon put here, or another prisoner."}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","path":["camp"],"row":["prisoner","rats^"],"hand":["chest","thin_air","prisoner"]}}}
+{"put":"rats","in":1,"expect":{"run":{"delve":{"row":["rats^","prisoner","","","","","","",""]}}}}
+{"put":"chest","in":2,"expect":{"run":{"delve":{"row":["rats^","prisoner+chest","","","","","","",""]}}}}
+{"put":"thin_air","in":2,"expect":{"run":{"delve":{"row":["rats^","thin_air","","","","","","",""],"hand":["chest","prisoner","prisoner"]}}}}

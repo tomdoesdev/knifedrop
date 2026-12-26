@@ -130,12 +130,16 @@ func checkReading(t *testing.T, typed, want string) {
 
 func TestReading(t *testing.T) {
 	for typed, want := range map[string]string{
-		"back flash powder": `{"back":"flash_powder"}`, "belt oil": `{"belt":"oil"}`,
+		"back quiet corner": `{"back":"quiet_corner"}`, "activate buckler": `{"activate":"buckler"}`,
+		"activate hookblade#2 r3":                       `{"activate":"hookblade#2","at":"r3"}`,
+		"equip greatsword remove hookblade buckler":     `{"equip":"greatsword","remove":["hookblade","buckler"]}`,
+		"play buckler remove greatsword":                `{"play":"buckler","remove":["greatsword"]}`,
+		"unequip buckler#5":                             `{"unequip":"buckler#5"}`,
 		"play well_rested choose find punch roundhouse": `{"play":"well_rested","choose":"find","find":["punch","roundhouse"]}`,
-		"drop punch brace": `{"drop":["punch","brace"]}`,
-		`{"rest":true}`:    `{"rest":true}`,
-		"put rope 3":       `{"put":"rope","in":3}`, "put rope#12 3": `{"put":"rope#12","in":3}`, "back rope": `{"back":"rope"}`,
-		"buckle picks": `{"buckle":"picks"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "go 3": `{"go":3}`,
+		"drop punch brace":                              `{"drop":["punch","brace"]}`,
+		`{"rest":true}`:                                 `{"rest":true}`,
+		"put rats 3":                                    `{"put":"rats","in":3}`, "put rats#12 3": `{"put":"rats#12","in":3}`, "back rats": `{"back":"rats"}`,
+		"equip buckler": `{"equip":"buckler"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "go 3": `{"go":3}`,
 		"remember boxer":                   `{"remember":"combination"}`,
 		"remember whos next replace jab#3": `{"remember":"whos_next","replace":"jab#3"}`,
 		"remember heavy hands":             `{"remember":"heavy_hands"}`, "unlock shaman": `{"open_tree":"shaman"}`, "move totem#12 r3": `{"move":"totem#12","at":"r3"}`,
@@ -143,7 +147,7 @@ func TestReading(t *testing.T) {
 	} {
 		checkReading(t, typed, want)
 	}
-	for _, wrong := range []string{"", "dance", "play", "learn siphon", "play punch z9", `{"walk":`, "play punch r1 r2 on", "move totem", "remember", "put rope", "put rope there", "go", "go down", "go 0"} {
+	for _, wrong := range []string{"", "dance", "play", "learn siphon", "play punch z9", `{"walk":`, "play punch r1 r2 on", "move totem", "remember", "put rats", "put rats there", "go", "go down", "go 0"} {
 		if l, err := read(wrong); err == nil {
 			t.Errorf("%q was read as %+v", wrong, l)
 		}
@@ -189,7 +193,7 @@ func fightShown(v player.View) (want []string) {
 	for _, e := range v.Enemies {
 		want = append(want, e.Name, e.Plan)
 	}
-	for _, c := range slices.Concat(v.Hand, v.Belt) {
+	for _, c := range slices.Concat(v.Hand, v.Equipped) {
 		want = append(want, string(c.ID))
 	}
 	return want
@@ -293,7 +297,8 @@ func TestChoosingAnUnknownMemory(t *testing.T) {
 	}
 	typed(t, s, "walk")
 	got := typed(t, s, "walk")
-	shows(t, got, "An unknown memory. ", "Cards you can take: 1", "  pick none ")
+	shows(t, got, "pick hookblade")
+	shows(t, typed(t, s, "pick none"), "Reward.", "Cards you can take: 1", "  pick none ")
 	shows(t, typed(t, s, "pick "+string(s.Run.Delve.Found[0].Cards[0])), "is yours now, for the rest of the run")
 }
 

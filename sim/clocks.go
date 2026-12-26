@@ -151,6 +151,7 @@ func (f *Fight) breakAttack(e *Enemy) {
 	if !e.reeling {
 		f.windsUp(e.num)
 	}
+	f.gearBlock(func(g *Equipment) int { return g.broken })
 	f.happens(You, onBreak, m) // last, because it could kill them
 }
 

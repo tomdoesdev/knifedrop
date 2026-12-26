@@ -1,11 +1,13 @@
-{"note": "If it goes badly, a Ghoul climbs out and joins your next fight. There isn't another one here, so it follows you to the next board, and it's there whatever else you meet."}
-{"run": {"seed": 8, "deck": ["punch"], "delve": {"id": "crown", "path": ["camp", "vault"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest"], "row": ["rats[rat]", "coffin", "chest"], "belt": ["bomb"]}}}
-{"walk": true}
-{"belt": "bomb", "at": "r1"}
-{"walk": true}
-{"open": true, "expect": {"said": ["it goes badly"], "run": {"delve": {"following": ["ghoul"]}}}}
-{"walk": true}
-{"walk": true, "expect": {"run": {"delve": {"at": "camp", "following": ["ghoul"]}}}}
-{"reload": true, "expect": {"run": {"delve": {"following": ["ghoul"]}}}}
-{"go": 2, "expect": {"run": {"delve": {"following": ["ghoul"]}}}}
-{"walk": true}
+{"note":"If it goes badly, a Ghoul climbs out and joins your next fight. There isn't another one here, so it follows you to the next board, and it's there whatever else you meet."}
+{"run":{"seed":8,"deck":["punch"],"delve":{"id":"crown","path":["camp","vault"],"deck":["chest","chest","chest","chest","chest","chest","chest","chest"],"row":["rats[rat]","coffin","chest"]},"equipped":["greatsword"]}}
+{"walk":true}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
+{"walk":true}
+{"open":true,"expect":{"said":["it goes badly"],"run":{"delve":{"following":["ghoul"]}}}}
+{"walk":true}
+{"walk":true}
+{"pick":"none","expect":{"run":{"delve":{"at":"camp","following":["ghoul"]}}}}
+{"reload":true,"expect":{"run":{"delve":{"following":["ghoul"]}}}}
+{"go":2,"expect":{"run":{"delve":{"following":["ghoul"]}}}}
+{"walk":true}

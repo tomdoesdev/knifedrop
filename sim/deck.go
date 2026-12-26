@@ -20,7 +20,9 @@ func (r *Run) Deck() []DeckEntry {
 	slices.SortFunc(others, func(a, b Card) int { return cmp.Compare(a.ID, b.ID) })
 
 	var deck []DeckEntry
-	add := func(card Card, from string) { deck = tally(deck, card.ID, from, slices.Contains(cleared, card)) }
+	add := func(card Card, from string) {
+		deck = tally(deck, card.ID, from, slices.ContainsFunc(cleared, func(c Card) bool { return c.Num == card.Num }))
+	}
 	for _, card := range r.Cards {
 		add(card, card.Source())
 	}
@@ -33,6 +35,9 @@ func (r *Run) Deck() []DeckEntry {
 
 // Source is what put a card of your own in your deck.
 func (c Card) Source() string {
+	if c.Kind().Item() {
+		return "Equipment"
+	}
 	if c.Found {
 		return UnknownMemory
 	}
@@ -67,7 +72,7 @@ func (r *Run) looseCards() (others, cleared []Card) {
 	cleared = slices.Clone(f.Graveyard)
 	for _, card := range slices.Concat(f.Hand, f.Draw, f.Discard, cleared) {
 		mine := slices.ContainsFunc(r.Cards, func(c Card) bool { return c.Num == card.Num })
-		if !mine && !card.Fleeting() {
+		if !mine && !card.Fleeting() && !card.Kind().temporary {
 			others = append(others, card)
 		}
 	}

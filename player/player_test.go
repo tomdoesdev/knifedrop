@@ -85,20 +85,6 @@ func playOn(t *testing.T, r *sim.Run, luck *rand.Rand) {
 	}
 }
 
-// A Lure is only for the board, so a fight mustn't offer them.
-func TestTheBeltInAFight(t *testing.T) {
-	r := start(t, headless.RunSetup{Seed: 1, Delve: headless.DelveSetup{ID: "crown", Row: []string{"skeletons"}, Belt: []string{"lure", "healing_flask"}}})
-	if v := player.Look(r); len(v.Belt) != 0 || v.Row.Belt[0].InFight || !v.Row.Belt[1].InFight || v.Row.Belt[1].Uses != 3 {
-		t.Errorf("before the fight, the belt is %+v and %+v", v.Belt, v.Row.Belt)
-	}
-	if _, err := r.Apply(sim.Command{Kind: sim.WalkOn}); err != nil {
-		t.Fatal(err)
-	}
-	if v := player.Look(r); len(v.Belt) != 1 || v.Belt[0].ID != "healing_flask" || v.Belt[0].Uses != 3 {
-		t.Errorf("in the fight, the belt is %+v", v.Belt)
-	}
-}
-
 // lookAt is what you'd see in a fight set up by hand, after doing some things.
 func lookAt(t *testing.T, lines ...string) player.View {
 	t.Helper()
@@ -260,5 +246,37 @@ func checkJabTargets(t *testing.T, jab player.Card) {
 	}
 	if b := jab.Targets[1]; b.Loses != 2 || !strings.HasPrefix(b.Words.String(), "Deal 5 damage.") {
 		t.Fatal(b)
+	}
+}
+
+// Both the ordinary start and the preview must be free of implicit equipment.
+// An explicit scenario copy lets us inspect the exact granted card before use.
+func TestEquipmentInView(t *testing.T) {
+	r := startUsual(t, 1)
+	v := player.Look(r)
+	if v.Slots != 3 || len(v.Pack)+len(v.Equipped) != 0 {
+		t.Fatal("expected three empty slots")
+	}
+	r = start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"greatsword"}, Equipped: []sim.CardID{"buckler", "burning_gauntlet"}}, Delve: headless.DelveSetup{ID: "crown", Row: []string{"ogre[ogre]"}}})
+	play(t, r, headless.Line{Walk: true})
+	v = player.Look(r)
+	g := v.Equipped[1]
+	if !g.Quick || g.Uses != 2 || g.Grant == nil || g.Grant.Cost != 2 || !strings.Contains(g.Grant.Text, "Burning") {
+		t.Fatalf("missing grant preview: %+v", g)
+	}
+	if swaps := v.Hand[0].Swaps; len(swaps) != 1 || len(swaps[0].Command.Remove) != 2 || r.Check(swaps[0].Command) != nil {
+		t.Fatalf("wrong equipment choices: %v", swaps)
+	}
+}
+
+// Both a targeted cleave and an unaimed swing must show their second victim.
+// Looking at the two previews cannot consume the sword's first-hit bonus.
+func TestGreatswordForecast(t *testing.T) {
+	r := start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"punch"}, Equipped: []sim.CardID{"greatsword"}}, Delve: headless.DelveSetup{ID: "crown", Row: []string{"ogre[ogre+ogre]"}}})
+	play(t, r, headless.Line{Walk: true})
+	play(t, r, headless.Line{Activate: "greatsword"})
+	hand := player.Look(r).Hand
+	if hand[0].Targets[0].Others[1] != 3 || hand[1].Losses[0] != 6 || hand[1].Losses[1] != 9 {
+		t.Fatal("missing cleave or swing damage")
 	}
 }

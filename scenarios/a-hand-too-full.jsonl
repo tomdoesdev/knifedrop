@@ -1,10 +1,10 @@
-{"note": "If you'd hold more than five as your turn starts, you see what you've drawn, then choose what to discard. Nothing else can happen until you have."}
-{"setup": {"seed": 1, "hand": ["hunker", "punch", "guard", "brace"], "draw": ["lunge", "feint", "punch", "punch"], "belt": ["potion"], "health": 30, "enemies": [{"id": "ogre", "at": "r1"}]}}
-{"drop": ["brace"], "fails": "isn't too full"}
-{"end": true, "expect": {"hand": ["hunker", "punch", "guard", "brace", "lunge", "feint"], "drop": 1}}
-{"play": "brace", "fails": "Cards to discard first: 1"}
-{"belt": "potion", "fails": "Cards to discard first: 1"}
-{"end": true, "fails": "Cards to discard first: 1"}
-{"drop": ["brace", "feint"], "fails": "Cards to discard first: 1"}
-{"drop": ["punch"], "expect": {"hand": ["hunker", "guard", "brace", "lunge", "feint"], "discard": ["punch"], "drop": 0, "said": ["You discard the Punch"]}}
-{"play": "brace"}
+{"note":"If you'd hold more than five as your turn starts, you see what you've drawn, then choose what to discard. Nothing else can happen until you have."}
+{"setup":{"seed":1,"hand":["hunker","punch","guard","brace"],"draw":["lunge","feint","punch","punch"],"health":30,"enemies":[{"id":"ogre","at":"r1"}],"equipped":["buckler"]}}
+{"drop":["brace"],"fails":"isn't too full"}
+{"end":true,"expect":{"hand":["hunker","punch","guard","brace","lunge","feint"],"drop":1}}
+{"play":"brace","fails":"Cards to discard first: 1"}
+{"fails":"Cards to discard first: 1","activate":"buckler"}
+{"end":true,"fails":"Cards to discard first: 1"}
+{"drop":["brace","feint"],"fails":"Cards to discard first: 1"}
+{"drop":["punch"],"expect":{"hand":["hunker","guard","brace","lunge","feint"],"discard":["punch"],"drop":0,"said":["You discard the Punch"]}}
+{"play":"brace"}

@@ -1,6 +1,0 @@
-{"note":"Anything that works in a fight can go on the monsters first, and changes how it starts. That costs a card from your hand, and not your quick action."}
-{"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["skeletons[skeleton+skeleton+archer]:3x3"],"hand":["fireball","knife","oil"]}}}
-{"put":"fireball","in":1}
-{"put":"knife","in":1}
-{"put":"oil","in":1}
-{"walk":true,"expect":{"quick":true,"auras":{"fierce":3},"enemies":[{"at":"r1","auras":{"burning":2,"bleeding":2,"mending":2,"undying":1}},{"at":"r2","auras":{"burning":2,"bleeding":2,"mending":2,"undying":1}},{"at":"r3","auras":{"burning":2,"bleeding":2,"mending":2,"undying":1}}]}}

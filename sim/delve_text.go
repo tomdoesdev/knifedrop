@@ -121,7 +121,6 @@ func (s *sentences) tell(all []rowDeed, level int, say func(r rowDeed, n int) st
 
 func happening(r rowDeed, n int) string { return r.say(n) }
 func fighting(r rowDeed, n int) string  { return r.starts(n) }
-func carrying(r rowDeed, n int) string  { return r.upon(n) }
 func levelled(r rowDeed, n int) string  { return r.can(n) }
 
 // number is for anything that only matters if it's more than nothing.
@@ -169,14 +168,10 @@ func (k DelveCardKind) called(who string) string {
 	return who
 }
 
-// using is what a tool does to the card it's on.
+// using describes opening auras from terrain.
 func (s *sentences) using(c *DelveCard) {
 	k := c.Kind()
-	s.tell(k.whileOn, c.Level, carrying)
 	s.tell(k.onFight, c.Level, fighting)
-	if item := c.InFight(); item != "" {
-		s.say(true, "on your belt, in a fight: %s", item.Kind().Explained())
-	}
 }
 
 // neighbours is what it does to the cards beside it.

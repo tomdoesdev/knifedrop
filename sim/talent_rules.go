@@ -98,7 +98,7 @@ func (f *Fight) perform(card Card, target Rank) {
 // performAgain is the second time an overexerted card happens. That can be to
 // everyone.
 func (f *Fight) performAgain(card Card, target Rank) {
-	if !f.Has(You, allIn) || !f.Kind(card).attack() {
+	if !f.Has(You, allIn) || !f.Kind(card).attack() || !f.Kind(card).Targeted {
 		f.perform(card, target)
 		return
 	}

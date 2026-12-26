@@ -65,6 +65,7 @@ func (f *Fight) miss(who Subject) {
 	m := f.about(who, 0)
 	f.useOne(who, misses)
 	f.tell(who, Event{Kind: EnemyMissed, Target: m.at})
+	f.gearBlock(func(g *Equipment) int { return g.miss })
 	f.happens(You, onDodge, m)
 	f.happens(who, onMiss, m)
 }
