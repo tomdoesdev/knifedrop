@@ -1,60 +1,64 @@
-# Running and testing Knifedrop
+# Run and test Knifedrop
 
-After reviewing [mise.toml](../mise.toml), run `mise trust` and `mise install`. Use `mise tasks` for the current commands.
+Review [mise.toml](../mise.toml), then run `mise trust` and `mise install` from the project root. Use `mise tasks` to list commands.
 
-## Checking the code
+## Play a run
 
-`mise run check` includes [scenario replay](../headless/headless_test.go). Run one file with `mise run headless -- scenarios/stair-fork.jsonl`. Use `mise run fix` for formatting. Optional Git hooks install with `mise run hooks` and check the working tree, including unstaged changes.
+| Task | Command |
+|---|---|
+| Play with graphics | `mise run game` |
+| Play in the terminal | `mise run play` |
+| Try a specific adventurer and seed | `mise run play -- -seed 7 -as pip` |
+| Resume the last terminal run | `mise run play -- -continue` |
+| Try the [Chest fork](board.md#try-the-fork-example) with graphics | `mise run game -- -replay scenarios/stair-start.jsonl` |
 
-[Context audit and trial results](../tools/context/RESULTS.md) explain how to repeat the fault checks.
+Type `help` in the terminal to see the commands. During a fight, try `inspect r2` or `log`.
 
-## Playing in the terminal
+To try a route without committing to it, pipe commands into the terminal.
 
 ```sh
 printf 'select 2\nscout select 9\n' | mise run play -- -from scenarios/stair-start.jsonl
-mise run play -- -seed 7 -as pip
 ```
 
-Type `help`, `inspect r2` or `log`. Use `-continue` to resume. A failed replay can be inspected up to the failure.
-
-## Playing the real game
+To capture the start of a fight, give the game a [script](../cmd/game/script.go).
 
 ```sh
-mise run game -- -replay scenarios/stair-start.jsonl
 echo 'wait 500; point 960 950; wait 700; shot fight.png' | mise run game -- -replay scenarios/stair-fork.jsonl -script -
 ```
 
-See [script steps](../cmd/game/script.go), [profiling](../cmd/game/probe.go) and [sound](sound.md#playing-it). Both clients accept linked stairs. The old placement fixtures only run headlessly.
+See also [profiling](../cmd/game/probe.go) and [sound settings](sound.md#playing-it).
 
-## What the player knows
+## Check a change
 
-[Session](../session/session.go) owns recording and saving. Both clients show [View](../player/view.go) and [Scout](../player/stair.go). [Privacy checks](../player/knowledge_test.go) vary hidden draws and compare scouted play against an uninterrupted run.
+Run `mise run check` for vet, lint and tests, including [scenario replay](../headless/headless_test.go). Run `mise run fix` for formatting. To run checks before each commit and push, install the optional hooks with `mise run hooks`. They check unstaged changes too.
+
+To run one scenario, use `mise run headless -- scenarios/stair-fork.jsonl`. Older scenarios that use the placement board run only in headless mode.
 
 ## Runs as files
 
-A recording is also a test fixture. Start from a [fight](../scenarios/fumble.jsonl), [exact deal](../scenarios/stair-fork.jsonl) or [whole run](../scenarios/whole-run-through-the-board.jsonl). Each JSON line has at most one setup or action. Attach `expect` for the resulting state or `fails` for part of a refusal.
+A recording can double as a test. Start with a [fight](../scenarios/fumble.jsonl), a [specific deal](../scenarios/stair-fork.jsonl) or a [whole run](../scenarios/whole-run-through-the-board.jsonl). Write one JSON object per line. Each line can contain one setup or one action, plus any checks.
 
-| Need | Source |
+Use `expect` to check the result. Omit a field to skip that check. An empty hand list, `"hand":[]`, checks that the hand is empty. Use `fails` with part of the expected error message to check a refusal.
+
+| What you need | Where to look |
 |---|---|
-| Commands and valid combinations | [Line](../headless/line.go) and [rejected examples](../headless/headless_test.go) |
+| Commands and which arguments go together | [Line](../headless/line.go) and [rejected examples](../headless/headless_test.go) |
 | Starting cards, effects and enemies | [Setup and RunSetup](../headless/setup.go), [aura durations](../headless/auras.go) |
-| Board | [DelveSetup](../headless/delve.go) and [one-based slots and links](../headless/stair.go) |
-| Checks | [Expect, ExpectRun, ExpectEnemy](../headless/expect.go), [forecast](../headless/delve.go), [messages and secrets](../headless/shown.go) |
+| Board, slots and links | [DelveSetup](../headless/delve.go) and [stair setup](../headless/stair.go) |
+| Results and previews | [Expect](../headless/expect.go), [forecast](../headless/delve.go), [visible and hidden information](../headless/shown.go) |
 
-Use `go doc ./headless Line` or `go doc ./headless Expect` for the JSON keys. Omitted expectations skip that check. Empty lists check for nothing. Use a physical copy number when duplicates matter.
+Run `go doc ./headless Line` or `go doc ./headless Expect` to see the JSON keys.
 
 ## Recorded runs
 
-Find the first divergence. If the rule change was intentional, play a fresh run to the same outcome, copy its recording from `runs/terminal` or `runs/game`, add a note and retain the final assertions. Patching individual moves can hide a change in the random sequence.
+Find the first move where the result changed. If the rule changed on purpose, play a fresh run to the same outcome. Copy the new recording from `runs/terminal` or `runs/game`. Add a note and keep the final checks. Editing individual moves can hide a change in the random sequence.
 
-## Saving
+## What the player knows
 
-Each client has its own save. File replays never replace it. [Session tests](../session/session_test.go) distinguish refusal, failed save and crash. [Save tests](../sim/save_test.go) exercise reconstruction from combat entry and accepted commands. Lua changes invalidate combat replay, so keep cosmetic edits outside the rules folder.
+[Session](../session/session.go) handles recording and saving. The terminal and graphics share the same [view](../player/view.go) and [route preview](../player/stair.go). [Privacy tests](../player/knowledge_test.go) check that the draw order stays hidden and scouting leaves play unchanged.
+
+Each client keeps a separate save. Replaying a file leaves that save alone. Changes to Lua files in `assets/content/` can invalidate a [saved fight](../sim/save_test.go). Keep visual changes in [assets/look](../assets/look/).
 
 ## Shipping the game [Decided]
 
-Ship the program alongside `assets/`. [The loader](../session/assets.go) also supports running from the project root.
-
-## The engine [Direction]
-
-[Ebitengine](https://ebitengine.org) draws the game. [Import and call restrictions](../.golangci.yml) keep the simulation independent of the screen, input and wall clock.
+Ship the program with `assets/` beside it. The [loader](../session/assets.go) also supports running from the project root. [Ebitengine](https://ebitengine.org) draws the game. [Lint rules](../.golangci.yml) keep the simulation independent of graphics, input and the clock.

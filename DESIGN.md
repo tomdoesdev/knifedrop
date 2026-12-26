@@ -35,10 +35,10 @@ Every system should serve at least one of these. If it doesn't, question it.
 | Design question | Read together |
 |---|---|
 | What makes a run worth playing? | [Core](docs/core.md), [playtest plan](docs/plan.md), [later ideas](docs/later.md) |
-| What risks can I take? | [Hollow Stair](docs/board.md), [dungeon](docs/dungeon.md), [threat](docs/threat.md), [open experiments](docs/hollow-stair-plan.md) |
+| What risks can I take? | [Hollow Stair](docs/board.md), [dungeon](docs/dungeon.md), [threat](docs/threat.md), [stair playtest](docs/hollow-stair-plan.md) |
 | Who am I becoming? | [Character](docs/character.md), [items](docs/items.md), [talents](docs/talents.md) |
 | What can I do this turn? | [Combat](docs/combat.md), [auras](docs/auras.md), [executable rules](docs/rules.md) |
-| What can I see and hear? | [Look](docs/look.md), [screens](docs/look/screens.md), [symbols](docs/look/symbols.md), [art pipeline](docs/look/building.md), [sound](docs/sound.md) |
+| What can I see and hear? | [Visual design](docs/look.md), [screens](docs/look/screens.md), [symbols](docs/look/symbols.md), [art and animation](docs/look/building.md), [sound](docs/sound.md) |
 | How do I change it? | [Authoring](docs/content.md), [writing](docs/writing.md), [running and testing](docs/tech.md) |
 
 ## How to read these documents
@@ -55,4 +55,4 @@ Every system should serve at least one of these. If it doesn't, question it.
 
 Keep one source for each decision. Link related systems to it and remove a question when the user settles it.
 
-**Next:** [make a run the right length](docs/plan.md#1-make-a-run-the-right-length), then finish a second way to fight. [The plan](docs/plan.md) has the rest.
+Next, [time a full run](docs/plan.md#1-make-a-run-the-right-length) and compare two ways to fight.
