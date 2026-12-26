@@ -321,7 +321,7 @@ var momentSigns = map[When]Signs{
 	onHurting: means(SignThrough), onMiss: means(SignMissing), onLand: nil,
 	onFightStart: means(SignStarting), onAttack: means(SignAttackCard), onBlow: means(SignDamaging), onBreak: means(SignBreaking),
 	onBlind: means(SignMissing), onDodge: means(SignDodged), onHurt: means(SignHurting), onUnhurt: means(SignNo, SignHurting),
-	onKill: means(SignDying), onCollide: means(SignPushing), onChain: means(SignChaining), onFinisher: means(SignBonusCard),
+	onKill: means(SignDying), onPush: means(SignPushing), onCollide: means(SignPushing), onChain: means(SignChaining), onFinisher: means(SignBonusCard),
 	onClear: means(SignBadCard, SignClearing), onOverexert: means(SignOverexerts), onWait: means(SignNo, SignAnyCard), onStrike: means(SignLater),
 }
 

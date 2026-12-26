@@ -46,6 +46,14 @@ var momentFields = map[string]func(moment) lua.LValue{
 		}
 		return &lua.LUserData{Value: m.giver, Metatable: lua.LNil}
 	},
+	"moved":    func(m moment) lua.LValue { return lua.LBool(m.moved) },
+	"in_front": func(m moment) lua.LValue { return lua.LBool(m.them != You && m.at.Front()) },
+	"behind": func(m moment) lua.LValue { // the rank right behind them, even if they've just died, or nil
+		if m.them == You || (m.at + 1).Waiting() {
+			return lua.LNil
+		}
+		return &lua.LUserData{Value: m.at + 1, Metatable: lua.LNil}
+	},
 	"why": func(m moment) lua.LValue { // nil unless it's being removed
 		if m.why == "" {
 			return lua.LNil

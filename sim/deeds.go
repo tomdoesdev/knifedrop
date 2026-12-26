@@ -37,6 +37,7 @@ type deed struct {
 	timed  func(*content) bool // it only works on someone who's about to attack. nil if it always does
 	passes bool                // it gets you to someone further back
 
+	deals CardID               // the card of yours it puts in your hand
 	gives AuraID               // the aura it gives someone
 	check func(*content) error // looks for what it names, once that's been read
 	uses  []relative           // which numbers it takes from the moment
@@ -334,6 +335,7 @@ func addToHandDeed(g *given) deed {
 		q = g.amount("how many")
 	}
 	return deed{
+		deals: id,
 		check: func(c *content) error {
 			if k := c.cards[id]; !k.yours() && !k.temporary || k.Name == "" {
 				return fmt.Errorf("there's no card called %q that could be yours", id)
@@ -345,8 +347,17 @@ func addToHandDeed(g *given) deed {
 				f.hold(id)
 			}
 		}),
+		say:  func(c *content, _ CardKind) string { return c.cards[id].handedOver(q.fixed) },
 		show: several(SignBonusCard, q),
 	}
+}
+
+// handedOver is how to say that you're given some.
+func (c CardKind) handedOver(n int) string {
+	if n > 1 {
+		return fmt.Sprintf("gain %d %s (%d)", n, c.Name, c.Cost)
+	}
+	return fmt.Sprintf("gain %s (%d)", c.Name, c.Cost)
 }
 
 func hasEnemyCalled(id EnemyID) func(*content) error {

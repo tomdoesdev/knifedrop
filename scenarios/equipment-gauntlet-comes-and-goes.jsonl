@@ -1,6 +1,6 @@
 {"note":"What a Burning Gauntlet gives you ends when you take it off, but keep the Flamethrower you already have for the turn. Put one on during a fight, and the first Flamethrower is next turn. Two of them give you twice as much."}
 {"setup":{"seed":1,"hand":["greatsword","burning_gauntlet","burning_gauntlet"],"draw":["brace","brace","brace","brace","brace","brace"],"equipped":["burning_gauntlet"],"enemies":[{"at":"r1","id":"ogre"}]}}
-{"play":"greatsword","remove":["burning_gauntlet"],"expect":{"auras":{},"hand":["burning_gauntlet","burning_gauntlet","flamethrower"]}}
+{"play":"greatsword","remove":["burning_gauntlet"],"expect":{"auras":{"cleaving":3},"hand":["burning_gauntlet","burning_gauntlet","flamethrower"]}}
 {"end":true,"expect":{"hand":["burning_gauntlet","burning_gauntlet","brace","brace"]}}
 {"play":"burning_gauntlet","remove":["greatsword"],"expect":{"auras":{"fierce":1,"kindled":1},"hand":["burning_gauntlet","brace","brace"]}}
 {"play":"burning_gauntlet","expect":{"auras":{"fierce":2,"kindled":2}}}

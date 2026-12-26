@@ -48,6 +48,7 @@ type Fight struct {
 	breath    int      // what you'll recover at the start of your next turn
 
 	wasHurt  bool      // an attack has got past your block since your turn started
+	moved    []Subject // every enemy who's been moved since then
 	once     []reacted // what's already happened since then, if it only can once
 	away     bool      // it isn't your turn
 	stopping bool      // what you just used ends your turn
@@ -58,7 +59,6 @@ type Fight struct {
 	QuickUsed   bool
 
 	Equipped []Card // active copies with charges spent this fight
-	gearTurn equipmentTurn
 
 	Hand      []Card
 	Draw      []Card // the top is the end of the slice
@@ -282,7 +282,7 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 	f.Round++
 	f.Block, f.attacks, f.dodgeCost = 0, 0, 0
 	f.wasHurt, f.once, f.stopping = false, nil, false
-	f.QuickUsed, f.gearTurn = false, equipmentTurn{}
+	f.QuickUsed, f.moved = false, nil
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
 	f.getUp()
 	if f.aurasPass(); f.Outcome != Ongoing {

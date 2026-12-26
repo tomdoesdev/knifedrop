@@ -60,7 +60,7 @@ func (e Effect) checkDoes(d *definition) {
 		d.fail("does something, so it isn't only a marker")
 	case !marker && !does:
 		d.fail("does nothing. If other things look for it, make it a marker")
-	case e.onceATurn && len(e.on) == 0:
+	case e.onceATurn && !e.reacts():
 		d.fail("once_a_turn is for something it does at a moment")
 	}
 }
@@ -179,19 +179,43 @@ func (in *interpreter) readHooks(d *definition) hooks {
 		}
 		in.promise(d, deeds)
 	}
-	if ask := in.script(d, "before_applied", looks); ask != nil {
-		name := d.what
-		h.beforeApplied = func(f *Fight, who Subject, m moment) bool {
-			answer, ok := ask(f, who, m).(lua.LBool)
-			if !ok {
-				panic(name + ", before_applied: it has to return true or false")
-			}
-			return bool(answer)
-		}
+	h.beforeApplied, h.onlyIf, h.beforeBlow = in.yesOrNo(d, "before_applied"), in.yesOrNo(d, "only_if"), in.howMuch(d, "before_blow")
+	if h.onlyIf != nil && !h.reacts() {
+		d.fail("only_if is for something it does at a moment")
 	}
 	return h
 }
 
+// yesOrNo reads a script that answers with true or false.
+func (in *interpreter) yesOrNo(d *definition, field string) question[bool] {
+	ask, name := in.script(d, field, looks), d.what
+	if ask == nil {
+		return nil
+	}
+	return func(f *Fight, who Subject, m moment) bool {
+		answer, ok := ask(f, f.seen(who), m).(lua.LBool)
+		if !ok {
+			panic(name + ", " + field + ": it has to return true or false")
+		}
+		return bool(answer)
+	}
+}
+
+// howMuch reads a script that answers with a number.
+func (in *interpreter) howMuch(d *definition, field string) question[int] {
+	ask, name := in.script(d, field, looks), d.what
+	if ask == nil {
+		return nil
+	}
+	return func(f *Fight, who Subject, m moment) int {
+		answer, _ := ask(f, f.seen(who), m).(lua.LNumber)
+		n, ok := whole(answer)
+		if !ok {
+			panic(name + ", " + field + ": it has to return a whole number")
+		}
+		return n
+	}
+}
 func (in *interpreter) checkAuras() error {
 	for _, id := range slices.Sorted(maps.Keys(in.auras)) {
 		if err := in.checkAura(in.auras[id]); err != nil {

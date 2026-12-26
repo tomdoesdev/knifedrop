@@ -7,4 +7,4 @@
 {"walk":true,"expect":{"said":["heal"],"run":{"between":true,"fight":1,"health":46,"delve":{"paused":true}}}}
 {"reload":true,"expect":{"run":{"delve":{"paused":true}}}}
 {"remember":"stubborn","expect":{"run":{"memories":0}}}
-{"walk":true,"expect":{"auras":{"caught_breath":1,"fleet_footed":1,"striker":1,"stubborn":1},"run":{"between":false,"fight":2,"delve":{"paused":false}}}}
+{"walk":true,"expect":{"auras":{"cleaving":3,"caught_breath":1,"fleet_footed":1,"striker":1,"stubborn":1},"run":{"between":false,"fight":2,"delve":{"paused":false}}}}

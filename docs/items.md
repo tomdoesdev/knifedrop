@@ -16,7 +16,7 @@ Play a drawn piece for its printed exertion. It equips once, even on overexertio
 
 Each equipped copy has its own passive, and its own charges if it has a quick action. A Burning Gauntlet has none, because it works by itself. Spend one charge and your **one quick action** to activate a piece for zero exertion. This shares the turn's action with your character ability and Shifting Ground. Passives keep working at zero charges. Charges refill at the next fight.
 
-**What a piece does while you wear it should be [an aura](auras.md),** which starts when you put it on and ends when you take it off. The Burning Gauntlet works this way, and [the others still have to change](plan.md#lua-that-isnt-hooks-yet). Two copies give you twice as much.
+**What a piece does while you wear it is [an aura](auras.md),** which starts when you put it on and ends when you take it off. Two copies give you twice as much. If it only works once a turn, that's once for both together, and putting on another copy doesn't give you a second go.
 
 A granted card is available immediately. Preview it before activating. It takes no hand space and stays until played or combat ends, unless it says otherwise. Pay its own cost when you play it. It goes to the graveyard and never reshuffles. A bonus draw from your existing deck still belongs to that deck.
 
@@ -25,11 +25,11 @@ A granted card is available immediately. Preview it before activating. It takes 
 | Card | Hands | Equip cost | Passive | Quick action | Charges |
 |---|---:|---:|---|---|---:|
 | Burning Gauntlet | 1 | 2 | [Fierce](auras.md#boons-decided) 1, so each blow does 1 more, including all three of a Flurry. Kindled: gain a Flamethrower at the start of each turn. | None | |
-| Hookblade | 1 | 1 | The first blow each turn against an enemy you moved that turn deals 3 extra damage. | Pull a chosen enemy forward one rank. | 2 |
-| Buckler | 1 | 1 | Gain 3 block on the first enemy miss each turn. | Gain 5 block. | 2 |
-| Greatsword | 2 | 2 | Your first hit on rank 1 or 2 each turn deals 3 damage to the enemy directly behind the target. | Gain Wide Swing. Spend 2 exertion to deal 6 damage to ranks 1 and 2. | 1 |
-| Iron Boots | 0 | 1 | The first enemy you push each turn takes 3 damage after moving. | Push a chosen enemy back one rank. | 2 |
-| Bell Charm | 0 | 1 | Gain 3 block the first time you break an enemy move each turn. | Draw a bonus card. | 1 |
+| Hookblade | 1 | 1 | Snagging 3: the first blow each turn against an enemy you moved that turn deals 3 extra damage. | Pull a chosen enemy forward one rank. | 2 |
+| Buckler | 1 | 1 | Deflecting 3: gain 3 block on the first enemy miss each turn. | Gain 5 block. | 2 |
+| Greatsword | 2 | 2 | Cleaving 3: your first hit on rank 1 or 2 each turn deals 3 damage to the enemy directly behind the target. | Gain Wide Swing. Spend 2 exertion to deal 6 damage to ranks 1 and 2. | 1 |
+| Iron Boots | 0 | 1 | Stomping 3: the first enemy you push each turn takes 3 damage after moving. | Push a chosen enemy back one rank. | 2 |
+| Bell Charm | 0 | 1 | Resounding 3: gain 3 block the first time you break an enemy move each turn. | Draw a bonus card. | 1 |
 
 **Flamethrower** costs 2 exertion, and applies Burning 2 to ranks 1–3 for two turns. It's a temporary card. If you haven't played it when your turn ends, it's gone, and it's never in your deck or discard pile. Put a Gauntlet on during a fight, and you get the first one next turn.
 

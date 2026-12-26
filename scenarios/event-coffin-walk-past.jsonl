@@ -4,4 +4,4 @@
 {"activate":"greatsword"}
 {"play":"wide_swing"}
 {"walk":true,"expect":{"run":{"between":true,"delve":{"following":[]}}}}
-{"walk":true,"expect":{"enemies":[{"at":"r1","id":"rat"}],"auras":{"arriving_tired":1}}}
+{"walk":true,"expect":{"enemies":[{"at":"r1","id":"rat"}],"auras":{"cleaving":3,"arriving_tired":1}}}

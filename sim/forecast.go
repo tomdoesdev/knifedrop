@@ -11,9 +11,8 @@ func (f *Fight) Copy(seed uint64) *Fight {
 	c.Person = &you
 	c.rng = rand.New(rand.NewPCG(seed, 0))
 	c.events, c.log, c.cast = nil, nil, slices.Clone(f.cast)
-	c.gearTurn = equipmentTurn{slices.Clone(f.gearTurn.moved), slices.Clone(f.gearTurn.triggered)}
 	c.Enemies, c.grants, c.Placed = slices.Clone(f.Enemies), slices.Clone(f.grants), slices.Clone(f.Placed)
-	c.played, c.fallen, c.once = slices.Clone(f.played), slices.Clone(f.fallen), slices.Clone(f.once)
+	c.played, c.fallen, c.once, c.moved = slices.Clone(f.played), slices.Clone(f.fallen), slices.Clone(f.once), slices.Clone(f.moved)
 	for _, pile := range []*[]Card{&c.Equipped, &c.Hand, &c.Draw, &c.Discard, &c.Graveyard} {
 		*pile = slices.Clone(*pile)
 	}

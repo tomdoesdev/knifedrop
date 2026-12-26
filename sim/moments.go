@@ -38,6 +38,7 @@ const (
 	onHurt       When = "on_hurt"      // an attack got past your block
 	onUnhurt     When = "on_unhurt"    // everyone's had a turn, and no attack hurt you
 	onKill       When = "on_kill"      // someone's died
+	onPush       When = "on_push"      // you've pushed someone back, and they're where they've ended up
 	onCollide    When = "on_collide"   // you've pushed two enemies together, once for each of them
 	onChain      When = "on_chain"     // you've finished a chain
 	onFinisher   When = "on_finisher"  // you've played what a chain earned you
@@ -80,7 +81,7 @@ var moments = []momentKind{
 	{when: onHurt, size: "how much got through"},
 	{when: onUnhurt, nobody: true},
 	{when: onKill, size: "how much of the blow was left over"},
-	{when: onCollide},
+	{when: onPush}, {when: onCollide},
 	{when: onChain, nobody: true}, {when: onFinisher, nobody: true},
 	{when: onClear, nobody: true}, {when: onOverexert, nobody: true},
 	{when: onWait, nobody: true, size: "how many cards you left"},
@@ -102,6 +103,8 @@ type moment struct {
 
 	holding int // the number of the card that's doing it, if you're still holding it
 
+	moved bool // you've moved them this turn
+
 	card bool      // it's a card or an item doing something, and not an aura
 	hit  []Subject // everyone that card is aimed at
 }
@@ -116,7 +119,7 @@ func (m moment) rank(f *Fight) Rank {
 
 // about is a moment to do with one enemy.
 func (f *Fight) about(who Subject, size int) moment {
-	m := moment{them: who, size: size}
+	m := moment{them: who, size: size, moved: slices.Contains(f.moved, who)}
 	m.at = m.rank(f)
 	return m
 }
@@ -126,12 +129,20 @@ type hook func(*Fight, Subject, moment)
 
 // hooks are the moments that an effect, or an aura itself, reacts to.
 type hooks struct {
-	beforeApplied func(*Fight, Subject, moment) bool // false stops it
+	beforeApplied question[bool] // false stops it
+	beforeBlow    question[int]  // how much more a blow of yours does to someone
+	onlyIf        question[bool] // false means that none of the rest happens this time
 	on            map[When]hook
 	does          map[When][]deed // what those are made of, unless they're scripts
 }
 
-func (h hooks) any() bool { return h.beforeApplied != nil || len(h.on) > 0 }
+// question is a script that only looks, or nil if there isn't one.
+type question[T any] func(*Fight, Subject, moment) T
+
+func (h hooks) any() bool { return h.beforeApplied != nil || h.reacts() }
+
+// reacts is whether it does anything that only_if and once_a_turn could stop.
+func (h hooks) reacts() bool { return h.beforeBlow != nil || len(h.on) > 0 }
 
 // reaction is one part of an aura reacting to something.
 type reaction struct {
@@ -174,10 +185,48 @@ func (f *Fight) react(who Subject, a Aura, when When, m moment) {
 }
 
 func (f *Fight) reacts(who Subject, r reaction, when When, m moment) {
-	if r.part.onceATurn && !f.firstTime(who, r.part.ID) {
+	if !f.mayReact(who, r, m) {
 		return
 	}
 	f.inTheNameOf(who, r, m, func(m moment) { r.part.on[when](f, who, m) })
+}
+
+// mayReact is whether only_if and once_a_turn let it. Something that only_if stops hasn't
+// happened, so it can still happen later in the turn.
+func (f *Fight) mayReact(who Subject, r reaction, m moment) bool {
+	if r.part.onlyIf != nil && !r.part.onlyIf(f, who, r.told(m)) {
+		return false
+	}
+	return !r.part.onceATurn || f.firstTime(who, r.part.ID)
+}
+
+// told is a moment, with what an aura needs to know about itself.
+func (r reaction) told(m moment) moment {
+	m.amount, m.aura = r.part.strength*m.stacks, r.aura.ID
+	return m
+}
+
+// beforeBlow is what your auras add to a blow, because of who it's about to land on.
+func (f *Fight) beforeBlow(on Subject) Sum {
+	if !f.swinging {
+		return nil
+	}
+	var more Sum
+	for _, a := range f.Auras(You) {
+		m := f.about(on, 0)
+		m.stacks = a.Stacks
+		for _, p := range a.parts {
+			more = more.with(Part{f.addsToBlow(reaction{a.Aura, p}, m), a.Name})
+		}
+	}
+	return more
+}
+
+func (f *Fight) addsToBlow(r reaction, m moment) int {
+	if r.part.beforeBlow == nil || !f.mayReact(You, r, m) {
+		return 0
+	}
+	return r.part.beforeBlow(f, You, r.told(m))
 }
 
 // reacted is something that only happens once a turn, and has.
@@ -206,8 +255,7 @@ func (f *Fight) inTheNameOf(who Subject, r reaction, m moment, do func(moment)) 
 	}
 	was, cause := f.source, f.cause
 	f.source, f.cause = source{name: string(r.aura.ID), enemy: who}, r.part.Name
-	m.amount, m.aura = r.part.strength*m.stacks, r.aura.ID
-	f.withBonus(nil, func() { do(m) })
+	f.withBonus(nil, func() { do(r.told(m)) })
 	f.source, f.cause = was, cause
 	f.reacting--
 }

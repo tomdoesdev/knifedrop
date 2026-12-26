@@ -1,0 +1,5 @@
+{"note":"Hitting someone you haven't moved doesn't use up the Hookblade's bonus."}
+{"setup":{"seed":1,"hand":["punch","punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace"],"equipped":["hookblade"],"enemies":[{"id":"ogre","at":"r1"},{"id":"ogre","at":"r3"}]}}
+{"play":"punch","at":"r1","expect":{"auras":{"snagging":3},"enemies":[{"at":"r1","health":40},{"at":"r3","health":46}]}}
+{"activate":"hookblade","at":"r3"}
+{"play":"punch","at":"r2","expect":{"enemies":[{"at":"r1","health":40},{"at":"r2","health":37}]}}

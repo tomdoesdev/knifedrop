@@ -2,9 +2,17 @@
 
 item {
   id = "greatsword", name = "Greatsword", cost = 2, hands = 2, charges = 1,
-  first_front = 3,
-  grants = "wide_swing",
+  auras = { cleaving = 3 },
+  on_use = { add_to_hand("wide_swing") },
 }
+
+-- It has to be right behind them. If nobody's there, nothing happens.
+effect {
+  id = "cleaving", name = "Cleaving", text = "your first front hit each turn does {n} right behind them", signs = { "damage > n damage step" },
+  only_if = function(game, me, hit) return hit.in_front end,
+  on_blow = function(game, me, hit) game:damage(hit.behind, hit.amount) end, once_a_turn = true,
+}
+aura { id = "cleaving", name = "Cleaving", max_stacks = 99, effects = { cleaving = 1 } }
 
 -- Its quick action puts this in your hand.
 card {

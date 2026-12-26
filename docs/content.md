@@ -115,9 +115,7 @@ If you forget the last step for a card or a talent, the game won't start, and sa
 | `no_breath` | Negative cards | While you hold it, leaving cards unplayed recovers nothing |
 | `hands` | Items | Required hand count from 0 to 2. Every piece occupies one slot. |
 | `auras` | Items | What you have for as long as you wear it, written like [an enemy's](#enemies), such as `{ fierce = 1 }`. Its text is written from them. They can't have `lasts` or `ends` |
-| `charges` | Items | Quick actions per copy per combat. Leave it out if there's no quick action, which needs `auras` |
-| `first_moved`, `first_front`, `first_push`, `first_miss`, `first_break` | Items | An older way to write a passive. Don't use these for anything new: [they're becoming auras](plan.md#lua-that-isnt-hooks-yet) |
-| `grants` | Items | ID of a temporary bonus card. Supply either this or `on_use` for the quick action. Also an older way, for `add_to_hand` |
+| `charges` | Items | Quick actions per copy per combat. Leave it out if there's no quick action. With it, `on_use` is the quick action, and `add_to_hand` is how to give you a card |
 | `temporary` | Cards | It's only ever given to you in a fight, by equipment or an aura. It goes to the graveyard when played |
 | `on_use` | Both | What it does: a list of [deeds](#deeds), in order, or a [script](#what-a-script-can-do) |
 | `targeted` | Scripts | Makes you choose an enemy. With a list, anything done to an enemy already does |
@@ -411,7 +409,7 @@ signs = { "danger > find", "5 danger > +1 find" }
 | `marker` | It does nothing itself, because something else looks for it |
 | Any [moment](#moments) | What happens then |
 | `once_a_turn` | Whatever it does at its moments, it only does the first time each turn, counting all of them together |
-
+| `only_if` | A [question](#moments) that's asked at each of its moments. If the answer's `false`, nothing happens, and it doesn't use up `once_a_turn` |
 | `after` | The effects it has to come after, such as `{ "openings" }`. See below |
 
 #### The order effects happen in
@@ -502,6 +500,7 @@ And these are for you, so they're what most talents use. The ones marked * aren'
 | `on_hurt` | An attack got past your block | How much got through |
 | `on_unhurt` * | Everyone's had a turn, and no attack hurt you | |
 | `on_kill` | Someone's died, whatever killed them | How much of your blow was left over |
+| `on_push` | You've pushed someone back, and they're where they've ended up, before any trap there | |
 | `on_collide` | You've pushed one enemy into another, once for each of them | |
 | `on_chain` * | You've finished a [chain](#chains) | |
 | `on_finisher` * | You've played what a chain earned you | |
@@ -509,11 +508,22 @@ And these are for you, so they're what most talents use. The ones marked * aren'
 | `on_overexert` * | You've overexerted | |
 | `on_wait` * | Your turn's over | How many cards of yours you left unplayed |
 | `on_strike` | One of your strikes has landed | |
+| `before_blow` | You're about to hit someone. It's always a script, and returns how much more damage that does | |
 
 - **Instead of a number, a deed can use `n`,** which is how strong the effect is for every stack, or **`size`,** which is how big the moment was. They can be multiplied, such as `n * size` or `n * 2`. If that comes to nothing, it doesn't happen.
 - **None of it is you attacking,** so your bonuses don't count. Only `counter` is.
 - **Cards drawn while it isn't your turn** wait until it is.
 - **To add a moment,** put it in `moments` in `sim/moments.go`, and call `happens` where it does.
+
+**`only_if` narrows a moment down.** This is all of a Hookblade:
+
+```lua
+effect {
+  id = "snagging", name = "Snagging", text = "your first hit each turn on someone you moved does {n} more", signs = { "drag > +n damage" },
+  only_if = function(game, me, hit) return hit.moved end,
+  before_blow = function(game, me, hit) return hit.amount end, once_a_turn = true,
+}
+```
 
 **A moment can be a script instead of a list,** for anything a list can't say:
 
@@ -526,7 +536,8 @@ effect {
 
 - **`who`** is whoever has the aura. If that's an enemy, it has the same fields as [`me`](#enemies-that-think).
 - **`aura`** has `stacks`, `amount` (the strength for every stack), `size`, `from` (the enemy who gave it, or `nil`), and `why` when it's being removed: `"time"`, `"spent"`, `"cured"`, `"death"`, `"giver_died"`, or `"taken_off"`, when it came from equipment.
-- **`before_applied` is a question,** so it can only look, and has to return `true` or `false`.
+- **It also says about the enemy:** `in_front`, if they're in the front two ranks, `moved`, if they've been moved this turn, and `behind`, which is the rank right behind them, as a target for `game:damage`. `behind` is `nil` if there isn't one.
+- **`before_applied`, `only_if`, and `before_blow` are questions,** so they can only look. The first two have to return `true` or `false`, and `before_blow` a whole number.
 - **Auras that keep setting each other off** stop the game, and say which one it was.
 
 ## The board
