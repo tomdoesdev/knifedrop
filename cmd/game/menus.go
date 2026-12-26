@@ -7,25 +7,28 @@ import (
 	"math"
 	"os"
 	"slices"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"knifedrop/sim"
 )
 
-// prefs is how you like it. They're about the screen, so they aren't part of a run.
+// prefs is how you like it. They're about the screen and the speakers, so they aren't part of a run.
 type prefs struct {
 	Shake bool `json:"shake"`
 	Still bool `json:"still"` // as little moving as there can be
 	Speed int  `json:"speed"` // 0 is slow, 1 is usual, and 2 is fast
 	Full  bool `json:"full"`
+	Sound int  `json:"sound"` // which of the volumes
+	Music int  `json:"music"`
 }
 
 const prefsFile = "look.json"
 
 // readPrefs is what you chose last time, if there was one.
 func readPrefs(dir string) prefs {
-	p := prefs{Shake: true, Speed: 1}
+	p := prefs{Shake: true, Speed: 1, Sound: 2, Music: 2}
 	b, err := os.ReadFile(dir + "/" + prefsFile)
 	if err != nil {
 		return p
@@ -64,7 +67,9 @@ func (a *app) settings(p pen) {
 	a.setting(p, 0, sim.SignOverexerts, "Screen shake", f.Shake, func() { f.Shake = !f.Shake })
 	a.setting(p, 1, sim.SignRetreats, "Less movement", f.Still, func() { f.Still = !f.Still })
 	a.setting(p, 2, "door", "Full screen", f.Full, func() { f.Full = !f.Full; ebiten.SetFullscreen(f.Full) })
-	a.speed(p)
+	a.level(p, 3, sim.SignLater, "Fight speed", &f.Speed, "Slow", "Usual", "Fast")
+	a.level(p, 4, "loud", "Sound", &f.Sound, "Off", "Quiet", "Usual", "Loud")
+	a.level(p, 5, "drum", "Music", &f.Music, "Off", "Quiet", "Usual", "Loud")
 	a.bigButton(p, "every", x+300, y+h-90, sim.SignAnyCard, "Every symbol", false, a.opens("symbols"))
 	if a.scene == "run" {
 		a.bigButton(p, "leave", x+w-320, y+h-90, "door", "Save and leave", false, a.leave)
@@ -84,28 +89,32 @@ func (a *app) leave() {
 	})
 }
 
-func settingAt(i int) float64 { return 300 + float64(i)*104 }
+func settingAt(i int) float64 { return 298 + float64(i)*86 }
+
+func (a *app) settingRow(p pen, y float64, means, name string) {
+	p.box(432, y+42, 1056, 3, hex("#2f2850"))
+	p.symbol(means, 460, y, 46, a.kit.colour(means, onDark))
+	p.write(label, 32, 516, y, bone, left, name)
+}
 
 func (a *app) setting(p pen, i int, means, name string, on bool, change func()) {
 	y, id := settingAt(i), fmt.Sprintf("setting%d", i)
-	p.box(432, y+50, 1056, 3, hex("#2f2850"))
-	p.symbol(means, 460, y, 46, a.kit.colour(means, onDark))
-	p.write(label, 32, 516, y, bone, left, name)
+	a.settingRow(p, y, means, name)
 	p.arrowed(1356, y-24, 124, 48, 12, pick(on, lamp, pick(a.hot(id), fog, slate)))
 	p.diamond(pick(on, 1450.0, 1386), y, 16, pick(on, ink, bone))
-	a.zone(zone{id: id, x: 432, y: y - 50, w: 1056, h: 100, do: func() { change(); a.keepPrefs() }})
+	a.zone(zone{id: id, x: 432, y: y - 43, w: 1056, h: 86, do: func() { change(); a.keepPrefs() }})
 }
 
-func (a *app) speed(p pen) {
-	y := settingAt(3)
-	p.symbol(sim.SignLater, 460, y, 46, a.kit.colour(sim.SignLater, onDark))
-	p.write(label, 32, 516, y, bone, left, "Fight speed")
-	for i, name := range []string{"Slow", "Usual", "Fast"} {
-		x, id := 1040+float64(i)*152, fmt.Sprintf("speed%d", i)
-		on := a.prefs.Speed == i
+// level is a setting with a few steps, one of which is chosen.
+func (a *app) level(p pen, i int, means, name string, chosen *int, steps ...string) {
+	y := settingAt(i)
+	a.settingRow(p, y, means, name)
+	for n, step := range steps {
+		x, id := 1496-float64(len(steps)-n)*152, fmt.Sprintf("%s%d", strings.ToLower(name), n)
+		on := *chosen == n
 		p.arrowed(x, y-28, 140, 56, 13, pick(on, lamp, pick(a.hot(id), fog, slate)))
-		p.write(label, 26, x+70, y, pick(on, ink, bone), middle, name)
-		a.zone(zone{id: id, x: x, y: y - 28, w: 140, h: 56, do: func() { a.prefs.Speed = i; a.keepPrefs() }})
+		p.write(label, 26, x+70, y, pick(on, ink, bone), middle, step)
+		a.zone(zone{id: id, x: x, y: y - 28, w: 140, h: 56, do: func() { *chosen = n; a.keepPrefs() }})
 	}
 }
 

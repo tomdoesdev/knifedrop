@@ -189,7 +189,7 @@ func (a *app) release(z *zone) {
 		}
 		a.letGo()
 	case z != nil && z.id == held && z.do != nil:
-		z.do()
+		a.click(z)
 	}
 }
 

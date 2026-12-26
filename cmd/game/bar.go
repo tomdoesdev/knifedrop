@@ -164,7 +164,7 @@ func (a *app) screenKeys() {
 // press1 is the same as clicking something that's on the screen.
 func (a *app) press1(id string) {
 	if z := a.ptr.named(id); z != nil && z.do != nil {
-		z.do()
+		a.click(z)
 	}
 }
 

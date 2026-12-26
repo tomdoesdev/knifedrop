@@ -174,11 +174,19 @@ func (t *theatre) later(ms float64, do func()) {
 func (a *app) direct(events []sim.Event) {
 	a.beats, a.clock, a.ends, a.cursor = nil, 0, 0, 0
 	for _, e := range events {
-		if show := a.shows[e.Kind]; show != nil {
-			show(a, e)
-		}
+		a.show(e)
 	}
 	slices.SortStableFunc(a.beats, func(x, y beat) int { return cmp.Compare(x.at, y.at) })
+}
+
+// show is what you'll see and hear of one thing.
+func (a *app) show(e sim.Event) {
+	if noise := a.noises[e.Kind]; noise != nil {
+		a.then(func() { noise(a, e) })
+	}
+	if show := a.shows[e.Kind]; show != nil {
+		show(a, e)
+	}
 }
 
 // rolling does whatever's due.
@@ -315,9 +323,7 @@ func (a *app) tell(events []sim.Event) {
 		return
 	}
 	for _, e := range events {
-		if show := a.shows[e.Kind]; show != nil {
-			show(a, e)
-		}
+		a.show(e)
 	}
 	a.hurry()
 }

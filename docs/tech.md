@@ -66,6 +66,7 @@ echo 'wait 500; point 960 950; wait 700; shot fight.png' | mise run game -- -rep
 
 - **`-replay` carries on from where a file ends,** the same as `-from` in the terminal. If the file goes wrong, it says where and doesn't open. Use the terminal to see how things stood.
 - **`-script` moves the mouse and presses keys,** so it can only do what you could. The top of `cmd/game/script.go` lists the steps. The screen is always 1920 by 1080 to a script.
+- **`-mute` plays without [any sound](sound.md#playing-it).** A script never makes any.
 - **`-probe fight` measures how fast it runs,** into `fight.csv`, `fight.cpu`, and `fight.heap`. It draws as many dots as a big screen has, which `-dots` can change. The top of `cmd/game/probe.go` says more.
 
 #### What the player knows
@@ -185,6 +186,7 @@ Cards, talents, items, abilities, and enemies are Lua files, run inside the Go p
 |---|---|
 | `assets/content/` | [The Lua files](content.md#where-everything-goes) |
 | `assets/look/` | [Every picture, puppet, and font](look/building.md#where-the-files-go) |
+| `assets/sound/` | [Every sound, and the music](sound.md#where-the-files-go) |
 
 - **It looks next to the program first,** then in the folder you're running it from, which is how `mise run` finds it.
 - **The Lua is read once, as the game starts.** If a file is missing or has a mistake in it, the game says what's wrong and stops.

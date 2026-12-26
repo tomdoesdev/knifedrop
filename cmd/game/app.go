@@ -48,11 +48,13 @@ type app struct {
 	picking
 	intermission
 	logbook
+	hearing
 }
 
 func newApp(k *kit, dir string, seed uint64) *app {
 	a := &app{kit: k, dir: dir, seed: seed, choice: headless.Choice{}.Full(), prefs: readPrefs(dir)}
 	a.theatre.shows = showing()
+	a.hearing.noises = makingNoise()
 	a.wakeAt("title")
 	return a
 }
@@ -136,6 +138,9 @@ func (a *app) do(c sim.Command) {
 	if !ok {
 		return
 	}
+	if name := ordered[c.Kind]; name != "" {
+		a.hear(name)
+	}
 	a.direct(events)
 	if a.where() == "fight" && a.next.Between {
 		a.wait(620) // take in the last blow
@@ -180,6 +185,9 @@ func (a *app) arrive() {
 		a.intermission = intermission{since: a.now, tree: a.tree}
 		a.people = nil
 		a.setTheStage()
+		if a.walking() {
+			a.hear("steps")
+		}
 	})
 }
 
@@ -262,6 +270,7 @@ func (a *app) Update() error {
 	}
 	a.move()
 	a.goOn()
+	a.listen()
 	return nil
 }
 
@@ -412,7 +421,10 @@ func (a *app) dark(p pen) {
 }
 
 // complain says why something didn't work.
-func (a *app) complain(err error) { a.trouble, a.troubled = err.Error(), a.now }
+func (a *app) complain(err error) {
+	a.trouble, a.troubled = err.Error(), a.now
+	a.hear("no")
+}
 
 func (a *app) complaint(p pen) {
 	const takes = 3200

@@ -338,6 +338,7 @@ func (a *app) showAttacked(e sim.Event) {
 	a.then(func() { a.attacks(e.Who) })
 	a.wait(230)
 	a.then(func() {
+		a.hearBlow(e.Amount)
 		a.view.Block = max(0, a.view.Block-e.Blocked)
 		if e.Amount == 0 {
 			a.act(sim.You, "block")
@@ -375,6 +376,7 @@ func (a *app) showDodged(e sim.Event) {
 	a.then(func() { a.attacks(e.Who) })
 	a.wait(200)
 	a.then(func() {
+		a.hear("dodge")
 		a.act(sim.You, "dodge")
 		a.riseOver(sim.You, 50, sim.Sign{Means: sim.SignDodged, N: e.Amount})
 	})
@@ -415,7 +417,10 @@ func (a *app) showAura(e sim.Event) {
 	if !ok {
 		return // it's gone again already
 	}
-	a.then(func() { a.riseOver(e.Who, 44, sign) })
+	a.then(func() {
+		a.hearAura(e, sign)
+		a.riseOver(e.Who, 44, sign)
+	})
 	a.wait(180)
 }
 

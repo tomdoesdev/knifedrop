@@ -24,36 +24,68 @@ func main() {
 	script := flag.String("script", "", "play by itself from this file, or - to read what's piped in. cmd/game/script.go says how")
 	probe := flag.String("probe", "", "measure how fast it runs, into files that start with this. cmd/game/probe.go says how")
 	dots := flag.Float64("dots", 2880, "how many dots wide the screen is, while it's being measured")
+	mute := flag.Bool("mute", false, "never make a sound, for a computer that can't")
 	flag.Parse()
-	if err := run(*dir, *seed, *replay, *script, *probe, *dots); err != nil {
+	if err := run(options{*dir, *seed, *replay, *script, *probe, *dots, *mute}); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(dir string, seed uint64, replay, script, probe string, dots float64) error {
+// options is how it was started. The flags above say what each is.
+type options struct {
+	dir                   string
+	seed                  uint64
+	replay, script, probe string
+	dots                  float64
+	mute                  bool
+}
+
+// silent is when nobody's there to listen.
+func (o options) silent() bool { return o.mute || o.script != "" || o.probe != "" }
+
+func run(o options) error {
 	if err := session.LoadContent(); err != nil {
 		return err
 	}
-	files, err := session.Assets("look")
+	a, err := opened(o)
 	if err != nil {
-		return err
-	}
-	k, err := newKit(files)
-	if err != nil {
-		return err
-	}
-	a := newApp(k, dir, seed)
-	if err := errors.Join(a.follows(script), a.replay(replay)); err != nil {
 		return err
 	}
 	a.window()
-	if probe != "" {
-		return errors.Join(a.probed(probe, dots), a.close())
+	if o.probe != "" {
+		return errors.Join(a.probed(o.probe, o.dots), a.close())
 	}
 	if err := ebiten.RunGameWithOptions(a, &ebiten.RunGameOptions{InitUnfocused: a.script != nil}); err != nil {
 		return err
 	}
 	return a.close()
+}
+
+// opened is the game with everything it draws and plays, wherever it was asked to start.
+func opened(o options) (*app, error) {
+	files, err := session.Assets("look")
+	if err != nil {
+		return nil, err
+	}
+	k, err := newKit(files)
+	if err != nil {
+		return nil, err
+	}
+	a := newApp(k, o.dir, o.seed)
+	if !o.silent() {
+		err = a.plugIn()
+	}
+	return a, errors.Join(err, a.follows(o.script), a.replay(o.replay))
+}
+
+// plugIn finds the sounds, and something to play them on.
+func (a *app) plugIn() error {
+	files, err := session.Assets("sound")
+	if err != nil {
+		return err
+	}
+	a.speaker, err = newSpeaker(files)
+	return err
 }
 
 func (a *app) window() {

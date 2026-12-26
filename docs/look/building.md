@@ -193,7 +193,6 @@ You can also put any picture of your own in the folder. `mise run art` would rep
 
 ## What's missing
 
-- **Sound and music.** There isn't any, so settings has nothing for it.
 - **[The letters](../look.md#letters-direction)** aren't the ones we want yet.
 - **[Learning the symbols](../look.md#how-much-to-say-direction).** Hovering over anything explains it, and the menu has a page of them all. But a new symbol doesn't show its name the first few times, and there's no setting to keep names on.
 - **Bigger symbols, and a controller.** The keyboard and mouse both work.

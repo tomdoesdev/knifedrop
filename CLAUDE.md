@@ -48,6 +48,7 @@ effect { id = "kindling", on_turn = { add_to_hand("flamethrower", n) } }
 - `assets/` ships next to the program, and is read when it starts. Never embed it.
 - `assets/content/` has the cards, talents, items, adventurers, enemies, effects, auras, and dungeons, as Lua. Each file has one group of related things, with everything it needs, such as a talent with its cards and effects. Read `docs/content.md` before changing it, and "Where everything goes" in it before adding a file.
 - `assets/look/` has the art. Most of it is made from the drawings in `docs/look/mockups/` by `mise run art`, so change those instead of the pictures. Cards' symbols and numbers are worked out from their Lua, never drawn or typed. Read `docs/look/building.md` before changing how anything looks.
+- `assets/sound/` has the sounds and music, all made by `cmd/compose/` with `mise run sound`, so change that instead of the files. `docs/sound.md` explains it. A new monster needs a voice in `cmd/compose/voices.go`.
 - The board only changes a fight by who's in it, and by giving out auras. Keep it that way, so combat never has to know about the board.
 - When something depends on a condition, look for an aura's effect with `Has`, not where it came from. `docs/auras.md` explains why.
 - `scenarios/whole-run-*.jsonl` are recorded runs. If one breaks and you meant to change the rules, replace it. "Recorded runs" in `docs/tech.md` says how. They don't measure balance, so ask the user to play instead of simulating it.
