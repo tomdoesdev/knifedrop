@@ -411,3 +411,52 @@ func TestTalentExchange(t *testing.T) {
 		t.Fatalf("wrong exchange: %v, %d memories", r.Cards, r.Memories)
 	}
 }
+
+// readingTheLog opens it after a long fight, so there's more than you can see at once.
+func readingTheLog(t *testing.T) controls {
+	t.Helper()
+	c := newControls(t, headless.Bringing{Deck: []sim.CardID{"punch"}})
+	c.do(sim.Command{Kind: sim.WalkOn})
+	c.finish(t)
+	for range 14 {
+		c.do(sim.Command{Kind: sim.EndTurn})
+		c.hurry()
+	}
+	c.frame(t, input{})
+	c.click(t, "log")
+	return c
+}
+
+// It opens at the end, and turns back no further than the start.
+func TestTurningBackTheLog(t *testing.T) {
+	c := readingTheLog(t)
+	hidden := len(c.logRows()) - logRows
+	if hidden <= logWheel {
+		t.Fatalf("there should be more above, but there are only %d lines", hidden)
+	}
+	for _, turn := range []struct {
+		by   float64
+		want int
+	}{{0, 0}, {1, logWheel}, {1000, hidden}, {-1000, 0}} {
+		c.frame(t, input{scroll: turn.by})
+		if c.turned != turn.want {
+			t.Errorf("after turning the wheel by %v, it's %d lines back, and not %d", turn.by, c.turned, turn.want)
+		}
+	}
+}
+
+// Reading the log never does anything to the fight.
+func TestPuttingTheLogAway(t *testing.T) {
+	c := readingTheLog(t)
+	round := c.view.Round
+	c.frame(t, input{scroll: 1})
+	c.click(t, "logtab1")
+	if want := (logbook{did: true}); c.logbook != want {
+		t.Errorf("it should be at the end of what you did: %+v", c.logbook)
+	}
+	c.frame(t, input{keys: []ebiten.Key{ebiten.KeyE}})
+	c.frame(t, input{keys: []ebiten.Key{ebiten.KeyL}})
+	if c.over != "" || c.session.Run.Fight.Round != round {
+		t.Errorf("L should only have put it away, but %q is open in round %d", c.over, c.session.Run.Fight.Round)
+	}
+}

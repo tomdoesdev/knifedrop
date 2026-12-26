@@ -20,15 +20,38 @@ func (m *mismatches) said(events []sim.Event, want Expect) {
 	if want.Quiet && len(got) > 0 {
 		m.add("what it said", got, "nothing")
 	}
+	m.inOrder("what it said", got, want.Said)
+}
+
+// inOrder looks for part of some lines, one after another.
+func (m *mismatches) inOrder(what string, got, want []string) {
 	left := got
-	for _, text := range want.Said {
+	for _, text := range want {
 		i := slices.IndexFunc(left, func(line string) bool { return strings.Contains(line, text) })
 		if i < 0 {
-			m.add("what it said", got, text)
+			m.add(what, got, text)
 			return
 		}
 		left = left[i+1:]
 	}
+}
+
+// log checks both halves of what you could look back on.
+func (m *mismatches) log(r *sim.Run, want *ExpectLog) {
+	if want == nil {
+		return
+	}
+	log := player.Look(r).Log
+	m.inOrder("what happened to you", linesIn(log.ToYou), want.ToYou)
+	m.inOrder("what you did", linesIn(log.ByYou), want.ByYou)
+}
+
+func linesIn(rounds []player.LogRound) []string {
+	var all []string
+	for _, r := range rounds {
+		all = append(all, r.Lines...)
+	}
+	return all
 }
 
 // timely checks which cards in your hand you're told are good to play now.

@@ -96,7 +96,9 @@ func (p pen) lens(x, y, across, open float64, c color.RGBA) {
 // lessons is what you've learned, and the deck you've made of it.
 func (a *app) lessons(p pen) {
 	v := a.view
-	if a.where() != "fight" { // you can't spend any of it in the middle of one
+	if a.where() == "fight" { // you can't spend any of it in the middle of one
+		a.logButton(p)
+	} else {
 		a.memories(p)
 	}
 	n := 0
@@ -140,6 +142,8 @@ func (a *app) keys() {
 		}
 	}
 	switch {
+	case a.over == "log":
+		a.logKeys()
 	case a.over != "":
 	case a.where() == "fight":
 		a.fightKeys()
@@ -160,7 +164,7 @@ func (a *app) press1(id string) {
 // overlay is whatever's open on top.
 func (a *app) overlay(p pen) {
 	show := map[string]func(pen){
-		"deck": a.deck, "talents": a.talents, "exchange": a.exchange, "map": a.lookAtMap, "menu": a.settings, "symbols": a.symbols,
+		"deck": a.deck, "talents": a.talents, "exchange": a.exchange, "map": a.lookAtMap, "menu": a.settings, "symbols": a.symbols, "log": a.log,
 	}[a.over]
 	if show == nil {
 		return

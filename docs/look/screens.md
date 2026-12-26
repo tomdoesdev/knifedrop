@@ -4,7 +4,7 @@
 
 **The numbers and names are all [Example]s.** The pictures are 1920 by 1080. Each has a page with the same name in `docs/look/mockups/`.
 
-**The strip along the top stays the same:** where you are, the Keeper's eye, your experience, your memories, and your cards. Your experience and memories are left out of a fight, because you can't use them there. The eye opens as [threat](../threat.md) builds, and the marks under it are where something changes.
+**The strip along the top stays the same:** where you are, the Keeper's eye, your experience, your memories, and your cards. Your experience and memories are left out of a fight, because you can't use them there. [The combat log](#looking-back-direction) is there instead. The eye opens as [threat](../threat.md) builds, and the marks under it are where something changes.
 
 ## The title [Idea]
 
@@ -108,6 +108,16 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 ![Asking what something means](pictures/fight-words.png)
 
 **Hold on anyone, and everything else goes dark.** It says what they're doing in one short line. Then each thing that needs explaining, such as Vulnerability, gets its symbol and a sentence, once. Your own box leaves out your talents, which have a screen.
+
+### Looking back [Direction]
+
+![The combat log](built/log.png)
+
+**The scroll at the top right opens [the combat log](../rules.md#the-combat-log),** and so does `L`. It's the one place in a fight that's all words, because it's for working out what just happened, and why.
+
+- **It has two tabs:** what happened to you, and what you did. `Tab` swaps them.
+- **It opens at whatever happened last.** The mouse wheel, the arrow keys, and Page Up and Page Down go back through it.
+- **Click anywhere else to put it away,** or press `L` or Escape.
 
 ## The Keeper [Direction]
 

@@ -15,6 +15,7 @@ const (
 	AuraGained                       // Name, or nobody for you, Text is the aura, Amount is the total if it stacks
 	AuraEnded                        // Name, or nobody for you, Text is the aura
 	AuraRefused                      // Name, or nobody for you, couldn't get Text
+	AuraBrought                      // Name, or nobody for you, started the fight with Text, because of Cause. Only the log has it
 	AuraHurt                         // Name, or nobody for you, Text is the effect, Amount
 	HitStopped                       // Name, or nobody for you, had an attack stopped before it hit them
 	EnemyStood                       // Name couldn't be pushed or dragged
@@ -124,21 +125,32 @@ type Event struct {
 	Blocked int
 	Text    string
 	Type    DamageType // for damage
+
+	// These are for the log.
+	Aura  AuraID // which one Text is, if it's someone getting or losing it
+	Which string // Name, and where they are if there's another like them
+	Cause Cause
 }
 
 // cardEvent is something that happened to a card or item.
 func cardEvent(kind EventKind, c Card) Event { return Event{Kind: kind, Card: c, Name: c.Kind().Name} }
 
-func (f *Fight) emit(e Event) { f.events = append(f.events, e) }
+func (f *Fight) emit(e Event) {
+	gave := e.Cause.Gave
+	e.Cause = f.causeNow()
+	e.Cause.Gave = gave
+	f.events = append(f.events, e)
+}
 
 // tell adds an event about someone, and fills in who they are.
 func (f *Fight) tell(who Subject, e Event) {
-	e.Who, e.Name = who, f.nameOf(who)
+	e.Who, e.Name, e.Which = who, f.nameOf(who), f.which(who)
 	f.emit(e)
 }
 
 func (f *Fight) takeEvents() []Event {
 	events := f.events
 	f.events = nil
+	f.log = append(f.log, events...)
 	return events
 }

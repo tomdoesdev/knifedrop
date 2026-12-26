@@ -145,6 +145,8 @@ func (s source) called(gave AuraID) string {
 		return CardID(s.name).Kind().Name
 	case AuraID(s.name).Known():
 		return AuraID(s.name).Kind().Name
+	case AdventurerID(s.name).Known():
+		return AdventurerID(s.name).Kind().AbilityName
 	}
 	return s.name
 }
@@ -290,7 +292,7 @@ func (f *Fight) giveAura(who Subject, id AuraID, stacks int, t Term) {
 		if id.Kind().MaxStacks == 1 {
 			amount = 0 // there's only ever one, so it isn't worth saying
 		}
-		f.tell(who, Event{Kind: AuraGained, Text: id.Kind().Name, Amount: amount})
+		f.tell(who, Event{Kind: AuraGained, Aura: id, Text: id.Kind().Name, Amount: amount})
 	})
 }
 
@@ -302,7 +304,7 @@ func (f *Fight) gain(who Subject, id AuraID, stacks int, t Term, say func()) {
 	}
 	a := id.Kind()
 	if f.refuses(who, a, stacks) {
-		f.tell(who, Event{Kind: AuraRefused, Text: a.Name})
+		f.tell(who, Event{Kind: AuraRefused, Aura: id, Text: a.Name})
 		return
 	}
 	already := f.Stacks(who, id) > 0
@@ -384,7 +386,7 @@ func (f *Fight) endAuras(why ending, aloud bool, gone func(grant) bool) {
 			continue
 		}
 		if aloud && f.here(h.who) {
-			f.tell(h.who, Event{Kind: AuraEnded, Text: h.id.Kind().Name})
+			f.tell(h.who, Event{Kind: AuraEnded, Aura: h.id, Text: h.id.Kind().Name})
 		}
 		f.hasGone(h, last[h])
 	}
@@ -485,7 +487,7 @@ func (f *Fight) hurt(who Subject, n int, t DamageType) {
 	if n == 0 || i < 0 && (who != You || f.Health <= 0) {
 		return
 	}
-	f.tell(who, Event{Kind: AuraHurt, Text: f.cause, Amount: n, Type: t})
+	f.tell(who, Event{Kind: AuraHurt, Text: f.cause, Amount: n, Type: t, Cause: Cause{Gave: f.giversOf(who, AuraID(f.source.name))}})
 	if who == You {
 		f.Health -= n
 	} else if f.Enemies[i].Health -= n; f.Enemies[i].Health <= 0 {

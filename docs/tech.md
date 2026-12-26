@@ -40,7 +40,7 @@ This only works if the simulation always gives the same result for the same seed
 
 #### Playing in the terminal
 
-`mise run play` is the whole game as text. The screen shows each thing you can do the way you'd type it, and `help` lists the rest. `inspect r2` looks closely at one enemy, and `inspect` at all of them. Only looking is never recorded.
+`mise run play` is the whole game as text. The screen shows each thing you can do the way you'd type it, and `help` lists the rest. `inspect r2` looks closely at one enemy, and `inspect` at all of them. `log` is [everything that's happened](rules.md#the-combat-log) in this fight. Only looking is never recorded.
 
 ```
 mise run play -- -seed 7 -as pip
@@ -135,6 +135,7 @@ A run is a **JSON Lines** file: one JSON object on each line, played from top to
   - part of the `ending`
   - `choices`: everything you can do between fights except move cards, with part of what it says it costs, such as `{"Rest":"Adds 3 threat"}`
   - `hides`: words that mustn't be anywhere in what the player is shown
+- **Checking [the combat log](rules.md#the-combat-log):** `log` has part of some of its lines, in order, for the whole fight so far. Each half is separate, such as `{"log":{"to_you":["Bleeding from the Cutthroat"],"by_you":["4 damage from Jab"]}}`.
 - **Where enemies stand** is a [rank](rules.md#ranks): `r1` is closest to you, `r6` is furthest away, and `r7` to `r9` are waiting for room.
 - **Mistakes stop the run.** A misspelled field or card name is an error, so a broken check can't pass quietly.
 

@@ -10,7 +10,7 @@ func (f *Fight) Copy(seed uint64) *Fight {
 	c, you := *f, *f.Person // your deck is shared, because nothing changes it during a fight
 	c.Person = &you
 	c.rng = rand.New(rand.NewPCG(seed, 0))
-	c.events = nil
+	c.events, c.log, c.cast = nil, nil, slices.Clone(f.cast)
 	c.Enemies, c.grants, c.Placed = slices.Clone(f.Enemies), slices.Clone(f.grants), slices.Clone(f.Placed)
 	c.played, c.fallen, c.once = slices.Clone(f.played), slices.Clone(f.fallen), slices.Clone(f.once)
 	for _, pile := range []*[]Card{&c.Belt, &c.Hand, &c.Draw, &c.Discard, &c.Graveyard} {

@@ -114,6 +114,8 @@ func answer(s *session.Session, out io.Writer, text string) error {
 		look(s, out).deck()
 	case "piles":
 		look(s, out).piles()
+	case "log":
+		look(s, out).log()
 	case "signs":
 		look(s, out).signs()
 	case "map":

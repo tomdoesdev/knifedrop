@@ -42,3 +42,25 @@ func typed(t *testing.T, s *session.Session, text string) string {
 	}
 	return out.String()
 }
+
+func TestReadingTheLog(t *testing.T) {
+	setup := `{"setup":{"seed":1,"hand":["jab"],"draw":["brace"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}`
+	s, err := session.Replay(t.TempDir(), "setup", strings.NewReader(setup))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := s.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	if got := typed(t, s, "log"); strings.Count(got, "Nothing yet") != 2 {
+		t.Errorf("nothing's happened yet, but it says\n%s", got)
+	}
+	typed(t, s, "play jab r1")
+	typed(t, s, "end")
+	to, by, _ := strings.Cut(typed(t, s, "log"), "What you did:")
+	if !strings.Contains(to, "The Skeleton attacks") || !strings.Contains(by, "The Skeleton takes 4 damage from Jab.") {
+		t.Errorf("got\n%s\nand\n%s", to, by)
+	}
+}
