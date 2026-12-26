@@ -123,7 +123,7 @@ func (c descriptionReader) dodgeCap() int {
 		if !s.Coin {
 			continue
 		}
-		if cost := c.auras[AuraID(s.Means)].strength(weaving); cost > 0 {
+		if cost := c.auras[AuraID(s.Means)].strengthOf(beforeDodgeCost); cost > 0 {
 			return cost
 		}
 	}
@@ -271,7 +271,7 @@ func (f *Fight) Describe(card Card) Description {
 	k := f.Kind(card)
 	words := k.Description
 	if k.Negative() && k.attack() {
-		words = append(Description{{Text: "Deal "}}, damageWords(f.strength(You, badHabits), 1)...)
+		words = append(Description{{Text: "Deal "}}, damageWords(f.ask(beforeStuck), 1)...)
 		words = append(words, Span{Text: ". " + k.Description.String()})
 	}
 	first, later := f.descriptionBonuses(card, k)

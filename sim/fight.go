@@ -54,6 +54,7 @@ type Fight struct {
 	usedUp   bool      // the card you've just played is gone for good
 	stopping bool      // what you just used ends your turn
 	eased    int       // how many turns pips have been coming back for, since you last overexerted
+	left     []CardID  // what you've left standing on the board, now you've won
 	owed     int       // cards you'll draw when it is
 
 	AbilityUsed bool
@@ -75,17 +76,18 @@ type Fight struct {
 	grants     []grant     // everyone's auras
 	joined     Subject     // the last number given to an enemy
 
-	rng      *rand.Rand
-	events   []Event   // what the current command has done so far
-	log      []Event   // and everything before that
-	cast     []EnemyID // everyone who's ever been in it, by their number
-	using    Card      // the card or item that's happening now
-	bonus    Sum       // the extra damage it does
-	swinging bool      // it's you hitting someone yourself
-	chosen   Command   // which of a card's choices you made
-	source   source    // what's giving out auras now
-	cause    string    // the effect that's happening now
-	reacting int       // how many auras have set each other off
+	rng        *rand.Rand
+	events     []Event   // what the current command has done so far
+	log        []Event   // and everything before that
+	cast       []EnemyID // everyone who's ever been in it, by their number
+	using      Card      // the card or item that's happening now
+	bonus      Sum       // the extra damage it does
+	usingBonus Sum       // the same, for all of that card or item
+	swinging   bool      // it's you hitting someone yourself
+	chosen     Command   // which of a card's choices you made
+	source     source    // what's giving out auras now
+	cause      string    // the effect that's happening now
+	reacting   int       // how many auras have set each other off
 }
 
 var (
@@ -184,7 +186,7 @@ func startFight(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras)
 // giveBack returns what lasts after winning: the cards that stay in your deck, and
 // any auras that outlast the fight.
 func (f *Fight) giveBack() {
-	f.Carried = f.stillGoing()
+	f.happens(You, onFightEnd, moment{})
 	for _, card := range slices.Concat(f.Hand, f.Draw, f.Discard) {
 		if do := card.Kind().onFightEnd; do != nil {
 			f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })

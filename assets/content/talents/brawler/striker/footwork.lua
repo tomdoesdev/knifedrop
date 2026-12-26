@@ -23,13 +23,15 @@ effect {
 -- You have one or the other of these for the whole fight. Overexerting costs you the first,
 -- and gives you the card that gets it back.
 effect {
-  id = "dodges", name = "Dodges", marker = true,
+  id = "dodges", name = "Dodges",
   text = "you dodge attacks, for 1 exertion per {n} damage",
+  before_dodge = function(game, me, dodge) return dodge.amount end,
   signs = { "dodge" },
 }
 effect {
-  id = "footwork", name = "Footwork", marker = true,
+  id = "footwork", name = "Footwork",
   text = "up to {n} dodge pips per turn, minus one per attack card played",
+  before_dodge_room = function(game, me, dodge) return math.max(0, dodge.amount - game.attacks) end,
   signs = { "dodge > n exertion" },
 }
 aura {
@@ -55,8 +57,9 @@ card {
 }
 
 effect {
-  id = "weaving", name = "Weaving", marker = true,
+  id = "weaving", name = "Weaving",
   text = "dodging an attack costs {n} exertion at most",
+  before_dodge_cost = function(game, me, dodge) return dodge.amount end,
   signs = { "dodge > n exertion" },
 }
 aura { id = "weaving", name = "Weaving", lasts = 1, effects = { weaving = 1 } }
@@ -69,8 +72,9 @@ talent {
   effects = { never_still = true },
 }
 effect {
-  id = "never_still", name = "Never still", marker = true,
+  id = "never_still", name = "Never still",
   text = "you can throw sand at someone winding up, which delays them",
+  on_blind_early = { delay() },
   signs = { "miss > delay" },
 }
 
@@ -81,8 +85,9 @@ effect {
   on_dodge = { gain("untouched") },
 }
 effect {
-  id = "twice", name = "Twice", marker = true,
+  id = "twice", name = "Twice",
   text = "your attack happens twice",
+  before_repeat = function() return 1 end,
   signs = { "twice" },
 }
 aura { id = "untouched", name = "Untouched", ends = "attack", effects = { twice = true } }

@@ -132,12 +132,12 @@ func (f *Fight) putInLine(at Rank, turns int) {
 // DelayedStrike keeps the targeting prompt and the actual landing time
 // together when a talent lets the strike land immediately.
 func (f *Fight) DelayedStrike(k CardKind) bool {
-	return k.Strikes() && !f.Has(You, thunderhead)
+	return k.Strikes() && !f.wouldStop(You, beforeWaiting)
 }
 
 // callDown aims a strike at a rank. It lands next turn, unless you don't have to wait.
 func (f *Fight) callDown(at Rank) {
-	if !f.DelayedStrike(f.using.Kind()) {
+	if f.stopped(You, beforeWaiting) {
 		f.strikes(f.using.ID, at)
 		return
 	}
@@ -169,7 +169,7 @@ func (f *Fight) placedAct() {
 		if f.placed(p.Num) < 0 {
 			continue // another one used it up
 		}
-		if f.actWithOthers(p); f.settle() {
+		if f.takeTurn(p); f.settle() {
 			return
 		}
 	}
@@ -187,15 +187,18 @@ func (f *Fight) due() []Placed {
 	return ready
 }
 
-// actWithOthers is one of them acting, and with a circle, everything else in the line
-// joining in.
-func (f *Fight) actWithOthers(p Placed) {
-	acts := f.act(p)
-	if !acts || !f.Has(You, circle) {
-		return
+// takeTurn is one of them acting by itself, so anything of yours can react.
+func (f *Fight) takeTurn(p Placed) {
+	if f.act(p) {
+		f.happens(You, onAct, moment{placed: p.Num})
 	}
+}
+
+// othersAct is everything else in the line joining in with one of them. Nothing reacts to
+// that, or they'd never stop.
+func (f *Fight) othersAct(num int) {
 	for _, other := range slices.Clone(f.Placed) {
-		if other.Num != p.Num && f.placed(other.Num) >= 0 {
+		if other.Num != num && f.placed(other.Num) >= 0 {
 			f.act(other)
 		}
 	}
@@ -243,18 +246,20 @@ func (f *Fight) trample() {
 
 // claimed is whether you've stopped enemies from stepping into a rank.
 func (f *Fight) claimed(at Rank) bool {
-	return f.Has(You, grounded) && slices.ContainsFunc(f.Placed, func(p Placed) bool { return p.At == at })
+	return slices.ContainsFunc(f.Placed, func(p Placed) bool { return p.At == at }) && f.wouldStop(You, beforeTrampled)
 }
 
 func (f *Fight) canShift(c Command) error {
-	i := f.placed(c.Index)
+	i, reach := f.placed(c.Index), Rank(f.ask(beforeShift))
 	switch {
-	case !f.Has(You, shifting):
+	case reach == 0:
 		return ErrNoShift
 	case f.QuickUsed:
 		return ErrQuickUsed
 	case i < 0:
 		return ErrNotPlaced
+	case max(c.Target-f.Placed[i].At, f.Placed[i].At-c.Target) > reach:
+		return ErrNoRoom
 	case f.Placed[i].Card.Kind().strikes != nil && c.Target >= 0 && !c.Target.Waiting() && c.Target != f.Placed[i].At, f.canSet(c.Target):
 		return nil
 	}
@@ -297,8 +302,5 @@ func (f *Fight) carryOn(from []Placed) {
 // stillGoing is what will be there when the next fight starts. The ground's own traps
 // stay where they were.
 func (f *Fight) stillGoing() []Placed {
-	if !f.Has(You, endless) {
-		return nil
-	}
 	return slices.DeleteFunc(slices.Clone(f.Placed), func(p Placed) bool { return p.Card.Kind().Ground })
 }

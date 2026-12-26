@@ -200,6 +200,11 @@ These are for effects and auras. `on_caught` can use the first two as well, and 
 | `start_chains()`, `restart_chain()` | You | Counts as playing the first card of every [chain](#chains), or of the one that earned you the card you've just played |
 | `stop()` | | [Stops](#stopping-something) what was about to happen |
 | `get_up()` | Whoever has it | They get back up as your next turn starts, with half their health, unless you've beaten everyone else who can. Only for `on_death` |
+| `at_everyone()` | Everyone in the line | The attack you're playing happens to each of them, with all of its bonuses. Only for `before_again` |
+| `others_act()` | | Everything else you've put in the line acts too. Only for `on_act` |
+| `carry_over()` | The enemy it's about | The damage you've done to their attack counts towards breaking their next one. Only for `on_landing` |
+| `keep_line()` | You | What's in the line is there when your next fight starts. Only for `on_fight_end` |
+| `leave_standing()` | You | What's still standing in the line goes on the board. Only for `on_fight_end` |
 | `shuffle_in("spike", 2)` | You | Puts cards in your deck before the fight. They have to be negative, or from a trap. Only for `before_fight` |
 | `break_chains()` | You | Breaks any [chain](#chains) you've started |
 | `discard()` | You | Puts the card that's doing this in your discard pile. Only for a card's `on_wait` |
@@ -267,7 +272,7 @@ talent { id = "toe_to_toe", name = "Toe to toe", replace_with = "dazing_headbutt
 - **A talent needs a deck change or an effect.** Its text is written from these.
 - **With `effects`, it becomes an aura with the same `id`,** which you have in every fight. So the rules never look for a talent, only for its effect.
 - **Most new talents are only Lua.** If one reacts to something, its effect is a list of deeds for that [moment](#moments). If it adds to a number the rules already have, its effect [`adds`](#effects) to it.
-- **An effect that changes a rule is a `marker`,** and needs some Go. `talent_rules.go` in `sim/` lists them all. Being able to break quick attacks is one: nothing happens, but a rule is different.
+- **An effect that changes a rule answers a [question](#questions), or [stops something](#stopping-something).** Being able to break quick attacks is a question: how much damage does it take? If nothing fits, add a question or a moment that any content could use, and not a `marker`.
 - **`bare_hands` is the talent everyone starts with.** It's the only one that isn't in a tree.
 - **Loading fails** if a talent is in two places, or isn't in a tree, or if nothing gives you a card, or lets you [earn](#chains) it. It also fails if a path stops too early, comes back to a major it's already been through, or has something that nothing leads to.
 
@@ -503,6 +508,10 @@ And these are for you, so they're what most talents use. The ones marked * aren'
 | `on_overexert` * | You've overexerted | |
 | `on_wait` * | Your turn's over | How many cards of yours you left unplayed |
 | `on_strike` | One of your strikes has landed | |
+| `on_act` * | Something you've put in the line has acted | |
+| `on_landing` | An enemy's about to do what it's been busy with | |
+| `on_blind_early` | You've Blinded someone for this turn, but they're still winding up. You can only aim at them if something of yours reacts to this | |
+| `on_fight_end` * | You've won | |
 
 - **Instead of a number, a deed can use `n`,** which is how strong the effect is for every stack, or **`size`,** which is how big the moment was. They can be multiplied, such as `n * size` or `n * 2`. If that comes to nothing, it doesn't happen.
 - **None of it is you attacking,** so your bonuses don't count. Only `counter` is.
@@ -553,6 +562,10 @@ effect {
 | `before_step` | They're about to move by themselves. For you, that's dodging, or a Sidestep |
 | `before_moved` | You're about to push or drag them |
 | `before_reeling` | You've broken their attack, so they'd lose a turn |
+| `before_lock` | Overexerting is about to lock some of your pips |
+| `before_again` | You've overexerted, and an attack you aim is about to happen the second time |
+| `before_waiting` | One of your strikes is about to wait for next turn. If it's stopped, it lands now |
+| `before_trampled` | An enemy's about to step into a rank where you've put something. Only `stop()` does anything here |
 
 - **It has to be a list with `stop()` in it,** and not a script. That's how the rules can tell you what will be stopped, without anything happening. `only_if` and `once_a_turn` still work.
 - **Only the first aura that stops it does anything,** so two of them don't both get used up.
@@ -571,6 +584,14 @@ effect {
 | `before_cost` | A card of yours: how much less does it cost? | `is_attack`, and `game.attacks`, which is how many you've played this turn |
 | `before_hit_behind` | A hit on someone behind an enemy that has this: how much does it stop? Only the best one counts | `size`, the damage |
 | `before_heal` | Some healing for whoever has it: how much of it don't they get? | `size`, the healing |
+| `before_dodge` | Dodging: how much damage does each exertion get you out of? 0 means you can't dodge | |
+| `before_dodge_cost` | Dodging one attack: what's the most it can cost? There's no limit if nothing answers | |
+| `before_dodge_room` | A turn of dodging: what's the most you can spend? There's no limit if nothing answers | `game.attacks` |
+| `before_repeat` | An attack of yours: does it happen again? Anything but 0 means it does, once | |
+| `before_unbreakable` | An attack that can't be broken: how much damage breaks it anyway? 0 means it still can't be | `size`, the damage it would do to you |
+| `before_absorb` | One of your strikes: how much exertion do you get back for taking it in yourself? 0 means you can't | |
+| `before_shift` | Something you've put in the line: how many ranks can your quick action move it? 0 means you can't | |
+| `before_stuck` | A card that gets in your way: how much damage does it do if you play it as an attack? 0 means you can't play it | |
 
 ```lua
 effect {
@@ -745,7 +766,7 @@ card {
 
 Questions get asked at any time, even just to draw a card, so they can't be allowed to change anything.
 
-**Both can read** `game.round`, `game.health`, `game.max_health`, `game.block`, `game.exertion`, `game.locked` (pips you can't use), `game.strains`, and `game.winded`, and use `math.floor`. They can also count someone's aura with `game:stacks(who, aura)`, or look for an effect with `game:has(who, effect)`, where `who` is `target`, `game.you`, or `me`. **Look for the effect if you can,** so it works wherever it came from. **Nothing hidden from the player is ever added to this list,** such as the draw pile, so enemies can't cheat.
+**Both can read** `game.round`, `game.health`, `game.max_health`, `game.block`, `game.exertion`, `game.locked` (pips you can't use), `game.strains`, and `game.winded`, and use `math.floor` and `math.max`. They can also count someone's aura with `game:stacks(who, aura)`, or look for an effect with `game:has(who, effect)`, where `who` is `target`, `game.you`, or `me`. **Look for the effect if you can,** so it works wherever it came from. **Nothing hidden from the player is ever added to this list,** such as the draw pile, so enemies can't cheat.
 
 ## Rules for scripts
 
@@ -757,7 +778,7 @@ Questions get asked at any time, even just to draw a card, so they can't be allo
 
 ## Left for later
 
-- **Combat still has switches,** such as `once_a_turn`, and most effects that are only a `marker`. The board doesn't. [The plan](plan.md#lua-that-isnt-hooks-yet) lists them all, and what each should become. Don't add more.
+- **Go gives out a few auras by name.** [The plan](plan.md#lua-that-isnt-hooks-yet) lists them, and what each should become. Don't add more.
 - **Some numbers are still in Go:** how much experience brings back a memory, how much threat a rest adds, and what each threat level changes.
 - **[Idea]** Reload the files while the game is running, so you can change a card and see it straight away.
 - **[Idea]** Players' own content. It would need stronger limits, such as on how much memory a script can use.

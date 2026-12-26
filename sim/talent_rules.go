@@ -2,52 +2,9 @@ package sim
 
 import "slices"
 
-// These effects change a rule, so the rules look for them. Most come from talents. auras.go explains why it's
-// always the effect they look for, and never the talent it came from. What each number
-// means is in the effect's own text, next to the talent in assets/content/talents.
-//
-// An effect that only does something when something else happens doesn't need to be here:
-// moments.go has everything it can react to. Neither does one that only adds to a number.
-const (
-	badHabits  EffectID = "bad_habits"
-	allIn      EffectID = "all_in"
-	tireless   EffectID = "tireless"
-	toeToToe   EffectID = "toe_to_toe"
-	neverStill EffectID = "never_still"
-	grudge     EffectID = "grudge"
-
-	shifting    EffectID = "shifting"
-	rooted      EffectID = "rooted"
-	grounded    EffectID = "grounded"
-	eyeOfStorm  EffectID = "eye_of_storm"
-	endless     EffectID = "endless"
-	circle      EffectID = "circle"
-	thunderhead EffectID = "thunderhead"
-
-	// These are from what you do in a fight.
-	twice    EffectID = "twice"
-	dodges   EffectID = "dodges"
-	footwork EffectID = "footwork"
-	// weaving is the most a dodge can cost you, however hard the hit.
-	weaving EffectID = "weaving"
-	// flatFooted is only for telling the player. It's not having dodges that stops you.
-	flatFooted EffectID = "flat_footed"
-)
-
-var ruleEffects = []EffectID{
-	badHabits, allIn, tireless, toeToToe, neverStill, grudge,
-	shifting, rooted, grounded, eyeOfStorm, endless, circle, thunderhead,
-	twice, dodges, footwork, weaving, flatFooted,
-}
-
-// strength is how strongly someone has an effect, from every aura that has it.
-func (f *Fight) strength(who Subject, id EffectID) int {
-	n := 0
-	for _, a := range f.Auras(who) {
-		n += a.Stacks * a.strength(id)
-	}
-	return n
-}
+// flatFooted is only for telling the player that you've lost Fleet Footwork. It's not having
+// anything to dodge with that stops you. It's the only effect that Go looks for by name.
+const flatFooted EffectID = "flat_footed"
 
 // Kind is what a card is in this fight. It could be cheaper than usual, and with Bad habits, the
 // ones that only get in your way can be thrown at someone.
@@ -56,8 +13,11 @@ func (f *Fight) Kind(card Card) CardKind {
 	if card.Cheaper > 0 {
 		k.Cost = max(k.leastCost(), k.Cost-card.Cheaper)
 	}
-	n := f.strength(You, badHabits)
-	if n == 0 || !k.Negative() {
+	if !k.Negative() {
+		return k
+	}
+	n := f.ask(beforeStuck)
+	if n == 0 {
 		return k
 	}
 	k.Cost, k.Targeted = 1, true
@@ -81,18 +41,28 @@ func (f *Fight) perform(card Card, target Rank) {
 	}
 }
 
-// performAgain is the second time an overexerted card happens. That can be to
-// everyone.
+// performAgain is the second time an overexerted card happens. Something could stop that, and
+// do something else.
 func (f *Fight) performAgain(card Card, target Rank) {
-	if !f.Has(You, allIn) || !f.Kind(card).attack() || !f.Kind(card).Targeted {
+	if k := f.Kind(card); !k.attack() || !k.Targeted || !f.stopped(You, beforeAgain) {
 		f.perform(card, target)
-		return
 	}
-	for _, who := range f.inLine() {
-		if i := f.enemyNumbered(who); i >= 0 {
-			f.perform(card, f.Enemies[i].At)
+}
+
+// performOnAll is the card you're using happening to everyone in the line. It's still you
+// attacking, whatever it came from.
+func (f *Fight) performOnAll() {
+	card := f.using
+	bonus, swinging := f.bonus, f.swinging
+	f.bonus, f.swinging = f.usingBonus, true
+	f.as(source{name: string(card.ID)}, func() {
+		for _, who := range f.inLine() {
+			if i := f.enemyNumbered(who); i >= 0 {
+				f.perform(card, f.Enemies[i].At)
+			}
 		}
-	}
+	})
+	f.bonus, f.swinging = bonus, swinging
 }
 
 // hit is you doing damage to one enemy.
@@ -194,7 +164,7 @@ func (f *Fight) Absorbs(card Card) int {
 	if card.Kind().strikes == nil {
 		return 0
 	}
-	return min(f.Exertion, f.strength(You, eyeOfStorm))
+	return min(f.Exertion, f.ask(beforeAbsorb))
 }
 
 func (f *Fight) absorb(c Command) {
@@ -204,13 +174,9 @@ func (f *Fight) absorb(c Command) {
 	f.putAway(card)
 }
 
-// Rooted is the cards that will still be standing when the fight's over, if you can
-// leave them there.
-func (f *Fight) Rooted() []CardID {
+// standing is the cards that are still standing in the line.
+func (f *Fight) standing() []CardID {
 	var all []CardID
-	if !f.Has(You, rooted) {
-		return nil
-	}
 	for _, p := range f.Placed {
 		if p.Card.Kind().stands != nil && !slices.Contains(all, p.Card) {
 			all = append(all, p.Card)

@@ -243,9 +243,9 @@ func (a Aura) answers(when When) bool {
 	return slices.ContainsFunc(a.parts, func(p part) bool { return p.asks[when] != nil })
 }
 
-// strength is how much of an effect it has.
-func (a Aura) strength(id EffectID) int {
-	i := slices.IndexFunc(a.parts, func(p part) bool { return p.ID == id })
+// strengthOf is how strong whatever answers a question is.
+func (a Aura) strengthOf(when When) int {
+	i := slices.IndexFunc(a.parts, func(p part) bool { return p.asks[when] != nil })
 	if i < 0 {
 		return 0
 	}

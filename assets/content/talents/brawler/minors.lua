@@ -10,8 +10,9 @@ effect {
 
 talent { id = "grudge", name = "Grudge", effects = { grudge = true } }
 effect {
-  id = "grudge", name = "Grudge", marker = true,
+  id = "grudge", name = "Grudge",
   text = "if an attack lands before you break it, the damage you'd done still counts towards breaking the next one",
+  on_landing = { carry_over() },
   signs = { "break > each_turn" },
 }
 

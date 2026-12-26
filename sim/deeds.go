@@ -203,6 +203,21 @@ var deeds = map[string]func(*given) deed{
 		return deed{to: toHolder, only: []owner{anAura}, rises: true, do: func(f *Fight, who Subject, _ moment) { f.fall(who) }, show: showing(SignStarting)}
 	},
 	"shuffle_in": shuffleInDeed,
+	"at_everyone": func(*given) deed {
+		return deed{only: []owner{aStop}, do: func(f *Fight, _ Subject, _ moment) { f.performOnAll() }}
+	},
+	"others_act": func(*given) deed {
+		return deed{do: func(f *Fight, _ Subject, m moment) { f.othersAct(m.placed) }}
+	},
+	"carry_over": func(*given) deed {
+		return deed{to: toThem, do: func(f *Fight, _ Subject, m moment) { f.carryOver(m.them) }}
+	},
+	"keep_line": func(*given) deed {
+		return deed{do: func(f *Fight, _ Subject, _ moment) { f.Carried = f.stillGoing() }}
+	},
+	"leave_standing": func(*given) deed {
+		return deed{do: func(f *Fight, _ Subject, _ moment) { f.left = f.standing() }}
+	},
 
 	// These are what enemies do.
 	"add_card":    addCardDeed,

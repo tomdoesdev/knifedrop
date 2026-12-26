@@ -77,7 +77,7 @@ func (c content) checkRules() error {
 	if id, ok := lacking([]AuraID{Exhausted, fierce, vulnerability, arrivingTired, caughtBreath}, hasAura); ok {
 		return fmt.Errorf("the rules need an aura called %q", id)
 	}
-	if id, ok := lacking(ruleEffects, c.hasEffect); ok {
+	if id, ok := lacking([]EffectID{flatFooted}, c.hasEffect); ok {
 		return fmt.Errorf("the rules need an effect called %q", id)
 	}
 	return c.checkChoices()
