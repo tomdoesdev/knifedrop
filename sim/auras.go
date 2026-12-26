@@ -116,11 +116,12 @@ type Effect struct {
 	text      string // with {n} for how strong it is
 	adds      Stat
 	losesTurn bool
-	onceATurn bool     // what it does at a moment, it only does the first time each turn
-	order     int      // effects happen in the order they're written in
-	harms     bool     // it's bad for whoever has it
-	only      holder   // whose it does anything for, or nothing if it's the same for anyone
-	own       ownSigns // what it does in signs, if they can't be worked out
+	onceATurn bool       // what it does at a moment, it only does the first time each turn
+	after     []EffectID // the ones it has to come after
+	order     int        // effects happen in this order, which putInOrder works out
+	harms     bool       // it's bad for whoever has it
+	only      holder     // whose it does anything for, or nothing if it's the same for anyone
+	own       ownSigns   // what it does in signs, if they can't be worked out
 	hooks
 }
 

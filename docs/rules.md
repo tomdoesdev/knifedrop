@@ -663,7 +663,7 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 - **Everyone who comes with them can do it too,** such as a Gravedigger with the Skeletons.
 - **Someone who gets back up does it as your turn starts,** so you see their plan before they act. The fight shows who's about to.
 
-**Each card is a band, picked from a few when you first see it.** They're listed in full in `delve.lua`. **[Example]**
+**Each card is a band, picked from a few when you first see it.** They're listed in full in `monsters/`. **[Example]**
 
 | Card | Who could be in it |
 |---|---|

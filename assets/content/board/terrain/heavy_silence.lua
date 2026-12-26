@@ -1,0 +1,49 @@
+-- Terrain changes every fight it touches, for both sides. "on_won" is when you win one of
+-- them. A "challenge" is judged as you walk across, by the fights you've already had in
+-- it. "kept" is asked about each of them, and it has to be true of them all.
+
+delve_card {
+  id = "heavy_silence", name = "Heavy silence", kind = "terrain", on_held = { grow() }, on_won = { grow() },
+  on_fight = { gain("heavy_silence", { 1, 2, 3 }), apply("looming", { 3, 5, 7 }), apply("on_edge", { 1, 2, 3 }) },
+  challenge = {
+    text = "win with a card you've held for 2 turns",
+    kept = function(fight) return fight.last_card_held >= 2 end,
+    on_kept = { gain("patient") },
+    on_broken = { threat { 4, 6, 8 } },
+  },
+}
+
+-- What it does to a fight. The Keepers can have the last two as well, so they go as high as
+-- two level 3 terrains and him.
+
+effect {
+  id = "patience_damage", name = "Patience",
+  text = "your attacks gain +{n} per turn held",
+  adds = "held_damage",
+}
+aura {
+  id = "heavy_silence", name = "Heavy silence", max_stacks = 6,
+  effects = { patience_damage = 1 },
+}
+
+effect {
+  id = "windup_damage", name = "Wind-up",
+  text = "slow attacks gain +{n} per wind-up turn",
+  adds = "windup_damage",
+}
+aura { id = "looming", name = "Looming", max_stacks = 20, effects = { windup_damage = 1 } }
+
+effect {
+  id = "drawn_out", name = "Drawn out",
+  text = "quick attacks gain +{n} per turn the fight has lasted",
+  adds = "drawn_out_damage",
+}
+aura { id = "on_edge", name = "On edge", max_stacks = 7, effects = { drawn_out = 1 } }
+
+-- What you get for keeping to its challenge, until you go down a level.
+effect {
+  id = "roomy", name = "Roomy",
+  text = "you can keep {n} more in your hand",
+  adds = "hand_size",
+}
+aura { id = "patient", name = "Patient", max_stacks = 2, ends = "level", effects = { roomy = 1 } }

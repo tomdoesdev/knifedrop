@@ -105,6 +105,7 @@ type DelveCardKind struct {
 
 // Pair is what two different kinds of monster do for each other.
 type Pair struct {
+	id    string // for errors
 	Name  string
 	Cards []DelveCardID
 	On    DelveCardID // which of them gets the aura

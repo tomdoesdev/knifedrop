@@ -1,4 +1,5 @@
--- Who you play as. The first one is the default. "tree" is the one they start with, and "slots" is how many items they can equip. It starts empty. All names and numbers are examples.
+-- Who you play as. The first one is the default. "tree" is the one they start with, and
+-- "slots" is how many items they can equip. All names and numbers are examples.
 
 adventurer {
   id = "marta", name = "Marta", tree = "brawler", recovery = 1,

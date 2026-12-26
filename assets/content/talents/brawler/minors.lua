@@ -1,0 +1,61 @@
+-- The Brawler's minors, which anyone in the tree can have. A new one has to be listed in
+-- tree.lua too.
+
+talent { id = "warmed_up", name = "Warmed up", effects = { warmed_up = 4 } }
+effect {
+  id = "warmed_up", name = "Warmed up",
+  text = "you start each fight with {n} exertion, and an extra card in your hand",
+  on_fight_start = { tire(n), draw(1) },
+}
+
+talent { id = "grudge", name = "Grudge", effects = { grudge = true } }
+effect {
+  id = "grudge", name = "Grudge", marker = true,
+  text = "if an attack lands before you break it, the damage you'd done still counts towards breaking the next one",
+  signs = { "break > each_turn" },
+}
+
+talent { id = "stubborn", name = "Stubborn", effects = { stubborn = true } }
+effect {
+  id = "stubborn", name = "Stubborn", once_a_turn = true,
+  text = "the first attack to hurt you each turn draws you a card",
+  on_hurt = { draw(1) },
+}
+
+talent { id = "shake_it_off", name = "Shake it off", effects = { shake_off = true } }
+effect {
+  id = "shake_off", name = "Shake it off",
+  text = "clearing a card that gets in your way draws you a card",
+  on_clear = { draw(1) },
+}
+
+talent { id = "openings", name = "Openings", effects = { openings = true } }
+effect {
+  id = "openings", name = "Openings", once_a_turn = true,
+  text = "the first time each turn that you break an attack or one misses you, draw a card",
+  on_break = { draw(1) },
+  on_dodge = { draw(1) },
+}
+
+-- It could kill someone else, so it goes after anything else that comes of a kill.
+talent { id = "follow_through", name = "Follow through", effects = { follow_through = 3 } }
+effect {
+  id = "follow_through", name = "Follow through",
+  text = "up to {n} excess damage hits the next enemy behind a kill",
+  on_kill = { spill(n) },
+  after = { "bloodlust", "whos_next" },
+}
+
+talent { id = "pile_up", name = "Pile-up", effects = { pile_up = 3 } }
+effect {
+  id = "pile_up", name = "Pile-up",
+  text = "pushing one enemy into another does {n} damage to both",
+  on_collide = { damage(n) },
+}
+
+talent { id = "cover_up", name = "Cover up", effects = { cover_up = 6 } }
+effect {
+  id = "cover_up", name = "Cover up",
+  text = "overexerting gives you {n} block",
+  on_overexert = { block(n) },
+}

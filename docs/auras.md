@@ -167,7 +167,7 @@ These are the **moments** in an aura's own life. An effect or an aura can react 
 
 ## The auras so far
 
-All of these are **[Example]**, in `assets/content/auras.lua` and `assets/content/effects.lua`. **Most of what gives one is a [shared word](#the-shared-words).** These are where the newer ones come from:
+All of these are **[Example]**, in `assets/content/`, each next to whatever gives it. **Most of what gives one is a [shared word](#the-shared-words).** These are where the newer ones come from:
 
 | Aura | Where it comes from |
 |---|---|

@@ -1,0 +1,25 @@
+delve_card {
+  id = "tripwire", name = "Tripwire", kind = "terrain",
+  on_held = { grow() },
+  on_won = { grow() },
+  on_fight = { gain("on_tripwire", { 1, 1, 2 }) },
+}
+
+aura {
+  id = "on_tripwire", name = "Tripwire", max_stacks = 7,
+  cards = { "trip_line", "trip_line", "snare" },
+}
+
+-- The bad one, and then the good one. spike_trap.lua says how they work.
+card {
+  id = "trip_line", name = "Trip Line", ground = true, cost = 1,
+  description = "If held at turn end, gain {threat}.",
+  on_caught = { threat(3) },
+}
+
+card {
+  id = "snare", name = "Snare", ground = true, cost = 1,
+  description = "Delay an attack or trap for {trap_damage} and Vulnerability {vulnerability}.",
+  on_use = { delay() },
+  on_spring = { damage(6), apply("vulnerability", 3, "hit") },
+}
