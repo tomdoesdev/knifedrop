@@ -5,7 +5,6 @@
 {"activate":"greatsword"}
 {"play":"wide_swing"}
 {"walk":true}
-{"walk":true}
 {"pick":"none","expect":{"run":{"delve":{"phase":"choose","offer":3,"picks":1}}}}
 {"walk":true,"fails":"can't do that now"}
 {"pick":"kick_dirt","fails":"isn't one of the cards"}

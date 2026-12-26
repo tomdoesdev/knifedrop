@@ -35,6 +35,7 @@ type Row struct {
 	Collars  int        `json:"collars"`
 	Ahead    Ahead      `json:"ahead"`
 	Choosing bool       `json:"choosing"`
+	Paused   bool       `json:"paused"` // you've stopped just before a fight, because you've found something to spend
 	NoWalk   string     `json:"noWalk"` // why you can't set off yet, or nothing if you can
 	Asks     []Ask      `json:"asks"`   // what each floor asks for, from the top, or nothing if they don't
 
@@ -171,7 +172,7 @@ func rowOf(r *sim.Run) *Row {
 	plan, a := d.Plan(), r.Ahead()
 	card := func(c *sim.DelveCard) RowCard { return rowCard(r, c) }
 	v := &Row{
-		ID: plan.ID, Name: plan.Name, Level: d.Level, Levels: len(plan.Levels), Round: d.Round, Phase: d.Phase, At: d.At + 1, Wide: sim.TheBoard().Wide, Floors: sim.TheBoard().Floors,
+		ID: plan.ID, Name: plan.Name, Level: d.Level, Levels: len(plan.Levels), Round: d.Round, Phase: d.Phase, At: d.At + 1, Paused: d.Paused, Wide: sim.TheBoard().Wide, Floors: sim.TheBoard().Floors,
 		Hand: list(d.Hand, card), Found: []DeckCard{},
 		Deck: len(d.Deck), Keeper: d.Door, Map: mapOf(d), Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel, Next: sim.Rouses(d.Seen + 1),
 		Holding: d.Holding(), Collars: d.Collars,
@@ -323,8 +324,10 @@ func delveChoice(r *sim.Run, c sim.Command) (name, note string) {
 		name, note = "Reset the board", "Puts every card back where it was before you moved any"
 	case d.Phase == sim.Placing:
 		name, note = "Walk the board", "You can't change it after this"
+	case d.Paused:
+		name, note = "Fight on", "Into the next fight. You can spend what you've found later instead"
 	default:
-		name, note = "Walk on", "To the next card on the board"
+		name, note = "Walk on", "To the next fight, or anything else that needs you"
 	}
 	return name, note
 }

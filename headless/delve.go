@@ -376,6 +376,7 @@ type ExpectDelve struct {
 	Level   *int            `json:"level,omitempty"`
 	Round   *int            `json:"round,omitempty"`
 	Phase   sim.Phase       `json:"phase,omitempty"`
+	Paused  *bool           `json:"paused,omitempty"` // you've stopped just before a fight, to spend what you've found
 	Row     []string        `json:"row,omitempty"`    // every place, written the same way as a setup. "rats*2" is two merged cards
 	Hand    []string        `json:"hand,omitempty"`   // in any order
 	Offer   *int            `json:"offer,omitempty"`  // how many cards you can pick from, in an unknown memory
@@ -424,6 +425,7 @@ func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
 	same(m, "level", d.Level, want.Level)
 	same(m, "round of the board", d.Round, want.Round)
 	same(m, "phase", d.Phase, unlessEmpty(want.Phase))
+	same(m, "pausing before a fight", d.Paused, want.Paused)
 	sameList(m, "row", writeDelveCards(d.Row), want.Row)
 	sameList(m, "board's hand", slices.Sorted(slices.Values(writeDelveCards(d.Hand))), sortedIfAny(want.Hand))
 	want.choosing(m, d)

@@ -6,7 +6,6 @@
 {"walk":true}
 {"open":true,"expect":{"said":["it goes badly"],"run":{"delve":{"following":["ghoul"]}}}}
 {"walk":true}
-{"walk":true}
 {"pick":"none","expect":{"run":{"delve":{"at":"camp","following":["ghoul"]}}}}
 {"reload":true,"expect":{"run":{"delve":{"following":["ghoul"]}}}}
 {"go":2,"expect":{"run":{"delve":{"following":["ghoul"]}}}}

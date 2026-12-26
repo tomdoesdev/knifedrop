@@ -2,5 +2,4 @@
 {"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "path": ["vault"], "asks": ["terrain", "gap", "mixed"], "hand": ["thin_air"]}}}
 {"expect": {"run": {"delve": {"met": [false, true, false], "ahead": {"experience": 2}}}}}
 {"put": "thin_air", "in": 1, "expect": {"run": {"delve": {"met": [true, true, false], "ahead": {"experience": 4}}}}}
-{"walk": true}
 {"walk": true, "expect": {"run": {"experience": 4, "delve": {"at": "vault", "phase": "map"}}}}

@@ -1,0 +1,3 @@
+{"note":"Setting off takes you straight to the first fight. Everything you pass on the way still happens: the Quiet Corner heals you and clears your Strain, and the gap just before the fight lets you catch your breath."}
+{"run":{"seed":1,"health":40,"added":["strain","strain"],"deck":["punch","punch","punch","punch","punch","punch"],"delve":{"id":"crown","row":["quiet_corner","quiet_corner","","rats[rat+rat]"]}}}
+{"walk":true,"expect":{"strains":0,"health":50,"auras":{"caught_breath":1},"run":{"fight":1}}}

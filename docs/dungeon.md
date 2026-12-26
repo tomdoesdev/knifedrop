@@ -15,7 +15,7 @@
 1. The dungeon puts [its own monsters](board.md#the-dungeons-own-monsters-direction) on the board.
 2. You draw a hand.
 3. You place as many of your cards as you like.
-4. You walk the board, one card at a time.
+4. You walk the board, [from one fight to the next](#seeing-it-from-the-side-direction).
 5. You get what's lying there: [loot](board.md#monsters-direction) and [prizes](board.md#prizes-direction).
 6. Cards you didn't place stay in your hand. Each adds [threat](threat.md#holding-cards-direction), and some [grow](#growing-direction).
 
@@ -30,9 +30,13 @@ Each piece of loot offers a card for your combat deck. You can inspect it and pa
 **You plan with cards, then watch what you made.** Planning looks like a card game, and walking looks like *Darkest Dungeon*.
 
 1. **Plan.** You set out your cards. They stay cards, so you can read them and see what changes what.
-2. **Set off.** Each floor turns into a corridor of rooms, seen from the side. You can't change the order now.
-3. **Watch.** You walk through without pressing anything, and things happen to you on the way.
-4. **Fight.** When you meet monsters, the walk stops and you play the fight in the same view. Then you walk on.
+2. **Set off.** You go straight to the first fight, seen from the side. You can't change the order now.
+3. **Fight.** When you win, you walk off to the next one by yourself. Everything you pass on the way still happens, and rises up over your head as you go: a rest heals you, and a challenge is judged.
+4. **Remember.** If a fight brought back a memory you can spend, you stop once, just before the next fight. You see who's waiting, and choose whether to spend it or fight on.
+
+**You never stop in a room with nothing to do in it.** The only other thing you stop for is something to open, such as a [Sealed Coffin](board.md#curios-direction).
+
+**Why:** you used to walk through every room, one at a time. Most had nothing to choose, so it was only waiting between fights. And with a memory saved up, every one of them asked if you wanted to spend it.
 
 **Swapping views shows that your choices are made.** While you see cards, you can change your mind. Once you see rooms, you live with it.
 

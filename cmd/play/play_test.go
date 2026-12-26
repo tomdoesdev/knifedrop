@@ -295,7 +295,6 @@ func TestChoosingAnUnknownMemory(t *testing.T) {
 		s.Run.Health, s.Run.Fight.Enemies[0].Health = 50, 1
 		wander(t, s, choose)
 	}
-	typed(t, s, "walk")
 	got := typed(t, s, "walk")
 	shows(t, got, "pick hookblade")
 	shows(t, typed(t, s, "pick none"), "Reward.", "Cards you can take: 1", "  pick none ")

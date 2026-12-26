@@ -99,7 +99,7 @@ It also gives the game's name something to do.
 - **Breaking an attack:** the knife snaps, the pieces fall, and the enemy sags. It should be the best feeling in the game.
 - **Going too far:** the last pip bursts, the card hits twice, and three pips slam shut.
 - **Threat going up:** the eye at the top opens a little more, and looks at you.
-- **Setting off across the board:** the view moves in to the first room, and you walk. It's the same picture, only closer.
+- **Going from one fight to the next:** what you passed on the way rises up over your head, you walk off, and the next fight fades in.
 
 ## Open questions
 

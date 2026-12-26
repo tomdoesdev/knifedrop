@@ -1,6 +1,5 @@
 {"note": "Walk the board, and you've arrived."}
 {"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "path": ["camp"], "row": ["quiet_corner"]}}}
 {"expect": {"run": {"delve": {"to": "camp", "phase": "place"}}}}
-{"walk": true}
 {"walk": true, "expect": {"said": ["You reach the Camp"], "run": {"delve": {"at": "camp", "phase": "map"}}}}
 {"walk": true, "fails": "can't do that now"}

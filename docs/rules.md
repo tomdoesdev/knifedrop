@@ -505,12 +505,20 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, Bro
 1. **The dungeon adds its monsters,** each in a random empty place on a floor with the fewest of them. There are 2 on level 1, and 3 on level 2. A guard or the Keeper counts as one of them. They're Rats, Skeletons, Ghouls, or an Ogre once [threat](#threat) allows it, at level 1 unless threat says more. You can move and merge them, but only on their own floor, and you can't set off with one in your hand. A card merged with one has to stay there too.
 2. **You draw** until you're holding 5 board cards. Then [each floor asks for something](#what-each-floor-asks-for).
 3. **You place cards.** Putting one on a taken place swaps it back into your hand, unless it [stacks or merges](#putting-cards-on-top-of-others). Until you set off, you can reset the board, which puts every card back where it was before you moved any. That includes your hand and the dungeon's monsters. It costs nothing.
-4. **You walk,** one card at a time. Terrain's [challenges](#terrain) are judged as you cross them.
+4. **You walk** to the next thing that needs you, which is a fight, an [event](#events) you can open, or the end of the board. Everything you pass on the way happens in order, and terrain's [challenges](#terrain) are judged as you cross them. You might also [stop to remember something](#stopping-before-a-fight).
 5. **You get what's lying there,** which is loot and prizes, and then what a treasure room owes you. Then terrain that touched no fight goes back in the deck, at the same level.
 6. **You choose equipment and unknown memory rewards,** and might find a [keepsake](#remembering).
 7. **Threat goes up** for each card you were holding when you set off, and not for anything you've found since. Then the ones that grow each round do. Another Prisoner leaves with [the card you gave them](#events), which grows, and comes back as the next round starts.
 
 **What touches what:** terrain and prizes reach the places beside them on their floor, and directly above and below. A Sealed Coffin [counts the empty ones](#events) in all of those too. Everything else only reaches the places beside it on the same floor.
+
+### Stopping before a fight
+
+**You stop just before a fight if you've found a memory or a keepsake since you were last asked, and there's something you could spend it on.** Everything between the last fight and this one has already happened, such as healing at a Quiet Corner.
+
+- **It only asks once.** Walk on without spending it, and you aren't stopped again until you find another.
+- **Setting off counts as being asked,** because you could have spent it while you were setting out the board.
+- **You never stop after the last fight on a board.** You can spend it on the map, or while you set out the next one.
 
 ### What each floor asks for
 

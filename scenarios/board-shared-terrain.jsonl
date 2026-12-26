@@ -3,7 +3,6 @@
 {"walk":true,"expect":{"auras":{"on_tripwire":1},"enemies":[{"at":"r1","in":1,"hits":3},{"at":"r2","in":1,"hits":3}]}}
 {"activate":"greatsword"}
 {"play":"wide_swing"}
-{"walk":true}
 {"walk":true,"expect":{"auras":{"on_tripwire":1,"arriving_tired":1},"exertion":3}}
 {"activate":"greatsword"}
 {"play":"wide_swing"}

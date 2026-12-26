@@ -224,7 +224,7 @@ func putBackForced(t *testing.T, r *Run) {
 func walkTheRow(t *testing.T, seed uint64, r *Run, a Ahead) (fights int) {
 	t.Helper()
 	for r.Outcome == Ongoing && r.Delve.Round == 1 && r.Delve.next() < len(r.Delve.Row) {
-		mustDo(t, r, Command{Kind: WalkOn})
+		walkShort(t, r)
 		if r.Between() || r.Outcome != Ongoing {
 			continue
 		}
@@ -235,6 +235,21 @@ func walkTheRow(t *testing.T, seed uint64, r *Run, a Ahead) (fights int) {
 		r.winFight()
 	}
 	return fights
+}
+
+// walkShort walks on, but stops at the last card instead of leaving the board, so you can see
+// what crossing it did.
+func walkShort(t *testing.T, r *Run) {
+	t.Helper()
+	d := r.Delve
+	if slices.ContainsFunc(d.Row[d.At+1:], func(c *DelveCard) bool { return c != nil && c.Kind().fights() }) {
+		mustDo(t, r, Command{Kind: WalkOn})
+		return
+	}
+	if d.Phase == Placing {
+		d.setOff()
+	}
+	r.delve((*delver).nextPlace)
 }
 
 // Beating the Keeper wins, however early it is.

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -84,22 +85,92 @@ func TestTheScreenCatchesUp(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.enter(s)
+	recorded, err := session.New(t.TempDir(), *first.Run)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for i, line := range rest {
-		if err := a.line(line, false); err != nil || a.trouble != "" {
-			t.Fatalf("line %d, %s: %v %s", i, line, err, a.trouble)
-		}
-		a.checkDrawing(t)
-		a.finish(t)
-		a.checkView(t)
-		a.checkStage(t)
-		a.now += 2 * lookRound // long enough to walk on by yourself
-		a.checkDrawing(t)
+		a.catchUpWith(t, recorded, i, line)
 	}
 	if a.where() != "end" {
 		t.Errorf("it finished at %q, and not at the end", a.where())
 	}
-	if err := a.close(); err != nil {
+	if err := errors.Join(a.close(), recorded.Close()); err != nil {
 		t.Error(err)
+	}
+}
+
+// catchUpWith does one line of a recording, unless the game's already walked on by itself.
+func (a *app) catchUpWith(t *testing.T, recorded *session.Session, i int, line string) {
+	t.Helper()
+	v := player.Look(recorded.Run)
+	walked := a.onlyPassing(v) && !v.Row.Paused // the game has already done this line by itself
+	play(t, recorded, line)
+	if walked {
+		return
+	}
+	if err := a.line(line, false); err != nil || a.trouble != "" {
+		t.Fatalf("line %d, %s: %v %s", i, line, err, a.trouble)
+	}
+	a.checkDrawing(t)
+	a.finish(t)
+	a.checkView(t)
+	a.checkStage(t)
+	a.now += 2 * lookRound // long enough to walk on by yourself
+	a.checkDrawing(t)
+}
+
+func play(t *testing.T, s *session.Session, line string) {
+	t.Helper()
+	l, err := headless.Parse([]byte(line))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Play(l); err != nil {
+		t.Fatalf("%s: %v", line, err)
+	}
+}
+
+// beatRats wins the first fight on a board, and leaves you wherever the game goes by itself.
+func beatRats(t *testing.T, experience int, after ...string) controls {
+	t.Helper()
+	bringing := headless.Bringing{Deck: []sim.CardID{"punch"}, Equipped: []sim.CardID{"greatsword"}, Experience: experience, Trees: []sim.TreeID{"brawler"}, Talents: []sim.TalentID{"striker"}}
+	c := newBoard(t, bringing, headless.DelveSetup{ID: "crown", Row: append([]string{"rats[rat+rat]"}, after...)})
+	c.script = nil // so it walks on by itself
+	for _, line := range []string{`{"walk":true}`, `{"activate":"greatsword"}`, `{"play":"wide_swing"}`} {
+		if err := c.line(line, false); err != nil {
+			t.Fatal(err)
+		}
+		c.finish(t)
+	}
+	return c
+}
+
+// You go from one fight to the next without stopping at anything on the way.
+func TestWalkingStraightToTheNextFight(t *testing.T) {
+	c := beatRats(t, 0, "quiet_corner", "", "rats[rat+rat]")
+	if c.where() != "fight" || c.session.Run.Number != 2 {
+		t.Errorf("it's at %q in fight %d, and not in the second", c.where(), c.session.Run.Number)
+	}
+	c.checkView(t)
+	c.checkStage(t)
+}
+
+// It stops before the next fight if there's a memory to spend, and goes on once you have.
+func TestStoppingToRemember(t *testing.T) {
+	c := beatRats(t, 4, "", "rats[rat+rat]")
+	c.now += 2 * lookRound
+	c.goOn()
+	if !c.view.Row.Paused || c.next != nil {
+		t.Fatalf("it should be waiting before the second fight, and not at %q", c.where())
+	}
+	c.do(sim.Command{Kind: sim.Remember, Talent: "stubborn"})
+	c.finish(t)
+	c.now += 2 * lookRound
+	c.goOn()
+	c.finish(t)
+	if c.where() != "fight" || c.session.Run.Number != 2 {
+		t.Errorf("it's at %q in fight %d, and not in the second", c.where(), c.session.Run.Number)
 	}
 }
 

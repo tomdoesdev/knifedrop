@@ -1,4 +1,3 @@
 {"note": "If a fight touches two traps, you get the cards from both. Crossing one does nothing by itself."}
 {"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["spike_trap", "skeletons", "tripwire"]}}}
-{"walk": true, "expect": {"health": 50}}
-{"walk": true, "expect": {"auras":{"on_spikes":1,"on_tripwire":1}}}
+{"walk": true, "expect": {"health": 50, "auras":{"on_spikes":1,"on_tripwire":1}}}

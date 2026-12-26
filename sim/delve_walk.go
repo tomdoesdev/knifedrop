@@ -51,7 +51,7 @@ func (v *delver) do(c Command) {
 			d.setOff()
 			v.tellAsks()
 		}
-		v.nextPlace()
+		v.walkOn()
 	case PickCard:
 		v.pickCard(c.Num)
 	case TakePath:
@@ -99,6 +99,7 @@ func (c *DelveCard) moves(places int) []Command {
 // setOff is the end of setting out the board.
 func (d *Delve) setOff() {
 	d.Phase, d.Owed = Walking, d.Holding()
+	d.Reminded = false // you could have spent it while you were setting out the board
 	d.settleAsks()
 	d.Start = nil // it's too late to go back
 }
@@ -115,6 +116,36 @@ func (d *Delve) next() int {
 
 // catchBreath is what a gap does for you, and so does anywhere you can stop.
 func (v *delver) catchBreath() { v.Delve.Tired, v.Delve.Rested = false, true }
+
+// walkOn takes you past everything you'd only watch, up to the next thing that needs you: a
+// fight, something to open, or the end of the board.
+func (v *delver) walkOn() {
+	v.Delve.Paused = false
+	for !v.pauses() {
+		v.nextPlace()
+		if v.stopped() {
+			return
+		}
+	}
+}
+
+// pauses stops you just before a fight, if you've something new to spend. Everything you
+// passed on the way has already happened. It only asks once.
+func (v *delver) pauses() bool {
+	d := v.Delve
+	i := d.next()
+	if !d.Reminded || i == len(d.Row) || !d.Row[i].Kind().fights() || !v.canGrow() {
+		return false
+	}
+	d.Reminded, d.Paused = false, true
+	return true
+}
+
+// stopped is whether where you've got to needs you, or you aren't on your way any more.
+func (v *delver) stopped() bool {
+	d := v.Delve
+	return v.outcome != Ongoing || v.met != nil || d.Phase != Walking || d.untried(d.At)
+}
 
 // nextPlace takes you to the next card, and plays it out.
 func (v *delver) nextPlace() {
@@ -287,6 +318,7 @@ func (v *delver) beat(standing []CardID, fought Fought) {
 func (v *delver) recallSome(n int) {
 	if n > 0 {
 		v.Memories += n
+		v.Delve.Reminded = true
 		v.emit(Event{Kind: MemoriesGained, Amount: n})
 	}
 }
@@ -295,6 +327,7 @@ func (v *delver) recallSome(n int) {
 func (v *delver) findKeepsake(percent int) {
 	if percent > 0 && v.canUseKeepsake() && v.chance(percent) {
 		v.Keepsakes++
+		v.Delve.Reminded = true
 		v.emit(Event{Kind: KeepsakeFound})
 	}
 }

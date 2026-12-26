@@ -1,4 +1,3 @@
 {"note":"The Drowned Abbess can be on edge for two reasons, and they add up: a floor that didn't have what it asked for, and Heavy silence."}
 {"run":{"seed":1,"deck":["brace"],"delve":{"id":"chapel","level":1,"asks":["terrain","gap","gap"],"row":["","","","","","","","heavy_silence:2","abbess[abbess]:3!"]}}}
-{"walk":true}
 {"walk":true,"expect":{"enemies":[{"at":"r1","id":"abbess","hits":8,"auras":{"on_edge":3,"looming":5}}]}}

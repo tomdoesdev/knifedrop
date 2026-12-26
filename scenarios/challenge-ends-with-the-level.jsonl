@@ -4,5 +4,4 @@
 {"activate":"greatsword"}
 {"play":"wide_swing"}
 {"walk":true,"expect":{"run":{"auras":{"full_of_breath":1}},"said":["Challenge kept"]}}
-{"walk":true}
 {"pick":"none","expect":{"said":["Level 2 of the dungeon"],"run":{"auras":{}}}}

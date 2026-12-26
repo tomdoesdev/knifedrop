@@ -1,5 +1,5 @@
 {"note":"A recorded win from a normal start. This checks deterministic replay, not balance."}
-{"run":{"seed":18,"adventurer":"marta","health":50,"trees":["brawler"],"talents":["bare_hands"],"delve":{"id":"crown"},"content":"8f5c3eaad16a"}}
+{"run":{"seed":18,"adventurer":"marta","health":50,"trees":["brawler"],"talents":["bare_hands"],"delve":{"id":"crown"},"content":"e12ed282d3af"}}
 {"remember":"striker"}
 {"go":3}
 {"walk":true}
@@ -144,6 +144,7 @@
 {"at":"r1","activate":"iron_boots#21"}
 {"play":"jab","at":"r2"}
 {"walk":true}
+{"walk":true}
 {"play":"push_kick","at":"r2"}
 {"play":"dazing_headbutt","at":"r2"}
 {"at":"r3","activate":"iron_boots#22"}
@@ -195,6 +196,7 @@
 {"end":true}
 {"drop":["breather"]}
 {"at":"r4","activate":"iron_boots#21"}
+{"walk":true}
 {"remember":"monk"}
 {"walk":true}
 {"at":"r2","activate":"iron_boots#22"}
@@ -226,6 +228,7 @@
 {"play":"pocket_sand","at":"r6"}
 {"end":true}
 {"play":"flurry_of_blows","at":"r6"}
+{"walk":true}
 {"walk":true}
 {"at":"r3","activate":"iron_boots#21"}
 {"play":"flurry_of_blows","at":"r2"}
@@ -320,6 +323,7 @@
 {"play":"bell_charm","remove":["iron_boots#21"]}
 {"play":"weave"}
 {"end":true}
+{"walk":true}
 {"replace":"flurry_of_blows#1","remember":"toe_to_toe"}
 {"walk":true}
 {"at":"r1","activate":"iron_boots#22"}
@@ -405,6 +409,7 @@
 {"play":"fake_out"}
 {"play":"flurry_of_blows","at":"r5"}
 {"walk":true}
+{"walk":true}
 {"at":"r1","activate":"iron_boots#22"}
 {"play":"push_kick","at":"r2"}
 {"play":"flurry_of_blows","at":"r1"}
@@ -443,4 +448,4 @@
 {"play":"flurry_of_blows#12","at":"r1"}
 {"play":"flurry_of_blows","at":"r1"}
 {"end":true}
-{"expect":{"run":{"outcome":"won","fight":20}}}
+{"expect":{"round":12,"run":{"outcome":"won","fight":20,"health":20,"strains":2,"threat":100}}}

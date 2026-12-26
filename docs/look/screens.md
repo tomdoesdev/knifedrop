@@ -51,7 +51,10 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 
 ![The Sealed Coffin](pictures/walk.png)
 
-**You walk into the same rooms, seen from closer.** The small board in the corner says how far you've got.
+**You go straight from one fight to the next,** and only see a room if there's [something to choose in it](../dungeon.md#seeing-it-from-the-side-direction). The small board in the corner says how far you've got.
+
+- **What happens on the way rises up over your head,** and then you walk off to the right.
+- **If you've stopped to remember something, you can see who's next,** standing in the dark. One button opens your talents, and the other starts the fight.
 
 - **A gamble shows its odds as things you can count.** The [coffin](../board.md) has four marks, and one gets picked. Here, two are good and two aren't.
 - **The button says what could happen,** and not only "open".

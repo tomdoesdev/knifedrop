@@ -1,0 +1,13 @@
+{"note":"If you go on without spending a memory, you aren't stopped again until another one comes back. You aren't stopped for one you had while you set out the board, either."}
+{"run":{"seed":1,"memories":1,"experience":3,"talents":["bare_hands","striker"],"trees":["brawler"],"deck":["punch"],"delve":{"id":"crown","row":["rats[rat+rat]","","rats[rat+rat]","","rats[rat+rat]","","rats[rat+rat]"]},"equipped":["greatsword"]}}
+{"walk":true,"expect":{"run":{"fight":1,"between":false,"delve":{"paused":false}}}}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
+{"walk":true,"expect":{"run":{"fight":2,"between":false,"memories":1,"delve":{"paused":false}}}}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
+{"walk":true,"expect":{"run":{"fight":2,"between":true,"memories":2,"delve":{"paused":true}}}}
+{"walk":true,"expect":{"run":{"fight":3,"between":false,"memories":2,"delve":{"paused":false}}}}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
+{"walk":true,"expect":{"run":{"fight":4,"between":false,"memories":2,"delve":{"paused":false}}}}

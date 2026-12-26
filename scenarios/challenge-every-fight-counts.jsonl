@@ -7,5 +7,4 @@
 {"walk":true,"expect":{"run":{"delve":{"facing":{"heavy_silence":false}}}}}
 {"activate":"greatsword"}
 {"play":"wide_swing"}
-{"walk":true,"expect":{"said":["Challenge broken"],"threat":8}}
-{"walk":true,"expect":{"run":{"delve":{"facing":{}}}}}
+{"walk":true,"expect":{"said":["Challenge broken"],"threat":8,"run":{"delve":{"facing":{}}}}}

@@ -4,10 +4,9 @@
 {"walk":true}
 {"activate":"greatsword"}
 {"play":"wide_swing"}
-{"walk":true,"expect":{"run":{"delve":{"ahead":{"danger":[3],"tired":[true],"prizes":["items to find: 1"]}}}}}
+{"expect":{"run":{"delve":{"ahead":{"danger":[3],"tired":[true],"prizes":["items to find: 1"]}}}}}
 {"walk":true}
 {"reload":true,"expect":{"exertion":3}}
 {"activate":"greatsword"}
 {"expect":{"run":{"delve":{"row":["trinket","chest","trinket","","","blood_in_the_air:2","","",""],"ahead":{"danger":[],"prizes":["items to find: 1"]}}}},"play":"wide_swing"}
-{"walk":true}
 {"walk":true,"expect":{"said":["You gather up the Chest","You find a Burning Gauntlet"]}}
