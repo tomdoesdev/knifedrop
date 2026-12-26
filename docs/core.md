@@ -24,15 +24,9 @@ You always see the price before you pay it. If an idea has nothing to do with th
 
 ### 1. The board: what do I face, and when?
 
-**You're dealt monsters, terrain, and prizes, and lay them out on [a board](board.md) of three floors. Then you walk it.** This is the heart of the game **[Decided]**.
+On this branch, the [Hollow Stair](board.md) is an exploration experiment. Choose a destination on the map, then build the encounters you will face on the journey. Pick one card in each row. Each choice opens a different set of doors.
 
-- **You build your own fights,** out of who you face, where, and why.
-- **Neighbours change each other.** Terrain and prizes reach the floors above and below them too.
-- **Winning a fight makes the terrain around it stronger,** so the order matters.
-- **What you hold back grows,** and adds threat.
-- **The dungeon always has a say.** It adds monsters you can move along their floor, but not leave out. [Each floor asks for something](board.md#rooms-direction) too.
-
-**The choice:** what goes next to what, and what can wait?
+A Chest might promise an item but lead only to monsters. Take the fight, replace a reachable monster, or spend one from your hand to force a different door. You fight the spent monster as well. Carrying it another journey makes it stronger and costs threat. You can scout and undo until you commit.
 
 ### 2. The fight: what do I deal with now?
 

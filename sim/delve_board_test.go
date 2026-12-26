@@ -31,32 +31,16 @@ func TestReach(t *testing.T) {
 	}
 }
 
-// Every round, there are some monsters you have to find a place for, and a guard is one
-// of them. There are more on the level below.
-func TestTheDungeonAddsMonsters(t *testing.T) {
-	guarded := 0
+// Guards are outside the deal and cannot be replaced or paired.
+func TestGuardsAreSeparate(t *testing.T) {
 	for seed := range uint64(60) {
-		guarded += checkAdded(t, seed)
+		r := startDelve(seed, Delves()[0].ID)
+		mustDo(t, r, Command{Kind: TakePath, Num: 1})
+		d := r.Delve
+		if d.guarded() != (d.Stair.Guard != nil) || len(d.Row) != DefaultBoard.Places() || len(d.Hand) != StairHand {
+			t.Fatalf("seed %d: inconsistent deal", seed)
+		}
 	}
-	if guarded == 0 || guarded == 60 {
-		t.Errorf("%d of 60 rounds had a guard, so one of the two wasn't checked", guarded)
-	}
-}
-
-// checkAdded also counts the guards.
-func checkAdded(t *testing.T, seed uint64) int {
-	t.Helper()
-	r := startDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
-	if seed%2 == 1 {
-		r.delve((*delver).descend)
-	}
-	mustDo(t, r, Command{Kind: TakePath, Num: 1})
-	d := r.Delve
-	added := slices.DeleteFunc(slices.Clone(d.Row), func(c *DelveCard) bool { return c == nil })
-	if len(added) != d.Level+1 || len(d.Hand) != DelveHand {
-		t.Fatalf("seed %d: %d on the board on level %d, and %d in your hand", seed, len(added), d.Level, len(d.Hand))
-	}
-	return countWhere(added, func(c *DelveCard) bool { return c.Fixed })
 }
 
 // Nobody meets an Ogre before they've been noticed, apart from one that's guarding

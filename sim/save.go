@@ -8,7 +8,7 @@ import (
 )
 
 // saveVersion goes up whenever an old save would be read wrongly.
-const saveVersion = 15
+const saveVersion = 16
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
@@ -77,7 +77,7 @@ func (s Save) Continue() (*Run, []Event, error) {
 		seed: s.Seed,
 	}
 	if s.Fighting {
-		r.meet(r.Delve.clashAt(r.Delve.At))
+		r.meet(r.Delve.resumeClash())
 		if len(s.Actions) > 0 {
 			r.takeEvents()
 			if err := r.replay(s.Actions); err != nil {
@@ -171,11 +171,22 @@ func (s Save) checkDelve() error {
 	if !ok {
 		return fmt.Errorf("this save needs a dungeon called %q", d.ID)
 	}
-	if d.Level < 1 || d.Level > len(plan.Levels) || len(d.Row) != board.Places() || d.At < -1 || d.At > len(d.Row) {
+	return s.checkJourney(plan)
+}
+
+func (s Save) checkJourney(plan DelvePlan) error {
+	d := s.Delve
+	if d.Level < 1 || d.Level > len(plan.Levels) || d.At < -1 || d.At > len(d.Row) {
 		return errors.New("this save has a broken board")
 	}
 	if err := cmp.Or(d.checkMap(), checkLayout(d.Row, d.Hand), d.checkStart(), d.checkContents()); err != nil {
 		return err
+	}
+	if d.Stair != nil {
+		return d.checkStairSave(s.Fighting)
+	}
+	if len(d.Row) != board.Places() {
+		return errors.New("this save has a broken board")
 	}
 	if s.Fighting && !d.atAFight() {
 		return errors.New("this save is in a fight, but nobody's there")

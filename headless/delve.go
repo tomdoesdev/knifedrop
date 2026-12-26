@@ -81,8 +81,23 @@ func (l Line) delve(r *sim.Run) (sim.Command, error) {
 	if r.Delve == nil {
 		return sim.Command{}, errNoRow
 	}
+	if r.Delve.Stair != nil && (l.Put != "" || l.Back != "" || l.Reset) {
+		return sim.Command{}, errors.New("this command uses the retired placement board")
+	}
+	return l.boardAction(r)
+}
+
+func (l Line) boardAction(r *sim.Run) (sim.Command, error) {
 	c := sim.Command{Place: l.In}
 	switch {
+	case l.Select != 0:
+		return sim.Command{Kind: sim.SelectSlot, Place: l.Select}, nil
+	case l.Undo:
+		return sim.Command{Kind: sim.UndoPick}, nil
+	case l.Commit:
+		return sim.Command{Kind: sim.CommitLine}, nil
+	case l.Force != "" || l.Swap != "":
+		return l.stairMove(r.Delve)
 	case l.Walk:
 		return sim.Command{Kind: sim.WalkOn}, nil
 	case l.Go != 0:
@@ -137,6 +152,16 @@ func recordPick(d *sim.Delve, c sim.Command) Line {
 
 func recordDelve(r *sim.Run, c sim.Command) Line {
 	switch c.Kind {
+	case sim.SelectSlot:
+		return Line{Select: c.Place}
+	case sim.UndoPick:
+		return Line{Undo: true}
+	case sim.CommitLine:
+		return Line{Commit: true}
+	case sim.ReplaceSlot:
+		return Line{Swap: RefTo(r.Delve.Find(c.Num)), In: c.Place}
+	case sim.ForceSlot:
+		return Line{Force: RefTo(r.Delve.Find(c.Num)), In: c.Place}
 	case sim.PickCard:
 		return recordPick(r.Delve, c)
 	case sim.WalkOn:
@@ -166,13 +191,15 @@ func recordDelve(r *sim.Run, c sim.Command) Line {
 // monsters is if that isn't 1, then "!" if it's fixed, such as "rats:2x3!", or "^" if the
 // dungeon put it there and you can't leave it out. An empty place is "".
 type DelveSetup struct {
-	ID    string   `json:"id"`
-	Level int      `json:"level,omitempty"`
-	Row   []string `json:"row,omitempty"` // every place on the board, a floor at a time
-	Hand  []string `json:"hand,omitempty"`
-	Deck  []string `json:"deck,omitempty"` // the first one listed is drawn first
-	Path  []string `json:"path,omitempty"`
-	Asks  []string `json:"asks,omitempty"` // what each floor asks for, from the top. Without it, none of them do
+	Shape *sim.Board `json:"shape,omitempty"`
+	Links [][]int    `json:"links,omitempty"`
+	ID    string     `json:"id"`
+	Level int        `json:"level,omitempty"`
+	Row   []string   `json:"row,omitempty"` // every place on the board, a floor at a time
+	Hand  []string   `json:"hand,omitempty"`
+	Deck  []string   `json:"deck,omitempty"` // the first one listed is drawn first
+	Path  []string   `json:"path,omitempty"`
+	Asks  []string   `json:"asks,omitempty"` // what each floor asks for, from the top. Without it, none of them do
 }
 
 func (s DelveSetup) build() (sim.DelveStart, error) {
@@ -182,6 +209,9 @@ func (s DelveSetup) build() (sim.DelveStart, error) {
 	}
 	start := sim.DelveStart{ID: s.ID, Level: s.Level}
 	start.Exact = s.Level != 0 || s.Row != nil || s.Hand != nil || s.Deck != nil || s.Path != nil || s.Asks != nil
+	if s.Shape != nil || s.Links != nil || !start.Exact {
+		return s.stairStart(start, plan)
+	}
 	if err := s.fits(plan); err != nil {
 		return start, err
 	}
@@ -221,7 +251,7 @@ func readPath(texts []string) ([]sim.StopID, error) {
 }
 
 func readAsks(texts []string) ([]sim.Ask, error) {
-	if floors := sim.TheBoard().Floors; len(texts) != 0 && len(texts) != floors {
+	if floors := sim.FixtureBoard().Floors; len(texts) != 0 && len(texts) != floors {
 		return nil, fmt.Errorf("asks needs one for each of %d floors", floors)
 	}
 	var asks []sim.Ask
@@ -240,8 +270,8 @@ func (s DelveSetup) fits(plan sim.DelvePlan) error {
 	switch {
 	case s.Level < 0 || s.Level > len(plan.Levels):
 		return fmt.Errorf("levels go from 1 to %d, not %d", len(plan.Levels), s.Level)
-	case len(s.Row) > sim.TheBoard().Places():
-		return fmt.Errorf("there are only %d places on the board", sim.TheBoard().Places())
+	case len(s.Row) > sim.FixtureBoard().Places():
+		return fmt.Errorf("there are only %d places on the board", sim.FixtureBoard().Places())
 	}
 	return nil
 }
@@ -373,26 +403,29 @@ func writeDelveCards(cards []*sim.DelveCard) []string {
 
 // ExpectDelve checks the board, and everything around it.
 type ExpectDelve struct {
-	Level   *int            `json:"level,omitempty"`
-	Round   *int            `json:"round,omitempty"`
-	Phase   sim.Phase       `json:"phase,omitempty"`
-	Paused  *bool           `json:"paused,omitempty"` // you've stopped just before a fight, to spend what you've found
-	Row     []string        `json:"row,omitempty"`    // every place, written the same way as a setup. "rats*2" is two merged cards
-	Hand    []string        `json:"hand,omitempty"`   // in any order
-	Offer   *int            `json:"offer,omitempty"`  // how many cards you can pick from, in an unknown memory
-	Picks   *int            `json:"picks,omitempty"`  // and how many of them you can take
-	Facing  map[string]bool `json:"facing,omitempty"` // every challenge this fight counts towards, and whether you're keeping to it
-	Deck    *int            `json:"deck,omitempty"`   // how many are left
-	At      sim.StopID      `json:"at,omitempty"`     // the last stop you reached
-	To      sim.StopID      `json:"to,omitempty"`     // the one you're on your way to
-	Seen    *int            `json:"threat_level,omitempty"`
-	Collars *int            `json:"collars,omitempty"`
-	Door    *bool           `json:"keeper,omitempty"`    // the Keeper's on the board
-	Asks    []sim.AskID     `json:"asks,omitempty"`      // what each floor asks for
-	Follows []sim.EnemyID   `json:"following,omitempty"` // who will be in your next fight
-	Kept    []string        `json:"kept,omitempty"`      // the cards you gave away, which come back next round
-	Met     []bool          `json:"met,omitempty"`       // and whether it has that
-	Ahead   *ExpectAhead    `json:"ahead,omitempty"`
+	Line      []string        `json:"line,omitempty"`
+	Reachable []int           `json:"reachable,omitempty"`
+	Extra     []string        `json:"extra,omitempty"`
+	Level     *int            `json:"level,omitempty"`
+	Round     *int            `json:"round,omitempty"`
+	Phase     sim.Phase       `json:"phase,omitempty"`
+	Paused    *bool           `json:"paused,omitempty"` // you've stopped just before a fight, to spend what you've found
+	Row       []string        `json:"row,omitempty"`    // every place, written the same way as a setup. "rats*2" is two merged cards
+	Hand      []string        `json:"hand,omitempty"`   // in any order
+	Offer     *int            `json:"offer,omitempty"`  // how many cards you can pick from, in an unknown memory
+	Picks     *int            `json:"picks,omitempty"`  // and how many of them you can take
+	Facing    map[string]bool `json:"facing,omitempty"` // every challenge this fight counts towards, and whether you're keeping to it
+	Deck      *int            `json:"deck,omitempty"`   // how many are left
+	At        sim.StopID      `json:"at,omitempty"`     // the last stop you reached
+	To        sim.StopID      `json:"to,omitempty"`     // the one you're on your way to
+	Seen      *int            `json:"threat_level,omitempty"`
+	Collars   *int            `json:"collars,omitempty"`
+	Door      *bool           `json:"keeper,omitempty"`    // the Keeper's on the board
+	Asks      []sim.AskID     `json:"asks,omitempty"`      // what each floor asks for
+	Follows   []sim.EnemyID   `json:"following,omitempty"` // who will be in your next fight
+	Kept      []string        `json:"kept,omitempty"`      // the cards you gave away, which come back next round
+	Met       []bool          `json:"met,omitempty"`       // and whether it has that
+	Ahead     *ExpectAhead    `json:"ahead,omitempty"`
 }
 
 // ExpectAhead checks what you're told would happen if you walked the board.
@@ -427,7 +460,7 @@ func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
 	same(m, "phase", d.Phase, unlessEmpty(want.Phase))
 	same(m, "pausing before a fight", d.Paused, want.Paused)
 	sameList(m, "row", writeDelveCards(d.Row), want.Row)
-	sameList(m, "board's hand", slices.Sorted(slices.Values(writeDelveCards(d.Hand))), sortedIfAny(want.Hand))
+	want.checkHand(m, r)
 	want.choosing(m, d)
 	want.facing(m, r)
 	want.asked(m, d)

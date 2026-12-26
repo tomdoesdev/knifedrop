@@ -203,7 +203,7 @@ func (s screen) held() {
 	s.gearCount()
 	for _, c := range v.Equipped {
 		if !c.Quick {
-			s.row("Wearing", c.Name+". "+c.Text)
+			s.row("Wearing "+string(c.ID), c.Name+". "+c.Text)
 			continue
 		}
 		s.card("activate", itemName(v.Equipped, c), c)
@@ -480,7 +480,7 @@ func (s screen) gearCount() {
 func (s screen) loadout(edit bool) {
 	s.gearCount()
 	for _, c := range s.v.Equipped {
-		typed := "Wearing"
+		typed := "Wearing " + string(c.ID)
 		if edit {
 			typed = "unequip " + itemName(s.v.Equipped, c)
 		}

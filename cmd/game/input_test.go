@@ -21,7 +21,7 @@ type controls struct {
 
 func newControls(t *testing.T, bringing headless.Bringing) controls {
 	t.Helper()
-	return newBoard(t, bringing, headless.DelveSetup{ID: "crown", Row: []string{"rats[rat]"}})
+	return newBoard(t, bringing, oneFight("rats[rat]"))
 }
 
 func newBoard(t *testing.T, bringing headless.Bringing, delve headless.DelveSetup) controls {
@@ -104,7 +104,7 @@ func TestSecondTreeKeystone(t *testing.T) {
 func endingTurn(t *testing.T) controls {
 	t.Helper()
 	c := newControls(t, headless.Bringing{Deck: []sim.CardID{"punch"}})
-	c.do(sim.Command{Kind: sim.WalkOn})
+	c.commitFight(t)
 	c.finish(t)
 	c.frame(t, input{})
 	c.click(t, "end")
@@ -161,33 +161,6 @@ func TestKeyboardDuringPlayback(t *testing.T) {
 	}
 }
 
-// Resetting puts back a card you've moved, whether you click or press R. Then there's nothing
-// left to reset.
-func TestResettingTheBoard(t *testing.T) {
-	c := newControls(t, headless.Bringing{Talents: []sim.TalentID{"striker"}})
-	c.frame(t, input{})
-	c.button(t, "reset", false)
-	for _, reset := range []func(){
-		func() { c.click(t, "reset") },
-		func() { c.frame(t, input{keys: []ebiten.Key{ebiten.KeyR}}) },
-	} {
-		c.click(t, "place0")
-		c.click(t, "place4")
-		c.finish(t)
-		c.frame(t, input{})
-		if row := c.view.Row.Places; row[0].Card != nil || row[4].Card == nil {
-			t.Fatal("the rats should have moved")
-		}
-		reset()
-		c.finish(t)
-		c.frame(t, input{})
-		if row := c.view.Row.Places; row[0].Card == nil || row[4].Card != nil {
-			t.Fatal("the rats should be back where they started")
-		}
-		c.button(t, "reset", false)
-	}
-}
-
 func (c controls) at(t *testing.T, id string) input {
 	t.Helper()
 	z := c.ptr.named(id)
@@ -202,34 +175,29 @@ func (c controls) key(t *testing.T, k ebiten.Key) {
 	c.frame(t, input{x: c.ptr.x, y: c.ptr.y, keys: []ebiten.Key{k}})
 }
 
-// drag goes from the middle of one thing to the middle of another.
-func (c controls) drag(t *testing.T, from, to string) {
-	t.Helper()
-	c.dragTo(t, from, c.at(t, to))
-}
-
-func (c controls) dragTo(t *testing.T, from string, over input) {
-	t.Helper()
-	down := c.at(t, from)
-	down.pressed = true
-	c.frame(t, down)
-	c.frame(t, over)
-	over.released = true
-	c.frame(t, over)
-}
-
 func (c controls) settle(t *testing.T) {
 	t.Helper()
 	c.finish(t)
 	c.frame(t, input{x: c.ptr.x, y: c.ptr.y})
 }
 
-var twoRats = headless.DelveSetup{ID: "crown", Row: []string{"rats[rat+rat]"}}
+func oneFight(card string) headless.DelveSetup {
+	return headless.DelveSetup{ID: "crown", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{card}}
+}
+
+func (c controls) commitFight(t *testing.T) {
+	t.Helper()
+	c.do(sim.Command{Kind: sim.SelectSlot, Place: 1})
+	c.finish(t)
+	c.do(sim.Command{Kind: sim.CommitLine})
+}
+
+var twoRats = oneFight("rats[rat+rat]")
 
 // Whoever you're shown hitting is who Enter hits, wherever the mouse was left.
 func TestEnterHitsWhoYouSee(t *testing.T) {
 	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"punch"}}, twoRats)
-	c.do(sim.Command{Kind: sim.WalkOn})
+	c.commitFight(t)
 	c.settle(t)
 	first := c.session.Run.Fight.Enemies[0].Subject()
 
@@ -259,7 +227,7 @@ func TestEnterHitsWhoYouSee(t *testing.T) {
 // If you're not shown hitting anyone, Enter shows you first.
 func TestEnterShowsYouFirst(t *testing.T) {
 	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"punch"}}, twoRats)
-	c.do(sim.Command{Kind: sim.WalkOn})
+	c.commitFight(t)
 	c.settle(t)
 	c.click(t, cardZone(0))
 	if c.aimedAt() != -1 {
@@ -272,23 +240,6 @@ func TestEnterShowsYouFirst(t *testing.T) {
 	c.key(t, ebiten.KeyEnter)
 	if c.next == nil {
 		t.Error("now it should hit them")
-	}
-}
-
-// The same goes for monsters who've merged with one that's fixed.
-func TestSplittingAGroup(t *testing.T) {
-	c := newBoard(t, headless.Bringing{Talents: []sim.TalentID{"striker"}}, headless.DelveSetup{ID: "crown", Row: []string{"rats[rat]!"}, Hand: []string{"rats[rat]"}})
-	c.frame(t, input{})
-	rats := rowZone(c.view.Row.Hand[0].Num)
-	c.drag(t, rats, "place0")
-	c.settle(t)
-	if len(c.view.Row.Places[0].Card.Pile) != 1 {
-		t.Fatal("they should have merged")
-	}
-	c.click(t, rats)
-	c.settle(t)
-	if len(c.view.Row.Places[0].Card.Pile) != 0 || len(c.view.Row.Hand) != 1 {
-		t.Error("they should be back in your hand")
 	}
 }
 
@@ -352,7 +303,7 @@ func TestTalentExchange(t *testing.T) {
 func readingTheLog(t *testing.T) controls {
 	t.Helper()
 	c := newControls(t, headless.Bringing{Deck: []sim.CardID{"punch"}})
-	c.do(sim.Command{Kind: sim.WalkOn})
+	c.commitFight(t)
 	c.finish(t)
 	for range 14 {
 		c.do(sim.Command{Kind: sim.EndTurn})
@@ -411,7 +362,7 @@ func TestPreparingAndActivatingGear(t *testing.T) {
 	c.button(t, "swap0", true)
 	c.click(t, "cancelGear")
 	c.click(t, "done")
-	c.do(sim.Command{Kind: sim.WalkOn})
+	c.commitFight(t)
 	c.settle(t)
 	c.click(t, "gear1")
 	c.button(t, "grant", false)
@@ -437,7 +388,7 @@ func TestPreparingAndActivatingGear(t *testing.T) {
 // Exercise the actual click zones so a card cannot silently intercept the click.
 func TestPipCanReachLastSlot(t *testing.T) {
 	c := newControls(t, headless.Bringing{Adventurer: "pip", Deck: []sim.CardID{"brace", "brace", "brace", "brace", "brace", "brace"}, Equipped: []sim.CardID{"iron_boots", "hookblade", "bell_charm", "bell_charm", "buckler"}})
-	c.do(sim.Command{Kind: sim.WalkOn})
+	c.commitFight(t)
 	c.settle(t)
 	c.click(t, "gear4")
 	c.settle(t)

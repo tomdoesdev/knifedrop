@@ -39,7 +39,7 @@ func (s screen) cards(v *player.Row) {
 		if v.Paused {
 			s.say("You've stopped just before the next fight, because you've found something to spend")
 		}
-		s.places(v, name)
+		s.stair(v, name)
 		s.ahead(v.Ahead)
 	}
 	s.holding(v, name)
@@ -90,64 +90,6 @@ func paths(m player.Map, from player.Stop) string {
 	return strings.Join(all, ", ")
 }
 
-// places draws every floor of the board.
-func (s screen) places(v *player.Row, name func(player.RowCard) string) {
-	s.board(v)
-	for i := range v.Places {
-		if i%v.Wide == 0 {
-			s.floor(v, i/v.Wide)
-		}
-		s.place(v, i, name)
-	}
-}
-
-// floor is the start of one, with what it asks for.
-func (s screen) floor(v *player.Row, floor int) {
-	if floor >= len(v.Asks) {
-		s.say(" Floor %d", floor+1)
-		return
-	}
-	a, so := v.Asks[floor], "not yet"
-	switch {
-	case a.Met:
-		so = "done"
-	case v.Phase != sim.Placing:
-		so = "missed"
-	}
-	s.say(" Floor %d asks you to: %s [%s]. %s", a.Floor, a.Text, so, a.Then)
-}
-
-// place draws one of them, with what's on top of the card there.
-func (s screen) place(v *player.Row, i int, name func(player.RowCard) string) {
-	p, mark := v.Places[i], " "
-	if i+1 == v.At {
-		mark = "@"
-	}
-	join := map[string]string{"fight": "& ", "effect": "~ "}[p.Link]
-	s.say(" %s%d  %s%s", mark, i+1, join, whatsAt(p))
-	if p.Card == nil {
-		return
-	}
-	s.reaching(v, i)
-	for _, c := range onTop(*p.Card) {
-		s.say("       + %s (%s)", describe(c), name(c))
-	}
-}
-
-// board draws every floor at once, so you can see what's above what. The details of each
-// place come after it.
-func (s screen) board(v *player.Row) {
-	s.say("\nThe board. Walk each floor from left to right, then take the stairs down to the next:")
-	for from := 0; from < len(v.Places); from += v.Wide {
-		line := ""
-		for i, p := range v.Places[from : from+v.Wide] {
-			line += fmt.Sprintf(" %-24s", inShort(from+i+1, p.Card))
-		}
-		s.say(" %s", strings.TrimRight(line, " "))
-	}
-	s.say("")
-}
-
 func inShort(place int, c *player.RowCard) string {
 	switch {
 	case c == nil:
@@ -158,46 +100,15 @@ func inShort(place int, c *player.RowCard) string {
 	return fmt.Sprintf("%d %s", place, c.Name)
 }
 
-// reaching is what a card touches, leaving out the empty places.
-func (s screen) reaching(v *player.Row, i int) {
-	c := v.Places[i].Card
-	if len(c.Reaches) == 0 {
-		return
-	}
-	var near []string
-	for _, at := range c.Reaches[i] {
-		if other := v.Places[at-1].Card; other != nil {
-			near = append(near, fmt.Sprintf("%s at %d", other.Name, at))
-		}
-	}
-	if len(near) > 0 {
-		s.say("       touches %s", strings.Join(near, ", "))
-	}
-}
-
-func whatsAt(p player.Spot) string {
-	switch {
-	case p.Card != nil:
-		return describe(*p.Card)
-	case p.Rest != "":
-		return "empty. " + p.Rest
-	}
-	return "empty"
-}
-
-func onTop(c player.RowCard) []player.RowCard {
-	all := slices.Clone(c.Pile)
-	if c.Given != nil {
-		all = append(all, *c.Given)
-	}
-	return all
-}
-
 // holding draws the cards in your hand.
 func (s screen) holding(v *player.Row, name func(player.RowCard) string) {
-	s.say("\nYour cards (+%d threat if you're still holding them when the round ends):", v.Holding)
+	s.say("\nYour hand. Retained monsters grow after the journey.")
 	for _, c := range v.Hand {
-		s.row(name(c), describe(c)+fits(c))
+		text := describe(c)
+		if c.Holding > 0 {
+			text += fmt.Sprintf(" (+%d threat if held)", c.Holding)
+		}
+		s.row(name(c), text)
 	}
 	s.loadout(v.Phase == sim.Placing)
 	if v.NoWalk != "" {
@@ -210,6 +121,12 @@ func (s screen) holding(v *player.Row, name func(player.RowCard) string) {
 
 func (s screen) ahead(a player.Ahead) {
 	s.say("If you walk it, not counting what the fights cost: %s", changes(a))
+	if a.Keeper {
+		s.say("The Keeper interrupts. Unreached prizes are lost.")
+	}
+	for _, step := range a.Route {
+		s.say("  %2d  %s", step.Place, player.StepLabel(step))
+	}
 	for _, f := range a.Fights {
 		s.clash(f)
 	}
@@ -222,9 +139,6 @@ func (s screen) ahead(a player.Ahead) {
 	for _, j := range a.Judged {
 		s.say("  Challenge at %d, %s: %s. Fights it goes by: %d", j.Place, j.Name, j.Text, j.Fights)
 	}
-	if a.Keeper {
-		s.say("  Threat fills up before the round is over, and the Keeper comes")
-	}
 	if a.Dies {
 		s.say("  It would kill you")
 	}
@@ -236,7 +150,7 @@ func (s screen) gamble(o player.Odds) {
 
 func (s screen) prize(p player.Prize) {
 	if len(p.Gives) == 0 {
-		s.say("  %s at %d touches no fights, so it's worth nothing", p.Name, p.Place)
+		s.say("  %s at %d has no victory to pay for it", p.Name, p.Place)
 		return
 	}
 	s.say("  %s at %d, for %d danger: %s", p.Name, p.Place, p.Danger, strings.Join(p.Gives, ", "))
@@ -313,26 +227,13 @@ func describe(c player.RowCard) string {
 	return text + ". " + c.Text
 }
 
-func fits(c player.RowCard) string {
-	var where []string
-	if len(c.Fits) > 0 {
-		where = append(where, strings.Trim(fmt.Sprint(c.Fits), "[]"))
-	}
-	if len(where) == 0 {
-		return ""
-	}
-	return " [fits " + strings.Join(where, ", or ") + "]"
-}
-
 // namer is what you'd type for each card, which only needs a number if there's
 // another like it.
 func namer(v *player.Row) func(player.RowCard) string {
 	count := map[sim.DelveCardID]int{}
 	for _, c := range everyCard(v) {
 		count[c.ID]++
-		for _, t := range onTop(c) {
-			count[t.ID]++
-		}
+
 	}
 	return func(c player.RowCard) string {
 		if count[c.ID] > 1 {

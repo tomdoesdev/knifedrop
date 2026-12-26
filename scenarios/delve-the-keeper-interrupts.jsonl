@@ -1,7 +1,8 @@
-{"note":"Full threat brings the Keeper at once. What you were holding is all you have to prepare with, and treasure on the board is lost. A fight you broke a challenge in is what brings him here."}
-{"run":{"seed":1,"threat":92,"deck":["punch"],"delve":{"id":"crown","row":["rats[rat+rat]","heavy_silence:3"],"hand":["rats[rat+rat]","chest"]},"equipped":["greatsword"]}}
-{"walk":true}
-{"activate":"greatsword"}
-{"play":"wide_swing"}
-{"walk":true,"expect":{"said":["The Keeper is here"],"run":{"delve":{"keeper":true,"phase":"place","hand":["rats","chest"]}}}}
-{"walk":true}
+{"note":"The price of committing brings the Keeper. The forced monster joins, and the Memory is lost."}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","shape":{"columns":2,"rows":2},"row":["quiet_corner","rats","quiet_corner","unknown_memory"],"links":[[1],[2]],"hand":["skeletons"],"path":["camp"]},"threat":99}}
+{"select":1}
+{"force":"skeletons","in":4}
+{"expect":{"run":{"delve":{"ahead":{"keeper":true,"threat":1}}}}}
+{"commit":true}
+{"reload":true}
+{"expect":{"run":{"delve":{"keeper":true}}}}

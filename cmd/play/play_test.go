@@ -31,14 +31,23 @@ func TestEverythingCanBeTyped(t *testing.T) {
 			ended++
 		}
 	}
+	checkTypedKinds(t, tried)
+	if ended == 0 {
+		t.Error("no run was played to the end")
+	}
+}
+
+func checkTypedKinds(t *testing.T, tried map[sim.CommandKind]int) {
 	for kind := range sim.CommandKinds {
+		switch kind {
+		case sim.PlaceCard, sim.TakeBack, sim.ResetBoard:
+			continue
+		}
 		if tried[kind] == 0 {
 			t.Errorf("command %d never came up, so typing it wasn't tested", kind)
 		}
 	}
-	if ended == 0 {
-		t.Error("no run was played to the end")
-	}
+
 }
 
 // typeARun plays at random, by typing, and says whether the run ended. It counts
@@ -130,7 +139,7 @@ func checkReading(t *testing.T, typed, want string) {
 
 func TestReading(t *testing.T) {
 	for typed, want := range map[string]string{
-		"back quiet corner": `{"back":"quiet_corner"}`, "activate buckler": `{"activate":"buckler"}`,
+		"activate buckler":                              `{"activate":"buckler"}`,
 		"activate hookblade#2 r3":                       `{"activate":"hookblade#2","at":"r3"}`,
 		"equip greatsword remove hookblade buckler":     `{"equip":"greatsword","remove":["hookblade","buckler"]}`,
 		"play buckler remove greatsword":                `{"play":"buckler","remove":["greatsword"]}`,
@@ -138,12 +147,13 @@ func TestReading(t *testing.T) {
 		"play well_rested choose find punch roundhouse": `{"play":"well_rested","choose":"find","find":["punch","roundhouse"]}`,
 		"drop punch brace":                              `{"drop":["punch","brace"]}`,
 		`{"rest":true}`:                                 `{"rest":true}`,
-		"put rats 3":                                    `{"put":"rats","in":3}`, "put rats#12 3": `{"put":"rats#12","in":3}`, "back rats": `{"back":"rats"}`,
+
+		"select 2": `{"select":2}`, "force rats#12 3": `{"force":"rats#12","in":3}`, "swap quiet_corner 3": `{"swap":"quiet_corner","in":3}`, "undo": `{"undo":true}`, "commit": `{"commit":true}`,
 		"equip buckler": `{"equip":"buckler"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "go 3": `{"go":3}`,
 		"remember boxer":                   `{"remember":"combination"}`,
 		"remember whos next replace jab#3": `{"remember":"whos_next","replace":"jab#3"}`,
 		"remember heavy hands":             `{"remember":"heavy_hands"}`, "unlock shaman": `{"open_tree":"shaman"}`, "move totem#12 r3": `{"move":"totem#12","at":"r3"}`,
-		"play lightning choose absorb": `{"play":"lightning","choose":"absorb"}`, "open": `{"open":true}`, "reset": `{"reset":true}`,
+		"play lightning choose absorb": `{"play":"lightning","choose":"absorb"}`, "open": `{"open":true}`,
 	} {
 		checkReading(t, typed, want)
 	}
@@ -209,10 +219,15 @@ func rowShown(v player.View) (want []string) {
 	if v.Row.Phase == sim.Routing || v.Row.Phase == sim.Choosing {
 		return want
 	}
-	for _, p := range v.Row.Places {
-		if p.Card != nil {
-			want = append(want, describe(*p.Card))
-		}
+	return append(want, stairShown(v)...)
+}
+
+func stairShown(v player.View) (want []string) {
+	for _, c := range v.Row.Stair.Actions {
+		want = append(want, slotVerb(v.Row, c, namer(v.Row)))
+	}
+	for _, p := range v.Row.Ahead.Route {
+		want = append(want, player.StepLabel(p))
 	}
 	return want
 }
@@ -230,11 +245,10 @@ func wander(t *testing.T, s *session.Session, luck *rand.Rand) {
 	}
 }
 
-// The floors are drawn above each other. You're told how strong the terrain will be by the
-// time you reach each fight, what a gap would do, and what every prize would give you.
+// Scouting changes neither the selected prefix nor its physical copies.
 func TestBoardPreview(t *testing.T) {
-	setup := `{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["","rats^","","skeletons","thin_air","unknown_memory","","","ogre"]}}}`
-	s, err := session.Replay(t.TempDir(), "board", strings.NewReader(setup))
+	setup := `{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","shape":{"columns":2,"rows":2},"row":["rats","ghouls","skeletons","unknown_memory"],"links":[[1],[2]],"hand":["quiet_corner","rats"]}}}`
+	s, err := session.Replay(t.TempDir(), "fork", strings.NewReader(setup))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,43 +257,17 @@ func TestBoardPreview(t *testing.T) {
 			t.Error(err)
 		}
 	}()
-	shows(t, typed(t, s, "look"),
-		"  4 Skeletons              5 Thin air               6 Unknown memory\n",
-		" Floor 2\n",
-		"touches Skeletons at 4, Unknown memory at 6, Rats at 2\n",
-		"the dungeon's, so you can't leave it out, and it stays on floor 1",
-		"  1  empty. Rest here, and start with an extra card",
-		"Fight at 2 (danger 2, arrive rested)", "Fighting in Thin air, level 1",
-		"Fight at 4 (danger 3, arrive rested)", "Fighting in Thin air, level 2",
-		"Unknown memory at 6, for 1 danger: choose 1 of 3 cards",
-		"Challenge at 5, Thin air: ", "Fights it goes by: 2",
-	)
-	typed(t, s, "back skeletons")
-	shows(t, typed(t, s, "put skeletons 6"), "6 Skeletons", "  unknown_memory ") // they swap
+	shows(t, typed(t, s, "look"), "STAIRS", "select 1", "select 2", "YOU")
+	shows(t, typed(t, s, "select 1"), "select 3", "force rats#", "Unknown memory")
+	shows(t, typed(t, s, "scout force rats 4"), "Forced", "Unknown memory", "danger 1")
+	shows(t, typed(t, s, "swap quiet_corner 3"), "Quiet Corner", "commit", "Skeletons")
+	shows(t, typed(t, s, "undo"), "select 3", "force rats#")
+	shows(t, typed(t, s, "select 3"), "Rats + Skeletons", "danger 3")
 }
 
-// Each floor says what it asks for, whether it has that, and what comes of it.
-func TestRoomsOnTheScreen(t *testing.T) {
-	setup := `{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","path":["crypt"],"asks":["terrain","gap","full"],"row":["","","","","","","","","ogre!"],"hand":["thin_air"]}}}`
-	s, err := session.Replay(t.TempDir(), "room", strings.NewReader(setup))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		if err := s.Close(); err != nil {
-			t.Error(err)
-		}
-	}()
-	shows(t, typed(t, s, "look"),
-		"Floor 1 asks you to: Have some terrain [not yet]. If not, everyone on floor 3 gets Fierce 2: hits do 2 more damage\n",
-		"Floor 2 asks you to: Leave an empty place [done]", "Everyone here gets Fierce 2, because floor 1")
-	shows(t, typed(t, s, "put thin_air 1"), "Floor 1 asks you to: Have some terrain [done]")
-	shows(t, typed(t, s, "walk"), "Floor 3 doesn't have what it asked for: leave no empty places")
-}
-
-// An unknown memory stops you at the end of the round, until you've chosen.
+// A leading Memory and the rats' own loot both pause for a choice.
 func TestChoosingAnUnknownMemory(t *testing.T) {
-	setup := `{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["rats","unknown_memory"]}}}`
+	setup := `{"run":{"seed":1,"deck":["punch"],"equipped":["greatsword"],"delve":{"id":"crown","shape":{"columns":1,"rows":2},"links":[[1]],"row":["unknown_memory","rats[rat]"]}}}`
 	s, err := session.Replay(t.TempDir(), "unknown", strings.NewReader(setup))
 	if err != nil {
 		t.Fatal(err)
@@ -289,15 +277,11 @@ func TestChoosingAnUnknownMemory(t *testing.T) {
 			t.Error(err)
 		}
 	}()
-	typed(t, s, "walk")
-	choose := rand.New(rand.NewPCG(1, 1))
-	for !s.Run.Between() {
-		s.Run.Health, s.Run.Fight.Enemies[0].Health = 50, 1
-		wander(t, s, choose)
+	for _, cmd := range []string{"select 1", "select 2", "commit", "walk", "activate greatsword"} {
+		typed(t, s, cmd)
 	}
-	got := typed(t, s, "walk")
-	shows(t, got, "pick hookblade")
-	shows(t, typed(t, s, "pick none"), "Reward.", "Cards you can take: 1", "  pick none ")
+	shows(t, typed(t, s, "play wide_swing"), "Reward.", "pick none")
+	shows(t, typed(t, s, "pick none"), "Reward.", "Cards you can take: 1")
 	shows(t, typed(t, s, "pick "+string(s.Run.Delve.Found[0].Cards[0])), "is yours now, for the rest of the run")
 }
 

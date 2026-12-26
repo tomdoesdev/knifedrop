@@ -104,9 +104,14 @@ func TestTheScreenCatchesUp(t *testing.T) {
 func (a *app) catchUpWith(t *testing.T, recorded *session.Session, i int, line string) {
 	t.Helper()
 	v := player.Look(recorded.Run)
-	walked := a.onlyPassing(v) && !v.Row.Paused // the game has already done this line by itself
+	walked := a.onlyPassing(v) && !v.Row.Paused
 	play(t, recorded, line)
 	if walked {
+		// Stair crossings are visible for one dwell before Update advances.
+		a.goOn()
+		a.finish(t)
+		a.checkView(t)
+		a.now += 2 * lookRound
 		return
 	}
 	if err := a.line(line, false); err != nil || a.trouble != "" {
@@ -132,15 +137,20 @@ func play(t *testing.T, s *session.Session, line string) {
 }
 
 // beatRats wins the first fight on a board, and leaves you wherever the game goes by itself.
-func beatRats(t *testing.T, experience int, after ...string) controls {
+func beatRats(t *testing.T, experience int) controls {
 	t.Helper()
 	bringing := headless.Bringing{Deck: []sim.CardID{"punch"}, Equipped: []sim.CardID{"greatsword"}, Experience: experience, Trees: []sim.TreeID{"brawler"}, Talents: []sim.TalentID{"striker"}}
-	c := newBoard(t, bringing, headless.DelveSetup{ID: "crown", Row: append([]string{"rats[rat+rat]"}, after...)})
-	c.script = nil // so it walks on by itself
-	for _, line := range []string{`{"walk":true}`, `{"activate":"greatsword"}`, `{"play":"wide_swing"}`} {
+	c := newBoard(t, bringing, headless.DelveSetup{ID: "crown", Shape: &sim.Board{Wide: 1, Floors: 3}, Row: []string{"rats[rat+rat]", "quiet_corner", "rats[rat+rat]"}, Links: [][]int{{1}, {1}}})
+	c.script = nil
+	for _, line := range []string{`{"select":1}`, `{"select":2}`, `{"select":3}`, `{"commit":true}`, `{"activate":"greatsword"}`, `{"play":"wide_swing"}`, `{"pick":"none"}`} {
 		if err := c.line(line, false); err != nil {
 			t.Fatal(err)
 		}
+		c.finish(t)
+	}
+	for range 2 {
+		c.now += 2 * lookRound
+		c.goOn()
 		c.finish(t)
 	}
 	return c
@@ -148,7 +158,7 @@ func beatRats(t *testing.T, experience int, after ...string) controls {
 
 // You go from one fight to the next without stopping at anything on the way.
 func TestWalkingStraightToTheNextFight(t *testing.T) {
-	c := beatRats(t, 0, "quiet_corner", "", "rats[rat+rat]")
+	c := beatRats(t, 0)
 	if c.where() != "fight" || c.session.Run.Number != 2 {
 		t.Errorf("it's at %q in fight %d, and not in the second", c.where(), c.session.Run.Number)
 	}
@@ -158,7 +168,7 @@ func TestWalkingStraightToTheNextFight(t *testing.T) {
 
 // It stops before the next fight if there's a memory to spend, and goes on once you have.
 func TestStoppingToRemember(t *testing.T) {
-	c := beatRats(t, 4, "", "rats[rat+rat]")
+	c := beatRats(t, 4)
 	c.now += 2 * lookRound
 	c.goOn()
 	if !c.view.Row.Paused || c.next != nil {
@@ -240,9 +250,6 @@ func (a *app) moving() string {
 	cards, people := map[int]sprite{}, map[sim.Subject]string{}
 	for i, s := range a.sprites {
 		cards[-i] = *s
-	}
-	for num, s := range a.cards {
-		cards[num] = *s
 	}
 	for num, who := range a.people {
 		people[num] = fmt.Sprint(who.x, who.goal, who.usual, who.pose)

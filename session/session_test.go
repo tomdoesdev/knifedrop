@@ -75,18 +75,21 @@ func fight(t *testing.T, s *Session) {
 		if !s.Run.Between() {
 			return
 		}
-		legal := s.Run.Legal()
-		i := slices.IndexFunc(legal, func(c sim.Command) bool {
-			d := s.Run.Delve
-			card := d.Find(c.Num)
-			return c.Kind == sim.PlaceCard && d.Row[c.Place-1] == nil && card.Kind().Kind == sim.Monsters && slices.Contains(d.Hand, card)
-		})
-		if i < 0 {
-			i = slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind >= sim.WalkOn })
-		}
-		do(t, s, legal[i])
+		cmd := fightMove(s)
+		do(t, s, cmd)
 	}
 	t.Fatal("there was never a fight")
+}
+
+func fightMove(s *Session) sim.Command {
+	legal := s.Run.Legal()
+	i := slices.IndexFunc(legal, func(c sim.Command) bool {
+		return c.Kind == sim.SelectSlot && s.Run.Delve.Row[c.Place-1].Kind().Kind == sim.Monsters
+	})
+	if i < 0 {
+		i = slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind >= sim.WalkOn && c.Kind != sim.UndoPick })
+	}
+	return legal[i]
 }
 
 func weaken(r *sim.Run) {
@@ -233,12 +236,12 @@ func TestAFailedSaveIsNotARefusal(t *testing.T) {
 	do(t, s, sim.Command{Kind: sim.TakePath, Num: 1})
 	s.saves = filepath.Join(dir, "nowhere", saveFile)
 	legal := s.Run.Legal()
-	put := legal[slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.PlaceCard })]
+	put := legal[slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.ReplaceSlot })]
 	events, err := s.Do(put)
 	if len(events) > 0 || !errors.Is(err, ErrUnsaved) {
 		t.Errorf("got %v and %v, want nothing but a warning", events, err)
 	}
-	if card := s.Run.Delve.Row[put.Place-1]; card == nil || card.Num != put.Num {
+	if card := s.Run.Delve.Selection().Line[0]; card == nil || card.Num != put.Num {
 		t.Error("the card should have moved")
 	}
 	if _, err := s.Do(sim.Command{Kind: sim.EndTurn}); err == nil || errors.Is(err, ErrUnsaved) {

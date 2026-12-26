@@ -89,7 +89,7 @@ type Facing struct {
 
 // Facing is every one of them, in the order you'll reach them.
 func (r *Run) Facing() []Facing {
-	if r.Delve == nil || r.Outcome != Ongoing || r.Between() {
+	if r.Delve == nil || r.Delve.Stair != nil || r.Outcome != Ongoing || r.Between() {
 		return nil
 	}
 	d := r.Delve

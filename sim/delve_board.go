@@ -2,18 +2,25 @@ package sim
 
 import "slices"
 
-// Board is the shape of what you set out: floors of places, one above the next. You
-// walk each floor from left to right, and then take the stairs down to the start of the
-// next one.
-//
-// Places are counted from 0, in the order you walk them.
-type Board struct{ Wide, Floors int }
+// Board numbers slots across each row, from the bottom up. Game logic
+// counts from zero. Commands and displayed positions count from one.
+type Board struct {
+	Wide   int `json:"columns"`
+	Floors int `json:"rows"`
+}
 
-// board is the same in every dungeon.
+// DefaultBoard is the single tuning point for new journeys. Saves and recordings
+// carry their own dimensions so changing it cannot reinterpret an old deal.
+var DefaultBoard = Board{Wide: 5, Floors: 5}
+
+// The old shape is confined to exact, scripted placement fixtures.
 var board = Board{Wide: 3, Floors: 3}
 
-// TheBoard is its shape.
-func TheBoard() Board { return board }
+// TheBoard returns the shape for a new run. Existing runs own their dimensions.
+func TheBoard() Board { return DefaultBoard }
+
+// FixtureBoard is only for reading historical placement scenarios.
+func FixtureBoard() Board { return board }
 
 // Places is how many there are on every floor together.
 func (b Board) Places() int { return b.Wide * b.Floors }

@@ -30,6 +30,7 @@ type Spoil struct {
 // Clash is everyone you'd fight together from one place on the board, and what the
 // board does to them and you.
 type Clash struct {
+	Followers  int
 	From, Last int
 	Cards      []*DelveCard
 	Enemies    []Enemy
@@ -46,6 +47,13 @@ type Clash struct {
 // clashAt works out who you'd fight: every monster up to an empty place, a card that
 // isn't one, or the end of the floor.
 func (d *Delve) clashAt(from int) Clash {
+	if d.Stair != nil {
+		return d.stairClash(from)
+	}
+	return d.placedClash(from)
+}
+
+func (d *Delve) placedClash(from int) Clash {
 	at := d.monstersFrom(from)
 	m := &muster{Clash: Clash{From: from, Last: at[len(at)-1]}, d: d, at: at, kinds: map[DelveCardID]bool{}}
 	for _, i := range at {
@@ -93,7 +101,11 @@ func (m *muster) arrive() {
 	m.Tired, m.Rested = m.d.Tired, m.d.Rested
 	switch {
 	case m.Tired:
-		m.start(onTired, "No gap since the last fight")
+		why := "No gap since the last fight"
+		if m.d.Stair != nil {
+			why = "No rest since the last fight"
+		}
+		m.start(onTired, why)
 	case m.Rested:
 		m.start(onRested, "You caught your breath just before this")
 	}
@@ -158,6 +170,10 @@ func (m *muster) add(i int) {
 // bringEveryone gives them whatever their level lets them do, and brings them into the
 // fight.
 func (s *side) bringEveryone() {
+	s.bringTeam(s.card.Who())
+}
+
+func (s *side) bringTeam(team []EnemyID) {
 	first, led := len(s.who), []AuraStack(nil)
 	for _, r := range s.k.gained(s.card.Level) {
 		n := r.n.At(s.card.Level)
@@ -168,7 +184,7 @@ func (s *side) bringEveryone() {
 		}
 		s.give(r.gives(n, theirLevel), "their level")
 	}
-	s.join(s.card.Who(), s.auras)
+	s.join(team, s.auras)
 	if first < len(s.who) {
 		s.Auras[first] = append(s.Auras[first], led...)
 	}
@@ -287,6 +303,7 @@ func (d *Delve) neighbours(i int, who string) []int {
 // Ahead is what would happen if you walked the board now, apart from the fights
 // themselves. It can't know what they'll cost you.
 type Ahead struct {
+	Route   []Passage // projected timeline, including a forced battle before an event
 	Clashes []Clash
 	Prizes  []Payout
 	Judged  []Judged
@@ -306,9 +323,16 @@ type Ahead struct {
 // Ahead finds out by walking a copy of the board, and winning every fight. So it
 // can't disagree with what really happens.
 func (r *Run) Ahead() Ahead {
+	if r.Delve != nil && r.Delve.Stair != nil {
+		return r.stairAhead()
+	}
 	if r.Delve == nil {
 		return Ahead{}
 	}
+	return r.placedAhead()
+}
+
+func (r *Run) placedAhead() Ahead {
 	n := len(r.Delve.Row)
 	nothing := Ahead{Links: make([]string, n), Above: make([]string, n)}
 	if !r.Between() || r.Delve.Phase != Placing && r.Delve.Phase != Walking {

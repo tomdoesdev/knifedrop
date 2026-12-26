@@ -2,6 +2,12 @@
 
 delve_card {
   id = "skeletons", name = "Skeletons", kind = "monster", tags = { "undead" }, on_held = { grow() },
+  -- Stair teams at low, rising and high alert. The first two also form a mixed side.
+  teams = {
+    { "skeleton_warrior", "archer", "skeleton_warrior" },
+    { "skeleton_warrior", "skeleton_mage", "skeleton_brute" },
+    { "skeleton_brute", "drummer", "archer" },
+  },
   enemies = {
     { "skeleton_warrior", "skeleton_brute", "skeleton_mage", "skeleton_warrior", "archer" },
     { "skeleton_warrior", "skeleton_warrior", "archer", "skeleton_brute", "skeleton_mage" },

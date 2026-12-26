@@ -136,7 +136,7 @@ func (a *app) door(p pen, d sim.DelvePlan, x float64) {
 	p.notched(x-244, 688, 488, 278, 15, ink)
 	p.fitted(bold, 36, x, 728, 450, bone, middle, d.Keeper.Kind().Name)
 	p.paragraph(plain, 23, x, 762, 440, faint(bone, .8), middle, d.Text)
-	for i, room := range groundIn(d) {
+	for i, room := range findsIn(d) {
 		p.to(x+(float64(i)-1)*146-66, 868).room(room, .33)
 	}
 	a.zone(zone{id: id, x: x - 260, y: 60, w: 520, h: 910, do: func() { a.choice.Delve = d.ID; a.turn(a.begin) }, tip: saying(d.Name, d.Text)})
@@ -149,20 +149,25 @@ func (p pen) room(id sim.DelveCardID, k float64) {
 	q.picture(p.kit.picture("board/"+string(id)), 0, 0, roomWide, roomHigh)
 }
 
-// groundIn is some of the terrain you'd find there.
-func groundIn(d sim.DelvePlan) []sim.DelveCardID {
+// findsIn previews the visible prizes and rests in this dungeon.
+func findsIn(d sim.DelvePlan) []sim.DelveCardID {
 	const most = 3
 	var all []sim.DelveCardID
 	seen := map[sim.DelveCardID]bool{}
 	for _, level := range d.Levels {
 		for _, id := range level.Deck {
-			if id.Kind().Kind == sim.Terrain && !seen[id] && len(all) < most {
+			if isFind(id) && !seen[id] && len(all) < most {
 				seen[id] = true
 				all = append(all, id)
 			}
 		}
 	}
 	return all
+}
+
+func isFind(id sim.DelveCardID) bool {
+	k := id.Kind()
+	return k.Kind != sim.Monsters && k.Kind != sim.KeeperCard && k.UsableOnStair()
 }
 
 // ending is how it all turned out.

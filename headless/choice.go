@@ -37,6 +37,7 @@ func (c Choice) Setup(seed uint64) (RunSetup, error) {
 	if !c.Adventurer.Known() {
 		return RunSetup{}, fmt.Errorf("there's no adventurer called %q", c.Adventurer)
 	}
+	shape := sim.TheBoard()
 	return RunSetup{
 		Seed:    seed,
 		Content: sim.ContentVersion,
@@ -44,7 +45,7 @@ func (c Choice) Setup(seed uint64) (RunSetup, error) {
 			Adventurer: c.Adventurer, Health: sim.StartingHealth,
 			Trees: []sim.TreeID{c.Adventurer.Kind().Tree}, Talents: []sim.TalentID{sim.BareHands},
 		},
-		Delve: DelveSetup{ID: c.Delve},
+		Delve: DelveSetup{ID: c.Delve, Shape: &shape},
 	}, nil
 }
 

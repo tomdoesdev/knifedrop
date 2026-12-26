@@ -92,7 +92,7 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		r.remember(c)
 	case OpenTree:
 		r.openTree(c.Tree)
-	case PlaceCard, TakeBack, WalkOn, PickCard, TakePath, OpenUp, ResetBoard:
+	case PlaceCard, TakeBack, WalkOn, PickCard, TakePath, OpenUp, ResetBoard, SelectSlot, ReplaceSlot, ForceSlot, UndoPick, CommitLine:
 		r.delve(func(v *delver) { v.do(c) })
 	default:
 		events, err := r.Fight.Apply(c)
@@ -136,7 +136,7 @@ func (r *Run) canDelve(c Command) error {
 	if err := r.Delve.check(c); err != nil {
 		return err
 	}
-	if r.Undecided() && (c.Kind == WalkOn || c.Kind == TakePath) {
+	if r.Undecided() && (c.Kind == WalkOn || c.Kind == TakePath || c.Kind == CommitLine) {
 		return ErrWho
 	}
 	return nil

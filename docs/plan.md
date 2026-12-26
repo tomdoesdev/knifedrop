@@ -10,7 +10,7 @@
 
 | Part | How far along it is |
 |---|---|
-| [The board](board.md) | Built: three floors, terrain, challenges, prizes, unknown memories, danger, gaps, the dungeon's own monsters, and [rooms](board.md#rooms-direction) |
+| [The board](board.md) | This branch implements the [Hollow Stair experiment](hollow-stair-plan.md). Balance observations below describe the earlier placement board. |
 | [Fights](combat.md) | Built. Your own slow attacks are only the Shaman's |
 | [Threat, and three Keepers](threat.md) | Built |
 | [Talents](talents.md) | One keystone of six is finished |

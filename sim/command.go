@@ -27,6 +27,12 @@ const (
 	OpenUp     // whatever's at this one
 	ResetBoard // put every card back where it was before you moved any
 
+	SelectSlot // Place is the original slot, numbered bottom-up from one.
+	ReplaceSlot
+	ForceSlot
+	UndoPick
+	CommitLine
+
 	CommandKinds // how many there are
 )
 

@@ -33,7 +33,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 ## The shape of the game [Direction]
 
 1. **Wake up.** Choose a character, and what kind of fighter they were.
-2. **Set out the board.** Build your fights out of what you're dealt.
+2. **Choose a path on the map.** Inside that journey, build a line of encounters on the [Hollow Stair](docs/board.md).
 3. **Walk it.** Fight what you meet, and get paid for how dangerous you made it.
 4. **Remember.** Spend what comes back to you on talents.
 5. **Choose your way on,** towards the stairs.
@@ -45,7 +45,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 | Document | What it covers | Often affects |
 |---|---|---|
 | [The core game](docs/core.md) | The whole game on one page: one rule, four parts, what it leaves out, and what to test first | Everything |
-| [The board](docs/board.md) | Building your own fights: three floors of three, rooms and what each floor asks for, monsters, terrain and its challenges, danger, prizes, unknown memories, gaps, events, and curios. Then ideas that aren't built, such as terrain with sides | Everything |
+| [The Hollow Stair](docs/board.md) | This branch experiments with linked slots, a persistent hand and automatic encounter pairs. See the [implementation plan](docs/hollow-stair-plan.md) for the design decisions and playtest questions. | Exploration |
 | [The dungeon](docs/dungeon.md) | What's around the board: levels, the map, finding items, growing, resting, and how long a run takes | Board, threat, items |
 | [Threat and the Keepers](docs/threat.md) | What raises threat, what each level of it changes, and the Keepers | Board, dungeon, combat |
 | [Combat](docs/combat.md) | Ranks, super effective range, taunting, turns, your hand, chains, timers, quick actions, exertion, Strain, and other cards that get in your way | Talents, items, auras |
@@ -64,16 +64,13 @@ Every system should serve at least one of these. If it doesn't, question it.
 
 **On the board**
 
-- **The board:** three floors of three places. You put your cards where you like, then walk across each floor and take the stairs down.
-- **Monsters:** one card is a mixed band of at least three. Ones side by side fight together. Stack the same kind, and they merge into a bigger group. Their level says what they can do, and never only makes them tougher.
-- **Rooms:** each floor asks for something about how you set it out. Do it, and you weaken a boss, or earn more on the way to treasure.
-- **The dungeon's own monsters:** it puts a few on the board each round. You can slide them along their floor, but not leave them out.
-- **Terrain:** changes a rule for both sides in every fight it touches, and grows each time you win one. It also dares you to fight a certain way.
-- **Danger:** how hard a fight is, as one number you can add up in your head. Everything pays by it.
-- **Prizes:** pay for the danger of the fights they touch. An unknown memory offers you cards that were never yours.
-- **Gaps:** leave one just before a fight, and you start it with an extra card. Go straight from one to the next, and you start it tired.
+- The Hollow Stair deals a visible grid on each journey. Pick one card per row from the bottom up. Its original slot determines your next choices.
+- Consecutive monsters pair from the start of each run. A matching pair gains a level. Mixed pairs bring both kinds.
+- Swap a hand card into an open slot or spend a held monster to reach a locked one and fight it too. Held monsters raise threat and grow between boards.
+- Prizes pay according to the last fight, or the first upcoming fight if you have yet to win one. A peaceful line pays no prizes.
+- A Quiet Corner lets you catch your breath. Crossing a prize alone gives no rest.
 - **Equipment** comes from optional loot. Prepare pieces before walking or draw and play them in combat.
-- **The map:** each level has its own, with paths between places. Each path is one board to walk, and where it leads says what kind of room it is.
+- The map chooses a destination. A Crypt has a separate guard after the line.
 - **Threat:** holding cards back raises it. Each level of it changes something, such as who you meet, and nothing brings it back down.
 - **The Keepers:** the boss of each dungeon. He comes when threat is full, or waits at the end.
 

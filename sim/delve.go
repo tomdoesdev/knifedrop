@@ -27,6 +27,7 @@ const (
 // Delve is where you are in a dungeon made of cards. It's all plain data. Threat
 // belongs to you, so noise in a fight counts too.
 type Delve struct {
+	Stair *Stair `json:"stair,omitempty"`
 	ID    string `json:"id"`
 	Level int    `json:"level"` // from 1
 	Round int    `json:"round"`
@@ -66,6 +67,8 @@ type Delve struct {
 // DelveStart is which dungeon to start in. Everything after ID is for setting up
 // exactly what you want, and only works together.
 type DelveStart struct {
+	Shape Board
+	Links [][]int
 	ID    string
 	Exact bool
 
@@ -94,6 +97,7 @@ func (d *Delve) clone() *Delve {
 		return nil
 	}
 	c := *d
+	c.Stair = d.Stair.clone()
 	for _, cards := range []*[]*DelveCard{&c.Row, &c.Hand, &c.Deck, &c.Kept} {
 		*cards = cloneCards(*cards)
 	}
@@ -125,11 +129,11 @@ func newDelve(id string, threat int) *Delve {
 // enter starts at the top of the dungeon, or wherever you've been set down.
 func (v *delver) enter(s DelveStart) {
 	d := v.Delve
-	if s.Exact {
-		d.setOut(s)
+	if !s.Exact || len(s.Links) > 0 || s.Shape != (Board{}) {
+		v.enterStair(s)
 		return
 	}
-	v.descend()
+	d.setOut(s)
 }
 
 // setOut starts in the middle of a round.
@@ -174,7 +178,11 @@ func (v *delver) descend() {
 	d := v.Delve
 	d.Level++
 	d.Round, d.Phase, d.At = 0, Routing, -1
-	d.clearBoard()
+	if d.Stair == nil {
+		d.clearBoard()
+	} else {
+		d.Row = nil
+	}
 	v.emit(Event{Kind: WentDown, Amount: d.Level})
 	for _, id := range v.forget(atLevelEnd) {
 		v.emit(Event{Kind: AuraEnded, Text: id.Kind().Name})
@@ -200,6 +208,10 @@ func (v *delver) grow(c *DelveCard) {
 
 // beginRound sets out what's already there, and draws you a hand.
 func (v *delver) beginRound() {
+	if v.Delve.Stair != nil {
+		v.dealStair()
+		return
+	}
 	d := v.Delve
 	d.Round++
 	d.Phase, d.At = Placing, -1
@@ -360,7 +372,7 @@ func (v *delver) settle() bool {
 	if v.outcome != Ongoing {
 		return true
 	}
-	if v.Delve.Door || v.Threat < FullThreat {
+	if v.Delve.Door || v.Threat < FullThreat || v.Delve.Phase == Choosing {
 		return false
 	}
 	v.meetKeeper()
@@ -370,6 +382,10 @@ func (v *delver) settle() bool {
 // meetKeeper puts the Keeper in the board. You can still set out what you're
 // holding around them.
 func (v *delver) meetKeeper() {
+	if v.Delve.Stair != nil {
+		v.stairKeeper()
+		return
+	}
 	d := v.Delve
 	left := d.leavePassed()
 	d.takeBackAhead()

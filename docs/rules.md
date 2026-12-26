@@ -505,15 +505,16 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, Bro
 
 ### A round on the board
 
-1. **The dungeon adds its monsters,** each in a random empty place on a floor with the fewest of them. There are 2 on level 1, and 3 on level 2. A guard or the Keeper counts as one of them. They're Rats, Skeletons, Ghouls, or an Ogre once [threat](#threat) allows it, at level 1 unless threat says more. You can move and merge them, but only on their own floor, and you can't set off with one in your hand. A card merged with one has to stay there too.
-2. **You draw** until you're holding 5 board cards. Then [each floor asks for something](#what-each-floor-asks-for).
-3. **You place cards.** Putting one on a taken place swaps it back into your hand, unless it [stacks or merges](#putting-cards-on-top-of-others). Until you set off, you can reset the board, which puts every card back where it was before you moved any. That includes your hand and the dungeon's monsters. It costs nothing.
-4. **You walk** to the next thing that needs you, which is a fight, an [event](#events) you can open, or the end of the board. Everything you pass on the way happens in order, and terrain's [challenges](#terrain) are judged as you cross them. You might also [stop to remember something](#stopping-before-a-fight).
-5. **You get what's lying there,** which is loot and prizes, and then what a treasure room owes you. Then terrain that touched no fight goes back in the deck, at the same level.
-6. **You choose equipment and unknown memory rewards,** and might find a [keepsake](#remembering).
-7. **Threat goes up** for each card you were holding when you set off, and not for anything you've found since. Then the ones that grow each round do. Another Prisoner leaves with [the card you gave them](#events), which grows, and comes back as the next round starts.
+The [Hollow Stair experiment](board.md) uses a default of five columns and five rows. Set both independently in [DefaultBoard](../sim/delve_board.go). The deal, recorded commands and saves preserve the resolved dimensions. A slot connects to the next row by its original position. Only the slot's contents change during a swap.
 
-**What touches what:** terrain and prizes reach the places beside them on their floor, and directly above and below. A Sealed Coffin [counts the empty ones](#events) in all of those too. Everything else only reaches the places beside it on the same floor.
+1. Take a map path. The current stop stays unchanged until arrival. Refill the hand to two cards. A new hand has one monster and one other card. The board draws eligible enemies, prizes and events, refilling in seeded order. A dealt Chest below the top row opens only enemies.
+2. Pick any bottom slot, then one linked slot per row. Replace selects an open slot with the held card and takes the displaced copy. Force spends a held monster on a locked slot. Undo reverses a whole pick. Equipment and talents remain available.
+3. Commit a full line. Pay one threat plus twice each retained monster's level, discounting levels granted by alert. Other hand cards cost nothing. A held monster grows once on completion, up to level three. Refill spent slots at the next deal.
+4. Pair each run of consecutive selected enemies from the front. Skeletons, Rats, Skeletons, Ghouls, Ghouls gives Skeletons with Rats, Skeletons with Ghouls, then Ghouls alone. Every non-monster ends the run. A matching pair uses one team at the higher source level plus one, capped at three. This promotion adds no threat or danger.
+5. A solo or match brings up to three actors. A mixed pair brings up to two per theme. A forced attacker contributes one actor to an enemy pick. Before a forced non-monster, fight the spent monster's solo team separately. The destination guard always fights separately at the end. Preserve mandatory actors before adding followers.
+6. Play each fight. Danger is the sum of participating source levels plus one for a pair. Forced sources count once. Victory pays experience and its own loot. Prizes use the last victory's danger. Leading prizes wait for the first victory. Without a victory they pay nothing. Resolve each offer before continuing. Death stops the line.
+7. A Quiet Corner heals, clears Strain and grants rested arrival through its Lua effects. Other separators give no rest. A surviving Rooted Totem affects the next fight. The forecast assumes wins and omits combat costs and unrevealed loot.
+8. Finish the line and any guard, roll for a keepsake, grow held monsters and arrive once. Threat can interrupt this sequence.
 
 ### Stopping before a fight
 
@@ -522,6 +523,9 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, Bro
 - **It only asks once.** Walk on without spending it, and you aren't stopped again until you find another.
 - **Setting off counts as being asked,** because you could have spent it while you were setting out the board.
 - **You never stop after the last fight on a board.** You can spend it on the map, or while you set out the next one.
+
+<details>
+<summary>Historical placement rules, retained for headless regression fixtures</summary>
 
 ### What each floor asks for
 
@@ -719,20 +723,13 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 - **It comes back at the start of the next round,** a level higher, up to 3. That level counts when you hold it, so it adds more threat than before. It's one of your 5 cards again, so you draw one less.
 - **If threat brings the Keeper first,** you get it straight back, at the level it was.
 
+</details>
+
 ### Threat
 
-| Threat | What changes, from the next round |
-|---|---|
-| 20 | You could meet Ogres. Any already in the deck wait until then |
-| 40 | Every monster is at least level 2 |
-| 60 | Every group is one bigger |
-| 80 | Every monster is level 3 |
-| 100 | The Keeper comes straight away |
+The Keeper notices each 20 threat. New deals can include Ogres at 20. At 40 and 80 the minimum monster level rises to two and three, with new team compositions. Notice hooks can add cards to future deals. Already revealed actors stay fixed. Vaults, resting and combat noise still raise threat.
 
-- **What adds threat:** holding cards ([the numbers](threat.md#holding-cards-direction)), opening a vault, resting (3), breaking Heavy silence's challenge, loud cards, screams, a Hound's howling, and a Trip Line.
-- **Nothing lowers it.**
-- **Each level also shuffles in cards,** and again whenever you go down: a Keeper's Hound, and 2 more Skeletons, Thin air, or Blood in the air, depending on the Keeper.
-- **If threat brings the Keeper early,** you take back your cards that you hadn't reached, and set them out around him with your hand. The dungeon's monsters you hadn't reached are gone, and he brings some new ones. You lose whatever was lying on the board.
+At 100, go directly to the Keeper. Finish an active fight and drain earned offers before skipping the rest of the line. Unpaid Force attackers join the Keeper. Held reinforcements and collars still count. The last level exit starts the same boss encounter. Winning ends the run.
 
 ### The map
 
@@ -746,8 +743,8 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 |---|---|
 | Camp | Rest as long as it does something, or not at all. Each rest clears one Strain and adds 3 threat. The first one here also gives you a [Well Rested](#well-rested) card |
 | Vault | Leave it, or open it for 2 items, and 10 threat. On level 2, that's 3 items, and 14 threat |
-| Crypt | You find what's in a vault on the same level, and it adds no threat. An Ogre is fixed in the last place of the board on the way, a level higher than the dungeon's level |
-| Stairs | You go straight down. On the last level, you meet the Keeper on one more board, in the last place |
+| Crypt | Fight the Ogre guard after the line, then receive the same items as a Vault with no opening charge |
+| Stairs | Descend immediately or fight the Keeper at the last exit |
 
 ## What you're always shown
 

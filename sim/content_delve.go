@@ -33,7 +33,7 @@ func (d *definition) levels(field string) Levels {
 
 func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 	k := DelveCardKind{
-		ID: DelveCardID(d.id), Name: d.text("name"), Kind: DelveKind(d.text("kind")), Tags: d.list("tags"), Becomes: DelveCardID(d.text("becomes")), Says: d.text("text"), own: d.signsIn("signs"),
+		Opens: DelveKind(d.text("opens")), ID: DelveCardID(d.id), Name: d.text("name"), Kind: DelveKind(d.text("kind")), Tags: d.list("tags"), Becomes: DelveCardID(d.text("becomes")), Says: d.text("text"), own: d.signsIn("signs"),
 		beside: in.readNearby(d, "beside", noUseBeside), gains: in.readGains(d),
 		Items: d.levels("items"), Collars: d.levels("collars"),
 		Merged: d.list("merged"), StandsFor: CardID(d.text("stands_for")),
@@ -49,8 +49,23 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 	for _, pack := range d.lists("enemies") {
 		k.Bands = append(k.Bands, ids[EnemyID](pack))
 	}
+	k.readTeams(d)
 	k.checkContents(d)
 	return k
+}
+
+// readTeams bounds each themed encounter before rank placement.
+func (k *DelveCardKind) readTeams(d *definition) {
+	for _, team := range d.lists("teams") {
+		if len(team) < 2 || len(team) > 3 {
+			d.fail("teams need two or three enemies")
+		}
+		k.Teams = append(k.Teams, ids[EnemyID](team))
+	}
+	if k.Opens != "" && !slices.Contains(delveKinds, k.Opens) {
+		d.fail("unknown onward kind %q", k.Opens)
+	}
+
 }
 
 // readMoments reads a card's hooks: what happens at each moment, as a list or a function.
@@ -278,7 +293,7 @@ func (c content) checkDelveCard(k DelveCardKind) error {
 	if err := c.haveDelveCards(k.Becomes); err != nil {
 		return err
 	}
-	for _, e := range slices.Concat(k.Bands...) {
+	for _, e := range slices.Concat(slices.Concat(k.Bands...), slices.Concat(k.Teams...)) {
 		if _, ok := c.enemies[e]; !ok {
 			return fmt.Errorf("there's no enemy called %q", e)
 		}
@@ -331,6 +346,13 @@ func (c content) checkDelve(p DelvePlan) error {
 	if c.delveCards[p.Keeper].Kind != KeeperCard {
 		return fmt.Errorf("%q isn't a keeper", p.Keeper)
 	}
+	if len(c.delveCards[p.Keeper].Bands[0])+StairHand > mostRanked {
+		return fmt.Errorf("keeper %q leaves no space for forced enemies", p.Keeper)
+	}
+	return c.checkLevels(p)
+}
+
+func (c content) checkLevels(p DelvePlan) error {
 	if len(p.Finds) == 0 {
 		return fmt.Errorf("no equipment to find")
 	}
@@ -341,6 +363,59 @@ func (c content) checkDelve(p DelvePlan) error {
 		if err := c.haveDelveCards(level.Deck...); err != nil {
 			return fmt.Errorf("level %d: %w", i+1, err)
 		}
+	}
+	return nil
+}
+
+// An appearance hook borrows a ready interpreter. Running this during
+// interpreter construction would recursively build another interpreter.
+func (c content) checkStairs() error {
+	for _, p := range c.delves {
+		for level, pack := range p.Levels {
+			if err := c.checkStairDeck(pack.Deck); err != nil {
+				return fmt.Errorf("%s, level %d: %w", p.ID, level+1, err)
+			}
+		}
+	}
+	return nil
+}
+
+// checkStairDeck proves refills can supply each hand kind and every
+// required outlet at every alert tier. No deal relies on a lucky reroll.
+func (c content) checkStairDeck(deck []DelveCardID) error {
+	for alert := 0; alert <= mostSeen; alert++ {
+		if err := c.checkOutlets(deck, alert); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (c content) checkOutlets(deck []DelveCardID, alert int) error {
+	available := map[DelveKind]bool{}
+	needed := map[DelveKind]bool{Monsters: true}
+	for _, id := range deck {
+		k := c.delveCards[id]
+		if !k.UsableOnStair() || !k.Appears(alert) {
+			continue
+		}
+		if k.Opens == "" {
+			available[k.Kind] = true
+		} else {
+			needed[k.Opens] = true
+		}
+	}
+	return verifyKinds(available, needed, alert)
+}
+
+func verifyKinds(available, needed map[DelveKind]bool, alert int) error {
+	for _, kind := range delveKinds {
+		if needed[kind] && !available[kind] {
+			return fmt.Errorf("missing unrestricted %s at alert %d", kind, alert)
+		}
+	}
+	if len(available) < 2 {
+		return fmt.Errorf("missing a non-monster at alert %d", alert)
 	}
 	return nil
 }

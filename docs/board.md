@@ -2,11 +2,34 @@
 
 *Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This is part 1 of [the core game](core.md#1-the-board-what-do-i-face-and-when): building your own fights, and walking them. [The dungeon](dungeon.md) covers what's around the board, and [Exact rules](rules.md#the-board) has the numbers.*
 
-**The dungeon deals you the parts, and you build the fights [Decided].** You decide who you face together, where you face them, and what it's worth. So a hard fight is one you chose, for a reason.
+## Hollow Stair experiment
 
-**Why:** when hazards are already waiting for you, the dungeon has set the challenge, and all you do is avoid it. Building your own is more fun, as long as there's a reason to build a hard one.
+The map chooses a destination. **The board is the trip there.** You stand below the deal and the exit is above it. Pick any bottom card. Its position opens specific cards in the next row. Each pick slides to the centre, leaving a single vertical line. The exit completes this journey. Only a Stairs stop changes dungeon level.
 
-**You can always see what's ahead [Decided].** Before you walk, you see every card, what they'll do to each other, who you'll fight, and what you'd get. What you don't know is what you'll draw next, or how well a fight will go.
+### Try the fork
+
+From the repository root, run `mise run game -- -replay scenarios/stair-start.jsonl` or `mise run play -- -from scenarios/stair-start.jsonl`. For a normal run, omit the replay arguments.
+
+1. Pick **Ghouls** in the second bottom slot. Ghouls, Rats and Chest open.
+2. Pick **Chest**. You can now take Skeletons or Rats. The Unknown Memory between them is locked.
+3. Select **Quiet Corner** in hand, then the Skeletons. The Quiet Corner takes the Skeletons' place and opens the same doors. You now have two distinct Skeletons in hand. Undo.
+4. Select the **Skeletons** in hand, then the locked Memory. The Skeletons fight immediately before the Memory. Undo again.
+5. Pick **Skeletons**, **Quiet Corner**, then **Unknown Memory**. Commit to play the Ghoul fight, collect its loot and the Chest, fight Skeletons, rest and discover the Memory.
+
+| Action | Game | Terminal |
+|---|---|---|
+| Inspect a choice | Hover or move with left and right arrows | `scout select 2`, `scout force skeletons 13` |
+| Pick | Click or press Enter on a focused card | `select 2`, then `select 9` |
+| Replace | Click a hand card or cycle with Tab, then pick an open slot | `swap quiet_corner 12` |
+| Force | Select a held monster, then pick a marked locked slot | `force skeletons 13` |
+| Undo | Click Undo, press Z or Backspace | `undo` |
+| Commit | Click Commit or press Enter after the last pick | `commit` |
+| Continue | The game walks automatically until a choice | `walk` |
+
+Slots count from one, left to right, starting with the bottom row. Use the physical copy number when cards share a name, for example `force skeletons#27 13`. The forecast assumes victory. Combat still determines injuries, Strain and noise. See the [current rules](rules.md#a-round-on-the-board) and [scenario format](tech.md).
+
+<details>
+<summary>Historical placement design for comparison and headless fixtures</summary>
 
 ## Three floors of three [Decided]
 
@@ -364,3 +387,5 @@ These all fit on the board as it is. [The plan](plan.md) says which come first.
 5. **Can you move what's already part of the place?** *Suggestion: no. That's what makes one board different from the next.*
 6. **Should stacking terrain, or leaving it idle, change?** Terrain that touches no fight still goes back in the deck for free. *Suggestion: play [rooms](#rooms-direction) first. They may give it enough to do.*
 7. **Do we need both Cave-in and traps?** *Suggestion: yes. A trap waits for you to push someone, and a Cave-in happens whether you're ready or not.*
+
+</details>

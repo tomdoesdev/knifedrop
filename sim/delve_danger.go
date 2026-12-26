@@ -124,6 +124,11 @@ func (v *delver) payOut(i int) {
 	for _, w := range d.wonBeside(i) {
 		p.Danger += w.Danger
 	}
+	v.payDanger(p)
+}
+
+func (v *delver) payDanger(p Payout) {
+	d, i := v.Delve, p.Place
 	if p.Danger > 0 {
 		k := d.Row[i].Kind()
 		v.emit(Event{Kind: TreasureGathered, Name: k.Name})

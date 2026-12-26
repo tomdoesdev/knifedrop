@@ -6,6 +6,10 @@ import (
 
 // check says why a command isn't allowed in the board, or returns nil if it is.
 func (d *Delve) check(c Command) error {
+	if d.Stair != nil && !d.shared(c.Kind) {
+		return d.checkStair(c)
+	}
+
 	switch c.Kind {
 	case PlaceCard:
 		return d.canPlace(c.Num, c.Place)
@@ -39,6 +43,10 @@ func (d *Delve) canWalk() error {
 // do is for a command that the board allows.
 func (v *delver) do(c Command) {
 	d := v.Delve
+	if d.Stair != nil && !d.shared(c.Kind) {
+		v.doStair(c)
+		return
+	}
 	switch c.Kind {
 	case PlaceCard:
 		d.place(c.Num, c.Place)
@@ -67,6 +75,13 @@ func (v *delver) do(c Command) {
 
 // commands lists what the board might allow.
 func (d *Delve) commands() []Command {
+	if d.Stair != nil && (d.Phase == Placing || d.Phase == Walking) {
+		return d.stairCommands()
+	}
+	return d.sharedCommands()
+}
+
+func (d *Delve) sharedCommands() []Command {
 	all := []Command{{Kind: WalkOn}, {Kind: PickCard}, {Kind: OpenUp}, {Kind: ResetBoard}}
 	for _, to := range d.Stops[d.From].Paths {
 		all = append(all, Command{Kind: TakePath, Num: to})
@@ -76,6 +91,14 @@ func (d *Delve) commands() []Command {
 			all = append(all, Command{Kind: PickCard, Num: i + 1})
 		}
 	}
+	if d.Stair == nil {
+		all = append(all, d.placementCommands()...)
+	}
+	return all
+}
+
+func (d *Delve) placementCommands() []Command {
+	var all []Command
 	for _, c := range slices.Concat(d.Hand, d.Row) {
 		if c != nil {
 			all = append(all, c.moves(len(d.Row))...)
@@ -296,6 +319,10 @@ func (v *delver) meet() {
 // working it out again gives the same answer. standing is any cards you left in the line,
 // and fought is how it went.
 func (v *delver) beat(standing []CardID, fought Fought) {
+	if v.Delve.Stair != nil {
+		v.beatStair(standing, fought)
+		return
+	}
 	d := v.Delve
 	c := d.clashAt(d.At)
 	d.At, d.Following = c.Last, nil

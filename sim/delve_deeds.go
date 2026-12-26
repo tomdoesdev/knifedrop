@@ -88,7 +88,7 @@ var rowDeeds = map[string]func(*given) rowDeed{
 		return r
 	},
 	"heal":         yourDeed("health", "heal %d", SignHealing, (*delver).recover),
-	"catch_breath": simpleDeed("you catch your breath, so it counts as a gap", SignResting, (*delver).catchBreath),
+	"catch_breath": simpleDeed("you catch your breath before the next fight", SignResting, (*delver).catchBreath),
 	"experience":   yourDeed("experience", "+%d experience", SignLearning, (*delver).learn),
 	"offer_memory": yourDeed("cards to choose from", "choose 1 of %d cards for your own deck", SignFinding, func(v *delver, n int) { v.findMemories(n, 1) }),
 	"follow": func(g *given) rowDeed {

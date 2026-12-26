@@ -2,6 +2,12 @@
 
 delve_card {
   id = "hound", name = "Keeper's Hound", kind = "monster", becomes = "collar", on_held = { grow() },
+  -- Stair teams at low, rising and high alert. The first two also form a mixed side.
+  teams = {
+    { "hound", "whelp", "whelp" },
+    { "hound", "stalker", "whelp" },
+    { "hound", "stalker", "hound" },
+  },
   enemies = {
     { "hound", "whelp", "whelp", "hound", "stalker" },
     { "hound", "stalker", "whelp", "whelp", "hound" },

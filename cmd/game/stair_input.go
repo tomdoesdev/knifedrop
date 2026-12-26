@@ -1,0 +1,141 @@
+package main
+
+import (
+	"fmt"
+
+	"github.com/hajimehoshi/ebiten/v2"
+
+	"knifedrop/player"
+	"knifedrop/sim"
+)
+
+// Drafts live in the simulation. Only pointer intent, animation and a
+// disposable preview of the focused command belong to the screen.
+type stairInput struct {
+	focus       int
+	slide       *stairSlide
+	place, hand int
+	forecast    player.Ahead
+}
+
+type stairSlide struct {
+	row, slot     int
+	card          player.RowCard
+	start, amount float64
+	reverse       bool
+}
+
+// Compare accepted views rather than clicks. This also animates keyboard
+// picks and leaves restored games at rest, without replaying a transition.
+func (a *app) beginSlide(old *player.Row) {
+	a.stair = stairInput{}
+	r := a.view.Row
+	before, after := len(old.Stair.Picks), len(r.Stair.Picks)
+	if before == after || a.prefs.Still {
+		return
+	}
+	chosen := pick(before > after, old, r)
+	row := max(before, after) - 1
+	slot := chosen.Stair.Picks[row].Place
+	a.stair.slide = &stairSlide{row: row, slot: slot, card: *chosen.Places[slot-1].Card, start: a.now, reverse: before > after}
+}
+
+// Advance only on Update. A stale zone still carries the original slot,
+// which the simulation rejects if another pick was accepted first.
+func (a *app) moveStair() {
+	if m := a.stair.slide; m != nil {
+		t := min(1., (a.now-m.start)/230)
+		m.amount = t * t * (3 - 2*t)
+		if t == 1 || a.prefs.Still {
+			a.stair.slide = nil
+		}
+		return
+	}
+	if a.ptr.quiet || a.over != "" || a.next != nil {
+		return
+	}
+	a.hoverStair()
+}
+
+func (a *app) hoverStair() {
+	for i := range a.view.Row.Places {
+		if a.hot(stairID(i + 1)) {
+			a.stair.focus = i + 1
+			return
+		}
+	}
+	a.stair.focus = 0
+}
+
+func stairID(n int) string { return fmt.Sprintf("slot%d", n) }
+
+// Tab cycles the hand, including the empty selection. The same monster
+// can replace an open slot or force a locked one, never both on one slot.
+func (a *app) stairKeys() {
+	if a.stair.slide != nil {
+		return
+	}
+	switch {
+	case a.pressed(ebiten.KeyZ), a.pressed(ebiten.KeyBackspace):
+		a.press1("undo")
+	case a.pressed(ebiten.KeyEnter):
+		if a.offers(sim.CommitLine) != nil {
+			a.press1("go")
+		} else {
+			a.press1(stairID(a.stair.focus))
+		}
+	case a.pressed(ebiten.KeyTab):
+		a.nextHand()
+	case a.pressed(ebiten.KeyArrowLeft):
+		a.focusSlot(-1)
+	case a.pressed(ebiten.KeyArrowRight):
+		a.focusSlot(1)
+	}
+}
+
+func (a *app) nextHand() {
+	next := 0
+	for i, c := range a.view.Row.Hand {
+		if c.Num == a.carrying {
+			next = i + 1
+		}
+	}
+	a.carrying = 0
+	if next < len(a.view.Row.Hand) {
+		a.carrying = a.view.Row.Hand[next].Num
+	}
+	a.focusSlot(1)
+}
+
+func (a *app) focusSlot(dir int) {
+	r := a.view.Row
+	a.ptr.quiet = true
+	first := len(r.Stair.Picks)*r.Wide + 1
+	i := a.stair.focus - first
+	if i < 0 || i >= r.Wide {
+		i = pick(dir > 0, -1, 0)
+	}
+	for range r.Wide {
+		i = (i + dir + r.Wide) % r.Wide
+		if _, ok := r.Stair.Action(first+i, a.carrying); ok {
+			a.stair.focus = first + i
+			return
+		}
+	}
+	a.stair.focus = 0
+}
+
+// Recompute on a changed target only. beginSlide invalidates this cache
+// for every accepted edit, including equipment and talent changes.
+func (a *app) stairAhead() (player.Ahead, bool) {
+	r := a.view.Row
+	c, ok := r.Stair.Action(a.stair.focus, a.carrying)
+	if !ok || a.next != nil || a.stair.slide != nil {
+		return r.Ahead, false
+	}
+	if a.stair.place != c.Place || a.stair.hand != c.Num {
+		a.stair.forecast = player.Scout(a.session.Run, c)
+		a.stair.place, a.stair.hand = c.Place, c.Num
+	}
+	return a.stair.forecast, true
+}

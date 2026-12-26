@@ -10,6 +10,7 @@ import (
 // Row is the board, and everything around it, as you know it. You're never told what's in the
 // deck, or what's in the treasure.
 type Row struct {
+	Stair    *Stair     `json:"stair,omitempty"`
 	ID       string     `json:"id"`
 	Name     string     `json:"name"`
 	Level    int        `json:"level"`
@@ -111,15 +112,16 @@ type RowCard struct {
 // Ahead is what would happen if you walked the board now, apart from what the
 // fights cost you.
 type Ahead struct {
-	Health int     `json:"health"`
-	Threat int     `json:"threat"`
-	Strain int     `json:"strain"`
-	Items  int     `json:"items"`
-	Keeper bool    `json:"keeper"` // threat fills up on the way, or as the round ends
-	Dies   bool    `json:"dies"`
-	Fights []Clash `json:"fights"`
-	Prizes []Prize `json:"prizes"`
-	Odds   []Odds  `json:"odds"`
+	Route  []sim.Passage `json:"route,omitempty"`
+	Health int           `json:"health"`
+	Threat int           `json:"threat"`
+	Strain int           `json:"strain"`
+	Items  int           `json:"items"`
+	Keeper bool          `json:"keeper"` // threat fills up on the way, or as the round ends
+	Dies   bool          `json:"dies"`
+	Fights []Clash       `json:"fights"`
+	Prizes []Prize       `json:"prizes"`
+	Odds   []Odds        `json:"odds"`
 
 	Experience int      `json:"experience"`
 	Memories   int      `json:"memories"` // that it would bring back
@@ -154,14 +156,15 @@ type Prize struct {
 }
 
 type Clash struct {
-	Danger int      `json:"danger,omitempty"`
-	Tired  bool     `json:"tired,omitempty"`
-	Rested bool     `json:"rested,omitempty"`
-	Gap    string   `json:"gap"`  // what a gap just before it would do, if there isn't one
-	From   int      `json:"from"` // places, from 1
-	Last   int      `json:"last"`
-	Who    string   `json:"who"`
-	Why    []string `json:"why"`
+	Team   []sim.EnemyID `json:"team,omitempty"`
+	Danger int           `json:"danger,omitempty"`
+	Tired  bool          `json:"tired,omitempty"`
+	Rested bool          `json:"rested,omitempty"`
+	Gap    string        `json:"gap"`  // what a gap just before it would do, if there isn't one
+	From   int           `json:"from"` // places, from 1
+	Last   int           `json:"last"`
+	Who    string        `json:"who"`
+	Why    []string      `json:"why"`
 }
 
 func rowOf(r *sim.Run) *Row {
@@ -172,7 +175,7 @@ func rowOf(r *sim.Run) *Row {
 	plan, a := d.Plan(), r.Ahead()
 	card := func(c *sim.DelveCard) RowCard { return rowCard(r, c) }
 	v := &Row{
-		ID: plan.ID, Name: plan.Name, Level: d.Level, Levels: len(plan.Levels), Round: d.Round, Phase: d.Phase, At: d.At + 1, Paused: d.Paused, Wide: sim.TheBoard().Wide, Floors: sim.TheBoard().Floors,
+		ID: plan.ID, Name: plan.Name, Level: d.Level, Levels: len(plan.Levels), Round: d.Round, Phase: d.Phase, At: d.At + 1, Paused: d.Paused,
 		Hand: list(d.Hand, card), Found: []DeckCard{},
 		Deck: len(d.Deck), Keeper: d.Door, Map: mapOf(d), Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel, Next: sim.Rouses(d.Seen + 1),
 		Holding: d.Holding(), Collars: d.Collars,
@@ -191,6 +194,11 @@ func rowOf(r *sim.Run) *Row {
 	if d.Door {
 		v.Waiting = len(slices.DeleteFunc(slices.Clone(d.Hand), func(c *sim.DelveCard) bool { return c.Kind().Kind != sim.Monsters }))
 	}
+	if d.Stair != nil {
+		v.showStair(r)
+		return v
+	}
+	v.Wide, v.Floors = sim.FixtureBoard().Wide, sim.FixtureBoard().Floors
 	for i := range d.Row {
 		v.Places = append(v.Places, spotOf(r, i, a))
 	}
@@ -204,10 +212,22 @@ func foundCard(id sim.CardID) DeckCard {
 
 func aheadOf(d *sim.Delve, a sim.Ahead, odds []sim.Odds) Ahead {
 	return Ahead{
-		Health: a.Health, Threat: a.Threat, Strain: a.Strain, Items: a.Items, Keeper: a.Keeper, Dies: a.Dies,
-		Experience: a.Experience, Memories: a.Memories, Fights: list(a.Clashes, showClash),
+		Route: a.Route, Health: a.Health, Threat: a.Threat, Strain: a.Strain, Items: a.Items, Keeper: a.Keeper, Dies: a.Dies,
+		Experience: a.Experience, Memories: a.Memories, Fights: list(a.Clashes, func(c sim.Clash) Clash {
+			v := showClash(c)
+			if d.Stair != nil {
+				v.Gap = ""
+			}
+			return v
+		}),
 		Prizes: list(a.Prizes, func(p sim.Payout) Prize {
-			return Prize{p.Place + 1, d.Row[p.Place].Name(), p.Danger, append([]string{}, p.Gives...)}
+			name := d.Row[p.Place].Name()
+			for _, step := range a.Route {
+				if step.Place == p.Place+1 {
+					name = step.Name
+				}
+			}
+			return Prize{p.Place + 1, name, p.Danger, append([]string{}, p.Gives...)}
 		}),
 		Odds: list(odds, func(o sim.Odds) Odds {
 			return Odds{o.Place + 1, d.Row[o.Place].Name(), o.Good, o.Marks, o.Well, o.Badly}
@@ -221,7 +241,7 @@ func aheadOf(d *sim.Delve, a sim.Ahead, odds []sim.Odds) Ahead {
 
 // showClash converts positions to the numbers players use.
 func showClash(c sim.Clash) Clash {
-	v := Clash{From: c.From + 1, Last: c.Last + 1, Who: c.Names(), Why: append([]string{}, c.Why...), Danger: c.Danger, Tired: c.Tired, Rested: c.Rested}
+	v := Clash{Team: list(c.Enemies, func(e sim.Enemy) sim.EnemyID { return e.ID }), From: c.From + 1, Last: c.Last + 1, Who: c.Names(), Why: append([]string{}, c.Why...), Danger: c.Danger, Tired: c.Tired, Rested: c.Rested}
 	if !c.Rested && c.From > 0 {
 		v.Gap = "Leave a gap just before it to " + sim.Resting()
 	}
@@ -238,6 +258,9 @@ func mapOf(d *sim.Delve) Map {
 
 func stopOf(d *sim.Delve, s sim.Stop) Stop {
 	k := s.Kind()
+	if d.Stair != nil {
+		k.Room = sim.Room{}
+	}
 	v := Stop{ID: s.ID, Name: k.Name, Column: s.Column, Text: k.Text(d.Level), Signs: linesOf(k.Signs(d.Level)), Paths: append([]int{}, s.Paths...)}
 	if k.Down && d.LastLevel() {
 		v.Text = "The Keeper is waiting"
@@ -270,6 +293,10 @@ func rowCard(r *sim.Run, c *sim.DelveCard) RowCard {
 		Holding: sim.HoldCost(c), Pile: list(c.Pile, card), Given: maybe(r, c.Given), Fits: []int{},
 		CanBack: can(sim.TakeBack),
 	}
+	if r.Delve.Stair != nil {
+		v.forStair(k)
+		return v
+	}
 	for i := range r.Delve.Row {
 		if r.Check(sim.Command{Kind: sim.PlaceCard, Num: c.Num, Place: i + 1}) == nil {
 			v.Fits = append(v.Fits, i+1)
@@ -280,6 +307,16 @@ func rowCard(r *sim.Run, c *sim.DelveCard) RowCard {
 		v.Grows = ""
 	}
 	return v
+}
+
+// forStair removes the old spatial payout rules from inspection.
+func (v *RowCard) forStair(k sim.DelveCardKind) {
+	if k.Kind == sim.Prize {
+		v.Text = "Pays from the last fight, or the first one ahead. Without a fight it pays nothing. " + k.Says
+	}
+	if k.Kind != sim.Monsters {
+		v.Holding = 0
+	}
 }
 
 // growsEach is how often a card gets better or worse while you hold it.
@@ -319,7 +356,11 @@ func delveChoice(r *sim.Run, c sim.Command) (name, note string) {
 	case c.Kind == sim.OpenUp && d.Phase == sim.Walking:
 		return tempting(r)
 	case c.Kind == sim.OpenUp:
-		return "Open the " + d.Here().Name, d.Here().Text(d.Level)
+		return "Open the " + d.Here().Name, mapOf(d).Stops[d.From].Text
+	case c.Kind == sim.UndoPick:
+		return "Undo", "Restore the previous row and hand"
+	case c.Kind == sim.CommitLine:
+		return "Walk the stair", "Lock this line and pay its threat"
 	case c.Kind == sim.ResetBoard:
 		name, note = "Reset the board", "Puts every card back where it was before you moved any"
 	case d.Phase == sim.Placing:

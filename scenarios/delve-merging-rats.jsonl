@@ -1,6 +1,8 @@
-{"note": "Three Rats cards in one place are a Swarm. Each brings its own group, and they can only do what their level lets them. It costs less room, but not less trouble."}
-{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "hand": ["rats[rat+rat]", "rats[rat+rat]", "rats[rat+rat]"]}}}
-{"put": "rats", "in": 1}
-{"put": "rats", "in": 1}
-{"put": "rats", "in": 1, "expect": {"run": {"delve": {"row": ["rats*3", "", "", "", "", "", "", "", ""], "hand": [], "ahead": {"fights": ["6 Rats"]}}}}}
-{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "rat", "auras":{}}, {"at": "r2", "id": "rat", "auras":{}}, {"at": "r3", "id": "rat", "auras":{}}, {"at": "r4", "id": "rat", "auras":{}}, {"at": "r5", "id": "rat", "auras":{}}, {"at": "r6", "id": "rat", "auras":{}}]}}
+{"note":"Matching rats form one promoted team. The third fights alone."}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","shape":{"columns":1,"rows":3},"row":["rats","rats","rats"],"links":[[1],[1]],"hand":[],"path":["camp"]},"threat":0}}
+{"select":1}
+{"select":2}
+{"select":3}
+{"expect":{"run":{"delve":{"ahead":{"danger":[3,1],"threat":1,"fights":["2 Rats, Giant Rat","2 Rats, Giant Rat"]}}}}}
+{"commit":true}
+{"reload":true}

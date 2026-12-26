@@ -1,0 +1,18 @@
+{"note":"Ghouls to Chest. Two exits, both fights. Swap inherits its slot. Force brings the extra attacker."}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","path":["camp"],"shape":{"columns":5,"rows":5},"row":["rats","ghouls","quiet_corner","skeletons","ogre","ghouls","quiet_corner","rats","chest","ogre","quiet_corner","skeletons","unknown_memory","rats","ghouls","ghouls","ogre","chest","rats","quiet_corner","quiet_corner","unknown_memory","ghouls","ogre","chest"],"hand":["quiet_corner","skeletons"],"links":[[1,2],[1,3,4],[1,5],[2,3,5],[4,5],[1,3,5],[1,2],[2,3,5],[2,4],[1,4,5],[2,4],[1,3,5],[2,4,5],[1,2],[1,3,4],[1,3,5],[1,2,5],[3,4],[1,3],[2,4]]}}}
+{"select":2,"expect":{"run":{"delve":{"reachable":[6,8,9]}}}}
+{"select":9,"expect":{"run":{"delve":{"reachable":[12,14],"hand":["quiet_corner","skeletons"],"line":["ghouls","chest"]}}}}
+{"select":13,"fails":"there's no path there from here"}
+{"swap":"quiet_corner","in":13,"fails":"there's no path there from here"}
+{"force":"skeletons","in":12,"fails":"there's no path there from here"}
+{"force":"quiet_corner","in":13,"fails":"force needs a monster"}
+{"swap":"quiet_corner","in":12,"expect":{"run":{"delve":{"hand":["skeletons","skeletons"],"reachable":[16,18,20]}}}}
+{"undo":true,"expect":{"run":{"delve":{"reachable":[12,14],"hand":["quiet_corner","skeletons"],"line":["ghouls","chest"]}}}}
+{"force":"skeletons","in":13,"expect":{"run":{"delve":{"extra":["","","skeletons"],"reachable":[17,19,20]}}}}
+{"reload":true,"expect":{"run":{"delve":{"hand":["quiet_corner"]}}}}
+{"undo":true,"expect":{"run":{"delve":{"reachable":[12,14],"hand":["quiet_corner","skeletons"],"line":["ghouls","chest"]}}}}
+{"select":12,"expect":{"run":{"delve":{"reachable":[16,18,20]}}}}
+{"select":20,"expect":{"run":{"delve":{"reachable":[22,24]}}}}
+{"select":22,"expect":{"run":{"delve":{"line":["ghouls","chest","skeletons","quiet_corner","unknown_memory"]}}}}
+{"commit":true}
+{"reload":true,"expect":{"round":1}}

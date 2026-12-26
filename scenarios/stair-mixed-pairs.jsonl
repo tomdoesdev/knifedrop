@@ -1,0 +1,10 @@
+{"note":"Five enemies pair from the front. Neither of the final two Ghouls can change this."}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","shape":{"columns":1,"rows":5},"row":["skeletons","rats","skeletons","ghouls","ghouls"],"links":[[1],[1],[1],[1]],"hand":[],"path":["camp"]},"threat":0}}
+{"select":1}
+{"select":2}
+{"select":3}
+{"select":4}
+{"select":5}
+{"expect":{"run":{"delve":{"ahead":{"danger":[3,3,1],"tired":[false,true,true]}}}}}
+{"commit":true}
+{"reload":true}

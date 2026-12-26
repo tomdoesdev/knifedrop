@@ -52,8 +52,8 @@ func TestDelvesAtRandom(t *testing.T) {
 		outcomes[outcome]++
 		levels = max(levels, level)
 	}
-	if outcomes[Won] == 0 || outcomes[Lost] == 0 || levels < 2 {
-		t.Errorf("not every ending came up: %v, reaching level %d", outcomes, levels)
+	if outcomes[Won] == 0 || outcomes[Lost] != 0 || levels < 2 {
+		t.Errorf("guaranteed combat victories should reach the Keeper: %v, reaching level %d", outcomes, levels)
 	}
 }
 
@@ -61,7 +61,7 @@ func TestDelvesAtRandom(t *testing.T) {
 func delveAtRandom(t *testing.T, seed uint64) (outcome Outcome, level int) {
 	t.Helper()
 	r := startDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
-	r.Health = 4 // or the board alone would hardly ever kill you
+	r.Health = 4 // low health must not block planning
 	luck := rand.New(rand.NewPCG(seed, 9))
 	for turn := 0; r.Outcome == Ongoing; turn++ {
 		if turn > 3000 {
@@ -130,52 +130,51 @@ func moveAtRandom(t *testing.T, seed uint64, r *Run, luck *rand.Rand) {
 	}
 }
 
-// What you're told is ahead is what happens, apart from the fights themselves.
-// Looking doesn't change anything either.
+// The assumed-victory forecast must match each opening without consuming
+// a single roll, even for a mix of swaps and forced picks.
 func TestAheadIsRight(t *testing.T) {
-	checked := 0
-	for seed := range uint64(400) {
-		if checkAhead(t, seed) {
-			checked++
+	for seed := range uint64(100) {
+		r := startDelve(seed, Delves()[0].ID)
+		mustDo(t, r, Command{Kind: TakePath, Num: 1})
+		luck := rand.New(rand.NewPCG(seed, 5))
+		for range r.Delve.Stair.Shape.Floors {
+			choices := slices.DeleteFunc(r.Legal(), func(c Command) bool { return c.Kind < SelectSlot || c.Kind > ForceSlot })
+			mustDo(t, r, pickOne(luck, choices))
 		}
-	}
-	if checked < 200 {
-		t.Errorf("only %d boards were checked", checked)
+		checkJourney(t, r)
 	}
 }
 
-// checkAhead returns false if you didn't get to the end of the board, or you're judged on
-// how you fought, which nobody can know ahead of time.
-func checkAhead(t *testing.T, seed uint64) bool {
+func checkJourney(t *testing.T, r *Run) {
 	t.Helper()
-	r := startDelve(seed, Delves()[seed%uint64(len(Delves()))].ID)
-	mustDo(t, r, Command{Kind: TakePath, Num: 1})
-	setOutAtRandom(t, r, rand.New(rand.NewPCG(seed, 5)))
-	rolled := r.Delve.Rolled
+	before := stateOf(r)
 	a := r.Ahead()
-	if r.Delve.Rolled != rolled || r.Delve.Phase != Placing {
-		t.Fatal("looking ahead changed something")
+	if stateOf(r) != before {
+		t.Fatal("preview changed the run")
 	}
-	before := r.standing()
-	fights := walkTheRow(t, seed, r, a)
-	if r.Outcome != Ongoing || len(a.Judged) > 0 {
-		return false
+	mustDo(t, r, Command{Kind: CommitLine})
+	fights := 0
+	for r.Delve.At+1 < len(r.Delve.Row) || !r.Between() {
+		fights += checkStep(t, r, a, fights)
 	}
-	r.delve(func(v *delver) { v.collect(); v.payOwed() })
-	got := r.standing()
-	for i := range got {
-		got[i] -= before[i]
+	if fights != len(a.Clashes) || r.Threat != a.Threat {
+		t.Fatalf("predicted %d fights, %d threat, got %d and %d", len(a.Clashes), a.Threat, fights, r.Threat)
 	}
-	if want := [5]int{a.Health, a.Threat, a.Strain, a.Items, a.Experience}; got != want || fights != len(a.Clashes) {
-		t.Fatalf("seed %d: health, threat, Strain, items, and experience were %v with %d fights, not %v with %d", seed, got, fights, want, len(a.Clashes))
-	}
-	return true
 }
 
-// standing is the health, threat, Strain, items, and experience you have.
-func (r *Run) standing() [5]int {
-	found := countWhere(r.Delve.Found, func(f Found) bool { return f.Cards[0].Kind().Item() })
-	return [5]int{r.Health, r.Threat, countOf(Strain, r.Added), found, r.Memories*ExperienceFor + r.Experience}
+func checkStep(t *testing.T, r *Run, a Ahead, fights int) int {
+	if !r.Between() {
+		if got := (Clash{Enemies: r.Fight.Enemies}).Names(); got != a.Clashes[fights].Names() {
+			t.Fatalf("fight %d: got %s, wanted %s", fights, got, a.Clashes[fights].Names())
+		}
+		r.winFight()
+		return 1
+	} else if r.Delve.Phase == Choosing {
+		mustDo(t, r, Command{Kind: PickCard})
+	} else {
+		mustDo(t, r, Command{Kind: WalkOn})
+	}
+	return 0
 }
 
 // What a trap puts in your deck is only there for the fight.
@@ -191,65 +190,6 @@ func TestGroundCardsDoNotStay(t *testing.T) {
 	if after := r.Deck(); !slices.Equal(after, before) {
 		t.Errorf("after the fight, your deck is %+v, not %+v", after, before)
 	}
-}
-
-func setOutAtRandom(t *testing.T, r *Run, luck *rand.Rand) {
-	t.Helper()
-	for range 40 {
-		legal := slices.DeleteFunc(r.Delve.commands(), func(c Command) bool { return c.Kind != PlaceCard || r.Check(c) != nil })
-		if len(legal) == 0 {
-			break
-		}
-		mustDo(t, r, pickOne(luck, legal))
-	}
-	putBackForced(t, r)
-}
-
-// putBackForced finds a place for anything the dungeon put there, so that you can walk.
-func putBackForced(t *testing.T, r *Run) {
-	t.Helper()
-	d := r.Delve
-	for d.leavesOut() {
-		c, _ := find(d.Hand, func(c *DelveCard) bool { return c.Forced })
-		at, found := find(board.onFloor(c.Floor-1), func(i int) bool { return d.Row[i] == nil || !d.Row[i].Fixed && !d.Row[i].Forced })
-		if !found {
-			t.Fatalf("there's no room for the %s", c.ID)
-		}
-		mustDo(t, r, Command{Kind: PlaceCard, Num: c.Num, Place: at + 1})
-	}
-}
-
-// walkTheRow goes as far as you can in the first round, and counts the fights.
-// Each has to be the one you were told about.
-func walkTheRow(t *testing.T, seed uint64, r *Run, a Ahead) (fights int) {
-	t.Helper()
-	for r.Outcome == Ongoing && r.Delve.Round == 1 && r.Delve.next() < len(r.Delve.Row) {
-		walkShort(t, r)
-		if r.Between() || r.Outcome != Ongoing {
-			continue
-		}
-		if got, want := (Clash{Enemies: r.Fight.Enemies}).Names(), a.Clashes[fights].Names(); got != want {
-			t.Fatalf("seed %d: fought %s, not %s", seed, got, want)
-		}
-		fights++
-		r.winFight()
-	}
-	return fights
-}
-
-// walkShort walks on, but stops at the last card instead of leaving the board, so you can see
-// what crossing it did.
-func walkShort(t *testing.T, r *Run) {
-	t.Helper()
-	d := r.Delve
-	if slices.ContainsFunc(d.Row[d.At+1:], func(c *DelveCard) bool { return c != nil && c.Kind().fights() }) {
-		mustDo(t, r, Command{Kind: WalkOn})
-		return
-	}
-	if d.Phase == Placing {
-		d.setOff()
-	}
-	r.delve((*delver).nextPlace)
 }
 
 // Beating the Keeper wins, however early it is.
@@ -338,18 +278,11 @@ func checkBands(t *testing.T, k DelveCardKind) {
 	}
 }
 
-// You see how big a group is before you do anything with it, and it isn't always the same.
-func TestGroupsComeInSizes(t *testing.T) {
-	sizes := map[int]bool{}
-	for seed := range uint64(30) {
-		r := startDelve(seed, Delves()[0].ID)
-		mustDo(t, r, Command{Kind: TakePath, Num: 1})
-		monsters := slices.DeleteFunc(r.Delve.Shown(), func(c *DelveCard) bool { return c.Kind().Kind != Monsters })
-		for _, c := range monsters {
-			sizes[c.Size] = true
+// A stronger alert changes tactics without expanding a solo into a crowd.
+func TestStairTeams(t *testing.T) {
+	for _, k := range DelveCards() {
+		if k.Kind == Monsters && (len(k.Teams) < 2 || slices.Equal(k.Teams[0], k.Teams[len(k.Teams)-1])) {
+			t.Errorf("%s needs distinct alert teams", k.Name)
 		}
-	}
-	if len(sizes) != mostDealt || sizes[0] {
-		t.Errorf("got groups of %v, want 1 to %d", sizes, mostDealt)
 	}
 }

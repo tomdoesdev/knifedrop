@@ -2,8 +2,14 @@
 
 -- "appears" is whether you could meet them yet.
 delve_card {
-  id = "ogre", name = "Ogre", kind = "monster", becomes = "hoard",
+  id = "ogre", name = "Ogre", kind = "monster", becomes = "hoard", on_held = { grow() },
   appears = function(threat_level) return threat_level >= 1 end,
+  -- Stair teams at low, rising and high alert. The first two also form a mixed side.
+  teams = {
+    { "ogre", "goblin_slinger", "goblin" },
+    { "ogre", "cutthroat", "goblin_slinger" },
+    { "ogre", "cutthroat", "archer" },
+  },
   enemies = {
     { "ogre", "goblin", "goblin_slinger", "goblin", "cutthroat" },
     { "ogre", "cutthroat", "goblin_slinger", "goblin", "goblin" },

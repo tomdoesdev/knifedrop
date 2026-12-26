@@ -1,4 +1,9 @@
-{"note":"There's only room for nine in a fight, however many you merge. Any more never come."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["rats[rat+rat+rat+rat]:1x3"],"hand":["rats[rat+rat+rat+rat]:1x3","rats[rat+rat+rat+rat]:1x3"]}}}
-{"put":"rats","in":1}
-{"put":"rats","in":1,"expect":{"run":{"delve":{"ahead":{"fights":["9 Rats"]}}}}}
+{"note":"Two mixed themes and two forced attackers occupy six ranks."}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","shape":{"columns":2,"rows":3},"row":["quiet_corner","quiet_corner","rats","rats","skeletons","skeletons"],"links":[[1],[2],[1],[2]],"hand":["ghouls","ogre"],"path":["camp"]},"threat":0}}
+{"select":1}
+{"force":"ghouls","in":4}
+{"force":"ogre","in":5}
+{"expect":{"run":{"delve":{"ahead":{"danger":[5],"threat":1}}}}}
+{"commit":true}
+{"walk":true}
+{"reload":true}

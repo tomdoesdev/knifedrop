@@ -22,7 +22,7 @@ local function learn(row, fight)
 end
 
 delve {
-  id = "crown", name = "The Bone King", text = "Skeletons and spikes. He never stops raising the dead",
+  id = "crown", name = "The Bone King", text = "Skeletons and archers. He never stops raising the dead",
   keeper = "bone_king", finds = finds, on_round = fill_the_board, on_win = learn,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
@@ -39,7 +39,7 @@ delve {
 }
 
 delve {
-  id = "chapel", name = "The Drowned Abbess", text = "Thin air and rotten floors. She fills your deck with Strain",
+  id = "chapel", name = "The Drowned Abbess", text = "Hounds and undead. She fills your deck with Strain",
   keeper = "abbess", finds = finds, on_round = fill_the_board, on_win = learn,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
@@ -56,7 +56,7 @@ delve {
 }
 
 delve {
-  id = "forge", name = "The Furnace", text = "Blood and tripwires. One enormous attack, every three turns",
+  id = "forge", name = "The Furnace", text = "Ghouls and Ogres. One enormous attack every three turns",
   keeper = "furnace", finds = finds, on_round = fill_the_board, on_win = learn,
   on_notice = function(row)
     row:shuffle_in("hound", 1)

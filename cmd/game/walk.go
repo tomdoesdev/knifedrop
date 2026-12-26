@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image/color"
 	"math"
-	"slices"
 	"strings"
 
 	"knifedrop/player"
@@ -31,7 +30,7 @@ func (a *app) walk(p pen) {
 	a.strip(p)
 	a.crossroads(p)
 	a.topBar(p)
-	a.dragCard(p)
+
 }
 
 // roomAround is what's in here with you. If it was monsters, you've beaten them.
@@ -53,10 +52,7 @@ func (a *app) whosNext(p pen) {
 	if len(fights) == 0 {
 		return
 	}
-	var who []sim.EnemyID
-	for i := fights[0].From; i <= fights[0].Last; i++ {
-		who = append(who, a.cardAt(i).Who...)
-	}
+	who := fights[0].Team
 	who = who[:min(len(who), a.view.Ranks)]
 	p.glow((rankX(0)+rankX(sim.Rank(len(who)-1)))/2+100, 560, 260+110*float64(len(who)), 330, hex("#d5301f"), .3)
 	for i, id := range who {
@@ -93,81 +89,38 @@ func (a *app) standAt(p pen, x float64) {
 	a.zone(zone{id: "you", x: x - 110, y: floor - youTall, w: 220, h: youTall + 40, tip: func() *tip { return a.aboutYou() }})
 }
 
-// strip is a small board, with where you are on it.
+// The strip uses the compiled encounters. Two selected rows can share
+// one fight, and Force can put two different stops on one row.
 func (a *app) strip(p pen) {
 	r := a.view.Row
-	for i, s := range r.Places {
-		x, y := 34+float64(i%r.Wide)*56, 788+float64(i/r.Wide)*56
+	steps := r.Stair.Journey
+	dy := min(61., 800/float64(max(1, len(steps))))
+	for i, s := range steps {
+		y := 930 - float64(i)*dy
 		c, on := slate, bone
 		switch {
-		case i+1 == r.At:
+		case s.Place+s.Span-1 == r.At:
 			c, on = lamp, ink
-		case i+1 < r.At:
-			c, on = hex("#2a2140"), hex("#5f5a92")
+		case s.Place <= r.At:
+			c, on = stone, fog
 		}
-		p.box(x, y, 50, 50, c)
-		if s.Card != nil {
-			p.symbol(kindSign(s.Card.Kind), x+25, y+25, 32, on)
-			a.stripZone(p, i, x, y)
-		}
+		name := player.StepLabel(s)
+		p.notched(30, y, 315, dy*.9, 7, c)
+		p.symbol(kindSign(s.Kind), 56, y+dy*.45, min(30., dy*.61), on)
+		p.fitted(label, min(24., dy*.57), 85, y+dy*.45, 245, on, left, name)
+		a.zone(zone{id: fmt.Sprintf("strip%d", s.Place), x: 30, y: y, w: 315, h: dy * .9, tip: saying(name, s.Effect)})
 	}
 }
 
-func (a *app) stripZone(p pen, i int, x, y float64) {
-	c := a.view.Row.Places[i].Card
-	z := zone{id: fmt.Sprintf("strip%d", i), x: x, y: y, w: 56, h: 56, do: a.letGo, tip: func() *tip { return a.aboutRowCard(*c) }}
-	a.zone(z)
-}
-
-// crossroads is anything to choose here: a gamble, or remembering something before a fight.
+// Memory reminders are the only choice while crossing a committed line.
+// Rewards have their own screen and explicitly resume the walk.
 func (a *app) crossroads(p pen) {
-	open, on := a.offers(sim.OpenUp), a.offers(sim.WalkOn)
-	switch {
-	case open != nil:
-		a.fork(p, append(sim.Signs{{Means: sim.SignHoldingOn}, {Means: sim.SignThen}}, a.gamble(p)...), open, on)
-	case a.view.Row.Paused && a.view.CanGrow && on != nil:
-		w := a.offer(p, 760, "grow", sim.Signs{{Means: "memory", N: a.view.Memories}, {Means: sim.SignThen}, {Means: sim.SignGrowing}}, true, a.opens("talents"), saying("Remember something", "You've enough to take a talent"))
-		a.offer(p, 760+w+36, "go", sim.Signs{{Means: sim.SignStarting}}, false, func() { a.do(on.Command) }, saying(on.Name, on.Note))
+	on := a.offers(sim.WalkOn)
+	if !a.view.Row.Paused || !a.view.CanGrow || on == nil {
+		return
 	}
-}
-
-// gamble is what could come of the one you're standing at, if it is one.
-func (a *app) gamble(p pen) sim.Signs {
-	r := a.view.Row
-	if len(r.Ahead.Odds) == 0 {
-		return nil
-	}
-	o := r.Ahead.Odds[0]
-	a.marks(p, o)
-	if c := a.cardAt(r.At); c != nil && len(c.Signs) > 0 {
-		return c.Signs[0]
-	}
-	return sim.Signs{{Means: sim.SignClearing, N: o.Good}, {Means: sim.SignOr}, {Means: sim.SignDanger, N: o.Marks - o.Good}}
-}
-
-func (a *app) cardAt(place int) *player.RowCard {
-	if r := a.view.Row; place > 0 && place <= len(r.Places) {
-		return r.Places[place-1].Card
-	}
-	return nil
-}
-
-// fork is doing something, or leaving it.
-func (a *app) fork(p pen, line sim.Signs, do, leave *player.Choice) {
-	w := a.offer(p, 610, "do", line, true, func() { a.do(do.Command) }, saying(do.Name, do.Note))
-	if leave != nil {
-		a.offer(p, 610+w+40, "go", sim.Signs{{Means: sim.SignStarting}}, false, func() { a.do(leave.Command) }, saying(leave.Name, leave.Note))
-	}
-}
-
-// marks is what could come of a gamble: the good ones first, then the bad.
-func (a *app) marks(p pen, o player.Odds) {
-	for i := range o.Marks {
-		x := 1100 + (float64(i)-float64(o.Marks-1)/2)*120
-		good := i < o.Good
-		p.diamond(x, 262, 58, pick(good, lamp, blood))
-		p.symbol(pick(good, sim.SignItems, "fang"), x, 262, 52, pick(good, ink, rose))
-	}
+	w := a.offer(p, 760, "grow", sim.Signs{{Means: "memory", N: a.view.Memories}, {Means: sim.SignThen}, {Means: sim.SignGrowing}}, true, a.opens("talents"), saying("Remember something", "You've enough to take a talent"))
+	a.offer(p, 760+w+36, "go", sim.Signs{{Means: sim.SignStarting}}, false, func() { a.do(on.Command) }, saying(on.Name, on.Note))
 }
 
 // offer is a big button along the bottom. It says how wide it was.
@@ -187,8 +140,7 @@ func (a *app) offer(p pen, x float64, id string, line sim.Signs, main bool, do f
 // walking is whether you're in a room that you're only passing through.
 func (a *app) walking() bool { return a.scene == "run" && strings.HasPrefix(a.where(), "walk") }
 
-// goOn walks on by yourself, if you're standing somewhere with nothing left to choose. That's
-// only after carrying on with a run, or once you've spent what you stopped to spend.
+// goOn advances once per visible stop after its dwell, including after reload.
 func (a *app) goOn() {
 	if !a.walking() || a.next != nil || a.fade != nil || a.over != "" || a.now-a.since < lookRound || !a.onlyPassing(a.view) {
 		return
@@ -201,37 +153,8 @@ func (a *app) onlyPassing(v player.View) bool {
 	if a.script != nil && a.script.manual || !v.Between || v.Row == nil || v.Row.Phase != sim.Walking {
 		return false
 	}
-	choosing := offered(v, sim.OpenUp) != nil || v.Row.Paused && v.CanGrow
+	choosing := v.Row.Paused && v.CanGrow
 	return !choosing && offered(v, sim.WalkOn) != nil
-}
-
-// passBy walks on without showing you the room, if there's nothing in it for you. Whatever
-// happens on the way is shown over what's already on the screen.
-func (a *app) passBy() bool {
-	if !a.onlyPassing(*a.next) || a.next.Row.Paused { // you might still be looking at your talents
-		return false
-	}
-	events, ok := a.send(sim.Command{Kind: sim.WalkOn})
-	if !ok {
-		return false
-	}
-	if i := slices.IndexFunc(events, func(e sim.Event) bool { return e.Kind == sim.FightStarted }); i >= 0 {
-		events = events[:i] // the rest belongs to the next screen
-	}
-	a.passed = true
-	a.direct(events)
-	a.then(a.walkOff)
-	a.wait(walkingOff)
-	return true
-}
-
-// How long you see yourself leave.
-const walkingOff = 340.0
-
-func (a *app) walkOff() {
-	you := a.you()
-	you.goal = wide + 200
-	you.play("walk", a.now)
 }
 
 // stop is somewhere on the map: a camp, a vault, or a crypt.

@@ -37,7 +37,7 @@ effect {
 talent { id = "rooted", name = "Rooted", cards = { "totem" }, effects = { rooted = true } }
 effect {
   id = "rooted", name = "Rooted",
-  text = "what's still standing after a fight takes the next empty place in the board",
+  text = "a surviving Totem lets you catch your breath and gives enemies 2 Vulnerability in the next fight",
   on_fight_end = { leave_standing() },
   signs = { "later > held" },
 }

@@ -161,13 +161,15 @@ func (a *app) send(c sim.Command) ([]sim.Event, bool) {
 
 // arrive is when the screen has caught up.
 func (a *app) arrive() {
-	if a.next == nil || a.passBy() {
+	if a.next == nil {
 		return
 	}
 	old, was := a.view, a.where()
-	passed := a.passed
-	a.view, a.next, a.passed = *a.next, nil, false
-	if a.where() == was && !passed {
+	a.view, a.next = *a.next, nil
+	if a.where() == was {
+		if was == string(sim.Placing) {
+			a.beginSlide(old.Row)
+		}
 		a.setTheStage()
 		return
 	}
@@ -388,7 +390,7 @@ func (a *app) run(p pen) {
 	case string(sim.Routing):
 		a.chart(p)
 	case string(sim.Placing):
-		a.board(p)
+		a.drawStair(p)
 	case string(sim.Choosing):
 		a.memory(p)
 	default:

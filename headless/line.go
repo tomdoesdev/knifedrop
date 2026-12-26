@@ -14,6 +14,11 @@ import (
 // Line is one line of a file: a setup or run, a command, or a check on its own.
 // Any of them can also carry an Expect, which is checked afterwards.
 type Line struct {
+	Select   int          `json:"select,omitempty"`
+	Swap     CardRef      `json:"swap,omitempty"`
+	Force    CardRef      `json:"force,omitempty"`
+	Undo     bool         `json:"undo,omitempty"`
+	Commit   bool         `json:"commit,omitempty"`
 	Note     string       `json:"note,omitempty"`
 	Setup    *Setup       `json:"setup,omitempty"`  // one fight, set up exactly
 	Run      *RunSetup    `json:"run,omitempty"`    // a whole run, set up exactly
@@ -77,7 +82,7 @@ func (l Line) check() error {
 		return errors.New(`"at" only goes with "play", "activate", and "move"`)
 	case l.Move != "" && l.At == nil:
 		return errors.New(`"move" needs "at"`)
-	case (l.Put == "") != (l.In == 0):
+	case (count(l.Put != "", l.Swap != "", l.Force != "") == 0) != (l.In == 0):
 		return errors.New(`"put" and "in" go together`)
 	case l.Discard != nil && l.Clear == "":
 		return errors.New(`"discard" only goes with "clear"`)
@@ -94,7 +99,7 @@ func (l Line) IsCommand() bool { return l.commands() > 0 }
 func (l Line) commands() int {
 	return count(l.Equip != "", l.Unequip != "", l.Play != "", l.Clear != "", l.Drop != nil, l.Activate != "",
 		l.Ability, l.End, l.Rest, l.Talent != "", l.Tree != "", l.Move != "", l.Reload,
-		l.Put != "", l.Back != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset)
+		l.Put != "", l.Back != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset, l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit)
 }
 
 func count(set ...bool) int {
@@ -113,7 +118,7 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 	switch {
 	case l.Equip != "", l.Unequip != "":
 		return l.loadout(r)
-	case l.Put != "", l.Back != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset:
+	case l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit, l.Put != "", l.Back != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset:
 		return l.delve(r)
 	case l.Talent != "":
 		return l.memory(r)

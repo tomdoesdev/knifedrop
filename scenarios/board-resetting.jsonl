@@ -1,12 +1,10 @@
-{"note":"Reset restores the original placements, merges and hand until you set off."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch"],"health":40,"delve":{"id":"crown","row":["coffin","rats^","","","ogre^"],"hand":["rats","thin_air"]}}}
-{"reset":true,"fails":"already where it started"}
-{"put":"ogre","in":6}
-{"put":"rats#4","in":2}
-{"put":"thin_air","in":3,"expect":{"run":{"delve":{"row":["coffin","rats^*2","thin_air","","","ogre^","","",""],"hand":[]}}}}
+{"note":"Undo restores both original hand identities across two exchanges."}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","shape":{"columns":1,"rows":3},"row":["rats","ghouls","quiet_corner"],"links":[[1],[1]],"hand":["quiet_corner","rats"],"path":["camp"]},"threat":0}}
+{"swap":"quiet_corner","in":1}
+{"swap":"rats","in":2}
+{"expect":{"run":{"delve":{"hand":["ghouls","rats"],"line":["quiet_corner","rats"]}}}}
 {"reload":true}
-{"reset":true,"expect":{"run":{"threat":0,"delve":{"row":["coffin","rats^","","","ogre^","","","",""],"hand":["rats","thin_air"]}}}}
-{"reset":true,"fails":"already where it started"}
-{"put":"thin_air","in":3}
-{"walk":true}
-{"reset":true,"fails":"can't do that now"}
+{"undo":true}
+{"expect":{"run":{"delve":{"hand":["rats","rats"]}}}}
+{"undo":true}
+{"expect":{"run":{"delve":{"line":[],"hand":["quiet_corner","rats"],"reachable":[1]}}}}

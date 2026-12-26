@@ -121,6 +121,10 @@ func answer(s *session.Session, out io.Writer, text string) error {
 	case "map":
 		look(s, out).showMap()
 	default:
+		if action, ok := strings.CutPrefix(text, "scout "); ok {
+			look(s, out).scout(s.Run, action)
+			return nil
+		}
 		if at, ok := inspects(text); ok {
 			look(s, out).inspect(at)
 			return nil

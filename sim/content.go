@@ -240,6 +240,9 @@ func loadLibrary(files fs.FS) (*library, error) {
 	}
 	lib.content = in.content
 	lib.spare.put(in)
+	if err := lib.content.checkStairs(); err != nil {
+		return nil, err
+	}
 	return lib, nil
 }
 

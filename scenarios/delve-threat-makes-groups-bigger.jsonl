@@ -1,3 +1,5 @@
-{"note": "At 60 threat, every group of monsters is one bigger, on top of being at least level 2."}
-{"run": {"seed": 1, "threat": 58, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "hand": ["ogre"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest"], "path": ["camp"]}}}
-{"walk": true, "expect": {"said": ["every group of monsters is one bigger"], "run": {"threat": 60, "delve": {"threat_level": 3}}}}
+{"note":"A paid journey crosses the third notice. Revealed teams stay fixed until the next deal."}
+{"run":{"seed":1,"threat":59,"deck":["punch"],"delve":{"id":"crown","shape":{"columns":1,"rows":1},"row":["quiet_corner"],"path":["camp"]}}}
+{"select":1}
+{"commit":true,"expect":{"said":["the dungeon adds reinforcements to future deals"],"run":{"threat":60,"delve":{"threat_level":3}}}}
+{"walk":true,"expect":{"run":{"delve":{"phase":"map"}}}}

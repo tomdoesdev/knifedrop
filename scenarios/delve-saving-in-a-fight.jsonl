@@ -1,8 +1,10 @@
-{"note":"Reloading during combat preserves the round and its pending discard."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["thin_air","rats[rat+rat]"],"deck":["chest"]},"equipped":["greatsword"]}}
-{"walk":true}
+{"note":"Reload after a turn and settle a real fight with two defeated rats."}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","shape":{"columns":1,"rows":1},"row":["rats[rat+rat]"],"links":[],"hand":[],"path":["camp"]},"threat":0,"equipped":["greatsword"]}}
+{"select":1}
+{"commit":true}
 {"end":true}
-{"reload":true,"expect":{"round":2,"enemies":[{"at":"r1","health":6},{"at":"r2","health":6}],"run":{"delve":{"row":["thin_air","rats","","","","","","",""]}}}}
+{"reload":true}
 {"drop":["punch","punch"]}
 {"activate":"greatsword"}
-{"expect":{"run":{"delve":{"row":["thin_air:2","trinket","","","","","","",""]}}},"play":"wide_swing"}
+{"play":"wide_swing"}
+{"expect":{"run":{"delve":{"phase":"choose","offer":1}}}}

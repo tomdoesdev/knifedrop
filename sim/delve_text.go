@@ -205,7 +205,7 @@ func Rouses(seen int) string {
 	case leastLevel(seen) > leastLevel(seen-1):
 		return fmt.Sprintf("every monster is at least level %d", leastLevel(seen))
 	}
-	return "every group of monsters is one bigger"
+	return "the dungeon adds reinforcements to future deals"
 }
 
 // newcomers is the monsters that only start turning up at a level of threat.

@@ -141,18 +141,23 @@ func (a *app) keys() {
 			return
 		}
 	}
+	a.screenKeys()
+}
+
+func (a *app) screenKeys() {
 	switch {
 	case a.over == "log":
 		a.logKeys()
 	case a.over == "replace":
 		a.gearKeys()
 	case a.over != "":
+	case a.where() == string(sim.Placing):
+		a.stairKeys()
 	case a.where() == "fight":
 		a.fightKeys()
 	case a.pressed(ebiten.KeyEnter):
 		a.press1("go")
-	case a.pressed(ebiten.KeyR):
-		a.press1("reset")
+
 	}
 }
 

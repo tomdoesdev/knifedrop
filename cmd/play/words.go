@@ -12,17 +12,18 @@ import (
 	"knifedrop/sim"
 )
 
-const help = `The board
-  put rats 3           put a card in a place, or on top of what's there. It swaps with other cards,
-                       and Another Prisoner keeps it for you
-  back rats            take one back
+const help = `The Hollow Stair
+  select 2             choose an open slot in this row
+  swap quiet_corner 12 replace an open slot and keep its card
+  force skeletons 13   spend a monster to reach a locked slot and fight it too
+  scout select 2       preview any select, swap or force without spending it
+  undo                 take back the last pick and its hand change
+  commit               start the walk once every row is chosen
+  walk                 continue along the line
   equip buckler        prepare gear before walking. Use "unequip buckler" to take it off
   equip greatsword remove hookblade buckler
-  reset                put every card back where it was before you moved any
-  walk                 go to the next card
-  open                 try your luck with what's where you're standing, such as a coffin
-  pick grit            take a card from loot or an unknown memory for your own deck, or "pick none"
-  If you have two the same, add its number, such as "put rats#12 3"
+  pick grit            take a card from loot or an unknown memory, or "pick none"
+  Use the copy number to distinguish duplicates, e.g. "force rats#12 13"
 
 The map
   go 3                 take the path to a stop, by its number on the map
@@ -59,17 +60,18 @@ A line from a scenario works too, such as {"walk":true}.
 
 // plain are the commands that are just one word.
 var plain = map[string]headless.Line{
+	"undo": {Undo: true}, "commit": {Commit: true},
 	"rest": {Rest: true}, "end": {End: true},
-	"walk": {Walk: true}, "open": {Open: true}, "reset": {Reset: true}, "ability": {Ability: true},
+	"walk": {Walk: true}, "open": {Open: true}, "ability": {Ability: true},
 }
 
 // named are the ones that take a single name, which can be more than one word.
 var named = map[string]func(name string) headless.Line{
 	"remember": readMemory,
 	"unlock":   func(name string) headless.Line { return headless.Line{Tree: sim.TreeID(name)} },
-	"back":     func(name string) headless.Line { return headless.Line{Back: headless.CardRef(name)} },
-	"unequip":  func(name string) headless.Line { return headless.Line{Unequip: headless.CardRef(name)} },
-	"pick":     func(name string) headless.Line { return headless.Line{Pick: headless.CardRef(name)} },
+
+	"unequip": func(name string) headless.Line { return headless.Line{Unequip: headless.CardRef(name)} },
+	"pick":    func(name string) headless.Line { return headless.Line{Pick: headless.CardRef(name)} },
 }
 
 // read turns what you typed into a line.
@@ -95,8 +97,8 @@ func read(text string) (headless.Line, error) {
 		return headless.Line{Drop: cards[headless.CardRef](rest)}, nil
 	case "move":
 		return readMove(rest)
-	case "put":
-		return readPut(rest)
+	case "select", "swap", "force":
+		return readSlot(word, rest)
 	case "go":
 		return readGo(rest)
 	case "play":
@@ -122,14 +124,6 @@ func readGo(words []string) (headless.Line, error) {
 		return headless.Line{}, errors.New("say which stop on the map to go to, by its number, such as: go 3")
 	}
 	return headless.Line{Go: to}, nil
-}
-
-func readPut(words []string) (headless.Line, error) {
-	in, err := strconv.Atoi(words[len(words)-1])
-	if err != nil || len(words) != 2 {
-		return headless.Line{}, errors.New("say which card, and where to put it, such as: put rats 3")
-	}
-	return headless.Line{Put: headless.CardRef(words[0]), In: in}, nil
 }
 
 func readMove(words []string) (headless.Line, error) {
@@ -197,12 +191,14 @@ func verb(l headless.Line) []any {
 		return []any{"clear", l.Clear}
 	case l.Drop != nil:
 		return []any{"drop"}
-	case l.Put != "":
-		return []any{"put", l.Put, l.In}
+	case l.Select > 0:
+		return []any{"select", l.Select}
+	case l.Swap != "":
+		return []any{"swap", l.Swap, l.In}
+	case l.Force != "":
+		return []any{"force", l.Force, l.In}
 	case l.Go != 0:
 		return []any{"go", l.Go}
-	case l.Back != "":
-		return []any{"back", l.Back}
 	case l.Equip != "":
 		return []any{"equip", l.Equip}
 	case l.Unequip != "":

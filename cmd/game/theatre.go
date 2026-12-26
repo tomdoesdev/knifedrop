@@ -31,7 +31,6 @@ type theatre struct {
 	flash   float64
 	snapped map[sim.Subject]float64 // when someone's plan was broken
 
-	passed   bool     // you've walked on, so whatever's next is somewhere else, even if it's another fight
 	aimed    sim.Rank // where the last thing you did was aimed
 	trouble  string
 	troubled float64
@@ -250,9 +249,7 @@ func (a *app) moveScreen() {
 			a.place(i)
 		}
 	case where == string(sim.Placing):
-		for i, c := range a.view.Row.Hand {
-			a.moveBoardCard(i, c)
-		}
+		a.moveStair()
 	case where == "stop":
 		a.walkIn(stopAt)
 	case a.walking():
