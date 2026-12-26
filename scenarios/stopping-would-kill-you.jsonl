@@ -1,4 +1,4 @@
 {"note":"You're warned if ending your turn now would kill you, even if it's the bleeding that does it. Then you can do something about it."}
-{"setup":{"seed":1,"health":9,"auras":{"bleeding":1},"hand":["guard"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"at":"r1","id":"skeleton","step":1}]},"expect":{"loses":9,"dies":true}}
+{"setup":{"seed":1,"health":9,"auras":{"bleeding":2},"hand":["guard"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"at":"r1","id":"skeleton","step":1}]},"expect":{"loses":9,"dies":true}}
 {"play":"guard","expect":{"loses":3,"dies":false}}
 {"end":true,"expect":{"health":6}}

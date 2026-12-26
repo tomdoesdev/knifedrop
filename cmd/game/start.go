@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"math"
 	"slices"
 
@@ -88,28 +89,17 @@ func (a *app) person(p pen, one sim.Adventurer, x, w float64, chosen bool) {
 	p.notched(x+6, y+6, w-12, h-12, 17, ink)
 	p.write(bold, 58, x+38, y+68, bone, left, one.Name)
 	p.fitted(bold, 28, x+38, y+122, w-76, lamp, left, treeName(one.Tree))
-	lines := []tipRow{
-		{nil, one.Passive},
-		{firstLine(one.Signs), one.AbilityName + ". " + one.Ability},
-		{sim.Signs{{Means: sim.SignEachTurn}, {Means: sim.SignThen}, {Means: sim.SignBreathing, N: one.Recovery}}, "Breath they get back each turn"},
-		{sim.Signs{{Means: "bag", N: one.Slots}}, "How much their belt holds"},
+	// Keep the descriptions next to their names and label the two base
+	// stats explicitly. A new player hasn't learned the symbols yet.
+	at := y + 172
+	for _, entry := range []struct{ title, text string }{
+		{"Passive", one.Passive},
+		{one.AbilityName + " · Once per fight", one.Ability},
+	} {
+		p.fitted(label, 24, x+38, at, w-76, pale, left, entry.title)
+		at += p.paragraph(plain, 25, x+38, at+24, w-76, bone, left, entry.text) + 64
 	}
-	at := y + 166
-	for _, r := range lines {
-		indent := 0.0
-		if len(r.signs) > 0 {
-			p.fittedSigns(r.signs, x+38, at+20, 36, 150, left, onDark)
-			indent = 172
-		}
-		at += max(56, p.paragraph(plain, 24, x+38+indent, at+4, w-76-indent, bone, left, r.text)+26)
-	}
-}
-
-func firstLine(lines []sim.Signs) sim.Signs {
-	if len(lines) == 0 {
-		return nil
-	}
-	return lines[0]
+	p.fitted(label, 24, x+38, y+h-58, w-76, bone, left, fmt.Sprintf("Recovery per turn    %d      •      Belt slots    %d", one.Recovery, one.Slots))
 }
 
 func treeName(id sim.TreeID) string {

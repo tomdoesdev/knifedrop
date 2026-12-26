@@ -6,7 +6,7 @@
 
 **The board and fights share the same items,** and anything you have could help you in either. [You only find them](dungeon.md#items-are-found-not-drawn-direction), and each is gone once you've used it, unless it has [uses left](#items-with-several-uses-decided).
 
-**An item does one thing on the board, and something related in a fight.** You should be able to guess one from the other. **[Example]** Flash Powder means monsters start the fight blinded, or it blinds one of them in the middle of it.
+**An item does one thing on the board, and something related in a fight.** You should be able to guess one from the other. **[Example]** Flash Powder means monsters start the fight Blinded, or it Blinds one of them in the middle of it.
 
 **You keep them in one of two places:**
 

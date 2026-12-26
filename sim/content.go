@@ -74,7 +74,7 @@ func (c content) checkRules() error {
 		return fmt.Errorf("the rules need a card or an item called %q", id)
 	}
 	hasAura := func(id AuraID) bool { _, ok := c.auras[id]; return ok }
-	if id, ok := lacking([]AuraID{Exhausted, emboldened, collared, arrivingTired, caughtBreath}, hasAura); ok {
+	if id, ok := lacking([]AuraID{Exhausted, fierce, vulnerability, arrivingTired, caughtBreath}, hasAura); ok {
 		return fmt.Errorf("the rules need an aura called %q", id)
 	}
 	if id, ok := lacking(ruleEffects, c.hasEffect); ok {
@@ -85,6 +85,11 @@ func (c content) checkRules() error {
 
 func (c content) hasEffect(id EffectID) bool {
 	return slices.ContainsFunc(c.effects, func(e Effect) bool { return e.ID == id })
+}
+
+func (c content) effectNamed(id EffectID) string {
+	e, _ := find(c.effects, func(e Effect) bool { return e.ID == id })
+	return e.Name
 }
 
 // lacking is the first ID that isn't there, if any aren't.

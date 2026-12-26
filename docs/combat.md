@@ -22,12 +22,12 @@ Pushing and pulling enemies along the line is where positioning comes in:
 
 ### Super effective range [Decided]
 
-**Some cards do something extra to an enemy who's standing in the right ranks.** It's on top of what the card always does. So a Jab hits anyone just as hard, but up close, it also leaves them off balance.
+**Some cards do something extra to an enemy who's standing in the right ranks.** It's on top of what the card always does. So a Jab hits anyone just as hard, but up close, it also draws a bonus card.
 
 - **The bonus doesn't have to be damage.** It could be block, a card, or a condition, and that's usually more interesting.
 - **It goes by ranks, and empty ones count.** So you can see where it works by looking at the floor.
 - **It isn't always up close.** A Lunge is best against someone in the middle of the line.
-- **Not every card has one.** Slip, items, and cards that already do a lot are the same everywhere, so there's less to read.
+- **Not every card has one.** Pocket Sand, items, and cards that already do a lot are the same everywhere, so there's less to read.
 - **What counts is where they're standing as you play the card,** even if it moves them.
 
 **The choice:** hit whoever matters most from here, or move someone first, and get more out of it?
@@ -38,8 +38,8 @@ Pushing and pulling enemies along the line is where positioning comes in:
 
 **An enemy that taunts you protects everyone behind it.** You can still aim at them, but your hits do much less. It's how someone at the back stays worth getting to, now that you can hit anyone.
 
-- **There are always ways past it.** Beat it, push it behind them, or drag or [sidestep](rules.md#slipping-an-attack) to whoever you want.
-- **It only takes from hits.** Fire and bleeding do as much as usual, and so do conditions such as a daze.
+- **There are always ways past it.** Beat it, push it behind them, or drag or [sidestep](rules.md#pocket-sand-and-sidestep) to whoever you want.
+- **It only takes from hits.** Fire and bleeding do as much as usual, and so does being stunned.
 - **Only some enemies do it,** so it says what kind of fight this is. **[Example]** A Skeleton Warrior taunts, and guards the Mages and Archers behind it.
 
 ### Traps in the line [Direction]
@@ -93,7 +93,7 @@ Pushing and pulling enemies along the line is where positioning comes in:
 
 - **Most cards aren't part of one,** and chains ignore each other. A card from one never moves another along.
 - **Its cards still work alone.** Out of order, they're ordinary cards, so they're never wasted.
-- **You have to finish it in one turn,** but you can play other cards in between. Getting the right cards together is hard enough.
+- **You have to finish it in one turn.** A consecutive chain also requires playing its cards back to back.
 - **What you earn is free, and only for that turn.** It doesn't lead to anything else, so a chain always ends, unless a [talent](talents.md) says otherwise.
 - **You always see how far along you are,** and the card that comes next [stands out](rules.md#cards-worth-playing-now).
 - **A chain belongs to its cards,** and not to the talent that taught you them. So [gear](character.md#gear-direction), or another tree, could give you the same one.
@@ -101,11 +101,11 @@ Pushing and pulling enemies along the line is where positioning comes in:
 
 **The choice:** play this now, or hold it until I have the rest of the chain?
 
-**[Example] One-two:** play a Jab, then a Flurry of Blows, and you earn an Uppercut. The Jab also draws a [bonus card](rules.md#bonus-cards), so it helps you find the Flurry without filling up your hand.
+**One-two** takes two consecutive Jabs. Against ranks 1 and 2 each draws a [bonus card](rules.md#bonus-cards), so the first might find you the second. The free Uppercut ends your turn.
 
-**[Example] Starting one early:** when someone [misses you](#answering-an-attack-direction), your hook counts as a Jab. So your next turn begins with the chain already going.
+**Keep going** carries the first step into the next turn after an Uppercut. Play a Jab first to finish the pair.
 
-**What breaks a chain** is your turn ending, or clearing a [Fumble](#cards-that-get-in-your-way-direction).
+**Your turn ending or clearing a [Fumble](#cards-that-get-in-your-way-direction) clears progress and unused rewards.** Playing a different card interrupts an unfinished One-two.
 
 ## Quick action [Decided]
 
@@ -136,13 +136,13 @@ Once per turn, without adding exertion, you can do **one** of these:
 | **Block it** | Stops the damage on the turn it lands | Block fades every turn, so it's wasted on a quiet one |
 | **Break it** | Hit them hard enough while they wind up, and the attack is lost | Quick attacks can't be broken |
 | **Delay it** | Pushes it to a later turn | It hits harder when it comes |
-| **Slip it** | It misses you, however hard it hits, and you hit back | Only on the turn it lands, and one attack at a time. You need [the right cards](talents.md#the-striker) |
-| **Dodge it** | It misses you, and tires you out instead. The harder the hit, the more it takes | Only the [Striker](talents.md#fleet-footwork-direction) can, for as long as they've breath to, and not after overexerting |
+| **Blind them** | One attack misses you, however hard it hits | Only on the turn it lands, and one attack at a time. You need [the right cards](talents.md#the-striker) |
+| **Dodge it** | Spend breath to avoid some or all of a hit | [Strikers](talents.md#fleet-footwork-direction) get three dodge pips each turn, minus one per attack card. Overexerting costs you your footing |
 | **Outrun it** | Kill them before it lands | You've done nothing about the others |
 
 - **You always see how much it takes to break an attack.** Hits on that enemy count towards it from when the attack starts until it lands. After a break, they start their next one, and that enemy takes more to break each time. So you can't stop anyone forever.
 - **Delaying is borrowing.** Nothing stops you from delaying the same attack again, but the debt keeps growing, and it might land on top of something else.
-- **Moving them works too.** An enemy that's [too far back](#fighting-in-a-line-direction) has to step up before its clock moves again. That costs it time, and adds no debt. Dazing one does the same, wherever it is.
+- **Moving them works too.** An enemy that's [too far back](#fighting-in-a-line-direction) has to step up before its clock moves again. That costs it time, and adds no debt. Stunning one does the same, wherever it is.
 
 **Considered and left out**
 

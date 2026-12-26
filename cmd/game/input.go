@@ -36,6 +36,7 @@ func (z zone) has(x, y float64) bool {
 
 // tip is what something means, in words. You see it by pointing at something and waiting.
 type tip struct {
+	body  sim.Description
 	title string
 	rows  []tipRow
 }
@@ -62,6 +63,16 @@ func noting(name, words string, notes []sim.Note, more ...string) *tip {
 		t.rows = append(t.rows, tipRow{sim.Signs{n.Sign}, n.Name + ": " + n.Text})
 	}
 	t.rows = append(t.rows, says("", more...).rows...)
+	return t
+}
+
+// describing keeps the same words and values on the face and in the larger tip.
+func describing(name, fallback string, words sim.Description, notes []sim.Note, more ...string) *tip {
+	if len(words) == 0 {
+		return noting(name, fallback, notes, more...)
+	}
+	t := noting(name, "", notes, more...)
+	t.body = words
 	return t
 }
 

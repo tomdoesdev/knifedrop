@@ -107,7 +107,7 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 
 ![Asking what something means](pictures/fight-words.png)
 
-**Hold on anyone, and everything else goes dark.** It says what they're doing in one short line. Then each thing that needs explaining, such as being off balance, gets its symbol and a sentence, once. Your own box leaves out your talents, which have a screen.
+**Hold on anyone, and everything else goes dark.** It says what they're doing in one short line. Then each thing that needs explaining, such as Vulnerability, gets its symbol and a sentence, once. Your own box leaves out your talents, which have a screen.
 
 ## The Keeper [Direction]
 
@@ -119,7 +119,7 @@ This one also shows what a Striker sees:
 
 - **The breath that dodging would take,** as blue pips. What you'd dodge is already off the number over your head.
 - **A chain that's halfway done,** and what it would earn. The card that finishes it glows, like any card that's [worth playing now](../rules.md#cards-worth-playing-now).
-- **A dazed brute:** the clock says it's lost its turn, and its attack waits underneath.
+- **A stunned brute:** the clock says it's lost its turn, and its attack waits underneath.
 - **At the top left, a dare from the terrain,** with a tick while you're still keeping to it.
 
 ## An unknown memory [Direction]

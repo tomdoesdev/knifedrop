@@ -90,8 +90,8 @@ func (f *Fight) standingAt(at Rank) int {
 // rank itself.
 func (f *Fight) checkTarget(card CardKind, at Rank) error {
 	switch {
-	case card.slips:
-		return f.canDodge(at)
+	case card.timed:
+		return f.canTime(at)
 	case card.passes:
 		return f.canStepPast(at)
 	case card.strikes != nil && at >= 0 && !at.Waiting():
@@ -129,9 +129,15 @@ func (f *Fight) putInLine(at Rank, turns int) {
 	f.emit(e)
 }
 
+// DelayedStrike keeps the targeting prompt and the actual landing time
+// together when a talent lets the strike land immediately.
+func (f *Fight) DelayedStrike(k CardKind) bool {
+	return k.Strikes() && !f.Has(You, thunderhead)
+}
+
 // callDown aims a strike at a rank. It lands next turn, unless you don't have to wait.
 func (f *Fight) callDown(at Rank) {
-	if f.Has(You, thunderhead) {
+	if !f.DelayedStrike(f.using.Kind()) {
 		f.strikes(f.using.ID, at)
 		return
 	}

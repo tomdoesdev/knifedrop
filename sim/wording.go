@@ -38,9 +38,15 @@ func (e Event) String() string {
 	case AuraGained:
 		return e.gained()
 	case AuraEnded:
-		return fmt.Sprintf("%s no longer %s.", e.who("is"), strings.ToLower(e.Text))
+		return fmt.Sprintf("%s %s ends.", e.whose(), e.Text)
 	case AuraRefused:
-		return fmt.Sprintf("%s safe from %s.", e.who("is"), strings.ToLower(e.Text))
+		return fmt.Sprintf("%s get %s.", e.who("can't"), e.Text)
+	case HitStopped:
+		return fmt.Sprintf("Something stops that from hitting %s.", e.them())
+	case EnemyStood:
+		return fmt.Sprintf("The %s stands its ground, and can't be moved.", e.Name)
+	case EnemyStuck:
+		return fmt.Sprintf("The %s is stuck where it is.", e.Name)
 	case AuraHurt:
 		return fmt.Sprintf("%s %d damage from %s.", e.who("takes"), e.Amount, strings.ToLower(e.Text))
 	case EnemyLostTurn:
@@ -102,7 +108,7 @@ func (e Event) String() string {
 	case EnemyJoined:
 		return fmt.Sprintf("The %s joins the fight, at %s.", e.Name, e.Target.Place())
 	case EnemyMissed:
-		return fmt.Sprintf("The %s swings at you, and misses. You hook it.", e.Name)
+		return fmt.Sprintf("The %s swings at you, and misses.", e.Name)
 	case AttackDodged:
 		return fmt.Sprintf("You dodge %d damage from the %s, for %d exertion.", e.Amount, e.Name, e.Blocked)
 	case EnemyRose:
@@ -239,9 +245,9 @@ func (e Event) played() string {
 
 func (e Event) gained() string {
 	if e.Amount > 1 {
-		return fmt.Sprintf("%s %s (%d).", e.who("is"), strings.ToLower(e.Text), e.Amount)
+		return fmt.Sprintf("%s %s %d.", e.who("gets"), e.Text, e.Amount)
 	}
-	return fmt.Sprintf("%s %s.", e.who("is"), strings.ToLower(e.Text))
+	return fmt.Sprintf("%s %s.", e.who("gets"), e.Text)
 }
 
 func (e Event) delayed() string {
@@ -263,7 +269,22 @@ func (e Event) who(verb string) string {
 	if e.Name != "" {
 		return fmt.Sprintf("The %s %s", e.Name, verb)
 	}
-	return "You " + map[string]string{"is": "are", "takes": "take"}[verb]
+	return "You " + map[string]string{"is": "are", "takes": "take", "gets": "get", "can't": "can't"}[verb]
+}
+
+// whose is for something that an enemy has, or you have.
+func (e Event) whose() string {
+	if e.Name != "" {
+		return fmt.Sprintf("The %s's", e.Name)
+	}
+	return "Your"
+}
+
+func (e Event) them() string {
+	if e.Name != "" {
+		return "the " + e.Name
+	}
+	return "you"
 }
 
 // Plan describes what an enemy is doing, and when it lands if that isn't this turn.
@@ -273,17 +294,33 @@ func (f *Fight) Plan(e Enemy) string {
 	}
 	first := ""
 	if a, loses := f.losesTurn(e); loses {
-		first = strings.ToLower(a.Name) + ", loses its turn, then "
+		first = strings.ToLower(a.Name) + ", " + losing(f.turnsLost(e)) + ", then "
 	} else if e.Next().advance {
-		first = "moves to the front, then "
+		first = f.stepping(e)
 	}
 	if e.At.Waiting() {
 		return strings.TrimSuffix(first, ", then ")
 	}
 	if f.willMiss(e) {
-		return "misses you, and gets hooked"
+		return "misses you"
 	}
 	return first + f.doing(e) + e.when()
+}
+
+// stepping is for an enemy that has to get to the front first.
+func (f *Fight) stepping(e Enemy) string {
+	if !f.stuck(e) {
+		return "moves to the front, then "
+	}
+	return "stuck where it is, then moves to the front, then "
+}
+
+// losing is for an enemy whose clock has stopped.
+func losing(turns int) string {
+	if turns > 1 {
+		return fmt.Sprintf("loses %d turns", turns)
+	}
+	return "loses its turn"
 }
 
 // doing is what's on an enemy's clock.
@@ -337,36 +374,22 @@ func (m Move) hitting(damage int) string {
 // counted is its name, and how much of it there is.
 func (a Aura) counted(stacks int) string {
 	if stacks > 1 {
-		return fmt.Sprintf("%d %s", stacks, a.Name)
+		return fmt.Sprintf("%s %d", a.Name, stacks)
 	}
 	return a.Name
 }
 
 // named is for whatever gives it out. Once someone has it, the time left
 // matters more. What it does is in the notes, which notes.go writes.
-func (a Aura) named(stacks int) string {
-	name := strings.ToLower(a.Name)
-	if stacks > 1 {
-		name = fmt.Sprintf("%d %s", stacks, name)
-	}
-	if a.Lasts == 1 {
-		name += " for a turn"
-	} else if a.Lasts > 1 {
-		name += fmt.Sprintf(" for %d turns", a.Lasts)
-	}
-	return name
+func (a Aura) named(stacks int, t Term) string {
+	return a.counted(stacks) + turnsOnly(t.or(a.usual)).words()
 }
 
-// slipped is for a card that makes someone's attack miss you.
-func (a Aura) slipped() string {
-	text := "someone about to attack misses you"
-	for _, p := range a.parts {
-		if p.ID != misses {
-			text += ", " + p.text()
-		}
-	}
-	return text
-}
+// turnsOnly leaves out anything else that ends it, because the note says that.
+func turnsOnly(t Term) Term { return Term{Turns: t.Turns} }
+
+// named is how a card says that it gives someone an aura.
+func (it gift) named(c *content) string { return c.auras[it.aura].named(it.n.fixed, it.term) }
 
 // clearCost explains what it takes to clear a negative card.
 func (c CardKind) clearCost() error {
@@ -420,3 +443,23 @@ func (e Event) unlocked() string {
 
 // lowerFirst is for something with a capital, in the middle of a sentence.
 func lowerFirst(text string) string { return strings.ToLower(text[:1]) + text[1:] }
+
+// Describe explains the remaining dodge capacity even when the bar still
+// has room. Recovery cannot buy back footwork spent on attacks.
+func (f Footing) Describe() string {
+	switch {
+	case f.Flat:
+		return "You're FLAT-FOOTED, so you can't dodge until you Blind someone"
+	case f.Pinned:
+		return "You're IMMOBILIZED, so you can't dodge"
+	case f.Attacks == 1:
+		return "You can dodge one attack of any size this turn"
+	case f.Attacks > 1:
+		return fmt.Sprintf("You can dodge %d attacks of any size this turn", f.Attacks)
+	case f.Damage > 0:
+		return fmt.Sprintf("You can dodge up to %d damage this turn", f.Damage)
+	case f.Fleet:
+		return "No dodge pips left this turn"
+	}
+	return ""
+}

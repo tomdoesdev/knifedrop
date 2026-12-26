@@ -1,0 +1,3 @@
+{"note":"Protection softens Bleeding, but not Torment, which is true damage."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":[],"auras":{"protection":2,"torment":{"stacks":3,"turns":2},"bleeding":{"stacks":3,"turns":2}},"enemies":[{"id":"ogre","at":"r1"}]}}
+{"end":true,"expect":{"health":46}}

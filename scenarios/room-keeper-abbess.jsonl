@@ -1,7 +1,7 @@
-{"note": "The Drowned Abbess hits harder the longer the fight lasts (3 more by her third attack, and 1 more for the hex), heals 3 a turn, and the first attack to get through gives you a Strain."}
+{"note": "The Drowned Abbess hits harder the longer the fight lasts (3 more by her third attack, and 1 more for the Vulnerability), heals 3 a turn, and the first attack to get through gives you a Fumble."}
 {"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "chapel", "level": 1, "asks": ["terrain", "terrain", "terrain"], "row": ["", "", "", "", "", "", "", "", "abbess[abbess]:3!"]}}}
-{"walk": true, "expect": {"said": ["surging, because floor 1", "water-fed, because floor 2", "grasping, because floor 3"], "strains": 0, "enemies": [{"at": "r1", "id": "abbess", "health": 42, "auras": {"surging": 1, "waterfed": 1, "grasping": 1}}]}}
+{"walk": true, "expect": {"said": ["On edge, because floor 1", "Mending 3, because floor 2", "Grasping, because floor 3"], "strains": 0, "enemies": [{"at": "r1", "id": "abbess", "health": 42, "auras":{"on_edge":1,"mending":3,"grasping":1}}]}}
 {"play": "punch"}
-{"end": true, "expect": {"strains": 1, "enemies": [{"at": "r1", "id": "abbess", "health": 39, "auras": {"surging": 1, "waterfed": 1}}]}}
+{"end": true, "expect": {"said": ["A Fumble goes into your discard pile", "Grasping ends"], "enemies": [{"at": "r1", "id": "abbess", "health": 39, "auras":{"on_edge":1,"mending":3}}]}}
 {"end": true}
 {"end": true, "expect": {"enemies": [{"at": "r1", "id": "abbess", "damage": 17}]}}

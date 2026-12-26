@@ -38,13 +38,14 @@ type Fight struct {
 	Enemies []Enemy // only the living ones, in the order they act
 	Outcome Outcome
 
-	Exertion int      // how many pips are full
-	Locked   int      // how many pips you can't use, from overexerting
-	Winded   bool     // you've locked them all, so you're spending this turn catching your breath
-	Drop     int      // how many cards you have to discard before you can do anything else
-	attacks  int      // how many you've played this turn
-	played   []CardID // this turn, in order, since anything last broke your chains
-	breath   int      // what you'll recover at the start of your next turn
+	Exertion  int      // how many pips are full
+	Locked    int      // how many pips you can't use, from overexerting
+	Winded    bool     // you've locked them all, so you're spending this turn catching your breath
+	Drop      int      // how many cards you have to discard before you can do anything else
+	attacks   int      // how many you've played this turn
+	dodgeCost int      // spent across all hits, even if something restores breath
+	played    []CardID // this turn, in order, since anything last broke your chains
+	breath    int      // what you'll recover at the start of your next turn
 
 	wasHurt  bool      // an attack has got past your block since your turn started
 	once     []reacted // what's already happened since then, if it only can once
@@ -124,20 +125,33 @@ func NewFight(seed uint64, s Setup, enemies []Enemy) (*Fight, []Event) {
 func (f *Fight) openFight(o OpeningAuras) {
 	for i, auras := range o.Auras {
 		for _, a := range auras {
-			f.SetAura(Subject(i+1), a.Aura, a.Stacks)
+			f.SetAura(Subject(i+1), a)
 		}
 	}
 	for _, a := range o.Yours {
-		f.SetAura(You, a.Aura, a.Stacks)
+		f.SetAura(You, a)
 	}
 	for i := range f.Enemies {
 		f.firstMove(&f.Enemies[i])
 	}
+	f.dropRefused()
 	// Starting effects react once, in the usual order, even when several
 	// sources contributed to one aura. Only report what happens afterwards.
 	before := len(f.events)
 	f.happens(You, onFightStart, moment{})
 	f.events = f.events[:before]
+}
+
+// dropRefused takes back whatever someone starts with that they can't have, because of
+// something else they start with.
+func (f *Fight) dropRefused() {
+	var refused []grant // found first, because what they can have depends on all of it
+	for _, g := range slices.Clone(f.grants) {
+		if g.on != You && f.refuses(g.on, g.aura.Kind(), g.stacks) {
+			refused = append(refused, g)
+		}
+	}
+	f.takeGrants(func(g grant) bool { return slices.Contains(refused, g) })
 }
 
 // startFight shuffles in any temporary cards before drawing the first hand.
@@ -173,8 +187,8 @@ func (f *Fight) giveBack() {
 		}
 	}
 	for _, g := range f.grants {
-		if g.on == You && g.aura.Kind().Outlasts() {
-			f.Lasting = append(f.Lasting, Lasting{g.aura, g.from.name, g.stacks})
+		if t := (Term{Until: g.until}); g.on == You && t.Outlasts() {
+			f.Lasting = append(f.Lasting, Lasting{g.aura, g.from.name, g.stacks, g.until})
 		}
 	}
 }
@@ -184,11 +198,11 @@ func (f *Fight) giveBack() {
 func (f *Fight) bringAuras() {
 	for _, id := range f.Talents {
 		if t := id.Kind(); t.helps && (t.Tier != Keystone || id == f.Keystone()) {
-			f.put(You, AuraID(id), source{name: string(id)}, 1)
+			f.put(You, AuraID(id), source{name: string(id)}, 1, Term{})
 		}
 	}
 	for _, l := range f.Lasting {
-		f.put(You, l.Aura, source{name: l.From}, l.Stacks)
+		f.put(You, l.Aura, source{name: l.From}, l.Stacks, Term{Until: l.Until})
 	}
 }
 
@@ -250,7 +264,7 @@ func (f *Fight) Check(c Command) error {
 
 func (f *Fight) startTurn(opening *OpeningAuras) {
 	f.Round++
-	f.Block, f.attacks = 0, 0
+	f.Block, f.attacks, f.dodgeCost = 0, 0, 0
 	f.wasHurt, f.once, f.stopping = false, nil, false
 	f.QuickUsed, f.Nimble = false, false
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
@@ -296,7 +310,7 @@ func (f *Fight) Recovery() int { return f.recovery(f.breaths()) }
 
 // recovery applies a penalty once to the whole turn, including base recovery.
 func (f *Fight) recovery(unplayed int) int {
-	return max(0, f.Adventurer.Kind().Recovery+unplayed-f.extra(You, BreathLost))
+	return max(0, f.Adventurer.Kind().Recovery+unplayed+f.extra(You, BreathGained)-f.extra(You, BreathLost))
 }
 
 // breaths is none while you're winded, because you've already caught your breath.

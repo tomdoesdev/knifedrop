@@ -1,6 +1,6 @@
 # Knifedrop: Design Index
 
-*Working title, a play on Daggerfall, which first inspired it. Living document, last updated 2026-12-25.*
+*Working title, a play on Daggerfall, which first inspired it. Living document, last updated 2026-12-26.*
 
 **This is one game, with one set of documents.** [The core game](docs/core.md) has all of it on one page. [The plan](docs/plan.md) says how far along it is, and what's next. Ideas from an older, bigger design that are still worth keeping are in [Later](docs/later.md).
 
@@ -52,7 +52,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 | [Your character](docs/character.md) | Waking up with nothing, where your cards come from, gear, blessings, and forgetting | Talents, board |
 | [Talents](docs/talents.md) | Remembering who you were: keystones, majors, and minors, experience, keepsakes, and the first two trees | Character, combat |
 | [Items](docs/items.md) | Stacking items on monsters, your belt, and items in a fight | Board, combat |
-| [Auras](docs/auras.md) | Anything that's true about you or an enemy for a while: how it starts, ends, and reacts, and how the board changes a fight | Combat, board, talents |
+| [Auras](docs/auras.md) | Anything that's true about you or an enemy for a while: the short list that everything shares, types of damage, how each one stacks, ends, and reacts, and how the board changes a fight | Combat, board, talents |
 | [The look](docs/look.md) | How the real game looks: symbols instead of sentences, attacks that hang over an enemy and drop each turn, colours, [a mockup of every screen](docs/look/screens.md), and [how it's built](docs/look/building.md) | Combat, board |
 | [Later](docs/later.md) | Ideas for once a single run is fun: unlocks, the last one who didn't get out, affixes, relics, and the director | |
 | [The plan](docs/plan.md) | How far along everything is, what doesn't have a job any more, what to build next, and what to look for when you play | |
@@ -86,7 +86,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 - **Your hand:** cards you don't play stay in it, and you draw a couple more each turn.
 - **Chains:** a few cards earn you another if you play them in order, in one turn.
 - **Quick action:** one a turn, for using a belt item or your ability.
-- **Auras:** anything that's true about someone for now, such as being off balance. It's also how the board changes a fight. The rest of the game looks for the aura, never where it came from.
+- **Auras:** anything that's true about someone for now, such as Burning or Fierce. Cards, monsters, and terrain share one short list of them. It's also how the board changes a fight. The rest of the game looks for the aura, never where it came from.
 
 **Who you become**
 

@@ -1,5 +1,5 @@
-{"note": "Two drums are no louder than one, but you have to stop both. They also inspire each other, so losing one knocks the other off balance."}
+{"note": "Two drums are twice as loud as one, because Fierce adds up, and you have to stop both. They also make each other Fierce, so losing one leaves the other Vulnerable."}
 {"setup": {"seed": 1, "hand": [], "draw": ["punch", "punch", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "rat", "at": "r1", "health": 18}, {"id": "drummer", "at": "r2", "health": 6}, {"id": "drummer", "at": "r3", "health": 6}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "damage": 5, "auras": {"inspired": 1}}, {"at": "r2", "damage": 6, "auras": {"inspired": 1}}, {"at": "r3", "damage": 6, "auras": {"inspired": 1}}]}}
-{"play": "punch", "at": "r2", "expect": {"enemies": [{"at": "r1", "damage": 5, "auras": {"inspired": 1}}, {"at": "r3", "damage": 4, "auras": {"off_balance": 1}}]}}
-{"play": "punch", "at": "r3", "expect": {"enemies": [{"at": "r1", "damage": 3, "auras": {"off_balance": 1}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "damage": 7, "auras":{"fierce":{"stacks":4,"until":"death"}}}, {"at": "r2", "damage": 6, "auras":{"fierce":{"stacks":2,"until":"death"}}}, {"at": "r3", "damage": 6, "auras":{"fierce":{"stacks":2,"until":"death"}}}]}}
+{"play": "punch", "at": "r2", "expect": {"enemies": [{"at": "r1", "damage": 5, "auras":{"fierce":{"stacks":2,"until":"death"},"vulnerability":{"stacks":3,"until":"hit"}}}, {"at": "r3", "damage": 4, "auras":{"vulnerability":{"stacks":3,"until":"hit"}}}]}}
+{"play": "punch", "at": "r3", "expect": {"enemies": [{"at": "r1", "damage": 3, "auras":{"vulnerability":{"stacks":6,"until":"hit"}}}]}}

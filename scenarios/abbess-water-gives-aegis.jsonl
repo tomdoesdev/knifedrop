@@ -1,0 +1,5 @@
+{"note":"When the Drowned Abbess lets the water rise, everyone else gets Aegis, so your next hit on each of them does nothing."}
+{"setup":{"seed":1,"hand":[],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"abbess","at":"r1"},{"id":"rat","at":"r2"}]}}
+{"end":true}
+{"end":true}
+{"end":true,"expect":{"said":["The Rat gets Aegis"],"enemies":[{"at":"r1","auras":{}},{"at":"r2","auras":{"aegis":1}}]}}

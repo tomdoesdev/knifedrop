@@ -1,4 +1,4 @@
 {"note":"The damage shown for this turn is only what would get through to you: block comes off first, then what you'd dodge. The turns after are in full."}
-{"setup":{"seed":1,"talents":["striker"],"exertion":5,"draw":["brace","brace","brace","brace","brace","brace"],"hand":["brace","hunker"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":1},{"id":"archer","at":"r2","step":2}]},"expect":{"coming":[12,12,0,0],"loses":12,"dodges":{"damage":12,"cost":4}}}
+{"setup":{"seed":1,"talents":["striker"],"exertion":5,"draw":["brace","brace","brace","brace","brace","brace"],"hand":["brace","hunker"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":1},{"id":"archer","at":"r2","step":2}]},"expect":{"coming":[15,12,0,0],"loses":15,"dodges":{"damage":9,"cost":3}}}
 {"play":"brace","expect":{"block":4,"coming":[11,12,0,0],"loses":11}}
 {"end":true,"expect":{"health":39}}

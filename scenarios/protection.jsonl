@@ -1,0 +1,3 @@
+{"note":"Protection takes a set amount off each hit, but always leaves 1."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["punch","jab"],"enemies":[{"id":"ogre","at":"r1","auras":{"protection":4}}]}}
+{"play":"punch","expect":{"enemies":[{"at":"r1","health":44}]}}

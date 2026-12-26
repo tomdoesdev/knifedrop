@@ -41,7 +41,15 @@ func TestContentMistakes(t *testing.T) {
 		}
 		return text
 	}
+	// Use a complete path so the loader can check the first major's deck changes.
+	major := func(fields string) string {
+		path := keystone(`majors = { "a" }, paths = { a = { "b", "d" }, b = { "c" }, d = { "c" } }`)
+		return strings.Replace(path, `id = "a", name = "?", cards = { "x" }`, `id = "a", name = "?", `+fields, 1)
+	}
 	for _, test := range []struct{ name, text, want string }{
+		{"a trade that also adds a card", major(`replace_with = "x", cards = { "x" }`), "cannot accompany other deck changes"},
+		{"a trade for a missing card", major(`replace_with = "missing"`), `there's no card called "missing" that could be yours`},
+		{"a major removing another tree's card", major(`loses = { "rock" }`), `"k" does not teach "rock" for "a"`},
 		{"a tree with a missing talent", tree(`keystones = { "a", "z" }`), `tree "t": there's no talent called "z"`},
 		{"a talent in two places", tree(`keystones = { "a", "b" }, minors = { "a" }`), `"a" is somewhere else already`},
 		{"a talent everyone has, in a tree", tree(`keystones = { "a", "b", "bare_hands" }`), `everyone starts with "bare_hands"`},
@@ -77,7 +85,8 @@ func TestContentMistakes(t *testing.T) {
 		{"doing nothing in particular", card(`cost = 1, on_use = {}`), "on_use is empty"},
 		{"doing something without a list", card(`cost = 1, on_use = damage(1)`), "on_use should be a table"},
 		{"doing something that isn't a deed", card(`cost = 1, on_use = { damage }`), "on_use should be a list of things to do"},
-		{"being given too much", card(`cost = 1, on_use = { damage(1, 2, 3) }`), "damage was given too much"},
+		{"being given too much", card(`cost = 1, on_use = { damage(1, 2, "fire", 3) }`), "damage was given too much"},
+		{"damage nobody has heard of", card(`cost = 1, on_use = { damage(1, "sonic") }`), `there's no damage called "sonic"`},
 		{"a card with an effect's strength", card(`cost = 1, on_use = { damage(n) }`), "damage can't use n, because that's for effects"},
 		{"an aura that ends your turn", `aura { id = "b", name = "B", text = "?", on_hurt = { end_turn() } }`, "end_turn is only for something you use"},
 		{"a card that does what an aura does", card(`cost = 1, on_use = { mend(1) }`), "mend can't be used here"},
@@ -97,8 +106,7 @@ func TestContentMistakes(t *testing.T) {
 		{"stuck but playable", card(`stuck = true, text = "bad", on_use = { damage(1) }`), "on_use isn't something"},
 		{"stuck but you can clear it", card(`stuck = true, clear = { cards = 1 }, text = "bad"`), "can't have both stuck and clear"},
 		{"outlasting nothing", hurts + `aura { id = "b", name = "B", ends = "dawn", text = "?", on_turn = { hurt(n) } }`, "ends should be"},
-		{"outlasting a fight for a turn", `aura { id = "b", name = "B", ends = "rest", lasts = 1, text = "?", on_turn = { hurt(n) } }`, "can't also use lasts or held"},
-		{"outlasting a fight while held", `aura { id = "b", name = "B", ends = "run", held = true, text = "?", on_turn = { hurt(n) } }`, "can't also use lasts or held"},
+		{"outlasting a fight for a turn", `aura { id = "b", name = "B", ends = "rest", lasts = 1, text = "?", on_turn = { hurt(n) } }`, "can't also use lasts"},
 		{"reacting outside a fight", `aura { id = "b", name = "B", ends = "rest", text = "?", after_removed = { hurt(n) } }`, "can end outside a fight"},
 		{"two of a card", card(`cost = 1, on_use = { damage(1) }`) + item(`on_use = { heal(1) }`), "there are two of these"},
 		{"a card nobody teaches", `card { id = "x", name = "X", cost = 1, on_use = { damage(1) } }`, "no talent gives it to you"},
@@ -270,15 +278,15 @@ var scriptActions = map[string]func(f *Fight) bool{
 	`game:sweep(target, 3)`:              func(f *Fight) bool { return f.Enemies[0].Health == 15 && f.Enemies[1].Health == 12 },
 	`game:push(target)`:                  func(f *Fight) bool { return f.Enemies[0].At == 2 },
 	`game:push(target)game:drag(target)`: func(f *Fight) bool { return f.Enemies[0].At == 2 }, // the Archer is there now
-	`game:apply(target, "blinded")`:      func(f *Fight) bool { return f.PlannedDamage(f.Enemies[0]) == 0 },
+	`game:apply(target, "stunned")`:      func(f *Fight) bool { return f.PlannedDamage(f.Enemies[0]) == 0 },
 	`game:gain_block(3)`:                 func(f *Fight) bool { return f.Block == 3 },
 	`game:heal(3)`:                       func(f *Fight) bool { return f.Health == 23 },
 	`game:recover(3)`:                    func(f *Fight) bool { return f.Exertion == 3 },
-	`game:apply(target, "burning", 2) game:heal(game:stacks(target, "burning"))`:                                                                                                 func(f *Fight) bool { return f.Health == 21 },
-	`game:apply(game.you, "bleeding")`:                                                                                                                                           func(f *Fight) bool { return f.Stacks(You, "bleeding") == 1 },
-	`game:apply(target, "burning") game:heal(game:spend(target, "burning", 5))`:                                                                                                  func(f *Fight) bool { return f.Health == 21 && len(f.grants) == 0 },
-	`game:damage(target, 99) game:apply(target, "burning") game:heal(game:stacks(target, "burning") + game:spend(target, "burning"))`:                                            func(f *Fight) bool { return f.Health == 20 && len(f.grants) == 0 },
-	`game:apply(target, "immolated") if game:has(target, "burning") then game:heal(1) end game:cure(target, "burning") if not game:has(target, "burning") then game:heal(1) end`: func(f *Fight) bool { return f.Health == 22 && len(f.grants) == 0 },
+	`game:apply(target, "burning", 2) game:heal(game:stacks(target, "burning"))`:                                                                                                  func(f *Fight) bool { return f.Health == 22 },
+	`game:apply(game.you, "bleeding")`:                                                                                                                                            func(f *Fight) bool { return f.Stacks(You, "bleeding") == 1 },
+	`game:apply(target, "burning") game:heal(game:spend(target, "burning", 5))`:                                                                                                   func(f *Fight) bool { return f.Health == 21 && len(f.grants) == 0 },
+	`game:damage(target, 99) game:apply(target, "burning") game:heal(game:stacks(target, "burning") + game:spend(target, "burning"))`:                                             func(f *Fight) bool { return f.Health == 20 && len(f.grants) == 0 },
+	`game:apply(target, "burning", 2) if game:has(target, "burning") then game:heal(1) end game:cure(target, "burning") if not game:has(target, "burning") then game:heal(1) end`: func(f *Fight) bool { return f.Health == 22 && len(f.grants) == 0 },
 	`game:mend(game.you, 3)`:                       func(f *Fight) bool { return f.Health == 23 },
 	`game:damage(target, 5) game:mend(target, 3)`:  func(f *Fight) bool { return f.Enemies[0].Health == 16 },
 	`game:damage(target, 5) game:mend(target, 30)`: func(f *Fight) bool { return f.Enemies[0].Health == 18 },
@@ -450,13 +458,13 @@ func TestEnemyChoosesAfterOpeningAuras(t *testing.T) {
 	withContent(t, `enemy { id = "observer", name = "Observer", health = 9,
 		plan = { { name = "wait", damage = 1 }, { name = "strike", damage = 9 } },
 		choose = function(game, me)
-			if game.exertion == 3 and game:stacks(me, "slowed") == 1 then return "strike" end
+			if game.exertion == 3 and game:stacks(me, "slow") == 1 then return "strike" end
 			return "wait"
 		end }`)
 	you := newPerson(Setup{Health: 50, MaxHealth: 50})
 	f, _ := startFight(1, you, nil, []Enemy{NewEnemy("observer", 0)}, OpeningAuras{
-		Yours:      []AuraStack{{arrivingTired, 1}},
-		AllEnemies: []AuraStack{{"slowed", 1}},
+		Yours:      []AuraStack{{Aura: arrivingTired, Stacks: 1}},
+		AllEnemies: []AuraStack{{Aura: "slow", Stacks: 1}},
 	})
 	if got := f.PlannedDamage(f.Enemies[0]); got != 9 {
 		t.Errorf("opening attack plans %d damage, want 9", got)
@@ -479,7 +487,7 @@ func TestAuraText(t *testing.T) {
 	lib, err := loadText(`effect { id = "hot", name = "Hot", text = "{n} damage a turn", on_turn = { hurt(n) } }
 		effect { id = "raw", name = "Raw", text = "+{n} from hits", adds = "damage_taken" }
 		aura { id = "a", name = "Ablaze", lasts = 3, max_stacks = 5, effects = { raw = 1, hot = 4 } }
-		aura { id = "b", name = "Bold", held = true, spent_by = "hit", effects = { raw = 2 } }
+		aura { id = "b", name = "Bold", ends = "hit", effects = { raw = 2 } }
 		aura { id = "c", name = "Cold", lasts = 1, effects = { raw = 1 }, text = "shivers", on_turn = { hurt(n) } }
 		item { id = "x", name = "X", on_use = { damage(6), apply("a", 2) } }
 		item { id = "y", name = "Y", on_use = { heal(1), gain("b") } }
@@ -488,9 +496,9 @@ func TestAuraText(t *testing.T) {
 		t.Fatal(err)
 	}
 	for id, want := range map[CardID]string{
-		"x": "6 damage to any enemy, 2 ablaze for 3 turns",
-		"y": "heal 1, bold",
-		"z": "heal 1, cold for a turn",
+		"x": "6 damage to any enemy, Ablaze 2 for 3 turns",
+		"y": "heal 1, you get Bold",
+		"z": "heal 1, you get Cold for a turn",
 	} {
 		if got := lib.cards[id].Text; got != want {
 			t.Errorf("got %q, want %q", got, want)
@@ -498,7 +506,7 @@ func TestAuraText(t *testing.T) {
 	}
 	for id, want := range map[AuraID]string{
 		"a": "4 damage a turn, +1 from hits", // in the order the effects are written
-		"b": "+2 from hits, for one hit, while whoever gave it lives",
+		"b": "+2 from hits",
 		"c": "+1 from hits, shivers",
 	} {
 		if got := lib.auras[id].Text; got != want {
@@ -553,7 +561,7 @@ func TestMovesWithStacks(t *testing.T) {
 	withContent(t, `aura { id = "sore", name = "Sore", max_stacks = 5, text = "?", on_applied = function() end }
 		enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = { { damage = 1, on_hurting = { gain("sore", 3) } }, { prepare = "yells", on_land = { apply_others("sore", 2) } } } }`)
 	f := fightWith(NewEnemy("x", 0), NewEnemy("ogre", 1))
-	for _, want := range []string{"hits for 1 + 3 Sore", "yells: others are 2 sore"} {
+	for _, want := range []string{"hits for 1 + Sore 3", "yells: others get Sore 2"} {
 		if got := f.Plan(f.Enemies[0]); got != want {
 			t.Errorf("the plan is %q, want %q", got, want)
 		}

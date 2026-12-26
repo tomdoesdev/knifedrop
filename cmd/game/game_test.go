@@ -182,7 +182,7 @@ func (a *app) moving() string {
 // Your hand gets to where it's going even if the screen's hardly ever drawn.
 func TestYourHandMovesWithoutBeingDrawn(t *testing.T) {
 	a := &app{scene: "run", dt: 1000.0 / 60}
-	a.view.Hand = []player.Card{{ID: "jab"}, {ID: "slip"}, {ID: "weave"}}
+	a.view.Hand = []player.Card{{ID: "jab"}, {ID: "pocket_sand"}, {ID: "weave"}}
 	a.people = map[sim.Subject]*actor{}
 	for range 60 {
 		a.move()
@@ -229,13 +229,13 @@ func TestCardsInYourHandKeepTheirPlace(t *testing.T) {
 		}
 		a.follow()
 	}
-	hand("jab", "slip", "jab")
-	first, slip, last := a.sprites[0], a.sprites[1], a.sprites[2]
+	hand("jab", "pocket_sand", "jab")
+	first, sand, last := a.sprites[0], a.sprites[1], a.sprites[2]
 	hand("jab", "jab", "weave")
 	if a.sprites[0] != first || a.sprites[1] != last {
 		t.Error("the cards you kept should be the same ones")
 	}
-	if len(a.fliers) != 1 || a.sprites[2] == slip {
+	if len(a.fliers) != 1 || a.sprites[2] == sand {
 		t.Error("the one that went should have flown off")
 	}
 }

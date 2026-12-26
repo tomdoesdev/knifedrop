@@ -64,16 +64,19 @@ const (
 // CardKind is what every card with the same ID has in common. It can be one of yours,
 // an item, or a negative card.
 type CardKind struct {
-	Name     string
-	Text     string
-	Signs    []Signs                     // the same, without words. signs.go explains them
-	Cost     int                         // exertion
-	Range    []Rank                      // where it's super effective, or nil. super.go explains it
-	Super    string                      // what else it does there
-	Targeted bool                        // needs an enemy to aim at
-	Play     func(f *Fight, target Rank) // nil if it can't be played
+	Description Description // optional, compiled from the Lua description
+	Critical    Description // conditional effect below the position divider
+	ChainText   string      // extra detail for the tooltip, kept off the small card face
+	Name        string
+	Text        string
+	Signs       []Signs                     // the same, without words. signs.go explains them
+	Cost        int                         // exertion
+	Range       []Rank                      // where it's super effective, or nil. super.go explains it
+	Super       string                      // what else it does there
+	Targeted    bool                        // needs an enemy to aim at
+	Play        func(f *Fight, target Rank) // nil if it can't be played
 
-	slips  bool // lets someone's attack go past you. dodging.go explains it
+	timed  bool // only Blinds someone for this turn. dodging.go explains it
 	passes bool // gets you to someone who isn't at the front. dodging.go explains it
 	evades bool // it's about where you are, so it isn't hitting anyone, even if you aim it
 	draws  bool

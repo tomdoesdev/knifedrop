@@ -11,7 +11,7 @@ import (
 // you spend on majors and minors. A keepsake is something from your old life, and each
 // one opens another tree.
 //
-// A talent puts cards in your deck, gives you an aura in every fight, or both. So a
+// A talent changes your deck, gives you an aura in every fight, or both. So a
 // fight never knows what a talent is: like everything else, it asks if you have an
 // effect. talent_rules.go is what those effects do.
 
@@ -53,16 +53,18 @@ type Talent struct {
 	Tree TreeID // nothing, if everyone starts with it
 	Tier Tier
 
+	ReplaceWith CardID   // the player chooses one permanent card to trade for this one
+	Swaps       []Swap   // keystones change bare hands, majors specialize their keystone
+	Loses       []CardID // remove every matching card from the same source as Swaps
+
 	// Only a keystone has these.
-	Swaps  []Swap
-	Loses  []CardID                // every copy you start with is gone
 	Majors []TalentID              // the first ones it offers you
 	Paths  map[TalentID][]TalentID // what each major leads to
 
 	helps bool // it gives you an aura, which has the same ID
 }
 
-// Swap is every copy of one card you start with becoming another.
+// Swap replaces each matching card from the specified source, in place.
 type Swap struct{ From, To CardID }
 
 // Tree is one way of fighting, with a few kinds of person who fight that way.
@@ -169,10 +171,13 @@ func (p *Person) open(id TreeID) {
 func (p *Person) recall(id TalentID) {
 	t, cards := id.Kind(), id.Kind().Cards
 	p.open(t.Tree)
-	if t.Tier == Keystone && p.Keystone() == "" {
-		p.become(t)
-	} else {
+	switch {
+	case t.Tier == Keystone && p.Keystone() == "":
+		p.exchange(t, BareHands)
+	case t.Tier == Keystone:
 		cards = slices.Concat(cards, t.swappedIn())
+	case t.Tier == Major && (len(t.Swaps) > 0 || len(t.Loses) > 0):
+		p.specialize(t)
 	}
 	p.Talents = append(p.Talents, id)
 	for _, card := range p.newCards(cards) {
@@ -181,19 +186,31 @@ func (p *Person) recall(id TalentID) {
 	}
 }
 
-// become changes the cards you started with. It's only for your first keystone, because
-// a second one adds to who you are.
-func (p *Person) become(t Talent) {
-	p.Cards = slices.DeleteFunc(p.Cards, func(c Card) bool { return c.Talent == BareHands && slices.Contains(t.Loses, c.ID) })
+// specialize leaves found cards and cards from other trees alone, even if
+// they have the same name as one of the keystone's attacks.
+func (p *Person) specialize(t Talent) {
+	if from := p.from(t.Tree, Keystone); len(from) > 0 {
+		p.exchange(t, from[0])
+	}
+}
+
+// exchange preserves card numbers so a swap cannot disturb the shuffle.
+func (p *Person) exchange(t Talent, source TalentID) {
+	p.Cards = slices.DeleteFunc(p.Cards, func(c Card) bool {
+		return c.Talent == source && slices.Contains(t.Loses, c.ID)
+	})
 	for i := range p.Cards {
 		card := &p.Cards[i]
-		if swap, ok := find(t.Swaps, func(s Swap) bool { return s.From == card.ID }); ok && card.Talent == BareHands {
+		if card.Talent != source {
+			continue
+		}
+		if swap, ok := find(t.Swaps, func(s Swap) bool { return s.From == card.ID }); ok {
 			card.ID, card.Talent = swap.To, t.ID
 		}
 	}
 }
 
-// replaces is every card you start with that a keystone changes or takes away.
+// replaces is the card types a talent exchanges or removes.
 func (t Talent) replaces() []CardID {
 	all := slices.Clone(t.Loses)
 	for _, swap := range t.Swaps {
@@ -214,9 +231,20 @@ func (t Talent) swappedIn() []CardID {
 // Teaches is every card a talent puts in your deck, or did.
 func (p *Person) Teaches(id TalentID) []CardID {
 	t := id.Kind()
+	if t.ReplaceWith != "" {
+		return []CardID{t.ReplaceWith}
+	}
+	if t.Tier == Major && len(t.Swaps) > 0 {
+		return p.specialtyCards(t)
+	}
 	if first := p.Keystone(); first != "" && first != id {
 		return slices.Concat(t.swappedIn(), t.Cards)
 	}
+	return t.startingCards()
+}
+
+// startingCards counts every copy exchanged by the initial keystone.
+func (t Talent) startingCards() []CardID {
 	var all []CardID
 	for _, card := range StartingDeck() {
 		if swap, ok := find(t.Swaps, func(s Swap) bool { return s.From == card }); ok {
@@ -315,10 +343,52 @@ func (p *Person) CanOpen(id TreeID) error {
 // you have.
 func (p *Person) canUseKeepsake() bool { return len(p.Trees)+p.Keepsakes < len(Trees()) }
 
-func (r *Run) remember(id TalentID) {
-	r.Memories -= id.Kind().Tier.Price()
-	r.recall(id)
-	r.emit(Event{Kind: TalentRemembered, Name: id.Kind().Name, Text: id.Kind().Text})
+// Replacements lists only permanent, playable cards. Temporary bonuses,
+// injuries, and another copy of the incoming card cannot pay for a trade.
+func (p *Person) Replacements(t Talent) []Card {
+	if t.ReplaceWith == "" {
+		return nil
+	}
+	var all []Card
+	for _, c := range p.Cards {
+		if c.ID != t.ReplaceWith && c.Kind().yours() {
+			all = append(all, c)
+		}
+	}
+	return all
+}
+
+// checkMemory validates both choices before spending memories or changing the deck.
+func (p *Person) checkMemory(c Command) error {
+	if err := p.CanRemember(c.Talent); err != nil {
+		return err
+	}
+	t := c.Talent.Kind()
+	if t.ReplaceWith == "" && c.Num == 0 {
+		return nil
+	}
+	if t.ReplaceWith == "" {
+		return errors.New("this talent does not replace a card")
+	}
+	for _, card := range p.Replacements(t) {
+		if card.Num == c.Num {
+			return nil
+		}
+	}
+	return fmt.Errorf("choose a card to replace with %s", t.ReplaceWith.Kind().Name)
+}
+
+// remember exchanges the selected copy in place. Its number stays stable
+// across saves, and the new card belongs to the talent that taught it.
+func (r *Run) remember(c Command) {
+	t := c.Talent.Kind()
+	if t.ReplaceWith != "" {
+		i := slices.IndexFunc(r.Cards, func(card Card) bool { return card.Num == c.Num })
+		r.Cards[i] = Card{ID: t.ReplaceWith, Num: c.Num, Talent: t.ID}
+	}
+	r.Memories -= t.Tier.Price()
+	r.recall(t.ID)
+	r.emit(Event{Kind: TalentRemembered, Name: t.Name, Text: t.Text})
 }
 
 func (r *Run) openTree(id TreeID) {
@@ -328,13 +398,43 @@ func (r *Run) openTree(id TreeID) {
 }
 
 // waysToGrow is every tree and talent there is. Most of them won't be allowed.
-func waysToGrow() []Command {
+func (p *Person) waysToGrow() []Command {
 	var all []Command
 	for _, tree := range Trees() {
 		all = append(all, Command{Kind: OpenTree, Tree: tree.ID})
 		for _, id := range tree.Talents() {
-			all = append(all, Command{Kind: Remember, Talent: id})
+			all = append(all, p.memoryChoices(id)...)
 		}
+	}
+	return all
+}
+
+// specialtyCards previews the same changes that remembering this major
+// will make. Only work on a copy, as previews are also shown during fights.
+func (p *Person) specialtyCards(t Talent) []CardID {
+	preview := p
+	if !slices.Contains(p.Talents, t.ID) {
+		preview = p.clone()
+		preview.recall(t.ID)
+	}
+	var cards []CardID
+	for _, card := range preview.Cards {
+		if card.Talent == t.ID {
+			cards = append(cards, card.ID)
+		}
+	}
+	return cards
+}
+
+// memoryChoices includes the outgoing copy so every legal choice can be replayed.
+func (p *Person) memoryChoices(id TalentID) []Command {
+	t := id.Kind()
+	if t.ReplaceWith == "" {
+		return []Command{{Kind: Remember, Talent: id}}
+	}
+	var all []Command
+	for _, card := range p.Replacements(t) {
+		all = append(all, Command{Kind: Remember, Talent: id, Num: card.Num})
 	}
 	return all
 }

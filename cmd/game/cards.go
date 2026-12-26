@@ -25,37 +25,49 @@ const (
 // face is everything that's on a card. It's put together from layers, and none of them know
 // about the others: a frame, a picture, a name, and whatever the rules say it does.
 type face struct {
-	Frame string
-	Art   string        // which picture, or nothing
-	Who   []sim.EnemyID // drawn instead of a picture
-	Name  string
-	Lines []sim.Signs
-	Range []sim.Rank // where it's super effective
-	Calls bool       // it's on everyone
-	Cost  string
-	Quick bool // it uses your quick action instead
-	Loud  bool
-	Bonus bool
-	Up    int // extra damage, right now
-	Uses  int
-	Hold  int // threat for holding it
-	Level int
+	Frame    string
+	Art      string        // which picture, or nothing
+	Who      []sim.EnemyID // drawn instead of a picture
+	Name     string
+	Lines    []sim.Signs
+	Words    sim.Description
+	Critical sim.Description
+	Aim      int        // selected position, counting from 1 so zero means no selection
+	Range    []sim.Rank // where it's super effective
+	Calls    bool       // it's on everyone
+	Cost     string
+	Quick    bool // it uses your quick action instead
+	Loud     bool
+	Bonus    bool
+	Up       int // extra damage, right now
+	Uses     int
+	Hold     int // threat for holding it
+	Level    int
 }
 
 func faceOf(id sim.CardID, name string, f player.Face) face {
-	return face{Frame: string(f.Shape), Art: "cards/" + string(id), Name: name, Lines: f.Signs, Range: f.Range, Calls: f.Calls, Loud: f.Loud}
+	return face{Frame: string(f.Shape), Art: "cards/" + string(id), Name: name, Words: f.Words, Critical: f.Critical, Lines: f.Signs, Range: f.Range, Calls: f.Calls, Loud: f.Loud}
 }
 
 func handFace(c player.Card) face {
 	f := faceOf(c.ID, c.Name, c.Face)
-	f.Cost, f.Quick, f.Bonus, f.Up, f.Uses = costOf(c.Cost, c.Item, c.Negative && !c.Playable), c.Item, c.BonusCard, c.Bonus, c.Uses
+	f.Cost, f.Quick, f.Bonus, f.Up, f.Uses = costOf(c.Cost, c.Item, c.Negative && !c.Playable), c.Item, c.BonusCard, pick(len(c.Words) == 0, c.Bonus, 0), c.Uses
+	f.fallback(c.Text)
 	return f
 }
 
 func deckFace(c player.DeckCard) face {
 	f := faceOf(c.ID, c.Name, c.Face)
+	f.fallback(c.Text)
 	f.Cost, f.Quick = costOf(c.Cost, c.Item, c.Negative && c.Cost == 0), c.Item
 	return f
+}
+
+// fallback keeps scripted and older cards readable without a custom template.
+func (f *face) fallback(text string) {
+	if len(f.Words) == 0 && text != "" {
+		f.Words = sim.Description{{Text: sentence(text)}}
+	}
 }
 
 func costOf(cost int, item, stuck bool) string {
@@ -66,7 +78,7 @@ func costOf(cost int, item, stuck bool) string {
 }
 
 func rowFace(c player.RowCard) face {
-	return face{Frame: string(c.Kind), Art: "board/" + string(c.ID), Who: c.Who, Name: c.Name, Lines: c.Signs, Hold: c.Holding, Level: c.Level, Uses: c.Uses}
+	return face{Frame: string(c.Kind), Art: "board/" + string(c.ID), Who: c.Who, Name: c.Name, Words: sim.Description{{Text: c.Summary}}, Lines: c.Signs, Hold: c.Holding, Level: c.Level, Uses: c.Uses}
 }
 
 // card draws one with its top middle at 0, 0.
@@ -127,18 +139,29 @@ func halfOf(img *ebiten.Image) *ebiten.Image {
 
 // key is everything on a card, so that two only share a picture if they look the same.
 func (f face) key(b []byte) []byte {
-	b = keyed(b, []string{f.Frame, f.Art, f.Name, f.Cost}, []int{f.Up, f.Uses, f.Hold, f.Level, len(f.Range), len(f.Who)}, []bool{f.Quick, f.Loud, f.Bonus, f.Calls})
+	b = keyed(b, []string{f.Frame, f.Art, f.Name, f.Cost}, []int{f.Up, f.Uses, f.Hold, f.Level, len(f.Range), len(f.Who), len(f.Words), len(f.Critical), f.Aim}, []bool{f.Quick, f.Loud, f.Bonus, f.Calls})
 	for _, at := range f.Range {
 		b = append(b, byte(at))
 	}
 	for _, id := range f.Who {
 		b = append(append(b, id...), 0)
 	}
+	b = captionKey(b, f.Words)
+	b = captionKey(b, f.Critical)
 	for _, line := range f.Lines {
 		for _, s := range line {
-			b = keyed(b, []string{s.Means}, []int{s.N, s.Times, s.Turns}, []bool{s.Plus, s.Coin, s.Good})
+			b = keyed(b, []string{s.Means, string(s.Until), string(s.On)}, []int{s.N, s.Times, s.Turns}, []bool{s.Plus, s.Coin, s.Good})
 		}
 		b = append(b, 1) // or two lines would be the same as one long one
+	}
+	return b
+}
+
+// captionKey includes only the visible parts of each span. The lengths of
+// both sections in the face key distinguish text above and below the dots.
+func captionKey(b []byte, words sim.Description) []byte {
+	for _, span := range words {
+		b = keyed(b, []string{span.Text, span.Icon}, nil, []bool{span.Boosted})
 	}
 	return b
 }
@@ -160,8 +183,12 @@ func (p pen) layers(f face) {
 	p.picture(p.kit.picture("frames/"+f.Frame), 0, 0, cardWide, cardHigh)
 	p.picture(p.kit.pictured(f), 0, 0, cardWide, cardHigh)
 	p.fitted(label, 19, cardWide/2, 164, 176, bone, middle, f.Name)
-	p.does(f)
-	p.ranks(f)
+	if len(f.Critical) > 0 {
+		p.criticalCard(f)
+	} else {
+		p.does(f)
+		p.ranks(f)
+	}
 	p.cost(f)
 	p.badges(f)
 }
@@ -210,8 +237,12 @@ func (p pen) crowd(who []sim.EnemyID, how func(i int) look.Turns) {
 	}
 }
 
-// does is the lines of signs.
+// does draws the short description, with signs as a fallback for a missing caption.
 func (p pen) does(f face) {
+	if len(f.Words) > 0 {
+		p.caption(f)
+		return
+	}
 	n := len(f.Lines)
 	if n == 0 {
 		return
@@ -270,10 +301,10 @@ func (p pen) badges(f face) {
 	}
 	if f.Bonus {
 		p.dot(196, 34, 22, ink)
-		p.symbol(sim.SignBonusCard, 196, 34, 27, pale)
+		p.symbol(sim.SignBonusCard, 196, 34, 30, p.kit.colour(sim.SignBonusCard, onDark))
 	}
 	if f.Up > 0 {
-		p.plaque(sim.Signs{{Means: sim.SignDamaging, N: f.Up, Plus: true}}, cardWide/2, 128, 25, hex("#26803a"), onlyIn(cream))
+		p.plaque(sim.Signs{{Means: sim.SignDamaging, N: f.Up, Plus: true}}, cardWide/2, 128, 25, ink, onlyIn(p.kit.colour(sim.SignBonusCard, onDark)))
 	}
 	if f.Uses > 0 {
 		p.tag(196, 292, 24, bone, times(f.Uses))

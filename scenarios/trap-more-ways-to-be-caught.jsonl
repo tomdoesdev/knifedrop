@@ -1,3 +1,3 @@
-{"note":"Other ground catches you in other ways: a Loose Board leaves you off balance for whatever hits you next, and a Trip Line is noisy."}
+{"note":"Other ground catches you in other ways: a Loose Board leaves you Vulnerable to whatever hits you next, and a Trip Line is noisy."}
 {"setup":{"seed":1,"health":30,"hand":["loose_board","trip_line"],"draw":["brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1}]}}
-{"end":true,"expect":{"health":30,"threat":3,"auras":{"off_balance":1},"graveyard":["loose_board","trip_line"]}}
+{"end":true,"expect":{"health":30,"threat":3,"auras":{"vulnerability":{"stacks":3,"until":"hit"}},"graveyard":["loose_board","trip_line"]}}

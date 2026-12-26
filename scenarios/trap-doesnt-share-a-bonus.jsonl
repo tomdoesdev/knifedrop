@@ -1,4 +1,4 @@
 {"note":"Being well armed makes the Shove do 2 more damage, but not the trap it pushes them onto. Nor does a trap count as an attack if you play it on someone."}
-{"setup":{"seed":1,"auras":{"well_armed":2},"hand":["spike_pit","shove"],"draw":["brace"],"enemies":[{"id":"ogre","at":"r1","health":30}]}}
+{"setup":{"seed":1,"auras":{"fierce":2},"hand":["spike_pit","shove"],"draw":["brace"],"enemies":[{"id":"ogre","at":"r1","health":30}]}}
 {"play":"spike_pit","at":"r3"}
 {"play":"shove","expect":{"placed":{},"enemies":[{"at":"r3","health":13}]}}

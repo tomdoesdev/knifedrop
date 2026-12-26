@@ -1,0 +1,7 @@
+{"note":"The Furnace can be stoked for two reasons, and they add up: 3 for a floor that didn't have what it asked for, and 2 for level 2 Blood in the air. You're stoked too, but only by the blood."}
+{"run":{"seed":1,"deck":["haymaker","haymaker","haymaker"],"delve":{"id":"forge","level":1,"asks":["terrain","gap","gap"],"row":["","","","","","","","blood_in_the_air:2","furnace[furnace]:3!"]}}}
+{"walk":true}
+{"walk":true,"expect":{"auras":{"stoked":2},"enemies":[{"at":"r1","hits":32,"auras":{"stoked":5}}]}}
+{"play":"haymaker","expect":{"enemies":[{"at":"r1","health":50,"hits":32}]}}
+{"end":true}
+{"play":"haymaker","expect":{"enemies":[{"at":"r1","health":34,"hits":37}]}}

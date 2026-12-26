@@ -15,7 +15,7 @@ func TestReactionsHappenInOrder(t *testing.T) {
 		f := fightWith(NewEnemy("ogre", 0))
 		f.Health = 20
 		for _, id := range had {
-			f.SetAura(You, id, 1)
+			f.SetAura(You, AuraStack{Aura: id, Stacks: 1})
 		}
 		f.happens(You, onClear, moment{})
 		var did []EventKind
@@ -33,7 +33,7 @@ func TestOnceATurn(t *testing.T) {
 	withContent(t, `effect { id = "one", name = "One", text = "?", on_clear = { block(1) }, on_chain = { block(1) }, once_a_turn = true }
 		aura { id = "x", name = "X", effects = { one = true } }`)
 	f := fightWith(NewEnemy("ogre", 0))
-	f.SetAura(You, "x", 1)
+	f.SetAura(You, AuraStack{Aura: "x", Stacks: 1})
 	for turn := range 2 {
 		f.happens(You, onClear, moment{})
 		f.happens(You, onChain, moment{})
@@ -66,7 +66,7 @@ func TestDeedsFollowWhoTheyMove(t *testing.T) {
 
 // An aura can tell running out of time from its giver dying, and both from being cured.
 func TestWhyAnAuraWent(t *testing.T) {
-	withContent(t, `aura { id = "x", name = "X", lasts = 1, held = true, text = "?", on_time_up = { gain("late") }, on_giver_died = { gain("alone") } }
+	withContent(t, `aura { id = "x", name = "X", lasts = 1, ends = "death", text = "?", on_time_up = { gain("late") }, on_giver_died = { gain("alone") } }
 		aura { id = "late", name = "Late", text = "?", on_turn = { mend(1) } }
 		aura { id = "alone", name = "Alone", text = "?", on_turn = { mend(1) } }`)
 	for name, test := range map[string]struct {
@@ -79,7 +79,7 @@ func TestWhyAnAuraWent(t *testing.T) {
 	} {
 		f := fightWith(NewEnemy("ogre", 0), NewEnemy("ogre", 1))
 		who, giver := f.Enemies[0].num, f.Enemies[1].num
-		f.as(source{enemy: giver}, func() { f.giveAura(who, "x", 1) })
+		f.as(source{enemy: giver}, func() { f.giveAura(who, "x", 1, Term{}) })
 		if test.ends(f, who); f.Stacks(You, "late") != test.late || f.Stacks(You, "alone") != test.alone {
 			t.Errorf("%s: late %d and alone %d, want %d and %d", name, f.Stacks(You, "late"), f.Stacks(You, "alone"), test.late, test.alone)
 		}
@@ -92,7 +92,7 @@ func TestMultiplyingNumbers(t *testing.T) {
 		aura { id = "x", name = "X", effects = { e = 3 } }`)
 	f := fightWith(NewEnemy("ogre", 0))
 	f.Health = 20
-	f.SetAura(You, "x", 1)
+	f.SetAura(You, AuraStack{Aura: "x", Stacks: 1})
 	f.happens(You, onWait, moment{size: 2})
 	f.happens(You, onWait, moment{})
 	if f.Block != 6 || f.Health != 32 {

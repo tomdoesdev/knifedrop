@@ -1,0 +1,4 @@
+{"note":"Someone with Stability can't be pushed, Stunned, or Immobilized."}
+{"setup":{"seed":1,"hand":["throw","trip"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","auras":{"stability":1}},{"id":"rat","at":"r2"}]}}
+{"play":"throw","at":"r1","expect":{"said":["stands its ground"],"enemies":[{"at":"r1","id":"ogre"},{"at":"r2","id":"rat"}]}}
+{"play":"trip","at":"r1","expect":{"said":["can't get Stunned"],"enemies":[{"at":"r1","id":"ogre"},{"at":"r2","id":"rat"}]}}

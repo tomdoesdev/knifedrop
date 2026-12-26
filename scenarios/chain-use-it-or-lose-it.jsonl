@@ -1,5 +1,5 @@
-{"note": "What a chain earns you is gone when your turn ends. It's not one of your own cards, so holding it doesn't get you any breath."}
-{"setup": {"seed": 1, "hand": ["jab", "flurry_of_blows"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}], "exertion": 5}}
-{"play": "jab"}
-{"play": "flurry_of_blows", "expect": {"exertion": 8, "hand": ["brace", "uppercut"]}}
-{"end": true, "expect": {"hand": ["brace", "brace", "brace"], "graveyard": ["uppercut"]}}
+{"note":"An unplayed Uppercut expires and gives no breath back."}
+{"setup":{"seed":1,"hand":["jab","jab"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}],"exertion":5}}
+{"play":"jab"}
+{"play":"jab","expect":{"exertion":9,"hand":["brace","brace","uppercut"]}}
+{"end":true,"expect":{"exertion":9,"hand":["brace","brace","brace","brace"],"graveyard":["uppercut"]}}

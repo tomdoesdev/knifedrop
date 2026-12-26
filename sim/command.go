@@ -38,6 +38,6 @@ type Command struct {
 	Tree    TreeID   // which to open
 	Way     Way      // what to do with a card that gives you a choice
 	Find    []CardID // which cards to find with it
-	Num     int      // which of the board's cards, or 0 to pick none. For a path, which stop it goes to
+	Num     int      // a board card, path stop, or permanent card being replaced by a talent
 	Place   int      // where in the board, from 1
 }

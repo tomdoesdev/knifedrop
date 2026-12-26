@@ -2,20 +2,27 @@ package sim
 
 import "errors"
 
-// There are two ways to dodge. Fleet Footwork is getAway, and it happens by itself. Slipping
-// is a card.
+// There are two ways for an attack not to touch you. Fleet Footwork is getAway, and it
+// happens by itself. The other is Blinding whoever's making it, so that they miss.
 //
-// Slipping is letting someone's attack go past you, by giving them an aura that makes them miss.
-// It only works as the attack's about to land, because you can't dodge something that hasn't
-// started moving yet.
+// Anything can Blind someone for their next attack, whenever that is. But a card that only
+// Blinds them for this turn has to be timed, because it's no use on anyone who isn't about
+// to attack.
 
 var (
 	ErrNotComing = errors.New("they aren't about to hit you")
 	ErrAtFront   = errors.New("they're already at the front")
+	ErrPinned    = errors.New("you're Immobilized, so you can't move")
 )
 
-// canDodge is whether you could slip what the enemy in a rank is doing.
-func (f *Fight) canDodge(at Rank) error {
+// blinds is whether it makes someone's attack miss.
+func (it gift) blinds(c *content) bool { return c.auras[it.aura].has(misses) }
+
+// timed is whether it only Blinds them for this turn.
+func (it gift) timed(c *content) bool { return it.blinds(c) && it.term.Turns == 1 }
+
+// canTime is whether it's worth Blinding the enemy in a rank for only this turn.
+func (f *Fight) canTime(at Rank) error {
 	if !f.canAim(at) {
 		return ErrNoTarget
 	}
@@ -29,12 +36,12 @@ func (f *Fight) canDodge(at Rank) error {
 	return nil
 }
 
-// canPutOff is whether you could slip an attack early, while they're still winding up.
+// canPutOff is whether you could do it early, while they're still winding up.
 func (f *Fight) canPutOff(e Enemy) bool { return e.move().turns() > 1 && f.Has(You, neverStill) }
 
-// dodge slips an attack, by giving whoever's making it an aura that makes them miss. If it isn't
-// about to land, it's only put off.
-func (f *Fight) dodge(target Rank, missing AuraID) {
+// blindFor makes whoever's in a rank miss, if they're about to attack. If they aren't, it only
+// puts them off.
+func (f *Fight) blindFor(target Rank, it gift) {
 	i := f.enemyAt(target)
 	if i < 0 {
 		return
@@ -42,28 +49,49 @@ func (f *Fight) dodge(target Rank, missing AuraID) {
 	e := f.Enemies[i]
 	if f.Lands(e) != 1 {
 		f.delay(target)
+		f.happens(You, onBlind, f.about(e.num, 0))
 	} else {
-		f.giveAura(e.num, missing, 1)
+		f.giveAura(e.num, it.aura, 1, it.term)
 	}
-	f.happens(You, onSlip, f.about(e.num, 0))
 }
 
-// willMiss is whether you've slipped the attack that's about to land.
-func (f *Fight) willMiss(e Enemy) bool { return f.Has(e.num, misses) && f.Lands(e) == 1 }
+// willMiss is whether the attack that's about to land won't hit you.
+func (f *Fight) willMiss(e Enemy) bool {
+	return f.Has(e.num, misses) && e.Next().Damage > 0 && f.Lands(e) == 1
+}
 
-// miss is an attack that you slipped. What comes of it is up to the aura that made it miss.
+// miss is someone attacking you while they're Blinded, which uses some of it up.
 func (f *Fight) miss(who Subject) {
 	m := f.about(who, 0)
+	f.useOne(who, misses)
 	f.tell(who, Event{Kind: EnemyMissed, Target: m.at})
 	f.happens(You, onDodge, m)
 	f.happens(who, onMiss, m)
+}
+
+// dodgeRoom charges each attack card once, including free finishers. A multi-hit
+// card is one commitment. Recovering breath cannot undo an attack already made.
+func (f *Fight) dodgeRoom() int {
+	room := f.Limit() - 1 - f.Exertion
+	if budget := f.strength(You, footwork); budget > 0 {
+		room = min(room, budget-f.attacks-f.dodgeCost)
+	}
+	return max(0, room)
+}
+
+// dodgeFor is how much damage you dodge for 1 exertion, or nothing if you can't.
+func (f *Fight) dodgeFor() int {
+	if f.Has(You, pinned) {
+		return 0
+	}
+	return f.strength(You, dodges)
 }
 
 // getAway is Fleet Footwork: you get out of the way of as much of a hit as you've breath for,
 // and it returns how much that was. It stops short of filling the bar, so dodging never
 // overexerts you.
 func (f *Fight) getAway(who Subject, n int) int {
-	each := f.strength(You, dodges) // how much damage you dodge for 1 exertion
+	each := f.dodgeFor()
 	if each == 0 {
 		return 0
 	}
@@ -71,7 +99,7 @@ func (f *Fight) getAway(who Subject, n int) int {
 	if most := f.strength(You, weaving); most > 0 {
 		price = min(price, most)
 	}
-	cost := min(price, f.Limit()-1-f.Exertion)
+	cost := min(price, f.dodgeRoom())
 	if cost <= 0 {
 		return 0
 	}
@@ -79,6 +107,7 @@ func (f *Fight) getAway(who Subject, n int) int {
 	if cost < price {
 		dodged = cost * each
 	}
+	f.dodgeCost += cost
 	f.Exertion += cost
 	f.tell(who, Event{Kind: AttackDodged, Amount: dodged, Blocked: cost})
 	return dodged
@@ -88,17 +117,18 @@ func (f *Fight) getAway(who Subject, n int) int {
 type Footing struct {
 	Fleet   bool `json:"fleet"`
 	Flat    bool `json:"flat"`    // you've lost it, and could get it back
+	Pinned  bool `json:"pinned"`  // you'd have it, if you could move
 	Damage  int  `json:"damage"`  // the most you've breath to dodge
 	Attacks int  `json:"attacks"` // or how many, if you're weaving and it doesn't matter how hard they hit
 }
 
 // Footing is all empty if you don't fight that way.
 func (f *Fight) Footing() Footing {
-	each := f.strength(You, dodges)
+	each := f.dodgeFor()
 	if each == 0 {
-		return Footing{Flat: f.Has(You, flatFooted)}
+		return Footing{Flat: f.Has(You, flatFooted), Pinned: f.strength(You, dodges) > 0}
 	}
-	room := max(0, f.Limit()-1-f.Exertion)
+	room := f.dodgeRoom()
 	if most := f.strength(You, weaving); most > 0 {
 		return Footing{Fleet: true, Attacks: room / most}
 	}
@@ -114,6 +144,8 @@ func (f *Fight) canStepPast(at Rank) error {
 	switch {
 	case !f.canAim(at):
 		return ErrNoTarget
+	case f.Has(You, pinned):
+		return ErrPinned
 	case at == 0:
 		return ErrAtFront
 	}

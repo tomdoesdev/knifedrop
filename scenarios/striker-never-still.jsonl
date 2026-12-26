@@ -1,0 +1,4 @@
+{"note":"Never still adds a Pocket Sand. Nothing is given up, and the player cannot attach an exchange."}
+{"run":{"seed":1,"adventurer":"marta","memories":3,"talents":["bare_hands","striker","combination"],"delve":{"id":"crown","row":["rats"]}}}
+{"remember":"never_still","replace":"weave","fails":"does not replace"}
+{"remember":"never_still","expect":{"run":{"memories":0,"cards":["weave","dazing_headbutt","pocket_sand","pocket_sand","pocket_sand","sidestep","fake_out","breather","push_kick","jab","jab","jab","jab","jab"]}}}

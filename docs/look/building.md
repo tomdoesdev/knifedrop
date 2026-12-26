@@ -69,7 +69,7 @@ assets/look/
   rooms/  items/           the same, for cards on the board and for items
   frames/                  a frame for each kind of card
   symbols/damage.png       a symbol for each thing that can happen
-  coins/off_balance.png    a symbol for each aura, by id
+  coins/vulnerability.png  a symbol for each aura, by id
   people/skeleton/         one person's parts, and what each hangs from
   people/you.json          the poses and clips for you, and foe.json for everyone else
   halls/  doors/  map/  stops/  board/    everything behind them
@@ -99,7 +99,7 @@ You can also put any picture of your own in the folder. `mise run art` would rep
 1. **What you do to them shares a line,** in the order it's written.
 2. **A coin gets its own line,** and so does each thing you do for yourself.
 3. **Any moment but playing it starts with that moment's symbol, then ▸.** For example, `on_spring` is a trap symbol, ▸, and whatever's in the list.
-4. **An aura brings its own numbers.** `apply("off_balance")` looks up how strong that is and how long it lasts, so changing it in `auras.lua` changes every card that gives it.
+4. **A coin shows how much, and how long.** Both come from the deed, such as `apply("vulnerability", 3, "hit")`, so changing it there changes the card.
 
 ### What can't be worked out
 
@@ -107,7 +107,9 @@ You can also put any picture of your own in the folder. `mise run art` would rep
 
 ### Numbers that change during a fight
 
-**The Lua number is where a card starts, and not always what it'll do.** `player.Card` also says how much is being added, how much cheaper it is, and what it would do to each enemy.
+**[Lua descriptions](../content.md#card-descriptions) bind words to effects.** The simulator supplies text and inline icon hints. The card face, its tooltip and the terminal share the values. The picture cache includes the rendered words and their colors so it cannot reuse an old number after a buff changes.
+
+**Aiming uses a simulated play.** The individual blows update with the target's modifiers. Immediate HP loss includes other reactions and stops at the target's remaining health.
 
 **The client never adds anything up itself.** If a number isn't in `player`, it goes there first. Then the terminal has it too.
 

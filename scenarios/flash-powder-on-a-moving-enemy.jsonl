@@ -1,5 +1,5 @@
-{"note": "If the action it loses is a move, its attack is still to come."}
+{"note": "Moving doesn't use up being Blinded. It's still there when the enemy attacks."}
 {"setup": {"seed": 1, "hand": ["brace"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "belt": ["flash_powder"], "enemies": [{"id": "skeleton", "at": "r3", "step": 3}]}}
 {"belt": "flash_powder"}
-{"end": true, "expect": {"enemies": [{"at": "r3", "plan": "moves to the front"}]}}
-{"end": true, "expect": {"health": 50, "enemies": [{"at": "r1", "plan": "hits for 5 + Daze"}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "plan": "misses you"}]}}
+{"end": true, "expect": {"health": 50, "enemies": [{"at": "r1", "auras":{}}]}}

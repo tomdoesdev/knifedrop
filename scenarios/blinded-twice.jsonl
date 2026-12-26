@@ -1,0 +1,5 @@
+{"note":"Being Blinded twice is for two attacks. It isn't used up until there's something to miss with."}
+{"setup":{"seed":1,"hand":[],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"rat","at":"r1","auras":{"blinded":2}}]}}
+{"end":true,"expect":{"health":50,"enemies":[{"at":"r1","auras":{"blinded":1}}]}}
+{"end":true,"expect":{"health":50,"enemies":[{"at":"r1","auras":{}}]}}
+{"end":true,"expect":{"health":47}}

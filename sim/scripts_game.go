@@ -40,6 +40,12 @@ var momentFields = map[string]func(moment) lua.LValue{
 	"stacks": func(m moment) lua.LValue { return lua.LNumber(m.stacks) },
 	"amount": func(m moment) lua.LValue { return lua.LNumber(m.amount) },
 	"size":   func(m moment) lua.LValue { return lua.LNumber(m.size) },
+	"from": func(m moment) lua.LValue { // the enemy who's giving it to them, or nil
+		if m.giver == You {
+			return lua.LNil
+		}
+		return &lua.LUserData{Value: m.giver, Metatable: lua.LNil}
+	},
 	"why": func(m moment) lua.LValue { // nil unless it's being removed
 		if m.why == "" {
 			return lua.LNil
@@ -59,8 +65,8 @@ var mathFunctions = map[string]lua.LGFunction{
 // actions is everything a script can do. Each one uses the same helper as a
 // card without a script.
 var actions = map[string]lua.LGFunction{
-	"damage": onTarget(func(L *lua.LState, f *Fight, t Rank) { f.damage(t, amount(L, 3)) }),
-	"sweep":  onTarget(func(L *lua.LState, f *Fight, t Rank) { f.sweep(t, amount(L, 3)) }),
+	"damage": onTarget(func(L *lua.LState, f *Fight, t Rank) { f.damage(t, amount(L, 3), typeArg(L, 4)) }),
+	"sweep":  onTarget(func(L *lua.LState, f *Fight, t Rank) { f.sweep(t, amount(L, 3), typeArg(L, 4)) }),
 	"push":   onTarget(func(_ *lua.LState, f *Fight, t Rank) { f.push(t) }),
 	"drag":   onTarget(func(_ *lua.LState, f *Fight, t Rank) { f.drag(t) }),
 	"delay":  onTarget(func(_ *lua.LState, f *Fight, t Rank) { f.delay(t) }),
@@ -69,7 +75,7 @@ var actions = map[string]lua.LGFunction{
 	"hurt": onSomeone(hurt),
 	"cure": onSomeone(func(L *lua.LState, f *Fight, who Subject) { f.cure(who, known[EffectID](L, 3, "effect")) }),
 	"apply": onSomeone(func(L *lua.LState, f *Fight, who Subject) {
-		f.giveAura(who, known[AuraID](L, 3, "aura"), stacksArg(L, 4))
+		f.giveAura(who, known[AuraID](L, 3, "aura"), stacksArg(L, 4), Term{})
 	}),
 	"spend": spendAura,
 
@@ -119,7 +125,7 @@ func hurt(L *lua.LState, f *Fight, who Subject) {
 	if f.cause == "" {
 		L.RaiseError("only an aura can use hurt. Cards and items use damage")
 	}
-	f.hurt(who, amount(L, 3))
+	f.hurt(who, amount(L, 3), typeArg(L, 4))
 }
 
 func addCard(L *lua.LState) int {
@@ -217,6 +223,15 @@ func stacksArg(L *lua.LState, arg int) int {
 		return 1
 	}
 	return amount(L, arg)
+}
+
+// typeArg is physical, if it's left out.
+func typeArg(L *lua.LState, arg int) DamageType {
+	t := DamageType(L.OptString(arg, string(Physical)))
+	if !t.Known() {
+		L.ArgError(arg, fmt.Sprintf("there's no damage called %q", t))
+	}
+	return t
 }
 
 func amount(L *lua.LState, arg int) int {

@@ -21,7 +21,7 @@ func TestInspecting(t *testing.T) {
 	typed(t, s, "belt fireball r1")
 	for _, tc := range []struct{ text, has, hasnt string }{
 		{"inspect r1", "more damage from hits breaks it", "Archer"},
-		{"inspect R1", "2 damage a turn", "Archer"},
+		{"inspect R1", "2 fire damage a turn", "Archer"},
 		{"inspect r3", "Nothing's affecting it", "Skeleton at"},
 		{"inspect", "Skeleton at r1", "no enemy"},
 		{"inspect", "Archer at r3", "no enemy"},

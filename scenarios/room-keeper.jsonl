@@ -1,6 +1,6 @@
-{"note": "The Keeper's own board asks for something too. For the Bone King, everyone gets back up, the axe hits harder for each turn it winds up, and whatever gets through leaves you off balance. Floor 2 has what it asks for here, so the axe is as usual."}
+{"note": "The Keeper's own board asks for something too. For the Bone King, everyone gets back up, the axe hits harder for each turn it winds up, and whatever gets through leaves you Vulnerable to the next hit. Floor 2 has what it asks for here, so the axe is as usual."}
 {"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "level": 2, "asks": ["terrain", "gap", "prize"], "row": ["", "", "", "", "", "", "", "", "bone_king[bone_king]:3!"]}}}
 {"expect": {"run": {"delve": {"keeper": true, "met": [false, true, false], "ahead": {"danger": [3]}}}}}
-{"walk": true, "expect": {"said": ["undying, because floor 1", "crushing, because floor 3"], "enemies": [{"at": "r1", "id": "bone_king", "auras": {"undying": 1, "crushing": 1, "emboldened": 1}}]}}
+{"walk": true, "expect": {"said": ["Undying, because floor 1", "Crushing, because floor 3"], "enemies": [{"at": "r1", "id": "bone_king", "auras":{"undying":1,"crushing":1,"fierce":1}}]}}
 {"note": "Skeletons he raises later have it too, and hit harder for how deep you are."}
-{"end": true, "expect": {"enemies": [{"at": "r1", "id": "bone_king"}, {"at": "r2", "id": "skeleton", "auras": {"undying": 1, "crushing": 1, "emboldened": 1}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "id": "bone_king"}, {"at": "r2", "id": "skeleton", "auras":{"undying":1,"crushing":1,"fierce":1}}]}}

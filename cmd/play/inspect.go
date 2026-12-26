@@ -25,7 +25,7 @@ func (s screen) closely(e player.Enemy) {
 	}
 	s.notes(e.Notes)
 	for _, a := range e.Auras {
-		s.say("  %s: %s", aura(a), a.Text)
+		s.condition("  ", a)
 	}
 	if len(e.Auras) == 0 {
 		s.say("  Nothing's affecting it")

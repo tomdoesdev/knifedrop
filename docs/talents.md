@@ -35,13 +35,13 @@
 
 ### More than block
 
-**Block is fine, but it's the least interesting thing you can do about an attack.** You add up the damage, and play enough to cover it. This game has [better answers](combat.md#answering-an-attack-direction): break it, delay it, slip it, or move whoever's throwing it.
+**Block is fine, but it's the least interesting thing you can do about an attack.** You add up the damage, and play enough to cover it. This game has [better answers](combat.md#answering-an-attack-direction): break it, delay it, Blind them, or move whoever's throwing it.
 
 **So plain block is how a stranger defends.** You wake up with it, and your keystone gives you something better. Most keep one plain block card, for when nothing else will do. The [Striker](#the-striker) keeps none.
 
 ## Majors [Direction]
 
-**Every major you pick changes what you're offered next.** You always choose from three. Your keystone decides the first three, and after that, each major leads to three more.
+**Every major you pick changes what you're offered next.** Your keystone offers two or three choices. A major can also change the deck immediately. Some teach an extra card. Others name the cards you lose or change. An exchange lets you choose which permanent card to give up, see what replaces it, and cancel before spending memories.
 
 - **Nothing you're offered is wasted.** Each one builds on something you can already do.
 - **Different majors can lead to the same one.** So paths split and meet again, and there's far less to make than if every choice had its own.
@@ -165,85 +165,32 @@
 
 ### The Striker
 
-**Pick someone, and don't let them breathe.** You're the best there is against one enemy, and in trouble against several.
+You start with three Jabs and two Flurries. Try both before you spend your first three memories. Either style can break slow attacks, with two extra points towards the break for every blow. Both give up the starting block cards.
 
-**Every blow counts for extra towards [breaking](combat.md#answering-an-attack-direction) an attack.** It's how many times you hit them that matters, and not only how hard. So a flurry of tiny punches is worth playing from the first fight.
-
-**You can dodge anything, but not everything.** [Fleet Footwork](#fleet-footwork-direction) costs breath for each hit, so you still want a better answer for most of them:
-
-- **Break the slow ones.** Dodging one takes most of what you have.
-- **Slip whatever's about to land.** It costs the same however hard the hit is, and it's your answer to the quick ones, which can't be broken. But it only works on the turn the attack lands, and it doesn't stop them for long, as a break does.
-- **When they miss, you hook them.** It lands on their turn, and starts your chain, so your next turn begins halfway through one.
-- **Sidestep picks your fight.** You slip past the front of the line to someone behind it, such as an Archer. It doesn't get you far, so you might have to kill or push someone first. Whoever was in front ends up where they were, and might have to spend a turn getting to you again. It's no use against someone on their own.
-- **Not enough time to break something? Headbutt them.** It leaves them dazed, so they lose a turn. What you've already done still counts, and unlike a delay, the attack doesn't hit any harder for it.
-- **Weave through the big hits.** For a turn, dodging costs next to nothing, however hard they swing. It doesn't help against lots of small ones, so a crowd of Rats is still trouble.
-- **Finish with a breather.** It gives you back a lot of breath, but your turn's over. So it goes at the end of a combo, and leaves you with enough to dodge what's coming.
-- **Someone in the way? Kick them.** They swap places with whoever they land on, so it can bring an Archer close enough to jab. Anyone who has to be up close loses a turn getting back to you.
-
-**You don't wait for an opening, you make one.** Fake them out, and you draw a card. If it's an attack, it's cheaper. It keeps your chains going, and a Striker would rather finish someone now than put them off until later. That's why none of their cards delays anyone.
-
-**What makes every blow stronger is worth the most.** [A bonus that lasts](rules.md#several-blows) counts for each one. So being worked up helps a flurry three times over. It all goes into one enemy, and you have to be close to overexerting first, so everyone else is free to hit you.
-
-**There's nothing in it for hitting a crowd.** A Striker gets through a room one enemy at a time.
-
-**What it's good and bad at:** an Ogre on its own is what you were made for. A swarm of Rats is the worst thing you could meet, because every bite costs you breath, you can only slip one of them at a time, and there's nothing slow to break.
-
-**The choice:** who's my fight this turn, and what will I let the others do to me?
+- **Boxer** turns both Flurries into Jabs. Play two Jabs in a row to earn a free Uppercut. Jab draws a bonus card against ranks 1 and 2. Your first pair each turn also draws a card. Uppercut ends the turn. Take the ten damage now, or keep playing and risk losing the finisher.
+- **Monk** turns all three Jabs into Flurries. Each blow leaves Poison behind, so a Flurry applies it three times. [Lasting bonuses](rules.md#several-blows) also count three times. Poison pays off after the enemy acts, which gives you a reason to delay or break their attack, or Blind them.
 
 #### Fleet Footwork [Direction]
 
-**You start every fight light on your feet, and dodge every attack.** Nobody has to be aimed at, and there's no card to play. It's part of the keystone's rule, and it's why the Striker needs no block cards.
+**Every attack costs you a chance to dodge.** Start with three dodge pips each turn. Each attack card uses one, including a free Uppercut. Flurry uses just one for all three blows. Catching your breath can make room on the exertion bar again, but the attacks still count.
 
-- **Dodging costs breath instead of health.** The harder the hit, the more [exertion](combat.md#exertion-direction) it takes to get out of the way. **[Example]** 1 exertion for every 3 damage, so an Ogre's 24 costs you 8.
-- **If you haven't enough left, you dodge part of it.** You get out of the way of as much as you can pay for, and the rest hurts you. **[Example]** With room for 4 more exertion, you dodge 12 of the Ogre's 24, and take the other 12.
-- **Small hits still cost something.** The price is rounded up, so a swarm of Rats wears you out.
-- **Dodging never overexerts you.** You stop dodging when you're nearly out of breath, and keep your footwork. It's something enemies make you do, so it shouldn't cost you a Strain and part of the bar.
-- **You lose it the moment you [overexert](combat.md#overexertion-direction) yourself,** with one of your own cards. That was your choice, so it's a fair price.
-- **You earn it back by slipping someone.** Losing it puts a new [Slip](rules.md#slipping-an-attack) in your hand, as a [bonus card](rules.md#bonus-cards). So you always have what you need, and only have to wait for someone to attack. Until then, you have to break, slip, or move whoever's coming for you.
-- **An attack you slip costs none of this,** and you hit back. So [Slip](rules.md#slipping-an-attack) is how you save your footwork for the big ones.
-- **The block cards you woke up with are gone.** So is everything else you started with. A Striker's cards are all their own.
+- **Each dodge pip costs one exertion** and stops up to three damage from a single hit. Weave lets one pip cover any one hit, however large. Several small attacks can still get through.
+- **Pocket Sand** Blinds one enemy for the turn, so their attack misses. It costs one exertion and gives you no free punch. Sidestep can move a threat out of reach. Breather recovers four exertion and ends the turn.
+- **Overexerting leaves you flat-footed.** You get a bonus Pocket Sand. Play it to regain [Fleet Footwork](rules.md#fleet-footwork).
 
-**The choice:** do I give this attack everything, and be caught flat-footed, or hold something back to dodge with? Then, do I get my footwork back now, or use this turn to hit harder?
+#### The Striker's paths
 
-**Why:** attacking and defending come out of the same bar, so every big swing eats into your defence. Block asks you to add up the damage and cover it. This asks how tired you can afford to be.
+| Style | Second major | Deck change | Third major |
+|---|---|---|---|
+| Boxer | **Keep going** starts your next turn one Jab into the chain after Uppercut | Lose Breather | Untouchable or Who's next? |
+| Boxer | **Never still** lets Pocket Sand delay a slow attack early | Add a Pocket Sand | Untouchable or Knockout |
+| Monk | **Toe to toe** lets you break quick attacks | Choose a card to replace with Dazing Headbutt | Knockout or Tireless |
+| Monk | **Wither** adds another Poison per blow | Lose Push Kick | Knockout or Tireless |
 
-**It already works with talents you can take.** Worked up makes you hit harder the more tired you are, so every hit you dodge winds you up. Second wind gives you breath back for breaking an attack, and that's breath to dodge with. Cover up gives you block for overexerting, just as you lose your footwork.
-
-**Considered and left out**
-
-- **A card you play to start dodging.** You'd want it in every fight, so it was only a question of when you drew it.
-- **Getting it back after a turn or two, whatever you do.** You only had to wait, so there was nothing to decide.
-- **Having to earn it at the start of a fight too.** With no block cards, a first hand without a Slip would leave you wide open.
-- **Dodging that could overexert you.** You got a Strain and lost your next turn for being attacked, so enemies had two turns in a row.
-- **A card that costs more each time you use it.** The price depended on how often you'd played it, and not on what you were dodging.
-
-*[The prototype](rules.md#fleet-footwork) has the exact rules.*
-
-**The Striker's paths**
-
-| First major | | Leads to |
-|---|---|---|
-| **Worked up** | Hit harder the more tired you are | Toe to toe, Never still, Keep going |
-| **Second wind** | Breaking an attack gives you breath back | Toe to toe, Never still, Pain is fuel |
-| **Combination** | Finishing a chain also draws a card | Never still, Keep going, Pain is fuel |
-
-| Second major | | Leads to |
-|---|---|---|
-| **Toe to toe** | You can break quick attacks too | Knockout, Tireless, Who's next? |
-| **Never still** | You can slip slow attacks early, but that only delays them | Knockout, Untouchable, Who's next? |
-| **Keep going** | What you earn from a chain starts the next one | Untouchable, Tireless, Who's next? |
-| **Pain is fuel** | Being hurt gives you breath back | Knockout, Tireless, Who's next? |
-
-| Third major | |
-|---|---|
-| **Knockout** | Breaking an attack hurts them as much as it would have hurt you |
-| **Untouchable** | Go a turn without being hurt, and your next attack happens twice |
-| **Who's next?** | Beating someone gives you breath back |
-| **Tireless** | Overexerting doesn't lock any of the bar |
-
-**Knockout gets better the longer you leave it.** An attack you've delayed hits harder, so breaking it does too.
-
-**Considered and left out:** a Knockout that beats anyone you break three times. Each break takes more than the last, so they'd nearly always be dead first.
+- **Untouchable** doubles your next attack when someone you Blinded actually misses.
+- **Who's next?** recovers two exertion on your first kill each turn. Choose a card to replace with Hammer fist.
+- **Knockout** deals the damage an attack would have done when you break it.
+- **Tireless** prevents overexertion from locking pips. You still get a Strain and lose your footing.
 
 ### The Brawler's minors
 
@@ -253,8 +200,8 @@
 | **Grudge** | If an attack lands before you break it, what you'd done still counts towards the next one | Knockout, or anyone too big to break in time |
 | **Stubborn** | The first attack to hurt you each turn draws you a card | Pain is fuel. It's the opposite of Untouchable |
 | **Shake it off** | Clearing a bad card draws you a card | Bad cards you *can* clear, such as Daze and Fumble. It does nothing for Strain |
-| **Openings** | The first attack that you break or slip each turn draws you a card | Toe to toe and Never still, which give you more to break and slip |
-| **Follow through** | When a blow kills someone, what's left of it hits whoever's behind them | Who's next?, and anything that hits too hard |
+| **Openings** | The first attack each turn that you break, or that misses you, draws you a card | Toe to toe and Never still, which give you more to break and Blind |
+| **Follow through** | Up to 3 excess damage hits whoever's behind a kill | Who's next?, and anything that hits too hard |
 | **Pile-up** | Pushing someone into someone else hurts them both | The Striker's Push Kick, all of the Grappler's throws, and anything with Titan on it |
 | **Cover up** | Overexerting gives you block | Tireless, or any turn you end by giving it everything |
 
@@ -266,13 +213,13 @@
 |---|---|---|
 | **First** | Worked up | Second wind |
 | | Patience: each card you leave unplayed makes your next blow stronger | *Next in line:* move someone, and your next attack on them is free |
-| | *Dig in:* block you don't use is still there next turn | *Nowhere to go:* throw someone who's already at the back, and they're off balance |
+| | *Dig in:* block you don't use is still there next turn | *Nowhere to go:* throw someone who's already at the back, and they get Vulnerability |
 | **Second** | Pain is fuel | Bad habits |
 | | Bad habits: you can play your bad cards as attacks | *Dead weight:* whoever you throw someone into loses their turn |
 | | *Wind up:* hold a blow for a turn, and it lands twice as hard | *Too many of you:* the more enemies there are, the less it costs to move them |
 | **Third** | Tireless | Titan: whoever you hit is thrown back into everyone behind them |
 | | All in: the card you overexert on hits everyone in the line | *Ringmaster:* anyone who moves gets hurt, whoever moved them |
-| | Avalanche: each attack in a turn costs less than the one before | *Off their feet:* anyone who has to step up is off balance when they get there |
+| | Avalanche: each attack in a turn costs less than the one before | *Off their feet:* anyone who has to step up has Vulnerability when they get there |
 
 ### Shaman
 
@@ -322,7 +269,7 @@
 ## Open questions [Open]
 
 1. **Is it a loss that you can't pick freely?** *Suggestion: play it. If it feels tight, let more paths meet.*
-2. **Is the Striker still in trouble against a group?** With [Fleet Footwork](#fleet-footwork-direction), you dodge everyone, but a crowd should tire you out quickly. *Suggestion: play it. A weakness is good, but it has to be one you can plan around when you set out the board.*
+2. **Is the Striker still in trouble against a group?** Compare spending all three dodge pips on offense with leaving one or two for attacks you cannot break.
 3. **Are three majors and three minors the right numbers?** *Suggestion: play it and see. If a build is finished too early, add minors before majors, because majors take far more work to make.*
 4. **Is a minor always the quick, easy pick?** *Suggestion: watch what you do with your first three memories. If it's always the same, change what they cost.*
 5. **Should every keystone be named after a person?** "Striker" says who you were, and "Heavy hands" only says what you've got. *Suggestion: yes. **[Example]** Striker, Bruiser, and Wrestler.*
@@ -331,6 +278,6 @@
 8. **What if you never find a keepsake?** You could only play the tree you started with. They're only a 10% chance at the end of each board now, so nearly half of all runs never find one. *Suggestion: make sure most runs find one by the middle. If bad luck spoils runs, make it more likely each round you go without.*
 9. **When do you reach your last major?** If it's near the end, you hardly play the build you worked for. *Suggestion: around the middle of a run, if you go straight for it. That's what 5 experience for a memory is meant to do.*
 10. **Is Mystic too strong?** Delaying an attack is already one of the best things you can do. *Suggestion: leave that tree until the first two work.*
-11. **Is it still worth breaking a slow attack?** You can wait and slip it instead, whatever its size. *Suggestion: play it. Breaking still leaves them reeling, and you can only slip one attack with each card.*
+11. **Is it still worth breaking a slow attack?** You can wait and Blind them instead, whatever its size. *Suggestion: play it. Breaking still leaves them reeling, and you can only stop one attack with each card.*
 12. **Is Fleet Footwork enough without any block cards?** Not even their Headbutt gives any. *Suggestion: play it before adding anything. It might even be too much: a Striker who only ends their turn dodges two Rats forever.*
 13. **Does choosing freely make each run the same?** *Suggestion: let [unknown memories](board.md#unknown-memories-decided) pull people apart first, and see if that's enough.*

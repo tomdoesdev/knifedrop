@@ -340,8 +340,8 @@ func TestUsingYourBeltAsYouWalk(t *testing.T) {
 	c.frame(t, input{})
 	c.settle(t)
 	f := c.session.Run.Fight
-	if c.where() != "fight" || f.Stacks(f.Enemies[0].Subject(), "tangled") != 1 {
-		t.Error("you should have walked on by yourself, and met a tangled skeleton")
+	if c.where() != "fight" || f.Stacks(f.Enemies[0].Subject(), "immobilized") == 0 {
+		t.Error("you should have walked on by yourself, and met a skeleton who can't move")
 	}
 }
 
@@ -387,5 +387,27 @@ func TestAFailedSaveStillShows(t *testing.T) {
 	}
 	if err := a.close(); err != nil {
 		t.Error(err)
+	}
+}
+
+// Opening, choosing and cancelling a replacement must not spend a memory.
+// Only confirmation commits the named copy to the new talent.
+func TestTalentExchange(t *testing.T) {
+	c := newControls(t, headless.Bringing{Talents: []sim.TalentID{sim.BareHands, "striker", "monk"}, Memories: 3})
+	c.frame(t, input{})
+	c.click(t, "talents")
+	c.click(t, "talenttoe_to_toe")
+	c.click(t, "trade1")
+	c.click(t, "cancelTrade")
+	r := c.session.Run
+	if r.Memories != 3 || r.Cards[0].ID != "flurry_of_blows" {
+		t.Fatal("cancel changed the run")
+	}
+	c.click(t, "talenttoe_to_toe")
+	c.click(t, "trade1")
+	c.click(t, "confirmTrade")
+	c.finish(t)
+	if r.Memories != 0 || r.Cards[0].ID != "dazing_headbutt" || r.Cards[1].ID != "flurry_of_blows" {
+		t.Fatalf("wrong exchange: %v, %d memories", r.Cards, r.Memories)
 	}
 }

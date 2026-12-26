@@ -110,14 +110,14 @@ func lookAt(t *testing.T, lines ...string) player.View {
 }
 
 func TestHowYouAreStanding(t *testing.T) {
-	const setup = `{"setup":{"seed":1,"talents":["striker"],"hand":["weave","jab","slip"],"draw":["brace"],"exertion":%d,"enemies":[{"id":"rat","at":"r1","health":40}]}}`
+	const setup = `{"setup":{"seed":1,"talents":["striker"],"hand":["weave","jab","pocket_sand"],"draw":["brace"],"exertion":%d,"enemies":[{"id":"rat","at":"r1","health":40}]}}`
 	for _, c := range []struct {
 		what  string
 		lines []string
 		want  sim.Footing
 	}{
-		{"fresh", []string{fmt.Sprintf(setup, 0)}, sim.Footing{Fleet: true, Damage: 27}},
-		{"weaving", []string{fmt.Sprintf(setup, 4), `{"play":"weave"}`}, sim.Footing{Fleet: true, Attacks: 4}},
+		{"fresh", []string{fmt.Sprintf(setup, 0)}, sim.Footing{Fleet: true, Damage: 9}},
+		{"weaving", []string{fmt.Sprintf(setup, 4), `{"play":"weave"}`}, sim.Footing{Fleet: true, Attacks: 3}},
 		{"out of breath", []string{fmt.Sprintf(setup, 9)}, sim.Footing{Fleet: true}},
 		{"after overexerting", []string{fmt.Sprintf(setup, 9), `{"play":"jab","at":"r1"}`}, sim.Footing{Flat: true}},
 		{"not a Striker", []string{`{"setup":{"seed":1,"hand":["brace"],"enemies":[{"id":"rat","at":"r1"}]}}`}, sim.Footing{}},
@@ -128,15 +128,15 @@ func TestHowYouAreStanding(t *testing.T) {
 	}
 }
 
-// The Slip you're given for overexerting gets your footing back, but only if you kept a card, and
+// The Pocket Sand you're given for overexerting gets your footing back, but only if you kept a card, and
 // so got enough breath back to play it. Otherwise it would overexert you again.
-func TestSlipSaysItSteadiesYou(t *testing.T) {
+func TestPocketSandSaysItSteadiesYou(t *testing.T) {
 	for hand, want := range map[string]bool{`"lunge","brace"`: true, `"lunge"`: false} {
 		v := lookAt(t, fmt.Sprintf(`{"setup":{"seed":1,"talents":["striker"],"hand":[%s],"draw":["brace","brace"],"exertion":9,"enemies":[{"id":"rat","at":"r1","health":40}]}}`, hand),
 			`{"play":"lunge","at":"r1"}`)
-		i := slices.IndexFunc(v.Hand, func(c player.Card) bool { return c.ID == "slip" })
-		if slip := v.Hand[i]; slip.Targets[0].Then.Steadies != want || slip.Overexerts == want {
-			t.Errorf("holding %s: %+v", hand, slip)
+		i := slices.IndexFunc(v.Hand, func(c player.Card) bool { return c.ID == "pocket_sand" })
+		if sand := v.Hand[i]; sand.Targets[0].Then.Steadies != want || sand.Overexerts == want {
+			t.Errorf("holding %s: %+v", hand, sand)
 		}
 	}
 }
@@ -221,5 +221,44 @@ func checkPromise(t *testing.T, what string, aim player.Target, was, now []sim.E
 	}
 	if before-after != aim.Loses || (j < 0) != aim.Dies {
 		t.Fatalf("%s promised %d (dies: %v), but it went from %d to %d", what, aim.Loses, aim.Dies, before, after)
+	}
+}
+
+// The text-only view, the number beside the damage icon and the separate
+// target preview must agree while leaving the underlying card unchanged.
+func TestLiveDescriptions(t *testing.T) {
+	v := lookAt(t, `{"setup":{"seed":1,"adventurer":"marta","exertion":4,"hand":["jab","lightning","brace"],"talents":["thunderhead"],"auras":{"charged":2},"enemies":[{"id":"ogre","at":"r1","auras":{"vulnerability":{"stacks":3,"until":"hit"}}},{"id":"rat","at":"r2","health":2}]}}`)
+	checkJabText(t, v.Hand[0])
+	checkJabTargets(t, v.Hand[0])
+	if got := v.Hand[1]; got.Strikes || got.Text != "Strike a spot for 12 damage now." {
+		t.Fatal(got.Text, got.Strikes)
+	}
+	if got := v.Hand[2].Text; got != "Gain 4 block." {
+		t.Fatal(got)
+	}
+	if who := v.Adventurer; who.Description.String() != who.Ability || who.Ability != "Recover 4 exertion." {
+		t.Fatal(who)
+	}
+}
+
+// The terminal includes the same position bonus that sits below the dots.
+func checkJabText(t *testing.T, jab player.Card) {
+	t.Helper()
+	if jab.Text != jab.Words.String() || jab.Text != "Deal 5 damage." || !jab.Words[1].Boosted {
+		t.Fatal(jab.Text)
+	}
+	if jab.Critical.String() != "Draw 1 bonus card." || jab.Super != "Critical effect in the front two spots — Draw 1 bonus card." {
+		t.Fatal(jab.Super)
+	}
+}
+
+// Check both the larger damage against a vulnerable enemy and overkill.
+func checkJabTargets(t *testing.T, jab player.Card) {
+	t.Helper()
+	if a := jab.Targets[0]; a.Loses != 8 || !strings.HasPrefix(a.Words.String(), "Deal 8 damage.") {
+		t.Fatal(a)
+	}
+	if b := jab.Targets[1]; b.Loses != 2 || !strings.HasPrefix(b.Words.String(), "Deal 5 damage.") {
+		t.Fatal(b)
 	}
 }

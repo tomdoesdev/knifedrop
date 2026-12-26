@@ -1,5 +1,5 @@
 {"note":"Heavy silence matters to enemies with no slow attacks. Theirs hit harder each turn the fight lasts, and the preview counts the turns until they land."}
 {"run":{"seed":1,"deck":["brace"],"delve":{"id":"crown","row":["rats[rat+rat+rat]:1x2","heavy_silence:2"]}}}
-{"walk":true,"expect":{"coming":[6,5,0,0],"enemies":[{"at":"r1","in":1,"hits":3,"auras":{"long_windup":5,"on_edge":2}},{"at":"r2","in":1,"hits":3},{"at":"r3","in":2,"hits":5}]}}
+{"walk":true,"expect":{"coming":[6,5,0,0],"enemies":[{"at":"r1","in":1,"hits":3,"auras":{"looming":5,"on_edge":2}},{"at":"r2","in":1,"hits":3},{"at":"r3","in":2,"hits":5}]}}
 {"end":true,"expect":{"health":44,"loses":10,"enemies":[{"at":"r1","in":1,"hits":5},{"at":"r2","in":1,"hits":5},{"at":"r3","in":2,"hits":7}]}}
 {"end":true,"expect":{"health":34,"loses":14,"enemies":[{"at":"r1","in":1,"hits":7},{"at":"r2","in":1,"hits":7},{"at":"r3","in":2,"hits":9}]}}

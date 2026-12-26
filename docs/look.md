@@ -65,6 +65,7 @@ It also gives the game's name something to do.
 | Colour | What it means | On dark | On a card |
 |---|---|---|---|
 | Red | Damage, and what hurts | `#ff5a45` | `#cf2f22` |
+| Purple | Bonuses and increased values | `#c5a0ff` | `#6322bf` on `#e3d4ff` |
 | Blue | Protection | `#58aefc` | `#1c62b3` |
 | Green | Health | `#6fd673` | `#26803a` |
 | Amber | Breath, and what you can press | `#ffb02e` | `#b86200` |
@@ -82,20 +83,13 @@ It also gives the game's name something to do.
 
 ## How much to say [Direction]
 
-**The more often you see something, the fewer words it gets.**
+**Cards explain themselves in words.** Small symbols mark common quantities such as damage, block, healing, exertion and card draws. Put the symbol after the number and omit the repeated unit. A star on a card marks a bonus draw. Explain it on hover. Keep the action, its target and any condition in words. Text-only views spell out each unit.
 
-| How often | For example | What it gets |
-|---|---|---|
-| Every turn | Cards, attacks, coins | Symbols and numbers. A card also has its name. A coin on someone only has a number if it's counting something |
-| Every board | Rooms, prizes, what a floor asks for | Symbols, numbers, and a picture |
-| A few times a run | [Talents](talents.md) | Symbols, a name, and one short sentence |
-| When you ask | Hold on anything | Plain English |
-
-**Learning the symbols:**
-
-- **The first few times you meet a symbol, its name is next to it.** Then the name goes away.
-- **A setting keeps the names on,** for anyone who'd rather have them.
-- **There's a page of all of them** in the menu.
+- **In hand** the values include current bonuses. Purple numbers and symbols on a lavender backing mark an increase, a bonus draw or an extra effect in range. Ordinary draws use dark ink. Exertion numbers and pips stay amber, including discounts and recovery. Aiming updates the blows against that enemy and shows the actual HP loss.
+- **Critical effects** appear below six dots matching the floor positions. Purple dots trigger the extra effect. A ring marks the current target. The lower text lights up in range and dims outside it.
+- **On the board** each card summarizes the encounter or effect. Point at it for the full rules, including conditions and rewards.
+- **Abilities and talents** use names and short descriptions. Tooltips explain the costs and any effects the player needs to know about.
+- **The symbol guide** remains available for enemy plans, status coins and other compact indicators.
 
 ## How it moves [Idea]
 

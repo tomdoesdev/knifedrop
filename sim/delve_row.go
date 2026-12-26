@@ -69,7 +69,7 @@ func (d *Delve) clashAt(from int) Clash {
 	m.assessFight()
 	m.faceRoom()
 	if m.bold > 0 {
-		m.AllEnemies = append(m.AllEnemies, AuraStack{emboldened, m.bold})
+		m.AllEnemies = append(m.AllEnemies, AuraStack{Aura: fierce, Stacks: m.bold, From: "How deep you are"})
 		m.because("Everyone hits %d harder, because of how deep you are", m.bold)
 	}
 	m.Enemies = lineUp(m.who)
@@ -94,10 +94,10 @@ func (m *muster) arrive() {
 	m.Tired, m.Rested = m.d.Tired, m.d.Rested
 	switch {
 	case m.Tired:
-		m.Yours = append(m.Yours, AuraStack{arrivingTired, 1})
+		m.Yours = append(m.Yours, AuraStack{Aura: arrivingTired, Stacks: 1})
 		m.because("No gap since the last fight. You %s", arrivingTired.Kind().Text)
 	case m.Rested:
-		m.Yours = append(m.Yours, AuraStack{caughtBreath, 1})
+		m.Yours = append(m.Yours, AuraStack{Aura: caughtBreath, Stacks: 1})
 		m.because("You caught your breath just before this. You %s", caughtBreath.Kind().Text)
 	}
 }
@@ -139,7 +139,7 @@ func (m *muster) add(i int) {
 	if s.k.Kind == KeeperCard {
 		m.reserved -= len(card.band())
 		m.Keeper = true
-		s.give(collared, m.d.Collars, "the collars you found")
+		s.give(AuraStack{Aura: vulnerability, Stacks: m.d.Collars, From: "The collars you found"}, "the collars you found")
 	}
 	s.bringEveryone()
 	if s.k.Becomes != "" {
@@ -158,11 +158,11 @@ func (s *side) bringEveryone() {
 	for _, r := range s.k.gained(s.card.Level) {
 		n := r.n.At(s.card.Level)
 		if r.leader {
-			led = append(led, AuraStack{r.aura, n})
+			led = append(led, r.gives(n, theirLevel))
 			s.because("%s: one is %s, because of their level", s.card.Name(), strings.ToLower(r.aura.Kind().Name))
 			continue
 		}
-		s.give(r.aura, n, "their level")
+		s.give(r.gives(n, theirLevel), "their level")
 	}
 	s.join(s.card.Who(), s.auras)
 	if first < len(s.who) {
@@ -181,6 +181,9 @@ func (m *muster) addLate() {
 	}
 }
 
+// theirLevel is where monsters get what their level lets them do.
+const theirLevel = "Their level"
+
 // side is the monsters from one card, and what the board does to them.
 type side struct {
 	*muster
@@ -189,10 +192,10 @@ type side struct {
 	auras []AuraStack
 }
 
-func (s *side) give(id AuraID, stacks int, why string) {
-	if id != "" && stacks > 0 {
-		s.auras = append(s.auras, AuraStack{id, stacks})
-		s.because("%s: %s, because of %s", s.card.Name(), strings.ToLower(id.Kind().Name), why)
+func (s *side) give(a AuraStack, why string) {
+	if a.Aura != "" && a.Stacks > 0 {
+		s.auras = append(s.auras, a)
+		s.because("%s: %s, because of %s", s.card.Name(), a.Aura.stacked(a.Stacks), why)
 	}
 }
 
@@ -217,7 +220,7 @@ func (s *side) changedBy(i, j int) {
 			continue
 		}
 		for _, r := range near.does {
-			s.give(r.aura, r.n.At(other.Level), "the "+other.Kind().Name)
+			s.give(r.gives(r.n.At(other.Level), other.Kind().Name), "the "+other.Kind().Name)
 			s.link(i, j, r.n.At(other.Level) > 0)
 		}
 	}
@@ -233,7 +236,7 @@ func (s *side) countEach(i int, near nearby) {
 		}
 	}
 	for _, r := range near.does {
-		s.give(r.aura, count*r.n.At(s.card.Level), "the "+s.k.called(near.who)+" beside it")
+		s.give(r.gives(count*r.n.At(s.card.Level), "What's beside it"), "the "+s.k.called(near.who)+" beside it")
 	}
 }
 
@@ -256,11 +259,11 @@ func (s *side) useTools() {
 func (s *side) useTool(t *DelveCard, r rowDeed) {
 	n := r.n.At(t.Level)
 	if !r.yours {
-		s.give(r.aura, n, "the "+t.Kind().Name)
+		s.give(r.gives(n, t.Kind().Name), "the "+t.Kind().Name)
 		return
 	}
 	if n > 0 {
-		s.Yours = append(s.Yours, AuraStack{r.aura, n})
+		s.Yours = append(s.Yours, r.gives(n, t.Kind().Name))
 	}
 }
 
@@ -268,7 +271,7 @@ func (s *side) useTool(t *DelveCard, r rowDeed) {
 func (s *side) keepCompany() {
 	for _, p := range loaded.pairs {
 		if p.On == s.card.ID && s.kinds[p.Cards[0]] && s.kinds[p.Cards[1]] {
-			s.give(p.Aura, 1, "the company it keeps")
+			s.give(p.Gives, "the company it keeps")
 		}
 	}
 }

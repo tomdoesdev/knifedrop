@@ -1,0 +1,4 @@
+{"note":"Ghouls at level 2 are Harrying, and so is everyone on the way to a Crypt if floor 3 doesn't have what it asks for. With both, your exertion goes up by 2 if a hit gets through."}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","path":["crypt"],"asks":["gap","gap","full"],"row":["","","","","","","ghouls[crawler]:2","","ogre[ogre]!"]}}}
+{"walk":true,"expect":{"exertion":0,"enemies":[{"at":"r1","auras":{"harrying":2}}]}}
+{"end":true,"expect":{"health":48,"exertion":1,"enemies":[{"at":"r1"}]}}

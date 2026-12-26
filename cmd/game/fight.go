@@ -57,12 +57,17 @@ func pick[T any](yes bool, a, b T) T {
 // drawRankDots marks each rank on the floor and lights up the held card's effective range.
 func (a *app) drawRankDots(p pen) {
 	c := a.held()
+	bonus := p.kit.colour(sim.SignBonusCard, onDark)
 	for i := range sim.Rank(a.view.Ranks) {
 		x := rankX(i)
-		if c != nil && slices.Contains(c.Range, i) {
-			p.glow(x, floor+54, 90, 34, lamp, .5)
+		if _, aimed := a.aimingAt(i); aimed && len(c.Range) > 0 {
+			p.dot(x, floor+54, 16, cream)
 			p.dot(x, floor+54, 13, ink)
-			p.dot(x, floor+54, 10, lamp)
+		}
+		if c != nil && slices.Contains(c.Range, i) {
+			p.glow(x, floor+54, 90, 34, bonus, .5)
+			p.dot(x, floor+54, 13, ink)
+			p.dot(x, floor+54, 10, bonus)
 			continue
 		}
 		p.dot(x, floor+54, 9, hex("#7f7cb3"))
@@ -200,7 +205,10 @@ func (a *app) aurasInWords(auras []player.Aura) []tipRow {
 	var rows []tipRow
 	for _, each := range auras {
 		text := each.Name + ": " + each.Text
-		if each.Left > 0 {
+		switch {
+		case len(each.From) > 0:
+			text += ". " + sentence(strings.Join(each.From, ", "))
+		case each.Left > 0:
 			text += fmt.Sprintf(". Turns left: %d", each.Left)
 		}
 		rows = append(rows, tipRow{a.auraSign(each), text})
@@ -274,7 +282,7 @@ func (a *app) enemy(p pen, e player.Enemy) {
 	}
 	t, aimed := a.aimingAt(e.At)
 	if at := a.targetAt(e.At); at != nil {
-		p.glow(who.x, 560, 120, 175, pick(at.Super, lamp, pale), pick(aimed, .55, .24))
+		p.glow(who.x, 560, 120, 175, pick(at.Super, p.kit.colour(sim.SignBonusCard, onDark), pale), pick(aimed, .55, .24))
 	}
 	p.actor(who, floor, foeHeight(e), a.now)
 	if who.died == 0 {
@@ -324,6 +332,9 @@ func (a *app) aboutEnemy(e player.Enemy) *tip {
 		t.rows = slices.Insert(t.rows, 1, tipRow{sim.Signs{{Means: sim.SignBreaking, N: e.Breaks}}, "Damage to break it"})
 	}
 	t.rows = append(t.rows, a.aurasInWords(e.Auras)...)
+	if e.Leaves != "" {
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDying}}, "If it dies, " + e.Leaves})
+	}
 	return t
 }
 
@@ -513,7 +524,7 @@ func (a *app) emptyRanks(p pen) {
 			continue
 		}
 		x := rankX(t.At)
-		p.glow(x, floor+30, 110, 60, lamp, pick(a.hot(rankID(t.At)), .8, .4))
+		p.glow(x, floor+30, 110, 60, lamp, pick(a.aimedAt() == t.At, .8, .4))
 		p.dot(x, floor+40, 15, lamp)
 		p.dot(x, floor+40, 9, ink)
 		a.zone(zone{id: rankID(t.At), x: x - 105, y: 300, w: 210, h: 490, do: a.aimAt(t.At), drop: a.aimAt(t.At)})
@@ -529,7 +540,7 @@ func (a *app) chains(p pen) {
 		p.symbol(sim.SignChaining, x-70, y, 27, ink)
 		p.write(bold, 21, x-48, y, ink, left, fmt.Sprintf("%d/%d", n, n+len(c.Left)))
 		p.symbol(sim.SignThen, x+18, y, 15, ink)
-		p.symbol(sim.SignBonusCard, x+52, y, 30, ink)
+		p.symbol(sim.SignBonusCard, x+52, y, 30, p.kit.colour(sim.SignBonusCard, onPaper))
 		a.zone(zone{id: fmt.Sprintf("chain%d", i), x: x - 100, y: y - 20, w: 200, h: 40, tip: saying(c.Earns, "You've played "+join(c.Done), "Next: "+join(c.Left))})
 	}
 }

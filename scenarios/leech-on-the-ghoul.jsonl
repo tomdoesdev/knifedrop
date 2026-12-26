@@ -1,0 +1,3 @@
+{"note":"A Ghoul's Leech heals it for what gets through your block, up to 4."}
+{"setup":{"seed":1,"hand":[],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ghoul","at":"r1","health":10}]}}
+{"end":true,"expect":{"health":43,"enemies":[{"at":"r1","health":14}]}}

@@ -15,6 +15,7 @@ type clock struct {
 	left    int  // turns until it lands, counting this one
 	taken   int  // damage from hits since it started
 	delays  int  // how many times you've delayed it
+	extra   int  // turns that auras added, or took away
 	reeling bool // you broke its last one, so it starts this one as time passes
 }
 
@@ -24,15 +25,24 @@ func (m Move) turns() int { return max(1, m.Turns) }
 // begin starts the clock for the step it's on.
 func (e *Enemy) begin() {
 	m := e.move()
-	e.clock, e.worn = clock{left: m.turns() + e.extraWindup(m), taken: e.worn}, 0
+	more := e.extraWindup(m)
+	e.clock, e.worn = clock{left: m.turns() + more, extra: more, taken: e.worn}, 0
 }
 
 // extraWindup never turns a quick hit or a preparation into a slow attack.
 func (e Enemy) extraWindup(m Move) int {
 	if m.Damage > 0 && m.turns() > 1 {
-		return e.slowBy
+		return max(1-m.turns(), e.slowBy)
 	}
 	return 0
+}
+
+// setPace works out how much slower someone's next attacks are, whenever their auras change.
+// What they've already started keeps to its own time.
+func (f *Fight) setPace(who Subject) {
+	if i := f.enemyNumbered(who); i >= 0 {
+		f.Enemies[i].slowBy = f.extra(who, ExtraTurns) - f.extra(who, FewerTurns)
+	}
 }
 
 // SetClock picks how many turns are left until its move lands, counting this one.
@@ -76,14 +86,10 @@ func (f *Fight) Lands(e Enemy) int {
 	if e.reeling || e.At.Waiting() {
 		return 0
 	}
-	n := e.left
-	if e.Next().advance {
-		n++
+	if e.Next().advance { // which it can't do while it's stuck, whether or not it's losing turns
+		return e.left + 1 + max(f.turnsLost(e), f.stuckFor(e))
 	}
-	if _, loses := f.losesTurn(e); loses {
-		n++
-	}
-	return n
+	return e.left + f.turnsLost(e)
 }
 
 // Attack is how hard its move will hit when it lands.

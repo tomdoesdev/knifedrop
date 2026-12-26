@@ -2,8 +2,10 @@ package main
 
 import (
 	"fmt"
+	"image/color"
 	"math"
 	"slices"
+	"strings"
 
 	"knifedrop/player"
 	"knifedrop/sim"
@@ -49,10 +51,7 @@ func (a *app) keystone(p pen, n, of int, k player.Keystone) {
 	mid := x + w/2
 	p.fitted(bold, 56, mid, y+82, w-60, bone, middle, k.Name)
 	a.fans(p, k.Cards, mid, y+pick(len(k.Cards) > 4, 142.0, 178))
-	for i, line := range k.Signs {
-		p.fittedSigns(line, mid, y+520+float64(i)*66, 52, w-90, middle, onDark)
-	}
-	top := y + 500 + float64(len(k.Signs))*64
+	top := y + 514
 	p.fittedParagraph(25, mid, top, w-80, y+h-24-top, faint(bone, .8), k.Text)
 	a.zone(zone{id: id, x: x, y: y, w: w, h: h, do: func() { a.was = n }})
 }
@@ -177,27 +176,34 @@ func (a *app) leads(p pen, step int, m player.Talent, at map[string][2]float64) 
 func (a *app) talent(p pen, m player.Talent, x, y, w, h float64) {
 	id := "talent" + string(m.ID)
 	can := m.Why == "" && !m.Taken
-	c, on, words, q := faint(hex("#2a2450"), .9), onDark, bone, p
+	c, words, q := faint(hex("#2a2450"), .9), bone, p
 	switch {
 	case m.Taken:
-		c, on, words = lamp, onlyIn(ink), ink
+		c, words = lamp, ink
 	case can:
 		c = pick(a.hot(id), slate, hex("#5a3b7c"))
 	default:
 		q = p.faded(.5)
 	}
 	p.notched(x-w/2, y-h/2, w, h, 12, c)
-	small := h < 100
-	size, up := pick(small, 26.0, 36), pick(small, 14.0, 24)
-	if len(m.Signs) > 0 {
-		q.fittedSigns(m.Signs[0], x, y-up, size, w-28, middle, on)
-	}
-	q.fitted(bold, pick(small, 21.0, 25), x, y+up, w-24, words, middle, m.Name)
+	q.talentName(m, x, y, w, h, words)
 	z := zone{id: id, x: x - w/2, y: y - h/2, w: w, h: h, tip: func() *tip { return a.aboutTalent(m) }}
 	if can {
-		z.do = func() { a.do(sim.Command{Kind: sim.Remember, Talent: m.ID}) }
+		z.do = func() { a.remember(m) }
 	}
 	a.zone(z)
+}
+
+// talentName shows the first effect in words. Details and alternate
+// ways to use the effect are available when pointing at the talent.
+func (p pen) talentName(m player.Talent, x, y, w, h float64, words color.RGBA) {
+	if h < 100 {
+		p.fitted(bold, 25, x, y, w-24, words, middle, m.Name)
+		return
+	}
+	p.fitted(bold, 26, x, y-34, w-24, words, middle, m.Name)
+	first, _, _ := strings.Cut(m.Text, ". ")
+	p.fittedParagraph(20, x, y-9, w-26, 63, words, first)
 }
 
 func (a *app) aboutTalent(m player.Talent) *tip {
@@ -210,6 +216,8 @@ func (a *app) aboutTalent(m player.Talent) *tip {
 	case m.Taken:
 	case m.Why != "":
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignNo}}, m.Why})
+	case len(m.Trades) > 0:
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: "memory", N: m.Price}}, "Choose a card to replace"})
 	default:
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: "memory", N: m.Price}}, "Click to remember it"})
 	}
@@ -240,9 +248,7 @@ func (a *app) unstarted(p pen, t player.Tree) {
 		p.notched(x-205, 300, 410, 480, 18, ink)
 		p.fitted(bold, 36, x, 350, 370, bone, middle, k.Name)
 		a.fan(p.to(x, 400).sized(.72), k.Cards, 0, 0)
-		if len(k.Signs) > 0 {
-			p.fittedSigns(k.Signs[0], x, 640, 42, 360, middle, onDark)
-		}
+		p.fittedParagraph(20, x, 607, 356, 70, bone, strings.SplitN(k.Text, ". ", 2)[0])
 		z := zone{id: "could" + string(k.ID), x: x - 205, y: 300, w: 410, h: 480, tip: func() *tip { return a.aboutTalent(k.Talent) }}
 		if k.Why == "" {
 			p.arrowed(x-150, 696, 300, 60, 12, pick(a.hot(z.id), pale, lamp))
@@ -278,4 +284,64 @@ func (a *app) treeTabs(p pen) {
 		a.zone(zone{id: "tab" + string(t.ID), x: x, y: 92, w: w, h: 48, do: func() { a.tree = i }})
 		x += w + 10
 	}
+}
+
+// remember keeps a trade local until the player confirms it. Backing out
+// sends no command, so it cannot spend a memory or change a save.
+func (a *app) remember(m player.Talent) {
+	if len(m.Trades) == 0 {
+		a.do(sim.Command{Kind: sim.Remember, Talent: m.ID})
+		return
+	}
+	a.trade, a.outgoing, a.over = m, 0, "exchange"
+}
+
+// exchange shows the incoming card beside the permanent cards it can replace.
+func (a *app) exchange(p pen) {
+	a.dusk(p, 1590, 440)
+	m := a.trade
+	p.write(bold, 52, 78, 68, bone, left, "Choose a card to replace")
+	p.fitted(plain, 26, 80, 127, 1220, pale, left, m.Text)
+	across := 6
+	for float64((len(m.Trades)+across-1)/across)*cardHigh*1.2*deckSize(across) > 750 {
+		across++
+	}
+	for i, c := range m.Trades {
+		a.tradeCard(p, i, across, c)
+	}
+	in := m.Cards[0]
+	p.fitted(bold, 38, 1660, 151, 394, lamp, middle, m.Name)
+	a.gridCard(p, "incoming", deckFace(in), 1660, 215, 1.12, 1, func() *tip { return describing(in.Name, in.Text, in.Words, in.Notes, in.Super) }, nil)
+	p.fittedParagraph(26, 1660, 640, 370, 160, bone, in.Text)
+	a.bigButton(p, "cancelTrade", 300, 984, "no", "Cancel", false, a.back)
+	a.tradeButton(p)
+}
+
+// tradeCard highlights the exact entry being given up, even if the deck
+// contains cards with the same name from different sources.
+func (a *app) tradeCard(p pen, i, across int, c player.Trade) {
+	k := deckSize(across)
+	x := 56 + 1420/float64(across)*(float64(i%across)+.5)
+	y := 175 + float64(i/across)*cardHigh*k*1.2
+	if c.Num == a.outgoing {
+		p.notched(x-cardWide*k/2-7, y-7, cardWide*k+14, cardHigh*k+14, 16, lamp)
+	}
+	// A converted stack and the original stack can have identical faces.
+	p.fitted(label, 23*k, x, y+(cardHigh+30)*k, cardWide*k, bone, middle, c.From)
+	a.gridCard(p, fmt.Sprintf("trade%d", c.Num), deckFace(c.DeckCard), x, y, k, c.Count, func() *tip { return describing(c.Name, c.Text, c.Words, c.Notes, c.Super, "From "+c.From) }, func() { a.outgoing = c.Num })
+}
+
+// tradeButton names both cards so the player can verify the exchange before paying.
+func (a *app) tradeButton(p pen) {
+	i := slices.IndexFunc(a.trade.Trades, func(c player.Trade) bool { return c.Num == a.outgoing })
+	if i < 0 {
+		p.write(plain, 28, 1590, 980, pale, middle, "Select a card first")
+		return
+	}
+	m := a.trade
+	p.fitted(bold, 29, 1580, 875, 610, bone, middle, m.Trades[i].Name+"  →  "+m.Cards[0].Name)
+	a.bigButton(p, "confirmTrade", 1580, 980, "memory", fmt.Sprintf("Spend %d", m.Price), true, func() {
+		a.over = "talents"
+		a.do(sim.Command{Kind: sim.Remember, Talent: m.ID, Num: a.outgoing})
+	})
 }

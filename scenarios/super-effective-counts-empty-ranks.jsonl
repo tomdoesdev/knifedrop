@@ -1,4 +1,4 @@
 {"note":"A super effective range is about where they're standing, so empty ranks count. This Ogre's the first in line, but it's too far away for a Jab's, and in the right place for a Lunge's."}
 {"setup":{"seed":1,"hand":["jab","lunge"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r3"}]}}
-{"play":"jab","at":"r3","expect":{"enemies":[{"at":"r3","health":42,"auras":{}}]}}
-{"play":"lunge","at":"r3","expect":{"enemies":[{"at":"r3","health":37,"auras":{"off_balance":1}}]}}
+{"play":"jab","at":"r3","expect":{"hand":["lunge"],"enemies":[{"at":"r3","health":42,"auras":{}}]}}
+{"play":"lunge","at":"r3","expect":{"enemies":[{"at":"r3","health":37,"auras":{"vulnerability":{"stacks":3,"until":"hit"}}}]}}

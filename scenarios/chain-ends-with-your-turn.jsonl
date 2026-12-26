@@ -1,5 +1,5 @@
-{"note": "A chain has to be finished in one turn. Next turn, you start it again."}
-{"setup": {"seed": 1, "hand": ["jab", "flurry_of_blows"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
-{"play": "jab"}
-{"end": true, "expect": {"chains": {}, "hand": ["flurry_of_blows", "brace", "brace", "brace"]}}
-{"play": "flurry_of_blows", "expect": {"hand": ["brace", "brace", "brace"]}}
+{"note":"Jabs on different turns do not make a pair."}
+{"setup":{"seed":1,"hand":["jab","jab"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"jab"}
+{"end":true,"expect":{"chains":{}}}
+{"play":"jab","expect":{"chains":{"one_two":1},"hand":["brace","brace","brace","brace"]}}

@@ -139,7 +139,7 @@ func (a *app) deck(p pen) {
 	for i, c := range cards {
 		x := 56 + 1420/float64(across)*(float64(i%across)+.5)
 		y := 118 + float64(i/across)*cardHigh*k*1.13
-		a.gridCard(p, fmt.Sprintf("deck%d", i), deckFace(c), x, y, k, c.Count, func() *tip { return noting(c.Name, c.Text, c.Notes, c.Super, "From: "+c.From) }, nil)
+		a.gridCard(p, fmt.Sprintf("deck%d", i), deckFace(c), x, y, k, c.Count, func() *tip { return describing(c.Name, c.Text, c.Words, c.Notes, c.Super, "From: "+c.From) }, nil)
 	}
 	a.pack(p)
 	a.topBar(p)

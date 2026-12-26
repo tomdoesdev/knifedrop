@@ -10,9 +10,9 @@ const DEEDS = {
   drag: () => ({ to: 'them', say: 'drag' }),
   delay: () => ({ to: 'them', say: 'delay' }),
   step_past: () => ({ to: 'them', say: 'swap' }),
-  apply: id => AURAS[id].misses ? { to: 'them', say: `miss > ${AURAS[id].misses} knife` } : { to: 'them', say: coinFor(id), coin: true },
-  apply_all: id => ({ to: 'all', say: coinFor(id), coin: true }),
-  gain: id => ({ to: 'you', say: coinFor(id, true), coin: true }),
+  apply: (id, n, term) => ({ to: 'them', say: coinFor(id, n, term), coin: true }),
+  apply_all: (id, n, term) => ({ to: 'all', say: coinFor(id, n, term), coin: true }),
+  gain: (id, n, term) => ({ to: 'you', say: coinFor(id, n, term), coin: true }),
   block: n => ({ to: 'you', say: `${n} shield` }),
   heal: n => ({ to: 'you', say: `${n} heal` }),
   recover: n => ({ to: 'you', say: `${n} breath` }),
@@ -24,13 +24,15 @@ const DEEDS = {
   hurt: n => ({ to: 'you', say: `${n} hurt` }),
   threat: n => ({ to: 'you', say: `${n} eye` }),
 }
-// How an aura looks as a coin. The numbers come from auras.lua, and only the symbol is here.
+// How an aura looks as a coin. How much and how long come from the deed, and only the symbol is here.
 const AURAS = {
-  off_balance: { icon: 'tilt', n: 3 }, dazed: { icon: 'spiral' }, tangled: { icon: 'knot' }, blinded: { icon: 'blind' },
-  burning: { icon: 'flame', n: 2, lasts: 3 }, bleeding: { icon: 'blood', n: 2, lasts: 2 }, drenched: { icon: 'wave', n: 2, lasts: 2 },
-  sharpened: { icon: 'whet', n: 2, good: true }, weaving: { icon: 'weave', good: true }, off_target: { icon: 'miss', misses: 4 },
+  vulnerability: { icon: 'tilt' }, stunned: { icon: 'spiral', once: true }, blinded: { icon: 'blind', once: true }, immobilized: { icon: 'knot', once: true },
+  burning: { icon: 'flame', lasts: 3 }, bleeding: { icon: 'blood', lasts: 2 }, fierce: { icon: 'sword', good: true }, weaving: { icon: 'weave', good: true, once: true },
 }
-const coinFor = (id, mine) => { const a = AURAS[id]; return `@${a.good ? '+' : ''}${a.icon}${a.n || a.lasts ? `:${a.n ?? ''}` : ''}${a.lasts ? `:${a.lasts}` : ''}` }
+const coinFor = (id, n = 1, term) => {
+  const a = AURAS[id], turns = +term || (term ? 0 : a.lasts), much = a.once ? '' : n
+  return `@${a.good ? '+' : ''}${a.icon}${much || turns ? `:${much}` : ''}${turns ? `:${turns}` : ''}`
+}
 
 // One deed after another. Whatever's done to them shares a line, a coin starts a new one,
 // and so does each thing that's for you.

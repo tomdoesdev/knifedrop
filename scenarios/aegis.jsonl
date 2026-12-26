@@ -1,0 +1,5 @@
+{"note":"Aegis stops the next attack completely, and it saves your block."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["brace"],"auras":{"aegis":1},"enemies":[{"id":"rat","at":"r1"}]}}
+{"play":"brace"}
+{"end":true,"expect":{"health":50,"auras":{}}}
+{"end":true,"expect":{"health":47}}

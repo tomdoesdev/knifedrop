@@ -80,7 +80,7 @@ func (k DelveCardKind) fightSigns(level int) []Signs {
 		switch {
 		case n == 0:
 		case k.Kind == Terrain:
-			lines = append(lines, after(who, r.aura.Kind().signs(loaded, n))...)
+			lines = append(lines, after(who, r.aura.Kind().signs(loaded, n, r.on()))...)
 		default:
 			lines = append(lines, slices.Concat(who, r.show(n)))
 		}

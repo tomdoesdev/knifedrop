@@ -54,6 +54,8 @@ If it's still too long, there are two more ways to bring it down:
 
 **Most of this is done.** Rations, gold, packing, praying, and sacrifices are gone, and threat only ever goes up. [What's left](#what-doesnt-have-a-job-any-more) needs you to decide, or needs something built first.
 
+**Fights now share [one short list of conditions and boons](auras.md#the-shared-words),** instead of every card and monster having its own. **It needs playing.** Look for fights where Bleeding or Fierce piles up faster than you can answer it, and make each stack smaller before changing how it stacks.
+
 **The one thing to watch is keepsakes.** Praying was where most of them came from. Now it's only the 10% chance at the end of each board, so a little over half of all runs find one, where it used to be nearly nine in ten. *Suggestion: make it 20%, which brings most of that back.*
 
 ### 4. Give the board more to stop for

@@ -26,15 +26,16 @@ type Keystone struct {
 
 // Talent is something you could remember, or have.
 type Talent struct {
-	ID    sim.TalentID `json:"id"`
-	Name  string       `json:"name"`
-	Text  string       `json:"text"`
-	Signs []sim.Signs  `json:"signs"`
-	Price int          `json:"price"` // in memories
-	Taken bool         `json:"taken"`
-	Why   string       `json:"why"`   // you can't take it now, or nothing if you can
-	Leads []string     `json:"leads"` // to these majors, if it's one itself
-	Cards []DeckCard   `json:"cards"` // what it puts in your deck
+	ID     sim.TalentID `json:"id"`
+	Name   string       `json:"name"`
+	Text   string       `json:"text"`
+	Signs  []sim.Signs  `json:"signs"`
+	Price  int          `json:"price"` // in memories
+	Taken  bool         `json:"taken"`
+	Why    string       `json:"why"`              // you can't take it now, or nothing if you can
+	Leads  []string     `json:"leads"`            // to these majors, if it's one itself
+	Cards  []DeckCard   `json:"cards"`            // what it puts in your deck
+	Trades []Trade      `json:"trades,omitempty"` // one permanent copy to exchange
 }
 
 // Tier is a kind of talent, and how much room you have for them.
@@ -74,9 +75,14 @@ func keystoneOf(r *sim.Run, id sim.TalentID) Keystone {
 
 func talentOf(r *sim.Run, id sim.TalentID) Talent {
 	t := id.Kind()
+	c := sim.Command{Kind: sim.Remember, Talent: id}
+	trades := tradesFor(r, t)
+	if len(trades) > 0 {
+		c.Num = trades[0].Num
+	}
 	return Talent{
 		ID: id, Name: t.Name, Text: t.Text, Signs: linesOf(t.Signs()), Price: t.Tier.Price(), Taken: slices.Contains(r.Talents, id),
-		Why: why(r, sim.Command{Kind: sim.Remember, Talent: id}), Leads: []string{}, Cards: teaches(r, t),
+		Why: why(r, c), Trades: trades, Leads: []string{}, Cards: teaches(r, t),
 	}
 }
 
@@ -146,4 +152,30 @@ func movesOf(f *sim.Fight, p sim.Placed) []sim.Rank {
 		}
 	}
 	return moves
+}
+
+// Trade identifies a copy to give up. Identical copies from the same
+// source share one choice, just as they share one slot in the deck view.
+type Trade struct {
+	DeckCard
+	Num int `json:"num"`
+}
+
+// tradesFor keeps the source visible when two talents teach the same card.
+func tradesFor(r *sim.Run, t sim.Talent) []Trade {
+	if !r.Between() || slices.Contains(r.Talents, t.ID) {
+		return nil
+	}
+	var choices []Trade
+	for _, card := range r.Replacements(t) {
+		from := cmp.Or(card.Source(), "Starting deck")
+		i := slices.IndexFunc(choices, func(c Trade) bool { return c.ID == card.ID && c.From == from })
+		if i >= 0 {
+			choices[i].Count++
+			continue
+		}
+		entry := sim.DeckEntry{Card: card.ID, From: from, Count: 1}
+		choices = append(choices, Trade{DeckCard: viewDeck(entry), Num: card.Num})
+	}
+	return choices
 }

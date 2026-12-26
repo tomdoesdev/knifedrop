@@ -1,3 +1,0 @@
-{"note":"The Slip you get for losing your footwork is only for this fight."}
-{"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"exertion":9,"hand":["lunge"],"enemies":[{"id":"rat","at":"r1"}]}}
-{"play":"lunge","expect":{"said":["bonus card: Slip"],"run":{"outcome":"won","added":["strain"],"cards":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","lunge","push_kick","flurry_of_blows","flurry_of_blows"]}}}

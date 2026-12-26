@@ -11,6 +11,13 @@ import (
 
 // readCard reads a card of yours, one from the ground, or a negative one.
 func (in *interpreter) readCard(d *definition) CardKind {
+	c := in.cardRules(d)
+	in.readDescription(d, &c)
+	return c
+}
+
+// cardRules builds the effects before any description can refer to them.
+func (in *interpreter) cardRules(d *definition) CardKind {
 	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Loud: d.flag("loud"), Lasts: d.flag("lasts")}
 	if d.getsInTheWay() {
 		in.readNegative(d, &c)
@@ -96,6 +103,7 @@ func readChoices(d *definition, c *CardKind) {
 func (in *interpreter) readItem(d *definition) CardKind {
 	c := CardKind{Name: d.text("name"), item: true, Charges: d.number("charges", 2)}
 	in.readUse(d, &c)
+	in.readDescription(d, &c)
 	return c
 }
 
@@ -135,7 +143,7 @@ func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
 	c.guards = u.any(func(do deed) bool { return do.guards || in.auras[do.gives].has(weaving) })
 	c.evades = u.any(evades)
 	c.passes = u.any(func(do deed) bool { return do.passes })
-	c.slips = u.any(func(do deed) bool { return in.auras[do.gives].has(misses) })
+	c.timed = u.any(func(do deed) bool { return do.timed != nil && do.timed(&in.content) })
 	if c.evades && u.any(func(do deed) bool { return do.to == toThem && !evades(do) }) {
 		d.fail("moves you out of the way, so it can't be part of an attack")
 	}

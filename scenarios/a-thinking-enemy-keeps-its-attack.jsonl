@@ -2,4 +2,4 @@
 {"setup": {"seed": 1, "hand": ["throw"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "stalker", "at": "r1", "step": 1, "health": 16}]}}
 {"play": "throw", "expect": {"enemies": [{"at": "r3", "plan": "moves to the front"}]}}
 {"end": true, "expect": {"health": 50, "enemies": [{"at": "r1", "damage": 14}]}}
-{"end": true, "expect": {"health": 36, "enemies": [{"at": "r1", "damage": 4}]}}
+{"end": true, "expect": {"health": 35, "enemies": [{"at": "r1", "damage": 4}]}}

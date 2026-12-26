@@ -1,0 +1,8 @@
+{"note":"Full recovery cannot restore footwork spent on attacks. Uppercut spends the last dodge pip."}
+{"setup":{"seed":1,"hand":["jab","jab","steady_breath"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1,"health":60}],"adventurer":"marta","talents":["striker"]}}
+{"expect":{"dodges":{"damage":8,"cost":3}}}
+{"play":"jab","expect":{"loses":2}}
+{"play":"jab","expect":{"loses":5}}
+{"play":"steady_breath","expect":{"loses":5}}
+{"ability":true,"expect":{"exertion":0,"loses":5}}
+{"play":"uppercut","expect":{"round":2,"health":42}}

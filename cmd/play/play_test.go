@@ -136,7 +136,9 @@ func TestReading(t *testing.T) {
 		`{"rest":true}`:    `{"rest":true}`,
 		"put rope 3":       `{"put":"rope","in":3}`, "put rope#12 3": `{"put":"rope#12","in":3}`, "back rope": `{"back":"rope"}`,
 		"buckle picks": `{"buckle":"picks"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "go 3": `{"go":3}`,
-		"remember heavy hands": `{"remember":"heavy_hands"}`, "unlock shaman": `{"open_tree":"shaman"}`, "move totem#12 r3": `{"move":"totem#12","at":"r3"}`,
+		"remember boxer":                   `{"remember":"combination"}`,
+		"remember whos next replace jab#3": `{"remember":"whos_next","replace":"jab#3"}`,
+		"remember heavy hands":             `{"remember":"heavy_hands"}`, "unlock shaman": `{"open_tree":"shaman"}`, "move totem#12 r3": `{"move":"totem#12","at":"r3"}`,
 		"play lightning choose absorb": `{"play":"lightning","choose":"absorb"}`, "open": `{"open":true}`, "reset": `{"reset":true}`,
 	} {
 		checkReading(t, typed, want)
@@ -265,8 +267,8 @@ func TestRoomsOnTheScreen(t *testing.T) {
 		}
 	}()
 	shows(t, typed(t, s, "look"),
-		"Floor 1 asks you to: Have some terrain [not yet]. If not, everyone on floor 3 is riled (2): hits do 2 more damage\n",
-		"Floor 2 asks you to: Leave an empty place [done]", "Everyone here is riled (2), because floor 1")
+		"Floor 1 asks you to: Have some terrain [not yet]. If not, everyone on floor 3 gets Fierce 2: hits do 2 more damage\n",
+		"Floor 2 asks you to: Leave an empty place [done]", "Everyone here gets Fierce 2, because floor 1")
 	shows(t, typed(t, s, "put thin_air 1"), "Floor 1 asks you to: Have some terrain [done]")
 	shows(t, typed(t, s, "walk"), "Floor 3 doesn't have what it asked for: leave no empty places")
 }

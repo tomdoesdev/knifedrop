@@ -1,0 +1,4 @@
+{"note":"Each landed blow adds a stack. The target gets to act before the stacks deal damage and expire."}
+{"setup":{"seed":1,"hand":["flurry_of_blows"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1}],"talents":["striker","monk"]}}
+{"play":"flurry_of_blows","expect":{"exertion":2,"chains":{},"enemies":[{"at":"r1","health":15,"auras":{"poison":3}}]}}
+{"end":true,"expect":{"health":48,"enemies":[{"at":"r1","health":12,"auras":{}}]}}

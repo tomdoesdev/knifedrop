@@ -210,9 +210,11 @@ func (in *interpreter) readAsk(d *definition) AskKind {
 }
 
 func (in *interpreter) readPair(d *definition) Pair {
-	d.need("cards", "on", "aura")
-	a, _ := in.auraNamed(d, "aura", false)
-	p := Pair{Name: d.text("name"), Cards: ids[DelveCardID](d.list("cards")), On: DelveCardID(d.text("on")), Aura: a.ID}
+	d.need("cards", "on", "gives")
+	p := Pair{Name: d.text("name"), Cards: ids[DelveCardID](d.list("cards")), On: DelveCardID(d.text("on"))}
+	for _, r := range in.readRowList(d, "gives", func(r rowDeed) bool { return r.can == nil || r.leader }) {
+		p.Gives = r.gives(r.n.At(1), p.Name)
+	}
 	if len(p.Cards) != 2 || !slices.Contains(p.Cards, p.On) {
 		d.fail("cards should be two, and on should be one of them")
 	}

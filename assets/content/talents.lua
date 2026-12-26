@@ -9,14 +9,14 @@ talent {
   id = "bare_hands", name = "Bare hands",
   cards = { "punch", "punch", "punch", "roundhouse", "headbutt", "brace", "brace", "guard", "hunker", "feint", "lunge" },
 }
-card { id = "punch",      name = "Punch",      cost = 2, on_use = { damage(6) }, range = { 1, 2 }, in_range = { block(2) } }
-card { id = "roundhouse", name = "Roundhouse", cost = 4, on_use = { sweep(7) } }
-card { id = "headbutt",   name = "Headbutt",   cost = 1, on_use = { damage(3), delay(), block(3) } }
-card { id = "brace",      name = "Brace",      cost = 1, on_use = { block(4) } }
-card { id = "guard",      name = "Guard",      cost = 2, on_use = { block(7) } }
-card { id = "hunker",     name = "Hunker",     cost = 3, on_use = { block(11) } }
-card { id = "feint",      name = "Feint",      cost = 1, on_use = { delay() } }
-card { id = "lunge",      name = "Lunge",      cost = 2, on_use = { damage(5) }, range = { 3, 4 }, in_range = { apply("off_balance") } }
+card { id = "punch",      name = "Punch", description = "Deal {damage}.", critical = "Gain {block}.", cost = 2, on_use = { damage(6) }, range = { 1, 2 }, in_range = { block(2) } }
+card { id = "roundhouse", name = "Roundhouse", description = "Deal {damage} to target and neighbors.", cost = 4, on_use = { sweep(7) } }
+card { id = "headbutt",   name = "Headbutt", description = "Deal {damage}. Delay attack. Gain {block}.", cost = 1, on_use = { damage(3), delay(), block(3) } }
+card { id = "brace",      name = "Brace", description = "Gain {block}.", cost = 1, on_use = { block(4) } }
+card { id = "guard",      name = "Guard", description = "Gain {block}.", cost = 2, on_use = { block(7) } }
+card { id = "hunker",     name = "Hunker", description = "Gain {block}.", cost = 3, on_use = { block(11) } }
+card { id = "feint",      name = "Feint", description = "Delay attack 1 turn.", cost = 1, on_use = { delay() } }
+card { id = "lunge",      name = "Lunge", description = "Deal {damage}.", critical = "Apply Vulnerability {vulnerability}.", cost = 2, on_use = { damage(5) }, range = { 3, 4 }, in_range = { apply("vulnerability", 3, "hit") } }
 
 -- The Brawler bends exertion: the more tired you are, the more dangerous you get.
 --
@@ -31,44 +31,46 @@ tree {
 }
 
 -- The striker takes on one enemy at a time. Their attacks are how you win: break the slow
--- ones, slip whatever's about to land, and dodge the rest for as long as you've breath to.
+-- ones, Blind whoever's about to hit you, and dodge the rest for as long as you've breath to.
 talent {
   id = "striker", name = "Striker",
-  swaps = { punch = "jab", brace = "slip", guard = "sidestep", feint = "fake_out", headbutt = "dazing_headbutt", roundhouse = "weave", lunge = "breather" },
+  swaps = { punch = "jab", brace = "pocket_sand", guard = "sidestep", feint = "fake_out", headbutt = "dazing_headbutt", roundhouse = "weave", lunge = "breather" },
   loses = { "hunker" },
   cards = { "flurry_of_blows", "flurry_of_blows", "push_kick" },
   effects = { fleet_footwork = true, relentless = 2 },
-  majors = { "worked_up", "second_wind", "combination" },
+  -- Try both attacks, then spend your first major on one fighting style.
+  majors = { "combination", "monk" },
   paths = {
-    worked_up   = { "toe_to_toe", "never_still", "keep_going" },
-    second_wind = { "toe_to_toe", "never_still", "pain_is_fuel" },
-    combination = { "never_still", "keep_going", "pain_is_fuel" },
+    combination = { "keep_going", "never_still" },
+    monk        = { "toe_to_toe", "wither" },
 
-    toe_to_toe   = { "knockout", "tireless", "whos_next" },
-    never_still  = { "knockout", "untouchable", "whos_next" },
-    keep_going   = { "untouchable", "tireless", "whos_next" },
-    pain_is_fuel = { "knockout", "tireless", "whos_next" },
+    keep_going  = { "untouchable", "whos_next" },
+    never_still = { "untouchable", "knockout" },
+    toe_to_toe  = { "knockout", "tireless" },
+    wither      = { "knockout", "tireless" },
   },
 }
-card { id = "jab",             name = "Jab",             cost = 2, on_use = { damage(4), draw_bonus(1) }, range = { 1, 2 }, in_range = { apply("off_balance") } }
-card { id = "flurry_of_blows", name = "Flurry of Blows", cost = 1, on_use = { damage(1, 3) } }
-card { id = "slip",            name = "Slip",            cost = 1, on_use = { apply("off_target") } }
-card { id = "sidestep",        name = "Sidestep",        cost = 1, on_use = { step_past() } }
-card { id = "fake_out",        name = "Fake Out",        cost = 1, on_use = { set_up(1) } }
-card { id = "dazing_headbutt", name = "Dazing Headbutt", cost = 1, on_use = { damage(3), apply("dazed") } }
-card { id = "push_kick",       name = "Push Kick",       cost = 1, on_use = { damage(2), push() }, range = { 1, 2 }, in_range = { block(3) } }
-card { id = "weave",           name = "Weave",           cost = 1, on_use = { gain("weaving") } }
-card { id = "breather",        name = "Breather",        cost = 0, on_use = { recover(4), end_turn() } }
-card { id = "uppercut",        name = "Uppercut",        cost = 0, on_use = { damage(10) } }
-chain { id = "one_two", name = "One-two", cards = { "jab", "flurry_of_blows" }, earns = "uppercut" }
+card { id = "jab",             name = "Jab", description = "Deal {damage}.", critical = "Draw {bonus}.", cost = 2, on_use = { damage(4) }, range = { 1, 2 }, in_range = { draw_bonus(1) } }
+card { id = "flurry_of_blows", name = "Flurry of Blows", description = "Deal {damage}.", cost = 2, on_use = { damage(1, 3) } }
+card { id = "pocket_sand",     name = "Pocket Sand", description = "Blind an attacker this turn.", cost = 1, on_use = { apply("blinded", 1, 1) } }
+card { id = "sidestep",        name = "Sidestep", description = "Swap target with front enemy.", cost = 1, on_use = { step_past() } }
+card { id = "fake_out",        name = "Fake Out", description = "Draw {bonus}. If it’s an attack, it costs {discount} less.", cost = 1, on_use = { set_up(1) } }
+card { id = "dazing_headbutt", name = "Dazing Headbutt", description = "Deal {damage}.\nStun target.", cost = 2, on_use = { damage(3), apply("stunned") } }
+card { id = "push_kick",       name = "Push Kick", description = "Deal {damage}.\nPush {push}.", cost = 1, on_use = { damage(2), push() } }
+card { id = "weave",           name = "Weave", description = "Dodges cost at most {dodge_cost} each this turn.", cost = 1, on_use = { gain("weaving") } }
+card { id = "breather",        name = "Breather", description = "Recover {recover}.\nEnd your turn.", cost = 0, on_use = { recover(4), end_turn() } }
+card { id = "uppercut",        name = "Uppercut", description = "Deal {damage}.\nEnd your turn.", cost = 0, on_use = { damage(10), end_turn() } }
+chain { id = "one_two", name = "One-two", cards = { "jab", "jab" }, consecutive = true, earns = "uppercut" }
 
-talent { id = "combination", name = "Combination", effects = { combination = true } }
-talent { id = "toe_to_toe",  name = "Toe to toe",  effects = { toe_to_toe = true } }
-talent { id = "never_still", name = "Never still", effects = { never_still = true } }
-talent { id = "keep_going",  name = "Keep going",  effects = { keep_going = true } }
+talent { id = "combination", name = "Boxer", swaps = { flurry_of_blows = "jab" }, effects = { combination = true } }
+talent { id = "monk", name = "Monk", swaps = { jab = "flurry_of_blows" }, effects = { death_touch = 1 } }
+talent { id = "wither", name = "Wither", loses = { "push_kick" }, effects = { death_touch = 1 } }
+talent { id = "toe_to_toe",  name = "Toe to toe",  replace_with = "dazing_headbutt", effects = { toe_to_toe = true } }
+talent { id = "never_still", name = "Never still", cards = { "pocket_sand" }, effects = { never_still = true } }
+talent { id = "keep_going",  name = "Keep going",  loses = { "breather" }, effects = { keep_going = true } }
 talent { id = "knockout",    name = "Knockout",    effects = { knockout = true } }
 talent { id = "untouchable", name = "Untouchable", effects = { untouchable = true } }
-talent { id = "whos_next",   name = "Who's next?", effects = { whos_next = 4 } }
+talent { id = "whos_next",   name = "Who's next?", replace_with = "hammer_fist", effects = { whos_next = 2 } }
 
 -- These two don't have a rule of their own yet, only cards.
 
@@ -80,8 +82,8 @@ talent {
     bad_habits = { "tireless", "avalanche", "titan" }, all_in = { "tireless", "avalanche", "titan" }, pain_is_fuel = { "tireless", "avalanche", "titan" },
   },
 }
-card { id = "haymaker",    name = "Haymaker",    cost = 4, loud = true, on_use = { damage(13) }, range = { 1, 2 }, in_range = { apply("off_balance") } }
-card { id = "hammer_fist", name = "Hammer fist", cost = 3, on_use = { damage(7), apply("off_balance") }, range = { 1, 2 }, in_range = { draw(1) } }
+card { id = "haymaker",    name = "Haymaker", description = "Deal {damage}.", critical = "Apply Vulnerability {vulnerability}.", cost = 4, loud = true, on_use = { damage(13) }, range = { 1, 2 }, in_range = { apply("vulnerability", 3, "hit") } }
+card { id = "hammer_fist", name = "Hammer fist", description = "Deal {damage}. Apply Vulnerability {vulnerability}.", critical = "Draw {draw}.", cost = 3, on_use = { damage(7), apply("vulnerability", 3, "hit") }, range = { 1, 2 }, in_range = { draw(1) } }
 
 talent {
   id = "grappler", name = "Grappler", cards = { "throw", "throw", "shove", "haul" },
@@ -91,9 +93,9 @@ talent {
     bad_habits = { "tireless", "avalanche", "titan" }, all_in = { "tireless", "avalanche", "titan" }, pain_is_fuel = { "tireless", "avalanche", "titan" },
   },
 }
-card { id = "throw", name = "Throw", cost = 2, on_use = { damage(4), push() }, range = { 1, 2 }, in_range = { apply("off_balance") } }
-card { id = "shove", name = "Shove", cost = 2, on_use = { damage(3), push(), block(3) } }
-card { id = "haul",  name = "Haul",  cost = 1, on_use = { damage(2), drag() }, range = { 4, 6 }, in_range = { apply("off_balance") } }
+card { id = "throw", name = "Throw", description = "Deal {damage}. Push {push}.", critical = "Apply Vulnerability {vulnerability}.", cost = 2, on_use = { damage(4), push() }, range = { 1, 2 }, in_range = { apply("vulnerability", 3, "hit") } }
+card { id = "shove", name = "Shove", description = "Deal {damage}. Push {push}. Gain {block}.", cost = 2, on_use = { damage(3), push(), block(3) } }
+card { id = "haul",  name = "Haul", description = "Deal {damage}. Pull to front.", critical = "Apply Vulnerability {vulnerability}.", cost = 1, on_use = { damage(2), drag() }, range = { 4, 6 }, in_range = { apply("vulnerability", 3, "hit") } }
 
 -- More majors that any of them can lead to.
 
@@ -116,7 +118,7 @@ talent { id = "grudge",         name = "Grudge",         effects = { grudge = tr
 talent { id = "stubborn",       name = "Stubborn",       effects = { stubborn = true } }
 talent { id = "shake_it_off",   name = "Shake it off",   effects = { shake_off = true } }
 talent { id = "openings",       name = "Openings",       effects = { openings = true } }
-talent { id = "follow_through", name = "Follow through", effects = { follow_through = true } }
+talent { id = "follow_through", name = "Follow through", effects = { follow_through = 3 } }
 talent { id = "pile_up",        name = "Pile-up",        effects = { pile_up = 3 } }
 talent { id = "cover_up",       name = "Cover up",       effects = { cover_up = 6 } }
 
@@ -138,7 +140,7 @@ talent {
     rooted = { "endless_storm", "circle", "thunderhead" }, grounded = { "endless_storm", "circle", "thunderhead" }, eye_of_the_storm = { "endless_storm", "circle", "thunderhead" },
   },
 }
-card { id = "lightning", name = "Lightning", cost = 2, on_strike = { damage(10) } }
+card { id = "lightning", name = "Lightning", description = "Strike a spot for {damage} {timing}.", cost = 2, on_strike = { damage(10) } }
 
 talent {
   id = "totem", name = "Totem", cards = { "totem", "totem" },
@@ -148,7 +150,7 @@ talent {
     rooted = { "endless_storm", "circle", "thunderhead" }, grounded = { "endless_storm", "circle", "thunderhead" }, eye_of_the_storm = { "endless_storm", "circle", "thunderhead" },
   },
 }
-card { id = "totem", name = "Totem", cost = 2, on_turn = { damage(3) } }
+card { id = "totem", name = "Totem", description = "Deal {damage} to both neighbors each turn.", cost = 2, on_turn = { damage(3) } }
 
 talent {
   id = "rain", name = "Rain", cards = { "rain", "rain" },
@@ -158,7 +160,7 @@ talent {
     rooted = { "endless_storm", "circle", "thunderhead" }, grounded = { "endless_storm", "circle", "thunderhead" }, eye_of_the_storm = { "endless_storm", "circle", "thunderhead" },
   },
 }
-card { id = "rain", name = "Rain", cost = 1, on_use = { heal(3), apply_all("drenched") } }
+card { id = "rain", name = "Rain", description = "Heal {heal}.\nApply Vulnerability {vulnerability} to all enemies.", cost = 1, on_use = { heal(3), apply_all("vulnerability", 2, 2) } }
 
 talent { id = "chain",           name = "Chain",           effects = { chaining = 50 } }
 talent { id = "shifting_ground", name = "Shifting ground", cards = { "totem" }, effects = { shifting = true } }

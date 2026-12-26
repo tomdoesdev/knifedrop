@@ -1,4 +1,4 @@
-{"note": "Flash Powder stops the clock on what it chose, so that's still to come."}
+{"note": "Flash Powder makes an enemy that thinks miss with what it chose, and then it chooses again."}
 {"setup": {"seed": 1, "belt": ["flash_powder"], "hand": [], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "stalker", "at": "r1", "step": 1}]}}
 {"belt": "flash_powder"}
-{"end": true, "expect": {"health": 50, "enemies": [{"at": "r1", "damage": 14}]}}
+{"end": true, "expect": {"health": 50, "enemies": [{"at": "r1", "damage": 4}]}}

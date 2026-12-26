@@ -1,0 +1,88 @@
+package sim
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+// Changing an effect in Lua is enough to change the displayed value too.
+func TestLuaDescriptions(t *testing.T) {
+	lib, err := loadText(`item { id = "x", name = "X", description = "Hit for {damage} and heal {heal}.", on_use = { damage(11), heal(2) } }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	words := lib.cards["x"].Description
+	if words.String() != "Hit for 11 damage and heal 2 health." || words[1].Icon != SignDamaging || words[3].Icon != SignHealing {
+		t.Fatalf("unexpected words: %+v", []Span(words))
+	}
+}
+
+// A typo should fail while loading content, before anyone draws the card.
+func TestInvalidDescriptions(t *testing.T) {
+	for _, text := range []string{"{damage}", "{dodge}", "{dodge_cost}", "{healing}", "{range}", "{heal", "heal}", "{}", " "} {
+		_, err := loadText(`item { id = "x", name = "X", description = "` + text + `", on_use = { heal(7) } }`)
+		if err == nil || !strings.Contains(err.Error(), "description") {
+			t.Errorf("%q: got %v", text, err)
+		}
+	}
+}
+
+// Only the first hit gets what lasts until your next attack. Vulnerability belongs to one particular
+// target and should disappear from the description as soon as we aim away.
+func TestFlurryDescription(t *testing.T) {
+	f := fightWith(NewEnemy("ogre", 0), NewEnemy("ogre", 1))
+	f.giveAura(You, "fierce", 3, Term{Until: untilAttack})
+	f.giveAura(You, "fierce", 2, Term{})
+	f.giveAura(f.Enemies[0].num, "vulnerability", 3, Term{Until: untilHit})
+	card := made("flurry_of_blows")[0]
+	if got := f.Describe(card).String(); got != "Deal 6+2×3 damage." {
+		t.Fatal(got)
+	}
+	for at, want := range []string{"Deal 9+2×3 damage.", "Deal 6+2×3 damage."} {
+		lost, words := f.Preview(card, Rank(at))
+		if words.String() != want || lost[Rank(at)] != 15-at*3 {
+			t.Errorf("at %d: %s, lost %v", at, words.String(), lost)
+		}
+	}
+	if got := card.Kind().Description.String(); got != "Deal 3×1 damage." {
+		t.Fatal("preview changed the deck: " + got)
+	}
+}
+
+// A condition can grant a bonus even when neither the card nor the player
+// has a damage buff. Only highlight the part earned by meeting the condition.
+func TestBonusQuantities(t *testing.T) {
+	for _, test := range []struct {
+		card  CardID
+		icon  string
+		bonus bool
+	}{
+		{"punch", SignDamaging, false},
+		{"punch", SignBlocking, true},
+		{"brace", SignBlocking, false},
+		{"jab", SignBonusCard, true},
+		{"fake_out", SignBonusCard, true},
+		{"fake_out", SignExerting, false},
+		{"quick_thinking", SignDrawing, false},
+		{"breather", SignExerting, false},
+	} {
+		k := test.card.Kind()
+		span, ok := find(slices.Concat(k.Description, k.Critical), func(s Span) bool { return s.Icon == test.icon })
+		if !ok || span.Boosted != test.bonus {
+			t.Errorf("%s: expected %s with bonus=%t, got %+v", test.card, test.icon, test.bonus, span)
+		}
+	}
+}
+
+// The top and bottom templates can use the same placeholder independently.
+func TestCriticalTemplate(t *testing.T) {
+	lib, err := loadText(`item { id="x", name="X", description="Deal {damage}. Gain {block}.", critical="Gain {block}.", on_use={damage(3), block(1)}, range={3,4}, in_range={block(5)} }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := lib.cards["x"]
+	if c.Description.String() != "Deal 3 damage. Gain 1 block." || c.Critical.String() != "Gain 5 block." {
+		t.Fatal(c.Description, c.Critical)
+	}
+}

@@ -1,6 +1,8 @@
 package sim
 
 import (
+	"cmp"
+	"fmt"
 	"slices"
 )
 
@@ -23,6 +25,7 @@ type grant struct {
 	from   source
 	stacks int
 	left   int // turns, 0 if time doesn't end it, or expired
+	until  Until
 }
 
 const expired = -1
@@ -40,6 +43,11 @@ func (g *grant) countDown() {
 	}
 }
 
+// sameAs is whether two grants only differ by how much they give, and for how long.
+func (g grant) sameAs(o grant) bool {
+	return g.on == o.on && g.aura == o.aura && g.from == o.from && g.until == o.until
+}
+
 // heldAura is one aura that someone has, whichever grants are keeping it up.
 type heldAura struct {
 	who Subject
@@ -48,29 +56,98 @@ type heldAura struct {
 
 func (h heldAura) keptBy(g grant) bool { return g.on == h.who && g.aura == h.id }
 
-// Stacks is how many of an aura someone has, up to its limit.
+// Stacks is how many of an aura someone has, up to its limit. If more of it only lasts
+// longer, that's the strongest part of it.
 func (f *Fight) Stacks(who Subject, id AuraID) int {
-	n := 0
+	n, a := 0, id.Kind()
 	for _, g := range f.grants {
-		if g.on == who && g.aura == id {
+		switch {
+		case g.on != who || g.aura != id:
+		case a.more == lastsLonger:
+			n = max(n, g.stacks)
+		default:
 			n += g.stacks
 		}
 	}
-	return min(n, id.Kind().MaxStacks)
+	return min(n, a.MaxStacks)
 }
 
 // AuraOn is an aura as someone sees it, with every source added together.
 type AuraOn struct {
 	Aura
+	on     holder
 	Stacks int
-	Left   int // turns until the last of it ends, or 0 for the rest of the fight
+	Left   int     // turns until the last of it ends, or 0 for the rest of the fight
+	Parts  []Share // where it all came from
+}
+
+// Share is what one source gave someone.
+type Share struct {
+	From   string // for the player, or nothing if it's only from itself
+	Stacks int
+	Term
 }
 
 // Adds is how much an aura adds to a number, with every stack counted.
 func (a AuraOn) Adds(s Stat) int { return a.Stacks * a.adds(s) }
 
-// Explain is what it's doing to whoever has it, with every stack counted if they add up.
-func (a AuraOn) Explain() string { return a.scaledText(a.Stacks) }
+// Explain is what it's doing to whoever has it, with every stack counted, and what ends it if
+// that's the same for all of it.
+func (a AuraOn) Explain() string {
+	var t Term
+	for i, p := range a.Parts {
+		if i > 0 && p.Until != t.Until {
+			return a.words(a.Stacks, a.on)
+		}
+		t.Until = p.Until
+	}
+	return a.explained(a.Stacks, a.on, t)
+}
+
+// Sources is each thing that gave them some, and how long it's for, if there's anything to
+// say that the total doesn't.
+func (a AuraOn) Sources() []string {
+	from := []string{}
+	for _, p := range a.Parts {
+		if len(a.Parts) == 1 && p.From == "" {
+			return from
+		}
+		from = append(from, p.describe())
+	}
+	return from
+}
+
+func (p Share) describe() string {
+	return fmt.Sprintf("%d from %s%s", p.Stacks, cmp.Or(p.From, "something in this fight"), p.words())
+}
+
+// include counts one more grant.
+func (a *AuraOn) include(g grant) {
+	switch {
+	case a.Parts == nil:
+		a.Left = g.left
+	case a.Left == 0 || g.left == 0:
+		a.Left = 0
+	case a.more == lastsLonger:
+		a.Left += g.left
+	default:
+		a.Left = max(a.Left, g.left)
+	}
+	a.Parts = append(a.Parts, Share{From: g.from.called(g.aura), Stacks: g.stacks, Term: Term{Turns: g.left, Until: g.until}})
+}
+
+// called is how to say what a source is, or nothing if that says nothing new.
+func (s source) called(gave AuraID) string {
+	switch {
+	case s.name == string(gave):
+		return ""
+	case CardID(s.name).Known():
+		return CardID(s.name).Kind().Name
+	case AuraID(s.name).Known():
+		return AuraID(s.name).Kind().Name
+	}
+	return s.name
+}
 
 // Auras lists what someone has, oldest first.
 func (f *Fight) Auras(who Subject) []AuraOn {
@@ -79,11 +156,12 @@ func (f *Fight) Auras(who Subject) []AuraOn {
 		if g.on != who {
 			continue
 		}
-		if i := slices.IndexFunc(on, func(a AuraOn) bool { return a.ID == g.aura }); i >= 0 {
-			on[i].Left = max(on[i].Left, g.left)
-			continue
+		i := slices.IndexFunc(on, func(a AuraOn) bool { return a.ID == g.aura })
+		if i < 0 {
+			i = len(on)
+			on = append(on, AuraOn{Aura: g.aura.Kind(), on: holderOf(who), Stacks: f.Stacks(who, g.aura)})
 		}
-		on = append(on, AuraOn{g.aura.Kind(), f.Stacks(who, g.aura), g.left})
+		on[i].include(g)
 	}
 	return on
 }
@@ -113,40 +191,101 @@ func (f *Fight) as(from source, do func()) {
 }
 
 // SetAura gives someone an aura they start the fight with, so nothing reacts.
-func (f *Fight) SetAura(who Subject, id AuraID, stacks int) {
-	f.put(who, id, source{}, stacks)
-	if who == You || id.Kind().adds(ExtraTurns) == 0 {
+func (f *Fight) SetAura(who Subject, a AuraStack) {
+	i := f.enemyNumbered(who)
+	if i < 0 {
+		f.put(who, a.Aura, source{name: a.From}, a.Stacks, a.Term)
 		return
 	}
 	// Fixed starts and scenario setups already have a clock. Adjust it
 	// by the change in wind-up so multiple sources respect the stack cap.
-	if i := f.enemyNumbered(who); i >= 0 {
-		e := &f.Enemies[i]
-		before := e.extraWindup(e.move())
-		e.slowBy = f.extra(who, ExtraTurns)
-		e.left += e.extraWindup(e.move()) - before
-	}
+	e := &f.Enemies[i]
+	before := e.extraWindup(e.move())
+	f.put(who, a.Aura, source{name: a.From}, a.Stacks, a.Term)
+	more := e.extraWindup(e.move()) - before
+	e.left, e.extra = max(1, e.left+more), e.extra+more
 }
 
-func (f *Fight) put(who Subject, id AuraID, from source, stacks int) {
+func (f *Fight) put(who Subject, id AuraID, from source, stacks int, t Term) {
 	if stacks <= 0 {
 		return
 	}
-	i := slices.IndexFunc(f.grants, func(g grant) bool { return g.on == who && g.aura == id && g.from == from })
+	a := id.Kind()
+	t = t.or(a.usual)
+	if a.more == startsAgain {
+		f.startAgainFrom(heldAura{who, id}, t.Turns)
+	}
+	given := grant{on: who, aura: id, from: from, stacks: min(stacks, a.MaxStacks), left: t.Turns, until: t.Until}
+	if a.more == lastsLonger {
+		f.lengthen(given)
+	} else {
+		f.addTo(given, a.MaxStacks)
+	}
+	f.setPace(who)
+}
+
+// startAgainFrom makes everything that time would end last as long as the newest of it.
+func (f *Fight) startAgainFrom(h heldAura, turns int) {
+	for i := range f.grants {
+		if g := &f.grants[i]; h.keptBy(*g) && g.left > 0 {
+			g.left = turns
+		}
+	}
+}
+
+// addTo joins more of the same, if it'll end at the same time.
+func (f *Fight) addTo(more grant, most int) {
+	i := slices.IndexFunc(f.grants, func(g grant) bool { return g.sameAs(more) && g.left == more.left })
 	if i < 0 {
-		i = len(f.grants)
-		f.grants = append(f.grants, grant{on: who, aura: id, from: from})
+		f.grants = append(f.grants, more)
+		return
 	}
-	g, a := &f.grants[i], id.Kind()
-	if g.left == expired {
-		g.stacks = 0 // it was about to go, so this is a new one
+	f.grants[i].stacks = min(f.grants[i].stacks+more.stacks, most)
+}
+
+// lengthen adds turns to something just as strong, from the same source.
+func (f *Fight) lengthen(more grant) {
+	i := slices.IndexFunc(f.grants, func(g grant) bool { return g.sameAs(more) && g.stacks == more.stacks && g.left != expired })
+	switch {
+	case i < 0:
+		f.grants = append(f.grants, more)
+	case f.grants[i].left == 0 || more.left == 0:
+		f.grants[i].left = 0
+	default:
+		f.grants[i].left += more.left
 	}
-	g.stacks, g.left = min(g.stacks+stacks, a.MaxStacks), a.Lasts
+}
+
+// waiting is every grant that something stronger has taken over from. Its time only starts
+// once that's gone.
+func (f *Fight) waiting() []bool {
+	waits := make([]bool, len(f.grants))
+	first := map[heldAura]int{}
+	for i, g := range f.grants {
+		if g.aura.Kind().more != lastsLonger {
+			continue
+		}
+		h := heldAura{g.on, g.aura}
+		at, found := first[h]
+		if !found || g.goesBefore(f.grants[at]) {
+			first[h] = i
+		}
+		waits[i] = true // until we know who's first
+	}
+	for _, i := range first {
+		waits[i] = false
+	}
+	return waits
+}
+
+// goesBefore is whether one grant takes over from another.
+func (g grant) goesBefore(o grant) bool {
+	return g.stacks > o.stacks || g.stacks == o.stacks && g.endsBefore(o)
 }
 
 // giveAura is for cards, items, abilities, enemies, and other auras.
-func (f *Fight) giveAura(who Subject, id AuraID, stacks int) {
-	f.gain(who, id, f.source, stacks, func() {
+func (f *Fight) giveAura(who Subject, id AuraID, stacks int, t Term) {
+	f.gain(who, id, stacks, t, func() {
 		amount := f.Stacks(who, id)
 		if id.Kind().MaxStacks == 1 {
 			amount = 0 // there's only ever one, so it isn't worth saying
@@ -157,7 +296,7 @@ func (f *Fight) giveAura(who Subject, id AuraID, stacks int) {
 
 // gain asks whether someone can have an aura, gives it to them, and lets it
 // react. say puts it in the log.
-func (f *Fight) gain(who Subject, id AuraID, from source, stacks int, say func()) {
+func (f *Fight) gain(who Subject, id AuraID, stacks int, t Term, say func()) {
 	if stacks <= 0 || !f.here(who) {
 		return
 	}
@@ -167,10 +306,13 @@ func (f *Fight) gain(who Subject, id AuraID, from source, stacks int, say func()
 		return
 	}
 	already := f.Stacks(who, id) > 0
-	f.put(who, id, from, stacks)
+	f.put(who, id, f.source, stacks, t)
 	say()
 	if !already {
 		f.react(who, a, onApplied, moment{stacks: f.Stacks(who, id)})
+	}
+	if a.has(misses) && who != You {
+		f.happens(You, onBlind, f.about(who, 0))
 	}
 }
 
@@ -220,13 +362,12 @@ func (f *Fight) firstToEnd(mine func(grant) bool) int {
 	return first
 }
 
-// wasHit uses up anything that only lasts until a hit.
-func (f *Fight) wasHit(who Subject) {
-	for _, a := range f.Auras(who) {
-		if a.spentBy == spentByHit {
-			f.spend(who, a.ID, 1, true)
-		}
-	}
+// wasHit uses up everything that only lasts until a hit, so they all count for the same one.
+func (f *Fight) wasHit(who Subject) { f.endsWith(who, untilHit) }
+
+// endsWith uses up everything of someone's that was only until something happened.
+func (f *Fight) endsWith(who Subject, happened Until) {
+	f.spendAll(func(g grant) bool { return g.on == who && g.until == happened }, true)
 }
 
 // cure ends every aura with an effect, whichever auras they are.
@@ -293,6 +434,9 @@ func (f *Fight) takeGrants(gone func(grant) bool) []heldAura {
 		}
 		return true
 	})
+	for _, h := range lost {
+		f.setPace(h.who)
+	}
 	return lost
 }
 
@@ -308,8 +452,10 @@ func (f *Fight) aurasPass() {
 			return
 		}
 	}
-	for i := range f.grants {
-		f.grants[i].countDown()
+	for i, waits := range f.waiting() {
+		if !waits {
+			f.grants[i].countDown()
+		}
 	}
 	f.endAuras(ranOut, true, func(g grant) bool { return g.left == expired })
 	f.settle()
@@ -333,12 +479,13 @@ func (f *Fight) aurasAct(who Subject) bool {
 
 // hurt is damage from an aura. It isn't a hit, so nothing blocks it or adds to
 // it.
-func (f *Fight) hurt(who Subject, n int) {
+func (f *Fight) hurt(who Subject, n int, t DamageType) {
 	i := f.enemyNumbered(who)
+	n = f.softened(who, n, t)
 	if n == 0 || i < 0 && (who != You || f.Health <= 0) {
 		return
 	}
-	f.tell(who, Event{Kind: AuraHurt, Text: f.cause, Amount: n})
+	f.tell(who, Event{Kind: AuraHurt, Text: f.cause, Amount: n, Type: t})
 	if who == You {
 		f.Health -= n
 	} else if f.Enemies[i].Health -= n; f.Enemies[i].Health <= 0 {

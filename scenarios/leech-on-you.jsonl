@@ -1,0 +1,3 @@
+{"note":"Leech heals you for what gets through, up to how much you have."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["punch"],"health":40,"auras":{"leech":4},"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"punch","expect":{"health":44}}

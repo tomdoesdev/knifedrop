@@ -1,0 +1,8 @@
+{"note":"Specializing is permanent. A replacement needs one valid selection before memories are spent."}
+{"run":{"seed":1,"adventurer":"marta","memories":9,"talents":["bare_hands","striker"],"delve":{"id":"crown","row":["rats"]}}}
+{"remember":"monk","expect":{"run":{"memories":6,"cards":["weave","dazing_headbutt","pocket_sand","pocket_sand","sidestep","fake_out","breather","push_kick","flurry_of_blows","flurry_of_blows","flurry_of_blows","flurry_of_blows","flurry_of_blows"]}}}
+{"remember":"combination","fails":"nothing"}
+{"reload":true,"expect":{"run":{"memories":6,"cards":["weave","dazing_headbutt","pocket_sand","pocket_sand","sidestep","fake_out","breather","push_kick","flurry_of_blows","flurry_of_blows","flurry_of_blows","flurry_of_blows","flurry_of_blows"]}}}
+{"remember":"toe_to_toe","replace":"dazing_headbutt","fails":"choose a card"}
+{"remember":"toe_to_toe","replace":"weave"}
+{"reload":true,"expect":{"run":{"memories":3,"cards":["dazing_headbutt","pocket_sand","pocket_sand","sidestep","fake_out","breather","push_kick","flurry_of_blows","flurry_of_blows","flurry_of_blows","flurry_of_blows","flurry_of_blows","dazing_headbutt"]}}}

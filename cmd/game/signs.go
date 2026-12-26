@@ -12,7 +12,6 @@ import (
 type ground struct {
 	paper bool        // bone, instead of dark stone
 	all   *color.RGBA // everything in one colour, on something bright
-	up    bool        // the numbers are better than usual
 }
 
 var (
@@ -108,20 +107,13 @@ func (p pen) sign(s sim.Sign, x, y, size float64, on ground) {
 		return
 	}
 	if n := number(s); n != "" {
-		p.write(bold, size*.92, x, y, p.numbered(c, on), left, n)
+		p.write(bold, size*.92, x, y, c, left, n)
 		x += p.kit.width(bold, size*.92, n) + size*.05
 	}
 	p.symbol(s.Means, x+size/2, y, size, c)
 	if s.Times > 1 {
 		p.write(bold, size*.66, x+size*1.03, y+size*.14, c, left, times(s.Times))
 	}
-}
-
-func (p pen) numbered(c color.RGBA, on ground) color.RGBA {
-	if on.up {
-		return p.kit.look.Tone("heal").On(on.paper)
-	}
-	return c
 }
 
 // coin is something that stays on someone. The edge says if it's good for them.

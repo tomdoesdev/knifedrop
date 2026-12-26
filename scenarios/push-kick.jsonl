@@ -1,4 +1,4 @@
 {"note":"A Push Kick knocks someone back two ranks, so they have to spend a turn getting to you again. An Archer doesn't have to."}
 {"setup":{"seed":1,"hand":["push_kick"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1},{"id":"archer","at":"r4","step":1}]}}
 {"play":"push_kick","at":"r1","expect":{"exertion":1,"enemies":[{"at":"r3","health":16,"damage":0},{"at":"r4","damage":5}]}}
-{"end":true,"expect":{"health":48,"enemies":[{"at":"r1","damage":8},{"at":"r4"}]}}
+{"end":true,"expect":{"health":45,"enemies":[{"at":"r1","damage":8},{"at":"r4"}]}}

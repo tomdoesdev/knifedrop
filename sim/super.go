@@ -33,6 +33,23 @@ func (z zone) name() string {
 	return fmt.Sprintf("ranks %d to %d", first, last)
 }
 
+// positions describes the lit floor dots on a card. Use the fixed spaces
+// in the enemy line, even if some of the spaces are empty.
+func (z zone) positions() string {
+	first, last := z.ranks[0]+1, z.ranks[len(z.ranks)-1]+1
+	switch {
+	case first == 1 && last == 2:
+		return "the front two spots"
+	case first == 3 && last == 4 && Ranks == 6:
+		return "the middle two spots"
+	case first == Ranks-2 && last == Ranks:
+		return "the back three spots"
+	case first == last:
+		return fmt.Sprintf("enemy spot %d", first)
+	}
+	return fmt.Sprintf("enemy spots %d to %d", first, last)
+}
+
 // readZone reads both halves of it, if a card has one.
 func (in *interpreter) readZone(d *definition) zone {
 	if !d.has("range") && !d.has(inRange) {
@@ -80,7 +97,16 @@ func (in *interpreter) sayZone(d *definition, z zone, c *CardKind) {
 	}
 	c.Range = z.ranks
 	c.Super = fmt.Sprintf("Super effective in %s: %s", z.name(), use{deeds: z.deeds}.describe(d, &in.content, CardKind{}))
-	c.Signs = append(c.Signs, in.signing().when(means(SignSuper), z.deeds)...)
+	extra := in.signing().when(means(SignSuper), z.deeds)
+	c.Signs = append(c.Signs, extra...)
+	if d.has("critical") {
+		// Bind the lower caption to in_range alone. The same effect can
+		// appear in both halves with different values.
+		reader := descriptionReader{&CardKind{Signs: extra}, in.auras}
+		reader.readTemplate(d, "critical")
+		c.Critical = reader.Description
+		c.Super = fmt.Sprintf("Critical effect in %s — %s", z.positions(), c.Critical.String())
+	}
 }
 
 // SuperAt is whether a card does something extra to whoever's in a rank.

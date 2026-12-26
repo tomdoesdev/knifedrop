@@ -1,0 +1,4 @@
+{"note":"Wither adds another stack per blow. Death by Poison cannot hit a second time."}
+{"setup":{"seed":1,"hand":["flurry_of_blows"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","health":9}],"talents":["striker","monk","wither"]}}
+{"play":"flurry_of_blows","expect":{"enemies":[{"at":"r1","health":6,"auras":{"poison":6}}]}}
+{"end":true,"expect":{"run":{"outcome":"won"}}}

@@ -31,6 +31,7 @@ type Line struct {
 	Choose  sim.Way      `json:"choose,omitempty"` // for a card that gives you a choice
 	Find    []sim.CardID `json:"find,omitempty"`   // which cards to find with it
 	Rest    bool         `json:"rest,omitempty"`
+	Replace CardRef      `json:"replace,omitempty"` // outgoing permanent card for a talent
 	Talent  sim.TalentID `json:"remember,omitempty"`
 	Tree    sim.TreeID   `json:"open_tree,omitempty"`
 	Move    CardRef      `json:"move,omitempty"`   // something you've put in the line, with "at" for where to. It needs its number if there are two the same
@@ -66,6 +67,8 @@ func (l Line) check() error {
 	switch {
 	case l.starts()+l.commands() > 1:
 		return errors.New("a line can only have one setup or command")
+	case l.Replace != "" && l.Talent == "":
+		return errors.New("replace needs a talent to remember")
 	case l.At != nil && l.Play == "" && l.Belt == "" && l.Move == "":
 		return errors.New(`"at" only goes with "play", "belt", and "move"`)
 	case l.Move != "" && l.At == nil:
@@ -107,7 +110,7 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 	case l.Put != "", l.Back != "", l.Buckle != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset:
 		return l.delve(r)
 	case l.Talent != "":
-		return sim.Command{Kind: sim.Remember, Talent: l.Talent}, nil
+		return l.memory(r)
 	case l.Tree != "":
 		return sim.Command{Kind: sim.OpenTree, Tree: l.Tree}, nil
 	case l.Move != "":
@@ -286,7 +289,12 @@ func Record(r *sim.Run, c sim.Command) Line {
 	}
 	switch c.Kind {
 	case sim.Remember:
-		return Line{Talent: c.Talent}
+		line := Line{Talent: c.Talent}
+		if c.Num != 0 {
+			i := slices.IndexFunc(r.Cards, func(card sim.Card) bool { return card.Num == c.Num })
+			line.Replace = numbered(r.Cards[i].ID, c.Num)
+		}
+		return line
 	case sim.OpenTree:
 		return Line{Tree: c.Tree}
 	case sim.Shift:
@@ -335,4 +343,18 @@ func recordUse(f *sim.Fight, c sim.Command) Line {
 		l.At = &c.Target
 	}
 	return l
+}
+
+// memory resolves a deck reference before a talent changes the selected card.
+func (l Line) memory(r *sim.Run) (sim.Command, error) {
+	c := sim.Command{Kind: sim.Remember, Talent: l.Talent}
+	if l.Replace == "" {
+		return c, nil
+	}
+	i, err := l.Replace.in("deck", r.Cards)
+	if err != nil {
+		return sim.Command{}, err
+	}
+	c.Num = r.Cards[i].Num
+	return c, nil
 }

@@ -12,6 +12,8 @@ import (
 
 // intermission is everything that's only about the time between fights.
 type intermission struct {
+	trade    player.Talent // only active in the exchange overlay
+	outgoing int           // exact permanent card selected, or zero until chosen
 	since    float64
 	carrying int // the card you're holding, by its number, or 0
 	cards    map[int]*sprite
@@ -374,12 +376,7 @@ func (a *app) aboutPlace(i int) *tip {
 }
 
 func (a *app) aboutRowCard(c player.RowCard) *tip {
-	t := says(c.Name)
-	if len(c.Signs) > 0 {
-		t.rows = append(t.rows, tipRow{c.Signs[0], c.Text})
-	} else {
-		t.rows = append(t.rows, tipRow{text: c.Text})
-	}
+	t := says(c.Name, c.Text)
 	for _, extra := range []struct {
 		yes  bool
 		text string

@@ -265,6 +265,8 @@ func (a *app) press(playing bool) {
 // back closes whatever's open, or puts down what you're holding.
 func (a *app) back() {
 	switch {
+	case a.over == "exchange":
+		a.over = "talents"
 	case a.over != "":
 		a.over = ""
 	case a.holding():

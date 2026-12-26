@@ -8,7 +8,7 @@ import (
 // The game shows a break over whoever it happened to.
 func TestBreakingSaysWhere(t *testing.T) {
 	f := fightWith(NewEnemy("rat", 0), NewEnemy("ogre", 1))
-	f.damage(1, 30)
+	f.damage(1, 30, Physical)
 	events := f.takeEvents()
 	i := slices.IndexFunc(events, func(e Event) bool { return e.Kind == EnemyBroken })
 	if i < 0 || events[i].Target != 1 || events[i].Name != "Ogre" {

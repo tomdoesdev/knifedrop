@@ -1,8 +1,6 @@
-{"note":"You're told when something makes this the moment for a card: the next one in a chain, what a chain earned you, or a Slip that gets you fleet-footed again. Never one that would overexert you."}
-{"setup":{"seed":1,"talents":["striker"],"exertion":3,"hand":["flurry_of_blows","jab","jab","slip","lunge"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"rat","at":"r1","health":60},{"id":"rat","at":"r2","health":60}]},"expect":{"timely":[]}}
-{"play":"jab","at":"r1","expect":{"chains":{"one_two":1},"timely":["flurry_of_blows"]}}
-{"play":"flurry_of_blows","at":"r1","expect":{"chains":{},"timely":["uppercut"]}}
-{"play":"uppercut","at":"r1","expect":{"exertion":6,"timely":[]}}
-{"play":"jab","at":"r1","expect":{"exertion":8,"timely":[]}}
-{"play":"lunge","at":"r1","expect":{"round":2,"auras":{"striker":1,"flat_footed":1},"timely":["slip","slip"]}}
-{"play":"slip","at":"r1","expect":{"auras":{"striker":1,"fleet_footed":1},"timely":[]}}
+{"note":"Only a second Jab continues One-two. Uppercut is timely until the turn ends."}
+{"setup":{"seed":1,"hand":["jab","jab","flurry_of_blows","pocket_sand"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}],"talents":["striker"]}}
+{"expect":{"timely":[]}}
+{"play":"jab","expect":{"chains":{"one_two":1},"timely":["jab"]}}
+{"play":"jab","expect":{"chains":{},"timely":["uppercut"]}}
+{"play":"uppercut","expect":{"round":2,"timely":[]}}

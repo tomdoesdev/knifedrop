@@ -102,7 +102,7 @@ func (m *muster) edge(l Link) {
 // applyTerrain separates your opening auras from those shared by all enemies.
 func (m *muster) applyTerrain(c *DelveCard) {
 	for _, r := range c.Kind().onFight {
-		a := AuraStack{r.aura, r.n.At(c.Level)}
+		a := r.gives(r.n.At(c.Level), c.Name())
 		if r.yours {
 			m.Yours = append(m.Yours, a)
 		} else {

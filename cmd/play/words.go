@@ -31,6 +31,7 @@ The map
 Growing, any time between fights
   trees                look through every tree, and what's in it
   remember striker     take a talent
+  remember whos_next replace jab    trade one Jab for the offered card
   unlock shaman        open another tree
 
 Fighting
@@ -61,7 +62,7 @@ var plain = map[string]headless.Line{
 
 // named are the ones that take a single name, which can be more than one word.
 var named = map[string]func(name string) headless.Line{
-	"remember": func(name string) headless.Line { return headless.Line{Talent: sim.TalentID(name)} },
+	"remember": readMemory,
 	"unlock":   func(name string) headless.Line { return headless.Line{Tree: sim.TreeID(name)} },
 	"back":     func(name string) headless.Line { return headless.Line{Back: headless.CardRef(name)} },
 	"buckle":   func(name string) headless.Line { return headless.Line{Buckle: headless.CardRef(name)} },
@@ -176,6 +177,8 @@ func write(l headless.Line) string {
 // verb is what to do, and what with.
 func verb(l headless.Line) []any {
 	switch {
+	case l.Replace != "":
+		return []any{"remember", l.Talent, "replace", l.Replace}
 	case l.Talent != "":
 		return []any{"remember", l.Talent}
 	case l.Tree != "":
@@ -226,4 +229,28 @@ func same(a, b headless.Line) bool {
 	x, _ := json.Marshal(a)
 	y, _ := json.Marshal(b)
 	return string(x) == string(y)
+}
+
+// readMemory accepts multiword names on both sides of "replace".
+func readMemory(name string) headless.Line {
+	talent, outgoing, _ := strings.Cut(name, "_replace_")
+	return headless.Line{Talent: talentNamed(talent), Replace: headless.CardRef(outgoing)}
+}
+
+// talentNamed also accepts the displayed name when a talent has been
+// renamed. Recordings and existing commands keep using the stable ID.
+func talentNamed(name string) sim.TalentID {
+	id := sim.TalentID(name)
+	if id.Known() {
+		return id
+	}
+	words := strings.ReplaceAll(name, "_", " ")
+	for _, tree := range sim.Trees() {
+		for _, choice := range tree.Talents() {
+			if strings.EqualFold(choice.Kind().Name, words) {
+				return choice
+			}
+		}
+	}
+	return id
 }

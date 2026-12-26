@@ -35,6 +35,7 @@ type Lasting struct {
 	Aura   AuraID `json:"aura"`
 	From   string `json:"from,omitempty"` // what gave it to you
 	Stacks int    `json:"stacks"`
+	Until  Until  `json:"until"` // when it ends
 }
 
 // newPerson turns names into real things.
@@ -100,10 +101,10 @@ func (p *Person) outsideAuras() []AuraOn {
 }
 
 // forget ends everything that only lasts until some moment, and says which they were.
-func (p *Person) forget(when string) []AuraID {
+func (p *Person) forget(when Until) []AuraID {
 	var ended []AuraID
 	p.Lasting = slices.DeleteFunc(p.Lasting, func(l Lasting) bool {
-		if l.Aura.Kind().ends != when {
+		if l.Until != when {
 			return false
 		}
 		if !slices.Contains(ended, l.Aura) {
@@ -111,7 +112,9 @@ func (p *Person) forget(when string) []AuraID {
 		}
 		return true
 	})
-	return ended
+	return slices.DeleteFunc(ended, func(id AuraID) bool { // or there's still some from something else
+		return slices.ContainsFunc(p.Lasting, func(l Lasting) bool { return l.Aura == id })
+	})
 }
 
 // These are for between fights, when nothing of yours is in one.
@@ -129,7 +132,7 @@ func (p *Person) exhaust() {
 	i := slices.IndexFunc(p.Lasting, func(l Lasting) bool { return l.Aura == Exhausted })
 	if i < 0 {
 		i = len(p.Lasting)
-		p.Lasting = append(p.Lasting, Lasting{Aura: Exhausted})
+		p.Lasting = append(p.Lasting, Lasting{Aura: Exhausted, Until: Exhausted.Kind().usual.Until})
 	}
 	p.Lasting[i].Stacks++
 	p.Health = min(p.Health, p.mostHealth())

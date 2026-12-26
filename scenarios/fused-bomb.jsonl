@@ -1,5 +1,5 @@
 {"note": "A fused bomb goes off when its time runs out. It isn't a hit, so nothing adds to it, and it can win the fight."}
-{"setup": {"seed": 1, "health": 90, "max_health": 90, "hand": [], "enemies": [{"id": "ogre", "at": "r1", "step": 1, "health": 14, "auras": {"off_balance": 1}}], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "belt": ["fused_bomb"]}}
-{"belt": "fused_bomb", "expect": {"enemies": [{"at": "r1", "health": 14, "auras": {"fused": 1, "off_balance": 1}}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "health": 14, "auras": {"fused": 1, "off_balance": 1}}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "health": 2, "auras": {"off_balance": 1}}]}}
+{"setup": {"seed": 1, "health": 90, "max_health": 90, "hand": [], "enemies": [{"id": "ogre", "at": "r1", "step": 1, "health": 14, "auras":{"vulnerability":{"stacks":3,"until":"hit"}}}], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "belt": ["fused_bomb"]}}
+{"belt": "fused_bomb", "expect": {"enemies": [{"at": "r1", "health": 14, "auras":{"fused":1,"vulnerability":{"stacks":3,"until":"hit"}}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 14, "auras":{"fused":1,"vulnerability":{"stacks":3,"until":"hit"}}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 2, "auras":{"vulnerability":{"stacks":3,"until":"hit"}}}]}}

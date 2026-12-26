@@ -1,0 +1,3 @@
+{"note":"Thorns on you hurt whoever hits you."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":[],"auras":{"thorns":2},"enemies":[{"id":"rat","at":"r1","health":10}]}}
+{"end":true,"expect":{"health":47,"enemies":[{"at":"r1","health":8}]}}

@@ -7,7 +7,7 @@
 <div id="game"></div>
 <script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="people.js"></script><script src="rig.js"></script><script src="compose.js"></script><script src="cards.js"></script><script src="scene.js"></script><script src="board.js"></script>
 <script>
-const D = [['jab', 3], ['flurry', 2], ['pushkick', 1], ['dazing', 1], ['trip', 1], ['slip', 2], ['sidestep', 1], ['weave', 1], ['fakeout', 1], ['breather', 1], ['steady', 1], ['strain', 1]]
+const D = [['jab', 3], ['flurry', 2], ['pushkick', 1], ['dazing', 1], ['trip', 1], ['sand', 2], ['sidestep', 1], ['weave', 1], ['fakeout', 1], ['breather', 1], ['steady', 1], ['strain', 1]]
 const PACK = [['rope', 'Rope', 'drag'], ['skin', 'Waterskin', '4 breath'], ['scroll', 'Fireball', '5 sweep @flame:2:3'], ['lure', 'Lure', 'fang > up']]
 show(DEFS + svg(`<rect width="1920" height="1080" fill="#1e1733"/>${glow(200, 300, 800, .3)}<g filter="url(#rough)">${bricks('#241d40', Array.from({ length: 60 }, (_, i) => [(i * 173) % 1900, 40 + (i * 97) % 1000, 90, 30]))}</g>`)
   + `<div class="abs" style="left:56px;top:122px;width:1420px;display:grid;grid-template-columns:repeat(6,1fr);gap:66px 0">${D.map(([c, n]) => `<div style="position:relative;width:220px">${n > 1 ? `<div style="position:absolute;left:9px;top:9px;opacity:.6">${card(CARDS[c])}</div>` : ''}${card(CARDS[c], 'position:relative')}${n > 1 ? `<div class="many">×${n}</div>` : ''}</div>`).join('')}</div>`

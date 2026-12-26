@@ -86,7 +86,7 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 	case Rest:
 		r.delve((*delver).stopToRest)
 	case Remember:
-		r.remember(c.Talent)
+		r.remember(c)
 	case OpenTree:
 		r.openTree(c.Tree)
 	case PlaceCard, TakeBack, Buckle, WalkOn, PickCard, TakePath, OpenUp, ResetBoard:
@@ -115,7 +115,7 @@ func (r *Run) Check(c Command) error {
 	case c.Kind == Rest:
 		return r.canRest()
 	case c.Kind == Remember:
-		return r.CanRemember(c.Talent)
+		return r.checkMemory(c)
 	case c.Kind == OpenTree:
 		return r.CanOpen(c.Tree)
 	case c.Kind >= PlaceCard:
@@ -152,13 +152,13 @@ func (r *Run) Legal() []Command {
 		return r.Fight.Legal()
 	}
 	between := append(r.Delve.commands(), Command{Kind: Rest})
-	between = append(between, waysToGrow()...)
+	between = append(between, r.waysToGrow()...)
 	return slices.DeleteFunc(between, func(c Command) bool { return r.Check(c) != nil })
 }
 
 // restHelps says whether resting would do anything. The first time always does.
 func (r *Run) restHelps() bool {
-	return !r.Delve.Used || r.Strains() > 0 || slices.ContainsFunc(r.Lasting, func(l Lasting) bool { return l.Aura.Kind().ends == atRest })
+	return !r.Delve.Used || r.Strains() > 0 || slices.ContainsFunc(r.Lasting, func(l Lasting) bool { return l.Until == atRest })
 }
 
 // fightSeed only depends on the run and the fight's number, so a fight is the

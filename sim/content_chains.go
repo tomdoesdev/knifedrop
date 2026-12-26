@@ -8,7 +8,7 @@ import (
 
 func readChain(d *definition) Chain {
 	d.need("cards", "earns")
-	c := Chain{ID: ChainID(d.id), Name: d.text("name"), Cards: ids[CardID](d.list("cards")), Earns: CardID(d.text("earns"))}
+	c := Chain{Consecutive: d.flag("consecutive"), ID: ChainID(d.id), Name: d.text("name"), Cards: ids[CardID](d.list("cards")), Earns: CardID(d.text("earns"))}
 	if len(c.Cards) < 2 {
 		d.fail("needs at least two cards")
 	}
@@ -39,14 +39,19 @@ func (in *interpreter) link(c Chain) error {
 		return errors.New("a talent already gives you the card it earns")
 	}
 	earned.earned = true
-	earned.Text += ". It's gone when your turn ends"
+	earned.ChainText = "It's gone when your turn ends"
+	earned.Text += ". " + earned.ChainText
 	in.cards[c.Earns] = earned
 
 	var names []string
 	for _, id := range c.Cards {
 		names = append(names, in.cards[id].Name)
 	}
-	in.describeLinks(c, fmt.Sprintf(". Chain: %s, for %s", strings.Join(names, ", "), earned.Name))
+	order := strings.Join(names, ", ")
+	if c.Consecutive {
+		order += " in a row"
+	}
+	in.describeLinks(c, fmt.Sprintf(". Chain: %s, for %s", order, earned.Name))
 	return nil
 }
 
@@ -56,6 +61,7 @@ func (in *interpreter) describeLinks(c Chain, text string) {
 	for _, id := range c.Cards {
 		if card := in.cards[id]; !told[id] {
 			told[id] = true
+			card.ChainText = strings.TrimSpace(card.ChainText + " " + strings.TrimPrefix(text, ". Chain: ") + ".")
 			card.Text += text
 			in.cards[id] = card
 		}

@@ -3,18 +3,19 @@ package sim
 import "slices"
 
 // A chain is a few particular cards that earn you another when you play them in order,
-// in one turn. You can play anything else in between. It belongs to the cards, and not to
+// in one turn. A consecutive chain resets on any other card. It belongs to the cards, and not to
 // the talent that brought them, so whatever puts them in your deck brings the chain too.
 //
-// Only your turn ending breaks one, or a card that says it does, such as a Fumble.
+// Ending the turn or clearing a Fumble also discards any unused reward.
 
 type ChainID string
 
 type Chain struct {
-	ID    ChainID
-	Name  string
-	Cards []CardID // in order
-	Earns CardID   // gone when your turn ends, and never in your deck
+	ID          ChainID
+	Name        string
+	Cards       []CardID // in order
+	Consecutive bool     // a different card interrupts this chain
+	Earns       CardID   // gone when your turn ends, and never in your deck
 }
 
 // ChainOn is a chain you've started.
@@ -29,6 +30,11 @@ func (c Chain) done(played []CardID) int {
 	for _, id := range played {
 		if id == c.Cards[n] {
 			n = (n + 1) % len(c.Cards)
+		} else if c.Consecutive {
+			n = 0
+			if id == c.Cards[0] {
+				n = 1
+			}
 		}
 	}
 	return n

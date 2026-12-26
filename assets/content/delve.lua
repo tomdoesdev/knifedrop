@@ -22,9 +22,9 @@ delve_card {
     { "rat", "rat", "brood_rat", "plague_rat", "giant_rat" },
     { "rat", "plague_rat", "rat", "giant_rat", "rat" },
   },
-  gains = { { apply("gnawing") }, { apply("underfoot") } },
+  gains = { { apply("gnawing") }, { apply("grasping") } },
   merged = { "Pack of Rats", "Swarm of Rats" },
-  for_each_beside = { treasure = { apply("greedy") } },
+  for_each_beside = { treasure = { apply("fierce") } },
 }
 delve_card {
   id = "skeletons", name = "Skeletons", kind = "monster", tags = { "undead" }, on_held = { grow() },
@@ -35,7 +35,7 @@ delve_card {
     { "skeleton_warrior", "skeleton_warrior", "drummer", "archer", "skeleton_brute" },
     { "skeleton_warrior", "archer", "gravedigger", "skeleton_warrior", "skeleton_brute" },
   },
-  gains = { { apply("knitting") }, { apply("undying") } },
+  gains = { { apply("mending", 2) }, { apply("undying") } },
   merged = { "Skeleton Patrol", "Skeleton Legion" },
 }
 delve_card {
@@ -46,7 +46,7 @@ delve_card {
     { "ogre", "cutthroat", "goblin_slinger", "goblin", "goblin" },
     { "ogre", "goblin", "cutthroat", "goblin_slinger", "goblin_slinger" },
   },
-  gains = { { apply("crushing") }, { apply("furious") } },
+  gains = { { apply("crushing") }, { apply("stability") } },
   merged = { "Ogre Brothers", "Ogre Clan" },
 }
 delve_card {
@@ -67,19 +67,19 @@ delve_card {
     { "ghoul", "crawler", "gravedigger", "crawler", "ghoul" },
     { "ghoul", "skeleton_warrior", "crawler", "crawler", "archer" },
   },
-  gains = { { apply("harrying") }, { apply("foul") } },
+  gains = { { apply("harrying") }, { apply("crushing") } },
   merged = { "Ghoul Pack", "Ghoul Feast" },
 }
 
 -- What fighting two different kinds together does, and to which of them.
 
-delve_pair { id = "rats_bones", name = "The rats drag the bones back", cards = { "rats", "skeletons" }, on = "skeletons", aura = "knitting" }
-delve_pair { id = "rats_ogre", name = "The Ogre throws rats at you", cards = { "rats", "ogre" }, on = "ogre", aura = "supplied" }
-delve_pair { id = "hound_rats", name = "The Hound leads the pack", cards = { "hound", "rats" }, on = "rats", aura = "led" }
-delve_pair { id = "hound_bones", name = "The Hound leads the pack", cards = { "hound", "skeletons" }, on = "skeletons", aura = "led" }
-delve_pair { id = "hound_ogre", name = "The Hound leads the pack", cards = { "hound", "ogre" }, on = "ogre", aura = "led" }
-delve_pair { id = "hound_ghouls", name = "The Hound leads the pack", cards = { "hound", "ghouls" }, on = "ghouls", aura = "led" }
-delve_pair { id = "ghouls_bones", name = "The ghouls gnaw on the bones", cards = { "ghouls", "skeletons" }, on = "ghouls", aura = "knitting" }
+delve_pair { id = "rats_bones", name = "The rats drag the bones back", cards = { "rats", "skeletons" }, on = "skeletons", gives = { apply("mending", 2) } }
+delve_pair { id = "rats_ogre", name = "The Ogre throws rats at you", cards = { "rats", "ogre" }, on = "ogre", gives = { apply("fierce", 3) } }
+delve_pair { id = "hound_rats", name = "The Hound leads the pack", cards = { "hound", "rats" }, on = "rats", gives = { apply("fierce", 2) } }
+delve_pair { id = "hound_bones", name = "The Hound leads the pack", cards = { "hound", "skeletons" }, on = "skeletons", gives = { apply("fierce", 2) } }
+delve_pair { id = "hound_ogre", name = "The Hound leads the pack", cards = { "hound", "ogre" }, on = "ogre", gives = { apply("fierce", 2) } }
+delve_pair { id = "hound_ghouls", name = "The Hound leads the pack", cards = { "hound", "ghouls" }, on = "ghouls", gives = { apply("fierce", 2) } }
+delve_pair { id = "ghouls_bones", name = "The ghouls gnaw on the bones", cards = { "ghouls", "skeletons" }, on = "ghouls", gives = { apply("mending", 2) } }
 
 -- What a floor can ask for. Every board has three, one for each floor. They're about how
 -- you set the floor out, and never about how you fight. "name" is what it asks you to do.
@@ -105,17 +105,17 @@ delve_ask { id = "mixed", name = "Have three different kinds of card", met = fun
 -- Beat everyone at once, don't let the axe land, and don't get hit.
 delve_card {
   id = "bone_king", name = "The Bone King", kind = "keeper", tags = { "undead" }, enemies = { { "bone_king", "skeleton_warrior", "archer" } },
-  on_unmet = { apply("undying"), apply("looming"), apply("crushing") },
+  on_unmet = { apply("undying"), apply("looming", 6), apply("crushing") },
 }
 -- Finish it quickly, hit harder than she heals, and don't get hit.
 delve_card {
   id = "abbess", name = "The Drowned Abbess", kind = "keeper", tags = { "undead" }, enemies = { { "abbess", "drowned", "drowned" } },
-  on_unmet = { apply("surging"), apply("waterfed"), apply("grasping") },
+  on_unmet = { apply("on_edge"), apply("mending", 3), apply("grasping") },
 }
 -- Don't leave it half dead, don't count on breaking the big one, and don't get hit.
 delve_card {
   id = "furnace", name = "The Furnace", kind = "keeper", enemies = { { "furnace", "cinder", "cinder" } },
-  on_unmet = { apply("stoked"), apply("furious"), apply("scorching") },
+  on_unmet = { apply("stoked", 3), apply("stability"), apply("scorching") },
 }
 
 -- Terrain changes every fight it touches, for both sides. "on_won" is when you win one of
@@ -124,7 +124,7 @@ delve_card {
 
 delve_card {
   id = "heavy_silence", name = "Heavy silence", kind = "terrain", on_held = { grow() }, on_won = { grow() },
-  on_fight = { gain("heavy_silence", { 1, 2, 3 }), apply("long_windup", { 3, 5, 7 }), apply("on_edge", { 1, 2, 3 }) },
+  on_fight = { gain("heavy_silence", { 1, 2, 3 }), apply("looming", { 3, 5, 7 }), apply("on_edge", { 1, 2, 3 }) },
   challenge = {
     text = "win with a card you've held for 2 turns",
     kept = function(fight) return fight.last_card_held >= 2 end,
@@ -134,7 +134,7 @@ delve_card {
 }
 delve_card {
   id = "blood_in_the_air", name = "Blood in the air", kind = "terrain", on_held = { grow() }, on_won = { grow() },
-  on_fight = { gain("blood_in_the_air", { 1, 2, 3 }), apply("blood_in_the_air", { 1, 2, 3 }) },
+  on_fight = { gain("stoked", { 1, 2, 3 }), apply("stoked", { 1, 2, 3 }) },
   challenge = {
     text = "beat someone with at least 12 health in one turn, from full",
     kept = function(fight) return fight.felled_in_a_turn >= 12 end,
@@ -144,7 +144,7 @@ delve_card {
 }
 delve_card {
   id = "thin_air", name = "Thin air", kind = "terrain", on_held = { grow() }, on_won = { grow() },
-  on_fight = { gain("thin_air", { 1, 2, 3 }), apply("slowed") },
+  on_fight = { gain("slow", { 1, 2, 3 }), apply("slow") },
   challenge = {
     text = "don't overexert",
     kept = function(fight) return fight.overexerted == 0 end,
@@ -176,7 +176,7 @@ delve_card {
 }
 delve_card {
   id = "chest", name = "Chest", kind = "prize",
-  text = "an item to find. With 5 danger, it's 2 items. With 9, it's 3",
+  text = "find an item. With 5 danger, it's 2 items. With 9, it's 3",
   signs = { "danger > items", "5 danger > +1 items" },
   on_claim = function(row, danger)
     local items = 1
@@ -213,7 +213,7 @@ delve_card { id = "prisoner", name = "Another Prisoner", kind = "event", on_give
 -- What something you left standing in a fight is here. "stands_for" says which card it
 -- was. Only a talent puts one on the board.
 
-delve_card { id = "standing_totem", name = "Totem", kind = "event", stands_for = "totem", on_reach = { catch_breath() }, beside = { monster = { apply("watched") } } }
+delve_card { id = "standing_totem", name = "Totem", kind = "event", stands_for = "totem", on_reach = { catch_breath() }, beside = { monster = { apply("vulnerability", 2) } } }
 
 -- Tools, which you stack on something else, or keep on your belt. "on" is kinds or tags of
 -- card. "while_on" is what it does to that card, "on_fight" is what everyone starts with if
@@ -225,16 +225,16 @@ delve_card { id = "standing_totem", name = "Totem", kind = "event", stands_for =
 
 local function always(already) return true end
 
-delve_card { id = "rope", name = "Rope", kind = "tool", on = { "monster", "keeper" }, on_fight = { apply("tangled") }, in_fight = { "rope" } }
+delve_card { id = "rope", name = "Rope", kind = "tool", on = { "monster", "keeper" }, on_fight = { apply("immobilized", 1, 2) }, in_fight = { "rope" } }
 delve_card { id = "potion", name = "Potion", kind = "tool", on_descend = { grow() }, fits = always, on = { "monster" }, on_past = { heal { 8, 14, 22 } }, in_fight = { "potion", "strong_potion", "best_potion" } }
 delve_card { id = "lure", name = "Lure", kind = "tool", on = { "monster" }, while_on = { level(1) } }
-delve_card { id = "sword", name = "Fine Sword", kind = "tool", on_descend = { grow() }, fits = always, on = { "monster", "keeper" }, on_fight = { gain("well_armed", { 2, 3, 4 }) } }
-delve_card { id = "holy", name = "Holy Symbol", kind = "tool", on_descend = { grow() }, on = { "undead" }, on_fight = { apply("hallowed", { 1, 2, 3 }) } }
-delve_card { id = "fireball", name = "Scroll of Fireball", kind = "tool", on = { "monster", "keeper" }, on_fight = { apply("immolated") }, in_fight = { "fireball" } }
+delve_card { id = "sword", name = "Fine Sword", kind = "tool", on_descend = { grow() }, fits = always, on = { "monster", "keeper" }, on_fight = { gain("fierce", { 2, 3, 4 }) } }
+delve_card { id = "holy", name = "Holy Symbol", kind = "tool", on_descend = { grow() }, on = { "undead" }, on_fight = { apply("vulnerability", { 2, 4, 6 }) } }
+delve_card { id = "fireball", name = "Scroll of Fireball", kind = "tool", on = { "monster", "keeper" }, on_fight = { apply("burning", 2) }, in_fight = { "fireball" } }
 delve_card { id = "flash_powder", name = "Flash Powder", kind = "tool", on = { "monster", "keeper" }, on_fight = { apply("blinded") }, in_fight = { "flash_powder" } }
-delve_card { id = "bomb", name = "Bomb", kind = "tool", on = { "monster", "keeper" }, on_fight = { apply("off_balance") }, in_fight = { "bomb" } }
-delve_card { id = "oil", name = "Oil", kind = "tool", on = { "monster", "keeper" }, on_fight = { gain("well_armed", 3) }, in_fight = { "oil" } }
-delve_card { id = "knife", name = "Throwing Knife", kind = "tool", on = { "monster", "keeper" }, on_fight = { apply("bleeding") }, in_fight = { "knife" } }
+delve_card { id = "bomb", name = "Bomb", kind = "tool", on = { "monster", "keeper" }, on_fight = { apply("vulnerability", 3, "hit") }, in_fight = { "bomb" } }
+delve_card { id = "oil", name = "Oil", kind = "tool", on = { "monster", "keeper" }, on_fight = { gain("fierce", 3) }, in_fight = { "oil" } }
+delve_card { id = "knife", name = "Throwing Knife", kind = "tool", on = { "monster", "keeper" }, on_fight = { apply("bleeding", 2) }, in_fight = { "knife" } }
 
 -- Nobody starts with these. You have to find them.
 
@@ -252,7 +252,7 @@ delve_stop { id = "camp", name = "Camp", on_met = { heal(5), clear_strain(1), ex
 delve_stop { id = "vault", name = "Vault", on_met = { experience(2), experience(2), offer_memory(3) }, on_open = { items { 2, 3, 3 }, threat { 10, 14, 18 } } }
 delve_stop {
   id = "crypt", name = "Crypt", guard = "ogre", on_arrive = { items { 2, 3, 3 } },
-  on_unmet = { apply("riled", { 2, 3, 3 }), apply("dug_in"), apply("unrelenting") },
+  on_unmet = { apply("fierce", { 2, 3, 3 }), apply("mending", 2), apply("harrying") },
 }
 delve_stop { id = "stairs", name = "Stairs", on_met = { heal(6), clear_strain(1), heal(6) }, on_arrive = { go_down() } }
 
