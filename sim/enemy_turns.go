@@ -122,7 +122,7 @@ func (f *Fight) attack(e Enemy, m Move) int {
 		f.miss(e.num)
 		return 0
 	}
-	through := f.hurtPlayer(e, f.damageFrom(e, m), m.Type)
+	through := f.hurtPlayer(e, f.hitFrom(e, m), m.Type)
 	if through == 0 {
 		return 0
 	}
@@ -134,25 +134,30 @@ func (f *Fight) attack(e Enemy, m Move) int {
 }
 
 // damageFrom counts what everyone's auras add or take away, and how often you've delayed it.
-func (f *Fight) damageFrom(e Enemy, m Move) int {
+func (f *Fight) damageFrom(e Enemy, m Move) int { return f.hitFrom(e, m).total() }
+
+func (f *Fight) hitFrom(e Enemy, m Move) Sum {
 	if m.Damage == 0 {
-		return 0
+		return nil
 	}
-	bonus := f.extra(e.num, BloodiedDamage)*quartersLost(e.Health, e.MaxHealth()) + f.patience(e, m)
-	return f.softened(You, m.Damage+e.debt(m)+f.extra(e.num, DamageDealt)+f.extra(You, DamageTaken)+bonus, m.Type)
+	n := Sum{{N: m.Damage}}.with(Part{e.debt(m), "for being delayed"})
+	n = n.with(f.adding(e.num, DamageDealt, 1)...)
+	n = n.with(f.adding(e.num, BloodiedDamage, quartersLost(e.Health, e.MaxHealth()))...)
+	n = n.with(f.patience(e, m)...)
+	return f.softened(You, n.with(f.exposure(You)...), m.Type)
 }
 
 // patience is what a move gains from time passing before it lands. Slow attacks count their
 // own wind-up, and quick ones count how long the fight has lasted.
-func (f *Fight) patience(e Enemy, m Move) int {
+func (f *Fight) patience(e Enemy, m Move) Sum {
 	if m.turns() > 1 {
 		// Forecast the full wind-up. A delay gives it another turn to
 		// build strength, but moving forward or losing a turn pauses it.
-		return (m.turns() - 1 + e.extra + e.delays) * f.extra(e.num, WindupDamage)
+		return f.adding(e.num, WindupDamage, m.turns()-1+e.extra+e.delays)
 	}
 	// It might not land this turn, if it has to move forward first or you've delayed it.
 	until := max(0, f.Lands(e)-1)
-	return (f.Round - 1 + until) * f.extra(e.num, DrawnOutDamage)
+	return f.adding(e.num, DrawnOutDamage, f.Round-1+until)
 }
 
 // turnsLost is how many turns an enemy's clock will stop for. An aura that's used up by losing

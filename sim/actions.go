@@ -9,16 +9,21 @@ import (
 // what happened. Auras have their own, in grants.go. The ones a script can use
 // are listed in scripts_game.go.
 
-func (f *Fight) damage(target Rank, n int, t DamageType) {
+func (f *Fight) damage(target Rank, n int, t DamageType) { f.blow(target, Sum{{N: n}}, t) }
+
+// blow is some damage that already knows where it came from.
+func (f *Fight) blow(target Rank, why Sum, t DamageType) {
 	i := f.enemyAt(target)
 	if i < 0 || f.stops(f.Enemies[i].num) {
 		return // it died earlier in the same card, or this never hit it
 	}
 	e := &f.Enemies[i]
-	n = f.sheltered(*e, f.softened(e.num, n+f.bonus+f.movedBonus(e.num)+f.extra(e.num, DamageTaken), t))
+	why = why.with(f.bonus...).with(f.movedBonus(e.num)).with(f.exposure(e.num)...)
+	why = f.sheltered(*e, f.softened(e.num, why, t))
+	n := why.total()
 	defer f.afterBlow(e.num, n)()
 	e.Health -= n
-	hurt := Event{Kind: EnemyHurt, Target: target, Amount: n, Type: t}
+	hurt := Event{Kind: EnemyHurt, Target: target, Amount: n, Type: t, Sum: why}
 	if f.swinging {
 		hurt.Card = f.using // distinguish direct blows from damage caused by reactions
 	}
@@ -150,18 +155,19 @@ func (f *Fight) killWith(i, left int) {
 
 // hurtPlayer takes block off first, then whatever you dodge, and returns how much got
 // through. If something stops it, or you dodge all of it, it never hit you.
-func (f *Fight) hurtPlayer(by Enemy, n int, t DamageType) int {
+func (f *Fight) hurtPlayer(by Enemy, why Sum, t DamageType) int {
 	if f.stops(You) {
 		return 0
 	}
+	n := why.total()
 	blocked := f.soak(n)
-	dodged := f.getAway(by.num, n-blocked)
+	dodged := f.getAway(by.num, n-blocked, why)
 	if dodged > 0 && dodged == n {
 		return 0
 	}
 	through := n - blocked - dodged
 	f.Health -= through
-	f.tell(by.num, Event{Kind: PlayerAttacked, Amount: through, Blocked: blocked, Type: t})
+	f.tell(by.num, Event{Kind: PlayerAttacked, Amount: through, Blocked: blocked, Type: t, Sum: why})
 	f.wasHit(You)
 	f.prick(by.num, f.extra(You, DamageReturned))
 	if through > 0 {

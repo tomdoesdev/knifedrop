@@ -73,6 +73,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | The shape of the board, what touches what, and the dungeon's own monsters | `delve_board.go` |
 | What you could do now, what a card would do before you play it, and what ending your turn would cost | `legal.go`, `forecast.go` |
 | [The combat log](#the-combat-log): which half each thing goes in, and what caused it | `log.go` |
+| How a hit came to as much as it did, for the combat log | `sum.go` |
 | What the player reads | `wording.go`, `delve_text.go`, and the names and text in `assets/content/` |
 | What everything looks like [in signs](look/building.md#symbols-from-code-decided) | `signs.go`, `plan_signs.go` for enemies' plans, and `delve_signs.go` for the board |
 | Lists of everything there is, for tests and for the page of symbols | `every.go` |
@@ -751,6 +752,8 @@ Always show what a card costs, and where it's [super effective](#super-effective
 | **What you did** | Damage to them, conditions on them, moving them, and breaking or delaying their attacks. Anything bad for an enemy goes here, whatever caused it |
 
 - **It says what caused each thing,** such as a card, an item, a trap, a talent, or an enemy. Damage from a condition also says who or what gave it out: `The Skeleton takes 2 damage from burning (Flamethrower).`
+- **It says why a hit did what it did.** The number the hit starts from comes first, then everything that changed it: `The Ogre takes 5 damage from Jab (4, +1 Marta's passive).` If there's nothing in brackets, nothing changed it.
+- **An attack on you also says where it went:** `The Skeleton attacks for 7 (5, +3 your Vulnerability, −1 your Protection): you block 4 and take 3.`
 - **What everyone started the fight with is there too,** if it came from terrain or another board effect.
 - **If there are two enemies the same, it says which rank that one was in** at the time.
 - **It only has what you've already been shown,** and starts again with each fight.

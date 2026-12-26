@@ -207,7 +207,7 @@ func (f *Fight) inTheNameOf(who Subject, r reaction, m moment, do func(moment)) 
 	was, cause := f.source, f.cause
 	f.source, f.cause = source{name: string(r.aura.ID), enemy: who}, r.part.Name
 	m.amount, m.aura = r.part.strength*m.stacks, r.aura.ID
-	f.withBonus(0, func() { do(m) })
+	f.withBonus(nil, func() { do(m) })
 	f.source, f.cause = was, cause
 	f.reacting--
 }

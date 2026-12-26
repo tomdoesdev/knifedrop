@@ -1,0 +1,92 @@
+package sim
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+)
+
+// Sum is a hit, and everything that made it as hard as it was. What's done is always the total
+// of what's said, so the log can't disagree with the rules.
+type Sum []Part
+
+// Part is one of the numbers in it.
+type Part struct {
+	N    int
+	What string // what added it or took it away. It's nothing for the number the hit starts from
+}
+
+func (s Sum) total() int {
+	n := 0
+	for _, p := range s {
+		n += p.N
+	}
+	return n
+}
+
+// with is a new sum, because several blows can start from the same one. Anything that makes no
+// difference is left out, and the same thing twice only counts as one.
+func (s Sum) with(parts ...Part) Sum {
+	all := slices.Clone(s)
+	for _, p := range parts {
+		if p.N != 0 {
+			all = all.and(p)
+		}
+	}
+	return all
+}
+
+func (s Sum) and(p Part) Sum {
+	i := slices.IndexFunc(s, func(o Part) bool { return o.What == p.What })
+	if i < 0 {
+		return append(s, p)
+	}
+	s[i].N += p.N
+	return s
+}
+
+// whose puts a word in front of everything in it, to say who had it.
+func (s Sum) whose(word string) Sum {
+	all := slices.Clone(s)
+	for i := range all {
+		all[i].What = word + " " + all[i].What
+	}
+	return all
+}
+
+func (s Sum) names() string {
+	var all []string
+	for _, p := range s {
+		all = append(all, p.What)
+	}
+	return strings.Join(all, " and ")
+}
+
+// words is nothing if the hit did just what it says, because there's nothing to explain.
+func (s Sum) words() string {
+	if len(s) == 0 || len(s) == 1 && s[0].What == "" {
+		return ""
+	}
+	said := []string{strings.TrimSpace(fmt.Sprintf("%d %s", s[0].N, s[0].What))}
+	for _, p := range s[1:] {
+		said = append(said, p.signed())
+	}
+	return strings.Join(said, ", ")
+}
+
+func (p Part) signed() string {
+	if p.N < 0 {
+		return fmt.Sprintf("−%d %s", -p.N, p.What)
+	}
+	return fmt.Sprintf("+%d %s", p.N, p.What)
+}
+
+// adding is what someone's auras add to a number, by name. Some count several times over, such
+// as once for every 2 full pips.
+func (f *Fight) adding(who Subject, s Stat, times int) Sum {
+	var all Sum
+	for _, a := range f.Auras(who) {
+		all = all.with(Part{a.Adds(s) * times, a.Name})
+	}
+	return all
+}

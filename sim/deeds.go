@@ -454,7 +454,7 @@ func screams(f *Fight, who Subject, m moment, n int) {
 
 // counter is you hitting someone without playing a card.
 func counter(f *Fight, _ Subject, m moment, n int) {
-	f.withBonus(f.lastingBonus()+f.blowBonus(), func() {
+	f.withBonus(f.lastingBonus(), func() {
 		f.swinging = true
 		f.hit(m.rank(f), n)
 	})

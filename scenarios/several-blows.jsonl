@@ -1,3 +1,3 @@
 {"note":"Every blow of an attack gets what always makes you stronger. What only helps one attack is used up by the first."}
 {"setup":{"seed":1,"auras":{"fierce":{"stacks":5,"until":"attack"}},"hand":["flurry_of_blows"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}],"equipped":["burning_gauntlet","burning_gauntlet"]}}
-{"play":"flurry_of_blows","expect":{"auras":{},"enemies":[{"at":"r1","health":32}]}}
+{"play":"flurry_of_blows","expect":{"log":{"by_you":["The Ogre takes 8 damage from Flurry of Blows (1, +2 Burning Gauntlet, +5 Fierce).","The Ogre takes 3 damage from Flurry of Blows (1, +2 Burning Gauntlet).","The Ogre takes 3 damage from Flurry of Blows (1, +2 Burning Gauntlet)."]},"auras":{},"enemies":[{"at":"r1","health":32}]}}

@@ -70,14 +70,6 @@ type equipmentTurn struct {
 	triggered []int
 }
 
-func (f *Fight) blowBonus() int {
-	n := 0
-	for _, c := range f.Equipped {
-		n += c.Kind().Gear.perBlow
-	}
-	return n
-}
-
 // trigger collects all eligible copies before resolving a reaction that
 // might itself cause another break or death.
 func (f *Fight) trigger(effect func(*Equipment) int) (total int, from source) {
@@ -99,12 +91,12 @@ func (f *Fight) gearBlock(effect func(*Equipment) int) {
 }
 
 // movedBonus follows an enemy rather than the rank it used to stand in.
-func (f *Fight) movedBonus(who Subject) int {
+func (f *Fight) movedBonus(who Subject) Part {
 	if !f.swinging || !slices.Contains(f.gearTurn.moved, who) {
-		return 0
+		return Part{}
 	}
-	n, _ := f.trigger(func(g *Equipment) int { return g.moved })
-	return n
+	n, from := f.trigger(func(g *Equipment) int { return g.moved })
+	return Part{n, from.called("")}
 }
 
 // cleave uses the original rank, even if the direct hit killed the target.
@@ -124,6 +116,6 @@ func (f *Fight) pushedDamage(at Rank) {
 // The original attack still owns its own damage, including direct bonuses.
 func (f *Fight) gearDamage(at Rank, effect func(*Equipment) int) {
 	if n, from := f.trigger(effect); n > 0 {
-		f.as(from, func() { f.withBonus(0, func() { f.damage(at, n, Physical) }) })
+		f.as(from, func() { f.withBonus(nil, func() { f.damage(at, n, Physical) }) })
 	}
 }
