@@ -130,7 +130,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 - **Only a move that takes 2 turns or more can be broken,** unless you have [Toe to toe](#remembering). Delaying a quick one doesn't change that. It doesn't have to be an attack.
 - **Delaying** adds a turn, and half the move's usual damage. A second delay adds the same again. Whatever you've already done towards breaking it still counts. The enemy's next move is back to normal.
 - **A card that hits and delays does it in that order,** so if the hit breaks the move, there's nothing left to delay.
-- **A clock stops, with no debt,** on a turn the enemy spends stepping up, waiting past rank 6, or losing to being Stunned. That's one turn for each time it's been stunned, even by the same card.
+- **A clock stops, with no debt,** on a turn the enemy spends getting into place, waiting past rank 6, or losing to being Stunned. That's one turn for each time it's been stunned, even by the same card.
 - **The next 4 turns each show their total damage.** This turn's is only what would get through to you, after your block, anything you'd [dodge](#fleet-footwork), and anything that misses. So if nothing would touch you, it's 0. If it would kill you, it still counts every attack. The turns after are in full, because block fades. It only counts moves that have started, so an enemy whose attack lands this turn adds nothing to the turns after.
 
 ### Exertion
@@ -154,11 +154,14 @@ The client sends a **command**. The simulation checks it, applies it, and return
 
 **Enemies stand in a line of six ranks,** with rank 1 closest to you. The numbers are all placeholders.
 
-- **Up close, only ranks 1 and 2 can hit you.** Anyone further back who has to be at the front steps up to the first free place there, which takes their whole turn. If there's no room, they wait. So killing or pushing one at the front buys you time.
+- **Some enemies have to be at the front, and some at the back.** Up close, only ranks 1 and 2 can hit you. Skeleton Archers, Skeleton Mages, and Goblin Slingers have to be in rank 5 or 6 to do anything. The rest can do what they do from [anywhere](#enemies).
+- **Anyone who's out of place moves,** which takes their whole turn. They take the free rank closest to the end of the line they want, going past anyone in the way. If they can't get all the way, they still get as close as they can. So killing or pushing someone at the front buys you time, and so does dragging someone from the back.
+- **If there's no free rank that's any closer, they wait.** But an enemy heading back changes places with the furthest one who's heading forward, if there is one, or they'd block each other forever. That takes both their turns. It doesn't happen if the other one couldn't have moved by itself, such as when it's Immobilized or Stunned.
+- **They start a fight in place.** Whoever needs the front is there first, and whoever needs the back fills it from rank 6. Anyone else stands behind the ones at the front.
 - **You can aim at anyone in the line,** with any card or item, and it costs the same.
 - **A sweep** hits your target and the ranks either side.
 - **Push** moves an enemy back two ranks. **Drag** moves it to rank 1. If someone's already there, the two swap. Nobody can be pushed past the last rank, but they still take the damage.
-- **Slipping away** puts an enemy behind everyone else.
+- **Slipping away** puts an enemy behind everyone else, or as far back as there's room.
 - **If you move an enemy to a rank its attack can't be used from,** its [clock](#clocks) stops until it's back in place.
 - **Anyone past rank 6 waits.** They can't act, and you can't aim at them. They join at the back when there's room. A fight can have nine enemies in all.
 - **The Keeper never waits.** If he'd be too far back, he takes rank 6.
@@ -383,7 +386,7 @@ A Striker starts every fight **fleet-footed**. Each turn, you can spend up to 3 
 **Pocket Sand Blinds an enemy for this turn, so their attack misses you, however hard it is.** You aim it at an enemy whose attack lands as this turn ends. It doesn't matter if it's a quick attack or a slow one, or if you've hit them.
 
 - **You can't throw it at someone who's still winding up,** unless you have [Never still](#remembering). Then you can throw it early, but that only [delays](#clocks) them.
-- **You can't throw it at someone who has to step up first,** because their attack won't land this turn.
+- **You can't throw it at someone who has to get into place first,** because their attack won't land this turn.
 - **It works while you're Immobilized,** because it isn't footwork. Sidestep and dodging don't.
 
 **You don't have to dodge an attack that misses,** so it takes nothing from [Fleet Footwork](#fleet-footwork).
@@ -470,15 +473,15 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, Bro
 | Skeleton | 18 | Front | 8 damage, 14 damage (2 turns, breaks at 14), then 5 damage and a Daze if any gets through. It only comes when the Bone King raises it |
 | Skeleton Warrior | 10 | Front | 5 damage, then 9 damage (2 turns, breaks at 8). It [taunts you](#taunting) |
 | Skeleton Brute | 16 | Front | 14 damage (3 turns, breaks at 13), then 6 damage |
-| Skeleton Mage | 8 | Anywhere | Give everyone else Mending 3 for 2 turns (2 turns, breaks at 7), then 4 damage, and Vulnerability 3 until the next hit |
-| Skeleton Archer | 12 | Anywhere | 5 damage, then 12 damage (2 turns, breaks at 9) |
+| Skeleton Mage | 8 | Back | Give everyone else Mending 3 for 2 turns (2 turns, breaks at 7), then 4 damage, and Vulnerability 3 until the next hit |
+| Skeleton Archer | 12 | Back | 5 damage, then 12 damage (2 turns, breaks at 9) |
 | Cutthroat | 14 | Front | 7 damage and Bleeding 1, then slip behind everyone |
 | Keeper's Hound | 13 | Front | 6 damage, then 4 damage and Bleeding 1 |
 | Whelp | 7 | Front | 3 damage |
 | Stalker | 16 | Front to pounce | 14 damage, and Torment 1 for 2 turns, if any of your pips are [locked](#exertion). If none are, 4 damage |
 | Ogre | 46 | Front | 24 damage (3 turns, breaks at 30) |
 | Goblin | 8 | Front | 4 damage, then 3 damage and slip behind everyone |
-| Goblin Slinger | 7 | Anywhere | 3 damage, then 7 damage (2 turns, breaks at 6) |
+| Goblin Slinger | 7 | Back | 3 damage, then 7 damage (2 turns, breaks at 6) |
 | Drummer | 12 | Anywhere | Beat a drum, so every other enemy has Fierce 2 while it lives, then 4 damage. When it dies, they each get Vulnerability 3 until the next hit |
 | Ghoul | 22 | Front | 7 damage, then 4 damage and a Fumble. It always has Leech 4 |
 | Crawling Hand | 6 | Front | 2 damage and a Fumble |

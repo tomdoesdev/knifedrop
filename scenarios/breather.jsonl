@@ -1,4 +1,4 @@
 {"note":"Breather recovers 4 exertion before the archer attacks, so you can dodge more damage. Alacrity and the unplayed Jab each add 1 to your recovery when the turn ends."}
-{"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["breather","jab"],"exertion":8,"enemies":[{"id":"archer","at":"r1","step":2,"in":1}]}}
+{"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["breather","jab"],"exertion":8,"enemies":[{"id":"archer","at":"r6","step":2,"in":1}]}}
 {"expect":{"loses":9,"dodges":{"damage":3,"cost":1}}}
 {"play":"breather","expect":{"round":2,"health":47,"exertion":5,"said":["Your exertion drops by 4","You get Alacrity","You dodge 9 damage from the Skeleton Archer, for 3 exertion"]}}

@@ -1,5 +1,5 @@
 {"note":"A totem stands in an empty rank, and hurts the ranks on either side as each of your turns starts."}
-{"setup":{"seed":1,"hand":["totem"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"},{"id":"archer","at":"r3","step":1}]}}
+{"setup":{"seed":1,"hand":["totem"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"},{"id":"drummer","at":"r3","step":2}]}}
 {"play":"totem","at":"r1","fails":"empty rank"}
 {"play":"totem","at":"r2","expect":{"placed":{"r2":"totem"},"enemies":[{"at":"r1","health":46},{"at":"r3","health":12}]}}
 {"end":true,"expect":{"placed":{"r2":"totem"},"enemies":[{"at":"r1","health":43},{"at":"r3","health":9}]}}

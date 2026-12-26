@@ -279,6 +279,7 @@ enemy {
 | `winds_up` | What it looks like while you wait, such as "raises its club" |
 | `type` | What [type of damage](auras.md#types-of-damage) it does, if it isn't physical |
 | `front` | It has to be in the [front two ranks](rules.md#ranks), and moves there first if it isn't |
+| `back` | The same, for the [back two ranks](rules.md#ranks). A step can't need both |
 | `on_hurting` | [What else happens](#what-comes-with-a-move) if any damage gets past your block. Needs `damage` |
 | `on_land` | What else happens either way |
 | `text` | Only for a script. The rest of the plan is written for you |

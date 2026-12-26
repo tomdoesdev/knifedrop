@@ -6,10 +6,11 @@
 
 Meeting a monster on [the board](board.md) starts a fight, and **you're locked in until it's over**. You see it from the side, with you on the left. Enemies stand in a line of **ranks**. You can hit anyone in it, and what matters is **where they're standing** when you do.
 
-- **Most enemies have to be near the front to hit you.** An archer can attack from anywhere.
+- **Most enemies have to be near the front to hit you,** and archers and mages have to be near the back. Get someone away from where they want to be, and they spend a turn getting back there. A few can attack from anywhere.
+- **They close up.** Someone who can't get where they want to be still moves as close as they can. So the line gathers at each end, instead of leaving gaps.
 - **You can aim any card at anyone in the line.** Some do more in their [super effective range](#super-effective-range-decided).
-- **Killing or moving an enemy changes who's where.** Knock someone into an archer, and they swap places, so now the archer is the one in front of you.
-- **An enemy that's too far back has to move before it can attack.** Knock a swordsman back, and you've bought yourself some time.
+- **Killing or moving an enemy changes who's where.** Knock someone into an archer, and they swap places, so now the archer is stuck in front of you, and can't shoot.
+- **An enemy that's out of place has to move before it can attack.** Knock a swordsman back, or drag an archer forward, and you've bought yourself some time.
 - **Some enemies [taunt you](#taunting-direction),** so whoever's behind them is hard to hurt.
 
 Pushing and pulling enemies along the line is where positioning comes in:
@@ -142,7 +143,7 @@ Once per turn, without adding exertion, you can do **one** of these:
 
 - **You always see how much it takes to break an attack.** Hits on that enemy count towards it from when the attack starts until it lands. After a break, they start their next one, and that enemy takes more to break each time. So you can't stop anyone forever.
 - **Delaying is borrowing.** Nothing stops you from delaying the same attack again, but the debt keeps growing, and it might land on top of something else.
-- **Moving them works too.** An enemy that's [too far back](#fighting-in-a-line-direction) has to step up before its clock moves again. That costs it time, and adds no debt. Stunning one does the same, wherever it is.
+- **Moving them works too.** An enemy that's [out of place](#fighting-in-a-line-direction) has to get back there before its clock moves again. That costs it time, and adds no debt. Stunning one does the same, wherever it is.
 
 **Considered and left out**
 
@@ -356,7 +357,7 @@ Exertion ties every fight to how deep you can go:
 4. **How much threat should a rest add?** *The prototype uses 3. Too low and Exhaustion would hardly ever happen, and too high and resting would bring the Keeper too often.*
 5. **Can enemies affect your exertion?** For example, by making your next card more tiring.
 6. **What are the other combat numbers?** How much health do you have, and how much do hits and blocks do?
-7. **How many ranks are there, and how many enemies can hit you at once?** *The prototype has six, and only the front two can hit you up close. So a big group is a long fight more than a deadly one.*
+7. **How many ranks are there, and how many enemies can hit you at once?** *The prototype has six. Only the front two can hit you up close, and archers and mages need the back two. So a big group is a long fight more than a deadly one.*
 8. **Is everyone able to deal with [taunting](#taunting-direction)?** The Striker can push and sidestep, but Heavy hands have to beat whoever's taunting them, and most of what the Shaman does is slow. *Suggestion: play it. If they struggle, take less off each hit before adding cards.*
 
 **About [your hand](#your-hand-direction)**

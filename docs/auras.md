@@ -246,7 +246,6 @@ An adventurer's passive could become an aura that never ends. It isn't one yet, 
 
 - **Leech for you.** Try it on one talent first. Enemies don't block, so yours would nearly always work. It has to be small, or you'd never need to rest. **[Decided]**
 - **Attacks that do true damage.** They'd take away one of [your answers](combat.md#answering-an-attack-direction), so they should be rare, slow, and easy to see coming. You could still dodge one **[Decided]**, break it, or Blind them. **[Idea]**
-- **Enemies who only shoot from the back.** If an Archer had to be in the back ranks, you could drag it to the front and Immobilize it there, and it couldn't shoot you.
 - **Stuns that you walk into.** An enemy could have its guard up, and Stun you if you hit it. You can see it coming, so it's your choice.
 - **Auras on ranks or objects,** such as burning ground. Traps, strikes, and totems belong to a rank, but each is [only a card lying there](rules.md#cards-you-put-in-the-line) until it does something, so they don't need this.
 - **Hidden auras.** So far you can see everything that affects a fight. If that changes, each grant needs to say who can see it.

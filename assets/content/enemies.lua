@@ -3,6 +3,9 @@
 -- "turns" is how long a step takes to land, or one if it's left out. A slow one
 -- also says how much damage "breaks" it, and what it looks like as it "winds_up".
 --
+-- "front" only works from the front two ranks, and "back" from the back two. An enemy that's
+-- anywhere else heads there first.
+--
 -- "on_hurting" is what else happens if any damage gets past your block, and "on_land" is
 -- what happens either way. "auras" are ones it always has, and "on_death" is what comes of
 -- beating it. "type" is what kind of damage it does, if it isn't physical. docs/content.md has everything that can go in those lists.
@@ -39,16 +42,16 @@ enemy {
 enemy {
   id = "skeleton_mage", name = "Skeleton Mage", health = 8,
   plan = {
-    { prepare = "mutters over the bones", turns = 2, breaks = 7, winds_up = "gathers a cold light", on_land = { apply_others("mending", 3, 2) } },
-    { damage = 4, on_hurting = { gain("vulnerability", 3, "hit") } },
+    { prepare = "mutters over the bones", back = true, turns = 2, breaks = 7, winds_up = "gathers a cold light", on_land = { apply_others("mending", 3, 2) } },
+    { damage = 4, back = true, on_hurting = { gain("vulnerability", 3, "hit") } },
   },
 }
 
 enemy {
   id = "archer", name = "Skeleton Archer", health = 12,
   plan = {
-    { damage = 5 },
-    { damage = 12, turns = 2, breaks = 9, winds_up = "takes aim" },
+    { damage = 5, back = true },
+    { damage = 12, back = true, turns = 2, breaks = 9, winds_up = "takes aim" },
   },
 }
 
@@ -73,7 +76,7 @@ enemy {
 
 enemy {
   id = "goblin_slinger", name = "Goblin Slinger", health = 7,
-  plan = { { damage = 3 }, { damage = 7, turns = 2, breaks = 6, winds_up = "whirls its sling" } },
+  plan = { { damage = 3, back = true }, { damage = 7, back = true, turns = 2, breaks = 6, winds_up = "whirls its sling" } },
 }
 
 -- Every other enemy hits harder, for as long as this one lives. When it stops, it throws them off.

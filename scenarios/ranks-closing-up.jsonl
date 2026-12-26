@@ -1,0 +1,4 @@
+{"note":"If there's no room at the front, an enemy who has to be there still gets as close as it can. So gaps close up, and it isn't far away once there's room."}
+{"setup":{"seed":1,"hand":[],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"rat","at":"r1"},{"id":"rat","at":"r2"},{"id":"rat","at":"r5"},{"id":"rat","at":"r6"}]}}
+{"end":true,"expect":{"health":44,"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3","plan":"moves to the front"},{"at":"r4","plan":"moves to the front"}]}}
+{"end":true,"expect":{"health":38,"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3"},{"at":"r4"}]}}

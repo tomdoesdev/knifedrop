@@ -1,4 +1,4 @@
-{"note": "If there's already someone where you push an enemy, they swap. An Archer can still shoot from the front."}
-{"setup": {"seed": 1, "hand": ["throw"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}, {"id": "archer", "at": "r3", "step": 1}]}}
-{"play": "throw", "at": "r1", "expect": {"enemies": [{"at": "r3", "id": "skeleton", "damage": 0}, {"at": "r1", "id": "archer", "damage": 5}]}}
-{"end": true, "expect": {"health": 45}}
+{"note": "If there's already someone where you push an enemy, they swap. A Drummer can still hit you from the front."}
+{"setup": {"seed": 1, "hand": ["throw"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "step": 1}, {"id": "drummer", "at": "r3", "step": 2}]}}
+{"play": "throw", "at": "r1", "expect": {"enemies": [{"at": "r3", "id": "skeleton", "damage": 0}, {"at": "r1", "id": "drummer", "damage": 4}]}}
+{"end": true, "expect": {"health": 46}}

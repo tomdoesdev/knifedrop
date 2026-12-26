@@ -12,6 +12,9 @@ func about(e Enemy) []string {
 	case e.Lands > 1:
 		all = append(all, fmt.Sprintf("Lands in %d turns, counting this one", e.Lands))
 	}
+	if e.FromBack {
+		all = append(all, "It has to be at the back to do this")
+	}
 	if e.Breaks > 0 {
 		all = append(all, fmt.Sprintf("%d more damage from hits breaks it, so it never lands", e.Breaks))
 	}

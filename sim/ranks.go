@@ -12,6 +12,7 @@ type Rank int
 const (
 	Ranks      = 6 // how many fit in the line
 	FrontRanks = 2 // how many of those can hit you up close
+	BackRanks  = 2 // and how many are far enough away to aim, or cast anything
 	pushRanks  = 2 // so a push always gets someone out of the front
 	mostRanked = 9 // counting everyone who's waiting
 )
@@ -24,6 +25,9 @@ func (r Rank) Waiting() bool { return r >= Ranks }
 
 // Front is close enough for an enemy to hit you up close.
 func (r Rank) Front() bool { return r < FrontRanks }
+
+// Back is far enough away for an Archer or a Mage to do anything.
+func (r Rank) Back() bool { return r >= Ranks-BackRanks && !r.Waiting() }
 
 // swept is whether an attack that hits several ranks, aimed at this one, also hits
 // another. It reaches the rank on either side.
@@ -85,9 +89,9 @@ func lastTaken(enemies []Enemy) Rank {
 	return last
 }
 
-// advance moves an enemy to the front, or into the line if it was waiting for
-// room. If there isn't any, it stays put.
-func (f *Fight) advance(e *Enemy) {
+// getInPlace moves an enemy towards where its move works from, or into the line if it was
+// waiting for room. If it can't get all the way, it gets as close as it can.
+func (f *Fight) getInPlace(e *Enemy) {
 	if f.staysPut(*e) {
 		return
 	}
@@ -95,13 +99,63 @@ func (f *Fight) advance(e *Enemy) {
 		f.stepIn(e)
 		return
 	}
-	for at := range Rank(FrontRanks) {
+	if at, free := f.closest(*e); free {
+		f.moveTo(e, at)
+		return
+	}
+	if !e.move().Back || !f.changePlaces(e) {
+		f.tell(e.num, Event{Kind: EnemyWaited})
+	}
+}
+
+// closest is the best free rank on the way to where an enemy wants to be, if there is one.
+func (f *Fight) closest(e Enemy) (at Rank, ok bool) {
+	for _, at := range e.wayThere() {
 		if f.enemyAt(at) < 0 && !f.claimed(at) {
-			f.moveTo(e, at)
-			return
+			return at, true
 		}
 	}
-	f.tell(e.num, Event{Kind: EnemyWaited})
+	return 0, false
+}
+
+// wayThere is every rank between an enemy and the end of the line it's heading for, with that
+// end first.
+func (e Enemy) wayThere() []Rank {
+	var way []Rank
+	if e.move().Back {
+		for at := Rank(Ranks - 1); at > e.At; at-- {
+			way = append(way, at)
+		}
+		return way
+	}
+	for at := range e.At {
+		way = append(way, at)
+	}
+	return way
+}
+
+// changePlaces is for when there are no gaps. An enemy heading back swaps with the furthest
+// one who's heading forward, or they'd block each other forever. It takes both their turns.
+// Only the one heading back has to look, because it's closer to you, so it acts first.
+func (f *Fight) changePlaces(e *Enemy) bool {
+	if f.claimed(e.At) {
+		return false
+	}
+	for _, at := range e.wayThere() {
+		if i := f.enemyAt(at); i >= 0 && !f.claimed(at) && f.stepsForward(f.Enemies[i]) {
+			f.Enemies[i].swapped = true
+			f.swapInto(f.enemyNumbered(e.num), at)
+			f.tell(e.num, Event{Kind: EnemyMoved, Target: at})
+			return true
+		}
+	}
+	return false
+}
+
+// stepsForward is whether an enemy would spend its turn heading for the front.
+func (f *Fight) stepsForward(e Enemy) bool {
+	_, loses := f.losesTurn(e)
+	return e.Next().outOfPlace && e.move().Front && !e.reeling && !loses && !f.stuck(e)
 }
 
 // stepIn puts an enemy who was waiting in the line, if there's room.
@@ -143,19 +197,24 @@ func (f *Fight) moveTo(e *Enemy, at Rank) {
 	f.tell(e.num, Event{Kind: EnemyMoved, Target: at})
 }
 
-// lineUp puts enemies in ranks. Anyone who has to be at the front to attack goes
-// first.
+// lineUp puts enemies in ranks, so they start in place. Anyone who has to be at the front goes
+// first, and anyone who has to be at the back starts there, even if that leaves a gap.
 func lineUp(ids []EnemyID) []Enemy {
 	enemies := make([]Enemy, len(ids))
 	next := Rank(0)
-	for _, front := range []bool{true, false} {
+	put := func(which func(EnemyID) bool) {
 		for i, id := range ids {
-			if id.needsFront() == front {
+			if which(id) {
 				enemies[i] = NewEnemy(id, next)
 				next++
 			}
 		}
 	}
+	put(EnemyID.needsFront)
+	put(func(id EnemyID) bool { return !id.needsFront() && !id.needsBack() })
+	backers := slices.DeleteFunc(slices.Clone(ids), func(id EnemyID) bool { return !id.needsBack() })
+	next = max(next, Ranks-Rank(len(backers)))
+	put(EnemyID.needsBack)
 	return enemies
 }
 
@@ -170,5 +229,12 @@ func neverWaits(enemies []Enemy, id EnemyID) {
 
 // needsFront is whether any of its attacks only work from the front.
 func (id EnemyID) needsFront() bool {
-	return slices.ContainsFunc(NewEnemy(id, 0).kind().plan, func(m Move) bool { return m.Front })
+	return slices.ContainsFunc(id.plan(), func(m Move) bool { return m.Front })
 }
+
+// needsBack is whether anything it does only works from the back. Nobody needs both.
+func (id EnemyID) needsBack() bool {
+	return slices.ContainsFunc(id.plan(), func(m Move) bool { return m.Back })
+}
+
+func (id EnemyID) plan() []Move { return lookup(loaded.enemies, id, "enemy").plan }

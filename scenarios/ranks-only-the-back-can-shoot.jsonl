@@ -1,0 +1,5 @@
+{"note":"Archers, Mages, and Slingers have to be in the back two ranks to do anything. Drag one to the front, and it spends its turn getting back."}
+{"setup":{"seed":1,"hand":["haul"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"archer","at":"r5","step":1}]}}
+{"play":"haul","at":"r5","expect":{"loses":0,"enemies":[{"at":"r1","damage":0,"in":2,"plan":"moves to the back, then hits for 5"}]}}
+{"end":true,"expect":{"health":50,"said":["The Skeleton Archer moves to rank 6"],"enemies":[{"at":"r6","damage":5,"plan":"hits for 5"}]}}
+{"end":true,"expect":{"health":45}}

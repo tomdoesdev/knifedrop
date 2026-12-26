@@ -40,7 +40,7 @@ If it's still too long, there are two more ways to bring it down:
 **What to check in the first few runs:**
 
 - **Does your build come together around the middle of level 2?** A memory takes 5 experience now, down from 8, because there are fewer boards to earn it on. In an earlier run we recorded, the last talent came on the second board of level 2. Treasure rooms can teach you more now, so it may be sooner.
-- **Does threat still get anywhere?** There are fewer rounds to pay for cards you hold, but nothing lowers it now. An earlier run we recorded met the Keeper at 61, and in the latest one, threat filled. *Suggestion: if it hardly ever gets past 40, make holding cards cost more.*
+- **Does threat still get anywhere?** There are fewer rounds to pay for cards you hold, but nothing lowers it now. An earlier run we recorded filled it, and in the latest one, you met the Keeper at 86. *Suggestion: if it hardly ever gets past 40, make holding cards cost more.*
 - **Do you find enough items, and a keepsake?** There are fewer boards to find them on, and a keepsake is only a 10% chance at the end of each.
 
 ### 2. Finish a second way to fight

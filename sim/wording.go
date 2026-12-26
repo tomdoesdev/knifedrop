@@ -292,7 +292,7 @@ func (f *Fight) Plan(e Enemy) string {
 	first := ""
 	if a, loses := f.losesTurn(e); loses {
 		first = strings.ToLower(a.Name) + ", " + losing(f.turnsLost(e)) + ", then "
-	} else if e.Next().advance {
+	} else if e.Next().outOfPlace {
 		first = f.stepping(e)
 	}
 	if e.At.Waiting() {
@@ -304,12 +304,16 @@ func (f *Fight) Plan(e Enemy) string {
 	return first + f.doing(e) + e.when()
 }
 
-// stepping is for an enemy that has to get to the front first.
+// stepping is for an enemy that has to get into place first.
 func (f *Fight) stepping(e Enemy) string {
-	if !f.stuck(e) {
-		return "moves to the front, then "
+	moves := "moves to the front, then "
+	if e.heading() == SignRetreats {
+		moves = "moves to the back, then "
 	}
-	return "stuck where it is, then moves to the front, then "
+	if f.stuck(e) {
+		return "stuck where it is, then " + moves
+	}
+	return moves
 }
 
 // losing is for an enemy whose clock has stopped.

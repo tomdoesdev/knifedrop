@@ -1,5 +1,5 @@
 {"note":"The damage shown for this turn already has your block taken off. Spare block doesn't come off later turns, because it fades."}
-{"setup":{"seed":1,"hand":["hunker","brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":2,"in":1},{"id":"archer","at":"r2","step":2}]},"expect":{"coming":[14,12,0,0]}}
+{"setup":{"seed":1,"hand":["hunker","brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":2,"in":1},{"id":"archer","at":"r6","step":2}]},"expect":{"coming":[14,12,0,0]}}
 {"play":"hunker","expect":{"block":11,"coming":[3,12,0,0],"loses":3}}
 {"play":"brace","expect":{"block":15,"coming":[0,12,0,0],"loses":0}}
 {"end":true,"expect":{"health":50,"block":0,"coming":[17,0,0,0]}}

@@ -40,6 +40,7 @@ type View struct {
 	Coming     []int       `json:"coming"`     // how much they'll hit for on each of the next few turns, from this one. This turn's is only what would get through to you
 	Ranks      int         `json:"ranks"`      // how many there are
 	FrontRanks int         `json:"frontRanks"` // how many of them can reach you
+	BackRanks  int         `json:"backRanks"`  // how many are far enough away to aim or cast from
 	Waiting    []string    `json:"waiting"`    // behind them, until there's room
 	GettingUp  []string    `json:"gettingUp"`  // who you've beaten, but will be back next turn
 	Placed     []Placed    `json:"placed"`     // the cards you've put in the line, from the front
@@ -91,14 +92,15 @@ type Enemy struct {
 	MaxHealth int         `json:"maxHealth"`
 	Num       sim.Subject `json:"num"` // to tell it apart from others like it
 	Plan      string      `json:"plan"`
-	Signs     []sim.Signs `json:"signs"`  // its plan, without words
-	Notes     []sim.Note  `json:"notes"`  // what anything it names means
-	About     []string    `json:"about"`  // what else there is to know about that
-	Lands     int         `json:"lands"`  // how many turns until it does that, counting this one, or 0 if it's not doing anything
-	Hits      int         `json:"hits"`   // how hard
-	Breaks    int         `json:"breaks"` // how much more damage would break it, or 0 if nothing can
-	Delays    int         `json:"delays"` // how many times you've delayed it
-	Leaves    string      `json:"leaves"` // what comes of it dying, or nothing
+	Signs     []sim.Signs `json:"signs"`    // its plan, without words
+	Notes     []sim.Note  `json:"notes"`    // what anything it names means
+	About     []string    `json:"about"`    // what else there is to know about that
+	Lands     int         `json:"lands"`    // how many turns until it does that, counting this one, or 0 if it's not doing anything
+	Hits      int         `json:"hits"`     // how hard
+	Breaks    int         `json:"breaks"`   // how much more damage would break it, or 0 if nothing can
+	FromBack  bool        `json:"fromBack"` // it only works from the back
+	Delays    int         `json:"delays"`   // how many times you've delayed it
+	Leaves    string      `json:"leaves"`   // what comes of it dying, or nothing
 	Auras     []Aura      `json:"auras"`
 }
 
@@ -246,7 +248,7 @@ func Look(r *sim.Run) View {
 		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Threat: r.Threat,
 		Auras: aurasOf(r.Auras()), Deck: list(r.Deck(), viewDeck),
 
-		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BarSize: f.Bar(), Quick: !f.QuickUsed, Slots: r.Adventurer.Slots(),
+		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BackRanks: sim.BackRanks, BarSize: f.Bar(), Quick: !f.QuickUsed, Slots: r.Adventurer.Slots(),
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
 		Chains:     []Chain{}, Enemies: []Enemy{}, Coming: []int{}, Waiting: []string{}, GettingUp: []string{}, Placed: []Placed{}, Hand: []Card{}, Equipped: []Card{},
 	}
@@ -278,7 +280,7 @@ func (v *View) showFight(f *sim.Fight) {
 		}
 		seen := Enemy{
 			At: e.At, ID: e.ID, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
-			Num: e.Subject(), Plan: f.Plan(e), Signs: linesOf(f.PlanSigns(e)), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: f.ToBreak(e), Delays: e.Delays(), Leaves: e.Leaves(), Auras: aurasOf(f.Auras(e.Subject())),
+			Num: e.Subject(), Plan: f.Plan(e), Signs: linesOf(f.PlanSigns(e)), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: f.ToBreak(e), FromBack: e.FromBack(), Delays: e.Delays(), Leaves: e.Leaves(), Auras: aurasOf(f.Auras(e.Subject())),
 		}
 		seen.About, seen.Notes = about(seen), sim.Notes(seen.Signs)
 		v.Enemies = append(v.Enemies, seen)

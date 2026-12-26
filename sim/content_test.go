@@ -121,6 +121,7 @@ func TestContentMistakes(t *testing.T) {
 		{"random numbers", `math.random()`, `math has nothing called "random" here`},
 		{"an enemy with no plan", enemy(``), "needs plan"},
 		{"a step that does nothing", enemy(`plan = { { damage = 1 }, { front = true } }`), "enemy \"x\", step 2: needs either damage or prepare"},
+		{"a step from both ends", enemy(`plan = { { damage = 1, front = true, back = true } }`), "can't need both front and back"},
 		{"a slow step you can't break", enemy(`plan = { { damage = 1, turns = 2, winds_up = "waits" } }`), "breaks"},
 		{"a step that takes too long", enemy(`plan = { { damage = 1, turns = 5, breaks = 1, winds_up = "waits" } }`), "turns can't be more than 4"},
 		{"breaking a quick step", enemy(`plan = { { damage = 1, breaks = 1 } }`), "so they need turns"},

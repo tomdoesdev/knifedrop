@@ -1,4 +1,4 @@
 {"note":"Weaving still takes breath. With room for only one dodge, the second attack hits you."}
-{"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["weave"],"exertion":7,"enemies":[{"id":"ogre","at":"r1","step":1,"in":1},{"id":"archer","at":"r2","step":1}]}}
+{"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["weave"],"exertion":7,"enemies":[{"id":"ogre","at":"r1","step":1,"in":1},{"id":"archer","at":"r6","step":1}]}}
 {"play":"weave","expect":{"exertion":8,"loses":5,"dodges":{"damage":24,"cost":1}}}
 {"end":true,"expect":{"health":45}}

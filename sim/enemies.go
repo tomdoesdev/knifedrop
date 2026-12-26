@@ -18,6 +18,7 @@ type Enemy struct {
 	unsure  bool    // it needs to choose its next step
 	broken  int     // how many of its attacks you've broken
 	slowBy  int     // extra turns on each slow attack, from auras. It can be fewer
+	swapped bool    // someone took its place this turn, which took its turn too
 	worn    int     // damage that already counts towards breaking its next one
 	clock
 }
@@ -27,6 +28,7 @@ type Move struct {
 	Damage   int
 	Type     DamageType
 	Front    bool   // can only be done from the front
+	Back     bool   // can only be done from the back
 	Prepares string // does no damage, but something else
 	Turns    int    // how long it takes, if it's more than one
 	Breaks   int    // how much damage breaks it before it lands, if it's slow
@@ -38,7 +40,8 @@ type Move struct {
 	hits      []deed // what those are made of, for its plan
 	lands     []deed
 	text      string // what its scripts do, for the player
-	advance   bool   // moves to the front instead, because the real move needs it
+
+	outOfPlace bool // it has to move first, because the real move doesn't work from there
 }
 
 type enemyKind struct {
@@ -97,11 +100,18 @@ func (e Enemy) move() Move { return e.kind().plan[e.step] }
 // into place, and its clock stops until it does.
 func (e Enemy) Next() Move {
 	m := e.move()
-	if m.Front && !e.At.Front() || e.At.Waiting() {
-		return Move{advance: true}
+	if e.At.Waiting() || !m.worksFrom(e.At) {
+		return Move{outOfPlace: true}
 	}
 	return m
 }
+
+func (m Move) worksFrom(at Rank) bool {
+	return (!m.Front || at.Front()) && (!m.Back || at.Back())
+}
+
+// FromBack is whether it has to be at the back for what it's doing.
+func (e Enemy) FromBack() bool { return e.move().Back }
 
 // useStep moves on to the next step of its plan. An enemy that thinks waits
 // until your turn starts, so it can see what you'll see.

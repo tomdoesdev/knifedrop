@@ -78,7 +78,7 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 
 **You're on the left, and trouble's on the right.** The attacks hanging over them work as [the big idea](../look.md#the-big-idea-knives-that-drop-direction) describes.
 
-- **The red floor is where they can hit you from.**
+- **The red floor is where they can hit you from,** and the blue floor is where archers and mages have to be.
 - **What you've put [in the line](../rules.md#cards-you-put-in-the-line) is really there,** such as a pit of spikes or a totem, and not a card. Enemies stand in front of it. Lightning crackles on the floor, with the turns until it lands beside it. Point at any of them to see what it does.
 - **The striped part of your health is what you'd lose if you ended your turn now.** It counts anything that would hurt you, such as bleeding, and not only attacks.
 - **The striped pips are the breath you'd get back.** The last pip has a warning on it, because filling it is going too far.

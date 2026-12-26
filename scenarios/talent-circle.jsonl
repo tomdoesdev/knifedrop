@@ -1,5 +1,5 @@
 {"note":"Circle: when anything you've put in the line acts, the rest act with it, even a strike that wasn't due yet."}
-{"setup":{"seed":1,"talents":["circle"],"hand":["totem","totem"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"},{"id":"archer","at":"r3","step":1}]}}
+{"setup":{"seed":1,"talents":["circle"],"hand":["totem","totem"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"},{"id":"drummer","at":"r3","step":2}]}}
 {"play":"totem","at":"r2"}
 {"play":"totem","at":"r4"}
 {"end":true,"expect":{"enemies":[{"at":"r1","health":40}]}}

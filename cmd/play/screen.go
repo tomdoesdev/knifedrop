@@ -89,7 +89,7 @@ func (s screen) fight() {
 	if v.Warning != "" {
 		s.say("%s", v.Warning)
 	}
-	s.say("\nEnemies, in single file. The front %d ranks can hit you up close:", v.FrontRanks)
+	s.say("\nEnemies, in single file. The front %d ranks can hit you up close, and the back %d can aim and cast:", v.FrontRanks, v.BackRanks)
 	for _, e := range v.Enemies {
 		s.say("  %s  %s %d/%d: %s%s%s", e.At, e.Name, e.Health, e.MaxHealth, e.Plan, breaks(e), auras(e.Auras))
 	}
