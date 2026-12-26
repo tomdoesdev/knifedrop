@@ -1,0 +1,304 @@
+# What you can use in Lua
+
+Everything a card, item, talent, enemy, or board card can do, to look up while you write one. [Content in Lua](../../docs/content.md) has the full rules, and every field.
+
+- [Which kind do I need?](#which-kind-do-i-need)
+- [Things that happen in a fight](#things-that-happen-in-a-fight): damage, block, moving enemies, cards
+- [Conditions](#conditions): stun, burn, blind, and the rest
+- [When things happen](#when-things-happen): `on_turn`, `on_kill`, and the rest
+- [Scripts](#scripts): `game:damage(target, 4)`, and what you can ask
+- [The board](#the-board)
+
+## Which kind do I need?
+
+| You want | Write | Example |
+|---|---|---|
+| Something simple | A list | `on_use = { damage(3), apply("stunned") }` |
+| A number that depends on something | A script | `on_use = function(game, target) game:damage(target, game.exertion) end` |
+
+**Lists and scripts don't share functions.** `damage(4)` only works in a list, and `game:damage(target, 4)` only works in a script.
+
+```lua
+card {
+  id = "body_blow", name = "Body Blow", cost = 2,
+  description = "Deal {damage}.\nStun target.",
+  on_use = { damage(3), apply("stunned") },
+}
+```
+
+A list happens in order. Something has to give you the card too: [Adding an ability](../../docs/content.md#adding-an-ability) says what.
+
+## Things that happen in a fight
+
+These go in lists. [Deeds](../../docs/content.md#deeds) has the details.
+
+### On cards, items, and abilities
+
+Effects can use these too, except `end_turn`. An adventurer's ability can't use the ones that need a target.
+
+**Hurt an enemy**
+
+| Write | What it does |
+|---|---|
+| `damage(4)` | 4 damage to your target |
+| `damage(1, 3)` | 1 damage, 3 times |
+| `damage(4, "fire")` | A type of damage: `"physical"`, `"fire"`, `"poison"`, or `"true"`. `sweep` and `hurt` can have one too |
+| `sweep(7)` | 7 damage to your target, and the ranks either side |
+| `wide_swing(6)` | 6 damage to both front ranks. No target needed |
+
+**Move or slow down an enemy**
+
+| Write | What it does |
+|---|---|
+| `push()` | Back 2 ranks |
+| `push_one()`, `pull_one()` | Back or forward 1 rank |
+| `drag()` | To the front |
+| `step_past()` | Swaps it with whoever's at the front. It isn't an attack |
+| `delay()` | What it's doing takes a turn longer |
+
+**Give a condition.** [Conditions](#conditions) has the names, and how to say how long.
+
+| Write | Who gets it |
+|---|---|
+| `apply("stunned")` | Your target |
+| `apply_all("vulnerability", 2, 2)` | Every enemy in the line |
+| `burn_front("burning", 2, 2)` | Ranks 1 to 3. It works with any condition |
+| `gain("fierce", 2)` | You |
+| `cure("burning")` | Ends every aura with that *effect* on you. In an effect, it's for whoever has it |
+
+**Help yourself**
+
+| Write | What it does |
+|---|---|
+| `block(5)` | 5 block |
+| `heal(12)` | 12 health |
+| `recover(4)` | Lowers your exertion by 4 |
+| `tire(1)` | Raises your exertion by 1 |
+| `draw(1)` | Draws a card |
+| `draw_bonus(1)` | Draws a bonus card |
+| `set_up(1)` | Draws a bonus card. If it's an attack, it costs 1 less |
+| `add_to_hand("flamethrower", 2)` | Puts 2 new Flamethrowers in your hand. It's 1 if you leave out the number |
+| `threat(1)` | Makes some noise |
+| `end_turn()` | Your turn ends, once everything else has happened |
+
+### Only in effects
+
+Put these in an `effect`, at one of [its moments](#when-things-happen).
+
+| Write | What it does |
+|---|---|
+| `hurt(2)` | Damage to whoever has the effect. It isn't a hit |
+| `mend(2)` | Heals whoever has it |
+| `leech(4)` | Heals them for what their hit did, up to 4. For `on_blow` and `on_hurting` |
+| `counter(4)` | You hit the enemy it's about, without a card |
+| `damage_behind(5)` | Damage to everyone behind that enemy |
+| `damage_beside(50)` | 50% of the hit, to whoever's either side |
+| `damage_next(5)` | Damage to the next one behind |
+| `spill(8)` | What was left over from a killing blow hits the next one behind, up to 8. For `on_kill` |
+| `use_up()` | Uses up one stack of this |
+| `stop()` | Stops what was about to happen. Only for [a moment that can be stopped](#stop-something) |
+| `get_up()` | They get back up next turn. For `on_death` |
+| `shuffle_in("spike", 2)` | Puts bad cards or trap cards in your deck. For `before_fight` |
+| `start_chains()`, `restart_chain()`, `break_chains()` | Starts every chain, starts one again, or breaks them all |
+| `at_everyone()` | Your attack hits the whole line. For `before_again` |
+| `others_act()` | Everything else you've put in the line acts. For `on_act` |
+| `carry_over()` | Your damage counts towards breaking their next attack. For `on_landing` |
+| `keep_line()`, `leave_standing()` | What you've put in the line is there next fight, or goes on the board. For `on_fight_end` |
+
+### Only in a card's other lists
+
+| Write | Where | What it does |
+|---|---|---|
+| `use_up()` | `on_play` | The card is gone once you've played it |
+| `discard()`, `vanish()` | `on_wait` | Discards the card, or takes it out of the fight |
+| `keep()` | `on_fight_end` | The card stays in your deck for the next fight |
+| `break_chains()` | `on_clear` | Breaks any chain you've started |
+| Anything done to your target | `on_strike`, `on_turn`, `on_spring` | What a strike, a totem, or a trap you set does to whoever's there |
+| Anything from the lists above | `in_range` | What else happens to someone in the card's `range` |
+| `hurt(2)`, `threat(1)`, `gain("slow")` | `on_caught` | What a bad trap card does if you're still holding it. Nothing else works there |
+
+### On an enemy's move
+
+An attack's own damage goes in `damage = 5`. These are for what comes with it.
+
+| Write | `on_hurting` | `on_land`, `on_death` | What it does |
+|---|---|---|---|
+| `add_card("daze")` | Yes | Yes | Puts a bad card in your discard pile |
+| `mend(2)` | Yes | Yes | Heals it |
+| `gain("bleeding", 1)` | Yes | | Gives **you** a condition |
+| `apply_others("fierce", 2, "death")` | | Yes | Gives every other enemy a condition |
+| `retreat()` | | Yes | It slips to the back |
+| `summon("skeleton")` | | Yes | Someone new joins, if there's room |
+
+## Conditions
+
+**Stunning and burning aren't functions.** They're conditions, and you give one by name:
+
+```lua
+apply("burning", 2)           -- Burning 2, for as long as Burning usually lasts
+apply("fierce", 2, 3)         -- Fierce 2, for 3 turns
+apply("vulnerability", 3, "hit")  -- until the next hit they take
+```
+
+| How long | It ends |
+|---|---|
+| A number | After that many of your turns |
+| `"hit"` | With the next hit they take |
+| `"attack"` | With your next attack |
+| `"death"` | When the enemy who gave it dies |
+| `"rest"`, `"level"`, `"run"` | When you rest, go down a level, or finish the run. Only on you |
+
+**Bad ones.** They're in `conditions/harm.lua` and `conditions/control.lua`.
+
+| Name | What it does | Usually lasts |
+|---|---|---|
+| `"stunned"` | It loses a turn for each stack. Only for enemies | Until it's used up |
+| `"blinded"` | The next attack misses, once for each stack. `apply("blinded", 1, 1)` is only for someone about to attack | Until it's used up |
+| `"immobilized"` | Can't move. You can't dodge | 1 turn |
+| `"slow"` | An enemy's slow attacks take N more turns. You recover N less exertion | The fight |
+| `"vulnerability"` | Hits do N more damage to them | The fight |
+| `"bleeding"` | N damage a turn | 2 turns |
+| `"burning"` | N fire damage a turn | 3 turns |
+| `"poison"` | N poison damage a turn, and healing does half as much | 1 turn |
+| `"torment"` | N true damage a turn, which nothing reduces | 2 turns |
+
+**Good ones.** They're in `conditions/boons.lua`.
+
+| Name | What it does | Usually lasts |
+|---|---|---|
+| `"fierce"` | Hits do N more damage | The fight |
+| `"protection"` | Hits on them do N less, but at least 1 | The fight |
+| `"aegis"` | The next attack does nothing, once for each stack | Until it's used up |
+| `"mending"` | Heals N a turn | The fight |
+| `"alacrity"` | You recover N more exertion. An enemy's slow attacks take N fewer turns | The fight |
+| `"stability"` | Can't be pushed, dragged, Stunned, or Immobilized | The fight |
+| `"leech"` | Hits that get through heal up to N | The fight |
+| `"thorns"` | Whoever lands an attack on them takes N | The fight |
+
+Any other aura works by its `id` too, such as `gain("weaving")`. [Auras](../../docs/content.md#auras-1) says how to write a new one.
+
+## When things happen
+
+Put a list or a script at one of these, in an `effect` or an `aura`. **In the list, `n` is how strong the effect is, and `size` is how big the moment was.** You can multiply them, such as `n * 2`.
+
+```lua
+effect { id = "second_wind", name = "Second wind", text = "a kill lowers your exertion by {n}", on_kill = { recover(n) } }
+```
+
+| For | Moments |
+|---|---|
+| Whoever has it | `on_applied`, `on_turn`, `on_time_up`, `on_giver_died`, `before_removed`, `after_removed` |
+| You, around the fight | `before_fight`, `on_fight_start`, `on_fight_end` |
+| You, attacking | `on_attack`, `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_push`, `on_collide`, `on_strike` |
+| You, being attacked | `on_hurt`, `on_unhurt`, `on_dodge`, `on_blind`, `on_blind_early`, `on_landing` |
+| You, on your turn | `on_chain`, `on_finisher`, `on_clear`, `on_overexert`, `on_wait`, `on_act` |
+| An enemy | `on_hurting`, `on_miss`, `on_death` |
+
+`size` only works in `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_hurt`, `on_hurting`, and `on_wait`. [Moments](../../docs/content.md#moments) says what it is for each.
+
+`once_a_turn = true` makes it happen only the first time each turn. `only_if` is a script that says whether it happens at all.
+
+### Stop something
+
+A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `before_hurt`, `before_hurting`, `before_act`, `before_step`, `before_moved`, `before_reeling`, `before_lock`, `before_again`, `before_waiting`, `before_trampled`. [Stopping something](../../docs/content.md#stopping-something) explains each one.
+
+### Change a number
+
+**If it's always the same amount, use `adds`,** such as `adds = "damage_dealt"`: `damage_dealt`, `damage_taken`, `damage_stopped`, `damage_returned`, `extra_turns`, `fewer_turns`, `breath_gained`, `breath_lost`, `extra_pips`, `hand_size`, `max_health_lost`.
+
+**If it depends on something, answer a question** with a script that returns a whole number:
+
+| About | Questions |
+|---|---|
+| Damage | `before_attack`, `before_blow`, `before_strike`, `before_break`, `before_unbreakable`, `before_hit_behind` |
+| Cards | `before_cost`, `before_repeat`, `before_stuck`, `before_breath` (only on a bad card) |
+| Dodging | `before_dodge`, `before_dodge_cost`, `before_dodge_room` |
+| The rest | `before_heal`, `before_absorb`, `before_shift` |
+
+`before_applied` is one too, but it returns `true` or `false`: can they be given this? [Questions](../../docs/content.md#questions) explains them all.
+
+## Scripts
+
+| Where | Arguments |
+|---|---|
+| `on_use` | `function(game, target)`. It needs its own `text`, and `targeted = true` to have a `target` |
+| A moment, or a question | `function(game, me, aura)`. `me` is whoever has it |
+| An enemy's `on_hurting`, `on_land` | `function(game, me, move)` |
+| An enemy's `choose` | `function(game, me)`. It returns the name of a step |
+
+### What `game` can do
+
+`who` is `target`, `game.you`, or `me`. A question can't use any of these, because it only looks.
+
+| Write | What it does |
+|---|---|
+| `game:damage(target, n)`, `game:sweep(target, n)` | Damage. A type can come last, such as `"fire"` |
+| `game:push(target)`, `game:drag(target)`, `game:delay(target)` | The same as in a list |
+| `game:apply(who, "burning", n)` | Gives a condition. **It can't say how long,** so use a list for that |
+| `game:spend(who, "bleeding", n)` | Uses up stacks, and returns how many there were |
+| `game:cure(who, "burning")` | Ends every aura with that effect |
+| `game:mend(who, n)` | Heals anyone |
+| `game:hurt(who, n)` | Damage that isn't a hit. Only in an effect or an aura |
+| `game:gain_block(n)` | Block. It isn't called `block`, because `game.block` is how much you have |
+| `game:heal(n)`, `game:recover(n)`, `game:tire(n)`, `game:draw(n)` | The same as in a list |
+| `game:add_card("daze")` | Puts a bad card in your discard pile |
+| `game:summon("skeleton")` | Someone new joins. It returns `false` if there's no room. Only for an enemy's move |
+
+### What `game` can tell you
+
+Every script can use these.
+
+| Write | What it is |
+|---|---|
+| `game.health`, `game.max_health`, `game.block` | Yours |
+| `game.exertion`, `game.locked`, `game.winded`, `game.strains` | Your exertion, the pips you can't use, whether you're winded, and how many Strains you have |
+| `game.round`, `game.attacks` | Which turn it is, and how many attacks you've played this turn |
+| `game.you` | You, for anything that needs a `who` |
+| `game:stacks(who, "burning")` | How much of an aura they have |
+| `game:enemy_stacks("bleeding")` | How much every enemy has together |
+| `game:turns_left(who, "burning")` | How many turns until it ends. 0 if time doesn't end it |
+| `game:has(who, "wet")` | Whether they have an *effect* |
+| `math.max(a, b)`, `math.floor(n)` | The only two from `math` |
+
+### What `me` and `aura` can tell you
+
+| Write | What it is |
+|---|---|
+| `me.health`, `me.max_health`, `me.in_front`, `me.last` | Only when `me` is an enemy. `last` is the name of its last step |
+| `aura.amount`, `aura.stacks`, `aura.size` | The strength for every stack, how many stacks, and how big the moment was |
+| `aura.in_front`, `aura.moved`, `aura.behind` | About the enemy: in the front two ranks, moved this turn, and the rank behind them as a target, or `nil` |
+| `aura.from`, `aura.why` | Who's giving it, for `before_applied`, and why it's ending, when it's being removed |
+| `aura.health`, `aura.max_health`, `aura.held`, `aura.slow`, `aura.windup`, `aura.rounds` | About an attack, for `before_attack` |
+| `aura.is_attack` | Whether the card is an attack, for `before_cost` |
+
+You can call it anything. The files often use `hit`, `attack`, or `card`.
+
+## The board
+
+Board cards have their own list, even where a name is the same. **A list of three is for levels 1, 2, and 3,** such as `hurt { 4, 6, 8 }`. [The board](../../docs/content.md#the-board) has the hooks, such as `on_reach`.
+
+| Write | What it does |
+|---|---|
+| `hurt(4)`, `heal(4)` | Takes or gives you health |
+| `strain(1)`, `clear_strain(2)` | Adds or clears Strain |
+| `threat(6)` | Raises threat |
+| `experience(2)`, `items(1)`, `offer_memory(3)` | Experience, items, or one of 3 cards to choose |
+| `catch_breath()` | Counts as a gap before your next fight |
+| `follow("ghoul")` | An enemy joins your next fight |
+| `gain("patient")` | Gives you an aura |
+| `apply("burning")`, `apply_one("calling")` | Gives monsters an aura, or only the first of them |
+| `grow()` | The card goes up a level |
+| `make_camp()`, `go_down()` | Only at a stop: you can rest here, or it's the way down |
+
+**Its scripts are told different things:**
+
+| Told | What it has |
+|---|---|
+| `row`, in a dungeon's hooks and `on_claim` | `row.level`, `row.round`, `row.threat`, `row.threat_level`, `row.guards`, `row:bring("rats", "ogre")`, `row:shuffle_in("hound", 1)`, `row:gain_experience(n)`, `row:add_threat(n)`, `row:heal(n)`, `row:find_items(n)`, `row:offer_memories(choices, picks)` |
+| `fight`, in `on_win` and a challenge's `kept` | `fight.danger`, `fight.rounds`, `fight.overexerted`, `fight.felled_in_a_turn`, `fight.last_card_held` |
+| `floor`, in a `delve_ask`'s `met` | `floor.empty`, `floor.kinds`, `floor.fights`, `floor.alone`, `floor:count("terrain")`, `floor:starts_with("monster")` |
+| `you`, in a card's `suits` | `you.cards`, `you.attacks`, `you.strains`, `you.health`, `you.max_health`, `you:count("jab")`, `you:knows("striker")` |
+
+## If the game won't start
+
+The error says which file and line, such as `there's nothing called "damge"`. A name that isn't listed here doesn't exist, and a function in the wrong kind of list says where it belongs. `mise run check` finds the same mistakes without playing.

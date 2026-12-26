@@ -1,6 +1,6 @@
 # Content in Lua
 
-*Part of the [Knifedrop design](../DESIGN.md). Cards, talents, items, abilities, and enemies are files that are quick to read and change, and not Go code. This is how to write them.*
+*Part of the [Knifedrop design](../DESIGN.md). Cards, talents, items, abilities, and enemies are files that are quick to read and change, and not Go code. This is how to write them. [What you can use in Lua](../assets/content/README.md) is a short list of every function, to look up while you write.*
 
 **Goal:** adding or changing a card, talent, item, ability, or enemy means editing a Lua file, and never the rules. All of the prototype's content works this way.
 
@@ -196,6 +196,7 @@ These are for effects and auras. `on_caught` can use the first two as well, and 
 | `damage_behind(5)` | The enemy it's about | Damage to everyone behind them |
 | `damage_beside(50)` | The enemy it's about | That percentage of the hit, to whoever was on either side of them |
 | `damage_next(size)` | The enemy it's about | Damage to whoever's next behind them, even if they've just died |
+| `spill(8)` | The enemy it's about | The same, but only for as much as your blow had left over, up to this. Only for `on_kill` |
 | `start_chains()`, `restart_chain()` | You | Counts as playing the first card of every [chain](#chains), or of the one that earned you the card you've just played |
 | `stop()` | | [Stops](#stopping-something) what was about to happen |
 | `get_up()` | Whoever has it | They get back up as your next turn starts, with half their health, unless you've beaten everyone else who can. Only for `on_death` |
@@ -225,7 +226,7 @@ And these are mostly for enemies. An aura can have any of them except `summon`:
 - **They happen in the order you write them,** and follow whoever they're aimed at. So something that comes after `push()` still happens to the enemy you pushed.
 - **Generated text follows the order of the deeds.** For a custom description, keep that order when it matters.
 - **An aura is only named in a card's text.** What it means goes in a note under it, which is written from the aura, so the card stays short. `sim/notes.go` writes them, and has the few other things that get one. A test stops any card taking more than 90 letters.
-- **To add one,** put it in `deeds` in `sim/deeds.go`, with how a card says it, and how an enemy's plan does. Anywhere that has no way to say it can't use it.
+- **To add one,** put it in `deeds` in `sim/deeds.go`, with how a card says it, and how an enemy's plan does. Anywhere that has no way to say it can't use it. Then add it to [the list](../assets/content/README.md), or a test fails.
 
 ### Talents and trees
 
