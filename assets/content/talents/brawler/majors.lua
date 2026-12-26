@@ -7,7 +7,7 @@ talent { id = "worked_up", name = "Worked up", effects = { worked_up = 1 } }
 effect {
   id = "worked_up", name = "Worked up",
   text = "your attacks do {n} more damage for every 2 full pips",
-  adds = "tired_damage",
+  before_attack = function(game, me, attack) return attack.amount * math.floor(game.exertion / 2) end, signs = { "exertion > +n damage" },
 }
 
 talent { id = "second_wind", name = "Second wind", effects = { second_wind = 4 } }
@@ -60,7 +60,8 @@ talent { id = "avalanche", name = "Avalanche", effects = { avalanche = 1 } }
 effect {
   id = "avalanche", name = "Avalanche",
   text = "each attack costs {n} less for every one you've already played this turn",
-  adds = "attack_discount",
+  only_if = function(game, me, card) return card.is_attack end,
+  before_cost = function(game, me, card) return card.amount * game.attacks end, signs = { "attack_card > -n exertion" },
 }
 
 talent { id = "titan", name = "Titan", effects = { titan = 5 } }

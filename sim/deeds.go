@@ -103,6 +103,7 @@ var deeds = map[string]func(*given) deed{
 	"counter":       blowDeed(counter, SignDamaging),
 	"damage_behind": blowDeed(damageBehind, SignDamaging, SignEveryone),
 	"spill":         blowDeed(spill, SignDamaging, SignStepping),
+	"damage_beside": besideDeed,
 	"damage_next":   blowDeed(damageNext, SignDamaging, SignStepping),
 
 	// To every enemy.
@@ -148,7 +149,9 @@ var deeds = map[string]func(*given) deed{
 	"set_up": func(g *given) deed {
 		q := g.amount("exertion")
 		return deed{draws: true, do: some(q, yours((*Fight).setUp)), say: words("draw a bonus card. If it's an attack, it costs %d less", q),
-			show: func(s signing) []Signs { return []Signs{means(SignBonusCard), statSigns[AttackDiscount](s.amount(q))} }}
+			show: func(s signing) []Signs {
+				return []Signs{means(SignBonusCard), slices.Concat(means(SignAttackCard, SignThen), Signs{{Means: SignExerting, N: -s.amount(q)}})}
+			}}
 	},
 	"gain": gainDeed,
 	"end_turn": func(*given) deed {
@@ -251,6 +254,13 @@ func blowDeed(do func(*Fight, Subject, moment, int), shown string, whom ...strin
 			return []Signs{slices.Concat(signs(shown, q)(s)[0], means(whom...))}
 		}}
 	}
+}
+
+// besideDeed is a percentage of a hit, for whoever was on either side.
+func besideDeed(g *given) deed {
+	q := g.amount("a percentage")
+	g.uses = append(g.uses, bySize)
+	return deed{to: toThem, do: some(q, damageBeside), show: func(s signing) []Signs { return []Signs{{{Means: SignEveryone, N: s.amount(q), Plus: true}}} }}
 }
 
 // blows is damage to one enemy. If it's from an aura, it isn't you hitting them, so it can't
@@ -475,7 +485,7 @@ func screams(f *Fight, who Subject, m moment, n int) {
 
 // counter is you hitting someone without playing a card.
 func counter(f *Fight, _ Subject, m moment, n int) {
-	f.withBonus(f.lastingBonus(), func() {
+	f.withBonus(f.lastingBonus(0), func() {
 		f.swinging = true
 		f.hit(m.rank(f), n)
 	})
@@ -489,6 +499,15 @@ func damageBehind(f *Fight, _ Subject, m moment, n int) {
 	for _, who := range f.inLine() {
 		if i := f.enemyNumbered(who); i >= 0 && f.Enemies[i].At > at {
 			f.damage(f.Enemies[i].At, n, Physical)
+		}
+	}
+}
+
+func damageBeside(f *Fight, _ Subject, m moment, percent int) {
+	n := m.size * percent / 100
+	for _, who := range m.near {
+		if i := f.enemyNumbered(who); i >= 0 && n > 0 {
+			f.blow(f.Enemies[i].At, Sum{{n, m.aura.Kind().Name}}, Physical)
 		}
 	}
 }

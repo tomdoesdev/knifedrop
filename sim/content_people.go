@@ -12,24 +12,31 @@ import (
 
 func (in *interpreter) readAdventurer(d *definition) Adventurer {
 	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Tree: TreeID(d.text("tree")), Recovery: d.number("recovery", 1), Passive: d.text("passive"), Slots: d.number("slots", 1)}
-	d.need("tree", "recovery", "passive", "slots", "ability")
-	if ask := in.script(d, "attack_bonus", looks); ask != nil {
-		a.attackBonus = func(f *Fight) int { return a.ID.bonusFrom(ask(f)) }
-	}
+	d.need("tree", "recovery", "slots", "ability")
+	in.readPassive(d, &a)
 	for _, ability := range d.tables("ability", "ability") {
 		in.readAbility(ability, &a)
 	}
 	return a
 }
 
-// bonusFrom makes sure that what the script returned is a bonus.
-func (id AdventurerID) bonusFrom(answer lua.LValue) int {
-	number, given := answer.(lua.LNumber)
-	n, ok := whole(number)
-	if !given || !ok || n < 0 {
-		panic(fmt.Sprintf("adventurer %s.attack_bonus: %v isn't a whole number, 0 or more", id, answer))
+// readPassive makes an aura out of what they always do in a fight, with the same ID as them.
+func (in *interpreter) readPassive(d *definition, a *Adventurer) {
+	always := Aura{ID: AuraID(d.id), Name: a.Name + "'s passive", MaxStacks: 1}
+	in.readParts(d, &always)
+	if a.helps = always.parts != nil; !a.helps {
+		d.need("passive")
+		return
 	}
-	return n
+	if _, taken := in.auras[always.ID]; taken {
+		d.fail("there's already an aura with this ID")
+	}
+	if a.Passive != "" {
+		d.fail("doesn't need passive, because it's written from the effects")
+	}
+	always.Text = always.words(1, youHave)
+	a.Passive = capital(always.Text)
+	in.auras[always.ID] = always
 }
 
 func (in *interpreter) readAbility(d *definition, a *Adventurer) {

@@ -18,7 +18,7 @@ func (f *Fight) blow(target Rank, why Sum, t DamageType) {
 		return // it died earlier in the same card, or this never hit it
 	}
 	e := &f.Enemies[i]
-	why = why.with(f.bonus...).with(f.beforeBlow(e.num)...).with(f.exposure(e.num)...)
+	why = why.with(f.bonus...).with(f.againstThem(e.num)...).with(f.exposure(e.num)...)
 	why = f.sheltered(*e, f.softened(e.num, why, t))
 	n := why.total()
 	defer f.afterBlow(e.num, n)()
@@ -35,6 +35,14 @@ func (f *Fight) blow(target Rank, why Sum, t DamageType) {
 	who := e.num
 	f.strain(e, n)
 	f.wasHit(who)
+}
+
+// againstThem is what your auras add to a blow, because of who it's about to land on.
+func (f *Fight) againstThem(who Subject) Sum {
+	if !f.swinging {
+		return nil
+	}
+	return f.asks(You, beforeBlow, f.about(who, 0))
 }
 
 // afterBlow is what comes of hitting someone yourself. It's worked out before a kill or a

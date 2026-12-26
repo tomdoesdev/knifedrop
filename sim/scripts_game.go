@@ -19,6 +19,7 @@ var gameFields = map[string]func(*Fight) lua.LValue{
 	"strains":    func(f *Fight) lua.LValue { return lua.LNumber(f.Strains()) },
 	"you":        func(f *Fight) lua.LValue { return &lua.LUserData{Value: You, Metatable: lua.LNil} },
 	"locked":     func(f *Fight) lua.LValue { return lua.LNumber(f.Locked) },
+	"attacks":    func(f *Fight) lua.LValue { return lua.LNumber(f.attacks) },
 	"winded":     func(f *Fight) lua.LValue { return lua.LBool(f.Winded) },
 }
 
@@ -54,6 +55,13 @@ var momentFields = map[string]func(moment) lua.LValue{
 		}
 		return &lua.LUserData{Value: m.at + 1, Metatable: lua.LNil}
 	},
+	"health":     func(m moment) lua.LValue { return lua.LNumber(m.attack.health) },
+	"max_health": func(m moment) lua.LValue { return lua.LNumber(m.attack.full) },
+	"held":       func(m moment) lua.LValue { return lua.LNumber(m.attack.held) },
+	"slow":       func(m moment) lua.LValue { return lua.LBool(m.attack.slow) },
+	"windup":     func(m moment) lua.LValue { return lua.LNumber(m.attack.windup) },
+	"rounds":     func(m moment) lua.LValue { return lua.LNumber(m.attack.rounds) },
+	"is_attack":  func(m moment) lua.LValue { return lua.LBool(m.isAttack) },
 	"why": func(m moment) lua.LValue { // nil unless it's being removed
 		if m.why == "" {
 			return lua.LNil

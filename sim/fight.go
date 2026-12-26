@@ -199,6 +199,9 @@ func (f *Fight) giveBack() {
 // bringAuras gives you what you already had when the fight began. Only your first
 // keystone is who you are, so any others only bring their cards.
 func (f *Fight) bringAuras() {
+	if you := f.Adventurer.Kind(); you.helps {
+		f.put(You, AuraID(you.ID), source{name: string(you.ID)}, 1, Term{})
+	}
 	for _, id := range f.Talents {
 		if t := id.Kind(); t.helps && (t.Tier != Keystone || id == f.Keystone()) {
 			f.put(You, AuraID(id), source{name: string(id)}, 1, Term{})

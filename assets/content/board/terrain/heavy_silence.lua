@@ -19,7 +19,7 @@ delve_card {
 effect {
   id = "patience_damage", name = "Patience",
   text = "your attacks gain +{n} per turn held",
-  adds = "held_damage",
+  before_attack = function(game, me, attack) return attack.amount * attack.held end, signs = { "held > +n damage" },
 }
 aura {
   id = "heavy_silence", name = "Heavy silence", max_stacks = 6,
@@ -29,14 +29,15 @@ aura {
 effect {
   id = "windup_damage", name = "Wind-up",
   text = "slow attacks gain +{n} per wind-up turn",
-  adds = "windup_damage",
+  before_attack = function(game, me, attack) return attack.amount * attack.windup end, signs = { "later > +n damage" },
 }
 aura { id = "looming", name = "Looming", max_stacks = 20, effects = { windup_damage = 1 } }
 
 effect {
   id = "drawn_out", name = "Drawn out",
   text = "quick attacks gain +{n} per turn the fight has lasted",
-  adds = "drawn_out_damage",
+  only_if = function(game, me, attack) return not attack.slow end,
+  before_attack = function(game, me, attack) return attack.amount * attack.rounds end, signs = { "each_turn > +n damage" },
 }
 aura { id = "on_edge", name = "On edge", max_stacks = 7, effects = { drawn_out = 1 } }
 

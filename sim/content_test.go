@@ -78,6 +78,8 @@ func TestContentMistakes(t *testing.T) {
 		{"wearing something that runs out", hurts + `aura { id = "short", name = "S", text = "?", lasts = 2, on_turn = { hurt(1) } }` + worn(`auras = { "short" }`), "short ends by itself"},
 		{"charges with nothing to spend them on", hurts + worn(`charges = 1, auras = { "a" }`), "needs both charges and on_use"},
 		{"a card that vanishes when you play it", card(`cost = 1, temporary = true, on_use = { vanish() }`), "vanish can't be used here"},
+		{"a question that's only asked once", `effect { id = "e", name = "E", text = "?", once_a_turn = true, before_cost = function() return 1 end }`, "once_a_turn is for something it does at a moment, or before_blow"},
+		{"a passive that says it twice", who(`passive = "?", slots = 1, ability = { name = "A", on_use = { recover(1) } }, effects = { e = 1 }`) + ` effect { id = "e", name = "E", text = "?", on_turn = { heal(1) } }`, "written from the effects"},
 		{"a condition for nothing", `effect { id = "e", name = "E", text = "?", adds = "damage_dealt", only_if = function() return true end }`, "only_if is for something it does at a moment"},
 		{"a talent with an item", taught + item(`on_use = { heal(1) }`), `there's no card called "x" that could be yours`},
 		{"a talent that does nothing", `talent { id = "a", name = "A" }`, "needs cards or effects"},
@@ -379,9 +381,9 @@ func TestQuestionsCannotChangeAnything(t *testing.T) {
 	}
 	for script, want := range map[string]string{
 		`game:heal(1) return 1`: "because this script can only look",
-		`return 1.5`:            "isn't a whole number",
-		`return -1`:             "isn't a whole number",
-		``:                      "isn't a whole number",
+		`return 1.5`:            "has to return a whole number, 0 or more",
+		`return -1`:             "has to return a whole number, 0 or more",
+		``:                      "has to return a whole number, 0 or more",
 	} {
 		if _, failed := askForBonus(t, script); !says(failed, want) {
 			t.Errorf("%q: got %v, want it to mention %s", script, failed, want)
@@ -392,15 +394,16 @@ func TestQuestionsCannotChangeAnything(t *testing.T) {
 // askForBonus uses a script as an adventurer's attack bonus.
 func askForBonus(t *testing.T, script string) (answer int, failed any) {
 	t.Helper()
-	lib, err := loadText(aTree + `adventurer { id = "x", name = "X", tree = "t", recovery = 1, passive = "?", slots = 1,
-		ability = { name = "A", on_use = { recover(1) } }, attack_bonus = function(game) ` + script + ` end }`)
+	lib, err := loadText(aTree + `adventurer { id = "x", name = "X", tree = "t", recovery = 1, slots = 1,
+		ability = { name = "A", on_use = { recover(1) } }, effects = { e = 1 } }
+		effect { id = "e", name = "E", text = "?", before_attack = function(game) ` + script + ` end }`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	f := fightWith(NewEnemy("ogre", 0))
 	f.Health = 20
 	defer func() { failed = recover() }()
-	return lib.adventurers[0].attackBonus(f), nil
+	return lib.auras["x"].parts[0].asks[beforeAttack](f, You, moment{}), nil
 }
 
 func TestEnemiesThatThink(t *testing.T) {

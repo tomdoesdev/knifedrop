@@ -38,6 +38,7 @@ const (
 	onHurt       When = "on_hurt"      // an attack got past your block
 	onUnhurt     When = "on_unhurt"    // everyone's had a turn, and no attack hurt you
 	onKill       When = "on_kill"      // someone's died
+	onHit        When = "on_hit"       // you've hit one enemy, whether that was a card, a strike, or hitting back
 	onPush       When = "on_push"      // you've pushed someone back, and they're where they've ended up
 	onCollide    When = "on_collide"   // you've pushed two enemies together, once for each of them
 	onChain      When = "on_chain"     // you've finished a chain
@@ -49,6 +50,14 @@ const (
 
 	// This one is for an enemy's move, and not an aura. A move can also use onHurting.
 	onLand When = "on_land" // it's happened, whether or not it got past your block
+
+	// These are questions, which a script answers with a number.
+	beforeAttack    When = "before_attack"     // how much more does each blow of their attack do?
+	beforeBlow      When = "before_blow"       // and how much more to whoever you're about to hit?
+	beforeStrike    When = "before_strike"     // how much more does a strike do?
+	beforeBreak     When = "before_break"      // how much more does your blow count for, towards breaking an attack?
+	beforeCost      When = "before_cost"       // how much less does a card cost?
+	beforeHitBehind When = "before_hit_behind" // how much of a hit on someone behind them does it stop?
 )
 
 // owner is what can do something at a moment.
@@ -81,11 +90,25 @@ var moments = []momentKind{
 	{when: onHurt, size: "how much got through"},
 	{when: onUnhurt, nobody: true},
 	{when: onKill, size: "how much of the blow was left over"},
+	{when: onHit, size: "how hard you hit, before anything of theirs changes it"},
 	{when: onPush}, {when: onCollide},
 	{when: onChain, nobody: true}, {when: onFinisher, nobody: true},
 	{when: onClear, nobody: true}, {when: onOverexert, nobody: true},
 	{when: onWait, nobody: true, size: "how many cards you left"},
 	{when: onStrike},
+}
+
+// asked is the moments that are only asked about. Most are asked again and again, to show
+// you what would happen, so only before_blow can be once a turn.
+var asked = []When{beforeAttack, beforeBlow, beforeStrike, beforeBreak, beforeCost, beforeHitBehind}
+
+// attacking is what there is to know about an attack before it's aimed at anyone, whoever's it is.
+type attacking struct {
+	health, full int  // of whoever's attacking
+	held         int  // how many turns you've held the card
+	slow         bool // it takes an enemy more than a turn
+	windup       int  // how many turns that is before it lands
+	rounds       int  // how many turns the fight will have lasted when it lands, not counting that one
 }
 
 // moment is what a reaction gets to know.
@@ -103,7 +126,11 @@ type moment struct {
 
 	holding int // the number of the card that's doing it, if you're still holding it
 
-	moved bool // you've moved them this turn
+	moved bool       // you've moved them this turn
+	near  [2]Subject // whoever was on either side of them, or You for anywhere empty
+
+	attack   attacking // only as an attack's worked out
+	isAttack bool      // the card that costs something is one
 
 	card bool      // it's a card or an item doing something, and not an aura
 	hit  []Subject // everyone that card is aimed at
@@ -120,7 +147,9 @@ func (m moment) rank(f *Fight) Rank {
 // about is a moment to do with one enemy.
 func (f *Fight) about(who Subject, size int) moment {
 	m := moment{them: who, size: size, moved: slices.Contains(f.moved, who)}
-	m.at = m.rank(f)
+	if m.at = m.rank(f); m.at != nowhere {
+		m.near = [2]Subject{f.whoIsAt(m.at - 1), f.whoIsAt(m.at + 1)}
+	}
 	return m
 }
 
@@ -130,7 +159,7 @@ type hook func(*Fight, Subject, moment)
 // hooks are the moments that an effect, or an aura itself, reacts to.
 type hooks struct {
 	beforeApplied question[bool] // false stops it
-	beforeBlow    question[int]  // how much more a blow of yours does to someone
+	asks          map[When]question[int]
 	onlyIf        question[bool] // false means that none of the rest happens this time
 	on            map[When]hook
 	does          map[When][]deed // what those are made of, unless they're scripts
@@ -142,7 +171,7 @@ type question[T any] func(*Fight, Subject, moment) T
 func (h hooks) any() bool { return h.beforeApplied != nil || h.reacts() }
 
 // reacts is whether it does anything that only_if and once_a_turn could stop.
-func (h hooks) reacts() bool { return h.beforeBlow != nil || len(h.on) > 0 }
+func (h hooks) reacts() bool { return len(h.asks) > 0 || len(h.on) > 0 }
 
 // reaction is one part of an aura reacting to something.
 type reaction struct {
@@ -206,27 +235,24 @@ func (r reaction) told(m moment) moment {
 	return m
 }
 
-// beforeBlow is what your auras add to a blow, because of who it's about to land on.
-func (f *Fight) beforeBlow(on Subject) Sum {
-	if !f.swinging {
-		return nil
-	}
-	var more Sum
-	for _, a := range f.Auras(You) {
-		m := f.about(on, 0)
+// asks adds up what someone's auras answer to a question.
+func (f *Fight) asks(who Subject, when When, m moment) Sum {
+	var all Sum
+	for _, a := range f.Auras(who) {
 		m.stacks = a.Stacks
 		for _, p := range a.parts {
-			more = more.with(Part{f.addsToBlow(reaction{a.Aura, p}, m), a.Name})
+			all = all.with(Part{f.answer(who, reaction{a.Aura, p}, when, m), a.Name})
 		}
 	}
-	return more
+	return all
 }
 
-func (f *Fight) addsToBlow(r reaction, m moment) int {
-	if r.part.beforeBlow == nil || !f.mayReact(You, r, m) {
+func (f *Fight) answer(who Subject, r reaction, when When, m moment) int {
+	ask := r.part.asks[when]
+	if ask == nil || !f.mayReact(who, r, m) {
 		return 0
 	}
-	return r.part.beforeBlow(f, You, r.told(m))
+	return ask(f, who, r.told(m))
 }
 
 // reacted is something that only happens once a turn, and has.

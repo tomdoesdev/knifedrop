@@ -75,10 +75,6 @@ func (f *Fight) Kind(card Card) CardKind {
 	return k
 }
 
-// tiredBonus is the extra damage your attacks do for being tired. Only every other pip
-// counts.
-func (f *Fight) tiredBonus() Sum { return f.adding(You, TiredDamage, f.Exertion/2) }
-
 // attacked is after you play an attack. It makes the next one easier, and uses up
 // anything that was only for this one.
 func (f *Fight) attacked() {
@@ -109,25 +105,15 @@ func (f *Fight) performAgain(card Card, target Rank) {
 	}
 }
 
-// hit is damage to one enemy, which can reach the ones on either side.
+// hit is you doing damage to one enemy.
 func (f *Fight) hit(target Rank, n int) {
-	if f.enemyAt(target) < 0 {
+	i := f.enemyAt(target)
+	if i < 0 {
 		return
 	}
-	spreads := (n + f.bonus.total()) * f.extra(You, Spread) / 100
-	near := []Subject{f.whoIsAt(target - 1), f.whoIsAt(target + 1)}
+	m := f.about(f.Enemies[i].num, n+f.bonus.total())
 	f.damage(target, n, Physical)
-	if spreads == 0 {
-		return
-	}
-	from := Sum{{spreads, f.adding(You, Spread, 1).names()}}
-	f.withBonus(nil, func() {
-		for _, who := range near {
-			if i := f.enemyNumbered(who); i >= 0 {
-				f.blow(f.Enemies[i].At, from, Physical)
-			}
-		}
-	})
+	f.happens(You, onHit, m)
 }
 
 // withBonus does something with a different bonus from the card that caused it. It isn't

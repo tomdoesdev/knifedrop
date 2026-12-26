@@ -148,9 +148,12 @@ func (f *Fight) callDown(at Rank) {
 func (f *Fight) strikes(id CardID, at Rank) {
 	m := moment{them: f.whoIsAt(at), at: at}
 	f.emit(Event{Kind: StrikeLanded, Name: id.Kind().Name, Who: m.them, Target: at})
-	id.Kind().strikes.land(f, id, at, f.adding(You, StrikeDamage, 1))
+	id.Kind().strikes.land(f, id, at, f.strikeBonus())
 	f.happens(You, onStrike, m)
 }
+
+// strikeBonus is what all of your strikes get.
+func (f *Fight) strikeBonus() Sum { return f.asks(You, beforeStrike, moment{}) }
 
 func (f *Fight) placed(num int) int {
 	return slices.IndexFunc(f.Placed, func(p Placed) bool { return p.Num == num })

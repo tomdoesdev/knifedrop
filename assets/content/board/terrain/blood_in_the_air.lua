@@ -14,7 +14,12 @@ delve_card {
 effect {
   id = "bloodied", name = "Bloodied",
   text = "attacks hit {n} harder per quarter of health lost",
-  adds = "bloodied_damage",
+  only_if = function(game, me, attack) return attack.health < attack.max_health end,
+  before_attack = function(game, me, attack)
+    local lost = attack.max_health - attack.health
+    return attack.amount * math.floor(4 * lost / attack.max_health)
+  end,
+  signs = { "hurt > +n damage" },
 }
 aura { id = "stoked", name = "Stoked", max_stacks = 9, effects = { bloodied = 1 } }
 
