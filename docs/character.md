@@ -15,7 +15,7 @@
 
 ### What makes them different [Direction]
 
-**[Example]** Marta hits harder the more tired she is, and Pip has five equipment slots and can draw a bonus card once per fight.
+**[Example]** Marta hits harder the more tired she is, and Pip starts with five [equipment slots](items.md#slots-decided) and can draw a bonus card once per fight.
 
 - **A passive should change how you play, not just add numbers.** It works best when it bends a rule everyone shares.
 - **They have one strong move,** which uses your [quick action](combat.md#quick-action-decided).
@@ -47,7 +47,7 @@
 - **What drops is random,** and so is what it does. You see all of it before you put it on.
 - **The best gear changes how something plays.** **[Example]** An item that strengthens totems is no use to you yet, but it might make you want some.
 - **It can work through the cards you already have.** **[Example]** When you attack with this mace, there's a chance that a lightning card appears in your hand, and costs no exertion to play.
-- **You can only wear so much,** so putting something on means taking something off.
+- **Only so much can be ready before a fight,** because each piece needs [a slot](items.md#slots-decided).
 - **It's what a [Chest](board.md#prizes-direction) is really for.** A chest pays items until then.
 
 **The choice:** stick to the plan, or follow what I've found?

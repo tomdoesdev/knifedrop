@@ -1,0 +1,10 @@
+{"note":"Marta starts with no slots. Equipment stays in the deck until it's drawn, and playing it doesn't need a slot. It only lasts that fight."}
+{"run":{"seed":1,"adventurer":"marta","deck":["buckler","hookblade","greatsword"],"delve":{"id":"crown","row":["rats[rat+rat]","","ogre[ogre]"]}}}
+{"equip":"buckler","fails":"slot","expect":{"run":{"slots":0}}}
+{"walk":true,"expect":{"equipped":[],"hand":["buckler","hookblade","greatsword"]}}
+{"play":"buckler"}
+{"play":"greatsword","expect":{"equipped":["buckler","greatsword"],"loadout":[],"exertion":3}}
+{"reload":true,"expect":{"equipped":["buckler","greatsword"]}}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
+{"walk":true,"expect":{"equipped":[],"hand":["buckler","hookblade","greatsword"]}}

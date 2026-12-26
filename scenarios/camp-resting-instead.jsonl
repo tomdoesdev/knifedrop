@@ -1,0 +1,8 @@
+{"note":"Once you've rested at a camp, you can rest there again, but you can't prepare your equipment."}
+{"run":{"seed":1,"adventurer":"marta","deck":["punch"],"added":["strain","strain"],"delve":{"id":"crown","path":["camp"]}}}
+{"walk":true}
+{"rest":true,"expect":{"run":{"strains":1,"slots":0}}}
+{"prepare":true,"fails":"already rested"}
+{"reload":true}
+{"prepare":true,"fails":"already rested"}
+{"rest":true,"expect":{"run":{"strains":0}}}

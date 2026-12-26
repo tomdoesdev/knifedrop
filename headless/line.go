@@ -36,6 +36,7 @@ type Line struct {
 	Choose   sim.Way      `json:"choose,omitempty"` // for a card that gives you a choice
 	Find     []sim.CardID `json:"find,omitempty"`   // which cards to find with it
 	Rest     bool         `json:"rest,omitempty"`
+	Prepare  bool         `json:"prepare,omitempty"` // your equipment, at a camp
 	Replace  CardRef      `json:"replace,omitempty"` // outgoing permanent card for a talent
 	Talent   sim.TalentID `json:"remember,omitempty"`
 	Tree     sim.TreeID   `json:"open_tree,omitempty"`
@@ -45,7 +46,6 @@ type Line struct {
 	Back     CardRef      `json:"back,omitempty"` // take one back from the board
 	Equip    CardRef      `json:"equip,omitempty"`
 	Unequip  CardRef      `json:"unequip,omitempty"`
-	Remove   []CardRef    `json:"remove,omitempty"`
 	Reset    bool         `json:"reset,omitempty"` // put every card back where it was before you moved any
 	Pick     CardRef      `json:"pick,omitempty"`  // a card from an unknown memory, or "none"
 	Walk     bool         `json:"walk,omitempty"`  // to the next card on the board
@@ -74,8 +74,6 @@ func (l Line) check() error {
 	switch {
 	case l.starts()+l.commands() > 1:
 		return errors.New("a line can only have one setup or command")
-	case l.Remove != nil && l.Play == "" && l.Equip == "":
-		return errors.New("remove needs play or equip")
 	case l.Replace != "" && l.Talent == "":
 		return errors.New("replace needs a talent to remember")
 	case l.At != nil && l.Play == "" && l.Activate == "" && l.Move == "":
@@ -98,7 +96,7 @@ func (l Line) IsCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
 	return count(l.Equip != "", l.Unequip != "", l.Play != "", l.Clear != "", l.Drop != nil, l.Activate != "",
-		l.Ability, l.End, l.Rest, l.Talent != "", l.Tree != "", l.Move != "", l.Reload,
+		l.Ability, l.End, l.Rest, l.Prepare, l.Talent != "", l.Tree != "", l.Move != "", l.Reload,
 		l.Put != "", l.Back != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset, l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit)
 }
 
@@ -128,6 +126,8 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 		return l.shift(f)
 	case l.Rest:
 		return sim.Command{Kind: sim.Rest}, nil
+	case l.Prepare:
+		return sim.Command{Kind: sim.PrepareGear}, nil
 	case l.Ability:
 		return sim.Command{Kind: sim.UseAbility}, nil
 	case l.End:
@@ -144,11 +144,7 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 	if err != nil {
 		return sim.Command{}, err
 	}
-	c, err := l.aim(f, sim.PlayCard, at, f.Hand[at])
-	if err != nil {
-		return c, err
-	}
-	return l.removing(c, f.Equipped)
+	return l.aim(f, sim.PlayCard, at, f.Hand[at])
 }
 
 // nameInHand adds a card's number, unless its name alone would find it. Two copies can look
@@ -318,6 +314,8 @@ func Record(r *sim.Run, c sim.Command) Line {
 		return recordShift(f, c)
 	case sim.Rest:
 		return Line{Rest: true}
+	case sim.PrepareGear:
+		return Line{Prepare: true}
 	case sim.UseAbility:
 		return Line{Ability: true}
 	case sim.EndTurn:
@@ -348,7 +346,7 @@ func recordShift(f *sim.Fight, c sim.Command) Line {
 
 // recordUse is for playing a card, or activating equipment.
 func recordUse(f *sim.Fight, c sim.Command) Line {
-	l, card := Line{Choose: c.Way, Find: c.Find, Remove: removed(f.Equipped, c.Remove)}, sim.Card{}
+	l, card := Line{Choose: c.Way, Find: c.Find}, sim.Card{}
 	if c.Kind == sim.Activate {
 		card = f.Equipped[c.Index]
 		l.Activate = numbered(card.ID, card.Num)

@@ -4,4 +4,4 @@
 {"activate":"greatsword"}
 {"play":"wide_swing"}
 {"walk":true}
-{"pick":"none","expect":{"run":{"choices":{"Rest":"Puts a Well Rested card in your deck. Clears 1 of your 2 Strain. Adds 3 threat","Stairs":"way down"}}}}
+{"pick":"none","expect":{"run":{"choices":{"Prepare equipment":"instead of resting","Rest":"Puts a Well Rested card in your deck. Clears 1 of your 2 Strain. Adds 3 threat","Stairs":"way down"}}}}

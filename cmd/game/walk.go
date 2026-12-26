@@ -162,21 +162,38 @@ func (a *app) stop(p pen) {
 	a.hall(p)
 	r := a.view.Row
 	here := r.Map.Stops[r.Map.From]
-	rest, open := a.offers(sim.Rest), a.offers(sim.OpenUp)
 	a.stopAround(p, here.ID)
 	a.standAt(p, stopAt)
 	leave := func() { a.turn(func() { a.left = true }) }
-	line := sim.Signs{{Means: sim.SignHoldingOn}, {Means: sim.SignThen}}
-	do := open
-	if do == nil {
-		do, line[0].Means = rest, sim.SignCamping
+	x := 610.0
+	for i, do := range a.stopOffers() {
+		x += 40 + a.offer(p, x, pick(i == 0, "do", "prepare"), stopLine(do.Command.Kind, here), true, func() { a.do(do.Command) }, saying(do.Name, do.Note))
 	}
+	a.offer(p, x, "go", sim.Signs{{Means: sim.SignStarting}}, false, leave, saying("Move on"))
+	a.topBar(p)
+}
+
+// stopOffers is what you could do where you've stopped.
+func (a *app) stopOffers() []*player.Choice {
+	var can []*player.Choice
+	for _, kind := range []sim.CommandKind{sim.OpenUp, sim.Rest, sim.PrepareGear} {
+		if c := a.offers(kind); c != nil {
+			can = append(can, c)
+		}
+	}
+	return can
+}
+
+// stopLine is one of those, and what it does for you.
+func stopLine(kind sim.CommandKind, here player.Stop) sim.Signs {
+	if kind == sim.PrepareGear {
+		return sim.Signs{{Means: sim.SignItems}, {Means: sim.SignThen}, {Means: "bag", N: 1, Plus: true}, {Means: sim.SignThreat, N: sim.CampThreat, Plus: true}}
+	}
+	line := sim.Signs{{Means: pick(kind == sim.Rest, sim.SignCamping, sim.SignHoldingOn)}, {Means: sim.SignThen}}
 	if len(here.Signs) > 0 {
 		line = append(line, here.Signs[0]...)
 	}
-	w := a.offer(p, 610, "do", line, true, func() { a.do(do.Command) }, saying(do.Name, do.Note))
-	a.offer(p, 610+w+40, "go", sim.Signs{{Means: sim.SignStarting}}, false, leave, saying("Move on"))
-	a.topBar(p)
+	return line
 }
 
 func (a *app) stopAround(p pen, id sim.StopID) {

@@ -1,0 +1,7 @@
+{"note":"Every blow leaves them bleeding, so a Flurry of Blows gives three. Two pairs give twice as much. Block doesn't."}
+{"setup":{"seed":1,"hand":["punch","flurry_of_blows","spiked_knuckles","punch","brace"],"equipped":["spiked_knuckles"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"brace"}
+{"play":"punch","expect":{"enemies":[{"auras":{"bleeding":1}}]}}
+{"play":"flurry_of_blows","expect":{"enemies":[{"auras":{"bleeding":4}}]}}
+{"play":"spiked_knuckles"}
+{"play":"punch","expect":{"enemies":[{"auras":{"bleeding":6}}]}}

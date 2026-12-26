@@ -22,6 +22,7 @@ type Person struct {
 
 	Experience int `json:"experience,omitempty"` // towards your next memory
 
+	Slots   int       `json:"slots"`          // for equipment you start each fight with
 	Worn    []int     `json:"worn,omitempty"` // permanent copy numbers, in slot order
 	Cards   []Card    `json:"cards"`          // your deck
 	Added   []Card    `json:"added"`          // in it too, until you deal with them
@@ -51,9 +52,8 @@ func newPerson(s Setup) *Person {
 	}
 	p.Cards = append(p.Cards, p.newCards(s.Deck)...)
 	gear := p.newCards(s.Equipped)
-	if p.Adventurer.checkGear(gear) == nil {
-		p.Worn = gearNumbers(gear)
-	}
+	p.Worn = gearNumbers(gear)
+	p.Slots = max(p.Adventurer.startingSlots(), len(gear))
 	p.Cards = append(p.Cards, gear...)
 	p.Added = p.newCards(s.Added)
 	return p

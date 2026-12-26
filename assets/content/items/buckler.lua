@@ -1,7 +1,7 @@
 -- Equipment, for when an attack misses you.
 
 item {
-  id = "buckler", name = "Buckler", cost = 1, hands = 1, charges = 2,
+  id = "buckler", name = "Buckler", cost = 1, charges = 2,
   auras = { deflecting = 3 },
   on_use = { block(5) },
 }

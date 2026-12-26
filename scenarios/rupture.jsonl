@@ -1,0 +1,6 @@
+{"note":"Rupture deals a third of the damage their Bleeding has left to do, rounded up. It only counts who you aim it at, and leaves the Bleeding there."}
+{"setup":{"seed":1,"hand":["brace"],"draw":["brace","brace","brace","brace"],"equipped":["rupture_axe"],"enemies":[{"id":"ogre","at":"r1","auras":{"bleeding":3}},{"id":"ogre","at":"r2"}]}}
+{"expect":{"hand":["brace","rupture"]}}
+{"play":"rupture","at":"r1","expect":{"enemies":[{"at":"r1","health":44,"auras":{"bleeding":3}},{"at":"r2","health":46}],"hand":["brace"]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","health":41},{"at":"r2","health":46}],"graveyard":["rupture"]}}
+{"end":true,"expect":{"graveyard":["rupture"]}}

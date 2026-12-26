@@ -13,7 +13,6 @@ var (
 // Equipment separates the card's equip cost from its quick action, if it has one. Everything it
 // does while you wear it is an aura, so the rules never look for a piece of equipment.
 type Equipment struct {
-	Hands  int
 	Active CardKind    // Play is nil if it has no quick action
 	Grants CardID      // the card its quick action puts in your hand, if it does that
 	auras  []AuraStack // what you have for as long as you wear it

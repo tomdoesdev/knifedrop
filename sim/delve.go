@@ -88,6 +88,7 @@ var (
 	ErrNoPlace       = errors.New("that isn't a place on the board")
 	ErrNotNow        = errors.New("you can't do that now")
 	ErrRestLater     = errors.New("you can only rest at a camp on the map,")
+	ErrPrepareLater  = errors.New("you can only prepare your equipment at a camp on the map")
 	ErrNoPath        = errors.New("there's no path there from here")
 	ErrNothingToOpen = errors.New("there's nothing to open here")
 )
@@ -294,7 +295,16 @@ func (v *delver) stopToRest() {
 		v.emit(Event{Kind: SleptWell, Name: WellRested.Kind().Name})
 	}
 	v.Delve.Used = true
-	v.addThreat(RestThreat)
+	v.addThreat(CampThreat)
+	v.settle()
+}
+
+// prepareGear is what you can do at a camp instead of resting. You keep the slot for the run.
+func (v *delver) prepareGear() {
+	v.Slots++
+	v.Delve.Prepared = true
+	v.emit(Event{Kind: SlotGained, Amount: v.Slots})
+	v.addThreat(CampThreat)
 	v.settle()
 }
 

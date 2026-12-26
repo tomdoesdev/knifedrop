@@ -20,7 +20,7 @@ func choices(r *sim.Run) []Choice {
 	if !r.Between() {
 		return all
 	}
-	rest := fmt.Sprintf("Adds %d threat", sim.RestThreat)
+	rest := fmt.Sprintf("Adds %d threat", sim.CampThreat)
 	if n := r.Strains(); n > 0 {
 		rest = fmt.Sprintf("Clears 1 of your %d Strain. %s", n, rest)
 	}
@@ -36,6 +36,9 @@ func choices(r *sim.Run) []Choice {
 			choice.Name, choice.Note = delveChoice(r, c)
 		case sim.Rest:
 			choice.Name, choice.Note = "Rest", rest
+		case sim.PrepareGear:
+			choice.Name = "Prepare equipment"
+			choice.Note = fmt.Sprintf("Gives you another equipment slot, for %d in all, instead of resting. Adds %d threat", r.Slots+1, sim.CampThreat)
 		}
 		all = append(all, choice)
 	}

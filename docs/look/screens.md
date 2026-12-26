@@ -58,13 +58,13 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 
 - **A gamble shows its odds as things you can count.** The [coffin](../board.md) has four marks, and one gets picked. Here, two are good and two aren't.
 - **The button says what could happen,** and not only "open".
-- **Equipment** opens your starting selection during board setup. Review slots and hands, add or remove cards, and confirm any replacements before walking.
+- **Equipment** opens your starting selection during board setup. Fill your slots, or take pieces out. If you have none, it says how to get one.
 
 ### A camp
 
 ![A camp](pictures/camp.png)
 
-**The button is a trade.** On the left is what resting does, and on the right is the noise it makes. The first rest also gives you the card by the fire.
+**You choose one of two trades: rest, or prepare your equipment.** On the left of each button is what it does, and on the right is the noise it makes. The first rest also gives you the card by the fire.
 
 ### A vault
 
@@ -82,7 +82,7 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 - **What you've put [in the line](../rules.md#cards-you-put-in-the-line) is really there,** such as a pit of spikes or a totem, and not a card. Enemies stand in front of it. Lightning crackles on the floor, with the turns until it lands beside it. Point at any of them to see what it does.
 - **The striped part of your health is what you'd lose if you ended your turn now.** It counts anything that would hurt you, such as bleeding, and not only attacks.
 - **The striped pips are the breath you'd get back.** The last pip has a warning on it, because filling it is going too far.
-- **Your ability and equipment** share one quick action. Each occupied slot shows its remaining charges, unless it has no quick action. Preview a granted card before confirming.
+- **Your ability and equipment** share one quick action. Each piece you're wearing shows its remaining charges, unless it has no quick action. Preview a granted card before confirming.
 
 **The choice:** what can I stop, and what can I afford to?
 

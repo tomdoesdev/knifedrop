@@ -73,6 +73,8 @@ func (e Event) String() string {
 		return fmt.Sprintf("You pushed yourself too hard. Strain in your deck until you rest: %d.", e.Amount)
 	case SleptWell:
 		return fmt.Sprintf("You sleep well. For your deck: %s.", e.Name)
+	case SlotGained:
+		return fmt.Sprintf("You prepare your equipment. Slots to start each fight with: %d.", e.Amount)
 	case CardFound:
 		return fmt.Sprintf("You find a %s.", e.Name)
 	case StrainRested:

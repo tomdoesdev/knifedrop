@@ -2,7 +2,7 @@
 -- everything it does is an aura you have while you wear it.
 
 item {
-  id = "burning_gauntlet", name = "Burning Gauntlet", cost = 2, hands = 1,
+  id = "burning_gauntlet", name = "Burning Gauntlet", cost = 2,
   auras = { fierce = 1, kindled = 1 },
 }
 

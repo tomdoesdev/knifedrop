@@ -93,7 +93,8 @@ If it's still too long, there are two more ways to bring it down:
 - **The Keeper brings the monsters you're holding, and not [your terrain](board.md#what-the-keeper-brings-idea).** So holding terrain when he comes costs you nothing.
 - **Only one [chain](combat.md#chains-direction),** and only the Striker has it.
 - **[Threat doesn't touch the map](threat.md#threat-on-the-map-idea).**
-- **Equipment balance** needs playtesting, especially duplicate passives and an early Burning Gauntlet. Its Flamethrower comes back every turn now, and playing it every turn adds 2 more Burning each time, with no limit in sight.
+- **Equipment balance** needs playtesting, especially duplicate passives, how much bleeding a Rupture Axe turns into Fierce, and an early Burning Gauntlet. Its Flamethrower comes back every turn now, and playing it every turn adds 2 more Burning each time, with no limit in sight.
+- **How many [equipment slots](items.md#slots-decided) you end up with** needs playtesting too. Marta starts with none, and gets one from each camp where you don't rest.
 - **Skeletons leave nothing behind.** Their Pile of Bones only held gold. It's a fair reason to leave them until last, but nobody planned it that way.
 - **Unknown memories are eight plain cards.** They were meant to start that way. The strange ones are what would send a build somewhere new.
 

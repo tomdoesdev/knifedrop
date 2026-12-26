@@ -21,7 +21,7 @@ type StopKind struct {
 	ID   StopID
 	Name string
 
-	Rest  bool // you can rest here
+	Rest  bool // it's a camp, so you can rest here, or prepare your equipment
 	Down  bool // it's the way to the next level
 	Guard DelveCardID
 	Room  // on the way there
@@ -43,6 +43,8 @@ type Travel struct {
 	From  int    `json:"from"`           // the last one you reached
 	To    int    `json:"to,omitempty"`   // the one you're on your way to, if you are
 	Used  bool   `json:"used,omitempty"` // you've rested there, or opened it
+
+	Prepared bool `json:"prepared,omitempty"` // you've prepared your equipment there, so you can't rest
 }
 
 func (id StopID) Kind() StopKind { return lookup(loaded.stops, id, "delve stop") }
@@ -63,6 +65,9 @@ func (s Stop) Kind() StopKind {
 
 // opens is whether you have to choose to take what's there.
 func (k StopKind) opens() bool { return k.onOpen != nil }
+
+// camped is whether you've stopped at a camp, and haven't set off again.
+func (d *Delve) camped() bool { return d.Phase == Routing && d.Here().Rest }
 
 // Here is the last stop you reached, and Heading is the one you're on your way to.
 func (t Travel) Here() StopKind { return t.Stops[t.From].Kind() }
@@ -167,7 +172,7 @@ func (v *delver) takePath(to int) {
 // arrive is for when you've walked the board on the way.
 func (v *delver) arrive() {
 	d := v.Delve
-	d.From, d.To, d.Used = d.To, 0, false
+	d.From, d.To, d.Used, d.Prepared = d.To, 0, false, false
 	k := d.Here()
 	v.emit(Event{Kind: StopReached, Name: k.Name})
 	if k.Down {

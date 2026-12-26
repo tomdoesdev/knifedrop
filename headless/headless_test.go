@@ -91,7 +91,7 @@ func TestMistakesAreCaught(t *testing.T) {
 		{setup + `{"activate":"buckler"}`, "buckler isn't in your equipment"},
 		{setup + `{"take":"buckler"}`, `unknown field "take"`},
 		{setup + `{"end":true,"on":"weapon"}`, `unknown field "on"`},
-		{`{"run":{"seed":1,"equipped":["greatsword","buckler"],"delve":{"id":"crown"}}}`, "choose what to remove"},
+		{setup + `{"play":"buckler","remove":["greatsword"]}`, `unknown field "remove"`},
 		{setup + `{"expect":{"quick":false}}`, "quick action: got true, want false"},
 		{setup + `{"expect":{"threat":1}}`, "threat: got 0, want 1"},
 		{`{"setup":{"seed":1,"enemies":[]}}`, "at least one enemy"},

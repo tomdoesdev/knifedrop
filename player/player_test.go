@@ -254,8 +254,8 @@ func checkJabTargets(t *testing.T, jab player.Card) {
 func TestEquipmentInView(t *testing.T) {
 	r := startUsual(t, 1)
 	v := player.Look(r)
-	if v.Slots != 3 || len(v.Pack)+len(v.Equipped) != 0 {
-		t.Fatal("expected three empty slots")
+	if v.Slots != 0 || len(v.Pack)+len(v.Equipped) != 0 {
+		t.Fatal("expected no slots")
 	}
 	r = start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"burning_gauntlet"}, Equipped: []sim.CardID{"iron_boots", "greatsword"}}, Delve: headless.DelveSetup{ID: "crown", Row: []string{"ogre[ogre]"}}})
 	play(t, r, headless.Line{Walk: true})
@@ -264,8 +264,8 @@ func TestEquipmentInView(t *testing.T) {
 	if !g.Quick || g.Uses != 1 || g.Grant == nil || g.Grant.Cost != 2 || !strings.Contains(g.Grant.Text, "ranks 1 and 2") {
 		t.Fatalf("missing grant preview: %+v", g)
 	}
-	if swaps := v.Hand[0].Swaps; len(swaps) != 1 || len(swaps[0].Command.Remove) != 1 || r.Check(swaps[0].Command) != nil {
-		t.Fatalf("wrong equipment choices: %v", swaps)
+	if gear := v.Hand[0]; !gear.Playable {
+		t.Fatal("playing equipment shouldn't need a slot")
 	}
 }
 

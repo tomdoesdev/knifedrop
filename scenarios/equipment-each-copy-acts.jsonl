@@ -1,0 +1,6 @@
+{"note":"Something that happens once a turn happens once for each copy you have on. Put a second one on, and it still has its go."}
+{"setup":{"seed":1,"hand":["push_kick","iron_boots","push_kick","push_kick"],"draw":["brace","brace","brace","brace","brace"],"equipped":["iron_boots"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"push_kick","at":"r1","expect":{"enemies":[{"at":"r3","health":41}]}}
+{"play":"iron_boots"}
+{"play":"push_kick","at":"r3","expect":{"enemies":[{"at":"r5","health":36}]}}
+{"play":"push_kick","at":"r5","expect":{"enemies":[{"at":"r6","health":34}]}}

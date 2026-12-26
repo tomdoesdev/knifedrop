@@ -51,7 +51,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 | [Combat](docs/combat.md) | Ranks, super effective range, taunting, turns, your hand, chains, timers, quick actions, exertion, Strain, and other cards that get in your way | Talents, items, auras |
 | [Your character](docs/character.md) | Waking up with nothing, where your cards come from, gear, blessings, and forgetting | Talents, board |
 | [Talents](docs/talents.md) | Remembering who you were: keystones, majors, and minors, experience, keepsakes, and the first two trees | Character, combat |
-| [Items](docs/items.md) | Choosing loot, preparing gear and using charges | Board, combat |
+| [Items](docs/items.md) | Choosing loot, equipment slots, playing gear in a fight, and using charges | Board, combat |
 | [Auras](docs/auras.md) | Anything that's true about you or an enemy for a while: the short list that everything shares, types of damage, how each one stacks, ends, and reacts, and how the board changes a fight | Combat, board, talents |
 | [The look](docs/look.md) | How the real game looks: symbols instead of sentences, attacks that hang over an enemy and drop each turn, colours, [a mockup of every screen](docs/look/screens.md), and [how it's built](docs/look/building.md) | Combat, board |
 | [Later](docs/later.md) | Ideas for once a single run is fun: unlocks, the last one who didn't get out, affixes, relics, and the director | |
@@ -69,7 +69,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 - Swap a hand card into an open slot or spend a held monster to reach a locked one and fight it too. Held monsters raise threat and grow between boards.
 - Prizes pay according to the last fight, or the first upcoming fight if you have yet to win one. A peaceful line pays no prizes.
 - A Quiet Corner lets you catch your breath. Crossing a prize alone gives no rest.
-- **Equipment** comes from optional loot. Prepare pieces before walking or draw and play them in combat.
+- **Equipment** comes from optional loot. Whatever is in a slot starts every fight in play, and anything else has to be drawn and played. At a camp, you either rest or gain a slot.
 - The map chooses a destination. A Crypt has a separate guard after the line.
 - **Threat:** holding cards back raises it. Each level of it changes something, such as who you meet, and nothing brings it back down.
 - **The Keepers:** the boss of each dungeon. He comes when threat is full, or waits at the end.

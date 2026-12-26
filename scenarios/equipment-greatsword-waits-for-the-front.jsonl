@@ -1,5 +1,4 @@
-{"note":"A hit further back doesn't use up the Greatsword's cleave for the turn. Taking it off ends it."}
-{"setup":{"seed":1,"hand":["punch","punch","burning_gauntlet"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace"],"equipped":["greatsword"],"enemies":[{"id":"ogre","at":"r1"},{"id":"ogre","at":"r2"},{"id":"ogre","at":"r3"}]}}
+{"note":"A hit further back doesn't use up the Greatsword's cleave for the turn."}
+{"setup":{"seed":1,"hand":["punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace"],"equipped":["greatsword"],"enemies":[{"id":"ogre","at":"r1"},{"id":"ogre","at":"r2"},{"id":"ogre","at":"r3"}]}}
 {"play":"punch","at":"r3","expect":{"enemies":[{"at":"r1","health":46},{"at":"r2","health":46},{"at":"r3","health":40}]}}
 {"play":"punch","at":"r1","expect":{"enemies":[{"at":"r1","health":40},{"at":"r2","health":43},{"at":"r3","health":40}]}}
-{"play":"burning_gauntlet","remove":["greatsword"],"expect":{"auras":{"fierce":1,"kindled":1}}}

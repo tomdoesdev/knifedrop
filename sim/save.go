@@ -8,7 +8,7 @@ import (
 )
 
 // saveVersion goes up whenever an old save would be read wrongly.
-const saveVersion = 16
+const saveVersion = 17
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
@@ -59,7 +59,6 @@ func (r *Run) Save() (Save, error) {
 func copyCommands(actions []Command) []Command {
 	out := slices.Clone(actions)
 	for i, c := range out {
-		out[i].Remove = slices.Clone(c.Remove)
 		out[i].Find = slices.Clone(c.Find)
 		out[i].Discard = slices.Clone(c.Discard)
 	}
@@ -145,11 +144,18 @@ func (p *Person) checkCopies() error {
 		}
 		seen[c.Num] = true
 	}
+	return p.checkWorn()
+}
+
+func (p *Person) checkWorn() error {
 	gear := p.Loadout()
 	if len(gear) != len(p.Worn) || len(slices.Compact(slices.Sorted(slices.Values(p.Worn)))) != len(gear) {
 		return errors.New("invalid saved loadout")
 	}
-	return p.Adventurer.checkGear(gear)
+	if p.Slots < len(gear) || p.Slots > mostSlots {
+		return errors.New("invalid saved equipment slots")
+	}
+	return CheckEquipment(idsOf(gear))
 }
 
 // needs says which of these this version of the game doesn't have, if any.

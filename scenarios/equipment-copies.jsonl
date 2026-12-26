@@ -1,11 +1,9 @@
-{"note":"A charge belongs to one copy. Only the removed copy sits out."}
+{"note":"A charge belongs to one copy, and so does a place in your starting equipment."}
 {"run":{"seed":1,"deck":["buckler","buckler","hookblade"],"delve":{"id":"crown","row":["ogre[ogre]"]}}}
 {"equip":"buckler#1"}
-{"equip":"buckler#2"}
-{"equip":"hookblade","fails":"choose what"}
-{"equip":"hookblade","remove":["buckler#1"]}
-{"equip":"buckler#1","remove":["hookblade"]}
+{"equip":"buckler#2","expect":{"loadout":["buckler","buckler"]}}
+{"unequip":"buckler#1","expect":{"loadout":["buckler"]}}
+{"equip":"buckler#1"}
 {"walk":true,"expect":{"hand":["hookblade"]}}
 {"activate":"buckler#2","expect":{"charges":[1,2]}}
-{"play":"hookblade","remove":["buckler#1"],"expect":{"charges":[1,2]}}
 {"reload":true,"expect":{"charges":[1,2],"block":5,"loadout":["buckler","buckler"]}}

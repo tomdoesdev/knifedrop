@@ -34,7 +34,7 @@ card { id = "headbutt",   name = "Headbutt",   cost = 1, on_use = { damage(3), d
 talent { id = "gathering_storm", name = "Gathering storm", cards = { "lightning" }, effects = { gathering = 3 } }
 
 -- Equipment has an exertion cost, and auras for as long as you wear it.
-item { id = "burning_gauntlet", name = "Burning Gauntlet", cost = 2, hands = 1, auras = { fierce = 1, kindled = 1 } }
+item { id = "burning_gauntlet", name = "Burning Gauntlet", cost = 2, auras = { fierce = 1, kindled = 1 } }
 
 -- Something unusual, so it needs a script and its own text.
 card {
@@ -112,7 +112,6 @@ If you forget the last step for a card or a talent, the game won't start, and sa
 | `on_clear` | Negative cards | What else happens once you've cleared it, such as `{ break_chains() }`. A list, or a [script](#moments) |
 | `on_wait` | Cards | What it does if you're still holding it when your turn ends, such as `{ discard() }` or `{ vanish() }`. A list, or a [script](#moments) |
 | `before_breath` | Negative cards | A [question](#questions): while you hold it, how many of the cards you leave unplayed still get you some breath? `size` is how many there are. Say what it does with `signs` |
-| `hands` | Items | Required hand count from 0 to 2. Every piece occupies one slot. |
 | `auras` | Items | What you have for as long as you wear it, written like [an enemy's](#enemies), such as `{ fierce = 1 }`. Its text is written from them. They can't have `lasts` or `ends` |
 | `charges` | Items | Quick actions per copy per combat. Leave it out if there's no quick action. With it, `on_use` is the quick action, and `add_to_hand` is how to give you a card |
 | `on_use` | Both | What it does: a list of [deeds](#deeds), in order, or a [script](#what-a-script-can-do) |
@@ -298,7 +297,7 @@ chain { id = "one_two", name = "One-two", cards = { "jab", "jab" }, consecutive 
 ```lua
 adventurer {
   id = "marta", name = "Marta", tree = "brawler",
-  slots = 3,
+  slots = 0,
   recovery = 1,
   effects = { marta = 1 },
   ability = { name = "Deep breath", description = "Recover {recover}.", on_use = { recover(4) } },
@@ -307,7 +306,7 @@ adventurer {
 
 - **An ability works like a card.** It has an `on_use` and accepts the same [description placeholders](#card-descriptions). It can't be aimed at an enemy yet.
 - **`tree`** is the [tree](#talents-and-trees) that's open when they wake up.
-- **`slots`** is how many pieces can be equipped. The default is three.
+- **`slots`** is how many [equipment slots](items.md#slots-decided) they start with, from 0. Everyone has to say. `mostSlots` in `sim/loadout.go` is the place to add a limit.
 - **`recovery`** is how much exertion they get back each turn, before counting unplayed cards.
 - **`effects`** is their passive, written like a [talent's](#talents-and-trees). It becomes an aura with the same `id` as them, and its text is written for you. If their passive is something else, such as more `slots`, say it with `passive` instead.
 - The first adventurer in the file is the default.
@@ -416,9 +415,24 @@ signs = { "danger > find", "5 danger > +1 find" }
 | `marker` | It does nothing itself, because something else looks for it |
 | Any [moment](#moments) | What happens then |
 | Any [moment that can be stopped](#stopping-something) | What it stops, and what comes with that |
-| `once_a_turn` | Whatever it does at its moments, it only does the first time each turn, counting all of them together |
+| `once_a_turn` | Whatever it does at its moments, it only does the first time each turn, counting all of them together. Each piece of equipment you're wearing gets its own go |
 | `only_if` | A [question](#moments) that's asked at each of its moments. If the answer's `false`, nothing happens, and it doesn't use up `once_a_turn` |
+| `keeps_up`, `how_much` | Another aura they have for as long as they have this one, and a [question](#questions) for how much. See below |
 | `after` | The effects it has to come after, such as `{ "openings" }`. See below |
+
+#### Keeping up another aura
+
+```lua
+effect {
+  id = "frenzy", name = "Frenzy",
+  text = "Fierce {n} for every 4 Bleeding on your enemies", signs = { "4 hurt > +n damage" },
+  keeps_up = "fierce",
+  how_much = function(game, me, aura) return aura.amount * math.floor(game:enemy_stacks("bleeding") / 4) end,
+}
+```
+
+- **`how_much` is asked again whenever anyone's auras change,** so it's always right. If the answer's 0, they don't have it.
+- **It can only keep up an aura that doesn't end by itself,** and that doesn't keep up another.
 
 #### The order effects happen in
 
@@ -678,7 +692,7 @@ These are [deeds](#deeds) too, but they happen on the board, so they aren't the 
 | `grow()` | `on_held`, `on_descend`, `on_won`, `on_given` | The card goes up a level |
 | `apply("burning")` | `beside`, `for_each_beside`, `gains`, `on_fight`, `on_unmet` | Gives monsters an aura, and how many stacks |
 | `apply_one("calling")` | `gains` | Gives it to only the first of them |
-| `make_camp()`, `go_down()` | A stop's `on_arrive` | You can rest here, or it's the way to the next level |
+| `make_camp()`, `go_down()` | A stop's `on_arrive` | You can rest or prepare your equipment here, or it's the way to the next level |
 
 - **A list that can't use a deed says so when the game starts.**
 - **To add one,** put it in `rowDeeds` in `sim/delve_deeds.go`, with how a card says it in each list that can have it.
@@ -780,7 +794,7 @@ card {
 
 Questions get asked at any time, even just to draw a card, so they can't be allowed to change anything.
 
-**Both can read** `game.round`, `game.health`, `game.max_health`, `game.block`, `game.exertion`, `game.locked` (pips you can't use), `game.strains`, and `game.winded`, and use `math.floor` and `math.max`. They can also count someone's aura with `game:stacks(who, aura)`, or look for an effect with `game:has(who, effect)`, where `who` is `target`, `game.you`, or `me`. **Look for the effect if you can,** so it works wherever it came from. **Nothing hidden from the player is ever added to this list,** such as the draw pile, so enemies can't cheat.
+**Both can read** `game.round`, `game.health`, `game.max_health`, `game.block`, `game.exertion`, `game.locked` (pips you can't use), `game.strains`, and `game.winded`, and use `math.floor` and `math.max`. They can also count someone's aura with `game:stacks(who, aura)`, or every enemy's together with `game:enemy_stacks(aura)`, ask how many turns it has left with `game:turns_left(who, aura)`, which is 0 if time doesn't end it, or look for an effect with `game:has(who, effect)`, where `who` is `target`, `game.you`, or `me`. **Look for the effect if you can,** so it works wherever it came from. **Nothing hidden from the player is ever added to this list,** such as the draw pile, so enemies can't cheat.
 
 ## Rules for scripts
 
@@ -792,6 +806,6 @@ Questions get asked at any time, even just to draw a card, so they can't be allo
 
 ## Left for later
 
-- **Some numbers are still in Go:** how much experience brings back a memory, how much threat a rest adds, and what each threat level changes.
+- **Some numbers are still in Go:** how much experience brings back a memory, how much threat resting or preparing equipment adds, and what each threat level changes.
 - **[Idea]** Reload the files while the game is running, so you can change a card and see it straight away.
 - **[Idea]** Players' own content. It would need stronger limits, such as on how much memory a script can use.

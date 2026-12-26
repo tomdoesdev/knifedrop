@@ -1,0 +1,3 @@
+{"note":"Two Bucklers each give you their own block for the first miss of the turn, and not for the second."}
+{"setup":{"seed":1,"hand":[],"draw":["brace","brace","brace","brace","brace","brace","brace","brace"],"equipped":["buckler","buckler"],"enemies":[{"id":"skeleton","at":"r1","step":1,"auras":{"blinded":1}},{"id":"skeleton","at":"r2","step":1,"auras":{"blinded":1}}]}}
+{"end":true,"expect":{"said":["You gain 3 block","You gain 3 block"],"health":50,"log":{"to_you":["You gain 3 block from Deflecting.","You gain 3 block from Deflecting."]}}}

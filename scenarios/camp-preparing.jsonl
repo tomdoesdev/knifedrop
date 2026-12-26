@@ -1,0 +1,12 @@
+{"note":"At a camp, you can prepare your equipment instead of resting. It's as loud, and you keep the slot. It doesn't help with Strain."}
+{"run":{"seed":1,"adventurer":"marta","deck":["punch","buckler"],"added":["strain"],"delve":{"id":"crown","path":["camp"]}}}
+{"prepare":true,"fails":"at a camp"}
+{"equip":"buckler","fails":"slot"}
+{"walk":true}
+{"prepare":true,"expect":{"said":["You prepare your equipment"],"threat":3,"run":{"slots":1,"strains":1}}}
+{"prepare":true,"fails":"already prepared"}
+{"rest":true,"fails":"already prepared"}
+{"reload":true,"expect":{"run":{"slots":1}}}
+{"rest":true,"fails":"already prepared"}
+{"go":2}
+{"equip":"buckler","expect":{"loadout":["buckler"]}}

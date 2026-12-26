@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	RestThreat  = 3   // what each rest adds
+	CampThreat  = 3   // what each rest adds, and preparing your equipment
 	FullThreat  = 100 // when the Keeper comes for you
 	ExhaustedAt = 5   // how many Strains turn into Exhaustion
 )
@@ -18,6 +18,8 @@ var (
 	ErrRunOver    = errors.New("the run is over")
 	ErrFullHealth = errors.New("you can't heal any further")
 	ErrNotTired   = errors.New("you don't need to rest")
+	ErrRestedHere = errors.New("you've already rested at this camp")
+	ErrPrepared   = errors.New("you've already prepared your equipment at this camp")
 )
 
 // Run is one trip through a dungeon: a board of cards to set out and walk, over and
@@ -86,6 +88,8 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 	switch c.Kind {
 	case Rest:
 		r.delve((*delver).stopToRest)
+	case PrepareGear:
+		r.delve((*delver).prepareGear)
 	case Equip, Unequip:
 		r.dress(c)
 	case Remember:
@@ -118,6 +122,8 @@ func (r *Run) Check(c Command) error {
 		return ErrInFight
 	case c.Kind == Rest:
 		return r.canRest()
+	case c.Kind == PrepareGear:
+		return r.canPrepare()
 	case c.Kind == Equip || c.Kind == Unequip:
 		return r.checkLoadout(c)
 	case c.Kind == Remember:
@@ -144,10 +150,27 @@ func (r *Run) canDelve(c Command) error {
 
 func (r *Run) canRest() error {
 	switch {
-	case r.Delve.Phase != Routing || !r.Delve.Here().Rest:
+	case !r.Delve.camped():
 		return ErrRestLater
+	case r.Delve.Prepared:
+		return ErrPrepared
 	case !r.restHelps():
 		return ErrNotTired
+	}
+	return nil
+}
+
+// canPrepare is the other thing you can do at a camp. You only get to do one of them.
+func (r *Run) canPrepare() error {
+	switch {
+	case !r.Delve.camped():
+		return ErrPrepareLater
+	case r.Delve.Used:
+		return ErrRestedHere
+	case r.Delve.Prepared:
+		return ErrPrepared
+	case r.Slots >= mostSlots:
+		return ErrMostSlots
 	}
 	return nil
 }
@@ -157,7 +180,7 @@ func (r *Run) Legal() []Command {
 	if !r.Between() {
 		return r.Fight.Legal()
 	}
-	between := append(r.Delve.commands(), Command{Kind: Rest})
+	between := append(r.Delve.commands(), Command{Kind: Rest}, Command{Kind: PrepareGear})
 	between = append(between, r.waysToGrow()...)
 	if r.Delve.Phase == Placing {
 		between = append(between, r.gearCommands()...)

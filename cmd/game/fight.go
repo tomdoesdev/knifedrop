@@ -630,5 +630,6 @@ func (a *app) heldAt() (x, y float64) {
 	if a.from == "placed" && a.which < len(a.view.Placed) {
 		return rankX(a.view.Placed[a.which].At), floor - 90
 	}
-	return gearX(a.which) + 44, 960
+	n := len(a.view.Equipped)
+	return gearX(a.which, n) + gearStep(n)/2, 960
 }

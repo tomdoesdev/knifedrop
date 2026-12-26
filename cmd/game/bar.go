@@ -148,8 +148,8 @@ func (a *app) screenKeys() {
 	switch {
 	case a.over == "log":
 		a.logKeys()
-	case a.over == "replace":
-		a.gearKeys()
+	case a.over == "grant":
+		a.grantKeys()
 	case a.over != "":
 	case a.where() == string(sim.Placing):
 		a.stairKeys()
@@ -172,7 +172,7 @@ func (a *app) press1(id string) {
 func (a *app) overlay(p pen) {
 	show := map[string]func(pen){
 		"deck": a.deck, "talents": a.talents, "exchange": a.exchange, "map": a.lookAtMap, "menu": a.settings, "symbols": a.symbols, "log": a.log,
-		"loadout": a.loadout, "replace": a.replaceGear,
+		"loadout": a.loadout, "grant": a.grant,
 	}[a.over]
 	if show == nil {
 		return

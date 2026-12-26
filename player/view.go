@@ -55,10 +55,9 @@ type View struct {
 	Threat int  `json:"threat"`
 	Quick  bool `json:"quick"` // whether you still have your quick action
 
-	Slots    int        `json:"slots"`
-	Hands    int        `json:"hands"`
+	Slots    int        `json:"slots"` // for equipment you start each fight with. In a fight, you can have more on
 	Equipped []Card     `json:"equipped"`
-	Pack     []Card     `json:"pack"` // unequipped copies during board setup
+	Pack     []Card     `json:"pack"` // unequipped copies between fights. They're playable if you could put them in a slot now
 	Deck     []DeckCard `json:"deck"` // what it's made of, and never the order
 
 	Row         *Row       `json:"row"` // nothing, if it's only a fight that was set up by hand
@@ -148,9 +147,7 @@ type Card struct {
 	Targets    []Target         `json:"targets"`          // the enemies it can be aimed at now, from the front, and then any empty ranks
 	Item       bool             `json:"item"`
 	Quick      bool             `json:"quick"`
-	Hands      int              `json:"hands"`
 	Grant      *DeckCard        `json:"grant,omitempty"`
-	Swaps      []Choice         `json:"swaps,omitempty"`
 	Uses       int              `json:"uses"`    // charges remaining on this copy
 	Absorbs    int              `json:"absorbs"` // how much breath you'd get back for taking it in yourself, or 0 if you can't
 	Strikes    bool             `json:"strikes"` // it lands on a rank next turn, whoever's there
@@ -248,7 +245,7 @@ func Look(r *sim.Run) View {
 		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Threat: r.Threat,
 		Auras: aurasOf(r.Auras()), Deck: list(r.Deck(), viewDeck),
 
-		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BackRanks: sim.BackRanks, BarSize: f.Bar(), Quick: !f.QuickUsed, Slots: r.Adventurer.Slots(),
+		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BackRanks: sim.BackRanks, BarSize: f.Bar(), Quick: !f.QuickUsed, Slots: r.Slots,
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
 		Chains:     []Chain{}, Enemies: []Enemy{}, Coming: []int{}, Waiting: []string{}, GettingUp: []string{}, Placed: []Placed{}, Hand: []Card{}, Equipped: []Card{},
 	}
@@ -293,7 +290,6 @@ func (v *View) showFight(f *sim.Fight) {
 		v.Hand = append(v.Hand, cardOf(f, card, sim.Command{Kind: sim.PlayCard, Index: i}))
 	}
 	for i, card := range f.Equipped {
-		v.Hands += card.Kind().Gear.Hands
 		v.Equipped = append(v.Equipped, cardOf(f, card, sim.Command{Kind: sim.Activate, Index: i}))
 	}
 }
@@ -366,20 +362,17 @@ func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 		c.Words, c.Text = words, words.String()
 	}
 	if card.Item() {
-		c.equipment(f, held, use)
+		c.equipment(held, use)
 	}
 	c.previewPlay(f, held, use)
 	c.Timely = c.timely(held.Fleeting())
 	return c
 }
 
-// previewPlay checks the complete command for each choice. A gear swap
-// needs its outgoing copies before the simulation can accept the play.
+// previewPlay checks the complete command for each choice.
 func (c *Card) previewPlay(f *sim.Fight, held sim.Card, use sim.Command) {
 	card := f.Kind(held)
 	switch {
-	case len(c.Swaps) > 0:
-		c.Playable = f.Check(c.Swaps[0].Command) == nil
 	case card.Choose.Ways() != nil:
 		c.Ways = waysOf(f, card.Choose)
 		c.Playable = slices.ContainsFunc(c.Ways, func(w Way) bool { return w.Works })

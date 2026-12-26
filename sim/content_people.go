@@ -11,7 +11,7 @@ import (
 )
 
 func (in *interpreter) readAdventurer(d *definition) Adventurer {
-	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Tree: TreeID(d.text("tree")), Recovery: d.number("recovery", 1), Passive: d.text("passive"), Slots: d.number("slots", 1)}
+	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Tree: TreeID(d.text("tree")), Recovery: d.number("recovery", 1), Passive: d.text("passive"), Slots: d.number("slots", 0)}
 	d.need("tree", "recovery", "slots", "ability")
 	in.readPassive(d, &a)
 	for _, ability := range d.tables("ability", "ability") {
