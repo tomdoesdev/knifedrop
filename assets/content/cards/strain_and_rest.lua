@@ -20,7 +20,8 @@ effect {
 }
 aura {
   id = "exhausted", name = "Exhausted", max_stacks = 5, ends = "run", effects = { frail = 20 },
-  card = "worn_out", text = "a Worn Out card in your deck",
+  before_fight = { shuffle_in("worn_out") },
+  text = "a Worn Out card in your deck",
 }
 
 -- Exhaustion puts these in your deck. Holding one stops you catching your breath.

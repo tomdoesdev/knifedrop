@@ -14,7 +14,7 @@ delve_card {
 
 aura {
   id = "on_spikes", name = "Spike trap", max_stacks = 7,
-  cards = { "spike", "spike", "spike_pit" },
+  before_fight = { shuffle_in("spike", 2), shuffle_in("spike_pit") },
 }
 
 -- The bad one. "on_caught" is what happens if you're still holding it when your turn ends.

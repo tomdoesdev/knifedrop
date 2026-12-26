@@ -42,7 +42,7 @@ func (f *Fight) canUseItem(c Command) error {
 
 // checkStep avoids consuming a charge for an impossible move.
 func (f *Fight) checkStep(at, step Rank) error {
-	if at+step < 0 || (at + step).Waiting() || f.Has(f.whoIsAt(at), unshaken) {
+	if at+step < 0 || (at + step).Waiting() || f.wouldStop(f.whoIsAt(at), beforeMoved) {
 		return errors.New("that enemy can't move there")
 	}
 	return nil

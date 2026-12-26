@@ -7,7 +7,7 @@ delve_card {
 
 aura {
   id = "on_tripwire", name = "Tripwire", max_stacks = 7,
-  cards = { "trip_line", "trip_line", "snare" },
+  before_fight = { shuffle_in("trip_line", 2), shuffle_in("snare") },
 }
 
 -- The bad one, and then the good one. spike_trap.lua says how they work.

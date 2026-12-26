@@ -18,8 +18,9 @@ aura {
 
 -- One stack for each attack it stops.
 effect {
-  id = "aegis", name = "Aegis", marker = true,
+  id = "aegis", name = "Aegis",
   text = "the next attack to hit does nothing",
+  before_hurt = { stop(), use_up() },
   signs = { "no hurt" },
 }
 aura { id = "aegis", name = "Aegis", max_stacks = 9, effects = { aegis = true } }
@@ -47,8 +48,10 @@ effect {
 aura { id = "protection", name = "Protection", max_stacks = 99, effects = { protected = 1 } }
 
 effect {
-  id = "unshaken", name = "Unshaken", marker = true,
+  id = "unshaken", name = "Unshaken",
   text = "can't be pushed, dragged, Stunned, or Immobilized, and starts again straight away if you break its attack",
+  before_moved = { stop() },
+  before_reeling = { stop() },
   signs = { "break > no reeling" },
 }
 aura { id = "stability", name = "Stability", more = "lasts_longer", effects = { unshaken = true } }

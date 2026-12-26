@@ -16,7 +16,7 @@ var (
 )
 
 // blinds is whether it makes someone's attack miss.
-func (it gift) blinds(c *content) bool { return c.auras[it.aura].has(misses) }
+func (it gift) blinds(c *content) bool { return c.auras[it.aura].stops(beforeHurting) }
 
 // timed is whether it only Blinds them for this turn.
 func (it gift) timed(c *content) bool { return it.blinds(c) && it.term.Turns == 1 }
@@ -28,7 +28,7 @@ func (f *Fight) canTime(at Rank) error {
 	}
 	e := f.Enemies[f.enemyAt(at)]
 	switch {
-	case e.reeling, e.move().Damage == 0, f.Has(e.num, misses):
+	case e.reeling, e.move().Damage == 0, f.wouldStop(e.num, beforeHurting):
 		return ErrNotComing
 	case f.Lands(e) != 1 && !f.canPutOff(e):
 		return ErrNotComing
@@ -57,13 +57,13 @@ func (f *Fight) blindFor(target Rank, it gift) {
 
 // willMiss is whether the attack that's about to land won't hit you.
 func (f *Fight) willMiss(e Enemy) bool {
-	return f.Has(e.num, misses) && e.Next().Damage > 0 && f.Lands(e) == 1
+	return f.wouldStop(e.num, beforeHurting) && e.Next().Damage > 0 && f.Lands(e) == 1
 }
 
 // miss is someone attacking you while they're Blinded, which uses some of it up.
 func (f *Fight) miss(who Subject) {
 	m := f.about(who, 0)
-	f.useOne(who, misses)
+	f.stopped(who, beforeHurting)
 	f.tell(who, Event{Kind: EnemyMissed, Target: m.at})
 	f.happens(You, onDodge, m)
 	f.happens(who, onMiss, m)
@@ -81,7 +81,7 @@ func (f *Fight) dodgeRoom() int {
 
 // dodgeFor is how much damage you dodge for 1 exertion, or nothing if you can't.
 func (f *Fight) dodgeFor() int {
-	if f.Has(You, pinned) {
+	if f.wouldStop(You, beforeStep) {
 		return 0
 	}
 	return f.strength(You, dodges)
@@ -147,7 +147,7 @@ func (f *Fight) canStepPast(at Rank) error {
 	switch {
 	case !f.canAim(at):
 		return ErrNoTarget
-	case f.Has(You, pinned):
+	case f.wouldStop(You, beforeStep):
 		return ErrPinned
 	case at == 0:
 		return ErrAtFront

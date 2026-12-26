@@ -24,16 +24,6 @@ const (
 	circle      EffectID = "circle"
 	thunderhead EffectID = "thunderhead"
 
-	// Monsters get these, from their level.
-	rising   EffectID = "rising"
-	unshaken EffectID = "unshaken"
-
-	// These are from the conditions and boons that anyone can have.
-	misses EffectID = "misses"
-	aegis  EffectID = "aegis"
-	pinned EffectID = "pinned"
-	sickly EffectID = "sickly"
-
 	// These are from what you do in a fight.
 	twice    EffectID = "twice"
 	dodges   EffectID = "dodges"
@@ -47,7 +37,7 @@ const (
 var ruleEffects = []EffectID{
 	badHabits, allIn, tireless, toeToToe, neverStill, grudge,
 	shifting, rooted, grounded, eyeOfStorm, endless, circle, thunderhead,
-	rising, unshaken, misses, aegis, pinned, sickly, twice, dodges, footwork, weaving, flatFooted,
+	twice, dodges, footwork, weaving, flatFooted,
 }
 
 // strength is how strongly someone has an effect, from every aura that has it.

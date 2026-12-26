@@ -37,8 +37,12 @@ func TestOnceATurn(t *testing.T) {
 	for turn := range 2 {
 		f.happens(You, onClear, moment{})
 		f.happens(You, onChain, moment{})
-		if g := f.Copy(0); g.firstTime(You, "one") || !g.firstTime(You, "another") || slices.Contains(f.once, reacted{You, "another"}) {
-			t.Error("a copy should know what's already happened, without changing the real fight")
+		g := f.Copy(0)
+		if g.happens(You, onClear, moment{}); g.Block != 1 {
+			t.Error("a copy forgot what's already happened")
+		}
+		if g.pass(t); !slices.Contains(f.once, reacted{You, "one"}) {
+			t.Error("the copy's next turn made the real fight forget")
 		}
 		if f.Block != 1 {
 			t.Errorf("turn %d: %d block, want it to have happened once", turn+1, f.Block)

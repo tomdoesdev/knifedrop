@@ -72,8 +72,8 @@ func (f *Fight) enemyActs(e *Enemy) {
 		f.windsUp(e.num)
 		return
 	}
-	if a, loses := f.losesTurn(*e); loses && !e.At.Waiting() {
-		f.loseTurn(e.num, a)
+	if r, loses := f.losesTurn(*e); loses && !e.At.Waiting() {
+		f.loseTurn(e.num, r)
 		return
 	}
 	if e.Next().outOfPlace {
@@ -96,12 +96,12 @@ func (f *Fight) land(e *Enemy) {
 	f.windsUp(now.num)
 }
 
-// loseTurn leaves an enemy's clock where it is, and uses up the aura that did it.
-func (f *Fight) loseTurn(who Subject, why Aura) {
-	f.tell(who, Event{Kind: EnemyLostTurn, Text: why.Name})
-	if why.spentBy == spentByLosingTurn {
-		f.spend(who, why.ID, 1, false)
-	}
+// loseTurn leaves an enemy's clock where it is.
+func (f *Fight) loseTurn(who Subject, why reaction) {
+	f.tell(who, Event{Kind: EnemyLostTurn, Text: why.aura.Name})
+	m := f.about(who, 0)
+	m.quiet = true
+	f.stopIt(who, why, beforeAct, m)
 }
 
 // makeMove does one step of an enemy's plan. It's looked up again each time,
@@ -121,7 +121,7 @@ func (f *Fight) makeMove(e Enemy, move Move) {
 // attack hits you, and returns how much got through. Whatever comes with it only
 // happens if some did.
 func (f *Fight) attack(e Enemy, m Move) int {
-	if f.Has(e.num, misses) {
+	if f.wouldStop(e.num, beforeHurting) {
 		f.miss(e.num)
 		return 0
 	}
@@ -167,19 +167,12 @@ func (f *Fight) attackingWith(e Enemy, m Move) attacking {
 func (f *Fight) turnsLost(e Enemy) int {
 	n := 0
 	for _, a := range f.Auras(e.num) {
-		if a.losesTurn() {
+		if a.stops(beforeAct) {
 			n += max(a.Stacks, a.Left)
 		}
 	}
 	return n
 }
 
-// losesTurn finds the aura that will stop an enemy's clock for a turn, if any.
-func (f *Fight) losesTurn(e Enemy) (Aura, bool) {
-	for _, a := range f.Auras(e.num) {
-		if a.losesTurn() {
-			return a.Aura, true
-		}
-	}
-	return Aura{}, false
-}
+// losesTurn finds what will stop an enemy's clock for a turn, if anything will.
+func (f *Fight) losesTurn(e Enemy) (reaction, bool) { return f.stopper(e.num, beforeAct) }

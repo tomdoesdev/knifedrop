@@ -1,9 +1,6 @@
 package sim
 
-import (
-	"fmt"
-	"slices"
-)
+import "fmt"
 
 // These are what a card can do apart from when you use it.
 const (
@@ -73,16 +70,4 @@ func (in *interpreter) readBlow(d *definition, field string) *blow {
 		d.fail("%s is only for what happens to an enemy, such as damage", field)
 	}
 	return &blow{u, u.describe(d, &in.content, CardKind{})}
-}
-
-// checkGroundCards makes sure an aura's cards for one fight are from the ground, and
-// writes what the aura does, now that they've all been read.
-func (in *interpreter) checkGroundCards(a Aura) error {
-	i := slices.IndexFunc(a.cards, func(id CardID) bool { return !in.cards[id].Ground })
-	if i >= 0 {
-		return fmt.Errorf("there's no card from the ground called %q", a.cards[i])
-	}
-	a.Text = "In your deck for this fight: " + cardNames(a.cards, in.cards)
-	in.auras[a.ID] = a
-	return nil
 }

@@ -314,7 +314,7 @@ func (f *Fight) gain(who Subject, id AuraID, stacks int, t Term, say func()) {
 	if !already {
 		f.react(who, a, onApplied, moment{stacks: f.Stacks(who, id)})
 	}
-	if a.has(misses) && who != You {
+	if a.stops(beforeHurting) && who != You {
 		f.happens(You, onBlind, f.about(who, 0))
 	}
 }

@@ -26,9 +26,10 @@ const (
 	// These are for an enemy that has it.
 	onHurting When = "on_hurting" // it's just got an attack past your block
 	onMiss    When = "on_miss"    // its attack has just missed you
-	onDeath   When = "on_death"   // it's died. This is only for an enemy itself, and not an aura
+	onDeath   When = "on_death"   // it's died. An enemy itself can use this too
 
 	// And these are for you.
+	beforeFight  When = "before_fight" // your deck is about to be shuffled, once for every stack
 	onFightStart When = "on_fight_start"
 	onBlow       When = "on_blow"      // each direct hit from one of your attacks
 	onAttack     When = "on_attack"    // you've attacked someone, once for each time the card happens
@@ -62,6 +63,7 @@ const (
 	beforeBreak     When = "before_break"      // how much more does your blow count for, towards breaking an attack?
 	beforeCost      When = "before_cost"       // how much less does a card cost?
 	beforeHitBehind When = "before_hit_behind" // how much of a hit on someone behind them does it stop?
+	beforeHeal      When = "before_heal"       // how much of some healing don't they get?
 
 	// This one is for a card that gets in your way, for as long as you hold it.
 	beforeBreath When = "before_breath" // how many of the cards you've left unplayed still get you some breath?
@@ -72,6 +74,8 @@ type owner string
 
 const (
 	anAura owner = "an aura"
+	aStop  owner = "a moment that can be stopped"
+	aStart owner = "before_fight"
 	aMove  owner = "an enemy's move"
 	aCard  owner = "a card" // that gets in your way, when you clear it
 	aHeld  owner = "a card you're still holding as your turn ends"
@@ -91,7 +95,7 @@ type momentKind struct {
 var moments = []momentKind{
 	{when: onApplied}, {when: onTurn}, {when: beforeRemoved}, {when: onTimeUp}, {when: afterRemoved}, {when: onGiverDied},
 	{when: onHurting, size: "how much got through"},
-	{when: onMiss},
+	{when: onMiss}, {when: onDeath},
 	{when: onFightStart, nobody: true},
 	{when: onAttack}, {when: onBlow, size: "damage from this blow"},
 	{when: onBreak, size: "how much it would have hurt you"},
@@ -109,7 +113,7 @@ var moments = []momentKind{
 
 // asked is the moments that are only asked about. Most are asked again and again, to show
 // you what would happen, so only before_blow can be once a turn.
-var asked = []When{beforeAttack, beforeBlow, beforeStrike, beforeBreak, beforeCost, beforeHitBehind}
+var asked = []When{beforeAttack, beforeBlow, beforeStrike, beforeBreak, beforeCost, beforeHitBehind, beforeHeal}
 
 // attacking is what there is to know about an attack before it's aimed at anyone, whoever's it is.
 type attacking struct {
@@ -126,6 +130,7 @@ type moment struct {
 	giver  Subject // the enemy who's giving it to someone, only when that could be refused
 	amount int     // the effect's strength, for every stack
 	why    ending  // only when it's being removed
+	quiet  bool    // the log has already said what this does
 	aura   AuraID  // the one that's reacting
 
 	them   Subject // the enemy it's about, or You if there isn't one
@@ -232,10 +237,21 @@ func (f *Fight) reacts(who Subject, r reaction, when When, m moment) {
 // mayReact is whether only_if and once_a_turn let it. Something that only_if stops hasn't
 // happened, so it can still happen later in the turn.
 func (f *Fight) mayReact(who Subject, r reaction, m moment) bool {
+	if !f.wouldReact(who, r, m) {
+		return false
+	}
+	if r.part.onceATurn {
+		f.once = append(f.once, reacted{who, r.part.ID})
+	}
+	return true
+}
+
+// wouldReact is the same, but without counting it.
+func (f *Fight) wouldReact(who Subject, r reaction, m moment) bool {
 	if r.part.onlyIf != nil && !r.part.onlyIf(f, who, r.told(m)) {
 		return false
 	}
-	return !r.part.onceATurn || f.firstTime(who, r.part.ID)
+	return !r.part.onceATurn || !slices.Contains(f.once, reacted{who, r.part.ID})
 }
 
 // told is a moment, with what an aura needs to know about itself.
@@ -268,16 +284,6 @@ func (f *Fight) answer(who Subject, r reaction, when When, m moment) int {
 type reacted struct {
 	who    Subject
 	effect EffectID
-}
-
-// firstTime is whether it hasn't happened yet this turn. Now it has.
-func (f *Fight) firstTime(who Subject, id EffectID) bool {
-	it := reacted{who, id}
-	if slices.Contains(f.once, it) {
-		return false
-	}
-	f.once = append(f.once, it)
-	return true
 }
 
 const tooDeep = 20 // auras setting off auras

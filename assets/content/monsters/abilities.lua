@@ -36,9 +36,9 @@ aura {
 }
 
 effect {
-  id = "rising", name = "Rising", marker = true,
+  id = "rising", name = "Rising",
   text = "gets back up once with half its health, unless you beat them all in the same turn",
-  signs = { "death > start" },
+  on_death = { get_up() },
 }
 aura { id = "undying", name = "Undying", effects = { rising = true } }
 

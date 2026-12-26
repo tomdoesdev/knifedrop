@@ -318,7 +318,7 @@ func (s signing) when(moment Signs, all []deed) []Signs {
 // someone has the aura, or are too rare to have a sign.
 var momentSigns = map[When]Signs{
 	onApplied: means(SignStarting), onTurn: means(SignEachTurn), onTimeUp: means(SignLater),
-	onHurting: means(SignThrough), onMiss: means(SignMissing), onLand: nil,
+	onDeath: means(SignDying), onHurting: means(SignThrough), onMiss: means(SignMissing), onLand: nil,
 	onFightStart: means(SignStarting), onAttack: means(SignAttackCard), onBlow: means(SignDamaging), onBreak: means(SignBreaking),
 	onBlind: means(SignMissing), onDodge: means(SignDodged), onHurt: means(SignHurting), onUnhurt: means(SignNo, SignHurting),
 	onKill: means(SignDying), onHit: means(SignDamaging), onPush: means(SignPushing), onCollide: means(SignPushing), onChain: means(SignChaining), onFinisher: means(SignBonusCard),
@@ -364,9 +364,6 @@ func (p part) signs(c *content, stacks int, on holder) []Signs {
 	if add, ok := statSigns[p.adds]; ok {
 		lines = append(lines, add(s.strength))
 	}
-	if p.losesTurn {
-		lines = append(lines, means(SignNo, SignEnding))
-	}
 	for _, k := range moments {
 		if when, ok := momentSigns[k.when]; ok {
 			lines = append(lines, s.when(when, p.does[k.when])...)
@@ -381,8 +378,9 @@ func (a Aura) signs(c *content, stacks int, on holder) []Signs {
 	for _, p := range a.parts {
 		lines = append(lines, p.signs(c, min(stacks, a.MaxStacks), on)...)
 	}
-	bad := countWhere(a.cards, func(id CardID) bool { return c.cards[id].Catches() })
-	good := len(a.cards) - bad
+	cards := a.shuffled()
+	bad := countWhere(cards, func(id CardID) bool { return c.cards[id].Catches() || c.cards[id].Negative() })
+	good := len(cards) - bad
 	for _, more := range []Sign{{Means: SignBadCard, N: bad * stacks, Plus: true}, {Means: SignSpringing, N: good * stacks, Plus: true}} {
 		if more.N > 0 {
 			lines = append(lines, Signs{more})

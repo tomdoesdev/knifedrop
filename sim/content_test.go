@@ -10,7 +10,7 @@ import (
 
 const (
 	hurts    = `aura { id = "a", name = "A", text = "?", on_turn = { hurt(n) } } `
-	helpless = `effect { id = "helpless", name = "Helpless", text = "?", loses_turn = true } `
+	helpless = `effect { id = "helpless", name = "Helpless", text = "?", before_act = { stop() } } `
 	stunned  = `aura { id = "a", name = "A", effects = { helpless = true } } `
 )
 
@@ -165,10 +165,10 @@ func TestContentMistakes(t *testing.T) {
 		{"a useless ability", who(`slots = 1, ability = { name = "A" }`), `adventurer "x", ability: does nothing`},
 		{"an ability you aim", who(`slots = 1, ability = { name = "A", on_use = { damage(1) } }`), "abilities can't be aimed"},
 		{"an ability without a name", who(`slots = 1, ability = { on_use = { recover(1) } }`), "ability: needs name"},
-		{"an aura with a missing card", `aura { id = "a", name = "A", ends = "run", text = "?", card = "rock" }`, `aura "a": there's no negative card called "rock"`},
-		{"an aura with a useful card", item(`on_use = { heal(1) }`) + ` aura { id = "a", name = "A", ends = "run", text = "?", card = "x" }`, `no negative card called "x"`},
-		{"an aura's card that never reaches your deck", `aura { id = "a", name = "A", lasts = 2, text = "?", card = "rock" }`, "card needs ends"},
-		{"an aura's card without text", `aura { id = "a", name = "A", card = "rock" }`, "needs text"},
+		{"an aura with a missing card", `aura { id = "a", name = "A", ends = "run", text = "?", before_fight = { shuffle_in("rock") } }`, `aura "a": there's no card called "rock" that gets in your way`},
+		{"an aura with a useful card", item(`on_use = { heal(1) }`) + ` aura { id = "a", name = "A", ends = "run", text = "?", before_fight = { shuffle_in("x") } }`, `no card called "x" that gets in your way`},
+		{"an aura's card that never reaches your deck", `aura { id = "a", name = "A", lasts = 2, text = "?", before_fight = { shuffle_in("rock") } }`, "has to last for the whole fight"},
+		{"more cards for more stacks", `aura { id = "a", name = "A", before_fight = { shuffle_in("rock", n) } }`, "shuffle_in can't use n"},
 		{"an aura that does nothing", `aura { id = "a", name = "A", lasts = 2 }`, "does nothing"},
 		{"two of an aura", hurts + hurts, "there are two of these"},
 		{"a delve card of no kind", `delve_card { id = "a", name = "A", kind = "hat" }`, `there's no kind called "hat"`},
@@ -210,8 +210,8 @@ func TestContentMistakes(t *testing.T) {
 		{"a trap from a talent", card(`cost = 1, on_use = { damage(1) }, on_spring = { damage(1) }`), "on_spring isn't something"},
 		{"a strike that does nothing", card(`cost = 1, on_strike = {}`), "on_strike is empty"},
 		{"a strike that's good for you", card(`cost = 1, on_strike = { heal(1) }`), "on_strike is only for what happens to an enemy"},
-		{"an aura with the wrong cards", card(`cost = 1, on_use = { damage(1) }`) + ` aura { id = "a", name = "A", cards = { "x" } }`, `no card from the ground called "x"`},
-		{"an aura that puts cards in too late", `aura { id = "a", name = "A", lasts = 2, cards = { "x" } }`, "cards is all it can do"},
+		{"an aura with the wrong cards", card(`cost = 1, on_use = { damage(1) }`) + ` aura { id = "a", name = "A", before_fight = { shuffle_in("x") } }`, `no card called "x" that gets in your way`},
+		{"an aura that puts cards in too late", `aura { id = "a", name = "A", text = "?", before_fight = function() end }`, "before_fight has to be a list"},
 		{"two of an effect", `effect { id = "e", name = "E", text = "?", marker = true } effect { id = "e", name = "E", text = "?", marker = true }`, "there are two of these"},
 		{"an effect that does nothing", `effect { id = "e", name = "E", text = "?" }`, "make it a marker"},
 		{"a marker that does something", `effect { id = "e", name = "E", text = "?", marker = true, on_turn = { hurt(n) } }`, "isn't only a marker"},
@@ -231,8 +231,9 @@ func TestContentMistakes(t *testing.T) {
 		{"half an effect", helpless + `aura { id = "a", name = "A", effects = { helpless = "1" } }`, "helpless should be a whole number"},
 		{"an aura's hook without text", `aura { id = "a", name = "A", on_turn = { hurt(n) } }`, "needs text"},
 		{"aura text that could be wrong", helpless + `aura { id = "a", name = "A", text = "?", effects = { helpless = true } }`, "doesn't need text"},
-		{"used up by nothing", helpless + `aura { id = "a", name = "A", spent_by = "magic", effects = { helpless = true } }`, "spent_by should be"},
-		{"never losing a turn", hurts + `aura { id = "b", name = "B", spent_by = "lost_turn", text = "?", on_turn = { hurt(n) } }`, "never loses a turn"},
+		{"not stopping anything", `effect { id = "e", name = "E", text = "?", before_act = { use_up() } }`, "before_act has to be a list with stop() in it"},
+		{"stopping what's already happened", `effect { id = "e", name = "E", text = "?", on_turn = { stop() } }`, "stop is only for a moment that can be stopped"},
+		{"getting up from nothing", `effect { id = "e", name = "E", text = "?", on_turn = { get_up() } }`, "get_up is only for on_death"},
 		{"a missing aura", item(`on_use = { gain("a") }`), `there's no aura called "a"`},
 		{"a missing aura in a step", enemy(`plan = { { damage = 1, on_hurting = { gain("a") } } }`), `there's no aura called "a"`},
 		{"no stacks", helpless + stunned + item(`on_use = { apply("a", 0) }`), "apply needs stacks: a whole number, 1 or more"},
@@ -686,7 +687,7 @@ func TestFilesCanBeInAnyOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !lib.auras["a"].losesTurn() {
+	if !lib.auras["a"].stops(beforeAct) {
 		t.Error("the aura didn't get its effect")
 	}
 }

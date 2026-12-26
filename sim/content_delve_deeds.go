@@ -83,7 +83,7 @@ func (in *interpreter) checkRowDeed(d *definition, r rowDeed) {
 	switch {
 	case !ok:
 		d.fail("there's no aura called %q", r.aura)
-	case r.yours && a.losesTurn():
+	case r.yours && a.stops(beforeAct):
 		d.fail("%s only works on enemies", r.aura)
 	}
 }

@@ -31,8 +31,9 @@ effect {
   on_turn = { hurt(n, "poison") },
 }
 effect {
-  id = "sickly", name = "Sickly", bad = true, marker = true,
+  id = "sickly", name = "Sickly", bad = true,
   text = "healing does half as much",
+  before_heal = function(game, me, healing) return math.floor(healing.size / 2) end,
   signs = { "heal > no" },
 }
 aura {

@@ -115,7 +115,6 @@ type Effect struct {
 
 	text      string // with {n} for how strong it is
 	adds      Stat
-	losesTurn bool
 	onceATurn bool       // what it does at a moment, it only does the first time each turn
 	after     []EffectID // the ones it has to come after
 	order     int        // effects happen in this order, which putInOrder works out
@@ -170,13 +169,10 @@ type Aura struct {
 	MaxStacks int
 	usual     Term // how long it lasts, unless whatever gives it out says
 
-	parts   []part
-	own     string   // what else it does, in words, if its effects don't say
-	more    stacking // what getting more of it does
-	spentBy string   // what uses up a stack: spentByLosingTurn, or nothing
-	card    CardID   // a negative card that each stack puts in your deck as a fight starts
-	cards   []CardID // ones from the ground that each stack puts in your deck, for one fight
-	harms   bool     // it's bad for whoever has it, whatever its effects are
+	parts []part
+	own   string   // what else it does, in words, if its effects don't say
+	more  stacking // what getting more of it does
+	harms bool     // it's bad for whoever has it, whatever its effects are
 }
 
 // stacking is what happens when someone gets more of an aura. It depends on the aura, and
@@ -188,8 +184,6 @@ const (
 	startsAgain stacking = "starts_again" // it all counts, and it all lasts as long as the newest
 	lastsLonger stacking = "lasts_longer" // the turns add up, and the strongest goes first
 )
-
-const spentByLosingTurn = "lost_turn"
 
 // part is an effect and how strong it is. An aura's own hooks are one too.
 type part struct {
@@ -205,7 +199,7 @@ func (p part) text() string { return strings.ReplaceAll(p.Effect.text, "{n}", fm
 func (a Aura) words(stacks int, on holder) string { return strings.Join(a.phrases(stacks, on), ", ") }
 
 func (a Aura) phrases(stacks int, on holder) []string {
-	if a.card != "" {
+	if a.shuffled() != nil {
 		stacks = 1
 	}
 	var text []string
@@ -261,8 +255,15 @@ func (a Aura) strength(id EffectID) int {
 // Usual is how long it lasts, unless whatever gives it out says.
 func (a Aura) Usual() Term { return a.usual }
 
-func (a Aura) losesTurn() bool {
-	return slices.ContainsFunc(a.parts, func(p part) bool { return p.losesTurn })
+// shuffled is every card that a stack of it puts in your deck before a fight.
+func (a Aura) shuffled() []CardID {
+	var all []CardID
+	for _, p := range a.parts {
+		for _, d := range p.does[beforeFight] {
+			all = append(all, d.shuffles...)
+		}
+	}
+	return all
 }
 
 func (id EffectID) Known() bool {

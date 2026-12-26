@@ -264,7 +264,9 @@ func (d deed) fits(k momentKind, of owner) error {
 		return fmt.Errorf("%s needs an enemy, and this isn't about one", d.name)
 	case k.size == "" && slices.Contains(d.uses, bySize):
 		return fmt.Errorf("%s can't use size, because this doesn't have one", d.name)
-	case of != anAura && slices.Contains(d.uses, byStrength):
+	case d.rises && k.when != onDeath:
+		return fmt.Errorf("%s is only for %s", d.name, onDeath)
+	case of != anAura && of != aStop && slices.Contains(d.uses, byStrength):
 		return fmt.Errorf("%s can't use n, because only an effect has a strength", d.name)
 	}
 	return nil

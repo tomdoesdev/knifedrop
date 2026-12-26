@@ -88,7 +88,7 @@ func whatAdded(card Card, auras []AuraOn) string {
 	if card.Kind().Lasts {
 		return "How you're feeling"
 	}
-	if i := slices.IndexFunc(auras, func(a AuraOn) bool { return a.card == card.ID || slices.Contains(a.cards, card.ID) }); i >= 0 {
+	if i := slices.IndexFunc(auras, func(a AuraOn) bool { return slices.Contains(a.shuffled(), card.ID) }); i >= 0 {
 		return auras[i].Name
 	}
 	return ""
@@ -98,9 +98,7 @@ func whatAdded(card Card, auras []AuraOn) string {
 func (p *Person) auraCards() []CardID {
 	var added []CardID
 	for _, a := range p.outsideAuras() {
-		if a.card != "" {
-			added = append(added, slices.Repeat([]CardID{a.card}, a.Stacks)...)
-		}
+		added = append(added, slices.Repeat(a.shuffled(), a.Stacks)...)
 	}
 	return added
 }

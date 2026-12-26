@@ -96,7 +96,7 @@ Most of them only give you a condition you already know. [What monsters can do](
 - **Whatever gives an aura says how much and how long.** So a Hammer fist gives Vulnerability 3 until the next hit, and Rain gives Vulnerability 2 for 2 turns, and they're one aura.
 - **Many auras can share an effect.** Thorns could be part of something else one day, at whatever strength it likes.
 - **Other things react to the effect, not the aura.** Water ends everything with the burning effect, including auras that haven't been thought of yet.
-- **Some effects are only markers.** They do nothing themselves, and wait for something else to look for them, such as being pinned.
+- **Some effects are only markers.** They do nothing themselves, and wait for something else to look for them, such as being soaked, which stops an enemy setting anyone on fire.
 
 How to write them is in [Content in Lua](content.md#auras).
 
@@ -142,6 +142,7 @@ These are the **moments** in an aura's own life. An effect or an aura can react 
 
 **There are also moments in the fight itself,** such as breaking an attack, being missed, or killing someone. Most talents are an effect that reacts to one of those. [Content in Lua](content.md#moments) has the full list, and what can happen at each.
 
+- **An aura can also stop something else that's about to happen,** such as an attack, a turn, or a push. [Content in Lua](content.md#stopping-something) lists what can be stopped.
 - **If one effect says no, the whole aura doesn't happen.** So one that Stuns and burns can't burn someone who can't be Stunned.
 - **More of the same isn't a new arrival.** `on_applied` only happens when someone goes from not having it to having it, and the last four only when the last source goes.
 - **A fuse only goes off when its time runs out,** not if its carrier dies first. For any other reason it might have gone, a script can [ask why](content.md#moments).

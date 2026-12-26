@@ -1,5 +1,7 @@
 package sim
 
+import "slices"
+
 // Some of the cards in your deck can come from the ground you're fighting on, for
 // that fight only. The bad ones catch you if you're still holding them when your turn
 // ends. The good ones are yours to use, and some can wait in the line: placed.go is
@@ -46,8 +48,8 @@ func (f *Fight) catchYou(card Card) {
 func groundCards(auras []AuraStack) []CardID {
 	var added []CardID
 	for _, a := range auras {
-		for range a.Stacks {
-			added = append(added, a.Aura.Kind().cards...)
+		if k := a.Aura.Kind(); !k.usual.Outlasts() { // or it's one of yours already
+			added = append(added, slices.Repeat(k.shuffled(), a.Stacks)...)
 		}
 	}
 	return added
