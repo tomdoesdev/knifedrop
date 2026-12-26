@@ -1,5 +1,5 @@
 {"note": "You might find a keepsake at the end of a round. It has nothing to do with what was in it."}
 {"run": {"seed": 26, "trees": ["brawler"], "talents": ["bare_hands", "striker"], "delve": {"id": "crown", "path": ["camp"], "row": ["chest"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest"]}}}
-{"walk": true, "expect": {"run": {"keepsakes": 0}}}
+{"expect": {"run": {"keepsakes": 0}}}
 {"walk": true, "expect": {"said": ["a keepsake"]}}
 {"go": 2, "expect": {"run": {"keepsakes": 1, "delve": {"round": 2}}}}

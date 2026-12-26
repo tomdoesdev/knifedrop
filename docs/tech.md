@@ -13,7 +13,7 @@ Build the game in two parts, like a client and server, but inside **one program 
 
 How they talk:
 
-1. The client sends a **command**, such as "walk to the next card" or "play card 3 on this enemy".
+1. The client sends a **command**, such as "walk to the next fight" or "play card 3 on this enemy".
 2. The simulation checks it, applies the rules, and moves the world on.
 3. It sends back a list of **events**, such as "skeleton moved" or "skeleton took 6 damage".
 4. The client plays those events as animation and sound.
@@ -104,7 +104,7 @@ A run is a **JSON Lines** file: one JSON object on each line, played from top to
 | `put` | Puts a card `in` a place from 1 to 9, such as `{"put":"rats","in":3}`. The top floor is 1 to 3, and the bottom is 7 to 9. Matching monsters go on top of what's there, Another Prisoner takes whatever you put on them, and anything else swaps with it. If you have several the same, add the card's number: `"rats#12"` |
 | `back` | Take a board card back into your hand |
 | `reset` | Puts every card back where it was before you moved any, until you set off |
-| `walk` | Goes on to the next card on the board |
+| `walk` | Goes on to [the next thing that needs you](rules.md#a-round-on-the-board): a fight, something to open, a stop to remember, or the end of the board |
 | `pick` | Takes a card from [an unknown memory](rules.md#unknown-memories), by name, or `"none"` for the rest of it |
 | `go` | Takes a path on [the map](rules.md#the-map) to another stop, by its number. The way in is 0 |
 | `open` | Opens the stop you're at, such as a vault, or what's in front of you on the board, such as a Sealed Coffin |
@@ -124,7 +124,7 @@ A run is a **JSON Lines** file: one JSON object on each line, played from top to
   ```
 
 - **Checking a run:** put `run` inside `expect` to check what carries over: `outcome`, `fight` (its number), `between`, `health`, `max_health`, `strains`, `added` (cards that stay in your deck until you deal with them, such as Strain), `cards` (all of your own), `memories`, `experience`, `keepsakes`, `threat`, and `auras`.
-- **Checking the board:** `delve` inside `run` can check its `level`, `round`, `phase`, `row`, `hand`, `offer` (how many cards are offered), `picks` (how many you can still take), `facing` (each challenge this fight counts towards, and whether you're keeping to it), `deck` (how many cards are left in it), `at` (the stop you last reached), `to` (the one you're heading for), `threat_level`, `collars`, `keeper`, `asks` (what each floor asks for), `met` (whether each has it, such as `[true,false,true]`), `following` (who will be in your next fight), `kept` (the cards you gave away, which come back next round), and what's `ahead`: the `health`, `threat`, `strain`, `items`, `keeper` (whether threat would fill up), `fights`, and more, which are below. In a `row`, `"rats*3"` is three merged, and `"prisoner+rats"` is looking after a card.
+- **Checking the board:** `delve` inside `run` can check its `level`, `round`, `phase`, `paused` (whether you've [stopped before a fight](rules.md#stopping-before-a-fight)), `row`, `hand`, `offer` (how many cards are offered), `picks` (how many you can still take), `facing` (each challenge this fight counts towards, and whether you're keeping to it), `deck` (how many cards are left in it), `at` (the stop you last reached), `to` (the one you're heading for), `threat_level`, `collars`, `keeper`, `asks` (what each floor asks for), `met` (whether each has it, such as `[true,false,true]`), `following` (who will be in your next fight), `kept` (the cards you gave away, which come back next round), and what's `ahead`: the `health`, `threat`, `strain`, `items`, `keeper` (whether threat would fill up), `fights`, and more, which are below. In a `row`, `"rats*3"` is three merged, and `"prisoner+rats"` is looking after a card.
 - **Checking what's ahead.** These can be inside `ahead`, for everything you're shown before you walk:
   - `danger`, `tired`, and `rested`: lists in order of the fights still to come
   - `experience` and `memories`: what winning them all would bring

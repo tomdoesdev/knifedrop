@@ -409,6 +409,16 @@ func (p *Person) waysToGrow() []Command {
 	return all
 }
 
+// canGrow is whether there's anything you could remember, or a tree you could open.
+func (p *Person) canGrow() bool {
+	return slices.ContainsFunc(p.waysToGrow(), func(c Command) bool {
+		if c.Kind == OpenTree {
+			return p.CanOpen(c.Tree) == nil
+		}
+		return p.checkMemory(c) == nil
+	})
+}
+
 // specialtyCards previews the same changes that remembering this major
 // will make. Only work on a copy, as previews are also shown during fights.
 func (p *Person) specialtyCards(t Talent) []CardID {

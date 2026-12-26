@@ -31,7 +31,6 @@ func TestARowCardCanDoSeveralThings(t *testing.T) {
 		t.Errorf("got %+v, want the rats to be shaky", c)
 	}
 	mustDo(t, r, Command{Kind: WalkOn})
-	mustDo(t, r, Command{Kind: WalkOn})
 	if n := r.Fight.Stacks(You, "shaky"); n != 2 {
 		t.Errorf("you're shaky %d times, want 2", n)
 	}

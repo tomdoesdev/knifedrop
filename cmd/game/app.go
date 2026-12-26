@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -131,34 +132,53 @@ func (a *app) carryOn() {
 func (a *app) do(c sim.Command) {
 	a.hurry()
 	a.ptr.quiet, a.aimed = true, c.Target
+	events, ok := a.send(c)
+	if !ok {
+		return
+	}
+	a.direct(events)
+	if a.where() == "fight" && a.next.Between {
+		a.wait(620) // take in the last blow
+	}
+}
+
+// send does something in the rules, which finish straight away. It's false if it wasn't
+// allowed.
+func (a *app) send(c sim.Command) ([]sim.Event, bool) {
 	events, err := a.session.Do(c)
 	a.letGo()
 	if err != nil {
 		a.complain(err)
 	}
 	if err != nil && !errors.Is(err, session.ErrUnsaved) {
-		return
+		return nil, false
 	}
 	v := player.Look(a.session.Run)
 	a.next = &v
 	a.soon(v)
-	a.direct(events)
+	return events, true
 }
 
 // arrive is when the screen has caught up.
 func (a *app) arrive() {
-	if a.next == nil {
+	if a.next == nil || a.passBy() {
 		return
 	}
 	old, was := a.view, a.where()
-	a.view, a.next = *a.next, nil
-	if a.where() == was {
+	passed := a.passed
+	a.view, a.next, a.passed = *a.next, nil, false
+	if a.where() == was && !passed {
 		a.setTheStage()
 		return
 	}
 	now := a.view
 	a.view = old // it stays until it's dark
-	a.turn(func() { a.view = now; a.intermission = intermission{since: a.now, tree: a.tree}; a.setTheStage() })
+	a.turn(func() {
+		a.view = now
+		a.intermission = intermission{since: a.now, tree: a.tree}
+		a.people = nil
+		a.setTheStage()
+	})
 }
 
 // where is which screen the run is on.
@@ -180,13 +200,14 @@ func (a *app) where() string {
 }
 
 // offers is how you'd do something between fights, or nothing if you can't.
-func (a *app) offers(kind sim.CommandKind) *player.Choice {
-	for i := range a.view.Choices {
-		if a.view.Choices[i].Command.Kind == kind {
-			return &a.view.Choices[i]
-		}
+func (a *app) offers(kind sim.CommandKind) *player.Choice { return offered(a.view, kind) }
+
+func offered(v player.View, kind sim.CommandKind) *player.Choice {
+	i := slices.IndexFunc(v.Choices, func(c player.Choice) bool { return c.Command.Kind == kind })
+	if i < 0 {
+		return nil
 	}
-	return nil
+	return &v.Choices[i]
 }
 
 // fade goes dark, changes something, and comes back.

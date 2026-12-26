@@ -65,7 +65,6 @@ func checkComesBack(t *testing.T, id DelveCardID, level int) {
 	num := r.Delve.Hand[0].Num
 	mustDo(t, r, Command{Kind: PlaceCard, Num: num, Place: 1})
 	mustDo(t, r, Command{Kind: WalkOn})
-	mustDo(t, r, Command{Kind: WalkOn})
 	r.delve((*delver).beginRound)
 	i := slices.IndexFunc(r.Delve.Hand, func(c *DelveCard) bool { return c.Num == num })
 	if i < 0 || r.Delve.Hand[i].Level != min(TopLevel, level+1) || r.Threat != 0 {

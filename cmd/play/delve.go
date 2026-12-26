@@ -36,6 +36,9 @@ func (s screen) cards(v *player.Row) {
 		s.found(v)
 	default:
 		s.heading(v.Map)
+		if v.Paused {
+			s.say("You've stopped just before the next fight, because you've found something to spend")
+		}
 		s.places(v, name)
 		s.ahead(v.Ahead)
 	}

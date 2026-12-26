@@ -5,6 +5,5 @@
 {"end":true,"expect":{"enemies":[{"at":"r1","in":1,"hits":8},{"at":"r2","in":1,"hits":6}]}}
 {"activate":"greatsword"}
 {"play":"wide_swing"}
-{"walk":true}
 {"walk":true,"expect":{"enemies":[{"at":"r1","id":"ogre","in":3,"hits":38}]}}
 {"end":true,"expect":{"enemies":[{"at":"r1","id":"ogre","in":2,"hits":38}]}}

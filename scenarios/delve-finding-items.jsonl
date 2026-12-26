@@ -2,7 +2,6 @@
 {"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["trinket:3"],"hand":["ogre"],"deck":["quiet_corner"],"path":["camp"]}}}
 {"expect":{"run":{"delve":{"ahead":{"items":2}}}}}
 {"walk":true}
-{"walk":true}
 {"pick":"none"}
 {"pick":"none"}
 {"go":2,"expect":{"threat":2,"run":{"delve":{"round":2}}}}

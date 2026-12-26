@@ -21,7 +21,7 @@ const (
 	// And these are for the board.
 	PlaceCard // in the board, or on top of something there
 	TakeBack
-	WalkOn // to the next card in the board
+	WalkOn // to the next thing on the board that needs you
 	PickCard
 	TakePath   // to another stop on the map
 	OpenUp     // whatever's at this one

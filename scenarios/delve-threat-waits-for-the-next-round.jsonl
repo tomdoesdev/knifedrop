@@ -3,5 +3,4 @@
 {"walk":true}
 {"activate":"greatsword"}
 {"play":"wide_swing"}
-{"walk":true,"expect":{"run":{"delve":{"threat_level":2}}}}
-{"walk":true,"expect":{"enemies":[{"at":"r1","id":"skeleton","auras":{}}]}}
+{"walk":true,"expect":{"run":{"delve":{"threat_level":2}},"enemies":[{"at":"r1","id":"skeleton","auras":{}}]}}

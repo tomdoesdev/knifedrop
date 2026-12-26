@@ -4,5 +4,4 @@
 {"walk":true,"expect":{"run":{"delve":{"facing":{"thin_air":true}}}}}
 {"activate":"greatsword"}
 {"play":"wide_swing"}
-{"walk":true,"expect":{"said":["Challenge kept"],"run":{"auras":{"full_of_breath":1}}}}
-{"walk":true,"expect":{"auras":{"slow":2,"arriving_tired":1,"full_of_breath":1}}}
+{"walk":true,"expect":{"said":["Challenge kept"],"auras":{"slow":2,"arriving_tired":1,"full_of_breath":1}}}

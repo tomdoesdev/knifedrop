@@ -1,0 +1,10 @@
+{"note":"If a fight brings back a memory you can spend, you stop once, just before the next fight. Whatever you passed on the way has already happened."}
+{"run":{"seed":1,"health":40,"experience":4,"talents":["bare_hands","striker"],"trees":["brawler"],"deck":["punch"],"delve":{"id":"crown","row":["rats[rat+rat]:2","quiet_corner","rats[rat+rat]"]},"equipped":["greatsword"]}}
+{"walk":true}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
+{"expect":{"run":{"health":40,"memories":1,"delve":{"paused":false}}}}
+{"walk":true,"expect":{"said":["heal"],"run":{"between":true,"fight":1,"health":46,"delve":{"paused":true}}}}
+{"reload":true,"expect":{"run":{"delve":{"paused":true}}}}
+{"remember":"stubborn","expect":{"run":{"memories":0}}}
+{"walk":true,"expect":{"auras":{"caught_breath":1,"fleet_footed":1,"striker":1,"stubborn":1},"run":{"between":false,"fight":2,"delve":{"paused":false}}}}

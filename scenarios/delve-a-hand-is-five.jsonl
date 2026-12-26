@@ -1,5 +1,4 @@
 {"note":"Held cards count towards the five cards dealt for the next round."}
 {"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["quiet_corner"],"hand":["quiet_corner","quiet_corner","quiet_corner","quiet_corner"],"deck":["chest","chest","chest","chest","chest","chest","chest","chest"],"path":["camp"]}}}
 {"walk":true}
-{"walk":true}
 {"go":2,"expect":{"run":{"delve":{"round":2,"hand":["quiet_corner","quiet_corner","quiet_corner","quiet_corner","chest"]}}}}

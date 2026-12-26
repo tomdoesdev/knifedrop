@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image/color"
 	"math"
+	"slices"
 	"strings"
 
 	"knifedrop/player"
@@ -12,15 +13,18 @@ import (
 
 func modulo(a, b float64) float64 { return math.Mod(a, b) }
 
-// How long you look round a room before you go on by yourself.
-const lookRound = 1150.0
+// How long you stand somewhere before you go on by yourself.
+const lookRound = 500.0
 
 // walk is going through the board, a room at a time.
 func (a *app) walk(p pen) {
 	a.hall(p)
 	a.zone(zone{id: "stone", w: wide, h: high, do: a.letGo})
 	r := a.view.Row
-	if at := r.At - 1; at >= 0 && at < len(r.Places) {
+	switch at := r.At - 1; {
+	case r.Paused:
+		a.whosNext(p)
+	case at >= 0 && at < len(r.Places):
 		a.roomAround(p, r.Places[at].Card)
 	}
 	a.standAt(p, walkAt)
@@ -41,6 +45,23 @@ func (a *app) roomAround(p pen, c *player.RowCard) {
 	}
 	p.glow(1100, 500, 420, 330, hex("#ffcf7a"), .32)
 	p.picture(a.kit.picture("board/"+string(c.ID)), 620, 268, 960, 494)
+}
+
+// whosNext is who's waiting for you in the dark, when you've stopped just before a fight.
+func (a *app) whosNext(p pen) {
+	fights := a.view.Row.Ahead.Fights
+	if len(fights) == 0 {
+		return
+	}
+	var who []sim.EnemyID
+	for i := fights[0].From; i <= fights[0].Last; i++ {
+		who = append(who, a.cardAt(i).Who...)
+	}
+	who = who[:min(len(who), a.view.Ranks)]
+	p.glow((rankX(0)+rankX(sim.Rank(len(who)-1)))/2+100, 560, 260+110*float64(len(who)), 330, hex("#d5301f"), .3)
+	for i, id := range who {
+		a.posed(p.faded(.6), string(id), rankX(sim.Rank(i))+100, floor, foeTall)
+	}
 }
 
 // Where you stand when it isn't a fight.
@@ -98,14 +119,13 @@ func (a *app) stripZone(p pen, i int, x, y float64) {
 	a.zone(z)
 }
 
-// crossroads is anything to choose here: a gamble, or resting before you go on.
+// crossroads is anything to choose here: a gamble, or remembering something before a fight.
 func (a *app) crossroads(p pen) {
 	open, on := a.offers(sim.OpenUp), a.offers(sim.WalkOn)
 	switch {
 	case open != nil:
 		a.fork(p, append(sim.Signs{{Means: sim.SignHoldingOn}, {Means: sim.SignThen}}, a.gamble(p)...), open, on)
-	case on == nil:
-	case a.view.CanGrow:
+	case a.view.Row.Paused && a.view.CanGrow && on != nil:
 		w := a.offer(p, 760, "grow", sim.Signs{{Means: "memory", N: a.view.Memories}, {Means: sim.SignThen}, {Means: sim.SignGrowing}}, true, a.opens("talents"), saying("Remember something", "You've enough to take a talent"))
 		a.offer(p, 760+w+36, "go", sim.Signs{{Means: sim.SignStarting}}, false, func() { a.do(on.Command) }, saying(on.Name, on.Note))
 	}
@@ -167,15 +187,51 @@ func (a *app) offer(p pen, x float64, id string, line sim.Signs, main bool, do f
 // walking is whether you're in a room that you're only passing through.
 func (a *app) walking() bool { return a.scene == "run" && strings.HasPrefix(a.where(), "walk") }
 
-// goOn walks to the next room, once you've had a look at this one. It waits if there's
-// anything to choose.
+// goOn walks on by yourself, if you're standing somewhere with nothing left to choose. That's
+// only after carrying on with a run, or once you've spent what you stopped to spend.
 func (a *app) goOn() {
-	busy := !a.walking() || a.next != nil || a.fade != nil || a.over != "" || a.now-a.since < lookRound
-	on := a.offers(sim.WalkOn)
-	if busy || on == nil || a.view.CanGrow || a.offers(sim.OpenUp) != nil || a.script != nil && a.script.manual {
+	if !a.walking() || a.next != nil || a.fade != nil || a.over != "" || a.now-a.since < lookRound || !a.onlyPassing(a.view) {
 		return
 	}
-	a.do(on.Command)
+	a.do(sim.Command{Kind: sim.WalkOn})
+}
+
+// onlyPassing is whether there's nothing here for you to do but walk on.
+func (a *app) onlyPassing(v player.View) bool {
+	if a.script != nil && a.script.manual || !v.Between || v.Row == nil || v.Row.Phase != sim.Walking {
+		return false
+	}
+	choosing := offered(v, sim.OpenUp) != nil || v.Row.Paused && v.CanGrow
+	return !choosing && offered(v, sim.WalkOn) != nil
+}
+
+// passBy walks on without showing you the room, if there's nothing in it for you. Whatever
+// happens on the way is shown over what's already on the screen.
+func (a *app) passBy() bool {
+	if !a.onlyPassing(*a.next) || a.next.Row.Paused { // you might still be looking at your talents
+		return false
+	}
+	events, ok := a.send(sim.Command{Kind: sim.WalkOn})
+	if !ok {
+		return false
+	}
+	if i := slices.IndexFunc(events, func(e sim.Event) bool { return e.Kind == sim.FightStarted }); i >= 0 {
+		events = events[:i] // the rest belongs to the next screen
+	}
+	a.passed = true
+	a.direct(events)
+	a.then(a.walkOff)
+	a.wait(walkingOff)
+	return true
+}
+
+// How long you see yourself leave.
+const walkingOff = 340.0
+
+func (a *app) walkOff() {
+	you := a.you()
+	you.goal = wide + 200
+	you.play("walk", a.now)
 }
 
 // stop is somewhere on the map: a camp, a vault, or a crypt.

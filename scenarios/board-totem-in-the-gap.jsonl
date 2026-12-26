@@ -5,6 +5,5 @@
 {"play":"totem#1","at":"r5"}
 {"activate":"greatsword"}
 {"expect":{"run":{"delve":{"row":["trinket","standing_totem","ogre","chest","rats","","","",""],"ahead":{"danger":[1,2],"tired":[false,true]}}}},"play":"wide_swing"}
-{"walk":true}
 {"reload":true}
 {"walk":true,"expect":{"exertion":0,"enemies":[{"at":"r1","id":"ogre","auras":{"vulnerability":2}}]}}

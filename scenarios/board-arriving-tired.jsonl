@@ -3,10 +3,7 @@
 {"walk":true,"expect":{"exertion":0}}
 {"activate":"greatsword"}
 {"play":"wide_swing"}
-{"walk":true}
-{"walk":true}
 {"walk":true,"expect":{"exertion":3,"auras":{"arriving_tired":1}}}
 {"activate":"greatsword"}
 {"play":"wide_swing"}
-{"walk":true}
 {"walk":true,"expect":{"exertion":0,"auras":{}}}

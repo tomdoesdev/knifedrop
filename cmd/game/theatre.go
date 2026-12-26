@@ -31,6 +31,7 @@ type theatre struct {
 	flash   float64
 	snapped map[sim.Subject]float64 // when someone's plan was broken
 
+	passed   bool     // you've walked on, so whatever's next is somewhere else, even if it's another fight
 	aimed    sim.Rank // where the last thing you did was aimed
 	trouble  string
 	troubled float64
@@ -178,9 +179,6 @@ func (a *app) direct(events []sim.Event) {
 			show(a, e)
 		}
 	}
-	if a.where() == "fight" && a.next.Between {
-		a.wait(620) // take in the last blow
-	}
 	slices.SortStableFunc(a.beats, func(x, y beat) int { return cmp.Compare(x.at, y.at) })
 }
 
@@ -200,14 +198,22 @@ func (a *app) rolling() {
 	}
 }
 
-// hurry skips to the end of whatever's playing.
-func (a *app) hurry() {
+// playOut does everything that's left at once.
+func (a *app) playOut() {
 	for len(a.beats) > 0 {
 		do := a.beats[0].do
 		a.beats = a.beats[1:]
 		do()
 	}
-	a.arrive()
+}
+
+// hurry skips to the end of whatever's playing.
+func (a *app) hurry() {
+	a.playOut()
+	for a.next != nil { // walking on by yourself gives it more to play
+		a.arrive()
+		a.playOut()
+	}
 	if a.fade != nil && a.fade.change != nil {
 		change := a.fade.change
 		a.fade = nil

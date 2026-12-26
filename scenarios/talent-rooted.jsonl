@@ -5,5 +5,4 @@
 {"activate":"greatsword"}
 {"play":"wide_swing"}
 {"expect":{"run":{"between":true,"delve":{"row":["trinket","standing_totem","skeletons","","","","","",""]}}}}
-{"walk":true}
 {"walk":true,"expect":{"auras":{"caught_breath":1,"rooted":1},"enemies":[{"at":"r1","auras":{"vulnerability":2}}]}}

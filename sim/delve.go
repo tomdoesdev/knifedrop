@@ -44,6 +44,8 @@ type Delve struct {
 	Tired     bool      `json:"tired,omitempty"`     // no gap crossed since the last fight
 	Rested    bool      `json:"rested,omitempty"`    // the last thing you crossed was a gap
 	Victories []Victory `json:"victories,omitempty"` // fights won in this board
+	Reminded  bool      `json:"reminded,omitempty"`  // you've found something to spend since you were last asked about it
+	Paused    bool      `json:"paused,omitempty"`    // you've stopped just before a fight, in case you want to spend it
 
 	Travel // where you are on this level's map
 
