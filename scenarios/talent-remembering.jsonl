@@ -6,11 +6,11 @@
 {"remember":"lightning","fails":"haven't opened that tree"}
 {"remember":"bare_hands","fails":"no talent called"}
 {"remember":"heavy_hands","expect":{"said":["You remember Heavy hands"],"run":{"memories":8,"cards":["punch","punch","punch","roundhouse","headbutt","brace","brace","guard","hunker","feint","lunge","haymaker","haymaker","hammer_fist"]}}}
-{"remember":"heavy_hands","fails":"already remembered"}
+{"remember":"heavy_hands","fails":"already have that talent"}
 {"remember":"grappler","fails":"already know who you were"}
-{"remember":"all_in","fails":"nothing you've remembered leads to that"}
+{"remember":"all_in","fails":"you need a talent that leads to that one first"}
 {"remember":"worked_up","expect":{"run":{"memories":5}}}
-{"remember":"second_wind","fails":"nothing you've remembered leads to that"}
+{"remember":"second_wind","fails":"you need a talent that leads to that one first"}
 {"remember":"all_in","expect":{"run":{"memories":2}}}
 {"remember":"tireless","fails":"enough memories"}
 {"walk":true}

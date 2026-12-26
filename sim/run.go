@@ -16,7 +16,7 @@ const (
 var (
 	ErrInFight    = errors.New("you can't do that during a fight")
 	ErrRunOver    = errors.New("the run is over")
-	ErrFullHealth = errors.New("you can't heal any further")
+	ErrFullHealth = errors.New("you already have full health")
 	ErrNotTired   = errors.New("you don't need to rest")
 	ErrRestedHere = errors.New("you've already rested at this camp")
 	ErrPrepared   = errors.New("you've already prepared your equipment at this camp")

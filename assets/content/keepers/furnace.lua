@@ -7,7 +7,7 @@ delve_card {
 enemy {
   id = "furnace", name = "Furnace", health = 63, fixed_start = true,
   plan = {
-    { damage = 32, type = "fire", turns = 3, breaks = 38, winds_up = "draws a breath" },
+    { damage = 32, type = "fire", turns = 3, breaks = 38, winds_up = "breathes in" },
   },
 }
 

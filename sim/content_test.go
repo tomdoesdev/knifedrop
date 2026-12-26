@@ -262,10 +262,10 @@ func TestContentMistakes(t *testing.T) {
 func TestTextComesFromTheNumbers(t *testing.T) {
 	for fields, want := range map[string]string{
 		`damage(6)`:                              "6 damage",
-		`sweep(6), push()`:                       "6 damage to it and the ranks either side, push back 2 ranks",
-		`block(2), heal(3), recover(4), draw(1)`: "2 block, heal 3, lower your exertion by 4, draw a card",
+		`sweep(6), push()`:                       "6 damage to it and the enemies next to it, push it back 2 ranks",
+		`block(2), heal(3), recover(4), draw(1)`: "2 block, heal 3 health, recover 4 exertion, draw 1 card",
 		`draw(2)`:                                "draw 2 cards",
-		`damage(2, 3), delay()`:                  "2 damage, 3 times, delay it a turn",
+		`damage(2, 3), delay()`:                  "2 damage, 3 times, delay it by 1 turn",
 	} {
 		lib, err := loadText(`card { on_play={use_up()},cost=1,id = "x", name = "X", on_use = { ` + fields + ` } }`)
 		if err != nil {
@@ -518,8 +518,8 @@ func TestAuraText(t *testing.T) {
 	}
 	for id, want := range map[CardID]string{
 		"x": "6 damage, Ablaze 2 for 3 turns",
-		"y": "heal 1, you get Bold",
-		"z": "heal 1, you get Cold for a turn",
+		"y": "heal 1 health, you get Bold",
+		"z": "heal 1 health, you get Cold for 1 turn",
 	} {
 		if got := lib.cards[id].Text; got != want {
 			t.Errorf("got %q, want %q", got, want)
@@ -548,7 +548,7 @@ func TestMovesWithScripts(t *testing.T) {
 		plan   string
 		block  int
 		health int
-	}{{"hits for 10, one", 4, 7}, {"waits: two", 0, 27}, {"hits for 1, then slips back, three", 0, 28}} {
+	}{{"hits for 10, one", 4, 7}, {"waits: two", 0, 27}, {"hits for 1, then moves back, three", 0, 28}} {
 		if got := f.Plan(f.Enemies[0]); got != want.plan {
 			t.Errorf("turn %d: the plan is %q, want %q", turn+1, got, want.plan)
 		}
@@ -582,7 +582,7 @@ func TestMovesWithStacks(t *testing.T) {
 	withContent(t, `aura { id = "sore", name = "Sore", max_stacks = 5, text = "?", on_applied = function() end }
 		enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = { { damage = 1, on_hurting = { gain("sore", 3) } }, { prepare = "yells", on_land = { apply_others("sore", 2) } } } }`)
 	f := fightWith(NewEnemy("x", 0), NewEnemy("ogre", 1))
-	for _, want := range []string{"hits for 1 + Sore 3", "yells: others get Sore 2"} {
+	for _, want := range []string{"hits for 1, gives you Sore 3", "yells: other enemies get Sore 2"} {
 		if got := f.Plan(f.Enemies[0]); got != want {
 			t.Errorf("the plan is %q, want %q", got, want)
 		}

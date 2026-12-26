@@ -40,7 +40,7 @@ const (
 
 // untils is all of them, and how to say each one.
 var untils = map[Until]string{
-	untilHit: "until the next hit", untilAttack: "until your next attack", untilDeath: "while whoever gave it lives",
+	untilHit: "until the next hit", untilAttack: "until your next attack", untilDeath: "until the enemy that gave it is defeated",
 	atRest: "until you rest", atLevelEnd: "until you go down a level", atRunEnd: "for the rest of the run",
 }
 
@@ -64,7 +64,7 @@ func (t Term) Outlasts() bool {
 func (t Term) words() string {
 	switch {
 	case t.Turns == 1:
-		return " for a turn"
+		return " for 1 turn"
 	case t.Turns > 1:
 		return fmt.Sprintf(" for %d turns", t.Turns)
 	case t.Until != "":

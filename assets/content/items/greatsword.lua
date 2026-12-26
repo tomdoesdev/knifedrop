@@ -8,7 +8,7 @@ item {
 
 -- It has to be right behind them. If nobody's there, nothing happens.
 effect {
-  id = "cleaving", name = "Cleaving", text = "your first front hit each turn does {n} right behind them", signs = { "damage > n damage step" },
+  id = "cleaving", name = "Cleaving", text = "each turn, your first hit on rank 1 or 2 also does {n} to the enemy behind", signs = { "damage > n damage step" },
   only_if = function(game, me, hit) return hit.in_front end,
   on_blow = function(game, me, hit) game:damage(hit.behind, hit.amount) end, once_a_turn = true,
 }

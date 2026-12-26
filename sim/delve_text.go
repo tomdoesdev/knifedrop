@@ -13,10 +13,10 @@ func (c *DelveCard) Text() string {
 	if k.Kind == Terrain {
 		s.say(true, "%s", c.terrainText())
 		s.challenge(k.Challenge, c.Level)
-		s.say(true, "goes back in the deck if you don't fight in it")
+		s.say(true, "if you don't fight here, this card goes back in the deck")
 		return s.text()
 	}
-	s.say(k.Says != "", "pays for the danger of every fight it touches: %s", k.Says)
+	s.say(k.Says != "", "the reward depends on the danger of the fights this card touches: %s", k.Says)
 	s.monsters(c)
 	s.reaching(c)
 	s.gamble(c)
@@ -36,7 +36,7 @@ func (c *DelveCard) Summary() string {
 		return c.terrainText()
 	case k.Says != "":
 		main, _, _ := strings.Cut(k.Says, ". ")
-		return capital(main) + ". More from dangerous fights."
+		return capital(main) + ". Dangerous fights give more."
 	case k.fights():
 		var line sentences
 		line.monsters(c)
@@ -58,9 +58,9 @@ func (s *sentences) challenge(c *Challenge, level int) {
 	if c == nil {
 		return
 	}
-	s.say(true, "challenge, for every fight in it before you cross: %s", c.Text)
-	s.say(true, "if you do, %s", said(c.onKept, level))
-	s.say(true, "if not, %s", said(c.onBroken, level))
+	s.say(true, "challenge for every fight you have here: %s", c.Text)
+	s.say(true, "if you do it, %s", said(c.onKept, level))
+	s.say(true, "if you don't, %s", said(c.onBroken, level))
 }
 
 // said is a whole list, in one sentence.
@@ -191,7 +191,7 @@ func (s *sentences) neighbours(c *DelveCard) {
 // leaving is what happens to it afterwards.
 func (s *sentences) leaving(k DelveCardKind) {
 	if k.Becomes != "" {
-		s.say(true, "leaves %s", article(k.Becomes.Kind().Name))
+		s.say(true, "afterwards, this becomes %s", article(k.Becomes.Kind().Name))
 	}
 }
 
@@ -201,11 +201,11 @@ func Rouses(seen int) string {
 	case seen > mostSeen:
 		return "the Keeper comes"
 	case len(newcomers(seen)) > 0:
-		return "you could meet " + strings.Join(newcomers(seen), " and ")
+		return "you can meet " + strings.Join(newcomers(seen), " and ")
 	case leastLevel(seen) > leastLevel(seen-1):
 		return fmt.Sprintf("every monster is at least level %d", leastLevel(seen))
 	}
-	return "the dungeon adds reinforcements to future deals"
+	return "the dungeon adds monsters to later deals"
 }
 
 // newcomers is the monsters that only start turning up at a level of threat.
@@ -252,13 +252,13 @@ func (k StopKind) Text(level int) string {
 		s.say(r.here != "", "%s", r.here)
 	}
 	if k.Guard != "" {
-		s.say(true, "a level %d %s guards it, or higher if threat is", guardLevel(level), k.Guard.Kind().Name)
+		s.say(true, "a level %d %s guards it. Higher threat can make it a higher level", guardLevel(level), k.Guard.Kind().Name)
 	}
 	found := k.finds(k.onArrive, level)
 	s.say(found != "", "you find %s", found)
-	s.say(k.opens(), "open it for %s", k.finds(k.onOpen, level))
-	s.say(k.onMet != nil, "do what each floor asks on the way, and get: %s", said(k.onMet, level))
-	s.say(k.onUnmet != nil, "do what each floor asks on the way, or everyone on the last one gets: %s", starting(k.onUnmet, level))
+	s.say(k.opens(), "open it to get %s", k.finds(k.onOpen, level))
+	s.say(k.onMet != nil, "do what each floor asks on the way to get: %s", said(k.onMet, level))
+	s.say(k.onUnmet != nil, "do what each floor asks on the way. If you don't, every enemy on the last floor gets: %s", starting(k.onUnmet, level))
 	return s.text()
 }
 

@@ -89,7 +89,7 @@ func (m *muster) edge(l Link) {
 	switch c.Kind().Kind {
 	case Terrain:
 		m.Danger += c.Level
-		m.because("Fighting in %s, level %d", c.Name(), c.Level)
+		m.because("This fight is in %s, level %d", c.Name(), c.Level)
 		m.applyTerrain(c)
 	case Prize:
 	default:

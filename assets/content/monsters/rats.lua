@@ -50,7 +50,7 @@ enemy {
 enemy {
   id = "brood_rat", name = "Brood Rat", health = 8, fixed_start = true,
   plan = {
-    { prepare = "calls its litter", turns = 2, breaks = 7, winds_up = "starts to squeal", on_land = { summon("rat") } },
+    { prepare = "calls its young", turns = 2, breaks = 7, winds_up = "starts to squeal", on_land = { summon("rat") } },
     { damage = 2 },
   },
 }

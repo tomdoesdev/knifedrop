@@ -59,3 +59,7 @@ effect { id = "kindling", on_turn = { add_to_hand("flamethrower", n) } }
 - **Keep the Go code clean:** fix every lint warning the check finds, whatever it's about, and even if it was there before your change. Fix the code instead of hiding the warning with `//nolint` or a change to `.golangci.yml`. If you think a warning is wrong, ask first. `mise run lint` runs only the linter.
 - **Keep Go functions simple:** the linter allows a cognitive complexity of 7 or less, tests included. Bring it down by giving a nested block or a separate job its own well-named function. Don't change the order of checks, events, or random rolls to do it.
 - Use Bun instead of Node.js if JavaScript tooling is ever needed.
+
+Write game text in ISO 24495-1:2023 plain language
+
+Respond in ISO 24495-1:2023 plain language

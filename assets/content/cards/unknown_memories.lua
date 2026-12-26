@@ -29,14 +29,14 @@ card {
 
 card {
   id = "wide_kick", name = "Wide Kick", cost = 3,
-  description = "Deal {damage} to target and neighbors.",
+  description = "Deal {damage} to the target and the enemies next to it.",
   on_use = { sweep(5) },
   suits = function(you) if you:count("roundhouse") == 0 then return 4 end return 2 end,
 }
 
 card {
   id = "shoulder_barge", name = "Shoulder Barge", cost = 2,
-  description = "Deal {damage}. Push {push}.",
+  description = "Deal {damage}. Push it back {push}.",
   critical = "Gain {block}.",
   on_use = { damage(5), push() },
   range = { 1, 2 }, in_range = { block(3) },
@@ -52,7 +52,7 @@ card {
 
 card {
   id = "trip", name = "Trip", cost = 2,
-  description = "Deal {damage}.\nStun target.",
+  description = "Deal {damage}.\nStun the target.",
   on_use = { damage(2), apply("stunned") },
   suits = function(you) if you:knows("heavy_hands") then return 5 end return 2 end,
 }

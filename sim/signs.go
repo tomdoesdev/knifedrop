@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -119,9 +120,23 @@ func means(words ...string) Signs {
 	return line
 }
 
+// signNames is what the player calls a sign, if its own word isn't plain enough.
+var signNames = map[string]string{
+	SignBadCard:    "negative card",
+	SignBreathing:  "exertion back",
+	SignDiscarding: "discard",
+	SignEveryone:   "everyone else",
+	SignReeling:    "off balance",
+	SignShooting:   "ranged damage",
+	SignSpringing:  "trap",
+	SignStepping:   "move",
+	SignSuper:      "in range",
+	SignThrough:    "past block",
+}
+
 // String is how to say it to someone who can't see it.
 func (s Sign) String() string {
-	text := strings.ReplaceAll(s.Means, "_", " ")
+	text := cmp.Or(signNames[s.Means], strings.ReplaceAll(s.Means, "_", " "))
 	if s.Coin {
 		text = "(" + strings.ToLower(AuraID(s.Means).Kind().Name)
 	}

@@ -55,7 +55,7 @@ func (u use) describe(d *definition, in *content, c CardKind) string {
 		return do.say(in, c), true
 	})
 	if c.Charges > 0 {
-		text += fmt.Sprintf(", %d uses", c.Charges)
+		text += fmt.Sprintf(". You can use it %d times each fight", c.Charges)
 	}
 	return text
 }

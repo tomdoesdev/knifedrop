@@ -13,8 +13,8 @@ import (
 // to attack.
 
 var (
-	ErrNotComing = errors.New("they aren't about to hit you")
-	ErrAtFront   = errors.New("they're already at the front")
+	ErrNotComing = errors.New("that enemy isn't about to hit you")
+	ErrAtFront   = errors.New("that enemy is already at the front")
 	ErrPinned    = errors.New("you're Immobilized, so you can't move")
 )
 

@@ -7,7 +7,7 @@ item {
 }
 
 effect {
-  id = "resounding", name = "Resounding", text = "gain {n} block the first time you break an attack each turn",
+  id = "resounding", name = "Resounding", text = "the first time you break an attack each turn, gain {n} block",
   on_break = { block(n) }, once_a_turn = true,
 }
 aura { id = "resounding", name = "Resounding", max_stacks = 99, effects = { resounding = 1 } }

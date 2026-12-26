@@ -39,7 +39,7 @@ func (in *interpreter) link(c Chain) error {
 		return errors.New("a talent already gives you the card it earns")
 	}
 	earned.earned = true
-	earned.ChainText = "It's gone when your turn ends"
+	earned.ChainText = "This card lasts until the end of your turn"
 	earned.Text += ". " + earned.ChainText
 	in.cards[c.Earns] = earned
 
@@ -51,7 +51,7 @@ func (in *interpreter) link(c Chain) error {
 	if c.Consecutive {
 		order += " in a row"
 	}
-	in.describeLinks(c, fmt.Sprintf(". Chain: %s, for %s", order, earned.Name))
+	in.describeLinks(c, fmt.Sprintf(". Chain: play %s to earn %s", order, earned.Name))
 	return nil
 }
 

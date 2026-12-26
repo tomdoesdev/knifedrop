@@ -125,7 +125,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 [Timers](combat.md#timers-direction) explains why. These are the exact rules:
 
 - **Each move takes from 1 to 4 turns.** One that takes 1 lands as you end your turn. You see how long is left, how hard it will hit, and what it takes to break it.
-- **Breaking:** once hits have done enough damage since the move started, it's lost. The enemy is left **reeling** for the rest of that turn, and starts its next move as your turn ends. More hits while it's reeling don't count towards anything. Damage from an aura, such as burning, never counts.
+- **Breaking:** once hits have done enough damage since the move started, it's lost. The enemy is left **reeling** for the rest of that turn, which the game calls being off balance, and starts its next move as your turn ends. More hits while it's reeling don't count towards anything. Damage from an aura, such as burning, never counts.
 - **Each break makes the next one harder,** for that enemy, in that fight. It takes half as much again each time, so a 30 takes 45, then 60. Otherwise, an enemy who's alone and only has slow attacks would never get a turn.
 - **Only a move that takes 2 turns or more can be broken,** unless you have [Toe to toe](#remembering). Delaying a quick one doesn't change that. It doesn't have to be an attack.
 - **Delaying** adds a turn, and half the move's usual damage. A second delay adds the same again. Whatever you've already done towards breaking it still counts. The enemy's next move is back to normal.
@@ -537,12 +537,12 @@ The [Hollow Stair experiment](board.md) uses a default of five columns and five 
 |---|---|
 | Leave no empty places | All three places have a card |
 | Leave an empty place | At least one doesn't |
-| Have a fight, with nobody on their own | There's a fight, and every one has at least two cards of monsters. Merged cards count |
-| Have exactly one card of monsters | There's one, and it isn't merged |
+| Have a fight, with 2 or more monster cards in every fight | There's a fight, and every one has at least two cards of monsters. Merged cards count |
+| Have exactly 1 monster card | There's one, and it isn't merged |
 | Have some terrain | There's at least one |
 | Have a prize | There's at least one |
 | Start with a fight | The first place has a monster |
-| Have three different kinds of card | It has three of monsters, terrain, prizes, and events. The Keeper counts as a monster |
+| Have 3 different kinds of card | It has three of monsters, terrain, prizes, and events. The Keeper counts as a monster |
 
 **They're picked once you have your hand.** The rules set out random boards from it, and only use three that could each be met, with at least two at once. After 30 tries without finding any, the floors ask for nothing on that board, and nothing comes of it.
 

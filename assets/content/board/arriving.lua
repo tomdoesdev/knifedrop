@@ -11,12 +11,12 @@ delve_rule {
 
 aura {
   id = "arriving_tired", name = "Tired arrival", bad = true,
-  text = "start with 3 exertion",
+  text = "start the fight with 3 exertion already used",
   on_fight_start = { tire(3) },
 }
 
 aura {
   id = "caught_breath", name = "Rested arrival",
-  text = "start with an extra card",
+  text = "start the fight with 1 extra card",
   on_fight_start = { draw(1) },
 }

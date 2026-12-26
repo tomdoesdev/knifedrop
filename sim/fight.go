@@ -95,7 +95,7 @@ var (
 	ErrNoCard     = errors.New("there's no card there")
 	ErrUnplayable = errors.New("that card can't be played")
 	ErrNoTarget   = errors.New("there's no enemy there")
-	ErrWinded     = errors.New("you're still catching your breath")
+	ErrWinded     = errors.New("all of your exertion is locked, so you can only use your quick action or end your turn")
 	ErrNotClear   = errors.New("that card doesn't need clearing")
 	ErrBadDiscard = errors.New("you can only discard other cards from your deck that you could play")
 	ErrNoDrop     = errors.New("your hand isn't too full")

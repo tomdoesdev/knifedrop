@@ -71,7 +71,7 @@ aura { id = "taunting", name = "Taunting", effects = { sheltering = 75 } }
 enemy {
   id = "skeleton_brute", name = "Skeleton Brute", health = 16,
   plan = {
-    { damage = 14, front = true, turns = 3, breaks = 13, winds_up = "hefts its maul" },
+    { damage = 14, front = true, turns = 3, breaks = 13, winds_up = "lifts its heavy hammer" },
     { damage = 6, front = true },
   },
 }
@@ -80,7 +80,7 @@ enemy {
 enemy {
   id = "skeleton_mage", name = "Skeleton Mage", health = 8,
   plan = {
-    { prepare = "mutters over the bones", back = true, turns = 2, breaks = 7, winds_up = "gathers a cold light", on_land = { apply_others("mending", 3, 2) } },
+    { prepare = "chants over the bones", back = true, turns = 2, breaks = 7, winds_up = "gathers a cold light", on_land = { apply_others("mending", 3, 2) } },
     { damage = 4, back = true, on_hurting = { gain("vulnerability", 3, "hit") } },
   },
 }

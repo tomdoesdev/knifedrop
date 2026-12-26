@@ -9,7 +9,7 @@
 -- minors.lua     every minor
 
 tree {
-  id = "brawler", name = "Brawler", text = "The more tired you are, the more dangerous you get",
+  id = "brawler", name = "Brawler", text = "The more exertion you use, the more dangerous you get",
   keystones = { "striker", "heavy_hands", "grappler" },
   minors = { "warmed_up", "grudge", "stubborn", "shake_it_off", "openings", "follow_through", "pile_up", "cover_up" },
 }

@@ -29,7 +29,7 @@ talent {
 }
 effect {
   id = "combination", name = "Combination", once_a_turn = true,
-  text = "two Jabs in a row earn Uppercut. Your first chain each turn also draws a card",
+  text = "play 2 Jabs in a row to earn an Uppercut. Your first chain each turn also draws a card",
   on_chain = { draw(1) },
 }
 
@@ -42,12 +42,12 @@ talent {
 }
 effect {
   id = "keep_going", name = "Keep going",
-  text = "finish with Uppercut to start next turn one Jab into the chain",
+  text = "when you play Uppercut, your next turn starts as if you had already played 1 Jab",
   on_finisher = { gain("rhythm") },
 }
 effect {
   id = "in_rhythm", name = "In rhythm",
-  text = "start next turn one Jab into the chain",
+  text = "your next turn starts as if you had already played 1 Jab",
   signs = { "later > chain" },
   on_turn = { start_chains() },
 }
@@ -60,7 +60,7 @@ talent {
 }
 effect {
   id = "whos_next", name = "Who's next?", once_a_turn = true,
-  text = "your first kill each turn lowers your exertion by {n}",
+  text = "the first time you defeat an enemy each turn, recover {n} exertion",
   on_kill = { recover(n) },
 }
 
@@ -69,7 +69,7 @@ effect {
 talent { id = "knockout", name = "Knockout", effects = { knockout = true } }
 effect {
   id = "knockout", name = "Knockout",
-  text = "breaking an attack hurts them as much as it would have hurt you",
+  text = "when you break an attack, the enemy takes the damage it would have done to you",
   on_break = { damage(size) },
   after = { "second_wind", "openings" },
 }

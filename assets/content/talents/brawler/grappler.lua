@@ -15,7 +15,7 @@ talent {
 
 card {
   id = "throw", name = "Throw", cost = 2,
-  description = "Deal {damage}. Push {push}.",
+  description = "Deal {damage}. Push it back {push}.",
   critical = "Apply Vulnerability {vulnerability}.",
   on_use = { damage(4), push() },
   range = { 1, 2 }, in_range = { apply("vulnerability", 3, "hit") },
@@ -23,13 +23,13 @@ card {
 
 card {
   id = "shove", name = "Shove", cost = 2,
-  description = "Deal {damage}. Push {push}. Gain {block}.",
+  description = "Deal {damage}. Push it back {push}. Gain {block}.",
   on_use = { damage(3), push(), block(3) },
 }
 
 card {
   id = "haul", name = "Haul", cost = 1,
-  description = "Deal {damage}. Pull to front.",
+  description = "Deal {damage}. Pull it to rank 1.",
   critical = "Apply Vulnerability {vulnerability}.",
   on_use = { damage(2), drag() },
   range = { 4, 6 }, in_range = { apply("vulnerability", 3, "hit") },

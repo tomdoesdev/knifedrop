@@ -13,19 +13,19 @@ func about(e Enemy) []string {
 		all = append(all, fmt.Sprintf("Lands in %d turns, counting this one", e.Lands))
 	}
 	if e.FromBack {
-		all = append(all, "It has to be at the back to do this")
+		all = append(all, "It must be in the back ranks to do this")
 	}
 	if e.Breaks > 0 {
-		all = append(all, fmt.Sprintf("%d more damage from hits breaks it, so it never lands", e.Breaks))
+		all = append(all, fmt.Sprintf("To break this move, do %d more damage with hits. Then it never lands", e.Breaks))
 	}
 	if e.Delays > 0 {
-		all = append(all, "You've delayed it, so it hits harder")
+		all = append(all, "You delayed it, so it will do more damage")
 	}
 	if text := e.Shelter.Describe(); text != "" {
 		all = append(all, text)
 	}
 	if e.Leaves != "" {
-		all = append(all, "If it dies, "+e.Leaves)
+		all = append(all, "If you defeat it, "+e.Leaves)
 	}
 	return all
 }

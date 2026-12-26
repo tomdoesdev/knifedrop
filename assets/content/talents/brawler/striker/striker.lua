@@ -32,7 +32,7 @@ talent {
 -- Every blow counts for more towards breaking an attack.
 effect {
   id = "relentless", name = "Relentless",
-  text = "each of your blows counts for {n} more towards breaking an attack",
+  text = "each of your hits counts as {n} more damage towards breaking an attack",
   before_break = function(game, me, blow) return blow.amount end, signs = { "+n break" },
 }
 
@@ -44,13 +44,13 @@ card {
 
 card {
   id = "dazing_headbutt", name = "Dazing Headbutt", cost = 2,
-  description = "Deal {damage}.\nStun target.",
+  description = "Deal {damage}.\nStun the target.",
   on_use = { damage(3), apply("stunned") },
 }
 
 card {
   id = "push_kick", name = "Push Kick", cost = 1,
-  description = "Deal {damage}.\nPush {push}.",
+  description = "Deal {damage}.\nPush it back {push}.",
   on_use = { damage(2), push() },
 }
 

@@ -6,7 +6,7 @@ import (
 
 var (
 	ErrQuickUsed = errors.New("you've already used your quick action this turn")
-	ErrEmpty     = errors.New("no charges left this fight")
+	ErrEmpty     = errors.New("this equipment has no charges left for this fight")
 	ErrNoQuick   = errors.New("that equipment has no quick action")
 )
 

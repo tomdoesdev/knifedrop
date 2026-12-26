@@ -13,13 +13,13 @@ aura {
 -- The bad one, and then the good one. spike_trap.lua says how they work.
 card {
   id = "trip_line", name = "Trip Line", ground = true, cost = 1, on_play = { use_up() },
-  description = "If held at turn end, gain {threat}.",
+  description = "If you hold this at the end of your turn, gain {threat}.",
   on_caught = { threat(3) },
 }
 
 card {
   id = "snare", name = "Snare", ground = true, cost = 1, on_play = { use_up() },
-  description = "Delay an attack or trap for {trap_damage} and Vulnerability {vulnerability}.",
+  description = "Delay an attack, or set a trap: {trap_damage} and Vulnerability {vulnerability}.",
   on_use = { delay() },
   on_spring = { damage(6), apply("vulnerability", 3, "hit") },
 }

@@ -11,7 +11,7 @@ import (
 
 // gearCount is how many of your slots are full. They only matter between fights.
 func gearCount(v player.View) string {
-	return fmt.Sprintf("%d/%d slots", len(v.Equipped), v.Slots)
+	return fmt.Sprintf("%d of %d slots", len(v.Equipped), v.Slots)
 }
 
 // gearButton stays outside the fan of board cards even on a full board.
@@ -20,7 +20,7 @@ func (a *app) gearButton(p pen) {
 	p.notched(x, y, 228, 102, 14, pick(a.hot("gear"), slate, ink))
 	p.write(bold, 30, x+114, y+32, lamp, middle, "Equipment")
 	p.fitted(label, 22, x+114, y+71, 204, bone, middle, gearCount(a.view))
-	a.zone(zone{id: "gear", x: x, y: y, w: 228, h: 102, do: func() { a.gearPage = 0; a.opens("loadout")() }, tip: saying("Starting equipment", "Choose cards to start every fight with. The rest stay in your draw pile.")})
+	a.zone(zone{id: "gear", x: x, y: y, w: 228, h: 102, do: func() { a.gearPage = 0; a.opens("loadout")() }, tip: saying("Starting equipment", "Choose equipment to start every fight with. The rest stays in your deck.")})
 }
 
 // loadout keeps one control per physical copy. Paging leaves the active slots
@@ -31,11 +31,11 @@ func (a *app) loadout(p pen) {
 	p.box(0, 0, wide, high, faint(ink, .68))
 	p.write(bold, 48, 110, 96, lamp, left, "Starting equipment")
 	p.write(label, 32, 1810, 96, bone, right, gearCount(v))
-	p.write(label, 27, 110, 159, bone, left, "Equipped before the opening draw. Select a piece to return it to your deck.")
+	p.write(label, 27, 110, 159, bone, left, "You start every fight with these. Click one to put it back in your deck.")
 	a.slots(p)
 	p.write(bold, 32, 110, 560, lamp, left, "In your deck")
 	if len(v.Pack) > 0 {
-		p.write(label, 26, 360, 560, bone, left, pick(len(v.Equipped) < v.Slots, "Select a piece to equip it. You can also draw and play it during combat.", "You have no free slot, so you'd have to draw these and play them during combat."))
+		p.write(label, 26, 360, 560, bone, left, pick(len(v.Equipped) < v.Slots, "Click one to equip it. You can also draw and play it in a fight.", "You have no free slot. You can still draw and play these in a fight."))
 	}
 	a.packPage(p)
 	a.bigButton(p, "done", 1610, 984, sim.SignStarting, "Done", true, a.back)
@@ -46,7 +46,7 @@ func (a *app) slots(p pen) {
 	v := a.view
 	if v.Slots == 0 {
 		p.write(bold, 38, 960, 330, bone, middle, "You don't have any slots yet")
-		p.write(label, 28, 960, 386, fog, middle, "Prepare equipment at a camp to gain one.")
+		p.write(label, 28, 960, 386, fog, middle, "To get one, prepare your equipment at a camp.")
 		return
 	}
 	step := min(338, 1700/float64(v.Slots))
@@ -74,7 +74,7 @@ func (a *app) packPage(p pen) {
 	a.gearPage = min(a.gearPage, last)
 	first := a.gearPage * size
 	if len(cards) == 0 {
-		p.write(label, 31, 960, 732, bone, middle, "Find more gear in chests, vaults and monster drops.")
+		p.write(label, 31, 960, 732, bone, middle, "You can find more equipment in chests and vaults, and from monsters.")
 	}
 	for i, c := range cards[first:min(first+size, len(cards))] {
 		var equip func()
@@ -102,8 +102,8 @@ func (a *app) grant(p pen) {
 	p.box(0, 0, wide, high, faint(ink, .94))
 	p.write(bold, 50, 960, 134, lamp, middle, c.Name)
 	a.gridCard(p, "grant", deckFace(*c.Grant), 960, 218, 1.32, 1, saying(c.Grant.Name, c.Grant.Text), nil)
-	p.write(label, 29, 960, 694, bone, middle, fmt.Sprintf("Charges remaining %d   •   Spend one charge and your quick action to gain this card.", c.Uses))
-	a.bigButton(p, "activate", 960, 806, sim.SignQuickly, "Activate", true, func() { a.over = ""; a.do(sim.Command{Kind: sim.Activate, Index: a.which}) })
+	p.write(label, 29, 960, 694, bone, middle, fmt.Sprintf("Charges left: %d. Use 1 charge and your quick action to get this card.", c.Uses))
+	a.bigButton(p, "activate", 960, 806, sim.SignQuickly, "Use", true, func() { a.over = ""; a.do(sim.Command{Kind: sim.Activate, Index: a.which}) })
 	a.bigButton(p, "cancelGear", 960, 967, sim.SignNo, "Cancel", false, a.back)
 }
 

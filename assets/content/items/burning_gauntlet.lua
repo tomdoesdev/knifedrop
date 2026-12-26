@@ -9,7 +9,7 @@ item {
 -- One stack for each Gauntlet you're wearing.
 effect {
   id = "kindling", name = "Kindling",
-  text = "each turn starts with {n} Flamethrower in hand, for that turn",
+  text = "each turn, gain {n} Flamethrower for that turn",
   on_turn = { add_to_hand("flamethrower", n) },
 }
 aura { id = "kindled", name = "Kindled", max_stacks = 2, effects = { kindling = 1 } }
@@ -18,7 +18,7 @@ aura { id = "kindled", name = "Kindled", max_stacks = 2, effects = { kindling = 
 -- discarded, so it never gets into your deck.
 card {
   id = "flamethrower", name = "Flamethrower", cost = 2,
-  description = "Apply Burning {burning} to ranks 1–3 for 2 turns. Gone at turn end.",
+  description = "Apply Burning {burning} to ranks 1 to 3 for 2 turns. This card lasts until the end of your turn.",
   on_use = { burn_front("burning", 2, 2) },
   on_play = { use_up() },
   on_wait = { vanish() },

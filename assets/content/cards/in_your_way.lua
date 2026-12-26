@@ -3,15 +3,15 @@
 
 card {
   id = "fumble", name = "Fumble",
-  description = "Discard 1 attack to clear. Breaks your chain.",
+  description = "Discard 1 attack to clear this. Clearing it breaks your chain.",
   clear = { attacks = 1 },
   on_clear = { break_chains() },
-  text = "discard an attack to clear it, and break any chain",
+  text = "discard an attack to clear this. Clearing it breaks your chain",
 }
 
 card {
   id = "daze", name = "Daze",
-  description = "Discard 1 card to clear.",
+  description = "Discard 1 card to clear this.",
   clear = { cards = 1 },
-  text = "discard a card to clear it",
+  text = "discard a card to clear this",
 }

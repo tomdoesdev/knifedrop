@@ -7,6 +7,6 @@
 -- whoever you are.
 
 tree {
-  id = "shaman", name = "Shaman", text = "You claim the ground, then put them on it",
+  id = "shaman", name = "Shaman", text = "You place magic in the enemy line, then move enemies into it",
   keystones = { "lightning", "totem", "rain" },
 }

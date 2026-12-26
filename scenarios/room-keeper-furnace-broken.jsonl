@@ -8,5 +8,5 @@
 {"end":true}
 {"drop":["hammer_fist"]}
 {"play":"hammer_fist"}
-{"expect":{"said":["You break","draws a breath","Furnace's Vulnerability ends"],"enemies":[{"at":"r1","id":"furnace","hits":38,"in":3,"breaks":57}]},"play":"hammer_fist"}
+{"expect":{"said":["You break","breathes in","Furnace's Vulnerability ends"],"enemies":[{"at":"r1","id":"furnace","hits":38,"in":3,"breaks":57}]},"play":"hammer_fist"}
 {"note":"It takes more to break the next one, as it does for anyone."}

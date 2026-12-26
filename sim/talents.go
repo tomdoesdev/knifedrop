@@ -121,13 +121,13 @@ const (
 )
 
 var (
-	ErrKnown    = errors.New("you've already remembered that")
+	ErrKnown    = errors.New("you already have that talent")
 	ErrTreeShut = errors.New("you haven't opened that tree")
 	ErrTreeOpen = errors.New("that tree is already open")
 	ErrOnlyOne  = errors.New("you already know who you were")
 	ErrWho      = errors.New("choose who you were first")
-	ErrFull     = errors.New("you don't have room for any more of those")
-	ErrNotLed   = errors.New("nothing you've remembered leads to that")
+	ErrFull     = errors.New("you can't have any more talents of that kind")
+	ErrNotLed   = errors.New("you need a talent that leads to that one first")
 	ErrMemories = errors.New("you don't have enough memories")
 	ErrKeepsake = errors.New("you need a keepsake")
 )

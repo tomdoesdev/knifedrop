@@ -3,6 +3,6 @@
 {"play":"haul"}
 {"play":"haul"}
 {"play":"haul"}
-{"play":"haul","expect":{"enemies":[{"at":"r1","health":14,"plan":"reeling"}]}}
-{"play":"haul","expect":{"enemies":[{"at":"r1","health":6,"plan":"reeling"}]}}
+{"play":"haul","expect":{"enemies":[{"at":"r1","health":14,"plan":"off balance"}]}}
+{"play":"haul","expect":{"enemies":[{"at":"r1","health":6,"plan":"off balance"}]}}
 {"end":true,"expect":{"health":50,"enemies":[{"at":"r1","breaks":45}]}}

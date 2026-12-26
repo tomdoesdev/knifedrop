@@ -161,13 +161,13 @@ func (in *interpreter) finishTalent(id TalentID) error {
 		return err
 	}
 	if t.ReplaceWith != "" {
-		s.say(true, "replace a card of your choice with %s", in.cards[t.ReplaceWith].Name)
+		s.say(true, "replace a card you choose with %s", in.cards[t.ReplaceWith].Name)
 	}
 	for _, swap := range t.Swaps {
 		s.say(true, "every %s becomes %s", in.cards[swap.From].Name, in.cards[swap.To].Name)
 	}
-	s.say(t.Loses != nil, "out of your deck: %s", cardNames(t.Loses, in.cards))
-	s.say(t.Cards != nil, "for your deck: %s", cardNames(t.Cards, in.cards))
+	s.say(t.Loses != nil, "removed from your deck: %s", cardNames(t.Loses, in.cards))
+	s.say(t.Cards != nil, "added to your deck: %s", cardNames(t.Cards, in.cards))
 	if t.helps {
 		s.say(true, "%s", in.auras[AuraID(id)].Text)
 	}

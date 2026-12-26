@@ -182,7 +182,7 @@ Any other aura works by its `id` too, such as `gain("weaving")`. [Auras](../../d
 Put a list or a script at one of these, in an `effect` or an `aura`. **In the list, `n` is how strong the effect is, and `size` is how big the moment was.** You can multiply them, such as `n * 2`.
 
 ```lua
-effect { id = "second_wind", name = "Second wind", text = "a kill lowers your exertion by {n}", on_kill = { recover(n) } }
+effect { id = "second_wind", name = "Second wind", text = "when you defeat an enemy, recover {n} exertion", on_kill = { recover(n) } }
 ```
 
 | For | Moments |

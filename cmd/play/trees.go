@@ -11,9 +11,9 @@ import (
 // growing is what you could remember or open now.
 func (s screen) growing() {
 	if s.v.Undecided {
-		s.say("\nWho were you? Remember that before you go anywhere. Type trees to see where each one leads")
+		s.say("\nWho were you? Choose before you go anywhere. Type trees to see where each choice leads")
 	} else {
-		s.say("\nMemories: %d   Keepsakes: %d. Type trees to look through everything you could remember", s.v.Memories, s.v.Keepsakes)
+		s.say("\nMemories: %d   Keepsakes: %d. Type trees to see every talent", s.v.Memories, s.v.Keepsakes)
 	}
 	for _, t := range s.v.Trees {
 		if t.Why == "" {
@@ -104,7 +104,7 @@ func (s screen) talents(talents []player.Talent) {
 		}
 		s.say(" %s %-18s %s: %s%s", mark, t.ID, t.Name, t.Text, leads)
 		for _, c := range t.Cards {
-			s.say("     %d %s [%d] %s", c.Count, c.Name, c.Cost, withCritical(c.Text, c.Super))
+			s.say("     %d %s. Costs %d. %s", c.Count, c.Name, c.Cost, withCritical(c.Text, c.Super))
 		}
 		s.notes(notesIn(t.Cards))
 	}

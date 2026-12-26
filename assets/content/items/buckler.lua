@@ -7,7 +7,7 @@ item {
 }
 
 effect {
-  id = "deflection", name = "Deflection", text = "gain {n} block the first time you're missed each turn",
+  id = "deflection", name = "Deflection", text = "the first time an attack misses you each turn, gain {n} block",
   on_dodge = { block(n) }, once_a_turn = true,
 }
 aura { id = "deflecting", name = "Deflecting", max_stacks = 99, effects = { deflection = 1 } }

@@ -170,7 +170,7 @@ func (s *sentences) gamble(c *DelveCard) {
 	if k.Gamble.likes != emptyPlace {
 		likes = k.called(k.Gamble.likes)
 	}
-	s.say(true, "open it when you get there, or walk past. 1 of its %d marks is good, and each %s it touches turns another good", gambleMarks, likes)
+	s.say(true, "open it when you reach it, or walk past. 1 of its %d marks is good. Each %s it touches makes 1 more mark good", gambleMarks, likes)
 	s.say(true, "if it goes well: %s", said(k.Gamble.onWell, c.Level))
 	s.say(true, "if it goes badly: %s", said(k.Gamble.onBadly, c.Level))
 }
@@ -182,7 +182,7 @@ func (s *sentences) keeping(k DelveCardKind, level int) {
 	}
 	var to sentences
 	to.tell(k.onGiven, level, func(r rowDeed, n int) string { return r.itself(n) })
-	s.say(true, "give them any card of yours, by putting it here. It adds no threat, and it %s before it comes back next round", strings.Join(to, " and "))
+	s.say(true, "place any of your cards here to give it to them. It adds no threat. It %s, and comes back next round", strings.Join(to, " and "))
 }
 
 func (o Odds) String() string { return fmt.Sprintf("%d of %d", o.Good, o.Marks) }

@@ -9,13 +9,13 @@ adventurer {
 }
 
 effect {
-  id = "marta", name = "Marta's passive", text = "attacks do {n} more damage for every 4 full pips",
+  id = "marta", name = "Marta's passive", text = "your attacks do {n} more damage for every 4 exertion you have used",
   before_attack = function(game, me, attack) return attack.amount * math.floor(game.exertion / 4) end, signs = { "exertion > +n damage" },
 }
 
 adventurer {
   id = "pip", name = "Pip", tree = "shaman", recovery = 2,
   slots = 5,
-  passive = "Starts with five equipment slots",
+  passive = "Starts with 5 equipment slots",
   ability = { name = "Light fingers", description = "Draw a bonus card.", on_use = { draw_bonus(1) } },
 }

@@ -23,7 +23,7 @@ func (in *interpreter) readItem(d *definition) CardKind {
 		in.readUse(d, &g.Active)
 		g.Grants = g.Active.deals
 		c.Signs = append(c.Signs, g.Active.Signs...)
-		full += fmt.Sprintf(" Quick ×%d: %s", c.Charges, g.Active.Text)
+		full += fmt.Sprintf(" Quick action, %s: %s", charges(c.Charges), g.Active.Text)
 	}
 	c.Description = Description{{Text: full}}
 	return c
@@ -80,7 +80,7 @@ func (f *Fight) stepEnemy(from, step Rank) {
 // burnFront applies a timed condition without dealing an attack blow.
 func burnFront(g *given) deed {
 	it := g.gift()
-	return deed{gives: it.aura, calls: true, show: it.coins(theyHave), say: func(c *content, _ CardKind) string { return "first three ranks get " + it.named(c) }, do: some(it.n, func(f *Fight, _ Subject, _ moment, n int) {
+	return deed{gives: it.aura, calls: true, show: it.coins(theyHave), say: func(c *content, _ CardKind) string { return "enemies in ranks 1 to 3 get " + it.named(c) }, do: some(it.n, func(f *Fight, _ Subject, _ moment, n int) {
 		for at := range Rank(3) {
 			if f.canAim(at) {
 				f.giveAura(f.whoIsAt(at), it.aura, n, it.term)
@@ -92,9 +92,16 @@ func burnFront(g *given) deed {
 // wideSwing is one attack with two direct blows, including in forecasts.
 func wideSwing(g *given) deed {
 	q := g.amount("damage")
-	return deed{calls: true, blow: true, say: words("%d damage to both front ranks", q), show: signs(SignDamaging, q), do: some(q, func(f *Fight, _ Subject, _ moment, n int) {
+	return deed{calls: true, blow: true, say: words("%d damage to ranks 1 and 2", q), show: signs(SignDamaging, q), do: some(q, func(f *Fight, _ Subject, _ moment, n int) {
 		for at := range Rank(2) {
 			f.hit(at, n)
 		}
 	})}
+}
+
+func charges(n int) string {
+	if n == 1 {
+		return "1 charge"
+	}
+	return fmt.Sprintf("%d charges", n)
 }

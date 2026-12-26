@@ -58,6 +58,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 | [Later](docs/later.md) | Ideas for once a single run is fun: unlocks, the last one who didn't get out, affixes, relics, and the director | |
 | [The plan](docs/plan.md) | How far along everything is, what doesn't have a job any more, what to build next, and what to look for when you play | |
 | [Exact rules](docs/rules.md) | Every rule and number in the prototype, and where it is in the code | |
+| [Writing for players](docs/writing.md) | How to write the words a player reads, in plain language, and which word to use for each thing | |
 | [Content in Lua](docs/content.md) | How to write cards, items, characters, enemies, auras, and dungeons, and the limits on scripts | |
 | [Tech](docs/tech.md) | Code structure, testing, saving, and the engine | |
 

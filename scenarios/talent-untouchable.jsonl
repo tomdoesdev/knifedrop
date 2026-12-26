@@ -4,5 +4,5 @@
 {"play":"pocket_sand"}
 {"end":true,"expect":{"auras":{"untouchable":1,"untouched":1}}}
 {"drop":["brace"]}
-{"play":"punch","expect":{"said":["They missed you"],"auras":{"untouchable":1},"enemies":[{"at":"r1","health":34}]}}
+{"play":"punch","expect":{"said":["An attack missed you"],"auras":{"untouchable":1},"enemies":[{"at":"r1","health":34}]}}
 {"play":"punch","expect":{"enemies":[{"at":"r1","health":28}]}}

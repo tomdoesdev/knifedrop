@@ -67,9 +67,9 @@ func (a *app) settings(p pen) {
 	a.setting(p, 0, sim.SignOverexerts, "Screen shake", f.Shake, func() { f.Shake = !f.Shake })
 	a.setting(p, 1, sim.SignRetreats, "Less movement", f.Still, func() { f.Still = !f.Still })
 	a.setting(p, 2, "door", "Full screen", f.Full, func() { f.Full = !f.Full; ebiten.SetFullscreen(f.Full) })
-	a.level(p, 3, sim.SignLater, "Fight speed", &f.Speed, "Slow", "Usual", "Fast")
-	a.level(p, 4, "loud", "Sound", &f.Sound, "Off", "Quiet", "Usual", "Loud")
-	a.level(p, 5, "drum", "Music", &f.Music, "Off", "Quiet", "Usual", "Loud")
+	a.level(p, 3, sim.SignLater, "Fight speed", &f.Speed, "Slow", "Normal", "Fast")
+	a.level(p, 4, "loud", "Sound", &f.Sound, "Off", "Quiet", "Normal", "Loud")
+	a.level(p, 5, "drum", "Music", &f.Music, "Off", "Quiet", "Normal", "Loud")
 	a.bigButton(p, "every", x+300, y+h-90, sim.SignAnyCard, "Every symbol", false, a.opens("symbols"))
 	if a.scene == "run" {
 		a.bigButton(p, "leave", x+w-320, y+h-90, "door", "Save and leave", false, a.leave)

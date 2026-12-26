@@ -31,9 +31,9 @@ type blow struct {
 
 var (
 	ErrNoRoom    = errors.New("that needs an empty rank")
-	ErrNoShift   = errors.New("you can't move what you've put in the line")
-	ErrNotPlaced = errors.New("you haven't put that in the line")
-	ErrNotTaken  = errors.New("you can only take in something you'd call down, and only when you're tired")
+	ErrNoShift   = errors.New("you need a talent to move something you have placed")
+	ErrNotPlaced = errors.New("you haven't placed that")
+	ErrNotTaken  = errors.New("you can only use Lightning on yourself, and only when you have exertion to recover")
 )
 
 // Sets says whether this can go in an empty rank.
@@ -48,11 +48,11 @@ func (p Placed) Does() string {
 	does := k.blow().text
 	switch {
 	case k.strikes != nil:
-		return does + " to whoever's there next turn"
+		return does + " to the enemy there next turn"
 	case k.stands != nil:
-		return does + " to the ranks either side, each turn"
+		return does + " each turn to the enemy on each side"
 	}
-	return does + " to whoever you move there"
+	return does + " to the next enemy you move there"
 }
 
 func (c CardKind) blow() *blow {

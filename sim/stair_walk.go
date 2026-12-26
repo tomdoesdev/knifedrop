@@ -39,7 +39,7 @@ func (d *Delve) passage(i int, step StairStep) Passage {
 		p.Effect = c.Summary()
 	}
 	if p.Kind == Prize {
-		p.Effect = "No payout without a fight"
+		p.Effect = "Gives nothing without a fight"
 	}
 	p.Pending = d.pairable(i) && step.Span == 1 && i == len(d.Row)-1 && p.Row < d.Stair.Shape.Floors
 	if step.Span == 2 && c.ID == d.Row[i+1].ID {
@@ -290,7 +290,7 @@ func (m *muster) stairTeams(base []*DelveCard) {
 	case base[0].ID == base[1].ID:
 		c := base[0].clone()
 		c.Level = promoted(c, base[1])
-		m.because("Matched %s · level %d", c.Name(), c.Level)
+		m.because("Matching pair of %s: level %d", c.Name(), c.Level)
 		m.stairSide(c, 3)
 	default:
 		for _, c := range base {
@@ -319,11 +319,11 @@ func (m *muster) stairOpening() {
 	m.Followers = min(len(d.Following), mostRanked-len(m.who))
 	m.join(d.Following[:m.Followers], nil)
 	if left := len(d.Following) - m.Followers; left > 0 {
-		m.because("%d followers must wait for the next fight", left)
+		m.because("Followers that will wait for the next fight: %d", left)
 	}
 	m.arrive()
 	m.standingAuras()
-	m.AllEnemies = append(m.AllEnemies, ruled(onDeeper, d.Level-1, "How deep you are")...)
+	m.AllEnemies = append(m.AllEnemies, ruled(onDeeper, d.Level-1, "Your level of the dungeon")...)
 	m.Enemies = lineUp(m.who)
 	if m.Keeper {
 		neverWaits(m.Enemies, d.Plan().Keeper.Kind().Bands[0][0])

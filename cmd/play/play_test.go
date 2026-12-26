@@ -183,7 +183,7 @@ func checkScreen(t *testing.T, seed uint64, s *session.Session) {
 	var out strings.Builder
 	v := player.Look(s.Run)
 	screen{&out, v}.draw()
-	want := []string{fmt.Sprintf("Health %d/%d", v.Health, v.MaxHealth), fmt.Sprintf("Threat %d", v.Threat)}
+	want := []string{fmt.Sprintf("Health %d of %d", v.Health, v.MaxHealth), fmt.Sprintf("Threat %d", v.Threat)}
 	for _, text := range slices.Concat(want, choicesShown(v), fightShown(v), rowShown(v)) {
 		if !strings.Contains(out.String(), text) {
 			t.Fatalf("seed %d: there's no %q in\n%s", seed, text, &out)
@@ -281,7 +281,7 @@ func TestChoosingAnUnknownMemory(t *testing.T) {
 	}
 	shows(t, typed(t, s, "play wide_swing"), "Reward.", "pick none")
 	shows(t, typed(t, s, "pick none"), "Reward.", "Cards you can take: 1")
-	shows(t, typed(t, s, "pick "+string(s.Run.Delve.Found[0].Cards[0])), "is yours now, for the rest of the run")
+	shows(t, typed(t, s, "pick "+string(s.Run.Delve.Found[0].Cards[0])), "is yours for the rest of the run")
 }
 
 func shows(t *testing.T, got string, wants ...string) {

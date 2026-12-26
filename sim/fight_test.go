@@ -132,12 +132,12 @@ func TestClearingCosts(t *testing.T) {
 		discard []int
 		want    string
 	}{
-		{"curse", nil, "clearing a Curse means discarding 2 other cards"},
-		{"curse", []int{1}, "discarding 2 other cards"},
+		{"curse", nil, "to clear a Curse, discard 2 other cards"},
+		{"curse", []int{1}, "discard 2 other cards"},
 		{"curse", []int{1, 3}, ""},
-		{"chain", nil, "clearing a Chain means discarding 2 attacks"},
-		{"chain", []int{1}, "discarding 2 attacks"},
-		{"chain", []int{1, 3}, "discarding 2 attacks"},
+		{"chain", nil, "to clear a Chain, discard 2 attacks"},
+		{"chain", []int{1}, "discard 2 attacks"},
+		{"chain", []int{1, 3}, "discard 2 attacks"},
 		{"chain", []int{1, 2}, ""},
 	} {
 		f := skeletonFight(1)

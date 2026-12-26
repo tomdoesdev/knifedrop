@@ -13,7 +13,7 @@ delve_card {
 -- What you get for keeping to its challenge, until you go down a level.
 effect {
   id = "long_winded", name = "Long-winded",
-  text = "your exertion bar has {n} more",
+  text = "you can use {n} more exertion before you overexert",
   adds = "extra_pips",
 }
 aura {

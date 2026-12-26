@@ -16,7 +16,7 @@ aura { id = "frenzied", name = "Frenzied", max_stacks = 99, effects = { frenzy =
 
 effect {
   id = "ruptures", name = "Ruptures",
-  text = "each turn, gain {n} Rupture until turn end",
+  text = "each turn, gain {n} Rupture for that turn",
   on_turn = { add_to_hand("rupture", n) },
 }
 aura { id = "rupturing", name = "Rupturing", max_stacks = 99, effects = { ruptures = 1 } }
@@ -24,8 +24,8 @@ aura { id = "rupturing", name = "Rupturing", max_stacks = 99, effects = { ruptur
 -- More Bleeding starts all of it again, so this makes it worse and makes it last.
 card {
   id = "rupture", name = "Rupture", cost = 1, targeted = true,
-  description = "Increase their Bleeding by half and restart its timer. Gone at turn end.",
-  text = "half as much Bleeding again, rounded up, and all of it starts again",
+  description = "Increase the target's Bleeding by half and restart its timer. This card lasts until the end of your turn.",
+  text = "increase the target's Bleeding by half, rounded up, and restart its timer",
   signs = { "hurt > each_turn hurt" },
   on_use = function(game, target)
     game:apply(target, "bleeding", math.floor((game:stacks(target, "bleeding") + 1) / 2))

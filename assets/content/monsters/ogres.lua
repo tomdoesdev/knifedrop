@@ -50,7 +50,7 @@ enemy {
 
 enemy {
   id = "goblin_slinger", name = "Goblin Slinger", health = 7,
-  plan = { { damage = 3, back = true }, { damage = 7, back = true, turns = 2, breaks = 6, winds_up = "whirls its sling" } },
+  plan = { { damage = 3, back = true }, { damage = 7, back = true, turns = 2, breaks = 6, winds_up = "swings its sling" } },
 }
 
 enemy {

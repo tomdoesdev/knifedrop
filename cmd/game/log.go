@@ -32,7 +32,7 @@ const (
 // logButton takes the place of your memories, which you can't spend in a fight.
 func (a *app) logButton(p pen) {
 	p.symbol("scroll", 1690, 31, 34, faint(bone, pick(a.hot("log"), 1, .75)))
-	a.zone(zone{id: "log", x: 1660, y: 6, w: 60, h: 54, do: a.openLog, tip: saying("Combat log", "What's happened to you, and what you've done to them", "Or press L")})
+	a.zone(zone{id: "log", x: 1660, y: 6, w: 60, h: 54, do: a.openLog, tip: saying("Combat log", "See what has happened in this fight", "Or press L")})
 }
 
 func (a *app) openLog() {

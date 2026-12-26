@@ -71,10 +71,10 @@ func (p pen) frame(x, y, w, h, thick float64, c color.RGBA) {
 func (a *app) aboutRowCard(c player.RowCard) *tip {
 	t := says(c.Name, c.Text)
 	if c.Grows != "" {
-		t.rows = append(t.rows, tipRow{text: "Grows each " + c.Grows + " you hold it"})
+		t.rows = append(t.rows, tipRow{text: "Gains a level each " + c.Grows + " you keep it"})
 	}
 	if c.Holding > 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignThreat, N: c.Holding, Plus: true}}, "If held at commit"})
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignThreat, N: c.Holding, Plus: true}}, "Added if you still have this when you start"})
 	}
 	return t
 }

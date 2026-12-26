@@ -3,5 +3,5 @@
 {"play":"headbutt","expect":{"block":3,"enemies":[{"at":"r1","in":3,"hits":36,"breaks":22}]}}
 {"play":"punch"}
 {"play":"jab"}
-{"play":"headbutt","expect":{"enemies":[{"at":"r1","plan":"reeling"}]}}
+{"play":"headbutt","expect":{"enemies":[{"at":"r1","plan":"off balance"}]}}
 {"end":true,"expect":{"enemies":[{"at":"r1","in":3,"hits":24}]}}

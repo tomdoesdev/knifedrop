@@ -3,5 +3,5 @@
 {"walk":true,"expect":{"enemies":[{"at":"r1","id":"bone_king","health":45}]}}
 {"play":"haymaker"}
 {"play":"haymaker"}
-{"play":"haymaker","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"You beat the Keeper, with"}}}
+{"play":"haymaker","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"You defeated the Keeper with"}}}
 {"walk":true,"fails":"run is over"}

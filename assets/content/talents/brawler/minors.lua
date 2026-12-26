@@ -4,14 +4,14 @@
 talent { id = "warmed_up", name = "Warmed up", effects = { warmed_up = 4 } }
 effect {
   id = "warmed_up", name = "Warmed up",
-  text = "you start each fight with {n} exertion, and an extra card in your hand",
+  text = "start each fight with {n} exertion already used, and 1 extra card",
   on_fight_start = { tire(n), draw(1) },
 }
 
 talent { id = "grudge", name = "Grudge", effects = { grudge = true } }
 effect {
   id = "grudge", name = "Grudge",
-  text = "if an attack lands before you break it, the damage you'd done still counts towards breaking the next one",
+  text = "if an attack lands before you break it, your damage still counts towards breaking the next one",
   on_landing = { carry_over() },
   signs = { "break > each_turn" },
 }
@@ -19,21 +19,21 @@ effect {
 talent { id = "stubborn", name = "Stubborn", effects = { stubborn = true } }
 effect {
   id = "stubborn", name = "Stubborn", once_a_turn = true,
-  text = "the first attack to hurt you each turn draws you a card",
+  text = "the first time an attack hurts you each turn, draw a card",
   on_hurt = { draw(1) },
 }
 
 talent { id = "shake_it_off", name = "Shake it off", effects = { shake_off = true } }
 effect {
   id = "shake_off", name = "Shake it off",
-  text = "clearing a card that gets in your way draws you a card",
+  text = "when you clear a negative card, draw a card",
   on_clear = { draw(1) },
 }
 
 talent { id = "openings", name = "Openings", effects = { openings = true } }
 effect {
   id = "openings", name = "Openings", once_a_turn = true,
-  text = "the first time each turn that you break an attack or one misses you, draw a card",
+  text = "the first time each turn that you break an attack, or an attack misses you, draw a card",
   on_break = { draw(1) },
   on_dodge = { draw(1) },
 }
@@ -42,7 +42,7 @@ effect {
 talent { id = "follow_through", name = "Follow through", effects = { follow_through = 3 } }
 effect {
   id = "follow_through", name = "Follow through",
-  text = "up to {n} excess damage hits the next enemy behind a kill",
+  text = "when you defeat an enemy, up to {n} leftover damage hits the next enemy behind it",
   on_kill = { spill(n) },
   after = { "bloodlust", "whos_next" },
 }
@@ -50,13 +50,13 @@ effect {
 talent { id = "pile_up", name = "Pile-up", effects = { pile_up = 3 } }
 effect {
   id = "pile_up", name = "Pile-up",
-  text = "pushing one enemy into another does {n} damage to both",
+  text = "when you push one enemy into another, both take {n} damage",
   on_collide = { damage(n) },
 }
 
 talent { id = "cover_up", name = "Cover up", effects = { cover_up = 6 } }
 effect {
   id = "cover_up", name = "Cover up",
-  text = "overexerting gives you {n} block",
+  text = "when you overexert, gain {n} block",
   on_overexert = { block(n) },
 }

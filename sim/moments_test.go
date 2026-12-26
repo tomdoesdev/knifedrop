@@ -112,7 +112,7 @@ func TestAMoveCanDoSeveralThings(t *testing.T) {
 			{ damage = 5, on_hurting = { add_card("mud"), mend(size) }, on_land = { summon("x"), retreat() } } } }`)
 	f := fightWith(NewEnemy("x", 0))
 	f.Enemies[0].Health = 10
-	if got, want := f.Plan(f.Enemies[0]), "hits for 5 + Mud, heals for what gets through, an Imp joins, then slips back"; got != want {
+	if got, want := f.Plan(f.Enemies[0]), "hits for 5, adds a Mud to your deck, heals for the damage you take, an Imp joins, then moves back"; got != want {
 		t.Errorf("the plan is %q, want %q", got, want)
 	}
 	f.pass(t)

@@ -7,7 +7,7 @@ item {
 }
 
 effect {
-  id = "snagging", name = "Snagging", text = "your first hit each turn on someone you moved does {n} more", signs = { "drag > +n damage" },
+  id = "snagging", name = "Snagging", text = "each turn, your first hit on an enemy you moved does {n} more damage", signs = { "drag > +n damage" },
   only_if = function(game, me, hit) return hit.moved end,
   before_blow = function(game, me, hit) return hit.amount end, once_a_turn = true,
 }

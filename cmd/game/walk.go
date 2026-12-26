@@ -119,7 +119,7 @@ func (a *app) crossroads(p pen) {
 	if !a.view.Row.Paused || !a.view.CanGrow || on == nil {
 		return
 	}
-	w := a.offer(p, 760, "grow", sim.Signs{{Means: "memory", N: a.view.Memories}, {Means: sim.SignThen}, {Means: sim.SignGrowing}}, true, a.opens("talents"), saying("Remember something", "You've enough to take a talent"))
+	w := a.offer(p, 760, "grow", sim.Signs{{Means: "memory", N: a.view.Memories}, {Means: sim.SignThen}, {Means: sim.SignGrowing}}, true, a.opens("talents"), saying("Remember something", "You have enough memories to learn a talent"))
 	a.offer(p, 760+w+36, "go", sim.Signs{{Means: sim.SignStarting}}, false, func() { a.do(on.Command) }, saying(on.Name, on.Note))
 }
 
@@ -365,7 +365,7 @@ func (a *app) memory(p pen) {
 	p.glow(960, 250, 420, 330, hex("#bfe9f2"), .42)
 	if r.Found[0].Item {
 		p.write(bold, 56, 960, 170, lamp, middle, "Equipment found")
-		p.write(label, 32, 960, 242, bone, middle, "Take the card for your deck or leave it here")
+		p.write(label, 32, 960, 242, bone, middle, "Add a card to your deck, or leave it here")
 	} else {
 		p.picture(a.kit.picture("board/unknown_memory"), 720, 76, 480, 247)
 	}

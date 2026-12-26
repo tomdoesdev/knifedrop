@@ -13,6 +13,10 @@ const mostLines = 3
 
 var digits = regexp.MustCompile(`\d+`)
 
+// places are numbers that aren't amounts, so no sign has to show them: which rank it is, and
+// the one turn that a delay always takes.
+var places = regexp.MustCompile(`ranks? \d( (to|and|or) \d)?|by 1 turn`)
+
 // numbers is each one a line of signs has, and any that its coins stand for.
 func numbers(lines []Signs) map[string]bool {
 	seen := map[string]bool{}
@@ -52,7 +56,7 @@ func unsigned(c CardKind) (string, bool) {
 		return "", false
 	}
 	seen := numbers(c.Signs)
-	return find(digits.FindAllString(c.Text, -1), func(n string) bool { return !seen[n] && !alwaysTrue(n, c) })
+	return find(digits.FindAllString(places.ReplaceAllString(c.Text, ""), -1), func(n string) bool { return !seen[n] && !alwaysTrue(n, c) })
 }
 
 // alwaysTrue is for a number that's part of what a sign means, such as how far a push goes.
@@ -119,7 +123,7 @@ func TestReadSigns(t *testing.T) {
 	for text, want := range map[string]string{
 		"5 danger > +1 items":   "5 danger > +1 items",
 		"overexert > no lock":   "overexert > no lock",
-		"n breath":              "7 breath",
+		"n breath":              "7 exertion back",
 		"-n exertion or damage": "-7 exertion or damage",
 	} {
 		if line, err := readSigns(text, 7); err != nil || line.String() != want {

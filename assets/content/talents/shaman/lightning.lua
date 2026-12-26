@@ -14,7 +14,7 @@ talent {
 }
 card {
   id = "lightning", name = "Lightning", cost = 2,
-  description = "Strike a spot for {damage} {timing}.",
+  description = "Deal {damage} to a rank {timing}.",
   on_strike = { damage(10) },
 }
 
@@ -23,7 +23,7 @@ card {
 talent { id = "chain", name = "Chain", effects = { chaining = 50 } }
 effect {
   id = "chaining", name = "Chaining",
-  text = "{n}% of what you do to one enemy reaches the ones beside them",
+  text = "{n}% of the damage you do to an enemy also hits the enemies next to it",
   on_hit = { damage_beside(n) },
 }
 
@@ -34,12 +34,12 @@ talent {
 }
 effect {
   id = "gathering", name = "Gathering",
-  text = "each strike that lands makes later ones do {n} more damage",
+  text = "each Lightning that lands makes your later Lightning do {n} more damage",
   on_strike = { gain("charged", n) },
 }
 effect {
   id = "charge", name = "Charge",
-  text = "strikes do {n} more damage",
+  text = "Lightning does {n} more damage",
   before_strike = function(game, me, strike) return strike.amount end, signs = { "later > +n damage" },
 }
 aura { id = "charged", name = "Charged", max_stacks = 30, effects = { charge = 1 } }
@@ -51,7 +51,7 @@ talent {
 }
 effect {
   id = "eye_of_storm", name = "Eye of the storm",
-  text = "you can take in a strike yourself, to lower your exertion by up to {n}",
+  text = "you can use Lightning on yourself to recover up to {n} exertion",
   before_absorb = function(game, me, strike) return strike.amount end,
   signs = { "later > n breath" },
 }
@@ -63,7 +63,7 @@ talent {
 }
 effect {
   id = "endless", name = "Endless",
-  text = "what's still in the line after a fight is there in the next one",
+  text = "Totems and Lightning you have placed stay for the next fight",
   on_fight_end = { keep_line() },
   signs = { "death > held" },
 }
@@ -75,7 +75,7 @@ talent {
 }
 effect {
   id = "thunderhead", name = "Thunderhead",
-  text = "strikes land straight away",
+  text = "Lightning lands at once",
   before_waiting = { stop() },
   signs = { "no later" },
 }

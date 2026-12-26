@@ -6,7 +6,7 @@ import (
 )
 
 // ErrNothingMoved is for resetting a board that you haven't changed.
-var ErrNothingMoved = errors.New("everything's already where it started")
+var ErrNothingMoved = errors.New("every card is already where it started")
 
 // Layout is where every card was as you began setting out the board, so you can go back to it.
 // The cards are copies, because putting monsters on top of each other changes them.

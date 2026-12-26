@@ -8,7 +8,7 @@ import (
 var (
 	ErrNoChoice   = errors.New("choose what to do with that card")
 	ErrNoDraw     = errors.New("your draw pile is empty")
-	ErrWrongCount = errors.New("choose as many cards as it lets you find")
+	ErrWrongCount = errors.New("choose the number of cards that it lets you find")
 	ErrNotInDraw  = errors.New("that isn't in your draw pile")
 )
 

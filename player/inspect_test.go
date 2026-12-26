@@ -14,10 +14,10 @@ func TestAbout(t *testing.T) {
 		{"reeling", Enemy{}, []string{}},
 		{"a quick attack", Enemy{Lands: 1}, []string{"Lands when you end your turn"}},
 		{"a slow one you've delayed", Enemy{Lands: 3, Breaks: 14, Delays: 1}, []string{
-			"Lands in 3 turns, counting this one", "14 more damage from hits breaks it, so it never lands", "You've delayed it, so it hits harder",
+			"Lands in 3 turns, counting this one", "To break this move, do 14 more damage with hits. Then it never lands", "You delayed it, so it will do more damage",
 		}},
 		{"behind someone who's taunting you", Enemy{Shelter: Shelter{75, "the Skeleton Warrior's Taunting"}}, []string{
-			"Hits on it do 75% less damage, because of the Skeleton Warrior's Taunting",
+			"Hits on it do 75% less damage, because the Skeleton Warrior's Taunting protects it",
 		}},
 	} {
 		if got := about(tc.e); !slices.Equal(got, tc.want) {

@@ -151,9 +151,9 @@ func (c Choices) Ways() []Way {
 func (c Choices) Describe(w Way) string {
 	switch {
 	case w == Heal:
-		return fmt.Sprintf("heal %d", c.Heal)
+		return fmt.Sprintf("heal %d health", c.Heal)
 	case c.Find == 1:
-		return "find a card in your draw pile"
+		return "find 1 card in your draw pile"
 	}
 	return fmt.Sprintf("find %d cards in your draw pile", c.Find)
 }

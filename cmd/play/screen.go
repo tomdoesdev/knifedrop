@@ -42,13 +42,13 @@ func (s screen) draw() {
 		s.say("%s", whereabouts(v.Row))
 		threat += fmt.Sprintf(" (level %d. At %d, %s)", v.Row.Seen, v.Row.NextAt, v.Row.Next)
 	}
-	health := fmt.Sprintf("Health %d/%d", v.Health, v.MaxHealth)
+	health := fmt.Sprintf("Health %d of %d", v.Health, v.MaxHealth)
 	if !v.Between {
 		health += fmt.Sprintf("   Block %d", v.Block)
 	}
 	s.say("%s   %s   %s", v.Adventurer.Name, health, threat)
 	if v.Strains > 0 || v.Exhaustion > 0 {
-		s.say("Strain %d (%d make you exhausted)   Exhaustion %d", v.Strains, v.ExhaustedAt, v.Exhaustion)
+		s.say("Strain %d (you become exhausted at %d)   Exhaustion %d", v.Strains, v.ExhaustedAt, v.Exhaustion)
 	}
 	for _, a := range v.Auras {
 		s.condition("Condition: ", a)
@@ -84,20 +84,20 @@ func (s screen) fight() {
 	s.footing()
 	s.challenges(v.Row)
 	if v.Winded {
-		s.say("You've no pips left, so all you can do is take your quick action and end your turn. Then you'll have the whole bar again")
+		s.say("All your exertion is locked. You can only use your quick action, then end your turn. You get all of it back next turn")
 	}
 	if v.Warning != "" {
 		s.say("%s", v.Warning)
 	}
-	s.say("\nEnemies, in single file. The front %d ranks can hit you up close, and the back %d can aim and cast:", v.FrontRanks, v.BackRanks)
+	s.say("\nEnemies, from front to back. Close attacks come from the front %d ranks. Ranged attacks come from the back %d:", v.FrontRanks, v.BackRanks)
 	for _, e := range v.Enemies {
-		s.say("  %s  %s %d/%d: %s%s%s%s", e.At, e.Name, e.Health, e.MaxHealth, e.Plan, breaks(e), auras(e.Auras), sheltered(e))
+		s.say("  %s  %s, health %d of %d: %s%s%s%s", e.At, e.Name, e.Health, e.MaxHealth, e.Plan, breaks(e), auras(e.Auras), sheltered(e))
 	}
 	if len(v.Waiting) > 0 {
 		s.say("  Waiting behind them: %s", strings.Join(v.Waiting, ", "))
 	}
 	if len(v.GettingUp) > 0 {
-		s.say("  Getting back up next turn, unless you beat the rest first: %s", strings.Join(v.GettingUp, ", "))
+		s.say("  Getting back up next turn, unless you defeat the others first: %s", strings.Join(v.GettingUp, ", "))
 	}
 	for _, p := range v.Placed {
 		s.placed(p)
@@ -113,7 +113,7 @@ func (s screen) fight() {
 
 // dropping is your hand when it's too full, and you can't do anything else yet.
 func (s screen) dropping() {
-	s.say("\nYour hand is too full. Cards to discard first: %d. Type drop, and name them:", s.v.Drop)
+	s.say("\nYou have too many cards. Cards to discard first: %d. Type drop and their names:", s.v.Drop)
 	for _, c := range s.v.Hand {
 		name, about := string(c.ID), fmt.Sprintf("%s. %s", c.Name, c.Text)
 		if !c.Spare {
@@ -131,17 +131,17 @@ func nextBar(v player.View) string {
 	if v.Drop > 0 {
 		return ""
 	}
-	return fmt.Sprintf(", and %d next turn if you stop now", v.NextBar)
+	return fmt.Sprintf(". It'll be %d next turn if you end your turn now", v.NextBar)
 }
 
 // locked is what overexerting has done to the bar, or could do next.
 func (s screen) locked() {
 	v := s.v
 	if v.Locked > 0 && !v.Winded {
-		s.say("Locked: %d of the bar's %d, and %d next turn if you don't overexert", v.Locked, v.BarSize, v.NextLocked)
+		s.say("Locked exertion: %d of %d. Next turn it'll be %d if you don't overexert", v.Locked, v.BarSize, v.NextLocked)
 	}
 	if !v.Winded && v.Locks > 0 && v.Locks == v.BarSize-v.Locked {
-		s.say("If you overexert without killing anyone, you'll have none left, and LOSE your next turn")
+		s.say("Warning: if you overexert and don't defeat an enemy, you lose your next turn")
 	}
 }
 
@@ -149,9 +149,9 @@ func (s screen) locked() {
 func (s screen) stopping() {
 	switch {
 	case s.v.Dies:
-		s.say("If you stop now, you'll DIE")
+		s.say("Warning: if you end your turn now, you die")
 	case s.v.Loses > 0:
-		s.say("If you stop now, you'll lose %d health", s.v.Loses)
+		s.say("If you end your turn now, you lose %d health", s.v.Loses)
 	}
 }
 
@@ -159,7 +159,7 @@ func (s screen) stopping() {
 // already off what they'll hit for.
 func (s screen) dodging() {
 	if s.v.Dodges.Cost > 0 {
-		s.say("If you stop now, dodging will take %d exertion", s.v.Dodges.Cost)
+		s.say("If you end your turn now, dodging uses %d exertion", s.v.Dodges.Cost)
 	}
 }
 
@@ -175,7 +175,7 @@ func breaks(e player.Enemy) string {
 	if e.Breaks == 0 {
 		return ""
 	}
-	return fmt.Sprintf(". %d damage breaks it", e.Breaks)
+	return fmt.Sprintf(". Do %d damage to break it", e.Breaks)
 }
 
 // sheltered says if your hits won't do much, because of someone in front.
@@ -195,7 +195,7 @@ func (s screen) coming() {
 	for _, n := range s.v.Coming[1:] {
 		later = append(later, strconv.Itoa(n))
 	}
-	s.say("Together they'll hurt you for %d this turn, after anything you block or dodge. Then they'll hit for %s on the turns after, not counting what they haven't started", s.v.Coming[0], strings.Join(later, ", "))
+	s.say("This turn you'll take %d damage, after what you block and dodge. On the turns after that, the attacks they've already started will hit for %s", s.v.Coming[0], strings.Join(later, ", "))
 }
 
 // held is everything you could use.
@@ -209,7 +209,7 @@ func (s screen) held() {
 		s.card("play", handName(v.Hand, c), c)
 	}
 	if len(v.Equipped) > 0 {
-		s.say("Equipment you have on:")
+		s.say("Equipment you're wearing:")
 	}
 	for _, c := range v.Equipped {
 		if !c.Quick {
@@ -276,17 +276,18 @@ func handName(hand []player.Card, c player.Card) string {
 
 // card shows each way to use something, or why there isn't one.
 func (s screen) card(verb, name string, c player.Card) {
-	typed, about := verb+" "+name, fmt.Sprintf("%s. %s", c.Name, withCritical(c.Text, c.Super))
+	typed, about := verb+" "+name, c.Name+". "
 	if !c.Quick && !c.Negative {
-		about = fmt.Sprintf("[%d] %s", c.Cost, about)
+		about += fmt.Sprintf("Costs %d. ", c.Cost)
 	}
+	about += withCritical(c.Text, c.Super)
 	if c.Quick {
-		about += fmt.Sprintf(" (charges left %d)", c.Uses)
+		about += fmt.Sprintf(" (charges left: %d)", c.Uses)
 	}
 	about += extras(c) + losses(c.Losses)
 	switch {
 	case c.Clears:
-		s.row("clear "+string(c.ID)+" ...", about+" (and name the cards you give up)")
+		s.row("clear "+string(c.ID)+" ...", about+" (add the names of the cards to discard)")
 	case !c.Playable:
 		s.row("("+name+")", about)
 	case len(c.Targets) > 0:
@@ -315,13 +316,13 @@ func extras(c player.Card) string {
 		text = fmt.Sprintf(" (+%d damage now)", c.Bonus)
 	}
 	if c.Repeats {
-		text += " (plays twice)"
+		text += " (happens twice)"
 	}
 	if c.Continues {
 		text += " (next in your chain)"
 	}
 	if c.Timely {
-		text += " (GOOD TO PLAY NOW)"
+		text += " (works well now)"
 	}
 	if c.BonusCard {
 		text += " (bonus card)"
@@ -334,16 +335,16 @@ func extras(c player.Card) string {
 
 func (s screen) targets(typed string, c player.Card) {
 	for _, t := range c.Targets {
-		does := fmt.Sprintf("takes %d health", t.Loses)
+		does := fmt.Sprintf("loses %d health", t.Loses)
 		if c.Strikes {
 			does = "lands there next turn"
 		} else if t.Sets {
-			does = "sets it there"
+			does = "places it there"
 		}
 		s.row(fmt.Sprintf("%s %s", typed, t.At), does+outcome(t)+losses(t.Others)+super(t)+over(c.Overexerts)+after(t.Then))
 	}
 	if c.Absorbs > 0 {
-		s.row(fmt.Sprintf("%s choose %s", typed, sim.Absorb), fmt.Sprintf("take it in yourself, to lower your exertion by %d", c.Absorbs))
+		s.row(fmt.Sprintf("%s choose %s", typed, sim.Absorb), fmt.Sprintf("use it on yourself, to recover %d exertion", c.Absorbs))
 	}
 }
 
@@ -361,16 +362,16 @@ func losses(byRank map[sim.Rank]int) string {
 func outcome(t player.Target) string {
 	switch {
 	case t.Dies:
-		return ", and kills"
+		return ", and dies"
 	case t.Breaks:
-		return ", and breaks what it's doing"
+		return ", and you break its move"
 	}
 	return ""
 }
 
 func super(t player.Target) string {
 	if t.Super {
-		return ", critical effect"
+		return ", with the extra effect for this rank"
 	}
 	return ""
 }
@@ -382,7 +383,7 @@ func (s screen) ways(typed string, c player.Card) {
 		}
 		which := ""
 		if w.Finds > 0 {
-			which = fmt.Sprintf(" (and name %d from your draw pile)", w.Finds)
+			which = fmt.Sprintf(" (add the names of %d cards from your draw pile)", w.Finds)
 		}
 		s.row(fmt.Sprintf("%s choose %s", typed, w.Way), w.Text+which)
 	}
@@ -400,12 +401,12 @@ func after(then sim.Aftermath) string {
 	text := ""
 	switch {
 	case then.Dies:
-		text = ", and you'd DIE"
+		text = ", and you'd die"
 	case then.Loses > 0:
 		text = fmt.Sprintf(", and you'd lose %d health this turn", then.Loses)
 	}
 	if then.Steadies {
-		text += ", and you'd be fleet-footed again"
+		text += ", and you could dodge again"
 	}
 	return text
 }
@@ -416,7 +417,7 @@ func (s screen) deck() {
 		if c.Cleared > 0 {
 			cleared = fmt.Sprintf(", %d cleared", c.Cleared)
 		}
-		s.say("  %d %-18s [%d] %s (%s%s)", c.Count, c.ID, c.Cost, withCritical(c.Text, c.Super), c.From, cleared)
+		s.say("  %d %-18s Costs %d. %s (%s%s)", c.Count, c.ID, c.Cost, withCritical(c.Text, c.Super), c.From, cleared)
 	}
 	s.notes(notesIn(s.v.Deck))
 }
@@ -432,7 +433,7 @@ func notesIn(cards []player.DeckCard) []sim.Note {
 func (s screen) piles() {
 	s.say("Draw pile, in no order: %s", strings.Join(s.v.Draw, ", "))
 	s.say("Discard pile: %s", strings.Join(s.v.Discard, ", "))
-	s.say("Graveyard: %s", strings.Join(s.v.Graveyard, ", "))
+	s.say("Defeated enemies: %s", strings.Join(s.v.Graveyard, ", "))
 }
 
 func aura(a player.Aura) string {
@@ -441,7 +442,7 @@ func aura(a player.Aura) string {
 		name += fmt.Sprintf(" (%d)", a.Stacks)
 	}
 	if a.Left > 0 {
-		name += fmt.Sprintf(" for %d more turns", a.Left)
+		name += fmt.Sprintf(", turns left: %d", a.Left)
 	}
 	return name
 }
@@ -481,7 +482,7 @@ func counted[T any](all []T, id func(T) sim.CardID) string {
 
 // loadout only offers changes while setting out a board.
 func (s screen) loadout(edit bool) {
-	s.say("Equipment  %d/%d slots", len(s.v.Equipped), s.v.Slots)
+	s.say("Equipment slots used: %d of %d", len(s.v.Equipped), s.v.Slots)
 	for _, c := range s.v.Equipped {
 		typed := "Wearing " + string(c.ID)
 		if edit {
@@ -497,7 +498,7 @@ func (s screen) loadout(edit bool) {
 func (s screen) pack() {
 	for _, c := range s.v.Pack {
 		name := itemName(s.v.Pack, c)
-		about := fmt.Sprintf("[%d] %s. %s", c.Cost, c.Name, c.Text)
+		about := fmt.Sprintf("%s. Costs %d. %s", c.Name, c.Cost, c.Text)
 		if c.Playable {
 			s.row("equip "+name, about)
 		} else {

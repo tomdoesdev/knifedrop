@@ -137,7 +137,7 @@ func (d *Delve) checkSpend(c Command) error {
 		return ErrNoSuchCard
 	}
 	if c.Kind == ForceSlot && p.Hand[j].Kind().Kind != Monsters {
-		return errors.New("force needs a monster")
+		return errors.New("you can only force a locked card with a monster")
 	}
 	return nil
 }

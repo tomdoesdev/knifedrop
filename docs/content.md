@@ -127,7 +127,7 @@ If you forget the last step for a card or a talent, the game won't start, and sa
 
 ### Card descriptions
 
-Use `description` for the short text on a combat card or ability. Write the action in ordinary language. A placeholder inserts a quantity with its unit or icon. For example, `Deal {damage}.` shows “Deal 4” followed by a sword in the game. Text-only views read “Deal 4 damage.” Skip the unit after a placeholder. The game uses the sword, shield, heart, pip and card icons for common quantities. A starred card means a bonus draw. Text-only views include written units and plural forms.
+Use `description` for the short text on a combat card or ability. [Writing for players](writing.md) has the rules for the words. A placeholder inserts a quantity with its unit or icon. For example, `Deal {damage}.` shows “Deal 4” followed by a sword in the game. Text-only views read “Deal 4 damage.” Skip the unit after a placeholder. The game uses the sword, shield, heart, pip and card icons for common quantities. A starred card means a bonus draw. Text-only views include written units and plural forms.
 
 ```lua
 card {
@@ -144,7 +144,7 @@ card {
 | `{trap_damage}`, `{hurt}` | Damage when a trap springs, or damage taken from a card you hold |
 | `{block}`, `{heal}`, `{recover}` | Block, health or exertion from the matching effect |
 | `{draw}`, `{bonus}`, `{find}` | Cards drawn, drawn as bonuses, or chosen from the draw pile |
-| `{range}`, `{push}` | Enemy positions such as “the front two spots”, or the distance pushed |
+| `{range}`, `{push}` | Ranks such as “ranks 1 and 2”, or how many ranks a push moves them |
 | `{vulnerability}`, or any other aura | How much of it the card gives. Write its name first, as in `Apply Vulnerability {vulnerability}.` |
 | `{dodge_cost}` | The maximum exertion per dodge from a Weaving aura |
 | `{timing}` | When a strike lands, including Thunderhead |
@@ -152,7 +152,7 @@ card {
 
 Use `\n` to start a line. The first matching effect supplies a value. The loader rejects unknown, unmatched or unavailable placeholders. Use `critical` to show the positional bonus below the divider. Filled dots match the positions in `range`. The tooltip and terminal give the positions in words. For a single sentence without a divider, use `{range}` in `description` instead. Keep `text` on negative cards and scripts that require it. A script with no declared quantities can use plain prose.
 
-The deck shows base figures. A purple highlight marks bonus draws, extra effects in range and values increased by buffs. A three-hit attack at 2 damage per blow reads `3×2`. With an extra 3 on the first hit only it reads `5+2×2`. Aim at an enemy to see its modifiers. The HP label shows the immediate loss including repeated attacks and reactions, limited by remaining health. Delayed damage is separate.
+The deck shows base figures. A purple highlight marks bonus draws, extra effects in range and values increased by buffs. A three-hit attack at 2 damage per blow reads `3×2`. With an extra 3 on the first hit only it reads `5+2×2`. Aim at an enemy to see its modifiers. The label below the card shows the immediate loss including repeated attacks and reactions, limited by remaining health. Delayed damage is separate.
 
 ### Deeds
 

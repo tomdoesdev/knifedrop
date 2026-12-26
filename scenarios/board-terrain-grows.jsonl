@@ -3,7 +3,7 @@
 {"expect":{"run":{"delve":{"ahead":{"danger":[2,3,4],"tired":[false,false,false]}}}}}
 {"walk":true,"expect":{"auras":{"cleaving":3,"slow":1,"caught_breath":1}}}
 {"activate":"greatsword"}
-{"expect":{"said":["Thin air: now level 2."],"run":{"delve":{"row":["","trinket","","rats","thin_air:2","","","rats",""],"ahead":{"danger":[3,4]}}}},"play":"wide_swing"}
+{"expect":{"said":["Thin air is now level 2."],"run":{"delve":{"row":["","trinket","","rats","thin_air:2","","","rats",""],"ahead":{"danger":[3,4]}}}},"play":"wide_swing"}
 {"walk":true,"expect":{"auras":{"cleaving":3,"slow":2,"caught_breath":1}}}
 {"reload":true}
 {"activate":"greatsword"}

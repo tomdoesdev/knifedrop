@@ -4,6 +4,6 @@
 {"play":"brace","expect":{"locked":4,"exertion":5}}
 {"play":"brace","expect":{"locked":6,"exertion":3}}
 {"play":"brace","expect":{"locked":8,"exertion":1,"winded":false}}
-{"play":"brace","expect":{"locked":10,"exertion":0,"winded":true,"said":["The last of your pips lock"]}}
-{"play":"daze","fails":"catching your breath"}
-{"end":true,"expect":{"locked":0,"exertion":0,"winded":false,"said":["10 pips unlock. You have the whole bar back"]}}
+{"play":"brace","expect":{"locked":10,"exertion":0,"winded":true,"said":["All of your exertion is locked"]}}
+{"play":"daze","fails":"all of your exertion is locked"}
+{"end":true,"expect":{"locked":0,"exertion":0,"winded":false,"said":["10 of your exertion is unlocked. You can use all of it again"]}}

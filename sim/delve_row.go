@@ -75,9 +75,9 @@ func (d *Delve) placedClash(from int) Clash {
 	m.arrive()
 	m.assessFight()
 	m.faceRoom()
-	if deep := ruled(onDeeper, d.Level-1, "How deep you are"); deep != nil {
+	if deep := ruled(onDeeper, d.Level-1, "Your level of the dungeon"); deep != nil {
 		m.AllEnemies = append(m.AllEnemies, deep...)
-		m.because("Everyone has %s, because of how deep you are", stackedUp(deep))
+		m.because("Every enemy has %s, because you're deep in the dungeon", stackedUp(deep))
 	}
 	m.Enemies = lineUp(m.who)
 	if m.Keeper {
@@ -101,13 +101,13 @@ func (m *muster) arrive() {
 	m.Tired, m.Rested = m.d.Tired, m.d.Rested
 	switch {
 	case m.Tired:
-		why := "No gap since the last fight"
+		why := "You didn't leave a gap after the last fight"
 		if m.d.Stair != nil {
-			why = "No rest since the last fight"
+			why = "You haven't rested since the last fight"
 		}
 		m.start(onTired, why)
 	case m.Rested:
-		m.start(onRested, "You caught your breath just before this")
+		m.start(onRested, "You rested just before this fight")
 	}
 }
 
@@ -179,7 +179,7 @@ func (s *side) bringTeam(team []EnemyID) {
 		n := r.n.At(s.card.Level)
 		if r.leader {
 			led = append(led, r.gives(n, theirLevel))
-			s.because("%s: one is %s, because of their level", s.card.Name(), strings.ToLower(r.aura.Kind().Name))
+			s.because("%s: one enemy is %s, because of its level", s.card.Name(), strings.ToLower(r.aura.Kind().Name))
 			continue
 		}
 		s.give(r.gives(n, theirLevel), "their level")
@@ -197,7 +197,7 @@ func (m *muster) addLate() {
 		m.join(c.Who()[:1], nil)
 	}
 	if len(late) > 0 {
-		m.because("%d you never faced will fight beside the Keeper", len(late))
+		m.because("Monsters you skipped that now fight beside the Keeper: %d", len(late))
 	}
 }
 

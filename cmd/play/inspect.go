@@ -10,7 +10,7 @@ import (
 func (s screen) inspect(at string) {
 	seen := slices.DeleteFunc(slices.Clone(s.v.Enemies), func(e player.Enemy) bool { return at != "" && e.At.String() != at })
 	if len(seen) == 0 {
-		s.say("there's no enemy there to inspect.")
+		s.say("There's no enemy there.")
 	}
 	for _, e := range seen {
 		s.closely(e)
@@ -18,7 +18,7 @@ func (s screen) inspect(at string) {
 }
 
 func (s screen) closely(e player.Enemy) {
-	s.say("\n%s at %s   Health %d/%d", e.Name, e.At, e.Health, e.MaxHealth)
+	s.say("\n%s at %s   Health %d of %d", e.Name, e.At, e.Health, e.MaxHealth)
 	s.say("  Now: %s", e.Plan)
 	for _, line := range e.About {
 		s.say("       %s", line)

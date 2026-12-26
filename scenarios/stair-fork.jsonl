@@ -5,7 +5,7 @@
 {"select":13,"fails":"there's no path there from here"}
 {"swap":"quiet_corner","in":13,"fails":"there's no path there from here"}
 {"force":"skeletons","in":12,"fails":"there's no path there from here"}
-{"force":"quiet_corner","in":13,"fails":"force needs a monster"}
+{"force":"quiet_corner","in":13,"fails":"only force a locked card with a monster"}
 {"swap":"quiet_corner","in":12,"expect":{"run":{"delve":{"hand":["skeletons","skeletons"],"reachable":[16,18,20]}}}}
 {"undo":true,"expect":{"run":{"delve":{"reachable":[12,14],"hand":["quiet_corner","skeletons"],"line":["ghouls","chest"]}}}}
 {"force":"skeletons","in":13,"expect":{"run":{"delve":{"extra":["","","skeletons"],"reachable":[17,19,20]}}}}

@@ -115,7 +115,7 @@ func (s Shelter) Describe() string {
 	if s.Percent == 0 {
 		return ""
 	}
-	return fmt.Sprintf("Hits on it do %d%% less damage, because of %s", s.Percent, s.From)
+	return fmt.Sprintf("Hits on it do %d%% less damage, because %s protects it", s.Percent, s.From)
 }
 
 type Aura struct {
@@ -332,7 +332,7 @@ func list[From, To any](from []From, show func(From) To) []To {
 
 // warning says if the Strains you'd win with would exhaust you.
 func warning(r *sim.Run) string {
-	for more, how := range []string{"If you won now,", "If you won by overexerting yourself,"} {
+	for more, how := range []string{"If you won now,", "If you overexerted to win now,"} {
 		switch exhausts, kills := r.WouldExhaust(more); {
 		case kills:
 			return how + " you'd die of exhaustion"
@@ -352,17 +352,17 @@ func ending(r *sim.Run) string {
 	case r.Outcome == sim.Won && d == nil:
 		return fmt.Sprintf("You won with %d health left.", r.Health)
 	case r.Outcome == sim.Won && d.Level < len(d.Plan().Levels):
-		return fmt.Sprintf("You beat the Keeper on level %d, long before you were ready. That's a miracle! You leave with %d health.", d.Level, r.Health)
+		return fmt.Sprintf("You defeated the Keeper on level %d, much earlier than expected! You leave with %d health.", d.Level, r.Health)
 	case r.Outcome == sim.Won:
-		return fmt.Sprintf("You beat the Keeper, with %d health left.", r.Health)
+		return fmt.Sprintf("You defeated the Keeper with %d health left.", r.Health)
 	case r.Fight.Outcome == sim.Won && r.MaxHealth() <= 0:
 		return "You won the fight, but died of exhaustion."
 	case d == nil:
 		return "You lost the fight."
 	case d.Door:
-		return fmt.Sprintf("The Keeper beat you, on level %d.", d.Level)
+		return fmt.Sprintf("The Keeper defeated you on level %d.", d.Level)
 	}
-	return fmt.Sprintf("You died on level %d, in round %d.", d.Level, d.Round)
+	return fmt.Sprintf("You died on level %d in round %d.", d.Level, d.Round)
 }
 
 // cardOf describes a card, and works out what you could do with it right now.
@@ -460,7 +460,7 @@ func aurasOf(auras []sim.AuraOn) []Aura {
 func viewDeck(e sim.DeckEntry) DeckCard {
 	card, from := e.Card.Kind(), e.From
 	if from == "" {
-		from = "Added this fight"
+		from = "added this fight"
 	}
 	text := card.Text
 	if len(card.Description) > 0 {

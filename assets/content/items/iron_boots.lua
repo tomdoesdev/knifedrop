@@ -7,7 +7,7 @@ item {
 }
 
 effect {
-  id = "stomping", name = "Stomping", text = "the first enemy you push each turn takes {n} damage",
+  id = "stomping", name = "Stomping", text = "each turn, the first enemy you push takes {n} damage",
   on_push = { damage(n) }, once_a_turn = true,
 }
 aura { id = "stomping", name = "Stomping", max_stacks = 99, effects = { stomping = 1 } }

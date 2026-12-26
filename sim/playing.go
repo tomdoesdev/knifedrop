@@ -120,9 +120,9 @@ func (f *Fight) carryOut(card Card, target Rank) {
 		case card.Kind().Item():
 			f.perform(card, target)
 		case f.WouldOverexert(card):
-			f.playTwice(card, target, "You give it everything", f.performAgain)
+			f.playTwice(card, target, "You overexert yourself", f.performAgain)
 		case f.Repeats(card):
-			f.playTwice(card, target, "They missed you", f.perform)
+			f.playTwice(card, target, "An attack missed you", f.perform)
 		default:
 			f.perform(card, target)
 		}

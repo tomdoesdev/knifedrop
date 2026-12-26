@@ -4,6 +4,6 @@
 {"drop":["strain","brace"],"fails":"only discard other cards"}
 {"drop":["brace","brace"],"expect":{"hand":["strain","brace","brace","brace","brace"]}}
 {"play":"strain","fails":"can't be played"}
-{"clear":"strain","discard":["brace","brace"],"fails":"only by resting"}
-{"clear":"strain","fails":"only by resting"}
+{"clear":"strain","discard":["brace","brace"],"fails":"Rest at a camp to remove it"}
+{"clear":"strain","fails":"Rest at a camp to remove it"}
 {"end":true,"expect":{"round":3,"strains":1,"graveyard":[],"discard":["brace","brace","strain"]}}

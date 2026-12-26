@@ -24,7 +24,7 @@ func (f *Fight) tireOut(killed bool) {
 	f.Exertion = max(0, f.Limit()-lockSize)
 	switch {
 	case killed:
-		f.emit(Event{Kind: BreathKept, Text: "The kill steadies you"})
+		f.emit(Event{Kind: BreathKept, Text: "You defeated an enemy, so you don't tire"})
 	case f.stopped(You, beforeLock):
 		f.emit(Event{Kind: BreathKept, Text: "You don't tire"})
 	default:
@@ -47,7 +47,7 @@ func (f *Fight) recoverBar() {
 		f.eased++
 		whole := ""
 		if f.Locked == 0 {
-			whole = "You have the whole bar back"
+			whole = "You can use all of it again"
 		}
 		f.emit(Event{Kind: PipsBack, Amount: back, Blocked: f.Limit(), Text: whole})
 	}

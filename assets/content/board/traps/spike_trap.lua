@@ -21,7 +21,7 @@ aura {
 -- Play it, and you've stepped around it.
 card {
   id = "spike", name = "Spike", ground = true, cost = 1, on_play = { use_up() },
-  description = "If held at turn end, take {hurt}.",
+  description = "If you hold this at the end of your turn, take {hurt}.",
   on_caught = { hurt(4) },
 }
 
@@ -29,7 +29,7 @@ card {
 -- to whoever you push or drag there.
 card {
   id = "spike_pit", name = "Spike Pit", ground = true, cost = 1, on_play = { use_up() },
-  description = "Deal {damage} or trap for {trap_damage}.",
+  description = "Deal {damage}, or set a trap: {trap_damage}.",
   on_use = { damage(4) },
   on_spring = { damage(12) },
 }

@@ -13,47 +13,50 @@ import (
 )
 
 const help = `The Hollow Stair
-  select 2             choose an open slot in this row
-  swap quiet_corner 12 replace an open slot and keep its card
-  force skeletons 13   spend a monster to reach a locked slot and fight it too
-  scout select 2       preview any select, swap or force without spending it
-  undo                 take back the last pick and its hand change
-  commit               start the walk once every row is chosen
-  walk                 continue along the line
-  equip buckler        put gear in a slot before walking, so you start fights with it.
-                       Use "unequip buckler" to put it back in your deck
-  pick grit            take a card from loot or an unknown memory, or "pick none"
-  Use the copy number to distinguish duplicates, e.g. "force rats#12 13"
+  select 2             pick an open card in this row
+  swap quiet_corner 12 swap a card from your hand with an open card
+  force skeletons 13   use a monster to reach a locked card. You fight that monster too
+  scout select 2       see what select, swap, or force would do, without doing it
+  undo                 take back your last pick
+  commit               start walking, once you've picked a card from every row
+  walk                 go on to the next card on your route
+  equip buckler        put equipment in a slot before you walk, so you start fights with it.
+                       To put it back in your deck, use "unequip buckler"
+  pick grit            take a card you've been offered, or "pick none"
+  If you have two of a card, add its number, such as "force rats#12 13"
 
 The map
-  go 3                 take the path to a stop, by its number on the map
+  go 3                 go to a stop, by its number on the map
   open                 open a vault
-  rest                 clear a Strain, at a camp. The first time, you also get a Well Rested card
-  prepare              gain an equipment slot at a camp, instead of resting
+  rest                 clear 1 Strain at a camp. The first time, you also get a Well Rested card
+  prepare              gain 1 equipment slot at a camp, instead of resting
 
-Growing, any time between fights
-  trees                look through every tree, and what's in it
+Talents, any time between fights
+  trees                see every tree, and the talents in it
   remember striker     take a talent
   remember whos_next replace jab    trade one Jab for the offered card
   unlock shaman        open another tree
 
 Fighting
-  play punch r1        play a card at an enemy. The rank can be left out if there's only one
-  play spike_pit r4    set a trap in an empty rank, then push or drag someone there
+  play punch r1        play a card on an enemy. If there's only one, you can leave out the rank
+  play spike_pit r4    place a trap in an empty rank, then move an enemy there
   play lightning choose absorb
-                       take a strike in yourself, with the right talent
-  move totem r3        move something you've put in the line, with the right talent
+                       use Lightning on yourself, if you have the talent for it
+  move totem r3        move something you've placed, if you have the talent for it
   play well_rested choose find punch roundhouse
-  activate hookblade r2    use a charge and your quick action
-  play buckler         put gear on from your hand for this fight. It doesn't need a slot
-  clear daze punch     clear a card by giving up others
-  drop punch brace     discard cards, when you draw more than you can hold
-  ability, end
+                       choose what a card does, and which cards to find
+  activate hookblade r2
+                       use a charge and your quick action
+  play buckler         wear equipment from your hand for this fight. It doesn't need a slot
+  clear daze punch     clear a negative card, by discarding the cards you name
+  drop punch brace     discard cards, when you have more than you can hold
+  ability              use your adventurer's ability
+  end                  end your turn
 
 Looking
-  inspect r1           see what an enemy's doing, and what everything on it does. Without a rank, it's all of them
-  log                  what's happened to you in this fight, what you've done to them, and what caused it
-  signs                what everything here does, in the symbols that the real game uses
+  inspect r1           see what an enemy is doing, and what affects it. Leave out the rank to see them all
+  log                  see what has happened in this fight, and why
+  signs                see what everything does, as the symbols in the real game
   look, map, trees, deck, piles, help, quit
 
 A line from a scenario works too, such as {"walk":true}.
@@ -83,7 +86,7 @@ func read(text string) (headless.Line, error) {
 	}
 	words := strings.Fields(strings.ToLower(text))
 	if len(words) == 0 {
-		return headless.Line{}, errors.New("type a command, or help")
+		return headless.Line{}, errors.New("type a command, or type help to see them all")
 	}
 	word, rest := words[0], words[1:]
 	if len(rest) == 0 {
@@ -108,20 +111,20 @@ func read(text string) (headless.Line, error) {
 	case "activate":
 		return readUse(headless.Line{Activate: headless.CardRef(rest[0])}, rest[1:])
 	}
-	return headless.Line{}, fmt.Errorf("there's no command called %q. Try help", word)
+	return headless.Line{}, fmt.Errorf("there's no command called %q. Type help to see them all", word)
 }
 
 func readPlain(word string) (headless.Line, error) {
 	if l, ok := plain[word]; ok {
 		return l, nil
 	}
-	return headless.Line{}, fmt.Errorf("%q doesn't mean anything on its own. Try help", word)
+	return headless.Line{}, fmt.Errorf("%q needs something after it. Type help to see how to use it", word)
 }
 
 func readGo(words []string) (headless.Line, error) {
 	to, err := strconv.Atoi(words[0])
 	if err != nil || len(words) != 1 || to < 1 {
-		return headless.Line{}, errors.New("say which stop on the map to go to, by its number, such as: go 3")
+		return headless.Line{}, errors.New("type the number of the stop to go to, such as: go 3")
 	}
 	return headless.Line{Go: to}, nil
 }
@@ -129,7 +132,7 @@ func readGo(words []string) (headless.Line, error) {
 func readMove(words []string) (headless.Line, error) {
 	l := headless.Line{Move: headless.CardRef(words[0]), At: new(sim.Rank)}
 	if len(words) != 2 {
-		return l, errors.New("say what to move, and where to, such as: move totem r3")
+		return l, errors.New("type what to move, and the rank to move it to, such as: move totem r3")
 	}
 	return l, l.At.UnmarshalText([]byte(words[1]))
 }

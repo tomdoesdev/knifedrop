@@ -415,10 +415,10 @@ func TestConditionsShowTheirTotal(t *testing.T) {
 		stacks int
 		want   string
 	}{
-		{"looming", 7, "slow attacks gain +7 per wind-up turn"},
-		{"looming", 99, "slow attacks gain +20 per wind-up turn"},
+		{"looming", 7, "slow attacks do 7 more damage for each turn they take to land"},
+		{"looming", 99, "slow attacks do 20 more damage for each turn they take to land"},
 		{"fierce", 3, "hits do 3 more damage"},
-		{"mending", 3, "heals 3 a turn"},
+		{"mending", 3, "heals 3 health each turn"},
 	} {
 		if got := (AuraOn{Aura: tc.aura.Kind(), Stacks: tc.stacks}).Explain(); got != tc.want {
 			t.Errorf("%d %s: got %q, want %q", tc.stacks, tc.aura, got, tc.want)

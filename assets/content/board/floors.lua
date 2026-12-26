@@ -14,12 +14,12 @@ delve_ask {
 }
 
 delve_ask {
-  id = "company", name = "Have a fight, with nobody on their own",
+  id = "company", name = "Have a fight, with 2 or more monster cards in every fight",
   met = function(floor) return floor.fights > 0 and floor.alone == 0 end,
 }
 
 delve_ask {
-  id = "one", name = "Have exactly one card of monsters",
+  id = "one", name = "Have exactly 1 monster card",
   met = function(floor) return floor:count("monster") == 1 end,
 }
 
@@ -39,6 +39,6 @@ delve_ask {
 }
 
 delve_ask {
-  id = "mixed", name = "Have three different kinds of card",
+  id = "mixed", name = "Have 3 different kinds of card",
   met = function(floor) return floor.kinds == 3 end,
 }

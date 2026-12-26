@@ -183,7 +183,7 @@ func (a *app) stairHand(p pen) {
 	r := a.view.Row
 	p.notched(16, 84, 248, 836, 16, faint(ink, .88))
 	p.write(bold, 35, 140, 126, pale, middle, "Your hand")
-	p.write(label, 22, 140, 172, bone, middle, "Click a card or Tab")
+	p.write(label, 22, 140, 172, bone, middle, "Click, or press Tab")
 	for i, c := range r.Hand {
 		z := zone{id: rowZone(c.Num), x: 32, y: 210 + float64(i)*198, w: 216, h: 147}
 		edge := pick(a.carrying == c.Num, lamp, pick(a.hot(z.id), bone, slate))
@@ -199,7 +199,7 @@ func (a *app) stairHand(p pen) {
 		a.zone(z)
 	}
 	p.write(bold, 28, 140, 640, lamp, middle, "Replace")
-	p.fittedParagraph(23, 140, 666, 213, 73, bone, "Trade for an open card. Keep its links.")
+	p.fittedParagraph(23, 140, 666, 213, 73, bone, "Swap it with an open card. The paths stay the same.")
 	p.write(bold, 28, 140, 771, rose, middle, "Force")
-	p.fittedParagraph(23, 140, 799, 213, 100, bone, "Spend a monster on a locked card. Fight it too.")
+	p.fittedParagraph(23, 140, 799, 213, 100, bone, "Use a monster to reach a locked card. You fight it too.")
 }

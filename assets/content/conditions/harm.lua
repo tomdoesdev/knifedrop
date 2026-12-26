@@ -7,7 +7,7 @@
 
 effect {
   id = "bleeding", name = "Bleeding", bad = true,
-  text = "{n} damage a turn",
+  text = "{n} damage each turn",
   on_turn = { hurt(n) },
 }
 aura {
@@ -16,7 +16,7 @@ aura {
 }
 
 effect {
-  id = "burning", name = "Burning", bad = true, text = "{n} fire damage a turn", on_turn = { hurt(n, "fire") },
+  id = "burning", name = "Burning", bad = true, text = "{n} fire damage each turn", on_turn = { hurt(n, "fire") },
   -- Nothing that's soaked can set fire to anyone.
   before_applied = function(game, who, aura) return aura.from == nil or not game:has(aura.from, "wet") end,
 }
@@ -27,12 +27,12 @@ aura {
 
 effect {
   id = "poison", name = "Poison", bad = true,
-  text = "{n} poison damage a turn",
+  text = "{n} poison damage each turn",
   on_turn = { hurt(n, "poison") },
 }
 effect {
   id = "sickly", name = "Sickly", bad = true,
-  text = "healing does half as much",
+  text = "healing restores half as much health",
   before_heal = function(game, me, healing) return math.floor(healing.size / 2) end,
   signs = { "heal > no" },
 }
@@ -43,7 +43,7 @@ aura {
 
 effect {
   id = "torment", name = "Torment", bad = true,
-  text = "{n} true damage a turn, which nothing reduces",
+  text = "{n} damage each turn. Nothing can reduce this",
   on_turn = { hurt(n, "true") },
 }
 aura {
@@ -56,14 +56,14 @@ aura {
 -- Only if the time runs out, so it's no use on someone who's about to die.
 effect {
   id = "explosive", name = "Explosion", bad = true,
-  text = "then {n} damage",
+  text = "{n} damage when the time runs out",
   on_time_up = { hurt(n) },
 }
 aura { id = "fused", name = "Fused", lasts = 2, effects = { explosive = 12 } }
 
 effect {
   id = "wet", name = "Wet", bad = true, marker = true,
-  text = "nothing it does can set anyone on fire",
+  text = "its attacks can't cause Burning",
   signs = { "no hurt" },
 }
 aura { id = "soaked", name = "Soaked", effects = { wet = true } }

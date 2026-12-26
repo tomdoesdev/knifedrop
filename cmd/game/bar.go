@@ -49,7 +49,7 @@ func (a *app) dares(p pen, r *player.Row) {
 		p.arrowed(x, 14, 82, 38, 9, ink)
 		p.symbol("hill", x+25, 33, 24, bone)
 		p.symbol(pick(c.Kept, sim.SignClearing, sim.SignNo), x+56, 33, 24, pick(c.Kept, green, violet))
-		a.zone(zone{id: fmt.Sprintf("dare%d", i), x: x, y: 10, w: 82, h: 46, tip: saying(c.Name, c.Text, pick(c.Kept, "You're keeping to it so far", "You haven't kept to it"))})
+		a.zone(zone{id: fmt.Sprintf("dare%d", i), x: x, y: 10, w: 82, h: 46, tip: saying(c.Name, c.Text, pick(c.Kept, "You're meeting this challenge so far", "You've failed this challenge"))})
 	}
 }
 
@@ -73,7 +73,7 @@ func (a *app) eye(p pen) {
 }
 
 func (a *app) aboutThreat() *tip {
-	t := says("Threat", "The Keeper hears everything. When this fills up, they come for you")
+	t := says("Threat", "When this is full, you have to fight the Keeper")
 	if r := a.view.Row; r != nil {
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignThreat, N: r.NextAt}}, r.Next})
 	}
@@ -117,7 +117,7 @@ func (a *app) memories(p pen) {
 		for i := range v.ExperienceFor {
 			p.box(1534+float64(i)*17, 19, 11, 24, pick(i < v.Experience, lamp, slate))
 		}
-		a.zone(zone{id: "xp", x: 1488, y: 6, w: 130, h: 54, tip: saying("Experience", fmt.Sprintf("%d of %d towards your next memory", v.Experience, v.ExperienceFor))})
+		a.zone(zone{id: "xp", x: 1488, y: 6, w: 130, h: 54, tip: saying("Experience", fmt.Sprintf("%d of the %d you need for your next memory", v.Experience, v.ExperienceFor))})
 	}
 	if v.CanGrow && v.Between {
 		p.glow(1682, 31, 70, 50, lamp, .5+.25*math.Sin(a.now/260))

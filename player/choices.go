@@ -25,7 +25,7 @@ func choices(r *sim.Run) []Choice {
 		rest = fmt.Sprintf("Clears 1 of your %d Strain. %s", n, rest)
 	}
 	if r.Delve != nil && !r.Delve.Used {
-		rest = fmt.Sprintf("Puts a %s card in your deck. %s", sim.WellRested.Kind().Name, rest)
+		rest = fmt.Sprintf("Adds a %s card to your deck. %s", sim.WellRested.Kind().Name, rest)
 	}
 	for _, c := range r.Legal() {
 		choice := Choice{Command: c}
@@ -38,7 +38,7 @@ func choices(r *sim.Run) []Choice {
 			choice.Name, choice.Note = "Rest", rest
 		case sim.PrepareGear:
 			choice.Name = "Prepare equipment"
-			choice.Note = fmt.Sprintf("Gives you another equipment slot, for %d in all, instead of resting. Adds %d threat", r.Slots+1, sim.CampThreat)
+			choice.Note = fmt.Sprintf("Gives you 1 more equipment slot, so you'll have %d. You can't also rest here. Adds %d threat", r.Slots+1, sim.CampThreat)
 		}
 		all = append(all, choice)
 	}

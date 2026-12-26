@@ -233,7 +233,7 @@ func (a *app) prices(p pen) {
 		}
 		p.plaque(sim.Signs{{Means: "memory", N: t.Price}}, x-52, 985, 36, ink, onDark)
 		p.write(bold, 30, x+22, 985, faint(bone, .75), left, fmt.Sprintf("%d/%d", t.Taken, t.Room))
-		a.zone(zone{id: "tier" + string(t.Tier), x: x - 110, y: 950, w: 220, h: 70, tip: saying(fmt.Sprintf("%d of %d", t.Taken, t.Room), fmt.Sprintf("How many %ss you've remembered. Each costs %d memories", t.Tier, t.Price))})
+		a.zone(zone{id: "tier" + string(t.Tier), x: x - 110, y: 950, w: 220, h: 70, tip: saying(fmt.Sprintf("%d of %d", t.Taken, t.Room), fmt.Sprintf("The number of %s talents you have. Each costs %d memories", t.Tier, t.Price))})
 	}
 }
 
@@ -335,7 +335,7 @@ func (a *app) tradeCard(p pen, i, across int, c player.Trade) {
 func (a *app) tradeButton(p pen) {
 	i := slices.IndexFunc(a.trade.Trades, func(c player.Trade) bool { return c.Num == a.outgoing })
 	if i < 0 {
-		p.write(plain, 28, 1590, 980, pale, middle, "Select a card first")
+		p.write(plain, 28, 1590, 980, pale, middle, "Choose a card first")
 		return
 	}
 	m := a.trade

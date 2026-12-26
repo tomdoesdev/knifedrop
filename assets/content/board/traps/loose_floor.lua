@@ -13,13 +13,13 @@ aura {
 -- The bad one, and then the good one. spike_trap.lua says how they work.
 card {
   id = "loose_board", name = "Loose Board", ground = true, cost = 1, on_play = { use_up() },
-  description = "If held at turn end, gain Vulnerability {vulnerability}.",
+  description = "If you hold this at the end of your turn, gain Vulnerability {vulnerability}.",
   on_caught = { gain("vulnerability", 3, "hit") },
 }
 
 card {
   id = "trapdoor", name = "Trapdoor", ground = true, cost = 1, on_play = { use_up() },
-  description = "Apply Vulnerability {vulnerability} or trap for {trap_damage} and Stun.",
+  description = "Apply Vulnerability {vulnerability}, or set a trap: {trap_damage} and Stun.",
   on_use = { apply("vulnerability", 3, "hit") },
   on_spring = { damage(4), apply("stunned") },
 }

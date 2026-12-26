@@ -25,7 +25,7 @@ func readSlot(verb string, words []string) (headless.Line, error) {
 			return headless.Line{Force: headless.CardRef(words[0]), In: n}, nil
 		}
 	}
-	return headless.Line{}, errors.New("use select SLOT, swap CARD SLOT or force MONSTER SLOT")
+	return headless.Line{}, errors.New("type select, swap, or force, and then what to use, such as: select 2")
 }
 
 // A scout never passes through Session.Do, so looking leaves no save or log entry.
@@ -55,14 +55,14 @@ func (s screen) stair(v *player.Row, name func(player.RowCard) string) {
 		return
 	}
 	if g := v.Stair.Guard; g != nil {
-		s.say("Guard beyond the last row · %s", describe(*g))
+		s.say("Guard after the last row: %s", describe(*g))
 	}
 	s.say("\n%*s", v.Wide*10+3, "STAIRS")
 	for i := v.Floors - 1; i >= 0; i-- {
 		s.stairRow(v, i)
 	}
 	s.say("%*s", v.Wide*10+1, "YOU")
-	s.say("Open slots have >. Use scout before a command to preview it.")
+	s.say("You can pick the cards marked >. To see what a command would do first, type scout before it.")
 	for _, cmd := range v.Stair.Actions {
 		to := "stairs"
 		if next := v.Stair.Links[cmd.Place-1]; len(next) > 0 {

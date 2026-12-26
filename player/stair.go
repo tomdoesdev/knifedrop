@@ -34,7 +34,7 @@ func (v *Row) showStair(r *sim.Run) {
 	d, s := r.Delve, r.Delve.Stair
 	v.Wide, v.Floors = s.Shape.Wide, s.Shape.Floors
 	v.Stair = &Stair{Guard: maybe(r, s.Guard)}
-	v.Advice = "Pick one card per row. Consecutive enemies fight in pairs. Matching pairs gain a level."
+	v.Advice = "Pick 1 card from each row. Enemy cards that come one after another fight you in pairs. If a pair matches, it gains a level."
 	for _, c := range d.Row {
 		v.Places = append(v.Places, Spot{Card: maybe(r, c)})
 	}
@@ -83,17 +83,17 @@ func Scout(r *sim.Run, c sim.Command) Ahead {
 func StepLabel(p sim.Passage) string {
 	switch {
 	case p.Guard:
-		return "Guard · " + p.Name
+		return "Guard: " + p.Name
 	case p.Forced:
-		return "Forced · " + p.Name
+		return "Forced: " + p.Name
 	case p.Match > 0:
 		tag := ""
 		if p.Match == sim.TopLevel {
 			tag = " (max)"
 		}
-		return fmt.Sprintf("%s · Lv %d%s", p.Name, p.Match, tag)
+		return fmt.Sprintf("%s, level %d%s", p.Name, p.Match, tag)
 	case p.Pending:
-		return p.Name + " · may pair"
+		return p.Name + ", could pair up"
 	}
 	return p.Name
 }

@@ -82,12 +82,12 @@ type DelveStart struct {
 
 var (
 	ErrNoSuchCard    = errors.New("you don't have that card")
-	ErrFixed         = errors.New("that card is fixed in place")
+	ErrFixed         = errors.New("you can't move that card")
 	ErrLeftOut       = errors.New("you can't leave out a monster the dungeon put here, so find a place for it")
 	ErrOtherFloor    = errors.New("a monster the dungeon put here has to stay on its floor")
 	ErrNoPlace       = errors.New("that isn't a place on the board")
 	ErrNotNow        = errors.New("you can't do that now")
-	ErrRestLater     = errors.New("you can only rest at a camp on the map,")
+	ErrRestLater     = errors.New("you can only rest at a camp on the map")
 	ErrPrepareLater  = errors.New("you can only prepare your equipment at a camp on the map")
 	ErrNoPath        = errors.New("there's no path there from here")
 	ErrNothingToOpen = errors.New("there's nothing to open here")

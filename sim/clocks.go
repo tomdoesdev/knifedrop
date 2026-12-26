@@ -158,7 +158,7 @@ func unlessReeling(e Enemy) string {
 	if e.reeling {
 		return ""
 	}
-	return "It starts again straight away"
+	return "It starts its next move at once"
 }
 
 // delay gives you another turn before a move lands.

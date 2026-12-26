@@ -229,7 +229,7 @@ func (m *muster) faceRoom() {
 			continue
 		}
 		m.AllEnemies = append(m.AllEnemies, r.gives(n, fmt.Sprintf("Floor %d", floor+1)))
-		m.because("Everyone here gets %s, because floor %d doesn't have what it asks for", r.named(n), floor+1)
+		m.because("Every enemy here gets %s, because you didn't do what floor %d asked", r.named(n), floor+1)
 	}
 }
 
@@ -255,9 +255,9 @@ func (d *Delve) Asked() []Asked {
 // comes is what meeting one floor's does, or not meeting it.
 func (r Room) comes(floor, level int) string {
 	if r.onMet != nil {
-		return "If you do, " + r.onMet[floor].say(r.onMet[floor].n.At(level))
+		return "If you do it, " + r.onMet[floor].say(r.onMet[floor].n.At(level))
 	}
 	given := r.onUnmet[floor]
 	n := given.n.At(level)
-	return fmt.Sprintf("If not, everyone on floor %d gets %s", board.Floors, given.meaning(n, theyHave))
+	return fmt.Sprintf("If you don't, every enemy on floor %d gets %s", board.Floors, given.meaning(n, theyHave))
 }

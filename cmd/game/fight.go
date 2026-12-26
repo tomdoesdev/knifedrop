@@ -195,10 +195,10 @@ func (a *app) aboutYou() *tip {
 	v := a.view
 	t := says(v.Adventurer.Name, v.Adventurer.Passive)
 	if v.Loses > 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignHurting, N: v.Loses}}, pick(v.Dies, "Enough to kill you when your turn ends", "Lost when your turn ends")})
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignHurting, N: v.Loses}}, pick(v.Dies, "Health you lose when your turn ends. This kills you", "Health you lose when your turn ends")})
 	}
 	if v.Dodges.Damage > 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDodged, N: v.Dodges.Damage}}, fmt.Sprintf("Dodged, for %d exertion", v.Dodges.Cost)})
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDodged, N: v.Dodges.Damage}}, fmt.Sprintf("Damage you dodge. This uses %d exertion", v.Dodges.Cost)})
 	}
 	t.rows = append(t.rows, a.aurasInWords(a.affecting(v.Auras))...)
 	if v.Warning != "" {
@@ -362,17 +362,17 @@ func sentence(s string) string {
 func (a *app) aboutEnemy(e player.Enemy) *tip {
 	t := noting(e.Name, e.Plan, e.Notes)
 	if e.Breaks > 0 {
-		t.rows = slices.Insert(t.rows, 1, tipRow{sim.Signs{{Means: sim.SignBreaking, N: e.Breaks}}, "Damage to break it"})
+		t.rows = slices.Insert(t.rows, 1, tipRow{sim.Signs{{Means: sim.SignBreaking, N: e.Breaks}}, "Damage you need to break this move"})
 	}
 	if text := e.Shelter.Describe(); text != "" {
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignBlocking}}, text})
 	}
 	if e.FromBack {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignRetreats}}, "Has to be at the back"})
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignRetreats}}, "It must be in the back ranks to do this"})
 	}
 	t.rows = append(t.rows, a.aurasInWords(e.Auras)...)
 	if e.Leaves != "" {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDying}}, "If it dies, " + e.Leaves})
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDying}}, "If you defeat it, " + e.Leaves})
 	}
 	return t
 }
@@ -472,7 +472,7 @@ func (a *app) waiting(p pen) {
 	}
 	if n := len(a.view.GettingUp); n > 0 {
 		p.plaque(sim.Signs{{Means: sim.SignDying, N: n}, {Means: sim.SignThen}, {Means: sim.SignGrowing}}, 1800, 610, 30, ink, onDark)
-		a.zone(zone{id: "rising", x: 1700, y: 585, w: 210, h: 50, tip: saying("Getting back up next turn, unless you beat the rest first", a.view.GettingUp...)})
+		a.zone(zone{id: "rising", x: 1700, y: 585, w: 210, h: 50, tip: saying("Getting back up next turn, unless you defeat the others first", a.view.GettingUp...)})
 	}
 }
 

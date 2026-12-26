@@ -97,7 +97,7 @@ func (c descriptionReader) placeholder(d *definition, key string) Description {
 		return Description{{Text: "next turn", timing: true}}
 	}
 	if key == "range" && len(c.Range) > 0 {
-		return Description{{Text: zone{ranks: c.Range}.positions()}}
+		return Description{{Text: zone{ranks: c.Range}.name()}}
 	}
 	if value := c.effectWords(key); value != nil {
 		return value
@@ -212,7 +212,7 @@ func describeValue(key string, s Sign) Description {
 	case "hurt":
 		return quantityWords(s.N, SignDamaging, "damage")
 	case "push":
-		return Description{{Text: fmt.Sprintf("%d spots", pushRanks)}}
+		return Description{{Text: fmt.Sprintf("%d ranks", pushRanks)}}
 	case "discount":
 		return quantityWords(-s.N, SignExerting, "exertion")
 	case "recover":

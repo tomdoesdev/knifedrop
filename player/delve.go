@@ -179,7 +179,7 @@ func rowOf(r *sim.Run) *Row {
 		Hand: list(d.Hand, card), Found: []DeckCard{},
 		Deck: len(d.Deck), Keeper: d.Door, Map: mapOf(d), Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel, Next: sim.Rouses(d.Seen + 1),
 		Holding: d.Holding(), Collars: d.Collars,
-		Ahead: aheadOf(d, a, r.Odds()), Advice: "Terrain and prizes reach up and down too. Win a fight, and the terrain it touches grows. Leave a gap just before a fight to rest",
+		Ahead: aheadOf(d, a, r.Odds()), Advice: "Terrain and prizes also touch the cards above and below them. When you win a fight, the terrain it touches gains a level. To rest before a fight, leave a gap just before it",
 		Asks:       list(d.Asked(), func(a sim.Asked) Ask { return Ask(a) }),
 		Following:  list(d.Following, sim.EnemyID.Name),
 		Kept:       list(d.Kept, (*sim.DelveCard).Name),
@@ -312,7 +312,7 @@ func rowCard(r *sim.Run, c *sim.DelveCard) RowCard {
 // forStair removes the old spatial payout rules from inspection.
 func (v *RowCard) forStair(k sim.DelveCardKind) {
 	if k.Kind == sim.Prize {
-		v.Text = "Pays from the last fight, or the first one ahead. Without a fight it pays nothing. " + k.Says
+		v.Text = "The reward depends on the danger of the last fight before it. If there wasn't one, the first fight after it counts. " + k.Says
 	}
 	if k.Kind != sim.Monsters {
 		v.Holding = 0
@@ -342,7 +342,7 @@ func reaches(d *sim.Delve, c *sim.DelveCard) [][]int {
 // tempting is a gamble you're standing at.
 func tempting(r *sim.Run) (name, note string) {
 	o := r.Odds()[0]
-	note = fmt.Sprintf("%s marks are good. Well: %s. Badly: %s", o, o.Well, o.Badly)
+	note = fmt.Sprintf("%s marks are good. If it goes well: %s. If it goes badly: %s", o, o.Well, o.Badly)
 	return "Open the " + r.Delve.Row[o.Place].Name(), note
 }
 
@@ -358,17 +358,17 @@ func delveChoice(r *sim.Run, c sim.Command) (name, note string) {
 	case c.Kind == sim.OpenUp:
 		return "Open the " + d.Here().Name, mapOf(d).Stops[d.From].Text
 	case c.Kind == sim.UndoPick:
-		return "Undo", "Restore the previous row and hand"
+		return "Undo", "Take back your last pick, and any change it made to your hand"
 	case c.Kind == sim.CommitLine:
-		return "Walk the stair", "Lock this line and pay its threat"
+		return "Walk the stair", "You can't change your route after this. You gain the threat shown"
 	case c.Kind == sim.ResetBoard:
-		name, note = "Reset the board", "Puts every card back where it was before you moved any"
+		name, note = "Reset the board", "Put every card back where it started"
 	case d.Phase == sim.Placing:
 		name, note = "Walk the board", "You can't change it after this"
 	case d.Paused:
-		name, note = "Fight on", "Into the next fight. You can spend what you've found later instead"
+		name, note = "Go to the next fight", "You can spend what you've found now or later"
 	default:
-		name, note = "Walk on", "To the next fight, or anything else that needs you"
+		name, note = "Walk on", "Go to the next fight, or the next choice you need to make"
 	}
 	return name, note
 }

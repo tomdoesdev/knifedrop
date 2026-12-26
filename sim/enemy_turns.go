@@ -154,7 +154,7 @@ func (f *Fight) hitFrom(e Enemy, m Move) Sum {
 	if m.Damage == 0 {
 		return nil
 	}
-	n := Sum{{N: m.Damage}}.with(Part{e.debt(m), "for being delayed"})
+	n := Sum{{N: m.Damage}}.with(Part{e.debt(m), "because you delayed it"})
 	n = n.with(f.adding(e.num, DamageDealt, 1)...)
 	n = n.with(f.asks(e.num, beforeAttack, moment{attack: f.attackingWith(e, m)})...)
 	return f.softened(You, n.with(f.exposure(You)...), m.Type)

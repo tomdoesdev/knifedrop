@@ -19,13 +19,13 @@ card {
 
 card {
   id = "roundhouse", name = "Roundhouse", cost = 4,
-  description = "Deal {damage} to target and neighbors.",
+  description = "Deal {damage} to the target and the enemies next to it.",
   on_use = { sweep(7) },
 }
 
 card {
   id = "headbutt", name = "Headbutt", cost = 1,
-  description = "Deal {damage}. Delay attack. Gain {block}.",
+  description = "Deal {damage}. Delay the target's attack. Gain {block}.",
   on_use = { damage(3), delay(), block(3) },
 }
 
@@ -49,7 +49,7 @@ card {
 
 card {
   id = "feint", name = "Feint", cost = 1,
-  description = "Delay attack 1 turn.",
+  description = "Delay the target's attack by 1 turn.",
   on_use = { delay() },
 }
 

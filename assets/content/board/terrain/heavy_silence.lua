@@ -6,7 +6,7 @@ delve_card {
   id = "heavy_silence", name = "Heavy silence", kind = "terrain", on_held = { grow() }, on_won = { grow() },
   on_fight = { gain("heavy_silence", { 1, 2, 3 }), apply("looming", { 3, 5, 7 }), apply("on_edge", { 1, 2, 3 }) },
   challenge = {
-    text = "win with a card you've held for 2 turns",
+    text = "win the fight with a card you have held for 2 or more turns",
     kept = function(fight) return fight.last_card_held >= 2 end,
     on_kept = { gain("patient") },
     on_broken = { threat { 4, 6, 8 } },
@@ -18,7 +18,7 @@ delve_card {
 
 effect {
   id = "patience_damage", name = "Patience",
-  text = "your attacks gain +{n} per turn held",
+  text = "your attacks do {n} more damage for each turn you held the card",
   before_attack = function(game, me, attack) return attack.amount * attack.held end, signs = { "held > +n damage" },
 }
 aura {
@@ -28,14 +28,14 @@ aura {
 
 effect {
   id = "windup_damage", name = "Wind-up",
-  text = "slow attacks gain +{n} per wind-up turn",
+  text = "slow attacks do {n} more damage for each turn they take to land",
   before_attack = function(game, me, attack) return attack.amount * attack.windup end, signs = { "later > +n damage" },
 }
 aura { id = "looming", name = "Looming", max_stacks = 20, effects = { windup_damage = 1 } }
 
 effect {
   id = "drawn_out", name = "Drawn out",
-  text = "quick attacks gain +{n} per turn the fight has lasted",
+  text = "quick attacks do {n} more damage for each turn of the fight so far",
   only_if = function(game, me, attack) return not attack.slow end,
   before_attack = function(game, me, attack) return attack.amount * attack.rounds end, signs = { "each_turn > +n damage" },
 }
@@ -44,7 +44,7 @@ aura { id = "on_edge", name = "On edge", max_stacks = 7, effects = { drawn_out =
 -- What you get for keeping to its challenge, until you go down a level.
 effect {
   id = "roomy", name = "Roomy",
-  text = "you can keep {n} more in your hand",
+  text = "you can hold {n} more cards in your hand",
   adds = "hand_size",
 }
 aura { id = "patient", name = "Patient", max_stacks = 2, ends = "level", effects = { roomy = 1 } }

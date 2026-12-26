@@ -12,12 +12,12 @@ aura { id = "blinded", name = "Blinded", max_stacks = 9, effects = { misses = tr
 
 effect {
   id = "slower", name = "Slower", bad = true, only = "them",
-  text = "slow attacks start with +{n} on their clock",
+  text = "slow attacks land later (turns added: {n})",
   adds = "extra_turns",
 }
 effect {
   id = "short_of_breath", name = "Short of breath", bad = true, only = "you",
-  text = "you recover {n} less exertion a turn",
+  text = "you recover {n} less exertion each turn",
   adds = "breath_lost",
 }
 aura {
@@ -28,7 +28,7 @@ aura {
 -- One stack for each turn they lose.
 effect {
   id = "helpless", name = "Helpless", bad = true,
-  text = "its clock stops for a turn",
+  text = "it loses its next turn",
   before_act = { stop(), use_up() },
   signs = { "no end_turn" },
   before_applied = function(game, who) return not game:has(who, "unshaken") end,
@@ -52,7 +52,7 @@ aura {
 
 effect {
   id = "exposed", name = "Exposed", bad = true,
-  text = "+{n} damage from hits",
+  text = "takes {n} more damage from hits",
   adds = "damage_taken",
 }
 aura { id = "vulnerability", name = "Vulnerability", max_stacks = 99, effects = { exposed = 1 } }

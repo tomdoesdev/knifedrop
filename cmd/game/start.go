@@ -43,7 +43,7 @@ func (a *app) title(p pen) {
 	p.write(bold, 236, 560, 626, bone, left, "Knifedrop")
 	x := 820.0
 	if a.saved {
-		a.bigButton(p, "go", 800, 856, sim.SignThen, "Carry on", true, a.carryOn)
+		a.bigButton(p, "go", 800, 856, sim.SignThen, "Continue", true, a.carryOn)
 		x = 1230
 	}
 	a.bigButton(p, pick(x > 1000, "new", "go"), x, 856, sim.SignThen, "Wake up", x < 1000, a.to("who"))
@@ -94,12 +94,12 @@ func (a *app) person(p pen, one sim.Adventurer, x, w float64, chosen bool) {
 	at := y + 172
 	for _, entry := range []struct{ title, text string }{
 		{"Passive", one.Passive},
-		{one.AbilityName + " · Once per fight", one.Ability},
+		{one.AbilityName + ": once each fight", one.Ability},
 	} {
 		p.fitted(label, 24, x+38, at, w-76, pale, left, entry.title)
 		at += p.paragraph(plain, 25, x+38, at+24, w-76, bone, left, entry.text) + 64
 	}
-	p.fitted(label, 24, x+38, y+h-58, w-76, bone, left, fmt.Sprintf("Recovery per turn    %d      •      Gear slots    %d", one.Recovery, one.Slots))
+	p.fitted(label, 24, x+38, y+h-58, w-76, bone, left, fmt.Sprintf("Recovers %d exertion each turn. Equipment slots: %d", one.Recovery, one.Slots))
 }
 
 func treeName(id sim.TreeID) string {

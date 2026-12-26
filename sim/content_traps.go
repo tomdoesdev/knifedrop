@@ -32,7 +32,7 @@ func (in *interpreter) readCatches(d *definition, c *CardKind) {
 	})
 	c.Play = func(*Fight, Rank) {}
 	c.Signs = in.signing().when(means(SignHoldingOn), c.catches)
-	c.Text = fmt.Sprintf("At the end of your turn, %s. Play it to be rid of it", does)
+	c.Text = fmt.Sprintf("At the end of your turn, %s. Play this card to avoid that", does)
 }
 
 // readSprings reads what a good one does if you set it, on top of what it does if you
@@ -55,12 +55,12 @@ func (in *interpreter) readPlaced(d *definition, c *CardKind) {
 	if d.has(string(onStrike)) {
 		c.strikes, c.Play = in.readBlow(d, string(onStrike)), (*Fight).callDown
 		c.Signs = in.signing().when(means(SignLater), c.strikes.deeds)
-		c.Text = fmt.Sprintf("strikes any rank next turn: %s to whoever's there", c.strikes.text)
+		c.Text = fmt.Sprintf("choose a rank. Next turn: %s to the enemy there", c.strikes.text)
 		return
 	}
 	c.stands, c.Play = in.readBlow(d, string(onTurn)), (*Fight).set
 	c.Signs = in.signing().when(means(SignEachTurn), c.stands.deeds)
-	c.Text = fmt.Sprintf("stands in an empty rank until an enemy steps there: %s a turn, to either side", c.stands.text)
+	c.Text = fmt.Sprintf("place in an empty rank. Each turn: %s to each side. Lost if an enemy steps there", c.stands.text)
 }
 
 // readBlow reads what something in the line does to an enemy.

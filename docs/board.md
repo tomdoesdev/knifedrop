@@ -23,7 +23,7 @@ From the repository root, run `mise run game -- -replay scenarios/stair-start.js
 | Replace | Click a hand card or cycle with Tab, then pick an open slot | `swap quiet_corner 12` |
 | Force | Select a held monster, then pick a marked locked slot | `force skeletons 13` |
 | Undo | Click Undo, press Z or Backspace | `undo` |
-| Commit | Click Commit or press Enter after the last pick | `commit` |
+| Start | Click Start or press Enter after the last pick | `commit` |
 | Continue | The game walks automatically until a choice | `walk` |
 
 Slots count from one, left to right, starting with the bottom row. Use the physical copy number when cards share a name, for example `force skeletons#27 13`. The forecast assumes victory. Combat still determines injuries, Strain and noise. See the [current rules](rules.md#a-round-on-the-board) and [scenario format](tech.md).

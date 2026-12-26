@@ -66,7 +66,7 @@ var rowDeeds = map[string]func(*given) rowDeed{
 	// To you.
 	"hurt": yourDeed("health", "lose %d health", SignHurting, (*delver).wound),
 	"threat": func(g *given) rowDeed {
-		r := findDeed("threat", "+%d threat", SignThreat, (*delver).addThreat)(g)
+		r := findDeed("threat", "gain %d threat", SignThreat, (*delver).addThreat)(g)
 		r.costly = true
 		return r
 	},
@@ -79,7 +79,7 @@ var rowDeeds = map[string]func(*given) rowDeed{
 		r.show = r.coin(youHave)
 		return r
 	},
-	"strain": yourDeed("Strain", "+%d Strain", SignBadCard, (*delver).strain),
+	"strain": yourDeed("Strain", "add %d Strain to your deck", SignBadCard, (*delver).strain),
 	"clear_strain": func(g *given) rowDeed {
 		r := yourDeed("Strain", "clear %d Strain", SignBadCard, (*delver).ease)(g)
 		r.show = func(n int) Signs {
@@ -87,10 +87,10 @@ var rowDeeds = map[string]func(*given) rowDeed{
 		}
 		return r
 	},
-	"heal":         yourDeed("health", "heal %d", SignHealing, (*delver).recover),
-	"catch_breath": simpleDeed("you catch your breath before the next fight", SignResting, (*delver).catchBreath),
-	"experience":   yourDeed("experience", "+%d experience", SignLearning, (*delver).learn),
-	"offer_memory": yourDeed("cards to choose from", "choose 1 of %d cards for your own deck", SignFinding, func(v *delver, n int) { v.findMemories(n, 1) }),
+	"heal":         yourDeed("health", "heal %d health", SignHealing, (*delver).recover),
+	"catch_breath": simpleDeed("you start the next fight rested", SignResting, (*delver).catchBreath),
+	"experience":   yourDeed("experience", "gain %d experience", SignLearning, (*delver).learn),
+	"offer_memory": yourDeed("cards to choose from", "choose 1 of %d cards to add to your deck", SignFinding, func(v *delver, n int) { v.findMemories(n, 1) }),
 	"follow": func(g *given) rowDeed {
 		id := EnemyID(g.id("an enemy"))
 		return rowDeed{n: once, enemy: id, show: unnumbered(SignSummoning), say: func(int) string { return article(id.Name()) + " joins your next fight" },
@@ -106,7 +106,7 @@ var rowDeeds = map[string]func(*given) rowDeed{
 	// At a stop on the map. They're only there for the rules to find, because what they do is
 	// up to the map.
 	campHere: func(g *given) rowDeed {
-		r := mapDeed("either rest to clear Strain, with a Well Rested card the first time, or prepare your equipment for another slot", SignCamping)(g)
+		r := mapDeed("rest to clear 1 Strain, or prepare your equipment to gain 1 equipment slot. The first time you rest, you also get a Well Rested card", SignCamping)(g)
 		r.show = func(int) Signs {
 			return Signs{{Means: SignBadCard, N: 1}, {Means: SignThen}, {Means: SignClearing}, {Means: SignThreat, N: CampThreat, Plus: true}}
 		}

@@ -12,10 +12,10 @@ import (
 
 // summary is how things stand, and how to plan.
 func (s screen) summary(v *player.Row) {
-	s.say("Deck %d   Experience %d of %d for a memory", v.Deck, s.v.Experience, s.v.ExperienceFor)
+	s.say("Cards in your deck: %d   Experience: %d of the %d you need for a memory", v.Deck, s.v.Experience, s.v.ExperienceFor)
 	s.say("%s", v.Advice)
 	if len(v.Following) > 0 {
-		s.say("Following you, and in your next fight: %s", strings.Join(v.Following, ", "))
+		s.say("Following you, so they'll be in your next fight: %s", strings.Join(v.Following, ", "))
 	}
 	if len(v.Kept) > 0 {
 		s.say("Coming back to you next round: %s", strings.Join(v.Kept, ", "))
@@ -37,7 +37,7 @@ func (s screen) cards(v *player.Row) {
 	default:
 		s.heading(v.Map)
 		if v.Paused {
-			s.say("You've stopped just before the next fight, because you've found something to spend")
+			s.say("You stop just before the next fight, because you have something to spend")
 		}
 		s.stair(v, name)
 		s.ahead(v.Ahead)
@@ -47,17 +47,17 @@ func (s screen) cards(v *player.Row) {
 
 // found is a reward before accepting it.
 func (s screen) found(v *player.Row) {
-	s.say("\nReward. Cards you can take: %d. They're in your deck for the rest of the run:", v.Picks)
+	s.say("\nReward. Cards you can take: %d. You keep them for the rest of the run:", v.Picks)
 	for _, c := range v.Found {
-		s.row("pick "+string(c.ID), fmt.Sprintf("%s. [%d] %s", c.Name, c.Cost, withCritical(c.Text, c.Super)))
+		s.row("pick "+string(c.ID), fmt.Sprintf("%s. Costs %d. %s", c.Name, c.Cost, withCritical(c.Text, c.Super)))
 	}
-	s.row("pick none", "Leave the rest")
+	s.row("pick none", "Take nothing more")
 	s.notes(notesIn(v.Found))
 }
 
 // level draws the map. Each stop has the number you'd type to go there.
 func (s screen) level(m player.Map) {
-	s.say("\nThe map of this level. Each path is one board to walk:")
+	s.say("\nThe map of this level. Each path between stops is 1 board:")
 	for i, stop := range m.Stops {
 		s.say(" %s%d  %-7s %-46s %s", mark(m, i), i, stop.Name, paths(m, stop), stop.Text)
 	}
@@ -102,27 +102,27 @@ func inShort(place int, c *player.RowCard) string {
 
 // holding draws the cards in your hand.
 func (s screen) holding(v *player.Row, name func(player.RowCard) string) {
-	s.say("\nYour hand. Retained monsters grow after the journey.")
+	s.say("\nYour hand. Monsters you keep gain a level after you walk:")
 	for _, c := range v.Hand {
 		text := describe(c)
 		if c.Holding > 0 {
-			text += fmt.Sprintf(" (+%d threat if held)", c.Holding)
+			text += fmt.Sprintf(" (+%d threat if you keep it)", c.Holding)
 		}
 		s.row(name(c), text)
 	}
 	s.loadout(v.Phase == sim.Placing)
 	if v.NoWalk != "" {
-		s.say("You can't set off yet: %s", v.NoWalk)
+		s.say("You can't start yet: %s", v.NoWalk)
 	}
 	if v.Waiting > 0 {
-		s.say("Monsters you're holding will fight beside the Keeper")
+		s.say("Any monsters still in your hand will fight beside the Keeper")
 	}
 }
 
 func (s screen) ahead(a player.Ahead) {
-	s.say("If you walk it, not counting what the fights cost: %s", changes(a))
+	s.say("If you walk this route and win every fight: %s", changes(a))
 	if a.Keeper {
-		s.say("The Keeper interrupts. Unreached prizes are lost.")
+		s.say("Your threat is full, so the Keeper stops you. You lose any prizes you haven't reached.")
 	}
 	for _, step := range a.Route {
 		s.say("  %2d  %s", step.Place, player.StepLabel(step))
@@ -137,23 +137,23 @@ func (s screen) ahead(a player.Ahead) {
 		s.gamble(o)
 	}
 	for _, j := range a.Judged {
-		s.say("  Challenge at %d, %s: %s. Fights it goes by: %d", j.Place, j.Name, j.Text, j.Fights)
+		s.say("  Challenge at %d, %s: %s. Fights it applies to: %d", j.Place, j.Name, j.Text, j.Fights)
 	}
 	if a.Dies {
-		s.say("  It would kill you")
+		s.say("  This would kill you")
 	}
 }
 
 func (s screen) gamble(o player.Odds) {
-	s.say("  %s at %d: %d of its %d marks are good. Well: %s. Badly: %s", o.Name, o.Place, o.Good, o.Marks, o.Well, o.Badly)
+	s.say("  %s at %d: %d of its %d marks are good. If it goes well: %s. If it goes badly: %s", o.Name, o.Place, o.Good, o.Marks, o.Well, o.Badly)
 }
 
 func (s screen) prize(p player.Prize) {
 	if len(p.Gives) == 0 {
-		s.say("  %s at %d has no victory to pay for it", p.Name, p.Place)
+		s.say("  %s at %d gives nothing, because it touches no fight you win", p.Name, p.Place)
 		return
 	}
-	s.say("  %s at %d, for %d danger: %s", p.Name, p.Place, p.Danger, strings.Join(p.Gives, ", "))
+	s.say("  %s at %d, with %d danger: %s", p.Name, p.Place, p.Danger, strings.Join(p.Gives, ", "))
 }
 
 // challenges is what the terrain around this fight is asking of you.
@@ -216,7 +216,7 @@ func describe(c player.RowCard) string {
 		text += ", fixed"
 	}
 	if c.Forced {
-		text += ", the dungeon's, so you can't leave it out"
+		text += ". The dungeon put it here, so you can't leave it out"
 	}
 	if c.Floor > 0 {
 		text += fmt.Sprintf(", and it stays on floor %d", c.Floor)

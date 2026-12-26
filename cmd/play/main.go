@@ -69,7 +69,7 @@ func start(dir string, want headless.StartSetup, from string, again bool) (*sess
 // play reads commands until you quit or the run ends. With echo, it shows each one,
 // because nobody saw it being typed.
 func play(s *session.Session, in io.Reader, out io.Writer, echo bool) error {
-	fmt.Fprintf(out, "Seed %d, recorded in %s. Type help for what you can do.\n\n", s.Seed, s.File)
+	fmt.Fprintf(out, "Seed %d, recorded in %s. Type help to see what you can do.\n\n", s.Seed, s.File)
 	tell(out, s.Opening)
 	look(s, out).draw()
 	input := bufio.NewScanner(in)

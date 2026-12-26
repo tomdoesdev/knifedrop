@@ -216,7 +216,7 @@ func TestLiveDescriptions(t *testing.T) {
 	v := lookAt(t, `{"setup":{"seed":1,"adventurer":"marta","exertion":4,"hand":["jab","lightning","brace"],"talents":["thunderhead"],"auras":{"charged":2},"enemies":[{"id":"ogre","at":"r1","auras":{"vulnerability":{"stacks":3,"until":"hit"}}},{"id":"rat","at":"r2","health":2}]}}`)
 	checkJabText(t, v.Hand[0])
 	checkJabTargets(t, v.Hand[0])
-	if got := v.Hand[1]; got.Strikes || got.Text != "Strike a spot for 12 damage now." {
+	if got := v.Hand[1]; got.Strikes || got.Text != "Deal 12 damage to a rank now." {
 		t.Fatal(got.Text, got.Strikes)
 	}
 	if got := v.Hand[2].Text; got != "Gain 4 block." {
@@ -233,7 +233,7 @@ func checkJabText(t *testing.T, jab player.Card) {
 	if jab.Text != jab.Words.String() || jab.Text != "Deal 5 damage." || !jab.Words[1].Boosted {
 		t.Fatal(jab.Text)
 	}
-	if jab.Critical.String() != "Draw 1 bonus card." || jab.Super != "Critical effect in the front two spots — Draw 1 bonus card." {
+	if jab.Critical.String() != "Draw 1 bonus card." || jab.Super != "In ranks 1 and 2: Draw 1 bonus card." {
 		t.Fatal(jab.Super)
 	}
 }

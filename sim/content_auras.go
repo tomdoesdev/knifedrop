@@ -298,7 +298,7 @@ func (in *interpreter) checkKept(a Aura) error {
 // been read by now.
 func (in *interpreter) checkAura(a Aura) error {
 	if a.onlyShuffles() && a.own == "" {
-		a.Text = "In your deck for this fight: " + cardNames(a.shuffled(), in.cards)
+		a.Text = "added to your deck for this fight: " + cardNames(a.shuffled(), in.cards)
 		in.auras[a.ID] = a
 	}
 	return in.checkKept(a)

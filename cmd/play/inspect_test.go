@@ -21,9 +21,9 @@ func TestInspecting(t *testing.T) {
 	checkOnlyWorn(t, typed(t, s, "look"))
 	typed(t, s, "play flamethrower")
 	for _, tc := range []struct{ text, has, hasnt string }{
-		{"inspect r1", "more damage from hits breaks it", "Archer"},
-		{"inspect R1", "2 fire damage a turn", "Archer"},
-		{"inspect r3", "2 fire damage a turn", "Skeleton at"},
+		{"inspect r1", "more damage with hits", "Archer"},
+		{"inspect R1", "2 fire damage each turn", "Archer"},
+		{"inspect r3", "2 fire damage each turn", "Skeleton at"},
 		{"inspect", "Skeleton at r1", "no enemy"},
 		{"inspect", "Archer at r3", "no enemy"},
 		{"inspect r2", "no enemy there", "Skeleton"},

@@ -93,8 +93,8 @@ func TestCompactCardUnits(t *testing.T) {
 		{"brace", "Gain 4[block]", "Gain 4 block."},
 		{"jab", "Deal 4[damage]", "Deal 4 damage."},
 		{"quick_thinking", "Draw 2[draw]", "Draw 2 cards."},
-		{"pocket_sand", "Blind an attacker this turn.", "Blind an attacker this turn."},
-		{"weave", "Dodges cost at most 1[exertion] each this turn.", "Dodges cost at most 1 exertion each this turn."},
+		{"pocket_sand", "Blind an enemy that attacks this turn.", "Blind an enemy that attacks this turn."},
+		{"weave", "This turn, each attack you dodge costs at most 1[exertion]", "This turn, each attack you dodge costs at most 1 exertion."},
 	} {
 		words := test.card.Kind().Description
 		body := k.descriptionLayout(words, 20, 185)

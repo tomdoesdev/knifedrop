@@ -14,7 +14,7 @@ talent {
 }
 card {
   id = "totem", name = "Totem", cost = 2,
-  description = "Deal {damage} to both neighbors each turn.",
+  description = "Each turn, deal {damage} to the enemy on each side.",
   on_turn = { damage(3) },
 }
 
@@ -27,7 +27,7 @@ talent {
 }
 effect {
   id = "shifting", name = "Shifting",
-  text = "you can use your quick action to move something you've put in the line",
+  text = "you can use your quick action to move something you have placed",
   before_shift = function() return 5 end,
   signs = { "quick > step" },
 }
@@ -37,7 +37,7 @@ effect {
 talent { id = "rooted", name = "Rooted", cards = { "totem" }, effects = { rooted = true } }
 effect {
   id = "rooted", name = "Rooted",
-  text = "a surviving Totem lets you catch your breath and gives enemies 2 Vulnerability in the next fight",
+  text = "if a Totem survives a fight, you start the next one rested, and its enemies start with Vulnerability 2",
   on_fight_end = { leave_standing() },
   signs = { "later > held" },
 }
@@ -51,7 +51,7 @@ delve_card {
 talent { id = "grounded", name = "Grounded", cards = { "totem" }, effects = { grounded = true } }
 effect {
   id = "grounded", name = "Grounded",
-  text = "enemies can't step into a rank where you've put something",
+  text = "enemies can't step into a rank where you have placed something",
   before_trampled = { stop() },
   signs = { "them > no step" },
 }
@@ -59,7 +59,7 @@ effect {
 talent { id = "circle", name = "Circle", cards = { "totem" }, effects = { circle = true } }
 effect {
   id = "circle", name = "Circle",
-  text = "when one thing you've put in the line acts, they all do",
+  text = "when one thing you have placed acts, everything you have placed acts",
   on_act = { others_act() },
   signs = { "later > twice" },
 }
