@@ -3,6 +3,7 @@ package session
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"math/rand/v2"
 	"os"
@@ -223,6 +224,29 @@ func checkUnreadable(t *testing.T, dir, text, want string) {
 	}
 }
 
+// If a save fails, what you did still happened, even when it has nothing to tell you about. So
+// whoever's showing the run has to know that it moved on.
+func TestAFailedSaveIsNotARefusal(t *testing.T) {
+	dir := t.TempDir()
+	s := start(t, dir, 7, marta)
+	do(t, s, sim.Command{Kind: sim.Remember, Talent: "striker"})
+	do(t, s, sim.Command{Kind: sim.TakePath, Num: 1})
+	s.saves = filepath.Join(dir, "nowhere", saveFile)
+	legal := s.Run.Legal()
+	put := legal[slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.PlaceCard })]
+	events, err := s.Do(put)
+	if len(events) > 0 || !errors.Is(err, ErrUnsaved) {
+		t.Errorf("got %v and %v, want nothing but a warning", events, err)
+	}
+	if card := s.Run.Delve.Row[put.Place-1]; card == nil || card.Num != put.Num {
+		t.Error("the card should have moved")
+	}
+	if _, err := s.Do(sim.Command{Kind: sim.EndTurn}); err == nil || errors.Is(err, ErrUnsaved) {
+		t.Errorf("got %v, want it refused", err)
+	}
+	mustClose(t, s)
+}
+
 // If the rules break, the turn is half finished, so nothing after it counts.
 func TestACrashStopsTheSession(t *testing.T) {
 	dir := t.TempDir()
@@ -271,5 +295,8 @@ func TestCarryingOnFromAFile(t *testing.T) {
 	broken, err := Replay(dir, "file", strings.NewReader(text+"\n"+`{"rest":true}`))
 	if err == nil || broken == nil || broken.Run.Delve.Round == 0 {
 		t.Errorf("want to see where it went wrong, got %v, %v", broken, err)
+	}
+	if _, err := broken.Do(broken.Run.Legal()[0]); !errors.Is(err, errNoRecording) {
+		t.Errorf("got %v, want to only be able to look at it", err)
 	}
 }

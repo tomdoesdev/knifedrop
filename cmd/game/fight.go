@@ -155,16 +155,10 @@ func (p pen) unhurt(x, y, size float64) {
 	p.symbol(sim.SignDamaging, x-w/2+n+size/2, y, size, faint(bone, .6))
 }
 
-// aimedAt is the enemy or place you're pointing something at, or -1.
+// aimedAt is the enemy or place you're aiming something at, or -1.
 func (a *app) aimedAt() sim.Rank {
-	c := a.held()
-	if c == nil {
-		return -1
-	}
-	for _, t := range c.Targets {
-		if a.hot(rankID(t.At)) {
-			return t.At
-		}
+	if at := a.aimedTarget(); at >= 0 {
+		return a.held().Targets[at].At
 	}
 	return -1
 }
@@ -296,11 +290,11 @@ func (a *app) enemy(p pen, e player.Enemy) {
 	}
 }
 
-// aimingAt is what would happen to whoever's there, if you're pointing something at them.
+// aimingAt is what would happen to whoever's there, if you're aiming something at them.
 // Otherwise it's nothing.
 func (a *app) aimingAt(at sim.Rank) (player.Target, bool) {
 	t := a.targetAt(at)
-	if t == nil || a.aimedAt() != at && (a.ptr.hot != "" || a.held().Targets[a.aiming].At != at) {
+	if t == nil || a.aimedAt() != at {
 		return player.Target{}, false
 	}
 	return *t, true
@@ -530,7 +524,7 @@ func (a *app) emptyRanks(p pen) {
 			continue
 		}
 		x := rankX(t.At)
-		p.glow(x, floor+30, 110, 60, lamp, pick(a.hot(rankID(t.At)), .8, .4))
+		p.glow(x, floor+30, 110, 60, lamp, pick(a.aimedAt() == t.At, .8, .4))
 		p.dot(x, floor+40, 15, lamp)
 		p.dot(x, floor+40, 9, ink)
 		a.zone(zone{id: rankID(t.At), x: x - 105, y: 300, w: 210, h: 490, do: a.aimAt(t.At), drop: a.aimAt(t.At)})

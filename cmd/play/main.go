@@ -149,7 +149,8 @@ func do(s *session.Session, out io.Writer, text string) error {
 		return s.Crashed
 	case err != nil:
 		fmt.Fprintf(out, "%v.\n", err)
-	default:
+	}
+	if err == nil || errors.Is(err, session.ErrUnsaved) {
 		fmt.Fprintln(out)
 		look(s, out).draw()
 	}

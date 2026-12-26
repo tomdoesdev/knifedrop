@@ -226,7 +226,7 @@ func (s screen) ahead(a player.Ahead) {
 		s.say("  Challenge at %d, %s: %s. Fights it goes by: %d", j.Place, j.Name, j.Text, j.Fights)
 	}
 	if a.Keeper {
-		s.say("  Threat fills up on the way, and the Keeper comes")
+		s.say("  Threat fills up before the round is over, and the Keeper comes")
 	}
 	if a.Dies {
 		s.say("  It would kill you")

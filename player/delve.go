@@ -120,7 +120,7 @@ type Ahead struct {
 	Strain int     `json:"strain"`
 	Items  int     `json:"items"`
 	Left   int     `json:"left"`   // items you'd have no room for
-	Keeper bool    `json:"keeper"` // threat fills up on the way
+	Keeper bool    `json:"keeper"` // threat fills up on the way, or as the round ends
 	Dies   bool    `json:"dies"`
 	Fights []Clash `json:"fights"`
 	Prizes []Prize `json:"prizes"`

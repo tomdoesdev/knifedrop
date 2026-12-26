@@ -55,6 +55,7 @@ func (a *app) board(p pen) {
 		a.ask(p, i, ask)
 	}
 	a.summary(p)
+	p.symbol("bag", 48, 926, 30, bone)
 	a.carriedBelt(p)
 	a.boardHand(p)
 	a.walkButton(p)
@@ -93,12 +94,19 @@ func (a *app) pinned(q pen, c *player.RowCard) {
 	if n := len(c.Pile); n > 0 {
 		q.tag(334, 30, 22, bone, times(n+1))
 	}
-	for n, tool := range c.Tools {
-		q.slot(14+float64(n)*52, 62, faint(ink, .8))
-		q.itemPicture(string(tool.ID), 58+float64(n)*52, 106, 52)
-	}
+	a.pinnedTools(q, c.Tools)
 	if c.Given != nil {
 		q.to(352, 62).turned(6).sized(.3).card(rowFace(*c.Given))
+	}
+}
+
+func (a *app) pinnedTools(q pen, tools []player.RowCard) {
+	for n, tool := range tools {
+		if a.dragging(tool.Num) {
+			continue
+		}
+		q.slot(14+float64(n)*52, 62, pick(a.hot(rowZone(tool.Num)), slate, faint(ink, .8)))
+		q.itemPicture(string(tool.ID), 58+float64(n)*52, 106, 52)
 	}
 }
 
@@ -186,7 +194,8 @@ func (a *app) carried() *player.RowCard {
 	return all[i]
 }
 
-// cardsOn is every card you can see, wherever it is. There's nothing for an empty place.
+// cardsOn is every card you can see, wherever it is, and then whatever's on top of them.
+// There's nothing for an empty place.
 func cardsOn(r *player.Row) []*player.RowCard {
 	all := slices.Clone(r.Belt)
 	for i := range r.Hand {
@@ -195,7 +204,36 @@ func cardsOn(r *player.Row) []*player.RowCard {
 	for _, s := range r.Places {
 		all = append(all, s.Card)
 	}
+	for _, s := range r.Places {
+		all = append(all, onTop(s.Card)...)
+	}
 	return all
+}
+
+// onTop is everything on a card in a room: its tools, whoever's merged with it, and what it's
+// looking after.
+func onTop(c *player.RowCard) []*player.RowCard {
+	if c == nil {
+		return nil
+	}
+	var all []*player.RowCard
+	for i := range c.Tools {
+		all = append(all, &c.Tools[i])
+	}
+	for i := range c.Pile {
+		all = append(all, &c.Pile[i])
+	}
+	if c.Given != nil {
+		all = append(all, c.Given)
+	}
+	return all
+}
+
+// attached is whether a card's on top of another one.
+func (a *app) attached(num int) bool {
+	return slices.ContainsFunc(a.view.Row.Places, func(s player.Spot) bool {
+		return slices.ContainsFunc(onTop(s.Card), func(c *player.RowCard) bool { return c.Num == num })
+	})
 }
 
 func (a *app) carry(num int) {
@@ -245,13 +283,53 @@ func (a *app) placeZone(p pen, i int) {
 	}
 	a.reached(p, i, x, y)
 	a.zone(z)
+	if here != nil && held == nil {
+		a.attachments(x, y, here)
+	}
+}
+
+// attachments are what you can take off a card without moving it, where pinned draws them. Its
+// room might be the only thing that can't move. Only the last to join a group is listed, because
+// they're all drawn as one number.
+func (a *app) attachments(x, y float64, c *player.RowCard) {
+	for n, tool := range c.Tools {
+		a.attachment(tool, x+14+float64(n)*52, y+62, 88, 88)
+	}
+	if n := len(c.Pile); n > 0 {
+		a.attachment(c.Pile[n-1], x+304, y+12, 60, 36)
+	}
+	if c.Given != nil {
+		a.attachment(*c.Given, x+352-cardWide*.15, y+62, cardWide*.3, cardHigh*.3)
+	}
+}
+
+// attachment is one of them. You click it to take it back, or drag it off.
+func (a *app) attachment(c player.RowCard, x, y, w, h float64) {
+	if !c.CanBack {
+		return
+	}
+	a.zone(zone{
+		id: rowZone(c.Num), x: x, y: y, w: w, h: h,
+		do:   func() { a.do(sim.Command{Kind: sim.TakeBack, Num: c.Num}) },
+		lift: func() { a.letGo(); a.carrying = c.Num },
+		tip: func() *tip {
+			t := a.aboutRowCard(c)
+			t.rows = append(t.rows, tipRow{text: "Click to take it back"})
+			return t
+		},
+	})
 }
 
 func (a *app) outline(p pen, x, y, w, h, thick float64, c color.RGBA) {
-	p.box(x+4, y+4, w-8, thick, c)
-	p.box(x+4, y+h-4-thick, w-8, thick, c)
-	p.box(x+4, y+4, thick, h-8, c)
-	p.box(x+w-4-thick, y+4, thick, h-8, c)
+	p.frame(x+4, y+4, w-8, h-8, thick, c)
+}
+
+// frame is only the edges of a box.
+func (p pen) frame(x, y, w, h, thick float64, c color.RGBA) {
+	p.box(x, y, w, thick, c)
+	p.box(x, y+h-thick, w, thick, c)
+	p.box(x, y, thick, h, c)
+	p.box(x+w-thick, y, thick, h, c)
 }
 
 // reached marks every room that a card would have something to do with from here.
@@ -439,7 +517,7 @@ func (a *app) summary(p pen) {
 	const x, y, w, h = 1524.0, 86.0, 362.0, 618.0
 	r, s := a.view.Row, a.view.Row.Ahead
 	p.shape(faint(ink, .8), x+16, y, x+w, y, x+w, y+h, x+16, y+h, x, y+h/2)
-	a.zone(zone{id: "summary", x: x, y: y, w: w, h: h, tip: saying("If you walked it now", "What you'd have at the end, apart from what the fights cost you", pick(s.Left > 0, fmt.Sprintf("You'd have no room for %d of the items", s.Left), ""))})
+	a.zone(zone{id: "summary", x: x, y: y, w: w, h: h, tip: saying("If you walked it now", "What you'd have at the end, apart from what the fights cost you", pick(s.Keeper, "Threat would fill up, and the Keeper would come", ""), pick(s.Left > 0, fmt.Sprintf("You'd have no room for %d of the items", s.Left), ""))})
 	if to := r.Map.To; to < len(r.Map.Stops) {
 		stop := r.Map.Stops[to]
 		p.symbol(stopSign(stop.ID), x+78, y+58, 62, lamp)
@@ -468,9 +546,6 @@ func (a *app) summary(p pen) {
 // dangers is how bad each fight would be, in order.
 func (a *app) dangers(p pen, x, y, room float64) {
 	s := a.view.Row.Ahead
-	if len(s.Fights) == 0 {
-		return
-	}
 	line := sim.Signs{}
 	for i, f := range s.Fights {
 		if i > 0 {
@@ -481,7 +556,12 @@ func (a *app) dangers(p pen, x, y, room float64) {
 	if s.Keeper {
 		line = append(line, sim.Sign{Means: sim.SignThen}, sim.Sign{Means: sim.SignThreat})
 	}
-	p.fittedSigns(line, x, y, 40, room, left, onDark)
+	if len(s.Fights) == 0 && s.Keeper {
+		line = line[1:] // there's nothing for it to come after
+	}
+	if len(line) > 0 {
+		p.fittedSigns(line, x, y, 40, room, left, onDark)
+	}
 }
 
 // boardHand is the cards you could put in the dungeon.
@@ -569,21 +649,29 @@ func (a *app) dragCard(p pen) {
 
 // carriedBelt is the tools you've got with you.
 func (a *app) carriedBelt(p pen) {
-	held := a.carried()
-	p.symbol("bag", 48, 926, 30, bone)
 	for i, c := range a.view.Row.Belt {
-		x, id := beltX(i), fmt.Sprintf("slot%d", i)
-		z := zone{id: id, x: x, y: 964, w: 88, h: 88}
-		if held != nil && held.CanStrap && c == nil {
-			p.slot(x-4, 960, lamp)
-			z.do = func() { a.do(sim.Command{Kind: sim.Buckle, Num: held.Num}) }
-			z.drop = z.do
+		x := beltX(i)
+		z := zone{id: fmt.Sprintf("slot%d", i), x: x, y: 964, w: 88, h: 88}
+		if held := a.carried(); held != nil {
+			a.offerSlot(p, *held, c == nil, &z)
 		}
 		p.slot(x, 964, pick(c != nil && c.Num == a.carrying, slate, faint(ink, pick(c == nil, .5, .85))))
 		if c != nil {
 			a.strapped(p, *c, x, &z)
 		}
 		a.zone(z)
+	}
+}
+
+// offerSlot is what a place on your belt would do with the card you're holding.
+func (a *app) offerSlot(p pen, held player.RowCard, empty bool, z *zone) {
+	switch {
+	case held.CanStrap && empty:
+		p.slot(z.x-4, z.y-4, lamp)
+		z.do = func() { a.do(sim.Command{Kind: sim.Buckle, Num: held.Num}) }
+		z.drop = z.do
+	case a.attached(held.Num):
+		z.drop = a.takeBack
 	}
 }
 

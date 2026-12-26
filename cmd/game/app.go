@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"image"
 	"log"
@@ -66,11 +67,8 @@ func (a *app) replay(name string) error {
 	if err := file.Close(); err != nil {
 		return err
 	}
-	if s == nil {
-		return wrong
-	}
 	if wrong != nil {
-		log.Print(wrong)
+		return wrong // you couldn't do anything with it. The terminal shows how things stood
 	}
 	a.enter(s)
 	return nil
@@ -134,12 +132,11 @@ func (a *app) do(c sim.Command) {
 	a.ptr.quiet, a.aimed = true, c.Target
 	events, err := a.session.Do(c)
 	a.letGo()
-	if events == nil && err != nil {
-		a.complain(err)
-		return
-	}
 	if err != nil {
-		log.Printf("This might not be saved: %v", err)
+		a.complain(err)
+	}
+	if err != nil && !errors.Is(err, session.ErrUnsaved) {
+		return
 	}
 	v := player.Look(a.session.Run)
 	a.next = &v
