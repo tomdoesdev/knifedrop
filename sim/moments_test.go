@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"errors"
 	"slices"
 	"testing"
 )
@@ -117,5 +118,18 @@ func TestAMoveCanDoSeveralThings(t *testing.T) {
 	f.pass(t)
 	if e := f.Enemies[f.enemyNumbered(1)]; e.Health != 15 || e.At == 0 || len(f.Enemies) != 2 || countOf("mud", f.Discard, f.Draw, f.Hand) != 1 {
 		t.Errorf("got %+v, want it healed and further back, with someone new and a card of yours", f.Enemies)
+	}
+}
+
+// How far you can move something is up to the aura, and not only whether you can.
+func TestShiftingOnlySoFar(t *testing.T) {
+	withContent(t, `aura { id = "x", name = "X", max_stacks = 3, text = "?", before_shift = function(game, me, shift) return shift.stacks end }`)
+	for reach, want := range []error{ErrNoShift, ErrNoRoom, nil} {
+		f := fightWith(NewEnemy("ogre", 0))
+		f.SetAura(You, AuraStack{Aura: "x", Stacks: reach})
+		f.Placed = []Placed{{Num: 1, Card: "totem", At: 2}}
+		if err := f.canShift(Command{Kind: Shift, Index: 1, Target: 4}); !errors.Is(err, want) {
+			t.Errorf("moving it 2 ranks when you can move it %d: got %v, want %v", reach, err, want)
+		}
 	}
 }

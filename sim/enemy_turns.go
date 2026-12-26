@@ -87,13 +87,24 @@ func (f *Fight) enemyActs(e *Enemy) {
 
 // land is an enemy doing what it's been busy with, and starting its next move.
 func (f *Fight) land(e *Enemy) {
-	now := *e // because its next move starts from nothing
-	if f.Has(You, grudge) {
-		e.worn = e.taken
+	who := e.num
+	f.happens(You, onLanding, f.about(who, 0))
+	i := f.enemyNumbered(who)
+	if i < 0 {
+		return
 	}
+	e = &f.Enemies[i]
+	now := *e // because its next move starts from nothing
 	e.useStep()
 	f.as(source{enemy: now.num}, func() { f.makeMove(now, now.move()) })
 	f.windsUp(now.num)
+}
+
+// carryOver makes the damage you've done to an attack count towards breaking the next one.
+func (f *Fight) carryOver(who Subject) {
+	if i := f.enemyNumbered(who); i >= 0 {
+		f.Enemies[i].worn = f.Enemies[i].taken
+	}
 }
 
 // loseTurn leaves an enemy's clock where it is.

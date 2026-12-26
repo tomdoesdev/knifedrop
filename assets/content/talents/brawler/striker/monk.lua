@@ -29,7 +29,8 @@ talent {
   effects = { toe_to_toe = true },
 }
 effect {
-  id = "toe_to_toe", name = "Toe to toe", marker = true,
+  id = "toe_to_toe", name = "Toe to toe",
   text = "you can break quick attacks too, by doing as much damage as they'd do to you",
+  before_unbreakable = function(game, me, attack) return attack.size end,
   signs = { "end_turn damage > break" },
 }

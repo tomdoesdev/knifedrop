@@ -12,7 +12,7 @@ func (f *Fight) Limit() int { return f.Bar() - f.Locked }
 
 // Locks is how many pips overexerting now would lock, if it doesn't kill anyone.
 func (f *Fight) Locks() int {
-	if f.Has(You, tireless) {
+	if f.wouldStop(You, beforeLock) {
 		return 0
 	}
 	return min(lockSize, f.Limit())
@@ -25,7 +25,7 @@ func (f *Fight) tireOut(killed bool) {
 	switch {
 	case killed:
 		f.emit(Event{Kind: BreathKept, Text: "The kill steadies you"})
-	case f.Has(You, tireless):
+	case f.stopped(You, beforeLock):
 		f.emit(Event{Kind: BreathKept, Text: "You don't tire"})
 	default:
 		f.lock(f.Locks())

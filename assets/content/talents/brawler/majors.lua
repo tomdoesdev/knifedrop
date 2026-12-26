@@ -28,15 +28,17 @@ effect {
 
 talent { id = "bad_habits", name = "Bad habits", effects = { bad_habits = 7 } }
 effect {
-  id = "bad_habits", name = "Bad habits", marker = true,
+  id = "bad_habits", name = "Bad habits",
   text = "you can play the cards that get in your way as attacks, for {n} damage. They stay in your deck",
+  before_stuck = function(game, me, card) return card.amount end,
   signs = { "bad_card > n damage" },
 }
 
 talent { id = "all_in", name = "All in", effects = { all_in = true } }
 effect {
-  id = "all_in", name = "All in", marker = true,
+  id = "all_in", name = "All in",
   text = "when you overexert on an attack, the second time is at everyone in the line",
+  before_again = { stop(), at_everyone() },
   signs = { "overexert > others damage" },
 }
 
@@ -51,8 +53,9 @@ effect {
 
 talent { id = "tireless", name = "Tireless", effects = { tireless = true } }
 effect {
-  id = "tireless", name = "Tireless", marker = true,
+  id = "tireless", name = "Tireless",
   text = "overexerting doesn't lock any of your pips",
+  before_lock = { stop() },
   signs = { "overexert > no lock" },
 }
 

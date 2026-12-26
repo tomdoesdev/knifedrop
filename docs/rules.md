@@ -53,7 +53,7 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | What's in your deck, and what put it there | `deck.go` |
 | Finding and taking cards from any pile | `piles.go` |
 | [Remembering](#remembering): memories, trees, and what a talent gives you | `talents.go` |
-| What a talent does to the rules of a fight, if it does more than react to something | `talent_rules.go` |
+| Cards played as attacks, playing a card twice, and other things that auras can change | `talent_rules.go` |
 | You, between fights | `person.go` |
 | Adventurers, their passives, and their abilities | `adventurers.go` |
 | The run: starting and ending fights, and saving | `run.go`, `save.go` |

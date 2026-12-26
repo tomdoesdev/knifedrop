@@ -16,9 +16,15 @@ const (
 	beforeStep    When = "before_step"    // they're about to move themselves
 	beforeMoved   When = "before_moved"   // you're about to move them
 	beforeReeling When = "before_reeling" // you've broken their attack, so they're about to reel
+
+	// These are only for you.
+	beforeLock     When = "before_lock"     // overexerting is about to lock some of your pips
+	beforeAgain    When = "before_again"    // you've overexerted, and an attack is about to happen again
+	beforeWaiting  When = "before_waiting"  // a strike of yours is about to wait for next turn
+	beforeTrampled When = "before_trampled" // an enemy's about to step where you've put something
 )
 
-var stoppable = []When{beforeHurting, beforeHurt, beforeAct, beforeStep, beforeMoved, beforeReeling}
+var stoppable = []When{beforeHurting, beforeHurt, beforeAct, beforeStep, beforeMoved, beforeReeling, beforeLock, beforeAgain, beforeWaiting, beforeTrampled}
 
 // lists is whether a list of deeds has a kind of deed in it.
 func (h hooks) lists(when When, kind func(deed) bool) bool {

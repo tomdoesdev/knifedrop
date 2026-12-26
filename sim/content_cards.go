@@ -160,7 +160,7 @@ func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
 	c.draws = u.any(func(do deed) bool { return do.draws })
 	c.hits = u.any(func(do deed) bool { return do.blow })
 	c.calls = u.any(func(do deed) bool { return do.calls })
-	c.guards = u.any(func(do deed) bool { return do.guards || in.auras[do.gives].has(weaving) })
+	c.guards = u.any(func(do deed) bool { return do.guards || in.auras[do.gives].answers(beforeDodgeCost) })
 	c.evades = u.any(evades)
 	c.passes = u.any(func(do deed) bool { return do.passes })
 	c.timed = u.any(func(do deed) bool { return do.timed != nil && do.timed(&in.content) })

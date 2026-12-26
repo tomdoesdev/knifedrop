@@ -107,23 +107,11 @@ If it's still too long, there are two more ways to bring it down:
 
 ### Lua that isn't hooks yet
 
-**The board has no switches left, and fights still have a lot.** The rule is hooks and auras, never flags **[Decided]**, and equipment, extra damage, cards, and conditions already work that way. These are the rest, in the order to change them. None of it should change how anything plays. What each could become is **[Idea]**.
+**There are no switches left, but Go still hands out a few auras.** The rule is hooks and auras, never flags **[Decided]**. These are the rest. None of it should change how anything plays. What they could become is **[Idea]**.
 
-**1. Talents that are only a `marker`**
+**Auras that Go gives out by name:** Arriving tired, Caught breath, Fierce for how deep you are, and Vulnerability from collars. The dungeon's own hooks in Lua could give them.
 
-| Now | What it could be |
-|---|---|
-| Untouched, All in | `on_play`, with a deed that repeats the attack |
-| Tireless | `before_lock`, which can say no |
-| Weaving, Dodges, Footwork | `on_dodge_cost`, a function |
-| Toe to toe, Never still, Grudge | `can_break`, `can_blind`, and keeping what's been done in `on_hurt` |
-| Endless, Rooted | `on_fight_end` |
-| Grounded, Circle, Thunderhead | Hooks on what you put in the line: `before_step`, `on_act`, and `on_placed` |
-| Bad habits, Eye of the storm, Shifting | These let you do something new, so they may have to stay in the rules |
-
-**2. Auras that Go gives out by name:** Arriving tired, Caught breath, Fierce for how deep you are, and Vulnerability from collars. The dungeon's own hooks in Lua could give them.
-
-**Soaked's `wet` can stay a `marker`,** because only Lua looks for it. **`once_a_turn` and `bad` can stay,** because they describe a hook or an aura and don't do anything themselves. So can `front`, `back`, and `fixed_start` on enemies, and `ground` on a trap's cards, which are plain facts.
+**Two effects can stay a `marker`.** Only Lua looks for Soaked's `wet`, and Flat-footed is only there to tell the player they've lost Fleet Footwork. **`once_a_turn` and `bad` can stay,** because they describe a hook or an aura and don't do anything themselves. So can `front`, `back`, and `fixed_start` on enemies, and `ground` on a trap's cards, which are plain facts.
 
 ## Building the real game
 

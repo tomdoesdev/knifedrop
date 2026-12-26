@@ -26,8 +26,9 @@ talent {
   effects = { shifting = true },
 }
 effect {
-  id = "shifting", name = "Shifting", marker = true,
+  id = "shifting", name = "Shifting",
   text = "you can use your quick action to move something you've put in the line",
+  before_shift = function() return 5 end,
   signs = { "quick > step" },
 }
 
@@ -35,8 +36,9 @@ effect {
 -- it was. Only this talent puts one there.
 talent { id = "rooted", name = "Rooted", cards = { "totem" }, effects = { rooted = true } }
 effect {
-  id = "rooted", name = "Rooted", marker = true,
+  id = "rooted", name = "Rooted",
   text = "what's still standing after a fight takes the next empty place in the board",
+  on_fight_end = { leave_standing() },
   signs = { "later > held" },
 }
 
@@ -48,14 +50,16 @@ delve_card {
 
 talent { id = "grounded", name = "Grounded", cards = { "totem" }, effects = { grounded = true } }
 effect {
-  id = "grounded", name = "Grounded", marker = true,
+  id = "grounded", name = "Grounded",
   text = "enemies can't step into a rank where you've put something",
+  before_trampled = { stop() },
   signs = { "them > no step" },
 }
 
 talent { id = "circle", name = "Circle", cards = { "totem" }, effects = { circle = true } }
 effect {
-  id = "circle", name = "Circle", marker = true,
+  id = "circle", name = "Circle",
   text = "when one thing you've put in the line acts, they all do",
+  on_act = { others_act() },
   signs = { "later > twice" },
 }

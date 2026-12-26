@@ -1,6 +1,9 @@
 package sim
 
-import "errors"
+import (
+	"errors"
+	"slices"
+)
 
 // There are two ways for an attack not to touch you. Fleet Footwork is getAway, and it
 // happens by itself. The other is Blinding whoever's making it, so that they miss.
@@ -37,10 +40,15 @@ func (f *Fight) canTime(at Rank) error {
 }
 
 // canPutOff is whether you could do it early, while they're still winding up.
-func (f *Fight) canPutOff(e Enemy) bool { return e.move().turns() > 1 && f.Has(You, neverStill) }
+func (f *Fight) canPutOff(e Enemy) bool { return e.move().turns() > 1 && f.answersTo(onBlindEarly) }
 
-// blindFor makes whoever's in a rank miss, if they're about to attack. If they aren't, it only
-// puts them off.
+// answersTo is whether anything of yours reacts to a moment.
+func (f *Fight) answersTo(when When) bool {
+	return slices.ContainsFunc(f.Auras(You), func(a AuraOn) bool { return a.reactions(when) != nil })
+}
+
+// blindFor makes whoever's in a rank miss, if they're about to attack. If they aren't, something
+// else happens.
 func (f *Fight) blindFor(target Rank, it gift) {
 	i := f.enemyAt(target)
 	if i < 0 {
@@ -48,7 +56,7 @@ func (f *Fight) blindFor(target Rank, it gift) {
 	}
 	e := f.Enemies[i]
 	if f.Lands(e) != 1 {
-		f.delay(target)
+		f.happens(You, onBlindEarly, f.about(e.num, 0))
 		f.happens(You, onBlind, f.about(e.num, 0))
 	} else {
 		f.giveAura(e.num, it.aura, 1, it.term)
@@ -73,8 +81,8 @@ func (f *Fight) miss(who Subject) {
 // card is one commitment. Recovering breath cannot undo an attack already made.
 func (f *Fight) dodgeRoom() int {
 	room := f.Limit() - 1 - f.Exertion
-	if budget := f.strength(You, footwork); budget > 0 {
-		room = min(room, budget-f.attacks-f.dodgeCost)
+	if f.answered(beforeDodgeRoom) {
+		room = min(room, f.ask(beforeDodgeRoom)-f.dodgeCost)
 	}
 	return max(0, room)
 }
@@ -84,7 +92,7 @@ func (f *Fight) dodgeFor() int {
 	if f.wouldStop(You, beforeStep) {
 		return 0
 	}
-	return f.strength(You, dodges)
+	return f.ask(beforeDodge)
 }
 
 // getAway is Fleet Footwork: you get out of the way of as much of a hit as you've breath for,
@@ -96,7 +104,7 @@ func (f *Fight) getAway(who Subject, n int, why Sum) int {
 		return 0
 	}
 	price := (n + each - 1) / each // rounded up, so small hits add up
-	if most := f.strength(You, weaving); most > 0 {
+	if most := f.ask(beforeDodgeCost); most > 0 {
 		price = min(price, most)
 	}
 	cost := min(price, f.dodgeRoom())
@@ -129,10 +137,10 @@ type Footing struct {
 func (f *Fight) Footing() Footing {
 	each := f.dodgeFor()
 	if each == 0 {
-		return Footing{Flat: f.Has(You, flatFooted), Pinned: f.strength(You, dodges) > 0}
+		return Footing{Flat: f.Has(You, flatFooted), Pinned: f.ask(beforeDodge) > 0}
 	}
 	room := f.dodgeRoom()
-	if most := f.strength(You, weaving); most > 0 {
+	if most := f.ask(beforeDodgeCost); most > 0 {
 		return Footing{Fleet: true, Attacks: room / most}
 	}
 	return Footing{Fleet: true, Damage: room * each}

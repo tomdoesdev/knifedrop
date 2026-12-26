@@ -31,27 +31,30 @@ const (
 	// And these are for you.
 	beforeFight  When = "before_fight" // your deck is about to be shuffled, once for every stack
 	onFightStart When = "on_fight_start"
-	onBlow       When = "on_blow"      // each direct hit from one of your attacks
-	onAttack     When = "on_attack"    // you've attacked someone, once for each time the card happens
-	onBreak      When = "on_break"     // you've broken someone's attack
-	onBlind      When = "on_blind"     // you've just Blinded someone, before they miss
-	onDodge      When = "on_dodge"     // someone's attack has missed you
-	onHurt       When = "on_hurt"      // an attack got past your block
-	onUnhurt     When = "on_unhurt"    // everyone's had a turn, and no attack hurt you
-	onKill       When = "on_kill"      // someone's died
-	onHit        When = "on_hit"       // you've hit one enemy, whether that was a card, a strike, or hitting back
-	onPush       When = "on_push"      // you've pushed someone back, and they're where they've ended up
-	onCollide    When = "on_collide"   // you've pushed two enemies together, once for each of them
-	onChain      When = "on_chain"     // you've finished a chain
-	onFinisher   When = "on_finisher"  // you've played what a chain earned you
-	onClear      When = "on_clear"     // you've cleared a negative card
-	onOverexert  When = "on_overexert" // you've pushed yourself too far
-	onWait       When = "on_wait"      // your turn's over, however many of your cards you left unplayed
-	onStrike     When = "on_strike"    // a strike has landed
+	onBlow       When = "on_blow"        // each direct hit from one of your attacks
+	onAttack     When = "on_attack"      // you've attacked someone, once for each time the card happens
+	onBreak      When = "on_break"       // you've broken someone's attack
+	onBlind      When = "on_blind"       // you've just Blinded someone, before they miss
+	onDodge      When = "on_dodge"       // someone's attack has missed you
+	onHurt       When = "on_hurt"        // an attack got past your block
+	onUnhurt     When = "on_unhurt"      // everyone's had a turn, and no attack hurt you
+	onKill       When = "on_kill"        // someone's died
+	onHit        When = "on_hit"         // you've hit one enemy, whether that was a card, a strike, or hitting back
+	onPush       When = "on_push"        // you've pushed someone back, and they're where they've ended up
+	onCollide    When = "on_collide"     // you've pushed two enemies together, once for each of them
+	onChain      When = "on_chain"       // you've finished a chain
+	onFinisher   When = "on_finisher"    // you've played what a chain earned you
+	onClear      When = "on_clear"       // you've cleared a negative card
+	onOverexert  When = "on_overexert"   // you've pushed yourself too far
+	onWait       When = "on_wait"        // your turn's over, however many of your cards you left unplayed
+	onStrike     When = "on_strike"      // a strike has landed
+	onAct        When = "on_act"         // something you've put in the line has done what it does
+	onLanding    When = "on_landing"     // an enemy's about to do what it's been busy with
+	onBlindEarly When = "on_blind_early" // you've Blinded someone for this turn, but they're still winding up. You can only do that if something reacts
+	onFightEnd   When = "on_fight_end"   // you've won
 
-	// These are for cards, and not auras. A card can also use onClear and onWait.
-	onPlay     When = "on_play"      // you've just played it, once, however many times it happened
-	onFightEnd When = "on_fight_end" // you've won, and it's still in your deck
+	// This one is for a card, and not an aura. A card can also use onClear, onWait, and onFightEnd.
+	onPlay When = "on_play" // you've just played it, once, however many times it happened
 
 	// This one is for an enemy's move, and not an aura. A move can also use onHurting.
 	onLand When = "on_land" // it's happened, whether or not it got past your block
@@ -64,6 +67,18 @@ const (
 	beforeCost      When = "before_cost"       // how much less does a card cost?
 	beforeHitBehind When = "before_hit_behind" // how much of a hit on someone behind them does it stop?
 	beforeHeal      When = "before_heal"       // how much of some healing don't they get?
+
+	// With these, nothing answering means that you can't.
+	beforeDodge       When = "before_dodge"       // how much damage do you dodge for each exertion?
+	beforeRepeat      When = "before_repeat"      // does your attack happen again? Anything but 0 means that it does
+	beforeUnbreakable When = "before_unbreakable" // how much damage breaks an attack that you couldn't?
+	beforeAbsorb      When = "before_absorb"      // how much exertion do you get back for taking in a strike yourself?
+	beforeShift       When = "before_shift"       // how far can your quick action move something you've put in the line?
+	beforeStuck       When = "before_stuck"       // how much damage does a card that gets in your way do, if you play it as an attack?
+
+	// And with these, it means that there's no limit.
+	beforeDodgeCost When = "before_dodge_cost" // what's the most exertion that dodging an attack takes?
+	beforeDodgeRoom When = "before_dodge_room" // what's the most you can spend on dodging in a turn?
 
 	// This one is for a card that gets in your way, for as long as you hold it.
 	beforeBreath When = "before_breath" // how many of the cards you've left unplayed still get you some breath?
@@ -108,12 +123,13 @@ var moments = []momentKind{
 	{when: onChain, nobody: true}, {when: onFinisher, nobody: true},
 	{when: onClear, nobody: true}, {when: onOverexert, nobody: true},
 	{when: onWait, nobody: true, size: "how many cards you left"},
-	{when: onStrike},
+	{when: onStrike}, {when: onAct, nobody: true}, {when: onLanding}, {when: onBlindEarly}, {when: onFightEnd, nobody: true},
 }
 
 // asked is the moments that are only asked about. Most are asked again and again, to show
 // you what would happen, so only before_blow can be once a turn.
-var asked = []When{beforeAttack, beforeBlow, beforeStrike, beforeBreak, beforeCost, beforeHitBehind, beforeHeal}
+var asked = []When{beforeAttack, beforeBlow, beforeStrike, beforeBreak, beforeCost, beforeHitBehind, beforeHeal,
+	beforeDodge, beforeRepeat, beforeUnbreakable, beforeAbsorb, beforeShift, beforeStuck, beforeDodgeCost, beforeDodgeRoom}
 
 // attacking is what there is to know about an attack before it's aimed at anyone, whoever's it is.
 type attacking struct {
@@ -138,6 +154,7 @@ type moment struct {
 	size   int     // moments says what this is for each one
 	earned CardID  // the card a chain earned you, if that's what you've played
 
+	placed  int // the number of what's just acted in the line
 	holding int // the number of the card that's doing it, if it's doing it by itself
 
 	moved bool       // you've moved them this turn
@@ -270,6 +287,14 @@ func (f *Fight) asks(who Subject, when When, m moment) Sum {
 		}
 	}
 	return all
+}
+
+// ask is a question that's only about you.
+func (f *Fight) ask(when When) int { return f.asks(You, when, moment{}).total() }
+
+// answered is whether anything of yours has an answer, even if it's 0.
+func (f *Fight) answered(when When) bool {
+	return slices.ContainsFunc(f.grants, func(g grant) bool { return g.on == You && g.aura.Kind().answers(when) })
 }
 
 func (f *Fight) answer(who Subject, r reaction, when When, m moment) int {

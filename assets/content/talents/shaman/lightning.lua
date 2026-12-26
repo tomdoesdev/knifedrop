@@ -50,8 +50,9 @@ talent {
   effects = { eye_of_storm = 5 },
 }
 effect {
-  id = "eye_of_storm", name = "Eye of the storm", marker = true,
+  id = "eye_of_storm", name = "Eye of the storm",
   text = "you can take in a strike yourself, to lower your exertion by up to {n}",
+  before_absorb = function(game, me, strike) return strike.amount end,
   signs = { "later > n breath" },
 }
 
@@ -61,8 +62,9 @@ talent {
   effects = { endless = true },
 }
 effect {
-  id = "endless", name = "Endless", marker = true,
+  id = "endless", name = "Endless",
   text = "what's still in the line after a fight is there in the next one",
+  on_fight_end = { keep_line() },
   signs = { "death > held" },
 }
 
@@ -72,7 +74,8 @@ talent {
   effects = { thunderhead = true },
 }
 effect {
-  id = "thunderhead", name = "Thunderhead", marker = true,
+  id = "thunderhead", name = "Thunderhead",
   text = "strikes land straight away",
+  before_waiting = { stop() },
   signs = { "no later" },
 }

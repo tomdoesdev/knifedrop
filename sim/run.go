@@ -226,7 +226,7 @@ func (r *Run) catchUp() {
 	case r.Delve == nil:
 		r.finish(Won)
 	default:
-		standing, fought := r.Fight.Rooted(), r.Fight.Fought()
+		standing, fought := r.Fight.left, r.Fight.Fought()
 		if r.delve(func(v *delver) { v.beat(standing, fought) }); r.Outcome != Ongoing {
 			return
 		}

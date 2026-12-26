@@ -111,12 +111,13 @@ func (f *Fight) playFromHand(card Card, target Rank) {
 // Repeats reports the doubled attack after someone misses you. Overexertion
 // already doubles its own card and never stacks with this effect.
 func (f *Fight) Repeats(card Card) bool {
-	return f.Kind(card).attack() && f.Has(You, twice)
+	return f.Kind(card).attack() && f.ask(beforeRepeat) > 0
 }
 
 // carryOut does what a card or item says.
 func (f *Fight) carryOut(card Card, target Rank) {
-	f.using, f.bonus, f.swinging = card, f.attackBonus(card), f.Kind(card).attack()
+	f.using, f.usingBonus, f.swinging = card, f.attackBonus(card), f.Kind(card).attack()
+	f.bonus = f.usingBonus
 	f.as(source{name: string(card.ID)}, func() {
 		switch {
 		case card.Kind().Item():
@@ -129,7 +130,7 @@ func (f *Fight) carryOut(card Card, target Rank) {
 			f.perform(card, target)
 		}
 	})
-	f.using, f.bonus, f.swinging = Card{}, nil, false
+	f.using, f.usingBonus, f.bonus, f.swinging = Card{}, nil, nil, false
 }
 
 // playTwice is mostly the reward for giving a card everything you have left. The second

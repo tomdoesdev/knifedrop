@@ -64,14 +64,13 @@ func (f *Fight) ToBreak(e Enemy) int {
 	return max(1, n+(n*e.broken+1)/2-e.taken)
 }
 
-// breaksAt is how much it takes the first time. If you can break quick attacks too, they
-// take as much as they'd do to you.
+// breaksAt is how much it takes the first time, or 0 if you can't.
 func (f *Fight) breaksAt(e Enemy) int {
 	m := e.move()
-	if m.Breaks > 0 || !f.Has(You, toeToToe) {
+	if m.Breaks > 0 || !f.answered(beforeUnbreakable) {
 		return m.Breaks
 	}
-	return f.damageFrom(e, m)
+	return f.asks(You, beforeUnbreakable, f.about(e.num, f.damageFrom(e, m))).total()
 }
 
 // Delays is how many times you've delayed what it's doing.

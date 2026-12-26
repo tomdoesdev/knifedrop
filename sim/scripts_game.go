@@ -72,6 +72,10 @@ var momentFields = map[string]func(moment) lua.LValue{
 
 // mathFunctions leaves out random numbers, which have to come from the fight.
 var mathFunctions = map[string]lua.LGFunction{
+	"max": func(L *lua.LState) int {
+		L.Push(max(L.CheckNumber(1), L.CheckNumber(2)))
+		return 1
+	},
 	"floor": func(L *lua.LState) int {
 		L.Push(lua.LNumber(math.Floor(float64(L.CheckNumber(1)))))
 		return 1
