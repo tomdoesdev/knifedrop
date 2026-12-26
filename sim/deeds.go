@@ -27,6 +27,7 @@ type deed struct {
 	only owner // whose moments it's for, or nothing if it's for anyone's
 
 	// For cards. It's worked out from the deeds what kind of card it is.
+	step   Rank
 	draws  bool
 	sweeps bool
 	blow   bool // it's damage
@@ -75,6 +76,10 @@ func (q quantity) in(m moment) int {
 
 // deeds is all of them, by what they're called in Lua.
 var deeds = map[string]func(*given) deed{
+	"pull_one":   stepDeed(-1, "pull forward one rank", SignDragging),
+	"push_one":   stepDeed(1, "push back one rank", SignPushing),
+	"burn_front": burnFront,
+	"wide_swing": wideSwing,
 	// To the enemy you aim at, or that the moment is about.
 	"damage": damageDeed,
 	"sweep": func(g *given) deed {
@@ -147,9 +152,6 @@ var deeds = map[string]func(*given) deed{
 	"gain": gainDeed,
 	"end_turn": func(*given) deed {
 		return deed{only: aUse, do: func(f *Fight, _ Subject, _ moment) { f.stopping = true }, say: words("then your turn ends"), show: showing(SignEnding)}
-	},
-	"free_belt": func(*given) deed {
-		return deed{do: func(f *Fight, _ Subject, _ moment) { f.Nimble = true }, say: words("until your turn ends, using your belt doesn't need your quick action"), show: showing(SignNo, SignQuickly)}
 	},
 	"start_chains": func(*given) deed { return deed{do: func(f *Fight, _ Subject, _ moment) { f.startChains() }} },
 	"restart_chain": func(*given) deed {
@@ -452,7 +454,7 @@ func screams(f *Fight, who Subject, m moment, n int) {
 
 // counter is you hitting someone without playing a card.
 func counter(f *Fight, _ Subject, m moment, n int) {
-	f.withBonus(f.lastingBonus(), func() {
+	f.withBonus(f.lastingBonus()+f.blowBonus(), func() {
 		f.swinging = true
 		f.hit(m.rank(f), n)
 	})

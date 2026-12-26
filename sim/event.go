@@ -40,7 +40,6 @@ const (
 	// These come from a run, not a fight.
 	FightStarted     // Amount is its number
 	ItemFound        // Name
-	ItemsLeft        // Amount you had no room for
 	StillStrained    // Amount is how many Strains you've come out of the fight with
 	StrainRested     // Amount is how many are left
 	MemoriesGained   // Amount

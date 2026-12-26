@@ -196,7 +196,7 @@ func (d *Delve) pickedUp() (row, loose []*DelveCard) {
 func (c *DelveCard) freeIn(row []*DelveCard) []int {
 	var free []int
 	for i, there := range row {
-		if there == nil && c.Kind().Kind != Tool && c.belongs(i) {
+		if there == nil && c.belongs(i) {
 			free = append(free, i)
 		}
 	}

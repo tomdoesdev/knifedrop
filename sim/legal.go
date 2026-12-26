@@ -16,8 +16,8 @@ func (f *Fight) Legal() []Command {
 		all = append(all, f.waysToUse(card, Command{Kind: PlayCard, Index: i})...)
 		all = append(all, f.waysToClear(i)...)
 	}
-	for i, card := range f.Belt {
-		all = append(all, f.waysToUse(card, Command{Kind: UseBelt, Index: i})...)
+	for i, card := range f.Equipped {
+		all = append(all, f.waysToUse(card, Command{Kind: Activate, Index: i})...)
 	}
 	all = append(all, f.waysToShift()...)
 	return slices.DeleteFunc(all, func(c Command) bool { return f.Check(c) != nil })
@@ -28,6 +28,16 @@ func (f *Fight) Legal() []Command {
 func (f *Fight) waysToUse(held Card, c Command) []Command {
 	var all []Command
 	switch card := f.Kind(held); {
+	case c.Kind == Activate:
+		if card.Gear.Active.Targeted {
+			return f.waysToAim(card, c)
+		}
+		return []Command{c}
+	case card.Item():
+		for _, off := range f.Adventurer.Replacements(f.Equipped, held) {
+			c.Remove = off
+			all = append(all, c)
+		}
 	case card.Targeted:
 		return f.waysToAim(card, c)
 	case card.Choose.Ways() != nil:

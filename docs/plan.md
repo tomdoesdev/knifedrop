@@ -80,7 +80,7 @@ If it's still too long, there are two more ways to bring it down:
 |---|---|---|
 | **Keeper's Collars** | Only a Hound drops one, and Hounds only come with threat | Keep them only if the Hound stays. It's a good reason to fight one |
 | **Exhaustion and Worn Out** | Three systems for being tired is a lot to learn, and the core game wants one kind of bad card | Play without them, and keep Strain |
-| **Vaults** | Opening one only gives you items, and they aren't worth much. The way there does pay experience and an unknown memory now | They need gear |
+| **Vaults** | Opening one offers equipment at a cost in threat. The way there does pay experience and an unknown memory now | They need gear |
 
 ## Half built
 
@@ -93,7 +93,7 @@ If it's still too long, there are two more ways to bring it down:
 - **The Keeper brings the monsters you're holding, and not [your terrain](board.md#what-the-keeper-brings-idea).** So holding terrain when he comes costs you nothing.
 - **Only one [chain](combat.md#chains-direction),** and only the Striker has it.
 - **[Threat doesn't touch the map](threat.md#threat-on-the-map-idea).**
-- **Items are mostly the same idea:** monsters start the fight with something bad. Only the Lure makes you think about [danger](board.md#danger-decided).
+- **Equipment balance** needs playtesting, especially duplicate passives and an early Burning Gauntlet.
 - **Skeletons leave nothing behind.** Their Pile of Bones only held gold. It's a fair reason to leave them until last, but nobody planned it that way.
 - **Unknown memories are eight plain cards.** They were meant to start that way. The strange ones are what would send a build somewhere new.
 
@@ -165,7 +165,7 @@ If it's still too long, there are two more ways to bring it down:
 - Can you tell which turn is going to hurt? What do you do with a quiet one?
 - Do you use every answer to an attack, or does one always win?
 - Can you feel what the board did once you're in the fight?
-- Do you use your belt, or forget it's there?
+- How often do you spend the quick action on equipment?
 - Are there fights you find boring?
 
 **Your build**

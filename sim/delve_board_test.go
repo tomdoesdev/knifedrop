@@ -53,7 +53,7 @@ func checkAdded(t *testing.T, seed uint64) int {
 	mustDo(t, r, Command{Kind: TakePath, Num: 1})
 	d := r.Delve
 	added := slices.DeleteFunc(slices.Clone(d.Row), func(c *DelveCard) bool { return c == nil })
-	if len(added) != d.Level+1 || len(d.Hand) != mostDrawn {
+	if len(added) != d.Level+1 || len(d.Hand) != DelveHand {
 		t.Fatalf("seed %d: %d on the board on level %d, and %d in your hand", seed, len(added), d.Level, len(d.Hand))
 	}
 	return countWhere(added, func(c *DelveCard) bool { return c.Fixed })

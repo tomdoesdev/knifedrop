@@ -16,10 +16,9 @@ type Setup struct {
 	MaxHealth int          `json:"max_health,omitempty"`
 	Enemies   []EnemySetup `json:"enemies"`
 
-	Belt     []sim.CardID `json:"belt,omitempty"` // items. On a run, the belt is with the board
-	Exertion int          `json:"exertion,omitempty"`
-	Locked   int          `json:"locked,omitempty"` // pips you can't use, from overexerting
-	Auras    Auras        `json:"auras,omitempty"`  // yours, with their stacks
+	Exertion int   `json:"exertion,omitempty"`
+	Locked   int   `json:"locked,omitempty"` // pips you can't use, from overexerting
+	Auras    Auras `json:"auras,omitempty"`  // yours, with their stacks
 
 	// Set a hand to choose exactly what you hold and draw, instead of a deck.
 	Hand []sim.CardID `json:"hand,omitempty"`
@@ -39,6 +38,7 @@ type RunSetup struct {
 
 // Bringing is who you are, and what you bring to a fight or a run.
 type Bringing struct {
+	Equipped   []sim.CardID     `json:"equipped,omitempty"` // explicit extra copies for scenarios
 	Adventurer sim.AdventurerID `json:"adventurer,omitempty"`
 	Health     int              `json:"health,omitempty"`
 	Threat     int              `json:"threat,omitempty"`
@@ -58,8 +58,8 @@ func (b Bringing) setup() (sim.Setup, error) {
 	return sim.Setup{
 		Adventurer: b.Adventurer, Health: b.Health, Threat: b.Threat,
 		Trees: b.Trees, Talents: b.talents(), Memories: b.Memories, Experience: b.Experience, Keepsakes: b.Keepsakes,
-		Deck: b.Deck,
-	}, cmp.Or(real("tree", b.Trees), real("talent", b.Talents), noItems(b.Deck))
+		Deck: b.Deck, Equipped: b.Equipped,
+	}, cmp.Or(real("tree", b.Trees), real("talent", b.Talents), known(b.Deck, b.Equipped), b.Adventurer.CheckEquipment(b.Equipped))
 }
 
 // talents adds what everyone starts with, unless you've chosen your own deck.
@@ -128,10 +128,9 @@ func StartFight(s Setup) (*sim.Fight, error) {
 // you is who's fighting, and their deck.
 func (s Setup) you() (sim.Setup, error) {
 	you, err := s.setup()
-	if err := cmp.Or(err, known(s.Belt), noItems(s.Hand, s.Draw)); err != nil {
+	if err := cmp.Or(err, known(s.Hand, s.Draw)); err != nil {
 		return you, err
 	}
-	you.Belt = s.Belt
 	you.MaxHealth = cmp.Or(s.MaxHealth, sim.StartingHealth)
 	if err := setHealth(&you, you.MaxHealth); err != nil {
 		return you, err
@@ -188,7 +187,7 @@ func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
 	if s.Threat < 0 || s.Threat >= sim.FullThreat {
 		return nil, nil, fmt.Errorf("threat has to be from 0 to %d, not %d", sim.FullThreat-1, s.Threat)
 	}
-	delve, err := s.Delve.build(s.Adventurer.BeltSlots())
+	delve, err := s.Delve.build()
 	if err != nil {
 		return nil, nil, err
 	}
@@ -225,19 +224,6 @@ func checkAdded(cards []sim.CardID) error {
 
 func known(piles ...[]sim.CardID) error {
 	return real("card", slices.Concat(piles...))
-}
-
-// noItems checks that there are only cards, because items only work from your belt.
-func noItems(piles ...[]sim.CardID) error {
-	if err := known(piles...); err != nil {
-		return err
-	}
-	for _, id := range slices.Concat(piles...) {
-		if id.Kind().Item() {
-			return fmt.Errorf("%s is an item, so it goes on your belt", id)
-		}
-	}
-	return nil
 }
 
 func place(setup []EnemySetup) ([]sim.Enemy, error) {

@@ -1,10 +1,14 @@
-{"note": "With 5 danger, you choose from four cards. With 9, you can take two of them, one after the other."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats[rat+rat]:3", "rats[rat+rat]:3", "rats[rat+rat]:3", "", "", "unknown_memory"], "belt": ["bomb", "bomb", "bomb"], "path": ["camp"], "deck": ["chest", "chest", "chest", "chest", "chest"]}}}
-{"expect": {"run": {"delve": {"ahead": {"danger": [11], "prizes": ["choose 2 of 4 cards"]}}}}}
-{"walk": true}
-{"belt": "bomb", "at": "r2"}
-{"end": true}
-{"belt": "bomb", "at": "r1"}
-{"play": "punch", "at": "r6"}
-{"walk": true}
-{"walk": true, "expect": {"run": {"delve": {"offer": 4, "picks": 2}}}}
+{"note":"With 5 danger, you choose from four cards. With 9, you can take two of them, one after the other."}
+{"run":{"seed":1,"deck":["roundhouse","roundhouse","roundhouse","roundhouse","roundhouse"],"delve":{"id":"crown","row":["rats[rat+rat]:3","rats[rat+rat]:3","rats[rat+rat]:3","","","unknown_memory"],"path":["camp"],"deck":["chest","chest","chest","chest","chest"]}}}
+{"expect":{"run":{"delve":{"ahead":{"danger":[11],"prizes":["choose 2 of 4 cards"]}}}}}
+{"walk":true}
+{"play":"roundhouse","at":"r2"}
+{"play":"roundhouse","at":"r5"}
+{"walk":true}
+{"walk":true}
+{"pick":"none"}
+{"pick":"none"}
+{"pick":"none"}
+{"pick":"none"}
+{"pick":"none"}
+{"pick":"none","expect":{"run":{"delve":{"offer":4,"picks":2}}}}

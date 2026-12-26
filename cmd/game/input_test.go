@@ -275,29 +275,6 @@ func TestEnterShowsYouFirst(t *testing.T) {
 	}
 }
 
-// A tool can come off a card that's fixed in place, by clicking it or dragging it away.
-func TestTakingBackATool(t *testing.T) {
-	c := newBoard(t, headless.Bringing{Talents: []sim.TalentID{"striker"}}, headless.DelveSetup{ID: "crown", Row: []string{"bone_king:3!"}, Belt: []string{"rope"}})
-	c.frame(t, input{})
-	rope := rowZone(c.view.Row.Belt[0].Num)
-	for how, back := range map[string]func(){
-		"clicking":             func() { c.click(t, rope) },
-		"dragging to the belt": func() { c.drag(t, rope, "slot0") },
-		"dragging it off":      func() { c.dragTo(t, rope, input{x: 240, y: 780}) },
-	} {
-		c.drag(t, "slot0", "place0")
-		c.settle(t)
-		if len(c.view.Row.Places[0].Card.Tools) != 1 || c.view.Row.Belt[0] != nil {
-			t.Fatal("the rope should be on the Bone King")
-		}
-		back()
-		c.settle(t)
-		if len(c.view.Row.Places[0].Card.Tools) != 0 || c.view.Row.Belt[0] == nil {
-			t.Fatalf("%s should put the rope back on your belt", how)
-		}
-	}
-}
-
 // The same goes for monsters who've merged with one that's fixed.
 func TestSplittingAGroup(t *testing.T) {
 	c := newBoard(t, headless.Bringing{Talents: []sim.TalentID{"striker"}}, headless.DelveSetup{ID: "crown", Row: []string{"rats[rat]!"}, Hand: []string{"rats[rat]"}})
@@ -313,47 +290,6 @@ func TestSplittingAGroup(t *testing.T) {
 	if len(c.view.Row.Places[0].Card.Pile) != 0 || len(c.view.Row.Hand) != 1 {
 		t.Error("they should be back in your hand")
 	}
-}
-
-// You can use your belt on what's ahead as you walk, and you don't walk on while you do.
-func TestUsingYourBeltAsYouWalk(t *testing.T) {
-	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"punch"}}, headless.DelveSetup{ID: "crown", Row: []string{"quiet_corner", "skeletons[skeleton]"}, Belt: []string{"rope"}})
-	c.script.manual = false
-	c.do(sim.Command{Kind: sim.WalkOn})
-	c.settle(t)
-	c.click(t, "slot0")
-	c.linger(t)
-	c.click(t, "strip1")
-	c.settle(t)
-	if tools := c.view.Row.Places[1].Card.Tools; len(tools) != 1 {
-		t.Fatal("the rope should be on the skeletons")
-	}
-	c.click(t, "strip1")
-	c.settle(t)
-	if c.view.Row.Belt[0] == nil {
-		t.Fatal("clicking it again should take the rope back")
-	}
-	c.drag(t, "slot0", "strip1")
-	c.settle(t)
-	c.frame(t, input{})
-	c.now += 2 * lookRound
-	c.frame(t, input{})
-	c.settle(t)
-	f := c.session.Run.Fight
-	if c.where() != "fight" || f.Stacks(f.Enemies[0].Subject(), "immobilized") == 0 {
-		t.Error("you should have walked on by yourself, and met a skeleton who can't move")
-	}
-}
-
-// linger waits longer than it'd usually take to walk on.
-func (c controls) linger(t *testing.T) {
-	t.Helper()
-	c.now += 2 * lookRound
-	c.frame(t, input{x: c.ptr.x, y: c.ptr.y})
-	if c.next != nil || !c.walking() {
-		t.Fatal("you shouldn't walk on while you're using your belt")
-	}
-	c.button(t, "go", true)
 }
 
 // A run that goes wrong as it's played back can't be carried on with, so it's never opened.
@@ -458,5 +394,54 @@ func TestPuttingTheLogAway(t *testing.T) {
 	c.frame(t, input{keys: []ebiten.Key{ebiten.KeyL}})
 	if c.over != "" || c.session.Run.Fight.Round != round {
 		t.Errorf("L should only have put it away, but %q is open in round %d", c.over, c.session.Run.Fight.Round)
+	}
+}
+
+// Exercise the actual overlay buttons, including cancel and the second quick
+// slot. A preview must never spend the charge of the first item by accident.
+func TestPreparingAndActivatingGear(t *testing.T) {
+	c := newControls(t, headless.Bringing{Deck: []sim.CardID{"buckler", "burning_gauntlet", "greatsword"}})
+	c.frame(t, input{})
+	c.click(t, "gear")
+	c.click(t, "equip0")
+	c.settle(t)
+	c.click(t, "equip0")
+	c.settle(t)
+	c.click(t, "equip0")
+	c.button(t, "swap0", true)
+	c.click(t, "cancelGear")
+	c.click(t, "done")
+	c.do(sim.Command{Kind: sim.WalkOn})
+	c.settle(t)
+	c.click(t, "gear1")
+	c.button(t, "grant", false)
+	c.click(t, "cancelGear")
+	if !c.view.Quick {
+		t.Fatal("preview consumed a quick action")
+	}
+	c.click(t, "gear1")
+	c.click(t, "activate")
+	c.settle(t)
+	if c.view.Quick || c.view.Equipped[1].Uses != 1 || c.view.Hand[1].ID != "flamethrower" {
+		t.Fatal("expected one bonus card from the second slot")
+	}
+	c.key(t, ebiten.Key1)
+	c.click(t, "swap0")
+	c.settle(t)
+	if got := c.session.Run.Fight; len(got.Equipped) != 1 || got.Equipped[0].ID != "greatsword" || len(got.Loadout()) != 2 {
+		t.Fatal("combat swap changed starting equipment")
+	}
+}
+
+// The fifth slot used to sit beneath the first card in a five-card hand.
+// Exercise the actual click zones so a card cannot silently intercept the click.
+func TestPipCanReachLastSlot(t *testing.T) {
+	c := newControls(t, headless.Bringing{Adventurer: "pip", Deck: []sim.CardID{"brace", "brace", "brace", "brace", "brace", "brace"}, Equipped: []sim.CardID{"iron_boots", "hookblade", "bell_charm", "bell_charm", "buckler"}})
+	c.do(sim.Command{Kind: sim.WalkOn})
+	c.settle(t)
+	c.click(t, "gear4")
+	c.settle(t)
+	if c.view.Block != 5 || c.view.Equipped[4].Uses != 1 {
+		t.Fatal("fifth slot is obscured by the hand")
 	}
 }

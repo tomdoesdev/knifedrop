@@ -1,0 +1,10 @@
+{"note":"Granted cards stay through turns without taking hand space. The passive survives spending both charges."}
+{"setup":{"seed":1,"hand":["flurry_of_blows"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace"],"equipped":["burning_gauntlet"],"enemies":[{"at":"r1","id":"ogre"}]}}
+{"activate":"burning_gauntlet","expect":{"hand":["flurry_of_blows","flamethrower"],"charges":[1],"exertion":0}}
+{"end":true}
+{"activate":"burning_gauntlet","expect":{"charges":[0]}}
+{"play":"flurry_of_blows","expect":{"enemies":[{"at":"r1","health":40}]}}
+{"play":"flamethrower","expect":{"graveyard":["flamethrower"]}}
+{"end":true,"expect":{"drop":0,"enemies":[{"at":"r1","health":38}]}}
+{"activate":"burning_gauntlet","fails":"no charges"}
+{"play":"flamethrower","expect":{"graveyard":["flamethrower","flamethrower"],"discard":["flurry_of_blows"]}}

@@ -1,7 +1,7 @@
-{"note":"Your belt and your ability share one quick action a turn."}
-{"setup":{"seed":1,"adventurer":"marta","belt":["oil","potion"],"hand":["punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}
-{"belt":"oil","expect":{"quick":false,"exertion":0,"belt":["potion"]}}
-{"belt":"potion","fails":"already used your quick action"}
+{"note":"Equipment and your ability share one quick action per turn."}
+{"setup":{"seed":1,"adventurer":"marta","hand":["punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1}],"equipped":["buckler","iron_boots"]}}
+{"activate":"iron_boots","expect":{"quick":false,"exertion":0,"charges":[2,1]}}
+{"fails":"already used your quick action","activate":"buckler"}
 {"ability":true,"fails":"already used your quick action"}
 {"end":true,"expect":{"quick":true}}
-{"belt":"potion"}
+{"activate":"buckler"}

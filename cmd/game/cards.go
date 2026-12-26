@@ -51,7 +51,10 @@ func faceOf(id sim.CardID, name string, f player.Face) face {
 
 func handFace(c player.Card) face {
 	f := faceOf(c.ID, c.Name, c.Face)
-	f.Cost, f.Quick, f.Bonus, f.Up, f.Uses = costOf(c.Cost, c.Item, c.Negative && !c.Playable), c.Item, c.BonusCard, pick(len(c.Words) == 0, c.Bonus, 0), c.Uses
+	f.Cost, f.Quick, f.Bonus, f.Up = costOf(c.Cost, c.Quick, c.Negative && !c.Playable), c.Quick, c.BonusCard, pick(len(c.Words) == 0, c.Bonus, 0)
+	if c.Quick {
+		f.Uses = c.Uses
+	}
 	f.fallback(c.Text)
 	return f
 }
@@ -59,7 +62,7 @@ func handFace(c player.Card) face {
 func deckFace(c player.DeckCard) face {
 	f := faceOf(c.ID, c.Name, c.Face)
 	f.fallback(c.Text)
-	f.Cost, f.Quick = costOf(c.Cost, c.Item, c.Negative && c.Cost == 0), c.Item
+	f.Cost, f.Quick = costOf(c.Cost, false, c.Negative && c.Cost == 0), false
 	return f
 }
 
@@ -70,15 +73,15 @@ func (f *face) fallback(text string) {
 	}
 }
 
-func costOf(cost int, item, stuck bool) string {
-	if item || stuck {
+func costOf(cost int, quick, stuck bool) string {
+	if quick || stuck {
 		return ""
 	}
 	return fmt.Sprint(cost)
 }
 
 func rowFace(c player.RowCard) face {
-	return face{Frame: string(c.Kind), Art: "board/" + string(c.ID), Who: c.Who, Name: c.Name, Words: sim.Description{{Text: c.Summary}}, Lines: c.Signs, Hold: c.Holding, Level: c.Level, Uses: c.Uses}
+	return face{Frame: string(c.Kind), Art: "board/" + string(c.ID), Who: c.Who, Name: c.Name, Words: sim.Description{{Text: c.Summary}}, Lines: c.Signs, Hold: c.Holding, Level: c.Level}
 }
 
 // card draws one with its top middle at 0, 0.

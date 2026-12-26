@@ -1,4 +1,4 @@
--- Who you play as. The first one is the default. "tree" is the one they start with, and "slots" is what their belt holds. It starts empty. All names and numbers are examples.
+-- Who you play as. The first one is the default. "tree" is the one they start with, and "slots" is how many items they can equip. It starts empty. All names and numbers are examples.
 
 adventurer {
   id = "marta", name = "Marta", tree = "brawler", recovery = 1,
@@ -11,6 +11,6 @@ adventurer {
 adventurer {
   id = "pip", name = "Pip", tree = "shaman", recovery = 2,
   slots = 5,
-  passive = "Five belt slots instead of three",
-  ability = { name = "Light fingers", description = "Belt uses are free this turn.", on_use = { free_belt() } },
+  passive = "Five equipment slots instead of three",
+  ability = { name = "Light fingers", description = "Draw a bonus card.", on_use = { draw_bonus(1) } },
 }

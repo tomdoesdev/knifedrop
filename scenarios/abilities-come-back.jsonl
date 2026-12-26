@@ -1,10 +1,11 @@
 {"note":"You can use your ability once in every fight."}
-{"run":{"seed":1,"adventurer":"marta","deck":["punch","punch","punch","punch","punch","punch","punch","punch","punch","punch"],"delve":{"id":"crown","row":["rats[rat+rat]","","rats[rat+rat]"],"belt":["bomb"]}}}
+{"run":{"seed":1,"adventurer":"marta","deck":["punch","punch","punch","punch","punch","punch","punch","punch","punch","punch"],"delve":{"id":"crown","row":["rats[rat+rat]","","rats[rat+rat]"]},"equipped":["greatsword"]}}
 {"walk":true}
 {"ability":true}
 {"end":true}
 {"drop":["punch","punch"]}
 {"ability":true,"fails":"this fight"}
-{"belt":"bomb","at":"r1"}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
 {"walk":true}
 {"ability":true}

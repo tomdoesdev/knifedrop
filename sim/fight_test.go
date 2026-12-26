@@ -33,8 +33,7 @@ type sameFight struct {
 	t      *testing.T
 	seed   uint64
 	a, b   *Fight
-	cards  []Card // every one there should be, apart from items
-	items  int    // how many of those there should be
+	cards  []Card // every one there should be
 	pushed int
 }
 
@@ -42,7 +41,7 @@ func newSameFight(t *testing.T, seed uint64) *sameFight {
 	t.Helper()
 	n := int(seed)
 	setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Talents: someTalents(n),
-		Added: []CardID{"strain", "strain"}, Belt: everyItem}
+		Added: []CardID{"strain", "strain"}, Equipped: testGear}
 	enemies := someEnemies(n / 4)
 	a, _ := NewFight(seed, setup, enemies)
 	b, _ := NewFight(seed, setup, enemies)
@@ -52,16 +51,16 @@ func newSameFight(t *testing.T, seed uint64) *sameFight {
 			t.Fatalf("seed %d: %v and %v have the same number", seed, cards[i-1], cards[i])
 		}
 	}
-	return &sameFight{t: t, seed: seed, a: a, b: b, cards: cards, items: len(everyItem)}
+	return &sameFight{t: t, seed: seed, a: a, b: b, cards: cards}
 }
 
-// everyCard is every card in the fight, wherever it's got to. Items are never among
-// them.
+// everyCard is every card in the fight, wherever it's got to.
 func (f *Fight) everyCard() []Card {
-	all := slices.Concat(f.Hand, f.Draw, f.Discard, f.Graveyard)
+	all := slices.Concat(f.Hand, f.Draw, f.Discard, f.Graveyard, f.Equipped)
 	slices.SortFunc(all, func(a, b Card) int { return a.Num - b.Num })
 	for i := range all {
 		all[i] = all[i].afterHolding()
+		all[i].Spent = 0
 	}
 	return all
 }
@@ -119,10 +118,6 @@ func (s *sameFight) checkCards(events []Event) {
 			s.cards = append(s.cards, e.Card) // which has the highest number so far
 		}
 	}
-	s.items -= countWhere(events, func(e Event) bool { return e.Kind == ItemUsed && e.Amount == 0 })
-	if len(s.a.Belt) != s.items {
-		s.t.Fatalf("seed %d: the belt has %v, want %d items", s.seed, s.a.Belt, s.items)
-	}
 	if got := s.a.everyCard(); !slices.Equal(got, s.cards) {
 		s.t.Fatalf("seed %d: cards are %v, want %v", s.seed, got, s.cards)
 	}
@@ -175,7 +170,7 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 		{"giving up one card twice", f, Command{Kind: ClearCard, Index: 1, Discard: []int{0, 0}}, ErrBadDiscard},
 		{"clearing a card with itself", f, Command{Kind: ClearCard, Index: 1, Discard: []int{1}}, ErrBadDiscard},
 		{"giving up a missing card", f, Command{Kind: ClearCard, Index: 1, Discard: []int{5}}, ErrNoCard},
-		{"nothing on the belt", f, Command{Kind: UseBelt, Index: 0}, ErrNoItem},
+		{"nothing equipped", f, Command{Kind: Activate, Index: 0}, ErrNoItem},
 		{"fight over", won, Command{Kind: EndTurn}, ErrFightOver},
 	} {
 		before, you := *tc.f, *tc.f.Person
@@ -193,12 +188,12 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 }
 
 // The game shows this before you use an item.
-func TestItemsCostNoExertion(t *testing.T) {
+func TestEquipmentCostsExertion(t *testing.T) {
 	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck()}, lineUp([]EnemyID{"skeleton", "skeleton", "archer"}))
 	f.Exertion = BarSize - 1
-	knife, punch := made("knife")[0], made("punch")[0]
-	if got := f.Cost(knife); got != 0 || f.WouldOverexert(knife) {
-		t.Errorf("a knife costs %d", got)
+	buckler, punch := made("buckler")[0], made("punch")[0]
+	if got := f.Cost(buckler); got != 1 || !f.WouldOverexert(buckler) {
+		t.Errorf("a buckler costs %d", got)
 	}
 	if got := f.Cost(punch); got != 2 || !f.WouldOverexert(punch) {
 		t.Errorf("a Punch costs %d, want 2, and to overexert you", got)

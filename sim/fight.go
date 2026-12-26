@@ -56,9 +56,9 @@ type Fight struct {
 
 	AbilityUsed bool
 	QuickUsed   bool
-	Nimble      bool // this turn, using your belt doesn't need your quick action
 
-	Belt []Card // items you can use, which are never part of your deck
+	Equipped []Card // active copies with charges spent this fight
+	gearTurn equipmentTurn
 
 	Hand      []Card
 	Draw      []Card // the top is the end of the slice
@@ -111,7 +111,7 @@ type Setup struct {
 	Experience int        // towards your next one
 	Keepsakes  int        // to open trees with
 	Deck       []CardID   // any other cards of yours
-	Belt       []CardID   // for a single fight. On a run, it comes from the board
+	Equipped   []CardID   // explicit scenario copies, also owned
 	Lasting    []Lasting
 }
 
@@ -119,7 +119,7 @@ type Setup struct {
 // setup, enemies, and commands always give the same fight.
 func NewFight(seed uint64, s Setup, enemies []Enemy) (*Fight, []Event) {
 	you := newPerson(s)
-	return startFight(seed, you, you.newCards(s.Belt), enemies, OpeningAuras{})
+	return startFight(seed, you, enemies, OpeningAuras{})
 }
 
 // openFight runs after the opening upkeep so timed effects get their
@@ -158,15 +158,15 @@ func (f *Fight) dropRefused() {
 }
 
 // startFight shuffles in any temporary cards before drawing the first hand.
-func startFight(seed uint64, you *Person, belt []Card, enemies []Enemy, opening OpeningAuras) (*Fight, []Event) {
+func startFight(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras) (*Fight, []Event) {
 	f := &Fight{
 		Person:     you,
 		allEnemies: opening.AllEnemies,
-		Belt:       belt,
+		Equipped:   you.Loadout(),
 		Outcome:    Ongoing,
 		rng:        rand.New(rand.NewPCG(seed, 0)),
 	}
-	f.Draw = slices.Concat(you.Cards, you.Added)
+	f.Draw = slices.DeleteFunc(slices.Concat(you.Cards, you.Added), func(c Card) bool { return slices.Contains(you.Worn, c.Num) })
 	f.Draw = append(f.Draw, you.newCards(you.auraCards())...)
 	f.Draw = append(f.Draw, you.newCards(groundCards(opening.Yours))...)
 	f.shuffle(f.Draw)
@@ -220,7 +220,7 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 		f.play(c)
 	case ClearCard:
 		f.clear(c)
-	case UseBelt:
+	case Activate:
 		f.useItem(c)
 	case UseAbility:
 		f.useAbility()
@@ -242,6 +242,9 @@ func (f *Fight) Check(c Command) error {
 	if f.Outcome != Ongoing {
 		return ErrFightOver
 	}
+	if len(c.Remove) > 0 && c.Kind != PlayCard {
+		return ErrReplace
+	}
 	if f.Drop > 0 || c.Kind == DropCards {
 		return f.canDrop(c)
 	}
@@ -250,7 +253,7 @@ func (f *Fight) Check(c Command) error {
 		return f.canPlay(c)
 	case ClearCard:
 		return f.canClear(c)
-	case UseBelt:
+	case Activate:
 		return f.canUseItem(c)
 	case UseAbility:
 		return f.canUseAbility()
@@ -269,7 +272,7 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 	f.Round++
 	f.Block, f.attacks, f.dodgeCost = 0, 0, 0
 	f.wasHurt, f.once, f.stopping = false, nil, false
-	f.QuickUsed, f.Nimble = false, false
+	f.QuickUsed, f.gearTurn = false, equipmentTurn{}
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
 	f.getUp()
 	if f.aurasPass(); f.Outcome != Ongoing {
@@ -326,7 +329,7 @@ func (f *Fight) breaths() int {
 		switch k := card.Kind(); {
 		case k.NoBreath:
 			return 0
-		case k.yours() && !card.Bonus():
+		case (k.yours() || k.Item()) && !card.Bonus():
 			n++
 		}
 	}

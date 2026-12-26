@@ -51,7 +51,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 | [Combat](docs/combat.md) | Ranks, super effective range, taunting, turns, your hand, chains, timers, quick actions, exertion, Strain, and other cards that get in your way | Talents, items, auras |
 | [Your character](docs/character.md) | Waking up with nothing, where your cards come from, gear, blessings, and forgetting | Talents, board |
 | [Talents](docs/talents.md) | Remembering who you were: keystones, majors, and minors, experience, keepsakes, and the first two trees | Character, combat |
-| [Items](docs/items.md) | Stacking items on monsters, your belt, and items in a fight | Board, combat |
+| [Items](docs/items.md) | Choosing loot, preparing gear and using charges | Board, combat |
 | [Auras](docs/auras.md) | Anything that's true about you or an enemy for a while: the short list that everything shares, types of damage, how each one stacks, ends, and reacts, and how the board changes a fight | Combat, board, talents |
 | [The look](docs/look.md) | How the real game looks: symbols instead of sentences, attacks that hang over an enemy and drop each turn, colours, [a mockup of every screen](docs/look/screens.md), and [how it's built](docs/look/building.md) | Combat, board |
 | [Later](docs/later.md) | Ideas for once a single run is fun: unlocks, the last one who didn't get out, affixes, relics, and the director | |
@@ -72,7 +72,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 - **Danger:** how hard a fight is, as one number you can add up in your head. Everything pays by it.
 - **Prizes:** pay for the danger of the fights they touch. An unknown memory offers you cards that were never yours.
 - **Gaps:** leave one just before a fight, and you start it with an extra card. Go straight from one to the next, and you start it tired.
-- **Loot and items:** you start with nothing. What a monster leaves lies where it stood. You never draw an item, only find one, and it works on the board or in a fight.
+- **Equipment** comes from optional loot. Prepare pieces before walking or draw and play them in combat.
 - **The map:** each level has its own, with paths between places. Each path is one board to walk, and where it leads says what kind of room it is.
 - **Threat:** holding cards back raises it. Each level of it changes something, such as who you meet, and nothing brings it back down.
 - **The Keepers:** the boss of each dungeon. He comes when threat is full, or waits at the end.
@@ -85,7 +85,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 - **Strain:** the bad card you get for that. Whenever you draw it, it takes up room in your hand for a turn, in every fight until you rest.
 - **Your hand:** cards you don't play stay in it, and you draw a couple more each turn.
 - **Chains:** a few cards earn you another if you play them in order, in one turn.
-- **Quick action:** one a turn, for using a belt item or your ability.
+- **Quick action:** one a turn, for activating equipment or your ability.
 - **Auras:** anything that's true about someone for now, such as Burning or Fierce. Cards, monsters, and terrain share one short list of them. It's also how the board changes a fight. The rest of the game looks for the aura, never where it came from.
 
 **Who you become**

@@ -1,9 +1,11 @@
-{"note": "A challenge goes by every fight you've had in it by the time you cross, and one that broke it is enough. Fights after it don't count."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["", "rats[rat+rat]", "", "rats[rat+rat]", "heavy_silence", "rats[rat+rat]"], "belt": ["bomb", "bomb", "bomb"]}}}
-{"expect": {"run": {"delve": {"ahead": {"judged": [5]}}}}}
-{"walk": true}
-{"belt": "bomb", "at": "r1"}
-{"walk": true, "expect": {"run": {"delve": {"facing": {"heavy_silence": false}}}}}
-{"belt": "bomb", "at": "r1"}
-{"walk": true, "expect": {"said": ["Challenge broken"], "threat": 8}}
-{"walk": true, "expect": {"run": {"delve": {"facing": {}}}}}
+{"note":"A challenge goes by every fight you've had in it by the time you cross, and one that broke it is enough. Fights after it don't count."}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["","rats[rat+rat]","","rats[rat+rat]","heavy_silence","rats[rat+rat]"]},"equipped":["greatsword"]}}
+{"expect":{"run":{"delve":{"ahead":{"judged":[5]}}}}}
+{"walk":true}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
+{"walk":true,"expect":{"run":{"delve":{"facing":{"heavy_silence":false}}}}}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
+{"walk":true,"expect":{"said":["Challenge broken"],"threat":8}}
+{"walk":true,"expect":{"run":{"delve":{"facing":{}}}}}

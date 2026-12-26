@@ -107,7 +107,6 @@ func (in *interpreter) readHappenings(d *definition, field string) []rowDeed {
 
 func (r rowDeed) notToACard() bool  { return r.itself == nil }
 func (r rowDeed) neverStarts() bool { return r.starts == nil }
-func (r rowDeed) notAPower() bool   { return r.upon == nil }
 
 // doing is whether a list has a deed in it.
 func doing(all []rowDeed, name string) bool {

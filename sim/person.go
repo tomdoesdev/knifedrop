@@ -22,10 +22,11 @@ type Person struct {
 
 	Experience int `json:"experience,omitempty"` // towards your next memory
 
-	Cards   []Card    `json:"cards"`   // your deck
-	Added   []Card    `json:"added"`   // in it too, until you deal with them
-	Carried []Placed  `json:"carried"` // in the line when the last fight ended, and still going
-	Lasting []Lasting `json:"lasting"` // auras that outlast a fight
+	Worn    []int     `json:"worn,omitempty"` // permanent copy numbers, in slot order
+	Cards   []Card    `json:"cards"`          // your deck
+	Added   []Card    `json:"added"`          // in it too, until you deal with them
+	Carried []Placed  `json:"carried"`        // in the line when the last fight ended, and still going
+	Lasting []Lasting `json:"lasting"`        // auras that outlast a fight
 
 	Made int `json:"made"` // the last number given to a card, or to something in the line
 }
@@ -49,6 +50,11 @@ func newPerson(s Setup) *Person {
 		p.recall(id)
 	}
 	p.Cards = append(p.Cards, p.newCards(s.Deck)...)
+	gear := p.newCards(s.Equipped)
+	if p.Adventurer.checkGear(gear) == nil {
+		p.Worn = gearNumbers(gear)
+	}
+	p.Cards = append(p.Cards, gear...)
 	p.Added = p.newCards(s.Added)
 	return p
 }
@@ -70,6 +76,7 @@ func (p *Person) newCards(ids []CardID) []Card {
 func (p *Person) clone() *Person {
 	c := *p
 	c.Trees, c.Talents, c.Cards, c.Carried = slices.Clone(p.Trees), slices.Clone(p.Talents), slices.Clone(p.Cards), slices.Clone(p.Carried)
+	c.Worn = slices.Clone(p.Worn)
 	c.Added = slices.Clone(p.Added)
 	c.Lasting = slices.Clone(p.Lasting)
 	return &c

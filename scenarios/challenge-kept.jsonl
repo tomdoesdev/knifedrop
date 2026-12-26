@@ -1,7 +1,8 @@
-{"note": "Thin air dares you not to overexert yourself. Win its fights that way, and when you cross it, your exertion bar has one more on it until you go down a level."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats[rat+rat]", "thin_air", "rats[rat+rat]"], "belt": ["bomb", "bomb"]}}}
-{"expect": {"run": {"delve": {"ahead": {"judged": [2]}}}}}
-{"walk": true, "expect": {"run": {"delve": {"facing": {"thin_air": true}}}}}
-{"belt": "bomb", "at": "r1"}
-{"walk": true, "expect": {"said": ["Challenge kept"], "run": {"auras":{"full_of_breath":1}}}}
-{"walk": true, "expect": {"auras":{"slow":2,"arriving_tired":1,"full_of_breath":1}}}
+{"note":"Thin air dares you not to overexert yourself. Win its fights that way, and when you cross it, your exertion bar has one more on it until you go down a level."}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["rats[rat+rat]","thin_air","rats[rat+rat]"]},"equipped":["greatsword"]}}
+{"expect":{"run":{"delve":{"ahead":{"judged":[2]}}}}}
+{"walk":true,"expect":{"run":{"delve":{"facing":{"thin_air":true}}}}}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
+{"walk":true,"expect":{"said":["Challenge kept"],"run":{"auras":{"full_of_breath":1}}}}
+{"walk":true,"expect":{"auras":{"slow":2,"arriving_tired":1,"full_of_breath":1}}}

@@ -121,8 +121,8 @@ func (s screen) dropping() {
 		}
 		s.row(name, about)
 	}
-	if len(s.v.Belt) > 0 {
-		s.say("On your belt, for afterwards: %s", counted(s.v.Belt, func(c player.Card) sim.CardID { return c.ID }))
+	if len(s.v.Equipped) > 0 {
+		s.say("Equipped: %s", counted(s.v.Equipped, func(c player.Card) sim.CardID { return c.ID }))
 	}
 }
 
@@ -200,13 +200,11 @@ func (s screen) held() {
 	for _, c := range v.Hand {
 		s.card("play", handName(v.Hand, c), c)
 	}
-	if len(v.Belt) > 0 {
-		s.say("Belt:")
+	s.gearCount()
+	for _, c := range v.Equipped {
+		s.card("activate", itemName(v.Equipped, c), c)
 	}
-	for _, c := range v.Belt {
-		s.card("belt", itemName(v.Belt, c), c)
-	}
-	s.notes(slices.Concat(notesOn(v.Hand), notesOn(v.Belt)))
+	s.notes(slices.Concat(notesOn(v.Hand), notesOn(v.Equipped)))
 }
 
 func notesOn(cards []player.Card) []sim.Note {
@@ -237,17 +235,15 @@ func (s screen) otherwise() {
 	}
 	s.row("end", "End your turn")
 	switch {
-	case v.FreeBelt:
-		s.say("Using your belt is free until your turn ends")
 	case !v.Quick:
 		s.say("You've used your quick action")
 	}
 }
 
-// itemName is what you'd type for something on your belt, which only needs a number
+// itemName is what you'd type for something on your equipment, which only needs a number
 // if there's another like it.
-func itemName(belt []player.Card, c player.Card) string {
-	if slices.ContainsFunc(belt, func(o player.Card) bool { return o.ID == c.ID && o.Num != c.Num }) {
+func itemName(equipment []player.Card, c player.Card) string {
+	if slices.ContainsFunc(equipment, func(o player.Card) bool { return o.ID == c.ID && o.Num != c.Num }) {
 		return fmt.Sprintf("%s#%d", c.ID, c.Num)
 	}
 	return string(c.ID)
@@ -255,6 +251,9 @@ func itemName(belt []player.Card, c player.Card) string {
 
 // handName only needs a number for a bonus card, if you have one of your own as well.
 func handName(hand []player.Card, c player.Card) string {
+	if c.Item {
+		return itemName(hand, c)
+	}
 	if c.BonusCard && slices.ContainsFunc(hand, func(o player.Card) bool { return o.ID == c.ID && !o.BonusCard }) {
 		return fmt.Sprintf("%s#%d", c.ID, c.Num)
 	}
@@ -264,16 +263,20 @@ func handName(hand []player.Card, c player.Card) string {
 // card shows each way to use something, or why there isn't one.
 func (s screen) card(verb, name string, c player.Card) {
 	typed, about := verb+" "+name, fmt.Sprintf("%s. %s", c.Name, withCritical(c.Text, c.Super))
-	if !c.Item && !c.Negative {
+	if !c.Quick && !c.Negative {
 		about = fmt.Sprintf("[%d] %s", c.Cost, about)
 	}
-	about += uses(c.Uses)
-	about += extras(c)
+	if c.Quick {
+		about += fmt.Sprintf(" (charges left %d)", c.Uses)
+	}
+	about += extras(c) + losses(c.Losses)
 	switch {
 	case c.Clears:
 		s.row("clear "+string(c.ID)+" ...", about+" (and name the cards you give up)")
 	case !c.Playable:
 		s.row("("+name+")", about)
+	case len(c.Swaps) > 0:
+		s.replacements(typed, c, about+over(c.Overexerts))
 	case len(c.Targets) > 0:
 		s.say("  %s", about)
 		s.targets(typed, c)
@@ -325,11 +328,22 @@ func (s screen) targets(typed string, c player.Card) {
 		} else if t.Sets {
 			does = "sets it there"
 		}
-		s.row(fmt.Sprintf("%s %s", typed, t.At), does+outcome(t)+super(t)+over(c.Overexerts)+after(t.Then))
+		s.row(fmt.Sprintf("%s %s", typed, t.At), does+outcome(t)+losses(t.Others)+super(t)+over(c.Overexerts)+after(t.Then))
 	}
 	if c.Absorbs > 0 {
 		s.row(fmt.Sprintf("%s choose %s", typed, sim.Absorb), fmt.Sprintf("take it in yourself, to lower your exertion by %d", c.Absorbs))
 	}
+}
+
+// losses follows rank order so a cleave preview reads the same on every redraw.
+func losses(byRank map[sim.Rank]int) string {
+	var text string
+	for at := range sim.Rank(sim.Ranks) {
+		if n := byRank[at]; n > 0 {
+			text += fmt.Sprintf(" (%s loses %d health)", at, n)
+		}
+	}
+	return text
 }
 
 func outcome(t player.Target) string {
@@ -436,13 +450,6 @@ func auras(all []player.Aura) string {
 	return text
 }
 
-func uses(left int) string {
-	if left == 0 {
-		return ""
-	}
-	return fmt.Sprintf(" (%d left)", left)
-}
-
 // counted lists things by the name you'd type.
 func counted[T any](all []T, id func(T) sim.CardID) string {
 	count := map[sim.CardID]int{}
@@ -458,4 +465,47 @@ func counted[T any](all []T, id func(T) sim.CardID) string {
 		parts = append(parts, part)
 	}
 	return cmp.Or(strings.Join(parts, ", "), "nothing")
+}
+
+// gearCount makes the hand limit visible even when there are free slots.
+func (s screen) gearCount() {
+	s.say("Equipment  %d/%d slots  %d/2 hands", len(s.v.Equipped), s.v.Slots, s.v.Hands)
+}
+
+// loadout only offers changes while setting out a board.
+func (s screen) loadout(edit bool) {
+	s.gearCount()
+	for _, c := range s.v.Equipped {
+		typed := "Wearing"
+		if edit {
+			typed = "unequip " + itemName(s.v.Equipped, c)
+		}
+		s.row(typed, c.Name+". "+c.Text)
+	}
+	if !edit {
+		return
+	}
+	for _, c := range s.v.Pack {
+		typed := "equip " + itemName(s.v.Pack, c)
+		about := fmt.Sprintf("[%d] %s. %s", c.Cost, c.Name, c.Text)
+		if len(c.Swaps) > 0 {
+			s.replacements(typed, c, about)
+			continue
+		}
+		s.row(typed, about)
+	}
+}
+
+// replacements prints complete commands. Typing one confirms that exact trade.
+func (s screen) replacements(typed string, c player.Card, about string) {
+	s.say("  %s", about)
+	for _, choice := range c.Swaps {
+		names := []string{}
+		for _, item := range s.v.Equipped {
+			if slices.Contains(choice.Command.Remove, item.Num) {
+				names = append(names, itemName(s.v.Equipped, item))
+			}
+		}
+		s.row(typed+" remove "+strings.Join(names, " "), choice.Name)
+	}
 }

@@ -23,6 +23,6 @@ show(DEFS + backdrop + building(['rats', 'skeletons', 'chest', 'thin_air', 'empt
       <div style="display:flex;gap:9px;align-items:center;font-size:40px">${fx('skull')}<b style="font-size:34px;color:#ff9385">4</b><span style="opacity:.5">${icon('then', 'x')}</span><b style="font-size:34px;color:#ff9385">2</b><span style="opacity:.5">${icon('then')}</span><b style="font-size:34px;color:#ff9385">1</b></div></div>`
   + hand([BOARD_CARDS.silence, BOARD_CARDS.memory, BOARD_CARDS.quiet, BOARD_CARDS.prisoner])
   + `<div class="abs" style="left:32px;bottom:140px;font-size:30px;color:#dcc9a2;display:flex;gap:10px">${icon('bag')}</div>`
-  + belt([['rope', '#f4e8cf'], ['flask', '#6fd673'], null]).replace(/<div class="abs"[^]*?<\/div>/, '').replace(/<div class="slot" style="left:332px[^]*?<\/div>/, '')
+  + `<div class="panel" style="left:22px;bottom:30px;width:224px;text-align:center;font-size:26px">Equipment<br>2/3 slots · 2/2 hands</div>`
   + go(`${icon('event')}${icon('then')}`) + topbar({ threat: 26, xp: 3 }))
 </script>

@@ -1,0 +1,10 @@
+{"note":"Pip can prepare five cards but still has just two hands."}
+{"run":{"seed":1,"adventurer":"pip","deck":["burning_gauntlet","hookblade","iron_boots","bell_charm","buckler","iron_boots"],"delve":{"id":"crown","row":["ogre[ogre]"]}}}
+{"equip":"burning_gauntlet"}
+{"equip":"hookblade"}
+{"equip":"iron_boots"}
+{"equip":"bell_charm"}
+{"equip":"buckler","fails":"choose what"}
+{"equip":"iron_boots"}
+{"equip":"buckler","remove":["bell_charm"],"fails":"choose what"}
+{"equip":"buckler","remove":["hookblade"],"expect":{"loadout":["burning_gauntlet","buckler","iron_boots","bell_charm","iron_boots"]}}

@@ -5,7 +5,7 @@ type CommandKind int
 const (
 	PlayCard  CommandKind = iota
 	ClearCard             // deal with a negative card by discarding others
-	UseBelt
+	Activate
 	UseAbility
 	Shift     // something you've put in the line
 	DropCards // when you draw more than you can hold
@@ -15,11 +15,12 @@ const (
 	Rest
 	Remember // a talent
 	OpenTree
+	Equip
+	Unequip
 
 	// And these are for the board.
 	PlaceCard // in the board, or on top of something there
 	TakeBack
-	Buckle // move a tool from your hand to your belt
 	WalkOn // to the next card in the board
 	PickCard
 	TakePath   // to another stop on the map
@@ -31,8 +32,9 @@ const (
 
 type Command struct {
 	Kind    CommandKind
-	Index   int      // which card in your hand, item on your belt, or thing in the line, by its number
+	Index   int      // which card in your hand, equipped item, or thing in the line, by its number
 	Target  Rank     // where it's aimed, if the card needs a target
+	Remove  []int    // physical copies to take off before equipping
 	Discard []int    // which cards in your hand you give up, to clear a card or because it's too full
 	Talent  TalentID // what to remember
 	Tree    TreeID   // which to open

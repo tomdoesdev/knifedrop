@@ -18,7 +18,7 @@ func (in *interpreter) readCard(d *definition) CardKind {
 
 // cardRules builds the effects before any description can refer to them.
 func (in *interpreter) cardRules(d *definition) CardKind {
-	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Loud: d.flag("loud"), Lasts: d.flag("lasts")}
+	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Loud: d.flag("loud"), Lasts: d.flag("lasts"), temporary: d.flag("temporary")}
 	if d.getsInTheWay() {
 		in.readNegative(d, &c)
 		return c
@@ -100,13 +100,6 @@ func readChoices(d *definition, c *CardKind) {
 	c.Play = func(f *Fight, _ Rank) { f.carryOutChoice(c.Choose) }
 }
 
-func (in *interpreter) readItem(d *definition) CardKind {
-	c := CardKind{Name: d.text("name"), item: true, Charges: d.number("charges", 2)}
-	in.readUse(d, &c)
-	in.readDescription(d, &c)
-	return c
-}
-
 // readUse reads what something does, and writes its text from the same deeds. A script has
 // to come with its own text.
 func (in *interpreter) readUse(d *definition, c *CardKind) {
@@ -137,6 +130,10 @@ const onUse = "on_use"
 func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
 	evades := func(do deed) bool { return do.evades != nil && do.evades(&in.content) }
 	c.Targeted = slices.ContainsFunc(u.deeds, func(do deed) bool { return do.to == toThem })
+	for _, do := range u.deeds {
+		c.step += do.step
+	}
+	c.wide = u.any(func(do deed) bool { return do.name == "wide_swing" })
 	c.draws = u.any(func(do deed) bool { return do.draws })
 	c.hits = u.any(func(do deed) bool { return do.blow })
 	c.calls = u.any(func(do deed) bool { return do.calls })
@@ -151,6 +148,9 @@ func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
 
 func (in *interpreter) checkCards() error {
 	for _, id := range slices.Sorted(maps.Keys(in.cards)) {
+		if err := in.describeItem(id); err != nil {
+			return err
+		}
 		if c := in.cards[id]; c.yours() && !c.taught && c.suits == nil {
 			return in.wrong("card", string(id), " isn't in anyone's deck, because no talent gives it to you, no chain earns it, and it has no suits, so you can't find it")
 		}

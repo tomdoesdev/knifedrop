@@ -42,9 +42,9 @@ func (s screen) cards(v *player.Row) {
 	s.holding(v, name)
 }
 
-// found is what's in an unknown memory.
+// found is a reward before accepting it.
 func (s screen) found(v *player.Row) {
-	s.say("\nAn unknown memory. It isn't yours, but it could be. Cards you can take: %d. They're in your deck for the rest of the run:", v.Picks)
+	s.say("\nReward. Cards you can take: %d. They're in your deck for the rest of the run:", v.Picks)
 	for _, c := range v.Found {
 		s.row("pick "+string(c.ID), fmt.Sprintf("%s. [%d] %s", c.Name, c.Cost, withCritical(c.Text, c.Super)))
 	}
@@ -183,26 +183,20 @@ func whatsAt(p player.Spot) string {
 }
 
 func onTop(c player.RowCard) []player.RowCard {
-	all := slices.Concat(c.Tools, c.Pile)
+	all := slices.Clone(c.Pile)
 	if c.Given != nil {
 		all = append(all, *c.Given)
 	}
 	return all
 }
 
-// holding draws the cards in your hand and on your belt.
+// holding draws the cards in your hand.
 func (s screen) holding(v *player.Row, name func(player.RowCard) string) {
 	s.say("\nYour cards (+%d threat if you're still holding them when the round ends):", v.Holding)
 	for _, c := range v.Hand {
 		s.row(name(c), describe(c)+fits(c))
 	}
-	for i, c := range v.Belt {
-		if c == nil {
-			s.say("Belt %d: empty", i+1)
-			continue
-		}
-		s.say("Belt %d: %s, %s%s", i+1, name(*c), describe(*c), fits(*c))
-	}
+	s.loadout(v.Phase == sim.Placing)
 	if v.NoWalk != "" {
 		s.say("You can't set off yet: %s", v.NoWalk)
 	}
@@ -235,9 +229,6 @@ func (s screen) ahead(a player.Ahead) {
 
 func (s screen) gamble(o player.Odds) {
 	s.say("  %s at %d: %d of its %d marks are good. Well: %s. Badly: %s", o.Name, o.Place, o.Good, o.Marks, o.Well, o.Badly)
-	if o.Left > 0 {
-		s.say("    You'd have to leave behind %d of the items", o.Left)
-	}
 }
 
 func (s screen) prize(p player.Prize) {
@@ -267,7 +258,7 @@ func changes(a player.Ahead) string {
 	for _, n := range []struct {
 		what string
 		n    int
-	}{{"health", a.Health}, {"threat", a.Threat}, {"Strain", a.Strain}, {"items to find", a.Items}, {"experience", a.Experience}, {"memories", a.Memories}, {"items left behind, with no room for them", a.Left}} {
+	}{{"health", a.Health}, {"threat", a.Threat}, {"Strain", a.Strain}, {"items to find", a.Items}, {"experience", a.Experience}, {"memories", a.Memories}} {
 		if n.n != 0 {
 			parts = append(parts, fmt.Sprintf("%+d %s", n.n, n.what))
 		}
@@ -316,16 +307,13 @@ func describe(c player.RowCard) string {
 	if c.Grows != "" {
 		text += ", grows each " + c.Grows
 	}
-	return text + uses(c.Uses) + ". " + c.Text
+	return text + ". " + c.Text
 }
 
 func fits(c player.RowCard) string {
 	var where []string
 	if len(c.Fits) > 0 {
 		where = append(where, strings.Trim(fmt.Sprint(c.Fits), "[]"))
-	}
-	if c.CanStrap {
-		where = append(where, "your belt")
 	}
 	if len(where) == 0 {
 		return ""
@@ -354,11 +342,6 @@ func namer(v *player.Row) func(player.RowCard) string {
 // everyCard is all the ones you can see, apart from what's on top of others.
 func everyCard(v *player.Row) []player.RowCard {
 	all := slices.Clone(v.Hand)
-	for _, c := range v.Belt {
-		if c != nil {
-			all = append(all, *c)
-		}
-	}
 	for _, p := range v.Places {
 		if p.Card != nil {
 			all = append(all, *p.Card)

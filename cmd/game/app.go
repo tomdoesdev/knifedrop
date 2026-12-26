@@ -267,6 +267,9 @@ func (a *app) press(playing bool) {
 // back closes whatever's open, or puts down what you're holding.
 func (a *app) back() {
 	switch {
+	case a.over == "replace":
+		a.over = pick(a.where() == "place", "loadout", "")
+		a.letGo()
 	case a.over == "exchange":
 		a.over = "talents"
 	case a.over != "":

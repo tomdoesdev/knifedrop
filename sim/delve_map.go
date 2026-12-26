@@ -176,6 +176,7 @@ func (v *delver) arrive() {
 	}
 	d.Phase = Routing
 	v.happen(k.onArrive, d.Level, passing{from: k.Name})
+	v.offerLoot()
 }
 
 // openUp takes what's here, and lets the Keeper hear it.
@@ -185,7 +186,9 @@ func (v *delver) openUp() {
 	k := d.Here()
 	v.emit(Event{Kind: StopOpened, Name: k.Name})
 	v.happen(k.onOpen, d.Level, passing{from: k.Name})
-	v.settle()
+	if !v.offerLoot() {
+		v.settle()
+	}
 }
 
 // leaveLevel goes down to the next, or meets the Keeper after the last one.

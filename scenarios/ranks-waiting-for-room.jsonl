@@ -1,5 +1,5 @@
 {"note":"Only six enemies fit in the line. The rest can't do anything, or be aimed at, until there's room, and then they join at the back."}
-{"setup":{"seed":1,"hand":["punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"belt":["knife"],"enemies":[{"id":"rat","at":"r1"},{"id":"rat","at":"r2"},{"id":"rat","at":"r3"},{"id":"rat","at":"r4"},{"id":"rat","at":"r5"},{"id":"rat","at":"r6"},{"id":"rat","at":"r7"}]}}
-{"belt":"knife","at":"r7","fails":"no enemy there"}
-{"belt":"knife","at":"r6","expect":{"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3"},{"at":"r4"},{"at":"r5"},{"at":"r7"}]}}
+{"setup":{"seed":1,"hand":["punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"rat","at":"r1"},{"id":"rat","at":"r2"},{"id":"rat","at":"r3"},{"id":"rat","at":"r4"},{"id":"rat","at":"r5"},{"id":"rat","at":"r6"},{"id":"rat","at":"r7"}]}}
+{"at":"r7","fails":"no enemy there","play":"punch"}
+{"at":"r6","expect":{"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3"},{"at":"r4"},{"at":"r5"},{"at":"r7"}]},"play":"punch"}
 {"end":true,"expect":{"health":44,"enemies":[{"at":"r1","id":"rat"},{"at":"r2","id":"rat"},{"at":"r3","id":"rat"},{"at":"r4","id":"rat"},{"at":"r5","id":"rat"},{"at":"r6","id":"rat"}]}}

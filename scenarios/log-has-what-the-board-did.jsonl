@@ -1,6 +1,9 @@
-{"note":"What the board gave everyone is in the log too, because nothing else says so once the fight's started. What's bad for an enemy counts as your doing, and what's good for them doesn't."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch"],"delve":{"id":"crown","row":["blood_in_the_air","skeletons[skeleton]"],"hand":["fireball"]}}}
-{"put":"fireball","in":2}
+{"note":"Terrain appears in the opening log. A later equipment grant supplies the source of Burning even after reloading."}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","burning_gauntlet"],"delve":{"id":"crown","row":["blood_in_the_air","skeletons[skeleton]"]}}}
+{"equip":"burning_gauntlet"}
 {"walk":true}
-{"walk":true,"expect":{"log":{"to_you":["You start with Stoked (Blood in the air).","The Skeleton starts with Stoked (Blood in the air)."],"by_you":["The Skeleton starts with Burning 2 (Scroll of Fireball)."]}}}
-{"end":true,"expect":{"log":{"by_you":["The Skeleton takes 2 damage from burning (Scroll of Fireball)."]}}}
+{"walk":true,"expect":{"log":{"to_you":["You start with Stoked (Blood in the air).","The Skeleton starts with Stoked (Blood in the air)."]}}}
+{"activate":"burning_gauntlet"}
+{"play":"flamethrower","expect":{"log":{"by_you":["The Skeleton gets Burning 2 from Flamethrower."]}}}
+{"reload":true}
+{"end":true,"expect":{"log":{"by_you":["The Skeleton takes 2 damage from burning (Flamethrower)."]}}}

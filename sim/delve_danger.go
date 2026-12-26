@@ -70,10 +70,9 @@ func (m *muster) assessFight() {
 }
 
 // monsterDanger counts every card as if it were standing separately. The
-// shared combat level of a pile hides its base card's own level. A lure
-// raises that card once, up to its usual cap.
+// shared combat level of a pile hides its base card's own level.
 func (c *DelveCard) monsterDanger() int {
-	n := min(TopLevel, cmp.Or(c.Own, c.Level)+c.raised())
+	n := cmp.Or(c.Own, c.Level)
 	for _, other := range c.Pile {
 		n += other.Level + 1
 	}

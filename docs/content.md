@@ -33,8 +33,9 @@ card { id = "headbutt",   name = "Headbutt",   cost = 1, on_use = { damage(3), d
 -- What puts them in your deck.
 talent { id = "gathering_storm", name = "Gathering storm", cards = { "lightning" }, effects = { gathering = 3 } }
 
--- An item. What it does on the board is a delve_card, in delve.lua.
-item { id = "rope", name = "Rope", on_use = { drag() } }
+-- Equipment has an exertion cost, a passive and a charged quick action.
+item { id = "buckler", name = "Buckler", cost = 1, hands = 1, charges = 2,
+  first_miss = 3, on_use = { block(5) } }
 
 -- Something unusual, so it needs a script and its own text.
 card {
@@ -49,10 +50,10 @@ card {
 | Field | For | What it does |
 |---|---|---|
 | `id`, `name` | Everything | The `id` is what files and recordings use |
-| `cost` | Cards | Exertion. Only negative cards can leave it out |
+| `cost` | Cards and equipment | Exertion. Only negative cards can leave it out |
 | `loud` | Cards | Adds 1 threat when played |
-| `range` | Cards and items | The first and last rank it's [super effective](rules.md#super-effective-range) in, such as `{ 1, 2 }`. It needs `in_range`, and something to aim at |
-| `in_range` | Cards and items | What else it does to someone in its `range`: a list of [deeds](#deeds). They happen last. Its text is written for you |
+| `range` | Cards | The first and last rank it's [super effective](rules.md#super-effective-range) in, such as `{ 1, 2 }`. It needs `in_range`, and something to aim at |
+| `in_range` | Cards | What else it does to someone in its `range`: a list of [deeds](#deeds). They happen last. Its text is written for you |
 | `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 1 }` for that many attacks, or `{ cards = 1 }` for that many others you could play. Needs `text` |
 | `stuck` | Cards | Makes it a negative card that nothing clears in a fight, such as Strain. Use it in place of `clear`. Needs `text` |
 | `lasts` | Cards | Stays in your deck from fight to fight. If you can play it, that uses it up for good |
@@ -66,11 +67,15 @@ card {
 | `on_clear` | Negative cards | What else happens once you've cleared it, such as `{ break_chains() }`. A list, or a [script](#moments) |
 | `on_wait` | Negative cards | What it does if you're still holding it when your turn ends, such as `{ discard() }`. A list, or a [script](#moments) |
 | `no_breath` | Negative cards | While you hold it, leaving cards unplayed recovers nothing |
-| `charges` | Items | How many uses it has, if it's more than one |
+| `hands` | Items | Required hand count from 0 to 2. Every piece occupies one slot. |
+| `charges` | Items | Quick actions per copy per combat |
+| `per_blow`, `first_moved`, `first_front`, `first_push`, `first_miss`, `first_break` | Items | Set one positive passive amount. See [equipment](items.md) for triggers. |
+| `grants` | Items | ID of a temporary bonus card. Supply either this or `on_use` for the quick action. |
+| `temporary` | Cards | A granted card that goes to the graveyard when played |
 | `on_use` | Both | What it does: a list of [deeds](#deeds), in order, or a [script](#what-a-script-can-do) |
 | `targeted` | Scripts | Makes you choose an enemy. With a list, anything done to an enemy already does |
-| `critical` | Cards and items with a range | Optional caption below the six position dots. Its values come from `in_range` |
-| `description` | Cards, items and abilities | Optional short prose with [placeholders](#card-descriptions). Leave it out to keep the generated wording |
+| `critical` | Cards with a range | Optional caption below the six position dots. Its values come from `in_range` |
+| `description` | Cards and abilities | Optional short prose with [placeholders](#card-descriptions). Leave it out to keep the generated wording |
 | `text` | Both | Only where the table says so. The rest is written for you |
 | `signs` | Scripts | The same without words. See [Signs](#signs) |
 
@@ -134,7 +139,9 @@ effect { id = "cover_up", name = "Cover up", text = "overexerting gives you {n} 
 | `draw_bonus(1)` | You | The same as `draw`, but they're [bonus cards](rules.md#bonus-cards) for as long as you hold them |
 | `set_up(1)` | You | Draws one bonus card. If it's an attack, that's how much less it costs for as long as you hold it |
 | `recover(4)`, `tire(1)` | You | Lowers or raises your exertion |
-| `free_belt()` | You | Until your turn ends, your belt doesn't need your quick action |
+| `pull_one()`, `push_one()` | One enemy | Move one rank forward or back |
+| `burn_front("burning", 2, 2)` | Ranks 1–3 | Apply Burning 2 for two turns |
+| `wide_swing(6)` | Ranks 1–2 | Deal a direct blow to each occupied rank |
 
 These are for effects and auras. `on_caught` can use the first two as well, and enemies can use `mend`:
 
@@ -224,13 +231,13 @@ chain { id = "one_two", name = "One-two", cards = { "jab", "jab" }, consecutive 
 ```
 
 - **`cards` are played in that order,** and there have to be at least two. Each one's text says what the chain is.
-- **`consecutive = true`** resets progress when a different card is played. Belt items and abilities leave it alone.
+- **`consecutive = true`** resets progress when a different card is played. Equipment activations and abilities leave it alone.
 - **`earns` is written like any other card of yours.** Only a chain can give it to you, so it's gone when your turn ends.
 - **Loading fails** if no talent gives you one of the `cards`, or if one gives you what it earns.
 
 ### What a script can do
 
-`game:damage(target, n)`, `game:sweep(target, n)`, `game:push(target)`, `game:drag(target)`, `game:delay(target)`, `game:apply(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:tire(n)`, `game:draw(n)`, `game:mend(who, n)`, `game:add_card(id)`, and `game:free_belt()`. Most have the same name as their [deed](#deeds), but `block` is `gain_block`, because `game.block` is how much you have. `mend` heals anyone, up to their usual health. `tire` raises your exertion, but never past the end of the bar. `add_card` puts a negative card in your discard pile until the fight ends. `who` is `target` or `game.you`, and `n` is 1 if left out for `apply` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/scripts_game.go`. **A script can't use the deeds themselves,** because those only say what to do, and `game` does it.
+`game:damage(target, n)`, `game:sweep(target, n)`, `game:push(target)`, `game:drag(target)`, `game:delay(target)`, `game:apply(who, aura, n)`, `game:spend(who, aura, n)`, `game:cure(who, effect)`, `game:gain_block(n)`, `game:heal(n)`, `game:recover(n)`, `game:tire(n)`, `game:draw(n)`, `game:mend(who, n)` and `game:add_card(id)`. Most have the same name as their [deed](#deeds), but `block` is `gain_block`, because `game.block` is how much you have. `mend` heals anyone, up to their usual health. `tire` raises your exertion, but never past the end of the bar. `add_card` puts a negative card in your discard pile until the fight ends. `who` is `target` or `game.you`, and `n` is 1 if left out for `apply` and `spend`. `spend` returns how many there were to use up. `cure` ends every aura with an effect. Auras can also use `game:hurt(who, n)`, for damage that isn't a hit. To add another action, put it in `actions` in `sim/scripts_game.go`. **A script can't use the deeds themselves,** because those only say what to do, and `game` does it.
 
 ## Adventurers
 
@@ -247,7 +254,7 @@ adventurer {
 
 - **An ability works like a card.** It has an `on_use` and accepts the same [description placeholders](#card-descriptions). It can't be aimed at an enemy yet.
 - **`tree`** is the [tree](#talents-and-trees) that's open when they wake up.
-- **`slots`** is how many things their belt holds. It starts empty.
+- **`slots`** is how many pieces can be equipped. The default is three.
 - **`recovery`** is how much exertion they get back each turn, before counting unplayed cards.
 - **`attack_bonus`** is optional. It gives the extra damage for each attack.
 - The first adventurer in the file is the default.
@@ -496,7 +503,7 @@ delve_ask { id = "full", name = "Leave no empty places", met = function(floor) r
 
 | In the file | What it is |
 |---|---|
-| `delve_card` | Anything that can be on the board, or on top of something on it. Its `kind` is `monster`, `keeper`, `terrain`, `prize`, `treasure`, `event`, or `tool` |
+| `delve_card` | Anything that can be on the board, or on top of something on it. Its `kind` is `monster`, `keeper`, `terrain`, `prize`, `treasure` or `event` |
 | `delve_pair` | What fighting two kinds of monster together does, and to which of them |
 | `delve_stop` | Somewhere on [the map](rules.md#the-map) of a level |
 | `delve_ask` | [Something a floor can ask for](#what-a-floor-asks-for) |
@@ -509,23 +516,21 @@ delve_ask { id = "full", name = "Leave no empty places", met = function(floor) r
 | Hook | When it happens | Which cards |
 |---|---|---|
 | `on_reach` | You reach it | Any that you don't fight |
-| `on_past` | You've got past it. For a tool, that's past the card it's on | Any |
+| `on_past` | You've got past it | Any |
 | `on_held` | A round ends, and it's still in your hand. Only `grow()` can go in it | Any |
 | `on_descend` | You go down a level with it in your hand. Only `grow()` | Any |
 | `on_won` | You've won a fight it touches. Only `grow()` | Terrain |
 | `on_given` | A round ends, and you've given it a card. It happens to that card, so it's only `grow()`. Having it is what lets you give it one | Events |
 | `gamble` | You choose to try it when you get there. `likes` is what turns its marks good, and then either `on_well` or `on_badly` happens. The odds are in [the rules](rules.md#events) | Events |
-| `on_fight` | A fight starts that it touches, or that a tool is on. It has `gain` for you, and `apply` for everyone else | Terrain and tools |
+| `on_fight` | A fight starts that it touches. It has `gain` for you, and `apply` for everyone else | Terrain |
 | `on_claim` | The round ends, and you've won a fight it touches. It's a function, told `row` and how much `danger` there was | Prizes |
 | `challenge` | You walk across it. `kept` is a function, asked about each `fight` you've had in it, and then either `on_kept` or `on_broken` happens | Terrain |
-| `beside` | For as long as it's on the board. It has a list for each kind of neighbour it does something to | Any but a tool |
+| `beside` | For as long as it's on the board. It has a list for each kind of neighbour it does something to | Any |
 | `for_each_beside` | The same, but it's what the card gets. It counts once for every neighbour of that kind | Monsters |
 | `gains` | They reach a level. It has a list for level 2, and one for level 3, and every monster needs both | Monsters |
-| `while_on` | For as long as it's on a card | Tools |
 | `appears` | It might be drawn, or put on the board. It's a function, told the threat level, that says whether you could meet it yet | Monsters |
-| `fits` | You put it on a card. It's a function, told how many of the same are there already. Only one fits if it's left out | Tools |
 
-**A neighbour can be a kind, a tag, or the ID of one card,** the same as what a tool can go `on`. What a gamble `likes` can also be `"empty"`, for an empty place. So `for_each_beside = { hound = { apply("fierce", 2) } }` only counts Hounds.
+**A neighbour can be a kind, a tag, or the ID of one card.** What a gamble `likes` can also be `"empty"`, for an empty place. So `for_each_beside = { hound = { apply("fierce", 2) } }` only counts Hounds.
 
 ### What a card on the board can do
 
@@ -544,7 +549,6 @@ These are [deeds](#deeds) too, but they happen on the board, so they aren't the 
 | `grow()` | `on_held`, `on_descend`, `on_won`, `on_given` | The card goes up a level |
 | `apply("burning")` | `beside`, `for_each_beside`, `gains`, `on_fight`, `on_unmet` | Gives monsters an aura, and how many stacks |
 | `apply_one("calling")` | `gains` | Gives it to only the first of them |
-| `level(1)` | `while_on` | Makes the card it's on that many levels higher |
 | `make_camp()`, `go_down()` | A stop's `on_arrive` | You can rest here, or it's the way to the next level |
 
 - **A list that can't use a deed says so when the game starts.**
@@ -558,10 +562,8 @@ These are [deeds](#deeds) too, but they happen on the board, so they aren't the 
 | `merged` | What two of them are called on top of each other, and then three |
 | `becomes` | What it leaves behind |
 | `items`, `collars` | What treasure is worth when the round ends |
-| `on` | What a tool can go on |
 | `tags` | Anything other cards might look for, such as `undead` |
 | `stands_for` | The card this was in a fight, if you [left it standing](rules.md#remembering). Only a talent puts it on the board |
-| `in_fight` | The item a tool is when you use it from [your belt](rules.md#quick-actions-and-your-belt) in a fight, or one for each level. Leave it out if the tool is only for the board |
 
 ### Stops on the map
 
@@ -594,7 +596,7 @@ There has to be one stop that goes down, one where you can rest, and at least th
 
 ### Dungeons
 
-A `delve` has its `keeper`, the tools it `finds` for you, and a `deck` for each of its `levels`. A tool can't go in a deck, and nothing else can be found. How much your belt holds is up to the [adventurer](#adventurers).
+A `delve` lists its `keeper`, the equipment IDs in `finds`, and a board `deck` for each level. Each `items` reward rolls independently from `finds`.
 
 **It has three hooks, and all of them are functions:**
 

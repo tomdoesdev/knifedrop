@@ -30,7 +30,7 @@ func choices(r *sim.Run) []Choice {
 	for _, c := range r.Legal() {
 		choice := Choice{Command: c}
 		switch c.Kind {
-		case sim.Remember, sim.OpenTree, sim.PlaceCard, sim.TakeBack, sim.Buckle, sim.PickCard:
+		case sim.Remember, sim.OpenTree, sim.PlaceCard, sim.TakeBack, sim.Equip, sim.Unequip, sim.PickCard:
 			continue
 		case sim.WalkOn, sim.TakePath, sim.OpenUp, sim.ResetBoard:
 			choice.Name, choice.Note = delveChoice(r, c)

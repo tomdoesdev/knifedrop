@@ -89,7 +89,7 @@ func TestForecasts(t *testing.T) {
 func forecastFight(t *testing.T, seed uint64) (checked, changed int) {
 	t.Helper()
 	rng := rand.New(rand.NewPCG(seed, 5))
-	f, _ := NewFight(seed, Setup{Adventurer: "marta", Health: 50, MaxHealth: 50, Belt: everyItem,
+	f, _ := NewFight(seed, Setup{Adventurer: "marta", Health: 50, MaxHealth: 50, Equipped: testGear,
 		Talents: someTalents(int(seed))}, someEnemies(int(seed)))
 	for f.Outcome == Ongoing {
 		c := pickOne(rng, f.Legal())
@@ -139,8 +139,8 @@ func (f *Fight) usedBy(c Command) Card {
 			return Card{} // it never lands on anyone
 		}
 		return f.Hand[c.Index]
-	case UseBelt:
-		return f.Belt[c.Index]
+	case Activate:
+		return f.Equipped[c.Index]
 	}
 	return Card{}
 }
@@ -168,8 +168,8 @@ func TestFierceOnYou(t *testing.T) {
 	f, _ := ogreFight()
 	f.SetAura(You, AuraStack{Aura: "fierce", Stacks: 2})
 	at := Rank(0)
-	if punch, knife := f.Forecast(made("punch")[0], at)[at], f.Forecast(made("knife")[0], at)[at]; punch != 8 || knife != 6 {
-		t.Errorf("a punch does %d and a knife %d, want 8 and 6, because items aren't your attacks", punch, knife)
+	if punch, iron_boots := f.Forecast(made("punch")[0], at)[at], f.Forecast(made("iron_boots")[0], at)[at]; punch != 8 || iron_boots != 0 {
+		t.Errorf("a punch does %d and a iron_boots %d, want 8 and 0, because items aren't your attacks", punch, iron_boots)
 	}
 }
 

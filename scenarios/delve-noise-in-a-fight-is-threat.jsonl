@@ -1,4 +1,4 @@
-{"note": "Noise you make in a fight is the same number as threat, so it can bring the Keeper's cards."}
-{"run": {"seed": 1, "threat": 19, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["skeletons[skeleton]"], "deck": ["chest"], "belt": ["fireball"]}}}
-{"walk": true}
-{"belt": "fireball", "at": "r1", "expect": {"threat": 20, "run": {"delve": {"threat_level": 1, "deck": 4}}}}
+{"note":"Noise you make in a fight is the same number as threat, so it can bring the Keeper's cards."}
+{"run":{"seed":1,"threat":19,"deck":["haymaker","haymaker","haymaker","haymaker","haymaker","haymaker"],"delve":{"id":"crown","row":["skeletons[skeleton]"],"deck":["chest"]}}}
+{"walk":true}
+{"play":"haymaker","expect":{"threat":20,"run":{"delve":{"threat_level":1,"deck":4}}}}

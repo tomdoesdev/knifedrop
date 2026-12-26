@@ -15,7 +15,7 @@ func (f *Fight) damage(target Rank, n int, t DamageType) {
 		return // it died earlier in the same card, or this never hit it
 	}
 	e := &f.Enemies[i]
-	n = f.sheltered(*e, f.softened(e.num, n+f.bonus+f.extra(e.num, DamageTaken), t))
+	n = f.sheltered(*e, f.softened(e.num, n+f.bonus+f.movedBonus(e.num)+f.extra(e.num, DamageTaken), t))
 	defer f.afterBlow(e.num, n)()
 	e.Health -= n
 	hurt := Event{Kind: EnemyHurt, Target: target, Amount: n, Type: t}
@@ -41,6 +41,7 @@ func (f *Fight) afterBlow(who Subject, n int) func() {
 	}
 	m, thorns := f.about(who, n), f.extra(who, DamageReturned)
 	return func() {
+		f.cleave(m.at)
 		f.happens(You, onBlow, m)
 		f.prick(You, thorns)
 	}
@@ -66,9 +67,16 @@ func (f *Fight) push(from Rank) {
 	if i < 0 || !room || f.stands(f.Enemies[i].num) {
 		return
 	}
+	f.pushTo(i, to)
+}
+
+// pushTo shares collision and trap resolution across push distances.
+func (f *Fight) pushTo(i int, to Rank) {
+	from := f.Enemies[i].At
 	pushed, into := f.Enemies[i].num, f.whoIsAt(to)
 	f.swapInto(i, to)
 	f.tell(pushed, Event{Kind: EnemyPushed, Target: to})
+	f.pushedDamage(to)
 	f.springs(to)
 	f.springs(from)
 	f.collide(pushed, into)
@@ -87,16 +95,24 @@ func (f *Fight) toFront(from Rank, how EventKind) {
 	if i < 0 || from == 0 {
 		return
 	}
-	f.swapInto(i, 0)
-	f.tell(f.Enemies[i].num, Event{Kind: how, Target: 0})
-	f.springs(0)
+	f.pullTo(i, 0, how)
+}
+
+// pullTo runs traps at both ends of the swap.
+func (f *Fight) pullTo(i int, to Rank, how EventKind) {
+	from := f.Enemies[i].At
+	f.swapInto(i, to)
+	f.tell(f.Enemies[i].num, Event{Kind: how, Target: to})
+	f.springs(to)
 	f.springs(from)
 }
 
 // swapInto moves an enemy, and gives its old place to anyone in the new one.
 func (f *Fight) swapInto(i int, to Rank) {
 	from := f.Enemies[i].At
+	f.gearTurn.moved = append(f.gearTurn.moved, f.Enemies[i].num)
 	if other := f.enemyAt(to); other >= 0 {
+		f.gearTurn.moved = append(f.gearTurn.moved, f.Enemies[other].num)
 		f.Enemies[other].At = from
 		f.tell(f.Enemies[other].num, Event{Kind: EnemyMoved, Target: from})
 	}

@@ -1,2 +1,0 @@
-{"note": "Marta's belt holds three things, and it starts empty. You have to find something to put on it."}
-{"start": {"seed": 1, "delve": "crown", "adventurer": "marta"}, "expect": {"run": {"delve": {"belt": ["", "", ""], "hand": []}}}}

@@ -12,8 +12,8 @@ import (
 	"knifedrop/sim"
 )
 
-// CardRef is one of the board's cards, or an item on your belt, by name. If you have
-// several the same, add the number to say which, such as "rope#12".
+// CardRef is one of the board's cards, or a combat card, by name. If you have
+// several the same, add the number to say which, such as "rats#12".
 type CardRef string
 
 const pickNone CardRef = "none"
@@ -38,7 +38,7 @@ func (ref CardRef) parts() (name string, num int, exact bool, err error) {
 	return name, num, true, nil
 }
 
-// in is where it is in your hand or on your belt. Without a number, it's the first with that
+// in is where it is in your hand or equipped. Without a number, it's the first with that
 // name that's your own.
 func (ref CardRef) in(where string, pile []sim.Card) (int, error) {
 	name, num, exact, err := ref.parts()
@@ -52,7 +52,7 @@ func (ref CardRef) in(where string, pile []sim.Card) (int, error) {
 		}
 		return found[0], nil
 	}
-	i := slices.IndexFunc(pile, func(c sim.Card) bool { return string(c.ID) == name && c.Which() == num })
+	i := slices.IndexFunc(pile, func(c sim.Card) bool { return string(c.ID) == name && c.Num == num })
 	if i < 0 {
 		return 0, fmt.Errorf("%s isn't in your %s: %v", ref, where, pile)
 	}
@@ -97,12 +97,10 @@ func (l Line) delve(r *sim.Run) (sim.Command, error) {
 		c.Kind = sim.PlaceCard
 	case l.Back != "":
 		c.Kind = sim.TakeBack
-	case l.Buckle != "":
-		c.Kind = sim.Buckle
 	default:
 		return l.pick(r.Delve)
 	}
-	found, err := cmp.Or(l.Put, l.Back, l.Buckle).find(r.Delve)
+	found, err := cmp.Or(l.Put, l.Back).find(r.Delve)
 	if err != nil {
 		return c, err
 	}
@@ -157,7 +155,7 @@ func recordDelve(r *sim.Run, c sim.Command) Line {
 	case sim.TakeBack:
 		return Line{Back: ref}
 	}
-	return Line{Buckle: ref}
+	return Line{}
 }
 
 // DelveSetup is which dungeon to walk. With only an ID, it's the whole thing.
@@ -172,21 +170,19 @@ type DelveSetup struct {
 	Level int      `json:"level,omitempty"`
 	Row   []string `json:"row,omitempty"` // every place on the board, a floor at a time
 	Hand  []string `json:"hand,omitempty"`
-	Belt  []string `json:"belt,omitempty"`
 	Deck  []string `json:"deck,omitempty"` // the first one listed is drawn first
 	Path  []string `json:"path,omitempty"`
 	Asks  []string `json:"asks,omitempty"` // what each floor asks for, from the top. Without it, none of them do
 }
 
-// build needs to know how many slots your belt has.
-func (s DelveSetup) build(slots int) (sim.DelveStart, error) {
+func (s DelveSetup) build() (sim.DelveStart, error) {
 	plan, ok := sim.FindDelve(s.ID)
 	if !ok {
 		return sim.DelveStart{}, noDelve(s.ID)
 	}
 	start := sim.DelveStart{ID: s.ID, Level: s.Level}
-	start.Exact = s.Level != 0 || s.Row != nil || s.Hand != nil || s.Belt != nil || s.Deck != nil || s.Path != nil || s.Asks != nil
-	if err := s.fits(plan, slots); err != nil {
+	start.Exact = s.Level != 0 || s.Row != nil || s.Hand != nil || s.Deck != nil || s.Path != nil || s.Asks != nil
+	if err := s.fits(plan); err != nil {
 		return start, err
 	}
 	return start, s.fill(&start)
@@ -204,7 +200,7 @@ func (s DelveSetup) fill(start *sim.DelveStart) error {
 	for _, pile := range []struct {
 		from []string
 		to   *[]*sim.DelveCard
-	}{{s.Row, &start.Row}, {s.Hand, &start.Hand}, {s.Belt, &start.Belt}, {s.Deck, &start.Deck}} {
+	}{{s.Row, &start.Row}, {s.Hand, &start.Hand}, {s.Deck, &start.Deck}} {
 		if *pile.to, err = readDelveCards(pile.from); err != nil {
 			return err
 		}
@@ -240,40 +236,22 @@ func readAsks(texts []string) ([]sim.Ask, error) {
 }
 
 // fits checks that there's room for everything.
-func (s DelveSetup) fits(plan sim.DelvePlan, slots int) error {
+func (s DelveSetup) fits(plan sim.DelvePlan) error {
 	switch {
 	case s.Level < 0 || s.Level > len(plan.Levels):
 		return fmt.Errorf("levels go from 1 to %d, not %d", len(plan.Levels), s.Level)
 	case len(s.Row) > sim.TheBoard().Places():
 		return fmt.Errorf("there are only %d places on the board", sim.TheBoard().Places())
-	case len(s.Belt) > slots:
-		return fmt.Errorf("the belt only holds %d", slots)
 	}
 	return nil
 }
 
 // checkPiles checks that every card could be where it is.
 func checkPiles(start sim.DelveStart) error {
-	if slices.Contains(slices.Concat(start.Hand, start.Belt, start.Deck), nil) {
+	if slices.Contains(slices.Concat(start.Hand, start.Deck), nil) {
 		return errors.New("only the board can have an empty place")
 	}
-	for _, c := range start.Row {
-		if c != nil && c.Kind().Kind == sim.Tool {
-			return fmt.Errorf("%s has to go on top of something, so put it there with a command", c.ID)
-		}
-	}
-	isTool := func(c *sim.DelveCard) bool { return c.Kind().Kind == sim.Tool }
-	if !every(start.Belt, isTool) {
-		return errors.New("only tools go on the belt")
-	}
-	if slices.ContainsFunc(start.Deck, isTool) {
-		return errors.New("you never draw tools, so they can't be in the deck")
-	}
 	return nil
-}
-
-func every[T any](all []T, is func(T) bool) bool {
-	return !slices.ContainsFunc(all, func(each T) bool { return !is(each) })
 }
 
 func readDelveCards(texts []string) ([]*sim.DelveCard, error) {
@@ -357,15 +335,12 @@ func setSize(c *sim.DelveCard, size int) error {
 }
 
 // writeDelveCard is the same thing backwards, with "*" for how many are merged,
-// "(2)" for how many uses are left, and "+" for each tool on it, or the card it's looking after.
+// "+" for the card it's looking after.
 func writeDelveCard(c *sim.DelveCard) string {
 	if c == nil {
 		return ""
 	}
 	text := string(c.ID) + writeMarks(c)
-	for _, t := range c.Tools {
-		text += "+" + writeDelveCard(t)
-	}
 	if c.Given != nil {
 		text += "+" + writeDelveCard(c.Given)
 	}
@@ -380,7 +355,6 @@ func writeMarks(c *sim.DelveCard) string {
 		text    string
 	}{
 		{c.Level > 1, fmt.Sprintf(":%d", c.Level)}, {c.Size > 1, fmt.Sprintf("x%d", c.Size)}, {c.Fixed, "!"}, {c.Forced, "^"}, {len(c.Pile) > 0, fmt.Sprintf("*%d", len(c.Pile)+1)},
-		{c.UsesLeft() > 0, fmt.Sprintf("(%d)", c.UsesLeft())},
 	} {
 		if mark.applies {
 			text += mark.text
@@ -402,9 +376,8 @@ type ExpectDelve struct {
 	Level   *int            `json:"level,omitempty"`
 	Round   *int            `json:"round,omitempty"`
 	Phase   sim.Phase       `json:"phase,omitempty"`
-	Row     []string        `json:"row,omitempty"`    // every place, written the same way as a setup. "rats*2+rope" is two merged, with a rope on them
+	Row     []string        `json:"row,omitempty"`    // every place, written the same way as a setup. "rats*2" is two merged cards
 	Hand    []string        `json:"hand,omitempty"`   // in any order
-	Belt    []string        `json:"belt,omitempty"`   // each slot
 	Offer   *int            `json:"offer,omitempty"`  // how many cards you can pick from, in an unknown memory
 	Picks   *int            `json:"picks,omitempty"`  // and how many of them you can take
 	Facing  map[string]bool `json:"facing,omitempty"` // every challenge this fight counts towards, and whether you're keeping to it
@@ -436,7 +409,6 @@ type ExpectAhead struct {
 	Threat     *int     `json:"threat,omitempty"`
 	Strain     *int     `json:"strain,omitempty"`
 	Items      *int     `json:"items,omitempty"`
-	Left       *int     `json:"left,omitempty"`   // items you'd have no room for
 	Keeper     *bool    `json:"keeper,omitempty"` // threat would fill up
 	Fights     []string `json:"fights,omitempty"` // who's in each, such as "2 Rats, Ogre"
 	Links      []string `json:"links,omitempty"`  // how each place is joined to the one before it
@@ -454,7 +426,6 @@ func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
 	same(m, "phase", d.Phase, unlessEmpty(want.Phase))
 	sameList(m, "row", writeDelveCards(d.Row), want.Row)
 	sameList(m, "board's hand", slices.Sorted(slices.Values(writeDelveCards(d.Hand))), sortedIfAny(want.Hand))
-	sameList(m, "board's belt", writeDelveCards(d.Belt), want.Belt)
 	want.choosing(m, d)
 	want.facing(m, r)
 	want.asked(m, d)
@@ -477,7 +448,6 @@ func (want ExpectAhead) check(m *mismatches, a sim.Ahead) {
 	same(m, "threat ahead", a.Threat, want.Threat)
 	same(m, "Strain ahead", a.Strain, want.Strain)
 	same(m, "items ahead", a.Items, want.Items)
-	same(m, "items left behind", a.Left, want.Left)
 	same(m, "the Keeper coming", a.Keeper, want.Keeper)
 	var fights []string
 	var danger []int

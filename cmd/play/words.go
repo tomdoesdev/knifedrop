@@ -13,15 +13,16 @@ import (
 )
 
 const help = `The board
-  put rope 3           put a card in a place, or on top of what's there. It swaps with other cards,
+  put rats 3           put a card in a place, or on top of what's there. It swaps with other cards,
                        and Another Prisoner keeps it for you
-  back rope            take one back
-  buckle rope          move a tool from your hand to your belt, to use later on the board, or in a fight
+  back rats            take one back
+  equip buckler        prepare gear before walking. Use "unequip buckler" to take it off
+  equip greatsword remove hookblade buckler
   reset                put every card back where it was before you moved any
-  walk                 go to the next card. After the first, you can only use what's on your belt
+  walk                 go to the next card
   open                 try your luck with what's where you're standing, such as a coffin
-  pick grit            take a card from an unknown memory for your own deck, or "pick none"
-  If you have two the same, add its number, such as "put rope#12 3"
+  pick grit            take a card from loot or an unknown memory for your own deck, or "pick none"
+  If you have two the same, add its number, such as "put rats#12 3"
 
 The map
   go 3                 take the path to a stop, by its number on the map
@@ -41,7 +42,8 @@ Fighting
                        take a strike in yourself, with the right talent
   move totem r3        move something you've put in the line, with the right talent
   play well_rested choose find punch roundhouse
-  belt bomb r1         use something on your belt
+  activate hookblade r2    use a charge and your quick action
+  play buckler remove greatsword    equip from hand for this fight
   clear daze punch     clear a card by giving up others
   drop punch brace     discard cards, when you draw more than you can hold
   ability, end
@@ -66,7 +68,7 @@ var named = map[string]func(name string) headless.Line{
 	"remember": readMemory,
 	"unlock":   func(name string) headless.Line { return headless.Line{Tree: sim.TreeID(name)} },
 	"back":     func(name string) headless.Line { return headless.Line{Back: headless.CardRef(name)} },
-	"buckle":   func(name string) headless.Line { return headless.Line{Buckle: headless.CardRef(name)} },
+	"unequip":  func(name string) headless.Line { return headless.Line{Unequip: headless.CardRef(name)} },
 	"pick":     func(name string) headless.Line { return headless.Line{Pick: headless.CardRef(name)} },
 }
 
@@ -84,7 +86,7 @@ func read(text string) (headless.Line, error) {
 		return readPlain(word)
 	}
 	if line, ok := named[word]; ok {
-		return line(strings.Join(rest, "_")), nil // so "flash powder" works
+		return line(strings.Join(rest, "_")), nil // so "iron boots" works
 	}
 	switch word {
 	case "clear":
@@ -99,8 +101,10 @@ func read(text string) (headless.Line, error) {
 		return readGo(rest)
 	case "play":
 		return readUse(headless.Line{Play: headless.CardRef(rest[0])}, rest[1:])
-	case "belt":
-		return readUse(headless.Line{Belt: headless.CardRef(rest[0])}, rest[1:])
+	case "equip":
+		return readUse(headless.Line{Equip: headless.CardRef(rest[0])}, rest[1:])
+	case "activate":
+		return readUse(headless.Line{Activate: headless.CardRef(rest[0])}, rest[1:])
 	}
 	return headless.Line{}, fmt.Errorf("there's no command called %q. Try help", word)
 }
@@ -123,7 +127,7 @@ func readGo(words []string) (headless.Line, error) {
 func readPut(words []string) (headless.Line, error) {
 	in, err := strconv.Atoi(words[len(words)-1])
 	if err != nil || len(words) != 2 {
-		return headless.Line{}, errors.New("say which card, and where to put it, such as: put rope 3")
+		return headless.Line{}, errors.New("say which card, and where to put it, such as: put rats 3")
 	}
 	return headless.Line{Put: headless.CardRef(words[0]), In: in}, nil
 }
@@ -136,7 +140,7 @@ func readMove(words []string) (headless.Line, error) {
 	return l, l.At.UnmarshalText([]byte(words[1]))
 }
 
-// readUse reads what comes after the name of a card or belt item.
+// readUse reads what comes after the name of a card or equipped item.
 func readUse(l headless.Line, words []string) (headless.Line, error) {
 	var err error
 	for len(words) > 0 && err == nil {
@@ -148,6 +152,9 @@ func readUse(l headless.Line, words []string) (headless.Line, error) {
 // readHow reads one thing about how to use it, and returns the words after that.
 func readHow(l *headless.Line, words []string) ([]string, error) {
 	switch {
+	case words[0] == "remove" && len(words) > 1:
+		l.Remove = cards[headless.CardRef](words[1:])
+		return nil, nil
 	case words[0] == "choose" && len(words) > 1:
 		l.Choose, l.Find = sim.Way(words[1]), cards[sim.CardID](words[2:])
 		return nil, nil
@@ -196,14 +203,16 @@ func verb(l headless.Line) []any {
 		return []any{"go", l.Go}
 	case l.Back != "":
 		return []any{"back", l.Back}
-	case l.Buckle != "":
-		return []any{"buckle", l.Buckle}
+	case l.Equip != "":
+		return []any{"equip", l.Equip}
+	case l.Unequip != "":
+		return []any{"unequip", l.Unequip}
 	case l.Pick != "":
 		return []any{"pick", l.Pick}
 	case l.Play != "":
 		return []any{"play", l.Play}
-	case l.Belt != "":
-		return []any{"belt", l.Belt}
+	case l.Activate != "":
+		return []any{"activate", l.Activate}
 	}
 	return nil
 }
@@ -211,6 +220,12 @@ func verb(l headless.Line) []any {
 // details is everything after that.
 func details(l headless.Line) []any {
 	var words []any
+	if len(l.Remove) > 0 {
+		words = append(words, "remove")
+		for _, ref := range l.Remove {
+			words = append(words, ref)
+		}
+	}
 	for _, id := range slices.Concat(l.Discard, l.Drop) {
 		words = append(words, id)
 	}

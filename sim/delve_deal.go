@@ -2,36 +2,15 @@ package sim
 
 import "slices"
 
-// The deck only has things that take a place in the board, so everything you draw is
-// something to face or to make use of. You never draw a tool. You find them, and carry
-// them until you use them.
-
-const (
-	DelveHand = 7 // the most cards you're dealt up to, or can carry away from a board
-	mostDrawn = 5 // of them that aren't tools
-	mostItems = 2 // tools, so the rest is there to face
-)
-
-func (d *Delve) handTools() int {
-	return countWhere(d.Hand, func(c *DelveCard) bool { return c.Kind().Kind == Tool })
-}
-
-// roomForItem is whether you could hold another. Taking cards back can leave you with more
-// than this, and you keep them.
-func (d *Delve) roomForItem() bool {
-	return d.handTools() < mostItems
-}
+// Gear goes straight into the combat deck, so every board draw is a place.
+const DelveHand = 5
 
 func (v *delver) drawHand() {
 	d := v.Delve
-	n := min(mostDrawn-(len(d.Hand)-d.handTools()), DelveHand-len(d.Hand))
-	for range max(0, n) {
+	for len(d.Hand) < DelveHand {
 		d.Hand = append(d.Hand, v.drawNext())
 	}
 }
-
-// canCarry is whether you have room for another tool in your hand.
-func (d *Delve) canCarry() bool { return len(d.Hand) < DelveHand && d.roomForItem() }
 
 // drawNext takes the next card from the deck. The map decides how long a level is, so
 // if the deck runs out before the end of it, the dungeon has more.
@@ -78,18 +57,12 @@ func (d *Delve) refill() {
 	}
 }
 
-// findItems puts some tools in your hand, and leaves behind any you've no room for.
+// findItems rolls once per reward. Each offer can be skipped independently.
 func (v *delver) findItems(n int) {
-	for i := range n {
-		if !v.Delve.canCarry() {
-			v.emit(Event{Kind: ItemsLeft, Amount: n - i})
-			return
-		}
-		v.pickUp(v.Delve.newCard(pickOne(v.luck(), v.Delve.Plan().Finds), 1))
+	d := v.Delve
+	for range n {
+		id := pickOne(v.luck(), d.Plan().Finds)
+		d.Found = append(d.Found, Found{[]CardID{id}, 1})
+		v.emit(Event{Kind: ItemFound, Name: id.Kind().Name})
 	}
-}
-
-func (v *delver) pickUp(c *DelveCard) {
-	v.Delve.Hand = append(v.Delve.Hand, c)
-	v.emit(Event{Kind: ItemFound, Name: c.Kind().Name})
 }

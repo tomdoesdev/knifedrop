@@ -1,8 +1,0 @@
-{"note":"A Rope and Flash Powder do different things now, so they don't add up. An Ogre at the front stays there anyway, and still swings when it was going to, but misses."}
-{"run":{"seed":1,"deck":["brace"],"delve":{"id":"crown","row":["ogre[ogre]:2"],"hand":["rope","flash_powder"]}}}
-{"put":"rope","in":1}
-{"put":"flash_powder","in":1}
-{"walk":true,"expect":{"enemies":[{"at":"r1","in":3,"auras":{"immobilized":{"stacks":1,"turns":2},"blinded":1,"crushing":1}}]}}
-{"end":true}
-{"end":true,"expect":{"enemies":[{"at":"r1","in":1,"plan":"misses you","auras":{"blinded":1,"crushing":1}}]}}
-{"end":true,"expect":{"health":50,"enemies":[{"at":"r1","in":3,"auras":{"crushing":1}}]}}

@@ -1,8 +1,10 @@
-{"note": "Quit at a camp, and you come back to where you were resting. You've already had your good night's sleep there."}
-{"run": {"seed": 1, "health": 20, "added": ["strain", "strain"], "deck": ["punch"], "delve": {"id": "crown", "row": ["rats[rat+rat]"], "belt": ["bomb", "knife"], "path": ["camp"]}, "threat": 10}}
-{"walk": true}
-{"belt": "bomb", "at": "r1"}
-{"walk": true, "expect": {"run": {"threat": 10, "delve": {"phase": "map"}}}}
-{"rest": true, "expect": {"run": {"added": ["strain", "well_rested"], "threat": 13}}}
-{"reload": true, "expect": {"run": {"between": true, "fight": 1, "health": 20, "threat": 13, "added": ["strain", "well_rested"], "delve": {"phase": "map", "belt": ["", "knife", ""]}}}}
-{"rest": true, "expect": {"run": {"added": ["well_rested"], "threat": 16}}}
+{"note":"Quit at a camp, and you come back to where you were resting. You've already had your good night's sleep there."}
+{"run":{"seed":1,"health":20,"added":["strain","strain"],"deck":["punch"],"delve":{"id":"crown","row":["rats[rat+rat]"],"path":["camp"]},"threat":10,"equipped":["greatsword"]}}
+{"walk":true}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
+{"walk":true}
+{"pick":"none","expect":{"run":{"threat":10,"delve":{"phase":"map"}}}}
+{"rest":true,"expect":{"run":{"added":["strain","well_rested"],"threat":13}}}
+{"reload":true,"expect":{"run":{"between":true,"fight":1,"health":20,"threat":13,"added":["strain","well_rested"],"delve":{"phase":"map"}}}}
+{"rest":true,"expect":{"run":{"added":["well_rested"],"threat":16}}}

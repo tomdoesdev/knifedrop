@@ -1,8 +1,10 @@
-{"note": "A prize that doesn't touch a fight you've won is worth nothing."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats[rat+rat]", "", "unknown_memory"], "belt": ["bomb"], "path": ["camp"]}}}
-{"expect": {"run": {"delve": {"ahead": {"prizes": [""]}}}}}
-{"walk": true}
-{"belt": "bomb", "at": "r1"}
-{"walk": true}
-{"walk": true}
-{"go": 2, "expect": {"run": {"delve": {"round": 2, "offer": 0}}}}
+{"note":"A prize that doesn't touch a fight you've won is worth nothing."}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["rats[rat+rat]","","unknown_memory"],"path":["camp"]},"equipped":["greatsword"]}}
+{"expect":{"run":{"delve":{"ahead":{"prizes":[""]}}}}}
+{"walk":true}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
+{"walk":true}
+{"walk":true}
+{"pick":"none"}
+{"go":2,"expect":{"run":{"delve":{"round":2,"offer":0}}}}

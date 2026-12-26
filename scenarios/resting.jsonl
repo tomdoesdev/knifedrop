@@ -1,7 +1,9 @@
-{"note": "The first time you rest at a camp, you get a Well Rested card, which stays in your deck until you use it. You don't need any Strain to rest for that, and you only get one."}
-{"run": {"seed": 1, "health": 30, "deck": ["punch", "punch"], "delve": {"id": "crown", "row": ["rats[rat+rat]"], "belt": ["bomb"], "path": ["camp", "camp"]}}}
-{"walk": true}
-{"belt": "bomb", "at": "r1"}
-{"walk": true}
-{"rest": true, "expect": {"said": ["You sleep well"], "run": {"health": 30, "added": ["well_rested"]}}}
-{"rest": true, "fails": "don't need to rest"}
+{"note":"The first time you rest at a camp, you get a Well Rested card, which stays in your deck until you use it. You don't need any Strain to rest for that, and you only get one."}
+{"run":{"seed":1,"health":30,"deck":["punch","punch"],"delve":{"id":"crown","row":["rats[rat+rat]"],"path":["camp","camp"]},"equipped":["greatsword"]}}
+{"walk":true}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
+{"walk":true}
+{"pick":"none"}
+{"rest":true,"expect":{"said":["You sleep well"],"run":{"health":30,"added":["well_rested"]}}}
+{"rest":true,"fails":"don't need to rest"}

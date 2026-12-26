@@ -14,38 +14,40 @@ import (
 // Line is one line of a file: a setup or run, a command, or a check on its own.
 // Any of them can also carry an Expect, which is checked afterwards.
 type Line struct {
-	Note    string       `json:"note,omitempty"`
-	Setup   *Setup       `json:"setup,omitempty"`  // one fight, set up exactly
-	Run     *RunSetup    `json:"run,omitempty"`    // a whole run, set up exactly
-	Start   *StartSetup  `json:"start,omitempty"`  // a real run, by name
-	Load    *sim.Save    `json:"load,omitempty"`   // a run that was already going
-	Reload  bool         `json:"reload,omitempty"` // save the run, stop, and carry on from the save
-	Play    CardRef      `json:"play,omitempty"`   // with its number, if there's another that isn't quite the same
-	At      *sim.Rank    `json:"at,omitempty"`     // can be left out if there's only one enemy
-	Clear   CardRef      `json:"clear,omitempty"`
-	Discard []CardRef    `json:"discard,omitempty"` // the cards given up to clear one
-	Drop    []CardRef    `json:"drop,omitempty"`    // the cards to discard when your hand is too full
-	End     bool         `json:"end,omitempty"`
-	Belt    CardRef      `json:"belt,omitempty"` // an item, with its number if there are two the same
-	Ability bool         `json:"ability,omitempty"`
-	Choose  sim.Way      `json:"choose,omitempty"` // for a card that gives you a choice
-	Find    []sim.CardID `json:"find,omitempty"`   // which cards to find with it
-	Rest    bool         `json:"rest,omitempty"`
-	Replace CardRef      `json:"replace,omitempty"` // outgoing permanent card for a talent
-	Talent  sim.TalentID `json:"remember,omitempty"`
-	Tree    sim.TreeID   `json:"open_tree,omitempty"`
-	Move    CardRef      `json:"move,omitempty"`   // something you've put in the line, with "at" for where to. It needs its number if there are two the same
-	Put     CardRef      `json:"put,omitempty"`    // one of the board's cards, with "in"
-	In      int          `json:"in,omitempty"`     // a place on the board, from 1
-	Back    CardRef      `json:"back,omitempty"`   // take one back from the board
-	Buckle  CardRef      `json:"buckle,omitempty"` // move a tool to your belt
-	Reset   bool         `json:"reset,omitempty"`  // put every card back where it was before you moved any
-	Pick    CardRef      `json:"pick,omitempty"`   // a card from an unknown memory, or "none"
-	Walk    bool         `json:"walk,omitempty"`   // to the next card on the board
-	Go      int          `json:"go,omitempty"`     // to another stop on the map, counting from the way in, which is 0
-	Open    bool         `json:"open,omitempty"`   // what's at the stop you've reached
-	Fails   string       `json:"fails,omitempty"`  // the command must be refused, for this reason
-	Expect  *Expect      `json:"expect,omitempty"`
+	Note     string       `json:"note,omitempty"`
+	Setup    *Setup       `json:"setup,omitempty"`  // one fight, set up exactly
+	Run      *RunSetup    `json:"run,omitempty"`    // a whole run, set up exactly
+	Start    *StartSetup  `json:"start,omitempty"`  // a real run, by name
+	Load     *sim.Save    `json:"load,omitempty"`   // a run that was already going
+	Reload   bool         `json:"reload,omitempty"` // save the run, stop, and carry on from the save
+	Play     CardRef      `json:"play,omitempty"`   // with its number, if there's another that isn't quite the same
+	At       *sim.Rank    `json:"at,omitempty"`     // can be left out if there's only one enemy
+	Clear    CardRef      `json:"clear,omitempty"`
+	Discard  []CardRef    `json:"discard,omitempty"` // the cards given up to clear one
+	Drop     []CardRef    `json:"drop,omitempty"`    // the cards to discard when your hand is too full
+	End      bool         `json:"end,omitempty"`
+	Activate CardRef      `json:"activate,omitempty"` // an item, with its number if there are two the same
+	Ability  bool         `json:"ability,omitempty"`
+	Choose   sim.Way      `json:"choose,omitempty"` // for a card that gives you a choice
+	Find     []sim.CardID `json:"find,omitempty"`   // which cards to find with it
+	Rest     bool         `json:"rest,omitempty"`
+	Replace  CardRef      `json:"replace,omitempty"` // outgoing permanent card for a talent
+	Talent   sim.TalentID `json:"remember,omitempty"`
+	Tree     sim.TreeID   `json:"open_tree,omitempty"`
+	Move     CardRef      `json:"move,omitempty"` // something you've put in the line, with "at" for where to. It needs its number if there are two the same
+	Put      CardRef      `json:"put,omitempty"`  // one of the board's cards, with "in"
+	In       int          `json:"in,omitempty"`   // a place on the board, from 1
+	Back     CardRef      `json:"back,omitempty"` // take one back from the board
+	Equip    CardRef      `json:"equip,omitempty"`
+	Unequip  CardRef      `json:"unequip,omitempty"`
+	Remove   []CardRef    `json:"remove,omitempty"`
+	Reset    bool         `json:"reset,omitempty"` // put every card back where it was before you moved any
+	Pick     CardRef      `json:"pick,omitempty"`  // a card from an unknown memory, or "none"
+	Walk     bool         `json:"walk,omitempty"`  // to the next card on the board
+	Go       int          `json:"go,omitempty"`    // to another stop on the map, counting from the way in, which is 0
+	Open     bool         `json:"open,omitempty"`  // what's at the stop you've reached
+	Fails    string       `json:"fails,omitempty"` // the command must be refused, for this reason
+	Expect   *Expect      `json:"expect,omitempty"`
 }
 
 // Parse reads one line of a file.
@@ -67,10 +69,12 @@ func (l Line) check() error {
 	switch {
 	case l.starts()+l.commands() > 1:
 		return errors.New("a line can only have one setup or command")
+	case l.Remove != nil && l.Play == "" && l.Equip == "":
+		return errors.New("remove needs play or equip")
 	case l.Replace != "" && l.Talent == "":
 		return errors.New("replace needs a talent to remember")
-	case l.At != nil && l.Play == "" && l.Belt == "" && l.Move == "":
-		return errors.New(`"at" only goes with "play", "belt", and "move"`)
+	case l.At != nil && l.Play == "" && l.Activate == "" && l.Move == "":
+		return errors.New(`"at" only goes with "play", "activate", and "move"`)
 	case l.Move != "" && l.At == nil:
 		return errors.New(`"move" needs "at"`)
 	case (l.Put == "") != (l.In == 0):
@@ -88,9 +92,9 @@ func (l Line) starts() int { return count(l.Setup != nil, l.Run != nil, l.Start 
 func (l Line) IsCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
-	return count(l.Play != "", l.Clear != "", l.Drop != nil, l.Belt != "",
+	return count(l.Equip != "", l.Unequip != "", l.Play != "", l.Clear != "", l.Drop != nil, l.Activate != "",
 		l.Ability, l.End, l.Rest, l.Talent != "", l.Tree != "", l.Move != "", l.Reload,
-		l.Put != "", l.Back != "", l.Buckle != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset)
+		l.Put != "", l.Back != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset)
 }
 
 func count(set ...bool) int {
@@ -107,7 +111,9 @@ func count(set ...bool) int {
 func (l Line) Command(r *sim.Run) (sim.Command, error) {
 	f := r.Fight
 	switch {
-	case l.Put != "", l.Back != "", l.Buckle != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset:
+	case l.Equip != "", l.Unequip != "":
+		return l.loadout(r)
+	case l.Put != "", l.Back != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset:
 		return l.delve(r)
 	case l.Talent != "":
 		return l.memory(r)
@@ -126,14 +132,18 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 	case l.Drop != nil:
 		found, err := toGiveUp(f.Hand, nil, l.Drop)
 		return sim.Command{Kind: sim.DropCards, Discard: found}, err
-	case l.Belt != "":
-		return l.useBelt(r)
+	case l.Activate != "":
+		return l.activate(r)
 	}
 	at, err := l.Play.in("hand", f.Hand)
 	if err != nil {
 		return sim.Command{}, err
 	}
-	return l.aim(f, sim.PlayCard, at, f.Hand[at])
+	c, err := l.aim(f, sim.PlayCard, at, f.Hand[at])
+	if err != nil {
+		return c, err
+	}
+	return l.removing(c, f.Equipped)
 }
 
 // nameInHand adds a card's number, unless its name alone would find it. Two copies can look
@@ -147,15 +157,15 @@ func nameInHand(hand []sim.Card, i int, used []int) CardRef {
 	return numbered(card.ID, card.Num)
 }
 
-func (l Line) useBelt(r *sim.Run) (sim.Command, error) {
+func (l Line) activate(r *sim.Run) (sim.Command, error) {
 	if r.Between() {
-		return sim.Command{}, errors.New(`you aren't in a fight. To use your belt on a card on the board, "put" it there`)
+		return sim.Command{}, errors.New(`equipment can only be activated in combat`)
 	}
-	at, err := l.Belt.in("belt", r.Fight.Belt)
+	at, err := l.Activate.in("equipment", r.Fight.Equipped)
 	if err != nil {
 		return sim.Command{}, err
 	}
-	return l.aim(r.Fight, sim.UseBelt, at, r.Fight.Belt[at])
+	return l.aim(r.Fight, sim.Activate, at, r.Fight.Equipped[at])
 }
 
 func (l Line) clear(f *sim.Fight) (sim.Command, error) {
@@ -236,7 +246,7 @@ func (l Line) aim(f *sim.Fight, kind sim.CommandKind, at int, card sim.Card) (si
 	switch {
 	case l.At != nil:
 		c.Target = *l.At
-	case f.Kind(card).Targeted && c.Way != sim.Absorb && len(f.Enemies) > 1:
+	case targeted(f, card, kind) && c.Way != sim.Absorb && len(f.Enemies) > 1:
 		return c, fmt.Errorf(`%s needs a target, such as "at":"r1"`, card.ID)
 	case len(f.Enemies) == 1:
 		c.Target = f.Enemies[0].At
@@ -288,6 +298,8 @@ func Record(r *sim.Run, c sim.Command) Line {
 		f = r.Fight
 	}
 	switch c.Kind {
+	case sim.Equip, sim.Unequip:
+		return recordGear(r, c)
 	case sim.Remember:
 		line := Line{Talent: c.Talent}
 		if c.Num != 0 {
@@ -329,17 +341,17 @@ func recordShift(f *sim.Fight, c sim.Command) Line {
 	return Line{Move: numbered(f.Placed[i].Card, c.Index), At: &c.Target}
 }
 
-// recordUse is for playing a card, or using something on your belt.
+// recordUse is for playing a card, or activating equipment.
 func recordUse(f *sim.Fight, c sim.Command) Line {
-	l, card := Line{Choose: c.Way, Find: c.Find}, sim.Card{}
-	if c.Kind == sim.UseBelt {
-		card = f.Belt[c.Index]
-		l.Belt = numbered(card.ID, card.Which())
+	l, card := Line{Choose: c.Way, Find: c.Find, Remove: removed(f.Equipped, c.Remove)}, sim.Card{}
+	if c.Kind == sim.Activate {
+		card = f.Equipped[c.Index]
+		l.Activate = numbered(card.ID, card.Num)
 	} else {
 		card = f.Hand[c.Index]
 		l.Play = nameInHand(f.Hand, c.Index, nil)
 	}
-	if f.Kind(card).Targeted && c.Way != sim.Absorb {
+	if targeted(f, card, c.Kind) && c.Way != sim.Absorb {
 		l.At = &c.Target
 	}
 	return l

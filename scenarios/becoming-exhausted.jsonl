@@ -1,5 +1,6 @@
-{"note": "Finish a fight with 5 Strain, and they all go. In their place you get Exhaustion, which takes a fifth of your health and puts a Worn Out card in your deck."}
-{"run": {"seed": 1, "adventurer": "marta", "added": ["strain", "strain", "strain", "strain", "strain"], "deck": ["roundhouse"], "delve": {"id": "crown", "row": ["rats[rat+rat]", "", "rats[rat+rat]"], "belt": ["bomb"]}}}
-{"walk": true, "expect": {"exertion": 0, "strains": 5}}
-{"belt": "bomb", "at": "r1", "expect": {"outcome": "won", "run": {"strains": 0, "added": [], "max_health": 40, "health": 40, "auras":{"exhausted":1}, "outcome": "ongoing"}}}
-{"walk": true, "expect": {"strains": 0, "hand": ["roundhouse", "worn_out"], "auras":{"exhausted":1,"caught_breath":1}}}
+{"note":"Finish a fight with 5 Strain, and they all go. In their place you get Exhaustion, which takes a fifth of your health and puts a Worn Out card in your deck."}
+{"run":{"seed":1,"adventurer":"marta","added":["strain","strain","strain","strain","strain"],"deck":["roundhouse"],"delve":{"id":"crown","row":["rats[rat+rat]","","rats[rat+rat]"]},"equipped":["greatsword"]}}
+{"walk":true,"expect":{"exertion":0,"strains":5}}
+{"activate":"greatsword"}
+{"expect":{"outcome":"won","run":{"strains":0,"added":[],"max_health":40,"health":40,"auras":{"exhausted":1},"outcome":"ongoing"}},"play":"wide_swing"}
+{"walk":true,"expect":{"strains":0,"hand":["roundhouse","worn_out"],"auras":{"exhausted":1,"caught_breath":1}}}

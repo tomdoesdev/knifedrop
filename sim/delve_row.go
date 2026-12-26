@@ -134,7 +134,6 @@ func (m *muster) add(i int) {
 	m.Cards = append(m.Cards, card)
 	s := &side{muster: m, card: card, k: card.Kind()}
 	s.meetNeighbours(i)
-	s.useTools()
 	s.keepCompany()
 	if s.k.Kind == KeeperCard {
 		m.reserved -= len(card.band())
@@ -247,26 +246,6 @@ func (s *side) link(i, j int, affects bool) {
 	}
 }
 
-// useTools is what the tools you put on them do, to them and to you.
-func (s *side) useTools() {
-	for _, t := range s.card.Tools {
-		for _, r := range t.Kind().onFight {
-			s.useTool(t, r)
-		}
-	}
-}
-
-func (s *side) useTool(t *DelveCard, r rowDeed) {
-	n := r.n.At(t.Level)
-	if !r.yours {
-		s.give(r.gives(n, t.Kind().Name), "the "+t.Kind().Name)
-		return
-	}
-	if n > 0 {
-		s.Yours = append(s.Yours, r.gives(n, t.Kind().Name))
-	}
-}
-
 // keepCompany is what they get from any other kind of monster that's there.
 func (s *side) keepCompany() {
 	for _, p := range loaded.pairs {
@@ -315,8 +294,6 @@ type Ahead struct {
 
 	Experience, Memories int
 
-	Left int // items you'd have no room for
-
 	Keeper bool // threat fills up on the way, or as the round ends
 	Dies   bool
 }
@@ -349,7 +326,6 @@ func (r *Run) Ahead() Ahead {
 	}
 	a.Health, a.Threat, a.Strain = v.Health-r.Health, v.Threat-r.Threat, v.strains()-r.strains()
 	a.Items = v.count(ItemFound)
-	a.Left = v.leftBehind()
 	a.Memories = v.Memories - r.Memories
 	a.Experience = a.Memories*ExperienceFor + v.Experience - r.Experience
 	return a

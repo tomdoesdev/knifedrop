@@ -8,24 +8,24 @@ import (
 )
 
 // saveVersion goes up whenever an old save would be read wrongly.
-const saveVersion = 14
+const saveVersion = 15
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
 	ErrSingleFight   = errors.New("a fight that was set up by hand can't be saved")
 )
 
-// Save is a run, as plain data. It's never in the middle of a fight: saving in the
-// middle of one gives you how things stood just before it, and since a fight is
-// the same every time, starting it again picks up from there.
+// Save stores the fight opening and its accepted commands. Replay restores
+// private turn state and the exact RNG stream without serializing Lua hooks.
 type Save struct {
 	Version int    `json:"version"`
 	Content string `json:"content"` // which cards and enemies it was made with
 
-	Seed     uint64 `json:"seed"`
-	Fight    int    `json:"fight"`    // the last one you finished
-	Fighting bool   `json:"fighting"` // you'd started the next one
-	You      Person `json:"you"`
+	Seed     uint64    `json:"seed"`
+	Fight    int       `json:"fight"`    // the last one you finished
+	Fighting bool      `json:"fighting"` // you'd started the next one
+	Actions  []Command `json:"actions,omitempty"`
+	You      Person    `json:"you"`
 
 	Delve *Delve `json:"delve"`
 }
@@ -51,11 +51,22 @@ func (r *Run) Save() (Save, error) {
 	s := *r.before
 	s.You, s.Delve = *s.You.clone(), s.Delve.clone()
 	s.Fighting = true
+	s.Actions = copyCommands(r.actions)
 	return s, nil
 }
 
-// Continue carries on from a save. If you were in a fight, it starts again, and
-// the events say how it began.
+// copyCommands keeps saved choices independent of mutable client selections.
+func copyCommands(actions []Command) []Command {
+	out := slices.Clone(actions)
+	for i, c := range out {
+		out[i].Remove = slices.Clone(c.Remove)
+		out[i].Find = slices.Clone(c.Find)
+		out[i].Discard = slices.Clone(c.Discard)
+	}
+	return out
+}
+
+// Continue rebuilds the current fight but never replays old events to the UI.
 func (s Save) Continue() (*Run, []Event, error) {
 	if err := s.check(); err != nil {
 		return nil, nil, err
@@ -67,8 +78,27 @@ func (s Save) Continue() (*Run, []Event, error) {
 	}
 	if s.Fighting {
 		r.meet(r.Delve.clashAt(r.Delve.At))
+		if len(s.Actions) > 0 {
+			r.takeEvents()
+			if err := r.replay(s.Actions); err != nil {
+				return nil, nil, err
+			}
+		}
 	}
 	return r, r.takeEvents(), nil
+}
+
+// replay rejects commands that escape the saved fight.
+func (r *Run) replay(actions []Command) error {
+	for i, c := range actions {
+		if c.Kind < PlayCard || c.Kind >= Rest {
+			return errors.New("invalid combat command in save")
+		}
+		if _, err := r.Apply(c); err != nil || r.Fight.Outcome != Ongoing {
+			return fmt.Errorf("cannot resume fight at action %d (%v)", i+1, err)
+		}
+	}
+	return nil
 }
 
 // check looks for anything this version of the game doesn't have. Numbers that
@@ -77,6 +107,9 @@ func (s Save) Continue() (*Run, []Event, error) {
 func (s Save) check() error {
 	if s.Version != saveVersion {
 		return fmt.Errorf("this save is version %d, but this game reads version %d", s.Version, saveVersion)
+	}
+	if len(s.Actions) > 0 && (!s.Fighting || s.Content != ContentVersion) {
+		return errors.New("cannot replay saved combat with different content")
 	}
 	if err := s.checkYou(); err != nil {
 		return err
@@ -100,7 +133,23 @@ func (s Save) checkYou() error {
 	for _, l := range you.Lasting {
 		auras = append(auras, l.Aura)
 	}
-	return needs("an aura", auras)
+	return cmp.Or(needs("an aura", auras), you.checkCopies())
+}
+
+// checkCopies prevents duplicate identities and dangling loadout references.
+func (p *Person) checkCopies() error {
+	seen := map[int]bool{}
+	for _, c := range slices.Concat(p.Cards, p.Added) {
+		if c.Num < 1 || c.Num > p.Made || seen[c.Num] || c.Spent != 0 {
+			return errors.New("invalid saved card copy")
+		}
+		seen[c.Num] = true
+	}
+	gear := p.Loadout()
+	if len(gear) != len(p.Worn) || len(slices.Compact(slices.Sorted(slices.Values(p.Worn)))) != len(gear) {
+		return errors.New("invalid saved loadout")
+	}
+	return p.Adventurer.checkGear(gear)
 }
 
 // needs says which of these this version of the game doesn't have, if any.
@@ -122,10 +171,10 @@ func (s Save) checkDelve() error {
 	if !ok {
 		return fmt.Errorf("this save needs a dungeon called %q", d.ID)
 	}
-	if d.Level < 1 || d.Level > len(plan.Levels) || len(d.Row) != board.Places() || len(d.Belt) != s.You.Adventurer.BeltSlots() || d.At < -1 || d.At > len(d.Row) {
+	if d.Level < 1 || d.Level > len(plan.Levels) || len(d.Row) != board.Places() || d.At < -1 || d.At > len(d.Row) {
 		return errors.New("this save has a broken board")
 	}
-	if err := cmp.Or(d.checkMap(), checkLayout(d.Row, d.Hand, d.Belt), d.checkStart(), d.checkContents()); err != nil {
+	if err := cmp.Or(d.checkMap(), checkLayout(d.Row, d.Hand), d.checkStart(), d.checkContents()); err != nil {
 		return err
 	}
 	if s.Fighting && !d.atAFight() {
@@ -162,8 +211,8 @@ func (d *Delve) checkContents() error {
 }
 
 // checkLayout is for everything you can see and move.
-func checkLayout(row, hand, belt []*DelveCard) error {
-	placed := slices.DeleteFunc(slices.Concat(row, belt), func(c *DelveCard) bool { return c == nil }) // these can have gaps
+func checkLayout(row, hand []*DelveCard) error {
+	placed := slices.DeleteFunc(slices.Clone(row), func(c *DelveCard) bool { return c == nil }) // these can have gaps
 	return cmp.Or(checkCards("on the board", placed), checkCards("in your hand", hand))
 }
 
@@ -173,10 +222,10 @@ func (d *Delve) checkStart() error {
 	switch {
 	case s == nil:
 		return nil
-	case len(s.Row) != len(d.Row) || len(s.Belt) != len(d.Belt):
+	case len(s.Row) != len(d.Row):
 		return errors.New("this save can't put its board back")
 	}
-	return checkLayout(s.Row, s.Hand, s.Belt)
+	return checkLayout(s.Row, s.Hand)
 }
 
 // checkAsks makes sure that either every floor's asking for something, or none of them are.
@@ -193,10 +242,18 @@ func (d *Delve) checkAsks() error {
 
 // checkFound makes sure there's something to choose from, if you're choosing.
 func (d *Delve) checkFound() error {
-	if d.Phase == Choosing && len(d.Found) == 0 {
+	if d.Resume != "" && (d.Phase != Choosing || !slices.Contains([]Phase{Walking, Routing}, d.Resume)) {
+		return errors.New("invalid return from loot")
+	}
+	return checkOffers(d.Found, d.Phase == Choosing)
+}
+
+// checkOffers verifies every queued reward, including those after the current choice.
+func checkOffers(offers []Found, choosing bool) error {
+	if choosing && len(offers) == 0 {
 		return errors.New("this save has nothing to choose from")
 	}
-	for _, found := range d.Found {
+	for _, found := range offers {
 		if err := found.check(); err != nil {
 			return err
 		}
@@ -206,7 +263,7 @@ func (d *Delve) checkFound() error {
 
 func (found Found) check() error {
 	if found.Picks < 1 || found.Picks > len(found.Cards) {
-		return errors.New("this save has a broken unknown memory")
+		return errors.New("this save has an invalid card reward")
 	}
 	return needs("a card", found.Cards)
 }

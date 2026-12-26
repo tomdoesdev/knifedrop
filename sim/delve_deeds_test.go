@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"slices"
 	"strings"
 	"testing"
 )
@@ -39,36 +38,5 @@ func TestARowCardCanDoSeveralThings(t *testing.T) {
 	r.winFight()
 	if r.delve((*delver).descend); len(r.Lasting) != 0 {
 		t.Errorf("going down a level should end it: %+v", r.Lasting)
-	}
-}
-
-// A lure can be worth more than one level, but nothing goes past the top.
-func TestAStrongerLure(t *testing.T) {
-	withContent(t, `delve_card { id = "bait", name = "Bait", kind = "tool", on = { "monster" }, while_on = { level { 1, 2, 2 } } }`)
-	for level, want := range map[int]int{1: 2, 2: TopLevel, 3: TopLevel} {
-		c := placed("rats")
-		c.Own, c.Tools = c.Level, []*DelveCard{{ID: "bait", Level: level}}
-		if c.relevel(); c.Level != want {
-			t.Errorf("bait at level %d makes it level %d, want %d", level, c.Level, want)
-		}
-	}
-	if got := (&DelveCard{ID: "bait", Level: 2}).Text(); got != "Makes a card 2 levels higher" {
-		t.Errorf("it says %q", got)
-	}
-}
-
-// A tool decides for itself how many of it fit, as long as there's room.
-func TestHowManyFit(t *testing.T) {
-	withContent(t, `delve_card { id = "pin", name = "Pin", kind = "tool", on = { "monster" }, on_past = { heal(1) }, fits = function(already) return already < 2 end }`)
-	rats := &DelveCard{ID: "rats", Level: TopLevel}
-	for already, want := range []bool{true, true, false} {
-		if got := CanStack(placed("pin"), rats); got != want {
-			t.Errorf("with %d on it, another fits: %v, want %v", already, got, want)
-		}
-		rats.Tools = append(rats.Tools, placed("pin"))
-	}
-	rats.Tools = []*DelveCard{placed("rope")}
-	if CanStack(placed("rope"), rats) || !slices.Contains(rats.Kind().Tags, "undead") && CanStack(placed("holy"), rats) {
-		t.Error("a second Rope fits, or a Holy Symbol on rats")
 	}
 }
