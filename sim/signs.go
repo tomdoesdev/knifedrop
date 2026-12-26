@@ -321,7 +321,7 @@ var momentSigns = map[When]Signs{
 	onHurting: means(SignThrough), onMiss: means(SignMissing), onLand: nil,
 	onFightStart: means(SignStarting), onAttack: means(SignAttackCard), onBlow: means(SignDamaging), onBreak: means(SignBreaking),
 	onBlind: means(SignMissing), onDodge: means(SignDodged), onHurt: means(SignHurting), onUnhurt: means(SignNo, SignHurting),
-	onKill: means(SignDying), onPush: means(SignPushing), onCollide: means(SignPushing), onChain: means(SignChaining), onFinisher: means(SignBonusCard),
+	onKill: means(SignDying), onHit: means(SignDamaging), onPush: means(SignPushing), onCollide: means(SignPushing), onChain: means(SignChaining), onFinisher: means(SignBonusCard),
 	onClear: means(SignBadCard, SignClearing), onOverexert: means(SignOverexerts), onWait: means(SignNo, SignAnyCard), onStrike: means(SignLater),
 }
 
@@ -329,27 +329,15 @@ var momentSigns = map[When]Signs{
 var statSigns = map[Stat]func(n int) Signs{
 	DamageDealt:    plus(nil, SignDamaging),
 	DamageTaken:    plus(nil, SignHurting),
-	BloodiedDamage: plus(means(SignHurting), SignDamaging),
-	WindupDamage:   plus(means(SignLater), SignDamaging),
-	DrawnOutDamage: plus(means(SignEachTurn), SignDamaging),
 	DamageStopped:  func(n int) Signs { return Signs{{Means: SignHurting, N: -n}} },
 	DamageReturned: plus(means(SignHurting), SignDamaging),
 	ExtraTurns:     plus(nil, SignDelaying),
 	FewerTurns:     func(n int) Signs { return Signs{{Means: SignDelaying, N: -n}} },
 	BreathGained:   plus(nil, SignBreathing),
-	Shelter:        func(int) Signs { return means(SignEveryone, SignThen, SignBlocking) },
-	HeldDamage:     plus(means(SignHoldingOn), SignDamaging),
 	ExtraPips:      plus(nil, SignExerting),
 	HandSize:       plus(nil, SignAnyCard),
 	BreathLost:     func(n int) Signs { return Signs{{Means: SignBreathing, N: -n}} },
 	MaxHealthLost:  func(n int) Signs { return Signs{{Means: SignHealing, N: -n}} },
-	TiredDamage:    plus(means(SignExerting), SignDamaging),
-	AttackDiscount: func(n int) Signs {
-		return slices.Concat(means(SignAttackCard, SignThen), Signs{{Means: SignExerting, N: -n}})
-	},
-	BreakDamage:  plus(nil, SignBreaking),
-	StrikeDamage: plus(means(SignLater), SignDamaging),
-	Spread:       plus(means(SignDamaging), SignEveryone),
 }
 
 // plus is so much more of something, whenever something else is true.

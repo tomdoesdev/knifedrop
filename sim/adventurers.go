@@ -23,8 +23,8 @@ type Adventurer struct {
 	Signs       []Signs // what the ability does
 	Slots       int     // how many pieces they can equip. It starts empty
 
-	attackBonus func(*Fight) int // nil if they don't have one
-	use         func(*Fight)
+	helps bool // their passive is an aura, which has the same ID
+	use   func(*Fight)
 }
 
 // Adventurers is everyone you can play as. The first is the default.

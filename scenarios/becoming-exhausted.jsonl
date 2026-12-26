@@ -2,5 +2,5 @@
 {"run":{"seed":1,"adventurer":"marta","added":["strain","strain","strain","strain","strain"],"deck":["roundhouse"],"delve":{"id":"crown","row":["rats[rat+rat]","","rats[rat+rat]"]},"equipped":["greatsword"]}}
 {"walk":true,"expect":{"exertion":0,"strains":5}}
 {"activate":"greatsword"}
-{"expect":{"outcome":"won","run":{"strains":0,"added":[],"max_health":40,"health":40,"auras":{"exhausted":1},"outcome":"ongoing"}},"play":"wide_swing"}
-{"walk":true,"expect":{"strains":0,"hand":["roundhouse","worn_out"],"auras":{"cleaving":3,"exhausted":1,"caught_breath":1}}}
+{"expect":{"outcome":"won","run":{"strains":0,"added":[],"max_health":40,"health":40,"auras":{"marta":1,"exhausted":1},"outcome":"ongoing"}},"play":"wide_swing"}
+{"walk":true,"expect":{"strains":0,"hand":["roundhouse","worn_out"],"auras":{"marta":1,"cleaving":3,"exhausted":1,"caught_breath":1}}}

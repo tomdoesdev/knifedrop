@@ -145,22 +145,21 @@ func (f *Fight) hitFrom(e Enemy, m Move) Sum {
 	}
 	n := Sum{{N: m.Damage}}.with(Part{e.debt(m), "for being delayed"})
 	n = n.with(f.adding(e.num, DamageDealt, 1)...)
-	n = n.with(f.adding(e.num, BloodiedDamage, quartersLost(e.Health, e.MaxHealth()))...)
-	n = n.with(f.patience(e, m)...)
+	n = n.with(f.asks(e.num, beforeAttack, moment{attack: f.attackingWith(e, m)})...)
 	return f.softened(You, n.with(f.exposure(You)...), m.Type)
 }
 
-// patience is what a move gains from time passing before it lands. Slow attacks count their
-// own wind-up, and quick ones count how long the fight has lasted.
-func (f *Fight) patience(e Enemy, m Move) Sum {
-	if m.turns() > 1 {
+// attackingWith is what its auras get to know about an attack of someone's.
+func (f *Fight) attackingWith(e Enemy, m Move) attacking {
+	a := attacking{health: e.Health, full: e.MaxHealth()}
+	if a.slow = m.turns() > 1; a.slow {
 		// Forecast the full wind-up. A delay gives it another turn to
 		// build strength, but getting into place or losing a turn pauses it.
-		return f.adding(e.num, WindupDamage, m.turns()-1+e.extra+e.delays)
+		a.windup = m.turns() - 1 + e.extra + e.delays
 	}
 	// It might not land this turn, if it has to get into place first or you've delayed it.
-	until := max(0, f.Lands(e)-1)
-	return f.adding(e.num, DrawnOutDamage, f.Round-1+until)
+	a.rounds = f.Round - 1 + max(0, f.Lands(e)-1)
+	return a
 }
 
 // turnsLost is how many turns an enemy's clock will stop for. An aura that's used up by losing

@@ -197,6 +197,7 @@ These are for effects and auras. `on_caught` can use the first two as well, and 
 | `leech(4)` | Whoever has it | Heals them for as much as the hit did, up to this. Only for `on_blow` and `on_hurting` |
 | `counter(4)` | The enemy it's about | You hit them, without a card |
 | `damage_behind(5)` | The enemy it's about | Damage to everyone behind them |
+| `damage_beside(50)` | The enemy it's about | That percentage of the hit, to whoever was on either side of them |
 | `damage_next(size)` | The enemy it's about | Damage to whoever's next behind them, even if they've just died |
 | `start_chains()`, `restart_chain()` | You | Counts as playing the first card of every [chain](#chains), or of the one that earned you the card you've just played |
 | `break_chains()` | You | Breaks any [chain](#chains) you've started |
@@ -291,9 +292,8 @@ chain { id = "one_two", name = "One-two", cards = { "jab", "jab" }, consecutive 
 adventurer {
   id = "marta", name = "Marta", tree = "brawler",
   slots = 3,
-  passive = "Attacks do 1 more damage for every 4 full pips",
   recovery = 1,
-  attack_bonus = function(game) return math.floor(game.exertion / 4) end,
+  effects = { marta = 1 },
   ability = { name = "Deep breath", description = "Recover {recover}.", on_use = { recover(4) } },
 }
 ```
@@ -302,7 +302,7 @@ adventurer {
 - **`tree`** is the [tree](#talents-and-trees) that's open when they wake up.
 - **`slots`** is how many pieces can be equipped. The default is three.
 - **`recovery`** is how much exertion they get back each turn, before counting unplayed cards.
-- **`attack_bonus`** is optional. It gives the extra damage for each attack.
+- **`effects`** is their passive, written like a [talent's](#talents-and-trees). It becomes an aura with the same `id` as them, and its text is written for you. If their passive is something else, such as more `slots`, say it with `passive` instead.
 - The first adventurer in the file is the default.
 
 ## Enemies
@@ -404,6 +404,7 @@ signs = { "danger > find", "5 danger > +1 find" }
 | `bad` | It's bad for whoever has it. Auras can say this too |
 | `signs` | The same without words, for a `marker`. See [Signs](#signs) |
 | `adds` | Adds the strength to one of [the rules' numbers](#numbers) |
+| Any [question](#questions) | How much to add, when that depends on something |
 | `loses_turn` | Their [clock](rules.md#clocks) stops for a turn. Only for enemies |
 | `only` | `"you"` or `"them"`, if it means nothing to the other side. So one aura can do something different to each, as Slow does |
 | `marker` | It does nothing itself, because something else looks for it |
@@ -422,25 +423,17 @@ signs = { "danger > find", "5 danger > +1 find" }
 |---|---|
 | `damage_taken` | By every hit on them |
 | `damage_dealt` | By their hits. On you, that's your attacks, not items |
-| `bloodied_damage` | Extra attack damage for each full quarter of the attacker's health lost |
-| `windup_damage` | Extra damage for each turn an enemy spends winding up a slow attack before it lands |
-| `drawn_out_damage` | Extra damage on an enemy's quick attacks for each turn the fight has lasted before they land. The first turn adds nothing |
 | `extra_turns`, `fewer_turns` | More or fewer turns for an enemy's slow attacks, as they start, without the usual delay penalty. They always take at least 1 |
 | `damage_stopped` | Less damage from every hit and each turn, down to 1. Not from true damage |
 | `damage_returned` | Damage to whoever lands an attack on them |
-| `shelter` | A percentage off hits on everyone behind them. Only the best one counts |
-| `held_damage` | Extra damage for each turn an attack card has stayed in your hand |
 | `breath_lost`, `breath_gained` | How much less or more exertion you recover each turn, down to zero recovery |
 | `extra_pips` | How much longer your exertion bar is |
 | `hand_size` | How many more cards you can hold as a turn starts |
 | `max_health_lost` | A percentage off your maximum health |
-| `tired_damage` | What your attacks gain for every 2 full pips |
-| `break_damage` | What each of your blows adds towards [breaking](rules.md#clocks) an attack |
-| `attack_discount` | What an attack costs less, for every one you've already played this turn |
-| `strike_damage` | What your strikes gain |
-| `spread` | The percentage of what you do to one enemy that reaches the ones beside it |
 
-Only `damage_taken`, `damage_dealt`, `bloodied_damage`, `windup_damage`, `drawn_out_damage`, `extra_turns`, `fewer_turns`, `damage_stopped`, `damage_returned`, and `shelter` do anything for an enemy.
+Only `damage_taken`, `damage_dealt`, `extra_turns`, `fewer_turns`, `damage_stopped`, and `damage_returned` do anything for an enemy.
+
+**These are only for plain amounts.** If it depends on anything, such as how hurt you are, don't add a number here. Answer a [question](#questions) instead.
 
 ### Auras
 
@@ -500,6 +493,7 @@ And these are for you, so they're what most talents use. The ones marked * aren'
 | `on_hurt` | An attack got past your block | How much got through |
 | `on_unhurt` * | Everyone's had a turn, and no attack hurt you | |
 | `on_kill` | Someone's died, whatever killed them | How much of your blow was left over |
+| `on_hit` | You've hit one enemy, with a card, a strike, or a counter. Not with a sweep | How hard, before anything of theirs changes it |
 | `on_push` | You've pushed someone back, and they're where they've ended up, before any trap there | |
 | `on_collide` | You've pushed one enemy into another, once for each of them | |
 | `on_chain` * | You've finished a [chain](#chains) | |
@@ -508,7 +502,6 @@ And these are for you, so they're what most talents use. The ones marked * aren'
 | `on_overexert` * | You've overexerted | |
 | `on_wait` * | Your turn's over | How many cards of yours you left unplayed |
 | `on_strike` | One of your strikes has landed | |
-| `before_blow` | You're about to hit someone. It's always a script, and returns how much more damage that does | |
 
 - **Instead of a number, a deed can use `n`,** which is how strong the effect is for every stack, or **`size`,** which is how big the moment was. They can be multiplied, such as `n * size` or `n * 2`. If that comes to nothing, it doesn't happen.
 - **None of it is you attacking,** so your bonuses don't count. Only `counter` is.
@@ -537,8 +530,32 @@ effect {
 - **`who`** is whoever has the aura. If that's an enemy, it has the same fields as [`me`](#enemies-that-think).
 - **`aura`** has `stacks`, `amount` (the strength for every stack), `size`, `from` (the enemy who gave it, or `nil`), and `why` when it's being removed: `"time"`, `"spent"`, `"cured"`, `"death"`, `"giver_died"`, or `"taken_off"`, when it came from equipment.
 - **It also says about the enemy:** `in_front`, if they're in the front two ranks, `moved`, if they've been moved this turn, and `behind`, which is the rank right behind them, as a target for `game:damage`. `behind` is `nil` if there isn't one.
-- **`before_applied`, `only_if`, and `before_blow` are questions,** so they can only look. The first two have to return `true` or `false`, and `before_blow` a whole number.
+- **`before_applied` and `only_if` are [questions](#questions) too.** They have to return `true` or `false`.
 - **Auras that keep setting each other off** stop the game, and say which one it was.
+
+### Questions
+
+**A question is a script that says how much, and changes nothing.** Use one for any number that depends on something. It returns a whole number, 0 or more, and `amount` is how strong the effect is for every stack.
+
+| Question | Asked about | What it can know |
+|---|---|---|
+| `before_attack` | An attack of theirs: how much more does each blow do? It's for you or an enemy | `health` and `max_health` of whoever's attacking, and `rounds`, which is how many turns the fight will have lasted when it lands. For you, `held` is how many turns you've held the card. For an enemy, `slow` is whether it takes more than a turn, and `windup` is how many turns that is |
+| `before_blow` | Someone you're about to hit: how much more do they take? | The same as a [moment](#moments) |
+| `before_strike` | One of your strikes: how much more does it do? | |
+| `before_break` | A blow of yours: how much more does it count for, towards [breaking](rules.md#clocks) an attack? Not if someone's shielding them | `size`, the damage it did |
+| `before_cost` | A card of yours: how much less does it cost? | `is_attack`, and `game.attacks`, which is how many you've played this turn |
+| `before_hit_behind` | A hit on someone behind an enemy that has this: how much does it stop? Only the best one counts | `size`, the damage |
+
+```lua
+effect {
+  id = "drawn_out", name = "Drawn out", text = "quick attacks gain +{n} per turn the fight has lasted", signs = { "each_turn > +n damage" },
+  only_if = function(game, me, attack) return not attack.slow end,
+  before_attack = function(game, me, attack) return attack.amount * attack.rounds end,
+}
+```
+
+- **They're asked all the time,** to show you what a card would do. So only `before_blow` can be `once_a_turn`.
+- **To add one,** put it in `asked` in `sim/moments.go`, and call `asks` where the number's needed.
 
 ## The board
 
@@ -697,8 +714,8 @@ card {
 
 | Kind | Functions | Can |
 |---|---|---|
-| **Actions** | `on_use`, and every [moment](#moments) except `before_applied` | Read the fight, and change it |
-| **Questions** | `attack_bonus`, `choose`, `before_applied` | Only read it |
+| **Actions** | `on_use`, and every [moment](#moments) that isn't a question | Read the fight, and change it |
+| **Questions** | `choose`, `before_applied`, `only_if`, and [the ones about numbers](#questions) | Only read it |
 
 Questions get asked at any time, even just to draw a card, so they can't be allowed to change anything.
 

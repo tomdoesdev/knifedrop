@@ -298,7 +298,7 @@ func (words Description) modified(first, later int, immediate bool) Description 
 
 func (f *Fight) descriptionBonuses(card Card, k CardKind) (int, int) {
 	if k.strikes != nil {
-		n := f.extra(You, StrikeDamage)
+		n := f.strikeBonus().total()
 		return n, n
 	}
 	if !k.attack() {

@@ -277,10 +277,7 @@ func (f *Fight) WouldOverexert(card Card) bool {
 // Cost is how much exertion a card adds, whoever you aim it at.
 func (f *Fight) Cost(card Card) int {
 	kind := f.Kind(card)
-	cost := kind.Cost
-	if kind.attack() {
-		cost -= f.attacks * f.extra(You, AttackDiscount)
-	}
+	cost := kind.Cost - f.asks(You, beforeCost, moment{isAttack: kind.attack()}).total()
 	return max(kind.leastCost(), cost)
 }
 
@@ -305,25 +302,17 @@ func (f *Fight) attackBonus(card Card) Sum {
 
 // cardBonus follows the specific card through every blow of a multi-hit attack.
 func (f *Fight) cardBonus(card Card) Sum {
-	return f.lastingBonus().with(f.adding(You, HeldDamage, card.held)...)
+	return f.lastingBonus(card.held)
 }
 
-// quartersLost counts complete quarters even when maximum health isn't divisible by four.
-func quartersLost(health, full int) int {
-	return 4 * max(0, full-health) / max(1, full)
-}
-
-// lastingBonus is what every blow of yours gets, however many there are.
-func (f *Fight) lastingBonus() Sum {
-	n := f.tiredBonus()
+// lastingBonus is what every blow of yours gets, however many there are. held is how many turns
+// you've held the card, if it's from one.
+func (f *Fight) lastingBonus(held int) Sum {
+	var n Sum
 	for _, a := range f.Auras(You) {
 		n = n.with(Part{a.Adds(DamageDealt) - f.fleeting(a.ID), a.Name})
 	}
-	n = n.with(f.adding(You, BloodiedDamage, quartersLost(f.Health, f.MaxHealth()))...)
-	if you := f.Adventurer.Kind(); you.attackBonus != nil {
-		n = n.with(Part{you.attackBonus(f), you.Name + "'s passive"})
-	}
-	return n
+	return n.with(f.asks(You, beforeAttack, moment{attack: attacking{health: f.Health, full: f.MaxHealth(), held: held, rounds: f.Round - 1}})...)
 }
 
 // fleetingBonus is from what one attack uses up, so only its first blow gets it.

@@ -53,7 +53,7 @@ enemy {
 effect {
   id = "sheltering", name = "Sheltering",
   text = "hits on anyone behind it do {n}% less damage",
-  adds = "shelter",
+  before_hit_behind = function(game, me, hit) return math.floor(hit.size * hit.amount / 100) end, signs = { "others > block" },
 }
 aura { id = "taunting", name = "Taunting", effects = { sheltering = 75 } }
 

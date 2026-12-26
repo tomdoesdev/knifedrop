@@ -107,27 +107,9 @@ If it's still too long, there are two more ways to bring it down:
 
 ### Lua that isn't hooks yet
 
-**The board has no switches left, and fights still have a lot.** The rule is hooks and auras, never flags **[Decided]**, and all equipment already works that way. These are the rest, in the order to change them. None of it should change how anything plays. What each could become is **[Idea]**.
+**The board has no switches left, and fights still have a lot.** The rule is hooks and auras, never flags **[Decided]**, and all equipment and extra damage already works that way. These are the rest, in the order to change them. None of it should change how anything plays. What each could become is **[Idea]**.
 
-**1. Extra damage with a formula in Go.** Each is an aura already, but its `adds` names a number that only it uses, and Go works out the rest. One new hook replaces them all: `before_attack`, a function that's told about the attack and returns how much more each blow does. It's like [`before_blow`](content.md#moments), but it doesn't depend on who you hit, so the card can show it.
-
-| Now | On | What Go works out |
-|---|---|---|
-| `bloodied_damage` | Blood in the air, and the Furnace | Quarters of health lost, once for you and again for enemies |
-| `held_damage` | Heavy silence | Turns you've held the card |
-| `windup_damage` | Heavy silence, and the Bone King | Turns spent winding up |
-| `drawn_out_damage` | Heavy silence, and the Drowned Abbess | Turns the fight has lasted |
-| `tired_damage` | Worked up | Every 2 full pips |
-| `strike_damage` | Gathering storm | Whether it's a strike |
-| `break_damage` | Relentless | Whether it counts towards breaking |
-| `shelter` | Skeleton Warriors | Who's standing behind them. It takes damage off |
-| `attack_discount` | Avalanche | Attacks played this turn. It's a cost, so it needs `on_cost` |
-| `spread` | Chain | Who's beside them. This one is `on_blow = { damage_beside(...) }` |
-| `attack_bonus` | Marta | It's a function already, but it should be an aura she always has |
-
-**Plain amounts can stay,** such as `damage_dealt`, `damage_stopped`, `hand_size`, and `extra_pips`. They're auras adding to a number that anything could use.
-
-**2. Flags on cards**
+**1. Flags on cards**
 
 | Now | On | What it could be |
 |---|---|---|
@@ -137,7 +119,7 @@ If it's still too long, there are two more ways to bring it down:
 | `temporary`, `ground`, and `lasts` when it's used up | Flamethrower, Wide Swing, traps, Well Rested | `on_played = { vanish() }` |
 | `lasts` | Strain, Well Rested | `on_fight_end = { keep() }` |
 
-**3. Conditions that are only a `marker`.** The effect does nothing, and Go looks for it by name.
+**2. Conditions that are only a `marker`.** The effect does nothing, and Go looks for it by name.
 
 | Now | What it could be |
 |---|---|
@@ -148,7 +130,7 @@ If it's still too long, there are two more ways to bring it down:
 | Undying | `on_death`, with a deed for getting back up |
 | Worn Out's `card`, and the traps' `cards` | `on_fight_start = { shuffle_in("spike", 2) }` |
 
-**4. Talents that are only a `marker`**
+**3. Talents that are only a `marker`**
 
 | Now | What it could be |
 |---|---|
@@ -160,7 +142,7 @@ If it's still too long, there are two more ways to bring it down:
 | Grounded, Circle, Thunderhead | Hooks on what you put in the line: `before_step`, `on_act`, and `on_placed` |
 | Bad habits, Eye of the storm, Shifting | These let you do something new, so they may have to stay in the rules |
 
-**5. Auras that Go gives out by name:** Arriving tired, Caught breath, Fierce for how deep you are, and Vulnerability from collars. The dungeon's own hooks in Lua could give them.
+**4. Auras that Go gives out by name:** Arriving tired, Caught breath, Fierce for how deep you are, and Vulnerability from collars. The dungeon's own hooks in Lua could give them.
 
 **`once_a_turn` and `bad` can stay,** because they describe a hook or an aura and don't do anything themselves. So can `front`, `back`, and `fixed_start` on enemies.
 

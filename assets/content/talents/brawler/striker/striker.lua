@@ -33,7 +33,7 @@ talent {
 effect {
   id = "relentless", name = "Relentless",
   text = "each of your blows counts for {n} more towards breaking an attack",
-  adds = "break_damage",
+  before_break = function(game, me, blow) return blow.amount end, signs = { "+n break" },
 }
 
 card {

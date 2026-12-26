@@ -24,7 +24,7 @@ talent { id = "chain", name = "Chain", effects = { chaining = 50 } }
 effect {
   id = "chaining", name = "Chaining",
   text = "{n}% of what you do to one enemy reaches the ones beside them",
-  adds = "spread",
+  on_hit = { damage_beside(n) },
 }
 
 talent {
@@ -40,7 +40,7 @@ effect {
 effect {
   id = "charge", name = "Charge",
   text = "strikes do {n} more damage",
-  adds = "strike_damage",
+  before_strike = function(game, me, strike) return strike.amount end, signs = { "later > +n damage" },
 }
 aura { id = "charged", name = "Charged", max_stacks = 30, effects = { charge = 1 } }
 

@@ -238,7 +238,7 @@ Auras are for things that **come and go, and that something else might care abou
 - **Exertion, block, and being winded.** Scripts can still read most of them. Exhaustion is an aura, because it's something you *are*, and other things may want to look for it.
 - **What you've put in the line,** such as a trap or a totem. It belongs to a place, not a person.
 
-An adventurer's passive could become an aura that never ends. It isn't one yet, because nothing needs to look for one.
+**An adventurer's passive is an aura that never ends,** if it does something in a fight. Marta's is.
 
 ## Open questions
 

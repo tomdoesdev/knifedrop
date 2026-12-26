@@ -60,9 +60,17 @@ func (e Effect) checkDoes(d *definition) {
 		d.fail("does something, so it isn't only a marker")
 	case !marker && !does:
 		d.fail("does nothing. If other things look for it, make it a marker")
-	case e.onceATurn && !e.reacts():
-		d.fail("once_a_turn is for something it does at a moment")
+	case e.onceATurn && !e.canBeOnce():
+		d.fail("once_a_turn is for something it does at a moment, or before_blow")
 	}
+}
+
+// canBeOnce is whether everything it does can be counted. Most questions can't, because
+// they're asked again and again.
+func (h hooks) canBeOnce() bool {
+	others := maps.Clone(h.asks)
+	delete(others, beforeBlow)
+	return h.reacts() && len(others) == 0
 }
 
 func (in *interpreter) readAura(d *definition) Aura {
@@ -179,11 +187,23 @@ func (in *interpreter) readHooks(d *definition) hooks {
 		}
 		in.promise(d, deeds)
 	}
-	h.beforeApplied, h.onlyIf, h.beforeBlow = in.yesOrNo(d, "before_applied"), in.yesOrNo(d, "only_if"), in.howMuch(d, "before_blow")
+	h.beforeApplied, h.onlyIf = in.yesOrNo(d, "before_applied"), in.yesOrNo(d, "only_if")
+	h.asks = in.readQuestions(d)
 	if h.onlyIf != nil && !h.reacts() {
 		d.fail("only_if is for something it does at a moment")
 	}
 	return h
+}
+
+// readQuestions reads whichever of them it answers.
+func (in *interpreter) readQuestions(d *definition) map[When]question[int] {
+	asks := map[When]question[int]{}
+	for _, when := range asked {
+		if ask := in.howMuch(d, string(when)); ask != nil {
+			asks[when] = ask
+		}
+	}
+	return asks
 }
 
 // yesOrNo reads a script that answers with true or false.
@@ -208,10 +228,10 @@ func (in *interpreter) howMuch(d *definition, field string) question[int] {
 		return nil
 	}
 	return func(f *Fight, who Subject, m moment) int {
-		answer, _ := ask(f, f.seen(who), m).(lua.LNumber)
+		answer, given := ask(f, f.seen(who), m).(lua.LNumber)
 		n, ok := whole(answer)
-		if !ok {
-			panic(name + ", " + field + ": it has to return a whole number")
+		if !given || !ok || n < 0 {
+			panic(name + ", " + field + ": it has to return a whole number, 0 or more")
 		}
 		return n
 	}

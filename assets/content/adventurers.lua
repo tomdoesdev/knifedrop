@@ -4,9 +4,13 @@
 adventurer {
   id = "marta", name = "Marta", tree = "brawler", recovery = 1,
   slots = 3,
-  passive = "Attacks do 1 more damage for every 4 full pips",
-  attack_bonus = function(game) return math.floor(game.exertion / 4) end,
+  effects = { marta = 1 },
   ability = { name = "Deep breath", description = "Recover {recover}.", on_use = { recover(4) } },
+}
+
+effect {
+  id = "marta", name = "Marta's passive", text = "attacks do {n} more damage for every 4 full pips",
+  before_attack = function(game, me, attack) return attack.amount * math.floor(game.exertion / 4) end, signs = { "exertion > +n damage" },
 }
 
 adventurer {

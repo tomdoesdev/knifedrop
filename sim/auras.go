@@ -135,28 +135,18 @@ const (
 	DamageStopped  Stat = "damage_stopped"  // from each hit
 	DamageReturned Stat = "damage_returned" // to whoever hits them
 
-	BloodiedDamage Stat = "bloodied_damage"  // per full quarter lost by the attacker
-	WindupDamage   Stat = "windup_damage"    // per turn before a slow attack lands
-	DrawnOutDamage Stat = "drawn_out_damage" // to quick attacks, per turn the fight has lasted
-	ExtraTurns     Stat = "extra_turns"      // extra time for a slow attack, without delay debt
-	FewerTurns     Stat = "fewer_turns"      // the opposite
-	Shelter        Stat = "shelter"          // a percentage off hits on whoever's behind them
+	ExtraTurns Stat = "extra_turns" // extra time for a slow attack, without delay debt
+	FewerTurns Stat = "fewer_turns" // the opposite
 
 	// These are only yours, and not an enemy's.
-	HeldDamage     Stat = "held_damage" // per turn a card stayed in hand
-	BreathLost     Stat = "breath_lost"
-	BreathGained   Stat = "breath_gained"
-	MaxHealthLost  Stat = "max_health_lost" // a percentage
-	TiredDamage    Stat = "tired_damage"    // to your attacks, for every 2 full pips
-	BreakDamage    Stat = "break_damage"    // what each of your blows counts for, towards breaking an attack
-	StrikeDamage   Stat = "strike_damage"   // to strikes
-	AttackDiscount Stat = "attack_discount" // off an attack's cost, for every one you've played this turn
-	Spread         Stat = "spread"          // a percentage of what you do to one enemy, for the ones beside them
-	ExtraPips      Stat = "extra_pips"      // on your exertion bar
-	HandSize       Stat = "hand_size"       // how many more cards you can hold as a turn starts
+	BreathLost    Stat = "breath_lost"
+	BreathGained  Stat = "breath_gained"
+	MaxHealthLost Stat = "max_health_lost" // a percentage
+	ExtraPips     Stat = "extra_pips"      // on your exertion bar
+	HandSize      Stat = "hand_size"       // how many more cards you can hold as a turn starts
 )
 
-var stats = []Stat{DamageDealt, DamageTaken, DamageStopped, DamageReturned, FewerTurns, BreathGained, BloodiedDamage, WindupDamage, DrawnOutDamage, ExtraTurns, Shelter, HeldDamage, BreathLost, MaxHealthLost, TiredDamage, BreakDamage, StrikeDamage, AttackDiscount, Spread, ExtraPips, HandSize}
+var stats = []Stat{DamageDealt, DamageTaken, DamageStopped, DamageReturned, FewerTurns, BreathGained, ExtraTurns, BreathLost, MaxHealthLost, ExtraPips, HandSize}
 
 // ending is why an aura went away.
 type ending string
@@ -252,6 +242,11 @@ func (a Aura) adds(s Stat) int {
 
 func (a Aura) has(id EffectID) bool {
 	return slices.ContainsFunc(a.parts, func(p part) bool { return p.ID == id })
+}
+
+// answers is whether it has anything to say about a question.
+func (a Aura) answers(when When) bool {
+	return slices.ContainsFunc(a.parts, func(p part) bool { return p.asks[when] != nil })
 }
 
 // strength is how much of an effect it has.
