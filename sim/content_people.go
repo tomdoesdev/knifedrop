@@ -128,7 +128,7 @@ func (k enemyKind) chosen(id EnemyID, answer lua.LValue) int {
 
 // readMove reads one step of an enemy's plan.
 func (in *interpreter) readMove(step *definition) Move {
-	m := Move{name: step.text("name"), Damage: step.number("damage", 1), Type: step.damageType("type"), Prepares: step.text("prepare"), Front: step.flag("front"),
+	m := Move{name: step.text("name"), Damage: step.number("damage", 1), Type: step.damageType("type"), Prepares: step.text("prepare"), Front: step.flag("front"), Back: step.flag("back"),
 		Turns: step.number("turns", 2), Breaks: step.number("breaks", 1), WindsUp: step.text("winds_up"), text: step.text("text")}
 	in.readOutcome(step, &m)
 	switch {
@@ -136,6 +136,8 @@ func (in *interpreter) readMove(step *definition) Move {
 		step.fail("needs either damage or prepare")
 	case m.Damage == 0 && m.onHurting != nil:
 		step.fail("on_hurting needs damage")
+	case m.Front && m.Back:
+		step.fail("can't need both front and back")
 	}
 	checkClock(step, m)
 	return m

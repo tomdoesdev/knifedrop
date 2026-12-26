@@ -1,0 +1,4 @@
+{"note":"Drag an Archer to the front and Immobilize it there, and it can't shoot you."}
+{"setup":{"seed":1,"hand":[],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"archer","at":"r1","step":1,"auras":{"immobilized":{"stacks":1,"turns":1}}}]},"expect":{"enemies":[{"at":"r1","plan":"stuck where it is, then moves to the back"}]}}
+{"end":true,"expect":{"health":50,"said":["Skeleton Archer"],"enemies":[{"at":"r1","plan":"moves to the back"}]}}
+{"end":true,"expect":{"health":50,"enemies":[{"at":"r6"}]}}

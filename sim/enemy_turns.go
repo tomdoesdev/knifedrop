@@ -64,6 +64,9 @@ func (f *Fight) Rethink() {
 
 // enemyActs is one enemy's turn. Whoever it is might not survive it.
 func (f *Fight) enemyActs(e *Enemy) {
+	if e.swapped {
+		return // it's already moved
+	}
 	if e.reeling {
 		e.reeling = false
 		f.windsUp(e.num)
@@ -73,8 +76,8 @@ func (f *Fight) enemyActs(e *Enemy) {
 		f.loseTurn(e.num, a)
 		return
 	}
-	if e.Next().advance {
-		f.advance(e)
+	if e.Next().outOfPlace {
+		f.getInPlace(e)
 		return // its clock hasn't moved
 	}
 	if e.tick() {
@@ -147,10 +150,10 @@ func (f *Fight) damageFrom(e Enemy, m Move) int {
 func (f *Fight) patience(e Enemy, m Move) int {
 	if m.turns() > 1 {
 		// Forecast the full wind-up. A delay gives it another turn to
-		// build strength, but moving forward or losing a turn pauses it.
+		// build strength, but getting into place or losing a turn pauses it.
 		return (m.turns() - 1 + e.extra + e.delays) * f.extra(e.num, WindupDamage)
 	}
-	// It might not land this turn, if it has to move forward first or you've delayed it.
+	// It might not land this turn, if it has to get into place first or you've delayed it.
 	until := max(0, f.Lands(e)-1)
 	return (f.Round - 1 + until) * f.extra(e.num, DrawnOutDamage)
 }

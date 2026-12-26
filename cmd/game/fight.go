@@ -15,7 +15,7 @@ import (
 func (a *app) fight(p pen) {
 	v := a.view
 	a.hall(p)
-	a.frontOfTheLine(p)
+	a.endsOfTheLine(p)
 	a.lines(p)
 	a.drawRankDots(p)
 	a.zone(zone{id: "field", w: wide, h: 790, drop: a.dropped, do: a.letGo})
@@ -100,11 +100,17 @@ func (a *app) lamplight(p pen, x, y, size float64) {
 	swing.sized(size).picture(img, -60, 0, 120, 500)
 }
 
-// frontOfTheLine is the ground where they can reach you.
-func (a *app) frontOfTheLine(p pen) {
-	last := rankX(sim.Rank(a.view.FrontRanks-1)) + 107
-	p.shape(faint(red, .2), 600, 676, last, 676, last+22, 776, 578, 776)
-	p.shape(faint(red, .75), 600, 676, last, 676, last+1, 683, 598, 683)
+// endsOfTheLine is the ground where they can reach you, and where they can shoot you from.
+func (a *app) endsOfTheLine(p pen) {
+	front, back := sim.Rank(a.view.FrontRanks), sim.Rank(a.view.Ranks-a.view.BackRanks)
+	stretch(p, red, 600, rankX(front-1)+107)
+	stretch(p, hex("#58aefc"), rankX(back)-107, rankX(sim.Rank(a.view.Ranks-1))+107)
+}
+
+// stretch is a strip of the floor, with its far edge lit.
+func stretch(p pen, c color.RGBA, from, to float64) {
+	p.shape(faint(c, .2), from, 676, to, 676, to+22, 776, from-22, 776)
+	p.shape(faint(c, .75), from, 676, to, 676, to+1, 683, from-2, 683)
 }
 
 var rungs = []float64{405, 322, 243, 166}
@@ -330,6 +336,9 @@ func (a *app) aboutEnemy(e player.Enemy) *tip {
 	t := noting(e.Name, e.Plan, e.Notes)
 	if e.Breaks > 0 {
 		t.rows = slices.Insert(t.rows, 1, tipRow{sim.Signs{{Means: sim.SignBreaking, N: e.Breaks}}, "Damage to break it"})
+	}
+	if e.FromBack {
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignRetreats}}, "Has to be at the back"})
 	}
 	t.rows = append(t.rows, a.aurasInWords(e.Auras)...)
 	if e.Leaves != "" {

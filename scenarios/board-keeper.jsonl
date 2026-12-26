@@ -2,4 +2,4 @@
 {"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "level": 2, "hand": ["heavy_silence"]}}}
 {"walk": true, "expect": {"run": {"delve": {"keeper": true, "row": ["", "skeletonsx2^", "", "", "", "ratsx2^", "", "", "bone_king:3!"], "hand": ["heavy_silence:2"]}}}}
 {"put": "heavy_silence", "in": 8, "expect": {"run": {"delve": {"ahead": {"danger": [1, 1, 5]}}}}}
-{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "skeleton_warrior"}, {"at": "r2", "id": "skeleton_warrior"}, {"at": "r3", "id": "skeleton_brute"}, {"at": "r4", "id": "archer"}]}}
+{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "skeleton_warrior"}, {"at": "r2", "id": "skeleton_warrior"}, {"at": "r3", "id": "skeleton_brute"}, {"at": "r6", "id": "archer"}]}}

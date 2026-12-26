@@ -1,0 +1,4 @@
+{"note":"Nobody changes places with someone who couldn't have moved by themselves, such as an enemy that's Immobilized."}
+{"setup":{"seed":1,"hand":[],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"archer","at":"r1","step":1},{"id":"rat","at":"r2"},{"id":"rat","at":"r3","auras":{"stunned":1}},{"id":"rat","at":"r4","auras":{"immobilized":{"stacks":1,"turns":2}}},{"id":"archer","at":"r5","step":1},{"id":"archer","at":"r6","step":1}]}}
+{"end":true,"expect":{"said":["The Skeleton Archer has nowhere to go, and waits"],"enemies":[{"at":"r1","id":"archer"},{"at":"r2"},{"at":"r3"},{"at":"r4"},{"at":"r5"},{"at":"r6"}]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","id":"rat"},{"at":"r2","id":"rat"},{"at":"r3","id":"archer"},{"at":"r4","id":"rat"},{"at":"r5"},{"at":"r6"}]}}

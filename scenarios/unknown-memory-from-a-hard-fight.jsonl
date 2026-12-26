@@ -5,6 +5,6 @@
 {"belt": "bomb", "at": "r2"}
 {"end": true}
 {"belt": "bomb", "at": "r1"}
-{"play": "punch", "at": "r6"}
+{"play": "punch", "at": "r3"}
 {"walk": true}
 {"walk": true, "expect": {"run": {"delve": {"offer": 4, "picks": 2}}}}

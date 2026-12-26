@@ -348,6 +348,16 @@ func (f *Fight) holdCards() {
 	}
 }
 
+// inOrder is everyone who's about to act, from the front. It's fixed before anyone moves, so
+// they each act exactly once.
+func (f *Fight) inOrder() []Enemy {
+	slices.SortFunc(f.Enemies, func(a, b Enemy) int { return int(a.At - b.At) })
+	for i := range f.Enemies {
+		f.Enemies[i].swapped = false
+	}
+	return slices.Clone(f.Enemies)
+}
+
 // enemiesAct finishes your turn, lets the enemies act, and starts the next one. You
 // keep whatever you're holding, unless you earned it from a chain, or the card says otherwise.
 func (f *Fight) enemiesAct(unplayed int) {
@@ -361,11 +371,7 @@ func (f *Fight) enemiesAct(unplayed int) {
 	f.endChains()
 	f.holdCards()
 
-	// The order is fixed before anyone moves, so everyone acts exactly once.
-	slices.SortFunc(f.Enemies, func(a, b Enemy) int {
-		return int(a.At - b.At)
-	})
-	for _, e := range slices.Clone(f.Enemies) { // an aura could kill one of them on the way
+	for _, e := range f.inOrder() { // an aura could kill one of them on the way
 		if i := f.enemyNumbered(e.num); i >= 0 {
 			f.enemyActs(&f.Enemies[i])
 		}

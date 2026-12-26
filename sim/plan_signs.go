@@ -11,8 +11,8 @@ func (f *Fight) PlanSigns(e Enemy) []Signs {
 	var lines []Signs
 	if a, loses := f.losesTurn(e); loses {
 		lines = append(lines, Signs{a.Sign(f.turnsLost(e), Term{})})
-	} else if e.Next().advance {
-		lines = append(lines, means(SignStepping))
+	} else if e.Next().outOfPlace {
+		lines = append(lines, means(e.heading()))
 	}
 	switch {
 	case e.At.Waiting():
@@ -21,6 +21,14 @@ func (f *Fight) PlanSigns(e Enemy) []Signs {
 		return []Signs{means(SignMissing)}
 	}
 	return append(lines, e.move().signs(f.damageFrom(e, e.move()))...)
+}
+
+// heading is which way it has to go before it can do anything.
+func (e Enemy) heading() string {
+	if e.FromBack() && !e.At.Waiting() {
+		return SignRetreats
+	}
+	return SignStepping
 }
 
 // signs is the move itself, with what comes of being hurt by it. Then anything that happens

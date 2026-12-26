@@ -1,0 +1,4 @@
+{"note":"In a full line, enemies who want to go opposite ways swap, or they'd block each other forever. It takes both their turns, so nobody attacks sooner than you were told."}
+{"setup":{"seed":1,"hand":[],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"archer","at":"r1","step":1},{"id":"archer","at":"r2","step":1},{"id":"rat","at":"r3"},{"id":"rat","at":"r4"},{"id":"rat","at":"r5"},{"id":"rat","at":"r6"}]},"expect":{"loses":0,"coming":[0,22,0,0]}}
+{"end":true,"expect":{"health":50,"enemies":[{"at":"r1","id":"rat"},{"at":"r2","id":"rat"},{"at":"r3","id":"rat"},{"at":"r4","id":"rat"},{"at":"r5","id":"archer"},{"at":"r6","id":"archer"}]}}
+{"end":true,"expect":{"health":34}}

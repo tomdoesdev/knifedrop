@@ -1,0 +1,4 @@
+{"note":"Grounded: enemies can't step back into a rank where you've put something either, so an Archer has to stop short."}
+{"setup":{"seed":1,"talents":["grounded"],"hand":["totem"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"archer","at":"r1","step":1}]}}
+{"play":"totem","at":"r6"}
+{"end":true,"expect":{"placed":{"r6":"totem"},"enemies":[{"at":"r5","health":9}]}}

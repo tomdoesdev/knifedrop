@@ -80,7 +80,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 **In a fight**
 
 - **Timers:** attacks count down over several turns, and you can see when each one lands. Block it, break it, delay it so it hits harder later, or kill them first.
-- **Ranks:** enemies stand in a line, and most can only hit you from the front. You can hit anyone, push and drag them, and some cards do more to whoever's in the right place. Some enemies protect whoever's behind them.
+- **Ranks:** enemies stand in a line, and most can only hit you from the front, or only from the back. You can hit anyone, push and drag them, and some cards do more to whoever's in the right place. Some enemies protect whoever's behind them.
 - **Exertion:** playing cards tires you, and leaving them unplayed gets it back. Push too far, and part of the bar locks for a few turns.
 - **Strain:** the bad card you get for that. Whenever you draw it, it takes up room in your hand for a turn, in every fight until you rest.
 - **Your hand:** cards you don't play stay in it, and you draw a couple more each turn.

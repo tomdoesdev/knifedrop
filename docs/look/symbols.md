@@ -59,7 +59,7 @@
 - **The top line is what they'll do.** What you'd get for being hurt by it is on the same line, such as a bad card. A small line under it is how much damage breaks it, but only while you're thinking about an attack, or pointing at them.
 - **Other plans have their own symbols:** a hand coming out of the ground brings someone new, two people and a needle mends the others, and two people and a drum makes them hit harder.
 - **If they'll lose the turn,** a clock takes the place of the attack, and the attack waits underneath it.
-- **If they're too far away to attack,** an arrow says they'll step up instead.
+- **If they're out of place,** an arrow says which way they'll move instead: up to the front, or back to the end of the line. The attack waits underneath it.
 
 ![Every enemy's plans](pictures/enemies.png)
 

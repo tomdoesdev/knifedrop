@@ -81,12 +81,12 @@ func (e Enemy) Delays() int { return e.delays }
 func (e Enemy) Reeling() bool { return e.reeling }
 
 // Lands is how many turns there are until its move lands, counting this one, or 0
-// if nothing's on its clock. It can't know if there'll be room at the front.
+// if nothing's on its clock. It can't know if there'll be room where it's going.
 func (f *Fight) Lands(e Enemy) int {
 	if e.reeling || e.At.Waiting() {
 		return 0
 	}
-	if e.Next().advance { // which it can't do while it's stuck, whether or not it's losing turns
+	if e.Next().outOfPlace { // which it can't do while it's stuck, whether or not it's losing turns
 		return e.left + 1 + max(f.turnsLost(e), f.stuckFor(e))
 	}
 	return e.left + f.turnsLost(e)

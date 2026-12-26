@@ -41,7 +41,7 @@ You always see the price before you pay it. If an idea has nothing to do with th
 - **Exertion is your main limit.** Cards tire you, and leaving them unplayed gets it back.
 - **You keep what you don't play,** so you can save a card for a hit you see coming. But you can only hold so many.
 - **Push too far and you get one huge turn,** and a bad card that stays in your deck until you rest.
-- **Where enemies stand matters.** You can move them, and most can only hit you from the front.
+- **Where enemies stand matters.** You can move them. Most can only hit you from the front, and archers and mages only from the back.
 - **The board decides who you fight, and what everyone starts with.** Nothing else about it reaches the fight.
 
 **The choice:** which attack can't wait, and what is stopping it worth?
