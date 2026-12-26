@@ -190,7 +190,7 @@ All of these are **[Example]**, in `assets/content/`, each next to whatever give
 | Aura | What it does | Where it comes from |
 |---|---|---|
 | Exhausted | A fifth less maximum health, and a Worn Out card in your deck, for each stack | Finishing a fight with 5 Strain |
-| Taunting | Hits on anyone behind it do 75% less damage | A Skeleton Warrior, always |
+| Taunting | Hits on anyone behind it do 75% less damage, [unless it's Stunned](rules.md#taunting) | A Skeleton Warrior, always |
 | Soaked | Nothing it does can set anyone on fire | Scenario setup |
 | Fused | 12 damage when 2 turns are up | Timed damage in scenarios |
 | Charged | Your strikes do more | Gathering storm, for each one that lands |

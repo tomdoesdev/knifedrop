@@ -56,10 +56,15 @@ enemy {
   },
 }
 
+-- It can't keep you busy while it's helpless, so Stunning it opens up everyone behind.
 effect {
   id = "sheltering", name = "Sheltering",
-  text = "hits on anyone behind it do {n}% less damage",
-  before_hit_behind = function(game, me, hit) return math.floor(hit.size * hit.amount / 100) end, signs = { "others > block" },
+  text = "hits on anyone behind it do {n}% less damage, unless it's Stunned",
+  before_hit_behind = function(game, me, hit)
+    if game:has(me, "helpless") then return 0 end
+    return math.floor(hit.size * hit.amount / 100)
+  end,
+  signs = { "others > block" },
 }
 aura { id = "taunting", name = "Taunting", effects = { sheltering = 75 } }
 

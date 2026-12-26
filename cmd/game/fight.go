@@ -324,13 +324,24 @@ func (a *app) otherLoss(at sim.Rank) int {
 
 // aboutThem is everything around an enemy: their health, and what they're about to do.
 func (a *app) aboutThem(p pen, e player.Enemy, who *actor, t player.Target) {
-	p.health(who.x, floor+8, pick(e.MaxHealth >= 34, 210.0, 138), e.Health, e.MaxHealth, t.Loses, hex("#e0483a"))
+	wide := pick(e.MaxHealth >= 34, 210.0, 138)
+	p.health(who.x, floor+8, wide, e.Health, e.MaxHealth, t.Loses, hex("#e0483a"))
+	if e.Shelter.Percent > 0 {
+		p.sheltered(who.x-wide/2-4, floor+22)
+	}
 	a.coins(p, e.Auras, who.x, floor+68, 27)
 	a.plan(p, e, who.x, t.Breaks)
 	if t.Dies {
 		p.symbol(sim.SignDying, who.x, 545, 96, red)
 	}
 	a.zone(zone{id: rankID(e.At), x: who.x - 105, y: 130, w: 210, h: 660, do: a.aimAt(e.At), drop: a.aimAt(e.At), tip: func() *tip { return a.aboutEnemy(e) }})
+}
+
+// sheltered is the shield on the end of someone's health bar, while hits hardly hurt them.
+func (p pen) sheltered(x, y float64) {
+	p.symbol(sim.SignBlocking, x, y, 58, ink)
+	p.box(x, y-15, 13, 24, ink) // half of it is hollow, and the bar would show through
+	p.symbol(sim.SignBlocking, x, y, 46, blue)
 }
 
 func (a *app) aimAt(at sim.Rank) func() {
@@ -352,6 +363,9 @@ func (a *app) aboutEnemy(e player.Enemy) *tip {
 	t := noting(e.Name, e.Plan, e.Notes)
 	if e.Breaks > 0 {
 		t.rows = slices.Insert(t.rows, 1, tipRow{sim.Signs{{Means: sim.SignBreaking, N: e.Breaks}}, "Damage to break it"})
+	}
+	if text := e.Shelter.Describe(); text != "" {
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignBlocking}}, text})
 	}
 	if e.FromBack {
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignRetreats}}, "Has to be at the back"})

@@ -135,9 +135,6 @@ func (f *Fight) shelter(who Enemy, size int) Part {
 	return most
 }
 
-// inShelter is whether anyone in front of someone would take hits for them, however small.
-func (f *Fight) inShelter(who Enemy) bool {
-	return slices.ContainsFunc(f.Enemies, func(e Enemy) bool {
-		return e.At < who.At && slices.ContainsFunc(f.Auras(e.num), func(a AuraOn) bool { return a.answers(beforeHitBehind) })
-	})
-}
+// Shelter is how much of a hit of 100 someone in front would take for them, and whose doing it
+// is. It's nothing if nobody would.
+func (f *Fight) Shelter(who Enemy) Part { return f.shelter(who, 100) }

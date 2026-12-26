@@ -1,0 +1,7 @@
+{"note":"Stun someone who's taunting you, and they stop until they've lost a turn for it. Hits on anyone behind them do as much as usual, and a Striker's count 2 more towards breaking an attack again."}
+{"setup":{"seed":1,"talents":["striker"],"hand":["punch","dazing_headbutt","punch"],"draw":["punch","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton_warrior","at":"r1"},{"id":"ogre","at":"r2"}]}}
+{"expect":{"enemies":[{"at":"r1","less":0},{"at":"r2","less":75,"health":46,"breaks":30}]}}
+{"play":"punch","at":"r2","expect":{"enemies":[{"at":"r1"},{"at":"r2","less":75,"health":44,"breaks":28}]}}
+{"play":"dazing_headbutt","at":"r1","expect":{"enemies":[{"at":"r1","auras":{"taunting":1,"stunned":1}},{"at":"r2","less":0}]}}
+{"play":"punch","at":"r2","expect":{"enemies":[{"at":"r1"},{"at":"r2","health":38,"breaks":20}]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","auras":{"taunting":1}},{"at":"r2","less":75}]}}

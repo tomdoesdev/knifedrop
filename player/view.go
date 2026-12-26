@@ -100,7 +100,22 @@ type Enemy struct {
 	FromBack  bool        `json:"fromBack"` // it only works from the back
 	Delays    int         `json:"delays"`   // how many times you've delayed it
 	Leaves    string      `json:"leaves"`   // what comes of it dying, or nothing
+	Shelter   Shelter     `json:"shelter"`  // someone in front taking hits for it
 	Auras     []Aura      `json:"auras"`
+}
+
+// Shelter is what's protecting an enemy from your hits, such as someone who's taunting you.
+type Shelter struct {
+	Percent int    `json:"percent"` // how much less they do, or 0 if nothing is
+	From    string `json:"from"`
+}
+
+// Describe is what it does, or nothing if there isn't any.
+func (s Shelter) Describe() string {
+	if s.Percent == 0 {
+		return ""
+	}
+	return fmt.Sprintf("Hits on it do %d%% less damage, because of %s", s.Percent, s.From)
 }
 
 type Aura struct {
@@ -277,7 +292,7 @@ func (v *View) showFight(f *sim.Fight) {
 		}
 		seen := Enemy{
 			At: e.At, ID: e.ID, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
-			Num: e.Subject(), Plan: f.Plan(e), Signs: linesOf(f.PlanSigns(e)), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: f.ToBreak(e), FromBack: e.FromBack(), Delays: e.Delays(), Leaves: e.Leaves(), Auras: aurasOf(f.Auras(e.Subject())),
+			Num: e.Subject(), Plan: f.Plan(e), Signs: linesOf(f.PlanSigns(e)), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: f.ToBreak(e), FromBack: e.FromBack(), Delays: e.Delays(), Leaves: e.Leaves(), Shelter: shelterOf(f.Shelter(e)), Auras: aurasOf(f.Auras(e.Subject())),
 		}
 		seen.About, seen.Notes = about(seen), sim.Notes(seen.Signs)
 		v.Enemies = append(v.Enemies, seen)
@@ -293,6 +308,8 @@ func (v *View) showFight(f *sim.Fight) {
 		v.Equipped = append(v.Equipped, cardOf(f, card, sim.Command{Kind: sim.Activate, Index: i}))
 	}
 }
+
+func shelterOf(p sim.Part) Shelter { return Shelter{Percent: p.N, From: p.What} }
 
 func viewChain(c sim.ChainOn) Chain {
 	name := func(id sim.CardID) string { return id.Kind().Name }

@@ -192,6 +192,8 @@ The client sends a **command**. The simulation checks it, applies it, and return
 
 - **Behind means in a rank further back.** That includes another Skeleton Warrior.
 - **Two in front are no better than one.**
+- **Stun it, and it stops,** until it's lost a turn for each time it was stunned. If someone else in front is taunting you too, whoever's behind them is still protected.
+- **You can always see who's protected.** They have a shield on their health bar, and pointing at them says why. The terminal says so next to their name.
 - **It's worked out last,** after everything that adds to the hit. So less counts towards [breaking](#clocks) an attack too, and the Striker's rule adds nothing.
 - **It's the same for every hit,** whether it's from a card, an item, a trap, or something in the line. Damage from [an aura](auras.md) isn't a hit, so that does as much as usual.
 

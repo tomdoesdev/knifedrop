@@ -597,7 +597,7 @@ effect {
 | `before_strike` | One of your strikes: how much more does it do? | |
 | `before_break` | A blow of yours: how much more does it count for, towards [breaking](rules.md#clocks) an attack? Not if someone's shielding them | `size`, the damage it did |
 | `before_cost` | A card of yours: how much less does it cost? | `is_attack`, and `game.attacks`, which is how many you've played this turn |
-| `before_hit_behind` | A hit on someone behind an enemy that has this: how much does it stop? Only the best one counts | `size`, the damage |
+| `before_hit_behind` | A hit on someone behind an enemy that has this: how much does it stop? Only the best one counts. It's also asked about a hit of 100, to show who's protected and by how much | `size`, the damage |
 | `before_heal` | Some healing for whoever has it: how much of it don't they get? | `size`, the healing |
 | `before_dodge` | Dodging: how much damage does each exertion get you out of? 0 means you can't dodge | |
 | `before_dodge_cost` | Dodging one attack: what's the most it can cost? There's no limit if nothing answers | |

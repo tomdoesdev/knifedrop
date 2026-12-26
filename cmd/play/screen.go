@@ -91,7 +91,7 @@ func (s screen) fight() {
 	}
 	s.say("\nEnemies, in single file. The front %d ranks can hit you up close, and the back %d can aim and cast:", v.FrontRanks, v.BackRanks)
 	for _, e := range v.Enemies {
-		s.say("  %s  %s %d/%d: %s%s%s", e.At, e.Name, e.Health, e.MaxHealth, e.Plan, breaks(e), auras(e.Auras))
+		s.say("  %s  %s %d/%d: %s%s%s%s", e.At, e.Name, e.Health, e.MaxHealth, e.Plan, breaks(e), auras(e.Auras), sheltered(e))
 	}
 	if len(v.Waiting) > 0 {
 		s.say("  Waiting behind them: %s", strings.Join(v.Waiting, ", "))
@@ -176,6 +176,14 @@ func breaks(e player.Enemy) string {
 		return ""
 	}
 	return fmt.Sprintf(". %d damage breaks it", e.Breaks)
+}
+
+// sheltered says if your hits won't do much, because of someone in front.
+func sheltered(e player.Enemy) string {
+	if text := e.Shelter.Describe(); text != "" {
+		return ". " + text
+	}
+	return ""
 }
 
 // coming is how hard they'll all hit on each of the next few turns, as far as you know.

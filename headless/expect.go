@@ -88,6 +88,7 @@ type ExpectEnemy struct {
 	Hits   *int        `json:"hits,omitempty"`   // how hard, whenever that is
 	Breaks *int        `json:"breaks,omitempty"` // how much more damage would break it, or 0 if nothing can
 	Plan   string      `json:"plan,omitempty"`   // part of how its plan is described
+	Less   *int        `json:"less,omitempty"`   // how much less hits on it do, as a percentage, because of someone in front
 	Auras  Auras       `json:"auras,omitempty"`  // all of them, with their stacks
 }
 
@@ -220,6 +221,7 @@ func (want ExpectEnemy) check(m *mismatches, f *sim.Fight) {
 	same(m, "turns left for the "+who, f.Lands(e), want.In)
 	same(m, "attack of the "+who, f.Attack(e), want.Hits)
 	same(m, "damage to break the "+who, f.ToBreak(e), want.Breaks)
+	same(m, "shelter of the "+who, f.Shelter(e).N, want.Less)
 	m.checkAuras("auras of the "+who, f.Auras(e.Subject()), want.Auras)
 	if !strings.Contains(f.Plan(e), want.Plan) {
 		m.add("plan of the "+who, f.Plan(e), want.Plan)

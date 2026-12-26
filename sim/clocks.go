@@ -133,7 +133,7 @@ func (f *Fight) strain(e *Enemy, n int) {
 	if left == 0 {
 		return
 	}
-	if f.swinging && !f.inShelter(*e) {
+	if f.swinging && f.Shelter(*e).N == 0 {
 		n += f.asks(You, beforeBreak, f.about(e.num, n)).total()
 	}
 	if e.taken += n; n >= left {

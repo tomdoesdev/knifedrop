@@ -39,8 +39,8 @@ Pushing and pulling enemies along the line is where positioning comes in:
 
 **An enemy that taunts you protects everyone behind it.** You can still aim at them, but your hits do much less. It's how someone at the back stays worth getting to, now that you can hit anyone.
 
-- **There are always ways past it.** Beat it, push it behind them, or drag or [sidestep](rules.md#pocket-sand-and-sidestep) to whoever you want.
-- **It only takes from hits.** Fire and bleeding do as much as usual, and so does being stunned.
+- **There are always ways past it.** Beat it, Stun it, push it behind them, or drag or [sidestep](rules.md#pocket-sand-and-sidestep) to whoever you want.
+- **It only takes from hits.** Fire and bleeding do as much as usual, and stunning someone behind it still works.
 - **Only some enemies do it,** so it says what kind of fight this is. **[Example]** A Skeleton Warrior taunts, and guards the Mages and Archers behind it.
 
 ### Traps in the line [Direction]
