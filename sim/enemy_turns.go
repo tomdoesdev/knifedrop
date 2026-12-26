@@ -4,6 +4,7 @@ package sim
 func (f *Fight) addEnemy(e Enemy) *Enemy {
 	f.joined++
 	e.num = f.joined
+	f.cast = append(f.cast, e.ID)
 	f.Enemies = append(f.Enemies, e)
 	return &f.Enemies[len(f.Enemies)-1]
 }

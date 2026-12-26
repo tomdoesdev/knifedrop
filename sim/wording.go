@@ -39,6 +39,8 @@ func (e Event) String() string {
 		return e.gained()
 	case AuraEnded:
 		return fmt.Sprintf("%s %s ends.", e.whose(), e.Text)
+	case AuraBrought:
+		return fmt.Sprintf("%s with %s (%s).", e.who("starts"), e.Text, e.Cause.What)
 	case AuraRefused:
 		return fmt.Sprintf("%s get %s.", e.who("can't"), e.Text)
 	case HitStopped:
@@ -269,7 +271,7 @@ func (e Event) who(verb string) string {
 	if e.Name != "" {
 		return fmt.Sprintf("The %s %s", e.Name, verb)
 	}
-	return "You " + map[string]string{"is": "are", "takes": "take", "gets": "get", "can't": "can't"}[verb]
+	return "You " + map[string]string{"is": "are", "takes": "take", "gets": "get", "starts": "start", "can't": "can't"}[verb]
 }
 
 // whose is for something that an enemy has, or you have.

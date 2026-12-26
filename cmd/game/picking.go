@@ -187,7 +187,7 @@ func (a *app) fightKeys() {
 		return
 	}
 	for key, do := range map[ebiten.Key]func(){
-		ebiten.KeyE: a.endTurn, ebiten.KeyA: a.ability, ebiten.KeyEnter: a.confirm,
+		ebiten.KeyE: a.endTurn, ebiten.KeyA: a.ability, ebiten.KeyL: a.openLog, ebiten.KeyEnter: a.confirm,
 		ebiten.KeyArrowRight: func() { a.steer(1) }, ebiten.KeyArrowLeft: func() { a.steer(-1) },
 	} {
 		if a.pressed(key) {

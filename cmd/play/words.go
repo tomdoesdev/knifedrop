@@ -48,6 +48,7 @@ Fighting
 
 Looking
   inspect r1           see what an enemy's doing, and what everything on it does. Without a rank, it's all of them
+  log                  what's happened to you in this fight, what you've done to them, and what caused it
   signs                what everything here does, in the symbols that the real game uses
   look, map, trees, deck, piles, help, quit
 

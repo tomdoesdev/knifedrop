@@ -45,6 +45,7 @@ type app struct {
 	theatre
 	picking
 	intermission
+	logbook
 }
 
 func newApp(k *kit, dir string, seed uint64) *app {
@@ -260,6 +261,7 @@ func (a *app) press(playing bool) {
 		return
 	}
 	a.point()
+	a.turnLog()
 	if a.next == nil {
 		a.keys()
 	}

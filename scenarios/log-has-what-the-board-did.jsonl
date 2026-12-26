@@ -1,0 +1,6 @@
+{"note":"What the board gave everyone is in the log too, because nothing else says so once the fight's started. What's bad for an enemy counts as your doing, and what's good for them doesn't."}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch"],"delve":{"id":"crown","row":["blood_in_the_air","skeletons[skeleton]"],"hand":["fireball"]}}}
+{"put":"fireball","in":2}
+{"walk":true}
+{"walk":true,"expect":{"log":{"to_you":["You start with Stoked (Blood in the air).","The Skeleton starts with Stoked (Blood in the air)."],"by_you":["The Skeleton starts with Burning 2 (Scroll of Fireball)."]}}}
+{"end":true,"expect":{"log":{"by_you":["The Skeleton takes 2 damage from burning (Scroll of Fireball)."]}}}

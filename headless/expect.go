@@ -41,6 +41,14 @@ type Expect struct {
 	Run       *ExpectRun            `json:"run,omitempty"`
 	Said      []string              `json:"said,omitempty"`  // part of each thing the last command told you, in order. There can be others
 	Quiet     bool                  `json:"quiet,omitempty"` // it told you nothing
+	Log       *ExpectLog            `json:"log,omitempty"`   // what you could look back on
+}
+
+// ExpectLog checks each half of the log. Each has part of some lines, in order. There can be
+// others.
+type ExpectLog struct {
+	ToYou []string `json:"to_you,omitempty"`
+	ByYou []string `json:"by_you,omitempty"`
 }
 
 // ExpectRun checks what carries over from one fight to the next.
@@ -149,6 +157,7 @@ func (m *mismatches) placed(set []sim.Placed, want map[string]sim.CardID) {
 func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	var m mismatches
 	m.said(said, want)
+	m.log(r, want.Log)
 	f := r.Fight
 	same(&m, "outcome", f.Outcome, unlessEmpty(want.Outcome))
 	same(&m, "round", f.Round, want.Round)

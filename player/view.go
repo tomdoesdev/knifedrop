@@ -49,6 +49,8 @@ type View struct {
 	Discard    []string    `json:"discard"`
 	Graveyard  []string    `json:"graveyard"`
 
+	Log Log `json:"log"` // what's happened so far
+
 	Threat   int        `json:"threat"`
 	Quick    bool       `json:"quick"`    // whether you still have your quick action
 	FreeBelt bool       `json:"freeBelt"` // using your belt doesn't need it this turn
@@ -259,6 +261,7 @@ func (v *View) showFight(f *sim.Fight) {
 	v.Dodges = f.IfYouDodge()
 	v.Footing = f.Footing()
 	v.Coming = f.Coming()
+	v.Log = logOf(f.Log())
 	v.Draw, v.Discard, v.Graveyard = names(f.Draw), names(f.Discard), names(f.Graveyard)
 	for _, e := range fromTheFront(f) {
 		if e.At.Waiting() {
