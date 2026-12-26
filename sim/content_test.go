@@ -231,6 +231,9 @@ func TestContentMistakes(t *testing.T) {
 		{"half an effect", helpless + `aura { id = "a", name = "A", effects = { helpless = "1" } }`, "helpless should be a whole number"},
 		{"an aura's hook without text", `aura { id = "a", name = "A", on_turn = { hurt(n) } }`, "needs text"},
 		{"aura text that could be wrong", helpless + `aura { id = "a", name = "A", text = "?", effects = { helpless = true } }`, "doesn't need text"},
+		{"giving monsters what's yours", hurts + `delve_rule { id = "r", name = "R", on_tired = { apply("a") } }`, "on_tired: apply can't be used here"},
+		{"giving you what's theirs", hurts + `delve_rule { id = "r", name = "R", on_deeper = { gain("a") } }`, "on_deeper: gain can't be used here"},
+		{"a rule about a missing aura", `delve_rule { id = "r", name = "R", on_rested = { gain("rock") } }`, `there's no aura called "rock"`},
 		{"not stopping anything", `effect { id = "e", name = "E", text = "?", before_act = { use_up() } }`, "before_act has to be a list with stop() in it"},
 		{"stopping what's already happened", `effect { id = "e", name = "E", text = "?", on_turn = { stop() } }`, "stop is only for a moment that can be stopped"},
 		{"getting up from nothing", `effect { id = "e", name = "E", text = "?", on_turn = { get_up() } }`, "get_up is only for on_death"},
@@ -479,7 +482,7 @@ func TestEnemyChoosesAfterOpeningAuras(t *testing.T) {
 		end }`)
 	you := newPerson(Setup{Health: 50, MaxHealth: 50})
 	f, _ := startFight(1, you, []Enemy{NewEnemy("observer", 0)}, OpeningAuras{
-		Yours:      []AuraStack{{Aura: arrivingTired, Stacks: 1}},
+		Yours:      []AuraStack{{Aura: "arriving_tired", Stacks: 1}},
 		AllEnemies: []AuraStack{{Aura: "slow", Stacks: 1}},
 	})
 	if got := f.PlannedDamage(f.Enemies[0]); got != 9 {

@@ -151,7 +151,9 @@ func (s *sentences) reaching(c *DelveCard) {
 	s.tell(k.onReach, c.Level, happening)
 	s.tell(k.onPast, c.Level, happening)
 	s.number("items to find: %d", at(k.Items))
-	s.number("hits on the Keeper do %d more", at(k.Collars))
+	if n := at(k.Collars); n > 0 {
+		s.say(true, "%s", Collared(n))
+	}
 	for _, near := range k.forEach {
 		s.tell(near.does, c.Level, func(r rowDeed, n int) string { return r.each(k.called(near.who), n) })
 	}
@@ -192,9 +194,6 @@ func (s *sentences) leaving(k DelveCardKind) {
 		s.say(true, "leaves %s", article(k.Becomes.Kind().Name))
 	}
 }
-
-// Resting is what a gap just before a fight does for you.
-func Resting() string { return caughtBreath.Kind().Text }
 
 // Rouses is what reaching a level of threat does to every monster, for the player.
 func Rouses(seen int) string {

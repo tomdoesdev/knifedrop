@@ -49,12 +49,6 @@ const (
 	TopSize    = 3 // the biggest group of monsters there can be on one card
 	smallest   = 3 // how many are in a group of size 1. Each size after adds one more
 	MostMerged = 3
-
-	// These auras are given out by the rules, and not by a card.
-	arrivingTired AuraID = "arriving_tired"
-	caughtBreath  AuraID = "caught_breath"
-	fierce        AuraID = "fierce"
-	vulnerability AuraID = "vulnerability"
 )
 
 // Levels is a number for each level a card can reach.

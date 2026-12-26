@@ -105,13 +105,14 @@ If it's still too long, there are two more ways to bring it down:
 - **"Breath" and "exertion" are two words for one thing.** *Suggestion: only say exertion on cards.*
 - **The code says "row"** for all the places on the board, in scenarios and saves too. It's harmless, and renaming it would touch nearly every file. *Suggestion: leave it.*
 
-### Lua that isn't hooks yet
+### What still isn't a hook
 
-**There are no switches left, but Go still hands out a few auras.** The rule is hooks and auras, never flags **[Decided]**. These are the rest. None of it should change how anything plays. What they could become is **[Idea]**.
+**Cards, items, talents, conditions, and the board all use hooks and auras now, and never flags [Decided].** These are left, on purpose:
 
-**Auras that Go gives out by name:** Arriving tired, Caught breath, Fierce for how deep you are, and Vulnerability from collars. The dungeon's own hooks in Lua could give them.
-
-**Two effects can stay a `marker`.** Only Lua looks for Soaked's `wet`, and Flat-footed is only there to tell the player they've lost Fleet Footwork. **`once_a_turn` and `bad` can stay,** because they describe a hook or an aura and don't do anything themselves. So can `front`, `back`, and `fixed_start` on enemies, and `ground` on a trap's cards, which are plain facts.
+- **Plain facts,** such as `ground` on a trap's cards, and `front`, `back`, and `fixed_start` on enemies.
+- **`once_a_turn` and `bad`,** which describe a hook or an aura, and don't do anything themselves.
+- **Two effects that are only a `marker`.** Only Lua looks for Soaked's `wet`. Flat-footed is only there to tell the player they've lost Fleet Footwork.
+- **Exhausted, Strain, and Well Rested,** which Go gives out by name, because overexerting and resting are rules of their own.
 
 ## Building the real game
 

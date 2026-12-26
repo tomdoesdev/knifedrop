@@ -633,6 +633,7 @@ delve_ask { id = "full", name = "Leave no empty places", met = function(floor) r
 |---|---|
 | `delve_card` | Anything that can be on the board, or on top of something on it. Its `kind` is `monster`, `keeper`, `terrain`, `prize`, `treasure` or `event` |
 | `delve_pair` | What fighting two kinds of monster together does, and to which of them |
+| `delve_rule` | [What every fight on the board starts with](#what-every-fight-starts-with), however you got there |
 | `delve_stop` | Somewhere on [the map](rules.md#the-map) of a level |
 | `delve_ask` | [Something a floor can ask for](#what-a-floor-asks-for) |
 | `delve` | [A dungeon](#dungeons) |
@@ -722,6 +723,19 @@ There has to be one stop that goes down, one where you can rest, and at least th
 - **You don't have to say when it's fair to ask.** The rules look for a board that would meet it, with the hand you have. Something that hardly ever fits just won't come up much.
 - **To add a new fact,** put it in `floorFields` or `floorQuestions` in `sim/scripts_row.go`.
 
+### What every fight starts with
+
+**A `delve_rule` says which auras a fight on the board starts with, however you got there.** `board/arriving.lua` has it. Each field is a list:
+
+| Field | When | Deeds |
+|---|---|---|
+| `on_tired` | There was no gap since your last fight | `gain` |
+| `on_rested` | You left a gap just before it | `gain` |
+| `on_deeper` | Once for every level you've gone down, for everyone you fight | `apply` |
+| `on_collar` | Once for every Keeper's Collar you've found, for the Keeper | `apply` |
+
+The text about gaps and collars is written from these. If there's more than one `delve_rule`, they all count. The game won't start without all four.
+
 ### Dungeons
 
 A `delve` lists its `keeper`, the equipment IDs in `finds`, and a board `deck` for each level. Each `items` reward rolls independently from `finds`.
@@ -778,7 +792,6 @@ Questions get asked at any time, even just to draw a card, so they can't be allo
 
 ## Left for later
 
-- **Go gives out a few auras by name.** [The plan](plan.md#lua-that-isnt-hooks-yet) lists them, and what each should become. Don't add more.
 - **Some numbers are still in Go:** how much experience brings back a memory, how much threat a rest adds, and what each threat level changes.
 - **[Idea]** Reload the files while the game is running, so you can change a card and see it straight away.
 - **[Idea]** Players' own content. It would need stronger limits, such as on how much memory a script can use.
