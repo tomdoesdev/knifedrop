@@ -1,5 +1,5 @@
 {"note":"Each time you break someone's attack, the next one takes half as much again. Being left alone doesn't change that."}
-{"setup":{"seed":1,"auras":{"well_armed":1},"hand":["haymaker","brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":2}]}}
+{"setup":{"seed":1,"auras":{"fierce":1},"hand":["haymaker","brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":2}]}}
 {"play":"haymaker","expect":{"enemies":[{"at":"r1","plan":"reeling"}]}}
 {"end":true}
 {"end":true}

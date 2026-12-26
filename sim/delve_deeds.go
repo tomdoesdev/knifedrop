@@ -17,6 +17,7 @@ import (
 type rowDeed struct {
 	name string
 	n    Levels // how much, for each level. Nothing happens if it's none
+	term Term   // for how long, if it gives someone an aura
 
 	// What it does. Each kind of list looks for the ones that mean something there.
 	do     func(v *delver, n int, m passing) // to you, or to the card itself, when it happens
@@ -37,7 +38,7 @@ type rowDeed struct {
 	near   func(who string, n int) string // to whatever's beside it
 	each   func(who string, n int) string // for everything beside it
 	starts func(n int) string             // when a fight starts
-	on     func(n int) string             // while a tool is on a card
+	upon   func(n int) string             // while a tool is on a card
 	can    func(n int) string             // at a level that monsters have reached
 }
 
@@ -72,12 +73,13 @@ var rowDeeds = map[string]func(*given) rowDeed{
 		return r
 	},
 	"gain": func(g *given) rowDeed {
-		id := AuraID(g.id("an aura"))
-		return rowDeed{
-			n: g.stacks(), aura: id, yours: true, say: id.startsWith, show: id.coin,
-			do:     func(v *delver, n int, m passing) { v.last(id, n, m.from) },
-			starts: func(n int) string { return "you start the fight " + id.stacked(n) },
-		}
+		r := g.rowGift()
+		r.yours = true
+		r.say = func(n int) string { return "you get " + r.meaning(n, youHave) }
+		r.do = func(v *delver, n int, m passing) { v.last(r.aura, n, r.term.or(r.aura.Kind().usual).Until, m.from) }
+		r.starts = func(n int) string { return "you start the fight with " + r.named(n) }
+		r.show = r.coin(youHave)
+		return r
 	},
 	"strain": yourDeed("Strain", "+%d Strain", SignBadCard, (*delver).strain),
 	"clear_strain": func(g *given) rowDeed {
@@ -116,22 +118,23 @@ var rowDeeds = map[string]func(*given) rowDeed{
 
 	// To monsters, or whatever's beside a card.
 	"apply": func(g *given) rowDeed {
-		id := AuraID(g.id("an aura"))
-		return rowDeed{
-			n: g.stacks(), aura: id, show: id.coin,
-			near: func(who string, n int) string { return fmt.Sprintf("%s beside it start %s", who, id.stacked(n)) },
-			each: func(who string, n int) string { return fmt.Sprintf("%s for each %s beside it", id.stacked(n), who) },
-
-			starts: func(n int) string { return "monsters start " + id.stacked(n) },
-			can:    func(n int) string { return fmt.Sprintf("each is %s: %s", id.stacked(n), id.Kind().Text) },
-		}
+		r := g.rowGift()
+		r.near = func(who string, n int) string { return fmt.Sprintf("%s beside it start with %s", who, r.named(n)) }
+		r.each = func(who string, n int) string { return fmt.Sprintf("%s for each %s beside it", r.named(n), who) }
+		r.starts = func(n int) string { return "monsters start with " + r.named(n) }
+		r.can = func(n int) string { return "each has " + r.meaning(n, theyHave) }
+		r.show = r.coin(theyHave)
+		return r
 	},
 	"apply_one": func(g *given) rowDeed {
-		id := AuraID(g.id("an aura"))
-		return rowDeed{n: g.stacks(), aura: id, leader: true, show: id.coin, can: func(n int) string { return fmt.Sprintf("one is %s: %s", id.stacked(n), id.Kind().Text) }}
+		r := g.rowGift()
+		r.leader = true
+		r.can = func(n int) string { return "one has " + r.meaning(n, theyHave) }
+		r.show = r.coin(theyHave)
+		return r
 	},
 	"level": func(g *given) rowDeed {
-		return rowDeed{n: g.levels("levels"), raises: true, show: numberedAs(SignGrowing), on: func(n int) string {
+		return rowDeed{n: g.levels("levels"), raises: true, show: numberedAs(SignGrowing), upon: func(n int) string {
 			if n == 1 {
 				return "makes a card a level higher"
 			}
@@ -182,7 +185,26 @@ func unnumbered(sign string) func(int) Signs {
 	return func(int) Signs { return means(sign) }
 }
 
-func (id AuraID) coin(n int) Signs { return Signs{id.Kind().Sign(n)} }
+// gives is the aura it gives someone, and where that came from.
+func (r rowDeed) gives(n int, from string) AuraStack {
+	return AuraStack{Aura: r.aura, Stacks: n, From: from, Term: r.term}
+}
+
+func (r rowDeed) coin(on holder) func(int) Signs {
+	return func(n int) Signs {
+		coin := r.aura.Kind().Sign(n, r.term)
+		coin.On = on
+		return Signs{coin}
+	}
+}
+
+// on is whose aura it is.
+func (r rowDeed) on() holder {
+	if r.yours {
+		return youHave
+	}
+	return theyHave
+}
 
 // happen does everything in a list, unless something in it ends the run.
 func (v *delver) happen(all []rowDeed, level int, m passing) {
@@ -193,7 +215,11 @@ func (v *delver) happen(all []rowDeed, level int, m passing) {
 	}
 }
 
-// startsWith is how a card says that you get an aura.
-func (id AuraID) startsWith(n int) string {
-	return fmt.Sprintf("you're %s: %s", id.stacked(n), id.Kind().Text)
+// named is the aura it gives someone, and how long for.
+func (r rowDeed) named(n int) string { return r.aura.Kind().named(n, r.term) }
+
+// meaning is the same, and what that does.
+func (r rowDeed) meaning(n int, on holder) string {
+	a := r.aura.Kind()
+	return fmt.Sprintf("%s: %s", r.named(n), a.explained(n, on, Term{Until: r.term.or(a.usual).Until}))
 }

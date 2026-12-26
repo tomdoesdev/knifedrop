@@ -211,7 +211,10 @@ func (a *app) aurasInWords(auras []player.Aura) []tipRow {
 	var rows []tipRow
 	for _, each := range auras {
 		text := each.Name + ": " + each.Text
-		if each.Left > 0 {
+		switch {
+		case len(each.From) > 0:
+			text += ". " + sentence(strings.Join(each.From, ", "))
+		case each.Left > 0:
 			text += fmt.Sprintf(". Turns left: %d", each.Left)
 		}
 		rows = append(rows, tipRow{a.auraSign(each), text})
@@ -335,6 +338,9 @@ func (a *app) aboutEnemy(e player.Enemy) *tip {
 		t.rows = slices.Insert(t.rows, 1, tipRow{sim.Signs{{Means: sim.SignBreaking, N: e.Breaks}}, "Damage to break it"})
 	}
 	t.rows = append(t.rows, a.aurasInWords(e.Auras)...)
+	if e.Leaves != "" {
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDying}}, "If it dies, " + e.Leaves})
+	}
 	return t
 }
 

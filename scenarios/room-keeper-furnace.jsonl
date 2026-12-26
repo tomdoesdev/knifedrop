@@ -1,6 +1,6 @@
 {"note": "The Furnace hits harder for each quarter of its health it's lost, starts again straight away when you break its attack, and sets you on fire if one gets through."}
 {"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "forge", "level": 1, "asks": ["terrain", "terrain", "terrain"], "row": ["", "", "", "", "", "", "", "", "furnace[furnace]:3!"]}}}
-{"walk": true, "expect": {"said": ["stoked, because floor 1", "furious, because floor 2", "scorching, because floor 3"], "enemies": [{"at": "r1", "id": "furnace", "hits": 32, "breaks": 38}]}}
+{"walk": true, "expect": {"said": ["Stoked 3, because floor 1", "Stability, because floor 2", "Scorching, because floor 3"], "enemies": [{"at": "r1", "id": "furnace", "hits": 32, "breaks": 38}]}}
 {"end": true}
 {"end": true}
-{"end": true, "expect": {"health": 16, "auras": {"burning": 1, "caught_breath": 1}}}
+{"end": true, "expect": {"health": 16, "auras":{"burning":2,"caught_breath":1}}}

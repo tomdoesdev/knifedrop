@@ -18,7 +18,7 @@ func numbers(lines []Signs) map[string]bool {
 	seen := map[string]bool{}
 	for _, s := range slices.Concat(lines...) {
 		if s.Coin {
-			maps.Copy(seen, numbers(AuraID(s.Means).Kind().signs(loaded, 1)))
+			maps.Copy(seen, numbers(AuraID(s.Means).Kind().signs(loaded, 1, theyHave)))
 		}
 		for _, n := range []int{s.N, -s.N, s.Times, s.Turns} {
 			seen[strconv.Itoa(n)] = true
@@ -64,7 +64,7 @@ func alwaysTrue(n string, c CardKind) bool {
 func TestEverythingHasSigns(t *testing.T) {
 	silent := map[string]bool{}
 	for id, a := range loaded.auras {
-		silent["the aura "+string(id)] = a.card == "" && len(a.signs(loaded, 1)) == 0
+		silent["the aura "+string(id)] = a.card == "" && len(a.signs(loaded, 1, theyHave)) == 0
 	}
 	for _, k := range DelveCards() {
 		silent["the board's "+string(k.ID)] = len((&DelveCard{ID: k.ID, Level: 1}).Signs()) == 0
@@ -99,7 +99,7 @@ func TestSignsAreKnown(t *testing.T) {
 		all = append(all, c.Signs...)
 	}
 	for _, id := range slices.Collect(maps.Keys(loaded.auras)) {
-		all = append(all, id.Kind().signs(loaded, 1)...)
+		all = append(all, id.Kind().signs(loaded, 1, theyHave)...)
 	}
 	for _, s := range slices.Concat(all...) {
 		if !s.known() {
@@ -136,12 +136,12 @@ func TestReadSigns(t *testing.T) {
 // An enemy's plan says how hard it'll really hit, and not only what's in the file.
 func TestPlanSigns(t *testing.T) {
 	f := fightWith(NewEnemy("rat", 0))
-	f.giveAura(f.Enemies[0].num, "sharpened", 1)
+	f.giveAura(f.Enemies[0].num, "fierce", 2, Term{})
 	if lines := f.PlanSigns(f.Enemies[0]); len(lines) != 1 || lines[0].String() != "5 damage" {
-		t.Errorf("a sharpened rat's signs are %v", lines)
+		t.Errorf("a Fierce rat's signs are %v", lines)
 	}
-	f.giveAura(f.Enemies[0].num, "tangled", 1)
-	if lines := f.PlanSigns(f.Enemies[0]); len(lines) != 2 || lines[0].String() != "(tangled)" {
-		t.Errorf("a tangled rat's signs are %v", lines)
+	f.giveAura(f.Enemies[0].num, "stunned", 1, Term{})
+	if lines := f.PlanSigns(f.Enemies[0]); len(lines) != 2 || lines[0].String() != "(stunned)" {
+		t.Errorf("a stunned rat's signs are %v", lines)
 	}
 }

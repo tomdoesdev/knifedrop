@@ -107,8 +107,8 @@ func TestCrowdedKeeper(t *testing.T) {
 		if e.ID != want[i] {
 			t.Errorf("enemy %d is %s, want %s", i, e.ID, want[i])
 		}
-		if n := r.Fight.Stacks(e.Subject(), "tangled"); n != oneIf(i >= 6) {
-			t.Errorf("enemy %d (%s) has %d tangled, only the Keeper's band should be tangled", i, e.ID, n)
+		if n := r.Fight.Stacks(e.Subject(), "immobilized"); n != oneIf(i >= 6) {
+			t.Errorf("enemy %d (%s) has %d Immobilized, only the Keeper's band should be", i, e.ID, n)
 		}
 	}
 	if r.Fight.Enemies[6].At.Waiting() {

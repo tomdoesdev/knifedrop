@@ -19,7 +19,7 @@ func TestARowCardCanDoSeveralThings(t *testing.T) {
 	withContent(t, `aura { id = "shaky", name = "Shaky", text = "?", on_turn = { mend(1) }, max_stacks = 5, ends = "level" }
 		delve_card { id = "pit", name = "Pit", kind = "event", on_reach = { hurt { 2, 3, 4 }, strain { 0, 1, 1 }, gain("shaky", 2) }, on_past = { heal(1) },
 			beside = { monster = { apply("shaky", 3) } } }`)
-	want := "Lose 2 health. You're shaky (2): ?, until you go down a level. Heal 1. Monsters beside it start shaky (3)"
+	want := "Lose 2 health. You get Shaky 2: ?, until you go down a level. Heal 1. Monsters beside it start with Shaky 3"
 	if got := placed("pit").Text(); got != want {
 		t.Errorf("it says %q, want %q", got, want)
 	}
@@ -28,7 +28,7 @@ func TestARowCardCanDoSeveralThings(t *testing.T) {
 	if ahead.Health != -1 || ahead.Strain != 0 || len(ahead.Clashes) != 1 {
 		t.Fatalf("got %+v, want 1 less health and a fight", ahead)
 	}
-	if c := ahead.Clashes[0]; c.Auras[0][0] != (AuraStack{"shaky", 3}) || !strings.Contains(strings.Join(c.Why, " "), "because of the Pit") {
+	if c := ahead.Clashes[0]; c.Auras[0][0] != (AuraStack{Aura: "shaky", Stacks: 3, From: "Pit"}) || !strings.Contains(strings.Join(c.Why, " "), "because of the Pit") {
 		t.Errorf("got %+v, want the rats to be shaky", c)
 	}
 	mustDo(t, r, Command{Kind: WalkOn})

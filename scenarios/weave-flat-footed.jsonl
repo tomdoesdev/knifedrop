@@ -1,6 +1,6 @@
-{"note":"Weave does nothing while you're flat-footed. Slip someone the same turn, and it helps you with everyone else."}
+{"note":"Weave does nothing while you're flat-footed. Blind someone the same turn, and it helps you with everyone else."}
 {"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["lunge","weave"],"exertion":9,"enemies":[{"id":"rat","at":"r1","health":40},{"id":"ogre","at":"r2","step":1,"in":3}]}}
 {"play":"lunge","at":"r1","expect":{"auras":{"striker":1,"flat_footed":1}}}
 {"end":true}
 {"play":"weave","expect":{"loses":27,"dodges":{"damage":0,"cost":0}}}
-{"play":"slip","at":"r1","expect":{"loses":0,"dodges":{"damage":24,"cost":1}}}
+{"play":"pocket_sand","at":"r1","expect":{"loses":0,"dodges":{"damage":24,"cost":1}}}

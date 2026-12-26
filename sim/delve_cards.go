@@ -54,8 +54,8 @@ const (
 	// These auras are given out by the rules, and not by a card.
 	arrivingTired AuraID = "arriving_tired"
 	caughtBreath  AuraID = "caught_breath"
-	emboldened    AuraID = "emboldened"
-	collared      AuraID = "collared"
+	fierce        AuraID = "fierce"
+	vulnerability AuraID = "vulnerability"
 )
 
 // Levels is a number for each level a card can reach.
@@ -114,7 +114,7 @@ type Pair struct {
 	Name  string
 	Cards []DelveCardID
 	On    DelveCardID // which of them gets the aura
-	Aura  AuraID
+	Gives AuraStack
 }
 
 // DelvePlan is a dungeon made of cards.

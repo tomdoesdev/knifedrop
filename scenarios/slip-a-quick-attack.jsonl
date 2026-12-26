@@ -1,5 +1,0 @@
-{"note":"Slip someone who's about to attack, and it misses. You don't need to have hit them first. Slipping grants neither damage nor chain progress."}
-{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["slip"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}
-{"play":"slip","expect":{"loses":0,"enemies":[{"at":"r1","hits":0,"plan":"misses you"}]}}
-{"play":"slip","fails":"slip isn't in your hand"}
-{"end":true,"expect":{"health":50,"said":["swings at you, and misses"],"chains":{},"enemies":[{"at":"r1","health":18,"breaks":14}]}}

@@ -10,7 +10,7 @@ func (f *Fight) PlanSigns(e Enemy) []Signs {
 	}
 	var lines []Signs
 	if a, loses := f.losesTurn(e); loses {
-		lines = append(lines, Signs{a.Sign(1)})
+		lines = append(lines, Signs{a.Sign(f.turnsLost(e), Term{})})
 	} else if e.Next().advance {
 		lines = append(lines, means(SignStepping))
 	}

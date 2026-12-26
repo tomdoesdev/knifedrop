@@ -51,7 +51,7 @@ func (s screen) draw() {
 		s.say("Strain %d (%d make you exhausted)   Exhaustion %d", v.Strains, v.ExhaustedAt, v.Exhaustion)
 	}
 	for _, a := range v.Auras {
-		s.say("Condition: %s. %s", aura(a), a.Text)
+		s.condition("Condition: ", a)
 	}
 	switch {
 	case v.Ending != "":
@@ -418,6 +418,14 @@ func aura(a player.Aura) string {
 		name += fmt.Sprintf(" for %d more turns", a.Left)
 	}
 	return name
+}
+
+// condition is what one does, and everything that gave it to them.
+func (s screen) condition(before string, a player.Aura) {
+	s.say("%s%s: %s", before, aura(a), a.Text)
+	for _, from := range a.From {
+		s.say("    %s", from)
+	}
 }
 
 func auras(all []player.Aura) string {

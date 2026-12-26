@@ -24,7 +24,7 @@ type Expect struct {
 	Locked    *int                  `json:"locked,omitempty"`  // pips you can't use
 	Winded    *bool                 `json:"winded,omitempty"`
 	Drop      *int                  `json:"drop,omitempty"`   // how many cards you have to discard before you can do anything else
-	Auras     map[sim.AuraID]int    `json:"auras,omitempty"`  // all of yours, with their stacks
+	Auras     Auras                 `json:"auras,omitempty"`  // all of yours, with their stacks
 	Chains    map[sim.ChainID]int   `json:"chains,omitempty"` // every one you've started, with how many of its cards you've played
 	Threat    *int                  `json:"threat,omitempty"`
 	Quick     *bool                 `json:"quick,omitempty"` // whether you still have your quick action
@@ -58,7 +58,7 @@ type ExpectRun struct {
 	Keepsakes  *int         `json:"keepsakes,omitempty"`
 	Threat     *int         `json:"threat,omitempty"`
 
-	Auras map[sim.AuraID]int `json:"auras,omitempty"` // all of yours, in a fight or not
+	Auras Auras `json:"auras,omitempty"` // all of yours, in a fight or not
 
 	// These are what the player is shown.
 	Choices map[string]string `json:"choices,omitempty"` // what you can do between fights, apart from with cards, with part of what it says it costs
@@ -69,15 +69,15 @@ type ExpectRun struct {
 }
 
 type ExpectEnemy struct {
-	At     sim.Rank           `json:"at"`
-	ID     sim.EnemyID        `json:"id,omitempty"`
-	Health *int               `json:"health,omitempty"`
-	Damage *int               `json:"damage,omitempty"` // what it does if you end your turn now
-	In     *int               `json:"in,omitempty"`     // how many turns until its move lands, or 0 if it doesn't have one
-	Hits   *int               `json:"hits,omitempty"`   // how hard, whenever that is
-	Breaks *int               `json:"breaks,omitempty"` // how much more damage would break it, or 0 if nothing can
-	Plan   string             `json:"plan,omitempty"`   // part of how its plan is described
-	Auras  map[sim.AuraID]int `json:"auras,omitempty"`  // all of them, with their stacks
+	At     sim.Rank    `json:"at"`
+	ID     sim.EnemyID `json:"id,omitempty"`
+	Health *int        `json:"health,omitempty"`
+	Damage *int        `json:"damage,omitempty"` // what it does if you end your turn now
+	In     *int        `json:"in,omitempty"`     // how many turns until its move lands, or 0 if it doesn't have one
+	Hits   *int        `json:"hits,omitempty"`   // how hard, whenever that is
+	Breaks *int        `json:"breaks,omitempty"` // how much more damage would break it, or 0 if nothing can
+	Plan   string      `json:"plan,omitempty"`   // part of how its plan is described
+	Auras  Auras       `json:"auras,omitempty"`  // all of them, with their stacks
 }
 
 // mismatches is everything that's wrong, not just the first thing.
@@ -118,16 +118,6 @@ func (m *mismatches) cards(what string, got, want []sim.CardID) {
 	slices.Sort(got)
 	want = slices.Sorted(slices.Values(want))
 	if !slices.Equal(got, want) {
-		m.add(what, got, want)
-	}
-}
-
-func (m *mismatches) auras(what string, on []sim.AuraOn, want map[sim.AuraID]int) {
-	got := map[sim.AuraID]int{}
-	for _, a := range on {
-		got[a.ID] = a.Stacks
-	}
-	if want != nil && !maps.Equal(got, want) {
 		m.add(what, got, want)
 	}
 }
@@ -175,7 +165,7 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	same(&m, "winded", f.Winded, want.Winded)
 	same(&m, "cards to discard", f.Drop, want.Drop)
 	same(&m, "quick action", !f.QuickUsed, want.Quick)
-	m.auras("your auras", f.Auras(sim.You), want.Auras)
+	m.checkAuras("your auras", f.Auras(sim.You), want.Auras)
 	m.chains(f.Chains(), want.Chains)
 	m.pile("belt", f.Belt, want.Belt)
 	m.pile("hand", f.Hand, want.Hand)
@@ -212,7 +202,7 @@ func (want ExpectEnemy) check(m *mismatches, f *sim.Fight) {
 	same(m, "turns left for the "+who, f.Lands(e), want.In)
 	same(m, "attack of the "+who, f.Attack(e), want.Hits)
 	same(m, "damage to break the "+who, f.ToBreak(e), want.Breaks)
-	m.auras("auras of the "+who, f.Auras(e.Subject()), want.Auras)
+	m.checkAuras("auras of the "+who, f.Auras(e.Subject()), want.Auras)
 	if !strings.Contains(f.Plan(e), want.Plan) {
 		m.add("plan of the "+who, f.Plan(e), want.Plan)
 	}
@@ -231,7 +221,7 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	same(m, "experience", r.Experience, want.Experience)
 	same(m, "keepsakes", r.Keepsakes, want.Keepsakes)
 	same(m, "run threat", r.Threat, want.Threat)
-	m.auras("your auras in the run", r.Auras(), want.Auras)
+	m.checkAuras("your auras in the run", r.Auras(), want.Auras)
 	want.shown(m, r)
 	if want.Delve != nil {
 		want.Delve.check(m, r)

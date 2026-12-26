@@ -53,18 +53,20 @@ const OURS = 'heart loud vault crypt chest hill event memory keepsake bag tool d
 const MENU = ink('M6 12H58V20H6ZM6 28H58V36H6ZM6 44H58V52H6Z')
 
 const COINS = {
-  necrosis: 'skull', rhythm: 'drum',
-  off_balance: 'tilt', dazed: 'spiral', tangled: 'knot', blinded: 'blind', burning: 'flame', immolated: 'flame', bleeding: 'blood', drenched: 'wave', soaked: 'wave', hexed: 'hex', sharpened: 'whet', weaving: 'weave', fleet_footed: 'wing', flat_footed: 'flat',
-  mended: 'needle', bandaged: 'bandage', knitting: 'needle', inspired: 'drum', taunting: 'shield', undying: 'rise', caught_breath: 'sun', thin_air: 'mist', slowed: 'mist', fused: 'bomb', exhausted: 'heart', greedy: 'pouch', supplied: 'bag', led: 'group', hallowed: 'sigil', well_armed: 'sword', gnawing: 'fang',
-  crushing: 'snap', furious: 'burst', calling: 'loud', harrying: 'delay', foul: 'skull', underfoot: 'swap', poised: 'wait', charged: 'bolt', off_target: 'miss', untouched: 'heart', watched: 'totem', emboldened: 'up', collared: 'collar', riled: 'paw', dug_in: 'shield', unrelenting: 'loop',
-  looming: 'eye', surging: 'wave', waterfed: 'rain', grasping: 'held', stoked: 'flame', scorching: 'flame', on_spikes: 'spring', on_loose_floor: 'spring', on_tripwire: 'spring', arriving_tired: 'pip', heavy_silence: 'hush', long_windup: 'wait', on_edge: 'whet', blood_in_the_air: 'blood', full_of_breath: 'breath', patient: 'wait', bloodthirsty: 'blood',
+  bleeding: 'blood', burning: 'flame', poison: 'skull', torment: 'hex', blinded: 'blind', slow: 'mist', stunned: 'spiral', immobilized: 'knot', vulnerability: 'tilt',
+  fierce: 'sword', mending: 'needle', aegis: 'aegis', alacrity: 'haste', protection: 'plate', stability: 'anchor', leech: 'leech', thorns: 'thorns',
+  weaving: 'weave', fleet_footed: 'wing', flat_footed: 'flat', untouched: 'heart', rhythm: 'drum', charged: 'bolt',
+  soaked: 'wave', fused: 'bomb', exhausted: 'heart', taunting: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held', scorching: 'flame',
+  caught_breath: 'sun', arriving_tired: 'pip', on_spikes: 'spring', on_loose_floor: 'spring', on_tripwire: 'spring',
+  heavy_silence: 'hush', looming: 'eye', on_edge: 'whet', stoked: 'flame', full_of_breath: 'breath', patient: 'wait', bloodthirsty: 'blood',
 }
 
 const CARD_ART = {
+  pocket_sand: 'sand',
   flurry_of_blows: 'flurry', dazing_headbutt: 'dazing', push_kick: 'pushkick', fake_out: 'fakeout', hammer_fist: 'hammer', wild_swing: 'wildswing', shoulder_barge: 'barge', kick_dirt: 'dirt', steady_breath: 'steady', quick_thinking: 'quick',
   spike_pit: 'pit', loose_board: 'board', trip_line: 'wire', worn_out: 'wornout', well_rested: 'rested',
 }
-const PLAIN = 'punch roundhouse headbutt brace guard hunker feint lunge jab slip sidestep weave breather uppercut haymaker throw shove haul lightning totem rain spike trapdoor snare fumble daze strain trip grit'
+const PLAIN = 'punch roundhouse headbutt brace guard hunker feint lunge jab sidestep weave breather uppercut haymaker throw shove haul lightning totem rain spike trapdoor snare fumble daze strain trip grit'
 const HUES = { attack: '#b8372b', defend: '#24599b', trick: '#a4620f', storm: '#1c6a75', ground: '#55506f', junk: '#3a2147', item: '#4d6b45' }
 
 // An item, the colours it's made of, and the symbol that it's cut from.

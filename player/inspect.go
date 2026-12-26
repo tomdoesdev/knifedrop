@@ -18,5 +18,8 @@ func about(e Enemy) []string {
 	if e.Delays > 0 {
 		all = append(all, "You've delayed it, so it hits harder")
 	}
+	if e.Leaves != "" {
+		all = append(all, "If it dies, "+e.Leaves)
+	}
 	return all
 }

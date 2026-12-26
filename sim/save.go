@@ -8,7 +8,7 @@ import (
 )
 
 // saveVersion goes up whenever an old save would be read wrongly.
-const saveVersion = 13
+const saveVersion = 14
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")

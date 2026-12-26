@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"maps"
@@ -53,8 +54,9 @@ func (in *interpreter) readAbility(d *definition, a *Adventurer) {
 }
 
 func (in *interpreter) readEnemy(d *definition) enemyKind {
-	k := enemyKind{name: d.text("name"), health: d.number("health", 1), fixedStart: d.flag("fixed_start"), auras: ids[AuraID](d.list("auras"))}
+	k := enemyKind{name: d.text("name"), health: d.number("health", 1), fixedStart: d.flag("fixed_start"), auras: d.auras("auras")}
 	d.need("health", "plan")
+	k.onDeath, k.leaves = in.readDeath(d)
 	choose := in.script(d, "choose", looks)
 	for _, step := range d.tables("plan", "step") {
 		m := in.readMove(step)
@@ -77,6 +79,39 @@ func (in *interpreter) readEnemy(d *definition) enemyKind {
 	return k
 }
 
+// readDeath is what comes of beating someone.
+func (in *interpreter) readDeath(d *definition) (hook, []deed) {
+	h, all := in.readHook(d, momentKind{when: onDeath}, aMove)
+	d.refuse(onDeath, all, func(do deed) bool { return do.lands == nil })
+	if h != nil && all == nil {
+		d.fail("on_death has to be a list, so the player can be told what it does")
+	}
+	return h, all
+}
+
+// auras reads what someone always has. Each is only a name, or a name and how much of it.
+func (d *definition) auras(field string) []AuraStack {
+	t, ok := d.get(field, lua.LTTable).(*lua.LTable)
+	if !ok {
+		return nil
+	}
+	var all []AuraStack
+	t.ForEach(func(k, v lua.LValue) {
+		if id, ok := v.(lua.LString); ok {
+			all = append(all, AuraStack{Aura: AuraID(id), Stacks: 1})
+			return
+		}
+		n, _ := v.(lua.LNumber)
+		stacks, ok := whole(n)
+		if !ok || stacks < 1 {
+			d.fail("%s should be names, or names and how much of each, such as { leech = 2 }", field)
+		}
+		all = append(all, AuraStack{Aura: AuraID(k.String()), Stacks: stacks})
+	})
+	slices.SortFunc(all, func(a, b AuraStack) int { return cmp.Compare(a.Aura, b.Aura) }) // because Lua has no order
+	return all
+}
+
 // stepCalled finds a step of its plan by name, or gives -1.
 func (k enemyKind) stepCalled(name lua.LValue) int {
 	return slices.IndexFunc(k.plan, func(m Move) bool { return lua.LString(m.name) == name })
@@ -93,7 +128,7 @@ func (k enemyKind) chosen(id EnemyID, answer lua.LValue) int {
 
 // readMove reads one step of an enemy's plan.
 func (in *interpreter) readMove(step *definition) Move {
-	m := Move{name: step.text("name"), Damage: step.number("damage", 1), Prepares: step.text("prepare"), Front: step.flag("front"),
+	m := Move{name: step.text("name"), Damage: step.number("damage", 1), Type: step.damageType("type"), Prepares: step.text("prepare"), Front: step.flag("front"),
 		Turns: step.number("turns", 2), Breaks: step.number("breaks", 1), WindsUp: step.text("winds_up"), text: step.text("text")}
 	in.readOutcome(step, &m)
 	switch {
@@ -167,10 +202,20 @@ func (c content) checkAdventurer(a Adventurer) error {
 
 func (in *interpreter) checkEnemies() error {
 	for _, id := range slices.Sorted(maps.Keys(in.enemies)) {
-		for i, m := range in.enemies[id].plan {
-			if err := in.checkMove(m, in.enemies[id].health); err != nil {
-				return in.wrong("enemy", string(id), ", step %d: %v", i+1, err)
-			}
+		if err := in.checkEnemy(id, in.enemies[id]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (in *interpreter) checkEnemy(id EnemyID, k enemyKind) error {
+	if err := in.checkNamesOf(k.leaves); err != nil {
+		return in.wrong("enemy", string(id), ", on_death: %v", err)
+	}
+	for i, m := range k.plan {
+		if err := in.checkMove(m, k.health); err != nil {
+			return in.wrong("enemy", string(id), ", step %d: %v", i+1, err)
 		}
 	}
 	return nil
@@ -180,20 +225,39 @@ func (in *interpreter) checkEnemies() error {
 func (in *interpreter) checkAlways() error {
 	for _, id := range slices.Sorted(maps.Keys(in.enemies)) {
 		for _, a := range in.enemies[id].auras {
-			if _, ok := in.auras[a]; !ok {
-				return in.wrong("enemy", string(id), ": there's no aura called %q", a)
+			if _, ok := in.auras[a.Aura]; !ok {
+				return in.wrong("enemy", string(id), ": there's no aura called %q", a.Aura)
 			}
 		}
 	}
 	return nil
 }
 
-// checkMove makes sure everything a move names is real, and that you could break it in time.
-func (in *interpreter) checkMove(m Move, health int) error {
-	for _, do := range slices.Concat(m.hits, m.lands) {
+func (in *interpreter) checkNamesOf(all []deed) error {
+	for _, do := range all {
 		if err := do.checkNames(&in.content); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// damageType is physical, if it's left out.
+func (d *definition) damageType(field string) DamageType {
+	if !d.has(field) {
+		return Physical
+	}
+	t := DamageType(d.text(field))
+	if !t.Known() {
+		d.fail("%s: there's no damage called %q", field, t)
+	}
+	return t
+}
+
+// checkMove makes sure everything a move names is real, and that you could break it in time.
+func (in *interpreter) checkMove(m Move, health int) error {
+	if err := in.checkNamesOf(slices.Concat(m.hits, m.lands)); err != nil {
+		return err
 	}
 	if m.Breaks >= health {
 		return errors.New("it would be dead before you broke it")

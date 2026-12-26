@@ -106,9 +106,9 @@ func (g *given) amount(what string) quantity {
 	return q
 }
 
-// times is once, if it's left out.
+// times is once, if it's left out. A type of damage could come next instead.
 func (g *given) times() int {
-	if !g.more() {
+	if !g.more() || g.args[g.read].Type() == lua.LTString {
 		return 1
 	}
 	q := g.amount("how many times")
@@ -126,13 +126,53 @@ func (g *given) id(what string) string {
 	return string(s)
 }
 
-// aura is which one, and how many stacks of it. That's one if it's left out.
-func (g *given) aura() (AuraID, quantity) {
-	id := AuraID(g.id("an aura"))
-	if !g.more() {
-		return id, quantity{fixed: 1}
+// gift is an aura that a deed gives someone: which one, how much of it, and for how long.
+type gift struct {
+	aura AuraID
+	n    quantity
+	term Term
+}
+
+// gift is one stack, for as long as it usually lasts, if the rest is left out.
+func (g *given) gift() gift {
+	it := gift{aura: AuraID(g.id("an aura")), n: quantity{fixed: 1}}
+	if g.more() {
+		it.n = g.amount("stacks")
 	}
-	return id, g.amount("stacks")
+	it.term = g.term()
+	return it
+}
+
+// term is a number of turns, or the name of something else that ends it.
+func (g *given) term() Term {
+	if !g.more() {
+		return Term{}
+	}
+	switch v := g.next().(type) {
+	case lua.LNumber:
+		if n, ok := whole(v); ok && n > 0 {
+			return Term{Turns: n}
+		}
+	case lua.LString:
+		if u := Until(v); u.Known() {
+			return Term{Until: u}
+		}
+	}
+	g.fail("%s needs how long it's for: a number of turns, or one of these: %s", g.name, untilNames())
+	return Term{}
+}
+
+// ofType is what kind of damage it is, which is physical if it's left out.
+func (g *given) ofType() DamageType {
+	if !g.more() {
+		return Physical
+	}
+	s, _ := g.next().(lua.LString)
+	t := DamageType(s)
+	if !t.Known() {
+		g.fail("%s: there's no damage called %q", g.name, t)
+	}
+	return t
 }
 
 // readDeeds reads a list of things to do in a fight.

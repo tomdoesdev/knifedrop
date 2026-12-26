@@ -165,25 +165,25 @@ func (c client) compare(f *Fight) error {
 func TestLastingAuras(t *testing.T) {
 	r := twoFights(1, Setup{Health: 50, Deck: StartingDeck()})
 	f := r.Fight
-	for _, from := range []string{"a", "b"} { // two sources, but one aura
+	for _, from := range []string{"a", "b"} { // two sources, and both of them last
 		f.source = source{name: from, enemy: 1}
-		f.giveAura(You, "hexed", 1)
+		f.giveAura(You, "vulnerability", 1, Term{Until: atRest})
 	}
-	f.giveAura(You, "bleeding", 1)
+	f.giveAura(You, "bleeding", 1, Term{})
 	f.source = source{}
 	r.winFight()
-	if on := r.Auras(); !r.Between() || len(on) != 1 || on[0].ID != "hexed" {
-		t.Fatalf("after the fight you have %v, want only the hex", on)
+	if on := r.Auras(); !r.Between() || len(on) != 1 || on[0].ID != "vulnerability" {
+		t.Fatalf("after the fight you have %v, want only what lasts until you rest", on)
 	}
 	mustDo(t, r, Command{Kind: WalkOn})
-	if r.Fight.Stacks(You, "hexed") != 1 || r.Fight.extra(You, DamageTaken) != 1 || r.Lasting != nil {
+	if r.Fight.Stacks(You, "vulnerability") != 2 || r.Fight.extra(You, DamageTaken) != 2 || r.Lasting != nil {
 		t.Errorf("in the next fight you have %v", r.Auras())
 	}
 	r.winFight()
 	r.Health = 10
 	r.Delve.atCamp()
 	events := mustDo(t, r, Command{Kind: Rest})
-	ended := countWhere(events, func(e Event) bool { return e.String() == "You are no longer hexed." })
+	ended := countWhere(events, func(e Event) bool { return e.String() == "Your Vulnerability ends." })
 	if ended != 1 || len(r.Auras()) != 0 {
 		t.Errorf("resting said it ended %d times, and you have %v", ended, r.Auras())
 	}
@@ -192,8 +192,8 @@ func TestLastingAuras(t *testing.T) {
 func TestSomeAurasOutlastARest(t *testing.T) {
 	withContent(t, `aura { id = "x", name = "X", ends = "run", text = "?", on_turn = { hurt(n) } }`)
 	r := twoFights(1, Setup{Health: 50, Deck: StartingDeck()})
-	r.Fight.giveAura(You, "x", 1)
-	r.Fight.giveAura(You, "hexed", 1)
+	r.Fight.giveAura(You, "x", 1, Term{})
+	r.Fight.giveAura(You, "vulnerability", 1, Term{Until: atRest})
 	r.winFight()
 	r.Delve.atCamp()
 	if _, err := r.Apply(Command{Kind: Rest}); err != nil {

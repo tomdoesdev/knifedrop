@@ -1,7 +1,7 @@
 {"note":"A card you're handed in the middle of a fight is a bonus card. It doesn't count towards how many you can hold, but it gets you no breath, and you can't discard it."}
-{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"talents":["striker"],"exertion":9,"hand":["lunge","slip","jab"],"enemies":[{"id":"rat","at":"r1","health":40}]}}
-{"play":"lunge","expect":{"round":2,"drop":0,"hand":["jab","slip","slip","brace","brace"]}}
-{"end":true,"expect":{"round":3,"drop":1,"hand":["brace","brace","brace","brace","jab","slip","slip"]}}
-{"drop":["slip","slip"],"fails":"Cards to discard first: 1"}
-{"drop":["slip"],"expect":{"drop":0,"hand":["brace","brace","brace","brace","jab","slip"]}}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"talents":["striker"],"exertion":9,"hand":["lunge","pocket_sand","jab"],"enemies":[{"id":"rat","at":"r1","health":40}]}}
+{"play":"lunge","expect":{"round":2,"drop":0,"hand":["jab","pocket_sand","pocket_sand","brace","brace"]}}
+{"end":true,"expect":{"round":3,"drop":1,"hand":["brace","brace","brace","brace","jab","pocket_sand","pocket_sand"]}}
+{"drop":["pocket_sand","pocket_sand"],"fails":"Cards to discard first: 1"}
+{"drop":["pocket_sand"],"expect":{"drop":0,"hand":["brace","brace","brace","brace","jab","pocket_sand"]}}
 {"play":"jab","expect":{"drop":0}}

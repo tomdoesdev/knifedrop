@@ -267,8 +267,8 @@ func TestRoomsOnTheScreen(t *testing.T) {
 		}
 	}()
 	shows(t, typed(t, s, "look"),
-		"Floor 1 asks you to: Have some terrain [not yet]. If not, everyone on floor 3 is riled (2): hits do 2 more damage\n",
-		"Floor 2 asks you to: Leave an empty place [done]", "Everyone here is riled (2), because floor 1")
+		"Floor 1 asks you to: Have some terrain [not yet]. If not, everyone on floor 3 gets Fierce 2: hits do 2 more damage\n",
+		"Floor 2 asks you to: Leave an empty place [done]", "Everyone here gets Fierce 2, because floor 1")
 	shows(t, typed(t, s, "put thin_air 1"), "Floor 1 asks you to: Have some terrain [done]")
 	shows(t, typed(t, s, "walk"), "Floor 3 doesn't have what it asked for: leave no empty places")
 }

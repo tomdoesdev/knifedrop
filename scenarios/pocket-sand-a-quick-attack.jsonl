@@ -1,0 +1,5 @@
+{"note":"Throw Pocket Sand at someone who's about to attack, and they miss. You don't need to have hit them first. It grants neither damage nor chain progress."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["pocket_sand"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}
+{"play":"pocket_sand","expect":{"loses":0,"enemies":[{"at":"r1","hits":0,"plan":"misses you"}]}}
+{"play":"pocket_sand","fails":"pocket_sand isn't in your hand"}
+{"end":true,"expect":{"health":50,"said":["swings at you, and misses"],"chains":{},"enemies":[{"at":"r1","health":18,"breaks":14}]}}

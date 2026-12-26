@@ -1,8 +1,8 @@
-{"note": "Setting fire to someone who's already burning starts the time again. It doesn't burn any hotter."}
+{"note": "Setting fire to someone who's already burning burns hotter, and starts the time again for all of it."}
 {"setup": {"seed": 1, "belt": ["fireball", "fireball"], "hand": ["brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
 {"belt": "fireball", "expect": {"enemies": [{"at": "r1", "health": 41}]}}
 {"end": true, "expect": {"enemies": [{"at": "r1", "health": 39}]}}
-{"belt": "fireball", "expect": {"enemies": [{"at": "r1", "health": 34, "auras": {"immolated": 1}}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "health": 32}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "health": 30, "auras": {"immolated": 1}}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "health": 28, "auras": {}}]}}
+{"belt": "fireball", "expect": {"enemies": [{"at": "r1", "health": 34, "auras":{"burning":4}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 30}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 26, "auras":{"burning":4}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 22, "auras":{}}]}}

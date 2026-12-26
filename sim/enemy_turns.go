@@ -19,11 +19,11 @@ func (f *Fight) join(e Enemy) Subject {
 // for an enemy that needs to see what you're doing.
 func (f *Fight) firstMove(e *Enemy) {
 	for _, a := range f.allEnemies {
-		f.SetAura(e.num, a.Aura, a.Stacks)
+		f.SetAura(e.num, a)
 	}
 	k := e.kind()
-	for _, id := range k.auras {
-		f.SetAura(e.num, id, 1)
+	for _, a := range k.auras {
+		f.SetAura(e.num, a)
 	}
 	if k.choose != nil {
 		e.unsure = !e.stepSet
@@ -121,7 +121,7 @@ func (f *Fight) attack(e Enemy, m Move) int {
 		f.miss(e.num)
 		return 0
 	}
-	through := f.hurtPlayer(e, f.damageFrom(e, m))
+	through := f.hurtPlayer(e, f.damageFrom(e, m), m.Type)
 	if through == 0 {
 		return 0
 	}
@@ -132,13 +132,13 @@ func (f *Fight) attack(e Enemy, m Move) int {
 	return through
 }
 
-// damageFrom counts what everyone's auras add, and how often you've delayed it.
+// damageFrom counts what everyone's auras add or take away, and how often you've delayed it.
 func (f *Fight) damageFrom(e Enemy, m Move) int {
 	if m.Damage == 0 {
 		return 0
 	}
 	bonus := f.extra(e.num, BloodiedDamage)*quartersLost(e.Health, e.MaxHealth()) + f.patience(e, m)
-	return m.Damage + e.debt(m) + f.extra(e.num, DamageDealt) + f.extra(You, DamageTaken) + bonus
+	return f.softened(You, m.Damage+e.debt(m)+f.extra(e.num, DamageDealt)+f.extra(You, DamageTaken)+bonus, m.Type)
 }
 
 // patience is what a move gains from time passing before it lands. Slow attacks count their
@@ -147,11 +147,23 @@ func (f *Fight) patience(e Enemy, m Move) int {
 	if m.turns() > 1 {
 		// Forecast the full wind-up. A delay gives it another turn to
 		// build strength, but moving forward or losing a turn pauses it.
-		return (m.turns() - 1 + e.extraWindup(m) + e.delays) * f.extra(e.num, WindupDamage)
+		return (m.turns() - 1 + e.extra + e.delays) * f.extra(e.num, WindupDamage)
 	}
 	// It might not land this turn, if it has to move forward first or you've delayed it.
 	until := max(0, f.Lands(e)-1)
 	return (f.Round - 1 + until) * f.extra(e.num, DrawnOutDamage)
+}
+
+// turnsLost is how many turns an enemy's clock will stop for. An aura that's used up by losing
+// one has a stack for each, and any other lasts for some time.
+func (f *Fight) turnsLost(e Enemy) int {
+	n := 0
+	for _, a := range f.Auras(e.num) {
+		if a.losesTurn() {
+			n += max(a.Stacks, a.Left)
+		}
+	}
+	return n
 }
 
 // losesTurn finds the aura that will stop an enemy's clock for a turn, if any.

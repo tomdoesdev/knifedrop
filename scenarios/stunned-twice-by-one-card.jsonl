@@ -1,0 +1,6 @@
+{"note":"Being stunned lasts longer each time, even if it's by the same card. So two Trips cost an enemy two turns."}
+{"setup":{"seed":1,"hand":["trip","trip"],"draw":["brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":1}]}}
+{"play":"trip","expect":{"enemies":[{"at":"r1","in":2,"plan":"loses its turn","auras":{"stunned":1}}]}}
+{"play":"trip","expect":{"enemies":[{"at":"r1","in":3,"plan":"loses 2 turns","auras":{"stunned":2}}]}}
+{"end":true,"expect":{"health":50,"enemies":[{"at":"r1","in":2,"auras":{"stunned":1}}]}}
+{"end":true,"expect":{"health":50,"enemies":[{"at":"r1","in":1,"damage":24}]}}

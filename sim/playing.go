@@ -97,7 +97,7 @@ func (f *Fight) playFromHand(card Card, target Rank) {
 	}
 }
 
-// Repeats reports the doubled attack from a slipped miss. Overexertion
+// Repeats reports the doubled attack after someone misses you. Overexertion
 // already doubles its own card and never stacks with this effect.
 func (f *Fight) Repeats(card Card) bool {
 	return f.Kind(card).attack() && f.Has(You, twice)
@@ -111,7 +111,7 @@ func (f *Fight) carryOut(card Card, target Rank) {
 		case f.WouldOverexert(card):
 			f.playTwice(card, target, "You give it everything", f.performAgain)
 		case f.Repeats(card):
-			f.playTwice(card, target, "You slipped their attack", f.perform)
+			f.playTwice(card, target, "They missed you", f.perform)
 		default:
 			f.perform(card, target)
 		}
@@ -309,9 +309,9 @@ func (f *Fight) lastingBonus() int {
 // fleetingBonus is from what one attack uses up, so only its first blow gets it.
 func (f *Fight) fleetingBonus() int {
 	n := 0
-	for _, a := range f.Auras(You) {
-		if a.spentBy == spentByAttack {
-			n += a.Adds(DamageDealt)
+	for _, g := range f.grants {
+		if g.on == You && g.until == untilAttack {
+			n += g.stacks * g.aura.Kind().adds(DamageDealt)
 		}
 	}
 	return n

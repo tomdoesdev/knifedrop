@@ -28,8 +28,13 @@ const (
 	rising   EffectID = "rising"
 	unshaken EffectID = "unshaken"
 
+	// These are from the conditions and boons that anyone can have.
+	misses EffectID = "misses"
+	aegis  EffectID = "aegis"
+	pinned EffectID = "pinned"
+	sickly EffectID = "sickly"
+
 	// These are from what you do in a fight.
-	misses   EffectID = "misses"
 	twice    EffectID = "twice"
 	dodges   EffectID = "dodges"
 	footwork EffectID = "footwork"
@@ -42,7 +47,7 @@ const (
 var ruleEffects = []EffectID{
 	badHabits, allIn, tireless, toeToToe, neverStill, grudge,
 	shifting, rooted, grounded, eyeOfStorm, endless, circle, thunderhead,
-	rising, unshaken, misses, twice, dodges, footwork, weaving, flatFooted,
+	rising, unshaken, misses, aegis, pinned, sickly, twice, dodges, footwork, weaving, flatFooted,
 }
 
 // strength is how strongly someone has an effect, from every aura that has it.
@@ -78,11 +83,7 @@ func (f *Fight) tiredBonus() int { return f.extra(You, TiredDamage) * (f.Exertio
 // anything that was only for this one.
 func (f *Fight) attacked() {
 	f.attacks++
-	for _, a := range f.Auras(You) {
-		if a.spentBy == spentByAttack {
-			f.spend(You, a.ID, a.Stacks, true)
-		}
-	}
+	f.endsWith(You, untilAttack)
 }
 
 // perform plays a card on someone, along with anything that always comes with it.
@@ -115,14 +116,14 @@ func (f *Fight) hit(target Rank, n int) {
 	}
 	spreads := (n + f.bonus) * f.extra(You, Spread) / 100
 	near := []Subject{f.whoIsAt(target - 1), f.whoIsAt(target + 1)}
-	f.damage(target, n)
+	f.damage(target, n, Physical)
 	if spreads == 0 {
 		return
 	}
 	f.withBonus(0, func() {
 		for _, who := range near {
 			if i := f.enemyNumbered(who); i >= 0 {
-				f.damage(f.Enemies[i].At, spreads)
+				f.damage(f.Enemies[i].At, spreads, Physical)
 			}
 		}
 	})

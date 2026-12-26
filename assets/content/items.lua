@@ -8,18 +8,18 @@ item { id = "best_potion",   name = "Best Potion", description = "Heal {heal}.",
 item { id = "waterskin", name = "Waterskin", description = "Recover {recover}.", on_use = { recover(4) } }
 item { id = "knife",     name = "Throwing Knife", description = "Deal {damage}.", on_use = { damage(6) } }
 item { id = "bomb",      name = "Bomb", description = "Deal {damage} to target and neighbors.", on_use = { sweep(9) } }
-item { id = "fireball",  name = "Scroll of Fireball", description = "Deal {damage} to target and neighbors. Immolate them.", on_use = { sweep(5), apply("immolated") } }
+item { id = "fireball",  name = "Scroll of Fireball", description = "Deal {damage} to target and neighbors. Apply Burning {burning}. Make {threat}.", on_use = { sweep(5, "fire"), apply("burning", 2), threat(1) } }
 
 item { id = "rope", name = "Rope", description = "Pull target to front.", on_use = { drag() } }
-item { id = "flash_powder", name = "Flash Powder", description = "Blind for 1 turn.", on_use = { apply("blinded") } }
+item { id = "flash_powder", name = "Flash Powder", description = "Blind target for its next attack.", on_use = { apply("blinded") } }
 
 -- These last for the rest of the fight, or a good part of it.
 
-item { id = "oil",     name = "Oil", description = "Sharpen attacks this fight.", on_use = { gain("sharpened") } }
-item { id = "bandage", name = "Bandage", description = "Heal over time.", on_use = { gain("bandaged") } }
+item { id = "oil",     name = "Oil", description = "Gain Fierce {fierce} this fight.", on_use = { gain("fierce", 2) } }
+item { id = "bandage", name = "Bandage", description = "Gain Mending {mending} for 5 turns. Stop Bleeding.", on_use = { gain("mending", 2, 5), cure("bleeding") } }
 
 -- Nobody starts with these. They're only in treasure.
 
-item { id = "water_flask", name = "Flask of water", description = "Soak an enemy.", on_use = { apply("soaked") } }
+item { id = "water_flask", name = "Flask of water", description = "Stop Burning.", on_use = { cure("burning") } }
 item { id = "fused_bomb",  name = "Fused bomb", description = "Plant a delayed bomb.", on_use = { apply("fused") } }
 item { id = "healing_flask", name = "Healing flask", description = "Heal {heal}.", charges = 3, on_use = { heal(5) } }

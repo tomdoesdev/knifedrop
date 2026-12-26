@@ -1,5 +1,5 @@
 {"note":"Only a second Jab continues One-two. Uppercut is timely until the turn ends."}
-{"setup":{"seed":1,"hand":["jab","jab","flurry_of_blows","slip"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}],"talents":["striker"]}}
+{"setup":{"seed":1,"hand":["jab","jab","flurry_of_blows","pocket_sand"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}],"talents":["striker"]}}
 {"expect":{"timely":[]}}
 {"play":"jab","expect":{"chains":{"one_two":1},"timely":["jab"]}}
 {"play":"jab","expect":{"chains":{},"timely":["uppercut"]}}

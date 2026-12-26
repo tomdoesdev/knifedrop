@@ -110,7 +110,7 @@ func lookAt(t *testing.T, lines ...string) player.View {
 }
 
 func TestHowYouAreStanding(t *testing.T) {
-	const setup = `{"setup":{"seed":1,"talents":["striker"],"hand":["weave","jab","slip"],"draw":["brace"],"exertion":%d,"enemies":[{"id":"rat","at":"r1","health":40}]}}`
+	const setup = `{"setup":{"seed":1,"talents":["striker"],"hand":["weave","jab","pocket_sand"],"draw":["brace"],"exertion":%d,"enemies":[{"id":"rat","at":"r1","health":40}]}}`
 	for _, c := range []struct {
 		what  string
 		lines []string
@@ -128,15 +128,15 @@ func TestHowYouAreStanding(t *testing.T) {
 	}
 }
 
-// The Slip you're given for overexerting gets your footing back, but only if you kept a card, and
+// The Pocket Sand you're given for overexerting gets your footing back, but only if you kept a card, and
 // so got enough breath back to play it. Otherwise it would overexert you again.
-func TestSlipSaysItSteadiesYou(t *testing.T) {
+func TestPocketSandSaysItSteadiesYou(t *testing.T) {
 	for hand, want := range map[string]bool{`"lunge","brace"`: true, `"lunge"`: false} {
 		v := lookAt(t, fmt.Sprintf(`{"setup":{"seed":1,"talents":["striker"],"hand":[%s],"draw":["brace","brace"],"exertion":9,"enemies":[{"id":"rat","at":"r1","health":40}]}}`, hand),
 			`{"play":"lunge","at":"r1"}`)
-		i := slices.IndexFunc(v.Hand, func(c player.Card) bool { return c.ID == "slip" })
-		if slip := v.Hand[i]; slip.Targets[0].Then.Steadies != want || slip.Overexerts == want {
-			t.Errorf("holding %s: %+v", hand, slip)
+		i := slices.IndexFunc(v.Hand, func(c player.Card) bool { return c.ID == "pocket_sand" })
+		if sand := v.Hand[i]; sand.Targets[0].Then.Steadies != want || sand.Overexerts == want {
+			t.Errorf("holding %s: %+v", hand, sand)
 		}
 	}
 }
@@ -227,7 +227,7 @@ func checkPromise(t *testing.T, what string, aim player.Target, was, now []sim.E
 // The text-only view, the number beside the damage icon and the separate
 // target preview must agree while leaving the underlying card unchanged.
 func TestLiveDescriptions(t *testing.T) {
-	v := lookAt(t, `{"setup":{"seed":1,"adventurer":"marta","exertion":4,"hand":["jab","lightning","brace"],"talents":["thunderhead"],"auras":{"charged":2},"enemies":[{"id":"ogre","at":"r1","auras":{"off_balance":1}},{"id":"rat","at":"r2","health":2}]}}`)
+	v := lookAt(t, `{"setup":{"seed":1,"adventurer":"marta","exertion":4,"hand":["jab","lightning","brace"],"talents":["thunderhead"],"auras":{"charged":2},"enemies":[{"id":"ogre","at":"r1","auras":{"vulnerability":{"stacks":3,"until":"hit"}}},{"id":"rat","at":"r2","health":2}]}}`)
 	checkJabText(t, v.Hand[0])
 	checkJabTargets(t, v.Hand[0])
 	if got := v.Hand[1]; got.Strikes || got.Text != "Strike a spot for 12 damage now." {

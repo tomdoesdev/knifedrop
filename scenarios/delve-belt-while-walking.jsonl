@@ -4,4 +4,4 @@
 {"put": "sword", "in": 2, "fails": "can't do that now"}
 {"put": "rope", "in": 1, "fails": "can't do that now"}
 {"put": "rope", "in": 2}
-{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "skeleton", "auras": {"tangled": 1}}], "run": {"delve": {"belt": ["", "lure", ""], "deck": 0}}}}
+{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "skeleton", "auras":{"immobilized":{"stacks":1,"turns":2}}}], "run": {"delve": {"belt": ["", "lure", ""], "deck": 0}}}}

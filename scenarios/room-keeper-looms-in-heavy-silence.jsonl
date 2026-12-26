@@ -1,0 +1,5 @@
+{"note":"The Bone King can loom for two reasons, and they add up: 6 for a floor that didn't have what it asked for, and 7 for level 3 Heavy silence. So his axe does 33, and not 20."}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","level":1,"asks":["gap","terrain","gap"],"row":["","","","","","","","heavy_silence:3","bone_king[bone_king]:3!"]}}}
+{"walk":true}
+{"walk":true,"expect":{"enemies":[{"at":"r1","id":"bone_king","auras":{"looming":13,"on_edge":3}}]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","id":"bone_king","hits":33},{"at":"r2","id":"skeleton","hits":27}]}}

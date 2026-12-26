@@ -2,6 +2,7 @@ package sim
 
 import (
 	"fmt"
+	"strings"
 )
 
 type EnemyID string
@@ -16,7 +17,7 @@ type Enemy struct {
 	acted   bool    // it has used up at least one step
 	unsure  bool    // it needs to choose its next step
 	broken  int     // how many of its attacks you've broken
-	slowBy  int     // extra turns on each slow attack from fight-long effects
+	slowBy  int     // extra turns on each slow attack, from auras. It can be fewer
 	worn    int     // damage that already counts towards breaking its next one
 	clock
 }
@@ -24,6 +25,7 @@ type Enemy struct {
 // Move is one step of an enemy's plan.
 type Move struct {
 	Damage   int
+	Type     DamageType
 	Front    bool   // can only be done from the front
 	Prepares string // does no damage, but something else
 	Turns    int    // how long it takes, if it's more than one
@@ -45,7 +47,9 @@ type enemyKind struct {
 	plan       []Move                  // repeated in order
 	fixedStart bool                    // always starts with the first step, instead of a random one
 	choose     func(*Fight, Enemy) int // picks a step from the plan, instead of repeating it
-	auras      []AuraID                // it always has these
+	auras      []AuraStack             // it always has these
+	onDeath    hook                    // what comes of it dying, or nil
+	leaves     []deed                  // and what that's made of
 }
 
 func NewEnemy(id EnemyID, at Rank) Enemy {
@@ -76,6 +80,15 @@ func (e Enemy) Subject() Subject { return e.num }
 func (e Enemy) Name() string { return e.kind().name }
 
 func (e Enemy) MaxHealth() int { return e.kind().health }
+
+// Leaves is what comes of it dying, or nothing.
+func (e Enemy) Leaves() string {
+	var does []string
+	for _, do := range e.kind().leaves {
+		does = append(does, do.lands(loaded))
+	}
+	return strings.Join(does, ", ")
+}
 
 // move is what's on its clock.
 func (e Enemy) move() Move { return e.kind().plan[e.step] }

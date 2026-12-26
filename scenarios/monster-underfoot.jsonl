@@ -1,4 +1,4 @@
 {"note":"The first attack to get through from an Underfoot monster puts a Fumble in your deck. Each of them only does it once."}
-{"setup":{"seed":1,"hand":["brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"rat","at":"r1","auras":{"underfoot":1}}]}}
+{"setup":{"seed":1,"hand":["brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"rat","at":"r1","auras":{"grasping":1}}]}}
 {"end":true,"expect":{"discard":["fumble"],"enemies":[{"at":"r1","auras":{}}]}}
 {"end":true,"expect":{"discard":["fumble"]}}

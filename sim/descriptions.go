@@ -93,9 +93,6 @@ func (c descriptionReader) readPhrase(d *definition, text string) string {
 // placeholder takes values from the same effects that the card executes.
 // A trap and its immediate hit can both deal damage, so each has a name.
 func (c descriptionReader) placeholder(d *definition, key string) Description {
-	if key == "dodge" && c.slips {
-		return Description{{Text: "1", Icon: SignDodged}}
-	}
 	if key == "timing" && c.strikes != nil {
 		return Description{{Text: "next turn", timing: true}}
 	}
@@ -157,13 +154,24 @@ func (line Signs) quantity(key string) Description {
 	for _, s := range line {
 		trap = trap || s.Means == SignSpringing
 		extra = extra || s.Means == SignSuper
-		if !s.Coin && descriptionKey(s, trap) == key {
-			words := describeValue(key, s)
-			words[0].markBonus(extra)
+		if words := s.describe(key, trap, extra); words != nil {
 			return words
 		}
 	}
 	return nil
+}
+
+// describe fills in a key, if it's what this sign says. An aura's is how much of it someone gets.
+func (s Sign) describe(key string, trap, extra bool) Description {
+	switch {
+	case s.Coin && s.Means == key:
+		return Description{{Text: strconv.Itoa(s.N)}}
+	case s.Coin || descriptionKey(s, trap) != key:
+		return nil
+	}
+	words := describeValue(key, s)
+	words[0].markBonus(extra)
+	return words
 }
 
 // Exertion keeps its pip colour even for discounts and recovery earned

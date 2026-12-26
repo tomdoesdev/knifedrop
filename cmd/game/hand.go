@@ -228,7 +228,7 @@ func (a *app) aboutCard(c player.Card) *tip {
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignOverexerts}}, "It'd take more breath than you have. It happens twice, then your turn ends and you get a Strain"})
 	}
 	if c.Repeats {
-		t.rows = append(t.rows, tipRow{text: "Your last Slip makes this attack happen twice."})
+		t.rows = append(t.rows, tipRow{text: "They missed you, so this attack happens twice."})
 	}
 	if c.Bonus > 0 && len(c.Words) == 0 {
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDamaging, N: c.Bonus, Plus: true}}, "Extra damage it'd do right now"})
@@ -438,7 +438,7 @@ func (a *app) piles(p pen) {
 	}
 }
 
-// countUp turns a pile into "2 Jab, Slip".
+// countUp turns a pile into "2 Jab, Pocket Sand".
 func countUp(names []string) string {
 	count, order := map[string]int{}, []string{}
 	for _, n := range names {

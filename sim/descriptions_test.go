@@ -28,13 +28,13 @@ func TestInvalidDescriptions(t *testing.T) {
 	}
 }
 
-// Only the first hit gets Poised. Off Balance belongs to one particular
+// Only the first hit gets what lasts until your next attack. Vulnerability belongs to one particular
 // target and should disappear from the description as soon as we aim away.
 func TestFlurryDescription(t *testing.T) {
 	f := fightWith(NewEnemy("ogre", 0), NewEnemy("ogre", 1))
-	f.giveAura(You, "poised", 3)
-	f.giveAura(You, "sharpened", 1)
-	f.giveAura(f.Enemies[0].num, "off_balance", 1)
+	f.giveAura(You, "fierce", 3, Term{Until: untilAttack})
+	f.giveAura(You, "fierce", 2, Term{})
+	f.giveAura(f.Enemies[0].num, "vulnerability", 3, Term{Until: untilHit})
 	card := made("flurry_of_blows")[0]
 	if got := f.Describe(card).String(); got != "Deal 6+2×3 damage." {
 		t.Fatal(got)

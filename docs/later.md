@@ -27,7 +27,7 @@
 
 - **They're a card on the board,** in the dungeon where they died. You can hold them back like any monster, for the usual price.
 - **They're a shadow of who they were, not a copy.** You should recognise how they fight, but a lucky, overpowered run should never come back as a fight you can't win.
-- **Something worse has taken their place.** **[Example]** A sickly aura that slips bad cards into your deck, so you're tempted to end it quickly.
+- **Something worse has taken their place.** **[Example]** A sickly aura that sneaks bad cards into your deck, so you're tempted to end it quickly.
 - **Beating them passes something on:** what they were wearing, or one thing they'd remembered.
 - **Only the last one rises.** If you die again first, the older one is gone for good.
 

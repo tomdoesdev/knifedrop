@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 
 	"knifedrop/sim"
@@ -17,10 +16,10 @@ type Setup struct {
 	MaxHealth int          `json:"max_health,omitempty"`
 	Enemies   []EnemySetup `json:"enemies"`
 
-	Belt     []sim.CardID       `json:"belt,omitempty"` // items. On a run, the belt is with the board
-	Exertion int                `json:"exertion,omitempty"`
-	Locked   int                `json:"locked,omitempty"` // pips you can't use, from overexerting
-	Auras    map[sim.AuraID]int `json:"auras,omitempty"`  // yours, with their stacks
+	Belt     []sim.CardID `json:"belt,omitempty"` // items. On a run, the belt is with the board
+	Exertion int          `json:"exertion,omitempty"`
+	Locked   int          `json:"locked,omitempty"` // pips you can't use, from overexerting
+	Auras    Auras        `json:"auras,omitempty"`  // yours, with their stacks
 
 	// Set a hand to choose exactly what you hold and draw, instead of a deck.
 	Hand []sim.CardID `json:"hand,omitempty"`
@@ -31,9 +30,9 @@ type Setup struct {
 type RunSetup struct {
 	Seed uint64 `json:"seed"`
 	Bringing
-	Added []sim.CardID       `json:"added,omitempty"` // cards that are still in your deck from before, such as Strain
-	Auras map[sim.AuraID]int `json:"auras,omitempty"` // ones that outlast a fight, with their stacks
-	Delve DelveSetup         `json:"delve"`
+	Added []sim.CardID `json:"added,omitempty"` // cards that are still in your deck from before, such as Strain
+	Auras Auras        `json:"auras,omitempty"` // ones that outlast a fight, with their stacks
+	Delve DelveSetup   `json:"delve"`
 
 	Content string `json:"content,omitempty"` // the sim.ContentVersion it was recorded with
 }
@@ -94,12 +93,12 @@ func setHealth(s *sim.Setup, most int) error {
 }
 
 type EnemySetup struct {
-	ID     sim.EnemyID        `json:"id"`
-	At     sim.Rank           `json:"at"`
-	Health int                `json:"health,omitempty"`
-	Step   int                `json:"step,omitempty"`  // which step of its plan is next, from 1
-	In     int                `json:"in,omitempty"`    // with step, how many turns until it lands. All of them, if it's left out
-	Auras  map[sim.AuraID]int `json:"auras,omitempty"` // with their stacks
+	ID     sim.EnemyID `json:"id"`
+	At     sim.Rank    `json:"at"`
+	Health int         `json:"health,omitempty"`
+	Step   int         `json:"step,omitempty"`  // which step of its plan is next, from 1
+	In     int         `json:"in,omitempty"`    // with step, how many turns until it lands. All of them, if it's left out
+	Auras  Auras       `json:"auras,omitempty"` // with their stacks
 }
 
 // StartFight sets up a fight.
@@ -224,21 +223,6 @@ func checkAdded(cards []sim.CardID) error {
 	return nil
 }
 
-// lasting is auras you already have as a run starts.
-func lasting(auras map[sim.AuraID]int) ([]sim.Lasting, error) {
-	var all []sim.Lasting
-	for _, id := range slices.Sorted(maps.Keys(auras)) {
-		if !id.Known() || !id.Kind().Outlasts() {
-			return nil, fmt.Errorf("there's no aura called %q that outlasts a fight", id)
-		}
-		if most := id.Kind().MaxStacks; auras[id] < 1 || auras[id] > most {
-			return nil, fmt.Errorf("%s has to be from 1 to %d, not %d", id, most, auras[id])
-		}
-		all = append(all, sim.Lasting{Aura: id, Stacks: auras[id]})
-	}
-	return all, nil
-}
-
 func known(piles ...[]sim.CardID) error {
 	return real("card", slices.Concat(piles...))
 }
@@ -314,14 +298,4 @@ func pick(pile *[]sim.Card, ids []sim.CardID) []sim.Card {
 		*pile = slices.Delete(*pile, i, i+1)
 	}
 	return picked
-}
-
-func give(f *sim.Fight, who sim.Subject, auras map[sim.AuraID]int) error {
-	for _, id := range slices.Sorted(maps.Keys(auras)) {
-		if !id.Known() {
-			return fmt.Errorf("there's no aura called %q", id)
-		}
-		f.SetAura(who, id, auras[id])
-	}
-	return nil
 }

@@ -1,0 +1,4 @@
+{"note":"You can't dodge or Sidestep while you're Immobilized."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"talents":["striker"],"hand":["sidestep"],"auras":{"immobilized":{"stacks":1,"turns":2}},"enemies":[{"id":"rat","at":"r1"}]}}
+{"play":"sidestep","fails":"you're Immobilized"}
+{"end":true,"expect":{"health":47}}

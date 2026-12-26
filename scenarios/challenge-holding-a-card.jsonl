@@ -4,4 +4,4 @@
 {"end": true, "expect": {"run": {"delve": {"facing": {"heavy_silence": false}}}}}
 {"end": true}
 {"play": "wild_swing", "at": "r1"}
-{"walk": true, "expect": {"said": ["Challenge kept"], "run": {"auras": {"patient": 1}, "threat": 0}}}
+{"walk": true, "expect": {"said": ["Challenge kept"], "run": {"auras":{"patient":1}, "threat": 0}}}

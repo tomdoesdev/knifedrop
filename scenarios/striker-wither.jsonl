@@ -1,4 +1,4 @@
 {"note":"Wither takes Push Kick out automatically. A matching card from outside the keystone stays."}
 {"run":{"seed":1,"adventurer":"marta","memories":3,"talents":["bare_hands","striker","monk"],"deck":["push_kick"],"delve":{"id":"crown","row":["rats"]}}}
 {"remember":"wither"}
-{"reload":true,"expect":{"run":{"memories":0,"cards":["weave","dazing_headbutt","slip","slip","sidestep","fake_out","breather","push_kick","flurry_of_blows","flurry_of_blows","flurry_of_blows","flurry_of_blows","flurry_of_blows"]}}}
+{"reload":true,"expect":{"run":{"memories":0,"cards":["weave","dazing_headbutt","pocket_sand","pocket_sand","sidestep","fake_out","breather","push_kick","flurry_of_blows","flurry_of_blows","flurry_of_blows","flurry_of_blows","flurry_of_blows"]}}}

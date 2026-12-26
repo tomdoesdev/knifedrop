@@ -35,8 +35,9 @@ Everything in `sim/` is one package, because cards change fights and fights look
 | [Locked pips](#exertion), and getting your breath back | `pips.go` |
 | [Chains](#chains) | `chains.go` |
 | [Which cards stand out](#cards-worth-playing-now) | `player/timely.go`, because it's only about what you're told |
-| [Fleet Footwork](#fleet-footwork), and [Slip and Sidestep](#slipping-an-attack) | `dodging.go` |
+| [Fleet Footwork](#fleet-footwork), and [Pocket Sand and Sidestep](#pocket-sand-and-sidestep) | `dodging.go` |
 | What cards can do to a fight, such as damage, block, and pushing | `actions.go`, and `use.go` for cards without a script |
+| [Types of damage](auras.md#types-of-damage), and the boons that soften or answer a hit | `damage.go` |
 | The deeds that cards, talents, auras, and enemies' moves are made of | `deeds.go` |
 | The moments that they happen at | `moments.go` |
 | Where enemies stand, and how they move | `ranks.go` |
@@ -127,7 +128,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 - **Only a move that takes 2 turns or more can be broken,** unless you have [Toe to toe](#remembering). Delaying a quick one doesn't change that. It doesn't have to be an attack.
 - **Delaying** adds a turn, and half the move's usual damage. A second delay adds the same again. Whatever you've already done towards breaking it still counts. The enemy's next move is back to normal.
 - **A card that hits and delays does it in that order,** so if the hit breaks the move, there's nothing left to delay.
-- **A clock stops, with no debt,** on a turn the enemy spends stepping up, waiting past rank 6, or losing to an aura such as Blinded or Dazed.
+- **A clock stops, with no debt,** on a turn the enemy spends stepping up, waiting past rank 6, or losing to being Stunned. That's one turn for each time it's been stunned, even by the same card.
 - **The next 4 turns each show their total damage.** This turn's is only what would get through to you, after your block, anything you'd [dodge](#fleet-footwork), and anything that misses. So if nothing would touch you, it's 0. If it would kill you, it still counts every attack. The turns after are in full, because block fades. It only counts moves that have started, so an enemy whose attack lands this turn adds nothing to the turns after.
 
 ### Exertion
@@ -167,16 +168,16 @@ The client sends a **command**. The simulation checks it, applies it, and return
 | Card | Ranks | What else it does there |
 |---|---|---|
 | Punch | 1 and 2 | 2 block |
-| Lunge | 3 and 4 | Off balance |
+| Lunge | 3 and 4 | Vulnerability 3 until the next hit |
 | Jab | 1 and 2 | Draw a [bonus card](#bonus-cards) |
-| Haymaker | 1 and 2 | Off balance |
+| Haymaker | 1 and 2 | Vulnerability 3 until the next hit |
 | Hammer fist | 1 and 2 | Draw a card |
-| Throw | 1 and 2 | Off balance |
-| Haul | 4 to 6 | Off balance |
+| Throw | 1 and 2 | Vulnerability 3 until the next hit |
+| Haul | 4 to 6 | Vulnerability 3 until the next hit |
 | Shoulder Barge | 1 and 2 | 3 block |
 
 - **Empty ranks count.** If the only enemy is in rank 3, a Jab gets nothing extra.
-- **It goes by where they were as the card was played,** and happens after everything else the card does. So a Throw from rank 1 still leaves them off balance, once they've landed.
+- **It goes by where they were as the card was played,** and happens after everything else the card does. So a Throw from rank 1 still gives them Vulnerability, once they've landed.
 - **If the card happens twice,** each time goes by where they are by then.
 - **Only the one you aim at has to be in range,** if the card hits more than one.
 
@@ -256,8 +257,8 @@ Some of these, and of the cards below, do more in their [super effective range](
 
 | Keystone | Exactly |
 |---|---|
-| **Striker** | [Fleet Footwork](#fleet-footwork). Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a [bonus card](#bonus-cards) in ranks 1 and 2), Braces become [Slip](#slipping-an-attack) (cost 1), Guard becomes [Sidestep](#slipping-an-attack) (cost 1), and Feint becomes Fake Out (cost 1, and draw a [bonus card](#bonus-cards), which costs 1 less if it's an attack). Headbutt becomes Dazing Headbutt (cost 2, 3 damage, and dazed, so its [clock](#clocks) stops for a turn). Roundhouse becomes [Weave](#fleet-footwork) (cost 1), and Lunge becomes Breather (free, lower your exertion by 4, and your turn ends). Hunker is gone, so none of the cards you woke up with are left. Adds 2 Flurry of Blows (cost 2, 1 damage, [3 times](#several-blows)), a Push Kick (cost 1, 2 damage, and [push](#ranks)), and [a chain](#chains) |
-| **Heavy hands** | 2 Haymaker (cost 4, 13 damage, loud), Hammer fist (cost 3, 7 damage, and off balance). No rule yet |
+| **Striker** | [Fleet Footwork](#fleet-footwork). Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a [bonus card](#bonus-cards) in ranks 1 and 2), Braces become [Pocket Sand](#pocket-sand-and-sidestep) (cost 1), Guard becomes [Sidestep](#pocket-sand-and-sidestep) (cost 1), and Feint becomes Fake Out (cost 1, and draw a [bonus card](#bonus-cards), which costs 1 less if it's an attack). Headbutt becomes Dazing Headbutt (cost 2, 3 damage, and stunned, so its [clock](#clocks) stops for a turn). Roundhouse becomes [Weave](#fleet-footwork) (cost 1), and Lunge becomes Breather (free, lower your exertion by 4, and your turn ends). Hunker is gone, so none of the cards you woke up with are left. Adds 2 Flurry of Blows (cost 2, 1 damage, [3 times](#several-blows)), a Push Kick (cost 1, 2 damage, and [push](#ranks)), and [a chain](#chains) |
+| **Heavy hands** | 2 Haymaker (cost 4, 13 damage, loud), Hammer fist (cost 3, 7 damage, and Vulnerability 3 until the next hit). No rule yet |
 | **Grappler** | 2 Throw (cost 2, 4 damage and push), Shove (cost 2, 3 damage, push, and 3 block), Haul (cost 1, 2 damage and drag). No rule yet |
 
 **What the Brawler's majors do.** [The Striker's paths](talents.md#the-striker) say which leads where. The other two keystones start with Worked up, Second wind, or Patience. Then it's Bad habits, All in, or Pain is fuel, and last, Tireless, Avalanche, or Titan:
@@ -267,17 +268,17 @@ Some of these, and of the cards below, do more in their [super effective range](
 | **Worked up** | Attacks do 1 more damage for every 2 full pips, counted before paying for the card |
 | **Second wind** | Breaking an attack lowers your exertion by 4 |
 | **Boxer** | Both Flurries become Jabs. The first [chain](#chains) you finish each turn also draws one card |
-| **Monk** | All three Jabs become Flurries. Each direct blow adds 1 [Necrosis](#several-blows) |
-| **Wither** | Lose Push Kick. Each direct blow adds 1 more Necrosis |
-| **Patience** | Each of your own cards you leave unplayed makes your next attack do 2 more damage. It adds up until you attack |
+| **Monk** | All three Jabs become Flurries. Each direct blow adds [Poison](#several-blows) 1 |
+| **Wither** | Lose Push Kick. Each direct blow adds 1 more Poison |
+| **Patience** | Each of your own cards you leave unplayed gives you Fierce 2 until your next attack. It adds up until then |
 | **Toe to toe** | Replace one card of your choice with Dazing Headbutt. You can break a quick attack, by doing as much damage as it would do to you |
-| **Never still** | Add one Slip. You can [slip](#slipping-an-attack) a slow attack before it's about to land, but that only delays it |
+| **Never still** | Add one Pocket Sand. You can [throw it](#pocket-sand-and-sidestep) at a slow attack before it's about to land, but that only delays it |
 | **Keep going** | Lose Breather. Playing Uppercut gives you Rhythm, so next turn starts one Jab into One-two |
 | **Bad habits** | You can play cards such as Strain and Daze as attacks, for 1 exertion and 7 damage, at anyone. They go to your discard pile, so they stay in your deck |
 | **All in** | When you overexert on an attack, the second time happens to everyone in the line |
 | **Pain is fuel** | Whenever a hit hurts you, lower your exertion by 2 |
 | **Knockout** | Breaking an attack does as much damage to them as it would have done to you. That includes whatever delaying added |
-| **Untouchable** | When an attack you slipped misses, your next attack happens twice. Overexertion still caps it at twice |
+| **Untouchable** | When an attack misses you because you Blinded them, your next attack happens twice. Overexertion still caps it at twice |
 | **Who's next?** | Replace one card of your choice with Hammer fist. Your first kill each turn lowers your exertion by 2 |
 | **Tireless** | Overexerting doesn't [lock any pips](#exertion). They're empty instead, as if you'd killed someone. You still get the Strain |
 | **Avalanche** | Each attack costs 1 less for every one you've already played this turn. One that draws a card always costs at least 1, or a turn might never end |
@@ -317,7 +318,7 @@ Some of these, and of the cards below, do more in their [super effective range](
 
 ### Bonus cards
 
-Some cards come to you in the middle of a fight, on top of what you'd usually hold. They're marked as **bonus cards**. For now, that's the Slip you get for losing [Fleet Footwork](#fleet-footwork), what you earn from [a chain](#chains), and what a Jab or a Fake Out draws.
+Some cards come to you in the middle of a fight, on top of what you'd usually hold. They're marked as **bonus cards**. For now, that's the Pocket Sand you get for losing [Fleet Footwork](#fleet-footwork), what you earn from [a chain](#chains), and what a Jab or a Fake Out draws.
 
 - **They don't count towards the 5 you can hold,** so being given one never makes you discard something.
 - **They don't count as cards you left unplayed.** So holding one gets you no breath.
@@ -349,7 +350,7 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 
 - **The next card in a [chain](#chains) you've started,** such as another Jab after a Jab.
 - **What a chain earned you,** because it's gone when your turn ends.
-- **Anything that would get you [fleet-footed](#fleet-footwork) again,** such as a Slip while you're flat-footed. It has to be able to right now, so there has to be an attack you can slip.
+- **Anything that would get you [fleet-footed](#fleet-footwork) again,** such as Pocket Sand while you're flat-footed. It has to be able to right now, so there has to be someone you can throw it at.
 
 **It never is if playing it would [overexert](#exertion) you, or kill you.** Overexerting ends your turn, so you'd lose what the chain earns. It's only ever a hint, and changes nothing about the card.
 
@@ -361,34 +362,36 @@ A Striker starts every fight **fleet-footed**. Each turn, you can spend up to 3 
 - **Each pip dodges up to 3 damage from one attack.** A Rat's 3 costs 1, a Skeleton's 8 costs 3, and a fresh Striker can dodge 9 of an Ogre's 24. Play two Jabs first and you can dodge only 3. Play the Uppercut too and you take the whole hit if the Ogre can still attack.
 - **Block comes off first,** and you only dodge what's left.
 - **Dodging never [overexerts you](#exertion).** It stops 1 short of filling the pips that aren't locked. If that isn't enough for the whole hit, you dodge 3 damage for each exertion you had room for, and the rest hits you. You're still fleet-footed.
-- **If you dodge all of an attack, it never hit you.** You keep Off balance. Only a miss from Slip triggers Untouchable or Openings.
+- **If you dodge all of an attack, it never hit you.** So you keep anything that lasts until the next hit. Only a miss from being Blinded triggers Untouchable or Openings.
 - **It happens as they attack,** after you've stopped playing cards. You catch your breath afterwards, as your next turn starts.
 - **What you'd dodge is already off [this turn's damage](#clocks),** and you're shown what it would cost in exertion. You also always see how you're standing, and the most you've breath to dodge.
 
-**Overexerting leaves you flat-footed instead,** and you dodge nothing. Only something you play can do that. A new [Slip](#slipping-an-attack) goes straight into your hand, as a [bonus card](#bonus-cards).
+**Overexerting leaves you flat-footed instead,** and you dodge nothing. Only something you play can do that. A new [Pocket Sand](#pocket-sand-and-sidestep) goes straight into your hand, as a [bonus card](#bonus-cards).
 
-- **Slip anyone, and you're fleet-footed again straight away.** Your remaining dodge allowance applies to other attacks this turn.
-- **You need breath for the Slip too.** If you overexert with nothing left in your hand, you can recover so little that it would overexert you again, and you'd stay flat-footed. Any card you kept helps.
-- **It has to be after you overexerted.** If you'd already slipped someone, their miss doesn't count.
-- **With [Never still](#remembering), slipping a slow attack early counts,** even though it only delays it. Otherwise, you have to wait for the turn it lands.
-- **The new Slip stays in your hand until you play it.** Then it goes to your discard pile like any other, so you can draw it again this fight. It's still a bonus card when you do.
+- **Blind anyone, and you're fleet-footed again straight away.** Flash Powder works too. Your remaining dodge allowance applies to other attacks this turn.
+- **You need breath for the Pocket Sand too.** If you overexert with nothing left in your hand, you can recover so little that it would overexert you again, and you'd stay flat-footed. Any card you kept helps.
+- **It has to be after you overexerted.** If you'd already Blinded someone, their miss doesn't count.
+- **With [Never still](#remembering), throwing it at a slow attack early counts,** even though it only delays it. Otherwise, you have to wait for the turn it lands.
+- **The new Pocket Sand stays in your hand until you play it.** Then it goes to your discard pile like any other, so you can draw it again this fight. It's still a bonus card when you do.
 
 **Weave makes dodging cheap.** Until your next turn, an attack costs 1 exertion at most to dodge, however hard it hits.
 
 - **It's no help against small hits.** A Rat's 3 already costs 1.
 - **You still need the breath.** With no room for another 1, the next attack hits you.
-- **It does nothing while you're flat-footed.** But if you slip someone the same turn, it helps with everyone else.
+- **It does nothing while you're flat-footed.** But if you Blind someone the same turn, it helps with everyone else.
 
 **Breather is a card that ends your turn.** You lower your exertion by 4 first, before anyone attacks, so you can spend any dodge allowance you still have. The cards you're still holding count as usual when you catch your breath. It costs nothing, so it never overexerts you.
 
 **Damage that isn't an attack can't be dodged,** such as bleeding.
 
-### Slipping an attack
+### Pocket Sand and Sidestep
 
-**Slip makes someone miss you, however hard they hit.** You aim it at an enemy whose attack lands as this turn ends. It doesn't matter if it's a quick attack or a slow one, or if you've hit them.
+**Pocket Sand Blinds an enemy for this turn, so their attack misses you, however hard it is.** You aim it at an enemy whose attack lands as this turn ends. It doesn't matter if it's a quick attack or a slow one, or if you've hit them.
 
-- **You can't slip an attack that's still winding up,** unless you have [Never still](#remembering). Then you can slip a slow one early, but that only [delays](#clocks) it.
-- **You can't slip someone who has to step up first,** because their attack won't land this turn.
+- **You can't throw it at someone who's still winding up,** unless you have [Never still](#remembering). Then you can throw it early, but that only [delays](#clocks) them.
+- **You can't throw it at someone who has to step up first,** because their attack won't land this turn.
+- **It works while you're Immobilized,** because it isn't footwork. Sidestep and dodging don't.
+- **Being Blinded for longer has no timing to get right.** Flash Powder can go on anyone, and lasts until they attack.
 
 **You don't have to dodge an attack that misses,** so it takes nothing from [Fleet Footwork](#fleet-footwork).
 
@@ -405,12 +408,12 @@ A Striker starts every fight **fleet-footed**. Each turn, you can spend up to 3 
 
 **A card that hits several times is one attack, with several blows.** Flurry of Blows is the only one.
 
-- **A bonus that lasts counts for every blow,** such as Marta's passive or an enemy being drenched. So does the Striker's rule.
-- **One that's used up only counts for the first,** such as Patience, or an enemy being off balance.
+- **A bonus that lasts counts for every blow,** such as Marta's passive, Fierce, or Vulnerability. So does the Striker's rule.
+- **One that ends with a hit or an attack only counts for the first,** such as what Patience gives you, or Vulnerability until the next hit.
 
-**A Monk adds 1 Necrosis per direct blow, up to 12 per enemy.** Wither adds another 1 per blow. At the start of your next turn the enemy takes 1 damage per stack and the stacks expire. They get to act first. Damage from Necrosis or other reactions adds no stacks.
+**A Monk adds Poison 1 per direct blow, for a turn, up to 12 on each enemy.** Wither adds another 1 per blow. At the start of your next turn the enemy takes 1 damage per stack and the stacks expire. They get to act first. Damage from Poison or other reactions adds no stacks. Like any [Poison](auras.md#the-shared-words), it also halves their healing.
 
-**[Example]** At zero exertion, a Monk's Flurry deals 3 damage now, counts for 9 towards breaking an attack, and leaves 3 Necrosis on a surviving enemy. With Wither it leaves 6. Either way it takes one dodge pip.
+**[Example]** At zero exertion, a Monk's Flurry deals 3 damage now, counts for 9 towards breaking an attack, and leaves Poison 3 on a surviving enemy. With Wither it leaves 6. Either way it takes one dodge pip.
 
 ### Cards you put in the line
 
@@ -424,7 +427,7 @@ A Striker starts every fight **fleet-footed**. Each turn, you can spend up to 3 
 
 - **Only one trap or standing thing fits in a rank.** Strikes don't take up room.
 - **An enemy who ends up where a Totem stands knocks it down,** whether they walked there or you threw them.
-- **None of these count as your attacks,** because it isn't you doing the hitting. So nothing that helps your attacks helps them. They're still hits, so they can [break](#clocks) what an enemy is doing, and being off balance or drenched makes them hurt more.
+- **None of these count as your attacks,** because it isn't you doing the hitting. So nothing that helps your attacks helps them. They're still hits, so they can [break](#clocks) what an enemy is doing, and Vulnerability makes them hurt more.
 - **They're gone when the fight ends,** unless a talent says otherwise. The cards are back in your deck.
 
 ### Cards from a trap
@@ -440,7 +443,7 @@ They're only in your deck for that fight, and each one works once. They aren't y
 | Card | Cost | If you're still holding it when your turn ends |
 |---|---|---|
 | Spike | 1 | You take 4 damage |
-| Loose Board | 1 | You're off balance |
+| Loose Board | 1 | You get Vulnerability 3 until the next hit |
 | Trip Line | 1 | 3 threat |
 
 **Playing one of these only gets rid of it.** Block doesn't help if it catches you, and it can kill you. That happens before the enemies act, and ending your turn by overexerting counts too. You can't discard one to clear a red card, or because your hand is too full.
@@ -448,11 +451,11 @@ They're only in your deck for that fight, and each one works once. They aren't y
 | Card | Cost | On an enemy | Set in the line |
 |---|---|---|---|
 | Spike Pit | 1 | 4 damage | 12 damage |
-| Trapdoor | 1 | Off balance | 4 damage, and tangled |
-| Snare | 1 | [Delays](#clocks) them | 6 damage, and off balance |
+| Trapdoor | 1 | Vulnerability 3 until the next hit | 4 damage, and stunned |
+| Snare | 1 | [Delays](#clocks) them | 6 damage, and Vulnerability 3 until the next hit |
 
 - **You can set one [in the line](#cards-you-put-in-the-line).** Any empty rank will do, but to use one straight on an enemy, they have to be one of the first 2.
-- **It goes off when you push, drag, or [Sidestep](#slipping-an-attack) someone there,** including anyone who gets swapped into that rank. Then it's gone.
+- **It goes off when you push, drag, or [Sidestep](#pocket-sand-and-sidestep) someone there,** including anyone who gets swapped into that rank. Then it's gone.
 - **Enemies who walk there by themselves don't set it off.** They can see it.
 
 ### Items
@@ -462,19 +465,19 @@ You put these on some monsters, or use them from your belt. Unless it says other
 | Item | On some monsters | From your belt, in a fight |
 |---|---|---|
 | Potion | Heal 8, 14, or 22, by its level, once you've won. Not on the Keeper | Heal 12, 18, or 26, by its level |
-| Rope | They start tangled, so their [clocks](#clocks) stop for a turn | Drag an enemy to the front |
-| Scroll of Fireball | They start immolated | 5 damage, sweeps, and immolates everyone it hits: 2 damage a turn for 3 turns, and each screams for 1 threat |
-| Flash Powder | They start blinded | Blinds one enemy, so its [clock](#clocks) stops for a turn |
-| Bomb | They start off balance | 9 damage, sweeps |
-| Oil | You hit 3 harder in that fight | Your attacks do 2 more damage for the rest of the fight |
-| Throwing Knife | They start bleeding | 6 damage to any enemy |
-| Bandage | Heal 6, once you've won. Not on the Keeper | Heal 2 a turn, for 5 turns |
+| Rope | They start Immobilized for 2 turns, so whoever has to step up can't reach you | Drag an enemy to the front |
+| Scroll of Fireball | They start with Burning 2 | 5 fire damage, sweeps, and Burning 2 for everyone it hits. It makes 1 threat |
+| Flash Powder | They start Blinded | Blinds one enemy for its next attack, whenever that is |
+| Bomb | They start with Vulnerability 3 until the next hit | 9 damage, sweeps |
+| Oil | You start with Fierce 3 | Fierce 2 |
+| Throwing Knife | They start with Bleeding 2 | 6 damage to any enemy |
+| Bandage | Heal 6, once you've won. Not on the Keeper | Mending 2 for 5 turns, and you stop Bleeding |
 | Waterskin | Clears a Strain, once you've won. Not on the Keeper | Lower your exertion by 4 |
-| Flask of water | They start soaked | Soaks an enemy |
+| Flask of water | They start Soaked, so nothing they do can set you on fire | You stop Burning |
 | Fused bomb | They start with a lit fuse, for 12 damage each | Goes off after 2 turns |
 | Healing flask (three uses) | Heal 5, once you've won. Not on the Keeper | Heal 5 |
-| Fine Sword | You hit 2, 3, or 4 harder in that fight, by its level | |
-| Holy Symbol | Only on the undead. Hits on them do 2, 4, or 6 more, by its level | |
+| Fine Sword | You start with Fierce 2, 3, or 4, by its level | |
+| Holy Symbol | Only on the undead. They start with Vulnerability 2, 4, or 6, by its level | |
 | Lure | They're a level higher. Not on the Keeper | |
 
 **A Potion, a Fine Sword, and a Holy Symbol go up a level each time you go down one,** if they're in your hand.
@@ -488,30 +491,30 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, Bro
 | Enemy | Health | Attacks from | Plan |
 |---|---|---|---|
 | Rat | 6 | Front | 3 damage |
-| Giant Rat | 12 | Front | 5 damage, then 4 damage and bleeding |
-| Plague Rat | 5 | Front | 2 damage, and you're off balance |
+| Giant Rat | 12 | Front | 5 damage, then 4 damage and Bleeding 1 |
+| Plague Rat | 5 | Front | 2 damage, and Vulnerability 3 until the next hit |
 | Brood Rat | 8 | Anywhere | Call another Rat (2 turns, breaks at 7), then 2 damage |
 | Skeleton | 18 | Front | 8 damage, 14 damage (2 turns, breaks at 14), then 5 damage and a Daze if any gets through. It only comes when the Bone King raises it |
 | Skeleton Warrior | 10 | Front | 5 damage, then 9 damage (2 turns, breaks at 8). It [taunts you](#taunting) |
 | Skeleton Brute | 16 | Front | 14 damage (3 turns, breaks at 13), then 6 damage |
-| Skeleton Mage | 8 | Anywhere | Mend everyone else, so they heal 3 a turn for 2 turns (2 turns, breaks at 7), then 4 damage, and you're off balance |
+| Skeleton Mage | 8 | Anywhere | Give everyone else Mending 3 for 2 turns (2 turns, breaks at 7), then 4 damage, and Vulnerability 3 until the next hit |
 | Skeleton Archer | 12 | Anywhere | 5 damage, then 12 damage (2 turns, breaks at 9) |
-| Cutthroat | 14 | Front | 7 damage and bleeding, then slip behind everyone |
-| Keeper's Hound | 13 | Front | 6 damage, then 4 damage and bleeding |
+| Cutthroat | 14 | Front | 7 damage and Bleeding 1, then slip behind everyone |
+| Keeper's Hound | 13 | Front | 6 damage, then 4 damage and Bleeding 1 |
 | Whelp | 7 | Front | 3 damage |
-| Stalker | 16 | Front to pounce | 14 damage if any of your pips are [locked](#exertion), or 4 if none are |
+| Stalker | 16 | Front to pounce | 14 damage, and Torment 1 for 2 turns, if any of your pips are [locked](#exertion). If none are, 4 damage |
 | Ogre | 46 | Front | 24 damage (3 turns, breaks at 30) |
 | Goblin | 8 | Front | 4 damage, then 3 damage and slip behind everyone |
 | Goblin Slinger | 7 | Anywhere | 3 damage, then 7 damage (2 turns, breaks at 6) |
-| Drummer | 12 | Anywhere | Beat a drum, so every other enemy hits harder while it lives, then 4 damage |
-| Ghoul | 22 | Front | 7 damage, healing itself for what gets through, then 4 damage and a Fumble |
+| Drummer | 12 | Anywhere | Beat a drum, so every other enemy has Fierce 2 while it lives, then 4 damage. When it dies, they each get Vulnerability 3 until the next hit |
+| Ghoul | 22 | Front | 7 damage, then 4 damage and a Fumble. It always has Leech 4 |
 | Crawling Hand | 6 | Front | 2 damage and a Fumble |
-| Gravedigger | 16 | Anywhere | Dig up a Skeleton Warrior (2 turns, breaks at 12), then 5 damage, which hexes you |
+| Gravedigger | 16 | Anywhere | Dig up a Skeleton Warrior (2 turns, breaks at 12), then 5 damage, and Vulnerability 1 until you rest |
 | Drowned Sister | 7 | Front | 3 damage, then 2 damage and a Daze |
-| Cinder | 6 | Front | 3 damage, and you burn |
+| Cinder | 6 | Front | 3 fire damage, and Burning 2. It always has Thorns 1 |
 | **The Bone King** | 45 | Anywhere | Raise a Skeleton, 20 damage (2 turns, breaks at 22), then 8 damage and a Daze |
-| **The Drowned Abbess** | 42 | Anywhere | 8 damage, which hexes you, give you a Strain (2 turns, breaks at 20), then 13 damage |
-| **The Furnace** | 63 | Anywhere | 32 damage (3 turns, breaks at 38) |
+| **The Drowned Abbess** | 42 | Anywhere | 8 damage, and Vulnerability 1 until you rest. Then give you a Strain and everyone else Aegis (2 turns, breaks at 20), then 13 damage |
+| **The Furnace** | 63 | Anywhere | 32 fire damage (3 turns, breaks at 38) |
 
 **An enemy that falls back stays put if the only gaps are at the front.** Two enemies never share a rank.
 
@@ -555,7 +558,7 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, Bro
 
 | On the way to | Floor 1 | Floor 2 | Floor 3 |
 |---|---|---|---|
-| **Crypt,** for each one you miss | Riled: hits do 2 more damage, or 3 on level 2 | Dug in: heals 2 a turn | Unrelenting: your exertion goes up by 1 if an attack gets through |
+| **Crypt,** for each one you miss | Fierce 2, or 3 on level 2 | Mending 2 | Harrying: if an attack gets through, your exertion goes up by 1 |
 | **Vault,** for each one you meet | 2 experience | 2 experience | Choose 1 of 3 cards, as an [Unknown memory](#unknown-memories) offers |
 | **Camp** | Heal 5 | Clear 1 Strain | 2 experience |
 | **Stairs** | Heal 6 | Clear 1 Strain | Heal 6 |
@@ -564,9 +567,9 @@ Each enemy repeats its plan in order. The Ogre, Ghoul, Drummer, Gravedigger, Bro
 
 | Keeper | Floor 1 | Floor 2 | Floor 3 |
 |---|---|---|---|
-| **The Bone King** | Undying: gets back up once with half its health, unless you beat them all in the same turn | Looming: slow attacks do 6 more for each turn they wind up, so his axe does 26 | Crushing: you're off balance if an attack gets through |
-| **The Drowned Abbess** | Surging: quick attacks do 1 more for each turn the fight has lasted | Water-fed: heals 3 a turn | Grasping: the first attack to get through from each one gives you a Strain |
-| **The Furnace** | Stoked: attacks do 3 more for each quarter of its health it's lost | Furious: breaking its attack doesn't leave it reeling, so it starts again straight away | Scorching: you burn if an attack gets through, for 2 damage a turn over 3 turns |
+| **The Bone King** | Undying: gets back up once with half its health, unless you beat them all in the same turn | Looming: slow attacks do 6 more for each turn they wind up, so his axe does 26 | Crushing: if an attack gets through, you get Vulnerability 3 until the next hit |
+| **The Drowned Abbess** | On edge: quick attacks do 1 more for each turn the fight has lasted | Mending 3 | Grasping: if an attack gets through, you get a Fumble, but only the first time for each of them |
+| **The Furnace** | Stoked: attacks do 3 more for each quarter of its health it's lost | Stability: it can't be moved, Stunned, or Immobilized, and breaking its attack doesn't leave it reeling | Scorching: if an attack gets through, you get Burning 2 |
 
 - **Everyone in any fight on the last floor gets a boss's help,** and not only the boss. So does anyone he raises. It adds no danger.
 - **You get rewards at the end of the board,** before you look inside any unknown memories.
@@ -607,10 +610,11 @@ Where there are three numbers, they're for levels 1, 2, and 3.
 |---|---|---|
 | Heavy silence | An attack card hits 1, 2, or 3 harder for each turn you've held it | Slow attacks hit 3, 5, or 7 harder for each turn they wind up. Quick ones hit 1, 2, or 3 harder for each turn the fight has lasted, after the first |
 | Blood in the air | Your attacks do 1, 2, or 3 more for each quarter of your health you've lost | The same for them |
-| Thin air | You recover 1, 2, or 3 less exertion a turn | Slow attacks take a turn longer |
+| Thin air | Slow 1, 2, or 3, so you recover that much less exertion a turn | Slow 1, so slow attacks take a turn longer |
 | Spike Trap, Loose Floor, Tripwire | [Its cards](#cards-from-a-trap) are in your deck. At level 3, you get them twice | |
 
 - **It grows a level when you win a fight it touches,** after that fight's danger is counted, and a level for each round you hold it. It stops at 3. **[Example]** With Rats above Thin air, and Skeletons to the left of it, the Rats fight in level 1 Thin air, and the Skeletons in level 2.
+- **What it does to them has a name of its own:** they're Looming and On edge in Heavy silence, and you're both Stoked in Blood in the air. A [Keeper](#what-each-floor-asks-for) can be any of those for a second reason, and then they add up.
 - **A turn that's added to an attack counts as winding up,** so Thin air makes Heavy silence worse. Delaying an attack does too, on top of the usual penalty.
 
 **The challenges.** Each is judged on every fight you've already had in that terrain. If there weren't any, nothing happens. What you get lasts until you go down a level.
@@ -629,14 +633,14 @@ There are 8 cards you could find, and no talent gives you any of them. Each says
 
 | Card | Cost | What it does |
 |---|---|---|
-| Steady Breath | 0 | Lower your exertion by 3 |
+| Steady Breath | 0 | Lower your exertion by 1, and Alacrity 1 for 2 turns |
 | Quick Thinking | 1 | Draw 2 |
 | Wild Swing | 5 | 17 damage |
 | Wide Kick | 3 | 5 damage, sweeps |
 | Shoulder Barge | 2 | 5 damage, and push |
-| Kick Dirt | 1 | Off balance |
-| Trip | 2 | 2 damage, and tangled, so its [clock](#clocks) stops for a turn |
-| Grit | 2 | 5 block, and heal 2 |
+| Kick Dirt | 1 | Vulnerability 3 until the next hit |
+| Trip | 2 | 2 damage, and stunned, so its [clock](#clocks) stops for a turn |
+| Grit | 2 | 5 block, and Protection 1 for 2 turns |
 
 ### What the board does to a fight
 
@@ -649,29 +653,29 @@ It only ever does it with [auras](auras.md), so combat knows nothing about board
 | Terrain | [Its rule](#terrain), for everyone |
 | A gap, or none | You start [rested or tired](#gaps) |
 | A floor without [what it asks for](#what-each-floor-asks-for), on the way to a Crypt or the Keeper | Everyone on the last floor starts with something |
-| Treasure beside Rats | They're Greedy, and hit 1 harder for each |
+| Treasure beside Rats | Fierce 1 for each |
 | A tool on some monsters | [What it says](#items) |
-| A Totem you [left standing](#remembering) | Monsters beside it are Watched, and take 2 more from each hit |
-| Level 2 of the dungeon | Everyone hits 1 harder |
-| Keeper's Collars | The Keeper takes 1 more from each hit, for each of them |
+| A Totem you [left standing](#remembering) | Monsters beside it have Vulnerability 2 |
+| Level 2 of the dungeon | Every enemy has Fierce 1 |
+| Keeper's Collars | The Keeper has Vulnerability 1 for each of them |
 | Monsters still in your hand when the Keeper comes | One from each of up to four cards fights beside him, without any abilities |
 
 | Side by side | What it does |
 |---|---|
-| Rats and Skeletons | The Skeletons are Knitting, and heal 2 a turn |
-| Rats and an Ogre | The Ogre hits 3 harder |
-| Ghouls and Skeletons | The Ghouls are Knitting, and heal 2 a turn |
-| A Hound and anyone else | They hit 2 harder |
+| Rats and Skeletons | The Skeletons have Mending 2 |
+| Rats and an Ogre | The Ogre has Fierce 3 |
+| Ghouls and Skeletons | The Ghouls have Mending 2 |
+| A Hound and anyone else | They have Fierce 2 |
 
 ### What monsters can do
 
 | Monster | Level 2 adds | Level 3 adds |
 |---|---|---|
-| Rats | **Gnawing:** you bleed if a bite gets through | **Underfoot:** the first bite to get through from each one puts a Fumble in your deck |
-| Skeletons | **Knitting:** each heals 2 a turn | **Undying:** each gets back up once with half its health, unless you beat them all in the same turn |
-| Ogre | **Crushing:** you're off balance if a hit gets through | **Furious:** breaking its attack doesn't leave it reeling, so it starts again straight away |
-| Ghouls | **Harrying:** your exertion goes up by 1 if a bite gets through | **Foul:** a bite that gets through hexes you |
-| Keeper's Hound | **Calling:** the first one adds 1 threat a turn | **Harrying:** your exertion goes up by 1 if a bite gets through |
+| Rats | **Gnawing:** if an attack gets through, you get Bleeding 1 | **Grasping:** if an attack gets through, you get a Fumble, but only the first time for each of them |
+| Skeletons | **Mending 2** | **Undying:** each gets back up once with half its health, unless you beat them all in the same turn |
+| Ogre | **Crushing:** if an attack gets through, you get Vulnerability 3 until the next hit | **Stability** |
+| Ghouls | **Harrying:** if an attack gets through, your exertion goes up by 1 | **Crushing,** as an Ogre has |
+| Keeper's Hound | **Calling:** the first one adds 1 threat a turn | **Harrying:** if an attack gets through, your exertion goes up by 1 |
 
 - **Everyone who comes with them can do it too,** such as a Gravedigger with the Skeletons.
 - **Someone who gets back up does it as your turn starts,** so you see their plan before they act. The fight shows who's about to.

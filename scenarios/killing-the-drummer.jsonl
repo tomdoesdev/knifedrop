@@ -1,4 +1,4 @@
-{"note": "What an enemy keeps up on the others ends when it dies, and losing a Drummer knocks them off balance."}
+{"note": "What an enemy keeps up on the others ends when it dies, and losing a Drummer leaves everyone else Vulnerable to the next hit."}
 {"setup": {"seed": 1, "hand": ["punch"], "draw": ["punch", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "rat", "at": "r1", "health": 18}, {"id": "drummer", "at": "r2", "health": 6}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "damage": 5, "auras": {"inspired": 1}}, {"at": "r2"}]}}
-{"play": "punch", "at": "r2", "expect": {"enemies": [{"at": "r1", "damage": 3, "auras": {"off_balance": 1}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "damage": 5, "auras":{"fierce":{"stacks":2,"until":"death"}}}, {"at": "r2"}]}}
+{"play": "punch", "at": "r2", "expect": {"enemies": [{"at": "r1", "damage": 3, "auras":{"vulnerability":{"stacks":3,"until":"hit"}}}]}}

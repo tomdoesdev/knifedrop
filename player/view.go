@@ -93,6 +93,7 @@ type Enemy struct {
 	Hits      int         `json:"hits"`   // how hard
 	Breaks    int         `json:"breaks"` // how much more damage would break it, or 0 if nothing can
 	Delays    int         `json:"delays"` // how many times you've delayed it
+	Leaves    string      `json:"leaves"` // what comes of it dying, or nothing
 	Auras     []Aura      `json:"auras"`
 }
 
@@ -103,6 +104,7 @@ type Aura struct {
 	Sign   sim.Sign   `json:"sign"`
 	Stacks int        `json:"stacks"` // 0 if it never stacks
 	Left   int        `json:"left"`   // turns, or 0 for the rest of the fight
+	From   []string   `json:"from"`   // each thing that gave it to them, and how much
 }
 
 // Chain is one you've started. Finish it before your turn ends to earn a card.
@@ -265,7 +267,7 @@ func (v *View) showFight(f *sim.Fight) {
 		}
 		seen := Enemy{
 			At: e.At, ID: e.ID, Name: e.Name(), Health: e.Health, MaxHealth: e.MaxHealth(),
-			Num: e.Subject(), Plan: f.Plan(e), Signs: linesOf(f.PlanSigns(e)), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: f.ToBreak(e), Delays: e.Delays(), Auras: aurasOf(f.Auras(e.Subject())),
+			Num: e.Subject(), Plan: f.Plan(e), Signs: linesOf(f.PlanSigns(e)), Lands: f.Lands(e), Hits: f.Attack(e), Breaks: f.ToBreak(e), Delays: e.Delays(), Leaves: e.Leaves(), Auras: aurasOf(f.Auras(e.Subject())),
 		}
 		seen.About, seen.Notes = about(seen), sim.Notes(seen.Signs)
 		v.Enemies = append(v.Enemies, seen)
@@ -407,7 +409,7 @@ func aimAt(f *sim.Fight, held sim.Card, use sim.Command) Target {
 
 func aurasOf(auras []sim.AuraOn) []Aura {
 	return list(auras, func(a sim.AuraOn) Aura {
-		v := Aura{ID: a.ID, Name: a.Name, Text: a.Explain(), Sign: a.Sign(a.Stacks), Stacks: a.Stacks, Left: a.Left}
+		v := Aura{ID: a.ID, Name: a.Name, Text: a.Explain(), Sign: a.Sign(a.Stacks, sim.Term{}), Stacks: a.Stacks, Left: a.Left, From: a.Sources()}
 		if a.MaxStacks == 1 {
 			v.Stacks = 0
 		}

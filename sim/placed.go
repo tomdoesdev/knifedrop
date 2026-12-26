@@ -90,8 +90,8 @@ func (f *Fight) standingAt(at Rank) int {
 // rank itself.
 func (f *Fight) checkTarget(card CardKind, at Rank) error {
 	switch {
-	case card.slips:
-		return f.canDodge(at)
+	case card.timed:
+		return f.canTime(at)
 	case card.passes:
 		return f.canStepPast(at)
 	case card.strikes != nil && at >= 0 && !at.Waiting():

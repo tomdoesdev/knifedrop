@@ -76,7 +76,7 @@ card {
 
 **The fields are facts about the card, and the lists are what it does.** The game has to know a fact before you play it, such as what it costs.
 
-**A card you aim at an enemy is an attack, unless it's from the ground, or it only moves you,** as Slip and Sidestep do. So oil helps it, and it can clear a Fumble. A strike isn't one, because it's aimed at a rank. Nothing has to say so: it's worked out from the list.
+**A card you aim at an enemy is an attack, unless it's from the ground, or it only moves you,** as Pocket Sand and Sidestep do. So oil helps it, and it can clear a Fumble. A strike isn't one, because it's aimed at a rank. Nothing has to say so: it's worked out from the list.
 
 ### Card descriptions
 
@@ -98,7 +98,7 @@ card {
 | `{block}`, `{heal}`, `{recover}` | Block, health or exertion from the matching effect |
 | `{draw}`, `{bonus}`, `{find}` | Cards drawn, drawn as bonuses, or chosen from the draw pile |
 | `{range}`, `{push}` | Enemy positions such as “the front two spots”, or the distance pushed |
-| `{dodge}` | One attack avoided by Slip. Use `Dodge {dodge} attack.` for the dodge symbol and count |
+| `{vulnerability}`, or any other aura | How much of it the card gives. Write its name first, as in `Apply Vulnerability {vulnerability}.` |
 | `{dodge_cost}` | The maximum exertion per dodge from a Weaving aura |
 | `{timing}` | When a strike lands, including Thunderhead |
 | `{discount}`, `{threat}` | The discount on a drawn attack or the threat gained |
@@ -120,14 +120,16 @@ effect { id = "cover_up", name = "Cover up", text = "overexerting gives you {n} 
 | Deed | To | What it does |
 |---|---|---|
 | `damage(4)`, `damage(1, 3)` | An enemy | Damage, or the same damage several times, as [separate blows](rules.md#several-blows) |
-| `sweep(7)` | An enemy | Damage to it and the ranks either side |
+| `sweep(7)`, `sweep(5, "fire")` | An enemy | Damage to it and the ranks either side |
 | `push()`, `drag()` | An enemy | Pushes it back, or brings it to the front |
 | `delay()` | An enemy | [Delays](rules.md#clocks) what it's doing by a turn |
-| `apply("burning")`, `apply("burning", 2)` | An enemy | Gives it an [aura](#auras), and how many stacks. A card gives it to everyone it hits. One with the `misses` effect is for [slipping an attack](rules.md#slipping-an-attack), so it can only go on someone you could slip |
+| `apply("burning", 2)`, `apply("fierce", 2, 3)`, `apply("vulnerability", 3, "hit")` | An enemy | Gives it an [aura](#auras). The second number is how much, and the third says [how long it's for](#how-long-it-lasts). A card gives it to everyone it hits. Blinding for 1 turn has to be [timed](rules.md#pocket-sand-and-sidestep), so it can only go on someone who's about to attack |
 | `step_past()` | An enemy | You get to it, by swapping it with whoever's at the front. Unlike `drag`, it isn't an attack, and you can't aim it at rank 1 |
-| `apply_all("drenched")` | Every enemy in the line | Gives them all an aura, without aiming |
+| `apply_all("vulnerability", 2, 2)` | Every enemy in the line | Gives them all an aura, without aiming |
 | `end_turn()` | You | Your turn ends, once everything else the card or item does has happened. Only for something you use |
-| `gain("sharpened")` | You | Gives you an aura |
+| `gain("fierce", 2)` | You | Gives you an aura, in the same way as `apply` |
+| `cure("burning")` | You | Ends every aura with that effect. On an aura, it's for whoever has it |
+| `threat(1)` | You | Makes some noise. On an aura, it's whoever has it who does |
 | `block(4)`, `heal(12)`, `draw(1)` | You | How much |
 | `draw_bonus(1)` | You | The same as `draw`, but they're [bonus cards](rules.md#bonus-cards) for as long as you hold them |
 | `set_up(1)` | You | Draws one bonus card. If it's an attack, that's how much less it costs for as long as you hold it |
@@ -138,10 +140,9 @@ These are for effects and auras. `on_caught` can use the first two as well, and 
 
 | Deed | To | What it does |
 |---|---|---|
-| `hurt(2)` | Whoever has it | Damage that isn't a hit |
-| `threat(1)` | Whoever has it | They make some noise |
+| `hurt(2)`, `hurt(2, "fire")` | Whoever has it | Damage that isn't a hit |
 | `mend(2)` | Whoever has it | Heals them, up to their usual health |
-| `cure("burning")` | Whoever has it | Ends every aura with that effect |
+| `leech(4)` | Whoever has it | Heals them for as much as the hit did, up to this. Only for `on_blow` and `on_hurting` |
 | `counter(4)` | The enemy it's about | You hit them, without a card |
 | `damage_behind(5)` | The enemy it's about | Damage to everyone behind them |
 | `damage_next(size)` | The enemy it's about | Damage to whoever's next behind them, even if they've just died |
@@ -155,11 +156,12 @@ And these are mostly for enemies. An aura can have any of them except `summon`:
 | Deed | To | What it does |
 |---|---|---|
 | `add_card("daze")` | You | Puts a negative card in your discard pile |
-| `add_to_hand("slip")` | You | Puts a new [bonus card](rules.md#bonus-cards) in your hand, until the fight ends. It has to be one you could have in your deck |
-| `apply_others("inspired")` | Every enemy but this one | Gives them an [aura](#auras), and how many stacks |
+| `add_to_hand("pocket_sand")` | You | Puts a new [bonus card](rules.md#bonus-cards) in your hand, until the fight ends. It has to be one you could have in your deck |
+| `apply_others("fierce", 2, "death")` | Every enemy but this one | Gives them an [aura](#auras), in the same way as `apply` |
 | `retreat()` | This enemy | Slips behind everyone |
 | `summon("skeleton")` | | Someone new joins, if there's room. They wait until the next turn, so you see their plan first. It's only for an enemy's move |
 
+- **`damage`, `sweep`, and `hurt` can end with a [type of damage](auras.md#types-of-damage):** `"fire"`, `"poison"`, or `"true"`. It's physical if you leave it out.
 - **They happen in the order you write them,** and follow whoever they're aimed at. So something that comes after `push()` still happens to the enemy you pushed.
 - **Generated text follows the order of the deeds.** For a custom description, keep that order when it matters.
 - **An aura is only named in a card's text.** What it means goes in a note under it, which is written from the aura, so the card stays short. `sim/notes.go` writes them, and has the few other things that get one. A test stops any card taking more than 90 letters.
@@ -178,7 +180,7 @@ tree {
 
 talent {
   id = "striker", name = "Striker",
-  swaps = { punch = "jab", brace = "slip" },            -- every Punch becomes a Jab
+  swaps = { punch = "jab", brace = "pocket_sand" },     -- every Punch becomes a Jab
   loses = { "hunker" },                                 -- and every Hunker is gone
   cards = { "flurry_of_blows", "flurry_of_blows" },
   effects = { relentless = 2 },
@@ -261,13 +263,14 @@ enemy {
 }
 ```
 
-**An enemy repeats its `plan` in order.** It starts from a random step, unless it has `fixed_start`. `auras` lists any [auras](#auras) it always has, such as `{ "taunting" }`. Each step has either `damage`, or `prepare` for something that does none, such as calling for help. It can also have the fields below.
+**An enemy repeats its `plan` in order.** It starts from a random step, unless it has `fixed_start`. `auras` lists any [auras](#auras) it always has, such as `{ "taunting" }` or `{ leech = 4 }`. `on_death` is a list of what comes of beating it, using the same deeds as `on_land`, and the player is told. Each step has either `damage`, or `prepare` for something that does none, such as calling for help. It can also have the fields below.
 
 | Field | What it does |
 |---|---|
 | `turns` | How long it takes to land, from 2 to 4. It lands the same turn if this is left out. A step with this needs `breaks` and `winds_up` too |
 | `breaks` | How much damage from hits [breaks](rules.md#clocks) it. It has to be less than the enemy's health |
 | `winds_up` | What it looks like while you wait, such as "raises its club" |
+| `type` | What [type of damage](auras.md#types-of-damage) it does, if it isn't physical |
 | `front` | It has to be in the [front two ranks](rules.md#ranks), and moves there first if it isn't |
 | `on_hurting` | [What else happens](#what-comes-with-a-move) if any damage gets past your block. Needs `damage` |
 | `on_land` | What else happens either way |
@@ -277,9 +280,9 @@ enemy {
 
 ```lua
 { damage = 5, front = true, on_hurting = { add_card("daze") } },
-{ damage = 7, front = true, on_hurting = { gain("bleeding") }, on_land = { retreat() } },
+{ damage = 7, front = true, on_hurting = { gain("bleeding", 1) }, on_land = { retreat() } },
 { damage = 7, front = true, on_hurting = { mend(size) } },      -- heals for what gets through
-{ prepare = "beats a drum", on_land = { apply_others("inspired") } },
+{ prepare = "beats a drum", on_land = { apply_others("fierce", 2, "death") } },
 { prepare = "digs up a grave", on_land = { summon("skeleton_warrior") } },
 ```
 
@@ -315,15 +318,14 @@ enemy {
 
 ## Auras
 
-[Auras](auras.md) are conditions, such as burning. **An effect says what happens. An aura says how much, and for how long.** They're in `effects.lua` and `auras.lua`, which are always read first, in that order.
+[Auras](auras.md) are conditions, such as burning. **An effect says what happens. An aura says which ones go together, and how it stacks. Whatever gives it says how much, and for how long.** Use one of [the shared words](auras.md#the-shared-words) before you write a new aura. They're in `effects.lua` and `auras.lua`, which are always read first, in that order.
 
 ```lua
-effect { id = "burning",   name = "Burning",   text = "{n} damage a turn", on_turn = { hurt(n) } }
-effect { id = "screaming", name = "Screaming", text = "screams for {n} threat", on_applied = { threat(n) } }
-effect { id = "exposed",   name = "Exposed",   text = "+{n} damage from hits", adds = "damage_taken" }
+effect { id = "burning", name = "Burning", text = "{n} fire damage a turn", on_turn = { hurt(n, "fire") } }
+effect { id = "exposed", name = "Exposed", text = "+{n} damage from hits", adds = "damage_taken" }
 
-aura { id = "immolated",   name = "Immolated",   lasts = 3,        effects = { burning = 2, screaming = 1 } }
-aura { id = "off_balance", name = "Off balance", spent_by = "hit", effects = { exposed = 3 } }
+aura { id = "burning",       name = "Burning",       max_stacks = 99, lasts = 3, more = "starts_again", effects = { burning = 1 } }
+aura { id = "vulnerability", name = "Vulnerability", max_stacks = 99, effects = { exposed = 1 } }
 ```
 
 **The number after each effect is its strength,** for each stack. It's `{n}` in the effect's text, and `n` in what it does. An aura's text is written from its effects. On someone who has it, that shows the total for all their stacks, but only if everything it does is an effect with `adds`. Otherwise, it's for one stack.
@@ -349,6 +351,7 @@ signs = { "danger > find", "5 danger > +1 find" }
 | `signs` | The same without words, for a `marker`. See [Signs](#signs) |
 | `adds` | Adds the strength to one of [the rules' numbers](#numbers) |
 | `loses_turn` | Their [clock](rules.md#clocks) stops for a turn. Only for enemies |
+| `only` | `"you"` or `"them"`, if it means nothing to the other side. So one aura can do something different to each, as Slow does |
 | `marker` | It does nothing itself, because something else looks for it |
 | Any [moment](#moments) | What happens then |
 | `once_a_turn` | Whatever it does at its moments, it only does the first time each turn, counting all of them together |
@@ -364,10 +367,12 @@ Effects happen in the order they're written in the file, whichever you had first
 | `bloodied_damage` | Extra attack damage for each full quarter of the attacker's health lost |
 | `windup_damage` | Extra damage for each turn an enemy spends winding up a slow attack before it lands |
 | `drawn_out_damage` | Extra damage on an enemy's quick attacks for each turn the fight has lasted before they land. The first turn adds nothing |
-| `extra_turns` | Extra turns for an enemy's slow attacks from a starting aura, without the usual delay penalty |
+| `extra_turns`, `fewer_turns` | More or fewer turns for an enemy's slow attacks, as they start, without the usual delay penalty. They always take at least 1 |
+| `damage_stopped` | Less damage from every hit and each turn, down to 1. Not from true damage |
+| `damage_returned` | Damage to whoever lands an attack on them |
 | `shelter` | A percentage off hits on everyone behind them. Only the best one counts |
 | `held_damage` | Extra damage for each turn an attack card has stayed in your hand |
-| `breath_lost` | How much less exertion you recover each turn, down to zero recovery |
+| `breath_lost`, `breath_gained` | How much less or more exertion you recover each turn, down to zero recovery |
 | `extra_pips` | How much longer your exertion bar is |
 | `hand_size` | How many more cards you can hold as a turn starts |
 | `max_health_lost` | A percentage off your maximum health |
@@ -377,21 +382,36 @@ Effects happen in the order they're written in the file, whichever you had first
 | `strike_damage` | What your strikes gain |
 | `spread` | The percentage of what you do to one enemy that reaches the ones beside it |
 
-Only `damage_taken`, `damage_dealt`, `bloodied_damage`, `windup_damage`, `drawn_out_damage`, `extra_turns`, and `shelter` do anything for an enemy.
+Only `damage_taken`, `damage_dealt`, `bloodied_damage`, `windup_damage`, `drawn_out_damage`, `extra_turns`, `fewer_turns`, `damage_stopped`, `damage_returned`, and `shelter` do anything for an enemy.
 
 ### Auras
 
 | Field | What it does |
 |---|---|
 | `effects` | Which ones, and how strong. `true` means 1 |
-| `lasts` | How many of your turns. If it's left out, time doesn't end it |
-| `spent_by` | What uses it up: a `"hit"` or a `"lost_turn"` takes one stack, and your next `"attack"` takes all of them |
-| `held` | Ends when the enemy who gave it dies |
-| `ends` | Makes it outlast the fight: until you `"rest"`, for the rest of the `"level"`, or for the rest of the `"run"`. It can't have `lasts` or `held`, or do anything when it goes |
+| `lasts` | How many of your turns, unless whatever gives it [says otherwise](#how-long-it-lasts). If neither does, time doesn't end it |
+| `ends` | What else ends it, unless whatever gives it says otherwise. It takes the same words |
+| `more` | What [getting more of it](auras.md#getting-more-of-the-same) does: `"starts_again"`, or `"lasts_longer"`. Otherwise, it builds up, and each part ends in its own time |
+| `spent_by` | Only `"lost_turn"`, which takes one stack for each turn they lose |
 | `max_stacks` | The most that count. 1 if left out |
 | `card`, and `text` | Each stack puts this negative card in your deck as a fight starts. The aura has to outlast a fight |
 | `cards` | A list of cards from a trap that each stack puts in your deck for one fight. It can't do anything else, and its text is written for you |
 | Any [moment](#moments), and `text` | For something only this aura does |
+
+#### How long it lasts
+
+`apply`, `gain`, `apply_all`, and `apply_others` can say how long it's for, after how much:
+
+| Written as | It ends |
+|---|---|
+| `apply("fierce", 2)` | However the aura says, or with the fight |
+| `apply("fierce", 2, 3)` | After 3 of your turns |
+| `"hit"` | With the next hit they take, however much of it there is |
+| `"attack"` | With your next attack |
+| `"death"` | When the enemy who gave it dies |
+| `"rest"`, `"level"`, `"run"` | When you rest, go down a level, or finish the run. Only on you, and these outlast the fight |
+
+An aura that outlasts a fight can't have `lasts`, or do anything when it goes.
 
 ### Moments
 
@@ -417,7 +437,7 @@ And these are for you, so they're what most talents use. The ones marked * aren'
 | `on_blow` | Once per damaging direct blow. Reactions cannot trigger it recursively | Damage dealt by this blow |
 | `on_attack` | You've attacked someone. If it happens twice, so does this | |
 | `on_break` | You've broken someone's attack | How much it would have hurt you |
-| `on_slip` | You've just slipped someone's attack, before it lands | |
+| `on_blind` | You've just Blinded someone, before they miss | |
 | `on_dodge` | Someone's attack has missed you | |
 | `on_hurt` | An attack got past your block | How much got through |
 | `on_unhurt` * | Everyone's had a turn, and no attack hurt you | |
@@ -439,13 +459,13 @@ And these are for you, so they're what most talents use. The ones marked * aren'
 
 ```lua
 effect {
-  id = "burning", name = "Burning", text = "{n} damage a turn", on_turn = { hurt(n) },
-  before_applied = function(game, who) return not game:has(who, "wet") end,
+  id = "burning", name = "Burning", text = "{n} damage a turn", on_turn = { hurt(n, "fire") },
+  before_applied = function(game, who, aura) return aura.from == nil or not game:has(aura.from, "wet") end,
 }
 ```
 
 - **`who`** is whoever has the aura. If that's an enemy, it has the same fields as [`me`](#enemies-that-think).
-- **`aura`** has `stacks`, `amount` (the strength for every stack), `size`, and `why` when it's being removed: `"time"`, `"spent"`, `"cured"`, `"death"`, or `"giver_died"`.
+- **`aura`** has `stacks`, `amount` (the strength for every stack), `size`, `from` (the enemy who gave it, or `nil`), and `why` when it's being removed: `"time"`, `"spent"`, `"cured"`, `"death"`, or `"giver_died"`.
 - **`before_applied` is a question,** so it can only look, and has to return `true` or `false`.
 - **Auras that keep setting each other off** stop the game, and say which one it was.
 
@@ -458,7 +478,7 @@ Everything in [the dungeon](dungeon.md) is in `delve.lua`, with a comment above 
 ```lua
 delve_card {
   id = "thin_air", name = "Thin air", kind = "terrain", on_held = { grow() }, on_won = { grow() },
-  on_fight = { gain("thin_air", { 1, 2, 3 }), apply("slowed") },
+  on_fight = { gain("slow", { 1, 2, 3 }), apply("slow") },
   challenge = {
     text = "don't overexert",
     kept = function(fight) return fight.overexerted == 0 end,
@@ -466,10 +486,10 @@ delve_card {
     on_broken = { strain(1) },
   },
 }
-delve_pair { id = "hound_rats", name = "The Hound leads the pack", cards = { "hound", "rats" }, on = "rats", aura = "led" }
+delve_pair { id = "hound_rats", name = "The Hound leads the pack", cards = { "hound", "rats" }, on = "rats", gives = { apply("fierce", 2) } }
 delve_stop {
   id = "crypt", name = "Crypt", guard = "ogre", on_arrive = { items { 2, 3, 3 } },
-  on_unmet = { apply("riled", { 2, 3, 3 }), apply("dug_in"), apply("unrelenting") },
+  on_unmet = { apply("fierce", { 2, 3, 3 }), apply("mending", 2), apply("harrying") },
 }
 delve_ask { id = "full", name = "Leave no empty places", met = function(floor) return floor.empty == 0 end }
 ```
@@ -505,7 +525,7 @@ delve_ask { id = "full", name = "Leave no empty places", met = function(floor) r
 | `appears` | It might be drawn, or put on the board. It's a function, told the threat level, that says whether you could meet it yet | Monsters |
 | `fits` | You put it on a card. It's a function, told how many of the same are there already. Only one fits if it's left out | Tools |
 
-**A neighbour can be a kind, a tag, or the ID of one card,** the same as what a tool can go `on`. What a gamble `likes` can also be `"empty"`, for an empty place. So `for_each_beside = { hound = { apply("led") } }` only counts Hounds.
+**A neighbour can be a kind, a tag, or the ID of one card,** the same as what a tool can go `on`. What a gamble `likes` can also be `"empty"`, for an empty place. So `for_each_beside = { hound = { apply("fierce", 2) } }` only counts Hounds.
 
 ### What a card on the board can do
 
@@ -598,7 +618,7 @@ A `delve` has its `keeper`, the tools it `finds` for you, and a `deck` for each 
 
 ```lua
 card {
-  id = "trip", name = "Trip", cost = 2, on_use = { damage(2), apply("tangled") },
+  id = "trip", name = "Trip", cost = 2, on_use = { damage(2), apply("stunned") },
   suits = function(you) if you:knows("heavy_hands") then return 5 end return 2 end,
 }
 ```

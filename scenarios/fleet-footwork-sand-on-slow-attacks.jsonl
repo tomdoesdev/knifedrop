@@ -1,0 +1,6 @@
+{"note":"Blinding an Ogre as its attack lands gets your footwork back, so you're never stuck without it against one on its own."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"talents":["striker"],"exertion":9,"hand":["lunge"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":3}]}}
+{"play":"lunge","expect":{"round":2,"auras":{"striker":1,"flat_footed":1}}}
+{"end":true,"expect":{"round":3,"loses":24}}
+{"play":"pocket_sand","expect":{"auras":{"striker":1,"fleet_footed":1},"loses":0}}
+{"end":true,"expect":{"health":50}}

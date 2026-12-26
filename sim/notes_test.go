@@ -29,10 +29,10 @@ func TestNotesExplainAuras(t *testing.T) {
 		}
 		names = append(names, n.Name)
 	}
-	if got := strings.Join(names, ", "); got != "Delayed, Trap, Off balance" {
+	if got := strings.Join(names, ", "); got != "Delayed, Trap, Vulnerability" {
 		t.Errorf("a Snare explains %s", got)
 	}
-	if text := c.Explained(); !strings.HasSuffix(text, "Off balance: +3 damage from hits, for one hit") {
+	if text := c.Explained(); !strings.HasSuffix(text, "Vulnerability: +3 damage from hits, until the next hit") {
 		t.Errorf("a Snare is explained as %q", text)
 	}
 }

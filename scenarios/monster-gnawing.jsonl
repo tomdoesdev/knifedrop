@@ -2,4 +2,4 @@
 {"setup":{"seed":1,"hand":["brace","brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"rat","at":"r1","auras":{"gnawing":1}}]}}
 {"play":"brace"}
 {"end":true,"expect":{"health":50,"auras":{}}}
-{"end":true,"expect":{"health":45,"auras":{"bleeding":1}}}
+{"end":true,"expect":{"health":46,"auras":{"bleeding":1}}}

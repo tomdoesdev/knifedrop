@@ -177,11 +177,11 @@ func (v *delver) ease(n int) {
 }
 
 // last gives you an aura that outlasts a fight.
-func (v *delver) last(id AuraID, n int, from string) {
-	i := slices.IndexFunc(v.Lasting, func(l Lasting) bool { return l.Aura == id && l.From == from })
+func (v *delver) last(id AuraID, n int, until Until, from string) {
+	i := slices.IndexFunc(v.Lasting, func(l Lasting) bool { return l.Aura == id && l.From == from && l.Until == until })
 	if i < 0 {
 		i = len(v.Lasting)
-		v.Lasting = append(v.Lasting, Lasting{Aura: id, From: from})
+		v.Lasting = append(v.Lasting, Lasting{Aura: id, From: from, Until: until})
 	}
 	v.Lasting[i].Stacks = min(v.Lasting[i].Stacks+n, id.Kind().MaxStacks)
 	v.emit(Event{Kind: AuraGained, Text: id.Kind().Name})

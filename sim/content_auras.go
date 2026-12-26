@@ -13,9 +13,12 @@ import (
 func (in *interpreter) readEffect(d *definition) Effect {
 	d.need("text")
 	e := Effect{ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
-		adds: Stat(d.text("adds")), losesTurn: d.flag("loses_turn"), onceATurn: d.flag("once_a_turn"), harms: d.flag("bad"), own: d.signsIn("signs"), order: len(in.effects), hooks: in.readHooks(d)}
+		adds: Stat(d.text("adds")), losesTurn: d.flag("loses_turn"), onceATurn: d.flag("once_a_turn"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), order: len(in.effects), hooks: in.readHooks(d)}
 	if d.has("adds") && !slices.Contains(stats, e.adds) {
 		d.fail("there's nothing called %q to add to", e.adds)
+	}
+	if !slices.Contains([]holder{"", youHave, theyHave}, e.only) {
+		d.fail("only should be %q or %q", youHave, theyHave)
 	}
 	e.checkDoes(d)
 	return e
@@ -35,28 +38,26 @@ func (e Effect) checkDoes(d *definition) {
 }
 
 func (in *interpreter) readAura(d *definition) Aura {
-	a := Aura{ID: AuraID(d.id), Name: d.text("name"), MaxStacks: max(1, d.number("max_stacks", 1)), Lasts: d.number("lasts", 1),
-		spentBy: d.text("spent_by"), held: d.flag("held"), card: CardID(d.text("card")), cards: ids[CardID](d.list("cards")), ends: d.text("ends"), harms: d.flag("bad")}
-	text := in.readParts(d, &a)
+	a := Aura{ID: AuraID(d.id), Name: d.text("name"), MaxStacks: max(1, d.number("max_stacks", 1)), usual: Term{d.number("lasts", 1), Until(d.text("ends"))},
+		more: stacking(d.text("more")), spentBy: d.text("spent_by"), card: CardID(d.text("card")), cards: ids[CardID](d.list("cards")), harms: d.flag("bad")}
+	in.readParts(d, &a)
 	if a.parts == nil && a.card == "" && a.cards == nil {
 		d.fail("does nothing")
 	}
-	if a.cards != nil && (a.parts != nil || a.card != "" || a.ends != "" || a.Lasts > 0) {
+	if a.cards != nil && (a.parts != nil || a.card != "" || a.usual != (Term{})) {
 		d.fail("cards is all it can do, because that happens before the fight starts, and it's for the whole fight")
 	}
-	a.Text = strings.Join(append(text, checkEndings(d, a)...), ", ")
+	checkEndings(d, a)
+	a.Text = a.words(1, "")
 	return a
 }
 
-// readParts reads what an aura does, and describes it. That's its effects, and
-// then anything it does itself.
-func (in *interpreter) readParts(d *definition, a *Aura) (text []string) {
+// readParts reads what an aura does. That's its effects, and then anything it does itself.
+func (in *interpreter) readParts(d *definition, a *Aura) {
 	strengths := in.readStrengths(d)
 	for _, e := range in.effects {
 		if n := strengths[e.ID]; n > 0 {
-			p := part{e, n}
-			a.parts = append(a.parts, p)
-			text = append(text, p.text())
+			a.parts = append(a.parts, part{e, n})
 		}
 	}
 	own := in.readHooks(d)
@@ -66,11 +67,10 @@ func (in *interpreter) readParts(d *definition, a *Aura) (text []string) {
 	switch {
 	case own.any() || a.card != "":
 		d.need("text")
-		text = append(text, d.text("text"))
+		a.own = d.text("text")
 	case d.text("text") != "":
 		d.fail("doesn't need text, because it's written from the effects")
 	}
-	return text
 }
 
 // readStrengths reads which effects an aura has, and how strong each one is.
@@ -98,49 +98,47 @@ func (in *interpreter) readStrengths(d *definition) map[EffectID]int {
 	return strengths
 }
 
-// checkEndings makes sure an aura can end the way it says, and describes it.
-// How many turns it lasts is left out, because that counts down.
-func checkEndings(d *definition, a Aura) (text []string) {
-	switch a.spentBy {
-	case "":
-	case spentByHit:
-		text = append(text, "for one hit")
-	case spentByAttack:
-		text = append(text, "for one attack")
-	case spentByLosingTurn:
-		if !a.losesTurn() {
-			d.fail("never loses a turn, so that can't use it up")
-		}
-	default:
-		d.fail("spent_by should be %q, %q, or %q", spentByHit, spentByAttack, spentByLosingTurn)
+// checkEndings makes sure an aura can end the way it says.
+func checkEndings(d *definition, a Aura) {
+	if a.usual.Until != "" && !a.usual.Until.Known() {
+		d.fail("ends should be one of these: %s", untilNames())
 	}
-	if a.held {
-		text = append(text, "while whoever gave it lives")
+	if !slices.Contains([]stacking{buildsUp, startsAgain, lastsLonger}, a.more) {
+		d.fail("more should be %q or %q, or left out if it builds up", startsAgain, lastsLonger)
 	}
-	if a.ends != "" {
-		return append(text, checkOutlasts(d, a))
+	switch {
+	case a.spentBy == "":
+	case a.spentBy != spentByLosingTurn:
+		d.fail("spent_by should be %q", spentByLosingTurn)
+	case !a.losesTurn():
+		d.fail("never loses a turn, so that can't use it up")
 	}
-	if a.card != "" {
+	if a.usual.Outlasts() {
+		checkOutlasts(d, a)
+	} else if a.card != "" {
 		d.fail("card needs ends, because it only goes in your deck as the next fight starts")
 	}
-	return text
+}
+
+// untilNames is everything that can end an aura, for whoever's writing one.
+func untilNames() string {
+	var names []string
+	for _, u := range slices.Sorted(maps.Keys(untils)) {
+		names = append(names, string(u))
+	}
+	return strings.Join(names, ", ")
 }
 
 // checkOutlasts is for an aura that's still there after the fight.
-func checkOutlasts(d *definition, a Aura) string {
-	text, ok := map[string]string{atRest: "until you rest", atLevelEnd: "until you go down a level", atRunEnd: "for the rest of the run"}[a.ends]
-	if !ok {
-		d.fail("ends should be %q, %q, or %q", atRest, atLevelEnd, atRunEnd)
-	}
-	if a.Lasts > 0 || a.held {
-		d.fail("ends means it outlasts the fight, so it can't also use lasts or held")
+func checkOutlasts(d *definition, a Aura) {
+	if a.usual.Turns > 0 {
+		d.fail("%q means it outlasts the fight, so it can't also use lasts", a.usual.Until)
 	}
 	for _, when := range []When{beforeRemoved, onTimeUp, afterRemoved, onGiverDied} {
 		if len(a.reactions(when)) > 0 {
 			d.fail("can end outside a fight, where nothing can react, so it can't use %s", when)
 		}
 	}
-	return text
 }
 
 // readHooks reads what happens at each moment.
@@ -164,22 +162,6 @@ func (in *interpreter) readHooks(d *definition) hooks {
 		}
 	}
 	return h
-}
-
-// auraNamed reads which aura something gives out. An enemy can lose a turn, but
-// you can't.
-func (in *interpreter) auraNamed(d *definition, field string, toYou bool) (Aura, bool) {
-	id := AuraID(d.text(field))
-	if id == "" {
-		return Aura{}, false
-	}
-	a, ok := in.auras[id]
-	if !ok {
-		d.fail("there's no aura called %q", id)
-	} else if toYou && a.losesTurn() {
-		d.fail("%s only works on enemies", id)
-	}
-	return a, ok
 }
 
 func (in *interpreter) checkAuras() error {

@@ -227,8 +227,8 @@ func (m *muster) faceRoom() {
 		if n == 0 || d.meets(floor) {
 			continue
 		}
-		m.AllEnemies = append(m.AllEnemies, AuraStack{r.aura, n})
-		m.because("Everyone here is %s, because floor %d doesn't have what it asks for", r.aura.stacked(n), floor+1)
+		m.AllEnemies = append(m.AllEnemies, r.gives(n, fmt.Sprintf("Floor %d", floor+1)))
+		m.because("Everyone here gets %s, because floor %d doesn't have what it asks for", r.named(n), floor+1)
 	}
 }
 
@@ -258,5 +258,5 @@ func (r Room) comes(floor, level int) string {
 	}
 	given := r.onUnmet[floor]
 	n := given.n.At(level)
-	return fmt.Sprintf("If not, everyone on floor %d is %s: %s", board.Floors, given.aura.stacked(n), given.aura.Kind().scaledText(n))
+	return fmt.Sprintf("If not, everyone on floor %d gets %s", board.Floors, given.meaning(n, theyHave))
 }

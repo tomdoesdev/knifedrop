@@ -1,5 +1,5 @@
 {"note": "Killing whoever made you bleed doesn't stop the bleeding."}
 {"setup": {"seed": 1, "hand": [], "draw": ["punch", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "cutthroat", "at": "r1", "health": 6}, {"id": "archer", "at": "r2", "step": 1}]}}
-{"end": true, "expect": {"health": 36, "auras": {"bleeding": 1}}}
-{"play": "punch", "at": "r3", "expect": {"auras": {"bleeding": 1}, "enemies": [{"at": "r2"}]}}
-{"end": true, "expect": {"health": 34, "auras": {}}}
+{"end": true, "expect": {"health": 37, "auras":{"bleeding":1}}}
+{"play": "punch", "at": "r3", "expect": {"auras":{"bleeding":1}, "enemies": [{"at": "r2"}]}}
+{"end": true, "expect": {"health": 36, "auras":{}}}

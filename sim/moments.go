@@ -26,13 +26,14 @@ const (
 	// These are for an enemy that has it.
 	onHurting When = "on_hurting" // it's just got an attack past your block
 	onMiss    When = "on_miss"    // its attack has just missed you
+	onDeath   When = "on_death"   // it's died. This is only for an enemy itself, and not an aura
 
 	// And these are for you.
 	onFightStart When = "on_fight_start"
 	onBlow       When = "on_blow"      // each direct hit from one of your attacks
 	onAttack     When = "on_attack"    // you've attacked someone, once for each time the card happens
 	onBreak      When = "on_break"     // you've broken someone's attack
-	onSlip       When = "on_slip"      // you've just slipped someone's attack, before it lands
+	onBlind      When = "on_blind"     // you've just Blinded someone, before they miss
 	onDodge      When = "on_dodge"     // someone's attack has missed you
 	onHurt       When = "on_hurt"      // an attack got past your block
 	onUnhurt     When = "on_unhurt"    // everyone's had a turn, and no attack hurt you
@@ -75,7 +76,7 @@ var moments = []momentKind{
 	{when: onFightStart, nobody: true},
 	{when: onAttack}, {when: onBlow, size: "damage from this blow"},
 	{when: onBreak, size: "how much it would have hurt you"},
-	{when: onSlip}, {when: onDodge},
+	{when: onBlind}, {when: onDodge},
 	{when: onHurt, size: "how much got through"},
 	{when: onUnhurt, nobody: true},
 	{when: onKill, size: "how much of the blow was left over"},
@@ -89,9 +90,10 @@ var moments = []momentKind{
 // moment is what a reaction gets to know.
 type moment struct {
 	stacks int
-	amount int    // the effect's strength, for every stack
-	why    ending // only when it's being removed
-	aura   AuraID // the one that's reacting
+	giver  Subject // the enemy who's giving it to someone, only when that could be refused
+	amount int     // the effect's strength, for every stack
+	why    ending  // only when it's being removed
+	aura   AuraID  // the one that's reacting
 
 	them   Subject // the enemy it's about, or You if there isn't one
 	at     Rank    // where they are, or were
@@ -175,7 +177,7 @@ func (f *Fight) reacts(who Subject, r reaction, when When, m moment) {
 	if r.part.onceATurn && !f.firstTime(who, r.part.ID) {
 		return
 	}
-	f.inTheNameOf(r, m, func(m moment) { r.part.on[when](f, who, m) })
+	f.inTheNameOf(who, r, m, func(m moment) { r.part.on[when](f, who, m) })
 }
 
 // reacted is something that only happens once a turn, and has.
@@ -196,14 +198,14 @@ func (f *Fight) firstTime(who Subject, id EffectID) bool {
 
 const tooDeep = 20 // auras setting off auras
 
-// inTheNameOf does something because of an aura. Whatever that leads to is in the aura's
-// name, and it isn't you hitting anyone, so your bonuses don't count.
-func (f *Fight) inTheNameOf(r reaction, m moment, do func(moment)) {
+// inTheNameOf does something because of an aura of someone's. Whatever that leads to is in the
+// aura's name, and it isn't you hitting anyone, so your bonuses don't count.
+func (f *Fight) inTheNameOf(who Subject, r reaction, m moment, do func(moment)) {
 	if f.reacting++; f.reacting > tooDeep {
 		panic(fmt.Sprintf("aura %s: it never stops setting itself off", r.aura.ID))
 	}
 	was, cause := f.source, f.cause
-	f.source, f.cause = source{name: string(r.aura.ID)}, r.part.Name
+	f.source, f.cause = source{name: string(r.aura.ID), enemy: who}, r.part.Name
 	m.amount, m.aura = r.part.strength*m.stacks, r.aura.ID
 	f.withBonus(0, func() { do(m) })
 	f.source, f.cause = was, cause
@@ -212,10 +214,10 @@ func (f *Fight) inTheNameOf(r reaction, m moment, do func(moment)) {
 
 // refuses is whether anything about an aura stops someone from having it.
 func (f *Fight) refuses(who Subject, a Aura, stacks int) bool {
-	refused := false
+	refused, now := false, moment{stacks: stacks, giver: f.source.enemy}
 	for _, p := range a.parts {
 		if p.beforeApplied != nil && !refused {
-			f.inTheNameOf(reaction{a, p}, moment{stacks: stacks}, func(m moment) { refused = !p.beforeApplied(f, who, m) })
+			f.inTheNameOf(who, reaction{a, p}, now, func(m moment) { refused = !p.beforeApplied(f, who, m) })
 		}
 	}
 	return refused

@@ -158,7 +158,7 @@ func (r *Run) Legal() []Command {
 
 // restHelps says whether resting would do anything. The first time always does.
 func (r *Run) restHelps() bool {
-	return !r.Delve.Used || r.Strains() > 0 || slices.ContainsFunc(r.Lasting, func(l Lasting) bool { return l.Aura.Kind().ends == atRest })
+	return !r.Delve.Used || r.Strains() > 0 || slices.ContainsFunc(r.Lasting, func(l Lasting) bool { return l.Until == atRest })
 }
 
 // fightSeed only depends on the run and the fight's number, so a fight is the

@@ -259,7 +259,7 @@
 | **Sealed Coffin** | An empty place, so there's room to open it carefully | Items | Someone climbs out, and joins your next fight |
 | **Shrine** | A fight you've already won | You're blessed for the rest of the board | You're cursed for the rest of the board |
 | **Strange idol** | A prize | Those prizes count 3 more danger | The dungeon adds another monster next round |
-| **Glowing mushrooms** | Terrain | It counts as a gap | You start the next fight off balance |
+| **Glowing mushrooms** | Terrain | It counts as a gap | You start the next fight with Vulnerability until the next hit |
 
 - **You know the odds, and never the result.** Both outcomes are there to see before you walk. So it's a risk you chose, and not a nasty surprise.
 - **Each one likes something different,** so they pull against the rest of your plan.

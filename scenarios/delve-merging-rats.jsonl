@@ -3,4 +3,4 @@
 {"put": "rats", "in": 1}
 {"put": "rats", "in": 1}
 {"put": "rats", "in": 1, "expect": {"run": {"delve": {"row": ["rats*3", "", "", "", "", "", "", "", ""], "hand": [], "ahead": {"fights": ["6 Rats"]}}}}}
-{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "rat", "auras": {}}, {"at": "r2", "id": "rat", "auras": {}}, {"at": "r3", "id": "rat", "auras": {}}, {"at": "r4", "id": "rat", "auras": {}}, {"at": "r5", "id": "rat", "auras": {}}, {"at": "r6", "id": "rat", "auras": {}}]}}
+{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "rat", "auras":{}}, {"at": "r2", "id": "rat", "auras":{}}, {"at": "r3", "id": "rat", "auras":{}}, {"at": "r4", "id": "rat", "auras":{}}, {"at": "r5", "id": "rat", "auras":{}}, {"at": "r6", "id": "rat", "auras":{}}]}}

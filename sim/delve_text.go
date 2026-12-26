@@ -74,7 +74,7 @@ func said(all []rowDeed, level int) string {
 func (c *DelveCard) terrainText() string {
 	var you, them []string
 	for _, r := range c.Kind().onFight {
-		text := r.aura.Kind().scaledText(r.n.At(c.Level))
+		text := r.aura.Kind().words(r.n.At(c.Level), r.on())
 		if r.yours {
 			you = append(you, text)
 		} else {
@@ -121,7 +121,7 @@ func (s *sentences) tell(all []rowDeed, level int, say func(r rowDeed, n int) st
 
 func happening(r rowDeed, n int) string { return r.say(n) }
 func fighting(r rowDeed, n int) string  { return r.starts(n) }
-func carrying(r rowDeed, n int) string  { return r.on(n) }
+func carrying(r rowDeed, n int) string  { return r.upon(n) }
 func levelled(r rowDeed, n int) string  { return r.can(n) }
 
 // number is for anything that only matters if it's more than nothing.
@@ -129,11 +129,7 @@ func (s *sentences) number(format string, n int) { s.say(n > 0, format, n) }
 
 // stacked is an aura's name in the middle of a sentence, and how many there are.
 func (id AuraID) stacked(n int) string {
-	name := strings.ToLower(id.Kind().Name)
-	if n > 1 {
-		return fmt.Sprintf("%s (%d)", name, n)
-	}
-	return name
+	return id.Kind().counted(n)
 }
 
 // monsters is who you'd fight.
@@ -268,14 +264,14 @@ func (k StopKind) Text(level int) string {
 	s.say(found != "", "you find %s", found)
 	s.say(k.opens(), "open it for %s", k.finds(k.onOpen, level))
 	s.say(k.onMet != nil, "do what each floor asks on the way, and get: %s", said(k.onMet, level))
-	s.say(k.onUnmet != nil, "do what each floor asks on the way, or everyone on the last one is: %s", starting(k.onUnmet, level))
+	s.say(k.onUnmet != nil, "do what each floor asks on the way, or everyone on the last one gets: %s", starting(k.onUnmet, level))
 	return s.text()
 }
 
 // starting is every aura in a list, by name.
 func starting(all []rowDeed, level int) string {
 	var s sentences
-	s.tell(all, level, func(r rowDeed, n int) string { return r.aura.stacked(n) })
+	s.tell(all, level, func(r rowDeed, n int) string { return r.named(n) })
 	return strings.Join(s, ", ")
 }
 

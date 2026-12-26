@@ -1,5 +1,0 @@
-{"note":"A slow attack can be slipped too, on the turn it lands, however hard it hits."}
-{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["slip"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":1}]}}
-{"expect":{"loses":24}}
-{"play":"slip","expect":{"loses":0,"enemies":[{"at":"r1","hits":0,"plan":"misses you"}]}}
-{"end":true,"expect":{"health":50,"said":["swings at you, and misses"]}}

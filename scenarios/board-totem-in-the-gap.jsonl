@@ -6,4 +6,4 @@
 {"belt": "bomb", "at": "r1", "expect": {"run": {"delve": {"row": ["trinket", "standing_totem", "ogre", "chest", "rats", "", "", "", ""], "ahead": {"danger": [1, 2], "tired": [false, true]}}}}}
 {"walk": true}
 {"reload": true}
-{"walk": true, "expect": {"exertion": 0, "enemies": [{"at": "r1", "id": "ogre", "auras": {"watched": 1}}]}}
+{"walk": true, "expect": {"exertion": 0, "enemies": [{"at": "r1", "id": "ogre", "auras":{"vulnerability":2}}]}}

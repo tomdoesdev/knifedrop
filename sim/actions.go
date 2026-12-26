@@ -9,20 +9,16 @@ import (
 // what happened. Auras have their own, in grants.go. The ones a script can use
 // are listed in scripts_game.go.
 
-func (f *Fight) damage(target Rank, n int) {
+func (f *Fight) damage(target Rank, n int, t DamageType) {
 	i := f.enemyAt(target)
-	if i < 0 {
-		return // it died earlier in the same card
+	if i < 0 || f.stops(f.Enemies[i].num) {
+		return // it died earlier in the same card, or this never hit it
 	}
 	e := &f.Enemies[i]
-	n = f.sheltered(*e, n+f.bonus+f.extra(e.num, DamageTaken))
-	// Capture the target before a kill or break can remove it. Reactions run
-	// without swinging, so their damage never triggers another on-blow effect.
-	if f.swinging && n > 0 {
-		defer f.happens(You, onBlow, f.about(e.num, n))
-	}
+	n = f.sheltered(*e, f.softened(e.num, n+f.bonus+f.extra(e.num, DamageTaken), t))
+	defer f.afterBlow(e.num, n)()
 	e.Health -= n
-	hurt := Event{Kind: EnemyHurt, Target: target, Amount: n}
+	hurt := Event{Kind: EnemyHurt, Target: target, Amount: n, Type: t}
 	if f.swinging {
 		hurt.Card = f.using // distinguish direct blows from damage caused by reactions
 	}
@@ -36,8 +32,22 @@ func (f *Fight) damage(target Rank, n int) {
 	f.wasHit(who)
 }
 
+// afterBlow is what comes of hitting someone yourself. It's worked out before a kill or a
+// break can remove them. Reactions run without swinging, so what they do never sets off
+// any more.
+func (f *Fight) afterBlow(who Subject, n int) func() {
+	if !f.swinging || n == 0 {
+		return func() {}
+	}
+	m, thorns := f.about(who, n), f.extra(who, DamageReturned)
+	return func() {
+		f.happens(You, onBlow, m)
+		f.prick(You, thorns)
+	}
+}
+
 // sweep hits whoever's in a rank, and in the ones on either side.
-func (f *Fight) sweep(target Rank, n int) {
+func (f *Fight) sweep(target Rank, n int, t DamageType) {
 	var hit []Rank // gathered first, because enemies that die leave the list
 	for _, e := range f.Enemies {
 		if target.swept(e.At) {
@@ -45,7 +55,7 @@ func (f *Fight) sweep(target Rank, n int) {
 		}
 	}
 	for _, at := range hit {
-		f.damage(at, n)
+		f.damage(at, n, t)
 	}
 }
 
@@ -53,7 +63,7 @@ func (f *Fight) sweep(target Rank, n int) {
 func (f *Fight) push(from Rank) {
 	i := f.enemyAt(from)
 	to, room := from.pushed()
-	if i < 0 || !room {
+	if i < 0 || !room || f.stands(f.Enemies[i].num) {
 		return
 	}
 	pushed, into := f.Enemies[i].num, f.whoIsAt(to)
@@ -65,7 +75,12 @@ func (f *Fight) push(from Rank) {
 }
 
 // drag moves an enemy to the front, swapping it with anyone there.
-func (f *Fight) drag(from Rank) { f.toFront(from, EnemyDragged) }
+func (f *Fight) drag(from Rank) {
+	if i := f.enemyAt(from); i >= 0 && from > 0 && f.stands(f.Enemies[i].num) {
+		return
+	}
+	f.toFront(from, EnemyDragged)
+}
 
 func (f *Fight) toFront(from Rank, how EventKind) {
 	i := f.enemyAt(from)
@@ -110,13 +125,19 @@ func (f *Fight) killWith(i, left int) {
 	}
 	f.Enemies = slices.Delete(f.Enemies, i, i+1)
 	f.endAuras(died, false, func(g grant) bool { return g.on == e.num })
-	f.endAuras(giverDied, true, func(g grant) bool { return g.from.enemy == e.num && g.aura.Kind().held })
+	f.endAuras(giverDied, true, func(g grant) bool { return g.from.enemy == e.num && g.until == untilDeath })
+	if do := e.kind().onDeath; do != nil {
+		f.as(source{enemy: e.num}, func() { do(f, e.num, moment{them: e.num, at: e.At}) })
+	}
 	f.happens(You, onKill, moment{them: e.num, at: e.At, size: left})
 }
 
 // hurtPlayer takes block off first, then whatever you dodge, and returns how much got
-// through. If you dodge all of it, it never hit you.
-func (f *Fight) hurtPlayer(by Enemy, n int) int {
+// through. If something stops it, or you dodge all of it, it never hit you.
+func (f *Fight) hurtPlayer(by Enemy, n int, t DamageType) int {
+	if f.stops(You) {
+		return 0
+	}
 	blocked := f.soak(n)
 	dodged := f.getAway(by.num, n-blocked)
 	if dodged > 0 && dodged == n {
@@ -124,8 +145,9 @@ func (f *Fight) hurtPlayer(by Enemy, n int) int {
 	}
 	through := n - blocked - dodged
 	f.Health -= through
-	f.tell(by.num, Event{Kind: PlayerAttacked, Amount: through, Blocked: blocked})
+	f.tell(by.num, Event{Kind: PlayerAttacked, Amount: through, Blocked: blocked, Type: t})
 	f.wasHit(You)
+	f.prick(by.num, f.extra(You, DamageReturned))
 	if through > 0 {
 		f.wasHurt = true
 		f.happens(You, onHurt, f.about(by.num, through))
@@ -154,7 +176,7 @@ func (f *Fight) gainBlock(n int) {
 }
 
 func (f *Fight) heal(n int) {
-	if n = min(n, f.MaxHealth()-f.Health); n > 0 {
+	if n = min(f.healing(You, n), f.MaxHealth()-f.Health); n > 0 {
 		f.Health += n
 		f.emit(Event{Kind: Healed, Amount: n})
 	}
@@ -171,7 +193,7 @@ func (f *Fight) mend(who Subject, n int) {
 		return
 	}
 	e := &f.Enemies[i]
-	if n = min(n, e.MaxHealth()-e.Health); n > 0 {
+	if n = min(f.healing(who, n), e.MaxHealth()-e.Health); n > 0 {
 		e.Health += n
 		f.tell(who, Event{Kind: EnemyHealed, Amount: n})
 	}

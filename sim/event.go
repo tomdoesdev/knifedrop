@@ -16,6 +16,9 @@ const (
 	AuraEnded                        // Name, or nobody for you, Text is the aura
 	AuraRefused                      // Name, or nobody for you, couldn't get Text
 	AuraHurt                         // Name, or nobody for you, Text is the effect, Amount
+	HitStopped                       // Name, or nobody for you, had an attack stopped before it hit them
+	EnemyStood                       // Name couldn't be pushed or dragged
+	EnemyStuck                       // Name wanted to move, but it can't
 	EnemyLostTurn                    // Name, Text is the aura
 	EnemyMoved                       // Name, Target is where it ended up
 	EnemyWaited                      // Name wanted to move, but there was no room
@@ -120,6 +123,7 @@ type Event struct {
 	Amount  int
 	Blocked int
 	Text    string
+	Type    DamageType // for damage
 }
 
 // cardEvent is something that happened to a card or item.

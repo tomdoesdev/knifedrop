@@ -143,7 +143,7 @@ func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
 	c.guards = u.any(func(do deed) bool { return do.guards || in.auras[do.gives].has(weaving) })
 	c.evades = u.any(evades)
 	c.passes = u.any(func(do deed) bool { return do.passes })
-	c.slips = u.any(func(do deed) bool { return in.auras[do.gives].has(misses) })
+	c.timed = u.any(func(do deed) bool { return do.timed != nil && do.timed(&in.content) })
 	if c.evades && u.any(func(do deed) bool { return do.to == toThem && !evades(do) }) {
 		d.fail("moves you out of the way, so it can't be part of an attack")
 	}

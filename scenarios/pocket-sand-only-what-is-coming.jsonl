@@ -1,0 +1,4 @@
+{"note":"You can't throw Pocket Sand until someone's attack is about to land, or at someone who can't reach you yet."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["pocket_sand"],"enemies":[{"id":"ogre","at":"r1"},{"id":"skeleton","at":"r3","step":1}]}}
+{"play":"pocket_sand","at":"r1","fails":"aren't about to hit you"}
+{"play":"pocket_sand","at":"r3","fails":"aren't about to hit you"}

@@ -1,3 +1,3 @@
 {"note": "Losing health to a fire doesn't use up anything that waits for a hit."}
-{"setup": {"seed": 1, "hand": [], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1", "auras": {"off_balance": 1, "burning": 1}}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "health": 44, "auras": {"off_balance": 1, "burning": 1}}]}}
+{"setup": {"seed": 1, "hand": [], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1", "auras":{"vulnerability":{"stacks":3,"until":"hit"},"burning":2}}]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 44, "auras":{"vulnerability":{"stacks":3,"until":"hit"},"burning":2}}]}}

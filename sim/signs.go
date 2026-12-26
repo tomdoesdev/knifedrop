@@ -20,6 +20,8 @@ type Sign struct {
 	Coin  bool   `json:"coin,omitempty"`  // it's an aura, so it stays on someone
 	Good  bool   `json:"good,omitempty"`  // for whoever has it
 	Turns int    `json:"turns,omitempty"` // how long it lasts, or 0 if time doesn't end it
+	Until Until  `json:"until,omitempty"` // what else ends it, if anything does
+	On    holder `json:"on,omitempty"`    // whose side it's on, if it's an aura and that's known
 }
 
 // Signs is a line of them, read from left to right.
@@ -214,19 +216,43 @@ func showing(words ...string) show {
 	return func(signing) []Signs { return []Signs{means(words...)} }
 }
 
-// coins is for one that gives out an aura.
-func coins(id AuraID, q quantity) show {
-	return func(s signing) []Signs { return []Signs{{s.auras[id].Sign(max(1, s.amount(q)))}} }
+// coins is for a deed that gives out an aura.
+func (it gift) coins(on holder) show {
+	return func(s signing) []Signs {
+		coin := s.auras[it.aura].Sign(max(1, s.amount(it.n)), it.term)
+		coin.On = on
+		return []Signs{{coin}}
+	}
+}
+
+// curing is getting rid of whatever has an effect. It shows the aura that's named after it.
+func curing(id EffectID) show {
+	return func(s signing) []Signs {
+		a, named := s.auras[AuraID(id)]
+		if !named {
+			return []Signs{means(SignClearing)}
+		}
+		return []Signs{{{Means: SignNo}, {Means: string(a.ID), Coin: true, Good: !a.bad()}}}
+	}
 }
 
 // Sign is an aura as a coin. Its number is the first of its effects to have one, with every
-// stack counted.
-func (a Aura) Sign(stacks int) Sign {
-	s := Sign{Means: string(a.ID), Coin: true, Good: !a.bad(), Turns: a.Lasts}
+// stack counted. It says how long it's for, or how long it usually is if you don't.
+func (a Aura) Sign(stacks int, t Term) Sign {
+	t = t.or(a.usual)
+	s := Sign{Means: string(a.ID), Coin: true, Good: !a.bad(), Turns: t.Turns, Until: t.Until}
 	if p, ok := find(a.parts, part.counts); ok {
 		s.N = p.strength * min(stacks, a.MaxStacks)
 	}
 	return s
+}
+
+// stacksIn is how many stacks a coin stands for.
+func (a Aura) stacksIn(s Sign) int {
+	if p, ok := find(a.parts, part.counts); ok {
+		return max(1, s.N/p.strength)
+	}
+	return 1
 }
 
 // counts is whether the player's told how strong it is.
@@ -294,7 +320,7 @@ var momentSigns = map[When]Signs{
 	onApplied: means(SignStarting), onTurn: means(SignEachTurn), onTimeUp: means(SignLater),
 	onHurting: means(SignThrough), onMiss: means(SignMissing), onLand: nil,
 	onFightStart: means(SignStarting), onAttack: means(SignAttackCard), onBlow: means(SignDamaging), onBreak: means(SignBreaking),
-	onSlip: means(SignMissing), onDodge: means(SignDodged), onHurt: means(SignHurting), onUnhurt: means(SignNo, SignHurting),
+	onBlind: means(SignMissing), onDodge: means(SignDodged), onHurt: means(SignHurting), onUnhurt: means(SignNo, SignHurting),
 	onKill: means(SignDying), onCollide: means(SignPushing), onChain: means(SignChaining), onFinisher: means(SignBonusCard),
 	onClear: means(SignBadCard, SignClearing), onOverexert: means(SignOverexerts), onWait: means(SignNo, SignAnyCard), onStrike: means(SignLater),
 }
@@ -306,7 +332,11 @@ var statSigns = map[Stat]func(n int) Signs{
 	BloodiedDamage: plus(means(SignHurting), SignDamaging),
 	WindupDamage:   plus(means(SignLater), SignDamaging),
 	DrawnOutDamage: plus(means(SignEachTurn), SignDamaging),
+	DamageStopped:  func(n int) Signs { return Signs{{Means: SignHurting, N: -n}} },
+	DamageReturned: plus(means(SignHurting), SignDamaging),
 	ExtraTurns:     plus(nil, SignDelaying),
+	FewerTurns:     func(n int) Signs { return Signs{{Means: SignDelaying, N: -n}} },
+	BreathGained:   plus(nil, SignBreathing),
 	Shelter:        func(int) Signs { return means(SignEveryone, SignThen, SignBlocking) },
 	HeldDamage:     plus(means(SignHoldingOn), SignDamaging),
 	ExtraPips:      plus(nil, SignExerting),
@@ -334,7 +364,10 @@ func plus(when Signs, what string) func(int) Signs {
 }
 
 // signs is everything an effect does, at a strength.
-func (p part) signs(c *content, stacks int) []Signs {
+func (p part) signs(c *content, stacks int, on holder) []Signs {
+	if !p.only.counts(on) {
+		return nil
+	}
 	s := signing{c, p.strength * stacks}
 	if p.own != nil {
 		return p.own.at(s.strength)
@@ -355,10 +388,10 @@ func (p part) signs(c *content, stacks int) []Signs {
 }
 
 // signs is what an aura does, spelled out. Sign is only its name.
-func (a Aura) signs(c *content, stacks int) []Signs {
+func (a Aura) signs(c *content, stacks int, on holder) []Signs {
 	var lines []Signs
 	for _, p := range a.parts {
-		lines = append(lines, p.signs(c, min(stacks, a.MaxStacks))...)
+		lines = append(lines, p.signs(c, min(stacks, a.MaxStacks), on)...)
 	}
 	bad := countWhere(a.cards, func(id CardID) bool { return c.cards[id].Catches() })
 	good := len(a.cards) - bad
@@ -371,14 +404,14 @@ func (a Aura) signs(c *content, stacks int) []Signs {
 }
 
 // Signs is what an aura does, with every stack counted.
-func (a AuraOn) Signs() []Signs { return a.signs(loaded, a.Stacks) }
+func (a AuraOn) Signs() []Signs { return a.signs(loaded, a.Stacks, a.on) }
 
 // Signs is what a talent does in every fight, apart from giving you cards.
 func (t Talent) Signs() []Signs {
 	if !t.helps {
 		return nil
 	}
-	return AuraID(t.ID).Kind().signs(loaded, 1)
+	return AuraID(t.ID).Kind().signs(loaded, 1, youHave)
 }
 
 // ownSigns are typed into a Lua file, for something that a script does, or that only the
@@ -439,15 +472,4 @@ func (d *definition) signsIn(field string) ownSigns {
 		}
 	}
 	return own
-}
-
-// slipSigns is for something that makes an attack miss you: what missing you does to them.
-func (a Aura) slipSigns(c *content) []Signs {
-	line := means(SignMissing)
-	for _, p := range a.parts {
-		if does := (signing{c, p.strength}).inOne(p.does[onMiss]); does != nil {
-			line = slices.Concat(line, means(SignThen), does)
-		}
-	}
-	return []Signs{line}
 }

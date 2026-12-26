@@ -1,5 +1,5 @@
 {"note":"Once you've broken an attack, hitting them again that turn doesn't count towards breaking the next one."}
-{"setup":{"seed":1,"auras":{"well_armed":6},"hand":["haul","haul","haul","haul","haul"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"setup":{"seed":1,"auras":{"fierce":6},"hand":["haul","haul","haul","haul","haul"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
 {"play":"haul"}
 {"play":"haul"}
 {"play":"haul"}

@@ -88,11 +88,11 @@ func lastTaken(enemies []Enemy) Rank {
 // advance moves an enemy to the front, or into the line if it was waiting for
 // room. If there isn't any, it stays put.
 func (f *Fight) advance(e *Enemy) {
+	if f.staysPut(*e) {
+		return
+	}
 	if e.At.Waiting() {
-		if at, free := freeRank(f.Enemies, f.claimed); free {
-			e.At = at
-			f.tell(e.num, Event{Kind: EnemyJoined, Target: at})
-		}
+		f.stepIn(e)
 		return
 	}
 	for at := range Rank(FrontRanks) {
@@ -104,8 +104,19 @@ func (f *Fight) advance(e *Enemy) {
 	f.tell(e.num, Event{Kind: EnemyWaited})
 }
 
+// stepIn puts an enemy who was waiting in the line, if there's room.
+func (f *Fight) stepIn(e *Enemy) {
+	if at, free := freeRank(f.Enemies, f.claimed); free {
+		e.At = at
+		f.tell(e.num, Event{Kind: EnemyJoined, Target: at})
+	}
+}
+
 // retreat moves an enemy behind everyone else.
 func (f *Fight) retreat(e *Enemy) {
+	if f.staysPut(*e) {
+		return
+	}
 	others := slices.DeleteFunc(slices.Clone(f.Enemies), func(o Enemy) bool { return o.num == e.num })
 	at, free := f.behind(others)
 	if !free {

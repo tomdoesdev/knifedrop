@@ -1,5 +1,5 @@
 {"note":"Only what gets past a Skeleton Warrior counts towards breaking an attack, and what a Striker's blows usually add doesn't."}
-{"setup":{"seed":1,"talents":["striker"],"hand":["flurry_of_blows","sidestep","flurry_of_blows"],"draw":["slip","slip","slip","slip"],"enemies":[{"id":"skeleton_warrior","at":"r1"},{"id":"archer","at":"r3","health":30,"step":2}]}}
+{"setup":{"seed":1,"talents":["striker"],"hand":["flurry_of_blows","sidestep","flurry_of_blows"],"draw":["pocket_sand","pocket_sand","pocket_sand","pocket_sand"],"enemies":[{"id":"skeleton_warrior","at":"r1"},{"id":"archer","at":"r3","health":30,"step":2}]}}
 {"play":"flurry_of_blows","at":"r3","expect":{"enemies":[{"at":"r1"},{"at":"r3","health":27,"breaks":6}]}}
 {"play":"sidestep","at":"r3"}
 {"play":"flurry_of_blows","at":"r1","expect":{"enemies":[{"at":"r3"},{"at":"r1","health":24,"plan":"reeling"}]}}

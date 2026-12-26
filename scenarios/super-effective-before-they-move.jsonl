@@ -1,4 +1,4 @@
 {"note":"What counts is where they're standing when you play the card, even if it moves them."}
 {"setup":{"seed":1,"hand":["throw","haul"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"},{"id":"archer","at":"r5"}]}}
-{"play":"throw","at":"r1","expect":{"enemies":[{"at":"r3","health":42,"auras":{"off_balance":1}},{"at":"r5"}]}}
-{"play":"haul","at":"r5","expect":{"enemies":[{"at":"r3"},{"at":"r1","id":"archer","health":10,"auras":{"off_balance":1}}]}}
+{"play":"throw","at":"r1","expect":{"enemies":[{"at":"r3","health":42,"auras":{"vulnerability":{"stacks":3,"until":"hit"}}},{"at":"r5"}]}}
+{"play":"haul","at":"r5","expect":{"enemies":[{"at":"r3"},{"at":"r1","id":"archer","health":10,"auras":{"vulnerability":{"stacks":3,"until":"hit"}}}]}}

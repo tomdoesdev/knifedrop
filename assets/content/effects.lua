@@ -9,32 +9,60 @@
 -- "bad" is for whoever has it. "signs" is what it does without words, for something that
 -- can't be worked out, and "n" in one is how strong it is.
 
+-- "only" is for something that means nothing to one side: "you", or "them".
+
+-- These are the shared words, which mean the same on anyone. auras.lua says how each one
+-- stacks. docs/auras.md has the whole list.
+
+effect { id = "bleeding", name = "Bleeding", bad = true, text = "{n} damage a turn", on_turn = { hurt(n) } }
 effect {
-  id = "burning", name = "Burning", bad = true, text = "{n} damage a turn",
-  on_turn = { hurt(n) },
-  before_applied = function(game, who) return not game:has(who, "wet") end,
+  id = "burning", name = "Burning", bad = true, text = "{n} fire damage a turn", on_turn = { hurt(n, "fire") },
+  -- Nothing that's soaked can set fire to anyone.
+  before_applied = function(game, who, aura) return aura.from == nil or not game:has(aura.from, "wet") end,
 }
-effect { id = "bleeding",  name = "Bleeding", bad = true,  text = "{n} damage a turn", on_turn = { hurt(n) } }
-effect { id = "screaming", name = "Screaming", bad = true, text = "screams for {n} threat", on_applied = { threat(n) } }
-effect { id = "exposed",   name = "Exposed", bad = true,   text = "+{n} damage from hits", adds = "damage_taken" }
-effect { id = "fierce",    name = "Fierce",    text = "hits do {n} more damage", adds = "damage_dealt" }
+effect { id = "poison",  name = "Poison",  bad = true, text = "{n} poison damage a turn", on_turn = { hurt(n, "poison") } }
+effect { id = "sickly",  name = "Sickly",  bad = true, text = "healing does half as much", signs = { "heal > no" }, marker = true }
+effect { id = "torment", name = "Torment", bad = true, text = "{n} true damage a turn, which nothing reduces", on_turn = { hurt(n, "true") } }
+
+effect { id = "misses",     name = "Blinded",     bad = true, text = "the next attack misses", signs = { "miss" }, marker = true }
+effect { id = "exposed",    name = "Exposed",     bad = true, text = "+{n} damage from hits", adds = "damage_taken" }
+effect { id = "slower",     name = "Slower",      bad = true, only = "them", text = "slow attacks start with +{n} on their clock", adds = "extra_turns" }
+effect { id = "short_of_breath", name = "Short of breath", bad = true, only = "you", text = "you recover {n} less exertion a turn", adds = "breath_lost" }
+effect {
+  id = "helpless", name = "Helpless", bad = true, text = "its clock stops for a turn", loses_turn = true,
+  before_applied = function(game, who) return not game:has(who, "unshaken") end,
+}
+effect {
+  id = "pinned", name = "Pinned", bad = true, text = "can't move, dodge, or Sidestep", signs = { "no step" },
+  before_applied = function(game, who) return not game:has(who, "unshaken") end,
+}
+
+effect { id = "fierce",      name = "Fierce",      text = "hits do {n} more damage", adds = "damage_dealt" }
+effect { id = "mending",     name = "Mending",     text = "heals {n} a turn", on_turn = { mend(n) } }
+effect { id = "aegis",       name = "Aegis",       text = "the next attack to hit does nothing", signs = { "no hurt" }, marker = true }
+effect { id = "quicker",     name = "Quicker",     only = "them", text = "slow attacks start with -{n} on their clock", adds = "fewer_turns" }
+effect { id = "fresh",       name = "Fresh",       only = "you", text = "you recover {n} more exertion a turn", adds = "breath_gained" }
+effect { id = "protected",   name = "Protected",   text = "hits do {n} less damage, but always at least 1", adds = "damage_stopped" }
+effect { id = "unshaken",    name = "Unshaken",    text = "can't be pushed, dragged, Stunned, or Immobilized, and starts again straight away if you break its attack", signs = { "break > no reeling" }, marker = true }
+effect { id = "leeching",    name = "Leeching",    text = "each hit that gets through heals up to {n}", on_hurting = { leech(n) }, on_blow = { leech(n) } }
+effect { id = "thorny",      name = "Thorny",      text = "whoever lands an attack takes {n} damage", adds = "damage_returned" }
+
 effect { id = "frail",     name = "Frail", bad = true,     text = "{n}% less maximum health", adds = "max_health_lost" }
 effect { id = "sheltering", name = "Sheltering", text = "hits on anyone behind it do {n}% less damage", adds = "shelter" }
-effect { id = "helpless",  name = "Helpless", bad = true,  text = "its clock stops for a turn", loses_turn = true }
-effect { id = "knitting",  name = "Knitting",  text = "heals {n} a turn", on_turn = { mend(n) } }
 
 -- What monsters gain as their level goes up. on_hurting is when one gets an attack past
--- your block.
+-- your block, and it's always said the same way.
 
-effect { id = "gnawing",  name = "Gnawing",  text = "you bleed if one of its attacks gets through", on_hurting = { gain("bleeding") } }
-effect { id = "crushing", name = "Crushing", text = "you're off balance if one of its attacks gets through", on_hurting = { gain("off_balance") } }
-effect { id = "tiring",   name = "Tiring",   text = "your exertion goes up by {n} if one of its attacks gets through", on_hurting = { tire(n) } }
+effect { id = "gnawing",   name = "Gnawing",   text = "if an attack gets through, you get Bleeding {n}", on_hurting = { gain("bleeding", n) } }
+effect { id = "scorching", name = "Scorching", text = "if an attack gets through, you get Burning {n}", on_hurting = { gain("burning", n) } }
+effect { id = "crushing",  name = "Crushing",  text = "if an attack gets through, you get Vulnerability {n} until the next hit", on_hurting = { gain("vulnerability", n, "hit") } }
+effect { id = "tiring",    name = "Tiring",    text = "if an attack gets through, your exertion goes up by {n}", on_hurting = { tire(n) } }
 effect { id = "howling",  name = "Howling",  text = "{n} threat a turn", on_turn = { threat(n) } }
 
 -- Only if the time runs out, so it's no use on someone who's about to die.
 effect { id = "explosive", name = "Explosion", bad = true, text = "then {n} damage", on_time_up = { hurt(n) } }
 
-effect { id = "wet", name = "Wet", bad = true, text = "puts out fire, and can't burn", on_applied = { cure("burning") } }
+effect { id = "wet", name = "Wet", bad = true, text = "nothing it does can set anyone on fire", signs = { "no hurt" }, marker = true }
 
 -- From here on, they're mostly for talents, but anything could have one.
 --
@@ -49,23 +77,20 @@ effect {
 effect { id = "knockout", name = "Knockout", text = "breaking an attack hurts them as much as it would have hurt you", on_break = { damage(size) } }
 
 -- You start with this one, and overexerting swaps it for being flat-footed. auras.lua has both.
-effect { id = "fleet_footwork", name = "Fleet Footwork", text = "you can spend up to 3 pips dodging each turn. Each attack card takes one away. Overexert and you must Slip to dodge again", signs = { "start > dodge" }, on_fight_start = { gain("fleet_footed") } }
+effect { id = "fleet_footwork", name = "Fleet Footwork", text = "you can spend up to 3 pips dodging each turn. Each attack card takes one away. Overexert and you must Blind someone to dodge again", signs = { "start > dodge" }, on_fight_start = { gain("fleet_footed") } }
 effect { id = "dodges", name = "Dodges", text = "you dodge attacks, for 1 exertion per {n} damage", signs = { "dodge" }, marker = true }
 effect { id = "flat_footed", name = "Flat-footed", bad = true, text = "you can't dodge", signs = { "no dodge" }, marker = true }
 effect { id = "weaving", name = "Weaving", text = "dodging an attack costs {n} exertion at most", signs = { "dodge > n exertion" }, marker = true }
 
--- The rules look for "misses", which is what slipping an attack does to someone.
-effect { id = "misses", name = "Misses", bad = true, text = "misses you this turn", signs = { "miss" }, marker = true }
 effect { id = "footwork", name = "Footwork", text = "up to {n} dodge pips per turn, minus one per attack card played", signs = { "dodge > n exertion" }, marker = true }
 
--- Necrosis resolves after the enemy gets to act. Multiple sources stack on
--- the same target and the damage itself cannot inflict further Necrosis.
-effect { id = "death_touch", name = "Death touch", text = "each blow adds {n} Necrosis, up to 12. Each stack deals 1 damage at the start of your next turn", on_blow = { apply("necrosis", n) } }
-effect { id = "decay", name = "Decay", bad = true, text = "{n} damage at the start of your next turn", on_turn = { hurt(n) } }
+-- Poison acts after the enemy gets to. Multiple sources stack on the same target, and what
+-- it does itself can't Poison them any more.
+effect { id = "death_touch", name = "Death touch", text = "each blow gives them Poison {n} for a turn, up to 12", on_blow = { apply("poison", n) } }
 
 effect { id = "stubborn",    name = "Stubborn",    text = "the first attack to hurt you each turn draws you a card", on_hurt = { draw(1) }, once_a_turn = true }
 effect { id = "fuelled",     name = "Fuelled",     text = "whenever a hit hurts you, lower your exertion by {n}", on_hurt = { recover(n) } }
-effect { id = "untouchable", name = "Untouchable", text = "when a slipped attack misses, your next attack happens twice", on_dodge = { gain("untouched") } }
+effect { id = "untouchable", name = "Untouchable", text = "when an attack misses you, your next one happens twice", on_dodge = { gain("untouched") } }
 
 effect { id = "titan",          name = "Titan",          text = "whoever you attack is thrown back, and everyone behind them takes {n} damage", on_attack = { damage_behind(n), push() } }
 effect { id = "pile_up",        name = "Pile-up",        text = "pushing one enemy into another does {n} damage to both", on_collide = { damage(n) } }
@@ -81,7 +106,7 @@ effect { id = "shake_off",   name = "Shake it off", text = "clearing a card that
 effect { id = "cover_up",    name = "Cover up",     text = "overexerting gives you {n} block", on_overexert = { block(n) } }
 effect { id = "warmed_up",   name = "Warmed up",    text = "you start each fight with {n} exertion, and an extra card in your hand", on_fight_start = { tire(n), draw(1) } }
 effect { id = "gathering",   name = "Gathering",    text = "each strike that lands makes later ones do {n} more damage", on_strike = { gain("charged", n) } }
-effect { id = "patient",     name = "Patient",     text = "each card of yours you leave unplayed makes your next attack do {n} more damage", on_wait = { gain("poised", n * size) } }
+effect { id = "patient",     name = "Patient",     text = "each card of yours you leave unplayed makes your next attack do {n} more damage", on_wait = { gain("fierce", n * size, "attack") } }
 
 -- These add to a number in the rules.
 
@@ -98,7 +123,7 @@ effect { id = "bad_habits",  name = "Bad habits",  text = "you can play the card
 effect { id = "all_in",      name = "All in",      text = "when you overexert on an attack, the second time is at everyone in the line", signs = { "overexert > others damage" }, marker = true }
 effect { id = "tireless",    name = "Tireless",    text = "overexerting doesn't lock any of your pips", signs = { "overexert > no lock" }, marker = true }
 effect { id = "toe_to_toe",  name = "Toe to toe",  text = "you can break quick attacks too, by doing as much damage as they'd do to you", signs = { "end_turn damage > break" }, marker = true }
-effect { id = "never_still", name = "Never still", text = "you can slip a slow attack before it's about to land, which delays it", signs = { "miss > delay" }, marker = true }
+effect { id = "never_still", name = "Never still", text = "you can throw sand at someone winding up, which delays them", signs = { "miss > delay" }, marker = true }
 effect { id = "grudge",      name = "Grudge",      text = "if an attack lands before you break it, the damage you'd done still counts towards breaking the next one", signs = { "break > each_turn" }, marker = true }
 
 effect { id = "shifting",     name = "Shifting",         text = "you can use your quick action to move something you've put in the line", signs = { "quick > step" }, marker = true }
@@ -111,7 +136,6 @@ effect { id = "thunderhead",  name = "Thunderhead",      text = "strikes land st
 
 effect { id = "twice",    name = "Twice",    text = "your attack happens twice", signs = { "twice" }, marker = true }
 effect { id = "rising",   name = "Rising",   text = "gets back up once with half its health, unless you beat them all in the same turn", signs = { "death > start" }, marker = true }
-effect { id = "unshaken", name = "Unshaken", text = "starts again straight away if you break its attack", signs = { "break > no reeling" }, marker = true }
 
 -- Effects of terrain, measured per stack.
 effect { id = "patience_damage", name = "Patience", text = "your attacks gain +{n} per turn held", adds = "held_damage" }
@@ -120,5 +144,3 @@ effect { id = "drawn_out", name = "Drawn out", text = "quick attacks gain +{n} p
 effect { id = "bloodied", name = "Bloodied", text = "attacks hit {n} harder per quarter of health lost", adds = "bloodied_damage" }
 effect { id = "long_winded", name = "Long-winded", text = "your exertion bar has {n} more", adds = "extra_pips" }
 effect { id = "roomy", name = "Roomy", text = "you can keep {n} more in your hand", adds = "hand_size" }
-effect { id = "short_of_breath", name = "Short of breath", bad = true, text = "you recover {n} less breath per turn", adds = "breath_lost" }
-effect { id = "slower", name = "Slower", bad = true, text = "slow attacks start with +{n} on their clock", adds = "extra_turns" }

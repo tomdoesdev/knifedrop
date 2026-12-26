@@ -27,7 +27,7 @@ Pushing and pulling enemies along the line is where positioning comes in:
 - **The bonus doesn't have to be damage.** It could be block, a card, or a condition, and that's usually more interesting.
 - **It goes by ranks, and empty ones count.** So you can see where it works by looking at the floor.
 - **It isn't always up close.** A Lunge is best against someone in the middle of the line.
-- **Not every card has one.** Slip, items, and cards that already do a lot are the same everywhere, so there's less to read.
+- **Not every card has one.** Pocket Sand, items, and cards that already do a lot are the same everywhere, so there's less to read.
 - **What counts is where they're standing as you play the card,** even if it moves them.
 
 **The choice:** hit whoever matters most from here, or move someone first, and get more out of it?
@@ -38,8 +38,8 @@ Pushing and pulling enemies along the line is where positioning comes in:
 
 **An enemy that taunts you protects everyone behind it.** You can still aim at them, but your hits do much less. It's how someone at the back stays worth getting to, now that you can hit anyone.
 
-- **There are always ways past it.** Beat it, push it behind them, or drag or [sidestep](rules.md#slipping-an-attack) to whoever you want.
-- **It only takes from hits.** Fire and bleeding do as much as usual, and so do conditions such as a daze.
+- **There are always ways past it.** Beat it, push it behind them, or drag or [sidestep](rules.md#pocket-sand-and-sidestep) to whoever you want.
+- **It only takes from hits.** Fire and bleeding do as much as usual, and so does being stunned.
 - **Only some enemies do it,** so it says what kind of fight this is. **[Example]** A Skeleton Warrior taunts, and guards the Mages and Archers behind it.
 
 ### Traps in the line [Direction]
@@ -136,13 +136,13 @@ Once per turn, without adding exertion, you can do **one** of these:
 | **Block it** | Stops the damage on the turn it lands | Block fades every turn, so it's wasted on a quiet one |
 | **Break it** | Hit them hard enough while they wind up, and the attack is lost | Quick attacks can't be broken |
 | **Delay it** | Pushes it to a later turn | It hits harder when it comes |
-| **Slip it** | One attack misses you, however hard it hits | Only on the turn it lands, and one attack at a time. You need [the right cards](talents.md#the-striker) |
+| **Blind them** | One attack misses you, however hard it hits | Only on the turn it lands, and one attack at a time. You need [the right cards](talents.md#the-striker) |
 | **Dodge it** | Spend breath to avoid some or all of a hit | [Strikers](talents.md#fleet-footwork-direction) get three dodge pips each turn, minus one per attack card. Overexerting costs you your footing |
 | **Outrun it** | Kill them before it lands | You've done nothing about the others |
 
 - **You always see how much it takes to break an attack.** Hits on that enemy count towards it from when the attack starts until it lands. After a break, they start their next one, and that enemy takes more to break each time. So you can't stop anyone forever.
 - **Delaying is borrowing.** Nothing stops you from delaying the same attack again, but the debt keeps growing, and it might land on top of something else.
-- **Moving them works too.** An enemy that's [too far back](#fighting-in-a-line-direction) has to step up before its clock moves again. That costs it time, and adds no debt. Dazing one does the same, wherever it is.
+- **Moving them works too.** An enemy that's [too far back](#fighting-in-a-line-direction) has to step up before its clock moves again. That costs it time, and adds no debt. Stunning one does the same, wherever it is.
 
 **Considered and left out**
 

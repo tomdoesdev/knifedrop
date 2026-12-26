@@ -1,4 +1,0 @@
-{"note": "Burning and Immolated are different auras, so an enemy can have both, and they both hurt."}
-{"setup": {"seed": 1, "health": 50, "hand": ["brace"], "belt": ["fireball"], "enemies": [{"id": "ogre", "at": "r1", "step": 1, "auras": {"burning": 1}}], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"]}}
-{"belt": "fireball", "expect": {"enemies": [{"at": "r1", "health": 41, "auras": {"immolated": 1, "burning": 1}}]}}
-{"end": true, "expect": {"enemies": [{"at": "r1", "health": 37}]}}

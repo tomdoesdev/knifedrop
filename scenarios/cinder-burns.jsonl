@@ -1,0 +1,4 @@
+{"note":"A dry Cinder sets you on fire, and it's hot to touch. Punch blocks 2 of its hit."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["punch"],"enemies":[{"id":"cinder","at":"r1","health":20}]}}
+{"play":"punch","expect":{"health":49}}
+{"end":true,"expect":{"health":46,"auras":{"burning":2}}}

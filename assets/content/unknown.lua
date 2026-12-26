@@ -7,7 +7,7 @@
 -- yours to have it turn up here too.
 
 card {
-  id = "steady_breath", name = "Steady Breath", description = "Recover {recover}.", cost = 0, on_use = { recover(3) },
+  id = "steady_breath", name = "Steady Breath", description = "Recover {recover}. Gain Alacrity {alacrity} for 2 turns.", cost = 0, on_use = { recover(1), gain("alacrity", 1, 2) },
   suits = function(you) return 2 + you.strains end,
 }
 card {
@@ -27,14 +27,14 @@ card {
   suits = function(you) if you:knows("grappler") or you:knows("pile_up") then return 5 end return 2 end,
 }
 card {
-  id = "kick_dirt", name = "Kick Dirt", description = "Apply Off Balance.", cost = 1, on_use = { apply("off_balance") },
+  id = "kick_dirt", name = "Kick Dirt", description = "Apply Vulnerability {vulnerability}.", cost = 1, on_use = { apply("vulnerability", 3, "hit") },
   suits = function(you) if you.attacks > 8 then return 4 end return 2 end,
 }
 card {
-  id = "trip", name = "Trip", description = "Deal {damage}.\nTangle target.", cost = 2, on_use = { damage(2), apply("tangled") },
+  id = "trip", name = "Trip", description = "Deal {damage}.\nStun target.", cost = 2, on_use = { damage(2), apply("stunned") },
   suits = function(you) if you:knows("heavy_hands") then return 5 end return 2 end,
 }
 card {
-  id = "grit", name = "Grit", description = "Gain {block}.\nHeal {heal}.", cost = 2, on_use = { block(5), heal(2) },
+  id = "grit", name = "Grit", description = "Gain {block}.\nGain Protection {protection} for 2 turns.", cost = 2, on_use = { block(5), gain("protection", 1, 2) },
   suits = function(you) if you.health * 2 < you.max_health then return 6 end return 2 end,
 }

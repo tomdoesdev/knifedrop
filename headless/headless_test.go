@@ -106,7 +106,7 @@ func TestMistakesAreCaught(t *testing.T) {
 		{fighting + `{"expect":{"run":{"fight":2,"strains":1,"between":true}}}`, "fight: got 1, want 2\nbetween fights: got false, want true\nstrains: got 0, want 1"},
 		{with(`"added":["daze"]`), "lasts from fight to fight"},
 		{with(`"auras":{"exhausted":1},"health":41`), "from 1 to 40"},
-		{with(`"auras":{"burning":1}`), `no aura called "burning" that outlasts a fight`},
+		{with(`"auras":{"burning":1}`), `burning wouldn't outlast a fight`},
 		{with(`"auras":{"exhausted":6}`), "from 1 to 5"},
 		{`{"setup":{"seed":1,"enemies":[{"id":"skeleton","at":"r1","health":-5}]}}`, "needs 1 health or more, not -5"},
 		{with(`"talents":["spoon"]`), `no talent called "spoon"`},
@@ -117,7 +117,7 @@ func TestMistakesAreCaught(t *testing.T) {
 		{run + `{"load":{"version":1}}`, "already a setup"},
 		{setup + `{"reload":true}`, "can't be saved"},
 		{run + `{"reload":true,"walk":true}`, "only have one"},
-		{run + `{"expect":{"run":{"auras":{"hexed":1}}}}`, "your auras in the run: got map[]"},
+		{run + `{"expect":{"run":{"auras":{"vulnerability":1}}}}`, "your auras in the run: got map[]"},
 		{with(`"adventurer":"bob"`), `no adventurer called "bob"`},
 	} {
 		if _, err := Run("x", strings.NewReader(tc.file)); err == nil || !strings.Contains(err.Error(), tc.want) {

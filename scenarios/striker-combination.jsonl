@@ -1,10 +1,10 @@
 {"note":"Specializing is permanent. A replacement needs one valid selection before memories are spent."}
 {"run":{"seed":1,"adventurer":"marta","memories":9,"talents":["bare_hands","striker"],"delve":{"id":"crown","row":["rats"]}}}
-{"remember":"combination","expect":{"run":{"memories":6,"cards":["weave","dazing_headbutt","slip","slip","sidestep","fake_out","breather","push_kick","jab","jab","jab","jab","jab"]}}}
+{"remember":"combination","expect":{"run":{"memories":6,"cards":["weave","dazing_headbutt","pocket_sand","pocket_sand","sidestep","fake_out","breather","push_kick","jab","jab","jab","jab","jab"]}}}
 {"remember":"monk","fails":"nothing"}
-{"reload":true,"expect":{"run":{"memories":6,"cards":["weave","dazing_headbutt","slip","slip","sidestep","fake_out","breather","push_kick","jab","jab","jab","jab","jab"]}}}
-{"remember":"keep_going","expect":{"run":{"memories":3,"cards":["weave","dazing_headbutt","slip","slip","sidestep","fake_out","push_kick","jab","jab","jab","jab","jab"]}}}
+{"reload":true,"expect":{"run":{"memories":6,"cards":["weave","dazing_headbutt","pocket_sand","pocket_sand","sidestep","fake_out","breather","push_kick","jab","jab","jab","jab","jab"]}}}
+{"remember":"keep_going","expect":{"run":{"memories":3,"cards":["weave","dazing_headbutt","pocket_sand","pocket_sand","sidestep","fake_out","push_kick","jab","jab","jab","jab","jab"]}}}
 {"remember":"whos_next","fails":"choose a card"}
 {"remember":"whos_next","replace":"strain","fails":"isn't in your deck"}
 {"remember":"whos_next","replace":"jab#2"}
-{"reload":true,"expect":{"run":{"memories":0,"cards":["weave","dazing_headbutt","slip","slip","sidestep","fake_out","push_kick","jab","jab","jab","jab","hammer_fist"]}}}
+{"reload":true,"expect":{"run":{"memories":0,"cards":["weave","dazing_headbutt","pocket_sand","pocket_sand","sidestep","fake_out","push_kick","jab","jab","jab","jab","hammer_fist"]}}}

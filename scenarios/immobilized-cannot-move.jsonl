@@ -1,0 +1,6 @@
+{"note":"Someone Immobilized stays where they are, and only does what comes after moving once they can."}
+{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":[],"enemies":[{"id":"cutthroat","at":"r3","auras":{"immobilized":{"stacks":1,"turns":2}}}]}}
+{"expect":{"enemies":[{"at":"r3"}]}}
+{"end":true,"expect":{"health":50,"enemies":[{"at":"r3"}]}}
+{"end":true}
+{"end":true,"expect":{"enemies":[{"at":"r1"}]}}

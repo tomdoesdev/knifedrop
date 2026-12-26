@@ -117,7 +117,7 @@ Levels that [came from threat](#threat-makes-monsters-worse-direction) don't cou
 
 | Keeper | What's in their dungeon | How the fight might go | What [his room](board.md#rooms-direction) could add |
 |---|---|---|---|
-| The Bone King | Skeletons, Heavy silence, and spikes | He keeps raising the dead, so you need to hit whole groups | The dead get back up. His axe lands harder. Hits leave you off balance |
+| The Bone King | Skeletons, Heavy silence, and spikes | He keeps raising the dead, so you need to hit whole groups | The dead get back up. His axe lands harder. Hits leave you Vulnerable |
 | The Drowned Abbess | Thin air, and rotten floors | She fills your deck with Strain | She hits harder as time passes. She heals. Hits give you more Strain |
 | The Furnace | Blood in the air, and tripwires | One huge attack, coming from a long way off | It burns hotter as it's hurt. Breaking its attack doesn't stop it for long. Hits set you on fire |
 

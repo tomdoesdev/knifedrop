@@ -76,7 +76,7 @@
 
 ## Open questions
 
-- **Which symbols do people get wrong?** The likeliest are being hexed, off balance, and "if someone's pushed onto it".
+- **Which symbols do people get wrong?** The likeliest are Torment, Vulnerability, and "if someone's pushed onto it".
 - **Are the hourglass and the clock too alike?** One delays an attack, and the other says something lands later.
 - **Is a lone tile enough to say "anywhere"?** Three different kinds can also go in any order, but it looks like an order.
 - **What do the challenges on terrain look like?** "Don't go too far" works, and is in [the Keeper's fight](screens.md#the-keeper-direction). "Win with a card you've held for 2 turns" is harder.

@@ -4,4 +4,4 @@
 {"play": "wild_swing", "at": "r1"}
 {"play": "wild_swing", "at": "r1"}
 {"play": "wild_swing", "at": "r2", "expect": {"run": {"strains": 4, "between": true}}}
-{"walk": true, "expect": {"run": {"added": [], "strains": 0, "health": 40, "max_health": 40, "auras": {"exhausted": 1}}}}
+{"walk": true, "expect": {"run": {"added": [], "strains": 0, "health": 40, "max_health": 40, "auras":{"exhausted":1}}}}

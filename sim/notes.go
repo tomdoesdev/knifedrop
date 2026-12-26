@@ -32,7 +32,7 @@ func Notes(lines []Signs) []Note {
 func (s Sign) note() (Note, bool) {
 	if s.Coin {
 		a := AuraID(s.Means).Kind()
-		return Note{Sign: s, Name: a.Name, Text: a.Text}, true
+		return Note{Sign: s, Name: a.Name, Text: a.explained(a.stacksIn(s), s.On, Term{Turns: s.Turns, Until: s.Until})}, true
 	}
 	n, ok := explained[s.Means]
 	n.Sign = Sign{Means: s.Means}

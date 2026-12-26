@@ -4,7 +4,8 @@
 -- also says how much damage "breaks" it, and what it looks like as it "winds_up".
 --
 -- "on_hurting" is what else happens if any damage gets past your block, and "on_land" is
--- what happens either way. "auras" are ones it always has. docs/content.md has everything that can go in those lists.
+-- what happens either way. "auras" are ones it always has, and "on_death" is what comes of
+-- beating it. "type" is what kind of damage it does, if it isn't physical. docs/content.md has everything that can go in those lists.
 
 enemy {
   id = "skeleton", name = "Skeleton", health = 18,
@@ -38,8 +39,8 @@ enemy {
 enemy {
   id = "skeleton_mage", name = "Skeleton Mage", health = 8,
   plan = {
-    { prepare = "mutters over the bones", turns = 2, breaks = 7, winds_up = "gathers a cold light", on_land = { apply_others("mended") } },
-    { damage = 4, on_hurting = { gain("off_balance") } },
+    { prepare = "mutters over the bones", turns = 2, breaks = 7, winds_up = "gathers a cold light", on_land = { apply_others("mending", 3, 2) } },
+    { damage = 4, on_hurting = { gain("vulnerability", 3, "hit") } },
   },
 }
 
@@ -75,11 +76,11 @@ enemy {
   plan = { { damage = 3 }, { damage = 7, turns = 2, breaks = 6, winds_up = "whirls its sling" } },
 }
 
--- Every other enemy hits harder, for as long as this one lives.
+-- Every other enemy hits harder, for as long as this one lives. When it stops, it throws them off.
 enemy {
-  id = "drummer", name = "Drummer", health = 12, fixed_start = true,
+  id = "drummer", name = "Drummer", health = 12, fixed_start = true, on_death = { apply_others("vulnerability", 3, "hit") },
   plan = {
-    { prepare = "beats a drum", on_land = { apply_others("inspired") } },
+    { prepare = "beats a drum", on_land = { apply_others("fierce", 2, "death") } },
     { damage = 4 },
   },
 }
@@ -88,7 +89,7 @@ enemy {
 enemy {
   id = "stalker", name = "Stalker", health = 16,
   plan = {
-    { name = "pounce", damage = 14, front = true },
+    { name = "pounce", damage = 14, front = true, on_hurting = { gain("torment", 1, 2) } },
     { name = "circle", damage = 4 },
   },
   choose = function(game, me)
@@ -102,15 +103,15 @@ enemy {
   id = "gravedigger", name = "Gravedigger", health = 16, fixed_start = true,
   plan = {
     { prepare = "digs up a grave", turns = 2, breaks = 12, winds_up = "starts digging", on_land = { summon("skeleton_warrior") } },
-    { damage = 5, on_hurting = { gain("hexed") } },
+    { damage = 5, on_hurting = { gain("vulnerability", 1, "rest") } },
   },
 }
 
 -- Block it, or it undoes your work.
 enemy {
-  id = "ghoul", name = "Ghoul", health = 22, fixed_start = true,
+  id = "ghoul", name = "Ghoul", health = 22, fixed_start = true, auras = { leech = 4 },
   plan = {
-    { damage = 7, front = true, on_hurting = { mend(size) } },
+    { damage = 7, front = true },
     { damage = 4, front = true, on_hurting = { add_card("fumble") } },
   },
 }
@@ -124,7 +125,7 @@ enemy {
   id = "giant_rat", name = "Giant Rat", health = 12,
   plan = { { damage = 5, front = true }, { damage = 4, front = true, on_hurting = { gain("bleeding") } } },
 }
-enemy { id = "plague_rat", name = "Plague Rat", health = 5, plan = { { damage = 2, front = true, on_hurting = { gain("off_balance") } } } }
+enemy { id = "plague_rat", name = "Plague Rat", health = 5, plan = { { damage = 2, front = true, on_hurting = { gain("vulnerability", 3, "hit") } } } }
 
 -- It stays at the back, and there are always more on the way.
 enemy {
@@ -146,7 +147,7 @@ enemy { id = "whelp", name = "Whelp", health = 7, plan = { { damage = 3, front =
 -- Bone King has the skeletons.
 
 enemy { id = "drowned", name = "Drowned Sister", health = 7, plan = { { damage = 3, front = true }, { damage = 2, front = true, on_hurting = { add_card("daze") } } } }
-enemy { id = "cinder", name = "Cinder", health = 6, plan = { { damage = 3, front = true, on_hurting = { gain("burning") } } } }
+enemy { id = "cinder", name = "Cinder", health = 6, auras = { thorns = 1 }, plan = { { damage = 3, front = true, type = "fire", on_hurting = { gain("burning", 2) } } } }
 
 enemy {
   id = "bone_king", name = "Bone King", health = 45, fixed_start = true,
@@ -160,8 +161,8 @@ enemy {
 enemy {
   id = "abbess", name = "Drowned Abbess", health = 42, fixed_start = true,
   plan = {
-    { damage = 8, on_hurting = { gain("hexed") } },
-    { prepare = "lets the water rise", turns = 2, breaks = 20, winds_up = "calls to the water", on_land = { add_card("strain") } },
+    { damage = 8, on_hurting = { gain("vulnerability", 1, "rest") } },
+    { prepare = "lets the water rise", turns = 2, breaks = 20, winds_up = "calls to the water", on_land = { add_card("strain"), apply_others("aegis") } },
     { damage = 13 },
   },
 }
@@ -169,6 +170,6 @@ enemy {
 enemy {
   id = "furnace", name = "Furnace", health = 63, fixed_start = true,
   plan = {
-    { damage = 32, turns = 3, breaks = 38, winds_up = "draws a breath" },
+    { damage = 32, type = "fire", turns = 3, breaks = 38, winds_up = "draws a breath" },
   },
 }

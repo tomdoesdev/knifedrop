@@ -45,6 +45,13 @@ func (g *given) stacks() Levels {
 	return g.levels("stacks")
 }
 
+// rowGift is an aura, how much of it there is at each level, and for how long.
+func (g *given) rowGift() rowDeed {
+	r := rowDeed{aura: AuraID(g.id("an aura")), n: g.stacks()}
+	r.term = g.term()
+	return r
+}
+
 // readRowDeeds reads a list of things that happen on the board.
 func (in *interpreter) readRowDeeds(d *definition, list lua.LValue, field string) []rowDeed {
 	var all []rowDeed
@@ -92,7 +99,7 @@ func (in *interpreter) readRowList(d *definition, field string, wrong func(rowDe
 // outlast one, or you'd never have it.
 func (in *interpreter) readHappenings(d *definition, field string) []rowDeed {
 	all := in.readRowList(d, field, func(r rowDeed) bool { return r.say == nil })
-	if r, found := find(all, func(r rowDeed) bool { return r.yours && !in.auras[r.aura].Outlasts() }); found {
+	if r, found := find(all, func(r rowDeed) bool { return r.yours && !r.term.or(in.auras[r.aura].usual).Outlasts() }); found {
 		d.fail("%s: %s would be gone before the next fight, because it doesn't say when it ends", field, r.aura)
 	}
 	return all
@@ -100,7 +107,7 @@ func (in *interpreter) readHappenings(d *definition, field string) []rowDeed {
 
 func (r rowDeed) notToACard() bool  { return r.itself == nil }
 func (r rowDeed) neverStarts() bool { return r.starts == nil }
-func (r rowDeed) notAPower() bool   { return r.on == nil }
+func (r rowDeed) notAPower() bool   { return r.upon == nil }
 
 // doing is whether a list has a deed in it.
 func doing(all []rowDeed, name string) bool {

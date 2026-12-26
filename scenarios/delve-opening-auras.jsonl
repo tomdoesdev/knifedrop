@@ -2,5 +2,5 @@
 {"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["ogre[ogre]:2"],"hand":["rope","fireball"]}}}
 {"put":"rope","in":1}
 {"put":"fireball","in":1}
-{"walk":true,"expect":{"enemies":[{"at":"r1","health":46,"in":4,"auras":{"crushing":1,"tangled":1,"immolated":1}}]}}
-{"end":true,"expect":{"enemies":[{"at":"r1","health":44,"in":3,"auras":{"crushing":1,"immolated":1}}]}}
+{"walk":true,"expect":{"enemies":[{"at":"r1","health":46,"in":3,"auras":{"crushing":1,"immobilized":{"stacks":1,"turns":2},"burning":2}}]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","health":44,"in":2,"auras":{"crushing":1,"immobilized":{"stacks":1,"turns":1},"burning":{"stacks":2,"turns":2}}}]}}

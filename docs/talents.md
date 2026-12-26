@@ -35,7 +35,7 @@
 
 ### More than block
 
-**Block is fine, but it's the least interesting thing you can do about an attack.** You add up the damage, and play enough to cover it. This game has [better answers](combat.md#answering-an-attack-direction): break it, delay it, slip it, or move whoever's throwing it.
+**Block is fine, but it's the least interesting thing you can do about an attack.** You add up the damage, and play enough to cover it. This game has [better answers](combat.md#answering-an-attack-direction): break it, delay it, Blind them, or move whoever's throwing it.
 
 **So plain block is how a stranger defends.** You wake up with it, and your keystone gives you something better. Most keep one plain block card, for when nothing else will do. The [Striker](#the-striker) keeps none.
 
@@ -168,26 +168,26 @@
 You start with three Jabs and two Flurries. Try both before you spend your first three memories. Either style can break slow attacks, with two extra points towards the break for every blow. Both give up the starting block cards.
 
 - **Boxer** turns both Flurries into Jabs. Play two Jabs in a row to earn a free Uppercut. Jab draws a bonus card against ranks 1 and 2. Your first pair each turn also draws a card. Uppercut ends the turn. Take the ten damage now, or keep playing and risk losing the finisher.
-- **Monk** turns all three Jabs into Flurries. Each blow leaves Necrosis behind, so a Flurry applies it three times. [Lasting bonuses](rules.md#several-blows) also count three times. Necrosis pays off after the enemy acts, which gives you a reason to delay, break or slip their attack.
+- **Monk** turns all three Jabs into Flurries. Each blow leaves Poison behind, so a Flurry applies it three times. [Lasting bonuses](rules.md#several-blows) also count three times. Poison pays off after the enemy acts, which gives you a reason to delay or break their attack, or Blind them.
 
 #### Fleet Footwork [Direction]
 
 **Every attack costs you a chance to dodge.** Start with three dodge pips each turn. Each attack card uses one, including a free Uppercut. Flurry uses just one for all three blows. Catching your breath can make room on the exertion bar again, but the attacks still count.
 
 - **Each dodge pip costs one exertion** and stops up to three damage from a single hit. Weave lets one pip cover any one hit, however large. Several small attacks can still get through.
-- **Slip** makes one incoming attack miss. It costs one exertion and gives you no free punch. Sidestep can move a threat out of reach. Breather recovers four exertion and ends the turn.
-- **Overexerting leaves you flat-footed.** You get a bonus Slip. Play it to regain [Fleet Footwork](rules.md#fleet-footwork).
+- **Pocket Sand** Blinds one enemy for the turn, so their attack misses. It costs one exertion and gives you no free punch. Sidestep can move a threat out of reach. Breather recovers four exertion and ends the turn.
+- **Overexerting leaves you flat-footed.** You get a bonus Pocket Sand. Play it to regain [Fleet Footwork](rules.md#fleet-footwork).
 
 #### The Striker's paths
 
 | Style | Second major | Deck change | Third major |
 |---|---|---|---|
 | Boxer | **Keep going** starts your next turn one Jab into the chain after Uppercut | Lose Breather | Untouchable or Who's next? |
-| Boxer | **Never still** lets Slip delay a slow attack early | Add a Slip | Untouchable or Knockout |
+| Boxer | **Never still** lets Pocket Sand delay a slow attack early | Add a Pocket Sand | Untouchable or Knockout |
 | Monk | **Toe to toe** lets you break quick attacks | Choose a card to replace with Dazing Headbutt | Knockout or Tireless |
-| Monk | **Wither** adds another Necrosis per blow | Lose Push Kick | Knockout or Tireless |
+| Monk | **Wither** adds another Poison per blow | Lose Push Kick | Knockout or Tireless |
 
-- **Untouchable** doubles your next attack when someone you slipped actually misses.
+- **Untouchable** doubles your next attack when someone you Blinded actually misses.
 - **Who's next?** recovers two exertion on your first kill each turn. Choose a card to replace with Hammer fist.
 - **Knockout** deals the damage an attack would have done when you break it.
 - **Tireless** prevents overexertion from locking pips. You still get a Strain and lose your footing.
@@ -200,7 +200,7 @@ You start with three Jabs and two Flurries. Try both before you spend your first
 | **Grudge** | If an attack lands before you break it, what you'd done still counts towards the next one | Knockout, or anyone too big to break in time |
 | **Stubborn** | The first attack to hurt you each turn draws you a card | Pain is fuel. It's the opposite of Untouchable |
 | **Shake it off** | Clearing a bad card draws you a card | Bad cards you *can* clear, such as Daze and Fumble. It does nothing for Strain |
-| **Openings** | The first attack that you break or slip each turn draws you a card | Toe to toe and Never still, which give you more to break and slip |
+| **Openings** | The first attack each turn that you break, or that misses you, draws you a card | Toe to toe and Never still, which give you more to break and Blind |
 | **Follow through** | Up to 3 excess damage hits whoever's behind a kill | Who's next?, and anything that hits too hard |
 | **Pile-up** | Pushing someone into someone else hurts them both | The Striker's Push Kick, all of the Grappler's throws, and anything with Titan on it |
 | **Cover up** | Overexerting gives you block | Tireless, or any turn you end by giving it everything |
@@ -213,13 +213,13 @@ You start with three Jabs and two Flurries. Try both before you spend your first
 |---|---|---|
 | **First** | Worked up | Second wind |
 | | Patience: each card you leave unplayed makes your next blow stronger | *Next in line:* move someone, and your next attack on them is free |
-| | *Dig in:* block you don't use is still there next turn | *Nowhere to go:* throw someone who's already at the back, and they're off balance |
+| | *Dig in:* block you don't use is still there next turn | *Nowhere to go:* throw someone who's already at the back, and they get Vulnerability |
 | **Second** | Pain is fuel | Bad habits |
 | | Bad habits: you can play your bad cards as attacks | *Dead weight:* whoever you throw someone into loses their turn |
 | | *Wind up:* hold a blow for a turn, and it lands twice as hard | *Too many of you:* the more enemies there are, the less it costs to move them |
 | **Third** | Tireless | Titan: whoever you hit is thrown back into everyone behind them |
 | | All in: the card you overexert on hits everyone in the line | *Ringmaster:* anyone who moves gets hurt, whoever moved them |
-| | Avalanche: each attack in a turn costs less than the one before | *Off their feet:* anyone who has to step up is off balance when they get there |
+| | Avalanche: each attack in a turn costs less than the one before | *Off their feet:* anyone who has to step up has Vulnerability when they get there |
 
 ### Shaman
 
@@ -278,6 +278,6 @@ You start with three Jabs and two Flurries. Try both before you spend your first
 8. **What if you never find a keepsake?** You could only play the tree you started with. They're only a 10% chance at the end of each board now, so nearly half of all runs never find one. *Suggestion: make sure most runs find one by the middle. If bad luck spoils runs, make it more likely each round you go without.*
 9. **When do you reach your last major?** If it's near the end, you hardly play the build you worked for. *Suggestion: around the middle of a run, if you go straight for it. That's what 5 experience for a memory is meant to do.*
 10. **Is Mystic too strong?** Delaying an attack is already one of the best things you can do. *Suggestion: leave that tree until the first two work.*
-11. **Is it still worth breaking a slow attack?** You can wait and slip it instead, whatever its size. *Suggestion: play it. Breaking still leaves them reeling, and you can only slip one attack with each card.*
+11. **Is it still worth breaking a slow attack?** You can wait and Blind them instead, whatever its size. *Suggestion: play it. Breaking still leaves them reeling, and you can only stop one attack with each card.*
 12. **Is Fleet Footwork enough without any block cards?** Not even their Headbutt gives any. *Suggestion: play it before adding anything. It might even be too much: a Striker who only ends their turn dodges two Rats forever.*
 13. **Does choosing freely make each run the same?** *Suggestion: let [unknown memories](board.md#unknown-memories-decided) pull people apart first, and see if that's enough.*

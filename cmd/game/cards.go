@@ -150,7 +150,7 @@ func (f face) key(b []byte) []byte {
 	b = captionKey(b, f.Critical)
 	for _, line := range f.Lines {
 		for _, s := range line {
-			b = keyed(b, []string{s.Means}, []int{s.N, s.Times, s.Turns}, []bool{s.Plus, s.Coin, s.Good})
+			b = keyed(b, []string{s.Means, string(s.Until), string(s.On)}, []int{s.N, s.Times, s.Turns}, []bool{s.Plus, s.Coin, s.Good})
 		}
 		b = append(b, 1) // or two lines would be the same as one long one
 	}

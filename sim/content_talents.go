@@ -13,7 +13,8 @@ func (in *interpreter) readTalent(d *definition) Talent {
 	t := Talent{ID: TalentID(d.id), Name: d.text("name"), Cards: ids[CardID](d.list("cards"))}
 	readTalentCards(d, &t)
 	a := Aura{ID: AuraID(d.id), Name: t.Name, MaxStacks: 1}
-	a.Text = sentences(in.readParts(d, &a)).text()
+	in.readParts(d, &a)
+	a.Text = sentences(a.phrases(1, youHave)).text()
 	if t.helps = a.parts != nil; t.helps {
 		if _, taken := in.auras[a.ID]; taken {
 			d.fail("there's already an aura with this ID")

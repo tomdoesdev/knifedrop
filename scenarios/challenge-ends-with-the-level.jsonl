@@ -2,5 +2,5 @@
 {"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats[rat+rat]", "thin_air"], "belt": ["bomb"], "path": ["stairs"]}}}
 {"walk": true}
 {"belt": "bomb", "at": "r1"}
-{"walk": true, "expect": {"run": {"auras": {"full_of_breath": 1}}, "said": ["Challenge kept"]}}
-{"walk": true, "expect": {"said": ["Level 2 of the dungeon"], "run": {"auras": {}}}}
+{"walk": true, "expect": {"run": {"auras":{"full_of_breath":1}}, "said": ["Challenge kept"]}}
+{"walk": true, "expect": {"said": ["Level 2 of the dungeon"], "run": {"auras":{}}}}
