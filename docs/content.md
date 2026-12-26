@@ -23,7 +23,7 @@
 
 ## What it looks like
 
-All but the last of these are in `assets/content/`. Every `.lua` file there is read when the game starts, so how you split them up is only for tidiness.
+All but the last of these are in `assets/content/`. [Where everything goes](#where-everything-goes) says which file each kind of thing belongs in.
 
 ```lua
 -- A list of what it does. The text comes from the same list.
@@ -44,6 +44,53 @@ card {
   on_use = function(game, target) game:damage(target, game.exertion) end,
 }
 ```
+
+## Where everything goes
+
+**Each file has one group of related things, with everything it needs.** A talent is next to its effects, and next to the cards it's about. So changing one thing usually means opening one file.
+
+| Folder in `assets/content/` | What's in it |
+|---|---|
+| `talents/bare_hands.lua` | What everyone starts with |
+| `talents/brawler/`, `talents/shaman/` | A folder for each tree. `tree.lua` lists its keystones and minors, and the other files have the talents, with their cards and effects |
+| `talents/brawler/striker/` | The Striker. `striker.lua` is the keystone, and `footwork.lua`, `boxing.lua`, and `monk.lua` are what they're good at |
+| `cards/` | Cards that no talent gives you: ones that get in your way, Strain and resting, and what's in an unknown memory |
+| `items/` | A file for each piece of equipment, and the card it gives you, if it has one |
+| `conditions/` | [The shared words](auras.md#the-shared-words), such as Burning and Fierce |
+| `monsters/`, `keepers/` | A file for each kind of monster, and each Keeper: the card on the board, and everyone in it. `monsters/abilities.lua` has what they gain with levels |
+| `board/` | The rest of the board: terrain, traps, prizes, treasure, events, stops, and what floors ask for |
+| `adventurers.lua`, `dungeons.lua` | Who you play as, and where. The first in each file is the default |
+
+- **Every `.lua` file is read when the game starts,** however deep it is. A new file or folder doesn't have to be listed anywhere.
+- **The files can be in any order.** Anything can name something from another file. Only the [order effects happen in](#the-order-effects-happen-in) can depend on it, and an effect can say so.
+- **A `local` only exists in its own file.** That's why the dungeons share one.
+
+### Adding an ability
+
+**To give the Striker a new card,** write it in the file it suits, such as `talents/brawler/striker/boxing.lua`:
+
+```lua
+card {
+  id = "body_blow", name = "Body Blow", cost = 2,
+  description = "Deal {damage}.\nStun target.",
+  on_use = { damage(3), apply("stunned") },
+}
+```
+
+Then something has to put it in your deck. Add `"body_blow"` to `cards` or `swaps` on the keystone in `striker.lua`, or to `cards` on a major.
+
+| To add | Write | And name it in |
+|---|---|---|
+| A card for a talent | A `card`, next to the talent | The talent's `cards` or `swaps` |
+| A talent | A `talent`, and an `effect` if it needs a new one | The keystone's `majors` or `paths`, or `minors` in `tree.lua` |
+| A keystone | A file in the tree's folder | `keystones` in `tree.lua` |
+| A tree | A folder in `talents/`, with a `tree.lua` | Nothing |
+| A card for anyone to find | A `card` with `suits`, in `cards/unknown_memories.lua` | Nothing |
+| Equipment | A file in `items/` | `finds` in `dungeons.lua` |
+| An enemy | An `enemy`, in the file for its kind | That file's `enemies` lists |
+| A card on the board | A `delve_card`, in `monsters/` or `board/` | A `deck` in `dungeons.lua` |
+
+If you forget the last step for a card or a talent, the game won't start, and says why. It plays without a picture, but `mise run check` asks for one. [Building the look](look/building.md#cards-are-made-in-lua-decided) has the details.
 
 ### Fields
 
@@ -326,7 +373,7 @@ enemy {
 
 ## Auras
 
-[Auras](auras.md) are conditions, such as burning. **An effect says what happens. An aura says which ones go together, and how it stacks. Whatever gives it says how much, and for how long.** Use one of [the shared words](auras.md#the-shared-words) before you write a new aura. They're in `effects.lua` and `auras.lua`, which are always read first, in that order.
+[Auras](auras.md) are conditions, such as burning. **An effect says what happens. An aura says which ones go together, and how it stacks. Whatever gives it says how much, and for how long.** Use one of [the shared words](auras.md#the-shared-words) before you write a new aura. They're in `conditions/`.
 
 ```lua
 effect { id = "burning", name = "Burning", text = "{n} fire damage a turn", on_turn = { hurt(n, "fire") } }
@@ -364,7 +411,11 @@ signs = { "danger > find", "5 danger > +1 find" }
 | Any [moment](#moments) | What happens then |
 | `once_a_turn` | Whatever it does at its moments, it only does the first time each turn, counting all of them together |
 
-Effects happen in the order they're written in the file, whichever you had first. So a talent that could kill someone goes after the ones that only help you.
+| `after` | The effects it has to come after, such as `{ "openings" }`. See below |
+
+#### The order effects happen in
+
+**When several effects react to the same moment, the order they're written in decides,** whichever you had first. The files go in order of their paths. **If it matters, say so with `after`,** and don't rely on what a file is called. An effect that could kill someone goes after the ones that only help you, so Knockout has `after = { "second_wind", "openings" }`.
 
 #### Numbers
 
@@ -479,7 +530,7 @@ effect {
 
 ## The board
 
-Everything in [the dungeon](dungeon.md) is in `delve.lua`, with a comment above each group. **What a card does to a fight is always an [aura](#auras)**, so a new one never needs new combat rules.
+Everything in [the dungeon](dungeon.md) is in `monsters/`, `keepers/`, `board/`, and `dungeons.lua`. **What a card does to a fight is always an [aura](#auras)**, so a new one never needs new combat rules.
 
 **Never add a switch to say how something behaves.** Everything here is a hook: `on_` and the moment it happens. Most are lists of [deeds](#what-a-card-on-the-board-can-do), and the card's text is written from them. One that has to work something out is a function, and needs its own `text`.
 
@@ -617,7 +668,7 @@ A `delve` lists its `keeper`, the equipment IDs in `finds`, and a board `deck` f
 
 ### Cards in an unknown memory
 
-**Give any card of yours a `suits` hook, and it can turn up in an [unknown memory](board.md#unknown-memories-decided).** They're in `unknown.lua`. It says how likely you are to be offered it, where 2 is usual, and 0 is never.
+**Give any card of yours a `suits` hook, and it can turn up in an [unknown memory](board.md#unknown-memories-decided).** The ones that aren't anybody's are in `cards/unknown_memories.lua`. It says how likely you are to be offered it, where 2 is usual, and 0 is never.
 
 ```lua
 card {
@@ -647,7 +698,7 @@ Questions get asked at any time, even just to draw a card, so they can't be allo
 - **They remember nothing.** A script can read a number or some text from outside its function, but can't change it, and can't use a table from outside at all. Otherwise replays would drift, and working out what a card would do could change the real fight.
 - **They can't reach anything else:** no files, clock, random numbers, or `pairs`, which has no promised order. If a card needs luck, `game` will offer it from the fight's seed.
 - **They have to end.** A script that runs for more than 100,000 instructions is stopped, and named in the error. It counts instructions instead of time, so it's the same on every computer.
-- **Mistakes stop the game from starting.** An unknown field or deed, a missing name, or a talent that lists a card that doesn't exist is an error that says where to look, such as `talents.lua:10: there's nothing called "damge"`. A script that goes wrong while you play also stops the game, so **play each new script in a headless fight**.
+- **Mistakes stop the game from starting.** An unknown field or deed, a missing name, or a talent that lists a card that doesn't exist is an error that says where to look, such as `talents/bare_hands.lua:10: there's nothing called "damge"`. A script that goes wrong while you play also stops the game, so **play each new script in a headless fight**.
 
 ## Left for later
 

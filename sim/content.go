@@ -1,13 +1,13 @@
 package sim
 
 import (
-	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 	"sync"
@@ -22,7 +22,7 @@ import (
 // This file loads it. The other content files each read one kind of thing.
 
 // content is everything a set of Lua files defines. Lists are in the order
-// they're written.
+// they're written, with the files in order of their paths.
 type content struct {
 	cards       map[CardID]CardKind // and items
 	talents     map[TalentID]Talent
@@ -31,7 +31,7 @@ type content struct {
 	adventurers []Adventurer
 	enemies     map[EnemyID]enemyKind
 	auras       map[AuraID]Aura
-	effects     []Effect // which is also the order they happen in
+	effects     []Effect // in the order they happen, which putInOrder works out
 
 	// These are for the board.
 	delveCards map[DelveCardID]DelveCardKind
@@ -49,8 +49,8 @@ var loaded *content
 // so it might go differently with another one.
 var ContentVersion string
 
-// Load reads the Lua files in a folder. Nothing else here works until it has, so
-// do it once, before anything starts.
+// Load reads the Lua files in a folder, and in every folder inside it. Nothing else here
+// works until it has, so do it once, before anything starts.
 func Load(files fs.FS) error {
 	lib, err := loadLibrary(files)
 	if err != nil {
@@ -111,8 +111,20 @@ func (c content) checkChoices() error {
 	return nil
 }
 
+// luaFiles is the path of every Lua file, however deep, in the same order on every computer.
+func luaFiles(files fs.FS) ([]string, error) {
+	var paths []string
+	err := fs.WalkDir(files, ".", func(file string, entry fs.DirEntry, err error) error {
+		if err == nil && !entry.IsDir() && path.Ext(file) == ".lua" {
+			paths = append(paths, file)
+		}
+		return err
+	})
+	return paths, err
+}
+
 func contentVersion(files fs.FS) (string, error) {
-	paths, err := fs.Glob(files, "*.lua")
+	paths, err := luaFiles(files)
 	if err != nil {
 		return "", err
 	}
@@ -184,6 +196,7 @@ type interpreter struct {
 	L       *lua.LState
 	limit   *limit
 	scripts map[string]*lua.LFunction // by what they belong to, such as "item hook.on_use"
+	written []*definition             // everything in the files, until it's read
 	where   map[string]string         // the file and line of each definition, such as: card "punch"
 	done    bool                      // it has read everything
 
@@ -204,15 +217,10 @@ type interpreter struct {
 
 // loadLibrary reads every Lua file in a folder. The error says where to look.
 func loadLibrary(files fs.FS) (*library, error) {
-	paths, err := fs.Glob(files, "*.lua")
+	paths, err := luaFiles(files)
 	if err != nil {
 		return nil, err
 	}
-	// Auras are made of effects, and everything else can use auras.
-	first := []string{"auras.lua", "effects.lua"}
-	slices.SortStableFunc(paths, func(a, b string) int {
-		return cmp.Compare(slices.Index(first, b), slices.Index(first, a))
-	})
 	lib := &library{}
 	for _, path := range paths {
 		proto, err := compile(files, path)
@@ -261,6 +269,9 @@ func (lib *library) interpreter() (*interpreter, error) {
 			return nil, plain(err)
 		}
 	}
+	if err := in.readAll(); err != nil {
+		return nil, err
+	}
 	in.done = true
 
 	for _, name := range slices.Sorted(maps.Keys(in.scripts)) {
@@ -271,43 +282,97 @@ func (lib *library) interpreter() (*interpreter, error) {
 	return in, in.check()
 }
 
-// addDefinitions adds the functions that the files are made of.
+// kinds is each kind of definition, and what reads it.
+func (in *interpreter) kinds() map[string]func(*definition) {
+	return map[string]func(*definition){
+		"effect":     func(d *definition) { in.effects = append(in.effects, in.readEffect(d)) },
+		"aura":       func(d *definition) { in.auras[AuraID(d.id)] = in.readAura(d) },
+		"card":       func(d *definition) { in.cards[CardID(d.id)] = in.readCard(d) },
+		"item":       func(d *definition) { in.cards[CardID(d.id)] = in.readItem(d) },
+		"talent":     func(d *definition) { in.talents[TalentID(d.id)] = in.readTalent(d) },
+		"tree":       func(d *definition) { in.trees = append(in.trees, readTree(d)) },
+		"chain":      func(d *definition) { in.chains = append(in.chains, readChain(d)) },
+		"adventurer": func(d *definition) { in.adventurers = append(in.adventurers, in.readAdventurer(d)) },
+		"enemy":      func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) },
+		"delve_card": func(d *definition) { in.delveCards[DelveCardID(d.id)] = in.readDelveCard(d) },
+		"delve_stop": func(d *definition) { in.stops[StopID(d.id)] = in.readStop(d) },
+		"delve_ask":  func(d *definition) { in.asks = append(in.asks, in.readAsk(d)) },
+		"delve_pair": func(d *definition) { in.pairs = append(in.pairs, in.readPair(d)) },
+		"delve":      func(d *definition) { in.delves = append(in.delves, in.readDelve(d)) },
+	}
+}
+
+// addDefinitions adds the functions that the files are made of. They only keep what they're
+// given, so that the files can be in any order.
 func (in *interpreter) addDefinitions() {
-	define := func(kind string, taken map[string]bool, read func(*definition)) {
+	for kind := range in.kinds() {
 		in.L.SetGlobal(kind, in.L.NewFunction(func(L *lua.LState) int {
 			if in.done {
 				L.RaiseError("a script can't define anything new, such as this %s", kind)
 			}
-			d := &definition{L: L, fields: L.CheckTable(1), read: map[string]bool{}, kind: kind, what: kind}
-			d.id = d.text("id")
-			d.what = called(kind, d.id)
-			d.need("id", "name")
-			if taken[d.id] {
-				d.fail("there are two of these")
-			}
-			taken[d.id], in.where[d.what] = true, L.Where(1)
-			read(d)
-			d.finish()
+			in.written = append(in.written, &definition{L: L, fields: L.CheckTable(1), read: map[string]bool{}, kind: kind, what: kind, where: L.Where(1)})
 			return 0
 		}))
 	}
-	unique := func() map[string]bool { return map[string]bool{} }
+}
 
-	define("effect", unique(), func(d *definition) { in.effects = append(in.effects, in.readEffect(d)) })
-	define("aura", unique(), func(d *definition) { in.auras[AuraID(d.id)] = in.readAura(d) })
-	cards := unique() // items share these, because both can be in your hand
-	define("card", cards, func(d *definition) { in.cards[CardID(d.id)] = in.readCard(d) })
-	define("item", cards, func(d *definition) { in.cards[CardID(d.id)] = in.readItem(d) })
-	define("talent", unique(), func(d *definition) { in.talents[TalentID(d.id)] = in.readTalent(d) })
-	define("tree", unique(), func(d *definition) { in.trees = append(in.trees, readTree(d)) })
-	define("chain", unique(), func(d *definition) { in.chains = append(in.chains, readChain(d)) })
-	define("adventurer", unique(), func(d *definition) { in.adventurers = append(in.adventurers, in.readAdventurer(d)) })
-	define("enemy", unique(), func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) })
-	define("delve_card", unique(), func(d *definition) { in.delveCards[DelveCardID(d.id)] = in.readDelveCard(d) })
-	define("delve_stop", unique(), func(d *definition) { in.stops[StopID(d.id)] = in.readStop(d) })
-	define("delve_ask", unique(), func(d *definition) { in.asks = append(in.asks, in.readAsk(d)) })
-	define("delve_pair", unique(), func(d *definition) { in.pairs = append(in.pairs, in.readPair(d)) })
-	define("delve", unique(), func(d *definition) { in.delves = append(in.delves, in.readDelve(d)) })
+// readAll reads what the files defined. Auras are made of effects, and everything else can
+// use auras, so those go first, wherever they were written.
+func (in *interpreter) readAll() error {
+	groups := map[string][]*definition{}
+	for _, d := range in.written {
+		group := "the rest"
+		if d.kind == "effect" || d.kind == "aura" {
+			group = d.kind
+		}
+		groups[group] = append(groups[group], d)
+	}
+	in.written = nil
+	taken := map[string]bool{}
+	if err := in.readEach(groups["effect"], taken); err != nil {
+		return err
+	}
+	if err := in.putInOrder(); err != nil {
+		return err
+	}
+	return in.readEach(slices.Concat(groups["aura"], groups["the rest"]), taken)
+}
+
+// readEach reads some definitions, and remembers which IDs are taken. It's a call from Lua,
+// so that a mistake stops it in the same way as one in a file.
+func (in *interpreter) readEach(all []*definition, taken map[string]bool) error {
+	kinds := in.kinds()
+	in.L.Push(in.L.NewFunction(func(*lua.LState) int {
+		for _, d := range all {
+			in.readOne(d, taken, kinds[d.kind])
+		}
+		return 0
+	}))
+	if err := in.L.PCall(0, 0, nil); err != nil {
+		return plain(err)
+	}
+	return nil
+}
+
+func (in *interpreter) readOne(d *definition, taken map[string]bool, read func(*definition)) {
+	d.id = d.text("id")
+	d.what = called(d.kind, d.id)
+	d.need("id", "name")
+	if taken[d.shares()] {
+		d.fail("there are two of these")
+	}
+	taken[d.shares()], in.where[d.what] = true, d.where
+	read(d)
+	d.finish()
+}
+
+// shares is what no other definition can have. Items share theirs with cards, because both
+// can be in your hand.
+func (d *definition) shares() string {
+	if d.kind == "item" {
+		return called("card", d.id)
+	}
+	return d.what
 }
 
 // addGlobals adds the little else that a file or script can use.

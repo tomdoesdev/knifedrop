@@ -4,7 +4,7 @@ import "slices"
 
 // These effects change a rule, so the rules look for them. Most come from talents. auras.go explains why it's
 // always the effect they look for, and never the talent it came from. What each number
-// means is in the effect's own text, in effects.lua.
+// means is in the effect's own text, next to the talent in assets/content/talents.
 //
 // An effect that only does something when something else happens doesn't need to be here:
 // moments.go has everything it can react to. Neither does one that only adds to a number.

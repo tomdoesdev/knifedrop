@@ -1,0 +1,101 @@
+-- The Skeletons card, and who's in it.
+
+delve_card {
+  id = "skeletons", name = "Skeletons", kind = "monster", tags = { "undead" }, on_held = { grow() },
+  enemies = {
+    { "skeleton_warrior", "skeleton_brute", "skeleton_mage", "skeleton_warrior", "archer" },
+    { "skeleton_warrior", "skeleton_warrior", "archer", "skeleton_brute", "skeleton_mage" },
+    { "skeleton_warrior", "archer", "skeleton_mage", "skeleton_warrior", "drummer" },
+    { "skeleton_warrior", "skeleton_warrior", "drummer", "archer", "skeleton_brute" },
+    { "skeleton_warrior", "archer", "gravedigger", "skeleton_warrior", "skeleton_brute" },
+  },
+  gains = { { apply("mending", 2) }, { apply("undying") } },
+  merged = { "Skeleton Patrol", "Skeleton Legion" },
+}
+
+-- What fighting them beside another kind does to them.
+delve_pair {
+  id = "rats_bones", name = "The rats drag the bones back",
+  cards = { "rats", "skeletons" },
+  on = "skeletons",
+  gives = { apply("mending", 2) },
+}
+
+delve_pair {
+  id = "hound_bones", name = "The Hound leads the pack",
+  cards = { "hound", "skeletons" },
+  on = "skeletons",
+  gives = { apply("fierce", 2) },
+}
+
+-- This one's what the Bone King raises.
+enemy {
+  id = "skeleton", name = "Skeleton", health = 18,
+  plan = {
+    { damage = 8, front = true },
+    { damage = 14, front = true, turns = 2, breaks = 14, winds_up = "draws back its sword" },
+    { damage = 5, front = true, on_hurting = { add_card("daze") } },
+  },
+}
+
+-- These are the ones who've been dead for a while, and each has a job: two to hold the front,
+-- and two worth getting to at the back.
+
+-- Get past it, or get rid of it, to hurt whoever's behind.
+enemy {
+  id = "skeleton_warrior", name = "Skeleton Warrior", health = 10, auras = { "taunting" },
+  plan = {
+    { damage = 5, front = true },
+    { damage = 9, front = true, turns = 2, breaks = 8, winds_up = "raises its sword" },
+  },
+}
+
+effect {
+  id = "sheltering", name = "Sheltering",
+  text = "hits on anyone behind it do {n}% less damage",
+  adds = "shelter",
+}
+aura { id = "taunting", name = "Taunting", effects = { sheltering = 75 } }
+
+enemy {
+  id = "skeleton_brute", name = "Skeleton Brute", health = 16,
+  plan = {
+    { damage = 14, front = true, turns = 3, breaks = 13, winds_up = "hefts its maul" },
+    { damage = 6, front = true },
+  },
+}
+
+-- Break it, or everyone else gets put back together.
+enemy {
+  id = "skeleton_mage", name = "Skeleton Mage", health = 8,
+  plan = {
+    { prepare = "mutters over the bones", back = true, turns = 2, breaks = 7, winds_up = "gathers a cold light", on_land = { apply_others("mending", 3, 2) } },
+    { damage = 4, back = true, on_hurting = { gain("vulnerability", 3, "hit") } },
+  },
+}
+
+enemy {
+  id = "archer", name = "Skeleton Archer", health = 12,
+  plan = {
+    { damage = 5, back = true },
+    { damage = 12, back = true, turns = 2, breaks = 9, winds_up = "takes aim" },
+  },
+}
+
+-- Every other enemy hits harder, for as long as this one lives. When it stops, it throws them off.
+enemy {
+  id = "drummer", name = "Drummer", health = 12, fixed_start = true, on_death = { apply_others("vulnerability", 3, "hit") },
+  plan = {
+    { prepare = "beats a drum", on_land = { apply_others("fierce", 2, "death") } },
+    { damage = 4 },
+  },
+}
+
+-- Leave this one alone, and there's always another Skeleton Warrior.
+enemy {
+  id = "gravedigger", name = "Gravedigger", health = 16, fixed_start = true,
+  plan = {
+    { prepare = "digs up a grave", turns = 2, breaks = 12, winds_up = "starts digging", on_land = { summon("skeleton_warrior") } },
+    { damage = 5, on_hurting = { gain("vulnerability", 1, "rest") } },
+  },
+}

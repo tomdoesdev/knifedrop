@@ -197,7 +197,7 @@ func (in *interpreter) readAsk(d *definition) AskKind {
 
 func (in *interpreter) readPair(d *definition) Pair {
 	d.need("cards", "on", "gives")
-	p := Pair{Name: d.text("name"), Cards: ids[DelveCardID](d.list("cards")), On: DelveCardID(d.text("on"))}
+	p := Pair{id: d.id, Name: d.text("name"), Cards: ids[DelveCardID](d.list("cards")), On: DelveCardID(d.text("on"))}
 	for _, r := range in.readRowList(d, "gives", func(r rowDeed) bool { return r.can == nil || r.leader }) {
 		p.Gives = r.gives(r.n.At(1), p.Name)
 	}
@@ -227,6 +227,11 @@ func (in *interpreter) checkDelveCards() error {
 			return in.wrong("delve_card", string(id), ": %v", err)
 		}
 	}
+	for _, p := range in.pairs {
+		if err := in.haveDelveCards(p.Cards...); err != nil {
+			return in.wrong("delve_pair", p.id, ": %v", err)
+		}
+	}
 	return nil
 }
 
@@ -239,6 +244,9 @@ func (in *interpreter) checkDelves() error {
 	}
 	if len(in.delves) == 0 {
 		return nil
+	}
+	if len(in.asks) < board.Floors {
+		return fmt.Errorf("every floor asks for something different, so there have to be at least %d delve_asks", board.Floors)
 	}
 	return in.checkStops()
 }

@@ -1,8 +1,8 @@
 package sim
 
 import (
+	"io/fs"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -77,6 +77,9 @@ func TestContentMistakes(t *testing.T) {
 		{"a talent with an aura's name", hurts + helpless + `talent { id = "a", name = "A", effects = { helpless = true } }`, "already an aura with this ID"},
 		{"two of a talent", taught + taught, "there are two of these"},
 		{"an adventurer with no such tree", strings.Replace(who(`slots = 1, ability = { name = "A", on_use = { recover(1) } }`), `tree = "t"`, `tree = "oak"`, 1), `no tree called "oak"`},
+		{"coming after a missing effect", `effect { id = "e", name = "E", text = "?", marker = true, after = { "rock" } }`, `test.lua:1: effect "e": after: there's no effect called "rock"`},
+		{"company that doesn't exist", row(`kind = "treasure", items = { 1, 1, 1 }`) + ` delve_pair { id = "p", name = "P", cards = { "x", "rock" }, on = "x", gives = { apply("a") } } ` + hurts, `delve_pair "p": there's no delve card called "rock"`},
+		{"coming after itself", `effect { id = "e", name = "E", text = "?", marker = true, after = { "f" } } effect { id = "f", name = "F", text = "?", marker = true, after = { "e" } }`, "it ends up waiting for itself"},
 		{"spelling", card(`cots = 1, on_use = { damage(1) }`), `test.lua:2: card "x": cots isn't something this can have`},
 		{"broken Lua", "card {", "test.lua"},
 		{"no id", `card { name = "X", cost = 1, on_use = { damage(1) } }`, "needs id"},
@@ -647,18 +650,61 @@ func TestSummoningWithNoRoom(t *testing.T) {
 
 // The files are next to the program, so any of them could be missing.
 func TestEveryFileIsNeeded(t *testing.T) {
-	paths, err := filepath.Glob("../assets/content/*.lua")
+	content := os.DirFS("../assets/content")
+	paths, err := luaFiles(content)
 	if err != nil || len(paths) == 0 {
 		t.Fatalf("no content found: %v", err)
 	}
 	was := loaded
 	for _, missing := range paths {
-		if err := Load(allBut(t, paths, missing)); err == nil {
+		if err := Load(allBut(t, content, paths, missing)); err == nil {
 			t.Errorf("it loaded without %s", missing)
 		}
 	}
 	if loaded != was {
 		t.Error("content that didn't load replaced what was there")
+	}
+}
+
+// A file can use what's in a later one, however deep they are.
+func TestFilesCanBeInAnyOrder(t *testing.T) {
+	lib, err := loadLibrary(fstest.MapFS{
+		"a/card.lua":      {Data: []byte(`card { id = "x", name = "X", cost = 1, on_use = { apply("a") } }`)},
+		"b/deep/aura.lua": {Data: []byte(`aura { id = "a", name = "A", effects = { helpless = true } }`)},
+		"c.lua":           {Data: []byte(helpless + taught)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !lib.auras["a"].losesTurn() {
+		t.Error("the aura didn't get its effect")
+	}
+}
+
+func TestMistakesSayWhichFolder(t *testing.T) {
+	_, err := loadLibrary(fstest.MapFS{"a/b.lua": {Data: []byte("\n" + `effect { id = "e", name = "E" }`)}})
+	if err == nil || !strings.HasPrefix(err.Error(), `a/b.lua:2: effect "e": needs text`) {
+		t.Errorf("got %v", err)
+	}
+}
+
+func TestEffectsWaitForTheOnesTheyComeAfter(t *testing.T) {
+	effect := func(id, fields string) string {
+		return `effect { id = "` + id + `", name = "?", text = "?", marker = true` + fields + ` } `
+	}
+	lib, err := loadText(effect("a", `, after = { "c" }`) + effect("b", "") + effect("c", "") + effect("d", ""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got string
+	for i, e := range lib.effects {
+		got += string(e.ID)
+		if e.order != i {
+			t.Errorf("%s has order %d, want %d", e.ID, e.order, i)
+		}
+	}
+	if got != "bcad" {
+		t.Errorf("got %s, want a to wait for c and nothing else to move", got)
 	}
 }
 
@@ -682,16 +728,16 @@ func TestOnlyLuaFilesChangeTheVersion(t *testing.T) {
 	}
 }
 
-func allBut(t *testing.T, paths []string, missing string) fstest.MapFS {
+func allBut(t *testing.T, content fs.FS, paths []string, missing string) fstest.MapFS {
 	t.Helper()
 	files := fstest.MapFS{}
 	for _, path := range paths {
-		text, err := os.ReadFile(path)
+		text, err := fs.ReadFile(content, path)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if path != missing {
-			files[filepath.Base(path)] = &fstest.MapFile{Data: text}
+			files[path] = &fstest.MapFile{Data: text}
 		}
 	}
 	return files

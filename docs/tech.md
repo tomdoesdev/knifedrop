@@ -180,7 +180,7 @@ Cards, talents, items, abilities, and enemies are Lua files, run inside the Go p
 
 | Folder | What's in it |
 |---|---|
-| `assets/content/` | The Lua files |
+| `assets/content/` | [The Lua files](content.md#where-everything-goes) |
 | `assets/look/` | [Every picture, puppet, and font](look/building.md#where-the-files-go) |
 
 - **It looks next to the program first,** then in the folder you're running it from, which is how `mise run` finds it.

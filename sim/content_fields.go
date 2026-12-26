@@ -16,6 +16,7 @@ type definition struct {
 	kind   string
 	id     string
 	what   string // for errors, such as: card "punch"
+	where  string // the file and line
 	wrong  string // the first problem found
 }
 
@@ -161,7 +162,7 @@ func (d *definition) tables(field, each string) []*definition {
 		return nil
 	}
 	inside := func(fields *lua.LTable, id, what string) *definition { // each needs its own id, because scripts are kept by it
-		return &definition{L: d.L, fields: fields, read: map[string]bool{}, kind: d.kind, id: d.id + "." + id, what: d.what + ", " + what}
+		return &definition{L: d.L, fields: fields, read: map[string]bool{}, kind: d.kind, id: d.id + "." + id, what: d.what + ", " + what, where: d.where}
 	}
 	if t.Len() == 0 {
 		return []*definition{inside(t, field, each)}
@@ -184,12 +185,17 @@ func (d *definition) tables(field, each string) []*definition {
 func (d *definition) finish() {
 	d.fields.ForEach(func(k, _ lua.LValue) {
 		if !d.read[k.String()] {
-			d.L.RaiseError("%s: %s isn't something this can have", d.what, k.String())
+			d.stop(k.String() + " isn't something this can have")
 		}
 	})
 	if d.wrong != "" {
-		d.L.RaiseError("%s: %s", d.what, d.wrong)
+		d.stop(d.wrong)
 	}
+}
+
+// stop gives up on everything, and says where to look.
+func (d *definition) stop(why string) {
+	d.L.Error(lua.LString(fmt.Sprintf("%s %s: %s", d.where, d.what, why)), 0)
 }
 
 // whole says whether a Lua number is a whole one, and what it is.

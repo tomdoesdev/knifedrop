@@ -13,7 +13,7 @@ import (
 func (in *interpreter) readEffect(d *definition) Effect {
 	d.need("text")
 	e := Effect{ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
-		adds: Stat(d.text("adds")), losesTurn: d.flag("loses_turn"), onceATurn: d.flag("once_a_turn"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), order: len(in.effects), hooks: in.readHooks(d)}
+		adds: Stat(d.text("adds")), losesTurn: d.flag("loses_turn"), onceATurn: d.flag("once_a_turn"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), after: ids[EffectID](d.list("after")), hooks: in.readHooks(d)}
 	if d.has("adds") && !slices.Contains(stats, e.adds) {
 		d.fail("there's nothing called %q to add to", e.adds)
 	}
@@ -22,6 +22,34 @@ func (in *interpreter) readEffect(d *definition) Effect {
 	}
 	e.checkDoes(d)
 	return e
+}
+
+// putInOrder sorts the effects into the order they happen in. That's the order they're
+// written in, except that one waits for any it has to come after.
+func (in *interpreter) putInOrder() error {
+	waiting := in.effects
+	for _, e := range waiting {
+		if id, ok := lacking(e.after, in.hasEffect); ok {
+			return in.wrong("effect", string(e.ID), ": after: there's no effect called %q", id)
+		}
+	}
+	in.effects = nil
+	for len(waiting) > 0 {
+		i := slices.IndexFunc(waiting, func(e Effect) bool { return !e.waitsFor(waiting) })
+		if i < 0 {
+			return in.wrong("effect", string(waiting[0].ID), ": after: it ends up waiting for itself")
+		}
+		next := waiting[i]
+		next.order = len(in.effects)
+		in.effects = append(in.effects, next)
+		waiting = slices.Delete(waiting, i, i+1)
+	}
+	return nil
+}
+
+// waitsFor is whether it comes after any of these.
+func (e Effect) waitsFor(others []Effect) bool {
+	return slices.ContainsFunc(others, func(other Effect) bool { return slices.Contains(e.after, other.ID) })
 }
 
 // checkDoes makes sure an effect does something, or says that it's only a marker.
