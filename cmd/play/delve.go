@@ -21,7 +21,7 @@ func (s screen) summary(v *player.Row) {
 		s.say("Coming back to you next round: %s", strings.Join(v.Kept, ", "))
 	}
 	if v.Collars > 0 {
-		s.say("The Keeper takes %d more from hits, because of the collars you found", v.Collars)
+		s.say("Because of the collars you found, %s", sim.Collared(v.Collars))
 	}
 }
 

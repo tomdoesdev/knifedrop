@@ -30,7 +30,7 @@ A 2D roguelite dungeon crawler where your gear is your deck. The design comes fi
 - **If something happens, it's a hook:** a moment, such as `on_turn` or `on_wait`, with a list of deeds, or a function when it has to work something out.
 - **If there's no hook for it, add a general one** that any content could use. Never add a field, a `marker`, or a number to `adds` that only one thing needs, and never write a formula for one effect in Go.
 - **Plain facts are fine,** such as `cost`, `hands`, `range`, and `health`.
-- **Don't copy the old flags.** Some are still there, and "Lua that isn't hooks yet" in `docs/plan.md` lists them. Don't add to them. Before you finish, check your change for new ones.
+- **There are no old flags to copy.** "What still isn't a hook" in `docs/plan.md` lists the few things left on purpose. Don't add to them. Before you finish, check your change for new flags.
 
 ```lua
 -- Wrong: Go has to know what per_blow means.

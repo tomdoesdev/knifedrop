@@ -1,5 +1,5 @@
 -- Conditions that get in someone's way, or leave them open. They're shared words, like the
--- ones in harm.lua. The rules give out "vulnerability" themselves.
+-- ones in harm.lua.
 
 -- One stack for each attack that misses.
 effect {

@@ -57,7 +57,6 @@ func (d *Delve) clashAt(from int) Clash {
 			m.reserved += len(card.band())
 		}
 	}
-	m.bold = d.Level - 1
 	m.joinFollowers()
 	for _, i := range at {
 		m.add(i)
@@ -68,9 +67,9 @@ func (d *Delve) clashAt(from int) Clash {
 	m.arrive()
 	m.assessFight()
 	m.faceRoom()
-	if m.bold > 0 {
-		m.AllEnemies = append(m.AllEnemies, AuraStack{Aura: fierce, Stacks: m.bold, From: "How deep you are"})
-		m.because("Everyone hits %d harder, because of how deep you are", m.bold)
+	if deep := ruled(onDeeper, d.Level-1, "How deep you are"); deep != nil {
+		m.AllEnemies = append(m.AllEnemies, deep...)
+		m.because("Everyone has %s, because of how deep you are", stackedUp(deep))
 	}
 	m.Enemies = lineUp(m.who)
 	if m.Keeper {
@@ -94,11 +93,16 @@ func (m *muster) arrive() {
 	m.Tired, m.Rested = m.d.Tired, m.d.Rested
 	switch {
 	case m.Tired:
-		m.Yours = append(m.Yours, AuraStack{Aura: arrivingTired, Stacks: 1})
-		m.because("No gap since the last fight. You %s", arrivingTired.Kind().Text)
+		m.start(onTired, "No gap since the last fight")
 	case m.Rested:
-		m.Yours = append(m.Yours, AuraStack{Aura: caughtBreath, Stacks: 1})
-		m.because("You caught your breath just before this. You %s", caughtBreath.Kind().Text)
+		m.start(onRested, "You caught your breath just before this")
+	}
+}
+
+func (m *muster) start(rule, why string) {
+	if auras := ruled(rule, 1, ""); auras != nil {
+		m.Yours = append(m.Yours, auras...)
+		m.because("%s. You %s", why, does(auras, youHave))
 	}
 }
 
@@ -108,7 +112,6 @@ type muster struct {
 	d        *Delve
 	at       []int                // the places with monsters in them
 	kinds    map[DelveCardID]bool // which monsters those are
-	bold     int                  // how much harder everyone hits
 	who      []EnemyID            // in the same order as Auras
 	reserved int                  // places still owed to the Keeper and escorts
 }
@@ -138,7 +141,9 @@ func (m *muster) add(i int) {
 	if s.k.Kind == KeeperCard {
 		m.reserved -= len(card.band())
 		m.Keeper = true
-		s.give(AuraStack{Aura: vulnerability, Stacks: m.d.Collars, From: "The collars you found"}, "the collars you found")
+		for _, a := range ruled(onCollar, m.d.Collars, "The collars you found") {
+			s.give(a, "the collars you found")
+		}
 	}
 	s.bringEveryone()
 	if s.k.Becomes != "" {

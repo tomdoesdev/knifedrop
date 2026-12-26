@@ -1,5 +1,4 @@
 -- Conditions that help whoever has them. They're shared words, like the ones in harm.lua.
--- The rules give out "fierce" themselves.
 
 effect { id = "fierce", name = "Fierce", text = "hits do {n} more damage", adds = "damage_dealt" }
 aura { id = "fierce", name = "Fierce", max_stacks = 99, effects = { fierce = 1 } }

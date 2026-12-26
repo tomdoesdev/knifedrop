@@ -39,6 +39,7 @@ type content struct {
 	pairs      []Pair
 	asks       []AskKind
 	delves     []DelvePlan
+	rules      map[string][]rowDeed // what every fight starts with, by when. delve_rules.go has them
 }
 
 // loaded is the content the game is using. It never changes while you play, but
@@ -74,11 +75,15 @@ func (c content) checkRules() error {
 		return fmt.Errorf("the rules need a card or an item called %q", id)
 	}
 	hasAura := func(id AuraID) bool { _, ok := c.auras[id]; return ok }
-	if id, ok := lacking([]AuraID{Exhausted, fierce, vulnerability, arrivingTired, caughtBreath}, hasAura); ok {
+	if id, ok := lacking([]AuraID{Exhausted}, hasAura); ok {
 		return fmt.Errorf("the rules need an aura called %q", id)
 	}
 	if id, ok := lacking([]EffectID{flatFooted}, c.hasEffect); ok {
 		return fmt.Errorf("the rules need an effect called %q", id)
+	}
+	hasRule := func(field string) bool { return c.rules[field] != nil }
+	if field, ok := lacking(slices.Concat(rulesForYou, rulesForThem), hasRule); ok {
+		return fmt.Errorf("the rules need a delve_rule with %s", field)
 	}
 	return c.checkChoices()
 }
@@ -255,7 +260,7 @@ func compile(files fs.FS, path string) (*lua.FunctionProto, error) {
 func (lib *library) interpreter() (*interpreter, error) {
 	in := &interpreter{
 		content: content{cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{}, talents: map[TalentID]Talent{},
-			delveCards: map[DelveCardID]DelveCardKind{}, stops: map[StopID]StopKind{}},
+			rules: map[string][]rowDeed{}, delveCards: map[DelveCardID]DelveCardKind{}, stops: map[StopID]StopKind{}},
 		lib: lib, L: lua.NewState(lua.Options{SkipOpenLibs: true}), limit: newLimit(),
 		scripts: map[string]*lua.LFunction{}, where: map[string]string{},
 	}
@@ -298,6 +303,7 @@ func (in *interpreter) kinds() map[string]func(*definition) {
 		"delve_stop": func(d *definition) { in.stops[StopID(d.id)] = in.readStop(d) },
 		"delve_ask":  func(d *definition) { in.asks = append(in.asks, in.readAsk(d)) },
 		"delve_pair": func(d *definition) { in.pairs = append(in.pairs, in.readPair(d)) },
+		"delve_rule": in.readRule,
 		"delve":      func(d *definition) { in.delves = append(in.delves, in.readDelve(d)) },
 	}
 }
