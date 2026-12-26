@@ -36,15 +36,26 @@ func TestEverythingIsDrawn(t *testing.T) {
 	for _, id := range sim.EveryAura() {
 		want = append(want, "coins/"+string(id)+".png")
 	}
-	for _, id := range sim.EveryCard() {
-		want = append(want, "cards/"+string(id)+".png")
-	}
 	for _, id := range placeable() {
 		want = append(want, "placed/"+string(id)+".png")
 	}
 	for _, name := range want {
 		if !l.Has(name) {
 			t.Errorf("there's no picture called %s", name)
+		}
+	}
+}
+
+// A card can be played before it's drawn, because it gets a picture that's obviously not its own.
+// To see which cards those are, run: go test ./look -run Undrawn -v
+func TestUndrawnCardsHaveAPlaceholder(t *testing.T) {
+	l := load(t)
+	if !l.Has(look.NoPicture + ".png") {
+		t.Errorf("there's no picture called %s.png", look.NoPicture)
+	}
+	for _, id := range sim.EveryCard() {
+		if !l.Has("cards/" + string(id) + ".png") {
+			t.Logf("%s hasn't been drawn yet", id)
 		}
 	}
 }

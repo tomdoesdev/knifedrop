@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Knifedrop card builder</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <nav aria-label="Cards">
+    <div class="tabs"><button id="cards-tab" type="button">Cards</button><button id="prices-tab" type="button">Prices</button></div>
+    <header><h1>Cards</h1><button id="start" type="button">New card</button></header>
+    <div class="tools">
+      <label for="find">Find</label>
+      <input id="find" type="search" autocomplete="off">
+      <label for="order">Order</label>
+      <select id="order">
+        <option value="weakest">Weakest first</option>
+        <option value="strongest">Strongest first</option>
+        <option value="name">Name</option>
+        <option value="cost">Cost</option>
+      </select>
+    </div>
+    <ul id="list"></ul>
+  </nav>
+  <main id="form"><p>Loading the cards…</p></main>
+  <aside id="result" aria-label="Preview and budget"></aside>
+  <script type="module" src="./page.js"></script>
+</body>
+</html>

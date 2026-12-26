@@ -208,6 +208,7 @@ const JOBS = {
     await picture('wide_kick', PICTURES.roundhouse(), HUES.attack)
     for (const kind of Object.keys(FRAMES)) await frame(kind)
   },
+  async missing() { await save('no-picture.png', await paint(wrap(NO_PICTURE(), [0, 0, 206, 142], 2.5))) },
   async placed() {
     for (const [id, draw] of Object.entries(PLACED)) await save(`placed/${id}.png`, await paint(wrap(draw(), [0, -20, 240, 240], 2)))
   },

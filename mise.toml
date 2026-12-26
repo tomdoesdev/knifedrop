@@ -22,6 +22,14 @@ run = "go run ./cmd/play"
 description = "Run fights from JSON Lines files, or everything in scenarios/"
 run = "go run ./cmd/headless"
 
+[tasks.budget]
+description = "Compare what every card does with what it costs. Name some cards to see how their points add up"
+run = "go run ./cmd/budget"
+
+[tasks.cards]
+description = "Change your cards or make new ones on a page in your browser, and see what they do to the budget. Needs Bun"
+run = "bun cmd/cards/web/server.js"
+
 [tasks.test]
 description = "Run all the tests"
 run = "go test ./..."

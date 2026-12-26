@@ -1,7 +1,7 @@
 -- The Striker as a Monk: a lot of small blows, and the Poison they leave behind.
 
 card {
-  id = "flurry_of_blows", name = "Flurry of Blows", cost = 2,
+  id = "flurry_of_blows", name = "Flurry of Blows", cost = 1,
   description = "Deal {damage}.",
   on_use = { damage(1, 3) },
 }

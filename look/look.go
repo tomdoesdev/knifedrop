@@ -107,6 +107,10 @@ func (l *Look) Tone(means string) Tone {
 	return l.tones["plain"]
 }
 
+// NoPicture is for any card that hasn't been drawn yet. It's meant to look wrong, so that nobody
+// thinks it's done.
+const NoPicture = "no-picture"
+
 // Has says whether there's a picture. Every one of them can be missing.
 func (l *Look) Has(name string) bool {
 	_, err := fs.Stat(l.Files, name)

@@ -1,0 +1,244 @@
+package main
+
+import (
+	"fmt"
+	"io/fs"
+	"path"
+	"slices"
+	"strings"
+)
+
+// A card is a block of Lua in a file, such as card { id = "jab", cost = 2 }, and so is a talent.
+// This finds one, and changes some of its fields. Everything else in the file stays exactly as it was.
+
+// token is a word, a string, or a single character that isn't in one.
+type token struct{ from, to int }
+
+type block struct {
+	file     string
+	from, to int // where it is in the file
+	text     string
+	fields   []field
+}
+
+type field struct {
+	key                string
+	from, to           int // all of it, with its comma. These count from the start of the block
+	valueFrom, valueTo int
+}
+
+func (b block) field(key string) (field, bool) {
+	i := slices.IndexFunc(b.fields, func(f field) bool { return f.key == key })
+	if i < 0 {
+		return field{}, false
+	}
+	return b.fields[i], true
+}
+
+// value is what a field is set to, as it's written.
+func (b block) value(key string) string {
+	f, ok := b.field(key)
+	if !ok {
+		return ""
+	}
+	return b.text[f.valueFrom:f.valueTo]
+}
+
+// tokens leaves out spaces and comments.
+func tokens(text string) []token {
+	var all []token
+	for at := 0; at < len(text); {
+		size, counts := next(text[at:])
+		if counts {
+			all = append(all, token{at, at + size})
+		}
+		at += size
+	}
+	return all
+}
+
+// next is how long whatever comes next is, and whether it's a token.
+func next(text string) (size int, counts bool) {
+	switch c := text[0]; {
+	case strings.HasPrefix(text, "--[["):
+		return through(text, "]]"), false
+	case strings.HasPrefix(text, "--"):
+		return through(text, "\n"), false
+	case strings.HasPrefix(text, "[["):
+		return through(text, "]]"), true
+	case c == '"' || c == '\'':
+		return quoted(text), true
+	case strings.IndexByte(" \t\r\n", c) >= 0:
+		return 1, false
+	}
+	size = strings.IndexFunc(text, func(r rune) bool { return !inWord(r) })
+	if size < 0 {
+		size = len(text)
+	}
+	return max(size, 1), true
+}
+
+func inWord(r rune) bool {
+	return r == '_' || r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z'
+}
+
+// through is up to the end of something, or all of the text if it never ends.
+func through(text, end string) int {
+	if i := strings.Index(text, end); i >= 0 {
+		return i + len(end)
+	}
+	return len(text)
+}
+
+func quoted(text string) int {
+	for i := 1; i < len(text); i++ {
+		switch text[i] {
+		case '\\':
+			i++
+		case text[0]:
+			return i + 1
+		}
+	}
+	return len(text)
+}
+
+// opens and closes are what can have commas inside that don't end a field.
+var (
+	opens  = []string{"{", "(", "[", "function", "if", "do", "repeat"}
+	closes = []string{"}", ")", "]", "end", "until"}
+)
+
+// deeper is how much further in a token takes you.
+func deeper(word string) int {
+	switch {
+	case slices.Contains(opens, word):
+		return 1
+	case slices.Contains(closes, word):
+		return -1
+	}
+	return 0
+}
+
+// blocksIn finds every card in some Lua, or every talent, or whatever kind you ask for.
+func blocksIn(file, text, kind string) []block {
+	var all []block
+	words := tokens(text)
+	depth := 0
+	for i, w := range words {
+		word := text[w.from:w.to]
+		if depth == 0 && word == kind && i+1 < len(words) && text[words[i+1].from] == '{' {
+			all = append(all, newBlock(file, text, w.from, words[i+1:]))
+		}
+		depth += deeper(word)
+	}
+	return all
+}
+
+// newBlock is given everything from its opening bracket.
+func newBlock(file, text string, from int, words []token) block {
+	depth, last := 0, 0
+	for i, w := range words {
+		if depth += deeper(text[w.from:w.to]); depth == 0 {
+			last = i
+			break
+		}
+	}
+	b := block{file: file, from: from, to: words[last].to}
+	b.text = text[b.from:b.to]
+	inside := words[1:max(last, 1)]
+	for len(inside) > 0 {
+		size := fieldSize(text, inside)
+		if f, ok := b.newField(text, inside[:size]); ok {
+			b.fields = append(b.fields, f)
+		}
+		inside = inside[size:]
+	}
+	return b
+}
+
+// fieldSize is how many tokens there are up to the comma that ends a field.
+func fieldSize(text string, words []token) int {
+	depth := 0
+	for i, w := range words {
+		word := text[w.from:w.to]
+		if depth += deeper(word); depth == 0 && (word == "," || word == ";") {
+			return i + 1
+		}
+	}
+	return len(words)
+}
+
+func (b block) newField(text string, words []token) (field, bool) {
+	ends := words[len(words)-1]
+	value := ends
+	if text[ends.from:ends.to] == "," && len(words) > 1 {
+		value = words[len(words)-2]
+	}
+	if len(words) < 3 || text[words[1].from:words[1].to] != "=" {
+		return field{}, false
+	}
+	return field{
+		key: text[words[0].from:words[0].to], from: words[0].from - b.from, to: ends.to - b.from,
+		valueFrom: words[2].from - b.from, valueTo: value.to - b.from,
+	}, true
+}
+
+// again reads some changed text, so that more can be changed.
+func again(text string) block {
+	kind, _, _ := strings.Cut(text, " ")
+	return blocksIn("", text, kind)[0]
+}
+
+// set changes a field, or adds it after another one.
+func set(text, key, value, after, space string) string {
+	b := again(text)
+	if f, ok := b.field(key); ok {
+		return text[:f.valueFrom] + value + text[f.valueTo:]
+	}
+	f, ok := b.field(after)
+	if !ok {
+		f = b.fields[len(b.fields)-1]
+	}
+	comma := ""
+	if !strings.HasSuffix(text[:f.to], ",") {
+		comma = ","
+	}
+	return text[:f.to] + comma + space + key + " = " + value + "," + text[f.to:]
+}
+
+// remove takes a field out, and its line too if that leaves nothing on it.
+func remove(text, key string) string {
+	f, ok := again(text).field(key)
+	if !ok {
+		return text
+	}
+	before, after := text[:f.from], text[f.to:]
+	line := strings.LastIndex(before, "\n") + 1
+	rest, more, ends := strings.Cut(after, "\n")
+	if ends && strings.TrimSpace(before[line:]) == "" && strings.TrimSpace(rest) == "" {
+		return before[:line] + more
+	}
+	if strings.TrimSpace(rest) == "" {
+		return strings.TrimRight(before, " ") + after
+	}
+	return before + strings.TrimLeft(after, " ")
+}
+
+// findBlocks is every card in a folder, or whatever kind you ask for, by its id.
+func findBlocks(files fs.FS, kind string) (map[string]block, error) {
+	all := map[string]block{}
+	err := fs.WalkDir(files, ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || path.Ext(name) != ".lua" {
+			return err
+		}
+		text, err := fs.ReadFile(files, name)
+		for _, b := range blocksIn(name, string(text), kind) {
+			all[unquoted(b.value("id"))] = b
+		}
+		return err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("looking for every %s: %w", kind, err)
+	}
+	return all, nil
+}

@@ -1,7 +1,6 @@
 package look
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,9 +8,8 @@ import (
 	"maps"
 	"path"
 	"slices"
-	"strings"
 
-	lua "github.com/yuin/gopher-lua"
+	"knifedrop/luafile"
 )
 
 // How you move is written in Lua, in assets/look/moves. It isn't with the cards, because then
@@ -98,8 +96,8 @@ func (l *Look) Uber(enemy string) (Uber, bool) {
 func (l *Look) MovingCards() []string { return slices.Sorted(maps.Keys(l.moving.cards)) }
 
 // words is what each word in the files means. They get what was written after it.
-func (m *moving) words() map[string]func([]byte) error {
-	return map[string]func([]byte) error{"pose": m.pose, "clip": m.clip, "finisher": m.finisher, "moves": m.move, "uber": m.uber}
+func (m *moving) words() luafile.Words {
+	return luafile.Words{"pose": m.pose, "clip": m.clip, "finisher": m.finisher, "moves": m.move, "uber": m.uber}
 }
 
 func (m *moving) pose(b []byte) error {
@@ -107,7 +105,7 @@ func (m *moving) pose(b []byte) error {
 		ID     string           `json:"id"`
 		Bodies map[string]Turns `json:"bodies"`
 	}
-	if err := strictly(b, &p); err != nil {
+	if err := luafile.Strictly(b, &p); err != nil {
 		return err
 	}
 	for who, turns := range p.Bodies {
@@ -128,7 +126,7 @@ func (m *moving) clip(b []byte) error {
 		Finisher string `json:"finisher"`
 		Steps    Clip   `json:"steps"`
 	}
-	if err := strictly(b, &c); err != nil {
+	if err := luafile.Strictly(b, &c); err != nil {
 		return err
 	}
 	if len(c.Steps) == 0 {
@@ -145,7 +143,7 @@ func (m *moving) finisher(b []byte) error {
 		Last json.RawMessage `json:"last"`
 		Uber json.RawMessage `json:"uber"`
 	}{Shot: Shot{Zoom: 1, Speed: 1}}
-	if err := strictly(b, &f); err != nil {
+	if err := luafile.Strictly(b, &f); err != nil {
 		return err
 	}
 	last, wrong := f.but(f.Last)
@@ -161,7 +159,7 @@ func (s Shot) but(different json.RawMessage) (Shot, error) {
 	if len(different) == 0 {
 		return s, nil
 	}
-	if err := strictly(different, &s); err != nil {
+	if err := luafile.Strictly(different, &s); err != nil {
 		return s, err
 	}
 	return s, s.check()
@@ -172,7 +170,7 @@ func (m *moving) uber(b []byte) error {
 		Enemies []string `json:"enemies"`
 		Blood   string   `json:"blood"`
 	}
-	if err := strictly(b, &u); err != nil {
+	if err := luafile.Strictly(b, &u); err != nil {
 		return err
 	}
 	if _, err := Hex(u.Blood); err != nil {
@@ -200,7 +198,7 @@ func (m *moving) move(b []byte) error {
 		Swings   []string `json:"swings"`
 		Finisher string   `json:"finisher"`
 	}
-	if err := strictly(b, &c); err != nil {
+	if err := luafile.Strictly(b, &c); err != nil {
 		return err
 	}
 	if len(c.Swings) == 0 {
@@ -226,13 +224,6 @@ func once[T any](all map[string]T, id string, it T) error {
 	return nil
 }
 
-// strictly reads something, and doesn't let a spelling mistake go past.
-func strictly(b []byte, into any) error {
-	d := json.NewDecoder(bytes.NewReader(b))
-	d.DisallowUnknownFields()
-	return d.Decode(into)
-}
-
 // readMoves reads every Lua file in a folder. The error says where to look.
 func readMoves(files fs.FS, folder string) (*moving, error) {
 	m := &moving{
@@ -244,82 +235,11 @@ func readMoves(files fs.FS, folder string) (*moving, error) {
 		return nil, err
 	}
 	for _, name := range names {
-		if err := m.run(files, name); err != nil {
+		if err := luafile.Run(files, name, m.words()); err != nil {
 			return nil, err
 		}
 	}
 	return m, m.check()
-}
-
-// run is one file. It gets nothing to use but the words, so all it can do is describe things.
-func (m *moving) run(files fs.FS, name string) error {
-	text, err := fs.ReadFile(files, name)
-	if err != nil {
-		return err
-	}
-	L := lua.NewState(lua.Options{SkipOpenLibs: true})
-	defer L.Close()
-	for word, means := range m.words() {
-		L.SetGlobal(word, L.NewFunction(func(L *lua.LState) int {
-			if err := written(L.CheckTable(1), means); err != nil {
-				L.RaiseError("%s: %v", word, err)
-			}
-			return 0
-		}))
-	}
-	f, err := L.Load(strings.NewReader(string(text)), name)
-	if err != nil {
-		return err
-	}
-	L.Push(f)
-	if err := L.PCall(0, 0, nil); err != nil {
-		return plain(err)
-	}
-	return nil
-}
-
-func written(table *lua.LTable, means func([]byte) error) error {
-	b, err := json.Marshal(plainly(table))
-	if err != nil {
-		return err
-	}
-	return means(b)
-}
-
-// plain is what went wrong, without the whole of what Lua was doing.
-func plain(err error) error {
-	if e, ok := errors.AsType[*lua.ApiError](err); ok {
-		return errors.New(e.Object.String())
-	}
-	return err
-}
-
-// plainly is something from Lua as Go would have it.
-func plainly(v lua.LValue) any {
-	switch v := v.(type) {
-	case *lua.LTable:
-		return fromTable(v)
-	case lua.LNumber:
-		return float64(v)
-	case lua.LString:
-		return string(v)
-	case lua.LBool:
-		return bool(v)
-	}
-	return nil
-}
-
-func fromTable(t *lua.LTable) any {
-	if t.Len() > 0 {
-		var list []any
-		for i := range t.Len() {
-			list = append(list, plainly(t.RawGetInt(i+1)))
-		}
-		return list
-	}
-	named := map[string]any{}
-	t.ForEach(func(k, v lua.LValue) { named[k.String()] = plainly(v) })
-	return named
 }
 
 // check makes sure that everything that's named is there.

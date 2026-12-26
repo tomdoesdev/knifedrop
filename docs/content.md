@@ -41,6 +41,24 @@ Use a placeholder for both the value and the unit. For example, `Deal {damage}.`
 
 [Example card](../assets/content/talents/brawler/striker/boxing.lua) · [How the game fills in values](../sim/descriptions.go) · [Preview tests](../sim/descriptions_test.go) · [Writing for players](writing.md)
 
+### Power budget
+
+Run `mise run budget` to compare what every card does with what it costs. It lists the weakest and strongest cards first. Name a card to see how its points add up, such as `mise run budget -- flurry_of_blows`.
+
+Change the prices to suit the game you want, in the card builder’s Prices tab or in [the file](../cmd/budget/prices.lua). A card can’t be scored until everything it does has a price. If a card should break the budget, add an `exception` to the file and say why. A score is a reason to look at a card. [Play](plan.md) decides whether it’s right.
+
+### Card builder
+
+Run `mise run cards` to change your cards, or make new ones, on a page in your browser. It needs Bun. The wording and score update as you type, using the game’s own rules and the same prices as `mise run budget`. Nothing goes in a file until you save. Then only the lines you changed are rewritten. Run `mise run check` after you save, because recorded runs may no longer work.
+
+Choose “New card” to make one. Every card has to come from somewhere, so say whether an unknown memory offers it or a talent gives it to you. The builder works out its ID from its name. Until you [draw its picture](look/building.md#change-a-picture), the game shows a placeholder. To put a new card in a chain or a swap, edit the Lua.
+
+The Prices tab sets what auras, damage and everything else are worth. If a card can’t be scored, choose “Set a price” on that card. The tab shows which scores would change before you save. Prices don’t change the rules, so recorded runs still work.
+
+You can’t change parts written as code, such as what Rupture does. To offer a new kind of effect, add it to the [builder’s list](../cmd/cards/deeds.go).
+
+Next, build a deck builder. Cards that are fair by themselves can make a deck that’s too strong or too weak together. A deck’s score needs to look at how its cards work together and how often you draw them, so adding up the cards’ scores isn’t enough.
+
 ### Deeds
 
 A deed is one action, such as dealing damage or drawing a card. List deeds in the order they should happen. Use a function when you need a calculation. See the [Lua reference](../assets/content/README.md) for arguments and the [combat](../sim/content_deeds.go) and [board](../sim/content_delve_deeds.go) readers for checks.

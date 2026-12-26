@@ -7,6 +7,8 @@ import (
 	"image/png"
 	"testing"
 	"testing/fstest"
+
+	"knifedrop/look"
 )
 
 // drawn is a folder with one picture in it, called a.png.
@@ -80,5 +82,22 @@ func TestHalvingMixesEveryFourDots(t *testing.T) {
 	}
 	if a, b := half.RGBAAt(0, 0), half.RGBAAt(1, 0); a != (color.RGBA{50, 25, 0, 75}) || b != (color.RGBA{0, 0, 10, 10}) {
 		t.Errorf("got %v and %v", a, b)
+	}
+}
+
+// Only cards get the placeholder. Rooms and people have their own ways to do without a picture.
+func TestUndrawnCardsUseThePlaceholder(t *testing.T) {
+	files := drawn(t, 64, 40)
+	files["cards/jab.png"], files[look.NoPicture+".png"] = files["a.png"], files["a.png"]
+	k := &kit{gallery: newGallery(files)}
+	nobody := k.picture(look.NoPicture)
+	if got := k.illustration(face{Art: "cards/new_card"}); got == nil || got != nobody {
+		t.Error("a card nobody's drawn should have the placeholder")
+	}
+	if got := k.illustration(face{Art: "cards/jab"}); got == nil || got == nobody {
+		t.Error("a card with a picture should have its own")
+	}
+	if k.illustration(face{Art: "board/new_room"}) != nil {
+		t.Error("a room isn't a card")
 	}
 }

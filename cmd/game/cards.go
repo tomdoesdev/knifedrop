@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -211,10 +212,18 @@ func (k *kit) pictured(f face) *ebiten.Image {
 	return k.bench
 }
 
+// illustration is the picture on a card, or the one that says nobody's drawn it yet.
+func (k *kit) illustration(f face) *ebiten.Image {
+	if img := k.picture(f.Art); img != nil || !strings.HasPrefix(f.Art, "cards/") {
+		return img
+	}
+	return k.picture(look.NoPicture)
+}
+
 // art fills 206 by 142.
 func (p pen) art(f face) {
 	const crop = 142.0 / 202
-	img := p.kit.picture(f.Art)
+	img := p.kit.illustration(f)
 	room := p.sized(crop).to(-56, 2)
 	switch {
 	case len(f.Who) > 0:

@@ -18,6 +18,8 @@ Find the file under [assets/look](../../assets/look/). For a card, use its Lua I
 | Symbol or aura | [Icons](mockups/icons.js) and [colours](../../assets/look/look.json) | `symbols/` and `coins/` |
 | Character | [People](mockups/people.js), [joints](mockups/rig.js) and [body parts](bake/puppets.js) | `people/` |
 
+A card with no picture shows [a placeholder](../../assets/look/no-picture.png), so you can play it before you draw it. To list those cards, run `go test ./look -run Undrawn -v`.
+
 Run `mise run art` to [build the images](bake/bake.js). This step needs Bun and Chrome. Set `CHROME` to the browser executable if it’s outside the default Mac location. Restart the game to see the result.
 
 If you supply your own PNG, remove the drawing that generates the same file. Otherwise the next build will overwrite it.
