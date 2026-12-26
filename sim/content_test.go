@@ -23,7 +23,7 @@ const aTree = `card { id = "t", name = "T", cost = 1, on_use = { damage(1) } } t
 func TestContentMistakes(t *testing.T) {
 	card := func(fields string) string { return taught + "\ncard { id = \"x\", name = \"X\", " + fields + " }" }
 	item := func(fields string) string {
-		return "\nitem { cost=1,hands=1,charges=1,first_push=3,id = \"x\", name = \"X\", " + fields + " }"
+		return "\n" + `aura { id = "w", name = "W", text = "?", on_turn = { heal(1) } }` + "\nitem { cost = 1, hands = 1, charges = 1, auras = { \"w\" }, id = \"x\", name = \"X\", " + fields + " }"
 	}
 	worn := func(fields string) string {
 		return "\nitem { cost = 1, hands = 1, id = \"x\", name = \"X\", " + fields + " }"
@@ -72,13 +72,13 @@ func TestContentMistakes(t *testing.T) {
 		{"hitting them half a time", card(`cost = 1, on_use = { damage(1, 0.5) }`), "damage needs how many times: a whole number"},
 		{"dodging while you hit", card(`cost = 1, on_use = { damage(1), step_past() }`), "can't be part of an attack"},
 		{"a talent with a missing card", taught, `test.lua:1: talent "bare_hands": there's no card called "x" that could be yours`},
-		{"two equipment passives", item(`first_break = 3, on_use = { block(5) }`), "exactly one equipment passive"},
-		{"missing equipment grant", item(`grants = "missing"`), "needs a temporary card"},
+		{"equipment that does nothing while you wear it", "\nitem { id = \"x\", name = \"X\", cost = 1, hands = 1, charges = 1, on_use = { block(5) } }", "needs auras"},
+		{"missing equipment grant", item(`on_use = { add_to_hand("missing") }`), `there's no card called "missing"`},
 		{"wearing a missing aura", worn(`auras = { "rock" }`), `item "x": there's no aura called "rock"`},
 		{"wearing something that runs out", hurts + `aura { id = "short", name = "S", text = "?", lasts = 2, on_turn = { hurt(1) } }` + worn(`auras = { "short" }`), "short ends by itself"},
-		{"charges with nothing to spend them on", worn(`charges = 1, auras = { "rock" }`), "charges and a quick action together"},
+		{"charges with nothing to spend them on", hurts + worn(`charges = 1, auras = { "a" }`), "needs both charges and on_use"},
 		{"a card that vanishes when you play it", card(`cost = 1, temporary = true, on_use = { vanish() }`), "vanish can't be used here"},
-		{"two quick actions", item(`grants = "missing", on_use = { block(5) }`), "either on_use or grants"},
+		{"a condition for nothing", `effect { id = "e", name = "E", text = "?", adds = "damage_dealt", only_if = function() return true end }`, "only_if is for something it does at a moment"},
 		{"a talent with an item", taught + item(`on_use = { heal(1) }`), `there's no card called "x" that could be yours`},
 		{"a talent that does nothing", `talent { id = "a", name = "A" }`, "needs cards or effects"},
 		{"a talent with an aura's name", hurts + helpless + `talent { id = "a", name = "A", effects = { helpless = true } }`, "already an aura with this ID"},

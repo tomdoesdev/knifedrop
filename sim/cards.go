@@ -107,10 +107,11 @@ type CardKind struct {
 
 	// Only items have these.
 	Gear      *Equipment
-	step      Rank // signed single-rank movement
-	temporary bool // something in a fight gave it to you, and it's spent on play
-	wide      bool // a direct attack against both front ranks
-	Charges   int  // how many uses it has, if it's more than one
+	deals     CardID // what its quick action puts in your hand
+	step      Rank   // signed single-rank movement
+	temporary bool   // something in a fight gave it to you, and it's spent on play
+	wide      bool   // a direct attack against both front ranks
+	Charges   int    // how many uses it has, if it's more than one
 }
 
 // Choices are what a card can do, if you choose one of several.

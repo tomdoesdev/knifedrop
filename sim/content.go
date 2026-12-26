@@ -317,12 +317,13 @@ func (in *interpreter) addDefinitions() {
 }
 
 // readAll reads what the files defined. Auras are made of effects, and everything else can
-// use auras, so those go first, wherever they were written.
+// use auras, so those go first, wherever they were written. Equipment says what's on the cards
+// it gives you, so it goes last.
 func (in *interpreter) readAll() error {
 	groups := map[string][]*definition{}
 	for _, d := range in.written {
 		group := "the rest"
-		if d.kind == "effect" || d.kind == "aura" {
+		if slices.Contains([]string{"effect", "aura", "item"}, d.kind) {
 			group = d.kind
 		}
 		groups[group] = append(groups[group], d)
@@ -335,7 +336,7 @@ func (in *interpreter) readAll() error {
 	if err := in.putInOrder(); err != nil {
 		return err
 	}
-	return in.readEach(slices.Concat(groups["aura"], groups["the rest"]), taken)
+	return in.readEach(slices.Concat(groups["aura"], groups["the rest"], groups["item"]), taken)
 }
 
 // readEach reads some definitions, and remembers which IDs are taken. It's a call from Lua,

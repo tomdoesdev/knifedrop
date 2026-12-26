@@ -107,20 +107,9 @@ If it's still too long, there are two more ways to bring it down:
 
 ### Lua that isn't hooks yet
 
-**The board has no switches left, and fights still have a lot.** The rule is hooks and auras, never flags **[Decided]**, and the Burning Gauntlet already works that way. These are the rest, in the order to change them. None of it should change how anything plays. What each could become is **[Idea]**.
+**The board has no switches left, and fights still have a lot.** The rule is hooks and auras, never flags **[Decided]**, and all equipment already works that way. These are the rest, in the order to change them. None of it should change how anything plays. What each could become is **[Idea]**.
 
-**1. Equipment.** The hooks these need nearly all exist.
-
-| Now | On | What it could be |
-|---|---|---|
-| `first_miss = 3` | Buckler | An aura with `on_dodge = { block(n) }`, once a turn |
-| `first_break = 3` | Bell Charm | An aura with `on_break = { block(n) }`, once a turn |
-| `first_push = 3` | Iron Boots | An aura with a new moment, `on_push = { damage(n) }`, once a turn |
-| `first_front = 3` | Greatsword | An aura with `on_attack`, as a function that checks where they were standing |
-| `first_moved = 3` | Hookblade | An aura with the new damage hook below, that asks if you moved them this turn |
-| `grants = "wide_swing"` | Greatsword | `on_use = { add_to_hand("wide_swing") }` |
-
-**2. Extra damage with a formula in Go.** Each is an aura already, but its `adds` names a number that only it uses, and Go works out the rest. One new hook replaces them all: a function that's told about the hit and returns how much to add, such as `on_damage = function(game, me, hit) return hit.n * me.quarters_lost end`.
+**1. Extra damage with a formula in Go.** Each is an aura already, but its `adds` names a number that only it uses, and Go works out the rest. One new hook replaces them all: `before_attack`, a function that's told about the attack and returns how much more each blow does. It's like [`before_blow`](content.md#moments), but it doesn't depend on who you hit, so the card can show it.
 
 | Now | On | What Go works out |
 |---|---|---|
@@ -138,7 +127,7 @@ If it's still too long, there are two more ways to bring it down:
 
 **Plain amounts can stay,** such as `damage_dealt`, `damage_stopped`, `hand_size`, and `extra_pips`. They're auras adding to a number that anything could use.
 
-**3. Flags on cards**
+**2. Flags on cards**
 
 | Now | On | What it could be |
 |---|---|---|
@@ -148,7 +137,7 @@ If it's still too long, there are two more ways to bring it down:
 | `temporary`, `ground`, and `lasts` when it's used up | Flamethrower, Wide Swing, traps, Well Rested | `on_played = { vanish() }` |
 | `lasts` | Strain, Well Rested | `on_fight_end = { keep() }` |
 
-**4. Conditions that are only a `marker`.** The effect does nothing, and Go looks for it by name.
+**3. Conditions that are only a `marker`.** The effect does nothing, and Go looks for it by name.
 
 | Now | What it could be |
 |---|---|
@@ -159,7 +148,7 @@ If it's still too long, there are two more ways to bring it down:
 | Undying | `on_death`, with a deed for getting back up |
 | Worn Out's `card`, and the traps' `cards` | `on_fight_start = { shuffle_in("spike", 2) }` |
 
-**5. Talents that are only a `marker`**
+**4. Talents that are only a `marker`**
 
 | Now | What it could be |
 |---|---|
@@ -171,7 +160,7 @@ If it's still too long, there are two more ways to bring it down:
 | Grounded, Circle, Thunderhead | Hooks on what you put in the line: `before_step`, `on_act`, and `on_placed` |
 | Bad habits, Eye of the storm, Shifting | These let you do something new, so they may have to stay in the rules |
 
-**6. Auras that Go gives out by name:** Arriving tired, Caught breath, Fierce for how deep you are, and Vulnerability from collars. The dungeon's own hooks in Lua could give them.
+**5. Auras that Go gives out by name:** Arriving tired, Caught breath, Fierce for how deep you are, and Vulnerability from collars. The dungeon's own hooks in Lua could give them.
 
 **`once_a_turn` and `bad` can stay,** because they describe a hook or an aura and don't do anything themselves. So can `front`, `back`, and `fixed_start` on enemies.
 

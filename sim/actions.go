@@ -18,7 +18,7 @@ func (f *Fight) blow(target Rank, why Sum, t DamageType) {
 		return // it died earlier in the same card, or this never hit it
 	}
 	e := &f.Enemies[i]
-	why = why.with(f.bonus...).with(f.movedBonus(e.num)).with(f.exposure(e.num)...)
+	why = why.with(f.bonus...).with(f.beforeBlow(e.num)...).with(f.exposure(e.num)...)
 	why = f.sheltered(*e, f.softened(e.num, why, t))
 	n := why.total()
 	defer f.afterBlow(e.num, n)()
@@ -46,7 +46,6 @@ func (f *Fight) afterBlow(who Subject, n int) func() {
 	}
 	m, thorns := f.about(who, n), f.extra(who, DamageReturned)
 	return func() {
-		f.cleave(m.at)
 		f.happens(You, onBlow, m)
 		f.prick(You, thorns)
 	}
@@ -81,7 +80,7 @@ func (f *Fight) pushTo(i int, to Rank) {
 	pushed, into := f.Enemies[i].num, f.whoIsAt(to)
 	f.swapInto(i, to)
 	f.tell(pushed, Event{Kind: EnemyPushed, Target: to})
-	f.pushedDamage(to)
+	f.happens(You, onPush, f.about(pushed, 0)) // before it can set off a trap
 	f.springs(to)
 	f.springs(from)
 	f.collide(pushed, into)
@@ -115,9 +114,9 @@ func (f *Fight) pullTo(i int, to Rank, how EventKind) {
 // swapInto moves an enemy, and gives its old place to anyone in the new one.
 func (f *Fight) swapInto(i int, to Rank) {
 	from := f.Enemies[i].At
-	f.gearTurn.moved = append(f.gearTurn.moved, f.Enemies[i].num)
+	f.moved = append(f.moved, f.Enemies[i].num)
 	if other := f.enemyAt(to); other >= 0 {
-		f.gearTurn.moved = append(f.gearTurn.moved, f.Enemies[other].num)
+		f.moved = append(f.moved, f.Enemies[other].num)
 		f.Enemies[other].At = from
 		f.tell(f.Enemies[other].num, Event{Kind: EnemyMoved, Target: from})
 	}

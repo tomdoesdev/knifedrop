@@ -189,6 +189,7 @@ All of these are **[Example]**, in `assets/content/`, each next to whatever give
 | Soaked | Nothing it does can set anyone on fire | Scenario setup |
 | Fused | 12 damage when 2 turns are up | Timed damage in scenarios |
 | Charged | Your strikes do more | Gathering storm, for each one that lands |
+| Deflecting, Resounding, Stomping, Cleaving, Snagging | Something the first time each turn | A Buckler, Bell Charm, Iron Boots, Greatsword, or Hookblade, [for as long as you wear it](items.md) |
 | Kindled | Gain a Flamethrower at the start of each turn, for that turn only | A [Burning Gauntlet](items.md) |
 | Rhythm | Start the next turn one Jab into One-two | Keep going |
 | Weaving | Dodging an attack costs you 1 exertion at most | [Weave](rules.md#fleet-footwork) |

@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -142,6 +143,7 @@ func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
 	c.Targeted = slices.ContainsFunc(u.deeds, func(do deed) bool { return do.to == toThem })
 	for _, do := range u.deeds {
 		c.step += do.step
+		c.deals = cmp.Or(c.deals, do.deals)
 	}
 	c.wide = u.any(func(do deed) bool { return do.name == "wide_swing" })
 	c.draws = u.any(func(do deed) bool { return do.draws })
@@ -158,9 +160,6 @@ func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
 
 func (in *interpreter) checkCards() error {
 	for _, id := range slices.Sorted(maps.Keys(in.cards)) {
-		if err := in.describeItem(id); err != nil {
-			return err
-		}
 		if c := in.cards[id]; c.yours() && !c.taught && c.suits == nil {
 			return in.wrong("card", string(id), " isn't in anyone's deck, because no talent gives it to you, no chain earns it, and it has no suits, so you can't find it")
 		}
