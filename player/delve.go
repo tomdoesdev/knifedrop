@@ -87,6 +87,7 @@ type Spot struct {
 }
 
 type RowCard struct {
+	Summary  string          `json:"summary"` // main effect, with full rules in Text
 	ID       sim.DelveCardID `json:"id"`
 	Num      int             `json:"num"`
 	Name     string          `json:"name"`
@@ -271,7 +272,7 @@ func rowCard(r *sim.Run, c *sim.DelveCard) RowCard {
 	card := func(c *sim.DelveCard) RowCard { return rowCard(r, c) }
 	can := func(kind sim.CommandKind) bool { return r.Check(sim.Command{Kind: kind, Num: c.Num}) == nil }
 	v := RowCard{
-		ID: c.ID, Num: c.Num, Name: c.Name(), Kind: k.Kind, Level: c.Level, Text: c.Text(), Signs: linesOf(c.Signs()), Who: append([]sim.EnemyID{}, c.Who()...), Fixed: c.Fixed, Forced: c.Forced, Floor: c.Floor, Grows: growsEach(k),
+		ID: c.ID, Num: c.Num, Name: c.Name(), Kind: k.Kind, Level: c.Level, Text: c.Text(), Summary: c.Summary(), Signs: linesOf(c.Signs()), Who: append([]sim.EnemyID{}, c.Who()...), Fixed: c.Fixed, Forced: c.Forced, Floor: c.Floor, Grows: growsEach(k),
 		Uses: c.UsesLeft(), InFight: c.InFight() != "", Holding: sim.HoldCost(c), Tools: list(c.Tools, card), Pile: list(c.Pile, card), Given: maybe(r, c.Given), Fits: []int{},
 		CanBack: can(sim.TakeBack), CanStrap: can(sim.Buckle),
 	}

@@ -27,6 +27,32 @@ func (c *DelveCard) Text() string {
 	return s.text()
 }
 
+// Summary is the short text on a dungeon card. Keep the main outcome
+// prominent and leave conditional rewards and neighbors for the full tip.
+func (c *DelveCard) Summary() string {
+	k := c.Kind()
+	switch {
+	case k.Kind == Terrain:
+		return c.terrainText()
+	case k.Says != "":
+		main, _, _ := strings.Cut(k.Says, ". ")
+		return capital(main) + ". More from dangerous fights."
+	case k.fights():
+		var line sentences
+		line.monsters(c)
+		return line.text()
+	}
+	var line sentences
+	line.reaching(c)
+	line.gamble(c)
+	line.using(c)
+	line.neighbours(c)
+	if len(line) == 0 {
+		return c.Text()
+	}
+	return line.text()
+}
+
 // challenge is what terrain asks for, and what comes of it.
 func (s *sentences) challenge(c *Challenge, level int) {
 	if c == nil {

@@ -29,6 +29,7 @@ const (
 
 	// And these are for you.
 	onFightStart When = "on_fight_start"
+	onBlow       When = "on_blow"      // each direct hit from one of your attacks
 	onAttack     When = "on_attack"    // you've attacked someone, once for each time the card happens
 	onBreak      When = "on_break"     // you've broken someone's attack
 	onSlip       When = "on_slip"      // you've just slipped someone's attack, before it lands
@@ -72,7 +73,7 @@ var moments = []momentKind{
 	{when: onHurting, size: "how much got through"},
 	{when: onMiss},
 	{when: onFightStart, nobody: true},
-	{when: onAttack},
+	{when: onAttack}, {when: onBlow, size: "damage from this blow"},
 	{when: onBreak, size: "how much it would have hurt you"},
 	{when: onSlip}, {when: onDodge},
 	{when: onHurt, size: "how much got through"},

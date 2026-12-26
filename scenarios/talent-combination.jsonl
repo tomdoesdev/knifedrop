@@ -1,4 +1,6 @@
-{"note":"Combination: finishing a chain also draws you a card."}
-{"setup":{"seed":1,"talents":["combination"],"hand":["jab","flurry_of_blows"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"note":"Boxer draws one extra card for the first pair only."}
+{"setup":{"seed":1,"hand":["jab","jab","jab","jab"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}],"talents":["combination"]}}
 {"play":"jab"}
-{"play":"flurry_of_blows","expect":{"hand":["brace","uppercut","brace"]}}
+{"play":"jab","expect":{"hand":["jab","jab","brace","brace","uppercut","brace"]}}
+{"play":"jab"}
+{"play":"jab","expect":{"hand":["brace","brace","brace","brace","brace","uppercut","uppercut"]}}

@@ -3,5 +3,6 @@
 {"walk":true}
 {"play":"jab","at":"r1"}
 {"belt":"bomb","at":"r1"}
-{"play":"jab","at":"r1","expect":{"run":{"added":["well_rested"],"cards":["jab","brace","jab","jab","jab","jab"]}}}
+{"play":"jab","at":"r1"}
+{"play":"uppercut","at":"r1","expect":{"run":{"added":["well_rested"],"cards":["jab","brace","jab","jab","jab","jab"]}}}
 {"walk":true}

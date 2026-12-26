@@ -96,6 +96,7 @@ var deeds = map[string]func(*given) deed{
 	},
 	"counter":       blowDeed(counter, SignDamaging),
 	"damage_behind": blowDeed(damageBehind, SignDamaging, SignEveryone),
+	"spill":         blowDeed(spill, SignDamaging, SignStepping),
 	"damage_next":   blowDeed(damageNext, SignDamaging, SignStepping),
 
 	// To every enemy.
@@ -464,6 +465,14 @@ func damageBehind(f *Fight, _ Subject, m moment, n int) {
 		if i := f.enemyNumbered(who); i >= 0 && f.Enemies[i].At > at {
 			f.damage(f.Enemies[i].At, n)
 		}
+	}
+}
+
+// spill transfers only the excess from a direct killing blow. Indirect
+// kills have no excess, so a single blow cannot clear the whole line.
+func spill(f *Fight, who Subject, m moment, limit int) {
+	if m.size > 0 {
+		damageNext(f, who, m, min(limit, m.size))
 	}
 }
 

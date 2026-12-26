@@ -12,6 +12,7 @@ type Note struct {
 
 // The things a card can do that need explaining, and aren't auras.
 var explained = map[string]Note{
+	SignBonusCard: {Name: "Bonus card", Text: "doesn't count toward your hand limit"},
 	SignDelaying:  {Name: "Delayed", Text: "lands a turn later, but hits harder"},
 	SignSpringing: {Name: "Trap", Text: "goes in an empty rank, for whoever you move there"},
 }

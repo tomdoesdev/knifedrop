@@ -11,7 +11,7 @@ import (
 // with the same ID, so it can have the same effects as any other aura.
 func (in *interpreter) readTalent(d *definition) Talent {
 	t := Talent{ID: TalentID(d.id), Name: d.text("name"), Cards: ids[CardID](d.list("cards"))}
-	readKeystone(d, &t)
+	readTalentCards(d, &t)
 	a := Aura{ID: AuraID(d.id), Name: t.Name, MaxStacks: 1}
 	a.Text = sentences(in.readParts(d, &a)).text()
 	if t.helps = a.parts != nil; t.helps {
@@ -20,18 +20,23 @@ func (in *interpreter) readTalent(d *definition) Talent {
 		}
 		in.auras[a.ID] = a
 	}
-	if !t.helps && t.Cards == nil && t.Swaps == nil {
+	if !t.helps && t.Cards == nil && t.replaces() == nil && t.ReplaceWith == "" {
 		d.fail("needs cards or effects")
 	}
 	return t
 }
 
-// readKeystone reads what only a keystone has, if there's any of it.
-func readKeystone(d *definition, t *Talent) {
+// readTalentCards reads deck changes and the paths offered by a keystone.
+func readTalentCards(d *definition, t *Talent) {
 	for _, swap := range d.pairs("swaps") {
 		t.Swaps = append(t.Swaps, Swap{CardID(swap[0]), CardID(swap[1])})
 	}
 	t.Loses = ids[CardID](d.list("loses"))
+	t.ReplaceWith = CardID(d.text("replace_with"))
+	if t.ReplaceWith != "" && (t.replaces() != nil || t.Cards != nil) {
+		d.fail("replace_with already exchanges one card, so it cannot accompany other deck changes")
+	}
+
 	t.Majors = ids[TalentID](d.list("majors"))
 	if paths := d.namedLists("paths"); paths != nil {
 		t.Paths = map[TalentID][]TalentID{}
@@ -89,13 +94,25 @@ func (in *interpreter) placeAll(all []TalentID, tree TreeID, tier Tier) error {
 			return fmt.Errorf("everyone starts with %q", id)
 		case t.Tree != "" && (tier != Major || t.Tier != Major || t.Tree != tree):
 			return fmt.Errorf("%q is somewhere else already", id)
-		case tier != Keystone && (t.Majors != nil || t.Paths != nil || t.replaces() != nil):
-			return fmt.Errorf("%q isn't a keystone, so it can't have majors, paths, swaps, or loses", id)
+		case !t.allowsTier(tier):
+			return fmt.Errorf("%q isn't a keystone or major that can make these deck changes or offer these paths", id)
 		}
 		t.Tree, t.Tier = tree, tier
 		in.talents[id] = t
 	}
 	return nil
+}
+
+// allowsTier reserves paths for keystones and a player's choice of
+// replacement for majors. Minors can add cards but cannot remove them.
+func (t Talent) allowsTier(tier Tier) bool {
+	if tier != Keystone && (t.Majors != nil || t.Paths != nil) {
+		return false
+	}
+	if tier != Major && t.ReplaceWith != "" {
+		return false
+	}
+	return tier != Minor || t.replaces() == nil
 }
 
 // lay checks a keystone's paths, so that whatever you choose, there's always something
@@ -106,10 +123,8 @@ func (in *interpreter) lay(t Talent) error {
 	if err := in.placeAll(all, t.Tree, Major); err != nil {
 		return err
 	}
-	for i, id := range all {
-		if slices.Contains(all[:i], id) {
-			return fmt.Errorf("%q comes up twice on the same path", id)
-		}
+	if err := in.checkMajors(t, all); err != nil {
+		return err
 	}
 	leads := func(id TalentID) bool { return len(t.Paths[id]) > 0 }
 	if id, stuck := lacking(slices.Concat(steps[:majorRoom-1]...), leads); stuck {
@@ -121,6 +136,20 @@ func (in *interpreter) lay(t Talent) error {
 	return nil
 }
 
+// checkMajors checks for repeated choices and invalid deck changes on this path.
+func (in *interpreter) checkMajors(t Talent, all []TalentID) error {
+	for i, id := range all {
+		if err := checkSpecialization(t, in.talents[id]); err != nil {
+			return err
+		}
+		if slices.Contains(all[:i], id) {
+			return fmt.Errorf("%q comes up twice on the same path", id)
+		}
+	}
+	return nil
+}
+
+// finishTalent builds the description only after all referenced cards have been checked.
 func (in *interpreter) finishTalent(id TalentID) error {
 	t := in.talents[id]
 	if t.Tree == "" && id != BareHands {
@@ -129,6 +158,9 @@ func (in *interpreter) finishTalent(id TalentID) error {
 	var s sentences
 	if err := in.teach(t); err != nil {
 		return err
+	}
+	if t.ReplaceWith != "" {
+		s.say(true, "replace a card of your choice with %s", in.cards[t.ReplaceWith].Name)
 	}
 	for _, swap := range t.Swaps {
 		s.say(true, "every %s becomes %s", in.cards[swap.From].Name, in.cards[swap.To].Name)
@@ -145,7 +177,7 @@ func (in *interpreter) finishTalent(id TalentID) error {
 
 // teach makes sure a talent's cards are ones you could keep.
 func (in *interpreter) teach(t Talent) error {
-	for _, id := range slices.Concat(t.Cards, t.swappedIn()) {
+	for _, id := range t.taughtCards() {
 		c, ok := in.cards[id]
 		if !ok || !c.yours() {
 			return fmt.Errorf("there's no card called %q that could be yours", id)
@@ -153,8 +185,30 @@ func (in *interpreter) teach(t Talent) error {
 		c.taught = true
 		in.cards[id] = c
 	}
+	if t.Tier == Major {
+		return nil // checked against each keystone when laying its paths
+	}
 	if id, ok := lacking(t.replaces(), func(id CardID) bool { return slices.Contains(in.talents[BareHands].Cards, id) }); ok {
 		return fmt.Errorf("nobody starts with a card called %q", id)
 	}
 	return nil
+}
+
+// checkSpecialization checks each path separately. A shared major can
+// only remove or swap cards taught by every keystone offering it.
+func checkSpecialization(k, major Talent) error {
+	for _, id := range major.replaces() {
+		if !slices.Contains(k.Cards, id) && !slices.Contains(k.swappedIn(), id) {
+			return fmt.Errorf("%q does not teach %q for %q", k.ID, id, major.ID)
+		}
+	}
+	return nil
+}
+
+// taughtCards lists every card definition that a talent can introduce.
+func (t Talent) taughtCards() []CardID {
+	if t.ReplaceWith != "" {
+		return []CardID{t.ReplaceWith}
+	}
+	return slices.Concat(t.Cards, t.swappedIn())
 }

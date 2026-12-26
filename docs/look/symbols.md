@@ -8,7 +8,7 @@
 
 ## How to read them [Direction]
 
-**A line of symbols is a tiny sentence.** There are only six rules:
+**Cards now use [short descriptions](../content.md#card-descriptions) with inline values.** The older diagrams below are useful for the compact symbols still used on enemy plans, coins and the board.
 
 | Rule | What you see | What it says |
 |---|---|---|
@@ -16,7 +16,8 @@
 | **A symbol on its own happens now** | hourglass | Delay their attack |
 | **A round coin stays on someone** | coin with a drop | They're bleeding |
 | **An arrow is someone moving** | arrow away from a wall | Push them back |
-| **A small card is about cards** | card with a plus | Draw one |
+| **A small card is about cards** | Draw 2 followed by a plain card | Draw two cards |
+| **A star marks a bonus card** | Draw 1 followed by a purple starred card | Draw one bonus card |
 | **▸ means "then"** | cracked shield ▸ bad card | If it gets past your block, you get a bad card |
 
 **Who does it happen to?** Attacks always go to whoever you aim at, and so do coins with a red ring. Coins with a blue ring are for you. Shields, hearts, and breath are always yours.

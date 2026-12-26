@@ -57,12 +57,17 @@ func pick[T any](yes bool, a, b T) T {
 // drawRankDots marks each rank on the floor and lights up the held card's effective range.
 func (a *app) drawRankDots(p pen) {
 	c := a.held()
+	bonus := p.kit.colour(sim.SignBonusCard, onDark)
 	for i := range sim.Rank(a.view.Ranks) {
 		x := rankX(i)
-		if c != nil && slices.Contains(c.Range, i) {
-			p.glow(x, floor+54, 90, 34, lamp, .5)
+		if _, aimed := a.aimingAt(i); aimed && len(c.Range) > 0 {
+			p.dot(x, floor+54, 16, cream)
 			p.dot(x, floor+54, 13, ink)
-			p.dot(x, floor+54, 10, lamp)
+		}
+		if c != nil && slices.Contains(c.Range, i) {
+			p.glow(x, floor+54, 90, 34, bonus, .5)
+			p.dot(x, floor+54, 13, ink)
+			p.dot(x, floor+54, 10, bonus)
 			continue
 		}
 		p.dot(x, floor+54, 9, hex("#7f7cb3"))
@@ -280,7 +285,7 @@ func (a *app) enemy(p pen, e player.Enemy) {
 	}
 	t, aimed := a.aimingAt(e.At)
 	if at := a.targetAt(e.At); at != nil {
-		p.glow(who.x, 560, 120, 175, pick(at.Super, lamp, pale), pick(aimed, .55, .24))
+		p.glow(who.x, 560, 120, 175, pick(at.Super, p.kit.colour(sim.SignBonusCard, onDark), pale), pick(aimed, .55, .24))
 	}
 	p.actor(who, floor, foeHeight(e), a.now)
 	if who.died == 0 {
@@ -535,7 +540,7 @@ func (a *app) chains(p pen) {
 		p.symbol(sim.SignChaining, x-70, y, 27, ink)
 		p.write(bold, 21, x-48, y, ink, left, fmt.Sprintf("%d/%d", n, n+len(c.Left)))
 		p.symbol(sim.SignThen, x+18, y, 15, ink)
-		p.symbol(sim.SignBonusCard, x+52, y, 30, ink)
+		p.symbol(sim.SignBonusCard, x+52, y, 30, p.kit.colour(sim.SignBonusCard, onPaper))
 		a.zone(zone{id: fmt.Sprintf("chain%d", i), x: x - 100, y: y - 20, w: 200, h: 40, tip: saying(c.Earns, "You've played "+join(c.Done), "Next: "+join(c.Left))})
 	}
 }

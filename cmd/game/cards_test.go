@@ -2,8 +2,10 @@ package main
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 
+	"knifedrop/player"
 	"knifedrop/sim"
 )
 
@@ -43,5 +45,105 @@ func fill(v reflect.Value) {
 		v.SetBool(true)
 	case reflect.Slice:
 		v.Set(reflect.MakeSlice(v.Type(), 1, 1))
+	}
+}
+
+// Shipped descriptions must fit even on a shield or a card with range
+// markers. The overflow fallback is only for unusually long custom text.
+func TestReadableCards(t *testing.T) {
+	k := newTestApp(t).kit
+	for _, id := range sim.EveryCard() {
+		c := id.Kind()
+		f := face{Words: c.Description, Critical: c.Critical, Frame: string(c.Shape()), Range: c.Range, Calls: c.Calls(), Uses: c.Charges}
+		if len(f.Range) > 0 {
+			l := k.criticalLayout(f)
+			checkReadable(t, id, l.base)
+			checkReadable(t, id, l.extra)
+			continue
+		}
+		body, _ := k.cardLayout(f)
+		checkReadable(t, id, body)
+	}
+}
+
+// The sword is the unit in the game. Text-only clients still need the
+// word, and the card should never put a period on a separate line.
+func TestSwordEndsDamageLine(t *testing.T) {
+	k := newTestApp(t).kit
+	words := sim.CardID("flurry_of_blows").Kind().Description
+	body := k.descriptionLayout(words, 20, 185)
+	if len(body.lines) != 1 || len(body.lines[0].words) != 2 {
+		t.Fatalf("expected one verb and one illustrated value, got %+v", body.lines)
+	}
+	hit := body.lines[0].words[1]
+	if hit.Icon != sim.SignDamaging || hit.Text != "3×1" || words.String() != "Deal 3×1 damage." {
+		t.Fatalf("unexpected damage caption %v (%s)", hit, words.String())
+	}
+}
+
+// Cards and tooltips use the same icon next to a number. Plain text must
+// still spell out the unit and distinguish a bonus draw from a normal one.
+func TestCompactCardUnits(t *testing.T) {
+	k := newTestApp(t).kit
+	for _, test := range []struct {
+		card        sim.CardID
+		face, plain string
+	}{
+		{"breather", "Recover 4[exertion] End your turn.", "Recover 4 exertion. End your turn."},
+		{"brace", "Gain 4[block]", "Gain 4 block."},
+		{"jab", "Deal 4[damage]", "Deal 4 damage."},
+		{"quick_thinking", "Draw 2[draw]", "Draw 2 cards."},
+		{"slip", "Dodge 1[dodge] attack.", "Dodge 1 attack."},
+		{"weave", "Dodges cost at most 1[exertion] each this turn.", "Dodges cost at most 1 exertion each this turn."},
+	} {
+		words := test.card.Kind().Description
+		body := k.descriptionLayout(words, 20, 185)
+		if face := captionText(body); face != test.face || words.String() != test.plain {
+			t.Errorf("%s: %q, plain %q", test.card, face, words.String())
+		}
+	}
+}
+
+// captionText records icon positions in the measured text, ignoring wrapping.
+func captionText(body descriptionLines) string {
+	var terms []string
+	for _, line := range body.lines {
+		for _, word := range line.words {
+			text := word.Text
+			if word.Icon != "" {
+				text += "[" + word.Icon + "]"
+			}
+			terms = append(terms, text)
+		}
+	}
+	return strings.Join(terms, " ")
+}
+
+// Both halves of a positional card must fit without hiding a line.
+func checkReadable(t *testing.T, id sim.CardID, body descriptionLines) {
+	t.Helper()
+	if len(body.lines) == 0 || strings.Contains(captionText(body), "More…") {
+		t.Errorf("%s needs a complete caption: %q", id, captionText(body))
+	}
+}
+
+// Each target needs its own cached picture, including the two different
+// positions that both activate Jab. Aiming must not change the resting card.
+func TestCriticalPreview(t *testing.T) {
+	k := newTestApp(t).kit
+	jab := sim.CardID("jab").Kind()
+	f := face{Words: jab.Description, Critical: jab.Critical, Range: jab.Range}
+	rest := f.preview(nil, false)
+	if len(rest.Range) != 2 || captionText(k.criticalLayout(rest).extra) != "Draw 1[bonus]" {
+		t.Fatal("missing critical effect in hand")
+	}
+	seen := map[string]bool{string(rest.key(nil)): true}
+	for at := range sim.Rank(sim.Ranks) {
+		shown := f.preview(&player.Target{At: at}, true)
+		key := string(shown.key(nil))
+		if seen[key] || shown.Aim != int(at)+1 {
+			t.Fatalf("incorrect aim at %d", at)
+		}
+		seen[key] = true
 	}
 }

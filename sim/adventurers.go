@@ -18,6 +18,7 @@ type Adventurer struct {
 	Recovery    int    // exertion you get back each turn, whatever you play
 	Passive     string
 	AbilityName string
+	Description Description // the active ability, with inline values
 	Ability     string
 	Signs       []Signs // what the ability does
 	Slots       int     // how many things their belt holds. It starts empty

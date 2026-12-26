@@ -160,7 +160,7 @@ func (a *app) press1(id string) {
 // overlay is whatever's open on top.
 func (a *app) overlay(p pen) {
 	show := map[string]func(pen){
-		"deck": a.deck, "talents": a.talents, "map": a.lookAtMap, "menu": a.settings, "symbols": a.symbols,
+		"deck": a.deck, "talents": a.talents, "exchange": a.exchange, "map": a.lookAtMap, "menu": a.settings, "symbols": a.symbols,
 	}[a.over]
 	if show == nil {
 		return
@@ -217,7 +217,7 @@ func (k *kit) rowHeight(r tipRow) float64 {
 }
 
 func (k *kit) tipHeight(t *tip) float64 {
-	tall := 74.0
+	tall := 74.0 + k.descriptionLayout(t.body, tipSize, tipWide-48).height()
 	for _, r := range t.rows {
 		tall += k.rowHeight(r)
 	}
@@ -229,6 +229,9 @@ func (p pen) tip(t *tip, x, y, tall float64) {
 	p.notched(x, y, tipWide, tall, 11, bone)
 	p.fitted(bold, 31, x+24, y+38, tipWide-48, ink, left, t.title)
 	y += 66
+	body := p.kit.descriptionLayout(t.body, tipSize, tipWide-48)
+	p.description(body, x+24, y, left)
+	y += body.height()
 	for _, r := range t.rows {
 		h := p.kit.rowHeight(r)
 		indent, room := r.room()

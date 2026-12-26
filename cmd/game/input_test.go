@@ -183,3 +183,25 @@ func TestResettingTheBoard(t *testing.T) {
 		c.button(t, "reset", false)
 	}
 }
+
+// Opening, choosing and cancelling a replacement must not spend a memory.
+// Only confirmation commits the named copy to the new talent.
+func TestTalentExchange(t *testing.T) {
+	c := newControls(t, headless.Bringing{Talents: []sim.TalentID{sim.BareHands, "striker", "monk"}, Memories: 3})
+	c.frame(t, input{})
+	c.click(t, "talents")
+	c.click(t, "talenttoe_to_toe")
+	c.click(t, "trade1")
+	c.click(t, "cancelTrade")
+	r := c.session.Run
+	if r.Memories != 3 || r.Cards[0].ID != "flurry_of_blows" {
+		t.Fatal("cancel changed the run")
+	}
+	c.click(t, "talenttoe_to_toe")
+	c.click(t, "trade1")
+	c.click(t, "confirmTrade")
+	c.finish(t)
+	if r.Memories != 0 || r.Cards[0].ID != "dazing_headbutt" || r.Cards[1].ID != "flurry_of_blows" {
+		t.Fatalf("wrong exchange: %v, %d memories", r.Cards, r.Memories)
+	}
+}

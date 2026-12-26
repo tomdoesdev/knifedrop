@@ -29,9 +29,10 @@ const (
 	unshaken EffectID = "unshaken"
 
 	// These are from what you do in a fight.
-	misses EffectID = "misses"
-	twice  EffectID = "twice"
-	dodges EffectID = "dodges"
+	misses   EffectID = "misses"
+	twice    EffectID = "twice"
+	dodges   EffectID = "dodges"
+	footwork EffectID = "footwork"
 	// weaving is the most a dodge can cost you, however hard the hit.
 	weaving EffectID = "weaving"
 	// flatFooted is only for telling the player. It's not having dodges that stops you.
@@ -41,7 +42,7 @@ const (
 var ruleEffects = []EffectID{
 	badHabits, allIn, tireless, toeToToe, neverStill, grudge,
 	shifting, rooted, grounded, eyeOfStorm, endless, circle, thunderhead,
-	rising, unshaken, misses, twice, dodges, weaving, flatFooted,
+	rising, unshaken, misses, twice, dodges, footwork, weaving, flatFooted,
 }
 
 // strength is how strongly someone has an effect, from every aura that has it.

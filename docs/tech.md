@@ -97,7 +97,7 @@ A run is a **JSON Lines** file: one JSON object on each line, played from top to
 | `drop` | Discards cards when your hand is too full, all at once, such as `{"drop":["punch","brace"]}` |
 | `end` | Ends your turn |
 | `rest` | At a camp, rests |
-| `remember` | Takes a [talent](rules.md#remembering), such as `{"remember":"worked_up"}`. A run needs a keystone before it can go anywhere |
+| `remember` | Takes a [talent](rules.md#remembering), such as `{"remember":"monk"}`. For a trade, name the outgoing card, as in `{"remember":"toe_to_toe","replace":"flurry_of_blows#1"}` (use a card in your deck). The terminal accepts `remember toe_to_toe replace weave`. A run needs a keystone before it can go anywhere |
 | `open_tree` | Opens another tree, such as `{"open_tree":"shaman"}` |
 | `put` | Puts a card `in` a place from 1 to 9, such as `{"put":"rope","in":3}`. The top floor is 1 to 3, and the bottom is 7 to 9. Tools and matching monsters go on top of what's there, Another Prisoner takes whatever you put on them, and anything else swaps with it. If you have several the same, add the card's number: `"rope#12"` |
 | `back`, `buckle` | Takes a card back into your hand, or puts a tool on your belt |

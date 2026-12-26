@@ -1,5 +1,8 @@
-{"note":"Untouchable: get through a turn without being hurt, and your next attack happens twice."}
-{"setup":{"seed":1,"talents":["untouchable"],"hand":["punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"note":"Waiting does nothing. An actual miss primes the next attack once."}
+{"setup":{"seed":1,"hand":["slip","punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":2}],"talents":["untouchable"]}}
+{"end":true,"expect":{"auras":{"untouchable":1}}}
+{"play":"slip"}
 {"end":true,"expect":{"auras":{"untouchable":1,"untouched":1}}}
-{"play":"punch","expect":{"said":["Nobody's touched you"],"auras":{"untouchable":1},"exertion":2,"enemies":[{"at":"r1","health":34}]}}
+{"drop":["brace"]}
+{"play":"punch","expect":{"said":["You slipped their attack"],"auras":{"untouchable":1},"enemies":[{"at":"r1","health":34}]}}
 {"play":"punch","expect":{"enemies":[{"at":"r1","health":28}]}}

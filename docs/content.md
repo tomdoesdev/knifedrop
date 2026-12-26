@@ -17,7 +17,7 @@
 | [Cards on the board](#the-board) | Facts, and hooks. Most are lists of deeds, and a few are functions | Terrain grows when you win a fight it touches |
 | Enemies | A list of moves, which can each have lists of deeds too, with a function to choose between them if they need to think | Hit, hit, then daze |
 
-- **One place for each number.** A card's text is written from what it does, so the two can't disagree. So are [its symbols](look/building.md#symbols-from-code-decided).
+- **One place for each number.** Use [description placeholders](#card-descriptions) to insert values from the card's effects. These values also drive [its symbols](look/building.md#symbols-from-code-decided).
 - **Go still owns the rules:** turns, exertion, ranks, threat, and what can be played. It also names the few things the rules depend on, such as Strain, Exhaustion, and Well Rested.
 - **The Lua files ship next to the program,** and are read when it starts. [Shipping the game](tech.md#shipping-the-game-decided) has the details.
 
@@ -69,6 +69,8 @@ card {
 | `charges` | Items | How many uses it has, if it's more than one |
 | `on_use` | Both | What it does: a list of [deeds](#deeds), in order, or a [script](#what-a-script-can-do) |
 | `targeted` | Scripts | Makes you choose an enemy. With a list, anything done to an enemy already does |
+| `critical` | Cards and items with a range | Optional caption below the six position dots. Its values come from `in_range` |
+| `description` | Cards, items and abilities | Optional short prose with [placeholders](#card-descriptions). Leave it out to keep the generated wording |
 | `text` | Both | Only where the table says so. The rest is written for you |
 | `signs` | Scripts | The same without words. See [Signs](#signs) |
 
@@ -76,12 +78,41 @@ card {
 
 **A card you aim at an enemy is an attack, unless it's from the ground, or it only moves you,** as Slip and Sidestep do. So oil helps it, and it can clear a Fumble. A strike isn't one, because it's aimed at a rank. Nothing has to say so: it's worked out from the list.
 
+### Card descriptions
+
+Use `description` for the short text on a combat card or ability. Write the action in ordinary language. A placeholder inserts a quantity with its unit or icon. For example, `Deal {damage}.` shows “Deal 4” followed by a sword in the game. Text-only views read “Deal 4 damage.” Skip the unit after a placeholder. The game uses the sword, shield, heart, pip and card icons for common quantities. A starred card means a bonus draw. Text-only views include written units and plural forms.
+
+```lua
+card {
+  id = "jab", name = "Jab", cost = 2,
+  description = "Deal {damage}.", critical = "Draw {bonus}.",
+  on_use = { damage(4) },
+  range = { 1, 2 }, in_range = { draw_bonus(1) },
+}
+```
+
+| Placeholder | Source |
+|---|---|
+| `{damage}` | Direct damage or sweep, including the hit count. On a strike or totem, its scheduled damage |
+| `{trap_damage}`, `{hurt}` | Damage when a trap springs, or damage taken from a card you hold |
+| `{block}`, `{heal}`, `{recover}` | Block, health or exertion from the matching effect |
+| `{draw}`, `{bonus}`, `{find}` | Cards drawn, drawn as bonuses, or chosen from the draw pile |
+| `{range}`, `{push}` | Enemy positions such as “the front two spots”, or the distance pushed |
+| `{dodge}` | One attack avoided by Slip. Use `Dodge {dodge} attack.` for the dodge symbol and count |
+| `{dodge_cost}` | The maximum exertion per dodge from a Weaving aura |
+| `{timing}` | When a strike lands, including Thunderhead |
+| `{discount}`, `{threat}` | The discount on a drawn attack or the threat gained |
+
+Use `\n` to start a line. The first matching effect supplies a value. The loader rejects unknown, unmatched or unavailable placeholders. Use `critical` to show the positional bonus below the divider. Filled dots match the positions in `range`. The tooltip and terminal give the positions in words. For a single sentence without a divider, use `{range}` in `description` instead. Keep `text` on negative cards and scripts that require it. A script with no declared quantities can use plain prose.
+
+The deck shows base figures. A purple highlight marks bonus draws, extra effects in range and values increased by buffs. A three-hit attack at 2 damage per blow reads `3×2`. With an extra 3 on the first hit only it reads `5+2×2`. Aim at an enemy to see its modifiers. The HP label shows the immediate loss including repeated attacks and reactions, limited by remaining health. Delayed damage is separate.
+
 ### Deeds
 
 **A deed is one thing that can happen.** They're the same everywhere in a fight: in what a card does, in what a [talent or an aura](#moments) does, and in an [enemy's move](#what-comes-with-a-move). Cards on the board have [their own](#what-a-card-on-the-board-can-do).
 
 ```lua
-card { id = "jab",      name = "Jab",      cost = 2, on_use = { damage(4), draw_bonus(1) }, range = { 1, 2 }, in_range = { apply("off_balance") } }
+card { id = "flurry_of_blows", name = "Flurry of Blows", cost = 2, description = "Deal {damage}.", on_use = { damage(1, 3) } }
 card { id = "sidestep", name = "Sidestep", cost = 1, on_use = { step_past() } }
 effect { id = "cover_up", name = "Cover up", text = "overexerting gives you {n} block", on_overexert = { block(n) } }
 ```
@@ -130,7 +161,7 @@ And these are mostly for enemies. An aura can have any of them except `summon`:
 | `summon("skeleton")` | | Someone new joins, if there's room. They wait until the next turn, so you see their plan first. It's only for an enemy's move |
 
 - **They happen in the order you write them,** and follow whoever they're aimed at. So something that comes after `push()` still happens to the enemy you pushed.
-- **A card's text says them in the same order,** so the two can't disagree.
+- **Generated text follows the order of the deeds.** For a custom description, keep that order when it matters.
 - **An aura is only named in a card's text.** What it means goes in a note under it, which is written from the aura, so the card stays short. `sim/notes.go` writes them, and has the few other things that get one. A test stops any card taking more than 90 letters.
 - **To add one,** put it in `deeds` in `sim/deeds.go`, with how a card says it, and how an enemy's plan does. Anywhere that has no way to say it can't use it.
 
@@ -151,14 +182,16 @@ talent {
   loses = { "hunker" },                                 -- and every Hunker is gone
   cards = { "flurry_of_blows", "flurry_of_blows" },
   effects = { relentless = 2 },
-  majors = { "worked_up", "second_wind", "combination" },
+  majors = { "combination", "monk" },
   paths = {
-    worked_up = { "toe_to_toe", "never_still", "keep_going" },
+    combination = { "keep_going", "never_still" },
+    monk = { "toe_to_toe", "wither" },
     -- and so on, for every major that isn't the last
   },
 }
 
-talent { id = "worked_up", name = "Worked up", effects = { worked_up = 1 } }
+talent { id = "combination", name = "Boxer", swaps = { flurry_of_blows = "jab" }, effects = { combination = true } }
+talent { id = "toe_to_toe", name = "Toe to toe", replace_with = "dazing_headbutt", effects = { toe_to_toe = true } }
 ```
 
 | Field | For | What it does |
@@ -166,13 +199,14 @@ talent { id = "worked_up", name = "Worked up", effects = { worked_up = 1 } }
 | `keystones`, `minors` | Trees | The talents in it. `minors` can be left out |
 | `cards` | Talents | What it adds to your deck for the rest of the run |
 | `effects` | Talents | What it does in every fight, written like an [aura's](#auras). A keystone's only count if it's your first one |
-| `swaps` | Keystones | Which of your starting cards turn into others. Only for your first one |
-| `loses` | Keystones | Which of your starting cards you lose. Only for your first one |
+| `swaps` | Keystones and majors | A first keystone converts starting cards. A major converts matching cards from its keystone, preserving their numbers |
+| `loses` | Keystones and majors | Removes all the named cards from the same source as `swaps` |
+| `replace_with` | Majors | Trade one eligible permanent card the player selects for this card. Use alone or with effects. Cannot be combined with `cards`, `loses` or `swaps` |
 | `majors` | Keystones | The first majors it offers |
 | `paths` | Keystones | What each major leads to. There have to be enough to fill all your room for majors |
 
 - **Where a talent is listed is what makes it a keystone, a major, or a minor.** Nothing in the talent itself says so. Several keystones in a tree can lead to the same major.
-- **A talent needs `cards`, `effects`, or `swaps`,** and its text is written from them.
+- **A talent needs a deck change or an effect.** Its text is written from these.
 - **With `effects`, it becomes an aura with the same `id`,** which you have in every fight. So the rules never look for a talent, only for its effect.
 - **Most new talents are only Lua.** If one reacts to something, its effect is a list of deeds for that [moment](#moments). If it adds to a number the rules already have, its effect [`adds`](#effects) to it.
 - **An effect that changes a rule is a `marker`,** and needs some Go. `talent_rules.go` in `sim/` lists them all. Being able to break quick attacks is one: nothing happens, but a rule is different.
@@ -184,10 +218,11 @@ talent { id = "worked_up", name = "Worked up", effects = { worked_up = 1 } }
 [Chains](combat.md#chains-direction) explains how they work.
 
 ```lua
-chain { id = "one_two", name = "One-two", cards = { "jab", "flurry_of_blows" }, earns = "uppercut" }
+chain { id = "one_two", name = "One-two", cards = { "jab", "jab" }, consecutive = true, earns = "uppercut" }
 ```
 
 - **`cards` are played in that order,** and there have to be at least two. Each one's text says what the chain is.
+- **`consecutive = true`** resets progress when a different card is played. Belt items and abilities leave it alone.
 - **`earns` is written like any other card of yours.** Only a chain can give it to you, so it's gone when your turn ends.
 - **Loading fails** if no talent gives you one of the `cards`, or if one gives you what it earns.
 
@@ -204,11 +239,11 @@ adventurer {
   passive = "Attacks do 1 more damage for every 4 full pips",
   recovery = 1,
   attack_bonus = function(game) return math.floor(game.exertion / 4) end,
-  ability = { name = "Deep breath", on_use = { recover(4) } },
+  ability = { name = "Deep breath", description = "Recover {recover}.", on_use = { recover(4) } },
 }
 ```
 
-- **An ability works like a card.** It has an `on_use`, and its text is written from that in the same way. It can't be aimed at an enemy yet.
+- **An ability works like a card.** It has an `on_use` and accepts the same [description placeholders](#card-descriptions). It can't be aimed at an enemy yet.
 - **`tree`** is the [tree](#talents-and-trees) that's open when they wake up.
 - **`slots`** is how many things their belt holds. It starts empty.
 - **`recovery`** is how much exertion they get back each turn, before counting unplayed cards.
@@ -379,6 +414,7 @@ And these are for you, so they're what most talents use. The ones marked * aren'
 | Moment | When | `size` |
 |---|---|---|
 | `on_fight_start` * | Before you draw your first hand | |
+| `on_blow` | Once per damaging direct blow. Reactions cannot trigger it recursively | Damage dealt by this blow |
 | `on_attack` | You've attacked someone. If it happens twice, so does this | |
 | `on_break` | You've broken someone's attack | How much it would have hurt you |
 | `on_slip` | You've just slipped someone's attack, before it lands | |

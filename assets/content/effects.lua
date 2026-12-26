@@ -49,26 +49,34 @@ effect {
 effect { id = "knockout", name = "Knockout", text = "breaking an attack hurts them as much as it would have hurt you", on_break = { damage(size) } }
 
 -- You start with this one, and overexerting swaps it for being flat-footed. auras.lua has both.
-effect { id = "fleet_footwork", name = "Fleet Footwork", text = "you start each fight fleet-footed. Overexerting stops that until you slip an attack", signs = { "start > dodge" }, on_fight_start = { gain("fleet_footed") } }
+effect { id = "fleet_footwork", name = "Fleet Footwork", text = "you can spend up to 3 pips dodging each turn. Each attack card takes one away. Overexert and you must Slip to dodge again", signs = { "start > dodge" }, on_fight_start = { gain("fleet_footed") } }
 effect { id = "dodges", name = "Dodges", text = "you dodge attacks, for 1 exertion per {n} damage", signs = { "dodge" }, marker = true }
 effect { id = "flat_footed", name = "Flat-footed", bad = true, text = "you can't dodge", signs = { "no dodge" }, marker = true }
 effect { id = "weaving", name = "Weaving", text = "dodging an attack costs {n} exertion at most", signs = { "dodge > n exertion" }, marker = true }
 
 -- The rules look for "misses", which is what slipping an attack does to someone.
 effect { id = "misses", name = "Misses", bad = true, text = "misses you this turn", signs = { "miss" }, marker = true }
-effect { id = "hooked", name = "Hooked", text = "and you hook it for {n} damage", on_miss = { counter(n), start_chains() } }
+effect { id = "footwork", name = "Footwork", text = "up to {n} dodge pips per turn, minus one per attack card played", signs = { "dodge > n exertion" }, marker = true }
+
+-- Necrosis resolves after the enemy gets to act. Multiple sources stack on
+-- the same target and the damage itself cannot inflict further Necrosis.
+effect { id = "death_touch", name = "Death touch", text = "each blow adds {n} Necrosis, up to 12. Each stack deals 1 damage at the start of your next turn", on_blow = { apply("necrosis", n) } }
+effect { id = "decay", name = "Decay", bad = true, text = "{n} damage at the start of your next turn", on_turn = { hurt(n) } }
 
 effect { id = "stubborn",    name = "Stubborn",    text = "the first attack to hurt you each turn draws you a card", on_hurt = { draw(1) }, once_a_turn = true }
 effect { id = "fuelled",     name = "Fuelled",     text = "whenever a hit hurts you, lower your exertion by {n}", on_hurt = { recover(n) } }
-effect { id = "untouchable", name = "Untouchable", text = "if no attack hurts you for a whole turn, your next one happens twice", on_unhurt = { gain("untouched") } }
+effect { id = "untouchable", name = "Untouchable", text = "when a slipped attack misses, your next attack happens twice", on_dodge = { gain("untouched") } }
 
 effect { id = "titan",          name = "Titan",          text = "whoever you attack is thrown back, and everyone behind them takes {n} damage", on_attack = { damage_behind(n), push() } }
 effect { id = "pile_up",        name = "Pile-up",        text = "pushing one enemy into another does {n} damage to both", on_collide = { damage(n) } }
-effect { id = "whos_next",      name = "Who's next?",    text = "beating someone lowers your exertion by {n}", on_kill = { recover(n) } }
-effect { id = "follow_through", name = "Follow through", text = "when a blow kills someone, what's left of it hits whoever's next behind them", on_kill = { damage_next(size) } }
+-- Bloodthirsty still rewards every kill. Boxer can recover from the first one only.
+effect { id = "bloodlust", name = "Bloodlust", text = "beating someone lowers your exertion by {n}", on_kill = { recover(n) } }
+effect { id = "whos_next", name = "Who's next?", text = "your first kill each turn lowers your exertion by {n}", once_a_turn = true, on_kill = { recover(n) } }
+effect { id = "follow_through", name = "Follow through", text = "up to {n} excess damage hits the next enemy behind a kill", on_kill = { spill(n) } }
 
-effect { id = "combination", name = "Combination",  text = "finishing a chain also draws you a card", on_chain = { draw(1) } }
-effect { id = "keep_going",  name = "Keep going",   text = "what you earn from a chain counts as its first card, so it starts the next one", on_finisher = { restart_chain() } }
+effect { id = "combination", name = "Combination",  text = "two Jabs in a row earn Uppercut. Your first chain each turn also draws a card", once_a_turn = true, on_chain = { draw(1) } }
+effect { id = "in_rhythm", name = "In rhythm", text = "start next turn one Jab into the chain", signs = { "later > chain" }, on_turn = { start_chains() } }
+effect { id = "keep_going",  name = "Keep going",   text = "finish with Uppercut to start next turn one Jab into the chain", on_finisher = { gain("rhythm") } }
 effect { id = "shake_off",   name = "Shake it off", text = "clearing a card that gets in your way draws you a card", on_clear = { draw(1) } }
 effect { id = "cover_up",    name = "Cover up",     text = "overexerting gives you {n} block", on_overexert = { block(n) } }
 effect { id = "warmed_up",   name = "Warmed up",    text = "you start each fight with {n} exertion, and an extra card in your hand", on_fight_start = { tire(n), draw(1) } }

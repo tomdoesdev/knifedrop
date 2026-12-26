@@ -102,7 +102,7 @@ func (e Event) String() string {
 	case EnemyJoined:
 		return fmt.Sprintf("The %s joins the fight, at %s.", e.Name, e.Target.Place())
 	case EnemyMissed:
-		return fmt.Sprintf("The %s swings at you, and misses. You hook it.", e.Name)
+		return fmt.Sprintf("The %s swings at you, and misses.", e.Name)
 	case AttackDodged:
 		return fmt.Sprintf("You dodge %d damage from the %s, for %d exertion.", e.Amount, e.Name, e.Blocked)
 	case EnemyRose:
@@ -281,7 +281,7 @@ func (f *Fight) Plan(e Enemy) string {
 		return strings.TrimSuffix(first, ", then ")
 	}
 	if f.willMiss(e) {
-		return "misses you, and gets hooked"
+		return "misses you"
 	}
 	return first + f.doing(e) + e.when()
 }
@@ -420,3 +420,21 @@ func (e Event) unlocked() string {
 
 // lowerFirst is for something with a capital, in the middle of a sentence.
 func lowerFirst(text string) string { return strings.ToLower(text[:1]) + text[1:] }
+
+// Describe explains the remaining dodge capacity even when the bar still
+// has room. Recovery cannot buy back footwork spent on attacks.
+func (f Footing) Describe() string {
+	switch {
+	case f.Flat:
+		return "You're FLAT-FOOTED, so you can't dodge until you slip someone's attack"
+	case f.Attacks == 1:
+		return "You can dodge one attack of any size this turn"
+	case f.Attacks > 1:
+		return fmt.Sprintf("You can dodge %d attacks of any size this turn", f.Attacks)
+	case f.Damage > 0:
+		return fmt.Sprintf("You can dodge up to %d damage this turn", f.Damage)
+	case f.Fleet:
+		return "No dodge pips left this turn"
+	}
+	return ""
+}

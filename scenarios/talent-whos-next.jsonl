@@ -1,3 +1,4 @@
-{"note":"Who's next?: beating someone gets you some breath back."}
-{"setup":{"seed":1,"talents":["whos_next"],"exertion":6,"hand":["punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"rat","at":"r1"},{"id":"ogre","at":"r2"}]}}
-{"play":"punch","at":"r1","expect":{"exertion":4}}
+{"note":"Who's next?: only the first kill each turn gives you breath back."}
+{"setup":{"seed":1,"talents":["whos_next"],"exertion":6,"hand":["punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"rat","at":"r1"},{"id":"rat","at":"r2"},{"id":"ogre","at":"r3"}]}}
+{"play":"punch","at":"r1","expect":{"exertion":6}}
+{"play":"punch","at":"r2","expect":{"exertion":8}}

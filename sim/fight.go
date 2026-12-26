@@ -38,13 +38,14 @@ type Fight struct {
 	Enemies []Enemy // only the living ones, in the order they act
 	Outcome Outcome
 
-	Exertion int      // how many pips are full
-	Locked   int      // how many pips you can't use, from overexerting
-	Winded   bool     // you've locked them all, so you're spending this turn catching your breath
-	Drop     int      // how many cards you have to discard before you can do anything else
-	attacks  int      // how many you've played this turn
-	played   []CardID // this turn, in order, since anything last broke your chains
-	breath   int      // what you'll recover at the start of your next turn
+	Exertion  int      // how many pips are full
+	Locked    int      // how many pips you can't use, from overexerting
+	Winded    bool     // you've locked them all, so you're spending this turn catching your breath
+	Drop      int      // how many cards you have to discard before you can do anything else
+	attacks   int      // how many you've played this turn
+	dodgeCost int      // spent across all hits, even if something restores breath
+	played    []CardID // this turn, in order, since anything last broke your chains
+	breath    int      // what you'll recover at the start of your next turn
 
 	wasHurt  bool      // an attack has got past your block since your turn started
 	once     []reacted // what's already happened since then, if it only can once
@@ -250,7 +251,7 @@ func (f *Fight) Check(c Command) error {
 
 func (f *Fight) startTurn(opening *OpeningAuras) {
 	f.Round++
-	f.Block, f.attacks = 0, 0
+	f.Block, f.attacks, f.dodgeCost = 0, 0, 0
 	f.wasHurt, f.once, f.stopping = false, nil, false
 	f.QuickUsed, f.Nimble = false, false
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})

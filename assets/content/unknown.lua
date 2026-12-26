@@ -7,34 +7,34 @@
 -- yours to have it turn up here too.
 
 card {
-  id = "steady_breath", name = "Steady Breath", cost = 0, on_use = { recover(3) },
+  id = "steady_breath", name = "Steady Breath", description = "Recover {recover}.", cost = 0, on_use = { recover(3) },
   suits = function(you) return 2 + you.strains end,
 }
 card {
-  id = "quick_thinking", name = "Quick Thinking", cost = 1, on_use = { draw(2) },
+  id = "quick_thinking", name = "Quick Thinking", description = "Draw {draw}.", cost = 1, on_use = { draw(2) },
   suits = function(you) if you.cards > 14 then return 4 end return 2 end,
 }
 card {
-  id = "wild_swing", name = "Wild Swing", cost = 5, on_use = { damage(17) },
+  id = "wild_swing", name = "Wild Swing", description = "Deal {damage}.", cost = 5, on_use = { damage(17) },
   suits = function(you) if you.attacks < 6 then return 5 end return 2 end,
 }
 card {
-  id = "wide_kick", name = "Wide Kick", cost = 3, on_use = { sweep(5) },
+  id = "wide_kick", name = "Wide Kick", description = "Deal {damage} to target and neighbors.", cost = 3, on_use = { sweep(5) },
   suits = function(you) if you:count("roundhouse") == 0 then return 4 end return 2 end,
 }
 card {
-  id = "shoulder_barge", name = "Shoulder Barge", cost = 2, on_use = { damage(5), push() }, range = { 1, 2 }, in_range = { block(3) },
+  id = "shoulder_barge", name = "Shoulder Barge", description = "Deal {damage}. Push {push}.", critical = "Gain {block}.", cost = 2, on_use = { damage(5), push() }, range = { 1, 2 }, in_range = { block(3) },
   suits = function(you) if you:knows("grappler") or you:knows("pile_up") then return 5 end return 2 end,
 }
 card {
-  id = "kick_dirt", name = "Kick Dirt", cost = 1, on_use = { apply("off_balance") },
+  id = "kick_dirt", name = "Kick Dirt", description = "Apply Off Balance.", cost = 1, on_use = { apply("off_balance") },
   suits = function(you) if you.attacks > 8 then return 4 end return 2 end,
 }
 card {
-  id = "trip", name = "Trip", cost = 2, on_use = { damage(2), apply("tangled") },
+  id = "trip", name = "Trip", description = "Deal {damage}.\nTangle target.", cost = 2, on_use = { damage(2), apply("tangled") },
   suits = function(you) if you:knows("heavy_hands") then return 5 end return 2 end,
 }
 card {
-  id = "grit", name = "Grit", cost = 2, on_use = { block(5), heal(2) },
+  id = "grit", name = "Grit", description = "Gain {block}.\nHeal {heal}.", cost = 2, on_use = { block(5), heal(2) },
   suits = function(you) if you.health * 2 < you.max_health then return 6 end return 2 end,
 }

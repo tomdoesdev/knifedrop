@@ -43,11 +43,8 @@ func (f *Fight) play(c Command) {
 	cost, overexerted := f.Cost(card), f.WouldOverexert(card)
 	enemies := len(f.Enemies)
 	f.chosen = c
-	f.carryOut(card, c.Target)
+	f.playFromHand(card, c.Target)
 	f.chosen = Command{}
-	if f.Kind(card).attack() {
-		f.attacked()
-	}
 	if len(f.Enemies) == 0 {
 		f.fought.LastHeld = card.held
 	}
@@ -91,6 +88,21 @@ func (f *Fight) putAway(card Card) {
 	f.Discard = append(f.Discard, card)
 }
 
+// playFromHand charges footwork once per attack card, even when it hits several
+// times. Bar previews need the same charge. Belt items bypass it.
+func (f *Fight) playFromHand(card Card, target Rank) {
+	f.carryOut(card, target)
+	if f.Kind(card).attack() {
+		f.attacked()
+	}
+}
+
+// Repeats reports the doubled attack from a slipped miss. Overexertion
+// already doubles its own card and never stacks with this effect.
+func (f *Fight) Repeats(card Card) bool {
+	return f.Kind(card).attack() && f.Has(You, twice)
+}
+
 // carryOut does what a card or item says.
 func (f *Fight) carryOut(card Card, target Rank) {
 	f.using, f.bonus, f.swinging = card, f.AttackBonus(card), f.Kind(card).attack()
@@ -98,8 +110,8 @@ func (f *Fight) carryOut(card Card, target Rank) {
 		switch {
 		case f.WouldOverexert(card):
 			f.playTwice(card, target, "You give it everything", f.performAgain)
-		case f.swinging && f.Has(You, twice):
-			f.playTwice(card, target, "Nobody's touched you", f.perform)
+		case f.Repeats(card):
+			f.playTwice(card, target, "You slipped their attack", f.perform)
 		default:
 			f.perform(card, target)
 		}

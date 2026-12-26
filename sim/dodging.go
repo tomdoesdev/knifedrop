@@ -59,6 +59,16 @@ func (f *Fight) miss(who Subject) {
 	f.happens(who, onMiss, m)
 }
 
+// dodgeRoom charges each attack card once, including free finishers. A multi-hit
+// card is one commitment. Recovering breath cannot undo an attack already made.
+func (f *Fight) dodgeRoom() int {
+	room := f.Limit() - 1 - f.Exertion
+	if budget := f.strength(You, footwork); budget > 0 {
+		room = min(room, budget-f.attacks-f.dodgeCost)
+	}
+	return max(0, room)
+}
+
 // getAway is Fleet Footwork: you get out of the way of as much of a hit as you've breath for,
 // and it returns how much that was. It stops short of filling the bar, so dodging never
 // overexerts you.
@@ -71,7 +81,7 @@ func (f *Fight) getAway(who Subject, n int) int {
 	if most := f.strength(You, weaving); most > 0 {
 		price = min(price, most)
 	}
-	cost := min(price, f.Limit()-1-f.Exertion)
+	cost := min(price, f.dodgeRoom())
 	if cost <= 0 {
 		return 0
 	}
@@ -79,6 +89,7 @@ func (f *Fight) getAway(who Subject, n int) int {
 	if cost < price {
 		dodged = cost * each
 	}
+	f.dodgeCost += cost
 	f.Exertion += cost
 	f.tell(who, Event{Kind: AttackDodged, Amount: dodged, Blocked: cost})
 	return dodged
@@ -98,7 +109,7 @@ func (f *Fight) Footing() Footing {
 	if each == 0 {
 		return Footing{Flat: f.Has(You, flatFooted)}
 	}
-	room := max(0, f.Limit()-1-f.Exertion)
+	room := f.dodgeRoom()
 	if most := f.strength(You, weaving); most > 0 {
 		return Footing{Fleet: true, Attacks: room / most}
 	}

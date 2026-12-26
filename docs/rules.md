@@ -168,8 +168,7 @@ The client sends a **command**. The simulation checks it, applies it, and return
 |---|---|---|
 | Punch | 1 and 2 | 2 block |
 | Lunge | 3 and 4 | Off balance |
-| Jab | 1 and 2 | Off balance |
-| Push Kick | 1 and 2 | 3 block |
+| Jab | 1 and 2 | Draw a [bonus card](#bonus-cards) |
 | Haymaker | 1 and 2 | Off balance |
 | Hammer fist | 1 and 2 | Draw a card |
 | Throw | 1 and 2 | Off balance |
@@ -245,19 +244,19 @@ Some of these, and of the cards below, do more in their [super effective range](
 
 - **You choose a keystone before you go anywhere.** It's free. You can't take a path or walk until you have.
 - **A major costs 3 memories and a minor costs 1.** You start with none, and have room for 3 of each. Nothing can be swapped out.
-- **Your keystone offers three majors, and each major you take leads to three more.** You take them in order. Minors can be taken at any time.
+- **Your keystone offers two or three majors.** Each pick decides your next choices. Minors can be taken at any time.
 - **They come from [experience](#danger-and-what-it-pays),** and nothing else.
 - **Opening another tree takes a keepsake,** and no memories. You choose one of its keystones too, whenever you like, but before you can take anything else from it. That one only adds its cards. It has no rule, and swaps nothing. Its majors and minors use the same room as your own.
 - **You might find a keepsake** at the end of a round (10%). You stop finding them once you have enough to open every tree.
 - **You can spend both whenever you aren't in a fight.** You can look through both trees at any time, and see what each major leads to.
-- **A talent's cards are added to your deck.** Only a keystone can take any out. It turns cards you woke up with into others, or gets rid of them.
+- **Talents can add cards, remove them, or trade them.** A major's automatic changes affect cards from its keystone. When a talent offers a choice, pick one permanent card to give up for the new one. You can cancel before paying. Temporary cards, Strains and copies of the incoming card are ineligible.
 - **Every Shaman major but Chain brings another Totem or Lightning.** Otherwise, you could take one that does nothing for the cards you chose before it.
 
 **What the Brawler's keystones do**
 
 | Keystone | Exactly |
 |---|---|
-| **Striker** | [Fleet Footwork](#fleet-footwork). Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a [bonus card](#bonus-cards)), Braces become [Slip](#slipping-an-attack) (cost 1), Guard becomes [Sidestep](#slipping-an-attack) (cost 1), and Feint becomes Fake Out (cost 1, and draw a [bonus card](#bonus-cards), which costs 1 less if it's an attack). Headbutt becomes Dazing Headbutt (cost 1, 3 damage, and dazed, so its [clock](#clocks) stops for a turn). Roundhouse becomes [Weave](#fleet-footwork) (cost 1), and Lunge becomes Breather (free, lower your exertion by 4, and your turn ends). Hunker is gone, so none of the cards you woke up with are left. Adds 2 Flurry of Blows (cost 1, 1 damage, [3 times](#several-blows)), a Push Kick (cost 1, 2 damage, and [push](#ranks)), and [a chain](#chains) |
+| **Striker** | [Fleet Footwork](#fleet-footwork). Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a [bonus card](#bonus-cards) in ranks 1 and 2), Braces become [Slip](#slipping-an-attack) (cost 1), Guard becomes [Sidestep](#slipping-an-attack) (cost 1), and Feint becomes Fake Out (cost 1, and draw a [bonus card](#bonus-cards), which costs 1 less if it's an attack). Headbutt becomes Dazing Headbutt (cost 2, 3 damage, and dazed, so its [clock](#clocks) stops for a turn). Roundhouse becomes [Weave](#fleet-footwork) (cost 1), and Lunge becomes Breather (free, lower your exertion by 4, and your turn ends). Hunker is gone, so none of the cards you woke up with are left. Adds 2 Flurry of Blows (cost 2, 1 damage, [3 times](#several-blows)), a Push Kick (cost 1, 2 damage, and [push](#ranks)), and [a chain](#chains) |
 | **Heavy hands** | 2 Haymaker (cost 4, 13 damage, loud), Hammer fist (cost 3, 7 damage, and off balance). No rule yet |
 | **Grappler** | 2 Throw (cost 2, 4 damage and push), Shove (cost 2, 3 damage, push, and 3 block), Haul (cost 1, 2 damage and drag). No rule yet |
 
@@ -267,17 +266,19 @@ Some of these, and of the cards below, do more in their [super effective range](
 |---|---|
 | **Worked up** | Attacks do 1 more damage for every 2 full pips, counted before paying for the card |
 | **Second wind** | Breaking an attack lowers your exertion by 4 |
-| **Combination** | Finishing a chain draws a card, as well as what you earn |
+| **Boxer** | Both Flurries become Jabs. The first [chain](#chains) you finish each turn also draws one card |
+| **Monk** | All three Jabs become Flurries. Each direct blow adds 1 [Necrosis](#several-blows) |
+| **Wither** | Lose Push Kick. Each direct blow adds 1 more Necrosis |
 | **Patience** | Each of your own cards you leave unplayed makes your next attack do 2 more damage. It adds up until you attack |
-| **Toe to toe** | You can break a quick attack, by doing as much damage as it would do to you |
-| **Never still** | You can [slip](#slipping-an-attack) a slow attack before it's about to land, but that only delays it |
-| **Keep going** | What you earn from a chain counts as its first card. So after an Uppercut, a Flurry of Blows earns you another |
+| **Toe to toe** | Replace one card of your choice with Dazing Headbutt. You can break a quick attack, by doing as much damage as it would do to you |
+| **Never still** | Add one Slip. You can [slip](#slipping-an-attack) a slow attack before it's about to land, but that only delays it |
+| **Keep going** | Lose Breather. Playing Uppercut gives you Rhythm, so next turn starts one Jab into One-two |
 | **Bad habits** | You can play cards such as Strain and Daze as attacks, for 1 exertion and 7 damage, at anyone. They go to your discard pile, so they stay in your deck |
 | **All in** | When you overexert on an attack, the second time happens to everyone in the line |
 | **Pain is fuel** | Whenever a hit hurts you, lower your exertion by 2 |
 | **Knockout** | Breaking an attack does as much damage to them as it would have done to you. That includes whatever delaying added |
-| **Untouchable** | If no attack hurts you for a whole turn, your next one happens twice. It lasts until you use it. If you overexert on it, it still only happens twice |
-| **Who's next?** | Beating someone lowers your exertion by 4 |
+| **Untouchable** | When an attack you slipped misses, your next attack happens twice. Overexertion still caps it at twice |
+| **Who's next?** | Replace one card of your choice with Hammer fist. Your first kill each turn lowers your exertion by 2 |
 | **Tireless** | Overexerting doesn't [lock any pips](#exertion). They're empty instead, as if you'd killed someone. You still get the Strain |
 | **Avalanche** | Each attack costs 1 less for every one you've already played this turn. One that draws a card always costs at least 1, or a turn might never end |
 | **Titan** | Whoever you attack is pushed back, and everyone behind them takes 5 damage |
@@ -291,7 +292,7 @@ Some of these, and of the cards below, do more in their [super effective range](
 | **Stubborn** | The first attack to hurt you each turn draws you a card |
 | **Shake it off** | Clearing a negative card draws you a card |
 | **Openings** | The first time each turn that you break an attack, or one misses you, draw a card |
-| **Follow through** | When one of your blows kills someone, the damage left over hits the next enemy behind them. Once per blow |
+| **Follow through** | When one of your blows kills someone, up to 3 damage left over hits the next enemy behind them. Once per blow |
 | **Pile-up** | Pushing one enemy into another does 3 damage to both |
 | **Cover up** | Overexerting gives you 6 block |
 
@@ -332,22 +333,21 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 
 | Chain | Play these in order | You earn |
 |---|---|---|
-| **One-two** | Jab, Flurry of Blows | Uppercut (free, 10 damage) |
+| **One-two** | Jab, Jab, consecutively | Uppercut (free, 10 damage, ends your turn) |
 
-- **Only your turn ending or clearing a Fumble breaks it.** You can play anything else in between, and use your belt and ability.
-- **Finishing it starts it again,** so a second Jab and Flurry of Blows earn you a second Uppercut.
-- **When someone [misses you](#slipping-an-attack), your hook counts as a Jab.** So your next turn starts with the chain already going. It's the only thing that starts one outside your turn.
+- **Playing a different card interrupts the pair.** You can use your belt or ability in between. Finishing the pair resets it.
+- **Keep going** lets you start the next turn with one Jab already counted after playing Uppercut. Open with a Jab to earn another Uppercut.
 - **What you earn is an attack like any other,** so whatever helps your attacks helps it. It's never in your deck.
 - **It's a [bonus card](#bonus-cards),** and it's gone when your turn ends, or if you clear a Fumble.
 - **Overexerting ends your turn,** so finishing a chain that way earns you nothing.
 
-**Clearing a Fumble** takes one attack from your hand, of your choice, and no exertion. If you've [turned it into an attack](#remembering) with Bad habits and throw it at someone instead, that doesn't break your chain.
+**Clearing a Fumble** takes one attack from your hand, of your choice, and no exertion. Playing it as an attack with Bad habits interrupts a consecutive pair but leaves earned rewards in hand.
 
 ### Cards worth playing now
 
 **A card stands out when something that's true right now makes this the moment for it.** In the game, it rises out of your hand with a glowing border that shimmers. The terminal says so in words. It's one of these:
 
-- **The next card in a [chain](#chains) you've started,** such as a Flurry of Blows after a Jab.
+- **The next card in a [chain](#chains) you've started,** such as another Jab after a Jab.
 - **What a chain earned you,** because it's gone when your turn ends.
 - **Anything that would get you [fleet-footed](#fleet-footwork) again,** such as a Slip while you're flat-footed. It has to be able to right now, so there has to be an attack you can slip.
 
@@ -355,18 +355,19 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 
 ### Fleet Footwork
 
-[Talents](talents.md#fleet-footwork-direction) explains why. A Striker starts every fight **fleet-footed**, which dodges every attack that would hit them:
+A Striker starts every fight **fleet-footed**. Each turn, you can spend up to 3 pips of exertion dodging incoming attacks.
 
-- **It costs 1 exertion for every 3 damage, rounded up,** separately for each attack. So a Rat's 3 costs 1, a Skeleton's 8 costs 3, and an Ogre's 24 costs 8. A hit of more than 27 is too big to dodge completely, however fresh you are.
+- **Each attack card you play takes away one dodge pip for this turn.** Free attacks count. Several blows or a doubled attack still count once. Recovering exertion cannot restore this allowance.
+- **Each pip dodges up to 3 damage from one attack.** A Rat's 3 costs 1, a Skeleton's 8 costs 3, and a fresh Striker can dodge 9 of an Ogre's 24. Play two Jabs first and you can dodge only 3. Play the Uppercut too and you take the whole hit if the Ogre can still attack.
 - **Block comes off first,** and you only dodge what's left.
 - **Dodging never [overexerts you](#exertion).** It stops 1 short of filling the pips that aren't locked. If that isn't enough for the whole hit, you dodge 3 damage for each exertion you had room for, and the rest hits you. You're still fleet-footed.
-- **If you dodge all of an attack, it never hit you.** Nothing that comes with being hurt happens, it doesn't use up Off balance, and Untouchable still counts the turn. But it didn't miss either, so there's no hook, and nothing for Openings.
+- **If you dodge all of an attack, it never hit you.** You keep Off balance. Only a miss from Slip triggers Untouchable or Openings.
 - **It happens as they attack,** after you've stopped playing cards. You catch your breath afterwards, as your next turn starts.
 - **What you'd dodge is already off [this turn's damage](#clocks),** and you're shown what it would cost in exertion. You also always see how you're standing, and the most you've breath to dodge.
 
 **Overexerting leaves you flat-footed instead,** and you dodge nothing. Only something you play can do that. A new [Slip](#slipping-an-attack) goes straight into your hand, as a [bonus card](#bonus-cards).
 
-- **Slip anyone, and you're fleet-footed again straight away.** So you also dodge everyone else who attacks this turn.
+- **Slip anyone, and you're fleet-footed again straight away.** Your remaining dodge allowance applies to other attacks this turn.
 - **You need breath for the Slip too.** If you overexert with nothing left in your hand, you can recover so little that it would overexert you again, and you'd stay flat-footed. Any card you kept helps.
 - **It has to be after you overexerted.** If you'd already slipped someone, their miss doesn't count.
 - **With [Never still](#remembering), slipping a slow attack early counts,** even though it only delays it. Otherwise, you have to wait for the turn it lands.
@@ -378,7 +379,7 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 - **You still need the breath.** With no room for another 1, the next attack hits you.
 - **It does nothing while you're flat-footed.** But if you slip someone the same turn, it helps with everyone else.
 
-**Breather is a card that ends your turn.** You lower your exertion by 4 first, before anyone attacks, so you can dodge with what you got back. The cards you're still holding count as usual when you catch your breath. It costs nothing, so it never overexerts you.
+**Breather is a card that ends your turn.** You lower your exertion by 4 first, before anyone attacks, so you can spend any dodge allowance you still have. The cards you're still holding count as usual when you catch your breath. It costs nothing, so it never overexerts you.
 
 **Damage that isn't an attack can't be dodged,** such as bleeding.
 
@@ -391,7 +392,7 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 
 **You don't have to dodge an attack that misses,** so it takes nothing from [Fleet Footwork](#fleet-footwork).
 
-**When they miss, you hook them for 4.** It's you doing the hitting, so whatever lasts helps it, and so does the Striker's rule. It doesn't draw a card. Then they start their next move.
+**A miss deals no damage and starts no chain.** The enemy starts their next move. With Untouchable, the miss primes your next attack.
 
 **Sidestep gets you to someone further back.** Whoever you aim it at swaps places with whoever's at the front, the same as if you'd [dragged](#ranks) them.
 
@@ -404,16 +405,12 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 
 **A card that hits several times is one attack, with several blows.** Flurry of Blows is the only one.
 
-- **A bonus that lasts counts for every blow,** such as Worked up, Marta's passive, or an enemy being drenched. So does the Striker's rule.
+- **A bonus that lasts counts for every blow,** such as Marta's passive or an enemy being drenched. So does the Striker's rule.
 - **One that's used up only counts for the first,** such as Patience, or an enemy being off balance.
 
-**[Example]** Marta's a Striker with Worked up, and plays Flurry of Blows:
+**A Monk adds 1 Necrosis per direct blow, up to 12 per enemy.** Wither adds another 1 per blow. At the start of your next turn the enemy takes 1 damage per stack and the stacks expire. They get to act first. Damage from Necrosis or other reactions adds no stacks.
 
-| Exertion | Each blow | In all | Towards a break |
-|---|---|---|---|
-| 0 | 1 | 3 | 9 |
-| 4 | 4 | 12 | 18 |
-| 8 | 7 | 21 | 27 |
+**[Example]** At zero exertion, a Monk's Flurry deals 3 damage now, counts for 9 towards breaking an attack, and leaves 3 Necrosis on a surviving enemy. With Wither it leaves 6. Either way it takes one dodge pip.
 
 ### Cards you put in the line
 

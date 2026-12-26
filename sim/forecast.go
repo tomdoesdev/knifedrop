@@ -22,6 +22,13 @@ func (f *Fight) Copy(seed uint64) *Fight {
 // Forecast is how much health each enemy would lose to a card or item, before
 // anyone else acts. It's worked out by really doing it, to a copy.
 func (f *Fight) Forecast(card Card, target Rank) map[Rank]int {
+	lost, _ := f.Preview(card, target)
+	return lost
+}
+
+// Preview resolves a play once on a copy. Health loss includes reactions and
+// is capped at remaining HP. The caption shows the card's own blows only.
+func (f *Fight) Preview(card Card, target Rank) (map[Rank]int, Description) {
 	g := f.Copy(0) // enemies' health never depends on what you'd draw
 	g.carryOut(card, target)
 	lost := map[Rank]int{}
@@ -34,7 +41,7 @@ func (f *Fight) Forecast(card Card, target Rank) map[Rank]int {
 			lost[e.At] = e.Health - now
 		}
 	}
-	return lost
+	return lost, card.Kind().against(g.events, f.whoIsAt(target), card)
 }
 
 // WouldBreak says if a card or item would break what the enemy there is doing.
@@ -157,7 +164,7 @@ func (f *Fight) NextBarAfter(card Card, target Rank) int {
 	}
 	cost, kind := g.Cost(card), g.Kind(card)
 	if kind.Play != nil && (!kind.Targeted || g.checkTarget(kind, target) == nil) {
-		g.carryOut(card, target)
+		g.playFromHand(card, target)
 	}
 	g.Exertion += cost
 	return g.stop()

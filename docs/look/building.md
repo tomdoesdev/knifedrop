@@ -107,7 +107,9 @@ You can also put any picture of your own in the folder. `mise run art` would rep
 
 ### Numbers that change during a fight
 
-**The Lua number is where a card starts, and not always what it'll do.** `player.Card` also says how much is being added, how much cheaper it is, and what it would do to each enemy.
+**[Lua descriptions](../content.md#card-descriptions) bind words to effects.** The simulator supplies text and inline icon hints. The card face, its tooltip and the terminal share the values. The picture cache includes the rendered words and their colors so it cannot reuse an old number after a buff changes.
+
+**Aiming uses a simulated play.** The individual blows update with the target's modifiers. Immediate HP loss includes other reactions and stops at the target's remaining health.
 
 **The client never adds anything up itself.** If a number isn't in `player`, it goes there first. Then the terminal has it too.
 

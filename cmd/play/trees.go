@@ -36,7 +36,7 @@ func (s screen) grows(t player.Tree) {
 func (s screen) offers(tier string, talents ...player.Talent) {
 	for _, t := range talents {
 		if t.Why == "" {
-			s.row(fmt.Sprintf("remember %s", t.ID), fmt.Sprintf("%s, %s%s: %s", t.Name, tier, price(t.Price), t.Text))
+			s.offerTalent(tier, t)
 		}
 	}
 }
@@ -104,7 +104,7 @@ func (s screen) talents(talents []player.Talent) {
 		}
 		s.say(" %s %-18s %s: %s%s", mark, t.ID, t.Name, t.Text, leads)
 		for _, c := range t.Cards {
-			s.say("     %d %s [%d] %s", c.Count, c.Name, c.Cost, c.Text+more(c.Super))
+			s.say("     %d %s [%d] %s", c.Count, c.Name, c.Cost, withCritical(c.Text, c.Super))
 		}
 		s.notes(notesIn(t.Cards))
 	}
@@ -121,4 +121,19 @@ func (s screen) placed(p player.Placed) {
 		to = append(to, at.String())
 	}
 	s.row(fmt.Sprintf("move %s#%d ...", p.ID, p.Num), "to "+strings.Join(to, ", "))
+}
+
+// offerTalent prints a complete example for a trade, plus the other choices.
+func (s screen) offerTalent(tier string, t player.Talent) {
+	command := fmt.Sprintf("remember %s", t.ID)
+	note := fmt.Sprintf("%s, %s%s: %s", t.Name, tier, price(t.Price), t.Text)
+	if len(t.Trades) > 0 {
+		var refs []string
+		for _, c := range t.Trades {
+			refs = append(refs, fmt.Sprintf("%s#%d", c.ID, c.Num))
+		}
+		command += " replace " + refs[0]
+		note += " Choose one of " + strings.Join(refs, ", ")
+	}
+	s.row(command, note)
 }

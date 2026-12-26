@@ -1,9 +1,11 @@
 {
   "tones": {
+    "bonus": ["#c5a0ff", "#6322bf"],
     "hurt": ["#ff5a45", "#cf2f22"], "guard": ["#58aefc", "#1c62b3"], "heal": ["#6fd673", "#26803a"], "breath": ["#ffb02e", "#b86200"],
     "threat": ["#d96bf5", "#8a27ad"], "time": ["#86e0e6", "#12707f"], "plain": ["#f4e8cf", "#2a2140"]
   },
   "means": {
+    "bonus": ["bonus"],
     "hurt": ["damage", "shot", "sweep", "twice", "hurt", "break", "death", "danger", "them", "overexert", "through", "spring", "held", "super"],
     "guard": ["block", "miss", "dodge"],
     "heal": ["heal", "clear", "heart"],

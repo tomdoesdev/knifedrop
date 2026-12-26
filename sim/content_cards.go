@@ -11,6 +11,13 @@ import (
 
 // readCard reads a card of yours, one from the ground, or a negative one.
 func (in *interpreter) readCard(d *definition) CardKind {
+	c := in.cardRules(d)
+	in.readDescription(d, &c)
+	return c
+}
+
+// cardRules builds the effects before any description can refer to them.
+func (in *interpreter) cardRules(d *definition) CardKind {
 	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Loud: d.flag("loud"), Lasts: d.flag("lasts")}
 	if d.getsInTheWay() {
 		in.readNegative(d, &c)
@@ -96,6 +103,7 @@ func readChoices(d *definition, c *CardKind) {
 func (in *interpreter) readItem(d *definition) CardKind {
 	c := CardKind{Name: d.text("name"), item: true, Charges: d.number("charges", 2)}
 	in.readUse(d, &c)
+	in.readDescription(d, &c)
 	return c
 }
 

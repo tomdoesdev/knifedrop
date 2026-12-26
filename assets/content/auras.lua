@@ -68,16 +68,19 @@ aura {
 aura { id = "poised",  name = "Poised",  max_stacks = 20, spent_by = "attack", effects = { fierce = 1 } }
 aura { id = "charged", name = "Charged", max_stacks = 30, effects = { charge = 1 } }
 
--- And these are for someone whose attack you've slipped, and for you when nobody's hurt you.
+-- The two styles carry their rewards into the start of the next turn.
+aura { id = "rhythm", name = "Rhythm", lasts = 1, effects = { in_rhythm = true } }
+aura { id = "necrosis", name = "Necrosis", lasts = 1, max_stacks = 12, effects = { decay = 1 } }
+
 -- Anything with "misses" can only go on someone whose attack is about to land.
-aura { id = "off_target", name = "Off target", lasts = 1, effects = { misses = true, hooked = 4 } }
+aura { id = "off_target", name = "Off target", lasts = 1, effects = { misses = true } }
 aura { id = "weaving",    name = "Weaving",    lasts = 1, effects = { weaving = 1 } }
 aura { id = "untouched",  name = "Untouched",  spent_by = "attack", effects = { twice = true } }
 
 -- You have one or the other of these for the whole fight. Overexerting costs you the first,
 -- and gives you the card that gets it back.
 aura {
-  id = "fleet_footed", name = "Fleet-footed", effects = { dodges = 3 },
+  id = "fleet_footed", name = "Fleet-footed", effects = { dodges = 3, footwork = 3 },
   text = "until you overexert", on_overexert = { use_up(), gain("flat_footed"), add_to_hand("slip") },
 }
 aura {
@@ -136,4 +139,4 @@ aura { id = "slowed", name = "Thin air", max_stacks = 2, effects = { slower = 1 
 -- And what you get for keeping to its challenge. These last until you go down a level.
 aura { id = "full_of_breath", name = "Full of breath", max_stacks = 3, ends = "level", effects = { long_winded = 1 } }
 aura { id = "patient",        name = "Patient",        max_stacks = 2, ends = "level", effects = { roomy = 1 } }
-aura { id = "bloodthirsty",   name = "Bloodthirsty",   max_stacks = 3, ends = "level", effects = { whos_next = 1 } }
+aura { id = "bloodthirsty",   name = "Bloodthirsty",   max_stacks = 3, ends = "level", effects = { bloodlust = 1 } }

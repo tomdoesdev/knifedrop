@@ -42,6 +42,11 @@ func (in *interpreter) readAbility(d *definition, a *Adventurer) {
 	if c.Text != "" {
 		a.Ability = capital(c.Text)
 	}
+	in.readDescription(d, &c)
+	a.Description = c.Description
+	if len(a.Description) > 0 {
+		a.Ability = a.Description.String()
+	}
 	a.Signs = c.Signs
 	a.use = func(f *Fight) { c.Play(f, 0) }
 	d.finish()

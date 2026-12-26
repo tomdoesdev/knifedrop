@@ -16,8 +16,17 @@ func (f *Fight) damage(target Rank, n int) {
 	}
 	e := &f.Enemies[i]
 	n = f.sheltered(*e, n+f.bonus+f.extra(e.num, DamageTaken))
+	// Capture the target before a kill or break can remove it. Reactions run
+	// without swinging, so their damage never triggers another on-blow effect.
+	if f.swinging && n > 0 {
+		defer f.happens(You, onBlow, f.about(e.num, n))
+	}
 	e.Health -= n
-	f.tell(e.num, Event{Kind: EnemyHurt, Target: target, Amount: n})
+	hurt := Event{Kind: EnemyHurt, Target: target, Amount: n}
+	if f.swinging {
+		hurt.Card = f.using // distinguish direct blows from damage caused by reactions
+	}
+	f.tell(e.num, hurt)
 	if e.Health <= 0 {
 		f.strikeDown(i)
 		return

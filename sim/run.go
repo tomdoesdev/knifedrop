@@ -86,7 +86,7 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 	case Rest:
 		r.delve((*delver).stopToRest)
 	case Remember:
-		r.remember(c.Talent)
+		r.remember(c)
 	case OpenTree:
 		r.openTree(c.Tree)
 	case PlaceCard, TakeBack, Buckle, WalkOn, PickCard, TakePath, OpenUp, ResetBoard:
@@ -115,7 +115,7 @@ func (r *Run) Check(c Command) error {
 	case c.Kind == Rest:
 		return r.canRest()
 	case c.Kind == Remember:
-		return r.CanRemember(c.Talent)
+		return r.checkMemory(c)
 	case c.Kind == OpenTree:
 		return r.CanOpen(c.Tree)
 	case c.Kind >= PlaceCard:
@@ -152,7 +152,7 @@ func (r *Run) Legal() []Command {
 		return r.Fight.Legal()
 	}
 	between := append(r.Delve.commands(), Command{Kind: Rest})
-	between = append(between, waysToGrow()...)
+	between = append(between, r.waysToGrow()...)
 	return slices.DeleteFunc(between, func(c Command) bool { return r.Check(c) != nil })
 }
 

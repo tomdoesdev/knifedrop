@@ -5,6 +5,8 @@ const hole = d => `<path d="${d}" fill="var(--cut)"/>`
 const ink = d => `<path d="${d}" fill="currentColor"/>`
 const line = (d, w = 7) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linejoin="miter" stroke-linecap="butt"/>`
 const cardShape = 'M14 6H42L46 10V54L42 58H14L10 54V10Z'
+// The verb already says "draw". Keep the plain card legible at hand size.
+const plainCard = ink(cardShape) + hole('M17 13H39V32H17Z')
 
 const ICONS = {
   // Things that happen at once
@@ -15,8 +17,8 @@ const ICONS = {
   heal: ink('M32 58L8 34C2 26 4 10 17 9C25 8 30 13 32 19C34 13 39 8 47 9C60 10 62 26 56 34Z') + hole('M28 20H36V28H44V36H36V44H28V36H20V28H28Z'),
   pip: ink('M32 3L59 32L32 61L5 32Z') + cut('M32 14L15 32'),
   breath: ink('M32 3L59 32L32 61L5 32Z') + hole('M32 13L49.500 32L32 51L14.500 32Z') + ink('M32 20L41 31H36V43H28V31H23Z'),
-  card: ink(cardShape) + hole('M17 13H39V32H17Z'),
-  draw: ink(cardShape) + hole('M24 18H32V28H42V36H32V46H24V36H14V28H24Z') + ink('M50 14L62 28H55V52H48V28H46Z'),
+  card: plainCard,
+  draw: plainCard,
   bonus: ink(cardShape) + hole('M28 14L33 26L45 27L36 35L39 48L28 41L17 48L20 35L11 27L23 26Z'),
   badcard: ink('M14 6H42L46 10V24L40 30L46 36V54L42 58H14L10 54V40L16 34L10 28V10Z') + cut('M20 22L36 42') + cut('M36 22L20 42'),
   skin: ink('M26 4H38V14H35L48 28L52 42L44 58H20L12 42L16 28L29 14H26Z') + hole('M32 28L40 41L36 50H28L24 41Z'),

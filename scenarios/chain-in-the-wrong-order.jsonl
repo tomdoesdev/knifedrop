@@ -1,4 +1,5 @@
-{"note": "Out of order, a chain's cards are only ordinary attacks."}
-{"setup": {"seed": 1, "hand": ["jab", "flurry_of_blows"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
-{"play": "flurry_of_blows", "expect": {"chains": {}}}
-{"play": "jab", "expect": {"chains": {"one_two": 1}, "hand": ["brace"]}}
+{"note":"Flurry is independent of Jab, in either order."}
+{"setup":{"seed":1,"hand":["flurry_of_blows","jab","flurry_of_blows"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"play":"flurry_of_blows","expect":{"chains":{}}}
+{"play":"jab","expect":{"chains":{"one_two":1}}}
+{"play":"flurry_of_blows","expect":{"chains":{},"hand":["brace"]}}

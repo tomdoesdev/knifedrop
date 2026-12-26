@@ -176,7 +176,7 @@ delve_card {
 }
 delve_card {
   id = "chest", name = "Chest", kind = "prize",
-  text = "an item to find. With 5 danger, it's 2 items. With 9, it's 3",
+  text = "find an item. With 5 danger, it's 2 items. With 9, it's 3",
   signs = { "danger > items", "5 danger > +1 items" },
   on_claim = function(row, danger)
     local items = 1

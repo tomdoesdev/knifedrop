@@ -53,6 +53,7 @@ const OURS = 'heart loud vault crypt chest hill event memory keepsake bag tool d
 const MENU = ink('M6 12H58V20H6ZM6 28H58V36H6ZM6 44H58V52H6Z')
 
 const COINS = {
+  necrosis: 'skull', rhythm: 'drum',
   off_balance: 'tilt', dazed: 'spiral', tangled: 'knot', blinded: 'blind', burning: 'flame', immolated: 'flame', bleeding: 'blood', drenched: 'wave', soaked: 'wave', hexed: 'hex', sharpened: 'whet', weaving: 'weave', fleet_footed: 'wing', flat_footed: 'flat',
   mended: 'needle', bandaged: 'bandage', knitting: 'needle', inspired: 'drum', taunting: 'shield', undying: 'rise', caught_breath: 'sun', thin_air: 'mist', slowed: 'mist', fused: 'bomb', exhausted: 'heart', greedy: 'pouch', supplied: 'bag', led: 'group', hallowed: 'sigil', well_armed: 'sword', gnawing: 'fang',
   crushing: 'snap', furious: 'burst', calling: 'loud', harrying: 'delay', foul: 'skull', underfoot: 'swap', poised: 'wait', charged: 'bolt', off_target: 'miss', untouched: 'heart', watched: 'totem', emboldened: 'up', collared: 'collar', riled: 'paw', dug_in: 'shield', unrelenting: 'loop',

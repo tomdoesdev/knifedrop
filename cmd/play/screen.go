@@ -165,15 +165,8 @@ func (s screen) dodging() {
 
 // footing is how you're standing, and how much you could still dodge.
 func (s screen) footing() {
-	switch f := s.v.Footing; {
-	case f.Flat:
-		s.say("You're FLAT-FOOTED, so you can't dodge until you slip someone's attack")
-	case f.Attacks > 0:
-		s.say("You're fleet-footed, with breath to dodge %d attacks, however hard they hit", f.Attacks)
-	case f.Damage > 0:
-		s.say("You're fleet-footed, with breath to dodge up to %d damage", f.Damage)
-	case f.Fleet:
-		s.say("You're OUT OF BREATH, so you can't dodge, even though you're fleet-footed")
+	if text := s.v.Footing.Describe(); text != "" {
+		s.say("%s", text)
 	}
 }
 
@@ -270,7 +263,7 @@ func handName(hand []player.Card, c player.Card) string {
 
 // card shows each way to use something, or why there isn't one.
 func (s screen) card(verb, name string, c player.Card) {
-	typed, about := verb+" "+name, fmt.Sprintf("%s. %s", c.Name, c.Text+more(c.Super))
+	typed, about := verb+" "+name, fmt.Sprintf("%s. %s", c.Name, withCritical(c.Text, c.Super))
 	if !c.Item && !c.Negative {
 		about = fmt.Sprintf("[%d] %s", c.Cost, about)
 	}
@@ -292,19 +285,22 @@ func (s screen) card(verb, name string, c player.Card) {
 	}
 }
 
-// more is what else a card does in its range, after what it always does.
-func more(super string) string {
-	if super == "" {
-		return ""
+// withCritical spells out the divider for the terminal.
+func withCritical(text, extra string) string {
+	if extra == "" {
+		return text
 	}
-	return ". " + super
+	return strings.TrimSuffix(text, ".") + ". " + extra
 }
 
 // extras is what a card would do now, on top of what it says.
 func extras(c player.Card) string {
 	text := ""
-	if c.Bonus > 0 {
+	if c.Bonus > 0 && len(c.Words) == 0 {
 		text = fmt.Sprintf(" (+%d damage now)", c.Bonus)
+	}
+	if c.Repeats {
+		text += " (plays twice)"
 	}
 	if c.Continues {
 		text += " (next in your chain)"
@@ -348,7 +344,7 @@ func outcome(t player.Target) string {
 
 func super(t player.Target) string {
 	if t.Super {
-		return ", super effective"
+		return ", critical effect"
 	}
 	return ""
 }
@@ -394,7 +390,7 @@ func (s screen) deck() {
 		if c.Cleared > 0 {
 			cleared = fmt.Sprintf(", %d cleared", c.Cleared)
 		}
-		s.say("  %d %-18s [%d] %s (%s%s)", c.Count, c.ID, c.Cost, c.Text+more(c.Super), c.From, cleared)
+		s.say("  %d %-18s [%d] %s (%s%s)", c.Count, c.ID, c.Cost, withCritical(c.Text, c.Super), c.From, cleared)
 	}
 	s.notes(notesIn(s.v.Deck))
 }

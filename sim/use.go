@@ -63,7 +63,7 @@ func (u use) describe(d *definition, in *content, c CardKind) string {
 // rain is one blow, or several in the same place. Only the first gets any bonus that an
 // attack uses up.
 func (f *Fight) rain(target Rank, n, times int) {
-	bonus, later := f.bonus, min(f.bonus, f.cardBonus(f.using))
+	bonus, later := f.bonus, f.laterBonus(f.using, f.bonus)
 	for i := range times {
 		if i > 0 {
 			f.bonus = later
@@ -71,4 +71,10 @@ func (f *Fight) rain(target Rank, n, times int) {
 		f.hit(target, n)
 	}
 	f.bonus = bonus
+}
+
+// laterBonus is shared with the card face so a one-hit effect can never
+// be advertised on every blow in a flurry.
+func (f *Fight) laterBonus(card Card, first int) int {
+	return min(first, f.cardBonus(card))
 }

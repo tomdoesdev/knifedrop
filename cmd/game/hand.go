@@ -137,9 +137,8 @@ func (a *app) dragged(i int) bool {
 func (a *app) handCard(p pen, i int) {
 	c, s := a.view.Hand[i], a.sprites[i]
 	shown := s.face
-	if !a.raised(i) {
-		shown.Range, shown.Calls = nil, false // it only matters once you're thinking of playing it
-	}
+	t := a.handTarget(i, c)
+	shown = shown.preview(t, a.raised(i))
 	q := p.to(s.x, s.y).turned(s.turn).sized(s.k).to(0, -cardHigh)
 	q.faded(.4).to(0, 10).silhouette(s.face, 0, ink)
 	switch {
@@ -148,13 +147,52 @@ func (a *app) handCard(p pen, i int) {
 	case a.shimmers(i):
 		a.shimmer(q, s.face)
 	case c.BonusCard:
-		q.silhouette(s.face, 6, faint(pale, .8))
+		q.silhouette(s.face, 6, faint(q.kit.colour(sim.SignBonusCard, onDark), .8))
 	}
 	q.card(shown)
 	if a.dull(i) {
 		q.silhouette(s.face, 0, faint(ink, .5))
 	}
+	q.targetLoss(t)
 	a.warnings(q, i, c)
+}
+
+// preview keeps the divider visible in a resting hand. Only the selected
+// copy gets the target ring and the target's adjusted damage.
+func (f face) preview(t *player.Target, raised bool) face {
+	if !raised {
+		f.Calls = false
+		if len(f.Critical) == 0 {
+			f.Range = nil
+		}
+	}
+	if t != nil && len(f.Critical) > 0 {
+		f.Aim = int(t.At) + 1
+	}
+	if t != nil && len(t.Words) > 0 {
+		f.Words = t.Words
+	}
+	return f
+}
+
+// targetLoss includes reactions, armor and the enemy's remaining health.
+func (q pen) targetLoss(t *player.Target) {
+	if t != nil && t.Loses > 0 {
+		q.notched(-78, 108, 156, 34, 8, ink)
+		q.write(label, 21, 0, 125, bone, middle, fmt.Sprintf("Target −%d HP", t.Loses))
+	}
+}
+
+// handTarget follows both the mouse and the keyboard selection, just like
+// the enemy health preview. Never change another copy in the player's hand.
+func (a *app) handTarget(i int, c player.Card) *player.Target {
+	if a.from != "hand" || a.which != i || len(c.Targets) == 0 {
+		return nil
+	}
+	if a.ptr.hot == "" && a.aiming < len(c.Targets) {
+		return &c.Targets[a.aiming]
+	}
+	return a.targetAt(a.aimedAt())
 }
 
 // warnings is anything you should know before you play a card.
@@ -163,8 +201,9 @@ func (a *app) warnings(q pen, i int, c player.Card) {
 		q.symbol(sim.SignNo, 0, 150, 130, ink)
 		q.symbol(sim.SignNo, 0, 150, 118, red)
 	}
-	if a.view.Drop == 0 && c.Overexerts && c.Playable {
-		q.plaque(sim.Signs{{Means: sim.SignTwice}, {Means: sim.SignOverexerts}}, 0, 0, 26, blood, onlyIn(cream))
+	if a.view.Drop == 0 && (c.Overexerts || c.Repeats) && c.Playable {
+		q.notched(-65, -16, 130, 32, 7, pick(c.Overexerts, blood, ink))
+		q.write(label, 19, 0, 0, pick(c.Overexerts, cream, q.kit.colour(sim.SignBonusCard, onDark)), middle, pick(c.Overexerts, "Overexert ×2", "Plays twice"))
 	}
 	if a.view.Drop == 0 && c.Deadly() {
 		q.symbol(sim.SignDying, 76, 26, 46, red)
@@ -183,12 +222,15 @@ func (a *app) dull(i int) bool {
 }
 
 func (a *app) aboutCard(c player.Card) *tip {
-	t := noting(c.Name, c.Text, c.Notes, c.Super)
+	t := describing(c.Name, c.Text, c.Words, c.Notes, c.Super)
 	t.rows = append(t.rows, whyNow(c)...)
 	if c.Overexerts {
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignOverexerts}}, "It'd take more breath than you have. It happens twice, then your turn ends and you get a Strain"})
 	}
-	if c.Bonus > 0 {
+	if c.Repeats {
+		t.rows = append(t.rows, tipRow{text: "Your last Slip makes this attack happen twice."})
+	}
+	if c.Bonus > 0 && len(c.Words) == 0 {
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDamaging, N: c.Bonus, Plus: true}}, "Extra damage it'd do right now"})
 	}
 	if c.Then.Loses > 0 {
@@ -247,6 +289,9 @@ func (a *app) aboutPips(usable int) *tip {
 	t.rows = append(t.rows,
 		tipRow{sim.Signs{{Means: sim.SignExerting, N: v.Exertion}}, fmt.Sprintf("How much you've used, of %d", usable)},
 		tipRow{sim.Signs{{Means: sim.SignBreathing, N: max(0, v.Exertion-v.NextBar)}}, "How much you'd get back if you ended your turn now"})
+	if v.Footing.Fleet {
+		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDodged}}, v.Footing.Describe()})
+	}
 	if v.Locks > 0 {
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignOverexerts}, {Means: sim.SignThen}, {Means: sim.SignLocking, N: v.Locks}}, "How much going too far would lock, unless it beats someone"})
 	}
@@ -295,6 +340,11 @@ func (a *app) considering() *player.Card {
 func (a *app) costs(p pen) {
 	c := a.considering()
 	if c == nil || !c.Overexerts || !c.Playable {
+		// Spare breath alone doesn't say whether you can still dodge.
+		// Give the overexertion warning priority when both would fit here.
+		if footing := a.view.Footing; footing.Fleet || footing.Flat {
+			p.fitted(label, 23, 272, 881, 436, pale, middle, footing.Describe())
+		}
 		return
 	}
 	line := sim.Signs{{Means: sim.SignTwice}, {Means: sim.SignThen}}
@@ -338,7 +388,7 @@ func (a *app) item(p pen, i int) {
 	if it.Uses > 0 {
 		p.tag(x+70, 1040, 19, bone, times(it.Uses))
 	}
-	z := zone{id: id, x: x, y: 964, w: 88, h: 88, tip: func() *tip { return noting(it.Name, it.Text, it.Notes, it.Super) }}
+	z := zone{id: id, x: x, y: 964, w: 88, h: 88, tip: func() *tip { return describing(it.Name, it.Text, it.Words, it.Notes, it.Super) }}
 	if it.Playable {
 		z.do, z.lift = func() { a.choose("belt", i) }, func() { a.pickUp("belt", i) }
 	}
@@ -365,13 +415,14 @@ func (a *app) abilityButton(p pen, x float64) {
 	if len(who.Signs) > 0 && len(who.Signs[0]) > 0 {
 		means = who.Signs[0][len(who.Signs[0])-1].Means
 	}
-	q.symbol(means, x+44, 1008, 56, ink)
+	q.symbol(means, x+44, 994, 38, ink)
+	q.fitted(label, 18, x+44, 1031, 80, ink, middle, who.AbilityName)
 	a.zone(zone{id: "ability", x: x, y: 964, w: 88, h: 88, do: a.ability, tip: a.aboutAbility})
 }
 
 func (a *app) aboutAbility() *tip {
 	who := a.view.Adventurer
-	return noting(who.AbilityName, who.Ability, sim.Notes(who.Signs))
+	return describing(who.AbilityName, who.Ability, who.Description, sim.Notes(who.Signs), "Uses your quick action. Once per fight.")
 }
 
 func (a *app) piles(p pen) {
@@ -453,27 +504,27 @@ func (a *app) waysToPlay(p pen) {
 	}
 	x := 640.0
 	for i, w := range c.Ways {
-		x += a.option(p, x, fmt.Sprintf("way%d", i), w.Signs, w.Works, func() { a.choosesWay(w) }, saying(c.Name, w.Text)) + 24
+		x += a.option(p, x, fmt.Sprintf("way%d", i), sentence(w.Text), w.Works, func() { a.choosesWay(w) }, saying(c.Name, w.Text)) + 24
 	}
 	if c.Clears {
-		x += a.option(p, x, "clear", sim.Signs{{Means: sim.SignAnyCard, N: len(a.giving)}, {Means: sim.SignThen}, {Means: sim.SignClearing}}, len(a.giving) > 0, a.clearIt, saying("Clear it", "Choose which cards to give up, then press this")) + 24
+		x += a.option(p, x, "clear", fmt.Sprintf("Clear (%d selected)", len(a.giving)), len(a.giving) > 0, a.clearIt, saying("Clear it", "Choose which cards to give up, then press this")) + 24
 	}
 	if c.Absorbs > 0 {
-		a.option(p, x, "absorb", sim.Signs{{Means: sim.SignYou}, {Means: sim.SignThen}, {Means: sim.SignBreathing, N: c.Absorbs}}, true, func() { a.use(0, sim.Absorb, nil) }, saying(c.Name, fmt.Sprintf("Take it in yourself, and get %d breath back", c.Absorbs)))
+		a.option(p, x, "absorb", fmt.Sprintf("Recover %d exertion", c.Absorbs), true, func() { a.use(0, sim.Absorb, nil) }, saying(c.Name, fmt.Sprintf("Take it in yourself, and get %d breath back", c.Absorbs)))
 	}
 }
 
-// option is a choice made of signs. It says how wide it was.
-func (a *app) option(p pen, x float64, id string, line sim.Signs, works bool, do func(), t func() *tip) float64 {
+// option is a labeled choice. It says how wide it was.
+func (a *app) option(p pen, x float64, id, words string, works bool, do func(), t func() *tip) float64 {
 	const y, tall = 640.0, 92.0
-	w := a.kit.signsWidth(line, 52) + 76
-	c, on := pick(a.hot(id), pale, lamp), onlyIn(ink)
+	w := a.kit.width(label, 28, words) + 76
+	c, on := pick(a.hot(id), pale, lamp), ink
 	if !works {
-		c, on = stone, onlyIn(fog)
+		c, on = stone, fog
 	}
 	p.arrowed(x-5, y-5, w+10, tall+10, 21, ink)
 	p.arrowed(x, y, w, tall, 20, c)
-	p.signs(line, x+w/2, y+tall/2, 52, middle, on)
+	p.write(label, 28, x+w/2, y+tall/2, on, middle, words)
 	z := zone{id: id, x: x, y: y, w: w, h: tall, tip: t}
 	if works {
 		z.do = do
@@ -498,7 +549,7 @@ func (a *app) searching(p pen) {
 		}
 		id := fmt.Sprintf("find%d", i)
 		x, y := gridAt(i, len(a.view.Search), 7, 262, 220, 300)
-		a.gridCard(p, id, deckFace(c), x, y, .86, c.Count-taken, func() *tip { return noting(c.Name, c.Text, c.Notes, c.Super) }, pick(taken < c.Count, func() { a.finds(c.ID) }, nil))
+		a.gridCard(p, id, deckFace(c), x, y, .86, c.Count-taken, func() *tip { return describing(c.Name, c.Text, c.Words, c.Notes, c.Super) }, pick(taken < c.Count, func() { a.finds(c.ID) }, nil))
 	}
 }
 

@@ -41,7 +41,15 @@ func TestContentMistakes(t *testing.T) {
 		}
 		return text
 	}
+	// Use a complete path so the loader can check the first major's deck changes.
+	major := func(fields string) string {
+		path := keystone(`majors = { "a" }, paths = { a = { "b", "d" }, b = { "c" }, d = { "c" } }`)
+		return strings.Replace(path, `id = "a", name = "?", cards = { "x" }`, `id = "a", name = "?", `+fields, 1)
+	}
 	for _, test := range []struct{ name, text, want string }{
+		{"a trade that also adds a card", major(`replace_with = "x", cards = { "x" }`), "cannot accompany other deck changes"},
+		{"a trade for a missing card", major(`replace_with = "missing"`), `there's no card called "missing" that could be yours`},
+		{"a major removing another tree's card", major(`loses = { "rock" }`), `"k" does not teach "rock" for "a"`},
 		{"a tree with a missing talent", tree(`keystones = { "a", "z" }`), `tree "t": there's no talent called "z"`},
 		{"a talent in two places", tree(`keystones = { "a", "b" }, minors = { "a" }`), `"a" is somewhere else already`},
 		{"a talent everyone has, in a tree", tree(`keystones = { "a", "b", "bare_hands" }`), `everyone starts with "bare_hands"`},
