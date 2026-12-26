@@ -14,10 +14,11 @@ talent {
 }
 
 card {
-  id = "haymaker", name = "Haymaker", cost = 4, loud = true,
+  id = "haymaker", name = "Haymaker", cost = 4,
   description = "Deal {damage}.",
   critical = "Apply Vulnerability {vulnerability}.",
   on_use = { damage(13) },
+  on_play = { threat(1) },
   range = { 1, 2 }, in_range = { apply("vulnerability", 3, "hit") },
 }
 

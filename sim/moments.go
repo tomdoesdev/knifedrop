@@ -48,6 +48,10 @@ const (
 	onWait       When = "on_wait"      // your turn's over, however many of your cards you left unplayed
 	onStrike     When = "on_strike"    // a strike has landed
 
+	// These are for cards, and not auras. A card can also use onClear and onWait.
+	onPlay     When = "on_play"      // you've just played it, once, however many times it happened
+	onFightEnd When = "on_fight_end" // you've won, and it's still in your deck
+
 	// This one is for an enemy's move, and not an aura. A move can also use onHurting.
 	onLand When = "on_land" // it's happened, whether or not it got past your block
 
@@ -58,6 +62,9 @@ const (
 	beforeBreak     When = "before_break"      // how much more does your blow count for, towards breaking an attack?
 	beforeCost      When = "before_cost"       // how much less does a card cost?
 	beforeHitBehind When = "before_hit_behind" // how much of a hit on someone behind them does it stop?
+
+	// This one is for a card that gets in your way, for as long as you hold it.
+	beforeBreath When = "before_breath" // how many of the cards you've left unplayed still get you some breath?
 )
 
 // owner is what can do something at a moment.
@@ -68,6 +75,8 @@ const (
 	aMove  owner = "an enemy's move"
 	aCard  owner = "a card" // that gets in your way, when you clear it
 	aHeld  owner = "a card you're still holding as your turn ends"
+	aPlay  owner = "a card you've just played"
+	aKept  owner = "a card that's still in your deck as the fight ends"
 	aUse   owner = "something you use"
 )
 
@@ -124,7 +133,7 @@ type moment struct {
 	size   int     // moments says what this is for each one
 	earned CardID  // the card a chain earned you, if that's what you've played
 
-	holding int // the number of the card that's doing it, if you're still holding it
+	holding int // the number of the card that's doing it, if it's doing it by itself
 
 	moved bool       // you've moved them this turn
 	near  [2]Subject // whoever was on either side of them, or You for anywhere empty

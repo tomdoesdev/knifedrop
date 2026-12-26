@@ -24,7 +24,7 @@ type deed struct {
 	hits  func(*content) string // when it's what comes of getting past your block
 	lands func(*content) string // when it happens either way
 
-	only owner // whose moments it's for, or nothing if it's for anyone's
+	only []owner // whose moments it's for, or nothing if it's for anyone's
 
 	// For cards. It's worked out from the deeds what kind of card it is.
 	step   Rank
@@ -32,6 +32,9 @@ type deed struct {
 	sweeps bool
 	blow   bool // it's damage
 	guards bool
+	once   bool                // it's used up, so you only get one go
+	keeps  bool                // it's still yours in the next fight
+	noisy  bool                // it adds threat
 	calls  bool                // it's to every enemy
 	evades func(*content) bool // it's so that nobody hits you, so it isn't hitting them. nil if it never does
 	timed  func(*content) bool // it only works on someone who's about to attack. nil if it always does
@@ -155,7 +158,7 @@ var deeds = map[string]func(*given) deed{
 	},
 	"gain": gainDeed,
 	"end_turn": func(*given) deed {
-		return deed{only: aUse, do: func(f *Fight, _ Subject, _ moment) { f.stopping = true }, say: words("then your turn ends"), show: showing(SignEnding)}
+		return deed{only: []owner{aUse}, do: func(f *Fight, _ Subject, _ moment) { f.stopping = true }, say: words("then your turn ends"), show: showing(SignEnding)}
 	},
 	"start_chains": func(*given) deed { return deed{do: func(f *Fight, _ Subject, _ moment) { f.startChains() }} },
 	"restart_chain": func(*given) deed {
@@ -174,11 +177,11 @@ var deeds = map[string]func(*given) deed{
 	},
 	"leech": func(g *given) deed {
 		q := g.amount("health")
-		return deed{to: toHolder, only: anAura, do: some(q, func(f *Fight, who Subject, m moment, n int) { f.mend(who, min(n, m.size)) }), show: signs(SignHealing, q)}
+		return deed{to: toHolder, only: []owner{anAura}, do: some(q, func(f *Fight, who Subject, m moment, n int) { f.mend(who, min(n, m.size)) }), show: signs(SignHealing, q)}
 	},
 	"threat": func(g *given) deed {
 		q := g.amount("threat")
-		return deed{to: toHolder, do: some(q, screams), say: words("+%d threat", q), caught: saying("+%d threat", q), show: signs(SignThreat, q)}
+		return deed{to: toHolder, noisy: true, do: some(q, screams), say: words("+%d threat", q), caught: saying("+%d threat", q), show: signs(SignThreat, q)}
 	},
 	"cure": func(g *given) deed {
 		id := EffectID(g.id("an effect"))
@@ -186,7 +189,7 @@ var deeds = map[string]func(*given) deed{
 			say: func(c *content, _ CardKind) string { return "stop " + c.effectNamed(id) }, show: curing(id)}
 	},
 	"use_up": func(*given) deed {
-		return deed{to: toHolder, only: anAura, do: func(f *Fight, who Subject, m moment) { f.spend(who, m.aura, 1, true) }}
+		return deed{to: toHolder, only: []owner{anAura, aPlay}, once: true, do: usesUp}
 	},
 
 	// These are what enemies do.
@@ -203,16 +206,19 @@ var deeds = map[string]func(*given) deed{
 	},
 	"summon": func(g *given) deed {
 		id := EnemyID(g.id("an enemy"))
-		return deed{only: aMove, check: hasEnemyCalled(id), do: func(f *Fight, _ Subject, _ moment) { f.summon(id) },
+		return deed{only: []owner{aMove}, check: hasEnemyCalled(id), do: func(f *Fight, _ Subject, _ moment) { f.summon(id) },
 			lands: func(c *content) string { return article(c.enemies[id].name) + " joins" }, show: showing(SignSummoning)}
 	},
 
 	// These are for a card you're still holding, or one that gets in your way.
 	"discard": func(*given) deed {
-		return deed{only: aHeld, do: func(f *Fight, _ Subject, m moment) { f.letGo(m.holding) }, show: showing(SignDiscarding)}
+		return deed{only: []owner{aHeld}, do: func(f *Fight, _ Subject, m moment) { f.letGo(m.holding) }, show: showing(SignDiscarding)}
 	},
 	"vanish": func(*given) deed {
-		return deed{only: aHeld, do: func(f *Fight, _ Subject, m moment) { f.vanish(m.holding) }, show: showing(SignNo, SignAnyCard)}
+		return deed{only: []owner{aHeld}, do: func(f *Fight, _ Subject, m moment) { f.vanish(m.holding) }, show: showing(SignNo, SignAnyCard)}
+	},
+	"keep": func(*given) deed {
+		return deed{only: []owner{aKept}, keeps: true, do: func(f *Fight, _ Subject, m moment) { f.keep(m.holding) }}
 	},
 	"break_chains": func(*given) deed {
 		return deed{do: func(f *Fight, _ Subject, _ moment) { f.breakChains() }, show: showing(SignNo, SignChaining)}
@@ -347,7 +353,7 @@ func addToHandDeed(g *given) deed {
 	return deed{
 		deals: id,
 		check: func(c *content) error {
-			if k := c.cards[id]; !k.yours() && !k.temporary || k.Name == "" {
+			if k := c.cards[id]; !k.yours() && !k.once || k.Name == "" {
 				return fmt.Errorf("there's no card called %q that could be yours", id)
 			}
 			return nil
@@ -464,6 +470,15 @@ func sweepsWith(t DamageType) func(*Fight, Subject, moment, int) {
 		if at != nowhere {
 			f.sweep(at, n, t)
 		}
+	}
+}
+
+// usesUp is one stack of an aura, or the whole of a card.
+func usesUp(f *Fight, who Subject, m moment) {
+	if m.card {
+		f.usedUp = true
+	} else {
+		f.spend(who, m.aura, 1, true)
 	}
 }
 

@@ -258,8 +258,8 @@ func (f *Fight) seen(who Subject) any {
 // fits looks for a deed that needs something this moment doesn't have.
 func (d deed) fits(k momentKind, of owner) error {
 	switch {
-	case d.only != "" && d.only != of:
-		return fmt.Errorf("%s is only for %s", d.name, d.only)
+	case d.only != nil && !slices.Contains(d.only, of):
+		return fmt.Errorf("%s is only for %s", d.name, d.only[0])
 	case d.to == toThem && k.nobody:
 		return fmt.Errorf("%s needs an enemy, and this isn't about one", d.name)
 	case k.size == "" && slices.Contains(d.uses, bySize):

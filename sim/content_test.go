@@ -77,7 +77,7 @@ func TestContentMistakes(t *testing.T) {
 		{"wearing a missing aura", worn(`auras = { "rock" }`), `item "x": there's no aura called "rock"`},
 		{"wearing something that runs out", hurts + `aura { id = "short", name = "S", text = "?", lasts = 2, on_turn = { hurt(1) } }` + worn(`auras = { "short" }`), "short ends by itself"},
 		{"charges with nothing to spend them on", hurts + worn(`charges = 1, auras = { "a" }`), "needs both charges and on_use"},
-		{"a card that vanishes when you play it", card(`cost = 1, temporary = true, on_use = { vanish() }`), "vanish can't be used here"},
+		{"a card that vanishes when you play it", card(`cost = 1, on_play = { use_up() }, on_use = { vanish() }`), "vanish can't be used here"},
 		{"a question that's only asked once", `effect { id = "e", name = "E", text = "?", once_a_turn = true, before_cost = function() return 1 end }`, "once_a_turn is for something it does at a moment, or before_blow"},
 		{"a passive that says it twice", who(`passive = "?", slots = 1, ability = { name = "A", on_use = { recover(1) } }, effects = { e = 1 }`) + ` effect { id = "e", name = "E", text = "?", on_turn = { heal(1) } }`, "written from the effects"},
 		{"a condition for nothing", `effect { id = "e", name = "E", text = "?", adds = "damage_dealt", only_if = function() return true end }`, "only_if is for something it does at a moment"},
@@ -120,8 +120,8 @@ func TestContentMistakes(t *testing.T) {
 		{"clearing for free", card(`clear = {}, text = "bad"`), "clear needs one of cards or attacks"},
 		{"two ways to clear", card(`clear = { cards = 1, attacks = 1 }, text = "bad"`), "clear needs one of cards or attacks"},
 		{"spelling in clear", card(`clear = { card = 1 }, text = "bad"`), "card isn't something this can have"},
-		{"stuck but playable", card(`stuck = true, text = "bad", on_use = { damage(1) }`), "on_use isn't something"},
-		{"stuck but you can clear it", card(`stuck = true, clear = { cards = 1 }, text = "bad"`), "can't have both stuck and clear"},
+		{"in your way but playable", card(`clear = { cards = 1 }, text = "bad", on_use = { damage(1) }`), "on_use isn't something"},
+		{"using up a card you haven't played", card(`text = "bad", on_wait = { use_up() }`), "use_up is only for an aura"},
 		{"outlasting nothing", hurts + `aura { id = "b", name = "B", ends = "dawn", text = "?", on_turn = { hurt(n) } }`, "ends should be"},
 		{"outlasting a fight for a turn", `aura { id = "b", name = "B", ends = "rest", lasts = 1, text = "?", on_turn = { hurt(n) } }`, "can't also use lasts"},
 		{"reacting outside a fight", `aura { id = "b", name = "B", ends = "rest", text = "?", after_removed = { hurt(n) } }`, "can end outside a fight"},
@@ -261,7 +261,7 @@ func TestTextComesFromTheNumbers(t *testing.T) {
 		`draw(2)`:                                "draw 2 cards",
 		`damage(2, 3), delay()`:                  "2 damage, 3 times, delay it a turn",
 	} {
-		lib, err := loadText(`card { temporary=true,cost=1,id = "x", name = "X", on_use = { ` + fields + ` } }`)
+		lib, err := loadText(`card { on_play={use_up()},cost=1,id = "x", name = "X", on_use = { ` + fields + ` } }`)
 		if err != nil {
 			t.Error(err)
 		} else if got := lib.cards["x"].Text; got != want {
@@ -274,7 +274,7 @@ func TestTextComesFromTheNumbers(t *testing.T) {
 // two ranks behind it, and gives back anything it panicked with.
 func useScript(t *testing.T, script string) (f *Fight, failed any) {
 	t.Helper()
-	lib, err := loadText(`local three = 3 card { temporary=true,cost=1,id = "x", name = "X", text = "?", on_use = function(game, target) ` + script + ` end }`)
+	lib, err := loadText(`local three = 3 card { on_play={use_up()},cost=1,id = "x", name = "X", text = "?", on_use = function(game, target) ` + script + ` end }`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -346,7 +346,7 @@ func TestScriptMistakesStopTheGame(t *testing.T) {
 
 // The limit is for one script, not for all of them together.
 func TestLongScripts(t *testing.T) {
-	lib, err := loadText(`card { temporary=true,cost=1,id = "x", name = "X", text = "?", on_use = function(game) for i = 1, 20000 do game:heal(0) end game:heal(1) end }`)
+	lib, err := loadText(`card { on_play={use_up()},cost=1,id = "x", name = "X", text = "?", on_use = function(game) for i = 1, 20000 do game:heal(0) end game:heal(1) end }`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -364,7 +364,7 @@ func TestLongScripts(t *testing.T) {
 // something about it. Each needs its own interpreter.
 func TestScriptsInsideScripts(t *testing.T) {
 	lib := withContent(t, `aura { id = "z", name = "Z", text = "?", on_applied = function(game) game:heal(1) end }
-		card { temporary=true,cost=1,id = "x", name = "X", text = "?", on_use = function(game) game:gain_block(5) game:apply(game.you, "z") game:draw(1) end }`)
+		card { on_play={use_up()},cost=1,id = "x", name = "X", text = "?", on_use = function(game) game:gain_block(5) game:apply(game.you, "z") game:draw(1) end }`)
 	f := fightWith(NewEnemy("ogre", 0))
 	f.Health = 20
 	lib.cards["x"].Play(f, 0)
@@ -504,9 +504,9 @@ func TestAuraText(t *testing.T) {
 		aura { id = "a", name = "Ablaze", lasts = 3, max_stacks = 5, effects = { raw = 1, hot = 4 } }
 		aura { id = "b", name = "Bold", ends = "hit", effects = { raw = 2 } }
 		aura { id = "c", name = "Cold", lasts = 1, effects = { raw = 1 }, text = "shivers", on_turn = { hurt(n) } }
-		card { temporary=true,cost=1,id = "x", name = "X", on_use = { damage(6), apply("a", 2) } }
-		card { temporary=true,cost=1,id = "y", name = "Y", on_use = { heal(1), gain("b") } }
-		card { temporary=true,cost=1,id = "z", name = "Z", on_use = { heal(1), gain("c") } }`)
+		card { on_play={use_up()},cost=1,id = "x", name = "X", on_use = { damage(6), apply("a", 2) } }
+		card { on_play={use_up()},cost=1,id = "y", name = "Y", on_use = { heal(1), gain("b") } }
+		card { on_play={use_up()},cost=1,id = "z", name = "Z", on_use = { heal(1), gain("c") } }`)
 	if err != nil {
 		t.Fatal(err)
 	}
