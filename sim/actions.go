@@ -148,10 +148,8 @@ func (f *Fight) killWith(i, left int) {
 	e := f.Enemies[i]
 	f.tell(e.num, Event{Kind: EnemyDied, Target: e.At})
 	f.noteDeath(e)
-	if f.Has(e.num, rising) {
-		f.fallen = append(f.fallen, e.ID)
-	}
 	f.Enemies = slices.Delete(f.Enemies, i, i+1)
+	f.happens(e.num, onDeath, moment{them: e.num, at: e.At})
 	f.endAuras(died, false, func(g grant) bool { return g.on == e.num })
 	f.endAuras(giverDied, true, func(g grant) bool { return g.from.enemy == e.num && g.until == untilDeath })
 	if do := e.kind().onDeath; do != nil {
@@ -286,10 +284,15 @@ func (f *Fight) summon(id EnemyID) bool {
 	return true
 }
 
+// fall is dying, but not for good.
+func (f *Fight) fall(who Subject) { f.fallen = append(f.fallen, f.cast[who-1]) }
+
 // GettingUp is everyone who'll get back up as your next turn starts, unless you beat
 // the rest of them first.
 func (f *Fight) GettingUp() []EnemyID {
-	if !slices.ContainsFunc(f.Enemies, func(e Enemy) bool { return f.Has(e.num, rising) }) {
+	if !slices.ContainsFunc(f.grants, func(g grant) bool {
+		return g.on != You && g.aura.Kind().lists(onDeath, func(d deed) bool { return d.rises })
+	}) {
 		return nil
 	}
 	return f.fallen

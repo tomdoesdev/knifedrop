@@ -107,20 +107,9 @@ If it's still too long, there are two more ways to bring it down:
 
 ### Lua that isn't hooks yet
 
-**The board has no switches left, and fights still have a lot.** The rule is hooks and auras, never flags **[Decided]**, and equipment, extra damage, and cards already work that way. These are the rest, in the order to change them. None of it should change how anything plays. What each could become is **[Idea]**.
+**The board has no switches left, and fights still have a lot.** The rule is hooks and auras, never flags **[Decided]**, and equipment, extra damage, cards, and conditions already work that way. These are the rest, in the order to change them. None of it should change how anything plays. What each could become is **[Idea]**.
 
-**1. Conditions that are only a `marker`.** The effect does nothing, and Go looks for it by name.
-
-| Now | What it could be |
-|---|---|
-| Blinded, Aegis | `before_hit`, which can say no: `{ stop(), use_up() }` |
-| Poison's Sickly | `on_heal`, a function that halves it |
-| Stability, Immobilized | `before_moved`, which can say no |
-| Stunned's `loses_turn` and `spent_by` | `before_act = { stop(), use_up() }` |
-| Undying | `on_death`, with a deed for getting back up |
-| Worn Out's `card`, and the traps' `cards` | `on_fight_start = { shuffle_in("spike", 2) }` |
-
-**2. Talents that are only a `marker`**
+**1. Talents that are only a `marker`**
 
 | Now | What it could be |
 |---|---|
@@ -132,9 +121,9 @@ If it's still too long, there are two more ways to bring it down:
 | Grounded, Circle, Thunderhead | Hooks on what you put in the line: `before_step`, `on_act`, and `on_placed` |
 | Bad habits, Eye of the storm, Shifting | These let you do something new, so they may have to stay in the rules |
 
-**3. Auras that Go gives out by name:** Arriving tired, Caught breath, Fierce for how deep you are, and Vulnerability from collars. The dungeon's own hooks in Lua could give them.
+**2. Auras that Go gives out by name:** Arriving tired, Caught breath, Fierce for how deep you are, and Vulnerability from collars. The dungeon's own hooks in Lua could give them.
 
-**`once_a_turn` and `bad` can stay,** because they describe a hook or an aura and don't do anything themselves. So can `front`, `back`, and `fixed_start` on enemies, and `ground` on a trap's cards, which are plain facts.
+**Soaked's `wet` can stay a `marker`,** because only Lua looks for it. **`once_a_turn` and `bad` can stay,** because they describe a hook or an aura and don't do anything themselves. So can `front`, `back`, and `fixed_start` on enemies, and `ground` on a trap's cards, which are plain facts.
 
 ## Building the real game
 

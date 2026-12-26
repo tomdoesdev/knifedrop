@@ -7,7 +7,7 @@ delve_card {
 
 aura {
   id = "on_loose_floor", name = "Loose floor", max_stacks = 7,
-  cards = { "loose_board", "loose_board", "trapdoor" },
+  before_fight = { shuffle_in("loose_board", 2), shuffle_in("trapdoor") },
 }
 
 -- The bad one, and then the good one. spike_trap.lua says how they work.

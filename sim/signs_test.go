@@ -64,7 +64,7 @@ func alwaysTrue(n string, c CardKind) bool {
 func TestEverythingHasSigns(t *testing.T) {
 	silent := map[string]bool{}
 	for id, a := range loaded.auras {
-		silent["the aura "+string(id)] = a.card == "" && len(a.signs(loaded, 1, theyHave)) == 0
+		silent["the aura "+string(id)] = len(a.signs(loaded, 1, theyHave)) == 0
 	}
 	for _, k := range DelveCards() {
 		silent["the board's "+string(k.ID)] = len((&DelveCard{ID: k.ID, Level: 1}).Signs()) == 0

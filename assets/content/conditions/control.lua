@@ -3,8 +3,9 @@
 
 -- One stack for each attack that misses.
 effect {
-  id = "misses", name = "Blinded", bad = true, marker = true,
+  id = "misses", name = "Blinded", bad = true,
   text = "the next attack misses",
+  before_hurting = { stop(), use_up() },
   signs = { "miss" },
 }
 aura { id = "blinded", name = "Blinded", max_stacks = 9, effects = { misses = true } }
@@ -26,18 +27,21 @@ aura {
 
 -- One stack for each turn they lose.
 effect {
-  id = "helpless", name = "Helpless", bad = true, loses_turn = true,
+  id = "helpless", name = "Helpless", bad = true,
   text = "its clock stops for a turn",
+  before_act = { stop(), use_up() },
+  signs = { "no end_turn" },
   before_applied = function(game, who) return not game:has(who, "unshaken") end,
 }
 aura {
-  id = "stunned", name = "Stunned", max_stacks = 9, spent_by = "lost_turn",
+  id = "stunned", name = "Stunned", max_stacks = 9,
   effects = { helpless = true },
 }
 
 effect {
   id = "pinned", name = "Pinned", bad = true,
   text = "can't move, dodge, or Sidestep",
+  before_step = { stop() },
   signs = { "no step" },
   before_applied = function(game, who) return not game:has(who, "unshaken") end,
 }

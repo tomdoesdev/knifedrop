@@ -40,7 +40,7 @@ func (in *interpreter) canWear(d *definition, auras []AuraStack) bool {
 		case !ok:
 			d.fail("there's no aura called %q", w.Aura)
 			return false
-		case a.usual != (Term{}) || a.cards != nil:
+		case a.usual != (Term{}) || a.shuffled() != nil:
 			d.fail("%s ends by itself, so it can't be for as long as you wear something", w.Aura)
 		}
 	}

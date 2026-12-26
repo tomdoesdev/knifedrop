@@ -305,7 +305,7 @@ func TestAurasEndingTheFight(t *testing.T) {
 
 // Losing a turn and using up the aura are separate, so a stun can last.
 func TestLosingSeveralTurns(t *testing.T) {
-	withContent(t, `effect { id = "stuck", name = "Stuck", text = "?", loses_turn = true }
+	withContent(t, `effect { id = "stuck", name = "Stuck", text = "?", before_act = { stop() } }
 		aura { id = "x", name = "X", lasts = 2, effects = { stuck = true } }
 		enemy { id = "biter", name = "Biter", health = 9, plan = { { damage = 1 } } }`)
 	f := fightWith(NewEnemy("biter", 0))
@@ -315,6 +315,27 @@ func TestLosingSeveralTurns(t *testing.T) {
 		f.pass(t)
 		if (f.Health < before) != hurt {
 			t.Errorf("turn %d: went from %d health to %d", turn+1, before, f.Health)
+		}
+	}
+}
+
+// The rules look ahead to see what will be stopped, and that can't use anything up.
+func TestStoppingOnlySometimes(t *testing.T) {
+	withContent(t, `effect { id = "hides", name = "Hides", text = "?", once_a_turn = true, only_if = function(game) return game.block == 0 end, before_hurt = { stop(), use_up() } }
+		aura { id = "x", name = "X", max_stacks = 5, effects = { hides = true } }`)
+	f := fightWith(NewEnemy("ogre", 0))
+	who, full := f.Enemies[0].num, f.Enemies[0].Health
+	f.SetAura(who, AuraStack{Aura: "x", Stacks: 3})
+	for _, step := range []struct {
+		block, lost, left int
+		what              string
+	}{{5, 1, 3, "it doesn't stop anything while you have block"}, {0, 1, 2, "it stops one"}, {0, 2, 2, "it only stops one each turn"}} {
+		if f.Block = step.block; f.wouldStop(who, beforeHurt) != (step.left == 2 && step.lost == 1) {
+			t.Errorf("%s: it said something else would happen", step.what)
+		}
+		f.damage(0, 1, Physical)
+		if got := full - f.Enemies[0].Health; got != step.lost || f.Stacks(who, "x") != step.left {
+			t.Errorf("%s: it's lost %d health and has %d left, want %d and %d", step.what, got, f.Stacks(who, "x"), step.lost, step.left)
 		}
 	}
 }

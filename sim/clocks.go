@@ -146,7 +146,7 @@ func (f *Fight) breakAttack(e *Enemy) {
 	m := f.about(e.num, f.damageFrom(*e, e.move()))
 	e.broken++
 	e.useStep()
-	e.reeling = !f.Has(e.num, unshaken)
+	e.reeling = !f.stopped(e.num, beforeReeling)
 	f.tell(e.num, Event{Kind: EnemyBroken, Target: e.At, Text: unlessReeling(*e)})
 	if !e.reeling {
 		f.windsUp(e.num)

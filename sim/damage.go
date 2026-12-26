@@ -43,21 +43,11 @@ func (f *Fight) exposure(who Subject) Sum { return f.adding(who, DamageTaken, 1)
 
 // stops is whether something of someone's stops a whole attack, which uses it up.
 func (f *Fight) stops(who Subject) bool {
-	if !f.useOne(who, aegis) {
+	if !f.stopped(who, beforeHurt) {
 		return false
 	}
 	f.tell(who, Event{Kind: HitStopped})
 	return true
-}
-
-// useOne uses up a stack of an aura with an effect, if someone has one.
-func (f *Fight) useOne(who Subject, id EffectID) bool {
-	for _, a := range f.Auras(who) {
-		if a.has(id) {
-			return f.spend(who, a.ID, 1, true) > 0
-		}
-	}
-	return false
 }
 
 // prick is what it costs someone to hit whoever has thorns. It isn't a hit itself.
@@ -70,15 +60,12 @@ func (f *Fight) prick(who Subject, n int) {
 
 // healing is how much of some healing someone gets.
 func (f *Fight) healing(who Subject, n int) int {
-	if f.Has(who, sickly) {
-		return (n + 1) / 2
-	}
-	return n
+	return max(0, n-f.asks(who, beforeHeal, moment{size: n}).total())
 }
 
 // stands is whether someone can't be moved against their will.
 func (f *Fight) stands(who Subject) bool {
-	if !f.Has(who, unshaken) {
+	if !f.stopped(who, beforeMoved) {
 		return false
 	}
 	f.tell(who, Event{Kind: EnemyStood})
@@ -86,13 +73,14 @@ func (f *Fight) stands(who Subject) bool {
 }
 
 // stuck is whether an enemy can't move itself.
-func (f *Fight) stuck(e Enemy) bool { return f.Has(e.num, pinned) && !e.At.Waiting() }
+func (f *Fight) stuck(e Enemy) bool { return f.wouldStop(e.num, beforeStep) && !e.At.Waiting() }
 
 // staysPut says so, if that's stopped it from moving.
 func (f *Fight) staysPut(e Enemy) bool {
 	if !f.stuck(e) {
 		return false
 	}
+	f.stopped(e.num, beforeStep)
 	f.tell(e.num, Event{Kind: EnemyStuck})
 	return true
 }
@@ -101,7 +89,7 @@ func (f *Fight) staysPut(e Enemy) bool {
 func (f *Fight) stuckFor(e Enemy) int {
 	n := 0
 	for _, a := range f.Auras(e.num) {
-		if a.has(pinned) {
+		if a.stops(beforeStep) {
 			n = max(n, a.Left)
 		}
 	}

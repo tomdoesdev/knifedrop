@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -13,7 +12,7 @@ import (
 func (in *interpreter) readEffect(d *definition) Effect {
 	d.need("text")
 	e := Effect{ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
-		adds: Stat(d.text("adds")), losesTurn: d.flag("loses_turn"), onceATurn: d.flag("once_a_turn"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), after: ids[EffectID](d.list("after")), hooks: in.readHooks(d)}
+		adds: Stat(d.text("adds")), onceATurn: d.flag("once_a_turn"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), after: ids[EffectID](d.list("after")), hooks: in.readHooks(d)}
 	if d.has("adds") && !slices.Contains(stats, e.adds) {
 		d.fail("there's nothing called %q to add to", e.adds)
 	}
@@ -54,7 +53,7 @@ func (e Effect) waitsFor(others []Effect) bool {
 
 // checkDoes makes sure an effect does something, or says that it's only a marker.
 func (e Effect) checkDoes(d *definition) {
-	does := e.adds != "" || e.losesTurn || e.hooks.any()
+	does := e.adds != "" || e.hooks.any()
 	switch marker := d.flag("marker"); {
 	case marker && does:
 		d.fail("does something, so it isn't only a marker")
@@ -75,13 +74,10 @@ func (h hooks) canBeOnce() bool {
 
 func (in *interpreter) readAura(d *definition) Aura {
 	a := Aura{ID: AuraID(d.id), Name: d.text("name"), MaxStacks: max(1, d.number("max_stacks", 1)), usual: Term{d.number("lasts", 1), Until(d.text("ends"))},
-		more: stacking(d.text("more")), spentBy: d.text("spent_by"), card: CardID(d.text("card")), cards: ids[CardID](d.list("cards")), harms: d.flag("bad")}
+		more: stacking(d.text("more")), harms: d.flag("bad")}
 	in.readParts(d, &a)
-	if a.parts == nil && a.card == "" && a.cards == nil {
+	if a.parts == nil {
 		d.fail("does nothing")
-	}
-	if a.cards != nil && (a.parts != nil || a.card != "" || a.usual != (Term{})) {
-		d.fail("cards is all it can do, because that happens before the fight starts, and it's for the whole fight")
 	}
 	checkEndings(d, a)
 	a.Text = a.words(1, "")
@@ -101,7 +97,7 @@ func (in *interpreter) readParts(d *definition, a *Aura) {
 		a.parts = append(a.parts, part{Effect{Name: a.Name, order: len(in.effects), hooks: own}, 1})
 	}
 	switch {
-	case own.any() || a.card != "":
+	case own.any() && (d.has("text") || !a.onlyShuffles()):
 		d.need("text")
 		a.own = d.text("text")
 	case d.text("text") != "":
@@ -143,16 +139,10 @@ func checkEndings(d *definition, a Aura) {
 		d.fail("more should be %q or %q, or left out if it builds up", startsAgain, lastsLonger)
 	}
 	switch {
-	case a.spentBy == "":
-	case a.spentBy != spentByLosingTurn:
-		d.fail("spent_by should be %q", spentByLosingTurn)
-	case !a.losesTurn():
-		d.fail("never loses a turn, so that can't use it up")
-	}
-	if a.usual.Outlasts() {
+	case a.usual.Outlasts():
 		checkOutlasts(d, a)
-	} else if a.card != "" {
-		d.fail("card needs ends, because it only goes in your deck as the next fight starts")
+	case a.shuffled() != nil && a.usual != (Term{}):
+		d.fail("before_fight is over before this could end, so it has to last for the whole fight, or longer")
 	}
 }
 
@@ -187,12 +177,49 @@ func (in *interpreter) readHooks(d *definition) hooks {
 		}
 		in.promise(d, deeds)
 	}
+	in.readStops(d, &h)
+	in.readShuffles(d, &h)
 	h.beforeApplied, h.onlyIf = in.yesOrNo(d, "before_applied"), in.yesOrNo(d, "only_if")
 	h.asks = in.readQuestions(d)
 	if h.onlyIf != nil && !h.reacts() {
 		d.fail("only_if is for something it does at a moment")
 	}
 	return h
+}
+
+// readStops reads what it does to stop something. It has to be a list, so that the rules can tell
+// that it would without doing it.
+func (in *interpreter) readStops(d *definition, h *hooks) {
+	for _, when := range stoppable {
+		do, deeds := in.readHook(d, momentKind{when: when}, aStop)
+		if do == nil {
+			continue
+		}
+		h.on[when], h.does[when] = do, deeds
+		if !h.stops(when) {
+			d.fail("%s has to be a list with stop() in it", when)
+		}
+		in.promise(d, deeds)
+	}
+}
+
+// readShuffles reads which cards it puts in your deck. A script can't, because there's no fight yet.
+func (in *interpreter) readShuffles(d *definition, h *hooks) {
+	do, deeds := in.readHook(d, momentKind{when: beforeFight, nobody: true}, aStart)
+	switch {
+	case do == nil:
+		return
+	case deeds == nil:
+		d.fail("%s has to be a list", beforeFight)
+	}
+	h.on[beforeFight], h.does[beforeFight] = do, deeds
+	in.promise(d, deeds)
+}
+
+// onlyShuffles is whether all it does is put cards in your deck, so its text can be written
+// from them.
+func (a Aura) onlyShuffles() bool {
+	return len(a.parts) == 1 && len(a.parts[0].on) == 1 && a.parts[0].on[beforeFight] != nil
 }
 
 // readQuestions reads whichever of them it answers.
@@ -245,12 +272,12 @@ func (in *interpreter) checkAuras() error {
 	return nil
 }
 
+// checkAura writes what an aura does, if that's only to put cards in your deck. They've all
+// been read by now.
 func (in *interpreter) checkAura(a Aura) error {
-	if a.card != "" && !in.cards[a.card].Negative() {
-		return fmt.Errorf("there's no negative card called %q", a.card)
-	}
-	if a.cards != nil {
-		return in.checkGroundCards(a)
+	if a.onlyShuffles() && a.own == "" {
+		a.Text = "In your deck for this fight: " + cardNames(a.shuffled(), in.cards)
+		in.auras[a.ID] = a
 	}
 	return nil
 }

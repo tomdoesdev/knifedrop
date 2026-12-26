@@ -33,6 +33,8 @@ type deed struct {
 	blow   bool // it's damage
 	guards bool
 	once   bool                // it's used up, so you only get one go
+	stops  bool                // it stops whatever was about to happen
+	rises  bool                // it gets back up
 	keeps  bool                // it's still yours in the next fight
 	noisy  bool                // it adds threat
 	calls  bool                // it's to every enemy
@@ -40,10 +42,11 @@ type deed struct {
 	timed  func(*content) bool // it only works on someone who's about to attack. nil if it always does
 	passes bool                // it gets you to someone further back
 
-	deals CardID               // the card of yours it puts in your hand
-	gives AuraID               // the aura it gives someone
-	check func(*content) error // looks for what it names, once that's been read
-	uses  []relative           // which numbers it takes from the moment
+	shuffles []CardID             // the cards it puts in your deck before a fight
+	deals    CardID               // the card of yours it puts in your hand
+	gives    AuraID               // the aura it gives someone
+	check    func(*content) error // looks for what it names, once that's been read
+	uses     []relative           // which numbers it takes from the moment
 }
 
 // receiver is who a deed happens to.
@@ -189,8 +192,17 @@ var deeds = map[string]func(*given) deed{
 			say: func(c *content, _ CardKind) string { return "stop " + c.effectNamed(id) }, show: curing(id)}
 	},
 	"use_up": func(*given) deed {
-		return deed{to: toHolder, only: []owner{anAura, aPlay}, once: true, do: usesUp}
+		return deed{to: toHolder, only: []owner{anAura, aStop, aPlay}, once: true, do: usesUp}
 	},
+
+	// These are for an aura. stopping.go explains stop, which does nothing by itself.
+	"stop": func(*given) deed {
+		return deed{only: []owner{aStop}, stops: true, do: func(*Fight, Subject, moment) {}}
+	},
+	"get_up": func(*given) deed {
+		return deed{to: toHolder, only: []owner{anAura}, rises: true, do: func(f *Fight, who Subject, _ moment) { f.fall(who) }, show: showing(SignStarting)}
+	},
+	"shuffle_in": shuffleInDeed,
 
 	// These are what enemies do.
 	"add_card":    addCardDeed,
@@ -314,7 +326,7 @@ func gainDeed(g *given) deed {
 	return deed{
 		gives: it.aura,
 		check: func(c *content) error {
-			if c.auras[it.aura].losesTurn() {
+			if c.auras[it.aura].stops(beforeAct) {
 				return fmt.Errorf("%s only works on enemies", it.aura)
 			}
 			return nil
@@ -365,6 +377,28 @@ func addToHandDeed(g *given) deed {
 		}),
 		say:  func(c *content, _ CardKind) string { return c.cards[id].handedOver(q.fixed) },
 		show: several(SignBonusCard, q),
+	}
+}
+
+// shuffleInDeed puts cards in your deck, before there's a fight for it to do anything in. So
+// Aura.shuffled finds them, and it does nothing by itself.
+func shuffleInDeed(g *given) deed {
+	id, q := CardID(g.id("a card")), quantity{fixed: 1}
+	if g.more() {
+		q = g.amount("how many")
+	}
+	if len(q.by) > 0 {
+		g.fail("shuffle_in can't use %s, because it happens once for every stack", q.by[0])
+	}
+	return deed{
+		only: []owner{aStart}, shuffles: slices.Repeat([]CardID{id}, q.fixed),
+		check: func(c *content) error {
+			if k := c.cards[id]; !k.Negative() && !k.Ground {
+				return fmt.Errorf("there's no card called %q that gets in your way, or comes from the ground", id)
+			}
+			return nil
+		},
+		do: func(*Fight, Subject, moment) {},
 	}
 }
 
@@ -478,7 +512,7 @@ func usesUp(f *Fight, who Subject, m moment) {
 	if m.card {
 		f.usedUp = true
 	} else {
-		f.spend(who, m.aura, 1, true)
+		f.spend(who, m.aura, 1, !m.quiet)
 	}
 }
 

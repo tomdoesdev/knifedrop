@@ -290,8 +290,8 @@ func (f *Fight) Plan(e Enemy) string {
 		return "reeling, and starts again next turn"
 	}
 	first := ""
-	if a, loses := f.losesTurn(e); loses {
-		first = strings.ToLower(a.Name) + ", " + losing(f.turnsLost(e)) + ", then "
+	if r, loses := f.losesTurn(e); loses {
+		first = strings.ToLower(r.aura.Name) + ", " + losing(f.turnsLost(e)) + ", then "
 	} else if e.Next().outOfPlace {
 		first = f.stepping(e)
 	}
