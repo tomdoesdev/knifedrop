@@ -254,7 +254,7 @@ Some of these, and of the cards below, do more in their [super effective range](
 
 | Keystone | Exactly |
 |---|---|
-| **Striker** | [Fleet Footwork](#fleet-footwork). Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a [bonus card](#bonus-cards) in ranks 1 and 2), Braces become [Pocket Sand](#pocket-sand-and-sidestep) (cost 1), Guard becomes [Sidestep](#pocket-sand-and-sidestep) (cost 1), and Feint becomes Fake Out (cost 1, and draw a [bonus card](#bonus-cards), which costs 1 less if it's an attack). Headbutt becomes Dazing Headbutt (cost 2, 3 damage, and stunned, so its [clock](#clocks) stops for a turn). Roundhouse becomes [Weave](#fleet-footwork) (cost 1), and Lunge becomes Breather (free, lower your exertion by 4, and your turn ends). Hunker is gone, so none of the cards you woke up with are left. Adds 2 Flurry of Blows (cost 2, 1 damage, [3 times](#several-blows)), a Push Kick (cost 1, 2 damage, and [push](#ranks)), and [a chain](#chains) |
+| **Striker** | [Fleet Footwork](#fleet-footwork). Each blow counts for 2 more towards [breaking](#clocks) an attack. Punches become Jab (cost 2, 4 damage, and draw a [bonus card](#bonus-cards) in ranks 1 and 2), Braces become [Pocket Sand](#pocket-sand-and-sidestep) (cost 1), Guard becomes [Sidestep](#pocket-sand-and-sidestep) (cost 1), and Feint becomes Fake Out (cost 1, and draw a [bonus card](#bonus-cards), which costs 1 less if it's an attack). Headbutt becomes Dazing Headbutt (cost 2, 3 damage, and stunned, so its [clock](#clocks) stops for a turn). Roundhouse becomes [Weave](#fleet-footwork) (free), and Lunge becomes Breather (free, lower your exertion by 4, and your turn ends). Hunker is gone, so none of the cards you woke up with are left. Adds 2 Flurry of Blows (cost 2, 1 damage, [3 times](#several-blows)), a Push Kick (cost 1, 2 damage, and [push](#ranks)), and [a chain](#chains) |
 | **Heavy hands** | 2 Haymaker (cost 4, 13 damage, loud), Hammer fist (cost 3, 7 damage, and Vulnerability 3 until the next hit). No rule yet |
 | **Grappler** | 2 Throw (cost 2, 4 damage and push), Shove (cost 2, 3 damage, push, and 3 block), Haul (cost 1, 2 damage and drag). No rule yet |
 
@@ -331,7 +331,7 @@ Some cards come to you in the middle of a fight, on top of what you'd usually ho
 
 | Chain | Play these in order | You earn |
 |---|---|---|
-| **One-two** | Jab, Jab, consecutively | Uppercut (free, 10 damage, ends your turn) |
+| **One-two** | Jab, Jab, consecutively | Uppercut (free, 10 damage) |
 
 - **Playing a different card interrupts the pair.** You can activate gear or ability in between. Finishing the pair resets it.
 - **Keep going** lets you start the next turn with one Jab already counted after playing Uppercut. Open with a Jab to earn another Uppercut.
@@ -371,7 +371,7 @@ A Striker starts every fight **fleet-footed**. Each turn, you can spend up to 3 
 - **With [Never still](#remembering), throwing it at a slow attack early counts,** even though it only delays it. Otherwise, you have to wait for the turn it lands.
 - **The new Pocket Sand stays in your hand until you play it.** Then it goes to your discard pile like any other, so you can draw it again this fight. It's still a bonus card when you do.
 
-**Weave makes dodging cheap.** Until your next turn, an attack costs 1 exertion at most to dodge, however hard it hits.
+**Weave makes dodging cheap.** It's free, because any exertion it cost would be exertion you couldn't dodge with. Until your next turn, an attack costs 1 exertion at most to dodge, however hard it hits.
 
 - **It's no help against small hits.** A Rat's 3 already costs 1.
 - **You still need the breath.** With no room for another 1, the next attack hits you.

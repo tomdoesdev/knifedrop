@@ -5,4 +5,5 @@
 {"play":"jab","expect":{"loses":5}}
 {"play":"steady_breath","expect":{"loses":5}}
 {"ability":true,"expect":{"exertion":0,"loses":5}}
-{"play":"uppercut","expect":{"round":2,"health":42}}
+{"play":"uppercut","expect":{"loses":8}}
+{"end":true,"expect":{"round":2,"health":42}}

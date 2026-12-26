@@ -102,7 +102,7 @@ Pushing and pulling enemies along the line is where positioning comes in:
 
 **The choice:** play this now, or hold it until I have the rest of the chain?
 
-**One-two** takes two consecutive Jabs. Against ranks 1 and 2 each draws a [bonus card](rules.md#bonus-cards), so the first might find you the second. The free Uppercut ends your turn.
+**One-two** takes two consecutive Jabs. Against ranks 1 and 2 each draws a [bonus card](rules.md#bonus-cards), so the first might find you the second. The free Uppercut is the payoff for finding and paying for both, so it doesn't end your turn.
 
 **Keep going** carries the first step into the next turn after an Uppercut. Play a Jab first to finish the pair.
 

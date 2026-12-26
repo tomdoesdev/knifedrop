@@ -11,8 +11,8 @@ card {
 
 card {
   id = "uppercut", name = "Uppercut", cost = 0,
-  description = "Deal {damage}.\nEnd your turn.",
-  on_use = { damage(10), end_turn() },
+  description = "Deal {damage}.",
+  on_use = { damage(10), },
 }
 
 chain {

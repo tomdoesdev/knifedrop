@@ -3,4 +3,4 @@
 {"expect":{"timely":[]}}
 {"play":"jab","expect":{"chains":{"one_two":1},"timely":["jab"]}}
 {"play":"jab","expect":{"chains":{},"timely":["uppercut"]}}
-{"play":"uppercut","expect":{"round":2,"timely":[]}}
+{"play":"uppercut","expect":{"round":1,"timely":[]}}

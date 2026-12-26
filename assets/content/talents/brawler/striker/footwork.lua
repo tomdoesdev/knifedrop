@@ -51,7 +51,7 @@ aura {
 
 -- Cheaper dodges, for a turn.
 card {
-  id = "weave", name = "Weave", cost = 1,
+  id = "weave", name = "Weave", cost = 0,
   description = "Dodges cost at most {dodge_cost} each this turn.",
   on_use = { gain("weaving") },
 }

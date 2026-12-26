@@ -167,14 +167,14 @@
 
 You start with three Jabs and two Flurries. Try both before you spend your first three memories. Either style can break slow attacks, with two extra points towards the break for every blow. Both give up the starting block cards.
 
-- **Boxer** turns both Flurries into Jabs. Play two Jabs in a row to earn a free Uppercut. Jab draws a bonus card against ranks 1 and 2. Your first pair each turn also draws a card. Uppercut ends the turn. Take the ten damage now, or keep playing and risk losing the finisher.
+- **Boxer** turns both Flurries into Jabs. Play two Jabs in a row to earn a free Uppercut. Jab draws a bonus card against ranks 1 and 2. Your first pair each turn also draws a card. Uppercut is the payoff for finding and paying for both Jabs, and it's still your turn afterwards. It's an attack, though, so it costs you a chance to dodge.
 - **Monk** turns all three Jabs into Flurries. Each blow leaves Poison behind, so a Flurry applies it three times. [Lasting bonuses](rules.md#several-blows) also count three times. Poison pays off after the enemy acts, which gives you a reason to delay or break their attack, or Blind them.
 
 #### Fleet Footwork [Direction]
 
 **Every attack costs you a chance to dodge.** Start with three dodge pips each turn. Each attack card uses one, including a free Uppercut. Flurry uses just one for all three blows. Catching your breath can make room on the exertion bar again, but the attacks still count.
 
-- **Each dodge pip costs one exertion** and stops up to three damage from a single hit. Weave lets one pip cover any one hit, however large. Several small attacks can still get through.
+- **Each dodge pip costs one exertion** and stops up to three damage from a single hit. Weave is free, and lets one pip cover any one hit, however large. Several small attacks can still get through.
 - **Pocket Sand** Blinds one enemy for the turn, so their attack misses. It costs one exertion and gives you no free punch. Sidestep can move a threat out of reach. Breather recovers four exertion and ends the turn.
 - **Overexerting leaves you flat-footed.** You get a bonus Pocket Sand. Play it to regain [Fleet Footwork](rules.md#fleet-footwork).
 
