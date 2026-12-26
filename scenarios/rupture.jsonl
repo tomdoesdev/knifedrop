@@ -1,6 +1,7 @@
-{"note":"Rupture deals a third of the damage their Bleeding has left to do, rounded up. It only counts who you aim it at, and leaves the Bleeding there."}
-{"setup":{"seed":1,"hand":["brace"],"draw":["brace","brace","brace","brace"],"equipped":["rupture_axe"],"enemies":[{"id":"ogre","at":"r1","auras":{"bleeding":3}},{"id":"ogre","at":"r2"}]}}
-{"expect":{"hand":["brace","rupture"]}}
-{"play":"rupture","at":"r1","expect":{"enemies":[{"at":"r1","health":44,"auras":{"bleeding":3}},{"at":"r2","health":46}],"hand":["brace"]}}
-{"end":true,"expect":{"enemies":[{"at":"r1","health":41},{"at":"r2","health":46}],"graveyard":["rupture"]}}
-{"end":true,"expect":{"graveyard":["rupture"]}}
+{"note":"Rupture adds half as much Bleeding again, rounded up, and starts all of it again. It only does it to who you aim it at, and does no damage itself, so Spiked Knuckles add nothing."}
+{"setup":{"seed":1,"hand":["brace"],"draw":["brace","brace","brace","brace"],"equipped":["rupture_axe","rupture_axe","spiked_knuckles"],"enemies":[{"id":"ogre","at":"r1","auras":{"bleeding":{"stacks":3,"turns":1}}},{"id":"ogre","at":"r2","auras":{"bleeding":{"stacks":3,"turns":1}}},{"id":"ogre","at":"r3"}]}}
+{"expect":{"hand":["brace","rupture","rupture"]}}
+{"play":"rupture","at":"r1","expect":{"enemies":[{"at":"r1","health":46,"auras":{"bleeding":{"stacks":5,"turns":2}}},{"at":"r2","health":46,"auras":{"bleeding":{"stacks":3,"turns":1}}},{"at":"r3","health":46}],"hand":["brace","rupture"]}}
+{"play":"rupture","at":"r3","expect":{"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3","health":46,"auras":{}}]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","health":41,"auras":{"bleeding":{"stacks":5,"turns":1}}},{"at":"r2","health":43,"auras":{}},{"at":"r3","health":46}],"graveyard":["rupture","rupture"]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","health":36,"auras":{}},{"at":"r2","health":43},{"at":"r3","health":46}]}}

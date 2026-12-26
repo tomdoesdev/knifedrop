@@ -44,7 +44,7 @@ A granted card is available immediately. Preview it before activating. It takes 
 
 **Flamethrower** costs 2 exertion, and applies Burning 2 to ranks 1–3 for two turns. It's a temporary card. If you haven't played it when your turn ends, it's gone, and it's never in your deck or discard pile. Put a Gauntlet on during a fight, and you get the first one next turn.
 
-**Rupture** costs 1 exertion, and deals a third of the damage the target's Bleeding has left to do, rounded up. That's their Bleeding for each turn it still has, and it only counts that enemy. The Bleeding stays where it is. It's an attack like any other, so Fierce adds to it, and Spiked Knuckles make it bleed. Like a Flamethrower, it's gone when your turn ends.
+**Rupture** costs 1 exertion, and gives the target half as much Bleeding again, rounded up. [All of it starts again](auras.md#getting-more-of-the-same), so Bleeding 4 with a turn left becomes Bleeding 6 for two turns. It does nothing to someone who isn't bleeding. It does no damage itself, so Fierce doesn't add to it, and Spiked Knuckles don't make it bleed more. It's still an attack, so a Striker has [one less pip to dodge with](rules.md#fleet-footwork). Like a Flamethrower, it's gone when your turn ends.
 
 The Axe's Fierce is always up to date. It rises with each blow that makes someone bleed, and falls when they stop, or die. Two Axes count twice.
 

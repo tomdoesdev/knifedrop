@@ -104,8 +104,8 @@ func TestTheScreenCatchesUp(t *testing.T) {
 func (a *app) catchUpWith(t *testing.T, recorded *session.Session, i int, line string) {
 	t.Helper()
 	v := player.Look(recorded.Run)
-	walked := a.onlyPassing(v) && !v.Row.Paused
-	play(t, recorded, line)
+	// You can still do something else while you're only passing, such as remember something.
+	walked := play(t, recorded, line).Walk && a.onlyPassing(v) && !v.Row.Paused
 	if walked {
 		// Stair crossings are visible for one dwell before Update advances.
 		a.goOn()
@@ -125,7 +125,7 @@ func (a *app) catchUpWith(t *testing.T, recorded *session.Session, i int, line s
 	a.checkDrawing(t)
 }
 
-func play(t *testing.T, s *session.Session, line string) {
+func play(t *testing.T, s *session.Session, line string) headless.Line {
 	t.Helper()
 	l, err := headless.Parse([]byte(line))
 	if err != nil {
@@ -134,6 +134,7 @@ func play(t *testing.T, s *session.Session, line string) {
 	if _, err := s.Play(l); err != nil {
 		t.Fatalf("%s: %v", line, err)
 	}
+	return l
 }
 
 // beatRats wins the first fight on a board, and leaves you wherever the game goes by itself.

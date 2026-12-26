@@ -21,19 +21,14 @@ effect {
 }
 aura { id = "rupturing", name = "Rupturing", max_stacks = 99, effects = { ruptures = 1 } }
 
--- What their Bleeding would still do to them, if nothing changed. It's left as it is.
--- Bleeding that time doesn't end only counts for one turn.
-local function still_to_bleed(game, target)
-  return game:stacks(target, "bleeding") * math.max(1, game:turns_left(target, "bleeding"))
-end
-
+-- More Bleeding starts all of it again, so this makes it worse and makes it last.
 card {
   id = "rupture", name = "Rupture", cost = 1, targeted = true,
-  description = "Deal a third of the damage their Bleeding has left to do. Gone at turn end.",
-  text = "a third of the damage their Bleeding has left to do, rounded up",
-  signs = { "hurt > damage" },
+  description = "Increase their Bleeding by half and restart its timer. Gone at turn end.",
+  text = "half as much Bleeding again, rounded up, and all of it starts again",
+  signs = { "hurt > each_turn hurt" },
   on_use = function(game, target)
-    game:damage(target, math.floor((still_to_bleed(game, target) + 2) / 3))
+    game:apply(target, "bleeding", math.floor((game:stacks(target, "bleeding") + 1) / 2))
   end,
   on_play = { use_up() },
   on_wait = { vanish() },
