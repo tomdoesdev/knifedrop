@@ -11,12 +11,24 @@ func (f *Fight) Copy(seed uint64) *Fight {
 	c.Person = &you
 	c.rng = rand.New(rand.NewPCG(seed, 0))
 	c.events, c.log, c.cast = nil, nil, slices.Clone(f.cast)
+	c.gearTurn = equipmentTurn{slices.Clone(f.gearTurn.moved), slices.Clone(f.gearTurn.triggered)}
 	c.Enemies, c.grants, c.Placed = slices.Clone(f.Enemies), slices.Clone(f.grants), slices.Clone(f.Placed)
 	c.played, c.fallen, c.once = slices.Clone(f.played), slices.Clone(f.fallen), slices.Clone(f.once)
-	for _, pile := range []*[]Card{&c.Belt, &c.Hand, &c.Draw, &c.Discard, &c.Graveyard} {
+	for _, pile := range []*[]Card{&c.Equipped, &c.Hand, &c.Draw, &c.Discard, &c.Graveyard} {
 		*pile = slices.Clone(*pile)
 	}
 	return &c
+}
+
+// previewUse distinguishes an equipped quick action from a drawn copy.
+func (f *Fight) previewUse(card Card, at Rank) {
+	if card.Kind().Item() {
+		if slices.Contains(f.Equipped, card) {
+			f.activate(card, at)
+		}
+		return
+	}
+	f.carryOut(card, at)
 }
 
 // Forecast is how much health each enemy would lose to a card or item, before
@@ -30,7 +42,7 @@ func (f *Fight) Forecast(card Card, target Rank) map[Rank]int {
 // is capped at remaining HP. The caption shows the card's own blows only.
 func (f *Fight) Preview(card Card, target Rank) (map[Rank]int, Description) {
 	g := f.Copy(0) // enemies' health never depends on what you'd draw
-	g.carryOut(card, target)
+	g.previewUse(card, target)
 	lost := map[Rank]int{}
 	for _, e := range f.Enemies {
 		now := 0
@@ -51,7 +63,7 @@ func (f *Fight) WouldBreak(card Card, target Rank) bool {
 		return false
 	}
 	g := f.Copy(0)
-	g.carryOut(card, target)
+	g.previewUse(card, target)
 	who := f.Enemies[i].num // not everyone's left reeling, so what happened is the only way to know
 	return g.enemyNumbered(who) >= 0 && slices.ContainsFunc(g.events, func(e Event) bool { return e.Kind == EnemyBroken && e.Who == who })
 }
@@ -161,6 +173,10 @@ func (f *Fight) NextBarAfter(card Card, target Rank) int {
 	g.Draw, g.Discard = nil, nil
 	if i := slices.Index(g.Hand, card); i >= 0 {
 		takeOut(&g.Hand, i)
+	}
+	if slices.Contains(g.Equipped, card) {
+		g.activate(card, target)
+		return g.stop()
 	}
 	cost, kind := g.Cost(card), g.Kind(card)
 	if kind.Play != nil && (!kind.Targeted || g.checkTarget(kind, target) == nil) {

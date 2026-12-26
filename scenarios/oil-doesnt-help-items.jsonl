@@ -1,5 +1,0 @@
-{"note":"Oil is only for hits of your own, so a thrown knife does its normal damage."}
-{"setup":{"seed":1,"belt":["oil","knife"],"hand":["punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
-{"belt":"oil"}
-{"end":true}
-{"belt":"knife","expect":{"enemies":[{"at":"r1","health":40}]}}

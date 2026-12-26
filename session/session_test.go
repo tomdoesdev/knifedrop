@@ -117,15 +117,15 @@ func TestCarryingOn(t *testing.T) {
 	}
 	s := start(t, dir, 7, marta)
 	fight(t, s)
-	before := s.Run.Health
 	do(t, s, sim.Command{Kind: sim.EndTurn})
+	before := s.Run.Health
 	mustClose(t, s)
 	s, err := Continue(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Run.Number != 1 || s.Run.Fight.Round != 1 || s.Run.Health != before || s.Seed != 7 || s.Choice != marta || len(s.Opening) == 0 {
-		t.Errorf("want the first fight from its start, got fight %d, round %d, %d health, %+v", s.Run.Number, s.Run.Fight.Round, s.Run.Health, s.Choice)
+	if s.Run.Number != 1 || s.Run.Fight.Round != 2 || s.Run.Health != before || s.Seed != 7 || s.Choice != marta || len(s.Opening) != 0 {
+		t.Errorf("want the second turn of the first fight, got fight %d, round %d, %d health, %+v", s.Run.Number, s.Run.Fight.Round, s.Run.Health, s.Choice)
 	}
 	s.Run.Talents = []sim.TalentID{sim.BareHands, "grudge"} // because a Striker can dodge someone on their own forever
 	win(t, s)

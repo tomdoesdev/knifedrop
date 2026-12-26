@@ -99,12 +99,11 @@ It also gives the game's name something to do.
 - **Breaking an attack:** the knife snaps, the pieces fall, and the enemy sags. It should be the best feeling in the game.
 - **Going too far:** the last pip bursts, the card hits twice, and three pips slam shut.
 - **Threat going up:** the eye at the top opens a little more, and looks at you.
-- **Setting off across the board:** the view moves in to the first room, and you walk. It's the same picture, only closer.
+- **Going from one fight to the next:** what you passed on the way rises up over your head, you walk off, and the next fight fades in.
 
 ## Open questions
 
 - **Do people understand it?** Show someone who's never played `fight.png`, and ask what's about to happen to them. *Suggestion: do this next, now that they can play it too.*
-- **Is the knife for damage too close to a knife you can throw?** The item uses the same symbol. *Suggestion: give the item a shape of its own.*
 - **What happens on a small screen?** Coins and the numbers under an attack are the first things to get too small.
 - **What if a line is full?** Six enemies with attacks on the same line fit. Six with extras under each might not.
 - **How does it work with a controller?** Holding to read needs a button of its own.

@@ -1,4 +1,3 @@
-{"note": "Flash Powder makes an enemy that thinks miss with what it chose, and then it chooses again."}
-{"setup": {"seed": 1, "belt": ["flash_powder"], "hand": [], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "stalker", "at": "r1", "step": 1}]}}
-{"belt": "flash_powder"}
-{"end": true, "expect": {"health": 50, "enemies": [{"at": "r1", "damage": 4}]}}
+{"note":"Being blinded makes an enemy that thinks miss with what it chose, and then it chooses again."}
+{"setup":{"seed":1,"hand":[],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"stalker","at":"r1","step":1,"auras":{"blinded":1}}]}}
+{"end":true,"expect":{"health":50,"enemies":[{"at":"r1","damage":4}]}}

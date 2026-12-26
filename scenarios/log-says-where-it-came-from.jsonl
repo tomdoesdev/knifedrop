@@ -1,7 +1,8 @@
 {"note":"The log says what caused each thing, in two halves: what happened to you, and what you did. Damage from an aura says who gave it out. If there are two the same, it says which one."}
-{"setup":{"seed":1,"health":50,"hand":["jab","brace"],"draw":["brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1},{"id":"cutthroat","at":"r2"},{"id":"skeleton","at":"r3","step":1}],"belt":["fireball"]}}
+{"setup":{"seed":1,"health":50,"hand":["jab","brace"],"draw":["brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1},{"id":"cutthroat","at":"r2"},{"id":"skeleton","at":"r3","step":1}],"equipped":["burning_gauntlet"]}}
 {"expect":{"log":{}}}
-{"belt":"fireball","at":"r1"}
+{"activate":"burning_gauntlet"}
+{"play":"flamethrower"}
 {"play":"jab","at":"r1"}
-{"play":"brace","expect":{"log":{"to_you":["You gain 4 block from Brace."],"by_you":["The Skeleton in rank 1 takes 5 damage from Scroll of Fireball.","The Cutthroat gets Burning 2 from Scroll of Fireball.","The Skeleton in rank 1 takes 4 damage from Jab."]}}}
-{"end":true,"expect":{"log":{"to_you":["The Cutthroat attacks","You get Bleeding from the Cutthroat.","The Cutthroat moves to rank","You take 1 damage from bleeding (the Cutthroat)."],"by_you":["The Cutthroat takes 2 damage from burning (Scroll of Fireball)."]}}}
+{"play":"brace","expect":{"log":{"to_you":["You gain 4 block from Brace."],"by_you":["The Skeleton in rank 1 gets Burning 2 from Flamethrower.","The Cutthroat gets Burning 2 from Flamethrower.","The Skeleton in rank 1 takes 5 damage from Jab (4, +1 Burning Gauntlet)."]}}}
+{"end":true,"expect":{"log":{"to_you":["The Cutthroat attacks","You get Bleeding from the Cutthroat.","The Cutthroat moves to rank","You take 1 damage from bleeding (the Cutthroat)."],"by_you":["The Cutthroat takes 2 damage from burning (Flamethrower)."]}}}

@@ -8,7 +8,7 @@ import (
 
 // Changing an effect in Lua is enough to change the displayed value too.
 func TestLuaDescriptions(t *testing.T) {
-	lib, err := loadText(`item { id = "x", name = "X", description = "Hit for {damage} and heal {heal}.", on_use = { damage(11), heal(2) } }`)
+	lib, err := loadText(`card { temporary=true,cost=1,id = "x", name = "X", description = "Hit for {damage} and heal {heal}.", on_use = { damage(11), heal(2) } }`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -21,7 +21,7 @@ func TestLuaDescriptions(t *testing.T) {
 // A typo should fail while loading content, before anyone draws the card.
 func TestInvalidDescriptions(t *testing.T) {
 	for _, text := range []string{"{damage}", "{dodge}", "{dodge_cost}", "{healing}", "{range}", "{heal", "heal}", "{}", " "} {
-		_, err := loadText(`item { id = "x", name = "X", description = "` + text + `", on_use = { heal(7) } }`)
+		_, err := loadText(`card { temporary=true,cost=1,id = "x", name = "X", description = "` + text + `", on_use = { heal(7) } }`)
 		if err == nil || !strings.Contains(err.Error(), "description") {
 			t.Errorf("%q: got %v", text, err)
 		}
@@ -77,7 +77,7 @@ func TestBonusQuantities(t *testing.T) {
 
 // The top and bottom templates can use the same placeholder independently.
 func TestCriticalTemplate(t *testing.T) {
-	lib, err := loadText(`item { id="x", name="X", description="Deal {damage}. Gain {block}.", critical="Gain {block}.", on_use={damage(3), block(1)}, range={3,4}, in_range={block(5)} }`)
+	lib, err := loadText(`card { temporary=true,cost=1,id="x", name="X", description="Deal {damage}. Gain {block}.", critical="Gain {block}.", on_use={damage(3), block(1)}, range={3,4}, in_range={block(5)} }`)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -20,7 +20,6 @@ func (c *DelveCard) Signs() []Signs {
 	for _, near := range k.beside {
 		lines = append(lines, after(means(SignNeighbours), showsOf(near.does, c.Level))...)
 	}
-	lines = append(lines, after(means(SignThem, SignThen), showsOf(k.whileOn, c.Level))...)
 	lines = append(lines, k.eventSigns(c.Level)...)
 	if k.Becomes != "" {
 		lines = append(lines, means(SignDying, SignThen, SignItems))

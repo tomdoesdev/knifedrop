@@ -40,7 +40,7 @@ If it's still too long, there are two more ways to bring it down:
 **What to check in the first few runs:**
 
 - **Does your build come together around the middle of level 2?** A memory takes 5 experience now, down from 8, because there are fewer boards to earn it on. In an earlier run we recorded, the last talent came on the second board of level 2. Treasure rooms can teach you more now, so it may be sooner.
-- **Does threat still get anywhere?** There are fewer rounds to pay for cards you hold, but nothing lowers it now. An earlier run we recorded filled it, and in the latest one, you met the Keeper at 74. *Suggestion: if it hardly ever gets past 40, make holding cards cost more.*
+- **Does threat still get anywhere?** There are fewer rounds to pay for cards you hold, but nothing lowers it now. An earlier run we recorded filled it, and in the latest one, you met the Keeper at 86. *Suggestion: if it hardly ever gets past 40, make holding cards cost more.*
 - **Do you find enough items, and a keepsake?** There are fewer boards to find them on, and a keepsake is only a 10% chance at the end of each.
 
 ### 2. Finish a second way to fight
@@ -80,7 +80,7 @@ If it's still too long, there are two more ways to bring it down:
 |---|---|---|
 | **Keeper's Collars** | Only a Hound drops one, and Hounds only come with threat | Keep them only if the Hound stays. It's a good reason to fight one |
 | **Exhaustion and Worn Out** | Three systems for being tired is a lot to learn, and the core game wants one kind of bad card | Play without them, and keep Strain |
-| **Vaults** | Opening one only gives you items, and they aren't worth much. The way there does pay experience and an unknown memory now | They need gear |
+| **Vaults** | Opening one offers equipment at a cost in threat. The way there does pay experience and an unknown memory now | They need gear |
 
 ## Half built
 
@@ -93,7 +93,7 @@ If it's still too long, there are two more ways to bring it down:
 - **The Keeper brings the monsters you're holding, and not [your terrain](board.md#what-the-keeper-brings-idea).** So holding terrain when he comes costs you nothing.
 - **Only one [chain](combat.md#chains-direction),** and only the Striker has it.
 - **[Threat doesn't touch the map](threat.md#threat-on-the-map-idea).**
-- **Items are mostly the same idea:** monsters start the fight with something bad. Only the Lure makes you think about [danger](board.md#danger-decided).
+- **Equipment balance** needs playtesting, especially duplicate passives and an early Burning Gauntlet.
 - **Skeletons leave nothing behind.** Their Pile of Bones only held gold. It's a fair reason to leave them until last, but nobody planned it that way.
 - **Unknown memories are eight plain cards.** They were meant to start that way. The strange ones are what would send a build somewhere new.
 
@@ -165,7 +165,7 @@ If it's still too long, there are two more ways to bring it down:
 - Can you tell which turn is going to hurt? What do you do with a quiet one?
 - Do you use every answer to an attack, or does one always win?
 - Can you feel what the board did once you're in the fight?
-- Do you use your belt, or forget it's there?
+- How often do you spend the quick action on equipment?
 - Are there fights you find boring?
 
 **Your build**

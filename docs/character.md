@@ -15,7 +15,7 @@
 
 ### What makes them different [Direction]
 
-**[Example]** Marta hits harder the more tired she is, and Pip can use more from their belt.
+**[Example]** Marta hits harder the more tired she is, and Pip has five equipment slots and can draw a bonus card once per fight.
 
 - **A passive should change how you play, not just add numbers.** It works best when it bends a rule everyone shares.
 - **They have one strong move,** which uses your [quick action](combat.md#quick-action-decided).

@@ -1,8 +1,9 @@
-{"note": "You don't have to take anything from an unknown memory."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats[rat+rat]", "unknown_memory"], "belt": ["bomb"], "path": ["camp"]}}}
-{"walk": true}
-{"belt": "bomb", "at": "r1"}
-{"walk": true}
-{"walk": true}
-{"pick": "none"}
-{"go": 2, "expect": {"run": {"delve": {"round": 2, "offer": 0}}}}
+{"note":"You don't have to take anything from an unknown memory."}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["rats[rat+rat]","unknown_memory"],"path":["camp"]},"equipped":["greatsword"]}}
+{"walk":true}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
+{"walk":true}
+{"pick":"none"}
+{"pick":"none"}
+{"go":2,"expect":{"run":{"delve":{"round":2,"offer":0}}}}

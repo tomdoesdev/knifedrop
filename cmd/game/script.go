@@ -19,7 +19,7 @@ import (
 //	manual            play {"end": true}
 //
 // line and play do what a line in a scenario would, and play waits for you to have seen it.
-// manual stops you walking on through the board by yourself, and fast is for a long script.
+// manual stops you walking on across the board by yourself after a fight, and fast is for a long script.
 //
 // Steps are split by semicolons or new lines.
 type script struct {

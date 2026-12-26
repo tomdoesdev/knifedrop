@@ -1,77 +1,36 @@
-# Items
+# Equipment
 
-*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This covers the things you carry, and how you use them on the board and in a fight.*
+*Part of the [Knifedrop design](../DESIGN.md). See also [combat](combat.md) and [the dungeon](dungeon.md).*
 
-## One set of items [Direction]
+You start each run empty-handed. A chest, monster drop, vault, crypt or successful coffin can offer equipment. Inspect each card and decide whether to keep it. Every copy you accept goes into your combat deck for the rest of the run. Passing leaves the deck smaller. Gear never takes up space in the board hand or adds threat for holding it.
 
-**The board and fights share the same items,** and anything you have could help you in either. [You only find them](dungeon.md#items-are-found-not-drawn-direction), and each is gone once you've used it, unless it has [uses left](#items-with-several-uses-decided).
+## Before a fight
 
-**An item does one thing on the board, and something related in a fight.** You should be able to guess one from the other. **[Example]** Flash Powder means monsters start the fight Blinded, or it Blinds one of them in the middle of it.
+Open **Equipment** while arranging the board. Select a card from your deck to prepare it, or select a prepared card to send it back. You have three slots, or five as Pip. Each piece takes one slot. You also have two hands, so a Greatsword fits alongside Iron Boots but conflicts with a Buckler. You can wear two copies of the same piece if they fit.
 
-**You keep them in one of two places:**
+Each fight starts with your chosen copies already active. Shuffle the rest of your deck and draw the opening hand. Your selection stays in place across fights until you change it on the board.
 
-| | On your belt | In your hand |
-|---|---|---|
-| Holding it | Free | Adds [threat](threat.md#holding-cards-direction) every round |
-| Levels up | No | Some do |
-| In a fight | Yes | No, unless you stacked it on the monsters |
-| How many | A few | A couple |
+## During a fight
 
-**Nothing has a weight, and you can't rummage in a pack.** Threat is the price of greed, and your belt and hand limit what you carry.
+Play a drawn piece for its printed exertion. It equips once, even on overexertion. If you run out of hands or slots, choose which copies to remove and confirm the trade. Those cards sit in the graveyard for this fight. Their passives stop immediately. Your starting selection stays unchanged.
 
-### Two ways to use one in a fight [Direction]
+Each equipped copy has its own charges and passive. Spend one charge and your **one quick action** to activate a piece for zero exertion. This shares the turn's action with your character ability and Shifting Ground. Passives keep working at zero charges. Charges refill at the next fight.
 
-| | Stack it on the monsters | Keep it on your belt |
-|---|---|---|
-| When you decide | Before you walk | In the middle of the fight |
-| What it does | Changes how the fight starts, by giving out an [aura](auras.md#how-the-board-changes-a-fight-direction) | Works straight away |
-| What it costs | The item | The item, and your [quick action](combat.md#quick-action-decided) |
+A granted card is available immediately. Preview it before activating. It takes no hand space and stays until played or combat ends. Pay its own cost when you play it. It goes to the graveyard and never reshuffles. A bonus draw from your existing deck still belongs to that deck.
 
-**The choice:** do I use this now, on a fight I can see coming, or keep it for when something goes wrong?
+## Prototype values
 
-**The risk:** if one way is nearly always better, the other may as well not exist. Stacking should be stronger, because you commit to it early.
+| Card | Hands | Equip cost | Passive | Quick action | Charges |
+|---|---:|---:|---|---|---:|
+| Burning Gauntlet | 1 | 2 | Add 1 to each direct blow, including all three Flurry blows. Burning and Poison ticks stay unchanged. | Gain Flamethrower. Spend 2 exertion to apply Burning 2 to ranks 1–3 for two turns. | 2 |
+| Hookblade | 1 | 1 | The first blow each turn against an enemy you moved that turn deals 3 extra damage. | Pull a chosen enemy forward one rank. | 2 |
+| Buckler | 1 | 1 | Gain 3 block on the first enemy miss each turn. | Gain 5 block. | 2 |
+| Greatsword | 2 | 2 | Your first hit on rank 1 or 2 each turn deals 3 damage to the enemy directly behind the target. | Gain Wide Swing. Spend 2 exertion to deal 6 damage to ranks 1 and 2. | 1 |
+| Iron Boots | 0 | 1 | The first enemy you push each turn takes 3 damage after moving. | Push a chosen enemy back one rank. | 2 |
+| Bell Charm | 0 | 1 | Gain 3 block the first time you break an enemy move each turn. | Draw a bonus card. | 1 |
 
-## Stacking items on cards [Direction]
+## Controls
 
-**You put an item on top of a card on the board, and it changes that card.** It doesn't use up a place.
+In combat, click an equipped piece or use **Z, X, C, V, B** in slot order. Choose a target for movement. For a granted card, confirm with **Activate** or Enter. Escape cancels the preview. Choose a replacement by clicking a listed option or pressing its number.
 
-- **It always has a target,** so there's no guessing whether you'll need it later. You can see the problem, and you choose what to spend on it.
-- **It works on the Keeper too,** so some items are worth saving for him.
-- **A card holds as many items as its level.** Otherwise, the best plan could be to pile everything onto the worst card.
-
-**The choice:** which fight is worth spending an item on?
-
-**Items only go on monsters now.** Everything else they used to work on, such as a chasm or a locked chest, has [gone from the board](board.md#what-we-took-out). **[Idea]** They could also [tilt a curio](board.md#curios-direction), or do something to terrain. **[Example]** A torch in Heavy silence.
-
-## Your belt [Direction]
-
-**A few items sit on your belt, so they're there whenever you want them.** It's the same belt on the board and in a fight.
-
-**It starts empty. [Decided]** [You wake up with nothing](character.md#waking-up-at-the-bottom-direction), and finding your first item should feel good.
-
-- **On the board, you can use one at any time:** while you're setting it out, or partway along it.
-- **In a fight, using one takes your [quick action](combat.md#quick-action-decided),** and no exertion. You get one a turn, so items can be strong without letting you use your whole belt at once.
-- **You refill an empty slot from your hand,** while you're setting out the board. What you start a fight with is all you have until it's over.
-
-**The choice:** which few problems do I never want to be caught out by?
-
-**The risk:** if the belt has an answer for everything, nothing can surprise you. It has to stay small.
-
-**Watch whether it gets used.** In six early sessions, nobody used an item in a fight, including in one lost with a potion still on the belt. That was with a separate belt for fights.
-
-## Items with several uses [Decided]
-
-Some items have **charges**, such as a flask you can drink from three times. Each time you use it, that charge is gone for good. After the last one, so is the item.
-
-- **It stays where it was until it's empty,** such as on your belt.
-- **What's left carries over.** Drink once in this fight, and you have two for the rest of the run.
-
-## Open questions [Open]
-
-1. **How many items should your belt hold?** *Suggestion: three. If you never run out, there's nothing to choose.*
-2. **Are there too many that only do damage?** Most items on the board are "monsters start with something bad". *Suggestion: fewer of them, and each should change a rule, as terrain does.*
-
-## More ideas [Idea]
-
-- **Thrown knives stick in enemies:** a thrown knife reaches anyone, but it stays stuck in the target until that enemy dies. Then it's back on your belt.
-- **Items that work with your gear.** **[Example]** Oil on a sword, or a whetstone on an axe. It should feel obvious once you see it, and it needs gear first.
+The terminal accepts `equip buckler`, `unequip buckler`, `play greatsword remove hookblade buckler` and `activate iron_boots r2`. Use a printed copy number such as `buckler#17` to distinguish duplicates. See [scenario commands](tech.md) and [a complete swap example](../scenarios/equipment-replacement.jsonl).

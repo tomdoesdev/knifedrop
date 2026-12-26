@@ -1,9 +1,11 @@
 {"note":"Each rest clears one Strain, and adds threat. After the first, there's no point unless you have some."}
-{"run":{"seed":1,"added":["strain","strain"],"health":30,"deck":["punch","punch"],"delve":{"id":"crown","row":["rats[rat+rat]"],"belt":["bomb"],"path":["camp"]},"threat":10}}
+{"run":{"seed":1,"added":["strain","strain"],"health":30,"deck":["punch","punch"],"delve":{"id":"crown","row":["rats[rat+rat]"],"path":["camp"]},"threat":10,"equipped":["greatsword"]}}
 {"walk":true,"expect":{"hand":["punch","punch","strain","strain"]}}
 {"rest":true,"fails":"during a fight"}
-{"belt":"bomb","at":"r1"}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
 {"walk":true,"expect":{"run":{"strains":2,"threat":10}}}
+{"pick":"none"}
 {"rest":true,"expect":{"run":{"strains":1,"health":30,"threat":13}}}
 {"rest":true,"expect":{"run":{"strains":0,"threat":16}}}
 {"rest":true,"fails":"don't need to rest"}

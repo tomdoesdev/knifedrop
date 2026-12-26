@@ -20,7 +20,7 @@ type Phase string
 const (
 	Placing  Phase = "place"
 	Walking  Phase = "walk"
-	Choosing Phase = "choose" // a card from an unknown memory
+	Choosing Phase = "choose" // a reward card
 	Routing  Phase = "map"    // choosing a path
 )
 
@@ -34,16 +34,18 @@ type Delve struct {
 	At    int    `json:"at"`             // which place you've reached, or -1
 	Door  bool   `json:"door,omitempty"` // the Keeper's in the board, so this is the last round
 
-	Row   []*DelveCard `json:"row"` // every place on the board, in the order you walk them. It's nothing where one is empty
-	Hand  []*DelveCard `json:"hand"`
-	Belt  []*DelveCard `json:"belt"`
-	Deck  []*DelveCard `json:"deck"`            // the next to draw is last
-	Start *Layout      `json:"start,omitempty"` // where everything was before you moved it, until you set off
-	Found []Found      `json:"found,omitempty"`
+	Row    []*DelveCard `json:"row"` // every place on the board, in the order you walk them. It's nothing where one is empty
+	Hand   []*DelveCard `json:"hand"`
+	Deck   []*DelveCard `json:"deck"`             // the next to draw is last
+	Start  *Layout      `json:"start,omitempty"`  // where everything was before you moved it, until you set off
+	Resume Phase        `json:"resume,omitempty"` // after loot found while walking or at a map stop
+	Found  []Found      `json:"found,omitempty"`
 
 	Tired     bool      `json:"tired,omitempty"`     // no gap crossed since the last fight
 	Rested    bool      `json:"rested,omitempty"`    // the last thing you crossed was a gap
 	Victories []Victory `json:"victories,omitempty"` // fights won in this board
+	Reminded  bool      `json:"reminded,omitempty"`  // you've found something to spend since you were last asked about it
+	Paused    bool      `json:"paused,omitempty"`    // you've stopped just before a fight, in case you want to spend it
 
 	Travel // where you are on this level's map
 
@@ -70,7 +72,6 @@ type DelveStart struct {
 	Level int
 	Row   []*DelveCard // nothing where a place is empty
 	Hand  []*DelveCard
-	Belt  []*DelveCard
 	Deck  []*DelveCard // the first is drawn first
 	Path  []StopID     // every stop on the way to the stairs
 	Asks  []Ask        // what each floor asks for, or nothing
@@ -82,9 +83,7 @@ var (
 	ErrLeftOut       = errors.New("you can't leave out a monster the dungeon put here, so find a place for it")
 	ErrOtherFloor    = errors.New("a monster the dungeon put here has to stay on its floor")
 	ErrNoPlace       = errors.New("that isn't a place on the board")
-	ErrToolAlone     = errors.New("a tool has to go on something it works on, with room for it")
 	ErrNotNow        = errors.New("you can't do that now")
-	ErrBeltFull      = errors.New("only tools go on your belt, and only in an empty slot")
 	ErrRestLater     = errors.New("you can only rest at a camp on the map,")
 	ErrNoPath        = errors.New("there's no path there from here")
 	ErrNothingToOpen = errors.New("there's nothing to open here")
@@ -95,10 +94,13 @@ func (d *Delve) clone() *Delve {
 		return nil
 	}
 	c := *d
-	for _, cards := range []*[]*DelveCard{&c.Row, &c.Hand, &c.Belt, &c.Deck, &c.Kept} {
+	for _, cards := range []*[]*DelveCard{&c.Row, &c.Hand, &c.Deck, &c.Kept} {
 		*cards = cloneCards(*cards)
 	}
 	c.Victories, c.Found = slices.Clone(d.Victories), slices.Clone(d.Found)
+	for i := range c.Found {
+		c.Found[i].Cards = slices.Clone(d.Found[i].Cards)
+	}
 	c.Stops = slices.Clone(d.Stops) // nothing ever changes a path
 	c.Start = d.Start.clone()
 	c.Asks, c.Following = slices.Clone(d.Asks), slices.Clone(d.Following)
@@ -116,8 +118,8 @@ func (d *Delve) newCard(id DelveCardID, level int) *DelveCard {
 	return &DelveCard{ID: id, Num: d.Made, Level: max(1, level)}
 }
 
-func newDelve(id string, threat, slots int) *Delve {
-	return &Delve{ID: id, At: -1, Belt: make([]*DelveCard, slots), Seen: min(mostSeen, threat/ThreatLevel)}
+func newDelve(id string, threat int) *Delve {
+	return &Delve{ID: id, At: -1, Seen: min(mostSeen, threat/ThreatLevel)}
 }
 
 // enter starts at the top of the dungeon, or wherever you've been set down.
@@ -152,10 +154,6 @@ func (d *Delve) setOut(s DelveStart) {
 			d.Row[i] = add(c)
 			d.Row[i].settleOn(board.floorOf(i) + 1)
 		}
-	}
-	copy(d.Belt, addAll(s.Belt))
-	for i := range s.Belt {
-		d.Belt[i].Slot = i + 1
 	}
 	d.Door = slices.ContainsFunc(d.Row, func(c *DelveCard) bool { return c != nil && c.Kind().Kind == KeeperCard })
 	d.Hand, d.Deck = addAll(s.Hand), addAll(s.Deck)
@@ -393,7 +391,7 @@ func (v *delver) meetKeeper() {
 	}
 }
 
-// leavePassed takes your tools back from every place you've reached, and counts
+// leavePassed takes your cards back from every place you've reached, and counts
 // the treasure you're leaving there.
 func (d *Delve) leavePassed() (left int) {
 	for _, c := range d.Row[:min(d.At+1, len(d.Row))] {

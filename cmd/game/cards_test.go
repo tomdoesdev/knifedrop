@@ -89,7 +89,7 @@ func TestCompactCardUnits(t *testing.T) {
 		card        sim.CardID
 		face, plain string
 	}{
-		{"breather", "Recover 4[exertion] End your turn.", "Recover 4 exertion. End your turn."},
+		{"breather", "Recover 4[exertion] Gain Alacrity 1 for 2 turns. End your turn.", "Recover 4 exertion. Gain Alacrity 1 for 2 turns. End your turn."},
 		{"brace", "Gain 4[block]", "Gain 4 block."},
 		{"jab", "Deal 4[damage]", "Deal 4 damage."},
 		{"quick_thinking", "Draw 2[draw]", "Draw 2 cards."},

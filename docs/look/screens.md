@@ -42,7 +42,7 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 - **On the left is what each floor asks for,** and what you'd get. A tick means you've done it.
 - **On the right is where you're going,** and what the whole board adds up to: experience, items, and the threat for what's still in your hand. Along the bottom is each fight's danger, in order, and an eye if the Keeper would come.
 - **A padlock means the dungeon put it there.** You can slide it along, but not take it off.
-- **Click anything on top of a card to take it back,** or drag it off. That's a tool, a card someone's looking after, or the number on a group, which splits one off. It works on cards that can't move too.
+- **Click anything on top of a card to take it back,** or drag it off. That's a card someone's looking after, or the number on a group, which splits one off. It works on cards that can't move too.
 - **Reset is above the button that sets off,** and puts every card back where it was before you moved any. It's dim when there's nothing to put back. `R` does the same.
 
 **The choice:** is this board worth what it'll cost me? The two halves of that are next to each other.
@@ -51,11 +51,14 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 
 ![The Sealed Coffin](pictures/walk.png)
 
-**You walk into the same rooms, seen from closer.** The small board in the corner says how far you've got.
+**You go straight from one fight to the next,** and only see a room if there's [something to choose in it](../dungeon.md#seeing-it-from-the-side-direction). The small board in the corner says how far you've got.
+
+- **What happens on the way rises up over your head,** and then you walk off to the right.
+- **If you've stopped to remember something, you can see who's next,** standing in the dark. One button opens your talents, and the other starts the fight.
 
 - **A gamble shows its odds as things you can count.** The [coffin](../board.md) has four marks, and one gets picked. Here, two are good and two aren't.
 - **The button says what could happen,** and not only "open".
-- **Your belt is under the small board.** Put a tool on any lit room ahead, and click that room to take it back. You don't walk on by yourself while you're doing it, and a flag appears for when you're ready.
+- **Equipment** opens your starting selection during board setup. Review slots and hands, add or remove cards, and confirm any replacements before walking.
 
 ### A camp
 
@@ -79,7 +82,7 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 - **What you've put [in the line](../rules.md#cards-you-put-in-the-line) is really there,** such as a pit of spikes or a totem, and not a card. Enemies stand in front of it. Lightning crackles on the floor, with the turns until it lands beside it. Point at any of them to see what it does.
 - **The striped part of your health is what you'd lose if you ended your turn now.** It counts anything that would hurt you, such as bleeding, and not only attacks.
 - **The striped pips are the breath you'd get back.** The last pip has a warning on it, because filling it is going too far.
-- **On the left is your ability, and then whatever's on your belt.** Empty places aren't shown. The hammer above them says if you still have your quick action.
+- **Your ability and equipment** share one quick action. Each occupied slot shows its remaining charges. Preview a granted card before confirming.
 
 **The choice:** what can I stop, and what can I afford to?
 
@@ -154,7 +157,7 @@ The arrows under each card are how well it suits the deck you have. The cross is
 
 ![Your deck and pack](pictures/deck.png)
 
-**Your whole deck, with the same cards stacked up.** On the right is what's in your pack, then your belt, then how many attacks and bad cards you have. Along the bottom is any chain your cards can make.
+**Your whole deck, with the same cards stacked up.** On the right is your equipped gear and how many attacks and bad cards you have. Along the bottom is any chain your cards can make.
 
 ## Settings [Idea]
 

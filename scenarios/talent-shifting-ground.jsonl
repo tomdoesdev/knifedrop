@@ -1,9 +1,9 @@
 {"note":"Shifting ground: you can move something you've put in the line, as your quick action."}
-{"setup":{"seed":1,"talents":["shifting_ground"],"belt":["potion"],"hand":["totem","lightning"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
+{"setup":{"seed":1,"talents":["shifting_ground"],"hand":["totem","lightning"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}],"equipped":["buckler"]}}
 {"play":"totem","at":"r3"}
 {"play":"lightning","at":"r4"}
 {"move":"totem","at":"r1","fails":"empty rank"}
 {"move":"totem","at":"r2","expect":{"quick":false,"placed":{"r2":"totem","r4":"lightning"}}}
 {"move":"lightning","at":"r1","fails":"quick action"}
-{"belt":"potion","fails":"quick action"}
+{"fails":"quick action","activate":"buckler"}
 {"end":true,"expect":{"placed":{"r2":"totem"},"enemies":[{"at":"r1","health":43}]}}

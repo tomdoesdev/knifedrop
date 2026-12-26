@@ -21,7 +21,7 @@ type Adventurer struct {
 	Description Description // the active ability, with inline values
 	Ability     string
 	Signs       []Signs // what the ability does
-	Slots       int     // how many things their belt holds. It starts empty
+	Slots       int     // how many pieces they can equip. It starts empty
 
 	attackBonus func(*Fight) int // nil if they don't have one
 	use         func(*Fight)

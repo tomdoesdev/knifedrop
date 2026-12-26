@@ -134,7 +134,7 @@ func (f *Fight) strain(e *Enemy, n int) {
 	if left == 0 {
 		return
 	}
-	if f.swinging && f.shelter(*e) == 0 {
+	if f.swinging && f.shelter(*e).N == 0 {
 		n += f.extra(You, BreakDamage)
 	}
 	if e.taken += n; n >= left {
@@ -151,6 +151,7 @@ func (f *Fight) breakAttack(e *Enemy) {
 	if !e.reeling {
 		f.windsUp(e.num)
 	}
+	f.gearBlock(func(g *Equipment) int { return g.broken })
 	f.happens(You, onBreak, m) // last, because it could kill them
 }
 

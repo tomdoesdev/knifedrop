@@ -304,8 +304,8 @@ func (f *Fight) descriptionBonuses(card Card, k CardKind) (int, int) {
 	if !k.attack() {
 		return 0, 0
 	}
-	first := f.AttackBonus(card)
-	return first, f.laterBonus(card, first)
+	first := f.attackBonus(card)
+	return first.total(), f.laterBonus(card, first).total()
 }
 
 // against uses the real hits on this enemy, including vulnerability and

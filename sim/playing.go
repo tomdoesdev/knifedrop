@@ -12,13 +12,20 @@ func (f *Fight) canPlay(c Command) error {
 	case !within(f.Hand, c.Index):
 		return ErrNoCard
 	}
+	if len(c.Remove) > 0 && !f.Hand[c.Index].Kind().Item() {
+		return ErrReplace
+	}
 	if c.Way == Absorb {
 		if f.Absorbs(f.Hand[c.Index]) == 0 {
 			return ErrNotTaken
 		}
 		return nil
 	}
-	return f.canPlayCard(f.Kind(f.Hand[c.Index]), c)
+	held := f.Hand[c.Index]
+	if held.Kind().Item() {
+		return f.Adventurer.checkSwap(f.Equipped, held, c.Remove)
+	}
+	return f.canPlayCard(f.Kind(held), c)
 }
 
 func (f *Fight) canPlayCard(card CardKind, c Command) error {
@@ -80,8 +87,11 @@ func (f *Fight) pushTooFar() {
 
 // putAway is where a card goes once you've played it.
 func (f *Fight) putAway(card Card) {
+	if card.Kind().Item() {
+		return
+	}
 	card = card.afterHolding()
-	if k := card.Kind(); k.Lasts && !k.Negative() || k.Ground || k.earned { // it's used up
+	if k := card.Kind(); k.Lasts && !k.Negative() || k.Ground || k.earned || k.temporary { // it's used up
 		f.Graveyard = append(f.Graveyard, card)
 		return
 	}
@@ -89,7 +99,7 @@ func (f *Fight) putAway(card Card) {
 }
 
 // playFromHand charges footwork once per attack card, even when it hits several
-// times. Bar previews need the same charge. Belt items bypass it.
+// times. Bar previews need the same charge. Quick actions bypass it.
 func (f *Fight) playFromHand(card Card, target Rank) {
 	f.carryOut(card, target)
 	if f.Kind(card).attack() {
@@ -105,9 +115,11 @@ func (f *Fight) Repeats(card Card) bool {
 
 // carryOut does what a card or item says.
 func (f *Fight) carryOut(card Card, target Rank) {
-	f.using, f.bonus, f.swinging = card, f.AttackBonus(card), f.Kind(card).attack()
+	f.using, f.bonus, f.swinging = card, f.attackBonus(card), f.Kind(card).attack()
 	f.as(source{name: string(card.ID)}, func() {
 		switch {
+		case card.Kind().Item():
+			f.perform(card, target)
 		case f.WouldOverexert(card):
 			f.playTwice(card, target, "You give it everything", f.performAgain)
 		case f.Repeats(card):
@@ -116,7 +128,7 @@ func (f *Fight) carryOut(card Card, target Rank) {
 			f.perform(card, target)
 		}
 	})
-	f.using, f.bonus, f.swinging = Card{}, 0, false
+	f.using, f.bonus, f.swinging = Card{}, nil, false
 }
 
 // playTwice is mostly the reward for giving a card everything you have left. The second
@@ -254,7 +266,7 @@ func (f *Fight) Strains() int {
 // costs nothing never does, even if the bar's already full.
 func (f *Fight) WouldOverexert(card Card) bool {
 	cost := f.Cost(card)
-	return !card.Kind().Item() && cost > 0 && f.Exertion+cost >= f.Limit()
+	return cost > 0 && f.Exertion+cost >= f.Limit()
 }
 
 // Cost is how much exertion a card adds, whoever you aim it at.
@@ -277,16 +289,18 @@ func (c CardKind) leastCost() int {
 }
 
 // AttackBonus is the extra damage a card would do now, on top of its own.
-func (f *Fight) AttackBonus(card Card) int {
+func (f *Fight) AttackBonus(card Card) int { return f.attackBonus(card).total() }
+
+func (f *Fight) attackBonus(card Card) Sum {
 	if !f.Kind(card).attack() {
-		return 0
+		return nil
 	}
-	return f.cardBonus(card) + f.fleetingBonus()
+	return f.cardBonus(card).with(f.fleetingBonus()...)
 }
 
 // cardBonus follows the specific card through every blow of a multi-hit attack.
-func (f *Fight) cardBonus(card Card) int {
-	return f.lastingBonus() + card.held*f.extra(You, HeldDamage)
+func (f *Fight) cardBonus(card Card) Sum {
+	return f.lastingBonus().with(f.adding(You, HeldDamage, card.held)...)
 }
 
 // quartersLost counts complete quarters even when maximum health isn't divisible by four.
@@ -295,23 +309,38 @@ func quartersLost(health, full int) int {
 }
 
 // lastingBonus is what every blow of yours gets, however many there are.
-func (f *Fight) lastingBonus() int {
-	n := f.tiredBonus() + f.extra(You, DamageDealt) - f.fleetingBonus()
-	if per := f.extra(You, BloodiedDamage); per > 0 {
-		n += per * quartersLost(f.Health, f.MaxHealth())
+func (f *Fight) lastingBonus() Sum {
+	n := f.tiredBonus()
+	// Each copy adds to attacks and counters. The log groups matching copies by name.
+	for _, c := range f.Equipped {
+		k := c.Kind()
+		n = n.with(Part{k.Gear.perBlow, k.Name})
 	}
-	if bonus := f.Adventurer.Kind().attackBonus; bonus != nil {
-		n += bonus(f)
+	for _, a := range f.Auras(You) {
+		n = n.with(Part{a.Adds(DamageDealt) - f.fleeting(a.ID), a.Name})
+	}
+	n = n.with(f.adding(You, BloodiedDamage, quartersLost(f.Health, f.MaxHealth()))...)
+	if you := f.Adventurer.Kind(); you.attackBonus != nil {
+		n = n.with(Part{you.attackBonus(f), you.Name + "'s passive"})
 	}
 	return n
 }
 
 // fleetingBonus is from what one attack uses up, so only its first blow gets it.
-func (f *Fight) fleetingBonus() int {
+func (f *Fight) fleetingBonus() Sum {
+	var n Sum
+	for _, a := range f.Auras(You) {
+		n = n.with(Part{f.fleeting(a.ID), a.Name})
+	}
+	return n
+}
+
+// fleeting is how much of an aura's damage is only for one attack.
+func (f *Fight) fleeting(id AuraID) int {
 	n := 0
 	for _, g := range f.grants {
-		if g.on == You && g.until == untilAttack {
-			n += g.stacks * g.aura.Kind().adds(DamageDealt)
+		if g.on == You && g.aura == id && g.until == untilAttack {
+			n += g.stacks * id.Kind().adds(DamageDealt)
 		}
 	}
 	return n

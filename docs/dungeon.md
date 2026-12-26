@@ -8,41 +8,37 @@
 
 **A dungeon has a few long levels, each with [its own map](#the-map-direction).** Two is a starting point.
 
-**You draw from one deck: things that take up a place.** That's monsters, terrain, prizes, and events. Items you use on other cards [aren't in it](#items-are-found-not-drawn-direction).
+**You draw from one deck: things that take up a place.** That's monsters, terrain, prizes, and events. Equipment is offered separately.
 
 **Each level takes several rounds.** In a round:
 
 1. The dungeon puts [its own monsters](board.md#the-dungeons-own-monsters-direction) on the board.
 2. You draw a hand.
 3. You place as many of your cards as you like.
-4. You walk the board, one card at a time.
+4. You walk the board, [from one fight to the next](#seeing-it-from-the-side-direction).
 5. You get what's lying there: [loot](board.md#monsters-direction) and [prizes](board.md#prizes-direction).
 6. Cards you didn't place stay in your hand. Each adds [threat](threat.md#holding-cards-direction), and some [grow](#growing-direction).
 
 **The choice:** do I play this now, or hold on to it and let it grow?
 
-### Items are found, not drawn [Direction]
+### Equipment rewards [Decided]
 
-**You only get an item by finding it,** in a chest, a vault, or what a monster leaves behind. Then you carry it until you use it.
-
-**Why:** when items came from a deck, you were always dealt something to use, so finding one wasn't exciting. Now everything you draw is something to face, and an item is a reward for facing it.
-
-**You can only hold a couple,** as well as what's on your belt. Anything you find and have no room for gets left behind. Your hand should mostly be things to face.
-
-**The choice:** what do I use up now, to make room for what's ahead?
-
-[Items](items.md) covers what you do with them.
+Each piece of loot offers a card for your combat deck. You can inspect it and pass. A full board hand never costs you a reward. Prepare [equipment](items.md) while placing cards, before you set off.
 
 ### Seeing it from the side [Direction]
 
 **You plan with cards, then watch what you made.** Planning looks like a card game, and walking looks like *Darkest Dungeon*.
 
 1. **Plan.** You set out your cards. They stay cards, so you can read them and see what changes what.
-2. **Set off.** Each floor turns into a corridor of rooms, seen from the side. You can't change the order now.
-3. **Watch.** You walk through without pressing anything, and things happen to you on the way.
-4. **Fight.** When you meet monsters, the walk stops and you play the fight in the same view. Then you walk on.
+2. **Set off.** You go straight to the first fight, seen from the side. You can't change the order now.
+3. **Fight.** When you win, you walk off to the next one by yourself. Everything you pass on the way still happens, and rises up over your head as you go: a rest heals you, and a challenge is judged.
+4. **Remember.** If a fight brought back a memory you can spend, you stop once, just before the next fight. You see who's waiting, and choose whether to spend it or fight on.
 
-**Swapping views shows that your choices are made.** While you see cards, you can change your mind. Once you see rooms, you live with it. The one exception is [your belt](items.md#your-belt-direction), which you can use while you walk.
+**You never stop in a room with nothing to do in it.** The only other thing you stop for is something to open, such as a [Sealed Coffin](board.md#curios-direction).
+
+**Why:** you used to walk through every room, one at a time. Most had nothing to choose, so it was only waiting between fights. And with a memory saved up, every one of them asked if you wanted to spend it.
+
+**Swapping views shows that your choices are made.** While you see cards, you can change your mind. Once you see rooms, you live with it.
 
 ### How long a run takes [Direction]
 
@@ -93,9 +89,9 @@
 | Levels up | Cards | Why |
 |---|---|---|
 | Every round | Skeletons, and terrain | They remember how they used to fight, and the silence gets deeper |
-| Each time you go down a level | A Potion, or a Quiet Corner | The deeper you carry it, the more it's worth |
+| Each time you go down a level | A Quiet Corner | The deeper you carry it, the more it's worth |
 | When you give it to [Another Prisoner](rules.md#events) | Anything | They bring it back worse, or better |
-| Never on its own | Rope, prizes, and an Ogre | It's just a rope |
+| Never on its own | Prizes and an Ogre | Their value depends on the fights nearby |
 
 **There's no limit on how long you can hold something.** [Threat](threat.md#holding-cards-direction) is the price.
 
@@ -104,7 +100,7 @@
 **These are the only ways to clear [Strain](combat.md#strain-direction),** because you can't in a fight:
 
 - **Stop at a camp** on [the map](#the-map-direction). Each rest clears one Strain, and adds [threat](threat.md). The first time you rest at each camp, you also get a [Well Rested](#well-rested-direction) card.
-- **Use something on the board.** A Quiet Corner clears some when you reach it, but it takes a place, and you have to draw it. A Waterskin clears one, and is used up.
+- **Use something on the board.** A Quiet Corner clears some when you reach it, but it takes a place, and you have to draw it.
 
 **The choice:** recover now and bring the Keeper closer, or go on hurt?
 

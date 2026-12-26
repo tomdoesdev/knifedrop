@@ -177,29 +177,25 @@ func (s *Session) Do(c sim.Command) ([]sim.Event, error) {
 	return s.apply(c)
 }
 
-// apply does a command that's allowed, and saves if it's time to.
+// apply saves each accepted action so even a spent charge survives a restart.
 func (s *Session) apply(c sim.Command) (events []sim.Event, err error) {
 	defer s.catch(&events, &err)
-	fight := s.Run.Fight
 	events, err = s.Run.Apply(c)
 	if err != nil {
 		return nil, err
 	}
-	if err := s.keep(s.Run.Fight != fight); err != nil {
+	if err := s.keep(); err != nil {
 		return events, fmt.Errorf("%w: %w", ErrUnsaved, err)
 	}
 	return events, nil
 }
 
-// keep records how the run ended, if it has, and saves if it's time to.
-func (s *Session) keep(newFight bool) error {
-	switch {
-	case s.Run.Outcome != sim.Ongoing:
+// keep ends the recording with the final outcome before retiring the save.
+func (s *Session) keep() error {
+	if s.Run.Outcome != sim.Ongoing {
 		return errors.Join(s.record.Encode(headless.Line{Expect: ending(s.Run)}), s.save())
-	case newFight || s.Run.Between():
-		return s.save()
 	}
-	return nil
+	return s.save()
 }
 
 // catch is deferred, in case the rules break. The turn could be half finished, so
@@ -220,8 +216,7 @@ func ending(r *sim.Run) *headless.Expect {
 	}}
 }
 
-// save happens at the start and end of every fight, and after everything you do
-// between them. Once the run is over, there's nothing left to go back to.
+// save atomically checkpoints each accepted command, including combat.
 func (s *Session) save() error {
 	if s.saves == "" {
 		return nil

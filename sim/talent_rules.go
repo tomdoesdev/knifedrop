@@ -77,7 +77,7 @@ func (f *Fight) Kind(card Card) CardKind {
 
 // tiredBonus is the extra damage your attacks do for being tired. Only every other pip
 // counts.
-func (f *Fight) tiredBonus() int { return f.extra(You, TiredDamage) * (f.Exertion / 2) }
+func (f *Fight) tiredBonus() Sum { return f.adding(You, TiredDamage, f.Exertion/2) }
 
 // attacked is after you play an attack. It makes the next one easier, and uses up
 // anything that was only for this one.
@@ -98,7 +98,7 @@ func (f *Fight) perform(card Card, target Rank) {
 // performAgain is the second time an overexerted card happens. That can be to
 // everyone.
 func (f *Fight) performAgain(card Card, target Rank) {
-	if !f.Has(You, allIn) || !f.Kind(card).attack() {
+	if !f.Has(You, allIn) || !f.Kind(card).attack() || !f.Kind(card).Targeted {
 		f.perform(card, target)
 		return
 	}
@@ -114,16 +114,17 @@ func (f *Fight) hit(target Rank, n int) {
 	if f.enemyAt(target) < 0 {
 		return
 	}
-	spreads := (n + f.bonus) * f.extra(You, Spread) / 100
+	spreads := (n + f.bonus.total()) * f.extra(You, Spread) / 100
 	near := []Subject{f.whoIsAt(target - 1), f.whoIsAt(target + 1)}
 	f.damage(target, n, Physical)
 	if spreads == 0 {
 		return
 	}
-	f.withBonus(0, func() {
+	from := Sum{{spreads, f.adding(You, Spread, 1).names()}}
+	f.withBonus(nil, func() {
 		for _, who := range near {
 			if i := f.enemyNumbered(who); i >= 0 {
-				f.damage(f.Enemies[i].At, spreads, Physical)
+				f.blow(f.Enemies[i].At, from, Physical)
 			}
 		}
 	})
@@ -131,7 +132,7 @@ func (f *Fight) hit(target Rank, n int) {
 
 // withBonus does something with a different bonus from the card that caused it. It isn't
 // you hitting anyone yourself.
-func (f *Fight) withBonus(n int, do func()) {
+func (f *Fight) withBonus(n Sum, do func()) {
 	bonus, swinging := f.bonus, f.swinging
 	f.bonus, f.swinging = n, false
 	do()

@@ -22,12 +22,14 @@ const aTree = `card { id = "t", name = "T", cost = 1, on_use = { damage(1) } } t
 
 func TestContentMistakes(t *testing.T) {
 	card := func(fields string) string { return taught + "\ncard { id = \"x\", name = \"X\", " + fields + " }" }
-	item := func(fields string) string { return "\nitem { id = \"x\", name = \"X\", " + fields + " }" }
+	item := func(fields string) string {
+		return "\nitem { cost=1,hands=1,charges=1,first_push=3,id = \"x\", name = \"X\", " + fields + " }"
+	}
 	enemy := func(fields string) string { return "\nenemy { id = \"x\", name = \"X\", health = 5, " + fields + " }" }
 	row := func(fields string) string { return "delve_card { id = \"x\", name = \"X\", " + fields + " }" }
 	terrain := func(fields string) string { return hurts + row(`kind = "terrain", on_fight = { apply("a") }, `+fields) }
 	who := func(fields string) string {
-		return aTree + `item { id = "p", name = "P", on_use = { heal(1) } } delve_card { id = "p", name = "P", kind = "tool", on = { "monster" }, in_fight = { "p" } } adventurer { id = "x", name = "X", tree = "t", recovery = 1, passive = "?", ` + fields + ` }`
+		return aTree + `adventurer { id = "x", name = "X", tree = "t", recovery = 1, passive = "?", ` + fields + ` }`
 	}
 	tree := func(fields string) string {
 		return card(`cost = 1, on_use = { damage(1) }`) + ` talent { id = "a", name = "A", cards = { "x" } } talent { id = "b", name = "B", cards = { "x" } }
@@ -67,6 +69,9 @@ func TestContentMistakes(t *testing.T) {
 		{"hitting them half a time", card(`cost = 1, on_use = { damage(1, 0.5) }`), "damage needs how many times: a whole number"},
 		{"dodging while you hit", card(`cost = 1, on_use = { damage(1), step_past() }`), "can't be part of an attack"},
 		{"a talent with a missing card", taught, `test.lua:1: talent "bare_hands": there's no card called "x" that could be yours`},
+		{"two equipment passives", item(`first_break = 3, on_use = { block(5) }`), "exactly one equipment passive"},
+		{"missing equipment grant", item(`grants = "missing"`), "needs a temporary card"},
+		{"two quick actions", item(`grants = "missing", on_use = { block(5) }`), "either on_use or grants"},
 		{"a talent with an item", taught + item(`on_use = { heal(1) }`), `there's no card called "x" that could be yours`},
 		{"a talent that does nothing", `talent { id = "a", name = "A" }`, "needs cards or effects"},
 		{"a talent with an aura's name", hurts + helpless + `talent { id = "a", name = "A", effects = { helpless = true } }`, "already an aura with this ID"},
@@ -144,7 +149,7 @@ func TestContentMistakes(t *testing.T) {
 		{"two steps with one name", enemy(`plan = { { name = "a", damage = 1 }, { name = "a", damage = 2 } }`), `there are two steps called "a"`},
 		{"choosing from a fixed start", enemy(`fixed_start = true, plan = { { name = "a", damage = 1 } }, choose = function() end`), "doesn't need fixed_start"},
 		{"two of an enemy", enemy(`plan = { { damage = 1 } }`) + enemy(`plan = { { damage = 1 } }`), "there are two of these"},
-		{"no belt", who(`ability = { name = "A", on_use = { recover(1) } }`), `adventurer "x": needs slots`},
+		{"no slots", who(`ability = { name = "A", on_use = { recover(1) } }`), `adventurer "x": needs slots`},
 		{"a useless ability", who(`slots = 1, ability = { name = "A" }`), `adventurer "x", ability: does nothing`},
 		{"an ability you aim", who(`slots = 1, ability = { name = "A", on_use = { damage(1) } }`), "abilities can't be aimed"},
 		{"an ability without a name", who(`slots = 1, ability = { on_use = { recover(1) } }`), "ability: needs name"},
@@ -160,7 +165,6 @@ func TestContentMistakes(t *testing.T) {
 		{"a delve monster without enough of them", `enemy { id = "e", name = "E", health = 1, plan = { { damage = 1 } } } delve_card { id = "a", name = "A", kind = "monster", enemies = { { "e", "e" } } }`, "each list in enemies needs 5"},
 		{"a delve card with two levels", `delve_card { id = "a", name = "A", kind = "event", on_reach = { hurt { 1, 2 } } }`, "hurt needs a number for each of 3 levels"},
 		{"terrain with no effect", row(`kind = "terrain"`), "terrain needs on_fight"},
-		{"a tool for nothing", `delve_card { id = "a", name = "A", kind = "tool" }`, "on is for tools"},
 		{"hurting at no level", row(`kind = "event", on_reach = { hurt { 0, 0, 0 } }`), "hurt needs health, at some level"},
 		{"a fight's deed in the board", row(`kind = "event", on_reach = { damage(1) }`), "on_reach: damage is only for fights"},
 		{"the board's deed in a fight", card(`cost = 1, on_use = { clear_strain(1) }`), "on_use: clear_strain is only for the board"},
@@ -176,9 +180,6 @@ func TestContentMistakes(t *testing.T) {
 		{"a challenge on something else", row(`kind = "event", challenge = { text = "?", kept = function(fight) return true end, on_kept = { heal(1) }, on_broken = { hurt(1) } }`), "on_won and challenge are for terrain"},
 		{"an aura that's gone before it's any use", hurts + row(`kind = "event", on_reach = { gain("a") }`), "a would be gone before the next fight"},
 		{"a card that could suit you by itself", card(`cost = 1, on_use = { damage(1) }, suits = 3`), "suits should be a function"},
-		{"a tool with neighbours", hurts + row(`kind = "tool", on = { "monster" }, on_past = { heal(1) }, beside = { monster = { apply("a") } }`), "aren't for tools"},
-		{"a tool you reach", row(`kind = "tool", on = { "monster" }, on_reach = { heal(1) }`), "on_reach isn't for a tool"},
-		{"a tool that's no use while it's on", row(`kind = "tool", on = { "monster" }, while_on = { heal(1) }`), "while_on: heal can't be used here"},
 		{"paying to arrive", `delve_stop { id = "a", name = "A", on_arrive = { items(1), threat(1) } }`, "on_arrive: threat can't be used here"},
 		{"paying for nothing", `delve_stop { id = "a", name = "A", on_open = { threat(1) } }`, "on_open needs something to find"},
 		{"a room with too little to give", `delve_stop { id = "a", name = "A", on_met = { heal(1) } }`, "on_met needs one for each of 3 floors"},
@@ -242,13 +243,13 @@ func TestContentMistakes(t *testing.T) {
 
 func TestTextComesFromTheNumbers(t *testing.T) {
 	for fields, want := range map[string]string{
-		`damage(6)`:                              "6 damage to any enemy",
+		`damage(6)`:                              "6 damage",
 		`sweep(6), push()`:                       "6 damage to it and the ranks either side, push back 2 ranks",
 		`block(2), heal(3), recover(4), draw(1)`: "2 block, heal 3, lower your exertion by 4, draw a card",
 		`draw(2)`:                                "draw 2 cards",
-		`damage(2, 3), delay()`:                  "2 damage to any enemy, 3 times, delay it a turn",
+		`damage(2, 3), delay()`:                  "2 damage, 3 times, delay it a turn",
 	} {
-		lib, err := loadText(`item { id = "x", name = "X", on_use = { ` + fields + ` } }`)
+		lib, err := loadText(`card { temporary=true,cost=1,id = "x", name = "X", on_use = { ` + fields + ` } }`)
 		if err != nil {
 			t.Error(err)
 		} else if got := lib.cards["x"].Text; got != want {
@@ -261,7 +262,7 @@ func TestTextComesFromTheNumbers(t *testing.T) {
 // two ranks behind it, and gives back anything it panicked with.
 func useScript(t *testing.T, script string) (f *Fight, failed any) {
 	t.Helper()
-	lib, err := loadText(`local three = 3 item { id = "x", name = "X", text = "?", on_use = function(game, target) ` + script + ` end }`)
+	lib, err := loadText(`local three = 3 card { temporary=true,cost=1,id = "x", name = "X", text = "?", on_use = function(game, target) ` + script + ` end }`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -325,7 +326,7 @@ func TestScriptMistakesStopTheGame(t *testing.T) {
 		`while true do end`:              "this script never ends",
 		`while true do game:draw(0) end`: "this script never ends",
 	} {
-		if _, failed := useScript(t, script); failed == nil || !strings.Contains(failed.(string), want) || !strings.HasPrefix(failed.(string), "item x.on_use: ") {
+		if _, failed := useScript(t, script); failed == nil || !strings.Contains(failed.(string), want) || !strings.HasPrefix(failed.(string), "card x.on_use: ") {
 			t.Errorf("%s: got %v, want it to mention %s", script, failed, want)
 		}
 	}
@@ -333,7 +334,7 @@ func TestScriptMistakesStopTheGame(t *testing.T) {
 
 // The limit is for one script, not for all of them together.
 func TestLongScripts(t *testing.T) {
-	lib, err := loadText(`item { id = "x", name = "X", text = "?", on_use = function(game) for i = 1, 20000 do game:heal(0) end game:heal(1) end }`)
+	lib, err := loadText(`card { temporary=true,cost=1,id = "x", name = "X", text = "?", on_use = function(game) for i = 1, 20000 do game:heal(0) end game:heal(1) end }`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -351,7 +352,7 @@ func TestLongScripts(t *testing.T) {
 // something about it. Each needs its own interpreter.
 func TestScriptsInsideScripts(t *testing.T) {
 	lib := withContent(t, `aura { id = "z", name = "Z", text = "?", on_applied = function(game) game:heal(1) end }
-		item { id = "x", name = "X", text = "?", on_use = function(game) game:gain_block(5) game:apply(game.you, "z") game:draw(1) end }`)
+		card { temporary=true,cost=1,id = "x", name = "X", text = "?", on_use = function(game) game:gain_block(5) game:apply(game.you, "z") game:draw(1) end }`)
 	f := fightWith(NewEnemy("ogre", 0))
 	f.Health = 20
 	lib.cards["x"].Play(f, 0)
@@ -381,7 +382,7 @@ func TestQuestionsCannotChangeAnything(t *testing.T) {
 // askForBonus uses a script as an adventurer's attack bonus.
 func askForBonus(t *testing.T, script string) (answer int, failed any) {
 	t.Helper()
-	lib, err := loadText(aTree + `item { id = "p", name = "P", on_use = { heal(1) } } delve_card { id = "p", name = "P", kind = "tool", on = { "monster" }, in_fight = { "p" } } adventurer { id = "x", name = "X", tree = "t", recovery = 1, passive = "?", slots = 1,
+	lib, err := loadText(aTree + `adventurer { id = "x", name = "X", tree = "t", recovery = 1, passive = "?", slots = 1,
 		ability = { name = "A", on_use = { recover(1) } }, attack_bonus = function(game) ` + script + ` end }`)
 	if err != nil {
 		t.Fatal(err)
@@ -463,7 +464,7 @@ func TestEnemyChoosesAfterOpeningAuras(t *testing.T) {
 			return "wait"
 		end }`)
 	you := newPerson(Setup{Health: 50, MaxHealth: 50})
-	f, _ := startFight(1, you, nil, []Enemy{NewEnemy("observer", 0)}, OpeningAuras{
+	f, _ := startFight(1, you, []Enemy{NewEnemy("observer", 0)}, OpeningAuras{
 		Yours:      []AuraStack{{Aura: arrivingTired, Stacks: 1}},
 		AllEnemies: []AuraStack{{Aura: "slow", Stacks: 1}},
 	})
@@ -490,14 +491,14 @@ func TestAuraText(t *testing.T) {
 		aura { id = "a", name = "Ablaze", lasts = 3, max_stacks = 5, effects = { raw = 1, hot = 4 } }
 		aura { id = "b", name = "Bold", ends = "hit", effects = { raw = 2 } }
 		aura { id = "c", name = "Cold", lasts = 1, effects = { raw = 1 }, text = "shivers", on_turn = { hurt(n) } }
-		item { id = "x", name = "X", on_use = { damage(6), apply("a", 2) } }
-		item { id = "y", name = "Y", on_use = { heal(1), gain("b") } }
-		item { id = "z", name = "Z", on_use = { heal(1), gain("c") } }`)
+		card { temporary=true,cost=1,id = "x", name = "X", on_use = { damage(6), apply("a", 2) } }
+		card { temporary=true,cost=1,id = "y", name = "Y", on_use = { heal(1), gain("b") } }
+		card { temporary=true,cost=1,id = "z", name = "Z", on_use = { heal(1), gain("c") } }`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for id, want := range map[CardID]string{
-		"x": "6 damage to any enemy, Ablaze 2 for 3 turns",
+		"x": "6 damage, Ablaze 2 for 3 turns",
 		"y": "heal 1, you get Bold",
 		"z": "heal 1, you get Cold for a turn",
 	} {

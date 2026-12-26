@@ -1,3 +1,3 @@
-{"note": "What's ahead counts the threat for what you're holding, even if there's nobody to fight. If that fills it up, you're told the Keeper comes, and he does."}
-{"run": {"seed": 1, "threat": 99, "deck": ["punch"], "delve": {"id": "crown", "hand": ["rope"], "path": ["camp"]}}, "expect": {"run": {"delve": {"ahead": {"threat": 1, "keeper": true, "fights": []}}}}}
-{"walk": true, "expect": {"run": {"threat": 100, "delve": {"keeper": true}}}}
+{"note":"What's ahead counts the threat for what you're holding, even if there's nobody to fight. If that fills it up, you're told the Keeper comes, and he does."}
+{"run":{"seed":1,"threat":99,"deck":["punch"],"delve":{"id":"crown","hand":["quiet_corner"],"path":["camp"]}},"expect":{"run":{"delve":{"ahead":{"threat":1,"keeper":true,"fights":[]}}}}}
+{"walk":true,"expect":{"run":{"threat":100,"delve":{"keeper":true}}}}

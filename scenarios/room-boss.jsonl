@@ -2,5 +2,4 @@
 {"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "path": ["crypt"], "asks": ["terrain", "full", "one"], "row": ["", "", "", "", "", "", "rats[rat+rat]", "", "ogre[ogre]!"], "hand": ["thin_air"]}}}
 {"expect": {"run": {"delve": {"asks": ["terrain", "full", "one"], "met": [false, false, false], "ahead": {"danger": [1, 1], "experience": 2}}}}}
 {"put": "thin_air", "in": 1, "expect": {"run": {"delve": {"met": [true, false, false], "ahead": {"danger": [1, 1], "experience": 2}}}}}
-{"walk": true, "expect": {"said": ["Floor 1 has what it asked for: have some terrain", "Floor 2 doesn't have what it asked for: leave no empty places", "Floor 3 doesn't have"]}}
-{"walk": true, "expect": {"said": ["Mending 2, because floor 2", "Harrying, because floor 3"], "enemies": [{"at": "r1", "id": "rat", "auras":{"mending":2,"harrying":1}}, {"at": "r2", "id": "rat", "auras":{"mending":2,"harrying":1}}]}}
+{"walk": true, "expect": {"said": ["Floor 1 has what it asked for: have some terrain", "Floor 2 doesn't have what it asked for: leave no empty places", "Floor 3 doesn't have", "Mending 2, because floor 2", "Harrying, because floor 3"], "enemies": [{"at": "r1", "id": "rat", "auras":{"mending":2,"harrying":1}}, {"at": "r2", "id": "rat", "auras":{"mending":2,"harrying":1}}]}}

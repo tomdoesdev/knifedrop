@@ -9,16 +9,21 @@ import (
 // what happened. Auras have their own, in grants.go. The ones a script can use
 // are listed in scripts_game.go.
 
-func (f *Fight) damage(target Rank, n int, t DamageType) {
+func (f *Fight) damage(target Rank, n int, t DamageType) { f.blow(target, Sum{{N: n}}, t) }
+
+// blow is some damage that already knows where it came from.
+func (f *Fight) blow(target Rank, why Sum, t DamageType) {
 	i := f.enemyAt(target)
 	if i < 0 || f.stops(f.Enemies[i].num) {
 		return // it died earlier in the same card, or this never hit it
 	}
 	e := &f.Enemies[i]
-	n = f.sheltered(*e, f.softened(e.num, n+f.bonus+f.extra(e.num, DamageTaken), t))
+	why = why.with(f.bonus...).with(f.movedBonus(e.num)).with(f.exposure(e.num)...)
+	why = f.sheltered(*e, f.softened(e.num, why, t))
+	n := why.total()
 	defer f.afterBlow(e.num, n)()
 	e.Health -= n
-	hurt := Event{Kind: EnemyHurt, Target: target, Amount: n, Type: t}
+	hurt := Event{Kind: EnemyHurt, Target: target, Amount: n, Type: t, Sum: why}
 	if f.swinging {
 		hurt.Card = f.using // distinguish direct blows from damage caused by reactions
 	}
@@ -41,6 +46,7 @@ func (f *Fight) afterBlow(who Subject, n int) func() {
 	}
 	m, thorns := f.about(who, n), f.extra(who, DamageReturned)
 	return func() {
+		f.cleave(m.at)
 		f.happens(You, onBlow, m)
 		f.prick(You, thorns)
 	}
@@ -66,9 +72,16 @@ func (f *Fight) push(from Rank) {
 	if i < 0 || !room || f.stands(f.Enemies[i].num) {
 		return
 	}
+	f.pushTo(i, to)
+}
+
+// pushTo shares collision and trap resolution across push distances.
+func (f *Fight) pushTo(i int, to Rank) {
+	from := f.Enemies[i].At
 	pushed, into := f.Enemies[i].num, f.whoIsAt(to)
 	f.swapInto(i, to)
 	f.tell(pushed, Event{Kind: EnemyPushed, Target: to})
+	f.pushedDamage(to)
 	f.springs(to)
 	f.springs(from)
 	f.collide(pushed, into)
@@ -87,16 +100,24 @@ func (f *Fight) toFront(from Rank, how EventKind) {
 	if i < 0 || from == 0 {
 		return
 	}
-	f.swapInto(i, 0)
-	f.tell(f.Enemies[i].num, Event{Kind: how, Target: 0})
-	f.springs(0)
+	f.pullTo(i, 0, how)
+}
+
+// pullTo runs traps at both ends of the swap.
+func (f *Fight) pullTo(i int, to Rank, how EventKind) {
+	from := f.Enemies[i].At
+	f.swapInto(i, to)
+	f.tell(f.Enemies[i].num, Event{Kind: how, Target: to})
+	f.springs(to)
 	f.springs(from)
 }
 
 // swapInto moves an enemy, and gives its old place to anyone in the new one.
 func (f *Fight) swapInto(i int, to Rank) {
 	from := f.Enemies[i].At
+	f.gearTurn.moved = append(f.gearTurn.moved, f.Enemies[i].num)
 	if other := f.enemyAt(to); other >= 0 {
+		f.gearTurn.moved = append(f.gearTurn.moved, f.Enemies[other].num)
 		f.Enemies[other].At = from
 		f.tell(f.Enemies[other].num, Event{Kind: EnemyMoved, Target: from})
 	}
@@ -134,18 +155,19 @@ func (f *Fight) killWith(i, left int) {
 
 // hurtPlayer takes block off first, then whatever you dodge, and returns how much got
 // through. If something stops it, or you dodge all of it, it never hit you.
-func (f *Fight) hurtPlayer(by Enemy, n int, t DamageType) int {
+func (f *Fight) hurtPlayer(by Enemy, why Sum, t DamageType) int {
 	if f.stops(You) {
 		return 0
 	}
+	n := why.total()
 	blocked := f.soak(n)
-	dodged := f.getAway(by.num, n-blocked)
+	dodged := f.getAway(by.num, n-blocked, why)
 	if dodged > 0 && dodged == n {
 		return 0
 	}
 	through := n - blocked - dodged
 	f.Health -= through
-	f.tell(by.num, Event{Kind: PlayerAttacked, Amount: through, Blocked: blocked, Type: t})
+	f.tell(by.num, Event{Kind: PlayerAttacked, Amount: through, Blocked: blocked, Type: t, Sum: why})
 	f.wasHit(You)
 	f.prick(by.num, f.extra(You, DamageReturned))
 	if through > 0 {

@@ -1,7 +1,8 @@
 {"note":"Without that, a fight ending clears the line."}
-{"run":{"seed":1,"talents":["bare_hands"],"deck":["totem","totem","lightning","lightning","lightning"],"delve":{"id":"crown","row":["rats[rat+rat]","","skeletons[skeleton]"],"belt":["bomb","bomb","bomb"]}}}
+{"run":{"seed":1,"talents":["bare_hands"],"deck":["totem","totem","lightning","lightning","lightning"],"delve":{"id":"crown","row":["rats[rat+rat]","","skeletons[skeleton]"]},"equipped":["greatsword"]}}
 {"walk":true}
 {"play":"totem","at":"r3"}
 {"play":"lightning","at":"r1"}
-{"belt":"bomb","at":"r1"}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
 {"walk":true,"expect":{"placed":{}}}

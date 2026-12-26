@@ -1,7 +1,9 @@
-{"note": "You choose whether to open a coffin once you're there. If it goes well, you find 2 items. They don't add threat for being in your hand as this round ends."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "path": ["camp"], "row": ["", "", "", "", "coffin"]}}}
-{"open": true, "fails": "can't do that now"}
-{"walk": true, "expect": {"run": {"between": true, "delve": {"phase": "walk", "hand": []}}}}
-{"open": true, "expect": {"said": ["it goes well"], "run": {"delve": {"phase": "walk", "following": []}}}}
-{"open": true, "fails": "nothing to open"}
-{"walk": true, "expect": {"run": {"threat": 0}}}
+{"note":"You choose whether to open a coffin once you're there. If it goes well, you find 2 items. They don't add threat for being in your hand as this round ends."}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","path":["camp"],"row":["","","","","coffin"]}}}
+{"open":true,"fails":"can't do that now"}
+{"walk":true,"expect":{"run":{"between":true,"delve":{"phase":"walk","hand":[]}}}}
+{"open":true,"expect":{"said":["it goes well"]}}
+{"pick":"none"}
+{"pick":"none","expect":{"run":{"delve":{"phase":"walk","following":[]}}}}
+{"open":true,"fails":"nothing to open"}
+{"walk":true,"expect":{"run":{"threat":0}}}

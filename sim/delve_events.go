@@ -26,7 +26,6 @@ type Odds struct {
 	Place       int
 	Good, Marks int
 	Well, Badly string // what would come of it
-	Left        int    // items you'd have no room for, if it goes well
 }
 
 // goodMarks is how many of a gamble's marks are good, if it's in a place.
@@ -63,10 +62,8 @@ func (r *Run) Odds() []Odds {
 func (r *Run) oddsAt(i int) Odds {
 	c := r.Delve.Row[i]
 	g := c.Kind().Gamble
-	v := newDelver(r.Person.clone(), r.Delve.clone(), r.seed)
-	v.happen(g.onWell, c.Level, passing{from: c.Kind().Name, card: c.clone()})
 	return Odds{Place: i, Good: r.Delve.goodMarks(i), Marks: gambleMarks,
-		Well: said(g.onWell, c.Level), Badly: said(g.onBadly, c.Level), Left: v.leftBehind()}
+		Well: said(g.onWell, c.Level), Badly: said(g.onBadly, c.Level)}
 }
 
 // canTry says why you can't take a gamble where you're standing.
@@ -90,7 +87,9 @@ func (v *delver) try() {
 	}
 	v.emit(Event{Kind: kind, Name: k.Name})
 	v.happen(comes, c.Level, passing{from: k.Name, card: c})
-	v.settle()
+	if !v.offerLoot() {
+		v.settle()
+	}
 }
 
 // follow is for someone you've let loose. They catch up with you in your next fight,
@@ -130,7 +129,7 @@ func (d *Delve) give(t, c *DelveCard) {
 func (d *Delve) ungive(c *DelveCard) {
 	t := c.Given
 	c.Given = nil
-	d.hang(t)
+	d.Hand = append(d.Hand, t)
 }
 
 // handOver is for the end of a round. Whoever you gave a card to goes off with it.
@@ -152,7 +151,7 @@ func (v *delver) comeBack() {
 	back := v.Delve.Kept
 	v.Delve.Kept = nil
 	for _, c := range back {
-		v.Delve.hang(c)
+		v.Delve.Hand = append(v.Delve.Hand, c)
 		v.emit(Event{Kind: CardReturned, Name: c.Name()})
 	}
 }

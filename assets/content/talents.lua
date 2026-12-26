@@ -58,7 +58,7 @@ card { id = "fake_out",        name = "Fake Out", description = "Draw {bonus}. I
 card { id = "dazing_headbutt", name = "Dazing Headbutt", description = "Deal {damage}.\nStun target.", cost = 2, on_use = { damage(3), apply("stunned") } }
 card { id = "push_kick",       name = "Push Kick", description = "Deal {damage}.\nPush {push}.", cost = 1, on_use = { damage(2), push() } }
 card { id = "weave",           name = "Weave", description = "Dodges cost at most {dodge_cost} each this turn.", cost = 1, on_use = { gain("weaving") } }
-card { id = "breather",        name = "Breather", description = "Recover {recover}.\nEnd your turn.", cost = 0, on_use = { recover(4), end_turn() } }
+card { id = "breather",        name = "Breather", description = "Recover {recover}. Gain Alacrity {alacrity} for 2 turns.\nEnd your turn.", cost = 0, on_use = { recover(4),gain("alacrity", 1, 2),end_turn() } }
 card { id = "uppercut",        name = "Uppercut", description = "Deal {damage}.\nEnd your turn.", cost = 0, on_use = { damage(10), end_turn() } }
 chain { id = "one_two", name = "One-two", cards = { "jab", "jab" }, consecutive = true, earns = "uppercut" }
 

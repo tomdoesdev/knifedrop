@@ -13,21 +13,22 @@ import (
 
 func modulo(a, b float64) float64 { return math.Mod(a, b) }
 
-// How long you look round a room before you go on by yourself.
-const lookRound = 1150.0
+// How long you stand somewhere before you go on by yourself.
+const lookRound = 500.0
 
 // walk is going through the board, a room at a time.
 func (a *app) walk(p pen) {
 	a.hall(p)
 	a.zone(zone{id: "stone", w: wide, h: high, do: a.letGo})
 	r := a.view.Row
-	if at := r.At - 1; at >= 0 && at < len(r.Places) {
+	switch at := r.At - 1; {
+	case r.Paused:
+		a.whosNext(p)
+	case at >= 0 && at < len(r.Places):
 		a.roomAround(p, r.Places[at].Card)
 	}
 	a.standAt(p, walkAt)
 	a.strip(p)
-	p.symbol("bag", 84, 1008, 34, bone)
-	a.carriedBelt(p)
 	a.crossroads(p)
 	a.topBar(p)
 	a.dragCard(p)
@@ -44,8 +45,22 @@ func (a *app) roomAround(p pen, c *player.RowCard) {
 	}
 	p.glow(1100, 500, 420, 330, hex("#ffcf7a"), .32)
 	p.picture(a.kit.picture("board/"+string(c.ID)), 620, 268, 960, 494)
-	if len(c.Tools) > 0 {
-		p.itemPicture(string(c.Tools[0].ID), 840, 640, 90)
+}
+
+// whosNext is who's waiting for you in the dark, when you've stopped just before a fight.
+func (a *app) whosNext(p pen) {
+	fights := a.view.Row.Ahead.Fights
+	if len(fights) == 0 {
+		return
+	}
+	var who []sim.EnemyID
+	for i := fights[0].From; i <= fights[0].Last; i++ {
+		who = append(who, a.cardAt(i).Who...)
+	}
+	who = who[:min(len(who), a.view.Ranks)]
+	p.glow((rankX(0)+rankX(sim.Rank(len(who)-1)))/2+100, 560, 260+110*float64(len(who)), 330, hex("#d5301f"), .3)
+	for i, id := range who {
+		a.posed(p.faded(.6), string(id), rankX(sim.Rank(i))+100, floor, foeTall)
 	}
 }
 
@@ -78,8 +93,7 @@ func (a *app) standAt(p pen, x float64) {
 	a.zone(zone{id: "you", x: x - 110, y: floor - youTall, w: 220, h: youTall + 40, tip: func() *tip { return a.aboutYou() }})
 }
 
-// strip is a small board, with where you are on it. It's also where you use your belt, on
-// whatever's still ahead.
+// strip is a small board, with where you are on it.
 func (a *app) strip(p pen) {
 	r := a.view.Row
 	for i, s := range r.Places {
@@ -99,57 +113,21 @@ func (a *app) strip(p pen) {
 	}
 }
 
-// stripZone is somewhere you could put the tool you're holding, or take back the last one you did.
 func (a *app) stripZone(p pen, i int, x, y float64) {
 	c := a.view.Row.Places[i].Card
 	z := zone{id: fmt.Sprintf("strip%d", i), x: x, y: y, w: 56, h: 56, do: a.letGo, tip: func() *tip { return a.aboutRowCard(*c) }}
-	z.drop = func() { a.putIn(i) }
-	if n := len(c.Tools); n > 0 {
-		last := c.Tools[n-1]
-		p.box(x+27, y+27, 23, 23, ink)
-		p.itemPicture(string(last.ID), x+38, y+38, 20)
-		if last.CanBack {
-			z.do = func() { a.do(sim.Command{Kind: sim.TakeBack, Num: last.Num}) }
-			z.tip = func() *tip {
-				t := a.aboutRowCard(*c)
-				t.rows = append(t.rows, tipRow{text: "Click to take back the " + last.Name})
-				return t
-			}
-		}
-	}
-	if held := a.carried(); held != nil && slices.Contains(held.Fits, i+1) {
-		z.do = z.drop
-		p.frame(x, y, 50, 50, 4, pick(a.hot(z.id), pale, lamp))
-	}
 	a.zone(z)
 }
 
-// lingering is whether you're busy with your belt, so you shouldn't walk on by yourself.
-func (a *app) lingering() bool {
-	return a.carrying != 0 || a.beltHelps() && (strings.HasPrefix(a.ptr.hot, "slot") || strings.HasPrefix(a.ptr.hot, "strip"))
-}
-
-// beltHelps is whether there's anything ahead that you could use your belt on, or already have.
-func (a *app) beltHelps() bool {
-	r := a.view.Row
-	return slices.ContainsFunc(r.Belt, func(c *player.RowCard) bool { return c != nil && len(c.Fits) > 0 }) ||
-		slices.ContainsFunc(r.Places, func(s player.Spot) bool {
-			return slices.ContainsFunc(onTop(s.Card), func(c *player.RowCard) bool { return c.CanBack })
-		})
-}
-
-// crossroads is anything to choose here: a gamble, or resting before you go on.
+// crossroads is anything to choose here: a gamble, or remembering something before a fight.
 func (a *app) crossroads(p pen) {
 	open, on := a.offers(sim.OpenUp), a.offers(sim.WalkOn)
 	switch {
 	case open != nil:
 		a.fork(p, append(sim.Signs{{Means: sim.SignHoldingOn}, {Means: sim.SignThen}}, a.gamble(p)...), open, on)
-	case on == nil:
-	case a.view.CanGrow:
+	case a.view.Row.Paused && a.view.CanGrow && on != nil:
 		w := a.offer(p, 760, "grow", sim.Signs{{Means: "memory", N: a.view.Memories}, {Means: sim.SignThen}, {Means: sim.SignGrowing}}, true, a.opens("talents"), saying("Remember something", "You've enough to take a talent"))
 		a.offer(p, 760+w+36, "go", sim.Signs{{Means: sim.SignStarting}}, false, func() { a.do(on.Command) }, saying(on.Name, on.Note))
-	case a.lingering():
-		a.offer(p, 760, "go", sim.Signs{{Means: sim.SignStarting}}, false, func() { a.do(on.Command) }, saying(on.Name, on.Note))
 	}
 }
 
@@ -209,15 +187,51 @@ func (a *app) offer(p pen, x float64, id string, line sim.Signs, main bool, do f
 // walking is whether you're in a room that you're only passing through.
 func (a *app) walking() bool { return a.scene == "run" && strings.HasPrefix(a.where(), "walk") }
 
-// goOn walks to the next room, once you've had a look at this one. It waits if there's
-// anything to choose, or you're using your belt.
+// goOn walks on by yourself, if you're standing somewhere with nothing left to choose. That's
+// only after carrying on with a run, or once you've spent what you stopped to spend.
 func (a *app) goOn() {
-	busy := !a.walking() || a.next != nil || a.fade != nil || a.over != "" || a.now-a.since < lookRound
-	on := a.offers(sim.WalkOn)
-	if busy || a.lingering() || on == nil || a.view.CanGrow || a.offers(sim.OpenUp) != nil || a.script != nil && a.script.manual {
+	if !a.walking() || a.next != nil || a.fade != nil || a.over != "" || a.now-a.since < lookRound || !a.onlyPassing(a.view) {
 		return
 	}
-	a.do(on.Command)
+	a.do(sim.Command{Kind: sim.WalkOn})
+}
+
+// onlyPassing is whether there's nothing here for you to do but walk on.
+func (a *app) onlyPassing(v player.View) bool {
+	if a.script != nil && a.script.manual || !v.Between || v.Row == nil || v.Row.Phase != sim.Walking {
+		return false
+	}
+	choosing := offered(v, sim.OpenUp) != nil || v.Row.Paused && v.CanGrow
+	return !choosing && offered(v, sim.WalkOn) != nil
+}
+
+// passBy walks on without showing you the room, if there's nothing in it for you. Whatever
+// happens on the way is shown over what's already on the screen.
+func (a *app) passBy() bool {
+	if !a.onlyPassing(*a.next) || a.next.Row.Paused { // you might still be looking at your talents
+		return false
+	}
+	events, ok := a.send(sim.Command{Kind: sim.WalkOn})
+	if !ok {
+		return false
+	}
+	if i := slices.IndexFunc(events, func(e sim.Event) bool { return e.Kind == sim.FightStarted }); i >= 0 {
+		events = events[:i] // the rest belongs to the next screen
+	}
+	a.passed = true
+	a.direct(events)
+	a.then(a.walkOff)
+	a.wait(walkingOff)
+	return true
+}
+
+// How long you see yourself leave.
+const walkingOff = 340.0
+
+func (a *app) walkOff() {
+	you := a.you()
+	you.goal = wide + 200
+	you.play("walk", a.now)
 }
 
 // stop is somewhere on the map: a camp, a vault, or a crypt.
@@ -287,7 +301,7 @@ func (a *app) lookAtMap(p pen) {
 // carryingNow is what you'd be taking with you.
 func (a *app) carryingNow(p pen) {
 	v := a.view
-	n := len(slices.DeleteFunc(slices.Clone(v.Row.Belt), func(c *player.RowCard) bool { return c == nil }))
+	n := len(v.Equipped)
 	line := sim.Signs{{Means: "heart", N: v.Health}}
 	if v.Strains > 0 {
 		line = append(line, sim.Sign{Means: sim.SignBadCard, N: v.Strains})
@@ -403,13 +417,18 @@ func (a *app) cave(p pen, i int, way *player.Choice) {
 	a.zone(z)
 }
 
-// memory is choosing cards from one that isn't yours.
+// memory shows each offered card before it can enter the permanent deck.
 func (a *app) memory(p pen) {
 	r := a.view.Row
 	a.hall(p)
 	p.box(0, 0, wide, high, faint(ink, .72))
 	p.glow(960, 250, 420, 330, hex("#bfe9f2"), .42)
-	p.picture(a.kit.picture("board/unknown_memory"), 720, 76, 480, 247)
+	if r.Found[0].Item {
+		p.write(bold, 56, 960, 170, lamp, middle, "Equipment found")
+		p.write(label, 32, 960, 242, bone, middle, "Take the card for your deck or leave it here")
+	} else {
+		p.picture(a.kit.picture("board/unknown_memory"), 720, 76, 480, 247)
+	}
 	k := min(1.5, 9/float64(max(4, len(r.Found)+2)))
 	for i, c := range r.Found {
 		x := 960 + (float64(i)-float64(len(r.Found)-1)/2)*(cardWide*k+80)

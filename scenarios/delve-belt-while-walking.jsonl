@@ -1,7 +1,0 @@
-{"note": "A tool on your belt can go on anything ahead of you while you walk. It only works once, so it doesn't go back into the deck."}
-{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["quiet_corner", "skeletons[skeleton]"], "belt": ["rope", "lure"], "hand": ["sword"]}}}
-{"walk": true}
-{"put": "sword", "in": 2, "fails": "can't do that now"}
-{"put": "rope", "in": 1, "fails": "can't do that now"}
-{"put": "rope", "in": 2}
-{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "skeleton", "auras":{"immobilized":{"stacks":1,"turns":2}}}], "run": {"delve": {"belt": ["", "lure", ""], "deck": 0}}}}

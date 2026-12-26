@@ -1,7 +1,0 @@
-{"note": "A Rope ties monsters to where they stand, so they can't move for two turns. A Holy Symbol makes undead easier to hurt, and a Fine Sword makes you hit harder."}
-{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["skeletons[skeleton+skeleton+archer]:3x3"], "hand": ["rope", "holy", "sword"]}}}
-{"put": "rope", "in": 1}
-{"put": "holy", "in": 1}
-{"put": "sword", "in": 1, "expect": {"run": {"delve": {"row": ["skeletons:3x3+rope+holy+sword", "", "", "", "", "", "", "", ""]}}}}
-{"walk": true, "expect": {"auras":{"fierce":2}, "enemies": [{"at": "r1", "id": "skeleton", "auras":{"immobilized":1,"vulnerability":2,"mending":2,"undying":1}}, {"at": "r2", "id": "skeleton", "auras":{"immobilized":1,"vulnerability":2,"mending":2,"undying":1}}, {"at": "r6", "id": "archer", "auras":{"immobilized":1,"vulnerability":2,"mending":2,"undying":1}}]}}
-{"play": "punch", "at": "r1", "expect": {"enemies": [{"at": "r1", "health": 8}, {"at": "r2"}, {"at": "r6"}]}}

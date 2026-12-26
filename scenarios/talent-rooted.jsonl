@@ -1,8 +1,8 @@
-{"note": "Rooted: a totem that's still standing when you win stays behind, in the next empty place on the board. Monsters beside it have Vulnerability, so they're easier to hurt. You can stop there, so it's a gap too."}
-{"run": {"seed": 1, "talents": ["rooted"], "deck": ["totem", "totem", "totem", "totem", "totem"], "delve": {"id": "crown", "row": ["rats[rat+rat]", "", "skeletons[skeleton]"], "belt": ["bomb", "bomb", "bomb"]}}}
-{"walk": true}
-{"play": "totem", "at": "r4"}
-{"belt": "bomb", "at": "r1"}
-{"expect": {"run": {"between": true, "delve": {"row": ["trinket", "standing_totem", "skeletons", "", "", "", "", "", ""]}}}}
-{"walk": true}
-{"walk": true, "expect": {"auras":{"caught_breath":1,"rooted":1}, "enemies": [{"at": "r1", "auras":{"vulnerability":2}}]}}
+{"note":"Rooted: a totem that's still standing when you win stays behind, in the next empty place on the board. Monsters beside it have Vulnerability, so they're easier to hurt. You can stop there, so it's a gap too."}
+{"run":{"seed":1,"talents":["rooted"],"deck":["totem","totem","totem","totem","totem"],"delve":{"id":"crown","row":["rats[rat+rat]","","skeletons[skeleton]"]},"equipped":["greatsword"]}}
+{"walk":true}
+{"play":"totem","at":"r4"}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
+{"expect":{"run":{"between":true,"delve":{"row":["trinket","standing_totem","skeletons","","","","","",""]}}}}
+{"walk":true,"expect":{"auras":{"caught_breath":1,"rooted":1},"enemies":[{"at":"r1","auras":{"vulnerability":2}}]}}

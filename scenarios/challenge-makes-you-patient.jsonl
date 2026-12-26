@@ -7,6 +7,5 @@
 {"drop": ["punch#2", "punch#4"]}
 {"play": "punch", "at": "r1"}
 {"play": "punch", "at": "r2"}
-{"walk": true, "expect": {"said": ["Challenge kept"], "run": {"auras":{"patient":1}}}}
-{"walk": true}
+{"walk": true, "expect": {"said": ["Challenge kept"]}}
 {"end": true, "expect": {"drop": 1}}

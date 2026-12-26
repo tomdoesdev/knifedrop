@@ -17,7 +17,7 @@ show(DEFS + hall() + front + `<div class="abs" style="left:1000px;top:230px;widt
     { id: 'skeleton_warrior', at: 1, health: 6, max: 10, plan: { in: 1, what: '5 knife' } },
   ].map(enemy).join('')
   + dots(0) + pips('ooooooddd.') + hand([{ ...CARDS.flurry, cls: 'lit' }, 'pushkick', 'sand', 'strain', 'breather'])
-  + belt([['sigil', '#f4e8cf'], null, null], false) + piles(3, 9) + end(5)
+  + equipped([['bell', '#ffe08a'], null, null], false) + piles(3, 9) + end(5)
   + topbar({ threat: 100, xp: 1, cards: 24, dare: `<div class="dare">${icon('mist', 'time')}${fx('no burst')}${icon('clear', 'ok')}</div>` })
   + `<div class="abs" style="left:636px;top:762px;z-index:30;display:flex;align-items:center;gap:8px;background:#ffe0a0;color:#120d1d;padding:3px 14px 5px;font-size:25px;--cut:#ffe0a0;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%)">${icon('chain')}<b style="font-size:21px">1/2</b>${icon('then')}<span style="font-size:30px;display:flex">${icon('bonus')}</span></div>`)
 </script>

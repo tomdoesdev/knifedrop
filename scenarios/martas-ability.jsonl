@@ -1,7 +1,7 @@
-{"note": "Marta can lower her exertion by 4 once a fight. It takes her quick action."}
-{"setup": {"seed": 1, "adventurer": "marta", "exertion": 9, "belt": ["potion"], "hand": ["punch"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "skeleton", "at": "r1", "health": 30, "step": 1}]}}
-{"play": "punch", "expect": {"locked":2, "exertion": 6}}
-{"ability": true, "expect": {"exertion": 2, "quick": false}}
-{"belt": "potion", "fails": "already used your quick action"}
-{"end": true}
-{"ability": true, "fails": "used your ability this fight"}
+{"note":"Marta can lower her exertion by 4 once a fight. It takes her quick action."}
+{"setup":{"seed":1,"adventurer":"marta","exertion":9,"hand":["punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","health":30,"step":1}],"equipped":["buckler"]}}
+{"play":"punch","expect":{"locked":2,"exertion":6}}
+{"ability":true,"expect":{"exertion":2,"quick":false}}
+{"fails":"already used your quick action","activate":"buckler"}
+{"end":true}
+{"ability":true,"fails":"used your ability this fight"}

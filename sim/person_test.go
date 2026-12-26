@@ -26,7 +26,7 @@ func followFight(t *testing.T, seed uint64) (alike int) {
 	n := int(seed)
 	enemies := lineUp(append(slices.Clone(lineUps[n%len(lineUps)]), "skeleton", "drummer")) // so some have to wait
 	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: 50, MaxHealth: 50, Talents: someTalents(n),
-		Belt: everyItem}, enemies)
+		Equipped: testGear}, enemies)
 	c := newClient(f)
 	for f.Outcome == Ongoing {
 		if err := c.watch(mustApply(t, f, pickOne(choose, f.Legal()))); err != nil {

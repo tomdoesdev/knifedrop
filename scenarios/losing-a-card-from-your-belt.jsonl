@@ -1,6 +1,0 @@
-{"note":"Anything on your belt works once, even something that would go back in the deck from your hand. In a fight, a used item never comes back either."}
-{"run":{"seed":1,"health":20,"deck":["roundhouse","roundhouse","roundhouse","roundhouse","roundhouse"],"delve":{"id":"crown","row":["rats[rat+rat]","","rats[rat+rat]"],"belt":["potion"]}}}
-{"walk":true}
-{"belt":"potion","expect":{"health":32,"belt":[],"discard":[],"graveyard":[]}}
-{"play":"roundhouse","at":"r1","expect":{"run":{"delve":{"belt":["","",""],"deck":0}}}}
-{"walk":true,"expect":{"belt":[]}}

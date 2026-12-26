@@ -98,7 +98,7 @@ delve_ask { id = "mixed", name = "Have three different kinds of card", met = fun
 -- once you've walked the board. "on_unmet" is what everyone on the last floor starts with,
 -- for every one that didn't.
 
--- The Keepers. You can stack tools on one, like any other monster. What each has in
+-- The Keepers. What each has in
 -- "on_unmet" makes more of how he already fights, and every one of the three asks something
 -- different of you.
 
@@ -215,35 +215,6 @@ delve_card { id = "prisoner", name = "Another Prisoner", kind = "event", on_give
 
 delve_card { id = "standing_totem", name = "Totem", kind = "event", stands_for = "totem", on_reach = { catch_breath() }, beside = { monster = { apply("vulnerability", 2) } } }
 
--- Tools, which you stack on something else, or keep on your belt. "on" is kinds or tags of
--- card. "while_on" is what it does to that card, "on_fight" is what everyone starts with if
--- you fight there, and "on_past" is once you're past it. "in_fight" is the item it is if you
--- use it from your belt in a fight, or one for each level.
---
--- Only one of each fits on a card, unless "fits" says otherwise. It's told how many of the
--- same are already there.
-
-local function always(already) return true end
-
-delve_card { id = "rope", name = "Rope", kind = "tool", on = { "monster", "keeper" }, on_fight = { apply("immobilized", 1, 2) }, in_fight = { "rope" } }
-delve_card { id = "potion", name = "Potion", kind = "tool", on_descend = { grow() }, fits = always, on = { "monster" }, on_past = { heal { 8, 14, 22 } }, in_fight = { "potion", "strong_potion", "best_potion" } }
-delve_card { id = "lure", name = "Lure", kind = "tool", on = { "monster" }, while_on = { level(1) } }
-delve_card { id = "sword", name = "Fine Sword", kind = "tool", on_descend = { grow() }, fits = always, on = { "monster", "keeper" }, on_fight = { gain("fierce", { 2, 3, 4 }) } }
-delve_card { id = "holy", name = "Holy Symbol", kind = "tool", on_descend = { grow() }, on = { "undead" }, on_fight = { apply("vulnerability", { 2, 4, 6 }) } }
-delve_card { id = "fireball", name = "Scroll of Fireball", kind = "tool", on = { "monster", "keeper" }, on_fight = { apply("burning", 2) }, in_fight = { "fireball" } }
-delve_card { id = "flash_powder", name = "Flash Powder", kind = "tool", on = { "monster", "keeper" }, on_fight = { apply("blinded") }, in_fight = { "flash_powder" } }
-delve_card { id = "bomb", name = "Bomb", kind = "tool", on = { "monster", "keeper" }, on_fight = { apply("vulnerability", 3, "hit") }, in_fight = { "bomb" } }
-delve_card { id = "oil", name = "Oil", kind = "tool", on = { "monster", "keeper" }, on_fight = { gain("fierce", 3) }, in_fight = { "oil" } }
-delve_card { id = "knife", name = "Throwing Knife", kind = "tool", on = { "monster", "keeper" }, on_fight = { apply("bleeding", 2) }, in_fight = { "knife" } }
-
--- Nobody starts with these. You have to find them.
-
-delve_card { id = "bandage", name = "Bandage", kind = "tool", on = { "monster" }, on_past = { heal(6) }, in_fight = { "bandage" } }
-delve_card { id = "waterskin", name = "Waterskin", kind = "tool", on = { "monster" }, on_past = { clear_strain(1) }, in_fight = { "waterskin" } }
-delve_card { id = "water_flask", name = "Flask of water", kind = "tool", on = { "monster", "keeper" }, on_fight = { apply("soaked") }, in_fight = { "water_flask" } }
-delve_card { id = "fused_bomb", name = "Fused bomb", kind = "tool", on = { "monster", "keeper" }, on_fight = { apply("fused") }, in_fight = { "fused_bomb" } }
-delve_card { id = "healing_flask", name = "Healing flask", kind = "tool", fits = always, on = { "monster" }, on_past = { heal(5) }, in_fight = { "healing_flask" } }
-
 -- Where the paths on a level's map lead. What's in "on_arrive" happens when you get there,
 -- and "on_open" is only if you choose to open it. "guard" waits in the last place of
 -- the board before it.
@@ -256,14 +227,14 @@ delve_stop {
 }
 delve_stop { id = "stairs", name = "Stairs", on_met = { heal(6), clear_strain(1), heal(6) }, on_arrive = { go_down() } }
 
--- The dungeons. Each level lists what's in its deck. "finds" is the tools you can find.
+-- The dungeons. Each level lists what's in its deck. "finds" is the equipment cards you can find.
 --
 -- "on_round" is as each round starts, and when the Keeper comes. "on_win" is after each
 -- fight. "on_notice" is for each level of threat you reach, and again for each of them when
 -- you go down a level. These are the same in every dungeon, apart from what the Keeper
 -- sends when he notices you.
 
-local finds = { "sword", "holy", "lure", "potion", "rope", "knife", "bomb", "oil", "bandage", "flash_powder", "waterskin", "water_flask", "fused_bomb", "healing_flask", "fireball" }
+local finds = { "burning_gauntlet", "hookblade", "buckler", "greatsword", "iron_boots", "bell_charm" }
 
 -- The dungeon puts its own monsters on the board, and there are more of them further down.
 -- A guard is one of them, and so is the Keeper.

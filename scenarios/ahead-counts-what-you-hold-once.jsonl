@@ -1,5 +1,4 @@
-{"note": "You owe threat for what you were holding as you set off. It's still ahead of you while you walk, and it's only counted once."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["quiet_corner", "chest"], "hand": ["rats:2", "rope"], "path": ["camp"]}}, "expect": {"run": {"delve": {"ahead": {"threat": 5}}}}}
-{"walk": true, "expect": {"run": {"threat": 0, "delve": {"ahead": {"threat": 5}}}}}
-{"walk": true, "expect": {"run": {"threat": 0, "delve": {"ahead": {"threat": 5}}}}}
-{"walk": true, "expect": {"run": {"threat": 5}}}
+{"note":"You owe threat for what you were holding as you set off. It's still ahead of you while you walk, and it's only counted once."}
+{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["quiet_corner","coffin","chest"],"hand":["rats:2","quiet_corner"],"path":["camp"]}},"expect":{"run":{"delve":{"ahead":{"threat":5}}}}}
+{"walk":true,"expect":{"run":{"threat":0,"delve":{"ahead":{"threat":5}}}}}
+{"walk":true,"expect":{"run":{"threat":5}}}

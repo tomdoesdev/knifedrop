@@ -40,7 +40,6 @@ const (
 	// These come from a run, not a fight.
 	FightStarted     // Amount is its number
 	ItemFound        // Name
-	ItemsLeft        // Amount you had no room for
 	StillStrained    // Amount is how many Strains you've come out of the fight with
 	StrainRested     // Amount is how many are left
 	MemoriesGained   // Amount
@@ -130,6 +129,7 @@ type Event struct {
 	Aura  AuraID // which one Text is, if it's someone getting or losing it
 	Which string // Name, and where they are if there's another like them
 	Cause Cause
+	Sum   Sum // for damage, how it came to that much
 }
 
 // cardEvent is something that happened to a card or item.

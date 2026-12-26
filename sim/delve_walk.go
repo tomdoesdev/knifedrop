@@ -11,8 +11,6 @@ func (d *Delve) check(c Command) error {
 		return d.canPlace(c.Num, c.Place)
 	case TakeBack:
 		return d.canTakeBack(c.Num)
-	case Buckle:
-		return d.canBuckle(c.Num)
 	case ResetBoard:
 		return d.canReset()
 	case WalkOn:
@@ -46,8 +44,6 @@ func (v *delver) do(c Command) {
 		d.place(c.Num, c.Place)
 	case TakeBack:
 		d.takeBack(c.Num)
-	case Buckle:
-		d.buckle(c.Num)
 	case ResetBoard:
 		d.reset()
 	case WalkOn:
@@ -55,7 +51,7 @@ func (v *delver) do(c Command) {
 			d.setOff()
 			v.tellAsks()
 		}
-		v.nextPlace()
+		v.walkOn()
 	case PickCard:
 		v.pickCard(c.Num)
 	case TakePath:
@@ -80,7 +76,7 @@ func (d *Delve) commands() []Command {
 			all = append(all, Command{Kind: PickCard, Num: i + 1})
 		}
 	}
-	for _, c := range slices.Concat(d.Hand, d.Belt, d.Row) {
+	for _, c := range slices.Concat(d.Hand, d.Row) {
 		if c != nil {
 			all = append(all, c.moves(len(d.Row))...)
 		}
@@ -94,27 +90,18 @@ func (c *DelveCard) moves(places int) []Command {
 	for _, each := range c.stack() {
 		all = append(all, Command{Kind: TakeBack, Num: each.Num})
 	}
-	all = append(all, Command{Kind: Buckle, Num: c.Num})
 	for i := range places {
 		all = append(all, Command{Kind: PlaceCard, Num: c.Num, Place: i + 1})
 	}
 	return all
 }
 
-// setOff is the end of setting out the board. What's on your belt stays there now.
+// setOff is the end of setting out the board.
 func (d *Delve) setOff() {
 	d.Phase, d.Owed = Walking, d.Holding()
+	d.Reminded = false // you could have spent it while you were setting out the board
 	d.settleAsks()
 	d.Start = nil // it's too late to go back
-	for _, c := range slices.Concat(d.Belt, d.Row) {
-		if c == nil {
-			continue
-		}
-		c.Fresh = false
-		for _, t := range c.Tools {
-			t.Fresh = false
-		}
-	}
 }
 
 // next is the next place with anything in it, or the end if there isn't one.
@@ -129,6 +116,36 @@ func (d *Delve) next() int {
 
 // catchBreath is what a gap does for you, and so does anywhere you can stop.
 func (v *delver) catchBreath() { v.Delve.Tired, v.Delve.Rested = false, true }
+
+// walkOn takes you past everything you'd only watch, up to the next thing that needs you: a
+// fight, something to open, or the end of the board.
+func (v *delver) walkOn() {
+	v.Delve.Paused = false
+	for !v.pauses() {
+		v.nextPlace()
+		if v.stopped() {
+			return
+		}
+	}
+}
+
+// pauses stops you just before a fight, if you've something new to spend. Everything you
+// passed on the way has already happened. It only asks once.
+func (v *delver) pauses() bool {
+	d := v.Delve
+	i := d.next()
+	if !d.Reminded || i == len(d.Row) || !d.Row[i].Kind().fights() || !v.canGrow() {
+		return false
+	}
+	d.Reminded, d.Paused = false, true
+	return true
+}
+
+// stopped is whether where you've got to needs you, or you aren't on your way any more.
+func (v *delver) stopped() bool {
+	d := v.Delve
+	return v.outcome != Ongoing || v.met != nil || d.Phase != Walking || d.untried(d.At)
+}
 
 // nextPlace takes you to the next card, and plays it out.
 func (v *delver) nextPlace() {
@@ -230,27 +247,9 @@ func (v *delver) become(i int, id DelveCardID, level int) {
 	v.emit(Event{Kind: CardLeft, Name: c.Kind().Name, Amount: level})
 }
 
-// pass is what happens once you're past a card, starting with the tools on it.
+// pass is what happens once you're past a card.
 func (v *delver) pass(c *DelveCard) {
-	tools := c.Tools
-	c.Tools = nil
-	for _, t := range tools {
-		v.useUp(t)
-	}
 	v.happen(c.Kind().onPast, c.Level, passing{from: c.Kind().Name, card: c})
-}
-
-// useUp is what a tool does once you're past the card it was on. After that it's gone,
-// unless it has more uses.
-func (v *delver) useUp(t *DelveCard) {
-	k := t.Kind()
-	v.happen(k.onPast, t.Level, passing{from: k.Name, card: t})
-	if t.charges() > 0 {
-		t.Spent++
-	}
-	if t.UsesLeft() > 0 {
-		v.Delve.hang(t)
-	}
 }
 
 // collect is everything you get for walking a board.
@@ -303,6 +302,7 @@ func (v *delver) beat(standing []CardID, fought Fought) {
 	v.claim(c, fought)
 	if c.Keeper {
 		v.gather()
+		d.Found = nil // There is no next fight to prepare for after the Keeper.
 		v.outcome = Won
 		return
 	}
@@ -318,6 +318,7 @@ func (v *delver) beat(standing []CardID, fought Fought) {
 func (v *delver) recallSome(n int) {
 	if n > 0 {
 		v.Memories += n
+		v.Delve.Reminded = true
 		v.emit(Event{Kind: MemoriesGained, Amount: n})
 	}
 }
@@ -326,6 +327,7 @@ func (v *delver) recallSome(n int) {
 func (v *delver) findKeepsake(percent int) {
 	if percent > 0 && v.canUseKeepsake() && v.chance(percent) {
 		v.Keepsakes++
+		v.Delve.Reminded = true
 		v.emit(Event{Kind: KeepsakeFound})
 	}
 }

@@ -1,5 +1,4 @@
 {"note": "You can't meet an Ogre until threat reaches 20, apart from one that's guarding something. The ones in the deck wait there."}
 {"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "path": ["camp"], "row": ["quiet_corner"], "deck": ["ogre", "ogre", "ogre", "chest", "chest", "chest", "chest", "chest"]}}}
 {"walk": true}
-{"walk": true}
 {"go": 2, "expect": {"run": {"delve": {"round": 2, "hand": ["chest", "chest", "chest", "chest", "chest"], "deck": 3}}}}

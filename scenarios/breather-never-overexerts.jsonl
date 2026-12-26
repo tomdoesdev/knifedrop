@@ -1,3 +1,4 @@
-{"note":"Breather costs nothing, so it can't overexert you, even when you're nearly out of breath."}
+{"note":"Breather costs nothing, even at 9 exertion. Ending the turn uses the first of its two turns of Alacrity."}
 {"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["breather"],"exertion":9,"enemies":[{"id":"rat","at":"r1"}]}}
-{"play":"breather","expect":{"round":2,"health":50,"exertion":6,"strains":0,"auras":{"striker":1,"fleet_footed":1}}}
+{"play":"breather","expect":{"round":2,"health":50,"exertion":5,"strains":0,"auras":{"striker":1,"fleet_footed":1,"alacrity":{"stacks":1,"turns":1}}}}
+{"end":true,"expect":{"round":3,"auras":{"striker":1,"fleet_footed":1}}}

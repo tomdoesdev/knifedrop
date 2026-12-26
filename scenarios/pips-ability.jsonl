@@ -1,9 +1,7 @@
-{"note":"Pip can spend a quick action to use as much of their belt as they like, until their turn ends. It works once a fight."}
-{"setup":{"seed":1,"adventurer":"pip","health":30,"belt":["knife","potion","knife","knife"],"hand":["brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1}]}}
-{"ability":true,"expect":{"quick":false}}
-{"belt":"knife","expect":{"enemies":[{"at":"r1","health":40}]}}
-{"belt":"potion","expect":{"health":42,"belt":["knife","knife"]}}
+{"note":"Light Fingers draws one bonus card once per combat and spends the shared quick action."}
+{"setup":{"seed":1,"adventurer":"pip","health":30,"hand":["brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1}],"equipped":["buckler"]}}
+{"ability":true,"expect":{"hand":["brace","brace"],"quick":false}}
+{"activate":"buckler","fails":"already used your quick action"}
 {"end":true}
 {"ability":true,"fails":"this fight"}
-{"belt":"knife","expect":{"enemies":[{"at":"r1","health":34}]}}
-{"belt":"knife","fails":"already used your quick action"}
+{"activate":"buckler","expect":{"charges":[1]}}

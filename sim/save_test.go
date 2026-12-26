@@ -27,18 +27,19 @@ func throughJSON(t *testing.T, s Save) Save {
 func stateOf(r *Run) string {
 	f := r.Fight
 	delve, _ := json.Marshal(r.Delve)
-	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Added, r.Threat, r.Made, r.Trees, r.Talents, r.Memories, r.Experience, r.Keepsakes, r.Cards, r.Carried, string(delve))
+	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Added, r.Threat, r.Made, r.Trees, r.Talents, r.Memories, r.Experience, r.Keepsakes, r.Cards, r.Worn, r.Carried, string(delve))
 	for _, a := range r.Auras() {
 		s += fmt.Sprint(" ", a.ID, a.Stacks, a.Left)
 	}
 	if !r.Between() {
-		s += fmt.Sprintf(" %d %d %d %v %#v %#v %#v", f.Round, f.Block, f.Exertion, f.Enemies, f.Hand, f.Draw, f.Belt)
+		s += fmt.Sprintf(" %d %d %d %v %#v %#v %#v", f.Round, f.Block, f.Exertion, f.Enemies, f.Hand, f.Draw, f.Equipped)
+		s += fmt.Sprintf(" %t %t %#v %#v %#v", f.QuickUsed, f.AbilityUsed, f.gearTurn, f.Discard, f.Graveyard)
 	}
 	return s
 }
 
 // Quitting at any moment and coming back has to leave you where the design
-// says: at the start of the fight, or wherever you were in the board. From there,
+// says: in the same turn, or wherever you were in the board. From there,
 // the same choices have to lead to the same place.
 func TestSavingAtEveryStep(t *testing.T) {
 	const each = 8 // seeds, in parts that can run at once
@@ -63,20 +64,14 @@ func saveThroughout(t *testing.T, seed uint64, saved map[bool]int) {
 	t.Helper()
 	choose, n := rand.New(rand.NewPCG(seed, 3)), int(seed)
 	r, _ := NewRun(seed, anyRun(n))
-	var since []Command // what you've done since the fight began
 	for r.Outcome == Ongoing {
 		s := mustSave(t, r)
 		saved[s.Fighting]++
-		again := comeBack(t, seed, s, since)
+		again := comeBack(t, s)
 		if got, want := stateOf(again), stateOf(r); got != want {
 			t.Fatalf("seed %d, fight %d: after coming back\n%s\nwant\n%s", seed, r.Number, got, want)
 		}
-		c, fight := r.anything(choose), r.Fight
-		since = append(since, c)
-		doBoth(t, seed, r, again, c)
-		if r.Between() || r.Fight != fight {
-			since = nil
-		}
+		doBoth(t, seed, r, again, r.anything(choose))
 	}
 	if _, err := r.Save(); !errors.Is(err, ErrNothingToSave) {
 		t.Errorf("saving a finished run: %v", err)
@@ -92,20 +87,12 @@ func mustSave(t *testing.T, r *Run) Save {
 	return s
 }
 
-// comeBack carries on from a save, and does everything since then again.
-func comeBack(t *testing.T, seed uint64, s Save, since []Command) *Run {
+// comeBack uses only the saved data, including any combat moves.
+func comeBack(t *testing.T, s Save) *Run {
 	t.Helper()
 	again, _, err := throughJSON(t, s).Continue()
 	if err != nil {
 		t.Fatal(err)
-	}
-	if s.Fighting {
-		again.weaken(int(seed))
-	}
-	for _, c := range since {
-		if _, err := again.Apply(c); err != nil {
-			t.Fatalf("seed %d: %+v worked before saving, but then: %v", seed, c, err)
-		}
 	}
 	return again
 }
@@ -113,8 +100,8 @@ func comeBack(t *testing.T, seed uint64, s Save, since []Command) *Run {
 // doBoth makes sure a command does the same thing to two runs.
 func doBoth(t *testing.T, seed uint64, r, again *Run, c Command) {
 	t.Helper()
-	a, err := r.applyWeakly(c, int(seed))
-	b, _ := again.applyWeakly(c, int(seed))
+	a, err := r.Apply(c)
+	b, _ := again.Apply(c)
 	if err != nil || !reflect.DeepEqual(a, b) {
 		t.Fatalf("seed %d: %v then %v, %v", seed, a, b, err)
 	}
@@ -153,8 +140,10 @@ func TestSavesThatCannotWork(t *testing.T) {
 	for want, spoil := range map[string]func(*Save){
 		"no card in your hand":                    func(s *Save) { s.Delve.Hand[0] = nil },
 		"no card in your deck":                    func(s *Save) { s.Delve.Deck[0] = nil },
-		"no card on top of rats":                  func(s *Save) { s.Delve.Hand[0] = &DelveCard{ID: "rats", Level: 1, Tools: []*DelveCard{nil}} },
 		"no card on top of skeletons":             func(s *Save) { s.Delve.Hand[0] = &DelveCard{ID: "skeletons", Level: 1, Pile: []*DelveCard{nil}} },
+		"this save is version 14":                 func(s *Save) { s.Version = 14 },
+		"invalid saved loadout":                   func(s *Save) { s.You.Worn = []int{s.You.Cards[0].Num, s.You.Cards[0].Num} },
+		"invalid saved card copy":                 func(s *Save) { s.You.Cards[0].Spent = 1 },
 		"this save is version 99":                 func(s *Save) { s.Version = 99 },
 		`needs a card called "ladle"`:             func(s *Save) { s.You.Added = []Card{{ID: "ladle"}} },
 		`needs a card called "fork"`:              func(s *Save) { s.You.Cards[0].ID = "fork" },
@@ -175,7 +164,7 @@ func TestSavesThatCannotWork(t *testing.T) {
 		"a floor that isn't asking":               func(s *Save) { s.Delve.Asks = s.Delve.Asks[:1] },
 		"nothing to choose from":                  func(s *Save) { s.Delve.Phase = Choosing },
 		`needs a card called "patio"`:             func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"patio"}, Picks: 1}} },
-		"a broken unknown memory":                 func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"punch"}, Picks: 2}} },
+		"an invalid card reward":                  func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"punch"}, Picks: 2}} },
 		"in a fight, but nobody's there":          func(s *Save) { s.Fighting = true },
 	} {
 		r, _ := NewRun(1, anyRun(0))

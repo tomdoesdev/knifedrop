@@ -1,4 +1,5 @@
 {"note":"Ten Strain make two Exhaustion."}
-{"run":{"seed":1,"adventurer":"marta","added":["strain","strain","strain","strain","strain","strain","strain","strain","strain","strain"],"deck":["roundhouse"],"delve":{"id":"crown","row":["rats[rat+rat]","","rats[rat+rat]"],"belt":["bomb"]}}}
+{"run":{"seed":1,"adventurer":"marta","added":["strain","strain","strain","strain","strain","strain","strain","strain","strain","strain"],"deck":["roundhouse"],"delve":{"id":"crown","row":["rats[rat+rat]","","rats[rat+rat]"]},"equipped":["greatsword"]}}
 {"walk":true}
-{"belt":"bomb","at":"r1","expect":{"outcome":"won","run":{"strains":0,"max_health":30,"auras":{"exhausted":2}}}}
+{"activate":"greatsword"}
+{"expect":{"outcome":"won","run":{"strains":0,"max_health":30,"auras":{"exhausted":2}}},"play":"wide_swing"}

@@ -54,10 +54,7 @@ func (e Event) String() string {
 	case EnemyLostTurn:
 		return fmt.Sprintf("The %s is %s, and loses its turn.", e.Name, strings.ToLower(e.Text))
 	case ItemUsed:
-		if e.Amount > 0 {
-			return fmt.Sprintf("You use the %s. Uses left: %d.", e.Name, e.Amount)
-		}
-		return fmt.Sprintf("You use the %s.", e.Name)
+		return fmt.Sprintf("You use the %s. Charges left: %d.", e.Name, e.Amount)
 	case NoiseMade:
 		return e.noise()
 	case Healed:
@@ -72,8 +69,6 @@ func (e Event) String() string {
 		return "You're in a fight!"
 	case ItemFound:
 		return fmt.Sprintf("You find %s.", article(e.Name))
-	case ItemsLeft:
-		return fmt.Sprintf("You can't carry any more. Items left behind: %d.", e.Amount)
 	case StillStrained:
 		return fmt.Sprintf("You pushed yourself too hard. Strain in your deck until you rest: %d.", e.Amount)
 	case SleptWell:
@@ -182,7 +177,7 @@ func (e Event) String() string {
 	case StrainGained:
 		return fmt.Sprintf("It wears you out. Strain added to your deck: %d.", e.Amount)
 	case CardsOffered:
-		return fmt.Sprintf("You look inside the unknown memory. Cards you can take: %d.", e.Amount)
+		return fmt.Sprintf("Cards you can take: %d.", e.Amount)
 	case CardChosen:
 		return fmt.Sprintf("%s is yours now, for the rest of the run.", e.Name)
 	case ExperienceGained:

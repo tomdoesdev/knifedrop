@@ -1,9 +1,9 @@
 {"note":"Delaying a quick attack in Heavy silence lets the fight last another turn, on top of the usual half as much again. A slow attack never gets the quick bonus, however long the fight lasts."}
-{"run":{"seed":1,"deck":["headbutt"],"delve":{"id":"crown","row":["rats[rat+rat]","heavy_silence:3","ogre[ogre]"],"belt":["bomb"]}}}
+{"run":{"seed":1,"deck":["headbutt"],"delve":{"id":"crown","row":["rats[rat+rat]","heavy_silence:3","ogre[ogre]"]},"equipped":["greatsword"]}}
 {"walk":true,"expect":{"enemies":[{"at":"r1","in":1,"hits":3},{"at":"r2","in":1,"hits":3}]}}
 {"play":"headbutt","at":"r1","expect":{"enemies":[{"at":"r1","health":3,"in":2,"hits":8},{"at":"r2","in":1,"hits":3}]}}
 {"end":true,"expect":{"enemies":[{"at":"r1","in":1,"hits":8},{"at":"r2","in":1,"hits":6}]}}
-{"belt":"bomb","at":"r1"}
-{"walk":true}
+{"activate":"greatsword"}
+{"play":"wide_swing"}
 {"walk":true,"expect":{"enemies":[{"at":"r1","id":"ogre","in":3,"hits":38}]}}
 {"end":true,"expect":{"enemies":[{"at":"r1","id":"ogre","in":2,"hits":38}]}}

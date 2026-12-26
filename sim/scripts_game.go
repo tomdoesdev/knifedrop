@@ -85,7 +85,6 @@ var actions = map[string]lua.LGFunction{
 	"tire":       onYou((*Fight).tire),
 	"draw":       onYou((*Fight).drawSoon),
 	"add_card":   addCard,
-	"free_belt":  freeBelt,
 
 	"summon": summon,
 	"stacks": countAura,
@@ -134,12 +133,6 @@ func addCard(L *lua.LState) int {
 		L.ArgError(2, fmt.Sprintf("there's no negative card called %q", id))
 	}
 	self(L).slip(id)
-	return 0
-}
-
-// freeBelt lasts until your turn ends.
-func freeBelt(L *lua.LState) int {
-	self(L).Nimble = true
 	return 0
 }
 

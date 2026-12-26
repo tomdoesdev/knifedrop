@@ -1,3 +1,0 @@
-{"note":"A waterskin lowers your exertion, but not below nothing."}
-{"setup":{"seed":1,"exertion":3,"belt":["waterskin"],"hand":[],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1}]}}
-{"belt":"waterskin","expect":{"exertion":0}}

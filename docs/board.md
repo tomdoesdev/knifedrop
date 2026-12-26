@@ -13,7 +13,7 @@
 **You plan on a board of three by three.** Then you walk it in single file: across the top floor, down the stairs, and across the next.
 
 - **You always walk from left to right.** The stairs bring you out at the left of the next floor, like starting a new line on a page.
-- **You meet one card at a time,** so the order matters as well as who's beside whom.
+- **You meet the cards one at a time,** even the ones you [walk straight past](dungeon.md#seeing-it-from-the-side-direction), so the order matters as well as who's beside whom.
 - **Terrain and prizes touch what's above and below them too.** So one card can reach up to four others, on up to three floors.
 - **Everything else only touches what's beside it on the same floor.** Otherwise, one tall stack would pull everyone into the same fight.
 - **Stairs aren't a gap.** Go from a fight at the end of one floor to a fight at the start of the next, and there was no rest between them.

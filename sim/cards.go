@@ -14,10 +14,9 @@ type Card struct {
 	Num    int      `json:"num"`              // no two in a run are the same
 	Talent TalentID `json:"talent,omitempty"` // what taught it to you, if anything did
 
-	Found bool `json:"found,omitempty"` // you got it from an unknown memory
+	Found bool `json:"found,omitempty"` // you accepted it as loot or from an unknown memory
 
-	Spent int `json:"spent,omitempty"` // how many times an item has been used, for good
-	From  int `json:"from,omitempty"`  // which card in the board an item is, if it's one of those
+	Spent int `json:"spent,omitempty"` // how many times an item has been used, this combat
 
 	held    int  // complete turns in this hand, reset whenever it leaves
 	Given   bool `json:"given,omitempty"` // you were handed it in the middle of a fight, so it's a bonus card until the end
@@ -38,7 +37,7 @@ func (c Card) Bonus() bool { return c.Given || c.Extra || c.Fleeting() }
 // Spare says whether you can discard it when you choose to.
 func (c Card) Spare() bool { return !c.Bonus() && c.Kind().spare() }
 
-// UsesLeft is how many more times you could use an item before it's gone.
+// UsesLeft is how many more times you could use an item this fight.
 func (c Card) UsesLeft() int { return max(1, c.Kind().Charges) - c.Spent }
 
 func (c Card) Kind() CardKind { return c.ID.Kind() }
@@ -55,7 +54,6 @@ func idsOf(cards []Card) []CardID {
 
 // The rules name these themselves. Everything else is only in assets/content/.
 const (
-	Potion CardID = "potion"
 	Strain CardID = "strain" // what overexerting puts in your deck
 
 	WellRested CardID = "well_rested" // what a good rest puts in it
@@ -107,8 +105,11 @@ type CardKind struct {
 	stuck        bool // nothing you do in a fight clears it
 
 	// Only items have these.
-	item    bool
-	Charges int // how many uses it has, if it's more than one
+	Gear      *Equipment
+	step      Rank // signed single-rank movement
+	temporary bool // granted by equipment, spent on play
+	wide      bool // a direct attack against both front ranks
+	Charges   int  // how many uses it has, if it's more than one
 }
 
 // Choices are what a card can do, if you choose one of several.
@@ -160,14 +161,13 @@ func (c Choices) Signs(w Way) Signs {
 	return Signs{{Means: SignFinding, N: c.Find}}
 }
 
-// yours says whether this is something you know how to do, so leaving it unplayed is a
-// chance to breathe.
+// yours identifies ordinary permanent cards eligible for talent changes.
 func (c CardKind) yours() bool {
-	return !c.Item() && !c.Negative() && !c.Lasts && !c.Ground && !c.earned
+	return !c.Item() && !c.temporary && !c.Negative() && !c.Lasts && !c.Ground && !c.earned
 }
 
-// Item says whether this is something you carry, and not part of your deck.
-func (c CardKind) Item() bool { return c.item }
+// Item says whether this is equipment.
+func (c CardKind) Item() bool { return c.Gear != nil }
 
 // ClearedByDiscarding says whether giving up other cards is what clears it.
 func (c CardKind) ClearedByDiscarding() bool { return c.clearCards+c.clearAttacks > 0 }
@@ -200,7 +200,7 @@ func (c CardKind) Shape() Shape {
 	for _, s := range []struct {
 		is    bool
 		shape Shape
-	}{{c.item, Carry}, {c.Negative() || c.Catches(), Junk}, {c.Ground, Ground}, {c.calls || c.Sets(), Storm}, {c.hits, Attack}, {c.evades || c.guards, Defend}} {
+	}{{c.Item(), Carry}, {c.Negative() || c.Catches(), Junk}, {c.Ground, Ground}, {c.calls || c.Sets(), Storm}, {c.hits, Attack}, {c.evades || c.guards, Defend}} {
 		if s.is {
 			return s.shape
 		}
@@ -210,7 +210,7 @@ func (c CardKind) Shape() Shape {
 
 // attack says whether this is you hitting an enemy yourself.
 func (c CardKind) attack() bool {
-	return c.Targeted && !c.Item() && !c.Ground && !c.Sets() && !c.evades
+	return (c.Targeted || c.wide) && !c.Item() && !c.Ground && !c.Sets() && !c.evades
 }
 
 // Kind looks up a card's definition.

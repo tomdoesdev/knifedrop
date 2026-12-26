@@ -34,8 +34,8 @@ func (s screen) fightSigns() {
 	for _, c := range s.v.Hand {
 		s.signed(c.Name, c.Signs)
 	}
-	s.say("Belt:")
-	for _, c := range s.v.Belt {
+	s.say("Equipped:")
+	for _, c := range s.v.Equipped {
 		s.signed(c.Name, c.Signs)
 	}
 }

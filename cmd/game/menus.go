@@ -10,7 +10,6 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 
-	"knifedrop/player"
 	"knifedrop/sim"
 )
 
@@ -126,7 +125,7 @@ func (a *app) symbols(p pen) {
 	}
 }
 
-// deck is every card you have, and what's on your belt.
+// deck is every card you have, and what's on your loadout.
 func (a *app) deck(p pen) {
 	p.picture(a.kit.picture("halls/stone"), -8, -8, wide+16, high+16)
 	a.zone(zone{id: "away", w: wide, h: high, do: a.back})
@@ -147,15 +146,15 @@ func (a *app) deck(p pen) {
 
 func deckSize(across int) float64 { return min(1, 1420/float64(across)/(cardWide+26)) }
 
-// pack is everything you've got that isn't a card.
+// pack is what you have equipped.
 func (a *app) pack(p pen) {
 	const x, y, w, h = 1510.0, 104.0, 376.0, 860.0
 	p.notched(x, y, w, h, 18, ink)
 	p.symbol("bag", x+52, y+56, 44, bone)
-	belt := a.beltNow()
-	p.write(bold, 34, x+88, y+55, bone, left, fmt.Sprint(len(belt)))
+	gear := a.view.Equipped
+	p.write(bold, 34, x+88, y+55, bone, left, fmt.Sprint(len(gear)))
 	at := y + 104
-	for i, c := range belt {
+	for i, c := range gear {
 		p.box(x+24, at, w-48, 94, hex("#2f2850"))
 		p.itemPicture(string(c.ID), x+72, at+47, 58)
 		p.fitted(label, 24, x+118, at+28, w-150, bone, left, c.Name)
@@ -166,19 +165,6 @@ func (a *app) pack(p pen) {
 		at += 106
 	}
 	p.signs(a.kinds(), x+34, y+h-50, 34, left, onDark)
-}
-
-func (a *app) beltNow() []player.RowCard {
-	var all []player.RowCard
-	if a.view.Row == nil {
-		return all
-	}
-	for _, c := range a.view.Row.Belt {
-		if c != nil {
-			all = append(all, *c)
-		}
-	}
-	return all
 }
 
 // kinds is how many of your cards attack, and how many are bad.

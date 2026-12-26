@@ -55,8 +55,7 @@ func (a *app) board(p pen) {
 		a.ask(p, i, ask)
 	}
 	a.summary(p)
-	p.symbol("bag", 48, 926, 30, bone)
-	a.carriedBelt(p)
+	a.gearButton(p)
 	a.boardHand(p)
 	a.walkButton(p)
 	a.resetButton(p)
@@ -94,19 +93,8 @@ func (a *app) pinned(q pen, c *player.RowCard) {
 	if n := len(c.Pile); n > 0 {
 		q.tag(334, 30, 22, bone, times(n+1))
 	}
-	a.pinnedTools(q, c.Tools)
 	if c.Given != nil {
 		q.to(352, 62).turned(6).sized(.3).card(rowFace(*c.Given))
-	}
-}
-
-func (a *app) pinnedTools(q pen, tools []player.RowCard) {
-	for n, tool := range tools {
-		if a.dragging(tool.Num) {
-			continue
-		}
-		q.slot(14+float64(n)*52, 62, pick(a.hot(rowZone(tool.Num)), slate, faint(ink, .8)))
-		q.itemPicture(string(tool.ID), 58+float64(n)*52, 106, 52)
 	}
 }
 
@@ -197,7 +185,7 @@ func (a *app) carried() *player.RowCard {
 // cardsOn is every card you can see, wherever it is, and then whatever's on top of them.
 // There's nothing for an empty place.
 func cardsOn(r *player.Row) []*player.RowCard {
-	all := slices.Clone(r.Belt)
+	var all []*player.RowCard
 	for i := range r.Hand {
 		all = append(all, &r.Hand[i])
 	}
@@ -210,16 +198,13 @@ func cardsOn(r *player.Row) []*player.RowCard {
 	return all
 }
 
-// onTop is everything on a card in a room: its tools, whoever's merged with it, and what it's
+// onTop is everything on a card in a room: whoever's merged with it, and what it's
 // looking after.
 func onTop(c *player.RowCard) []*player.RowCard {
 	if c == nil {
 		return nil
 	}
 	var all []*player.RowCard
-	for i := range c.Tools {
-		all = append(all, &c.Tools[i])
-	}
 	for i := range c.Pile {
 		all = append(all, &c.Pile[i])
 	}
@@ -227,13 +212,6 @@ func onTop(c *player.RowCard) []*player.RowCard {
 		all = append(all, c.Given)
 	}
 	return all
-}
-
-// attached is whether a card's on top of another one.
-func (a *app) attached(num int) bool {
-	return slices.ContainsFunc(a.view.Row.Places, func(s player.Spot) bool {
-		return slices.ContainsFunc(onTop(s.Card), func(c *player.RowCard) bool { return c.Num == num })
-	})
 }
 
 func (a *app) carry(num int) {
@@ -292,9 +270,6 @@ func (a *app) placeZone(p pen, i int) {
 // room might be the only thing that can't move. Only the last to join a group is listed, because
 // they're all drawn as one number.
 func (a *app) attachments(x, y float64, c *player.RowCard) {
-	for n, tool := range c.Tools {
-		a.attachment(tool, x+14+float64(n)*52, y+62, 88, 88)
-	}
 	if n := len(c.Pile); n > 0 {
 		a.attachment(c.Pile[n-1], x+304, y+12, 60, 36)
 	}
@@ -384,7 +359,6 @@ func (a *app) aboutRowCard(c player.RowCard) *tip {
 		{c.Forced, "The dungeon put it here, so you can't leave it out"},
 		{c.Floor > 0, fmt.Sprintf("It can only go on floor %d", c.Floor)},
 		{c.Grows != "", "It grows each " + c.Grows + " that you hold it"},
-		{c.InFight, "You can use it in a fight, if it's on your belt"},
 		{c.Given != nil, "It's looking after a card for you"},
 	} {
 		if extra.yes {
@@ -393,9 +367,6 @@ func (a *app) aboutRowCard(c player.RowCard) *tip {
 	}
 	if c.Holding > 0 {
 		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignThreat, N: c.Holding, Plus: true}}, "If you still have it when the round ends"})
-	}
-	for _, tool := range c.Tools {
-		t.rows = append(t.rows, tipRow{text: tool.Name + ". " + tool.Text})
 	}
 	return t
 }
@@ -517,7 +488,7 @@ func (a *app) summary(p pen) {
 	const x, y, w, h = 1524.0, 86.0, 362.0, 618.0
 	r, s := a.view.Row, a.view.Row.Ahead
 	p.shape(faint(ink, .8), x+16, y, x+w, y, x+w, y+h, x+16, y+h, x, y+h/2)
-	a.zone(zone{id: "summary", x: x, y: y, w: w, h: h, tip: saying("If you walked it now", "What you'd have at the end, apart from what the fights cost you", pick(s.Keeper, "Threat would fill up, and the Keeper would come", ""), pick(s.Left > 0, fmt.Sprintf("You'd have no room for %d of the items", s.Left), ""))})
+	a.zone(zone{id: "summary", x: x, y: y, w: w, h: h, tip: saying("If you walked it now", "What you'd have at the end, apart from what the fights cost you", pick(s.Keeper, "Threat would fill up, and the Keeper would come", ""))})
 	if to := r.Map.To; to < len(r.Map.Stops) {
 		stop := r.Map.Stops[to]
 		p.symbol(stopSign(stop.ID), x+78, y+58, 62, lamp)
@@ -629,7 +600,7 @@ func (a *app) drawBoardCard(p pen, c player.RowCard) {
 		q.silhouette(s.face, 10, lamp)
 	}
 	q.card(s.face)
-	if len(c.Fits) == 0 && !c.CanStrap {
+	if len(c.Fits) == 0 {
 		q.silhouette(s.face, 0, faint(ink, .5))
 	}
 }
@@ -647,46 +618,6 @@ func (a *app) dragCard(p pen) {
 	p.to(a.in.x, a.in.y-90).sized(.6).card(rowFace(*c))
 }
 
-// carriedBelt is the tools you've got with you.
-func (a *app) carriedBelt(p pen) {
-	for i, c := range a.view.Row.Belt {
-		x := beltX(i)
-		z := zone{id: fmt.Sprintf("slot%d", i), x: x, y: 964, w: 88, h: 88}
-		if held := a.carried(); held != nil {
-			a.offerSlot(p, *held, c == nil, &z)
-		}
-		p.slot(x, 964, pick(c != nil && c.Num == a.carrying, slate, faint(ink, pick(c == nil, .5, .85))))
-		if c != nil {
-			a.strapped(p, *c, x, &z)
-		}
-		a.zone(z)
-	}
-}
-
-// offerSlot is what a place on your belt would do with the card you're holding.
-func (a *app) offerSlot(p pen, held player.RowCard, empty bool, z *zone) {
-	switch {
-	case held.CanStrap && empty:
-		p.slot(z.x-4, z.y-4, lamp)
-		z.do = func() { a.do(sim.Command{Kind: sim.Buckle, Num: held.Num}) }
-		z.drop = z.do
-	case a.attached(held.Num):
-		z.drop = a.takeBack
-	}
-}
-
-func (a *app) strapped(p pen, c player.RowCard, x float64, z *zone) {
-	p.itemPicture(string(c.ID), x+44, 1008, 60)
-	if c.Uses > 0 {
-		p.tag(x+70, 1040, 19, bone, times(c.Uses))
-	}
-	z.tip = func() *tip { return a.aboutRowCard(c) }
-	if len(c.Fits) > 0 || c.CanBack {
-		z.do = func() { a.carry(c.Num) }
-		z.lift = func() { a.letGo(); a.carrying = c.Num }
-	}
-}
-
 // walkButton sets off.
 func (a *app) walkButton(p pen) {
 	r := a.view.Row
@@ -695,7 +626,7 @@ func (a *app) walkButton(p pen) {
 	if i := slices.IndexFunc(r.Places, func(s player.Spot) bool { return s.Card != nil }); i >= 0 {
 		means = kindSign(r.Places[i].Card.Kind)
 	}
-	t := saying("Set off", "You can't change it after this, apart from using your belt")
+	t := saying("Set off", "You can't change it after this")
 	if !can {
 		t = saying("Not yet", r.NoWalk)
 	}
@@ -729,8 +660,6 @@ func kindSign(k sim.DelveKind) string {
 		return "hill"
 	case sim.Happening:
 		return "event"
-	case sim.Tool:
-		return sim.SignItems
 	}
 	return "chest"
 }

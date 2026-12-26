@@ -1,6 +1,5 @@
 {"note":"Only full quarters lost count. Each attacker uses their own health, including monsters at the far end of the fight."}
 {"run":{"seed":1,"health":25,"deck":["punch","punch","punch"],"delve":{"id":"crown","row":["blood_in_the_air:2","skeletons[skeleton]","ogre[ogre]"]}}}
-{"walk":true}
 {"walk":true,"expect":{"enemies":[{"at":"r1","auras":{"stoked":2}},{"at":"r2","hits":24,"auras":{"stoked":2}}]}}
 {"play":"punch","at":"r2","expect":{"enemies":[{"at":"r1"},{"at":"r2","health":36,"hits":24}]}}
 {"play":"punch","at":"r2","expect":{"enemies":[{"at":"r1"},{"at":"r2","health":26,"hits":26}]}}

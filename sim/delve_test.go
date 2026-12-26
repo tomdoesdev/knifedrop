@@ -35,7 +35,7 @@ func (d *Delve) everyCard() []int {
 	var all []int
 	for _, c := range slices.Concat(d.Shown(), d.Deck) {
 		all = append(all, c.Num)
-		if c.Level < 1 || c.Level > TopLevel || len(c.Tools) > c.Level {
+		if c.Level < 1 || c.Level > TopLevel {
 			panic("a broken card")
 		}
 	}
@@ -86,17 +86,16 @@ func checkCrowd(t *testing.T, seed uint64, f *Fight) {
 }
 
 // The first two bands alone can fill the fight. A follower gets in first, but the
-// Keeper and both escorts must still arrive with the rope meant for their card.
+// Keeper and both escorts must still arrive.
 func TestCrowdedKeeper(t *testing.T) {
 	row := []*DelveCard{nil, nil, nil, nil, nil, nil,
 		{ID: "rats", Size: 3}, {ID: "skeletons", Size: 2}, {ID: "bone_king", Level: 3, Fixed: true},
 	}
 	r, _ := NewRun(1, RunSetup{
 		Setup: Setup{Health: StartingHealth, Deck: StartingDeck()},
-		Delve: DelveStart{ID: "crown", Exact: true, Row: row, Belt: []*DelveCard{placed("rope")}},
+		Delve: DelveStart{ID: "crown", Exact: true, Row: row},
 	})
 	r.Delve.Following = []EnemyID{"skeleton"}
-	mustDo(t, r, Command{Kind: PlaceCard, Num: r.Delve.Belt[0].Num, Place: len(row)})
 	mustDo(t, r, Command{Kind: WalkOn})
 
 	want := []EnemyID{"skeleton", "rat", "rat", "giant_rat", "rat", "plague_rat", "bone_king", "skeleton_warrior", "archer"}
@@ -107,9 +106,7 @@ func TestCrowdedKeeper(t *testing.T) {
 		if e.ID != want[i] {
 			t.Errorf("enemy %d is %s, want %s", i, e.ID, want[i])
 		}
-		if n := r.Fight.Stacks(e.Subject(), "immobilized"); n != oneIf(i >= 6) {
-			t.Errorf("enemy %d (%s) has %d Immobilized, only the Keeper's band should be", i, e.ID, n)
-		}
+
 	}
 	if r.Fight.Enemies[6].At.Waiting() {
 		t.Error("the Keeper must start in an active rank")
@@ -177,7 +174,7 @@ func checkAhead(t *testing.T, seed uint64) bool {
 
 // standing is the health, threat, Strain, items, and experience you have.
 func (r *Run) standing() [5]int {
-	found := countWhere(r.Delve.Hand, func(c *DelveCard) bool { return c.Kind().Kind == Tool })
+	found := countWhere(r.Delve.Found, func(f Found) bool { return f.Cards[0].Kind().Item() })
 	return [5]int{r.Health, r.Threat, countOf(Strain, r.Added), found, r.Memories*ExperienceFor + r.Experience}
 }
 
@@ -227,7 +224,7 @@ func putBackForced(t *testing.T, r *Run) {
 func walkTheRow(t *testing.T, seed uint64, r *Run, a Ahead) (fights int) {
 	t.Helper()
 	for r.Outcome == Ongoing && r.Delve.Round == 1 && r.Delve.next() < len(r.Delve.Row) {
-		mustDo(t, r, Command{Kind: WalkOn})
+		walkShort(t, r)
 		if r.Between() || r.Outcome != Ongoing {
 			continue
 		}
@@ -238,6 +235,21 @@ func walkTheRow(t *testing.T, seed uint64, r *Run, a Ahead) (fights int) {
 		r.winFight()
 	}
 	return fights
+}
+
+// walkShort walks on, but stops at the last card instead of leaving the board, so you can see
+// what crossing it did.
+func walkShort(t *testing.T, r *Run) {
+	t.Helper()
+	d := r.Delve
+	if slices.ContainsFunc(d.Row[d.At+1:], func(c *DelveCard) bool { return c != nil && c.Kind().fights() }) {
+		mustDo(t, r, Command{Kind: WalkOn})
+		return
+	}
+	if d.Phase == Placing {
+		d.setOff()
+	}
+	r.delve((*delver).nextPlace)
 }
 
 // Beating the Keeper wins, however early it is.

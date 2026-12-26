@@ -1,0 +1,9 @@
+{"note":"Only the first hit on a moved enemy gets the bonus, even across a reload."}
+{"run":{"seed":1,"deck":["punch","punch","punch","punch"],"equipped":["hookblade"],"delve":{"id":"crown","row":["ogre[ogre+ogre]"]}}}
+{"walk":true}
+{"activate":"hookblade","at":"r1","fails":"can't move"}
+{"activate":"hookblade","at":"r2"}
+{"reload":true}
+{"play":"punch","at":"r1","expect":{"log":{"by_you":["The Ogre in rank 1 takes 9 damage from Punch (6, +3 Hookblade)."]},"enemies":[{"at":"r1","health":37},{"at":"r2","health":46}]}}
+{"reload":true}
+{"play":"punch","at":"r2","expect":{"enemies":[{"at":"r1","health":37},{"at":"r2","health":40}]}}

@@ -66,7 +66,7 @@ Pushing and pulling enemies along the line is where positioning comes in:
 **2. Act,** in any order:
 
 - **Play cards.** Play as many as you like, but your turn ends automatically if the exertion bar fills up.
-- **Take one quick action:** use a belt item, or your active ability.
+- **Take one quick action:** activate equipment, or your active ability.
 
 **3. End of your turn:** you keep whatever you didn't play.
 
@@ -112,7 +112,7 @@ Pushing and pulling enemies along the line is where positioning comes in:
 
 Once per turn, without adding exertion, you can do **one** of these:
 
-- **Use a belt item**, such as drinking a potion, or putting oil on your sword. See [Your belt](items.md#your-belt-direction).
+- **Activate [equipment](items.md).** Spend one charge on an equipped copy.
 - **Use your active ability [Direction].** See [Your character](character.md#what-makes-them-different-direction).
 
 **The choice:** you only get one, so which matters most this turn?
@@ -205,7 +205,7 @@ One bar shows how hard you're pushing yourself. **There's no set number of cards
 
 Filling the bar makes you overexert yourself:
 
-1. The card that fills it **happens twice**, then **your turn ends automatically**. You can't do anything else, including taking your quick action or dealing with a negative card.
+1. The card that fills it **happens twice** (equipment equips once), then **your turn ends automatically**. You can't do anything else, including taking your quick action or dealing with a negative card.
 2. A [Strain](#strain-direction) goes in your discard pile.
 3. **Some of the bar locks,** so you've less to use on your next few turns.
 4. Time passes, and anything that's due lands.
@@ -298,9 +298,7 @@ Exertion ties every fight to how deep you can go:
 
 **The risk:** a player who's already struggling has to push harder, and then can't afford to rest. Swapping Strain for Exhaustion helps stop that downward spiral.
 
-### Items that help you recover [Direction]
-
-Some items lower your exertion, such as a Waterskin. Others could hold it down for a while, or clear a Strain in the middle of a fight, which almost nothing else can do.
+### Recovering exertion [Direction]
 
 **Any card that lowers exertion goes to the graveyard when you play it, unless it costs health.** Exertion is the main limit on your turn, and your deck is small, so a free, reusable one could let you play cards forever. Paying health is a limit of its own.
 
@@ -341,7 +339,7 @@ Some items lower your exertion, such as a Waterskin. Others could hold it down f
 | Light card, such as Block | 2 |
 | Heavy card | 3 |
 | Big card, such as Haymaker | 4 |
-| Use a belt item | None. It takes your quick action |
+- **Activate [equipment](items.md).** Spend one charge on an equipped copy.
 
 - **You start with 5 cards, draw 2 a turn, and can hold 5.** Holding three and playing two keeps your hand steady, as well as the bar.
 - **The bar holds 10.** Marta recovers 1 each turn and Pip recovers 2, plus 1 for each card left unplayed. With five cards, playing two and holding three is about steady.
@@ -371,7 +369,7 @@ Some items lower your exertion, such as a Waterskin. Others could hold it down f
 
 11. **How far ahead can you see?** *The prototype shows four, so the biggest attacks have time to worry you.*
 12. **How much harder does a delayed attack hit?** *The prototype adds half its damage each time. So delaying twice is worse than taking it, unless you have a plan for it.*
-13. **Is making an enemy lose a turn too cheap?** Its clock stops, with no debt. It's worth using up an item for, and the Striker can also do it with a card. *Suggestion: play it.*
+13. **Is making an enemy lose a turn too cheap?** Its clock stops, with no debt. It's worth spending a charge for, and the Striker can also do it with a card. *Suggestion: play it.*
 14. **Can you overexert with a slow attack?** *Suggestion: yes, and it lands twice. But it hasn't killed anyone yet, so your pips lock.*
 15. **How much should it take to break an attack?** *In the prototype, most of what you can do while it winds up. Too low and it happens by accident, and too high and you may as well kill them.*
 16. **Can enemies disrupt your slow attacks?** *Suggestion: not at first. Later, a hit that gets through your block could delay one, so you'd have to guard what you've started.*

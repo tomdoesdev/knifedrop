@@ -25,7 +25,6 @@ type rowDeed struct {
 	yours  bool                              // that's you, and not the monsters
 	leader bool                              // only one of the monsters gets it
 	enemy  EnemyID                           // who it lets loose
-	raises bool                              // it makes the card it's on that many levels higher
 
 	show func(n int) Signs // how it says it in signs
 
@@ -38,7 +37,6 @@ type rowDeed struct {
 	near   func(who string, n int) string // to whatever's beside it
 	each   func(who string, n int) string // for everything beside it
 	starts func(n int) string             // when a fight starts
-	upon   func(n int) string             // while a tool is on a card
 	can    func(n int) string             // at a level that monsters have reached
 }
 
@@ -132,14 +130,6 @@ var rowDeeds = map[string]func(*given) rowDeed{
 		r.can = func(n int) string { return "one has " + r.meaning(n, theyHave) }
 		r.show = r.coin(theyHave)
 		return r
-	},
-	"level": func(g *given) rowDeed {
-		return rowDeed{n: g.levels("levels"), raises: true, show: numberedAs(SignGrowing), upon: func(n int) string {
-			if n == 1 {
-				return "makes a card a level higher"
-			}
-			return fmt.Sprintf("makes a card %d levels higher", n)
-		}}
 	},
 }
 
