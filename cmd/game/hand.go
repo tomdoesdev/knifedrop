@@ -388,20 +388,26 @@ func (a *app) gear(p pen) {
 
 func (a *app) item(p pen, i int) {
 	it, id := a.view.Equipped[i], fmt.Sprintf("gear%d", i)
-	x, q := gearX(i), p
+	x := gearX(i)
 	if a.from == "gear" && a.which == i || a.hot(id) && it.Playable {
 		p.slot(x, 964, slate)
 	}
-	if !it.Playable {
-		q = p.faded(.45)
-	}
-	q.itemPicture(string(it.ID), x+44, 1008, 60)
-	p.tag(x+70, 1040, 19, bone, fmt.Sprint(it.Uses))
+	p.worn(it, x)
 	z := zone{id: id, x: x, y: 964, w: 88, h: 88, tip: func() *tip { return describing(it.Name, it.Text, it.Words, it.Notes, it.Super) }}
 	if it.Playable {
 		z.do, z.lift = func() { a.choose("gear", i) }, func() { a.pickUp("gear", i) }
 	}
 	a.zone(z)
+}
+
+// worn is dimmed while you can't use its quick action. If it doesn't have one, it's always working.
+func (p pen) worn(it player.Card, x float64) {
+	if !it.Quick {
+		p.itemPicture(string(it.ID), x+44, 1008, 60)
+		return
+	}
+	p.faded(pick(it.Playable, 1, .45)).itemPicture(string(it.ID), x+44, 1008, 60)
+	p.tag(x+70, 1040, 19, bone, fmt.Sprint(it.Uses))
 }
 
 func (p pen) itemPicture(id string, x, y, size float64) {

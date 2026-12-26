@@ -20,7 +20,8 @@ type Setup struct {
 	Locked   int   `json:"locked,omitempty"` // pips you can't use, from overexerting
 	Auras    Auras `json:"auras,omitempty"`  // yours, with their stacks
 
-	// Set a hand to choose exactly what you hold and draw, instead of a deck.
+	// Set a hand to choose exactly what you hold and draw, instead of a deck. You still get any
+	// bonus cards that your equipment gives you as the fight starts.
 	Hand []sim.CardID `json:"hand,omitempty"`
 	Draw []sim.CardID `json:"draw,omitempty"` // the first one listed is drawn first
 }
@@ -156,7 +157,8 @@ func (s Setup) adjust(f *sim.Fight) error {
 	}
 	if s.Hand != nil {
 		deck := slices.Concat(f.Hand, f.Draw)
-		f.Hand, f.Draw = pick(&deck, s.Hand), pick(&deck, s.Draw)
+		given := slices.DeleteFunc(slices.Clone(f.Hand), func(c sim.Card) bool { return !c.Given })
+		f.Hand, f.Draw = slices.Concat(pick(&deck, s.Hand), given), pick(&deck, s.Draw)
 		slices.Reverse(f.Draw) // the simulation draws from the end
 	}
 	return nil

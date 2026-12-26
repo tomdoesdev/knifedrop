@@ -167,6 +167,7 @@ const (
 	cured     ending = "cured"
 	died      ending = "death" // whoever had it
 	giverDied ending = "giver_died"
+	takenOff  ending = "taken_off" // the equipment that gave it
 )
 
 // Aura is a condition someone can have: a name, what it does, and what more of it does.

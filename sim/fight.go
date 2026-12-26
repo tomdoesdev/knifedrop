@@ -207,6 +207,16 @@ func (f *Fight) bringAuras() {
 	for _, l := range f.Lasting {
 		f.put(You, l.Aura, source{name: l.From}, l.Stacks, Term{Until: l.Until})
 	}
+	f.bringGear()
+}
+
+// bringGear is what your equipment gives you from the start. wear is for the rest of the fight.
+func (f *Fight) bringGear() {
+	for _, c := range f.Equipped {
+		for _, a := range c.Kind().Gear.auras {
+			f.put(You, a.Aura, c.worn(), a.Stacks, Term{})
+		}
+	}
 }
 
 // Apply checks the command, changes the fight, and reports what happened.

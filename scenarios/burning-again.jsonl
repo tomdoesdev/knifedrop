@@ -1,9 +1,7 @@
 {"note":"Setting fire to someone who's already burning burns hotter, and starts the time again for all of it."}
 {"setup":{"seed":1,"hand":["brace"],"enemies":[{"id":"ogre","at":"r1"}],"equipped":["burning_gauntlet"]}}
-{"activate":"burning_gauntlet"}
 {"play":"flamethrower"}
 {"end":true,"expect":{"enemies":[{"at":"r1","health":44,"auras":{"burning":2}}]}}
-{"activate":"burning_gauntlet"}
 {"play":"flamethrower"}
 {"end":true,"expect":{"enemies":[{"at":"r1","health":40,"auras":{"burning":4}}]}}
 {"end":true,"expect":{"enemies":[{"at":"r1","health":36,"auras":{}}]}}

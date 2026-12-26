@@ -229,6 +229,11 @@ func (f *Fight) stillHolding() {
 	}
 }
 
+// vanish takes a card you're holding out of the fight altogether, so it isn't in any pile.
+func (f *Fight) vanish(num int) {
+	f.Hand = slices.DeleteFunc(f.Hand, func(c Card) bool { return c.Num == num })
+}
+
 // letGo discards one card you're holding, without you choosing to.
 func (f *Fight) letGo(num int) {
 	i := slices.IndexFunc(f.Hand, func(c Card) bool { return c.Num == num })
@@ -311,11 +316,6 @@ func quartersLost(health, full int) int {
 // lastingBonus is what every blow of yours gets, however many there are.
 func (f *Fight) lastingBonus() Sum {
 	n := f.tiredBonus()
-	// Each copy adds to attacks and counters. The log groups matching copies by name.
-	for _, c := range f.Equipped {
-		k := c.Kind()
-		n = n.with(Part{k.Gear.perBlow, k.Name})
-	}
 	for _, a := range f.Auras(You) {
 		n = n.with(Part{a.Adds(DamageDealt) - f.fleeting(a.ID), a.Name})
 	}

@@ -400,7 +400,7 @@ func TestPuttingTheLogAway(t *testing.T) {
 // Exercise the actual overlay buttons, including cancel and the second quick
 // slot. A preview must never spend the charge of the first item by accident.
 func TestPreparingAndActivatingGear(t *testing.T) {
-	c := newControls(t, headless.Bringing{Deck: []sim.CardID{"buckler", "burning_gauntlet", "greatsword"}})
+	c := newControls(t, headless.Bringing{Deck: []sim.CardID{"iron_boots", "greatsword", "buckler"}})
 	c.frame(t, input{})
 	c.click(t, "gear")
 	c.click(t, "equip0")
@@ -422,13 +422,13 @@ func TestPreparingAndActivatingGear(t *testing.T) {
 	c.click(t, "gear1")
 	c.click(t, "activate")
 	c.settle(t)
-	if c.view.Quick || c.view.Equipped[1].Uses != 1 || c.view.Hand[1].ID != "flamethrower" {
+	if c.view.Quick || c.view.Equipped[1].Uses != 0 || c.view.Hand[1].ID != "wide_swing" {
 		t.Fatal("expected one bonus card from the second slot")
 	}
 	c.key(t, ebiten.Key1)
 	c.click(t, "swap0")
 	c.settle(t)
-	if got := c.session.Run.Fight; len(got.Equipped) != 1 || got.Equipped[0].ID != "greatsword" || len(got.Loadout()) != 2 {
+	if got := c.session.Run.Fight; len(got.Equipped) != 2 || got.Equipped[1].ID != "buckler" || len(got.Loadout()) != 2 {
 		t.Fatal("combat swap changed starting equipment")
 	}
 }

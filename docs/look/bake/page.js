@@ -56,7 +56,7 @@ const COINS = {
   bleeding: 'blood', burning: 'flame', poison: 'skull', torment: 'hex', blinded: 'blind', slow: 'mist', stunned: 'spiral', immobilized: 'knot', vulnerability: 'tilt',
   fierce: 'sword', mending: 'needle', aegis: 'aegis', alacrity: 'haste', protection: 'plate', stability: 'anchor', leech: 'leech', thorns: 'thorns',
   weaving: 'weave', fleet_footed: 'wing', flat_footed: 'flat', untouched: 'heart', rhythm: 'drum', charged: 'bolt',
-  soaked: 'wave', fused: 'bomb', exhausted: 'heart', taunting: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held', scorching: 'flame',
+  soaked: 'wave', fused: 'bomb', exhausted: 'heart', taunting: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held', scorching: 'flame', kindled: 'flame',
   caught_breath: 'sun', arriving_tired: 'pip', on_spikes: 'spring', on_loose_floor: 'spring', on_tripwire: 'spring',
   heavy_silence: 'hush', looming: 'eye', on_edge: 'whet', stoked: 'flame', full_of_breath: 'breath', patient: 'wait', bloodthirsty: 'blood',
 }

@@ -92,7 +92,7 @@ A run is a **JSON Lines** file: one JSON object on each line, played from top to
 | `play` | Plays a card from your hand by name. If you have two the same, that means the first that isn't a [bonus card](rules.md#bonus-cards). For another, add the number: `"pocket_sand#79"`. A recording adds it whenever the name alone would mean a different copy. `clear` and `drop` work the same way. `at` aims it, and can be left out if there's only one enemy. To put something [in the line](rules.md#cards-you-put-in-the-line), `at` is a rank. `choose` picks what a card like Well Rested does: `"find"` or `"heal"`. With `"find"`, list the cards too, such as `"find":["punch","lunge"]`. `"choose":"absorb"` takes in a strike yourself |
 | `move` | Moves something you've put in the line, with `at` for where to. If you have two the same, add the number |
 | `equip`, `unequip` | During board setup, select an owned copy by name or number, such as `{"equip":"buckler#11"}` |
-| `activate` | Spend a charge and your quick action, such as `{"activate":"hookblade","at":"r3"}` |
+| `activate` | For equipment with a quick action. Spend a charge and your quick action, such as `{"activate":"hookblade","at":"r3"}` |
 | `remove` | List outgoing copies on `equip` or `play`, as in `{"play":"greatsword","remove":["buckler","hookblade"]}` |
 | `ability` | Uses your adventurer's ability |
 | `clear` | Clears a negative card, with `discard` listing the cards you give up |

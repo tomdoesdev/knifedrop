@@ -18,7 +18,7 @@ func TestInspecting(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	typed(t, s, "activate burning_gauntlet")
+	checkOnlyWorn(t, typed(t, s, "look"))
 	typed(t, s, "play flamethrower")
 	for _, tc := range []struct{ text, has, hasnt string }{
 		{"inspect r1", "more damage from hits breaks it", "Archer"},
@@ -32,6 +32,14 @@ func TestInspecting(t *testing.T) {
 		if !strings.Contains(got, tc.has) || strings.Contains(got, tc.hasnt) {
 			t.Errorf("%s: want %q and not %q in\n%s", tc.text, tc.has, tc.hasnt, got)
 		}
+	}
+}
+
+// checkOnlyWorn is for equipment with no quick action, so there's nothing to type for it.
+func checkOnlyWorn(t *testing.T, got string) {
+	t.Helper()
+	if !strings.Contains(got, "Wearing") || strings.Contains(got, "activate burning_gauntlet") {
+		t.Errorf("there's nothing to activate, but it says\n%s", got)
 	}
 }
 

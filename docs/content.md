@@ -33,9 +33,8 @@ card { id = "headbutt",   name = "Headbutt",   cost = 1, on_use = { damage(3), d
 -- What puts them in your deck.
 talent { id = "gathering_storm", name = "Gathering storm", cards = { "lightning" }, effects = { gathering = 3 } }
 
--- Equipment has an exertion cost, a passive and a charged quick action.
-item { id = "buckler", name = "Buckler", cost = 1, hands = 1, charges = 2,
-  first_miss = 3, on_use = { block(5) } }
+-- Equipment has an exertion cost, and auras for as long as you wear it.
+item { id = "burning_gauntlet", name = "Burning Gauntlet", cost = 2, hands = 1, auras = { fierce = 1, kindled = 1 } }
 
 -- Something unusual, so it needs a script and its own text.
 card {
@@ -112,13 +111,14 @@ If you forget the last step for a card or a talent, the game won't start, and sa
 | `choose` | Cards | Lets you choose one of two things: `{ find = 2, heal = 8 }`. `find` is cards from your draw pile. Its text is written for you |
 | `suits` | Your cards | Lets it turn up in [an unknown memory](#cards-in-an-unknown-memory) |
 | `on_clear` | Negative cards | What else happens once you've cleared it, such as `{ break_chains() }`. A list, or a [script](#moments) |
-| `on_wait` | Negative cards | What it does if you're still holding it when your turn ends, such as `{ discard() }`. A list, or a [script](#moments) |
+| `on_wait` | Negative and temporary cards | What it does if you're still holding it when your turn ends, such as `{ discard() }` or `{ vanish() }`. A list, or a [script](#moments) |
 | `no_breath` | Negative cards | While you hold it, leaving cards unplayed recovers nothing |
 | `hands` | Items | Required hand count from 0 to 2. Every piece occupies one slot. |
-| `charges` | Items | Quick actions per copy per combat |
-| `per_blow`, `first_moved`, `first_front`, `first_push`, `first_miss`, `first_break` | Items | Set one positive passive amount. See [equipment](items.md) for triggers. |
-| `grants` | Items | ID of a temporary bonus card. Supply either this or `on_use` for the quick action. |
-| `temporary` | Cards | A granted card that goes to the graveyard when played |
+| `auras` | Items | What you have for as long as you wear it, written like [an enemy's](#enemies), such as `{ fierce = 1 }`. Its text is written from them. They can't have `lasts` or `ends` |
+| `charges` | Items | Quick actions per copy per combat. Leave it out if there's no quick action, which needs `auras` |
+| `first_moved`, `first_front`, `first_push`, `first_miss`, `first_break` | Items | An older way to write a passive. Don't use these for anything new: [they're becoming auras](plan.md#lua-that-isnt-hooks-yet) |
+| `grants` | Items | ID of a temporary bonus card. Supply either this or `on_use` for the quick action. Also an older way, for `add_to_hand` |
+| `temporary` | Cards | It's only ever given to you in a fight, by equipment or an aura. It goes to the graveyard when played |
 | `on_use` | Both | What it does: a list of [deeds](#deeds), in order, or a [script](#what-a-script-can-do) |
 | `targeted` | Scripts | Makes you choose an enemy. With a list, anything done to an enemy already does |
 | `critical` | Cards with a range | Optional caption below the six position dots. Its values come from `in_range` |
@@ -203,6 +203,7 @@ These are for effects and auras. `on_caught` can use the first two as well, and 
 | `start_chains()`, `restart_chain()` | You | Counts as playing the first card of every [chain](#chains), or of the one that earned you the card you've just played |
 | `break_chains()` | You | Breaks any [chain](#chains) you've started |
 | `discard()` | You | Puts the card that's doing this in your discard pile. Only for a negative card's `on_wait` |
+| `vanish()` | You | Takes the card that's doing this out of the fight, so it isn't in any pile. Only for `on_wait` |
 | `use_up()` | Whoever has it | Uses up one stack of the aura that's doing this |
 
 And these are mostly for enemies. An aura can have any of them except `summon`:
@@ -210,7 +211,7 @@ And these are mostly for enemies. An aura can have any of them except `summon`:
 | Deed | To | What it does |
 |---|---|---|
 | `add_card("daze")` | You | Puts a negative card in your discard pile |
-| `add_to_hand("pocket_sand")` | You | Puts a new [bonus card](rules.md#bonus-cards) in your hand, until the fight ends. It has to be one you could have in your deck |
+| `add_to_hand("pocket_sand")`, `add_to_hand("flamethrower", 2)` | You | Puts a new [bonus card](rules.md#bonus-cards) in your hand, or several, until the fight ends. It has to be a `temporary` card, or one you could have in your deck |
 | `apply_others("fierce", 2, "death")` | Every enemy but this one | Gives them an [aura](#auras), in the same way as `apply` |
 | `retreat()` | This enemy | Slips behind everyone |
 | `summon("skeleton")` | | Someone new joins, if there's room. They wait until the next turn, so you see their plan first. It's only for an enemy's move |
@@ -524,7 +525,7 @@ effect {
 ```
 
 - **`who`** is whoever has the aura. If that's an enemy, it has the same fields as [`me`](#enemies-that-think).
-- **`aura`** has `stacks`, `amount` (the strength for every stack), `size`, `from` (the enemy who gave it, or `nil`), and `why` when it's being removed: `"time"`, `"spent"`, `"cured"`, `"death"`, or `"giver_died"`.
+- **`aura`** has `stacks`, `amount` (the strength for every stack), `size`, `from` (the enemy who gave it, or `nil`), and `why` when it's being removed: `"time"`, `"spent"`, `"cured"`, `"death"`, `"giver_died"`, or `"taken_off"`, when it came from equipment.
 - **`before_applied` is a question,** so it can only look, and has to return `true` or `false`.
 - **Auras that keep setting each other off** stop the game, and say which one it was.
 
@@ -532,7 +533,7 @@ effect {
 
 Everything in [the dungeon](dungeon.md) is in `monsters/`, `keepers/`, `board/`, and `dungeons.lua`. **What a card does to a fight is always an [aura](#auras)**, so a new one never needs new combat rules.
 
-**Never add a switch to say how something behaves.** Everything here is a hook: `on_` and the moment it happens. Most are lists of [deeds](#what-a-card-on-the-board-can-do), and the card's text is written from them. One that has to work something out is a function, and needs its own `text`.
+**Never add a switch to say how something behaves,** here or in a fight. Everything here is a hook: `on_` and the moment it happens. Most are lists of [deeds](#what-a-card-on-the-board-can-do), and the card's text is written from them. One that has to work something out is a function, and needs its own `text`.
 
 ```lua
 delve_card {
@@ -702,7 +703,7 @@ Questions get asked at any time, even just to draw a card, so they can't be allo
 
 ## Left for later
 
-- **Combat still has switches,** such as `loud`, `stuck`, `no_breath`, `once_a_turn`, and every effect that's only a `marker`. The board doesn't. [The plan](plan.md#lua-that-isnt-hooks-yet) says which ones are worth changing.
+- **Combat still has switches,** such as `loud`, `stuck`, `no_breath`, `once_a_turn`, and every effect that's only a `marker`. The board doesn't. [The plan](plan.md#lua-that-isnt-hooks-yet) lists them all, and what each should become. Don't add more.
 - **Some numbers are still in Go:** how much experience brings back a memory, how much threat a rest adds, and what each threat level changes.
 - **[Idea]** Reload the files while the game is running, so you can change a card and see it straight away.
 - **[Idea]** Players' own content. It would need stronger limits, such as on how much memory a script can use.

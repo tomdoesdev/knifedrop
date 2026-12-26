@@ -1,6 +1,5 @@
 {"note":"Flamethrower applies Burning to the first three ranks for two turns."}
 {"setup":{"seed":1,"health":200,"max_health":200,"hand":["brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":1},{"id":"skeleton","at":"r2","step":1},{"id":"gravedigger","at":"r3","step":2}],"equipped":["burning_gauntlet"]}}
-{"activate":"burning_gauntlet"}
 {"play":"flamethrower"}
 {"end":true,"expect":{"enemies":[{"at":"r1","health":16,"auras":{"burning":2}},{"at":"r2","health":16,"auras":{"burning":2}},{"at":"r3","health":14,"auras":{"burning":2}}]}}
 {"end":true,"expect":{"enemies":[{"at":"r1","health":14,"auras":{}},{"at":"r2","health":14,"auras":{}},{"at":"r3","health":12,"auras":{}}]}}

@@ -93,7 +93,7 @@ If it's still too long, there are two more ways to bring it down:
 - **The Keeper brings the monsters you're holding, and not [your terrain](board.md#what-the-keeper-brings-idea).** So holding terrain when he comes costs you nothing.
 - **Only one [chain](combat.md#chains-direction),** and only the Striker has it.
 - **[Threat doesn't touch the map](threat.md#threat-on-the-map-idea).**
-- **Equipment balance** needs playtesting, especially duplicate passives and an early Burning Gauntlet.
+- **Equipment balance** needs playtesting, especially duplicate passives and an early Burning Gauntlet. Its Flamethrower comes back every turn now, and playing it every turn adds 2 more Burning each time, with no limit in sight.
 - **Skeletons leave nothing behind.** Their Pile of Bones only held gold. It's a fair reason to leave them until last, but nobody planned it that way.
 - **Unknown memories are eight plain cards.** They were meant to start that way. The strange ones are what would send a build somewhere new.
 
@@ -107,18 +107,73 @@ If it's still too long, there are two more ways to bring it down:
 
 ### Lua that isn't hooks yet
 
-**The board has no switches left, and fights still have some.** They were there before, and changing them wouldn't change how anything plays, so they've been left alone.
+**The board has no switches left, and fights still have a lot.** The rule is hooks and auras, never flags **[Decided]**, and the Burning Gauntlet already works that way. These are the rest, in the order to change them. None of it should change how anything plays. What each could become is **[Idea]**.
 
-| Switch | What it could be |
+**1. Equipment.** The hooks these need nearly all exist.
+
+| Now | On | What it could be |
+|---|---|---|
+| `first_miss = 3` | Buckler | An aura with `on_dodge = { block(n) }`, once a turn |
+| `first_break = 3` | Bell Charm | An aura with `on_break = { block(n) }`, once a turn |
+| `first_push = 3` | Iron Boots | An aura with a new moment, `on_push = { damage(n) }`, once a turn |
+| `first_front = 3` | Greatsword | An aura with `on_attack`, as a function that checks where they were standing |
+| `first_moved = 3` | Hookblade | An aura with the new damage hook below, that asks if you moved them this turn |
+| `grants = "wide_swing"` | Greatsword | `on_use = { add_to_hand("wide_swing") }` |
+
+**2. Extra damage with a formula in Go.** Each is an aura already, but its `adds` names a number that only it uses, and Go works out the rest. One new hook replaces them all: a function that's told about the hit and returns how much to add, such as `on_damage = function(game, me, hit) return hit.n * me.quarters_lost end`.
+
+| Now | On | What Go works out |
+|---|---|---|
+| `bloodied_damage` | Blood in the air, and the Furnace | Quarters of health lost, once for you and again for enemies |
+| `held_damage` | Heavy silence | Turns you've held the card |
+| `windup_damage` | Heavy silence, and the Bone King | Turns spent winding up |
+| `drawn_out_damage` | Heavy silence, and the Drowned Abbess | Turns the fight has lasted |
+| `tired_damage` | Worked up | Every 2 full pips |
+| `strike_damage` | Gathering storm | Whether it's a strike |
+| `break_damage` | Relentless | Whether it counts towards breaking |
+| `shelter` | Skeleton Warriors | Who's standing behind them. It takes damage off |
+| `attack_discount` | Avalanche | Attacks played this turn. It's a cost, so it needs `on_cost` |
+| `spread` | Chain | Who's beside them. This one is `on_blow = { damage_beside(...) }` |
+| `attack_bonus` | Marta | It's a function already, but it should be an aura she always has |
+
+**Plain amounts can stay,** such as `damage_dealt`, `damage_stopped`, `hand_size`, and `extra_pips`. They're auras adding to a number that anything could use.
+
+**3. Flags on cards**
+
+| Now | On | What it could be |
+|---|---|---|
+| `loud` | Haymaker | `on_play = { threat(1) }` |
+| `no_breath` | Worn Out | An aura while you hold it, that stops you recovering |
+| `stuck` | Strain | Nothing. A card with no `clear` can't be cleared |
+| `temporary`, `ground`, and `lasts` when it's used up | Flamethrower, Wide Swing, traps, Well Rested | `on_played = { vanish() }` |
+| `lasts` | Strain, Well Rested | `on_fight_end = { keep() }` |
+
+**4. Conditions that are only a `marker`.** The effect does nothing, and Go looks for it by name.
+
+| Now | What it could be |
 |---|---|
-| `marker`, on 20 effects | The biggest one. Each means that Go looks for the effect by name. Some could be hooks, such as `on_dodge_cost` or `can_break`. Others really are changes to the rules |
-| `loud` | `on_play = { threat(1) }` |
-| `no_breath` | A hook on what you recover |
-| `stuck`, `lasts`, `ground` | What happens to a card as a fight ends, such as `on_fight_end = { keep() }` |
-| `once_a_turn` | Part of the hook itself |
-| `loses_turn`, `held` | They say what an aura is, so they may be fine as they are |
+| Blinded, Aegis | `before_hit`, which can say no: `{ stop(), use_up() }` |
+| Poison's Sickly | `on_heal`, a function that halves it |
+| Stability, Immobilized | `before_moved`, which can say no |
+| Stunned's `loses_turn` and `spent_by` | `before_act = { stop(), use_up() }` |
+| Undying | `on_death`, with a deed for getting back up |
+| Worn Out's `card`, and the traps' `cards` | `on_fight_start = { shuffle_in("spike", 2) }` |
 
-*Suggestion: do `loud` and the ones about cards while finishing [Heavy hands](#2-finish-a-second-way-to-fight), because their cards need them. Leave `marker` until a new keystone wants something it can't say.*
+**5. Talents that are only a `marker`**
+
+| Now | What it could be |
+|---|---|
+| Untouched, All in | `on_play`, with a deed that repeats the attack |
+| Tireless | `before_lock`, which can say no |
+| Weaving, Dodges, Footwork | `on_dodge_cost`, a function |
+| Toe to toe, Never still, Grudge | `can_break`, `can_blind`, and keeping what's been done in `on_hurt` |
+| Endless, Rooted | `on_fight_end` |
+| Grounded, Circle, Thunderhead | Hooks on what you put in the line: `before_step`, `on_act`, and `on_placed` |
+| Bad habits, Eye of the storm, Shifting | These let you do something new, so they may have to stay in the rules |
+
+**6. Auras that Go gives out by name:** Arriving tired, Caught breath, Fierce for how deep you are, and Vulnerability from collars. The dungeon's own hooks in Lua could give them.
+
+**`once_a_turn` and `bad` can stay,** because they describe a hook or an aura and don't do anything themselves. So can `front`, `back`, and `fixed_start` on enemies.
 
 ## Building the real game
 

@@ -82,7 +82,7 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 - **What you've put [in the line](../rules.md#cards-you-put-in-the-line) is really there,** such as a pit of spikes or a totem, and not a card. Enemies stand in front of it. Lightning crackles on the floor, with the turns until it lands beside it. Point at any of them to see what it does.
 - **The striped part of your health is what you'd lose if you ended your turn now.** It counts anything that would hurt you, such as bleeding, and not only attacks.
 - **The striped pips are the breath you'd get back.** The last pip has a warning on it, because filling it is going too far.
-- **Your ability and equipment** share one quick action. Each occupied slot shows its remaining charges. Preview a granted card before confirming.
+- **Your ability and equipment** share one quick action. Each occupied slot shows its remaining charges, unless it has no quick action. Preview a granted card before confirming.
 
 **The choice:** what can I stop, and what can I afford to?
 
