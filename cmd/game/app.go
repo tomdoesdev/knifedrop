@@ -86,7 +86,7 @@ func (a *app) enter(s *session.Session) {
 	a.session, a.scene, a.over = s, "run", ""
 	a.theatre = theatre{shows: a.shows}
 	a.picking, a.intermission = picking{}, intermission{}
-	a.view, a.next = player.Look(s.Run), nil
+	a.view, a.next = s.View(), nil
 	a.soon(a.view)
 	a.setTheStage()
 	a.tell(s.Opening)
@@ -158,7 +158,7 @@ func (a *app) send(c sim.Command) ([]sim.Event, bool) {
 	if err != nil && !errors.Is(err, session.ErrUnsaved) {
 		return nil, false
 	}
-	v := player.Look(a.session.Run)
+	v := a.session.View()
 	a.next = &v
 	a.soon(v)
 	return events, true

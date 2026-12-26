@@ -40,7 +40,7 @@
 
 ## Gear [Direction]
 
-*None of this is built.*
+[Equipment cards](items.md) already exist. The random properties below are a proposal.
 
 **Gear makes your build stronger, or tempts you towards a different one.** It isn't your deck, but it can add cards to it.
 
@@ -48,7 +48,7 @@
 - **The best gear changes how something plays.** **[Example]** An item that strengthens totems is no use to you yet, but it might make you want some.
 - **It can work through the cards you already have.** **[Example]** When you attack with this mace, there's a chance that a lightning card appears in your hand, and costs no exertion to play.
 - **Only so much can be ready before a fight,** because each piece needs [a slot](items.md#slots-decided).
-- **It's what a [Chest](board.md#prizes-direction) is really for.** A chest pays items until then.
+- **It's what a [Chest](board.md#prizes-direction) is really for.** A chest already offers equipment.
 
 **The choice:** stick to the plan, or follow what I've found?
 

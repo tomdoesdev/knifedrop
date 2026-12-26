@@ -9,10 +9,17 @@ linters:
       rules:
         everywhere:
           deny:
+            - pkg: github.com/hajimehoshi/ebiten/v2/vector
+              desc: "use the game pen so shapes share the same mesh"
             - pkg: embed
               desc: "assets ship next to the program, and are read when it starts"
             - pkg: math/rand$
               desc: "use math/rand/v2, with a seed"
+        graphics:
+          files: ["$all", "!**/cmd/game/**"]
+          deny:
+            - pkg: github.com/hajimehoshi/ebiten
+              desc: "only cmd/game draws the game"
         sim:
           files: ["**/sim/*.go", "!$test"]
           deny:
@@ -28,9 +35,12 @@ linters:
               desc: "the same seed and commands always give the same run"
             - pkg: crypto/rand
               desc: "the same seed and commands always give the same run"
-    # Only for sim. See the exclusions.
+    # Resolve import aliases and distinguish global RNG calls from seeded methods.
     forbidigo:
+      analyze-types: true
       forbid:
+        - pattern: ^session\.Session\.Run$
+          msg: "use Session.View, Scout or Resolve to keep hidden state out of clients"
         - pattern: ^(fmt\.(Print|Scan).*|print|println)$
           msg: "sim never prints or reads input"
         - pattern: ^rand\.(Int|Uint|Float|Perm|Shuffle|N$|NormFloat64|ExpFloat64).*
@@ -56,6 +66,10 @@ linters:
   exclusions:
     rules:
       - path-except: ^sim/
+        text: "sim never prints|use the run's own seeded source"
+        linters: [forbidigo]
+      - path: ^session/|_test\.go$
+        text: "use Session.View"
         linters: [forbidigo]
 
 formatters:

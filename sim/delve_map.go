@@ -16,7 +16,7 @@ const (
 
 type StopID string
 
-// StopKind is somewhere on the map. docs/content.md explains each field.
+// StopKind describes a place on the map. readStop validates its Lua fields.
 type StopKind struct {
 	ID   StopID
 	Name string

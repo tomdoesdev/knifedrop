@@ -1,7 +1,7 @@
 // Package sim holds all the rules of Knifedrop. It knows nothing about screens
 // or input: a client sends commands, and gets back events that say what happened.
 //
-// The exact rules are in docs/combat-prototype.md.
+// See docs/rules.md for executable examples of each rule.
 package sim
 
 import (

@@ -5,6 +5,6 @@
 {"play":"lightning","at":"r1"}
 {"activate":"greatsword"}
 {"play":"wide_swing"}
-{"reload":true,"expect":{}}
+{"reload":true,"expect":{"run":{"between":true,"fight":1}}}
 {"walk":true,"expect":{"placed":{"r3":"totem","r1":"lightning"}}}
 {"end":true,"expect":{"placed":{"r3":"totem"},"enemies":[{"at":"r1","health":8}]}}

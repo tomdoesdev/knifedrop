@@ -40,4 +40,4 @@ The design documents and the code can still say "pip" for one step of the exerti
 
 ## Checking it
 
-`sim/plain_test.go` reads all the text in `assets/content/`, and fails if a sentence is too long, or uses a word from the last column. It can't tell if something is clear, so read new text aloud too.
+[Plain language checks](../sim/plain_test.go) inspect evaluated Lua captions, descriptions, conditions and move text. They catch sentence length and unambiguous vocabulary problems. Review context-sensitive words such as “line” and “set” yourself.

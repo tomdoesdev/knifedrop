@@ -45,3 +45,11 @@ run = "golangci-lint fmt"
 [tasks.hooks]
 description = "Check the code whenever you commit or push. Run this once"
 run = "git config core.hooksPath .githooks"
+
+[tasks.fields]
+description = "Show the top-level Lua fields and types read by the shipped content"
+run = "go test ./sim -run '^TestContentFields$' -v -count=1"
+
+[tasks.context]
+description = "Compare deliberate faults in temporary copies of the original and current checks (requires Bun)"
+run = "bun tools/context/probe.js"

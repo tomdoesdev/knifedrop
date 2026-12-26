@@ -20,7 +20,7 @@ const (
 
 type AskID string
 
-// AskKind is something a floor can ask for. docs/content.md explains each field.
+// AskKind is something a floor can ask for. readAsk validates its Lua fields.
 type AskKind struct {
 	ID   AskID
 	Name string   // what it asks, as something to do

@@ -102,108 +102,19 @@ How to write them is in [Content in Lua](content.md#auras).
 
 ## How they work
 
-- **Who:** you, or one enemy.
-- **Every source is kept separately.** If two different cards both give someone Vulnerability, that's two grants.
-- **What you see is the total, up to the aura's limit.** [Getting more of the same](#getting-more-of-the-same) says how it adds up.
-- **Each part ends in its own way.** With Vulnerability 3 until the next hit, and 2 for the whole fight, the first hit does 5 more, and every one after that does 2 more. Two that both wait for a hit are used up by the same one.
-- **When only some get used up,** the one that would have run out first goes first.
-- **They end with the fight,** unless they say otherwise. See [Outside fights](#outside-fights).
-
-### Keeping up another aura
-
-**An aura can keep up a different one, for as long as someone has it.** Frenzied gives you Fierce that depends on how much your enemies are bleeding, and it's worked out again whenever that changes. What you see is one Fierce, and everything that looks for it works as usual.
-
-### How they end
-
-| Way | Example |
-|---|---|
-| Time runs out | Burning, after 3 turns |
-| A hit, or your next attack, ends it | Vulnerability from a Hammer fist. Fierce from Patience |
-| It does its job, which uses up a stack | Blinded, Aegis, and Stunned |
-| Whoever gave it dies | Fierce, from the Drummer |
-| Something cures it | Water, for Burning |
-| What keeps it up stops | Fierce, from a [Rupture Axe](items.md), once nobody's bleeding |
-| You rest | Vulnerability, from the Drowned Abbess |
-| You go down a level | Full of breath, from [a challenge](board.md#challenges-direction) you kept to |
-| The run ends | Exhausted, from too much Strain |
-
-An aura that never ends any other way lasts the whole fight. **Only the last three outlast a fight,** and only on you.
+[Grant tests](../sim/auras_test.go) cover independent sources, spending the first to expire, conditions surviving combat and repeated questions. [Rupture Axe](../scenarios/rupture-axe-fierce.jsonl) shows how one aura can maintain another.
 
 ### When things can react
 
-These are the **moments** in an aura's own life. An effect or an aura can react to any of them.
-
-| Moment | When | Good for |
-|---|---|---|
-| `before_applied` | Someone's about to get it. It can say no | Stability, which refuses to be Stunned |
-| `on_applied` | They have it now, and didn't before | Something that happens once, straight away |
-| `on_turn` | As each of your turns starts | Burning |
-| `on_hurting` | An enemy that has it has just got an attack past your block | A bite that makes you bleed |
-| `before_removed` | The last of it is about to go, but still counts | Refusing to go |
-| `on_time_up` | The same, but only if its time has run out | A fuse going off |
-| `after_removed` | It's gone | Leaving something else behind |
-| `on_giver_died` | The same, but only if whoever was keeping it up has died | Losing heart when their leader dies |
-
-**There are also moments in the fight itself,** such as breaking an attack, being missed, or killing someone. Most talents are an effect that reacts to one of those. [Content in Lua](content.md#moments) has the full list, and what can happen at each.
-
-- **An aura can also stop something else that's about to happen,** such as an attack, a turn, or a push. [Content in Lua](content.md#stopping-something) lists what can be stopped.
-- **If one effect says no, the whole aura doesn't happen.** So one that Stuns and burns can't burn someone who can't be Stunned.
-- **More of the same isn't a new arrival.** `on_applied` only happens when someone goes from not having it to having it, and the last four only when the last source goes.
-- **A fuse only goes off when its time runs out,** not if its carrier dies first. For any other reason it might have gone, a script can [ask why](content.md#moments).
-- **An aura can refuse to go,** by giving itself again in `before_removed`.
-
-### When things happen
-
-1. **As your turn starts,** auras do whatever they do each turn. Enemies go first, so you win if the last one burns to death before you'd bleed to death. Block doesn't help.
-2. **Then each one loses a turn of its time,** and ends if there's none left. An aura an enemy gives you counts the turn that's about to start.
-3. **When a hit lands,** Aegis can stop it. If not, auras add to its damage, and then Protection takes some off. Then whatever lasts until the next hit ends, and Thorns answer.
-4. **When an enemy dies,** its own auras go, [what its death does](content.md#enemies) happens, and so does anything it was keeping up on others.
-
-**Damage from an aura isn't a hit.** Nothing blocks it, adds to it, or gets used up by it. Only Protection makes it less, and not if it's true damage.
+See [moments](../sim/moments.go), [stops](content.md#stopping-something) and [effect ordering](../sim/content_auras.go). A reaction to a hit must distinguish direct damage from a [condition ticking](../scenarios/burning-doesnt-break-attacks.jsonl).
 
 ### Forecasts
 
-**The game shows exactly how hard a card would hit before you play it,** by trying it on a copy of the fight. This matters most for the card that fills the bar, because it happens twice. The first hit might use up an aura the second was counting on. Damage that comes later, such as burning, isn't in the number.
-
-**The same copy shows if a card would [break](rules.md#clocks) what an enemy is doing.**
-
-**It also shows how much health you'd lose by ending your turn now,** and warns you if that would kill you. This is worked out the same way, by ending the turn on a copy. So it counts your block, enemies that move instead of attacking, and any bleeding as your next turn starts.
-
-**A card that would end your turn shows the same thing,** worked out by playing it on the copy. The copy has nothing left to draw, so it can't give away your next card. If you draw something that [catches you](rules.md#cards-from-a-trap), you could lose more than it said.
+[Previews](../sim/forecast.go) try a play on a copy. Show immediate damage separately from later effects. A hidden draw can still change the outcome. [Player tests](../player/knowledge_test.go) compare views across hidden draw orders.
 
 ## The auras so far
 
-All of these are **[Example]**, in `assets/content/`, each next to whatever gives it. **Most of what gives one is a [shared word](#the-shared-words).** These are where the newer ones come from:
-
-| Aura | Where it comes from |
-|---|---|
-| Torment | The Stalker, if its pounce gets through |
-| Immobilized | A movement restriction |
-| Aegis | The Drowned Abbess, for everyone else |
-| Alacrity | Steady Breath |
-| Protection | Grit |
-| Leech | Ghouls always have it |
-| Thorns | Cinders always have it |
-
-**The rest only come from one place, or you meet them one at a time:**
-
-| Aura | What it does | Where it comes from |
-|---|---|---|
-| Exhausted | A fifth less maximum health, and a Worn Out card in your deck, for each stack | Finishing a fight with 5 Strain |
-| Taunting | Hits on anyone behind it do 75% less damage, [unless it's Stunned](rules.md#taunting) | A Skeleton Warrior, always |
-| Soaked | Nothing it does can set anyone on fire | Scenario setup |
-| Fused | 12 damage when 2 turns are up | Timed damage in scenarios |
-| Charged | Your strikes do more | Gathering storm, for each one that lands |
-| Deflecting, Resounding, Stomping, Cleaving, Snagging | Something the first time each turn | A Buckler, Bell Charm, Iron Boots, Greatsword, or Hookblade. [Each copy has its own go](items.md#during-a-fight) |
-| Kindled | Gain a Flamethrower at the start of each turn, for that turn only | A [Burning Gauntlet](items.md) |
-| Barbed | Each blow of your attacks gives them Bleeding 1 | [Spiked Knuckles](items.md) |
-| Frenzied | Keeps you Fierce, by 1 for every 4 Bleeding on your enemies | A [Rupture Axe](items.md) |
-| Rupturing | Gain a Rupture at the start of each turn, for that turn only | A [Rupture Axe](items.md) |
-| Rhythm | Start the next turn one Jab into One-two | Keep going |
-| Weaving | Dodging an attack costs you 1 exertion at most | [Weave](rules.md#fleet-footwork) |
-| Untouched | Your next attack happens twice | Untouchable, when someone you Blinded misses |
-
-**[The board gives out more](#how-the-board-changes-a-fight-direction),** such as Heavy silence and Arriving tired. What a monster's level lets it do is [an aura too](rules.md#what-monsters-can-do).
+Use the [shared conditions](../assets/content/conditions/), [monster abilities](../assets/content/monsters/abilities.lua) and [equipment definitions](../assets/content/items/) for current values.
 
 ### Talents [Direction]
 
@@ -215,17 +126,7 @@ All of these are **[Example]**, in `assets/content/`, each next to whatever give
 
 **Whatever happens on [the board](board.md) becomes an aura as the fight starts.** Combat never needs to know about floors, neighbours, or terrain. It only asks who has which aura, which is what auras were made for.
 
-**[Example]**
-
-| On the board | As the fight starts |
-|---|---|
-| It touches Thin air | You're all Slow |
-| Skeletons at [level 2](board.md#monsters-direction) | They have Mending |
-| A floor in [a boss's room](board.md#rooms-direction) doesn't have what it asks for | Everyone on the last floor has something that helps them, such as Fierce |
-| There was no [gap](board.md#gaps-direction) before it | You're Arriving tired |
-| It touches [a trap](board.md#traps-decided) | You have an aura that puts its cards in your deck, as Exhaustion does with Worn Out. It ends with the fight |
-
-A new card then only has to say which aura it gives, in Lua, and the combat rules don't change. [Exact rules](rules.md#what-the-board-does-to-a-fight) lists every one.
+[Starting effects](../assets/content/board/arriving.lua) · [stair encounters](../sim/stair_fight.go) · [placement examples](../scenarios/delve-opening-auras.jsonl)
 
 ## Outside fights
 
@@ -235,7 +136,7 @@ A new card then only has to say which aura it gives, in Lua, and the combat rule
 - **Locked doors and chests:** something you carry gives you an aura that opens that kind of lock. So could a spell.
 - **Boons and curses:** a blessing or a curse that lasts for a level.
 
-**What's built:** auras belong to you, not the fight. `run.Has("exposed")` gives the right answer during a fight, between fights, and after quitting and coming back. Keeping to [a challenge](board.md#challenges-direction) gives you one that lasts for the rest of the level.
+[ExpectRun.Auras](../headless/expect.go) checks what you carry between fights.
 
 **What isn't built:** nothing on the board looks for an aura yet, and what your [equipment](items.md) gives you only counts in a fight.
 

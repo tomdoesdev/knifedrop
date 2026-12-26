@@ -134,7 +134,7 @@ func (a *app) stairAhead() (player.Ahead, bool) {
 		return r.Ahead, false
 	}
 	if a.stair.place != c.Place || a.stair.hand != c.Num {
-		a.stair.forecast = player.Scout(a.session.Run, c)
+		a.stair.forecast = a.session.Scout(c)
 		a.stair.place, a.stair.hand = c.Place, c.Num
 	}
 	return a.stair.forecast, true

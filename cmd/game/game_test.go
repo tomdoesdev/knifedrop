@@ -92,6 +92,11 @@ func TestTheScreenCatchesUp(t *testing.T) {
 	for i, line := range rest {
 		a.catchUpWith(t, recorded, i, line)
 	}
+	// Keep victory coverage even if a replacement recording ends in defeat
+	// and agrees with its own final assertions.
+	if recorded.Run.Outcome != sim.Won {
+		t.Errorf("%s needs a winning run, got %s", wholeRun, recorded.Run.Outcome)
+	}
 	if a.where() != "end" {
 		t.Errorf("it finished at %q, and not at the end", a.where())
 	}

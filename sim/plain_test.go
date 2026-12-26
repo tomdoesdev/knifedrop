@@ -1,11 +1,11 @@
 package sim
 
 import (
-	"io/fs"
-	"os"
 	"regexp"
 	"strings"
 	"testing"
+
+	lua "github.com/yuin/gopher-lua"
 )
 
 // docs/writing.md has the rules for what a player reads. These are the ones a test can check.
@@ -14,40 +14,44 @@ import (
 const mostWords = 25
 
 var (
-	worded   = regexp.MustCompile(`\b(?:text|description|critical|passive|prepare|winds_up)\s*=\s*"((?:[^"\\]|\\.)*)"`)
-	fullStop = regexp.MustCompile(`[.!?](?: |\\n|$)`)
-	unclear  = regexp.MustCompile(`(?i)\b(pips?|breath|blows?|spots?|positions?|neighbou?rs?|kills?|turn end|gets? in your way|XP|HP|e\.g|i\.e)\b|[/·•—–]`)
+	fullStop = regexp.MustCompile(`[.!?](?:\s|$)`)
+	unclear  = regexp.MustCompile(`(?i)\b(pips?|breath|blows?|spots?|positions?|neighbou?rs?|kills?|reeling|turn end|gets? in your way|XP|HP|e\.g|i\.e)\b|[/·•—–]`)
 )
 
+// Check evaluated strings, including single quotes, concatenation and nested
+// enemy plans. Source matching also used to mistake comments for player text.
 func TestContentIsInPlainLanguage(t *testing.T) {
 	read := 0
-	for path, text := range contentText(t) {
-		for _, found := range worded.FindAllStringSubmatch(text, -1) {
-			read++
-			checkPlain(t, path, found[1])
-		}
+	seen := map[*lua.LTable]bool{}
+	for _, d := range shippedDefinitions(t) {
+		read += checkWords(t, d.where, d.fields, seen)
 	}
 	if read < 100 {
 		t.Errorf("it only found %d things to read", read)
 	}
 }
 
-// contentText is what's in each Lua file, by its path.
-func contentText(t *testing.T) map[string]string {
+// Lua permits shared and cyclic tables. Visit each table only once.
+func checkWords(t *testing.T, where string, fields *lua.LTable, seen map[*lua.LTable]bool) int {
 	t.Helper()
-	content, all := os.DirFS("../assets/content"), map[string]string{}
-	paths, err := luaFiles(content)
-	if err != nil {
-		t.Fatal(err)
+	if seen[fields] {
+		return 0
 	}
-	for _, path := range paths {
-		text, err := fs.ReadFile(content, path)
-		if err != nil {
-			t.Fatal(err)
+	read := 0
+	seen[fields] = true
+	fields.ForEach(func(key, value lua.LValue) {
+		switch v := value.(type) {
+		case *lua.LTable:
+			read += checkWords(t, where, v, seen)
+		case lua.LString:
+			switch key.String() {
+			case "text", "description", "critical", "passive", "prepare", "winds_up":
+				read++
+				checkPlain(t, where+key.String(), string(v))
+			}
 		}
-		all[path] = string(text)
-	}
-	return all
+	})
+	return read
 }
 
 func checkPlain(t *testing.T, path, text string) {

@@ -57,8 +57,7 @@ type Levels [TopLevel]int
 // At is the number for a level, counting from 1.
 func (l Levels) At(level int) int { return l[max(1, min(level, TopLevel))-1] }
 
-// DelveCardKind is what a card in the board is. docs/content.md explains each
-// field.
+// DelveCardKind describes a board card. readDelveCard validates its Lua fields.
 type DelveCardKind struct {
 	Opens   DelveKind   // optional restriction on the next row when dealing links
 	Teams   [][]EnemyID // small encounter bands by alert tier

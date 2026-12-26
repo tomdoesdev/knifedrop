@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -35,9 +36,45 @@ func runScenario(t *testing.T, name string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Run(name, bytes.NewReader(b)); err != nil {
-		t.Error(err)
+	r, err := Run(name, bytes.NewReader(b))
+	if err != nil {
+		t.Fatal(err)
 	}
+	checkScenario(t, b)
+	if strings.HasPrefix(filepath.Base(name), "whole-run-") && r.Outcome == sim.Ongoing {
+		t.Error("whole-run recording ended before a win or loss")
+	}
+}
+
+// A recording can stop anywhere. A checked-in scenario must say what it
+// proves. Empty slices and pointers to zero are real expectations.
+func checkScenario(t *testing.T, data []byte) {
+	t.Helper()
+	checked := false
+	for n, raw := range bytes.Split(data, []byte("\n")) {
+		if asserts(t, n+1, raw) {
+			checked = true
+		}
+	}
+	if !checked {
+		t.Error("add an expect or fails assertion to the scenario")
+	}
+}
+
+// Parse with the production decoder so a misspelling cannot count as a check.
+func asserts(t *testing.T, n int, raw []byte) bool {
+	t.Helper()
+	if len(bytes.TrimSpace(raw)) == 0 {
+		return false
+	}
+	line, err := Parse(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if line.Expect != nil && reflect.ValueOf(*line.Expect).IsZero() {
+		t.Errorf("line %d: empty expect checks nothing", n)
+	}
+	return line.Expect != nil || line.Fails != ""
 }
 
 // A runner that lets mistakes through is worse than none, so check it complains.
@@ -228,6 +265,25 @@ func TestOldRecordingsSayWhyTheyMightFail(t *testing.T) {
 		_, err := Run("x", strings.NewReader(line(content)))
 		if err == nil || strings.Contains(err.Error(), "have changed since") != want {
 			t.Errorf("%q: got %v", content, err)
+		}
+	}
+}
+
+// A typed line and its JSON equivalent must be rejected before looking up
+// cards or dereferencing a missing rank, even for an in-memory caller.
+func TestCommandChecksArguments(t *testing.T) {
+	for _, l := range []Line{
+		{End: true, Rest: true}, {Move: "totem"}, {Swap: "rats"},
+		{End: true, Choose: sim.Heal}, {Play: "punch", Find: []sim.CardID{"jab"}},
+	} {
+		b, err := json.Marshal(l)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, decoded := Parse(b)
+		_, direct := l.Command(nil)
+		if decoded == nil || direct == nil || decoded.Error() != direct.Error() {
+			t.Errorf("%s: JSON got %v, typed got %v", b, decoded, direct)
 		}
 	}
 }

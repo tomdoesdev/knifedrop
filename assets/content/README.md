@@ -1,6 +1,6 @@
 # What you can use in Lua
 
-Everything a card, item, talent, enemy, or board card can do, to look up while you write one. [Content in Lua](../../docs/content.md) has the full rules, and every field.
+Everything a card, item, talent, enemy, or board card can do, to look up while you write one. [Content in Lua](../../docs/content.md) links to the readers for each field.
 
 - [Which kind do I need?](#which-kind-do-i-need)
 - [Things that happen in a fight](#things-that-happen-in-a-fight): damage, block, moving enemies, cards
@@ -175,7 +175,7 @@ apply("vulnerability", 3, "hit")  -- until the next hit they take
 | `"leech"` | Hits that get through heal up to N | The fight |
 | `"thorns"` | Whoever lands an attack on them takes N | The fight |
 
-Any other aura works by its `id` too, such as `gain("weaving")`. [Auras](../../docs/content.md#auras-1) says how to write a new one.
+Any other aura works by its `id` too, such as `gain("weaving")`. [Auras](../../docs/content.md#auras) says how to write a new one.
 
 ## When things happen
 
@@ -200,7 +200,7 @@ effect { id = "second_wind", name = "Second wind", text = "when you defeat an en
 
 ### Stop something
 
-A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `before_hurt`, `before_hurting`, `before_act`, `before_step`, `before_moved`, `before_reeling`, `before_lock`, `before_again`, `before_waiting`, `before_trampled`. [Stopping something](../../docs/content.md#stopping-something) explains each one.
+A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `before_hurt`, `before_hurting`, `before_act`, `before_step`, `before_moved`, `before_reeling`, `before_lock`, `before_again`, `before_waiting`, `before_trampled`. [Stopping something](../../docs/content.md#stopping-something) explains the list requirement.
 
 ### Change a number
 
@@ -215,7 +215,7 @@ A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `befor
 | Dodging | `before_dodge`, `before_dodge_cost`, `before_dodge_room` |
 | The rest | `before_heal`, `before_absorb`, `before_shift` |
 
-`before_applied` is one too, but it returns `true` or `false`: can they be given this? [Questions](../../docs/content.md#questions) explains them all.
+`before_applied` is one too, but it returns `true` or `false`: can they be given this? [Questions](../../sim/moments.go) explains them all.
 
 ## Scripts
 

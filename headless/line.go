@@ -74,6 +74,19 @@ func (l Line) check() error {
 	switch {
 	case l.starts()+l.commands() > 1:
 		return errors.New("a line can only have one setup or command")
+	case l.Fails != "" && !l.IsCommand():
+		return errors.New(`"fails" only goes with a command`)
+	}
+	return l.checkArguments()
+}
+
+// checkArguments rejects modifiers that would otherwise be silently ignored.
+func (l Line) checkArguments() error {
+	switch {
+	case l.Choose != "" && l.Play == "" && l.Activate == "":
+		return errors.New(`"choose" needs "play" or "activate"`)
+	case l.Find != nil && l.Choose != sim.Find:
+		return errors.New(`"find" needs "choose":"find"`)
 	case l.Replace != "" && l.Talent == "":
 		return errors.New("replace needs a talent to remember")
 	case l.At != nil && l.Play == "" && l.Activate == "" && l.Move == "":
@@ -84,8 +97,6 @@ func (l Line) check() error {
 		return errors.New(`"put" and "in" go together`)
 	case l.Discard != nil && l.Clear == "":
 		return errors.New(`"discard" only goes with "clear"`)
-	case l.Fails != "" && !l.IsCommand():
-		return errors.New(`"fails" only goes with a command`)
 	}
 	return nil
 }
@@ -111,7 +122,19 @@ func count(set ...bool) int {
 }
 
 // Command finds what a line means right now. It doesn't check if it's allowed.
+// Terminal input constructs Lines directly, bypassing the JSON decoder.
 func (l Line) Command(r *sim.Run) (sim.Command, error) {
+	if err := l.check(); err != nil {
+		return sim.Command{}, err
+	}
+	if !l.IsCommand() || l.Reload {
+		return sim.Command{}, errors.New("that isn't something you can do")
+	}
+	return l.resolve(r)
+}
+
+// resolve translates validated references while the cards are still in place.
+func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 	f := r.Fight
 	switch {
 	case l.Equip != "", l.Unequip != "":

@@ -331,23 +331,7 @@ Exertion ties every fight to how deep you can go:
 
 ## Starting numbers
 
-**[Example]** These are placeholders for the first prototype. Change them freely, as long as the idea behind them survives.
-
-| What you do | Exertion (placeholder) |
-|---|---|
-| Very light card | 1 |
-| Light card, such as Block | 2 |
-| Heavy card | 3 |
-| Big card, such as Haymaker | 4 |
-- **Activate [equipment](items.md).** Spend one charge on an equipped copy.
-
-- **You start with 5 cards, draw 2 a turn, and can hold 5.** Holding three and playing two keeps your hand steady, as well as the bar.
-- **The bar holds 10.** Marta recovers 1 each turn and Pip recovers 2, plus 1 for each card left unplayed. With five cards, playing two and holding three is about steady.
-- **Holding back is a turn's work too.** Playing only a Brace gives you a little block, and about 4 of the bar back.
-- **Costs should be spread from 1 to 4,** so there's usually something that fits what's left of the bar. Holding any card gives back the same, so a cheap card has to be worth playing.
-- **Overexerting locks 3 pips.** One comes back as your next turn starts, and the other two on the turn after. Overexert five turns in a row, and you lock them all.
-
-**Example:** you're at 9 and play Haymaker for 4, which fills the bar. Three of the full pips lock, so you have 7 full and 3 locked. Your next turn starts with one of those back, plus whatever breath you recovered.
+See [exertion cases](rules.md#exertion) and [adventurers](rules.md#adventurers). Cheap cards should be worth playing even though keeping any card recovers the same exertion.
 
 ## Open questions [Open]
 

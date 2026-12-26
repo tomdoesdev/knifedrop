@@ -34,16 +34,7 @@ The whole game in one picture: you, a lamp, and something about to fall on you.
 
 ![Setting out the board](pictures/board.png)
 
-**The board is the dungeon, cut open so you can see in.** Every place is a room, and what you put there moves in.
-
-- **Rooms that fight together have no wall between them.** You can see that it's one fight.
-- **Terrain leaks into the rooms it touches,** above and below too.
-- **The dotted line is the way you'll walk,** with a sign at each place that does something: how dangerous a fight is, what a prize pays, and where you'd arrive rested.
-- **On the left is what each floor asks for,** and what you'd get. A tick means you've done it.
-- **On the right is where you're going,** and what the whole board adds up to: experience, items, and the threat for what's still in your hand. Along the bottom is each fight's danger, in order, and an eye if the Keeper would come.
-- **A padlock means the dungeon put it there.** You can slide it along, but not take it off.
-- **Click anything on top of a card to take it back,** or drag it off. That's a card someone's looking after, or the number on a group, which splits one off. It works on cards that can't move too.
-- **Reset is above the button that sets off,** and puts every card back where it was before you moved any. It's dim when there's nothing to put back. `R` does the same.
+This picture shows the retired placement experiment. See [the playable fork](../board.md#try-the-fork) and [input, motion and layout checks](../../cmd/game/stair_test.go) for the current board.
 
 **The choice:** is this board worth what it'll cost me? The two halves of that are next to each other.
 

@@ -12,7 +12,7 @@ import (
 type definition struct {
 	L      *lua.LState
 	fields *lua.LTable
-	read   map[string]bool
+	read   map[string]lua.LValueType // includes optional fields even when omitted
 	kind   string
 	id     string
 	what   string // for errors, such as: card "punch"
@@ -39,7 +39,7 @@ func (d *definition) need(fields ...string) {
 }
 
 func (d *definition) get(field string, want lua.LValueType) lua.LValue {
-	d.read[field] = true
+	d.read[field] = want
 	v := d.fields.RawGetString(field)
 	if v != lua.LNil && v.Type() != want {
 		d.fail("%s should be a %s, not a %s", field, want, v.Type())
@@ -162,7 +162,7 @@ func (d *definition) tables(field, each string) []*definition {
 		return nil
 	}
 	inside := func(fields *lua.LTable, id, what string) *definition { // each needs its own id, because scripts are kept by it
-		return &definition{L: d.L, fields: fields, read: map[string]bool{}, kind: d.kind, id: d.id + "." + id, what: d.what + ", " + what, where: d.where}
+		return &definition{L: d.L, fields: fields, read: map[string]lua.LValueType{}, kind: d.kind, id: d.id + "." + id, what: d.what + ", " + what, where: d.where}
 	}
 	if t.Len() == 0 {
 		return []*definition{inside(t, field, each)}
@@ -184,7 +184,7 @@ func (d *definition) tables(field, each string) []*definition {
 // anything else, because they're usually spelling mistakes.
 func (d *definition) finish() {
 	d.fields.ForEach(func(k, _ lua.LValue) {
-		if !d.read[k.String()] {
+		if _, known := d.read[k.String()]; !known {
 			d.stop(k.String() + " isn't something this can have")
 		}
 	})

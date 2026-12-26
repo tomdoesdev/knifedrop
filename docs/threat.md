@@ -30,41 +30,13 @@
 
 ### Holding cards [Direction]
 
-**Every card you hold at the end of a round adds threat, and bad ones add more.** You can look at your hand and see what's coming.
+[Selection.Cost](../sim/stair.go) charges for the journey and for monsters left in hand. [TestStairCarry](../sim/stair_test.go) checks the price before growth and after spending a held monster.
 
-**[Example]**
-
-| Card you're holding | Threat each round |
-|---|---|
-| Any good card | 1 |
-| Monster or terrain, level 1 | 2 |
-| Monster or terrain, level 2 | 4 |
-| Monster or terrain, level 3 | 6 |
-
-Levels that [came from threat](#threat-makes-monsters-worse-direction) don't count.
-
-- **It pushes you to face things.**
-- **It stops you hoarding good cards.** Growing one is an investment you pay for every round.
-
-**The choice:** is this card worth what it costs to keep?
+**The choice** is whether a way through a locked door later is worth the threat now.
 
 ## Threat levels [Direction]
 
-**Threat has five levels, evenly spaced. Each one changes something you can see:**
-
-**[Example]**
-
-| Threat | What changes |
-|---|---|
-| 20 | [Ogres turn up](#threat-decides-who-you-meet-direction) |
-| 40 | Every monster is at least level 2 |
-| 60 | Every group is one bigger |
-| 80 | Every monster is level 3 |
-| 100 | Everything stops, and **you fight the Keeper straight away** |
-
-- **Each level also shuffles in a few of the Keeper's own cards,** including his Hound.
-- **You can't go back down a level.** Reach 20, and it never drops below 20 again. So every line you cross counts.
-- **If threat never fills,** the Keeper is waiting at the end of the last level.
+[Thresholds](../scenarios/delve-threat-levels.jsonl) · [larger groups](../scenarios/delve-threat-makes-groups-bigger.jsonl) · [next round](../scenarios/delve-threat-waits-for-the-next-round.jsonl) · [Keeper on commitment or during a fight](../sim/stair_test.go)
 
 **High threat has to be scary.** If it isn't, there's no reason to turn anything down.
 
@@ -103,9 +75,7 @@ Levels that [came from threat](#threat-makes-monsters-worse-direction) don't cou
 
 - **He's a very hard fight,** and you don't want it before you're ready. Beating him early should feel like a miracle.
 - **It's a real fight with no special rules,** so a great build can beat him however he arrives.
-- **He brings the monsters you're still holding.** [He could bring your terrain too](board.md#what-the-keeper-brings-idea).
-- **He's a card on the last board,** in the last place, and you can build around him like any other fight.
-- **His board is a [boss's room](board.md#rooms-direction).** Do what its floors ask, and you take away some of his help. That's true however he arrives, so if he comes early, you still get to prepare with what you're holding.
+- **The timing matters.** [TestStairKeeper and TestStairThresholdDuringFight](../sim/stair_test.go) check the warning, earned rewards and the interruption of a journey.
 - **He's no weaker early on,** or rushing him would be the best way to win.
 - **You can let threat fill on purpose.** If you're as strong as you're going to get, fight him now, before you're worn down.
 

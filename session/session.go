@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"knifedrop/headless"
+	"knifedrop/player"
 	"knifedrop/sim"
 )
 
@@ -164,13 +165,31 @@ func (s *Session) open(dir string, write func(io.Writer) error) error {
 	return nil
 }
 
+// View and Scout keep both clients on the same projection of the live run.
+// Scouting must never record a move or advance the save.
+func (s *Session) View() player.View { return player.Look(s.Run) }
+
+func (s *Session) Scout(c sim.Command) player.Ahead { return player.Scout(s.Run, c) }
+
+func (s *Session) Ongoing() bool { return s.Run.Outcome == sim.Ongoing }
+
+// Resolve checks typed input and scripts without committing the command.
+// Only legal commands may index a slot in the current view.
+func (s *Session) Resolve(l headless.Line) (sim.Command, error) {
+	if s.Crashed != nil {
+		return sim.Command{}, s.Crashed
+	}
+	c, err := l.Command(s.Run)
+	if err != nil {
+		return c, err
+	}
+	return c, s.Run.Check(c)
+}
+
 // Play does what a line says.
 func (s *Session) Play(l headless.Line) ([]sim.Event, error) {
-	switch {
-	case s.Crashed != nil:
+	if s.Crashed != nil {
 		return nil, s.Crashed
-	case !l.IsCommand() || l.Reload:
-		return nil, errors.New("that isn't something you can do")
 	}
 	c, err := l.Command(s.Run)
 	if err != nil {

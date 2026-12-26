@@ -178,32 +178,7 @@ You start with three Jabs and two Flurries. Try both before you spend your first
 - **Pocket Sand** Blinds one enemy for the turn, so their attack misses. It costs one exertion and gives you no free punch. Sidestep can move a threat out of reach. Breather recovers four exertion and ends the turn.
 - **Overexerting leaves you flat-footed.** You get a bonus Pocket Sand. Play it to regain [Fleet Footwork](rules.md#fleet-footwork).
 
-#### The Striker's paths
-
-| Style | Second major | Deck change | Third major |
-|---|---|---|---|
-| Boxer | **Keep going** starts your next turn one Jab into the chain after Uppercut | Lose Breather | Untouchable or Who's next? |
-| Boxer | **Never still** lets Pocket Sand delay a slow attack early | Add a Pocket Sand | Untouchable or Knockout |
-| Monk | **Toe to toe** lets you break quick attacks | Choose a card to replace with Dazing Headbutt | Knockout or Tireless |
-| Monk | **Wither** adds another Poison per blow | Lose Push Kick | Knockout or Tireless |
-
-- **Untouchable** doubles your next attack when someone you Blinded actually misses.
-- **Who's next?** recovers two exertion on your first kill each turn. Choose a card to replace with Hammer fist.
-- **Knockout** deals the damage an attack would have done when you break it.
-- **Tireless** prevents overexertion from locking pips. You still get a Strain and lose your footing.
-
-### The Brawler's minors
-
-| Minor | What it does | What it might go with |
-|---|---|---|
-| **Warmed up** | You start each fight already tired, with an extra card | Worked up, which wants you tired |
-| **Grudge** | If an attack lands before you break it, what you'd done still counts towards the next one | Knockout, or anyone too big to break in time |
-| **Stubborn** | The first attack to hurt you each turn draws you a card | Pain is fuel. It's the opposite of Untouchable |
-| **Shake it off** | Clearing a bad card draws you a card | Bad cards you *can* clear, such as Daze and Fumble. It does nothing for Strain |
-| **Openings** | The first attack each turn that you break, or that misses you, draws you a card | Toe to toe and Never still, which give you more to break and Blind |
-| **Follow through** | Up to 3 excess damage hits whoever's behind a kill | Who's next?, and anything that hits too hard |
-| **Pile-up** | Pushing someone into someone else hurts them both | The Striker's Push Kick, all of the Grappler's throws, and anything with Titan on it |
-| **Cover up** | Overexerting gives you block | Tireless, or any turn you end by giving it everything |
+The [Striker tree](../assets/content/talents/brawler/striker/) defines its paths and [minor talents](../assets/content/talents/brawler/minors.lua) can support more than one path. Try [mixing trees](../scenarios/striker-from-a-second-tree.jsonl).
 
 ### Heavy hands and Grappler
 

@@ -13,7 +13,6 @@
 | You put off | So later |
 |---|---|
 | A monster, by keeping it in your hand | It's stronger, and the Keeper is closer |
-| A fight, by leaving it until last on the board | The terrain around it has grown |
 | Resting, by going straight on to the next fight | You start it tired |
 | An attack, by delaying it | It hits harder |
 | Getting tired, by pushing on | A bad card is in your deck |
@@ -62,7 +61,7 @@ A Chest might promise an item but lead only to monsters. Take the fight, replace
 
 ## Keeping it small
 
-**Everything new has to be a card on the board, something [a floor asks for](board.md#rooms-direction), a talent, a piece of gear, an item, or an enemy.** If an idea needs another kind of thing, leave it out.
+**Everything new has to be a card on the board, a talent, a piece of gear, an item, or an enemy.** If an idea needs another kind of thing, leave it out.
 
 - **Most cards should use the rules that make this game different:** timers, where enemies stand, exertion, and neighbours. Plain damage and plain block are there to hold those together, and shouldn't be most of a deck.
 - **Nothing is only a tax.** If all a card does is take some health, it isn't finished.

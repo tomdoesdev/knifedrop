@@ -17,7 +17,7 @@ import (
 )
 
 // Everything you play with is written in Lua.
-// docs/content.md has every field, and the reasons behind the limits on scripts.
+// docs/content.md links each kind to its reader and explains the script limits.
 //
 // This file loads it. The other content files each read one kind of thing.
 
@@ -222,6 +222,24 @@ type interpreter struct {
 
 // loadLibrary reads every Lua file in a folder. The error says where to look.
 func loadLibrary(files fs.FS) (*library, error) {
+	lib, err := compileLibrary(files)
+	if err != nil {
+		return nil, err
+	}
+	in, err := lib.interpreter()
+	if err != nil {
+		return nil, err
+	}
+	lib.content = in.content
+	lib.spare.put(in)
+	if err := lib.content.checkStairs(); err != nil {
+		return nil, err
+	}
+	return lib, nil
+}
+
+// compileLibrary fixes file order once for the loader and the content checks.
+func compileLibrary(files fs.FS) (*library, error) {
 	paths, err := luaFiles(files)
 	if err != nil {
 		return nil, err
@@ -233,15 +251,6 @@ func loadLibrary(files fs.FS) (*library, error) {
 			return nil, err
 		}
 		lib.files = append(lib.files, proto)
-	}
-	in, err := lib.interpreter()
-	if err != nil {
-		return nil, err
-	}
-	lib.content = in.content
-	lib.spare.put(in)
-	if err := lib.content.checkStairs(); err != nil {
-		return nil, err
 	}
 	return lib, nil
 }
@@ -259,8 +268,9 @@ func compile(files fs.FS, path string) (*lua.FunctionProto, error) {
 	return lua.Compile(chunk, path)
 }
 
-// interpreter starts another copy of Lua, and runs every file in it.
-func (lib *library) interpreter() (*interpreter, error) {
+// declarations evaluates Lua before the readers consume and discard the tables.
+// Tests inspect the same values the game sees, including computed fields.
+func (lib *library) declarations() (*interpreter, error) {
 	in := &interpreter{
 		content: content{cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{}, talents: map[TalentID]Talent{},
 			rules: map[string][]rowDeed{}, delveCards: map[DelveCardID]DelveCardKind{}, stops: map[StopID]StopKind{}},
@@ -276,6 +286,15 @@ func (lib *library) interpreter() (*interpreter, error) {
 		if err := in.L.PCall(0, 0, nil); err != nil {
 			return nil, plain(err)
 		}
+	}
+	return in, nil
+}
+
+// interpreter starts another copy of Lua, and runs every file in it.
+func (lib *library) interpreter() (*interpreter, error) {
+	in, err := lib.declarations()
+	if err != nil {
+		return nil, err
 	}
 	if err := in.readAll(); err != nil {
 		return nil, err
@@ -319,7 +338,7 @@ func (in *interpreter) addDefinitions() {
 			if in.done {
 				L.RaiseError("a script can't define anything new, such as this %s", kind)
 			}
-			in.written = append(in.written, &definition{L: L, fields: L.CheckTable(1), read: map[string]bool{}, kind: kind, what: kind, where: L.Where(1)})
+			in.written = append(in.written, &definition{L: L, fields: L.CheckTable(1), read: map[string]lua.LValueType{}, kind: kind, what: kind, where: L.Where(1)})
 			return 0
 		}))
 	}

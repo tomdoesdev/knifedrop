@@ -16,7 +16,6 @@ import (
 	"strings"
 
 	"knifedrop/headless"
-	"knifedrop/player"
 	"knifedrop/session"
 	"knifedrop/sim"
 )
@@ -39,7 +38,7 @@ func main() {
 	}
 	s, err := start(*dir, want, *from, *again)
 	if s != nil && err != nil {
-		screen{os.Stdout, player.Look(s.Run)}.draw() // how things stood when it went wrong
+		screen{os.Stdout, s.View()}.draw() // how things stood when it went wrong
 	}
 	if err != nil {
 		log.Fatal(err)
@@ -73,7 +72,7 @@ func play(s *session.Session, in io.Reader, out io.Writer, echo bool) error {
 	tell(out, s.Opening)
 	look(s, out).draw()
 	input := bufio.NewScanner(in)
-	for s.Run.Outcome == sim.Ongoing {
+	for s.Ongoing() {
 		text, ok := ask(input, out, echo)
 		if !ok {
 			return input.Err()
@@ -85,7 +84,7 @@ func play(s *session.Session, in io.Reader, out io.Writer, echo bool) error {
 	return nil
 }
 
-func look(s *session.Session, out io.Writer) screen { return screen{out, player.Look(s.Run)} }
+func look(s *session.Session, out io.Writer) screen { return screen{out, s.View()} }
 
 // ask waits for a command. It returns false if there aren't any more, or you quit.
 func ask(input *bufio.Scanner, out io.Writer, echo bool) (string, bool) {
@@ -122,7 +121,7 @@ func answer(s *session.Session, out io.Writer, text string) error {
 		look(s, out).showMap()
 	default:
 		if action, ok := strings.CutPrefix(text, "scout "); ok {
-			look(s, out).scout(s.Run, action)
+			look(s, out).scout(s, action)
 			return nil
 		}
 		if at, ok := inspects(text); ok {
