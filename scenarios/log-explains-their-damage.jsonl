@@ -1,0 +1,4 @@
+{"note":"The log says how hard each attack was and why, and then where all of it went. The first to hit you uses up your Vulnerability, so the next one isn't any harder. Protection takes 1 off both. Block goes first, then whatever you dodge."}
+{"setup":{"seed":1,"health":50,"hand":["grit","brace"],"draw":["brace","brace","brace","brace","brace","brace"],"auras":{"fleet_footed":1,"vulnerability":{"stacks":3,"until":"hit"}},"enemies":[{"id":"skeleton","at":"r1","step":3,"auras":{"fierce":6}},{"id":"archer","at":"r2","step":1}]}}
+{"play":"grit"}
+{"end":true,"expect":{"log":{"to_you":["The Skeleton attacks for 13 (5, +6 Fierce, +3 your Vulnerability, −1 your Protection): you block 5, dodge 8, and take 0.","The Skeleton Archer attacks for 4 (5, −1 your Protection): you take 4."]}}}

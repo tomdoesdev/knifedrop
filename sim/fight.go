@@ -79,7 +79,7 @@ type Fight struct {
 	log      []Event   // and everything before that
 	cast     []EnemyID // everyone who's ever been in it, by their number
 	using    Card      // the card or item that's happening now
-	bonus    int       // the extra damage it does
+	bonus    Sum       // the extra damage it does
 	swinging bool      // it's you hitting someone yourself
 	chosen   Command   // which of a card's choices you made
 	source   source    // what's giving out auras now

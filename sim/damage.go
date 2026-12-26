@@ -22,13 +22,24 @@ var damageTypes = []DamageType{Physical, Fire, Poison, TrueDamage}
 func (t DamageType) Known() bool { return slices.Contains(damageTypes, t) }
 
 // softened is damage to someone, after whatever protects them. It never stops all of it.
-func (f *Fight) softened(who Subject, n int, t DamageType) int {
-	less := f.extra(who, DamageStopped)
-	if n <= 0 || less == 0 || t == TrueDamage {
+func (f *Fight) softened(who Subject, n Sum, t DamageType) Sum {
+	hit, less := n.total(), f.adding(who, DamageStopped, 1).whose(theirs(who))
+	if hit <= 0 || t == TrueDamage {
 		return n
 	}
-	return max(1, n-less)
+	return n.with(Part{max(1, hit-less.total()) - hit, less.names()})
 }
+
+// theirs is whose something is, for whoever's being hit.
+func theirs(who Subject) string {
+	if who == You {
+		return "your"
+	}
+	return "their"
+}
+
+// exposure is what makes someone easier to hurt.
+func (f *Fight) exposure(who Subject) Sum { return f.adding(who, DamageTaken, 1).whose(theirs(who)) }
 
 // stops is whether something of someone's stops a whole attack, which uses it up.
 func (f *Fight) stops(who Subject) bool {

@@ -90,7 +90,7 @@ func (f *Fight) dodgeFor() int {
 // getAway is Fleet Footwork: you get out of the way of as much of a hit as you've breath for,
 // and it returns how much that was. It stops short of filling the bar, so dodging never
 // overexerts you.
-func (f *Fight) getAway(who Subject, n int) int {
+func (f *Fight) getAway(who Subject, n int, why Sum) int {
 	each := f.dodgeFor()
 	if each == 0 {
 		return 0
@@ -109,7 +109,10 @@ func (f *Fight) getAway(who Subject, n int) int {
 	}
 	f.dodgeCost += cost
 	f.Exertion += cost
-	f.tell(who, Event{Kind: AttackDodged, Amount: dodged, Blocked: cost})
+	if dodged < why.total() {
+		why = nil // the attack itself will say
+	}
+	f.tell(who, Event{Kind: AttackDodged, Amount: dodged, Blocked: cost, Sum: why})
 	return dodged
 }
 

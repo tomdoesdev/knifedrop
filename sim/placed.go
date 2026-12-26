@@ -66,7 +66,7 @@ func (c CardKind) blow() *blow {
 }
 
 // land does it to whoever's in a rank, if anyone is.
-func (b blow) land(f *Fight, from CardID, at Rank, bonus int) {
+func (b blow) land(f *Fight, from CardID, at Rank, bonus Sum) {
 	if f.whoIsAt(at) == You {
 		return
 	}
@@ -148,7 +148,7 @@ func (f *Fight) callDown(at Rank) {
 func (f *Fight) strikes(id CardID, at Rank) {
 	m := moment{them: f.whoIsAt(at), at: at}
 	f.emit(Event{Kind: StrikeLanded, Name: id.Kind().Name, Who: m.them, Target: at})
-	id.Kind().strikes.land(f, id, at, f.extra(You, StrikeDamage))
+	id.Kind().strikes.land(f, id, at, f.adding(You, StrikeDamage, 1))
 	f.happens(You, onStrike, m)
 }
 
@@ -207,7 +207,7 @@ func (f *Fight) act(p Placed) bool {
 	case k.stands != nil:
 		f.emit(Event{Kind: PlacedActed, Name: k.Name, Target: p.At})
 		for _, at := range []Rank{p.At - 1, p.At + 1} {
-			k.stands.land(f, p.Card, at, 0)
+			k.stands.land(f, p.Card, at, nil)
 		}
 	default:
 		return false
@@ -224,7 +224,7 @@ func (f *Fight) springs(at Rank) {
 	}
 	id := takeOut(&f.Placed, i).Card
 	f.tell(f.whoIsAt(at), Event{Kind: TrapSprung, Target: at, Text: id.Kind().Name})
-	id.Kind().springs.land(f, id, at, 0)
+	id.Kind().springs.land(f, id, at, nil)
 }
 
 // trample knocks down anything that's standing where an enemy is.

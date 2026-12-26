@@ -75,6 +75,9 @@ func (f *Fight) rain(target Rank, n, times int) {
 
 // laterBonus is shared with the card face so a one-hit effect can never
 // be advertised on every blow in a flurry.
-func (f *Fight) laterBonus(card Card, first int) int {
-	return min(first, f.cardBonus(card))
+func (f *Fight) laterBonus(card Card, first Sum) Sum {
+	if later := f.cardBonus(card); later.total() < first.total() {
+		return later
+	}
+	return first
 }

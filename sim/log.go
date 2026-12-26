@@ -112,7 +112,8 @@ var arrivals = []EventKind{EnemyPushed, EnemyDragged, EnemyMoved, EnemyJoined, E
 // caused is whatever's worth saying the cause of. The rest already say it, or it's obvious.
 var caused = []EventKind{EnemyHurt, AuraGained, BlockGained, Healed, ExertionRaised, CardAdded, EnemyHealed}
 
-// logged is what the player's told, with which enemy it was, and where it came from.
+// logged is what the player's told, with which enemy it was, where it came from, and how any
+// damage came to that much.
 func (e Event) logged() string {
 	if !slices.Contains(arrivals, e.Kind) && e.Which != "" {
 		e.Name = e.Which
@@ -121,15 +122,52 @@ func (e Event) logged() string {
 	if !stop {
 		return text // it ends some other way, and says enough
 	}
-	switch from := e.Cause.words(e.Who); {
+	switch {
+	case e.Kind == PlayerAttacked:
+		return e.attacked()
 	case e.Kind == AuraEnded && e.Who != You:
 		text = fmt.Sprintf("%s ends on the %s", e.Text, e.Name)
-	case e.Kind == AuraHurt && e.Cause.Gave != "":
-		text += fmt.Sprintf(" (%s)", e.Cause.Gave)
-	case from != "" && from != e.Text && slices.Contains(caused, e.Kind):
-		text += " from " + from
 	}
-	return text + "."
+	return text + e.from() + e.worked() + "."
+}
+
+// from is what caused it, if that's worth saying.
+func (e Event) from() string {
+	from := e.Cause.words(e.Who)
+	if from == "" || from == e.Text || !slices.Contains(caused, e.Kind) {
+		return ""
+	}
+	return " from " + from
+}
+
+// worked is how damage came to that much, and who gave out the aura that did it.
+func (e Event) worked() string {
+	var why []string
+	for _, s := range []string{e.Cause.Gave, e.Sum.words()} {
+		if s != "" {
+			why = append(why, s)
+		}
+	}
+	if len(why) == 0 {
+		return ""
+	}
+	return fmt.Sprintf(" (%s)", strings.Join(why, "; "))
+}
+
+// attacked is how hard an attack was, and then where all of it went.
+func (e Event) attacked() string {
+	hit := e.Sum.total()
+	block, dodge, take := fmt.Sprintf("block %d", e.Blocked), fmt.Sprintf("dodge %d", hit-e.Blocked-e.Amount), fmt.Sprintf("take %d", e.Amount)
+	went := take
+	switch blocks, dodges := e.Blocked > 0, hit > e.Blocked+e.Amount; {
+	case blocks && dodges:
+		went = fmt.Sprintf("%s, %s, and %s", block, dodge, take)
+	case blocks:
+		went = block + " and " + take
+	case dodges:
+		went = dodge + " and " + take
+	}
+	return fmt.Sprintf("The %s attacks for %d%s: you %s.", e.Name, hit, e.worked(), went)
 }
 
 // words is how to say it about something that happened to someone. It's nothing if they only
