@@ -55,8 +55,9 @@ func (f *Fight) play(c Command) {
 	if len(f.Enemies) == 0 {
 		f.fought.LastHeld = card.held
 	}
-	if card.Kind().Loud {
-		f.makeNoise(1)
+	f.usedUp = false
+	if do := card.Kind().onPlay; do != nil {
+		f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
 	}
 	f.putAway(card) // last, so a card that draws can't shuffle itself back in
 
@@ -91,7 +92,7 @@ func (f *Fight) putAway(card Card) {
 		return
 	}
 	card = card.afterHolding()
-	if k := card.Kind(); k.Lasts && !k.Negative() || k.Ground || k.earned || k.temporary { // it's used up
+	if f.usedUp || card.Fleeting() {
 		f.Graveyard = append(f.Graveyard, card)
 		return
 	}

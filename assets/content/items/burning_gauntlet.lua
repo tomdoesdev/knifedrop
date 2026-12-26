@@ -17,8 +17,9 @@ aura { id = "kindled", name = "Kindled", max_stacks = 2, effects = { kindling = 
 -- "on_wait" is what happens if you're still holding it when your turn ends. This isn't
 -- discarded, so it never gets into your deck.
 card {
-  id = "flamethrower", name = "Flamethrower", cost = 2, temporary = true,
+  id = "flamethrower", name = "Flamethrower", cost = 2,
   description = "Apply Burning {burning} to ranks 1–3 for 2 turns. Gone at turn end.",
   on_use = { burn_front("burning", 2, 2) },
+  on_play = { use_up() },
   on_wait = { vanish() },
 }

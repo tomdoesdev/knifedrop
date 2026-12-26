@@ -19,15 +19,15 @@ func (in *interpreter) readCard(d *definition) CardKind {
 
 // cardRules builds the effects before any description can refer to them.
 func (in *interpreter) cardRules(d *definition) CardKind {
-	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Loud: d.flag("loud"), Lasts: d.flag("lasts"), temporary: d.flag("temporary")}
+	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0)}
+	in.readEnd(d, &c)
 	if d.getsInTheWay() {
 		in.readNegative(d, &c)
 		return c
 	}
 	c.suits = in.callback(d, "suits")
-	if c.temporary {
-		in.readWait(d, &c)
-	}
+	in.readPlay(d, &c)
+	in.readWait(d, &c)
 	d.need("cost")
 	if d.has("choose") {
 		readChoices(d, &c)
@@ -45,20 +45,35 @@ func (in *interpreter) cardRules(d *definition) CardKind {
 	return c
 }
 
-// getsInTheWay says whether this is a negative card.
-func (d *definition) getsInTheWay() bool { return d.has("clear") || d.has("stuck") }
+// getsInTheWay says whether this is a negative card. It says what it costs to clear, and not
+// what it costs to play. If it says neither, nothing in a fight clears it.
+func (d *definition) getsInTheWay() bool { return d.has("clear") || !d.has("cost") && !d.has(onUse) }
+
+// readPlay reads what comes of playing a card, apart from what it does.
+func (in *interpreter) readPlay(d *definition, c *CardKind) {
+	var deeds []deed
+	c.onPlay, deeds = in.readHook(d, momentKind{when: onPlay, nobody: true}, aPlay)
+	in.promise(d, deeds)
+	c.once = slices.ContainsFunc(deeds, func(do deed) bool { return do.once })
+	c.Loud = slices.ContainsFunc(deeds, func(do deed) bool { return do.noisy })
+}
+
+// readEnd reads what a card does when you've won with it still in your deck.
+func (in *interpreter) readEnd(d *definition, c *CardKind) {
+	var deeds []deed
+	c.onFightEnd, deeds = in.readHook(d, momentKind{when: onFightEnd, nobody: true}, aKept)
+	in.promise(d, deeds)
+	c.Lasts = slices.ContainsFunc(deeds, func(do deed) bool { return do.keeps })
+}
 
 // readNegative reads how a card gets in your way, and what clears it, if anything does.
 func (in *interpreter) readNegative(d *definition, c *CardKind) {
 	d.need("text")
-	c.Text, c.NoBreath, c.stuck = d.text("text"), d.flag("no_breath"), d.flag("stuck")
+	c.Text, c.stuck, c.beforeBreath = d.text("text"), !d.has("clear"), in.howMuch(d, string(beforeBreath))
 	var deeds []deed
 	c.onClear, deeds = in.readHook(d, momentKind{when: onClear, nobody: true}, aCard)
 	in.promise(d, deeds)
 	deeds = in.readWait(d, c)
-	if c.stuck && d.has("clear") {
-		d.fail("can't have both stuck and clear")
-	}
 	for _, clear := range d.tables("clear", "clear") {
 		c.clearCards, c.clearAttacks = clear.number("cards", 1), clear.number("attacks", 1)
 		ways := min(c.clearCards, 1) + min(c.clearAttacks, 1)
@@ -66,7 +81,7 @@ func (in *interpreter) readNegative(d *definition, c *CardKind) {
 			d.fail("clear needs one of cards or attacks")
 		}
 	}
-	c.Signs = append(in.signing().when(means(SignEnding), deeds), c.inTheWay()...)
+	c.Signs = slices.Concat(in.signing().when(means(SignEnding), deeds), d.signsIn("signs").at(1), c.inTheWay())
 }
 
 // readWait reads what a card does if you're still holding it when your turn ends.
@@ -79,18 +94,14 @@ func (in *interpreter) readWait(d *definition, c *CardKind) []deed {
 
 // inTheWay is how a negative card says what it does, and what gets rid of it.
 func (c CardKind) inTheWay() []Signs {
-	var lines []Signs
-	if c.NoBreath {
-		lines = append(lines, means(SignNo, SignBreathing))
-	}
 	if c.stuck {
-		return append(lines, means(SignCamping, SignThen, SignClearing))
+		return []Signs{means(SignCamping, SignThen, SignClearing)}
 	}
 	cost := Sign{Means: SignAnyCard, N: c.clearCards}
 	if c.clearAttacks > 0 {
 		cost = Sign{Means: SignAttackCard, N: c.clearAttacks}
 	}
-	return append(lines, slices.Concat(Signs{cost}, means(SignThen, SignClearing)))
+	return []Signs{slices.Concat(Signs{cost}, means(SignThen, SignClearing))}
 }
 
 // readChoices reads a card that does one of several things.

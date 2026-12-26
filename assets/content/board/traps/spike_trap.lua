@@ -20,7 +20,7 @@ aura {
 -- The bad one. "on_caught" is what happens if you're still holding it when your turn ends.
 -- Play it, and you've stepped around it.
 card {
-  id = "spike", name = "Spike", ground = true, cost = 1,
+  id = "spike", name = "Spike", ground = true, cost = 1, on_play = { use_up() },
   description = "If held at turn end, take {hurt}.",
   on_caught = { hurt(4) },
 }
@@ -28,7 +28,7 @@ card {
 -- The good one. Play it on an enemy, or set it in an empty rank. "on_spring" is what happens
 -- to whoever you push or drag there.
 card {
-  id = "spike_pit", name = "Spike Pit", ground = true, cost = 1,
+  id = "spike_pit", name = "Spike Pit", ground = true, cost = 1, on_play = { use_up() },
   description = "Deal {damage} or trap for {trap_damage}.",
   on_use = { damage(4) },
   on_spring = { damage(12) },

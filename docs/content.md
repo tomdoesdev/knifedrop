@@ -97,13 +97,12 @@ If you forget the last step for a card or a talent, the game won't start, and sa
 |---|---|---|
 | `id`, `name` | Everything | The `id` is what files and recordings use |
 | `cost` | Cards and equipment | Exertion. Only negative cards can leave it out |
-| `loud` | Cards | Adds 1 threat when played |
+| `on_play` | Cards | What comes of playing it, apart from what it does, such as `{ threat(1) }` for a loud card, or `{ use_up() }` for one that's gone once you've played it. It happens once, even if the card happens twice. A list, or a [script](#moments) |
 | `range` | Cards | The first and last rank it's [super effective](rules.md#super-effective-range) in, such as `{ 1, 2 }`. It needs `in_range`, and something to aim at |
 | `in_range` | Cards | What else it does to someone in its `range`: a list of [deeds](#deeds). They happen last. Its text is written for you |
-| `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 1 }` for that many attacks, or `{ cards = 1 }` for that many others you could play. Needs `text` |
-| `stuck` | Cards | Makes it a negative card that nothing clears in a fight, such as Strain. Use it in place of `clear`. Needs `text` |
-| `lasts` | Cards | Stays in your deck from fight to fight. If you can play it, that uses it up for good |
-| `ground` | Cards | It comes from [a trap](rules.md#cards-from-a-trap), so it's gone once you've used it. Only an aura's `cards` can put it in your deck |
+| `clear` | Cards | Makes it a negative card, which can't be played, and says what it costs to get rid of: `{ attacks = 1 }` for that many attacks, or `{ cards = 1 }` for that many others you could play. Needs `text`. A card with no `clear`, `cost`, or `on_use`, such as Strain, is negative too, and nothing in a fight clears it |
+| `on_fight_end` | Cards | What it does if it's still in your deck when you win, such as `{ keep() }`, so it stays there for the next fight. A list, or a [script](#moments) |
+| `ground` | Cards | What kind of card it is: one that comes from [a trap](rules.md#cards-from-a-trap). Only an aura's `cards` can put it in your deck |
 | `on_caught` | Ground cards | Makes it a bad one: what it does if you're still holding it when your turn ends. Only `hurt`, `threat`, and `gain`. It can't do anything else |
 | `on_strike` | Your cards | Makes it a [strike](rules.md#cards-you-put-in-the-line), which lands on a rank next turn, and does this to whoever's there. It can't do anything else |
 | `on_turn` | Your cards | Makes it stand in an empty rank, and do this to the ranks either side each turn. It can't do anything else |
@@ -111,12 +110,11 @@ If you forget the last step for a card or a talent, the game won't start, and sa
 | `choose` | Cards | Lets you choose one of two things: `{ find = 2, heal = 8 }`. `find` is cards from your draw pile. Its text is written for you |
 | `suits` | Your cards | Lets it turn up in [an unknown memory](#cards-in-an-unknown-memory) |
 | `on_clear` | Negative cards | What else happens once you've cleared it, such as `{ break_chains() }`. A list, or a [script](#moments) |
-| `on_wait` | Negative and temporary cards | What it does if you're still holding it when your turn ends, such as `{ discard() }` or `{ vanish() }`. A list, or a [script](#moments) |
-| `no_breath` | Negative cards | While you hold it, leaving cards unplayed recovers nothing |
+| `on_wait` | Cards | What it does if you're still holding it when your turn ends, such as `{ discard() }` or `{ vanish() }`. A list, or a [script](#moments) |
+| `before_breath` | Negative cards | A [question](#questions): while you hold it, how many of the cards you leave unplayed still get you some breath? `size` is how many there are. Say what it does with `signs` |
 | `hands` | Items | Required hand count from 0 to 2. Every piece occupies one slot. |
 | `auras` | Items | What you have for as long as you wear it, written like [an enemy's](#enemies), such as `{ fierce = 1 }`. Its text is written from them. They can't have `lasts` or `ends` |
 | `charges` | Items | Quick actions per copy per combat. Leave it out if there's no quick action. With it, `on_use` is the quick action, and `add_to_hand` is how to give you a card |
-| `temporary` | Cards | It's only ever given to you in a fight, by equipment or an aura. It goes to the graveyard when played |
 | `on_use` | Both | What it does: a list of [deeds](#deeds), in order, or a [script](#what-a-script-can-do) |
 | `targeted` | Scripts | Makes you choose an enemy. With a list, anything done to an enemy already does |
 | `critical` | Cards with a range | Optional caption below the six position dots. Its values come from `in_range` |
@@ -201,16 +199,17 @@ These are for effects and auras. `on_caught` can use the first two as well, and 
 | `damage_next(size)` | The enemy it's about | Damage to whoever's next behind them, even if they've just died |
 | `start_chains()`, `restart_chain()` | You | Counts as playing the first card of every [chain](#chains), or of the one that earned you the card you've just played |
 | `break_chains()` | You | Breaks any [chain](#chains) you've started |
-| `discard()` | You | Puts the card that's doing this in your discard pile. Only for a negative card's `on_wait` |
+| `discard()` | You | Puts the card that's doing this in your discard pile. Only for a card's `on_wait` |
 | `vanish()` | You | Takes the card that's doing this out of the fight, so it isn't in any pile. Only for `on_wait` |
-| `use_up()` | Whoever has it | Uses up one stack of the aura that's doing this |
+| `use_up()` | Whoever has it | Uses up one stack of the aura that's doing this. In a card's `on_play`, the card goes to the graveyard, and it can only ever be given to you in a fight, by equipment or an aura |
+| `keep()` | You | Leaves the card that's doing this in your deck for the next fight. Only for a card's `on_fight_end` |
 
 And these are mostly for enemies. An aura can have any of them except `summon`:
 
 | Deed | To | What it does |
 |---|---|---|
 | `add_card("daze")` | You | Puts a negative card in your discard pile |
-| `add_to_hand("pocket_sand")`, `add_to_hand("flamethrower", 2)` | You | Puts a new [bonus card](rules.md#bonus-cards) in your hand, or several, until the fight ends. It has to be a `temporary` card, or one you could have in your deck |
+| `add_to_hand("pocket_sand")`, `add_to_hand("flamethrower", 2)` | You | Puts a new [bonus card](rules.md#bonus-cards) in your hand, or several, until the fight ends. It has to be a card that's used up when you play it, or one you could have in your deck |
 | `apply_others("fierce", 2, "death")` | Every enemy but this one | Gives them an [aura](#auras), in the same way as `apply` |
 | `retreat()` | This enemy | Slips behind everyone |
 | `summon("skeleton")` | | Someone new joins, if there's room. They wait until the next turn, so you see their plan first. It's only for an enemy's move |
@@ -731,7 +730,7 @@ Questions get asked at any time, even just to draw a card, so they can't be allo
 
 ## Left for later
 
-- **Combat still has switches,** such as `loud`, `stuck`, `no_breath`, `once_a_turn`, and every effect that's only a `marker`. The board doesn't. [The plan](plan.md#lua-that-isnt-hooks-yet) lists them all, and what each should become. Don't add more.
+- **Combat still has switches,** such as `loses_turn`, `once_a_turn`, and every effect that's only a `marker`. The board doesn't. [The plan](plan.md#lua-that-isnt-hooks-yet) lists them all, and what each should become. Don't add more.
 - **Some numbers are still in Go:** how much experience brings back a memory, how much threat a rest adds, and what each threat level changes.
 - **[Idea]** Reload the files while the game is running, so you can change a card and see it straight away.
 - **[Idea]** Players' own content. It would need stronger limits, such as on how much memory a script can use.

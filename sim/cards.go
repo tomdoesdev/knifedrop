@@ -81,12 +81,13 @@ type CardKind struct {
 	hits   bool // does damage
 	guards bool // blocks, or makes you harder to hit
 	calls  bool // on everyone at once
-	Loud   bool // adds 1 threat when played
+	Loud   bool // adds threat when played
 	Lasts  bool // stays in your deck from fight to fight, until you use it up or rest it off
+	once   bool // playing it uses it up, so it isn't one you keep in your deck
 	Choose Choices
 
 	// Cards from the ground you're fighting on have these.
-	Ground  bool   // only for this fight, and it's gone once you've used it
+	Ground  bool   // only for this fight
 	catches []deed // what it does to you if you don't
 
 	// Cards you can put in the line have one of these. placed.go explains them.
@@ -96,22 +97,24 @@ type CardKind struct {
 	suits  callback // how likely you are to find it in an unknown memory, or nil if you never do
 	earned bool     // you only get it from a chain, for the rest of the turn. chains.go explains them
 
-	onWait hook // what a negative or temporary card does if you're still holding it as your turn ends, or nil
+	// These are nil if it does nothing then.
+	onPlay     hook // once you've played it, however many times it happened
+	onWait     hook // you're still holding it as your turn ends
+	onFightEnd hook // you've won, and it's still in your deck
 
 	// Only negative cards have these.
-	NoBreath     bool // while you hold it, leaving cards unplayed recovers nothing
-	onClear      hook // what else clearing it does, or nil
-	clearCards   int  // how many cards you discard to clear it, or
-	clearAttacks int  // how many attacks you discard
-	stuck        bool // nothing you do in a fight clears it
+	beforeBreath question[int] // while you hold it, how many unplayed cards still get you some breath, or nil if they all do
+	onClear      hook          // what else clearing it does, or nil
+	clearCards   int           // how many cards you discard to clear it, or
+	clearAttacks int           // how many attacks you discard
+	stuck        bool          // nothing you do in a fight clears it
 
 	// Only items have these.
-	Gear      *Equipment
-	deals     CardID // what its quick action puts in your hand
-	step      Rank   // signed single-rank movement
-	temporary bool   // something in a fight gave it to you, and it's spent on play
-	wide      bool   // a direct attack against both front ranks
-	Charges   int    // how many uses it has, if it's more than one
+	Gear    *Equipment
+	deals   CardID // what its quick action puts in your hand
+	step    Rank   // signed single-rank movement
+	wide    bool   // a direct attack against both front ranks
+	Charges int    // how many uses it has, if it's more than one
 }
 
 // Choices are what a card can do, if you choose one of several.
@@ -165,7 +168,7 @@ func (c Choices) Signs(w Way) Signs {
 
 // yours identifies ordinary permanent cards eligible for talent changes.
 func (c CardKind) yours() bool {
-	return !c.Item() && !c.temporary && !c.Negative() && !c.Lasts && !c.Ground && !c.earned
+	return !c.Item() && !c.once && !c.Negative() && !c.Lasts && !c.Ground && !c.earned
 }
 
 // Item says whether this is equipment.

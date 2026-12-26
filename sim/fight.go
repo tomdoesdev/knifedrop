@@ -51,6 +51,7 @@ type Fight struct {
 	moved    []Subject // every enemy who's been moved since then
 	once     []reacted // what's already happened since then, if it only can once
 	away     bool      // it isn't your turn
+	usedUp   bool      // the card you've just played is gone for good
 	stopping bool      // what you just used ends your turn
 	eased    int       // how many turns pips have been coming back for, since you last overexerted
 	owed     int       // cards you'll draw when it is
@@ -185,14 +186,22 @@ func startFight(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras)
 func (f *Fight) giveBack() {
 	f.Carried = f.stillGoing()
 	for _, card := range slices.Concat(f.Hand, f.Draw, f.Discard) {
-		if card.Kind().Lasts {
-			f.Added = append(f.Added, card.afterHolding())
+		if do := card.Kind().onFightEnd; do != nil {
+			f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
 		}
 	}
 	for _, g := range f.grants {
 		if t := (Term{Until: g.until}); g.on == You && t.Outlasts() {
 			f.Lasting = append(f.Lasting, Lasting{g.aura, g.from.name, g.stacks, g.until})
 		}
+	}
+}
+
+// keep leaves a card in your deck for the next fight, even though it isn't yours.
+func (f *Fight) keep(num int) {
+	card, found := find(slices.Concat(f.Hand, f.Draw, f.Discard), func(c Card) bool { return c.Num == num })
+	if found {
+		f.Added = append(f.Added, card.afterHolding())
 	}
 }
 
@@ -337,13 +346,13 @@ func (f *Fight) breaths() int {
 	if f.Winded {
 		return 0
 	}
-	n := 0
+	n := countWhere(f.Hand, func(card Card) bool {
+		k := card.Kind()
+		return (k.yours() || k.Item()) && !card.Bonus()
+	})
 	for _, card := range f.Hand {
-		switch k := card.Kind(); {
-		case k.NoBreath:
-			return 0
-		case (k.yours() || k.Item()) && !card.Bonus():
-			n++
+		if ask := card.Kind().beforeBreath; ask != nil {
+			n = min(n, ask(f, You, moment{size: n}))
 		}
 	}
 	return n
