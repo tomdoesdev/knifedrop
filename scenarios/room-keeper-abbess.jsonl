@@ -1,5 +1,5 @@
 {"note": "The Drowned Abbess hits harder the longer the fight lasts (3 more by her third attack, and 1 more for the Vulnerability), heals 3 a turn, and the first attack to get through gives you a Fumble."}
-{"run": {"seed": 1, "deck": ["debug_hit"], "delve": {"id": "chapel", "level": 1, "asks": ["terrain", "terrain", "terrain"], "row": ["", "", "", "", "", "", "", "", "abbess[debug_abbess]:3!"]}}}
+{"run": {"seed": 1, "deck": ["debug_hit"], "delve": {"id": "debug_chapel", "level": 1, "asks": ["terrain", "terrain", "terrain"], "row": ["", "", "", "", "", "", "", "", "abbess[debug_abbess]:3!"]}}}
 {"walk": true, "expect": {"said": ["On edge, because you didn't do what floor 1", "Mending 3, because you didn't do what floor 2", "Grasping, because you didn't do what floor 3"], "strains": 0, "enemies": [{"at": "r1", "id": "debug_abbess", "health": 42, "auras":{"on_edge":1,"mending":3,"grasping":1}}]}}
 {"play": "debug_hit"}
 {"end": true, "expect": {"said": ["A Fumble goes into your discard pile", "Grasping ends"], "enemies": [{"at": "r1", "id": "debug_abbess", "health": 39, "auras":{"on_edge":1,"mending":3}}]}}

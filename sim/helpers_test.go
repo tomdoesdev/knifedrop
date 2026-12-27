@@ -20,12 +20,12 @@ func TestMain(m *testing.M) {
 
 // fightWith is an ordinary fight, with 50 health and the starting deck.
 func fightWith(enemies ...Enemy) *Fight {
-	f, _ := NewFight(1, Setup{Deck: StartingDeck(), Health: 50, MaxHealth: 50}, enemies)
+	f, _ := NewFight(1, Setup{Deck: testDeck(), Health: 50, MaxHealth: 50}, enemies)
 	return f
 }
 
 func skeletonFight(seed uint64) *Fight {
-	f, _ := NewFight(seed, Setup{Deck: StartingDeck(), Health: 50, MaxHealth: 50}, []Enemy{NewEnemy("debug_skeleton", 0)})
+	f, _ := NewFight(seed, Setup{Deck: testDeck(), Health: 50, MaxHealth: 50}, []Enemy{NewEnemy("debug_skeleton", 0)})
 	return f
 }
 
@@ -47,27 +47,35 @@ func someEnemies(n int) []Enemy { return lineUp(lineUps[n%len(lineUps)]) }
 // made is some cards that aren't part of a fight yet.
 func made(ids ...CardID) []Card { return (&Person{Made: 1000}).newCards(ids) }
 
-// someTalents is a different way through a tree for every number, on top of what everyone
-// starts with.
-func someTalents(n int) []TalentID {
-	p := &Person{}
-	p.recall(BareHands)
-	tree := take(&n, Trees())
-	p.recall(take(&n, tree.Keystones))
-	for range majorRoom {
-		p.recall(take(&n, p.leadsTo(tree.ID)))
-	}
-	for i := range min(Minor.Room(), len(tree.Minors)) {
-		p.recall(tree.Minors[(n+i*3)%len(tree.Minors)])
-	}
-	return p.Talents
+// testDeck is a deck that nothing in the game can change.
+func testDeck() []CardID { return ClassID("debug_first").Kind().Deck }
+
+// always is the auras for testing with, each of which could be true of you for a whole run.
+var always = []AuraID{
+	"debug_striker", "debug_never_still", "debug_untouchable", "debug_combination", "debug_keep_going", "debug_whos_next", "debug_knockout",
+	"debug_monk", "debug_toe_to_toe", "debug_worked_up", "debug_second_wind", "debug_patience", "debug_bad_habits", "debug_all_in",
+	"debug_pain_is_fuel", "debug_tireless", "debug_avalanche", "debug_titan", "debug_warmed_up", "debug_grudge", "debug_stubborn",
+	"debug_shake_it_off", "debug_openings", "debug_follow_through", "debug_pile_up", "debug_cover_up", "debug_chain", "debug_gathering_storm",
+	"debug_eye_of_the_storm", "debug_endless_storm", "debug_thunderhead", "debug_shifting_ground", "debug_rooted", "debug_grounded", "debug_circle",
 }
 
-// take uses up part of a number to choose something.
-func take[T any](n *int, from []T) T {
-	each := from[*n%len(from)]
-	*n /= len(from)
-	return each
+// someAuras is 5 of those, and they're different for every number.
+func someAuras(n int) []Lasting {
+	var all []Lasting
+	for i := range 5 {
+		all = append(all, ForTheRun(always[(n+i*i*3)%len(always)]))
+	}
+	return all
+}
+
+// someCards is a deck with some of everything, and it's different for every number too.
+func someCards(n int) []CardID {
+	extra := []CardID{"debug_chain_hit", "debug_three_hits", "debug_blind", "debug_weave", "debug_stand", "debug_strike", "debug_big_block", "debug_push_hit", "debug_well_rested"}
+	deck := slices.Clone(testDeck())
+	for i := range 4 {
+		deck = append(deck, extra[(n+i*3)%len(extra)])
+	}
+	return deck
 }
 
 func mustApply(t *testing.T, f *Fight, c Command) []Event {
@@ -110,7 +118,7 @@ var testGear = []CardID{"debug_hook", "debug_shield", "debug_boots"}
 func anyFight(seed uint64) *Fight {
 	n := int(seed)
 	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth,
-		Talents: someTalents(n), Equipped: testGear}, someEnemies(n))
+		Deck: someCards(n), Lasting: someAuras(n), Equipped: testGear}, someEnemies(n))
 	return f
 }
 
@@ -118,10 +126,14 @@ func anyFight(seed uint64) *Fight {
 // random, so every part of a run gets reached.
 func anyRun(n int) RunSetup {
 	who := Adventurers()[n%len(Adventurers())]
+	health := StartingHealth
+	if n%3 == 0 { // enough to get to the end
+		health *= 6
+	}
 	return RunSetup{
-		Setup: Setup{Adventurer: who.ID, Talents: someTalents(n * 7)[:1+n%5], Memories: n % 10, Keepsakes: n % 2,
-			Health: StartingHealth, Threat: n % 60, Added: slices.Repeat([]CardID{Strain}, n%ExhaustedAt)},
-		Delve: DelveStart{ID: Delves()[n%len(Delves())].ID},
+		Setup: Setup{Adventurer: who.ID, Class: who.Class, Deck: someCards(n), Lasting: someAuras(n * 7)[:n%5], Memories: n % 10,
+			Health: health, MaxHealth: health, Threat: n % 60, Added: slices.Repeat([]CardID{Strain}, n%ExhaustedAt)},
+		Delve: DelveStart{ID: loaded.delves[n%len(loaded.delves)].ID},
 	}
 }
 
@@ -153,7 +165,7 @@ func (r *Run) anything(luck *rand.Rand) Command {
 // an empty place between them.
 func twoFights(seed uint64, you Setup) *Run {
 	skeletons := &DelveCard{ID: "skeletons", Level: 1}
-	r, _ := NewRun(seed, RunSetup{Setup: you, Delve: DelveStart{ID: "crown", Exact: true, Row: []*DelveCard{skeletons, nil, skeletons}}})
+	r, _ := NewRun(seed, RunSetup{Setup: you, Delve: DelveStart{ID: "debug_dungeon", Exact: true, Row: []*DelveCard{skeletons, nil, skeletons}}})
 	if _, err := r.Apply(Command{Kind: WalkOn}); err != nil {
 		panic(err)
 	}
@@ -187,13 +199,12 @@ func withContent(t *testing.T, text string) *library {
 	real := loaded
 	t.Cleanup(func() { loaded = real })
 	both := *real
-	both.cards, both.enemies, both.auras, both.talents = maps.Clone(real.cards), maps.Clone(real.enemies), maps.Clone(real.auras), maps.Clone(real.talents)
-	both.chains, both.trees = slices.Concat(real.chains, lib.chains), slices.Concat(real.trees, lib.trees)
+	both.cards, both.enemies, both.auras = maps.Clone(real.cards), maps.Clone(real.enemies), maps.Clone(real.auras)
+	both.chains, both.classes = slices.Concat(real.chains, lib.chains), slices.Concat(real.classes, lib.classes)
 	both.effects, both.adventurers = slices.Concat(real.effects, lib.effects), slices.Concat(real.adventurers, lib.adventurers)
 	maps.Copy(both.cards, lib.cards)
 	maps.Copy(both.enemies, lib.enemies)
 	maps.Copy(both.auras, lib.auras)
-	maps.Copy(both.talents, lib.talents)
 	both.delveCards = maps.Clone(real.delveCards)
 	maps.Copy(both.delveCards, lib.delveCards)
 	loaded = &both
@@ -202,6 +213,10 @@ func withContent(t *testing.T, text string) *library {
 
 // atCamp puts you at a camp on the map, with nowhere to go but down.
 func (d *Delve) atCamp() {
-	d.line([]StopID{"camp"})
+	d.line([]Stop{{ID: "debug_camp"}})
 	d.From, d.To, d.Phase = 1, 0, Routing
+	newDelver(&Person{}, d, 1).openVisit(d.Here())
 }
+
+// sleepHere is what to do there. It's the first offer at a debug_camp.
+var sleepHere = Command{Kind: TakeOffer}

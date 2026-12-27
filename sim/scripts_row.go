@@ -24,11 +24,12 @@ var rowActions = map[string]lua.LGFunction{
 	"bring":      bringOne,
 	"shuffle_in": shuffleIn,
 
-	"gain_experience": onBoard((*delver).learn),
-	"add_threat":      onBoard((*delver).addThreat),
-	"heal":            onBoard((*delver).recover),
-	"find_items":      giving("items to find: %d", (*delver).findItems),
-	"offer_memories":  offerMemories,
+	"gain_memories":  onBoard((*delver).recallSome),
+	"add_threat":     onBoard((*delver).addThreat),
+	"heal":           onBoard((*delver).recover),
+	"find_items":     giving("items to find: %d", (*delver).findItems),
+	"offer_memories": offerMemories,
+	"offer_cards":    offerCards,
 }
 
 // youFields is what a card can go by, to know whether it suits you.
@@ -45,10 +46,8 @@ var youQuestions = map[string]lua.LGFunction{
 		L.Push(lua.LNumber(countOf(known[CardID](L, 2, "card"), viewed[*Person](L, "you").Cards)))
 		return 1
 	},
-	"knows": func(L *lua.LState) int {
-		id := known[TalentID](L, 2, "talent")
-		_, knows := find(viewed[*Person](L, "you").Talents, func(t TalentID) bool { return t == id })
-		L.Push(lua.LBool(knows))
+	"is": func(L *lua.LState) int {
+		L.Push(lua.LBool(viewed[*Person](L, "you").Has(known[ClassID](L, 2, "class"))))
 		return 1
 	},
 }
@@ -166,6 +165,17 @@ func offerMemories(L *lua.LState) int {
 	v, choices, picks := viewed[*delver](L, "row"), amount(L, 2), amount(L, 3)
 	v.gives = append(v.gives, fmt.Sprintf("choose %d of %d cards", picks, choices))
 	v.findMemories(choices, picks)
+	return 0
+}
+
+// offerCards is some from your class, and how many memories you get for taking none.
+func offerCards(L *lua.LState) int {
+	v, choices := viewed[*delver](L, "row"), amount(L, 2)
+	decline := 0
+	if L.GetTop() > 2 {
+		decline = amount(L, 3)
+	}
+	v.findClassCards(choices, decline)
 	return 0
 }
 

@@ -10,8 +10,8 @@ import (
 )
 
 // These tests are about changing the game's files, so they need some that never change. This is a
-// made-up class, with its own cards, prices and starting deck. You can change the real ones as
-// much as you like. Monsters, items and the board are still the real ones.
+// made-up class, with its own cards, prices, fragments and starting deck. You can change the real ones
+// as much as you like. They're still there, but nothing here depends on what they do.
 
 // testMemories is what an unknown memory offers.
 const testMemories = `local function suits() return 2 end
@@ -55,73 +55,19 @@ card {
 }
 `
 
-// testStart is what everyone starts with.
-const testStart = `talent {
-  id = "bare_hands", name = "Bare hands",
-  cards = { "test_punch", "test_punch", "test_punch", "test_sweep", "test_brace", "test_brace", "test_shut" },
-}
-card { id = "test_punch", name = "Test Punch", cost = 2, description = "Deal {damage}.", on_use = { damage(6) } }
-card { id = "test_sweep", name = "Test Sweep", cost = 4, description = "Deal {damage} to the target and the enemies next to it.", on_use = { sweep(7) } }
-card { id = "test_brace", name = "Test Brace", cost = 1, description = "Gain {block}.", on_use = { block(4) } }
-card { id = "test_shut", name = "Test Shut", cost = 3, description = "Gain {block}.", on_use = { block(11) } }
-`
-
-// testClass changes the starting deck in every way it can. Only it gives you a Test Weave.
-const testClass = `talent {
+// testClass has everything that makes a file hard to change without spoiling it: notes, spacing, and
+// a list that's on more than one line.
+const testClass = `-- Notes stay where they are.
+class {
   id = "test_class", name = "Test class",
-  swaps = {
-    test_punch = "test_jab", test_brace = "test_dodge",
-    test_sweep = "test_weave",
+  text = "For tests",
+  deck = {
+    "test_jab", "test_jab", "test_dodge", "test_weave",
+    -- This one's for the way it's laid out.
+    "test_flurry", "test_flurry", "test_kick", "test_plain",
   },
-  loses = { "test_shut" },
-  cards = { "test_flurry", "test_flurry", "test_kick" },
-  effects = { test_spark = 1 },
-  majors = { "test_boxer" },
-  paths = { test_boxer = { "test_second" }, test_second = { "test_other" } },
+  always = { effects = { test_spark = 1 } },
 }
-talent { id = "test_boxer", name = "Test boxer", swaps = { test_flurry = "test_jab" } }
-`
-
-// testCards is what a Test class has. They're in another file, because a card can move to the unknown
-// memories if nothing gives you it.
-const testCards = `card { id = "test_jab", name = "Test Jab", cost = 2, description = "Deal {damage}.", on_use = { damage(5) } }
-card { id = "test_dodge", name = "Test Dodge", cost = 1, description = "Gain {block}.", on_use = { block(3) } }
-card { id = "test_weave", name = "Test Weave", cost = 0, description = "Gain {block}.", on_use = { block(1) } }
-card { id = "test_flurry", name = "Test Flurry", cost = 1, description = "Deal {damage}.", on_use = { damage(2, 2) } }
-card { id = "test_kick", name = "Test Kick", cost = 1, description = "Deal {damage}. Push it back {push}.", on_use = { damage(2), push() } }
-card { id = "test_uppercut", name = "Test Uppercut", cost = 0, description = "Deal {damage}.", on_use = { damage(6) } }
-chain { id = "test_chain", name = "Test chain", consecutive = true, cards = { "test_jab", "test_jab" }, earns = "test_uppercut" }
-`
-
-// testTree also has a keystone that only adds a card. It has everything that makes a file hard to
-// change without spoiling it: notes, spacing, and a list that several paths share.
-const testTree = `-- Notes stay where they are.
-local third = { "test_third", "test_other" }
-
-tree {
-  id = "test_tree", name = "Test tree", text = "For tests",
-  keystones = { "test_key", "test_class" },
-  minors = { "test_minor" },
-}
-
-talent {
-  id = "test_key", name = "Test key",
-  cards = { "test_taught" },
-  -- This one's for the way it's laid out.
-  majors = { "test_first" },
-  paths = {
-    test_first  = { "test_second", "test_shield" },
-
-    test_second = third,
-    test_shield = third,
-  },
-}
-talent { id = "test_first", name = "Test first", effects = { test_spark = 2 } }
-talent { id = "test_second", name = "Test second", effects = { test_spark = 1 } }
-talent { id = "test_shield", name = "Test shield", effects = { test_locked = true } }
-talent { id = "test_third", name = "Test third", effects = { test_spark = 1 } }
-talent { id = "test_other", name = "Test other", effects = { test_spark = 1 } }
-talent { id = "test_minor", name = "Test minor", effects = { test_spark = 1 } }
 
 effect { id = "test_spark", name = "Test spark", text = "when you defeat an enemy, recover {n} exertion", on_kill = { recover(n) } }
 effect {
@@ -129,12 +75,49 @@ effect {
   before_break = function(game, me, blow) return 1 end, signs = { "+n break" },
 }
 aura { id = "test_glow", name = "Test glow", text = "recover 1 exertion each turn", on_turn = { recover(1) } }
+`
 
-card { id = "test_taught", name = "Test Taught", cost = 1, description = "Deal {damage}.", on_use = { damage(3) } }
+// testCards is what a Test class has. Test Plain has no class, so it's only in the game because the
+// class starts with it.
+const testCards = `card { id = "test_jab", class = "test_class", name = "Test Jab", cost = 2, description = "Deal {damage}.", on_use = { damage(5) } }
+card { id = "test_dodge", class = "test_class", name = "Test Dodge", cost = 1, description = "Gain {block}.", on_use = { block(3) } }
+card { id = "test_weave", class = "test_class", name = "Test Weave", cost = 0, description = "Gain {block}.", on_use = { block(1) } }
+card {
+  id = "test_flurry", class = "test_class", name = "Test Flurry", cost = 1,
+  description = "Deal {damage}.",
+  on_use = { damage(2, 2) },
+  stars = {
+    { on_use = { damage(2, 3) } },
+    { cost = 0, critical = "Draw {bonus}.", range = { 1, 2 }, in_range = { draw_bonus(1) } },
+  },
+}
+card { id = "test_kick", class = "test_class", name = "Test Kick", cost = 1, description = "Deal {damage}. Push it back {push}.", on_use = { damage(2), push() } }
+card { id = "test_plain", name = "Test Plain", cost = 1, description = "Deal {damage}.", on_use = { damage(3) } }
+card { id = "test_uppercut", name = "Test Uppercut", cost = 0, description = "Deal {damage}.", on_use = { damage(6) } }
+chain { id = "test_chain", name = "Test chain", consecutive = true, cards = { "test_jab", "test_jab" }, earns = "test_uppercut" }
+`
+
+const testFragments = `-- Three that the form can change, and one that it can't.
+fragment {
+  id = "test_guard", class = "test_class", name = "Test guard",
+  text = "when you play this card, gain 4 block",
+  on_play = { block(4) },
+}
+fragment {
+  id = "test_rush", class = "test_class", name = "Test rush", fits = "attack",
+  text = "when this card defeats an enemy, draw 1 card",
+  on_kill = { draw(1) },
+}
+fragment { id = "test_ward", class = "test_class", name = "Test ward", text = "when you play this card, heal 1 health", on_play = { heal(1) } }
+fragment {
+  id = "test_fist", class = "test_class", name = "Test fist", fits = "attack",
+  text = "each hit does 2 more damage", signs = { "+2 damage" },
+  before_attack = function() return 2 end,
+}
 `
 
 const testPerson = `adventurer {
-  id = "test_person", name = "Test person", tree = "test_tree", recovery = 1, slots = 0,
+  id = "test_person", name = "Test person", class = "test_class", recovery = 1, slots = 0,
   passive = "Has no passive",
   ability = { name = "Test ability", description = "Recover {recover}.", on_use = { recover(4) } },
 }
@@ -162,9 +145,9 @@ exception { card = "test_choice", why = "it gives you a choice" }
 `
 
 const (
-	startFile    = "talents/bare_hands.lua"
-	testTreeFile = "talents/test_tree/tree.lua"
-	classFile    = "talents/test_tree/class.lua"
+	classFile     = "classes/test_class/class.lua"
+	cardFile      = "classes/test_class/cards.lua"
+	fragmentsFile = "classes/test_class/fragments.lua"
 )
 
 // aCopy has every real file in it, but not your own decks.
@@ -191,13 +174,8 @@ func aCopy(t *testing.T) *builder {
 func tryOut(t *testing.T) *builder {
 	t.Helper()
 	b := aCopy(t)
-	for _, folder := range []string{"talents/brawler", "talents/shaman"} {
-		if err := os.RemoveAll(filepath.Join(b.folder, folder)); err != nil {
-			t.Fatal(err)
-		}
-	}
 	for name, text := range map[string]string{
-		memories: testMemories, startFile: testStart, testTreeFile: testTree, classFile: testClass, "cards/test_class.lua": testCards, "adventurers.lua": testPerson,
+		memories: testMemories, classFile: testClass, cardFile: testCards, fragmentsFile: testFragments, "adventurers.lua": testPerson,
 	} {
 		put(t, filepath.Join(b.folder, name), text)
 	}

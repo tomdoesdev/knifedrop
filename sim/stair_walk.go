@@ -73,7 +73,6 @@ func (v *delver) lockStair() {
 	p := d.Selection()
 	d.Row, d.Hand, d.Phase, d.At = nil, p.Hand, Walking, -1
 	s.Links, s.Picks = nil, nil
-	d.Reminded = false // Commit is also the opportunity to spend before setting out.
 	for i, c := range p.Line {
 		d.addStep(i, c, p.Extras[i])
 	}
@@ -114,16 +113,11 @@ func (d *Delve) pairable(i int) bool {
 	return !d.Stair.Steps[i].Forced && !d.Row[i].Fixed && d.Row[i].Kind().Kind == Monsters
 }
 
-// walkStair advances on explicit continuation, stopping for reminders,
-// actual combat or queued loot. The cursor always precedes the next step.
+// walkStair advances on explicit continuation, stopping for actual combat or queued loot. The cursor always precedes the next step.
 func (v *delver) walkStair() {
 	d := v.Delve
-	d.Paused = false
 	if d.At+1 == len(d.Row) {
 		v.finishStair()
-		return
-	}
-	if v.pauses() {
 		return
 	}
 	d.At++
@@ -175,9 +169,8 @@ func (v *delver) finishStair() {
 	for _, c := range d.Hand {
 		v.happen(c.Kind().onHeld, c.Level, passing{from: c.Name(), card: c})
 	}
-	v.findKeepsake(keepsakeChance)
 	d.At, d.Row, d.Victories = -1, nil, nil
-	d.Tired, d.Rested, d.Paused = false, len(d.Stair.Echoes) > 0, false
+	d.Tired, d.Rested = false, len(d.Stair.Echoes) > 0
 	d.Stair.Steps = nil
 	if !v.settle() {
 		v.arrive()
@@ -201,8 +194,8 @@ func (v *delver) stairKeeper() {
 	k := d.newCard(d.Plan().Keeper, TopLevel)
 	d.Row = []*DelveCard{k}
 	d.Stair.Steps = []StairStep{{Span: 1, Extra: owed}}
-	d.At, d.Phase, d.Door, d.Paused, d.Reminded = -1, Walking, true, false, false
-	d.To = 0
+	d.At, d.Phase, d.Door = -1, Walking, true
+	d.To, d.Visit = 0, nil
 	v.emit(Event{Kind: KeeperMet, Name: k.Name()})
 }
 
@@ -215,6 +208,7 @@ func (v *delver) beatStair(standing []CardID, fought Fought) {
 	w := Victory{From: c.From, Last: c.Last, Danger: c.Danger, Fought: fought}
 	d.Plan().onWin(v, w)
 	if c.Keeper {
+		d.Found = nil // there's no next fight to get ready for
 		v.outcome = Won
 		return
 	}
@@ -363,7 +357,6 @@ func (r *Run) stairAhead() (a Ahead) {
 	a.Health, a.Threat, a.Strain = v.Health-r.Health, v.Threat-r.Threat, v.strains()-r.strains()
 	a.Items = v.count(ItemFound)
 	a.Memories = v.Memories - r.Memories
-	a.Experience = a.Memories*ExperienceFor + v.Experience - r.Experience
 	return a
 }
 

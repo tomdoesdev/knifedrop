@@ -1,5 +1,5 @@
 {"note":"You can walk past a coffin. Nothing happens, and it isn't a rest, so you're still tired from the fight before it."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"crown","path":["camp"],"row":["rats[debug_rat]","coffin","rats[debug_rat]"]},"equipped":["debug_sword"]},"expect":{"run":{"delve":{"ahead":{"tired":[false,true],"odds":["2 of 4"]}}}}}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","path":["debug_camp"],"row":["rats[debug_rat]","coffin","rats[debug_rat]"]},"equipped":["debug_sword"]},"expect":{"run":{"delve":{"ahead":{"tired":[false,true],"odds":["2 of 4"]}}}}}
 {"walk":true}
 {"activate":"debug_sword"}
 {"play":"debug_sword_swing"}

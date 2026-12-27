@@ -1,5 +1,5 @@
 {"note":"Without that, a fight ending clears the line."}
-{"run":{"seed":1,"deck":["debug_stand","debug_stand","debug_strike","debug_strike","debug_strike"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","","skeletons[debug_skeleton]"]},"equipped":["debug_sword"]}}
+{"run":{"seed":1,"deck":["debug_stand","debug_stand","debug_strike","debug_strike","debug_strike"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","","skeletons[debug_skeleton]"]},"equipped":["debug_sword"]}}
 {"walk":true}
 {"play":"debug_stand","at":"r3"}
 {"play":"debug_strike","at":"r1"}

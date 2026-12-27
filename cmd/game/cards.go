@@ -45,10 +45,13 @@ type face struct {
 	Uses     int
 	Hold     int // threat for holding it
 	Level    int
+
+	Stars, MostStars int
+	Imbued           bool // with a memory fragment
 }
 
 func faceOf(id sim.CardID, name string, f player.Face) face {
-	return face{Frame: string(f.Shape), Art: "cards/" + string(id), Name: name, Tags: f.Keywords, Words: f.Words, Critical: f.Critical, Lines: f.Signs, Range: f.Range, Calls: f.Calls, Loud: f.Loud}
+	return face{Frame: string(f.Shape), Art: "cards/" + string(id), Name: name, Tags: f.Keywords, Words: f.Words, Critical: f.Critical, Lines: f.Signs, Range: f.Range, Calls: f.Calls, Loud: f.Loud, Stars: f.Stars, MostStars: f.MostStars, Imbued: f.Fragment != nil}
 }
 
 func handFace(c player.Card) face {
@@ -144,7 +147,7 @@ func halfOf(img *ebiten.Image) *ebiten.Image {
 
 // key is everything on a card, so that two only share a picture if they look the same.
 func (f face) key(b []byte) []byte {
-	b = keyed(b, []string{f.Frame, f.Art, f.Name, f.Cost}, []int{f.Up, f.Uses, f.Hold, f.Level, len(f.Range), len(f.Who), len(f.Tags), len(f.Words), len(f.Critical), f.Aim}, []bool{f.Quick, f.Loud, f.Bonus, f.Calls})
+	b = keyed(b, []string{f.Frame, f.Art, f.Name, f.Cost}, []int{f.Up, f.Uses, f.Hold, f.Level, len(f.Range), len(f.Who), len(f.Tags), len(f.Words), len(f.Critical), f.Aim, f.Stars, f.MostStars}, []bool{f.Quick, f.Loud, f.Bonus, f.Calls, f.Imbued})
 	for _, at := range f.Range {
 		b = append(b, byte(at))
 	}
@@ -199,6 +202,7 @@ func (p pen) layers(f face) {
 	}
 	p.cost(f)
 	p.badges(f)
+	p.grown(f)
 	p.tags(f, "")
 }
 
@@ -309,6 +313,21 @@ func (p pen) cost(f face) {
 		return
 	}
 	p.write(bold, 30, 18, 17, ink, middle, f.Cost)
+}
+
+// grown is a star for each it could have, and a shard if there's a memory in it.
+func (p pen) grown(f face) {
+	if f.MostStars > 1 {
+		p.arrowed(cardWide/2-float64(f.MostStars)*13-9, -10, float64(f.MostStars)*26+18, 32, 9, ink)
+		for i := range f.MostStars {
+			p.symbol(sim.SignStar, cardWide/2+(float64(i)-float64(f.MostStars-1)/2)*26, 5, 23, pick(i < f.Stars, hex("#ffd98a"), hex("#5a5080")))
+		}
+	}
+	if f.Imbued {
+		p.dot(26, 148, 25, ink)
+		p.dot(26, 148, 21, hex("#1d5a63"))
+		p.symbol(sim.SignFragment, 26, 148, 32, hex("#e6fbfd"))
+	}
 }
 
 func (p pen) badges(f face) {

@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// A card is a block of Lua in a file, such as card { id = "jab", cost = 2 }, and so is a talent.
+// A card is a block of Lua in a file, such as card { id = "jab", cost = 2 }, and so is a class.
 // This finds one, and changes some of its fields. Everything else in the file stays exactly as it was.
 
 // token is a word, a string, or a single character that isn't in one.
@@ -119,7 +119,7 @@ func deeper(word string) int {
 	return 0
 }
 
-// blocksIn finds every card in some Lua, or every talent, or whatever kind you ask for.
+// blocksIn finds every card in some Lua, or every class, or whatever kind you ask for.
 func blocksIn(file, text, kind string) []block {
 	var all []block
 	words := tokens(text)

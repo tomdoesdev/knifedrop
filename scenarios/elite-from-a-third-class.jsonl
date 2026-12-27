@@ -1,0 +1,6 @@
+{"note": "Once you have two classes, an elite from any other class only gives you a slot."}
+{"run": {"seed": 1, "class": "debug_first", "second": "debug_second", "deck": ["debug_hit"], "equipped": ["debug_sword"], "delve": {"id": "debug_dungeon", "row": ["debug_third_elite[debug_rat+debug_rat]"], "path": ["debug_den:debug_third_elite"]}}}
+{"walk": true}
+{"activate": "debug_sword"}
+{"play": "debug_sword_swing"}
+{"walk": true, "expect": {"run": {"imbue_slots": 1, "delve": {"phase": "map"}}}}

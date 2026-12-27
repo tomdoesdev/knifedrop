@@ -1,5 +1,5 @@
 {"note":"Full recovery cannot restore footwork spent on attacks. Debug Finisher spends the last dodge pip."}
-{"setup":{"seed":1,"hand":["debug_chain_hit","debug_chain_hit","debug_recover"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton","at":"r1","step":1,"health":60}],"adventurer":"debug_marta","talents":["debug_striker"]}}
+{"setup":{"seed":1,"hand":["debug_chain_hit","debug_chain_hit","debug_recover"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton","at":"r1","step":1,"health":60}],"adventurer":"debug_marta","always":["debug_striker"]}}
 {"expect":{"dodges":{"damage":8,"cost":3}}}
 {"play":"debug_chain_hit","expect":{"loses":2}}
 {"play":"debug_chain_hit","expect":{"loses":5}}

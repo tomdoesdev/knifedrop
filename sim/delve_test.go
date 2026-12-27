@@ -26,7 +26,7 @@ func kindsIn(deck []DelveCardID) map[DelveKind]int {
 }
 
 func startDelve(seed uint64, id string) *Run {
-	r, _ := NewRun(seed, RunSetup{Setup: Setup{Adventurer: Adventurers()[0].ID, Health: StartingHealth, Deck: StartingDeck()}, Delve: DelveStart{ID: id}})
+	r, _ := NewRun(seed, RunSetup{Setup: Setup{Adventurer: Adventurers()[0].ID, Health: StartingHealth, Deck: testDeck()}, Delve: DelveStart{ID: id}})
 	return r
 }
 
@@ -92,8 +92,8 @@ func TestCrowdedKeeper(t *testing.T) {
 		{ID: "rats", Size: 3}, {ID: "skeletons", Size: 2}, {ID: "bone_king", Level: 3, Fixed: true},
 	}
 	r, _ := NewRun(1, RunSetup{
-		Setup: Setup{Health: StartingHealth, Deck: StartingDeck()},
-		Delve: DelveStart{ID: "crown", Exact: true, Row: row},
+		Setup: Setup{Health: StartingHealth, Deck: testDeck()},
+		Delve: DelveStart{ID: "debug_dungeon", Exact: true, Row: row},
 	})
 	r.Delve.Following = []EnemyID{"skeleton"}
 	mustDo(t, r, Command{Kind: WalkOn})
@@ -201,7 +201,7 @@ func TestBeatingTheKeeper(t *testing.T) {
 
 func beatTheKeeper(t *testing.T, id string) {
 	t.Helper()
-	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: StartingDeck(), Threat: 99}, Delve: DelveStart{ID: id, Exact: true, Hand: []*DelveCard{{ID: "chest", Level: 1}, {ID: "hound", Level: 1}}}})
+	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: testDeck(), Threat: 99}, Delve: DelveStart{ID: id, Exact: true, Hand: []*DelveCard{{ID: "chest", Level: 1}, {ID: "hound", Level: 1}}}})
 	for r.Between() || !r.Delve.Row[r.Delve.At].Kind().matches("keeper") {
 		if !r.Between() { // someone the dungeon added
 			r.winFight()
@@ -259,7 +259,7 @@ func TestRousing(t *testing.T) {
 // enemy in it. Each kind of card has several bands to meet.
 func TestEveryBandIsMixed(t *testing.T) {
 	for _, k := range DelveCards() {
-		if k.Kind == Monsters {
+		if k.Kind == Monsters && k.Classes == nil { // an elite is always the same
 			checkBands(t, k)
 		}
 	}
@@ -281,7 +281,7 @@ func checkBands(t *testing.T, k DelveCardKind) {
 // A stronger alert changes tactics without expanding a solo into a crowd.
 func TestStairTeams(t *testing.T) {
 	for _, k := range DelveCards() {
-		if k.Kind == Monsters && (len(k.Teams) < 2 || slices.Equal(k.Teams[0], k.Teams[len(k.Teams)-1])) {
+		if k.Kind == Monsters && !k.debug && (len(k.Teams) < 2 || slices.Equal(k.Teams[0], k.Teams[len(k.Teams)-1])) {
 			t.Errorf("%s needs distinct alert teams", k.Name)
 		}
 	}

@@ -13,9 +13,8 @@ type Card struct {
 	ID  CardID `json:"id"`
 	Num int    `json:"num"` // no two in a run are the same
 	Growth
-	Talent TalentID `json:"talent,omitempty"` // what taught it to you, if anything did
 
-	Found bool `json:"found,omitempty"` // you accepted it as loot or from an unknown memory
+	Found bool `json:"found,omitempty"` // you got it on the way, and didn't start with it
 
 	Spent int `json:"spent,omitempty"` // how many times an item has been used, this combat
 
@@ -59,7 +58,6 @@ func idsOf(cards []Card) []CardID {
 const (
 	Strain CardID = "strain" // what overexerting puts in your deck
 
-	WellRested CardID = "well_rested" // what a good rest puts in it
 )
 
 // CardKind is what every card with the same ID has in common. It can be one of yours,

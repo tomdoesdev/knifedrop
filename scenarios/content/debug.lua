@@ -372,3 +372,11 @@ card {
   description = "Deal {damage} to all enemies.",
   on_use = { damage_all(2) },
 }
+
+-- One that gives you a choice, works once, and stays in your deck until you use it.
+card {
+  id = "debug_well_rested", name = "Debug Well Rested", cost = 0, keywords = { "purge" },
+  description = "Choose {find} from your draw pile, or heal {heal}.",
+  choose = { find = 2, heal = 8 },
+  on_fight_end = { keep() },
+}

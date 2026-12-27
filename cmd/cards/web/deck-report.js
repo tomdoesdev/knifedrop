@@ -45,13 +45,13 @@ function since(score) {
 }
 
 // report answers the questions in docs/decks.md, in the same order.
-export function report({ score, nameOf, toneOf, unpriced, trained }) {
+export function report({ score, nameOf, toneOf, unpriced, helped }) {
   const title = make("p", { class: `verdict ${toneOf(score)}` }, score.percent === null ? score.verdict : `${score.verdict}: ${whole(score.percent)}`);
   return [title,
     part("Is it strong enough?", `It’s worth ${one(score.points)} points each turn. A fair deck is worth ${one(score.budget)}.`,
       since(score),
       make("p", { class: "quiet small" }, "This is for an average turn. You draw the same number of cards however big your deck is, so a bigger deck isn’t always a stronger one."),
-      trained ? make("p", {}, "This doesn’t count what its talents do in a fight, so it could be far off. Trust the test fights more.") : "", unpriced),
+      helped ? make("p", { class: "quiet small" }, "This doesn’t count what’s always true of its class. The test fights do.") : "", unpriced),
     part("Can you keep it up?", `Cards cost ${one(score.cost)} on average, so you can play about ${one(score.plays)} each turn. ${shorts[score.short]}`),
     part("Is each draw worth having?", `A draw is worth ${one(score.draw)} points.`, weakLinks(score, nameOf)),
     part("Does it lean one way?", `${count(score.attack, "attack")}, ${count(score.defend, "defense")} and ${score.size - score.attack - score.defend} other. ${leans[score.lean]}`),
@@ -74,10 +74,10 @@ function weakLinks({ cards, percent }, nameOf) {
 }
 
 // exporting says what putting a deck in the game would change, before it does.
-export function exporting({ name, changes, offered }, everyone, difference) {
+export function exporting({ name, changes, offered }, difference) {
   const list = new Intl.ListFormat("en", { type: "conjunction" });
   return make("section", {}, make("h3", {}, "What will change in the game"),
-    make("p", {}, everyone ? "Everyone will start with this deck. Each class changes it, so their decks will change too." : `Anyone who chooses ${name} will start with this deck. Talents they choose later still change it.`),
+    make("p", {}, `Anyone who starts as the ${name} will have this deck.`),
     offered.length > 0 ? make("p", { class: "weak" }, `Nothing else gives you ${list.format(offered)}, so an unknown memory will offer ${offered.length === 1 ? "it" : "them"} instead.`) : "",
     ...changes.flatMap(({ file, was, lua }) => [make("p", { class: "quiet small" }, `assets/content/${file}`), difference(was, lua)]));
 }

@@ -11,96 +11,97 @@ import (
 	"knifedrop/sim"
 )
 
-// A new card has to come from somewhere, or the game won't load it. Either an unknown memory
-// offers it, or a talent gives you some. The talent's own file is where the card goes, so
-// there's only ever one file to save.
+// A new card has to come from somewhere, or the game won't load it. Either an unknown memory offers
+// it, or it belongs to a class. Then you could be offered it after any fight, and the class can
+// start with some too.
 
 // source is where a new card comes from.
 type source struct {
-	Talent string `json:"talent"` // nothing if it's from an unknown memory
-	Copies int    `json:"copies"` // how many the talent gives you
+	Class  string `json:"class"`  // nothing if it's from an unknown memory
+	Copies int    `json:"copies"` // how many the class starts with, which can be 0
 	Suits  int    `json:"suits"`  // how likely an unknown memory is to offer it. 2 is usual
 }
 
 const (
 	memories  = "cards/unknown_memories.lua"
-	mostCards = 5 // that a talent can give you of a new card
+	mostCards = 5 // that a class can start with of a new card
 	mostSuits = 10
 )
 
-// giver is a talent that could give you a new card.
+// giver is a class that a new card could be for.
 type giver struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	Tier string `json:"tier"`
-	Tree string `json:"tree"`
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Says  string `json:"says"`
+	Plays bool   `json:"plays"` // you can start as one, so it has a deck
 }
 
-// givers leaves out the talents that trade a card for another, since they can't do both.
-func givers(talents map[string]block) []giver {
-	all := []giver{{ID: string(sim.BareHands), Name: sim.BareHands.Kind().Name}}
-	for _, tree := range sim.Trees() {
-		for _, id := range tree.Talents() {
-			t := id.Kind()
-			if _, written := talents[string(id)]; written && t.ReplaceWith == "" {
-				all = append(all, giver{string(id), t.Name, string(t.Tier), tree.Name})
-			}
-		}
+func givers() []giver {
+	all := []giver{}
+	for _, c := range sim.Classes() {
+		all = append(all, giver{string(c.ID), c.Name, c.Text, len(c.Deck) > 0})
 	}
 	return all
 }
 
-// add works out a new card's Lua, and its whole file.
-func (b *builder) add(d draft, from source) (lua string, file edited, err error) {
+// add works out a new card's Lua, and everything that would change.
+func (b *builder) add(d draft, from source) (string, layers, error) {
 	if d.ID = idFor(d.Name); d.ID == "" {
-		return "", edited{}, errors.New("it needs a name with some letters in it")
+		return "", layers{}, errors.New("it needs a name with some letters in it")
 	}
 	taken, err := findBlocks(b.files(), "card")
 	if err != nil {
-		return "", edited{}, err
+		return "", layers{}, err
 	}
 	if _, ok := taken[d.ID]; ok {
-		return "", edited{}, fmt.Errorf("there's already a card with the ID %s, so it needs another name", d.ID)
+		return "", layers{}, fmt.Errorf("there's already a card with the ID %s, so it needs another name", d.ID)
 	}
-	if lua, err = d.newLua(from); err != nil {
-		return "", edited{}, err
-	}
-	if from.Talent == "" {
-		file, err = b.edit(memories, func(text string) (string, error) { return addCard(text, lua), nil })
-		return lua, file, err
-	}
-	file, err = b.give(from, d.ID, lua)
-	return lua, file, err
-}
-
-// give puts a card in a talent's file, and in what the talent gives you.
-func (b *builder) give(from source, id, lua string) (edited, error) {
-	talents, err := findBlocks(b.files(), "talent")
+	lua, err := d.newLua(from)
 	if err != nil {
-		return edited{}, err
+		return "", layers{}, err
 	}
-	t, ok := talents[from.Talent]
-	if !ok {
-		return edited{}, fmt.Errorf("can't find where the talent %q is written", from.Talent)
+	plan := b.unchanged()
+	if from.Class == "" {
+		return lua, plan, plan.addCard(memories, lua)
 	}
-	gives := t.gives(id, from.Copies)
-	return b.edit(t.file, func(text string) (string, error) {
-		return addCard(text[:t.from]+gives+text[t.to:], lua), nil
-	})
+	return lua, plan, plan.give(from, d.ID, lua, taken)
 }
 
-// gives adds some copies of a card to a talent.
-func (b block) gives(id string, copies int) string {
-	list := strings.Join(slices.Repeat([]string{quote(id)}, copies), ", ")
-	was := b.value("cards")
-	if was == "" {
-		return set(b.text, "cards", "{ "+list+" }", "name", "\n  ")
+// give puts a card with the class's others, and some copies of it in the deck you start with.
+func (e *layers) give(from source, id, lua string, cards map[string]block) error {
+	classes, err := findBlocks(e.files, "class")
+	if err != nil {
+		return err
 	}
-	inside := strings.TrimRight(strings.TrimSuffix(was, "}"), ", \n")
-	if inside == "{" {
-		return set(b.text, "cards", "{ "+list+" }", "name", " ")
+	c, ok := classes[from.Class]
+	if !ok {
+		return fmt.Errorf("can't find where the class %q is written", from.Class)
 	}
-	return set(b.text, "cards", inside+", "+list+" }", "name", " ")
+	if err := e.addCard(c.cardFile(cards), lua); err != nil || from.Copies == 0 {
+		return err
+	}
+	_, err = e.rewrite("class", from.Class, func(was block) (string, error) {
+		deck := slices.Repeat([]string{id}, from.Copies)
+		for _, text := range tablesIn(was.value("deck")) {
+			deck = append(deck, unquoted(text))
+		}
+		return was.dealing(append(deck[from.Copies:], deck[:from.Copies]...)), nil
+	})
+	return err
+}
+
+// cardFile is where a class's cards are, or its own file if it doesn't have any yet.
+func (b block) cardFile(cards map[string]block) string {
+	var files []string
+	for _, card := range cards {
+		if card.value("class") == b.value("id") {
+			files = append(files, card.file)
+		}
+	}
+	if len(files) == 0 {
+		return b.file
+	}
+	return slices.Min(files) // so it's always the same one
 }
 
 // edit changes one file, but only in memory.
@@ -130,11 +131,14 @@ func (d draft) newLua(from source) (string, error) {
 	if err := errors.Join(wrong, worse, known(d.Keywords), d.lacks(from)); err != nil {
 		return "", err
 	}
-	keywords := ""
+	keywords, class := "", ""
+	if from.Class != "" {
+		class = " class = " + quote(from.Class) + ","
+	}
 	if len(d.Keywords) > 0 {
 		keywords = " keywords = " + keywordList(d.Keywords) + ","
 	}
-	lua := fmt.Sprintf("card {\n  id = %s, name = %s, cost = %d,%s\n  description = %s,\n", quote(d.ID), quote(d.Name), d.Cost, keywords, quote(d.Description))
+	lua := fmt.Sprintf("card {\n  id = %s,%s name = %s, cost = %d,%s\n  description = %s,\n", quote(d.ID), class, quote(d.Name), d.Cost, keywords, quote(d.Description))
 	if d.Critical != "" {
 		lua += fmt.Sprintf("  critical = %s,\n", quote(d.Critical))
 	}
@@ -142,10 +146,13 @@ func (d draft) newLua(from source) (string, error) {
 	if len(d.Range) > 0 {
 		lua += fmt.Sprintf("  range = %s, in_range = %s,\n", ranks(d.Range), inRange)
 	}
-	if from.Talent == "" {
+	if from.Class == "" {
 		lua += fmt.Sprintf("  suits = function() return %d end,\n", from.Suits)
 	}
-	return lua + "}", nil
+	lua += "}"
+	plain := d
+	plain.Stars = nil
+	return again(lua).changeStars(lua, plain, d)
 }
 
 // lacks is anything it still needs.
@@ -155,10 +162,10 @@ func (d draft) lacks(from source) error {
 		return errors.New("it needs to do something")
 	case strings.TrimSpace(d.Description) == "":
 		return errors.New("it needs some wording")
-	case from.Talent == "" && (from.Suits < 1 || from.Suits > mostSuits):
+	case from.Class == "" && (from.Suits < 1 || from.Suits > mostSuits):
 		return fmt.Errorf("how often it's offered has to be from 1 to %d", mostSuits)
-	case from.Talent != "" && (from.Copies < 1 || from.Copies > mostCards):
-		return fmt.Errorf("a talent can give you 1 to %d of them", mostCards)
+	case from.Class != "" && (from.Copies < 0 || from.Copies > mostCards):
+		return fmt.Errorf("a class can start with 0 to %d of them", mostCards)
 	}
 	return nil
 }

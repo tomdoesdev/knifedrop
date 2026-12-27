@@ -102,7 +102,11 @@ func (k DelveCardKind) eventSigns(level int) []Signs {
 
 // Signs is what a stop on the map has for you, on a level of the dungeon.
 func (k StopKind) Signs(level int) []Signs {
-	return slices.Concat(showsOf(k.onArrive, level), showsOf(k.onOpen, level))
+	lines := slices.Concat(k.own.at(0), showsOf(k.onArrive, level), showsOf(k.onOpen, level))
+	for _, o := range k.Offers {
+		lines = append(lines, o.Signs(level)...)
+	}
+	return lines
 }
 
 // comesSigns is what meeting a floor's ask does, or not meeting it.

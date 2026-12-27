@@ -62,7 +62,7 @@ func (v *delver) findItems(n int) {
 	d := v.Delve
 	for range n {
 		id := pickOne(v.luck(), d.Plan().Finds)
-		d.Found = append(d.Found, Found{[]CardID{id}, 1})
+		d.Found = append(d.Found, Found{Cards: []CardID{id}, Picks: 1})
 		v.emit(Event{Kind: ItemFound, Name: id.Kind().Name})
 	}
 }

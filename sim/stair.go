@@ -96,7 +96,7 @@ func (s *Stair) open(i int) bool {
 
 // Only travel and actual loot choices use the same transitions as the map.
 func (d *Delve) shared(k CommandKind) bool {
-	return k == TakePath || k == PickCard || k == OpenUp && d.Phase == Routing
+	return k == TakePath || k == PickCard || k == Reroll || k == TakeOffer || k == OpenUp && d.Phase == Routing
 }
 
 func (d *Delve) checkStair(c Command) error {

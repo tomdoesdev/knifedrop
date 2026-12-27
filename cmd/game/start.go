@@ -88,7 +88,7 @@ func (a *app) person(p pen, one sim.Adventurer, x, w float64, chosen bool) {
 	p.notched(x, y, w, h, 20, pick(chosen, lamp, pick(a.hot("who"+string(one.ID)), slate, hex("#2a2140"))))
 	p.notched(x+6, y+6, w-12, h-12, 17, ink)
 	p.write(bold, 58, x+38, y+68, bone, left, one.Name)
-	p.fitted(bold, 28, x+38, y+122, w-76, lamp, left, treeName(one.Tree))
+	p.fitted(bold, 28, x+38, y+122, w-76, lamp, left, one.Class.Kind().Name)
 	// Keep the descriptions next to their names and label the two base
 	// stats explicitly. A new player hasn't learned the symbols yet.
 	at := y + 172
@@ -100,15 +100,6 @@ func (a *app) person(p pen, one sim.Adventurer, x, w float64, chosen bool) {
 		at += p.paragraph(plain, 25, x+38, at+24, w-76, bone, left, entry.text) + 64
 	}
 	p.fitted(label, 24, x+38, y+h-58, w-76, bone, left, fmt.Sprintf("Recovers %d exertion each turn. Equipment slots: %d", one.Recovery, one.Slots))
-}
-
-func treeName(id sim.TreeID) string {
-	for _, t := range sim.Trees() {
-		if t.ID == id {
-			return t.Name
-		}
-	}
-	return ""
 }
 
 // doors is choosing a dungeon.
@@ -219,7 +210,7 @@ func (a *app) outcome(p pen, x float64, words string) {
 	for i, s := range line {
 		p.signs(sim.Signs{s}, x+110+float64(i%3)*190, 552+float64(i/3)*92, 44, middle, onDark)
 	}
-	if name, rest := remembered(v.Trees); name != "" {
+	if name, rest := remembered(v); name != "" {
 		p.notched(x, 722, 600, 110, 14, faint(ink, .9))
 		p.symbol(sim.SignYou, x+56, 777, 46, lamp)
 		p.fitted(bold, 34, x+100, 760, 470, bone, left, name)
@@ -236,23 +227,16 @@ func countCards(deck []player.DeckCard) int {
 	return n
 }
 
-// remembered is who you were, and the talents that came of it.
-func remembered(trees []player.Tree) (name, rest string) {
-	for _, t := range trees {
-		if i := slices.IndexFunc(t.Keystones, func(k player.Keystone) bool { return k.Taken }); i >= 0 {
-			name += pick(name == "", "", " and ") + t.Keystones[i].Name
-			rest = adding(rest, slices.Concat(t.Keystones[i].Steps...))
+// remembered is who you turned out to be, and the fragments you put in your cards.
+func remembered(v player.View) (name, rest string) {
+	name = v.Class.Name
+	if v.Second != nil {
+		name += " and " + v.Second.Name
+	}
+	for _, c := range v.Own {
+		if c.Fragment != nil {
+			rest += pick(rest == "", "", ", ") + c.Fragment.Name
 		}
-		rest = adding(rest, t.Minors)
 	}
 	return name, rest
-}
-
-func adding(all string, talents []player.Talent) string {
-	for _, m := range talents {
-		if m.Taken {
-			all += pick(all == "", "", ", ") + m.Name
-		}
-	}
-	return all
 }

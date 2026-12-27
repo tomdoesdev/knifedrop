@@ -314,7 +314,7 @@ type Ahead struct {
 	// How each would change.
 	Health, Threat, Strain, Items int
 
-	Experience, Memories int
+	Memories int
 
 	Keeper bool // threat fills up on the way, or as the round ends
 	Dies   bool
@@ -356,7 +356,6 @@ func (r *Run) placedAhead() Ahead {
 	a.Health, a.Threat, a.Strain = v.Health-r.Health, v.Threat-r.Threat, v.strains()-r.strains()
 	a.Items = v.count(ItemFound)
 	a.Memories = v.Memories - r.Memories
-	a.Experience = a.Memories*ExperienceFor + v.Experience - r.Experience
 	return a
 }
 

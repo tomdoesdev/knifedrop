@@ -1,5 +1,5 @@
 {"note":"Debug Marta starts with no slots. Equipment stays in the deck until it's drawn, and playing it doesn't need a slot. It only lasts that fight."}
-{"run":{"seed":1,"adventurer":"debug_marta","deck":["debug_shield","debug_hook","debug_sword"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","","ogre[debug_ogre]"]}}}
+{"run":{"seed":1,"adventurer":"debug_marta","deck":["debug_shield","debug_hook","debug_sword"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","","ogre[debug_ogre]"]}}}
 {"equip":"debug_shield","fails":"slot","expect":{"run":{"slots":0}}}
 {"walk":true,"expect":{"equipped":[],"hand":["debug_shield","debug_hook","debug_sword"]}}
 {"play":"debug_shield"}

@@ -48,7 +48,7 @@ func TestChoicesWork(t *testing.T) {
 			playOn(t, r, luck)
 		}
 	}
-	for _, want := range []string{"Walk the stair", "Undo", "Walk on", "Camp", "Stairs", "Open the Vault", "Rest"} {
+	for _, want := range []string{"Walk the stair", "Undo", "Walk on", "Camp", "Stairs", "Open the Vault"} {
 		if !names[want] {
 			t.Errorf("%q never came up in %v", want, names)
 		}
@@ -96,7 +96,7 @@ func lookAt(t *testing.T, lines ...string) player.View {
 }
 
 func TestHowYouAreStanding(t *testing.T) {
-	const setup = `{"setup":{"seed":1,"talents":["debug_striker"],"hand":["debug_weave","debug_chain_hit","debug_blind"],"draw":["debug_block"],"exertion":%d,"enemies":[{"id":"debug_rat","at":"r1","health":40}]}}`
+	const setup = `{"setup":{"seed":1,"always":["debug_striker"],"hand":["debug_weave","debug_chain_hit","debug_blind"],"draw":["debug_block"],"exertion":%d,"enemies":[{"id":"debug_rat","at":"r1","health":40}]}}`
 	for _, c := range []struct {
 		what  string
 		lines []string
@@ -118,7 +118,7 @@ func TestHowYouAreStanding(t *testing.T) {
 // so got enough breath back to play it. Otherwise it would overexert you again.
 func TestBlindingSaysItSteadiesYou(t *testing.T) {
 	for hand, want := range map[string]bool{`"debug_far_hit","debug_block"`: true, `"debug_far_hit"`: false} {
-		v := lookAt(t, fmt.Sprintf(`{"setup":{"seed":1,"talents":["debug_striker"],"hand":[%s],"draw":["debug_blind","debug_block"],"exertion":9,"enemies":[{"id":"debug_rat","at":"r1","health":40}]}}`, hand),
+		v := lookAt(t, fmt.Sprintf(`{"setup":{"seed":1,"always":["debug_striker"],"hand":[%s],"draw":["debug_blind","debug_block"],"exertion":9,"enemies":[{"id":"debug_rat","at":"r1","health":40}]}}`, hand),
 			`{"play":"debug_far_hit","at":"r1"}`)
 		i := slices.IndexFunc(v.Hand, func(c player.Card) bool { return c.ID == "debug_blind" })
 		if sand := v.Hand[i]; sand.Targets[0].Then.Steadies != want || sand.Overexerts == want {
@@ -141,9 +141,9 @@ func TestCardsKeepTheirPromises(t *testing.T) {
 // countPromises plays a fight with every card it can, and counts the promises kept.
 func countPromises(t *testing.T, seed uint64) (kept int) {
 	t.Helper()
-	keystone := []string{"debug_heavy_hands", "debug_striker"}[seed%2]
-	r := start(t, headless.RunSetup{Seed: seed, Adventurer: "debug_marta", Talents: []sim.TalentID{"bare_hands", sim.TalentID(keystone), "debug_worked_up"},
-		Delve: headless.DelveSetup{ID: "crown", Row: []string{"ogre", "skeletons", "rats"}}})
+	class := []sim.ClassID{"debug_first", "debug_always"}[seed%2]
+	r := start(t, headless.RunSetup{Seed: seed, Adventurer: "debug_marta", Class: class, Always: []sim.AuraID{"debug_worked_up"},
+		Delve: headless.DelveSetup{ID: "debug_dungeon", Row: []string{"ogre", "skeletons", "rats"}}})
 	play(t, r, headless.Line{Walk: true})
 	for v := player.Look(r); !v.Over; {
 		line, aim := firstAimed(v)
@@ -199,7 +199,7 @@ func checkPromise(t *testing.T, what string, aim player.Target, was, now []sim.E
 // The text-only view, the number beside the damage icon and the separate
 // target preview must agree while leaving the underlying card unchanged.
 func TestLiveDescriptions(t *testing.T) {
-	v := lookAt(t, `{"setup":{"seed":1,"adventurer":"debug_marta","exertion":4,"hand":["debug_chain_hit","debug_strike","debug_block"],"talents":["debug_thunderhead"],"auras":{"debug_charged":2},"enemies":[{"id":"debug_ogre","at":"r1","auras":{"vulnerability":{"stacks":3,"until":"hit"}}},{"id":"debug_rat","at":"r2","health":2}]}}`)
+	v := lookAt(t, `{"setup":{"seed":1,"adventurer":"debug_marta","exertion":4,"hand":["debug_chain_hit","debug_strike","debug_block"],"always":["debug_thunderhead"],"auras":{"debug_charged":2},"enemies":[{"id":"debug_ogre","at":"r1","auras":{"vulnerability":{"stacks":3,"until":"hit"}}},{"id":"debug_rat","at":"r2","health":2}]}}`)
 	checkHitText(t, v.Hand[0])
 	checkHitTargets(t, v.Hand[0])
 	if got := v.Hand[1]; got.Strikes || got.Text != "Deal 12 damage to a rank now." {
@@ -243,7 +243,7 @@ func TestEquipmentInView(t *testing.T) {
 	if v.Slots != 0 || len(v.Pack)+len(v.Equipped) != 0 {
 		t.Fatal("expected no slots")
 	}
-	r = start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_gauntlet"}, Equipped: []sim.CardID{"debug_boots", "debug_sword"}}, Delve: headless.DelveSetup{ID: "crown", Row: []string{"ogre[debug_ogre]"}}})
+	r = start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_gauntlet"}, Equipped: []sim.CardID{"debug_boots", "debug_sword"}}, Delve: headless.DelveSetup{ID: "debug_dungeon", Row: []string{"ogre[debug_ogre]"}}})
 	play(t, r, headless.Line{Walk: true})
 	v = player.Look(r)
 	g := v.Equipped[1]
@@ -258,7 +258,7 @@ func TestEquipmentInView(t *testing.T) {
 // Something you only wear has no quick action to offer, but the card it gives you is there to
 // play, and says so.
 func TestWornEquipmentInView(t *testing.T) {
-	r := start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_gauntlet"}}, Delve: headless.DelveSetup{ID: "crown", Row: []string{"ogre[debug_ogre]"}}})
+	r := start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_gauntlet"}}, Delve: headless.DelveSetup{ID: "debug_dungeon", Row: []string{"ogre[debug_ogre]"}}})
 	play(t, r, headless.Line{Walk: true})
 	v := player.Look(r)
 	if g := v.Equipped[0]; g.Quick || g.Playable || g.Uses != 0 || len(g.Notes) != 2 {
@@ -272,7 +272,7 @@ func TestWornEquipmentInView(t *testing.T) {
 // Both a targeted cleave and an unaimed swing must show their second victim.
 // Looking at the two previews cannot consume the sword's first-hit bonus.
 func TestGreatswordForecast(t *testing.T) {
-	r := start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_sword"}}, Delve: headless.DelveSetup{ID: "crown", Row: []string{"ogre[debug_ogre+debug_ogre]"}}})
+	r := start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_sword"}}, Delve: headless.DelveSetup{ID: "debug_dungeon", Row: []string{"ogre[debug_ogre+debug_ogre]"}}})
 	play(t, r, headless.Line{Walk: true})
 	play(t, r, headless.Line{Activate: "debug_sword"})
 	hand := player.Look(r).Hand

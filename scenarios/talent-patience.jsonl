@@ -1,5 +1,5 @@
 {"note":"Debug Patience: each card you leave unplayed makes your next attack stronger, but only that one."}
-{"setup":{"seed":1,"talents":["debug_patience"],"draw":["debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"setup":{"seed":1,"always":["debug_patience"],"draw":["debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
 {"end":true,"expect":{"auras":{"debug_patience":1,"fierce":{"stacks":6,"until":"attack"}}}}
 {"play":"debug_hit","expect":{"auras":{"debug_patience":1},"enemies":[{"at":"r1","health":34}]}}
 {"play":"debug_hit","expect":{"enemies":[{"at":"r1","health":28}]}}

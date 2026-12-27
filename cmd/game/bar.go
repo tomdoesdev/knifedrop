@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"image/color"
-	"math"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -110,21 +109,23 @@ func (a *app) lessons(p pen) {
 	a.zone(zone{id: "deck", x: 1740, y: 6, w: 96, h: 54, do: a.opens("deck"), tip: saying("Your deck", "Or press D")})
 }
 
+// memories is what you have to spend, and the fragments you could put in your cards.
 func (a *app) memories(p pen) {
 	v := a.view
-	if v.Row != nil {
-		p.symbol(sim.SignLearning, 1508, 31, 32, lamp)
-		for i := range v.ExperienceFor {
-			p.box(1534+float64(i)*17, 19, 11, 24, pick(i < v.Experience, lamp, slate))
-		}
-		a.zone(zone{id: "xp", x: 1488, y: 6, w: 130, h: 54, tip: saying("Experience", fmt.Sprintf("%d of the %d you need for your next memory", v.Experience, v.ExperienceFor))})
+	c := bone
+	if canImbue(v) {
+		c = lamp
+		p.glow(1540, 31, 100, 50, lamp, .6+a.dawdle(.25, 260))
 	}
-	if v.CanGrow && v.Between {
-		p.glow(1682, 31, 70, 50, lamp, .5+.25*math.Sin(a.now/260))
-	}
-	p.symbol("memory", 1668, 31, 32, pick(v.CanGrow && v.Between, lamp, bone))
+	p.symbol(sim.SignFragment, 1496, 31, 32, c)
+	p.write(bold, 27, 1520, 31, c, left, fmt.Sprint(len(v.Fragments)))
+	p.symbol(sim.SignImbuing, 1562, 31, 30, c)
+	p.write(bold, 27, 1586, 31, c, left, fmt.Sprintf("%d/%d", v.Imbued, v.ImbueSlots))
+	a.zone(zone{id: "own", x: 1474, y: 6, w: 162, h: 54, do: a.opens("own"), tip: saying("Your classes and fragments",
+		pick(canImbue(v), "You can put a memory fragment in one of your cards", fmt.Sprintf("Memory fragments you haven't used: %d. Imbue slots used: %d of %d", len(v.Fragments), v.Imbued, v.ImbueSlots)), "Or press I")})
+	p.symbol(sim.SignLearning, 1668, 31, 32, bone)
 	p.write(bold, 27, 1694, 31, bone, left, fmt.Sprint(v.Memories))
-	a.zone(zone{id: "talents", x: 1642, y: 6, w: 90, h: 54, do: a.opens("talents"), tip: saying("Memories", "Spend them on talents, between fights", "Or press T")})
+	a.zone(zone{id: "memories", x: 1642, y: 6, w: 90, h: 54, tip: saying("Memories", "You get some for each fight. Spend them at camps and with merchants")})
 }
 
 // keys is what the keyboard does, wherever you are.
@@ -135,7 +136,7 @@ func (a *app) keys() {
 		}
 		return
 	}
-	for key, what := range map[ebiten.Key]string{ebiten.KeyD: "deck", ebiten.KeyT: "talents", ebiten.KeyM: "map"} {
+	for key, what := range map[ebiten.Key]string{ebiten.KeyD: "deck", ebiten.KeyI: "own", ebiten.KeyM: "map"} {
 		if a.pressed(key) {
 			a.opens(what)()
 			return
@@ -150,6 +151,8 @@ func (a *app) screenKeys() {
 		a.logKeys()
 	case a.over == "grant":
 		a.grantKeys()
+	case a.over == "own" || a.over == "choose":
+		a.choosingKeys()
 	case a.over != "":
 	case a.where() == string(sim.Placing):
 		a.stairKeys()
@@ -171,7 +174,7 @@ func (a *app) press1(id string) {
 // overlay is whatever's open on top.
 func (a *app) overlay(p pen) {
 	show := map[string]func(pen){
-		"deck": a.deck, "talents": a.talents, "exchange": a.exchange, "map": a.lookAtMap, "menu": a.settings, "symbols": a.symbols, "log": a.log,
+		"deck": a.deck, "own": a.own, "choose": a.choosing, "map": a.lookAtMap, "menu": a.settings, "symbols": a.symbols, "log": a.log,
 		"loadout": a.loadout, "grant": a.grant,
 	}[a.over]
 	if show == nil {

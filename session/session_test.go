@@ -24,7 +24,7 @@ func TestMain(m *testing.M) {
 	m.Run()
 }
 
-var marta = headless.Choice{Delve: "forge", Adventurer: "debug_marta"}
+var marta = headless.Choice{Delve: "debug_dungeon", Adventurer: "debug_marta"}
 
 func TestRecordingsAreNeverOverwritten(t *testing.T) {
 	dir := t.TempDir()
@@ -68,9 +68,6 @@ func do(t *testing.T, s *Session, c sim.Command) {
 // fight sets out whatever would start one, and walks into it.
 func fight(t *testing.T, s *Session) {
 	t.Helper()
-	if s.Run.Undecided() { // you can't go anywhere yet
-		do(t, s, sim.Command{Kind: sim.Remember, Talent: "debug_striker"})
-	}
 	for range 200 {
 		if !s.Run.Between() {
 			return
@@ -130,7 +127,7 @@ func TestCarryingOn(t *testing.T) {
 	if s.Run.Number != 1 || s.Run.Fight.Round != 2 || s.Run.Health != before || s.Seed != 7 || s.Choice != marta || len(s.Opening) != 0 {
 		t.Errorf("want the second turn of the first fight, got fight %d, round %d, %d health, %+v", s.Run.Number, s.Run.Fight.Round, s.Run.Health, s.Choice)
 	}
-	s.Run.Talents = []sim.TalentID{sim.BareHands, "debug_grudge"} // because a Striker can dodge someone on their own forever
+	s.Run.Lasting = append(s.Run.Lasting, sim.ForTheRun("debug_grudge")) // so the fight ends
 	win(t, s)
 	health := s.Run.Health
 	mustClose(t, s)
@@ -232,7 +229,6 @@ func checkUnreadable(t *testing.T, dir, text, want string) {
 func TestAFailedSaveIsNotARefusal(t *testing.T) {
 	dir := t.TempDir()
 	s := start(t, dir, 7, marta)
-	do(t, s, sim.Command{Kind: sim.Remember, Talent: "debug_striker"})
 	do(t, s, sim.Command{Kind: sim.TakePath, Num: 1})
 	s.saves = filepath.Join(dir, "nowhere", saveFile)
 	legal := s.Run.Legal()
@@ -279,7 +275,6 @@ func TestCarryingOnFromAFile(t *testing.T) {
 	dir := t.TempDir()
 	text := `{"note":"walking"}
 {"start":{"seed":7,"adventurer":"debug_marta"}}
-{"remember":"debug_striker"}
 {"go":1}`
 	first, err := Replay(dir, "file", strings.NewReader(text))
 	if err != nil {

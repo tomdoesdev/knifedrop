@@ -1,5 +1,5 @@
 {"note":"Undo restores both original hand identities across two exchanges."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"crown","shape":{"columns":1,"rows":3},"row":["rats","ghouls","quiet_corner"],"links":[[1],[1]],"hand":["quiet_corner","rats"],"path":["camp"]},"threat":0}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":3},"row":["rats","ghouls","quiet_corner"],"links":[[1],[1]],"hand":["quiet_corner","rats"],"path":["debug_camp"]},"threat":0}}
 {"swap":"quiet_corner","in":1}
 {"swap":"rats","in":2}
 {"expect":{"run":{"delve":{"hand":["ghouls","rats"],"line":["quiet_corner","rats"]}}}}

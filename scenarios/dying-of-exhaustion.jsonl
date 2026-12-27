@@ -1,5 +1,5 @@
 {"note":"The fifth Exhaustion leaves you no health at all, so you die, even if you won the fight."}
-{"run":{"seed":1,"auras":{"exhausted":4},"added":["strain","strain","strain","strain","strain"],"deck":["debug_hit"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","","rats[debug_rat+debug_rat]"]},"equipped":["debug_sword"]}}
+{"run":{"seed":1,"auras":{"exhausted":4},"added":["strain","strain","strain","strain","strain"],"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","","rats[debug_rat+debug_rat]"]},"equipped":["debug_sword"]}}
 {"walk":true,"expect":{"health":10}}
 {"activate":"debug_sword"}
 {"expect":{"outcome":"won","run":{"outcome":"lost","strains":0,"max_health":0,"health":0,"auras":{"exhausted":5},"ending":"died of exhaustion"}},"play":"debug_sword_swing"}

@@ -96,12 +96,9 @@ func (d Deck) Check() error {
 			return fmt.Errorf("there's no card called %q", id)
 		}
 	}
-	for _, id := range d.Talents {
-		if !id.Known() {
-			return fmt.Errorf("there's no talent called %q", id)
-		}
-	}
 	switch {
+	case d.Class != "" && !d.Class.Known():
+		return fmt.Errorf("there's no class called %q", d.Class)
 	case d.Name == "":
 		return errors.New("a deck needs a name")
 	case !d.Adventurer.Known():

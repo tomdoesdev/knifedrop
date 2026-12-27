@@ -1,3 +1,3 @@
 {"note": "No Keeper is alone. Two others are always there."}
-{"run": {"seed": 1, "deck": ["debug_hit"], "delve": {"id": "chapel", "row": ["abbess!"]}}}
+{"run": {"seed": 1, "deck": ["debug_hit"], "delve": {"id": "debug_chapel", "row": ["abbess!"]}}}
 {"walk": true, "expect": {"enemies": [{"at": "r1", "id": "drowned"}, {"at": "r2", "id": "drowned"}, {"at": "r3", "id": "abbess"}]}}

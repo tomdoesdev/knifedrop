@@ -1,4 +1,4 @@
 {"note":"The stairs go down to the next level, which has a map of its own. The cards in your hand come too, and some of them grow."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"crown","hand":["chest","rats"]}}}
-{"walk":true,"expect":{"said":["You reach the Stairs","on level 2 of the dungeon"],"run":{"delve":{"level":2,"round":0,"phase":"map","hand":["rats:2","chest"]}}}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","hand":["chest","rats"]}}}
+{"walk":true,"expect":{"said":["You reach the Debug Stairs","on level 2 of the dungeon"],"run":{"delve":{"level":2,"round":0,"phase":"map","hand":["rats:2","chest"]}}}}
 {"go":1,"expect":{"run":{"delve":{"round":1,"phase":"place"}}}}

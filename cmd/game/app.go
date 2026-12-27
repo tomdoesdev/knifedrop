@@ -171,24 +171,41 @@ func (a *app) arrive() {
 	}
 	old, was := a.view, a.where()
 	a.view, a.next = *a.next, nil
-	if a.where() == was {
-		if was == string(sim.Placing) {
-			a.beginSlide(old.Row)
-		}
-		a.setTheStage()
+	if moved(old.Row, a.view.Row) {
+		a.left = false // or you'd walk straight past what's here
+	} else if a.where() == was {
+		a.stayed(old, was)
 		return
 	}
 	now := a.view
 	a.view = old // it stays until it's dark
 	a.turn(func() {
 		a.view = now
-		a.intermission = intermission{since: a.now, tree: a.tree}
+		a.intermission = intermission{since: a.now}
 		a.people, a.camera, a.remains = nil, camera{}, nil
 		a.setTheStage()
 		if a.walking() {
 			a.hear("steps")
 		}
+		a.offerImbue(old)
 	})
+}
+
+// moved is whether you've reached another stop on the map.
+func moved(old, now *player.Row) bool {
+	return old != nil && now != nil && (old.Map.From != now.Map.From || old.Level != now.Level)
+}
+
+// stayed is for when it's the same screen, with something different on it.
+func (a *app) stayed(old player.View, where string) {
+	switch where {
+	case string(sim.Placing):
+		a.beginSlide(old.Row)
+	case string(sim.Choosing):
+		a.since = a.now
+	}
+	a.setTheStage()
+	a.offerImbue(old)
 }
 
 // where is which screen the run is on.
@@ -197,13 +214,11 @@ func (a *app) where() string {
 	switch {
 	case v.Ending != "":
 		return "end"
-	case v.Undecided:
-		return "keystone"
 	case !v.Between || v.Row == nil:
 		return "fight"
 	case v.Row.Phase == sim.Walking:
 		return fmt.Sprintf("walk %d", v.Row.At)
-	case v.Row.Phase == sim.Routing && !a.left && len(a.stopOffers()) > 0:
+	case v.Row.Phase == sim.Routing && !a.left && a.staying():
 		return "stop"
 	}
 	return string(v.Row.Phase)
@@ -302,8 +317,6 @@ func (a *app) back() {
 	case a.over == "grant":
 		a.over = ""
 		a.letGo()
-	case a.over == "exchange":
-		a.over = "talents"
 	case a.over != "":
 		a.over = ""
 	case a.holding():
@@ -390,8 +403,6 @@ func (a *app) run(p pen) {
 	switch a.where() {
 	case "end":
 		a.ending(p)
-	case "keystone":
-		a.keystones(p)
 	case "fight":
 		a.fight(shaken)
 	case "stop":
@@ -401,7 +412,7 @@ func (a *app) run(p pen) {
 	case string(sim.Placing):
 		a.drawStair(p)
 	case string(sim.Choosing):
-		a.memory(p)
+		a.reward(p)
 	default:
 		a.walk(p)
 	}

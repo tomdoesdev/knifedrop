@@ -107,8 +107,8 @@ func answer(s *session.Session, out io.Writer, text string) error {
 		look(s, out).draw()
 	case "help":
 		fmt.Fprint(out, help)
-	case "trees":
-		look(s, out).trees()
+	case "classes":
+		look(s, out).classes()
 	case "deck":
 		look(s, out).deck()
 	case "piles":

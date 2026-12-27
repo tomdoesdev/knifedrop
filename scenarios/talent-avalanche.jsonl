@@ -1,5 +1,5 @@
 {"note":"Debug Avalanche: each attack costs less than the one before it in the same turn."}
-{"setup":{"seed":1,"talents":["debug_avalanche"],"draw":["debug_hit","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_hit","debug_hit","debug_hit","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"setup":{"seed":1,"always":["debug_avalanche"],"draw":["debug_hit","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_hit","debug_hit","debug_hit","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
 {"play":"debug_hit","expect":{"exertion":2}}
 {"play":"debug_block","expect":{"exertion":3}}
 {"play":"debug_hit","expect":{"exertion":4}}

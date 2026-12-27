@@ -1,5 +1,5 @@
 {"note":"Debug Toe to toe: you can break a quick attack too, by doing as much damage as it would have done to you."}
-{"setup":{"seed":1,"talents":["debug_toe_to_toe"],"hand":["debug_hit","debug_chain_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton","at":"r1","step":1}]}}
+{"setup":{"seed":1,"always":["debug_toe_to_toe"],"hand":["debug_hit","debug_chain_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton","at":"r1","step":1}]}}
 {"play":"debug_hit","expect":{"enemies":[{"at":"r1","breaks":2}]}}
 {"play":"debug_chain_hit","expect":{"loses":0,"enemies":[{"at":"r1","plan":"off balance"}]}}
 {"end":true,"expect":{"health":50}}

@@ -1,5 +1,5 @@
 {"note":"Debug Rooted: a totem that's still standing when you win stays behind, in the next empty place on the board. Monsters beside it have Vulnerability, so they're easier to hurt. You can stop there, so it's a gap too."}
-{"run":{"seed":1,"talents":["debug_rooted"],"deck":["debug_stand","debug_stand","debug_stand","debug_stand","debug_stand"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","","skeletons[debug_skeleton]"]},"equipped":["debug_sword"]}}
+{"run":{"seed":1,"always":["debug_rooted"],"deck":["debug_stand","debug_stand","debug_stand","debug_stand","debug_stand"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","","skeletons[debug_skeleton]"]},"equipped":["debug_sword"]}}
 {"walk":true}
 {"play":"debug_stand","at":"r4"}
 {"activate":"debug_sword"}

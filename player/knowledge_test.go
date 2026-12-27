@@ -16,7 +16,7 @@ import (
 // including card previews, the searchable deck and non-JSON choice fields.
 func TestDrawOrderIsPrivate(t *testing.T) {
 	f, err := headless.StartFight(headless.Setup{
-		Seed: 7, Hand: []sim.CardID{"debug_chain_hit", "well_rested"},
+		Seed: 7, Hand: []sim.CardID{"debug_chain_hit", "debug_well_rested"},
 		Draw:    []sim.CardID{"debug_hit", "debug_block", "debug_far_hit"},
 		Enemies: []headless.EnemySetup{{ID: "debug_skeleton"}},
 	})

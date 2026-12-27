@@ -87,7 +87,7 @@ func effects() []effect {
 		{"steps", -25, 3, steps},
 		{"path", -21, 1, func(r *rand.Rand) wave { return steps(r).plus(0, notes(dulcimer, r, .12, "d4", "a4"), .5) }},
 		{"found", -19, 1, found},
-		{"experience", -25, 1, func(r *rand.Rand) wave { return notes(glass, r, .05, "d6", "a6") }},
+		{"memories", -25, 1, func(r *rand.Rand) wave { return notes(glass, r, .05, "d6", "a6") }},
 		{"memory", -19, 1, func(r *rand.Rand) wave {
 			return notes(glass, r, .11, "d5", "f5", "a5", "d6", "a6").inside(1, 2.4, .5)
 		}},
@@ -116,7 +116,6 @@ func effects() []effect {
 		{"auras/burning", -21, 1, func(r *rand.Rand) wave { return flames(r).shaped(hump(.09, .45)) }},
 		{"auras/bleeding", -21, 1, wet},
 		{"auras/poison", -22, 1, bubbles},
-		{"auras/charged", -23, 1, func(r *rand.Rand) wave { return zap(r).shaped(dies(.001, .08)) }},
 		{"auras/stunned", -22, 1, stunned},
 
 		// Damage that isn't from being hit, by its type.

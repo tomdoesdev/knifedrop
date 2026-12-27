@@ -1,5 +1,5 @@
 {"note":"What you earn from a challenge lasts until you go down the stairs."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","thin_air"],"path":["stairs"]},"equipped":["debug_sword"]}}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","thin_air"],"path":["debug_stairs"]},"equipped":["debug_sword"]}}
 {"walk":true}
 {"activate":"debug_sword"}
 {"play":"debug_sword_swing"}

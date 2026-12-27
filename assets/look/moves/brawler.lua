@@ -6,7 +6,6 @@ moves { cards = { "fake_out", "pocket_sand" }, swings = { "reach" } }
 moves { cards = { "sidestep", "weave" }, swings = { "dodge" } }
 
 moves { cards = { "jab" }, swings = { "jab" } }
-moves { cards = { "uppercut" }, swings = { "rising_fist" } }
 
 -- A swing for each blow. If there are more blows than swings, it starts again from the first.
 moves { cards = { "flurry_of_blows" }, swings = { "jab", "cross", "hook" } }

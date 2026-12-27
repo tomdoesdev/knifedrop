@@ -33,6 +33,7 @@ card { id = "test_loud", name = "Loud", cost = 2, on_use = { damage(17) }, on_pl
 card { id = "test_free", name = "Free", cost = 0, on_use = { damage(50) } }
 card { id = "test_strike", name = "Strike", cost = 1, on_strike = { damage(30) } }
 card { id = "test_stand", name = "Stand", cost = 1, on_turn = { damage(5) } }
+card { id = "test_each", name = "Each", cost = 1, on_use = { damage(1, 3) }, while_used = { text = "each hit gives the enemy Bleeding 1", on_blow = { apply("bleeding", 1, 2) } } }
 card { id = "test_push", name = "Push", cost = 1, on_use = { damage(9), push() } }
 `
 
@@ -74,6 +75,7 @@ func TestScores(t *testing.T) {
 		{"test_free", 50, 52, OnPurpose},
 		{"test_strike", 15, 15, Strong}, // half of 30, and it isn't you hitting them
 		{"test_stand", 10, 10, Fine},    // 5, twice
+		{"test_each", 9, 15, Fine},      // 3, and 1 for 2 turns with each of 3 hits
 		{"test_push", 9, 11, Unknown},   // nothing says what a push is worth
 	} {
 		s := p.Score(want.card)
@@ -114,7 +116,7 @@ func TestRealPrices(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := len(p.ScoreAll()), len(sim.StartingDeck()); got < want/2 {
+	if got, want := len(p.ScoreAll()), len(sim.EveryCard()); got < want/2 {
 		t.Errorf("only %d cards were scored", got)
 	}
 }

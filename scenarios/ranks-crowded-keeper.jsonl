@@ -1,5 +1,5 @@
 {"note":"Nine rats arrive before the Bone King. Leave room for him and both escorts, or clearing the rats could win the run."}
-{"run":{"seed":1,"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"crown","row":["","","","","","","rats[debug_rat+debug_rat+debug_rat+debug_rat+debug_rat]x3","rats[debug_rat+debug_rat+debug_rat+debug_rat]x2","bone_king:3!"]}}}
+{"run":{"seed":1,"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"debug_dungeon","row":["","","","","","","rats[debug_rat+debug_rat+debug_rat+debug_rat+debug_rat]x3","rats[debug_rat+debug_rat+debug_rat+debug_rat]x2","bone_king:3!"]}}}
 {"walk":true,"expect":{"enemies":[{"at":"r1","id":"debug_rat"},{"at":"r2","id":"debug_rat"},{"at":"r3","id":"debug_rat"},{"at":"r4","id":"debug_rat"},{"at":"r5","id":"debug_rat"},{"at":"r6","id":"bone_king"},{"at":"r7","id":"skeleton_warrior"},{"at":"r8","id":"debug_rat"},{"at":"r9","id":"archer"}]}}
 {"play":"debug_sweep","at":"r2"}
 {"play":"debug_sweep","at":"r5","expect":{"run":{"outcome":"ongoing"}}}

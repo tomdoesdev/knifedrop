@@ -2,7 +2,6 @@ package sim
 
 import (
 	"slices"
-	"strings"
 	"testing"
 )
 
@@ -47,20 +46,6 @@ func TestNoUnknownMemories(t *testing.T) {
 	}
 }
 
-func TestExperience(t *testing.T) {
-	for _, c := range []struct{ had, gained, memories, left int }{
-		{0, 0, 0, 0},
-		{0, ExperienceFor - 1, 0, ExperienceFor - 1},
-		{ExperienceFor - 1, 1, 1, 0},
-		{2, 2 * ExperienceFor, 2, 2},
-	} {
-		v := newDelver(&Person{Experience: c.had}, &Delve{}, 1)
-		if v.learn(c.gained); v.Memories != c.memories || v.Experience != c.left {
-			t.Errorf("%+v: got %d memories, and %d left", c, v.Memories, v.Experience)
-		}
-	}
-}
-
 // Nothing you could find is only for testing.
 func TestDebugCardsAreNeverFound(t *testing.T) {
 	for id, c := range loaded.cards {
@@ -68,18 +53,9 @@ func TestDebugCardsAreNeverFound(t *testing.T) {
 			t.Errorf("you could be offered %s", id)
 		}
 	}
-	for id, talent := range loaded.talents {
-		if !strings.HasPrefix(string(id), "debug_") { // you can't have those either
-			teachesNoDebugCards(t, id, talent.taughtCards())
-		}
-	}
-}
-
-func teachesNoDebugCards(t *testing.T, id TalentID, cards []CardID) {
-	t.Helper()
-	for _, taught := range cards {
-		if loaded.cards[taught].debug {
-			t.Errorf("%s gives you %s", id, taught)
+	for _, c := range Classes() {
+		if id, found := find(slices.Concat(c.Deck, c.ID.Cards()), func(id CardID) bool { return loaded.cards[id].debug }); found {
+			t.Errorf("%s gives you %s", c.ID, id)
 		}
 	}
 }

@@ -90,7 +90,12 @@ const (
 	SignItems      = "items"
 	SignCamping    = "camp"
 	SignGoingDown  = "stairs"
-	SignLearning   = "experience"
+	SignLearning   = "memories"
+	SignStar       = "star"
+	SignFragment   = "fragment"
+	SignImbuing    = "imbue" // a slot for one
+	SignSlot       = "bag"   // for equipment
+	SignForgetting = "forget"
 	SignCollar     = "collar"
 	SignResting    = "rest"
 	SignGrowing    = "grow"
@@ -105,7 +110,7 @@ var meanings = []string{
 	SignPushing, SignDragging, SignSwapping, SignStepping, SignRetreats, SignSummoning, SignEveryone, SignReeling, SignPreparing, SignThrough, SignSuper, SignExerting, SignBreathing,
 	SignOverexerts, SignLocking, SignEnding, SignLater, SignEachTurn, SignStarting, SignQuickly, SignAnyCard, SignAttackCard, SignBadCard, SignDrawing, SignBonusCard, SignFinding,
 	SignClearing, SignDiscarding, SignChaining, SignHoldingOn, SignSpringing, SignDanger, SignThreat, SignItems, SignCamping, SignGoingDown, SignLearning, SignCollar, SignResting, SignGrowing,
-	SignYou, SignThem, SignNeighbours,
+	SignYou, SignThem, SignNeighbours, SignStar, SignFragment, SignImbuing, SignSlot, SignForgetting,
 }
 
 // Meanings is every word that a sign can use, for checking that they can all be drawn.
@@ -420,14 +425,6 @@ func (a Aura) signs(c *content, stacks int, on holder) []Signs {
 
 // Signs is what an aura does, with every stack counted.
 func (a AuraOn) Signs() []Signs { return a.signs(loaded, a.Stacks, a.on) }
-
-// Signs is what a talent does in every fight, apart from giving you cards.
-func (t Talent) Signs() []Signs {
-	if !t.helps {
-		return nil
-	}
-	return AuraID(t.ID).Kind().signs(loaded, 1, youHave)
-}
 
 // ownSigns are typed into a Lua file, for something that a script does, or that only the
 // rules know about. An "n" in one is how strong it is.

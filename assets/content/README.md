@@ -345,22 +345,34 @@ Board cards have their own list, even where a name is the same. **A list of thre
 | `hurt(4)`, `heal(4)` | Takes or gives you health |
 | `strain(1)`, `clear_strain(2)` | Adds or clears Strain |
 | `threat(6)` | Raises threat |
-| `experience(2)`, `items(1)`, `offer_memory(3)` | Experience, items, or one of 3 cards to choose |
+| `memories(2)`, `items(1)`, `offer_memory(3)` | Memories, items, or one of 3 cards to choose |
 | `catch_breath()` | Counts as a gap before your next fight |
 | `follow("ghoul")` | An enemy joins your next fight |
 | `gain("patient")` | Gives you an aura |
 | `apply("burning")`, `apply_one("calling")` | Gives monsters an aura, or only the first of them |
 | `grow()` | The card goes up a level |
-| `make_camp()`, `go_down()` | Only at a stop: you can rest here, or it's the way down |
+| `go_down()` | Only at a stop: it's the way down |
+
+**These are mostly for [stops on the map](board/stops.lua),** in `on_arrive` or in what they offer you.
+
+| Write | What it does |
+|---|---|
+| `rest()` | Ends anything that lasts until you rest |
+| `heal_part(40)`, `heal_lost(15)` | Heals a percentage of your maximum health, or of what you've lost on this stair |
+| `equipment_slot(1)`, `imbue_slot(1)` | Gives you slots for equipment, or for memory fragments |
+| `offer_fragments(3)` | Memory fragments to choose from, from the classes of the elite you've just beaten |
+| `add_star()`, `forget_card()` | Changes one of your cards. You choose which |
+| `copy_fragment()` | Copies one of your memory fragments. You choose which |
 
 **Its scripts are told different things:**
 
 | Told | What it has |
 |---|---|
-| `row`, in a dungeon's hooks and `on_claim` | `row.level`, `row.round`, `row.threat`, `row.threat_level`, `row.guards`, `row:bring("rats", "ogre")`, `row:shuffle_in("hound", 1)`, `row:gain_experience(n)`, `row:add_threat(n)`, `row:heal(n)`, `row:find_items(n)`, `row:offer_memories(choices, picks)` |
+| `row`, in a dungeon's hooks and `on_claim` | `row.level`, `row.round`, `row.threat`, `row.threat_level`, `row.guards`, `row:bring("rats", "ogre")`, `row:shuffle_in("hound", 1)`, `row:gain_memories(n)`, `row:add_threat(n)`, `row:heal(n)`, `row:find_items(n)`, `row:offer_memories(choices, picks)`, `row:offer_cards(choices, memories)` for cards from your class, or some memories if you turn them down |
 | `fight`, in `on_win` and a challenge's `kept` | `fight.danger`, `fight.rounds`, `fight.overexerted`, `fight.felled_in_a_turn`, `fight.last_card_held` |
+| `offer`, in an offer's `price` | `offer.stars` on the card you chose, `offer.bought` this run, `offer.level` |
 | `floor`, in a `delve_ask`'s `met` | `floor.empty`, `floor.kinds`, `floor.fights`, `floor.alone`, `floor:count("terrain")`, `floor:starts_with("monster")` |
-| `you`, in a card's `suits` | `you.cards`, `you.attacks`, `you.strains`, `you.health`, `you.max_health`, `you:count("jab")`, `you:knows("striker")` |
+| `you`, in a card's `suits` | `you.cards`, `you.attacks`, `you.strains`, `you.health`, `you.max_health`, `you:count("jab")`, `you:is("pugilist")` |
 
 ## If the game won't start
 

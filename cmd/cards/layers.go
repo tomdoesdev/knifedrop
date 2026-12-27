@@ -75,6 +75,17 @@ func (e *layers) add(file, lua string) error {
 	return nil
 }
 
+// addCard puts a card after the last one in a file.
+func (e *layers) addCard(file, lua string) error {
+	text, err := fs.ReadFile(e.files, file)
+	if err != nil {
+		return err
+	}
+	e.files = edited{e.files, file, addCard(string(text), lua)}
+	e.Changes = append(e.Changes, rewritten{File: file, Lua: lua})
+	return nil
+}
+
 // offer lets you find some cards, because the game won't load one that you could never have. It
 // moves them in with the others you can find. So if that file's ever missing, there's nothing
 // for an unknown memory to offer, and the game says so.
@@ -85,12 +96,9 @@ func (e *layers) offer(ids []sim.CardID) error {
 			return err
 		}
 		card = set(card, "suits", "function() return 2 end", "", "\n  ")
-		text, err := fs.ReadFile(e.files, memories)
-		if err != nil {
+		if err := e.addCard(memories, card); err != nil {
 			return err
 		}
-		e.files = edited{e.files, memories, addCard(string(text), card)}
-		e.Changes = append(e.Changes, rewritten{File: memories, Lua: card})
 		e.Offered = append(e.Offered, id.Kind().Name)
 	}
 	return nil

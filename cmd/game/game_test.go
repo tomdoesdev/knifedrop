@@ -130,8 +130,8 @@ func TestTheScreenCatchesUp(t *testing.T) {
 func (a *app) catchUpWith(t *testing.T, recorded *session.Session, i int, line string) {
 	t.Helper()
 	v := player.Look(recorded.Run)
-	// You can still do something else while you're only passing, such as remember something.
-	walked := play(t, recorded, line).Walk && a.onlyPassing(v) && !v.Row.Paused
+	a.over = "" // your cards open by themselves when you find a fragment
+	walked := play(t, recorded, line).Walk && a.onlyPassing(v)
 	if walked {
 		// Stair crossings are visible for one dwell before Update advances.
 		a.goOn()
@@ -164,10 +164,10 @@ func play(t *testing.T, s *session.Session, line string) headless.Line {
 }
 
 // beatRats wins the first fight on a board, and leaves you wherever the game goes by itself.
-func beatRats(t *testing.T, experience int) controls {
+func beatRats(t *testing.T) controls {
 	t.Helper()
-	bringing := headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_sword"}, Experience: experience, Trees: []sim.TreeID{"debug_brawler"}, Talents: []sim.TalentID{"debug_striker"}}
-	c := newBoard(t, bringing, headless.DelveSetup{ID: "crown", Shape: &sim.Board{Wide: 1, Floors: 3}, Row: []string{"rats[debug_rat+debug_rat]", "quiet_corner", "rats[debug_rat+debug_rat]"}, Links: [][]int{{1}, {1}}})
+	bringing := headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_sword"}}
+	c := newBoard(t, bringing, headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 3}, Row: []string{"rats[debug_rat+debug_rat]", "quiet_corner", "rats[debug_rat+debug_rat]"}, Links: [][]int{{1}, {1}}})
 	c.script = nil
 	for _, line := range []string{`{"select":1}`, `{"select":2}`, `{"select":3}`, `{"commit":true}`, `{"activate":"debug_sword"}`, `{"play":"debug_sword_swing"}`, `{"pick":"none"}`} {
 		if err := c.line(line, false); err != nil {
@@ -185,30 +185,12 @@ func beatRats(t *testing.T, experience int) controls {
 
 // You go from one fight to the next without stopping at anything on the way.
 func TestWalkingStraightToTheNextFight(t *testing.T) {
-	c := beatRats(t, 0)
+	c := beatRats(t)
 	if c.where() != "fight" || c.session.Run.Number != 2 {
 		t.Errorf("it's at %q in fight %d, and not in the second", c.where(), c.session.Run.Number)
 	}
 	c.checkView(t)
 	c.checkStage(t)
-}
-
-// It stops before the next fight if there's a memory to spend, and goes on once you have.
-func TestStoppingToRemember(t *testing.T) {
-	c := beatRats(t, 4)
-	c.now += 2 * lookRound
-	c.goOn()
-	if !c.view.Row.Paused || c.next != nil {
-		t.Fatalf("it should be waiting before the second fight, and not at %q", c.where())
-	}
-	c.do(sim.Command{Kind: sim.Remember, Talent: "debug_stubborn"})
-	c.finish(t)
-	c.now += 2 * lookRound
-	c.goOn()
-	c.finish(t)
-	if c.where() != "fight" || c.session.Run.Number != 2 {
-		t.Errorf("it's at %q in fight %d, and not in the second", c.where(), c.session.Run.Number)
-	}
 }
 
 func (a *app) checkView(t *testing.T) {

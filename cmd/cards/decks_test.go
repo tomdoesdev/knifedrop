@@ -21,29 +21,29 @@ func deckFile(t *testing.T, b *builder) string {
 
 func sixAndFour(name string) budget.Deck {
 	cards := slices.Concat(slices.Repeat([]sim.CardID{"test_hit"}, 6), slices.Repeat([]sim.CardID{"test_big_block"}, 4))
-	return budget.Deck{Name: name, Adventurer: "test_person", Talents: []sim.TalentID{"test_class"}, Cards: cards}
+	return budget.Deck{Name: name, Adventurer: "test_person", Class: "test_class", Cards: cards}
 }
 
 func TestGameDecks(t *testing.T) {
-	b := tryOut(t)
-	p, err := b.everything()
+	p, err := tryOut(t).everything()
 	if err != nil || p.Decks.Problem != "" {
 		t.Fatal(err, p)
 	}
-	if first := p.Decks.Game[0]; first.Name != "Bare hands" || first.Percent == nil || len(p.Decks.Game) != 3 || len(p.Decks.Fights) == 0 {
-		t.Errorf("it should have bare hands and 2 keystones: %+v", p.Decks.Game)
+	if got := gameDeck(t, p); got.Name != "Test class" || got.Percent == nil || got.Adventurer != "test_person" || len(got.Cards) != 8 {
+		t.Errorf("got %+v", got)
 	}
-	// A major changes the keystone's cards, whichever order you chose them in.
-	cards, err := b.dealt(budget.Deck{Talents: []sim.TalentID{"test_boxer", "test_class"}})
-	if err != nil {
-		t.Fatal(err)
+	if noDeck := slices.ContainsFunc(p.Decks.Game, func(d scored) bool { return len(d.Cards) == 0 }); noDeck || len(p.Decks.Fights) == 0 {
+		t.Errorf("only a class that you can start as has a deck: %+v", p.Decks.Game)
 	}
-	if want := (sim.Setup{Talents: []sim.TalentID{sim.BareHands, "test_class", "test_boxer"}}).Dealt(); !sameCards(cards, want) {
-		t.Errorf("got %v, want %v", cards, want)
+}
+
+func gameDeck(t *testing.T, p *page) scored {
+	t.Helper()
+	i := slices.IndexFunc(p.Decks.Game, func(d scored) bool { return d.Class == "test_class" })
+	if i < 0 {
+		t.Fatal("a Test class has no deck")
 	}
-	if _, err := b.dealt(budget.Deck{Talents: []sim.TalentID{"nobody"}}); err == nil {
-		t.Error("there's no such talent")
-	}
+	return p.Decks.Game[i]
 }
 
 func TestTryingDecks(t *testing.T) {
@@ -126,13 +126,11 @@ func TestChangingADeck(t *testing.T) {
 	}
 }
 
-// Most of your decks start without any talents.
-func TestSavingADeckWithoutTalents(t *testing.T) {
+func TestSavingADeckWithoutAClass(t *testing.T) {
 	b, d := tryOut(t), sixAndFour("Plain")
-	d.Talents = nil
-	p, err := b.saveDeck(d, "")
-	if err != nil || len(p.Decks.Mine) != 1 || p.Decks.Mine[0].Talents == nil {
-		t.Errorf("got %v, and its talents should be an empty list", err)
+	d.Class = ""
+	if p, err := b.saveDeck(d, ""); err != nil || len(p.Decks.Mine) != 1 || p.Decks.Mine[0].Class != "" {
+		t.Errorf("got %v", err)
 	}
 }
 

@@ -128,15 +128,16 @@ func (l Line) boardAction(r *sim.Run) (sim.Command, error) {
 	return c, nil
 }
 
-// pick finds a card in the unknown memory you're looking at.
+// pick finds a card or a memory fragment in what you've found.
 func (l Line) pick(d *sim.Delve) (sim.Command, error) {
 	c := sim.Command{Kind: sim.PickCard}
 	if len(d.Found) == 0 {
 		return c, nil // the rules say why not
 	}
-	i := slices.Index(d.Found[0].Cards, sim.CardID(l.Pick))
+	names := foundNames(d.Found[0])
+	i := slices.Index(names, l.Pick)
 	if i < 0 {
-		return c, fmt.Errorf("%s isn't one of the cards you've found: %v", l.Pick, d.Found[0].Cards)
+		return c, fmt.Errorf("%s isn't one of the cards you've found: %v", l.Pick, names)
 	}
 	c.Num = i + 1
 	return c, nil
@@ -147,7 +148,19 @@ func recordPick(d *sim.Delve, c sim.Command) Line {
 	if c.Num == 0 {
 		return Line{Pick: pickNone}
 	}
-	return Line{Pick: CardRef(d.Found[0].Cards[c.Num-1])}
+	return Line{Pick: foundNames(d.Found[0])[c.Num-1]}
+}
+
+// foundNames is everything you're choosing between.
+func foundNames(found sim.Found) []CardRef {
+	var names []CardRef
+	for _, id := range found.Cards {
+		names = append(names, CardRef(id))
+	}
+	for _, id := range found.Fragments {
+		names = append(names, CardRef(id))
+	}
+	return names
 }
 
 func recordDelve(r *sim.Run, c sim.Command) Line {
@@ -164,6 +177,10 @@ func recordDelve(r *sim.Run, c sim.Command) Line {
 		return Line{Force: RefTo(r.Delve.Find(c.Num)), In: c.Place}
 	case sim.PickCard:
 		return recordPick(r.Delve, c)
+	case sim.Reroll:
+		return Line{Reroll: true}
+	case sim.TakeOffer:
+		return recordTake(r, c)
 	case sim.WalkOn:
 		return Line{Walk: true}
 	case sim.TakePath:
@@ -238,14 +255,19 @@ func (s DelveSetup) fill(start *sim.DelveStart) error {
 	return checkPiles(*start)
 }
 
-func readPath(texts []string) ([]sim.StopID, error) {
-	var path []sim.StopID
+// readPath reads stops such as "camp", or "elite:ogre" if it says who's waiting there.
+func readPath(texts []string) ([]sim.Stop, error) {
+	var path []sim.Stop
 	for _, text := range texts {
-		id := sim.StopID(text)
-		if !id.Known() {
-			return nil, fmt.Errorf("there's nothing on a map called %q", text)
+		id, guard, guarded := strings.Cut(text, ":")
+		stop := sim.Stop{ID: sim.StopID(id), Guard: sim.DelveCardID(guard)}
+		if !stop.ID.Known() {
+			return nil, fmt.Errorf("there's nothing on a map called %q", id)
 		}
-		path = append(path, id)
+		if guarded && !stop.Guard.Known() {
+			return nil, fmt.Errorf("there's no card for the board called %q", guard)
+		}
+		path = append(path, stop)
 	}
 	return path, nil
 }
@@ -409,7 +431,6 @@ type ExpectDelve struct {
 	Level     *int            `json:"level,omitempty"`
 	Round     *int            `json:"round,omitempty"`
 	Phase     sim.Phase       `json:"phase,omitempty"`
-	Paused    *bool           `json:"paused,omitempty"` // you've stopped just before a fight, to spend what you've found
 	Row       []string        `json:"row,omitempty"`    // every place, written the same way as a setup. "rats*2" is two merged cards
 	Hand      []string        `json:"hand,omitempty"`   // in any order
 	Offer     *int            `json:"offer,omitempty"`  // how many cards you can pick from, in an unknown memory
@@ -426,27 +447,27 @@ type ExpectDelve struct {
 	Kept      []string        `json:"kept,omitempty"`      // the cards you gave away, which come back next round
 	Met       []bool          `json:"met,omitempty"`       // and whether it has that
 	Ahead     *ExpectAhead    `json:"ahead,omitempty"`
+	ExpectVisit
 }
 
 // ExpectAhead checks what you're told would happen if you walked the board.
 type ExpectAhead struct {
-	Danger     []int    `json:"danger,omitempty"` // for each fight in walking order
-	Tired      []bool   `json:"tired,omitempty"`
-	Rested     []bool   `json:"rested,omitempty"`
-	Rests      []int    `json:"rests,omitempty"`  // the empty places where you'd catch your breath, from 1
-	Prizes     []string `json:"prizes,omitempty"` // what each would give you, in the order you walk them
-	Odds       []string `json:"odds,omitempty"`   // of each gamble, such as "3 of 4"
-	Judged     []int    `json:"judged,omitempty"` // the places with a challenge you'd be judged on, from 1
-	Experience *int     `json:"experience,omitempty"`
-	Memories   *int     `json:"memories,omitempty"`
-	Health     *int     `json:"health,omitempty"`
-	Threat     *int     `json:"threat,omitempty"`
-	Strain     *int     `json:"strain,omitempty"`
-	Items      *int     `json:"items,omitempty"`
-	Keeper     *bool    `json:"keeper,omitempty"` // threat would fill up
-	Fights     []string `json:"fights,omitempty"` // who's in each, such as "2 Rats, Ogre"
-	Links      []string `json:"links,omitempty"`  // how each place is joined to the one before it
-	Above      []string `json:"above,omitempty"`  // and to the one above it
+	Danger   []int    `json:"danger,omitempty"` // for each fight in walking order
+	Tired    []bool   `json:"tired,omitempty"`
+	Rested   []bool   `json:"rested,omitempty"`
+	Rests    []int    `json:"rests,omitempty"`  // the empty places where you'd catch your breath, from 1
+	Prizes   []string `json:"prizes,omitempty"` // what each would give you, in the order you walk them
+	Odds     []string `json:"odds,omitempty"`   // of each gamble, such as "3 of 4"
+	Judged   []int    `json:"judged,omitempty"` // the places with a challenge you'd be judged on, from 1
+	Memories *int     `json:"memories,omitempty"`
+	Health   *int     `json:"health,omitempty"`
+	Threat   *int     `json:"threat,omitempty"`
+	Strain   *int     `json:"strain,omitempty"`
+	Items    *int     `json:"items,omitempty"`
+	Keeper   *bool    `json:"keeper,omitempty"` // threat would fill up
+	Fights   []string `json:"fights,omitempty"` // who's in each, such as "2 Rats, Ogre"
+	Links    []string `json:"links,omitempty"`  // how each place is joined to the one before it
+	Above    []string `json:"above,omitempty"`  // and to the one above it
 }
 
 func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
@@ -458,12 +479,12 @@ func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
 	same(m, "level", d.Level, want.Level)
 	same(m, "round of the board", d.Round, want.Round)
 	same(m, "phase", d.Phase, unlessEmpty(want.Phase))
-	same(m, "pausing before a fight", d.Paused, want.Paused)
 	sameList(m, "row", writeDelveCards(d.Row), want.Row)
 	want.checkHand(m, r)
 	want.choosing(m, d)
 	want.facing(m, r)
 	want.asked(m, d)
+	want.ExpectVisit.check(m, r)
 	sameList(m, "following you", append([]sim.EnemyID{}, d.Following...), want.Follows)
 	sameList(m, "cards you gave away", writeDelveCards(d.Kept), want.Kept)
 	same(m, "board's deck", len(d.Deck), want.Deck)
@@ -511,7 +532,6 @@ func (want ExpectAhead) odds(m *mismatches, all []sim.Odds) {
 
 // pays is what you'd earn on the way, and what you'd be judged on.
 func (want ExpectAhead) pays(m *mismatches, a sim.Ahead) {
-	same(m, "experience ahead", a.Experience, want.Experience)
 	same(m, "memories ahead", a.Memories, want.Memories)
 	var prizes []string
 	var judged, rests []int
@@ -535,7 +555,7 @@ func (want ExpectDelve) choosing(m *mismatches, d *sim.Delve) {
 	if len(d.Found) > 0 {
 		found = d.Found[0]
 	}
-	same(m, "cards offered", len(found.Cards), want.Offer)
+	same(m, "cards offered", len(foundNames(found)), want.Offer)
 	same(m, "cards you can take", found.Picks, want.Picks)
 }
 

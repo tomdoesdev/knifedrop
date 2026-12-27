@@ -4,7 +4,7 @@
 delve_card {
   id = "quiet_corner", name = "Quiet Corner", kind = "event",
   on_descend = { grow() },
-  on_reach = { clear_strain { 2, 3, 4 }, heal { 6, 9, 12 }, catch_breath() },
+  on_reach = { clear_strain { 2, 3, 4 }, heal_lost(15), catch_breath() },
 }
 
 -- "gamble" is something you can try when you get there, or walk past. One of its four marks

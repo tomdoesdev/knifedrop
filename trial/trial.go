@@ -75,7 +75,7 @@ func start(seed uint64, d budget.Deck, group budget.Fight) *sim.Fight {
 		enemies = append(enemies, sim.NewEnemy(foe.ID, sim.Rank(foe.Rank-1)))
 	}
 	f, _ := sim.NewFight(seed, sim.Setup{
-		Adventurer: d.Adventurer, Talents: d.Talents, Exactly: d.Cards, Health: tough, MaxHealth: tough,
+		Adventurer: d.Adventurer, Class: d.Class, Deck: d.Cards, Health: tough, MaxHealth: tough,
 	}, enemies)
 	return f
 }

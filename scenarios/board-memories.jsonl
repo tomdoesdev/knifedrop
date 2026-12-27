@@ -1,0 +1,6 @@
+{"note":"Winning a fight gives you as many memories as it was dangerous. Nothing about it is luck."}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","","ogre[debug_ogre]:3","skeletons[debug_skeleton]:3"]},"equipped":["debug_sword"]}}
+{"expect":{"run":{"delve":{"ahead":{"memories":8}}}}}
+{"walk":true}
+{"activate":"debug_sword"}
+{"expect":{"run":{"memories":1}},"play":"debug_sword_swing"}

@@ -13,6 +13,11 @@ class {
   always = { text = "each attack gives you 1 block", on_attack = { block(1) } },
 }
 
+class {
+  id = "debug_second_start", name = "Debug Second Start", text = "Somebody else you could start as",
+  deck = { "debug_hit", "debug_hit", "debug_block" },
+}
+
 class { id = "debug_second", name = "Debug Second", text = "Who else you could be" }
 class { id = "debug_third", name = "Debug Third", text = "Somebody else you could be" }
 

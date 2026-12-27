@@ -132,7 +132,7 @@ func (a *app) keeperHere() bool {
 // here, because what comes of them is louder.
 var ordered = map[sim.CommandKind]string{
 	sim.EndTurn: "end", sim.SelectSlot: "slide", sim.ReplaceSlot: "slide", sim.ForceSlot: "slide", sim.UndoPick: "undo", sim.CommitLine: "commit",
-	sim.Equip: "equipped", sim.Unequip: "put_down", sim.TakePath: "path", sim.OpenUp: "found", sim.Rest: "rested", sim.Remember: "remembered", sim.OpenTree: "remembered",
+	sim.Equip: "equipped", sim.Unequip: "put_down", sim.TakePath: "path", sim.OpenUp: "found", sim.Imbue: "remembered", sim.Reroll: "slide",
 }
 
 // makingNoise is the sound of each thing that can happen. It starts at the same moment as what you
@@ -194,9 +194,15 @@ func makingNoise() map[sim.EventKind]func(*app, sim.Event) {
 
 		sim.CardsOffered:     sounds("memory"),
 		sim.CardChosen:       sounds("card"),
-		sim.ExperienceGained: sounds("experience"),
-		sim.MemoriesGained:   sounds("memory"),
-		sim.KeepsakeFound:    sounds("found"),
+		sim.FragmentsOffered: sounds("remembered"),
+		sim.FragmentFound:    sounds("memory"),
+		sim.SecondClass:      sounds("remembered"),
+		sim.MemoriesGained:   sounds("memories"),
+		sim.MemoriesSpent:    sounds("treasure"),
+		sim.CardStarred:      sounds("earned"),
+		sim.CardForgotten:    sounds("discard"),
+		sim.ImbueSlotGained:  sounds("equipped"),
+		sim.Rested:           sounds("rested"),
 		sim.ItemFound:        sounds("found"),
 		sim.SlotGained:       sounds("equipped"),
 		sim.TreasureGathered: sounds("treasure"),

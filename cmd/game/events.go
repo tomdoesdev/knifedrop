@@ -57,8 +57,12 @@ func showing() map[sim.EventKind]func(*app, sim.Event) {
 		sim.TrapCaught:   onYou(sim.SignSpringing),
 		sim.TurnStarted:  (*app).showTurn,
 
-		sim.ExperienceGained: counted(sim.SignLearning),
-		sim.MemoriesGained:   counted("memory"),
+		sim.MemoriesGained:   counted(sim.SignLearning),
+		sim.MemoriesSpent:    (*app).showSpent,
+		sim.ImbueSlotGained:  onYou(sim.SignImbuing),
+		sim.FragmentFound:    onYou(sim.SignFragment),
+		sim.CardStarred:      onYou(sim.SignStar),
+		sim.CardForgotten:    onYou(sim.SignForgetting),
 		sim.ItemFound:        onYou(sim.SignItems),
 		sim.StrainGained:     onYou(sim.SignBadCard),
 		sim.StrainRested:     (*app).showRested,
@@ -504,6 +508,11 @@ func (a *app) showTurn(sim.Event) {
 func (a *app) showRested(sim.Event) {
 	a.then(func() { a.riseOver(sim.You, 46, sim.Sign{Means: sim.SignBadCard}, sim.Sign{Means: sim.SignClearing}) })
 	a.wait(220)
+}
+
+func (a *app) showSpent(e sim.Event) {
+	a.then(func() { a.riseOver(sim.You, 46, sim.Sign{Means: sim.SignLearning, N: -e.Amount}) })
+	a.wait(160)
 }
 
 func (a *app) showSlot(sim.Event) {

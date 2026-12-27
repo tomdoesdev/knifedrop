@@ -1,5 +1,5 @@
 {"note": "Debug Never still: you can throw sand at a slow attack early, but that only delays it, so it hits harder when it comes. On the turn it lands, it misses you as usual."}
-{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_blind", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "talents": ["debug_never_still"], "hand": ["debug_blind"], "enemies": [{"id": "debug_ogre", "at": "r1", "step": 1, "in": 2}]}}
+{"setup": {"seed": 1, "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_blind", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "always":["debug_never_still"], "hand": ["debug_blind"], "enemies": [{"id": "debug_ogre", "at": "r1", "step": 1, "in": 2}]}}
 {"play": "debug_blind", "expect": {"enemies": [{"at": "r1", "hits": 36, "in": 3}]}}
 {"end": true}
 {"end": true}

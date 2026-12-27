@@ -8,7 +8,7 @@ import (
 )
 
 // saveVersion goes up whenever an old save would be read wrongly.
-const saveVersion = 18
+const saveVersion = 20
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
@@ -90,7 +90,7 @@ func (s Save) Continue() (*Run, []Event, error) {
 // replay rejects commands that escape the saved fight.
 func (r *Run) replay(actions []Command) error {
 	for i, c := range actions {
-		if c.Kind < PlayCard || c.Kind >= Rest {
+		if c.Kind < PlayCard || c.Kind >= Equip {
 			return errors.New("invalid combat command in save")
 		}
 		if _, err := r.Apply(c); err != nil || r.Fight.Outcome != Ongoing {
@@ -125,7 +125,7 @@ func (s Save) checkYou() error {
 	for _, p := range you.Carried {
 		cards = append(cards, p.Card)
 	}
-	if err := cmp.Or(needs("a tree", you.Trees), needs("a talent", you.Talents), needs("a card", cards), you.checkGrowth()); err != nil {
+	if err := cmp.Or(needs("a card", cards), you.checkGrowth()); err != nil {
 		return err
 	}
 	var auras []AuraID
@@ -221,17 +221,17 @@ func (s Save) checkJourney(plan DelvePlan) error {
 }
 
 func (t Travel) checkMap() error {
-	broken := !t.has(t.From) || !t.has(t.To)
-	for i, s := range t.Stops {
-		if i > wayIn && !s.ID.Known() {
-			return fmt.Errorf("this save needs a stop on the map called %q", s.ID)
-		}
-		broken = broken || slices.ContainsFunc(s.Paths, t.leadsNowhere)
+	if s, lost := find(t.Stops[min(len(t.Stops), wayIn+1):], func(s Stop) bool { return !s.ID.Known() }); lost {
+		return fmt.Errorf("this save needs a stop on the map called %q", s.ID)
 	}
-	if broken {
+	if s, lost := find(t.Stops, func(s Stop) bool { return s.Guard != "" && !s.Guard.Known() }); lost {
+		return fmt.Errorf("this save needs a card called %q", s.Guard)
+	}
+	broken := func(s Stop) bool { return slices.ContainsFunc(s.Paths, t.leadsNowhere) }
+	if !t.has(t.From) || !t.has(t.To) || slices.ContainsFunc(t.Stops, broken) {
 		return errors.New("this save has a broken map")
 	}
-	return nil
+	return t.Visit.check()
 }
 
 func (t Travel) leadsNowhere(to int) bool { return !t.has(to) }
@@ -296,13 +296,6 @@ func checkOffers(offers []Found, choosing bool) error {
 		}
 	}
 	return nil
-}
-
-func (found Found) check() error {
-	if found.Picks < 1 || found.Picks > len(found.Cards) {
-		return errors.New("this save has an invalid card reward")
-	}
-	return needs("a card", found.Cards)
 }
 
 // checkCards is for cards from a save, and everything on top of them.

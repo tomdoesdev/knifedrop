@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,8 +15,8 @@ import (
 )
 
 // The page can put decks together, score them, and play test fights with them. Your own are
-// saved in cmd/budget/decks.lua, and aren't in the game. The only one that you can change in the
-// game is bare hands, because talents make all the others out of it.
+// saved in cmd/budget/decks.lua, and aren't in the game until you export them. That makes one
+// the deck that its class starts with.
 
 // decksPage is what the Decks tab needs to start.
 type decksPage struct {
@@ -27,7 +26,7 @@ type decksPage struct {
 	Game    []scored              `json:"game"`
 	Mine    []scored              `json:"mine"`
 	Who     []named               `json:"who"`
-	Talents []talent              `json:"talents"`
+	Classes []named               `json:"classes"`
 	Names   map[sim.CardID]string `json:"names"` // of every card, even ones that you can only earn
 }
 
@@ -41,11 +40,6 @@ type scored struct {
 type named struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
-}
-
-type talent struct {
-	giver
-	Says string `json:"says"`
 }
 
 // deckTrial is what a deck scores, and what 1 more of any card would do.
@@ -69,9 +63,12 @@ func (b *builder) decksFile() (*budget.Decks, error) {
 
 // decks still has the game's own if there's something wrong with yours.
 func (b *builder) decks(prices *budget.Prices) decksPage {
-	p := decksPage{Mine: []scored{}, Talents: everyTalent(), Names: map[sim.CardID]string{}}
+	p := decksPage{Mine: []scored{}, Names: map[sim.CardID]string{}}
 	for _, id := range sim.EveryCard() {
 		p.Names[id] = id.Kind().Name
+	}
+	for _, c := range sim.Classes() {
+		p.Classes = append(p.Classes, named{string(c.ID), c.Name})
 	}
 	for _, who := range sim.Adventurers() {
 		p.Who = append(p.Who, named{string(who.ID), who.Name})
@@ -82,7 +79,6 @@ func (b *builder) decks(prices *budget.Prices) decksPage {
 	}
 	p.Rules = file.Rules
 	score := func(d budget.Deck) scored {
-		d.Talents = append([]sim.TalentID{}, d.Talents...) // never null as JSON
 		s := prices.ScoreDeck(d, file.Rules)
 		return scored{d, s.Percent, s.Verdict}
 	}
@@ -98,51 +94,21 @@ func (b *builder) decks(prices *budget.Prices) decksPage {
 	return p
 }
 
-// gameDecks is what you fight with before you choose a keystone, and with each one.
+// gameDecks is what each class starts with, for whoever starts as one.
 func gameDecks() []budget.Deck {
-	first := sim.Adventurers()[0].ID
-	all := []budget.Deck{{Name: sim.BareHands.Kind().Name, Adventurer: first, Cards: sim.StartingDeck()}}
-	for _, who := range sim.Adventurers() {
-		for _, id := range who.Tree.Kind().Keystones {
-			talents := []sim.TalentID{id}
-			all = append(all, budget.Deck{Name: id.Kind().Name, Adventurer: who.ID, Talents: talents, Cards: deal(talents)})
+	var all []budget.Deck
+	for _, c := range sim.Classes() {
+		if len(c.Deck) > 0 {
+			all = append(all, budget.Deck{Name: c.Name, Adventurer: whoIs(c.ID), Class: c.ID, Cards: c.Deck})
 		}
 	}
 	return all
 }
 
-// deal is the deck that some talents give you, starting from bare hands. A keystone has to come
-// before the majors that change its cards.
-func deal(talents []sim.TalentID) []sim.CardID {
-	order := slices.Clone(talents)
-	slices.SortStableFunc(order, func(a, b sim.TalentID) int {
-		return cmp.Compare(slices.Index(sim.Tiers, a.Kind().Tier), slices.Index(sim.Tiers, b.Kind().Tier))
-	})
-	return sim.Setup{Talents: append([]sim.TalentID{sim.BareHands}, order...)}.Dealt()
-}
-
-func everyTalent() []talent {
-	var all []talent
-	for _, tree := range sim.Trees() {
-		for _, id := range tree.Talents() {
-			t := id.Kind()
-			all = append(all, talent{giver{string(id), t.Name, string(t.Tier), tree.Name}, t.Text})
-		}
-	}
-	return all
-}
-
-// dealt is for when you choose other talents.
-func (b *builder) dealt(d budget.Deck) ([]sim.CardID, error) {
-	if _, err := b.load(b.files(), b.prices()); err != nil {
-		return nil, err
-	}
-	for _, id := range d.Talents {
-		if !id.Known() {
-			return nil, fmt.Errorf("there's no talent called %q", id)
-		}
-	}
-	return deal(d.Talents), nil
+// whoIs is who starts as a class, or the first adventurer if nobody does.
+func whoIs(id sim.ClassID) sim.AdventurerID {
+	all := sim.Adventurers()
+	return all[max(0, slices.IndexFunc(all, func(a sim.Adventurer) bool { return a.Class == id }))].ID
 }
 
 // ready loads everything a deck needs, and checks it.
@@ -268,8 +234,12 @@ func (b *builder) changeDecks(change func(string) (string, error)) (*page, error
 }
 
 func deckLua(d budget.Deck) string {
-	return fmt.Sprintf("deck {\n  name = %s, adventurer = %s, talents = %s,\n  cards = %s,\n}",
-		quote(d.Name), quote(string(d.Adventurer)), quoteAll(d.Talents), quoteAll(d.Cards))
+	class := ""
+	if d.Class != "" {
+		class = " class = " + quote(string(d.Class)) + ","
+	}
+	return fmt.Sprintf("deck {\n  name = %s, adventurer = %s,%s\n  cards = %s,\n}",
+		quote(d.Name), quote(string(d.Adventurer)), class, quoteAll(d.Cards))
 }
 
 func quoteAll[ID ~string](ids []ID) string {

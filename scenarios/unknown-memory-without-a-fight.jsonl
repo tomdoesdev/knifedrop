@@ -1,5 +1,5 @@
 {"note":"A prize that doesn't touch a fight you've won is worth nothing."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","","unknown_memory"],"path":["camp"]},"equipped":["debug_sword"]}}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","","unknown_memory"],"path":["debug_camp"]},"equipped":["debug_sword"]}}
 {"expect":{"run":{"delve":{"ahead":{"prizes":[""]}}}}}
 {"walk":true}
 {"activate":"debug_sword"}

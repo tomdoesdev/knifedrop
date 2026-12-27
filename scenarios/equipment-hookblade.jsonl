@@ -1,5 +1,5 @@
 {"note":"Only the first hit on a moved enemy gets the bonus, even across a reload."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit"],"equipped":["debug_hook"],"delve":{"id":"crown","row":["ogre[debug_ogre+debug_ogre]"]}}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit"],"equipped":["debug_hook"],"delve":{"id":"debug_dungeon","row":["ogre[debug_ogre+debug_ogre]"]}}}
 {"walk":true}
 {"activate":"debug_hook","at":"r1","fails":"can't move"}
 {"activate":"debug_hook","at":"r2"}

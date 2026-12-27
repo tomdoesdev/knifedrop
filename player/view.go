@@ -77,16 +77,7 @@ type View struct {
 	Imbued     int       `json:"imbued"`           // how many of those you've used
 	Own        []Own     `json:"own"`              // each of your own cards, by itself
 
-	Memories  int `json:"memories"`  // to spend on talents
-	Keepsakes int `json:"keepsakes"` // to open trees with
-
-	Experience    int `json:"experience"`    // towards your next memory
-	ExperienceFor int `json:"experienceFor"` // how much that takes
-
-	Trees     []Tree `json:"trees"`
-	Tiers     []Tier `json:"tiers"`     // how many of each kind of talent you can have
-	CanGrow   bool   `json:"canGrow"`   // you could take a talent, or open a tree, right now
-	Undecided bool   `json:"undecided"` // you have to choose who you were before you can go anywhere
+	Memories int `json:"memories"` // to spend
 }
 
 type Enemy struct {
@@ -292,9 +283,7 @@ func Look(r *sim.Run) View {
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
 		Chains:     []Chain{}, Enemies: []Enemy{}, Coming: []int{}, Waiting: []string{}, GettingUp: []string{}, Placed: []Placed{}, Hand: []Card{}, Equipped: []Card{},
 	}
-	v.Memories, v.Keepsakes, v.Trees = r.Memories, r.Keepsakes, treesOf(r)
-	v.Experience, v.ExperienceFor = r.Experience, sim.ExperienceFor
-	v.Tiers, v.CanGrow, v.Undecided = tiersOf(r), canGrow(v.Trees), r.Undecided()
+	v.Memories = r.Memories
 	v.showClasses(r)
 	if v.Between { // how the last fight ended doesn't matter now
 		v.showLoadout(r)

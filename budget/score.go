@@ -59,9 +59,12 @@ func (p *Prices) ScoreAll() []Score {
 	return all
 }
 
-// Score adds up one card.
-func (p *Prices) Score(id sim.CardID) Score {
-	k := id.Kind()
+// Score adds up one card, as you first get it.
+func (p *Prices) Score(id sim.CardID) Score { return p.ScoreAt(id, 1) }
+
+// ScoreAt is for a card that you've added stars to.
+func (p *Prices) ScoreAt(id sim.CardID, stars int) Score {
+	k := id.AtStars(stars)
 	s := Score{ID: id, Card: k, Budget: p.allows(k.Cost), Hits: hits(k), Why: p.exceptions[id]}
 	for _, line := range k.Signs {
 		p.addLine(&s, line)
@@ -90,7 +93,11 @@ func (p *Prices) addLine(s *Score, line sim.Signs) {
 	often, says := 1.0, ""
 	if at := slices.IndexFunc(line, func(sign sim.Sign) bool { return sign.Means == sim.SignThen }); at > 0 {
 		when := condition(s.Card, line[:at])
-		often, says = s.look(p, Price{Multiply, when}), " ("+when+")"
+		if when == sim.SignDamaging { // it happens each time you hit someone, so there's no need to guess
+			often, says = float64(s.Hits), " (each hit)"
+		} else {
+			often, says = s.look(p, Price{Multiply, when}), " ("+when+")"
+		}
 		line = line[at+1:]
 	}
 	for _, sign := range line {
@@ -158,12 +165,22 @@ func hits(k sim.CardKind) int {
 		return 0
 	}
 	n := 0
-	for _, sign := range slices.Concat(k.Signs...) {
+	for _, sign := range whatHappens(k.Signs) {
 		if sign.Means == sim.SignDamaging || sign.Means == sim.SignSweeping {
 			n += max(1, sign.Times)
 		}
 	}
 	return n
+}
+
+// whatHappens leaves out when.
+func whatHappens(lines []sim.Signs) sim.Signs {
+	var all sim.Signs
+	for _, line := range lines {
+		at := slices.IndexFunc(line, func(sign sim.Sign) bool { return sign.Means == sim.SignThen })
+		all = append(all, line[at+1:]...)
+	}
+	return all
 }
 
 // Verdict is which part of the report a card goes in.

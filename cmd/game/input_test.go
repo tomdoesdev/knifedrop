@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"slices"
 	"testing"
@@ -8,6 +9,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"knifedrop/headless"
+	"knifedrop/player"
 	"knifedrop/session"
 	"knifedrop/sim"
 )
@@ -72,32 +74,118 @@ func (c controls) click(t *testing.T, id string) {
 	c.frame(t, input{x: x, y: y, released: true})
 }
 
-// Opening another tree must turn its previews into choices without replacing
-// the first keystone or spending a second currency.
-func TestSecondTreeKeystone(t *testing.T) {
-	c := newControls(t, headless.Bringing{Trees: []sim.TreeID{"debug_brawler"}, Keepsakes: 1, Memories: 2})
+// camping is having just reached a camp, with nothing on the way but somewhere to rest.
+func camping(t *testing.T, bringing headless.Bringing, then ...string) controls {
+	t.Helper()
+	delve := oneFight("quiet_corner")
+	delve.Path = append([]string{"debug_camp"}, then...)
+	c := newBoard(t, bringing, delve)
+	c.commitFight(t)
+	c.finish(t)
+	for range 4 {
+		c.now += 2 * lookRound
+		c.script.manual = false
+		c.goOn()
+		c.finish(t)
+	}
+	c.script.manual = true
 	c.frame(t, input{})
-	c.click(t, "keystone0")
+	return c
+}
+
+// visiting is somewhere on the map that has something for you.
+func visiting(t *testing.T, bringing headless.Bringing, stop string) controls {
+	t.Helper()
+	c := camping(t, bringing, stop)
 	c.click(t, "go")
 	c.finish(t)
 	c.frame(t, input{})
-	c.click(t, "talents")
-	c.click(t, "tabdebug_shaman")
-	c.button(t, "coulddebug_totem", false)
-	c.click(t, "open")
+	c.click(t, "cave2")
 	c.finish(t)
 	c.frame(t, input{})
+	return c
+}
+
+// A fragment only goes in a card once you've said which, and then said yes.
+func TestImbuingACard(t *testing.T) {
+	c := newControls(t, headless.Bringing{Class: "debug_first", ImbueSlots: 1, Fragments: []sim.FragmentID{"debug_steadying"}, Deck: []sim.CardID{"debug_hit", "debug_hit"}})
+	c.frame(t, input{})
+	c.click(t, "own")
+	c.click(t, "fragment0")
+	own := c.session.Run.Cards
+	c.click(t, fmt.Sprintf("own%d", own[1].Num))
+	if len(c.session.Run.Fragments) != 1 {
+		t.Fatal("choosing a card used the fragment")
+	}
+	c.click(t, "imbue")
+	c.settle(t)
 	r := c.session.Run
-	if r.Keepsakes != 0 || !slices.Contains(r.Trees, "debug_shaman") {
-		t.Fatal("opening Debug Shaman should spend the keepsake")
+	if len(r.Fragments) != 0 || r.Cards[0].Fragment != "" || r.Cards[1].Fragment != "debug_steadying" {
+		t.Fatalf("the wrong card has it: %+v", r.Cards)
 	}
-	c.click(t, "coulddebug_totem")
-	c.finish(t)
-	c.frame(t, input{})
-	if r.Keystone() != "debug_striker" || !slices.Contains(r.Talents, "debug_totem") || r.Memories != 2 {
-		t.Fatalf("got talents %v and %d memories", r.Talents, r.Memories)
+}
+
+// A camp shows what a card would turn into, and only takes your memories once you say so.
+func TestAddingAStarAtACamp(t *testing.T) {
+	c := camping(t, headless.Bringing{Deck: []sim.CardID{"debug_star_hit", "debug_star_hit"}, Memories: 9})
+	r := c.session.Run
+	c.click(t, "offer1")
+	c.click(t, fmt.Sprintf("own%d", r.Cards[1].Num))
+	c.click(t, "cancel")
+	if r.Memories != 9 {
+		t.Fatal("cancelling cost something")
 	}
-	c.button(t, "keystone", false)
+	c.click(t, "offer1")
+	c.click(t, fmt.Sprintf("own%d", r.Cards[1].Num))
+	c.click(t, "confirm")
+	c.settle(t)
+	if r.Memories != 4 || r.Cards[0].Stars() != 1 || r.Cards[1].Stars() != 2 {
+		t.Fatalf("the wrong card has it, or it cost too much: %+v, %d memories", r.Cards, r.Memories)
+	}
+	if c.where() != "map" {
+		t.Errorf("you've used the camp, so it should be the map, and not %q", c.where())
+	}
+}
+
+// You're shown every quiet stop as you reach it, even straight after you've walked away from another.
+func TestReachingAMerchant(t *testing.T) {
+	c := visiting(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Memories: 3}, "debug_market")
+	if c.where() != "stop" {
+		t.Fatalf("it's at %q, and not at the merchant", c.where())
+	}
+	i := slices.IndexFunc(c.view.Row.Visit.Offers, func(o player.Offer) bool { return o.Name == "Debug Imbue Slot" })
+	c.click(t, fmt.Sprintf("offer%d", i))
+	c.settle(t)
+	if r := c.session.Run; r.ImbueSlots != 1 || r.Memories != 0 {
+		t.Fatalf("got %d slots and %d memories", r.ImbueSlots, r.Memories)
+	}
+	c.button(t, fmt.Sprintf("offer%d", i), false)
+	c.click(t, "go")
+	c.settle(t)
+	if c.where() != "map" {
+		t.Errorf("it's at %q, and not on the map", c.where())
+	}
+}
+
+// Finding a fragment you could use takes you straight to your cards.
+func TestChoosingAFragment(t *testing.T) {
+	c := visiting(t, headless.Bringing{Class: "debug_first", Deck: []sim.CardID{"debug_hit"}, ImbueSlots: 1}, "debug_shrine")
+	was := c.view.Row.FoundFragments
+	if c.where() != "choose" || len(was) != 3 {
+		t.Fatalf("it's at %q, with %d fragments", c.where(), len(was))
+	}
+	c.click(t, "reroll")
+	c.settle(t)
+	if c.view.Row.Rerolls != 0 || c.ptr.named("reroll") != nil {
+		t.Fatal("you can only ask for others once")
+	}
+	want := c.view.Row.FoundFragments[1].ID
+	c.click(t, "found1")
+	c.settle(t)
+	c.settle(t)
+	if c.over != "own" || c.heldFragment() == nil || c.heldFragment().ID != want {
+		t.Errorf("you should be putting %s in a card, and not at %q", want, c.over)
+	}
 }
 
 // endingTurn leaves an enemy animation playing over a disabled End Turn button.
@@ -182,7 +270,7 @@ func (c controls) settle(t *testing.T) {
 }
 
 func oneFight(card string) headless.DelveSetup {
-	return headless.DelveSetup{ID: "crown", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{card}}
+	return headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{card}}
 }
 
 func (c controls) commitFight(t *testing.T) {
@@ -273,7 +361,7 @@ func TestEnterShowsYouFirst(t *testing.T) {
 func TestABrokenReplayIsNotOpened(t *testing.T) {
 	a := newTestApp(t)
 	name := a.path("broken.jsonl")
-	if err := os.WriteFile(name, []byte(`{"start":{"seed":7}}`+"\n"+`{"rest":true}`), 0o644); err != nil {
+	if err := os.WriteFile(name, []byte(`{"start":{"seed":7}}`+"\n"+`{"open":true}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := a.replay(name); err == nil || a.session != nil {
@@ -292,38 +380,14 @@ func TestAFailedSaveStillShows(t *testing.T) {
 	if err := os.Mkdir(a.path("save.json.new"), 0o755); err != nil { // so it can't be written
 		t.Fatal(err)
 	}
-	a.do(sim.Command{Kind: sim.Remember, Talent: "debug_striker"})
+	a.do(player.Look(s.Run).Choices[0].Command)
 	a.finish(t)
 	a.checkView(t)
-	if a.view.Undecided || a.trouble == "" {
-		t.Error("you should have a keystone, and know it might not be saved")
+	if a.trouble == "" {
+		t.Error("you should know it might not be saved")
 	}
 	if err := a.close(); err != nil {
 		t.Error(err)
-	}
-}
-
-// Opening, choosing and cancelling a replacement must not spend a memory.
-// Only confirmation commits the named copy to the new talent.
-func TestTalentExchange(t *testing.T) {
-	c := newControls(t, headless.Bringing{Adventurer: "debug_marta", Talents: []sim.TalentID{sim.BareHands, "debug_striker", "debug_monk"}, Memories: 3})
-	c.frame(t, input{})
-	was := slices.Clone(c.session.Run.Cards)
-	c.click(t, "talents")
-	c.click(t, "tabdebug_brawler")
-	c.click(t, "talentdebug_toe_to_toe")
-	c.click(t, "trade1")
-	c.click(t, "cancelTrade")
-	r, before, gets := c.session.Run, was, sim.TalentID("debug_toe_to_toe").Kind().ReplaceWith
-	if r.Memories != 3 || !slices.Equal(r.Cards, before) {
-		t.Fatal("cancel changed the run")
-	}
-	c.click(t, "talentdebug_toe_to_toe")
-	c.click(t, "trade1")
-	c.click(t, "confirmTrade")
-	c.finish(t)
-	if r.Memories != 0 || r.Cards[0].ID != gets || r.Cards[1].ID != before[1].ID {
-		t.Fatalf("wrong exchange: %v, %d memories", r.Cards, r.Memories)
 	}
 }
 

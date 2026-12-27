@@ -1,5 +1,5 @@
 {"note":"A paid journey crosses the third notice. Revealed teams stay fixed until the next deal."}
-{"run":{"seed":1,"threat":59,"deck":["debug_hit"],"delve":{"id":"crown","shape":{"columns":1,"rows":1},"row":["quiet_corner"],"path":["camp"]}}}
+{"run":{"seed":1,"threat":59,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"row":["quiet_corner"],"path":["debug_camp"]}}}
 {"select":1}
 {"commit":true,"expect":{"said":["the dungeon adds monsters to later deals"],"run":{"threat":60,"delve":{"threat_level":3}}}}
 {"walk":true,"expect":{"run":{"delve":{"phase":"map"}}}}

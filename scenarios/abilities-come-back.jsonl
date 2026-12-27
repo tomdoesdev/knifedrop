@@ -1,5 +1,5 @@
 {"note": "You can use your ability once in every fight."}
-{"run": {"seed": 1, "adventurer": "debug_marta", "deck": ["debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit"], "delve": {"id": "crown", "row": ["rats[debug_rat+debug_rat]", "", "rats[debug_rat+debug_rat]"]}, "equipped": ["debug_sword"]}}
+{"run": {"seed": 1, "adventurer": "debug_marta", "deck": ["debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit"], "delve": {"id": "debug_dungeon", "row": ["rats[debug_rat+debug_rat]", "", "rats[debug_rat+debug_rat]"]}, "equipped": ["debug_sword"]}}
 {"walk": true}
 {"ability": true}
 {"end": true}

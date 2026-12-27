@@ -82,11 +82,8 @@ func TestItPlaysCardsThatHelpLater(t *testing.T) {
 func TestEveryStartingDeck(t *testing.T) {
 	p, fights := ready(t)
 	for _, who := range sim.Adventurers() {
-		for _, keystone := range who.Tree.Kind().Keystones {
-			talents := []sim.TalentID{sim.BareHands, keystone}
-			d := budget.Deck{Name: string(keystone), Adventurer: who.ID, Talents: talents, Cards: sim.Setup{Talents: talents}.Dealt()}
-			r := play(t, d, fights, p)
-			t.Logf("%-12s lost %5.1f, won %3.0f%%, %4.1f turns", keystone, r.Lost, r.Wins, r.Turns)
-		}
+		d := budget.Deck{Name: who.Name, Adventurer: who.ID, Class: who.Class, Cards: who.Class.Kind().Deck}
+		r := play(t, d, fights, p)
+		t.Logf("%-12s lost %5.1f, won %3.0f%%, %4.1f turns", who.Name, r.Lost, r.Wins, r.Turns)
 	}
 }

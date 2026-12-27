@@ -1,6 +1,9 @@
 package sim
 
-import "slices"
+import (
+	"maps"
+	"slices"
+)
 
 // ClassID names a class, such as "pugilist".
 type ClassID string
@@ -36,9 +39,10 @@ func (c content) class(id ClassID) (Class, bool) {
 	return find(c.classes, func(each Class) bool { return each.ID == id })
 }
 
-// Cards is every card that a class can offer you, in order.
+// Cards is every card that a class can offer you, in order. Without a class, there aren't any. The ones
+// that are only for tests come up only for classes that are too.
 func (id ClassID) Cards() []CardID {
-	return slices.DeleteFunc(EveryCard(), func(card CardID) bool { return card.Kind().Class != id })
+	return slices.DeleteFunc(slices.Sorted(maps.Keys(loaded.cards)), func(card CardID) bool { return id == "" || loaded.cards[card].Class != id })
 }
 
 // Signs is what it always does, without words.

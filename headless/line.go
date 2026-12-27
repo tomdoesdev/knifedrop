@@ -34,19 +34,18 @@ type Line struct {
 	Ability  bool           `json:"ability,omitempty"`
 	Choose   sim.Way        `json:"choose,omitempty"` // for a card that gives you a choice
 	Find     []sim.CardID   `json:"find,omitempty"`   // which cards to find with it
-	Rest     bool           `json:"rest,omitempty"`
-	Prepare  bool           `json:"prepare,omitempty"` // your equipment, at a camp
-	Replace  CardRef        `json:"replace,omitempty"` // outgoing permanent card for a talent
-	Talent   sim.TalentID   `json:"remember,omitempty"`
-	Tree     sim.TreeID     `json:"open_tree,omitempty"`
-	Move     CardRef        `json:"move,omitempty"` // something you've put in the line, with "at" for where to. It needs its number if there are two the same
-	Put      CardRef        `json:"put,omitempty"`  // one of the board's cards, with "in"
-	In       int            `json:"in,omitempty"`   // a place on the board, from 1
-	Back     CardRef        `json:"back,omitempty"` // take one back from the board
+	Take     string         `json:"take,omitempty"`   // what a stop on the map offers you, by name
+	On       CardRef        `json:"on,omitempty"`     // which of your cards that's for
+	Copy     sim.FragmentID `json:"copy,omitempty"`   // or which memory fragment
+	Reroll   bool           `json:"reroll,omitempty"` // the memory fragments you're choosing from
+	Move     CardRef        `json:"move,omitempty"`   // something you've put in the line, with "at" for where to. It needs its number if there are two the same
+	Put      CardRef        `json:"put,omitempty"`    // one of the board's cards, with "in"
+	In       int            `json:"in,omitempty"`     // a place on the board, from 1
+	Back     CardRef        `json:"back,omitempty"`   // take one back from the board
 	Equip    CardRef        `json:"equip,omitempty"`
 	Unequip  CardRef        `json:"unequip,omitempty"`
 	Reset    bool           `json:"reset,omitempty"` // put every card back where it was before you moved any
-	Pick     CardRef        `json:"pick,omitempty"`  // a card from an unknown memory, or "none"
+	Pick     CardRef        `json:"pick,omitempty"`  // a card or memory fragment you've been offered, or "none"
 	Walk     bool           `json:"walk,omitempty"`  // to the next card on the board
 	Go       int            `json:"go,omitempty"`    // to another stop on the map, counting from the way in, which is 0
 	Open     bool           `json:"open,omitempty"`  // what's at the stop you've reached
@@ -88,8 +87,6 @@ func (l Line) checkArguments() error {
 		return errors.New(`"choose" needs "play" or "activate"`)
 	case l.Find != nil && l.Choose != sim.Find:
 		return errors.New(`"find" needs "choose":"find"`)
-	case l.Replace != "" && l.Talent == "":
-		return errors.New("replace needs a talent to remember")
 	case l.At != nil && l.Play == "" && l.Activate == "" && l.Move == "":
 		return errors.New(`"at" only goes with "play", "activate", and "move"`)
 	case l.Move != "" && l.At == nil:
@@ -101,7 +98,7 @@ func (l Line) checkArguments() error {
 	case l.Discard != nil && l.Clear == "":
 		return errors.New(`"discard" only goes with "clear"`)
 	}
-	return nil
+	return l.checkTake()
 }
 
 func (l Line) starts() int { return count(l.Setup != nil, l.Run != nil, l.Start != nil, l.Load != nil) }
@@ -110,7 +107,7 @@ func (l Line) IsCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
 	return count(l.Imbue != "", l.Equip != "", l.Unequip != "", l.Play != "", l.Clear != "", l.Activate != "",
-		l.Ability, l.End, l.Rest, l.Prepare, l.Talent != "", l.Tree != "", l.Move != "", l.Reload,
+		l.Ability, l.End, l.Take != "", l.Reroll, l.Move != "", l.Reload,
 		l.Put != "", l.Back != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset, l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit)
 }
 
@@ -146,16 +143,12 @@ func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 		return l.delve(r)
 	case l.Imbue != "":
 		return l.imbue(r)
-	case l.Talent != "":
-		return l.memory(r)
-	case l.Tree != "":
-		return sim.Command{Kind: sim.OpenTree, Tree: l.Tree}, nil
 	case l.Move != "":
 		return l.shift(f)
-	case l.Rest:
-		return sim.Command{Kind: sim.Rest}, nil
-	case l.Prepare:
-		return sim.Command{Kind: sim.PrepareGear}, nil
+	case l.Take != "":
+		return l.take(r)
+	case l.Reroll:
+		return sim.Command{Kind: sim.Reroll}, nil
 	case l.Ability:
 		return sim.Command{Kind: sim.UseAbility}, nil
 	case l.End:
@@ -326,23 +319,10 @@ func Record(r *sim.Run, c sim.Command) Line {
 	switch c.Kind {
 	case sim.Equip, sim.Unequip:
 		return recordGear(r, c)
-	case sim.Remember:
-		line := Line{Talent: c.Talent}
-		if c.Num != 0 {
-			i := slices.IndexFunc(r.Cards, func(card sim.Card) bool { return card.Num == c.Num })
-			line.Replace = numbered(r.Cards[i].ID, c.Num)
-		}
-		return line
-	case sim.OpenTree:
-		return Line{Tree: c.Tree}
 	case sim.Imbue:
 		return Line{Imbue: c.Fragment, Into: yourCard(r, c.Num)}
 	case sim.Shift:
 		return recordShift(f, c)
-	case sim.Rest:
-		return Line{Rest: true}
-	case sim.PrepareGear:
-		return Line{Prepare: true}
 	case sim.UseAbility:
 		return Line{Ability: true}
 	case sim.EndTurn:
@@ -383,18 +363,4 @@ func recordUse(f *sim.Fight, c sim.Command) Line {
 		l.At = &c.Target
 	}
 	return l
-}
-
-// memory resolves a deck reference before a talent changes the selected card.
-func (l Line) memory(r *sim.Run) (sim.Command, error) {
-	c := sim.Command{Kind: sim.Remember, Talent: l.Talent}
-	if l.Replace == "" {
-		return c, nil
-	}
-	i, err := l.Replace.in("deck", r.Cards)
-	if err != nil {
-		return sim.Command{}, err
-	}
-	c.Num = r.Cards[i].Num
-	return c, nil
 }

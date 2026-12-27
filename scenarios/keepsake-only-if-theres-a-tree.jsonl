@@ -1,3 +1,0 @@
-{"note": "You stop finding keepsakes once you have enough to open every tree. This is the same luck as keepsake-from-a-round, but one's already waiting to be used."}
-{"run": {"seed": 26, "trees": ["debug_brawler"], "talents": ["bare_hands", "debug_striker"], "keepsakes": 9, "delve": {"id": "crown", "path": ["camp"], "row": ["chest"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest"]}}}
-{"walk": true, "expect": {"run": {"keepsakes": 9, "memories": 0}}}

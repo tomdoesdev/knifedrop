@@ -22,11 +22,11 @@ fight { name = "Ogre", enemies = {
 } }
 
 deck {
-  name = "Striker 3", adventurer = "marta", talents = { "striker" },
+  name = "Striker 3", adventurer = "marta", class = "pugilist",
   cards = { "jab", "jab", "dazing_headbutt", "pocket_sand", "pocket_sand", "sidestep", "sidestep", "fake_out", "breather", "breather", "flurry_of_blows", "flurry_of_blows", "push_kick" },
 }
 
 deck {
-  name = "Striker 2", adventurer = "marta", talents = { "striker" },
+  name = "Striker 2", adventurer = "marta", class = "pugilist",
   cards = { "jab", "jab", "dazing_headbutt", "dazing_headbutt", "pocket_sand", "pocket_sand", "sidestep", "flurry_of_blows", "flurry_of_blows", "flurry_of_blows" },
 }

@@ -39,14 +39,10 @@ func (id FragmentID) Known() bool { _, ok := loaded.fragments[id]; return ok }
 
 // Fragments is every one that a class has, in order. The ones that are only for tests come up only for
 // classes that are too.
-func (id ClassID) Fragments() []FragmentID {
-	var all []FragmentID
-	for _, f := range slices.Sorted(maps.Keys(loaded.fragments)) {
-		if loaded.fragments[f].Class == id {
-			all = append(all, f)
-		}
-	}
-	return all
+func (id ClassID) Fragments() []FragmentID { return loaded.fragmentsOf(id) }
+
+func (c content) fragmentsOf(id ClassID) []FragmentID {
+	return slices.DeleteFunc(slices.Sorted(maps.Keys(c.fragments)), func(f FragmentID) bool { return c.fragments[f].Class != id })
 }
 
 // readFragment reads a memory fragment. It's written like an aura, but only for moments that can come

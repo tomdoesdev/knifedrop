@@ -57,19 +57,17 @@ type ExpectLog struct {
 // ExpectRun checks what carries over from one fight to the next.
 type ExpectRun struct {
 	ExpectGrowth
-	Outcome    sim.Outcome  `json:"outcome,omitempty"`
-	Fight      *int         `json:"fight,omitempty"`
-	Between    *bool        `json:"between,omitempty"` // whether you're between fights
-	Health     *int         `json:"health,omitempty"`
-	MaxHealth  *int         `json:"max_health,omitempty"`
-	Strains    *int         `json:"strains,omitempty"`
-	Added      []sim.CardID `json:"added,omitempty"` // what's in your deck until you deal with it, between fights
-	Cards      []sim.CardID `json:"cards,omitempty"` // your own deck, without those
-	Memories   *int         `json:"memories,omitempty"`
-	Experience *int         `json:"experience,omitempty"` // towards the next one
-	Keepsakes  *int         `json:"keepsakes,omitempty"`
-	Threat     *int         `json:"threat,omitempty"`
-	Slots      *int         `json:"slots,omitempty"` // for equipment you start each fight with
+	Outcome   sim.Outcome  `json:"outcome,omitempty"`
+	Fight     *int         `json:"fight,omitempty"`
+	Between   *bool        `json:"between,omitempty"` // whether you're between fights
+	Health    *int         `json:"health,omitempty"`
+	MaxHealth *int         `json:"max_health,omitempty"`
+	Strains   *int         `json:"strains,omitempty"`
+	Added     []sim.CardID `json:"added,omitempty"` // what's in your deck until you deal with it, between fights
+	Cards     []sim.CardID `json:"cards,omitempty"` // your own deck, without those
+	Memories  *int         `json:"memories,omitempty"`
+	Threat    *int         `json:"threat,omitempty"`
+	Slots     *int         `json:"slots,omitempty"` // for equipment you start each fight with
 
 	Auras Auras `json:"auras,omitempty"` // all of yours, in a fight or not
 
@@ -241,8 +239,6 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	m.pile("added", r.Added, want.Added)
 	m.pile("your cards", r.Cards, want.Cards)
 	same(m, "memories", r.Memories, want.Memories)
-	same(m, "experience", r.Experience, want.Experience)
-	same(m, "keepsakes", r.Keepsakes, want.Keepsakes)
 	same(m, "run threat", r.Threat, want.Threat)
 	same(m, "equipment slots", r.Slots, want.Slots)
 	m.checkAuras("your auras in the run", r.Auras(), want.Auras)

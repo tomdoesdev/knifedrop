@@ -16,7 +16,7 @@ import (
 // comments about them stay where they are.
 
 // priced is every part of the file that has numbers in it.
-var priced = []string{"budget", budget.Effects, budget.Auras, budget.Keywords, budget.Multiply, "gear"}
+var priced = []string{"budget", budget.Effects, budget.Auras, budget.Keywords, budget.Multiply, budget.Fragments, "gear"}
 
 type price struct {
 	Name  string  `json:"name"`
@@ -33,8 +33,8 @@ type newPrice struct {
 
 // priceTrial is what some new prices would do to every card.
 type priceTrial struct {
-	Problem string          `json:"problem,omitempty"`
-	Faces   map[string]face `json:"faces,omitempty"`
+	Problem string            `json:"problem,omitempty"`
+	Faces   map[string][]face `json:"faces,omitempty"`
 }
 
 // everyPrice is what's in the file, in the same order. It leaves out anything that isn't a plain
@@ -83,9 +83,9 @@ func (b *builder) tryPrices(all []newPrice) (*priceTrial, error) {
 	if err != nil {
 		return &priceTrial{Problem: err.Error()}, nil
 	}
-	t := &priceTrial{Faces: map[string]face{}}
+	t := &priceTrial{Faces: map[string][]face{}}
 	for _, s := range prices.ScoreAll() {
-		t.Faces[string(s.ID)] = faceOf(s)
+		t.Faces[string(s.ID)] = facesOf(prices, s.ID)
 	}
 	return t, nil
 }

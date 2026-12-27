@@ -1,5 +1,5 @@
 {"note":"Terrain appears in the opening log. So do the auras from equipment. A card it gave you supplies the source of Burning even after reloading."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_gauntlet"],"delve":{"id":"crown","row":["blood_in_the_air","skeletons[debug_skeleton]"]}}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_gauntlet"],"delve":{"id":"debug_dungeon","row":["blood_in_the_air","skeletons[debug_skeleton]"]}}}
 {"equip":"debug_gauntlet"}
 {"walk":true,"expect":{"log":{"to_you":["You start with Debug Kindled (Debug Gauntlet).","You start with Fierce (Debug Gauntlet).","You start with Stoked (Blood in the air).","The Debug Skeleton starts with Stoked (Blood in the air)."]}}}
 {"play":"debug_fire","expect":{"log":{"by_you":["The Debug Skeleton gets Burning 2 from Debug Fire."]}}}

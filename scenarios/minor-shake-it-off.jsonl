@@ -1,3 +1,3 @@
 {"note":"Debug Shake it off: clearing a bad card gets you a good one."}
-{"setup":{"seed":1,"talents":["debug_shake_it_off"],"hand":["fumble","debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"setup":{"seed":1,"always":["debug_shake_it_off"],"hand":["fumble","debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
 {"clear":"fumble","discard":["debug_hit"],"expect":{"hand":["debug_block"]}}

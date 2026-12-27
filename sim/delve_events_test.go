@@ -13,7 +13,7 @@ func coffinAmong(t *testing.T, seed uint64, cards int) *Run {
 	for _, i := range board.touches(4)[:cards] {
 		row[i] = placed("quiet_corner")
 	}
-	r, _ := NewRun(seed, RunSetup{Setup: Setup{Health: 30, Deck: StartingDeck()}, Delve: DelveStart{ID: Delves()[0].ID, Exact: true, Row: row}})
+	r, _ := NewRun(seed, RunSetup{Setup: Setup{Health: 30, Deck: testDeck()}, Delve: DelveStart{ID: Delves()[0].ID, Exact: true, Row: row}})
 	for r.Delve.At < 4 {
 		mustDo(t, r, Command{Kind: WalkOn})
 	}
@@ -60,7 +60,7 @@ func TestEverythingGivenComesBack(t *testing.T) {
 
 func checkComesBack(t *testing.T, id DelveCardID, level int) {
 	t.Helper()
-	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 30, Deck: StartingDeck()}, Delve: DelveStart{ID: Delves()[0].ID, Exact: true,
+	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 30, Deck: testDeck()}, Delve: DelveStart{ID: Delves()[0].ID, Exact: true,
 		Row: []*DelveCard{placed("prisoner")}, Hand: []*DelveCard{{ID: id, Level: level}}}})
 	num := r.Delve.Hand[0].Num
 	mustDo(t, r, Command{Kind: PlaceCard, Num: num, Place: 1})

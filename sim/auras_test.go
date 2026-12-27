@@ -90,7 +90,7 @@ func forecastFight(t *testing.T, seed uint64) (checked, changed int) {
 	t.Helper()
 	rng := rand.New(rand.NewPCG(seed, 5))
 	f, _ := NewFight(seed, Setup{Adventurer: "debug_marta", Health: 50, MaxHealth: 50, Equipped: testGear,
-		Talents: someTalents(int(seed))}, someEnemies(int(seed)))
+		Deck: someCards(int(seed)), Lasting: someAuras(int(seed))}, someEnemies(int(seed)))
 	for f.Outcome == Ongoing {
 		c := pickOne(rng, f.Legal())
 		card := f.usedBy(c)
@@ -226,7 +226,7 @@ func TestWhyItEnded(t *testing.T) {
 		withContent(t, `effect { id = "noted", name = "Noted", text = "?", after_removed = function(game, who, aura)
 			if aura.why == "`+string(why)+`" then game:heal(1) end end }
 			aura { id = "x", name = "X", lasts = 1, ends = "death", effects = { noted = true } }`)
-		f, _ := NewFight(1, Setup{Deck: StartingDeck(), Health: 1, MaxHealth: 50}, []Enemy{NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 1)})
+		f, _ := NewFight(1, Setup{Deck: testDeck(), Health: 1, MaxHealth: 50}, []Enemy{NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 1)})
 		f.put(f.Enemies[0].num, "x", source{enemy: f.Enemies[1].num}, 1, Term{})
 		if end(f, f.Enemies[0].num); f.Health != 2 {
 			t.Errorf("%s: the hook wasn't told why", why)
@@ -269,7 +269,7 @@ func TestHooksInTheMiddleOfTheEnemiesTurn(t *testing.T) {
 		aura { id = "y", name = "Y", text = "?", on_applied = function(game) game:heal(1) end }`)
 	x := loaded.auras["x"]
 	x.parts[0].on[afterRemoved] = func(f *Fight, _ Subject, _ moment) { f.kill(0) } // the first enemy, who's just hit you
-	f, _ := NewFight(1, Setup{Deck: StartingDeck(), Health: 50, MaxHealth: 50}, []Enemy{
+	f, _ := NewFight(1, Setup{Deck: testDeck(), Health: 50, MaxHealth: 50}, []Enemy{
 		NewEnemy("debug_cutthroat", 0), NewEnemy("debug_skeleton", 1), NewEnemy("debug_drummer", 2)})
 	_ = f.Enemies[1].SetStep(1)
 	_ = f.Enemies[2].SetStep(2)
@@ -401,7 +401,7 @@ func TestSourcesAfterAHook(t *testing.T) {
 func TestAnAbilityCanEndTheFight(t *testing.T) {
 	withContent(t, "") // so changing Marta doesn't outlast the test
 	Adventurers()[0].use = func(f *Fight) { f.kill(0) }
-	f, _ := NewFight(1, Setup{Adventurer: Adventurers()[0].ID, Deck: StartingDeck(), Health: 50, MaxHealth: 50}, []Enemy{NewEnemy("debug_ogre", 0)})
+	f, _ := NewFight(1, Setup{Adventurer: Adventurers()[0].ID, Deck: testDeck(), Health: 50, MaxHealth: 50}, []Enemy{NewEnemy("debug_ogre", 0)})
 	if _, err := f.Apply(Command{Kind: UseAbility}); err != nil || f.Outcome != Won {
 		t.Errorf("%v: %v, want a win", err, f.Outcome)
 	}

@@ -57,12 +57,12 @@ func TestSavingPrices(t *testing.T) {
 // Trying prices scores every card with them, and doesn't save them.
 func TestTryingPrices(t *testing.T) {
 	b := tryOut(t)
-	before, was := cardsOf(t, b)["test_hit"].Face, priceFile(t, b)
+	before, was := cardsOf(t, b)["test_hit"].Faces[0], priceFile(t, b)
 	got, err := b.tryPrices([]newPrice{priceOf(budget.Effects, "damage", new(1.0), 2)})
 	if err != nil || got.Problem != "" {
 		t.Fatal(err, got)
 	}
-	if after := got.Faces["test_hit"]; after.Points <= before.Points || after.Budget != before.Budget {
+	if after := got.Faces["test_hit"][0]; after.Points <= before.Points || after.Budget != before.Budget {
 		t.Errorf("dearer damage should make it worth more: %+v, from %+v", after, before)
 	}
 	if priceFile(t, b) != was {
@@ -99,17 +99,17 @@ func TestMissingPrices(t *testing.T) {
 	want := budget.Price{Group: budget.Effects, Name: "heal"}
 	d := draft{Name: "Test Rest", Cost: 1, Description: "Heal {heal}.", Does: []deed{{"heal", []any{3.0}}}}
 	got, err := b.tryNew(d, source{Suits: 2})
-	if err != nil || got.Face == nil {
+	if err != nil || got.Faces == nil {
 		t.Fatal(err, got)
 	}
-	if len(got.Face.Missing) != 1 || got.Face.Missing[0] != want || got.Face.Percent != nil {
-		t.Errorf("got %+v, want it to need %+v", got.Face, want)
+	if len(got.Faces[0].Missing) != 1 || got.Faces[0].Missing[0] != want || got.Faces[0].Percent != nil {
+		t.Errorf("got %+v, want it to need %+v", got.Faces[0], want)
 	}
 	got, err = b.tryNew(d, source{Suits: 2}, newPrice{want, new(2.0), nil})
-	if err != nil || got.Face == nil || got.Face.Points != 6 || got.Face.Missing != nil {
+	if err != nil || got.Faces == nil || got.Faces[0].Points != 6 || got.Faces[0].Missing != nil {
 		t.Errorf("3 health at 2 points each should be worth 6: %v, %+v", err, got)
 	}
-	if all := cardsOf(t, tryOut(t)); all["test_code"].Face.Missing != nil {
+	if all := cardsOf(t, tryOut(t)); all["test_code"].Faces[0].Missing != nil {
 		t.Error("a card that's meant to break the budget doesn't need prices")
 	}
 }

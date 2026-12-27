@@ -21,28 +21,30 @@ const help = `The Hollow Stair
   walk                 go on to the next card on your route
   equip buckler        put equipment in a slot before you walk, so you start fights with it.
                        To put it back in your deck, use "unequip buckler"
-  pick grit            take a card you've been offered, or "pick none"
+  pick grit            take a card or memory fragment you've been offered, or "pick none"
+  reroll               ask for other memory fragments. You can do this once
   If you have two of a card, add its number, such as "force rats#12 13"
 
 The map
   go 3                 go to a stop, by its number on the map
   open                 open a vault
-  rest                 clear 1 Strain at a camp. The first time, you also get a Well Rested card
-  prepare              gain 1 equipment slot at a camp, instead of resting
+  take sleep           take what a camp, merchant or event offers you
+  take dream on punch  the same, for one of your cards
+  take catch the echo copy ember
+                       the same, for one of your memory fragments
 
-Talents, any time between fights
-  trees                see every tree, and the talents in it
-  remember striker     take a talent
-  remember whos_next replace jab    trade one Jab for the offered card
-  unlock shaman        open another tree
+Your cards, any time between fights
+  imbue ember into punch
+                       put a memory fragment into one of your cards, for the rest of the run
+  classes              see every class, and its fragments
 
 Fighting
   play punch r1        play a card on an enemy. If there's only one, you can leave out the rank
   play spike_pit r4    place a trap in an empty rank, then move an enemy there
   play lightning choose absorb
-                       use Lightning on yourself, if you have the talent for it
-  move totem r3        move something you've placed, if you have the talent for it
-  play well_rested choose find punch roundhouse
+                       use Lightning on yourself, if you have an effect that lets you
+  move totem r3        move something you've placed, if you have an effect that lets you
+  play grit choose find punch roundhouse
                        choose what a card does, and which cards to find
   activate hookblade r2
                        use a charge and your quick action
@@ -55,7 +57,7 @@ Looking
   inspect r1           see what an enemy is doing, and what affects it. Leave out the rank to see them all
   log                  see what has happened in this fight, and why
   signs                see what everything does, as the symbols in the real game
-  look, map, trees, deck, piles, help, quit
+  look, map, classes, deck, piles, help, quit
 
 A line from a scenario works too, such as {"walk":true}.
 `
@@ -63,15 +65,12 @@ A line from a scenario works too, such as {"walk":true}.
 // plain are the commands that are just one word.
 var plain = map[string]headless.Line{
 	"undo": {Undo: true}, "commit": {Commit: true},
-	"rest": {Rest: true}, "prepare": {Prepare: true}, "end": {End: true},
+	"reroll": {Reroll: true}, "end": {End: true},
 	"walk": {Walk: true}, "open": {Open: true}, "ability": {Ability: true},
 }
 
 // named are the ones that take a single name, which can be more than one word.
 var named = map[string]func(name string) headless.Line{
-	"remember": readMemory,
-	"unlock":   func(name string) headless.Line { return headless.Line{Tree: sim.TreeID(name)} },
-
 	"equip":   func(name string) headless.Line { return headless.Line{Equip: headless.CardRef(name)} },
 	"unequip": func(name string) headless.Line { return headless.Line{Unequip: headless.CardRef(name)} },
 	"pick":    func(name string) headless.Line { return headless.Line{Pick: headless.CardRef(name)} },
@@ -100,6 +99,8 @@ func read(text string) (headless.Line, error) {
 		return readMove(rest)
 	case "imbue":
 		return readImbue(rest)
+	case "take":
+		return readTake(rest), nil
 	case "select", "swap", "force":
 		return readSlot(word, rest)
 	case "go":
@@ -186,16 +187,12 @@ func write(l headless.Line) string {
 // verb is what to do, and what with.
 func verb(l headless.Line) []any {
 	switch {
-	case l.Replace != "":
-		return []any{"remember", l.Talent, "replace", l.Replace}
-	case l.Talent != "":
-		return []any{"remember", l.Talent}
-	case l.Tree != "":
-		return []any{"unlock", l.Tree}
 	case l.Move != "":
 		return []any{"move", l.Move}
 	case l.Imbue != "":
 		return []any{"imbue", l.Imbue, "into", l.Into}
+	case l.Take != "":
+		return takeWords(l)
 	case l.Clear != "":
 		return []any{"clear", l.Clear}
 	case l.Select > 0:
@@ -242,28 +239,4 @@ func same(a, b headless.Line) bool {
 	x, _ := json.Marshal(a)
 	y, _ := json.Marshal(b)
 	return string(x) == string(y)
-}
-
-// readMemory accepts multiword names on both sides of "replace".
-func readMemory(name string) headless.Line {
-	talent, outgoing, _ := strings.Cut(name, "_replace_")
-	return headless.Line{Talent: talentNamed(talent), Replace: headless.CardRef(outgoing)}
-}
-
-// talentNamed also accepts the displayed name when a talent has been
-// renamed. Recordings and existing commands keep using the stable ID.
-func talentNamed(name string) sim.TalentID {
-	id := sim.TalentID(name)
-	if id.Known() {
-		return id
-	}
-	words := strings.ReplaceAll(name, "_", " ")
-	for _, tree := range sim.Trees() {
-		for _, choice := range tree.Talents() {
-			if strings.EqualFold(choice.Kind().Name, words) {
-				return choice
-			}
-		}
-	}
-	return id
 }

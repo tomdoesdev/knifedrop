@@ -33,10 +33,11 @@ type Price struct {
 
 // The parts of the file with a price for each thing.
 const (
-	Effects  = "effects"
-	Auras    = "auras"
-	Multiply = "multiply"
-	Keywords = "keywords"
+	Effects   = "effects"
+	Auras     = "auras"
+	Multiply  = "multiply"
+	Keywords  = "keywords"
+	Fragments = "fragments"
 )
 
 // Allowance is how much a card should be worth.
@@ -50,6 +51,13 @@ type Allowance struct {
 // Aura is what 1 stack is worth for 1 turn, if it has a price.
 func (p *Prices) Aura(id sim.AuraID) (points float64, ok bool) {
 	points, ok = p.each[Price{Auras, string(id)}]
+	return points, ok
+}
+
+// Fragment is what a memory fragment adds each time you use the card it's in, if it has a price. These
+// aren't worked out from what it does, because that depends too much on the card.
+func (p *Prices) Fragment(id sim.FragmentID) (points float64, ok bool) {
+	points, ok = p.each[Price{Fragments, string(id)}]
 	return points, ok
 }
 
@@ -81,6 +89,7 @@ func Read(files fs.FS, name string) (*Prices, error) {
 		Auras:       p.group(Auras, aura),
 		Multiply:    p.group(Multiply, oneOf(append(sim.Meanings(), inFront, further, everyone))),
 		Keywords:    p.group(Keywords, keyword),
+		Fragments:   p.group(Fragments, func(id string) bool { return sim.FragmentID(id).Known() }),
 		"gear":      p.readGear,
 		"exception": p.readException,
 	})

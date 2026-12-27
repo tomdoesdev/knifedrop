@@ -8,8 +8,8 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <nav aria-label="Cards, talents, decks and prices" inert>
-    <div class="tabs"><button id="cards-tab" type="button">Cards</button><button id="talents-tab" type="button">Talents</button><button id="decks-tab" type="button">Decks</button><button id="prices-tab" type="button">Prices</button></div>
+  <nav aria-label="Cards, classes, decks and prices" inert>
+    <div class="tabs"><button id="cards-tab" type="button">Cards</button><button id="classes-tab" type="button">Classes</button><button id="decks-tab" type="button">Decks</button><button id="prices-tab" type="button">Prices</button></div>
     <p id="old" class="problem" hidden>This app is older than your code, so it could be wrong. To update it, run mise run cards-app</p>
     <div id="card-list">
     <header><h1>Cards</h1><button id="start" type="button">New card</button></header>
@@ -30,9 +30,9 @@
       <header><h1>Decks</h1><button id="start-deck" type="button">New deck</button></header>
       <ul id="decks" class="list"></ul>
     </div>
-    <div id="tree-list" hidden>
-      <header><h1>Talents</h1></header>
-      <ul id="trees" class="list"></ul>
+    <div id="class-list" hidden>
+      <header><h1>Classes</h1></header>
+      <ul id="classes" class="list"></ul>
     </div>
   </nav>
   <main id="form"><p>Loading the cards…</p></main>

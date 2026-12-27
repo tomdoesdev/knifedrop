@@ -31,7 +31,8 @@ func newLibrary(t *testing.T) *library {
 func (a *app) checkCues(t *testing.T, lib *library) {
 	t.Helper()
 	for _, c := range a.cues {
-		if lib.find(c) == "" {
+		debug := slices.ContainsFunc(c, func(name string) bool { return strings.Contains(name, "/debug_") }) // nobody records voices for them
+		if lib.find(c) == "" && !debug {
 			t.Errorf("there's no sound for any of %q", c)
 		}
 	}
@@ -104,6 +105,8 @@ func gameCode(t *testing.T) string {
 // A whole run, listening to all of it.
 func TestAWholeRunHasSound(t *testing.T) {
 	a := newTestApp(t)
+	stopSigns["debug_camp"] = sim.SignCamping
+	t.Cleanup(func() { delete(stopSigns, "debug_camp") })
 	lib := newLibrary(t)
 	first, rest := steps(t)
 	s, err := session.New(a.dir, *first.Run)

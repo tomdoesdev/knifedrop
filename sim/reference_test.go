@@ -52,7 +52,7 @@ func TestReferenceHasEverything(t *testing.T) {
 		named("", rowDeeds, "("),
 		named("row.", rowFields, ""), named("row:", rowActions, "("), named("fight.", victoryFields, ""),
 		named("floor.", floorFields, ""), named("floor:", floorQuestions, "("),
-		named("you.", youFields, ""), named("you:", youQuestions, "("),
+		named("offer.", askingFields, ""), named("you.", youFields, ""), named("you:", youQuestions, "("),
 	))
 }
 

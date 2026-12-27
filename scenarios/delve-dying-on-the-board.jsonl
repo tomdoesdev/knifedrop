@@ -1,5 +1,5 @@
 {"note":"Breaking a challenge can kill you, and you're told what it costs before you walk."}
-{"run":{"seed":1,"health":4,"deck":["debug_hit"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","blood_in_the_air"]},"equipped":["debug_sword"]}}
+{"run":{"seed":1,"health":4,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","blood_in_the_air"]},"equipped":["debug_sword"]}}
 {"walk":true}
 {"activate":"debug_sword"}
 {"play":"debug_sword_swing"}

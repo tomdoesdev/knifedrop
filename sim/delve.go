@@ -3,6 +3,7 @@ package sim
 import (
 	"cmp"
 	"errors"
+	"maps"
 	"slices"
 )
 
@@ -20,7 +21,7 @@ type Phase string
 const (
 	Placing  Phase = "place"
 	Walking  Phase = "walk"
-	Choosing Phase = "choose" // a reward card
+	Choosing Phase = "choose" // a reward
 	Routing  Phase = "map"    // choosing a path
 )
 
@@ -45,8 +46,6 @@ type Delve struct {
 	Tired     bool      `json:"tired,omitempty"`     // no gap crossed since the last fight
 	Rested    bool      `json:"rested,omitempty"`    // the last thing you crossed was a gap
 	Victories []Victory `json:"victories,omitempty"` // fights won in this board
-	Reminded  bool      `json:"reminded,omitempty"`  // you've found something to spend since you were last asked about it
-	Paused    bool      `json:"paused,omitempty"`    // you've stopped just before a fight, in case you want to spend it
 
 	Travel // where you are on this level's map
 
@@ -54,6 +53,9 @@ type Delve struct {
 	Kept      []*DelveCard `json:"kept,omitempty"`      // cards you gave away, which come back next round
 
 	Asks []Ask `json:"asks,omitempty"` // what each floor is asking for, or nothing if they aren't
+
+	SetOut int            `json:"setOut,omitempty"` // your health as you set off for the next stop
+	Bought map[string]int `json:"bought,omitempty"` // how many of each offer you've taken this run
 
 	Owed    int `json:"owed,omitempty"`    // threat for what you were holding as you set off
 	Seen    int `json:"seen"`              // threat levels you've reached
@@ -76,7 +78,7 @@ type DelveStart struct {
 	Row   []*DelveCard // nothing where a place is empty
 	Hand  []*DelveCard
 	Deck  []*DelveCard // the first is drawn first
-	Path  []StopID     // every stop on the way to the stairs
+	Path  []Stop       // every stop on the way to the stairs. Only its ID and its guard matter
 	Asks  []Ask        // what each floor asks for, or nothing
 }
 
@@ -87,8 +89,6 @@ var (
 	ErrOtherFloor    = errors.New("a monster the dungeon put here has to stay on its floor")
 	ErrNoPlace       = errors.New("that isn't a place on the board")
 	ErrNotNow        = errors.New("you can't do that now")
-	ErrRestLater     = errors.New("you can only rest at a camp on the map")
-	ErrPrepareLater  = errors.New("you can only prepare your equipment at a camp on the map")
 	ErrNoPath        = errors.New("there's no path there from here")
 	ErrNothingToOpen = errors.New("there's nothing to open here")
 )
@@ -103,9 +103,10 @@ func (d *Delve) clone() *Delve {
 		*cards = cloneCards(*cards)
 	}
 	c.Victories, c.Found = slices.Clone(d.Victories), slices.Clone(d.Found)
-	for i := range c.Found {
-		c.Found[i].Cards = slices.Clone(d.Found[i].Cards)
+	for i, found := range c.Found {
+		c.Found[i] = found.clone()
 	}
+	c.Visit, c.Bought = d.Visit.clone(), maps.Clone(d.Bought)
 	c.Stops = slices.Clone(d.Stops) // nothing ever changes a path
 	c.Start = d.Start.clone()
 	c.Asks, c.Following = slices.Clone(d.Asks), slices.Clone(d.Following)
@@ -135,6 +136,7 @@ func (v *delver) enter(s DelveStart) {
 		return
 	}
 	d.setOut(s)
+	d.SetOut = v.Health
 }
 
 // setOut starts in the middle of a round.
@@ -215,6 +217,7 @@ func (v *delver) beginRound() {
 	}
 	d := v.Delve
 	d.Round++
+	d.SetOut = v.Health
 	d.Phase, d.At = Placing, -1
 	d.clearBoard()
 	v.emit(Event{Kind: RoundBegan, Amount: d.Round})
@@ -260,7 +263,6 @@ func (v *delver) endRound() {
 func (v *delver) finishRound() {
 	d := v.Delve
 	d.Victories, d.Tired, d.Rested, d.Asks = nil, false, false, nil
-	v.findKeepsake(keepsakeChance)
 	d.clearBoard()
 	v.payOwed()
 	for _, c := range d.Hand {
@@ -277,35 +279,6 @@ func (v *delver) payOwed() {
 	owed := v.Delve.Owed
 	v.Delve.Owed = 0
 	v.addThreat(owed)
-}
-
-// stopToRest clears one Strain, and adds some threat. The first time at each camp, you also
-// get something to use in the fights to come.
-func (v *delver) stopToRest() {
-	v.emit(Event{Kind: Rested})
-	for _, id := range v.forget(atRest) {
-		v.emit(Event{Kind: AuraEnded, Text: id.Kind().Name})
-	}
-	if i := indexOf(v.Added, Strain); i >= 0 {
-		takeOut(&v.Added, i)
-		v.emit(Event{Kind: StrainRested, Amount: v.strains()})
-	}
-	if !v.Delve.Used {
-		v.Added = append(v.Added, v.newCard(WellRested))
-		v.emit(Event{Kind: SleptWell, Name: WellRested.Kind().Name})
-	}
-	v.Delve.Used = true
-	v.addThreat(CampThreat)
-	v.settle()
-}
-
-// prepareGear is what you can do at a camp instead of resting. You keep the slot for the run.
-func (v *delver) prepareGear() {
-	v.Slots++
-	v.Delve.Prepared = true
-	v.emit(Event{Kind: SlotGained, Amount: v.Slots})
-	v.addThreat(CampThreat)
-	v.settle()
 }
 
 // HoldCost is the threat a card adds if you're still holding it as you set off. It's added
@@ -397,6 +370,7 @@ func (v *delver) meetKeeper() {
 		return
 	}
 	d := v.Delve
+	d.Visit = nil
 	left := d.leavePassed()
 	d.takeBackAhead()
 	d.dropForced()

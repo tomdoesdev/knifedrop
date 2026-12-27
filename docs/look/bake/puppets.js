@@ -42,6 +42,10 @@ const PUPPETS = {
   bone_king: { bones: { chest: ['hips', 162, 350], head: ['chest', 148, 106], arm_a: ['chest', 104, 134], arm_b: ['chest', 212, 134] }, lean: .3, pins: 'chest 21, head 15, arm_a 6, arm_b 4' },
   cinder: { bones: { chest: ['hips', 150, 350], head: ['chest', 150, 346], smoke: ['chest', 150, 260] }, pins: 'head 3, chest 6, smoke 3' },
   pip: { faces: 'right', like: 'you', bones: { leg_a: ['hips', 130, 240], leg_b: ['hips', 172, 238], chest: ['hips', 150, 254], head: ['chest', 156, 118], arm_a: ['chest', 120, 142], staff: ['chest', 186, 142] }, pins: 'leg_a 1, leg_b 1, leg_a 1, leg_b 1, chest 3, chest 7, head 8, arm_a 2, staff 6' },
+  champion: { bones: { ...LEGS, chest: ['hips', 148, 250], head: ['chest', 146, 120], arm_a: ['chest', 104, 140], arm_b: ['chest', 200, 140] }, pins: `${LEG_PINS}, chest 6, head 7, arm_a 4, arm_b 3` },
+  get stormcaller() { return this.skeleton_mage },
+  get butcher() { return this.ogre },
+  get poacher() { return this.cutthroat },
 }
 
 // Marta was drawn in parts to start with.

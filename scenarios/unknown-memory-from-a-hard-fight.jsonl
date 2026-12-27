@@ -1,5 +1,5 @@
 {"note":"With 5 danger, you choose from four cards. With 9, you can take two of them, one after the other."}
-{"run":{"seed":1,"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]:3","rats[debug_rat+debug_rat]:3","rats[debug_rat+debug_rat]:3","","","unknown_memory"],"path":["camp"],"deck":["chest","chest","chest","chest","chest"]}}}
+{"run":{"seed":1,"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]:3","rats[debug_rat+debug_rat]:3","rats[debug_rat+debug_rat]:3","","","unknown_memory"],"path":["debug_camp"],"deck":["chest","chest","chest","chest","chest"]}}}
 {"expect":{"run":{"delve":{"ahead":{"danger":[11],"prizes":["choose 2 of 4 cards"]}}}}}
 {"walk":true}
 {"play":"debug_sweep","at":"r2"}

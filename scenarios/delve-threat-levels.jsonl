@@ -1,3 +1,3 @@
 {"note":"Every 20 threat, the Keeper shuffles in three of his own cards."}
-{"run":{"seed":1,"threat":17,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"crown","hand":["chest","ogre"],"deck":["chest"],"path":["camp"]}}}
+{"run":{"seed":1,"threat":17,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","hand":["chest","ogre"],"deck":["chest"],"path":["debug_camp"]}}}
 {"walk":true,"expect":{"run":{"threat":20,"delve":{"threat_level":1}}}}

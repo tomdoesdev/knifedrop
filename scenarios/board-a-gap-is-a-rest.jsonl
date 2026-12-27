@@ -1,5 +1,5 @@
 {"note":"Leave a gap just before a fight, and you start it with an extra card. You're told which empty places would do that. A gap further back only stops you arriving tired."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","","skeletons[debug_skeleton]","","chest","rats[debug_rat+debug_rat]"]},"equipped":["debug_sword"]}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","","skeletons[debug_skeleton]","","chest","rats[debug_rat+debug_rat]"]},"equipped":["debug_sword"]}}
 {"expect":{"run":{"delve":{"ahead":{"rested":[false,true,false],"tired":[false,false,false],"rests":[2]}}}}}
 {"walk":true,"expect":{"auras":{"cleaving":3},"hand":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit"]}}
 {"activate":"debug_sword"}

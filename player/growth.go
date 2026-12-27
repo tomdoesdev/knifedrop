@@ -47,9 +47,7 @@ type Own struct {
 }
 
 func ownCards(r *sim.Run) []Own {
-	own := list(r.Cards, func(c sim.Card) Own {
-		return Own{Num: c.Num, DeckCard: viewDeck(sim.DeckEntry{Card: c.ID, Growth: c.Growth, From: c.Source(), Count: 1})}
-	})
+	own := list(r.Cards, func(c sim.Card) Own { return Own{Num: c.Num, DeckCard: aCard(r, c)} })
 	slices.SortStableFunc(own, func(a, b Own) int { return cmp.Compare(a.ID, b.ID) })
 	return own
 }
@@ -60,11 +58,16 @@ type Class struct {
 	Name   string      `json:"name"`
 	Text   string      `json:"text"`
 	Always string      `json:"always"` // what's always true of you, or nothing
+
+	Fragments []Fragment `json:"fragments"` // every one of its fragments that you could find
 }
+
+// Classes is everyone you could be, and what they can teach you.
+func Classes() []Class { return list(sim.Classes(), func(c sim.Class) Class { return classOf(c.ID) }) }
 
 func classOf(id sim.ClassID) Class {
 	c := id.Kind()
-	return Class{ID: c.ID, Name: c.Name, Text: c.Text, Always: c.Always}
+	return Class{ID: c.ID, Name: c.Name, Text: c.Text, Always: c.Always, Fragments: list(id.Fragments(), fragmentOf)}
 }
 
 func (v *View) showClasses(r *sim.Run) {

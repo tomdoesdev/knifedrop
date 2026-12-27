@@ -1,5 +1,5 @@
 {"note":"Thin air dares you not to overexert yourself. Win its fights that way, and when you cross it, your exertion bar has one more on it until you go down a level."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","thin_air","rats[debug_rat+debug_rat]"]},"equipped":["debug_sword"]}}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","thin_air","rats[debug_rat+debug_rat]"]},"equipped":["debug_sword"]}}
 {"expect":{"run":{"delve":{"ahead":{"judged":[2]}}}}}
 {"walk":true,"expect":{"run":{"delve":{"facing":{"thin_air":true}}}}}
 {"activate":"debug_sword"}

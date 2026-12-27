@@ -27,11 +27,11 @@ type page struct {
 	Cards    []card             `json:"cards"`
 	Deeds    []deedKind         `json:"deeds"`
 	Auras    []aura             `json:"auras"`
-	From     []giver            `json:"from"` // the talents that could give you a new card
+	From     []giver            `json:"from"` // the classes that a new card could be for
 	Prices   map[string][]price `json:"prices"`
 	Decks    decksPage          `json:"decks"`
-	Trees    []tree             `json:"trees"`
-	Effects  []effect           `json:"effects"`
+	Classes  []class            `json:"classes"`
+	Effects  []effect           `json:"effects"` // that could always be true of a class
 	Moments  []momentKind       `json:"moments"`
 	Keywords []keyword          `json:"keywords"`
 	Added    string             `json:"added,omitempty"`
@@ -46,7 +46,7 @@ type card struct {
 	File   string   `json:"file"`
 	Lua    string   `json:"lua"`
 	Others []string `json:"others"`
-	Face   face     `json:"face"`
+	Faces  []face   `json:"faces"` // with 1 star, and then each one after
 }
 
 // face is how a card looks and scores.
@@ -92,7 +92,7 @@ type attempt struct {
 	Lua     string `json:"lua"`
 	File    string `json:"file"`
 	Problem string `json:"problem,omitempty"` // why the game wouldn't take it
-	Face    *face  `json:"face,omitempty"`
+	Faces   []face `json:"faces,omitempty"`
 }
 
 // edited is a folder with one file changed, but only in memory.
@@ -125,15 +125,14 @@ func (b *builder) everything() (*page, error) {
 		return nil, err
 	}
 	blocks, wrong := findBlocks(b.files(), "card")
-	talents, worse := findBlocks(b.files(), "talent")
-	if err := errors.Join(wrong, worse); err != nil {
-		return nil, err
+	if wrong != nil {
+		return nil, wrong
 	}
-	p := &page{Deeds: deedKinds, Auras: auras(), From: givers(talents), Decks: b.decks(prices), Moments: momentKinds, Keywords: keywords(), Old: isOld(b.prices())}
+	p := &page{Deeds: deedKinds, Auras: auras(), From: givers(), Decks: b.decks(prices), Moments: momentKinds, Keywords: keywords(), Old: isOld(b.prices())}
 	p.Prices, err = b.everyPrice()
-	p.Trees, wrong = b.trees(prices)
-	p.Effects, worse = effectsIn(b.files())
-	if err := errors.Join(err, wrong, worse); err != nil {
+	p.Classes, wrong = b.classes()
+	p.Effects = effects(b.files())
+	if err := errors.Join(err, wrong); err != nil {
 		return nil, err
 	}
 	for _, s := range prices.ScoreAll() {
@@ -141,22 +140,28 @@ func (b *builder) everything() (*page, error) {
 		if !ok {
 			return nil, fmt.Errorf("can't find where %s is written", s.ID)
 		}
-		p.Cards = append(p.Cards, c.card(s))
+		p.Cards = append(p.Cards, c.card(facesOf(prices, s.ID)))
 	}
 	return p, nil
 }
 
-func (b block) card(s budget.Score) card {
-	c := card{File: b.file, Lua: b.text, When: b.mainField(), Others: b.others(), Face: faceOf(s)}
+func (b block) card(faces []face) card {
+	c := card{File: b.file, Lua: b.text, When: b.mainField(), Others: b.others(), Faces: faces}
 	var err error
 	if c.Draft, err = b.draft(); err != nil {
 		c.Locked = err.Error()
 	}
-	// Never nil, so they're never null as JSON.
-	c.Draft.Does, c.Draft.InRange = append([]deed{}, c.Draft.Does...), append([]deed{}, c.Draft.InRange...)
-	c.Draft.Range = append([]int{}, c.Draft.Range...)
-	c.Draft.Keywords = append([]sim.Keyword{}, c.Draft.Keywords...)
+	c.Draft = c.Draft.neverNull()
 	return c
+}
+
+// facesOf is how a card looks and scores with each star it can have.
+func facesOf(prices *budget.Prices, id sim.CardID) []face {
+	var all []face
+	for stars := 1; stars <= id.Kind().MostStars(); stars++ {
+		all = append(all, faceOf(prices.ScoreAt(id, stars)))
+	}
+	return all
 }
 
 func faceOf(s budget.Score) face {
@@ -212,28 +217,28 @@ func (b *builder) try(d draft, was string, prices ...newPrice) (*attempt, error)
 	if err != nil {
 		return nil, err
 	}
-	return b.judge(d.ID, lua, file, prices)
+	return b.judge(d.ID, lua, file.name, file, prices)
 }
 
 func (b *builder) tryNew(d draft, from source, prices ...newPrice) (*attempt, error) {
-	lua, file, err := b.add(d, from)
+	lua, files, err := b.add(d, from)
 	if err != nil {
 		return nil, err
 	}
-	return b.judge(idFor(d.Name), lua, file, prices)
+	return b.judge(idFor(d.Name), lua, files.Changes[0].File, files.files, prices)
 }
 
 // judge is what the game makes of a change.
-func (b *builder) judge(id, lua string, file edited, changes []newPrice) (*attempt, error) {
+func (b *builder) judge(id, lua, file string, files fs.FS, changes []newPrice) (*attempt, error) {
 	priceFile, err := b.changePrices(changes)
 	if err != nil {
 		return nil, err
 	}
-	prices, err := b.load(file, priceFile)
+	prices, err := b.load(files, priceFile)
 	if err != nil {
-		return &attempt{Lua: lua, File: file.name, Problem: err.Error()}, nil
+		return &attempt{Lua: lua, File: file, Problem: err.Error()}, nil
 	}
-	return &attempt{Lua: lua, File: file.name, Face: new(faceOf(prices.Score(sim.CardID(id))))}, nil
+	return &attempt{Lua: lua, File: file, Faces: facesOf(prices, sim.CardID(id))}, nil
 }
 
 func (b *builder) save(d draft, was string) (*page, error) {
@@ -245,11 +250,14 @@ func (b *builder) save(d draft, was string) (*page, error) {
 }
 
 func (b *builder) saveNew(d draft, from source) (*page, error) {
-	_, file, err := b.add(d, from)
+	_, files, err := b.add(d, from)
 	if err != nil {
 		return nil, err
 	}
-	p, err := b.write(file)
+	if _, err := b.load(files.files, b.prices()); err != nil {
+		return nil, err
+	}
+	p, err := b.writeAll(files)
 	if err != nil {
 		return nil, err
 	}

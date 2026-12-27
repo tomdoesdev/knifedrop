@@ -12,7 +12,7 @@ import (
 
 // summary is how things stand, and how to plan.
 func (s screen) summary(v *player.Row) {
-	s.say("Cards in your deck: %d   Experience: %d of the %d you need for a memory", v.Deck, s.v.Experience, s.v.ExperienceFor)
+	s.say("Cards in your deck: %d", v.Deck)
 	s.say("%s", v.Advice)
 	if len(v.Following) > 0 {
 		s.say("Following you, so they'll be in your next fight: %s", strings.Join(v.Following, ", "))
@@ -32,13 +32,11 @@ func (s screen) cards(v *player.Row) {
 	switch v.Phase {
 	case sim.Routing:
 		s.level(v.Map)
+		s.visit(v.Visit, s.v.Memories)
 	case sim.Choosing:
 		s.found(v)
 	default:
 		s.heading(v.Map)
-		if v.Paused {
-			s.say("You stop just before the next fight, because you have something to spend")
-		}
 		s.stair(v, name)
 		s.ahead(v.Ahead)
 	}
@@ -51,16 +49,37 @@ func (s screen) found(v *player.Row) {
 	for _, c := range v.Found {
 		s.row("pick "+string(c.ID), fmt.Sprintf("%s. Costs %d. %s", c.Name, c.Cost, withCritical(c.Text, c.Super)))
 	}
-	s.row("pick none", "Take nothing more")
+	for _, f := range v.FoundFragments {
+		s.row("pick "+string(f.ID), fmt.Sprintf("%s, from the %s. %s", f.Name, f.Class, f.Text))
+	}
+	if v.Rerolls > 0 {
+		s.row("reroll", "Swap them for different ones, once")
+	}
+	if v.Decline > 0 {
+		s.row("pick none", fmt.Sprintf("Take %d memories instead", v.Decline))
+	} else {
+		s.row("pick none", "Take nothing more")
+	}
 	s.notes(notesIn(v.Found))
 }
 
 // level draws the map. Each stop has the number you'd type to go there.
 func (s screen) level(m player.Map) {
-	s.say("\nThe map of this level. Each path between stops is 1 board:")
+	s.say("\nThe map of this level. There's a stair to climb before each stop, unless it says there isn't:")
 	for i, stop := range m.Stops {
-		s.say(" %s%d  %-7s %-46s %s", mark(m, i), i, stop.Name, paths(m, stop), stop.Text)
+		s.say(" %s%-2d %-28s %-46s %s", mark(m, i), i, stopName(stop), paths(m, stop), stop.Text)
 	}
+}
+
+// stopName says who you'd meet, if it's an elite.
+func stopName(stop player.Stop) string {
+	switch {
+	case stop.Elite != nil:
+		return fmt.Sprintf("%s (%s, %s)", stop.Name, stop.Elite.Name, strings.Join(stop.Elite.Classes, " and "))
+	case stop.Quiet:
+		return stop.Name + " (no stair)"
+	}
+	return stop.Name
 }
 
 // mark is where you are, and where you're going.
@@ -175,7 +194,7 @@ func changes(a player.Ahead) string {
 	for _, n := range []struct {
 		what string
 		n    int
-	}{{"health", a.Health}, {"threat", a.Threat}, {"Strain", a.Strain}, {"items to find", a.Items}, {"experience", a.Experience}, {"memories", a.Memories}} {
+	}{{"health", a.Health}, {"threat", a.Threat}, {"Strain", a.Strain}, {"items to find", a.Items}, {"memories", a.Memories}} {
 		if n.n != 0 {
 			parts = append(parts, fmt.Sprintf("%+d %s", n.n, n.what))
 		}

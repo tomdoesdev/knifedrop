@@ -52,7 +52,7 @@ func TestSavingTheSameThingChangesNothing(t *testing.T) {
 	}
 }
 
-// Neither can changing everything and then changing it back, except for a spare comma.
+// Neither can changing everything and then changing it back, except for a spare comma or a new line.
 func TestChangingBackLeavesNoTrace(t *testing.T) {
 	for id, c := range openCards(t) {
 		text, wrong := again(c.Lua).change(different(c.Draft))
@@ -60,15 +60,26 @@ func TestChangingBackLeavesNoTrace(t *testing.T) {
 			t.Fatal(id, wrong)
 		}
 		back, err := again(text).change(c.Draft)
-		if want := strings.ReplaceAll(c.Lua, "), }", ") }"); err != nil || back != want {
+		if want := strings.ReplaceAll(c.Lua, "), }", ") }"); err != nil || onOneLine(back) != onOneLine(want) {
 			t.Errorf("%s: %v\ngot  %s\nwant %s\nby way of %s", id, err, back, want, text)
 		}
 	}
 }
 
+func onOneLine(lua string) string { return strings.Join(strings.Fields(lua), " ") }
+
 // different is a card with everything about it changed.
 func different(d draft) draft {
-	d.Name, d.Cost, d.Description = d.Name+"!", d.Cost+1, "New \"words\""
+	d.Name, d.details = d.Name+"!", changedDetails(d.details)
+	d.Stars = slices.Clone(d.Stars)
+	for i := range d.Stars {
+		d.Stars[i].details = changedDetails(d.Stars[i].details)
+	}
+	return d
+}
+
+func changedDetails(d details) details {
+	d.Cost, d.Description = d.Cost+1, "New \"words\""
 	d.Critical, d.Range, d.InRange = "Draw {bonus}.", []int{2, 3}, []deed{{"draw_bonus", []any{2.0}}}
 	d.Does = append([]deed{{"push", nil}}, d.Does...)
 	return d
@@ -94,8 +105,8 @@ func TestTrying(t *testing.T) {
 	if err != nil || got.Problem != "" {
 		t.Fatal(err, got)
 	}
-	if got.Face.Points != c.Face.Points+6 || got.Face.Geared == nil || got.Face.Budget != 2*c.Face.Budget {
-		t.Errorf("6 more damage and 1 more exertion got %+v, from %+v", got.Face, c.Face)
+	if got.Faces[0].Points != c.Faces[0].Points+6 || got.Faces[0].Geared == nil || got.Faces[0].Budget != 2*c.Faces[0].Budget {
+		t.Errorf("6 more damage and 1 more exertion got %+v, from %+v", got.Faces, c.Faces)
 	}
 	if read(t, b, c.File) != before {
 		t.Error("trying it changed the file")
@@ -137,8 +148,8 @@ func TestTickingKeywords(t *testing.T) {
 		t.Errorf("it should only have added the keywords, but got\n%s", after)
 	}
 	ticked := cardsOf(t, b)["test_hit"]
-	if ticked.Face.Points != c.Face.Points-1 || !strings.HasPrefix(ticked.Face.Aloud, "Retain. Expend. ") {
-		t.Errorf("want the keywords priced and shown, and not %+v", ticked.Face)
+	if ticked.Faces[0].Points != c.Faces[0].Points-1 || !strings.HasPrefix(ticked.Faces[0].Aloud, "Retain. Expend. ") {
+		t.Errorf("want the keywords priced and shown, and not %+v", ticked.Faces)
 	}
 	d = ticked.Draft
 	if d.Keywords = nil; !unchanged(t, b, d, ticked.Lua) {

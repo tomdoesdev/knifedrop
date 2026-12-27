@@ -45,6 +45,7 @@ auras {
   alacrity = 1.75, -- 1 exertion
   protection = .5,
   fierce = .8,
+  one_two = 5, -- about what the attack it repeats does
 }
 
 -- What to multiply by, for something that only happens sometimes, or happens to several enemies.
@@ -54,6 +55,7 @@ multiply {
   later = .7,       -- it lands next turn, so it could miss
   each_turn = 2.5,  -- how many turns it's likely to last
   attack_card = .7, -- only if you draw an attack
+  death = .35,      -- only if you defeat an enemy
   everyone = 2,     -- how many enemies there usually are
 }
 
@@ -68,12 +70,19 @@ keywords {
   purge = -5,     -- you get it once a run
 }
 
--- What equipment and talents add to each hit. It's only for the last column, so you can see
+-- What a memory fragment adds each time you use the card it's in. These are guesses for an attack that
+-- hits twice, and it can defeat an enemy or break an attack about 1 time in 3.
+fragments {
+  loaded_fist = 4, light_feet = 3.5, high_guard = 3.6, follow_through = 3, counterpunch = 3, combination = 1.75,
+  chain_lightning = 4, ember = 3.5, thunderclap = 4, vision = 1.75, spirit_ward = 3, soul_drinker = 1.6,
+  seeing_red = 4, blood_price = 5, war_cry = 3.2, rampage = 2.9, last_breath = 2.7, cleave = 4,
+  serrated = 3.6, venom = 3.6, drive_back = 4, weak_spot = 4, patience = 3, snare = 1.2,
+}
+
+-- What equipment and auras add to each hit. It's only for the last column, so you can see
 -- which cards get stronger with a build. Spiked Knuckles give Bleeding 1 for 2 turns.
 gear { each_hit = 2 }
 
 -- Cards that are meant to break the budget, and why.
-exception { card = "uppercut", why = "2 Jabs have already paid for it" }
-exception { card = "well_rested", why = "a reward for resting, and you can only use it once" }
 exception { card = "flamethrower", why = "its gauntlet gives you a new one each turn" }
 exception { card = "rupture", why = "it depends how much Bleeding there is" }

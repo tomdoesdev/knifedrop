@@ -15,15 +15,10 @@ import (
 
 // draft is the part of a card that the form can change.
 type draft struct {
-	ID          string        `json:"id"`
-	Name        string        `json:"name"`
-	Cost        int           `json:"cost"`
-	Description string        `json:"description"`
-	Critical    string        `json:"critical"`
-	Keywords    []sim.Keyword `json:"keywords"` // nil if the page didn't say, so they stay as they are
-	Range       []int         `json:"range"`    // the first and last rank of its bonus, or nothing
-	Does        []deed        `json:"does"`     // nothing if the form can't change it
-	InRange     []deed        `json:"in_range"` // the bonus
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	details
+	Stars []star `json:"stars"` // what it does with 2 and 3, or nil if the page didn't say
 }
 
 type deed struct {
@@ -35,7 +30,7 @@ type deed struct {
 var mainFields = []string{"on_use", "on_strike", "on_turn"}
 
 // formFields is everything the form can change.
-var formFields = append([]string{"id", "name", "cost", "keywords", "description", "critical", "range", "in_range"}, mainFields...)
+var formFields = append([]string{"id", "name", "cost", "keywords", "description", "critical", "range", "in_range", "stars"}, mainFields...)
 
 // mainField is which of them a card has, or nothing if it's some other kind of card.
 func (b block) mainField() string {
@@ -48,23 +43,16 @@ func (b block) mainField() string {
 
 // draft reads a card. It says no if any of it is more than the form could show.
 func (b block) draft() (draft, error) {
-	d := draft{
-		ID: unquoted(b.value("id")), Name: unquoted(b.value("name")),
-		Description: unquoted(b.value("description")), Critical: unquoted(b.value("critical")),
-	}
-	var wrong, bad, worse, worst, oops error
-	d.Cost, wrong = strconv.Atoi(b.value("cost"))
-	d.Keywords, oops = keywordsIn(b.value("keywords"))
-	d.Range, bad = numbersIn(b.value("range"))
-	d.InRange, worse = deedsIn(b.value("in_range"))
-	d.Does, worst = deedsIn(b.value(b.mainField()))
-	if err := errors.Join(wrong, bad, worse, worst, oops); err != nil {
+	first, err := details{Keywords: []sim.Keyword{}}.read(b, b.mainField())
+	d := draft{ID: unquoted(b.value("id")), Name: unquoted(b.value("name")), details: first}
+	if err != nil {
 		return d, errors.New("some of this card is written as code, so you can only change it in its file")
 	}
 	if d.Does == nil {
 		return d, errors.New("this card gives you a choice, so you can only change it in its file")
 	}
-	return d, nil
+	d.Stars, err = b.stars(first)
+	return d, err
 }
 
 // others is what the form leaves alone, as it's written.
@@ -87,27 +75,28 @@ func (b block) change(d draft) (string, error) {
 	if d.Keywords == nil {
 		d.Keywords = was.Keywords
 	}
-	does, wrong := listOf(d.Does)
-	inRange, worse := listOf(d.InRange)
-	if err := errors.Join(wrong, worse, known(d.Keywords)); err != nil {
+	if d.Stars == nil {
+		d.Stars = was.Stars
+	}
+	old, _ := was.lua() // it came from the file, so it's fine
+	now, err := d.lua()
+	if err != nil {
 		return "", err
 	}
-	wasDoes, _ := listOf(was.Does) // they came from the file, so they're fine
-	wasInRange, _ := listOf(was.InRange)
 	text := b.text
 	for _, c := range []struct{ key, was, is, after, space string }{
 		{"name", quote(was.Name), quote(d.Name), "id", " "},
-		{"cost", strconv.Itoa(was.Cost), strconv.Itoa(d.Cost), "name", " "},
-		{"keywords", keywordList(was.Keywords), keywordList(d.Keywords), "cost", " "},
-		{"description", quote(was.Description), quote(d.Description), "cost", "\n  "},
-		{"critical", quote(was.Critical), quote(d.Critical), "description", "\n  "},
-		{b.mainField(), wasDoes, does, "", "\n  "},
-		{"range", ranks(was.Range), ranks(d.Range), "", "\n  "},
-		{"in_range", wasInRange, inRange, "range", " "},
+		{"cost", old.cost, now.cost, "name", " "},
+		{"keywords", old.keywords, now.keywords, "cost", " "},
+		{"description", old.description, now.description, "cost", "\n  "},
+		{"critical", old.critical, now.critical, "description", "\n  "},
+		{b.mainField(), old.does, now.does, "", "\n  "},
+		{"range", old.ranks, now.ranks, "", "\n  "},
+		{"in_range", old.inRange, now.inRange, "range", " "},
 	} {
 		text = changed(text, c.key, c.was, c.is, c.after, c.space)
 	}
-	return text, nil
+	return b.changeStars(text, was, d)
 }
 
 func changed(text, key, was, is, after, space string) string {

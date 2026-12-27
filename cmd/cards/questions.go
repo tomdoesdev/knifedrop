@@ -10,11 +10,11 @@ import (
 type question struct {
 	Do     string      `json:"do"`
 	Card   draft       `json:"card"`
-	Was    string      `json:"was"`  // the Lua of a card, talent or tree when the page read it, or a deck's name
+	Was    string      `json:"was"`  // the Lua of a card or a class when the page read it, or a deck's name
 	From   source      `json:"from"` // where a new card comes from
 	Prices []newPrice  `json:"prices"`
 	Deck   budget.Deck `json:"deck"`
-	Tree   treeDraft   `json:"tree"`
+	Class  classDraft  `json:"class"`
 	Other  budget.Deck `json:"other"` // to compare it with. When you try a deck, it can be left out
 }
 
@@ -48,18 +48,16 @@ func (b *builder) do(q question) (any, error) {
 		return b.tryPrices(q.Prices)
 	case "save prices":
 		return b.savePrices(q.Prices)
-	case "try tree":
-		return b.tryTree(q.Tree, q.Was)
-	case "save tree":
-		return b.saveTree(q.Tree, q.Was)
+	case "try class":
+		return b.tryClass(q.Class, q.Was)
+	case "save class":
+		return b.saveClass(q.Class, q.Was)
 	}
 	return b.doDeck(q)
 }
 
 func (b *builder) doDeck(q question) (any, error) {
 	switch q.Do {
-	case "deal":
-		return b.dealt(q.Deck)
 	case "try deck":
 		return b.tryDeck(q.Deck, q.Other)
 	case "fight":

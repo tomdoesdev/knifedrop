@@ -1,5 +1,5 @@
 {"note":"Debug Shifting ground: you can move something you've put in the line, as your quick action."}
-{"setup":{"seed":1,"talents":["debug_shifting_ground"],"hand":["debug_stand","debug_strike"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}],"equipped":["debug_shield"]}}
+{"setup":{"seed":1,"always":["debug_shifting_ground"],"hand":["debug_stand","debug_strike"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}],"equipped":["debug_shield"]}}
 {"play":"debug_stand","at":"r3"}
 {"play":"debug_strike","at":"r4"}
 {"move":"debug_stand","at":"r1","fails":"empty rank"}

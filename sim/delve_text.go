@@ -248,14 +248,16 @@ func (c Clash) Names() string {
 // Text is what a stop on the map is for, on a level of the dungeon.
 func (k StopKind) Text(level int) string {
 	var s sentences
+	s.say(k.Says != "", "%s", strings.TrimSuffix(k.Says, "."))
 	for _, r := range k.onArrive {
 		s.say(r.here != "", "%s", r.here)
 	}
 	if k.Guard != "" {
 		s.say(true, "a level %d %s guards it. Higher threat can make it a higher level", guardLevel(level), k.Guard.Kind().Name)
 	}
-	found := k.finds(k.onArrive, level)
+	found, costs := gives(k.onArrive, level, false), gives(k.onArrive, level, true)
 	s.say(found != "", "you find %s", found)
+	s.say(costs != "", "you %s", costs)
 	s.say(k.opens(), "open it to get %s", k.finds(k.onOpen, level))
 	s.say(k.onMet != nil, "do what each floor asks on the way to get: %s", said(k.onMet, level))
 	s.say(k.onUnmet != nil, "do what each floor asks on the way. If you don't, every enemy on the last floor gets: %s", starting(k.onUnmet, level))

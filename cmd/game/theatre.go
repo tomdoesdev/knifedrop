@@ -270,7 +270,7 @@ func (a *app) moveScreen() {
 	case where == string(sim.Placing):
 		a.moveStair()
 	case where == "stop":
-		a.walkIn(stopAt)
+		a.walkIn(pick(a.view.Row.Visit != nil, visitorAt, stopAt))
 	case a.walking():
 		a.walkIn(walkAt)
 	}

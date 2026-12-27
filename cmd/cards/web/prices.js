@@ -8,6 +8,7 @@ const groups = [
   { id: "auras", title: "Auras", says: "Points for 1 stack, for 1 turn. If time doesn’t end it, that counts as 1 turn." },
   { id: "effects", title: "Effects", says: "Points for 1 of each, such as 1 damage or 1 card." },
   { id: "keywords", title: "Keywords", says: "Points a keyword adds to a card. One that makes it harder to use takes points away, so the card can do more." },
+  { id: "fragments", title: "Memory fragments", says: "Points a fragment adds each time you use the card it’s in. These aren’t worked out for you, because it depends on the card." },
   { id: "multiply", title: "Only sometimes, or to several ranks", says: "The points are multiplied by this." },
   { id: "budget", title: "What a card should be worth", says: "A card’s score is its points, as a percentage of its budget." },
   { id: "gear", title: "Gear", says: "This only changes the “With gear” score." },
@@ -23,6 +24,7 @@ const names = {
   "multiply.later": "It happens next turn",
   "multiply.each_turn": "It happens every turn",
   "multiply.attack_card": "Only if you draw an attack",
+  "multiply.death": "Only if you defeat an enemy",
   "multiply.everyone": "It reaches several ranks",
   "budget.each_exertion": "Points for each exertion",
   "budget.free_card": "Points for a free card",
@@ -42,11 +44,13 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
   let message = "";
 
   const auraOf = (name) => state.auras.find((aura) => aura.id === name);
+  const fragmentOf = (id) => state.classes.flatMap((one) => one.fragments).find((one) => one.id === id);
   const savedPrice = ({ group, name }) => state.prices[group].find((price) => price.name === name);
 
   function nameOf(price) {
     if (price.group === "auras") return auraOf(price.name).name;
     if (price.group === "keywords") return state.keywords.find((word) => word.id === price.name).name;
+    if (price.group === "fragments") return fragmentOf(price.name).name;
     if (names[keyOf(price)]) return names[keyOf(price)];
     return kindOf(state.deeds, price.name) ? titleOf(state.deeds, price.name) : sentence(price.name.replaceAll("_", " ")).slice(0, -1);
   }
@@ -84,7 +88,7 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
       if (mine !== attempts) return;
       trial = result ?? { problem: error };
       for (const { id, result: card } of unsaved) {
-        if (trial.faces && card?.face) trial.faces[id] = card.face;
+        if (trial.faces && card?.faces) trial.faces[id] = card.faces;
       }
     }
     changed();
@@ -115,10 +119,13 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
     return group === "auras" ? `${sentence(auraOf(name).says)} ${by}` : by;
   }
 
+  // unpriced is every fragment that has no price yet. They aren't needed for a card's score.
+  const unpriced = () => state.classes.flatMap((one) => one.fragments).filter(({ id }) => !savedPrice({ group: "fragments", name: id }));
+
   function section({ id, title, says }, needed) {
     const mine = state.prices[id].map((price) => row({ group: id, name: price.name }, price.note && sentence(price.note)));
     const fresh = [...added].filter((name) => id === "auras" && !needed.has(`auras.${name}`)).map((name) => row({ group: id, name }, sentence(auraOf(name).says)));
-    return [make("h3", {}, title), make("p", { class: "quiet small" }, says), ...mine, ...fresh, id === "auras" ? adder(needed) : ""];
+    return [make("h3", {}, title), make("p", { class: "quiet small" }, says), ...mine, ...fresh, ...(id === "fragments" ? unpriced().map((one) => row({ group: id, name: one.id }, sentence(one.says))) : []), id === "auras" ? adder(needed) : ""];
   }
 
   // adder is for pricing an aura before any card uses it.
@@ -149,7 +156,7 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
 
   // moves is how a card's score changes, or nothing if it doesn't.
   function moves(card) {
-    const now = trial?.faces?.[card.id];
+    const now = trial?.faces?.[card.id]?.[0];
     if (!now) return null;
     const from = card.face;
     const pair = (a, b) => (percent(a) === percent(b) ? "" : `${percent(a)} → ${percent(b)}`);
@@ -205,7 +212,7 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
   return {
     show, result, attempt,
     size: () => drafts.size,
-    faceOf: (id) => trial?.faces?.[id],
+    faceOf: (id) => trial?.faces?.[id]?.[0],
     keep: () => [...drafts.values()],
     // bringBack leaves out any price that's changed in the file since.
     bringBack(kept) {

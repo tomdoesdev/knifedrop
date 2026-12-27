@@ -1,5 +1,5 @@
 {"note":"A challenge goes by every fight you've had in it by the time you cross, and one that broke it is enough. Fights after it don't count."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"crown","row":["","rats[debug_rat+debug_rat]","","rats[debug_rat+debug_rat]","heavy_silence","rats[debug_rat+debug_rat]"]},"equipped":["debug_sword"]}}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["","rats[debug_rat+debug_rat]","","rats[debug_rat+debug_rat]","heavy_silence","rats[debug_rat+debug_rat]"]},"equipped":["debug_sword"]}}
 {"expect":{"run":{"delve":{"ahead":{"judged":[5]}}}}}
 {"walk":true}
 {"activate":"debug_sword"}

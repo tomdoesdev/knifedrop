@@ -1,5 +1,5 @@
 {"note":"An unknown memory lets you choose one of three cards that no talent gives you, once the round ends. It's then in your own deck for the rest of the run, and TestTakingAnUnknownMemory checks that, because which cards there are can change."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","unknown_memory"],"path":["camp"]},"equipped":["debug_sword"]}}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","unknown_memory"],"path":["debug_camp"]},"equipped":["debug_sword"]}}
 {"expect":{"run":{"delve":{"ahead":{"prizes":["choose 1 of 3 cards"]}}}}}
 {"walk":true}
 {"activate":"debug_sword"}

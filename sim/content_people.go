@@ -11,8 +11,8 @@ import (
 )
 
 func (in *interpreter) readAdventurer(d *definition) Adventurer {
-	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Tree: TreeID(d.text("tree")), Recovery: d.number("recovery", 1), Passive: d.text("passive"), Slots: d.number("slots", 0)}
-	d.need("tree", "recovery", "slots", "ability")
+	a := Adventurer{ID: AdventurerID(d.id), Name: d.text("name"), Class: ClassID(d.text("class")), Recovery: d.number("recovery", 1), Passive: d.text("passive"), Slots: d.number("slots", 0)}
+	d.need("class", "recovery", "slots", "ability")
 	in.readPassive(d, &a)
 	for _, ability := range d.tables("ability", "ability") {
 		in.readAbility(ability, &a)
@@ -203,8 +203,8 @@ func (in *interpreter) checkAdventurers() error {
 }
 
 func (c content) checkAdventurer(a Adventurer) error {
-	if !slices.ContainsFunc(c.trees, func(t Tree) bool { return t.ID == a.Tree }) {
-		return fmt.Errorf("there's no tree called %q", a.Tree)
+	if who, ok := c.class(a.Class); !ok || len(who.Deck) == 0 {
+		return fmt.Errorf("there's no class called %q with a deck to start with", a.Class)
 	}
 	return nil
 }

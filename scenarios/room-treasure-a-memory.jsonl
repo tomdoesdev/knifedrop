@@ -1,4 +1,4 @@
 {"note": "The last floor on the way to a Vault gives you a choice of cards for your own deck."}
-{"run": {"seed": 1, "deck": ["debug_hit"], "delve": {"id": "crown", "path": ["vault"], "asks": ["terrain", "terrain", "gap"]}}}
-{"walk": true, "expect": {"run": {"experience": 0, "delve": {"phase": "choose", "offer": 3, "picks": 1}}}}
-{"pick": "none", "expect": {"run": {"delve": {"at": "vault", "phase": "map"}}}}
+{"run": {"seed": 1, "deck": ["debug_hit"], "delve": {"id": "debug_dungeon", "path": ["debug_vault"], "asks": ["terrain", "terrain", "gap"]}}}
+{"walk": true, "expect": {"run": {"delve": {"phase": "choose", "offer": 3, "picks": 1}}}}
+{"pick": "none", "expect": {"run": {"delve": {"at": "debug_vault", "phase": "map"}}}}

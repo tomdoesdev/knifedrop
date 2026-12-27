@@ -40,7 +40,7 @@ type sameFight struct {
 func newSameFight(t *testing.T, seed uint64) *sameFight {
 	t.Helper()
 	n := int(seed)
-	setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Talents: someTalents(n),
+	setup := Setup{Health: StartingHealth, MaxHealth: StartingHealth, Deck: someCards(n), Lasting: someAuras(n),
 		Added: []CardID{"strain", "strain"}, Equipped: testGear}
 	enemies := someEnemies(n / 4)
 	a, _ := NewFight(seed, setup, enemies)
@@ -189,7 +189,7 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 
 // The game shows this before you use an item.
 func TestEquipmentCostsExertion(t *testing.T) {
-	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck()}, lineUp([]EnemyID{"debug_skeleton", "debug_skeleton", "debug_archer"}))
+	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: testDeck()}, lineUp([]EnemyID{"debug_skeleton", "debug_skeleton", "debug_archer"}))
 	f.Exertion = BarSize - 1
 	shield, hit := made("debug_shield")[0], made("debug_hit")[0]
 	if got := f.Cost(shield); got != 1 || !f.WouldOverexert(shield) {
@@ -268,8 +268,8 @@ func TestIfYouDodge(t *testing.T) {
 
 func aStriker(seed uint64) *Fight {
 	n := int(seed)
-	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth, Talents: []TalentID{"debug_striker"},
-		Exactly: slices.Repeat([]CardID{"debug_hit", "debug_chain_hit", "debug_three_hits", "debug_block", "debug_blind", "debug_weave"}, 2)}, someEnemies(n))
+	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth, Lasting: []Lasting{ForTheRun("debug_striker")},
+		Deck: slices.Repeat([]CardID{"debug_hit", "debug_chain_hit", "debug_three_hits", "debug_block", "debug_blind", "debug_weave"}, 2)}, someEnemies(n))
 	return f
 }
 

@@ -10,35 +10,41 @@ import (
 // Row is the board, and everything around it, as you know it. You're never told what's in the
 // deck, or what's in the treasure.
 type Row struct {
-	Stair    *Stair     `json:"stair,omitempty"`
-	ID       string     `json:"id"`
-	Name     string     `json:"name"`
-	Level    int        `json:"level"`
-	Levels   int        `json:"levels"`
-	Round    int        `json:"round"`
-	Phase    sim.Phase  `json:"phase"`
-	At       int        `json:"at"`     // the place you've reached, from 1, or 0
-	Wide     int        `json:"wide"`   // how many places there are on each floor
-	Floors   int        `json:"floors"` // one above the next
-	Places   []Spot     `json:"places"`
-	Hand     []RowCard  `json:"hand"`
-	Found    []DeckCard `json:"found"` // offered for the permanent deck
-	Picks    int        `json:"picks"` // how many of those you can still take
-	Deck     int        `json:"deck"`  // how many are left
-	Keeper   bool       `json:"keeper"`
-	Waiting  int        `json:"waiting"` // monsters in your hand that would join the Keeper
-	Map      Map        `json:"map"`
-	Seen     int        `json:"seen"`   // threat levels you've reached
-	NextAt   int        `json:"nextAt"` // the threat that reaches the next
-	Next     string     `json:"next"`   // what that will do
-	Holding  int        `json:"holding"`
-	Advice   string     `json:"advice"` // how to plan a board
-	Collars  int        `json:"collars"`
-	Ahead    Ahead      `json:"ahead"`
-	Choosing bool       `json:"choosing"`
-	Paused   bool       `json:"paused"` // you've stopped just before a fight, because you've found something to spend
-	NoWalk   string     `json:"noWalk"` // why you can't set off yet, or nothing if you can
-	Asks     []Ask      `json:"asks"`   // what each floor asks for, from the top, or nothing if they don't
+	Stair  *Stair     `json:"stair,omitempty"`
+	ID     string     `json:"id"`
+	Name   string     `json:"name"`
+	Level  int        `json:"level"`
+	Levels int        `json:"levels"`
+	Round  int        `json:"round"`
+	Phase  sim.Phase  `json:"phase"`
+	At     int        `json:"at"`     // the place you've reached, from 1, or 0
+	Wide   int        `json:"wide"`   // how many places there are on each floor
+	Floors int        `json:"floors"` // one above the next
+	Places []Spot     `json:"places"`
+	Hand   []RowCard  `json:"hand"`
+	Found  []DeckCard `json:"found"` // offered for the permanent deck
+	Picks  int        `json:"picks"` // how many of those you can still take
+
+	FoundFragments []Fragment `json:"foundFragments"`  // offered instead of cards
+	Decline        int        `json:"decline"`         // memories you'd get for taking none of them
+	Rerolls        int        `json:"rerolls"`         // how many more times you can ask for others
+	Of             []string   `json:"of"`              // the classes they're from
+	Visit          *Visit     `json:"visit,omitempty"` // what the stop you're at has for you
+
+	Deck     int    `json:"deck"` // how many are left
+	Keeper   bool   `json:"keeper"`
+	Waiting  int    `json:"waiting"` // monsters in your hand that would join the Keeper
+	Map      Map    `json:"map"`
+	Seen     int    `json:"seen"`   // threat levels you've reached
+	NextAt   int    `json:"nextAt"` // the threat that reaches the next
+	Next     string `json:"next"`   // what that will do
+	Holding  int    `json:"holding"`
+	Advice   string `json:"advice"` // how to plan a board
+	Collars  int    `json:"collars"`
+	Ahead    Ahead  `json:"ahead"`
+	Choosing bool   `json:"choosing"`
+	NoWalk   string `json:"noWalk"` // why you can't set off yet, or nothing if you can
+	Asks     []Ask  `json:"asks"`   // what each floor asks for, from the top, or nothing if they don't
 
 	Following []string `json:"following"` // who will be in your next fight
 	Kept      []string `json:"kept"`      // the cards you gave away, which come back next round
@@ -74,9 +80,21 @@ type Stop struct {
 	ID     sim.StopID  `json:"id"`
 	Name   string      `json:"name"`
 	Column int         `json:"column"`
-	Text   string      `json:"text"` // what it's for
+	Lane   int         `json:"lane"`            // how far across the map it is
+	Quiet  bool        `json:"quiet"`           // you're there at once, with no stair on the way
+	Elite  *Elite      `json:"elite,omitempty"` // who leads the fight there, if it's an elite
+	Text   string      `json:"text"`            // what it's for
 	Signs  []sim.Signs `json:"signs"`
 	Paths  []int       `json:"paths"`
+}
+
+// Elite is someone who can teach you a class, if you beat them.
+type Elite struct {
+	ID      sim.DelveCardID `json:"id"`
+	Leader  sim.EnemyID     `json:"leader"` // the one to look out for in the fight
+	Name    string          `json:"name"`
+	Classes []string        `json:"classes"`
+	Teaches bool            `json:"teaches"` // you, because you have one of those classes, or could still have
 }
 
 // Spot is one place on the board.
@@ -123,9 +141,8 @@ type Ahead struct {
 	Prizes []Prize       `json:"prizes"`
 	Odds   []Odds        `json:"odds"`
 
-	Experience int      `json:"experience"`
-	Memories   int      `json:"memories"` // that it would bring back
-	Judged     []Judged `json:"judged"`   // the challenges you'd be judged on
+	Memories int      `json:"memories"` // that it would bring back
+	Judged   []Judged `json:"judged"`   // the challenges you'd be judged on
 }
 
 // Judged is a challenge you'd be judged on as you cross it, and how many fights by.
@@ -175,9 +192,9 @@ func rowOf(r *sim.Run) *Row {
 	plan, a := d.Plan(), r.Ahead()
 	card := func(c *sim.DelveCard) RowCard { return rowCard(r, c) }
 	v := &Row{
-		ID: plan.ID, Name: plan.Name, Level: d.Level, Levels: len(plan.Levels), Round: d.Round, Phase: d.Phase, At: d.At + 1, Paused: d.Paused,
-		Hand: list(d.Hand, card), Found: []DeckCard{},
-		Deck: len(d.Deck), Keeper: d.Door, Map: mapOf(d), Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel, Next: sim.Rouses(d.Seen + 1),
+		ID: plan.ID, Name: plan.Name, Level: d.Level, Levels: len(plan.Levels), Round: d.Round, Phase: d.Phase, At: d.At + 1,
+		Hand: list(d.Hand, card), Found: []DeckCard{}, FoundFragments: []Fragment{}, Of: []string{}, Visit: visitOf(r),
+		Deck: len(d.Deck), Keeper: d.Door, Map: mapOf(r), Seen: d.Seen, NextAt: (d.Seen + 1) * sim.ThreatLevel, Next: sim.Rouses(d.Seen + 1),
 		Holding: d.Holding(), Collars: d.Collars,
 		Ahead: aheadOf(d, a, r.Odds()), Advice: "Terrain and prizes also touch the cards above and below them. When you win a fight, the terrain it touches gains a level. To rest before a fight, leave a gap just before it",
 		Asks:       list(d.Asked(), func(a sim.Asked) Ask { return Ask(a) }),
@@ -187,7 +204,7 @@ func rowOf(r *sim.Run) *Row {
 	}
 	switch d.Phase {
 	case sim.Choosing:
-		v.Choosing, v.Found, v.Picks = true, list(d.Found[0].Cards, foundCard), d.Found[0].Picks
+		v.choose(d.Found[0])
 	case sim.Placing:
 		v.NoWalk = why(r, sim.Command{Kind: sim.WalkOn})
 	}
@@ -205,15 +222,21 @@ func rowOf(r *sim.Run) *Row {
 	return v
 }
 
+func (v *Row) choose(f sim.Found) {
+	v.Choosing, v.Picks, v.Decline, v.Rerolls = true, f.Picks, f.Decline, f.Again
+	v.Found, v.FoundFragments = list(f.Cards, foundCard), list(f.Fragments, fragmentOf)
+	v.Of = list(f.Of, func(id sim.ClassID) string { return id.Kind().Name })
+}
+
 // foundCard is a preview of a card reward.
 func foundCard(id sim.CardID) DeckCard {
-	return viewDeck(sim.DeckEntry{Card: id, From: (sim.Card{ID: id, Found: true}).Source(), Count: 1})
+	return viewDeck(sim.DeckEntry{Card: id, From: (&sim.Person{}).Source(sim.Card{ID: id, Found: true}), Count: 1})
 }
 
 func aheadOf(d *sim.Delve, a sim.Ahead, odds []sim.Odds) Ahead {
 	return Ahead{
 		Route: a.Route, Health: a.Health, Threat: a.Threat, Strain: a.Strain, Items: a.Items, Keeper: a.Keeper, Dies: a.Dies,
-		Experience: a.Experience, Memories: a.Memories, Fights: list(a.Clashes, func(c sim.Clash) Clash {
+		Memories: a.Memories, Fights: list(a.Clashes, func(c sim.Clash) Clash {
 			v := showClash(c)
 			if d.Stair != nil {
 				v.Gap = ""
@@ -248,24 +271,38 @@ func showClash(c sim.Clash) Clash {
 	return v
 }
 
-func mapOf(d *sim.Delve) Map {
+func mapOf(r *sim.Run) Map {
+	d := r.Delve
 	m := Map{From: d.From, To: d.To}
 	for _, s := range d.Stops {
-		m.Stops = append(m.Stops, stopOf(d, s))
+		m.Stops = append(m.Stops, stopOf(r, s))
 	}
 	return m
 }
 
-func stopOf(d *sim.Delve, s sim.Stop) Stop {
-	k := s.Kind()
+func stopOf(r *sim.Run, s sim.Stop) Stop {
+	d, k := r.Delve, s.Kind()
 	if d.Stair != nil {
 		k.Room = sim.Room{}
 	}
-	v := Stop{ID: s.ID, Name: k.Name, Column: s.Column, Text: k.Text(d.Level), Signs: linesOf(k.Signs(d.Level)), Paths: append([]int{}, s.Paths...)}
+	v := Stop{ID: s.ID, Name: k.Name, Column: s.Column, Lane: s.Lane, Quiet: k.Quiet, Text: k.Text(d.Level), Signs: linesOf(k.Signs(d.Level)), Paths: append([]int{}, s.Paths...)}
 	if k.Down && d.LastLevel() {
 		v.Text = "The Keeper is waiting"
 	}
+	if s.Guard != "" {
+		led := s.Guard.Kind()
+		v.Elite = &Elite{ID: led.ID, Leader: leaderOf(led), Name: led.Name, Teaches: r.CanLearnFrom(led.Classes), Classes: list(led.Classes, func(id sim.ClassID) string { return id.Kind().Name })}
+	}
 	return v
+}
+
+// leaderOf is whoever an elite's card is named after, or the first one if it isn't.
+func leaderOf(k sim.DelveCardKind) sim.EnemyID {
+	who := k.Teams[0]
+	if named := sim.EnemyID(k.ID); slices.Contains(who, named) {
+		return named
+	}
+	return who[0]
 }
 
 func spotOf(r *sim.Run, i int, a sim.Ahead) Spot {
@@ -351,12 +388,14 @@ func delveChoice(r *sim.Run, c sim.Command) (name, note string) {
 	d := r.Delve
 	switch {
 	case c.Kind == sim.TakePath:
-		stop := mapOf(d).Stops[c.Num]
+		stop := mapOf(r).Stops[c.Num]
 		return stop.Name, stop.Text
 	case c.Kind == sim.OpenUp && d.Phase == sim.Walking:
 		return tempting(r)
 	case c.Kind == sim.OpenUp:
-		return "Open the " + d.Here().Name, mapOf(d).Stops[d.From].Text
+		return "Open the " + d.Here().Name, mapOf(r).Stops[d.From].Text
+	case c.Kind == sim.Reroll:
+		return "Look for others", "Swap these memory fragments for different ones. You can only do this once"
 	case c.Kind == sim.UndoPick:
 		return "Undo", "Take back your last pick, and any change it made to your hand"
 	case c.Kind == sim.CommitLine:
@@ -365,8 +404,6 @@ func delveChoice(r *sim.Run, c sim.Command) (name, note string) {
 		name, note = "Reset the board", "Put every card back where it started"
 	case d.Phase == sim.Placing:
 		name, note = "Walk the board", "You can't change it after this"
-	case d.Paused:
-		name, note = "Go to the next fight", "You can spend what you've found now or later"
 	default:
 		name, note = "Walk on", "Go to the next fight, or the next choice you need to make"
 	}

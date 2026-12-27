@@ -38,7 +38,7 @@ section { margin-top: 20px; }
 section p + p { margin-top: 8px; }
 section p { overflow-wrap: anywhere; }
 section pre + p { margin-top: 16px; }
-#card-adder { margin-top: 12px; }
+#card-adder, .role { margin-top: 12px; }
 .numbers th[scope=row] { color: var(--quiet); }
 .numbers tr:first-child th:not([scope]) { text-align: right; }
 section h3 { margin: 0 0 4px; }
@@ -114,27 +114,19 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospac
 pre .old { color: var(--strong); }
 pre .new { color: var(--fine); }
 
-.map { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 2.5vw, 56px); margin: 12px 0; padding: 12px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
-.map svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.map path { fill: none; stroke: var(--line); stroke-width: 2; }
-.map path.on { stroke: var(--main); }
-.step { display: flex; flex-direction: column; }
-.step > div { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 12px; margin-top: 8px; }
-.node { position: relative; background: var(--page); padding: 6px 5px; font-size: 14px; overflow-wrap: break-word; hyphens: auto; }
 .end pre + p { margin-top: 16px; }
-#trees button { grid-template-columns: minmax(0, 1fr) auto; }
-.node[aria-current], .keystones [aria-current] { background: var(--chosen); border-color: var(--main); }
-.chosen-part { margin-top: 24px; padding-top: 4px; border-top: 1px solid var(--line); }
-.chosen-part > .box { margin-top: 12px; }
-.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 2px 2px 10px; background: var(--chosen); border-radius: 6px; }
-.chip button { border: 0; background: none; padding: 2px 8px; }
+#classes button { grid-template-columns: minmax(0, 1fr) auto; }
+.class-words { display: grid; gap: 12px; }
 .adders { align-items: end; margin-top: 12px; }
-.talent-effect { padding: 12px; margin-bottom: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
-.talent-effect .title { flex: 1 0 140px; }
-.talent-effect input[type=number] { width: 72px; }
-.talent-effect .effect { background: var(--page); margin-top: 8px; }
-.talent-effect > .box { margin: 10px 0; }
+.fragment { padding: 12px; margin-bottom: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.fragment .title { flex: 1 0 140px; }
+.fragment input[type=number] { width: 72px; }
+.fragment .effect { background: var(--page); margin-top: 8px; }
+.fragment > .box { margin: 10px 0; }
 .says { margin: 6px 0; }
+.stars { display: flex; gap: 6px; margin-top: 16px; }
+.stars [aria-pressed=true] { background: var(--chosen); border-color: var(--main); }
+.stars + p { margin-top: 8px; }
 
 .card { border: 2px solid var(--line); border-radius: 12px; background: var(--page); padding: 14px; text-align: center; }
 .card header { margin-bottom: 8px; display: flex; justify-content: space-between; font-weight: 600; }

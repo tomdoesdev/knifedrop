@@ -1,5 +1,5 @@
 {"note":"Win a fight, and the terrain it touches grows, once its own danger is counted. So Thin air is level 1, 2, and then 3. It stops there, and it's gone when the round ends."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"crown","row":["","rats[debug_rat+debug_rat]","","rats[debug_rat+debug_rat]","thin_air","","","rats[debug_rat+debug_rat]"],"path":["camp"],"deck":["chest","chest","chest","chest","chest"]},"equipped":["debug_sword"]}}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["","rats[debug_rat+debug_rat]","","rats[debug_rat+debug_rat]","thin_air","","","rats[debug_rat+debug_rat]"],"path":["debug_camp"],"deck":["chest","chest","chest","chest","chest"]},"equipped":["debug_sword"]}}
 {"expect":{"run":{"delve":{"ahead":{"danger":[2,3,4],"tired":[false,false,false]}}}}}
 {"walk":true,"expect":{"auras":{"cleaving":3,"slow":1,"caught_breath":1}}}
 {"activate":"debug_sword"}

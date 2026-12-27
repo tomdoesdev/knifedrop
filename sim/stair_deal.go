@@ -146,6 +146,7 @@ func (v *delver) startStair() {
 	d := v.Delve
 	d.trimDeck()
 	d.Round++
+	d.SetOut = v.Health
 	d.At, d.Phase, d.Alert, d.Row = -1, Placing, d.Seen, nil
 	v.emit(Event{Kind: RoundBegan, Amount: d.Round})
 	if d.guarded() {

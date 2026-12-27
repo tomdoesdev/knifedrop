@@ -13,8 +13,8 @@ import (
 // generated deck or on any specific choice of default dimensions.
 func forkControls(t *testing.T) controls {
 	t.Helper()
-	c := newBoard(t, headless.Bringing{Talents: []sim.TalentID{"debug_striker"}}, headless.DelveSetup{
-		ID: "crown", Shape: &sim.Board{Wide: 2, Floors: 2},
+	c := newBoard(t, headless.Bringing{}, headless.DelveSetup{
+		ID: "debug_dungeon", Shape: &sim.Board{Wide: 2, Floors: 2},
 		Row:  []string{"ghouls", "rats", "skeletons", "unknown_memory"},
 		Hand: []string{"quiet_corner", "rats"}, Links: [][]int{{1}, {2}},
 	})

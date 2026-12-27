@@ -21,6 +21,8 @@ func (d *Delve) check(c Command) error {
 		return d.canWalk()
 	case PickCard:
 		return d.canPick(c.Num)
+	case Reroll:
+		return d.canReroll()
 	case TakePath, OpenUp:
 		if d.Phase == Walking && c.Kind == OpenUp {
 			return d.canTry()
@@ -61,7 +63,11 @@ func (v *delver) do(c Command) {
 		}
 		v.walkOn()
 	case PickCard:
-		v.pickCard(c.Num)
+		v.pick(c.Num)
+	case Reroll:
+		v.reroll()
+	case TakeOffer:
+		v.takeOffer(c)
 	case TakePath:
 		v.takePath(c.Num)
 	case OpenUp:
@@ -82,12 +88,12 @@ func (d *Delve) commands() []Command {
 }
 
 func (d *Delve) sharedCommands() []Command {
-	all := []Command{{Kind: WalkOn}, {Kind: PickCard}, {Kind: OpenUp}, {Kind: ResetBoard}}
+	all := []Command{{Kind: WalkOn}, {Kind: PickCard}, {Kind: OpenUp}, {Kind: ResetBoard}, {Kind: Reroll}}
 	for _, to := range d.Stops[d.From].Paths {
 		all = append(all, Command{Kind: TakePath, Num: to})
 	}
 	if d.Phase == Choosing {
-		for i := range d.Found[0].Cards {
+		for i := range d.Found[0].size() {
 			all = append(all, Command{Kind: PickCard, Num: i + 1})
 		}
 	}
@@ -122,7 +128,6 @@ func (c *DelveCard) moves(places int) []Command {
 // setOff is the end of setting out the board.
 func (d *Delve) setOff() {
 	d.Phase, d.Owed = Walking, d.Holding()
-	d.Reminded = false // you could have spent it while you were setting out the board
 	d.settleAsks()
 	d.Start = nil // it's too late to go back
 }
@@ -143,25 +148,12 @@ func (v *delver) catchBreath() { v.Delve.Tired, v.Delve.Rested = false, true }
 // walkOn takes you past everything you'd only watch, up to the next thing that needs you: a
 // fight, something to open, or the end of the board.
 func (v *delver) walkOn() {
-	v.Delve.Paused = false
-	for !v.pauses() {
+	for {
 		v.nextPlace()
 		if v.stopped() {
 			return
 		}
 	}
-}
-
-// pauses stops you just before a fight, if you've something new to spend. Everything you
-// passed on the way has already happened. It only asks once.
-func (v *delver) pauses() bool {
-	d := v.Delve
-	i := d.next()
-	if !d.Reminded || i == len(d.Row) || !d.Row[i].Kind().fights() || !v.canGrow() {
-		return false
-	}
-	d.Reminded, d.Paused = false, true
-	return true
 }
 
 // stopped is whether where you've got to needs you, or you aren't on your way any more.
@@ -342,20 +334,11 @@ func (v *delver) beat(standing []CardID, fought Fought) {
 	v.leaveStanding(standing)
 }
 
+// recallSome gives you memories to spend.
 func (v *delver) recallSome(n int) {
 	if n > 0 {
 		v.Memories += n
-		v.Delve.Reminded = true
 		v.emit(Event{Kind: MemoriesGained, Amount: n})
-	}
-}
-
-// findKeepsake might give you one, as long as there's still a tree to open with it.
-func (v *delver) findKeepsake(percent int) {
-	if percent > 0 && v.canUseKeepsake() && v.chance(percent) {
-		v.Keepsakes++
-		v.Delve.Reminded = true
-		v.emit(Event{Kind: KeepsakeFound})
 	}
 }
 

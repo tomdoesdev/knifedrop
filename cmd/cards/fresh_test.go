@@ -1,7 +1,9 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -19,7 +21,7 @@ func TestTryingANewCard(t *testing.T) {
 	b := tryOut(t)
 	before := read(t, b, memories)
 	tried, err := b.tryNew(aNewCard(), source{Suits: 2})
-	if err != nil || tried.Problem != "" || tried.Face.Percent == nil {
+	if err != nil || tried.Problem != "" || tried.Faces[0].Percent == nil {
 		t.Fatal(err, tried)
 	}
 	if read(t, b, memories) != before {
@@ -54,42 +56,55 @@ func TestChangingANewCard(t *testing.T) {
 	}
 }
 
-// Every talent on the list can really give you a new card, however it's written.
-func TestEveryTalentCanGiveOne(t *testing.T) {
+// Every class on the list can really have a new card, however it's written.
+func TestEveryClassCanHaveOne(t *testing.T) {
 	b := aCopy(t)
 	p, err := b.everything()
 	if err != nil || len(p.From) == 0 {
 		t.Fatal(err, p.From)
 	}
 	for _, g := range p.From {
-		if err := giveTwo(b, g.ID); err != nil {
+		if err := giveTwo(b, g); err != nil {
 			t.Errorf("%s: %v", g.ID, err)
 		}
 	}
 }
 
-func giveTwo(b *builder, talent string) error {
-	_, file, err := b.add(aNewCard(), source{Talent: talent, Copies: 2})
+func giveTwo(b *builder, g giver) error {
+	from := source{Class: g.ID}
+	if g.Plays {
+		from.Copies = 2
+	}
+	_, files, err := b.add(aNewCard(), from)
 	if err != nil {
 		return err
 	}
-	if _, err := b.load(file, b.prices()); err != nil {
+	if _, err := b.load(files.files, b.prices()); err != nil {
 		return err
 	}
-	if got := copiesFrom(talent); got != 2 {
-		return fmt.Errorf("it gives %d of them, not 2", got)
+	id := sim.ClassID(g.ID)
+	if !slices.Contains(id.Cards(), "test_new") {
+		return errors.New("it should be one of the class's cards")
+	}
+	if got := len(slices.DeleteFunc(slices.Clone(id.Kind().Deck), func(card sim.CardID) bool { return card != "test_new" })); got != from.Copies {
+		return fmt.Errorf("it starts with %d of them, not %d", got, from.Copies)
 	}
 	return nil
 }
 
-func copiesFrom(talent string) int {
-	n := 0
-	for _, id := range sim.TalentID(talent).Kind().Cards {
-		if id == "test_new" {
-			n++
-		}
+func TestANewCardWithStars(t *testing.T) {
+	b, d := tryOut(t), aNewCard()
+	better := d.details
+	better.Cost = 0
+	d.Stars = []star{{details: better}}
+	p, err := b.saveNew(d, source{Class: "test_class"})
+	if err != nil {
+		t.Fatal(err)
 	}
-	return n
+	i := slices.IndexFunc(p.Cards, func(c card) bool { return c.Draft.ID == "test_new" })
+	if got := p.Cards[i]; got.File != cardFile || len(got.Faces) != 2 || got.Faces[1].Budget != 4 || !strings.Contains(got.Lua, "{ cost = 0 }") {
+		t.Errorf("got %+v", got)
+	}
 }
 
 func TestNewCardsThatWontWork(t *testing.T) {
@@ -100,13 +115,13 @@ func TestNewCardsThatWontWork(t *testing.T) {
 		from   source
 		want   string
 	}{
-		"no name":        {func(d *draft) { d.Name = " !? " }, memory, "needs a name"},
-		"a name in use":  {func(d *draft) { d.Name = "Test Hit" }, memory, "already"},
-		"no effects":     {func(d *draft) { d.Does = nil }, memory, "do something"},
-		"no wording":     {func(d *draft) { d.Description = " " }, memory, "wording"},
-		"never offered":  {func(*draft) {}, source{}, "offered"},
-		"no copies":      {func(*draft) {}, source{Talent: "test_class"}, "1 to 5"},
-		"no such talent": {func(*draft) {}, source{Talent: "../test_class", Copies: 1}, "can't find"},
+		"no name":         {func(d *draft) { d.Name = " !? " }, memory, "needs a name"},
+		"a name in use":   {func(d *draft) { d.Name = "Test Hit" }, memory, "already"},
+		"no effects":      {func(d *draft) { d.Does = nil }, memory, "do something"},
+		"no wording":      {func(d *draft) { d.Description = " " }, memory, "wording"},
+		"never offered":   {func(*draft) {}, source{}, "offered"},
+		"too many copies": {func(*draft) {}, source{Class: "test_class", Copies: 6}, "0 to 5"},
+		"no such class":   {func(*draft) {}, source{Class: "../test_class", Copies: 1}, "can't find"},
 	} {
 		d := aNewCard()
 		test.change(&d)

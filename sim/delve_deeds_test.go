@@ -7,7 +7,7 @@ import (
 
 // inARow sets out a board that you can walk straight away.
 func inARow(row ...*DelveCard) *Run {
-	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 30, Deck: StartingDeck()}, Delve: DelveStart{ID: Delves()[0].ID, Exact: true, Row: row}})
+	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 30, Deck: testDeck()}, Delve: DelveStart{ID: Delves()[0].ID, Exact: true, Row: row}})
 	return r
 }
 

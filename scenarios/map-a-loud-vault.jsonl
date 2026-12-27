@@ -1,5 +1,5 @@
 {"note":"Opening a vault can fill your threat, and bring the Keeper. What was in it is still yours."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"threat":95,"delve":{"id":"crown","path":["vault"]}}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"threat":95,"delve":{"id":"debug_dungeon","path":["debug_vault"]}}}
 {"walk":true}
 {"open":true}
 {"pick":"none"}

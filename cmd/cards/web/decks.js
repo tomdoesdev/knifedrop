@@ -5,7 +5,6 @@ import { make } from "./make.js";
 import { picker } from "./picker.js";
 
 const NEW = "new deck";
-const START = "Bare hands";
 const $ = (id) => document.getElementById(id);
 const groups = [["attack", "Attacks"], ["defend", "Defenses"], ["", "Others"]];
 const without1 = (list, item) => list.toSpliced(list.indexOf(item), 1);
@@ -26,15 +25,15 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
   // Each deck's key says if it's from the game or one of yours.
   const all = () => [...state.decks.game.map((deck) => ({ key: `game ${deck.name}`, deck })), ...state.decks.mine.map((deck) => ({ key: `mine ${deck.name}`, deck, mine: true }))];
   const find = (key) => all().find((entry) => entry.key === key);
-  const plain = ({ name, adventurer, talents, cards }) => ({ name, adventurer, talents, cards });
-  const empty = () => ({ name: unused("New deck"), adventurer: state.decks.who[0].id, talents: [], cards: [] });
+  const plain = ({ name, adventurer, class: role, cards }) => ({ name, adventurer, class: role, cards });
+  const empty = () => ({ name: unused("New deck"), adventurer: state.decks.game[0].adventurer, class: state.decks.game[0].class, cards: [] });
   const saved = (key) => (find(key) ? plain(find(key).deck) : null);
   const deck = () => drafts.get(open) ?? saved(open);
   const cardOf = (id) => state.cards.find((card) => card.draft.id === id);
   const nameOf = (id) => cardOf(id)?.draft.name ?? state.decks.names[id] ?? id;
-  const talentOf = (id) => state.decks.talents.find((talent) => talent.id === id);
+  const first = () => `game ${state.decks.game[0].name}`;
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const fightKey = ({ adventurer, talents, cards }) => JSON.stringify([adventurer, talents, cards]);
+  const fightKey = ({ adventurer, class: role, cards }) => JSON.stringify([adventurer, role, cards]);
 
   function unused(name) {
     const taken = new Set([...all().map((entry) => entry.deck.name), ...[...drafts.values()].map((d) => d.name)]);
@@ -97,7 +96,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
   // The form
 
   function show(key = open) {
-    open = drafts.has(key) || find(key) ? key : `game ${START}`;
+    open = drafts.has(key) || find(key) ? key : first();
     score = null;
     message = "";
     other = "";
@@ -120,7 +119,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
     $("form").replaceChildren(make("h2", {}, find(open)?.deck.name ?? "New deck"),
       state.decks.problem ? make("p", { class: "problem" }, `Your decks won’t load: ${sentence(state.decks.problem)}`) : "",
       make("div", { class: "boxes" }, box("Name", name), box("Adventurer", who)),
-      make("h3", {}, "Talents"), ...talents(d),
+      make("div", { class: "effect role" }, role(d)),
       make("h3", {}, `Cards (${d.cards.length})`), ...cards(d), make("div", { id: "card-adder", class: "effect" }));
     links();
     adder();
@@ -129,32 +128,13 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
 
   const box = (label, control) => make("div", { class: "box" }, make("label", { for: control.id }, label), control);
 
-  function talents(d) {
-    const row = (id) => make("div", { class: "price" }, make("span", {}, talentOf(id).name, make("span", { class: "quiet small" }, ` ${talentOf(id).tier}`)),
-      make("button", { type: "button", "aria-label": `Remove ${talentOf(id).name}`, onclick: () => retrain(d.talents.filter((t) => t !== id)) }, "Remove"),
-      make("p", { class: "quiet small" }, talentOf(id).says));
-    const left = state.decks.talents.filter((talent) => !d.talents.includes(talent.id));
-    const choices = left.map(({ id, name, says, tier, tree }) => ({ id, name, says, group: `${tree} ${tier}s` }));
-    return [...d.talents.map(row), make("div", { class: "effect" }, picker("Add a talent", [{ id: "", name: "Choose a talent", says: "" }, ...choices], "", (id) => {
-      if (id) retrain([...d.talents, id]);
-    }))];
+  // role is what's always true of you in the test fights, and who starts with this deck if you export it.
+  function role(d) {
+    const choices = state.classes.map(({ draft: { id, name, text }, always }) => ({ id, name, says: always || text }));
+    return picker("Class", [{ id: "", name: "The adventurer’s own", says: "Whatever class they start as" }, ...choices], d.class, (id) => change((next) => { next.class = id; }, ""));
   }
 
-  // retrain changes the same cards that the talents would in the game, and leaves the rest.
-  async function retrain(next) {
-    const d = deck();
-    const [was, is] = await Promise.all([d.talents, next].map((list) => ask({ do: "deal", deck: { ...d, talents: list } })));
-    if (was.error || is.error || deck() !== d && !same(deck(), d)) return;
-    let kept = d.cards;
-    let gained = is.result;
-    for (const id of was.result) {
-      if (gained.includes(id)) gained = without1(gained, id);
-      else if (kept.includes(id)) kept = without1(kept, id);
-    }
-    change((after) => { Object.assign(after, { talents: next, cards: [...kept, ...gained] }); }, "");
-  }
-
-  const shapeOf = (id) => { const shape = cardOf(id)?.face.shape; return groups.some(([key]) => key === shape) ? shape : ""; };
+  const shapeOf = (id) => { const shape = cardOf(id)?.faces[0].shape; return groups.some(([key]) => key === shape) ? shape : ""; };
 
   function cards(d) {
     if (d.cards.length === 0) return [make("p", { class: "quiet" }, "Nothing yet. Most starting decks have 10 to 14 cards.")];
@@ -178,7 +158,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
         step("+", "1 more", (next) => { next.cards = next.cards.toSpliced(next.cards.lastIndexOf(id) + 1, 0, id); })));
   }
 
-  const unscored = (id) => cardOf(id)?.face.percent === null;
+  const unscored = (id) => cardOf(id)?.faces[0].percent === null;
 
   // links says what each card does for the deck, once that's known.
   function links() {
@@ -201,7 +181,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
       return more === null && unscored(id) ? ". It can’t be scored yet" : "";
     };
     const choices = groups.flatMap(([shape, group]) => state.cards.filter((card) => shapeOf(card.draft.id) === shape)
-      .map(({ draft: { id, name, cost }, face }) => ({ id, name, group, says: `Costs ${cost}. ${face.aloud.replace(/\.$/, "")}${says(id)}` })));
+      .map(({ draft: { id, name, cost }, faces: [face] }) => ({ id, name, group, says: `Costs ${cost}. ${face.aloud.replace(/\.$/, "")}${says(id)}` })));
     const focused = place.contains(document.activeElement);
     place.replaceChildren(picker("Add a card", [{ id: "", name: "Choose a card", says: "" }, ...choices], "", (id) => {
       if (id) change((next) => { next.cards = [...next.cards, id]; }, "card-adder-button");
@@ -215,17 +195,23 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
     const d = deck();
     const parts = [];
     if (message) parts.push(make("p", {}, message));
-    if (plan) parts.push(exporting(plan, d.talents.length === 0, difference));
+    if (plan) parts.push(exporting(plan, difference));
     else if (d.cards.length === 0) parts.push(make("p", { class: "quiet" }, "Add some cards to see how good it is."));
     else if (score?.problem) parts.push(make("p", { class: "problem" }, sentence(score.problem)));
-    else if (score) parts.push(...report({ score, nameOf, toneOf, unpriced: unpriced(), trained: d.talents.length > 0 }), ...testFights(d));
+    else if (score) parts.push(...report({ score, nameOf, toneOf, unpriced: unpriced(), helped: Boolean(always(d)) }), ...testFights(d));
     $("result").replaceChildren(...saving(d), make("div", { role: "status" }, ...parts));
+  }
+
+  // always is what the deck's class does in every fight.
+  function always(d) {
+    const id = d.class || state.decks.game.find((one) => one.adventurer === d.adventurer)?.class;
+    return state.classes.find((one) => one.draft.id === id)?.always;
   }
 
   function unpriced() {
     const missing = score.cards.filter((card) => card.less === null).map((card) => card.id).filter(unscored);
     if (missing.length === 0) return "";
-    const price = missing.flatMap((id) => cardOf(id).face.missing ?? [])[0];
+    const price = missing.flatMap((id) => cardOf(id).faces[0].missing ?? [])[0];
     return make("div", {}, make("p", { class: "weak" }, `That leaves out ${missing.map(nameOf).join(" and ")}, which can’t be scored.`),
       price ? make("button", { type: "button", onclick: () => openPrices(`${price.group}.${price.name}`) }, "Set a price") : "");
   }
@@ -234,7 +220,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
   function rivals(d) {
     const list = drafts.has(open) && saved(open) ? [{ key: "before", name: "it was before", deck: saved(open) }] : [];
     for (const { key, deck: rival } of all()) {
-      if (key !== open) list.push({ key, name: rival.name, deck: rival.name === START ? { ...plain(rival), adventurer: d.adventurer } : plain(rival) });
+      if (key !== open) list.push({ key, name: rival.name, deck: plain(rival) });
     }
     return list;
   }
@@ -310,7 +296,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
 
   // inGame is whether you'd be dealt this deck already.
   function inGame(d) {
-    const now = state.decks.game.find((deck) => same(deck.talents, d.talents));
+    const now = state.decks.game.find((one) => one.class === d.class);
     return now !== undefined && same([...now.cards].sort(), [...d.cards].sort());
   }
 
@@ -358,7 +344,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
       result();
       return;
     }
-    store({ do: "remove deck", was: find(open).deck.name }, `game ${START}`, "Deleted.");
+    store({ do: "remove deck", was: find(open).deck.name }, first(), "Deleted.");
   }
 
   return {

@@ -14,8 +14,8 @@ type AdventurerID string
 type Adventurer struct {
 	ID          AdventurerID
 	Name        string
-	Tree        TreeID // the first one they remember
-	Recovery    int    // exertion you get back each turn, whatever you play
+	Class       ClassID // who they start a run as
+	Recovery    int     // exertion you get back each turn, whatever you play
 	Passive     string
 	AbilityName string
 	Description Description // the active ability, with inline values

@@ -85,7 +85,8 @@ type DelveCardKind struct {
 
 	// What it's worth when the round ends.
 	Items, Collars Levels
-	StandsFor      CardID // what this was in a fight, if you can leave it standing
+	Classes        []ClassID // who an elite can teach you to be. Nobody else has any
+	StandsFor      CardID    // what this was in a fight, if you can leave it standing
 
 	beside  []nearby // what it does to the cards beside it
 	forEach []nearby // and what it gets for each of them
@@ -95,6 +96,7 @@ type DelveCardKind struct {
 	gains  [][]rowDeed // what each level after the first adds
 	Merged []string    // what two are called on top of each other, and then three
 
+	debug   bool
 	onFight []rowDeed // opening auras from adjacent terrain
 }
 
@@ -118,12 +120,19 @@ type DelvePlan struct {
 	onRound  callback // a round starts, or the Keeper comes
 	onWin    callback // you win a fight
 	onNotice callback // you reach a level of threat, or take it down a level with you
+
+	debug bool
 }
 
-type DelveLevel struct{ Deck []DelveCardID }
+type DelveLevel struct {
+	Deck []DelveCardID
+	Map  MapPlan
+}
 
-// Delves is every dungeon you can explore as a board.
-func Delves() []DelvePlan { return loaded.delves }
+// Delves is every dungeon you can explore. That leaves out the ones that are only for tests.
+func Delves() []DelvePlan {
+	return slices.DeleteFunc(slices.Clone(loaded.delves), func(p DelvePlan) bool { return p.debug })
+}
 
 // FindDelve looks up a dungeon by its ID.
 func FindDelve(id string) (DelvePlan, bool) {

@@ -42,6 +42,7 @@ var contentFacts = map[string][]string{
 	"aura":       {"bad", "lasts", "max_stacks"},
 	"card":       {"cost", "ground", "targeted"},
 	"chain":      {"consecutive"},
+	"delve_stop": {"quiet", "picks"}, // where it is, and how many of its offers you can take
 	"effect":     {"bad", "once_a_turn", "marker"},
 	"enemy":      {"fixed_start", "health"},
 	"item":       {"cost", "charges", "targeted"},
@@ -79,7 +80,7 @@ func checkMarker(t *testing.T, d *definition) {
 	}
 }
 
-// Bundle the defining item and tree with their supporting content. The game
+// Bundle the defining item and class with their supporting content. The game
 // also loads arbitrary file systems, so the layout belongs in a repo test.
 func TestContentLocations(t *testing.T) {
 	for _, d := range shippedDefinitions(t) {
@@ -87,7 +88,7 @@ func TestContentLocations(t *testing.T) {
 		id := d.id
 		want := map[string]string{
 			"adventurer": "adventurers.lua", "delve": "dungeons.lua",
-			"tree": path.Join("talents", id, "tree.lua"), "item": path.Join("items", id+".lua"),
+			"class": path.Join("classes", id, "class.lua"), "item": path.Join("items", id+".lua"),
 		}
 		if name := want[d.kind]; name != "" && name != file {
 			t.Errorf("%s move %s %q to %s", d.where, d.kind, id, name)

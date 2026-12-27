@@ -1,15 +1,15 @@
 // The card builder's page. It keeps a draft of each card you change, and asks the Go half what
 // the game would make of it. Nothing's written to a file until you save.
 
+import { classTab } from "./classes.js";
 import { deckTab } from "./decks.js";
 import { argOf, inWay, kindOf, newDeed, ranks, ranksIn, setArg, titleOf, upToDate, wayOf } from "./deeds.js";
 import { make } from "./make.js";
 import { picker } from "./picker.js";
 import { priceTab } from "./prices.js";
-import { talentTab } from "./talents.js";
 
 const $ = (id) => document.getElementById(id);
-const state = { cards: [], deeds: [], auras: [], drafts: new Map(), trials: new Map(), from: [], prices: {}, decks: {}, trees: [], effects: [], moments: [], keywords: [], open: "", saved: "", source: null, view: "cards" };
+const state = { cards: [], deeds: [], auras: [], drafts: new Map(), trials: new Map(), from: [], prices: {}, decks: {}, classes: [], effects: [], moments: [], keywords: [], open: "", star: 1, saved: "", source: null, view: "cards" };
 let look;
 
 // Until is what can end an aura, apart from a number of turns.
@@ -31,24 +31,29 @@ async function ask(question) {
 // NEW stands in for the ID of the card you're making, which doesn't have one yet.
 const NEW = "new card";
 const blank = {
-  draft: { id: "", name: "", cost: 1, description: "", critical: "", keywords: [], range: [], does: [], in_range: [] },
-  when: "on_use", others: [], lua: "", face: { verdict: "", percent: null, geared: null, points: 0, budget: 0 },
+  draft: { id: "", name: "", cost: 1, description: "", critical: "", keywords: [], range: [], does: [], in_range: [], stars: [] },
+  when: "on_use", others: [], lua: "", faces: [{ verdict: "", percent: null, geared: null, points: 0, budget: 0 }],
 };
 
 const cardOf = (id) => (id === NEW ? blank : state.cards.find((card) => card.draft.id === id));
 const isChanged = (id) => state.drafts.has(id);
 const draftOf = (id) => state.drafts.get(id) ?? cardOf(id).draft;
 // faceNow is how a card is with your changes, or as it's saved if they don't work.
-const faceNow = (card) => state.trials.get(card.draft.id || NEW)?.face ?? card.face;
+const faceNow = (card, star = 1) => (state.trials.get(card.draft.id || NEW)?.faces ?? card.faces)[star - 1] ?? card.faces.at(-1);
+
+// atStar is what a card does with some stars. With 1, that's the card itself.
+const atStar = (draft, star = state.star) => (star === 1 ? draft : draft.stars[star - 2]);
+const mostStars = 3;
+const starWords = (n) => (n === 1 ? "1 star" : `${n} stars`);
 
 const percent = (n) => (n === null || n === undefined ? "–" : `${Math.round(n)}%`);
 const points = (n) => n.toFixed(1);
 const tones = { Weak: "weak", Strong: "strong", "On budget": "fine" };
 const toneOf = (face) => tones[face.verdict] ?? "quiet";
 
-function setCards({ cards, deeds, auras, from, prices, decks: found, trees, effects: does, moments, keywords: words, old }) {
+function setCards({ cards, deeds, auras, from, prices, decks: found, classes: roles, effects: does, moments, keywords: words, old }) {
   $("old").hidden = !old;
-  Object.assign(state, { cards, deeds, auras, from, prices, decks: found, trees, effects: does, moments, keywords: words });
+  Object.assign(state, { cards, deeds, auras, from, prices, decks: found, classes: roles, effects: does, moments, keywords: words });
   decks.forgetFights();
 }
 
@@ -75,8 +80,10 @@ const decks = deckTab({
   state, ask, percent, toneOf, sentence, plainly: (error) => plainly(error), openCard: (id) => openCard(id), openPrices: (key) => openPrices(key), loaded: (page) => setCards(page), difference,
 });
 
-const talents = talentTab({
+const classes = classTab({
   state, ask, percent, toneOf, sentence, plainly: (error) => plainly(error), openCard: (id) => openCard(id), difference,
+  openPrices: (key) => openPrices(key),
+  openDeck: (key) => { openDecks(); decks.show(key); },
   forms: { auraChoices, termChoices },
   loaded: (page) => {
     setCards(page);
@@ -84,10 +91,10 @@ const talents = talentTab({
   },
 });
 
-function openTalents() {
-  state.view = "talents";
+function openClasses() {
+  state.view = "classes";
   showList();
-  talents.show();
+  classes.show();
 }
 
 function openDecks() {
@@ -107,21 +114,21 @@ function openPrices(key) {
 
 // orders go by what's saved, so a card doesn't jump away while you're changing it.
 const orders = {
-  weakest: (a, b) => (a.face.percent ?? Infinity) - (b.face.percent ?? Infinity),
-  strongest: (a, b) => (b.face.percent ?? -Infinity) - (a.face.percent ?? -Infinity),
+  weakest: (a, b) => (a.faces[0].percent ?? Infinity) - (b.faces[0].percent ?? Infinity),
+  strongest: (a, b) => (b.faces[0].percent ?? -Infinity) - (a.faces[0].percent ?? -Infinity),
   name: (a, b) => a.draft.name.localeCompare(b.draft.name),
   cost: (a, b) => a.draft.cost - b.draft.cost,
 };
 
 function showList() {
-  for (const view of ["cards", "talents", "decks", "prices"]) {
+  for (const view of ["cards", "classes", "decks", "prices"]) {
     $(`${view}-tab`).setAttribute("aria-current", String(state.view === view));
   }
   $("prices-tab").textContent = prices.size() > 0 ? "Prices (changed)" : "Prices";
   $("deck-list").hidden = state.view !== "decks";
-  talents.label();
-  $("tree-list").hidden = state.view !== "talents";
-  $("card-list").hidden = ["decks", "talents"].includes(state.view);
+  classes.label();
+  $("class-list").hidden = state.view !== "classes";
+  $("card-list").hidden = ["decks", "classes"].includes(state.view);
   const wanted = $("find").value.trim().toLowerCase();
   const cards = state.cards.filter((card) => card.draft.name.toLowerCase().includes(wanted)).sort(orders[$("order").value]);
   $("list").replaceChildren(...cards.map(listRow));
@@ -134,7 +141,8 @@ function listRow(card) {
   const draft = draftOf(id);
   const onPrices = state.view === "prices";
   const face = (onPrices && prices.faceOf(id)) || faceNow(card);
-  const name = make("span", {}, draft.name || "New card", isChanged(id) ? make("span", { class: "quiet small" }, id === NEW ? " not saved" : " changed") : "");
+  const stars = draft.stars.length + 1;
+  const name = make("span", {}, draft.name || "New card", stars > 1 ? make("span", { class: "quiet small", role: "img", "aria-label": `, up to ${starWords(stars)}` }, ` ${"★".repeat(stars)}`) : "", isChanged(id) ? make("span", { class: "quiet small" }, id === NEW ? " not saved" : " changed") : "");
   return make("li", {}, make("button", { type: "button", "aria-current": !onPrices && id === state.open && "true", onclick: () => openCard(id) },
     make("span", { class: "quiet number" }, String(draft.cost ?? "")), name,
     make("span", { class: `number ${toneOf(face)}` }, percent(face.percent))));
@@ -142,6 +150,7 @@ function listRow(card) {
 
 function openCard(id) {
   state.view = "cards";
+  if (state.open !== id) state.star = 1;
   state.open = id;
   state.saved = "";
   showList();
@@ -165,17 +174,34 @@ function cannotShow({ draft, file }, error) {
 
 // The form
 
-// change makes a draft the first time you change a card, and throws it away if you change
+// change is about the star you're looking at. An edit gets the whole card too.
+const change = (edit, redraw) => changeCard((card) => edit(atStar(card), card), redraw);
+
+// changeCard makes a draft the first time you change a card, and throws it away if you change
 // everything back.
-function change(edit, redraw = false) {
+function changeCard(edit, redraw = false) {
   const id = state.open;
   const draft = structuredClone(draftOf(id));
   edit(draft);
+  follow(draftOf(id), draft);
   if (id !== NEW && JSON.stringify(draft) === JSON.stringify(cardOf(id).draft)) forget(id);
   else state.drafts.set(id, draft);
   state.saved = "";
   if (redraw) showForm();
   tryDraft(id);
+}
+
+// follow makes the stars after the one you changed match it, wherever they were the same before.
+function follow(was, is) {
+  if (was.stars.length !== is.stars.length) return;
+  for (let star = 2; star <= is.stars.length + 1; star++) {
+    const [before, old] = [atStar(was, star - 1), atStar(was, star)];
+    const [now, next] = [atStar(is, star - 1), atStar(is, star)];
+    for (const key of ["cost", "description", "critical", "keywords", "range", "does", "in_range"]) {
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      if (same(before[key], old[key]) && same(old[key], next[key])) next[key] = structuredClone(now[key]);
+    }
+  }
 }
 
 function forget(id) {
@@ -192,7 +218,7 @@ function question(what, id) {
 
 function startCard() {
   if (!isChanged(NEW)) {
-    state.source = { talent: "", copies: 1, suits: 2 };
+    state.source = { class: "", copies: 0, suits: 2 };
     state.drafts.set(NEW, structuredClone(blank.draft));
   }
   openCard(NEW);
@@ -220,7 +246,7 @@ function box(label, control) {
 function textBox(label, value, set, rows) {
   const control = rows ? make("textarea", { rows }) : make("input", { type: "text", autocomplete: "off" });
   control.value = value;
-  control.addEventListener("input", () => change((draft) => set(draft, control.value)));
+  control.addEventListener("input", () => change((draft, card) => set(draft, control.value, card)));
   return box(label, control);
 }
 
@@ -248,21 +274,41 @@ function showForm() {
     $("form").replaceChildren(...top, make("p", { class: "problem" }, `${sentence(card.locked)}`), make("pre", {}, card.lua));
     return;
   }
-  const draft = draftOf(state.open);
+  const whole = draftOf(state.open);
+  state.star = Math.min(state.star, whole.stars.length + 1);
+  const draft = atStar(whole);
   $("form").replaceChildren(...top,
     make("div", { class: "boxes" },
-      textBox("Name", draft.name, (d, value) => { d.name = value; }),
+      textBox("Name", whole.name, (_, value, card) => { card.name = value; }),
       numberBox("Cost", draft.cost, (d, value) => { d.cost = value; })),
+    ...starTabs(whole),
     ...keywords(draft),
     make("h3", {}, whens[card.when]), ...effects(draft.does, "does"), adder("does"),
     wording("Wording", draft.description, "description", draft.does),
-    ...bonus(draft), ...left(card), ...(fresh ? origin() : []));
+    ...bonus(draft), ...left(state.star === 1 ? card.others : draft.others ?? []), ...(fresh ? origin() : []));
 }
+
+// starTabs choose which star the rest of the form is about.
+function starTabs(whole) {
+  const count = whole.stars.length + 1;
+  const tab = (n) => make("button", { type: "button", id: `star-${n}`, "aria-pressed": String(n === state.star), "aria-label": starWords(n), onclick: () => pick(n) }, "★".repeat(n));
+  const pick = (n) => { state.star = n; showForm(); showResult(); $(`star-${n}`)?.focus(); };
+  const add = () => { changeCard((card) => { card.stars.push({ ...details(atStar(card, count)), others: [] }); }); pick(count + 1); };
+  const drop = () => { changeCard((card) => { card.stars.pop(); }); pick(Math.min(state.star, count - 1)); };
+  const says = state.star === 1 ? "This is how you first get it. If you change it here, any star that’s the same changes too."
+    : `This is all it does with ${starWords(state.star)}. Its file only says what’s different.`;
+  return [make("div", { class: "stars", role: "group", "aria-label": "Stars" }, ...Array.from({ length: count }, (_, i) => tab(i + 1)),
+    count < mostStars ? make("button", { type: "button", class: "quiet", "aria-label": `Say what ${starWords(count + 1)} would do`, onclick: add }, `Add ${"★".repeat(count + 1)}`) : "",
+    count > 1 ? make("button", { type: "button", class: "quiet", "aria-label": `Take away ${starWords(count)}`, onclick: drop }, `Remove ${"★".repeat(count)}`) : ""),
+  make("p", { class: "quiet small" }, count === 1 ? "It only has 1 star, so a camp can’t improve it." : says)];
+}
+
+const details = ({ cost, description, critical, keywords, range, does, in_range }) => structuredClone({ cost, description, critical, keywords: keywords ?? [], range, does, in_range });
 
 // clashes can't both be on a card, so ticking one takes the other off.
 const clashes = { retain: "ethereal", ethereal: "retain", expend: "purge", purge: "expend" };
 
-const keywordsOf = (draft) => draft.keywords ?? cardOf(state.open).draft.keywords; // unsaved work can be older than keywords
+const keywordsOf = (draft) => draft.keywords ?? atStar(cardOf(state.open).draft)?.keywords ?? []; // unsaved work can be older than keywords
 
 function keywords(draft) {
   const has = keywordsOf(draft);
@@ -292,17 +338,20 @@ function origin() {
     tryDraft(NEW);
   };
   const choices = [{ id: "", name: "An unknown memory", says: "It’s one of the cards you might be offered" },
-    ...state.from.map((t) => ({ id: t.id, name: t.name, says: t.tree ? `${t.tree} ${t.tier}` : "Everyone starts with this", group: t.tree ? `${t.tree} talents` : "" }))];
-  const where = picker("From", choices, source.talent, (id) => {
-    update("talent", id);
+    ...state.from.map(({ id, name, says }) => ({ id, name, says, group: "Classes" }))];
+  const where = picker("From", choices, source.class, (id) => {
+    Object.assign(source, { copies: 0 });
+    update("class", id);
     showForm();
     $("form").querySelector(".origin button").focus();
   });
-  const many = make("input", { type: "number", min: 1, step: 1 });
-  const [label, key] = source.talent ? ["How many", "copies"] : ["How often (2 is usual)", "suits"];
+  const starts = !source.class || state.from.find(({ id }) => id === source.class).plays;
+  const [label, key, least] = source.class ? ["How many you start with", "copies", 0] : ["How often (2 is usual)", "suits", 1];
+  const many = make("input", { type: "number", min: least, step: 1 });
   many.value = source[key];
   many.addEventListener("input", () => update(key, Number(many.value)));
-  return [make("h3", {}, "Where it comes from"), make("div", { class: "effect origin" }, where, box(label, many))];
+  return [make("h3", {}, "Where it comes from"), make("div", { class: "effect origin" }, where, starts ? box(label, many) : ""),
+    source.class ? make("p", { class: "quiet small" }, "You could be offered it after any fight, if this is your first class.") : ""];
 }
 
 const whens = { on_use: "When you play it", on_strike: "When it lands", on_turn: "At the start of each turn" };
@@ -394,15 +443,15 @@ function bonus(draft) {
     ...effects(draft.in_range, "in_range"), adder("in_range"), wording("Bonus wording", draft.critical, "critical", draft.in_range)];
 }
 
-function left(card) {
-  if (card.others.length === 0) return [];
-  return [make("h3", {}, "Other parts"), make("p", { class: "quiet small" }, "You can only change these in the file. Saving leaves them as they are."), make("pre", {}, card.others.join("\n"))];
+function left(others) {
+  if (others.length === 0) return [];
+  return [make("h3", {}, "Other parts"), make("p", { class: "quiet small" }, "You can only change these in the file. Saving leaves them as they are."), make("pre", {}, others.join("\n"))];
 }
 
 // The preview and budget
 
 function showResult() {
-  if (["decks", "talents"].includes(state.view)) return; // they look after themselves
+  if (["decks", "classes"].includes(state.view)) return; // they look after themselves
   if (state.view === "prices") {
     prices.result();
     return;
@@ -410,14 +459,15 @@ function showResult() {
   const card = cardOf(state.open);
   const id = state.open;
   const trial = state.trials.get(id);
-  const face = faceNow(card);
-  $("result").replaceChildren(preview(draftOf(id), face), make("div", { role: "status" }, ...verdict(card, trial, face)),
+  const face = faceNow(card, state.star);
+  const draft = draftOf(id);
+  $("result").replaceChildren(preview({ ...atStar(draft), id: draft.id, name: draft.name }, face), make("div", { role: "status" }, ...verdict(card, trial, face)),
     ...sums(face), ...saving(card, trial));
 }
 
 function preview(draft, face) {
   const art = make("img", { src: `/pictures/cards/${draft.id || "new"}`, alt: "" }); // or a placeholder, if it isn't drawn yet
-  return make("div", { class: "card" }, make("header", {}, make("span", {}, draft.name || "New card"), make("span", {}, String(draft.cost ?? ""), icon("exertion"))),
+  return make("div", { class: "card" }, make("header", {}, make("span", {}, draft.name || "New card", state.star > 1 ? make("span", { role: "img", "aria-label": `, ${starWords(state.star)}` }, ` ${"★".repeat(state.star)}`) : ""), make("span", {}, String(draft.cost ?? ""), icon("exertion"))),
     make("div", { class: "picture" }, art, tags(draft)), make("p", { class: "words" }, ...spans(face.words)),
     face.critical ? make("p", { class: "words bonus" }, make("span", { class: "quiet small" }, `${rankWords(draft.range)}: `), ...spans(face.critical)) : "");
 }
@@ -440,14 +490,26 @@ function icon(name, says) {
 function verdict(card, trial, face) {
   if (trial?.problem) return [make("p", { class: "problem" }, `This won’t work yet: ${sentence(trial.problem)}`)];
   if (!face.verdict) return [];
-  if (card === blank) card = { face }; // there's nothing to compare it with
-  const title = make("p", { class: `verdict ${toneOf(face)}`, style: "margin-top:16px" }, face.verdict);
-  const row = (name, before, after) => make("tr", {}, make("th", { scope: "row" }, name), make("td", {}, before === after ? after : `${before} → ${after}`));
+  const before = card === blank ? face : card.faces[state.star - 1] ?? face; // there might be nothing to compare it with
+  const title = make("p", { class: `verdict ${state.star > 1 ? "" : toneOf(face)}`, style: "margin-top:16px" }, state.star > 1 ? improved(card, face) : face.verdict);
+  const row = (name, from, to) => make("tr", {}, make("th", { scope: "row" }, name), make("td", {}, from === to ? to : `${from} → ${to}`));
   return [title, face.note ? make("p", { class: "quiet" }, sentence(face.note)) : "", pricing(face), make("table", { class: "numbers" },
-    row("Alone", percent(card.face.percent), percent(face.percent)),
-    row("With gear", percent(card.face.geared), percent(face.geared)),
-    row("Points", points(card.face.points), points(face.points)),
-    row("Budget", points(card.face.budget), points(face.budget)))];
+    row("Alone", percent(before.percent), percent(face.percent)),
+    row("With gear", percent(before.geared), percent(face.geared)),
+    row("Points", points(before.points), points(face.points)),
+    row("Budget", points(before.budget), points(face.budget)))];
+}
+
+// improved compares a star with the one before it. A star should be worth having, so it doesn't matter
+// if it's over budget.
+function improved(card, face) {
+  const last = faceNow(card, state.star - 1);
+  if (face.percent === null || last.percent === null) return "Can’t be compared yet";
+  const by = Math.round(face.percent) - Math.round(last.percent);
+  const less = atStar(draftOf(state.open), state.star - 1).cost - atStar(draftOf(state.open)).cost;
+  if (by === 0 && less > 0) return `The same as ${starWords(state.star - 1)}, for ${less} less exertion`;
+  if (by <= 0) return `No better than ${starWords(state.star - 1)}, by its score`;
+  return `${by}% more than with ${starWords(state.star - 1)}`;
 }
 
 // pricing takes you to whatever has no price.
@@ -467,18 +529,18 @@ function saving(card, trial) {
   if (state.saved) return [make("p", { class: "end" }, state.saved)];
   if (!isChanged(id)) return [];
   const undo = make("button", { type: "button", onclick: () => { forget(id); openCard(id === NEW ? weakest() : id); } }, id === NEW ? "Throw it away" : "Undo changes");
-  const save = trial?.face ? make("button", { type: "button", class: "main", onclick: () => saveCard(id) }, "Save to the game") : "";
+  const save = trial?.faces ? make("button", { type: "button", class: "main", onclick: () => saveCard(id) }, "Save to the game") : "";
   return [make("div", { class: "end" }, make("div", { class: "row" }, save, undo),
     trial?.lua ? make("h3", {}, id === NEW ? "What will be added to the game" : "What will change in the game") : "",
     id === NEW && trial?.file ? make("p", { class: "quiet small" }, `In assets/content/${trial.file}.${givesWords()}`) : "", trial?.lua ? difference(card.lua, trial.lua) : "")];
 }
 
-// givesWords is what else changes in the file, if a talent gives you the card.
+// givesWords is what else changes, if a class starts with the card.
 function givesWords() {
-  const { talent, copies } = state.source;
-  if (!talent) return "";
-  const { name } = state.from.find((t) => t.id === talent);
-  return ` ${name} will also give you ${copies === 1 ? "1 copy" : `${copies} copies`} of it.`;
+  const { class: id, copies } = state.source;
+  if (!id || !copies) return "";
+  const { name } = state.from.find((one) => one.id === id);
+  return ` Everyone who starts as the ${name} will also have ${copies === 1 ? "1 copy" : `${copies} copies`} of it.`;
 }
 
 // difference shows the lines that change, which are never many.
@@ -519,7 +581,7 @@ function sentence(text) {
 // card only comes back if it's still the same in its file.
 const work = () => ({
   drafts: [...state.drafts].map(([id, draft]) => ({ id, draft, lua: cardOf(id).lua })),
-  source: state.source, open: state.open, view: state.view, prices: prices.keep(), decks: decks.keep(), talents: talents.keep(),
+  source: state.source, open: state.open, view: state.view, prices: prices.keep(), decks: decks.keep(), classes: classes.keep(),
 });
 
 // keep sends your work if it's changed since the last time.
@@ -537,19 +599,19 @@ async function keep() {
   }
 }
 
-function bringBack({ drafts, source, open, view, prices: keptPrices, decks: keptDecks, talents: keptTalents }) {
-  state.source = source;
+function bringBack({ drafts, source, open, view, prices: keptPrices, decks: keptDecks, classes: keptClasses }) {
+  state.source = source && "class" in source ? source : { class: "", copies: 0, suits: 2 };
   for (const { id, draft, lua } of drafts) {
     if (cardOf(id)?.lua !== lua) continue;
-    state.drafts.set(id, { ...draft, does: draft.does.map(upToDate), in_range: draft.in_range.map(upToDate) });
+    state.drafts.set(id, { ...draft, does: draft.does.map(upToDate), in_range: draft.in_range.map(upToDate), stars: draft.stars ?? cardOf(id).draft.stars }); // it could be from before cards had stars
   }
   openCard(isChanged(open) || (open !== NEW && cardOf(open)) ? open : weakest());
   prices.bringBack(keptPrices);
   decks.bringBack(keptDecks);
-  talents.bringBack(keptTalents);
+  classes.bringBack(keptClasses);
   if (view === "prices") openPrices();
   if (view === "decks") openDecks();
-  if (view === "talents") openTalents();
+  if (view === "classes") openClasses();
   for (const id of state.drafts.keys()) tryDraft(id);
 }
 
@@ -557,7 +619,7 @@ $("find").addEventListener("input", showList);
 $("order").addEventListener("change", showList);
 $("start").addEventListener("click", startCard);
 $("cards-tab").addEventListener("click", () => openCard(state.open));
-$("talents-tab").addEventListener("click", openTalents);
+$("classes-tab").addEventListener("click", openClasses);
 $("decks-tab").addEventListener("click", openDecks);
 $("start-deck").addEventListener("click", () => decks.start());
 $("prices-tab").addEventListener("click", () => openPrices());

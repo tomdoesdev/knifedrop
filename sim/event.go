@@ -38,16 +38,14 @@ const (
 	AbilityUsed                      // Text
 
 	// These come from a run, not a fight.
-	FightStarted     // Amount is its number
-	ItemFound        // Name
-	StillStrained    // Amount is how many Strains you've come out of the fight with
-	StrainRested     // Amount is how many are left
-	MemoriesGained   // Amount
-	TalentRemembered // Name, Text is what it does
-	KeepsakeFound
-	TreeOpened      // Name
-	SleptWell       // Name is the card it puts in your deck
+	FightStarted    // Amount is its number
+	ItemFound       // Name
+	StillStrained   // Amount is how many Strains you've come out of the fight with
+	StrainRested    // Amount is how many are left
+	MemoriesGained  // Amount
+	MemoriesSpent   // Amount
 	SlotGained      // Amount is how many equipment slots you have now
+	ImbueSlotGained // Amount is how many imbue slots you have now
 	CardFound       // Name
 	BecameExhausted // Amount is your new maximum health
 	Rested
@@ -95,9 +93,14 @@ const (
 	Wounded          // Amount, outside a fight
 	StrainGained     // Amount, outside a fight
 	CardsOffered     // for your own deck. Amount is how many you can take
+	FragmentsOffered // Amount is how many you can take
+	RolledAgain      // for other fragments
+	FragmentFound    // Name, Text is its class
+	SecondClass      // Name
 	CardChosen       // Name
 	CardImbued       // Name, Text is the memory fragment
-	ExperienceGained // Amount, Blocked is what you have towards the next memory
+	CardStarred      // Name, Amount is how many stars it has now
+	CardForgotten    // Name
 	ChallengeKept    // Name is the terrain, Text is what it asked for
 	ChallengeBroken  // Name is the terrain, Text is what it asked for
 	AskMet           // Name is what floor Amount asked for, and you've set it out that way

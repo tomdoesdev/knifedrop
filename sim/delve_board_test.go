@@ -72,11 +72,11 @@ func TestEveryDungeonHook(t *testing.T) {
 		for level := range plan.Levels {
 			d := &Delve{ID: plan.ID, Level: level + 1}
 			d.clearBoard()
-			v := newDelver(&Person{}, d, 1)
+			v := newDelver(&Person{Class: Adventurers()[0].Class}, d, 1)
 			plan.onRound(v)
 			plan.onNotice(v)
 			plan.onWin(v, Victory{Danger: 3})
-			if v.Experience != 3 || len(d.Deck) == 0 || d.next() == len(d.Row) {
+			if v.Memories == 0 || len(d.Found) == 0 || len(d.Deck) == 0 || d.next() == len(d.Row) {
 				t.Errorf("%s, level %d: a hook did nothing: %+v", plan.ID, level+1, d)
 			}
 		}

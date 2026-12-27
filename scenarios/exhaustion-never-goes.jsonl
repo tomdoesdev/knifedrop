@@ -1,10 +1,10 @@
-{"note":"Resting clears Strain, but never Exhaustion. Neither does quitting. Clearing a Worn Out only gets rid of it for this fight."}
-{"run":{"seed":1,"auras":{"exhausted":2,"vulnerability":{"stacks":1,"until":"rest"}},"deck":["debug_hit","debug_hit","debug_hit"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]"],"path":["camp"]},"equipped":["debug_sword"]}}
-{"walk":true,"expect":{"health":30,"hand":["debug_hit","debug_hit","debug_hit","worn_out","worn_out"]}}
-{"clear":"worn_out","discard":["debug_hit","debug_hit"],"expect":{"graveyard":["worn_out"]}}
-{"activate":"debug_sword"}
-{"expect":{"run":{"max_health":30,"auras":{"exhausted":2,"vulnerability":{"stacks":1,"until":"rest"}}}},"play":"debug_sword_swing"}
-{"walk":true}
-{"pick":"none"}
-{"rest":true,"expect":{"run":{"auras":{"exhausted":2}}}}
-{"reload":true,"expect":{"run":{"max_health":30,"auras":{"exhausted":2}}}}
+{"note": "Sleeping at a camp clears Strain, but never Exhaustion. Neither does quitting. Clearing a Worn Out only gets rid of it for this fight."}
+{"run": {"seed": 1, "auras": {"exhausted": 2, "vulnerability": {"stacks": 1, "until": "rest"}}, "deck": ["debug_hit", "debug_hit", "debug_hit"], "delve": {"id": "debug_dungeon", "row": ["rats[debug_rat+debug_rat]"], "path": ["debug_camp"]}, "equipped": ["debug_sword"]}}
+{"walk": true, "expect": {"health": 30, "hand": ["debug_hit", "debug_hit", "debug_hit", "worn_out", "worn_out"]}}
+{"clear": "worn_out", "discard": ["debug_hit", "debug_hit"], "expect": {"graveyard": ["worn_out"]}}
+{"activate": "debug_sword"}
+{"expect": {"run": {"max_health": 30, "auras": {"exhausted": 2, "vulnerability": {"stacks": 1, "until": "rest"}}}}, "play": "debug_sword_swing"}
+{"walk": true}
+{"pick": "none"}
+{"take": "debug_sleep", "expect": {"run": {"auras": {"exhausted": 2}}}}
+{"reload": true, "expect": {"run": {"max_health": 30, "auras": {"exhausted": 2}}}}

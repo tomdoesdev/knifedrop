@@ -1,5 +1,5 @@
 {"note": "Overexert in Thin air, and crossing it gives you a Strain, on top of the ones you gave yourself."}
-{"run": {"seed": 1, "deck": ["debug_dear_hit", "debug_dear_hit", "debug_dear_hit"], "delve": {"id": "crown", "row": ["skeletons[debug_skeleton+debug_skeleton]:1x2", "thin_air"]}}}
+{"run": {"seed": 1, "deck": ["debug_dear_hit", "debug_dear_hit", "debug_dear_hit"], "delve": {"id": "debug_dungeon", "row": ["skeletons[debug_skeleton+debug_skeleton]:1x2", "thin_air"]}}}
 {"walk": true, "expect": {"run": {"delve": {"facing": {"thin_air": true}}}}}
 {"play": "debug_dear_hit", "at": "r1"}
 {"play": "debug_dear_hit", "at": "r1", "expect": {"run": {"delve": {"facing": {"thin_air": false}}}}}

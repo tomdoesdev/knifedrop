@@ -1,5 +1,5 @@
 {"note":"Resume a fight with the same round, charges, block and quick action."}
-{"run":{"seed":1,"health":40,"threat":3,"added":["strain"],"delve":{"id":"crown","row":["skeletons[debug_skeleton]"]},"equipped":["debug_shield"]}}
+{"run":{"class":"debug_first","seed":1,"health":40,"threat":3,"added":["strain"],"delve":{"id":"debug_dungeon","row":["skeletons[debug_skeleton]"]},"equipped":["debug_shield"]}}
 {"walk":true}
 {"activate":"debug_shield"}
 {"reload":true,"expect":{"round":1,"block":5,"quick":false,"charges":[1],"health":40,"run":{"strains":1,"fight":1}}}

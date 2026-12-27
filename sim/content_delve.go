@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -36,7 +35,7 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 		Opens: DelveKind(d.text("opens")), ID: DelveCardID(d.id), Name: d.text("name"), Kind: DelveKind(d.text("kind")), Tags: d.list("tags"), Becomes: DelveCardID(d.text("becomes")), Says: d.text("text"), own: d.signsIn("signs"),
 		beside: in.readNearby(d, "beside", noUseBeside), gains: in.readGains(d),
 		Items: d.levels("items"), Collars: d.levels("collars"),
-		Merged: d.list("merged"), StandsFor: CardID(d.text("stands_for")),
+		Merged: d.list("merged"), StandsFor: CardID(d.text("stands_for")), Classes: ids[ClassID](d.list("classes")), debug: d.debug,
 	}
 	d.need("kind")
 	if !slices.Contains(delveKinds, k.Kind) {
@@ -89,8 +88,8 @@ func (k DelveCardKind) checkContents(d *definition) {
 	k.checkWho(d)
 	k.checkLists(d)
 	switch {
-	case k.Kind != Monsters && k.appears != nil:
-		d.fail("appears is for monsters")
+	case k.Kind != Monsters && (k.appears != nil || k.Classes != nil):
+		d.fail("appears and classes are for monsters")
 	case k.onReach != nil && k.fights():
 		d.fail("on_reach isn't for a %s, because you never reach one without a fight", k.Kind)
 	case len(k.Merged) > MostMerged-1:
@@ -177,18 +176,30 @@ func (k DelveCardKind) checkBands(d *definition, most int) {
 }
 
 func (in *interpreter) readStop(d *definition) StopKind {
-	k := StopKind{ID: StopID(d.id), Name: d.text("name"), Guard: DelveCardID(d.text("guard")),
-		onArrive: in.readFinds(d, "on_arrive", false), onOpen: in.readFinds(d, "on_open", true)}
+	k := StopKind{ID: StopID(d.id), Name: d.text("name"), Says: d.text("text"), Guard: DelveCardID(d.text("guard")), Quiet: d.flag("quiet"), own: d.signsIn("signs"),
+		onArrive: in.readFinds(d, "on_arrive", true), onOpen: in.readFinds(d, "on_open", false),
+		Offers: in.readOffers(d), Picks: d.number("picks", 1), OneOf: ids[StopID](d.list("one_of"))}
 	k.Room = Room{onMet: in.readHappenings(d, "on_met"), onUnmet: in.readUnmet(d)}
 	d.oneForEachFloor("on_met", k.onMet)
 	if k.onMet != nil && k.onUnmet != nil {
 		d.fail("it can have on_met or on_unmet, but not both")
 	}
-	k.Rest, k.Down = doing(k.onArrive, campHere), doing(k.onArrive, goesDown)
-	if k.opens() && k.finds(k.onOpen, 1) == "" {
-		d.fail("on_open needs something to find")
-	}
+	k.Down = doing(k.onArrive, goesDown)
+	k.checkStop(d)
 	return k
+}
+
+func (k StopKind) checkStop(d *definition) {
+	switch {
+	case k.opens() && k.finds(k.onOpen, 1) == "":
+		d.fail("on_open needs something to find")
+	case k.Quiet && (k.Guard != "" || k.asks()):
+		d.fail("nobody guards a quiet stop, and there's no stair before it to ask for anything")
+	case k.Picks > 0 && len(k.Offers) == 0:
+		d.fail("picks is how many offers you can take, so it needs offers")
+	case len(k.OneOf) > 0 && len(k.Offers) > 0:
+		d.fail("it can have offers or one_of, but not both")
+	}
 }
 
 // readUnmet reads what everyone on the last floor starts with, for each floor that doesn't
@@ -225,11 +236,16 @@ func (in *interpreter) readPair(d *definition) Pair {
 func (in *interpreter) readDelve(d *definition) DelvePlan {
 	d.need("text", "keeper", "finds", "levels", "on_round", "on_win", "on_notice")
 	p := DelvePlan{ID: d.id, Name: d.text("name"), Text: d.text("text"), Keeper: DelveCardID(d.text("keeper")),
-		Finds:   ids[CardID](d.list("finds")),
-		onRound: in.callback(d, "on_round"), onWin: in.callback(d, "on_win"), onNotice: in.callback(d, "on_notice")}
+		Finds: ids[CardID](d.list("finds")),
+		debug: d.debug, onRound: in.callback(d, "on_round"), onWin: in.callback(d, "on_win"), onNotice: in.callback(d, "on_notice")}
 	for _, level := range d.tables("levels", "level") {
-		level.need("deck")
-		p.Levels = append(p.Levels, DelveLevel{ids[DelveCardID](level.list("deck"))})
+		level.need("deck", "map")
+		read := DelveLevel{Deck: ids[DelveCardID](level.list("deck"))}
+		for _, m := range level.tables("map", "map") {
+			read.Map = readMapPlan(m)
+			m.finish()
+		}
+		p.Levels = append(p.Levels, read)
 		level.finish()
 	}
 	return p
@@ -257,27 +273,24 @@ func (in *interpreter) checkDelves() error {
 			return in.wrong("delve", p.ID, ": %v", err)
 		}
 	}
-	if len(in.delves) == 0 {
-		return nil
+	if err := in.checkStops(); err != nil || len(in.delves) == 0 {
+		return err
 	}
 	if len(in.asks) < board.Floors {
 		return fmt.Errorf("every floor asks for something different, so there have to be at least %d delve_asks", board.Floors)
 	}
-	return in.checkStops()
+	return nil
 }
 
-// checkStops makes sure there's enough to draw a map with.
+// checkStops makes sure that everything a stop mentions exists.
 func (in *interpreter) checkStops() error {
-	down, rest := 0, 0
 	for id, k := range in.stops {
 		if err := in.haveDelveCards(k.Guard); err != nil {
 			return in.wrong("delve_stop", string(id), ": %v", err)
 		}
-		down += oneIf(k.Down)
-		rest += oneIf(k.Rest)
-	}
-	if down != 1 || rest == 0 || len(in.stops) < 3 {
-		return errors.New("a map needs one delve_stop that goes down, and at least two others, with somewhere to rest")
+		if other, stray := find(k.OneOf, func(other StopID) bool { return in.stops[other].ID == "" || len(in.stops[other].OneOf) > 0 }); stray {
+			return in.wrong("delve_stop", string(id), ": %q can't be one_of these, because it has to be a stop that isn't", other)
+		}
 	}
 	return nil
 }
@@ -293,10 +306,12 @@ func (c content) checkDelveCard(k DelveCardKind) error {
 	if err := c.haveDelveCards(k.Becomes); err != nil {
 		return err
 	}
-	for _, e := range slices.Concat(slices.Concat(k.Bands...), slices.Concat(k.Teams...)) {
-		if _, ok := c.enemies[e]; !ok {
-			return fmt.Errorf("there's no enemy called %q", e)
-		}
+	if id, stray := find(k.Classes, func(id ClassID) bool { _, ok := c.class(id); return !ok }); stray {
+		return fmt.Errorf("there's no class called %q", id)
+	}
+	fighters := slices.Concat(slices.Concat(k.Bands...), slices.Concat(k.Teams...))
+	if e, stray := find(fighters, func(e EnemyID) bool { _, ok := c.enemies[e]; return !ok }); stray {
+		return fmt.Errorf("there's no enemy called %q", e)
 	}
 	if err := c.checkNeighbours(k); err != nil {
 		return err
@@ -362,6 +377,9 @@ func (c content) checkLevels(p DelvePlan) error {
 	for i, level := range p.Levels {
 		if err := c.haveDelveCards(level.Deck...); err != nil {
 			return fmt.Errorf("level %d: %w", i+1, err)
+		}
+		if err := c.checkMap(level.Map); err != nil {
+			return fmt.Errorf("level %d's map: %w", i+1, err)
 		}
 	}
 	return nil

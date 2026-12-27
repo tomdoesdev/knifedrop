@@ -75,10 +75,24 @@ func (e Event) String() string {
 		return fmt.Sprintf("You find %s.", article(e.Name))
 	case StillStrained:
 		return fmt.Sprintf("You overexerted yourself. Strain in your deck until you rest: %d.", e.Amount)
-	case SleptWell:
-		return fmt.Sprintf("You sleep well. Card added to your deck: %s.", e.Name)
 	case SlotGained:
-		return fmt.Sprintf("You prepare your equipment. Your equipment slots: %d.", e.Amount)
+		return fmt.Sprintf("You can carry more equipment into a fight. Equipment slots: %d.", e.Amount)
+	case ImbueSlotGained:
+		return fmt.Sprintf("You can use another memory fragment. Imbue slots: %d.", e.Amount)
+	case CardStarred:
+		return fmt.Sprintf("%s now has %d stars.", e.Name, e.Amount)
+	case CardForgotten:
+		return fmt.Sprintf("You forget %s. It leaves your deck.", e.Name)
+	case FragmentsOffered:
+		return fmt.Sprintf("Choose a memory fragment. You can take %d.", e.Amount)
+	case RolledAgain:
+		return "You reach for other memories."
+	case FragmentFound:
+		return fmt.Sprintf("You find a memory fragment from the %s: %s.", e.Text, e.Name)
+	case SecondClass:
+		return fmt.Sprintf("You were a %s too. That's your second class for the rest of the run.", e.Name)
+	case MemoriesSpent:
+		return fmt.Sprintf("Memories spent: %d.", e.Amount)
 	case CardFound:
 		return fmt.Sprintf("You find a %s.", e.Name)
 	case StrainRested:
@@ -86,15 +100,9 @@ func (e Event) String() string {
 	case BecameExhausted:
 		return fmt.Sprintf("You're exhausted. 5 Strain leave your deck. Your maximum health is %d for the rest of the run.", e.Amount)
 	case MemoriesGained:
-		return fmt.Sprintf("You remember something from your old life. New memories: %d.", e.Amount)
-	case KeepsakeFound:
-		return "You find a keepsake from your old life."
-	case TalentRemembered:
-		return fmt.Sprintf("You remember %s: %s.", e.Name, e.Text)
-	case TreeOpened:
-		return fmt.Sprintf("You remember being a %s. You can now learn those talents.", e.Name)
+		return fmt.Sprintf("You remember something from your old life. Memories: +%d.", e.Amount)
 	case Rested:
-		return "You stop to rest."
+		return "You sleep."
 	case RunEnded:
 		if e.Name == string(Won) {
 			return "You made it out."
@@ -186,8 +194,6 @@ func (e Event) String() string {
 		return fmt.Sprintf("Cards you can take: %d.", e.Amount)
 	case CardChosen:
 		return fmt.Sprintf("%s is yours for the rest of the run.", e.Name)
-	case ExperienceGained:
-		return fmt.Sprintf("Experience: +%d. You have %d of the %d you need for another memory.", e.Amount, e.Blocked, ExperienceFor)
 	case ChallengeKept:
 		return fmt.Sprintf("You met the challenge of %s: %s.", e.Name, e.Text)
 	case ChallengeBroken:

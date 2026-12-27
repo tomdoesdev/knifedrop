@@ -16,9 +16,28 @@ local function fill_the_board(row)
   end
 end
 
--- A fight teaches you as much as it was dangerous.
+-- Every fight brings back some memories, and offers you a card. You can turn the cards down for more
+-- memories. A harder fight brings back more of both.
 local function learn(row, fight)
-  row:gain_experience(fight.danger)
+  row:gain_memories(2 + fight.danger)
+  row:offer_cards(3, 3 + fight.danger)
+end
+
+-- What a level's map looks like. To change how many elites you meet, change the number in "levels"
+-- below. Everyone meets that many on the level, whichever way they go.
+--
+-- "steps" is how many stops there are before the stairs. "fights" of them are ordinary fights,
+-- "camps" are camps, and the rest are quiet. "wide" is the most stops side by side, and "paths" is how
+-- many ways there are through. "mix" is the chance, in percent, that a stop is a fight when it would
+-- have been quiet, or the other way around. "kin" is the chance that an elite is sure to share a
+-- class with you. "loud" and "quiet" are how likely each stop is. All the numbers are examples.
+local function map(elites)
+  return {
+    steps = 8, wide = 4, paths = 5, fights = 2, elites = elites, camps = 1, mix = 15, kin = 80,
+    loud = { fight = 3, vault = 1, crypt = 1 }, quiet = { event = 3, merchant = 3, camp = 1 },
+    camp = "camp", elite = "elite", down = "stairs",
+    led_by = { "champion", "stormcaller", "butcher", "poacher" },
+  }
 end
 
 delve {
@@ -31,10 +50,10 @@ delve {
   levels = {
     { deck = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre",
                "heavy_silence", "heavy_silence", "blood_in_the_air", "thin_air", "spike_trap",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" } },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" }, map = map(2) },
     { deck = { "rats", "skeletons", "skeletons", "ghouls", "ogre", "ogre",
                "heavy_silence", "heavy_silence", "blood_in_the_air", "thin_air", "spike_trap",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" } },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" }, map = map(3) },
   },
 }
 
@@ -48,10 +67,10 @@ delve {
   levels = {
     { deck = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre",
                "thin_air", "thin_air", "heavy_silence", "blood_in_the_air", "loose_floor",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" } },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" }, map = map(2) },
     { deck = { "rats", "rats", "skeletons", "ghouls", "ogre", "ogre",
                "thin_air", "thin_air", "heavy_silence", "blood_in_the_air", "loose_floor",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" } },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" }, map = map(3) },
   },
 }
 
@@ -65,9 +84,9 @@ delve {
   levels = {
     { deck = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre",
                "blood_in_the_air", "blood_in_the_air", "heavy_silence", "thin_air", "tripwire",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" } },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" }, map = map(2) },
     { deck = { "rats", "rats", "skeletons", "ghouls", "ogre", "ogre",
                "blood_in_the_air", "blood_in_the_air", "heavy_silence", "thin_air", "tripwire",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" } },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" }, map = map(3) },
   },
 }

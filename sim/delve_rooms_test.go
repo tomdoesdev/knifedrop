@@ -51,13 +51,8 @@ func names(cards []*DelveCard) []string {
 	return all
 }
 
-// Every room does something for each floor, or there'd be no reason to do what it asks.
-func TestEveryRoomAsks(t *testing.T) {
-	for _, k := range Stops() {
-		if !k.asks() {
-			t.Errorf("nothing's asked on the way to a %s", k.Name)
-		}
-	}
+// Every Keeper does something for each floor, or there'd be no reason to do what it asks.
+func TestEveryKeeperAsks(t *testing.T) {
 	for _, plan := range Delves() {
 		if plan.Keeper.Kind().room.onUnmet == nil {
 			t.Errorf("nothing makes %s worse", plan.Name)

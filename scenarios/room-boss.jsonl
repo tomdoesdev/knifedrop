@@ -1,5 +1,5 @@
 {"note": "On the way to a Crypt, everyone on the last floor starts with something for each floor that didn't get what it asked for. It adds no danger, so you earn the same either way. Here, floor 1 has what it asks for, so nobody's Fierce."}
-{"run": {"seed": 1, "deck": ["debug_hit"], "delve": {"id": "crown", "path": ["crypt"], "asks": ["terrain", "full", "one"], "row": ["", "", "", "", "", "", "rats[debug_rat+debug_rat]", "", "ogre[debug_ogre]!"], "hand": ["thin_air"]}}}
-{"expect": {"run": {"delve": {"asks": ["terrain", "full", "one"], "met": [false, false, false], "ahead": {"danger": [1, 1], "experience": 2}}}}}
-{"put": "thin_air", "in": 1, "expect": {"run": {"delve": {"met": [true, false, false], "ahead": {"danger": [1, 1], "experience": 2}}}}}
+{"run": {"seed": 1, "deck": ["debug_hit"], "delve": {"id": "debug_dungeon", "path": ["debug_crypt"], "asks": ["terrain", "full", "one"], "row": ["", "", "", "", "", "", "rats[debug_rat+debug_rat]", "", "ogre[debug_ogre]!"], "hand": ["thin_air"]}}}
+{"expect": {"run": {"delve": {"asks": ["terrain", "full", "one"], "met": [false, false, false], "ahead": {"danger": [1, 1], "memories": 2}}}}}
+{"put": "thin_air", "in": 1, "expect": {"run": {"delve": {"met": [true, false, false], "ahead": {"danger": [1, 1], "memories": 2}}}}}
 {"walk": true, "expect": {"said": ["You did what floor 1 asked: have some terrain", "You didn't do what floor 2 asked: leave no empty places", "You didn't do what floor 3 asked", "Mending 2, because you didn't do what floor 2", "Harrying, because you didn't do what floor 3"], "enemies": [{"at": "r1", "id": "debug_rat", "auras":{"mending":2,"harrying":1}}, {"at": "r2", "id": "debug_rat", "auras":{"mending":2,"harrying":1}}]}}

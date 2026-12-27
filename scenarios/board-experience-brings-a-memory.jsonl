@@ -1,6 +1,0 @@
-{"note":"The fifth point of experience brings back a memory, and you can use it straight away."}
-{"run":{"seed":1,"experience":4,"talents":["bare_hands","debug_striker"],"trees":["debug_brawler"],"deck":["debug_hit"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]:2"]},"equipped":["debug_sword"]}}
-{"walk":true}
-{"activate":"debug_sword"}
-{"expect":{"run":{"experience":1,"memories":1}},"play":"debug_sword_swing"}
-{"expect":{"run":{"memories":1}}}

@@ -9,14 +9,14 @@ import (
 // selection commands, so a solo at the end of a partial route can become a pair.
 func singleFile(t *testing.T, ids ...DelveCardID) *Run {
 	t.Helper()
-	start := DelveStart{ID: "crown", Exact: true, Shape: Board{1, len(ids)}, Path: []StopID{"camp"}}
+	start := DelveStart{ID: "debug_dungeon", Exact: true, Shape: Board{1, len(ids)}, Path: []Stop{{ID: "debug_camp"}}}
 	for i, id := range ids {
 		start.Row = append(start.Row, placed(id))
 		if i > 0 {
 			start.Links = append(start.Links, []int{0})
 		}
 	}
-	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: StartingHealth, Deck: StartingDeck()}, Delve: start})
+	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: StartingHealth, Deck: testDeck()}, Delve: start})
 	for i := range ids {
 		mustDo(t, r, Command{Kind: SelectSlot, Place: i + 1})
 	}
@@ -83,7 +83,7 @@ func firstSlot(t *testing.T, r *Run, kind CommandKind) Command {
 // Spending a displaced copy must be reversible even if the other copy
 // shares its name. Refused commands and scouting must leave the RNG alone.
 func TestStairUndo(t *testing.T) {
-	r := startDelve(7, "crown")
+	r := startDelve(7, "debug_dungeon")
 	mustDo(t, r, Command{Kind: TakePath, Num: 1})
 	d := r.Delve
 	d.Row[0].ID = "rats"

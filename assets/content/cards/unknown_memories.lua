@@ -1,5 +1,5 @@
--- Cards you can find in an unknown memory. No talent gives you these. They're somebody
--- else's, so they don't belong to any tree. All names and numbers are examples.
+-- Cards you can find in an unknown memory. They're somebody else's, so they don't belong to
+-- any class. All names and numbers are examples.
 --
 -- "suits" is how likely you are to be offered one, and it's told about you. 2 is usual, and
 -- more is for a card that would help with the deck you have. At least one of the cards
@@ -40,7 +40,7 @@ card {
   critical = "Gain {block}.",
   on_use = { damage(4), push() },
   range = { 1, 2 }, in_range = { block(3) },
-  suits = function(you) if you:knows("grappler") or you:knows("pile_up") then return 5 end return 2 end,
+  suits = function() return 2 end,
 }
 
 card {
@@ -54,7 +54,7 @@ card {
   id = "trip", name = "Trip", cost = 2,
   description = "Deal {damage}.\nStun the target.",
   on_use = { damage(2), apply("stunned") },
-  suits = function(you) if you:knows("heavy_hands") then return 5 end return 2 end,
+  suits = function() return 2 end,
 }
 
 card {

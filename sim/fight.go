@@ -115,15 +115,10 @@ type Setup struct {
 	Second     ClassID      // the same, once you've found out
 	Fragments  []FragmentID // the ones you're carrying
 	ImbueSlots int
-	Grown      []Grown    // what you've already done to some of your cards
-	Trees      []TreeID   // the ones you've opened. Talents open their own
-	Talents    []TalentID // which bring their own cards
-	Memories   int        // to spend
-	Experience int        // towards your next one
-	Keepsakes  int        // to open trees with
-	Deck       []CardID   // any other cards of yours
-	Exactly    []CardID   // if it's set, these are your whole deck, and your talents only give you their effects
-	Equipped   []CardID   // explicit scenario copies, also owned. There are always enough slots for them
+	Grown      []Grown  // what you've already done to some of your cards
+	Memories   int      // to spend
+	Deck       []CardID // your whole deck, or nothing for the one your class starts with
+	Equipped   []CardID // explicit scenario copies, also owned. There are always enough slots for them
 	Lasting    []Lasting
 }
 
@@ -216,8 +211,7 @@ func (f *Fight) keep(num int) {
 	}
 }
 
-// bringAuras gives you what you already had when the fight began. Only your first
-// keystone is who you are, so any others only bring their cards.
+// bringAuras gives you what you already had when the fight began.
 func (f *Fight) bringAuras() {
 	for _, id := range f.always() {
 		f.put(You, id, source{name: string(id)}, 1, Term{})
@@ -236,11 +230,6 @@ func (f *Fight) always() []AuraID {
 	}
 	if you := f.Class.Kind(); you.helps {
 		all = append(all, AuraID(you.ID))
-	}
-	for _, id := range f.Talents {
-		if t := id.Kind(); t.helps && (t.Tier != Keystone || id == f.Keystone()) {
-			all = append(all, AuraID(id))
-		}
 	}
 	return all
 }

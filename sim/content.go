@@ -27,8 +27,6 @@ type content struct {
 	cards       map[CardID]CardKind // and items
 	classes     []Class
 	fragments   map[FragmentID]Fragment
-	talents     map[TalentID]Talent
-	trees       []Tree
 	chains      []Chain
 	adventurers []Adventurer
 	enemies     map[EnemyID]enemyKind
@@ -76,7 +74,7 @@ func Load(files fs.FS, debug ...fs.FS) error {
 // checkRules looks for the few things that the rules can't do without.
 func (c content) checkRules() error {
 	hasCard := func(id CardID) bool { _, ok := c.cards[id]; return ok }
-	if id, ok := lacking([]CardID{Strain, WellRested}, hasCard); ok {
+	if id, ok := lacking([]CardID{Strain}, hasCard); ok {
 		return fmt.Errorf("the rules need a card or an item called %q", id)
 	}
 	hasAura := func(id AuraID) bool { _, ok := c.auras[id]; return ok }
@@ -106,11 +104,11 @@ func lacking[ID ~string](ids []ID, has func(ID) bool) (ID, bool) {
 
 // checkChoices makes sure there's something to start a run with.
 func (c content) checkChoices() error {
-	if _, ok := c.talents[BareHands]; !ok {
-		return fmt.Errorf("everyone starts with %q, so there has to be one", BareHands)
+	if len(c.adventurers) == 0 || len(c.delves) == 0 {
+		return errors.New("there has to be at least one adventurer, and one delve")
 	}
-	if len(c.adventurers) == 0 || len(c.delves) == 0 || len(c.trees) == 0 {
-		return errors.New("there has to be at least one adventurer, one delve, and one tree")
+	if class, ok := find(c.classes, func(each Class) bool { return !each.debug && len(c.fragmentsOf(each.ID)) < offered }); ok {
+		return fmt.Errorf("class %q needs at least %d fragments, so that there's always something to choose", class.ID, offered)
 	}
 	if !slices.ContainsFunc(slices.Collect(maps.Values(c.cards)), func(k CardKind) bool { return k.suits != nil }) {
 		return errors.New("there has to be a card that suits someone, or there'd be nothing in an unknown memory")
@@ -221,6 +219,7 @@ type interpreter struct {
 	row     *lua.LTable // the board, for a dungeon's hooks and a prize's
 	you     *lua.LTable
 	victory *lua.LTable // a fight you've won
+	offer   *lua.LTable // something you could buy
 	floor   *lua.LTable // one floor of the board, for what it asks for
 }
 
@@ -281,7 +280,7 @@ func compile(files fs.FS, path string) (*lua.FunctionProto, error) {
 // Tests inspect the same values the game sees, including computed fields.
 func (lib *library) declarations() (*interpreter, error) {
 	in := &interpreter{
-		content: content{cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{}, talents: map[TalentID]Talent{}, fragments: map[FragmentID]Fragment{},
+		content: content{cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{}, fragments: map[FragmentID]Fragment{},
 			rules: map[string][]rowDeed{}, delveCards: map[DelveCardID]DelveCardKind{}, stops: map[StopID]StopKind{}},
 		lib: lib, L: lua.NewState(lua.Options{SkipOpenLibs: true}), limit: newLimit(),
 		scripts: map[string]*lua.LFunction{}, where: map[string]string{},
@@ -327,8 +326,6 @@ func (in *interpreter) kinds() map[string]func(*definition) {
 		"item":       func(d *definition) { in.cards[CardID(d.id)] = in.readItem(d) },
 		"class":      func(d *definition) { in.classes = append(in.classes, in.readClass(d)) },
 		"fragment":   func(d *definition) { in.fragments[FragmentID(d.id)] = in.readFragment(d) },
-		"talent":     func(d *definition) { in.talents[TalentID(d.id)] = in.readTalent(d) },
-		"tree":       func(d *definition) { in.trees = append(in.trees, readTree(d)) },
 		"chain":      func(d *definition) { in.chains = append(in.chains, readChain(d)) },
 		"adventurer": func(d *definition) { in.adventurers = append(in.adventurers, in.readAdventurer(d)) },
 		"enemy":      func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) },
@@ -426,6 +423,7 @@ func (in *interpreter) addGlobals() {
 	in.you = view(L, "you", youFields, youQuestions, "")
 	in.victory = view(L, "fight", victoryFields, nil, "")
 	in.floor = view(L, "floor", floorFields, floorQuestions, "")
+	in.offer = view(L, "offer", askingFields, nil, "")
 	L.SetGlobal("math", &lua.LUserData{Metatable: view[any](L, "math", nil, mathFunctions, "")})
 	means := in.deedWords()
 	L.SetMetatable(L.Get(lua.GlobalsIndex), L.SetFuncs(L.NewTable(), map[string]lua.LGFunction{
@@ -449,11 +447,11 @@ func (in *interpreter) addGlobals() {
 func called(kind, id string) string { return fmt.Sprintf("%s %q", kind, id) }
 
 // check looks at how everything fits together, once it's all been read, because
-// the files can be in any order. The talents go first, because that's what puts each
+// the files can be in any order. The classes go first, because that's what puts each
 // card in your deck, or lets you earn it.
 func (in *interpreter) check() error {
 	for _, check := range []func() error{
-		in.checkTalents, in.checkClasses, in.checkFragments, in.checkChains, in.checkPromises, in.checkCards, in.checkRewordings, in.checkAuras, in.checkAdventurers, in.checkEnemies, in.checkAlways, in.checkDelveCards, in.checkDelves,
+		in.checkClasses, in.checkFragments, in.checkChains, in.checkPromises, in.checkCards, in.checkRewordings, in.checkAuras, in.checkAdventurers, in.checkEnemies, in.checkAlways, in.checkDelveCards, in.checkDelves,
 	} {
 		if err := check(); err != nil {
 			return err

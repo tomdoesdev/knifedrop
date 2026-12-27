@@ -9,7 +9,7 @@ import (
 type DeckEntry struct {
 	Card    CardID
 	Growth         // what you've done to them, which is the same for each
-	From    string // the talent or aura that put it there, or nothing if this fight did
+	From    string // the class or aura that put it there, or nothing if this fight did
 	Count   int
 	Cleared int // how many of those you've dealt with, until the next fight
 }
@@ -25,7 +25,7 @@ func (r *Run) Deck() []DeckEntry {
 		deck = tally(deck, card, from, slices.ContainsFunc(cleared, func(c Card) bool { return c.Num == card.Num }))
 	}
 	for _, card := range r.Cards {
-		add(card, card.Source())
+		add(card, r.Source(card))
 	}
 	auras := r.Auras()
 	for _, card := range others {
@@ -35,14 +35,16 @@ func (r *Run) Deck() []DeckEntry {
 }
 
 // Source is what put a card of your own in your deck.
-func (c Card) Source() string {
-	if c.Kind().Item() {
+func (p *Person) Source(c Card) string {
+	switch class := c.Kind().Class; {
+	case c.Kind().Item():
 		return "Equipment"
+	case !c.Found:
+		return p.Class.Kind().Name // you started with it
+	case class != "":
+		return class.Kind().Name
 	}
-	if c.Found {
-		return UnknownMemory
-	}
-	return c.Talent.name()
+	return UnknownMemory
 }
 
 // Kind is what each of them does.

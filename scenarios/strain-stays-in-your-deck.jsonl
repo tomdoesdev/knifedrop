@@ -1,5 +1,5 @@
 {"note":"Strain is still in your deck in the next fight. It doesn't touch your health or fill your bar."}
-{"run":{"seed":1,"added":["strain"],"deck":["debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","","rats[debug_rat+debug_rat]"]}}}
+{"run":{"seed":1,"added":["strain"],"deck":["debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","","rats[debug_rat+debug_rat]"]}}}
 {"walk":true,"expect":{"exertion":0,"strains":1,"hand":["debug_sweep","debug_sweep","debug_sweep","strain"]}}
 {"play":"debug_sweep","at":"r1","expect":{"run":{"strains":1,"added":["strain"],"health":50,"between":true}}}
 {"walk":true,"expect":{"exertion":0,"strains":1,"hand":["debug_sweep","debug_sweep","debug_sweep","strain"]}}

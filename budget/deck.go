@@ -15,7 +15,7 @@ import (
 type Deck struct {
 	Name       string           `json:"name"`
 	Adventurer sim.AdventurerID `json:"adventurer"`
-	Talents    []sim.TalentID   `json:"talents"` // only for what they do in a fight. Their cards are in Cards too
+	Class      sim.ClassID      `json:"class"` // for what's always true of you, or nothing for the adventurer's own
 	Cards      []sim.CardID     `json:"cards"`
 }
 

@@ -41,22 +41,8 @@ func (a *app) soon(v player.View) {
 	for _, e := range v.Enemies {
 		k.prepare(k.parts(string(e.ID))...)
 	}
-	if v.Undecided {
-		a.soonRemembered(v.Trees)
-	}
 	if v.Row != nil {
 		a.soonOnBoard(v.Row)
-	}
-}
-
-func (a *app) soonRemembered(trees []player.Tree) {
-	for _, t := range trees {
-		if !t.Open {
-			continue
-		}
-		for _, one := range t.Keystones {
-			a.soonDealt(one.Cards)
-		}
 	}
 }
 
@@ -75,8 +61,23 @@ func (a *app) soonOnBoard(r *player.Row) {
 			a.kit.prepare(a.kit.drawnOn(rowFace(*c))...)
 		}
 	}
-	if m := r.Map; m.To < len(m.Stops) {
-		a.kit.prepare("stops/" + string(m.Stops[m.To].ID))
+	a.soonAtStops(r)
+}
+
+// soonAtStops is whoever's on the map, and what's at the stops you could reach next.
+func (a *app) soonAtStops(r *player.Row) {
+	for _, s := range r.Map.Stops {
+		if s.Elite != nil {
+			a.kit.prepare(a.kit.parts(string(s.Elite.Leader))...)
+		}
+	}
+	if r.Map.From < len(r.Map.Stops) {
+		for _, to := range r.Map.Stops[r.Map.From].Paths {
+			a.kit.prepare("stops/" + string(r.Map.Stops[to].ID))
+		}
+	}
+	if r.Visit != nil {
+		a.kit.prepare("stops/" + string(r.Visit.ID))
 	}
 }
 
