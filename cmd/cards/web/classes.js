@@ -84,6 +84,7 @@ export function classTab({ state, ask, percent, toneOf, sentence, plainly, openC
   }
 
   function show(id = open) {
+    if (state.classes.length === 0) return; // the page is still loading
     open = find(id) ? id : state.classes[0].draft.id;
     message = "";
     last = "";

@@ -101,7 +101,12 @@ var rowDeeds = map[string]func(*given) rowDeed{
 		return rowDeed{n: once, enemy: id, show: unnumbered(SignSummoning), say: func(int) string { return article(id.Name()) + " joins your next fight" },
 			do: func(v *delver, _ int, _ passing) { v.follow(id) }}
 	},
-	"items": findDeed("items", "%d items", SignItems, (*delver).findItems),
+	"items": func(g *given) rowDeed {
+		r := findDeed("items", "%d items", SignItems, (*delver).findItems)(g)
+		r.found = plural("item")
+		r.say = func(n int) string { return "find " + r.found(n) }
+		return r
+	},
 
 	// To the card itself.
 	growing: func(*given) rowDeed {
@@ -188,6 +193,16 @@ func mapDeed(text, sign string) func(*given) rowDeed {
 
 func counting(format string) func(int) string {
 	return func(n int) string { return fmt.Sprintf(format, n) }
+}
+
+// plural is how many there are of something, such as 1 item or 2 items.
+func plural(one string) func(int) string {
+	return func(n int) string {
+		if n == 1 {
+			return "1 " + one
+		}
+		return fmt.Sprintf("%d %ss", n, one)
+	}
 }
 
 func numberedAs(sign string) func(int) Signs {

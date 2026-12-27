@@ -84,7 +84,7 @@ func (a *app) who(p pen) {
 func (p pen) posedBy(a *app, id string, x, tall float64) { a.posed(p, id, x, ground850, tall) }
 
 func (a *app) person(p pen, one sim.Adventurer, x, w float64, chosen bool) {
-	const y, h = 240.0, 580.0
+	const y, h = 212.0, 680.0
 	p.notched(x, y, w, h, 20, pick(chosen, lamp, pick(a.hot("who"+string(one.ID)), slate, hex("#2a2140"))))
 	p.notched(x+6, y+6, w-12, h-12, 17, ink)
 	p.write(bold, 58, x+38, y+68, bone, left, one.Name)
@@ -95,9 +95,13 @@ func (a *app) person(p pen, one sim.Adventurer, x, w float64, chosen bool) {
 	for _, entry := range []struct{ title, text string }{
 		{"Passive", one.Passive},
 		{one.AbilityName + ": once each fight", one.Ability},
+		{"Every " + one.Class.Kind().Name, one.Class.Kind().Always},
 	} {
+		if entry.text == "" {
+			continue
+		}
 		p.fitted(label, 24, x+38, at, w-76, pale, left, entry.title)
-		at += p.paragraph(plain, 25, x+38, at+24, w-76, bone, left, entry.text) + 64
+		at += p.paragraph(plain, 25, x+38, at+24, w-76, bone, left, entry.text) + 60
 	}
 	p.fitted(label, 24, x+38, y+h-58, w-76, bone, left, fmt.Sprintf("Recovers %d exertion each turn. Equipment slots: %d", one.Recovery, one.Slots))
 }
