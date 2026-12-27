@@ -244,19 +244,19 @@ func (a *app) aboutCard(c player.Card) *tip {
 	t := describing(c.Name, c.Text, c.Words, c.Notes, c.Super)
 	t.rows = append(t.rows, whyNow(c)...)
 	if c.Overexerts {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignOverexerts}}, pick(c.Item, "This overexerts you. You equip it, get a Strain, and your turn ends", "This overexerts you. The card happens twice, you get a Strain, and your turn ends")})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignOverexerts}}, text: pick(c.Item, "This overexerts you. You equip it, get a Strain, and your turn ends", "This overexerts you. The card happens twice, you get a Strain, and your turn ends")})
 	}
 	if c.Repeats {
 		t.rows = append(t.rows, tipRow{text: "An attack missed you, so this attack happens twice"})
 	}
 	if c.Bonus > 0 && len(c.Words) == 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDamaging, N: c.Bonus, Plus: true}}, "Extra damage it would do now"})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignDamaging, N: c.Bonus, Plus: true}}, text: "Extra damage it would do now"})
 	}
 	if c.Then.Loses > 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignHurting, N: c.Then.Loses}}, "Health you would lose, because this ends your turn"})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignHurting, N: c.Then.Loses}}, text: "Health you would lose, because this ends your turn"})
 	}
 	if c.Loud {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: "loud"}}, "This is loud, so it adds threat"})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: "loud"}}, text: "This is loud, so it adds threat"})
 	}
 	return t
 }
@@ -271,9 +271,9 @@ func whyNow(c player.Card) []tipRow {
 	case !c.Timely:
 		return nil
 	case c.Continues:
-		return []tipRow{{sim.Signs{{Means: sim.SignChaining}}, "It's next in your chain"}}
+		return []tipRow{{signs: sim.Signs{{Means: sim.SignChaining}}, text: "It's next in your chain"}}
 	case c.Steadies():
-		return []tipRow{{sim.Signs{{Means: sim.SignDodged}}, "You could dodge again"}}
+		return []tipRow{{signs: sim.Signs{{Means: sim.SignDodged}}, text: "You could dodge again"}}
 	}
 	return nil
 }
@@ -306,13 +306,13 @@ func (a *app) aboutPips(usable int) *tip {
 	v := a.view
 	t := says("Your exertion")
 	t.rows = append(t.rows,
-		tipRow{sim.Signs{{Means: sim.SignExerting, N: v.Exertion}}, fmt.Sprintf("Exertion you have used, out of %d", usable)},
-		tipRow{sim.Signs{{Means: sim.SignBreathing, N: max(0, v.Exertion-v.NextBar)}}, "Exertion you would recover if you ended your turn now"})
+		tipRow{signs: sim.Signs{{Means: sim.SignExerting, N: v.Exertion}}, text: fmt.Sprintf("Exertion you have used, out of %d", usable)},
+		tipRow{signs: sim.Signs{{Means: sim.SignBreathing, N: max(0, v.Exertion-v.NextBar)}}, text: "Exertion you would recover if you ended your turn now"})
 	if v.Footing.Fleet {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDodged}}, v.Footing.Describe()})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignDodged}}, text: v.Footing.Describe()})
 	}
 	if v.Locks > 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignOverexerts}, {Means: sim.SignThen}, {Means: sim.SignLocking, N: v.Locks}}, "Exertion that locks if you overexert and don't defeat an enemy"})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignOverexerts}, {Means: sim.SignThen}, {Means: sim.SignLocking, N: v.Locks}}, text: "Exertion that locks if you overexert and don't defeat an enemy"})
 	}
 	return t
 }

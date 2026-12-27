@@ -196,22 +196,22 @@ func (a *app) drawYou(p pen) {
 	if v.Dies {
 		p.symbol(sim.SignDying, youAt, floor-youTall-44, 58, red)
 	}
-	a.coins(p, v.Auras, youAt, floor+66, 30)
-	a.zone(zone{id: "you", x: youAt - 110, y: floor - youTall, w: 220, h: youTall + 40, drop: a.dropped, tip: func() *tip { return a.aboutYou() }})
+	a.coins(p, v.Auras, youAt, 30, 250, 0)
+	a.zone(zone{id: "you", x: youAt - 110, y: floor - youTall, w: 220, h: youTall + coinsEnd - floor, drop: a.dropped, tip: func() *tip { return a.aboutYou() }})
 }
 
 func (a *app) aboutYou() *tip {
 	v := a.view
 	t := says(v.Adventurer.Name, v.Adventurer.Passive)
 	if v.Loses > 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignHurting, N: v.Loses}}, pick(v.Dies, "Health you lose when your turn ends. This kills you", "Health you lose when your turn ends")})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignHurting, N: v.Loses}}, text: pick(v.Dies, "Health you lose when your turn ends. This kills you", "Health you lose when your turn ends")})
 	}
 	if v.Dodges.Damage > 0 {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDodged, N: v.Dodges.Damage}}, fmt.Sprintf("Damage you dodge. This uses %d exertion", v.Dodges.Cost)})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignDodged, N: v.Dodges.Damage}}, text: fmt.Sprintf("Damage you dodge. This uses %d exertion", v.Dodges.Cost)})
 	}
 	t.rows = append(t.rows, a.aurasInWords(a.affecting(v.Auras))...)
 	if v.Warning != "" {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignBadCard}}, v.Warning})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignBadCard}}, text: v.Warning})
 	}
 	return t
 }
@@ -219,14 +219,7 @@ func (a *app) aboutYou() *tip {
 func (a *app) aurasInWords(auras []player.Aura) []tipRow {
 	var rows []tipRow
 	for _, each := range auras {
-		text := each.Name + ": " + each.Text
-		switch {
-		case len(each.From) > 0:
-			text += ". " + sentence(strings.Join(each.From, ", "))
-		case each.Left > 0:
-			text += fmt.Sprintf(". Turns left: %d", each.Left)
-		}
-		rows = append(rows, tipRow{a.auraSign(each), text})
+		rows = append(rows, tipRow{signs: a.auraSign(each), name: each.Name, lasts: each.Lasts, text: sentence(each.Text)})
 	}
 	return rows
 }
@@ -248,18 +241,56 @@ func (a *app) affecting(auras []player.Aura) []player.Aura {
 	})
 }
 
-// coins is what's stuck to someone.
+// Where the coins under someone go. Two rows have to fit between their health and your cards.
+const (
+	coinsAt     = floor + 84
+	coinsEnd    = coinsAt + 26 // you can point at them as far down as this
+	coinsApart  = 35.0
+	coinsPaired = 25.0 // the biggest they can be in two rows
+	coinsSmall  = 20.0 // any smaller than this in one row, and they go in two
+	dotRoom     = 32.0 // for the dot that marks a rank, in the middle of the upper row
+)
+
+// coins is what's stuck to someone. The gap is for anything the upper of two rows has to go around.
 // How strong each one is only shows when you point at them, because it never changes.
-func (a *app) coins(p pen, auras []player.Aura, x, y, size float64) {
+func (a *app) coins(p pen, auras []player.Aura, x, size, room, gap float64) {
 	var line sim.Signs
 	for _, each := range a.affecting(auras) {
 		sign := a.auraSign(each)[0]
 		sign.N = each.Stacks
 		line = append(line, sign)
 	}
-	if len(line) > 0 {
-		p.fittedSigns(line, x, y+size*.6, size, 204, middle, onDark)
+	groups, size := a.kit.layCoins(line, size, room, gap)
+	for _, g := range groups {
+		p.signs(g.line, x+g.x, g.y, size, g.from, onDark)
 	}
+}
+
+// coinGroup is some coins side by side. Its place is from the middle of whoever has them.
+type coinGroup struct {
+	line sim.Signs
+	x, y float64
+	from align
+}
+
+// layCoins splits them into two rows if they'd be too small to read in one, and says how big to
+// make them.
+func (k *kit) layCoins(line sim.Signs, size, room, gap float64) ([]coinGroup, float64) {
+	fits := func(size float64, row sim.Signs, room float64) float64 {
+		return size * min(1, room/max(1, k.signsWidth(row, size)))
+	}
+	if one := fits(size, line, room); one >= coinsSmall {
+		return []coinGroup{{line, 0, coinsAt, middle}}, one
+	}
+	const upper, lower = coinsAt - coinsApart*.8, coinsAt + coinsApart*.2
+	side := (len(line) + 1) / 4 // of the gap
+	most := min(size, coinsPaired)
+	if gap == 0 {
+		half := (len(line) + 1) / 2
+		return []coinGroup{{line[:half], 0, upper, middle}, {line[half:], 0, lower, middle}}, fits(most, line[:half], room)
+	}
+	groups := []coinGroup{{line[:side], -gap / 2, upper, right}, {line[side : 2*side], gap / 2, upper, left}, {line[2*side:], 0, lower, middle}}
+	return groups, min(fits(most, groups[0].line, (room-gap)/2), fits(most, groups[2].line, room))
 }
 
 // health is a bar, with the part that's about to go in stripes.
@@ -338,12 +369,12 @@ func (a *app) aboutThem(p pen, e player.Enemy, who *actor, t player.Target) {
 	if e.Shelter.Percent > 0 {
 		p.sheltered(who.x-wide/2-4, floor+22)
 	}
-	a.coins(p, e.Auras, who.x, floor+68, 27)
+	a.coins(p, e.Auras, who.x, 27, 206, dotRoom)
 	a.plan(p, e, who.x, t.Breaks)
 	if t.Dies {
 		p.symbol(sim.SignDying, who.x, 545, 96, red)
 	}
-	a.zone(zone{id: rankID(e.At), x: who.x - 105, y: 130, w: 210, h: 660, do: a.aimAt(e.At), drop: a.aimAt(e.At), tip: func() *tip { return a.aboutEnemy(e) }})
+	a.zone(zone{id: rankID(e.At), x: who.x - 105, y: 130, w: 210, h: coinsEnd - 130, do: a.aimAt(e.At), drop: a.aimAt(e.At), tip: func() *tip { return a.aboutEnemy(e) }})
 }
 
 // sheltered is the shield on the end of someone's health bar, while hits hardly hurt them.
@@ -369,21 +400,29 @@ func sentence(s string) string {
 }
 
 func (a *app) aboutEnemy(e player.Enemy) *tip {
-	t := noting(e.Name, e.Plan, e.Notes)
+	t := noting(e.Name, e.Plan, unsaid(e))
 	if e.Breaks > 0 {
-		t.rows = slices.Insert(t.rows, 1, tipRow{sim.Signs{{Means: sim.SignBreaking, N: e.Breaks}}, "Damage you need to break this move"})
+		t.rows = slices.Insert(t.rows, 1, tipRow{signs: sim.Signs{{Means: sim.SignBreaking, N: e.Breaks}}, text: "Damage you need to break this move"})
 	}
 	if text := e.Shelter.Describe(); text != "" {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignBlocking}}, text})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignBlocking}}, text: text})
 	}
 	if e.FromBack {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignRetreats}}, "It must be in the back ranks to do this"})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignRetreats}}, text: "It must be in the back ranks to do this"})
 	}
 	t.rows = append(t.rows, a.aurasInWords(e.Auras)...)
 	if e.Leaves != "" {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignDying}}, "If you defeat it, " + e.Leaves})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignDying}}, text: "If you defeat it, " + e.Leaves})
 	}
 	return t
+}
+
+// unsaid is what the things in their plan mean, apart from any that's already on them, because
+// that has a row of its own.
+func unsaid(e player.Enemy) []sim.Note {
+	return slices.DeleteFunc(slices.Clone(e.Notes), func(n sim.Note) bool {
+		return slices.ContainsFunc(e.Auras, func(on player.Aura) bool { return on.Name == n.Name && on.Text == n.Text })
+	})
 }
 
 // plan is what someone's about to do, on a cord over their head. The lower it is, the sooner.

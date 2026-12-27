@@ -32,7 +32,7 @@ func (a *app) stairReport(p pen) {
 
 func (a *app) stairHint(p pen, v player.Ahead) {
 	r := a.view.Row
-	text := "Pick a gold card. Point at one, or use the arrow keys, to see where it leads."
+	text := "Pick a lit card. Point at one, or use the arrow keys, to see where it leads."
 	switch {
 	case v.Keeper:
 		text = "Threat is full. You lose this route and fight the Keeper instead."

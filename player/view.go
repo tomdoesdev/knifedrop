@@ -122,7 +122,7 @@ type Aura struct {
 	Sign   sim.Sign   `json:"sign"`
 	Stacks int        `json:"stacks"` // 0 if it never stacks
 	Left   int        `json:"left"`   // turns, or 0 for the rest of the fight
-	From   []string   `json:"from"`   // each thing that gave it to them, and how much
+	Lasts  string     `json:"lasts"`  // how long it's for, in words, or nothing if it's for the rest of the fight
 }
 
 // Chain is one you've started. Finish it before your turn ends to earn a card.
@@ -466,7 +466,7 @@ func aimAt(f *sim.Fight, held sim.Card, use sim.Command) Target {
 
 func aurasOf(auras []sim.AuraOn) []Aura {
 	return list(auras, func(a sim.AuraOn) Aura {
-		v := Aura{ID: a.ID, Name: a.Name, Text: a.Explain(), Sign: a.Sign(a.Stacks, sim.Term{}), Stacks: a.Stacks, Left: a.Left, From: a.Sources()}
+		v := Aura{ID: a.ID, Name: a.Name, Text: a.Explain(), Sign: a.Sign(a.Stacks, sim.Term{}), Stacks: a.Stacks, Left: a.Left, Lasts: a.Lasts()}
 		if a.MaxStacks == 1 {
 			v.Stacks = 0
 		}

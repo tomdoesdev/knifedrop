@@ -201,12 +201,12 @@ func aboutStop(s player.Stop) *tip {
 	}
 	classes := strings.Join(s.Elite.Classes, " and ")
 	t := says(s.Elite.Name, "This elite leads the fight at the end of the stair")
-	t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignImbuing, N: 1, Plus: true}}, "You get an imbue slot"})
+	t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignImbuing, N: 1, Plus: true}}, text: "You get an imbue slot"})
 	if s.Elite.Teaches {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignFragment}}, "Choose a memory fragment. Class: " + classes})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignFragment}}, text: "Choose a memory fragment. Class: " + classes})
 		return t
 	}
-	t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignNo}}, "You already have two classes, so you can't learn from this one. Class: " + classes})
+	t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignNo}}, text: "You already have two classes, so you can't learn from this one. Class: " + classes})
 	return t
 }
 

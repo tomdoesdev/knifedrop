@@ -40,7 +40,7 @@ const (
 
 // untils is all of them, and how to say each one.
 var untils = map[Until]string{
-	untilHit: "until the next hit", untilAttack: "until your next attack", untilDeath: "until the enemy that gave it is defeated (pauses while that enemy is off balance or Stunned)",
+	untilHit: "until the next hit", untilAttack: "until your next attack", untilDeath: "while the enemy that gave it is alive, and not off balance or Stunned",
 	atRest: "until you rest", atLevelEnd: "until you go down a level", atRunEnd: "for the rest of the run",
 }
 

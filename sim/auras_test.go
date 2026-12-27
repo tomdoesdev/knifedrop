@@ -428,3 +428,35 @@ func TestConditionsShowTheirTotal(t *testing.T) {
 		t.Errorf("exhausted: got %q, want %q", got, tired.Text)
 	}
 }
+
+// You need to know how much of an aura ends when, and not what gave it to you.
+func TestHowLongAnAuraLasts(t *testing.T) {
+	withContent(t, `
+effect { id = "debug_strong", name = "Strong", text = "hits do {n} more damage", adds = "damage_dealt" }
+aura { id = "debug_adding", name = "Adding", max_stacks = 99, effects = { debug_strong = 1 } }
+aura { id = "debug_longer", name = "Longer", max_stacks = 99, more = "lasts_longer", effects = { debug_strong = 1 } }
+aura { id = "debug_single", name = "Single", effects = { debug_strong = 1 } }`)
+	turns := func(n int) Term { return Term{Turns: n} }
+	for _, tc := range []struct {
+		aura  AuraID
+		gives []AuraStack
+		want  string
+	}{
+		{"debug_adding", []AuraStack{{Stacks: 2}}, ""},
+		{"debug_adding", []AuraStack{{Stacks: 2, Term: turns(1)}}, "for 1 turn"},
+		{"debug_adding", []AuraStack{{Stacks: 2, Term: turns(2)}, {Stacks: 3, Term: turns(2)}}, "for 2 turns"},
+		{"debug_adding", []AuraStack{{Stacks: 2}, {Stacks: 4, Term: Term{Until: untilHit}}, {Stacks: 1, Term: turns(2)}, {Stacks: 3, Term: turns(1)}, {Stacks: 1, Term: turns(2)}},
+			"3 for 1 turn, 2 for 2 turns, 4 until the next hit, 2 for the rest of the fight"},
+		{"debug_longer", []AuraStack{{Stacks: 2, Term: turns(2)}, {Stacks: 2, Term: turns(3)}}, "for 5 turns"},
+		{"debug_longer", []AuraStack{{Stacks: 2, Term: turns(2)}, {Stacks: 5, Term: turns(1)}}, "5 for 1 turn, then 2 for 2 turns"},
+		{"debug_single", []AuraStack{{Stacks: 1, Term: turns(3)}, {Stacks: 1, Term: turns(1)}}, "for 3 turns"},
+	} {
+		f, ogre := ogreFight()
+		for i, a := range tc.gives {
+			f.put(ogre, tc.aura, source{name: string(rune('a' + i))}, a.Stacks, a.Term)
+		}
+		if got := f.Auras(ogre)[0].Lasts(); got != tc.want {
+			t.Errorf("%s from %+v lasts %q, want %q", tc.aura, tc.gives, got, tc.want)
+		}
+	}
+}

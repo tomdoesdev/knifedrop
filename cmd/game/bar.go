@@ -58,7 +58,7 @@ func (a *app) eye(p pen) {
 func (a *app) aboutThreat() *tip {
 	t := says("Threat", "When this is full, you have to fight the Keeper")
 	if r := a.view.Row; r != nil {
-		t.rows = append(t.rows, tipRow{sim.Signs{{Means: sim.SignThreat, N: r.NextAt}}, r.Next})
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignThreat, N: r.NextAt}}, text: r.Next})
 	}
 	return t
 }
@@ -167,81 +167,4 @@ func (a *app) overlay(p pen) {
 	a.cover()
 	q := p.faded((a.now - a.opened) / 130)
 	show(q)
-}
-
-// explain says what you're pointing at in words, if you wait a moment.
-func (a *app) explain(p pen) {
-	const wait = 330
-	z := a.ptr.pointedAt() // from this frame, because the last one's could be about something that's gone
-	if z == nil || z.tip == nil || a.now-a.ptr.since < wait || a.ptr.dragging || a.ptr.quiet || a.next != nil || a.fade != nil {
-		return
-	}
-	q := p.faded((a.now - a.ptr.since - wait) / 110)
-	t := z.tip()
-	tall := a.kit.tipHeight(t)
-	from, to := z.edges()
-	x := to + 18
-	if x+tipWide > wide-16 {
-		x = from - tipWide - 18
-	}
-	x = max(16, min(wide-16-tipWide, x))
-	y := max(84, min(high-20-tall, z.y+z.h/2-tall/2))
-	q.tip(t, x, y, tall)
-}
-
-// How a tip's laid out.
-const (
-	tipWide  = 430.0
-	tipSigns = 128.0
-	tipSign  = 88.0 // for only one
-	tipSize  = 24.0
-)
-
-func (r tipRow) room() (indent, room float64) {
-	if len(r.signs) == 0 {
-		return 0, tipWide - 48
-	}
-	indent = pick(len(r.signs) == 1, tipSign, tipSigns)
-	return indent, tipWide - 48 - indent
-}
-
-const lineHigh = 1.24 // the same as a paragraph
-
-func (k *kit) rowHeight(r tipRow) float64 {
-	_, room := r.room()
-	n := 0.0
-	if r.text != "" {
-		n = float64(len(k.wrap(plain, tipSize, room, r.text)))
-	}
-	return max(pick(len(r.signs) > 0, 44.0, 0), n*tipSize*lineHigh) + 12
-}
-
-func (k *kit) tipHeight(t *tip) float64 {
-	tall := 74.0 + k.descriptionLayout(t.body, tipSize, tipWide-48).height()
-	for _, r := range t.rows {
-		tall += k.rowHeight(r)
-	}
-	return tall
-}
-
-func (p pen) tip(t *tip, x, y, tall float64) {
-	p.notched(x-6, y-6, tipWide+12, tall+12, 14, ink)
-	p.notched(x, y, tipWide, tall, 11, bone)
-	p.fitted(bold, 31, x+24, y+38, tipWide-48, ink, left, t.title)
-	y += 66
-	body := p.kit.descriptionLayout(t.body, tipSize, tipWide-48)
-	p.description(body, x+24, y, left)
-	y += body.height()
-	for _, r := range t.rows {
-		h := p.kit.rowHeight(r)
-		indent, room := r.room()
-		if indent > 0 {
-			p.fittedSigns(r.signs, x+24, y+22, 34, indent-12, left, onPaper)
-		}
-		if r.text != "" {
-			n := float64(len(p.kit.wrap(plain, tipSize, room, r.text)))
-			p.paragraph(plain, tipSize, x+24+indent, y+pick(indent > 0, max(0, 22-n*tipSize*lineHigh/2), 0), room, hex("#2a2140"), left, r.text)
-		}
-		y += h
-	}
 }

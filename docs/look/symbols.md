@@ -32,4 +32,4 @@ The six dots on a card match the six places on the floor. Count from the left, i
 
 A round symbol marks an [aura](../auras.md). A blue rim means it helps whoever has it, even an enemy. A red rim means it hurts them. The number shows its strength.
 
-Each small diamond above the rim stands for one turn. There’s room for five diamonds. Point at the effect for details.
+Each small diamond above the rim stands for one turn. There’s room for five diamonds. Point at the person who has it for details. If parts of an effect end at different times, you see how much ends when, such as “3 for 1 turn, 4 for 2 turns” [Example].

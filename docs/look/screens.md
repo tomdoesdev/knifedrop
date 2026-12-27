@@ -28,7 +28,7 @@ To try the choices below, run `mise run game -- -replay scenarios/stair-start.js
 
 ![The Chest opens Skeletons and Rats. A lock covers the Unknown memory between them.](built/board.png)
 
-Read the stair from the bottom up. The gold borders show your next choices. To try the locked memory, select Skeletons in **Your hand** on the left, then the memory. You’ll have to fight the Skeletons first. Choose **Undo** to return to the fork.
+Read the stair from the bottom up. The lit cards are your next choices. Point at one to light up the cards it leads to. Everything else falls into shadow. To try the locked memory, select Skeletons in **Your hand** on the left, then the memory. You’ll have to fight the Skeletons first. Choose **Undo** to return to the fork.
 
 **Why does the route cost 3 threat?** The journey costs 1. Keeping Skeletons in hand costs another 2. Point at a choice to see how it changes the forecast on the right. The rewards assume you win every fight.
 

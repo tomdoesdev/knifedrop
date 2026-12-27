@@ -1,10 +1,6 @@
 package sim
 
-import (
-	"cmp"
-	"fmt"
-	"slices"
-)
+import "slices"
 
 // Subject is someone who can have auras: You, or an enemy, counting from 1.
 type Subject int
@@ -87,12 +83,11 @@ type AuraOn struct {
 	on     holder
 	Stacks int
 	Left   int     // turns until the last of it ends, or 0 for the rest of the fight
-	Parts  []Share // where it all came from
+	Parts  []Share // what each source gave them. lasting.go says when they end
 }
 
 // Share is what one source gave someone.
 type Share struct {
-	From   string // for the player, or nothing if it's only from itself
 	Stacks int
 	Term
 }
@@ -100,35 +95,8 @@ type Share struct {
 // Adds is how much an aura adds to a number, with every stack counted.
 func (a AuraOn) Adds(s Stat) int { return a.Stacks * a.adds(s) }
 
-// Explain is what it's doing to whoever has it, with every stack counted, and what ends it if
-// that's the same for all of it.
-func (a AuraOn) Explain() string {
-	var t Term
-	for i, p := range a.Parts {
-		if i > 0 && p.Until != t.Until {
-			return a.words(a.Stacks, a.on)
-		}
-		t.Until = p.Until
-	}
-	return a.explained(a.Stacks, a.on, t)
-}
-
-// Sources is each thing that gave them some, and how long it's for, if there's anything to
-// say that the total doesn't.
-func (a AuraOn) Sources() []string {
-	from := []string{}
-	for _, p := range a.Parts {
-		if len(a.Parts) == 1 && p.From == "" {
-			return from
-		}
-		from = append(from, p.describe())
-	}
-	return from
-}
-
-func (p Share) describe() string {
-	return fmt.Sprintf("%d from %s%s", p.Stacks, cmp.Or(p.From, "something in this fight"), p.words())
-}
+// Explain is what it's doing to whoever has it, with every stack counted.
+func (a AuraOn) Explain() string { return a.words(a.Stacks, a.on) }
 
 // include counts one more grant.
 func (a *AuraOn) include(g grant) {
@@ -142,7 +110,7 @@ func (a *AuraOn) include(g grant) {
 	default:
 		a.Left = max(a.Left, g.left)
 	}
-	a.Parts = append(a.Parts, Share{From: g.from.called(g.aura), Stacks: g.stacks, Term: Term{Turns: g.left, Until: g.until}})
+	a.Parts = append(a.Parts, Share{Stacks: g.stacks, Term: Term{Turns: g.left, Until: g.until}})
 }
 
 // called is how to say what a source is, or nothing if that says nothing new.

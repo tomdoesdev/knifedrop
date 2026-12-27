@@ -208,7 +208,7 @@ func (s screen) notes(all []sim.Note) {
 	said := map[string]bool{}
 	for _, n := range all {
 		if !said[n.Name] {
-			s.say("  %s: %s", n.Name, n.Text)
+			s.say("  %s: %s", n.Name, n.Whole())
 		}
 		said[n.Name] = true
 	}
@@ -411,22 +411,28 @@ func (s screen) piles() {
 }
 
 func aura(a player.Aura) string {
-	name := strings.ToLower(a.Name)
-	if a.Stacks > 0 {
-		name += fmt.Sprintf(" (%d)", a.Stacks)
-	}
+	name := counted(a)
 	if a.Left > 0 {
 		name += fmt.Sprintf(", turns left: %d", a.Left)
 	}
 	return name
 }
 
-// condition is what one does, and everything that gave it to them.
-func (s screen) condition(before string, a player.Aura) {
-	s.say("%s%s: %s", before, aura(a), a.Text)
-	for _, from := range a.From {
-		s.say("    %s", from)
+func counted(a player.Aura) string {
+	name := strings.ToLower(a.Name)
+	if a.Stacks > 0 {
+		name += fmt.Sprintf(" (%d)", a.Stacks)
 	}
+	return name
+}
+
+// condition is what one does, and how long it's for.
+func (s screen) condition(before string, a player.Aura) {
+	lasts := ""
+	if a.Lasts != "" {
+		lasts = " (" + a.Lasts + ")"
+	}
+	s.say("%s%s: %s%s", before, counted(a), a.Text, lasts)
 }
 
 func auras(all []player.Aura) string {

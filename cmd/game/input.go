@@ -30,6 +30,7 @@ type zone struct {
 	tip        func() *tip // put together only when you're pointing at it
 	tag        sim.Keyword // if this is only one keyword on a card
 	clear      [2]float64  // the edges of what it's on, if that's wider, so a tip doesn't cover it
+	seen       float64     // the top of whatever's above it that a tip mustn't cover, or 0
 }
 
 // edges are where a tip can start.
@@ -42,57 +43,6 @@ func (z zone) edges() (left, right float64) {
 
 func (z zone) has(x, y float64) bool {
 	return x >= z.x && x < z.x+z.w && y >= z.y && y < z.y+z.h
-}
-
-// tip is what something means, in words. You see it by pointing at something and waiting.
-type tip struct {
-	body  sim.Description
-	title string
-	rows  []tipRow
-}
-
-type tipRow struct {
-	signs sim.Signs
-	text  string
-}
-
-func says(title string, lines ...string) *tip {
-	t := &tip{title: title}
-	for _, line := range lines {
-		if line != "" {
-			t.rows = append(t.rows, tipRow{text: line})
-		}
-	}
-	return t
-}
-
-// noting is what a card does, and then what anything it names means.
-func noting(name, words string, notes []sim.Note, more ...string) *tip {
-	t := says(name, sentence(words))
-	for _, n := range notes {
-		row := tipRow{text: n.Name + ": " + n.Text}
-		if n.Sign.Means != "" { // a keyword has no picture
-			row.signs = sim.Signs{n.Sign}
-		}
-		t.rows = append(t.rows, row)
-	}
-	t.rows = append(t.rows, says("", more...).rows...)
-	return t
-}
-
-// describing keeps the same words and values on the face and in the larger tip.
-func describing(name, fallback string, words sim.Description, notes []sim.Note, more ...string) *tip {
-	if len(words) == 0 {
-		return noting(name, fallback, notes, more...)
-	}
-	t := noting(name, "", notes, more...)
-	t.body = words
-	return t
-}
-
-// saying is a tip that's only words.
-func saying(title string, lines ...string) func() *tip {
-	return func() *tip { return says(title, lines...) }
 }
 
 // pointer is what's under the mouse, and what it's holding.
