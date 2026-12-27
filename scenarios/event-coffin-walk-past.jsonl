@@ -1,7 +1,7 @@
 {"note":"You can walk past a coffin. Nothing happens, and it isn't a rest, so you're still tired from the fight before it."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","path":["camp"],"row":["rats[rat]","coffin","rats[rat]"]},"equipped":["greatsword"]},"expect":{"run":{"delve":{"ahead":{"tired":[false,true],"odds":["2 of 4"]}}}}}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"crown","path":["camp"],"row":["rats[debug_rat]","coffin","rats[debug_rat]"]},"equipped":["debug_sword"]},"expect":{"run":{"delve":{"ahead":{"tired":[false,true],"odds":["2 of 4"]}}}}}
 {"walk":true}
-{"activate":"greatsword"}
-{"play":"wide_swing"}
+{"activate":"debug_sword"}
+{"play":"debug_sword_swing"}
 {"walk":true,"expect":{"run":{"between":true,"delve":{"following":[]}}}}
-{"walk":true,"expect":{"enemies":[{"at":"r1","id":"rat"}],"auras":{"cleaving":3,"arriving_tired":1}}}
+{"walk":true,"expect":{"enemies":[{"at":"r1","id":"debug_rat"}],"auras":{"cleaving":3,"arriving_tired":1}}}

@@ -1,4 +1,4 @@
 {"note":"Block helps on the turn you overexert, but if that costs you your next turn, it's gone before the enemies act again."}
-{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"locked":6,"hand":["hunker","roundhouse"],"enemies":[{"id":"rat","at":"r1","health":18}]}}
-{"play":"hunker","expect":{"block":11,"exertion":3}}
-{"play":"roundhouse","expect":{"health":50,"block":0,"locked":8}}
+{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"locked":6,"hand":["debug_huge_block","debug_sweep"],"enemies":[{"id":"debug_rat","at":"r1","health":18}]}}
+{"play":"debug_huge_block","expect":{"block":11,"exertion":3}}
+{"play":"debug_sweep","expect":{"health":50,"block":0,"locked":8}}

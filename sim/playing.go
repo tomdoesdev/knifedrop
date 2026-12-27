@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"fmt"
 	"slices"
 )
 
@@ -27,7 +26,7 @@ func (f *Fight) canPlay(c Command) error {
 
 func (f *Fight) canPlayCard(card CardKind, c Command) error {
 	switch {
-	case card.Play == nil:
+	case card.Play == nil, card.Has(Unplayable):
 		return ErrUnplayable
 	case card.Targeted:
 		return f.checkTarget(card, c.Target)
@@ -46,13 +45,12 @@ func (f *Fight) play(c Command) {
 	f.emit(cardEvent(CardPlayed, card))
 	cost, overexerted := f.Cost(card), f.WouldOverexert(card)
 	enemies := len(f.Enemies)
-	f.chosen = c
+	f.chosen, f.tooFar = c, overexerted
 	f.playFromHand(card, c.Target)
 	f.chosen = Command{}
 	if len(f.Enemies) == 0 {
 		f.fought.LastHeld = card.held
 	}
-	f.usedUp = false
 	if do := card.Kind().onPlay; do != nil {
 		f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
 	}
@@ -69,9 +67,9 @@ func (f *Fight) play(c Command) {
 		f.follow(card)
 		return
 	}
-	unplayed := f.breaths() // before you're winded, because they still count this turn
+	left := f.resting() // before you're winded, because they still count this turn
 	f.tireOut(len(f.Enemies) < enemies)
-	f.enemiesAct(unplayed)
+	f.enemiesAct(left)
 }
 
 // pushTooFar puts a Strain in your deck. Locked pips are what it costs you now, so this is for later.
@@ -88,8 +86,12 @@ func (f *Fight) putAway(card Card) {
 	if card.Kind().Item() {
 		return
 	}
+	k := f.Kind(card)
 	card = card.afterHolding()
-	if f.usedUp || card.Fleeting() {
+	if k.Has(Purge) {
+		f.forgo(card.Num)
+	}
+	if k.Has(Expend) || k.Has(Purge) || card.Fleeting() {
 		f.Graveyard = append(f.Graveyard, card)
 		return
 	}
@@ -195,28 +197,9 @@ func (f *Fight) canGiveUp(cards []int) error {
 	return nil
 }
 
-// canDrop is for when your hand is too full. You can't do anything else until it isn't.
-func (f *Fight) canDrop(c Command) error {
-	switch {
-	case f.Drop == 0:
-		return ErrNoDrop
-	case c.Kind != DropCards, len(c.Discard) != f.Drop:
-		return fmt.Errorf("your hand is too full. Cards to discard first: %d", f.Drop)
-	}
-	return f.canGiveUp(c.Discard)
-}
-
-func (f *Fight) drop(c Command) {
-	var kept []Card
-	for i, card := range f.Hand {
-		if !slices.Contains(c.Discard, i) {
-			kept = append(kept, card)
-			continue
-		}
-		f.Discard = append(f.Discard, card.afterHolding())
-		f.emit(cardEvent(CardDropped, card))
-	}
-	f.Hand, f.Drop = kept, 0
+// forgo takes a card out of your own deck, for the rest of the run.
+func (f *Fight) forgo(num int) {
+	f.Cards = slices.DeleteFunc(slices.Clone(f.Cards), func(c Card) bool { return c.Num == num })
 }
 
 // stillHolding is what cards that get in your way do as your turn ends.
@@ -228,20 +211,29 @@ func (f *Fight) stillHolding() {
 	}
 }
 
-// vanish takes a card you're holding out of the fight altogether, so it isn't in any pile.
-func (f *Fight) vanish(num int) {
-	f.Hand = slices.DeleteFunc(f.Hand, func(c Card) bool { return c.Num == num })
-}
-
-// letGo discards one card you're holding, without you choosing to.
-func (f *Fight) letGo(num int) {
-	i := slices.IndexFunc(f.Hand, func(c Card) bool { return c.Num == num })
-	if i < 0 {
-		return
+// discardHand is your turn ending. Ethereal cards go first, then everything that you can't keep.
+func (f *Fight) discardHand() {
+	var kept []Card
+	discarded := 0
+	for _, card := range f.Hand {
+		k := f.Kind(card)
+		switch {
+		case card.fresh:
+			card.fresh = false
+			kept = append(kept, card)
+		case k.Has(Ethereal):
+			f.Graveyard = append(f.Graveyard, card.afterHolding())
+			f.emit(cardEvent(CardFaded, card))
+		case k.Has(Retain):
+			kept = append(kept, card)
+		default:
+			f.Discard = append(f.Discard, card.afterHolding())
+			discarded++
+		}
 	}
-	card := takeOut(&f.Hand, i)
-	f.Discard = append(f.Discard, card.afterHolding())
-	f.emit(cardEvent(CardDropped, card))
+	if f.Hand = kept; discarded > 0 {
+		f.emit(Event{Kind: HandDiscarded, Amount: discarded})
+	}
 }
 
 func (f *Fight) clear(c Command) {

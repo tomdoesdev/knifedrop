@@ -1,7 +1,6 @@
 package budget
 
 import (
-	"io/fs"
 	"math"
 	"os"
 	"strings"
@@ -23,36 +22,25 @@ exception { card = "test_free", why = "it's a test" }
 
 // Every one of these goes from Lua, through the game's own reader, to a number of points.
 const testCards = `
-local function suits() return 2 end
-card { id = "test_blows", name = "Blows", cost = 1, on_use = { damage(2, 3) }, suits = suits }
-card { id = "test_front", name = "Front", cost = 1, on_use = { damage(6) }, range = { 1, 2 }, in_range = { draw_bonus(1) }, suits = suits }
-card { id = "test_back", name = "Back", cost = 1, on_use = { damage(6) }, range = { 4, 6 }, in_range = { block(2) }, suits = suits }
-card { id = "test_bleed", name = "Bleed", cost = 1, on_use = { apply("bleeding", 4, 2) }, suits = suits }
-card { id = "test_all", name = "All", cost = 1, on_use = { block(2), apply_all("vulnerability", 2, 2) }, suits = suits }
-card { id = "test_loud", name = "Loud", cost = 2, on_use = { damage(17) }, on_play = { threat(1) }, suits = suits }
-card { id = "test_free", name = "Free", cost = 0, on_use = { damage(50) }, suits = suits }
-card { id = "test_strike", name = "Strike", cost = 1, on_strike = { damage(30) }, suits = suits }
-card { id = "test_stand", name = "Stand", cost = 1, on_turn = { damage(5) }, suits = suits }
-card { id = "test_push", name = "Push", cost = 1, on_use = { damage(9), push() }, suits = suits }
+card { id = "test_blows", name = "Blows", cost = 1, on_use = { damage(2, 3) } }
+card { id = "test_front", name = "Front", cost = 1, on_use = { damage(6) }, range = { 1, 2 }, in_range = { draw_bonus(1) } }
+card { id = "test_back", name = "Back", cost = 1, on_use = { damage(6) }, range = { 4, 6 }, in_range = { block(2) } }
+card { id = "test_bleed", name = "Bleed", cost = 1, on_use = { apply("bleeding", 4, 2) } }
+card { id = "test_all", name = "All", cost = 1, on_use = { block(2), apply_all("vulnerability", 2, 2) } }
+card { id = "test_wide", name = "Wide", cost = 1, on_use = { damage_ranks(1, 2, 6) } }
+card { id = "test_rank", name = "Rank", cost = 1, on_use = { damage_ranks(3, 3, 9) } }
+card { id = "test_loud", name = "Loud", cost = 2, on_use = { damage(17) }, on_play = { threat(1) } }
+card { id = "test_free", name = "Free", cost = 0, on_use = { damage(50) } }
+card { id = "test_strike", name = "Strike", cost = 1, on_strike = { damage(30) } }
+card { id = "test_stand", name = "Stand", cost = 1, on_turn = { damage(5) } }
+card { id = "test_push", name = "Push", cost = 1, on_use = { damage(9), push() } }
 `
 
 // loadCards adds the ones above to the real ones, because the rules need some of those.
 func loadCards(t *testing.T) {
 	t.Helper()
-	files := fstest.MapFS{"cards/test.lua": {Data: []byte(testCards)}}
-	real := os.DirFS("../assets/content")
-	err := fs.WalkDir(real, ".", func(name string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() {
-			return err
-		}
-		text, err := fs.ReadFile(real, name)
-		files[name] = &fstest.MapFile{Data: text}
-		return err
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := sim.Load(files); err != nil {
+	files := fstest.MapFS{"test.lua": {Data: []byte(testCards)}}
+	if err := sim.Load(os.DirFS("../assets/content"), os.DirFS("../scenarios/content"), files); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -80,6 +68,8 @@ func TestScores(t *testing.T) {
 		{"test_back", 7, 9, Weak},    // 6, and a quarter of 4
 		{"test_bleed", 8, 8, Fine},   // 4 each turn, for 2 turns
 		{"test_all", 16, 16, Strong}, // your block counts once, and 2 for 2 turns counts for 3 enemies
+		{"test_wide", 12, 12, Fine},  // 4 to 2 ranks can't reach more than 2 enemies, however many there usually are
+		{"test_rank", 9, 9, Fine},    // and 1 rank is only ever 1 enemy
 		{"test_loud", 16, 18, Fine},  // 17, less 1 for the threat
 		{"test_free", 50, 52, OnPurpose},
 		{"test_strike", 15, 15, Strong}, // half of 30, and it isn't you hitting them
@@ -106,7 +96,7 @@ func TestMistakesInPrices(t *testing.T) {
 		`multiply { frnt = 1 }`:                    `nothing called "frnt"`,
 		`gear { each_hot = 1 }`:                    `each_hot`,
 		`exception { card = "punhc", why = "no" }`: `no card called "punhc"`,
-		`exception { card = "punch" }`:             `needs a why`,
+		`exception { card = "debug_hit" }`:         `needs a why`,
 		`budget { each_exertion = 0 }`:             `more than 0`,
 		testPrices + `budget { weak_below = 130 }`: `weak_below`,
 	} {

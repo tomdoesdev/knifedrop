@@ -5,12 +5,13 @@ import (
 	"testing"
 )
 
-// longest is how many letters a card's words can take. What they mean goes in its notes.
+// longest is how many letters a card's words can take, if it doesn't have a description. The game's
+// own tests check that descriptions fit. What the words mean goes in its notes.
 const longest = 90
 
 func TestCardsAreShort(t *testing.T) {
 	for id, c := range loaded.cards {
-		if len(c.Text) > longest {
+		if len(c.Text) > longest && len(c.Description) == 0 && !c.debug {
 			t.Errorf("%s takes %d letters to say what it does: %q", id, len(c.Text), c.Text)
 		}
 	}

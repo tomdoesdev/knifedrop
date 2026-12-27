@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -49,7 +48,6 @@ Fighting
                        use a charge and your quick action
   play buckler         wear equipment from your hand for this fight. It doesn't need a slot
   clear daze punch     clear a negative card, by discarding the cards you name
-  drop punch brace     discard cards, when you have more than you can hold
   ability              use your adventurer's ability
   end                  end your turn
 
@@ -98,8 +96,6 @@ func read(text string) (headless.Line, error) {
 	switch word {
 	case "clear":
 		return headless.Line{Clear: headless.CardRef(rest[0]), Discard: cards[headless.CardRef](rest[1:])}, nil
-	case "drop":
-		return headless.Line{Drop: cards[headless.CardRef](rest)}, nil
 	case "move":
 		return readMove(rest)
 	case "select", "swap", "force":
@@ -189,8 +185,6 @@ func verb(l headless.Line) []any {
 		return []any{"move", l.Move}
 	case l.Clear != "":
 		return []any{"clear", l.Clear}
-	case l.Drop != nil:
-		return []any{"drop"}
 	case l.Select > 0:
 		return []any{"select", l.Select}
 	case l.Swap != "":
@@ -216,7 +210,7 @@ func verb(l headless.Line) []any {
 // details is everything after that.
 func details(l headless.Line) []any {
 	var words []any
-	for _, id := range slices.Concat(l.Discard, l.Drop) {
+	for _, id := range l.Discard {
 		words = append(words, id)
 	}
 	if l.At != nil {

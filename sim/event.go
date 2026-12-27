@@ -51,28 +51,29 @@ const (
 	CardFound       // Name
 	BecameExhausted // Amount is your new maximum health
 	Rested
-	RunEnded     // Name is the outcome
-	PlayedAgain  // Name, Text is why
-	BreathKept   // you overexerted, but it didn't lock anything. Text is why
-	PipsLocked   // Amount, and Blocked is how many you can still use
-	PipsBack     // Amount, Blocked is how many you can use now, and Text is there if that's all of them
-	FightEnded   // Name is the outcome, Amount is the round
-	EnemyJoined  // Name, Target
-	EnemyMissed  // Name, Target
-	AttackDodged // Name is the attacker, Amount is how much damage you dodged, Blocked is the exertion it cost
-	EnemyRose    // Name, Target, Amount is its health
-	EnemyHealed  // Name, Amount
-	TrapCaught   // Name is a card from the ground that you were still holding
-	TrapSprung   // Name, Target, Text is the card you'd set there
-	CardPlaced   // Name is the card, Target, Amount is how many turns until it lands, if it does
-	CardAbsorbed // Name is a strike you took in yourself
-	StrikeLanded // Name is the card, Who is there, Target
-	PlacedActed  // Name is something standing in the line, Target
-	PlacedMoved  // Name is something in the line, Target is where it is now
-	PlacedLost   // Name knocked over Text, Target
-	CardDropped  // Name, because your hand was too full, or it only stays for a turn
-	CardEarned   // Name, from finishing a chain
-	CardGiven    // Name goes straight into your hand
+	RunEnded      // Name is the outcome
+	PlayedAgain   // Name, Text is why
+	BreathKept    // you overexerted, but it didn't lock anything. Text is why
+	PipsLocked    // Amount, and Blocked is how many you can still use
+	PipsBack      // Amount, Blocked is how many you can use now, and Text is there if that's all of them
+	FightEnded    // Name is the outcome, Amount is the round
+	EnemyJoined   // Name, Target
+	EnemyMissed   // Name, Target
+	AttackDodged  // Name is the attacker, Amount is how much damage you dodged, Blocked is the exertion it cost
+	EnemyRose     // Name, Target, Amount is its health
+	EnemyHealed   // Name, Amount
+	TrapCaught    // Name is a card from the ground that you were still holding
+	TrapSprung    // Name, Target, Text is the card you'd set there
+	CardPlaced    // Name is the card, Target, Amount is how many turns until it lands, if it does
+	CardAbsorbed  // Name is a strike you took in yourself
+	StrikeLanded  // Name is the card, Who is there, Target
+	PlacedActed   // Name is something standing in the line, Target
+	PlacedMoved   // Name is something in the line, Target is where it is now
+	PlacedLost    // Name knocked over Text, Target
+	HandDiscarded // Amount, as your turn ends
+	CardFaded     // Name was still in your hand as your turn ended, so it's gone until the fight ends
+	CardEarned    // Name, from finishing a chain
+	CardGiven     // Name goes straight into your hand
 	ChainBroken
 
 	// These are from the board.

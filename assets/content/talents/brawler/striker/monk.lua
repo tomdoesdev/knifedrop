@@ -3,7 +3,7 @@
 card {
   id = "flurry_of_blows", name = "Flurry of Blows", cost = 1,
   description = "Deal {damage}.",
-  on_use = { damage(1, 3) },
+  on_use = { damage(2, 2) },
 }
 
 -- The major that starts it off, and one that gives you more of the same.
@@ -16,7 +16,7 @@ talent {
   effects = { death_touch = 1 },
 }
 
-talent { id = "wither", name = "Wither", loses = { "push_kick" }, effects = { death_touch = 1 } }
+talent { id = "wither", name = "Wither", effects = { death_touch = 1 } }
 effect {
   id = "death_touch", name = "Death touch",
   text = "each hit gives the enemy Poison {n} for 1 turn, up to 12",

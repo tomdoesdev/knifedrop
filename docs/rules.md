@@ -8,12 +8,13 @@ See [how to read a scenario](tech.md#runs-as-files) or [how to play a run](core.
 
 | Question | Examples and rules |
 |---|---|
-| What happens when a turn ends? | [Turn order](../sim/fight.go), [enemy order](../scenarios/enemies-act-in-order.jsonl), [keeping cards](../scenarios/keeping-your-hand.jsonl), [full hand](../scenarios/a-hand-too-full.jsonl) |
+| What happens when a turn ends? | [Turn order](../sim/fight.go), [enemy order](../scenarios/enemies-act-in-order.jsonl), [new hand](../scenarios/a-new-hand-each-turn.jsonl), [full hand](../scenarios/a-hand-holds-ten.jsonl) |
+| What does a keyword do? | [Every keyword](../sim/keywords.go), [when an effect changes them](../scenarios/effects-change-keywords.jsonl) |
 | Can I stop this move? | [Timing](../sim/clocks.go), [repeated breaks](../scenarios/breaking-gets-harder.jsonl), [delay after damage](../scenarios/delaying-doesnt-undo-the-damage.jsonl), [out of range](../scenarios/a-clock-stops-out-of-range.jsonl) |
 | What if I fill the bar? | [Overexertion](../scenarios/overexerting.jsonl), [winning](../scenarios/overexerting-to-win.jsonl), [recovery](../sim/pips.go), [fatal Exhaustion](../scenarios/dying-of-exhaustion.jsonl) |
 | What changes if I move an enemy? | [Ranks](../sim/ranks.go), [swaps](../scenarios/pushing-swaps-places.jsonl), [range bonuses](../sim/super.go), [taunting](../scenarios/taunting-only-protects-behind.jsonl) |
-| What happens to a bonus card? | [Hand space](../scenarios/bonus-cards-dont-fill-your-hand.jsonl), [ownership](../scenarios/jab-bonus-cards-are-still-yours.jsonl), [broken chains](../scenarios/fumble-breaks-a-chain.jsonl) |
-| What stops an incoming hit? | [Fleet Footwork](../sim/dodging.go), [block before dodge](../scenarios/fleet-footwork-block-first.jsonl), [Pocket Sand](../scenarios/pocket-sand-only-what-is-coming.jsonl), [Aegis](../scenarios/aegis.jsonl) |
+| What happens to a bonus card? | [End of the turn](../scenarios/found-cards-are-discarded-too.jsonl), [ownership](../scenarios/jab-bonus-cards-are-still-yours.jsonl), [broken chains](../scenarios/fumble-breaks-a-chain.jsonl) |
+| What stops an incoming hit? | [Protection from attacking](../scenarios/attacking-gives-protection.jsonl), [dodging with exertion](../sim/dodging.go), [block before dodge](../scenarios/fleet-footwork-block-first.jsonl), [Pocket Sand](../scenarios/pocket-sand-only-what-is-coming.jsonl), [Aegis](../scenarios/aegis.jsonl) |
 | What if the target moves? | [Several hits](../scenarios/several-blows.jsonl), [repeated attack](../scenarios/playing-twice-follows-the-target.jsonl), [Lightning](../scenarios/talent-lightning.jsonl), [Totem](../scenarios/talent-totem.jsonl) |
 
 ## Between fights

@@ -15,8 +15,10 @@ func (e Event) String() string {
 		return e.played()
 	case CardCleared:
 		return fmt.Sprintf("You clear the %s.", e.Name)
-	case CardDropped:
-		return fmt.Sprintf("You discard the %s.", e.Name)
+	case HandDiscarded:
+		return fmt.Sprintf("Your turn ends. Cards you discard: %d.", e.Amount)
+	case CardFaded:
+		return fmt.Sprintf("You lose the %s until the fight ends.", e.Name)
 	case CardEarned:
 		return fmt.Sprintf("You finish the chain and earn %s.", e.Name)
 	case CardGiven:

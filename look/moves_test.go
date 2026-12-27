@@ -36,7 +36,12 @@ func worthy(l *look.Look, enemy string) bool {
 }
 
 func TestSwingsTakeTurns(t *testing.T) {
-	m, ok := load(t).Moves("flurry_of_blows")
+	l, err := loadMoves(jab + strings.ReplaceAll(jab, `"jab"`, `"cross"`) + strings.ReplaceAll(jab, `"jab"`, `"hook"`) +
+		`moves { cards = { "a" }, swings = { "jab", "cross", "hook" } }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, ok := l.Moves("a")
 	if !ok || len(m.Swings) != 3 {
 		t.Fatalf("it should have three swings, and not %q", m.Swings)
 	}

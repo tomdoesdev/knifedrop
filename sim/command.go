@@ -7,8 +7,7 @@ const (
 	ClearCard             // deal with a negative card by discarding others
 	Activate
 	UseAbility
-	Shift     // something you've put in the line
-	DropCards // when you draw more than you can hold
+	Shift // something you've put in the line
 	EndTurn
 
 	// These are for between fights, and belong to a Run.
@@ -41,7 +40,7 @@ type Command struct {
 	Kind    CommandKind
 	Index   int      // which card in your hand, equipped item, or thing in the line, by its number
 	Target  Rank     // where it's aimed, if the card needs a target
-	Discard []int    // which cards in your hand you give up, to clear a card or because it's too full
+	Discard []int    // which cards in your hand you give up, to clear a card
 	Talent  TalentID // what to remember
 	Tree    TreeID   // which to open
 	Way     Way      // what to do with a card that gives you a choice

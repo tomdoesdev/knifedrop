@@ -1,4 +1,4 @@
 {"note":"Aegis on an enemy stops the first hit, and only the first."}
-{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["punch","punch"],"enemies":[{"id":"ogre","at":"r1","auras":{"aegis":1}}]}}
-{"play":"punch","expect":{"enemies":[{"at":"r1","health":46,"auras":{}}]}}
-{"play":"punch","expect":{"enemies":[{"at":"r1","health":40}]}}
+{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_hit","debug_hit"],"enemies":[{"id":"debug_ogre","at":"r1","auras":{"aegis":1}}]}}
+{"play":"debug_hit","expect":{"enemies":[{"at":"r1","health":46,"auras":{}}]}}
+{"play":"debug_hit","expect":{"enemies":[{"at":"r1","health":40}]}}

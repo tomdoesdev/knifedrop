@@ -31,19 +31,29 @@ func (l descriptionLines) height() float64 { return l.size * lineHigh * float64(
 func joinedWords(words sim.Description) sim.Description {
 	var joined sim.Description
 	for _, span := range words {
-		if len(joined) == 0 || span.Icon != "" {
+		if len(joined) == 0 {
 			joined = append(joined, span)
 			continue
 		}
 		prev := &joined[len(joined)-1]
-		if prev.Icon == "" {
+		if runsOn(*prev, span) {
 			prev.Text += span.Text
 			continue
 		}
-		span.Text = afterIcon(span.Text)
-		joined = append(joined, span)
+		joined = append(joined, after(*prev, span))
 	}
 	return joined
+}
+
+// runsOn is whether two spans look the same, so they can be one.
+func runsOn(a, b sim.Span) bool { return a.Icon == "" && b.Icon == "" }
+
+// after is a span that follows another.
+func after(prev, span sim.Span) sim.Span {
+	if prev.Icon != "" && span.Icon == "" {
+		span.Text = afterIcon(span.Text)
+	}
+	return span
 }
 
 // An icon can finish the line itself. Start the next sentence below

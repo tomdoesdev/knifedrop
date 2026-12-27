@@ -77,7 +77,12 @@ func TestContentMistakes(t *testing.T) {
 		{"wearing a missing aura", worn(`auras = { "rock" }`), `item "x": there's no aura called "rock"`},
 		{"wearing something that runs out", hurts + `aura { id = "short", name = "S", text = "?", lasts = 2, on_turn = { hurt(1) } }` + worn(`auras = { "short" }`), "short ends by itself"},
 		{"charges with nothing to spend them on", hurts + worn(`charges = 1, auras = { "a" }`), "needs both charges and on_use"},
-		{"a card that vanishes when you play it", card(`cost = 1, on_play = { use_up() }, on_use = { vanish() }`), "vanish can't be used here"},
+		{"a card using itself up", card(`cost = 1, on_play = { use_up() }, on_use = { heal(1) }`), "use_up is only for an aura"},
+		{"a keyword that isn't one", card(`cost = 1, keywords = { "sticky" }, on_use = { heal(1) }`), `there's no keyword called "sticky"`},
+		{"keywords that can't go together", card(`cost = 1, keywords = { "retain", "ethereal" }, on_use = { heal(1) }`), "can't have both retain and ethereal"},
+		{"a card you can't play that does nothing", card(`keywords = { "unplayable" }, text = "?"`), "can't be played, so it needs on_wait"},
+		{"giving a keyword that isn't one", `effect { id = "e", name = "E", text = "?", give_keywords = { sticky = "all" } }`, `there's no keyword called "sticky"`},
+		{"giving a keyword to nothing", `effect { id = "e", name = "E", text = "?", give_keywords = { retain = "blocks" } }`, `there's no card or sort of card called "blocks"`},
 		{"a question that's only asked once", `effect { id = "e", name = "E", text = "?", once_a_turn = true, before_cost = function() return 1 end }`, "once_a_turn is for something it does at a moment, or before_blow"},
 		{"a passive that says it twice", who(`passive = "?", slots = 1, ability = { name = "A", on_use = { recover(1) } }, effects = { e = 1 }`) + ` effect { id = "e", name = "E", text = "?", on_turn = { heal(1) } }`, "written from the effects"},
 		{"a condition for nothing", `effect { id = "e", name = "E", text = "?", adds = "damage_dealt", only_if = function() return true end }`, "only_if is for something it does at a moment"},
@@ -102,6 +107,8 @@ func TestContentMistakes(t *testing.T) {
 		{"doing nothing in particular", card(`cost = 1, on_use = {}`), "on_use is empty"},
 		{"doing something without a list", card(`cost = 1, on_use = damage(1)`), "on_use should be a table"},
 		{"doing something that isn't a deed", card(`cost = 1, on_use = { damage }`), "on_use should be a list of things to do"},
+		{"ranks the wrong way around", card(`cost = 1, on_use = { damage_ranks(3, 1, 2) }`), "the first rank before the last one"},
+		{"a rank that isn't there", card(`cost = 1, on_use = { apply_ranks(1, 7, "burning") }`), "the last rank, from 1 to 6"},
 		{"being given too much", card(`cost = 1, on_use = { damage(1, 2, "fire", 3) }`), "damage was given too much"},
 		{"damage nobody has heard of", card(`cost = 1, on_use = { damage(1, "sonic") }`), `there's no damage called "sonic"`},
 		{"a card with an effect's strength", card(`cost = 1, on_use = { damage(n) }`), "damage can't use n, because that's for effects"},
@@ -152,7 +159,6 @@ func TestContentMistakes(t *testing.T) {
 		{"summoning nobody", enemy(`plan = { { prepare = "calls", on_land = { summon("bat") } } }`), `enemy "x", step 1: there's no enemy called "bat"`},
 		{"an effect that summons", `effect { id = "e", name = "E", text = "?", on_turn = { summon("bat") } }`, "summon is only for an enemy's move"},
 		{"half a stack", `effect { id = "e", name = "E", text = "?", on_turn = { hurt(n * 0.5) } }`, "can only be multiplied by a whole number"},
-		{"discarding a card you aren't holding", `card { id = "x", name = "X", text = "?", clear = { cards = 1 }, on_clear = { discard() } }`, "on_clear: discard is only for a card you're still holding"},
 		{"clearing that hits nobody", `card { id = "x", name = "X", text = "?", clear = { cards = 1 }, on_clear = { damage(1) } }`, "on_clear: damage needs an enemy"},
 		{"a move that remembers", "local n = 0" + enemy(`plan = { { damage = 1 }, { damage = 1, text = "?", on_land = function() n = n + 1 end } }`), "can't change a variable"},
 		{"spelling in a step", enemy(`plan = { { damage = 1, frnt = true } }`), "step 1: frnt isn't something this can have"},
@@ -266,8 +272,12 @@ func TestTextComesFromTheNumbers(t *testing.T) {
 		`block(2), heal(3), recover(4), draw(1)`: "2 block, heal 3 health, recover 4 exertion, draw 1 card",
 		`draw(2)`:                                "draw 2 cards",
 		`damage(2, 3), delay()`:                  "2 damage, 3 times, delay it by 1 turn",
+		`damage_ranks(1, 2, 6)`:                  "6 damage to ranks 1 and 2",
+		`damage_ranks(4, 4, 6), damage_all(1)`:   "6 damage to rank 4, 1 damage to every enemy",
+		`apply_ranks(2, 5, "x", 2)`:              "enemies in ranks 2 to 5 get Mark 2",
 	} {
-		lib, err := loadText(`card { on_play={use_up()},cost=1,id = "x", name = "X", on_use = { ` + fields + ` } }`)
+		lib, err := loadDebug(`effect { id = "x", name = "Mark", text = "?", bad = true, on_turn = { hurt(1) } } aura { id = "x", name = "Mark", max_stacks = 9, effects = { x = 1 } }
+			card { cost=1,id = "x", name = "X", on_use = { ` + fields + ` } }`)
 		if err != nil {
 			t.Error(err)
 		} else if got := lib.cards["x"].Text; got != want {
@@ -280,11 +290,11 @@ func TestTextComesFromTheNumbers(t *testing.T) {
 // two ranks behind it, and gives back anything it panicked with.
 func useScript(t *testing.T, script string) (f *Fight, failed any) {
 	t.Helper()
-	lib, err := loadText(`local three = 3 card { on_play={use_up()},cost=1,id = "x", name = "X", text = "?", on_use = function(game, target) ` + script + ` end }`)
+	lib, err := loadDebug(`local three = 3 card { cost=1,id = "x", name = "X", text = "?", on_use = function(game, target) ` + script + ` end }`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	f = fightWith(NewEnemy("skeleton", 0), NewEnemy("archer", 2))
+	f = fightWith(NewEnemy("debug_skeleton", 0), NewEnemy("debug_archer", 2))
 	f.Health = 20
 	f.Exertion = 6
 	defer func() { failed = recover() }()
@@ -336,7 +346,7 @@ func TestScriptMistakesStopTheGame(t *testing.T) {
 		`game:hurt(target, 3)`:           "only an aura can use hurt",
 		`game:add_card("punch")`:         `there's no negative card called "punch"`,
 		`game:summon("bat")`:             `there's no enemy called "bat"`,
-		`game:summon("skeleton")`:        "only an enemy's move can summon anyone",
+		`game:summon("debug_skeleton")`:  "only an enemy's move can summon anyone",
 		`game:win()`:                     `game has nothing called "win" here`,
 		`game.health = 100`:              "a script can't set game.health",
 		`item { id = "y" }`:              "a script can't define anything new",
@@ -352,11 +362,11 @@ func TestScriptMistakesStopTheGame(t *testing.T) {
 
 // The limit is for one script, not for all of them together.
 func TestLongScripts(t *testing.T) {
-	lib, err := loadText(`card { on_play={use_up()},cost=1,id = "x", name = "X", text = "?", on_use = function(game) for i = 1, 20000 do game:heal(0) end game:heal(1) end }`)
+	lib, err := loadDebug(`card { cost=1,id = "x", name = "X", text = "?", on_use = function(game) for i = 1, 20000 do game:heal(0) end game:heal(1) end }`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := fightWith(NewEnemy("ogre", 0))
+	f := fightWith(NewEnemy("debug_ogre", 0))
 	f.Health = 20
 	for range 5 {
 		lib.cards["x"].Play(f, 0)
@@ -370,8 +380,8 @@ func TestLongScripts(t *testing.T) {
 // something about it. Each needs its own interpreter.
 func TestScriptsInsideScripts(t *testing.T) {
 	lib := withContent(t, `aura { id = "z", name = "Z", text = "?", on_applied = function(game) game:heal(1) end }
-		card { on_play={use_up()},cost=1,id = "x", name = "X", text = "?", on_use = function(game) game:gain_block(5) game:apply(game.you, "z") game:draw(1) end }`)
-	f := fightWith(NewEnemy("ogre", 0))
+		card { cost=1,id = "x", name = "X", text = "?", on_use = function(game) game:gain_block(5) game:apply(game.you, "z") game:draw(1) end }`)
+	f := fightWith(NewEnemy("debug_ogre", 0))
 	f.Health = 20
 	lib.cards["x"].Play(f, 0)
 	if f.Block != 5 || f.Health != 21 || len(f.Hand) != 6 {
@@ -406,7 +416,7 @@ func askForBonus(t *testing.T, script string) (answer int, failed any) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := fightWith(NewEnemy("ogre", 0))
+	f := fightWith(NewEnemy("debug_ogre", 0))
 	f.Health = 20
 	defer func() { failed = recover() }()
 	return lib.auras["x"].parts[0].asks[beforeAttack](f, You, moment{}), nil
@@ -414,7 +424,7 @@ func askForBonus(t *testing.T, script string) (answer int, failed any) {
 
 func TestEnemiesThatThink(t *testing.T) {
 
-	hurt := NewEnemy("stalker", 3)
+	hurt := NewEnemy("debug_stalker", 3)
 	hurt.Health = 5
 	second := hurt
 	second.At, second.step, second.acted = 1, 0, true
@@ -456,7 +466,7 @@ func chooseStep(t *testing.T, script string, e Enemy) (step int, failed any) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := fightWith(NewEnemy("ogre", 0))
+	f := fightWith(NewEnemy("debug_ogre", 0))
 	f.Health = 20
 	f.Block, f.Exertion, f.Winded = 1, 2, true
 	f.Draw = append(f.Draw, made(Strain, Strain, Strain)...)
@@ -505,14 +515,14 @@ func TestEnemiesRememberWhatTheyDid(t *testing.T) {
 }
 
 func TestAuraText(t *testing.T) {
-	lib, err := loadText(`effect { id = "hot", name = "Hot", text = "{n} damage a turn", on_turn = { hurt(n) } }
+	lib, err := loadDebug(`effect { id = "hot", name = "Hot", text = "{n} damage a turn", on_turn = { hurt(n) } }
 		effect { id = "raw", name = "Raw", text = "+{n} from hits", adds = "damage_taken" }
 		aura { id = "a", name = "Ablaze", lasts = 3, max_stacks = 5, effects = { raw = 1, hot = 4 } }
 		aura { id = "b", name = "Bold", ends = "hit", effects = { raw = 2 } }
 		aura { id = "c", name = "Cold", lasts = 1, effects = { raw = 1 }, text = "shivers", on_turn = { hurt(n) } }
-		card { on_play={use_up()},cost=1,id = "x", name = "X", on_use = { damage(6), apply("a", 2) } }
-		card { on_play={use_up()},cost=1,id = "y", name = "Y", on_use = { heal(1), gain("b") } }
-		card { on_play={use_up()},cost=1,id = "z", name = "Z", on_use = { heal(1), gain("c") } }`)
+		card { cost=1,id = "x", name = "X", on_use = { damage(6), apply("a", 2) } }
+		card { cost=1,id = "y", name = "Y", on_use = { heal(1), gain("b") } }
+		card { cost=1,id = "z", name = "Z", on_use = { heal(1), gain("c") } }`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -581,7 +591,7 @@ func TestRethinking(t *testing.T) {
 func TestMovesWithStacks(t *testing.T) {
 	withContent(t, `aura { id = "sore", name = "Sore", max_stacks = 5, text = "?", on_applied = function() end }
 		enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = { { damage = 1, on_hurting = { gain("sore", 3) } }, { prepare = "yells", on_land = { apply_others("sore", 2) } } } }`)
-	f := fightWith(NewEnemy("x", 0), NewEnemy("ogre", 1))
+	f := fightWith(NewEnemy("x", 0), NewEnemy("debug_ogre", 1))
 	for _, want := range []string{"hits for 1, gives you Sore 3", "yells: other enemies get Sore 2"} {
 		if got := f.Plan(f.Enemies[0]); got != want {
 			t.Errorf("the plan is %q, want %q", got, want)
@@ -595,9 +605,9 @@ func TestMovesWithStacks(t *testing.T) {
 
 // Numbers are never used twice, even once someone has died.
 func TestNewcomersGetNewNumbers(t *testing.T) {
-	f := fightWith(NewEnemy("ogre", 0), NewEnemy("ogre", 1))
+	f := fightWith(NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 1))
 	f.kill(0)
-	if f.summon("skeleton"); f.Enemies[0].num != 2 || f.Enemies[1].num != 3 {
+	if f.summon("debug_skeleton"); f.Enemies[0].num != 2 || f.Enemies[1].num != 3 {
 		t.Errorf("they're numbers %d and %d, want 2 and 3", f.Enemies[0].num, f.Enemies[1].num)
 	}
 }
@@ -607,7 +617,7 @@ func TestNewcomersGetNewNumbers(t *testing.T) {
 func summonerFight(t *testing.T) *Fight {
 	t.Helper()
 	withContent(t, `enemy { id = "x", name = "X", health = 50, fixed_start = true, plan = {
-		{ prepare = "calls", text = "?", on_land = function(game, me) if not game:summon("stalker") then game:mend(me, 5) end end } } }`)
+		{ prepare = "calls", text = "?", on_land = function(game, me) if not game:summon("debug_stalker") then game:mend(me, 5) end end } } }`)
 	f := fightWith(NewEnemy("x", 0))
 	f.Enemies[0].Health = 1
 	return f
@@ -672,6 +682,7 @@ func TestEveryFileIsNeeded(t *testing.T) {
 		t.Fatalf("no content found: %v", err)
 	}
 	was := loaded
+	defer func() { loaded = was }() // or every test after this one fails too
 	for _, missing := range paths {
 		if err := Load(allBut(t, content, paths, missing)); err == nil {
 			t.Errorf("it loaded without %s", missing)

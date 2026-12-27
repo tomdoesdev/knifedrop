@@ -1,5 +1,5 @@
-{"note":"Eye of the storm: you can take a strike in yourself, instead of aiming it, to get breath back. There has to be some to get back."}
-{"setup":{"seed":1,"talents":["eye_of_the_storm"],"hand":["punch","lightning","lightning"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
-{"play":"lightning","choose":"absorb","fails":"only when you have exertion to recover"}
-{"play":"punch"}
-{"play":"lightning","choose":"absorb","expect":{"exertion":0,"placed":{},"discard":["punch","lightning"]}}
+{"note":"Debug Eye of the storm: you can take a strike in yourself, instead of aiming it, to get breath back. There has to be some to get back."}
+{"setup":{"seed":1,"talents":["debug_eye_of_the_storm"],"hand":["debug_hit","debug_strike","debug_strike"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"play":"debug_strike","choose":"absorb","fails":"only when you have exertion to recover"}
+{"play":"debug_hit"}
+{"play":"debug_strike","choose":"absorb","expect":{"exertion":0,"placed":{},"discard":["debug_hit","debug_strike"]}}

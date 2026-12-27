@@ -1,7 +1,7 @@
-{"note":"Keep going carries the opening Jab into the next turn after a finisher."}
-{"setup":{"seed":1,"hand":["jab","jab","jab"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}],"talents":["keep_going"]}}
-{"play":"jab"}
-{"play":"jab","expect":{"chains":{}}}
-{"play":"uppercut","expect":{"round":1,"chains":{}}}
-{"end":true,"expect":{"round":2,"chains":{"one_two":1}}}
-{"play":"jab","expect":{"said":["earn Uppercut"]}}
+{"note": "Debug Keep going carries the first card of the chain into the next turn after a finisher."}
+{"setup": {"seed": 1, "hand": ["debug_chain_hit", "debug_chain_hit"], "draw": ["debug_block", "debug_block", "debug_chain_hit", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}], "talents": ["debug_keep_going"]}}
+{"play": "debug_chain_hit"}
+{"play": "debug_chain_hit", "expect": {"chains": {}}}
+{"play": "debug_finisher", "expect": {"round": 1, "chains": {}}}
+{"end": true, "expect": {"round": 2, "chains": {"debug_chain": 1}}}
+{"play": "debug_chain_hit", "expect": {"said": ["earn Debug Finisher"]}}

@@ -12,7 +12,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	if err := Load(os.DirFS("../assets/content")); err != nil {
+	if err := Load(os.DirFS("../assets/content"), os.DirFS("../scenarios/content")); err != nil {
 		panic(err)
 	}
 	m.Run()
@@ -25,21 +25,21 @@ func fightWith(enemies ...Enemy) *Fight {
 }
 
 func skeletonFight(seed uint64) *Fight {
-	f, _ := NewFight(seed, Setup{Deck: StartingDeck(), Health: 50, MaxHealth: 50}, []Enemy{NewEnemy("skeleton", 0)})
+	f, _ := NewFight(seed, Setup{Deck: StartingDeck(), Health: 50, MaxHealth: 50}, []Enemy{NewEnemy("debug_skeleton", 0)})
 	return f
 }
 
 // lineUps are all kinds of enemies together, including the ones nothing in the board
 // brings.
 var lineUps = [][]EnemyID{
-	{"skeleton", "archer"},
-	{"skeleton", "cutthroat", "archer"},
-	{"skeleton", "skeleton", "cutthroat"},
-	{"skeleton", "skeleton", "archer", "cutthroat"},
-	{"ogre", "skeleton", "cutthroat", "archer"},
-	{"ghoul", "skeleton", "cutthroat", "drummer"},
-	{"ghoul", "stalker", "skeleton", "gravedigger", "archer"},
-	{"ogre", "ghoul", "drummer", "archer"},
+	{"debug_skeleton", "debug_archer"},
+	{"debug_skeleton", "debug_cutthroat", "debug_archer"},
+	{"debug_skeleton", "debug_skeleton", "debug_cutthroat"},
+	{"debug_skeleton", "debug_skeleton", "debug_archer", "debug_cutthroat"},
+	{"debug_ogre", "debug_skeleton", "debug_cutthroat", "debug_archer"},
+	{"debug_ghoul", "debug_skeleton", "debug_cutthroat", "debug_drummer"},
+	{"debug_ghoul", "debug_stalker", "debug_skeleton", "debug_gravedigger", "debug_archer"},
+	{"debug_ogre", "debug_ghoul", "debug_drummer", "debug_archer"},
 }
 
 func someEnemies(n int) []Enemy { return lineUp(lineUps[n%len(lineUps)]) }
@@ -79,12 +79,9 @@ func mustApply(t *testing.T, f *Fight, c Command) []Event {
 	return events
 }
 
-// pass ends your turn, once you've discarded whatever you have to.
+// pass ends your turn.
 func (f *Fight) pass(t *testing.T) []Event {
 	t.Helper()
-	if f.Drop > 0 {
-		mustApply(t, f, f.waysToDrop()[0])
-	}
 	return mustApply(t, f, Command{Kind: EndTurn})
 }
 
@@ -107,7 +104,7 @@ func says(wrong any, want string) bool {
 	return strings.Contains(fmt.Sprint(wrong), want)
 }
 
-var testGear = []CardID{"hookblade", "buckler", "iron_boots"}
+var testGear = []CardID{"debug_hook", "debug_shield", "debug_boots"}
 
 // anyFight is a different fight for every seed.
 func anyFight(seed uint64) *Fight {
@@ -175,10 +172,15 @@ func loadText(text string) (*library, error) {
 	return loadLibrary(fstest.MapFS{"test.lua": {Data: []byte(text)}})
 }
 
+// loadDebug is for a card that nothing in the text gives you.
+func loadDebug(text string) (*library, error) {
+	return loadLibrary(fstest.MapFS{}, fstest.MapFS{"test.lua": {Data: []byte(text)}})
+}
+
 // withContent adds some made-up content to the real thing, until the test ends.
 func withContent(t *testing.T, text string) *library {
 	t.Helper()
-	lib, err := loadText(text)
+	lib, err := loadDebug(text)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +188,7 @@ func withContent(t *testing.T, text string) *library {
 	t.Cleanup(func() { loaded = real })
 	both := *real
 	both.cards, both.enemies, both.auras, both.talents = maps.Clone(real.cards), maps.Clone(real.enemies), maps.Clone(real.auras), maps.Clone(real.talents)
-	both.chains = slices.Concat(real.chains, lib.chains)
+	both.chains, both.trees = slices.Concat(real.chains, lib.chains), slices.Concat(real.trees, lib.trees)
 	both.effects, both.adventurers = slices.Concat(real.effects, lib.effects), slices.Concat(real.adventurers, lib.adventurers)
 	maps.Copy(both.cards, lib.cards)
 	maps.Copy(both.enemies, lib.enemies)

@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -269,10 +270,10 @@ func (s *Span) damage(first, later int) {
 // remaining health are accounted for separately by Forecast when aiming.
 func (f *Fight) Describe(card Card) Description {
 	k := f.Kind(card)
-	words := k.Description
+	words := k.Words()
 	if k.Negative() && k.attack() {
 		words = append(Description{{Text: "Deal "}}, damageWords(f.ask(beforeStuck), 1)...)
-		words = append(words, Span{Text: ". " + k.Description.String()})
+		words = append(words, Span{Text: ". " + cmp.Or(k.Words().String(), k.Text)})
 	}
 	first, later := f.descriptionBonuses(card, k)
 	immediate := k.Strikes() && !f.DelayedStrike(k)
@@ -312,11 +313,12 @@ func (f *Fight) descriptionBonuses(card Card, k CardKind) (int, int) {
 // shelter. When the card repeats, show each activation's first set of blows
 // once. The separate HP forecast covers both activations and any reactions.
 func (c CardKind) against(events []Event, who Subject, card Card) Description {
-	i := slices.IndexFunc(c.Description, func(s Span) bool { return s.hits > 0 })
+	words := slices.Clone(c.Words())
+	i := slices.IndexFunc(words, func(s Span) bool { return s.hits > 0 })
 	if i < 0 {
 		return nil
 	}
-	value := c.Description[i]
+	value := words[i]
 	var hits []int
 	for _, e := range events {
 		if e.Kind == EnemyHurt && e.Who == who && e.Card == card {
@@ -326,7 +328,6 @@ func (c CardKind) against(events []Event, who Subject, card Card) Description {
 	if len(hits) == 0 {
 		return nil
 	}
-	words := slices.Clone(c.Description)
 	words[i] = value.aimed(hits[:min(value.hits, len(hits))])
 	return words
 }

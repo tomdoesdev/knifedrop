@@ -185,16 +185,17 @@ func (a *app) overlay(p pen) {
 // explain says what you're pointing at in words, if you wait a moment.
 func (a *app) explain(p pen) {
 	const wait = 330
-	z := named(a.ptr.zones, a.ptr.hot) // from this frame, because the last one's could be about something that's gone
+	z := a.ptr.pointedAt() // from this frame, because the last one's could be about something that's gone
 	if z == nil || z.tip == nil || a.now-a.ptr.since < wait || a.ptr.dragging || a.ptr.quiet || a.next != nil || a.fade != nil {
 		return
 	}
 	q := p.faded((a.now - a.ptr.since - wait) / 110)
 	t := z.tip()
 	tall := a.kit.tipHeight(t)
-	x := z.x + z.w + 18
+	from, to := z.edges()
+	x := to + 18
 	if x+tipWide > wide-16 {
-		x = z.x - tipWide - 18
+		x = from - tipWide - 18
 	}
 	x = max(16, min(wide-16-tipWide, x))
 	y := max(84, min(high-20-tall, z.y+z.h/2-tall/2))

@@ -12,12 +12,17 @@ import (
 )
 
 const (
-	handSize = 5 // what you start with, and the most you can hold as a turn starts
-	drawSize = 2 // on every turn after the first
-	keepSize = 2 // cards you never have to discard, however full of bad ones your hand is
+	drawSize  = 5  // each turn
+	leastDraw = 2  // however many bad cards you're still holding
+	mostHeld  = 10 // drawing as a turn starts never takes you past this
 
 	BarSize  = 10 // how many pips the exertion bar has, before any auras add to it. Filling the ones that aren't locked overexerts you
 	lockSize = 3  // how many of them overexerting locks
+)
+
+// These are for working out what a deck can do, without playing it.
+const (
+	CardsATurn = drawSize
 )
 
 type Outcome string
@@ -41,7 +46,6 @@ type Fight struct {
 	Exertion  int      // how many pips are full
 	Locked    int      // how many pips you can't use, from overexerting
 	Winded    bool     // you've locked them all, so you're spending this turn catching your breath
-	Drop      int      // how many cards you have to discard before you can do anything else
 	attacks   int      // how many you've played this turn
 	dodgeCost int      // spent across all hits, even if something restores breath
 	played    []CardID // this turn, in order, since anything last broke your chains
@@ -51,8 +55,8 @@ type Fight struct {
 	moved    []Subject // every enemy who's been moved since then
 	once     []reacted // what's already happened since then, if it only can once
 	away     bool      // it isn't your turn
-	usedUp   bool      // the card you've just played is gone for good
 	stopping bool      // what you just used ends your turn
+	tooFar   bool      // you're overexerting, so what you're playing ends your turn
 	eased    int       // how many turns pips have been coming back for, since you last overexerted
 	left     []CardID  // what you've left standing on the board, now you've won
 	owed     int       // cards you'll draw when it is
@@ -98,7 +102,6 @@ var (
 	ErrWinded     = errors.New("all of your exertion is locked, so you can only use your quick action or end your turn")
 	ErrNotClear   = errors.New("that card doesn't need clearing")
 	ErrBadDiscard = errors.New("you can only discard other cards from your deck that you could play")
-	ErrNoDrop     = errors.New("your hand isn't too full")
 )
 
 // Setup is who you are, and what you bring.
@@ -114,6 +117,7 @@ type Setup struct {
 	Experience int        // towards your next one
 	Keepsakes  int        // to open trees with
 	Deck       []CardID   // any other cards of yours
+	Exactly    []CardID   // if it's set, these are your whole deck, and your talents only give you their effects
 	Equipped   []CardID   // explicit scenario copies, also owned. There are always enough slots for them
 	Lasting    []Lasting
 }
@@ -250,8 +254,6 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 		f.useAbility()
 	case Shift:
 		f.shift(c)
-	case DropCards:
-		f.drop(c)
 	case EndTurn:
 		f.endTurn()
 	}
@@ -265,9 +267,6 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 func (f *Fight) Check(c Command) error {
 	if f.Outcome != Ongoing {
 		return ErrFightOver
-	}
-	if f.Drop > 0 || c.Kind == DropCards {
-		return f.canDrop(c)
 	}
 	switch c.Kind {
 	case PlayCard:
@@ -292,7 +291,7 @@ func (f *Fight) Check(c Command) error {
 func (f *Fight) startTurn(opening *OpeningAuras) {
 	f.Round++
 	f.Block, f.attacks, f.dodgeCost = 0, 0, 0
-	f.wasHurt, f.once, f.stopping = false, nil, false
+	f.wasHurt, f.once, f.stopping, f.tooFar = false, nil, false, false
 	f.QuickUsed, f.moved = false, nil
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
 	f.getUp()
@@ -318,18 +317,36 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 	f.drawUp()
 }
 
-// drawUp adds to what you kept. If that's more than you can hold, you choose what to
-// discard, and nothing else can happen until you have.
+// drawUp is your new hand. Anything you've kept is on top of that, except that a card that gets in
+// your way takes the place of one you'd have drawn.
 func (f *Fight) drawUp() {
+	n := drawSize + f.extra(You, HandSize)
 	if f.Round == 1 {
-		f.draw(handSize)
-		return
+		n = max(n, f.innateFirst())
+	} else {
+		n = max(leastDraw, n-countWhere(f.Hand, func(c Card) bool { return c.Kind().Negative() })) + f.owed
 	}
-	f.draw(drawSize + f.owed)
 	f.owed = 0
-	extra := countWhere(f.Hand, func(c Card) bool { return !c.Bonus() }) - handSize - f.extra(You, HandSize)
-	f.Drop = max(0, min(extra, countWhere(f.Hand, Card.Spare)-keepSize))
+	f.draw(min(n, mostHeld-countWhere(f.Hand, func(c Card) bool { return !c.Bonus() })))
 }
+
+// innateFirst puts every innate card on top of the draw pile, and says how many there are.
+func (f *Fight) innateFirst() int {
+	var others, innate []Card
+	for _, card := range f.Draw {
+		if f.HasKeyword(card, Innate) {
+			innate = append(innate, card)
+		} else {
+			others = append(others, card)
+		}
+	}
+	f.Draw = slices.Concat(others, innate)
+	return len(innate)
+}
+
+// ending is whether you won't get to do anything else this turn. Whatever you'd be given waits
+// for your next one.
+func (f *Fight) ending() bool { return f.away || f.stopping || f.tooFar }
 
 // Recovery is how much exertion you'd get back if your turn ended now. Every
 // card of yours that you leave unplayed is a chance to breathe.
@@ -340,14 +357,20 @@ func (f *Fight) recovery(unplayed int) int {
 	return max(0, f.Adventurer.Kind().Recovery+unplayed+f.extra(You, BreathGained)-f.extra(You, BreathLost))
 }
 
-// breaths is none while you're winded, because you've already caught your breath.
+// breaths is how many cards you're about to discard that get you some breath. One that you're
+// keeping doesn't. It's none while you're winded, because you've already caught your breath.
 func (f *Fight) breaths() int {
+	return f.unplayed(func(c Card) bool { return !f.HasKeyword(c, Retain) })
+}
+
+// unplayed counts cards of your own that you still have.
+func (f *Fight) unplayed(counts func(Card) bool) int {
 	if f.Winded {
 		return 0
 	}
 	n := countWhere(f.Hand, func(card Card) bool {
 		k := card.Kind()
-		return (k.yours() || k.Item()) && !card.Bonus()
+		return (k.yours() || k.Item()) && !card.Bonus() && counts(card)
 	})
 	for _, card := range f.Hand {
 		if ask := card.Kind().beforeBreath; ask != nil {
@@ -357,15 +380,21 @@ func (f *Fight) breaths() int {
 	return n
 }
 
-func (f *Fight) endTurn() {
-	unplayed := f.breaths()
-	f.away = true
-	f.Winded = false
-	f.enemiesAct(unplayed)
+// rest is what you've left undone as your turn ends.
+type rest struct{ unplayed, breaths int }
+
+func (f *Fight) resting() rest {
+	return rest{f.unplayed(func(Card) bool { return true }), f.breaths()}
 }
 
-// holdCards counts only cards kept through the end of your turn. Those
-// drawn during the enemies' actions start fresh.
+func (f *Fight) endTurn() {
+	left := f.resting()
+	f.away = true
+	f.Winded = false
+	f.enemiesAct(left)
+}
+
+// holdCards counts how long you've kept each card that's left.
 func (f *Fight) holdCards() {
 	for i := range f.Hand {
 		f.Hand[i].held++
@@ -382,17 +411,17 @@ func (f *Fight) inOrder() []Enemy {
 	return slices.Clone(f.Enemies)
 }
 
-// enemiesAct finishes your turn, lets the enemies act, and starts the next one. You
-// keep whatever you're holding, unless you earned it from a chain, or the card says otherwise.
-func (f *Fight) enemiesAct(unplayed int) {
+// enemiesAct finishes your turn, lets the enemies act, and starts the next one.
+func (f *Fight) enemiesAct(left rest) {
 	f.away = true
 	if f.caught(); f.settle() {
 		return
 	}
-	f.breath = f.recovery(unplayed)
-	f.happens(You, onWait, moment{size: unplayed})
+	f.breath = f.recovery(left.breaths)
+	f.happens(You, onWait, moment{size: left.unplayed})
 	f.stillHolding()
 	f.endChains()
+	f.discardHand()
 	f.holdCards()
 
 	for _, e := range f.inOrder() { // an aura could kill one of them on the way

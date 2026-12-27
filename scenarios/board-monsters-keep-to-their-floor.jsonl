@@ -1,5 +1,5 @@
 {"note": "Nothing gets one of the dungeon's monsters onto another floor: not moving it, swapping it with a card from there, or moving a card it's been merged with. Swapping two cards on one floor is fine."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["rats^", "", "", "thin_air", "ogre^"], "hand": ["rats"]}}}
+{"run": {"seed": 1, "deck": ["debug_hit"], "delve": {"id": "crown", "row": ["rats^", "", "", "thin_air", "ogre^"], "hand": ["rats"]}}}
 {"put": "rats#1", "in": 4, "fails": "has to stay on its floor"}
 {"put": "thin_air", "in": 1, "fails": "has to stay on its floor"}
 {"put": "thin_air", "in": 5, "expect": {"run": {"delve": {"row": ["rats^", "", "", "ogre^", "thin_air", "", "", "", ""]}}}}

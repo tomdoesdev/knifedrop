@@ -10,7 +10,7 @@ import (
 
 func aNewCard() draft {
 	return draft{
-		Name: "Test Kick", Cost: 1, Description: "Deal {damage}.", Critical: "Draw {bonus}.", Range: []int{1, 2},
+		Name: "Test New", Cost: 1, Keywords: []sim.Keyword{sim.Expend}, Description: "Deal {damage}.", Critical: "Draw {bonus}.", Range: []int{1, 2},
 		Does: []deed{{"damage", []any{2.0}}}, InRange: []deed{{"draw_bonus", []any{1.0}}},
 	}
 }
@@ -31,7 +31,7 @@ func TestSavingANewCard(t *testing.T) {
 	b := tryOut(t)
 	before := read(t, b, memories)
 	p, err := b.saveNew(aNewCard(), source{Suits: 2})
-	if err != nil || p.Added != "test_kick" || p.Needs != "assets/look/cards/test_kick.png" {
+	if err != nil || p.Added != "test_new" || p.Needs != "assets/look/cards/test_new.png" {
 		t.Fatal(err, p)
 	}
 	if after := read(t, b, memories); !strings.HasPrefix(after, strings.TrimSpace(before)) {
@@ -48,7 +48,7 @@ func TestChangingANewCard(t *testing.T) {
 	if _, err := b.saveNew(aNewCard(), source{Suits: 2}); err != nil {
 		t.Fatal(err)
 	}
-	c := cardsOf(t, b)["test_kick"]
+	c := cardsOf(t, b)["test_new"]
 	if same, err := again(c.Lua).change(c.Draft); c.Locked != "" || err != nil || same != c.Lua {
 		t.Errorf("%s %v\n%s", c.Locked, err, same)
 	}
@@ -56,9 +56,9 @@ func TestChangingANewCard(t *testing.T) {
 
 // Every talent on the list can really give you a new card, however it's written.
 func TestEveryTalentCanGiveOne(t *testing.T) {
-	b := tryOut(t)
+	b := aCopy(t)
 	p, err := b.everything()
-	if err != nil || len(p.From) < 10 {
+	if err != nil || len(p.From) == 0 {
 		t.Fatal(err, p.From)
 	}
 	for _, g := range p.From {
@@ -85,7 +85,7 @@ func giveTwo(b *builder, talent string) error {
 func copiesFrom(talent string) int {
 	n := 0
 	for _, id := range sim.TalentID(talent).Kind().Cards {
-		if id == "test_kick" {
+		if id == "test_new" {
 			n++
 		}
 	}
@@ -101,12 +101,12 @@ func TestNewCardsThatWontWork(t *testing.T) {
 		want   string
 	}{
 		"no name":        {func(d *draft) { d.Name = " !? " }, memory, "needs a name"},
-		"a name in use":  {func(d *draft) { d.Name = "Jab" }, memory, "already"},
+		"a name in use":  {func(d *draft) { d.Name = "Test Hit" }, memory, "already"},
 		"no effects":     {func(d *draft) { d.Does = nil }, memory, "do something"},
 		"no wording":     {func(d *draft) { d.Description = " " }, memory, "wording"},
 		"never offered":  {func(*draft) {}, source{}, "offered"},
-		"no copies":      {func(*draft) {}, source{Talent: "striker"}, "1 to 5"},
-		"no such talent": {func(*draft) {}, source{Talent: "../striker", Copies: 1}, "can't find"},
+		"no copies":      {func(*draft) {}, source{Talent: "test_class"}, "1 to 5"},
+		"no such talent": {func(*draft) {}, source{Talent: "../test_class", Copies: 1}, "can't find"},
 	} {
 		d := aNewCard()
 		test.change(&d)

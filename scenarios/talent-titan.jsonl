@@ -1,3 +1,3 @@
-{"note":"Titan: whoever you hit is thrown back, and everyone behind them gets hurt."}
-{"setup":{"seed":1,"talents":["titan"],"hand":["punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"archer","at":"r2"},{"id":"ogre","at":"r3"}]}}
-{"play":"punch","at":"r2","expect":{"enemies":[{"at":"r1","health":18},{"at":"r3","id":"ogre","health":41},{"at":"r4","id":"archer","health":6}]}}
+{"note":"Debug Titan: whoever you hit is thrown back, and everyone behind them gets hurt."}
+{"setup":{"seed":1,"talents":["debug_titan"],"hand":["debug_hit","debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton","at":"r1"},{"id":"debug_archer","at":"r2"},{"id":"debug_ogre","at":"r3"}]}}
+{"play":"debug_hit","at":"r2","expect":{"enemies":[{"at":"r1","health":18},{"at":"r3","id":"debug_ogre","health":41},{"at":"r4","id":"debug_archer","health":6}]}}

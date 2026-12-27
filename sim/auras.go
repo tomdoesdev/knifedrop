@@ -123,6 +123,7 @@ type Effect struct {
 	own       ownSigns   // what it does in signs, if they can't be worked out
 	keepsUp   AuraID     // another aura that you have because of it. keeping.go explains it
 	howMuch   question[int]
+	rewords   []rewording // what it does to the keywords on your cards
 	hooks
 }
 
@@ -144,7 +145,7 @@ const (
 	BreathGained  Stat = "breath_gained"
 	MaxHealthLost Stat = "max_health_lost" // a percentage
 	ExtraPips     Stat = "extra_pips"      // on your exertion bar
-	HandSize      Stat = "hand_size"       // how many more cards you can hold as a turn starts
+	HandSize      Stat = "hand_size"       // how many more cards you draw as a turn starts
 )
 
 var stats = []Stat{DamageDealt, DamageTaken, DamageStopped, DamageReturned, FewerTurns, BreathGained, ExtraTurns, BreathLost, MaxHealthLost, ExtraPips, HandSize}

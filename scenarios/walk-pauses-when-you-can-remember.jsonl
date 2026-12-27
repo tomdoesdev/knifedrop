@@ -1,10 +1,10 @@
 {"note":"If a fight brings back a memory you can spend, you stop once, just before the next fight. Whatever you passed on the way has already happened."}
-{"run":{"seed":1,"health":40,"experience":4,"talents":["bare_hands","striker"],"trees":["brawler"],"deck":["punch"],"delve":{"id":"crown","row":["rats[rat+rat]:2","quiet_corner","rats[rat+rat]"]},"equipped":["greatsword"]}}
+{"run":{"seed":1,"health":40,"experience":4,"talents":["bare_hands","debug_striker"],"trees":["debug_brawler"],"deck":["debug_hit"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]:2","quiet_corner","rats[debug_rat+debug_rat]"]},"equipped":["debug_sword"]}}
 {"walk":true}
-{"activate":"greatsword"}
-{"play":"wide_swing"}
+{"activate":"debug_sword"}
+{"play":"debug_sword_swing"}
 {"expect":{"run":{"health":40,"memories":1,"delve":{"paused":false}}}}
 {"walk":true,"expect":{"said":["heal"],"run":{"between":true,"fight":1,"health":46,"delve":{"paused":true}}}}
 {"reload":true,"expect":{"run":{"delve":{"paused":true}}}}
-{"remember":"stubborn","expect":{"run":{"memories":0}}}
-{"walk":true,"expect":{"auras":{"cleaving":3,"caught_breath":1,"fleet_footed":1,"striker":1,"stubborn":1},"run":{"between":false,"fight":2,"delve":{"paused":false}}}}
+{"remember":"debug_stubborn","expect":{"run":{"memories":0}}}
+{"walk":true,"expect":{"auras":{"cleaving":3,"caught_breath":1,"debug_fleet_footed":1,"debug_striker":1,"debug_stubborn":1},"run":{"between":false,"fight":2,"delve":{"paused":false}}}}

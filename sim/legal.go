@@ -8,9 +8,6 @@ import (
 // Clearing a card only offers giving up one or two others, which is enough for
 // every negative card so far.
 func (f *Fight) Legal() []Command {
-	if f.Drop > 0 {
-		return f.waysToDrop()
-	}
 	all := []Command{{Kind: EndTurn}, {Kind: UseAbility}}
 	for i, card := range f.Hand {
 		all = append(all, f.waysToUse(card, Command{Kind: PlayCard, Index: i})...)
@@ -79,35 +76,6 @@ func (f *Fight) waysToClear(i int) []Command {
 		all = append(all, Command{Kind: ClearCard, Index: i, Discard: []int{j}})
 		for k := range j {
 			all = append(all, Command{Kind: ClearCard, Index: i, Discard: []int{j, k}})
-		}
-	}
-	return all
-}
-
-// waysToDrop is every different way to discard as many cards as you have to.
-func (f *Fight) waysToDrop() []Command {
-	var spare []int
-	for i, card := range f.Hand {
-		if card.Spare() {
-			spare = append(spare, i)
-		}
-	}
-	var all []Command
-	for _, cards := range picks(spare, f.Drop) {
-		all = append(all, Command{Kind: DropCards, Discard: cards})
-	}
-	return all
-}
-
-// picks is every way to pick n of some numbers.
-func picks(from []int, n int) [][]int {
-	if n == 0 {
-		return [][]int{nil}
-	}
-	var all [][]int
-	for i, first := range from {
-		for _, rest := range picks(from[i+1:], n-1) {
-			all = append(all, append([]int{first}, rest...))
 		}
 	}
 	return all

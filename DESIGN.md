@@ -36,10 +36,10 @@ Every system should serve at least one of these. If it doesn't, question it.
 |---|---|
 | What makes a run worth playing? | [Core](docs/core.md), [playtest plan](docs/plan.md), [later ideas](docs/later.md) |
 | What risks can I take? | [Hollow Stair](docs/board.md), [dungeon](docs/dungeon.md), [threat](docs/threat.md), [stair playtest](docs/hollow-stair-plan.md) |
-| Who am I becoming? | [Character](docs/character.md), [items](docs/items.md), [talents](docs/talents.md) |
+| Who am I becoming? | [Character](docs/character.md), [items](docs/items.md), [talents](docs/talents.md), [talent redesign](docs/talent-redesign.md) |
 | What can I do this turn? | [Combat](docs/combat.md), [auras](docs/auras.md), [executable rules](docs/rules.md) |
 | What can I see and hear? | [Visual design](docs/look.md), [screens](docs/look/screens.md), [symbols](docs/look/symbols.md), [art and animation](docs/look/building.md), [sound](docs/sound.md) |
-| How do I change it? | [Authoring](docs/content.md), [writing](docs/writing.md), [running and testing](docs/tech.md) |
+| How do I change it? | [Authoring](docs/content.md), [judging a deck](docs/decks.md), [writing](docs/writing.md), [running and testing](docs/tech.md) |
 
 ## How to read these documents
 

@@ -2,17 +2,34 @@
 
 **Check which attacks will land when you end your turn.** You can see each enemy’s next move and how long you have to stop it. You can also see how much health you stand to lose.
 
-You don’t have to answer every attack. If you can survive a small hit, saving a card for the next turn might prevent a bigger one.
+You don’t have to answer every attack. If you can survive a small hit, you recover more exertion for a bigger one.
 
 ## How a turn works
 
-1. **Start.** Unused block expires. Auras and placed cards take effect. You recover exertion and draw cards. If you have too many, choose what to discard before doing anything else.
+1. **Start.** Unused block expires. Auras and placed cards take effect. You recover exertion and draw a new hand.
 2. **Act.** Play cards, clear negative cards or use your quick action. Check the forecast again after each move.
-3. **End your turn.** Keep unplayed cards unless they say otherwise. Enemies act from front to back. Moves that need more time count down.
+3. **End your turn.** You discard the rest of your hand. Enemies act from front to back. Moves that need more time count down.
 
-[Example] You normally start with 5 cards and draw 2 more each turn. You see the new cards [before you choose what to discard](../scenarios/a-hand-too-full.jsonl). A [bonus card](../scenarios/bonus-cards-dont-fill-your-hand.jsonl) takes no hand space and gives no recovery for holding it.
+[Example] You draw [5 cards each turn](../scenarios/a-new-hand-each-turn.jsonl). A bonus card you didn’t play goes [with the rest](../scenarios/found-cards-are-discarded-too.jsonl), and gives you no recovery. If an enemy’s move gives you a card after your turn ends, you have it [next turn](../scenarios/a-card-handed-late-waits.jsonl).
 
 Played cards usually go to the discard pile. When you run out of cards to draw, you shuffle the discards. Cards in the graveyard stay out of that shuffle.
+
+### Keywords
+
+A keyword is a rule that many cards share. It’s a label on the card’s picture. Point at the word to see what it means.
+
+| Keyword | What it does |
+|---|---|
+| **Unplayable** | You [can’t play it](../scenarios/keyword-unplayable.jsonl). |
+| **Innate** | It’s always in your [first hand of a fight](../scenarios/keyword-innate.jsonl). |
+| **Retain** | You [keep it](../scenarios/keyword-retain.jsonl) when your turn ends. It doesn’t help you recover until you discard it. |
+| **Ethereal** | If you don’t play it this turn, it’s [gone until the fight ends](../scenarios/keyword-ethereal.jsonl). |
+| **Expend** | Once you play it, it’s [gone until the fight ends](../scenarios/keyword-expend.jsonl). |
+| **Purge** | Once you play it, it’s [gone for the rest of the run](../scenarios/keyword-purge.jsonl). |
+
+A talent or an aura can [give your cards a keyword](../scenarios/effects-change-keywords.jsonl), or [take one away](../scenarios/effects-take-keywords-away.jsonl).
+
+[Example] Cards you keep don’t use up your draws, so you have them as well as your new hand. A negative card [takes the place of a draw](../scenarios/bad-cards-you-keep-take-up-draws.jsonl), but you [always draw at least 2](../scenarios/you-always-draw-two.jsonl). You stop drawing at [10 cards](../scenarios/a-hand-holds-ten.jsonl).
 
 ## How to stop a hit
 
@@ -25,7 +42,7 @@ Played cards usually go to the discard pile. When you run out of cards to draw, 
 | Stop a move for a turn | Stun the enemy. | [Stability](auras.md#control) prevents a stun. |
 | Move the enemy out of range | Push a close attacker back or pull an archer forward. | The enemy can move back into range. |
 
-[Example] An Ogre will hit for 24 this turn. Delay it once and the hit rises to 36. Delay it again and it rises to 48. You keep any [progress towards breaking it](../scenarios/delaying-doesnt-undo-the-damage.jsonl).
+[Example] An Ogre will hit for 28 this turn. Delay it once and the hit rises to 42. Delay it again and it rises to 56. You keep any [progress towards breaking it](../scenarios/delaying-doesnt-undo-the-damage.jsonl).
 
 Breaking usually leaves an enemy **off balance** until it starts its next move. Damage from [Burning](../scenarios/burning-doesnt-break-attacks.jsonl) can defeat an enemy, but it won’t break a move.
 
@@ -61,7 +78,7 @@ You can still play cards after using your quick action unless you’re winded.
 
 ## Exertion
 
-Cards fill your exertion bar. Most unplayed cards from your deck help you recover exertion next turn, on top of your [adventurer’s base recovery](character.md). Keeping a defensive card can help you afford it later.
+Cards fill your exertion bar. Most cards from your deck that you discard at the end of your turn help you recover exertion, on top of your [adventurer’s base recovery](character.md). Playing less now lets you do more next turn.
 
 ### Overexertion
 
@@ -73,20 +90,18 @@ A card that fills or exceeds the usable part of your bar makes you overexert. A 
 
 You regain more of the locked bar each turn. Overexert again and [recovery starts over](../scenarios/locked-pips-start-over.jsonl). If the whole bar locks, you’re winded. You draw nothing and can only use your quick action or end the turn. The bar then opens again.
 
-### Fleet Footwork
+### Hard to hurt
 
-A Striker dodges automatically after block absorbs what it can. Dodging uses exertion but stops before it would fill the bar.
+A Striker is safest in the middle of the fight. Each attack card they play gives them Protection until their next turn, so every hit they take does less damage. A hit always does at least 1.
 
-[Example] You can normally spend up to 3 exertion on dodging each turn. Each attack card you play reduces that limit by 1. A card that hits several times still counts as one attack card.
-
-If you overexert, you lose Fleet Footwork and get Pocket Sand. Blind an enemy to regain your footing. [Pocket Sand](../scenarios/pocket-sand-only-what-is-coming.jsonl) needs an enemy that will attack this turn.
+[Example] Each attack card gives [2 Protection](../scenarios/attacking-gives-protection.jsonl). A card that hits several times still counts as one attack card. An attack that overexerts you happens twice, so it gives Protection twice.
 
 ## Strain and Exhaustion
 
-**Discarding Strain leaves it in your deck.** It takes up a draw and leaves your hand at the end of your turn. [Rest at a camp or take a Quiet Corner](dungeon.md#at-a-camp) to remove it.
+**Strain takes the place of a better card.** You can’t play it. You discard it at the end of your turn, but it stays in your deck. [Rest at a camp or take a Quiet Corner](dungeon.md#at-a-camp) to remove it.
 
 [Example] At the end of a won fight, every 5 Strain become 1 stack of Exhaustion. Each stack cuts your maximum health by 20% for the rest of the run. The fifth [ends the run even after a win](../scenarios/dying-of-exhaustion.jsonl).
 
-Exhaustion also adds Worn Out to later fights. While you hold it, unplayed cards give no extra recovery. Discard 2 cards to clear it.
+Exhaustion also adds Worn Out to later fights. It has Retain. While you hold it, the cards you discard give no extra recovery. Discard 2 cards to clear it.
 
-Other negative cards have their own costs. To clear Fumble, you must discard an attack card. If you need that attack this turn, you can keep Fumble for later.
+Other negative cards have their own costs. To clear Fumble, you must discard an attack card. If you need that attack this turn, you can clear Fumble later, but you’ll draw 1 less card until you do.

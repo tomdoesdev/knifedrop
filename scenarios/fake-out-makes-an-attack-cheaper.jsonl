@@ -1,8 +1,7 @@
-{"note":"Fake Out draws you a bonus card. If it's an attack, it costs 1 less for as long as you hold it, even on a later turn. Once you've played it, it costs what it always did."}
-{"setup":{"seed":1,"adventurer":"marta","hand":["fake_out"],"draw":["punch","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","health":60}]}}
-{"play":"fake_out","expect":{"exertion":1,"hand":["punch"]}}
-{"end":true,"expect":{"round":2,"exertion":0}}
-{"play":"punch","at":"r1","expect":{"exertion":1,"discard":["fake_out","punch"]}}
-{"end":true}
-{"end":true}
-{"play":"punch","expect":{"exertion":2}}
+{"note": "Debug Set Up draws you a bonus card. If it's an attack, it costs 1 less this turn. Once you've played or discarded it, it costs what it always did."}
+{"setup": {"seed": 1, "adventurer": "debug_marta", "hand": ["debug_set_up"], "draw": ["debug_hit", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1", "health": 60}]}}
+{"play": "debug_set_up", "expect": {"exertion": 1, "hand": ["debug_hit"]}}
+{"play": "debug_hit", "at": "r1", "expect": {"exertion": 2, "discard": ["debug_set_up", "debug_hit"]}}
+{"end": true, "expect": {"exertion": 1}}
+{"end": true, "expect": {"exertion": 0}}
+{"play": "debug_hit", "expect": {"exertion": 2}}

@@ -1,78 +1,35 @@
-// Command cards is the half of the card builder that knows the rules. It reads cards from their
-// Lua files, says what a change would do, and saves it. The page is in web/, and starts this.
-// They talk in lines of JSON, one for each question and one for each answer.
+// Command cards is the card builder. It reads cards from their Lua files, says what a change
+// would do, and saves it. It opens in its own window, or build it with "-tags server" to use it
+// in a browser. The page is in web/.
 package main
 
 import (
-	"bufio"
-	"encoding/json"
+	"flag"
 	"fmt"
 	"log"
 	"os"
 )
 
-const contentFolder = "assets/content"
-
-// question is something the page asks.
-type question struct {
-	Num    int        `json:"num"`
-	Do     string     `json:"do"`
-	Card   draft      `json:"card"`
-	Was    string     `json:"was"`  // the card's Lua when the page read it
-	From   source     `json:"from"` // where a new card comes from
-	Prices []newPrice `json:"prices"`
-}
-
-// answer has the same number as its question.
-type answer struct {
-	Num    int    `json:"num"`
-	Error  string `json:"error,omitempty"`
-	Result any    `json:"result,omitempty"`
-}
-
 func main() {
 	log.SetFlags(0)
-	b := &builder{folder: contentFolder, home: "."}
-	in := bufio.NewScanner(os.Stdin)
-	out := json.NewEncoder(os.Stdout)
-	for in.Scan() {
-		if err := out.Encode(b.answer(in.Bytes())); err != nil {
-			log.Fatal(err)
-		}
-	}
-	if err := in.Err(); err != nil {
+	only := flag.Bool("fingerprint", false, "say which version of the code this is, for building the app")
+	flag.Parse()
+	if err := start(*only); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func (b *builder) answer(line []byte) answer {
-	var q question
-	if err := json.Unmarshal(line, &q); err != nil {
-		return answer{Num: q.Num, Error: "every number has to be a whole number"}
+func start(onlyFingerprint bool) error {
+	if onlyFingerprint {
+		print, err := fingerprint(os.DirFS("."))
+		fmt.Println(print)
+		return err
 	}
-	result, err := b.do(q)
+	notes, err := notesFolder()
 	if err != nil {
-		return answer{Num: q.Num, Error: err.Error()}
+		return err
 	}
-	return answer{Num: q.Num, Result: result}
-}
-
-func (b *builder) do(q question) (any, error) {
-	switch q.Do {
-	case "cards":
-		return b.everything()
-	case "try":
-		return b.try(q.Card, q.Was, q.Prices...)
-	case "save":
-		return b.save(q.Card, q.Was)
-	case "try new":
-		return b.tryNew(q.Card, q.From, q.Prices...)
-	case "save new":
-		return b.saveNew(q.Card, q.From)
-	case "try prices":
-		return b.tryPrices(q.Prices)
-	case "save prices":
-		return b.savePrices(q.Prices)
-	}
-	return nil, fmt.Errorf("there's nothing called %q to do", q.Do)
+	s := &server{notes: notes}
+	s.findProject()
+	return open(s)
 }

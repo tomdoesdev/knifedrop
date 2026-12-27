@@ -16,7 +16,7 @@ import (
 // comments about them stay where they are.
 
 // priced is every part of the file that has numbers in it.
-var priced = []string{"budget", budget.Effects, budget.Auras, budget.Multiply, "gear"}
+var priced = []string{"budget", budget.Effects, budget.Auras, budget.Keywords, budget.Multiply, "gear"}
 
 type price struct {
 	Name  string  `json:"name"`

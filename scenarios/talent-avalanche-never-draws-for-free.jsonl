@@ -1,5 +1,5 @@
 {"note":"An attack that draws a card always costs at least 1, however easy it gets. Otherwise a turn might never end."}
-{"setup":{"seed":1,"talents":["avalanche"],"hand":["punch","punch","jab"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
-{"play":"punch"}
-{"play":"punch","expect":{"exertion":3}}
-{"play":"jab","expect":{"exertion":4}}
+{"setup":{"seed":1,"talents":["debug_avalanche"],"hand":["debug_hit","debug_hit","debug_chain_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"play":"debug_hit"}
+{"play":"debug_hit","expect":{"exertion":3}}
+{"play":"debug_chain_hit","expect":{"exertion":4}}

@@ -1,5 +1,5 @@
 {"note":"Something that does no damage can be delayed too. There's nothing to hit harder with."}
-{"setup":{"seed":1,"hand":["feint"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"abbess","at":"r1","step":2,"in":1}]}}
-{"play":"feint","expect":{"said":["You delay the Drowned Abbess by 1 turn."],"enemies":[{"at":"r1","hits":0,"in":2}]}}
+{"setup":{"seed":1,"hand":["debug_delay"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_abbess","at":"r1","step":2,"in":1}]}}
+{"play":"debug_delay","expect":{"said":["You delay the Debug Drowned Abbess by 1 turn."],"enemies":[{"at":"r1","hits":0,"in":2}]}}
 {"end":true,"expect":{"strains":0}}
 {"end":true,"expect":{"strains":1}}

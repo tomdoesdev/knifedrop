@@ -1,3 +1,3 @@
-{"note":"Titan and Chain both come with a hit, and neither sets off the other."}
-{"setup":{"seed":1,"talents":["chain","titan"],"hand":["punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"},{"id":"ogre","at":"r2"}]}}
-{"play":"punch","at":"r1","expect":{"enemies":[{"at":"r2","health":38},{"at":"r3","health":40}]}}
+{"note":"Debug Titan and Debug Chain both come with a hit, and neither sets off the other."}
+{"setup":{"seed":1,"talents":["debug_chain","debug_titan"],"hand":["debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"},{"id":"debug_ogre","at":"r2"}]}}
+{"play":"debug_hit","at":"r1","expect":{"enemies":[{"at":"r2","health":38},{"at":"r3","health":40}]}}

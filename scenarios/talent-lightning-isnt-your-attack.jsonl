@@ -1,4 +1,4 @@
 {"note":"What you've put in the line isn't an attack, so what makes your attacks stronger doesn't help it."}
-{"setup":{"seed":1,"talents":["patience"],"auras":{"fierce":5},"hand":["lightning"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
-{"play":"lightning"}
-{"end":true,"expect":{"auras":{"patience":1,"fierce":5},"enemies":[{"at":"r1","health":36}]}}
+{"setup":{"seed":1,"talents":["debug_patience"],"auras":{"fierce":5},"hand":["debug_strike"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"play":"debug_strike"}
+{"end":true,"expect":{"auras":{"debug_patience":1,"fierce":5},"enemies":[{"at":"r1","health":36}]}}

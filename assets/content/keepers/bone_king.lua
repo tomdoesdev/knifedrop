@@ -9,10 +9,10 @@ delve_card {
 }
 
 enemy {
-  id = "bone_king", name = "Bone King", health = 45, fixed_start = true,
+  id = "bone_king", name = "Bone King", health = 65, fixed_start = true,
   plan = {
     { prepare = "raises his sceptre", on_land = { summon("skeleton") } },
-    { damage = 20, turns = 2, breaks = 22, winds_up = "lifts his axe" },
-    { damage = 8, on_hurting = { add_card("daze") } },
+    { damage = 24, turns = 2, breaks = 31, winds_up = "lifts his axe" },
+    { damage = 10, on_hurting = { add_card("daze") } },
   },
 }

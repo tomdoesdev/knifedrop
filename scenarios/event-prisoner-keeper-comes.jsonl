@@ -1,7 +1,7 @@
 {"note":"If threat brings the Keeper partway through a board, you get straight back whatever you gave away, and it hasn't grown."}
-{"run":{"seed":1,"deck":["punch"],"threat":99,"delve":{"id":"crown","path":["camp"],"row":["prisoner","hound[rat]:2","chest"],"hand":["ghouls"]},"equipped":["greatsword"]}}
+{"run":{"seed":1,"deck":["debug_hit"],"threat":99,"delve":{"id":"crown","path":["camp"],"row":["prisoner","hound[debug_rat]:2","chest"],"hand":["ghouls"]},"equipped":["debug_sword"]}}
 {"put":"ghouls","in":1}
 {"walk":true}
 {"end":true}
-{"activate":"greatsword"}
-{"expect":{"run":{"between":true,"threat":100,"delve":{"keeper":true,"hand":["chest","ghouls"],"kept":[]}}},"play":"wide_swing"}
+{"activate":"debug_sword"}
+{"expect":{"run":{"between":true,"threat":100,"delve":{"keeper":true,"hand":["chest","ghouls"],"kept":[]}}},"play":"debug_sword_swing"}

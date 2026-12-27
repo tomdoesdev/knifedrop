@@ -44,7 +44,7 @@ type options struct {
 func (o options) silent() bool { return o.mute || o.script != "" || o.probe != "" }
 
 func run(o options) error {
-	if err := session.LoadContent(); err != nil {
+	if err := session.LoadContentFor(o.replay); err != nil {
 		return err
 	}
 	a, err := opened(o)

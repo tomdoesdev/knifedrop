@@ -80,7 +80,7 @@ func (r *Run) looseCards() (others, cleared []Card) {
 }
 
 // passing is whether a card is only here for a moment, so it was never in your deck.
-func (c Card) passing() bool { return c.Fleeting() || c.Given && c.Kind().once }
+func (c Card) passing() bool { return c.Fleeting() || c.Given && c.Kind().goes() }
 
 // whatAdded is what put a card that isn't yours in your deck, or nothing if
 // this fight did.

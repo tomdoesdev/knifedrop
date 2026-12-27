@@ -21,9 +21,15 @@ effect {
   text = "your attacks do {n} more damage for each turn you held the card",
   before_attack = function(game, me, attack) return attack.amount * attack.held end, signs = { "held > +n damage" },
 }
+-- You discard your hand each turn, so without this there'd be nothing to hold.
+effect {
+  id = "hushed", name = "Hushed", only = "you",
+  text = "you keep your attacks when your turn ends",
+  give_keywords = { retain = "attack" },
+}
 aura {
   id = "heavy_silence", name = "Heavy silence", max_stacks = 6,
-  effects = { patience_damage = 1 },
+  effects = { patience_damage = 1, hushed = true },
 }
 
 effect {
@@ -44,7 +50,7 @@ aura { id = "on_edge", name = "On edge", max_stacks = 7, effects = { drawn_out =
 -- What you get for keeping to its challenge, until you go down a level.
 effect {
   id = "roomy", name = "Roomy",
-  text = "you can hold {n} more cards in your hand",
+  text = "you draw {n} more cards at the start of your turn",
   adds = "hand_size",
 }
 aura { id = "patient", name = "Patient", max_stacks = 2, ends = "level", effects = { roomy = 1 } }

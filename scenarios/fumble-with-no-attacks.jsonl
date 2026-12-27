@@ -1,5 +1,5 @@
 {"note": "Without an attack to discard, you're stuck with a Fumble."}
-{"setup": {"seed": 1, "hand": ["fumble", "brace", "hunker"], "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}]}}
+{"setup": {"seed": 1, "hand": ["fumble", "debug_block", "debug_huge_block"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
 {"clear": "fumble", "fails": "discard 1 attack"}
-{"clear": "fumble", "discard": ["brace"], "fails": "discard 1 attack"}
-{"end": true, "expect": {"hand": ["fumble", "brace", "hunker", "brace", "brace"]}}
+{"clear": "fumble", "discard": ["debug_block"], "fails": "discard 1 attack"}
+{"end": true, "expect": {"hand": ["fumble", "debug_block", "debug_block", "debug_block", "debug_block"]}}

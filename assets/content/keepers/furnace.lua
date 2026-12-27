@@ -5,13 +5,13 @@ delve_card {
 }
 
 enemy {
-  id = "furnace", name = "Furnace", health = 63, fixed_start = true,
+  id = "furnace", name = "Furnace", health = 88, fixed_start = true,
   plan = {
-    { damage = 32, type = "fire", turns = 3, breaks = 38, winds_up = "breathes in" },
+    { damage = 38, type = "fire", turns = 3, breaks = 53, winds_up = "breathes in" },
   },
 }
 
 enemy {
-  id = "cinder", name = "Cinder", health = 6, auras = { thorns = 1 },
-  plan = { { damage = 3, front = true, type = "fire", on_hurting = { gain("burning", 2) } } },
+  id = "cinder", name = "Cinder", health = 8, auras = { thorns = 1 },
+  plan = { { damage = 4, front = true, type = "fire", on_hurting = { gain("burning", 2) } } },
 }

@@ -1,9 +1,9 @@
 {"note":"Two prizes don't give you a rest. One empty space does."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["rats[rat+rat]","chest","chest","rats[rat+rat]","","chest","ogre[ogre]"]},"equipped":["greatsword"]}}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","chest","chest","rats[debug_rat+debug_rat]","","chest","ogre[debug_ogre]"]},"equipped":["debug_sword"]}}
 {"walk":true,"expect":{"exertion":0}}
-{"activate":"greatsword"}
-{"play":"wide_swing"}
+{"activate":"debug_sword"}
+{"play":"debug_sword_swing"}
 {"walk":true,"expect":{"exertion":3,"auras":{"cleaving":3,"arriving_tired":1}}}
-{"activate":"greatsword"}
-{"play":"wide_swing"}
+{"activate":"debug_sword"}
+{"play":"debug_sword_swing"}
 {"walk":true,"expect":{"exertion":0,"auras":{"cleaving":3}}}

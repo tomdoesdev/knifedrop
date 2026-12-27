@@ -36,6 +36,7 @@ const (
 	Effects  = "effects"
 	Auras    = "auras"
 	Multiply = "multiply"
+	Keywords = "keywords"
 )
 
 // Allowance is how much a card should be worth.
@@ -44,6 +45,12 @@ type Allowance struct {
 	FreeCard     float64 `json:"free_card"`
 	WeakBelow    float64 `json:"weak_below"`
 	StrongAbove  float64 `json:"strong_above"`
+}
+
+// Aura is what 1 stack is worth for 1 turn, if it has a price.
+func (p *Prices) Aura(id sim.AuraID) (points float64, ok bool) {
+	points, ok = p.each[Price{Auras, string(id)}]
+	return points, ok
 }
 
 // called is what a card's Lua calls something, if that isn't what its sign is called.
@@ -67,11 +74,13 @@ const (
 func Read(files fs.FS, name string) (*Prices, error) {
 	p := &Prices{each: map[Price]float64{}, exceptions: map[sim.CardID]string{}}
 	aura := func(id string) bool { return sim.AuraID(id).Known() }
+	keyword := func(name string) bool { return slices.Contains(sim.EveryKeyword(), sim.Keyword(name)) }
 	err := luafile.Run(files, name, luafile.Words{
 		"budget":    func(b []byte) error { return luafile.Strictly(b, &p.Allowance) },
 		Effects:     p.group(Effects, oneOf(effectNames())),
 		Auras:       p.group(Auras, aura),
 		Multiply:    p.group(Multiply, oneOf(append(sim.Meanings(), inFront, further, everyone))),
+		Keywords:    p.group(Keywords, keyword),
 		"gear":      p.readGear,
 		"exception": p.readException,
 	})

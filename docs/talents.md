@@ -2,6 +2,8 @@
 
 You earn memories by winning fights. Spend them between fights to learn talents. You can see the choices ahead, so you can plan for a later talent or change course when you find [equipment](items.md).
 
+[Direction] Memory fragments will replace this system. See the [redesign note](talent-redesign.md).
+
 ## Experience [Decided]
 
 A victory earns experience equal to the fight’s [danger](board.md#danger-and-rewards-decided). The game turns experience into memories and keeps any progress towards the next one.
@@ -30,7 +32,7 @@ Both trees share the same limits on majors and minors. Taking a major from anoth
 
 ### Striker
 
-A [Striker](../assets/content/talents/brawler/striker/striker.lua) can break a move with several small hits. Each hit counts for extra damage towards the break. [Fleet Footwork](combat.md#fleet-footwork) lets you dodge, but each attack card leaves less room to do it.
+A [Striker](../assets/content/talents/brawler/striker/striker.lua) can break a move with several small hits. Each hit counts for extra damage towards the break. Each attack card also makes them [harder to hurt](combat.md#hard-to-hurt) until their next turn, so attacking is also how they stay safe.
 
 Your first major changes the attacks you draw.
 

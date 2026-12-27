@@ -1,8 +1,8 @@
 {"note":"Beating monsters leaves loot in their place, a level higher if different ones fought together. You gather it when the round ends."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["rats[rat+rat]"],"deck":["chest"],"path":["camp"]},"equipped":["greatsword"]}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]"],"deck":["chest"],"path":["camp"]},"equipped":["debug_sword"]}}
 {"walk":true}
-{"activate":"greatsword"}
-{"expect":{"run":{"between":true,"delve":{"row":["trinket","","","","","","","",""],"phase":"walk"}}},"play":"wide_swing"}
+{"activate":"debug_sword"}
+{"expect":{"run":{"between":true,"delve":{"row":["trinket","","","","","","","",""],"phase":"walk"}}},"play":"debug_sword_swing"}
 {"walk":true}
 {"pick":"none"}
 {"go":2,"expect":{"run":{"threat":0,"delve":{"round":2,"hand":["chest","heavy_silence","chest","prisoner","skeletonsx2"]}}}}

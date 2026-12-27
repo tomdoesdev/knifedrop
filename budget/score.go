@@ -69,6 +69,9 @@ func (p *Prices) Score(id sim.CardID) Score {
 	if k.Loud {
 		s.add("adds threat", p, Price{Effects, loud}, 1)
 	}
+	for _, word := range k.Keywords {
+		s.add(word.Name(), p, Price{Keywords, string(word)}, 1)
+	}
 	s.Geared = s.Points + p.EachHit*float64(s.Hits)
 	s.Verdict = p.verdict(s)
 	return s
@@ -109,14 +112,25 @@ func condition(k sim.CardKind, when sim.Signs) string {
 func (p *Prices) addSign(s *Score, sign sim.Sign, often float64, says string) {
 	often *= float64(max(1, sign.N, -sign.N) * max(1, sign.Times) * max(1, sign.Turns))
 	if s.Card.Calls() && againstThem(sign) {
-		often *= s.look(p, Price{Multiply, everyone})
-		says += " (" + everyone + ")"
+		often *= min(s.look(p, Price{Multiply, everyone}), float64(s.Card.Reach())) // 1 rank is only ever 1 enemy
+		says += reaches(s.Card)
 	}
 	price := Price{Effects, nameOf(sign)}
 	if sign.Coin {
 		price.Group = Auras
 	}
 	s.add(sign.String()+says, p, price, often)
+}
+
+// reaches says why it counts for more than one enemy.
+func reaches(k sim.CardKind) string {
+	switch k.Reach() {
+	case 1:
+		return ""
+	case sim.Ranks:
+		return " (" + everyone + ")"
+	}
+	return " (several ranks)"
 }
 
 func againstThem(s sim.Sign) bool {
@@ -164,12 +178,18 @@ const (
 )
 
 func (p *Prices) verdict(s Score) Verdict {
-	percent := math.Round(s.Percent(s.Points)) // so it agrees with what's printed
 	switch {
 	case s.Why != "":
 		return OnPurpose
 	case len(s.Missing) > 0:
 		return Unknown
+	}
+	return p.band(s.Percent(s.Points))
+}
+
+// band is whether a percentage is weak or strong.
+func (p *Prices) band(percent float64) Verdict {
+	switch percent = math.Round(percent); { // so it agrees with what's shown
 	case percent < p.WeakBelow:
 		return Weak
 	case percent > p.StrongAbove:

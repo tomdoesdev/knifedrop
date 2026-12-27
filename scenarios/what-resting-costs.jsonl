@@ -1,7 +1,7 @@
 {"note":"At a camp, every choice says what it costs before you make it."}
-{"run":{"seed":1,"deck":["punch"],"health":30,"added":["strain","strain"],"delve":{"id":"crown","row":["rats[rat+rat]"],"path":["camp"]},"equipped":["greatsword"]}}
+{"run":{"seed":1,"deck":["debug_hit"],"health":30,"added":["strain","strain"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]"],"path":["camp"]},"equipped":["debug_sword"]}}
 {"walk":true}
-{"activate":"greatsword"}
-{"play":"wide_swing"}
+{"activate":"debug_sword"}
+{"play":"debug_sword_swing"}
 {"walk":true}
 {"pick":"none","expect":{"run":{"choices":{"Prepare equipment":"can't also rest","Rest":"Adds a Well Rested card to your deck. Clears 1 of your 2 Strain. Adds 3 threat","Stairs":"way down"}}}}

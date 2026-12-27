@@ -33,7 +33,6 @@ type View struct {
 	NextBar    int         `json:"nextBar"` // where the bar would be next turn if you stopped now
 	NextLocked int         `json:"nextLocked"`
 	Winded     bool        `json:"winded"`
-	Drop       int         `json:"drop"`   // how many cards you have to discard before you can do anything else
 	Auras      []Aura      `json:"auras"`  // yours
 	Chains     []Chain     `json:"chains"` // the ones you've started this turn
 	Enemies    []Enemy     `json:"enemies"`
@@ -146,7 +145,7 @@ type Card struct {
 	NextBar    int              `json:"nextBar"` // if you played this and then stopped
 	Negative   bool             `json:"negative"`
 	Clears     bool             `json:"clears"`    // by discarding others
-	Spare      bool             `json:"spare"`     // you can discard it, to clear another or because your hand is too full
+	Spare      bool             `json:"spare"`     // you can discard it, to clear another
 	BonusCard  bool             `json:"bonusCard"` // it doesn't count towards how many you can hold
 	Cheaper    int              `json:"cheaper"`   // how much less it costs than usual, which Cost already counts
 	Ground     bool             `json:"ground"`    // from the ground you're fighting on, so it only works once
@@ -204,12 +203,13 @@ type Face struct {
 	Notes    []sim.Note      `json:"notes"` // what anything it names means
 	Range    []sim.Rank      `json:"range"` // where it's super effective
 	Calls    bool            `json:"calls"` // it's on everyone at once
+	Keywords []sim.Keyword   `json:"keywords"`
 	Shape    sim.Shape       `json:"shape"`
 	Loud     bool            `json:"loud"`
 }
 
 func faceOf(k sim.CardKind) Face {
-	notes := sim.Notes(k.Signs)
+	notes := append(k.KeywordNotes(), sim.Notes(k.Signs)...)
 	if k.Item() && k.Gear.Grants != "" {
 		grant := k.Gear.Grants.Kind()
 		notes = append(notes, sim.Note{Name: grant.Name, Sign: sim.Sign{Means: sim.SignBonusCard}, Text: grant.Description.String()})
@@ -217,7 +217,12 @@ func faceOf(k sim.CardKind) Face {
 	if k.ChainText != "" && len(k.Description) > 0 {
 		notes = append(notes, sim.Note{Name: "Chain", Sign: sim.Sign{Means: sim.SignChaining}, Text: k.ChainText})
 	}
-	return Face{Words: k.Description, Critical: k.Critical, Signs: linesOf(k.Signs), Notes: notes, Range: append([]sim.Rank{}, k.Range...), Calls: k.Calls(), Shape: k.Shape(), Loud: k.Loud}
+	return Face{Words: k.Words(), Keywords: append([]sim.Keyword{}, k.Keywords...), Critical: k.Critical, Signs: linesOf(k.Signs), Notes: notes, Range: append([]sim.Rank{}, k.Range...), Calls: k.Calls(), Shape: k.Shape(), Loud: k.Loud}
+}
+
+// Stays says whether you keep a card when your turn ends.
+func (c Face) Stays() bool {
+	return slices.Contains(c.Keywords, sim.Retain) || slices.Contains(c.Keywords, sim.Ethereal)
 }
 
 // linesOf is never nil, so it's never a null as JSON.
@@ -278,7 +283,7 @@ func Look(r *sim.Run) View {
 
 func (v *View) showFight(f *sim.Fight) {
 	v.Locked, v.Locks, v.NextLocked = f.Locked, f.Locks(), f.NextLocked()
-	v.Block, v.Exertion, v.NextBar, v.Winded, v.Drop = f.Block, f.Exertion, f.NextBar(), f.Winded, f.Drop
+	v.Block, v.Exertion, v.NextBar, v.Winded = f.Block, f.Exertion, f.NextBar(), f.Winded
 	v.Loses, v.Dies = f.IfYouStop()
 	v.Dodges = f.IfYouDodge()
 	v.Footing = f.Footing()
@@ -376,7 +381,7 @@ func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 		Targets: []Target{}, Absorbs: f.Absorbs(held), Strikes: f.DelayedStrike(card), Ways: []Way{},
 	}
 	if words := f.Describe(held); len(words) > 0 {
-		c.Words, c.Text = words, words.String()
+		c.Words, c.Text = words, card.Aloud(words)
 	}
 	if card.Item() {
 		c.equipment(held, use)
@@ -390,6 +395,7 @@ func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 func (c *Card) previewPlay(f *sim.Fight, held sim.Card, use sim.Command) {
 	card := f.Kind(held)
 	switch {
+	case card.Has(sim.Unplayable):
 	case card.Choose.Ways() != nil:
 		c.Ways = waysOf(f, card.Choose)
 		c.Playable = slices.ContainsFunc(c.Ways, func(w Way) bool { return w.Works })
@@ -462,11 +468,7 @@ func viewDeck(e sim.DeckEntry) DeckCard {
 	if from == "" {
 		from = "added this fight"
 	}
-	text := card.Text
-	if len(card.Description) > 0 {
-		text = card.Description.String()
-	}
-	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: text, Face: faceOf(card), Super: card.Super, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
+	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Plainly(), Face: faceOf(card), Super: card.Super, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
 		From: from, Count: e.Count, Cleared: e.Cleared}
 }
 

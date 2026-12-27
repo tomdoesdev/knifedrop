@@ -42,8 +42,8 @@ func TestEverythingMakesASound(t *testing.T) {
 	a := newTestApp(t)
 	lib := newLibrary(t)
 	for kind, noise := range a.noises {
-		noise(a, sim.Event{Kind: kind, Amount: 1, Card: sim.Card{ID: "punch"}, Type: sim.TrueDamage})
-		noise(a, sim.Event{Kind: kind, Amount: 50, Who: 3, Card: sim.Card{ID: "brace"}})
+		noise(a, sim.Event{Kind: kind, Amount: 1, Card: sim.Card{ID: "debug_hit"}, Type: sim.TrueDamage})
+		noise(a, sim.Event{Kind: kind, Amount: 50, Who: 3, Card: sim.Card{ID: "debug_block"}})
 	}
 	for _, name := range ordered {
 		a.hear(name)
@@ -188,7 +188,7 @@ func TestSkippingIsntDeafening(t *testing.T) {
 }
 
 func TestPickingThingsUpMakesASound(t *testing.T) {
-	c := newControls(t, headless.Bringing{Deck: []sim.CardID{"punch"}})
+	c := newControls(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}})
 	c.commitFight(t)
 	c.finish(t)
 	c.cues = nil

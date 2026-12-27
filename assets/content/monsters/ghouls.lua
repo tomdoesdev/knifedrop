@@ -34,15 +34,15 @@ delve_pair {
 
 -- Block it, or it undoes your work.
 enemy {
-  id = "ghoul", name = "Ghoul", health = 22, fixed_start = true, auras = { leech = 4 },
+  id = "ghoul", name = "Ghoul", health = 32, fixed_start = true, auras = { leech = 4 },
   plan = {
-    { damage = 7, front = true },
-    { damage = 4, front = true, on_hurting = { add_card("fumble") } },
+    { damage = 9, front = true },
+    { damage = 5, front = true, on_hurting = { add_card("fumble") } },
   },
 }
 
 -- Only a hand, but it won't let go.
 enemy {
   id = "crawler", name = "Crawling Hand", health = 6,
-  plan = { { damage = 2, front = true, on_hurting = { add_card("fumble") } } },
+  plan = { { damage = 3, front = true, on_hurting = { add_card("fumble") } } },
 }

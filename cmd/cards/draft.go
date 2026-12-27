@@ -9,18 +9,21 @@ import (
 
 	"github.com/yuin/gopher-lua/ast"
 	"github.com/yuin/gopher-lua/parse"
+
+	"knifedrop/sim"
 )
 
 // draft is the part of a card that the form can change.
 type draft struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Cost        int    `json:"cost"`
-	Description string `json:"description"`
-	Critical    string `json:"critical"`
-	Range       []int  `json:"range"`    // the first and last rank of its bonus, or nothing
-	Does        []deed `json:"does"`     // nothing if the form can't change it
-	InRange     []deed `json:"in_range"` // the bonus
+	ID          string        `json:"id"`
+	Name        string        `json:"name"`
+	Cost        int           `json:"cost"`
+	Description string        `json:"description"`
+	Critical    string        `json:"critical"`
+	Keywords    []sim.Keyword `json:"keywords"` // nil if the page didn't say, so they stay as they are
+	Range       []int         `json:"range"`    // the first and last rank of its bonus, or nothing
+	Does        []deed        `json:"does"`     // nothing if the form can't change it
+	InRange     []deed        `json:"in_range"` // the bonus
 }
 
 type deed struct {
@@ -32,7 +35,7 @@ type deed struct {
 var mainFields = []string{"on_use", "on_strike", "on_turn"}
 
 // formFields is everything the form can change.
-var formFields = append([]string{"id", "name", "cost", "description", "critical", "range", "in_range"}, mainFields...)
+var formFields = append([]string{"id", "name", "cost", "keywords", "description", "critical", "range", "in_range"}, mainFields...)
 
 // mainField is which of them a card has, or nothing if it's some other kind of card.
 func (b block) mainField() string {
@@ -49,12 +52,13 @@ func (b block) draft() (draft, error) {
 		ID: unquoted(b.value("id")), Name: unquoted(b.value("name")),
 		Description: unquoted(b.value("description")), Critical: unquoted(b.value("critical")),
 	}
-	var wrong, bad, worse, worst error
+	var wrong, bad, worse, worst, oops error
 	d.Cost, wrong = strconv.Atoi(b.value("cost"))
+	d.Keywords, oops = keywordsIn(b.value("keywords"))
 	d.Range, bad = numbersIn(b.value("range"))
 	d.InRange, worse = deedsIn(b.value("in_range"))
 	d.Does, worst = deedsIn(b.value(b.mainField()))
-	if err := errors.Join(wrong, bad, worse, worst); err != nil {
+	if err := errors.Join(wrong, bad, worse, worst, oops); err != nil {
 		return d, errors.New("some of this card is written as code, so you can only change it in its file")
 	}
 	if d.Does == nil {
@@ -80,9 +84,12 @@ func (b block) change(d draft) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if d.Keywords == nil {
+		d.Keywords = was.Keywords
+	}
 	does, wrong := listOf(d.Does)
 	inRange, worse := listOf(d.InRange)
-	if err := errors.Join(wrong, worse); err != nil {
+	if err := errors.Join(wrong, worse, known(d.Keywords)); err != nil {
 		return "", err
 	}
 	wasDoes, _ := listOf(was.Does) // they came from the file, so they're fine
@@ -91,6 +98,7 @@ func (b block) change(d draft) (string, error) {
 	for _, c := range []struct{ key, was, is, after, space string }{
 		{"name", quote(was.Name), quote(d.Name), "id", " "},
 		{"cost", strconv.Itoa(was.Cost), strconv.Itoa(d.Cost), "name", " "},
+		{"keywords", keywordList(was.Keywords), keywordList(d.Keywords), "cost", " "},
 		{"description", quote(was.Description), quote(d.Description), "cost", "\n  "},
 		{"critical", quote(was.Critical), quote(d.Critical), "description", "\n  "},
 		{b.mainField(), wasDoes, does, "", "\n  "},
@@ -120,6 +128,27 @@ func quote(s string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\r", "").Replace(s) + `"`
 }
 
+// keywordList is keywords as Lua, or nothing if there aren't any.
+func keywordList(words []sim.Keyword) string {
+	var all []string
+	for _, w := range words {
+		all = append(all, quote(string(w)))
+	}
+	if len(all) == 0 {
+		return ""
+	}
+	return "{ " + strings.Join(all, ", ") + " }"
+}
+
+func known(words []sim.Keyword) error {
+	for _, w := range words {
+		if !slices.Contains(sim.EveryKeyword(), w) {
+			return fmt.Errorf("there's no keyword called %q", w)
+		}
+	}
+	return nil
+}
+
 func ranks(r []int) string {
 	if len(r) != 2 {
 		return ""
@@ -145,13 +174,13 @@ func listOf(all []deed) (string, error) {
 }
 
 func (d deed) lua() (string, error) {
-	k, ok := kindOf(d.Name)
+	w, ok := wayCalled(d.Name)
 	if !ok {
 		return "", fmt.Errorf("the form doesn't know %q", d.Name)
 	}
 	args := d.filledIn()
-	if !k.fits(args) {
-		return "", fmt.Errorf("%q needs its boxes filled in", k.Label)
+	if !w.fits(args) {
+		return "", fmt.Errorf("%q needs its boxes filled in", w.Label)
 	}
 	var all []string
 	for _, a := range args {
@@ -239,6 +268,19 @@ func numbersIn(text string) ([]int, error) {
 	return all, err
 }
 
+func keywordsIn(text string) ([]sim.Keyword, error) {
+	items, err := itemsIn(text)
+	all := []sim.Keyword{}
+	for _, item := range items {
+		word, ok := literal(item).(string)
+		if !ok {
+			return nil, errCode
+		}
+		all = append(all, sim.Keyword(word))
+	}
+	return all, err
+}
+
 func deedsIn(text string) ([]deed, error) {
 	items, err := itemsIn(text)
 	var all []deed
@@ -265,8 +307,8 @@ func deedFrom(e ast.Expr) (deed, bool) {
 	for _, a := range call.Args {
 		d.Args = append(d.Args, literal(a)) // nil doesn't fit anything
 	}
-	k, ok := kindOf(d.Name)
-	return d, ok && k.fits(d.Args)
+	w, ok := wayCalled(d.Name)
+	return d, ok && w.fits(d.Args)
 }
 
 // literal is a number or a string, or nil if it's anything that has to be worked out.

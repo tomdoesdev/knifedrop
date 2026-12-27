@@ -24,6 +24,7 @@ Check whether they choose different enemies, equipment and rewards. Watch how of
 
 ## Decisions to revisit [Open]
 
+- **Talents.** There’s one best path through a tree. The [redesign note](talent-redesign.md) replaces trees with memory fragments that change your cards, and has a test to try first.
 - **Recovery.** Can players explain the difference between Strain, Exhaustion and Worn Out? Which one changed their last decision?
 - **Defense.** Can a Striker avoid all damage from two Rats just by ending turns? Does a group still pose a threat?
 - **Progress.** Does saving for a major always beat taking a minor? Do players find a keepsake early enough to try another tree?

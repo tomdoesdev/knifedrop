@@ -81,6 +81,7 @@ func plainly(v lua.LValue) any {
 	return nil
 }
 
+// fromTable gives nothing for an empty one, because Lua can't say if it's a list.
 func fromTable(t *lua.LTable) any {
 	if t.Len() > 0 {
 		var list []any
@@ -91,5 +92,8 @@ func fromTable(t *lua.LTable) any {
 	}
 	named := map[string]any{}
 	t.ForEach(func(k, v lua.LValue) { named[k.String()] = plainly(v) })
+	if len(named) == 0 {
+		return nil
+	}
 	return named
 }

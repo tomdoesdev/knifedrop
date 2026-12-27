@@ -28,9 +28,9 @@ card {
 }
 
 card {
-  id = "wide_kick", name = "Wide Kick", cost = 3,
+  id = "wide_kick", name = "Wide Kick", cost = 2,
   description = "Deal {damage} to the target and the enemies next to it.",
-  on_use = { sweep(5) },
+  on_use = { sweep(4) },
   suits = function(you) if you:count("roundhouse") == 0 then return 4 end return 2 end,
 }
 
@@ -38,7 +38,7 @@ card {
   id = "shoulder_barge", name = "Shoulder Barge", cost = 2,
   description = "Deal {damage}. Push it back {push}.",
   critical = "Gain {block}.",
-  on_use = { damage(5), push() },
+  on_use = { damage(4), push() },
   range = { 1, 2 }, in_range = { block(3) },
   suits = function(you) if you:knows("grappler") or you:knows("pile_up") then return 5 end return 2 end,
 }
@@ -60,6 +60,41 @@ card {
 card {
   id = "grit", name = "Grit", cost = 2,
   description = "Gain {block}.\nGain Protection {protection} for 2 turns.",
-  on_use = { block(5), gain("protection", 1, 2) },
+  on_use = { block(5), gain("protection", 3, 2) },
   suits = function(you) if you.health * 2 < you.max_health then return 6 end return 2 end,
+}
+
+card {
+  id = "fury", name = "Fury", cost = 1,
+  description = "Gain {fierce} Fierce",
+  on_use = { gain("fierce", 3, 2) },
+  suits = function() return 2 end,
+}
+
+card {
+  id = "weave", name = "Weave", cost = 0,
+  description = "Gain Protection {protection}.",
+  on_use = { gain("protection", 5) },
+  suits = function() return 2 end,
+}
+
+card {
+  id = "fake_out", name = "Fake Out", cost = 0,
+  description = "Draw {bonus}. If it’s an attack, it costs {discount} less.",
+  on_use = { set_up(1) },
+  suits = function() return 2 end,
+}
+
+card {
+  id = "breather", name = "Breather", cost = 0,
+  description = "Recover {recover}. Gain Alacrity {alacrity} for 2 turns.\nEnd your turn.",
+  on_use = { recover(4), gain("alacrity", 1, 2), end_turn() },
+  suits = function() return 2 end,
+}
+
+card {
+  id = "push_kick", name = "Push Kick", cost = 1,
+  description = "Deal {damage}.\nPush it back {push}.",
+  on_use = { damage(2), push() },
+  suits = function() return 2 end,
 }

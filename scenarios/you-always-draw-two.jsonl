@@ -1,0 +1,3 @@
+{"note": "However many bad cards you keep, you still draw 2, so there's something to play."}
+{"setup": {"seed": 1, "hand": ["fumble", "fumble", "fumble", "fumble"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
+{"end": true, "expect": {"hand": ["fumble", "fumble", "fumble", "fumble", "debug_block", "debug_block"]}}

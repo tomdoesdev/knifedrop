@@ -1,4 +1,4 @@
-{"note":"Grounded: enemies can't step back into a rank where you've put something either, so an Archer has to stop short."}
-{"setup":{"seed":1,"talents":["grounded"],"hand":["totem"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"archer","at":"r1","step":1}]}}
-{"play":"totem","at":"r6"}
-{"end":true,"expect":{"placed":{"r6":"totem"},"enemies":[{"at":"r5","health":9}]}}
+{"note":"Debug Grounded: enemies can't step back into a rank where you've put something either, so an Archer has to stop short."}
+{"setup":{"seed":1,"talents":["debug_grounded"],"hand":["debug_stand"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_archer","at":"r1","step":1}]}}
+{"play":"debug_stand","at":"r6"}
+{"end":true,"expect":{"placed":{"r6":"debug_stand"},"enemies":[{"at":"r5","health":9}]}}

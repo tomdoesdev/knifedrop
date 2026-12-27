@@ -7,21 +7,21 @@ const mostUber = 4000 - 620
 
 func TestOnlyKeepersAreTornApart(t *testing.T) {
 	const (
-		flurry = `{"play":"flurry_of_blows","at":"r1"}`
-		sweep  = `{"play":"roundhouse","at":"r1"}`
+		flurry = `{"play":"debug_three_hits","at":"r1"}`
+		sweep  = `{"play":"debug_sweep","at":"r1"}`
 	)
 	for name, c := range map[string]struct {
 		setup, does string
 		still       bool
 		want        int
 	}{
-		"a Keeper":                 {`"hand":["flurry_of_blows"],"enemies":[{"id":"abbess","at":"r1","health":3}]`, flurry, false, 1},
-		"with others left":         {`"hand":["flurry_of_blows"],"enemies":[{"id":"abbess","at":"r1","health":3},{"id":"drowned","at":"r2"}]`, flurry, false, 1},
-		"in the same sweep":        {`"hand":["roundhouse"],"enemies":[{"id":"cinder","at":"r1","health":1},{"id":"furnace","at":"r2","health":1}]`, sweep, false, 1},
+		"a Keeper":                 {`"hand":["debug_three_hits"],"enemies":[{"id":"abbess","at":"r1","health":3}]`, flurry, false, 1},
+		"with others left":         {`"hand":["debug_three_hits"],"enemies":[{"id":"abbess","at":"r1","health":3},{"id":"drowned","at":"r2"}]`, flurry, false, 1},
+		"in the same sweep":        {`"hand":["debug_sweep"],"enemies":[{"id":"cinder","at":"r1","health":1},{"id":"furnace","at":"r2","health":1}]`, sweep, false, 1},
 		"by burning":               {`"hand":[],"enemies":[{"id":"bone_king","at":"r1","health":1,"auras":{"burning":2}}]`, `{"end":true}`, false, 1},
-		"someone ordinary":         {`"hand":["flurry_of_blows"],"enemies":[{"id":"ogre","at":"r1","health":3}]`, flurry, false, 0},
-		"less movement":            {`"hand":["flurry_of_blows"],"enemies":[{"id":"abbess","at":"r1","health":3}]`, flurry, true, 0},
-		"a Keeper who's all right": {`"hand":["flurry_of_blows"],"enemies":[{"id":"abbess","at":"r1","health":30}]`, flurry, false, 0},
+		"someone ordinary":         {`"hand":["debug_three_hits"],"enemies":[{"id":"ogre","at":"r1","health":3}]`, flurry, false, 0},
+		"less movement":            {`"hand":["debug_three_hits"],"enemies":[{"id":"abbess","at":"r1","health":3}]`, flurry, true, 0},
+		"a Keeper who's all right": {`"hand":["debug_three_hits"],"enemies":[{"id":"abbess","at":"r1","health":30}]`, flurry, false, 0},
 	} {
 		t.Run(name, func(t *testing.T) {
 			a := fighting(t, c.setup)
@@ -34,8 +34,8 @@ func TestOnlyKeepersAreTornApart(t *testing.T) {
 }
 
 func TestEverythingComesDown(t *testing.T) {
-	a := fighting(t, `"hand":["punch"],"enemies":[{"id":"furnace","at":"r1","health":1}]`)
-	a.watch(t, `{"play":"punch"}`)
+	a := fighting(t, `"hand":["debug_hit"],"enemies":[{"id":"furnace","at":"r1","health":1}]`)
+	a.watch(t, `{"play":"debug_hit"}`)
 	if len(a.remains) != 1 || len(a.remains[0].chunks) < 10 {
 		t.Fatal("it should be in lots of pieces")
 	}

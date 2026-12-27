@@ -15,7 +15,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	if err := sim.Load(os.DirFS("../assets/content")); err != nil {
+	if err := sim.Load(os.DirFS("../assets/content"), os.DirFS("../scenarios/content")); err != nil {
 		panic(err)
 	}
 	m.Run()
@@ -43,6 +43,29 @@ func runScenario(t *testing.T, name string) {
 	checkScenario(t, b)
 	if strings.HasPrefix(filepath.Base(name), "whole-run-") && r.Outcome == sim.Ongoing {
 		t.Error("whole-run recording ended before a win or loss")
+	}
+}
+
+// This carries on from the scenario, with whichever card you're offered first.
+func TestTakingAnUnknownMemory(t *testing.T) {
+	const name = "../scenarios/unknown-memory-choosing.jsonl"
+	file, err := os.Open(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = file.Close() }()
+	p, err := Play(name, file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	card := p.Run.Delve.Found[0].Cards[0]
+	for _, line := range []string{`{"pick":"` + string(card) + `"}`, `{"go":2,"expect":{"run":{"delve":{"round":2,"offer":0}}}}`} {
+		if err := p.line([]byte(line)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !slices.ContainsFunc(p.Run.Cards, func(c sim.Card) bool { return c.ID == card }) {
+		t.Errorf("you took %s, and you don't have it", card)
 	}
 }
 
@@ -79,7 +102,7 @@ func asserts(t *testing.T, n int, raw []byte) bool {
 
 // A runner that lets mistakes through is worse than none, so check it complains.
 func TestMistakesAreCaught(t *testing.T) {
-	const setup = `{"setup":{"seed":1,"hand":["punch","fumble"],"enemies":[{"id":"skeleton","at":"r1"}]}}` + "\n"
+	const setup = `{"setup":{"seed":1,"hand":["debug_hit","fumble"],"enemies":[{"id":"debug_skeleton","at":"r1"}]}}` + "\n"
 	const run = `{"run":{"seed":1,"delve":{"id":"crown","hand":["rats"]}}}` + "\n"
 	const fighting = `{"run":{"seed":1,"delve":{"id":"crown","row":["skeletons"]}}}` + "\n" + `{"walk":true}` + "\n"
 	with := func(fields string) string {
@@ -96,7 +119,7 @@ func TestMistakesAreCaught(t *testing.T) {
 		{`{"run":{"seed":1,"delve":{"id":"crown","hand":["rats:9"]}}}`, "levels go from 1 to 3"},
 		{`{"run":{"seed":1,"delve":{"id":"crown","asks":["gap"]}}}`, "one for each of 3 floors"},
 		{`{"run":{"seed":1,"delve":{"id":"crown","asks":["gap","gap","tea"]}}}`, `called "tea"`},
-		{`{"run":{"seed":1,"delve":{"id":"crown","row":["buckler"]}}}`, "no card for the board"},
+		{`{"run":{"seed":1,"delve":{"id":"crown","row":["debug_shield"]}}}`, "no card for the board"},
 		{`{"put":"rats"}`, "go together"},
 		{setup + `{"walk":true}`, "no board here"},
 		{setup + `{"expect":{"run":{"delve":{"level":1}}}}`, "no board here"},
@@ -106,33 +129,33 @@ func TestMistakesAreCaught(t *testing.T) {
 		{setup + setup, "x:2: there's already a setup"},
 		{setup + `{"expect":{"helth":50}}`, `unknown field "helth"`},
 		{setup + `{"end":true} {"end":true}`, "one JSON object"},
-		{setup + `{"end":true,"play":"punch"}`, "only have one setup or command"},
+		{setup + `{"end":true,"play":"debug_hit"}`, "only have one setup or command"},
 		{setup + `{"end":true,"at":"r1"}`, "only goes with"},
-		{setup + `{"play":"punch","at":"d4"}`, "isn't a rank"},
+		{setup + `{"play":"debug_hit","at":"d4"}`, "isn't a rank"},
 		{setup + `{"play":"slahs"}`, `no card called "slahs"`},
-		{setup + `{"play":"guard"}`, "guard isn't in your hand"},
+		{setup + `{"play":"debug_big_block"}`, "debug_big_block isn't in your hand"},
 		{setup + `{"play":"fumble"}`, "can't be played"},
-		{setup + `{"play":"punch","fails":"tired"}`, "but it worked"},
+		{setup + `{"play":"debug_hit","fails":"tired"}`, "but it worked"},
 		{setup + `{"play":"fumble","fails":"tired"}`, `not "tired"`},
-		{setup + `{"play":"punch","expect":{"health":49,"block":1}}`, "health: got 50, want 49\nblock: got 2, want 1"},
+		{setup + `{"play":"debug_hit","expect":{"health":49,"block":1}}`, "health: got 50, want 49\nblock: got 2, want 1"},
 		{setup + `{"expect":{"hand":[]}}`, "hand: got"},
 		{setup + `{"expect":{"enemies":[]}}`, "living enemies: got 1, want 0"},
 		{setup + `{"expect":{"enemies":[{"at":"r2"}]}}`, "no enemy at r2"},
 		{setup + `{"expect":{"enemies":[{"at":"r1","health":0}]}}`, "health of the enemy at r1: got 18, want 0"},
-		{setup + `{"end":true,"discard":["punch"]}`, "only goes with"},
-		{setup + `{"clear":"fumble","discard":["punch","punch"]}`, "punch isn't in your hand"},
+		{setup + `{"end":true,"discard":["debug_hit"]}`, "only goes with"},
+		{setup + `{"clear":"fumble","discard":["debug_hit","debug_hit"]}`, "debug_hit isn't in your hand"},
 		{setup + `{"expect":{"winded":true}}`, "winded: got false, want true"},
 		{setup + `{"expect":{"exertion":1}}`, "exertion: got 0, want 1"},
 		{setup + `{"expect":{"strains":1}}`, "strains: got 0, want 1"},
-		{`{"setup":{"seed":1,"exertion":10,"enemies":[{"id":"skeleton","at":"r1"}]}}`, "exertion has to be from 0 to 9"},
-		{setup + `{"activate":"buckler"}`, "buckler isn't in your equipment"},
-		{setup + `{"take":"buckler"}`, `unknown field "take"`},
+		{`{"setup":{"seed":1,"exertion":10,"enemies":[{"id":"debug_skeleton","at":"r1"}]}}`, "exertion has to be from 0 to 9"},
+		{setup + `{"activate":"debug_shield"}`, "debug_shield isn't in your equipment"},
+		{setup + `{"take":"debug_shield"}`, `unknown field "take"`},
 		{setup + `{"end":true,"on":"weapon"}`, `unknown field "on"`},
-		{setup + `{"play":"buckler","remove":["greatsword"]}`, `unknown field "remove"`},
+		{setup + `{"play":"debug_shield","remove":["debug_sword"]}`, `unknown field "remove"`},
 		{setup + `{"expect":{"quick":false}}`, "quick action: got true, want false"},
 		{setup + `{"expect":{"threat":1}}`, "threat: got 0, want 1"},
 		{`{"setup":{"seed":1,"enemies":[]}}`, "at least one enemy"},
-		{`{"setup":{"seed":1,"enemies":[{"id":"skeleton","at":"r1","step":4}]}}`, "steps 1 to 3"},
+		{`{"setup":{"seed":1,"enemies":[{"id":"debug_skeleton","at":"r1","step":4}]}}`, "steps 1 to 3"},
 		{run + run, "already a setup"},
 		{run + setup, "already a setup"},
 		{run + `{"eat":"ration"}`, `unknown field "eat"`},
@@ -143,7 +166,7 @@ func TestMistakesAreCaught(t *testing.T) {
 		{with(`"auras":{"exhausted":1},"health":41`), "from 1 to 40"},
 		{with(`"auras":{"burning":1}`), `burning wouldn't outlast a fight`},
 		{with(`"auras":{"exhausted":6}`), "from 1 to 5"},
-		{`{"setup":{"seed":1,"enemies":[{"id":"skeleton","at":"r1","health":-5}]}}`, "needs 1 health or more, not -5"},
+		{`{"setup":{"seed":1,"enemies":[{"id":"debug_skeleton","at":"r1","health":-5}]}}`, "needs 1 health or more, not -5"},
 		{with(`"talents":["spoon"]`), `no talent called "spoon"`},
 		{with(`"trees":["spoon"]`), `no tree called "spoon"`},
 		{run + `{"remember":"spoon"}`, `no talent called "spoon"`},
@@ -198,12 +221,12 @@ func howItWent(r *sim.Run) []any {
 func anyRun(t *testing.T, seed uint64) (RunSetup, *sim.Run) {
 	t.Helper()
 	n := int(seed)
-	setup, err := Choice{Delve: sim.Delves()[n%len(sim.Delves())].ID, Adventurer: sim.Adventurers()[n/4%2].ID}.Setup(seed)
+	setup, err := Choice{Delve: sim.Delves()[n%len(sim.Delves())].ID, Adventurer: []sim.AdventurerID{"debug_marta", "debug_pip"}[n/4%2]}.Setup(seed)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if n%5 == 4 {
-		setup.Talents = append(setup.Talents, "shifting_ground") // or there's never a Totem to move
+		setup.Talents = append(setup.Talents, "debug_shifting_ground") // or there's never a Totem to move
 	}
 	r, _, err := StartRun(setup)
 	if err != nil {
@@ -273,8 +296,8 @@ func TestOldRecordingsSayWhyTheyMightFail(t *testing.T) {
 // cards or dereferencing a missing rank, even for an in-memory caller.
 func TestCommandChecksArguments(t *testing.T) {
 	for _, l := range []Line{
-		{End: true, Rest: true}, {Move: "totem"}, {Swap: "rats"},
-		{End: true, Choose: sim.Heal}, {Play: "punch", Find: []sim.CardID{"jab"}},
+		{End: true, Rest: true}, {Move: "debug_stand"}, {Swap: "rats"},
+		{End: true, Choose: sim.Heal}, {Play: "debug_hit", Find: []sim.CardID{"debug_chain_hit"}},
 	} {
 		b, err := json.Marshal(l)
 		if err != nil {

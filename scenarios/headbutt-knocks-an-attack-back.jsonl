@@ -1,7 +1,7 @@
-{"note":"Headbutt hits first, then delays, so if it breaks the attack there's nothing left to delay."}
-{"setup":{"seed":1,"auras":{"fierce":5},"hand":["headbutt","punch","jab","headbutt"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":2}]}}
-{"play":"headbutt","expect":{"block":3,"enemies":[{"at":"r1","in":3,"hits":36,"breaks":22}]}}
-{"play":"punch"}
-{"play":"jab"}
-{"play":"headbutt","expect":{"enemies":[{"at":"r1","plan":"off balance"}]}}
+{"note":"Debug Delay Hit hits first, then delays, so if it breaks the attack there's nothing left to delay."}
+{"setup":{"seed":1,"auras":{"fierce":5},"hand":["debug_delay_hit","debug_hit","debug_chain_hit","debug_delay_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","step":1,"in":2}]}}
+{"play":"debug_delay_hit","expect":{"block":3,"enemies":[{"at":"r1","in":3,"hits":36,"breaks":22}]}}
+{"play":"debug_hit"}
+{"play":"debug_chain_hit"}
+{"play":"debug_delay_hit","expect":{"enemies":[{"at":"r1","plan":"off balance"}]}}
 {"end":true,"expect":{"enemies":[{"at":"r1","in":3,"hits":24}]}}

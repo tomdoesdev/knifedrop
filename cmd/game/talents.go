@@ -50,28 +50,36 @@ func (a *app) keystone(p pen, n, of int, k player.Keystone) {
 	p.notched(x+7, y+7, w-14, h-14, 20, ink)
 	mid := x + w/2
 	p.fitted(bold, 56, mid, y+82, w-60, bone, middle, k.Name)
-	a.fans(p, k.Cards, mid, y+pick(len(k.Cards) > 4, 142.0, 178))
-	top := y + 514
-	p.fittedParagraph(25, mid, top, w-80, y+h-24-top, faint(bone, .8), k.Text)
+	a.fans(p, k.Cards, mid, y+120, h-150)
 	a.zone(zone{id: id, x: x, y: y, w: w, h: h, do: func() { a.was = n }})
 }
 
-// fans is as many rows of cards as it takes.
-func (a *app) fans(p pen, cards []player.DeckCard, x, y float64) {
-	const most = 5
-	if len(cards) <= most {
-		a.fan(p, cards, x, y)
-		return
+// fans is as many rows of cards as it takes, in the middle of some space this tall.
+func (a *app) fans(p pen, cards []player.DeckCard, x, y, tall float64) {
+	const most, gap = 4, 44.0
+	rows := [][]player.DeckCard{cards}
+	if len(cards) > most {
+		half := (len(cards) + 1) / 2
+		rows = [][]player.DeckCard{cards[:half], cards[half:]}
 	}
-	half := (len(cards) + 1) / 2
-	a.fan(p, cards[:half], x, y)
-	a.fan(p, cards[half:], x, y+160)
+	used := gap * float64(len(rows)-1)
+	for _, row := range rows {
+		used += fanSize(len(row)) * cardHigh
+	}
+	y += (tall - used) / 2
+	for _, row := range rows {
+		a.fan(p, row, x, y)
+		y += fanSize(len(row))*cardHigh + gap
+	}
 }
+
+// fanSize is how big each card is, so that they all fit side by side.
+func fanSize(cards int) float64 { return min(.84, 2.5/float64(max(1, cards))) }
 
 // fan is a few cards, side by side.
 func (a *app) fan(p pen, cards []player.DeckCard, x, y float64) {
 	n := float64(len(cards))
-	k := min(.84, 2.5/max(1, n))
+	k := fanSize(len(cards))
 	for i, c := range cards {
 		o := float64(i) - (n-1)/2
 		p.to(x+o*cardWide*k*1.04, y+o*o*4).turned(o * 3).sized(k).card(deckFace(c))

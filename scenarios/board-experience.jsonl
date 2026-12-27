@@ -1,6 +1,6 @@
 {"note":"Winning a fight gives you as much experience as it was dangerous. Every 5 brings back a memory, and the rest is kept. Nothing about it is luck."}
-{"run":{"seed":1,"experience":1,"deck":["punch"],"delve":{"id":"crown","row":["rats[rat+rat]","","ogre[ogre]:3","skeletons[skeleton]:3"]},"equipped":["greatsword"]}}
+{"run":{"seed":1,"experience":1,"deck":["debug_hit"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","","ogre[debug_ogre]:3","skeletons[debug_skeleton]:3"]},"equipped":["debug_sword"]}}
 {"expect":{"run":{"delve":{"ahead":{"experience":8,"memories":1}}}}}
 {"walk":true}
-{"activate":"greatsword"}
-{"expect":{"said":["Experience: +1"],"run":{"experience":2,"memories":0}},"play":"wide_swing"}
+{"activate":"debug_sword"}
+{"expect":{"said":["Experience: +1"],"run":{"experience":2,"memories":0}},"play":"debug_sword_swing"}

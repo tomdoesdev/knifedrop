@@ -9,24 +9,34 @@ import (
 
 	"knifedrop/budget"
 	"knifedrop/sim"
+	"knifedrop/trial"
 )
+
+const contentFolder = "assets/content"
 
 // builder reads the files again for every question, so it never misses a change you make in
 // your own editor.
 type builder struct {
-	folder string // where the cards are
-	home   string // the project's folder, which the prices are in
+	folder string                   // where the cards are
+	home   string                   // the project's folder, which the prices are in
+	played map[string]*trial.Result // every deck it's tested
 }
 
 // page is what the page needs to start.
 type page struct {
-	Cards  []card             `json:"cards"`
-	Deeds  []deedKind         `json:"deeds"`
-	Auras  []aura             `json:"auras"`
-	From   []giver            `json:"from"` // the talents that could give you a new card
-	Prices map[string][]price `json:"prices"`
-	Added  string             `json:"added,omitempty"`
-	Needs  string             `json:"needs,omitempty"` // the picture that a new card should have
+	Cards    []card             `json:"cards"`
+	Deeds    []deedKind         `json:"deeds"`
+	Auras    []aura             `json:"auras"`
+	From     []giver            `json:"from"` // the talents that could give you a new card
+	Prices   map[string][]price `json:"prices"`
+	Decks    decksPage          `json:"decks"`
+	Trees    []tree             `json:"trees"`
+	Effects  []effect           `json:"effects"`
+	Moments  []momentKind       `json:"moments"`
+	Keywords []keyword          `json:"keywords"`
+	Added    string             `json:"added,omitempty"`
+	Needs    string             `json:"needs,omitempty"` // the picture that a new card should have
+	Old      bool               `json:"old,omitempty"`   // the project's code is newer than this app
 }
 
 type card struct {
@@ -43,6 +53,7 @@ type card struct {
 type face struct {
 	Words    sim.Description `json:"words"`
 	Critical sim.Description `json:"critical"`
+	Aloud    string          `json:"aloud"` // its keywords and words, for a list
 	Shape    sim.Shape       `json:"shape"`
 	Points   float64         `json:"points"`
 	Budget   float64         `json:"budget"`
@@ -54,6 +65,21 @@ type face struct {
 	Missing  []budget.Price  `json:"missing,omitempty"` // what needs a price first. A card that's meant to break the budget doesn't
 }
 
+// keyword is one you can tick on a card.
+type keyword struct {
+	ID   sim.Keyword `json:"id"`
+	Name string      `json:"name"`
+	Says string      `json:"says"`
+}
+
+func keywords() []keyword {
+	var all []keyword
+	for _, w := range sim.EveryKeyword() {
+		all = append(all, keyword{w, w.Name(), w.Explain()})
+	}
+	return all
+}
+
 type aura struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
@@ -61,8 +87,8 @@ type aura struct {
 	Counts bool   `json:"counts"` // it has a number
 }
 
-// trial is what a change would do.
-type trial struct {
+// attempt is what a change would do.
+type attempt struct {
 	Lua     string `json:"lua"`
 	File    string `json:"file"`
 	Problem string `json:"problem,omitempty"` // why the game wouldn't take it
@@ -103,8 +129,11 @@ func (b *builder) everything() (*page, error) {
 	if err := errors.Join(wrong, worse); err != nil {
 		return nil, err
 	}
-	p := &page{Deeds: deedKinds, Auras: auras(), From: givers(talents)}
-	if p.Prices, err = b.everyPrice(); err != nil {
+	p := &page{Deeds: deedKinds, Auras: auras(), From: givers(talents), Decks: b.decks(prices), Moments: momentKinds, Keywords: keywords(), Old: isOld(b.prices())}
+	p.Prices, err = b.everyPrice()
+	p.Trees, wrong = b.trees(prices)
+	p.Effects, worse = effectsIn(b.files())
+	if err := errors.Join(err, wrong, worse); err != nil {
 		return nil, err
 	}
 	for _, s := range prices.ScoreAll() {
@@ -126,12 +155,13 @@ func (b block) card(s budget.Score) card {
 	// Never nil, so they're never null as JSON.
 	c.Draft.Does, c.Draft.InRange = append([]deed{}, c.Draft.Does...), append([]deed{}, c.Draft.InRange...)
 	c.Draft.Range = append([]int{}, c.Draft.Range...)
+	c.Draft.Keywords = append([]sim.Keyword{}, c.Draft.Keywords...)
 	return c
 }
 
 func faceOf(s budget.Score) face {
 	f := face{
-		Words: s.Card.Description, Critical: s.Card.Critical, Shape: s.Card.Shape(),
+		Words: s.Card.Words(), Aloud: s.Card.Plainly(), Critical: s.Card.Critical, Shape: s.Card.Shape(),
 		Points: s.Points, Budget: s.Budget, Verdict: s.Verdict, Note: s.Note(), Parts: s.Parts,
 	}
 	if s.Verdict == budget.Unknown {
@@ -177,7 +207,7 @@ func (b *builder) change(d draft, was string) (lua string, file edited, err erro
 }
 
 // try does everything but save it. You can try new prices at the same time.
-func (b *builder) try(d draft, was string, prices ...newPrice) (*trial, error) {
+func (b *builder) try(d draft, was string, prices ...newPrice) (*attempt, error) {
 	lua, file, err := b.change(d, was)
 	if err != nil {
 		return nil, err
@@ -185,7 +215,7 @@ func (b *builder) try(d draft, was string, prices ...newPrice) (*trial, error) {
 	return b.judge(d.ID, lua, file, prices)
 }
 
-func (b *builder) tryNew(d draft, from source, prices ...newPrice) (*trial, error) {
+func (b *builder) tryNew(d draft, from source, prices ...newPrice) (*attempt, error) {
 	lua, file, err := b.add(d, from)
 	if err != nil {
 		return nil, err
@@ -194,16 +224,16 @@ func (b *builder) tryNew(d draft, from source, prices ...newPrice) (*trial, erro
 }
 
 // judge is what the game makes of a change.
-func (b *builder) judge(id, lua string, file edited, changes []newPrice) (*trial, error) {
+func (b *builder) judge(id, lua string, file edited, changes []newPrice) (*attempt, error) {
 	priceFile, err := b.changePrices(changes)
 	if err != nil {
 		return nil, err
 	}
 	prices, err := b.load(file, priceFile)
 	if err != nil {
-		return &trial{Lua: lua, File: file.name, Problem: err.Error()}, nil
+		return &attempt{Lua: lua, File: file.name, Problem: err.Error()}, nil
 	}
-	return &trial{Lua: lua, File: file.name, Face: new(faceOf(prices.Score(sim.CardID(id))))}, nil
+	return &attempt{Lua: lua, File: file.name, Face: new(faceOf(prices.Score(sim.CardID(id))))}, nil
 }
 
 func (b *builder) save(d draft, was string) (*page, error) {

@@ -1,9 +1,9 @@
 {"note":"A bonus card that came from your deck is still in it for the next fight, even if you win while you're holding it."}
-{"run":{"seed":1,"added":["well_rested"],"deck":["jab","brace","jab","jab","jab","jab"],"delve":{"id":"crown","row":["skeletons[skeleton]","","skeletons[skeleton]"]},"equipped":["greatsword"]}}
+{"run":{"seed":1,"added":["well_rested"],"deck":["debug_chain_hit","debug_block","debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_chain_hit"],"delve":{"id":"crown","row":["skeletons[debug_skeleton]","","skeletons[debug_skeleton]"]},"equipped":["debug_sword"]}}
 {"walk":true}
-{"activate":"greatsword"}
-{"play":"wide_swing"}
-{"play":"jab","at":"r1"}
-{"play":"jab","at":"r1"}
-{"play":"uppercut","at":"r1","expect":{"run":{"added":["well_rested"],"cards":["jab","brace","jab","jab","jab","jab","greatsword"]}}}
+{"activate":"debug_sword"}
+{"play":"debug_sword_swing"}
+{"play":"debug_chain_hit","at":"r1"}
+{"play":"debug_chain_hit","at":"r1"}
+{"play":"debug_finisher","at":"r1","expect":{"run":{"added":["well_rested"],"cards":["debug_chain_hit","debug_block","debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_sword"]}}}
 {"walk":true}

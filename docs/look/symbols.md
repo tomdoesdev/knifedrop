@@ -22,7 +22,8 @@ The six dots on a card match the six places on the floor. Count from the left, i
 
 - **Number in an amber diamond.** Playing the card adds that much exertion. Check the diamonds beside your hand. Filling the last usable one means you’ll [overexert](../combat.md#overexertion).
 - **Arrow in the diamond.** This uses your [quick action](../combat.md#quick-action-decided).
-- **Star on a small card.** A bonus card takes no space in your hand. Keeping it gives you no extra recovery.
+- **Words on the picture.** These are [keywords](../combat.md#keywords). Point at one to see what it means.
+- **Star on a small card.** A bonus card doesn’t help you recover exertion if you don’t play it.
 - **Eye under a monster on the stair.** This is the [threat](../threat.md) you’ll add if you keep that monster in hand.
 
 ## How long will an effect last?

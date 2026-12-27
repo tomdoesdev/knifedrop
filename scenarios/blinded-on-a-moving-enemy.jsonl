@@ -1,4 +1,4 @@
 {"note":"Moving doesn't use up being Blinded. It's still there when the enemy attacks."}
-{"setup":{"seed":1,"hand":["brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r3","step":3,"auras":{"blinded":1}}]}}
+{"setup":{"seed":1,"hand":["debug_block"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton","at":"r3","step":3,"auras":{"blinded":1}}]}}
 {"end":true,"expect":{"enemies":[{"at":"r1","plan":"misses you"}]}}
 {"end":true,"expect":{"health":50,"enemies":[{"at":"r1","auras":{}}]}}

@@ -1,5 +1,5 @@
-{"note":"Jabs on different turns do not make a pair."}
-{"setup":{"seed":1,"hand":["jab","jab"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
-{"play":"jab"}
-{"end":true,"expect":{"chains":{}}}
-{"play":"jab","expect":{"chains":{"one_two":1},"hand":["brace","brace","brace","brace"]}}
+{"note": "Chain hits on different turns do not make a pair."}
+{"setup": {"seed": 1, "hand": ["debug_chain_hit"], "draw": ["debug_block", "debug_chain_hit", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
+{"play": "debug_chain_hit"}
+{"end": true, "expect": {"chains": {}}}
+{"play": "debug_chain_hit", "expect": {"chains": {"debug_chain": 1}, "hand": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block"]}}

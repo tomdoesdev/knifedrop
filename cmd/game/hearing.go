@@ -139,11 +139,11 @@ var ordered = map[sim.CommandKind]string{
 // see, so if it has to wait for a fist to land, that's in events.go.
 func makingNoise() map[sim.EventKind]func(*app, sim.Event) {
 	return map[sim.EventKind]func(*app, sim.Event){
-		sim.CardPlayed:  func(a *app, e sim.Event) { a.hear("card"); a.hearCard(e.Card.ID) },
-		sim.ItemUsed:    sounds("equipped"),
-		sim.AbilityUsed: sounds("rest"),
-		sim.CardCleared: sounds("discard"),
-		sim.CardDropped: sounds("discard"),
+		sim.CardPlayed:    func(a *app, e sim.Event) { a.hear("card"); a.hearCard(e.Card.ID) },
+		sim.ItemUsed:      sounds("equipped"),
+		sim.AbilityUsed:   sounds("rest"),
+		sim.CardCleared:   sounds("discard"),
+		sim.HandDiscarded: sounds("discard"), sim.CardFaded: sounds("discard"),
 		sim.CardEarned:  sounds("earned"),
 		sim.CardAdded:   sounds("bad_card"),
 		sim.Overexerted: sounds("overexert"),

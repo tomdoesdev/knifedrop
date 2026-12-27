@@ -14,7 +14,7 @@ func (in *interpreter) readEffect(d *definition) Effect {
 	d.need("text")
 	e := Effect{ID: EffectID(d.id), Name: d.text("name"), text: d.text("text"),
 		adds: Stat(d.text("adds")), onceATurn: d.flag("once_a_turn"), harms: d.flag("bad"), only: holder(d.text("only")), own: d.signsIn("signs"), after: ids[EffectID](d.list("after")), hooks: in.readHooks(d),
-		keepsUp: AuraID(d.text("keeps_up")), howMuch: in.howMuch(d, "how_much")}
+		keepsUp: AuraID(d.text("keeps_up")), howMuch: in.howMuch(d, "how_much"), rewords: readRewordings(d)}
 	if d.has("adds") && !slices.Contains(stats, e.adds) {
 		d.fail("there's nothing called %q to add to", e.adds)
 	}
@@ -58,7 +58,7 @@ func (e Effect) waitsFor(others []Effect) bool {
 
 // checkDoes makes sure an effect does something, or says that it's only a marker.
 func (e Effect) checkDoes(d *definition) {
-	does := e.adds != "" || e.keepsUp != "" || e.hooks.any()
+	does := e.adds != "" || e.keepsUp != "" || e.rewords != nil || e.hooks.any()
 	switch marker := d.flag("marker"); {
 	case marker && does:
 		d.fail("does something, so it isn't only a marker")

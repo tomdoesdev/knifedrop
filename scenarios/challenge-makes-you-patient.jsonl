@@ -1,11 +1,8 @@
-{"note": "Keep to Heavy silence's challenge, and you can hold one more card until you go down a level. So you don't have to discard as many."}
-{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "punch", "punch", "punch"], "delve": {"id": "crown", "row": ["rats[rat+rat]", "heavy_silence", "ogre[ogre]"]}}}
+{"note": "Meet Heavy silence's challenge, and you draw one more card each turn until you go down a level."}
+{"run": {"seed": 1, "deck": ["debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit"], "delve": {"id": "crown", "row": ["rats[debug_rat+debug_rat]", "heavy_silence", "ogre[debug_ogre]"]}}}
 {"walk": true}
-{"end": true, "expect": {"drop": 2}}
-{"drop": ["punch#1", "punch#3"]}
 {"end": true}
-{"drop": ["punch#2", "punch#4"]}
-{"play": "punch", "at": "r1"}
-{"play": "punch", "at": "r2"}
-{"walk": true, "expect": {"said": ["You met the challenge"]}}
-{"end": true, "expect": {"drop": 1}}
+{"end": true}
+{"play": "debug_hit", "at": "r1"}
+{"play": "debug_hit", "at": "r2"}
+{"walk": true, "expect": {"said": ["You met the challenge"], "hand": ["debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit"]}}

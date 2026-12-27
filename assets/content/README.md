@@ -4,6 +4,7 @@ Everything a card, item, talent, enemy, or board card can do, to look up while y
 
 - [Which kind do I need?](#which-kind-do-i-need)
 - [Things that happen in a fight](#things-that-happen-in-a-fight): damage, block, moving enemies, cards
+- [Keywords](#keywords): Retain, Expend, and the rest
 - [Conditions](#conditions): stun, burn, blind, and the rest
 - [When things happen](#when-things-happen): `on_turn`, `on_kill`, and the rest
 - [Scripts](#scripts): `game:damage(target, 4)`, and what you can ask
@@ -44,7 +45,8 @@ Effects can use these too, except `end_turn`. An adventurer's ability can't use 
 | `damage(1, 3)` | 1 damage, 3 times |
 | `damage(4, "fire")` | A type of damage: `"physical"`, `"fire"`, `"poison"`, or `"true"`. `sweep` and `hurt` can have one too |
 | `sweep(7)` | 7 damage to your target, and the ranks either side |
-| `wide_swing(6)` | 6 damage to both front ranks. No target needed |
+| `damage_ranks(1, 2, 6)` | 6 damage to everyone in ranks 1 to 2. No target needed |
+| `damage_all(3)` | 3 damage to every enemy in the line. No target needed |
 
 **Move or slow down an enemy**
 
@@ -62,7 +64,7 @@ Effects can use these too, except `end_turn`. An adventurer's ability can't use 
 |---|---|
 | `apply("stunned")` | Your target |
 | `apply_all("vulnerability", 2, 2)` | Every enemy in the line |
-| `burn_front("burning", 2, 2)` | Ranks 1 to 3. It works with any condition |
+| `apply_ranks(1, 3, "burning", 2, 2)` | Everyone in ranks 1 to 3 |
 | `gain("fierce", 2)` | You |
 | `cure("burning")` | Ends every aura with that *effect* on you. In an effect, it's for whoever has it |
 
@@ -109,8 +111,6 @@ Put these in an `effect`, at one of [its moments](#when-things-happen).
 
 | Write | Where | What it does |
 |---|---|---|
-| `use_up()` | `on_play` | The card is gone once you've played it |
-| `discard()`, `vanish()` | `on_wait` | Discards the card, or takes it out of the fight |
 | `keep()` | `on_fight_end` | The card stays in your deck for the next fight |
 | `break_chains()` | `on_clear` | Breaks any chain you've started |
 | Anything done to your target | `on_strike`, `on_turn`, `on_spring` | What a strike, a totem, or a trap you set does to whoever's there |
@@ -129,6 +129,26 @@ An attack's own damage goes in `damage = 5`. These are for what comes with it.
 | `apply_others("fierce", 2, "death")` | | Yes | Gives every other enemy a condition |
 | `retreat()` | | Yes | It slips to the back |
 | `summon("skeleton")` | | Yes | Someone new joins, if there's room |
+
+## Keywords
+
+Put these in a card's `keywords`, such as `keywords = { "innate", "expend" }`. The game puts them on the card for you.
+
+| Name | What it does |
+|---|---|
+| `"unplayable"` | You can't play it. Without an `on_use`, it needs `text`, and an `on_wait` for what it does if you still have it when your turn ends |
+| `"innate"` | It's always in your first hand of a fight |
+| `"retain"` | You keep it when your turn ends |
+| `"ethereal"` | If you still have it when your turn ends, it's gone until the fight ends |
+| `"expend"` | Once you play it, it's gone until the fight ends |
+| `"purge"` | Once you play it, it's gone for the rest of the run |
+
+An effect can change your cards' keywords. Name a shape such as `"attack"`, a card's `id`, a list of either, or `"all"`, which leaves out bad cards:
+
+```lua
+give_keywords = { retain = "attack" }
+take_keywords = { expend = "all" }
+```
 
 ## Conditions
 
@@ -175,7 +195,7 @@ apply("vulnerability", 3, "hit")  -- until the next hit they take
 | `"leech"` | Hits that get through heal up to N | The fight |
 | `"thorns"` | Whoever lands an attack on them takes N | The fight |
 
-Any other aura works by its `id` too, such as `gain("weaving")`. [Auras](../../docs/content.md#auras) says how to write a new one.
+Any other aura works by its `id` too, such as `gain("untouched")`. [Auras](../../docs/content.md#auras) says how to write a new one.
 
 ## When things happen
 
@@ -204,7 +224,7 @@ A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `befor
 
 ### Change a number
 
-**If it's always the same amount, use `adds`,** such as `adds = "damage_dealt"`: `damage_dealt`, `damage_taken`, `damage_stopped`, `damage_returned`, `extra_turns`, `fewer_turns`, `breath_gained`, `breath_lost`, `extra_pips`, `hand_size`, `max_health_lost`.
+**If it's always the same amount, use `adds`,** such as `adds = "damage_dealt"`: `damage_dealt`, `damage_taken`, `damage_stopped`, `damage_returned`, `extra_turns`, `fewer_turns`, `breath_gained`, `breath_lost`, `extra_pips`, `hand_size` (how many cards you draw each turn), `max_health_lost`.
 
 **If it depends on something, answer a question** with a script that returns a whole number:
 

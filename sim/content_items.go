@@ -10,7 +10,7 @@ import (
 func (in *interpreter) readItem(d *definition) CardKind {
 	d.need("cost", "auras")
 	g := &Equipment{auras: d.auras("auras")}
-	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 1), Charges: d.number("charges", 1), Gear: g}
+	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 1), Charges: d.number("charges", 1), Gear: g, debug: d.debug}
 	c.Play = func(f *Fight, _ Rank) { f.wear(f.using) }
 	if in.canWear(d, g.auras) {
 		c.Text, c.Signs = in.worn(g)
@@ -75,28 +75,6 @@ func (f *Fight) stepEnemy(from, step Rank) {
 	} else {
 		f.pullTo(f.enemyAt(from), from+step, EnemyDragged)
 	}
-}
-
-// burnFront applies a timed condition without dealing an attack blow.
-func burnFront(g *given) deed {
-	it := g.gift()
-	return deed{gives: it.aura, calls: true, show: it.coins(theyHave), say: func(c *content, _ CardKind) string { return "enemies in ranks 1 to 3 get " + it.named(c) }, do: some(it.n, func(f *Fight, _ Subject, _ moment, n int) {
-		for at := range Rank(3) {
-			if f.canAim(at) {
-				f.giveAura(f.whoIsAt(at), it.aura, n, it.term)
-			}
-		}
-	})}
-}
-
-// wideSwing is one attack with two direct blows, including in forecasts.
-func wideSwing(g *given) deed {
-	q := g.amount("damage")
-	return deed{calls: true, blow: true, say: words("%d damage to ranks 1 and 2", q), show: signs(SignDamaging, q), do: some(q, func(f *Fight, _ Subject, _ moment, n int) {
-		for at := range Rank(2) {
-			f.hit(at, n)
-		}
-	})}
 }
 
 func charges(n int) string {

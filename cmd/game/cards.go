@@ -32,6 +32,7 @@ type face struct {
 	Name     string
 	Lines    []sim.Signs
 	Words    sim.Description
+	Tags     []sim.Keyword
 	Critical sim.Description
 	Aim      int        // selected position, counting from 1 so zero means no selection
 	Range    []sim.Rank // where it's super effective
@@ -47,7 +48,7 @@ type face struct {
 }
 
 func faceOf(id sim.CardID, name string, f player.Face) face {
-	return face{Frame: string(f.Shape), Art: "cards/" + string(id), Name: name, Words: f.Words, Critical: f.Critical, Lines: f.Signs, Range: f.Range, Calls: f.Calls, Loud: f.Loud}
+	return face{Frame: string(f.Shape), Art: "cards/" + string(id), Name: name, Tags: f.Keywords, Words: f.Words, Critical: f.Critical, Lines: f.Signs, Range: f.Range, Calls: f.Calls, Loud: f.Loud}
 }
 
 func handFace(c player.Card) face {
@@ -143,12 +144,15 @@ func halfOf(img *ebiten.Image) *ebiten.Image {
 
 // key is everything on a card, so that two only share a picture if they look the same.
 func (f face) key(b []byte) []byte {
-	b = keyed(b, []string{f.Frame, f.Art, f.Name, f.Cost}, []int{f.Up, f.Uses, f.Hold, f.Level, len(f.Range), len(f.Who), len(f.Words), len(f.Critical), f.Aim}, []bool{f.Quick, f.Loud, f.Bonus, f.Calls})
+	b = keyed(b, []string{f.Frame, f.Art, f.Name, f.Cost}, []int{f.Up, f.Uses, f.Hold, f.Level, len(f.Range), len(f.Who), len(f.Tags), len(f.Words), len(f.Critical), f.Aim}, []bool{f.Quick, f.Loud, f.Bonus, f.Calls})
 	for _, at := range f.Range {
 		b = append(b, byte(at))
 	}
 	for _, id := range f.Who {
 		b = append(append(b, id...), 0)
+	}
+	for _, w := range f.Tags {
+		b = append(append(b, w...), 0)
 	}
 	b = captionKey(b, f.Words)
 	b = captionKey(b, f.Critical)
@@ -195,6 +199,7 @@ func (p pen) layers(f face) {
 	}
 	p.cost(f)
 	p.badges(f)
+	p.tags(f, "")
 }
 
 // pictured is only the picture, cut to the shape of the frame.

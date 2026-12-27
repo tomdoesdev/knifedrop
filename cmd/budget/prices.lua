@@ -43,8 +43,8 @@ auras {
   blinded = 3.5, -- about what a quick attack does
 
   alacrity = 1.75, -- 1 exertion
-  protection = 1.25,
-  weaving = 3.5, -- a guess
+  protection = .5,
+  fierce = .8,
 }
 
 -- What to multiply by, for something that only happens sometimes, or happens to several enemies.
@@ -57,6 +57,17 @@ multiply {
   everyone = 2,     -- how many enemies there usually are
 }
 
+-- What each keyword adds to a card, or takes away. A card that's gone once you play it can do more
+-- for its cost.
+keywords {
+  retain = 1,     -- you can wait for the right turn
+  innate = 1,     -- you always have it when a fight starts
+  expend = -2,    -- you get it once a fight
+  ethereal = -.5, -- you can't have it later if you don't play it now
+  unplayable = 0,
+  purge = -5,     -- you get it once a run
+}
+
 -- What equipment and talents add to each hit. It's only for the last column, so you can see
 -- which cards get stronger with a build. Spiked Knuckles give Bleeding 1 for 2 turns.
 gear { each_hit = 2 }
@@ -64,4 +75,5 @@ gear { each_hit = 2 }
 -- Cards that are meant to break the budget, and why.
 exception { card = "uppercut", why = "2 Jabs have already paid for it" }
 exception { card = "well_rested", why = "a reward for resting, and you can only use it once" }
+exception { card = "flamethrower", why = "its gauntlet gives you a new one each turn" }
 exception { card = "rupture", why = "it depends how much Bleeding there is" }

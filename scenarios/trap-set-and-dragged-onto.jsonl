@@ -1,4 +1,4 @@
 {"note":"Dragging someone onto a trap works too."}
-{"setup":{"seed":1,"hand":["spike_pit","haul"],"draw":["brace"],"enemies":[{"id":"ogre","at":"r3","health":30}]}}
+{"setup":{"seed":1,"hand":["spike_pit","debug_pull_hit"],"draw":["debug_block"],"enemies":[{"id":"debug_ogre","at":"r3","health":30}]}}
 {"play":"spike_pit","at":"r1"}
-{"expect":{"said":["sets off the Spike Pit"],"placed":{},"enemies":[{"at":"r1","health":16}]},"play":"haul"}
+{"expect":{"said":["sets off the Spike Pit"],"placed":{},"enemies":[{"at":"r1","health":16}]},"play":"debug_pull_hit"}

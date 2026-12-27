@@ -1,12 +1,15 @@
 // The card builder's page. It keeps a draft of each card you change, and asks the Go half what
 // the game would make of it. Nothing's written to a file until you save.
 
+import { deckTab } from "./decks.js";
+import { argOf, inWay, kindOf, newDeed, ranks, ranksIn, setArg, titleOf, upToDate, wayOf } from "./deeds.js";
 import { make } from "./make.js";
 import { picker } from "./picker.js";
 import { priceTab } from "./prices.js";
+import { talentTab } from "./talents.js";
 
 const $ = (id) => document.getElementById(id);
-const state = { cards: [], deeds: [], auras: [], drafts: new Map(), trials: new Map(), from: [], prices: {}, open: "", saved: "", source: null, view: "cards" };
+const state = { cards: [], deeds: [], auras: [], drafts: new Map(), trials: new Map(), from: [], prices: {}, decks: {}, trees: [], effects: [], moments: [], keywords: [], open: "", saved: "", source: null, view: "cards" };
 let look;
 
 // Until is what can end an aura, apart from a number of turns.
@@ -28,7 +31,7 @@ async function ask(question) {
 // NEW stands in for the ID of the card you're making, which doesn't have one yet.
 const NEW = "new card";
 const blank = {
-  draft: { id: "", name: "", cost: 1, description: "", critical: "", range: [], does: [], in_range: [] },
+  draft: { id: "", name: "", cost: 1, description: "", critical: "", keywords: [], range: [], does: [], in_range: [] },
   when: "on_use", others: [], lua: "", face: { verdict: "", percent: null, geared: null, points: 0, budget: 0 },
 };
 
@@ -43,8 +46,10 @@ const points = (n) => n.toFixed(1);
 const tones = { Weak: "weak", Strong: "strong", "On budget": "fine" };
 const toneOf = (face) => tones[face.verdict] ?? "quiet";
 
-function setCards({ cards, deeds, auras, from, prices }) {
-  Object.assign(state, { cards, deeds, auras, from, prices });
+function setCards({ cards, deeds, auras, from, prices, decks: found, trees, effects: does, moments, keywords: words, old }) {
+  $("old").hidden = !old;
+  Object.assign(state, { cards, deeds, auras, from, prices, decks: found, trees, effects: does, moments, keywords: words });
+  decks.forgetFights();
 }
 
 // everyCard is as you've changed them, with the one you're making first. The question asks how
@@ -66,6 +71,31 @@ const prices = priceTab({
   },
 });
 
+const decks = deckTab({
+  state, ask, percent, toneOf, sentence, plainly: (error) => plainly(error), openCard: (id) => openCard(id), openPrices: (key) => openPrices(key), loaded: (page) => setCards(page), difference,
+});
+
+const talents = talentTab({
+  state, ask, percent, toneOf, sentence, plainly: (error) => plainly(error), openCard: (id) => openCard(id), difference,
+  forms: { auraChoices, termChoices },
+  loaded: (page) => {
+    setCards(page);
+    for (const id of state.drafts.keys()) tryDraft(id);
+  },
+});
+
+function openTalents() {
+  state.view = "talents";
+  showList();
+  talents.show();
+}
+
+function openDecks() {
+  state.view = "decks";
+  showList();
+  decks.show();
+}
+
 function openPrices(key) {
   state.view = "prices";
   showList();
@@ -84,10 +114,14 @@ const orders = {
 };
 
 function showList() {
-  for (const view of ["cards", "prices"]) {
+  for (const view of ["cards", "talents", "decks", "prices"]) {
     $(`${view}-tab`).setAttribute("aria-current", String(state.view === view));
   }
   $("prices-tab").textContent = prices.size() > 0 ? "Prices (changed)" : "Prices";
+  $("deck-list").hidden = state.view !== "decks";
+  talents.label();
+  $("tree-list").hidden = state.view !== "talents";
+  $("card-list").hidden = ["decks", "talents"].includes(state.view);
   const wanted = $("find").value.trim().toLowerCase();
   const cards = state.cards.filter((card) => card.draft.name.toLowerCase().includes(wanted)).sort(orders[$("order").value]);
   $("list").replaceChildren(...cards.map(listRow));
@@ -111,8 +145,22 @@ function openCard(id) {
   state.open = id;
   state.saved = "";
   showList();
-  showForm();
-  showResult();
+  try {
+    showForm();
+    showResult();
+  } catch (error) {
+    cannotShow(cardOf(id), error);
+  }
+}
+
+// cannotShow is for a mistake in the builder. The page opens the last card you looked at, so
+// without this, 1 card could stop it opening at all.
+function cannotShow({ draft, file }, error) {
+  console.error(error);
+  $("form").replaceChildren(make("h2", {}, draft.name || "New card"),
+    make("p", { class: "problem" }, `The card builder can’t show this card. That’s a mistake in the builder, not in your card: ${sentence(error.message)}`),
+    make("p", {}, file ? `You can still change it in assets/content/${file}, and everything else here still works.` : "Everything else here still works."));
+  $("result").replaceChildren();
 }
 
 // The form
@@ -205,9 +253,34 @@ function showForm() {
     make("div", { class: "boxes" },
       textBox("Name", draft.name, (d, value) => { d.name = value; }),
       numberBox("Cost", draft.cost, (d, value) => { d.cost = value; })),
+    ...keywords(draft),
     make("h3", {}, whens[card.when]), ...effects(draft.does, "does"), adder("does"),
     wording("Wording", draft.description, "description", draft.does),
     ...bonus(draft), ...left(card), ...(fresh ? origin() : []));
+}
+
+// clashes can't both be on a card, so ticking one takes the other off.
+const clashes = { retain: "ethereal", ethereal: "retain", expend: "purge", purge: "expend" };
+
+const keywordsOf = (draft) => draft.keywords ?? cardOf(state.open).draft.keywords; // unsaved work can be older than keywords
+
+function keywords(draft) {
+  const has = keywordsOf(draft);
+  const ticks = state.keywords.map(({ id, name, says }) => {
+    const tick = make("input", { type: "checkbox", id: `keyword-${id}`, "aria-describedby": `keyword-${id}-says` });
+    tick.checked = has.includes(id);
+    tick.addEventListener("change", () => {
+      change((d) => {
+        const now = new Set(keywordsOf(d));
+        if (tick.checked) now.add(id).delete(clashes[id]);
+        else now.delete(id);
+        d.keywords = state.keywords.map((word) => word.id).filter((word) => now.has(word)); // always in the same order
+      }, true);
+      $(`keyword-${id}`).focus();
+    });
+    return make("div", { class: "keyword" }, make("label", {}, tick, make("b", {}, name)), make("span", { id: `keyword-${id}-says`, class: "quiet small" }, sentence(says)));
+  });
+  return [make("h3", {}, "Keywords"), make("div", { class: "keywords" }, ...ticks)];
 }
 
 // origin is where a new card comes from. Every card needs that.
@@ -237,23 +310,33 @@ const whens = { on_use: "When you play it", on_strike: "When it lands", on_turn:
 function effects(list, key) {
   if (list.length === 0) return [make("p", { class: "quiet" }, "Nothing yet.")];
   return list.map((deed, at) => {
-    const kind = state.deeds.find((k) => k.name === deed.name);
-    const move = at > 0 && make("button", { type: "button", "aria-label": `Move up: ${kind.label}`, onclick: () => change((d) => { d[key].splice(at - 1, 0, ...d[key].splice(at, 1)); }, true) }, "Move up");
-    const remove = make("button", { type: "button", "aria-label": `Remove: ${kind.label}`, onclick: () => change((d) => { d[key].splice(at, 1); }, true) }, "Remove");
-    return make("div", { class: "effect" }, make("span", { class: "title" }, kind.label),
-      ...kind.args.map((arg, i) => argBox(arg, deed.args[i], (d, value) => setArg(d[key][at], i, value))), move || "", remove);
+    const title = titleOf(state.deeds, deed.name);
+    const move = at > 0 && make("button", { type: "button", "aria-label": `Move up: ${title}`, onclick: () => change((d) => { d[key].splice(at - 1, 0, ...d[key].splice(at, 1)); }, true) }, "Move up");
+    const remove = make("button", { type: "button", "aria-label": `Remove: ${title}`, onclick: () => change((d) => { d[key].splice(at, 1); }, true) }, "Remove");
+    return make("div", { class: "effect" }, make("span", { class: "title" }, kindOf(state.deeds, deed.name).label), wayBox(deed, key, at),
+      ...wayOf(state.deeds, deed.name).args.map((arg, i) => argBox(arg, deed.args[i], `${key}-${at}-${i}`, (d, value) => setArg(state.deeds, d[key][at], i, value))), move || "", remove);
   });
 }
 
-// setArg drops empty boxes from the end, so they match a card that never had them.
-function setArg(deed, i, value) {
-  while (deed.args.length < i) deed.args.push(null);
-  deed.args[i] = value;
-  while (deed.args.length > 0 && deed.args.at(-1) === null) deed.args.pop();
+// wayBox is who it happens to, or how, if there's a choice.
+function wayBox(deed, key, at) {
+  const { asks, ways } = kindOf(state.deeds, deed.name);
+  if (ways.length < 2) return "";
+  return redrawnBox(`${key}-${at}-way`, asks, ways.map(({ name, label }) => [name, label]), deed.name, (d, name) => { d[key][at] = inWay(state.deeds, d[key][at], name); });
 }
 
-function argBox(arg, value, set) {
+// redrawnBox is a choice that changes the boxes around it. You stay in it when they're drawn again.
+function redrawnBox(name, label, options, value, set) {
+  const all = choiceBox(label, options, value, set, true);
+  const control = all.querySelector("select");
+  control.dataset.choice = name;
+  control.addEventListener("change", () => $("form").querySelector(`[data-choice="${name}"]`).focus());
+  return all;
+}
+
+function argBox(arg, value, name, set) {
   if (arg.kind === "aura") return picker(arg.label, auraChoices(), value, (id) => change((draft) => set(draft, id)));
+  if (arg.kind === "rank") return redrawnBox(name, arg.label, ranks.map((n) => [String(n), String(n)]), String(value), (d, text) => set(d, Number(text)));
   if (arg.kind === "term") return choiceBox("Lasts", termChoices(value), value ?? "", (d, text) => set(d, /^\d+$/.test(text) ? Number(text) : text || null));
   return numberBox(arg.label, value, set, arg.optional);
 }
@@ -278,14 +361,9 @@ function termChoices(value) {
 // adder is a menu that adds what you choose, with the smallest numbers.
 function adder(key) {
   const control = make("select", { "aria-label": "Add an effect" }, make("option", { value: "" }, "Add an effect…"),
-    ...state.deeds.map((kind) => make("option", { value: kind.name }, kind.label)));
-  control.addEventListener("change", () => change((d) => { d[key].push(newDeed(control.value)); }, true));
+    ...state.deeds.map((kind, i) => make("option", { value: i }, kind.label)));
+  control.addEventListener("change", () => change((d) => { d[key].push(newDeed(state.deeds[control.value].ways[0])); }, true));
   return control;
-}
-
-function newDeed(name) {
-  const { args } = state.deeds.find((kind) => kind.name === name);
-  return { name, args: args.filter((arg) => !arg.optional).map((arg) => (arg.kind === "aura" ? "vulnerability" : 1)) };
 }
 
 function wording(label, text, key, deeds) {
@@ -295,19 +373,19 @@ function wording(label, text, key, deeds) {
 }
 
 function suggestion(deeds) {
-  return deeds.map((deed) => state.deeds.find((kind) => kind.name === deed.name).says.replace("{aura}", () => auraWords(deed))).join(" ");
+  const says = (deed) => wayOf(state.deeds, deed.name).says.replace("{aura}", () => auraWords(deed)).replace("{ranks}", () => ranksIn(state.deeds, deed));
+  return deeds.map(says).join(" ");
 }
 
-function auraWords({ args: [id] }) {
+function auraWords(deed) {
+  const id = argOf(state.deeds, deed, "aura");
   const { name, counts } = state.auras.find((aura) => aura.id === id);
   return counts ? `${name} {${id}}` : name;
 }
 
-const ranks = [1, 2, 3, 4, 5, 6];
-
 function bonus(draft) {
   if (draft.range.length === 0) {
-    const add = make("button", { type: "button", onclick: () => change((d) => { Object.assign(d, { range: [1, 2], in_range: [newDeed("draw_bonus")], critical: "Draw {bonus}." }); }, true) }, "Add a bonus");
+    const add = make("button", { type: "button", onclick: () => change((d) => { Object.assign(d, { range: [1, 2], in_range: [newDeed(wayOf(state.deeds, "draw_bonus"))], critical: "Draw {bonus}." }); }, true) }, "Add a bonus");
     return [make("h3", {}, "Bonus in some ranks"), add];
   }
   const rankBox = (label, i) => choiceBox(label, ranks.map((n) => [String(n), String(n)]), String(draft.range[i]), (d, value) => { d.range[i] = Number(value); });
@@ -324,6 +402,7 @@ function left(card) {
 // The preview and budget
 
 function showResult() {
+  if (["decks", "talents"].includes(state.view)) return; // they look after themselves
   if (state.view === "prices") {
     prices.result();
     return;
@@ -339,8 +418,14 @@ function showResult() {
 function preview(draft, face) {
   const art = make("img", { src: `/pictures/cards/${draft.id || "new"}`, alt: "" }); // or a placeholder, if it isn't drawn yet
   return make("div", { class: "card" }, make("header", {}, make("span", {}, draft.name || "New card"), make("span", {}, String(draft.cost ?? ""), icon("exertion"))),
-    art, make("p", { class: "words" }, ...spans(face.words)),
+    make("div", { class: "picture" }, art, tags(draft)), make("p", { class: "words" }, ...spans(face.words)),
     face.critical ? make("p", { class: "words bonus" }, make("span", { class: "quiet small" }, `${rankWords(draft.range)}: `), ...spans(face.critical)) : "");
+}
+
+// tags are a card's keywords, drawn as they are in the game. Point at one to see what it means.
+function tags(draft) {
+  const has = keywordsOf(draft);
+  return make("div", { class: "tags" }, ...state.keywords.filter(({ id }) => has.includes(id)).map(({ name, says }) => make("span", { class: "tag", tabindex: 0 }, name, make("span", { class: "tag-says", role: "tooltip" }, sentence(says)))));
 }
 
 const rankWords = ([from, to]) => (from === to ? `Rank ${from}` : `Ranks ${from} to ${to}`);
@@ -382,9 +467,9 @@ function saving(card, trial) {
   if (state.saved) return [make("p", { class: "end" }, state.saved)];
   if (!isChanged(id)) return [];
   const undo = make("button", { type: "button", onclick: () => { forget(id); openCard(id === NEW ? weakest() : id); } }, id === NEW ? "Throw it away" : "Undo changes");
-  const save = trial?.face ? make("button", { type: "button", class: "main", onclick: () => saveCard(id) }, "Save to Lua") : "";
+  const save = trial?.face ? make("button", { type: "button", class: "main", onclick: () => saveCard(id) }, "Save to the game") : "";
   return [make("div", { class: "end" }, make("div", { class: "row" }, save, undo),
-    trial?.lua ? make("h3", {}, id === NEW ? "What will be added" : "What will change in the file") : "",
+    trial?.lua ? make("h3", {}, id === NEW ? "What will be added to the game" : "What will change in the game") : "",
     id === NEW && trial?.file ? make("p", { class: "quiet small" }, `In assets/content/${trial.file}.${givesWords()}`) : "", trial?.lua ? difference(card.lua, trial.lua) : "")];
 }
 
@@ -398,7 +483,7 @@ function givesWords() {
 
 // difference shows the lines that change, which are never many.
 function difference(was, is) {
-  const [old, now] = [was ? was.split("\n") : [], is.split("\n")];
+  const [old, now] = [was, is].map((text) => (text ? text.split("\n") : []));
   const line = (mark, kind, text) => make("div", { class: kind }, `${mark} ${text}`);
   return make("pre", {}, ...old.filter((text) => !now.includes(text)).map((text) => line("−", "old", text)),
     ...now.filter((text) => !old.includes(text)).map((text) => line("+", "new", text)));
@@ -415,51 +500,89 @@ async function saveCard(id) {
   setCards(result);
   prices.attempt();
   openCard(result.added ?? state.open);
-  state.saved = `Saved. This changes the rules, so run mise run check. Recorded runs and saved fights may no longer work.${
+  state.saved = `Saved. It’s in the game now. This changes the rules, so run mise run check. Recorded runs and saved fights may no longer work.${
     result.needs ? ` It has a placeholder picture until you add one at ${result.needs}.` : ""}`;
   showResult();
 }
 
 const weakest = () => [...state.cards].sort(orders.weakest)[0].draft.id;
 
+// plainly leaves out where in a file a problem is.
+const plainly = (error) => error.replace(/^\S+\.lua:(\d+:)? /, "");
+
 function sentence(text) {
   const whole = text.charAt(0).toUpperCase() + text.slice(1);
   return /[.!?]$/.test(whole) ? whole : `${whole}.`;
 }
 
-// Reloading the page keeps your changes, as long as the card's still the same in its file.
-const KEPT = "unsaved cards";
-function keep() {
-  const drafts = [...state.drafts].map(([id, draft]) => ({ id, draft, lua: cardOf(id).lua }));
-  sessionStorage.setItem(KEPT, JSON.stringify({ drafts, source: state.source, open: state.open, view: state.view, prices: prices.keep() }));
+// Your unsaved work is kept outside the page, so it's still there after you close the window. A
+// card only comes back if it's still the same in its file.
+const work = () => ({
+  drafts: [...state.drafts].map(([id, draft]) => ({ id, draft, lua: cardOf(id).lua })),
+  source: state.source, open: state.open, view: state.view, prices: prices.keep(), decks: decks.keep(), talents: talents.keep(),
+});
+
+// keep sends your work if it's changed since the last time.
+let kept = "";
+async function keep() {
+  const now = JSON.stringify(work());
+  if (now === kept) return;
+  const last = kept;
+  kept = now;
+  try {
+    const response = await fetch("/work", { method: "PUT", body: now, keepalive: now.length < 60000 }); // browsers won't finish a bigger one after you leave
+    if (!response.ok) throw new Error(await response.text());
+  } catch {
+    kept = last; // so it tries again
+  }
 }
 
-function bringBack() {
-  const { drafts, source, open, view, prices: kept = [] } = JSON.parse(sessionStorage.getItem(KEPT)) ?? { drafts: [] };
-  sessionStorage.removeItem(KEPT);
+function bringBack({ drafts, source, open, view, prices: keptPrices, decks: keptDecks, talents: keptTalents }) {
   state.source = source;
   for (const { id, draft, lua } of drafts) {
-    if (cardOf(id)?.lua === lua) state.drafts.set(id, draft);
+    if (cardOf(id)?.lua !== lua) continue;
+    state.drafts.set(id, { ...draft, does: draft.does.map(upToDate), in_range: draft.in_range.map(upToDate) });
   }
   openCard(isChanged(open) || (open !== NEW && cardOf(open)) ? open : weakest());
-  prices.bringBack(kept);
+  prices.bringBack(keptPrices);
+  decks.bringBack(keptDecks);
+  talents.bringBack(keptTalents);
   if (view === "prices") openPrices();
+  if (view === "decks") openDecks();
+  if (view === "talents") openTalents();
   for (const id of state.drafts.keys()) tryDraft(id);
 }
 
-addEventListener("beforeunload", (event) => { if (state.drafts.size + prices.size() > 0) event.preventDefault(); });
 $("find").addEventListener("input", showList);
 $("order").addEventListener("change", showList);
 $("start").addEventListener("click", startCard);
 $("cards-tab").addEventListener("click", () => openCard(state.open));
+$("talents-tab").addEventListener("click", openTalents);
+$("decks-tab").addEventListener("click", openDecks);
+$("start-deck").addEventListener("click", () => decks.start());
 $("prices-tab").addEventListener("click", () => openPrices());
 
-look = await (await fetch("/look.json")).json();
-const { result, error } = await ask({ do: "cards" });
-if (error) {
-  $("form").replaceChildren(make("p", { class: "problem" }, `The cards won’t load: ${sentence(error)}`));
-} else {
+async function start() {
+  const { result, error, lost } = await ask({ do: "cards" });
+  if (error) {
+    const choose = lost && make("button", { type: "button", onclick: chooseProject }, "Choose the folder");
+    $("form").replaceChildren(make("p", { class: "problem" }, `The cards won’t load: ${sentence(error)}`), choose || "");
+    return;
+  }
+  look = await (await fetch("/look.json")).json();
   setCards(result);
-  bringBack();
-  addEventListener("pagehide", keep); // not before now, or reloading twice would keep nothing
+  document.querySelector("nav").inert = false;
+  const before = await (await fetch("/work")).json();
+  if (before) bringBack(before);
+  else openCard(weakest());
+  setInterval(keep, 500); // not before now, or it would replace your work with nothing
+  addEventListener("pagehide", keep);
 }
+
+async function chooseProject() {
+  const { error, lost } = await ask({ do: "choose" });
+  if (error) $("form").querySelector("p").textContent = sentence(error);
+  else if (!lost) start();
+}
+
+start();

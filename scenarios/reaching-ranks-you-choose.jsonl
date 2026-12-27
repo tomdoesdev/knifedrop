@@ -1,0 +1,5 @@
+{"note":"A card can reach any ranks in a row, or everyone, and you don't aim it. Each enemy there gets it once."}
+{"setup":{"seed":1,"hand":["debug_hit_ranks","debug_weaken_rank","debug_hit_all"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"},{"id":"debug_ogre","at":"r2"},{"id":"debug_ogre","at":"r3"},{"id":"debug_ogre","at":"r4"},{"id":"debug_ogre","at":"r5"},{"id":"debug_ogre","at":"r6"}]}}
+{"play":"debug_hit_ranks","expect":{"enemies":[{"at":"r1","health":46},{"at":"r2","health":43},{"at":"r3","health":43},{"at":"r4","health":43},{"at":"r5","health":46},{"at":"r6","health":46}]}}
+{"play":"debug_weaken_rank","expect":{"enemies":[{"at":"r1","health":46},{"at":"r2","health":43},{"at":"r3","health":43},{"at":"r4","health":43},{"at":"r5","health":46,"auras":{"vulnerability":2}},{"at":"r6","health":46}]}}
+{"play":"debug_hit_all","expect":{"enemies":[{"at":"r1","health":44},{"at":"r2","health":41},{"at":"r3","health":41},{"at":"r4","health":41},{"at":"r5","health":42,"auras":{"vulnerability":2}},{"at":"r6","health":44}]}}

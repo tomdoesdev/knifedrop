@@ -24,7 +24,7 @@ func followFight(t *testing.T, seed uint64) (alike int) {
 	t.Helper()
 	choose := rand.New(rand.NewPCG(seed, 4))
 	n := int(seed)
-	enemies := lineUp(append(slices.Clone(lineUps[n%len(lineUps)]), "skeleton", "drummer")) // so some have to wait
+	enemies := lineUp(append(slices.Clone(lineUps[n%len(lineUps)]), "debug_skeleton", "debug_drummer")) // so some have to wait
 	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: 50, MaxHealth: 50, Talents: someTalents(n),
 		Equipped: testGear}, enemies)
 	c := newClient(f)
@@ -201,5 +201,21 @@ func TestSomeAurasOutlastARest(t *testing.T) {
 	}
 	if on := r.Auras(); len(on) != 1 || on[0].ID != "x" {
 		t.Errorf("after resting you have %v, want only x", on)
+	}
+}
+
+// A deck that's written out card by card is all you have, but your talents still help you.
+func TestExactlyTheseCards(t *testing.T) {
+	s := Setup{Adventurer: "debug_marta", Health: 50, MaxHealth: 50, Talents: []TalentID{BareHands, "debug_striker"}}
+	if slices.Equal(s.Dealt(), StartingDeck()) {
+		t.Error("a Striker shouldn't be dealt what everyone starts with")
+	}
+	s.Exactly = []CardID{"debug_hit", "debug_hit", "debug_big_block"}
+	if got := s.Dealt(); !slices.Equal(got, s.Exactly) {
+		t.Errorf("got %v, want only %v", got, s.Exactly)
+	}
+	f, _ := NewFight(1, s, []Enemy{NewEnemy("debug_rat", 0)})
+	if !slices.ContainsFunc(f.Auras(You), func(a AuraOn) bool { return a.ID == "debug_striker" }) {
+		t.Errorf("a Striker should still fight like one: %v", f.Auras(You))
 	}
 }

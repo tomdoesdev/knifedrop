@@ -1,9 +1,8 @@
-{"note":"A Burning Gauntlet gives you Fierce, and a Flamethrower at the start of each turn. One you don't use is gone, and not discarded. It takes no room in your hand, and gets you no breath."}
-{"setup":{"seed":1,"hand":["flurry_of_blows","brace","brace","brace","brace"],"draw":["brace","brace","brace","brace","brace","brace"],"equipped":["burning_gauntlet"],"enemies":[{"at":"r1","id":"ogre"}]}}
-{"expect":{"hand":["flurry_of_blows","brace","brace","brace","brace","flamethrower"],"auras":{"fierce":1,"kindled":1},"charges":[0],"drop":0}}
-{"activate":"burning_gauntlet","fails":"no quick action"}
-{"play":"flurry_of_blows","expect":{"enemies":[{"at":"r1","health":40}],"quick":true}}
-{"end":true,"expect":{"hand":["brace","brace","brace","brace","brace","brace","flamethrower"],"discard":["flurry_of_blows"],"graveyard":[],"drop":1}}
-{"drop":["brace"]}
-{"play":"flamethrower","expect":{"graveyard":["flamethrower"],"discard":["flurry_of_blows","brace"]}}
-{"end":true,"expect":{"enemies":[{"at":"r1","health":38}]}}
+{"note": "A Debug Gauntlet gives you Fierce, and a Debug Fire at the start of each turn. One you don't use is gone, and not discarded. It gets you no breath."}
+{"setup": {"seed": 1, "hand": ["debug_three_hits", "debug_block", "debug_block", "debug_block", "debug_block"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "equipped": ["debug_gauntlet"], "enemies": [{"at": "r1", "id": "debug_ogre"}]}}
+{"expect": {"hand": ["debug_three_hits", "debug_block", "debug_block", "debug_block", "debug_block", "debug_fire"], "auras": {"fierce": 1, "debug_kindled": 1}, "charges": [0]}}
+{"activate": "debug_gauntlet", "fails": "no quick action"}
+{"play": "debug_three_hits", "expect": {"enemies": [{"at": "r1", "health": 40}], "quick": true}}
+{"end": true, "expect": {"hand": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_fire"], "discard": ["debug_three_hits", "debug_block", "debug_block", "debug_block", "debug_block"], "graveyard": ["debug_fire"]}}
+{"play": "debug_fire", "expect": {"graveyard": ["debug_fire", "debug_fire"]}}
+{"end": true, "expect": {"enemies": [{"at": "r1", "health": 38}]}}

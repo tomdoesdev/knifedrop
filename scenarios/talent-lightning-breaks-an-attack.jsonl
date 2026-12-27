@@ -1,5 +1,5 @@
 {"note":"A strike counts towards breaking an attack, like any other damage."}
-{"setup":{"seed":1,"draw":["jab","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["lightning","jab"],"enemies":[{"id":"skeleton","at":"r1","step":2}]}}
-{"play":"lightning"}
-{"play":"jab"}
+{"setup":{"seed":1,"draw":["debug_chain_hit","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_strike","debug_chain_hit"],"enemies":[{"id":"debug_skeleton","at":"r1","step":2}]}}
+{"play":"debug_strike"}
+{"play":"debug_chain_hit"}
 {"end":true,"expect":{"enemies":[{"at":"r1","health":4,"plan":"off balance"}]}}

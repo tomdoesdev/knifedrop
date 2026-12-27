@@ -1,3 +1,3 @@
 {"note":"Thorns hurt you each time you land a hit, even if it kills them."}
-{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["punch","punch"],"enemies":[{"id":"ogre","at":"r2"},{"id":"rat","at":"r1","health":3,"auras":{"thorns":2}}]}}
-{"play":"punch","at":"r1","expect":{"health":48}}
+{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_hit","debug_hit"],"enemies":[{"id":"debug_ogre","at":"r2"},{"id":"debug_rat","at":"r1","health":3,"auras":{"thorns":2}}]}}
+{"play":"debug_hit","at":"r1","expect":{"health":48}}

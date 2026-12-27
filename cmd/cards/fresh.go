@@ -127,10 +127,14 @@ func addCard(text, lua string) string {
 func (d draft) newLua(from source) (string, error) {
 	does, wrong := listOf(d.Does)
 	inRange, worse := listOf(d.InRange)
-	if err := errors.Join(wrong, worse, d.lacks(from)); err != nil {
+	if err := errors.Join(wrong, worse, known(d.Keywords), d.lacks(from)); err != nil {
 		return "", err
 	}
-	lua := fmt.Sprintf("card {\n  id = %s, name = %s, cost = %d,\n  description = %s,\n", quote(d.ID), quote(d.Name), d.Cost, quote(d.Description))
+	keywords := ""
+	if len(d.Keywords) > 0 {
+		keywords = " keywords = " + keywordList(d.Keywords) + ","
+	}
+	lua := fmt.Sprintf("card {\n  id = %s, name = %s, cost = %d,%s\n  description = %s,\n", quote(d.ID), quote(d.Name), d.Cost, keywords, quote(d.Description))
 	if d.Critical != "" {
 		lua += fmt.Sprintf("  critical = %s,\n", quote(d.Critical))
 	}

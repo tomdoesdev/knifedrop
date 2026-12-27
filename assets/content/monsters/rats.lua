@@ -34,23 +34,23 @@ delve_pair {
   gives = { apply("fierce", 2) },
 }
 
-enemy { id = "rat", name = "Rat", health = 6, plan = { { damage = 3, front = true } } }
+enemy { id = "rat", name = "Rat", health = 6, plan = { { damage = 4, front = true } } }
 
 enemy {
-  id = "giant_rat", name = "Giant Rat", health = 12,
-  plan = { { damage = 5, front = true }, { damage = 4, front = true, on_hurting = { gain("bleeding") } } },
+  id = "giant_rat", name = "Giant Rat", health = 17,
+  plan = { { damage = 6, front = true }, { damage = 5, front = true, on_hurting = { gain("bleeding") } } },
 }
 
 enemy {
-  id = "plague_rat", name = "Plague Rat", health = 5,
-  plan = { { damage = 2, front = true, on_hurting = { gain("vulnerability", 3, "hit") } } },
+  id = "plague_rat", name = "Plague Rat", health = 6,
+  plan = { { damage = 3, front = true, on_hurting = { gain("vulnerability", 3, "hit") } } },
 }
 
 -- It stays at the back, and there are always more on the way.
 enemy {
-  id = "brood_rat", name = "Brood Rat", health = 8, fixed_start = true,
+  id = "brood_rat", name = "Brood Rat", health = 11, fixed_start = true,
   plan = {
-    { prepare = "calls its young", turns = 2, breaks = 7, winds_up = "starts to squeal", on_land = { summon("rat") } },
-    { damage = 2 },
+    { prepare = "calls its young", turns = 2, breaks = 10, winds_up = "starts to squeal", on_land = { summon("rat") } },
+    { damage = 3 },
   },
 }

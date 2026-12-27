@@ -1,7 +1,7 @@
 {"note":"You can beat the Keeper on any level, if threat brings him that soon. It isn't likely."}
-{"run":{"seed":1,"deck":["haymaker","haymaker","haymaker","haymaker","haymaker","haymaker","haymaker","haymaker","haymaker","haymaker"],"delve":{"id":"crown","level":1,"row":["bone_king[bone_king]!"]}}}
-{"walk":true,"expect":{"enemies":[{"at":"r1","id":"bone_king","health":45}]}}
-{"play":"haymaker"}
-{"play":"haymaker"}
-{"play":"haymaker","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"much earlier than expected"}}}
+{"run":{"seed":1,"deck":["debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit"],"delve":{"id":"crown","level":1,"row":["bone_king[debug_bone_king]!"]}}}
+{"walk":true,"expect":{"enemies":[{"at":"r1","id":"debug_bone_king","health":45}]}}
+{"play":"debug_loud_hit"}
+{"play":"debug_loud_hit"}
+{"play":"debug_loud_hit","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"much earlier than expected"}}}
 {"walk":true,"fails":"run is over"}

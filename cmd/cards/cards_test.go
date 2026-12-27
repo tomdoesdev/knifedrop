@@ -1,26 +1,16 @@
 package main
 
 import (
+	"encoding/json"
 	"io/fs"
 	"maps"
-	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
-)
 
-// tryOut is a builder with a copy of every real card, so nothing here can touch yours.
-func tryOut(t *testing.T) *builder {
-	t.Helper()
-	b := &builder{folder: t.TempDir(), home: t.TempDir()}
-	if err := os.CopyFS(filepath.Join(b.home, "cmd/budget"), os.DirFS("../budget")); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.CopyFS(b.folder, os.DirFS("../../assets/content")); err != nil {
-		t.Fatal(err)
-	}
-	return b
-}
+	"knifedrop/sim"
+)
 
 func cardsOf(t *testing.T, b *builder) map[string]card {
 	t.Helper()
@@ -35,10 +25,11 @@ func cardsOf(t *testing.T, b *builder) map[string]card {
 	return all
 }
 
-// openCards is the ones the form can change.
+// openCards is every real card that the form can change. However one's written, the builder must
+// never spoil it.
 func openCards(t *testing.T) map[string]card {
 	t.Helper()
-	all := cardsOf(t, tryOut(t))
+	all := cardsOf(t, aCopy(t))
 	maps.DeleteFunc(all, func(_ string, c card) bool { return c.Locked != "" })
 	return all
 }
@@ -85,7 +76,7 @@ func different(d draft) draft {
 
 func TestLockedCardsSayWhy(t *testing.T) {
 	cards := cardsOf(t, tryOut(t))
-	for id, want := range map[string]string{"rupture": "written as code", "well_rested": "gives you a choice", "jab": ""} {
+	for id, want := range map[string]string{"test_code": "written as code", "test_choice": "gives you a choice", "test_hit": ""} {
 		if got := cards[id].Locked; want == "" && got != "" || !strings.Contains(got, want) {
 			t.Errorf("%s: got %q, want something about %q", id, got, want)
 		}
@@ -95,7 +86,7 @@ func TestLockedCardsSayWhy(t *testing.T) {
 // Trying something scores it with the game's own rules, and doesn't save it.
 func TestTrying(t *testing.T) {
 	b := tryOut(t)
-	c := cardsOf(t, b)["brace"]
+	c := cardsOf(t, b)["test_block"]
 	before := read(t, b, c.File)
 	d := c.Draft
 	d.Cost, d.Does = 2, []deed{{"block", []any{4.0}}, {"damage", []any{3.0, 2.0}}}
@@ -113,14 +104,14 @@ func TestTrying(t *testing.T) {
 
 func TestSaving(t *testing.T) {
 	b := tryOut(t)
-	c := cardsOf(t, b)["jab"]
+	c := cardsOf(t, b)["test_hit"]
 	before := read(t, b, c.File)
 	d := c.Draft
 	d.Cost = 1
 	if _, err := b.save(d, c.Lua); err != nil {
 		t.Fatal(err)
 	}
-	want := strings.Replace(before, `name = "Jab", cost = 2`, `name = "Jab", cost = 1`, 1)
+	want := strings.Replace(before, `name = "Test Hit", cost = 2`, `name = "Test Hit", cost = 1`, 1)
 	if after := read(t, b, c.File); after != want || after == before {
 		t.Errorf("it should only have changed the cost, but got\n%s", after)
 	}
@@ -132,10 +123,49 @@ func TestSaving(t *testing.T) {
 	}
 }
 
+func TestTickingKeywords(t *testing.T) {
+	b := tryOut(t)
+	c := cardsOf(t, b)["test_hit"]
+	before := read(t, b, c.File)
+	d := c.Draft
+	d.Keywords = []sim.Keyword{sim.Retain, sim.Expend}
+	if _, err := b.save(d, c.Lua); err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Replace(before, `name = "Test Hit", cost = 2,`, `name = "Test Hit", cost = 2, keywords = { "retain", "expend" },`, 1)
+	if after := read(t, b, c.File); after != want {
+		t.Errorf("it should only have added the keywords, but got\n%s", after)
+	}
+	ticked := cardsOf(t, b)["test_hit"]
+	if ticked.Face.Points != c.Face.Points-1 || !strings.HasPrefix(ticked.Face.Aloud, "Retain. Expend. ") {
+		t.Errorf("want the keywords priced and shown, and not %+v", ticked.Face)
+	}
+	d = ticked.Draft
+	if d.Keywords = nil; !unchanged(t, b, d, ticked.Lua) {
+		t.Error("a page that doesn't know about keywords took them off")
+	}
+	d.Keywords = []sim.Keyword{}
+	if _, err := b.save(d, ticked.Lua); err != nil {
+		t.Fatal(err)
+	}
+	if read(t, b, c.File) != before {
+		t.Error("taking them off again left something behind")
+	}
+}
+
+func unchanged(t *testing.T, b *builder, d draft, was string) bool {
+	t.Helper()
+	lua, _, err := b.change(d, was)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return lua == was
+}
+
 // Nothing the game can't load gets as far as a file.
 func TestBadCardsArentSaved(t *testing.T) {
 	b := tryOut(t)
-	c := cardsOf(t, b)["jab"]
+	c := cardsOf(t, b)["test_hit"]
 	before := read(t, b, c.File)
 	for name, change := range map[string]func(*draft){
 		"no effects":         func(d *draft) { d.Does = nil },
@@ -145,6 +175,8 @@ func TestBadCardsArentSaved(t *testing.T) {
 		"no such aura":       func(d *draft) { d.Does = []deed{{"apply", []any{"sleepy"}}} },
 		"something unknown":  func(d *draft) { d.Does = []deed{{`os.exit() damage`, []any{1.0}}} },
 		"a word with no use": func(d *draft) { d.Description = "Gain {block}." },
+		"no such keyword":    func(d *draft) { d.Keywords = []sim.Keyword{"sticky"} },
+		"both ways to go":    func(d *draft) { d.Keywords = []sim.Keyword{sim.Expend, sim.Purge} },
 		"a rank too far":     func(d *draft) { d.Range = []int{1, 9} },
 	} {
 		d := c.Draft
@@ -161,21 +193,62 @@ func TestBadCardsArentSaved(t *testing.T) {
 // Everything the form offers has to be something a card can really do.
 func TestTheFormsEffectsWork(t *testing.T) {
 	b := tryOut(t)
-	c := cardsOf(t, b)["brace"]
-	some := map[string]any{aNumber: 2.0, anAura: "vulnerability", aTerm: "hit"}
+	c := cardsOf(t, b)["test_block"]
+	some := map[string]any{aNumber: 2.0, anAura: "vulnerability", aTerm: "hit", aRank: 3.0}
+	var ways []deedWay
 	for _, k := range deedKinds {
-		d, one := c.Draft, deed{Name: k.Name}
-		for _, a := range k.Args {
+		ways = append(ways, k.Ways...)
+	}
+	for _, w := range ways {
+		d, one := c.Draft, deed{Name: w.Name}
+		for _, a := range w.Args {
 			one.Args = append(one.Args, some[a.Kind])
 		}
 		d.Description, d.Does = "Test.", []deed{one}
 		if got, err := b.try(d, c.Lua); err != nil || got.Problem != "" {
-			t.Errorf("%s: %v %+v", k.Name, err, got)
+			t.Errorf("%s: %v %+v", w.Name, err, got)
 		}
 	}
 }
 
 // Brackets and commas only count when they aren't in words, comments, or code.
+// The page goes through every list it gets, and it stops working if one is null. Go sends that for
+// a list that was never made, though Go itself can't tell it from an empty one.
+func TestNoListIsMissing(t *testing.T) {
+	text, err := json.Marshal(aCopy(t).answer(question{Do: "cards"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sent any
+	if err := json.Unmarshal(text, &sent); err != nil {
+		t.Fatal(err)
+	}
+	expected := []string{"percent", "geared", "critical"} // the page checks for these
+	for where := range nulls(sent, "") {
+		if !slices.Contains(expected, where) {
+			t.Errorf("%q is null somewhere", where)
+		}
+	}
+}
+
+// nulls is the name of every field that has nothing in it.
+func nulls(v any, name string) map[string]bool {
+	found := map[string]bool{}
+	switch v := v.(type) {
+	case nil:
+		found[name] = true
+	case []any:
+		for _, each := range v {
+			maps.Copy(found, nulls(each, name))
+		}
+	case map[string]any:
+		for key, each := range v {
+			maps.Copy(found, nulls(each, key))
+		}
+	}
+	return found
+}
+
 func TestFindingBlocks(t *testing.T) {
 	text := `-- card { id = "comment" }
 local function card_like() return { 1, 2 } end
@@ -201,15 +274,10 @@ card {
 
 func TestAnswers(t *testing.T) {
 	b := tryOut(t)
-	for line, want := range map[string]string{
-		`{"num":7,"do":"dance"}`:                      "nothing called",
-		`{"num":7,"do":"try","card":{"cost":1.5}}`:    "whole number",
-		`{"num":7,"do":"try","card":{"id":"nobody"}}`: "has changed",
-		`{"num":7,"do":"cards"}`:                      "",
-	} {
-		a := b.answer([]byte(line))
-		if a.Num != 7 || (a.Error == "") != (want == "") || !strings.Contains(a.Error, want) {
-			t.Errorf("%s: got %d %q, want %q", line, a.Num, a.Error, want)
+	for do, want := range map[string]string{"dance": "nothing called", "try": "has changed", "cards": ""} {
+		a := b.answer(question{Do: do, Card: draft{ID: "nobody"}})
+		if (a.Error == "") != (want == "") || !strings.Contains(a.Error, want) {
+			t.Errorf("%s: got %q, want %q", do, a.Error, want)
 		}
 	}
 }

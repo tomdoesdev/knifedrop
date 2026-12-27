@@ -1,4 +1,4 @@
 {"note":"You need the talent for that."}
-{"setup":{"seed":1,"hand":["totem"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
-{"play":"totem","at":"r3"}
-{"move":"totem","at":"r2","fails":"need a talent to move"}
+{"setup":{"seed":1,"hand":["debug_stand"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"play":"debug_stand","at":"r3"}
+{"move":"debug_stand","at":"r2","fails":"need a talent to move"}

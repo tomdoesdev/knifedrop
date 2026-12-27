@@ -19,6 +19,7 @@ type Card struct {
 	Spent int `json:"spent,omitempty"` // how many times an item has been used, this combat
 
 	held    int  // complete turns in this hand, reset whenever it leaves
+	fresh   bool // you were handed it once your turn was over, so you still have it next turn
 	Given   bool `json:"given,omitempty"` // you were handed it in the middle of a fight, so it's a bonus card until the end
 	Extra   bool `json:"-"`               // another card drew it, so it's a bonus card for as long as you hold it
 	Cheaper int  `json:"-"`               // how much less it costs until then
@@ -26,12 +27,12 @@ type Card struct {
 
 // afterHolding is the same card once it's left your hand, and back to normal.
 func (c Card) afterHolding() Card {
-	c.Extra, c.Cheaper, c.held = false, 0, 0
+	c.Extra, c.Cheaper, c.held, c.fresh = false, 0, 0, false
 	return c
 }
 
 // Bonus says whether a card is on top of what you'd usually hold. It doesn't count towards how
-// many cards you can keep, but it can't pay for anything, or get you any breath, either.
+// many cards you can hold, but it can't pay for anything, or get you any breath, either.
 func (c Card) Bonus() bool { return c.Given || c.Extra || c.Fleeting() }
 
 // Spare says whether you can discard it when you choose to.
@@ -71,6 +72,7 @@ type CardKind struct {
 	Cost        int                         // exertion
 	Range       []Rank                      // where it's super effective, or nil. super.go explains it
 	Super       string                      // what else it does there
+	Keywords    []Keyword                   // keywords.go explains them
 	Targeted    bool                        // needs an enemy to aim at
 	Play        func(f *Fight, target Rank) // nil if it can't be played
 
@@ -80,10 +82,9 @@ type CardKind struct {
 	draws  bool
 	hits   bool // does damage
 	guards bool // blocks, or makes you harder to hit
-	calls  bool // on everyone at once
+	reach  int  // how many ranks it reaches at once, or 0 if you aim it
 	Loud   bool // adds threat when played
 	Lasts  bool // stays in your deck from fight to fight, until you use it up or rest it off
-	once   bool // playing it uses it up, so it isn't one you keep in your deck
 	Choose Choices
 
 	// Cards from the ground you're fighting on have these.
@@ -93,6 +94,8 @@ type CardKind struct {
 	// Cards you can put in the line have one of these. placed.go explains them.
 	springs, strikes, stands *blow
 
+	handed bool     // something puts it in your hand
+	debug  bool     // it's only for testing, so there's no way to get it
 	taught bool     // a talent gives it to you
 	suits  callback // how likely you are to find it in an unknown memory, or nil if you never do
 	earned bool     // you only get it from a chain, for the rest of the turn. chains.go explains them
@@ -113,7 +116,7 @@ type CardKind struct {
 	Gear    *Equipment
 	deals   CardID // what its quick action puts in your hand
 	step    Rank   // signed single-rank movement
-	wide    bool   // a direct attack against both front ranks
+	wide    bool   // a direct attack against several ranks at once
 	Charges int    // how many uses it has, if it's more than one
 }
 
@@ -168,7 +171,7 @@ func (c Choices) Signs(w Way) Signs {
 
 // yours identifies ordinary permanent cards eligible for talent changes.
 func (c CardKind) yours() bool {
-	return !c.Item() && !c.once && !c.Negative() && !c.Lasts && !c.Ground && !c.earned
+	return !c.Item() && !c.Negative() && !c.Lasts && !c.Ground && !c.earned
 }
 
 // Item says whether this is equipment.
@@ -185,7 +188,10 @@ func (c CardKind) spare() bool { return c.Play != nil && !c.Catches() }
 func (c CardKind) Negative() bool { return c.stuck || c.ClearedByDiscarding() }
 
 // Calls says whether it's on everyone at once, so you don't aim it.
-func (c CardKind) Calls() bool { return c.calls }
+func (c CardKind) Calls() bool { return c.reach > 0 }
+
+// Reach is how many ranks it reaches, if you don't aim it.
+func (c CardKind) Reach() int { return c.reach }
 
 // Shape is what sort of card it is, so that you can tell them apart at a glance.
 type Shape string
@@ -205,7 +211,7 @@ func (c CardKind) Shape() Shape {
 	for _, s := range []struct {
 		is    bool
 		shape Shape
-	}{{c.Item(), Carry}, {c.Negative() || c.Catches(), Junk}, {c.Ground, Ground}, {c.calls || c.Sets(), Storm}, {c.hits, Attack}, {c.evades || c.guards, Defend}} {
+	}{{c.Item(), Carry}, {c.Negative() || c.Catches(), Junk}, {c.Ground, Ground}, {c.Calls() || c.Sets(), Storm}, {c.hits, Attack}, {c.evades || c.guards, Defend}} {
 		if s.is {
 			return s.shape
 		}

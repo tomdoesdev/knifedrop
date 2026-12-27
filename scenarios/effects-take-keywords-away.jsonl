@@ -1,0 +1,3 @@
+{"note": "An effect can take a keyword away from your cards. That wins over one that gives it to them."}
+{"setup": {"seed": 1, "auras": {"debug_steady": 1, "debug_loose": 1}, "hand": ["debug_big_block", "debug_retain"], "draw": ["debug_delay", "debug_delay", "debug_delay", "debug_delay", "debug_delay", "debug_delay", "debug_delay", "debug_delay", "debug_delay", "debug_delay"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
+{"end": true, "expect": {"hand": ["debug_delay", "debug_delay", "debug_delay", "debug_delay", "debug_delay"], "discard": ["debug_big_block", "debug_retain"]}}

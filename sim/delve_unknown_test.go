@@ -2,6 +2,7 @@ package sim
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -56,6 +57,29 @@ func TestExperience(t *testing.T) {
 		v := newDelver(&Person{Experience: c.had}, &Delve{}, 1)
 		if v.learn(c.gained); v.Memories != c.memories || v.Experience != c.left {
 			t.Errorf("%+v: got %d memories, and %d left", c, v.Memories, v.Experience)
+		}
+	}
+}
+
+// Nothing you could find is only for testing.
+func TestDebugCardsAreNeverFound(t *testing.T) {
+	for id, c := range loaded.cards {
+		if c.debug && c.suits != nil {
+			t.Errorf("you could be offered %s", id)
+		}
+	}
+	for id, talent := range loaded.talents {
+		if !strings.HasPrefix(string(id), "debug_") { // you can't have those either
+			teachesNoDebugCards(t, id, talent.taughtCards())
+		}
+	}
+}
+
+func teachesNoDebugCards(t *testing.T, id TalentID, cards []CardID) {
+	t.Helper()
+	for _, taught := range cards {
+		if loaded.cards[taught].debug {
+			t.Errorf("%s gives you %s", id, taught)
 		}
 	}
 }

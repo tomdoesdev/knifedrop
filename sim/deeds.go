@@ -32,12 +32,11 @@ type deed struct {
 	sweeps bool
 	blow   bool // it's damage
 	guards bool
-	once   bool                // it's used up, so you only get one go
 	stops  bool                // it stops whatever was about to happen
 	rises  bool                // it gets back up
 	keeps  bool                // it's still yours in the next fight
 	noisy  bool                // it adds threat
-	calls  bool                // it's to every enemy
+	reach  int                 // how many ranks it reaches, if you don't aim it
 	evades func(*content) bool // it's so that nobody hits you, so it isn't hitting them. nil if it never does
 	timed  func(*content) bool // it only works on someone who's about to attack. nil if it always does
 	passes bool                // it gets you to someone further back
@@ -83,10 +82,8 @@ func (q quantity) in(m moment) int {
 
 // deeds is all of them, by what they're called in Lua.
 var deeds = map[string]func(*given) deed{
-	"pull_one":   stepDeed(-1, "pull it forward 1 rank", SignDragging),
-	"push_one":   stepDeed(1, "push it back 1 rank", SignPushing),
-	"burn_front": burnFront,
-	"wide_swing": wideSwing,
+	"pull_one": stepDeed(-1, "pull it forward 1 rank", SignDragging),
+	"push_one": stepDeed(1, "push it back 1 rank", SignPushing),
 	// To the enemy you aim at, or that the moment is about.
 	"damage": damageDeed,
 	"sweep": func(g *given) deed {
@@ -112,11 +109,16 @@ var deeds = map[string]func(*given) deed{
 	"damage_beside": besideDeed,
 	"damage_next":   blowDeed(damageNext, SignDamaging, SignStepping),
 
-	// To every enemy.
-	"apply_all": func(g *given) deed {
-		it := g.gift()
-		return deed{gives: it.aura, calls: true, do: some(it.n, func(f *Fight, _ Subject, _ moment, n int) { f.giveAuras(f.inLine(), it, n) }),
-			say: func(c *content, _ CardKind) string { return "every enemy gets " + it.named(c) }, show: it.coins(theyHave)}
+	// To every enemy, or whoever's in some ranks. You don't aim these.
+	"damage_all": func(g *given) deed { return damageRanks(g, everyRank, "every enemy") },
+	"damage_ranks": func(g *given) deed {
+		to := g.span()
+		return damageRanks(g, to, to.String())
+	},
+	"apply_all": func(g *given) deed { return applyRanks(g, everyRank, "every enemy gets ") },
+	"apply_ranks": func(g *given) deed {
+		to := g.span()
+		return applyRanks(g, to, "enemies in "+to.String()+" get ")
 	},
 
 	// To you.
@@ -192,7 +194,7 @@ var deeds = map[string]func(*given) deed{
 			say: func(c *content, _ CardKind) string { return "stop " + c.effectNamed(id) }, show: curing(id)}
 	},
 	"use_up": func(*given) deed {
-		return deed{to: toHolder, only: []owner{anAura, aStop, aPlay}, once: true, do: usesUp}
+		return deed{to: toHolder, only: []owner{anAura, aStop}, do: usesUp}
 	},
 
 	// These are for an aura. stopping.go explains stop, which does nothing by itself.
@@ -237,13 +239,7 @@ var deeds = map[string]func(*given) deed{
 			lands: func(c *content) string { return article(c.enemies[id].name) + " joins" }, show: showing(SignSummoning)}
 	},
 
-	// These are for a card you're still holding, or one that gets in your way.
-	"discard": func(*given) deed {
-		return deed{only: []owner{aHeld}, do: func(f *Fight, _ Subject, m moment) { f.letGo(m.holding) }, show: showing(SignDiscarding)}
-	},
-	"vanish": func(*given) deed {
-		return deed{only: []owner{aHeld}, do: func(f *Fight, _ Subject, m moment) { f.vanish(m.holding) }, show: showing(SignNo, SignAnyCard)}
-	},
+	// These are for a card that's still in your deck, or one that gets in your way.
 	"keep": func(*given) deed {
 		return deed{only: []owner{aKept}, keeps: true, do: func(f *Fight, _ Subject, m moment) { f.keep(m.holding) }}
 	},
@@ -380,7 +376,7 @@ func addToHandDeed(g *given) deed {
 	return deed{
 		deals: id,
 		check: func(c *content) error {
-			if k := c.cards[id]; !k.yours() && !k.once || k.Name == "" {
+			if k := c.cards[id]; !k.yours() || k.Name == "" {
 				return fmt.Errorf("there's no card called %q that could be yours", id)
 			}
 			return nil
@@ -522,14 +518,8 @@ func sweepsWith(t DamageType) func(*Fight, Subject, moment, int) {
 	}
 }
 
-// usesUp is one stack of an aura, or the whole of a card.
-func usesUp(f *Fight, who Subject, m moment) {
-	if m.card {
-		f.usedUp = true
-	} else {
-		f.spend(who, m.aura, 1, !m.quiet)
-	}
-}
+// usesUp is one stack of an aura.
+func usesUp(f *Fight, who Subject, m moment) { f.spend(who, m.aura, 1, !m.quiet) }
 
 // recovers gets some breath back. An aura says nothing if you haven't lost any.
 func recovers(f *Fight, _ Subject, m moment, n int) {

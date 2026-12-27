@@ -1,4 +1,4 @@
 {"note": "What an enemy keeps up on the others ends when it dies, and losing a Drummer leaves everyone else Vulnerable to the next hit."}
-{"setup": {"seed": 1, "hand": ["punch"], "draw": ["punch", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "rat", "at": "r1", "health": 18}, {"id": "drummer", "at": "r2", "health": 6}]}}
+{"setup": {"seed": 1, "hand": ["debug_hit"], "draw": ["debug_hit", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_rat", "at": "r1", "health": 18}, {"id": "debug_drummer", "at": "r2", "health": 6}]}}
 {"end": true, "expect": {"enemies": [{"at": "r1", "damage": 5, "auras":{"fierce":{"stacks":2,"until":"death"}}}, {"at": "r2"}]}}
-{"play": "punch", "at": "r2", "expect": {"enemies": [{"at": "r1", "damage": 3, "auras":{"vulnerability":{"stacks":3,"until":"hit"}}}]}}
+{"play": "debug_hit", "at": "r2", "expect": {"enemies": [{"at": "r1", "damage": 3, "auras":{"vulnerability":{"stacks":3,"until":"hit"}}}]}}

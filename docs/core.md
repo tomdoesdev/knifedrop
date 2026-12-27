@@ -14,7 +14,7 @@ You can keep a monster in your hand for later. That gives you a way to force a l
 
 ## Decide which attack to stop
 
-Enemies show what they plan to do and when. You keep unplayed cards, so you can save a good answer for a dangerous turn. If the next hit would kill you, you can [overexert](combat.md#overexertion) to survive. The cost can follow you into later fights.
+Enemies show what they plan to do and when. You draw a new hand each turn, so work out which hits your cards can stop. Cards you don’t play help you recover exertion for the next turn. If the next hit would kill you, you can [overexert](combat.md#overexertion) to survive. The cost can follow you into later fights.
 
 ## Choose who you become
 

@@ -1,7 +1,7 @@
 {"note":"What you earn from a challenge lasts until you go down the stairs."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["rats[rat+rat]","thin_air"],"path":["stairs"]},"equipped":["greatsword"]}}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","thin_air"],"path":["stairs"]},"equipped":["debug_sword"]}}
 {"walk":true}
-{"activate":"greatsword"}
-{"play":"wide_swing"}
+{"activate":"debug_sword"}
+{"play":"debug_sword_swing"}
 {"walk":true,"expect":{"run":{"auras":{"full_of_breath":1}},"said":["You met the challenge"]}}
 {"pick":"none","expect":{"said":["on level 2 of the dungeon"],"run":{"auras":{}}}}

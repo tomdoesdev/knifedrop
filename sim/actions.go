@@ -185,7 +185,7 @@ func (f *Fight) hurtPlayer(by Enemy, why Sum, t DamageType) int {
 // hold puts a bonus card in your hand. It isn't part of your deck, so it's gone after the fight.
 func (f *Fight) hold(id CardID) {
 	card := f.newCard(id)
-	card.Given = true
+	card.Given, card.fresh = true, f.ending()
 	f.Hand = append(f.Hand, card)
 	f.emit(cardEvent(CardGiven, card))
 }

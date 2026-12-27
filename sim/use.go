@@ -34,6 +34,15 @@ func (u use) any(is func(deed) bool) bool {
 	return slices.ContainsFunc(u.deeds, is) || slices.ContainsFunc(u.near.deeds, is)
 }
 
+// reach is how many ranks it reaches without you aiming it.
+func (u use) reach() int {
+	most := 0
+	for _, d := range slices.Concat(u.deeds, u.near.deeds) {
+		most = max(most, d.reach)
+	}
+	return most
+}
+
 // aimedAt is everyone it hits when you aim it at a rank.
 func (u use) aimedAt(f *Fight, target Rank) []Subject {
 	sweeps := u.any(func(d deed) bool { return d.sweeps })

@@ -169,7 +169,7 @@ func TestSavesThatCannotWork(t *testing.T) {
 		"invalid saved stair journey": func(s *Save) { s.Delve.Stair.Picks = []Command{{Kind: SelectSlot, Place: 999}} },
 		"nothing to choose from":      func(s *Save) { s.Delve.Phase = Choosing },
 		`needs a card called "patio"`: func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"patio"}, Picks: 1}} },
-		"an invalid card reward":      func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"punch"}, Picks: 2}} },
+		"an invalid card reward":      func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"debug_hit"}, Picks: 2}} },
 		"invalid saved stair":         func(s *Save) { s.Fighting = true },
 	} {
 		r, _ := NewRun(1, anyRun(0))

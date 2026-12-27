@@ -1,6 +1,6 @@
 {"note":"Merged monsters all go by the highest level among them, so one that can knit back together teaches the rest: each heals 2 as your turn starts."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","row":["skeletons[skeleton]"],"hand":["skeletons[skeleton]:2"]}}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"crown","row":["skeletons[debug_skeleton]"],"hand":["skeletons[debug_skeleton]:2"]}}}
 {"put":"skeletons","in":1}
-{"walk":true,"expect":{"enemies":[{"at":"r1","id":"skeleton","auras":{"mending":2}},{"at":"r2","id":"skeleton","auras":{"mending":2}}]}}
-{"play":"punch","at":"r1","expect":{"enemies":[{"at":"r1","health":12},{"at":"r2"}]}}
+{"walk":true,"expect":{"enemies":[{"at":"r1","id":"debug_skeleton","auras":{"mending":2}},{"at":"r2","id":"debug_skeleton","auras":{"mending":2}}]}}
+{"play":"debug_hit","at":"r1","expect":{"enemies":[{"at":"r1","health":12},{"at":"r2"}]}}
 {"end":true,"expect":{"enemies":[{"at":"r1","health":14},{"at":"r2","health":18}]}}

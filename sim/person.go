@@ -51,6 +51,9 @@ func newPerson(s Setup) *Person {
 		p.recall(id)
 	}
 	p.Cards = append(p.Cards, p.newCards(s.Deck)...)
+	if s.Exactly != nil {
+		p.Cards = p.newCards(s.Exactly)
+	}
 	gear := p.newCards(s.Equipped)
 	p.Worn = gearNumbers(gear)
 	p.Slots = max(p.Adventurer.startingSlots(), len(gear))
@@ -58,6 +61,9 @@ func newPerson(s Setup) *Person {
 	p.Added = p.newCards(s.Added)
 	return p
 }
+
+// Dealt is the deck you'd start with.
+func (s Setup) Dealt() []CardID { return idsOf(newPerson(s).Cards) }
 
 func (p *Person) newCard(id CardID) Card {
 	p.Made++

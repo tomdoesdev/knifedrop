@@ -17,6 +17,7 @@ type definition struct {
 	id     string
 	what   string // for errors, such as: card "punch"
 	where  string // the file and line
+	debug  bool   // it's only for testing
 	wrong  string // the first problem found
 }
 

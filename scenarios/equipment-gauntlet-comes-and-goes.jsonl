@@ -1,5 +1,5 @@
-{"note":"Put a Burning Gauntlet on during a fight, and the first Flamethrower is next turn. Two of them give you twice as much."}
-{"setup":{"seed":1,"hand":["burning_gauntlet","burning_gauntlet"],"draw":["brace","brace","brace"],"enemies":[{"at":"r1","id":"ogre"}]}}
-{"play":"burning_gauntlet","expect":{"auras":{"fierce":1,"kindled":1},"hand":["burning_gauntlet"]}}
-{"play":"burning_gauntlet","expect":{"auras":{"fierce":2,"kindled":2},"equipped":["burning_gauntlet","burning_gauntlet"]}}
-{"end":true,"expect":{"hand":["brace","brace","flamethrower","flamethrower"]}}
+{"note": "Put a Debug Gauntlet on during a fight, and the first Debug Fire is next turn. Two of them give you twice as much."}
+{"setup": {"seed": 1, "hand": ["debug_gauntlet", "debug_gauntlet"], "draw": ["debug_block", "debug_block", "debug_block"], "enemies": [{"at": "r1", "id": "debug_ogre"}]}}
+{"play": "debug_gauntlet", "expect": {"auras": {"fierce": 1, "debug_kindled": 1}, "hand": ["debug_gauntlet"]}}
+{"play": "debug_gauntlet", "expect": {"auras": {"fierce": 2, "debug_kindled": 2}, "equipped": ["debug_gauntlet", "debug_gauntlet"]}}
+{"end": true, "expect": {"hand": ["debug_block", "debug_block", "debug_block", "debug_fire", "debug_fire"]}}

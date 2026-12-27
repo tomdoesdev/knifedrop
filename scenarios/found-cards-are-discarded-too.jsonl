@@ -1,0 +1,4 @@
+{"note": "Cards you find in the middle of a turn are yours to use, but you discard them with the rest."}
+{"setup": {"seed": 1, "hand": ["well_rested", "debug_block"], "draw": ["debug_hit", "debug_huge_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
+{"play": "well_rested", "choose": "find", "find": ["debug_hit", "debug_huge_block"], "expect": {"hand": ["debug_block", "debug_hit", "debug_huge_block"]}}
+{"end": true, "expect": {"hand": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "discard": ["debug_block", "debug_hit", "debug_huge_block"]}}

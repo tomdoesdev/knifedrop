@@ -3,13 +3,14 @@ package sim
 import "slices"
 
 // flatFooted is only for telling the player that you've lost Fleet Footwork. It's not having
-// anything to dodge with that stops you. It's the only effect that Go looks for by name.
+// anything to dodge with that stops you. It's the only effect that Go looks for by name. No
+// talent in the game dodges now, so only the debug ones have it.
 const flatFooted EffectID = "flat_footed"
 
 // Kind is what a card is in this fight. It could be cheaper than usual, and with Bad habits, the
 // ones that only get in your way can be thrown at someone.
 func (f *Fight) Kind(card Card) CardKind {
-	k := card.Kind()
+	k := f.reworded(card.ID, card.Kind())
 	if card.Cheaper > 0 {
 		k.Cost = max(k.leastCost(), k.Cost-card.Cheaper)
 	}
@@ -21,6 +22,7 @@ func (f *Fight) Kind(card Card) CardKind {
 		return k
 	}
 	k.Cost, k.Targeted = 1, true
+	k.Keywords = slices.DeleteFunc(slices.Clone(k.Keywords), func(w Keyword) bool { return w == Unplayable })
 	k.Play = func(f *Fight, target Rank) { f.hit(target, n) }
 	return k
 }
@@ -88,7 +90,7 @@ func (f *Fight) withBonus(n Sum, do func()) {
 // drawSoon draws some cards. If it isn't your turn, you get them when it is, so they can't
 // change what was in your hand as you ended it.
 func (f *Fight) drawSoon(n int) {
-	if f.away {
+	if f.ending() {
 		f.owed += n
 	} else {
 		f.draw(n)

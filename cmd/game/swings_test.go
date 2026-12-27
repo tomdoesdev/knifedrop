@@ -13,7 +13,7 @@ import (
 func fighting(t *testing.T, setup string) *app {
 	t.Helper()
 	a := newTestApp(t)
-	line := fmt.Sprintf(`{"setup":{"seed":1,"draw":["brace","brace","brace","brace","brace","brace"],%s}}`, setup)
+	line := fmt.Sprintf(`{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],%s}}`, setup)
 	s, err := session.Replay(a.dir, "a fight", strings.NewReader(line))
 	if err != nil {
 		t.Fatal(err)
@@ -73,11 +73,11 @@ func TestEachBlowIsASwing(t *testing.T) {
 		setup, play string
 		want        []string
 	}{
-		"three blows":     {`"hand":["flurry_of_blows"],"enemies":[{"id":"ogre","at":"r1"}]`, `{"play":"flurry_of_blows"}`, []string{"jab", "cross", "hook"}},
-		"one blow":        {`"hand":["jab"],"enemies":[{"id":"ogre","at":"r1"}]`, `{"play":"jab"}`, []string{"jab"}},
-		"a sweep":         {`"hand":["roundhouse"],"enemies":[{"id":"ogre","at":"r1"},{"id":"ogre","at":"r2"}]`, `{"play":"roundhouse","at":"r1"}`, []string{"kick"}},
-		"not an attack":   {`"hand":["brace"],"enemies":[{"id":"ogre","at":"r1"}]`, `{"play":"brace"}`, []string{"block"}},
-		"the second ends": {`"hand":["flurry_of_blows"],"enemies":[{"id":"rat","at":"r1","health":2},{"id":"ogre","at":"r3"}]`, `{"play":"flurry_of_blows","at":"r1"}`, []string{"jab", "rising_fist"}},
+		"three blows":     {`"hand":["debug_three_hits"],"enemies":[{"id":"ogre","at":"r1"}]`, `{"play":"debug_three_hits"}`, []string{"jab", "cross", "hook"}},
+		"one blow":        {`"hand":["debug_chain_hit"],"enemies":[{"id":"ogre","at":"r1"}]`, `{"play":"debug_chain_hit"}`, []string{"jab"}},
+		"a sweep":         {`"hand":["debug_sweep"],"enemies":[{"id":"ogre","at":"r1"},{"id":"ogre","at":"r2"}]`, `{"play":"debug_sweep","at":"r1"}`, []string{"kick"}},
+		"not an attack":   {`"hand":["debug_block"],"enemies":[{"id":"ogre","at":"r1"}]`, `{"play":"debug_block"}`, []string{"block"}},
+		"the second ends": {`"hand":["debug_three_hits"],"enemies":[{"id":"rat","at":"r1","health":2},{"id":"ogre","at":"r3"}]`, `{"play":"debug_three_hits","at":"r1"}`, []string{"jab", "rising_fist"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if got := fighting(t, c.setup).watch(t, c.play).clips; !slices.Equal(got, c.want) {
@@ -87,7 +87,7 @@ func TestEachBlowIsASwing(t *testing.T) {
 	}
 }
 
-const twoLeft = `"hand":["punch"],"enemies":[{"id":"rat","at":"r1","health":%d},{"id":"ogre","at":"r3"}]`
+const twoLeft = `"hand":["debug_hit"],"enemies":[{"id":"rat","at":"r1","health":%d},{"id":"ogre","at":"r3"}]`
 
 // punching is a fight of its own, so that each of them starts from the same place.
 func punching(t *testing.T, name, setup string, still bool) (w watched, after camera) {
@@ -95,7 +95,7 @@ func punching(t *testing.T, name, setup string, still bool) (w watched, after ca
 	t.Run(name, func(t *testing.T) {
 		a := fighting(t, setup)
 		a.prefs.Still = still
-		w = a.watch(t, `{"play":"punch","at":"r1"}`)
+		w = a.watch(t, `{"play":"debug_hit","at":"r1"}`)
 		after = a.camera
 	})
 	return w, after
@@ -129,13 +129,13 @@ func TestFinishersAreQuick(t *testing.T) {
 }
 
 func TestTheLastFinisherIsCloser(t *testing.T) {
-	quick(t, `"hand":["punch"],"enemies":[{"id":"rat","at":"r1","health":1}]`, .4, 900)
+	quick(t, `"hand":["debug_hit"],"enemies":[{"id":"rat","at":"r1","health":1}]`, .4, 900)
 }
 
 // This is the longest there is: two blows, and then the last kill.
 func TestAFlurryIsQuickToo(t *testing.T) {
-	a := fighting(t, `"hand":["flurry_of_blows"],"enemies":[{"id":"rat","at":"r1","health":3}]`)
-	if w := a.watch(t, `{"play":"flurry_of_blows"}`); w.took > mostTime || w.near < .4 {
+	a := fighting(t, `"hand":["debug_three_hits"],"enemies":[{"id":"rat","at":"r1","health":3}]`)
+	if w := a.watch(t, `{"play":"debug_three_hits"}`); w.took > mostTime || w.near < .4 {
 		t.Errorf("it took %.0f, and got %.2f closer", w.took, w.near)
 	}
 }
@@ -148,7 +148,7 @@ func TestNobodyDyingIsNotAFinisher(t *testing.T) {
 
 func TestSkippingPutsTheCameraBack(t *testing.T) {
 	a := fighting(t, fmt.Sprintf(twoLeft, 1))
-	if err := a.line(`{"play":"punch","at":"r1"}`, true); err != nil {
+	if err := a.line(`{"play":"debug_hit","at":"r1"}`, true); err != nil {
 		t.Fatal(err)
 	}
 	if a.camera != (camera{}) {

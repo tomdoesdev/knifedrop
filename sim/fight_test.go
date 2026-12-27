@@ -115,7 +115,7 @@ func (s *sameFight) checkCards(events []Event) {
 		case EnemyPushed:
 			s.pushed++
 		case CardAdded, CardGiven, Overexerted, CardEarned:
-			s.cards = append(s.cards, e.Card) // which has the highest number so far
+			s.cards = append(s.cards, e.Card.afterHolding()) // which has the highest number so far
 		}
 	}
 	if got := s.a.everyCard(); !slices.Equal(got, s.cards) {
@@ -125,8 +125,8 @@ func (s *sameFight) checkCards(events []Event) {
 
 // Any negative card has to cost what it says, not just the ones we have now.
 func TestClearingCosts(t *testing.T) {
-	withContent(t, `card { id = "curse", name = "Curse", clear = { cards = 2 }, text = "?" }
-		card { id = "chain", name = "Chain", clear = { attacks = 2 }, text = "?" }`)
+	withContent(t, `card { id = "curse", name = "Curse", keywords = { "retain" }, clear = { cards = 2 }, text = "?" }
+		card { id = "chain", name = "Chain", keywords = { "retain" }, clear = { attacks = 2 }, text = "?" }`)
 	for _, tc := range []struct {
 		card    CardID
 		discard []int
@@ -141,7 +141,7 @@ func TestClearingCosts(t *testing.T) {
 		{"chain", []int{1, 2}, ""},
 	} {
 		f := skeletonFight(1)
-		f.Hand = made(tc.card, "punch", "punch", "brace")
+		f.Hand = made(tc.card, "debug_hit", "debug_hit", "debug_block")
 		err := f.Check(Command{Kind: ClearCard, Discard: tc.discard})
 		if !says(err, tc.want) {
 			t.Errorf("clearing %s with %v: got %v, want %q", tc.card, tc.discard, err, tc.want)
@@ -154,7 +154,7 @@ func TestClearingCosts(t *testing.T) {
 
 func TestIllegalCommandsChangeNothing(t *testing.T) {
 	f := skeletonFight(1)
-	f.Hand = made("punch", "fumble")
+	f.Hand = made("debug_hit", "fumble")
 	won := skeletonFight(1)
 	won.Outcome = Won
 	for _, tc := range []struct {
@@ -189,13 +189,13 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 
 // The game shows this before you use an item.
 func TestEquipmentCostsExertion(t *testing.T) {
-	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck()}, lineUp([]EnemyID{"skeleton", "skeleton", "archer"}))
+	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: StartingDeck()}, lineUp([]EnemyID{"debug_skeleton", "debug_skeleton", "debug_archer"}))
 	f.Exertion = BarSize - 1
-	buckler, punch := made("buckler")[0], made("punch")[0]
-	if got := f.Cost(buckler); got != 1 || !f.WouldOverexert(buckler) {
-		t.Errorf("a buckler costs %d", got)
+	shield, hit := made("debug_shield")[0], made("debug_hit")[0]
+	if got := f.Cost(shield); got != 1 || !f.WouldOverexert(shield) {
+		t.Errorf("a shield costs %d", got)
 	}
-	if got := f.Cost(punch); got != 2 || !f.WouldOverexert(punch) {
+	if got := f.Cost(hit); got != 2 || !f.WouldOverexert(hit) {
 		t.Errorf("a Punch costs %d, want 2, and to overexert you", got)
 	}
 }
@@ -268,7 +268,8 @@ func TestIfYouDodge(t *testing.T) {
 
 func aStriker(seed uint64) *Fight {
 	n := int(seed)
-	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth, Talents: []TalentID{BareHands, "striker"}}, someEnemies(n))
+	f, _ := NewFight(seed, Setup{Adventurer: Adventurers()[n%2].ID, Health: StartingHealth, MaxHealth: StartingHealth, Talents: []TalentID{"debug_striker"},
+		Exactly: slices.Repeat([]CardID{"debug_hit", "debug_chain_hit", "debug_three_hits", "debug_block", "debug_blind", "debug_weave"}, 2)}, someEnemies(n))
 	return f
 }
 

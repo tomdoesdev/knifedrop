@@ -33,7 +33,7 @@ func main() {
 	if flag.NArg() > 0 {
 		log.Fatalf("%q isn't an option. Commands are typed once it's running, or piped in", flag.Arg(0))
 	}
-	if err := session.LoadContent(); err != nil {
+	if err := session.LoadContentFor(*from); err != nil {
 		log.Fatal(err)
 	}
 	s, err := start(*dir, want, *from, *again)

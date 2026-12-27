@@ -1,0 +1,3 @@
+{"note": "An effect can give your cards a keyword. Here it's Retain, for cards that block."}
+{"setup": {"seed": 1, "auras": {"debug_steady": 1}, "hand": ["debug_big_block", "debug_hit"], "draw": ["debug_delay", "debug_delay", "debug_delay", "debug_delay", "debug_delay", "debug_delay", "debug_delay", "debug_delay", "debug_delay", "debug_delay"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
+{"end": true, "expect": {"hand": ["debug_big_block", "debug_delay", "debug_delay", "debug_delay", "debug_delay", "debug_delay"], "discard": ["debug_hit"]}}

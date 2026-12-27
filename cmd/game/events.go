@@ -11,12 +11,13 @@ import (
 // and still ends up right, because the screen always finishes at the real view.
 func showing() map[sim.EventKind]func(*app, sim.Event) {
 	return map[sim.EventKind]func(*app, sim.Event){
-		sim.CardPlayed:  (*app).showPlayed,
-		sim.CardCleared: (*app).showCleared,
-		sim.CardDropped: (*app).showCleared,
-		sim.ItemUsed:    (*app).showItem,
-		sim.Overexerted: (*app).showOverexerted,
-		sim.AbilityUsed: func(a *app, _ sim.Event) { a.gesture("rest") },
+		sim.CardPlayed:    (*app).showPlayed,
+		sim.CardCleared:   (*app).showCleared,
+		sim.CardFaded:     (*app).showFaded,
+		sim.HandDiscarded: (*app).showDiscarded,
+		sim.ItemUsed:      (*app).showItem,
+		sim.Overexerted:   (*app).showOverexerted,
+		sim.AbilityUsed:   func(a *app, _ sim.Event) { a.gesture("rest") },
 
 		sim.EnemyHurt:      (*app).showHurt,
 		sim.AuraHurt:       (*app).showAuraHurt,
@@ -162,6 +163,24 @@ func (a *app) aimedCard() *actor {
 
 func (a *app) showCleared(e sim.Event) {
 	a.then(func() { a.throwCard(e.Card.ID, discX, pilesY, .12) })
+	a.wait(140)
+}
+
+// showDiscarded sends the rest of your hand away, apart from what you're keeping.
+func (a *app) showDiscarded(sim.Event) {
+	a.then(func() {
+		for i, c := range a.view.Hand {
+			if i < len(a.sprites) && a.sprites[i].id != "" && !c.Stays() {
+				a.sprites[i].send(a, discX, pilesY, .12)
+			}
+		}
+	})
+	a.wait(200)
+}
+
+// showFaded is a card you won't see again in this fight, so it doesn't go to a pile.
+func (a *app) showFaded(e sim.Event) {
+	a.then(func() { a.throwCard(e.Card.ID, wide/2, -200, .4) })
 	a.wait(140)
 }
 

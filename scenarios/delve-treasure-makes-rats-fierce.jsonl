@@ -1,3 +1,3 @@
 {"note": "Rats hit harder for each treasure beside them."}
-{"run": {"seed": 1, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "row": ["trinket", "rats[rat+rat]", "hoard"]}}}
-{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "rat", "auras":{"fierce":2}, "damage": 5}, {"at": "r2", "id": "rat", "auras":{"fierce":2}, "damage": 5}]}}
+{"run": {"seed": 1, "deck": ["debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_block", "debug_block", "debug_block", "debug_block"], "delve": {"id": "crown", "row": ["trinket", "rats[debug_rat+debug_rat]", "hoard"]}}}
+{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "debug_rat", "auras":{"fierce":2}, "damage": 5}, {"at": "r2", "id": "debug_rat", "auras":{"fierce":2}, "damage": 5}]}}

@@ -384,6 +384,15 @@ func (p part) signs(c *content, stacks int, on holder) []Signs {
 		coin.N, coin.On = 0, on
 		lines = append(lines, Signs{coin})
 	}
+	for _, r := range p.rewords {
+		lines = append(lines, r.signs())
+	}
+	return append(lines, p.atMoments(s)...)
+}
+
+// atMoments is what it does whenever something happens.
+func (p part) atMoments(s signing) []Signs {
+	var lines []Signs
 	for _, k := range moments {
 		if when, ok := momentSigns[k.when]; ok {
 			lines = append(lines, s.when(when, p.does[k.when])...)

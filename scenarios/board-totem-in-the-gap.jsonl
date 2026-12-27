@@ -1,9 +1,9 @@
-{"note":"A Totem you leave standing takes the gap you left, but you still catch your breath there, as you were told you would. A chest there isn't a gap."}
-{"run":{"seed":1,"talents":["rooted"],"deck":["totem","totem","totem","totem","totem","totem"],"delve":{"id":"crown","row":["rats[rat+rat]","","ogre[ogre]","chest","rats[rat+rat]"]},"equipped":["greatsword"]}}
+{"note":"Something you leave standing takes the gap you left, but you still catch your breath there, as you were told you would. A chest there isn't a gap."}
+{"run":{"seed":1,"talents":["debug_rooted"],"deck":["debug_stand","debug_stand","debug_stand","debug_stand","debug_stand","debug_stand"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","","ogre[debug_ogre]","chest","rats[debug_rat+debug_rat]"]},"equipped":["debug_sword"]}}
 {"expect":{"run":{"delve":{"ahead":{"danger":[1,1,2],"tired":[false,false,true]}}}}}
 {"walk":true}
-{"play":"totem#1","at":"r5"}
-{"activate":"greatsword"}
-{"expect":{"run":{"delve":{"row":["trinket","standing_totem","ogre","chest","rats","","","",""],"ahead":{"danger":[1,2],"tired":[false,true]}}}},"play":"wide_swing"}
+{"play":"debug_stand","at":"r5"}
+{"activate":"debug_sword"}
+{"expect":{"run":{"delve":{"row":["trinket","debug_left_standing","ogre","chest","rats","","","",""],"ahead":{"danger":[1,2],"tired":[false,true]}}}},"play":"debug_sword_swing"}
 {"reload":true}
-{"walk":true,"expect":{"exertion":0,"enemies":[{"at":"r1","id":"ogre","auras":{"vulnerability":2}}]}}
+{"walk":true,"expect":{"exertion":0,"enemies":[{"at":"r1","id":"debug_ogre","auras":{"vulnerability":2}}]}}

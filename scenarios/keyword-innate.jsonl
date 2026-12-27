@@ -1,0 +1,3 @@
+{"note": "Cards with Innate are always in your first hand of a fight. With more than 5 of them, you draw them all."}
+{"run": {"seed": 1, "deck": ["debug_innate", "debug_innate", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "delve": {"id": "crown", "row": ["ogre[debug_ogre]"]}}}
+{"walk": true, "expect": {"hand": ["debug_innate", "debug_innate", "debug_block", "debug_block", "debug_block"]}}

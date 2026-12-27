@@ -23,7 +23,6 @@ type Expect struct {
 	Strains   *int                  `json:"strains,omitempty"` // in your hand, draw pile, and discard pile
 	Locked    *int                  `json:"locked,omitempty"`  // pips you can't use
 	Winded    *bool                 `json:"winded,omitempty"`
-	Drop      *int                  `json:"drop,omitempty"`   // how many cards you have to discard before you can do anything else
 	Auras     Auras                 `json:"auras,omitempty"`  // all of yours, with their stacks
 	Chains    map[sim.ChainID]int   `json:"chains,omitempty"` // every one you've started, with how many of its cards you've played
 	Threat    *int                  `json:"threat,omitempty"`
@@ -176,7 +175,6 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	same(&m, "threat", f.Threat, want.Threat)
 	same(&m, "locked pips", f.Locked, want.Locked)
 	same(&m, "winded", f.Winded, want.Winded)
-	same(&m, "cards to discard", f.Drop, want.Drop)
 	same(&m, "quick action", !f.QuickUsed, want.Quick)
 	m.checkAuras("your auras", f.Auras(sim.You), want.Auras)
 	m.chains(f.Chains(), want.Chains)

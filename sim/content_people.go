@@ -61,7 +61,7 @@ func (in *interpreter) readAbility(d *definition, a *Adventurer) {
 }
 
 func (in *interpreter) readEnemy(d *definition) enemyKind {
-	k := enemyKind{name: d.text("name"), health: d.number("health", 1), fixedStart: d.flag("fixed_start"), auras: d.auras("auras")}
+	k := enemyKind{name: d.text("name"), health: d.number("health", 1), fixedStart: d.flag("fixed_start"), auras: d.auras("auras"), debug: d.debug}
 	d.need("health", "plan")
 	k.onDeath, k.leaves = in.readDeath(d)
 	choose := in.script(d, "choose", looks)

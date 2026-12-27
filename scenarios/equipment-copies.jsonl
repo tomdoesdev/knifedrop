@@ -1,9 +1,9 @@
 {"note":"A charge belongs to one copy, and so does a place in your starting equipment."}
-{"run":{"seed":1,"deck":["buckler","buckler","hookblade"],"delve":{"id":"crown","row":["ogre[ogre]"]}}}
-{"equip":"buckler#1"}
-{"equip":"buckler#2","expect":{"loadout":["buckler","buckler"]}}
-{"unequip":"buckler#1","expect":{"loadout":["buckler"]}}
-{"equip":"buckler#1"}
-{"walk":true,"expect":{"hand":["hookblade"]}}
-{"activate":"buckler#2","expect":{"charges":[1,2]}}
-{"reload":true,"expect":{"charges":[1,2],"block":5,"loadout":["buckler","buckler"]}}
+{"run":{"seed":1,"deck":["debug_shield","debug_shield","debug_hook"],"delve":{"id":"crown","row":["ogre[debug_ogre]"]}}}
+{"equip":"debug_shield#1"}
+{"equip":"debug_shield#2","expect":{"loadout":["debug_shield","debug_shield"]}}
+{"unequip":"debug_shield#1","expect":{"loadout":["debug_shield"]}}
+{"equip":"debug_shield#1"}
+{"walk":true,"expect":{"hand":["debug_hook"]}}
+{"activate":"debug_shield#2","expect":{"charges":[1,2]}}
+{"reload":true,"expect":{"charges":[1,2],"block":5,"loadout":["debug_shield","debug_shield"]}}

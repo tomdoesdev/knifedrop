@@ -3,16 +3,16 @@
 
 card {
   id = "jab", name = "Jab", cost = 2,
-  description = "Deal {damage}.",
+  description = "Deal {damage}. Gain Fierce {fierce}.",
   critical = "Draw {bonus}.",
-  on_use = { damage(4) },
+  on_use = { damage(5), gain("fierce", 1, 1) },
   range = { 1, 2 }, in_range = { draw_bonus(1) },
 }
 
 card {
   id = "uppercut", name = "Uppercut", cost = 0,
-  description = "Deal {damage}.",
-  on_use = { damage(10), },
+  description = "Deal {damage}. End your turn.",
+  on_use = { damage(6), end_turn() },
 }
 
 chain {
@@ -37,7 +37,6 @@ effect {
 
 talent {
   id = "keep_going", name = "Keep going",
-  loses = { "breather" },
   effects = { keep_going = true },
 }
 effect {

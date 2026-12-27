@@ -154,7 +154,7 @@ func TestReadSigns(t *testing.T) {
 
 // An enemy's plan says how hard it'll really hit, and not only what's in the file.
 func TestPlanSigns(t *testing.T) {
-	f := fightWith(NewEnemy("rat", 0))
+	f := fightWith(NewEnemy("debug_rat", 0))
 	f.giveAura(f.Enemies[0].num, "fierce", 2, Term{})
 	if lines := f.PlanSigns(f.Enemies[0]); len(lines) != 1 || lines[0].String() != "5 damage" {
 		t.Errorf("a Fierce rat's signs are %v", lines)

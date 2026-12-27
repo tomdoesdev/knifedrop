@@ -47,10 +47,6 @@ func (a *app) inFront(p pen) {
 	a.gear(p)
 	a.piles(p)
 	a.chains(p)
-	if a.view.Drop > 0 {
-		p.box(0, 0, wide, high, faint(ink, .62))
-		a.dropping(p)
-	}
 	a.hand(p)
 	a.arrow(p)
 	a.endButton(p)

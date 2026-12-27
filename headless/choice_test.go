@@ -9,7 +9,7 @@ import (
 
 // Whoever you pick decides which tree you wake up with.
 func TestChoicesDecideYourTree(t *testing.T) {
-	for adventurer, tree := range map[sim.AdventurerID]sim.TreeID{"marta": "brawler", "pip": "shaman"} {
+	for adventurer, tree := range map[sim.AdventurerID]sim.TreeID{"debug_marta": "debug_brawler", "debug_pip": "debug_shaman"} {
 		s, err := Choice{Adventurer: adventurer}.Setup(1)
 		if err != nil {
 			t.Fatal(err)

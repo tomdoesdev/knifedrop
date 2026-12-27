@@ -1,6 +1,6 @@
-{"note":"The log says how each of your hits came to what it did. The first two Jabs only do the 4 they say. Once Marta has 4 full pips, her passive adds 1. Taunting takes 75% off a hit on whoever's behind the Skeleton Warrior."}
-{"setup":{"seed":1,"health":50,"adventurer":"marta","hand":["jab","jab","jab","lunge"],"draw":["brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":0},{"id":"skeleton_warrior","at":"r2","step":0},{"id":"ghoul","at":"r3","step":0}]}}
-{"play":"jab","at":"r1"}
-{"play":"jab","at":"r1"}
-{"play":"jab","at":"r1"}
-{"play":"lunge","at":"r3","expect":{"log":{"by_you":["The Ogre takes 4 damage from Jab.","The Ogre takes 4 damage from Jab.","The Ogre takes 5 damage from Jab (4, +1 Marta's passive).","The Ghoul takes 2 damage from Lunge (5, +1 Marta's passive, −4 the Skeleton Warrior's Taunting)."]}}}
+{"note":"The log says how each of your hits came to what it did. The first two Debug Chain Hits only do the 4 they say. Once Debug Marta has 4 full pips, her passive adds 1. Taunting takes 75% off a hit on whoever's behind the Skeleton Warrior."}
+{"setup":{"seed":1,"health":50,"adventurer":"debug_marta","hand":["debug_chain_hit","debug_chain_hit","debug_chain_hit","debug_far_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","step":0},{"id":"debug_skeleton_warrior","at":"r2","step":0},{"id":"debug_ghoul","at":"r3","step":0}]}}
+{"play":"debug_chain_hit","at":"r1"}
+{"play":"debug_chain_hit","at":"r1"}
+{"play":"debug_chain_hit","at":"r1"}
+{"play":"debug_far_hit","at":"r3","expect":{"log":{"by_you":["The Debug Ogre takes 4 damage from Debug Chain Hit.","The Debug Ogre takes 4 damage from Debug Chain Hit.","The Debug Ogre takes 5 damage from Debug Chain Hit (4, +1 Debug Marta's passive).","The Debug Ghoul takes 2 damage from Debug Far Hit (5, +1 Debug Marta's passive, −4 the Debug Skeleton Warrior's Taunting)."]}}}

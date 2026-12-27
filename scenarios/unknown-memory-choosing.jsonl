@@ -1,13 +1,11 @@
-{"note":"An unknown memory lets you choose one of three cards that no talent gives you, once the round ends. It's in your own deck for the rest of the run."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["rats[rat+rat]","unknown_memory"],"path":["camp"]},"equipped":["greatsword"]}}
+{"note":"An unknown memory lets you choose one of three cards that no talent gives you, once the round ends. It's then in your own deck for the rest of the run, and TestTakingAnUnknownMemory checks that, because which cards there are can change."}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","unknown_memory"],"path":["camp"]},"equipped":["debug_sword"]}}
 {"expect":{"run":{"delve":{"ahead":{"prizes":["choose 1 of 3 cards"]}}}}}
 {"walk":true}
-{"activate":"greatsword"}
-{"play":"wide_swing"}
+{"activate":"debug_sword"}
+{"play":"debug_sword_swing"}
 {"walk":true}
 {"pick":"none","expect":{"run":{"delve":{"phase":"choose","offer":3,"picks":1}}}}
 {"walk":true,"fails":"can't do that now"}
-{"pick":"kick_dirt","fails":"isn't one of the cards"}
+{"pick":"debug_hit","fails":"isn't one of the cards"}
 {"reload":true,"expect":{"run":{"delve":{"phase":"choose","offer":3}}}}
-{"pick":"wide_kick"}
-{"go":2,"expect":{"run":{"delve":{"round":2}}}}

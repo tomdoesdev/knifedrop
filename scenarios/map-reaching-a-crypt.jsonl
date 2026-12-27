@@ -1,5 +1,5 @@
 {"note":"What's in a crypt is yours when you reach it. Nobody hears."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","path":["crypt"]}}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"crown","path":["crypt"]}}}
 {"walk":true}
 {"pick":"none"}
 {"pick":"none","expect":{"run":{"threat":0,"delve":{"at":"crypt","hand":[]}}}}

@@ -5,15 +5,15 @@ delve_card {
 }
 
 enemy {
-  id = "abbess", name = "Drowned Abbess", health = 42, fixed_start = true,
+  id = "abbess", name = "Drowned Abbess", health = 60, fixed_start = true,
   plan = {
-    { damage = 8, on_hurting = { gain("vulnerability", 1, "rest") } },
-    { prepare = "lets the water rise", turns = 2, breaks = 20, winds_up = "calls to the water", on_land = { add_card("strain"), apply_others("aegis") } },
-    { damage = 13 },
+    { damage = 10, on_hurting = { gain("vulnerability", 1, "rest") } },
+    { prepare = "lets the water rise", turns = 2, breaks = 28, winds_up = "calls to the water", on_land = { add_card("strain"), apply_others("aegis") } },
+    { damage = 16 },
   },
 }
 
 enemy {
-  id = "drowned", name = "Drowned Sister", health = 7,
-  plan = { { damage = 3, front = true }, { damage = 2, front = true, on_hurting = { add_card("daze") } } },
+  id = "drowned", name = "Drowned Sister", health = 9,
+  plan = { { damage = 4, front = true }, { damage = 3, front = true, on_hurting = { add_card("daze") } } },
 }

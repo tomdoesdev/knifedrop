@@ -93,7 +93,7 @@ const (
 	aStart owner = "before_fight"
 	aMove  owner = "an enemy's move"
 	aCard  owner = "a card" // that gets in your way, when you clear it
-	aHeld  owner = "a card you're still holding as your turn ends"
+	aHeld  owner = "a card you still have as your turn ends"
 	aPlay  owner = "a card you've just played"
 	aKept  owner = "a card that's still in your deck as the fight ends"
 	aUse   owner = "something you use"

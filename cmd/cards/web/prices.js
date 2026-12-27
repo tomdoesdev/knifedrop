@@ -1,18 +1,21 @@
 // The Prices tab. It changes what everything's worth, and shows which cards that moves. Like
 // the cards, nothing's written to a file until you save.
+import { kindOf, titleOf } from "./deeds.js";
 import { make } from "./make.js";
 import { picker } from "./picker.js";
 
 const groups = [
   { id: "auras", title: "Auras", says: "Points for 1 stack, for 1 turn. If time doesn’t end it, that counts as 1 turn." },
   { id: "effects", title: "Effects", says: "Points for 1 of each, such as 1 damage or 1 card." },
-  { id: "multiply", title: "Only sometimes, or to everyone", says: "The points are multiplied by this." },
+  { id: "keywords", title: "Keywords", says: "Points a keyword adds to a card. One that makes it harder to use takes points away, so the card can do more." },
+  { id: "multiply", title: "Only sometimes, or to several ranks", says: "The points are multiplied by this." },
   { id: "budget", title: "What a card should be worth", says: "A card’s score is its points, as a percentage of its budget." },
   { id: "gear", title: "Gear", says: "This only changes the “With gear” score." },
 ];
 
 // names is for anything that isn't an aura, or something you can add to a card.
 const names = {
+  "effects.damage": "Deal damage",
   "effects.discount": "Make a card cost 1 less",
   "effects.loud": "Add threat",
   "multiply.front": "A bonus in ranks 1 and 2",
@@ -20,7 +23,7 @@ const names = {
   "multiply.later": "It happens next turn",
   "multiply.each_turn": "It happens every turn",
   "multiply.attack_card": "Only if you draw an attack",
-  "multiply.everyone": "It’s done to every enemy",
+  "multiply.everyone": "It reaches several ranks",
   "budget.each_exertion": "Points for each exertion",
   "budget.free_card": "Points for a free card",
   "budget.weak_below": "Weak below this %",
@@ -43,8 +46,9 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
 
   function nameOf(price) {
     if (price.group === "auras") return auraOf(price.name).name;
-    const deed = state.deeds.find((kind) => kind.name === price.name);
-    return names[keyOf(price)] ?? deed?.label ?? sentence(price.name.replaceAll("_", " ")).slice(0, -1);
+    if (price.group === "keywords") return state.keywords.find((word) => word.id === price.name).name;
+    if (names[keyOf(price)]) return names[keyOf(price)];
+    return kindOf(state.deeds, price.name) ? titleOf(state.deeds, price.name) : sentence(price.name.replaceAll("_", " ")).slice(0, -1);
   }
 
   // needs is everything your cards use that has no price, and which cards those are.

@@ -15,10 +15,11 @@ import (
 // shipped game should not restrict tiny test libraries or user-supplied paths.
 func shippedDefinitions(t *testing.T) []*definition {
 	t.Helper()
-	lib, err := compileLibrary(os.DirFS("../assets/content"))
-	if err != nil {
+	lib := &library{}
+	if err := lib.compile(os.DirFS("../assets/content")); err != nil {
 		t.Fatal(err)
 	}
+	lib.shipped = len(lib.files)
 	in, err := lib.declarations()
 	if err != nil {
 		t.Fatal(err)
@@ -67,17 +68,14 @@ func checkFacts(t *testing.T, d *definition) {
 	}
 }
 
-// Wet is queried by other effects. Flat-footed explains lost Fleet Footwork.
-// Both are labels, so neither needs a deed.
+// Wet is queried by other effects. It's a label, so it doesn't need a deed.
 func checkMarker(t *testing.T, d *definition) {
 	t.Helper()
 	if d.kind != "effect" || !d.flag("marker") {
 		return
 	}
-	switch id := EffectID(d.id); id {
-	case "wet", flatFooted:
-	default:
-		t.Errorf("%s %s: describe the behavior with hooks instead of another marker", d.where, id)
+	if d.id != "wet" {
+		t.Errorf("%s %s: describe the behavior with hooks instead of another marker", d.where, d.id)
 	}
 }
 

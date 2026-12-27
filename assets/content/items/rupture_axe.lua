@@ -23,13 +23,11 @@ aura { id = "rupturing", name = "Rupturing", max_stacks = 99, effects = { ruptur
 
 -- More Bleeding starts all of it again, so this makes it worse and makes it last.
 card {
-  id = "rupture", name = "Rupture", cost = 1, targeted = true,
-  description = "Increase the target's Bleeding by half and restart its timer. This card lasts until the end of your turn.",
+  id = "rupture", name = "Rupture", cost = 1, targeted = true, keywords = { "ethereal", "expend" },
+  description = "Increase the target's Bleeding by half and restart its timer.",
   text = "increase the target's Bleeding by half, rounded up, and restart its timer",
   signs = { "hurt > each_turn hurt" },
   on_use = function(game, target)
     game:apply(target, "bleeding", math.floor((game:stacks(target, "bleeding") + 1) / 2))
   end,
-  on_play = { use_up() },
-  on_wait = { vanish() },
 }

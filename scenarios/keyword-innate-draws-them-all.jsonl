@@ -1,0 +1,3 @@
+{"note": "With more than 5 cards with Innate, your first hand has all of them."}
+{"run": {"seed": 1, "deck": ["debug_innate", "debug_innate", "debug_innate", "debug_innate", "debug_innate", "debug_innate", "debug_innate", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "delve": {"id": "crown", "row": ["ogre[debug_ogre]"]}}}
+{"walk": true, "expect": {"hand": ["debug_innate", "debug_innate", "debug_innate", "debug_innate", "debug_innate", "debug_innate", "debug_innate"]}}

@@ -18,7 +18,7 @@ Some pieces also have an action. Activating one costs a charge and your [quick a
 
 [Example] The [Buckler](../assets/content/items/buckler.lua) gives block the first time an attack misses you each turn. You can also spend a charge to gain block before a hit. [Two Bucklers](../scenarios/equipment-two-bucklers.jsonl) give you two sets of charges, but you still have only one quick action.
 
-If a piece gives you a card, you can play it right away. Check the card’s own cost. A [temporary card](../scenarios/equipment-gauntlet-comes-and-goes.jsonl) leaves the fight after you play it. A bonus draw from your deck still belongs to you.
+If a piece gives you a card, you can play it right away. Check the card’s own cost. A [temporary card](../scenarios/equipment-gauntlet-comes-and-goes.jsonl) leaves the fight after you play it, or at the end of the turn. A bonus draw from your deck still belongs to you.
 
 ## Try it
 

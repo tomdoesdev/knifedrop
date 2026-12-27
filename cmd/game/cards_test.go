@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"knifedrop/player"
+	"knifedrop/session"
 	"knifedrop/sim"
 )
 
@@ -52,6 +53,9 @@ func fill(v reflect.Value) {
 // markers. The overflow fallback is only for unusually long custom text.
 func TestReadableCards(t *testing.T) {
 	k := newTestApp(t).kit
+	if err := session.LoadContent(); err != nil { // without the debug cards
+		t.Fatal(err)
+	}
 	for _, id := range sim.EveryCard() {
 		c := id.Kind()
 		f := face{Words: c.Description, Critical: c.Critical, Frame: string(c.Shape()), Range: c.Range, Calls: c.Calls(), Uses: c.Charges}
@@ -70,7 +74,7 @@ func TestReadableCards(t *testing.T) {
 // word, and the card should never put a period on a separate line.
 func TestSwordEndsDamageLine(t *testing.T) {
 	k := newTestApp(t).kit
-	words := sim.CardID("flurry_of_blows").Kind().Description
+	words := sim.CardID("debug_three_hits").Kind().Description
 	body := k.descriptionLayout(words, 20, 185)
 	if len(body.lines) != 1 || len(body.lines[0].words) != 2 {
 		t.Fatalf("expected one verb and one illustrated value, got %+v", body.lines)
@@ -89,12 +93,12 @@ func TestCompactCardUnits(t *testing.T) {
 		card        sim.CardID
 		face, plain string
 	}{
-		{"breather", "Recover 4[exertion] Gain Alacrity 1 for 2 turns. End your turn.", "Recover 4 exertion. Gain Alacrity 1 for 2 turns. End your turn."},
-		{"brace", "Gain 4[block]", "Gain 4 block."},
-		{"jab", "Deal 4[damage]", "Deal 4 damage."},
-		{"quick_thinking", "Draw 2[draw]", "Draw 2 cards."},
-		{"pocket_sand", "Blind an enemy that attacks this turn.", "Blind an enemy that attacks this turn."},
-		{"weave", "This turn, each attack you dodge costs at most 1[exertion]", "This turn, each attack you dodge costs at most 1 exertion."},
+		{"debug_recover_and_end", "Recover 4[exertion] Gain Alacrity 1 for 2 turns. End your turn.", "Recover 4 exertion. Gain Alacrity 1 for 2 turns. End your turn."},
+		{"debug_block", "Gain 4[block]", "Gain 4 block."},
+		{"debug_chain_hit", "Deal 4[damage]", "Deal 4 damage."},
+		{"debug_draw", "Draw 2[draw]", "Draw 2 cards."},
+		{"debug_blind", "Blind an enemy that attacks this turn.", "Blind an enemy that attacks this turn."},
+		{"debug_weave", "This turn, each attack you dodge costs at most 1[exertion]", "This turn, each attack you dodge costs at most 1 exertion."},
 	} {
 		words := test.card.Kind().Description
 		body := k.descriptionLayout(words, 20, 185)
@@ -128,11 +132,11 @@ func checkReadable(t *testing.T, id sim.CardID, body descriptionLines) {
 }
 
 // Each target needs its own cached picture, including the two different
-// positions that both activate Jab. Aiming must not change the resting card.
+// positions that are both super effective. Aiming must not change the resting card.
 func TestCriticalPreview(t *testing.T) {
 	k := newTestApp(t).kit
-	jab := sim.CardID("jab").Kind()
-	f := face{Words: jab.Description, Critical: jab.Critical, Range: jab.Range}
+	hit := sim.CardID("debug_chain_hit").Kind()
+	f := face{Words: hit.Description, Critical: hit.Critical, Range: hit.Range}
 	rest := f.preview(nil, false)
 	if len(rest.Range) != 2 || captionText(k.criticalLayout(rest).extra) != "Draw 1[bonus]" {
 		t.Fatal("missing critical effect in hand")

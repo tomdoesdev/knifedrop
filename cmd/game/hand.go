@@ -73,16 +73,26 @@ func (a *app) hand(p pen) {
 	}
 	if up >= 0 {
 		order = append(order, up)
+		a.handTags(up)
 	}
 	for _, i := range order {
 		a.handCard(p, i)
 	}
 }
 
-func (a *app) raised(i int) bool {
-	if a.view.Drop > 0 {
-		return false
+// handTags lets you point at the keywords of the card you're looking at, and see all of it. While you're dragging it,
+// they'd get in the way of whatever you drop it on.
+func (a *app) handTags(i int) {
+	if a.ptr.dragging {
+		return
 	}
+	x, y, _, k := a.placeOf(i)
+	z := named(a.ptr.zones, cardZone(i))
+	z.clear = [2]float64{x - cardWide*k/2, x + cardWide*k/2}
+	a.tagZones(*z, a.view.Hand[i].Keywords, x, y-cardHigh*k, k)
+}
+
+func (a *app) raised(i int) bool {
 	return a.from == "hand" && a.which == i || a.from == "" && a.hot(cardZone(i))
 }
 
@@ -95,13 +105,8 @@ func spread(n int) float64 { return min(196, 1056/float64(max(1, n))) }
 func (a *app) inFan(i int) (x, y, turn, k, gap float64) {
 	n := len(a.view.Hand)
 	o := float64(i) - float64(n-1)/2
-	if a.view.Drop > 0 {
-		gap = min(236, 1760/float64(n))
-		return wide/2 + o*gap, 870, o * .8, min(1, gap/232), gap
-	}
 	mid := min(1075, 1010+50*max(0, float64(n)-5)) // a big hand keeps clear of your pips
 	// Keep the leftmost card (even when raised) clear of a full row of equipment.
-	// The discard step has its own layout above the entire row of controls.
 	gap = spread(n)
 	if n := len(a.view.Equipped); n > 3 {
 		left, right := gearX(n-1, n)+gearStep(n)+126, 1510.
@@ -121,10 +126,15 @@ func (a *app) handZone(i int) {
 
 // place moves a card towards where it should be.
 func (a *app) place(i int) {
-	x, y, turn, k, _ := a.inFan(i)
+	x, y, turn, k := a.placeOf(i)
+	a.sprites[i].toward(x, y, turn, k, a.dt)
+}
+
+func (a *app) placeOf(i int) (x, y, turn, k float64) {
+	x, y, turn, k, _ = a.inFan(i)
 	switch {
 	case slices.Contains(a.giving, i):
-		y += pick(a.view.Drop > 0, 90.0, -70)
+		y -= 70
 	case a.dragged(i):
 		x, y, turn, k = a.in.x, a.in.y+170, 0, .95
 	case a.raised(i) && a.from == "hand" && a.view.Hand[i].Targeted:
@@ -134,7 +144,7 @@ func (a *app) place(i int) {
 	case a.shimmers(i):
 		y -= 20
 	}
-	a.sprites[i].toward(x, y, turn, k, a.dt)
+	return x, y, turn, k
 }
 
 // dragged is whether a card's following the mouse. One that needs aiming stays where it is.
@@ -158,10 +168,13 @@ func (a *app) handCard(p pen, i int) {
 		q.silhouette(s.face, 6, faint(q.kit.colour(sim.SignBonusCard, onDark), .8))
 	}
 	q.card(shown)
+	if a.raised(i) {
+		q.to(-cardWide/2, 0).tags(shown, a.ptr.tag)
+	}
 	if a.dull(i) {
 		q.silhouette(s.face, 0, faint(ink, .5))
 	}
-	q.targetLoss(t)
+	q.targetLoss(t, len(shown.Tags) > 0)
 	a.warnings(q, i, c)
 }
 
@@ -184,8 +197,9 @@ func (f face) preview(t *player.Target, raised bool) face {
 }
 
 // targetLoss includes reactions, armor and the enemy's remaining health.
-func (q pen) targetLoss(t *player.Target) {
+func (q pen) targetLoss(t *player.Target, tagged bool) {
 	if t != nil && t.Loses > 0 {
+		q = q.to(0, pick(tagged, -32.0, 0)) // so you can still see its keywords
 		q.notched(-78, 108, 156, 34, 8, ink)
 		q.write(label, 21, 0, 125, bone, middle, fmt.Sprintf("Loses %d health", t.Loses))
 	}
@@ -209,20 +223,17 @@ func (a *app) warnings(q pen, i int, c player.Card) {
 		q.symbol(sim.SignNo, 0, 150, 130, ink)
 		q.symbol(sim.SignNo, 0, 150, 118, red)
 	}
-	if a.view.Drop == 0 && (c.Overexerts || c.Repeats) && c.Playable {
+	if (c.Overexerts || c.Repeats) && c.Playable {
 		q.notched(-65, -16, 130, 32, 7, pick(c.Overexerts, blood, ink))
 		q.write(label, 19, 0, 0, pick(c.Overexerts, cream, q.kit.colour(sim.SignBonusCard, onDark)), middle, pick(c.Overexerts, pick(c.Item, "Overexert", "Overexert: twice"), "Happens twice"))
 	}
-	if a.view.Drop == 0 && c.Deadly() {
+	if c.Deadly() {
 		q.symbol(sim.SignDying, 76, 26, 46, red)
 	}
 }
 
 func (a *app) dull(i int) bool {
 	c := a.view.Hand[i]
-	if a.view.Drop > 0 {
-		return !c.Spare
-	}
 	if h := a.held(); h != nil && h.Clears && a.which != i {
 		return !c.Spare
 	}
@@ -326,7 +337,7 @@ func (a *app) pip(i, usable, cost int) color.RGBA {
 // costNow is what the card you're holding or pointing at would take.
 func (a *app) costNow() int {
 	c := a.considering()
-	if c == nil || c.Quick || a.view.Drop > 0 || c.Negative && !c.Playable {
+	if c == nil || c.Quick || c.Negative && !c.Playable {
 		return 0
 	}
 	return c.Cost
@@ -475,16 +486,11 @@ func countUp(names []string) string {
 // endButton ends your turn. What that would cost is over your head, and on your health bar.
 func (a *app) endButton(p pen) {
 	v := a.view
-	lit := a.next == nil && (v.Drop == 0 || len(a.giving) == v.Drop)
+	lit := a.next == nil
 	if v.Over {
 		return
 	}
-	q := a.goButton(p, "end", lit, a.endTurn, pick(v.Drop > 0, saying("Too many cards", fmt.Sprintf("Choose %d to discard", v.Drop)), saying("End your turn", pick(v.Loses > 0, fmt.Sprintf("You'd lose %d health", v.Loses), "You wouldn't lose any health"), "Or press E")))
-	if v.Drop > 0 {
-		q.symbol("drop", 1748, 994, 46, ink)
-		q.write(bold, 36, 1784, 993, ink, left, fmt.Sprintf("%d/%d", len(a.giving), v.Drop))
-		return
-	}
+	q := a.goButton(p, "end", lit, a.endTurn, saying("End your turn", pick(v.Loses > 0, fmt.Sprintf("You'd lose %d health", v.Loses), "You wouldn't lose any health"), "You discard the rest of your hand", "Or press E"))
 	q.symbol(sim.SignEnding, 1770, 994, 48, ink)
 }
 
@@ -502,16 +508,6 @@ func (a *app) goButton(p pen, id string, lit bool, do func(), t func() *tip) pen
 	}
 	a.zone(z)
 	return p
-}
-
-// dropping is when your hand is too full.
-func (a *app) dropping(p pen) {
-	n := len(a.view.Hand)
-	p.arrowed(wide/2-170, 330, 340, 96, 20, ink)
-	p.symbol(sim.SignAnyCard, wide/2-105, 378, 60, bone)
-	p.write(bold, 58, wide/2-60, 377, red, left, fmt.Sprint(n))
-	p.symbol(sim.SignThen, wide/2+20, 378, 28, bone)
-	p.write(bold, 58, wide/2+56, 377, bone, left, fmt.Sprint(n-a.view.Drop))
 }
 
 // waysToPlay is what you can choose to do with the card you're holding.
@@ -594,5 +590,10 @@ func (a *app) gridCard(p pen, id string, f face, x, y, k float64, n int, t func(
 		q.box(68, 278, 56, 46, ink)
 		q.write(bold, 28, 96, 300, bone, middle, times(n))
 	}
-	a.zone(zone{id: id, x: x - cardWide*k/2, y: y, w: cardWide * k, h: cardHigh * k, do: do, tip: t})
+	z := zone{id: id, x: x - cardWide*k/2, y: y, w: cardWide * k, h: cardHigh * k, do: do, tip: t}
+	a.zone(z)
+	a.tagZones(z, f.Tags, x, y, k)
+	if a.hot(id) {
+		q.to(-cardWide/2, 0).tags(f, a.ptr.tag)
+	}
 }

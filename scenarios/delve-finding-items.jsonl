@@ -1,5 +1,5 @@
 {"note":"Each piece is offered separately and can be declined without taking up board space."}
-{"run":{"seed":1,"deck":["brace","brace","brace","brace","brace"],"delve":{"id":"crown","row":["trinket:3"],"hand":["ogre"],"deck":["quiet_corner"],"path":["camp"]}}}
+{"run":{"seed":1,"deck":["debug_block","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"crown","row":["trinket:3"],"hand":["ogre"],"deck":["quiet_corner"],"path":["camp"]}}}
 {"expect":{"run":{"delve":{"ahead":{"items":2}}}}}
 {"walk":true}
 {"pick":"none"}

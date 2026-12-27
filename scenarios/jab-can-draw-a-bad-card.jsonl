@@ -1,4 +1,4 @@
-{"note":"If a Jab draws something that only gets in your way, that isn't a bonus. It's a Strain like any other, and it's gone when your turn ends."}
-{"setup":{"seed":1,"adventurer":"marta","hand":["jab","guard","guard","guard","guard"],"draw":["strain","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
-{"play":"jab","expect":{"hand":["guard","guard","guard","guard","strain"]}}
-{"end":true,"expect":{"drop":1,"hand":["guard","guard","guard","guard","brace","brace"]}}
+{"note": "If a Debug Chain Hit draws something that only gets in your way, that isn't a bonus. It's a Strain like any other, and it's gone when your turn ends."}
+{"setup": {"seed": 1, "adventurer": "debug_marta", "hand": ["debug_chain_hit", "debug_big_block", "debug_big_block", "debug_big_block", "debug_big_block"], "draw": ["strain", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
+{"play": "debug_chain_hit", "expect": {"hand": ["debug_big_block", "debug_big_block", "debug_big_block", "debug_big_block", "strain"]}}
+{"end": true, "expect": {"hand": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "discard": ["debug_chain_hit", "debug_big_block", "debug_big_block", "debug_big_block", "debug_big_block", "strain"]}}

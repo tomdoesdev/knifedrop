@@ -1,5 +1,5 @@
-{"note":"Flurry is independent of Jab, in either order."}
-{"setup":{"seed":1,"hand":["flurry_of_blows","jab","flurry_of_blows"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
-{"play":"flurry_of_blows","expect":{"chains":{}}}
-{"play":"jab","expect":{"chains":{"one_two":1}}}
-{"play":"flurry_of_blows","expect":{"chains":{},"hand":["brace"]}}
+{"note":"Debug Three Hits is independent of Debug Chain Hit, in either order."}
+{"setup":{"seed":1,"hand":["debug_three_hits","debug_chain_hit","debug_three_hits"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"play":"debug_three_hits","expect":{"chains":{}}}
+{"play":"debug_chain_hit","expect":{"chains":{"debug_chain":1}}}
+{"play":"debug_three_hits","expect":{"chains":{},"hand":["debug_block"]}}

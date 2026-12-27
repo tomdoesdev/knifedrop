@@ -1,8 +1,8 @@
 {"note":"You don't have to take anything from an unknown memory."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["rats[rat+rat]","unknown_memory"],"path":["camp"]},"equipped":["greatsword"]}}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"crown","row":["rats[debug_rat+debug_rat]","unknown_memory"],"path":["camp"]},"equipped":["debug_sword"]}}
 {"walk":true}
-{"activate":"greatsword"}
-{"play":"wide_swing"}
+{"activate":"debug_sword"}
+{"play":"debug_sword_swing"}
 {"walk":true}
 {"pick":"none"}
 {"pick":"none"}

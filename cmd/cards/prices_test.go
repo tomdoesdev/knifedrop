@@ -2,37 +2,11 @@ package main
 
 import (
 	"io/fs"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"knifedrop/budget"
 )
-
-// testPrices has a comment after the last aura, which is where a new one goes.
-const testPrices = `-- What it's worth.
-budget { each_exertion = 4, free_card = 4, weak_below = 80, strong_above = 120 }
-effects {
-  damage = 1, -- to 1 enemy
-  block = .5,
-}
-auras {
-  bleeding = .9,
-  weaving = 3.5 -- a guess
-}
-multiply { front = .5 }
-gear { each_hit = 2 }
-`
-
-func withPrices(t *testing.T, text string) *builder {
-	t.Helper()
-	b := tryOut(t)
-	if err := os.WriteFile(filepath.Join(b.home, budget.File), []byte(text), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	return b
-}
 
 func priceFile(t *testing.T, b *builder) string {
 	t.Helper()
@@ -48,11 +22,11 @@ func priceOf(group, name string, was *float64, value float64) newPrice {
 }
 
 func TestReadingPrices(t *testing.T) {
-	all, err := withPrices(t, testPrices).everyPrice()
+	all, err := tryOut(t).everyPrice()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := all[budget.Auras], (price{"weaving", 3.5, "a guess"}); len(got) != 2 || got[1] != want {
+	if got, want := all[budget.Auras], (price{"test_glow", 3.5, "a guess"}); len(got) != 2 || got[1] != want {
 		t.Errorf("got %+v, want 2 that end with %+v", got, want)
 	}
 	if got, want := all[budget.Effects][0], (price{"damage", 1, "to 1 enemy"}); got != want {
@@ -64,7 +38,7 @@ func TestReadingPrices(t *testing.T) {
 }
 
 func TestSavingPrices(t *testing.T) {
-	b := withPrices(t, testPrices)
+	b := tryOut(t)
 	changes := []newPrice{
 		priceOf(budget.Effects, "damage", new(1.0), 1.25),
 		priceOf(budget.Auras, "stunned", nil, .75),
@@ -83,13 +57,13 @@ func TestSavingPrices(t *testing.T) {
 // Trying prices scores every card with them, and doesn't save them.
 func TestTryingPrices(t *testing.T) {
 	b := tryOut(t)
-	before, was := cardsOf(t, b)["jab"].Face, priceFile(t, b)
+	before, was := cardsOf(t, b)["test_hit"].Face, priceFile(t, b)
 	got, err := b.tryPrices([]newPrice{priceOf(budget.Effects, "damage", new(1.0), 2)})
 	if err != nil || got.Problem != "" {
 		t.Fatal(err, got)
 	}
-	if after := got.Faces["jab"]; after.Points <= before.Points || after.Budget != before.Budget {
-		t.Errorf("dearer damage should make Jab worth more: %+v, from %+v", after, before)
+	if after := got.Faces["test_hit"]; after.Points <= before.Points || after.Budget != before.Budget {
+		t.Errorf("dearer damage should make it worth more: %+v, from %+v", after, before)
 	}
 	if priceFile(t, b) != was {
 		t.Error("trying it changed the file")
@@ -97,7 +71,7 @@ func TestTryingPrices(t *testing.T) {
 }
 
 func TestPricesThatCannotBeSaved(t *testing.T) {
-	b := withPrices(t, testPrices)
+	b := tryOut(t)
 	empty := priceOf(budget.Effects, "damage", new(1.0), 0)
 	empty.Value = nil
 	for want, change := range map[string]newPrice{
@@ -121,7 +95,7 @@ func TestPricesThatCannotBeSaved(t *testing.T) {
 
 // A card that can't be scored says which price it needs, so the page can ask for it.
 func TestMissingPrices(t *testing.T) {
-	b := withPrices(t, testPrices)
+	b := tryOut(t)
 	want := budget.Price{Group: budget.Effects, Name: "heal"}
 	d := draft{Name: "Test Rest", Cost: 1, Description: "Heal {heal}.", Does: []deed{{"heal", []any{3.0}}}}
 	got, err := b.tryNew(d, source{Suits: 2})
@@ -135,7 +109,7 @@ func TestMissingPrices(t *testing.T) {
 	if err != nil || got.Face == nil || got.Face.Points != 6 || got.Face.Missing != nil {
 		t.Errorf("3 health at 2 points each should be worth 6: %v, %+v", err, got)
 	}
-	if all := cardsOf(t, tryOut(t)); all["rupture"].Face.Missing != nil {
+	if all := cardsOf(t, tryOut(t)); all["test_code"].Face.Missing != nil {
 		t.Error("a card that's meant to break the budget doesn't need prices")
 	}
 }

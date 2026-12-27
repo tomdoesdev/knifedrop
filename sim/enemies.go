@@ -53,6 +53,7 @@ type enemyKind struct {
 	auras      []AuraStack             // it always has these
 	onDeath    hook                    // what comes of it dying, or nil
 	leaves     []deed                  // and what that's made of
+	debug      bool                    // it's only for tests
 }
 
 func NewEnemy(id EnemyID, at Rank) Enemy {

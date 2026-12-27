@@ -52,8 +52,11 @@ var ContentVersion string
 
 // Load reads the Lua files in a folder, and in every folder inside it. Nothing else here
 // works until it has, so do it once, before anything starts.
-func Load(files fs.FS) error {
-	lib, err := loadLibrary(files)
+//
+// Tests and scenarios also load cards of their own, from any other folders. Nobody has to be
+// able to get those, and they don't change the version.
+func Load(files fs.FS, debug ...fs.FS) error {
+	lib, err := loadLibrary(files, debug...)
 	if err != nil {
 		return err
 	}
@@ -77,9 +80,6 @@ func (c content) checkRules() error {
 	hasAura := func(id AuraID) bool { _, ok := c.auras[id]; return ok }
 	if id, ok := lacking([]AuraID{Exhausted}, hasAura); ok {
 		return fmt.Errorf("the rules need an aura called %q", id)
-	}
-	if id, ok := lacking([]EffectID{flatFooted}, c.hasEffect); ok {
-		return fmt.Errorf("the rules need an effect called %q", id)
 	}
 	hasRule := func(field string) bool { return c.rules[field] != nil }
 	if field, ok := lacking(slices.Concat(rulesForYou, rulesForThem), hasRule); ok {
@@ -163,8 +163,9 @@ func lookup[ID ~string, Kind any](kinds map[ID]Kind, id ID, what string) Kind {
 // library is some content, and everything needed to run its scripts.
 type library struct {
 	content
-	files []*lua.FunctionProto
-	spare spares
+	files   []*lua.FunctionProto
+	shipped int // how many of the files are the game's. The rest are for testing
+	spare   spares
 }
 
 // spares are the interpreters that aren't busy. Each can only run one script at a time, and
@@ -204,6 +205,7 @@ type interpreter struct {
 	written []*definition             // everything in the files, until it's read
 	where   map[string]string         // the file and line of each definition, such as: card "punch"
 	done    bool                      // it has read everything
+	debug   bool                      // what's being defined is only for testing
 
 	promised []promise // deeds that name something, to check once everything's been read
 
@@ -221,10 +223,16 @@ type interpreter struct {
 }
 
 // loadLibrary reads every Lua file in a folder. The error says where to look.
-func loadLibrary(files fs.FS) (*library, error) {
-	lib, err := compileLibrary(files)
-	if err != nil {
+func loadLibrary(files fs.FS, debug ...fs.FS) (*library, error) {
+	lib := &library{}
+	if err := lib.compile(files); err != nil {
 		return nil, err
+	}
+	lib.shipped = len(lib.files)
+	for _, more := range debug {
+		if err := lib.compile(more); err != nil {
+			return nil, err
+		}
 	}
 	in, err := lib.interpreter()
 	if err != nil {
@@ -238,21 +246,20 @@ func loadLibrary(files fs.FS) (*library, error) {
 	return lib, nil
 }
 
-// compileLibrary fixes file order once for the loader and the content checks.
-func compileLibrary(files fs.FS) (*library, error) {
+// compile fixes file order once for the loader and the content checks.
+func (lib *library) compile(files fs.FS) error {
 	paths, err := luaFiles(files)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	lib := &library{}
 	for _, path := range paths {
 		proto, err := compile(files, path)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		lib.files = append(lib.files, proto)
 	}
-	return lib, nil
+	return nil
 }
 
 // compile gets one file ready to run.
@@ -280,8 +287,8 @@ func (lib *library) declarations() (*interpreter, error) {
 	in.L.SetContext(in.limit)
 	in.addDefinitions()
 	in.addGlobals()
-	for _, file := range lib.files {
-		in.limit.used = 0
+	for i, file := range lib.files {
+		in.limit.used, in.debug = 0, i >= lib.shipped
 		in.L.Push(in.L.NewFunctionFromProto(file))
 		if err := in.L.PCall(0, 0, nil); err != nil {
 			return nil, plain(err)
@@ -338,7 +345,7 @@ func (in *interpreter) addDefinitions() {
 			if in.done {
 				L.RaiseError("a script can't define anything new, such as this %s", kind)
 			}
-			in.written = append(in.written, &definition{L: L, fields: L.CheckTable(1), read: map[string]lua.LValueType{}, kind: kind, what: kind, where: L.Where(1)})
+			in.written = append(in.written, &definition{L: L, fields: L.CheckTable(1), read: map[string]lua.LValueType{}, kind: kind, what: kind, where: L.Where(1), debug: in.debug})
 			return 0
 		}))
 	}
@@ -442,7 +449,7 @@ func called(kind, id string) string { return fmt.Sprintf("%s %q", kind, id) }
 // card in your deck, or lets you earn it.
 func (in *interpreter) check() error {
 	for _, check := range []func() error{
-		in.checkTalents, in.checkChains, in.checkCards, in.checkAuras, in.checkPromises, in.checkAdventurers, in.checkEnemies, in.checkAlways, in.checkDelveCards, in.checkDelves,
+		in.checkTalents, in.checkChains, in.checkPromises, in.checkCards, in.checkRewordings, in.checkAuras, in.checkAdventurers, in.checkEnemies, in.checkAlways, in.checkDelveCards, in.checkDelves,
 	} {
 		if err := check(); err != nil {
 			return err

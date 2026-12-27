@@ -29,7 +29,6 @@ type Line struct {
 	At       *sim.Rank    `json:"at,omitempty"`     // can be left out if there's only one enemy
 	Clear    CardRef      `json:"clear,omitempty"`
 	Discard  []CardRef    `json:"discard,omitempty"` // the cards given up to clear one
-	Drop     []CardRef    `json:"drop,omitempty"`    // the cards to discard when your hand is too full
 	End      bool         `json:"end,omitempty"`
 	Activate CardRef      `json:"activate,omitempty"` // an item, with its number if there are two the same
 	Ability  bool         `json:"ability,omitempty"`
@@ -106,7 +105,7 @@ func (l Line) starts() int { return count(l.Setup != nil, l.Run != nil, l.Start 
 func (l Line) IsCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
-	return count(l.Equip != "", l.Unequip != "", l.Play != "", l.Clear != "", l.Drop != nil, l.Activate != "",
+	return count(l.Equip != "", l.Unequip != "", l.Play != "", l.Clear != "", l.Activate != "",
 		l.Ability, l.End, l.Rest, l.Prepare, l.Talent != "", l.Tree != "", l.Move != "", l.Reload,
 		l.Put != "", l.Back != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset, l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit)
 }
@@ -157,9 +156,6 @@ func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 		return sim.Command{Kind: sim.EndTurn}, nil
 	case l.Clear != "":
 		return l.clear(f)
-	case l.Drop != nil:
-		found, err := toGiveUp(f.Hand, nil, l.Drop)
-		return sim.Command{Kind: sim.DropCards, Discard: found}, err
 	case l.Activate != "":
 		return l.activate(r)
 	}
@@ -345,8 +341,6 @@ func Record(r *sim.Run, c sim.Command) Line {
 		return Line{End: true}
 	case sim.ClearCard:
 		return Line{Clear: nameInHand(f.Hand, c.Index, nil), Discard: held(f, []int{c.Index}, c.Discard)}
-	case sim.DropCards:
-		return Line{Drop: held(f, nil, c.Discard)}
 	}
 	return recordUse(f, c)
 }

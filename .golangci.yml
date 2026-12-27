@@ -11,10 +11,18 @@ linters:
           deny:
             - pkg: github.com/hajimehoshi/ebiten/v2/vector
               desc: "use the game pen so shapes share the same mesh"
-            - pkg: embed
-              desc: "assets ship next to the program, and are read when it starts"
             - pkg: math/rand$
               desc: "use math/rand/v2, with a seed"
+        assets:
+          files: ["$all", "!**/cmd/cards/**"] # its page is code, and has to match its Go half
+          deny:
+            - pkg: embed
+              desc: "assets ship next to the program, and are read when it starts"
+        windows:
+          files: ["$all", "!**/cmd/cards/**"]
+          deny:
+            - pkg: github.com/wailsapp/wails
+              desc: "only the card builder is a web page in a window"
         graphics:
           files: ["$all", "!**/cmd/game/**"]
           deny:
