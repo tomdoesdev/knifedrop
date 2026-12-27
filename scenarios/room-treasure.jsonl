@@ -1,5 +1,0 @@
-{"note": "On the way to a Vault, you get something for each floor that has what it asks for, once you've walked the board. The preview says what's coming, and you choose the card before you arrive."}
-{"run": {"seed": 1, "deck": ["debug_hit"], "delve": {"id": "debug_dungeon", "path": ["debug_vault"], "asks": ["terrain", "gap", "mixed"], "hand": ["thin_air"]}}}
-{"expect": {"run": {"delve": {"met": [false, true, false], "ahead": {"memories": 2}}}}}
-{"put": "thin_air", "in": 1, "expect": {"run": {"delve": {"met": [true, true, false], "ahead": {"memories": 4}}}}}
-{"walk": true, "expect": {"run": {"memories": 4, "delve": {"at": "debug_vault", "phase": "map"}}}}

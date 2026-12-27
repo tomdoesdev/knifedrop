@@ -1,8 +1,0 @@
-{"note":"Beating monsters leaves loot in their place, a level higher if different ones fought together. You gather it when the round ends."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]"],"deck":["chest"],"path":["debug_camp"]},"equipped":["debug_sword"]}}
-{"walk":true}
-{"activate":"debug_sword"}
-{"expect":{"run":{"between":true,"delve":{"row":["trinket","","","","","","","",""],"phase":"walk"}}},"play":"debug_sword_swing"}
-{"walk":true}
-{"pick":"none"}
-{"go":2,"expect":{"run":{"threat":0,"delve":{"round":2,"hand":["chest","ratsx2","skeletonsx2","thin_air","unknown_memory"]}}}}

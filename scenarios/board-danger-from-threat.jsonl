@@ -1,3 +1,5 @@
-{"note": "A level raised by threat counts towards danger, even though it's free to hold."}
-{"run": {"seed": 1, "threat": 40, "deck": ["debug_hit"], "delve": {"id": "debug_dungeon", "row": ["rats", "chest"]}}}
-{"expect": {"run": {"delve": {"ahead": {"danger": [1]}}}}}
+{"note":"A level raised by threat counts towards danger, even though it's free to hold."}
+{"run":{"seed":1,"threat":40,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["rats","chest"],"shape":{"columns":1,"rows":2},"links":[[1]]}}}
+{"select":1}
+{"select":2}
+{"expect":{"run":{"delve":{"ahead":{"danger":[2]}}}}}

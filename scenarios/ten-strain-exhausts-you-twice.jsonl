@@ -1,5 +1,8 @@
 {"note":"Ten Strain make two Exhaustion."}
-{"run":{"seed":1,"adventurer":"debug_marta","added":["strain","strain","strain","strain","strain","strain","strain","strain","strain","strain"],"deck":["debug_sweep"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","","rats[debug_rat+debug_rat]"]},"equipped":["debug_sword"]}}
-{"walk":true}
+{"run":{"seed":1,"adventurer":"debug_marta","added":["strain","strain","strain","strain","strain","strain","strain","strain","strain","strain"],"deck":["debug_sweep"],"delve":{"id":"debug_dungeon","row":["debug_pack[debug_rat+debug_rat]","debug_passage","debug_pack[debug_rat+debug_rat]"],"shape":{"columns":1,"rows":3},"links":[[1],[1]]},"equipped":["debug_sword"]}}
+{"select":1}
+{"select":2}
+{"select":3}
+{"commit":true}
 {"activate":"debug_sword"}
 {"expect":{"outcome":"won","run":{"strains":0,"max_health":30,"auras":{"debug_marta":1,"exhausted":2}}},"play":"debug_sword_swing"}

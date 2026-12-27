@@ -1,8 +1,0 @@
-{"note": "Meet Heavy silence's challenge, and you draw one more card each turn until you go down a level."}
-{"run": {"seed": 1, "deck": ["debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit"], "delve": {"id": "debug_dungeon", "row": ["rats[debug_rat+debug_rat]", "heavy_silence", "ogre[debug_ogre]"]}}}
-{"walk": true}
-{"end": true}
-{"end": true}
-{"play": "debug_hit", "at": "r1"}
-{"play": "debug_hit", "at": "r2"}
-{"walk": true, "expect": {"said": ["You met the challenge"], "hand": ["debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit"]}}

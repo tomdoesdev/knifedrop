@@ -1,4 +1,6 @@
-{"note": "Monsters beside each other are one fight, and different kinds can make each other worse."}
-{"run": {"seed": 1, "deck": ["debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_block", "debug_block", "debug_block", "debug_block"], "delve": {"id": "debug_dungeon", "row": ["rats[debug_rat+debug_rat]", "ogre[debug_ogre]"]}}}
-{"expect": {"run": {"delve": {"ahead": {"fights": ["2 Debug Rats, Debug Ogre"], "links": ["", "fight", "", "", "", "", "", "", ""]}}}}}
-{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "debug_rat", "auras":{}}, {"at": "r2", "id": "debug_rat", "auras":{}}, {"at": "r3", "id": "debug_ogre", "auras":{"fierce":3}}]}}
+{"note":"Monsters beside each other are one fight, and different kinds can make each other worse."}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","ogre[debug_ogre]"],"shape":{"columns":1,"rows":2},"links":[[1]]}}}
+{"select":1}
+{"select":2}
+{"expect":{"run":{"delve":{"ahead":{"fights":["2 Debug Rats, Debug Ogre"]}}}}}
+{"commit":true,"expect":{"enemies":[{"at":"r1","id":"debug_rat","auras":{}},{"at":"r2","id":"debug_rat","auras":{}},{"at":"r3","id":"debug_ogre","auras":{"fierce":3}}]}}

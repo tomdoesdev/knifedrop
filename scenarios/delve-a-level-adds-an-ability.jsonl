@@ -1,4 +1,9 @@
 {"note":"A level never adds more monsters, or more damage. It lets them do something new. Only one of a group of Hounds calls the others."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","row":["skeletons[debug_skeleton+debug_skeleton]:1x2","","skeletons[debug_skeleton+debug_skeleton]:2x2","","hound[debug_hound+debug_hound+debug_hound]:3x3"]}}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","row":["skeletons[debug_skeleton+debug_skeleton]:1","debug_passage","skeletons[debug_skeleton+debug_skeleton]:2","debug_passage","hound[debug_hound+debug_hound+debug_hound]:3"],"shape":{"columns":1,"rows":5},"links":[[1],[1],[1],[1]]}}}
+{"select":1}
+{"select":2}
+{"select":3}
+{"select":4}
+{"select":5}
 {"expect":{"run":{"delve":{"ahead":{"fights":["2 Debug Skeletons","2 Debug Skeletons","3 Debug Keeper's Hounds"]}}}}}
-{"walk":true,"expect":{"enemies":[{"at":"r1","auras":{}},{"at":"r2","auras":{}}]}}
+{"commit":true,"expect":{"enemies":[{"at":"r1","auras":{}},{"at":"r2","auras":{}}]}}

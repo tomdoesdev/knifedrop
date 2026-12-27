@@ -1,4 +1,6 @@
-{"note": "You can't meet an Ogre until threat reaches 20, apart from one that's guarding something. The ones in the deck wait there."}
-{"run": {"seed": 1, "deck": ["debug_hit"], "delve": {"id": "debug_dungeon", "path": ["debug_camp"], "row": ["quiet_corner"], "deck": ["ogre", "ogre", "ogre", "chest", "chest", "chest", "chest", "chest"]}}}
-{"walk": true}
-{"go": 2, "expect": {"run": {"delve": {"round": 2, "hand": ["chest", "chest", "chest", "chest", "chest"], "deck": 3}}}}
+{"note":"You can't meet an Ogre until threat reaches 20, apart from one that's guarding something. The ones in the deck wait there."}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","path":["debug_camp"],"row":["quiet_corner"],"deck":["ogre","chest","rats","unknown_memory"],"shape":{"columns":1,"rows":1},"links":[]}}}
+{"select":1}
+{"commit":true}
+{"walk":true}
+{"go":2,"expect":{"run":{"delve":{"round":2,"hand":["chest","rats"],"deck":1}}}}

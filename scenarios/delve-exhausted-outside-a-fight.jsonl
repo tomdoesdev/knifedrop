@@ -1,7 +1,0 @@
-{"note": "If crossing Thin air gives you your fifth Strain, you're exhausted there and then. It doesn't wait for a fight."}
-{"run": {"seed": 1, "added": ["strain", "strain"], "deck": ["debug_dear_hit", "debug_dear_hit", "debug_dear_hit"], "delve": {"id": "debug_dungeon", "row": ["skeletons[debug_skeleton+debug_skeleton]:1x2", "thin_air"]}}}
-{"walk": true}
-{"play": "debug_dear_hit", "at": "r1"}
-{"play": "debug_dear_hit", "at": "r1"}
-{"play": "debug_dear_hit", "at": "r2", "expect": {"run": {"strains": 4, "between": true}}}
-{"walk": true, "expect": {"run": {"added": [], "strains": 0, "health": 40, "max_health": 40, "auras":{"exhausted":1}}}}

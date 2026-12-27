@@ -1,3 +1,4 @@
-{"note": "With more than 5 cards with Innate, your first hand has all of them."}
-{"run": {"seed": 1, "deck": ["debug_innate", "debug_innate", "debug_innate", "debug_innate", "debug_innate", "debug_innate", "debug_innate", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "delve": {"id": "debug_dungeon", "row": ["ogre[debug_ogre]"]}}}
-{"walk": true, "expect": {"hand": ["debug_innate", "debug_innate", "debug_innate", "debug_innate", "debug_innate", "debug_innate", "debug_innate"]}}
+{"note":"With more than 5 cards with Innate, your first hand has all of them."}
+{"run":{"seed":1,"deck":["debug_innate","debug_innate","debug_innate","debug_innate","debug_innate","debug_innate","debug_innate","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","row":["ogre[debug_ogre]"],"shape":{"columns":1,"rows":1},"links":[]}}}
+{"select":1}
+{"commit":true,"expect":{"hand":["debug_innate","debug_innate","debug_innate","debug_innate","debug_innate","debug_innate","debug_innate"]}}

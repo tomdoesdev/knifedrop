@@ -1,7 +1,8 @@
 {"note":"Beating the Keeper wins the run."}
-{"run":{"seed":1,"deck":["debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit","debug_loud_hit"],"delve":{"id":"debug_dungeon","level":2,"row":["bone_king[debug_bone_king]!"]}}}
-{"walk":true,"expect":{"enemies":[{"at":"r1","id":"debug_bone_king","health":45}]}}
-{"play":"debug_loud_hit"}
-{"play":"debug_loud_hit"}
-{"play":"debug_loud_hit","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"You defeated the Keeper with"}}}
+{"run":{"seed":1,"deck":["debug_finish","debug_finish","debug_finish","debug_finish","debug_finish"],"delve":{"id":"debug_dungeon","level":2,"row":["unknown_memory"],"shape":{"columns":1,"rows":1},"links":[]},"threat":0}}
+{"select":1}
+{"commit":true}
+{"walk":true}
+{"walk":true}
+{"play":"debug_finish","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"You defeated the Keeper with"}}}
 {"walk":true,"fails":"run is over"}

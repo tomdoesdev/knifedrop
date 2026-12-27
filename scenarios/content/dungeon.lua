@@ -157,3 +157,14 @@ delve_card {
   enemies = { { "debug_giant_rat", "debug_rat", "debug_rat", "debug_rat", "debug_rat" } },
   gains = { { apply("fierce") }, { apply("fierce") } }, merged = { "Two of them", "Three of them" },
 }
+
+-- Short test routes can separate encounters without changing health or loot.
+delve_card { id = "debug_passage", name = "Debug Passage", kind = "event", on_reach = { catch_breath() } }
+
+-- A fight with no item drop isolates the state carried between battles.
+delve_card {
+  id = "debug_pack", name = "Debug Pack", kind = "monster",
+  teams = { { "debug_rat", "debug_rat" } },
+  enemies = { { "debug_rat", "debug_rat", "debug_rat", "debug_rat", "debug_rat" } },
+  gains = { { apply("harrying") }, { apply("harrying") } },
+}

@@ -1,0 +1,6 @@
+{"note":"Both held cards carry into the next hand."}
+{"run":{"seed":1,"deck":["debug_block","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","row":["quiet_corner"],"hand":["quiet_corner","quiet_corner"],"deck":["chest","chest","chest","chest","chest","chest","chest","chest"],"path":["debug_camp"],"shape":{"columns":1,"rows":1},"links":[]}}}
+{"select":1}
+{"commit":true}
+{"walk":true}
+{"go":2,"expect":{"run":{"delve":{"round":2,"hand":["quiet_corner","quiet_corner"]}}}}

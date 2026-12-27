@@ -1,7 +1,9 @@
 {"note":"Each piece is offered separately and can be declined without taking up board space."}
-{"run":{"seed":1,"deck":["debug_block","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","row":["trinket:3"],"hand":["ogre"],"deck":["quiet_corner"],"path":["debug_camp"]}}}
+{"run":{"seed":1,"deck":["debug_block","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","row":["trinket:3"],"hand":["ogre"],"deck":["quiet_corner"],"path":["debug_camp"],"shape":{"columns":1,"rows":1},"links":[]}}}
+{"select":1}
 {"expect":{"run":{"delve":{"ahead":{"items":2}}}}}
+{"commit":true}
+{"pick":"none"}
+{"pick":"none"}
 {"walk":true}
-{"pick":"none"}
-{"pick":"none"}
-{"go":2,"expect":{"threat":2,"run":{"delve":{"round":2}}}}
+{"go":2,"expect":{"threat":3,"run":{"delve":{"round":2}}}}

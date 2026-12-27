@@ -1,7 +1,0 @@
-{"note":"Monsters only join up side by side on the same floor. The Skeletons are straight after the Rats, but down the stairs. Stairs aren't a gap, so you still arrive tired. The Ogre is right below the Skeletons, and fights alone."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["","","rats[debug_rat+debug_rat]","skeletons[debug_skeleton]","","","ogre[debug_ogre]"]},"equipped":["debug_sword"]}}
-{"expect":{"run":{"delve":{"ahead":{"fights":["2 Debug Rats","Debug Skeleton","Debug Ogre"],"danger":[1,2,1],"tired":[false,true,false],"links":["","","","","","","","",""],"above":["","","","","","","","",""]}}}}}
-{"walk":true}
-{"activate":"debug_sword"}
-{"play":"debug_sword_swing"}
-{"walk":true,"expect":{"exertion":3,"enemies":[{"at":"r1","id":"debug_skeleton"}]}}

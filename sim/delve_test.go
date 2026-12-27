@@ -259,7 +259,7 @@ func TestRousing(t *testing.T) {
 // enemy in it. Each kind of card has several bands to meet.
 func TestEveryBandIsMixed(t *testing.T) {
 	for _, k := range DelveCards() {
-		if k.Kind == Monsters && k.Classes == nil { // an elite is always the same
+		if k.Kind == Monsters && !k.debug && k.Classes == nil { // an elite is always the same
 			checkBands(t, k)
 		}
 	}

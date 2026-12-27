@@ -1,3 +1,0 @@
-{"note": "The way to the stairs gets you ready for the next level."}
-{"run": {"seed": 1, "deck": ["debug_hit"], "health": 20, "delve": {"id": "debug_dungeon", "asks": ["gap", "terrain", "gap"]}}}
-{"walk": true, "expect": {"run": {"health": 32, "delve": {"level": 2}}}}

@@ -1,3 +1,4 @@
 {"note":"Even a full board hand allows every equipment reward."}
-{"run":{"seed":1,"deck":["debug_block","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","row":["trinket:3"],"hand":["quiet_corner","quiet_corner","quiet_corner","quiet_corner","quiet_corner"],"deck":["chest","chest","chest","chest","chest","chest","chest","chest"],"path":["debug_camp"]}}}
+{"run":{"seed":1,"deck":["debug_block","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","row":["trinket:3"],"hand":["quiet_corner","quiet_corner"],"deck":["chest","chest","chest","chest","chest","chest","chest","chest"],"path":["debug_camp"],"shape":{"columns":1,"rows":1},"links":[]}}}
+{"select":1}
 {"expect":{"run":{"delve":{"ahead":{"items":2}}}}}

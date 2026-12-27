@@ -1,0 +1,13 @@
+{"note":"A standing Totem affects the next fight even after a reload."}
+{"run":{"seed":1,"always":["debug_rooted"],"deck":["debug_stand","debug_stand","debug_stand","debug_stand","debug_stand","debug_stand"],"delve":{"id":"debug_dungeon","row":["debug_pack","debug_passage","ogre[debug_ogre]"],"shape":{"columns":1,"rows":3},"links":[[1],[1]]},"equipped":["debug_sword"]}}
+{"select":1}
+{"select":2}
+{"select":3}
+{"expect":{"run":{"delve":{"ahead":{"danger":[1,1],"tired":[false,false]}}}}}
+{"commit":true}
+{"play":"debug_stand","at":"r5"}
+{"activate":"debug_sword"}
+{"play":"debug_sword_swing"}
+{"reload":true}
+{"walk":true}
+{"walk":true,"expect":{"exertion":0,"enemies":[{"at":"r1","id":"debug_ogre","auras":{"vulnerability":2}}]}}

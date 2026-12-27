@@ -1,8 +1,12 @@
-{"note":"Debug Rooted: a totem that's still standing when you win stays behind, in the next empty place on the board. Monsters beside it have Vulnerability, so they're easier to hurt. You can stop there, so it's a gap too."}
-{"run":{"seed":1,"always":["debug_rooted"],"deck":["debug_stand","debug_stand","debug_stand","debug_stand","debug_stand"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","","skeletons[debug_skeleton]"]},"equipped":["debug_sword"]}}
-{"walk":true}
+{"note":"Rooted carries a surviving Totem into the next fight, granting rest and Vulnerability."}
+{"run":{"seed":1,"always":["debug_rooted"],"deck":["debug_stand","debug_stand","debug_stand","debug_stand","debug_stand"],"delve":{"id":"debug_dungeon","row":["debug_pack","debug_passage","skeletons[debug_skeleton]"],"shape":{"columns":1,"rows":3},"links":[[1],[1]]},"equipped":["debug_sword"]}}
+{"select":1}
+{"select":2}
+{"select":3}
+{"commit":true}
 {"play":"debug_stand","at":"r4"}
 {"activate":"debug_sword"}
 {"play":"debug_sword_swing"}
-{"expect":{"run":{"between":true,"delve":{"row":["trinket","debug_left_standing","skeletons","","","","","",""]}}}}
+{"reload":true}
+{"walk":true}
 {"walk":true,"expect":{"auras":{"cleaving":3,"caught_breath":1,"debug_rooted":1},"enemies":[{"at":"r1","auras":{"vulnerability":2}}]}}

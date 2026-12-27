@@ -1,4 +1,6 @@
-{"note": "If the deck runs out before you get there, the dungeon shuffles in more of its own cards, and none of yours."}
-{"run": {"seed": 1, "deck": ["debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_block", "debug_block", "debug_block", "debug_block"], "delve": {"id": "debug_dungeon", "path": ["debug_camp"], "deck": ["chest"]}}}
-{"walk": true}
-{"go": 2, "expect": {"said": ["The dungeon's deck is empty"]}}
+{"note":"If the deck runs out before you get there, the dungeon shuffles in more of its own cards, and none of yours."}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","path":["debug_camp"],"deck":["chest"],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
+{"select":1}
+{"commit":true}
+{"walk":true}
+{"go":2,"expect":{"said":["The dungeon's deck is empty"]}}

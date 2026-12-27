@@ -1,5 +1,7 @@
-{"note": "Walk the board, and you've arrived."}
-{"run": {"seed": 1, "deck": ["debug_hit"], "delve": {"id": "debug_dungeon", "path": ["debug_camp"], "row": ["quiet_corner"]}}}
-{"expect": {"run": {"delve": {"to": "debug_camp", "phase": "place"}}}}
-{"walk": true, "expect": {"said": ["You reach the Debug Camp"], "run": {"delve": {"at": "debug_camp", "phase": "map"}}}}
-{"walk": true, "fails": "can't do that now"}
+{"note":"Walk the board, and you've arrived."}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","path":["debug_camp"],"row":["quiet_corner"],"shape":{"columns":1,"rows":1},"links":[]}}}
+{"select":1}
+{"expect":{"run":{"delve":{"to":"debug_camp","phase":"place"}}}}
+{"commit":true}
+{"walk":true,"expect":{"said":["You reach the Debug Camp"],"run":{"delve":{"at":"debug_camp","phase":"map"}}}}
+{"walk":true,"fails":"can't do that now"}

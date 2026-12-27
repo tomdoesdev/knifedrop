@@ -1,8 +1,0 @@
-{"note":"Whoever climbed out is in the very next fight, even beside monsters that weren't expecting it. They add no danger. After that fight, nobody's following you."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","path":["debug_camp"],"row":["rats[debug_rat]","coffin","rats[debug_rat]","","rats[debug_rat]"]},"equipped":["debug_sword"]}}
-{"walk":true}
-{"activate":"debug_sword"}
-{"play":"debug_sword_swing"}
-{"walk":true}
-{"open":true,"expect":{"run":{"delve":{"ahead":{"fights":["Ghoul, Debug Rat","Debug Rat"],"danger":[2,1]}}}}}
-{"walk":true,"expect":{"enemies":[{"at":"r1","id":"ghoul"},{"at":"r2","id":"debug_rat"}]}}

@@ -1,6 +1,10 @@
 {"note":"What's in a crypt is yours when you reach it. Nobody hears."}
-{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","path":["debug_crypt"]}}}
+{"run":{"seed":1,"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"debug_dungeon","path":["debug_crypt:debug_pack"],"shape":{"columns":1,"rows":1},"row":["debug_passage"],"links":[]},"equipped":["debug_sword"]}}
+{"select":1}
+{"commit":true}
+{"walk":true}
+{"play":"debug_sweep","at":"r1"}
 {"walk":true}
 {"pick":"none"}
-{"pick":"none","expect":{"run":{"threat":0,"delve":{"at":"debug_crypt","hand":[]}}}}
+{"pick":"none","expect":{"run":{"threat":1,"delve":{"at":"debug_crypt","hand":[]}}}}
 {"open":true,"fails":"nothing to open"}

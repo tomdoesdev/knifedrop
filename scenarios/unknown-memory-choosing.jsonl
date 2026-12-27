@@ -1,11 +1,13 @@
-{"note":"An unknown memory lets you choose one of three cards that no class has, once the round ends. It's then in your own deck for the rest of the run, and TestTakingAnUnknownMemory checks that, because which cards there are can change."}
-{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","unknown_memory"],"path":["debug_camp"]},"equipped":["debug_sword"]}}
+{"note":"An unknown memory lets you choose one of three cards that no class has, as soon as you reach it. It's then in your own deck for the rest of the run, and TestTakingAnUnknownMemory checks that, because which cards there are can change."}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]","unknown_memory"],"path":["debug_camp"],"shape":{"columns":1,"rows":2},"links":[[1]]},"equipped":["debug_sword"]}}
+{"select":1}
+{"select":2}
 {"expect":{"run":{"delve":{"ahead":{"prizes":["choose 1 of 3 cards"]}}}}}
-{"walk":true}
+{"commit":true}
 {"activate":"debug_sword"}
 {"play":"debug_sword_swing"}
-{"walk":true}
-{"pick":"none","expect":{"run":{"delve":{"phase":"choose","offer":3,"picks":1}}}}
+{"pick":"none"}
+{"walk":true,"expect":{"run":{"delve":{"phase":"choose","offer":3,"picks":1}}}}
 {"walk":true,"fails":"can't do that now"}
 {"pick":"debug_hit","fails":"isn't one of the cards"}
 {"reload":true,"expect":{"run":{"delve":{"phase":"choose","offer":3}}}}

@@ -1,13 +1,10 @@
-{"note":"With 5 danger, you choose from four cards. With 9, you can take two of them, one after the other."}
-{"run":{"seed":1,"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat+debug_rat]:3","rats[debug_rat+debug_rat]:3","rats[debug_rat+debug_rat]:3","","","unknown_memory"],"path":["debug_camp"],"deck":["chest","chest","chest","chest","chest"]}}}
-{"expect":{"run":{"delve":{"ahead":{"danger":[11],"prizes":["choose 2 of 4 cards"]}}}}}
-{"walk":true}
+{"note":"A forced enemy counts towards the danger of a pair. Nine danger lets you take two cards."}
+{"run":{"seed":1,"deck":["debug_sweep","debug_sweep","debug_sweep","debug_sweep","debug_sweep"],"delve":{"id":"debug_dungeon","row":["debug_pack:3","rats","rats","debug_pack:3","unknown_memory","rats"],"path":["debug_camp"],"deck":["chest","chest","chest","chest","chest"],"shape":{"columns":2,"rows":3},"links":[[1],[2],[1],[1,2]],"hand":["debug_pack:2"]}}}
+{"select":1}
+{"force":"debug_pack","in":4}
+{"select":5}
+{"expect":{"run":{"delve":{"ahead":{"danger":[9],"prizes":["choose 2 of 4 cards"]}}}}}
+{"commit":true}
 {"play":"debug_sweep","at":"r2"}
-{"play":"debug_sweep","at":"r5"}
 {"walk":true}
-{"pick":"none"}
-{"pick":"none"}
-{"pick":"none"}
-{"pick":"none"}
-{"pick":"none"}
-{"pick":"none","expect":{"run":{"delve":{"offer":4,"picks":2}}}}
+{"expect":{"run":{"delve":{"offer":4,"picks":2}}}}

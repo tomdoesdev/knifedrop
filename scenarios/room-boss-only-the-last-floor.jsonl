@@ -1,3 +1,0 @@
-{"note": "Only the last floor gets anything from what you didn't meet. Rats on the floor above fight as usual."}
-{"run": {"seed": 1, "deck": ["debug_hit"], "delve": {"id": "debug_dungeon", "path": ["debug_crypt"], "asks": ["terrain", "terrain", "terrain"], "row": ["", "", "", "rats[debug_rat+debug_rat]", "", "", "", "", "ogre[debug_ogre]!"]}}}
-{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "debug_rat", "auras":{}}, {"at": "r2", "id": "debug_rat", "auras":{}}]}}

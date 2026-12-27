@@ -380,3 +380,10 @@ card {
   choose = { find = 2, heal = 8 },
   on_fight_end = { keep() },
 }
+
+-- Finish an encounter without depending on the health of its current team.
+card {
+  id = "debug_finish", name = "Debug Finish", cost = 1,
+  description = "Deal {damage} to all enemies.",
+  on_use = { damage_ranks(1, 6, 200) },
+}

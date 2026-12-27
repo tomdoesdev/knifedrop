@@ -1,5 +1,0 @@
-{"note": "The Bone King waits at the very end of the last board, and counts as one of the three monsters the dungeon adds there. The other two are on the floors above him. Heavy silence grew to level 2 in your hand, and he's in it if you put it beside him."}
-{"run": {"seed": 1, "deck": ["debug_hit"], "delve": {"id": "debug_dungeon", "level": 2, "hand": ["heavy_silence"]}}}
-{"walk": true, "expect": {"run": {"delve": {"keeper": true, "row": ["rats^", "", "", "", "ghouls^", "", "", "", "bone_king:3!"], "hand": ["heavy_silence:2"]}}}}
-{"put": "heavy_silence", "in": 8, "expect": {"run": {"delve": {"ahead": {"danger": [1, 3, 6]}}}}}
-{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "rat"}, {"at": "r2", "id": "plague_rat"}, {"at": "r3", "id": "rat"}]}}

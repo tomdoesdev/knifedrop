@@ -59,7 +59,7 @@ func TestTakingAnUnknownMemory(t *testing.T) {
 		t.Fatal(err)
 	}
 	card := p.Run.Delve.Found[0].Cards[0]
-	for _, line := range []string{`{"pick":"` + string(card) + `"}`, `{"go":2,"expect":{"run":{"delve":{"round":2,"offer":0}}}}`} {
+	for _, line := range []string{`{"pick":"` + string(card) + `"}`, `{"walk":true}`, `{"go":2,"expect":{"run":{"delve":{"round":2,"offer":0}}}}`} {
 		if err := p.line([]byte(line)); err != nil {
 			t.Fatal(err)
 		}

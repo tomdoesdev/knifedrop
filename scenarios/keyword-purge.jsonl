@@ -1,8 +1,10 @@
-{"note": "Once you play a card with Purge, it's gone for the rest of the run."}
-{"run": {"seed": 1, "deck": ["debug_purge", "debug_purge", "debug_dear_hit", "debug_dear_hit", "debug_dear_hit"], "delve": {"id": "debug_dungeon", "row": ["rats[debug_rat]", "ogre[debug_ogre]"]}}}
-{"walk": true}
-{"play": "debug_purge", "expect": {"graveyard": ["debug_purge"]}}
-{"end": true, "expect": {"hand": ["debug_purge", "debug_dear_hit", "debug_dear_hit", "debug_dear_hit"], "graveyard": ["debug_purge"]}}
-{"play": "debug_dear_hit", "at": "r1"}
-{"play": "debug_dear_hit", "at": "r2"}
-{"play": "debug_dear_hit", "at": "r2", "expect": {"run": {"between": true, "cards": ["debug_purge", "debug_dear_hit", "debug_dear_hit", "debug_dear_hit"]}}}
+{"note":"Once you play a card with Purge, it's gone for the rest of the run."}
+{"run":{"seed":1,"deck":["debug_purge","debug_purge","debug_dear_hit","debug_dear_hit","debug_dear_hit"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat]","ogre[debug_ogre]"],"shape":{"columns":1,"rows":2},"links":[[1]]}}}
+{"select":1}
+{"select":2}
+{"commit":true}
+{"play":"debug_purge","expect":{"graveyard":["debug_purge"]}}
+{"end":true,"expect":{"hand":["debug_purge","debug_dear_hit","debug_dear_hit","debug_dear_hit"],"graveyard":["debug_purge"]}}
+{"play":"debug_dear_hit","at":"r1"}
+{"play":"debug_dear_hit","at":"r2"}
+{"play":"debug_dear_hit","at":"r2","expect":{"run":{"between":true,"cards":["debug_purge","debug_dear_hit","debug_dear_hit","debug_dear_hit"]}}}
