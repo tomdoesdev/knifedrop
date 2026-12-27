@@ -11,6 +11,10 @@ CGO_LDFLAGS = "-O2 -g{% if os() == 'macos' %} -mmacosx-version-min=13.0{% endif 
 description = "Play the real game"
 run = "go run ./cmd/game"
 
+[tasks.build]
+description = "Package the game for Windows x64 and macOS (Apple silicon and Intel) in dist/. Run on a Mac"
+run = "sh cmd/game/build.sh"
+
 [tasks.art]
 description = "Turn the drawings in docs/look/mockups into the pictures the game uses. Needs Bun and Chrome"
 run = "bun docs/look/bake/bake.js"

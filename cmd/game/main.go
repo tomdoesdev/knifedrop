@@ -10,6 +10,8 @@ import (
 	"log"
 	"math/rand/v2"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -19,7 +21,7 @@ import (
 func main() {
 	log.SetFlags(0)
 	seed := flag.Uint64("seed", rand.Uint64N(1_000_000), "replays the same shuffles and enemy plans")
-	dir := flag.String("dir", "runs/game", "where to record and save")
+	dir := flag.String("dir", defaultRunDir(), "where to record and save")
 	replay := flag.String("replay", "", "carry on from the end of a recording or a scenario")
 	script := flag.String("script", "", "play by itself from this file, or - to read what's piped in. cmd/game/script.go says how")
 	probe := flag.String("probe", "", "measure how fast it runs, into files that start with this. cmd/game/probe.go says how")
@@ -29,6 +31,20 @@ func main() {
 	if err := run(options{*dir, *seed, *replay, *script, *probe, *dots, *mute}); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// Finder can launch the app from a read-only directory. Keep its saves in
+// Application Support while development builds keep their project-local runs.
+func defaultRunDir() string {
+	exe, err := os.Executable()
+	if err != nil || !strings.HasSuffix(filepath.Dir(exe), ".app/Contents/MacOS") {
+		return "runs/game"
+	}
+	config, err := os.UserConfigDir()
+	if err != nil {
+		log.Fatal(err)
+	}
+	return filepath.Join(config, "Knifedrop")
 }
 
 // options is how it was started. The flags above say what each is.

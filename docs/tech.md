@@ -72,4 +72,9 @@ Each client keeps a separate save. Replaying a file leaves that save alone. Chan
 
 ## Shipping the game [Decided]
 
+Run `mise run build` on a Mac with the Xcode Command Line Tools installed. It creates two ZIP files in `dist/`. Extract the whole archive before playing.
+
+- **Windows x64** — Open `Knifedrop.exe` from `Knifedrop-windows-amd64.zip`.
+- **macOS 13 or later** — Open `Knifedrop.app` from `Knifedrop-macos-universal.zip` on Apple silicon or Intel. The app saves to `~/Library/Application Support/Knifedrop/`. The build uses an ad hoc signature. It does not notarize the app.
+
 Ship the program with `assets/` beside it. The [loader](../session/assets.go) also supports running from the project root. [Ebitengine](https://ebitengine.org) draws the game. [Lint rules](../.golangci.yml) keep the simulation independent of graphics, input and the clock.
