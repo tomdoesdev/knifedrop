@@ -6,23 +6,25 @@ import (
 	"testing"
 )
 
-// Every deck has to have enough of all three parts of a fight, or there's nothing to build.
-func TestEveryDeckHasAllThreeParts(t *testing.T) {
+// Validate the actual draw pool and all refills, including levels past
+// the opening one and monsters that only appear at higher threat.
+func TestStairDecks(t *testing.T) {
 	for _, plan := range Delves() {
 		for i, level := range plan.Levels {
-			if got := kindsIn(level.Deck); got[Monsters] < 5 || got[Terrain] < 4 || got[Prize] < 4 {
-				t.Errorf("%s, level %d: only %v", plan.ID, i+1, got)
+			if err := loaded.checkStairDeck(level.Deck); err != nil {
+				t.Errorf("%s level %d: %v", plan.ID, i+1, err)
 			}
 		}
 	}
 }
 
-func kindsIn(deck []DelveCardID) map[DelveKind]int {
-	got := map[DelveKind]int{}
-	for _, id := range deck {
-		got[id.Kind().Kind]++
+// Special encounters and loot have separate entry points.
+func TestRejectSpecialCardsInDecks(t *testing.T) {
+	for _, id := range []DelveCardID{"bone_king", "trinket", "debug_left_standing", "debug_first_elite"} {
+		if err := loaded.checkStairDeck([]DelveCardID{"rats", "quiet_corner", id}); err == nil {
+			t.Errorf("accepted %s in draw pool", id)
+		}
 	}
-	return got
 }
 
 func startDelve(seed uint64, id string) *Run {
@@ -161,7 +163,7 @@ func beatTheKeeper(t *testing.T, id string) {
 	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: testDeck(), Threat: 99}, Delve: DelveStart{ID: id, Exact: true, Shape: Board{1, 1}, Row: []*DelveCard{placed("chest")}, Hand: []*DelveCard{placed("hound")}}})
 	mustDo(t, r, Command{Kind: SelectSlot, Place: 1})
 	mustDo(t, r, Command{Kind: CommitLine})
-	if !r.Delve.Door || len(r.Fight.Enemies) != smallest+1 {
+	if !r.Delve.Door || len(r.Fight.Enemies) != keeperSize+1 {
 		t.Fatalf("%s: the Keeper should be here, with one more: %+v", id, r.Fight.Enemies)
 	}
 	r.winFight()
@@ -171,10 +173,7 @@ func beatTheKeeper(t *testing.T, id string) {
 }
 
 func TestEveryDelveCardHasText(t *testing.T) {
-	for id, k := range loaded.delveCards {
-		if !k.UsableOnStair() && k.Kind != KeeperCard {
-			continue
-		}
+	for id := range loaded.delveCards {
 		checkCardText(t, id)
 	}
 }

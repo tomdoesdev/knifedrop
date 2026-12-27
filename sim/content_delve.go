@@ -32,20 +32,21 @@ func (d *definition) levels(field string) Levels {
 
 func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 	k := DelveCardKind{
-		Opens: DelveKind(d.text("opens")), ID: DelveCardID(d.id), Name: d.text("name"), Kind: DelveKind(d.text("kind")), Tags: d.list("tags"), Becomes: DelveCardID(d.text("becomes")), Says: d.text("text"), own: d.signsIn("signs"),
-		beside: in.readNearby(d, "beside", noUseBeside), gains: in.readGains(d),
+		Opens: DelveKind(d.text("opens")), ID: DelveCardID(d.id), Name: d.text("name"), Kind: DelveKind(d.text("kind")), Becomes: DelveCardID(d.text("becomes")), Says: d.text("text"), own: d.signsIn("signs"),
+		gains: in.readGains(d),
 		Items: d.levels("items"), Collars: d.levels("collars"),
-		Merged: d.list("merged"), StandsFor: CardID(d.text("stands_for")), Classes: ids[ClassID](d.list("classes")), debug: d.debug,
+		StandsFor: CardID(d.text("stands_for")), Classes: ids[ClassID](d.list("classes")), debug: d.debug,
 	}
 	d.need("kind")
 	if !slices.Contains(delveKinds, k.Kind) {
 		d.fail("there's no kind called %q", k.Kind)
 	}
 	in.readMoments(d, &k)
-	k.Gamble = in.readGamble(d)
-	k.forEach = in.readNearby(d, "for_each_beside", func(_ string, r rowDeed) bool { return k.noUseForEach(r) })
-	for _, pack := range d.lists("enemies") {
-		k.Bands = append(k.Bands, ids[EnemyID](pack))
+	if teams := d.lists("enemies"); len(teams) > 0 {
+		if k.Kind != KeeperCard || len(teams) != 1 || len(teams[0]) != keeperSize {
+			d.fail("enemies needs a single Keeper team of %d", keeperSize)
+		}
+		k.KeeperTeam = ids[EnemyID](teams[0])
 	}
 	k.readTeams(d)
 	k.checkContents(d)
@@ -63,7 +64,6 @@ func (k *DelveCardKind) readTeams(d *definition) {
 	if k.Opens != "" && !slices.Contains(delveKinds, k.Opens) {
 		d.fail("unknown onward kind %q", k.Opens)
 	}
-
 }
 
 // readMoments reads a card's hooks: what happens at each moment, as a list or a function.
@@ -71,56 +71,23 @@ func (in *interpreter) readMoments(d *definition, k *DelveCardKind) {
 	k.onReach, k.onPast = in.readHappenings(d, "on_reach"), in.readHappenings(d, "on_past")
 	k.onHeld = in.readRowList(d, "on_held", rowDeed.notToACard)
 	k.onDescend = in.readRowList(d, "on_descend", rowDeed.notToACard)
-	k.onWon = in.readRowList(d, "on_won", rowDeed.notToACard)
-	k.onGiven = in.readRowList(d, "on_given", rowDeed.notToACard)
-	k.onFight = in.readRowList(d, "on_fight", rowDeed.neverStarts)
+	k.onNextFight = in.readRowList(d, "on_next_fight", func(r rowDeed) bool { return r.name != "apply" })
 	k.onClaim, k.appears = in.callback(d, "on_claim"), in.callback(d, "appears")
-	for _, c := range d.tables("challenge", "challenge") {
-		c.need("text", "kept", "on_kept", "on_broken")
-		k.Challenge = &Challenge{Text: c.text("text"), kept: in.callback(c, "kept"), onKept: in.readHappenings(c, "on_kept"), onBroken: in.readHappenings(c, "on_broken")}
-		c.finish()
-	}
+
 }
 
 // checkContents makes sure it only has what goes with its kind.
 func (k DelveCardKind) checkContents(d *definition) {
 	k.checkWho(d)
-	k.checkLists(d)
+	k.checkPrize(d)
 	switch {
 	case k.Kind != Monsters && (k.appears != nil || k.Classes != nil):
 		d.fail("appears and classes are for monsters")
 	case k.onReach != nil && k.fights():
 		d.fail("on_reach isn't for a %s, because you never reach one without a fight", k.Kind)
-	case len(k.Merged) > MostMerged-1:
-		d.fail("only %d can be merged", MostMerged)
+	case k.onNextFight != nil && k.StandsFor == "":
+		d.fail("on_next_fight needs stands_for")
 	}
-}
-
-// checkLists makes sure that there's a time when each of its lists could happen.
-func (k DelveCardKind) checkLists(d *definition) {
-	k.checkPrize(d)
-	k.checkTerrain(d)
-	k.checkEvent(d)
-	if k.onFight != nil && k.Kind != Terrain {
-		d.fail("on_fight is for terrain")
-	}
-}
-
-func (k DelveCardKind) checkEvent(d *definition) {
-	if k.Kind != Happening && (k.Gamble != nil || k.onGiven != nil) {
-		d.fail("gamble and on_given are for events")
-	}
-}
-
-// readGamble reads what could come of trying it.
-func (in *interpreter) readGamble(d *definition) *Gamble {
-	for _, g := range d.tables("gamble", "gamble") {
-		g.need("likes", "on_well", "on_badly")
-		read := &Gamble{likes: g.text("likes"), onWell: in.readHappenings(g, "on_well"), onBadly: in.readHappenings(g, "on_badly")}
-		g.finish()
-		return read
-	}
-	return nil
 }
 
 func (k DelveCardKind) checkPrize(d *definition) {
@@ -132,44 +99,21 @@ func (k DelveCardKind) checkPrize(d *definition) {
 	}
 }
 
-func (k DelveCardKind) checkTerrain(d *definition) {
-	if k.Kind == Terrain && k.onFight == nil {
-		d.fail("terrain needs on_fight")
-	}
-	if k.Kind != Terrain && (k.onWon != nil || k.Challenge != nil) {
-		d.fail("on_won and challenge are for terrain")
-	}
-}
-
-// checkWho makes sure that there's someone to fight, however big the group is, and that
-// each level does something.
+// A monster needs a team at every alert tier. Higher tiers reuse the last
+// team if there are fewer teams than tiers. Keepers always have two escorts.
 func (k DelveCardKind) checkWho(d *definition) {
-	most, gains := 0, 0
-	switch k.Kind {
-	case Monsters:
+	gains := 0
+	if k.Kind == Monsters {
 		gains = TopLevel - 1
-		if len(k.Teams) == 0 {
-			d.fail("a monster needs teams")
-		}
-		if len(k.Bands) > 0 {
-			most = smallest - 1 + TopSize
-		}
-	case KeeperCard:
-		most = smallest
 	}
-	k.checkBands(d, most)
+	if (len(k.Teams) > 0) != (k.Kind == Monsters) {
+		d.fail("a monster needs teams and only monsters have them")
+	}
+	if k.Kind == KeeperCard && len(k.KeeperTeam) == 0 {
+		d.fail("a Keeper needs enemies")
+	}
 	if len(k.gains) != gains {
 		d.fail("gains needs %d lists for a %s, one for each level after the first", gains, k.Kind)
-	}
-}
-
-// checkBands makes sure every list has enough people in it for the biggest group.
-func (k DelveCardKind) checkBands(d *definition, most int) {
-	if (len(k.Bands) > 0) != (most > 0) {
-		d.fail("enemies is for a monster or a keeper, and they need it")
-	}
-	if slices.ContainsFunc(k.Bands, func(band []EnemyID) bool { return len(band) != most }) {
-		d.fail("each list in enemies needs %d for a %s", most, k.Kind)
 	}
 }
 
@@ -277,49 +221,14 @@ func (c content) checkDelveCard(k DelveCardKind) error {
 	if id, stray := find(k.Classes, func(id ClassID) bool { _, ok := c.class(id); return !ok }); stray {
 		return fmt.Errorf("there's no class called %q", id)
 	}
-	fighters := slices.Concat(slices.Concat(k.Bands...), slices.Concat(k.Teams...))
+	fighters := slices.Concat(k.KeeperTeam, slices.Concat(k.Teams...))
 	if e, stray := find(fighters, func(e EnemyID) bool { _, ok := c.enemies[e]; return !ok }); stray {
 		return fmt.Errorf("there's no enemy called %q", e)
-	}
-	if err := c.checkNeighbours(k); err != nil {
-		return err
 	}
 	if k.StandsFor != "" && c.cards[k.StandsFor].stands == nil {
 		return fmt.Errorf("%q isn't a card that stands in the line", k.StandsFor)
 	}
 	return nil
-}
-
-// checkNeighbours makes sure that whatever it wants beside it exists.
-func (c content) checkNeighbours(k DelveCardKind) error {
-	if g := k.Gamble; g != nil && g.likes != emptyPlace && !c.inTheRow(g.likes) {
-		return fmt.Errorf("there's nothing called %q for it to like", g.likes)
-	}
-	if near, ok := find(slices.Concat(k.beside, k.forEach), func(n nearby) bool { return !c.inTheRow(n.who) }); ok {
-		return fmt.Errorf("there's nothing called %q to be beside", near.who)
-	}
-	return nil
-}
-
-// inTheRow is whether any card could match a kind, a tag, or an ID.
-func (c content) inTheRow(who string) bool {
-	if slices.Contains(kindNames(), who) {
-		return true
-	}
-	for _, k := range c.delveCards {
-		if k.has(who) {
-			return true
-		}
-	}
-	return false
-}
-
-func kindNames() []string {
-	var all []string
-	for _, k := range delveKinds {
-		all = append(all, string(k))
-	}
-	return all
 }
 
 func (c content) checkDelve(p DelvePlan) error {
@@ -329,7 +238,7 @@ func (c content) checkDelve(p DelvePlan) error {
 	if c.delveCards[p.Keeper].Kind != KeeperCard {
 		return fmt.Errorf("%q isn't a keeper", p.Keeper)
 	}
-	if len(c.delveCards[p.Keeper].Bands[0])+StairHand > mostRanked {
+	if len(c.delveCards[p.Keeper].KeeperTeam)+StairHand > mostRanked {
 		return fmt.Errorf("keeper %q leaves no space for forced enemies", p.Keeper)
 	}
 	return c.checkLevels(p)
@@ -369,6 +278,11 @@ func (c content) checkStairs() error {
 // checkStairDeck proves refills can supply each hand kind and every
 // required outlet at every alert tier. No deal relies on a lucky reroll.
 func (c content) checkStairDeck(deck []DelveCardID) error {
+	for _, id := range deck {
+		if !c.delveCards[id].dealable() {
+			return fmt.Errorf("cannot deal %q on the stair", id)
+		}
+	}
 	for alert := 0; alert <= mostSeen; alert++ {
 		if err := c.checkOutlets(deck, alert); err != nil {
 			return err
@@ -382,7 +296,7 @@ func (c content) checkOutlets(deck []DelveCardID, alert int) error {
 	needed := map[DelveKind]bool{Monsters: true}
 	for _, id := range deck {
 		k := c.delveCards[id]
-		if !k.UsableOnStair() || !k.Appears(alert) {
+		if !k.Appears(alert) {
 			continue
 		}
 		if k.Opens == "" {

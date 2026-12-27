@@ -349,7 +349,6 @@ Board cards have their own list, even where a name is the same. **A list of thre
 | `threat(6)` | Raises threat |
 | `memories(2)`, `items(1)`, `offer_memory(3)` | Memories, items, or one of 3 cards to choose |
 | `catch_breath()` | Counts as a gap before your next fight |
-| `follow("ghoul")` | An enemy joins your next fight |
 | `gain("patient")` | Gives you an aura |
 | `apply("burning")`, `apply_one("calling")` | Gives monsters an aura, or only the first of them |
 | `grow()` | The card goes up a level |

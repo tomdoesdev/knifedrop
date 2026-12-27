@@ -30,7 +30,6 @@ func TestContentMistakes(t *testing.T) {
 	}
 	enemy := func(fields string) string { return "\nenemy { id = \"x\", name = \"X\", health = 5, " + fields + " }" }
 	row := func(fields string) string { return "delve_card { id = \"x\", name = \"X\", " + fields + " }" }
-	terrain := func(fields string) string { return hurts + row(`kind = "terrain", on_fight = { apply("a") }, `+fields) }
 	who := func(fields string) string {
 		return aClass + `adventurer { id = "x", name = "X", class = "t", recovery = 1, passive = "?", ` + fields + ` }`
 	}
@@ -151,20 +150,14 @@ func TestContentMistakes(t *testing.T) {
 		{"a delve monster whose levels do nothing", `enemy { id = "e", name = "E", health = 1, plan = { { damage = 1 } } } delve_card { id = "a", name = "A", kind = "monster", teams = { { "e", "e" } } }`, "gains needs 2 lists"},
 		{"a delve monster without enough of them", `enemy { id = "e", name = "E", health = 1, plan = { { damage = 1 } } } delve_card { id = "a", name = "A", kind = "monster", teams = { { "e" } } }`, "teams need two or three"},
 		{"a delve card with two levels", `delve_card { id = "a", name = "A", kind = "event", on_reach = { hurt { 1, 2 } } }`, "hurt needs a number for each of 3 levels"},
-		{"terrain with no effect", row(`kind = "terrain"`), "terrain needs on_fight"},
 		{"hurting at no level", row(`kind = "event", on_reach = { hurt { 0, 0, 0 } }`), "hurt needs health, at some level"},
 		{"a fight's deed in the board", row(`kind = "event", on_reach = { damage(1) }`), "on_reach: damage is only for fights"},
 		{"the board's deed in a fight", card(`cost = 1, on_use = { clear_strain(1) }`), "on_use: clear_strain is only for the board"},
 		{"a board card giving a missing aura", row(`kind = "event", on_reach = { gain("a") }`), `there's no aura called "a"`},
-		{"neighbours that don't exist", hurts + row(`kind = "event", beside = { hat = { apply("a") } }`), `there's nothing called "hat" to be beside`},
-		{"neighbours without lists", hurts + row(`kind = "event", beside = { apply("a") }`), "beside should be lists, each for a kind of card"},
-		{"treasure that heals for its neighbours", row(`kind = "treasure", for_each_beside = { event = { heal(1) } }`), "for_each_beside.event: heal can't be used here"},
 		{"becoming nothing", row(`kind = "event", becomes = "b"`), `there's no delve card called "b"`},
 		{"a prize that never pays", row(`kind = "prize"`), "on_claim is for prizes, and they need it"},
 		{"a prize that doesn't say what it is", row(`kind = "prize", on_claim = function(row, danger) row:find_items(danger) end`), "text is for prizes"},
 		{"a hook that should be a function", row(`kind = "monster", appears = true`), "appears should be a function"},
-		{"half a challenge", terrain(`challenge = { text = "?" }`), "needs kept"},
-		{"a challenge on something else", row(`kind = "event", challenge = { text = "?", kept = function(fight) return true end, on_kept = { heal(1) }, on_broken = { hurt(1) } }`), "on_won and challenge are for terrain"},
 		{"an aura that's gone before it's any use", hurts + row(`kind = "event", on_reach = { gain("a") }`), "a would be gone before the next fight"},
 		{"a card that could suit you by itself", card(`cost = 1, on_use = { damage(1) }, suits = 3`), "suits should be a function"},
 		{"a quiet guard", `delve_stop { id = "a", name = "A", quiet = true, guard = "rats" }`, "nobody guards a quiet stop"},
@@ -174,11 +167,6 @@ func TestContentMistakes(t *testing.T) {
 		{"an offer only for fights", `delve_stop { id = "a", name = "A", offers = { { name = "B", does = { damage(1) } } } }`, "only for fights"},
 		{"a stop that could be nothing", `delve_stop { id = "a", name = "A", one_of = { "b" } }`, `"b" can't be one_of these`},
 		{"paying for nothing", `delve_stop { id = "a", name = "A", on_open = { threat(1) } }`, "on_open needs something to find"},
-		{"a gamble on something else", row(`kind = "treasure", gamble = { likes = "empty", on_well = { heal(1) }, on_badly = { hurt(1) } }`), "gamble and on_given are for events"},
-		{"a gamble that likes nothing", row(`kind = "event", gamble = { likes = "hats", on_well = { heal(1) }, on_badly = { hurt(1) } }`), `there's nothing called "hats" for it to like`},
-		{"half a gamble", row(`kind = "event", gamble = { likes = "empty", on_well = { heal(1) } }`), "needs on_badly"},
-		{"letting nobody loose", row(`kind = "event", on_reach = { follow("nobody") }`), `there's no enemy called "nobody"`},
-		{"hurting a card", row(`kind = "event", on_given = { hurt(1) }`), "on_given: hurt can't be used here"},
 		{"a trap that catches nobody", `card { id = "a", name = "A", ground = true, cost = 1, on_caught = {} }`, "on_caught is empty"},
 		{"a trap that springs on nobody", `card { id = "a", name = "A", ground = true, cost = 1, on_use = { block(1) }, on_spring = { damage(1) } }`, "on_spring is for a card you can aim"},
 		{"a catch on a card of yours", card(`cost = 1, on_use = { block(1) }, on_caught = { hurt(1) }`), "on_caught isn't something"},

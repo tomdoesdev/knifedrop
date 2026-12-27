@@ -140,6 +140,7 @@ func TestSavesThatCannotWork(t *testing.T) {
 	for want, spoil := range map[string]func(*Save){
 		"no card in your hand":             func(s *Save) { s.Delve.Hand[0] = nil },
 		"no card in your deck":             func(s *Save) { s.Delve.Deck[0] = nil },
+		"invalid stair deck":               func(s *Save) { s.Delve.Deck[0].ID = "bone_king" },
 		"retired placement board":          func(s *Save) { s.Delve.Stair = nil },
 		"this save is version 20":          func(s *Save) { s.Version = 20 },
 		"invalid saved loadout":            func(s *Save) { s.You.Worn = []int{s.You.Cards[0].Num, s.You.Cards[0].Num} },

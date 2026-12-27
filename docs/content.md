@@ -59,7 +59,7 @@ effect {
 }
 ```
 
-[Every keyword](../sim/keywords.go) · [Working example](../assets/content/board/terrain/heavy_silence.lua)
+[Every keyword](../sim/keywords.go)
 
 ### Power budget
 
@@ -145,7 +145,7 @@ For a [move you can stop](../assets/content/README.md#stop-something), use a lis
 
 ## The board
 
-Check [which cards the stair can deal](../sim/stair_deal.go) before adding one to a dungeon. A card in a deck can still be ineligible. For example, the stair leaves out terrain and events that need a gamble or a card exchange.
+A level deck can contain ordinary monsters, prizes and events. [The loader](../sim/content_delve.go) checks that the Stair can deal a hand and link each row at every alert level. Keepers, elites, loot and surviving summons enter separately.
 
 [Board cards, stops and teams](../sim/content_delve.go) · [Arrival rules](../sim/delve_rules.go) · [Board actions in Lua](../sim/scripts_row.go)
 

@@ -24,7 +24,7 @@ func TestEveryKeeperGetsAnUberFinisher(t *testing.T) {
 		if card.Kind != sim.KeeperCard {
 			continue
 		}
-		if keeper := string(card.Bands[0][0]); !worthy(l, keeper) {
+		if keeper := string(card.KeeperTeam[0]); !worthy(l, keeper) {
 			t.Errorf("%s isn't in assets/look/moves/ubers.lua", keeper)
 		}
 	}

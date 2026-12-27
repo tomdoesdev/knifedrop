@@ -1,10 +1,3 @@
-delve_card {
-  id = "tripwire", name = "Tripwire", kind = "terrain",
-  on_held = { grow() },
-  on_won = { grow() },
-  on_fight = { gain("on_tripwire", { 1, 1, 2 }) },
-}
-
 aura {
   id = "on_tripwire", name = "Tripwire", max_stacks = 7,
   before_fight = { shuffle_in("trip_line", 2), shuffle_in("snare") },

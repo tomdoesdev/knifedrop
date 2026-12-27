@@ -58,17 +58,16 @@ const COINS = {
   fierce: 'sword', mending: 'needle', aegis: 'aegis', alacrity: 'haste', protection: 'plate', stability: 'anchor', leech: 'leech', thorns: 'thorns',
   one_two: 'twice',
   soaked: 'wave', fused: 'bomb', exhausted: 'heart', taunting: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held', scorching: 'flame', kindled: 'flame',
-  caught_breath: 'sun', arriving_tired: 'pip', on_spikes: 'spring', on_loose_floor: 'spring', on_tripwire: 'spring',
-  heavy_silence: 'hush', looming: 'eye', on_edge: 'whet', stoked: 'flame', full_of_breath: 'breath', patient: 'wait', bloodthirsty: 'blood',
+  caught_breath: 'sun', arriving_tired: 'pip',
   deflecting: 'buckler', resounding: 'bell', stomping: 'boots', cleaving: 'sword', snagging: 'hookblade', barbed: 'knuckles', frenzied: 'axe', rupturing: 'blood',
 }
 
 const CARD_ART = {
   pocket_sand: 'sand',
   flurry_of_blows: 'flurry', dazing_headbutt: 'dazing', push_kick: 'pushkick', fake_out: 'fakeout', hammer_fist: 'hammer', wild_swing: 'wildswing', shoulder_barge: 'barge', kick_dirt: 'dirt', steady_breath: 'steady', quick_thinking: 'quick',
-  spike_pit: 'pit', loose_board: 'board', trip_line: 'wire', worn_out: 'wornout',
+  worn_out: 'wornout',
 }
-const PLAIN = 'punch roundhouse headbutt brace guard hunker feint lunge jab sidestep weave breather haymaker throw shove haul lightning totem rain spike trapdoor snare fumble daze strain trip grit'
+const PLAIN = 'punch roundhouse headbutt brace guard hunker feint lunge jab sidestep weave breather haymaker throw shove haul lightning totem rain fumble daze strain trip grit'
 const HUES = { attack: '#b8372b', defend: '#24599b', trick: '#a4620f', storm: '#1c6a75', ground: '#55506f', junk: '#3a2147', item: '#4d6b45' }
 
 // An item, the colours it's made of, and the symbol that it's cut from.
@@ -81,16 +80,16 @@ const ITEMS = {
 const thing = (id, fill, cut) => `<g transform="translate(5 7)" style="color:${K};--cut:${K}">${ICONS[id]}</g><g style="color:${fill};--cut:${cut}">${ICONS[id]}</g>`
 
 const BOARD = {
-  heavy_silence: ROOMS.silence, blood_in_the_air: ROOMS.blood, thin_air: ROOMS.thin_air, spike_trap: ROOMS.spikes, loose_floor: ROOMS.loose, tripwire: ROOMS.wire, unknown_memory: ROOMS.memory, chest: ROOMS.chest, quiet_corner: ROOMS.quiet, coffin: ROOMS.coffin, prisoner: ROOMS.prisoner,
+  unknown_memory: ROOMS.memory, chest: ROOMS.chest, quiet_corner: ROOMS.quiet,
   trinket: () => glow(200, 130, 130, .5) + P('#6b4526', '140,150 260,146 264,178 136,178') + P('#94643a', '140,150 260,146 258,156 142,160') + `<g transform="translate(164 72) scale(1.15)" style="color:#ffc85a;--cut:#8a4a1a">${ICONS.keepsake}</g>`,
   hoard: () => glow(200, 130, 190, .6) + P('#e0b050', '70,178 110,140 160,150 200,112 246,146 292,136 334,178') + P('#ffc85a', '70,178 110,140 160,150 150,178', '200,112 246,146 230,178 190,178') + P('#fff0c4', '196,118 206,120 200,128', '120,150 130,150 126,158', '270,150 280,152 274,160') + `<g transform="translate(116 84) scale(.9)" style="color:#c9cbe0;--cut:${K}">${ICONS.sword}</g>` + `<g transform="translate(236 92) scale(.8)" style="color:#bfe9f2;--cut:#5a9fc0">${ICONS.pip}</g>`,
   collar: () => glow(200, 120, 140, .35) + `<g transform="translate(142 56) scale(1.8)" style="color:#d96bf5;--cut:${K}">${ICONS.collar}</g>`,
   standing_totem: () => glow(200, 90, 150, .3) + `<g transform="translate(136 46) scale(2.06)" style="color:#c98a4a;--cut:${K}">${ICONS.totem}</g>`,
 }
-const KINDS = { empty: 'empty', monster: 'monster', keeper: 'monster', terrain: 'terrain', prize: 'prize', treasure: 'prize', event: 'event' }
+const KINDS = { empty: 'empty', monster: 'monster', keeper: 'monster', prize: 'prize', treasure: 'prize', event: 'event' }
 
 // Frames, from the outlines in kit.css.
-const FRAMES = { attack: 'attack', defend: 'defend', trick: 'trick', storm: 'storm', ground: 'ground', junk: 'junk', item: 'tool', monster: 'monster', keeper: 'monster', terrain: 'terrain', prize: 'prize', treasure: 'prize', event: 'happening', tool: 'tool' }
+const FRAMES = { attack: 'attack', defend: 'defend', trick: 'trick', storm: 'storm', ground: 'ground', junk: 'junk', item: 'tool', monster: 'monster', keeper: 'monster', prize: 'prize', treasure: 'prize', event: 'happening', tool: 'tool' }
 function outline(cls) {
   const el = document.createElement('div')
   el.className = cls
@@ -211,7 +210,7 @@ const JOBS = {
   },
   async missing() { await save('no-picture.png', await paint(wrap(NO_PICTURE(), [0, 0, 206, 142], 2.5))) },
   async placed() {
-    for (const [id, draw] of Object.entries(PLACED)) await save(`placed/${id}.png`, await paint(wrap(draw(), [0, -20, 240, 240], 2)))
+    for (const [id, draw] of Object.entries({ lightning: PLACED.lightning, totem: PLACED.totem })) await save(`placed/${id}.png`, await paint(wrap(draw(), [0, -20, 240, 240], 2)))
   },
   async rooms() {
     for (const [id, draw] of Object.entries(BOARD)) await save(`board/${id}.png`, await paint(wrap(draw(), [0, 0, 400, 206], 2)))

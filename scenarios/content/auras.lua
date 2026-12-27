@@ -277,7 +277,7 @@ effect {
   id = "debug_follow_through", name = "Debug Follow through",
   text = "when you defeat an enemy, up to {n} leftover damage hits the next enemy behind it",
   on_kill = { spill(n) },
-  after = { "bloodlust", "debug_whos_next" },
+  after = { "debug_whos_next" },
 }
 
 aura { id = "debug_pile_up", name = "Debug Pile-up", max_stacks = 1, effects = { debug_pile_up = 3 } }

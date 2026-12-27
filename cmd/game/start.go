@@ -162,7 +162,7 @@ func findsIn(d sim.DelvePlan) []sim.DelveCardID {
 
 func isFind(id sim.DelveCardID) bool {
 	k := id.Kind()
-	return k.Kind != sim.Monsters && k.Kind != sim.KeeperCard && k.UsableOnStair()
+	return k.Kind == sim.Prize || k.Kind == sim.Happening
 }
 
 // ending is how it all turned out.

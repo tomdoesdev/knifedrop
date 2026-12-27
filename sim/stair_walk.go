@@ -314,17 +314,15 @@ func (m *muster) stairOpening() {
 	m.AllEnemies = append(m.AllEnemies, ruled(onDeeper, d.Level-1, "Your level of the dungeon")...)
 	m.Enemies = lineUp(m.who)
 	if m.Keeper {
-		neverWaits(m.Enemies, d.Plan().Keeper.Kind().Bands[0][0])
+		neverWaits(m.Enemies, d.Plan().Keeper.Kind().KeeperTeam[0])
 	}
 }
 
 func (m *muster) standingAuras() {
 	for _, c := range m.d.Stair.Echoes {
-		for _, near := range c.Kind().beside {
-			for _, r := range near.does {
-				m.AllEnemies = append(m.AllEnemies, r.gives(r.n.At(c.Level), c.Name()))
-				m.because("%s affects the next fight", c.Name())
-			}
+		for _, r := range c.Kind().onNextFight {
+			m.AllEnemies = append(m.AllEnemies, r.gives(r.n.At(c.Level), c.Name()))
+			m.because("%s affects the next fight", c.Name())
 		}
 	}
 }

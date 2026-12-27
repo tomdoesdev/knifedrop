@@ -9,8 +9,7 @@
 delve_card {
   id = "champion", name = "Fallen Champion", kind = "monster", classes = { "pugilist" },
   teams = { { "champion", "cutthroat" }, { "champion", "cutthroat" }, { "champion", "cutthroat", "goblin_slinger" } },
-  enemies = { { "champion", "cutthroat", "goblin", "goblin_slinger", "goblin" } },
-  gains = { { apply_one("fierce", 2) }, { apply_one("stability") } }, merged = { "Two Champions", "Three Champions" },
+  gains = { { apply_one("fierce", 2) }, { apply_one("stability") } },
 }
 
 -- Quick hits that open you up, and then the one that counts.
@@ -26,8 +25,7 @@ enemy {
 delve_card {
   id = "stormcaller", name = "Stormcaller", kind = "monster", classes = { "shaman" },
   teams = { { "skeleton_warrior", "stormcaller" }, { "skeleton_warrior", "stormcaller" }, { "skeleton_brute", "stormcaller", "drummer" } },
-  enemies = { { "skeleton_warrior", "skeleton_warrior", "stormcaller", "drummer", "archer" } },
-  gains = { { apply("mending", 2) }, { apply("protection", 1) } }, merged = { "Two Stormcallers", "Three Stormcallers" },
+  gains = { { apply("mending", 2) }, { apply("protection", 1) } },
 }
 
 -- Safe behind a guard, and worse every turn you leave it there.
@@ -43,8 +41,7 @@ enemy {
 delve_card {
   id = "butcher", name = "Red Butcher", kind = "monster", classes = { "berserker" },
   teams = { { "butcher", "whelp" }, { "butcher", "whelp" }, { "butcher", "whelp", "whelp" } },
-  enemies = { { "butcher", "whelp", "whelp", "goblin", "whelp" } },
-  gains = { { apply_one("fierce", 3) }, { apply("gnawing") } }, merged = { "Two Butchers", "Three Butchers" },
+  gains = { { apply_one("fierce", 3) }, { apply("gnawing") } },
 }
 
 -- Every hit you don't block heals it, so don't let this one go on for long.
@@ -60,8 +57,7 @@ enemy {
 delve_card {
   id = "poacher", name = "Poacher", kind = "monster", classes = { "trapper" },
   teams = { { "hound", "poacher" }, { "hound", "poacher" }, { "hound", "stalker", "poacher" } },
-  enemies = { { "hound", "whelp", "poacher", "whelp", "stalker" } },
-  gains = { { apply_one("fierce", 2) }, { apply("harrying") } }, merged = { "Two Poachers", "Three Poachers" },
+  gains = { { apply_one("fierce", 2) }, { apply("harrying") } },
 }
 
 -- Fumbles and wounds from the back of the line, while the hound keeps you busy.

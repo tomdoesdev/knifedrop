@@ -1,11 +1,4 @@
--- The Rats card, and who's in it. docs/content.md#enemies has every field of an enemy, and
--- docs/content.md#the-board has the ones of a card on the board.
---
--- Each list in "enemies" is one band you could meet, picked when you first see the card. A
--- group is the first three, four, or five of them, by its size, so whoever's last only comes
--- when it's big. Every band needs something at the front, and something worth reaching.
--- "gains" is what levels 2 and 3 let them do, and "merged" is what two or three cards of them
--- on top of each other are called. All names and numbers are examples.
+-- Each alert tier has a team. Levels 2 and 3 add the listed bonuses.
 
 delve_card {
   id = "rats", name = "Rats", kind = "monster", becomes = "trinket", on_held = { grow() },
@@ -15,14 +8,7 @@ delve_card {
     { "rat", "plague_rat", "giant_rat" },
     { "giant_rat", "plague_rat", "brood_rat" },
   },
-  enemies = {
-    { "rat", "rat", "giant_rat", "rat", "plague_rat" },
-    { "giant_rat", "rat", "plague_rat", "rat", "brood_rat" },
-    { "rat", "rat", "brood_rat", "plague_rat", "giant_rat" },
-    { "rat", "plague_rat", "rat", "giant_rat", "rat" },
-  },
   gains = { { apply("gnawing") }, { apply("grasping") } },
-  merged = { "Pack of Rats", "Swarm of Rats" },
 }
 
 -- What fighting them beside another kind does to them.

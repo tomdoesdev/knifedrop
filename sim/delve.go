@@ -39,8 +39,8 @@ type Delve struct {
 	Resume Phase        `json:"resume,omitempty"` // after loot found while walking or at a map stop
 	Found  []Found      `json:"found,omitempty"`
 
-	Tired     bool      `json:"tired,omitempty"`     // no gap crossed since the last fight
-	Rested    bool      `json:"rested,omitempty"`    // the last thing you crossed was a gap
+	Tired     bool      `json:"tired,omitempty"`     // no rest since the last fight
+	Rested    bool      `json:"rested,omitempty"`    // you rested on the last step
 	Victories []Victory `json:"victories,omitempty"` // fights won in this board
 
 	Travel // where you are on this level's map

@@ -10,13 +10,7 @@ delve_card {
     { "ogre", "cutthroat", "goblin_slinger" },
     { "ogre", "cutthroat", "archer" },
   },
-  enemies = {
-    { "ogre", "goblin", "goblin_slinger", "goblin", "cutthroat" },
-    { "ogre", "cutthroat", "goblin_slinger", "goblin", "goblin" },
-    { "ogre", "goblin", "cutthroat", "goblin_slinger", "goblin_slinger" },
-  },
   gains = { { apply("crushing") }, { apply("stability") } },
-  merged = { "Ogre Brothers", "Ogre Clan" },
 }
 
 -- What fighting them beside another kind does to them.

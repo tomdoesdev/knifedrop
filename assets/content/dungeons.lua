@@ -41,11 +41,9 @@ delve {
   end,
   levels = {
     { deck = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre",
-               "heavy_silence", "heavy_silence", "blood_in_the_air", "thin_air", "spike_trap",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" }, map = map(2) },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" }, map = map(2) },
     { deck = { "rats", "skeletons", "skeletons", "ghouls", "ogre", "ogre",
-               "heavy_silence", "heavy_silence", "blood_in_the_air", "thin_air", "spike_trap",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" }, map = map(3) },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" }, map = map(3) },
   },
 }
 
@@ -54,15 +52,12 @@ delve {
   keeper = "abbess", finds = finds, on_win = learn,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
-    row:shuffle_in("thin_air", 2)
   end,
   levels = {
     { deck = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre",
-               "thin_air", "thin_air", "heavy_silence", "blood_in_the_air", "loose_floor",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" }, map = map(2) },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" }, map = map(2) },
     { deck = { "rats", "rats", "skeletons", "ghouls", "ogre", "ogre",
-               "thin_air", "thin_air", "heavy_silence", "blood_in_the_air", "loose_floor",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" }, map = map(3) },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" }, map = map(3) },
   },
 }
 
@@ -71,14 +66,11 @@ delve {
   keeper = "furnace", finds = finds, on_win = learn,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
-    row:shuffle_in("blood_in_the_air", 2)
   end,
   levels = {
     { deck = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre",
-               "blood_in_the_air", "blood_in_the_air", "heavy_silence", "thin_air", "tripwire",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" }, map = map(2) },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" }, map = map(2) },
     { deck = { "rats", "rats", "skeletons", "ghouls", "ogre", "ogre",
-               "blood_in_the_air", "blood_in_the_air", "heavy_silence", "thin_air", "tripwire",
-               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" }, map = map(3) },
+               "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" }, map = map(3) },
   },
 }

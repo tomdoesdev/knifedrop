@@ -9,7 +9,7 @@ import (
 
 // RunVersion changes when a save or a recorded seed would produce a different
 // run, including changes to command numbers and the order of dungeon deals.
-const RunVersion = 21
+const RunVersion = 22
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
@@ -235,13 +235,18 @@ func (t Travel) has(stop int) bool { return stop >= 0 && stop < len(t.Stops) }
 
 // checkContents makes sure that everything on the board, and around it, exists.
 func (d *Delve) checkContents() error {
-	return cmp.Or(checkCards("in your deck", d.Deck), d.checkFound())
+	if err := checkCards("in your deck", d.Deck); err != nil {
+		return err
+	}
+	if !ValidStairDeck(d.Deck) {
+		return errors.New("invalid stair deck")
+	}
+	return d.checkFound()
 }
 
 // checkLayout is for everything you can see and move.
 func checkLayout(row, hand []*DelveCard) error {
-	placed := slices.DeleteFunc(slices.Clone(row), func(c *DelveCard) bool { return c == nil }) // these can have gaps
-	return cmp.Or(checkCards("on the board", placed), checkCards("in your hand", hand))
+	return cmp.Or(checkCards("on the board", row), checkCards("in your hand", hand))
 }
 
 // checkFound makes sure there's something to choose from, if you're choosing.

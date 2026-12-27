@@ -1,10 +1,3 @@
-delve_card {
-  id = "loose_floor", name = "Loose Floor", kind = "terrain",
-  on_held = { grow() },
-  on_won = { grow() },
-  on_fight = { gain("on_loose_floor", { 1, 1, 2 }) },
-}
-
 aura {
   id = "on_loose_floor", name = "Loose floor", max_stacks = 7,
   before_fight = { shuffle_in("loose_board", 2), shuffle_in("trapdoor") },

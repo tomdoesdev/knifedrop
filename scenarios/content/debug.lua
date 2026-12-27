@@ -239,7 +239,7 @@ card {
 delve_card {
   id = "debug_left_standing", name = "Debug Stand", kind = "event", stands_for = "debug_stand",
   on_reach = { catch_breath() },
-  beside = { monster = { apply("vulnerability", 2) } },
+  on_next_fight = { apply("vulnerability", 2) },
 }
 
 -- Equipment. The auras are the real ones, unless they give you a card.

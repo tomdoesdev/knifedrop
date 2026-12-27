@@ -20,11 +20,9 @@ local function map(elites)
 end
 
 local first = { "rats", "rats", "skeletons", "skeletons", "ghouls", "ogre",
-                "heavy_silence", "heavy_silence", "blood_in_the_air", "thin_air", "spike_trap",
-                "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" }
+                "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" }
 local second = { "rats", "skeletons", "skeletons", "ghouls", "ogre", "ogre",
-                 "heavy_silence", "heavy_silence", "blood_in_the_air", "thin_air", "spike_trap",
-                 "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner", "coffin", "prisoner" }
+                 "unknown_memory", "unknown_memory", "unknown_memory", "chest", "chest", "quiet_corner" }
 
 delve {
   id = "debug_dungeon", name = "Debug Dungeon", text = "For tests",
@@ -48,7 +46,6 @@ delve {
   keeper = "abbess", finds = finds,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
-    row:shuffle_in("thin_air", 2)
   end,
   on_win = function(row, fight) row:gain_memories(fight.danger) end,
   levels = { { deck = first, map = map(1) }, { deck = second, map = map(2) } },
@@ -59,7 +56,6 @@ delve {
   keeper = "furnace", finds = finds,
   on_notice = function(row)
     row:shuffle_in("hound", 1)
-    row:shuffle_in("blood_in_the_air", 2)
   end,
   on_win = function(row, fight) row:gain_memories(fight.danger) end,
   levels = { { deck = first, map = map(1) }, { deck = second, map = map(2) } },
@@ -132,20 +128,17 @@ delve_card { id = "debug_refuge", name = "Debug Refuge", kind = "event", on_reac
 delve_card {
   id = "debug_first_elite", name = "Debug First Elite", kind = "monster", classes = { "debug_first" },
   teams = { { "debug_giant_rat", "debug_rat" }, { "debug_giant_rat", "debug_rat" }, { "debug_giant_rat", "debug_rat" } },
-  enemies = { { "debug_giant_rat", "debug_rat", "debug_rat", "debug_rat", "debug_rat" } },
-  gains = { { apply("fierce") }, { apply("fierce") } }, merged = { "Two of them", "Three of them" },
+  gains = { { apply("fierce") }, { apply("fierce") } },
 }
 delve_card {
   id = "debug_second_elite", name = "Debug Second Elite", kind = "monster", classes = { "debug_second" },
   teams = { { "debug_giant_rat", "debug_rat" }, { "debug_giant_rat", "debug_rat" }, { "debug_giant_rat", "debug_rat" } },
-  enemies = { { "debug_giant_rat", "debug_rat", "debug_rat", "debug_rat", "debug_rat" } },
-  gains = { { apply("fierce") }, { apply("fierce") } }, merged = { "Two of them", "Three of them" },
+  gains = { { apply("fierce") }, { apply("fierce") } },
 }
 delve_card {
   id = "debug_third_elite", name = "Debug Third Elite", kind = "monster", classes = { "debug_third" },
   teams = { { "debug_giant_rat", "debug_rat" }, { "debug_giant_rat", "debug_rat" }, { "debug_giant_rat", "debug_rat" } },
-  enemies = { { "debug_giant_rat", "debug_rat", "debug_rat", "debug_rat", "debug_rat" } },
-  gains = { { apply("fierce") }, { apply("fierce") } }, merged = { "Two of them", "Three of them" },
+  gains = { { apply("fierce") }, { apply("fierce") } },
 }
 
 -- Short test routes can separate encounters without changing health or loot.
@@ -155,6 +148,5 @@ delve_card { id = "debug_passage", name = "Debug Passage", kind = "event", on_re
 delve_card {
   id = "debug_pack", name = "Debug Pack", kind = "monster",
   teams = { { "debug_rat", "debug_rat" } },
-  enemies = { { "debug_rat", "debug_rat", "debug_rat", "debug_rat", "debug_rat" } },
   gains = { { apply("harrying") }, { apply("harrying") } },
 }

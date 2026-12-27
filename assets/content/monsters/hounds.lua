@@ -8,13 +8,7 @@ delve_card {
     { "hound", "stalker", "whelp" },
     { "hound", "stalker", "hound" },
   },
-  enemies = {
-    { "hound", "whelp", "whelp", "hound", "stalker" },
-    { "hound", "stalker", "whelp", "whelp", "hound" },
-    { "hound", "hound", "whelp", "stalker", "whelp" },
-  },
   gains = { { apply_one("calling") }, { apply("harrying") } },
-  merged = { "Hunting Hounds", "The Wild Hunt" },
 }
 
 enemy {

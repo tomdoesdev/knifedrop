@@ -1,5 +1,5 @@
 delve_card {
-  id = "bone_king", name = "The Bone King", kind = "keeper", tags = { "undead" }, enemies = { { "bone_king", "skeleton_warrior", "archer" } },
+  id = "bone_king", name = "The Bone King", kind = "keeper", enemies = { { "bone_king", "skeleton_warrior", "archer" } },
 }
 
 enemy {

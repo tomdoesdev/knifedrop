@@ -34,8 +34,8 @@ func (s DelveSetup) exactStair(start sim.DelveStart, plan sim.DelvePlan) (sim.De
 	if err := s.fill(&start); err != nil {
 		return start, err
 	}
-	if !sim.ValidStairCards(start.Hand) || !sim.ValidStairCards(start.Deck) {
-		return start, errors.New("invalid stair hand")
+	if !sim.ValidStairCards(start.Hand) || !sim.ValidStairDeck(start.Deck) {
+		return start, errors.New("invalid stair hand or deck")
 	}
 	return s.readForks(start)
 }

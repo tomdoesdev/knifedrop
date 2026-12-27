@@ -1,20 +1,14 @@
 -- The Ghouls card, and who's in it.
 
 delve_card {
-  id = "ghouls", name = "Ghouls", kind = "monster", tags = { "undead" }, becomes = "trinket", on_held = { grow() },
+  id = "ghouls", name = "Ghouls", kind = "monster", becomes = "trinket", on_held = { grow() },
   -- Stair teams at low, rising and high alert. The first two also form a mixed side.
   teams = {
     { "ghoul", "crawler", "crawler" },
     { "ghoul", "gravedigger", "crawler" },
     { "ghoul", "archer", "gravedigger" },
   },
-  enemies = {
-    { "ghoul", "crawler", "crawler", "ghoul", "gravedigger" },
-    { "ghoul", "crawler", "gravedigger", "crawler", "ghoul" },
-    { "ghoul", "skeleton_warrior", "crawler", "crawler", "archer" },
-  },
   gains = { { apply("harrying") }, { apply("crushing") } },
-  merged = { "Ghoul Pack", "Ghoul Feast" },
 }
 
 -- What fighting them beside another kind does to them.

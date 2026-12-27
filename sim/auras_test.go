@@ -415,8 +415,7 @@ func TestConditionsShowTheirTotal(t *testing.T) {
 		stacks int
 		want   string
 	}{
-		{"looming", 7, "slow attacks do 7 more damage for each turn they take to land"},
-		{"looming", 99, "slow attacks do 20 more damage for each turn they take to land"},
+		{"fierce", 120, "hits do 99 more damage"},
 		{"fierce", 3, "hits do 3 more damage"},
 		{"mending", 3, "heals 3 health each turn"},
 	} {

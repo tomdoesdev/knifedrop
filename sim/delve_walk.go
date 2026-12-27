@@ -63,7 +63,7 @@ func (d *Delve) sharedCommands() []Command {
 	return all
 }
 
-// catchBreath is what a gap does for you, and so does anywhere you can stop.
+// catchBreath clears fatigue for the next fight.
 func (v *delver) catchBreath() { v.Delve.Tired, v.Delve.Rested = false, true }
 
 // ease gets rid of some of the Strain in your deck, if there is any.

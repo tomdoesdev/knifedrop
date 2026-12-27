@@ -82,8 +82,6 @@ func kindSign(k sim.DelveKind) string {
 	switch k {
 	case sim.Monsters, sim.KeeperCard:
 		return "fang"
-	case sim.Terrain:
-		return "hill"
 	case sim.Happening:
 		return "event"
 	}

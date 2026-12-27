@@ -7,7 +7,7 @@ import (
 )
 
 // These are for scripts that aren't about a fight: a dungeon's hooks, what a prize pays,
-// what a challenge asks for, and which cards suit you.
+// and which cards suit you.
 
 // rowFields is everything a script can know about the board. Leave out anything that's
 // hidden from the player, because a card's text can't warn them about it.
@@ -107,6 +107,9 @@ func offerCards(L *lua.LState) int {
 // shuffleIn puts some cards in the deck.
 func shuffleIn(L *lua.LState) int {
 	v, id := viewed[*delver](L, "row"), known[DelveCardID](L, 2, "delve card")
+	if !id.Kind().dealable() {
+		L.RaiseError("cannot shuffle %q into a stair deck", id)
+	}
 	for range amount(L, 3) {
 		v.Delve.Deck = append(v.Delve.Deck, v.Delve.newCard(id, 1))
 	}

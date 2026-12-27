@@ -9,32 +9,12 @@ import (
 	lua "github.com/yuin/gopher-lua"
 )
 
-// The dungeon is a board of cards. Each round, you set some out, and then walk past
-// them, a floor at a time. The monsters among them are fights.
-//
-//   - This file is what the cards are, and what's in each dungeon.
-//   - delve.go is where you are, and the rounds and levels.
-//   - delve_deal.go is what you're dealt, and what you find.
-//   - delve_map.go is the map of a level, and the paths you take across it.
-//   - delver.go is you in it, for everything that happens apart from the fights.
-//   - delve_place.go is setting out the board.
-//   - delve_walk.go is walking it, and what happens on the way.
-//   - delve_row.go is what cards do to each other, and what's ahead of you.
-//   - delve_board.go is the shape of the board, and what touches what.
-//   - delve_events.go is gambles, and whoever looks after a card for you.
-//   - delve_danger.go is how dangerous a fight is, and what prizes pay for that.
-//   - delve_challenges.go is what terrain dares you to do, and how it judges you.
-//   - delve_unknown.go is unknown memories, and the cards you can find in them.
-//
-// The code still says "row" for all the places on the board, in the order you walk them.
-
 type (
 	DelveCardID string
 	DelveKind   string
 )
 
 const (
-	Terrain    DelveKind = "terrain"
 	Prize      DelveKind = "prize"
 	Monsters   DelveKind = "monster"
 	KeeperCard DelveKind = "keeper"
@@ -42,13 +22,11 @@ const (
 	Happening  DelveKind = "event"
 )
 
-var delveKinds = []DelveKind{Monsters, KeeperCard, Treasure, Happening, Terrain, Prize}
+var delveKinds = []DelveKind{Monsters, KeeperCard, Treasure, Happening, Prize}
 
 const (
 	TopLevel   = 3 // the highest level a card can reach
-	TopSize    = 3 // the biggest group of monsters there can be on one card
-	smallest   = 3 // how many are in a group of size 1. Each size after adds one more
-	MostMerged = 3
+	keeperSize = 3
 )
 
 // Levels is a number for each level a card can reach.
@@ -64,38 +42,29 @@ type DelveCardKind struct {
 	ID      DelveCardID
 	Name    string
 	Kind    DelveKind
-	Tags    []string
 	Becomes DelveCardID
 	Says    string   // what a function of its own does, because its text can't be written from that
 	own     ownSigns // the same, in signs
 
 	// What happens at each moment. These are the hooks a card has in Lua.
-	onReach   []rowDeed  // you get to it
-	onPast    []rowDeed  // you're past it
-	onHeld    []rowDeed  // a round ends, and it's still in your hand
-	onDescend []rowDeed  // you go down a level, and it's still in your hand
-	onWon     []rowDeed  // you win a fight it touches
-	onGiven   []rowDeed  // a round ends, and it's looking after a card. It happens to that card
-	onClaim   callback   // for a prize, when the round ends
-	appears   callback   // whether you could meet it yet, or nil if you always could
-	Challenge *Challenge // for terrain, if it dares you to do anything
-	Gamble    *Gamble    // for an event, if it could go well or badly
+	onReach   []rowDeed // you get to it
+	onPast    []rowDeed // you're past it
+	onHeld    []rowDeed // you commit while holding it
+	onDescend []rowDeed // you go down a level, and it's still in your hand
+	onClaim   callback  // for a prize when a fight supplies its danger
+	appears   callback  // whether you could meet it yet, or nil if you always could
 
-	// What it's worth when the round ends.
+	// Immediate loot.
 	Items, Collars Levels
 	Classes        []ClassID // who an elite can teach you to be. Nobody else has any
 	StandsFor      CardID    // what this was in a fight, if you can leave it standing
 
-	beside  []nearby // what it does to the cards beside it
-	forEach []nearby // and what it gets for each of them
-
 	// Monsters.
-	Bands  [][]EnemyID // who might be there. A group is the first few of one of these
-	gains  [][]rowDeed // what each level after the first adds
-	Merged []string    // what two are called on top of each other, and then three
+	KeeperTeam  []EnemyID
+	onNextFight []rowDeed   // what a surviving summon gives enemies next time
+	gains       [][]rowDeed // what each level after the first adds
 
-	debug   bool
-	onFight []rowDeed // opening auras from adjacent terrain
+	debug bool
 }
 
 // Pair is what two different kinds of monster do for each other.
@@ -159,13 +128,6 @@ func (id DelveCardID) Kind() DelveCardKind { return lookup(loaded.delveCards, id
 
 func (id DelveCardID) Known() bool { _, ok := loaded.delveCards[id]; return ok }
 
-func (k DelveCardKind) has(tag string) bool {
-	return string(k.Kind) == tag || string(k.ID) == tag || slices.Contains(k.Tags, tag)
-}
-
-// Bad says whether it's something you have to deal with.
-func (k DelveCardKind) Bad() bool { return k.Kind == Monsters || k.Kind == Terrain }
-
 // Appears is whether you could meet it, at a level of threat.
 func (k DelveCardKind) Appears(seen int) bool {
 	return k.appears == nil || lua.LVAsBool(k.appears(seen))
@@ -212,7 +174,7 @@ func (c *DelveCard) Who() []EnemyID {
 	}
 	k := c.Kind()
 	if k.Kind == KeeperCard {
-		return k.Bands[0]
+		return k.KeeperTeam
 	}
 	return k.Teams[0]
 }

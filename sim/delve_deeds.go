@@ -24,7 +24,6 @@ type rowDeed struct {
 	aura   AuraID                            // which one it gives someone
 	yours  bool                              // that's you, and not the monsters
 	leader bool                              // only one of the monsters gets it
-	enemy  EnemyID                           // who it lets loose
 
 	show func(n int) Signs // how it says it in signs
 
@@ -37,17 +36,7 @@ type rowDeed struct {
 	needs  string             // what you have to choose for it, if it's an offer: a card, or a fragment
 
 	allowed func(d *Delve, p *Person, c Command) error // whether an offer could do it, if it can't always
-	near    func(who string, n int) string             // to whatever's beside it
-	each    func(who string, n int) string             // for everything beside it
-	starts  func(n int) string                         // when a fight starts
 	can     func(n int) string                         // at a level that monsters have reached
-}
-
-// nearby is what goes on between a card and the ones beside it that match something: a
-// kind, a tag, or an ID.
-type nearby struct {
-	who  string
-	does []rowDeed
 }
 
 // passing is what a deed gets to know about what you're walking past.
@@ -80,7 +69,6 @@ var rowDeeds = map[string]func(*given) rowDeed{
 		r.yours = true
 		r.say = func(n int) string { return "you get " + r.meaning(n, youHave) }
 		r.do = func(v *delver, n int, m passing) { v.last(r.aura, n, r.term.or(r.aura.Kind().usual).Until, m.from) }
-		r.starts = func(n int) string { return "you start the fight with " + r.named(n) }
 		r.show = r.coin(youHave)
 		return r
 	},
@@ -96,10 +84,6 @@ var rowDeeds = map[string]func(*given) rowDeed{
 	"catch_breath": simpleDeed("you start the next fight rested", SignResting, (*delver).catchBreath),
 	"memories":     yourDeed("memories", "gain %d memories", SignLearning, (*delver).recallSome),
 	"offer_memory": yourDeed("cards to choose from", "choose 1 of %d cards to add to your deck", SignFinding, func(v *delver, n int) { v.findMemories(n, 1) }),
-	"follow": func(g *given) rowDeed {
-		id := EnemyID(g.id("an enemy"))
-		return rowDeed{n: once, enemy: id, show: unnumbered(SignSummoning), say: func(int) string { return article(id.Name()) + " joins your next fight" }}
-	},
 	"items": func(g *given) rowDeed {
 		r := findDeed("items", "%d items", SignItems, (*delver).findItems)(g)
 		r.found = plural("item")
@@ -137,9 +121,6 @@ var rowDeeds = map[string]func(*given) rowDeed{
 	// To monsters, or whatever's beside a card.
 	"apply": func(g *given) rowDeed {
 		r := g.rowGift()
-		r.near = func(who string, n int) string { return fmt.Sprintf("%s beside it start with %s", who, r.named(n)) }
-		r.each = func(who string, n int) string { return fmt.Sprintf("%s for each %s beside it", r.named(n), who) }
-		r.starts = func(n int) string { return "monsters start with " + r.named(n) }
 		r.can = func(n int) string { return "each has " + r.meaning(n, theyHave) }
 		r.show = r.coin(theyHave)
 		return r
@@ -223,14 +204,6 @@ func (r rowDeed) coin(on holder) func(int) Signs {
 		coin.On = on
 		return Signs{coin}
 	}
-}
-
-// on is whose aura it is.
-func (r rowDeed) on() holder {
-	if r.yours {
-		return youHave
-	}
-	return theyHave
 }
 
 // happen does everything in a list, unless something in it ends the run.

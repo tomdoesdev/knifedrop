@@ -66,7 +66,13 @@ func (b Board) validFork(row []*DelveCard, link []int, i int) bool {
 	return len(link) > 0
 }
 
-// ValidStairCards excludes things that need the old placement rules.
+// ValidStairDeck also applies to scripted draws and saved decks, which
+// bypass the Lua level checks.
+func ValidStairDeck(deck []*DelveCard) bool {
+	return !slices.ContainsFunc(deck, func(c *DelveCard) bool { return c == nil || c.Fixed || !c.Kind().dealable() })
+}
+
+// ValidStairCards checks loose cards in exact hands and rows.
 func ValidStairCards(cards []*DelveCard) bool {
 	return !slices.ContainsFunc(cards, func(c *DelveCard) bool { return !stairCard(c) })
 }
@@ -75,15 +81,16 @@ func stairCard(c *DelveCard) bool {
 	if c == nil || c.Fixed {
 		return false
 	}
-	return c.Kind().UsableOnStair()
+	k := c.Kind()
+	return k.Kind == Treasure || k.dealable()
 }
 
-// UsableOnStair allows previews and generation to use the same pool.
-func (k DelveCardKind) UsableOnStair() bool {
-	return k.Kind == Monsters || k.Kind == Prize || k.Kind == Treasure || k.Kind == Happening && k.Gamble == nil && k.onGiven == nil
+// Loot can appear in a scripted preview. Random draws exclude it, along
+// with Keepers, elites and the effects of surviving summons.
+func (k DelveCardKind) dealable() bool {
+	return k.Kind == Monsters && len(k.Classes) == 0 || k.Kind == Prize || k.Kind == Happening && k.StandsFor == ""
 }
 
-// Exact deals bypass random layout but use normal band selection and guards.
 func (v *delver) enterStair(s DelveStart) {
 	d := v.Delve
 	if s.Shape == (Board{}) {
@@ -110,7 +117,6 @@ func (v *delver) enterStair(s DelveStart) {
 	for _, id := range s.Deck {
 		d.Deck = append(d.Deck, d.newCard(id.ID, id.Level))
 	}
-	d.trimDeck()
 }
 
 func (v *delver) stairCopy(c *DelveCard) *DelveCard {
@@ -128,21 +134,17 @@ func (v *delver) stairTeam(c *DelveCard) {
 	if c.Kind().Kind != Monsters {
 		return
 	}
-	// Teams are authored for alert tiers. Avoid rolling a legacy band
-	// only to overwrite it, or upgrading the same retained copy twice.
+	// Retained monsters only pay for levels gained outside alert upgrades.
 	if more := leastLevel(v.Delve.Alert) - c.Level; more > 0 {
 		c.Level += more
 		c.Free += more
 	}
 	teams := c.Kind().Teams
-	if len(teams) > 0 {
-		c.Band = teams[min(v.Delve.Alert/2, len(teams)-1)]
-	}
+	c.Band = teams[min(v.Delve.Alert/2, len(teams)-1)]
 }
 
 func (v *delver) startStair() {
 	d := v.Delve
-	d.trimDeck()
 	d.Round++
 	d.SetOut = v.Health
 	d.At, d.Phase, d.Alert, d.Row = -1, Placing, d.Seen, nil
@@ -176,21 +178,14 @@ func (v *delver) dealStair() {
 	}
 }
 
-// trimDeck removes retired terrain and exchanges on refill. Keeping them
-// would leak unusable cards into every later save, preview and deck count.
-func (d *Delve) trimDeck() {
-	d.Deck = slices.DeleteFunc(d.Deck, func(c *DelveCard) bool { return !stairCard(c) })
-}
-
 // drawSlot searches the remaining deck before refilling. Ineligible cards
 // stay available for later threat tiers. Never reroll until a match appears.
 func (v *delver) drawSlot(want func(DelveCardKind) bool) *DelveCard {
 	d := v.Delve
-	eligible := func(c *DelveCard) bool { return stairCard(c) && c.Kind().Appears(d.Seen) && want(c.Kind()) }
+	eligible := func(c *DelveCard) bool { return c.Kind().Appears(d.Seen) && want(c.Kind()) }
 	i := slices.IndexFunc(d.Deck, eligible)
 	if i < 0 {
 		d.refill()
-		d.trimDeck()
 		shuffled(v.luck(), d.Deck)
 		v.emit(Event{Kind: DeckRefilled})
 		i = slices.IndexFunc(d.Deck, eligible)

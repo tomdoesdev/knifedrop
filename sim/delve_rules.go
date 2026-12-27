@@ -5,8 +5,8 @@ package sim
 //
 // To add one, put it in rulesForYou or rulesForThem, and look for it with ruled where it matters.
 const (
-	onTired  = "on_tired"  // you're in a fight, with no gap since the last one
-	onRested = "on_rested" // you left a gap just before it
+	onTired  = "on_tired"  // you're in a fight, without resting since the last one
+	onRested = "on_rested" // you rested just before it
 	onDeeper = "on_deeper" // for every level you've gone down, for everyone you fight
 	onCollar = "on_collar" // for every collar you've found, for the Keeper
 )
@@ -20,10 +20,10 @@ var (
 func (in *interpreter) readRule(d *definition) {
 	d.text("name") // which is only for whoever's reading the file
 	for _, field := range rulesForYou {
-		in.rules[field] = append(in.rules[field], in.readRowList(d, field, func(r rowDeed) bool { return r.starts == nil || !r.yours })...)
+		in.rules[field] = append(in.rules[field], in.readRowList(d, field, func(r rowDeed) bool { return r.name != "gain" })...)
 	}
 	for _, field := range rulesForThem {
-		in.rules[field] = append(in.rules[field], in.readRowList(d, field, func(r rowDeed) bool { return r.starts == nil || r.yours })...)
+		in.rules[field] = append(in.rules[field], in.readRowList(d, field, func(r rowDeed) bool { return r.name != "apply" })...)
 	}
 }
 
