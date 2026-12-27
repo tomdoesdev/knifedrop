@@ -180,7 +180,7 @@ func (f *Fight) absorb(c Command) {
 func (f *Fight) standing() []CardID {
 	var all []CardID
 	for _, p := range f.Placed {
-		if p.Card.Kind().stands != nil && !slices.Contains(all, p.Card) {
+		if p.Kind().stands != nil && !slices.Contains(all, p.Card) {
 			all = append(all, p.Card)
 		}
 	}

@@ -13,13 +13,15 @@ import (
 // readCard reads a card of yours, one from the ground, or a negative one.
 func (in *interpreter) readCard(d *definition) CardKind {
 	c := in.cardRules(d)
+	in.readWhileUsed(d, &c)
 	in.readDescription(d, &c)
+	in.readStars(d, &c)
 	return c
 }
 
 // cardRules builds the effects before any description can refer to them.
 func (in *interpreter) cardRules(d *definition) CardKind {
-	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Keywords: readKeywords(d), debug: d.debug}
+	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Keywords: readKeywords(d), Class: ClassID(d.text("class")), debug: d.debug}
 	in.readEnd(d, &c)
 	if d.getsInTheWay() {
 		in.readNegative(d, &c)
@@ -192,8 +194,8 @@ func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
 
 func (in *interpreter) checkCards() error {
 	for _, id := range slices.Sorted(maps.Keys(in.cards)) {
-		if c := in.cards[id]; c.yours() && !c.taught && !c.handed && !c.debug && c.suits == nil {
-			return in.wrong("card", string(id), " isn't in anyone's deck, because no talent gives it to you, nothing puts it in your hand, no chain earns it, and it has no suits, so you can't find it")
+		if c := in.cards[id]; c.yours() && !c.taught && !c.handed && !c.debug && c.suits == nil && c.Class == "" {
+			return in.wrong("card", string(id), " isn't in anyone's deck, because it has no class, no class starts with it, nothing puts it in your hand, no chain earns it, and it has no suits, so you can't find it")
 		}
 	}
 	return nil

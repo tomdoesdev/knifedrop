@@ -5,6 +5,7 @@ Everything a card, item, talent, enemy, or board card can do, to look up while y
 - [Which kind do I need?](#which-kind-do-i-need)
 - [Things that happen in a fight](#things-that-happen-in-a-fight): damage, block, moving enemies, cards
 - [Keywords](#keywords): Retain, Expend, and the rest
+- [Classes, fragments, and stars](#classes-fragments-and-stars): what one copy of a card can gain
 - [Conditions](#conditions): stun, burn, blind, and the rest
 - [When things happen](#when-things-happen): `on_turn`, `on_kill`, and the rest
 - [Scripts](#scripts): `game:damage(target, 4)`, and what you can ask
@@ -150,6 +151,48 @@ give_keywords = { retain = "attack" }
 take_keywords = { expend = "all" }
 ```
 
+## Classes, fragments, and stars
+
+**A class** is whose cards and fragments you're offered. One with a `deck` can start a run. One without can only be your second. `always` is true in every fight, and it's written like an aura:
+
+```lua
+class {
+  id = "pugilist", name = "Pugilist", text = "Your body is your weapon", deck = { "punch", "punch", "guard" },
+  always = { effects = { hardened = 2 }, text = "an attack card gives you Protection {n} until your next turn" },
+}
+```
+
+A card joins a class's rewards with `class = "pugilist"`.
+
+**A memory fragment** changes one copy of a card, for the rest of the run. It's written like an aura, but it only works while you use that card. So it can use any moment or question that comes up then:
+
+```lua
+fragment {
+  id = "ember", class = "shaman", name = "Ember", fits = "attack",
+  text = "each hit applies Burning 2", on_blow = { apply("burning", 2, 2) },
+}
+```
+
+| Field | What it says |
+|---|---|
+| `fits` | Which cards it can go on: a shape such as `"attack"`, a card's `id`, or a list of either. Leave it out for any card |
+| `keywords` | Keywords it gives the card, such as `{ "retain" }` |
+
+**Stars** make one copy of a card better. A card starts with 1. `stars` has what changes with the second, and then the third. Each only says what's different from the star before. `false` takes something away:
+
+```lua
+card {
+  id = "flurry", name = "Flurry", cost = 1, description = "Deal {damage}.", on_use = { damage(2, 2) },
+  stars = {
+    { on_use = { damage(2, 3) } },
+    { description = "Deal {damage}. Each hit gives you Fierce 1.",
+      while_used = { text = "each hit gives you Fierce 1 this turn", on_blow = { gain("fierce", 1, 1) } } },
+  },
+}
+```
+
+`while_used` works on any card. It's written like an aura, and it lasts until the card is done. A card without `stars` can't be improved.
+
 ## Conditions
 
 **Stunning and burning aren't functions.** They're conditions, and you give one by name:
@@ -211,7 +254,7 @@ effect { id = "second_wind", name = "Second wind", text = "when you defeat an en
 | You, around the fight | `before_fight`, `on_fight_start`, `on_fight_end` |
 | You, attacking | `on_attack`, `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_push`, `on_collide`, `on_strike` |
 | You, being attacked | `on_hurt`, `on_unhurt`, `on_dodge`, `on_blind`, `on_blind_early`, `on_landing` |
-| You, on your turn | `on_chain`, `on_finisher`, `on_clear`, `on_overexert`, `on_wait`, `on_act` |
+| You, on your turn | `on_play`, `on_chain`, `on_finisher`, `on_clear`, `on_overexert`, `on_wait`, `on_act` |
 | An enemy | `on_hurting`, `on_miss`, `on_death` |
 
 `size` only works in `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_hurt`, `on_hurting`, and `on_wait`. [Moments](../../docs/content.md#moments) says what it is for each.

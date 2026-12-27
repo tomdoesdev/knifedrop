@@ -39,6 +39,7 @@ type RunSetup struct {
 
 // Bringing is who you are, and what you bring to a fight or a run.
 type Bringing struct {
+	Classes
 	Equipped   []sim.CardID     `json:"equipped,omitempty"` // explicit extra copies for scenarios
 	Adventurer sim.AdventurerID `json:"adventurer,omitempty"`
 	Health     int              `json:"health,omitempty"`
@@ -59,8 +60,9 @@ func (b Bringing) setup() (sim.Setup, error) {
 	return sim.Setup{
 		Adventurer: b.Adventurer, Health: b.Health, Threat: b.Threat,
 		Trees: b.Trees, Talents: b.talents(), Memories: b.Memories, Experience: b.Experience, Keepsakes: b.Keepsakes,
-		Deck: b.Deck, Equipped: b.Equipped,
-	}, cmp.Or(real("tree", b.Trees), real("talent", b.Talents), known(b.Deck, b.Equipped), sim.CheckEquipment(b.Equipped))
+		Deck: b.Deck, Equipped: b.Equipped, Lasting: b.lasting(),
+		Class: b.Class, Second: b.Second, Fragments: b.Fragments, ImbueSlots: b.ImbueSlots, Grown: b.Grown,
+	}, cmp.Or(b.check(), real("tree", b.Trees), real("talent", b.Talents), known(b.Deck, b.Equipped), sim.CheckEquipment(b.Equipped))
 }
 
 // talents adds what everyone starts with, unless you've chosen your own deck.
@@ -207,9 +209,11 @@ func (s RunSetup) you() (sim.Setup, error) {
 		return you, err
 	}
 	you.Added = s.Added
-	if you.Lasting, err = lasting(s.Auras); err != nil {
+	auras, err := lasting(s.Auras)
+	if err != nil {
 		return you, err
 	}
+	you.Lasting = append(you.Lasting, auras...)
 	you.MaxHealth = sim.StartingHealth
 	err = setHealth(&you, you.FullHealth())
 	return you, err

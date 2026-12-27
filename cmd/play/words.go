@@ -98,6 +98,8 @@ func read(text string) (headless.Line, error) {
 		return headless.Line{Clear: headless.CardRef(rest[0]), Discard: cards[headless.CardRef](rest[1:])}, nil
 	case "move":
 		return readMove(rest)
+	case "imbue":
+		return readImbue(rest)
 	case "select", "swap", "force":
 		return readSlot(word, rest)
 	case "go":
@@ -123,6 +125,15 @@ func readGo(words []string) (headless.Line, error) {
 		return headless.Line{}, errors.New("type the number of the stop to go to, such as: go 3")
 	}
 	return headless.Line{Go: to}, nil
+}
+
+// readImbue also accepts names with spaces, on either side of "into".
+func readImbue(words []string) (headless.Line, error) {
+	fragment, card, ok := strings.Cut(strings.Join(words, "_"), "_into_")
+	if !ok {
+		return headless.Line{}, errors.New("type the fragment, and the card to put it in, such as: imbue ember into punch")
+	}
+	return headless.Line{Imbue: sim.FragmentID(fragment), Into: headless.CardRef(card)}, nil
 }
 
 func readMove(words []string) (headless.Line, error) {
@@ -183,6 +194,8 @@ func verb(l headless.Line) []any {
 		return []any{"unlock", l.Tree}
 	case l.Move != "":
 		return []any{"move", l.Move}
+	case l.Imbue != "":
+		return []any{"imbue", l.Imbue, "into", l.Into}
 	case l.Clear != "":
 		return []any{"clear", l.Clear}
 	case l.Select > 0:

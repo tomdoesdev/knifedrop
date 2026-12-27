@@ -268,7 +268,12 @@ func (s *Span) damage(first, later int) {
 
 // Describe uses the same bonuses as combat. The target's own effects and
 // remaining health are accounted for separately by Forecast when aiming.
-func (f *Fight) Describe(card Card) Description {
+func (f *Fight) Describe(card Card) (words Description) {
+	f.imbuing(card, func() { words = f.describe(card) })
+	return words
+}
+
+func (f *Fight) describe(card Card) Description {
 	k := f.Kind(card)
 	words := k.Words()
 	if k.Negative() && k.attack() {

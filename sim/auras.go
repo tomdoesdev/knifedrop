@@ -175,6 +175,8 @@ type Aura struct {
 	own   string   // what else it does, in words, if its effects don't say
 	more  stacking // what getting more of it does
 	harms bool     // it's bad for whoever has it, whatever its effects are
+
+	hidden bool // it belongs to a card, a fragment or a class, so it's shown there instead
 }
 
 // stacking is what happens when someone gets more of an aura. It depends on the aura, and

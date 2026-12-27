@@ -94,6 +94,8 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		r.dress(c)
 	case Remember:
 		r.remember(c)
+	case Imbue:
+		r.imbue(c)
 	case OpenTree:
 		r.openTree(c.Tree)
 	case PlaceCard, TakeBack, WalkOn, PickCard, TakePath, OpenUp, ResetBoard, SelectSlot, ReplaceSlot, ForceSlot, UndoPick, CommitLine:
@@ -130,6 +132,8 @@ func (r *Run) Check(c Command) error {
 		return r.checkMemory(c)
 	case c.Kind == OpenTree:
 		return r.CanOpen(c.Tree)
+	case c.Kind == Imbue:
+		return r.CanImbue(c.Fragment, c.Num)
 	case c.Kind >= PlaceCard:
 		return r.canDelve(c)
 	}
@@ -182,6 +186,7 @@ func (r *Run) Legal() []Command {
 	}
 	between := append(r.Delve.commands(), Command{Kind: Rest}, Command{Kind: PrepareGear})
 	between = append(between, r.waysToGrow()...)
+	between = append(between, r.waysToImbue()...)
 	if r.Delve.Phase == Placing {
 		between = append(between, r.gearCommands()...)
 	}

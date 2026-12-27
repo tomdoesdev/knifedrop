@@ -15,10 +15,14 @@ type Person struct {
 	Health     int          `json:"health"`
 	Threat     int          `json:"threat"` // how close the Keeper is to coming for you
 
-	Trees     []TreeID   `json:"trees"`     // the ones you've opened
-	Talents   []TalentID `json:"talents"`   // what you've remembered, in order
-	Memories  int        `json:"memories"`  // you haven't spent yet
-	Keepsakes int        `json:"keepsakes"` // you haven't opened a tree with yet
+	Trees      []TreeID     `json:"trees"`                 // the ones you've opened
+	Talents    []TalentID   `json:"talents"`               // what you've remembered, in order
+	Class      ClassID      `json:"class,omitempty"`       // who you started as
+	Second     ClassID      `json:"second,omitempty"`      // who else you were, once you've found out
+	Fragments  []FragmentID `json:"fragments,omitempty"`   // the ones you haven't imbued a card with yet
+	ImbueSlots int          `json:"imbue_slots,omitempty"` // how many you can use, counting those you already do
+	Memories   int          `json:"memories"`              // you haven't spent yet
+	Keepsakes  int          `json:"keepsakes"`             // you haven't opened a tree with yet
 
 	Experience int `json:"experience,omitempty"` // towards your next memory
 
@@ -40,9 +44,15 @@ type Lasting struct {
 	Until  Until  `json:"until"` // when it ends
 }
 
+// ForTheRun is an aura that you have in every fight, whatever happens.
+func ForTheRun(id AuraID) Lasting {
+	return Lasting{Aura: id, From: string(id), Stacks: 1, Until: atRunEnd}
+}
+
 // newPerson turns names into real things.
 func newPerson(s Setup) *Person {
 	p := &Person{Adventurer: s.Adventurer, Toughness: s.MaxHealth, Health: s.Health, Threat: s.Threat, Lasting: slices.Clone(s.Lasting)}
+	p.Class, p.Second, p.Fragments, p.ImbueSlots = s.Class, s.Second, slices.Clone(s.Fragments), s.ImbueSlots
 	p.Memories, p.Keepsakes, p.Experience = s.Memories, s.Keepsakes, s.Experience
 	for _, id := range s.Trees {
 		p.open(id)
@@ -59,7 +69,18 @@ func newPerson(s Setup) *Person {
 	p.Slots = max(p.Adventurer.startingSlots(), len(gear))
 	p.Cards = append(p.Cards, gear...)
 	p.Added = p.newCards(s.Added)
+	for _, g := range s.Grown {
+		p.grow(g)
+	}
 	return p
+}
+
+// grow does something to the first copy of a card that hasn't had anything done to it.
+func (p *Person) grow(g Grown) {
+	i := slices.IndexFunc(p.Cards, func(c Card) bool { return c.ID == g.Card && c.Growth == Growth{} })
+	if i >= 0 {
+		p.Cards[i].Growth = g.Growth
+	}
 }
 
 // Dealt is the deck you'd start with.
@@ -82,7 +103,7 @@ func (p *Person) newCards(ids []CardID) []Card {
 func (p *Person) clone() *Person {
 	c := *p
 	c.Trees, c.Talents, c.Cards, c.Carried = slices.Clone(p.Trees), slices.Clone(p.Talents), slices.Clone(p.Cards), slices.Clone(p.Carried)
-	c.Worn = slices.Clone(p.Worn)
+	c.Worn, c.Fragments = slices.Clone(p.Worn), slices.Clone(p.Fragments)
 	c.Added = slices.Clone(p.Added)
 	c.Lasting = slices.Clone(p.Lasting)
 	return &c

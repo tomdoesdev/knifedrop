@@ -133,7 +133,7 @@ func TestContentMistakes(t *testing.T) {
 		{"outlasting a fight for a turn", `aura { id = "b", name = "B", ends = "rest", lasts = 1, text = "?", on_turn = { hurt(n) } }`, "can't also use lasts"},
 		{"reacting outside a fight", `aura { id = "b", name = "B", ends = "rest", text = "?", after_removed = { hurt(n) } }`, "can end outside a fight"},
 		{"two of a card", card(`cost = 1, on_use = { damage(1) }`) + item(`on_use = { heal(1) }`), "there are two of these"},
-		{"a card nobody teaches", `card { id = "x", name = "X", cost = 1, on_use = { damage(1) } }`, "no talent gives it to you"},
+		{"a card nobody teaches", `card { id = "x", name = "X", cost = 1, on_use = { damage(1) } }`, "it has no class"},
 		{"a missing variable", card(`cost = 1, on_use = { damage(lots) }`), `there's nothing called "lots"`},
 		{"a global", "lots = 1", `"lots" needs to be local`},
 		{"files", `io.open("x")`, `there's nothing called "io"`},

@@ -1,0 +1,3 @@
+{"note":"A fragment can make its card happen twice."}
+{"setup":{"seed":1,"hand":["debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"grown":[{"card":"debug_hit","fragment":"debug_again"}],"enemies":[{"id":"debug_ogre","at":"r1","health":50}]}}
+{"play":"debug_hit","expect":{"enemies":[{"at":"r1","health":38}]}}

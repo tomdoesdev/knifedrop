@@ -1,0 +1,3 @@
+{"note":"A fragment can give its card a keyword. This one gives it Retain, so it stays in your hand and the others don't."}
+{"setup":{"seed":1,"hand":["debug_hit","debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"grown":[{"card":"debug_hit","fragment":"debug_keeping"}],"enemies":[{"id":"debug_ogre","at":"r1","step":1,"in":2}]}}
+{"end":true,"expect":{"hand":["debug_hit","debug_block","debug_block","debug_block","debug_block","debug_block"],"discard":["debug_hit"]}}

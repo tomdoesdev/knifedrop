@@ -1,0 +1,77 @@
+package player
+
+import (
+	"cmp"
+	"slices"
+
+	"knifedrop/sim"
+)
+
+// Fragment is a piece of a memory, which you can imbue one card with.
+type Fragment struct {
+	ID    sim.FragmentID `json:"id"`
+	Name  string         `json:"name"`
+	Class string         `json:"class"`
+	Text  string         `json:"text"`
+	Signs []sim.Signs    `json:"signs"`
+}
+
+func fragmentOf(id sim.FragmentID) Fragment {
+	f := id.Kind()
+	return Fragment{ID: id, Name: f.Name, Class: f.Class.Kind().Name, Text: f.Text, Signs: linesOf(f.Signs())}
+}
+
+// Carried is a fragment you haven't used yet, and each of your cards that it could go in.
+type Carried struct {
+	Fragment
+	Into []int `json:"into"` // the numbers of those cards
+}
+
+// carriedBy is every fragment you're carrying, in the order you found them.
+func carriedBy(r *sim.Run) []Carried {
+	return list(r.Fragments, func(id sim.FragmentID) Carried {
+		c := Carried{Fragment: fragmentOf(id), Into: []int{}}
+		for _, card := range r.Cards {
+			if r.Check(sim.Command{Kind: sim.Imbue, Fragment: id, Num: card.Num}) == nil {
+				c.Into = append(c.Into, card.Num)
+			}
+		}
+		return c
+	})
+}
+
+// Own is one of your own cards, by itself. The deck view counts the ones that are the same together.
+type Own struct {
+	Num int `json:"num"`
+	DeckCard
+}
+
+func ownCards(r *sim.Run) []Own {
+	own := list(r.Cards, func(c sim.Card) Own {
+		return Own{Num: c.Num, DeckCard: viewDeck(sim.DeckEntry{Card: c.ID, Growth: c.Growth, From: c.Source(), Count: 1})}
+	})
+	slices.SortStableFunc(own, func(a, b Own) int { return cmp.Compare(a.ID, b.ID) })
+	return own
+}
+
+// Class is who you were.
+type Class struct {
+	ID     sim.ClassID `json:"id"`
+	Name   string      `json:"name"`
+	Text   string      `json:"text"`
+	Always string      `json:"always"` // what's always true of you, or nothing
+}
+
+func classOf(id sim.ClassID) Class {
+	c := id.Kind()
+	return Class{ID: c.ID, Name: c.Name, Text: c.Text, Always: c.Always}
+}
+
+func (v *View) showClasses(r *sim.Run) {
+	v.Class = classOf(r.Class)
+	if r.Second != "" {
+		second := classOf(r.Second)
+		v.Second = &second
+	}
+	v.Fragments, v.ImbueSlots, v.Imbued, v.Own = carriedBy(r), r.ImbueSlots, r.Imbued(), ownCards(r)
+}

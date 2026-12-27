@@ -21,7 +21,14 @@ type Placed struct {
 	Card CardID `json:"card"`
 	At   Rank   `json:"at"`
 	Left int    `json:"left,omitempty"` // turns until it lands, if it's a strike
+	Growth
 }
+
+// Kind is what it does, with everything you've done to the card.
+func (p Placed) Kind() CardKind { return p.of(p.Card) }
+
+// asCard is the card it was.
+func (p Placed) asCard() Card { return Card{ID: p.Card, Num: p.Num, Growth: p.Growth} }
 
 // blow is what one of them does to an enemy.
 type blow struct {
@@ -44,7 +51,7 @@ func (c CardKind) Strikes() bool { return c.strikes != nil }
 
 // Does says what it does once it's in the line.
 func (p Placed) Does() string {
-	k := p.Card.Kind()
+	k := p.Kind()
 	does := k.blow().text
 	switch {
 	case k.strikes != nil:
@@ -83,7 +90,7 @@ func (f *Fight) canSet(at Rank) bool {
 
 // standingAt is anything in a rank apart from a strike.
 func (f *Fight) standingAt(at Rank) int {
-	return slices.IndexFunc(f.Placed, func(p Placed) bool { return p.At == at && p.Card.Kind().strikes == nil })
+	return slices.IndexFunc(f.Placed, func(p Placed) bool { return p.At == at && p.Kind().strikes == nil })
 }
 
 // checkTarget is whether you could aim a card at a rank: at whoever's there, or at the
@@ -123,7 +130,7 @@ func (f *Fight) set(at Rank) {
 
 func (f *Fight) putInLine(at Rank, turns int) {
 	f.Made++
-	f.Placed = append(f.Placed, Placed{Num: f.Made, Card: f.using.ID, At: at, Left: turns})
+	f.Placed = append(f.Placed, Placed{Num: f.Made, Card: f.using.ID, At: at, Left: turns, Growth: f.using.Growth})
 	e := cardEvent(CardPlaced, f.using)
 	e.Target, e.Amount = at, turns
 	f.emit(e)
@@ -138,18 +145,20 @@ func (f *Fight) DelayedStrike(k CardKind) bool {
 // callDown aims a strike at a rank. It lands next turn, unless you don't have to wait.
 func (f *Fight) callDown(at Rank) {
 	if f.stopped(You, beforeWaiting) {
-		f.strikes(f.using.ID, at)
+		f.strikes(f.using, at)
 		return
 	}
 	f.putInLine(at, 1)
 }
 
 // strikes is one of them landing.
-func (f *Fight) strikes(id CardID, at Rank) {
-	m := moment{them: f.whoIsAt(at), at: at}
-	f.emit(Event{Kind: StrikeLanded, Name: id.Kind().Name, Who: m.them, Target: at})
-	id.Kind().strikes.land(f, id, at, f.strikeBonus())
-	f.happens(You, onStrike, m)
+func (f *Fight) strikes(card Card, at Rank) {
+	k, m := card.Kind(), moment{them: f.whoIsAt(at), at: at}
+	f.emit(Event{Kind: StrikeLanded, Name: k.Name, Who: m.them, Target: at})
+	f.imbuing(card, func() {
+		k.strikes.land(f, card.ID, at, f.strikeBonus())
+		f.happens(You, onStrike, m)
+	})
 }
 
 // strikeBonus is what all of your strikes get.
@@ -189,9 +198,11 @@ func (f *Fight) due() []Placed {
 
 // takeTurn is one of them acting by itself, so anything of yours can react.
 func (f *Fight) takeTurn(p Placed) {
-	if f.act(p) {
-		f.happens(You, onAct, moment{placed: p.Num})
-	}
+	f.imbuing(p.asCard(), func() {
+		if f.act(p) {
+			f.happens(You, onAct, moment{placed: p.Num})
+		}
+	})
 }
 
 // othersAct is everything else in the line joining in with one of them. Nothing reacts to
@@ -206,14 +217,14 @@ func (f *Fight) othersAct(num int) {
 
 // act does what one of them does, and says whether it did anything. A trap only waits.
 func (f *Fight) act(p Placed) bool {
-	switch k := p.Card.Kind(); {
+	switch k := p.Kind(); {
 	case k.strikes != nil:
 		takeOut(&f.Placed, f.placed(p.Num))
-		f.strikes(p.Card, p.At)
+		f.strikes(p.asCard(), p.At)
 	case k.stands != nil:
 		f.emit(Event{Kind: PlacedActed, Name: k.Name, Target: p.At})
 		for _, at := range []Rank{p.At - 1, p.At + 1} {
-			k.stands.land(f, p.Card, at, nil)
+			f.imbuing(p.asCard(), func() { k.stands.land(f, p.Card, at, nil) })
 		}
 	default:
 		return false
@@ -225,22 +236,22 @@ func (f *Fight) act(p Placed) bool {
 // if they'd gone there by themselves.
 func (f *Fight) springs(at Rank) {
 	i := f.standingAt(at)
-	if i < 0 || f.enemyAt(at) < 0 || f.Placed[i].Card.Kind().springs == nil {
+	if i < 0 || f.enemyAt(at) < 0 || f.Placed[i].Kind().springs == nil {
 		return
 	}
-	id := takeOut(&f.Placed, i).Card
-	f.tell(f.whoIsAt(at), Event{Kind: TrapSprung, Target: at, Text: id.Kind().Name})
-	id.Kind().springs.land(f, id, at, nil)
+	p := takeOut(&f.Placed, i)
+	f.tell(f.whoIsAt(at), Event{Kind: TrapSprung, Target: at, Text: p.Kind().Name})
+	f.imbuing(p.asCard(), func() { p.Kind().springs.land(f, p.Card, at, nil) })
 }
 
 // trample knocks down anything that's standing where an enemy is.
 func (f *Fight) trample() {
 	for _, p := range slices.Clone(f.Placed) {
-		if p.Card.Kind().stands == nil || f.enemyAt(p.At) < 0 {
+		if p.Kind().stands == nil || f.enemyAt(p.At) < 0 {
 			continue
 		}
 		takeOut(&f.Placed, f.placed(p.Num))
-		f.tell(f.whoIsAt(p.At), Event{Kind: PlacedLost, Target: p.At, Text: p.Card.Kind().Name})
+		f.tell(f.whoIsAt(p.At), Event{Kind: PlacedLost, Target: p.At, Text: p.Kind().Name})
 	}
 }
 
@@ -260,7 +271,7 @@ func (f *Fight) canShift(c Command) error {
 		return ErrNotPlaced
 	case max(c.Target-f.Placed[i].At, f.Placed[i].At-c.Target) > reach:
 		return ErrNoRoom
-	case f.Placed[i].Card.Kind().strikes != nil && c.Target >= 0 && !c.Target.Waiting() && c.Target != f.Placed[i].At, f.canSet(c.Target):
+	case f.Placed[i].Kind().strikes != nil && c.Target >= 0 && !c.Target.Waiting() && c.Target != f.Placed[i].At, f.canSet(c.Target):
 		return nil
 	}
 	return ErrNoRoom
@@ -270,7 +281,7 @@ func (f *Fight) canShift(c Command) error {
 func (f *Fight) shift(c Command) {
 	p := &f.Placed[f.placed(c.Index)]
 	p.At, f.QuickUsed = c.Target, true
-	f.emit(Event{Kind: PlacedMoved, Name: p.Card.Kind().Name, Target: p.At})
+	f.emit(Event{Kind: PlacedMoved, Name: p.Kind().Name, Target: p.At})
 }
 
 // waysToShift is everything in the line, moved to every rank.
@@ -288,7 +299,7 @@ func (f *Fight) waysToShift() []Command {
 // where it was, it goes in the nearest gap.
 func (f *Fight) carryOn(from []Placed) {
 	for _, p := range from {
-		if p.Card.Kind().stands != nil && !f.canSet(p.At) {
+		if p.Kind().stands != nil && !f.canSet(p.At) {
 			at, free := freeRank(f.Enemies, func(at Rank) bool { return f.standingAt(at) >= 0 })
 			if !free {
 				continue
@@ -302,5 +313,5 @@ func (f *Fight) carryOn(from []Placed) {
 // stillGoing is what will be there when the next fight starts. The ground's own traps
 // stay where they were.
 func (f *Fight) stillGoing() []Placed {
-	return slices.DeleteFunc(slices.Clone(f.Placed), func(p Placed) bool { return p.Card.Kind().Ground })
+	return slices.DeleteFunc(slices.Clone(f.Placed), func(p Placed) bool { return p.Kind().Ground })
 }

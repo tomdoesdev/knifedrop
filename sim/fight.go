@@ -111,6 +111,11 @@ type Setup struct {
 	MaxHealth  int      // before any auras lower it
 	Added      []CardID // cards in your deck that last until you deal with them
 	Threat     int
+	Class      ClassID      // whose cards and fragments you're offered
+	Second     ClassID      // the same, once you've found out
+	Fragments  []FragmentID // the ones you're carrying
+	ImbueSlots int
+	Grown      []Grown    // what you've already done to some of your cards
 	Trees      []TreeID   // the ones you've opened. Talents open their own
 	Talents    []TalentID // which bring their own cards
 	Memories   int        // to spend
@@ -214,18 +219,30 @@ func (f *Fight) keep(num int) {
 // bringAuras gives you what you already had when the fight began. Only your first
 // keystone is who you are, so any others only bring their cards.
 func (f *Fight) bringAuras() {
-	if you := f.Adventurer.Kind(); you.helps {
-		f.put(You, AuraID(you.ID), source{name: string(you.ID)}, 1, Term{})
-	}
-	for _, id := range f.Talents {
-		if t := id.Kind(); t.helps && (t.Tier != Keystone || id == f.Keystone()) {
-			f.put(You, AuraID(id), source{name: string(id)}, 1, Term{})
-		}
+	for _, id := range f.always() {
+		f.put(You, id, source{name: string(id)}, 1, Term{})
 	}
 	for _, l := range f.Lasting {
 		f.put(You, l.Aura, source{name: l.From}, l.Stacks, Term{Until: l.Until})
 	}
 	f.bringGear()
+}
+
+// always is what's true of you in every fight, because of who you are.
+func (f *Fight) always() []AuraID {
+	var all []AuraID
+	if you := f.Adventurer.Kind(); you.helps {
+		all = append(all, AuraID(you.ID))
+	}
+	if you := f.Class.Kind(); you.helps {
+		all = append(all, AuraID(you.ID))
+	}
+	for _, id := range f.Talents {
+		if t := id.Kind(); t.helps && (t.Tier != Keystone || id == f.Keystone()) {
+			all = append(all, AuraID(id))
+		}
+	}
+	return all
 }
 
 // bringGear is what your equipment gives you from the start. wear is for the rest of the fight.

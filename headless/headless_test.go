@@ -228,6 +228,7 @@ func anyRun(t *testing.T, seed uint64) (RunSetup, *sim.Run) {
 	if n%5 == 4 {
 		setup.Talents = append(setup.Talents, "debug_shifting_ground") // or there's never a Totem to move
 	}
+	setup.Class, setup.Fragments, setup.ImbueSlots = "debug_first", []sim.FragmentID{"debug_cheap", "debug_steadying"}, n%3
 	r, _, err := StartRun(setup)
 	if err != nil {
 		t.Fatal(err)

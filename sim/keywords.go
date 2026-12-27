@@ -163,15 +163,17 @@ func (d *definition) oneOrMore(field string, v lua.LValue) []string {
 
 var shapes = []Shape{Attack, Defend, Trick, Ground, Storm, Junk, Carry}
 
+// isSort is whether it's a card, or a sort of card.
+func (c content) isSort(who string) bool {
+	_, card := c.cards[CardID(who)]
+	return card || who == everyKind || slices.Contains(shapes, Shape(who))
+}
+
 // checkRewordings makes sure that every card or sort of card they name is real.
 func (in *interpreter) checkRewordings() error {
-	real := func(who string) bool {
-		_, card := in.cards[CardID(who)]
-		return card || who == everyKind || slices.Contains(shapes, Shape(who))
-	}
 	for _, e := range in.effects {
 		for _, r := range e.rewords {
-			if who, stray := find(r.who, func(who string) bool { return !real(who) }); stray {
+			if who, stray := find(r.who, func(who string) bool { return !in.isSort(who) }); stray {
 				return in.wrong("effect", string(e.ID), ": there's no card or sort of card called %q", who)
 			}
 		}

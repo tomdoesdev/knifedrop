@@ -99,7 +99,7 @@ func (in *interpreter) readParts(d *definition, a *Aura) {
 	}
 	own := in.readHooks(d)
 	if own.any() {
-		a.parts = append(a.parts, part{Effect{Name: a.Name, order: len(in.effects), hooks: own}, 1})
+		a.parts = append(a.parts, part{Effect{Name: a.Name, order: len(in.effects), hooks: own, own: d.signsIn("signs")}, 1})
 	}
 	switch {
 	case own.any() && (d.has("text") || !a.onlyShuffles()):

@@ -17,6 +17,7 @@ const (
 	OpenTree
 	Equip
 	Unequip
+	Imbue // a card, with a memory fragment
 
 	// And these are for the board.
 	PlaceCard // in the board, or on top of something there
@@ -37,14 +38,15 @@ const (
 )
 
 type Command struct {
-	Kind    CommandKind
-	Index   int      // which card in your hand, equipped item, or thing in the line, by its number
-	Target  Rank     // where it's aimed, if the card needs a target
-	Discard []int    // which cards in your hand you give up, to clear a card
-	Talent  TalentID // what to remember
-	Tree    TreeID   // which to open
-	Way     Way      // what to do with a card that gives you a choice
-	Find    []CardID // which cards to find with it
-	Num     int      // a board card, path stop, or permanent card being replaced by a talent
-	Place   int      // where in the board, from 1
+	Kind     CommandKind
+	Index    int        // which card in your hand, equipped item, or thing in the line, by its number
+	Target   Rank       // where it's aimed, if the card needs a target
+	Discard  []int      // which cards in your hand you give up, to clear a card
+	Talent   TalentID   // what to remember
+	Tree     TreeID     // which to open
+	Fragment FragmentID // which to imbue a card with
+	Way      Way        // what to do with a card that gives you a choice
+	Find     []CardID   // which cards to find with it
+	Num      int        // a board card, path stop, or one of your own cards
+	Place    int        // where in the board, from 1
 }

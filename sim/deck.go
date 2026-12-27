@@ -8,6 +8,7 @@ import (
 // DeckEntry is every copy of one card in your deck that came from the same place.
 type DeckEntry struct {
 	Card    CardID
+	Growth         // what you've done to them, which is the same for each
 	From    string // the talent or aura that put it there, or nothing if this fight did
 	Count   int
 	Cleared int // how many of those you've dealt with, until the next fight
@@ -21,7 +22,7 @@ func (r *Run) Deck() []DeckEntry {
 
 	var deck []DeckEntry
 	add := func(card Card, from string) {
-		deck = tally(deck, card.ID, from, slices.ContainsFunc(cleared, func(c Card) bool { return c.Num == card.Num }))
+		deck = tally(deck, card, from, slices.ContainsFunc(cleared, func(c Card) bool { return c.Num == card.Num }))
 	}
 	for _, card := range r.Cards {
 		add(card, card.Source())
@@ -44,12 +45,15 @@ func (c Card) Source() string {
 	return c.Talent.name()
 }
 
+// Kind is what each of them does.
+func (e DeckEntry) Kind() CardKind { return e.of(e.Card) }
+
 // tally adds a card to the entry for others like it.
-func tally(deck []DeckEntry, id CardID, from string, cleared bool) []DeckEntry {
-	i := slices.IndexFunc(deck, func(e DeckEntry) bool { return e.Card == id && e.From == from })
+func tally(deck []DeckEntry, card Card, from string, cleared bool) []DeckEntry {
+	i := slices.IndexFunc(deck, func(e DeckEntry) bool { return e.Card == card.ID && e.Growth == card.Growth && e.From == from })
 	if i < 0 {
 		i = len(deck)
-		deck = append(deck, DeckEntry{Card: id, From: from})
+		deck = append(deck, DeckEntry{Card: card.ID, Growth: card.Growth, From: from})
 	}
 	deck[i].Count++
 	if cleared {
@@ -108,12 +112,14 @@ func (p *Person) auraCards() []CardID {
 func Together(pile []Card) []DeckEntry {
 	var kinds []DeckEntry
 	for _, card := range pile {
-		if i := slices.IndexFunc(kinds, func(e DeckEntry) bool { return e.Card == card.ID }); i >= 0 {
+		if i := slices.IndexFunc(kinds, func(e DeckEntry) bool { return e.Card == card.ID && e.Growth == card.Growth }); i >= 0 {
 			kinds[i].Count++
 		} else {
-			kinds = append(kinds, DeckEntry{Card: card.ID, Count: 1})
+			kinds = append(kinds, DeckEntry{Card: card.ID, Growth: card.Growth, Count: 1})
 		}
 	}
-	slices.SortFunc(kinds, func(a, b DeckEntry) int { return cmp.Compare(a.Card, b.Card) })
+	slices.SortFunc(kinds, func(a, b DeckEntry) int {
+		return cmp.Or(cmp.Compare(a.Card, b.Card), cmp.Compare(a.Upgrades, b.Upgrades), cmp.Compare(a.Fragment, b.Fragment))
+	})
 	return kinds
 }

@@ -10,8 +10,9 @@ type CardID string
 // Card is one particular card or item. Two Punches are the same kind, but they
 // aren't the same card.
 type Card struct {
-	ID     CardID   `json:"id"`
-	Num    int      `json:"num"`              // no two in a run are the same
+	ID  CardID `json:"id"`
+	Num int    `json:"num"` // no two in a run are the same
+	Growth
 	Talent TalentID `json:"talent,omitempty"` // what taught it to you, if anything did
 
 	Found bool `json:"found,omitempty"` // you accepted it as loot or from an unknown memory
@@ -41,7 +42,8 @@ func (c Card) Spare() bool { return !c.Bonus() && c.Kind().spare() }
 // UsesLeft is how many more times you could use an item this fight.
 func (c Card) UsesLeft() int { return c.Kind().Charges - c.Spent }
 
-func (c Card) Kind() CardKind { return c.ID.Kind() }
+// Kind is what this copy does, with its stars, and what its memory fragment gives it.
+func (c Card) Kind() CardKind { return c.of(c.ID) }
 
 func (c Card) String() string { return string(c.ID) }
 
@@ -96,9 +98,13 @@ type CardKind struct {
 
 	handed bool     // something puts it in your hand
 	debug  bool     // it's only for testing, so there's no way to get it
+	Class  ClassID  // whose card it is, so you can be offered it, or nothing if it isn't anyone's
 	taught bool     // a talent gives it to you
 	suits  callback // how likely you are to find it in an unknown memory, or nil if you never do
 	earned bool     // you only get it from a chain, for the rest of the turn. chains.go explains them
+
+	better []CardKind // what it is with 2 stars, and then 3. growth.go explains them
+	own    AuraID     // what it changes about everything it does, or nothing. It's an aura you have while you use it
 
 	// These are nil if it does nothing then.
 	onPlay     hook // once you've played it, however many times it happened

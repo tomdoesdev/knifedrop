@@ -96,6 +96,7 @@ const (
 	StrainGained     // Amount, outside a fight
 	CardsOffered     // for your own deck. Amount is how many you can take
 	CardChosen       // Name
+	CardImbued       // Name, Text is the memory fragment
 	ExperienceGained // Amount, Blocked is what you have towards the next memory
 	ChallengeKept    // Name is the terrain, Text is what it asked for
 	ChallengeBroken  // Name is the terrain, Text is what it asked for

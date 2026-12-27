@@ -25,6 +25,8 @@ import (
 // they're written, with the files in order of their paths.
 type content struct {
 	cards       map[CardID]CardKind // and items
+	classes     []Class
+	fragments   map[FragmentID]Fragment
 	talents     map[TalentID]Talent
 	trees       []Tree
 	chains      []Chain
@@ -279,7 +281,7 @@ func compile(files fs.FS, path string) (*lua.FunctionProto, error) {
 // Tests inspect the same values the game sees, including computed fields.
 func (lib *library) declarations() (*interpreter, error) {
 	in := &interpreter{
-		content: content{cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{}, talents: map[TalentID]Talent{},
+		content: content{cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{}, talents: map[TalentID]Talent{}, fragments: map[FragmentID]Fragment{},
 			rules: map[string][]rowDeed{}, delveCards: map[DelveCardID]DelveCardKind{}, stops: map[StopID]StopKind{}},
 		lib: lib, L: lua.NewState(lua.Options{SkipOpenLibs: true}), limit: newLimit(),
 		scripts: map[string]*lua.LFunction{}, where: map[string]string{},
@@ -323,6 +325,8 @@ func (in *interpreter) kinds() map[string]func(*definition) {
 		"aura":       func(d *definition) { in.auras[AuraID(d.id)] = in.readAura(d) },
 		"card":       func(d *definition) { in.cards[CardID(d.id)] = in.readCard(d) },
 		"item":       func(d *definition) { in.cards[CardID(d.id)] = in.readItem(d) },
+		"class":      func(d *definition) { in.classes = append(in.classes, in.readClass(d)) },
+		"fragment":   func(d *definition) { in.fragments[FragmentID(d.id)] = in.readFragment(d) },
 		"talent":     func(d *definition) { in.talents[TalentID(d.id)] = in.readTalent(d) },
 		"tree":       func(d *definition) { in.trees = append(in.trees, readTree(d)) },
 		"chain":      func(d *definition) { in.chains = append(in.chains, readChain(d)) },
@@ -449,7 +453,7 @@ func called(kind, id string) string { return fmt.Sprintf("%s %q", kind, id) }
 // card in your deck, or lets you earn it.
 func (in *interpreter) check() error {
 	for _, check := range []func() error{
-		in.checkTalents, in.checkChains, in.checkPromises, in.checkCards, in.checkRewordings, in.checkAuras, in.checkAdventurers, in.checkEnemies, in.checkAlways, in.checkDelveCards, in.checkDelves,
+		in.checkTalents, in.checkClasses, in.checkFragments, in.checkChains, in.checkPromises, in.checkCards, in.checkRewordings, in.checkAuras, in.checkAdventurers, in.checkEnemies, in.checkAlways, in.checkDelveCards, in.checkDelves,
 	} {
 		if err := check(); err != nil {
 			return err

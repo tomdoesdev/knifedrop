@@ -1,0 +1,162 @@
+package sim
+
+import (
+	"fmt"
+	"slices"
+
+	lua "github.com/yuin/gopher-lua"
+)
+
+// MostStars is how good one card can get. Every card starts with 1.
+const MostStars = 3
+
+// Growth is what you've done to one copy of a card. Another copy of the same card doesn't have it.
+type Growth struct {
+	Upgrades int        `json:"upgrades,omitempty"` // stars on top of the first
+	Fragment FragmentID `json:"fragment,omitempty"` // the memory you've imbued it with
+}
+
+// Grown is what you've already done to one copy of a card as you start.
+type Grown struct {
+	Card CardID `json:"card"`
+	Growth
+}
+
+// Stars is how many it has, from 1.
+func (g Growth) Stars() int { return 1 + g.Upgrades }
+
+// of is what a card is, once you've done this to it.
+func (g Growth) of(id CardID) CardKind {
+	k := id.Kind().atStars(g.Stars())
+	if g.Fragment != "" {
+		k.Keywords = inOrder(slices.Concat(k.Keywords, g.Fragment.Kind().Keywords))
+	}
+	return k
+}
+
+// whileUsed is every aura you have only while you're using this copy.
+func (g Growth) whileUsed(id CardID) []AuraID {
+	var all []AuraID
+	if own := g.of(id).own; own != "" {
+		all = append(all, own)
+	}
+	if g.Fragment != "" && g.Fragment.Kind().helps {
+		all = append(all, AuraID(g.Fragment))
+	}
+	return all
+}
+
+// MostStars is how many stars this card can have, which is 1 if nobody's written any more.
+func (c CardKind) MostStars() int { return 1 + len(c.better) }
+
+// AtStars is this card with some stars, as you'd see it before you pay for them.
+func (id CardID) AtStars(stars int) CardKind { return id.Kind().atStars(stars) }
+
+// atStars never changes where a card comes from, only what it does.
+func (c CardKind) atStars(stars int) CardKind {
+	if stars < 2 || len(c.better) == 0 {
+		return c
+	}
+	k := c.better[min(stars, c.MostStars())-2]
+	k.better, k.debug, k.handed, k.taught, k.suits, k.earned, k.Class = c.better, c.debug, c.handed, c.taught, c.suits, c.earned, c.Class
+	return k
+}
+
+// readStars reads what changes with each star after the first. Each starts from the one before, so
+// a file only says what's different.
+func (in *interpreter) readStars(d *definition, c *CardKind) {
+	t, ok := d.get("stars", lua.LTTable).(*lua.LTable)
+	if !ok {
+		return
+	}
+	if t.Len() < 1 || t.Len() > MostStars-1 {
+		d.fail("stars should be a list of 1 to %d tables, for the second star and then the third", MostStars-1)
+		return
+	}
+	fields := d.fields
+	for i := range t.Len() {
+		changes, ok := t.RawGetInt(i + 1).(*lua.LTable)
+		if !ok {
+			d.fail("stars should be a list of tables")
+			return
+		}
+		fields = withChanges(d.L, fields, changes)
+		stars := fmt.Sprintf("%d stars", i+2)
+		better := &definition{L: d.L, fields: fields, read: map[string]lua.LValueType{"id": lua.LTString}, kind: d.kind, id: d.id + "." + stars, what: d.what + ", " + stars, where: d.where, debug: d.debug}
+		c.better = append(c.better, in.readCard(better))
+		better.finish()
+	}
+}
+
+// withChanges is some fields, with others in place of them. A change to false takes one away.
+func withChanges(l *lua.LState, fields, changes *lua.LTable) *lua.LTable {
+	all := l.NewTable()
+	fields.ForEach(func(k, v lua.LValue) {
+		if k.String() != "stars" {
+			all.RawSet(k, v)
+		}
+	})
+	changes.ForEach(func(k, v lua.LValue) {
+		if v == lua.LFalse {
+			v = lua.LNil
+		}
+		all.RawSet(k, v)
+	})
+	return all
+}
+
+// readWhileUsed reads what a card changes about everything it does, as an aura you only have until
+// it's done.
+func (in *interpreter) readWhileUsed(d *definition, c *CardKind) {
+	for _, own := range d.tables("while_used", "while_used") {
+		a := Aura{ID: AuraID(own.id), Name: c.Name, MaxStacks: 1, hidden: true}
+		in.readParts(own, &a)
+		own.finish()
+		if a.parts == nil {
+			d.fail("while_used does nothing")
+			return
+		}
+		checkUsable(d, a)
+		a.Text = a.words(1, youHave)
+		in.auras[a.ID], c.own = a, a.ID
+		c.Signs = append(c.Signs, a.signs(&in.content, 1, youHave)...)
+		if c.Text != "" {
+			c.Text += ". "
+		}
+		c.Text += capital(a.Text)
+	}
+}
+
+// usable is every moment that can come up while you're using a card.
+var usable = []When{onAttack, onBlow, onBreak, onBlind, onBlindEarly, onKill, onHit, onPush, onCollide, onClear, onOverexert, onStrike, onAct, onPlay}
+
+// checkUsable makes sure that everything an aura does could happen in the time you have it.
+func checkUsable(d *definition, a Aura) {
+	for _, p := range a.parts {
+		for when := range p.on {
+			if !slices.Contains(usable, when) && !slices.Contains(stoppable, when) {
+				d.fail("%s can't happen while you use a card", when)
+			}
+		}
+	}
+}
+
+// imbuing does something with everything that one card changes in force. It's fine to be in the
+// middle of using that card already.
+func (f *Fight) imbuing(card Card, do func()) {
+	if card.ID == "" { // nothing's being used, such as when an enemy walks into something
+		do()
+		return
+	}
+	auras := card.whileUsed(card.ID)
+	mine := func(g grant) bool { return g.from.using == card.Num+1 }
+	if len(auras) == 0 || slices.ContainsFunc(f.grants, mine) {
+		do()
+		return
+	}
+	for _, id := range auras {
+		f.grants = append(f.grants, grant{on: You, aura: id, from: source{name: string(id), using: card.Num + 1}, stacks: 1})
+	}
+	do()
+	f.grants = slices.DeleteFunc(f.grants, mine)
+}

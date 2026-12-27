@@ -31,6 +31,8 @@ type Expect struct {
 	Charges   []int                 `json:"charges,omitempty"`
 	Loadout   []sim.CardID          `json:"loadout,omitempty"`
 	Hand      []sim.CardID          `json:"hand,omitempty"`
+	Costs     map[CardRef]int       `json:"costs,omitempty"`  // of cards in your hand
+	Reads     map[CardRef]string    `json:"reads,omitempty"`  // what they say
 	Timely    []sim.CardID          `json:"timely,omitempty"` // the cards in your hand that you're told are good to play now
 	Draw      []sim.CardID          `json:"draw,omitempty"`
 	Discard   []sim.CardID          `json:"discard,omitempty"`
@@ -54,6 +56,7 @@ type ExpectLog struct {
 
 // ExpectRun checks what carries over from one fight to the next.
 type ExpectRun struct {
+	ExpectGrowth
 	Outcome    sim.Outcome  `json:"outcome,omitempty"`
 	Fight      *int         `json:"fight,omitempty"`
 	Between    *bool        `json:"between,omitempty"` // whether you're between fights
@@ -186,6 +189,7 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	}
 	sameList(&m, "charges", charges, want.Charges)
 	m.pile("hand", f.Hand, want.Hand)
+	want.checkCards(&m, f)
 	m.timely(r, want.Timely)
 	m.pile("draw", f.Draw, want.Draw)
 	m.pile("discard", f.Discard, want.Discard)
@@ -227,6 +231,7 @@ func (want ExpectEnemy) check(m *mismatches, f *sim.Fight) {
 }
 
 func (want ExpectRun) check(m *mismatches, r *sim.Run) {
+	want.ExpectGrowth.check(m, r)
 	same(m, "run outcome", r.Outcome, unlessEmpty(want.Outcome))
 	same(m, "fight", r.Number, want.Fight)
 	same(m, "between fights", r.Between(), want.Between)

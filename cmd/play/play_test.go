@@ -59,6 +59,7 @@ func typeARun(t *testing.T, seed uint64, tried map[sim.CommandKind]int) bool {
 	if err != nil {
 		t.Fatal(err)
 	}
+	setup.Class, setup.Fragments, setup.ImbueSlots = "debug_first", []sim.FragmentID{"debug_cheap", "debug_steadying"}, n%3
 	s, err := session.New(t.TempDir(), setup)
 	if err != nil {
 		t.Fatal(err)

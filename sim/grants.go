@@ -16,6 +16,7 @@ type source struct {
 	name  string // a card, an item, an adventurer, or another aura
 	enemy Subject
 	worn  int // the number of the equipment, if you have it because you're wearing that
+	using int // 1 more than the number of the card you're using, if you only have it until that's done
 
 	keeps bool // it's an aura that's keeping up another, which keeping.go explains
 }

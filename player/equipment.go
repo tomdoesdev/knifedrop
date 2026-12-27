@@ -23,7 +23,7 @@ func (v *View) showLoadout(r *sim.Run) {
 // gearCard is the physical version of the grouped deck entry.
 func gearCard(held sim.Card) Card {
 	k := held.Kind()
-	c := Card{ID: held.ID, Num: held.Num, Name: k.Name, Face: faceOf(k), Cost: k.Cost, Text: k.Description.String(), Item: true, Uses: held.UsesLeft()}
+	c := Card{ID: held.ID, Num: held.Num, Name: k.Name, Face: grownFace(k, held.Growth), Cost: k.Cost, Text: k.Description.String(), Item: true, Uses: held.UsesLeft()}
 	c.previewGrant(k.Gear)
 	return c
 }

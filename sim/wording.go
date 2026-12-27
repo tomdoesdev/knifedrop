@@ -55,6 +55,8 @@ func (e Event) String() string {
 		return fmt.Sprintf("%s %d damage from %s.", e.who("takes"), e.Amount, strings.ToLower(e.Text))
 	case EnemyLostTurn:
 		return fmt.Sprintf("The %s is %s, and loses its turn.", e.Name, strings.ToLower(e.Text))
+	case CardImbued:
+		return fmt.Sprintf("You imbue %s with %s.", e.Name, e.Text)
 	case ItemUsed:
 		return fmt.Sprintf("You use the %s. Charges left: %d.", e.Name, e.Amount)
 	case NoiseMade:

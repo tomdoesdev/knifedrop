@@ -70,6 +70,13 @@ type View struct {
 	Adventurer  Adventurer `json:"adventurer"`
 	CanAbility  bool       `json:"canAbility"`
 
+	Class      Class     `json:"class"`
+	Second     *Class    `json:"second,omitempty"` // once you've found out
+	Fragments  []Carried `json:"fragments"`        // the ones you're carrying
+	ImbueSlots int       `json:"imbueSlots"`       // for fragments, counting the ones you've used
+	Imbued     int       `json:"imbued"`           // how many of those you've used
+	Own        []Own     `json:"own"`              // each of your own cards, by itself
+
 	Memories  int `json:"memories"`  // to spend on talents
 	Keepsakes int `json:"keepsakes"` // to open trees with
 
@@ -206,6 +213,22 @@ type Face struct {
 	Keywords []sim.Keyword   `json:"keywords"`
 	Shape    sim.Shape       `json:"shape"`
 	Loud     bool            `json:"loud"`
+
+	Stars     int       `json:"stars"`              // from 1
+	MostStars int       `json:"mostStars"`          // that it could have
+	Fragment  *Fragment `json:"fragment,omitempty"` // the memory it's imbued with, if it is
+}
+
+// grownFace is the face of one copy, with its stars and its memory fragment.
+func grownFace(k sim.CardKind, g sim.Growth) Face {
+	c := faceOf(k)
+	c.Stars = min(g.Stars(), k.MostStars())
+	if g.Fragment != "" {
+		f := fragmentOf(g.Fragment)
+		c.Fragment = &f
+		c.Notes = append(c.Notes, sim.Note{Name: f.Name, Sign: sim.Sign{Means: sim.SignStarting}, Text: f.Text})
+	}
+	return c
 }
 
 func faceOf(k sim.CardKind) Face {
@@ -217,7 +240,7 @@ func faceOf(k sim.CardKind) Face {
 	if k.ChainText != "" && len(k.Description) > 0 {
 		notes = append(notes, sim.Note{Name: "Chain", Sign: sim.Sign{Means: sim.SignChaining}, Text: k.ChainText})
 	}
-	return Face{Words: k.Words(), Keywords: append([]sim.Keyword{}, k.Keywords...), Critical: k.Critical, Signs: linesOf(k.Signs), Notes: notes, Range: append([]sim.Rank{}, k.Range...), Calls: k.Calls(), Shape: k.Shape(), Loud: k.Loud}
+	return Face{Words: k.Words(), Keywords: append([]sim.Keyword{}, k.Keywords...), Critical: k.Critical, Signs: linesOf(k.Signs), Notes: notes, Range: append([]sim.Rank{}, k.Range...), Calls: k.Calls(), Shape: k.Shape(), Loud: k.Loud, Stars: 1, MostStars: k.MostStars()}
 }
 
 // Stays says whether you keep a card when your turn ends.
@@ -272,6 +295,7 @@ func Look(r *sim.Run) View {
 	v.Memories, v.Keepsakes, v.Trees = r.Memories, r.Keepsakes, treesOf(r)
 	v.Experience, v.ExperienceFor = r.Experience, sim.ExperienceFor
 	v.Tiers, v.CanGrow, v.Undecided = tiersOf(r), canGrow(v.Trees), r.Undecided()
+	v.showClasses(r)
 	if v.Between { // how the last fight ended doesn't matter now
 		v.showLoadout(r)
 		v.Draw, v.Discard, v.Graveyard = []string{}, []string{}, []string{}
@@ -374,7 +398,7 @@ func ending(r *sim.Run) string {
 func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 	card := f.Kind(held)
 	c := Card{
-		ID: held.ID, Num: held.Num, Name: card.Name, Text: card.Text, Face: faceOf(card), Super: card.Super, Cost: f.Cost(held), NextBar: f.NextBarAfter(held, 0),
+		ID: held.ID, Num: held.Num, Name: card.Name, Text: card.Text, Face: grownFace(card, held.Growth), Super: card.Super, Cost: f.Cost(held), NextBar: f.NextBarAfter(held, 0),
 		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(), BonusCard: held.Bonus(), Cheaper: held.Cheaper, Ground: card.Ground, Catches: card.Catches(), Continues: f.Continues(held), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
 		Repeats: f.Repeats(held) && !f.WouldOverexert(held), Overexerts: card.Play != nil && f.WouldOverexert(held),
 		Bonus:   f.AttackBonus(held),
@@ -464,11 +488,11 @@ func aurasOf(auras []sim.AuraOn) []Aura {
 }
 
 func viewDeck(e sim.DeckEntry) DeckCard {
-	card, from := e.Card.Kind(), e.From
+	card, from := e.Kind(), e.From
 	if from == "" {
 		from = "added this fight"
 	}
-	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Plainly(), Face: faceOf(card), Super: card.Super, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
+	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Plainly(), Face: grownFace(card, e.Growth), Super: card.Super, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
 		From: from, Count: e.Count, Cleared: e.Cleared}
 }
 

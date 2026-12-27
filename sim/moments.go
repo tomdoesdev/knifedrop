@@ -53,8 +53,8 @@ const (
 	onBlindEarly When = "on_blind_early" // you've Blinded someone for this turn, but they're still winding up. You can only do that if something reacts
 	onFightEnd   When = "on_fight_end"   // you've won
 
-	// This one is for a card, and not an aura. A card can also use onClear, onWait, and onFightEnd.
-	onPlay When = "on_play" // you've just played it, once, however many times it happened
+	// A card can use this one about itself. It can also use onClear, onWait, and onFightEnd.
+	onPlay When = "on_play" // you've just played a card, once, however many times it happened
 
 	// This one is for an enemy's move, and not an aura. A move can also use onHurting.
 	onLand When = "on_land" // it's happened, whether or not it got past your block
@@ -119,7 +119,7 @@ var moments = []momentKind{
 	{when: onUnhurt, nobody: true},
 	{when: onKill, size: "how much of the blow was left over"},
 	{when: onHit, size: "how hard you hit, before anything of theirs changes it"},
-	{when: onPush}, {when: onCollide},
+	{when: onPush}, {when: onCollide}, {when: onPlay, nobody: true},
 	{when: onChain, nobody: true}, {when: onFinisher, nobody: true},
 	{when: onClear, nobody: true}, {when: onOverexert, nobody: true},
 	{when: onWait, nobody: true, size: "how many cards you left"},

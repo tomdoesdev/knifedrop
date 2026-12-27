@@ -8,7 +8,7 @@ import (
 )
 
 // saveVersion goes up whenever an old save would be read wrongly.
-const saveVersion = 17
+const saveVersion = 18
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
@@ -125,7 +125,7 @@ func (s Save) checkYou() error {
 	for _, p := range you.Carried {
 		cards = append(cards, p.Card)
 	}
-	if err := cmp.Or(needs("a tree", you.Trees), needs("a talent", you.Talents), needs("a card", cards)); err != nil {
+	if err := cmp.Or(needs("a tree", you.Trees), needs("a talent", you.Talents), needs("a card", cards), you.checkGrowth()); err != nil {
 		return err
 	}
 	var auras []AuraID
@@ -133,6 +133,26 @@ func (s Save) checkYou() error {
 		auras = append(auras, l.Aura)
 	}
 	return cmp.Or(needs("an aura", auras), you.checkCopies())
+}
+
+// checkGrowth makes sure that everything you've done to a card is something you could have done.
+func (p *Person) checkGrowth() error {
+	if err := needs("a card", idsOf(p.Cards)); err != nil {
+		return err
+	}
+	fragments := slices.Clone(p.Fragments)
+	for _, c := range p.Cards {
+		if c.Upgrades < 0 || c.Stars() > c.ID.Kind().MostStars() {
+			return errors.New("invalid saved stars")
+		}
+		fragments = append(fragments, c.Fragment)
+	}
+	return cmp.Or(needs("a memory fragment", unlessNone(fragments)), needs("a class", unlessNone([]ClassID{p.Class, p.Second})))
+}
+
+// unlessNone leaves out the empty ones.
+func unlessNone[ID ~string](ids []ID) []ID {
+	return slices.DeleteFunc(ids, func(id ID) bool { return id == "" })
 }
 
 // checkCopies prevents duplicate identities and dangling loadout references.
