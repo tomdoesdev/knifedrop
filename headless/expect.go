@@ -23,7 +23,6 @@ type Expect struct {
 	Strains   *int                  `json:"strains,omitempty"` // in your hand, draw pile, and discard pile
 	Locked    *int                  `json:"locked,omitempty"`  // pips you can't use
 	Winded    *bool                 `json:"winded,omitempty"`
-	Drop      *int                  `json:"drop,omitempty"`   // how many cards you have to discard before you can do anything else
 	Auras     Auras                 `json:"auras,omitempty"`  // all of yours, with their stacks
 	Chains    map[sim.ChainID]int   `json:"chains,omitempty"` // every one you've started, with how many of its cards you've played
 	Threat    *int                  `json:"threat,omitempty"`
@@ -32,6 +31,8 @@ type Expect struct {
 	Charges   []int                 `json:"charges,omitempty"`
 	Loadout   []sim.CardID          `json:"loadout,omitempty"`
 	Hand      []sim.CardID          `json:"hand,omitempty"`
+	Costs     map[CardRef]int       `json:"costs,omitempty"`  // of cards in your hand
+	Reads     map[CardRef]string    `json:"reads,omitempty"`  // what they say
 	Timely    []sim.CardID          `json:"timely,omitempty"` // the cards in your hand that you're told are good to play now
 	Draw      []sim.CardID          `json:"draw,omitempty"`
 	Discard   []sim.CardID          `json:"discard,omitempty"`
@@ -55,19 +56,18 @@ type ExpectLog struct {
 
 // ExpectRun checks what carries over from one fight to the next.
 type ExpectRun struct {
-	Outcome    sim.Outcome  `json:"outcome,omitempty"`
-	Fight      *int         `json:"fight,omitempty"`
-	Between    *bool        `json:"between,omitempty"` // whether you're between fights
-	Health     *int         `json:"health,omitempty"`
-	MaxHealth  *int         `json:"max_health,omitempty"`
-	Strains    *int         `json:"strains,omitempty"`
-	Added      []sim.CardID `json:"added,omitempty"` // what's in your deck until you deal with it, between fights
-	Cards      []sim.CardID `json:"cards,omitempty"` // your own deck, without those
-	Memories   *int         `json:"memories,omitempty"`
-	Experience *int         `json:"experience,omitempty"` // towards the next one
-	Keepsakes  *int         `json:"keepsakes,omitempty"`
-	Threat     *int         `json:"threat,omitempty"`
-	Slots      *int         `json:"slots,omitempty"` // for equipment you start each fight with
+	ExpectGrowth
+	Outcome   sim.Outcome  `json:"outcome,omitempty"`
+	Fight     *int         `json:"fight,omitempty"`
+	Between   *bool        `json:"between,omitempty"` // whether you're between fights
+	Health    *int         `json:"health,omitempty"`
+	MaxHealth *int         `json:"max_health,omitempty"`
+	Strains   *int         `json:"strains,omitempty"`
+	Added     []sim.CardID `json:"added,omitempty"` // what's in your deck until you deal with it, between fights
+	Cards     []sim.CardID `json:"cards,omitempty"` // your own deck, without those
+	Memories  *int         `json:"memories,omitempty"`
+	Threat    *int         `json:"threat,omitempty"`
+	Slots     *int         `json:"slots,omitempty"` // for equipment you start each fight with
 
 	Auras Auras `json:"auras,omitempty"` // all of yours, in a fight or not
 
@@ -176,7 +176,6 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	same(&m, "threat", f.Threat, want.Threat)
 	same(&m, "locked pips", f.Locked, want.Locked)
 	same(&m, "winded", f.Winded, want.Winded)
-	same(&m, "cards to discard", f.Drop, want.Drop)
 	same(&m, "quick action", !f.QuickUsed, want.Quick)
 	m.checkAuras("your auras", f.Auras(sim.You), want.Auras)
 	m.chains(f.Chains(), want.Chains)
@@ -188,6 +187,7 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	}
 	sameList(&m, "charges", charges, want.Charges)
 	m.pile("hand", f.Hand, want.Hand)
+	want.checkCards(&m, f)
 	m.timely(r, want.Timely)
 	m.pile("draw", f.Draw, want.Draw)
 	m.pile("discard", f.Discard, want.Discard)
@@ -229,6 +229,7 @@ func (want ExpectEnemy) check(m *mismatches, f *sim.Fight) {
 }
 
 func (want ExpectRun) check(m *mismatches, r *sim.Run) {
+	want.ExpectGrowth.check(m, r)
 	same(m, "run outcome", r.Outcome, unlessEmpty(want.Outcome))
 	same(m, "fight", r.Number, want.Fight)
 	same(m, "between fights", r.Between(), want.Between)
@@ -238,8 +239,6 @@ func (want ExpectRun) check(m *mismatches, r *sim.Run) {
 	m.pile("added", r.Added, want.Added)
 	m.pile("your cards", r.Cards, want.Cards)
 	same(m, "memories", r.Memories, want.Memories)
-	same(m, "experience", r.Experience, want.Experience)
-	same(m, "keepsakes", r.Keepsakes, want.Keepsakes)
 	same(m, "run threat", r.Threat, want.Threat)
 	same(m, "equipment slots", r.Slots, want.Slots)
 	m.checkAuras("your auras in the run", r.Auras(), want.Auras)

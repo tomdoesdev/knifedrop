@@ -18,13 +18,13 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	if err := sim.Load(os.DirFS("../assets/content")); err != nil {
+	if err := sim.Load(os.DirFS("../assets/content"), os.DirFS("../scenarios/content")); err != nil {
 		panic(err)
 	}
 	m.Run()
 }
 
-var marta = headless.Choice{Delve: "forge", Adventurer: "marta"}
+var marta = headless.Choice{Delve: "debug_dungeon", Adventurer: "debug_marta"}
 
 func TestRecordingsAreNeverOverwritten(t *testing.T) {
 	dir := t.TempDir()
@@ -68,9 +68,6 @@ func do(t *testing.T, s *Session, c sim.Command) {
 // fight sets out whatever would start one, and walks into it.
 func fight(t *testing.T, s *Session) {
 	t.Helper()
-	if s.Run.Undecided() { // you can't go anywhere yet
-		do(t, s, sim.Command{Kind: sim.Remember, Talent: "striker"})
-	}
 	for range 200 {
 		if !s.Run.Between() {
 			return
@@ -130,7 +127,7 @@ func TestCarryingOn(t *testing.T) {
 	if s.Run.Number != 1 || s.Run.Fight.Round != 2 || s.Run.Health != before || s.Seed != 7 || s.Choice != marta || len(s.Opening) != 0 {
 		t.Errorf("want the second turn of the first fight, got fight %d, round %d, %d health, %+v", s.Run.Number, s.Run.Fight.Round, s.Run.Health, s.Choice)
 	}
-	s.Run.Talents = []sim.TalentID{sim.BareHands, "grudge"} // because a Striker can dodge someone on their own forever
+	s.Run.Lasting = append(s.Run.Lasting, sim.ForTheRun("debug_grudge")) // so the fight ends
 	win(t, s)
 	health := s.Run.Health
 	mustClose(t, s)
@@ -232,7 +229,6 @@ func checkUnreadable(t *testing.T, dir, text, want string) {
 func TestAFailedSaveIsNotARefusal(t *testing.T) {
 	dir := t.TempDir()
 	s := start(t, dir, 7, marta)
-	do(t, s, sim.Command{Kind: sim.Remember, Talent: "striker"})
 	do(t, s, sim.Command{Kind: sim.TakePath, Num: 1})
 	s.saves = filepath.Join(dir, "nowhere", saveFile)
 	legal := s.Run.Legal()
@@ -278,8 +274,7 @@ func TestACrashStopsTheSession(t *testing.T) {
 func TestCarryingOnFromAFile(t *testing.T) {
 	dir := t.TempDir()
 	text := `{"note":"walking"}
-{"start":{"seed":7}}
-{"remember":"striker"}
+{"start":{"seed":7,"adventurer":"debug_marta"}}
 {"go":1}`
 	first, err := Replay(dir, "file", strings.NewReader(text))
 	if err != nil {
@@ -301,5 +296,37 @@ func TestCarryingOnFromAFile(t *testing.T) {
 	}
 	if _, err := broken.Do(broken.Run.Legal()[0]); !errors.Is(err, errNoRecording) {
 		t.Errorf("got %v, want to only be able to look at it", err)
+	}
+}
+
+// Players never get the cards that are for testing, unless they open a file that needs them.
+func TestDebugCardsStayOutOfTheGame(t *testing.T) {
+	t.Chdir("..")
+	t.Cleanup(func() { mustLoad(t, LoadDebugContent()) })
+	real, debug := filepath.Join(t.TempDir(), "real"), filepath.Join(t.TempDir(), "debug")
+	mustLoad(t, os.WriteFile(real, []byte(`{"play":"a"}`), 0o644))
+	mustLoad(t, os.WriteFile(debug, []byte(`{"play":"debug_hit"}`), 0o644))
+	mustLoad(t, LoadContent())
+	version := sim.ContentVersion
+	for file, want := range map[string]bool{"": false, real: false, debug: true} {
+		mustLoad(t, LoadContentFor(file))
+		if got := slices.ContainsFunc(sim.EveryCard(), isDebug); got != want {
+			t.Errorf("%q: there are debug cards: %v", file, got)
+		}
+		if sim.ContentVersion != version {
+			t.Errorf("%q: debug cards shouldn't stop anyone's save from loading", file)
+		}
+	}
+	if err := LoadContentFor("nobody"); err == nil {
+		t.Error("there's no such file")
+	}
+}
+
+func isDebug(id sim.CardID) bool { return strings.HasPrefix(string(id), "debug_") }
+
+func mustLoad(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
 	}
 }

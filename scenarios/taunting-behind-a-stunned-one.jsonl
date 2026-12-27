@@ -1,4 +1,4 @@
 {"note":"Stunning one Skeleton Warrior doesn't stop another. Whoever's behind them both is still protected, but the second one isn't."}
-{"setup":{"seed":1,"hand":["dazing_headbutt"],"draw":["brace"],"enemies":[{"id":"skeleton_warrior","at":"r1"},{"id":"skeleton_warrior","at":"r2"},{"id":"skeleton_mage","at":"r3"}]}}
+{"setup":{"seed":1,"hand":["debug_stun_hit"],"draw":["debug_block"],"enemies":[{"id":"debug_skeleton_warrior","at":"r1"},{"id":"debug_skeleton_warrior","at":"r2"},{"id":"debug_skeleton_mage","at":"r3"}]}}
 {"expect":{"enemies":[{"at":"r1","less":0},{"at":"r2","less":75},{"at":"r3","less":75}]}}
-{"play":"dazing_headbutt","at":"r1","expect":{"enemies":[{"at":"r1","less":0},{"at":"r2","less":0},{"at":"r3","less":75}]}}
+{"play":"debug_stun_hit","at":"r1","expect":{"enemies":[{"at":"r1","less":0},{"at":"r2","less":0},{"at":"r3","less":75}]}}

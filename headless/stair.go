@@ -28,14 +28,14 @@ func (s DelveSetup) stairStart(start sim.DelveStart, plan sim.DelvePlan) (sim.De
 }
 
 func (s DelveSetup) exactStair(start sim.DelveStart, plan sim.DelvePlan) (sim.DelveStart, error) {
-	if s.Level < 0 || s.Level > len(plan.Levels) || len(s.Asks) > 0 || len(s.Hand) > sim.StairHand {
+	if s.Level < 0 || s.Level > len(plan.Levels) || len(s.Hand) > sim.StairHand {
 		return start, errors.New("invalid stair setup")
 	}
 	if err := s.fill(&start); err != nil {
 		return start, err
 	}
-	if !sim.ValidStairCards(start.Hand) {
-		return start, errors.New("invalid stair hand")
+	if !sim.ValidStairCards(start.Hand) || !sim.ValidStairDeck(start.Deck) {
+		return start, errors.New("invalid stair hand or deck")
 	}
 	return s.readForks(start)
 }
@@ -57,7 +57,7 @@ func (l Line) stairMove(d *sim.Delve) (sim.Command, error) {
 	if l.Force != "" {
 		c.Kind = sim.ForceSlot
 	}
-	if d.Stair == nil || d.Phase != sim.Placing {
+	if d.Phase != sim.Placing {
 		return c, sim.ErrNotNow
 	}
 	id, num, exact, err := cmp.Or(l.Swap, l.Force).parts()
@@ -81,7 +81,7 @@ func (want ExpectDelve) checkHand(m *mismatches, r *sim.Run) {
 	d := r.Delve
 	p := sim.Selection{Hand: d.Hand}
 	var open []int
-	if d.Stair != nil && d.Phase == sim.Placing {
+	if d.Phase == sim.Placing {
 		p = d.Selection()
 		for _, cmd := range r.Legal() {
 			if cmd.Kind == sim.SelectSlot {

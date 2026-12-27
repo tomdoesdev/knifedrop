@@ -17,7 +17,7 @@ func TestRandomRuns(t *testing.T) {
 	if outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0 {
 		t.Errorf("want every run finished, with some won and some lost: %v", outcomes)
 	}
-	for _, kind := range []EventKind{Rested, SleptWell, SlotGained, StillStrained, BecameExhausted, StrainRested, CardFound, AbilityUsed, ItemUsed, ItemFound, MemoriesGained, KeepsakeFound, TalentRemembered, TreeOpened, CardPlaced, StrikeLanded, PlacedActed, PlacedMoved, CardAbsorbed} {
+	for _, kind := range []EventKind{Rested, SlotGained, ImbueSlotGained, MemoriesSpent, CardStarred, CardForgotten, FragmentsOffered, RolledAgain, FragmentFound, SecondClass, StillStrained, BecameExhausted, StrainRested, CardFound, AbilityUsed, ItemUsed, ItemFound, MemoriesGained, CardPlaced, StrikeLanded, PlacedActed, PlacedMoved, CardAbsorbed} {
 		if saw[kind] == 0 {
 			t.Errorf("event %d never happened", kind)
 		}
@@ -88,12 +88,13 @@ func TestFightsDontDependOnTheLastOne(t *testing.T) {
 	var hands [][]Card
 	var first []Card
 	for wait := range 3 {
-		r := twoFights(7, Setup{Health: StartingHealth, Deck: StartingDeck()})
+		r := twoFights(7, Setup{Health: StartingHealth, Deck: testDeck()})
 		first = slices.Clone(r.Fight.Hand)
 		for range wait {
 			r.Fight.pass(t)
 		}
 		r.winFight()
+		mustDo(t, r, Command{Kind: WalkOn}) // rest
 		mustDo(t, r, Command{Kind: WalkOn})
 		hands = append(hands, r.Fight.Hand)
 	}
@@ -119,7 +120,7 @@ func TestExhaustionWarnings(t *testing.T) {
 		{4, 0, 4, false, false},
 		{4, 1, 4, true, true},
 	} {
-		f, _ := NewFight(1, Setup{Health: 1, MaxHealth: 50, Deck: StartingDeck(), Lasting: []Lasting{{Aura: Exhausted, Stacks: tc.exhaustion}}}, someEnemies(0))
+		f, _ := NewFight(1, Setup{Health: 1, MaxHealth: 50, Deck: testDeck(), Lasting: []Lasting{{Aura: Exhausted, Stacks: tc.exhaustion}}}, someEnemies(0))
 		f.Discard = made(slices.Repeat([]CardID{Strain}, tc.strains)...)
 		if exhausts, kills := SingleFight(f).WouldExhaust(tc.more); exhausts != tc.exhausts || kills != tc.kills {
 			t.Errorf("%+v: warned %t and %t", tc, exhausts, kills)

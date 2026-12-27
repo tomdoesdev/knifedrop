@@ -11,12 +11,13 @@ import (
 // and still ends up right, because the screen always finishes at the real view.
 func showing() map[sim.EventKind]func(*app, sim.Event) {
 	return map[sim.EventKind]func(*app, sim.Event){
-		sim.CardPlayed:  (*app).showPlayed,
-		sim.CardCleared: (*app).showCleared,
-		sim.CardDropped: (*app).showCleared,
-		sim.ItemUsed:    (*app).showItem,
-		sim.Overexerted: (*app).showOverexerted,
-		sim.AbilityUsed: func(a *app, _ sim.Event) { a.gesture("rest") },
+		sim.CardPlayed:    (*app).showPlayed,
+		sim.CardCleared:   (*app).showCleared,
+		sim.CardFaded:     (*app).showFaded,
+		sim.HandDiscarded: (*app).showDiscarded,
+		sim.ItemUsed:      (*app).showItem,
+		sim.Overexerted:   (*app).showOverexerted,
+		sim.AbilityUsed:   func(a *app, _ sim.Event) { a.gesture("rest") },
 
 		sim.EnemyHurt:      (*app).showHurt,
 		sim.AuraHurt:       (*app).showAuraHurt,
@@ -50,14 +51,16 @@ func showing() map[sim.EventKind]func(*app, sim.Event) {
 		sim.CardPlaced:   (*app).showPlaced,
 		sim.PlacedMoved:  (*app).showPlaced,
 		sim.PlacedLost:   (*app).showPlaced,
-		sim.TrapSprung:   (*app).showSprung,
 		sim.CardEarned:   onYou(sim.SignBonusCard),
 		sim.CardAdded:    onYou(sim.SignBadCard),
-		sim.TrapCaught:   onYou(sim.SignSpringing),
 		sim.TurnStarted:  (*app).showTurn,
 
-		sim.ExperienceGained: counted(sim.SignLearning),
-		sim.MemoriesGained:   counted("memory"),
+		sim.MemoriesGained:   counted(sim.SignLearning),
+		sim.MemoriesSpent:    (*app).showSpent,
+		sim.ImbueSlotGained:  onYou(sim.SignImbuing),
+		sim.FragmentFound:    onYou(sim.SignFragment),
+		sim.CardStarred:      onYou(sim.SignStar),
+		sim.CardForgotten:    onYou(sim.SignForgetting),
 		sim.ItemFound:        onYou(sim.SignItems),
 		sim.StrainGained:     onYou(sim.SignBadCard),
 		sim.StrainRested:     (*app).showRested,
@@ -65,20 +68,19 @@ func showing() map[sim.EventKind]func(*app, sim.Event) {
 		sim.Wounded:          (*app).showWounded,
 		sim.CollarFound:      counted(sim.SignCollar),
 		sim.TreasureGathered: onYou("chest"),
-		sim.WentWell:         onYou(sim.SignClearing),
-		sim.WentBadly:        onYou("fang"),
-		sim.ChallengeKept:    onYou(sim.SignClearing),
-		sim.ChallengeBroken:  onYou(sim.SignNo),
-		sim.AskMet:           onYou(sim.SignClearing),
 	}
 }
 
 // Where signs rise up from.
 func (a *app) overHead(who sim.Subject) (x, y float64) {
-	if on := a.people[who]; on != nil && who != sim.You {
-		return on.goal, floor - 190
+	on := a.people[who]
+	switch {
+	case on == nil || who == sim.You:
+		return a.you().goal, floor - 236
+	case on.flight.since > 0: // behind you, so it doesn't cover them
+		return on.goal - 340, floor - 330
 	}
-	return a.you().goal, floor - 236
+	return on.goal, floor - 190
 }
 
 func (a *app) riseOver(who sim.Subject, size float64, line ...sim.Sign) {
@@ -137,33 +139,17 @@ func (a *app) gesture(clip string) {
 	a.wait(a.you().lands(clip))
 }
 
-// clipFor is how you move for a card.
-func (a *app) clipFor(id sim.CardID) string {
-	if clip := a.kit.look.Clip(string(id)); clip != "" {
-		return clip
-	}
-	switch id.Kind().Shape() {
-	case sim.Attack:
-		return "punch"
-	case sim.Defend:
-		return "block"
-	}
-	return "reach"
-}
-
 func (a *app) showPlayed(e sim.Event) {
 	a.then(func() { a.throwCard(e.Card.ID, 1180, 300, .62) })
-	if at := a.aimedCard(e); at != nil {
-		a.then(func() { a.you().leap(at.goal-165, a.now, 330) })
+	if e.Card.ID.Kind().Shape() == sim.Attack {
+		a.attack(e.Card, a.aimedCard(), a.rest)
+		return
 	}
-	a.gesture(a.clipFor(e.Card.ID))
+	a.gesture(a.moved(e.Card.ID).Swing(0))
 }
 
 // aimedCard is whoever you're about to hit, if you've got to go over there to do it.
-func (a *app) aimedCard(e sim.Event) *actor {
-	if e.Card.ID.Kind().Shape() != sim.Attack {
-		return nil
-	}
+func (a *app) aimedCard() *actor {
 	for _, foe := range a.view.Enemies {
 		if foe.At == a.aimed && a.people[foe.Num] != nil {
 			return a.people[foe.Num]
@@ -174,6 +160,24 @@ func (a *app) aimedCard(e sim.Event) *actor {
 
 func (a *app) showCleared(e sim.Event) {
 	a.then(func() { a.throwCard(e.Card.ID, discX, pilesY, .12) })
+	a.wait(140)
+}
+
+// showDiscarded sends the rest of your hand away, apart from what you're keeping.
+func (a *app) showDiscarded(sim.Event) {
+	a.then(func() {
+		for i, c := range a.view.Hand {
+			if i < len(a.sprites) && a.sprites[i].id != "" && !c.Stays() {
+				a.sprites[i].send(a, discX, pilesY, .12)
+			}
+		}
+	})
+	a.wait(200)
+}
+
+// showFaded is a card you won't see again in this fight, so it doesn't go to a pile.
+func (a *app) showFaded(e sim.Event) {
+	a.then(func() { a.throwCard(e.Card.ID, wide/2, -200, .4) })
 	a.wait(140)
 }
 
@@ -260,6 +264,9 @@ func (a *app) showDied(e sim.Event) {
 			foe.Health, foe.Signs, foe.Breaks, foe.Auras = 0, nil, 0, nil
 		}
 	})
+	if on := a.people[e.Who]; on != nil && !on.torn && a.worthy(e.Who) {
+		a.later(260, func() { a.tear(e.Who) }) // something else killed them, such as Burning
+	}
 	a.wait(200)
 	a.later(520, func() {
 		a.view.Enemies = slices.DeleteFunc(slices.Clone(a.view.Enemies), func(foe player.Enemy) bool { return foe.Num == e.Who })
@@ -472,11 +479,6 @@ func (a *app) showPlaced(sim.Event) {
 	a.wait(120)
 }
 
-func (a *app) showSprung(e sim.Event) {
-	a.then(func() { a.rise(rankX(e.Target), floor-60, 60, onDark, sim.Sign{Means: sim.SignSpringing}) })
-	a.wait(240)
-}
-
 // showTurn is your next turn: a new hand, and nothing left of the last one.
 func (a *app) showTurn(sim.Event) {
 	a.then(func() {
@@ -494,6 +496,11 @@ func (a *app) showTurn(sim.Event) {
 func (a *app) showRested(sim.Event) {
 	a.then(func() { a.riseOver(sim.You, 46, sim.Sign{Means: sim.SignBadCard}, sim.Sign{Means: sim.SignClearing}) })
 	a.wait(220)
+}
+
+func (a *app) showSpent(e sim.Event) {
+	a.then(func() { a.riseOver(sim.You, 46, sim.Sign{Means: sim.SignLearning, N: -e.Amount}) })
+	a.wait(160)
 }
 
 func (a *app) showSlot(sim.Event) {

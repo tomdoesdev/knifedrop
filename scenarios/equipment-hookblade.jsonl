@@ -1,9 +1,10 @@
 {"note":"Only the first hit on a moved enemy gets the bonus, even across a reload."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch"],"equipped":["hookblade"],"delve":{"id":"crown","row":["ogre[ogre+ogre]"]}}}
-{"walk":true}
-{"activate":"hookblade","at":"r1","fails":"can't move"}
-{"activate":"hookblade","at":"r2"}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit"],"equipped":["debug_hook"],"delve":{"id":"debug_dungeon","row":["ogre[debug_ogre+debug_ogre]"],"shape":{"columns":1,"rows":1},"links":[]}}}
+{"select":1}
+{"commit":true}
+{"activate":"debug_hook","at":"r1","fails":"can't move"}
+{"activate":"debug_hook","at":"r2"}
 {"reload":true}
-{"play":"punch","at":"r1","expect":{"log":{"by_you":["The Ogre in rank 1 takes 9 damage from Punch (6, +3 Snagging)."]},"enemies":[{"at":"r1","health":37},{"at":"r2","health":46}]}}
+{"play":"debug_hit","at":"r1","expect":{"log":{"by_you":["The Debug Ogre in rank 1 takes 9 damage from Debug Hit (6, +3 Snagging)."]},"enemies":[{"at":"r1","health":37},{"at":"r2","health":46}]}}
 {"reload":true}
-{"play":"punch","at":"r2","expect":{"enemies":[{"at":"r1","health":37},{"at":"r2","health":40}]}}
+{"play":"debug_hit","at":"r2","expect":{"enemies":[{"at":"r1","health":37},{"at":"r2","health":40}]}}

@@ -10,15 +10,14 @@ type CardID string
 // Card is one particular card or item. Two Punches are the same kind, but they
 // aren't the same card.
 type Card struct {
-	ID     CardID   `json:"id"`
-	Num    int      `json:"num"`              // no two in a run are the same
-	Talent TalentID `json:"talent,omitempty"` // what taught it to you, if anything did
+	ID  CardID `json:"id"`
+	Num int    `json:"num"` // no two in a run are the same
+	Growth
 
-	Found bool `json:"found,omitempty"` // you accepted it as loot or from an unknown memory
+	Found bool `json:"found,omitempty"` // you got it on the way, and didn't start with it
 
-	Spent int `json:"spent,omitempty"` // how many times an item has been used, this combat
-
-	held    int  // complete turns in this hand, reset whenever it leaves
+	Spent   int  `json:"spent,omitempty"` // how many times an item has been used, this combat
+	fresh   bool // you were handed it once your turn was over, so you still have it next turn
 	Given   bool `json:"given,omitempty"` // you were handed it in the middle of a fight, so it's a bonus card until the end
 	Extra   bool `json:"-"`               // another card drew it, so it's a bonus card for as long as you hold it
 	Cheaper int  `json:"-"`               // how much less it costs until then
@@ -26,12 +25,12 @@ type Card struct {
 
 // afterHolding is the same card once it's left your hand, and back to normal.
 func (c Card) afterHolding() Card {
-	c.Extra, c.Cheaper, c.held = false, 0, 0
+	c.Extra, c.Cheaper, c.fresh = false, 0, false
 	return c
 }
 
 // Bonus says whether a card is on top of what you'd usually hold. It doesn't count towards how
-// many cards you can keep, but it can't pay for anything, or get you any breath, either.
+// many cards you can hold, but it can't pay for anything, or get you any breath, either.
 func (c Card) Bonus() bool { return c.Given || c.Extra || c.Fleeting() }
 
 // Spare says whether you can discard it when you choose to.
@@ -40,7 +39,8 @@ func (c Card) Spare() bool { return !c.Bonus() && c.Kind().spare() }
 // UsesLeft is how many more times you could use an item this fight.
 func (c Card) UsesLeft() int { return c.Kind().Charges - c.Spent }
 
-func (c Card) Kind() CardKind { return c.ID.Kind() }
+// Kind is what this copy does, with its stars, and what its memory fragment gives it.
+func (c Card) Kind() CardKind { return c.of(c.ID) }
 
 func (c Card) String() string { return string(c.ID) }
 
@@ -56,7 +56,6 @@ func idsOf(cards []Card) []CardID {
 const (
 	Strain CardID = "strain" // what overexerting puts in your deck
 
-	WellRested CardID = "well_rested" // what a good rest puts in it
 )
 
 // CardKind is what every card with the same ID has in common. It can be one of yours,
@@ -71,6 +70,7 @@ type CardKind struct {
 	Cost        int                         // exertion
 	Range       []Rank                      // where it's super effective, or nil. super.go explains it
 	Super       string                      // what else it does there
+	Keywords    []Keyword                   // keywords.go explains them
 	Targeted    bool                        // needs an enemy to aim at
 	Play        func(f *Fight, target Rank) // nil if it can't be played
 
@@ -80,22 +80,23 @@ type CardKind struct {
 	draws  bool
 	hits   bool // does damage
 	guards bool // blocks, or makes you harder to hit
-	calls  bool // on everyone at once
+	reach  int  // how many ranks it reaches at once, or 0 if you aim it
 	Loud   bool // adds threat when played
 	Lasts  bool // stays in your deck from fight to fight, until you use it up or rest it off
-	once   bool // playing it uses it up, so it isn't one you keep in your deck
 	Choose Choices
 
-	// Cards from the ground you're fighting on have these.
-	Ground  bool   // only for this fight
-	catches []deed // what it does to you if you don't
-
 	// Cards you can put in the line have one of these. placed.go explains them.
-	springs, strikes, stands *blow
+	strikes, stands *blow
 
-	taught bool     // a talent gives it to you
+	handed bool     // something puts it in your hand
+	debug  bool     // it's only for testing, so there's no way to get it
+	Class  ClassID  // whose card it is, so you can be offered it, or nothing if it isn't anyone's
+	taught bool     // a class starts with it
 	suits  callback // how likely you are to find it in an unknown memory, or nil if you never do
 	earned bool     // you only get it from a chain, for the rest of the turn. chains.go explains them
+
+	better []CardKind // what it is with 2 stars, and then 3. growth.go explains them
+	own    AuraID     // what it changes about everything it does, or nothing. It's an aura you have while you use it
 
 	// These are nil if it does nothing then.
 	onPlay     hook // once you've played it, however many times it happened
@@ -113,7 +114,7 @@ type CardKind struct {
 	Gear    *Equipment
 	deals   CardID // what its quick action puts in your hand
 	step    Rank   // signed single-rank movement
-	wide    bool   // a direct attack against both front ranks
+	wide    bool   // a direct attack against several ranks at once
 	Charges int    // how many uses it has, if it's more than one
 }
 
@@ -166,9 +167,9 @@ func (c Choices) Signs(w Way) Signs {
 	return Signs{{Means: SignFinding, N: c.Find}}
 }
 
-// yours identifies ordinary permanent cards eligible for talent changes.
+// yours identifies ordinary permanent cards that could be in your deck.
 func (c CardKind) yours() bool {
-	return !c.Item() && !c.once && !c.Negative() && !c.Lasts && !c.Ground && !c.earned
+	return !c.Item() && !c.Negative() && !c.Lasts && !c.earned
 }
 
 // Item says whether this is equipment.
@@ -179,13 +180,16 @@ func (c CardKind) ClearedByDiscarding() bool { return c.clearCards+c.clearAttack
 
 // spare has to be a good card you could play, or you could be rid of a bad one by throwing it
 // away.
-func (c CardKind) spare() bool { return c.Play != nil && !c.Catches() }
+func (c CardKind) spare() bool { return c.Play != nil }
 
 // Negative says whether this only gets in your way.
 func (c CardKind) Negative() bool { return c.stuck || c.ClearedByDiscarding() }
 
 // Calls says whether it's on everyone at once, so you don't aim it.
-func (c CardKind) Calls() bool { return c.calls }
+func (c CardKind) Calls() bool { return c.reach > 0 }
+
+// Reach is how many ranks it reaches, if you don't aim it.
+func (c CardKind) Reach() int { return c.reach }
 
 // Shape is what sort of card it is, so that you can tell them apart at a glance.
 type Shape string
@@ -194,7 +198,6 @@ const (
 	Attack Shape = "attack"
 	Defend Shape = "defend"
 	Trick  Shape = "trick"
-	Ground Shape = "ground"
 	Storm  Shape = "storm" // something you call down, or leave in the line
 	Junk   Shape = "junk"  // it only gets in your way
 	Carry  Shape = "item"
@@ -205,7 +208,7 @@ func (c CardKind) Shape() Shape {
 	for _, s := range []struct {
 		is    bool
 		shape Shape
-	}{{c.Item(), Carry}, {c.Negative() || c.Catches(), Junk}, {c.Ground, Ground}, {c.calls || c.Sets(), Storm}, {c.hits, Attack}, {c.evades || c.guards, Defend}} {
+	}{{c.Item(), Carry}, {c.Negative(), Junk}, {c.Calls() || c.Sets(), Storm}, {c.hits, Attack}, {c.evades || c.guards, Defend}} {
 		if s.is {
 			return s.shape
 		}
@@ -215,7 +218,7 @@ func (c CardKind) Shape() Shape {
 
 // attack says whether this is you hitting an enemy yourself.
 func (c CardKind) attack() bool {
-	return (c.Targeted || c.wide) && !c.Item() && !c.Ground && !c.Sets() && !c.evades
+	return (c.Targeted || c.wide) && !c.Item() && !c.Sets() && !c.evades
 }
 
 // Kind looks up a card's definition.
@@ -223,3 +226,12 @@ func (id CardID) Kind() CardKind { return lookup(loaded.cards, id, "card") }
 
 // Known says whether there's a card with this ID.
 func (id CardID) Known() bool { _, ok := loaded.cards[id]; return ok }
+
+// cardNames is a list of cards, for the player.
+func cardNames(ids []CardID, cards map[CardID]CardKind) string {
+	var names []string
+	for _, id := range ids {
+		names = append(names, cards[id].Name)
+	}
+	return together(names)
+}

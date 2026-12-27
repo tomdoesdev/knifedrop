@@ -27,7 +27,7 @@ func throughJSON(t *testing.T, s Save) Save {
 func stateOf(r *Run) string {
 	f := r.Fight
 	delve, _ := json.Marshal(r.Delve)
-	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Added, r.Threat, r.Made, r.Trees, r.Talents, r.Memories, r.Experience, r.Keepsakes, r.Cards, r.Worn, r.Carried, string(delve))
+	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Added, r.Threat, r.Made, r.Class, r.Second, r.Fragments, r.ImbueSlots, r.Memories, r.Cards, r.Worn, r.Carried, string(delve))
 	for _, a := range r.Auras() {
 		s += fmt.Sprint(" ", a.ID, a.Stacks, a.Left)
 	}
@@ -116,7 +116,7 @@ func changeEverything(t *testing.T, r *Run) {
 			t.Fatal(err)
 		}
 	}
-	r.Trees[0], r.Talents[0], r.Cards[0].ID = "x", "x", "daze"
+	r.Cards[0].ID = "daze"
 }
 
 // Whatever happens next can't change a save you've already made.
@@ -140,15 +140,15 @@ func TestSavesThatCannotWork(t *testing.T) {
 	for want, spoil := range map[string]func(*Save){
 		"no card in your hand":             func(s *Save) { s.Delve.Hand[0] = nil },
 		"no card in your deck":             func(s *Save) { s.Delve.Deck[0] = nil },
-		"no card on top of skeletons":      func(s *Save) { s.Delve.Hand[0] = &DelveCard{ID: "skeletons", Level: 1, Pile: []*DelveCard{nil}} },
-		"this save is version 14":          func(s *Save) { s.Version = 14 },
+		"invalid stair deck":               func(s *Save) { s.Delve.Deck[0].ID = "bone_king" },
+		"retired placement board":          func(s *Save) { s.Delve.Stair = nil },
+		"this save is version 20":          func(s *Save) { s.Version = 20 },
 		"invalid saved loadout":            func(s *Save) { s.You.Worn = []int{s.You.Cards[0].Num, s.You.Cards[0].Num} },
 		"invalid saved card copy":          func(s *Save) { s.You.Cards[0].Spent = 1 },
 		"this save is version 99":          func(s *Save) { s.Version = 99 },
 		`needs a card called "ladle"`:      func(s *Save) { s.You.Added = []Card{{ID: "ladle"}} },
 		`needs a card called "fork"`:       func(s *Save) { s.You.Cards[0].ID = "fork" },
-		`needs a talent called "juggling"`: func(s *Save) { s.You.Talents[0] = "juggling" },
-		`needs a tree called "oak"`:        func(s *Save) { s.You.Trees = []TreeID{"oak"} },
+		`needs a class called "juggler"`:   func(s *Save) { s.You.Class = "juggler" },
 		`needs a card called "whisk"`:      func(s *Save) { s.You.Carried = []Placed{{Card: "whisk"}} },
 		`needs an adventurer called "bob"`: func(s *Save) { s.You.Adventurer = "bob" },
 		`needs an aura called "smug"`:      func(s *Save) { s.You.Lasting = []Lasting{{Aura: "smug"}} },
@@ -169,7 +169,7 @@ func TestSavesThatCannotWork(t *testing.T) {
 		"invalid saved stair journey": func(s *Save) { s.Delve.Stair.Picks = []Command{{Kind: SelectSlot, Place: 999}} },
 		"nothing to choose from":      func(s *Save) { s.Delve.Phase = Choosing },
 		`needs a card called "patio"`: func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"patio"}, Picks: 1}} },
-		"an invalid card reward":      func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"punch"}, Picks: 2}} },
+		"an invalid reward":           func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"debug_hit"}, Picks: 2}} },
 		"invalid saved stair":         func(s *Save) { s.Fighting = true },
 	} {
 		r, _ := NewRun(1, anyRun(0))

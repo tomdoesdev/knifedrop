@@ -12,9 +12,8 @@ type Note struct {
 
 // The things a card can do that need explaining, and aren't auras.
 var explained = map[string]Note{
-	SignBonusCard: {Name: "Bonus card", Text: "doesn't count towards your hand limit"},
+	SignBonusCard: {Name: "Bonus card", Text: "if you don't play it, it doesn't help you recover exertion"},
 	SignDelaying:  {Name: "Delayed", Text: "lands 1 turn later, but does more damage"},
-	SignSpringing: {Name: "Trap", Text: "place it in an empty rank. It affects the next enemy you move there"},
 }
 
 // Notes explains everything in some signs that needs it, once each.
@@ -43,7 +42,7 @@ func (s Sign) note() (Note, bool) {
 // sentence.
 func (c CardKind) Explained() string {
 	text := c.Text
-	for _, n := range Notes(c.Signs) {
+	for _, n := range slices.Concat(c.KeywordNotes(), Notes(c.Signs)) {
 		text += ". " + n.Name + ": " + n.Text
 	}
 	return text

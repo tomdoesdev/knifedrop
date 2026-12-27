@@ -34,21 +34,19 @@ type RunSetup struct {
 	Auras Auras        `json:"auras,omitempty"` // ones that outlast a fight, with their stacks
 	Delve DelveSetup   `json:"delve"`
 
+	Version int    `json:"version,omitempty"`
 	Content string `json:"content,omitempty"` // the sim.ContentVersion it was recorded with
 }
 
 // Bringing is who you are, and what you bring to a fight or a run.
 type Bringing struct {
+	Classes
 	Equipped   []sim.CardID     `json:"equipped,omitempty"` // explicit extra copies for scenarios
 	Adventurer sim.AdventurerID `json:"adventurer,omitempty"`
 	Health     int              `json:"health,omitempty"`
 	Threat     int              `json:"threat,omitempty"`
-	Trees      []sim.TreeID     `json:"trees,omitempty"`   // the ones you've opened, apart from those your talents are from
-	Talents    []sim.TalentID   `json:"talents,omitempty"` // with their cards. Leave out "bare_hands" if you want only what's in "deck"
 	Memories   int              `json:"memories,omitempty"`
-	Experience int              `json:"experience,omitempty"` // towards the next one
-	Keepsakes  int              `json:"keepsakes,omitempty"`
-	Deck       []sim.CardID     `json:"deck,omitempty"` // any other cards, shuffled using the seed
+	Deck       []sim.CardID     `json:"deck,omitempty"` // instead of the one your class starts with, shuffled using the seed
 }
 
 // setup checks that everything exists, and passes it on to the rules.
@@ -58,17 +56,9 @@ func (b Bringing) setup() (sim.Setup, error) {
 	}
 	return sim.Setup{
 		Adventurer: b.Adventurer, Health: b.Health, Threat: b.Threat,
-		Trees: b.Trees, Talents: b.talents(), Memories: b.Memories, Experience: b.Experience, Keepsakes: b.Keepsakes,
-		Deck: b.Deck, Equipped: b.Equipped,
-	}, cmp.Or(real("tree", b.Trees), real("talent", b.Talents), known(b.Deck, b.Equipped), sim.CheckEquipment(b.Equipped))
-}
-
-// talents adds what everyone starts with, unless you've chosen your own deck.
-func (b Bringing) talents() []sim.TalentID {
-	if b.Deck != nil || slices.Contains(b.Talents, sim.BareHands) {
-		return b.Talents
-	}
-	return append([]sim.TalentID{sim.BareHands}, b.Talents...)
+		Memories: b.Memories, Deck: b.Deck, Equipped: b.Equipped, Lasting: b.lasting(),
+		Class: b.Class, Second: b.Second, Fragments: b.Fragments, ImbueSlots: b.ImbueSlots, Grown: b.Grown,
+	}, cmp.Or(b.check(), known(b.Deck, b.Equipped), sim.CheckEquipment(b.Equipped))
 }
 
 // real checks that content has all of these.
@@ -137,7 +127,7 @@ func (s Setup) you() (sim.Setup, error) {
 		return you, err
 	}
 	if s.Hand != nil {
-		you.Deck, you.Talents = slices.Concat(s.Hand, s.Draw), s.Talents
+		you.Deck = append([]sim.CardID{}, slices.Concat(s.Hand, s.Draw)...)
 	}
 	return you, nil
 }
@@ -182,6 +172,11 @@ func (s Setup) exert(f *sim.Fight) error {
 
 // StartRun starts a run, and says what happened as it began.
 func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
+	// Handwritten scenarios can omit both stamps. Older recordings have
+	// a content hash but no version and must fail before dealing any cards.
+	if (s.Content != "" || s.Version != 0) && s.Version != sim.RunVersion {
+		return nil, nil, fmt.Errorf("recording version %d is incompatible with game version %d", s.Version, sim.RunVersion)
+	}
 	you, err := s.you()
 	if err != nil {
 		return nil, nil, err
@@ -207,9 +202,11 @@ func (s RunSetup) you() (sim.Setup, error) {
 		return you, err
 	}
 	you.Added = s.Added
-	if you.Lasting, err = lasting(s.Auras); err != nil {
+	auras, err := lasting(s.Auras)
+	if err != nil {
 		return you, err
 	}
+	you.Lasting = append(you.Lasting, auras...)
 	you.MaxHealth = sim.StartingHealth
 	err = setHealth(&you, you.FullHealth())
 	return you, err

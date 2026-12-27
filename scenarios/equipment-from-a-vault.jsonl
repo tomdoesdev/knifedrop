@@ -1,15 +1,17 @@
 {"note":"Accept just one of two identical vault rewards. Equip the owned copy before the next deal."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch"],"delve":{"id":"crown","path":["vault"]}}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit"],"delve":{"id":"debug_dungeon","path":["debug_vault"],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[],"deck":["rats","debug_corner","rats"],"hand":["debug_corner","debug_corner"]}}}
+{"select":1}
+{"commit":true}
 {"walk":true,"expect":{"loadout":[]}}
 {"open":true,"expect":{"run":{"delve":{"offer":1}}}}
 {"reload":true}
-{"pick":"iron_boots"}
+{"pick":"bell_charm"}
 {"pick":"none"}
 {"go":2}
-{"equip":"iron_boots","expect":{"loadout":["iron_boots"],"run":{"cards":["punch","punch","punch","punch","punch","iron_boots"]}}}
-{"reload":true,"expect":{"loadout":["iron_boots"]}}
-{"unequip":"iron_boots","expect":{"loadout":[]}}
-{"equip":"iron_boots"}
-{"walk":true,"expect":{"equipped":["iron_boots"],"charges":[2],"hand":["punch","punch","punch","punch","punch"],"draw":[]}}
-{"activate":"iron_boots","at":"r1","expect":{"charges":[1],"quick":false}}
-{"reload":true,"expect":{"charges":[1],"quick":false}}
+{"equip":"bell_charm","expect":{"loadout":["bell_charm"],"run":{"cards":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","bell_charm"]}}}
+{"reload":true,"expect":{"loadout":["bell_charm"]}}
+{"unequip":"bell_charm","expect":{"loadout":[]}}
+{"equip":"bell_charm"}
+{"select":1}
+{"commit":true,"expect":{"equipped":["bell_charm"],"hand":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit"],"draw":[]}}
+{"reload":true,"expect":{"equipped":["bell_charm"]}}

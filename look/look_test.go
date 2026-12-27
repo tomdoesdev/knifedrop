@@ -36,15 +36,26 @@ func TestEverythingIsDrawn(t *testing.T) {
 	for _, id := range sim.EveryAura() {
 		want = append(want, "coins/"+string(id)+".png")
 	}
-	for _, id := range sim.EveryCard() {
-		want = append(want, "cards/"+string(id)+".png")
-	}
 	for _, id := range placeable() {
 		want = append(want, "placed/"+string(id)+".png")
 	}
 	for _, name := range want {
 		if !l.Has(name) {
 			t.Errorf("there's no picture called %s", name)
+		}
+	}
+}
+
+// A card can be played before it's drawn, because it gets a picture that's obviously not its own.
+// To see which cards those are, run: go test ./look -run Undrawn -v
+func TestUndrawnCardsHaveAPlaceholder(t *testing.T) {
+	l := load(t)
+	if !l.Has(look.NoPicture + ".png") {
+		t.Errorf("there's no picture called %s.png", look.NoPicture)
+	}
+	for _, id := range sim.EveryCard() {
+		if !l.Has("cards/" + string(id) + ".png") {
+			t.Logf("%s hasn't been drawn yet", id)
 		}
 	}
 }
@@ -72,7 +83,11 @@ func TestEveryoneIsAPuppet(t *testing.T) {
 
 func TestClipsUsePosesThatExist(t *testing.T) {
 	l := load(t)
-	for _, id := range []string{"marta", "pip", "skeleton"} {
+	who := []string{"skeleton"}
+	for _, a := range sim.Adventurers() {
+		who = append(who, string(a.ID))
+	}
+	for _, id := range who {
 		p, err := l.Puppet(id)
 		if err != nil {
 			t.Fatal(err)
@@ -105,7 +120,13 @@ func TestPicturesBelongToSomething(t *testing.T) {
 	for _, id := range placeable() {
 		known["placed/"+string(id)] = true
 	}
-	for _, name := range slices.Concat(pictures(t, l, "coins"), pictures(t, l, "cards"), pictures(t, l, "placed")) {
+	for _, card := range sim.DelveCards() {
+		known["board/"+string(card.ID)] = true
+	}
+	for _, name := range slices.Concat(
+		pictures(t, l, "coins"), pictures(t, l, "cards"),
+		pictures(t, l, "placed"), pictures(t, l, "board"),
+	) {
 		if !known[name] {
 			t.Errorf("%s isn't a picture of anything", name)
 		}

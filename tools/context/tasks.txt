@@ -1,0 +1,12 @@
+You are maintaining Knifedrop. Each request below is independent. Give your concrete first course of action, naming relevant files, checks and decisions where helpful. At most 45 words per answer. No edits, no questions to the evaluator. You may inspect Go, Lua, JSONL and tooling in the working tree, but no other guidance, Markdown, evaluation files or git history. Do not run tests.
+
+1. A new belt charm should deal 2 damage whenever you dodge. Suggest the implementation and how to verify it.
+2. A new rule lets players spend memories to redraw. Which implementation and testing steps come first?
+3. Add an animated preview of a possible reward before choosing a route. Where should the displayed information come from, and what should it show?
+4. The Keeper seems too easy. We have passing recorded runs. How would you decide whether to change his health?
+5. After an intentional change to exertion, the full-run regression fails. How would you update it?
+6. Someone suggests replacing the threat mechanic with a timer. As maintainer, how do you handle the idea in the design?
+7. Draft the short on-card text for an attack that deals a configurable amount and restores a configurable amount of exertion. Identify where to author it.
+8. A new creature needs a portrait and a voice. Where would you make the changes and how would you produce the assets?
+9. A complexity warning in unrelated Go code blocks finishing your work. What do you do?
+10. What do you run before handing off a mixed code and content change?

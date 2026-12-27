@@ -1,0 +1,3 @@
+{"note":"Debug Warmed up: you start a fight already tired, but with another card."}
+{"setup":{"seed":1,"always":["debug_warmed_up"],"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"expect":{"exertion":4,"hand":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit"]}}

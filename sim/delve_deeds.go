@@ -24,40 +24,34 @@ type rowDeed struct {
 	aura   AuraID                            // which one it gives someone
 	yours  bool                              // that's you, and not the monsters
 	leader bool                              // only one of the monsters gets it
-	enemy  EnemyID                           // who it lets loose
 
 	show func(n int) Signs // how it says it in signs
 
 	// How a card says it, or nil if it can't be in that kind of list.
-	say    func(n int) string             // when it happens to you
-	itself func(n int) string             // when it happens to the card
-	found  func(n int) string             // at a stop on the map
-	here   string                         // what else a stop is for
-	costly bool                           // it's what you'd pay to open that stop
-	near   func(who string, n int) string // to whatever's beside it
-	each   func(who string, n int) string // for everything beside it
-	starts func(n int) string             // when a fight starts
-	can    func(n int) string             // at a level that monsters have reached
-}
+	say    func(n int) string // when it happens to you
+	itself func(n int) string // when it happens to the card
+	found  func(n int) string // at a stop on the map
+	here   string             // what else a stop is for
+	costly bool               // it's what you'd pay to go there, or open it
+	needs  string             // what you have to choose for it, if it's an offer: a card, or a fragment
 
-// nearby is what goes on between a card and the ones beside it that match something: a
-// kind, a tag, or an ID.
-type nearby struct {
-	who  string
-	does []rowDeed
+	allowed func(d *Delve, p *Person, c Command) error // whether an offer could do it, if it can't always
+	can     func(n int) string                         // at a level that monsters have reached
 }
 
 // passing is what a deed gets to know about what you're walking past.
 type passing struct {
 	from string     // its name
 	card *DelveCard // nil for a stop on the map
+
+	chose Command // for an offer
 }
 
-// The rules look for these two, to know what a stop on the map is for, and this one to know
-// when a card grows.
+// The rules look for these, to know which stop goes down, which offer gives a card a star, and when
+// a card on the board grows.
 const (
-	campHere = "make_camp"
 	goesDown = "go_down"
+	starring = "add_star"
 	growing  = "grow"
 )
 
@@ -75,7 +69,6 @@ var rowDeeds = map[string]func(*given) rowDeed{
 		r.yours = true
 		r.say = func(n int) string { return "you get " + r.meaning(n, youHave) }
 		r.do = func(v *delver, n int, m passing) { v.last(r.aura, n, r.term.or(r.aura.Kind().usual).Until, m.from) }
-		r.starts = func(n int) string { return "you start the fight with " + r.named(n) }
 		r.show = r.coin(youHave)
 		return r
 	},
@@ -89,37 +82,45 @@ var rowDeeds = map[string]func(*given) rowDeed{
 	},
 	"heal":         yourDeed("health", "heal %d health", SignHealing, (*delver).recover),
 	"catch_breath": simpleDeed("you start the next fight rested", SignResting, (*delver).catchBreath),
-	"experience":   yourDeed("experience", "gain %d experience", SignLearning, (*delver).learn),
+	"memories":     yourDeed("memories", "gain %d memories", SignLearning, (*delver).recallSome),
 	"offer_memory": yourDeed("cards to choose from", "choose 1 of %d cards to add to your deck", SignFinding, func(v *delver, n int) { v.findMemories(n, 1) }),
-	"follow": func(g *given) rowDeed {
-		id := EnemyID(g.id("an enemy"))
-		return rowDeed{n: once, enemy: id, show: unnumbered(SignSummoning), say: func(int) string { return article(id.Name()) + " joins your next fight" },
-			do: func(v *delver, _ int, _ passing) { v.follow(id) }}
+	"items": func(g *given) rowDeed {
+		r := findDeed("items", "%d items", SignItems, (*delver).findItems)(g)
+		r.found = plural("item")
+		r.say = func(n int) string { return "find " + r.found(n) }
+		return r
 	},
-	"items": findDeed("items", "%d items", SignItems, (*delver).findItems),
 
 	// To the card itself.
 	growing: func(*given) rowDeed {
 		return rowDeed{n: once, do: func(v *delver, _ int, m passing) { v.grow(m.card) }, itself: func(int) string { return "grows" }, show: unnumbered(SignGrowing)}
 	},
 
-	// At a stop on the map. They're only there for the rules to find, because what they do is
-	// up to the map.
-	campHere: func(g *given) rowDeed {
-		r := mapDeed("rest to clear 1 Strain, or prepare your equipment to gain 1 equipment slot. The first time you rest, you also get a Well Rested card", SignCamping)(g)
-		r.show = func(int) Signs {
-			return Signs{{Means: SignBadCard, N: 1}, {Means: SignThen}, {Means: SignClearing}, {Means: SignThreat, N: CampThreat, Plus: true}}
-		}
+	// These are mostly for what a stop on the map offers you.
+	"rest":      simpleDeed("sleep, which ends anything that lasts until you rest", SignResting, (*delver).sleep),
+	"heal_part": yourDeed("a percentage", "heal %d%% of your maximum health", SignHealing, (*delver).healPart),
+	"heal_lost": yourDeed("a percentage", "heal %d%% of the health you've lost on this stair", SignHealing, (*delver).healLost),
+	"equipment_slot": func(g *given) rowDeed {
+		r := findDeed("equipment slots", "%d more equipment slot", SignSlot, (*delver).gainSlots)(g)
+		r.say, r.allowed = counting("gain %d equipment slot"), canHoldMore
 		return r
 	},
+	"imbue_slot": func(g *given) rowDeed {
+		r := findDeed("imbue slots", "%d more imbue slot", SignImbuing, (*delver).gainImbueSlots)(g)
+		r.say = counting("gain %d imbue slot, so you can use another memory fragment")
+		return r
+	},
+	"offer_fragments": findDeed("fragments to choose from", "1 of %d memory fragments", SignFragment, (*delver).findFragments),
+	starring:          choosingDeed("add a star to 1 of your cards", SignStar, needsCard, canStar, (*delver).addStar),
+	"forget_card":     choosingDeed("forget 1 of your cards, which takes it out of your deck", SignForgetting, needsCard, canForget, (*delver).forgetCard),
+	"copy_fragment":   choosingDeed("copy a memory fragment that you already have", SignFragment, needsFragment, canCopy, (*delver).copyFragment),
+
+	// This is only there for the rules to find, because what it does is up to the map.
 	goesDown: mapDeed("the way down", SignGoingDown),
 
 	// To monsters, or whatever's beside a card.
 	"apply": func(g *given) rowDeed {
 		r := g.rowGift()
-		r.near = func(who string, n int) string { return fmt.Sprintf("%s beside it start with %s", who, r.named(n)) }
-		r.each = func(who string, n int) string { return fmt.Sprintf("%s for each %s beside it", r.named(n), who) }
-		r.starts = func(n int) string { return "monsters start with " + r.named(n) }
 		r.can = func(n int) string { return "each has " + r.meaning(n, theyHave) }
 		r.show = r.coin(theyHave)
 		return r
@@ -149,6 +150,13 @@ func simpleDeed(text, sign string, do func(*delver)) func(*given) rowDeed {
 	}
 }
 
+// choosingDeed is for an offer that asks you what it's for.
+func choosingDeed(text, sign, needs string, allowed func(*Delve, *Person, Command) error, do func(*delver, passing)) func(*given) rowDeed {
+	return func(*given) rowDeed {
+		return rowDeed{n: once, needs: needs, allowed: allowed, say: func(int) string { return text }, show: unnumbered(sign), do: func(v *delver, _ int, m passing) { do(v, m) }}
+	}
+}
+
 func findDeed(what, say, sign string, do func(*delver, int)) func(*given) rowDeed {
 	return func(g *given) rowDeed {
 		r := yourDeed(what, say, sign, do)(g)
@@ -165,6 +173,16 @@ func mapDeed(text, sign string) func(*given) rowDeed {
 
 func counting(format string) func(int) string {
 	return func(n int) string { return fmt.Sprintf(format, n) }
+}
+
+// plural is how many there are of something, such as 1 item or 2 items.
+func plural(one string) func(int) string {
+	return func(n int) string {
+		if n == 1 {
+			return "1 " + one
+		}
+		return fmt.Sprintf("%d %ss", n, one)
+	}
 }
 
 func numberedAs(sign string) func(int) Signs {
@@ -186,14 +204,6 @@ func (r rowDeed) coin(on holder) func(int) Signs {
 		coin.On = on
 		return Signs{coin}
 	}
-}
-
-// on is whose aura it is.
-func (r rowDeed) on() holder {
-	if r.yours {
-		return youHave
-	}
-	return theyHave
 }
 
 // happen does everything in a list, unless something in it ends the run.

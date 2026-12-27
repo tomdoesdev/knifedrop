@@ -1,5 +1,4 @@
--- What every fight on the board starts with, however you got there. "on_tired" is going from one
--- fight to the next without a gap, and "on_rested" is leaving one just before a fight.
+-- Fighting again without a rest triggers "on_tired". Resting triggers "on_rested" instead.
 -- "on_deeper" is for each level you've gone down, and "on_collar" is for each Keeper's Collar.
 delve_rule {
   id = "arriving", name = "Arriving",

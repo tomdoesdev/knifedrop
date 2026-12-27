@@ -1,5 +1,5 @@
 {"note":"The draw is a bonus even on a full hand. Breaking a move grants block with no charges left."}
-{"setup":{"seed":1,"hand":["haymaker","haymaker","punch","punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace"],"equipped":["bell_charm","burning_gauntlet"],"enemies":[{"at":"r1","id":"ogre"}]}}
-{"activate":"bell_charm","expect":{"hand":["haymaker","haymaker","punch","punch","punch","flamethrower","brace"],"charges":[0,0]}}
-{"play":"haymaker"}
-{"play":"haymaker","expect":{"block":3}}
+{"setup":{"seed":1,"hand":["debug_loud_hit","debug_loud_hit","debug_hit","debug_hit","debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"equipped":["debug_bell","debug_gauntlet"],"enemies":[{"at":"r1","id":"debug_ogre"}]}}
+{"activate":"debug_bell","expect":{"hand":["debug_loud_hit","debug_loud_hit","debug_hit","debug_hit","debug_hit","debug_fire","debug_block"],"charges":[0,0]}}
+{"play":"debug_loud_hit"}
+{"play":"debug_loud_hit","expect":{"block":3}}

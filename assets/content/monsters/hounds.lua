@@ -8,28 +8,22 @@ delve_card {
     { "hound", "stalker", "whelp" },
     { "hound", "stalker", "hound" },
   },
-  enemies = {
-    { "hound", "whelp", "whelp", "hound", "stalker" },
-    { "hound", "stalker", "whelp", "whelp", "hound" },
-    { "hound", "hound", "whelp", "stalker", "whelp" },
-  },
   gains = { { apply_one("calling") }, { apply("harrying") } },
-  merged = { "Hunting Hounds", "The Wild Hunt" },
 }
 
 enemy {
-  id = "hound", name = "Keeper's Hound", health = 13,
-  plan = { { damage = 6, front = true }, { damage = 4, front = true, on_hurting = { gain("bleeding") } } },
+  id = "hound", name = "Keeper's Hound", health = 19,
+  plan = { { damage = 7, front = true }, { damage = 5, front = true, on_hurting = { gain("bleeding") } } },
 }
 
-enemy { id = "whelp", name = "Whelp", health = 7, plan = { { damage = 3, front = true } } }
+enemy { id = "whelp", name = "Whelp", health = 8, plan = { { damage = 4, front = true } } }
 
 -- This one thinks.
 enemy {
-  id = "stalker", name = "Stalker", health = 16,
+  id = "stalker", name = "Stalker", health = 23,
   plan = {
-    { name = "pounce", damage = 14, front = true, on_hurting = { gain("torment", 1, 2) } },
-    { name = "circle", damage = 4 },
+    { name = "pounce", damage = 16, front = true, on_hurting = { gain("torment", 1, 2) } },
+    { name = "circle", damage = 5 },
   },
   choose = function(game, me)
     if game.locked > 0 then return "pounce" end

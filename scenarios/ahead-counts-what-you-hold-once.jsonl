@@ -1,4 +1,7 @@
-{"note":"You owe threat for what you were holding as you set off. It's still ahead of you while you walk, and it's only counted once."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["quiet_corner","coffin","chest"],"hand":["rats:2","quiet_corner"],"path":["camp"]}},"expect":{"run":{"delve":{"ahead":{"threat":5}}}}}
-{"walk":true,"expect":{"run":{"threat":0,"delve":{"ahead":{"threat":5}}}}}
+{"note":"Pay for the journey and the held monster once. Neither cost remains in the forecast after commit."}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["debug_corner","unknown_memory"],"hand":["rats:2","quiet_corner"],"path":["debug_camp"],"shape":{"columns":1,"rows":2},"links":[[1]]}}}
+{"select":1}
+{"select":2}
+{"expect":{"run":{"delve":{"ahead":{"threat":5}}}}}
+{"commit":true,"expect":{"run":{"threat":5,"delve":{"ahead":{"threat":0}}}}}
 {"walk":true,"expect":{"run":{"threat":5}}}

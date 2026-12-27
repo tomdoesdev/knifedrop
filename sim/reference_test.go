@@ -51,8 +51,7 @@ func TestReferenceHasEverything(t *testing.T) {
 	wantAll(t, board, slices.Concat(
 		named("", rowDeeds, "("),
 		named("row.", rowFields, ""), named("row:", rowActions, "("), named("fight.", victoryFields, ""),
-		named("floor.", floorFields, ""), named("floor:", floorQuestions, "("),
-		named("you.", youFields, ""), named("you:", youQuestions, "("),
+		named("offer.", askingFields, ""), named("you.", youFields, ""), named("you:", youQuestions, "("),
 	))
 }
 
@@ -82,11 +81,44 @@ func TestReferenceMakesNothingUp(t *testing.T) {
 	}
 }
 
+// quotedRows is the first column of every table that lists names in quotes.
+func quotedRows(text string) []string {
+	var names []string
+	for _, row := range regexp.MustCompile("(?m)^\\| `\"([a-z_]+)\"` \\| [A-Z]").FindAllStringSubmatch(text, -1) {
+		names = append(names, row[1])
+	}
+	return names
+}
+
+// keywordsIn splits a reference into its section on keywords, and everything else.
+func keywordsIn(t *testing.T, fight string) (section, others string) {
+	t.Helper()
+	before, after, found := strings.Cut(fight, "\n## Keywords\n")
+	section, after, ends := strings.Cut(after, "\n## ")
+	if !found || !ends {
+		t.Fatal("assets/content/README.md has no section on keywords")
+	}
+	return section, before + after
+}
+
 func TestReferenceConditionsExist(t *testing.T) {
 	fight, _ := reference(t)
-	for _, row := range regexp.MustCompile("(?m)^\\| `\"([a-z_]+)\"` \\| [A-Z]").FindAllStringSubmatch(fight, -1) {
-		if id := AuraID(row[1]); !id.Known() && !Until(row[1]).Known() {
+	_, others := keywordsIn(t, fight)
+	for _, name := range quotedRows(others) {
+		if id := AuraID(name); !id.Known() && !Until(name).Known() {
 			t.Errorf("assets/content/README.md has the condition %s, which doesn't exist", id)
 		}
+	}
+}
+
+func TestReferenceHasEveryKeyword(t *testing.T) {
+	fight, _ := reference(t)
+	section, _ := keywordsIn(t, fight)
+	var want []string
+	for _, w := range EveryKeyword() {
+		want = append(want, string(w))
+	}
+	if got := quotedRows(section); !slices.Equal(got, want) {
+		t.Errorf("assets/content/README.md has the keywords %v, want %v", got, want)
 	}
 }

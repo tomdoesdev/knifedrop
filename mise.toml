@@ -2,9 +2,18 @@
 go = "1.27.4"
 "go:github.com/golangci/golangci-lint/v2/cmd/golangci-lint" = "2.16.0"
 
+[env]
+# Wails is built for macOS 11, and Go for macOS 13. Without these, the linker warns that they differ.
+CGO_CFLAGS = "-O2 -g{% if os() == 'macos' %} -mmacosx-version-min=13.0{% endif %}"
+CGO_LDFLAGS = "-O2 -g{% if os() == 'macos' %} -mmacosx-version-min=13.0{% endif %}"
+
 [tasks.game]
 description = "Play the real game"
 run = "go run ./cmd/game"
+
+[tasks.build]
+description = "Package the game for Windows x64 and macOS (Apple silicon and Intel) in dist/. Run on a Mac"
+run = "sh cmd/game/build.sh"
 
 [tasks.art]
 description = "Turn the drawings in docs/look/mockups into the pictures the game uses. Needs Bun and Chrome"
@@ -21,6 +30,22 @@ run = "go run ./cmd/play"
 [tasks.headless]
 description = "Run fights from JSON Lines files, or everything in scenarios/"
 run = "go run ./cmd/headless"
+
+[tasks.budget]
+description = "Compare what every card does with what it costs. Name some cards to see how their points add up"
+run = "go run ./cmd/budget"
+
+[tasks.cards]
+description = "Change your cards and decks or make new ones, and see how strong they are"
+run = "go run ./cmd/cards"
+
+[tasks.cards-web]
+description = "The same, but in your browser. Tests use this"
+run = "go run -tags server ./cmd/cards"
+
+[tasks.cards-app]
+description = "Make the card builder into an app for this Mac, in dist/. Run it again after you change any Go code"
+run = "cmd/cards/make-app.sh"
 
 [tasks.test]
 description = "Run all the tests"
@@ -45,3 +70,11 @@ run = "golangci-lint fmt"
 [tasks.hooks]
 description = "Check the code whenever you commit or push. Run this once"
 run = "git config core.hooksPath .githooks"
+
+[tasks.fields]
+description = "Show the top-level Lua fields and types read by the shipped content"
+run = "go test ./sim -run '^TestContentFields$' -v -count=1"
+
+[tasks.context]
+description = "Compare deliberate faults in temporary copies of the original and current checks (requires Bun)"
+run = "bun tools/context/probe.js"

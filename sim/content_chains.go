@@ -3,6 +3,7 @@ package sim
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -26,17 +27,16 @@ func (in *interpreter) checkChains() error {
 }
 
 func (in *interpreter) link(c Chain) error {
-	for _, id := range c.Cards {
-		if !in.cards[id].taught {
-			return fmt.Errorf("no talent gives you a card called %q", id)
-		}
+	untaught := func(id CardID) bool { return !in.cards[id].taught && !in.cards[id].debug }
+	if i := slices.IndexFunc(c.Cards, untaught); i >= 0 {
+		return fmt.Errorf("no class starts with a card called %q", c.Cards[i])
 	}
 	earned, ok := in.cards[c.Earns]
 	switch {
 	case !ok || !earned.yours():
 		return fmt.Errorf("there's no card called %q that you could earn", c.Earns)
 	case earned.taught:
-		return errors.New("a talent already gives you the card it earns")
+		return errors.New("a class already starts with the card it earns")
 	}
 	earned.earned = true
 	earned.ChainText = "This card lasts until the end of your turn"

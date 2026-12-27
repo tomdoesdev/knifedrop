@@ -1,7 +1,7 @@
 {"note": "Well Rested lets you choose 2 cards from your draw pile. It costs nothing, and leaves your hand one card bigger. If there's only one left to find, you get that."}
-{"setup": {"seed": 1, "exertion": 3, "hand": ["well_rested", "well_rested", "brace"], "draw": ["punch", "hunker", "roundhouse"], "enemies": [{"id": "ogre", "at": "r1"}]}}
-{"play": "well_rested", "fails": "choose what to do"}
-{"play": "well_rested", "choose": "find", "find": ["roundhouse"], "fails": "the number of cards"}
-{"play": "well_rested", "choose": "find", "find": ["roundhouse", "roundhouse"], "fails": "isn't in your draw pile"}
-{"play": "well_rested", "choose": "find", "find": ["roundhouse", "hunker"], "expect": {"exertion": 3, "hand": ["well_rested", "brace", "roundhouse", "hunker"], "draw": ["punch"], "graveyard": ["well_rested"]}}
-{"play": "well_rested", "choose": "find", "find": ["punch"], "expect": {"hand": ["brace", "roundhouse", "hunker", "punch"], "draw": []}}
+{"setup": {"seed": 1, "exertion": 3, "hand": ["debug_well_rested", "debug_well_rested", "debug_block"], "draw": ["debug_hit", "debug_huge_block", "debug_sweep"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
+{"play": "debug_well_rested", "fails": "choose what to do"}
+{"play": "debug_well_rested", "choose": "find", "find": ["debug_sweep"], "fails": "the number of cards"}
+{"play": "debug_well_rested", "choose": "find", "find": ["debug_sweep", "debug_sweep"], "fails": "isn't in your draw pile"}
+{"play": "debug_well_rested", "choose": "find", "find": ["debug_sweep", "debug_huge_block"], "expect": {"exertion": 3, "hand": ["debug_well_rested", "debug_block", "debug_sweep", "debug_huge_block"], "draw": ["debug_hit"], "graveyard": ["debug_well_rested"]}}
+{"play": "debug_well_rested", "choose": "find", "find": ["debug_hit"], "expect": {"hand": ["debug_block", "debug_sweep", "debug_huge_block", "debug_hit"], "draw": []}}

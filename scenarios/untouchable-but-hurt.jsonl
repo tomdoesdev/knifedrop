@@ -1,0 +1,3 @@
+{"note":"Debug Untouchable gives you nothing for a turn when an attack got through."}
+{"setup":{"seed":1,"always":["debug_untouchable"],"hand":["debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_archer","at":"r1","step":1}]}}
+{"end":true,"expect":{"auras":{"debug_untouchable":1}}}

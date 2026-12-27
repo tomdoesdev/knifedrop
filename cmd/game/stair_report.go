@@ -23,7 +23,7 @@ func (a *app) stairReport(p pen) {
 	p.write(bold, 30, 1820, 250, rose, left, fmt.Sprintf("+%d", preview.Threat))
 	a.stairSteps(p, preview)
 	p.box(1494, 702, 376, 2, slate)
-	p.fitted(label, 24, 1682, 736, 388, bone, middle, fmt.Sprintf("Experience %d    Items %d    Health %+d", preview.Experience, preview.Items, preview.Health))
+	p.fitted(label, 24, 1682, 736, 388, bone, middle, fmt.Sprintf("Items %d    Health %+d", preview.Items, preview.Health))
 	p.fitted(plain, 21, 1682, 777, 388, fog, middle, "If you win every fight. Fights can add threat.")
 	a.stairHint(p, preview)
 	a.stairButton(p, "undo", "Undo", 1466, 170, sim.UndoPick)

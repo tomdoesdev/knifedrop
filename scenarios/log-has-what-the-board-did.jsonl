@@ -1,7 +1,8 @@
-{"note":"Terrain appears in the opening log. So do the auras from equipment. A card it gave you supplies the source of Burning even after reloading."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","burning_gauntlet"],"delve":{"id":"crown","row":["blood_in_the_air","skeletons[skeleton]"]}}}
-{"equip":"burning_gauntlet"}
-{"walk":true,"expect":{"log":{"to_you":["You start with Fierce (Burning Gauntlet).","You start with Kindled (Burning Gauntlet).","You start with Stoked (Blood in the air).","The Skeleton starts with Stoked (Blood in the air)."]}}}
-{"play":"flamethrower","expect":{"log":{"by_you":["The Skeleton gets Burning 2 from Flamethrower."]}}}
+{"note":"Equipment appears in the opening log. Damage still names its source after a reload."}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_gauntlet"],"delve":{"id":"debug_dungeon","row":["skeletons[debug_skeleton]"],"shape":{"columns":1,"rows":1},"links":[]}}}
+{"select":1}
+{"equip":"debug_gauntlet"}
+{"commit":true,"expect":{"log":{"to_you":["You start with Debug Kindled (Debug Gauntlet).","You start with Fierce (Debug Gauntlet)."]}}}
+{"play":"debug_fire","expect":{"log":{"by_you":["The Debug Skeleton gets Burning 2 from Debug Fire."]}}}
 {"reload":true}
-{"end":true,"expect":{"log":{"by_you":["The Skeleton takes 2 damage from burning (Flamethrower)."]}}}
+{"end":true,"expect":{"log":{"by_you":["The Debug Skeleton takes 2 damage from burning (Debug Fire)."]}}}

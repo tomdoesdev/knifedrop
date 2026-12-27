@@ -1,7 +1,6 @@
 {"note":"You can beat the Keeper on any level, if threat brings him that soon. It isn't likely."}
-{"run":{"seed":1,"deck":["haymaker","haymaker","haymaker","haymaker","haymaker","haymaker","haymaker","haymaker","haymaker","haymaker"],"delve":{"id":"crown","level":1,"row":["bone_king[bone_king]!"]}}}
-{"walk":true,"expect":{"enemies":[{"at":"r1","id":"bone_king","health":45}]}}
-{"play":"haymaker"}
-{"play":"haymaker"}
-{"play":"haymaker","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"much earlier than expected"}}}
+{"run":{"seed":1,"deck":["debug_finish","debug_finish","debug_finish","debug_finish","debug_finish"],"delve":{"id":"debug_dungeon","level":1,"row":["unknown_memory"],"shape":{"columns":1,"rows":1},"links":[]},"threat":99}}
+{"select":1}
+{"commit":true}
+{"play":"debug_finish","expect":{"outcome":"won","run":{"outcome":"won","between":false,"ending":"much earlier than expected"}}}
 {"walk":true,"fails":"run is over"}

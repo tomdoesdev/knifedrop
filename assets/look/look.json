@@ -9,15 +9,8 @@
     "hurt": ["damage", "shot", "sweep", "twice", "hurt", "break", "death", "danger", "them", "overexert", "through", "spring", "held", "super"],
     "guard": ["block", "miss", "dodge"],
     "heal": ["heal", "clear", "heart"],
-    "breath": ["breath", "exertion", "rest", "camp", "you", "experience", "grow"],
+    "breath": ["breath", "exertion", "rest", "camp", "you", "memories", "star", "grow"],
     "threat": ["threat", "summon", "bad_card", "no", "collar", "loud"],
-    "time": ["delay", "later", "each_turn", "end_turn", "reeling", "prepare"]
-  },
-  "clips": {
-    "roundhouse": "kick", "push_kick": "kick", "wide_kick": "kick", "trip": "kick", "kick_dirt": "kick",
-    "headbutt": "butt", "dazing_headbutt": "butt", "shoulder_barge": "butt",
-    "lightning": "reach", "totem": "reach", "rain": "reach", "feint": "reach", "fake_out": "reach",
-    "pocket_sand": "reach", "sidestep": "dodge", "weave": "dodge",
-    "breather": "rest", "steady_breath": "rest", "quick_thinking": "rest", "well_rested": "rest"
+    "time": ["delay", "fragment", "imbue", "later", "each_turn", "end_turn", "reeling", "prepare"]
   }
 }

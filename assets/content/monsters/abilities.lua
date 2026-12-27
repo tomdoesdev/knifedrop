@@ -1,6 +1,4 @@
--- What monsters gain as their level goes up, or from a floor of a room that didn't get what
--- it asked for. Several kinds share each of these, and most only give you a condition when a
--- hit gets through. "on_hurting" is when one gets an attack past your block.
+-- Shared monster abilities. on_hurting runs when a hit gets past block.
 
 effect {
   id = "gnawing", name = "Gnawing",
@@ -8,13 +6,6 @@ effect {
   on_hurting = { gain("bleeding", n) },
 }
 aura { id = "gnawing", name = "Gnawing", max_stacks = 9, effects = { gnawing = 1 } }
-
-effect {
-  id = "scorching", name = "Scorching",
-  text = "if its attack gets past your block, you get Burning {n}",
-  on_hurting = { gain("burning", n) },
-}
-aura { id = "scorching", name = "Scorching", max_stacks = 9, effects = { scorching = 2 } }
 
 effect {
   id = "crushing", name = "Crushing",

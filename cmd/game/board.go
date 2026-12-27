@@ -12,13 +12,11 @@ import (
 // intermission is everything that's only about the time between fights.
 type intermission struct {
 	stair    stairInput
-	trade    player.Talent // only active in the exchange overlay
-	outgoing int           // exact permanent card selected, or zero until chosen
 	since    float64
 	carrying int  // the card you're holding, by its number, or 0
 	left     bool // you've walked away from what's at this stop
-	was      int  // your keystone, while you're choosing
-	tree     int  // which one you're looking at
+	offered  int  // which offer you're choosing a card or a fragment for
+	into     int  // that card, by its number, or 0 until you've chosen it
 }
 
 // Native room paintings and puppet poses share this coordinate space.
@@ -84,8 +82,6 @@ func kindSign(k sim.DelveKind) string {
 	switch k {
 	case sim.Monsters, sim.KeeperCard:
 		return "fang"
-	case sim.Terrain:
-		return "hill"
 	case sim.Happening:
 		return "event"
 	}

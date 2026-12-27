@@ -1,0 +1,5 @@
+{"note":"Treasure after a fight does not give Rats extra damage. The forecast and the opening agree."}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":2},"row":["rats[debug_rat+debug_rat]","trinket"],"links":[[1]],"path":["debug_camp"]}}}
+{"select":1}
+{"select":2,"expect":{"run":{"delve":{"ahead":{"danger":[1]}}}}}
+{"commit":true,"expect":{"enemies":[{"at":"r1","id":"debug_rat","damage":3},{"at":"r2","id":"debug_rat","damage":3}]}}

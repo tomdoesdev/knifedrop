@@ -3,11 +3,9 @@ package main
 import (
 	"fmt"
 	"image/color"
-	"math"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
-	"knifedrop/player"
 	"knifedrop/sim"
 )
 
@@ -23,7 +21,6 @@ func (a *app) topBar(p pen) {
 		p.write(bold, 27, 74, 31, bone, left, fmt.Sprint(r.Level))
 		p.write(bold, 27, 100, 31, faint(bone, .4), left, fmt.Sprintf("/%d", r.Levels))
 		a.zone(zone{id: "map", x: 24, y: 6, w: 130, h: 54, do: a.opens("map"), tip: saying(r.Name, fmt.Sprintf("Level %d of %d, round %d", r.Level, r.Levels, r.Round), "Look at the map")})
-		a.dares(p, r)
 	}
 	a.eye(p)
 	a.lessons(p)
@@ -36,20 +33,6 @@ func (a *app) opens(what string) func() {
 		a.letGo()
 		a.over = pick(a.over == what, "", what)
 		a.opened = a.now
-	}
-}
-
-// dares is anything the ground you're fighting on dares you to do.
-func (a *app) dares(p pen, r *player.Row) {
-	if a.where() != "fight" {
-		return
-	}
-	for i, c := range r.Challenges {
-		x := 176 + float64(i)*92
-		p.arrowed(x, 14, 82, 38, 9, ink)
-		p.symbol("hill", x+25, 33, 24, bone)
-		p.symbol(pick(c.Kept, sim.SignClearing, sim.SignNo), x+56, 33, 24, pick(c.Kept, green, violet))
-		a.zone(zone{id: fmt.Sprintf("dare%d", i), x: x, y: 10, w: 82, h: 46, tip: saying(c.Name, c.Text, pick(c.Kept, "You're meeting this challenge so far", "You've failed this challenge"))})
 	}
 }
 
@@ -110,21 +93,23 @@ func (a *app) lessons(p pen) {
 	a.zone(zone{id: "deck", x: 1740, y: 6, w: 96, h: 54, do: a.opens("deck"), tip: saying("Your deck", "Or press D")})
 }
 
+// memories is what you have to spend, and the fragments you could put in your cards.
 func (a *app) memories(p pen) {
 	v := a.view
-	if v.Row != nil {
-		p.symbol(sim.SignLearning, 1508, 31, 32, lamp)
-		for i := range v.ExperienceFor {
-			p.box(1534+float64(i)*17, 19, 11, 24, pick(i < v.Experience, lamp, slate))
-		}
-		a.zone(zone{id: "xp", x: 1488, y: 6, w: 130, h: 54, tip: saying("Experience", fmt.Sprintf("%d of the %d you need for your next memory", v.Experience, v.ExperienceFor))})
+	c := bone
+	if canImbue(v) {
+		c = lamp
+		p.glow(1540, 31, 100, 50, lamp, .6+a.dawdle(.25, 260))
 	}
-	if v.CanGrow && v.Between {
-		p.glow(1682, 31, 70, 50, lamp, .5+.25*math.Sin(a.now/260))
-	}
-	p.symbol("memory", 1668, 31, 32, pick(v.CanGrow && v.Between, lamp, bone))
+	p.symbol(sim.SignFragment, 1496, 31, 32, c)
+	p.write(bold, 27, 1520, 31, c, left, fmt.Sprint(len(v.Fragments)))
+	p.symbol(sim.SignImbuing, 1562, 31, 30, c)
+	p.write(bold, 27, 1586, 31, c, left, fmt.Sprintf("%d/%d", v.Imbued, v.ImbueSlots))
+	a.zone(zone{id: "own", x: 1474, y: 6, w: 162, h: 54, do: a.opens("own"), tip: saying("Your classes and fragments",
+		pick(canImbue(v), "You can put a memory fragment in one of your cards", fmt.Sprintf("Memory fragments you haven't used: %d. Imbue slots used: %d of %d", len(v.Fragments), v.Imbued, v.ImbueSlots)), "Or press I")})
+	p.symbol(sim.SignLearning, 1668, 31, 32, bone)
 	p.write(bold, 27, 1694, 31, bone, left, fmt.Sprint(v.Memories))
-	a.zone(zone{id: "talents", x: 1642, y: 6, w: 90, h: 54, do: a.opens("talents"), tip: saying("Memories", "Spend them on talents, between fights", "Or press T")})
+	a.zone(zone{id: "memories", x: 1642, y: 6, w: 90, h: 54, tip: saying("Memories", "You get some for each fight. Spend them at camps and with merchants")})
 }
 
 // keys is what the keyboard does, wherever you are.
@@ -135,7 +120,7 @@ func (a *app) keys() {
 		}
 		return
 	}
-	for key, what := range map[ebiten.Key]string{ebiten.KeyD: "deck", ebiten.KeyT: "talents", ebiten.KeyM: "map"} {
+	for key, what := range map[ebiten.Key]string{ebiten.KeyD: "deck", ebiten.KeyI: "own", ebiten.KeyM: "map"} {
 		if a.pressed(key) {
 			a.opens(what)()
 			return
@@ -150,6 +135,8 @@ func (a *app) screenKeys() {
 		a.logKeys()
 	case a.over == "grant":
 		a.grantKeys()
+	case a.over == "own" || a.over == "choose":
+		a.choosingKeys()
 	case a.over != "":
 	case a.where() == string(sim.Placing):
 		a.stairKeys()
@@ -171,7 +158,7 @@ func (a *app) press1(id string) {
 // overlay is whatever's open on top.
 func (a *app) overlay(p pen) {
 	show := map[string]func(pen){
-		"deck": a.deck, "talents": a.talents, "exchange": a.exchange, "map": a.lookAtMap, "menu": a.settings, "symbols": a.symbols, "log": a.log,
+		"deck": a.deck, "own": a.own, "choose": a.choosing, "map": a.lookAtMap, "menu": a.settings, "symbols": a.symbols, "log": a.log,
 		"loadout": a.loadout, "grant": a.grant,
 	}[a.over]
 	if show == nil {
@@ -185,16 +172,17 @@ func (a *app) overlay(p pen) {
 // explain says what you're pointing at in words, if you wait a moment.
 func (a *app) explain(p pen) {
 	const wait = 330
-	z := named(a.ptr.zones, a.ptr.hot) // from this frame, because the last one's could be about something that's gone
+	z := a.ptr.pointedAt() // from this frame, because the last one's could be about something that's gone
 	if z == nil || z.tip == nil || a.now-a.ptr.since < wait || a.ptr.dragging || a.ptr.quiet || a.next != nil || a.fade != nil {
 		return
 	}
 	q := p.faded((a.now - a.ptr.since - wait) / 110)
 	t := z.tip()
 	tall := a.kit.tipHeight(t)
-	x := z.x + z.w + 18
+	from, to := z.edges()
+	x := to + 18
 	if x+tipWide > wide-16 {
-		x = z.x - tipWide - 18
+		x = from - tipWide - 18
 	}
 	x = max(16, min(wide-16-tipWide, x))
 	y := max(84, min(high-20-tall, z.y+z.h/2-tall/2))

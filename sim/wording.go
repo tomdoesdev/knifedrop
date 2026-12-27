@@ -15,8 +15,10 @@ func (e Event) String() string {
 		return e.played()
 	case CardCleared:
 		return fmt.Sprintf("You clear the %s.", e.Name)
-	case CardDropped:
-		return fmt.Sprintf("You discard the %s.", e.Name)
+	case HandDiscarded:
+		return fmt.Sprintf("Your turn ends. Cards you discard: %d.", e.Amount)
+	case CardFaded:
+		return fmt.Sprintf("You lose the %s until the fight ends.", e.Name)
 	case CardEarned:
 		return fmt.Sprintf("You finish the chain and earn %s.", e.Name)
 	case CardGiven:
@@ -53,6 +55,8 @@ func (e Event) String() string {
 		return fmt.Sprintf("%s %d damage from %s.", e.who("takes"), e.Amount, strings.ToLower(e.Text))
 	case EnemyLostTurn:
 		return fmt.Sprintf("The %s is %s, and loses its turn.", e.Name, strings.ToLower(e.Text))
+	case CardImbued:
+		return fmt.Sprintf("You imbue %s with %s.", e.Name, e.Text)
 	case ItemUsed:
 		return fmt.Sprintf("You use the %s. Charges left: %d.", e.Name, e.Amount)
 	case NoiseMade:
@@ -71,10 +75,24 @@ func (e Event) String() string {
 		return fmt.Sprintf("You find %s.", article(e.Name))
 	case StillStrained:
 		return fmt.Sprintf("You overexerted yourself. Strain in your deck until you rest: %d.", e.Amount)
-	case SleptWell:
-		return fmt.Sprintf("You sleep well. Card added to your deck: %s.", e.Name)
 	case SlotGained:
-		return fmt.Sprintf("You prepare your equipment. Your equipment slots: %d.", e.Amount)
+		return fmt.Sprintf("You can carry more equipment into a fight. Equipment slots: %d.", e.Amount)
+	case ImbueSlotGained:
+		return fmt.Sprintf("You can use another memory fragment. Imbue slots: %d.", e.Amount)
+	case CardStarred:
+		return fmt.Sprintf("%s now has %d stars.", e.Name, e.Amount)
+	case CardForgotten:
+		return fmt.Sprintf("You forget %s. It leaves your deck.", e.Name)
+	case FragmentsOffered:
+		return fmt.Sprintf("Choose a memory fragment. You can take %d.", e.Amount)
+	case RolledAgain:
+		return "You reach for other memories."
+	case FragmentFound:
+		return fmt.Sprintf("You find a memory fragment from the %s: %s.", e.Text, e.Name)
+	case SecondClass:
+		return fmt.Sprintf("You were a %s too. That's your second class for the rest of the run.", e.Name)
+	case MemoriesSpent:
+		return fmt.Sprintf("Memories spent: %d.", e.Amount)
 	case CardFound:
 		return fmt.Sprintf("You find a %s.", e.Name)
 	case StrainRested:
@@ -82,15 +100,9 @@ func (e Event) String() string {
 	case BecameExhausted:
 		return fmt.Sprintf("You're exhausted. 5 Strain leave your deck. Your maximum health is %d for the rest of the run.", e.Amount)
 	case MemoriesGained:
-		return fmt.Sprintf("You remember something from your old life. New memories: %d.", e.Amount)
-	case KeepsakeFound:
-		return "You find a keepsake from your old life."
-	case TalentRemembered:
-		return fmt.Sprintf("You remember %s: %s.", e.Name, e.Text)
-	case TreeOpened:
-		return fmt.Sprintf("You remember being a %s. You can now learn those talents.", e.Name)
+		return fmt.Sprintf("You remember something from your old life. Memories: +%d.", e.Amount)
 	case Rested:
-		return "You stop to rest."
+		return "You sleep."
 	case RunEnded:
 		if e.Name == string(Won) {
 			return "You made it out."
@@ -112,8 +124,6 @@ func (e Event) String() string {
 		return fmt.Sprintf("You dodge %d damage from the %s. This uses %d exertion.", e.Amount, e.Name, e.Blocked)
 	case EnemyRose:
 		return fmt.Sprintf("The %s gets back up in %s with %d health.", e.Name, e.Target.Place(), e.Amount)
-	case TrapCaught:
-		return fmt.Sprintf("The %s catches you.", e.Name)
 	case CardPlaced:
 		return e.placed()
 	case CardAbsorbed:
@@ -126,8 +136,6 @@ func (e Event) String() string {
 		return fmt.Sprintf("You move the %s to %s.", e.Name, e.Target.Place())
 	case PlacedLost:
 		return fmt.Sprintf("The %s knocks over the %s.", e.Name, e.Text)
-	case TrapSprung:
-		return fmt.Sprintf("The %s sets off the %s!", e.Name, e.Text)
 	case EnemyHealed:
 		return fmt.Sprintf("The %s heals %d health.", e.Name, e.Amount)
 	case EnemyMoved:
@@ -168,12 +176,8 @@ func (e Event) String() string {
 		return fmt.Sprintf("You finish level %d.", e.Amount)
 	case KeeperMet:
 		return fmt.Sprintf("The Keeper is here: %s. This is your last board.", e.Name)
-	case TreasureLeft:
-		return fmt.Sprintf("Treasure you had to leave behind: %d.", e.Amount)
 	case CardReached:
 		return fmt.Sprintf("Next: %s.", e.Name)
-	case CardLeft:
-		return fmt.Sprintf("Now there's a level %d %s there.", e.Amount, e.Name)
 	case Wounded:
 		return fmt.Sprintf("You lose %d health.", e.Amount)
 	case StrainGained:
@@ -182,32 +186,12 @@ func (e Event) String() string {
 		return fmt.Sprintf("Cards you can take: %d.", e.Amount)
 	case CardChosen:
 		return fmt.Sprintf("%s is yours for the rest of the run.", e.Name)
-	case ExperienceGained:
-		return fmt.Sprintf("Experience: +%d. You have %d of the %d you need for another memory.", e.Amount, e.Blocked, ExperienceFor)
-	case ChallengeKept:
-		return fmt.Sprintf("You met the challenge of %s: %s.", e.Name, e.Text)
-	case ChallengeBroken:
-		return fmt.Sprintf("You didn't meet the challenge of %s: %s.", e.Name, e.Text)
-	case AskMet:
-		return fmt.Sprintf("You did what floor %d asked: %s.", e.Amount, lowerFirst(e.Name))
-	case AskMissed:
-		return fmt.Sprintf("You didn't do what floor %d asked: %s.", e.Amount, lowerFirst(e.Name))
 	case TreasureGathered:
 		return fmt.Sprintf("You collect the %s.", e.Name)
 	case CollarFound:
 		return fmt.Sprintf("Collars you found: %d. They make the Keeper easier to hurt.", e.Amount)
 	case CardStands:
 		return fmt.Sprintf("The %s survived the fight, so it takes a place on the board.", e.Name)
-	case WentWell:
-		return fmt.Sprintf("You open the %s, and it goes well.", e.Name)
-	case WentBadly:
-		return fmt.Sprintf("You open the %s, and it goes badly.", e.Name)
-	case BeingFollowed:
-		return fmt.Sprintf("%s climbs out and follows you. It will be in your next fight.", capital(article(e.Name)))
-	case CardHandedOver:
-		return fmt.Sprintf("They take the %s and promise to bring it back.", e.Name)
-	case CardReturned:
-		return fmt.Sprintf("You get the %s back.", e.Name)
 	case RowMatters:
 		return e.Text + "."
 	case Reshuffled:
@@ -236,9 +220,6 @@ func (e Event) struck() string {
 }
 
 func (e Event) played() string {
-	if e.Card.Kind().Catches() {
-		return fmt.Sprintf("You step around the %s.", e.Name)
-	}
 	return fmt.Sprintf("You play %s.", e.Name)
 }
 
@@ -433,9 +414,6 @@ func (e Event) unlocked() string {
 	}
 	return fmt.Sprintf("%s. You can use up to %d now.", what, e.Blocked)
 }
-
-// lowerFirst is for something with a capital, in the middle of a sentence.
-func lowerFirst(text string) string { return strings.ToLower(text[:1]) + text[1:] }
 
 // Describe explains the remaining dodge capacity even when the bar still
 // has room. Recovery cannot buy back footwork spent on attacks.

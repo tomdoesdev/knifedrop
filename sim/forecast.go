@@ -7,7 +7,7 @@ import (
 
 // Copy is an exact copy, except for what future shuffles will do.
 func (f *Fight) Copy(seed uint64) *Fight {
-	c, you := *f, *f.Person // your deck is shared, because nothing changes it during a fight
+	c, you := *f, *f.Person // your deck is shared, because whatever changes it makes a new one
 	c.Person = &you
 	c.rng = rand.New(rand.NewPCG(seed, 0))
 	c.events, c.log, c.cast = nil, nil, slices.Clone(f.cast)
@@ -52,7 +52,7 @@ func (f *Fight) Preview(card Card, target Rank) (map[Rank]int, Description) {
 			lost[e.At] = e.Health - now
 		}
 	}
-	return lost, card.Kind().against(g.events, f.whoIsAt(target), card)
+	return lost, f.Kind(card).against(g.events, f.whoIsAt(target), card)
 }
 
 // WouldBreak says if a card or item would break what the enemy there is doing.

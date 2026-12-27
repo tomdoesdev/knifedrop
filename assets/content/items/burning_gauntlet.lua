@@ -14,12 +14,10 @@ effect {
 }
 aura { id = "kindled", name = "Kindled", max_stacks = 2, effects = { kindling = 1 } }
 
--- "on_wait" is what happens if you're still holding it when your turn ends. This isn't
+-- "ethereal" is for if you don't play it, and "expend" is for if you do. Either way it isn't
 -- discarded, so it never gets into your deck.
 card {
-  id = "flamethrower", name = "Flamethrower", cost = 2,
-  description = "Apply Burning {burning} to ranks 1 to 3 for 2 turns. This card lasts until the end of your turn.",
-  on_use = { burn_front("burning", 2, 2) },
-  on_play = { use_up() },
-  on_wait = { vanish() },
+  id = "flamethrower", name = "Flamethrower", cost = 1, keywords = { "ethereal", "expend" },
+  description = "Apply Burning {burning} to ranks 1 to 3. Apply Vulnerability {vulnerability} to ranks 1 to 3.",
+  on_use = { apply_ranks(1, 3, "burning", 1, 1), apply_ranks(1, 3, "vulnerability", 2) },
 }

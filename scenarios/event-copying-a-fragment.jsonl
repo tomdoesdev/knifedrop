@@ -1,0 +1,10 @@
+{"note":"An echo copies a memory fragment that you already have, even if it's in a card. The copy waits until you have a free slot."}
+{"run":{"seed":1,"class":"debug_first","imbue_slots":1,"grown":[{"card":"debug_hit","fragment":"debug_steadying"}],"deck":["debug_hit","debug_block"],"delve":{"id":"debug_dungeon","path":["debug_camp","debug_echo"],"shape":{"columns":1,"rows":1},"row":["debug_passage"],"links":[]}}}
+{"select":1}
+{"commit":true}
+{"walk":true}
+{"go":2,"expect":{"run":{"delve":{"offers":["debug_copy","debug_listen"]}}}}
+{"take":"debug_copy","fails":"don't have that memory fragment"}
+{"take":"debug_copy","copy":"debug_steadying","expect":{"run":{"fragments":["debug_steadying"]}}}
+{"take":"debug_listen","fails":"already chosen"}
+{"imbue":"debug_steadying","into":"debug_block","fails":"free imbue slot"}

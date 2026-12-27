@@ -17,7 +17,7 @@ import (
 )
 
 // Everything you play with is written in Lua.
-// docs/content.md has every field, and the reasons behind the limits on scripts.
+// docs/content.md links each kind to its reader and explains the script limits.
 //
 // This file loads it. The other content files each read one kind of thing.
 
@@ -25,8 +25,8 @@ import (
 // they're written, with the files in order of their paths.
 type content struct {
 	cards       map[CardID]CardKind // and items
-	talents     map[TalentID]Talent
-	trees       []Tree
+	classes     []Class
+	fragments   map[FragmentID]Fragment
 	chains      []Chain
 	adventurers []Adventurer
 	enemies     map[EnemyID]enemyKind
@@ -37,7 +37,6 @@ type content struct {
 	delveCards map[DelveCardID]DelveCardKind
 	stops      map[StopID]StopKind
 	pairs      []Pair
-	asks       []AskKind
 	delves     []DelvePlan
 	rules      map[string][]rowDeed // what every fight starts with, by when. delve_rules.go has them
 }
@@ -52,8 +51,11 @@ var ContentVersion string
 
 // Load reads the Lua files in a folder, and in every folder inside it. Nothing else here
 // works until it has, so do it once, before anything starts.
-func Load(files fs.FS) error {
-	lib, err := loadLibrary(files)
+//
+// Tests and scenarios also load cards of their own, from any other folders. Nobody has to be
+// able to get those, and they don't change the version.
+func Load(files fs.FS, debug ...fs.FS) error {
+	lib, err := loadLibrary(files, debug...)
 	if err != nil {
 		return err
 	}
@@ -71,15 +73,12 @@ func Load(files fs.FS) error {
 // checkRules looks for the few things that the rules can't do without.
 func (c content) checkRules() error {
 	hasCard := func(id CardID) bool { _, ok := c.cards[id]; return ok }
-	if id, ok := lacking([]CardID{Strain, WellRested}, hasCard); ok {
+	if id, ok := lacking([]CardID{Strain}, hasCard); ok {
 		return fmt.Errorf("the rules need a card or an item called %q", id)
 	}
 	hasAura := func(id AuraID) bool { _, ok := c.auras[id]; return ok }
 	if id, ok := lacking([]AuraID{Exhausted}, hasAura); ok {
 		return fmt.Errorf("the rules need an aura called %q", id)
-	}
-	if id, ok := lacking([]EffectID{flatFooted}, c.hasEffect); ok {
-		return fmt.Errorf("the rules need an effect called %q", id)
 	}
 	hasRule := func(field string) bool { return c.rules[field] != nil }
 	if field, ok := lacking(slices.Concat(rulesForYou, rulesForThem), hasRule); ok {
@@ -104,11 +103,11 @@ func lacking[ID ~string](ids []ID, has func(ID) bool) (ID, bool) {
 
 // checkChoices makes sure there's something to start a run with.
 func (c content) checkChoices() error {
-	if _, ok := c.talents[BareHands]; !ok {
-		return fmt.Errorf("everyone starts with %q, so there has to be one", BareHands)
+	if len(c.adventurers) == 0 || len(c.delves) == 0 {
+		return errors.New("there has to be at least one adventurer, and one delve")
 	}
-	if len(c.adventurers) == 0 || len(c.delves) == 0 || len(c.trees) == 0 {
-		return errors.New("there has to be at least one adventurer, one delve, and one tree")
+	if class, ok := find(c.classes, func(each Class) bool { return !each.debug && len(c.fragmentsOf(each.ID)) < offered }); ok {
+		return fmt.Errorf("class %q needs at least %d fragments, so that there's always something to choose", class.ID, offered)
 	}
 	if !slices.ContainsFunc(slices.Collect(maps.Values(c.cards)), func(k CardKind) bool { return k.suits != nil }) {
 		return errors.New("there has to be a card that suits someone, or there'd be nothing in an unknown memory")
@@ -163,8 +162,9 @@ func lookup[ID ~string, Kind any](kinds map[ID]Kind, id ID, what string) Kind {
 // library is some content, and everything needed to run its scripts.
 type library struct {
 	content
-	files []*lua.FunctionProto
-	spare spares
+	files   []*lua.FunctionProto
+	shipped int // how many of the files are the game's. The rest are for testing
+	spare   spares
 }
 
 // spares are the interpreters that aren't busy. Each can only run one script at a time, and
@@ -204,6 +204,7 @@ type interpreter struct {
 	written []*definition             // everything in the files, until it's read
 	where   map[string]string         // the file and line of each definition, such as: card "punch"
 	done    bool                      // it has read everything
+	debug   bool                      // what's being defined is only for testing
 
 	promised []promise // deeds that name something, to check once everything's been read
 
@@ -217,22 +218,20 @@ type interpreter struct {
 	row     *lua.LTable // the board, for a dungeon's hooks and a prize's
 	you     *lua.LTable
 	victory *lua.LTable // a fight you've won
-	floor   *lua.LTable // one floor of the board, for what it asks for
+	offer   *lua.LTable // something you could buy
 }
 
 // loadLibrary reads every Lua file in a folder. The error says where to look.
-func loadLibrary(files fs.FS) (*library, error) {
-	paths, err := luaFiles(files)
-	if err != nil {
+func loadLibrary(files fs.FS, debug ...fs.FS) (*library, error) {
+	lib := &library{}
+	if err := lib.compile(files); err != nil {
 		return nil, err
 	}
-	lib := &library{}
-	for _, path := range paths {
-		proto, err := compile(files, path)
-		if err != nil {
+	lib.shipped = len(lib.files)
+	for _, more := range debug {
+		if err := lib.compile(more); err != nil {
 			return nil, err
 		}
-		lib.files = append(lib.files, proto)
 	}
 	in, err := lib.interpreter()
 	if err != nil {
@@ -244,6 +243,22 @@ func loadLibrary(files fs.FS) (*library, error) {
 		return nil, err
 	}
 	return lib, nil
+}
+
+// compile fixes file order once for the loader and the content checks.
+func (lib *library) compile(files fs.FS) error {
+	paths, err := luaFiles(files)
+	if err != nil {
+		return err
+	}
+	for _, path := range paths {
+		proto, err := compile(files, path)
+		if err != nil {
+			return err
+		}
+		lib.files = append(lib.files, proto)
+	}
+	return nil
 }
 
 // compile gets one file ready to run.
@@ -259,10 +274,11 @@ func compile(files fs.FS, path string) (*lua.FunctionProto, error) {
 	return lua.Compile(chunk, path)
 }
 
-// interpreter starts another copy of Lua, and runs every file in it.
-func (lib *library) interpreter() (*interpreter, error) {
+// declarations evaluates Lua before the readers consume and discard the tables.
+// Tests inspect the same values the game sees, including computed fields.
+func (lib *library) declarations() (*interpreter, error) {
 	in := &interpreter{
-		content: content{cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{}, talents: map[TalentID]Talent{},
+		content: content{cards: map[CardID]CardKind{}, enemies: map[EnemyID]enemyKind{}, auras: map[AuraID]Aura{}, fragments: map[FragmentID]Fragment{},
 			rules: map[string][]rowDeed{}, delveCards: map[DelveCardID]DelveCardKind{}, stops: map[StopID]StopKind{}},
 		lib: lib, L: lua.NewState(lua.Options{SkipOpenLibs: true}), limit: newLimit(),
 		scripts: map[string]*lua.LFunction{}, where: map[string]string{},
@@ -270,12 +286,21 @@ func (lib *library) interpreter() (*interpreter, error) {
 	in.L.SetContext(in.limit)
 	in.addDefinitions()
 	in.addGlobals()
-	for _, file := range lib.files {
-		in.limit.used = 0
+	for i, file := range lib.files {
+		in.limit.used, in.debug = 0, i >= lib.shipped
 		in.L.Push(in.L.NewFunctionFromProto(file))
 		if err := in.L.PCall(0, 0, nil); err != nil {
 			return nil, plain(err)
 		}
+	}
+	return in, nil
+}
+
+// interpreter starts another copy of Lua, and runs every file in it.
+func (lib *library) interpreter() (*interpreter, error) {
+	in, err := lib.declarations()
+	if err != nil {
+		return nil, err
 	}
 	if err := in.readAll(); err != nil {
 		return nil, err
@@ -297,14 +322,13 @@ func (in *interpreter) kinds() map[string]func(*definition) {
 		"aura":       func(d *definition) { in.auras[AuraID(d.id)] = in.readAura(d) },
 		"card":       func(d *definition) { in.cards[CardID(d.id)] = in.readCard(d) },
 		"item":       func(d *definition) { in.cards[CardID(d.id)] = in.readItem(d) },
-		"talent":     func(d *definition) { in.talents[TalentID(d.id)] = in.readTalent(d) },
-		"tree":       func(d *definition) { in.trees = append(in.trees, readTree(d)) },
+		"class":      func(d *definition) { in.classes = append(in.classes, in.readClass(d)) },
+		"fragment":   func(d *definition) { in.fragments[FragmentID(d.id)] = in.readFragment(d) },
 		"chain":      func(d *definition) { in.chains = append(in.chains, readChain(d)) },
 		"adventurer": func(d *definition) { in.adventurers = append(in.adventurers, in.readAdventurer(d)) },
 		"enemy":      func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) },
 		"delve_card": func(d *definition) { in.delveCards[DelveCardID(d.id)] = in.readDelveCard(d) },
 		"delve_stop": func(d *definition) { in.stops[StopID(d.id)] = in.readStop(d) },
-		"delve_ask":  func(d *definition) { in.asks = append(in.asks, in.readAsk(d)) },
 		"delve_pair": func(d *definition) { in.pairs = append(in.pairs, in.readPair(d)) },
 		"delve_rule": in.readRule,
 		"delve":      func(d *definition) { in.delves = append(in.delves, in.readDelve(d)) },
@@ -319,7 +343,7 @@ func (in *interpreter) addDefinitions() {
 			if in.done {
 				L.RaiseError("a script can't define anything new, such as this %s", kind)
 			}
-			in.written = append(in.written, &definition{L: L, fields: L.CheckTable(1), read: map[string]bool{}, kind: kind, what: kind, where: L.Where(1)})
+			in.written = append(in.written, &definition{L: L, fields: L.CheckTable(1), read: map[string]lua.LValueType{}, kind: kind, what: kind, where: L.Where(1), debug: in.debug})
 			return 0
 		}))
 	}
@@ -395,7 +419,7 @@ func (in *interpreter) addGlobals() {
 	in.row = view(L, "row", rowFields, rowActions, "")
 	in.you = view(L, "you", youFields, youQuestions, "")
 	in.victory = view(L, "fight", victoryFields, nil, "")
-	in.floor = view(L, "floor", floorFields, floorQuestions, "")
+	in.offer = view(L, "offer", askingFields, nil, "")
 	L.SetGlobal("math", &lua.LUserData{Metatable: view[any](L, "math", nil, mathFunctions, "")})
 	means := in.deedWords()
 	L.SetMetatable(L.Get(lua.GlobalsIndex), L.SetFuncs(L.NewTable(), map[string]lua.LGFunction{
@@ -419,11 +443,11 @@ func (in *interpreter) addGlobals() {
 func called(kind, id string) string { return fmt.Sprintf("%s %q", kind, id) }
 
 // check looks at how everything fits together, once it's all been read, because
-// the files can be in any order. The talents go first, because that's what puts each
+// the files can be in any order. The classes go first, because that's what puts each
 // card in your deck, or lets you earn it.
 func (in *interpreter) check() error {
 	for _, check := range []func() error{
-		in.checkTalents, in.checkChains, in.checkCards, in.checkAuras, in.checkPromises, in.checkAdventurers, in.checkEnemies, in.checkAlways, in.checkDelveCards, in.checkDelves,
+		in.checkClasses, in.checkFragments, in.checkChains, in.checkPromises, in.checkCards, in.checkRewordings, in.checkAuras, in.checkAdventurers, in.checkEnemies, in.checkAlways, in.checkDelveCards, in.checkDelves,
 	} {
 		if err := check(); err != nil {
 			return err

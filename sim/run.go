@@ -8,7 +8,6 @@ import (
 )
 
 const (
-	CampThreat  = 3   // what each rest adds, and preparing your equipment
 	FullThreat  = 100 // when the Keeper comes for you
 	ExhaustedAt = 5   // how many Strains turn into Exhaustion
 )
@@ -17,9 +16,6 @@ var (
 	ErrInFight    = errors.New("you can't do that during a fight")
 	ErrRunOver    = errors.New("the run is over")
 	ErrFullHealth = errors.New("you already have full health")
-	ErrNotTired   = errors.New("you don't need to rest")
-	ErrRestedHere = errors.New("you've already rested at this camp")
-	ErrPrepared   = errors.New("you've already prepared your equipment at this camp")
 )
 
 // Run is one trip through a dungeon: a board of cards to set out and walk, over and
@@ -52,7 +48,7 @@ func NewRun(seed uint64, s RunSetup) (*Run, []Event) {
 	r := &Run{Person: newPerson(s.Setup), Outcome: Ongoing, seed: seed}
 	r.Fight = noFight(r.Person)
 	r.Delve = newDelve(s.Delve.ID, s.Threat)
-	r.delve(func(v *delver) { v.enter(s.Delve) })
+	r.delve(func(v *delver) { v.enterStair(s.Delve) })
 	return r, r.takeEvents()
 }
 
@@ -67,7 +63,7 @@ func SingleFight(f *Fight) *Run {
 	return &Run{Person: f.Person, Number: 1, Fight: f, Outcome: Ongoing}
 }
 
-// Between says whether you're free to rest or move on, because you aren't in a
+// Between says whether you're free to move on, because you aren't in a
 // fight.
 func (r *Run) Between() bool { return r.Outcome == Ongoing && r.Fight.Outcome == Won }
 
@@ -86,17 +82,11 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		return nil, err
 	}
 	switch c.Kind {
-	case Rest:
-		r.delve((*delver).stopToRest)
-	case PrepareGear:
-		r.delve((*delver).prepareGear)
 	case Equip, Unequip:
 		r.dress(c)
-	case Remember:
-		r.remember(c)
-	case OpenTree:
-		r.openTree(c.Tree)
-	case PlaceCard, TakeBack, WalkOn, PickCard, TakePath, OpenUp, ResetBoard, SelectSlot, ReplaceSlot, ForceSlot, UndoPick, CommitLine:
+	case Imbue:
+		r.imbue(c)
+	case WalkOn, PickCard, Reroll, TakePath, OpenUp, TakeOffer, SelectSlot, ReplaceSlot, ForceSlot, UndoPick, CommitLine:
 		r.delve(func(v *delver) { v.do(c) })
 	default:
 		events, err := r.Fight.Apply(c)
@@ -112,7 +102,7 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 
 // Check says why a command isn't allowed, or returns nil if it is.
 func (r *Run) Check(c Command) error {
-	if c.Kind < Rest {
+	if c.Kind < Equip {
 		return r.Fight.Check(c)
 	}
 	switch {
@@ -120,57 +110,14 @@ func (r *Run) Check(c Command) error {
 		return ErrRunOver
 	case !r.Between():
 		return ErrInFight
-	case c.Kind == Rest:
-		return r.canRest()
-	case c.Kind == PrepareGear:
-		return r.canPrepare()
 	case c.Kind == Equip || c.Kind == Unequip:
 		return r.checkLoadout(c)
-	case c.Kind == Remember:
-		return r.checkMemory(c)
-	case c.Kind == OpenTree:
-		return r.CanOpen(c.Tree)
-	case c.Kind >= PlaceCard:
-		return r.canDelve(c)
-	}
-	return nil
-}
-
-// canDelve is for anything to do with the board or the map. You can't set off until you know
-// who you are.
-func (r *Run) canDelve(c Command) error {
-	if err := r.Delve.check(c); err != nil {
-		return err
-	}
-	if r.Undecided() && (c.Kind == WalkOn || c.Kind == TakePath || c.Kind == CommitLine) {
-		return ErrWho
-	}
-	return nil
-}
-
-func (r *Run) canRest() error {
-	switch {
-	case !r.Delve.camped():
-		return ErrRestLater
-	case r.Delve.Prepared:
-		return ErrPrepared
-	case !r.restHelps():
-		return ErrNotTired
-	}
-	return nil
-}
-
-// canPrepare is the other thing you can do at a camp. You only get to do one of them.
-func (r *Run) canPrepare() error {
-	switch {
-	case !r.Delve.camped():
-		return ErrPrepareLater
-	case r.Delve.Used:
-		return ErrRestedHere
-	case r.Delve.Prepared:
-		return ErrPrepared
-	case r.Slots >= mostSlots:
-		return ErrMostSlots
+	case c.Kind == Imbue:
+		return r.CanImbue(c.Fragment, c.Num)
+	case c.Kind == TakeOffer:
+		return r.Delve.canTake(r.Person, c)
+	case c.Kind >= WalkOn:
+		return r.Delve.check(c)
 	}
 	return nil
 }
@@ -180,17 +127,11 @@ func (r *Run) Legal() []Command {
 	if !r.Between() {
 		return r.Fight.Legal()
 	}
-	between := append(r.Delve.commands(), Command{Kind: Rest}, Command{Kind: PrepareGear})
-	between = append(between, r.waysToGrow()...)
+	between := slices.Concat(r.Delve.commands(), r.Delve.visitCommands(r.Person), r.waysToImbue())
 	if r.Delve.Phase == Placing {
 		between = append(between, r.gearCommands()...)
 	}
 	return slices.DeleteFunc(between, func(c Command) bool { return r.Check(c) != nil })
-}
-
-// restHelps says whether resting would do anything. The first time always does.
-func (r *Run) restHelps() bool {
-	return !r.Delve.Used || r.Strains() > 0 || slices.ContainsFunc(r.Lasting, func(l Lasting) bool { return l.Until == atRest })
 }
 
 // fightSeed only depends on the run and the fight's number, so a fight is the
@@ -249,8 +190,8 @@ func (r *Run) catchUp() {
 	case r.Delve == nil:
 		r.finish(Won)
 	default:
-		standing, fought := r.Fight.left, r.Fight.Fought()
-		if r.delve(func(v *delver) { v.beat(standing, fought) }); r.Outcome != Ongoing {
+		standing := r.Fight.left
+		if r.delve(func(v *delver) { v.beatStair(standing) }); r.Outcome != Ongoing {
 			return
 		}
 		r.delve(func(v *delver) {

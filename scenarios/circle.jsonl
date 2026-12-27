@@ -1,0 +1,5 @@
+{"note":"Debug Circle: when anything you've put in the line acts, the rest act with it, even a strike that wasn't due yet."}
+{"setup":{"seed":1,"always":["debug_circle"],"hand":["debug_stand","debug_stand"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"},{"id":"debug_drummer","at":"r3","step":2}]}}
+{"play":"debug_stand","at":"r2"}
+{"play":"debug_stand","at":"r4"}
+{"end":true,"expect":{"enemies":[{"at":"r1","health":40}]}}

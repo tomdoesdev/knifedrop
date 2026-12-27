@@ -7,7 +7,7 @@ cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 
 # Everything the checks depend on, including files that aren't in Git yet.
 passed="$(git rev-parse --git-dir)/checks-passed"
-now=$(git ls-files -z --cached --others --exclude-standard -- '*.go' go.mod go.sum .golangci.yml mise.toml assets scenarios |
+now=$(git ls-files -z --cached --others --exclude-standard -- '*.go' '*.md' '*.mdc' .cursorrules go.mod go.sum .golangci.yml mise.toml assets scenarios |
 	xargs -0 shasum 2>/dev/null | shasum)
 [ "$now" = "$(cat "$passed" 2>/dev/null)" ] && exit 0
 
@@ -22,7 +22,7 @@ if echo "$input" | grep -q '"stop_hook_active": *true'; then
 	exit 0
 fi
 {
-	echo "mise run check fails. If your changes caused it, fix them. If they didn't, leave it alone and tell the user."
+	echo "mise run check fails. Fix lint warnings in code, including pre-existing ones. Report any remaining failures."
 	echo "$output" | tail -60
 } >&2
 exit 2

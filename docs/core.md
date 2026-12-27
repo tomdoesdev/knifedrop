@@ -1,95 +1,27 @@
-# The core game [Direction]
+# How a run works [Direction]
 
-*Part of the [Knifedrop design](../DESIGN.md), which explains the status tags. This is the whole game on one page: one rule, four parts, and what we're leaving out. The other documents have the details.*
+You wake up in a dungeon with no equipment. You can fight, but you can’t remember who you were. Choose an adventurer. To escape, beat the Keeper.
 
-**The dungeon deals you trouble, you build the fights, and whatever you put off comes back worse.**
+**How much can you take on before the Keeper comes?** Every part of the game should help you answer that question.
 
-**You wake at the bottom of it with nothing, not knowing who you were.** Fight your way up, remember, and get past the Keeper to escape.
+See the [design index](../DESIGN.md#the-documents) for the full list of guides.
 
-## The one rule
+## Plan a route
 
-**You can always put something off, and it always costs more later.** Everything in the game is a version of this:
+Choose a stop on the [map](dungeon.md). Some are quiet, such as a camp or a merchant. The rest are across the stair. On the [Hollow Stair](board.md), pick a card from each row to reach the end. You can see the fights and possible rewards before you commit.
 
-| You put off | So later |
-|---|---|
-| A monster, by keeping it in your hand | It's stronger, and the Keeper is closer |
-| A fight, by leaving it until last on the board | The terrain around it has grown |
-| Resting, by going straight on to the next fight | You start it tired |
-| An attack, by delaying it | It hits harder |
-| Getting tired, by pushing on | A bad card is in your deck |
+You can keep a monster in your hand for later. That gives you a way to force a locked path. It also makes the monster stronger and brings the [Keeper](threat.md) closer.
 
-You always see the price before you pay it. If an idea has nothing to do with this rule, it probably belongs in another game.
+## Decide which attack to stop
 
-## The four parts
+Enemies show what they plan to do and when. You draw a new hand each turn, so work out which hits your cards can stop. Cards you don’t play help you recover exertion for the next turn. If the next hit would kill you, you can [overexert](combat.md#overexertion) to survive. The cost can follow you into later fights.
 
-### 1. The board: what do I face, and when?
+## Choose who you become
 
-On this branch, the [Hollow Stair](board.md) is an exploration experiment. Choose a destination on the map, then build the encounters you will face on the journey. Pick one card in each row. Each choice opens a different set of doors.
+Every fight offers you a card from your [class](classes.md), or memories to spend. Beat an elite, and you win a piece of another class to put into one of your cards. You can also find [equipment](items.md). Each card you take changes what you might draw. A useful find can give you a reason to change your plan.
 
-A Chest might promise an item but lead only to monsters. Take the fight, replace a reachable monster, or spend one from your hand to force a different door. You fight the spent monster as well. Carrying it another journey makes it stronger and costs threat. You can scout and undo until you commit.
+## Judge a new idea
 
-### 2. The fight: what do I deal with now?
+Give the player a choice they can understand before they act. A card that only takes health offers little to decide. A card that costs health to stop an attack asks whether the next turn is worth it.
 
-**Every enemy has an attack counting down, and you see when each one lands.** You can block it, break it, delay it, or kill them first. [Combat](combat.md) has the rules.
-
-- **Exertion is your main limit.** Cards tire you, and leaving them unplayed gets it back.
-- **You keep what you don't play,** so you can save a card for a hit you see coming. But you can only hold so many.
-- **Push too far and you get one huge turn,** and a bad card that stays in your deck until you rest.
-- **Where enemies stand matters.** You can move them. Most can only hit you from the front, and archers and mages only from the back.
-- **The board decides who you fight, and what everyone starts with.** Nothing else about it reaches the fight.
-
-**The choice:** which attack can't wait, and what is stopping it worth?
-
-### 3. Your character: what do I answer with?
-
-**You start with nothing, and everything you become happens during the run.** [Your character](character.md) and [Talents](talents.md) have the rules.
-
-- **Talents are the plan you control.** Winning fights brings back who you were, and you choose what to remember. They give you most of your cards, and there's no luck in them.
-- **What you find is the luck.** [Unknown memories](board.md#unknown-memories-decided) offer you cards that were never yours. Gear will make your build stronger, or tempt you towards another.
-- **You choose your equipment.** Put [items](items.md) in your slots to start each fight with them, or draw and equip them in combat.
-
-**The choice:** stick to the plan, or follow what I've found?
-
-### 4. The Keeper: when does it all come due?
-
-**[Threat](threat.md) is everything you've put off, in one number.** It goes up when you hold cards back, or when you're greedy.
-
-- **When it's full, the Keeper comes,** and brings the monsters you're still holding.
-- **If it never fills, he's waiting at the way out.** You choose how ready you'll be, not whether you'll meet him.
-- **Beat him and you escape,** which wins the run.
-
-**The choice:** is this worth meeting him sooner?
-
-## Keeping it small
-
-**Everything new has to be a card on the board, something [a floor asks for](board.md#rooms-direction), a talent, a piece of gear, an item, or an enemy.** If an idea needs another kind of thing, leave it out.
-
-- **Most cards should use the rules that make this game different:** timers, where enemies stand, exertion, and neighbours. Plain damage and plain block are there to hold those together, and shouldn't be most of a deck.
-- **Nothing is only a tax.** If all a card does is take some health, it isn't finished.
-
-## What it leaves out
-
-**These are still in the prototype, and we don't think the real game needs them.** [The plan](plan.md#what-doesnt-have-a-job-any-more) says what to do about each.
-
-| In the prototype | Here |
-|---|---|
-| Strain, Exhaustion, Worn Out, and Well Rested | One kind of bad card |
-| The map | Perhaps only two ways on at the end of a board |
-
-**For later, once a single run is fun:** anything that carries over between runs. [Later](later.md) keeps those ideas safe.
-
-## What to test first
-
-Each of these could sink it, so they come before any more content:
-
-1. **Do you build a safe board some of the time, and a greedy one the rest?** If one of them is always right, the rest doesn't matter.
-2. **Does each talent change how you play?** Only [one kind of fighter](talents.md#the-striker) is finished, so we can't compare builds yet.
-3. **Is terrain worth something different to each build?** That needs a second one to try it with.
-4. **Does gear ever change your plan?** This comes after talents, because there has to be a plan to change.
-
-## Open questions [Open]
-
-1. **What stops you holding everything back until your build is ready?** *Suggestion: threat should, and you only get stronger by fighting. If it doesn't, cards need to grow faster.*
-2. **How often should you remember something?** *Suggestion: often enough to change how you fight several times in a run.*
-3. **What is greed, now that you're here to escape?** *Suggestion: wanting better gear, and a bigger prize.*
-4. **Is there still more than one Keeper, and do you choose him?** We'd [decided](threat.md#the-keeper-decided) there were several, and that you pick which one to go after. *Suggestion: keep several, but you find out whose dungeon you're in when you wake up.*
+Try the idea as a card, enemy, fragment or piece of equipment first. Use the [playtest plan](plan.md) to check whether it changes what people do.

@@ -4,7 +4,7 @@ import "slices"
 
 // A chain is a few particular cards that earn you another when you play them in order,
 // in one turn. A consecutive chain resets on any other card. It belongs to the cards, and not to
-// the talent that brought them, so whatever puts them in your deck brings the chain too.
+// the class that brought them, so whatever puts them in your deck brings the chain too.
 //
 // Ending the turn or clearing a Fumble also discards any unused reward.
 

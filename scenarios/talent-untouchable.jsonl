@@ -1,8 +1,0 @@
-{"note":"Waiting does nothing. An actual miss primes the next attack once."}
-{"setup":{"seed":1,"hand":["pocket_sand","punch","punch"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","step":1,"in":2}],"talents":["untouchable"]}}
-{"end":true,"expect":{"auras":{"untouchable":1}}}
-{"play":"pocket_sand"}
-{"end":true,"expect":{"auras":{"untouchable":1,"untouched":1}}}
-{"drop":["brace"]}
-{"play":"punch","expect":{"said":["An attack missed you"],"auras":{"untouchable":1},"enemies":[{"at":"r1","health":34}]}}
-{"play":"punch","expect":{"enemies":[{"at":"r1","health":28}]}}

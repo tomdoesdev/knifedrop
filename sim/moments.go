@@ -8,7 +8,7 @@ import (
 
 // Things happen in a fight, and whatever someone has can react to them. This is every
 // moment there is. What a reaction does is a list of deeds, or a script: deeds.go has the
-// deeds. The rules only say that something's happened, so most talents are only written
+// deeds. The rules only say that something's happened, so most effects are only written
 // in Lua.
 
 // When is a moment that an effect, or an aura itself, can react to.
@@ -53,8 +53,8 @@ const (
 	onBlindEarly When = "on_blind_early" // you've Blinded someone for this turn, but they're still winding up. You can only do that if something reacts
 	onFightEnd   When = "on_fight_end"   // you've won
 
-	// This one is for a card, and not an aura. A card can also use onClear, onWait, and onFightEnd.
-	onPlay When = "on_play" // you've just played it, once, however many times it happened
+	// A card can use this one about itself. It can also use onClear, onWait, and onFightEnd.
+	onPlay When = "on_play" // you've just played a card, once, however many times it happened
 
 	// This one is for an enemy's move, and not an aura. A move can also use onHurting.
 	onLand When = "on_land" // it's happened, whether or not it got past your block
@@ -93,7 +93,7 @@ const (
 	aStart owner = "before_fight"
 	aMove  owner = "an enemy's move"
 	aCard  owner = "a card" // that gets in your way, when you clear it
-	aHeld  owner = "a card you're still holding as your turn ends"
+	aHeld  owner = "a card you still have as your turn ends"
 	aPlay  owner = "a card you've just played"
 	aKept  owner = "a card that's still in your deck as the fight ends"
 	aUse   owner = "something you use"
@@ -119,7 +119,7 @@ var moments = []momentKind{
 	{when: onUnhurt, nobody: true},
 	{when: onKill, size: "how much of the blow was left over"},
 	{when: onHit, size: "how hard you hit, before anything of theirs changes it"},
-	{when: onPush}, {when: onCollide},
+	{when: onPush}, {when: onCollide}, {when: onPlay, nobody: true},
 	{when: onChain, nobody: true}, {when: onFinisher, nobody: true},
 	{when: onClear, nobody: true}, {when: onOverexert, nobody: true},
 	{when: onWait, nobody: true, size: "how many cards you left"},
@@ -134,10 +134,7 @@ var asked = []When{beforeAttack, beforeBlow, beforeStrike, beforeBreak, beforeCo
 // attacking is what there is to know about an attack before it's aimed at anyone, whoever's it is.
 type attacking struct {
 	health, full int  // of whoever's attacking
-	held         int  // how many turns you've held the card
 	slow         bool // it takes an enemy more than a turn
-	windup       int  // how many turns that is before it lands
-	rounds       int  // how many turns the fight will have lasted when it lands, not counting that one
 }
 
 // moment is what a reaction gets to know.

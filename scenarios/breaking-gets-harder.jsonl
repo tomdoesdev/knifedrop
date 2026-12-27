@@ -1,6 +1,6 @@
 {"note":"Each time you break someone's attack, the next one takes half as much again. Being left alone doesn't change that."}
-{"setup":{"seed":1,"auras":{"fierce":1},"hand":["haymaker","brace"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1","step":2}]}}
-{"play":"haymaker","expect":{"enemies":[{"at":"r1","plan":"off balance"}]}}
+{"setup":{"seed":1,"auras":{"fierce":1},"hand":["debug_loud_hit","debug_block"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton","at":"r1","step":2}]}}
+{"play":"debug_loud_hit","expect":{"enemies":[{"at":"r1","plan":"off balance"}]}}
 {"end":true}
 {"end":true}
 {"end":true,"expect":{"enemies":[{"at":"r1","in":2,"breaks":21}]}}

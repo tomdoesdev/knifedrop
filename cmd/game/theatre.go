@@ -23,6 +23,11 @@ type theatre struct {
 	ends   float64
 	cursor float64 // where the next one goes
 
+	rest    []sim.Event // what happens after whatever's being worked out
+	swing   swing
+	camera  camera
+	remains []remains // of whoever's been torn apart in this fight
+
 	floats  []float
 	fliers  []flier
 	bolts   []bolt
@@ -173,9 +178,13 @@ func (t *theatre) later(ms float64, do func()) {
 // direct turns what happened into what you'll see. The rules have already finished.
 func (a *app) direct(events []sim.Event) {
 	a.beats, a.clock, a.ends, a.cursor = nil, 0, 0, 0
-	for _, e := range events {
+	a.swing = swing{}
+	for i, e := range events {
+		a.rest = events[i+1:]
+		a.again(e, a.rest)
 		a.show(e)
 	}
+	a.rest = nil
 	slices.SortStableFunc(a.beats, func(x, y beat) int { return cmp.Compare(x.at, y.at) })
 }
 
@@ -221,6 +230,7 @@ func (a *app) hurry() {
 		a.arrive()
 		a.playOut()
 	}
+	a.camera = camera{}
 	if a.fade != nil && a.fade.change != nil {
 		change := a.fade.change
 		a.fade = nil
@@ -252,6 +262,7 @@ func (a *app) moveScreen() {
 	}
 	switch where := a.where(); {
 	case where == "fight":
+		a.camera.move(a.you(), a.dt)
 		a.follow()
 		for i := range a.sprites {
 			a.place(i)
@@ -259,7 +270,7 @@ func (a *app) moveScreen() {
 	case where == string(sim.Placing):
 		a.moveStair()
 	case where == "stop":
-		a.walkIn(stopAt)
+		a.walkIn(pick(a.view.Row.Visit != nil, visitorAt, stopAt))
 	case a.walking():
 		a.walkIn(walkAt)
 	}
@@ -295,11 +306,12 @@ func (a *app) rise(x, y, size float64, on ground, line ...sim.Sign) {
 
 // rising draws the signs that are floating up, and any cards that are on their way.
 func (a *app) rising(p pen) {
+	for _, f := range a.fliers {
+		a.camera.beside(p).flier(f, a.now)
+	}
+	p = a.camera.through(p)
 	for _, b := range a.bolts {
 		p.bolt(b, a.now)
-	}
-	for _, f := range a.fliers {
-		p.flier(f, a.now)
 	}
 	for _, f := range a.floats {
 		t := (a.now - f.since) / floatTakes

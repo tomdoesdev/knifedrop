@@ -1,0 +1,10 @@
+{"note":"After a fight, a dungeon can offer you cards from your class. Take one, or turn them down for memories. You only get memories for turning down cards, not equipment."}
+{"run":{"seed":1,"class":"debug_first","deck":["debug_hit"],"equipped":["debug_sword"],"delve":{"id":"debug_rewards","row":["rats[debug_rat+debug_rat]"],"path":["debug_camp"],"shape":{"columns":1,"rows":1},"links":[]}}}
+{"select":1}
+{"commit":true}
+{"activate":"debug_sword"}
+{"play":"debug_sword_swing","expect":{"run":{"memories":1,"delve":{"phase":"choose","offer":3,"picks":1,"decline":4}}}}
+{"pick":"none","expect":{"run":{"memories":5,"cards":["debug_hit","debug_sword"]}}}
+{"pick":"none"}
+{"walk":true}
+{"expect":{"run":{"delve":{"phase":"map"}}}}

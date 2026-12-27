@@ -128,7 +128,7 @@ func (a *app) line(text string, hurry bool) error {
 	if err != nil {
 		return err
 	}
-	c, err := l.Command(a.session.Run)
+	c, err := a.session.Resolve(l)
 	if err != nil {
 		return err
 	}

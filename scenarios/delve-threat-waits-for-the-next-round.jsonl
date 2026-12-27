@@ -1,6 +1,10 @@
 {"note":"If threat goes up while you walk, the board you planned stays as it was. The monsters after it are the ones you saw."}
-{"run":{"seed":1,"threat":39,"deck":["punch"],"delve":{"id":"crown","row":["rats[rat+rat]","heavy_silence","","skeletons[skeleton]"]},"equipped":["greatsword"]}}
+{"run":{"seed":1,"threat":39,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["debug_pack[debug_rat+debug_rat]","debug_passage","skeletons[debug_skeleton]"],"shape":{"columns":1,"rows":3},"links":[[1],[1]]},"equipped":["debug_sword"]}}
+{"select":1}
+{"select":2}
+{"select":3}
+{"commit":true}
+{"activate":"debug_sword"}
+{"play":"debug_sword_swing"}
 {"walk":true}
-{"activate":"greatsword"}
-{"play":"wide_swing"}
-{"walk":true,"expect":{"run":{"delve":{"threat_level":2}},"enemies":[{"at":"r1","id":"skeleton","auras":{}}]}}
+{"walk":true,"expect":{"run":{"delve":{"threat_level":2}},"enemies":[{"at":"r1","id":"debug_skeleton","auras":{}}]}}

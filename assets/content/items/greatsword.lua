@@ -16,8 +16,7 @@ aura { id = "cleaving", name = "Cleaving", max_stacks = 99, effects = { cleaving
 
 -- Its quick action puts this in your hand.
 card {
-  id = "wide_swing", name = "Wide Swing", cost = 2,
+  id = "wide_swing", name = "Wide Swing", cost = 2, keywords = { "expend" },
   description = "Deal {damage} to ranks 1 and 2.",
-  on_use = { wide_swing(6) },
-  on_play = { use_up() },
+  on_use = { damage_ranks(1, 2, 6) },
 }

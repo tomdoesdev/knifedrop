@@ -1,3 +1,0 @@
-{"note":"All in: the second time an overexerted attack happens, it's to everyone in the line, wherever they are."}
-{"setup":{"seed":1,"talents":["all_in"],"exertion":9,"hand":["haymaker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"skeleton","at":"r1"},{"id":"ogre","at":"r2"},{"id":"archer","at":"r3","health":12}]}}
-{"play":"haymaker","at":"r2","expect":{"enemies":[{"at":"r1","health":5},{"at":"r2","id":"ogre","health":17}]}}

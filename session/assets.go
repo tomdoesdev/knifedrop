@@ -1,6 +1,7 @@
 package session
 
 import (
+	"bytes"
 	"fmt"
 	"io/fs"
 	"os"
@@ -36,11 +37,37 @@ func assetPlaces() []string {
 
 // LoadContent reads everything you play with. Every program does this first.
 func LoadContent() error {
+	return load()
+}
+
+// LoadDebugContent adds the cards that only tests and scenarios use. It has to be run from the
+// project's folder, because they don't ship with the game.
+func LoadDebugContent() error { return load(os.DirFS(debugContent)) }
+
+const debugContent = "scenarios/content"
+
+// LoadContentFor is for carrying on from a file, or from nothing. Only a file that needs debug
+// cards gets them, so a run that someone's playing never has any.
+func LoadContentFor(name string) error {
+	if name == "" {
+		return LoadContent()
+	}
+	text, err := os.ReadFile(name)
+	if err != nil {
+		return err
+	}
+	if bytes.Contains(text, []byte(`"debug_`)) {
+		return LoadDebugContent()
+	}
+	return LoadContent()
+}
+
+func load(debug ...fs.FS) error {
 	files, err := Assets("content")
 	if err != nil {
 		return err
 	}
-	if err := sim.Load(files); err != nil {
+	if err := sim.Load(files, debug...); err != nil {
 		return fmt.Errorf("%s/content: %w", assets, err)
 	}
 	return nil

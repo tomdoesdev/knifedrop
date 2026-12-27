@@ -1,0 +1,7 @@
+{"note":"Matching Skeletons promote the team one level. Both enemies receive Mending."}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","row":["skeletons[debug_skeleton+debug_skeleton]","skeletons"],"shape":{"columns":1,"rows":2},"links":[[1]]}}}
+{"select":1}
+{"select":2}
+{"commit":true,"expect":{"enemies":[{"at":"r1","id":"debug_skeleton","auras":{"mending":2}},{"at":"r2","id":"debug_skeleton","auras":{"mending":2}}]}}
+{"play":"debug_hit","at":"r1","expect":{"enemies":[{"at":"r1","health":12},{"at":"r2"}]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","health":14},{"at":"r2","health":18}]}}

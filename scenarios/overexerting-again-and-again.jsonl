@@ -1,9 +1,9 @@
-{"note":"Pips stay locked if you overexert again before they come back, so there are fewer each time. Lock them all, and you lose your next turn. Then you have the whole bar again."}
-{"setup":{"seed":1,"draw":["daze","brace","daze","brace","daze","brace","daze","brace","daze","brace","daze","brace","daze","brace","daze","brace","daze","brace","daze","brace"],"exertion":9,"hand":["brace"],"enemies":[{"id":"rat","at":"r1","health":46}]}}
-{"play":"brace","expect":{"locked":2,"exertion":7}}
-{"play":"brace","expect":{"locked":4,"exertion":5}}
-{"play":"brace","expect":{"locked":6,"exertion":3}}
-{"play":"brace","expect":{"locked":8,"exertion":1,"winded":false}}
-{"play":"brace","expect":{"locked":10,"exertion":0,"winded":true,"said":["All of your exertion is locked"]}}
-{"play":"daze","fails":"all of your exertion is locked"}
-{"end":true,"expect":{"locked":0,"exertion":0,"winded":false,"said":["10 of your exertion is unlocked. You can use all of it again"]}}
+{"note": "Pips stay locked if you overexert again before they come back, so there are fewer each time. Lock them all, and you lose your next turn. Then you have the whole bar again."}
+{"setup": {"seed": 1, "draw": ["debug_block", "daze", "daze", "daze", "daze", "debug_block", "daze", "debug_block", "daze", "debug_block", "daze", "debug_block", "daze"], "exertion": 9, "hand": ["debug_block"], "enemies": [{"id": "debug_rat", "at": "r1", "health": 46}]}}
+{"play": "debug_block", "expect": {"locked": 2, "exertion": 7}}
+{"play": "debug_block", "expect": {"locked": 4, "exertion": 5}}
+{"play": "debug_block", "expect": {"locked": 6, "exertion": 3}}
+{"play": "debug_block", "expect": {"locked": 8, "exertion": 1, "winded": false}}
+{"play": "debug_block", "expect": {"locked": 10, "exertion": 0, "winded": true, "said": ["All of your exertion is locked"]}}
+{"play": "daze", "fails": "all of your exertion is locked"}
+{"end": true, "expect": {"locked": 0, "exertion": 0, "winded": false, "said": ["10 of your exertion is unlocked. You can use all of it again"]}}

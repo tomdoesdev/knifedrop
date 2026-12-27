@@ -1,3 +1,5 @@
 {"note":"The Keeper is at the bottom of the last stairs."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","level":2}}}
-{"walk":true,"expect":{"said":["The Keeper is here"],"run":{"delve":{"keeper":true,"phase":"place"}}}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","level":2,"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
+{"select":1}
+{"commit":true}
+{"walk":true,"expect":{"said":["The Keeper is here"],"run":{"delve":{"keeper":true,"phase":"walk"}}}}

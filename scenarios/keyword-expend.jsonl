@@ -1,0 +1,10 @@
+{"note":"Once you play a card with Expend, it's gone until the fight ends. If you don't play it, you discard it like any other. It's still in your deck for the next fight."}
+{"run":{"seed":1,"deck":["debug_expend","debug_expend","debug_dear_hit","debug_dear_hit","debug_dear_hit"],"delve":{"id":"debug_dungeon","row":["rats[debug_rat]","ogre[debug_ogre]"],"shape":{"columns":1,"rows":2},"links":[[1]]}}}
+{"select":1}
+{"select":2}
+{"commit":true}
+{"play":"debug_expend","expect":{"graveyard":["debug_expend"]}}
+{"end":true,"expect":{"hand":["debug_expend","debug_dear_hit","debug_dear_hit","debug_dear_hit"],"graveyard":["debug_expend"]}}
+{"play":"debug_dear_hit","at":"r1"}
+{"play":"debug_dear_hit","at":"r2"}
+{"play":"debug_dear_hit","at":"r2","expect":{"run":{"between":true,"cards":["debug_expend","debug_expend","debug_dear_hit","debug_dear_hit","debug_dear_hit"]}}}

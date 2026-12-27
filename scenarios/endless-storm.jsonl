@@ -1,0 +1,14 @@
+{"note":"Debug Endless storm: whatever's still going when you win carries on into the next fight."}
+{"run":{"seed":1,"always":["debug_endless_storm"],"deck":["debug_stand","debug_stand","debug_strike","debug_strike","debug_strike"],"delve":{"id":"debug_dungeon","row":["debug_pack[debug_rat+debug_rat]","debug_passage","skeletons[debug_skeleton]"],"shape":{"columns":1,"rows":3},"links":[[1],[1]]},"equipped":["debug_sword"]}}
+{"select":1}
+{"select":2}
+{"select":3}
+{"commit":true}
+{"play":"debug_stand","at":"r3"}
+{"play":"debug_strike","at":"r1"}
+{"activate":"debug_sword"}
+{"play":"debug_sword_swing"}
+{"reload":true,"expect":{"run":{"between":true,"fight":1}}}
+{"walk":true}
+{"walk":true,"expect":{"placed":{"r3":"debug_stand","r1":"debug_strike"}}}
+{"end":true,"expect":{"placed":{"r3":"debug_stand"},"enemies":[{"at":"r1","health":8}]}}

@@ -1,10 +1,8 @@
 package main
 
 import (
-	"cmp"
 	"fmt"
 	"io"
-	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -82,7 +80,6 @@ func (s screen) fight() {
 	s.stopping()
 	s.dodging()
 	s.footing()
-	s.challenges(v.Row)
 	if v.Winded {
 		s.say("All your exertion is locked. You can only use your quick action, then end your turn. You get all of it back next turn")
 	}
@@ -103,34 +100,11 @@ func (s screen) fight() {
 		s.placed(p)
 	}
 	s.coming()
-	if v.Drop > 0 {
-		s.dropping()
-		return
-	}
 	s.held()
 	s.otherwise()
 }
 
-// dropping is your hand when it's too full, and you can't do anything else yet.
-func (s screen) dropping() {
-	s.say("\nYou have too many cards. Cards to discard first: %d. Type drop and their names:", s.v.Drop)
-	for _, c := range s.v.Hand {
-		name, about := string(c.ID), fmt.Sprintf("%s. %s", c.Name, c.Text)
-		if !c.Spare {
-			name, about = "("+name+")", about+" (you can't discard this)"
-		}
-		s.row(name, about)
-	}
-	if len(s.v.Equipped) > 0 {
-		s.say("Equipped: %s", counted(s.v.Equipped, func(c player.Card) sim.CardID { return c.ID }))
-	}
-}
-
-// nextBar is nothing while you have cards to discard, because it depends on what you keep.
 func nextBar(v player.View) string {
-	if v.Drop > 0 {
-		return ""
-	}
 	return fmt.Sprintf(". It'll be %d next turn if you end your turn now", v.NextBar)
 }
 
@@ -461,23 +435,6 @@ func auras(all []player.Aura) string {
 		text += "; " + aura(a)
 	}
 	return text
-}
-
-// counted lists things by the name you'd type.
-func counted[T any](all []T, id func(T) sim.CardID) string {
-	count := map[sim.CardID]int{}
-	for _, each := range all {
-		count[id(each)]++
-	}
-	var parts []string
-	for _, id := range slices.Sorted(maps.Keys(count)) {
-		part := string(id)
-		if count[id] > 1 {
-			part = fmt.Sprintf("%d %s", count[id], id)
-		}
-		parts = append(parts, part)
-	}
-	return cmp.Or(strings.Join(parts, ", "), "nothing")
 }
 
 // loadout only offers changes while setting out a board.

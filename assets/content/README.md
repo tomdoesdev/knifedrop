@@ -1,9 +1,11 @@
 # What you can use in Lua
 
-Everything a card, item, talent, enemy, or board card can do, to look up while you write one. [Content in Lua](../../docs/content.md) has the full rules, and every field.
+Everything a card, item, fragment, enemy, or board card can do, to look up while you write one. [Content in Lua](../../docs/content.md) links to the readers for each field.
 
 - [Which kind do I need?](#which-kind-do-i-need)
 - [Things that happen in a fight](#things-that-happen-in-a-fight): damage, block, moving enemies, cards
+- [Keywords](#keywords): Retain, Expend, and the rest
+- [Classes, fragments, and stars](#classes-fragments-and-stars): what one copy of a card can gain
 - [Conditions](#conditions): stun, burn, blind, and the rest
 - [When things happen](#when-things-happen): `on_turn`, `on_kill`, and the rest
 - [Scripts](#scripts): `game:damage(target, 4)`, and what you can ask
@@ -44,7 +46,8 @@ Effects can use these too, except `end_turn`. An adventurer's ability can't use 
 | `damage(1, 3)` | 1 damage, 3 times |
 | `damage(4, "fire")` | A type of damage: `"physical"`, `"fire"`, `"poison"`, or `"true"`. `sweep` and `hurt` can have one too |
 | `sweep(7)` | 7 damage to your target, and the ranks either side |
-| `wide_swing(6)` | 6 damage to both front ranks. No target needed |
+| `damage_ranks(1, 2, 6)` | 6 damage to everyone in ranks 1 to 2. No target needed |
+| `damage_all(3)` | 3 damage to every enemy in the line. No target needed |
 
 **Move or slow down an enemy**
 
@@ -62,7 +65,7 @@ Effects can use these too, except `end_turn`. An adventurer's ability can't use 
 |---|---|
 | `apply("stunned")` | Your target |
 | `apply_all("vulnerability", 2, 2)` | Every enemy in the line |
-| `burn_front("burning", 2, 2)` | Ranks 1 to 3. It works with any condition |
+| `apply_ranks(1, 3, "burning", 2, 2)` | Everyone in ranks 1 to 3 |
 | `gain("fierce", 2)` | You |
 | `cure("burning")` | Ends every aura with that *effect* on you. In an effect, it's for whoever has it |
 
@@ -98,7 +101,7 @@ Put these in an `effect`, at one of [its moments](#when-things-happen).
 | `use_up()` | Uses up one stack of this |
 | `stop()` | Stops what was about to happen. Only for [a moment that can be stopped](#stop-something) |
 | `get_up()` | They get back up next turn. For `on_death` |
-| `shuffle_in("spike", 2)` | Puts bad cards or trap cards in your deck. For `before_fight` |
+| `shuffle_in("worn_out")` | Adds a negative card to your deck. For `before_fight` |
 | `start_chains()`, `restart_chain()`, `break_chains()` | Starts every chain, starts one again, or breaks them all |
 | `at_everyone()` | Your attack hits the whole line. For `before_again` |
 | `others_act()` | Everything else you've put in the line acts. For `on_act` |
@@ -109,13 +112,10 @@ Put these in an `effect`, at one of [its moments](#when-things-happen).
 
 | Write | Where | What it does |
 |---|---|---|
-| `use_up()` | `on_play` | The card is gone once you've played it |
-| `discard()`, `vanish()` | `on_wait` | Discards the card, or takes it out of the fight |
 | `keep()` | `on_fight_end` | The card stays in your deck for the next fight |
 | `break_chains()` | `on_clear` | Breaks any chain you've started |
-| Anything done to your target | `on_strike`, `on_turn`, `on_spring` | What a strike, a totem, or a trap you set does to whoever's there |
+| Anything done to your target | `on_strike`, `on_turn` | What a strike or totem does to its target |
 | Anything from the lists above | `in_range` | What else happens to someone in the card's `range` |
-| `hurt(2)`, `threat(1)`, `gain("slow")` | `on_caught` | What a bad trap card does if you're still holding it. Nothing else works there |
 
 ### On an enemy's move
 
@@ -129,6 +129,68 @@ An attack's own damage goes in `damage = 5`. These are for what comes with it.
 | `apply_others("fierce", 2, "death")` | | Yes | Gives every other enemy a condition |
 | `retreat()` | | Yes | It slips to the back |
 | `summon("skeleton")` | | Yes | Someone new joins, if there's room |
+
+## Keywords
+
+Put these in a card's `keywords`, such as `keywords = { "innate", "expend" }`. The game puts them on the card for you.
+
+| Name | What it does |
+|---|---|
+| `"unplayable"` | You can't play it. Without an `on_use`, it needs `text`, and an `on_wait` for what it does if you still have it when your turn ends |
+| `"innate"` | It's always in your first hand of a fight |
+| `"retain"` | You keep it when your turn ends |
+| `"ethereal"` | If you still have it when your turn ends, it's gone until the fight ends |
+| `"expend"` | Once you play it, it's gone until the fight ends |
+| `"purge"` | Once you play it, it's gone for the rest of the run |
+
+An effect can change your cards' keywords. Name a shape such as `"attack"`, a card's `id`, a list of either, or `"all"`, which leaves out bad cards:
+
+```lua
+give_keywords = { retain = "attack" }
+take_keywords = { expend = "all" }
+```
+
+## Classes, fragments, and stars
+
+**A class** is whose cards and fragments you're offered. One with a `deck` can start a run. One without can only be your second. `always` is true in every fight, and it's written like an aura:
+
+```lua
+class {
+  id = "pugilist", name = "Pugilist", text = "Your body is your weapon", deck = { "punch", "punch", "guard" },
+  always = { effects = { hardened = 2 }, text = "an attack card gives you Protection {n} until your next turn" },
+}
+```
+
+A card joins a class's rewards with `class = "pugilist"`.
+
+**A memory fragment** changes one copy of a card, for the rest of the run. It's written like an aura, but it only works while you use that card. So it can use any moment or question that comes up then:
+
+```lua
+fragment {
+  id = "ember", class = "shaman", name = "Ember", fits = "attack",
+  text = "each hit applies Burning 2", on_blow = { apply("burning", 2, 2) },
+}
+```
+
+| Field | What it says |
+|---|---|
+| `fits` | Which cards it can go on: a shape such as `"attack"`, a card's `id`, or a list of either. Leave it out for any card |
+| `keywords` | Keywords it gives the card, such as `{ "retain" }` |
+
+**Stars** make one copy of a card better. A card starts with 1. `stars` has what changes with the second, and then the third. Each only says what's different from the star before. `false` takes something away:
+
+```lua
+card {
+  id = "flurry", name = "Flurry", cost = 1, description = "Deal {damage}.", on_use = { damage(2, 2) },
+  stars = {
+    { on_use = { damage(2, 3) } },
+    { description = "Deal {damage}. Each hit gives you Fierce 1.",
+      while_used = { text = "each hit gives you Fierce 1 this turn", on_blow = { gain("fierce", 1, 1) } } },
+  },
+}
+```
+
+`while_used` works on any card. It's written like an aura, and it lasts until the card is done. A card without `stars` can't be improved.
 
 ## Conditions
 
@@ -145,7 +207,7 @@ apply("vulnerability", 3, "hit")  -- until the next hit they take
 | A number | After that many of your turns |
 | `"hit"` | With the next hit they take |
 | `"attack"` | With your next attack |
-| `"death"` | When the enemy who gave it dies |
+| `"death"` | When the enemy who gave it dies. Other enemies don't have it while that one's off balance or Stunned |
 | `"rest"`, `"level"`, `"run"` | When you rest, go down a level, or finish the run. Only on you |
 
 **Bad ones.** They're in `conditions/harm.lua` and `conditions/control.lua`.
@@ -154,8 +216,6 @@ apply("vulnerability", 3, "hit")  -- until the next hit they take
 |---|---|---|
 | `"stunned"` | It loses a turn for each stack. Only for enemies | Until it's used up |
 | `"blinded"` | The next attack misses, once for each stack. `apply("blinded", 1, 1)` is only for someone about to attack | Until it's used up |
-| `"immobilized"` | Can't move. You can't dodge | 1 turn |
-| `"slow"` | An enemy's slow attacks take N more turns. You recover N less exertion | The fight |
 | `"vulnerability"` | Hits do N more damage to them | The fight |
 | `"bleeding"` | N damage a turn | 2 turns |
 | `"burning"` | N fire damage a turn | 3 turns |
@@ -171,11 +231,11 @@ apply("vulnerability", 3, "hit")  -- until the next hit they take
 | `"aegis"` | The next attack does nothing, once for each stack | Until it's used up |
 | `"mending"` | Heals N a turn | The fight |
 | `"alacrity"` | You recover N more exertion. An enemy's slow attacks take N fewer turns | The fight |
-| `"stability"` | Can't be pushed, dragged, Stunned, or Immobilized | The fight |
+| `"stability"` | Can't be pushed, dragged, or Stunned | The fight |
 | `"leech"` | Hits that get through heal up to N | The fight |
 | `"thorns"` | Whoever lands an attack on them takes N | The fight |
 
-Any other aura works by its `id` too, such as `gain("weaving")`. [Auras](../../docs/content.md#auras-1) says how to write a new one.
+Any other aura works by its `id` too, such as `gain("untouched")`. [Auras](../../docs/content.md#auras) says how to write a new one.
 
 ## When things happen
 
@@ -191,7 +251,7 @@ effect { id = "second_wind", name = "Second wind", text = "when you defeat an en
 | You, around the fight | `before_fight`, `on_fight_start`, `on_fight_end` |
 | You, attacking | `on_attack`, `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_push`, `on_collide`, `on_strike` |
 | You, being attacked | `on_hurt`, `on_unhurt`, `on_dodge`, `on_blind`, `on_blind_early`, `on_landing` |
-| You, on your turn | `on_chain`, `on_finisher`, `on_clear`, `on_overexert`, `on_wait`, `on_act` |
+| You, on your turn | `on_play`, `on_chain`, `on_finisher`, `on_clear`, `on_overexert`, `on_wait`, `on_act` |
 | An enemy | `on_hurting`, `on_miss`, `on_death` |
 
 `size` only works in `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_hurt`, `on_hurting`, and `on_wait`. [Moments](../../docs/content.md#moments) says what it is for each.
@@ -200,11 +260,11 @@ effect { id = "second_wind", name = "Second wind", text = "when you defeat an en
 
 ### Stop something
 
-A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `before_hurt`, `before_hurting`, `before_act`, `before_step`, `before_moved`, `before_reeling`, `before_lock`, `before_again`, `before_waiting`, `before_trampled`. [Stopping something](../../docs/content.md#stopping-something) explains each one.
+A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `before_hurt`, `before_hurting`, `before_act`, `before_step`, `before_moved`, `before_reeling`, `before_lock`, `before_again`, `before_waiting`, `before_trampled`. [Stopping something](../../docs/content.md#stopping-something) explains the list requirement.
 
 ### Change a number
 
-**If it's always the same amount, use `adds`,** such as `adds = "damage_dealt"`: `damage_dealt`, `damage_taken`, `damage_stopped`, `damage_returned`, `extra_turns`, `fewer_turns`, `breath_gained`, `breath_lost`, `extra_pips`, `hand_size`, `max_health_lost`.
+**If it's always the same amount, use `adds`,** such as `adds = "damage_dealt"`: `damage_dealt`, `damage_taken`, `damage_stopped`, `damage_returned`, `extra_turns`, `fewer_turns`, `breath_gained`, `breath_lost`, `max_health_lost`.
 
 **If it depends on something, answer a question** with a script that returns a whole number:
 
@@ -215,7 +275,9 @@ A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `befor
 | Dodging | `before_dodge`, `before_dodge_cost`, `before_dodge_room` |
 | The rest | `before_heal`, `before_absorb`, `before_shift` |
 
-`before_applied` is one too, but it returns `true` or `false`: can they be given this? [Questions](../../docs/content.md#questions) explains them all.
+`before_hit_behind` is only asked of an enemy that can act. One that's off balance or Stunned can't protect anyone.
+
+`before_applied` is one too, but it returns `true` or `false`: can they be given this? [Questions](../../sim/moments.go) explains them all.
 
 ## Scripts
 
@@ -257,7 +319,7 @@ Every script can use these.
 | `game:stacks(who, "burning")` | How much of an aura they have |
 | `game:enemy_stacks("bleeding")` | How much every enemy has together |
 | `game:turns_left(who, "burning")` | How many turns until it ends. 0 if time doesn't end it |
-| `game:has(who, "wet")` | Whether they have an *effect* |
+| `game:has(who, "unshaken")` | Whether they have an *effect* |
 | `math.max(a, b)`, `math.floor(n)` | The only two from `math` |
 
 ### What `me` and `aura` can tell you
@@ -268,7 +330,7 @@ Every script can use these.
 | `aura.amount`, `aura.stacks`, `aura.size` | The strength for every stack, how many stacks, and how big the moment was |
 | `aura.in_front`, `aura.moved`, `aura.behind` | About the enemy: in the front two ranks, moved this turn, and the rank behind them as a target, or `nil` |
 | `aura.from`, `aura.why` | Who's giving it, for `before_applied`, and why it's ending, when it's being removed |
-| `aura.health`, `aura.max_health`, `aura.held`, `aura.slow`, `aura.windup`, `aura.rounds` | About an attack, for `before_attack` |
+| `aura.health`, `aura.max_health`, `aura.slow` | About an attack, for `before_attack` |
 | `aura.is_attack` | Whether the card is an attack, for `before_cost` |
 
 You can call it anything. The files often use `hit`, `attack`, or `card`.
@@ -282,22 +344,32 @@ Board cards have their own list, even where a name is the same. **A list of thre
 | `hurt(4)`, `heal(4)` | Takes or gives you health |
 | `strain(1)`, `clear_strain(2)` | Adds or clears Strain |
 | `threat(6)` | Raises threat |
-| `experience(2)`, `items(1)`, `offer_memory(3)` | Experience, items, or one of 3 cards to choose |
-| `catch_breath()` | Counts as a gap before your next fight |
-| `follow("ghoul")` | An enemy joins your next fight |
+| `memories(2)`, `items(1)`, `offer_memory(3)` | Memories, items, or one of 3 cards to choose |
+| `catch_breath()` | Rest before your next fight |
 | `gain("patient")` | Gives you an aura |
 | `apply("burning")`, `apply_one("calling")` | Gives monsters an aura, or only the first of them |
 | `grow()` | The card goes up a level |
-| `make_camp()`, `go_down()` | Only at a stop: you can rest here, or it's the way down |
+| `go_down()` | Only at a stop: it's the way down |
+
+**These are mostly for [stops on the map](board/stops.lua),** in `on_arrive` or in what they offer you.
+
+| Write | What it does |
+|---|---|
+| `rest()` | Ends anything that lasts until you rest |
+| `heal_part(40)`, `heal_lost(15)` | Heals a percentage of your maximum health, or of what you've lost on this stair |
+| `equipment_slot(1)`, `imbue_slot(1)` | Gives you slots for equipment, or for memory fragments |
+| `offer_fragments(3)` | Memory fragments to choose from, from the classes of the elite you've just beaten |
+| `add_star()`, `forget_card()` | Changes one of your cards. You choose which |
+| `copy_fragment()` | Copies one of your memory fragments. You choose which |
 
 **Its scripts are told different things:**
 
 | Told | What it has |
 |---|---|
-| `row`, in a dungeon's hooks and `on_claim` | `row.level`, `row.round`, `row.threat`, `row.threat_level`, `row.guards`, `row:bring("rats", "ogre")`, `row:shuffle_in("hound", 1)`, `row:gain_experience(n)`, `row:add_threat(n)`, `row:heal(n)`, `row:find_items(n)`, `row:offer_memories(choices, picks)` |
-| `fight`, in `on_win` and a challenge's `kept` | `fight.danger`, `fight.rounds`, `fight.overexerted`, `fight.felled_in_a_turn`, `fight.last_card_held` |
-| `floor`, in a `delve_ask`'s `met` | `floor.empty`, `floor.kinds`, `floor.fights`, `floor.alone`, `floor:count("terrain")`, `floor:starts_with("monster")` |
-| `you`, in a card's `suits` | `you.cards`, `you.attacks`, `you.strains`, `you.health`, `you.max_health`, `you:count("jab")`, `you:knows("striker")` |
+| `row`, in a dungeon's hooks and `on_claim` | `row.level`, `row.round`, `row.threat`, `row.threat_level`, `row:shuffle_in("hound", 1)`, `row:gain_memories(n)`, `row:add_threat(n)`, `row:heal(n)`, `row:find_items(n)`, `row:offer_memories(choices, picks)`, `row:offer_cards(choices, memories)` for cards from your class, or some memories if you turn them down |
+| `fight`, in `on_win` | `fight.danger` |
+| `offer`, in an offer's `price` | `offer.stars` on the card you chose, `offer.bought` this run, `offer.level` |
+| `you`, in a card's `suits` | `you.cards`, `you.attacks`, `you.strains`, `you.health`, `you.max_health`, `you:count("jab")`, `you:is("pugilist")` |
 
 ## If the game won't start
 

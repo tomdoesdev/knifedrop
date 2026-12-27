@@ -10,30 +10,18 @@ import (
 func (c *DelveCard) Text() string {
 	var s sentences
 	k := c.Kind()
-	if k.Kind == Terrain {
-		s.say(true, "%s", c.terrainText())
-		s.challenge(k.Challenge, c.Level)
-		s.say(true, "if you don't fight here, this card goes back in the deck")
-		return s.text()
-	}
-	s.say(k.Says != "", "the reward depends on the danger of the fights this card touches: %s", k.Says)
+	s.say(k.Says != "", "the reward depends on the danger of the last fight before it, or the first fight after it if there was none: %s", k.Says)
 	s.monsters(c)
 	s.reaching(c)
-	s.gamble(c)
-	s.keeping(k, c.Level)
-	s.using(c)
-	s.neighbours(c)
 	s.leaving(c.Kind())
 	return s.text()
 }
 
 // Summary is the short text on a dungeon card. Keep the main outcome
-// prominent and leave conditional rewards and neighbors for the full tip.
+// prominent and leave conditional rewards for the full tip.
 func (c *DelveCard) Summary() string {
 	k := c.Kind()
 	switch {
-	case k.Kind == Terrain:
-		return c.terrainText()
 	case k.Says != "":
 		main, _, _ := strings.Cut(k.Says, ". ")
 		return capital(main) + ". Dangerous fights give more."
@@ -44,23 +32,10 @@ func (c *DelveCard) Summary() string {
 	}
 	var line sentences
 	line.reaching(c)
-	line.gamble(c)
-	line.using(c)
-	line.neighbours(c)
 	if len(line) == 0 {
 		return c.Text()
 	}
 	return line.text()
-}
-
-// challenge is what terrain asks for, and what comes of it.
-func (s *sentences) challenge(c *Challenge, level int) {
-	if c == nil {
-		return
-	}
-	s.say(true, "challenge for every fight you have here: %s", c.Text)
-	s.say(true, "if you do it, %s", said(c.onKept, level))
-	s.say(true, "if you don't, %s", said(c.onBroken, level))
 }
 
 // said is a whole list, in one sentence.
@@ -68,27 +43,6 @@ func said(all []rowDeed, level int) string {
 	var s sentences
 	s.tell(all, level, happening)
 	return strings.Join(s, ", ")
-}
-
-// terrainText shows the actual bonuses for this level, on both sides of combat.
-func (c *DelveCard) terrainText() string {
-	var you, them []string
-	for _, r := range c.Kind().onFight {
-		text := r.aura.Kind().words(r.n.At(c.Level), r.on())
-		if r.yours {
-			you = append(you, text)
-		} else {
-			them = append(them, text)
-		}
-	}
-	mine, theirs := strings.Join(you, ", "), strings.Join(them, ", ")
-	if mine == theirs {
-		return "Both sides' " + mine
-	}
-	var s sentences
-	s.say(mine != "", "%s", mine)
-	s.say(theirs != "", "enemy %s", theirs)
-	return s.text()
 }
 
 // sentences is a card's text, as it's being written. The order they're added in
@@ -120,7 +74,6 @@ func (s *sentences) tell(all []rowDeed, level int, say func(r rowDeed, n int) st
 // These are the ways to say it. There's one for each kind of list.
 
 func happening(r rowDeed, n int) string { return r.say(n) }
-func fighting(r rowDeed, n int) string  { return r.starts(n) }
 func levelled(r rowDeed, n int) string  { return r.can(n) }
 
 // number is for anything that only matters if it's more than nothing.
@@ -154,38 +107,7 @@ func (s *sentences) reaching(c *DelveCard) {
 	if n := at(k.Collars); n > 0 {
 		s.say(true, "%s", Collared(n))
 	}
-	for _, near := range k.forEach {
-		s.tell(near.does, c.Level, func(r rowDeed, n int) string { return r.each(k.called(near.who), n) })
-	}
-}
-
-// called is what a card says for one of its neighbours.
-func (k DelveCardKind) called(who string) string {
-	switch id := DelveCardID(who); {
-	case id == k.ID:
-		return "other " + k.Name
-	case id.Known():
-		return id.Kind().Name
-	}
-	return who
-}
-
-// using describes opening auras from terrain.
-func (s *sentences) using(c *DelveCard) {
-	k := c.Kind()
-	s.tell(k.onFight, c.Level, fighting)
-}
-
-// neighbours is what it does to the cards beside it.
-func (s *sentences) neighbours(c *DelveCard) {
-	k := c.Kind()
-	for _, near := range k.beside {
-		who := k.called(near.who)
-		if who == string(Monsters) {
-			who = "monsters"
-		}
-		s.tell(near.does, c.Level, func(r rowDeed, n int) string { return r.near(who, n) })
-	}
+	s.tell(k.onNextFight, c.Level, func(r rowDeed, n int) string { return "in the next fight, " + r.can(n) })
 }
 
 // leaving is what happens to it afterwards.
@@ -248,25 +170,18 @@ func (c Clash) Names() string {
 // Text is what a stop on the map is for, on a level of the dungeon.
 func (k StopKind) Text(level int) string {
 	var s sentences
+	s.say(k.Says != "", "%s", strings.TrimSuffix(k.Says, "."))
 	for _, r := range k.onArrive {
 		s.say(r.here != "", "%s", r.here)
 	}
 	if k.Guard != "" {
 		s.say(true, "a level %d %s guards it. Higher threat can make it a higher level", guardLevel(level), k.Guard.Kind().Name)
 	}
-	found := k.finds(k.onArrive, level)
+	found, costs := gives(k.onArrive, level, false), gives(k.onArrive, level, true)
 	s.say(found != "", "you find %s", found)
+	s.say(costs != "", "you %s", costs)
 	s.say(k.opens(), "open it to get %s", k.finds(k.onOpen, level))
-	s.say(k.onMet != nil, "do what each floor asks on the way to get: %s", said(k.onMet, level))
-	s.say(k.onUnmet != nil, "do what each floor asks on the way. If you don't, every enemy on the last floor gets: %s", starting(k.onUnmet, level))
 	return s.text()
-}
-
-// starting is every aura in a list, by name.
-func starting(all []rowDeed, level int) string {
-	var s sentences
-	s.tell(all, level, func(r rowDeed, n int) string { return r.named(n) })
-	return strings.Join(s, ", ")
 }
 
 // finds is what there is to find, and then what it costs you.

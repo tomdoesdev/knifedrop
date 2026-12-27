@@ -8,6 +8,7 @@ import (
 
 	"knifedrop/headless"
 	"knifedrop/player"
+	"knifedrop/session"
 	"knifedrop/sim"
 )
 
@@ -29,22 +30,19 @@ func readSlot(verb string, words []string) (headless.Line, error) {
 }
 
 // A scout never passes through Session.Do, so looking leaves no save or log entry.
-func (s screen) scout(r *sim.Run, action string) {
+func (s screen) scout(game *session.Session, action string) {
 	l, err := read(action)
 	if err != nil || l.Select == 0 && l.Swap == "" && l.Force == "" {
 		s.say("Try scout select 2, scout swap quiet_corner 2 or scout force rats 9")
 		return
 	}
-	c, err := l.Command(r)
-	if err == nil {
-		err = r.Check(c)
-	}
+	c, err := game.Resolve(l)
 	if err != nil {
 		s.say("%v", err)
 		return
 	}
 	s.say("%s   %s", action, s.v.Row.Places[c.Place-1].Card.Text)
-	s.ahead(player.Scout(r, c))
+	s.ahead(game.Scout(c))
 }
 
 // Draw the unchosen rows above the line. The command list doubles as a

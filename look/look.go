@@ -16,7 +16,7 @@ type Look struct {
 
 	tones map[string]Tone
 	means map[string]string
-	clips map[string]string
+	*moving
 
 	You, Foe Moves
 }
@@ -37,7 +37,6 @@ func Load(files fs.FS) (*Look, error) {
 	var from struct {
 		Tones map[string][2]string `json:"tones"`
 		Means map[string][]string  `json:"means"`
-		Clips map[string]string    `json:"clips"`
 	}
 	l := &Look{Files: files, tones: map[string]Tone{}, means: map[string]string{}}
 	if err := l.read("look.json", &from); err != nil {
@@ -51,10 +50,11 @@ func Load(files fs.FS) (*Look, error) {
 			l.means[means] = tone
 		}
 	}
-	l.clips = from.Clips
-	if err := l.read("people/you.json", &l.You); err != nil {
+	var err error
+	if l.moving, err = readMoves(files, "moves"); err != nil {
 		return nil, err
 	}
+	l.You.Clips = l.clips
 	return l, l.read("people/foe.json", &l.Foe)
 }
 
@@ -107,8 +107,9 @@ func (l *Look) Tone(means string) Tone {
 	return l.tones["plain"]
 }
 
-// Clip is how you move when you play a card, or nothing if it doesn't say.
-func (l *Look) Clip(card string) string { return l.clips[card] }
+// NoPicture is for any card that hasn't been drawn yet. It's meant to look wrong, so that nobody
+// thinks it's done.
+const NoPicture = "no-picture"
 
 // Has says whether there's a picture. Every one of them can be missing.
 func (l *Look) Has(name string) bool {

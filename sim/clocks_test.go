@@ -7,11 +7,11 @@ import (
 
 // The game shows a break over whoever it happened to.
 func TestBreakingSaysWhere(t *testing.T) {
-	f := fightWith(NewEnemy("rat", 0), NewEnemy("ogre", 1))
+	f := fightWith(NewEnemy("debug_rat", 0), NewEnemy("debug_ogre", 1))
 	f.damage(1, 30, Physical)
 	events := f.takeEvents()
 	i := slices.IndexFunc(events, func(e Event) bool { return e.Kind == EnemyBroken })
-	if i < 0 || events[i].Target != 1 || events[i].Name != "Ogre" {
+	if i < 0 || events[i].Target != 1 || events[i].Name != "Debug Ogre" {
 		t.Errorf("got %+v, want to be told the Ogre at r2 was broken", events)
 	}
 }
@@ -20,7 +20,7 @@ func TestBreakingSaysWhere(t *testing.T) {
 func TestBreaksAreForecast(t *testing.T) {
 	broken := 0
 	for _, taken := range []int{0, 18, 19, 23, 24, 29} {
-		for _, id := range []CardID{"punch", "haymaker", "headbutt", "feint"} {
+		for _, id := range []CardID{"debug_hit", "debug_loud_hit", "debug_delay_hit", "debug_delay"} {
 			broken += checkBreak(t, id, taken)
 		}
 	}
@@ -33,7 +33,7 @@ func TestBreaksAreForecast(t *testing.T) {
 // counts what it broke.
 func checkBreak(t *testing.T, id CardID, taken int) int {
 	t.Helper()
-	f := fightWith(NewEnemy("ogre", 0))
+	f := fightWith(NewEnemy("debug_ogre", 0))
 	f.Enemies[0].taken = taken
 	f.Hand = made(id)
 	want := f.WouldBreak(f.Hand[0], 0)

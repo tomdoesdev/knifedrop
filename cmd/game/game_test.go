@@ -4,11 +4,13 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"io/fs"
 	"math"
 	"os"
 	"reflect"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -20,17 +22,36 @@ import (
 
 const wholeRun = "../../scenarios/whole-run-through-the-board.jsonl"
 
+// debugMoves adds how you move for some of the debug cards, to a file that's already there.
+type debugMoves struct{ fs.FS }
+
+func (d debugMoves) Open(name string) (fs.File, error) {
+	const file = "moves/brawler.lua"
+	if name != file {
+		return d.FS.Open(name)
+	}
+	text, err := fs.ReadFile(d.FS, name)
+	if err != nil {
+		return nil, err
+	}
+	text = append(text, `
+moves { cards = { "debug_three_hits" }, swings = { "jab", "cross", "hook" } }
+moves { cards = { "debug_chain_hit" }, swings = { "jab" } }
+moves { cards = { "debug_sweep" }, swings = { "kick" } }`...)
+	return fstest.MapFS{file: {Data: text}}.Open(name)
+}
+
 func newTestApp(t *testing.T) *app {
 	t.Helper()
 	t.Chdir("../..") // where assets is
-	if err := session.LoadContent(); err != nil {
+	if err := session.LoadDebugContent(); err != nil {
 		t.Fatal(err)
 	}
 	files, err := session.Assets("look")
 	if err != nil {
 		t.Fatal(err)
 	}
-	k, err := newKit(files)
+	k, err := newKit(debugMoves{files})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,6 +113,11 @@ func TestTheScreenCatchesUp(t *testing.T) {
 	for i, line := range rest {
 		a.catchUpWith(t, recorded, i, line)
 	}
+	// Keep victory coverage even if a replacement recording ends in defeat
+	// and agrees with its own final assertions.
+	if recorded.Run.Outcome != sim.Won {
+		t.Errorf("%s needs a winning run, got %s", wholeRun, recorded.Run.Outcome)
+	}
 	if a.where() != "end" {
 		t.Errorf("it finished at %q, and not at the end", a.where())
 	}
@@ -104,8 +130,8 @@ func TestTheScreenCatchesUp(t *testing.T) {
 func (a *app) catchUpWith(t *testing.T, recorded *session.Session, i int, line string) {
 	t.Helper()
 	v := player.Look(recorded.Run)
-	// You can still do something else while you're only passing, such as remember something.
-	walked := play(t, recorded, line).Walk && a.onlyPassing(v) && !v.Row.Paused
+	a.over = "" // your cards open by themselves when you find a fragment
+	walked := play(t, recorded, line).Walk && a.onlyPassing(v)
 	if walked {
 		// Stair crossings are visible for one dwell before Update advances.
 		a.goOn()
@@ -138,12 +164,12 @@ func play(t *testing.T, s *session.Session, line string) headless.Line {
 }
 
 // beatRats wins the first fight on a board, and leaves you wherever the game goes by itself.
-func beatRats(t *testing.T, experience int) controls {
+func beatRats(t *testing.T) controls {
 	t.Helper()
-	bringing := headless.Bringing{Deck: []sim.CardID{"punch"}, Equipped: []sim.CardID{"greatsword"}, Experience: experience, Trees: []sim.TreeID{"brawler"}, Talents: []sim.TalentID{"striker"}}
-	c := newBoard(t, bringing, headless.DelveSetup{ID: "crown", Shape: &sim.Board{Wide: 1, Floors: 3}, Row: []string{"rats[rat+rat]", "quiet_corner", "rats[rat+rat]"}, Links: [][]int{{1}, {1}}})
+	bringing := headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_sword"}}
+	c := newBoard(t, bringing, headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 3}, Row: []string{"rats[debug_rat+debug_rat]", "quiet_corner", "rats[debug_rat+debug_rat]"}, Links: [][]int{{1}, {1}}})
 	c.script = nil
-	for _, line := range []string{`{"select":1}`, `{"select":2}`, `{"select":3}`, `{"commit":true}`, `{"activate":"greatsword"}`, `{"play":"wide_swing"}`, `{"pick":"none"}`} {
+	for _, line := range []string{`{"select":1}`, `{"select":2}`, `{"select":3}`, `{"commit":true}`, `{"activate":"debug_sword"}`, `{"play":"debug_sword_swing"}`, `{"pick":"none"}`} {
 		if err := c.line(line, false); err != nil {
 			t.Fatal(err)
 		}
@@ -159,30 +185,12 @@ func beatRats(t *testing.T, experience int) controls {
 
 // You go from one fight to the next without stopping at anything on the way.
 func TestWalkingStraightToTheNextFight(t *testing.T) {
-	c := beatRats(t, 0)
+	c := beatRats(t)
 	if c.where() != "fight" || c.session.Run.Number != 2 {
 		t.Errorf("it's at %q in fight %d, and not in the second", c.where(), c.session.Run.Number)
 	}
 	c.checkView(t)
 	c.checkStage(t)
-}
-
-// It stops before the next fight if there's a memory to spend, and goes on once you have.
-func TestStoppingToRemember(t *testing.T) {
-	c := beatRats(t, 4)
-	c.now += 2 * lookRound
-	c.goOn()
-	if !c.view.Row.Paused || c.next != nil {
-		t.Fatalf("it should be waiting before the second fight, and not at %q", c.where())
-	}
-	c.do(sim.Command{Kind: sim.Remember, Talent: "stubborn"})
-	c.finish(t)
-	c.now += 2 * lookRound
-	c.goOn()
-	c.finish(t)
-	if c.where() != "fight" || c.session.Run.Number != 2 {
-		t.Errorf("it's at %q in fight %d, and not in the second", c.where(), c.session.Run.Number)
-	}
 }
 
 func (a *app) checkView(t *testing.T) {
@@ -261,7 +269,7 @@ func (a *app) moving() string {
 // Your hand gets to where it's going even if the screen's hardly ever drawn.
 func TestYourHandMovesWithoutBeingDrawn(t *testing.T) {
 	a := &app{scene: "run", dt: 1000.0 / 60}
-	a.view.Hand = []player.Card{{ID: "jab"}, {ID: "pocket_sand"}, {ID: "weave"}}
+	a.view.Hand = []player.Card{{ID: "debug_chain_hit"}, {ID: "debug_blind"}, {ID: "debug_weave"}}
 	a.people = map[sim.Subject]*actor{}
 	for range 60 {
 		a.move()
@@ -308,9 +316,9 @@ func TestCardsInYourHandKeepTheirPlace(t *testing.T) {
 		}
 		a.follow()
 	}
-	hand("jab", "pocket_sand", "jab")
+	hand("debug_chain_hit", "debug_blind", "debug_chain_hit")
 	first, sand, last := a.sprites[0], a.sprites[1], a.sprites[2]
-	hand("jab", "jab", "weave")
+	hand("debug_chain_hit", "debug_chain_hit", "debug_weave")
 	if a.sprites[0] != first || a.sprites[1] != last {
 		t.Error("the cards you kept should be the same ones")
 	}

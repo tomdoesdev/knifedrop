@@ -1,3 +1,0 @@
-{"note":"Knockout: breaking an attack turns it back on them."}
-{"setup":{"seed":1,"talents":["knockout"],"auras":{"fierce":9},"hand":["haymaker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"bone_king","at":"r1","step":2}]}}
-{"play":"haymaker","expect":{"enemies":[{"at":"r1","health":3,"plan":"off balance"}]}}

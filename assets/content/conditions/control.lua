@@ -10,21 +10,6 @@ effect {
 }
 aura { id = "blinded", name = "Blinded", max_stacks = 9, effects = { misses = true } }
 
-effect {
-  id = "slower", name = "Slower", bad = true, only = "them",
-  text = "slow attacks land later (turns added: {n})",
-  adds = "extra_turns",
-}
-effect {
-  id = "short_of_breath", name = "Short of breath", bad = true, only = "you",
-  text = "you recover {n} less exertion each turn",
-  adds = "breath_lost",
-}
-aura {
-  id = "slow", name = "Slow", max_stacks = 9, more = "lasts_longer",
-  effects = { slower = 1, short_of_breath = 1 },
-}
-
 -- One stack for each turn they lose.
 effect {
   id = "helpless", name = "Helpless", bad = true,
@@ -36,18 +21,6 @@ effect {
 aura {
   id = "stunned", name = "Stunned", max_stacks = 9,
   effects = { helpless = true },
-}
-
-effect {
-  id = "pinned", name = "Pinned", bad = true,
-  text = "can't move, dodge, or Sidestep",
-  before_step = { stop() },
-  signs = { "no step" },
-  before_applied = function(game, who) return not game:has(who, "unshaken") end,
-}
-aura {
-  id = "immobilized", name = "Immobilized", lasts = 1, more = "lasts_longer",
-  effects = { pinned = true },
 }
 
 effect {

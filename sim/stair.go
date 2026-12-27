@@ -96,7 +96,7 @@ func (s *Stair) open(i int) bool {
 
 // Only travel and actual loot choices use the same transitions as the map.
 func (d *Delve) shared(k CommandKind) bool {
-	return k == TakePath || k == PickCard || k == OpenUp && d.Phase == Routing
+	return k == TakePath || k == PickCard || k == Reroll || k == TakeOffer || k == OpenUp && d.Phase == Routing
 }
 
 func (d *Delve) checkStair(c Command) error {
@@ -191,7 +191,7 @@ func (d *Delve) checkStairSave(fighting bool) error {
 	if s.Shape.Validate() != nil || len(d.Hand) > StairHand {
 		return errStairSave
 	}
-	if fighting && (d.Phase != Walking || !d.atAFight()) {
+	if fighting && (d.Phase != Walking || d.At < 0 || d.At >= len(d.Row) || d.Row[d.At] == nil || !d.Row[d.At].Kind().fights()) {
 		return errStairSave
 	}
 	if err := d.checkStairCards(); err != nil {

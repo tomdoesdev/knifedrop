@@ -132,18 +132,18 @@ func (a *app) keeperHere() bool {
 // here, because what comes of them is louder.
 var ordered = map[sim.CommandKind]string{
 	sim.EndTurn: "end", sim.SelectSlot: "slide", sim.ReplaceSlot: "slide", sim.ForceSlot: "slide", sim.UndoPick: "undo", sim.CommitLine: "commit",
-	sim.Equip: "equipped", sim.Unequip: "put_down", sim.TakePath: "path", sim.OpenUp: "found", sim.Rest: "rested", sim.Remember: "remembered", sim.OpenTree: "remembered",
+	sim.Equip: "equipped", sim.Unequip: "put_down", sim.TakePath: "path", sim.OpenUp: "found", sim.Imbue: "remembered", sim.Reroll: "slide",
 }
 
 // makingNoise is the sound of each thing that can happen. It starts at the same moment as what you
 // see, so if it has to wait for a fist to land, that's in events.go.
 func makingNoise() map[sim.EventKind]func(*app, sim.Event) {
 	return map[sim.EventKind]func(*app, sim.Event){
-		sim.CardPlayed:  func(a *app, e sim.Event) { a.hear("card"); a.hearCard(e.Card.ID) },
-		sim.ItemUsed:    sounds("equipped"),
-		sim.AbilityUsed: sounds("rest"),
-		sim.CardCleared: sounds("discard"),
-		sim.CardDropped: sounds("discard"),
+		sim.CardPlayed:    func(a *app, e sim.Event) { a.hear("card"); a.hearCard(e.Card.ID) },
+		sim.ItemUsed:      sounds("equipped"),
+		sim.AbilityUsed:   sounds("rest"),
+		sim.CardCleared:   sounds("discard"),
+		sim.HandDiscarded: sounds("discard"), sim.CardFaded: sounds("discard"),
 		sim.CardEarned:  sounds("earned"),
 		sim.CardAdded:   sounds("bad_card"),
 		sim.Overexerted: sounds("overexert"),
@@ -177,8 +177,6 @@ func makingNoise() map[sim.EventKind]func(*app, sim.Event) {
 		sim.CardPlaced:      sounds("placed"),
 		sim.PlacedMoved:     sounds("placed"),
 		sim.PlacedLost:      sounds("killed"),
-		sim.TrapSprung:      sounds("sprung"),
-		sim.TrapCaught:      sounds("sprung"),
 		sim.TurnStarted:     sounds("turn"),
 
 		sim.FightStarted: sounds("fight"),
@@ -194,9 +192,15 @@ func makingNoise() map[sim.EventKind]func(*app, sim.Event) {
 
 		sim.CardsOffered:     sounds("memory"),
 		sim.CardChosen:       sounds("card"),
-		sim.ExperienceGained: sounds("experience"),
-		sim.MemoriesGained:   sounds("memory"),
-		sim.KeepsakeFound:    sounds("found"),
+		sim.FragmentsOffered: sounds("remembered"),
+		sim.FragmentFound:    sounds("memory"),
+		sim.SecondClass:      sounds("remembered"),
+		sim.MemoriesGained:   sounds("memories"),
+		sim.MemoriesSpent:    sounds("treasure"),
+		sim.CardStarred:      sounds("earned"),
+		sim.CardForgotten:    sounds("discard"),
+		sim.ImbueSlotGained:  sounds("equipped"),
+		sim.Rested:           sounds("rested"),
 		sim.ItemFound:        sounds("found"),
 		sim.SlotGained:       sounds("equipped"),
 		sim.TreasureGathered: sounds("treasure"),
@@ -204,11 +208,6 @@ func makingNoise() map[sim.EventKind]func(*app, sim.Event) {
 		sim.StrainGained:     sounds("bad_card"),
 		sim.StrainRested:     sounds("breath"),
 		sim.Wounded:          sounds("hurt"),
-		sim.WentWell:         sounds("well"),
-		sim.ChallengeKept:    sounds("well"),
-		sim.AskMet:           sounds("well"),
-		sim.WentBadly:        sounds("badly"),
-		sim.ChallengeBroken:  sounds("badly"),
 	}
 }
 
@@ -229,7 +228,9 @@ func louder(name string) func(*app, sim.Event) {
 const aLot = 8
 
 // hearCard is a card's own sound, or how you move for it.
-func (a *app) hearCard(id sim.CardID) { a.hear("cards/"+string(id), a.clipFor(id)) }
+func (a *app) hearCard(id sim.CardID) {
+	a.hear("cards/"+string(id), a.kit.look.Sound(a.moved(id).Swing(0)))
+}
 
 // hearVoice is whoever that was. Everyone who can be beaten has a sound of their own.
 func (a *app) hearVoice(who sim.Subject) {

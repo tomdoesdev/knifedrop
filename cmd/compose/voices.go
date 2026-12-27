@@ -40,6 +40,10 @@ func voices() []effect {
 		who("ogre", -14, func(r *rand.Rand) wave { return growl(r, 1, 88, 48, 1).plus(.75, thump(r, 2.5), 1) }),
 		who("goblin", -19, moans(330, 190, .35, eeh)),
 		who("goblin_slinger", -19, moans(380, 230, .32, eeh)),
+		who("champion", -17, moans(120, 78, .55, ooh)),
+		who("poacher", -19, moans(150, 92, .45, aah)),
+		who("butcher", -14, func(r *rand.Rand) wave { return growl(r, .9, 104, 56, 1).plus(.68, thump(r, 2.2), 1) }),
+		who("stormcaller", -20, bones(1.4, 10)),
 		who("cutthroat", -19, moans(170, 105, .4, aah)),
 		who("cinder", -19, func(r *rand.Rand) wave { return flames(r).shaped(dies(.01, .2)).plus(0, struck(.3, 1700, chime), .3) }),
 

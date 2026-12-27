@@ -1,4 +1,8 @@
-{"note": "Prizes count only the fights they touch. One between two fights counts both. Take away a fight, and it's worth less."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "crown", "row": ["chest", "chest", "ogre:3", "chest", "rats:2"]}}}
-{"expect": {"run": {"delve": {"ahead": {"danger": [3, 3], "tired": [false, true], "prizes": ["", "items to find: 2", "items to find: 1"]}}}}}
-{"back": "ogre", "expect": {"run": {"delve": {"ahead": {"danger": [2], "tired": [false], "prizes": ["", "items to find: 1", "items to find: 1"]}}}}}
+{"note":"A leading prize waits for the first win. The next prize uses the last victory."}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["unknown_memory","ogre:3","rats:2","chest","rats"],"shape":{"columns":1,"rows":5},"links":[[1],[1],[1],[1]]}}}
+{"select":1}
+{"select":2}
+{"select":3}
+{"select":4}
+{"select":5}
+{"expect":{"run":{"delve":{"ahead":{"danger":[6,1],"prizes":["choose 1 of 4 cards","items to find: 2"]}}}}}

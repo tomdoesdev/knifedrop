@@ -1,3 +1,4 @@
-{"note": "At 40 threat, every monster is at least level 2, from the next round. It costs no more to hold one that threat made worse."}
-{"run": {"seed": 1, "threat": 36, "deck": ["punch", "punch", "punch", "punch", "punch", "punch", "brace", "brace", "brace", "brace"], "delve": {"id": "crown", "hand": ["ogre", "ogre"], "deck": ["chest", "chest", "chest", "chest", "chest", "chest"], "path": ["camp"]}}}
-{"walk": true, "expect": {"said": ["every monster is at least level 2"], "run": {"threat": 40, "delve": {"threat_level": 2}}}}
+{"note":"At 40 threat, every monster is at least level 2, from the next round. It costs no more to hold one that threat made worse."}
+{"run":{"seed":1,"threat":35,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","hand":["ogre","ogre"],"deck":["chest","chest","chest","chest","chest","chest"],"path":["debug_camp"],"shape":{"columns":1,"rows":1},"row":["unknown_memory"],"links":[]}}}
+{"select":1}
+{"commit":true,"expect":{"said":["every monster is at least level 2"],"run":{"threat":40,"delve":{"threat_level":2}}}}

@@ -1,7 +1,0 @@
-{"note":"Keep going carries the opening Jab into the next turn after a finisher."}
-{"setup":{"seed":1,"hand":["jab","jab","jab"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}],"talents":["keep_going"]}}
-{"play":"jab"}
-{"play":"jab","expect":{"chains":{}}}
-{"play":"uppercut","expect":{"round":1,"chains":{}}}
-{"end":true,"expect":{"round":2,"chains":{"one_two":1}}}
-{"play":"jab","expect":{"said":["earn Uppercut"]}}

@@ -44,31 +44,31 @@ async function mask(path, inside) {
 // What each meaning in sim/signs.go looks like.
 const SYMBOLS = {
   damage: 'knife', shot: 'bow', block: 'shield', death: 'skull', danger: 'skull', break: 'snap', others: 'group', through: 'crack', super: 'target', exertion: 'pip', overexert: 'burst',
-  end_turn: 'endturn', later: 'wait', each_turn: 'loop', quick: 'tool', attack_card: 'attackcard', bad_card: 'badcard', threat: 'eye', items: 'pouch', experience: 'spark', rest: 'sun', grow: 'up', you: 'fist', them: 'fang',
-  prepare: 'hush', reeling: 'spiral', beside: 'swap',
+  end_turn: 'endturn', later: 'wait', each_turn: 'loop', quick: 'tool', attack_card: 'attackcard', bad_card: 'badcard', threat: 'eye', items: 'pouch', memories: 'memory', rest: 'sun', grow: 'up', you: 'fist', them: 'fang',
+  prepare: 'hush', reeling: 'spiral',
+  elite: 'skull', fight: 'fang',
 }
-const SAME = 'then or no sweep twice heal hurt delay miss dodge push drag swap step retreat summon breath lock start card draw bonus find clear drop chain held spring camp stairs collar'
+const SAME = 'then or no sweep twice heal hurt delay miss dodge push drag swap step retreat summon breath lock start card draw bonus find clear drop chain held camp stairs collar star fragment imbue forget'
 // Symbols that only the client needs.
-const OURS = 'heart loud vault crypt chest hill event memory keepsake bag tool door skull fang pip shield burst scroll drum'
+const OURS = 'heart loud vault crypt chest event memory keepsake bag tool door skull fang pip shield burst scroll drum merchant unknown'
 const MENU = ink('M6 12H58V20H6ZM6 28H58V36H6ZM6 44H58V52H6Z')
 
 const COINS = {
-  bleeding: 'blood', burning: 'flame', poison: 'skull', torment: 'hex', blinded: 'blind', slow: 'mist', stunned: 'spiral', immobilized: 'knot', vulnerability: 'tilt',
+  bleeding: 'blood', burning: 'flame', poison: 'skull', torment: 'hex', blinded: 'blind', stunned: 'spiral', vulnerability: 'tilt',
   fierce: 'sword', mending: 'needle', aegis: 'aegis', alacrity: 'haste', protection: 'plate', stability: 'anchor', leech: 'leech', thorns: 'thorns',
-  weaving: 'weave', fleet_footed: 'wing', flat_footed: 'flat', untouched: 'heart', rhythm: 'drum', charged: 'bolt',
-  soaked: 'wave', fused: 'bomb', exhausted: 'heart', taunting: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held', scorching: 'flame', kindled: 'flame',
-  caught_breath: 'sun', arriving_tired: 'pip', on_spikes: 'spring', on_loose_floor: 'spring', on_tripwire: 'spring',
-  heavy_silence: 'hush', looming: 'eye', on_edge: 'whet', stoked: 'flame', full_of_breath: 'breath', patient: 'wait', bloodthirsty: 'blood',
+  one_two: 'twice',
+  exhausted: 'heart', taunting: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held', kindled: 'flame',
+  caught_breath: 'sun', arriving_tired: 'pip',
   deflecting: 'buckler', resounding: 'bell', stomping: 'boots', cleaving: 'sword', snagging: 'hookblade', barbed: 'knuckles', frenzied: 'axe', rupturing: 'blood',
 }
 
 const CARD_ART = {
   pocket_sand: 'sand',
   flurry_of_blows: 'flurry', dazing_headbutt: 'dazing', push_kick: 'pushkick', fake_out: 'fakeout', hammer_fist: 'hammer', wild_swing: 'wildswing', shoulder_barge: 'barge', kick_dirt: 'dirt', steady_breath: 'steady', quick_thinking: 'quick',
-  spike_pit: 'pit', loose_board: 'board', trip_line: 'wire', worn_out: 'wornout', well_rested: 'rested',
+  worn_out: 'wornout',
 }
-const PLAIN = 'punch roundhouse headbutt brace guard hunker feint lunge jab sidestep weave breather uppercut haymaker throw shove haul lightning totem rain spike trapdoor snare fumble daze strain trip grit'
-const HUES = { attack: '#b8372b', defend: '#24599b', trick: '#a4620f', storm: '#1c6a75', ground: '#55506f', junk: '#3a2147', item: '#4d6b45' }
+const PLAIN = 'punch roundhouse headbutt brace guard hunker feint lunge jab sidestep weave breather haymaker throw shove haul lightning totem rain fumble daze strain trip grit'
+const HUES = { attack: '#b8372b', defend: '#24599b', trick: '#a4620f', storm: '#1c6a75', junk: '#3a2147', item: '#4d6b45' }
 
 // An item, the colours it's made of, and the symbol that it's cut from.
 const ITEMS = {
@@ -80,16 +80,15 @@ const ITEMS = {
 const thing = (id, fill, cut) => `<g transform="translate(5 7)" style="color:${K};--cut:${K}">${ICONS[id]}</g><g style="color:${fill};--cut:${cut}">${ICONS[id]}</g>`
 
 const BOARD = {
-  heavy_silence: ROOMS.silence, blood_in_the_air: ROOMS.blood, thin_air: ROOMS.thin_air, spike_trap: ROOMS.spikes, loose_floor: ROOMS.loose, tripwire: ROOMS.wire, unknown_memory: ROOMS.memory, chest: ROOMS.chest, quiet_corner: ROOMS.quiet, coffin: ROOMS.coffin, prisoner: ROOMS.prisoner,
+  unknown_memory: ROOMS.memory, chest: ROOMS.chest, quiet_corner: ROOMS.quiet,
   trinket: () => glow(200, 130, 130, .5) + P('#6b4526', '140,150 260,146 264,178 136,178') + P('#94643a', '140,150 260,146 258,156 142,160') + `<g transform="translate(164 72) scale(1.15)" style="color:#ffc85a;--cut:#8a4a1a">${ICONS.keepsake}</g>`,
   hoard: () => glow(200, 130, 190, .6) + P('#e0b050', '70,178 110,140 160,150 200,112 246,146 292,136 334,178') + P('#ffc85a', '70,178 110,140 160,150 150,178', '200,112 246,146 230,178 190,178') + P('#fff0c4', '196,118 206,120 200,128', '120,150 130,150 126,158', '270,150 280,152 274,160') + `<g transform="translate(116 84) scale(.9)" style="color:#c9cbe0;--cut:${K}">${ICONS.sword}</g>` + `<g transform="translate(236 92) scale(.8)" style="color:#bfe9f2;--cut:#5a9fc0">${ICONS.pip}</g>`,
   collar: () => glow(200, 120, 140, .35) + `<g transform="translate(142 56) scale(1.8)" style="color:#d96bf5;--cut:${K}">${ICONS.collar}</g>`,
-  standing_totem: () => glow(200, 90, 150, .3) + `<g transform="translate(136 46) scale(2.06)" style="color:#c98a4a;--cut:${K}">${ICONS.totem}</g>`,
 }
-const KINDS = { empty: 'empty', monster: 'monster', keeper: 'monster', terrain: 'terrain', prize: 'prize', treasure: 'prize', event: 'event' }
+const KINDS = { monster: 'monster', keeper: 'monster', prize: 'prize', treasure: 'prize', event: 'event' }
 
 // Frames, from the outlines in kit.css.
-const FRAMES = { attack: 'attack', defend: 'defend', trick: 'trick', storm: 'storm', ground: 'ground', junk: 'junk', item: 'tool', monster: 'monster', keeper: 'monster', terrain: 'terrain', prize: 'prize', treasure: 'prize', event: 'happening', tool: 'tool' }
+const FRAMES = { attack: 'attack', defend: 'defend', trick: 'trick', storm: 'storm', junk: 'junk', item: 'tool', monster: 'monster', keeper: 'monster', prize: 'prize', treasure: 'prize', event: 'happening', tool: 'tool' }
 function outline(cls) {
   const el = document.createElement('div')
   el.className = cls
@@ -202,23 +201,22 @@ const JOBS = {
     const picture = async (id, inside, hue) => save(`cards/${id}.png`, await paint(wrap(inside, [0, 0, 206, 142], 2.5, { cut: hue, hue })))
     const kindOf = id => ({ steady: 'trick', dirt: 'trick', barge: 'attack', wildswing: 'attack' })[id]
     for (const [id, art] of [...PLAIN.split(' ').map(id => [id, id]), ...Object.entries(CARD_ART)]) {
-      const known = Object.values(CARDS).find(c => c.art === art), hue = HUES[kindOf(art) ?? known?.kind] ?? HUES.ground
+      const known = Object.values(CARDS).find(c => c.art === art), hue = HUES[kindOf(art) ?? known?.kind] ?? '#55506f'
       await picture(id, PICTURES[art](), hue)
     }
     await picture('wide_kick', PICTURES.roundhouse(), HUES.attack)
     for (const kind of Object.keys(FRAMES)) await frame(kind)
   },
+  async missing() { await save('no-picture.png', await paint(wrap(NO_PICTURE(), [0, 0, 206, 142], 2.5))) },
   async placed() {
-    for (const [id, draw] of Object.entries(PLACED)) await save(`placed/${id}.png`, await paint(wrap(draw(), [0, -20, 240, 240], 2)))
+    for (const [id, draw] of Object.entries({ lightning: PLACED.lightning, totem: PLACED.totem })) await save(`placed/${id}.png`, await paint(wrap(draw(), [0, -20, 240, 240], 2)))
   },
   async rooms() {
     for (const [id, draw] of Object.entries(BOARD)) await save(`board/${id}.png`, await paint(wrap(draw(), [0, 0, 400, 206], 2)))
     for (const [kind, wall] of Object.entries(KINDS)) {
       const [fill, brick] = WALL[wall]
-      await save(`rooms/${kind}.png`, await paint(wrap(P(fill, '0,0 400,0 400,206 0,206') + rough(bricks(brick, [[30, 34, 60, 20], [120, 62, 60, 20], [300, 30, 64, 20], [250, 88, 56, 20], [40, 110, 60, 20], [340, 120, 56, 20], [170, 24, 50, 18]])) + P(K + '99', '0,178 400,178 400,206 0,206') + P(kind === 'empty' ? '#3a3260' : '#8f8bc044', '0,178 400,178 400,183 0,183'), [0, 0, 400, 206], 2, { rough: false })))
+      await save(`rooms/${kind}.png`, await paint(wrap(P(fill, '0,0 400,0 400,206 0,206') + rough(bricks(brick, [[30, 34, 60, 20], [120, 62, 60, 20], [300, 30, 64, 20], [250, 88, 56, 20], [40, 110, 60, 20], [340, 120, 56, 20], [170, 24, 50, 18]])) + P(K + '99', '0,178 400,178 400,206 0,206') + P('#8f8bc044', '0,178 400,178 400,183 0,183'), [0, 0, 400, 206], 2, { rough: false })))
     }
-    await save('rooms/wall.png', await paint(wrap(P(K, '21,0 39,0 39,92 21,92', '21,90 39,90 39,100 21,100'), [0, 0, 60, 206], 2)))
-    await save('rooms/broken.png', await paint(wrap(P(K, '17,0 43,0 39,20 21,20', '22,178 39,178 34,168 27,171') + P('#8f8bc0', '4,178 14,170 22,178', '40,178 50,166 57,178'), [0, 0, 60, 206], 2)))
     await save('map/cave.png', await paint(wrap(arch(100, 150, 172, 122, '#fff'), [0, 0, 200, 170], 2)))
   },
   async halls() {
@@ -239,8 +237,17 @@ const JOBS = {
     await save('stops/camp.png', await paint(wrap(P('#6b4526', '330,224 560,212 566,256 330,260') + P('#94643a', '330,224 560,212 560,224 330,236') + `<g transform="translate(10 40) scale(3.5)" style="color:#ffb445;--cut:#7a3a10">${ICONS.camp}</g>`, [0, 0, 580, 280], 2)))
     await save('stops/vault.png', await paint(wrap(arch(300, 552, 520, 520, '#0f2032') + arch(300, 552, 440, 456, '#6c6a86') + arch(282, 552, 380, 420, '#8d8fae') + P('#45435e', '80,280 520,270 520,306 80,316', '80,440 520,432 520,466 80,474') + C('#e0b050', [112, 298, 11], [488, 288, 11], [112, 458, 11], [488, 450, 11]) + `<g transform="translate(204 260) scale(3)" style="color:#ffc85a;--cut:#120d1d">${ICONS.vault}</g>`, [0, 0, 600, 570], 2)))
     await save('stops/crypt.png', await paint(wrap(arch(300, 552, 520, 480, '#120d1d') + arch(300, 552, 440, 420, '#2b2549') + P('#6c6a86', '60,190 300,60 540,190 540,226 60,226') + P('#8d8fae', '60,190 300,60 310,64 100,196 100,226 60,226') + P('#6c6a86', '96,226 146,226 146,552 96,552', '454,226 504,226 504,552 454,552') + P('#8d8fae', '96,226 114,226 114,552 96,552', '454,226 472,226 472,552 454,552') + `<g transform="translate(220 290) scale(2.5)" style="color:#ff5a45;--cut:#120d1d">${ICONS.skull}</g>`, [0, 0, 600, 570], 2)))
+    // What's at the quiet stops.
+    const awning = (a, b) => P(a, '60,150 540,150 580,250 20,250') + P(b, '60,150 140,150 132,250 20,250', '220,150 300,150 300,250 230,250', '380,150 460,150 470,250 400,250') + P(K + '66', '20,250 580,250 576,264 24,264')
+    const counter = (top, front) => P(front, '40,400 560,400 548,552 52,552') + P(top, '24,376 576,376 584,404 16,404') + P(K + '55', '60,452 540,452 540,460 60,460', '56,504 544,504 544,512 56,512')
+    const onTop = (id, x, y, k, c) => `<g transform="translate(${x} ${y}) scale(${k})" style="color:${c};--cut:#120d1d">${ICONS[id]}</g>`
+    const stall = (a, b, wood, dark) => P(dark, '66,240 90,240 90,400 66,400', '510,240 534,240 534,400 510,400') + counter(wood, dark) + awning(a, b)
+    const lit = glow(300, 330, 300, .35)
+    await save('stops/merchant.png', await paint(wrap(lit + stall('#c0432f', '#f4e8cf', '#94643a', '#6b4526') + onTop('card', 92, 298, 1.3, '#f4e8cf') + onTop('memory', 196, 312, 1.05, '#bfe9f2') + onTop('buckler', 290, 292, 1.4, '#ffc85a') + onTop('star', 402, 308, 1.1, '#ffe08a') + P('#8a5a30', '478,376 486,318 524,318 532,376') + P('#e0b050', '486,318 524,318 516,302 494,302'), [0, 0, 600, 570], 2)))
+    await save('stops/strange_merchant.png', await paint(wrap(glow(300, 330, 300, .3) + P('#33202f', '66,240 90,240 90,400 66,400', '510,240 534,240 534,400 510,400') + awning('#3a1c4e', '#6a3488') + `<g transform="translate(0 82)">${P('#241032', '180,400 204,220 250,150 306,128 362,154 404,226 424,400') + P('#4a2a62', '180,400 204,220 250,150 306,128 262,220 246,400') + P(K, '256,214 300,186 346,214 340,276 302,300 262,276') + C('#ffdf57', [284, 238, 8], [320, 238, 8])}</g>` + counter('#5a3b52', '#33202f') + onTop('imbue', 92, 310, 1, '#d96bf5') + onTop('fragment', 164, 312, 1, '#bfe9f2') + onTop('bag', 414, 312, .95, '#c98a3a') + onTop('hex', 484, 312, .9, '#6fd673'), [0, 0, 600, 570], 2)))
+    await save('stops/echo.png', await paint(wrap(arch(300, 552, 520, 520, '#17343f') + arch(300, 552, 420, 440, '#23596a') + arch(300, 552, 310, 350, '#2f7f86') + arch(300, 552, 200, 250, '#0f2032') + glow(300, 400, 170, .5) + onTop('fragment', 242, 326, 1.8, '#e6fbfd') + `<g opacity=".45">${onTop('fragment', 128, 300, 1.4, '#86e0e6')}${onTop('fragment', 386, 300, 1.4, '#86e0e6')}</g><g opacity=".2">${onTop('fragment', 50, 290, 1.1, '#86e0e6')}${onTop('fragment', 482, 290, 1.1, '#86e0e6')}</g>`, [0, 0, 600, 570], 2)))
+    await save('stops/bandolier.png', await paint(wrap(glow(300, 330, 280, .4) + P('#4a3038', '250,90 350,90 350,552 250,552') + P('#5d3d45', '250,90 280,90 280,552 250,552') + P('#c98a3a', '236,86 364,86 364,116 236,116') + P('#6b4526', '150,150 212,128 470,452 410,492') + P('#94643a', '150,150 178,140 436,474 410,492') + [[196, 170], [256, 246], [316, 322], [376, 398]].map(([x, y]) => P('#8a5a30', `${x},${y} ${x + 58},${y - 14} ${x + 74},${y + 52} ${x + 12},${y + 70}`) + P('#c98a3a', `${x},${y} ${x + 58},${y - 14} ${x + 62},${y + 8} ${x + 5},${y + 24}`) + C('#ffe08a', [x + 34, y + 20, 7])).join(''), [0, 0, 600, 570], 2)))
     await save('stops/lamp.png', await paint(wrap(lamp(60, 420), [0, 0, 120, 500], 2)))
-    await save('people/you.json', { clips: YOUR_CLIPS })
     await save('people/foe.json', { poses: FOE_POSES, clips: FOE_CLIPS })
     await marta()
   },

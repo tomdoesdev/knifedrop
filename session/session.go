@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"knifedrop/headless"
+	"knifedrop/player"
 	"knifedrop/sim"
 )
 
@@ -48,25 +49,14 @@ var ErrUnsaved = errors.New("that might not be saved")
 // errNoRecording is for a session that's only there to be looked at.
 var errNoRecording = errors.New("this run went wrong as it was played back, so you can't carry on with it")
 
-// Historical exact layouts are headless regression fixtures only. Never
-// open one in a client whose controls operate on linked slots.
-func playable(r *sim.Run) error {
-	if r.Delve != nil && r.Delve.Stair == nil {
-		return errors.New("this recording uses the retired placement board")
-	}
-	return nil
-}
-
 // New starts a run, and records it in dir.
 func New(dir string, setup headless.RunSetup) (*Session, error) {
 	r, opening, err := headless.StartRun(setup)
 	if err != nil {
 		return nil, err
 	}
-	if err := playable(r); err != nil {
-		return nil, err
-	}
 	if r.Delve != nil {
+		setup.Version = sim.RunVersion
 		setup.Delve.Shape = &r.Delve.Stair.Shape
 	}
 	s := &Session{Run: r, Opening: opening, Seed: setup.Seed}
@@ -81,9 +71,6 @@ func Replay(dir, name string, file io.Reader) (*Session, error) {
 	p, wrong := headless.Play(name, io.TeeReader(file, &text))
 	if p.Run == nil {
 		return nil, wrong
-	}
-	if err := playable(p.Run); err != nil {
-		return nil, err
 	}
 	s := &Session{Run: p.Run, Opening: p.Said, Seed: p.Seed}
 	if wrong != nil {
@@ -139,9 +126,6 @@ func Continue(dir string) (*Session, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	if err := playable(r); err != nil {
-		return nil, err
-	}
 	s := &Session{Run: r, Opening: opening, Seed: saved.Run.Seed, Choice: saved.Choice, saves: path}
 	return s, s.begin(dir, headless.Line{Load: &saved.Run})
 }
@@ -164,13 +148,31 @@ func (s *Session) open(dir string, write func(io.Writer) error) error {
 	return nil
 }
 
+// View and Scout keep both clients on the same projection of the live run.
+// Scouting must never record a move or advance the save.
+func (s *Session) View() player.View { return player.Look(s.Run) }
+
+func (s *Session) Scout(c sim.Command) player.Ahead { return player.Scout(s.Run, c) }
+
+func (s *Session) Ongoing() bool { return s.Run.Outcome == sim.Ongoing }
+
+// Resolve checks typed input and scripts without committing the command.
+// Only legal commands may index a slot in the current view.
+func (s *Session) Resolve(l headless.Line) (sim.Command, error) {
+	if s.Crashed != nil {
+		return sim.Command{}, s.Crashed
+	}
+	c, err := l.Command(s.Run)
+	if err != nil {
+		return c, err
+	}
+	return c, s.Run.Check(c)
+}
+
 // Play does what a line says.
 func (s *Session) Play(l headless.Line) ([]sim.Event, error) {
-	switch {
-	case s.Crashed != nil:
+	if s.Crashed != nil {
 		return nil, s.Crashed
-	case !l.IsCommand() || l.Reload:
-		return nil, errors.New("that isn't something you can do")
 	}
 	c, err := l.Command(s.Run)
 	if err != nil {

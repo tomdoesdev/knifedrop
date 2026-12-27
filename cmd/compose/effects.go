@@ -78,7 +78,6 @@ func effects() []effect {
 		}},
 		{"strike", -11, 1, thunder},
 		{"placed", -19, 1, func(r *rand.Rand) wave { return tap(r, 210).plus(0, thump(r, .7), .7).plus(.05, tap(r, 340), .5) }},
-		{"sprung", -14, 1, sprung},
 
 		// The board, and finding your way out.
 		{"slide", -20, 2, slab},
@@ -87,7 +86,7 @@ func effects() []effect {
 		{"steps", -25, 3, steps},
 		{"path", -21, 1, func(r *rand.Rand) wave { return steps(r).plus(0, notes(dulcimer, r, .12, "d4", "a4"), .5) }},
 		{"found", -19, 1, found},
-		{"experience", -25, 1, func(r *rand.Rand) wave { return notes(glass, r, .05, "d6", "a6") }},
+		{"memories", -25, 1, func(r *rand.Rand) wave { return notes(glass, r, .05, "d6", "a6") }},
 		{"memory", -19, 1, func(r *rand.Rand) wave {
 			return notes(glass, r, .11, "d5", "f5", "a5", "d6", "a6").inside(1, 2.4, .5)
 		}},
@@ -95,8 +94,6 @@ func effects() []effect {
 		{"rested", -20, 1, func(r *rand.Rand) wave { return breath(r, .9).plus(.1, notes(lute, r, .16, "d4", "f#4", "a4"), 1.2) }},
 		{"equipped", -20, 1, equipped},
 		{"treasure", -19, 1, coins},
-		{"well", -18, 1, func(r *rand.Rand) wave { return notes(dulcimer, r, .09, "a4", "d5", "f#5") }},
-		{"badly", -17, 1, func(r *rand.Rand) wave { return notes(horn, r, .2, "eb3", "d3").plus(0, thump(r, 1), .5) }},
 		{"threat", -23, 1, threat},
 		{"noticed", -14, 1, noticed},
 		{"keeper", -10, 1, keeperComes},
@@ -116,7 +113,6 @@ func effects() []effect {
 		{"auras/burning", -21, 1, func(r *rand.Rand) wave { return flames(r).shaped(hump(.09, .45)) }},
 		{"auras/bleeding", -21, 1, wet},
 		{"auras/poison", -22, 1, bubbles},
-		{"auras/charged", -23, 1, func(r *rand.Rand) wave { return zap(r).shaped(dies(.001, .08)) }},
 		{"auras/stunned", -22, 1, stunned},
 
 		// Damage that isn't from being hit, by its type.
@@ -341,11 +337,6 @@ func zap(r *rand.Rand) wave {
 	}
 	hum := buzz(.35, func(t float64) float64 { return 110 + 900*math.Abs(math.Sin(t*90))*math.Exp(-t*9) }, 0)
 	return w.shaped(dies(.0005, .09)).plus(0, hum.high(steady(300)).shaped(dies(.0005, .07)), .45).inside(.8, .9, .15)
-}
-
-func sprung(r *rand.Rand) wave {
-	jaw := struck(.5, 520, plate).plus(0, tap(r, 900), 1).plus(0, thump(r, 1.2), .8)
-	return struck(.06, 1500, wood).plus(.045, jaw, 1.2).plus(.06, plucked(r, 70, .35, .3, .9).shaped(dies(.001, .1)), .6).inside(.7, .8, .2)
 }
 
 // slab is stone sliding over stone, and then stopping.

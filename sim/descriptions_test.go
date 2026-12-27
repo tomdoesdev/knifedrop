@@ -8,7 +8,7 @@ import (
 
 // Changing an effect in Lua is enough to change the displayed value too.
 func TestLuaDescriptions(t *testing.T) {
-	lib, err := loadText(`card { on_play={use_up()},cost=1,id = "x", name = "X", description = "Hit for {damage} and heal {heal}.", on_use = { damage(11), heal(2) } }`)
+	lib, err := loadDebug(`card { cost=1,id = "x", name = "X", description = "Hit for {damage} and heal {heal}.", on_use = { damage(11), heal(2) } }`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -21,7 +21,7 @@ func TestLuaDescriptions(t *testing.T) {
 // A typo should fail while loading content, before anyone draws the card.
 func TestInvalidDescriptions(t *testing.T) {
 	for _, text := range []string{"{damage}", "{dodge}", "{dodge_cost}", "{healing}", "{range}", "{heal", "heal}", "{}", " "} {
-		_, err := loadText(`card { on_play={use_up()},cost=1,id = "x", name = "X", description = "` + text + `", on_use = { heal(7) } }`)
+		_, err := loadDebug(`card { cost=1,id = "x", name = "X", description = "` + text + `", on_use = { heal(7) } }`)
 		if err == nil || !strings.Contains(err.Error(), "description") {
 			t.Errorf("%q: got %v", text, err)
 		}
@@ -31,11 +31,11 @@ func TestInvalidDescriptions(t *testing.T) {
 // Only the first hit gets what lasts until your next attack. Vulnerability belongs to one particular
 // target and should disappear from the description as soon as we aim away.
 func TestFlurryDescription(t *testing.T) {
-	f := fightWith(NewEnemy("ogre", 0), NewEnemy("ogre", 1))
+	f := fightWith(NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 1))
 	f.giveAura(You, "fierce", 3, Term{Until: untilAttack})
 	f.giveAura(You, "fierce", 2, Term{})
 	f.giveAura(f.Enemies[0].num, "vulnerability", 3, Term{Until: untilHit})
-	card := made("flurry_of_blows")[0]
+	card := made("debug_three_hits")[0]
 	if got := f.Describe(card).String(); got != "Deal 6+2×3 damage." {
 		t.Fatal(got)
 	}
@@ -58,14 +58,14 @@ func TestBonusQuantities(t *testing.T) {
 		icon  string
 		bonus bool
 	}{
-		{"punch", SignDamaging, false},
-		{"punch", SignBlocking, true},
-		{"brace", SignBlocking, false},
-		{"jab", SignBonusCard, true},
-		{"fake_out", SignBonusCard, true},
-		{"fake_out", SignExerting, false},
-		{"quick_thinking", SignDrawing, false},
-		{"breather", SignExerting, false},
+		{"debug_hit", SignDamaging, false},
+		{"debug_hit", SignBlocking, true},
+		{"debug_block", SignBlocking, false},
+		{"debug_chain_hit", SignBonusCard, true},
+		{"debug_set_up", SignBonusCard, true},
+		{"debug_set_up", SignExerting, false},
+		{"debug_draw", SignDrawing, false},
+		{"debug_recover_and_end", SignExerting, false},
 	} {
 		k := test.card.Kind()
 		span, ok := find(slices.Concat(k.Description, k.Critical), func(s Span) bool { return s.Icon == test.icon })
@@ -77,7 +77,7 @@ func TestBonusQuantities(t *testing.T) {
 
 // The top and bottom templates can use the same placeholder independently.
 func TestCriticalTemplate(t *testing.T) {
-	lib, err := loadText(`card { on_play={use_up()},cost=1,id="x", name="X", description="Deal {damage}. Gain {block}.", critical="Gain {block}.", on_use={damage(3), block(1)}, range={3,4}, in_range={block(5)} }`)
+	lib, err := loadDebug(`card { cost=1,id="x", name="X", description="Deal {damage}. Gain {block}.", critical="Gain {block}.", on_use={damage(3), block(1)}, range={3,4}, in_range={block(5)} }`)
 	if err != nil {
 		t.Fatal(err)
 	}

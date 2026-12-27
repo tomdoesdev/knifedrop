@@ -1,0 +1,4 @@
+{"note":"Debug Who's next?: only the first kill each turn gives you breath back."}
+{"setup":{"seed":1,"always":["debug_whos_next"],"exertion":6,"hand":["debug_hit","debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_rat","at":"r1"},{"id":"debug_rat","at":"r2"},{"id":"debug_ogre","at":"r3"}]}}
+{"play":"debug_hit","at":"r1","expect":{"exertion":6}}
+{"play":"debug_hit","at":"r2","expect":{"exertion":8}}

@@ -73,7 +73,6 @@ func (v *delver) lockStair() {
 	p := d.Selection()
 	d.Row, d.Hand, d.Phase, d.At = nil, p.Hand, Walking, -1
 	s.Links, s.Picks = nil, nil
-	d.Reminded = false // Commit is also the opportunity to spend before setting out.
 	for i, c := range p.Line {
 		d.addStep(i, c, p.Extras[i])
 	}
@@ -114,16 +113,11 @@ func (d *Delve) pairable(i int) bool {
 	return !d.Stair.Steps[i].Forced && !d.Row[i].Fixed && d.Row[i].Kind().Kind == Monsters
 }
 
-// walkStair advances on explicit continuation, stopping for reminders,
-// actual combat or queued loot. The cursor always precedes the next step.
+// walkStair advances on explicit continuation, stopping for actual combat or queued loot. The cursor always precedes the next step.
 func (v *delver) walkStair() {
 	d := v.Delve
-	d.Paused = false
 	if d.At+1 == len(d.Row) {
 		v.finishStair()
-		return
-	}
-	if v.pauses() {
 		return
 	}
 	d.At++
@@ -175,9 +169,8 @@ func (v *delver) finishStair() {
 	for _, c := range d.Hand {
 		v.happen(c.Kind().onHeld, c.Level, passing{from: c.Name(), card: c})
 	}
-	v.findKeepsake(keepsakeChance)
 	d.At, d.Row, d.Victories = -1, nil, nil
-	d.Tired, d.Rested, d.Paused = false, len(d.Stair.Echoes) > 0, false
+	d.Tired, d.Rested = false, len(d.Stair.Echoes) > 0
 	d.Stair.Steps = nil
 	if !v.settle() {
 		v.arrive()
@@ -201,24 +194,24 @@ func (v *delver) stairKeeper() {
 	k := d.newCard(d.Plan().Keeper, TopLevel)
 	d.Row = []*DelveCard{k}
 	d.Stair.Steps = []StairStep{{Span: 1, Extra: owed}}
-	d.At, d.Phase, d.Door, d.Paused, d.Reminded = -1, Walking, true, false, false
-	d.To = 0
+	d.At, d.Phase, d.Door = -1, Walking, true
+	d.To, d.Visit = 0, nil
 	v.emit(Event{Kind: KeeperMet, Name: k.Name()})
 }
 
 // Complete a real battle using its immutable opening inputs. Preserve the
 // distinction between combat XP and prizes unlocked by that victory.
-func (v *delver) beatStair(standing []CardID, fought Fought) {
+func (v *delver) beatStair(standing []CardID) {
 	d := v.Delve
 	c := d.wonStep()
 	d.At = c.Last
-	w := Victory{From: c.From, Last: c.Last, Danger: c.Danger, Fought: fought}
+	w := Victory{From: c.From, Last: c.Last, Danger: c.Danger}
 	d.Plan().onWin(v, w)
 	if c.Keeper {
+		d.Found = nil // there's no next fight to get ready for
 		v.outcome = Won
 		return
 	}
-	d.Following = d.Following[c.Followers:]
 	d.Tired, d.Rested = true, false
 	d.Stair.Echoes = nil
 	for _, id := range standing {
@@ -259,7 +252,7 @@ func (v *delver) queueStanding(id CardID) {
 	v.emit(Event{Kind: CardStands, Name: id.Kind().Name})
 }
 
-// Build mandatory sides before followers. Each source contributes danger
+// Each source contributes danger
 // once, regardless of the number of actors its tactical team contains.
 func (d *Delve) stairClash(from int) Clash {
 	last := from + d.Stair.Steps[from].Span - 1
@@ -316,27 +309,20 @@ func (m *muster) stairOpening() {
 	if m.Keeper {
 		m.addLate()
 	}
-	m.Followers = min(len(d.Following), mostRanked-len(m.who))
-	m.join(d.Following[:m.Followers], nil)
-	if left := len(d.Following) - m.Followers; left > 0 {
-		m.because("Followers that will wait for the next fight: %d", left)
-	}
 	m.arrive()
 	m.standingAuras()
 	m.AllEnemies = append(m.AllEnemies, ruled(onDeeper, d.Level-1, "Your level of the dungeon")...)
 	m.Enemies = lineUp(m.who)
 	if m.Keeper {
-		neverWaits(m.Enemies, d.Plan().Keeper.Kind().Bands[0][0])
+		neverWaits(m.Enemies, d.Plan().Keeper.Kind().KeeperTeam[0])
 	}
 }
 
 func (m *muster) standingAuras() {
 	for _, c := range m.d.Stair.Echoes {
-		for _, near := range c.Kind().beside {
-			for _, r := range near.does {
-				m.AllEnemies = append(m.AllEnemies, r.gives(r.n.At(c.Level), c.Name()))
-				m.because("%s affects the next fight", c.Name())
-			}
+		for _, r := range c.Kind().onNextFight {
+			m.AllEnemies = append(m.AllEnemies, r.gives(r.n.At(c.Level), c.Name()))
+			m.because("%s affects the next fight", c.Name())
 		}
 	}
 }
@@ -363,7 +349,6 @@ func (r *Run) stairAhead() (a Ahead) {
 	a.Health, a.Threat, a.Strain = v.Health-r.Health, v.Threat-r.Threat, v.strains()-r.strains()
 	a.Items = v.count(ItemFound)
 	a.Memories = v.Memories - r.Memories
-	a.Experience = a.Memories*ExperienceFor + v.Experience - r.Experience
 	return a
 }
 

@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 
 	"knifedrop/player"
@@ -12,10 +11,8 @@ import (
 // signs is everything you can see, said the way the real game says it: with symbols, and
 // not sentences. Each thing's name comes first, then each line of signs.
 func (s screen) signs() {
-	if s.v.Undecided || s.v.CanGrow {
-		s.treeSigns()
-	}
 	if s.v.Between {
+		s.classSigns()
 		s.boardSigns(s.v.Row)
 		return
 	}
@@ -44,9 +41,6 @@ func (s screen) boardSigns(row *player.Row) {
 	if row == nil {
 		return
 	}
-	for _, a := range row.Asks {
-		s.signed(fmt.Sprintf("Floor %d: %s", a.Floor, a.Text), []sim.Signs{a.Signs})
-	}
 	for _, c := range everyCard(row) {
 		s.signed(c.Name, c.Signs)
 	}
@@ -61,17 +55,6 @@ func (s screen) stopSigns(all []player.Stop) {
 			s.signed(stop.Name, stop.Signs)
 		}
 		said[stop.ID] = true
-	}
-}
-
-func (s screen) treeSigns() {
-	for _, t := range s.v.Trees {
-		for _, k := range t.Keystones {
-			s.signed(k.Name, k.Signs)
-			for _, m := range slices.Concat(k.Steps...) {
-				s.signed(m.Name, m.Signs)
-			}
-		}
 	}
 }
 

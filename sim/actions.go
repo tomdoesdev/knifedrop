@@ -82,15 +82,12 @@ func (f *Fight) push(from Rank) {
 	f.pushTo(i, to)
 }
 
-// pushTo shares collision and trap resolution across push distances.
+// pushTo shares collision resolution across push distances.
 func (f *Fight) pushTo(i int, to Rank) {
-	from := f.Enemies[i].At
 	pushed, into := f.Enemies[i].num, f.whoIsAt(to)
 	f.swapInto(i, to)
 	f.tell(pushed, Event{Kind: EnemyPushed, Target: to})
-	f.happens(You, onPush, f.about(pushed, 0)) // before it can set off a trap
-	f.springs(to)
-	f.springs(from)
+	f.happens(You, onPush, f.about(pushed, 0))
 	f.collide(pushed, into)
 }
 
@@ -110,13 +107,10 @@ func (f *Fight) toFront(from Rank, how EventKind) {
 	f.pullTo(i, 0, how)
 }
 
-// pullTo runs traps at both ends of the swap.
+// pullTo reports the move after both ranks have changed.
 func (f *Fight) pullTo(i int, to Rank, how EventKind) {
-	from := f.Enemies[i].At
 	f.swapInto(i, to)
 	f.tell(f.Enemies[i].num, Event{Kind: how, Target: to})
-	f.springs(to)
-	f.springs(from)
 }
 
 // swapInto moves an enemy, and gives its old place to anyone in the new one.
@@ -147,7 +141,6 @@ func (f *Fight) kill(i int) { f.killWith(i, 0) }
 func (f *Fight) killWith(i, left int) {
 	e := f.Enemies[i]
 	f.tell(e.num, Event{Kind: EnemyDied, Target: e.At})
-	f.noteDeath(e)
 	f.Enemies = slices.Delete(f.Enemies, i, i+1)
 	f.happens(e.num, onDeath, moment{them: e.num, at: e.At})
 	f.endAuras(died, false, func(g grant) bool { return g.on == e.num })
@@ -185,7 +178,7 @@ func (f *Fight) hurtPlayer(by Enemy, why Sum, t DamageType) int {
 // hold puts a bonus card in your hand. It isn't part of your deck, so it's gone after the fight.
 func (f *Fight) hold(id CardID) {
 	card := f.newCard(id)
-	card.Given = true
+	card.Given, card.fresh = true, f.ending()
 	f.Hand = append(f.Hand, card)
 	f.emit(cardEvent(CardGiven, card))
 }

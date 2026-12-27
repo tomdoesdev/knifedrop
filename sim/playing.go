@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"fmt"
 	"slices"
 )
 
@@ -27,7 +26,7 @@ func (f *Fight) canPlay(c Command) error {
 
 func (f *Fight) canPlayCard(card CardKind, c Command) error {
 	switch {
-	case card.Play == nil:
+	case card.Play == nil, card.Has(Unplayable):
 		return ErrUnplayable
 	case card.Targeted:
 		return f.checkTarget(card, c.Target)
@@ -46,21 +45,12 @@ func (f *Fight) play(c Command) {
 	f.emit(cardEvent(CardPlayed, card))
 	cost, overexerted := f.Cost(card), f.WouldOverexert(card)
 	enemies := len(f.Enemies)
-	f.chosen = c
-	f.playFromHand(card, c.Target)
-	f.chosen = Command{}
-	if len(f.Enemies) == 0 {
-		f.fought.LastHeld = card.held
-	}
-	f.usedUp = false
-	if do := card.Kind().onPlay; do != nil {
-		f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
-	}
+	f.imbuing(card, func() { f.useUp(card, c, overexerted) })
 	f.putAway(card) // last, so a card that draws can't shuffle itself back in
 
 	f.Exertion += cost
 	if overexerted {
-		f.pushTooFar()
+		f.imbuing(card, f.pushTooFar)
 	}
 	if f.settle() { // you keep the Strain, even if this card won the fight
 		return
@@ -69,14 +59,24 @@ func (f *Fight) play(c Command) {
 		f.follow(card)
 		return
 	}
-	unplayed := f.breaths() // before you're winded, because they still count this turn
+	left := f.resting() // before you're winded, because they still count this turn
 	f.tireOut(len(f.Enemies) < enemies)
-	f.enemiesAct(unplayed)
+	f.enemiesAct(left)
+}
+
+// useUp is everything that comes of playing a card, up to when it leaves your hand.
+func (f *Fight) useUp(card Card, c Command, overexerted bool) {
+	f.chosen, f.tooFar = c, overexerted
+	f.playFromHand(card, c.Target)
+	f.chosen = Command{}
+	if do := card.Kind().onPlay; do != nil {
+		f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
+	}
+	f.happens(You, onPlay, moment{})
 }
 
 // pushTooFar puts a Strain in your deck. Locked pips are what it costs you now, so this is for later.
 func (f *Fight) pushTooFar() {
-	f.fought.Overexerted++
 	strain := f.newCard(Strain)
 	f.Discard = append(f.Discard, strain)
 	f.emit(cardEvent(Overexerted, strain))
@@ -88,8 +88,12 @@ func (f *Fight) putAway(card Card) {
 	if card.Kind().Item() {
 		return
 	}
+	k := f.Kind(card)
 	card = card.afterHolding()
-	if f.usedUp || card.Fleeting() {
+	if k.Has(Purge) {
+		f.forgo(card.Num)
+	}
+	if k.Has(Expend) || k.Has(Purge) || card.Fleeting() {
 		f.Graveyard = append(f.Graveyard, card)
 		return
 	}
@@ -107,12 +111,17 @@ func (f *Fight) playFromHand(card Card, target Rank) {
 
 // Repeats reports the doubled attack after someone misses you. Overexertion
 // already doubles its own card and never stacks with this effect.
-func (f *Fight) Repeats(card Card) bool {
-	return f.Kind(card).attack() && f.ask(beforeRepeat) > 0
+func (f *Fight) Repeats(card Card) (repeats bool) {
+	f.imbuing(card, func() { repeats = f.Kind(card).attack() && f.ask(beforeRepeat) > 0 })
+	return repeats
 }
 
 // carryOut does what a card or item says.
 func (f *Fight) carryOut(card Card, target Rank) {
+	f.imbuing(card, func() { f.carryOutNow(card, target) })
+}
+
+func (f *Fight) carryOutNow(card Card, target Rank) {
 	f.using, f.usingBonus, f.swinging = card, f.attackBonus(card), f.Kind(card).attack()
 	f.bonus = f.usingBonus
 	f.as(source{name: string(card.ID)}, func() {
@@ -195,28 +204,9 @@ func (f *Fight) canGiveUp(cards []int) error {
 	return nil
 }
 
-// canDrop is for when your hand is too full. You can't do anything else until it isn't.
-func (f *Fight) canDrop(c Command) error {
-	switch {
-	case f.Drop == 0:
-		return ErrNoDrop
-	case c.Kind != DropCards, len(c.Discard) != f.Drop:
-		return fmt.Errorf("your hand is too full. Cards to discard first: %d", f.Drop)
-	}
-	return f.canGiveUp(c.Discard)
-}
-
-func (f *Fight) drop(c Command) {
-	var kept []Card
-	for i, card := range f.Hand {
-		if !slices.Contains(c.Discard, i) {
-			kept = append(kept, card)
-			continue
-		}
-		f.Discard = append(f.Discard, card.afterHolding())
-		f.emit(cardEvent(CardDropped, card))
-	}
-	f.Hand, f.Drop = kept, 0
+// forgo takes a card out of your own deck, for the rest of the run.
+func (f *Fight) forgo(num int) {
+	f.Cards = slices.DeleteFunc(slices.Clone(f.Cards), func(c Card) bool { return c.Num == num })
 }
 
 // stillHolding is what cards that get in your way do as your turn ends.
@@ -228,20 +218,29 @@ func (f *Fight) stillHolding() {
 	}
 }
 
-// vanish takes a card you're holding out of the fight altogether, so it isn't in any pile.
-func (f *Fight) vanish(num int) {
-	f.Hand = slices.DeleteFunc(f.Hand, func(c Card) bool { return c.Num == num })
-}
-
-// letGo discards one card you're holding, without you choosing to.
-func (f *Fight) letGo(num int) {
-	i := slices.IndexFunc(f.Hand, func(c Card) bool { return c.Num == num })
-	if i < 0 {
-		return
+// discardHand is your turn ending. Ethereal cards go first, then everything that you can't keep.
+func (f *Fight) discardHand() {
+	var kept []Card
+	discarded := 0
+	for _, card := range f.Hand {
+		k := f.Kind(card)
+		switch {
+		case card.fresh:
+			card.fresh = false
+			kept = append(kept, card)
+		case k.Has(Ethereal):
+			f.Graveyard = append(f.Graveyard, card.afterHolding())
+			f.emit(cardEvent(CardFaded, card))
+		case k.Has(Retain):
+			kept = append(kept, card)
+		default:
+			f.Discard = append(f.Discard, card.afterHolding())
+			discarded++
+		}
 	}
-	card := takeOut(&f.Hand, i)
-	f.Discard = append(f.Discard, card.afterHolding())
-	f.emit(cardEvent(CardDropped, card))
+	if f.Hand = kept; discarded > 0 {
+		f.emit(Event{Kind: HandDiscarded, Amount: discarded})
+	}
 }
 
 func (f *Fight) clear(c Command) {
@@ -276,8 +275,9 @@ func (f *Fight) WouldOverexert(card Card) bool {
 // Cost is how much exertion a card adds, whoever you aim it at.
 func (f *Fight) Cost(card Card) int {
 	kind := f.Kind(card)
-	cost := kind.Cost - f.asks(You, beforeCost, moment{isAttack: kind.attack()}).total()
-	return max(kind.leastCost(), cost)
+	cheaper := 0
+	f.imbuing(card, func() { cheaper = f.asks(You, beforeCost, moment{isAttack: kind.attack()}).total() })
+	return max(kind.leastCost(), kind.Cost-cheaper)
 }
 
 // leastCost is what a card costs, however easy it gets. An attack that draws is never free,
@@ -300,18 +300,18 @@ func (f *Fight) attackBonus(card Card) Sum {
 }
 
 // cardBonus follows the specific card through every blow of a multi-hit attack.
-func (f *Fight) cardBonus(card Card) Sum {
-	return f.lastingBonus(card.held)
+func (f *Fight) cardBonus(card Card) (bonus Sum) {
+	f.imbuing(card, func() { bonus = f.lastingBonus() })
+	return bonus
 }
 
-// lastingBonus is what every blow of yours gets, however many there are. held is how many turns
-// you've held the card, if it's from one.
-func (f *Fight) lastingBonus(held int) Sum {
+// lastingBonus applies to every blow, unlike effects consumed on the first hit.
+func (f *Fight) lastingBonus() Sum {
 	var n Sum
 	for _, a := range f.Auras(You) {
 		n = n.with(Part{a.Adds(DamageDealt) - f.fleeting(a.ID), a.Name})
 	}
-	return n.with(f.asks(You, beforeAttack, moment{attack: attacking{health: f.Health, full: f.MaxHealth(), held: held, rounds: f.Round - 1}})...)
+	return n.with(f.asks(You, beforeAttack, moment{attack: attacking{health: f.Health, full: f.MaxHealth()}})...)
 }
 
 // fleetingBonus is from what one attack uses up, so only its first blow gets it.

@@ -10,16 +10,18 @@ import (
 	lua "github.com/yuin/gopher-lua"
 )
 
-// readCard reads a card of yours, one from the ground, or a negative one.
+// readCard reads a playable or negative card.
 func (in *interpreter) readCard(d *definition) CardKind {
 	c := in.cardRules(d)
+	in.readWhileUsed(d, &c)
 	in.readDescription(d, &c)
+	in.readStars(d, &c)
 	return c
 }
 
 // cardRules builds the effects before any description can refer to them.
 func (in *interpreter) cardRules(d *definition) CardKind {
-	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0)}
+	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 0), Keywords: readKeywords(d), Class: ClassID(d.text("class")), debug: d.debug}
 	in.readEnd(d, &c)
 	if d.getsInTheWay() {
 		in.readNegative(d, &c)
@@ -28,13 +30,13 @@ func (in *interpreter) cardRules(d *definition) CardKind {
 	c.suits = in.callback(d, "suits")
 	in.readPlay(d, &c)
 	in.readWait(d, &c)
+	if c.Has(Unplayable) && !d.has(onUse) {
+		in.readIdle(d, &c)
+		return c
+	}
 	d.need("cost")
 	if d.has("choose") {
 		readChoices(d, &c)
-		return c
-	}
-	if d.flag("ground") {
-		in.readGroundCard(d, &c)
 		return c
 	}
 	if d.has(string(onStrike)) || d.has(string(onTurn)) {
@@ -47,14 +49,24 @@ func (in *interpreter) cardRules(d *definition) CardKind {
 
 // getsInTheWay says whether this is a negative card. It says what it costs to clear, and not
 // what it costs to play. If it says neither, nothing in a fight clears it.
-func (d *definition) getsInTheWay() bool { return d.has("clear") || !d.has("cost") && !d.has(onUse) }
+func (d *definition) getsInTheWay() bool {
+	return d.has("clear") || !d.has("cost") && !d.has(onUse) && !slices.Contains(d.list("keywords"), string(Unplayable))
+}
+
+// readIdle reads a card of yours that you can't play, so all it does is what comes of holding it.
+func (in *interpreter) readIdle(d *definition, c *CardKind) {
+	if c.onWait == nil {
+		d.fail("can't be played, so it needs %s", onWait)
+	}
+	d.need("text")
+	c.Text, c.Signs = d.text("text"), d.signsIn("signs").at(1)
+}
 
 // readPlay reads what comes of playing a card, apart from what it does.
 func (in *interpreter) readPlay(d *definition, c *CardKind) {
 	var deeds []deed
 	c.onPlay, deeds = in.readHook(d, momentKind{when: onPlay, nobody: true}, aPlay)
 	in.promise(d, deeds)
-	c.once = slices.ContainsFunc(deeds, func(do deed) bool { return do.once })
 	c.Loud = slices.ContainsFunc(deeds, func(do deed) bool { return do.noisy })
 }
 
@@ -70,6 +82,7 @@ func (in *interpreter) readEnd(d *definition, c *CardKind) {
 func (in *interpreter) readNegative(d *definition, c *CardKind) {
 	d.need("text")
 	c.Text, c.stuck, c.beforeBreath = d.text("text"), !d.has("clear"), in.howMuch(d, string(beforeBreath))
+	c.Keywords = inOrder(append(c.Keywords, Unplayable))
 	var deeds []deed
 	c.onClear, deeds = in.readHook(d, momentKind{when: onClear, nobody: true}, aCard)
 	in.promise(d, deeds)
@@ -162,10 +175,10 @@ func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
 		c.step += do.step
 		c.deals = cmp.Or(c.deals, do.deals)
 	}
-	c.wide = u.any(func(do deed) bool { return do.name == "wide_swing" })
+	c.wide = u.any(deed.hitsRanks)
 	c.draws = u.any(func(do deed) bool { return do.draws })
 	c.hits = u.any(func(do deed) bool { return do.blow })
-	c.calls = u.any(func(do deed) bool { return do.calls })
+	c.reach = u.reach()
 	c.guards = u.any(func(do deed) bool { return do.guards || in.auras[do.gives].answers(beforeDodgeCost) })
 	c.evades = u.any(evades)
 	c.passes = u.any(func(do deed) bool { return do.passes })
@@ -177,8 +190,8 @@ func (in *interpreter) sortOut(d *definition, u use, c *CardKind) {
 
 func (in *interpreter) checkCards() error {
 	for _, id := range slices.Sorted(maps.Keys(in.cards)) {
-		if c := in.cards[id]; c.yours() && !c.taught && c.suits == nil {
-			return in.wrong("card", string(id), " isn't in anyone's deck, because no talent gives it to you, no chain earns it, and it has no suits, so you can't find it")
+		if c := in.cards[id]; c.yours() && !c.taught && !c.handed && !c.debug && c.suits == nil && c.Class == "" {
+			return in.wrong("card", string(id), " isn't in anyone's deck, because it has no class, no class starts with it, nothing puts it in your hand, no chain earns it, and it has no suits, so you can't find it")
 		}
 	}
 	return nil

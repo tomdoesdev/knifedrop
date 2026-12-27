@@ -1,0 +1,4 @@
+{"note":"Debug Grudge: what you did to an attack that landed anyway counts towards breaking the next one."}
+{"setup":{"seed":1,"always":["debug_grudge"],"hand":["debug_loud_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","step":1,"in":1}]}}
+{"play":"debug_loud_hit"}
+{"end":true,"expect":{"health":26,"enemies":[{"at":"r1","breaks":17,"in":3}]}}

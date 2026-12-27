@@ -14,45 +14,42 @@ import (
 // Line is one line of a file: a setup or run, a command, or a check on its own.
 // Any of them can also carry an Expect, which is checked afterwards.
 type Line struct {
-	Select   int          `json:"select,omitempty"`
-	Swap     CardRef      `json:"swap,omitempty"`
-	Force    CardRef      `json:"force,omitempty"`
-	Undo     bool         `json:"undo,omitempty"`
-	Commit   bool         `json:"commit,omitempty"`
-	Note     string       `json:"note,omitempty"`
-	Setup    *Setup       `json:"setup,omitempty"`  // one fight, set up exactly
-	Run      *RunSetup    `json:"run,omitempty"`    // a whole run, set up exactly
-	Start    *StartSetup  `json:"start,omitempty"`  // a real run, by name
-	Load     *sim.Save    `json:"load,omitempty"`   // a run that was already going
-	Reload   bool         `json:"reload,omitempty"` // save the run, stop, and carry on from the save
-	Play     CardRef      `json:"play,omitempty"`   // with its number, if there's another that isn't quite the same
-	At       *sim.Rank    `json:"at,omitempty"`     // can be left out if there's only one enemy
-	Clear    CardRef      `json:"clear,omitempty"`
-	Discard  []CardRef    `json:"discard,omitempty"` // the cards given up to clear one
-	Drop     []CardRef    `json:"drop,omitempty"`    // the cards to discard when your hand is too full
-	End      bool         `json:"end,omitempty"`
-	Activate CardRef      `json:"activate,omitempty"` // an item, with its number if there are two the same
-	Ability  bool         `json:"ability,omitempty"`
-	Choose   sim.Way      `json:"choose,omitempty"` // for a card that gives you a choice
-	Find     []sim.CardID `json:"find,omitempty"`   // which cards to find with it
-	Rest     bool         `json:"rest,omitempty"`
-	Prepare  bool         `json:"prepare,omitempty"` // your equipment, at a camp
-	Replace  CardRef      `json:"replace,omitempty"` // outgoing permanent card for a talent
-	Talent   sim.TalentID `json:"remember,omitempty"`
-	Tree     sim.TreeID   `json:"open_tree,omitempty"`
-	Move     CardRef      `json:"move,omitempty"` // something you've put in the line, with "at" for where to. It needs its number if there are two the same
-	Put      CardRef      `json:"put,omitempty"`  // one of the board's cards, with "in"
-	In       int          `json:"in,omitempty"`   // a place on the board, from 1
-	Back     CardRef      `json:"back,omitempty"` // take one back from the board
-	Equip    CardRef      `json:"equip,omitempty"`
-	Unequip  CardRef      `json:"unequip,omitempty"`
-	Reset    bool         `json:"reset,omitempty"` // put every card back where it was before you moved any
-	Pick     CardRef      `json:"pick,omitempty"`  // a card from an unknown memory, or "none"
-	Walk     bool         `json:"walk,omitempty"`  // to the next card on the board
-	Go       int          `json:"go,omitempty"`    // to another stop on the map, counting from the way in, which is 0
-	Open     bool         `json:"open,omitempty"`  // what's at the stop you've reached
-	Fails    string       `json:"fails,omitempty"` // the command must be refused, for this reason
-	Expect   *Expect      `json:"expect,omitempty"`
+	Select   int            `json:"select,omitempty"`
+	Swap     CardRef        `json:"swap,omitempty"`
+	Force    CardRef        `json:"force,omitempty"`
+	Undo     bool           `json:"undo,omitempty"`
+	Commit   bool           `json:"commit,omitempty"`
+	Note     string         `json:"note,omitempty"`
+	Setup    *Setup         `json:"setup,omitempty"`  // one fight, set up exactly
+	Run      *RunSetup      `json:"run,omitempty"`    // a whole run, set up exactly
+	Start    *StartSetup    `json:"start,omitempty"`  // a real run, by name
+	Load     *sim.Save      `json:"load,omitempty"`   // a run that was already going
+	Reload   bool           `json:"reload,omitempty"` // save the run, stop, and carry on from the save
+	Play     CardRef        `json:"play,omitempty"`   // with its number, if there's another that isn't quite the same
+	At       *sim.Rank      `json:"at,omitempty"`     // can be left out if there's only one enemy
+	Clear    CardRef        `json:"clear,omitempty"`
+	Discard  []CardRef      `json:"discard,omitempty"` // the cards given up to clear one
+	End      bool           `json:"end,omitempty"`
+	Activate CardRef        `json:"activate,omitempty"` // an item, with its number if there are two the same
+	Ability  bool           `json:"ability,omitempty"`
+	Choose   sim.Way        `json:"choose,omitempty"` // for a card that gives you a choice
+	Find     []sim.CardID   `json:"find,omitempty"`   // which cards to find with it
+	Take     string         `json:"take,omitempty"`   // what a stop on the map offers you, by name
+	On       CardRef        `json:"on,omitempty"`     // which of your cards that's for
+	Copy     sim.FragmentID `json:"copy,omitempty"`   // or which memory fragment
+	Reroll   bool           `json:"reroll,omitempty"` // the memory fragments you're choosing from
+	Move     CardRef        `json:"move,omitempty"`   // something you've put in the line, with "at" for where to. It needs its number if there are two the same
+	In       int            `json:"in,omitempty"`     // a place on the board, from 1
+	Equip    CardRef        `json:"equip,omitempty"`
+	Unequip  CardRef        `json:"unequip,omitempty"`
+	Pick     CardRef        `json:"pick,omitempty"`  // a card or memory fragment you've been offered, or "none"
+	Walk     bool           `json:"walk,omitempty"`  // to the next card on the board
+	Go       int            `json:"go,omitempty"`    // to another stop on the map, counting from the way in, which is 0
+	Open     bool           `json:"open,omitempty"`  // what's at the stop you've reached
+	Imbue    sim.FragmentID `json:"imbue,omitempty"` // a memory fragment, with "into"
+	Into     CardRef        `json:"into,omitempty"`  // one of your own cards
+	Fails    string         `json:"fails,omitempty"` // the command must be refused, for this reason
+	Expect   *Expect        `json:"expect,omitempty"`
 }
 
 // Parse reads one line of a file.
@@ -74,20 +71,31 @@ func (l Line) check() error {
 	switch {
 	case l.starts()+l.commands() > 1:
 		return errors.New("a line can only have one setup or command")
-	case l.Replace != "" && l.Talent == "":
-		return errors.New("replace needs a talent to remember")
+	case l.Fails != "" && !l.IsCommand():
+		return errors.New(`"fails" only goes with a command`)
+	}
+	return l.checkArguments()
+}
+
+// checkArguments rejects modifiers that would otherwise be silently ignored.
+func (l Line) checkArguments() error {
+	switch {
+	case l.Choose != "" && l.Play == "" && l.Activate == "":
+		return errors.New(`"choose" needs "play" or "activate"`)
+	case l.Find != nil && l.Choose != sim.Find:
+		return errors.New(`"find" needs "choose":"find"`)
 	case l.At != nil && l.Play == "" && l.Activate == "" && l.Move == "":
 		return errors.New(`"at" only goes with "play", "activate", and "move"`)
 	case l.Move != "" && l.At == nil:
 		return errors.New(`"move" needs "at"`)
-	case (count(l.Put != "", l.Swap != "", l.Force != "") == 0) != (l.In == 0):
-		return errors.New(`"put" and "in" go together`)
+	case (count(l.Swap != "", l.Force != "") == 0) != (l.In == 0):
+		return errors.New(`"swap" or "force" and "in" go together`)
+	case (l.Imbue == "") != (l.Into == ""):
+		return errors.New(`"imbue" and "into" go together`)
 	case l.Discard != nil && l.Clear == "":
 		return errors.New(`"discard" only goes with "clear"`)
-	case l.Fails != "" && !l.IsCommand():
-		return errors.New(`"fails" only goes with a command`)
 	}
-	return nil
+	return l.checkTake()
 }
 
 func (l Line) starts() int { return count(l.Setup != nil, l.Run != nil, l.Start != nil, l.Load != nil) }
@@ -95,9 +103,9 @@ func (l Line) starts() int { return count(l.Setup != nil, l.Run != nil, l.Start 
 func (l Line) IsCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
-	return count(l.Equip != "", l.Unequip != "", l.Play != "", l.Clear != "", l.Drop != nil, l.Activate != "",
-		l.Ability, l.End, l.Rest, l.Prepare, l.Talent != "", l.Tree != "", l.Move != "", l.Reload,
-		l.Put != "", l.Back != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset, l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit)
+	return count(l.Imbue != "", l.Equip != "", l.Unequip != "", l.Play != "", l.Clear != "", l.Activate != "",
+		l.Ability, l.End, l.Take != "", l.Reroll, l.Move != "", l.Reload,
+		l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit)
 }
 
 func count(set ...bool) int {
@@ -111,32 +119,39 @@ func count(set ...bool) int {
 }
 
 // Command finds what a line means right now. It doesn't check if it's allowed.
+// Terminal input constructs Lines directly, bypassing the JSON decoder.
 func (l Line) Command(r *sim.Run) (sim.Command, error) {
+	if err := l.check(); err != nil {
+		return sim.Command{}, err
+	}
+	if !l.IsCommand() || l.Reload {
+		return sim.Command{}, errors.New("that isn't something you can do")
+	}
+	return l.resolve(r)
+}
+
+// resolve translates validated references while the cards are still in place.
+func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 	f := r.Fight
 	switch {
 	case l.Equip != "", l.Unequip != "":
 		return l.loadout(r)
-	case l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit, l.Put != "", l.Back != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset:
+	case l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit, l.Pick != "", l.Walk, l.Go != 0, l.Open:
 		return l.delve(r)
-	case l.Talent != "":
-		return l.memory(r)
-	case l.Tree != "":
-		return sim.Command{Kind: sim.OpenTree, Tree: l.Tree}, nil
+	case l.Imbue != "":
+		return l.imbue(r)
 	case l.Move != "":
 		return l.shift(f)
-	case l.Rest:
-		return sim.Command{Kind: sim.Rest}, nil
-	case l.Prepare:
-		return sim.Command{Kind: sim.PrepareGear}, nil
+	case l.Take != "":
+		return l.take(r)
+	case l.Reroll:
+		return sim.Command{Kind: sim.Reroll}, nil
 	case l.Ability:
 		return sim.Command{Kind: sim.UseAbility}, nil
 	case l.End:
 		return sim.Command{Kind: sim.EndTurn}, nil
 	case l.Clear != "":
 		return l.clear(f)
-	case l.Drop != nil:
-		found, err := toGiveUp(f.Hand, nil, l.Drop)
-		return sim.Command{Kind: sim.DropCards, Discard: found}, err
 	case l.Activate != "":
 		return l.activate(r)
 	}
@@ -291,7 +306,7 @@ func another(pile []sim.Card, id sim.CardID, used []int) int {
 // while the card is still in your hand. Only commands that name a card need the
 // run.
 func Record(r *sim.Run, c sim.Command) Line {
-	if c.Kind >= sim.PlaceCard {
+	if c.Kind >= sim.WalkOn {
 		return recordDelve(r, c)
 	}
 	var f *sim.Fight
@@ -301,29 +316,16 @@ func Record(r *sim.Run, c sim.Command) Line {
 	switch c.Kind {
 	case sim.Equip, sim.Unequip:
 		return recordGear(r, c)
-	case sim.Remember:
-		line := Line{Talent: c.Talent}
-		if c.Num != 0 {
-			i := slices.IndexFunc(r.Cards, func(card sim.Card) bool { return card.Num == c.Num })
-			line.Replace = numbered(r.Cards[i].ID, c.Num)
-		}
-		return line
-	case sim.OpenTree:
-		return Line{Tree: c.Tree}
+	case sim.Imbue:
+		return Line{Imbue: c.Fragment, Into: yourCard(r, c.Num)}
 	case sim.Shift:
 		return recordShift(f, c)
-	case sim.Rest:
-		return Line{Rest: true}
-	case sim.PrepareGear:
-		return Line{Prepare: true}
 	case sim.UseAbility:
 		return Line{Ability: true}
 	case sim.EndTurn:
 		return Line{End: true}
 	case sim.ClearCard:
 		return Line{Clear: nameInHand(f.Hand, c.Index, nil), Discard: held(f, []int{c.Index}, c.Discard)}
-	case sim.DropCards:
-		return Line{Drop: held(f, nil, c.Discard)}
 	}
 	return recordUse(f, c)
 }
@@ -358,18 +360,4 @@ func recordUse(f *sim.Fight, c sim.Command) Line {
 		l.At = &c.Target
 	}
 	return l
-}
-
-// memory resolves a deck reference before a talent changes the selected card.
-func (l Line) memory(r *sim.Run) (sim.Command, error) {
-	c := sim.Command{Kind: sim.Remember, Talent: l.Talent}
-	if l.Replace == "" {
-		return c, nil
-	}
-	i, err := l.Replace.in("deck", r.Cards)
-	if err != nil {
-		return sim.Command{}, err
-	}
-	c.Num = r.Cards[i].Num
-	return c, nil
 }

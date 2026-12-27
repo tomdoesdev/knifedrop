@@ -1,5 +1,8 @@
 {"note":"Five Strain make one Exhaustion, and any more stay in your deck. So overexerting is never free, however much Strain you already have."}
-{"run":{"seed":1,"adventurer":"marta","added":["strain","strain","strain","strain","strain","strain","strain"],"deck":["roundhouse"],"delve":{"id":"crown","row":["rats[rat+rat]","","rats[rat+rat]"]},"equipped":["greatsword"]}}
-{"walk":true,"expect":{"strains":7}}
-{"activate":"greatsword"}
-{"expect":{"outcome":"won","said":["5 Strain leave your deck","Strain in your deck until you rest: 2"],"run":{"strains":2,"added":["strain","strain"],"max_health":40,"auras":{"marta":1,"exhausted":1}}},"play":"wide_swing"}
+{"run":{"seed":1,"adventurer":"debug_marta","added":["strain","strain","strain","strain","strain","strain","strain"],"deck":["debug_sweep"],"delve":{"id":"debug_dungeon","row":["debug_pack[debug_rat+debug_rat]","debug_passage","debug_pack[debug_rat+debug_rat]"],"shape":{"columns":1,"rows":3},"links":[[1],[1]]},"equipped":["debug_sword"]}}
+{"select":1}
+{"select":2}
+{"select":3}
+{"commit":true,"expect":{"strains":7}}
+{"activate":"debug_sword"}
+{"expect":{"outcome":"won","said":["5 Strain leave your deck","Strain in your deck until you rest: 2"],"run":{"strains":2,"added":["strain","strain"],"max_health":40,"auras":{"debug_marta":1,"exhausted":1}}},"play":"debug_sword_swing"}

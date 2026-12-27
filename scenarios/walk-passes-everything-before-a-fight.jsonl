@@ -1,3 +1,10 @@
-{"note":"Setting off takes you straight to the first fight. Everything you pass on the way still happens: the Quiet Corner heals you and clears your Strain, and the gap just before the fight lets you catch your breath."}
-{"run":{"seed":1,"health":40,"added":["strain","strain"],"deck":["punch","punch","punch","punch","punch","punch"],"delve":{"id":"crown","row":["quiet_corner","quiet_corner","","rats[rat+rat]"]}}}
-{"walk":true,"expect":{"strains":0,"health":50,"auras":{"caught_breath":1},"run":{"fight":1}}}
+{"note":"Setting off takes you straight to the first fight. Everything you pass on the way still happens: a Debug Corner heals you and clears your Strain, and lets you catch your breath."}
+{"run":{"seed":1,"health":40,"added":["strain","strain"],"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit"],"delve":{"id":"debug_dungeon","row":["debug_corner","debug_corner","debug_passage","debug_pack[debug_rat+debug_rat]"],"shape":{"columns":1,"rows":4},"links":[[1],[1],[1]]}}}
+{"select":1}
+{"select":2}
+{"select":3}
+{"select":4}
+{"commit":true}
+{"walk":true}
+{"walk":true}
+{"expect":{"strains":0,"health":50,"auras":{"caught_breath":1},"run":{"fight":1}},"walk":true}

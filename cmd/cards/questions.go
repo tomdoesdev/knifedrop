@@ -1,0 +1,75 @@
+package main
+
+import (
+	"fmt"
+
+	"knifedrop/budget"
+)
+
+// question is something the page asks.
+type question struct {
+	Do     string      `json:"do"`
+	Card   draft       `json:"card"`
+	Was    string      `json:"was"`  // the Lua of a card or a class when the page read it, or a deck's name
+	From   source      `json:"from"` // where a new card comes from
+	Prices []newPrice  `json:"prices"`
+	Deck   budget.Deck `json:"deck"`
+	Class  classDraft  `json:"class"`
+	Other  budget.Deck `json:"other"` // to compare it with. When you try a deck, it can be left out
+}
+
+type answer struct {
+	Error  string `json:"error,omitempty"`
+	Lost   bool   `json:"lost,omitempty"` // it doesn't know where the project is
+	Result any    `json:"result,omitempty"`
+}
+
+func (b *builder) answer(q question) answer {
+	result, err := b.do(q)
+	if err != nil {
+		return answer{Error: err.Error()}
+	}
+	return answer{Result: result}
+}
+
+func (b *builder) do(q question) (any, error) {
+	switch q.Do {
+	case "cards":
+		return b.everything()
+	case "try":
+		return b.try(q.Card, q.Was, q.Prices...)
+	case "save":
+		return b.save(q.Card, q.Was)
+	case "try new":
+		return b.tryNew(q.Card, q.From, q.Prices...)
+	case "save new":
+		return b.saveNew(q.Card, q.From)
+	case "try prices":
+		return b.tryPrices(q.Prices)
+	case "save prices":
+		return b.savePrices(q.Prices)
+	case "try class":
+		return b.tryClass(q.Class, q.Was)
+	case "save class":
+		return b.saveClass(q.Class, q.Was)
+	}
+	return b.doDeck(q)
+}
+
+func (b *builder) doDeck(q question) (any, error) {
+	switch q.Do {
+	case "try deck":
+		return b.tryDeck(q.Deck, q.Other)
+	case "fight":
+		return b.fightWith(q.Deck, q.Other)
+	case "save deck":
+		return b.saveDeck(q.Deck, q.Was)
+	case "remove deck":
+		return b.removeDeck(q.Was)
+	case "plan export":
+		return b.planExport(q.Deck)
+	case "export":
+		return b.export(q.Deck, q.Was)
+	}
+	return nil, fmt.Errorf("there's nothing called %q to do", q.Do)
+}

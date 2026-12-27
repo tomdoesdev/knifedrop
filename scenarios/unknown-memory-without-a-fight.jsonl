@@ -1,9 +1,7 @@
-{"note":"A prize that doesn't touch a fight you've won is worth nothing."}
-{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","row":["rats[rat+rat]","","unknown_memory"],"path":["camp"]},"equipped":["greatsword"]}}
-{"expect":{"run":{"delve":{"ahead":{"prizes":[""]}}}}}
+{"note":"A route without a fight pays nothing for an Unknown memory."}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","row":["unknown_memory"],"path":["debug_camp"],"shape":{"columns":1,"rows":1},"links":[]},"equipped":["debug_sword"]}}
+{"select":1}
+{"expect":{"run":{"delve":{"ahead":{"prizes":[]}}}}}
+{"commit":true}
 {"walk":true}
-{"activate":"greatsword"}
-{"play":"wide_swing"}
-{"walk":true}
-{"pick":"none"}
-{"go":2,"expect":{"run":{"delve":{"round":2,"offer":0}}}}
+{"expect":{"run":{"delve":{"phase":"map","offer":0}}}}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"slices"
 	"testing"
@@ -8,6 +9,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"knifedrop/headless"
+	"knifedrop/player"
 	"knifedrop/session"
 	"knifedrop/sim"
 )
@@ -21,7 +23,7 @@ type controls struct {
 
 func newControls(t *testing.T, bringing headless.Bringing) controls {
 	t.Helper()
-	return newBoard(t, bringing, oneFight("rats[rat]"))
+	return newBoard(t, bringing, oneFight("rats[debug_rat]"))
 }
 
 func newBoard(t *testing.T, bringing headless.Bringing, delve headless.DelveSetup) controls {
@@ -72,38 +74,124 @@ func (c controls) click(t *testing.T, id string) {
 	c.frame(t, input{x: x, y: y, released: true})
 }
 
-// Opening another tree must turn its previews into choices without replacing
-// the first keystone or spending a second currency.
-func TestSecondTreeKeystone(t *testing.T) {
-	c := newControls(t, headless.Bringing{Trees: []sim.TreeID{"brawler"}, Keepsakes: 1, Memories: 2})
+// camping is having just reached a camp, with nothing on the way but somewhere to rest.
+func camping(t *testing.T, bringing headless.Bringing, then ...string) controls {
+	t.Helper()
+	delve := oneFight("quiet_corner")
+	delve.Path = append([]string{"debug_camp"}, then...)
+	c := newBoard(t, bringing, delve)
+	c.commitFight(t)
+	c.finish(t)
+	for range 4 {
+		c.now += 2 * lookRound
+		c.script.manual = false
+		c.goOn()
+		c.finish(t)
+	}
+	c.script.manual = true
 	c.frame(t, input{})
-	c.click(t, "keystone0")
+	return c
+}
+
+// visiting is somewhere on the map that has something for you.
+func visiting(t *testing.T, bringing headless.Bringing, stop string) controls {
+	t.Helper()
+	c := camping(t, bringing, stop)
 	c.click(t, "go")
 	c.finish(t)
 	c.frame(t, input{})
-	c.click(t, "talents")
-	c.click(t, "tabshaman")
-	c.button(t, "couldtotem", false)
-	c.click(t, "open")
+	c.click(t, "cave2")
 	c.finish(t)
 	c.frame(t, input{})
+	return c
+}
+
+// A fragment only goes in a card once you've said which, and then said yes.
+func TestImbuingACard(t *testing.T) {
+	c := newControls(t, headless.Bringing{Class: "debug_first", ImbueSlots: 1, Fragments: []sim.FragmentID{"debug_steadying"}, Deck: []sim.CardID{"debug_hit", "debug_hit"}})
+	c.frame(t, input{})
+	c.click(t, "own")
+	c.click(t, "fragment0")
+	own := c.session.Run.Cards
+	c.click(t, fmt.Sprintf("own%d", own[1].Num))
+	if len(c.session.Run.Fragments) != 1 {
+		t.Fatal("choosing a card used the fragment")
+	}
+	c.click(t, "imbue")
+	c.settle(t)
 	r := c.session.Run
-	if r.Keepsakes != 0 || !slices.Contains(r.Trees, "shaman") {
-		t.Fatal("opening Shaman should spend the keepsake")
+	if len(r.Fragments) != 0 || r.Cards[0].Fragment != "" || r.Cards[1].Fragment != "debug_steadying" {
+		t.Fatalf("the wrong card has it: %+v", r.Cards)
 	}
-	c.click(t, "couldtotem")
-	c.finish(t)
-	c.frame(t, input{})
-	if r.Keystone() != "striker" || !slices.Contains(r.Talents, "totem") || r.Memories != 2 {
-		t.Fatalf("got talents %v and %d memories", r.Talents, r.Memories)
+}
+
+// A camp shows what a card would turn into, and only takes your memories once you say so.
+func TestAddingAStarAtACamp(t *testing.T) {
+	c := camping(t, headless.Bringing{Deck: []sim.CardID{"debug_star_hit", "debug_star_hit"}, Memories: 9})
+	r := c.session.Run
+	c.click(t, "offer1")
+	c.click(t, fmt.Sprintf("own%d", r.Cards[1].Num))
+	c.click(t, "cancel")
+	if r.Memories != 9 {
+		t.Fatal("cancelling cost something")
 	}
-	c.button(t, "keystone", false)
+	c.click(t, "offer1")
+	c.click(t, fmt.Sprintf("own%d", r.Cards[1].Num))
+	c.click(t, "confirm")
+	c.settle(t)
+	if r.Memories != 4 || r.Cards[0].Stars() != 1 || r.Cards[1].Stars() != 2 {
+		t.Fatalf("the wrong card has it, or it cost too much: %+v, %d memories", r.Cards, r.Memories)
+	}
+	if c.where() != "map" {
+		t.Errorf("you've used the camp, so it should be the map, and not %q", c.where())
+	}
+}
+
+// You're shown every quiet stop as you reach it, even straight after you've walked away from another.
+func TestReachingAMerchant(t *testing.T) {
+	c := visiting(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Memories: 3}, "debug_market")
+	if c.where() != "stop" {
+		t.Fatalf("it's at %q, and not at the merchant", c.where())
+	}
+	i := slices.IndexFunc(c.view.Row.Visit.Offers, func(o player.Offer) bool { return o.Name == "Debug Imbue Slot" })
+	c.click(t, fmt.Sprintf("offer%d", i))
+	c.settle(t)
+	if r := c.session.Run; r.ImbueSlots != 1 || r.Memories != 0 {
+		t.Fatalf("got %d slots and %d memories", r.ImbueSlots, r.Memories)
+	}
+	c.button(t, fmt.Sprintf("offer%d", i), false)
+	c.click(t, "go")
+	c.settle(t)
+	if c.where() != "map" {
+		t.Errorf("it's at %q, and not on the map", c.where())
+	}
+}
+
+// Finding a fragment you could use takes you straight to your cards.
+func TestChoosingAFragment(t *testing.T) {
+	c := visiting(t, headless.Bringing{Class: "debug_first", Deck: []sim.CardID{"debug_hit"}, ImbueSlots: 1}, "debug_shrine")
+	was := c.view.Row.FoundFragments
+	if c.where() != "choose" || len(was) != 3 {
+		t.Fatalf("it's at %q, with %d fragments", c.where(), len(was))
+	}
+	c.click(t, "reroll")
+	c.settle(t)
+	if c.view.Row.Rerolls != 0 || c.ptr.named("reroll") != nil {
+		t.Fatal("you can only ask for others once")
+	}
+	want := c.view.Row.FoundFragments[1].ID
+	c.click(t, "found1")
+	c.settle(t)
+	c.settle(t)
+	if c.over != "own" || c.heldFragment() == nil || c.heldFragment().ID != want {
+		t.Errorf("you should be putting %s in a card, and not at %q", want, c.over)
+	}
 }
 
 // endingTurn leaves an enemy animation playing over a disabled End Turn button.
 func endingTurn(t *testing.T) controls {
 	t.Helper()
-	c := newControls(t, headless.Bringing{Deck: []sim.CardID{"punch"}})
+	c := newControls(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}})
 	c.commitFight(t)
 	c.finish(t)
 	c.frame(t, input{})
@@ -182,7 +270,7 @@ func (c controls) settle(t *testing.T) {
 }
 
 func oneFight(card string) headless.DelveSetup {
-	return headless.DelveSetup{ID: "crown", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{card}}
+	return headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{card}}
 }
 
 func (c controls) commitFight(t *testing.T) {
@@ -192,11 +280,11 @@ func (c controls) commitFight(t *testing.T) {
 	c.do(sim.Command{Kind: sim.CommitLine})
 }
 
-var twoRats = oneFight("rats[rat+rat]")
+var twoRats = oneFight("rats[debug_rat+debug_rat]")
 
 // Whoever you're shown hitting is who Enter hits, wherever the mouse was left.
 func TestEnterHitsWhoYouSee(t *testing.T) {
-	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"punch"}}, twoRats)
+	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}}, twoRats)
 	c.commitFight(t)
 	c.settle(t)
 	first := c.session.Run.Fight.Enemies[0].Subject()
@@ -220,13 +308,39 @@ func TestEnterHitsWhoYouSee(t *testing.T) {
 	}
 	c.key(t, ebiten.KeyEnter)
 	if left := c.session.Run.Fight.Enemies; len(left) != 1 || left[0].Subject() != first {
-		t.Errorf("a punch kills a rat, and it should have been the second: %+v", left)
+		t.Errorf("a hit kills a rat, and it should have been the second: %+v", left)
+	}
+}
+
+// A keyword explains itself, and it's still part of its card.
+func TestPointingAtAKeyword(t *testing.T) {
+	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"debug_ethereal"}}, twoRats)
+	c.commitFight(t)
+	c.settle(t)
+	card := c.at(t, cardZone(0))
+	c.frame(t, card)
+	c.frame(t, card)
+	i := slices.IndexFunc(c.ptr.last, func(z zone) bool { return z.tag == sim.Ethereal })
+	if i < 0 {
+		t.Fatal("you can't point at its keyword")
+	}
+	z := c.ptr.last[i]
+	word := input{x: z.x + z.w/2, y: z.y + z.h/2}
+	c.frame(t, word)
+	if tip := c.ptr.pointedAt().tip(); !c.raised(0) || tip.title != "Ethereal" || tip.rows[0].text != sentence(sim.Ethereal.Explain()) {
+		t.Errorf("raised: %t, and it says %+v", c.raised(0), tip)
+	}
+	c.frame(t, input{x: word.x, y: word.y, pressed: true})
+	c.frame(t, input{x: word.x, y: word.y - 40})
+	c.frame(t, input{x: word.x, y: word.y - 40})
+	if !c.dragged(0) || slices.ContainsFunc(c.ptr.last, func(z zone) bool { return z.tag != "" }) {
+		t.Error("you should be able to drag the card by its keyword, and then it shouldn't get in the way")
 	}
 }
 
 // If you're not shown hitting anyone, Enter shows you first.
 func TestEnterShowsYouFirst(t *testing.T) {
-	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"punch"}}, twoRats)
+	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}}, twoRats)
 	c.commitFight(t)
 	c.settle(t)
 	c.click(t, cardZone(0))
@@ -247,7 +361,7 @@ func TestEnterShowsYouFirst(t *testing.T) {
 func TestABrokenReplayIsNotOpened(t *testing.T) {
 	a := newTestApp(t)
 	name := a.path("broken.jsonl")
-	if err := os.WriteFile(name, []byte(`{"start":{"seed":7}}`+"\n"+`{"rest":true}`), 0o644); err != nil {
+	if err := os.WriteFile(name, []byte(`{"start":{"seed":7}}`+"\n"+`{"open":true}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := a.replay(name); err == nil || a.session != nil {
@@ -258,7 +372,7 @@ func TestABrokenReplayIsNotOpened(t *testing.T) {
 // If a save fails, the screen still shows what you did, and says so.
 func TestAFailedSaveStillShows(t *testing.T) {
 	a := newTestApp(t)
-	s, err := session.Start(a.dir, 7, headless.Choice{})
+	s, err := session.Start(a.dir, 7, headless.Choice{Adventurer: "debug_marta"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -266,43 +380,21 @@ func TestAFailedSaveStillShows(t *testing.T) {
 	if err := os.Mkdir(a.path("save.json.new"), 0o755); err != nil { // so it can't be written
 		t.Fatal(err)
 	}
-	a.do(sim.Command{Kind: sim.Remember, Talent: "striker"})
+	a.do(player.Look(s.Run).Choices[0].Command)
 	a.finish(t)
 	a.checkView(t)
-	if a.view.Undecided || a.trouble == "" {
-		t.Error("you should have a keystone, and know it might not be saved")
+	if a.trouble == "" {
+		t.Error("you should know it might not be saved")
 	}
 	if err := a.close(); err != nil {
 		t.Error(err)
 	}
 }
 
-// Opening, choosing and cancelling a replacement must not spend a memory.
-// Only confirmation commits the named copy to the new talent.
-func TestTalentExchange(t *testing.T) {
-	c := newControls(t, headless.Bringing{Talents: []sim.TalentID{sim.BareHands, "striker", "monk"}, Memories: 3})
-	c.frame(t, input{})
-	c.click(t, "talents")
-	c.click(t, "talenttoe_to_toe")
-	c.click(t, "trade1")
-	c.click(t, "cancelTrade")
-	r := c.session.Run
-	if r.Memories != 3 || r.Cards[0].ID != "flurry_of_blows" {
-		t.Fatal("cancel changed the run")
-	}
-	c.click(t, "talenttoe_to_toe")
-	c.click(t, "trade1")
-	c.click(t, "confirmTrade")
-	c.finish(t)
-	if r.Memories != 0 || r.Cards[0].ID != "dazing_headbutt" || r.Cards[1].ID != "flurry_of_blows" {
-		t.Fatalf("wrong exchange: %v, %d memories", r.Cards, r.Memories)
-	}
-}
-
 // readingTheLog opens it after a long fight, so there's more than you can see at once.
 func readingTheLog(t *testing.T) controls {
 	t.Helper()
-	c := newControls(t, headless.Bringing{Deck: []sim.CardID{"punch"}})
+	c := newControls(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}})
 	c.commitFight(t)
 	c.finish(t)
 	for range 14 {
@@ -351,7 +443,7 @@ func TestPuttingTheLogAway(t *testing.T) {
 // Exercise the actual overlay buttons, including cancel and the second quick
 // slot. A preview must never spend the charge of the first item by accident.
 func TestPreparingAndActivatingGear(t *testing.T) {
-	c := newControls(t, headless.Bringing{Adventurer: "pip", Deck: []sim.CardID{"iron_boots", "greatsword", "buckler"}, Equipped: []sim.CardID{"bell_charm"}})
+	c := newControls(t, headless.Bringing{Adventurer: "debug_pip", Deck: []sim.CardID{"debug_boots", "debug_sword", "debug_shield"}, Equipped: []sim.CardID{"debug_bell"}})
 	c.frame(t, input{})
 	c.click(t, "gear")
 	c.click(t, "off0")
@@ -377,14 +469,14 @@ func TestPreparingAndActivatingGear(t *testing.T) {
 	}
 	c.key(t, ebiten.Key1)
 	c.settle(t)
-	if got := c.session.Run.Fight; len(got.Equipped) != 3 || got.Equipped[2].ID != "buckler" || len(got.Loadout()) != 2 {
+	if got := c.session.Run.Fight; len(got.Equipped) != 3 || got.Equipped[2].ID != "debug_shield" || len(got.Loadout()) != 2 {
 		t.Fatal("playing equipment changed what you start with")
 	}
 }
 
 // Without a free slot, there's nothing to click, and the pack says why.
 func TestNoSlotsToFill(t *testing.T) {
-	c := newControls(t, headless.Bringing{Adventurer: "marta", Deck: []sim.CardID{"buckler"}})
+	c := newControls(t, headless.Bringing{Adventurer: "debug_marta", Deck: []sim.CardID{"debug_shield"}})
 	c.frame(t, input{})
 	c.click(t, "gear")
 	if z := c.ptr.named("equip0"); z == nil || z.do != nil {
@@ -395,7 +487,7 @@ func TestNoSlotsToFill(t *testing.T) {
 // The fifth slot used to sit beneath the first card in a five-card hand.
 // Exercise the actual click zones so a card cannot silently intercept the click.
 func TestPipCanReachLastSlot(t *testing.T) {
-	c := newControls(t, headless.Bringing{Adventurer: "pip", Deck: []sim.CardID{"brace", "brace", "brace", "brace", "brace", "brace"}, Equipped: []sim.CardID{"iron_boots", "hookblade", "bell_charm", "bell_charm", "buckler"}})
+	c := newControls(t, headless.Bringing{Adventurer: "debug_pip", Deck: []sim.CardID{"debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"}, Equipped: []sim.CardID{"debug_boots", "debug_hook", "debug_bell", "debug_bell", "debug_shield"}})
 	c.commitFight(t)
 	c.settle(t)
 	c.click(t, "gear4")

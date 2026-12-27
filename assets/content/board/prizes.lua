@@ -1,5 +1,5 @@
--- Prizes. "on_claim" is what one pays when the round ends, for the danger of every fight
--- you've won that it touches. It isn't called if there weren't any.
+-- Each prize uses the danger of the last fight you won on this route.
+-- Prizes before the first fight wait for the first win.
 
 delve_card {
   id = "unknown_memory", name = "Unknown memory", kind = "prize",

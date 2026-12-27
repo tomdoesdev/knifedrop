@@ -1,0 +1,227 @@
+// The Prices tab. It changes what everything's worth, and shows which cards that moves. Like
+// the cards, nothing's written to a file until you save.
+import { kindOf, titleOf } from "./deeds.js";
+import { make } from "./make.js";
+import { picker } from "./picker.js";
+
+const groups = [
+  { id: "auras", title: "Auras", says: "Points for 1 stack, for 1 turn. If time doesn’t end it, that counts as 1 turn." },
+  { id: "effects", title: "Effects", says: "Points for 1 of each, such as 1 damage or 1 card." },
+  { id: "keywords", title: "Keywords", says: "Points a keyword adds to a card. One that makes it harder to use takes points away, so the card can do more." },
+  { id: "fragments", title: "Memory fragments", says: "Points a fragment adds each time you use the card it’s in. These aren’t worked out for you, because it depends on the card." },
+  { id: "multiply", title: "Only sometimes, or to several ranks", says: "The points are multiplied by this." },
+  { id: "budget", title: "What a card should be worth", says: "A card’s score is its points, as a percentage of its budget." },
+  { id: "gear", title: "Gear", says: "This only changes the “With gear” score." },
+];
+
+// names is for anything that isn't an aura, or something you can add to a card.
+const names = {
+  "effects.damage": "Deal damage",
+  "effects.discount": "Make a card cost 1 less",
+  "effects.loud": "Add threat",
+  "multiply.front": "A bonus in ranks 1 and 2",
+  "multiply.back": "A bonus in ranks further back",
+  "multiply.later": "It happens next turn",
+  "multiply.each_turn": "It happens every turn",
+  "multiply.attack_card": "Only if you draw an attack",
+  "multiply.death": "Only if you defeat an enemy",
+  "multiply.everyone": "It reaches several ranks",
+  "budget.each_exertion": "Points for each exertion",
+  "budget.free_card": "Points for a free card",
+  "budget.weak_below": "Weak below this %",
+  "budget.strong_above": "Strong above this %",
+  "gear.each_hit": "Points gear adds to each hit",
+};
+
+const keyOf = ({ group, name }) => `${group}.${name}`;
+
+// priceTab gets what it needs from the page: its state, how to ask the Go half
+// something, and what to do when something changes or has been saved.
+export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, openCard, changed, saved }) {
+  const drafts = new Map(); // what you've changed
+  const added = new Set(); // auras you've chosen to price
+  let trial = null;
+  let message = "";
+
+  const auraOf = (name) => state.auras.find((aura) => aura.id === name);
+  const fragmentOf = (id) => state.classes.flatMap((one) => one.fragments).find((one) => one.id === id);
+  const savedPrice = ({ group, name }) => state.prices[group].find((price) => price.name === name);
+
+  function nameOf(price) {
+    if (price.group === "auras") return auraOf(price.name).name;
+    if (price.group === "keywords") return state.keywords.find((word) => word.id === price.name).name;
+    if (price.group === "fragments") return fragmentOf(price.name).name;
+    if (names[keyOf(price)]) return names[keyOf(price)];
+    return kindOf(state.deeds, price.name) ? titleOf(state.deeds, price.name) : sentence(price.name.replaceAll("_", " ")).slice(0, -1);
+  }
+
+  // needs is everything your cards use that has no price, and which cards those are.
+  function needs() {
+    const all = new Map();
+    for (const { name, face } of everyCard()) {
+      for (const price of face.missing ?? []) {
+        const key = keyOf(price);
+        if (!all.has(key)) all.set(key, { ...price, cards: [] });
+        all.get(key).cards.push(name);
+      }
+    }
+    return [...all.values()];
+  }
+
+  function set(price, value) {
+    const was = savedPrice(price)?.value ?? null;
+    if (value === was) drafts.delete(keyOf(price));
+    else drafts.set(keyOf(price), { group: price.group, name: price.name, value, was });
+    message = "";
+    attempt();
+  }
+
+  // attempt only listens to the answer about the newest prices.
+  let attempts = 0;
+  async function attempt() {
+    const mine = ++attempts;
+    if (drafts.size === 0) trial = null;
+    else {
+      const prices = [...drafts.values()];
+      const [{ result, error }, ...unsaved] = await Promise.all([ask({ do: "try prices", prices }),
+        ...everyCard().filter((card) => card.question).map(async ({ id, question }) => ({ id, ...await ask({ ...question, prices }) }))]);
+      if (mine !== attempts) return;
+      trial = result ?? { problem: error };
+      for (const { id, result: card } of unsaved) {
+        if (trial.faces && card?.faces) trial.faces[id] = card.faces;
+      }
+    }
+    changed();
+  }
+
+  // The form
+
+  let boxes = 0;
+  function row(price, says) {
+    const id = `price-${++boxes}`;
+    const before = savedPrice(price)?.value;
+    const was = make("span", { class: "quiet small" });
+    const input = make("input", { id, type: "number", step: 0.1, "data-price": keyOf(price), "aria-describedby": says ? `${id}-says` : undefined });
+    const draft = drafts.get(keyOf(price));
+    input.value = (draft ? draft.value : before) ?? "";
+    const compare = () => { was.textContent = before !== undefined && Number(input.value) !== before ? `was ${before}` : ""; };
+    input.addEventListener("input", () => {
+      set(price, input.value.trim() === "" ? null : Number(input.value));
+      compare();
+    });
+    compare();
+    return make("div", { class: "price" }, make("label", { for: id }, nameOf(price)), make("span", {}, was, input),
+      says ? make("p", { id: `${id}-says`, class: "quiet small" }, says) : "");
+  }
+
+  function usedBy({ name, group, cards }) {
+    const by = `Used by ${cards.join(", ")}.`;
+    return group === "auras" ? `${sentence(auraOf(name).says)} ${by}` : by;
+  }
+
+  // unpriced is every fragment that has no price yet. They aren't needed for a card's score.
+  const unpriced = () => state.classes.flatMap((one) => one.fragments).filter(({ id }) => !savedPrice({ group: "fragments", name: id }));
+
+  function section({ id, title, says }, needed) {
+    const mine = state.prices[id].map((price) => row({ group: id, name: price.name }, price.note && sentence(price.note)));
+    const fresh = [...added].filter((name) => id === "auras" && !needed.has(`auras.${name}`)).map((name) => row({ group: id, name }, sentence(auraOf(name).says)));
+    return [make("h3", {}, title), make("p", { class: "quiet small" }, says), ...mine, ...fresh, ...(id === "fragments" ? unpriced().map((one) => row({ group: id, name: one.id }, sentence(one.says))) : []), id === "auras" ? adder(needed) : ""];
+  }
+
+  // adder is for pricing an aura before any card uses it.
+  function adder(needed) {
+    const priced = (name) => savedPrice({ group: "auras", name }) || added.has(name) || needed.has(`auras.${name}`);
+    const choices = state.auras.filter((aura) => !priced(aura.id)).map(({ id, name, says }) => ({ id, name, says }));
+    if (choices.length === 0) return "";
+    return make("div", { class: "effect" }, picker("Price another aura", [{ id: "", name: "Choose an aura", says: "" }, ...choices], "", (name) => {
+      if (name) added.add(name);
+      show(`auras.${name}`);
+    }));
+  }
+
+  // show draws the form, and goes to a price if you say which.
+  function show(key) {
+    const wanted = needs();
+    const needed = new Set(wanted.map(keyOf));
+    const first = wanted.length === 0 ? [] : [make("h3", {}, "Needs a price"),
+      make("p", { class: "quiet small" }, "These cards can’t be scored until you say what this is worth. For an aura, that’s the points for 1 stack, for 1 turn."),
+      ...wanted.map((price) => row(price, usedBy(price)))];
+    document.getElementById("form").replaceChildren(make("h2", {}, "Prices"),
+      make("p", { class: "quiet" }, "1 point is worth 1 damage to 1 enemy. Everything else is compared with that."),
+      ...first, ...groups.flatMap((group) => section(group, needed)));
+    if (key) document.querySelector(`[data-price="${key}"]`)?.focus();
+  }
+
+  // What it changes
+
+  // moves is how a card's score changes, or nothing if it doesn't.
+  function moves(card) {
+    const now = trial?.faces?.[card.id]?.[0];
+    if (!now) return null;
+    const from = card.face;
+    const pair = (a, b) => (percent(a) === percent(b) ? "" : `${percent(a)} → ${percent(b)}`);
+    const alone = pair(from.percent, now.percent);
+    const says = alone || pair(from.geared, now.geared);
+    const verdict = from.verdict === now.verdict ? "" : now.verdict;
+    return says || verdict ? { card, now, says: says || percent(now.percent), verdict, gear: !alone && says } : null;
+  }
+
+  function moved() {
+    const all = everyCard().map(moves).filter(Boolean);
+    if (all.length === 0) return [make("p", { class: "quiet" }, "No card’s score changes.")];
+    const line = ({ card, now, says, verdict, gear }) => make("tr", {}, make("th", { scope: "row" },
+      make("button", { type: "button", class: "plain", onclick: () => openCard(card.id) }, card.name),
+      gear ? make("span", { class: "small" }, " with gear") : ""),
+      make("td", {}, says, verdict ? make("div", { class: `small ${toneOf(now)}` }, verdict) : ""));
+    return [make("p", { class: "quiet" }, all.length === 1 ? "1 card’s score changes." : `${all.length} cards’ scores change.`),
+      make("table", { class: "numbers" }, ...all.map(line))];
+  }
+
+  function result() {
+    const says = [];
+    if (message) says.push(make("p", {}, message));
+    else if (drafts.size === 0) says.push(make("p", { class: "quiet" }, "Change a price to see which scores it moves."));
+    else if (trial?.problem) says.push(make("p", { class: "problem" }, `This won’t work yet: ${sentence(trial.problem.replace(/^\S+\.lua: /, ""))}`));
+    const save = trial?.faces ? make("button", { type: "button", class: "main", onclick: store }, "Save prices") : "";
+    const undo = make("button", { type: "button", onclick: () => { forget(); show(); changed(); } }, "Undo changes");
+    document.getElementById("result").replaceChildren(make("h2", {}, "What changes"),
+      drafts.size > 0 ? make("div", { class: "row buttons" }, save, undo) : "",
+      make("div", { role: "status" }, ...says), ...(trial?.faces ? moved() : []));
+  }
+
+  function forget() {
+    attempts++;
+    drafts.clear();
+    added.clear();
+    trial = null;
+    message = "";
+  }
+
+  async function store() {
+    const { result: page, error } = await ask({ do: "save prices", prices: [...drafts.values()] });
+    if (error) {
+      trial = { problem: error };
+      changed();
+      return;
+    }
+    forget();
+    message = "Saved. Prices are only for scoring, so this doesn’t change the game or your recorded runs.";
+    saved(page);
+  }
+
+  return {
+    show, result, attempt,
+    size: () => drafts.size,
+    faceOf: (id) => trial?.faces?.[id]?.[0],
+    keep: () => [...drafts.values()],
+    // bringBack leaves out any price that's changed in the file since.
+    bringBack(kept) {
+      for (const draft of kept) {
+        if ((savedPrice(draft)?.value ?? null) !== draft.was) continue;
+        drafts.set(keyOf(draft), draft);
+        if (draft.group === "auras" && draft.was === null) added.add(draft.name);
+      }
+      if (drafts.size > 0) attempt();
+    },
+  };
+}

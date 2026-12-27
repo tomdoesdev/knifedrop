@@ -19,6 +19,7 @@ type Enemy struct {
 	broken  int     // how many of its attacks you've broken
 	slowBy  int     // extra turns on each slow attack, from auras. It can be fewer
 	swapped bool    // someone took its place this turn, which took its turn too
+	idle    bool    // it couldn't help the others as they started to act, so it can't until they've finished
 	worn    int     // damage that already counts towards breaking its next one
 	clock
 }
@@ -53,6 +54,7 @@ type enemyKind struct {
 	auras      []AuraStack             // it always has these
 	onDeath    hook                    // what comes of it dying, or nil
 	leaves     []deed                  // and what that's made of
+	debug      bool                    // it's only for tests
 }
 
 func NewEnemy(id EnemyID, at Rank) Enemy {
@@ -124,3 +126,6 @@ func (e *Enemy) useStep() {
 		e.begin()
 	}
 }
+
+// Name is the display name before the enemy enters a rank.
+func (id EnemyID) Name() string { return NewEnemy(id, 0).Name() }

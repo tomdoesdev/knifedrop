@@ -37,13 +37,13 @@ type Cause struct {
 // sides is where each event goes. Anything that isn't here is left out.
 var sides = map[EventKind]func(Event) Side{
 	PlayerAttacked: happensToYou, AttackDodged: happensToYou, EnemyMissed: happensToYou, BlockGained: happensToYou, Healed: happensToYou,
-	ExertionRaised: happensToYou, Overexerted: happensToYou, PipsLocked: happensToYou, CardAdded: happensToYou, TrapCaught: happensToYou, ChainBroken: happensToYou,
+	ExertionRaised: happensToYou, Overexerted: happensToYou, PipsLocked: happensToYou, CardAdded: happensToYou, ChainBroken: happensToYou,
 	EnemyWaited: happensToYou, EnemyPrepared: happensToYou, EnemyWoundUp: happensToYou, EnemyJoined: happensToYou, EnemyRose: happensToYou,
 	EnemyHealed: happensToYou, PlacedLost: happensToYou,
 
 	EnemyHurt: yourDoing, EnemyDied: yourDoing, EnemyPushed: yourDoing, EnemyDragged: yourDoing, EnemyBroken: yourDoing, EnemyDelayed: yourDoing,
 	EnemyLostTurn: yourDoing, EnemyStood: yourDoing, EnemyStuck: yourDoing, PlayedAgain: yourDoing,
-	CardPlaced: yourDoing, StrikeLanded: yourDoing, TrapSprung: yourDoing,
+	CardPlaced: yourDoing, StrikeLanded: yourDoing,
 
 	AuraHurt: toWhom, HitStopped: toWhom,
 	AuraBrought: forWhom, AuraGained: forWhom, AuraEnded: forWhom, AuraRefused: forWhom,

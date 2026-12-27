@@ -59,9 +59,24 @@ func unsigned(c CardKind) (string, bool) {
 	return find(digits.FindAllString(places.ReplaceAllString(c.Text, ""), -1), func(n string) bool { return !seen[n] && !alwaysTrue(n, c) })
 }
 
-// alwaysTrue is for a number that's part of what a sign means, such as how far a push goes.
+// alwaysTrue is for a number that's part of what a sign means, such as how far a push goes, or
+// drawing a card, which doesn't say 1.
 func alwaysTrue(n string, c CardKind) bool {
-	return n == strconv.Itoa(pushRanks) && slices.Contains(slices.Concat(c.Signs...), Sign{Means: SignPushing}) || n == strconv.Itoa(c.Charges)
+	means := func(what string, always int) bool {
+		return n == strconv.Itoa(always) && slices.Contains(slices.Concat(c.Signs...), Sign{Means: what})
+	}
+	return means(SignPushing, pushRanks) || means(SignDrawing, 1) || means(SignBonusCard, 1) || n == strconv.Itoa(c.Charges)
+}
+
+func TestOneCardNeedsNoNumber(t *testing.T) {
+	c := CardKind{Text: "draw 1 card", Signs: []Signs{{{Means: SignDrawing}}}}
+	if n, ok := unsigned(c); ok {
+		t.Errorf("the sign for drawing a card already means %s", n)
+	}
+	c.Text = "draw 2 cards"
+	if _, ok := unsigned(c); !ok {
+		t.Error("it should need a number to mean 2")
+	}
 }
 
 // Nothing can be added to the game without a way to show it.
@@ -139,7 +154,7 @@ func TestReadSigns(t *testing.T) {
 
 // An enemy's plan says how hard it'll really hit, and not only what's in the file.
 func TestPlanSigns(t *testing.T) {
-	f := fightWith(NewEnemy("rat", 0))
+	f := fightWith(NewEnemy("debug_rat", 0))
 	f.giveAura(f.Enemies[0].num, "fierce", 2, Term{})
 	if lines := f.PlanSigns(f.Enemies[0]); len(lines) != 1 || lines[0].String() != "5 damage" {
 		t.Errorf("a Fierce rat's signs are %v", lines)

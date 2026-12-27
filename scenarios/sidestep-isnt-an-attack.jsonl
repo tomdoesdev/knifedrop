@@ -1,4 +1,4 @@
-{"note":"Sidestep is you moving, so it isn't an attack, and discarding it can't clear a Fumble. Dragging someone with a Haul is one, and can."}
-{"setup":{"seed":1,"hand":["fumble","sidestep","haul"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1"}]}}
-{"clear":"fumble","discard":["sidestep"],"fails":"discard 1 attack"}
-{"clear":"fumble","discard":["haul"],"expect":{"hand":["sidestep"]}}
+{"note":"Debug Swap is you moving, so it isn't an attack, and discarding it can't clear a Fumble. Dragging someone with a Debug Pull Hit is one, and can."}
+{"setup":{"seed":1,"hand":["fumble","debug_swap","debug_pull_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"clear":"fumble","discard":["debug_swap"],"fails":"discard 1 attack"}
+{"clear":"fumble","discard":["debug_pull_hit"],"expect":{"hand":["debug_swap"]}}

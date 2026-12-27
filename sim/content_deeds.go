@@ -289,12 +289,22 @@ func (in *interpreter) checkPromises() error {
 		if err := p.deed.checkNames(&in.content); err != nil {
 			return in.wrong(p.kind, p.id, ": %v", err)
 		}
+		in.hand(p.deed.deals)
 	}
 	return nil
 }
 
+// hand remembers that something puts a card in your hand.
+func (in *interpreter) hand(id CardID) {
+	if c, ok := in.cards[id]; ok {
+		c.handed = true
+		in.cards[id] = c
+	}
+}
+
 // onCard makes sure a card can do some deeds. Everything they name has been read by now.
 func (in *interpreter) onCard(d *definition, all []deed) []deed {
+	in.promise(d, all)
 	for _, do := range all {
 		if len(do.uses) > 0 {
 			d.fail("%s can't use %s, because that's for effects", do.name, do.uses[0])

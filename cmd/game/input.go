@@ -28,6 +28,16 @@ type zone struct {
 	lift       func()      // when you drag it away
 	drop       func()      // when you drag something onto it
 	tip        func() *tip // put together only when you're pointing at it
+	tag        sim.Keyword // if this is only one keyword on a card
+	clear      [2]float64  // the edges of what it's on, if that's wider, so a tip doesn't cover it
+}
+
+// edges are where a tip can start.
+func (z zone) edges() (left, right float64) {
+	if z.clear != [2]float64{} {
+		return z.clear[0], z.clear[1]
+	}
+	return z.x, z.x + z.w
 }
 
 func (z zone) has(x, y float64) bool {
@@ -60,7 +70,11 @@ func says(title string, lines ...string) *tip {
 func noting(name, words string, notes []sim.Note, more ...string) *tip {
 	t := says(name, sentence(words))
 	for _, n := range notes {
-		t.rows = append(t.rows, tipRow{sim.Signs{n.Sign}, n.Name + ": " + n.Text})
+		row := tipRow{text: n.Name + ": " + n.Text}
+		if n.Sign.Means != "" { // a keyword has no picture
+			row.signs = sim.Signs{n.Sign}
+		}
+		t.rows = append(t.rows, row)
 	}
 	t.rows = append(t.rows, says("", more...).rows...)
 	return t
@@ -84,7 +98,8 @@ func saying(title string, lines ...string) func() *tip {
 // pointer is what's under the mouse, and what it's holding.
 type pointer struct {
 	zones, last []zone
-	hot         string // what it's over
+	hot         string      // what it's over
+	tag         sim.Keyword // the one it's over, on that card
 	since       float64
 	held        string // what was pressed
 	fromX       float64
@@ -108,6 +123,17 @@ func (ptr *pointer) under(x, y float64) *zone {
 		}
 	}
 	return nil
+}
+
+// pointedAt is the zone the mouse is in now. A keyword's zone has the same ID as its card's, so this
+// looks for that one first.
+func (ptr *pointer) pointedAt() *zone {
+	for i := range ptr.zones {
+		if z := &ptr.zones[i]; z.id == ptr.hot && z.tag == ptr.tag {
+			return z
+		}
+	}
+	return named(ptr.zones, ptr.hot)
 }
 
 func (ptr *pointer) named(id string) *zone { return named(ptr.last, id) }
@@ -135,8 +161,9 @@ func (a *app) point() {
 	ptr, in := &a.ptr, a.in
 	z, moved := ptr.under(in.x, in.y), ptr.moves(in.x, in.y, a.now)
 	hot := ""
+	ptr.tag = ""
 	if z != nil {
-		hot = z.id
+		hot, ptr.tag = z.id, z.tag
 	}
 	if hot != ptr.hot {
 		ptr.hot, ptr.since = hot, a.now

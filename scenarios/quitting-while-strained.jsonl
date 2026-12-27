@@ -1,4 +1,5 @@
 {"note":"Quitting doesn't get rid of Strain. Start the fight again, and you have the ones you came in with, but not any you got during it."}
-{"run":{"seed":1,"adventurer":"marta","deck":["brace","brace","brace"],"added":["strain","strain"],"delve":{"id":"crown","row":["ogre"]}}}
-{"walk":true}
+{"run":{"seed":1,"adventurer":"debug_marta","deck":["debug_block","debug_block","debug_block"],"added":["strain","strain"],"delve":{"id":"debug_dungeon","row":["ogre"],"shape":{"columns":1,"rows":1},"links":[]}}}
+{"select":1}
+{"commit":true}
 {"reload":true,"expect":{"round":1,"strains":2,"run":{"strains":2}}}

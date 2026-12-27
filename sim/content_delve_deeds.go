@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"cmp"
 	"slices"
 
 	lua "github.com/yuin/gopher-lua"
@@ -73,9 +72,6 @@ func (in *interpreter) readRowDeeds(d *definition, list lua.LValue, field string
 
 // checkRowDeed makes sure there's an aura to give you. Auras are always read first.
 func (in *interpreter) checkRowDeed(d *definition, r rowDeed) {
-	if r.enemy != "" {
-		in.promise(d, []deed{{name: r.name, check: hasEnemyCalled(r.enemy)}})
-	}
 	if r.aura == "" {
 		return
 	}
@@ -105,8 +101,7 @@ func (in *interpreter) readHappenings(d *definition, field string) []rowDeed {
 	return all
 }
 
-func (r rowDeed) notToACard() bool  { return r.itself == nil }
-func (r rowDeed) neverStarts() bool { return r.starts == nil }
+func (r rowDeed) notToACard() bool { return r.itself == nil }
 
 // doing is whether a list has a deed in it.
 func doing(all []rowDeed, name string) bool {
@@ -138,38 +133,8 @@ func (d *definition) refuseRow(field string, all []rowDeed, wrong func(rowDeed) 
 	}
 }
 
-// readNearby reads lists of deeds, each for a different kind of neighbour.
-func (in *interpreter) readNearby(d *definition, field string, wrong func(who string, r rowDeed) bool) []nearby {
-	t, ok := d.get(field, lua.LTTable).(*lua.LTable)
-	if !ok {
-		return nil
-	}
-	var all []nearby
-	t.ForEach(func(k, v lua.LValue) {
-		who := k.String()
-		if k.Type() != lua.LTString || v.Type() != lua.LTTable {
-			d.fail("%s should be lists, each for a kind of card, such as { treasure = { ... } }", field)
-			return
-		}
-		does := in.readRowDeeds(d, v, field+"."+who)
-		d.refuseRow(field+"."+who, does, func(r rowDeed) bool { return wrong(who, r) })
-		all = append(all, nearby{who, does})
-	})
-	slices.SortFunc(all, func(a, b nearby) int { return cmp.Compare(a.who, b.who) }) // because Lua has no order
-	return all
-}
-
-// noUseBeside is whether a deed does nothing to a kind of neighbour.
-func noUseBeside(_ string, r rowDeed) bool { return r.near == nil }
-
-// noUseForEach is whether a deed does nothing for a kind of card, whatever's beside it. Only
-// monsters get anything from that.
-func (k DelveCardKind) noUseForEach(r rowDeed) bool { return !k.fights() || r.each == nil }
-
-// readFinds reads what happens at a stop on the map. It's described as what you find there,
-// so it can't be anything else.
-func (in *interpreter) readFinds(d *definition, field string, costs bool) []rowDeed {
-	return in.readRowList(d, field, func(r rowDeed) bool {
-		return r.found == nil && r.here == "" || r.costly && !costs || r.here != "" && costs
-	})
+// readFinds reads what happens at a stop on the map. It's described as what you find there, so it can't
+// be anything else. The way down is only for getting there.
+func (in *interpreter) readFinds(d *definition, field string, arriving bool) []rowDeed {
+	return in.readRowList(d, field, func(r rowDeed) bool { return r.found == nil && (r.here == "" || !arriving) })
 }

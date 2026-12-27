@@ -82,7 +82,6 @@ const (
 	SignDiscarding = "drop"
 	SignChaining   = "chain"
 	SignHoldingOn  = "held"
-	SignSpringing  = "spring"
 
 	// The board.
 	SignDanger     = "danger"
@@ -90,13 +89,17 @@ const (
 	SignItems      = "items"
 	SignCamping    = "camp"
 	SignGoingDown  = "stairs"
-	SignLearning   = "experience"
+	SignLearning   = "memories"
+	SignStar       = "star"
+	SignFragment   = "fragment"
+	SignImbuing    = "imbue" // a slot for one
+	SignSlot       = "bag"   // for equipment
+	SignForgetting = "forget"
 	SignCollar     = "collar"
 	SignResting    = "rest"
 	SignGrowing    = "grow"
 	SignYou        = "you"
 	SignThem       = "them"
-	SignNeighbours = "beside"
 )
 
 // meanings is all of those, so that a mistake in a Lua file can be found.
@@ -104,8 +107,8 @@ var meanings = []string{
 	SignThen, SignOr, SignNo, SignDamaging, SignShooting, SignSweeping, SignTwice, SignBlocking, SignHealing, SignHurting, SignDying, SignBreaking, SignDelaying, SignMissing, SignDodged,
 	SignPushing, SignDragging, SignSwapping, SignStepping, SignRetreats, SignSummoning, SignEveryone, SignReeling, SignPreparing, SignThrough, SignSuper, SignExerting, SignBreathing,
 	SignOverexerts, SignLocking, SignEnding, SignLater, SignEachTurn, SignStarting, SignQuickly, SignAnyCard, SignAttackCard, SignBadCard, SignDrawing, SignBonusCard, SignFinding,
-	SignClearing, SignDiscarding, SignChaining, SignHoldingOn, SignSpringing, SignDanger, SignThreat, SignItems, SignCamping, SignGoingDown, SignLearning, SignCollar, SignResting, SignGrowing,
-	SignYou, SignThem, SignNeighbours,
+	SignClearing, SignDiscarding, SignChaining, SignHoldingOn, SignDanger, SignThreat, SignItems, SignCamping, SignGoingDown, SignLearning, SignCollar, SignResting, SignGrowing,
+	SignYou, SignThem, SignStar, SignFragment, SignImbuing, SignSlot, SignForgetting,
 }
 
 // Meanings is every word that a sign can use, for checking that they can all be drawn.
@@ -128,7 +131,6 @@ var signNames = map[string]string{
 	SignEveryone:   "everyone else",
 	SignReeling:    "off balance",
 	SignShooting:   "ranged damage",
-	SignSpringing:  "trap",
 	SignStepping:   "move",
 	SignSuper:      "in range",
 	SignThrough:    "past block",
@@ -337,7 +339,7 @@ var momentSigns = map[When]Signs{
 	onFightStart: means(SignStarting), onAttack: means(SignAttackCard), onBlow: means(SignDamaging), onBreak: means(SignBreaking),
 	onBlind: means(SignMissing), onDodge: means(SignDodged), onHurt: means(SignHurting), onUnhurt: means(SignNo, SignHurting),
 	onKill: means(SignDying), onHit: means(SignDamaging), onPush: means(SignPushing), onCollide: means(SignPushing), onChain: means(SignChaining), onFinisher: means(SignBonusCard),
-	onClear: means(SignBadCard, SignClearing), onOverexert: means(SignOverexerts), onWait: means(SignNo, SignAnyCard), onStrike: means(SignLater),
+	onClear: means(SignBadCard, SignClearing), onOverexert: means(SignOverexerts), onWait: means(SignNo, SignAnyCard), onStrike: means(SignLater), onPlay: means(SignAnyCard),
 }
 
 // statSigns is how to say that something adds to a number in the rules.
@@ -349,8 +351,6 @@ var statSigns = map[Stat]func(n int) Signs{
 	ExtraTurns:     plus(nil, SignDelaying),
 	FewerTurns:     func(n int) Signs { return Signs{{Means: SignDelaying, N: -n}} },
 	BreathGained:   plus(nil, SignBreathing),
-	ExtraPips:      plus(nil, SignExerting),
-	HandSize:       plus(nil, SignAnyCard),
 	BreathLost:     func(n int) Signs { return Signs{{Means: SignBreathing, N: -n}} },
 	MaxHealthLost:  func(n int) Signs { return Signs{{Means: SignHealing, N: -n}} },
 }
@@ -384,6 +384,15 @@ func (p part) signs(c *content, stacks int, on holder) []Signs {
 		coin.N, coin.On = 0, on
 		lines = append(lines, Signs{coin})
 	}
+	for _, r := range p.rewords {
+		lines = append(lines, r.signs())
+	}
+	return append(lines, p.atMoments(s)...)
+}
+
+// atMoments is what it does whenever something happens.
+func (p part) atMoments(s signing) []Signs {
+	var lines []Signs
 	for _, k := range moments {
 		if when, ok := momentSigns[k.when]; ok {
 			lines = append(lines, s.when(when, p.does[k.when])...)
@@ -398,27 +407,14 @@ func (a Aura) signs(c *content, stacks int, on holder) []Signs {
 	for _, p := range a.parts {
 		lines = append(lines, p.signs(c, min(stacks, a.MaxStacks), on)...)
 	}
-	cards := a.shuffled()
-	bad := countWhere(cards, func(id CardID) bool { return c.cards[id].Catches() || c.cards[id].Negative() })
-	good := len(cards) - bad
-	for _, more := range []Sign{{Means: SignBadCard, N: bad * stacks, Plus: true}, {Means: SignSpringing, N: good * stacks, Plus: true}} {
-		if more.N > 0 {
-			lines = append(lines, Signs{more})
-		}
+	if n := len(a.shuffled()) * stacks; n > 0 {
+		lines = append(lines, Signs{{Means: SignBadCard, N: n, Plus: true}})
 	}
 	return lines
 }
 
 // Signs is what an aura does, with every stack counted.
 func (a AuraOn) Signs() []Signs { return a.signs(loaded, a.Stacks, a.on) }
-
-// Signs is what a talent does in every fight, apart from giving you cards.
-func (t Talent) Signs() []Signs {
-	if !t.helps {
-		return nil
-	}
-	return AuraID(t.ID).Kind().signs(loaded, 1, youHave)
-}
 
 // ownSigns are typed into a Lua file, for something that a script does, or that only the
 // rules know about. An "n" in one is how strong it is.

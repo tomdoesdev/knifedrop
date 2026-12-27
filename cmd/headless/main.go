@@ -16,7 +16,7 @@ import (
 
 func main() {
 	log.SetFlags(0)
-	if err := session.LoadContent(); err != nil {
+	if err := session.LoadDebugContent(); err != nil {
 		log.Fatal(err)
 	}
 	files := os.Args[1:]

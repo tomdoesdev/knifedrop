@@ -6,106 +6,26 @@ import (
 	"strings"
 )
 
-// beside is the card on each side of a place, if there is one, on the same floor.
-func (d *Delve) beside(i int) []int {
-	var found []int
-	for _, j := range []int{i - 1, i + 1} {
-		if board.sameFloor(i, j) && d.Row[j] != nil {
-			found = append(found, j)
-		}
-	}
-	return found
-}
-
-// Link is two places where one card is affecting the other.
-type Link struct{ From, To int }
-
-// Spoil is what a card will turn into once you've dealt with it.
-type Spoil struct {
-	Place int
-	ID    DelveCardID
-	Level int
-}
-
 // Clash is everyone you'd fight together from one place on the board, and what the
 // board does to them and you.
 type Clash struct {
-	Followers  int
 	From, Last int
 	Cards      []*DelveCard
 	Enemies    []Enemy
 	OpeningAuras
 	Why    []string // what caused all that
-	Spoils []Spoil
-	Links  []Link
 	Keeper bool
 	Tired  bool
 	Rested bool
 	Danger int
 }
 
-// clashAt works out who you'd fight: every monster up to an empty place, a card that
-// isn't one, or the end of the floor.
-func (d *Delve) clashAt(from int) Clash {
-	if d.Stair != nil {
-		return d.stairClash(from)
-	}
-	return d.placedClash(from)
-}
-
-func (d *Delve) placedClash(from int) Clash {
-	at := d.monstersFrom(from)
-	m := &muster{Clash: Clash{From: from, Last: at[len(at)-1]}, d: d, at: at, kinds: map[DelveCardID]bool{}}
-	for _, i := range at {
-		card := d.Row[i]
-		m.kinds[card.ID] = true
-		// Leave room for the whole Keeper band without changing board order
-		// or separating anyone from the opening auras of their card.
-		if card.Kind().Kind == KeeperCard {
-			m.reserved += len(card.band())
-		}
-	}
-	m.joinFollowers()
-	for _, i := range at {
-		m.add(i)
-	}
-	if m.Keeper {
-		m.addLate()
-	}
-	m.arrive()
-	m.assessFight()
-	m.faceRoom()
-	if deep := ruled(onDeeper, d.Level-1, "Your level of the dungeon"); deep != nil {
-		m.AllEnemies = append(m.AllEnemies, deep...)
-		m.because("Every enemy has %s, because you're deep in the dungeon", stackedUp(deep))
-	}
-	m.Enemies = lineUp(m.who)
-	if m.Keeper {
-		neverWaits(m.Enemies, d.Plan().Keeper.Kind().Bands[0][0])
-	}
-	return m.Clash
-}
-
-// monstersFrom is the places of everyone who'd fight together. Nobody comes up or down
-// the stairs to join in.
-func (d *Delve) monstersFrom(from int) []int {
-	var at []int
-	for i := from; board.sameFloor(from, i) && d.Row[i] != nil && d.Row[i].Kind().fights(); i++ {
-		at = append(at, i)
-	}
-	return at
-}
-
-// arrive is how you are when you get there, which depends on the gaps you left.
+// arrive is how you are when you get there, which depends on when you last rested.
 func (m *muster) arrive() {
 	m.Tired, m.Rested = m.d.Tired, m.d.Rested
 	switch {
 	case m.Tired:
-		why := "You didn't leave a gap after the last fight"
-		if m.d.Stair != nil {
-			why = "You haven't rested since the last fight"
-		}
-		m.start(onTired, why)
+		m.start(onTired, "You haven't rested since the last fight")
 	case m.Rested:
 		m.start(onRested, "You rested just before this fight")
 	}
@@ -121,11 +41,9 @@ func (m *muster) start(rule, why string) {
 // muster is a Clash that's still being worked out.
 type muster struct {
 	Clash
-	d        *Delve
-	at       []int                // the places with monsters in them
-	kinds    map[DelveCardID]bool // which monsters those are
-	who      []EnemyID            // in the same order as Auras
-	reserved int                  // places still owed to the Keeper and escorts
+	d     *Delve
+	kinds map[DelveCardID]bool // which monsters those are
+	who   []EnemyID            // in the same order as Auras
 }
 
 func (m *muster) because(format string, args ...any) {
@@ -135,42 +53,12 @@ func (m *muster) because(format string, args ...any) {
 // join brings enemies into the fight, who all start with the same auras.
 func (m *muster) join(ids []EnemyID, auras []AuraStack) {
 	for _, id := range ids {
-		if len(m.who)+m.reserved >= mostRanked {
+		if len(m.who) >= mostRanked {
 			return // there's no more room to wait
 		}
 		m.who = append(m.who, id)
 		m.Auras = append(m.Auras, slices.Clone(auras))
 	}
-}
-
-// add brings in the monsters from one place, with whatever the board does to them.
-func (m *muster) add(i int) {
-	card := m.d.Row[i]
-	m.Cards = append(m.Cards, card)
-	s := &side{muster: m, card: card, k: card.Kind()}
-	s.meetNeighbours(i)
-	s.keepCompany()
-	if s.k.Kind == KeeperCard {
-		m.reserved -= len(card.band())
-		m.Keeper = true
-		for _, a := range ruled(onCollar, m.d.Collars, "The collars you found") {
-			s.give(a, "the collars you found")
-		}
-	}
-	s.bringEveryone()
-	if s.k.Becomes != "" {
-		better := len(card.Pile)
-		if len(m.kinds) > 1 {
-			better++
-		}
-		m.Spoils = append(m.Spoils, Spoil{i, s.k.Becomes, min(TopLevel, card.Level+better)})
-	}
-}
-
-// bringEveryone gives them whatever their level lets them do, and brings them into the
-// fight.
-func (s *side) bringEveryone() {
-	s.bringTeam(s.card.Who())
 }
 
 func (s *side) bringTeam(team []EnemyID) {
@@ -219,54 +107,6 @@ func (s *side) give(a AuraStack, why string) {
 	}
 }
 
-// meetNeighbours is what the cards beside them do, apart from the other monsters
-// in the fight.
-func (s *side) meetNeighbours(i int) {
-	for _, j := range s.d.beside(i) {
-		if !slices.Contains(s.at, j) {
-			s.changedBy(i, j)
-		}
-	}
-	for _, near := range s.k.forEach {
-		s.countEach(i, near)
-	}
-}
-
-// changedBy is what one card does to the monsters beside it.
-func (s *side) changedBy(i, j int) {
-	other := s.d.Row[j]
-	for _, near := range other.Kind().beside {
-		if !s.k.matches(near.who) {
-			continue
-		}
-		for _, r := range near.does {
-			s.give(r.gives(r.n.At(other.Level), other.Kind().Name), "the "+other.Kind().Name)
-			s.link(i, j, r.n.At(other.Level) > 0)
-		}
-	}
-}
-
-// countEach is what they get for every neighbour of some kind that isn't in the fight.
-func (s *side) countEach(i int, near nearby) {
-	count := 0
-	for _, j := range s.d.neighbours(i, near.who) {
-		if !slices.Contains(s.at, j) {
-			count++
-			s.link(i, j, true)
-		}
-	}
-	for _, r := range near.does {
-		s.give(r.gives(count*r.n.At(s.card.Level), "What's beside it"), "the "+s.k.called(near.who)+" beside it")
-	}
-}
-
-// link joins two places if one affects the other.
-func (s *side) link(i, j int, affects bool) {
-	if affects {
-		s.Links = append(s.Links, Link{i, j})
-	}
-}
-
 // keepCompany is what they get from any other kind of monster that's there.
 func (s *side) keepCompany() {
 	for _, p := range loaded.pairs {
@@ -280,7 +120,7 @@ func (s *side) keepCompany() {
 func (d *Delve) waiting() []*DelveCard {
 	var late []*DelveCard
 	for _, c := range d.Hand {
-		if c.Kind().Kind == Monsters && len(late) < mostWaiting {
+		if c.Kind().Kind == Monsters {
 			late = append(late, c)
 		}
 	}
@@ -295,26 +135,17 @@ func (c *DelveCard) worth() Worth {
 	return Worth{Items: k.Items.At(c.Level), Collars: k.Collars.At(c.Level)}
 }
 
-// neighbours is every card beside a place that matches something.
-func (d *Delve) neighbours(i int, who string) []int {
-	return slices.DeleteFunc(d.beside(i), func(j int) bool { return !d.Row[j].Kind().matches(who) })
-}
-
 // Ahead is what would happen if you walked the board now, apart from the fights
 // themselves. It can't know what they'll cost you.
 type Ahead struct {
 	Route   []Passage // projected timeline, including a forced battle before an event
 	Clashes []Clash
 	Prizes  []Payout
-	Judged  []Judged
-	Rests   []int    // empty places just before a fight, where you'd catch your breath
-	Links   []string // how each place is joined to the one before it: "fight", "effect", or not at all
-	Above   []string // and to the one above it
 
 	// How each would change.
 	Health, Threat, Strain, Items int
 
-	Experience, Memories int
+	Memories int
 
 	Keeper bool // threat fills up on the way, or as the round ends
 	Dies   bool
@@ -323,86 +154,19 @@ type Ahead struct {
 // Ahead finds out by walking a copy of the board, and winning every fight. So it
 // can't disagree with what really happens.
 func (r *Run) Ahead() Ahead {
-	if r.Delve != nil && r.Delve.Stair != nil {
-		return r.stairAhead()
-	}
 	if r.Delve == nil {
 		return Ahead{}
 	}
-	return r.placedAhead()
+	return r.stairAhead()
 }
 
-func (r *Run) placedAhead() Ahead {
-	n := len(r.Delve.Row)
-	nothing := Ahead{Links: make([]string, n), Above: make([]string, n)}
-	if !r.Between() || r.Delve.Phase != Placing && r.Delve.Phase != Walking {
-		return nothing
-	}
-	v := newDelver(r.Person.clone(), r.Delve.asWalked(), r.seed)
-	v.looking = true
-	a := v.walkAhead()
-	var effects []Link
-	a.Links, a.Above = nothing.Links, nothing.Above
-	a.Prizes, a.Judged = v.prizes, v.judged
-	for _, clash := range a.Clashes {
-		effects = append(effects, clash.Links...)
-	}
-	for _, l := range effects {
-		a.join(l, "effect")
-	}
-	for _, clash := range a.Clashes { // last, because being in one fight matters more
-		a.join(Link{clash.From, clash.Last}, "fight")
-	}
-	a.Health, a.Threat, a.Strain = v.Health-r.Health, v.Threat-r.Threat, v.strains()-r.strains()
-	a.Items = v.count(ItemFound)
-	a.Memories = v.Memories - r.Memories
-	a.Experience = a.Memories*ExperienceFor + v.Experience - r.Experience
-	return a
-}
-
-// join marks every place from one end of a link to the other. If there are stairs
-// between them, one is above the other.
-func (a *Ahead) join(l Link, how string) {
-	from, to := min(l.From, l.To), max(l.From, l.To)
-	if !board.sameFloor(from, to) {
-		a.Above[to] = how
-		return
-	}
-	for i := from + 1; i <= to; i++ {
-		a.Links[i] = how
-	}
-}
-
-// walkAhead walks to the end of the round, or as far as you'd get.
-func (v *delver) walkAhead() (a Ahead) {
-	d := v.Delve
-	atDoor := d.Door
-	for v.outcome == Ongoing && d.Door == atDoor {
-		i := d.next()
-		if i == len(d.Row) {
-			v.collect()
-			v.payOwed()
-			v.settle()
-			break
-		}
-		if i > d.At+1 && d.Row[i].Kind().fights() {
-			a.Rests = append(a.Rests, i-1)
-		}
-		v.nextPlace()
-		a.Clashes = append(a.Clashes, v.winAhead()...)
-	}
-	a.Keeper, a.Dies = d.Door != atDoor, v.outcome == Lost
-	return a
-}
-
-// winAhead is the fight you've just reached, if there is one. You win it, but it can't know
-// how, or what you'd leave standing.
+// winAhead advances the forecast past a fight without running combat.
 func (v *delver) winAhead() []Clash {
 	if v.met == nil {
 		return nil
 	}
 	c := *v.met
 	v.met = nil
-	v.beat(nil, Fought{})
+	v.beatStair(nil)
 	return []Clash{c}
 }

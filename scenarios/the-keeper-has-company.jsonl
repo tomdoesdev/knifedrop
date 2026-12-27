@@ -1,3 +1,4 @@
-{"note": "No Keeper is alone. Two others are always there, and his health is lower to make up for it."}
-{"run": {"seed": 1, "deck": ["punch"], "delve": {"id": "chapel", "row": ["abbess!"]}}}
-{"walk": true, "expect": {"enemies": [{"at": "r1", "id": "drowned"}, {"at": "r2", "id": "drowned"}, {"at": "r3", "id": "abbess", "health": 42}]}}
+{"note":"No Keeper is alone. Two others are always there."}
+{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_chapel","row":["unknown_memory"],"shape":{"columns":1,"rows":1},"links":[]},"threat":99}}
+{"select":1}
+{"commit":true,"expect":{"enemies":[{"at":"r1","id":"drowned"},{"at":"r2","id":"drowned"},{"at":"r3","id":"abbess"}]}}

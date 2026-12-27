@@ -1,10 +1,11 @@
-{"note":"Pip starts with five slots. Any equipment fits in any of them, but a sixth piece has to wait for something to come off."}
-{"run":{"seed":1,"adventurer":"pip","deck":["burning_gauntlet","greatsword","greatsword","bell_charm","buckler","iron_boots"],"delve":{"id":"crown","row":["ogre[ogre]"]}}}
-{"equip":"burning_gauntlet"}
-{"equip":"greatsword"}
-{"equip":"greatsword"}
-{"equip":"bell_charm"}
-{"equip":"buckler","expect":{"run":{"slots":5}}}
-{"equip":"iron_boots","fails":"slot"}
-{"unequip":"greatsword"}
-{"equip":"iron_boots","expect":{"loadout":["burning_gauntlet","greatsword","bell_charm","buckler","iron_boots"]}}
+{"note":"Debug Pip starts with five slots. Any equipment fits in any of them, but a sixth piece has to wait for something to come off."}
+{"run":{"seed":1,"adventurer":"debug_pip","deck":["debug_gauntlet","debug_sword","debug_sword","debug_bell","debug_shield","debug_boots"],"delve":{"id":"debug_dungeon","row":["ogre[debug_ogre]"],"shape":{"columns":1,"rows":1},"links":[]}}}
+{"select":1}
+{"equip":"debug_gauntlet"}
+{"equip":"debug_sword"}
+{"equip":"debug_sword"}
+{"equip":"debug_bell"}
+{"equip":"debug_shield","expect":{"run":{"slots":5}}}
+{"equip":"debug_boots","fails":"slot"}
+{"unequip":"debug_sword"}
+{"equip":"debug_boots","expect":{"loadout":["debug_gauntlet","debug_sword","debug_bell","debug_shield","debug_boots"]}}

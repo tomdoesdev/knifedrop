@@ -145,9 +145,19 @@ func (p pen) fitted(h hand, size, x, y, room float64, c color.RGBA, a align, s s
 
 // fittedParagraph is one that gets smaller until it's no taller than there's room for.
 func (p pen) fittedParagraph(size, x, y, room, tall float64, c color.RGBA, s string) {
+	p.paragraph(plain, p.kit.fits(size, room, tall, s), x, y, room, c, middle, s)
+}
+
+// fittedParagraphLeft is the same, but it starts at x.
+func (p pen) fittedParagraphLeft(size, x, y, room, tall float64, c color.RGBA, s string) {
+	p.paragraph(plain, p.kit.fits(size, room, tall, s), x, y, room, c, left, s)
+}
+
+// fits is how big the words of a paragraph can be, for it to be no taller than this.
+func (k *kit) fits(size, room, tall float64, s string) float64 {
 	const smallest, step = 13, 1.24
-	for size > smallest && float64(len(p.kit.wrap(plain, size, room, s)))*size*step > tall {
+	for size > smallest && float64(len(k.wrap(plain, size, room, s)))*size*step > tall {
 		size--
 	}
-	p.paragraph(plain, size, x, y, room, c, middle, s)
+	return size
 }

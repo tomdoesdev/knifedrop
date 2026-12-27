@@ -13,7 +13,7 @@ func TestReactionsHappenInOrder(t *testing.T) {
 		aura { id = "x", name = "X", effects = { first = true } }
 		aura { id = "y", name = "Y", effects = { second = 2 } }`)
 	for _, had := range [][]AuraID{{"x", "y"}, {"y", "x"}} {
-		f := fightWith(NewEnemy("ogre", 0))
+		f := fightWith(NewEnemy("debug_ogre", 0))
 		f.Health = 20
 		for _, id := range had {
 			f.SetAura(You, AuraStack{Aura: id, Stacks: 1})
@@ -33,7 +33,7 @@ func TestReactionsHappenInOrder(t *testing.T) {
 func TestOnceATurn(t *testing.T) {
 	withContent(t, `effect { id = "one", name = "One", text = "?", on_clear = { block(1) }, on_chain = { block(1) }, once_a_turn = true }
 		aura { id = "x", name = "X", effects = { one = true } }`)
-	f := fightWith(NewEnemy("ogre", 0))
+	f := fightWith(NewEnemy("debug_ogre", 0))
 	f.SetAura(You, AuraStack{Aura: "x", Stacks: 1})
 	for turn := range 2 {
 		f.happens(You, onClear, moment{})
@@ -55,9 +55,9 @@ func TestOnceATurn(t *testing.T) {
 // What a card does goes in the order it's written, and follows whoever it's moved.
 func TestDeedsFollowWhoTheyMove(t *testing.T) {
 	lib := withContent(t, `aura { id = "z", name = "Z", text = "?", on_turn = { mend(1) } }
-		card { on_play={use_up()},cost=1,id = "x", name = "X", on_use = { push(), damage(5), delay() } }
-		card { on_play={use_up()},cost=1,id = "y", name = "Y", on_use = { damage(99), sweep(1), gain("z") } }`)
-	f := fightWith(NewEnemy("ogre", 0), NewEnemy("ogre", 1), NewEnemy("ogre", 2))
+		card { cost=1,id = "x", name = "X", on_use = { push(), damage(5), delay() } }
+		card { cost=1,id = "y", name = "Y", on_use = { damage(99), sweep(1), gain("z") } }`)
+	f := fightWith(NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 1), NewEnemy("debug_ogre", 2))
 	pushed := f.Enemies[0].num
 	lib.cards["x"].Play(f, 0)
 	if e := f.Enemies[f.enemyNumbered(pushed)]; e.At != 2 || e.Health != e.MaxHealth()-5 || e.delays != 1 {
@@ -82,7 +82,7 @@ func TestWhyAnAuraWent(t *testing.T) {
 		"giver": {func(f *Fight, _ Subject) { f.kill(1) }, 0, 1},
 		"spent": {func(f *Fight, who Subject) { f.spend(who, "x", 1, true) }, 0, 0},
 	} {
-		f := fightWith(NewEnemy("ogre", 0), NewEnemy("ogre", 1))
+		f := fightWith(NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 1))
 		who, giver := f.Enemies[0].num, f.Enemies[1].num
 		f.as(source{enemy: giver}, func() { f.giveAura(who, "x", 1, Term{}) })
 		if test.ends(f, who); f.Stacks(You, "late") != test.late || f.Stacks(You, "alone") != test.alone {
@@ -95,7 +95,7 @@ func TestWhyAnAuraWent(t *testing.T) {
 func TestMultiplyingNumbers(t *testing.T) {
 	withContent(t, `effect { id = "e", name = "E", text = "?", on_wait = { block(n * size), heal(2 * n) } }
 		aura { id = "x", name = "X", effects = { e = 3 } }`)
-	f := fightWith(NewEnemy("ogre", 0))
+	f := fightWith(NewEnemy("debug_ogre", 0))
 	f.Health = 20
 	f.SetAura(You, AuraStack{Aura: "x", Stacks: 1})
 	f.happens(You, onWait, moment{size: 2})
@@ -125,9 +125,9 @@ func TestAMoveCanDoSeveralThings(t *testing.T) {
 func TestShiftingOnlySoFar(t *testing.T) {
 	withContent(t, `aura { id = "x", name = "X", max_stacks = 3, text = "?", before_shift = function(game, me, shift) return shift.stacks end }`)
 	for reach, want := range []error{ErrNoShift, ErrNoRoom, nil} {
-		f := fightWith(NewEnemy("ogre", 0))
+		f := fightWith(NewEnemy("debug_ogre", 0))
 		f.SetAura(You, AuraStack{Aura: "x", Stacks: reach})
-		f.Placed = []Placed{{Num: 1, Card: "totem", At: 2}}
+		f.Placed = []Placed{{Num: 1, Card: "debug_stand", At: 2}}
 		if err := f.canShift(Command{Kind: Shift, Index: 1, Target: 4}); !errors.Is(err, want) {
 			t.Errorf("moving it 2 ranks when you can move it %d: got %v, want %v", reach, err, want)
 		}

@@ -40,7 +40,7 @@ const (
 
 // untils is all of them, and how to say each one.
 var untils = map[Until]string{
-	untilHit: "until the next hit", untilAttack: "until your next attack", untilDeath: "until the enemy that gave it is defeated",
+	untilHit: "until the next hit", untilAttack: "until your next attack", untilDeath: "until the enemy that gave it is defeated (pauses while that enemy is off balance or Stunned)",
 	atRest: "until you rest", atLevelEnd: "until you go down a level", atRunEnd: "for the rest of the run",
 }
 
@@ -123,6 +123,7 @@ type Effect struct {
 	own       ownSigns   // what it does in signs, if they can't be worked out
 	keepsUp   AuraID     // another aura that you have because of it. keeping.go explains it
 	howMuch   question[int]
+	rewords   []rewording // what it does to the keywords on your cards
 	hooks
 }
 
@@ -143,11 +144,9 @@ const (
 	BreathLost    Stat = "breath_lost"
 	BreathGained  Stat = "breath_gained"
 	MaxHealthLost Stat = "max_health_lost" // a percentage
-	ExtraPips     Stat = "extra_pips"      // on your exertion bar
-	HandSize      Stat = "hand_size"       // how many more cards you can hold as a turn starts
 )
 
-var stats = []Stat{DamageDealt, DamageTaken, DamageStopped, DamageReturned, FewerTurns, BreathGained, ExtraTurns, BreathLost, MaxHealthLost, ExtraPips, HandSize}
+var stats = []Stat{DamageDealt, DamageTaken, DamageStopped, DamageReturned, FewerTurns, BreathGained, ExtraTurns, BreathLost, MaxHealthLost}
 
 // ending is why an aura went away.
 type ending string
@@ -174,6 +173,8 @@ type Aura struct {
 	own   string   // what else it does, in words, if its effects don't say
 	more  stacking // what getting more of it does
 	harms bool     // it's bad for whoever has it, whatever its effects are
+
+	hidden bool // it belongs to a card, a fragment or a class, so it's shown there instead
 }
 
 // stacking is what happens when someone gets more of an aura. It depends on the aura, and

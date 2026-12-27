@@ -118,13 +118,9 @@ func (a *app) choose(from string, i int) {
 
 // gives is choosing a card to give up, if that's what you're doing.
 func (a *app) gives(i int) bool {
-	most := a.view.Drop
-	if most == 0 {
-		c := a.held()
-		if c == nil || !c.Clears || a.from == "hand" && a.which == i {
-			return false
-		}
-		most = len(a.view.Hand)
+	c := a.held()
+	if c == nil || !c.Clears || a.from == "hand" && a.which == i {
+		return false
 	}
 	if !a.view.Hand[i].Spare {
 		return true
@@ -134,18 +130,11 @@ func (a *app) gives(i int) bool {
 		return true
 	}
 	a.giving = append(a.giving, i)
-	a.giving = a.giving[max(0, len(a.giving)-most):] // the first goes back if it's one too many
 	return true
 }
 
 func (a *app) clearIt() {
 	a.do(sim.Command{Kind: sim.ClearCard, Index: a.which, Discard: a.giving})
-}
-
-func (a *app) dropThem() {
-	if len(a.giving) == a.view.Drop {
-		a.do(sim.Command{Kind: sim.DropCards, Discard: a.giving})
-	}
 }
 
 // dropped is letting go of a card in the middle of the screen.
@@ -173,14 +162,7 @@ func (a *app) finds(id sim.CardID) {
 	}
 }
 
-// endTurn doesn't do anything while you've still got to drop some cards.
-func (a *app) endTurn() {
-	if a.view.Drop > 0 {
-		a.dropThem()
-		return
-	}
-	a.do(sim.Command{Kind: sim.EndTurn})
-}
+func (a *app) endTurn() { a.do(sim.Command{Kind: sim.EndTurn}) }
 
 var numberKeys = []ebiten.Key{ebiten.Key1, ebiten.Key2, ebiten.Key3, ebiten.Key4, ebiten.Key5, ebiten.Key6, ebiten.Key7, ebiten.Key8, ebiten.Key9}
 var gearKeys = []ebiten.Key{ebiten.KeyZ, ebiten.KeyX, ebiten.KeyC, ebiten.KeyV, ebiten.KeyB}
@@ -256,8 +238,6 @@ func (a *app) pointedTarget() int {
 func (a *app) confirm() {
 	c := a.held()
 	switch {
-	case a.view.Drop > 0:
-		a.dropThem()
 	case c == nil:
 	case c.Clears && (len(a.giving) > 0 || len(c.Targets) == 0):
 		a.clearIt()

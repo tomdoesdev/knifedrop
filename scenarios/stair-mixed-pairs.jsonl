@@ -1,5 +1,5 @@
 {"note":"Five enemies pair from the front. Neither of the final two Ghouls can change this."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","shape":{"columns":1,"rows":5},"row":["skeletons","rats","skeletons","ghouls","ghouls"],"links":[[1],[1],[1],[1]],"hand":[],"path":["camp"]},"threat":0}}
+{"run":{"seed":1,"deck":["debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_hit","debug_block","debug_block","debug_block","debug_block"],"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":5},"row":["skeletons","rats","skeletons","ghouls","ghouls"],"links":[[1],[1],[1],[1]],"hand":[],"path":["debug_camp"]},"threat":0}}
 {"select":1}
 {"select":2}
 {"select":3}

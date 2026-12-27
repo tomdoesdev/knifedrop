@@ -15,7 +15,6 @@ type clock struct {
 	left    int  // turns until it lands, counting this one
 	taken   int  // damage from hits since it started
 	delays  int  // how many times you've delayed it
-	extra   int  // turns that auras added, or took away
 	reeling bool // you broke its last one, so it starts this one as time passes
 }
 
@@ -26,7 +25,7 @@ func (m Move) turns() int { return max(1, m.Turns) }
 func (e *Enemy) begin() {
 	m := e.move()
 	more := e.extraWindup(m)
-	e.clock, e.worn = clock{left: m.turns() + more, extra: more, taken: e.worn}, 0
+	e.clock, e.worn = clock{left: m.turns() + more, taken: e.worn}, 0
 }
 
 // extraWindup never turns a quick hit or a preparation into a slow attack.
@@ -96,7 +95,7 @@ func (f *Fight) Attack(e Enemy) int {
 	if e.reeling || f.willMiss(e) {
 		return 0
 	}
-	return f.damageFrom(e, e.move())
+	return f.lookingAhead(max(0, f.Lands(e)-1), func() int { return f.damageFrom(e, e.move()) })
 }
 
 // PlannedDamage is how hard an enemy will hit if you end your turn now.

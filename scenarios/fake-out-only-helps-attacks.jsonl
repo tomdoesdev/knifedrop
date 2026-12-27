@@ -1,4 +1,4 @@
-{"note":"If what Fake Out draws isn't an attack, it costs the same as ever."}
-{"setup":{"seed":1,"hand":["fake_out"],"draw":["guard","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"enemies":[{"id":"ogre","at":"r1","health":60}]}}
-{"play":"fake_out","expect":{"exertion":1,"hand":["guard"]}}
-{"play":"guard","expect":{"exertion":3}}
+{"note":"If what Debug Set Up draws isn't an attack, it costs the same as ever."}
+{"setup":{"seed":1,"hand":["debug_set_up"],"draw":["debug_big_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","health":60}]}}
+{"play":"debug_set_up","expect":{"exertion":1,"hand":["debug_big_block"]}}
+{"play":"debug_big_block","expect":{"exertion":3}}

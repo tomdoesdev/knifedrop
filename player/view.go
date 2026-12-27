@@ -33,7 +33,6 @@ type View struct {
 	NextBar    int         `json:"nextBar"` // where the bar would be next turn if you stopped now
 	NextLocked int         `json:"nextLocked"`
 	Winded     bool        `json:"winded"`
-	Drop       int         `json:"drop"`   // how many cards you have to discard before you can do anything else
 	Auras      []Aura      `json:"auras"`  // yours
 	Chains     []Chain     `json:"chains"` // the ones you've started this turn
 	Enemies    []Enemy     `json:"enemies"`
@@ -71,16 +70,14 @@ type View struct {
 	Adventurer  Adventurer `json:"adventurer"`
 	CanAbility  bool       `json:"canAbility"`
 
-	Memories  int `json:"memories"`  // to spend on talents
-	Keepsakes int `json:"keepsakes"` // to open trees with
+	Class      Class     `json:"class"`
+	Second     *Class    `json:"second,omitempty"` // once you've found out
+	Fragments  []Carried `json:"fragments"`        // the ones you're carrying
+	ImbueSlots int       `json:"imbueSlots"`       // for fragments, counting the ones you've used
+	Imbued     int       `json:"imbued"`           // how many of those you've used
+	Own        []Own     `json:"own"`              // each of your own cards, by itself
 
-	Experience    int `json:"experience"`    // towards your next memory
-	ExperienceFor int `json:"experienceFor"` // how much that takes
-
-	Trees     []Tree `json:"trees"`
-	Tiers     []Tier `json:"tiers"`     // how many of each kind of talent you can have
-	CanGrow   bool   `json:"canGrow"`   // you could take a talent, or open a tree, right now
-	Undecided bool   `json:"undecided"` // you have to choose who you were before you can go anywhere
+	Memories int `json:"memories"` // to spend
 }
 
 type Enemy struct {
@@ -146,11 +143,9 @@ type Card struct {
 	NextBar    int              `json:"nextBar"` // if you played this and then stopped
 	Negative   bool             `json:"negative"`
 	Clears     bool             `json:"clears"`    // by discarding others
-	Spare      bool             `json:"spare"`     // you can discard it, to clear another or because your hand is too full
+	Spare      bool             `json:"spare"`     // you can discard it, to clear another
 	BonusCard  bool             `json:"bonusCard"` // it doesn't count towards how many you can hold
 	Cheaper    int              `json:"cheaper"`   // how much less it costs than usual, which Cost already counts
-	Ground     bool             `json:"ground"`    // from the ground you're fighting on, so it only works once
-	Catches    bool             `json:"catches"`   // you, if you're still holding it when your turn ends
 	Continues  bool             `json:"continues"` // a chain you've started
 	Timely     bool             `json:"timely"`    // now's the moment for it. timely.go says when that is
 	Targeted   bool             `json:"targeted"`
@@ -204,12 +199,29 @@ type Face struct {
 	Notes    []sim.Note      `json:"notes"` // what anything it names means
 	Range    []sim.Rank      `json:"range"` // where it's super effective
 	Calls    bool            `json:"calls"` // it's on everyone at once
+	Keywords []sim.Keyword   `json:"keywords"`
 	Shape    sim.Shape       `json:"shape"`
 	Loud     bool            `json:"loud"`
+
+	Stars     int       `json:"stars"`              // from 1
+	MostStars int       `json:"mostStars"`          // that it could have
+	Fragment  *Fragment `json:"fragment,omitempty"` // the memory it's imbued with, if it is
+}
+
+// grownFace is the face of one copy, with its stars and its memory fragment.
+func grownFace(k sim.CardKind, g sim.Growth) Face {
+	c := faceOf(k)
+	c.Stars = min(g.Stars(), k.MostStars())
+	if g.Fragment != "" {
+		f := fragmentOf(g.Fragment)
+		c.Fragment = &f
+		c.Notes = append(c.Notes, sim.Note{Name: f.Name, Sign: sim.Sign{Means: sim.SignStarting}, Text: f.Text})
+	}
+	return c
 }
 
 func faceOf(k sim.CardKind) Face {
-	notes := sim.Notes(k.Signs)
+	notes := append(k.KeywordNotes(), sim.Notes(k.Signs)...)
 	if k.Item() && k.Gear.Grants != "" {
 		grant := k.Gear.Grants.Kind()
 		notes = append(notes, sim.Note{Name: grant.Name, Sign: sim.Sign{Means: sim.SignBonusCard}, Text: grant.Description.String()})
@@ -217,7 +229,12 @@ func faceOf(k sim.CardKind) Face {
 	if k.ChainText != "" && len(k.Description) > 0 {
 		notes = append(notes, sim.Note{Name: "Chain", Sign: sim.Sign{Means: sim.SignChaining}, Text: k.ChainText})
 	}
-	return Face{Words: k.Description, Critical: k.Critical, Signs: linesOf(k.Signs), Notes: notes, Range: append([]sim.Rank{}, k.Range...), Calls: k.Calls(), Shape: k.Shape(), Loud: k.Loud}
+	return Face{Words: k.Words(), Keywords: append([]sim.Keyword{}, k.Keywords...), Critical: k.Critical, Signs: linesOf(k.Signs), Notes: notes, Range: append([]sim.Rank{}, k.Range...), Calls: k.Calls(), Shape: k.Shape(), Loud: k.Loud, Stars: 1, MostStars: k.MostStars()}
+}
+
+// Stays says whether you keep a card when your turn ends.
+func (c Face) Stays() bool {
+	return slices.Contains(c.Keywords, sim.Retain) || slices.Contains(c.Keywords, sim.Ethereal)
 }
 
 // linesOf is never nil, so it's never a null as JSON.
@@ -260,13 +277,12 @@ func Look(r *sim.Run) View {
 		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Threat: r.Threat,
 		Auras: aurasOf(r.Auras()), Deck: list(r.Deck(), viewDeck),
 
-		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BackRanks: sim.BackRanks, BarSize: f.Bar(), Quick: !f.QuickUsed, Slots: r.Slots,
+		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BackRanks: sim.BackRanks, BarSize: sim.BarSize, Quick: !f.QuickUsed, Slots: r.Slots,
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
 		Chains:     []Chain{}, Enemies: []Enemy{}, Coming: []int{}, Waiting: []string{}, GettingUp: []string{}, Placed: []Placed{}, Hand: []Card{}, Equipped: []Card{},
 	}
-	v.Memories, v.Keepsakes, v.Trees = r.Memories, r.Keepsakes, treesOf(r)
-	v.Experience, v.ExperienceFor = r.Experience, sim.ExperienceFor
-	v.Tiers, v.CanGrow, v.Undecided = tiersOf(r), canGrow(v.Trees), r.Undecided()
+	v.Memories = r.Memories
+	v.showClasses(r)
 	if v.Between { // how the last fight ended doesn't matter now
 		v.showLoadout(r)
 		v.Draw, v.Discard, v.Graveyard = []string{}, []string{}, []string{}
@@ -278,7 +294,7 @@ func Look(r *sim.Run) View {
 
 func (v *View) showFight(f *sim.Fight) {
 	v.Locked, v.Locks, v.NextLocked = f.Locked, f.Locks(), f.NextLocked()
-	v.Block, v.Exertion, v.NextBar, v.Winded, v.Drop = f.Block, f.Exertion, f.NextBar(), f.Winded, f.Drop
+	v.Block, v.Exertion, v.NextBar, v.Winded = f.Block, f.Exertion, f.NextBar(), f.Winded
 	v.Loses, v.Dies = f.IfYouStop()
 	v.Dodges = f.IfYouDodge()
 	v.Footing = f.Footing()
@@ -369,14 +385,14 @@ func ending(r *sim.Run) string {
 func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 	card := f.Kind(held)
 	c := Card{
-		ID: held.ID, Num: held.Num, Name: card.Name, Text: card.Text, Face: faceOf(card), Super: card.Super, Cost: f.Cost(held), NextBar: f.NextBarAfter(held, 0),
-		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(), BonusCard: held.Bonus(), Cheaper: held.Cheaper, Ground: card.Ground, Catches: card.Catches(), Continues: f.Continues(held), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
+		ID: held.ID, Num: held.Num, Name: card.Name, Text: card.Text, Face: grownFace(card, held.Growth), Super: card.Super, Cost: f.Cost(held), NextBar: f.NextBarAfter(held, 0),
+		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(), BonusCard: held.Bonus(), Cheaper: held.Cheaper, Continues: f.Continues(held), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
 		Repeats: f.Repeats(held) && !f.WouldOverexert(held), Overexerts: card.Play != nil && f.WouldOverexert(held),
 		Bonus:   f.AttackBonus(held),
 		Targets: []Target{}, Absorbs: f.Absorbs(held), Strikes: f.DelayedStrike(card), Ways: []Way{},
 	}
 	if words := f.Describe(held); len(words) > 0 {
-		c.Words, c.Text = words, words.String()
+		c.Words, c.Text = words, card.Aloud(words)
 	}
 	if card.Item() {
 		c.equipment(held, use)
@@ -390,6 +406,7 @@ func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 func (c *Card) previewPlay(f *sim.Fight, held sim.Card, use sim.Command) {
 	card := f.Kind(held)
 	switch {
+	case card.Has(sim.Unplayable):
 	case card.Choose.Ways() != nil:
 		c.Ways = waysOf(f, card.Choose)
 		c.Playable = slices.ContainsFunc(c.Ways, func(w Way) bool { return w.Works })
@@ -458,15 +475,11 @@ func aurasOf(auras []sim.AuraOn) []Aura {
 }
 
 func viewDeck(e sim.DeckEntry) DeckCard {
-	card, from := e.Card.Kind(), e.From
+	card, from := e.Kind(), e.From
 	if from == "" {
 		from = "added this fight"
 	}
-	text := card.Text
-	if len(card.Description) > 0 {
-		text = card.Description.String()
-	}
-	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: text, Face: faceOf(card), Super: card.Super, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
+	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Plainly(), Face: grownFace(card, e.Growth), Super: card.Super, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
 		From: from, Count: e.Count, Cleared: e.Cleared}
 }
 

@@ -1,5 +1,6 @@
 {"note":"Resume a fight with the same round, charges, block and quick action."}
-{"run":{"seed":1,"health":40,"threat":3,"added":["strain"],"delve":{"id":"crown","row":["skeletons[skeleton]"]},"equipped":["buckler"]}}
-{"walk":true}
-{"activate":"buckler"}
+{"run":{"class":"debug_first","seed":1,"health":40,"threat":3,"added":["strain"],"delve":{"id":"debug_dungeon","row":["skeletons[debug_skeleton]"],"shape":{"columns":1,"rows":1},"links":[]},"equipped":["debug_shield"]}}
+{"select":1}
+{"commit":true}
+{"activate":"debug_shield"}
 {"reload":true,"expect":{"round":1,"block":5,"quick":false,"charges":[1],"health":40,"run":{"strains":1,"fight":1}}}

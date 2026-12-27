@@ -7,8 +7,9 @@ import (
 	"slices"
 )
 
-// saveVersion goes up whenever an old save would be read wrongly.
-const saveVersion = 17
+// RunVersion changes when a save or a recorded seed would produce a different
+// run, including changes to command numbers and the order of dungeon deals.
+const RunVersion = 22
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
@@ -33,7 +34,7 @@ type Save struct {
 // snapshot is the run between fights. It shares nothing with the real one.
 func (r *Run) snapshot() *Save {
 	return &Save{
-		Version: saveVersion, Content: ContentVersion, Seed: r.seed, Fight: r.Number, You: *r.Person.clone(),
+		Version: RunVersion, Content: ContentVersion, Seed: r.seed, Fight: r.Number, You: *r.Person.clone(),
 		Delve: r.Delve.clone(),
 	}
 }
@@ -90,7 +91,7 @@ func (s Save) Continue() (*Run, []Event, error) {
 // replay rejects commands that escape the saved fight.
 func (r *Run) replay(actions []Command) error {
 	for i, c := range actions {
-		if c.Kind < PlayCard || c.Kind >= Rest {
+		if c.Kind < PlayCard || c.Kind >= Equip {
 			return errors.New("invalid combat command in save")
 		}
 		if _, err := r.Apply(c); err != nil || r.Fight.Outcome != Ongoing {
@@ -104,8 +105,8 @@ func (r *Run) replay(actions []Command) error {
 // have changed since are fine, because a save holds how things stand, and not
 // how they got there.
 func (s Save) check() error {
-	if s.Version != saveVersion {
-		return fmt.Errorf("this save is version %d, but this game reads version %d", s.Version, saveVersion)
+	if s.Version != RunVersion {
+		return fmt.Errorf("this save is version %d, but this game reads version %d", s.Version, RunVersion)
 	}
 	if len(s.Actions) > 0 && (!s.Fighting || s.Content != ContentVersion) {
 		return errors.New("cannot replay saved combat with different content")
@@ -125,7 +126,7 @@ func (s Save) checkYou() error {
 	for _, p := range you.Carried {
 		cards = append(cards, p.Card)
 	}
-	if err := cmp.Or(needs("a tree", you.Trees), needs("a talent", you.Talents), needs("a card", cards)); err != nil {
+	if err := cmp.Or(needs("a card", cards), you.checkGrowth()); err != nil {
 		return err
 	}
 	var auras []AuraID
@@ -133,6 +134,26 @@ func (s Save) checkYou() error {
 		auras = append(auras, l.Aura)
 	}
 	return cmp.Or(needs("an aura", auras), you.checkCopies())
+}
+
+// checkGrowth makes sure that everything you've done to a card is something you could have done.
+func (p *Person) checkGrowth() error {
+	if err := needs("a card", idsOf(p.Cards)); err != nil {
+		return err
+	}
+	fragments := slices.Clone(p.Fragments)
+	for _, c := range p.Cards {
+		if c.Upgrades < 0 || c.Stars() > c.ID.Kind().MostStars() {
+			return errors.New("invalid saved stars")
+		}
+		fragments = append(fragments, c.Fragment)
+	}
+	return cmp.Or(needs("a memory fragment", unlessNone(fragments)), needs("a class", unlessNone([]ClassID{p.Class, p.Second})))
+}
+
+// unlessNone leaves out the empty ones.
+func unlessNone[ID ~string](ids []ID) []ID {
+	return slices.DeleteFunc(ids, func(id ID) bool { return id == "" })
 }
 
 // checkCopies prevents duplicate identities and dangling loadout references.
@@ -185,76 +206,47 @@ func (s Save) checkJourney(plan DelvePlan) error {
 	if d.Level < 1 || d.Level > len(plan.Levels) || d.At < -1 || d.At > len(d.Row) {
 		return errors.New("this save has a broken board")
 	}
-	if err := cmp.Or(d.checkMap(), checkLayout(d.Row, d.Hand), d.checkStart(), d.checkContents()); err != nil {
+	if err := cmp.Or(d.checkMap(), checkLayout(d.Row, d.Hand), d.checkContents()); err != nil {
 		return err
 	}
-	if d.Stair != nil {
-		return d.checkStairSave(s.Fighting)
+	if d.Stair == nil {
+		return errors.New("this save uses the retired placement board")
 	}
-	if len(d.Row) != board.Places() {
-		return errors.New("this save has a broken board")
-	}
-	if s.Fighting && !d.atAFight() {
-		return errors.New("this save is in a fight, but nobody's there")
-	}
-	return nil
+	return d.checkStairSave(s.Fighting)
 }
 
 func (t Travel) checkMap() error {
-	broken := !t.has(t.From) || !t.has(t.To)
-	for i, s := range t.Stops {
-		if i > wayIn && !s.ID.Known() {
-			return fmt.Errorf("this save needs a stop on the map called %q", s.ID)
-		}
-		broken = broken || slices.ContainsFunc(s.Paths, t.leadsNowhere)
+	if s, lost := find(t.Stops[min(len(t.Stops), wayIn+1):], func(s Stop) bool { return !s.ID.Known() }); lost {
+		return fmt.Errorf("this save needs a stop on the map called %q", s.ID)
 	}
-	if broken {
+	if s, lost := find(t.Stops, func(s Stop) bool { return s.Guard != "" && !s.Guard.Known() }); lost {
+		return fmt.Errorf("this save needs a card called %q", s.Guard)
+	}
+	broken := func(s Stop) bool { return slices.ContainsFunc(s.Paths, t.leadsNowhere) }
+	if !t.has(t.From) || !t.has(t.To) || slices.ContainsFunc(t.Stops, broken) {
 		return errors.New("this save has a broken map")
 	}
-	return nil
+	return t.Visit.check()
 }
 
 func (t Travel) leadsNowhere(to int) bool { return !t.has(to) }
 
 func (t Travel) has(stop int) bool { return stop >= 0 && stop < len(t.Stops) }
 
-func (d *Delve) atAFight() bool {
-	return d.At >= 0 && d.At < len(d.Row) && d.Row[d.At] != nil && d.Row[d.At].Kind().fights()
-}
-
 // checkContents makes sure that everything on the board, and around it, exists.
 func (d *Delve) checkContents() error {
-	return cmp.Or(checkCards("in your deck", d.Deck), checkCards("that you gave away", d.Kept), d.checkFound(), d.checkAsks(), needs("an enemy", d.Following))
+	if err := checkCards("in your deck", d.Deck); err != nil {
+		return err
+	}
+	if !ValidStairDeck(d.Deck) {
+		return errors.New("invalid stair deck")
+	}
+	return d.checkFound()
 }
 
 // checkLayout is for everything you can see and move.
 func checkLayout(row, hand []*DelveCard) error {
-	placed := slices.DeleteFunc(slices.Clone(row), func(c *DelveCard) bool { return c == nil }) // these can have gaps
-	return cmp.Or(checkCards("on the board", placed), checkCards("in your hand", hand))
-}
-
-// checkStart makes sure that resetting the board would give you one that works.
-func (d *Delve) checkStart() error {
-	s := d.Start
-	switch {
-	case s == nil:
-		return nil
-	case len(s.Row) != len(d.Row):
-		return errors.New("this save can't put its board back")
-	}
-	return checkLayout(s.Row, s.Hand)
-}
-
-// checkAsks makes sure that either every floor's asking for something, or none of them are.
-func (d *Delve) checkAsks() error {
-	if n := len(d.Asks); n != 0 && n != board.Floors {
-		return errors.New("this save has a floor that isn't asking for anything")
-	}
-	var ids []AskID
-	for _, a := range d.Asks {
-		ids = append(ids, a.ID)
-	}
-	return needs("something to ask for", ids)
+	return cmp.Or(checkCards("on the board", row), checkCards("in your hand", hand))
 }
 
 // checkFound makes sure there's something to choose from, if you're choosing.
@@ -278,13 +270,6 @@ func checkOffers(offers []Found, choosing bool) error {
 	return nil
 }
 
-func (found Found) check() error {
-	if found.Picks < 1 || found.Picks > len(found.Cards) {
-		return errors.New("this save has an invalid card reward")
-	}
-	return needs("a card", found.Cards)
-}
-
 // checkCards is for cards from a save, and everything on top of them.
 func checkCards(where string, cards []*DelveCard) error {
 	for _, c := range cards {
@@ -302,8 +287,8 @@ func (c *DelveCard) check(where string) error {
 	if err := cmp.Or(needs("a card", []DelveCardID{c.ID}), needs("an enemy", c.Band)); err != nil {
 		return err
 	}
-	if c.Level < 1 || c.Level > TopLevel || len(c.Pile) > len(c.Kind().Merged) || c.Size < 0 || c.Size > TopSize || c.Free < 0 || c.Free >= c.Level || c.Floor < 0 || c.Floor > board.Floors {
+	if c.Level < 1 || c.Level > TopLevel || c.Free < 0 || c.Free >= c.Level {
 		return fmt.Errorf("this save has a broken %s", c.ID)
 	}
-	return checkCards("on top of "+string(c.ID), c.stack()[1:])
+	return nil
 }

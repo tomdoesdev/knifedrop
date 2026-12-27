@@ -15,7 +15,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	if err := sim.Load(os.DirFS("../../assets/content")); err != nil {
+	if err := sim.Load(os.DirFS("../../assets/content"), os.DirFS("../../scenarios/content")); err != nil {
 		panic(err)
 	}
 	m.Run()
@@ -39,10 +39,6 @@ func TestEverythingCanBeTyped(t *testing.T) {
 
 func checkTypedKinds(t *testing.T, tried map[sim.CommandKind]int) {
 	for kind := range sim.CommandKinds {
-		switch kind {
-		case sim.PlaceCard, sim.TakeBack, sim.ResetBoard:
-			continue
-		}
 		if tried[kind] == 0 {
 			t.Errorf("command %d never came up, so typing it wasn't tested", kind)
 		}
@@ -54,20 +50,7 @@ func checkTypedKinds(t *testing.T, tried map[sim.CommandKind]int) {
 // each kind of command it tried.
 func typeARun(t *testing.T, seed uint64, tried map[sim.CommandKind]int) bool {
 	t.Helper()
-	n := int(seed)
-	setup, err := headless.Choice{Delve: sim.Delves()[n%len(sim.Delves())].ID, Adventurer: sim.Adventurers()[n/3%2].ID}.Setup(seed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s, err := session.New(t.TempDir(), setup)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := s.Close(); err != nil {
-			t.Error(err)
-		}
-	})
+	s := aRunToType(t, seed)
 	luck := rand.New(rand.NewPCG(seed, 3))
 	for range 500 {
 		if s.Run.Outcome != sim.Ongoing {
@@ -79,6 +62,31 @@ func typeARun(t *testing.T, seed uint64, tried map[sim.CommandKind]int) bool {
 		typeIt(t, s, c)
 	}
 	return false
+}
+
+// aRunToType is a different sort of run for each seed.
+func aRunToType(t *testing.T, seed uint64) *session.Session {
+	t.Helper()
+	n := int(seed)
+	setup, err := headless.Choice{Delve: []string{"debug_dungeon", "debug_rewards"}[n%2], Adventurer: []sim.AdventurerID{"debug_marta", "debug_pip"}[n/3%2]}.Setup(seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n%5 == 4 { // or there's nothing to move
+		setup.Always, setup.Deck = []sim.AuraID{"debug_shifting_ground"}, []sim.CardID{"debug_stand", "debug_stand", "debug_hit", "debug_hit", "debug_block"}
+	}
+	setup.Class, setup.Fragments, setup.ImbueSlots = "debug_first", []sim.FragmentID{"debug_cheap", "debug_steadying"}, n%3
+	setup.Memories = 20 // so that there's something to spend at each stop
+	s, err := session.New(t.TempDir(), setup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := s.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return s
 }
 
 // weaken leaves enemies with so little health that runs go on.
@@ -139,24 +147,23 @@ func checkReading(t *testing.T, typed, want string) {
 
 func TestReading(t *testing.T) {
 	for typed, want := range map[string]string{
-		"activate buckler":        `{"activate":"buckler"}`,
-		"activate hookblade#2 r3": `{"activate":"hookblade#2","at":"r3"}`,
-		"prepare":                 `{"prepare":true}`,
-		"unequip buckler#5":       `{"unequip":"buckler#5"}`,
-		"play well_rested choose find punch roundhouse": `{"play":"well_rested","choose":"find","find":["punch","roundhouse"]}`,
-		"drop punch brace": `{"drop":["punch","brace"]}`,
-		`{"rest":true}`:    `{"rest":true}`,
+		"activate debug_shield":            `{"activate":"debug_shield"}`,
+		"activate debug_hook#2 r3":         `{"activate":"debug_hook#2","at":"r3"}`,
+		"reroll":                           `{"reroll":true}`,
+		"take debug star on debug_hit#3":   `{"take":"debug_star","on":"debug_hit#3"}`,
+		"take debug copy copy debug_cheap": `{"take":"debug_copy","copy":"debug_cheap"}`,
+		"unequip debug_shield#5":           `{"unequip":"debug_shield#5"}`,
+		"play debug_well_rested choose find debug_hit debug_sweep": `{"play":"debug_well_rested","choose":"find","find":["debug_hit","debug_sweep"]}`,
+		`{"walk":true}`: `{"walk":true}`,
 
 		"select 2": `{"select":2}`, "force rats#12 3": `{"force":"rats#12","in":3}`, "swap quiet_corner 3": `{"swap":"quiet_corner","in":3}`, "undo": `{"undo":true}`, "commit": `{"commit":true}`,
-		"equip buckler": `{"equip":"buckler"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "go 3": `{"go":3}`,
-		"remember boxer":                   `{"remember":"combination"}`,
-		"remember whos next replace jab#3": `{"remember":"whos_next","replace":"jab#3"}`,
-		"remember heavy hands":             `{"remember":"heavy_hands"}`, "unlock shaman": `{"open_tree":"shaman"}`, "move totem#12 r3": `{"move":"totem#12","at":"r3"}`,
-		"play lightning choose absorb": `{"play":"lightning","choose":"absorb"}`, "open": `{"open":true}`,
+		"equip debug_shield": `{"equip":"debug_shield"}`, "pick none": `{"pick":"none"}`, "walk": `{"walk":true}`, "go 3": `{"go":3}`,
+		"imbue debug burning into debug_hit#3": `{"imbue":"debug_burning","into":"debug_hit#3"}`, "move debug_stand#12 r3": `{"move":"debug_stand#12","at":"r3"}`,
+		"play debug_strike choose absorb": `{"play":"debug_strike","choose":"absorb"}`, "open": `{"open":true}`,
 	} {
 		checkReading(t, typed, want)
 	}
-	for _, wrong := range []string{"", "dance", "play", "learn siphon", "play punch z9", `{"walk":`, "play punch r1 r2 on", "move totem", "remember", "put rats", "put rats there", "go", "go down", "go 0"} {
+	for _, wrong := range []string{"", "dance", "play", "learn siphon", "play debug_hit z9", `{"walk":`, "play debug_hit r1 r2 on", "move debug_stand", "imbue ember", "put rats", "put rats there", "go", "go down", "go 0"} {
 		if l, err := read(wrong); err == nil {
 			t.Errorf("%q was read as %+v", wrong, l)
 		}
@@ -166,7 +173,7 @@ func TestReading(t *testing.T) {
 // The screen shows everything you know, and how to do everything you can.
 func TestTheScreenShowsYourChoices(t *testing.T) {
 	for seed := range uint64(12) {
-		s, err := session.Start(t.TempDir(), seed, headless.Choice{Adventurer: "pip"})
+		s, err := session.Start(t.TempDir(), seed, headless.Choice{Adventurer: "debug_pip"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -246,7 +253,7 @@ func wander(t *testing.T, s *session.Session, luck *rand.Rand) {
 
 // Scouting changes neither the selected prefix nor its physical copies.
 func TestBoardPreview(t *testing.T) {
-	setup := `{"run":{"seed":1,"deck":["punch"],"delve":{"id":"crown","shape":{"columns":2,"rows":2},"row":["rats","ghouls","skeletons","unknown_memory"],"links":[[1],[2]],"hand":["quiet_corner","rats"]}}}`
+	setup := `{"run":{"seed":1,"deck":["debug_hit"],"delve":{"id":"debug_dungeon","shape":{"columns":2,"rows":2},"row":["rats","ghouls","skeletons","unknown_memory"],"links":[[1],[2]],"hand":["quiet_corner","rats"]}}}`
 	s, err := session.Replay(t.TempDir(), "fork", strings.NewReader(setup))
 	if err != nil {
 		t.Fatal(err)
@@ -266,7 +273,7 @@ func TestBoardPreview(t *testing.T) {
 
 // A leading Memory and the rats' own loot both pause for a choice.
 func TestChoosingAnUnknownMemory(t *testing.T) {
-	setup := `{"run":{"seed":1,"deck":["punch"],"equipped":["greatsword"],"delve":{"id":"crown","shape":{"columns":1,"rows":2},"links":[[1]],"row":["unknown_memory","rats[rat]"]}}}`
+	setup := `{"run":{"seed":1,"deck":["debug_hit"],"equipped":["debug_sword"],"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":2},"links":[[1]],"row":["unknown_memory","rats[debug_rat]"]}}}`
 	s, err := session.Replay(t.TempDir(), "unknown", strings.NewReader(setup))
 	if err != nil {
 		t.Fatal(err)
@@ -276,10 +283,10 @@ func TestChoosingAnUnknownMemory(t *testing.T) {
 			t.Error(err)
 		}
 	}()
-	for _, cmd := range []string{"select 1", "select 2", "commit", "walk", "activate greatsword"} {
+	for _, cmd := range []string{"select 1", "select 2", "commit", "walk", "activate debug_sword"} {
 		typed(t, s, cmd)
 	}
-	shows(t, typed(t, s, "play wide_swing"), "Reward.", "pick none")
+	shows(t, typed(t, s, "play debug_sword_swing"), "Reward.", "pick none")
 	shows(t, typed(t, s, "pick none"), "Reward.", "Cards you can take: 1")
 	shows(t, typed(t, s, "pick "+string(s.Run.Delve.Found[0].Cards[0])), "is yours for the rest of the run")
 }

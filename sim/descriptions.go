@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -40,7 +41,7 @@ type descriptionReader struct {
 	auras map[AuraID]Aura
 }
 
-// readDescription binds placeholders once, after the deeds, range and trap
+// readDescription binds placeholders once, after the deeds and range
 // effects have supplied their numbers. Older content keeps generated prose.
 func (in *interpreter) readDescription(d *definition, card *CardKind) {
 	if d.has("critical") && len(card.Range) == 0 {
@@ -91,7 +92,6 @@ func (c descriptionReader) readPhrase(d *definition, text string) string {
 }
 
 // placeholder takes values from the same effects that the card executes.
-// A trap and its immediate hit can both deal damage, so each has a name.
 func (c descriptionReader) placeholder(d *definition, key string) Description {
 	if key == "timing" && c.strikes != nil {
 		return Description{{Text: "next turn", timing: true}}
@@ -150,11 +150,10 @@ func (c CardKind) valueNamed(key string) Description {
 // quantity keeps conditional bonuses distinct from ordinary effects of
 // the same type, such as the extra block on Punch versus a plain Brace.
 func (line Signs) quantity(key string) Description {
-	var trap, extra bool
+	var extra bool
 	for _, s := range line {
-		trap = trap || s.Means == SignSpringing
 		extra = extra || s.Means == SignSuper
-		if words := s.describe(key, trap, extra); words != nil {
+		if words := s.describe(key, extra); words != nil {
 			return words
 		}
 	}
@@ -162,11 +161,11 @@ func (line Signs) quantity(key string) Description {
 }
 
 // describe fills in a key, if it's what this sign says. An aura's is how much of it someone gets.
-func (s Sign) describe(key string, trap, extra bool) Description {
+func (s Sign) describe(key string, extra bool) Description {
 	switch {
 	case s.Coin && s.Means == key:
 		return Description{{Text: strconv.Itoa(s.N)}}
-	case s.Coin || descriptionKey(s, trap) != key:
+	case s.Coin || descriptionKey(s) != key:
 		return nil
 	}
 	words := describeValue(key, s)
@@ -180,12 +179,9 @@ func (s *Span) markBonus(inRange bool) {
 	s.Boosted = s.Icon == SignBonusCard || (inRange && s.Icon != SignExerting)
 }
 
-func descriptionKey(s Sign, trap bool) string {
+func descriptionKey(s Sign) string {
 	switch s.Means {
 	case SignSweeping, SignDamaging:
-		if trap {
-			return "trap_damage"
-		}
 		return "damage"
 	case SignBreathing:
 		if s.N > 0 {
@@ -207,7 +203,7 @@ func descriptionKey(s Sign, trap bool) string {
 // Less familiar quantities keep their labels on the card.
 func describeValue(key string, s Sign) Description {
 	switch key {
-	case "damage", "trap_damage":
+	case "damage":
 		return damageWords(s.N, max(1, s.Times))
 	case "hurt":
 		return quantityWords(s.N, SignDamaging, "damage")
@@ -267,12 +263,17 @@ func (s *Span) damage(first, later int) {
 
 // Describe uses the same bonuses as combat. The target's own effects and
 // remaining health are accounted for separately by Forecast when aiming.
-func (f *Fight) Describe(card Card) Description {
+func (f *Fight) Describe(card Card) (words Description) {
+	f.imbuing(card, func() { words = f.describe(card) })
+	return words
+}
+
+func (f *Fight) describe(card Card) Description {
 	k := f.Kind(card)
-	words := k.Description
+	words := k.Words()
 	if k.Negative() && k.attack() {
 		words = append(Description{{Text: "Deal "}}, damageWords(f.ask(beforeStuck), 1)...)
-		words = append(words, Span{Text: ". " + k.Description.String()})
+		words = append(words, Span{Text: ". " + cmp.Or(k.Words().String(), k.Text)})
 	}
 	first, later := f.descriptionBonuses(card, k)
 	immediate := k.Strikes() && !f.DelayedStrike(k)
@@ -312,11 +313,12 @@ func (f *Fight) descriptionBonuses(card Card, k CardKind) (int, int) {
 // shelter. When the card repeats, show each activation's first set of blows
 // once. The separate HP forecast covers both activations and any reactions.
 func (c CardKind) against(events []Event, who Subject, card Card) Description {
-	i := slices.IndexFunc(c.Description, func(s Span) bool { return s.hits > 0 })
+	words := slices.Clone(c.Words())
+	i := slices.IndexFunc(words, func(s Span) bool { return s.hits > 0 })
 	if i < 0 {
 		return nil
 	}
-	value := c.Description[i]
+	value := words[i]
 	var hits []int
 	for _, e := range events {
 		if e.Kind == EnemyHurt && e.Who == who && e.Card == card {
@@ -326,7 +328,6 @@ func (c CardKind) against(events []Event, who Subject, card Card) Description {
 	if len(hits) == 0 {
 		return nil
 	}
-	words := slices.Clone(c.Description)
 	words[i] = value.aimed(hits[:min(value.hits, len(hits))])
 	return words
 }

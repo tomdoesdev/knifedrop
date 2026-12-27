@@ -1,9 +1,7 @@
 package sim
 
 import (
-	"cmp"
 	"fmt"
-	"slices"
 
 	lua "github.com/yuin/gopher-lua"
 )
@@ -12,11 +10,12 @@ import (
 type definition struct {
 	L      *lua.LState
 	fields *lua.LTable
-	read   map[string]bool
+	read   map[string]lua.LValueType // includes optional fields even when omitted
 	kind   string
 	id     string
 	what   string // for errors, such as: card "punch"
 	where  string // the file and line
+	debug  bool   // it's only for testing
 	wrong  string // the first problem found
 }
 
@@ -39,7 +38,7 @@ func (d *definition) need(fields ...string) {
 }
 
 func (d *definition) get(field string, want lua.LValueType) lua.LValue {
-	d.read[field] = true
+	d.read[field] = want
 	v := d.fields.RawGetString(field)
 	if v != lua.LNil && v.Type() != want {
 		d.fail("%s should be a %s, not a %s", field, want, v.Type())
@@ -104,41 +103,6 @@ func (d *definition) lists(field string) [][]string {
 	return all
 }
 
-// namedLists reads lists of names that each have a name of their own.
-func (d *definition) namedLists(field string) map[string][]string {
-	t, ok := d.get(field, lua.LTTable).(*lua.LTable)
-	if !ok {
-		return nil
-	}
-	all := map[string][]string{}
-	t.ForEach(func(k, v lua.LValue) {
-		inside, ok := v.(*lua.LTable)
-		if !ok || k.Type() != lua.LTString {
-			d.fail("%s should be lists, each with a name", field)
-			return
-		}
-		all[k.String()] = d.namesIn(inside, field)
-	})
-	return all
-}
-
-// pairs reads names that each stand for another, in order.
-func (d *definition) pairs(field string) [][2]string {
-	t, ok := d.get(field, lua.LTTable).(*lua.LTable)
-	if !ok {
-		return nil
-	}
-	var all [][2]string
-	t.ForEach(func(k, v lua.LValue) {
-		if k.Type() != lua.LTString || v.Type() != lua.LTString {
-			d.fail("%s should be names that each stand for another", field)
-		}
-		all = append(all, [2]string{k.String(), v.String()})
-	})
-	slices.SortFunc(all, func(a, b [2]string) int { return cmp.Compare(a[0], b[0]) }) // because Lua has no order
-	return all
-}
-
 // namesIn reads one of those lists.
 func (d *definition) namesIn(t *lua.LTable, field string) []string {
 	var names []string
@@ -162,7 +126,7 @@ func (d *definition) tables(field, each string) []*definition {
 		return nil
 	}
 	inside := func(fields *lua.LTable, id, what string) *definition { // each needs its own id, because scripts are kept by it
-		return &definition{L: d.L, fields: fields, read: map[string]bool{}, kind: d.kind, id: d.id + "." + id, what: d.what + ", " + what, where: d.where}
+		return &definition{L: d.L, fields: fields, read: map[string]lua.LValueType{}, kind: d.kind, id: d.id + "." + id, what: d.what + ", " + what, where: d.where}
 	}
 	if t.Len() == 0 {
 		return []*definition{inside(t, field, each)}
@@ -184,7 +148,7 @@ func (d *definition) tables(field, each string) []*definition {
 // anything else, because they're usually spelling mistakes.
 func (d *definition) finish() {
 	d.fields.ForEach(func(k, _ lua.LValue) {
-		if !d.read[k.String()] {
+		if _, known := d.read[k.String()]; !known {
 			d.stop(k.String() + " isn't something this can have")
 		}
 	})

@@ -17,8 +17,6 @@ aura {
 
 effect {
   id = "burning", name = "Burning", bad = true, text = "{n} fire damage each turn", on_turn = { hurt(n, "fire") },
-  -- Nothing that's soaked can set fire to anyone.
-  before_applied = function(game, who, aura) return aura.from == nil or not game:has(aura.from, "wet") end,
 }
 aura {
   id = "burning", name = "Burning", max_stacks = 99, lasts = 3, more = "starts_again",
@@ -50,20 +48,3 @@ aura {
   id = "torment", name = "Torment", max_stacks = 99, lasts = 2, more = "starts_again",
   effects = { torment = 1 },
 }
-
--- These two only come from one place.
-
--- Only if the time runs out, so it's no use on someone who's about to die.
-effect {
-  id = "explosive", name = "Explosion", bad = true,
-  text = "{n} damage when the time runs out",
-  on_time_up = { hurt(n) },
-}
-aura { id = "fused", name = "Fused", lasts = 2, effects = { explosive = 12 } }
-
-effect {
-  id = "wet", name = "Wet", bad = true, marker = true,
-  text = "its attacks can't cause Burning",
-  signs = { "no hurt" },
-}
-aura { id = "soaked", name = "Soaked", effects = { wet = true } }

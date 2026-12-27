@@ -1,9 +1,8 @@
-{"note": "You recover 1 each turn, plus 1 for each card you leave unplayed. The less you do, the more you get back."}
-{"setup": {"seed": 1, "adventurer": "marta", "draw": ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"], "enemies": [{"id": "ogre", "at": "r1"}], "health": 50, "exertion": 8, "hand": ["punch", "brace", "guard", "feint", "hunker"]}}
-{"play": "brace", "expect": {"exertion": 9}}
+{"note": "You recover 1 each turn, plus 1 for each unplayed card you discard. The less you do, the more you get back."}
+{"setup": {"seed": 1, "adventurer": "debug_marta", "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}], "health": 50, "exertion": 8, "hand": ["debug_hit", "debug_block", "debug_big_block", "debug_delay", "debug_huge_block"]}}
+{"play": "debug_block", "expect": {"exertion": 9}}
 {"end": true, "expect": {"exertion": 4, "winded": false}}
-{"drop": ["hunker"]}
-{"play": "brace"}
-{"play": "brace", "expect": {"exertion": 6}}
-{"end": true, "expect": {"exertion": 2, "drop": 0}}
+{"play": "debug_block"}
+{"play": "debug_block", "expect": {"exertion": 6}}
+{"end": true, "expect": {"exertion": 2}}
 {"end": true, "expect": {"exertion": 0}}

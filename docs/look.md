@@ -1,109 +1,42 @@
-# The look
+# What players need to see [Direction]
 
-*How the real game looks, and how it tells you things. Part of the [design index](../DESIGN.md).*
+A player should be able to answer three questions at a glance. Who will hit me? When will it happen? How much health will I lose?
 
-**The mockups are pictures of what the [real game](plan.md#building-the-real-game) could be.** [Building the look](look/building.md#whats-missing) says what it doesn't have yet.
+[Screen guide](look/screens.md) · [What the symbols mean](look/symbols.md) · [Change the art](look/building.md)
 
-- **[Every screen](look/screens.md)** has a picture of each one, and why it's laid out that way.
-- **[Symbols](look/symbols.md)** has how to read them, and what they all mean.
-- **[Building the look](look/building.md)** has how cards get their faces from Lua, how people move, and what's still missing.
-- **To play it,** run `mise run game`.
-- **To see the mockups full size,** open `docs/look/mockups/index.html` in a browser.
+## Read a fight
 
-![A fight](look/pictures/fight.png)
+**Look across the screen to see where enemies stand. Look up to see when they’ll act.** An attack hangs above its enemy. Each turn it drops closer to the red line. Attacks on that line land when you end your turn.
 
-## What it's for [Direction]
+Make the immediate danger easiest to see. Show the health you stand to lose after defenses. Keep later attacks visible so the player can save a card for them.
 
-**You should be able to play a whole fight without reading a sentence.** The rules are deep enough. Finding out what's happening shouldn't be the hard part.
+Show the effect of a choice where the player is looking. When they delay a hit, the attack moves up and its damage rises. When they break a move, the attack disappears. The [combat log](rules.md#the-combat-log) explains the numbers.
 
-1. **Show it, don't say it.** A picture first, then a symbol and a number. Words are the last choice.
-2. **Put it where it happens.** What an enemy will do is over their head. What you'd lose is on your health bar. There's no panel to look things up in.
-3. **The same thing always looks the same.** A symbol means one thing on a card, over a head, on the board, and in a talent.
-4. **Say it once.** If two things on the screen would tell you the same number, only the most useful one stays. What makes a number up can wait until you point at it.
-5. **Words are always one touch away.** Hold on anything, and it tells you in plain English. Nobody has to memorise a symbol.
-6. **What matters now is the biggest.** What's coming later is there, but quieter.
+## Read a card [Decided]
 
-This is how the game keeps its promise that [you can always see what's coming](../DESIGN.md#the-spirit-of-the-game).
+Keep the illustration separate from the frame, words, symbols and numbers. The game draws these layers from the [card definition](content.md#card-descriptions) and the current fight. A change to damage should never require a new picture.
 
-## The big idea: knives that drop [Direction]
+- State the action, target and condition in words. Put the symbol after its number. In the terminal, spell out the unit.
+- Show current values in hand. When the player aims, show the result against that target.
+- Mark the ranks that give a bonus. Highlight the target’s rank and the extra effect when it applies.
+- Give the same symbol the same meaning on a card, an enemy and the stair. Let the player inspect it for a [plain explanation](writing.md).
 
-**An enemy's attack hangs over their head, and drops one line each turn.** How high it is says how long you've got. When it reaches the red line, it lands as you end your turn.
+[Card layout](../cmd/game/description.go) · [Symbols](../sim/signs.go) · [Readability tests](../cmd/game/cards_test.go)
 
-- **It shows more than the next turn.** Most games like this only show you what's about to happen. Ours has attacks that take [several turns](combat.md#timers-direction), so you need to see all of them at once, and in order.
-- **Left to right is where they are, and up and down is when.** You can read the whole fight as one picture.
-- **What lands now is big, red, and solid.** What's further off is smaller and dark.
-- **Each line adds up over your own head.** So you can see that this turn is easy, and the one after isn't. This turn's number is [only what would get through to you](rules.md#clocks), and it's 0 if nothing would.
-- **Breaking one snaps it.** The bar under it fills as you hurt them, and the number is how much is left to do.
-- **Delaying one pulls it back up a line.** You see what you bought, and that the number went up.
+## Read the stair
 
-It also gives the game's name something to do.
+Show which cards the last pick opened. Keep the chosen route, the cost of held monsters and the next fight visible together. A preview should make clear when it assumes victory. Keep the identities of hidden rewards private.
 
-**The choice:** which of these can I stop, and which can I let fall?
+## Colour and shape
 
-## How it's drawn [Direction]
+Use dark violet rooms, a warm light on the player’s side and pale cards with dark edges. Give each enemy a silhouette players can recognize at a small size.
 
-**Like a print cut out of paper.** Flat shapes, rough edges, a few strong colours, and one warm lamp.
+Use red for harm, blue for defense, green for health and amber for exertion. Purple marks a bonus. Pair each colour with a shape, word or number. Check the screen in grey. See the [colour and symbol map](../assets/look/look.json).
 
-| | |
-|---|---|
-| **The dungeon** | Deep violet, and always darker than the people in it |
-| **The light** | One warm lamp, always on your side. Everything else is cold |
-| **The people** | Big shapes you could tell apart as shadows. A brute is tall and carries a hammer, and a mage is a cloak and a staff |
-| **The cards** | Pale paper with black edges. They're the brightest things on the screen, because they're what you touch |
-| **The edges** | Slightly uneven, as if they were cut by hand |
+## Movement
 
-**Why this style:**
+Follow the order of hits so players can tell which one broke a move or ended a fight. Keep the outcome clear when players skip an animation or reduce motion.
 
-- **It's readable when it's small.** Flat shapes still work on a laptop or a handheld.
-- **One person could draw it.** There's no shading or fine detail to keep consistent.
-- **It moves cheaply.** Paper people can lean, hop, and fall over without being drawn again for each frame.
+[Card movements](../assets/look/moves/) and [finishers](../cmd/game/camera.go) control how a hit looks. The [combat rules](combat.md) decide what it does.
 
-## Colours [Direction]
-
-**A colour is a kind of thing, everywhere in the game.**
-
-| Colour | What it means | On dark | On a card |
-|---|---|---|---|
-| Red | Damage, and what hurts | `#ff5a45` | `#cf2f22` |
-| Purple | Bonuses and increased values | `#c5a0ff` | `#6322bf` on `#e3d4ff` |
-| Blue | Protection | `#58aefc` | `#1c62b3` |
-| Green | Health | `#6fd673` | `#26803a` |
-| Amber | Breath, and what you can press | `#ffb02e` | `#b86200` |
-| Violet | Threat, and cards that get in your way | `#d96bf5` | `#8a27ad` |
-| Pale blue-green | Time | `#86e0e6` | `#12707f` |
-| Bone | Anything else | `#f4e8cf` | `#2a2140` |
-
-**Colour is never the only clue.** Every symbol has its own shape, each type of card has its own outline, and good and bad coins still differ by symbol. We looked at the fight in grey, and you can still read it.
-
-## Letters [Direction]
-
-**Two kinds.** Heavy and blocky for numbers and names of places, like a wooden printing block. Narrow and plain for card names and anything you hold to read.
-
-**The game uses DejaVu for now,** because it can be shipped with a game. The mockups use fonts that come with a Mac, which can't. So the letters are the biggest difference between the two. *Suggestion: Alfa Slab One and Barlow Condensed, which look closer. Check both licences first, then swap the files in `assets/look/fonts/`.*
-
-## How much to say [Direction]
-
-**Cards explain themselves in words.** Small symbols mark common quantities such as damage, block, healing, exertion and card draws. Put the symbol after the number and omit the repeated unit. A star on a card marks a bonus draw. Explain it on hover. Keep the action, its target and any condition in words. Text-only views spell out each unit.
-
-- **In hand** the values include current bonuses. Purple numbers and symbols on a lavender backing mark an increase, a bonus draw or an extra effect in range. Ordinary draws use dark ink. Exertion numbers and pips stay amber, including discounts and recovery. Aiming updates the blows against that enemy and shows the actual HP loss.
-- **Critical effects** appear below six dots matching the floor positions. Purple dots trigger the extra effect. A ring marks the current target. The lower text lights up in range and dims outside it.
-- **On the board** each card summarizes the encounter or effect. Point at it for the full rules, including conditions and rewards.
-- **Abilities and talents** use names and short descriptions. Tooltips explain the costs and any effects the player needs to know about.
-- **The symbol guide** remains available for enemy plans, status coins and other compact indicators.
-
-## How it moves [Idea]
-
-**People are paper puppets on a skeleton,** which [Building the look](look/building.md#people-are-puppets-direction) explains. All of these are in the game, and none of them have been tried on anyone yet:
-
-- **Ending your turn:** the red line flashes, everything on it lands from left to right, then every other knife drops a line with a clack.
-- **Breaking an attack:** the knife snaps, the pieces fall, and the enemy sags. It should be the best feeling in the game.
-- **Going too far:** the last pip bursts, the card hits twice, and three pips slam shut.
-- **Threat going up:** the eye at the top opens a little more, and looks at you.
-- **Going from one fight to the next:** what you passed on the way rises up over your head, you walk off, and the next fight fades in.
-
-## Open questions
-
-- **Do people understand it?** Show someone who's never played `fight.png`, and ask what's about to happen to them. *Suggestion: do this next, now that they can play it too.*
-- **What happens on a small screen?** Coins and the numbers under an attack are the first things to get too small.
-- **What if a line is full?** Six enemies with attacks on the same line fit. Six with extras under each might not.
-- **How does it work with a controller?** Holding to read needs a button of its own.
+[Open] On a small screen with six enemies, can a new player identify the next hit, the remaining damage needed to break it and their expected health loss?

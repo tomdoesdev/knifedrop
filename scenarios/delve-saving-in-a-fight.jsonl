@@ -1,10 +1,9 @@
-{"note":"Reload after a turn and settle a real fight with two defeated rats."}
-{"run":{"seed":1,"deck":["punch","punch","punch","punch","punch","punch","brace","brace","brace","brace"],"delve":{"id":"crown","shape":{"columns":1,"rows":1},"row":["rats[rat+rat]"],"links":[],"hand":[],"path":["camp"]},"threat":0,"equipped":["greatsword"]}}
-{"select":1}
-{"commit":true}
-{"end":true}
-{"reload":true}
-{"drop":["punch","punch"]}
-{"activate":"greatsword"}
-{"play":"wide_swing"}
-{"expect":{"run":{"delve":{"phase":"choose","offer":1}}}}
+{"note": "Reload after a turn and settle a real fight with two defeated rats."}
+{"run": {"seed": 1, "deck": ["debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_hit", "debug_block", "debug_block", "debug_block", "debug_block"], "delve": {"id": "debug_dungeon", "shape": {"columns": 1, "rows": 1}, "row": ["rats[debug_rat+debug_rat]"], "links": [], "hand": [], "path": ["debug_camp"]}, "threat": 0, "equipped": ["debug_sword"]}}
+{"select": 1}
+{"commit": true}
+{"end": true}
+{"reload": true}
+{"activate": "debug_sword"}
+{"play": "debug_sword_swing"}
+{"expect": {"run": {"delve": {"phase": "choose", "offer": 1}}}}

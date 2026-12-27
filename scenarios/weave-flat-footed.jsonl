@@ -1,6 +1,6 @@
-{"note":"Weave does nothing while you're flat-footed. Blind someone the same turn, and it helps you with everyone else."}
-{"setup":{"seed":1,"talents":["striker"],"draw":["brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace","brace"],"hand":["lunge","weave"],"exertion":9,"enemies":[{"id":"rat","at":"r1","health":40},{"id":"ogre","at":"r2","step":1,"in":3}]}}
-{"play":"lunge","at":"r1","expect":{"auras":{"striker":1,"flat_footed":1}}}
-{"end":true}
-{"play":"weave","expect":{"loses":27,"dodges":{"damage":0,"cost":0}}}
-{"play":"pocket_sand","at":"r1","expect":{"loses":0,"dodges":{"damage":24,"cost":1}}}
+{"note": "Debug Weave does nothing while you're flat-footed. Blind someone the same turn, and it helps you with everyone else."}
+{"setup": {"seed": 1, "always":["debug_striker"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_weave", "debug_blind", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "hand": ["debug_far_hit"], "exertion": 9, "enemies": [{"id": "debug_rat", "at": "r1", "health": 40}, {"id": "debug_ogre", "at": "r2", "step": 1, "in": 3}]}}
+{"play": "debug_far_hit", "at": "r1", "expect": {"auras": {"debug_striker": 1, "debug_flat_footed": 1}}}
+{"end": true}
+{"play": "debug_weave", "expect": {"loses": 27, "dodges": {"damage": 0, "cost": 0}}}
+{"play": "debug_blind", "at": "r1", "expect": {"loses": 0, "dodges": {"damage": 24, "cost": 1}}}
