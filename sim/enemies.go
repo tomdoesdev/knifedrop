@@ -19,6 +19,7 @@ type Enemy struct {
 	broken  int     // how many of its attacks you've broken
 	slowBy  int     // extra turns on each slow attack, from auras. It can be fewer
 	swapped bool    // someone took its place this turn, which took its turn too
+	idle    bool    // it couldn't help the others as they started to act, so it can't until they've finished
 	worn    int     // damage that already counts towards breaking its next one
 	clock
 }

@@ -71,7 +71,7 @@ func (f *Fight) stacksWhere(id AuraID, counts func(grant) bool) int {
 	n, a := 0, id.Kind()
 	for _, g := range f.grants {
 		switch {
-		case !counts(g):
+		case !counts(g) || f.paused(g):
 		case a.more == lastsLonger:
 			n = max(n, g.stacks)
 		default:
@@ -160,11 +160,11 @@ func (s source) called(gave AuraID) string {
 	return s.name
 }
 
-// Auras lists what someone has, oldest first.
+// Auras lists what someone has, oldest first. It leaves out anything that's paused.
 func (f *Fight) Auras(who Subject) []AuraOn {
 	var on []AuraOn
 	for _, g := range f.grants {
-		if g.on != who {
+		if g.on != who || f.paused(g) {
 			continue
 		}
 		i := slices.IndexFunc(on, func(a AuraOn) bool { return a.ID == g.aura })
@@ -180,7 +180,7 @@ func (f *Fight) Auras(who Subject) []AuraOn {
 // Has says whether any of someone's auras has an effect. The rest of the game
 // should ask this, and not where the effect came from.
 func (f *Fight) Has(who Subject, id EffectID) bool {
-	return slices.ContainsFunc(f.grants, func(g grant) bool { return g.on == who && g.aura.Kind().has(id) })
+	return slices.ContainsFunc(f.grants, func(g grant) bool { return g.on == who && g.aura.Kind().has(id) && !f.paused(g) })
 }
 
 // extra is what someone's auras add to a number.
@@ -317,7 +317,7 @@ func (f *Fight) gain(who Subject, id AuraID, stacks int, t Term, say func()) {
 		f.tell(who, Event{Kind: AuraRefused, Aura: id, Text: a.Name})
 		return
 	}
-	already := f.Stacks(who, id) > 0
+	already := f.holds(heldAura{who, id})
 	f.put(who, id, f.source, stacks, t)
 	say()
 	if !already {
@@ -393,7 +393,7 @@ func (f *Fight) cure(who Subject, id EffectID) {
 func (f *Fight) endAuras(why ending, aloud bool, gone func(grant) bool) {
 	last := f.beforeRemoved(why, gone)
 	for _, h := range f.takeGrants(gone) {
-		if f.Stacks(h.who, h.id) > 0 {
+		if f.holds(h) {
 			continue
 		}
 		if aloud && f.here(h.who) {
@@ -409,7 +409,7 @@ func (f *Fight) beforeRemoved(why ending, gone func(grant) bool) map[heldAura]mo
 	last := map[heldAura]moment{}
 	for _, g := range slices.Clone(f.grants) { // a reaction can change the real list
 		h := heldAura{g.on, g.aura}
-		if _, asked := last[h]; asked || !gone(g) || !slices.ContainsFunc(f.grants, h.keptBy) {
+		if _, asked := last[h]; asked || !gone(g) || !f.holds(h) {
 			continue
 		}
 		last[h] = moment{stacks: f.Stacks(h.who, h.id), why: why}

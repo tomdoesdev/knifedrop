@@ -108,7 +108,7 @@ func (f *Fight) sheltered(who Enemy, n Sum) Sum {
 func (f *Fight) shelter(who Enemy, size int) Part {
 	var most Part
 	for _, e := range f.Enemies {
-		if e.At >= who.At {
+		if e.At >= who.At || !f.canHelp(e) {
 			continue
 		}
 		if off := f.asks(e.num, beforeHitBehind, f.about(who.num, size)); off.total() > most.N {

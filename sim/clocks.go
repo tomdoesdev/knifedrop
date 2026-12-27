@@ -96,7 +96,7 @@ func (f *Fight) Attack(e Enemy) int {
 	if e.reeling || f.willMiss(e) {
 		return 0
 	}
-	return f.damageFrom(e, e.move())
+	return f.lookingAhead(max(0, f.Lands(e)-1), func() int { return f.damageFrom(e, e.move()) })
 }
 
 // PlannedDamage is how hard an enemy will hit if you end your turn now.

@@ -52,7 +52,7 @@ A rank is a place in the enemy line. Rank 1 is closest to you. The first two ran
 
 An enemy that needs a particular rank must get there before its [attack can count down](../scenarios/a-clock-stops-out-of-range.jsonl). Moving it can buy time without making its attack stronger.
 
-A **taunting** enemy reduces the damage your hits deal to enemies behind it. Move your target in front of the defender or [stun the defender](../scenarios/taunting-stunned.jsonl).
+A **taunting** enemy reduces the damage your hits deal to enemies behind it. It stops while it’s [off balance](../scenarios/taunting-off-balance.jsonl) or [stunned](../scenarios/taunting-stunned.jsonl). So break its move, stun it, or move your target in front of it.
 
 ### Super effective range [Decided]
 
@@ -67,6 +67,14 @@ A chain gives you a free card for playing others in a row. Playing something els
 ### Cards you place
 
 A placed card affects a rank. [Lightning](../scenarios/lightning.jsonl) hits whoever stands there when it lands. If the rank is empty, it misses. A [Totem](../scenarios/totem.jsonl) needs an empty rank and hurts enemies beside it.
+
+### Enemies that help each other
+
+Some enemies help the others for as long as they live. [Example] A Skeleton Warrior protects whoever’s behind it, and a Drummer makes the others hit harder. **Break its move or stun it, and that help pauses.** It comes back once every enemy has acted. An enemy that’s stunned for longer can’t help until it has used up its stuns.
+
+A buff that lasts a number of turns doesn’t pause, such as the healing from a Skeleton Mage. Break the move that gives it instead.
+
+Try [breaking a Drummer’s move](../scenarios/breaking-the-drummer.jsonl) or [stunning it](../scenarios/stunning-the-drummer.jsonl). [How the game decides](../sim/helping.go).
 
 ## Quick action [Decided]
 

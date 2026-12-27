@@ -56,14 +56,12 @@ enemy {
   },
 }
 
--- It can't keep you busy while it's helpless, so Stunning it opens up everyone behind.
+-- Nobody can protect anyone while they're off balance or losing a turn. So break its move or Stun it,
+-- and you open up everyone behind.
 effect {
   id = "sheltering", name = "Sheltering",
-  text = "hits on anyone behind it do {n}% less damage, unless it's Stunned",
-  before_hit_behind = function(game, me, hit)
-    if game:has(me, "helpless") then return 0 end
-    return math.floor(hit.size * hit.amount / 100)
-  end,
+  text = "hits on anyone behind it do {n}% less damage, unless it's off balance or Stunned",
+  before_hit_behind = function(game, me, hit) return math.floor(hit.size * hit.amount / 100) end,
   signs = { "others > block" },
 }
 aura { id = "taunting", name = "Taunting", effects = { sheltering = 75 } }
@@ -93,11 +91,12 @@ enemy {
   },
 }
 
--- Every other enemy hits harder, for as long as this one lives. When it stops, it throws them off.
+-- Every other enemy hits harder, for as long as this one lives. Break its drumming or Stun it, and
+-- they lose that until it recovers. When it stops for good, it throws them off.
 enemy {
   id = "drummer", name = "Drummer", health = 16, fixed_start = true, on_death = { apply_others("vulnerability", 3, "hit") },
   plan = {
-    { prepare = "beats a drum", on_land = { apply_others("fierce", 2, "death") } },
+    { prepare = "beats a drum", turns = 2, breaks = 10, winds_up = "raises its drumsticks", on_land = { apply_others("fierce", 2, "death") } },
     { damage = 5 },
   },
 }

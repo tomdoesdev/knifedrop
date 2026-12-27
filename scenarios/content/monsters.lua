@@ -102,6 +102,14 @@ enemy {
   },
 }
 
+-- It does nothing else, so there's always a drumming to break.
+enemy {
+  id = "debug_slow_drummer", name = "Debug Slow Drummer", health = 40,
+  plan = {
+    { prepare = "beats a drum", turns = 2, breaks = 6, winds_up = "raises its sticks", on_land = { apply_others("fierce", 2, "death") } },
+  },
+}
+
 enemy {
   id = "debug_gravedigger", name = "Debug Gravedigger", health = 16, fixed_start = true,
   plan = {

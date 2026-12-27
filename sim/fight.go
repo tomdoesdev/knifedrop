@@ -92,6 +92,7 @@ type Fight struct {
 	source     source    // what's giving out auras now
 	cause      string    // the effect that's happening now
 	reacting   int       // how many auras have set each other off
+	ahead      int       // how many turns from now something's being worked out for
 }
 
 var (
@@ -430,6 +431,7 @@ func (f *Fight) enemiesAct(left rest) {
 	f.discardHand()
 	f.holdCards()
 
+	f.noteIdle()
 	for _, e := range f.inOrder() { // an aura could kill one of them on the way
 		if i := f.enemyNumbered(e.num); i >= 0 {
 			f.enemyActs(&f.Enemies[i])
@@ -438,6 +440,7 @@ func (f *Fight) enemiesAct(left rest) {
 			return
 		}
 	}
+	f.allRecover()
 	if !f.wasHurt {
 		f.happens(You, onUnhurt, moment{})
 	}

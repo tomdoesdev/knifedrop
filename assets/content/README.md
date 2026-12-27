@@ -208,7 +208,7 @@ apply("vulnerability", 3, "hit")  -- until the next hit they take
 | A number | After that many of your turns |
 | `"hit"` | With the next hit they take |
 | `"attack"` | With your next attack |
-| `"death"` | When the enemy who gave it dies |
+| `"death"` | When the enemy who gave it dies. Other enemies don't have it while that one's off balance or Stunned |
 | `"rest"`, `"level"`, `"run"` | When you rest, go down a level, or finish the run. Only on you |
 
 **Bad ones.** They're in `conditions/harm.lua` and `conditions/control.lua`.
@@ -277,6 +277,8 @@ A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `befor
 | Cards | `before_cost`, `before_repeat`, `before_stuck`, `before_breath` (only on a bad card) |
 | Dodging | `before_dodge`, `before_dodge_cost`, `before_dodge_room` |
 | The rest | `before_heal`, `before_absorb`, `before_shift` |
+
+`before_hit_behind` is only asked of an enemy that can act. One that's off balance or Stunned can't protect anyone.
 
 `before_applied` is one too, but it returns `true` or `false`: can they be given this? [Questions](../../sim/moments.go) explains them all.
 
