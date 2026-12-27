@@ -82,7 +82,6 @@ const (
 	SignDiscarding = "drop"
 	SignChaining   = "chain"
 	SignHoldingOn  = "held"
-	SignSpringing  = "spring"
 
 	// The board.
 	SignDanger     = "danger"
@@ -101,7 +100,6 @@ const (
 	SignGrowing    = "grow"
 	SignYou        = "you"
 	SignThem       = "them"
-	SignNeighbours = "beside"
 )
 
 // meanings is all of those, so that a mistake in a Lua file can be found.
@@ -109,8 +107,8 @@ var meanings = []string{
 	SignThen, SignOr, SignNo, SignDamaging, SignShooting, SignSweeping, SignTwice, SignBlocking, SignHealing, SignHurting, SignDying, SignBreaking, SignDelaying, SignMissing, SignDodged,
 	SignPushing, SignDragging, SignSwapping, SignStepping, SignRetreats, SignSummoning, SignEveryone, SignReeling, SignPreparing, SignThrough, SignSuper, SignExerting, SignBreathing,
 	SignOverexerts, SignLocking, SignEnding, SignLater, SignEachTurn, SignStarting, SignQuickly, SignAnyCard, SignAttackCard, SignBadCard, SignDrawing, SignBonusCard, SignFinding,
-	SignClearing, SignDiscarding, SignChaining, SignHoldingOn, SignSpringing, SignDanger, SignThreat, SignItems, SignCamping, SignGoingDown, SignLearning, SignCollar, SignResting, SignGrowing,
-	SignYou, SignThem, SignNeighbours, SignStar, SignFragment, SignImbuing, SignSlot, SignForgetting,
+	SignClearing, SignDiscarding, SignChaining, SignHoldingOn, SignDanger, SignThreat, SignItems, SignCamping, SignGoingDown, SignLearning, SignCollar, SignResting, SignGrowing,
+	SignYou, SignThem, SignStar, SignFragment, SignImbuing, SignSlot, SignForgetting,
 }
 
 // Meanings is every word that a sign can use, for checking that they can all be drawn.
@@ -133,7 +131,6 @@ var signNames = map[string]string{
 	SignEveryone:   "everyone else",
 	SignReeling:    "off balance",
 	SignShooting:   "ranged damage",
-	SignSpringing:  "trap",
 	SignStepping:   "move",
 	SignSuper:      "in range",
 	SignThrough:    "past block",
@@ -354,8 +351,6 @@ var statSigns = map[Stat]func(n int) Signs{
 	ExtraTurns:     plus(nil, SignDelaying),
 	FewerTurns:     func(n int) Signs { return Signs{{Means: SignDelaying, N: -n}} },
 	BreathGained:   plus(nil, SignBreathing),
-	ExtraPips:      plus(nil, SignExerting),
-	HandSize:       plus(nil, SignAnyCard),
 	BreathLost:     func(n int) Signs { return Signs{{Means: SignBreathing, N: -n}} },
 	MaxHealthLost:  func(n int) Signs { return Signs{{Means: SignHealing, N: -n}} },
 }
@@ -412,13 +407,8 @@ func (a Aura) signs(c *content, stacks int, on holder) []Signs {
 	for _, p := range a.parts {
 		lines = append(lines, p.signs(c, min(stacks, a.MaxStacks), on)...)
 	}
-	cards := a.shuffled()
-	bad := countWhere(cards, func(id CardID) bool { return c.cards[id].Catches() || c.cards[id].Negative() })
-	good := len(cards) - bad
-	for _, more := range []Sign{{Means: SignBadCard, N: bad * stacks, Plus: true}, {Means: SignSpringing, N: good * stacks, Plus: true}} {
-		if more.N > 0 {
-			lines = append(lines, Signs{more})
-		}
+	if n := len(a.shuffled()) * stacks; n > 0 {
+		lines = append(lines, Signs{{Means: SignBadCard, N: n, Plus: true}})
 	}
 	return lines
 }

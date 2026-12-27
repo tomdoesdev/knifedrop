@@ -40,7 +40,7 @@ func shippedDefinitions(t *testing.T) []*definition {
 var contentFacts = map[string][]string{
 	"adventurer": {"slots", "recovery"},
 	"aura":       {"bad", "lasts", "max_stacks"},
-	"card":       {"cost", "ground", "targeted"},
+	"card":       {"cost", "targeted"},
 	"chain":      {"consecutive"},
 	"delve_stop": {"quiet", "picks"}, // where it is, and how many of its offers you can take
 	"effect":     {"bad", "once_a_turn", "marker"},
@@ -51,7 +51,9 @@ var contentFacts = map[string][]string{
 func TestContentUsesHooks(t *testing.T) {
 	for _, d := range shippedDefinitions(t) {
 		checkFacts(t, d)
-		checkMarker(t, d)
+		if d.kind == "effect" && d.flag("marker") {
+			t.Errorf("%s: describe shipping effects with hooks instead of markers", d.where)
+		}
 	}
 }
 
@@ -66,17 +68,6 @@ func checkFacts(t *testing.T, d *definition) {
 		if !slices.Contains(contentFacts[d.kind], field) {
 			t.Errorf("%s %s.%s: use an aura or general hook for behavior", d.where, d.kind, field)
 		}
-	}
-}
-
-// Wet is queried by other effects. It's a label, so it doesn't need a deed.
-func checkMarker(t *testing.T, d *definition) {
-	t.Helper()
-	if d.kind != "effect" || !d.flag("marker") {
-		return
-	}
-	if d.id != "wet" {
-		t.Errorf("%s %s: describe the behavior with hooks instead of another marker", d.where, d.id)
 	}
 }
 

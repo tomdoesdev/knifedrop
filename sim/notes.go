@@ -14,7 +14,6 @@ type Note struct {
 var explained = map[string]Note{
 	SignBonusCard: {Name: "Bonus card", Text: "if you don't play it, it doesn't help you recover exertion"},
 	SignDelaying:  {Name: "Delayed", Text: "lands 1 turn later, but does more damage"},
-	SignSpringing: {Name: "Trap", Text: "place it in an empty rank. It affects the next enemy you move there"},
 }
 
 // Notes explains everything in some signs that needs it, once each.

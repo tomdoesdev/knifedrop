@@ -10,7 +10,7 @@ import (
 	lua "github.com/yuin/gopher-lua"
 )
 
-// readCard reads a card of yours, one from the ground, or a negative one.
+// readCard reads a playable or negative card.
 func (in *interpreter) readCard(d *definition) CardKind {
 	c := in.cardRules(d)
 	in.readWhileUsed(d, &c)
@@ -37,10 +37,6 @@ func (in *interpreter) cardRules(d *definition) CardKind {
 	d.need("cost")
 	if d.has("choose") {
 		readChoices(d, &c)
-		return c
-	}
-	if d.flag("ground") {
-		in.readGroundCard(d, &c)
 		return c
 	}
 	if d.has(string(onStrike)) || d.has(string(onTurn)) {

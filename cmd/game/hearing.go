@@ -177,8 +177,6 @@ func makingNoise() map[sim.EventKind]func(*app, sim.Event) {
 		sim.CardPlaced:      sounds("placed"),
 		sim.PlacedMoved:     sounds("placed"),
 		sim.PlacedLost:      sounds("killed"),
-		sim.TrapSprung:      sounds("sprung"),
-		sim.TrapCaught:      sounds("sprung"),
 		sim.TurnStarted:     sounds("turn"),
 
 		sim.FightStarted: sounds("fight"),

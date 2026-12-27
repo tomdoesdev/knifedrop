@@ -174,7 +174,7 @@ func startFight(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras)
 	}
 	f.Draw = slices.DeleteFunc(slices.Concat(you.Cards, you.Added), func(c Card) bool { return slices.Contains(you.Worn, c.Num) })
 	f.Draw = append(f.Draw, you.newCards(you.auraCards())...)
-	f.Draw = append(f.Draw, you.newCards(groundCards(opening.Yours))...)
+	f.Draw = append(f.Draw, you.newCards(openingCards(opening.Yours))...)
 	f.shuffle(f.Draw)
 	for _, e := range enemies {
 		f.addEnemy(e)
@@ -324,7 +324,7 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 // drawUp is your new hand. Anything you've kept is on top of that, except that a card that gets in
 // your way takes the place of one you'd have drawn.
 func (f *Fight) drawUp() {
-	n := drawSize + f.extra(You, HandSize)
+	n := drawSize
 	if f.Round == 1 {
 		n = max(n, f.innateFirst())
 	} else {
@@ -398,13 +398,6 @@ func (f *Fight) endTurn() {
 	f.enemiesAct(left)
 }
 
-// holdCards counts how long you've kept each card that's left.
-func (f *Fight) holdCards() {
-	for i := range f.Hand {
-		f.Hand[i].held++
-	}
-}
-
 // inOrder is everyone who's about to act, from the front. It's fixed before anyone moves, so
 // they each act exactly once.
 func (f *Fight) inOrder() []Enemy {
@@ -418,7 +411,7 @@ func (f *Fight) inOrder() []Enemy {
 // enemiesAct finishes your turn, lets the enemies act, and starts the next one.
 func (f *Fight) enemiesAct(left rest) {
 	f.away = true
-	if f.caught(); f.settle() {
+	if f.settle() {
 		return
 	}
 	f.breath = f.recovery(left.breaths)
@@ -426,7 +419,6 @@ func (f *Fight) enemiesAct(left rest) {
 	f.stillHolding()
 	f.endChains()
 	f.discardHand()
-	f.holdCards()
 
 	f.noteIdle()
 	for _, e := range f.inOrder() { // an aura could kill one of them on the way
@@ -461,4 +453,15 @@ func (f *Fight) finish(o Outcome) {
 	f.Outcome = o
 	f.Health = max(0, f.Health)
 	f.emit(Event{Kind: FightEnded, Name: string(o), Amount: f.Round})
+}
+
+// openingCards is what some auras put in your deck for the fight that's starting.
+func openingCards(auras []AuraStack) []CardID {
+	var added []CardID
+	for _, a := range auras {
+		if k := a.Aura.Kind(); !k.usual.Outlasts() { // or it's one of yours already
+			added = append(added, slices.Repeat(k.shuffled(), a.Stacks)...)
+		}
+	}
+	return added
 }

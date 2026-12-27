@@ -53,7 +53,7 @@ func (a *app) soonDealt(cards []player.DeckCard) {
 }
 
 func (a *app) soonOnBoard(r *player.Row) {
-	a.kit.prepare("halls/"+r.ID, "map/cave", "rooms/empty", "rooms/wall", "rooms/broken")
+	a.kit.prepare("halls/"+r.ID, "map/cave")
 	a.soonDealt(r.Found)
 	for _, c := range cardsOn(r) {
 		if c != nil {

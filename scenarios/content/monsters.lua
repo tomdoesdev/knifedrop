@@ -172,5 +172,5 @@ enemy {
 
 enemy {
   id = "debug_cinder", name = "Debug Cinder", health = 6, auras = { thorns = 1 },
-  plan = { { damage = 3, front = true, type = "fire", on_hurting = { gain("burning", 2) } } },
+  plan = { { damage = 3, front = true, type = "fire", on_hurting = { gain("debug_cinder_burn", 2) } } },
 }

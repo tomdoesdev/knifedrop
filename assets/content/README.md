@@ -101,7 +101,7 @@ Put these in an `effect`, at one of [its moments](#when-things-happen).
 | `use_up()` | Uses up one stack of this |
 | `stop()` | Stops what was about to happen. Only for [a moment that can be stopped](#stop-something) |
 | `get_up()` | They get back up next turn. For `on_death` |
-| `shuffle_in("spike", 2)` | Puts bad cards or trap cards in your deck. For `before_fight` |
+| `shuffle_in("worn_out")` | Adds a negative card to your deck. For `before_fight` |
 | `start_chains()`, `restart_chain()`, `break_chains()` | Starts every chain, starts one again, or breaks them all |
 | `at_everyone()` | Your attack hits the whole line. For `before_again` |
 | `others_act()` | Everything else you've put in the line acts. For `on_act` |
@@ -114,9 +114,8 @@ Put these in an `effect`, at one of [its moments](#when-things-happen).
 |---|---|---|
 | `keep()` | `on_fight_end` | The card stays in your deck for the next fight |
 | `break_chains()` | `on_clear` | Breaks any chain you've started |
-| Anything done to your target | `on_strike`, `on_turn`, `on_spring` | What a strike, a totem, or a trap you set does to whoever's there |
+| Anything done to your target | `on_strike`, `on_turn` | What a strike or totem does to its target |
 | Anything from the lists above | `in_range` | What else happens to someone in the card's `range` |
-| `hurt(2)`, `threat(1)`, `gain("slow")` | `on_caught` | What a bad trap card does if you're still holding it. Nothing else works there |
 
 ### On an enemy's move
 
@@ -217,8 +216,6 @@ apply("vulnerability", 3, "hit")  -- until the next hit they take
 |---|---|---|
 | `"stunned"` | It loses a turn for each stack. Only for enemies | Until it's used up |
 | `"blinded"` | The next attack misses, once for each stack. `apply("blinded", 1, 1)` is only for someone about to attack | Until it's used up |
-| `"immobilized"` | Can't move. You can't dodge | 1 turn |
-| `"slow"` | An enemy's slow attacks take N more turns. You recover N less exertion | The fight |
 | `"vulnerability"` | Hits do N more damage to them | The fight |
 | `"bleeding"` | N damage a turn | 2 turns |
 | `"burning"` | N fire damage a turn | 3 turns |
@@ -234,7 +231,7 @@ apply("vulnerability", 3, "hit")  -- until the next hit they take
 | `"aegis"` | The next attack does nothing, once for each stack | Until it's used up |
 | `"mending"` | Heals N a turn | The fight |
 | `"alacrity"` | You recover N more exertion. An enemy's slow attacks take N fewer turns | The fight |
-| `"stability"` | Can't be pushed, dragged, Stunned, or Immobilized | The fight |
+| `"stability"` | Can't be pushed, dragged, or Stunned | The fight |
 | `"leech"` | Hits that get through heal up to N | The fight |
 | `"thorns"` | Whoever lands an attack on them takes N | The fight |
 
@@ -267,7 +264,7 @@ A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `befor
 
 ### Change a number
 
-**If it's always the same amount, use `adds`,** such as `adds = "damage_dealt"`: `damage_dealt`, `damage_taken`, `damage_stopped`, `damage_returned`, `extra_turns`, `fewer_turns`, `breath_gained`, `breath_lost`, `extra_pips`, `hand_size` (how many cards you draw each turn), `max_health_lost`.
+**If it's always the same amount, use `adds`,** such as `adds = "damage_dealt"`: `damage_dealt`, `damage_taken`, `damage_stopped`, `damage_returned`, `extra_turns`, `fewer_turns`, `breath_gained`, `breath_lost`, `max_health_lost`.
 
 **If it depends on something, answer a question** with a script that returns a whole number:
 
@@ -322,7 +319,7 @@ Every script can use these.
 | `game:stacks(who, "burning")` | How much of an aura they have |
 | `game:enemy_stacks("bleeding")` | How much every enemy has together |
 | `game:turns_left(who, "burning")` | How many turns until it ends. 0 if time doesn't end it |
-| `game:has(who, "wet")` | Whether they have an *effect* |
+| `game:has(who, "unshaken")` | Whether they have an *effect* |
 | `math.max(a, b)`, `math.floor(n)` | The only two from `math` |
 
 ### What `me` and `aura` can tell you
@@ -333,7 +330,7 @@ Every script can use these.
 | `aura.amount`, `aura.stacks`, `aura.size` | The strength for every stack, how many stacks, and how big the moment was |
 | `aura.in_front`, `aura.moved`, `aura.behind` | About the enemy: in the front two ranks, moved this turn, and the rank behind them as a target, or `nil` |
 | `aura.from`, `aura.why` | Who's giving it, for `before_applied`, and why it's ending, when it's being removed |
-| `aura.health`, `aura.max_health`, `aura.held`, `aura.slow`, `aura.windup`, `aura.rounds` | About an attack, for `before_attack` |
+| `aura.health`, `aura.max_health`, `aura.slow` | About an attack, for `before_attack` |
 | `aura.is_attack` | Whether the card is an attack, for `before_cost` |
 
 You can call it anything. The files often use `hit`, `attack`, or `card`.
@@ -348,7 +345,7 @@ Board cards have their own list, even where a name is the same. **A list of thre
 | `strain(1)`, `clear_strain(2)` | Adds or clears Strain |
 | `threat(6)` | Raises threat |
 | `memories(2)`, `items(1)`, `offer_memory(3)` | Memories, items, or one of 3 cards to choose |
-| `catch_breath()` | Counts as a gap before your next fight |
+| `catch_breath()` | Rest before your next fight |
 | `gain("patient")` | Gives you an aura |
 | `apply("burning")`, `apply_one("calling")` | Gives monsters an aura, or only the first of them |
 | `grow()` | The card goes up a level |

@@ -31,7 +31,7 @@ Run `mise run fields` to list the top-level Lua fields and types the game checks
 
 | Definition | Reader and validation | Working example |
 |---|---|---|
-| Combat cards | [Cards](../sim/content_cards.go), [traps](../sim/content_traps.go) | [The Pugilist’s cards](../assets/content/classes/pugilist/cards.lua) |
+| Combat cards | [Cards](../sim/content_cards.go), [strikes and totems](../sim/content_placed.go) | [The Pugilist’s cards](../assets/content/classes/pugilist/cards.lua) |
 | Equipment | [Items](../sim/content_items.go) | [Buckler](../assets/content/items/buckler.lua) |
 | Classes and what’s always true | [Classes](../sim/classes.go) | [The Pugilist](../assets/content/classes/pugilist/class.lua) |
 | Fragments | [Fragments](../sim/fragments.go) | [The Pugilist’s fragments](../assets/content/classes/pugilist/fragments.lua) |
@@ -125,7 +125,7 @@ Use `plan` for a repeating sequence of moves. Use `choose` when the enemy needs 
 
 Give an [aura](auras.md) to someone who gains an ability or condition for a time. An effect says what it does. The aura groups effects and sets how they combine. Each source specifies how much it gives and for how long.
 
-Use `game:has` to check for an effect. For example, [Burning](../assets/content/conditions/harm.lua) checks whether its source is wet. Any ability that makes the source wet can prevent Burning.
+Use `game:has` to check for an effect. For example, [Stunned](../assets/content/conditions/control.lua) checks for `unshaken` before it takes effect.
 
 [Fields and duration](../sim/content_auras.go) · [How sources combine](../sim/grants.go) · [Content checks](../sim/content_policy_test.go)
 

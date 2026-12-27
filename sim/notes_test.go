@@ -19,9 +19,9 @@ func TestCardsAreShort(t *testing.T) {
 
 // An aura a card gives out is only named on the card, so its note has to say what it does.
 func TestNotesExplainAuras(t *testing.T) {
-	c := CardID("snare").Kind()
+	c := CardID("debug_weaken").Kind()
 	if strings.Contains(c.Text, "3 more") {
-		t.Errorf("a Snare explains itself in %q", c.Text)
+		t.Errorf("Debug Weaken explains itself in %q", c.Text)
 	}
 	names := []string{}
 	for _, n := range Notes(c.Signs) {
@@ -30,10 +30,10 @@ func TestNotesExplainAuras(t *testing.T) {
 		}
 		names = append(names, n.Name)
 	}
-	if got := strings.Join(names, ", "); got != "Delayed, Trap, Vulnerability" {
-		t.Errorf("a Snare explains %s", got)
+	if got := strings.Join(names, ", "); got != "Vulnerability" {
+		t.Errorf("Debug Weaken explains %s", got)
 	}
 	if text := c.Explained(); !strings.HasSuffix(text, "Vulnerability: takes 3 more damage from hits, until the next hit") {
-		t.Errorf("a Snare is explained as %q", text)
+		t.Errorf("Debug Weaken is explained as %q", text)
 	}
 }

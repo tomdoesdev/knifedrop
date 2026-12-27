@@ -40,7 +40,6 @@ Your cards, any time between fights
 
 Fighting
   play punch r1        play a card on an enemy. If there's only one, you can leave out the rank
-  play spike_pit r4    place a trap in an empty rank, then move an enemy there
   play lightning choose absorb
                        use Lightning on yourself, if you have an effect that lets you
   move totem r3        move something you've placed, if you have an effect that lets you

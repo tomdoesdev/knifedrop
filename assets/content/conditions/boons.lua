@@ -48,7 +48,7 @@ aura { id = "protection", name = "Protection", max_stacks = 99, effects = { prot
 
 effect {
   id = "unshaken", name = "Unshaken",
-  text = "can't be pushed, dragged, Stunned, or Immobilized. If you break its attack, it starts its next move at once",
+  text = "can't be pushed, dragged, or Stunned. If you break its attack, it starts its next move at once",
   before_moved = { stop() },
   before_reeling = { stop() },
   signs = { "break > no reeling" },

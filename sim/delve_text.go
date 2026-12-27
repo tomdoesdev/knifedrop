@@ -18,7 +18,7 @@ func (c *DelveCard) Text() string {
 }
 
 // Summary is the short text on a dungeon card. Keep the main outcome
-// prominent and leave conditional rewards and neighbors for the full tip.
+// prominent and leave conditional rewards for the full tip.
 func (c *DelveCard) Summary() string {
 	k := c.Kind()
 	switch {

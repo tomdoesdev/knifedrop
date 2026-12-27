@@ -134,10 +134,7 @@ var asked = []When{beforeAttack, beforeBlow, beforeStrike, beforeBreak, beforeCo
 // attacking is what there is to know about an attack before it's aimed at anyone, whoever's it is.
 type attacking struct {
 	health, full int  // of whoever's attacking
-	held         int  // how many turns you've held the card
 	slow         bool // it takes an enemy more than a turn
-	windup       int  // how many turns that is before it lands
-	rounds       int  // how many turns the fight will have lasted when it lands, not counting that one
 }
 
 // moment is what a reaction gets to know.

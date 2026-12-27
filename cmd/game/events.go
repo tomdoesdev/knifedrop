@@ -51,10 +51,8 @@ func showing() map[sim.EventKind]func(*app, sim.Event) {
 		sim.CardPlaced:   (*app).showPlaced,
 		sim.PlacedMoved:  (*app).showPlaced,
 		sim.PlacedLost:   (*app).showPlaced,
-		sim.TrapSprung:   (*app).showSprung,
 		sim.CardEarned:   onYou(sim.SignBonusCard),
 		sim.CardAdded:    onYou(sim.SignBadCard),
-		sim.TrapCaught:   onYou(sim.SignSpringing),
 		sim.TurnStarted:  (*app).showTurn,
 
 		sim.MemoriesGained:   counted(sim.SignLearning),
@@ -479,11 +477,6 @@ func (a *app) showPlaced(sim.Event) {
 		}
 	})
 	a.wait(120)
-}
-
-func (a *app) showSprung(e sim.Event) {
-	a.then(func() { a.rise(rankX(e.Target), floor-60, 60, onDark, sim.Sign{Means: sim.SignSpringing}) })
-	a.wait(240)
 }
 
 // showTurn is your next turn: a new hand, and nothing left of the last one.

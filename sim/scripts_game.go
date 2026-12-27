@@ -57,10 +57,7 @@ var momentFields = map[string]func(moment) lua.LValue{
 	},
 	"health":     func(m moment) lua.LValue { return lua.LNumber(m.attack.health) },
 	"max_health": func(m moment) lua.LValue { return lua.LNumber(m.attack.full) },
-	"held":       func(m moment) lua.LValue { return lua.LNumber(m.attack.held) },
 	"slow":       func(m moment) lua.LValue { return lua.LBool(m.attack.slow) },
-	"windup":     func(m moment) lua.LValue { return lua.LNumber(m.attack.windup) },
-	"rounds":     func(m moment) lua.LValue { return lua.LNumber(m.attack.rounds) },
 	"is_attack":  func(m moment) lua.LValue { return lua.LBool(m.isAttack) },
 	"why": func(m moment) lua.LValue { // nil unless it's being removed
 		if m.why == "" {

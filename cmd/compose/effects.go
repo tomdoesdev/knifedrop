@@ -78,7 +78,6 @@ func effects() []effect {
 		}},
 		{"strike", -11, 1, thunder},
 		{"placed", -19, 1, func(r *rand.Rand) wave { return tap(r, 210).plus(0, thump(r, .7), .7).plus(.05, tap(r, 340), .5) }},
-		{"sprung", -14, 1, sprung},
 
 		// The board, and finding your way out.
 		{"slide", -20, 2, slab},
@@ -338,11 +337,6 @@ func zap(r *rand.Rand) wave {
 	}
 	hum := buzz(.35, func(t float64) float64 { return 110 + 900*math.Abs(math.Sin(t*90))*math.Exp(-t*9) }, 0)
 	return w.shaped(dies(.0005, .09)).plus(0, hum.high(steady(300)).shaped(dies(.0005, .07)), .45).inside(.8, .9, .15)
-}
-
-func sprung(r *rand.Rand) wave {
-	jaw := struck(.5, 520, plate).plus(0, tap(r, 900), 1).plus(0, thump(r, 1.2), .8)
-	return struck(.06, 1500, wood).plus(.045, jaw, 1.2).plus(.06, plucked(r, 70, .35, .3, .9).shaped(dies(.001, .1)), .6).inside(.7, .8, .2)
 }
 
 // slab is stone sliding over stone, and then stopping.

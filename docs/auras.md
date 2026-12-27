@@ -19,7 +19,7 @@ A **condition** makes life harder. A **boon** helps. You can often answer one wi
 | Leech | A hit can heal the attacker, up to the amount of damage that got through. |
 | Thorns | Hurts the attacker when a hit lands, even if block absorbs it. |
 
-**Damage types [Decided].** Bleeding deals physical damage. Burning deals fire damage. Poison deals poison damage. Torment deals true damage. True damage ignores Protection. Lightning is a card, with no separate damage type. Show a type when it changes a choice. For example, a [Soaked enemy](../scenarios/soaked-cannot-burn-you.jsonl) can’t set you on fire.
+**Damage types [Decided].** Bleeding deals physical damage. Burning deals fire damage. Poison deals poison damage. Torment deals true damage. True damage ignores Protection. Lightning is a card, with no separate damage type. Show a type when it changes a choice.
 
 ### Control
 
@@ -27,12 +27,10 @@ A **condition** makes life harder. A **boon** helps. You can often answer one wi
 |---|---|
 | Blinded | The next attack misses. Moving doesn’t use up Blind. |
 | Stunned | The enemy loses its next action. Its current move pauses. |
-| Slow | An enemy takes longer to prepare new slow attacks. On you, Slow reduces exertion recovery. |
 | Alacrity | An enemy prepares new slow attacks faster. On you, Alacrity increases recovery. |
-| Immobilized | The enemy can’t move itself. You can still push or pull it. If you’re immobilized, you can’t dodge or Sidestep. |
-| Stability | Prevents pushes, pulls, stuns and immobilization. If you break the enemy’s move, it starts the next one immediately. |
+| Stability | Prevents pushes, pulls and stuns. If you break the enemy’s move, it starts the next one immediately. |
 
-[Example] If an Ogre is already preparing a hit, Slow won’t change when that hit lands. A stun buys time now. A [delay](combat.md#how-to-stop-a-hit) also buys time, but makes the hit stronger.
+[Example] A stun pauses an Ogre’s attack. A [delay](combat.md#how-to-stop-a-hit) also buys time, but makes the hit stronger.
 
 ## What happens when you apply an aura again?
 

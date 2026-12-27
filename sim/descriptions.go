@@ -41,7 +41,7 @@ type descriptionReader struct {
 	auras map[AuraID]Aura
 }
 
-// readDescription binds placeholders once, after the deeds, range and trap
+// readDescription binds placeholders once, after the deeds and range
 // effects have supplied their numbers. Older content keeps generated prose.
 func (in *interpreter) readDescription(d *definition, card *CardKind) {
 	if d.has("critical") && len(card.Range) == 0 {
@@ -92,7 +92,6 @@ func (c descriptionReader) readPhrase(d *definition, text string) string {
 }
 
 // placeholder takes values from the same effects that the card executes.
-// A trap and its immediate hit can both deal damage, so each has a name.
 func (c descriptionReader) placeholder(d *definition, key string) Description {
 	if key == "timing" && c.strikes != nil {
 		return Description{{Text: "next turn", timing: true}}
@@ -151,11 +150,10 @@ func (c CardKind) valueNamed(key string) Description {
 // quantity keeps conditional bonuses distinct from ordinary effects of
 // the same type, such as the extra block on Punch versus a plain Brace.
 func (line Signs) quantity(key string) Description {
-	var trap, extra bool
+	var extra bool
 	for _, s := range line {
-		trap = trap || s.Means == SignSpringing
 		extra = extra || s.Means == SignSuper
-		if words := s.describe(key, trap, extra); words != nil {
+		if words := s.describe(key, extra); words != nil {
 			return words
 		}
 	}
@@ -163,11 +161,11 @@ func (line Signs) quantity(key string) Description {
 }
 
 // describe fills in a key, if it's what this sign says. An aura's is how much of it someone gets.
-func (s Sign) describe(key string, trap, extra bool) Description {
+func (s Sign) describe(key string, extra bool) Description {
 	switch {
 	case s.Coin && s.Means == key:
 		return Description{{Text: strconv.Itoa(s.N)}}
-	case s.Coin || descriptionKey(s, trap) != key:
+	case s.Coin || descriptionKey(s) != key:
 		return nil
 	}
 	words := describeValue(key, s)
@@ -181,12 +179,9 @@ func (s *Span) markBonus(inRange bool) {
 	s.Boosted = s.Icon == SignBonusCard || (inRange && s.Icon != SignExerting)
 }
 
-func descriptionKey(s Sign, trap bool) string {
+func descriptionKey(s Sign) string {
 	switch s.Means {
 	case SignSweeping, SignDamaging:
-		if trap {
-			return "trap_damage"
-		}
 		return "damage"
 	case SignBreathing:
 		if s.N > 0 {
@@ -208,7 +203,7 @@ func descriptionKey(s Sign, trap bool) string {
 // Less familiar quantities keep their labels on the card.
 func describeValue(key string, s Sign) Description {
 	switch key {
-	case "damage", "trap_damage":
+	case "damage":
 		return damageWords(s.N, max(1, s.Times))
 	case "hurt":
 		return quantityWords(s.N, SignDamaging, "damage")

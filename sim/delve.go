@@ -33,9 +33,9 @@ type Delve struct {
 	At    int    `json:"at"`             // which place you've reached, or -1
 	Door  bool   `json:"door,omitempty"` // the Keeper's in the board, so this is the last round
 
-	Row    []*DelveCard `json:"row"` // every place on the board, in the order you walk them. It's nothing where one is empty
+	Row    []*DelveCard `json:"row"` // all slots while drafting, then only the committed route
 	Hand   []*DelveCard `json:"hand"`
-	Deck   []*DelveCard `json:"deck"`             // the next to draw is last
+	Deck   []*DelveCard `json:"deck"`             // draw the first eligible card
 	Resume Phase        `json:"resume,omitempty"` // after loot found while walking or at a map stop
 	Found  []Found      `json:"found,omitempty"`
 
@@ -64,7 +64,7 @@ type DelveStart struct {
 	Exact bool
 
 	Level int
-	Row   []*DelveCard // nothing where a place is empty
+	Row   []*DelveCard // one card per slot
 	Hand  []*DelveCard
 	Deck  []*DelveCard // the first is drawn first
 	Path  []Stop       // every stop on the way to the stairs. Only its ID and its guard matter

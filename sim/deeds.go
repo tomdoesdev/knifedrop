@@ -16,9 +16,8 @@ type deed struct {
 	do   hook
 	to   receiver
 
-	say    func(*content, CardKind) string // how a card says it, or nil if a card can't do it
-	show   show                            // how anything says it in signs. signs.go explains them
-	caught func(*content) string           // how a card that catches you says it, or nil
+	say  func(*content, CardKind) string // how a card says it, or nil if a card can't do it
+	show show                            // how anything says it in signs. signs.go explains them
 
 	// How an enemy's plan says it, or nil if a move can't do it.
 	hits  func(*content) string // when it's what comes of getting past your block
@@ -170,10 +169,10 @@ var deeds = map[string]func(*given) deed{
 		return deed{do: func(f *Fight, _ Subject, m moment) { f.startAgain(m.earned) }, show: showing(SignChaining)}
 	},
 
-	// To whoever has the aura, or to you if it's a card that catches you.
+	// To whoever has the aura.
 	"hurt": func(g *given) deed {
 		q, t := g.amount("damage"), g.ofType()
-		return deed{to: toHolder, do: some(q, func(f *Fight, who Subject, _ moment, n int) { f.hurt(who, n, t) }), caught: saying("you take %d damage", q), show: signs(SignHurting, q)}
+		return deed{to: toHolder, do: some(q, func(f *Fight, who Subject, _ moment, n int) { f.hurt(who, n, t) }), show: signs(SignHurting, q)}
 	},
 	"mend": func(g *given) deed {
 		q := g.amount("health")
@@ -186,7 +185,7 @@ var deeds = map[string]func(*given) deed{
 	},
 	"threat": func(g *given) deed {
 		q := g.amount("threat")
-		return deed{to: toHolder, noisy: true, do: some(q, screams), say: words("gain %d threat", q), caught: saying("you gain %d threat", q), show: signs(SignThreat, q)}
+		return deed{to: toHolder, noisy: true, do: some(q, screams), say: words("gain %d threat", q), show: signs(SignThreat, q)}
 	},
 	"cure": func(g *given) deed {
 		id := EffectID(g.id("an effect"))
@@ -215,7 +214,7 @@ var deeds = map[string]func(*given) deed{
 		return deed{to: toThem, do: func(f *Fight, _ Subject, m moment) { f.carryOver(m.them) }}
 	},
 	"keep_line": func(*given) deed {
-		return deed{do: func(f *Fight, _ Subject, _ moment) { f.Carried = f.stillGoing() }}
+		return deed{do: func(f *Fight, _ Subject, _ moment) { f.Carried = slices.Clone(f.Placed) }}
 	},
 	"leave_standing": func(*given) deed {
 		return deed{do: func(f *Fight, _ Subject, _ moment) { f.left = f.standing() }}
@@ -342,11 +341,10 @@ func gainDeed(g *given) deed {
 			}
 			return nil
 		},
-		do:     some(it.n, func(f *Fight, _ Subject, _ moment, n int) { f.giveAura(You, it.aura, n, it.term) }),
-		say:    func(c *content, _ CardKind) string { return "you get " + it.named(c) },
-		caught: func(c *content) string { return "you get " + it.named(c) },
-		hits:   planned(it.n, func(c *content) string { return ", gives you " + c.auras[it.aura].counted(it.n.fixed) }),
-		show:   it.coins(youHave),
+		do:   some(it.n, func(f *Fight, _ Subject, _ moment, n int) { f.giveAura(You, it.aura, n, it.term) }),
+		say:  func(c *content, _ CardKind) string { return "you get " + it.named(c) },
+		hits: planned(it.n, func(c *content) string { return ", gives you " + c.auras[it.aura].counted(it.n.fixed) }),
+		show: it.coins(youHave),
 	}
 }
 
@@ -404,8 +402,8 @@ func shuffleInDeed(g *given) deed {
 	return deed{
 		only: []owner{aStart}, shuffles: slices.Repeat([]CardID{id}, q.fixed),
 		check: func(c *content) error {
-			if k := c.cards[id]; !k.Negative() && !k.Ground {
-				return fmt.Errorf("there's no card called %q that gets in your way, or comes from the ground", id)
+			if k := c.cards[id]; !k.Negative() {
+				return fmt.Errorf("there's no card called %q that gets in your way", id)
 			}
 			return nil
 		},
@@ -539,7 +537,7 @@ func screams(f *Fight, who Subject, m moment, n int) {
 
 // counter is you hitting someone without playing a card.
 func counter(f *Fight, _ Subject, m moment, n int) {
-	f.withBonus(f.lastingBonus(0), func() {
+	f.withBonus(f.lastingBonus(), func() {
 		f.swinging = true
 		f.hit(m.rank(f), n)
 	})

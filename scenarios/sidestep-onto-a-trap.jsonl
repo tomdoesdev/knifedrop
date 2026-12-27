@@ -1,4 +1,0 @@
-{"note":"Whoever Debug Swap brings to the front lands on whatever's waiting there, the same as if you'd dragged them."}
-{"setup":{"seed":1,"hand":["spike_pit","debug_swap"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_archer","at":"r3"},{"id":"debug_ogre","at":"r2","health":30}]}}
-{"play":"spike_pit","at":"r1"}
-{"play":"debug_swap","at":"r2","expect":{"said":["sets off the Spike Pit"],"placed":{},"enemies":[{"at":"r3","health":12},{"at":"r1","id":"debug_ogre","health":18}]}}

@@ -45,7 +45,7 @@ func (s Score) Note() string {
 
 // Counts is whether it's a card you'd choose to play. The dungeon gives you the others.
 func Counts(k sim.CardKind) bool {
-	return !k.Item() && !k.Negative() && !k.Ground && !k.Catches()
+	return !k.Item() && !k.Negative()
 }
 
 // ScoreAll is every card that counts.

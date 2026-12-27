@@ -395,3 +395,57 @@ aura { id = "debug_shake_all", name = "Debug shake all", effects = { debug_shake
 -- Says how many times you've hit someone, because each one is 1 block.
 effect { id = "debug_block_on_hit", name = "Debug block on hit", text = "each time you hit an enemy, gain {n} block", on_hit = { block(n) } }
 aura { id = "debug_block_on_hit", name = "Debug block on hit", effects = { debug_block_on_hit = 1 } }
+
+-- Isolated conditions exercise timing, movement and expiry without adding them to dungeon rewards.
+effect {
+  id = "slower", name = "Slower", bad = true, only = "them",
+  text = "slow attacks land later (turns added: {n})",
+  adds = "extra_turns",
+}
+effect {
+  id = "short_of_breath", name = "Short of breath", bad = true, only = "you",
+  text = "you recover {n} less exertion each turn",
+  adds = "breath_lost",
+}
+aura {
+  id = "slow", name = "Slow", max_stacks = 9, more = "lasts_longer",
+  effects = { slower = 1, short_of_breath = 1 },
+}
+
+effect {
+  id = "pinned", name = "Pinned", bad = true,
+  text = "can't move, dodge, or Sidestep",
+  before_step = { stop() },
+  signs = { "no step" },
+  before_applied = function(game, who) return not game:has(who, "unshaken") end,
+}
+aura {
+  id = "immobilized", name = "Immobilized", lasts = 1, more = "lasts_longer",
+  effects = { pinned = true },
+}
+
+-- Only if the time runs out, so it's no use on someone who's about to die.
+effect {
+  id = "explosive", name = "Explosion", bad = true,
+  text = "{n} damage when the time runs out",
+  on_time_up = { hurt(n) },
+}
+aura { id = "fused", name = "Fused", lasts = 2, effects = { explosive = 12 } }
+
+effect {
+  id = "wet", name = "Wet", bad = true, marker = true,
+  text = "its attacks can't cause Burning",
+  signs = { "no hurt" },
+}
+aura { id = "soaked", name = "Soaked", effects = { wet = true } }
+
+-- The test version of Burning lets a source marker veto an application.
+effect {
+  id = "debug_cinder_burn", name = "Debug Burning", bad = true,
+  text = "{n} fire damage each turn", on_turn = { hurt(n, "fire") },
+  before_applied = function(game, who, aura) return aura.from == nil or not game:has(aura.from, "wet") end,
+}
+aura {
+  id = "debug_cinder_burn", name = "Debug Burning", max_stacks = 99, lasts = 3, more = "starts_again",
+  effects = { debug_cinder_burn = 1 },
+}

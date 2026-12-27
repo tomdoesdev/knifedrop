@@ -56,9 +56,6 @@ func stackedUp(auras []AuraStack) string {
 	return together(all)
 }
 
-// Resting is what a gap just before a fight does for you.
-func Resting() string { return does(ruled(onRested, 1, ""), youHave) }
-
 // Collared is what some collars do to the Keeper.
 func Collared(n int) string {
 	auras := ruled(onCollar, n, "")

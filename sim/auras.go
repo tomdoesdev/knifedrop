@@ -144,11 +144,9 @@ const (
 	BreathLost    Stat = "breath_lost"
 	BreathGained  Stat = "breath_gained"
 	MaxHealthLost Stat = "max_health_lost" // a percentage
-	ExtraPips     Stat = "extra_pips"      // on your exertion bar
-	HandSize      Stat = "hand_size"       // how many more cards you draw as a turn starts
 )
 
-var stats = []Stat{DamageDealt, DamageTaken, DamageStopped, DamageReturned, FewerTurns, BreathGained, ExtraTurns, BreathLost, MaxHealthLost, ExtraPips, HandSize}
+var stats = []Stat{DamageDealt, DamageTaken, DamageStopped, DamageReturned, FewerTurns, BreathGained, ExtraTurns, BreathLost, MaxHealthLost}
 
 // ending is why an aura went away.
 type ending string

@@ -49,7 +49,7 @@ type DelveCardKind struct {
 	// What happens at each moment. These are the hooks a card has in Lua.
 	onReach   []rowDeed // you get to it
 	onPast    []rowDeed // you're past it
-	onHeld    []rowDeed // you commit while holding it
+	onHeld    []rowDeed // you finish the stair while holding it
 	onDescend []rowDeed // you go down a level, and it's still in your hand
 	onClaim   callback  // for a prize when a fight supplies its danger
 	appears   callback  // whether you could meet it yet, or nil if you always could
@@ -59,10 +59,11 @@ type DelveCardKind struct {
 	Classes        []ClassID // who an elite can teach you to be. Nobody else has any
 	StandsFor      CardID    // what this was in a fight, if you can leave it standing
 
+	onNextFight []rowDeed // what a surviving summon gives enemies next time
+
 	// Monsters.
-	KeeperTeam  []EnemyID
-	onNextFight []rowDeed   // what a surviving summon gives enemies next time
-	gains       [][]rowDeed // what each level after the first adds
+	KeeperTeam []EnemyID
+	gains      [][]rowDeed // what each level after the first adds
 
 	debug bool
 }

@@ -214,7 +214,7 @@ func (f *Fight) SetAura(who Subject, a AuraStack) {
 	before := e.extraWindup(e.move())
 	f.put(who, a.Aura, source{name: a.From}, a.Stacks, a.Term)
 	more := e.extraWindup(e.move()) - before
-	e.left, e.extra = max(1, e.left+more), e.extra+more
+	e.left = max(1, e.left+more)
 }
 
 func (f *Fight) put(who Subject, id AuraID, from source, stacks int, t Term) {

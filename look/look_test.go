@@ -120,7 +120,13 @@ func TestPicturesBelongToSomething(t *testing.T) {
 	for _, id := range placeable() {
 		known["placed/"+string(id)] = true
 	}
-	for _, name := range slices.Concat(pictures(t, l, "coins"), pictures(t, l, "cards"), pictures(t, l, "placed")) {
+	for _, card := range sim.DelveCards() {
+		known["board/"+string(card.ID)] = true
+	}
+	for _, name := range slices.Concat(
+		pictures(t, l, "coins"), pictures(t, l, "cards"),
+		pictures(t, l, "placed"), pictures(t, l, "board"),
+	) {
 		if !known[name] {
 			t.Errorf("%s isn't a picture of anything", name)
 		}

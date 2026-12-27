@@ -161,7 +161,7 @@ func (d *definition) oneOrMore(field string, v lua.LValue) []string {
 	return nil
 }
 
-var shapes = []Shape{Attack, Defend, Trick, Ground, Storm, Junk, Carry}
+var shapes = []Shape{Attack, Defend, Trick, Storm, Junk, Carry}
 
 // isSort is whether it's a card, or a sort of card.
 func (c content) isSort(who string) bool {

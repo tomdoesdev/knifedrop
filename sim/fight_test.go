@@ -314,14 +314,9 @@ func TestIfYouStop(t *testing.T) {
 	}
 }
 
-// checkIfYouDo is the same for anything else that ends your turn. It leaves out what you draw,
-// so it only might be wrong if that could catch you.
+// Check the forecast against the action, including actions that end the turn.
 func checkIfYouDo(t *testing.T, seed uint64, c Command, told Aftermath, before, now *Fight) {
 	t.Helper()
-	catches := func(card Card) bool { return card.Kind().Catches() }
-	if slices.ContainsFunc(before.Draw, catches) || slices.ContainsFunc(before.Discard, catches) {
-		return
-	}
 	lost := 0
 	if now.Round > before.Round || now.Outcome == Lost {
 		lost = max(0, before.Health-now.Health)

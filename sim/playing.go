@@ -301,18 +301,17 @@ func (f *Fight) attackBonus(card Card) Sum {
 
 // cardBonus follows the specific card through every blow of a multi-hit attack.
 func (f *Fight) cardBonus(card Card) (bonus Sum) {
-	f.imbuing(card, func() { bonus = f.lastingBonus(card.held) })
+	f.imbuing(card, func() { bonus = f.lastingBonus() })
 	return bonus
 }
 
-// lastingBonus is what every blow of yours gets, however many there are. held is how many turns
-// you've held the card, if it's from one.
-func (f *Fight) lastingBonus(held int) Sum {
+// lastingBonus applies to every blow, unlike effects consumed on the first hit.
+func (f *Fight) lastingBonus() Sum {
 	var n Sum
 	for _, a := range f.Auras(You) {
 		n = n.with(Part{a.Adds(DamageDealt) - f.fleeting(a.ID), a.Name})
 	}
-	return n.with(f.asks(You, beforeAttack, moment{attack: attacking{health: f.Health, full: f.MaxHealth(), held: held, rounds: f.Round - 1}})...)
+	return n.with(f.asks(You, beforeAttack, moment{attack: attacking{health: f.Health, full: f.MaxHealth()}})...)
 }
 
 // fleetingBonus is from what one attack uses up, so only its first blow gets it.

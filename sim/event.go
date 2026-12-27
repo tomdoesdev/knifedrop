@@ -60,8 +60,6 @@ const (
 	AttackDodged  // Name is the attacker, Amount is how much damage you dodged, Blocked is the exertion it cost
 	EnemyRose     // Name, Target, Amount is its health
 	EnemyHealed   // Name, Amount
-	TrapCaught    // Name is a card from the ground that you were still holding
-	TrapSprung    // Name, Target, Text is the card you'd set there
 	CardPlaced    // Name is the card, Target, Amount is how many turns until it lands, if it does
 	CardAbsorbed  // Name is a strike you took in yourself
 	StrikeLanded  // Name is the card, Who is there, Target

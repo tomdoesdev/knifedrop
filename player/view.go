@@ -146,8 +146,6 @@ type Card struct {
 	Spare      bool             `json:"spare"`     // you can discard it, to clear another
 	BonusCard  bool             `json:"bonusCard"` // it doesn't count towards how many you can hold
 	Cheaper    int              `json:"cheaper"`   // how much less it costs than usual, which Cost already counts
-	Ground     bool             `json:"ground"`    // from the ground you're fighting on, so it only works once
-	Catches    bool             `json:"catches"`   // you, if you're still holding it when your turn ends
 	Continues  bool             `json:"continues"` // a chain you've started
 	Timely     bool             `json:"timely"`    // now's the moment for it. timely.go says when that is
 	Targeted   bool             `json:"targeted"`
@@ -279,7 +277,7 @@ func Look(r *sim.Run) View {
 		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Threat: r.Threat,
 		Auras: aurasOf(r.Auras()), Deck: list(r.Deck(), viewDeck),
 
-		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BackRanks: sim.BackRanks, BarSize: f.Bar(), Quick: !f.QuickUsed, Slots: r.Slots,
+		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BackRanks: sim.BackRanks, BarSize: sim.BarSize, Quick: !f.QuickUsed, Slots: r.Slots,
 		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
 		Chains:     []Chain{}, Enemies: []Enemy{}, Coming: []int{}, Waiting: []string{}, GettingUp: []string{}, Placed: []Placed{}, Hand: []Card{}, Equipped: []Card{},
 	}
@@ -388,7 +386,7 @@ func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 	card := f.Kind(held)
 	c := Card{
 		ID: held.ID, Num: held.Num, Name: card.Name, Text: card.Text, Face: grownFace(card, held.Growth), Super: card.Super, Cost: f.Cost(held), NextBar: f.NextBarAfter(held, 0),
-		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(), BonusCard: held.Bonus(), Cheaper: held.Cheaper, Ground: card.Ground, Catches: card.Catches(), Continues: f.Continues(held), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
+		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(), BonusCard: held.Bonus(), Cheaper: held.Cheaper, Continues: f.Continues(held), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
 		Repeats: f.Repeats(held) && !f.WouldOverexert(held), Overexerts: card.Play != nil && f.WouldOverexert(held),
 		Bonus:   f.AttackBonus(held),
 		Targets: []Target{}, Absorbs: f.Absorbs(held), Strikes: f.DelayedStrike(card), Ways: []Way{},

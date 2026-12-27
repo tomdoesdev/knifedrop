@@ -302,7 +302,7 @@ type ExpectDelve struct {
 	Level     *int         `json:"level,omitempty"`
 	Round     *int         `json:"round,omitempty"`
 	Phase     sim.Phase    `json:"phase,omitempty"`
-	Row       []string     `json:"row,omitempty"`   // every place, written the same way as a setup. "rats*2" is two merged cards
+	Row       []string     `json:"row,omitempty"`   // the visible cards in slot order, with levels and guard marks
 	Hand      []string     `json:"hand,omitempty"`  // in any order
 	Offer     *int         `json:"offer,omitempty"` // how many cards you can pick from, in an unknown memory
 	Picks     *int         `json:"picks,omitempty"` // and how many of them you can take

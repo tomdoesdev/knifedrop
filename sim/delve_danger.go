@@ -7,10 +7,10 @@ type Victory struct {
 	Last   int `json:"last"`
 }
 
-// A prize uses the danger of the fight that follows it.
+// Payout uses the last victory, or the first win for a prize before the first fight.
 type Payout struct {
 	Place, Danger int
-	Gives         []string // nothing, if it precedes no fight
+	Gives         []string // empty if the route has no fights
 }
 
 func (v *delver) payDanger(p Payout) {

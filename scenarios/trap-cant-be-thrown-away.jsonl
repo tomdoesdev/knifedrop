@@ -1,3 +1,0 @@
-{"note":"You can't clear a Daze by giving up a card that would have caught you."}
-{"setup":{"seed":1,"hand":["spike","daze"],"draw":["debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","step":1}]}}
-{"clear":"daze","discard":["spike"],"fails":"can only discard other cards"}

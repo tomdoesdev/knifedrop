@@ -124,8 +124,6 @@ func (e Event) String() string {
 		return fmt.Sprintf("You dodge %d damage from the %s. This uses %d exertion.", e.Amount, e.Name, e.Blocked)
 	case EnemyRose:
 		return fmt.Sprintf("The %s gets back up in %s with %d health.", e.Name, e.Target.Place(), e.Amount)
-	case TrapCaught:
-		return fmt.Sprintf("The %s catches you.", e.Name)
 	case CardPlaced:
 		return e.placed()
 	case CardAbsorbed:
@@ -138,8 +136,6 @@ func (e Event) String() string {
 		return fmt.Sprintf("You move the %s to %s.", e.Name, e.Target.Place())
 	case PlacedLost:
 		return fmt.Sprintf("The %s knocks over the %s.", e.Name, e.Text)
-	case TrapSprung:
-		return fmt.Sprintf("The %s sets off the %s!", e.Name, e.Text)
 	case EnemyHealed:
 		return fmt.Sprintf("The %s heals %d health.", e.Name, e.Amount)
 	case EnemyMoved:
@@ -224,9 +220,6 @@ func (e Event) struck() string {
 }
 
 func (e Event) played() string {
-	if e.Card.Kind().Catches() {
-		return fmt.Sprintf("You step around the %s.", e.Name)
-	}
 	return fmt.Sprintf("You play %s.", e.Name)
 }
 

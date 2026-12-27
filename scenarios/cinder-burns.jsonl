@@ -1,4 +1,4 @@
 {"note":"A dry Cinder sets you on fire, and it's hot to touch. Debug Hit blocks 2 of its hit."}
 {"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"hand":["debug_hit"],"enemies":[{"id":"debug_cinder","at":"r1","health":20}]}}
 {"play":"debug_hit","expect":{"health":49}}
-{"end":true,"expect":{"health":46,"auras":{"burning":2}}}
+{"end":true,"expect":{"health":46,"auras":{"debug_cinder_burn":2}}}

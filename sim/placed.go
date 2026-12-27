@@ -5,15 +5,8 @@ import (
 	"slices"
 )
 
-// You can put some cards in the line. There are three kinds:
-//
-//   - A trap waits in an empty rank, for whoever you move there.
-//   - A strike lands on a rank next turn, whoever's there by then.
-//   - Something that stands stays in an empty rank, and does something each turn to
-//     the ranks on either side, until an enemy ends up where it is.
-//
-// Only effects and the ground put any of these in your deck. None of them count as
-// attacks, because it isn't you doing the hitting.
+// A strike lands next turn, even if its target moves. A standing card
+// affects adjacent ranks each turn until an enemy knocks it over.
 
 // Placed is a card you've put in the line.
 type Placed struct {
@@ -53,20 +46,14 @@ func (c CardKind) Strikes() bool { return c.strikes != nil }
 func (p Placed) Does() string {
 	k := p.Kind()
 	does := k.blow().text
-	switch {
-	case k.strikes != nil:
+	if k.strikes != nil {
 		return does + " to the enemy there next turn"
-	case k.stands != nil:
-		return does + " each turn to the enemy on each side"
 	}
-	return does + " to the next enemy you move there"
+	return does + " each turn to the enemy on each side"
 }
 
 func (c CardKind) blow() *blow {
-	switch {
-	case c.springs != nil:
-		return c.springs
-	case c.strikes != nil:
+	if c.strikes != nil {
 		return c.strikes
 	}
 	return c.stands
@@ -108,17 +95,6 @@ func (f *Fight) checkTarget(card CardKind, at Rank) error {
 		return ErrNoTarget
 	}
 	return nil
-}
-
-// orSet is for a trap that does something to an enemy, or waits for one.
-func orSet(hit func(*Fight, Rank)) func(*Fight, Rank) {
-	return func(f *Fight, target Rank) {
-		if f.enemyAt(target) >= 0 {
-			hit(f, target)
-		} else {
-			f.set(target)
-		}
-	}
 }
 
 // set puts the card you're playing in a rank, if there's room.
@@ -199,9 +175,8 @@ func (f *Fight) due() []Placed {
 // takeTurn is one of them acting by itself, so anything of yours can react.
 func (f *Fight) takeTurn(p Placed) {
 	f.imbuing(p.asCard(), func() {
-		if f.act(p) {
-			f.happens(You, onAct, moment{placed: p.Num})
-		}
+		f.act(p)
+		f.happens(You, onAct, moment{placed: p.Num})
 	})
 }
 
@@ -215,33 +190,19 @@ func (f *Fight) othersAct(num int) {
 	}
 }
 
-// act does what one of them does, and says whether it did anything. A trap only waits.
-func (f *Fight) act(p Placed) bool {
-	switch k := p.Kind(); {
-	case k.strikes != nil:
+// act resolves a single card. Remove a strike before damage triggers
+// other effects, so a reaction cannot resolve it a second time.
+func (f *Fight) act(p Placed) {
+	k := p.Kind()
+	if k.strikes != nil {
 		takeOut(&f.Placed, f.placed(p.Num))
 		f.strikes(p.asCard(), p.At)
-	case k.stands != nil:
-		f.emit(Event{Kind: PlacedActed, Name: k.Name, Target: p.At})
-		for _, at := range []Rank{p.At - 1, p.At + 1} {
-			f.imbuing(p.asCard(), func() { k.stands.land(f, p.Card, at, nil) })
-		}
-	default:
-		return false
-	}
-	return true
-}
-
-// springs sets off a trap, if you've just moved someone onto it. They'd have seen it
-// if they'd gone there by themselves.
-func (f *Fight) springs(at Rank) {
-	i := f.standingAt(at)
-	if i < 0 || f.enemyAt(at) < 0 || f.Placed[i].Kind().springs == nil {
 		return
 	}
-	p := takeOut(&f.Placed, i)
-	f.tell(f.whoIsAt(at), Event{Kind: TrapSprung, Target: at, Text: p.Kind().Name})
-	f.imbuing(p.asCard(), func() { p.Kind().springs.land(f, p.Card, at, nil) })
+	f.emit(Event{Kind: PlacedActed, Name: k.Name, Target: p.At})
+	for _, at := range []Rank{p.At - 1, p.At + 1} {
+		f.imbuing(p.asCard(), func() { k.stands.land(f, p.Card, at, nil) })
+	}
 }
 
 // trample knocks down anything that's standing where an enemy is.
@@ -308,10 +269,4 @@ func (f *Fight) carryOn(from []Placed) {
 		}
 		f.Placed = append(f.Placed, p)
 	}
-}
-
-// stillGoing is what will be there when the next fight starts. The ground's own traps
-// stay where they were.
-func (f *Fight) stillGoing() []Placed {
-	return slices.DeleteFunc(slices.Clone(f.Placed), func(p Placed) bool { return p.Kind().Ground })
 }

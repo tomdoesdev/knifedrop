@@ -45,19 +45,19 @@ async function mask(path, inside) {
 const SYMBOLS = {
   damage: 'knife', shot: 'bow', block: 'shield', death: 'skull', danger: 'skull', break: 'snap', others: 'group', through: 'crack', super: 'target', exertion: 'pip', overexert: 'burst',
   end_turn: 'endturn', later: 'wait', each_turn: 'loop', quick: 'tool', attack_card: 'attackcard', bad_card: 'badcard', threat: 'eye', items: 'pouch', memories: 'memory', rest: 'sun', grow: 'up', you: 'fist', them: 'fang',
-  prepare: 'hush', reeling: 'spiral', beside: 'swap',
+  prepare: 'hush', reeling: 'spiral',
   elite: 'skull', fight: 'fang',
 }
-const SAME = 'then or no sweep twice heal hurt delay miss dodge push drag swap step retreat summon breath lock start card draw bonus find clear drop chain held spring camp stairs collar star fragment imbue forget'
+const SAME = 'then or no sweep twice heal hurt delay miss dodge push drag swap step retreat summon breath lock start card draw bonus find clear drop chain held camp stairs collar star fragment imbue forget'
 // Symbols that only the client needs.
-const OURS = 'heart loud vault crypt chest hill event memory keepsake bag tool door skull fang pip shield burst scroll drum merchant unknown'
+const OURS = 'heart loud vault crypt chest event memory keepsake bag tool door skull fang pip shield burst scroll drum merchant unknown'
 const MENU = ink('M6 12H58V20H6ZM6 28H58V36H6ZM6 44H58V52H6Z')
 
 const COINS = {
-  bleeding: 'blood', burning: 'flame', poison: 'skull', torment: 'hex', blinded: 'blind', slow: 'mist', stunned: 'spiral', immobilized: 'knot', vulnerability: 'tilt',
+  bleeding: 'blood', burning: 'flame', poison: 'skull', torment: 'hex', blinded: 'blind', stunned: 'spiral', vulnerability: 'tilt',
   fierce: 'sword', mending: 'needle', aegis: 'aegis', alacrity: 'haste', protection: 'plate', stability: 'anchor', leech: 'leech', thorns: 'thorns',
   one_two: 'twice',
-  soaked: 'wave', fused: 'bomb', exhausted: 'heart', taunting: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held', scorching: 'flame', kindled: 'flame',
+  exhausted: 'heart', taunting: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held', kindled: 'flame',
   caught_breath: 'sun', arriving_tired: 'pip',
   deflecting: 'buckler', resounding: 'bell', stomping: 'boots', cleaving: 'sword', snagging: 'hookblade', barbed: 'knuckles', frenzied: 'axe', rupturing: 'blood',
 }
@@ -68,7 +68,7 @@ const CARD_ART = {
   worn_out: 'wornout',
 }
 const PLAIN = 'punch roundhouse headbutt brace guard hunker feint lunge jab sidestep weave breather haymaker throw shove haul lightning totem rain fumble daze strain trip grit'
-const HUES = { attack: '#b8372b', defend: '#24599b', trick: '#a4620f', storm: '#1c6a75', ground: '#55506f', junk: '#3a2147', item: '#4d6b45' }
+const HUES = { attack: '#b8372b', defend: '#24599b', trick: '#a4620f', storm: '#1c6a75', junk: '#3a2147', item: '#4d6b45' }
 
 // An item, the colours it's made of, and the symbol that it's cut from.
 const ITEMS = {
@@ -84,12 +84,11 @@ const BOARD = {
   trinket: () => glow(200, 130, 130, .5) + P('#6b4526', '140,150 260,146 264,178 136,178') + P('#94643a', '140,150 260,146 258,156 142,160') + `<g transform="translate(164 72) scale(1.15)" style="color:#ffc85a;--cut:#8a4a1a">${ICONS.keepsake}</g>`,
   hoard: () => glow(200, 130, 190, .6) + P('#e0b050', '70,178 110,140 160,150 200,112 246,146 292,136 334,178') + P('#ffc85a', '70,178 110,140 160,150 150,178', '200,112 246,146 230,178 190,178') + P('#fff0c4', '196,118 206,120 200,128', '120,150 130,150 126,158', '270,150 280,152 274,160') + `<g transform="translate(116 84) scale(.9)" style="color:#c9cbe0;--cut:${K}">${ICONS.sword}</g>` + `<g transform="translate(236 92) scale(.8)" style="color:#bfe9f2;--cut:#5a9fc0">${ICONS.pip}</g>`,
   collar: () => glow(200, 120, 140, .35) + `<g transform="translate(142 56) scale(1.8)" style="color:#d96bf5;--cut:${K}">${ICONS.collar}</g>`,
-  standing_totem: () => glow(200, 90, 150, .3) + `<g transform="translate(136 46) scale(2.06)" style="color:#c98a4a;--cut:${K}">${ICONS.totem}</g>`,
 }
-const KINDS = { empty: 'empty', monster: 'monster', keeper: 'monster', prize: 'prize', treasure: 'prize', event: 'event' }
+const KINDS = { monster: 'monster', keeper: 'monster', prize: 'prize', treasure: 'prize', event: 'event' }
 
 // Frames, from the outlines in kit.css.
-const FRAMES = { attack: 'attack', defend: 'defend', trick: 'trick', storm: 'storm', ground: 'ground', junk: 'junk', item: 'tool', monster: 'monster', keeper: 'monster', prize: 'prize', treasure: 'prize', event: 'happening', tool: 'tool' }
+const FRAMES = { attack: 'attack', defend: 'defend', trick: 'trick', storm: 'storm', junk: 'junk', item: 'tool', monster: 'monster', keeper: 'monster', prize: 'prize', treasure: 'prize', event: 'happening', tool: 'tool' }
 function outline(cls) {
   const el = document.createElement('div')
   el.className = cls
@@ -202,7 +201,7 @@ const JOBS = {
     const picture = async (id, inside, hue) => save(`cards/${id}.png`, await paint(wrap(inside, [0, 0, 206, 142], 2.5, { cut: hue, hue })))
     const kindOf = id => ({ steady: 'trick', dirt: 'trick', barge: 'attack', wildswing: 'attack' })[id]
     for (const [id, art] of [...PLAIN.split(' ').map(id => [id, id]), ...Object.entries(CARD_ART)]) {
-      const known = Object.values(CARDS).find(c => c.art === art), hue = HUES[kindOf(art) ?? known?.kind] ?? HUES.ground
+      const known = Object.values(CARDS).find(c => c.art === art), hue = HUES[kindOf(art) ?? known?.kind] ?? '#55506f'
       await picture(id, PICTURES[art](), hue)
     }
     await picture('wide_kick', PICTURES.roundhouse(), HUES.attack)
@@ -216,10 +215,8 @@ const JOBS = {
     for (const [id, draw] of Object.entries(BOARD)) await save(`board/${id}.png`, await paint(wrap(draw(), [0, 0, 400, 206], 2)))
     for (const [kind, wall] of Object.entries(KINDS)) {
       const [fill, brick] = WALL[wall]
-      await save(`rooms/${kind}.png`, await paint(wrap(P(fill, '0,0 400,0 400,206 0,206') + rough(bricks(brick, [[30, 34, 60, 20], [120, 62, 60, 20], [300, 30, 64, 20], [250, 88, 56, 20], [40, 110, 60, 20], [340, 120, 56, 20], [170, 24, 50, 18]])) + P(K + '99', '0,178 400,178 400,206 0,206') + P(kind === 'empty' ? '#3a3260' : '#8f8bc044', '0,178 400,178 400,183 0,183'), [0, 0, 400, 206], 2, { rough: false })))
+      await save(`rooms/${kind}.png`, await paint(wrap(P(fill, '0,0 400,0 400,206 0,206') + rough(bricks(brick, [[30, 34, 60, 20], [120, 62, 60, 20], [300, 30, 64, 20], [250, 88, 56, 20], [40, 110, 60, 20], [340, 120, 56, 20], [170, 24, 50, 18]])) + P(K + '99', '0,178 400,178 400,206 0,206') + P('#8f8bc044', '0,178 400,178 400,183 0,183'), [0, 0, 400, 206], 2, { rough: false })))
     }
-    await save('rooms/wall.png', await paint(wrap(P(K, '21,0 39,0 39,92 21,92', '21,90 39,90 39,100 21,100'), [0, 0, 60, 206], 2)))
-    await save('rooms/broken.png', await paint(wrap(P(K, '17,0 43,0 39,20 21,20', '22,178 39,178 34,168 27,171') + P('#8f8bc0', '4,178 14,170 22,178', '40,178 50,166 57,178'), [0, 0, 60, 206], 2)))
     await save('map/cave.png', await paint(wrap(arch(100, 150, 172, 122, '#fff'), [0, 0, 200, 170], 2)))
   },
   async halls() {

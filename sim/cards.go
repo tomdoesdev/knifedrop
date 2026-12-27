@@ -16,9 +16,7 @@ type Card struct {
 
 	Found bool `json:"found,omitempty"` // you got it on the way, and didn't start with it
 
-	Spent int `json:"spent,omitempty"` // how many times an item has been used, this combat
-
-	held    int  // complete turns in this hand, reset whenever it leaves
+	Spent   int  `json:"spent,omitempty"` // how many times an item has been used, this combat
 	fresh   bool // you were handed it once your turn was over, so you still have it next turn
 	Given   bool `json:"given,omitempty"` // you were handed it in the middle of a fight, so it's a bonus card until the end
 	Extra   bool `json:"-"`               // another card drew it, so it's a bonus card for as long as you hold it
@@ -27,7 +25,7 @@ type Card struct {
 
 // afterHolding is the same card once it's left your hand, and back to normal.
 func (c Card) afterHolding() Card {
-	c.Extra, c.Cheaper, c.held, c.fresh = false, 0, 0, false
+	c.Extra, c.Cheaper, c.fresh = false, 0, false
 	return c
 }
 
@@ -87,12 +85,8 @@ type CardKind struct {
 	Lasts  bool // stays in your deck from fight to fight, until you use it up or rest it off
 	Choose Choices
 
-	// Cards from the ground you're fighting on have these.
-	Ground  bool   // only for this fight
-	catches []deed // what it does to you if you don't
-
 	// Cards you can put in the line have one of these. placed.go explains them.
-	springs, strikes, stands *blow
+	strikes, stands *blow
 
 	handed bool     // something puts it in your hand
 	debug  bool     // it's only for testing, so there's no way to get it
@@ -175,7 +169,7 @@ func (c Choices) Signs(w Way) Signs {
 
 // yours identifies ordinary permanent cards that could be in your deck.
 func (c CardKind) yours() bool {
-	return !c.Item() && !c.Negative() && !c.Lasts && !c.Ground && !c.earned
+	return !c.Item() && !c.Negative() && !c.Lasts && !c.earned
 }
 
 // Item says whether this is equipment.
@@ -186,7 +180,7 @@ func (c CardKind) ClearedByDiscarding() bool { return c.clearCards+c.clearAttack
 
 // spare has to be a good card you could play, or you could be rid of a bad one by throwing it
 // away.
-func (c CardKind) spare() bool { return c.Play != nil && !c.Catches() }
+func (c CardKind) spare() bool { return c.Play != nil }
 
 // Negative says whether this only gets in your way.
 func (c CardKind) Negative() bool { return c.stuck || c.ClearedByDiscarding() }
@@ -204,7 +198,6 @@ const (
 	Attack Shape = "attack"
 	Defend Shape = "defend"
 	Trick  Shape = "trick"
-	Ground Shape = "ground"
 	Storm  Shape = "storm" // something you call down, or leave in the line
 	Junk   Shape = "junk"  // it only gets in your way
 	Carry  Shape = "item"
@@ -215,7 +208,7 @@ func (c CardKind) Shape() Shape {
 	for _, s := range []struct {
 		is    bool
 		shape Shape
-	}{{c.Item(), Carry}, {c.Negative() || c.Catches(), Junk}, {c.Ground, Ground}, {c.Calls() || c.Sets(), Storm}, {c.hits, Attack}, {c.evades || c.guards, Defend}} {
+	}{{c.Item(), Carry}, {c.Negative(), Junk}, {c.Calls() || c.Sets(), Storm}, {c.hits, Attack}, {c.evades || c.guards, Defend}} {
 		if s.is {
 			return s.shape
 		}
@@ -225,7 +218,7 @@ func (c CardKind) Shape() Shape {
 
 // attack says whether this is you hitting an enemy yourself.
 func (c CardKind) attack() bool {
-	return (c.Targeted || c.wide) && !c.Item() && !c.Ground && !c.Sets() && !c.evades
+	return (c.Targeted || c.wide) && !c.Item() && !c.Sets() && !c.evades
 }
 
 // Kind looks up a card's definition.
@@ -233,3 +226,12 @@ func (id CardID) Kind() CardKind { return lookup(loaded.cards, id, "card") }
 
 // Known says whether there's a card with this ID.
 func (id CardID) Known() bool { _, ok := loaded.cards[id]; return ok }
+
+// cardNames is a list of cards, for the player.
+func cardNames(ids []CardID, cards map[CardID]CardKind) string {
+	var names []string
+	for _, id := range ids {
+		names = append(names, cards[id].Name)
+	}
+	return together(names)
+}
