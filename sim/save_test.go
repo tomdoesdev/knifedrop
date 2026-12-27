@@ -141,7 +141,7 @@ func TestSavesThatCannotWork(t *testing.T) {
 		"no card in your hand":             func(s *Save) { s.Delve.Hand[0] = nil },
 		"no card in your deck":             func(s *Save) { s.Delve.Deck[0] = nil },
 		"no card on top of skeletons":      func(s *Save) { s.Delve.Hand[0] = &DelveCard{ID: "skeletons", Level: 1, Pile: []*DelveCard{nil}} },
-		"this save is version 14":          func(s *Save) { s.Version = 14 },
+		"this save is version 20":          func(s *Save) { s.Version = 20 },
 		"invalid saved loadout":            func(s *Save) { s.You.Worn = []int{s.You.Cards[0].Num, s.You.Cards[0].Num} },
 		"invalid saved card copy":          func(s *Save) { s.You.Cards[0].Spent = 1 },
 		"this save is version 99":          func(s *Save) { s.Version = 99 },

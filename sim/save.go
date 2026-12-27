@@ -7,8 +7,9 @@ import (
 	"slices"
 )
 
-// saveVersion goes up whenever an old save would be read wrongly.
-const saveVersion = 20
+// RunVersion changes when a save or a recorded seed would produce a different
+// run, including changes to command numbers and the order of dungeon deals.
+const RunVersion = 21
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
@@ -33,7 +34,7 @@ type Save struct {
 // snapshot is the run between fights. It shares nothing with the real one.
 func (r *Run) snapshot() *Save {
 	return &Save{
-		Version: saveVersion, Content: ContentVersion, Seed: r.seed, Fight: r.Number, You: *r.Person.clone(),
+		Version: RunVersion, Content: ContentVersion, Seed: r.seed, Fight: r.Number, You: *r.Person.clone(),
 		Delve: r.Delve.clone(),
 	}
 }
@@ -104,8 +105,8 @@ func (r *Run) replay(actions []Command) error {
 // have changed since are fine, because a save holds how things stand, and not
 // how they got there.
 func (s Save) check() error {
-	if s.Version != saveVersion {
-		return fmt.Errorf("this save is version %d, but this game reads version %d", s.Version, saveVersion)
+	if s.Version != RunVersion {
+		return fmt.Errorf("this save is version %d, but this game reads version %d", s.Version, RunVersion)
 	}
 	if len(s.Actions) > 0 && (!s.Fighting || s.Content != ContentVersion) {
 		return errors.New("cannot replay saved combat with different content")

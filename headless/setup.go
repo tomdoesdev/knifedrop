@@ -34,6 +34,7 @@ type RunSetup struct {
 	Auras Auras        `json:"auras,omitempty"` // ones that outlast a fight, with their stacks
 	Delve DelveSetup   `json:"delve"`
 
+	Version int    `json:"version,omitempty"`
 	Content string `json:"content,omitempty"` // the sim.ContentVersion it was recorded with
 }
 
@@ -171,6 +172,11 @@ func (s Setup) exert(f *sim.Fight) error {
 
 // StartRun starts a run, and says what happened as it began.
 func StartRun(s RunSetup) (*sim.Run, []sim.Event, error) {
+	// Handwritten scenarios can omit both stamps. Older recordings have
+	// a content hash but no version and must fail before dealing any cards.
+	if (s.Content != "" || s.Version != 0) && s.Version != sim.RunVersion {
+		return nil, nil, fmt.Errorf("recording version %d is incompatible with game version %d", s.Version, sim.RunVersion)
+	}
 	you, err := s.you()
 	if err != nil {
 		return nil, nil, err

@@ -68,6 +68,7 @@ func New(dir string, setup headless.RunSetup) (*Session, error) {
 		return nil, err
 	}
 	if r.Delve != nil {
+		setup.Version = sim.RunVersion
 		setup.Delve.Shape = &r.Delve.Stair.Shape
 	}
 	s := &Session{Run: r, Opening: opening, Seed: setup.Seed}
