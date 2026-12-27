@@ -65,7 +65,7 @@ type face struct {
 	Missing  []budget.Price  `json:"missing,omitempty"` // what needs a price first. A card that's meant to break the budget doesn't
 }
 
-// keyword is one you can tick on a card.
+// keyword is a tag the card builder can offer.
 type keyword struct {
 	ID   sim.Keyword `json:"id"`
 	Name string      `json:"name"`

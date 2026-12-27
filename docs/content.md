@@ -81,7 +81,7 @@ If you close the window, your unsaved work comes back next time. A change is onl
 
 **Stars** are at the top of a card. Choose ★, ★★ or ★★★ to change what the card does with that many. Each has its own preview, and its score says how much better it is than the one before. If you change something with 1 star, any later star that was the same changes too. The file only says what’s different.
 
-Tick a card’s [keywords](combat.md#keywords) in its form. The score changes too, because each keyword has a price. An effect that gives or takes away keywords has to be written in Lua.
+Type in **Keywords** to find a [keyword](combat.md#keywords) by name or description. Choose a suggestion or press Enter to add it. If it replaces another keyword, the suggestion says which one. Click × to remove a tag or press Backspace in the empty field to remove the last tag. Each keyword changes the card’s score. An effect that gives or takes away keywords has to be written in Lua.
 
 You can’t change parts written as code, such as what Rupture does.
 

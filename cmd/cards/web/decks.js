@@ -2,7 +2,7 @@
 // can change any deck to see what happens. Yours are saved apart from the game.
 import { exporting, fights, report, without, withOneMore } from "./deck-report.js";
 import { make } from "./make.js";
-import { picker } from "./picker.js";
+import { choice, picker } from "./picker.js";
 
 const NEW = "new deck";
 const $ = (id) => document.getElementById(id);
@@ -113,12 +113,11 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
     const name = make("input", { id: "deck-name", type: "text", autocomplete: "off" });
     name.value = d.name;
     name.addEventListener("input", () => change((next) => { next.name = name.value; }));
-    const who = make("select", { id: "deck-who" }, ...state.decks.who.map(({ id, name: text }) => make("option", { value: id }, text)));
-    who.value = d.adventurer;
-    who.addEventListener("change", () => change((next) => { next.adventurer = who.value; }, "deck-who"));
+    const who = picker("Adventurer", state.decks.who, d.adventurer, id => change(next => { next.adventurer = id; }, "deck-who"));
+    who.querySelector("button").id = "deck-who";
     $("form").replaceChildren(make("h2", {}, find(open)?.deck.name ?? "New deck"),
       state.decks.problem ? make("p", { class: "problem" }, `Your decks won’t load: ${sentence(state.decks.problem)}`) : "",
-      make("div", { class: "boxes" }, box("Name", name), box("Adventurer", who)),
+      make("div", { class: "boxes deck-details" }, box("Name", name), who),
       make("div", { class: "effect role" }, role(d)),
       make("h3", {}, `Cards (${d.cards.length})`), ...cards(d), make("div", { id: "card-adder", class: "effect" }));
     links();
@@ -231,12 +230,15 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
     const key = `${fightKey(d)} ${fightKey(rival.deck)}`;
     const done = tests.get(key);
     const cards1 = tests.get(`each ${fightKey(d)}`);
-    const choose = make("select", { id: "rival" }, ...list.map((r) => make("option", { value: r.key }, r.key === "before" ? "How it was before" : r.name)));
-    choose.value = rival.key;
-    choose.addEventListener("change", () => { other = choose.value; result(); });
+    const choose = choice("Compare with", list.map(r => [r.key, r.key === "before" ? "How it was before" : r.name]), rival.key, key => {
+      other = key;
+      result();
+      $("rival")?.focus();
+    });
+    choose.querySelector("button").id = "rival";
     const button = (label, act) => make("button", { type: "button", disabled: testing !== "", onclick: act }, label);
     return [make("section", {}, make("h3", {}, "Test fights"), make("p", { class: "quiet small" }, "An auto-player plays each fight many times, with the game’s own rules. Use it to compare decks. It doesn’t plan ahead like you would."),
-      box("Compare with", choose),
+      choose,
       make("div", { class: "row buttons" }, button("Play test fights", () => play(d, rival, key)), d.cards.length > 1 ? button("Test each card", () => playEach(d)) : ""),
       testing ? make("p", { class: "quiet" }, testing) : "",
       ...(done ? fights(done, rival.key === "before" ? "before" : rival.name, rival.key === "before" ? "Before" : rival.name) : []),

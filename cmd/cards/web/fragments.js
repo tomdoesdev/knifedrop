@@ -2,7 +2,7 @@
 // the card it's in.
 import { argOf, inWay, kindOf, newDeed, ranks, ranksIn, setArg, titleOf, wayOf } from "./deeds.js";
 import { make } from "./make.js";
-import { picker } from "./picker.js";
+import { choice, deedPicker, picker, segments } from "./picker.js";
 
 // units is what comes after a number. A card shows a symbol instead, but a fragment is all words.
 const units = { damage: "damage", block: "block", heal: "health", recover: "exertion", draw: "cards", bonus: "bonus cards", discount: "exertion" };
@@ -62,9 +62,7 @@ export function fragmentForms({ state, saved, change, button, textBox, sentence,
   function inside({ id, name, text, does, when, fits: sort }) {
     const typed = (key) => (value) => edit(id, (d) => { d[key] = value; }, key);
     const moment = picker("When", state.moments.map((one) => ({ id: one.name, name: one.label, says: "" })), when, (key) => edit(id, (d) => { d.when = key; }));
-    const add = make("select", { id: `add-deed-${id}`, "aria-label": "Add something it does" }, make("option", { value: "" }, "Add something it does…"),
-      ...state.deeds.map((kind, i) => make("option", { value: i }, kind.label)));
-    add.addEventListener("change", () => edit(id, (d) => { d.does.push(newDeed(state.deeds[add.value].ways[0])); }));
+    const add = deedPicker("Add something it does", state.deeds, way => edit(id, d => { d.does.push(newDeed(way)); }));
     const others = saved().fragments.find((one) => one.id === id)?.others ?? [];
     return [textBox(`fragment-name-${id}`, "Name", name, typed("name")),
       make("div", { class: "row adders" }, choice("Which cards it fits", fits, sort, (value) => edit(id, (d) => { d.fits = value; })), moment),
@@ -77,24 +75,16 @@ export function fragmentForms({ state, saved, change, button, textBox, sentence,
     const { label, asks, ways } = kindOf(state.deeds, deed.name);
     const set = (i) => (value) => edit(id, (d) => setArg(state.deeds, d.does[at], i, value));
     const way = ways.length > 1 && choice(asks, ways.map((one) => [one.name, one.label]), deed.name, (name) => edit(id, (d) => { d.does[at] = inWay(state.deeds, d.does[at], name); }));
-    return make("div", { class: "effect" }, make("span", { class: "title" }, label), way || "", ...wayOf(state.deeds, deed.name).args.map((arg, i) => argBox(arg, deed.args[i], set(i))),
+    return make("div", { class: "effect" }, make("span", { class: "title" }, label), way || "", ...wayOf(state.deeds, deed.name).args.map((arg, i) => argBox(arg, deed.args[i], set(i), `fragment-${id}-${at}-${i}`)),
       button("Remove", () => edit(id, (d) => { d.does.splice(at, 1); }), { "aria-label": `Remove: ${titleOf(state.deeds, deed.name)}` }));
   }
 
-  function argBox(arg, value, set) {
+  function argBox(arg, value, set, focusKey) {
     if (arg.kind === "aura") return picker(arg.label, forms.auraChoices(), value, set);
-    if (arg.kind === "rank") return choice(arg.label, ranks.map((n) => [String(n), String(n)]), value, (text) => set(Number(text)));
+    if (arg.kind === "rank") return segments(arg.label, ranks.map(n => [n, String(n)]), value, set, focusKey);
     if (arg.kind === "term") return choice("Lasts", forms.termChoices(value), value ?? "", (text) => set(/^\d+$/.test(text) ? Number(text) : text || null));
     const numbers = [...new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, ...(typeof value === "number" ? [value] : [])])].sort((a, b) => a - b).map((n) => [String(n), String(n)]);
     return choice(arg.label, [...(arg.optional ? [["", "1, as usual"]] : []), ...numbers], value ?? "", (text) => set(text === "" ? null : Number(text)));
-  }
-
-  let boxes = 0;
-  function choice(label, options, value, set) {
-    const control = make("select", { id: `fragment-box-${++boxes}` }, ...options.map(([key, text]) => make("option", { value: key }, text)));
-    control.value = String(value);
-    control.addEventListener("change", () => set(control.value));
-    return make("div", { class: "box" }, make("label", { for: control.id }, label), control);
   }
 
   // suggestion is a first go at the wording.

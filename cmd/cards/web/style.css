@@ -51,7 +51,7 @@ h1, h2, h3, p { margin: 0; }
 h1 { font-size: 20px; }
 h2 { font-size: 24px; }
 h3 { font-size: 15px; margin: 24px 0 8px; }
-input, select, textarea, button {
+input, textarea, button {
   font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px;
 }
 :focus-visible { outline: 2px solid var(--main); outline-offset: 1px; }
@@ -88,8 +88,28 @@ textarea { width: 100%; resize: vertical; }
 .effect .title { flex: 1 0 160px; align-self: center; }
 .effect input { width: 72px; }
 .effect .box { min-width: 0; }
-.effect select { max-width: 100%; }
-.picker button { min-width: 190px; text-align: left; }
+/* Searchable fields can live in a narrow sidebar or beside a numeric input. */
+.picker { min-width: 0; max-width: 100%; }
+.picker button { min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.effect .picker { flex: 1 1 155px; }
+.effect:has(> .segments) .title { flex-basis: 100%; font-weight: 600; }
+.effect .segments label { min-width: 28px; }
+.deck-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#order { grid-column: 1 / -1; }
+#order .picker { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
+#order label { color: inherit; font-size: inherit; }
+.segments { min-width: 0; max-width: 100%; margin: 0; border: 0; padding: 0; }
+.segments legend { padding: 0; margin-bottom: 4px; font-size: 13px; color: var(--quiet); }
+.segments > div { display: flex; flex-wrap: wrap; gap: 3px; }
+.segments label {
+  position: relative; cursor: pointer; flex: 1 0 auto; text-align: center;
+  min-width: 30px; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+}
+.segments input[type=radio] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.segments label:has(:checked) { background: var(--chosen); border-color: var(--main); font-weight: 600; }
+.segments label:hover { border-color: var(--main); }
+.segments label:has(:focus-visible) { outline: 2px solid var(--main); outline-offset: 1px; }
+
 .picker .chosen { display: flex; align-items: center; gap: 6px; }
 .picker .chosen::after { content: "▾"; margin-left: auto; color: var(--quiet); }
 .panel {
@@ -100,10 +120,14 @@ textarea { width: 100%; resize: vertical; }
 .panel input { width: 100%; }
 .panel ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
 .panel li { padding: 6px 8px; border-radius: 6px; }
-.panel [role=option] { display: flex; gap: 8px; cursor: pointer; }
+.panel [role=option] { overflow-wrap: anywhere; display: flex; gap: 8px; cursor: pointer; }
 .panel [aria-selected=true] { background: var(--chosen); }
 .panel b { font-weight: 600; }
 .panel .says { display: block; }
+.panel .says:empty { display: none; }
+.panel li.group { margin: 4px 0 0; color: var(--main); font-weight: 600; }
+.calculation { margin: 14px 0; }
+.calculation summary { cursor: pointer; }
 .panel .says::first-letter { text-transform: uppercase; }
 .panel .picture .icon { width: 22px; height: 22px; margin: 2px 0 0; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -143,10 +167,19 @@ pre .new { color: var(--fine); }
 .tag:hover, .tag:focus-visible { background: #ffb445; }
 .tag-says { display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; translate: -50%; width: 200px; padding: 6px 10px; border-radius: 6px; background: #120d1d; color: #f4e8cf; font-weight: 400; text-align: center; z-index: 1; }
 .tag:hover .tag-says, .tag:focus-visible .tag-says { display: block; }
-.keywords { display: grid; gap: 6px 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.keyword { display: grid; }
-.keyword label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
-.keyword span { padding-left: 24px; }
+/* The keyword suggestions share the search menu but scroll with their field. */
+.keyword-field { position: relative; }
+.keywords {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 5px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px; cursor: text;
+}
+.keywords:focus-within { border-color: var(--main); box-shadow: 0 0 0 1px var(--main); }
+.keywords input { flex: 1 1 160px; min-width: 0; padding: 3px 5px; border: 0; outline: 0; }
+.keywords button { display: inline-flex; gap: 7px; align-items: center; padding: 3px 8px; font-size: 14px; font-weight: 600; background: var(--chosen); border-radius: 16px; }
+.keywords button span { color: var(--main); font-size: 18px; line-height: 1; }
+.keyword-options { position: absolute; z-index: 2; inset: calc(100% + 4px) 0 auto; width: 100%; box-shadow: 0 8px 16px #120d1d1a; }
+.keyword-options ul { max-height: min(340px, 40vh); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .verdict { font-size: 20px; font-weight: 600; }
 .numbers { width: 100%; border-collapse: collapse; margin-top: 8px; }
 .numbers th { font-weight: 400; text-align: left; color: var(--quiet); }
@@ -167,9 +200,15 @@ pre .new { color: var(--fine); }
 /* Rule inputs keep their units visible when a narrow editor wraps a row. */
 #effects-tab { grid-column: 1 / -1; }
 .rule-row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 10px 0; }
+.rule-row > .rule-field { margin: 0; }
 .rule-field { display: grid; min-width: 0; gap: 3px; flex: 1 1 110px; margin: 7px 0; }
 .rule-field span { color: var(--quiet); font-size: 13px; }
-.rule-field input, .rule-field select { width: 100%; min-width: 0; }
+.rule-field input { width: 100%; min-width: 0; }
+.rule-row .picker { flex: 1 1 160px; }
+#effect-list > .picker, #form > .picker, #trial-setup > .picker, #form > .segments { margin: 10px 0; }
+#effect-list > .segments { margin: 12px 0 6px; }
+#effect-list > .segments label { font-size: 14px; }
+
 .rules button { grid-template-columns: minmax(0, 1fr); gap: 1px; }
 .rule-summary { background: var(--chosen); padding: 12px; border-radius: 8px; margin: 14px 0; }
 .rule-move { padding: 10px 0; border-top: 1px solid var(--line); margin-top: 6px; }

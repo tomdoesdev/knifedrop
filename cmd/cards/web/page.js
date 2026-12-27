@@ -6,7 +6,7 @@ import { classTab } from "./classes.js";
 import { deckTab } from "./decks.js";
 import { argOf, inWay, kindOf, newDeed, ranks, ranksIn, setArg, titleOf, upToDate, wayOf } from "./deeds.js";
 import { make } from "./make.js";
-import { picker } from "./picker.js";
+import { choice, deedPicker, picker, segments, tagPicker } from "./picker.js";
 import { priceTab } from "./prices.js";
 
 const $ = (id) => document.getElementById(id);
@@ -123,6 +123,7 @@ function openPrices(key) {
 // The list
 
 // orders go by what's saved, so a card doesn't jump away while you're changing it.
+let order = "weakest";
 const orders = {
   weakest: (a, b) => (a.faces[0].percent ?? Infinity) - (b.faces[0].percent ?? Infinity),
   strongest: (a, b) => (b.faces[0].percent ?? -Infinity) - (a.faces[0].percent ?? -Infinity),
@@ -141,7 +142,7 @@ function showList() {
   $("class-list").hidden = state.view !== "classes";
   $("card-list").hidden = ["decks", "classes", "effects"].includes(state.view);
   const wanted = $("find").value.trim().toLowerCase();
-  const cards = state.cards.filter((card) => card.draft.name.toLowerCase().includes(wanted)).sort(orders[$("order").value]);
+  const cards = state.cards.filter((card) => card.draft.name.toLowerCase().includes(wanted)).sort(orders[order]);
   $("list").replaceChildren(...cards.map(listRow));
   if (isChanged(NEW)) $("list").prepend(listRow(blank));
   else if (cards.length === 0) $("list").append(make("li", { class: "quiet" }, "No cards have that name."));
@@ -270,11 +271,8 @@ function numberBox(label, value, set, optional = false) {
   return box(label, control);
 }
 
-function choiceBox(label, options, value, set, redraw = false) {
-  const control = make("select", {}, ...options.map(([key, text]) => make("option", { value: key }, text)));
-  control.value = value;
-  control.addEventListener("change", () => change((draft) => set(draft, control.value), redraw));
-  return box(label, control);
+function choiceBox(label, options, value, set) {
+  return choice(label, options, value, text => change(draft => set(draft, text)));
 }
 
 function showForm() {
@@ -317,28 +315,15 @@ function starTabs(whole) {
 
 const details = ({ cost, description, critical, keywords, range, does, in_range }) => structuredClone({ cost, description, critical, keywords: keywords ?? [], range, does, in_range });
 
-// clashes can't both be on a card, so ticking one takes the other off.
+// Adding a keyword replaces its incompatible counterpart.
 const clashes = { retain: "ethereal", ethereal: "retain", expend: "purge", purge: "expend" };
 
 const keywordsOf = (draft) => draft.keywords ?? atStar(cardOf(state.open).draft)?.keywords ?? []; // unsaved work can be older than keywords
 
 function keywords(draft) {
-  const has = keywordsOf(draft);
-  const ticks = state.keywords.map(({ id, name, says }) => {
-    const tick = make("input", { type: "checkbox", id: `keyword-${id}`, "aria-describedby": `keyword-${id}-says` });
-    tick.checked = has.includes(id);
-    tick.addEventListener("change", () => {
-      change((d) => {
-        const now = new Set(keywordsOf(d));
-        if (tick.checked) now.add(id).delete(clashes[id]);
-        else now.delete(id);
-        d.keywords = state.keywords.map((word) => word.id).filter((word) => now.has(word)); // always in the same order
-      }, true);
-      $(`keyword-${id}`).focus();
-    });
-    return make("div", { class: "keyword" }, make("label", {}, tick, make("b", {}, name)), make("span", { id: `keyword-${id}-says`, class: "quiet small" }, sentence(says)));
-  });
-  return [make("h3", {}, "Keywords"), make("div", { class: "keywords" }, ...ticks)];
+  const choices = state.keywords.map(word => ({ ...word, says: sentence(word.says) }));
+  const tags = tagPicker("Keywords", choices, keywordsOf(draft), clashes, ids => change(d => { d.keywords = ids; }));
+  return [make("h3", {}, "Keywords"), tags];
 }
 
 // origin is where a new card comes from. Every card needs that.
@@ -383,21 +368,25 @@ function effects(list, key) {
 function wayBox(deed, key, at) {
   const { asks, ways } = kindOf(state.deeds, deed.name);
   if (ways.length < 2) return "";
-  return redrawnBox(`${key}-${at}-way`, asks, ways.map(({ name, label }) => [name, label]), deed.name, (d, name) => { d[key][at] = inWay(state.deeds, d[key][at], name); });
+  return redrawnBox(`${key}-${at}-way`, update => choice(asks, ways.map(({ name, label }) => [name, label]), deed.name, update),
+    (d, name) => { d[key][at] = inWay(state.deeds, d[key][at], name); });
 }
 
 // redrawnBox is a choice that changes the boxes around it. You stay in it when they're drawn again.
-function redrawnBox(name, label, options, value, set) {
-  const all = choiceBox(label, options, value, set, true);
-  const control = all.querySelector("select");
-  control.dataset.choice = name;
-  control.addEventListener("change", () => $("form").querySelector(`[data-choice="${name}"]`).focus());
-  return all;
+function redrawnBox(name, render, set) {
+  const field = render(value => {
+    change(draft => set(draft, value), true);
+    $("form").querySelector(`[data-choice="${name}"]`)?.querySelector("button, input:checked")?.focus();
+  });
+  field.dataset.choice = name;
+  return field;
 }
+
+const rankChoices = ranks.map(n => [n, String(n)]);
 
 function argBox(arg, value, name, set) {
   if (arg.kind === "aura") return picker(arg.label, auraChoices(), value, (id) => change((draft) => set(draft, id)));
-  if (arg.kind === "rank") return redrawnBox(name, arg.label, ranks.map((n) => [String(n), String(n)]), String(value), (d, text) => set(d, Number(text)));
+  if (arg.kind === "rank") return redrawnBox(name, update => segments(arg.label, rankChoices, value, update), set);
   if (arg.kind === "term") return choiceBox("Lasts", termChoices(value), value ?? "", (d, text) => set(d, /^\d+$/.test(text) ? Number(text) : text || null));
   return numberBox(arg.label, value, set, arg.optional);
 }
@@ -421,10 +410,7 @@ function termChoices(value) {
 
 // adder is a menu that adds what you choose, with the smallest numbers.
 function adder(key) {
-  const control = make("select", { "aria-label": "Add an effect" }, make("option", { value: "" }, "Add an effect…"),
-    ...state.deeds.map((kind, i) => make("option", { value: i }, kind.label)));
-  control.addEventListener("change", () => change((d) => { d[key].push(newDeed(state.deeds[control.value].ways[0])); }, true));
-  return control;
+  return deedPicker("Add an effect", state.deeds, way => change(d => { d[key].push(newDeed(way)); }, true));
 }
 
 function wording(label, text, key, deeds) {
@@ -449,7 +435,7 @@ function bonus(draft) {
     const add = make("button", { type: "button", onclick: () => change((d) => { Object.assign(d, { range: [1, 2], in_range: [newDeed(wayOf(state.deeds, "draw_bonus"))], critical: "Draw {bonus}." }); }, true) }, "Add a bonus");
     return [make("h3", {}, "Bonus in some ranks"), add];
   }
-  const rankBox = (label, i) => choiceBox(label, ranks.map((n) => [String(n), String(n)]), String(draft.range[i]), (d, value) => { d.range[i] = Number(value); });
+  const rankBox = (label, i) => segments(label, rankChoices, draft.range[i], value => change(d => { d.range[i] = value; }));
   const remove = make("button", { type: "button", onclick: () => change((d) => { Object.assign(d, { range: [], in_range: [], critical: "" }); }, true) }, "Remove the bonus");
   return [make("h3", {}, "Bonus in some ranks"), make("div", { class: "effect" }, rankBox("From rank", 0), rankBox("To rank", 1), remove),
     ...effects(draft.in_range, "in_range"), adder("in_range"), wording("Bonus wording", draft.critical, "critical", draft.in_range)];
@@ -628,7 +614,9 @@ function bringBack({ drafts, source, open, view, prices: keptPrices, decks: kept
 }
 
 $("find").addEventListener("input", showList);
-$("order").addEventListener("change", showList);
+$("order").append(choice("Order", [
+  ["weakest", "Weakest first"], ["strongest", "Strongest first"], ["name", "Name"], ["cost", "Cost"],
+], order, key => { order = key; showList(); }));
 $("start").addEventListener("click", startCard);
 $("cards-tab").addEventListener("click", () => openCard(state.open));
 $("effects-tab").addEventListener("click", () => openEffects());

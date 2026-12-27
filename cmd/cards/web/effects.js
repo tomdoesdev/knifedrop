@@ -1,6 +1,7 @@
 // The simulation supplies legal combinations and evaluates every draft. This
 // view owns selection and presentation only, including the trial's command list.
 import { make as el } from "./make.js";
+import { picker, segments } from "./picker.js";
 
 const $ = id => document.getElementById(id);
 const button = (label, run, primary = false) => el("button", { type: "button", class: primary ? "main" : "", onclick: run }, label);
@@ -33,12 +34,46 @@ const labels = {
   recover: "Recover exertion", next: "Next turn", playable: "Next playable turn", item: "Equipment",
 };
 const words = key => labels[key] ?? key.replace(/^on_/, "").replaceAll("_", " ").replace(/^./, c => c.toUpperCase());
-function select(label, list, value, update) {
-  return box(label, el("select", { onchange: e => update(e.target.value) }, ...list.map(pair => {
-    const [id, name] = Array.isArray(pair) ? pair : [pair, words(pair)];
-    return el("option", { value: id, selected: id === value }, name);
-  })));
+// The simulation supplies the legal keys. Group the longer lists for browsing,
+// leaving new keys visible even before they have a category.
+const triggerGroups = {
+  "Fight and turn": ["on_fight_start", "on_turn", "on_wait", "on_fight_end"],
+  "Cards and abilities": ["on_play", "on_item", "on_ability", "on_chain", "on_finisher", "on_clear", "on_overexert"],
+  "Cost and damage": ["before_cost", "before_attack", "before_blow"],
+  "Attacks": ["on_attack", "on_blow", "on_hit", "on_kill", "on_break", "on_push", "on_collide", "on_strike", "on_act"],
+  "Health and defence": ["on_health_loss", "on_enemy_loss", "on_hurt", "on_unhurt", "on_dodge", "on_blind", "on_blind_early"],
+  "Enemy moves": ["on_landing", "on_enemy_move"],
+};
+const valueGroups = {
+  "Effect": ["strength", "one", "size"],
+  "Cards and streaks": ["same", "same_copy", "attack_streak", "same_target", "interrupted", "is_attack", "printed_cost", "repeat", "blow_number", "hand"],
+  "Health and defence": ["health", "missing", "block", "target_health", "health_before", "health_after", "lost", "healed", "target_loss", "front_loss", "enemy_loss", "enemy_healed", "aura_loss", "enemy_aura_loss"],
+  "Exertion": ["exertion", "spent", "room", "cards_paid", "dodge_paid", "forced", "recovered", "opening", "peak", "locked", "pips_locked", "strains"],
+  "This round": ["round", "plays", "attacks", "hits", "items", "abilities", "enemies", "enemy_attacks", "preparations"],
+  "Event details": ["from_aura", "physical", "fire", "poison", "true_damage", "preparation"],
+  "Previous action or round": ["last_action_lost", "last_action_enemy_loss", "previous_spent", "previous_end", "previous_lost", "previous_enemy_loss"],
+  "Whole fight": ["fight_plays", "fight_spent", "fight_lost", "fight_enemy_loss"],
+};
+
+const measure = key => key === "block" ? "Current block" : words(key);
+
+function fieldPicker(label, list, value, update, groups = {}) {
+  const available = new Map(list.map(pair => Array.isArray(pair) ? pair : [pair, groups === valueGroups ? measure(pair) : words(pair)]));
+  const choices = [];
+  for (const [group, keys] of Object.entries(groups)) {
+    for (const id of keys) {
+      if (available.has(id)) choices.push({ id, name: available.get(id), group });
+      available.delete(id);
+    }
+  }
+  for (const [id, name] of available) choices.push({ id, name });
+  return picker(label, choices, value, update);
 }
+
+const comparisons = [
+  ["<", "<", "Less than"], ["<=", "≤", "At most"], ["=", "=", "Equal to"],
+  ["!=", "≠", "Different from"], [">=", "≥", "At least"], [">", ">", "Greater than"],
+];
 
 const templates = {
   streak: ["Consecutive damage", "before_attack", "damage", "same", 2],
@@ -86,12 +121,12 @@ export function effectTab({ state, ask, difference, loaded }) {
       if (!entries.length) ul.append(small("No matching effects."));
     };
     $("effect-list").replaceChildren(el("header", {}, el("h1", {}, "Effects"), button("New", () => { if (safe()) create("guard"); })),
-      select("Workspace", [["debug", "Debug only"], ["game", "Game content"]], space, value => {
+      segments("Workspace", [["debug", "Debug only"], ["game", "Game content"]], space, value => {
         if (!safe()) return list();
         space = value; draft = null; library();
       }), small(space === "debug" ? "Experiments stay out of release builds." : "Changes here affect the shipped game."),
       box("Find", el("input", { type: "search", value: search, oninput: e => { search = e.target.value; paint(); } })),
-      select("Used by", [["", "All effects"], ...kinds()], filter, value => { filter = value; paint(); }), ul);
+      fieldPicker("Used by", [["", "All effects"], ...kinds()], filter, value => { filter = value; paint(); }), ul);
     paint();
   }
 
@@ -120,6 +155,8 @@ export function effectTab({ state, ask, difference, loaded }) {
 
   function start() {
     trial = fixture();
+    $("result").replaceChildren();
+    $("form").replaceChildren();
     list(); draw(); $("form").scrollTop = 0;
     schedule();
   }
@@ -128,10 +165,10 @@ export function effectTab({ state, ask, difference, loaded }) {
     const r = draft.Rule;
     const action = r.Aura ? (r.Do === "gain" ? "Gain " : "Give target ") + words(r.Aura) : words(r.Do);
     const duration = r.Turns ? " for " + r.Turns + (r.Turns === 1 ? " turn" : " turns") : "";
-    const conditions = r.Conditions.map(c => words(c.Value) + " " + c.Op + " " + c.Number);
+    const conditions = r.Conditions.map(c => measure(c.Value) + " " + c.Op + " " + c.Number);
     const test = conditions.length ? " if " + conditions.join(r.Any ? " or " : " and ") : "";
     const limits = r.Cap < 10000 || r.Minimum ? " (range " + r.Minimum + "–" + r.Cap + ")" : "";
-    const amount = words(r.Value) + (r.Times !== 1 ? " × " + r.Times : "") + (r.Divide !== 1 ? " ÷ " + r.Divide + (r.RoundUp ? " rounded up" : " rounded down") : "") + (r.Add ? " + (" + r.Add + ")" : "");
+    const amount = measure(r.Value) + (r.Times !== 1 ? " × " + r.Times : "") + (r.Divide !== 1 ? " ÷ " + r.Divide + (r.RoundUp ? " rounded up" : " rounded down") : "") + (r.Add ? " + (" + r.Add + ")" : "");
     return words(r.When) + test + " → " + action + duration + " · " + amount + limits +
       (r.Delay ? " · " + words(r.Delay) : "") + (draft.Once ? " · Once per turn" : "");
   }
@@ -181,25 +218,28 @@ export function effectTab({ state, ask, difference, loaded }) {
       return;
     }
     const field = (label, key, id, disabled) => box(label, el("input", { id, disabled, value: draft[key], oninput: e => change(draft, key, e.target.value) }));
-    const template = select("Start from", [["", "Choose a template"], ...Object.entries(templates).map(([key, [name]]) => [key, name])], "", key => {
+    const template = fieldPicker("Start from", [["", "Choose a template"], ...Object.entries(templates).map(([key, [name]]) => [key, name])], "", key => {
       if (key && safe()) create(key, owner);
     });
     const repeatable = !r.When.startsWith("before_");
+    const adjusted = r.Times !== 1 || r.Divide !== 1 || r.Add !== 0 || r.Minimum !== 0 || r.Cap !== 10000;
     const actions = row(button("Reset", () => original ? choose(original) : create("guard")),
       original ? button("Duplicate", () => { original = null; draft.Name += " copy"; draft.ID += "_copy"; dirty = true; owner = noOwner(); start(); }) : null,
       button("Try", preview, true));
     $("form").replaceChildren(head, small(original?.Uses?.length ? "Shared by " + original.Uses.join(", ") : "No existing attachments"),
       row(field("Name", "Name", "effect-name"), field("Lua ID", "ID", "effect-id", !!original)), !original ? template : "",
-      el("h3", {}, "When"), row(select("Trigger", shelf.Triggers.map(t => t.When), r.When, w => configure(w, r.Do)),
+      el("h3", {}, "When"), row(fieldPicker("Trigger", shelf.Triggers.map(t => t.When), r.When, w => configure(w, r.Do), triggerGroups),
         repeatable ? check("Once per turn", draft.Once, v => change(draft, "Once", v)) : null),
       ...conditions(r), el("h3", {}, "Result"),
-      row(select("Action", trigger().Actions, r.Do, v => configure(r.When, v)),
-        select("Amount based on", trigger().Values, r.Value, v => change(r, "Value", v))),
-      r.Aura ? row(select("Status", shelf.Auras, r.Aura, v => change(r, "Aura", v)), numeric("Turns · 0 uses default", r, "Turns", 0, 99)) : "",
-      row(numeric("Multiply by", r, "Times", 1, 1000), numeric("Divide by", r, "Divide", 1, 1000),
-        check("Round up", r.RoundUp, v => change(r, "RoundUp", v))),
-      row(numeric("Add", r, "Add", -10000), numeric("Minimum", r, "Minimum"), numeric("Cap", r, "Cap", 1)),
-      repeatable && r.When !== "on_fight_end" ? select("Deliver", [["", "Immediately"], "next", "playable"], r.Delay, v => change(r, "Delay", v)) : "",
+      row(fieldPicker("Action", trigger().Actions, r.Do, v => configure(r.When, v)),
+        fieldPicker("Amount based on", trigger().Values, r.Value, v => change(r, "Value", v), valueGroups)),
+      r.Aura ? row(fieldPicker("Status", shelf.Auras, r.Aura, v => change(r, "Aura", v)), numeric("Turns · 0 uses default", r, "Turns", 0, 99)) : "",
+      el("details", { class: "calculation", open: $("form").querySelector(".calculation")?.open ?? adjusted },
+        el("summary", {}, "Adjust amount and limits"),
+        row(numeric("Multiply by", r, "Times", 1, 1000), numeric("Divide by", r, "Divide", 1, 1000),
+          check("Round up", r.RoundUp, v => change(r, "RoundUp", v))),
+        row(numeric("Add", r, "Add", -10000), numeric("Minimum", r, "Minimum"), numeric("Cap", r, "Cap", 1))),
+      repeatable && r.When !== "on_fight_end" ? segments("Deliver", [["", "Immediately"], ["next", "Next turn"], ["playable", "Next playable turn"]], r.Delay, v => change(r, "Delay", v)) : "",
       el("p", { id: "effect-summary", class: "rule-summary" }, summary()),
       box("In-game description", el("textarea", { id: "effect-text", rows: 2, oninput: e => change(draft, "Text", e.target.value) }, draft.Text)),
       button("Use generated wording", () => change(draft, "Text", summary(), true)),
@@ -208,27 +248,27 @@ export function effectTab({ state, ask, difference, loaded }) {
 
   function conditions(r) {
     const items = r.Conditions.map((c, i) => row(
-      select("Check", trigger().Values, c.Value, v => change(c, "Value", v)),
-      select("Compare", ["=", "!=", "<", "<=", ">", ">="], c.Op, v => change(c, "Op", v)),
+      fieldPicker("Check", trigger().Values, c.Value, v => change(c, "Value", v), valueGroups),
+      segments("Compare", comparisons, c.Op, v => change(c, "Op", v)),
       numeric("Number", c, "Number", 0, 1000000),
       button("Remove", () => change(r, "Conditions", r.Conditions.filter((_, j) => i !== j), true))));
-    if (items.length < 8) items.push(row(button("Add condition", () => change(r, "Conditions", [...r.Conditions, { Value: "health", Op: "<=", Number: 20 }], true)),
-      items.length > 1 ? check("Match any condition", r.Any, v => change(r, "Any", v)) : null));
+    items.push(row(items.length < 8 ? button("Add condition", () => change(r, "Conditions", [...r.Conditions, { Value: "health", Op: "<=", Number: 20 }], true)) : null,
+      items.length > 1 ? segments("Match", [[false, "All conditions"], [true, "Any condition"]], r.Any, v => change(r, "Any", v)) : null));
     return items;
   }
 
   function attachments() {
     const owners = shelf.Owners.filter(o => o.Kind === owner.Kind);
     const choices = kinds().filter(k => trigger().Card || !["card", "fragment"].includes(k));
-    return row(select("Add to", [["", "Definition only"], ["new_status", "New status"], ...choices], owner.Kind, kind => {
+    return row(fieldPicker("Add to", [["", "Definition only"], ["new_status", "New status"], ...choices], owner.Kind, kind => {
       status = { Max: 1, Turns: 0, More: "" };
       owner = { Kind: kind, ID: shelf.Owners.find(o => o.Kind === kind)?.ID || "", Strength: 1 };
       dirty = true; draw(); schedule();
     }), owner.Kind === "new_status" ? el("div", {},
       small("Creates a status with this name and ID. Other effects can grant it after you save."),
       row(numeric("Max stacks", status, "Max", 1, 99), numeric("Turns · 0 lasts all fight", status, "Turns", 0, 99)),
-      select("When gained again", [["", "Each grant expires separately"], ["starts_again", "Refresh all stacks"], ["lasts_longer", "Extend duration"]], status.More, more => change(status, "More", more))) :
-      owner.Kind ? select(words(owner.Kind), owners.map(o => [o.ID, o.Name || o.ID]), owner.ID, id => change(owner, "ID", id)) : null,
+      fieldPicker("When gained again", [["", "Each grant expires separately"], ["starts_again", "Refresh all stacks"], ["lasts_longer", "Extend duration"]], status.More, more => change(status, "More", more))) :
+      owner.Kind ? picker(words(owner.Kind), owners.map(o => ({ id: o.ID, name: o.Name || o.ID, says: o.Name ? o.ID : "" })), owner.ID, id => change(owner, "ID", id)) : null,
     owner.Kind ? numeric("Strength", owner, "Strength", 1, 99) : null);
   }
 
@@ -241,19 +281,20 @@ export function effectTab({ state, ask, difference, loaded }) {
     if (original?.Locked) return;
     $("effect-summary").textContent = summary();
     $("effect-source").replaceChildren(small("Checking…"));
-    $("result").querySelectorAll("button").forEach(b => b.disabled = true);
+    $("trial-result")?.querySelectorAll("button").forEach(b => b.disabled = true);
     timer = setTimeout(preview, 220);
   }
 
   async function preview() {
     clearTimeout(timer);
     const token = ++revision;
-    $("result").querySelectorAll("button").forEach(b => b.disabled = true);
+    if (!$("trial-result")) mountTrial();
+    $("trial-result").querySelectorAll("button").forEach(b => b.disabled = true);
     const { result, error } = await ask({ do: "try effect", Workshop: request() });
     if (!active() || token !== revision) return;
     if (error) {
       $("effect-source").replaceChildren();
-      $("result").replaceChildren(setup(), el("p", { class: "problem" }, error), button("Restart trial", restart), button("Reload", () => { if (safe()) library(original?.ID); }));
+      $("trial-result").replaceChildren(el("p", { class: "problem" }, error), button("Restart trial", restart), button("Reload", () => { if (safe()) library(original?.ID); }));
       return;
     }
     const diffs = result.Changes ?? [];
@@ -281,16 +322,19 @@ export function effectTab({ state, ask, difference, loaded }) {
     await library(draft.ID);
   }
 
-  function setup() {
+  // Refresh only the results. Replacing the setup would close a search or
+  // take focus away from a field when a previous trial finishes.
+  function mountTrial() {
     const options = ["debug_tap", "debug_volley", "debug_pause"];
     const set = key => value => { trial[key] = value; restart(); };
-    const group = el("details", { open: $("trial-setup")?.open, id: "trial-setup" }, el("summary", {}, "Starting conditions"),
+    const group = el("details", { id: "trial-setup" }, el("summary", {}, "Starting conditions"),
       row(numeric("Health", trial, "Health", 1, 50), numeric("Exertion", trial, "Exertion", 0, 9)),
-      select("Opponent", ["debug_target", "debug_skeleton", "debug_ogre"], trial.Enemy, set("Enemy")),
+      fieldPicker("Opponent", ["debug_target", "debug_skeleton", "debug_ogre"], trial.Enemy, set("Enemy")),
       numeric("Enemy health · up to its maximum", trial, "TargetHealth", 1, 100),
-      row(select("Starting status", [["", "None"], ...shelf.Auras], trial.Status, set("Status")), numeric("Stacks", trial, "Stacks", 1, 99)),
-      ...trial.Hand.map((v,i) => select("Opening deck " + (i + 1), options, v, id => { trial.Hand[i] = id; restart(); })));
-    return group;
+      row(fieldPicker("Starting status", [["", "None"], ...shelf.Auras], trial.Status, set("Status")), numeric("Stacks", trial, "Stacks", 1, 99)),
+      ...trial.Hand.map((v,i) => fieldPicker("Opening deck " + (i + 1), options, v, id => { trial.Hand[i] = id; restart(); })));
+    $("result").replaceChildren(el("h2", {}, "Test fight"), el("div", { id: "trial-info" }),
+      group, el("div", { id: "trial-result" }));
   }
 
   function trace(steps) {
@@ -310,9 +354,10 @@ export function effectTab({ state, ask, difference, loaded }) {
     });
     const back = button("Back", () => { trial.Steps.pop(); preview(); });
     back.disabled = trial.Steps.length === 0;
-    $("result").replaceChildren(el("h2", {}, "Test fight"), notice ? el("p", { class: "fine" }, notice) : "",
+    $("trial-info").replaceChildren(notice ? el("p", { class: "fine" }, notice) : "",
       small("Debug only · " + ({new_status:"New status on the test player", aura:"Selected status on the test player", card:"Test tap or selected workshop card", item:"Test jacket", adventurer:"Test ability and passive", class:"Test class"}[owner.Kind] ?? "Test player passive")),
-      setup(), row(back, button("Restart", restart)),
+    );
+    $("trial-result").replaceChildren(row(back, button("Restart", restart)),
       el("h3", {}, "Turn " + v.Round + " · " + v.Outcome),
       el("p", {}, v.Health + " health · " + v.Block + " block · " + v.Protection + " Protection"),
       el("p", {}, v.Enemy + " enemy health"),

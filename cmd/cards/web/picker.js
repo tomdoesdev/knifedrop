@@ -1,30 +1,101 @@
-// A list you can search, for when there are too many choices for a menu. Each choice has an id,
+// A list you can search. Each choice has an id,
 // a name, what it says about itself, and the group it's in. It can have a picture too.
 import { make } from "./make.js";
 
 let pickers = 0;
 
+// Most forms only need a value and a caption. Normalize numbers here so
+// ranks, durations and optional defaults keep their existing string keys.
+export function choice(label, pairs, value, choose) {
+  return picker(label, pairs.map(([id, name]) => ({ id: String(id), name })), String(value), choose);
+}
+
+// A card and a fragment start with the same action and can then change its target.
+export function deedPicker(label, kinds, add) {
+  const choices = kinds.map(({ label: name, ways }, i) => ({
+    id: String(i), name, says: ways.length > 1 ? ways.map(way => way.label).join(" · ") : "",
+  }));
+  return picker(label, [{ id: "", name: "Choose an effect" }, ...choices], "", id => {
+    if (id) add(kinds[id].ways[0]);
+  });
+}
+
+// Short ordered sets stay visible. Native radios provide arrow keys, a
+// single tab stop and an accessible selected state without a second menu.
+export function segments(label, options, value, choose, focusKey) {
+  const name = `group-${++pickers}`;
+  return make("fieldset", { class: "segments" }, make("legend", {}, label),
+    make("div", {}, ...options.map(([id, text, hint]) =>
+      make("label", { title: hint }, make("input", {
+        type: "radio", name, value: id, checked: id === value, "aria-label": hint,
+        id: focusKey && focusKey + "-" + id,
+        onchange: () => choose(id),
+      }), text))));
+}
+
 export function picker(label, choices, value, choose) {
   const id = `picker-${++pickers}`;
   const chosen = make("span", { id: `${id}-chosen`, class: "chosen" });
-  const button = make("button", { type: "button", "aria-haspopup": "listbox", "aria-labelledby": `${id}-label ${id}-chosen` }, chosen);
-  const list = make("ul", { id: `${id}-list`, role: "listbox", "aria-label": label });
-  const search = make("input", {
-    type: "text", role: "combobox", placeholder: "Search by name or what it does", autocomplete: "off",
-    "aria-label": `Search: ${label}`, "aria-expanded": "true", "aria-controls": list.id, "aria-autocomplete": "list",
-  });
+  const button = make("button", { type: "button", "aria-expanded": "false", "aria-haspopup": "listbox", "aria-labelledby": `${id}-label ${id}-chosen` }, chosen);
+  const search = searchInput("Search: " + label, "Search by name or what it does");
+  const { list, filter } = suggestions(label, search, () => choices, () => value, pick, () => panel.hidePopover());
   const panel = make("div", { class: "panel", popover: "auto" }, search, list);
-  let shown = [];
-  let at = 0;
+  search.addEventListener("input", filter);
 
   function show(id) {
     const choice = choices.find((c) => c.id === id);
-    chosen.replaceChildren(choice.picture?.() ?? "", choice.name);
+    chosen.replaceChildren(choice?.picture?.() ?? "", choice?.name ?? id);
   }
 
+  function pick(choice) {
+    value = choice.id;
+    show(value);
+    panel.hidePopover();
+    button.focus();
+    choose(value);
+  }
+
+  button.popoverTargetElement = panel;
+  button.addEventListener("keydown", event => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    button.click();
+  });
+  // Clear the last query before the popup becomes interactive. The toggle
+  // event can arrive after the user has already started typing.
+  panel.addEventListener("beforetoggle", event => {
+    if (event.newState === "open") search.value = "";
+  });
+  panel.addEventListener("toggle", (event) => {
+    button.setAttribute("aria-expanded", String(event.newState === "open"));
+    search.setAttribute("aria-expanded", String(event.newState === "open"));
+    if (event.newState !== "open") return;
+    place(panel, button);
+    filter();
+    search.focus();
+  });
+  show(value);
+  return make("div", { class: "box picker" }, make("label", { id: `${id}-label` }, label), button, panel);
+}
+
+function searchInput(label, placeholder) {
+  return make("input", {
+    type: "text", role: "combobox", placeholder, autocomplete: "off", spellcheck: "false",
+    "aria-label": label, "aria-expanded": "false", "aria-autocomplete": "list",
+  });
+}
+
+// The popup and the inline tag field share matching, highlighting and keys.
+function suggestions(label, search, choices, current, pick, close) {
+  const id = "options-" + ++pickers;
+  const list = make("ul", { id, role: "listbox", "aria-label": label });
+  search.setAttribute("aria-controls", id);
+  let shown = [];
+  let at = 0;
+
   function filter() {
-    shown = matching(choices, search.value);
-    at = Math.max(0, search.value ? 0 : shown.findIndex((c) => c.id === value));
+    shown = matching(choices(), search.value);
+    at = Math.max(0, search.value ? 0 : shown.findIndex((c) => c.id === current()));
     list.replaceChildren(...rows());
     if (shown.length === 0) list.append(make("li", { class: "quiet none", role: "presentation" }, "Nothing matches that."));
     mark();
@@ -34,7 +105,7 @@ export function picker(label, choices, value, choose) {
   function rows() {
     return shown.flatMap((choice, i) => {
       const row = make("li", { id: `${id}-${i}`, role: "option", onclick: () => pick(choice), onmousemove: () => { if (at !== i) { at = i; mark(false); } } },
-        choice.picture ? make("span", { class: "picture" }, choice.picture()) : "", make("span", {}, make("b", {}, choice.name), make("span", { class: "quiet small says" }, choice.says)));
+        choice.picture ? make("span", { class: "picture" }, choice.picture()) : "", make("span", {}, make("b", {}, choice.name), make("span", { class: "quiet small says" }, choice.note, choice.says)));
       const starts = choice.group && choice.group !== shown[i - 1]?.group;
       return starts ? [make("li", { class: "group quiet small", role: "presentation" }, choice.group), row] : [row];
     });
@@ -49,36 +120,97 @@ export function picker(label, choices, value, choose) {
     if (row && scroll) row.scrollIntoView({ block: "nearest" });
   }
 
-  function pick(choice) {
-    value = choice.id;
-    show(value);
-    panel.hidePopover();
-    button.focus();
-    choose(value);
-  }
-
   const keys = {
     ArrowDown: () => { at = Math.min(at + 1, shown.length - 1); mark(); },
     ArrowUp: () => { at = Math.max(at - 1, 0); mark(); },
     Enter: () => { if (shown[at]) pick(shown[at]); },
-    Tab: () => panel.hidePopover(),
+    Tab: close, Escape: close,
   };
-  search.addEventListener("input", filter);
   search.addEventListener("keydown", (event) => {
-    if (!keys[event.key]) return;
+    if (search.getAttribute("aria-expanded") === "false" || event.isComposing || !Object.hasOwn(keys, event.key)) return;
     if (event.key !== "Tab") event.preventDefault();
     keys[event.key]();
   });
-  button.popoverTargetElement = panel;
-  panel.addEventListener("toggle", (event) => {
-    if (event.newState !== "open") return;
-    search.value = "";
-    place(panel, button);
-    filter();
+  return { list, filter };
+}
+
+// Keep the input mounted so the next tag can be typed without another click.
+// The display follows entry order. The draft keeps the game's keyword order.
+export function tagPicker(label, choices, values, clashes, update) {
+  const selected = new Set(values);
+  const byID = new Map(choices.map(c => [c.id, c]));
+  const search = searchInput(label, "Type to add a keyword…");
+  const { list, filter } = suggestions(label, search, available, () => null, add, close);
+  const panel = make("div", { class: "panel keyword-options", hidden: true }, list);
+  const field = make("div", { class: "keywords" }, search);
+  const live = make("span", { class: "visually-hidden", role: "status" });
+
+  function available() {
+    return choices.filter(c => !selected.has(c.id)).map(c => {
+      const old = clashes[c.id];
+      // Searching for a tag already on the card must not offer its opposite.
+      return selected.has(old) ? { ...c, note: "Replaces " + byID.get(old).name + ". " } : c;
+    });
+  }
+
+  function render() {
+    field.querySelectorAll("button").forEach(tag => tag.remove());
+    for (const id of selected) {
+      const tag = byID.get(id);
+      if (!tag) continue;
+      search.before(make("button", {
+        type: "button", title: tag.says, "aria-label": "Remove " + tag.name, onclick: () => remove(id),
+      }, tag.name, make("span", { "aria-hidden": "true" }, "×")));
+    }
+  }
+
+  function changed(message) {
+    render();
+    close();
+    live.textContent = message;
+    update(choices.filter(c => selected.has(c.id)).map(c => c.id));
     search.focus();
+  }
+
+  function add(tag) {
+    const old = clashes[tag.id];
+    const replaced = selected.delete(old);
+    selected.add(tag.id);
+    changed(replaced ? tag.name + " replaced " + byID.get(old).name : "Added " + tag.name);
+  }
+
+  function remove(id) {
+    selected.delete(id);
+    changed("Removed " + byID.get(id).name);
+  }
+
+  function open() {
+    panel.hidden = false;
+    search.setAttribute("aria-expanded", "true");
+    filter();
+  }
+
+  function close() {
+    panel.hidden = true;
+    search.value = "";
+    search.setAttribute("aria-expanded", "false");
+    search.removeAttribute("aria-activedescendant");
+  }
+
+  // Keep focus in the text box until the suggestion receives its click.
+  panel.addEventListener("mousedown", e => e.preventDefault());
+  field.addEventListener("click", e => {
+    if (e.target === field || e.target === search) { search.focus(); open(); }
   });
-  show(value);
-  return make("div", { class: "box picker" }, make("label", { id: `${id}-label` }, label), button, panel);
+  search.addEventListener("input", open);
+  search.addEventListener("blur", close);
+  search.addEventListener("keydown", e => {
+    if (e.isComposing || e.defaultPrevented) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); open(); }
+    if (e.key === "Backspace" && !e.repeat && !search.value && selected.size) remove([...selected].at(-1));
+  });
+  render();
+  return make("div", { class: "keyword-field" }, field, panel, live);
 }
 
 // matching puts names before descriptions, so "bleeding" finds Bleeding first. Without a
@@ -87,8 +219,11 @@ function matching(choices, text) {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return choices;
   const has = (where) => words.every((word) => where.toLowerCase().includes(word));
-  const named = choices.filter((c) => has(c.name));
-  const others = choices.filter((c) => !named.includes(c) && has(`${c.name} ${c.says} ${c.group ?? ""}`));
+  const named = [], others = [];
+  for (const c of choices) {
+    if (has(c.name)) named.push(c);
+    else if (has(`${c.name} ${c.id} ${c.says ?? ""} ${c.group ?? ""}`)) others.push(c);
+  }
   return [...named, ...others].map((choice) => ({ ...choice, group: "" }));
 }
 
