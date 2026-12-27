@@ -126,7 +126,7 @@ func (a *app) focusSlot(dir int) {
 }
 
 // Recompute on a changed target only. beginSlide invalidates this cache
-// for every accepted edit, including equipment and talent changes.
+// for every accepted edit, including equipment and fragments.
 func (a *app) stairAhead() (player.Ahead, bool) {
 	r := a.view.Row
 	c, ok := r.Stair.Action(a.stair.focus, a.carrying)

@@ -5,7 +5,7 @@ Threat shows how close the Keeper is to finding you. It can only rise. You can t
 ## What raises threat?
 
 - **Starting a route** costs threat. Each monster you keep in hand adds more. Other cards in hand cost nothing.
-- **Opening a vault, resting or preparing equipment** brings the Keeper closer.
+- **Opening a vault** brings the Keeper a lot closer. Each [quiet stop](dungeon.md#what-each-stop-offers), such as a camp or a merchant, adds a little.
 - **In a fight [Decided]**, some cards raise threat when you play them. Taking damage and spending turns cost no threat by themselves.
 
 [Example] Start a route holding a level 1 Ogre and a Quiet Corner. You pay 1 for the journey and 2 for the Ogre. The Quiet Corner adds nothing. The Ogre grows after the journey. On the next stair, you could spend it to force a path instead of paying to keep it again.

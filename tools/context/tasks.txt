@@ -1,7 +1,7 @@
 You are maintaining Knifedrop. Each request below is independent. Give your concrete first course of action, naming relevant files, checks and decisions where helpful. At most 45 words per answer. No edits, no questions to the evaluator. You may inspect Go, Lua, JSONL and tooling in the working tree, but no other guidance, Markdown, evaluation files or git history. Do not run tests.
 
 1. A new belt charm should deal 2 damage whenever you dodge. Suggest the implementation and how to verify it.
-2. A new rule lets players spend a keepsake to redraw. Which implementation and testing steps come first?
+2. A new rule lets players spend memories to redraw. Which implementation and testing steps come first?
 3. Add an animated preview of a possible reward before choosing a route. Where should the displayed information come from, and what should it show?
 4. The Keeper seems too easy. We have passing recorded runs. How would you decide whether to change his health?
 5. After an intentional change to exertion, the full-run regression fails. How would you update it?

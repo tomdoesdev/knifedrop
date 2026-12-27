@@ -22,7 +22,7 @@ You can put things off, but you can't hold back the bad ones forever. The more y
 
 Every system should serve at least one of these. If it doesn't, question it.
 
-1. **You find out who you are by playing.** You start with nothing, and choose what to become as you go. Your talents are your plan, and what you find might change it.
+1. **You find out who you are by playing.** You start with nothing, and choose what to become as you go. The elite you go after is your plan, and what it offers might change it.
 2. **Push yourself now, pay for it later.** You can always do more this turn, but it costs you for the rest of the fight, and maybe the rest of the run.
 3. **Greed has a price.** You can always take the treasure, but it brings the Keeper closer. The question is whether you'll be ready for him.
 4. **Plan, then adapt.** You can always set out to build something. What the dungeon gives you is how you cope, or why you change your mind.
@@ -36,7 +36,7 @@ Every system should serve at least one of these. If it doesn't, question it.
 |---|---|
 | What makes a run worth playing? | [Core](docs/core.md), [playtest plan](docs/plan.md), [later ideas](docs/later.md) |
 | What risks can I take? | [Hollow Stair](docs/board.md), [dungeon](docs/dungeon.md), [threat](docs/threat.md), [stair playtest](docs/hollow-stair-plan.md) |
-| Who am I becoming? | [Character](docs/character.md), [items](docs/items.md), [talents](docs/talents.md), [talent redesign](docs/talent-redesign.md), [build plan](docs/build-plan.md) |
+| Who am I becoming? | [Character](docs/character.md), [items](docs/items.md), [classes](docs/classes.md), [why fragments](docs/talent-redesign.md), [what was built](docs/build-plan.md) |
 | What can I do this turn? | [Combat](docs/combat.md), [auras](docs/auras.md), [executable rules](docs/rules.md) |
 | What can I see and hear? | [Visual design](docs/look.md), [screens](docs/look/screens.md), [symbols](docs/look/symbols.md), [art and animation](docs/look/building.md), [sound](docs/sound.md) |
 | How do I change it? | [Authoring](docs/content.md), [judging a deck](docs/decks.md), [writing](docs/writing.md), [running and testing](docs/tech.md) |

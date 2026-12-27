@@ -164,7 +164,7 @@ effect {
   signs = { "end_turn damage > break" },
 }
 
--- Majors that 2 keystones lead to.
+-- Effects that suit more than 1 way of fighting.
 
 aura { id = "debug_worked_up", name = "Debug Worked up", max_stacks = 1, effects = { debug_worked_up = 1 } }
 effect {

@@ -1,21 +1,23 @@
 # Add a card, enemy or ability
 
-Start with a [scenario](tech.md#runs-as-files) that shows what the player should see. Write the rule in [Lua](../assets/content/). Use [debug content](tech.md#runs-as-files) in it, so that changing real cards or talents later won't break it. Then run the scenario and try it in the terminal.
+Start with a [scenario](tech.md#runs-as-files) that shows what the player should see. Write the rule in [Lua](../assets/content/). Use [debug content](tech.md#runs-as-files) in it, so that changing real cards or classes later won't break it. Then run the scenario and try it in the terminal.
 
 [Example] To see how an item responds to a missed attack, open the [Buckler](../assets/content/items/buckler.lua). Run `mise run headless -- scenarios/equipment-buckler.jsonl`. Two attacks miss in one turn. The shield gives block once.
 
 ## Where everything goes
 
-Keep each talent, enemy or item in the same file as its own cards and effects. Put shared effects in [conditions](../assets/content/conditions/). Files load in path order. They can refer to one another in either direction. Use `after` when the order of effects matters.
+Keep each enemy or item in the same file as its own cards and effects. A class has a folder, with a file for its cards and another for its fragments. Put shared effects in [conditions](../assets/content/conditions/). Files load in path order. They can refer to one another in either direction. Use `after` when the order of effects matters.
 
 ### Adding an ability
 
 | To add | Write | Where to register it |
 |---|---|---|
-| A card for a talent | A `card`, next to the talent | The talent's `cards` or `swaps` |
-| A talent | A `talent`, and an `effect` if it needs a new one | The keystone's `majors` or `paths`, or `minors` in `tree.lua` |
-| A keystone | A file in the tree's folder | `keystones` in `tree.lua` |
-| A tree | A folder in `talents/`, with a `tree.lua` | Nothing |
+| A card for a class | A `card` with a `class`, in the class’s `cards.lua` | Nothing, or the class’s `deck` to start with it |
+| A star | An entry in the card’s `stars`, with only what’s different | Nothing |
+| A memory fragment | A `fragment` with a `class`, in the class’s `fragments.lua` | Nothing |
+| A class | A folder in `classes/`, with a `class` and at least 3 fragments | An adventurer’s `class`, to start as one. An elite’s `classes`, to win its fragments |
+| An elite | A `delve_card` with `classes`, and an `enemy` | `led_by` in `dungeons.lua` |
+| A stop on the map | A `delve_stop`, in `board/stops.lua` | `loud` or `quiet` in `dungeons.lua`, or `one_of` for an event |
 | A card for anyone to find | A `card` with `suits`, in `cards/unknown_memories.lua` | Nothing |
 | Equipment | A file in `items/` | `finds` in `dungeons.lua` |
 | An enemy | An `enemy`, in the file for its kind | The monster card’s `teams` for the stair and `enemies` for other encounters |
@@ -29,23 +31,26 @@ Run `mise run fields` to list the top-level Lua fields and types the game checks
 
 | Definition | Reader and validation | Working example |
 |---|---|---|
-| Combat cards | [Cards](../sim/content_cards.go), [traps](../sim/content_traps.go) | [Bare hands](../assets/content/talents/bare_hands.lua) |
+| Combat cards | [Cards](../sim/content_cards.go), [traps](../sim/content_traps.go) | [The Pugilist’s cards](../assets/content/classes/pugilist/cards.lua) |
 | Equipment | [Items](../sim/content_items.go) | [Buckler](../assets/content/items/buckler.lua) |
-| Talent paths and swaps | [Talents](../sim/content_talents.go) | [Striker](../assets/content/talents/brawler/striker/striker.lua) |
-| Chains | [Chains](../sim/content_chains.go) | [Boxer](../assets/content/talents/brawler/striker/boxing.lua) |
+| Classes and what’s always true | [Classes](../sim/classes.go) | [The Pugilist](../assets/content/classes/pugilist/class.lua) |
+| Fragments | [Fragments](../sim/fragments.go) | [The Pugilist’s fragments](../assets/content/classes/pugilist/fragments.lua) |
+| Stars | [Stars](../sim/growth.go) | [The Pugilist’s cards](../assets/content/classes/pugilist/cards.lua) |
+| Maps and what a stop offers | [Maps](../sim/map_plan.go), [offers](../sim/offers.go) | [Dungeons](../assets/content/dungeons.lua), [stops](../assets/content/board/stops.lua) |
+| Chains | [Chains](../sim/content_chains.go) | [A debug chain](../scenarios/content/debug.lua) |
 | Adventurers and enemy plans | [People](../sim/content_people.go) | [Adventurers](../assets/content/adventurers.lua), [Rats](../assets/content/monsters/rats.lua) |
 
 ### Card descriptions
 
 Use a placeholder for both the value and the unit. For example, `Deal {damage}.` shows the damage the attack would deal. If the card gives a bonus in certain ranks, use `critical` for the extra line or `{range}` in the main sentence.
 
-[Example card](../assets/content/talents/brawler/striker/boxing.lua) · [How the game fills in values](../sim/descriptions.go) · [Preview tests](../sim/descriptions_test.go) · [Writing for players](writing.md)
+[Example cards](../assets/content/classes/pugilist/cards.lua) · [How the game fills in values](../sim/descriptions.go) · [Preview tests](../sim/descriptions_test.go) · [Writing for players](writing.md)
 
 ### Keywords
 
 List a card’s [keywords](combat.md#keywords) in `keywords`, such as `keywords = { "retain" }`. The game puts them on the card as labels and explains them, so leave them out of the description. A card can’t have both Retain and Ethereal, or both Expend and Purge.
 
-An effect can change the keywords on your cards, so a talent, an item or an aura can too. Say which cards: a shape, such as `"attack"`, one card’s ID, or `"all"` for everything except bad cards. If one effect gives a keyword and another takes it away, the card doesn’t have it.
+An effect can change the keywords on your cards, so a fragment, an item or an aura can too. Say which cards: a shape, such as `"attack"`, one card’s ID, or `"all"` for everything except bad cards. If one effect gives a keyword and another takes it away, the card doesn’t have it.
 
 ```lua
 effect {
@@ -60,19 +65,21 @@ effect {
 
 Run `mise run budget` to compare what every card does with what it costs. It lists the weakest and strongest cards first. Name a card to see how its points add up, such as `mise run budget -- flurry_of_blows`.
 
-Change the prices to suit the game you want, in the card builder’s Prices tab or in [the file](../cmd/budget/prices.lua). A card can’t be scored until everything it does has a price. If a card should break the budget, add an `exception` to the file and say why. A score is a reason to look at a card. [Play](plan.md) decides whether it’s right.
+Change the prices to suit the game you want, in the card builder’s Prices tab or in [the file](../cmd/budget/prices.lua). A card can’t be scored until everything it does has a price. If a card should break the budget, add an `exception` to the file and say why. A memory fragment has a price too, for what it adds each time you use its card. You set that by hand, because it depends on the card. A score is a reason to look at a card. [Play](plan.md) decides whether it’s right.
 
 ### Card builder
 
 Run `mise run cards` to change your cards, or make new ones. It opens in its own window. The wording and score update as you type, using the game’s own rules and the same prices as `mise run budget`. Nothing goes in a file until you save. A saved card is in the game straight away, and only the lines you changed are rewritten. Run `mise run check` after you save, because recorded runs may no longer work.
 
-Choose “New card” to make one. Every card has to come from somewhere, so say whether an unknown memory offers it or a talent gives it to you. The builder works out its ID from its name. Until you [draw its picture](look/building.md#change-a-picture), the game shows a placeholder. To put a new card in a chain or a swap, edit the Lua.
+Choose “New card” to make one. Every card has to come from somewhere, so say whether an unknown memory offers it or it belongs to a class. A class can start with some copies too. The builder works out its ID from its name. Until you [draw its picture](look/building.md#change-a-picture), the game shows a placeholder. To put a new card in a chain, edit the Lua.
 
 The Prices tab sets what auras, damage and everything else are worth. If a card can’t be scored, choose “Set a price” on that card. The tab shows which scores would change before you save. Prices don’t change the rules, so recorded runs still work.
 
 If you close the window, your unsaved work comes back next time. A change is only left out if its card, price or deck has changed in its file since.
 
 `mise run cards-app` makes an app that you can open from Finder. The rules are built into it, so make it again after you change any Go code. If you forget, the app tells you that it’s old. `mise run cards` is always up to date. To use the builder in a browser, run `mise run cards-web`.
+
+**Stars** are at the top of a card. Choose ★, ★★ or ★★★ to change what the card does with that many. Each has its own preview, and its score says how much better it is than the one before. If you change something with 1 star, any later star that was the same changes too. The file only says what’s different.
 
 Tick a card’s [keywords](combat.md#keywords) in its form. The score changes too, because each keyword has a price. An effect that gives or takes away keywords has to be written in Lua.
 
@@ -84,29 +91,27 @@ To offer a new kind of effect, add it to the [builder’s list](../cmd/cards/dee
 
 ### Deck builder
 
-Choose the Decks tab in the card builder to see how strong a deck is and which cards hold it back. You can change any deck in the game, or make a new one. When you add a talent, it swaps and adds cards as it would in the game. [Judge a deck](decks.md) explains the scores.
+Choose the Decks tab in the card builder to see how strong a deck is and which cards hold it back. You can change any deck in the game, or make a new one. [Judge a deck](decks.md) explains the scores.
 
 “Play test fights” compares 2 decks. “Test each card” plays the same fights with 1 fewer of each card.
 
 Your decks are saved in [their own file](../cmd/budget/decks.lua), apart from the game. To use one in the game, choose “Put it in the game”. You’ll see every line that would change before anything is saved. Run `mise run check` afterwards, because recorded runs may no longer work.
 
-- **A deck with no talents** becomes what everyone starts with. This changes every class.
-- **A deck with just a keystone** becomes that class’s deck. The builder changes what the keystone swaps, loses and adds. If someone takes it as their second keystone, they get its added cards and 1 of each card it swaps in.
-- **A deck with other talents** can’t go in, because those change the cards again. Take them out first.
+The deck becomes what everyone who starts as that class has.
 
-If nothing else gives you a card that you’ve dropped, an unknown memory offers it instead. The card moves to [that file](../assets/content/cards/unknown_memories.lua), and the builder says so before you confirm.
+If you drop a card that has no class, and nothing else gives you it, an unknown memory offers it instead. The card moves to [that file](../assets/content/cards/unknown_memories.lua), and the builder says so before you confirm.
 
-### Talent editor
+### Class editor
 
-Choose the Talents tab in the card builder to see a tree and change it. Each keystone has a map, with lines that show which talent leads to which. Click a talent to change its name, cards and effects, and where it leads. You can also add talents, delete them, or change their order.
+Choose the Classes tab in the card builder to change a class’s name, what’s always true of it, and its fragments. It shows the class’s starting deck and cards too, with links to change them.
 
-Your changes stay together until you save, and you save a whole tree at once. The builder shows every line that would change, and any problem the game would have with it. Run `mise run check` after you save, because recorded runs may no longer work.
+Your changes stay together until you save. The builder shows every line that would change, and any problem the game would have with it. Run `mise run check` after you save, because recorded runs may no longer work.
 
-- **A new keystone** starts with the same cards, swaps and paths as the one you’re looking at, so that it works straight away. It doesn’t copy the effects.
-- **An effect** is what a talent does all the time, such as healing you after a kill. You can make a new one from a moment and what happens then. If an effect is written as code, you can only change how strong it is, and the builder names its file.
-- **If you delete a talent**, its effects stay in the file. If nothing else gives you one of its cards, that card moves to [unknown memories](../assets/content/cards/unknown_memories.lua).
+- **For a fragment**, choose which cards it fits, a moment, and what happens then. The builder can suggest the wording.
+- **If a fragment is written as code**, the builder names its file, and you change it there.
+- **A class needs at least 3 fragments**, so that an elite always has something to offer.
 
-To make a whole new tree, [write it in Lua](#adding-an-ability). To offer a new moment, add it to the [builder’s list](../cmd/cards/moments.go).
+To make a whole new class, [write it in Lua](#adding-an-ability). To offer a new moment, add it to the [builder’s list](../cmd/cards/moments.go).
 
 ### Deeds
 

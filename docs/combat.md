@@ -27,7 +27,7 @@ A keyword is a rule that many cards share. It’s a label on the card’s pictur
 | **Expend** | Once you play it, it’s [gone until the fight ends](../scenarios/keyword-expend.jsonl). |
 | **Purge** | Once you play it, it’s [gone for the rest of the run](../scenarios/keyword-purge.jsonl). |
 
-A talent or an aura can [give your cards a keyword](../scenarios/effects-change-keywords.jsonl), or [take one away](../scenarios/effects-take-keywords-away.jsonl).
+A fragment, an item or an aura can [give your cards a keyword](../scenarios/effects-change-keywords.jsonl), or [take one away](../scenarios/effects-take-keywords-away.jsonl).
 
 [Example] Cards you keep don’t use up your draws, so you have them as well as your new hand. A negative card [takes the place of a draw](../scenarios/bad-cards-you-keep-take-up-draws.jsonl), but you [always draw at least 2](../scenarios/you-always-draw-two.jsonl). You stop drawing at [10 cards](../scenarios/a-hand-holds-ten.jsonl).
 
@@ -60,11 +60,13 @@ The marked ranks on a card show where it gives a bonus. You can still use the ca
 
 [Example] A Jab deals damage anywhere in the active line. Against an enemy in rank 1 or 2, it also draws a bonus card.
 
-Play two Jabs in a row to earn an Uppercut. Playing another card between them or [clearing Fumble](../scenarios/fumble-breaks-a-chain.jsonl) breaks the chain. Use the Uppercut this turn or lose it.
+### Chains
+
+A chain gives you a free card for playing others in a row. Playing something else between them, or [clearing Fumble](../scenarios/fumble-breaks-a-chain.jsonl), breaks the chain. Use the free card this turn or lose it. No card in the game has a chain at the moment.
 
 ### Cards you place
 
-A placed card affects a rank. [Lightning](../scenarios/talent-lightning.jsonl) hits whoever stands there when it lands. If the rank is empty, it misses. A [Totem](../scenarios/talent-totem.jsonl) needs an empty rank and hurts enemies beside it.
+A placed card affects a rank. [Lightning](../scenarios/lightning.jsonl) hits whoever stands there when it lands. If the rank is empty, it misses. A [Totem](../scenarios/totem.jsonl) needs an empty rank and hurts enemies beside it.
 
 ## Quick action [Decided]
 
@@ -92,13 +94,13 @@ You regain more of the locked bar each turn. Overexert again and [recovery start
 
 ### Hard to hurt
 
-A Striker is safest in the middle of the fight. Each attack card they play gives them Protection until their next turn, so every hit they take does less damage. A hit always does at least 1.
+A Pugilist is safest in the middle of the fight. Each attack card they play gives them Protection until their next turn, so every hit they take does less damage. A hit always does at least 1.
 
 [Example] Each attack card gives [2 Protection](../scenarios/attacking-gives-protection.jsonl). A card that hits several times still counts as one attack card. An attack that overexerts you happens twice, so it gives Protection twice.
 
 ## Strain and Exhaustion
 
-**Strain takes the place of a better card.** You can’t play it. You discard it at the end of your turn, but it stays in your deck. [Rest at a camp or take a Quiet Corner](dungeon.md#at-a-camp) to remove it.
+**Strain takes the place of a better card.** You can’t play it. You discard it at the end of your turn, but it stays in your deck. [Sleep at a camp or take a Quiet Corner](dungeon.md#at-a-camp) to remove it.
 
 [Example] At the end of a won fight, every 5 Strain become 1 stack of Exhaustion. Each stack cuts your maximum health by 20% for the rest of the run. The fifth [ends the run even after a win](../scenarios/dying-of-exhaustion.jsonl).
 

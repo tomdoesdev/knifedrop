@@ -1,6 +1,6 @@
 # How a run works [Direction]
 
-You wake up in a dungeon with no equipment. You can fight, but you can’t remember who you were. Choose an adventurer and a starting talent. To escape, beat the Keeper.
+You wake up in a dungeon with no equipment. You can fight, but you can’t remember who you were. Choose an adventurer. To escape, beat the Keeper.
 
 **How much can you take on before the Keeper comes?** Every part of the game should help you answer that question.
 
@@ -8,7 +8,7 @@ See the [design index](../DESIGN.md#the-documents) for the full list of guides.
 
 ## Plan a route
 
-Choose a stop on the [map](dungeon.md). On the [Hollow Stair](board.md), pick a card from each row to reach it. You can see the fights and possible rewards before you commit.
+Choose a stop on the [map](dungeon.md). Some are quiet, such as a camp or a merchant. The rest are across the stair. On the [Hollow Stair](board.md), pick a card from each row to reach the end. You can see the fights and possible rewards before you commit.
 
 You can keep a monster in your hand for later. That gives you a way to force a locked path. It also makes the monster stronger and brings the [Keeper](threat.md) closer.
 
@@ -18,10 +18,10 @@ Enemies show what they plan to do and when. You draw a new hand each turn, so wo
 
 ## Choose who you become
 
-Victories earn [talents](talents.md) you can plan for. You can also find [equipment](items.md) and unexpected cards. Each one you take changes what you might draw. A useful find can give you a reason to change your plan.
+Every fight offers you a card from your [class](classes.md), or memories to spend. Beat an elite, and you win a piece of another class to put into one of your cards. You can also find [equipment](items.md). Each card you take changes what you might draw. A useful find can give you a reason to change your plan.
 
 ## Judge a new idea
 
 Give the player a choice they can understand before they act. A card that only takes health offers little to decide. A card that costs health to stop an attack asks whether the next turn is worth it.
 
-Try the idea as a card, enemy, talent or piece of equipment first. Use the [playtest plan](plan.md) to check whether it changes what people do.
+Try the idea as a card, enemy, fragment or piece of equipment first. Use the [playtest plan](plan.md) to check whether it changes what people do.

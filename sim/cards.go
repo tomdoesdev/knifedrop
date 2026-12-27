@@ -97,7 +97,7 @@ type CardKind struct {
 	handed bool     // something puts it in your hand
 	debug  bool     // it's only for testing, so there's no way to get it
 	Class  ClassID  // whose card it is, so you can be offered it, or nothing if it isn't anyone's
-	taught bool     // a talent gives it to you
+	taught bool     // a class starts with it
 	suits  callback // how likely you are to find it in an unknown memory, or nil if you never do
 	earned bool     // you only get it from a chain, for the rest of the turn. chains.go explains them
 
@@ -173,7 +173,7 @@ func (c Choices) Signs(w Way) Signs {
 	return Signs{{Means: SignFinding, N: c.Find}}
 }
 
-// yours identifies ordinary permanent cards eligible for talent changes.
+// yours identifies ordinary permanent cards that could be in your deck.
 func (c CardKind) yours() bool {
 	return !c.Item() && !c.Negative() && !c.Lasts && !c.Ground && !c.earned
 }

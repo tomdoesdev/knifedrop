@@ -15,7 +15,7 @@ See [how to read a scenario](tech.md#runs-as-files) or [how to play a run](core.
 | What changes if I move an enemy? | [Ranks](../sim/ranks.go), [swaps](../scenarios/pushing-swaps-places.jsonl), [range bonuses](../sim/super.go), [taunting](../scenarios/taunting-only-protects-behind.jsonl) |
 | What happens to a bonus card? | [End of the turn](../scenarios/found-cards-are-discarded-too.jsonl), [ownership](../scenarios/jab-bonus-cards-are-still-yours.jsonl), [broken chains](../scenarios/fumble-breaks-a-chain.jsonl) |
 | What stops an incoming hit? | [Protection from attacking](../scenarios/attacking-gives-protection.jsonl), [dodging with exertion](../sim/dodging.go), [block before dodge](../scenarios/fleet-footwork-block-first.jsonl), [Pocket Sand](../scenarios/pocket-sand-only-what-is-coming.jsonl), [Aegis](../scenarios/aegis.jsonl) |
-| What if the target moves? | [Several hits](../scenarios/several-blows.jsonl), [repeated attack](../scenarios/playing-twice-follows-the-target.jsonl), [Lightning](../scenarios/talent-lightning.jsonl), [Totem](../scenarios/talent-totem.jsonl) |
+| What if the target moves? | [Several hits](../scenarios/several-blows.jsonl), [repeated attack](../scenarios/playing-twice-follows-the-target.jsonl), [Lightning](../scenarios/lightning.jsonl), [Totem](../scenarios/totem.jsonl) |
 
 ## Between fights
 
@@ -24,8 +24,11 @@ See [how to read a scenario](tech.md#runs-as-files) or [how to play a run](core.
 | What can I change on the stair? | [Try the fork](board.md#try-the-fork-example), [swap, force and undo](../scenarios/stair-fork.jsonl), [pairs](../scenarios/stair-mixed-pairs.jsonl) |
 | What starts the next fight? | [Enemy teams](../assets/content/monsters/), [arrival effects](../assets/content/board/arriving.lua), [who joins](../sim/stair_walk.go) |
 | Which rewards will I get? | [Prize amounts](../assets/content/board/prizes.lua), [eligible cards](../assets/content/cards/unknown_memories.lua), [payment and Keeper interruptions](../sim/stair_test.go) |
-| What can I learn? | [Talent choices and prices](../sim/talents.go), [trees](../assets/content/talents/), [opening another tree](../scenarios/talent-opening-a-tree.jsonl) |
-| Where can I get equipment? | [Dungeon rewards](../assets/content/dungeons.lua), [map stops](../assets/content/board/stops.lua), [extra slot](../scenarios/camp-preparing.jsonl) |
+| What do I get for a win? | [Cards or memories](../scenarios/fight-rewards.jsonl), [amounts](../assets/content/dungeons.lua) |
+| What does an elite teach me? | [A fragment and a slot](../scenarios/elite.jsonl), [only a slot](../scenarios/elite-from-a-third-class.jsonl), [which card it changes](../scenarios/fragment-only-its-own-card.jsonl), [copying one](../scenarios/event-copying-a-fragment.jsonl) |
+| What can I do at a camp? | [Sleep](../scenarios/camp-sleeping.jsonl), [add a star](../scenarios/camp-adding-a-star.jsonl), [forget a card](../scenarios/camp-forgetting-a-card.jsonl) |
+| What can I buy? | [A visit to a merchant](../scenarios/merchant.jsonl), [prices](../assets/content/board/stops.lua) |
+| Where can I get equipment? | [Dungeon rewards](../assets/content/dungeons.lua), [map stops](../assets/content/board/stops.lua), [playing it without a slot](../scenarios/equipment-without-slots.jsonl) |
 
 ## The combat log
 

@@ -4,7 +4,7 @@ import "slices"
 
 // flatFooted is only for telling the player that you've lost Fleet Footwork. It's not having
 // anything to dodge with that stops you. It's the only effect that Go looks for by name. No
-// talent in the game dodges now, so only the debug ones have it.
+// effect in the game dodges now, so only the debug ones have it.
 const flatFooted EffectID = "flat_footed"
 
 // Kind is what a card is in this fight. It could be cheaper than usual, and with Bad habits, the

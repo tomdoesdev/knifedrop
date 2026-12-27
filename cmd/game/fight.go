@@ -240,7 +240,7 @@ func (a *app) auraSign(each player.Aura) sim.Signs {
 	return sim.Signs{s}
 }
 
-// affecting is whatever's true about someone for now. Your talents aren't, unless they've
+// affecting is whatever's true about someone for now. Your class's effects aren't, unless they've
 // something to count, because they're always true and have a screen of their own.
 func (a *app) affecting(auras []player.Aura) []player.Aura {
 	return slices.DeleteFunc(slices.Clone(auras), func(each player.Aura) bool {

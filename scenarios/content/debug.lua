@@ -2,7 +2,7 @@
 -- in the game. Change the real cards as much as you like, because the tests use these.
 --
 -- Each is named after what it does. Don't change what one does, or everything that uses it will
--- need to change too. Add another instead. They don't need a talent or "suits".
+-- need to change too. Add another instead. They don't need a class or "suits".
 
 -- Attacks.
 
@@ -235,7 +235,7 @@ card {
   on_strike = { damage(10) },
 }
 
--- A Debug Stand that's still there after a fight, if a talent leaves it there.
+-- A Debug Stand that's still there after a fight, if an effect leaves it there.
 delve_card {
   id = "debug_left_standing", name = "Debug Stand", kind = "event", stands_for = "debug_stand",
   on_reach = { catch_breath() },

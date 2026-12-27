@@ -1,12 +1,12 @@
 # Equipment
 
-**Equipment rewards [Decided].** You can find equipment after a fight, in a Chest, at a vault or in a crypt. Each piece you accept becomes a card in your combat deck for the rest of the run. It takes no space in your hand on the stair. You can inspect an offer and pass.
+**Equipment rewards [Decided].** You can find equipment after a fight, in a Chest, at a vault, in a crypt or with a merchant. Each piece you accept becomes a card in your combat deck for the rest of the run. It takes no space in your hand on the stair. You can inspect an offer and pass.
 
 ## Slots [Decided]
 
 Open **Equipment** while planning a route. Put a piece in a slot to start every fight wearing it. Take it out to put it back in your deck. Your choices stay in place until you change them.
 
-A slot fits any piece. Two copies take two slots. You can gain a slot by [preparing at a camp](dungeon.md#at-a-camp).
+A slot fits any piece. Two copies take two slots. You can buy a slot from a [merchant](dungeon.md#merchants), or find one in an [event](dungeon.md#events).
 
 **You can use equipment even if you have no slots.** Draw the card and pay its exertion cost to wear it for that fight. It equips once, even if you [overexert](../scenarios/equipment-overexertion.jsonl). It returns to your deck after the fight.
 

@@ -1,6 +1,6 @@
 # Choose a route on the Hollow Stair
 
-The [map](dungeon.md) shows where you’re going. The stair shows what you’ll face on the way.
+The [map](dungeon.md) shows where you’re going. The stair shows what you’ll face on the way. Quiet stops, such as camps, have no stair.
 
 Choose any card in the bottom row. Follow its links to the next row. Keep going until you’ve chosen one card from every row. You can scout a choice or undo a pick until you start walking.
 
@@ -30,11 +30,11 @@ See [how the game pairs monsters](../scenarios/stair-mixed-pairs.jsonl).
 
 Danger measures what a fight is worth. Add the levels of the monster cards involved, including any you spent to force the path. Add 1 for a pair. Count each card once, however many enemies it brings.
 
-A victory earns that much [experience](talents.md#experience-decided). A prize uses the danger of your last victory on this route. A prize before the first fight waits for your first win. If you win no fights, you get no prize.
+A more dangerous fight brings back more [memories](classes.md#cards-or-memories-decided). A prize uses the danger of your last victory on this route. A prize before the first fight waits for your first win. If you win no fights, you get no prize.
 
 A **Chest** offers [equipment](items.md). You can take a piece or pass. See [what a harder fight earns](../assets/content/board/prizes.lua).
 
-An **Unknown memory** [Decided] gives you a choice of cards. The game [favors cards that suit your deck](../sim/delve_unknown.go). You can take a card without spending any of the memories you use for talents.
+An **Unknown memory** [Decided] gives you a choice of cards. The game [favors cards that suit your deck](../sim/delve_unknown.go). They’re common cards that no class has. It costs no memories to take one.
 
 ## Try the fork [Example]
 

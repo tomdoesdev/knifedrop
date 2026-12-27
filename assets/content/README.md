@@ -1,6 +1,6 @@
 # What you can use in Lua
 
-Everything a card, item, talent, enemy, or board card can do, to look up while you write one. [Content in Lua](../../docs/content.md) links to the readers for each field.
+Everything a card, item, fragment, enemy, or board card can do, to look up while you write one. [Content in Lua](../../docs/content.md) links to the readers for each field.
 
 - [Which kind do I need?](#which-kind-do-i-need)
 - [Things that happen in a fight](#things-that-happen-in-a-fight): damage, block, moving enemies, cards

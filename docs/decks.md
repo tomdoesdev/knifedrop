@@ -17,9 +17,9 @@ You draw the same number of cards each turn however big your deck is. So a deck�
 - **Your average draw changes.** A card that’s worth less than your average draw pulls the score down, even if it’s fair for what it costs.
 - **You can afford a different number of cards.** Dear cards mean you play fewer, and cheap ones mean you play more.
 
-[Example] Striker’s average draw is worth 4.7 points. Pocket Sand is worth 3.5, so adding 3 takes its score from 84% to 82%.
+[Example] If a deck’s average draw is worth 4.7 points, adding a card worth 3.5 lowers its score.
 
-The deck builder says which reason it is when you choose a card or change a deck. The score doesn’t count what talents do in a fight, so trust the test fights more for a deck that has some.
+The deck builder says which reason it is when you choose a card or change a deck. The score doesn’t count what’s always true of a class, or what a fragment or a star adds. The test fights count the class.
 
 ## Five questions to ask
 
@@ -29,7 +29,7 @@ The deck builder says which reason it is when you choose a card or change a deck
 | **Is each draw worth having?** | It takes out 1 copy of each card and works out the deck’s power again. If the deck gets stronger, that card is a weak link. | Remove it, make it do more, or give it a job that points can’t see. |
 | **Does it lean one way?** | It compares how many cards attack and how many defend. With half as many again of one, the deck leans that way. For example, 6 attacks and 4 defenses is attack-heavy. | Nothing, if that’s who you want to be. |
 | **Will the first hand let you down?** | It works out the chance of starting with no attack, or no defense. | Above 10%, add 1 more of what’s missing, or make the deck smaller. |
-| **Do its cards work together?** | It shows how often you start with a whole [chain](combat.md#super-effective-range-decided), and plays the same test fights with this deck and another one. | Trust the fights over the points if they disagree. Then play it yourself. |
+| **Do its cards work together?** | It shows how often you start with a whole [chain](combat.md#chains), and plays the same test fights with this deck and another one. | Trust the fights over the points if they disagree. Then play it yourself. |
 
 ## How far to trust the test fights
 

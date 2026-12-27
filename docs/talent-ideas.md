@@ -1,6 +1,6 @@
 # Ideas for the talent redesign [Idea]
 
-The [redesign note](talent-redesign.md) now builds on [a second nature](#5-give-one-of-your-cards-a-second-nature) and [beating someone to remember them](#6-beat-someone-to-remember-them). It has no talent trees, so ideas 1, 3 and 4 no longer fit as written. The rest are here in case they’re useful later.
+These came before [memory fragments](classes.md) replaced talents, so they still mention talents and keystones. The [design note](talent-redesign.md) builds on [a second nature](#5-give-one-of-your-cards-a-second-nature) and [beating someone to remember them](#6-beat-someone-to-remember-them). It has no talent trees, so ideas 1, 3 and 4 no longer fit as written. The rest are here in case they’re useful later.
 
 ## Two things to know first
 

@@ -4,7 +4,7 @@ These ideas depend on a single run being worth repeating. Revisit them after the
 
 ## Give the next run a reason to feel different
 
-- **Unlock more choices.** A new adventurer, tree or Keeper could reward an escape. A first-time player should still be able to win with the starting choices.
+- **Unlock more choices.** A new adventurer, class or Keeper could reward an escape. A first-time player should still be able to win with the starting choices.
 - **Meet the last adventurer you lost.** Let the player recognize an old fighting style and recover a card or item. Limit the enemy’s strength so a powerful past run can’t make the next one unwinnable.
 - **Choose a harder rule.** [Example] Make held monsters cost more threat. Check whether the player chooses different routes as a result.
 

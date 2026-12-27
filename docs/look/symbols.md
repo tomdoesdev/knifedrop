@@ -16,13 +16,15 @@ Point at a card, enemy or effect for an explanation. Use the [first fight](scree
 
 The six dots on a card match the six places on the floor. Count from the left, including empty places. A ring marks the place you’re aiming at.
 
-**A filled dot gives you the extra effect below the dots.** Punch deals 6 damage. Aim at either of the first two places and it also gives you 2 block. Aim farther away and the extra line fades.
+**A filled dot gives you the extra effect below the dots.** A Punch deals 6 damage. Aim at either of the first two places and it also gives you 2 block. Aim farther away and the extra line fades.
 
 ## What do the marks on cards mean?
 
 - **Number in an amber diamond.** Playing the card adds that much exertion. Check the diamonds beside your hand. Filling the last usable one means you’ll [overexert](../combat.md#overexertion).
 - **Arrow in the diamond.** This uses your [quick action](../combat.md#quick-action-decided).
 - **Words on the picture.** These are [keywords](../combat.md#keywords). Point at one to see what it means.
+- **Stars on the top edge.** This is how many [stars](../classes.md#stars-decided) the copy has, out of 3.
+- **Round crystal on the picture.** There’s a [memory fragment](../classes.md#memory-fragments-decided) in this copy. Point at the card to see what it adds.
 - **Star on a small card.** A bonus card doesn’t help you recover exertion if you don’t play it.
 - **Eye under a monster on the stair.** This is the [threat](../threat.md) you’ll add if you keep that monster in hand.
 

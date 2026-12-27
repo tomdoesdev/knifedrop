@@ -8,7 +8,7 @@ import (
 
 // Things happen in a fight, and whatever someone has can react to them. This is every
 // moment there is. What a reaction does is a list of deeds, or a script: deeds.go has the
-// deeds. The rules only say that something's happened, so most talents are only written
+// deeds. The rules only say that something's happened, so most effects are only written
 // in Lua.
 
 // When is a moment that an effect, or an aura itself, can react to.

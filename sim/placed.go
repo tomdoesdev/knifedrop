@@ -12,7 +12,7 @@ import (
 //   - Something that stands stays in an empty rank, and does something each turn to
 //     the ranks on either side, until an enemy ends up where it is.
 //
-// Only talents and the ground put any of these in your deck. None of them count as
+// Only effects and the ground put any of these in your deck. None of them count as
 // attacks, because it isn't you doing the hitting.
 
 // Placed is a card you've put in the line.
@@ -38,7 +38,7 @@ type blow struct {
 
 var (
 	ErrNoRoom    = errors.New("that needs an empty rank")
-	ErrNoShift   = errors.New("you need a talent to move something you have placed")
+	ErrNoShift   = errors.New("you need an effect that lets you move something you have placed")
 	ErrNotPlaced = errors.New("you haven't placed that")
 	ErrNotTaken  = errors.New("you can only use Lightning on yourself, and only when you have exertion to recover")
 )
@@ -137,7 +137,7 @@ func (f *Fight) putInLine(at Rank, turns int) {
 }
 
 // DelayedStrike keeps the targeting prompt and the actual landing time
-// together when a talent lets the strike land immediately.
+// together when an effect lets the strike land immediately.
 func (f *Fight) DelayedStrike(k CardKind) bool {
 	return k.Strikes() && !f.wouldStop(You, beforeWaiting)
 }

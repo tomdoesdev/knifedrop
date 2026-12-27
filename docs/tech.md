@@ -43,12 +43,13 @@ Use `expect` to check the result. Omit a field to skip that check. An empty hand
 Scenarios and tests must not rely on anything in [the game's own content](../assets/content/), because it changes all the time. Use debug content instead:
 
 - [Debug cards](../scenarios/content/debug.lua) are named after what they do, such as `debug_hit` or `debug_block`.
-- [Debug talents](../scenarios/content/talents.lua) come with 2 trees, and an adventurer for each. Start with `"adventurer":"debug_marta"` or `"adventurer":"debug_pip"` to use them.
+- [Debug classes](../scenarios/content/classes.lua) come with fragments and an adventurer for each. Start with `"adventurer":"debug_marta"` or `"adventurer":"debug_pip"` to use them.
+- [The debug dungeon](../scenarios/content/dungeon.lua) has its own stops, elites and prices.
 - [Debug monsters](../scenarios/content/monsters.lua) are named after the real ones, such as `debug_ogre`. Their health and damage stay the same when you tune the real ones.
 
 If nothing there does what you need, add something. Don't change what's there. It isn't in `assets/`, so players never get it. Only tests and scenarios load it, and a recording that names it. Most scenarios still use the real conditions and board, because there are no debug ones yet. That includes the whole run, which meets whoever is on the real stair. So record it again after you tune the monsters.
 
-Use the real content only to check the content itself, such as whether a card's text fits. No test checks that a real card or talent does what you meant, so play it.
+Use the real content only to check the content itself, such as whether a card's text fits. No test checks that a real card or fragment does what you meant, so play it.
 
 | What you need | Where to look |
 |---|---|
