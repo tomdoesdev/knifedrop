@@ -30,3 +30,8 @@ deck {
   name = "Striker 2", adventurer = "marta", class = "pugilist",
   cards = { "jab", "jab", "dazing_headbutt", "dazing_headbutt", "pocket_sand", "pocket_sand", "sidestep", "flurry_of_blows", "flurry_of_blows", "flurry_of_blows" },
 }
+
+deck {
+  name = "Pugilist 2", adventurer = "marta", class = "pugilist",
+  cards = { "flurry_of_blows", "flurry_of_blows", "jab", "jab", "dazing_headbutt", "dazing_headbutt", "sidestep", "fake_out", "haymaker", "grit" },
+}
