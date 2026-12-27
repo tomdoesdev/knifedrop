@@ -162,12 +162,14 @@ func (r *Run) anything(luck *rand.Rand) Command {
 }
 
 // twoFights is a run at the start of the first of two fights with Skeletons, with
-// an empty place between them.
+// a rest between them.
 func twoFights(seed uint64, you Setup) *Run {
-	skeletons := &DelveCard{ID: "skeletons", Level: 1}
-	r, _ := NewRun(seed, RunSetup{Setup: you, Delve: DelveStart{ID: "debug_dungeon", Exact: true, Row: []*DelveCard{skeletons, nil, skeletons}}})
-	if _, err := r.Apply(Command{Kind: WalkOn}); err != nil {
-		panic(err)
+	skeletons := &DelveCard{ID: "debug_pack", Level: 1, Band: []EnemyID{"debug_skeleton", "debug_skeleton"}}
+	r, _ := NewRun(seed, RunSetup{Setup: you, Delve: DelveStart{ID: "debug_dungeon", Exact: true, Shape: Board{1, 3}, Row: []*DelveCard{skeletons, placed("debug_passage"), skeletons}, Links: [][]int{{0}, {0}}}})
+	for _, cmd := range []Command{{Kind: SelectSlot, Place: 1}, {Kind: SelectSlot, Place: 2}, {Kind: SelectSlot, Place: 3}, {Kind: CommitLine}} {
+		if _, err := r.Apply(cmd); err != nil {
+			panic(err)
+		}
 	}
 	return r
 }

@@ -42,7 +42,6 @@ func (in *interpreter) readDelveCard(d *definition) DelveCardKind {
 		d.fail("there's no kind called %q", k.Kind)
 	}
 	in.readMoments(d, &k)
-	k.room.onUnmet = in.readUnmet(d)
 	k.Gamble = in.readGamble(d)
 	k.forEach = in.readNearby(d, "for_each_beside", func(_ string, r rowDeed) bool { return k.noUseForEach(r) })
 	for _, pack := range d.lists("enemies") {
@@ -101,16 +100,9 @@ func (k DelveCardKind) checkContents(d *definition) {
 func (k DelveCardKind) checkLists(d *definition) {
 	k.checkPrize(d)
 	k.checkTerrain(d)
-	k.checkRoom(d)
 	k.checkEvent(d)
 	if k.onFight != nil && k.Kind != Terrain {
 		d.fail("on_fight is for terrain")
-	}
-}
-
-func (k DelveCardKind) checkRoom(d *definition) {
-	if k.Kind != KeeperCard && k.room.asks() {
-		d.fail("on_unmet is for a Keeper, or a stop on the map")
 	}
 }
 
@@ -155,7 +147,13 @@ func (k DelveCardKind) checkWho(d *definition) {
 	most, gains := 0, 0
 	switch k.Kind {
 	case Monsters:
-		most, gains = smallest-1+TopSize, TopLevel-1
+		gains = TopLevel - 1
+		if len(k.Teams) == 0 {
+			d.fail("a monster needs teams")
+		}
+		if len(k.Bands) > 0 {
+			most = smallest - 1 + TopSize
+		}
 	case KeeperCard:
 		most = smallest
 	}
@@ -167,7 +165,7 @@ func (k DelveCardKind) checkWho(d *definition) {
 
 // checkBands makes sure every list has enough people in it for the biggest group.
 func (k DelveCardKind) checkBands(d *definition, most int) {
-	if (len(k.Bands) > 0) != k.fights() {
+	if (len(k.Bands) > 0) != (most > 0) {
 		d.fail("enemies is for a monster or a keeper, and they need it")
 	}
 	if slices.ContainsFunc(k.Bands, func(band []EnemyID) bool { return len(band) != most }) {
@@ -179,11 +177,6 @@ func (in *interpreter) readStop(d *definition) StopKind {
 	k := StopKind{ID: StopID(d.id), Name: d.text("name"), Says: d.text("text"), Guard: DelveCardID(d.text("guard")), Quiet: d.flag("quiet"), own: d.signsIn("signs"),
 		onArrive: in.readFinds(d, "on_arrive", true), onOpen: in.readFinds(d, "on_open", false),
 		Offers: in.readOffers(d), Picks: d.number("picks", 1), OneOf: ids[StopID](d.list("one_of"))}
-	k.Room = Room{onMet: in.readHappenings(d, "on_met"), onUnmet: in.readUnmet(d)}
-	d.oneForEachFloor("on_met", k.onMet)
-	if k.onMet != nil && k.onUnmet != nil {
-		d.fail("it can have on_met or on_unmet, but not both")
-	}
 	k.Down = doing(k.onArrive, goesDown)
 	k.checkStop(d)
 	return k
@@ -193,32 +186,13 @@ func (k StopKind) checkStop(d *definition) {
 	switch {
 	case k.opens() && k.finds(k.onOpen, 1) == "":
 		d.fail("on_open needs something to find")
-	case k.Quiet && (k.Guard != "" || k.asks()):
-		d.fail("nobody guards a quiet stop, and there's no stair before it to ask for anything")
+	case k.Quiet && k.Guard != "":
+		d.fail("nobody guards a quiet stop")
 	case k.Picks > 0 && len(k.Offers) == 0:
 		d.fail("picks is how many offers you can take, so it needs offers")
 	case len(k.OneOf) > 0 && len(k.Offers) > 0:
 		d.fail("it can have offers or one_of, but not both")
 	}
-}
-
-// readUnmet reads what everyone on the last floor starts with, for each floor that doesn't
-// have what it asks for.
-func (in *interpreter) readUnmet(d *definition) []rowDeed {
-	all := in.readRowList(d, "on_unmet", func(r rowDeed) bool { return r.starts == nil || r.yours })
-	d.oneForEachFloor("on_unmet", all)
-	return all
-}
-
-func (d *definition) oneForEachFloor(field string, all []rowDeed) {
-	if all != nil && len(all) != board.Floors {
-		d.fail("%s needs one for each of %d floors", field, board.Floors)
-	}
-}
-
-func (in *interpreter) readAsk(d *definition) AskKind {
-	d.need("met")
-	return AskKind{ID: AskID(d.id), Name: d.text("name"), met: in.callback(d, "met")}
 }
 
 func (in *interpreter) readPair(d *definition) Pair {
@@ -234,10 +208,10 @@ func (in *interpreter) readPair(d *definition) Pair {
 }
 
 func (in *interpreter) readDelve(d *definition) DelvePlan {
-	d.need("text", "keeper", "finds", "levels", "on_round", "on_win", "on_notice")
+	d.need("text", "keeper", "finds", "levels", "on_win", "on_notice")
 	p := DelvePlan{ID: d.id, Name: d.text("name"), Text: d.text("text"), Keeper: DelveCardID(d.text("keeper")),
 		Finds: ids[CardID](d.list("finds")),
-		debug: d.debug, onRound: in.callback(d, "on_round"), onWin: in.callback(d, "on_win"), onNotice: in.callback(d, "on_notice")}
+		debug: d.debug, onWin: in.callback(d, "on_win"), onNotice: in.callback(d, "on_notice")}
 	for _, level := range d.tables("levels", "level") {
 		level.need("deck", "map")
 		read := DelveLevel{Deck: ids[DelveCardID](level.list("deck"))}
@@ -273,13 +247,7 @@ func (in *interpreter) checkDelves() error {
 			return in.wrong("delve", p.ID, ": %v", err)
 		}
 	}
-	if err := in.checkStops(); err != nil || len(in.delves) == 0 {
-		return err
-	}
-	if len(in.asks) < board.Floors {
-		return fmt.Errorf("every floor asks for something different, so there have to be at least %d delve_asks", board.Floors)
-	}
-	return nil
+	return in.checkStops()
 }
 
 // checkStops makes sure that everything a stop mentions exists.

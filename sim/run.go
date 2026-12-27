@@ -48,7 +48,7 @@ func NewRun(seed uint64, s RunSetup) (*Run, []Event) {
 	r := &Run{Person: newPerson(s.Setup), Outcome: Ongoing, seed: seed}
 	r.Fight = noFight(r.Person)
 	r.Delve = newDelve(s.Delve.ID, s.Threat)
-	r.delve(func(v *delver) { v.enter(s.Delve) })
+	r.delve(func(v *delver) { v.enterStair(s.Delve) })
 	return r, r.takeEvents()
 }
 
@@ -86,7 +86,7 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		r.dress(c)
 	case Imbue:
 		r.imbue(c)
-	case PlaceCard, TakeBack, WalkOn, PickCard, Reroll, TakePath, OpenUp, TakeOffer, ResetBoard, SelectSlot, ReplaceSlot, ForceSlot, UndoPick, CommitLine:
+	case WalkOn, PickCard, Reroll, TakePath, OpenUp, TakeOffer, SelectSlot, ReplaceSlot, ForceSlot, UndoPick, CommitLine:
 		r.delve(func(v *delver) { v.do(c) })
 	default:
 		events, err := r.Fight.Apply(c)
@@ -116,7 +116,7 @@ func (r *Run) Check(c Command) error {
 		return r.CanImbue(c.Fragment, c.Num)
 	case c.Kind == TakeOffer:
 		return r.Delve.canTake(r.Person, c)
-	case c.Kind >= PlaceCard:
+	case c.Kind >= WalkOn:
 		return r.Delve.check(c)
 	}
 	return nil
@@ -190,8 +190,8 @@ func (r *Run) catchUp() {
 	case r.Delve == nil:
 		r.finish(Won)
 	default:
-		standing, fought := r.Fight.left, r.Fight.Fought()
-		if r.delve(func(v *delver) { v.beat(standing, fought) }); r.Outcome != Ongoing {
+		standing := r.Fight.left
+		if r.delve(func(v *delver) { v.beatStair(standing) }); r.Outcome != Ongoing {
 			return
 		}
 		r.delve(func(v *delver) {

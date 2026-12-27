@@ -180,12 +180,8 @@ func (e Event) String() string {
 		return fmt.Sprintf("You finish level %d.", e.Amount)
 	case KeeperMet:
 		return fmt.Sprintf("The Keeper is here: %s. This is your last board.", e.Name)
-	case TreasureLeft:
-		return fmt.Sprintf("Treasure you had to leave behind: %d.", e.Amount)
 	case CardReached:
 		return fmt.Sprintf("Next: %s.", e.Name)
-	case CardLeft:
-		return fmt.Sprintf("Now there's a level %d %s there.", e.Amount, e.Name)
 	case Wounded:
 		return fmt.Sprintf("You lose %d health.", e.Amount)
 	case StrainGained:
@@ -194,30 +190,12 @@ func (e Event) String() string {
 		return fmt.Sprintf("Cards you can take: %d.", e.Amount)
 	case CardChosen:
 		return fmt.Sprintf("%s is yours for the rest of the run.", e.Name)
-	case ChallengeKept:
-		return fmt.Sprintf("You met the challenge of %s: %s.", e.Name, e.Text)
-	case ChallengeBroken:
-		return fmt.Sprintf("You didn't meet the challenge of %s: %s.", e.Name, e.Text)
-	case AskMet:
-		return fmt.Sprintf("You did what floor %d asked: %s.", e.Amount, lowerFirst(e.Name))
-	case AskMissed:
-		return fmt.Sprintf("You didn't do what floor %d asked: %s.", e.Amount, lowerFirst(e.Name))
 	case TreasureGathered:
 		return fmt.Sprintf("You collect the %s.", e.Name)
 	case CollarFound:
 		return fmt.Sprintf("Collars you found: %d. They make the Keeper easier to hurt.", e.Amount)
 	case CardStands:
 		return fmt.Sprintf("The %s survived the fight, so it takes a place on the board.", e.Name)
-	case WentWell:
-		return fmt.Sprintf("You open the %s, and it goes well.", e.Name)
-	case WentBadly:
-		return fmt.Sprintf("You open the %s, and it goes badly.", e.Name)
-	case BeingFollowed:
-		return fmt.Sprintf("%s climbs out and follows you. It will be in your next fight.", capital(article(e.Name)))
-	case CardHandedOver:
-		return fmt.Sprintf("They take the %s and promise to bring it back.", e.Name)
-	case CardReturned:
-		return fmt.Sprintf("You get the %s back.", e.Name)
 	case RowMatters:
 		return e.Text + "."
 	case Reshuffled:
@@ -443,9 +421,6 @@ func (e Event) unlocked() string {
 	}
 	return fmt.Sprintf("%s. You can use up to %d now.", what, e.Blocked)
 }
-
-// lowerFirst is for something with a capital, in the middle of a sentence.
-func lowerFirst(text string) string { return strings.ToLower(text[:1]) + text[1:] }
 
 // Describe explains the remaining dodge capacity even when the bar still
 // has room. Recovery cannot buy back footwork spent on attacks.

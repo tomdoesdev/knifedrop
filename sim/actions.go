@@ -147,7 +147,6 @@ func (f *Fight) kill(i int) { f.killWith(i, 0) }
 func (f *Fight) killWith(i, left int) {
 	e := f.Enemies[i]
 	f.tell(e.num, Event{Kind: EnemyDied, Target: e.At})
-	f.noteDeath(e)
 	f.Enemies = slices.Delete(f.Enemies, i, i+1)
 	f.happens(e.num, onDeath, moment{them: e.num, at: e.At})
 	f.endAuras(died, false, func(g grant) bool { return g.on == e.num })

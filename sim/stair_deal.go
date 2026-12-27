@@ -72,7 +72,7 @@ func ValidStairCards(cards []*DelveCard) bool {
 }
 
 func stairCard(c *DelveCard) bool {
-	if c == nil || c.Fixed || c.Forced || len(c.Pile) > 0 || c.Given != nil {
+	if c == nil || c.Fixed {
 		return false
 	}
 	return c.Kind().UsableOnStair()
@@ -80,7 +80,7 @@ func stairCard(c *DelveCard) bool {
 
 // UsableOnStair allows previews and generation to use the same pool.
 func (k DelveCardKind) UsableOnStair() bool {
-	return k.Kind == Monsters || k.Kind == Prize || k.Kind == Treasure || k.Kind == Happening && k.Gamble == nil && !k.keepsCards()
+	return k.Kind == Monsters || k.Kind == Prize || k.Kind == Treasure || k.Kind == Happening && k.Gamble == nil && k.onGiven == nil
 }
 
 // Exact deals bypass random layout but use normal band selection and guards.
@@ -115,7 +115,7 @@ func (v *delver) enterStair(s DelveStart) {
 
 func (v *delver) stairCopy(c *DelveCard) *DelveCard {
 	t := v.Delve.newCard(c.ID, c.Level)
-	t.Band, t.Size = slices.Clone(c.Band), c.Size
+	t.Band = slices.Clone(c.Band)
 	if len(t.Band) == 0 {
 		v.stairTeam(t)
 	}
@@ -134,12 +134,10 @@ func (v *delver) stairTeam(c *DelveCard) {
 		c.Level += more
 		c.Free += more
 	}
-	c.Roused = v.Delve.Alert
 	teams := c.Kind().Teams
 	if len(teams) > 0 {
 		c.Band = teams[min(v.Delve.Alert/2, len(teams)-1)]
 	}
-	c.Size = 1
 }
 
 func (v *delver) startStair() {

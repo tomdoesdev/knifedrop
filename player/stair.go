@@ -33,10 +33,10 @@ func (s *Stair) Action(place, num int) (sim.Command, bool) {
 func (v *Row) showStair(r *sim.Run) {
 	d, s := r.Delve, r.Delve.Stair
 	v.Wide, v.Floors = s.Shape.Wide, s.Shape.Floors
-	v.Stair = &Stair{Guard: maybe(r, s.Guard)}
+	v.Stair = &Stair{Guard: maybe(s.Guard)}
 	v.Advice = "Pick 1 card from each row. Enemy cards that come one after another fight you in pairs. If a pair matches, it gains a level."
 	for _, c := range d.Row {
-		v.Places = append(v.Places, Spot{Card: maybe(r, c)})
+		v.Places = append(v.Places, Spot{Card: maybe(c)})
 	}
 	if d.Phase != sim.Placing {
 		v.Stair.Journey = d.Journey()
@@ -47,12 +47,12 @@ func (v *Row) showStair(r *sim.Run) {
 		v.NoWalk = why(r, sim.Command{Kind: sim.CommitLine})
 	}
 	p := d.Selection()
-	v.Hand = list(p.Hand, func(c *sim.DelveCard) RowCard { return rowCard(r, c) })
+	v.Hand = list(p.Hand, rowCard)
 	v.Holding = p.Cost() - 1
 	v.Stair.Picks = append([]sim.Command{}, s.Picks...)
 	for i, c := range s.Picks {
-		v.Places[c.Place-1].Card = maybe(r, p.Line[i])
-		v.Stair.Extras = append(v.Stair.Extras, maybe(r, p.Extras[i]))
+		v.Places[c.Place-1].Card = maybe(p.Line[i])
+		v.Stair.Extras = append(v.Stair.Extras, maybe(p.Extras[i]))
 	}
 	v.showForks(r)
 }
@@ -75,7 +75,7 @@ func (v *Row) showForks(r *sim.Run) {
 // Scout is deliberately outside the command stream. Only the focused fork
 // needs an assumed-victory preview, even on a large board.
 func Scout(r *sim.Run, c sim.Command) Ahead {
-	return aheadOf(r.Delve, r.PreviewSlot(c), nil)
+	return aheadOf(r.Delve, r.PreviewSlot(c))
 }
 
 // StepLabel makes interruptions, extras and a possible next pairing explicit

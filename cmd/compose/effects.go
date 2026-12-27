@@ -95,8 +95,6 @@ func effects() []effect {
 		{"rested", -20, 1, func(r *rand.Rand) wave { return breath(r, .9).plus(.1, notes(lute, r, .16, "d4", "f#4", "a4"), 1.2) }},
 		{"equipped", -20, 1, equipped},
 		{"treasure", -19, 1, coins},
-		{"well", -18, 1, func(r *rand.Rand) wave { return notes(dulcimer, r, .09, "a4", "d5", "f#5") }},
-		{"badly", -17, 1, func(r *rand.Rand) wave { return notes(horn, r, .2, "eb3", "d3").plus(0, thump(r, 1), .5) }},
 		{"threat", -23, 1, threat},
 		{"noticed", -14, 1, noticed},
 		{"keeper", -10, 1, keeperComes},

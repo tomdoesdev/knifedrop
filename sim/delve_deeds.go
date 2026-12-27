@@ -98,8 +98,7 @@ var rowDeeds = map[string]func(*given) rowDeed{
 	"offer_memory": yourDeed("cards to choose from", "choose 1 of %d cards to add to your deck", SignFinding, func(v *delver, n int) { v.findMemories(n, 1) }),
 	"follow": func(g *given) rowDeed {
 		id := EnemyID(g.id("an enemy"))
-		return rowDeed{n: once, enemy: id, show: unnumbered(SignSummoning), say: func(int) string { return article(id.Name()) + " joins your next fight" },
-			do: func(v *delver, _ int, _ passing) { v.follow(id) }}
+		return rowDeed{n: once, enemy: id, show: unnumbered(SignSummoning), say: func(int) string { return article(id.Name()) + " joins your next fight" }}
 	},
 	"items": func(g *given) rowDeed {
 		r := findDeed("items", "%d items", SignItems, (*delver).findItems)(g)

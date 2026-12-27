@@ -16,12 +16,10 @@ var rowFields = map[string]func(*delver) lua.LValue{
 	"round":        func(v *delver) lua.LValue { return lua.LNumber(v.Delve.Round) },
 	"threat":       func(v *delver) lua.LValue { return lua.LNumber(v.Threat) },
 	"threat_level": func(v *delver) lua.LValue { return lua.LNumber(v.Delve.Seen) },
-	"guards":       func(v *delver) lua.LValue { return lua.LNumber(v.Delve.guards()) },
 }
 
 // rowActions is everything a script can do to it.
 var rowActions = map[string]lua.LGFunction{
-	"bring":      bringOne,
 	"shuffle_in": shuffleIn,
 
 	"gain_memories":  onBoard((*delver).recallSome),
@@ -59,82 +57,9 @@ func (p *Person) attacks() int {
 
 // victoryFields is how a fight went.
 var victoryFields = map[string]func(Victory) lua.LValue{
-	"danger":           func(w Victory) lua.LValue { return lua.LNumber(w.Danger) },
-	"rounds":           func(w Victory) lua.LValue { return lua.LNumber(w.Fought.Rounds) },
-	"overexerted":      func(w Victory) lua.LValue { return lua.LNumber(w.Fought.Overexerted) },
-	"felled_in_a_turn": func(w Victory) lua.LValue { return lua.LNumber(w.Fought.Felled) },
-	"last_card_held":   func(w Victory) lua.LValue { return lua.LNumber(w.Fought.LastHeld) },
+	"danger": func(w Victory) lua.LValue { return lua.LNumber(w.Danger) },
 }
 
-// floorFields is what a floor can go by, to know whether it has what it asks for.
-var floorFields = map[string]func(floorCards) lua.LValue{
-	"empty": func(f floorCards) lua.LValue {
-		return lua.LNumber(countWhere(f, func(c *DelveCard) bool { return c == nil }))
-	},
-	"kinds":  func(f floorCards) lua.LValue { return lua.LNumber(f.kinds()) },
-	"fights": func(f floorCards) lua.LValue { return lua.LNumber(len(f.fights())) },
-	"alone": func(f floorCards) lua.LValue {
-		return lua.LNumber(countWhere(f.fights(), func(n int) bool { return n == 1 }))
-	},
-}
-
-var floorQuestions = map[string]lua.LGFunction{
-	"count": func(L *lua.LState) int {
-		L.Push(lua.LNumber(viewed[floorCards](L, "floor").count(L.CheckString(2))))
-		return 1
-	},
-	"starts_with": func(L *lua.LState) int {
-		first := viewed[floorCards](L, "floor")[0]
-		L.Push(lua.LBool(first != nil && first.Kind().matches(L.CheckString(2))))
-		return 1
-	},
-}
-
-// kinds is how many different ones there are. A Keeper is as much of a monster as any other.
-func (f floorCards) kinds() int {
-	seen := map[DelveKind]bool{}
-	for _, c := range f {
-		switch {
-		case c == nil:
-		case c.Kind().fights():
-			seen[Monsters] = true
-		default:
-			seen[c.Kind().Kind] = true
-		}
-	}
-	return len(seen)
-}
-
-// count is how many match a kind, a tag, or an ID, with every merged card counted.
-func (f floorCards) count(what string) int {
-	n := 0
-	for _, c := range f {
-		if c != nil && c.Kind().matches(what) {
-			n += 1 + len(c.Pile)
-		}
-	}
-	return n
-}
-
-// fights is how many cards of monsters are in each one.
-func (f floorCards) fights() []int {
-	var all []int
-	joined := false
-	for _, c := range f {
-		if c == nil || !c.Kind().fights() {
-			joined = false
-			continue
-		}
-		if !joined {
-			all = append(all, 0)
-		}
-		all[len(all)-1] += 1 + len(c.Pile)
-		joined = true
-	}
-	return all
-}
-
-// viewed is whatever a function was called on.
 func viewed[T any](L *lua.LState, name string) T {
 	v, ok := L.CheckUserData(1).Value.(T)
 	if !ok {
@@ -176,21 +101,6 @@ func offerCards(L *lua.LState) int {
 		decline = amount(L, 3)
 	}
 	v.findClassCards(choices, decline)
-	return 0
-}
-
-// bringOne puts one of the cards it's given on the board.
-func bringOne(L *lua.LState) int {
-	v := viewed[*delver](L, "row")
-	var from []DelveCardID
-	for i := 2; i <= L.GetTop(); i++ {
-		id := known[DelveCardID](L, i, "delve card")
-		if id.Kind().Kind != Monsters {
-			L.ArgError(i, fmt.Sprintf("a dungeon only brings monsters, and %q isn't one", id))
-		}
-		from = append(from, id)
-	}
-	v.bring(from)
 	return 0
 }
 

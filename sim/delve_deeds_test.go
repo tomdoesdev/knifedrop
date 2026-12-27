@@ -1,35 +1,25 @@
 package sim
 
 import (
-	"strings"
 	"testing"
 )
 
-// inARow sets out a board that you can walk straight away.
-func inARow(row ...*DelveCard) *Run {
-	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 30, Deck: testDeck()}, Delve: DelveStart{ID: Delves()[0].ID, Exact: true, Row: row}})
-	return r
-}
-
-func placed(id DelveCardID) *DelveCard { return &DelveCard{ID: id, Level: 1, Size: 1} }
+func placed(id DelveCardID) *DelveCard { return &DelveCard{ID: id, Level: 1} }
 
 // A card can do as many things as it likes, and says all of them.
 func TestARowCardCanDoSeveralThings(t *testing.T) {
 	withContent(t, `aura { id = "shaky", name = "Shaky", text = "?", on_turn = { mend(1) }, max_stacks = 5, ends = "level" }
-		delve_card { id = "pit", name = "Pit", kind = "event", on_reach = { hurt { 2, 3, 4 }, strain { 0, 1, 1 }, gain("shaky", 2) }, on_past = { heal(1) },
-			beside = { monster = { apply("shaky", 3) } } }`)
-	want := "Lose 2 health. You get Shaky 2: ?, until you go down a level. Heal 1 health. Monsters beside it start with Shaky 3"
+		delve_card { id = "pit", name = "Pit", kind = "event", on_reach = { hurt { 2, 3, 4 }, strain { 0, 1, 1 }, gain("shaky", 2) }, on_past = { heal(1) } }`)
+	want := "Lose 2 health. You get Shaky 2: ?, until you go down a level. Heal 1 health"
 	if got := placed("pit").Text(); got != want {
 		t.Errorf("it says %q, want %q", got, want)
 	}
-	r := inARow(placed("pit"), placed("rats"))
+	r := singleFile(t, "pit", "rats")
 	ahead := r.Ahead()
 	if ahead.Health != -1 || ahead.Strain != 0 || len(ahead.Clashes) != 1 {
 		t.Fatalf("got %+v, want 1 less health and a fight", ahead)
 	}
-	if c := ahead.Clashes[0]; c.Auras[0][0] != (AuraStack{Aura: "shaky", Stacks: 3, From: "Pit"}) || !strings.Contains(strings.Join(c.Why, " "), "because of the Pit") {
-		t.Errorf("got %+v, want the rats to be shaky", c)
-	}
+	mustDo(t, r, Command{Kind: CommitLine})
 	mustDo(t, r, Command{Kind: WalkOn})
 	if n := r.Fight.Stacks(You, "shaky"); n != 2 {
 		t.Errorf("you're shaky %d times, want 2", n)

@@ -22,7 +22,6 @@ type StopKind struct {
 	Down  bool   // it's the way to the next level
 	Quiet bool   // there's no stair on the way, so you're there at once
 	Guard DelveCardID
-	Room  // on the way there
 
 	Offers []Offer
 	Picks  int      // how many offers you can take, or 0 for as many as you like
@@ -119,7 +118,7 @@ func (v *delver) takePath(to int) {
 		v.arrive()
 		return
 	}
-	v.beginRound()
+	v.dealStair()
 }
 
 // arrive is for when you've got there.
@@ -161,7 +160,7 @@ func (v *delver) openUp() {
 func (v *delver) leaveLevel() {
 	d := v.Delve
 	if d.LastLevel() {
-		v.meetKeeper()
+		v.stairKeeper()
 		return
 	}
 	v.emit(Event{Kind: LevelDone, Amount: d.Level})

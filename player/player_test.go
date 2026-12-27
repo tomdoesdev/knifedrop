@@ -143,8 +143,9 @@ func countPromises(t *testing.T, seed uint64) (kept int) {
 	t.Helper()
 	class := []sim.ClassID{"debug_first", "debug_always"}[seed%2]
 	r := start(t, headless.RunSetup{Seed: seed, Adventurer: "debug_marta", Class: class, Always: []sim.AuraID{"debug_worked_up"},
-		Delve: headless.DelveSetup{ID: "debug_dungeon", Row: []string{"ogre", "skeletons", "rats"}}})
-	play(t, r, headless.Line{Walk: true})
+		Delve: headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"ogre[debug_ogre+debug_skeleton+debug_rat]"}}})
+	play(t, r, headless.Line{Select: 1})
+	play(t, r, headless.Line{Commit: true})
 	for v := player.Look(r); !v.Over; {
 		line, aim := firstAimed(v)
 		was := slices.Clone(r.Fight.Enemies)
@@ -243,8 +244,9 @@ func TestEquipmentInView(t *testing.T) {
 	if v.Slots != 0 || len(v.Pack)+len(v.Equipped) != 0 {
 		t.Fatal("expected no slots")
 	}
-	r = start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_gauntlet"}, Equipped: []sim.CardID{"debug_boots", "debug_sword"}}, Delve: headless.DelveSetup{ID: "debug_dungeon", Row: []string{"ogre[debug_ogre]"}}})
-	play(t, r, headless.Line{Walk: true})
+	r = start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_gauntlet"}, Equipped: []sim.CardID{"debug_boots", "debug_sword"}}, Delve: headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"ogre[debug_ogre]"}}})
+	play(t, r, headless.Line{Select: 1})
+	play(t, r, headless.Line{Commit: true})
 	v = player.Look(r)
 	g := v.Equipped[1]
 	if !g.Quick || g.Uses != 1 || g.Grant == nil || g.Grant.Cost != 2 || !strings.Contains(g.Grant.Text, "ranks 1 and 2") {
@@ -258,8 +260,9 @@ func TestEquipmentInView(t *testing.T) {
 // Something you only wear has no quick action to offer, but the card it gives you is there to
 // play, and says so.
 func TestWornEquipmentInView(t *testing.T) {
-	r := start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_gauntlet"}}, Delve: headless.DelveSetup{ID: "debug_dungeon", Row: []string{"ogre[debug_ogre]"}}})
-	play(t, r, headless.Line{Walk: true})
+	r := start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_gauntlet"}}, Delve: headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"ogre[debug_ogre]"}}})
+	play(t, r, headless.Line{Select: 1})
+	play(t, r, headless.Line{Commit: true})
 	v := player.Look(r)
 	if g := v.Equipped[0]; g.Quick || g.Playable || g.Uses != 0 || len(g.Notes) != 2 {
 		t.Fatalf("it should only say what it gives you: %+v", g)
@@ -272,8 +275,9 @@ func TestWornEquipmentInView(t *testing.T) {
 // Both a targeted cleave and an unaimed swing must show their second victim.
 // Looking at the two previews cannot consume the sword's first-hit bonus.
 func TestGreatswordForecast(t *testing.T) {
-	r := start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_sword"}}, Delve: headless.DelveSetup{ID: "debug_dungeon", Row: []string{"ogre[debug_ogre+debug_ogre]"}}})
-	play(t, r, headless.Line{Walk: true})
+	r := start(t, headless.RunSetup{Seed: 1, Bringing: headless.Bringing{Deck: []sim.CardID{"debug_hit"}, Equipped: []sim.CardID{"debug_sword"}}, Delve: headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"ogre[debug_ogre+debug_ogre]"}}})
+	play(t, r, headless.Line{Select: 1})
+	play(t, r, headless.Line{Commit: true})
 	play(t, r, headless.Line{Activate: "debug_sword"})
 	hand := player.Look(r).Hand
 	if hand[0].Targets[0].Others[1] != 3 || hand[1].Losses[0] != 6 || hand[1].Losses[1] != 9 {

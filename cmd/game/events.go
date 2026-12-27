@@ -70,11 +70,6 @@ func showing() map[sim.EventKind]func(*app, sim.Event) {
 		sim.Wounded:          (*app).showWounded,
 		sim.CollarFound:      counted(sim.SignCollar),
 		sim.TreasureGathered: onYou("chest"),
-		sim.WentWell:         onYou(sim.SignClearing),
-		sim.WentBadly:        onYou("fang"),
-		sim.ChallengeKept:    onYou(sim.SignClearing),
-		sim.ChallengeBroken:  onYou(sim.SignNo),
-		sim.AskMet:           onYou(sim.SignClearing),
 	}
 }
 

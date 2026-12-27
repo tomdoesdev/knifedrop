@@ -87,9 +87,7 @@ const (
 	DeckRefilled     // with the dungeon's cards
 	LevelDone        // Amount
 	KeeperMet        // Name
-	TreasureLeft     // Amount is how many you had to leave behind
 	CardReached      // Name
-	CardLeft         // Name is what's there now, Amount is its level
 	Wounded          // Amount, outside a fight
 	StrainGained     // Amount, outside a fight
 	CardsOffered     // for your own deck. Amount is how many you can take
@@ -101,18 +99,9 @@ const (
 	CardImbued       // Name, Text is the memory fragment
 	CardStarred      // Name, Amount is how many stars it has now
 	CardForgotten    // Name
-	ChallengeKept    // Name is the terrain, Text is what it asked for
-	ChallengeBroken  // Name is the terrain, Text is what it asked for
-	AskMet           // Name is what floor Amount asked for, and you've set it out that way
-	AskMissed        // Name is what floor Amount asked for, and you haven't
 	TreasureGathered // Name
 	CollarFound      // Amount
 	CardStands       // Name is something that's still standing after a fight
-	WentWell         // Name is something you took a chance on
-	WentBadly        // Name is the same
-	BeingFollowed    // Name is who'll be in your next fight
-	CardHandedOver   // Name is a card that someone's looking after
-	CardReturned     // Name is the same card, back in your hand
 	RowMatters       // Text is how it changed the fight that's starting
 )
 

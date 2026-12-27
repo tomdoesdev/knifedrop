@@ -69,9 +69,6 @@ func (f *Fight) useUp(card Card, c Command, overexerted bool) {
 	f.chosen, f.tooFar = c, overexerted
 	f.playFromHand(card, c.Target)
 	f.chosen = Command{}
-	if len(f.Enemies) == 0 {
-		f.fought.LastHeld = card.held
-	}
 	if do := card.Kind().onPlay; do != nil {
 		f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
 	}
@@ -80,7 +77,6 @@ func (f *Fight) useUp(card Card, c Command, overexerted bool) {
 
 // pushTooFar puts a Strain in your deck. Locked pips are what it costs you now, so this is for later.
 func (f *Fight) pushTooFar() {
-	f.fought.Overexerted++
 	strain := f.newCard(Strain)
 	f.Discard = append(f.Discard, strain)
 	f.emit(cardEvent(Overexerted, strain))

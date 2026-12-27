@@ -210,11 +210,6 @@ func makingNoise() map[sim.EventKind]func(*app, sim.Event) {
 		sim.StrainGained:     sounds("bad_card"),
 		sim.StrainRested:     sounds("breath"),
 		sim.Wounded:          sounds("hurt"),
-		sim.WentWell:         sounds("well"),
-		sim.ChallengeKept:    sounds("well"),
-		sim.AskMet:           sounds("well"),
-		sim.WentBadly:        sounds("badly"),
-		sim.ChallengeBroken:  sounds("badly"),
 	}
 }
 

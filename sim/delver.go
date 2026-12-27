@@ -16,7 +16,6 @@ type delver struct {
 	prizes  []Payout // what each prize gave you
 	gives   []string // what the one you're claiming now has given you so far
 	looking bool     // it's only a look at what's ahead
-	judged  []Judged // the challenges you'd be judged on, if it is
 	events  []Event
 	met     *Clash  // who you'd fight, if you've just reached them
 	outcome Outcome // of the whole run

@@ -191,7 +191,7 @@ func (d *Delve) checkStairSave(fighting bool) error {
 	if s.Shape.Validate() != nil || len(d.Hand) > StairHand {
 		return errStairSave
 	}
-	if fighting && (d.Phase != Walking || !d.atAFight()) {
+	if fighting && (d.Phase != Walking || d.At < 0 || d.At >= len(d.Row) || d.Row[d.At] == nil || !d.Row[d.At].Kind().fights()) {
 		return errStairSave
 	}
 	if err := d.checkStairCards(); err != nil {

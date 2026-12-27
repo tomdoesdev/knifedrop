@@ -80,7 +80,6 @@ func (s screen) fight() {
 	s.stopping()
 	s.dodging()
 	s.footing()
-	s.challenges(v.Row)
 	if v.Winded {
 		s.say("All your exertion is locked. You can only use your quick action, then end your turn. You get all of it back next turn")
 	}

@@ -32,7 +32,7 @@ See also [profiling](../cmd/game/probe.go) and [sound settings](sound.md#playing
 
 Run `mise run check` for vet, lint and tests, including [scenario replay](../headless/headless_test.go). Run `mise run fix` for formatting. To run checks before each commit and push, install the optional hooks with `mise run hooks`. They check unstaged changes too.
 
-To run one scenario, use `mise run headless -- scenarios/stair-fork.jsonl`. Older scenarios that use the placement board run only in headless mode.
+To run one scenario, use `mise run headless -- scenarios/stair-fork.jsonl`. Exact dungeon scenarios need a Stair shape or links. The game rejects placement layouts and incompatible save or recording versions before play.
 
 ## Runs as files
 

@@ -1,11 +1,5 @@
--- The Keepers are each a different kind of problem, and none of them is ever alone. What one
--- has in "on_unmet" makes more of how he already fights, and every one of the three asks
--- something different of you. This one has the skeletons, in monsters/skeletons.lua.
-
--- Beat everyone at once, don't let the axe land, and don't get hit.
 delve_card {
   id = "bone_king", name = "The Bone King", kind = "keeper", tags = { "undead" }, enemies = { { "bone_king", "skeleton_warrior", "archer" } },
-  on_unmet = { apply("undying"), apply("looming", 6), apply("crushing") },
 }
 
 enemy {

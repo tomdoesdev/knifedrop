@@ -85,34 +85,6 @@ func checkCrowd(t *testing.T, seed uint64, f *Fight) {
 	}
 }
 
-// The first two bands alone can fill the fight. A follower gets in first, but the
-// Keeper and both escorts must still arrive.
-func TestCrowdedKeeper(t *testing.T) {
-	row := []*DelveCard{nil, nil, nil, nil, nil, nil,
-		{ID: "rats", Size: 3}, {ID: "skeletons", Size: 2}, {ID: "bone_king", Level: 3, Fixed: true},
-	}
-	r, _ := NewRun(1, RunSetup{
-		Setup: Setup{Health: StartingHealth, Deck: testDeck()},
-		Delve: DelveStart{ID: "debug_dungeon", Exact: true, Row: row},
-	})
-	r.Delve.Following = []EnemyID{"skeleton"}
-	mustDo(t, r, Command{Kind: WalkOn})
-
-	want := []EnemyID{"skeleton", "rat", "rat", "giant_rat", "rat", "plague_rat", "bone_king", "skeleton_warrior", "archer"}
-	if len(r.Fight.Enemies) != len(want) {
-		t.Fatalf("got %d enemies, want %d", len(r.Fight.Enemies), len(want))
-	}
-	for i, e := range r.Fight.Enemies {
-		if e.ID != want[i] {
-			t.Errorf("enemy %d is %s, want %s", i, e.ID, want[i])
-		}
-
-	}
-	if r.Fight.Enemies[6].At.Waiting() {
-		t.Error("the Keeper must start in an active rank")
-	}
-}
-
 func moveAtRandom(t *testing.T, seed uint64, r *Run, luck *rand.Rand) {
 	t.Helper()
 	legal := slices.DeleteFunc(r.Delve.commands(), func(c Command) bool { return r.Check(c) != nil })
@@ -125,7 +97,7 @@ func moveAtRandom(t *testing.T, seed uint64, r *Run, luck *rand.Rand) {
 	}
 	before := r.Delve.everyCard()
 	mustDo(t, r, c)
-	if after := r.Delve.everyCard(); c.Kind < WalkOn && !slices.Equal(before, after) {
+	if after := r.Delve.everyCard(); c.Kind == ReplaceSlot && !slices.Equal(before, after) {
 		t.Fatalf("seed %d: %+v turned %v into %v", seed, c, before, after)
 	}
 }
@@ -177,21 +149,6 @@ func checkStep(t *testing.T, r *Run, a Ahead, fights int) int {
 	return 0
 }
 
-// What a trap puts in your deck is only there for the fight.
-func TestGroundCardsDoNotStay(t *testing.T) {
-	r := inARow(placed("rats"), placed("spike_trap"))
-	before := r.Deck()
-	mustDo(t, r, Command{Kind: WalkOn})
-	from := func(e DeckEntry) bool { return e.From == AuraID("on_spikes").Kind().Name }
-	if n := countWhere(r.Deck(), from); n != 2 {
-		t.Errorf("want Spikes and a Spike Pit in your deck: %+v", r.Deck())
-	}
-	r.winFight()
-	if after := r.Deck(); !slices.Equal(after, before) {
-		t.Errorf("after the fight, your deck is %+v, not %+v", after, before)
-	}
-}
-
 // Beating the Keeper wins, however early it is.
 func TestBeatingTheKeeper(t *testing.T) {
 	for _, plan := range Delves() {
@@ -201,14 +158,9 @@ func TestBeatingTheKeeper(t *testing.T) {
 
 func beatTheKeeper(t *testing.T, id string) {
 	t.Helper()
-	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: testDeck(), Threat: 99}, Delve: DelveStart{ID: id, Exact: true, Hand: []*DelveCard{{ID: "chest", Level: 1}, {ID: "hound", Level: 1}}}})
-	for r.Between() || !r.Delve.Row[r.Delve.At].Kind().matches("keeper") {
-		if !r.Between() { // someone the dungeon added
-			r.winFight()
-			continue
-		}
-		mustDo(t, r, Command{Kind: WalkOn})
-	}
+	r, _ := NewRun(1, RunSetup{Setup: Setup{Health: 50, Deck: testDeck(), Threat: 99}, Delve: DelveStart{ID: id, Exact: true, Shape: Board{1, 1}, Row: []*DelveCard{placed("chest")}, Hand: []*DelveCard{placed("hound")}}})
+	mustDo(t, r, Command{Kind: SelectSlot, Place: 1})
+	mustDo(t, r, Command{Kind: CommitLine})
 	if !r.Delve.Door || len(r.Fight.Enemies) != smallest+1 {
 		t.Fatalf("%s: the Keeper should be here, with one more: %+v", id, r.Fight.Enemies)
 	}
@@ -219,61 +171,19 @@ func beatTheKeeper(t *testing.T, id string) {
 }
 
 func TestEveryDelveCardHasText(t *testing.T) {
-	for id := range loaded.delveCards {
-		for level := 1; level <= TopLevel; level++ {
-			if c := (&DelveCard{ID: id, Level: level}); c.Text() == "" {
-				t.Errorf("%s says nothing", id)
-			}
+	for id, k := range loaded.delveCards {
+		if !k.UsableOnStair() && k.Kind != KeeperCard {
+			continue
 		}
+		checkCardText(t, id)
 	}
 }
 
-// hold is what a card costs to keep once it's been through a round at some threat.
-func hold(c *DelveCard, seen int) int {
-	v := newDelver(&Person{}, &Delve{Alert: seen}, 1)
-	v.rouse(c)
-	v.rouse(c) // it only counts once
-	return HoldCost(c)
-}
-
-// Threat makes monsters worse, but never costs you more for holding them. You only pay
-// for the levels they gained while you did.
-func TestRousing(t *testing.T) {
-	for _, c := range []struct{ level, size, seen, wantLevel, wantSize, wantCost int }{
-		{1, 1, 0, 1, 1, 2},
-		{1, 1, 1, 1, 1, 2},
-		{1, 2, 2, 2, 2, 2},
-		{2, 1, 2, 2, 1, 4},
-		{2, 1, 3, 2, 2, 4},
-		{1, 3, 4, 3, TopSize, 2},
-	} {
-		card := &DelveCard{ID: "skeletons", Level: c.level, Size: c.size}
-		cost := hold(card, c.seen)
-		if card.Level != c.wantLevel || card.Size != c.wantSize || cost != c.wantCost {
-			t.Errorf("%+v: got level %d, size %d, and %d threat", c, card.Level, card.Size, cost)
-		}
-	}
-}
-
-// However it's drawn, a card of monsters is always a proper fight, with more than one kind of
-// enemy in it. Each kind of card has several bands to meet.
-func TestEveryBandIsMixed(t *testing.T) {
-	for _, k := range DelveCards() {
-		if k.Kind == Monsters && !k.debug && k.Classes == nil { // an elite is always the same
-			checkBands(t, k)
-		}
-	}
-}
-
-func checkBands(t *testing.T, k DelveCardKind) {
+func checkCardText(t *testing.T, id DelveCardID) {
 	t.Helper()
-	if len(k.Bands) < 3 {
-		t.Errorf("%s only has %d bands", k.ID, len(k.Bands))
-	}
-	for _, band := range k.Bands {
-		few := (&DelveCard{ID: k.ID, Level: 1, Size: 1, Band: band}).Who()
-		if len(few) != smallest || len(union(nil, few)) < 2 {
-			t.Errorf("%s: %v isn't much of a fight", k.ID, few)
+	for level := 1; level <= TopLevel; level++ {
+		if c := (&DelveCard{ID: id, Level: level}); c.Text() == "" {
+			t.Errorf("%s says nothing at level %d", id, level)
 		}
 	}
 }

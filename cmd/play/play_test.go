@@ -39,10 +39,6 @@ func TestEverythingCanBeTyped(t *testing.T) {
 
 func checkTypedKinds(t *testing.T, tried map[sim.CommandKind]int) {
 	for kind := range sim.CommandKinds {
-		switch kind {
-		case sim.PlaceCard, sim.TakeBack, sim.ResetBoard:
-			continue
-		}
 		if tried[kind] == 0 {
 			t.Errorf("command %d never came up, so typing it wasn't tested", kind)
 		}

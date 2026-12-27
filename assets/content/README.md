@@ -370,10 +370,9 @@ Board cards have their own list, even where a name is the same. **A list of thre
 
 | Told | What it has |
 |---|---|
-| `row`, in a dungeon's hooks and `on_claim` | `row.level`, `row.round`, `row.threat`, `row.threat_level`, `row.guards`, `row:bring("rats", "ogre")`, `row:shuffle_in("hound", 1)`, `row:gain_memories(n)`, `row:add_threat(n)`, `row:heal(n)`, `row:find_items(n)`, `row:offer_memories(choices, picks)`, `row:offer_cards(choices, memories)` for cards from your class, or some memories if you turn them down |
-| `fight`, in `on_win` and a challenge's `kept` | `fight.danger`, `fight.rounds`, `fight.overexerted`, `fight.felled_in_a_turn`, `fight.last_card_held` |
+| `row`, in a dungeon's hooks and `on_claim` | `row.level`, `row.round`, `row.threat`, `row.threat_level`, `row:shuffle_in("hound", 1)`, `row:gain_memories(n)`, `row:add_threat(n)`, `row:heal(n)`, `row:find_items(n)`, `row:offer_memories(choices, picks)`, `row:offer_cards(choices, memories)` for cards from your class, or some memories if you turn them down |
+| `fight`, in `on_win` | `fight.danger` |
 | `offer`, in an offer's `price` | `offer.stars` on the card you chose, `offer.bought` this run, `offer.level` |
-| `floor`, in a `delve_ask`'s `met` | `floor.empty`, `floor.kinds`, `floor.fights`, `floor.alone`, `floor:count("terrain")`, `floor:starts_with("monster")` |
 | `you`, in a card's `suits` | `you.cards`, `you.attacks`, `you.strains`, `you.health`, `you.max_health`, `you:count("jab")`, `you:is("pugilist")` |
 
 ## If the game won't start

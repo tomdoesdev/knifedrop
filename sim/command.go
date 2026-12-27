@@ -16,15 +16,12 @@ const (
 	Imbue // a card, with a memory fragment
 
 	// And these are for the board.
-	PlaceCard // in the board, or on top of something there
-	TakeBack
-	WalkOn     // to the next thing on the board that needs you
-	PickCard   // or a memory fragment, if that's what you're choosing
-	Reroll     // to choose from others
-	TakePath   // to another stop on the map
-	OpenUp     // whatever's at this one
-	TakeOffer  // from this one. Index is which, and Num or Fragment is what it's for
-	ResetBoard // put every card back where it was before you moved any
+	WalkOn    // to the next thing on the board that needs you
+	PickCard  // or a memory fragment, if that's what you're choosing
+	Reroll    // to choose from others
+	TakePath  // to another stop on the map
+	OpenUp    // whatever's at this one
+	TakeOffer // from this one. Index is which, and Num or Fragment is what it's for
 
 	SelectSlot // Place is the original slot, numbered bottom-up from one.
 	ReplaceSlot

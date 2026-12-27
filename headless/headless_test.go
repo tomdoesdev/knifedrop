@@ -103,24 +103,24 @@ func asserts(t *testing.T, n int, raw []byte) bool {
 // A runner that lets mistakes through is worse than none, so check it complains.
 func TestMistakesAreCaught(t *testing.T) {
 	const setup = `{"setup":{"seed":1,"hand":["debug_hit","fumble"],"enemies":[{"id":"debug_skeleton","at":"r1"}]}}` + "\n"
-	const run = `{"run":{"seed":1,"delve":{"id":"debug_dungeon","hand":["rats"]}}}` + "\n"
-	const fighting = `{"run":{"seed":1,"delve":{"id":"debug_dungeon","row":["skeletons"]}}}` + "\n" + `{"walk":true}` + "\n"
+	const run = `{"run":{"seed":1,"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"row":["quiet_corner"],"hand":["rats"]}}}` + "\n"
+	const fighting = `{"run":{"seed":1,"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"row":["skeletons"]}}}` + "\n" + `{"select":1}` + "\n" + `{"commit":true}` + "\n"
 	with := func(fields string) string {
-		return `{"run":{"seed":1,` + fields + `,"delve":{"id":"debug_dungeon","row":["skeletons"]}}}`
+		return `{"run":{"seed":1,` + fields + `,"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"row":["skeletons"]}}}`
 	}
 	for _, tc := range []struct{ file, want string }{
 		{run + `{"expect":{"run":{"choices":{"Rest":""},"hides":["rats"],"ending":"won"}}}`,
-			"ending: got , want won\nchoices: got Walk the board, want Rest\nyou're shown something about \"rats\""},
-		{run + `{"put":"rats","in":1,"expect":{"said":["You wait"]}}`, "what it said: got [], want You wait"},
+			"ending: got , want won\nchoices: got , want Rest\nyou're shown something about \"rats\""},
+		{run + `{"select":1,"expect":{"said":["You wait"]}}`, "what it said: got [], want You wait"},
 		{fighting + `{"end":true,"expect":{"quiet":true}}`, "want nothing"},
 		{`{"start":{"seed":1,"delve":"moon"}}`, `there's no delve called "moon", only crown, chapel, forge`},
 		{`{"start":{"seed":1,"adventurer":"spoon"}}`, `no adventurer called "spoon"`},
 		{`{"run":{"seed":1}}`, `there's no delve called ""`},
-		{`{"run":{"seed":1,"delve":{"id":"debug_dungeon","hand":["rats:9"]}}}`, "levels go from 1 to 3"},
-		{`{"run":{"seed":1,"delve":{"id":"debug_dungeon","asks":["gap"]}}}`, "one for each of 3 floors"},
-		{`{"run":{"seed":1,"delve":{"id":"debug_dungeon","asks":["gap","gap","tea"]}}}`, `called "tea"`},
-		{`{"run":{"seed":1,"delve":{"id":"debug_dungeon","row":["debug_shield"]}}}`, "no card for the board"},
-		{`{"put":"rats"}`, "go together"},
+		{`{"run":{"seed":1,"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"hand":["rats:9"]}}}`, "levels go from 1 to 3"},
+		{`{"run":{"seed":1,"delve":{"id":"debug_dungeon","shape":{"columns":1,"rows":1},"row":["debug_shield"]}}}`, "no card for the board"},
+		{`{"swap":"rats"}`, "go together"},
+		{`{"run":{"delve":{"id":"debug_dungeon","row":["rats"]}}}`, "retired placement board"},
+		{`{"put":"rats","in":1}`, "unknown field"},
 		{setup + `{"walk":true}`, "no board here"},
 		{setup + `{"expect":{"run":{"delve":{"level":1}}}}`, "no board here"},
 		{``, "no setup"},
@@ -191,9 +191,6 @@ func TestRecordedRunsReplayExactly(t *testing.T) {
 		checkReplay(t, seed, r, file)
 	}
 	for kind := sim.PlayCard; kind < sim.CommandKinds; kind++ {
-		if kind == sim.PlaceCard || kind == sim.TakeBack || kind == sim.ResetBoard {
-			continue
-		} // legacy exact rows only
 		if tried[kind] == 0 {
 			t.Errorf("command %d never came up, so recording it wasn't tested", kind)
 		}
@@ -227,7 +224,7 @@ func anyRun(t *testing.T, seed uint64) (RunSetup, *sim.Run) {
 		setup.Always, setup.Deck = []sim.AuraID{"debug_shifting_ground"}, []sim.CardID{"debug_stand", "debug_stand", "debug_hit", "debug_hit", "debug_block"} // or there's nothing to move
 	}
 	if n%7 == 3 {
-		setup.Delve = DelveSetup{ID: "debug_dungeon", Path: []string{"debug_shrine", "debug_shrine"}} // or fragments are rare
+		setup.Delve = DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"debug_passage"}, Path: []string{"debug_shrine", "debug_shrine"}} // or fragments are rare
 	}
 	setup.Class, setup.Fragments, setup.ImbueSlots = "debug_first", []sim.FragmentID{"debug_cheap", "debug_steadying"}, n%3
 	r, _, err := StartRun(setup)

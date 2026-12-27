@@ -39,12 +39,9 @@ type Line struct {
 	Copy     sim.FragmentID `json:"copy,omitempty"`   // or which memory fragment
 	Reroll   bool           `json:"reroll,omitempty"` // the memory fragments you're choosing from
 	Move     CardRef        `json:"move,omitempty"`   // something you've put in the line, with "at" for where to. It needs its number if there are two the same
-	Put      CardRef        `json:"put,omitempty"`    // one of the board's cards, with "in"
 	In       int            `json:"in,omitempty"`     // a place on the board, from 1
-	Back     CardRef        `json:"back,omitempty"`   // take one back from the board
 	Equip    CardRef        `json:"equip,omitempty"`
 	Unequip  CardRef        `json:"unequip,omitempty"`
-	Reset    bool           `json:"reset,omitempty"` // put every card back where it was before you moved any
 	Pick     CardRef        `json:"pick,omitempty"`  // a card or memory fragment you've been offered, or "none"
 	Walk     bool           `json:"walk,omitempty"`  // to the next card on the board
 	Go       int            `json:"go,omitempty"`    // to another stop on the map, counting from the way in, which is 0
@@ -91,8 +88,8 @@ func (l Line) checkArguments() error {
 		return errors.New(`"at" only goes with "play", "activate", and "move"`)
 	case l.Move != "" && l.At == nil:
 		return errors.New(`"move" needs "at"`)
-	case (count(l.Put != "", l.Swap != "", l.Force != "") == 0) != (l.In == 0):
-		return errors.New(`"put" and "in" go together`)
+	case (count(l.Swap != "", l.Force != "") == 0) != (l.In == 0):
+		return errors.New(`"swap" or "force" and "in" go together`)
 	case (l.Imbue == "") != (l.Into == ""):
 		return errors.New(`"imbue" and "into" go together`)
 	case l.Discard != nil && l.Clear == "":
@@ -108,7 +105,7 @@ func (l Line) IsCommand() bool { return l.commands() > 0 }
 func (l Line) commands() int {
 	return count(l.Imbue != "", l.Equip != "", l.Unequip != "", l.Play != "", l.Clear != "", l.Activate != "",
 		l.Ability, l.End, l.Take != "", l.Reroll, l.Move != "", l.Reload,
-		l.Put != "", l.Back != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset, l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit)
+		l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit)
 }
 
 func count(set ...bool) int {
@@ -139,7 +136,7 @@ func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 	switch {
 	case l.Equip != "", l.Unequip != "":
 		return l.loadout(r)
-	case l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit, l.Put != "", l.Back != "", l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Reset:
+	case l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit, l.Pick != "", l.Walk, l.Go != 0, l.Open:
 		return l.delve(r)
 	case l.Imbue != "":
 		return l.imbue(r)
@@ -309,7 +306,7 @@ func another(pile []sim.Card, id sim.CardID, used []int) int {
 // while the card is still in your hand. Only commands that name a card need the
 // run.
 func Record(r *sim.Run, c sim.Command) Line {
-	if c.Kind >= sim.PlaceCard {
+	if c.Kind >= sim.WalkOn {
 		return recordDelve(r, c)
 	}
 	var f *sim.Fight

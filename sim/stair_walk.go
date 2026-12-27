@@ -201,18 +201,17 @@ func (v *delver) stairKeeper() {
 
 // Complete a real battle using its immutable opening inputs. Preserve the
 // distinction between combat XP and prizes unlocked by that victory.
-func (v *delver) beatStair(standing []CardID, fought Fought) {
+func (v *delver) beatStair(standing []CardID) {
 	d := v.Delve
 	c := d.wonStep()
 	d.At = c.Last
-	w := Victory{From: c.From, Last: c.Last, Danger: c.Danger, Fought: fought}
+	w := Victory{From: c.From, Last: c.Last, Danger: c.Danger}
 	d.Plan().onWin(v, w)
 	if c.Keeper {
 		d.Found = nil // there's no next fight to get ready for
 		v.outcome = Won
 		return
 	}
-	d.Following = d.Following[c.Followers:]
 	d.Tired, d.Rested = true, false
 	d.Stair.Echoes = nil
 	for _, id := range standing {
@@ -253,7 +252,7 @@ func (v *delver) queueStanding(id CardID) {
 	v.emit(Event{Kind: CardStands, Name: id.Kind().Name})
 }
 
-// Build mandatory sides before followers. Each source contributes danger
+// Each source contributes danger
 // once, regardless of the number of actors its tactical team contains.
 func (d *Delve) stairClash(from int) Clash {
 	last := from + d.Stair.Steps[from].Span - 1
@@ -309,11 +308,6 @@ func (m *muster) stairOpening() {
 	d := m.d
 	if m.Keeper {
 		m.addLate()
-	}
-	m.Followers = min(len(d.Following), mostRanked-len(m.who))
-	m.join(d.Following[:m.Followers], nil)
-	if left := len(d.Following) - m.Followers; left > 0 {
-		m.because("Followers that will wait for the next fight: %d", left)
 	}
 	m.arrive()
 	m.standingAuras()

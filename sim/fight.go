@@ -73,8 +73,6 @@ type Fight struct {
 
 	Placed []Placed  // the cards you've put in the line
 	fallen []EnemyID // who's died since your last turn, but could get back up
-	unhurt []Subject // who still had all of their health as your turn started
-	fought Fought    // how it's gone so far
 
 	allEnemies []AuraStack // permanent conditions shared by newcomers
 	grants     []grant     // everyone's auras
@@ -312,7 +310,6 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 	if opening != nil {
 		f.openFight(*opening)
 	}
-	f.noteUnhurt()
 	if f.Winded {
 		f.enemiesChoose()
 		return // you draw nothing

@@ -6,7 +6,6 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 
-	"knifedrop/player"
 	"knifedrop/sim"
 )
 
@@ -22,7 +21,6 @@ func (a *app) topBar(p pen) {
 		p.write(bold, 27, 74, 31, bone, left, fmt.Sprint(r.Level))
 		p.write(bold, 27, 100, 31, faint(bone, .4), left, fmt.Sprintf("/%d", r.Levels))
 		a.zone(zone{id: "map", x: 24, y: 6, w: 130, h: 54, do: a.opens("map"), tip: saying(r.Name, fmt.Sprintf("Level %d of %d, round %d", r.Level, r.Levels, r.Round), "Look at the map")})
-		a.dares(p, r)
 	}
 	a.eye(p)
 	a.lessons(p)
@@ -35,20 +33,6 @@ func (a *app) opens(what string) func() {
 		a.letGo()
 		a.over = pick(a.over == what, "", what)
 		a.opened = a.now
-	}
-}
-
-// dares is anything the ground you're fighting on dares you to do.
-func (a *app) dares(p pen, r *player.Row) {
-	if a.where() != "fight" {
-		return
-	}
-	for i, c := range r.Challenges {
-		x := 176 + float64(i)*92
-		p.arrowed(x, 14, 82, 38, 9, ink)
-		p.symbol("hill", x+25, 33, 24, bone)
-		p.symbol(pick(c.Kept, sim.SignClearing, sim.SignNo), x+56, 33, 24, pick(c.Kept, green, violet))
-		a.zone(zone{id: fmt.Sprintf("dare%d", i), x: x, y: 10, w: 82, h: 46, tip: saying(c.Name, c.Text, pick(c.Kept, "You're meeting this challenge so far", "You've failed this challenge"))})
 	}
 }
 

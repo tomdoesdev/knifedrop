@@ -1,7 +1,6 @@
 -- Don't leave it half dead, don't count on breaking the big one, and don't get hit.
 delve_card {
   id = "furnace", name = "The Furnace", kind = "keeper", enemies = { { "furnace", "cinder", "cinder" } },
-  on_unmet = { apply("stoked", 3), apply("stability"), apply("scorching") },
 }
 
 enemy {

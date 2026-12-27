@@ -94,6 +94,7 @@ func TestFightsDontDependOnTheLastOne(t *testing.T) {
 			r.Fight.pass(t)
 		}
 		r.winFight()
+		mustDo(t, r, Command{Kind: WalkOn}) // rest
 		mustDo(t, r, Command{Kind: WalkOn})
 		hands = append(hands, r.Fight.Hand)
 	}

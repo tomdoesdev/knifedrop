@@ -19,9 +19,9 @@ func choices(r *sim.Run) []Choice {
 	for _, c := range r.Legal() {
 		choice := Choice{Command: c}
 		switch c.Kind {
-		case sim.SelectSlot, sim.ReplaceSlot, sim.ForceSlot, sim.PlaceCard, sim.TakeBack, sim.Equip, sim.Unequip, sim.PickCard, sim.Imbue, sim.TakeOffer:
+		case sim.SelectSlot, sim.ReplaceSlot, sim.ForceSlot, sim.Equip, sim.Unequip, sim.PickCard, sim.Imbue, sim.TakeOffer:
 			continue
-		case sim.UndoPick, sim.CommitLine, sim.WalkOn, sim.TakePath, sim.OpenUp, sim.Reroll, sim.ResetBoard:
+		case sim.UndoPick, sim.CommitLine, sim.WalkOn, sim.TakePath, sim.OpenUp, sim.Reroll:
 			choice.Name, choice.Note = delveChoice(r, c)
 		}
 		all = append(all, choice)

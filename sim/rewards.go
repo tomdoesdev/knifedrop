@@ -175,16 +175,12 @@ func (v *delver) offerLoot() bool {
 	return true
 }
 
-// lookInside advances the queue before resuming travel or paying held threat.
+// lookInside advances the queue before resuming travel.
 func (v *delver) lookInside() {
 	d := v.Delve
 	if len(d.Found) == 0 {
-		if d.Resume != "" {
-			d.Phase, d.Resume = d.Resume, ""
-			v.settle()
-		} else {
-			v.finishRound()
-		}
+		d.Phase, d.Resume = d.Resume, ""
+		v.settle()
 		return
 	}
 	d.Phase = Choosing

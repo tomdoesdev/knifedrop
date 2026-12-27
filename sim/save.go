@@ -206,19 +206,13 @@ func (s Save) checkJourney(plan DelvePlan) error {
 	if d.Level < 1 || d.Level > len(plan.Levels) || d.At < -1 || d.At > len(d.Row) {
 		return errors.New("this save has a broken board")
 	}
-	if err := cmp.Or(d.checkMap(), checkLayout(d.Row, d.Hand), d.checkStart(), d.checkContents()); err != nil {
+	if err := cmp.Or(d.checkMap(), checkLayout(d.Row, d.Hand), d.checkContents()); err != nil {
 		return err
 	}
-	if d.Stair != nil {
-		return d.checkStairSave(s.Fighting)
+	if d.Stair == nil {
+		return errors.New("this save uses the retired placement board")
 	}
-	if len(d.Row) != board.Places() {
-		return errors.New("this save has a broken board")
-	}
-	if s.Fighting && !d.atAFight() {
-		return errors.New("this save is in a fight, but nobody's there")
-	}
-	return nil
+	return d.checkStairSave(s.Fighting)
 }
 
 func (t Travel) checkMap() error {
@@ -239,43 +233,15 @@ func (t Travel) leadsNowhere(to int) bool { return !t.has(to) }
 
 func (t Travel) has(stop int) bool { return stop >= 0 && stop < len(t.Stops) }
 
-func (d *Delve) atAFight() bool {
-	return d.At >= 0 && d.At < len(d.Row) && d.Row[d.At] != nil && d.Row[d.At].Kind().fights()
-}
-
 // checkContents makes sure that everything on the board, and around it, exists.
 func (d *Delve) checkContents() error {
-	return cmp.Or(checkCards("in your deck", d.Deck), checkCards("that you gave away", d.Kept), d.checkFound(), d.checkAsks(), needs("an enemy", d.Following))
+	return cmp.Or(checkCards("in your deck", d.Deck), d.checkFound())
 }
 
 // checkLayout is for everything you can see and move.
 func checkLayout(row, hand []*DelveCard) error {
 	placed := slices.DeleteFunc(slices.Clone(row), func(c *DelveCard) bool { return c == nil }) // these can have gaps
 	return cmp.Or(checkCards("on the board", placed), checkCards("in your hand", hand))
-}
-
-// checkStart makes sure that resetting the board would give you one that works.
-func (d *Delve) checkStart() error {
-	s := d.Start
-	switch {
-	case s == nil:
-		return nil
-	case len(s.Row) != len(d.Row):
-		return errors.New("this save can't put its board back")
-	}
-	return checkLayout(s.Row, s.Hand)
-}
-
-// checkAsks makes sure that either every floor's asking for something, or none of them are.
-func (d *Delve) checkAsks() error {
-	if n := len(d.Asks); n != 0 && n != board.Floors {
-		return errors.New("this save has a floor that isn't asking for anything")
-	}
-	var ids []AskID
-	for _, a := range d.Asks {
-		ids = append(ids, a.ID)
-	}
-	return needs("something to ask for", ids)
 }
 
 // checkFound makes sure there's something to choose from, if you're choosing.
@@ -316,8 +282,8 @@ func (c *DelveCard) check(where string) error {
 	if err := cmp.Or(needs("a card", []DelveCardID{c.ID}), needs("an enemy", c.Band)); err != nil {
 		return err
 	}
-	if c.Level < 1 || c.Level > TopLevel || len(c.Pile) > len(c.Kind().Merged) || c.Size < 0 || c.Size > TopSize || c.Free < 0 || c.Free >= c.Level || c.Floor < 0 || c.Floor > board.Floors {
+	if c.Level < 1 || c.Level > TopLevel || c.Free < 0 || c.Free >= c.Level {
 		return fmt.Errorf("this save has a broken %s", c.ID)
 	}
-	return checkCards("on top of "+string(c.ID), c.stack()[1:])
+	return nil
 }

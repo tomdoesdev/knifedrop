@@ -41,9 +41,6 @@ func (s screen) boardSigns(row *player.Row) {
 	if row == nil {
 		return
 	}
-	for _, a := range row.Asks {
-		s.signed(fmt.Sprintf("Floor %d: %s", a.Floor, a.Text), []sim.Signs{a.Signs})
-	}
 	for _, c := range everyCard(row) {
 		s.signed(c.Name, c.Signs)
 	}

@@ -37,7 +37,6 @@ type content struct {
 	delveCards map[DelveCardID]DelveCardKind
 	stops      map[StopID]StopKind
 	pairs      []Pair
-	asks       []AskKind
 	delves     []DelvePlan
 	rules      map[string][]rowDeed // what every fight starts with, by when. delve_rules.go has them
 }
@@ -220,7 +219,6 @@ type interpreter struct {
 	you     *lua.LTable
 	victory *lua.LTable // a fight you've won
 	offer   *lua.LTable // something you could buy
-	floor   *lua.LTable // one floor of the board, for what it asks for
 }
 
 // loadLibrary reads every Lua file in a folder. The error says where to look.
@@ -331,7 +329,6 @@ func (in *interpreter) kinds() map[string]func(*definition) {
 		"enemy":      func(d *definition) { in.enemies[EnemyID(d.id)] = in.readEnemy(d) },
 		"delve_card": func(d *definition) { in.delveCards[DelveCardID(d.id)] = in.readDelveCard(d) },
 		"delve_stop": func(d *definition) { in.stops[StopID(d.id)] = in.readStop(d) },
-		"delve_ask":  func(d *definition) { in.asks = append(in.asks, in.readAsk(d)) },
 		"delve_pair": func(d *definition) { in.pairs = append(in.pairs, in.readPair(d)) },
 		"delve_rule": in.readRule,
 		"delve":      func(d *definition) { in.delves = append(in.delves, in.readDelve(d)) },
@@ -422,7 +419,6 @@ func (in *interpreter) addGlobals() {
 	in.row = view(L, "row", rowFields, rowActions, "")
 	in.you = view(L, "you", youFields, youQuestions, "")
 	in.victory = view(L, "fight", victoryFields, nil, "")
-	in.floor = view(L, "floor", floorFields, floorQuestions, "")
 	in.offer = view(L, "offer", askingFields, nil, "")
 	L.SetGlobal("math", &lua.LUserData{Metatable: view[any](L, "math", nil, mathFunctions, "")})
 	means := in.deedWords()

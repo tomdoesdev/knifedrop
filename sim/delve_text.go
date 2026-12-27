@@ -16,11 +16,9 @@ func (c *DelveCard) Text() string {
 		s.say(true, "if you don't fight here, this card goes back in the deck")
 		return s.text()
 	}
-	s.say(k.Says != "", "the reward depends on the danger of the fights this card touches: %s", k.Says)
+	s.say(k.Says != "", "the reward depends on the danger of the last fight before it, or the first fight after it if there was none: %s", k.Says)
 	s.monsters(c)
 	s.reaching(c)
-	s.gamble(c)
-	s.keeping(k, c.Level)
 	s.using(c)
 	s.neighbours(c)
 	s.leaving(c.Kind())
@@ -44,7 +42,6 @@ func (c *DelveCard) Summary() string {
 	}
 	var line sentences
 	line.reaching(c)
-	line.gamble(c)
 	line.using(c)
 	line.neighbours(c)
 	if len(line) == 0 {
@@ -259,16 +256,7 @@ func (k StopKind) Text(level int) string {
 	s.say(found != "", "you find %s", found)
 	s.say(costs != "", "you %s", costs)
 	s.say(k.opens(), "open it to get %s", k.finds(k.onOpen, level))
-	s.say(k.onMet != nil, "do what each floor asks on the way to get: %s", said(k.onMet, level))
-	s.say(k.onUnmet != nil, "do what each floor asks on the way. If you don't, every enemy on the last floor gets: %s", starting(k.onUnmet, level))
 	return s.text()
-}
-
-// starting is every aura in a list, by name.
-func starting(all []rowDeed, level int) string {
-	var s sentences
-	s.tell(all, level, func(r rowDeed, n int) string { return r.named(n) })
-	return strings.Join(s, ", ")
 }
 
 // finds is what there is to find, and then what it costs you.

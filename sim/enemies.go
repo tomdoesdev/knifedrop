@@ -126,3 +126,6 @@ func (e *Enemy) useStep() {
 		e.begin()
 	}
 }
+
+// Name is the display name before the enemy enters a rank.
+func (id EnemyID) Name() string { return NewEnemy(id, 0).Name() }

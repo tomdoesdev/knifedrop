@@ -10,7 +10,7 @@ func (c *DelveCard) Signs() []Signs {
 	k := c.Kind()
 	lines := k.own.at(0)
 	if k.fights() {
-		lines = append(lines, Signs{{Means: SignDanger, N: c.monsterDanger()}})
+		lines = append(lines, Signs{{Means: SignDanger, N: c.Level}})
 		lines = append(lines, oneLine(showsOf(k.gained(c.Level), c.Level))...)
 	}
 	lines = append(lines, showsOf(k.onReach, c.Level)...)
@@ -107,13 +107,4 @@ func (k StopKind) Signs(level int) []Signs {
 		lines = append(lines, o.Signs(level)...)
 	}
 	return lines
-}
-
-// comesSigns is what meeting a floor's ask does, or not meeting it.
-func (r Room) comesSigns(floor, level int) Signs {
-	if r.onMet != nil {
-		return r.onMet[floor].show(r.onMet[floor].n.At(level))
-	}
-	given := r.onUnmet[floor]
-	return slices.Concat(means(SignNo, SignThen, SignThem), given.show(given.n.At(level)))
 }

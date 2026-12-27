@@ -14,12 +14,6 @@ import (
 func (s screen) summary(v *player.Row) {
 	s.say("Cards in your deck: %d", v.Deck)
 	s.say("%s", v.Advice)
-	if len(v.Following) > 0 {
-		s.say("Following you, so they'll be in your next fight: %s", strings.Join(v.Following, ", "))
-	}
-	if len(v.Kept) > 0 {
-		s.say("Coming back to you next round: %s", strings.Join(v.Kept, ", "))
-	}
 	if v.Collars > 0 {
 		s.say("Because of the collars you found, %s", sim.Collared(v.Collars))
 	}
@@ -152,19 +146,9 @@ func (s screen) ahead(a player.Ahead) {
 	for _, p := range a.Prizes {
 		s.prize(p)
 	}
-	for _, o := range a.Odds {
-		s.gamble(o)
-	}
-	for _, j := range a.Judged {
-		s.say("  Challenge at %d, %s: %s. Fights it applies to: %d", j.Place, j.Name, j.Text, j.Fights)
-	}
 	if a.Dies {
 		s.say("  This would kill you")
 	}
-}
-
-func (s screen) gamble(o player.Odds) {
-	s.say("  %s at %d: %d of its %d marks are good. If it goes well: %s. If it goes badly: %s", o.Name, o.Place, o.Good, o.Marks, o.Well, o.Badly)
 }
 
 func (s screen) prize(p player.Prize) {
@@ -173,20 +157,6 @@ func (s screen) prize(p player.Prize) {
 		return
 	}
 	s.say("  %s at %d, with %d danger: %s", p.Name, p.Place, p.Danger, strings.Join(p.Gives, ", "))
-}
-
-// challenges is what the terrain around this fight is asking of you.
-func (s screen) challenges(v *player.Row) {
-	if v == nil {
-		return
-	}
-	for _, c := range v.Challenges {
-		so := "broken"
-		if c.Kept {
-			so = "kept"
-		}
-		s.say("Challenge, %s: %s. If you won now: %s", c.Name, c.Text, so)
-	}
 }
 
 func changes(a player.Ahead) string {
@@ -224,21 +194,13 @@ func (s screen) clash(f player.Clash) {
 	for _, why := range f.Why {
 		s.say("    %s", why)
 	}
-	if f.Gap != "" {
-		s.say("    %s", f.Gap)
-	}
+
 }
 
 func describe(c player.RowCard) string {
 	text := fmt.Sprintf("%s, level %d", c.Name, c.Level)
 	if c.Fixed {
 		text += ", fixed"
-	}
-	if c.Forced {
-		text += ". The dungeon put it here, so you can't leave it out"
-	}
-	if c.Floor > 0 {
-		text += fmt.Sprintf(", and it stays on floor %d", c.Floor)
 	}
 	if c.Grows != "" {
 		text += ", grows each " + c.Grows

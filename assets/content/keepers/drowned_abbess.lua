@@ -1,7 +1,6 @@
 -- Finish it quickly, hit harder than she heals, and don't get hit.
 delve_card {
   id = "abbess", name = "The Drowned Abbess", kind = "keeper", tags = { "undead" }, enemies = { { "abbess", "drowned", "drowned" } },
-  on_unmet = { apply("on_edge"), apply("mending", 3), apply("grasping") },
 }
 
 enemy {

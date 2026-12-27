@@ -9,10 +9,10 @@ import (
 // in the timeline, not a second set of physical cards. Enemy clocks and
 // choices are private to combat and rebuilt from its original seed.
 type StairFight struct {
-	Team              []StairEnemy
-	Opening           OpeningAuras
-	Why               []string
-	Danger, Followers int
+	Team    []StairEnemy
+	Opening OpeningAuras
+	Why     []string
+	Danger  int
 }
 
 type StairEnemy struct {
@@ -23,7 +23,7 @@ type StairEnemy struct {
 // freeze records final ranks after the Keeper and mandatory attackers
 // have taken priority. Combat can subsequently change threat and health.
 func freeze(c Clash) *StairFight {
-	f := &StairFight{Opening: c.OpeningAuras, Why: c.Why, Danger: c.Danger, Followers: c.Followers}
+	f := &StairFight{Opening: c.OpeningAuras, Why: c.Why, Danger: c.Danger}
 	for _, e := range c.Enemies {
 		f.Team = append(f.Team, StairEnemy{e.ID, e.At})
 	}
@@ -63,9 +63,6 @@ func (d *Delve) checkPending(fighting bool) error {
 // resumeClash restores the initial actors, never their mid-turn state.
 // Save.Continue replays accepted combat commands after this point.
 func (d *Delve) resumeClash() Clash {
-	if d.Stair == nil {
-		return d.placedClash(d.At)
-	}
 	f := d.Stair.Pending
 	c := Clash{OpeningAuras: f.Opening, Why: f.Why, Keeper: d.Door}
 	for _, e := range f.Team {
@@ -80,7 +77,7 @@ func (d *Delve) wonStep() Clash {
 	f := d.Stair.Pending
 	d.Stair.Pending = nil
 	last := d.At + d.Stair.Steps[d.At].Span - 1
-	c := Clash{From: d.At, Last: last, Keeper: d.Door, Followers: f.Followers, Danger: f.Danger}
+	c := Clash{From: d.At, Last: last, Keeper: d.Door, Danger: f.Danger}
 	c.Cards = slices.Clone(d.Row[d.At : last+1])
 	for _, step := range d.Stair.Steps[d.At : last+1] {
 		c.Cards = append(c.Cards, step.Extra...)
