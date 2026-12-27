@@ -169,7 +169,7 @@ func (s screen) gamble(o player.Odds) {
 
 func (s screen) prize(p player.Prize) {
 	if len(p.Gives) == 0 {
-		s.say("  %s at %d gives nothing, because it touches no fight you win", p.Name, p.Place)
+		s.say("  %s at %d gives nothing unless you win a fight on this route", p.Name, p.Place)
 		return
 	}
 	s.say("  %s at %d, with %d danger: %s", p.Name, p.Place, p.Danger, strings.Join(p.Gives, ", "))

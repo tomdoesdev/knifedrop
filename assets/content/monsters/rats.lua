@@ -23,7 +23,6 @@ delve_card {
   },
   gains = { { apply("gnawing") }, { apply("grasping") } },
   merged = { "Pack of Rats", "Swarm of Rats" },
-  for_each_beside = { treasure = { apply("fierce") } },
 }
 
 -- What fighting them beside another kind does to them.

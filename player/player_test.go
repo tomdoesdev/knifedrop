@@ -280,3 +280,17 @@ func TestGreatswordForecast(t *testing.T) {
 		t.Fatal("missing cleave or swing damage")
 	}
 }
+
+// Inspect the actual card text exposed to both clients, including the
+// detailed scout view where the obsolete neighbour bonus used to appear.
+func TestStairMonsterPreview(t *testing.T) {
+	for _, k := range sim.DelveCards() {
+		if k.Kind != sim.Monsters {
+			continue
+		}
+		c := &sim.DelveCard{ID: k.ID, Level: 1}
+		if strings.Contains(c.Text(), "treasure beside") {
+			t.Errorf("%s still advertises a placement bonus: %s", k.ID, c.Text())
+		}
+	}
+}
