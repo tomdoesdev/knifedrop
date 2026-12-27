@@ -34,6 +34,7 @@ func TestContentMistakes(t *testing.T) {
 		return aClass + `adventurer { id = "x", name = "X", class = "t", recovery = 1, passive = "?", ` + fields + ` }`
 	}
 	for _, test := range []struct{ name, text, want string }{
+		{"shipping a test passive", `effect { id="debug_example", name="Test", text="Test", marker=true }`, "debug definitions belong in the scenario overlay"},
 		{"handing you a card nobody could keep", `effect { id = "e", name = "E", text = "?", on_kill = { add_to_hand("rock") } }`, `there's no card called "rock" that could be yours`},
 		{"hitting them half a time", card(`cost = 1, on_use = { damage(1, 0.5) }`), "damage needs how many times: a whole number"},
 		{"dodging while you hit", card(`cost = 1, on_use = { damage(1), step_past() }`), "can't be part of an attack"},

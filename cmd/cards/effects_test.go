@@ -1,0 +1,288 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"knifedrop/sim"
+)
+
+// All save tests work on disposable game and debug trees, including tests
+// that intentionally fail midway through a multi-file write.
+func workshopCopy(t *testing.T) *builder {
+	t.Helper()
+	b := aCopy(t)
+	if err := os.CopyFS(filepath.Join(b.home, "scenarios/content"), os.DirFS("../../scenarios/content")); err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func shelfOf(t *testing.T, b *builder, space string) *effectShelf {
+	t.Helper()
+	got, err := b.workshop(question{Do: "effects", Workshop: workshopRequest{Workspace: space}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return got.(*effectShelf)
+}
+
+func experiment(s *effectShelf) workshopRequest {
+	return workshopRequest{Workspace: "debug", Revision: s.Revision,
+		Draft: effectDraft{ID: "debug_extra", Name: "Test reaction", Text: "gain block", Rule: sim.Rule{When: "on_play", Value: "one", Do: "block", Times: 2, Divide: 1, Cap: 10}},
+		Trial: trialSetup{Health: 50, Enemy: "debug_target", TargetHealth: 100, Hand: []sim.CardID{"debug_tap", "debug_tap", "debug_tap", "debug_volley", "debug_pause"}},
+	}
+}
+
+func trialOf(t *testing.T, b *builder, r workshopRequest) *workshopResult {
+	t.Helper()
+	result, err := b.workshop(question{Do: "try effect", Workshop: r})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return result.(*workshopResult)
+}
+
+func TestEffectOwners(t *testing.T) {
+	b := workshopCopy(t)
+	for _, c := range []struct {
+		kind, id, when, action string
+		block                  int
+	}{
+		{"card", "debug_tap", "on_play", "Test tap", 2},
+		{"class", "debug_workshop", "on_play", "Test volley", 2},
+		{"item", "debug_jacket", "on_item", "Activate jacket", 4},
+		{"item", "debug_jacket", "on_attack", "Test volley", 2},
+		{"adventurer", "debug_tester", "on_ability", "Use ability", 3},
+	} {
+		t.Run(c.kind+c.when, func(t *testing.T) {
+			r := experiment(shelfOf(t, b, "debug"))
+			r.Attach = attachment{c.kind, c.id, 1}
+			r.Draft.Rule.When = sim.When(c.when)
+			preview := trialOf(t, b, r).Trial
+			index := optionIndex(t, preview, c.action)
+			if got := preview.Options[index].Block; got != c.block {
+				t.Fatalf("block preview %d, want %d", got, c.block)
+			}
+			r.Trial.Steps = []string{preview.Options[index].Key}
+			checkTrialBlock(t, trialOf(t, b, r).Trial, c.block)
+		})
+	}
+}
+
+func checkTrialBlock(t *testing.T, v *trialView, want int) {
+	t.Helper()
+	if v.Block != want || len(v.Trace) == 0 {
+		t.Errorf("preview disagrees with command: %+v", v)
+	}
+}
+
+func optionIndex(t *testing.T, v *trialView, name string) int {
+	t.Helper()
+	i := slices.IndexFunc(v.Options, func(o trialOption) bool { return o.Label == name })
+	if i < 0 {
+		t.Fatalf("missing %q in %+v", name, v.Options)
+	}
+	return i
+}
+
+func TestWorkshopSnapshots(t *testing.T) {
+	b := workshopCopy(t)
+	r := experiment(shelfOf(t, b, "debug"))
+	for key, want := range map[string]int{"spent": 6, "exertion": 4} {
+		r.Trial.Steps = nil
+		r.Draft.Rule = sim.Rule{When: "on_wait", Do: "gain", Aura: "protection", Turns: 1, Value: key, Times: 1, Divide: 1, Cap: 10, Delay: "next", Conditions: []sim.RuleCondition{{Value: "round", Op: "=", Number: 1}}}
+		for _, name := range []string{"Test tap", "Test tap", "Test tap", "Test pause", "End turn"} {
+			v := trialOf(t, b, r).Trial
+			r.Trial.Steps = append(r.Trial.Steps, v.Options[optionIndex(t, v, name)].Key)
+		}
+		got := trialOf(t, b, r).Trial
+		checkDelivery(t, got, want, key)
+	}
+}
+
+func checkDelivery(t *testing.T, got *trialView, want int, key string) {
+	t.Helper()
+	if got.Protection != want || got.Round != 2 {
+		t.Fatalf("%s got %+v", key, got)
+	}
+	if got.Options[optionIndex(t, got, "End turn")].Protection != 0 {
+		t.Error("paid the snapshot twice")
+	}
+}
+
+func TestWorkshopSaveAndReload(t *testing.T) {
+	b := workshopCopy(t)
+	r := experiment(shelfOf(t, b, "debug"))
+	r.Attach = attachment{"card", "debug_tap", 1}
+	r.Draft.Rule.Conditions = []sim.RuleCondition{{Value: "same", Op: ">=", Number: 1}}
+	trial := trialOf(t, b, r)
+	if len(trial.Changes) != 2 || shelfOf(t, b, "debug").Revision != r.Revision {
+		t.Fatal("preview must leave both files alone")
+	}
+	q := question{Do: "save effect", Workshop: r}
+	if _, err := b.workshop(q); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.workshop(q); err == nil {
+		t.Fatal("stale save succeeded")
+	}
+	checkReopened(t, shelfOf(t, b, "debug"), r.Draft)
+}
+
+func checkReopened(t *testing.T, s *effectShelf, d effectDraft) {
+	t.Helper()
+	i := slices.IndexFunc(s.Entries, func(e effectEntry) bool { return e.ID == d.ID })
+	if i < 0 {
+		t.Fatal("new effect missing")
+	}
+	e := s.Entries[i]
+	if e.Locked != "" || !sameRule(e.Rule, d.Rule) || len(e.Uses) != 1 {
+		t.Fatal(e)
+	}
+	if sim.EffectID(e.ID).Known() {
+		t.Fatal("debug effect leaked into game")
+	}
+}
+
+func TestWorkshopCannotOverwrite(t *testing.T) {
+	b := workshopCopy(t)
+	r := experiment(shelfOf(t, b, "debug"))
+	r.Attach = attachment{"card", "debug_tap", 1}
+	put(t, filepath.Join(b.home, "scenarios/content/workshop.lua.new"), "external work")
+	if _, err := b.workshop(question{Do: "save effect", Workshop: r}); err == nil {
+		t.Fatal("expected write conflict")
+	}
+	if shelfOf(t, b, "debug").Revision != r.Revision {
+		t.Fatal("partial save")
+	}
+	r.Workspace = "game"
+	r.Revision = shelfOf(t, b, "game").Revision
+	if _, err := b.workshop(question{Do: "save effect", Workshop: r}); err == nil || !strings.Contains(err.Error(), "prefix") {
+		t.Fatal(err)
+	}
+}
+
+func TestEffectRoundTrip(t *testing.T) {
+	b := workshopCopy(t)
+	for _, space := range []string{"debug", "game"} {
+		checkRoundTrip(t, shelfOf(t, b, space))
+	}
+}
+func checkRoundTrip(t *testing.T, s *effectShelf) {
+	t.Helper()
+	for _, entry := range s.Entries {
+		if entry.Locked != "" {
+			continue
+		}
+		got, err := entry.rewrite(entry)
+		if err != nil || got != entry.Lua {
+			t.Errorf("%s changed: %v", entry.ID, err)
+		}
+	}
+}
+
+func TestTrialReplaysOnlyTheSelectedCopy(t *testing.T) {
+	b := workshopCopy(t)
+	r := experiment(shelfOf(t, b, "debug"))
+	initial := trialOf(t, b, r).Trial
+	tap := initial.Options[optionIndex(t, initial, "Test tap")]
+	r.Trial.Steps = []string{tap.Key, tap.Key}
+	if _, err := b.workshop(question{Do: "try effect", Workshop: r}); err == nil || !strings.Contains(err.Error(), "step 2") {
+		t.Fatal("replayed a different card", err)
+	}
+}
+
+func TestTrialHealthAndAbility(t *testing.T) {
+	b := workshopCopy(t)
+	r := experiment(shelfOf(t, b, "debug"))
+	r.Attach = attachment{"adventurer", "debug_tester", 1}
+	r.Draft.Rule = sim.Rule{When: "on_ability", Do: "block", Value: "front_loss", Times: 1, Divide: 1, Cap: 99}
+	initial := trialOf(t, b, r).Trial
+	r.Trial.Steps = []string{initial.Options[optionIndex(t, initial, "Test tap")].Key}
+	next := trialOf(t, b, r).Trial
+	use := next.Options[optionIndex(t, next, "Use ability")]
+	if use.Block != 4 {
+		t.Fatalf("expected 1 base + 3 actual health lost, got %d", use.Block)
+	}
+	r.Trial.Steps = append(r.Trial.Steps, use.Key)
+	checkTrialBlock(t, trialOf(t, b, r).Trial, 4)
+}
+
+func TestTrialOpeningAndThreshold(t *testing.T) {
+	b := workshopCopy(t)
+	r := experiment(shelfOf(t, b, "debug"))
+	r.Trial.Exertion = 3
+	r.Draft.Rule = sim.Rule{When: "on_fight_start", Do: "block", Value: "opening", Times: 1, Divide: 1, Cap: 10}
+	checkTrialBlock(t, trialOf(t, b, r).Trial, 3)
+	r.Draft.Rule = sim.Rule{When: "on_health_loss", Do: "block", Value: "lost", Times: 1, Divide: 1, Cap: 10, Delay: "next", Conditions: []sim.RuleCondition{{Value: "health_before", Op: ">", Number: 45}, {Value: "health_after", Op: "<=", Number: 45}}}
+	initial := trialOf(t, b, r).Trial
+	r.Trial.Steps = []string{initial.Options[optionIndex(t, initial, "End turn")].Key}
+	next := trialOf(t, b, r).Trial
+	checkTrialBlock(t, next, 8)
+	if next.Options[optionIndex(t, next, "End turn")].Block != 0 {
+		t.Fatal("threshold paid twice")
+	}
+}
+
+// A designer can create a buff, then grant it from an unrelated ability.
+// Both definitions are reloaded from the debug overlay before replay.
+func TestReusableStatus(t *testing.T) {
+	b := workshopCopy(t)
+	r := experiment(shelfOf(t, b, "debug"))
+	r.Attach = attachment{"new_status", "", 2}
+	r.Status = statusDraft{Max: 3, Turns: 2, More: "starts_again"}
+	r.Draft.Rule.Value = "strength"
+	r.Draft.Rule.Times = 1
+	v := trialOf(t, b, r).Trial
+	if v.Options[optionIndex(t, v, "Test tap")].Block != 2 {
+		t.Fatal("missing starting status")
+	}
+	if _, err := b.workshop(question{Do: "save effect", Workshop: r}); err != nil {
+		t.Fatal(err)
+	}
+	grant := experiment(shelfOf(t, b, "debug"))
+	grant.Draft.ID = "debug_grant"
+	grant.Draft.Rule = sim.Rule{When: "on_ability", Value: "one", Times: 5, Divide: 1, Cap: 5, Do: "gain", Aura: "debug_extra"}
+	v = trialOf(t, b, grant).Trial
+	grant.Trial.Steps = []string{v.Options[optionIndex(t, v, "Use ability")].Key}
+	v = trialOf(t, b, grant).Trial
+	if v.Options[optionIndex(t, v, "Test tap")].Block != 7 {
+		t.Fatalf("expected 1 base + 3 stacks × 2 strength, got %+v", v)
+	}
+}
+
+// A cost based on the other cards in hand must be identical before and
+// after taking out the played card. Changing the direction must stay legal.
+func TestTrialPriceAndPayment(t *testing.T) {
+	b := workshopCopy(t)
+	r := experiment(shelfOf(t, b, "debug"))
+	r.Attach = attachment{"card", "debug_tap", 1}
+	for action, want := range map[string]int{"surcharge": 6, "discount": 0} {
+		r.Trial.Steps = nil
+		r.Draft.Rule = sim.Rule{When: "before_cost", Do: action, Value: "hand", Times: 1, Divide: 1, Cap: 10}
+		v := trialOf(t, b, r).Trial
+		tap := v.Options[optionIndex(t, v, "Test tap")]
+		r.Trial.Steps = []string{tap.Key}
+		after := trialOf(t, b, r).Trial
+		if tap.Cost != want || after.Facts.CardsPaid != want || after.Exertion != want {
+			t.Errorf("%s price %d paid %d bar %d", action, tap.Cost, after.Facts.CardsPaid, after.Exertion)
+		}
+	}
+}
+
+func TestRuleSourceIsData(t *testing.T) {
+	for text, want := range map[string]bool{
+		`{add=-2,conditions={{number=1}},any=true}`: true,
+		`{add=calculate(),cap=1}`:                   false,
+		`{times=multiplier}`:                        false,
+	} {
+		node, err := expression(text)
+		if err != nil || dataOnly(node) != want {
+			t.Errorf("%s: %v", text, err)
+		}
+	}
+}

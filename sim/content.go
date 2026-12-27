@@ -24,6 +24,7 @@ import (
 // content is everything a set of Lua files defines. Lists are in the order
 // they're written, with the files in order of their paths.
 type content struct {
+	observed    map[When]bool
 	cards       map[CardID]CardKind // and items
 	classes     []Class
 	fragments   map[FragmentID]Fragment
@@ -391,6 +392,9 @@ func (in *interpreter) readEach(all []*definition, taken map[string]bool) error 
 func (in *interpreter) readOne(d *definition, taken map[string]bool, read func(*definition)) {
 	d.id = d.text("id")
 	d.what = called(d.kind, d.id)
+	if !d.debug && strings.HasPrefix(d.id, "debug_") {
+		d.fail("debug definitions belong in the scenario overlay")
+	}
 	d.need("id", "name")
 	if taken[d.shares()] {
 		d.fail("there are two of these")
@@ -446,14 +450,27 @@ func called(kind, id string) string { return fmt.Sprintf("%s %q", kind, id) }
 // the files can be in any order. The classes go first, because that's what puts each
 // card in your deck, or lets you earn it.
 func (in *interpreter) check() error {
+	in.observeHooks()
 	for _, check := range []func() error{
-		in.checkClasses, in.checkFragments, in.checkChains, in.checkPromises, in.checkCards, in.checkRewordings, in.checkAuras, in.checkAdventurers, in.checkEnemies, in.checkAlways, in.checkDelveCards, in.checkDelves,
+		in.checkRulesForEffects, in.checkClasses, in.checkFragments, in.checkChains, in.checkPromises, in.checkCards, in.checkRewordings, in.checkAuras, in.checkAdventurers, in.checkEnemies, in.checkAlways, in.checkDelveCards, in.checkDelves,
 	} {
 		if err := check(); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// Index optional reactions once at load time instead of walking auras on every hit.
+func (in *interpreter) observeHooks() {
+	in.observed = map[When]bool{}
+	for _, a := range in.auras {
+		for _, p := range a.parts {
+			for w := range p.on {
+				in.observed[w] = true
+			}
+		}
+	}
 }
 
 // wrong is a problem with one definition, and where to find it.

@@ -8,14 +8,15 @@ import (
 
 // question is something the page asks.
 type question struct {
-	Do     string      `json:"do"`
-	Card   draft       `json:"card"`
-	Was    string      `json:"was"`  // the Lua of a card or a class when the page read it, or a deck's name
-	From   source      `json:"from"` // where a new card comes from
-	Prices []newPrice  `json:"prices"`
-	Deck   budget.Deck `json:"deck"`
-	Class  classDraft  `json:"class"`
-	Other  budget.Deck `json:"other"` // to compare it with. When you try a deck, it can be left out
+	Workshop workshopRequest
+	Do       string      `json:"do"`
+	Card     draft       `json:"card"`
+	Was      string      `json:"was"`  // the Lua of a card or a class when the page read it, or a deck's name
+	From     source      `json:"from"` // where a new card comes from
+	Prices   []newPrice  `json:"prices"`
+	Deck     budget.Deck `json:"deck"`
+	Class    classDraft  `json:"class"`
+	Other    budget.Deck `json:"other"` // to compare it with. When you try a deck, it can be left out
 }
 
 type answer struct {
@@ -34,6 +35,8 @@ func (b *builder) answer(q question) answer {
 
 func (b *builder) do(q question) (any, error) {
 	switch q.Do {
+	case "effects", "try effect", "save effect":
+		return b.workshop(q)
 	case "cards":
 		return b.everything()
 	case "try":

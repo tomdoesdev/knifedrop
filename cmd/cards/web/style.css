@@ -163,3 +163,16 @@ pre .new { color: var(--fine); }
   body { height: auto; display: block; }
   nav { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }
 }
+
+/* Rule inputs keep their units visible when a narrow editor wraps a row. */
+#effects-tab { grid-column: 1 / -1; }
+.rule-row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 10px 0; }
+.rule-field { display: grid; min-width: 0; gap: 3px; flex: 1 1 110px; margin: 7px 0; }
+.rule-field span { color: var(--quiet); font-size: 13px; }
+.rule-field input, .rule-field select { width: 100%; min-width: 0; }
+.rules button { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.rule-summary { background: var(--chosen); padding: 12px; border-radius: 8px; margin: 14px 0; }
+.rule-move { padding: 10px 0; border-top: 1px solid var(--line); margin-top: 6px; }
+.rule-move button { display: block; width: 100%; text-align: left; margin-bottom: 3px; }
+#effect-source details, #trial-setup { margin: 12px 0; }
+#result details p { overflow-wrap: anywhere; }

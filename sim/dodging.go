@@ -117,6 +117,7 @@ func (f *Fight) getAway(who Subject, n int, why Sum) int {
 	}
 	f.dodgeCost += cost
 	f.Exertion += cost
+	f.history.record(func(t *TurnFacts) { t.DodgePaid += cost; t.Peak = max(t.Peak, f.Exertion) })
 	if dodged < why.total() {
 		why = nil // the attack itself will say
 	}

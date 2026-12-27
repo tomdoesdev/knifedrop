@@ -119,13 +119,30 @@ func (f *Fight) loseTurn(who Subject, why reaction) {
 // because auras can change the list.
 func (f *Fight) makeMove(e Enemy, move Move) {
 	through := 0
+	f.history.record(func(t *TurnFacts) {
+		if move.Prepares != "" {
+			t.Preparations++
+		} else {
+			t.EnemyAttacks++
+		}
+	})
 	if move.Prepares != "" {
 		f.tell(e.num, Event{Kind: EnemyPrepared, Text: move.Prepares})
 	} else {
 		through = f.attack(e, move)
 	}
+
 	if move.onLand != nil && f.here(e.num) {
 		move.onLand(f, e.num, f.about(e.num, through))
+	}
+	f.moveResolved(e.num, move, through)
+}
+
+func (f *Fight) moveResolved(who Subject, move Move, through int) {
+	if loaded.observed[onEnemyMove] {
+		m := f.about(who, through)
+		m.preparation = move.Prepares != ""
+		f.notify(onEnemyMove, m)
 	}
 }
 

@@ -75,6 +75,10 @@ func (p *Prices) ScoreAt(id sim.CardID, stars int) Score {
 	for _, word := range k.Keywords {
 		s.add(word.Name(), p, Price{Keywords, string(word)}, 1)
 	}
+	if k.HasRule() {
+		s.Missing = append(s.Missing, Price{Effects, "combat-dependent effect"})
+		s.Why = ""
+	}
 	s.Geared = s.Points + p.EachHit*float64(s.Hits)
 	s.Verdict = p.verdict(s)
 	return s

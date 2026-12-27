@@ -375,6 +375,9 @@ func (p part) signs(c *content, stacks int, on holder) []Signs {
 	if p.own != nil {
 		return p.own.at(s.strength)
 	}
+	if p.rule != nil {
+		return p.rule.signs(c, s.strength)
+	}
 	var lines []Signs
 	if add, ok := statSigns[p.adds]; ok {
 		lines = append(lines, add(s.strength))

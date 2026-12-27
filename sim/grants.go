@@ -448,6 +448,7 @@ func (f *Fight) takeGrants(gone func(grant) bool) []heldAura {
 		return true
 	})
 	for _, h := range lost {
+		f.cancelDeliveries(h)
 		f.setPace(h.who)
 	}
 	f.keepUp()
@@ -501,10 +502,18 @@ func (f *Fight) hurt(who Subject, n int, t DamageType) {
 		return
 	}
 	f.tell(who, Event{Kind: AuraHurt, Text: f.cause, Amount: n, Type: t, Sum: why, Cause: Cause{Gave: f.giversOf(who, AuraID(f.source.name))}})
+	f.loseToAura(who, i, n, t)
+}
+
+func (f *Fight) loseToAura(who Subject, i, n int, t DamageType) {
 	if who == You {
+		defer f.lostHealth(who, f.Health, n, t, true)()
 		f.Health -= n
-	} else if f.Enemies[i].Health -= n; f.Enemies[i].Health <= 0 {
-		f.kill(i)
+	} else {
+		defer f.lostHealth(who, f.Enemies[i].Health, n, t, true)()
+		if f.Enemies[i].Health -= n; f.Enemies[i].Health <= 0 {
+			f.kill(i)
+		}
 	}
 }
 

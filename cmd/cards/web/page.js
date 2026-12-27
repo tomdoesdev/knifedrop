@@ -1,6 +1,7 @@
 // The card builder's page. It keeps a draft of each card you change, and asks the Go half what
 // the game would make of it. Nothing's written to a file until you save.
 
+import { effectTab } from "./effects.js";
 import { classTab } from "./classes.js";
 import { deckTab } from "./decks.js";
 import { argOf, inWay, kindOf, newDeed, ranks, ranksIn, setArg, titleOf, upToDate, wayOf } from "./deeds.js";
@@ -80,7 +81,16 @@ const decks = deckTab({
   state, ask, percent, toneOf, sentence, plainly: (error) => plainly(error), openCard: (id) => openCard(id), openPrices: (key) => openPrices(key), loaded: (page) => setCards(page), difference,
 });
 
+const workshop = effectTab({ state, ask, difference, loaded: setCards });
+
+function openEffects(kind, id) {
+  state.view = "effects";
+  showList();
+  workshop.open(kind, id);
+}
+
 const classes = classTab({
+  openEffects,
   state, ask, percent, toneOf, sentence, plainly: (error) => plainly(error), openCard: (id) => openCard(id), difference,
   openPrices: (key) => openPrices(key),
   openDeck: (key) => { openDecks(); decks.show(key); },
@@ -121,14 +131,15 @@ const orders = {
 };
 
 function showList() {
-  for (const view of ["cards", "classes", "decks", "prices"]) {
+  for (const view of ["cards", "classes", "decks", "prices", "effects"]) {
     $(`${view}-tab`).setAttribute("aria-current", String(state.view === view));
   }
   $("prices-tab").textContent = prices.size() > 0 ? "Prices (changed)" : "Prices";
+  $("effect-list").hidden = state.view !== "effects";
   $("deck-list").hidden = state.view !== "decks";
   classes.label();
   $("class-list").hidden = state.view !== "classes";
-  $("card-list").hidden = ["decks", "classes"].includes(state.view);
+  $("card-list").hidden = ["decks", "classes", "effects"].includes(state.view);
   const wanted = $("find").value.trim().toLowerCase();
   const cards = state.cards.filter((card) => card.draft.name.toLowerCase().includes(wanted)).sort(orders[$("order").value]);
   $("list").replaceChildren(...cards.map(listRow));
@@ -270,6 +281,7 @@ function showForm() {
   const card = cardOf(state.open);
   const fresh = card === blank;
   const top = [make("h2", {}, card.draft.name || "New card"), fresh ? "" : make("p", { class: "quiet small" }, `assets/content/${card.file}`)];
+  if (!fresh) top.push(make("button", { type: "button", class: "plain", onclick: () => openEffects("card", card.draft.id) }, "Attach an effect"));
   if (card.locked) {
     $("form").replaceChildren(...top, make("p", { class: "problem" }, `${sentence(card.locked)}`), make("pre", {}, card.lua));
     return;
@@ -451,7 +463,7 @@ function left(others) {
 // The preview and budget
 
 function showResult() {
-  if (["decks", "classes"].includes(state.view)) return; // they look after themselves
+  if (["decks", "classes", "effects"].includes(state.view)) return; // they look after themselves
   if (state.view === "prices") {
     prices.result();
     return;
@@ -619,6 +631,7 @@ $("find").addEventListener("input", showList);
 $("order").addEventListener("change", showList);
 $("start").addEventListener("click", startCard);
 $("cards-tab").addEventListener("click", () => openCard(state.open));
+$("effects-tab").addEventListener("click", () => openEffects());
 $("classes-tab").addEventListener("click", openClasses);
 $("decks-tab").addEventListener("click", openDecks);
 $("start-deck").addEventListener("click", () => decks.start());

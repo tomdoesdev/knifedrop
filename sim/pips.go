@@ -30,6 +30,7 @@ func (f *Fight) tireOut(killed bool) {
 }
 
 func (f *Fight) lock(n int) {
+	f.history.record(func(t *TurnFacts) { t.Locked += n })
 	f.Locked += n
 	f.eased = 0
 	f.Winded = f.Limit() == 0
@@ -38,6 +39,7 @@ func (f *Fight) lock(n int) {
 
 // recoverBar is the breath you get back as a turn starts. After a turn you lost, it's all of it.
 func (f *Fight) recoverBar() {
+	f.history.record(func(t *TurnFacts) { t.Recovered += min(f.Exertion, f.breath) })
 	f.Exertion = max(0, f.Exertion-f.breath)
 	if back := f.Locked - f.NextLocked(); back > 0 {
 		f.Locked -= back

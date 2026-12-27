@@ -43,12 +43,14 @@ func (f *Fight) play(c Command) {
 	}
 	card := takeOut(&f.Hand, c.Index)
 	f.emit(cardEvent(CardPlayed, card))
+	target := f.playedTarget(card, c.Target)
 	cost, overexerted := f.Cost(card), f.WouldOverexert(card)
 	enemies := len(f.Enemies)
 	f.imbuing(card, func() { f.useUp(card, c, overexerted) })
 	f.putAway(card) // last, so a card that draws can't shuffle itself back in
 
 	f.Exertion += cost
+	f.recordPlay(card, target, cost)
 	if overexerted {
 		f.imbuing(card, f.pushTooFar)
 	}
@@ -64,15 +66,25 @@ func (f *Fight) play(c Command) {
 	f.enemiesAct(left)
 }
 
+// A zero rank can also mean no choice was made. Such cards must break a
+// streak of plays aimed at the front enemy.
+func (f *Fight) playedTarget(card Card, at Rank) Subject {
+	if !f.Kind(card).Targeted {
+		return You
+	}
+	return f.whoIsAt(at)
+}
+
 // useUp is everything that comes of playing a card, up to when it leaves your hand.
 func (f *Fight) useUp(card Card, c Command, overexerted bool) {
 	f.chosen, f.tooFar = c, overexerted
+	target := f.playedTarget(card, c.Target)
 	f.playFromHand(card, c.Target)
 	f.chosen = Command{}
 	if do := card.Kind().onPlay; do != nil {
 		f.as(source{name: string(card.ID)}, func() { do(f, You, moment{card: true, holding: card.Num}) })
 	}
-	f.happens(You, onPlay, moment{})
+	f.happens(You, onPlay, moment{candidate: card, them: target, isAttack: f.Kind(card).attack()})
 }
 
 // pushTooFar puts a Strain in your deck. Locked pips are what it costs you now, so this is for later.
@@ -122,6 +134,7 @@ func (f *Fight) carryOut(card Card, target Rank) {
 }
 
 func (f *Fight) carryOutNow(card Card, target Rank) {
+	f.history.blows = 0
 	f.using, f.usingBonus, f.swinging = card, f.attackBonus(card), f.Kind(card).attack()
 	f.bonus = f.usingBonus
 	f.as(source{name: string(card.ID)}, func() {
@@ -151,7 +164,9 @@ func (f *Fight) playTwice(card Card, target Rank, why string, again func(Card, R
 		target = f.Enemies[i].At
 	}
 	said := len(f.events)
+	f.history.repeated = true
 	again(card, target)
+	f.history.repeated = false
 	if len(f.events) > said { // otherwise there was nobody left to hit
 		e := cardEvent(PlayedAgain, card)
 		e.Text = why
@@ -276,7 +291,7 @@ func (f *Fight) WouldOverexert(card Card) bool {
 func (f *Fight) Cost(card Card) int {
 	kind := f.Kind(card)
 	cheaper := 0
-	f.imbuing(card, func() { cheaper = f.asks(You, beforeCost, moment{isAttack: kind.attack()}).total() })
+	f.imbuing(card, func() { cheaper = f.asks(You, beforeCost, moment{isAttack: kind.attack(), candidate: card}).total() })
 	return max(kind.leastCost(), kind.Cost-cheaper)
 }
 
@@ -301,17 +316,19 @@ func (f *Fight) attackBonus(card Card) Sum {
 
 // cardBonus follows the specific card through every blow of a multi-hit attack.
 func (f *Fight) cardBonus(card Card) (bonus Sum) {
-	f.imbuing(card, func() { bonus = f.lastingBonus() })
+	f.imbuing(card, func() { bonus = f.lastingBonusFor(card) })
 	return bonus
 }
 
 // lastingBonus applies to every blow, unlike effects consumed on the first hit.
-func (f *Fight) lastingBonus() Sum {
+func (f *Fight) lastingBonus() Sum { return f.lastingBonusFor(Card{}) }
+
+func (f *Fight) lastingBonusFor(card Card) Sum {
 	var n Sum
 	for _, a := range f.Auras(You) {
 		n = n.with(Part{a.Adds(DamageDealt) - f.fleeting(a.ID), a.Name})
 	}
-	return n.with(f.asks(You, beforeAttack, moment{attack: attacking{health: f.Health, full: f.MaxHealth()}})...)
+	return n.with(f.asks(You, beforeAttack, moment{candidate: card, isAttack: true, attack: attacking{health: f.Health, full: f.MaxHealth()}})...)
 }
 
 // fleetingBonus is from what one attack uses up, so only its first blow gets it.

@@ -24,6 +24,7 @@ func (in *interpreter) readEffect(d *definition) Effect {
 	if (e.keepsUp == "") != (e.howMuch == nil) {
 		d.fail("keeps_up and how_much go together")
 	}
+	e.readRule(d)
 	e.checkDoes(d)
 	return e
 }

@@ -46,6 +46,19 @@ func (g Growth) whileUsed(id CardID) []AuraID {
 	return all
 }
 
+// HasRule reports effects whose price depends on combat state. A static
+// budget must not treat their display icons as fixed, unconditional gains.
+func (c CardKind) HasRule() bool {
+	if c.own != "" && c.own.Kind().hasRule() {
+		return true
+	}
+	return c.Gear != nil && slices.ContainsFunc(c.Gear.auras, func(stack AuraStack) bool { return stack.Aura.Kind().hasRule() })
+}
+
+func (a Aura) hasRule() bool {
+	return slices.ContainsFunc(a.parts, func(p part) bool { return p.rule != nil })
+}
+
 // MostStars is how many stars this card can have, which is 1 if nobody's written any more.
 func (c CardKind) MostStars() int { return 1 + len(c.better) }
 
@@ -128,7 +141,7 @@ func (in *interpreter) readWhileUsed(d *definition, c *CardKind) {
 }
 
 // usable is every moment that can come up while you're using a card.
-var usable = []When{onAttack, onBlow, onBreak, onBlind, onBlindEarly, onKill, onHit, onPush, onCollide, onClear, onOverexert, onStrike, onAct, onPlay}
+var usable = []When{onEnemyLoss, onHealthLoss, onAttack, onBlow, onBreak, onBlind, onBlindEarly, onKill, onHit, onPush, onCollide, onClear, onOverexert, onStrike, onAct, onPlay}
 
 // checkUsable makes sure that everything an aura does could happen in the time you have it.
 func checkUsable(d *definition, a Aura) {

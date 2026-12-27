@@ -9,6 +9,7 @@ import (
 func (f *Fight) Copy(seed uint64) *Fight {
 	c, you := *f, *f.Person // your deck is shared, because whatever changes it makes a new one
 	c.Person = &you
+	c.history = f.history.copy()
 	c.rng = rand.New(rand.NewPCG(seed, 0))
 	c.events, c.log, c.cast = nil, nil, slices.Clone(f.cast)
 	c.Enemies, c.grants, c.Placed = slices.Clone(f.Enemies), slices.Clone(f.grants), slices.Clone(f.Placed)
@@ -27,7 +28,11 @@ func (f *Fight) previewUse(card Card, at Rank) {
 		}
 		return
 	}
-	f.carryOut(card, at)
+	if i := slices.Index(f.Hand, card); i >= 0 {
+		takeOut(&f.Hand, i)
+	}
+	over := f.WouldOverexert(card)
+	f.imbuing(card, func() { f.useUp(card, Command{Target: at}, over) })
 }
 
 // Forecast is how much health each enemy would lose to a card or item, before
@@ -179,9 +184,10 @@ func (f *Fight) NextBarAfter(card Card, target Rank) int {
 	}
 	cost, kind := g.Cost(card), g.Kind(card)
 	if kind.Play != nil && (!kind.Targeted || g.checkTarget(kind, target) == nil) {
-		g.playFromHand(card, target)
+		g.previewUse(card, target)
 	}
 	g.Exertion += cost
+	g.recordPlay(card, f.playedTarget(card, target), cost)
 	return g.stop()
 }
 

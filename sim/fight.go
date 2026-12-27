@@ -43,11 +43,12 @@ type Fight struct {
 	Enemies []Enemy // only the living ones, in the order they act
 	Outcome Outcome
 
-	Exertion  int      // how many pips are full
-	Locked    int      // how many pips you can't use, from overexerting
-	Winded    bool     // you've locked them all, so you're spending this turn catching your breath
-	attacks   int      // how many you've played this turn
-	dodgeCost int      // spent across all hits, even if something restores breath
+	Exertion  int  // how many pips are full
+	Locked    int  // how many pips you can't use, from overexerting
+	Winded    bool // you've locked them all, so you're spending this turn catching your breath
+	attacks   int  // how many you've played this turn
+	dodgeCost int  // spent across all hits, even if something restores breath
+	history   combatHistory
 	played    []CardID // this turn, in order, since anything last broke your chains
 	breath    int      // what you'll recover at the start of your next turn
 
@@ -165,7 +166,20 @@ func (f *Fight) dropRefused() {
 
 // startFight shuffles in any temporary cards before drawing the first hand.
 func startFight(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras) (*Fight, []Event) {
+	return openBattle(seed, you, enemies, opening, 0, nil)
+}
+
+// TrialFight applies the workshop setup before opening reactions, so their
+// conditions and explanations see the same state as the player.
+func TrialFight(seed uint64, s Setup, enemy Enemy, bar int, statuses []AuraStack, trace *[]RuleStep) *Fight {
+	f, _ := openBattle(seed, newPerson(s), []Enemy{enemy}, OpeningAuras{Yours: statuses}, bar, trace)
+	return f
+}
+
+func openBattle(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras, bar int, trace *[]RuleStep) (*Fight, []Event) {
 	f := &Fight{
+		Exertion:   bar,
+		history:    combatHistory{trace: trace},
 		Person:     you,
 		allEnemies: opening.AllEnemies,
 		Equipped:   you.Loadout(),
@@ -248,6 +262,7 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 	if err := f.Check(c); err != nil {
 		return nil, err
 	}
+	f.history.startAction(c.Kind)
 	switch c.Kind {
 	case PlayCard:
 		f.play(c)
@@ -265,6 +280,7 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 	if f.stopping && f.Outcome == Ongoing {
 		f.endTurn()
 	}
+	f.history.finishAction()
 	return f.takeEvents(), nil
 }
 
@@ -295,12 +311,17 @@ func (f *Fight) Check(c Command) error {
 
 func (f *Fight) startTurn(opening *OpeningAuras) {
 	f.Round++
+	f.beginHistory()
 	f.Block, f.attacks, f.dodgeCost = 0, 0, 0
 	f.wasHurt, f.once, f.stopping, f.tooFar = false, nil, false, false
 	f.QuickUsed, f.moved = false, nil
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
 	f.getUp()
 	if f.aurasPass(); f.Outcome != Ongoing {
+		return
+	}
+	f.deliver()
+	if f.Outcome != Ongoing {
 		return
 	}
 	if f.placedAct(); f.Outcome != Ongoing {
@@ -415,7 +436,9 @@ func (f *Fight) enemiesAct(left rest) {
 		return
 	}
 	f.breath = f.recovery(left.breaths)
-	f.happens(You, onWait, moment{size: left.unplayed})
+	end := f.Exertion
+	f.happens(You, onWait, moment{size: left.unplayed, endBar: &end})
+	f.history.endBar = end
 	f.stillHolding()
 	f.endChains()
 	f.discardHand()
@@ -451,6 +474,7 @@ func (f *Fight) settle() bool {
 
 func (f *Fight) finish(o Outcome) {
 	f.Outcome = o
+	f.history.pending = nil
 	f.Health = max(0, f.Health)
 	f.emit(Event{Kind: FightEnded, Name: string(o), Amount: f.Round})
 }

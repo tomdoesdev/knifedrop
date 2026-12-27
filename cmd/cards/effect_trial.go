@@ -1,0 +1,261 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing/fstest"
+
+	"knifedrop/sim"
+)
+
+// The client sends stable action keys. A changed draft can remove a legal
+// choice, so replaying a button index could silently play a different card.
+// Replaying from a seed makes undo and comparison independent of live saves.
+type trialSetup struct {
+	Health, Exertion, TargetHealth int
+	Hand                           []sim.CardID
+	Enemy                          sim.EnemyID
+	Status                         sim.AuraID
+	Stacks                         int
+	Steps                          []string
+}
+
+type trialView struct {
+	Health, Exertion, Block, Round, Enemy, Protection int
+	Outcome                                           sim.Outcome
+	Facts                                             sim.TurnFacts
+	Trace                                             []sim.RuleStep
+	Steps                                             []string
+	Options                                           []trialOption
+}
+
+type trialOption struct {
+	Label, Key                                        string
+	Cost, Damage, Block, Protection, Health, Exertion int
+	Trace                                             []sim.RuleStep
+	command                                           sim.Command
+}
+
+const sandboxAura sim.AuraID = "debug_effect_trial"
+
+var testHand = []sim.CardID{"debug_tap", "debug_volley", "debug_pause"}
+
+func (w effectWorkspace) try(b *builder, files fstest.MapFS, req workshopRequest) (*trialView, error) {
+	base, extra := fs.FS(files), fstest.MapFS{}
+	if w.debug {
+		base, extra = b.files(), maps.Clone(files)
+	} else {
+		dir := os.DirFS(filepath.Join(b.home, "scenarios/content"))
+		if err := copyDebug(dir, extra); err != nil {
+			return nil, err
+		}
+	}
+	// Bind unattached drafts to the test player for this fight alone. When
+	// trying a card or item, install the effect on the equivalent debug owner.
+	status := req.statusForTrial()
+	if err := trialBinding(extra, req, status); err != nil {
+		return nil, err
+	}
+	if err := sim.Load(base, extra); err != nil {
+		return nil, err
+	}
+	return req.Trial.run(status)
+}
+
+func copyDebug(dir fs.FS, files fstest.MapFS) error {
+	return fs.WalkDir(dir, ".", func(name string, e fs.DirEntry, err error) error {
+		if err != nil || e.IsDir() || filepath.Ext(name) != ".lua" {
+			return err
+		}
+		data, err := fs.ReadFile(dir, name)
+		files[name] = &fstest.MapFile{Data: data}
+		return err
+	})
+}
+
+var trialOwners = map[string]string{"class": "debug_workshop", "item": "debug_jacket", "card": "debug_tap", "adventurer": "debug_tester"}
+
+// A saved effect on the fixture must not gain a second, global attachment
+// when the designer reopens it without choosing a new owner.
+func boundInTrial(files fstest.MapFS, id string) (bool, error) {
+	for kind, owner := range trialOwners {
+		blocks, err := findBlocks(files, kind)
+		if err != nil {
+			return false, err
+		}
+		if trialHas(blocks, kind, owner, id) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func trialHas(blocks map[string]block, kind, owner, id string) bool {
+	ids := []string{owner}
+	if kind == "card" {
+		ids = nil
+		for _, card := range testHand {
+			ids = append(ids, string(card))
+		}
+	}
+	for _, key := range ids {
+		list, _ := attached(blocks[key], kind)
+		if slices.ContainsFunc(list, func(s strength) bool { return s.ID == id }) {
+			return true
+		}
+	}
+	return false
+}
+
+func (req workshopRequest) statusForTrial() sim.AuraID {
+	switch req.Attach.Kind {
+	case "new_status":
+		return sim.AuraID(req.Draft.ID)
+	case "aura":
+		return sim.AuraID(req.Attach.ID)
+	}
+	return ""
+}
+
+func trialBinding(files fstest.MapFS, req workshopRequest, status sim.AuraID) error {
+	if status != "" {
+		return nil
+	}
+	a := req.Attach
+	if a.Strength == 0 {
+		a.Strength = 1
+	}
+	bound, err := boundInTrial(files, req.Draft.ID)
+	if err != nil || bound {
+		return err
+	}
+	target := trialOwners[a.Kind]
+	if target != "" {
+		a.ID = target
+		return (effectWorkspace{}).attach(files, a, req.Draft.ID)
+	}
+	appendDefinition(files, "trial.lua", fmt.Sprintf(`aura { id = "%s", name = "Draft", effects = { %s = %d } }`, sandboxAura, req.Draft.ID, a.Strength))
+	return nil
+}
+
+func (s trialSetup) validate() error {
+	if s.Health < 1 || s.Health > 50 || s.Exertion < 0 || s.Exertion >= sim.BarSize || s.TargetHealth < 1 || s.TargetHealth > 100 {
+		return errors.New("check starting health and exertion")
+	}
+	if len(s.Steps) > 50 || len(s.Hand) < 1 || len(s.Hand) > 5 {
+		return errors.New("use one to five test cards and up to 50 steps")
+	}
+	return s.validateContent()
+}
+
+func (s trialSetup) validateContent() error {
+	if !slices.Contains([]sim.EnemyID{"debug_target", "debug_ogre", "debug_skeleton"}, s.Enemy) {
+		return errors.New("select a test enemy")
+	}
+	for _, id := range s.Hand {
+		if !slices.Contains(testHand, id) {
+			return errors.New("select a workshop card")
+		}
+	}
+	if s.Status != "" && (!slices.Contains(sim.EveryAura(), s.Status) || s.Stacks < 1 || s.Stacks > 99) {
+		return errors.New("choose a known starting status and 1 to 99 stacks")
+	}
+	return nil
+}
+
+func (s trialSetup) run(status sim.AuraID) (*trialView, error) {
+	if err := s.validate(); err != nil {
+		return nil, err
+	}
+	setup := sim.Setup{Health: s.Health, MaxHealth: 50, Class: "debug_workshop", Adventurer: "debug_tester", Deck: s.Hand, Equipped: []sim.CardID{"debug_jacket"}}
+	if sandboxAura.Known() {
+		setup.Lasting = []sim.Lasting{sim.ForTheRun(sandboxAura)}
+	}
+	enemy := sim.NewEnemy(s.Enemy, 0)
+	enemy.Health = min(s.TargetHealth, enemy.Health)
+	var statuses []sim.AuraStack
+	if s.Status != "" {
+		statuses = []sim.AuraStack{{Aura: s.Status, Stacks: s.Stacks}}
+	}
+	if status != "" && s.Status != status {
+		statuses = append(statuses, sim.AuraStack{Aura: status, Stacks: 1})
+	}
+	view := &trialView{}
+	f := sim.TrialFight(42, setup, enemy, s.Exertion, statuses, &view.Trace)
+	f.TraceRules(nil)
+	return view.replay(f, s.Steps)
+}
+
+func (view *trialView) replay(f *sim.Fight, steps []string) (*trialView, error) {
+	for i, key := range steps {
+		choices := trialChoices(f)
+		n := slices.IndexFunc(choices, func(o trialOption) bool { return o.Key == key })
+		if n < 0 {
+			return nil, fmt.Errorf("step %d changed, restart the trial", i+1)
+		}
+		view.Trace = nil
+		f.TraceRules(&view.Trace)
+		if _, err := f.Apply(choices[n].command); err != nil {
+			return nil, err
+		}
+		f.TraceRules(nil)
+		view.Steps = append(view.Steps, choices[n].Label)
+	}
+	view.Health, view.Block, view.Exertion, view.Round = f.Health, f.Block, f.Exertion, f.Round
+	view.Protection, view.Enemy, view.Outcome, view.Facts = f.Stacks(sim.You, "protection"), remaining(f), f.Outcome, f.Facts()
+	view.Options = trialChoices(f)
+	for i := range view.Options {
+		view.Options[i].preview(f)
+	}
+	return view, nil
+}
+
+func remaining(f *sim.Fight) int {
+	n := 0
+	for _, e := range f.Enemies {
+		n += e.Health
+	}
+	return n
+}
+
+func trialChoices(f *sim.Fight) []trialOption {
+	var options []trialOption
+	add := func(c sim.Command, name string) {
+		if f.Check(c) == nil {
+			key := fmt.Sprint(c.Kind)
+			if c.Kind == sim.PlayCard {
+				card := f.Hand[c.Index]
+				key = fmt.Sprintf("%s/%s/%d", key, card.ID, card.Num)
+			}
+			options = append(options, trialOption{Label: name, command: c, Key: key})
+		}
+	}
+	for i, c := range f.Hand {
+		add(sim.Command{Kind: sim.PlayCard, Index: i}, c.Kind().Name)
+	}
+	add(sim.Command{Kind: sim.UseAbility}, "Use ability")
+	add(sim.Command{Kind: sim.Activate}, "Activate jacket")
+	add(sim.Command{Kind: sim.EndTurn}, "End turn")
+	return options
+}
+
+// A full command includes payment, repeats, final hits and automatic turn
+// changes. No live command, random source or cached score is modified.
+func (o *trialOption) preview(f *sim.Fight) {
+	g := f.Copy(0)
+	if o.command.Kind == sim.PlayCard {
+		o.Cost = g.Cost(g.Hand[o.command.Index])
+	}
+	g.TraceRules(&o.Trace)
+	if _, err := g.Apply(o.command); err != nil {
+		return
+	}
+	o.Damage = remaining(f) - remaining(g)
+	o.Block, o.Health, o.Exertion = g.Block, g.Health, g.Exertion
+	o.Protection = g.Stacks(sim.You, "protection")
+}

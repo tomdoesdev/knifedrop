@@ -129,6 +129,9 @@ type Event struct {
 func cardEvent(kind EventKind, c Card) Event { return Event{Kind: kind, Card: c, Name: c.Kind().Name} }
 
 func (f *Fight) emit(e Event) {
+	if f.history.trace != nil {
+		f.traceStatus(e)
+	}
 	gave := e.Cause.Gave
 	e.Cause = f.causeNow()
 	e.Cause.Gave = gave

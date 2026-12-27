@@ -57,5 +57,6 @@ func (f *Fight) useAbility() {
 	a := f.Adventurer.Kind()
 	f.emit(Event{Kind: AbilityUsed, Name: a.AbilityName})
 	f.as(source{name: string(a.ID)}, func() { a.use(f) })
+	f.notify(onAbility, moment{})
 	f.settle()
 }

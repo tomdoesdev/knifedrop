@@ -15,6 +15,7 @@ func (in *interpreter) readItem(d *definition) CardKind {
 	if in.canWear(d, g.auras) {
 		c.Text, c.Signs = in.worn(g)
 	}
+	in.wornEffects(d, &c)
 	full := c.Text
 	if d.has(onUse) != d.has("charges") {
 		d.fail("needs both charges and on_use for a quick action, or neither")
@@ -27,6 +28,25 @@ func (in *interpreter) readItem(d *definition) CardKind {
 	}
 	c.Description = Description{{Text: full}}
 	return c
+}
+
+// wornEffects gives an item its own hidden aura, just like a class passive.
+// Keeping it on the item avoids changing every other source of a shared aura.
+func (in *interpreter) wornEffects(d *definition, c *CardKind) {
+	for _, own := range d.tables("while_worn", "while_worn") {
+		a := Aura{ID: AuraID(own.id), Name: c.Name, MaxStacks: 99, hidden: true, worn: true}
+		in.readParts(own, &a)
+		own.finish()
+		if len(a.parts) == 0 || a.shuffled() != nil {
+			d.fail("while_worn needs a lasting effect")
+			return
+		}
+		a.Text = a.words(1, youHave)
+		in.auras[a.ID] = a
+		c.Gear.auras = append(c.Gear.auras, AuraStack{Aura: a.ID, Stacks: 1})
+		c.Text += " " + capital(a.Text) + "."
+		c.Signs = append(c.Signs, a.signs(&in.content, 1, youHave)...)
+	}
 }
 
 // canWear makes sure what it gives you is real, and only ends when you take it off.

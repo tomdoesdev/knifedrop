@@ -31,23 +31,28 @@ const (
 	// And these are for you.
 	beforeFight  When = "before_fight" // your deck is about to be shuffled, once for every stack
 	onFightStart When = "on_fight_start"
-	onBlow       When = "on_blow"        // each direct hit from one of your attacks
-	onAttack     When = "on_attack"      // you've attacked someone, once for each time the card happens
-	onBreak      When = "on_break"       // you've broken someone's attack
-	onBlind      When = "on_blind"       // you've just Blinded someone, before they miss
-	onDodge      When = "on_dodge"       // someone's attack has missed you
-	onHurt       When = "on_hurt"        // an attack got past your block
-	onUnhurt     When = "on_unhurt"      // everyone's had a turn, and no attack hurt you
-	onKill       When = "on_kill"        // someone's died
-	onHit        When = "on_hit"         // you've hit one enemy, whether that was a card, a strike, or hitting back
-	onPush       When = "on_push"        // you've pushed someone back, and they're where they've ended up
-	onCollide    When = "on_collide"     // you've pushed two enemies together, once for each of them
-	onChain      When = "on_chain"       // you've finished a chain
-	onFinisher   When = "on_finisher"    // you've played what a chain earned you
-	onClear      When = "on_clear"       // you've cleared a negative card
-	onOverexert  When = "on_overexert"   // you've pushed yourself too far
-	onWait       When = "on_wait"        // your turn's over, however many of your cards you left unplayed
-	onStrike     When = "on_strike"      // a strike has landed
+	onBlow       When = "on_blow"      // each direct hit from one of your attacks
+	onAttack     When = "on_attack"    // you've attacked someone, once for each time the card happens
+	onBreak      When = "on_break"     // you've broken someone's attack
+	onBlind      When = "on_blind"     // you've just Blinded someone, before they miss
+	onDodge      When = "on_dodge"     // someone's attack has missed you
+	onHurt       When = "on_hurt"      // an attack got past your block
+	onUnhurt     When = "on_unhurt"    // everyone's had a turn, and no attack hurt you
+	onKill       When = "on_kill"      // someone's died
+	onHit        When = "on_hit"       // you've hit one enemy, whether that was a card, a strike, or hitting back
+	onPush       When = "on_push"      // you've pushed someone back, and they're where they've ended up
+	onCollide    When = "on_collide"   // you've pushed two enemies together, once for each of them
+	onChain      When = "on_chain"     // you've finished a chain
+	onFinisher   When = "on_finisher"  // you've played what a chain earned you
+	onClear      When = "on_clear"     // you've cleared a negative card
+	onOverexert  When = "on_overexert" // you've pushed yourself too far
+	onWait       When = "on_wait"      // your turn's over, however many of your cards you left unplayed
+	onStrike     When = "on_strike"    // a strike has landed
+	onAbility    When = "on_ability"
+	onItem       When = "on_item"
+	onEnemyMove  When = "on_enemy_move"
+	onHealthLoss When = "on_health_loss"
+	onEnemyLoss  When = "on_enemy_loss"
 	onAct        When = "on_act"         // something you've put in the line has done what it does
 	onLanding    When = "on_landing"     // an enemy's about to do what it's been busy with
 	onBlindEarly When = "on_blind_early" // you've Blinded someone for this turn, but they're still winding up. You can only do that if something reacts
@@ -108,6 +113,8 @@ type momentKind struct {
 
 // moments is all of them, in the order they're read.
 var moments = []momentKind{
+	{when: onAbility, nobody: true}, {when: onItem, nobody: true}, {when: onEnemyMove, size: "damage through"},
+	{when: onHealthLoss, nobody: true, size: "health lost"}, {when: onEnemyLoss, size: "enemy health lost"},
 	{when: onApplied}, {when: onTurn}, {when: beforeRemoved}, {when: onTimeUp}, {when: afterRemoved}, {when: onGiverDied},
 	{when: onHurting, size: "how much got through"},
 	{when: onMiss}, {when: onDeath},
@@ -139,12 +146,18 @@ type attacking struct {
 
 // moment is what a reaction gets to know.
 type moment struct {
-	stacks int
-	giver  Subject // the enemy who's giving it to someone, only when that could be refused
-	amount int     // the effect's strength, for every stack
-	why    ending  // only when it's being removed
-	quiet  bool    // the log has already said what this does
-	aura   AuraID  // the one that's reacting
+	endBar                *int // frozen before end-turn reactions can change it
+	damage                DamageType
+	fromAura, preparation bool
+	equipment             int
+	before                int  // health immediately before a loss, before any reaction can heal it
+	candidate             Card // card being priced, before it becomes the active card
+	stacks                int
+	giver                 Subject // the enemy who's giving it to someone, only when that could be refused
+	amount                int     // the effect's strength, for every stack
+	why                   ending  // only when it's being removed
+	quiet                 bool    // the log has already said what this does
+	aura                  AuraID  // the one that's reacting
 
 	them   Subject // the enemy it's about, or You if there isn't one
 	at     Rank    // where they are, or were
@@ -208,10 +221,14 @@ type reaction struct {
 	worn int // which piece of equipment it's from, if that has a go of its own
 }
 
+// Each equipped copy owns its activation and pending rewards. Existing shared
+// auras still combine their stacks unless they already had a per-turn limit.
+func (r reaction) perCopy() bool { return r.part.onceATurn || r.aura.worn }
+
 // goes is one reaction for everything that gets its own go at something that only happens once
 // a turn. That's each piece of equipment you're wearing, and then everything else together.
 func (f *Fight) goes(who Subject, r reaction) []reaction {
-	if !r.part.onceATurn {
+	if !r.perCopy() {
 		return []reaction{r}
 	}
 	var all []reaction
@@ -227,7 +244,7 @@ func (f *Fight) goes(who Subject, r reaction) []reaction {
 // stacksFor is how many stacks a reaction counts: all of them, or only that equipment's.
 func (f *Fight) stacksFor(who Subject, r reaction) int {
 	return f.stacksWhere(r.aura.ID, func(g grant) bool {
-		return heldAura{who, r.aura.ID}.keptBy(g) && (!r.part.onceATurn || g.from.worn == r.worn)
+		return heldAura{who, r.aura.ID}.keptBy(g) && (!r.perCopy() || g.from.worn == r.worn)
 	})
 }
 
@@ -263,7 +280,7 @@ func (f *Fight) react(who Subject, a Aura, when When, m moment) {
 	m.them = who
 	m.at = m.rank(f)
 	for _, r := range a.reactions(when) {
-		if r.part.onceATurn {
+		if r.perCopy() {
 			f.reactOnce(who, r, when, m)
 			continue
 		}
@@ -280,8 +297,14 @@ func (f *Fight) reactOnce(who Subject, r reaction, when When, m moment) {
 }
 
 func (f *Fight) reacts(who Subject, r reaction, when When, m moment) {
+	if when == onItem && r.aura.worn && m.candidate.Num != r.worn {
+		return
+	}
 	if !f.mayReact(who, r, m) {
 		return
+	}
+	if f.history.trace != nil && r.part.rule == nil {
+		f.explain(r.told(m), Rule{When: when}, "reaction", "%s · strength %d", r.part.Name, r.told(m).amount)
 	}
 	f.inTheNameOf(who, r, m, func(m moment) { r.part.on[when](f, who, m) })
 }
@@ -308,7 +331,7 @@ func (f *Fight) wouldReact(who Subject, r reaction, m moment) bool {
 
 // told is a moment, with what an aura needs to know about itself.
 func (r reaction) told(m moment) moment {
-	m.amount, m.aura = r.part.strength*m.stacks, r.aura.ID
+	m.amount, m.aura, m.equipment = r.part.strength*m.stacks, r.aura.ID, r.worn
 	return m
 }
 

@@ -7,7 +7,7 @@ import { picker } from "./picker.js";
 const $ = (id) => document.getElementById(id);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-export function classTab({ state, ask, percent, toneOf, sentence, plainly, openCard, openDeck, openPrices, loaded, difference, forms }) {
+export function classTab({ openEffects, state, ask, percent, toneOf, sentence, plainly, openCard, openDeck, openPrices, loaded, difference, forms }) {
   const drafts = new Map(); // each class you've changed, with the Lua it started from
   const trials = new Map(); // what the game makes of them
   const past = new Map(); // how each draft was before every change, so you can go back
@@ -113,7 +113,7 @@ export function classTab({ state, ask, percent, toneOf, sentence, plainly, openC
     $("form").replaceChildren(make("h2", {}, saved().draft.name), make("p", { class: "quiet small" }, `assets/content/${saved().file}`),
       make("section", { class: "class-words" }, textBox("class-name", "Name", draft.name, set("name")), textBox("class-text", "What it’s about", draft.text, set("text"), 2)),
       make("h3", {}, "The deck you start with"), deck(),
-      make("h3", {}, "What’s always true of you"), ...always(draft),
+      make("h3", {}, "What’s always true of you"), ...always(draft), make("button", { type: "button", class: "plain", onclick: () => openEffects("class", draft.id) }, "Create a passive"),
       make("h3", {}, "Memory fragments"), make("p", { class: "quiet small" }, taught()), ...fragments.rows(draft),
       make("h3", {}, `Cards it can offer you (${saved().cards.length})`), cards());
     if (focused) $(focused)?.focus();

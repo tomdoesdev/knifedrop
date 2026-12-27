@@ -110,6 +110,7 @@ func (s holder) counts(on holder) bool { return s == "" || on == "" || s == on }
 
 // Effect is one thing an aura can do. The aura says how strongly.
 type Effect struct {
+	rule *Rule
 	ID   EffectID
 	Name string
 
@@ -174,6 +175,7 @@ type Aura struct {
 	more  stacking // what getting more of it does
 	harms bool     // it's bad for whoever has it, whatever its effects are
 
+	worn   bool // private to each equipped copy
 	hidden bool // it belongs to a card, a fragment or a class, so it's shown there instead
 }
 

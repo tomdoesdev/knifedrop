@@ -64,5 +64,6 @@ func (f *Fight) useItem(c Command) {
 func (f *Fight) activate(card Card, target Rank) {
 	if play := card.Kind().Gear.Active.Play; play != nil {
 		f.as(source{name: string(card.ID)}, func() { play(f, target) })
+		f.notify(onItem, moment{candidate: card})
 	}
 }

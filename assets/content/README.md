@@ -192,6 +192,23 @@ card {
 
 `while_used` works on any card. It's written like an aura, and it lasts until the card is done. A card without `stars` can't be improved.
 
+## Build an effect in the card editor
+
+Open **Effects**. The **Debug only** workspace saves experiments in **scenarios/content**. Choose a template, add conditions and select a result. **Try** runs the draft on test cards, a test ability or a test jacket. Expand **Why?** to see the calculation. Review the Lua and changed files before saving. **Game content** edits the shipped library and can invalidate a saved fight. The editor shows unsupported Lua as read-only.
+
+Choose **New status** under **Attach** to create a reusable buff. Set its stack limit, duration and what happens when you gain it again. After saving, choose that status as the result of another effect.
+
+A card carries its effects in `while_used` and equipment in `while_worn`. Both take an effects table with a strength for each effect. A card's effect lasts for its play. Each worn copy owns its activation. A class or adventurer can react to every activation. An effect can also belong to an aura or a fragment.
+
+The editor writes a simple action list when possible. Otherwise it writes a rule table. For example, the following fields add up to two damage per blow for consecutive plays of the same named card.
+
+```lua
+rule = { when = "before_attack", action = "damage", value = "same",
+         times = 1, divide = 1, cap = 2 }
+```
+
+Streaks count earlier plays this turn. Repeats and extra hits do not add plays. A turn includes the enemy response until the next turn starts. Spending six exertion then recovering two counts as six spent and leaves four on an initially empty bar. A delayed effect remembers the amount when it triggers. Choose **Next playable turn** to wait through a winded turn. Removing the source aura cancels its pending rewards. A card can leave a reward after its play ends.
+
 ## Conditions
 
 **Stunning and burning aren't functions.** They're conditions, and you give one by name:
@@ -252,9 +269,12 @@ effect { id = "second_wind", name = "Second wind", text = "when you defeat an en
 | You, attacking | `on_attack`, `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_push`, `on_collide`, `on_strike` |
 | You, being attacked | `on_hurt`, `on_unhurt`, `on_dodge`, `on_blind`, `on_blind_early`, `on_landing` |
 | You, on your turn | `on_play`, `on_chain`, `on_finisher`, `on_clear`, `on_overexert`, `on_wait`, `on_act` |
+| You, after using an ability or an equipped item's quick action | `on_ability`, `on_item` |
+| You, after an enemy resolves a move | `on_enemy_move` |
+| You, after actual health loss, including conditions | `on_health_loss` (you), `on_enemy_loss` (an enemy) |
 | An enemy | `on_hurting`, `on_miss`, `on_death` |
 
-`size` only works in `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_hurt`, `on_hurting`, and `on_wait`. [Moments](../../docs/content.md#moments) says what it is for each.
+`size` only works in `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_hurt`, `on_hurting`, and `on_wait`, `on_enemy_move`, `on_health_loss` and `on_enemy_loss`. [Moments](../../docs/content.md#moments) says what it is for each.
 
 `once_a_turn = true` makes it happen only the first time each turn. `only_if` is a script that says whether it happens at all.
 

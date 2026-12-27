@@ -22,6 +22,11 @@ func (f *Fight) blow(target Rank, why Sum, t DamageType) {
 	why = f.sheltered(*e, f.softened(e.num, why, t))
 	n := why.total()
 	defer f.afterBlow(e.num, n)()
+	defer f.lostHealth(e.num, e.Health, n, t, false)()
+	if f.swinging {
+		f.history.blows++
+		f.history.record(func(t *TurnFacts) { t.Hits++ })
+	}
 	e.Health -= n
 	hurt := Event{Kind: EnemyHurt, Target: target, Amount: n, Type: t, Sum: why}
 	if f.swinging {
@@ -164,6 +169,7 @@ func (f *Fight) hurtPlayer(by Enemy, why Sum, t DamageType) int {
 		return 0
 	}
 	through := n - blocked - dodged
+	defer f.lostHealth(You, f.Health, through, t, false)()
 	f.Health -= through
 	f.tell(by.num, Event{Kind: PlayerAttacked, Amount: through, Blocked: blocked, Type: t, Sum: why})
 	f.wasHit(You)
@@ -197,6 +203,7 @@ func (f *Fight) gainBlock(n int) {
 
 func (f *Fight) heal(n int) {
 	if n = min(f.healing(You, n), f.MaxHealth()-f.Health); n > 0 {
+		f.history.record(func(t *TurnFacts) { t.Healed += n })
 		f.Health += n
 		f.emit(Event{Kind: Healed, Amount: n})
 	}
@@ -214,6 +221,7 @@ func (f *Fight) mend(who Subject, n int) {
 	}
 	e := &f.Enemies[i]
 	if n = min(f.healing(who, n), e.MaxHealth()-e.Health); n > 0 {
+		f.history.record(func(t *TurnFacts) { t.EnemyHealed += n })
 		e.Health += n
 		f.tell(who, Event{Kind: EnemyHealed, Amount: n})
 	}
@@ -221,6 +229,7 @@ func (f *Fight) mend(who Subject, n int) {
 
 func (f *Fight) calm(n int) {
 	n = min(n, f.Exertion)
+	f.history.record(func(t *TurnFacts) { t.Recovered += n })
 	f.Exertion -= n
 	f.emit(Event{Kind: ExertionLowered, Amount: n})
 }
@@ -229,6 +238,7 @@ func (f *Fight) calm(n int) {
 func (f *Fight) tire(n int) {
 	if n = min(n, f.Limit()-f.Exertion); n > 0 {
 		f.Exertion += n
+		f.history.record(func(t *TurnFacts) { t.Forced += n; t.Peak = max(t.Peak, f.Exertion) })
 		f.emit(Event{Kind: ExertionRaised, Amount: n})
 	}
 }
