@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"knifedrop/budget"
 )
@@ -170,14 +171,19 @@ func aCopy(t *testing.T) *builder {
 	return b
 }
 
-// tryOut is a builder for the made-up class, so nothing here can touch your files or depend on them.
+// tryOut uses CopyFS so fixtures cannot overwrite game content. The editor loads
+// every class, and a real starting deck can refer to cards from unknown memories.
 func tryOut(t *testing.T) *builder {
 	t.Helper()
 	b := aCopy(t)
-	for name, text := range map[string]string{
-		memories: testMemories, classFile: testClass, cardFile: testCards, fragmentsFile: testFragments, "adventurers.lua": testPerson,
-	} {
-		put(t, filepath.Join(b.folder, name), text)
+	if err := os.CopyFS(b.folder, fstest.MapFS{
+		"cards/test_memories.lua": {Data: []byte(testMemories)},
+		"test_adventurers.lua":    {Data: []byte(testPerson)},
+		classFile:                 {Data: []byte(testClass)},
+		cardFile:                  {Data: []byte(testCards)},
+		fragmentsFile:             {Data: []byte(testFragments)},
+	}); err != nil {
+		t.Fatal(err)
 	}
 	put(t, filepath.Join(b.home, budget.File), testPrices)
 	return b
