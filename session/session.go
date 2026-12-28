@@ -56,7 +56,7 @@ func New(cat *sim.Catalog, dir string, setup headless.RunSetup) (*Session, error
 		return nil, err
 	}
 	if r.Delve != nil {
-		setup.Version = sim.RunVersion
+		setup.Version = sim.RulesVersion
 		setup.Delve.Shape = &r.Delve.Stair.Shape
 	}
 	s := &Session{Run: r, Opening: opening, Seed: setup.Seed}
@@ -154,6 +154,9 @@ func (s *Session) Catalog() *sim.Catalog { return s.Run.Catalog }
 // View and Scout keep both clients on the same projection of the live run.
 // Scouting must never record a move or advance the save.
 func (s *Session) View() player.View { return player.Look(s.Run) }
+
+// Frame leaves detailed aiming previews to the card under the pointer.
+func (s *Session) Frame() player.View { return player.Frame(s.Run) }
 
 func (s *Session) Scout(c sim.Command) player.Ahead { return player.Scout(s.Run, c) }
 

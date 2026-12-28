@@ -135,10 +135,10 @@ var askingFields = map[string]func(asking) lua.LValue{
 
 // Price is what an offer costs in memories, for one of your cards if it needs one.
 func (r *Run) Price(ware, num int) int {
-	return r.Delve.price(r.Person, Command{Index: ware, Num: num})
+	return r.Delve.price(r.Person, purchase{Index: ware, Num: num})
 }
 
-func (d *Delve) price(p *Person, c Command) int {
+func (d *Delve) price(p *Person, c purchase) int {
 	o := d.Visit.Kind(d.Catalog, c.Index)
 	if o.price == nil {
 		return o.cost
@@ -156,7 +156,7 @@ func (p *Person) ownCard(num int) int {
 }
 
 // canTake says why you can't take an offer, or returns nil if you can.
-func (d *Delve) canTake(p *Person, c Command) error {
+func (d *Delve) canTake(p *Person, c purchase) error {
 	if d.Phase != Routing {
 		return ErrNotNow
 	}
@@ -188,7 +188,7 @@ func (d *Delve) sells(i int) error {
 }
 
 // suits is whether everything it does could happen, to what you've chosen.
-func (o Offer) suits(d *Delve, p *Person, c Command) error {
+func (o Offer) suits(d *Delve, p *Person, c purchase) error {
 	for _, r := range o.does {
 		if r.allowed != nil {
 			if err := r.allowed(d, p, c); err != nil {
@@ -200,7 +200,7 @@ func (o Offer) suits(d *Delve, p *Person, c Command) error {
 }
 
 // takeOffer pays for something, and then gives it to you.
-func (v *delver) takeOffer(c Command) {
+func (v *delver) takeOffer(c purchase) {
 	d := v.Delve
 	o, price := d.Visit.Kind(v.Catalog, c.Index), d.price(v.Person, c)
 	if len(c.Give) > 0 {
@@ -263,7 +263,7 @@ func (p *Person) waysToTake(offer int, needs string) []Command {
 
 // These are what an offer can do to one of your cards.
 
-func canStar(_ *Delve, p *Person, c Command) error {
+func canStar(_ *Delve, p *Person, c purchase) error {
 	i := p.ownCard(c.Num)
 	switch {
 	case i < 0:
@@ -283,7 +283,7 @@ func (v *delver) addStar(m passing) {
 	v.emit(starred(v.Catalog, v.Cards[i]))
 }
 
-func canForget(_ *Delve, p *Person, c Command) error {
+func canForget(_ *Delve, p *Person, c purchase) error {
 	i := p.ownCard(c.Num)
 	switch {
 	case i < 0:
@@ -309,13 +309,13 @@ func (v *delver) forgetCard(m passing) {
 	v.emit(cardEvent(v.Catalog, CardForgotten, card))
 }
 
-func canCopy(_ *Delve, p *Person, c Command) error {
+func canCopy(_ *Delve, p *Person, c purchase) error {
 	return errorIf(!slices.Contains(p.OwnFragments(), c.Fragment), ErrNoFragment)
 }
 
 func (v *delver) copyFragment(m passing) { v.learn(m.chose.Fragment) }
 
-func canHoldMore(_ *Delve, p *Person, _ Command) error {
+func canHoldMore(_ *Delve, p *Person, _ purchase) error {
 	return errorIf(p.Slots >= mostSlots, ErrMostSlots)
 }
 

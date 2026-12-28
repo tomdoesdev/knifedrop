@@ -1,6 +1,5 @@
 // Display old and new movement calls through the same controls. Reading a
 // card never rewrites it, including the special targeting on step_past().
-import { hasAim } from "./action-fields.js";
 import { ranks } from "./deeds.js";
 import { make } from "./make.js";
 import { segments } from "./picker.js";
@@ -59,8 +58,8 @@ export function movementWords(deed, template, literal) {
   return allow ? words.replace(/\.$/, " even if Immobilized.") : words;
 }
 
-function help({ mode, direction, distance, first, pass }, when) {
-  if ((mode === "move" || first === "target") && !hasAim(when)) {
+function help({ mode, direction, distance, first, pass }, when, aim) {
+  if ((mode === "move" || first === "target") && !aim) {
     return "This trigger has no target. Swap two fixed ranks or choose a trigger that involves an enemy.";
   }
   if (mode === "move") {
@@ -73,7 +72,7 @@ function help({ mode, direction, distance, first, pass }, when) {
     "Choose the target when you play the card. Both ranks must be occupied.";
 }
 
-export function movementFields(deed, id, when, replace) {
+export function movementFields(deed, id, when, aim, replace) {
   const current = settings(deed);
   const { mode, first, second, pass } = current;
   function set(key, value) {
@@ -96,7 +95,7 @@ export function movementFields(deed, id, when, replace) {
       moving ? options("direction", "Direction", [["push", "Back"], ["pull", "Forward"]]) :
         options("first", "Swap", [["target", "Target"], ...rankOptions]),
       moving ? options("distance", "Ranks", distances) : options("second", "With rank", rankOptions)),
-    make("p", { class: "small quiet" }, help(current, when)),
+    make("p", { class: "small quiet" }, help(current, when, aim)),
     make("div", { class: "row" }, check("allow", "Allow moving Immobilized enemies"),
       (!when || pass) && !moving && first === "target" && second === 1 ? check("pass", "Requires player movement") : null));
 }

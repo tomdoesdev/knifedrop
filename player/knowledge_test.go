@@ -159,13 +159,47 @@ func checkQuickAction(t *testing.T, f *sim.Fight, kind sim.CommandKind, targets 
 	}
 }
 
-// Every card can target every rank. This catches repeated simulation per hover.
-func BenchmarkFullHandPreview(b *testing.B) {
+func fullHand(t testing.TB) *sim.Run {
 	s := headless.Setup{Seed: 1, Hand: slices.Repeat([]sim.CardID{"debug_hit"}, 8)}
 	for at := range sim.Rank(sim.Ranks) {
 		s.Enemies = append(s.Enemies, headless.EnemySetup{ID: "debug_ogre", At: at, Step: 1})
 	}
-	r := previewFight(b, s)
+	return previewFight(t, s)
+}
+
+// A preview belongs to its frame even if animation playback already has
+// a newer state queued. Inspecting a physical copy twice reuses its targets.
+func TestFrameOwnsItsPredictions(t *testing.T) {
+	r := fullHand(t)
+	want, frame := player.Look(r), player.Frame(r)
+	if len(frame.Hand[0].Targets) >= len(want.Hand[0].Targets) {
+		t.Fatal("idle frame simulated every possible aim")
+	}
+	if _, err := r.Apply(sim.Command{Kind: sim.PlayCard}); err != nil {
+		t.Fatal(err)
+	}
+	for i := range frame.Hand {
+		card := frame.Hand[i].Inspect()
+		if &card.Targets[0] != &card.Inspect().Targets[0] {
+			t.Fatal("repeated hover replaced its cache")
+		}
+	}
+	if !reflect.DeepEqual(want, frame) {
+		t.Fatal("deferred targets differ from the original projection")
+	}
+}
+
+func BenchmarkFrame(b *testing.B) {
+	r := fullHand(b)
+	b.ReportAllocs()
+	for b.Loop() {
+		player.Frame(r)
+	}
+}
+
+// Every card can target every rank. This catches repeated simulation per hover.
+func BenchmarkFullHandPreview(b *testing.B) {
+	r := fullHand(b)
 	b.ReportAllocs()
 	for b.Loop() {
 		player.Look(r)

@@ -141,10 +141,11 @@ type Chain struct {
 }
 
 type Card struct {
-	ID   sim.CardID `json:"id"`
-	Num  int        `json:"num"` // physical copy
-	Name string     `json:"name"`
-	Text string     `json:"text"`
+	pending *aims
+	ID      sim.CardID `json:"id"`
+	Num     int        `json:"num"` // physical copy
+	Name    string     `json:"name"`
+	Text    string     `json:"text"`
 	Face
 	Super        string           `json:"super"` // what else it does in the ranks it's super effective in, or nothing
 	Cost         int              `json:"cost"`
@@ -277,8 +278,14 @@ type Adventurer struct {
 	Signs       []sim.Signs      `json:"signs"` // what the ability does
 }
 
-// Look is how things stand now.
-func Look(r *sim.Run) View {
+// Look includes every forecast for consumers that print or serialize the whole hand.
+func Look(r *sim.Run) View { return project(r, false) }
+
+// Frame computes all visible warnings but defers other targets until Inspect.
+// Each projection owns its cache, so changing a fight cannot stale a preview.
+func Frame(r *sim.Run) View { return project(r, true) }
+
+func project(r *sim.Run, lazy bool) View {
 	f := r.Fight
 	v := View{
 		Between: r.Delve != nil && f.Outcome == sim.Won, Choices: choices(r), Row: rowOf(r), // even once you've left
@@ -286,12 +293,11 @@ func Look(r *sim.Run) View {
 		Ending: ending(r), Won: r.Outcome == sim.Won,
 
 		Adventurer: viewAdventurer(r.Adventurer.Kind(r.Catalog)), Health: r.Health, MaxHealth: r.MaxHealth(),
-		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Warning: warning(r), Toughness: r.Toughness, Threat: r.Threat,
+		Strains: r.Strains(), ExhaustedAt: sim.ExhaustedAt, Exhaustion: r.Exhaustion(), Toughness: r.Toughness, Threat: r.Threat,
 		Auras: aurasOf(r.Auras()), Deck: list(r.Deck(), display{r.Catalog}.viewDeck),
 
-		Round: f.Round, Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BackRanks: sim.BackRanks, BarSize: sim.BarSize, UsedItem: f.UsedItem, UsedAbility: f.UsedAbility, Slots: r.Slots,
-		CanAbility: f.Check(sim.Command{Kind: sim.UseAbility}) == nil,
-		Chains:     []Chain{}, Enemies: []Enemy{}, Coming: []int{}, Waiting: []string{}, GettingUp: []string{}, Placed: []Placed{}, Hand: []Card{}, Equipped: []Card{},
+		Ranks: sim.Ranks, FrontRanks: sim.FrontRanks, BackRanks: sim.BackRanks, BarSize: sim.BarSize, Slots: r.Slots,
+		Chains: []Chain{}, Enemies: []Enemy{}, Coming: []int{}, Waiting: []string{}, GettingUp: []string{}, Placed: []Placed{}, Hand: []Card{}, Equipped: []Card{},
 	}
 	v.Memories = r.Memories
 	v.showClasses(r)
@@ -299,16 +305,19 @@ func Look(r *sim.Run) View {
 		v.showLoadout(r)
 		v.Draw, v.Discard, v.Graveyard = []string{}, []string{}, []string{}
 	} else {
-		v.showFight(f)
+		v.Warning = warning(r)
+		v.showFight(f, lazy)
 	}
 	return v
 }
 
-func (v *View) showFight(f *sim.Fight) {
+func (v *View) showFight(f *sim.Fight, lazy bool) {
 	d := display{f.Catalog}
+	v.Round, v.UsedItem, v.UsedAbility = f.Round, f.UsedItem, f.UsedAbility
+	v.CanAbility = f.Check(sim.Command{Kind: sim.UseAbility}) == nil
 	v.AbilityLeft = f.AbilityLeft()
 	if f.Adventurer.Kind(f.Catalog).Active.Targeted {
-		v.AbilityTargets = targetsOf(f, sim.Command{Kind: sim.UseAbility})
+		v.AbilityTargets = targetsOf(f, sim.Command{Kind: sim.UseAbility}, fromTheFront(f), nil)
 		v.CanAbility = len(v.AbilityTargets) > 0
 	}
 	v.Locked, v.Locks, v.NextLocked = f.Locked, f.Locks(), f.NextLocked()
@@ -335,11 +344,21 @@ func (v *View) showFight(f *sim.Fight) {
 	v.Chains = list(f.Chains(), d.viewChain)
 	v.Placed = placedIn(f)
 	v.Search = list(sim.Together(f.Draw), d.viewDeck)
+	v.showHand(f, lazy)
+}
+
+func (v *View) showHand(f *sim.Fight, lazy bool) {
+	// A flat-footed player needs the result of every target to decide
+	// which cards to highlight. Otherwise one safe play settles both badges.
+	var snapshot *sim.Fight
+	if lazy && len(v.Enemies) > 1 && !v.Footing.Flat {
+		snapshot = f.Visible()
+	}
 	for i, card := range f.Hand {
-		v.Hand = append(v.Hand, cardOf(f, card, sim.Command{Kind: sim.PlayCard, Index: i}))
+		v.Hand = append(v.Hand, cardOf(f, snapshot, card, sim.Command{Kind: sim.PlayCard, Index: i}))
 	}
 	for i, card := range f.Equipped {
-		v.Equipped = append(v.Equipped, cardOf(f, card, sim.Command{Kind: sim.Activate, Index: i}))
+		v.Equipped = append(v.Equipped, cardOf(f, nil, card, sim.Command{Kind: sim.Activate, Index: i}))
 	}
 }
 
@@ -400,7 +419,7 @@ func ending(r *sim.Run) string {
 }
 
 // cardOf describes a card, and works out what you could do with it right now.
-func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
+func cardOf(f, snapshot *sim.Fight, held sim.Card, use sim.Command) Card {
 	d := display{f.Catalog}
 	card := f.Kind(held)
 	c := Card{
@@ -417,13 +436,13 @@ func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 		c.Uses = held.UsesLeft(f.Catalog)
 		c.equipment(d, card.Gear, use)
 	}
-	c.previewPlay(f, held, use)
+	c.previewPlay(f, snapshot, held, use)
 	c.Timely = c.timely(held.Fleeting(f.Catalog))
 	return c
 }
 
 // previewPlay checks the complete command for each choice.
-func (c *Card) previewPlay(f *sim.Fight, held sim.Card, use sim.Command) {
+func (c *Card) previewPlay(f, snapshot *sim.Fight, held sim.Card, use sim.Command) {
 	card := f.Kind(held)
 	switch {
 	case card.Has(sim.Unplayable):
@@ -431,10 +450,7 @@ func (c *Card) previewPlay(f *sim.Fight, held sim.Card, use sim.Command) {
 		c.Ways = waysOf(f, card.Choose)
 		c.Playable = slices.ContainsFunc(c.Ways, func(w Way) bool { return w.Works })
 	case c.Targeted:
-		c.Targets = targetsOf(f, use)
-		if card.Sets() {
-			c.addPlacements(f, use)
-		}
+		c.aimAt(f, snapshot, use, card.Sets())
 		c.Playable = len(c.Targets) > 0
 	default:
 		p, err := f.Predict(use)
@@ -455,10 +471,37 @@ func waysOf(f *sim.Fight, choices sim.Choices) []Way {
 	})
 }
 
+// Placement also targets empty spaces. It needs the entire set of
+// occupied ranks before it can offer those choices in display order.
+func (c *Card) aimAt(f, snapshot *sim.Fight, use sim.Command, sets bool) {
+	if snapshot != nil && !sets {
+		c.pending = &aims{fight: snapshot, use: use}
+	}
+	c.Targets = targetsOf(f, use, fromTheFront(f), c.pending)
+	if sets {
+		c.addPlacements(f, use)
+	}
+}
+
+type aims struct {
+	fight *sim.Fight
+	use   sim.Command
+	rest  []sim.Enemy
+}
+
+// Inspect fills the remaining targets once, in the same order as Look.
+func (c *Card) Inspect() *Card {
+	if a := c.pending; a != nil {
+		c.Targets = append(c.Targets, targetsOf(a.fight, a.use, a.rest, nil)...)
+		c.pending = nil
+	}
+	return c
+}
+
 // Cards, equipment and abilities all use one prediction per legal target.
-func targetsOf(f *sim.Fight, use sim.Command) []Target {
+func targetsOf(f *sim.Fight, use sim.Command, enemies []sim.Enemy, pending *aims) []Target {
 	targets := []Target{}
-	for _, e := range fromTheFront(f) {
+	for i, e := range enemies {
 		use.Target = e.At
 		p, err := f.Predict(use)
 		if err != nil {
@@ -471,6 +514,10 @@ func targetsOf(f *sim.Fight, use sim.Command) []Target {
 			Words: p.Words, Breaks: p.Breaks, Then: p.Then,
 			Super: use.Kind == sim.PlayCard && f.SuperAt(f.Hand[use.Index], e.At),
 		})
+		if pending != nil && !p.Then.Dies {
+			pending.rest = enemies[i+1:]
+			break
+		}
 	}
 	return targets
 }

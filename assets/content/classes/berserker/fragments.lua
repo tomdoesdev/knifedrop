@@ -6,13 +6,13 @@
 fragment {
   id = "seeing_red", class = "berserker", name = "Seeing Red", fits = "attack",
   text = "each hit does 1 more damage for every 3 exertion you have used", signs = { "exertion > +1 damage" },
-  before_attack = function(game) return math.floor(game.exertion / 3) end,
+  before_attack = exertion / 3,
 }
 
 fragment {
   id = "blood_price", class = "berserker", name = "Blood Price", fits = "attack",
   text = "this card happens twice, but you lose 2 health", signs = { "twice", "+2 hurt" },
-  before_repeat = function() return 1 end, on_play = { hurt(2) },
+  before_repeat = 1, on_play = { hurt(2) },
 }
 
 fragment {

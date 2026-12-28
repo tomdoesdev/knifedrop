@@ -87,7 +87,9 @@ Type in **Keywords** to find a [keyword](combat.md#keywords) by name or descript
 
 Under **Effects**, search for an aura and choose the entry labelled **Aura** to set its role. Auras start neutral. Their role is independent of whether they help or harm the holder. Use **Has offensive aura** or **Has defensive aura** to check a holder. Use **Is offensive** and **Is defensive** to check a card play, ability use or equipment activation. Using an item or your ability still has its own trigger.
 
-You can’t change parts written as code, such as how the Grudge Plate stores damage.
+Choose **Action list** to combine triggers. For a trigger such as **Calculate attack damage**, choose **Amount based on** to enter a fixed amount or scale it by strength, attacks or exertion. Interceptions include a required `stop()` action. Add any actions that should run when the effect stops something. **Play negative cards as** lets a negative card borrow an ordinary card’s action while the effect is active.
+
+The builder leaves custom scripts and hand-written signs in Lua. Review the wording and signs when changing the amount or action.
 
 Choose **Add action** on a card, fragment, effect, item or ability. Steps run from top to bottom. Use **Move up** to change the order.
 
@@ -176,6 +178,8 @@ A hook runs when an event happens. Check the [list of moments](../sim/moments.go
 [Example] `on_dodge` runs when a Blinded enemy misses. [Dodging with exertion](../sim/dodging.go) can prevent damage without triggering that hook.
 
 [Example] `on_guarded` runs when your block or Protection stops damage, and its amount is how much. `on_moved` runs once for each card that moves an enemy, after you’ve paid for the card. `before_scale` adds a percentage to every hit, after your other bonuses.
+
+The loader compiles [numeric modifiers](../assets/content/README.md#change-a-number) once. For example, `before_attack = n * (exertion / 4)` gives a bonus for each complete group of four exertion. At seven exertion and strength three this adds three damage to each hit.
 
 ### Stopping something
 

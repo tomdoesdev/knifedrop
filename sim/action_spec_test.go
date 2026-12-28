@@ -53,3 +53,15 @@ func exampleOptions(L *lua.LState, spec ActionSpec) []lua.LValue {
 	}
 	return []lua.LValue{options}
 }
+
+// Every priced symbol must map back to its own action deterministically.
+func TestActionSymbols(t *testing.T) {
+	for name, op := range deeds {
+		if op.Sign == "" {
+			continue
+		}
+		if got := (Sign{Means: op.Sign}).ActionName(); got != name {
+			t.Errorf("%s uses %q, already assigned to %s", name, op.Sign, got)
+		}
+	}
+}

@@ -52,14 +52,13 @@ func (h playHistory) after(cat *Catalog, c Card, target Subject, attack bool) pl
 type actionFacts struct{ lost, enemyLost int }
 
 type combatHistory struct {
-	now, last, total   TurnFacts
-	endBar             int
-	lastAction, action actionFacts
-	interrupted        bool
-	plays              playHistory
-	blows              int
-	pending            []delivery
-	trace              *[]RuleStep
+	now, last, total TurnFacts
+	endBar           int
+	lastAction       actionFacts
+	interrupted      bool
+	plays            playHistory
+	pending          []delivery
+	trace            *[]RuleStep
 }
 
 func (h combatHistory) copy() combatHistory {
@@ -99,8 +98,7 @@ func (h *combatHistory) record(change func(*TurnFacts)) {
 	change(&h.total)
 }
 
-func (h *combatHistory) startAction(k CommandKind) {
-	h.action = actionFacts{h.total.Lost, h.total.EnemyLost}
+func (h *combatHistory) startAction(k CommandKind) actionFacts {
 	switch k {
 	case UseAbility:
 		h.record(func(t *TurnFacts) { t.Abilities++ })
@@ -110,10 +108,11 @@ func (h *combatHistory) startAction(k CommandKind) {
 	if k != PlayCard {
 		h.interrupted = true
 	}
+	return actionFacts{h.total.Lost, h.total.EnemyLost}
 }
 
-func (h *combatHistory) finishAction() {
-	h.lastAction = actionFacts{h.total.Lost - h.action.lost, h.total.EnemyLost - h.action.enemyLost}
+func (h *combatHistory) finishAction(before actionFacts) {
+	h.lastAction = actionFacts{h.total.Lost - before.lost, h.total.EnemyLost - before.enemyLost}
 }
 
 // Record loss at the health write, before a lethal blow can remove or move

@@ -92,8 +92,15 @@ func (d *Delve) line(along []Stop) {
 	}
 }
 
+type route struct {
+	Kind CommandKind
+	Num  int
+}
+
+func (c Command) route() route { return route{c.Kind, c.Num} }
+
 // checkTravel says why you can't take a path, or open what's here.
-func (r *Run) checkTravel(c Command) error {
+func (r *Run) checkTravel(c route) error {
 	d := r.Delve
 	if d.Phase != Routing {
 		return ErrNotNow

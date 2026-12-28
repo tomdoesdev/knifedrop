@@ -30,7 +30,7 @@ func (f *Fight) CanChoose(c Choices, w Way) error {
 }
 
 // checkChoice also checks which cards you've asked for.
-func (f *Fight) checkChoice(card CardKind, c Command) error {
+func (f *Fight) checkChoice(card CardKind, c playInput) error {
 	if err := f.CanChoose(card.Choose, c.Way); err != nil || c.Way != Find {
 		return err
 	}

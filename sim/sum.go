@@ -77,8 +77,11 @@ func (p Part) signed() string {
 // as once for every 2 full pips.
 func (f *Fight) adding(who Subject, s Stat, times int) Sum {
 	var all Sum
-	for _, a := range f.Auras(who) {
-		all = all.with(Part{a.Adds(s) * times, a.Name})
+	for _, id := range f.activeAuras(who) {
+		a := id.Kind(f.Catalog)
+		if n := a.adds(s) * times; n != 0 {
+			all = all.and(Part{n * f.Stacks(who, id), a.Name})
+		}
 	}
 	return all
 }

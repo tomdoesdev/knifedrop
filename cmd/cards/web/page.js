@@ -55,9 +55,9 @@ const points = (n) => n.toFixed(1);
 const tones = { Weak: "weak", Strong: "strong", "On budget": "fine" };
 const toneOf = (face) => tones[face.verdict] ?? "quiet";
 
-function setCards({ cards, deeds, reactions, auras, from, prices, decks: found, classes: roles, effects: does, moments, keywords: words, old }) {
+function setCards({ cards, deeds, reactions, hooks, modifiers, auras, from, prices, decks: found, classes: roles, effects: does, moments, keywords: words, old }) {
   $("old").hidden = !old;
-  Object.assign(state, { cards, deeds, reactions, auras, from, prices, decks: found, classes: roles, effects: does, moments, keywords: words });
+  Object.assign(state, { cards, deeds, reactions, hooks, modifiers, auras, from, prices, decks: found, classes: roles, effects: does, moments, keywords: words });
   decks.forgetFights();
 }
 
@@ -104,7 +104,7 @@ function openEffects(kind, id) {
   workshop.open(kind, id);
 }
 
-const forms = { auraChoices, termChoices, cards: () => state.cards.map(({ draft, faces }) => ({ id: draft.id, name: draft.name, says: faces[0].aloud })) };
+const forms = { get hooks() { return state.hooks; }, auraChoices, termChoices, cards: () => state.cards.map(({ draft, faces }) => ({ id: draft.id, name: draft.name, says: faces[0].aloud })) };
 const classes = classTab({
   looks,
   openEffects,

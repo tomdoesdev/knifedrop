@@ -36,7 +36,7 @@ effect {
 effect {
   id = "sickly", name = "Sickly", bad = true,
   text = "healing restores half as much health",
-  before_heal = function(game, me, healing) return math.floor(healing.size / 2) end,
+  before_heal = size / 2,
   signs = { "heal > no" },
 }
 aura {

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strings"
 )
 
 // Things happen in a fight, and whatever someone has can react to them. This is every
@@ -66,7 +67,7 @@ const (
 	// This one is for an enemy's move, and not an aura. A move can also use onHurting.
 	onLand When = "on_land" // it's happened, whether or not it got past your block
 
-	// These are questions, which a script answers with a number.
+	// Numeric modifiers use a compiled expression or a custom script.
 	beforeAttack    When = "before_attack"     // how much more does each blow of their attack do?
 	beforeScale     When = "before_scale"      // and what percentage more does each blow of your attack do, on top of all that?
 	beforeBlow      When = "before_blow"       // and how much more to whoever you're about to hit?
@@ -83,7 +84,6 @@ const (
 	beforeUnbreakable When = "before_unbreakable" // how much damage breaks an attack that you couldn't?
 	beforeAbsorb      When = "before_absorb"      // how much exertion do you get back for taking in a strike yourself?
 	beforeShift       When = "before_shift"       // how far can you move something you've put in the line, instead of using your ability?
-	beforeStuck       When = "before_stuck"       // how much damage does a card that gets in your way do, if you play it as an attack?
 
 	// And with these, it means that there's no limit.
 	beforeDodgeCost When = "before_dodge_cost" // what's the most exertion that dodging an attack takes?
@@ -141,7 +141,7 @@ var moments = []momentKind{
 // asked is the moments that are only asked about. Most are asked again and again, to show
 // you what would happen, so only before_blow can be once a turn.
 var asked = []When{beforeAttack, beforeScale, beforeBlow, beforeStrike, beforeBreak, beforeCost, beforeHitBehind, beforeHit, beforeHeal,
-	beforeDodge, beforeRepeat, beforeUnbreakable, beforeAbsorb, beforeShift, beforeStuck, beforeDodgeCost, beforeDodgeRoom}
+	beforeDodge, beforeRepeat, beforeUnbreakable, beforeAbsorb, beforeShift, beforeDodgeCost, beforeDodgeRoom}
 
 // attacking is what there is to know about an attack before it's aimed at anyone, whoever's it is.
 type attacking struct {
@@ -214,7 +214,7 @@ type hooks struct {
 	does          map[When][]deed // what those are made of, unless they're scripts
 }
 
-// question is a script that only looks, or nil if there isn't one.
+// A question reads state without modifying it, even during a forecast.
 type question[T any] func(*Fight, Subject, moment) T
 
 func (h hooks) any() bool { return h.beforeApplied != nil || h.reacts() }
@@ -314,7 +314,7 @@ func (f *Fight) reacts(who Subject, r reaction, when When, m moment) {
 	if f.history.trace != nil && r.part.rule == nil {
 		f.explain(r.told(m), Rule{When: when}, "reaction", "%s · strength %d", r.part.Name, r.told(m).amount)
 	}
-	f.inTheNameOf(who, r, m, func(m moment) { r.part.on[when](f, who, m) })
+	f.inTheNameOf(who, r, when, m, func(m moment) { r.part.on[when](f, who, m) })
 }
 
 // mayReact is whether only_if and once_a_turn let it. Something that only_if stops hasn't
@@ -376,25 +376,41 @@ type reacted struct {
 
 const tooDeep = 20 // auras setting off auras
 
-// Reactions temporarily replace the source of grants and damage. Keep the
-// chain for diagnostics when two authored effects trigger each other forever.
+// reactionContext names the source of grants and damage. A nested effect
+// supersedes this source only until the original effect resumes.
 type reactionContext struct {
 	source   source
 	cause    string
 	reactsTo Subject
-	chain    []AuraID
 }
 
-// inTheNameOf restores the enclosing action even if a Lua hook fails.
-func (f *Fight) inTheNameOf(who Subject, r reaction, m moment, do func(moment)) {
-	parent := f.reactionContext
-	defer func() { f.reactionContext = parent }()
+// Keep identities during a reaction, rendering the path only on a loop.
+// Two worn copies can react independently to the very same trigger.
+type reactionStep struct {
+	when When
+	who  Subject
+	reaction
+}
+
+func (s reactionStep) String() string {
+	return fmt.Sprintf("%s[%s] %s (holder %d, item %d)", s.aura.ID, s.part.ID, s.when, s.who, s.worn)
+}
+
+func (f *Fight) inTheNameOf(who Subject, r reaction, when When, m moment, do func(moment)) {
+	defer f.leave(f.enterReaction(when, r.part.ID))
+	parent, depth := f.reactionContext, len(f.chain)
+	defer func() {
+		f.reactionContext = parent
+		f.chain = f.chain[:depth]
+	}()
+	f.chain = append(f.chain, reactionStep{when, who, r})
+	if depth >= tooDeep {
+		path := project(f.chain, reactionStep.String)
+		panic("aura chain never stops: " + strings.Join(path, " -> "))
+	}
 	f.reactionContext = reactionContext{
 		source: source{name: string(r.aura.ID), enemy: who},
-		cause:  r.part.Name, reactsTo: m.them, chain: append(parent.chain, r.aura.ID),
-	}
-	if len(f.chain) > tooDeep {
-		panic(fmt.Sprintf("aura chain %v never stops", f.chain))
+		cause:  r.part.Name, reactsTo: m.them,
 	}
 	f.withBonus(nil, func() { do(r.told(m)) })
 }
@@ -405,7 +421,7 @@ func (f *Fight) refuses(who Subject, a Aura, stacks int) bool {
 	for i := range a.parts {
 		p := &a.parts[i]
 		if p.beforeApplied != nil && !refused {
-			f.inTheNameOf(who, reaction{aura: &a, part: p}, now, func(m moment) { refused = !p.beforeApplied(f, who, m) })
+			f.inTheNameOf(who, reaction{aura: &a, part: p}, "before_applied", now, func(m moment) { refused = !p.beforeApplied(f, who, m) })
 		}
 	}
 	return refused

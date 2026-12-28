@@ -34,7 +34,7 @@ func (c Choice) Setup(cat *sim.Catalog, seed uint64) (RunSetup, error) {
 	shape := sim.TheBoard()
 	return RunSetup{
 		Seed:    seed,
-		Content: cat.Version(), Version: sim.RunVersion,
+		Content: cat.Version(), Version: sim.RulesVersion,
 		Bringing: Bringing{
 			Adventurer: c.Adventurer, Health: sim.StartingHealth,
 			Classes: Classes{Class: c.Adventurer.Kind(cat).Class},

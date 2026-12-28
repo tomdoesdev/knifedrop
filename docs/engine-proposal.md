@@ -45,9 +45,9 @@ One of Knifedrop's core design principles is that the player can always see what
 
 Currently, there are several ways of working out what an action would do.
 
-- [sim/playing.go]( /Users/tom/projects/knifedrop/sim/playing.go) handles actual card resolution.
-- [sim/forecast.go](/Users/tom/projects/knifedrop/sim/forecast.go) simulates previews.
-- [player/view.go](/Users/tom/projects/knifedrop/player/view.go) combines several different previews.
+- [sim/playing.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/playing.go) handles actual card resolution.
+- [sim/forecast.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/forecast.go) simulates previews.
+- [player/view.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/player/view.go) combines several different previews.
 - Ability previews have their own execution path.
 - Turn previews perform additional simulations.
 
@@ -103,7 +103,7 @@ The result would contain enough information to derive damage, healing, movement,
 
 Resolution would have explicit boundaries so a preview could distinguish damage caused by playing the card from damage caused by the subsequent enemy turn.
 
-I would also calculate detailed previews on demand and cache them until the game state changes. The stair already uses a similar approach through [player/stair.go](/Users/tom/projects/knifedrop/player/stair.go).
+I would also calculate detailed previews on demand and cache them until the game state changes. The stair already uses a similar approach through [player/stair.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/player/stair.go).
 
 The important invariant would be that **every deterministic prediction the interface makes must agree with actual execution**. Hidden information would remain explicitly unavailable to previews.
 
@@ -133,7 +133,7 @@ Currently we have:
 
 These concepts have legitimate purposes, but understanding how they interact requires reading a considerable portion of `sim`.
 
-Relevant files include [auras.go](/Users/tom/projects/knifedrop/sim/auras.go), [grants.go](/Users/tom/projects/knifedrop/sim/grants.go), [moments.go](/Users/tom/projects/knifedrop/sim/moments.go), [rule.go](/Users/tom/projects/knifedrop/sim/rule.go), [keeping.go](/Users/tom/projects/knifedrop/sim/keeping.go) and [stopping.go](/Users/tom/projects/knifedrop/sim/stopping.go).
+Relevant files include [auras.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/auras.go), [grants.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/grants.go), [moments.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/moments.go), [rule.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/rule.go), [keeping.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/keeping.go) and [stopping.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/stopping.go).
 
 ### What I would build instead
 
@@ -201,7 +201,7 @@ That would make questions like these much easier to answer.
 - Does an overexerted attack trigger a fragment twice?
 - What happens when an Aura grants another Aura that immediately triggers?
 
-The existing depth limit in [moments.go](/Users/tom/projects/knifedrop/sim/moments.go#L376) is a useful safeguard. I would supplement it with a trace showing the exact chain of effects that led to a resolution loop.
+The existing depth limit in [moments.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/moments.go#L376) is a useful safeguard. I would supplement it with a trace showing the exact chain of effects that led to a resolution loop.
 
 ---
 
@@ -211,7 +211,7 @@ Knifedrop is already heading in the right direction here.
 
 However, Go still knows too much about the meaning of individual gameplay effects, particularly older mechanics.
 
-For example, [uncommon_rules.go](/Users/tom/projects/knifedrop/sim/uncommon_rules.go) contains specialized behavior for particular types of card modification. There are also specialized hooks for mechanics such as dodging, repeating attacks, absorbing strikes and changing otherwise unplayable cards.
+For example, [uncommon_rules.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/uncommon_rules.go) contains specialized behavior for particular types of card modification. There are also specialized hooks for mechanics such as dodging, repeating attacks, absorbing strikes and changing otherwise unplayable cards.
 
 Some are currently only exercised by debug content.
 
@@ -225,7 +225,7 @@ The combat log reported:
 
 No attack had missed the player.
 
-This comes from [repeatReason()](/Users/tom/projects/knifedrop/sim/playing.go#L159), which tries to infer why an attack was repeated and falls back to an explanation associated with an older mechanic.
+This comes from [repeatReason()](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/playing.go#L159), which tries to infer why an attack was repeated and falls back to an explanation associated with an older mechanic.
 
 The effect that caused the repeat already has an identity. That identity should follow the action through resolution.
 
@@ -299,7 +299,7 @@ That gives us flexibility without paying the cost of running arbitrary script lo
 
 I consider this one of the most important technical debts in the project.
 
-[sim/content.go](/Users/tom/projects/knifedrop/sim/content.go#L47) currently contains global state.
+[sim/content.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/content.go#L47) currently contains global state.
 
 ```go
 var loaded *content
@@ -316,7 +316,7 @@ enemyID.Known()
 
 But it also means that the entire process shares one definition of the game.
 
-The card builder demonstrates the consequences. [cmd/cards/server.go](/Users/tom/projects/knifedrop/cmd/cards/server.go#L25) has a mutex specifically because loading content changes the rules for the whole program.
+The card builder demonstrates the consequences. [cmd/cards/server.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/cmd/cards/server.go#L25) has a mutex specifically because loading content changes the rules for the whole program.
 
 The editor also temporarily loads different content and restores the original definitions afterwards.
 
@@ -361,7 +361,7 @@ I would accept slightly more explicit code in exchange for removing this global 
 
 # 6. Separate permanent state from temporary resolution state
 
-The current [Fight structure](/Users/tom/projects/knifedrop/sim/fight.go#L38) is responsible for a considerable amount of state.
+The current [Fight structure](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/fight.go#L38) is responsible for a considerable amount of state.
 
 It contains the player's current condition, enemies, cards, history, randomness, effects and several temporary variables describing an action that is currently being resolved.
 
@@ -433,11 +433,11 @@ The existing animation system is capable of producing some very good results. Th
 
 Consider these files.
 
-- [sim/event.go](/Users/tom/projects/knifedrop/sim/event.go)
-- [cmd/game/events.go](/Users/tom/projects/knifedrop/cmd/game/events.go)
-- [cmd/game/theatre.go](/Users/tom/projects/knifedrop/cmd/game/theatre.go)
-- [cmd/game/swings.go](/Users/tom/projects/knifedrop/cmd/game/swings.go)
-- [cmd/game/doing.go](/Users/tom/projects/knifedrop/cmd/game/doing.go)
+- [sim/event.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/event.go)
+- [cmd/game/events.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/cmd/game/events.go)
+- [cmd/game/theatre.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/cmd/game/theatre.go)
+- [cmd/game/swings.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/cmd/game/swings.go)
+- [cmd/game/doing.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/cmd/game/doing.go)
 
 The simulation produces a flat list of events.
 
@@ -494,13 +494,13 @@ This would also make it easier to implement simultaneous attacks, overlapping re
 
 ### A smaller issue I would fix immediately
 
-[throwCard()](/Users/tom/projects/knifedrop/cmd/game/events.go#L177) identifies cards by their definition ID and the currently lifted card.
+[throwCard()](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/cmd/game/events.go#L177) identifies cards by their definition ID and the currently lifted card.
 
 Knifedrop already gives individual card copies unique numbers.
 
 Those identities should be used consistently throughout playback, particularly now that two copies of the same card can have different stars and memory fragments.
 
-The same principle applies to [showAura()](/Users/tom/projects/knifedrop/cmd/game/events.go#L377), which currently searches for the Aura by its displayed name.
+The same principle applies to [showAura()](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/cmd/game/events.go#L377), which currently searches for the Aura by its displayed name.
 
 Names should be available for presentation. Stable identities should determine behavior.
 
@@ -662,9 +662,9 @@ A future change should be demonstrably safe against these workloads.
 
 # 10. Simplify commands and events
 
-The current [Command structure](/Users/tom/projects/knifedrop/sim/command.go#L39) represents every possible action using one struct containing many optional fields.
+The current [Command structure](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/command.go#L39) represents every possible action using one struct containing many optional fields.
 
-The same is true of [Event](/Users/tom/projects/knifedrop/sim/event.go#L112).
+The same is true of [Event](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/event.go#L112).
 
 This is convenient initially, but it permits a considerable number of meaningless combinations.
 
@@ -713,7 +713,7 @@ There are two things I would change.
 
 ### A. Make save compatibility more deliberate
 
-The current content version is derived from the exact contents of the Lua files in [sim/content.go](/Users/tom/projects/knifedrop/sim/content.go#L233).
+The current content version is derived from the exact contents of the Lua files in [sim/content.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/content.go#L233).
 
 As a result, changing a comment in a shipped Lua file changes the content version and can invalidate a mid-combat save with recorded actions.
 
@@ -743,7 +743,7 @@ The saved command still references the original `Cheat` pointer.
 
 This is a debug-command issue, and I have no evidence that ordinary player actions are corrupting saves. It does demonstrate why command ownership should be enforced consistently.
 
-[copyCommands()](/Users/tom/projects/knifedrop/sim/save.go#L60) already handles some mutable command fields. I would centralize this responsibility for every command.
+[copyCommands()](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/save.go#L60) already handles some mutable command fields. I would centralize this responsibility for every command.
 
 ---
 
@@ -762,7 +762,7 @@ A single new gameplay operation can require changes in several places.
 - The budget calculator.
 - The editor's available controls.
 
-For example, compare [sim/deeds.go](/Users/tom/projects/knifedrop/sim/deeds.go#L93) and [cmd/cards/deeds.go](/Users/tom/projects/knifedrop/cmd/cards/deeds.go#L51).
+For example, compare [sim/deeds.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/sim/deeds.go#L93) and [cmd/cards/deeds.go](https://github.com/tomdoesdev/knifedrop/blob/086d01d683420b45735a3a6ca649dcc1bda5303b/cmd/cards/deeds.go#L51).
 
 The builder maintains its own understanding of which operations exist and which arguments they accept.
 

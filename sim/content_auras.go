@@ -219,8 +219,21 @@ func (in *interpreter) yesOrNo(d *definition, field string) question[bool] {
 	return readQuestion(in, d, field, "true or false", func(v lua.LValue) (bool, bool) { b, ok := v.(lua.LBool); return bool(b), ok })
 }
 
+// Compile ordinary modifiers into integer arithmetic. Only custom questions
+// enter the Lua interpreter during a forecast or combat.
 func (in *interpreter) howMuch(d *definition, field string) question[int] {
-	return readQuestion(in, d, field, "a whole number, 0 or more", func(v lua.LValue) (int, bool) { n, ok := whole(v); return n, ok && n >= 0 })
+	v := d.fields.RawGetString(field)
+	switch v.(type) {
+	case *lua.LNilType:
+		return nil
+	case *lua.LFunction:
+		return readQuestion(in, d, field, "a whole number, 0 or more", func(v lua.LValue) (int, bool) { n, ok := whole(v); return n, ok && n >= 0 })
+	}
+	d.read[field] = v.Type()
+	mod := modifierIn(v)
+	d.reject(mod.read == nil, "%s needs a nonnegative whole number, modifier or function", field)
+	mod.check(d, When(field))
+	return func(f *Fight, _ Subject, m moment) int { return mod.read(f, m) }
 }
 
 // checkKept makes sure that whatever an aura keeps up is real, and only ends along with it.

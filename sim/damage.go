@@ -47,12 +47,17 @@ func (f *Fight) stops(who Subject) bool {
 	return true
 }
 
-// prick is what it costs someone to hit whoever has thorns. It isn't a hit itself.
-func (f *Fight) prick(who Subject, n int) {
+// Return one combined amount so protection applies only once. The
+// contributing Lua auras name the damage even if their holder died.
+func (f *Fight) returnDamage(who Subject, why Sum) {
+	if len(why) == 0 {
+		return
+	}
+	defer f.leave(f.enterReaction(When(DamageReturned), ""))
 	was := f.cause
-	f.cause = "Thorns"
-	f.hurt(who, n, Physical)
-	f.cause = was
+	defer func() { f.cause = was }()
+	f.cause = why.names()
+	f.hurt(who, why.total(), Physical)
 }
 
 // healing is how much of some healing someone gets.

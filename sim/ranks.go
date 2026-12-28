@@ -227,3 +227,29 @@ func (id EnemyID) needsBack(cat *Catalog) bool {
 }
 
 func (id EnemyID) plan(cat *Catalog) []Move { return lookup(cat.enemies, id, "enemy").plan }
+
+// collide is pushing two enemies into each other.
+func (f *Fight) collide(pushed, into Subject) {
+	if into == You {
+		return
+	}
+	for _, who := range []Subject{pushed, into} {
+		if f.here(who) {
+			f.happens(You, onCollide, f.about(who, 0))
+		}
+	}
+}
+
+// whoIsAt is the enemy in a rank, or You if nobody's in the line there.
+func (f *Fight) whoIsAt(at Rank) Subject {
+	if i := f.enemyAt(at); i >= 0 && !at.Waiting() {
+		return f.Enemies[i].num
+	}
+	return You
+}
+
+// inLine is everyone who isn't waiting. It's for going through them when some might
+// die on the way.
+func (f *Fight) inLine() []Subject {
+	return collect(f.Enemies, func(e Enemy) (Subject, bool) { return e.num, !e.At.Waiting() })
+}

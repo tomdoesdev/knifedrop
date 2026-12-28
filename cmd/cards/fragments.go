@@ -20,14 +20,15 @@ type fragment struct {
 
 // fragmentDraft is the part of a fragment that the form can change.
 type fragmentDraft struct {
-	ID    string     `json:"id"` // for a new one, whatever the page calls it until it's saved
-	Name  string     `json:"name"`
-	Fits  string     `json:"fits"` // which sort of card it can go in, or nothing for any
-	Text  string     `json:"text"`
-	When  string     `json:"when"`
-	Does  []deed     `json:"does"`
-	Extra []reaction `json:"extra,omitempty"`
-	Was   string     `json:"was"` // its Lua when the page read it, or nothing if it's new
+	ID     string         `json:"id"` // for a new one, whatever the page calls it until it's saved
+	Name   string         `json:"name"`
+	Fits   string         `json:"fits"` // which sort of card it can go in, or nothing for any
+	Text   string         `json:"text"`
+	Answer *modifierValue `json:"answer,omitempty"`
+	When   string         `json:"when"`
+	Does   []deed         `json:"does"`
+	Extra  []reaction     `json:"extra,omitempty"`
+	Was    string         `json:"was"` // its Lua when the page read it, or nothing if it's new
 }
 
 var fragmentFields = []string{"id", "class", "name", "text", "fits"}
@@ -42,7 +43,7 @@ func (b block) fragment() fragment {
 		f.Locked = "This fragment uses custom Lua."
 		return f
 	}
-	f.When, f.Does, f.Extra = groups[0].When, groups[0].Does, groups[1:]
+	f.When, f.Answer, f.Does, f.Extra = groups[0].When, groups[0].Answer, groups[0].Does, groups[1:]
 	return f
 }
 
@@ -62,11 +63,8 @@ func (b block) moments() (does, others []string) {
 
 // lua is what it does, once it's been checked.
 func (d fragmentDraft) lua() (string, error) {
-	does, err := listOf(d.Does)
 	switch {
-	case err != nil:
-		return "", err
-	case does == "":
+	case len(d.Does) == 0 && d.Answer == nil:
 		return "", errors.New("a fragment needs to do something")
 	case strings.TrimSpace(d.Name) == "":
 		return "", errors.New("every fragment needs a name")
@@ -75,7 +73,7 @@ func (d fragmentDraft) lua() (string, error) {
 	case !isMoment(d.When):
 		return "", fmt.Errorf("the form doesn't know when %q is", d.When)
 	}
-	return does, nil
+	return d.groups()[0].body()
 }
 
 // newLua is written the same way as the rest of the fragments.
@@ -108,4 +106,6 @@ func (b block) changeFragment(d fragmentDraft) (string, error) {
 }
 
 // Keep the first reaction in the original draft fields for recovery of older local drafts.
-func (d fragmentDraft) groups() []reaction { return append([]reaction{{d.When, d.Does}}, d.Extra...) }
+func (d fragmentDraft) groups() []reaction {
+	return append([]reaction{{d.When, d.Answer, d.Does}}, d.Extra...)
+}

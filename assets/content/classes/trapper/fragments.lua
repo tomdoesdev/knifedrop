@@ -30,7 +30,7 @@ fragment {
 fragment {
   id = "patience", class = "trapper", name = "Patience", fits = "attack", keywords = { "retain" },
   text = "each hit does 1 more damage", signs = { "+1 damage" },
-  before_attack = function() return 1 end,
+  before_attack = 1,
 }
 
 fragment {

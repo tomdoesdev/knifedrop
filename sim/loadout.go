@@ -60,7 +60,7 @@ func (p *Person) gearCommands() []Command {
 // canDress is whether you have time to see to your equipment. That's as you plan a stair, or on the map.
 func (d *Delve) canDress() bool { return d.Phase == Placing || d.Phase == Routing }
 
-func (r *Run) checkLoadout(c Command) error {
+func (r *Run) checkLoadout(c gearInput) error {
 	if r.Delve == nil || !r.Delve.canDress() {
 		return ErrNotNow
 	}
@@ -80,7 +80,7 @@ func (r *Run) checkLoadout(c Command) error {
 }
 
 // dress changes only the saved selection. Ownership never moves out of Cards.
-func (p *Person) dress(c Command) {
+func (p *Person) dress(c gearInput) {
 	if c.Kind == Unequip {
 		p.Worn = slices.DeleteFunc(p.Worn, func(n int) bool { return n == c.Num })
 		return

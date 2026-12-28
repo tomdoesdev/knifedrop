@@ -5,10 +5,8 @@ import (
 )
 
 // Person is you: everything about you that lasts from one fight to the next.
-// A run and the fight you're in share one, so there's nothing to keep in step.
-//
-// A fight borrows what's in Lasting, Added, and Carried, and gives back what's left if you
-// win. Until then, they're empty.
+// The active fight and dungeon share this player. Only carryover is
+// consumed on entering combat and rebuilt from the survivors on victory.
 type Person struct {
 	Catalog    *Catalog     `json:"-"` // bound at creation or resume
 	Adventurer AdventurerID `json:"adventurer,omitempty"`
@@ -21,15 +19,20 @@ type Person struct {
 	ImbueSlots int          `json:"imbue_slots,omitempty"` // how many you can use, counting those you already do
 	Memories   int          `json:"memories"`              // you haven't spent yet
 
-	Slots   int       `json:"slots"`            // for equipment you start each fight with
-	Worn    []int     `json:"worn,omitempty"`   // permanent copy numbers, in slot order
-	Cards   []Card    `json:"cards"`            // your deck
-	Spares  []CardID  `json:"spares,omitempty"` // other copies of your equipment. copies.go explains them
-	Added   []Card    `json:"added"`            // in it too, until you deal with them
-	Carried []Placed  `json:"carried"`          // in the line when the last fight ended, and still going
-	Lasting []Lasting `json:"lasting"`          // auras that outlast a fight
+	Slots  int      `json:"slots"`            // for equipment you start each fight with
+	Worn   []int    `json:"worn,omitempty"`   // permanent copy numbers, in slot order
+	Cards  []Card   `json:"cards"`            // your deck
+	Spares []CardID `json:"spares,omitempty"` // other copies of your equipment. copies.go explains them
+	Made   int      `json:"made"`             // the last number given to a card, or to something in the line
+	carryover
+}
 
-	Made int `json:"made"` // the last number given to a card, or to something in the line
+// carryover describes the next encounter's starting conditions. Active
+// piles, grants and placements are owned entirely by their current fight.
+type carryover struct {
+	Added   []Card    `json:"added"`   // in it too, until you deal with them
+	Carried []Placed  `json:"carried"` // in the line when the last fight ended, and still going
+	Lasting []Lasting `json:"lasting"` // auras that outlast a fight
 }
 
 // StartingHealth is the most health you have, before anything lowers it.
@@ -50,7 +53,8 @@ func ForTheRun(id AuraID) Lasting {
 
 // newPerson turns names into real things.
 func newPerson(cat *Catalog, s Setup) *Person {
-	p := &Person{Catalog: cat, Adventurer: s.Adventurer, Toughness: s.MaxHealth, Health: s.Health, Threat: s.Threat, Lasting: slices.Clone(s.Lasting)}
+	p := &Person{Catalog: cat, Adventurer: s.Adventurer, Toughness: s.MaxHealth, Health: s.Health, Threat: s.Threat}
+	p.Lasting = slices.Clone(s.Lasting)
 	p.Class, p.Fragments, p.ImbueSlots = s.Class, slices.Clone(s.Fragments), s.ImbueSlots
 	p.Memories = s.Memories
 	deck := s.Deck
@@ -117,7 +121,7 @@ func (s Setup) FullHealth(cat *Catalog) int {
 
 // outsideAuras is what you have between fights.
 func (p *Person) outsideAuras() []AuraOn {
-	f := &Fight{Person: p}
+	f := &Fight{fightState: fightState{Person: p}}
 	f.bringAuras()
 	return f.Auras(You)
 }

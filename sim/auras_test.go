@@ -254,9 +254,11 @@ func TestAurasThatNeverStop(t *testing.T) {
 	f, ogre := lib.ogreFight()
 	f.giveAura(ogre, "x", 1, Term{})
 	defer func() {
-		if err := recover(); err == nil || !strings.Contains(err.(string), "never stops") {
-			t.Errorf("got %v, want it to say the aura never stops", err)
+		err := recover()
+		if err == nil || !strings.Contains(err.(string), "never stops") || !strings.Contains(err.(string), "after_removed") {
+			t.Errorf("got %v, want the repeating aura and trigger", err)
 		}
+		check.ErrorIf(t, len(f.chain) != 0 || f.action.ID != 0, "left a reaction active after failure")
 	}()
 	f.spend(ogre, "x", 1, true)
 }

@@ -25,6 +25,20 @@ func TestRandomFights(t *testing.T) {
 	check.ErrorIf(t, cleared == 0 || overexerted == 0 || pushed == 0, "want some clearing, overexerting, and pushing: %d, %d, %d", cleared, overexerted, pushed)
 }
 
+// Both public forks detach player storage. A delayed preview can survive
+// another command or an edit to the live deck, without learning draw order.
+func TestFightForks(t *testing.T) {
+	f := testCatalog().skeletonFight(1)
+	bot, visible := f.Copy(1), f.Visible()
+	check.FatalIf(t, visible.Draw != nil || visible.Discard != nil, "visible fork exposed a hidden pile")
+	check.FatalIf(t, len(bot.Draw) != len(f.Draw), "bot fork lost its draw pile")
+	card := f.Cards[0]
+	f.Cards[0].Num++
+	for _, g := range []*Fight{bot, visible} {
+		check.ErrorIf(t, g.Cards[0] != card || len(g.log) != 0, "fork retained live player state or log")
+	}
+}
+
 // sameFight is one fight played twice, checking everything that always has to be
 // true.
 type sameFight struct {

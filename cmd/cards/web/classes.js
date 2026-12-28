@@ -19,7 +19,7 @@ export function classTab({ looks, openEffects, state, ask, percent, toneOf, sent
   const find = (id) => state.classes.find((one) => one.draft.id === id);
   const saved = () => find(open);
   // whole is a class with every fragment that the form can change.
-  const whole = ({ draft, fragments }) => ({ ...draft, fragments: fragments.filter((one) => !one.locked).map(({ id, name, fits, text, when, does, extra, lua }) => ({ id, name, fits, text, when, does, extra, was: lua })) });
+  const whole = ({ draft, fragments }) => ({ ...draft, fragments: fragments.filter((one) => !one.locked).map(({ id, name, fits, text, when, does, answer, extra, lua }) => ({ id, name, fits, text, when, does, answer, extra, was: lua })) });
   const now = (id = open) => drafts.get(id)?.draft ?? whole(find(id));
 
   // question only sends the fragments that you've changed.

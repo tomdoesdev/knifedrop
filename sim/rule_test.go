@@ -125,6 +125,8 @@ func TestRuleMemorySurvivesSave(t *testing.T) {
 	restored := comeBack(t, mustSave(t, r))
 	check.FatalIf(t, !reflect.DeepEqual(r.Fight.history, restored.Fight.history), "save lost a pending reward")
 	doBoth(t, 9, r, restored, Command{Kind: EndTurn})
+	payment, ok := find(restored.Fight.log, func(e Event) bool { return e.Kind == BlockGained })
+	check.FatalIf(t, !ok || payment.Action.Effect != "debug_bank" || payment.Action.Trigger != onPlay, "lost deferred source %+v", payment.Action)
 	check.FatalIf(t, r.Fight.Block != 1 || r.Fight.Stacks(You, "protection") != 2 || len(r.Fight.history.pending) != 0, "wrong delayed payment")
 }
 

@@ -59,8 +59,17 @@ func checkFacts(t *testing.T, d *definition) {
 		if kind != lua.LTBool && kind != lua.LTNumber {
 			continue
 		}
+		// A numeric answer to a registered hook is still an aura modifier.
+		if kind == lua.LTNumber && When(field).modifier() {
+			continue
+		}
 		check.ErrorIf(t, !slices.Contains(contentFacts[d.kind], field), "%s %s.%s: use an aura or general hook for behavior", d.where, d.kind, field)
 	}
+}
+
+// Unplayed cards, maintained auras and combat modifiers share the same arithmetic.
+func (w When) modifier() bool {
+	return w == beforeBreath || w == "how_much" || slices.Contains(asked, w)
 }
 
 // Bundle the defining item and class with their supporting content. The game

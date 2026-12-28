@@ -55,7 +55,7 @@ func (cat *Catalog) NewRun(seed uint64, s RunSetup) (*Run, []Event) {
 // noFight stands in for the last fight when there wasn't one. All that matters
 // is that you won it.
 func noFight(you *Person) *Fight {
-	return &Fight{Person: you, Outcome: Won}
+	return &Fight{fightState: fightState{Person: you, Outcome: Won}}
 }
 
 // SingleFight wraps a fight that's already set up, as a run with nothing after it.
@@ -69,7 +69,7 @@ func (r *Run) Between() bool { return r.Outcome == Ongoing && r.Fight.Outcome ==
 
 // Auras lists what you have, in a fight or between them.
 func (r *Run) Auras() []AuraOn {
-	if r.Fight.Outcome == Won { // it's given everything back
+	if r.Fight.Outcome == Won {
 		return r.outsideAuras()
 	}
 	return r.Fight.Auras(You)
@@ -86,6 +86,9 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		r.events = append(r.events, r.Fight.applyChecked(c)...)
 	case c.Kind == Cheating:
 		between := r.Between()
+		if !between {
+			r.Fight.enter(Playing)
+		}
 		cheats[c.Cheat.Do].do(r, *c.Cheat)
 		if between {
 			return r.takeEvents(), nil
@@ -110,6 +113,8 @@ func (r *Run) Check(c Command) error {
 	switch {
 	case r.Outcome != Ongoing:
 		return ErrRunOver
+	case c.checkFields() != nil:
+		return errArguments
 	case c.Kind == Cheating:
 		return r.canCheat(c.Cheat)
 	case !r.Between():
@@ -181,7 +186,6 @@ func (r *Run) catchUp() {
 		return
 	}
 
-	r.Fight.giveBack()
 	r.tire()
 	switch {
 	case r.MaxHealth() <= 0:
@@ -214,7 +218,7 @@ func (r *Run) tire() {
 
 // Strains is how many are in your deck, in a fight or between them.
 func (r *Run) Strains() int {
-	if r.Fight.Outcome == Won { // it's given everything back
+	if r.Fight.Outcome == Won {
 		return r.strains()
 	}
 	return r.Fight.Strains()

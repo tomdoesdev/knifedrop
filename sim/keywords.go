@@ -86,9 +86,11 @@ func inOrder(words []Keyword) []Keyword {
 // everyKind is every card of yours that isn't only there to get in your way.
 const everyKind = "all"
 
-// rewording is a keyword that an effect gives to some of your cards, or takes away from them.
+// A rewording changes matching cards in place while its aura is active.
+// An unplayable card can borrow another card's action without changing ID.
 type rewording struct {
 	word  Keyword
+	play  CardID
 	takes bool
 	who   []string // shapes, IDs of cards, or everyKind
 }
@@ -113,15 +115,18 @@ func (r rewording) signs() Signs {
 }
 
 func (r rewording) covers(id CardID, k CardKind) bool {
+	if r.play != "" && (k.Play != nil || !k.Has(Unplayable)) {
+		return false
+	}
 	shape := k.Shape()
 	return slices.ContainsFunc(r.who, func(who string) bool {
 		return who == string(id) || k.CountsAs(Shape(who)) || who == everyKind && shape != Junk
 	})
 }
 
-// readRewordings reads give_keywords and take_keywords, such as { retain = "defend" }.
+// Keyword and action grants share the same card filters, such as { retain = "defend" }.
 func readRewordings(d *definition) []rewording {
-	return append(d.rewordings("give_keywords", false), d.rewordings("take_keywords", true)...)
+	return slices.Concat(d.rewordings("give_keywords", false), d.rewordings("take_keywords", true), d.rewordings("play_as", true))
 }
 
 func (d *definition) rewordings(field string, takes bool) []rewording {
@@ -129,8 +134,14 @@ func (d *definition) rewordings(field string, takes bool) []rewording {
 	d.each(field, func(k, v lua.LValue) { who[k.String()] = d.oneOrMore(field, v) })
 	var all []rewording
 	for _, name := range every(who) { // because Lua has no order
-		d.reject(!isKeyword(name), "there's no keyword called %q", name)
-		all = append(all, rewording{Keyword(name), takes, who[name]})
+		r := rewording{word: Keyword(name), takes: takes, who: who[name]}
+		if field == "play_as" {
+			d.reject(name == "", "play_as needs a card ID")
+			r.word, r.play = Unplayable, CardID(name)
+		} else {
+			d.reject(!isKeyword(name), "there's no keyword called %q", name)
+		}
+		all = append(all, r)
 	}
 	return all
 }
@@ -159,21 +170,38 @@ func (c content) isSort(who string) bool {
 func (in *interpreter) checkRewordings() error {
 	for _, e := range in.effects {
 		for _, r := range e.rewords {
-			if who, stray := find(r.who, func(who string) bool { return !in.isSort(who) }); stray {
-				return in.wrong("effect", string(e.ID), ": there's no card or sort of card called %q", who)
+			if err := in.checkRewording(e.ID, r); err != nil {
+				return err
 			}
 		}
 	}
 	return nil
 }
 
-// reworded is a card with whatever your effects do to its keywords. If one gives a keyword and
-// another takes it away, it's gone.
-func (f *Fight) reworded(id CardID, k CardKind) CardKind {
+func (in *interpreter) checkRewording(id EffectID, r rewording) error {
+	if r.play != "" && !in.cards[r.play].CanLendAction() {
+		return in.wrong("effect", string(id), ": play_as needs a playable card with on_use, got %q", r.play)
+	}
+	if who, stray := find(r.who, func(who string) bool { return !in.isSort(who) }); stray {
+		return in.wrong("effect", string(id), ": there's no card or sort of card called %q", who)
+	}
+	return nil
+}
+
+// Kind resolves live keyword changes and discounts on a copy. Removal
+// wins over addition, and the first play_as grant supplies the action.
+func (f *Fight) Kind(card Card) CardKind {
+	k := card.Kind(f.Catalog)
+	if card.Cheaper > 0 {
+		k.Cost = max(k.leastCost(), k.Cost-card.Cheaper)
+	}
 	var given, taken []Keyword
 	for _, r := range f.rewordings() {
 		switch {
-		case !r.covers(id, k):
+		case !r.covers(card.ID, k):
+		case r.play != "":
+			k.borrowAction(r.play.Kind(f.Catalog))
+			taken = append(taken, Unplayable)
 		case r.takes:
 			taken = append(taken, r.word)
 		default:
@@ -184,6 +212,22 @@ func (f *Fight) reworded(id CardID, k CardKind) CardKind {
 		k.Keywords = slices.DeleteFunc(inOrder(slices.Concat(k.Keywords, given)), func(w Keyword) bool { return slices.Contains(taken, w) })
 	}
 	return k
+}
+
+// CanLendAction limits play_as to ordinary immediate actions. The original
+// card still owns its keywords, lifecycle hooks and clearing rules.
+func (c CardKind) CanLendAction() bool {
+	return c.Play != nil && !c.Item() && !c.Sets() && c.Choose == (Choices{}) && !c.Has(Unplayable)
+}
+
+func (k *CardKind) borrowAction(c CardKind) {
+	k.Play, k.Targeted, k.Cost, k.Role = c.Play, c.Targeted, c.Cost, c.Role
+	k.wide, k.reach, k.swaps, k.draws, k.hits, k.guards = c.wide, c.reach, c.swaps, c.draws, c.hits, c.guards
+	k.timed, k.passes, k.step = c.timed, c.passes, c.step
+	k.Description, k.Range, k.Super, k.Critical = c.Description, c.Range, c.Super, c.Critical
+	if len(k.Description) == 0 {
+		k.Description = Description{{Text: capital(c.Text) + "."}}
+	}
 }
 
 // rewordings is everything that your effects do to keywords.

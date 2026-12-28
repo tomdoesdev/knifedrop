@@ -87,7 +87,7 @@ card {
 effect {
   id = "twice", name = "Twice",
   text = "your attack happens twice",
-  before_repeat = function() return 1 end,
+  before_repeat = 1,
   signs = { "twice" },
 }
 aura { id = "one_two", name = "One-two", lasts = 1, ends = "attack", effects = { twice = true } }

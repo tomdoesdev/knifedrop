@@ -75,6 +75,7 @@ func only(name, label, says string) deedKind {
 
 // These actions need a status holder or the context of a particular hit.
 var reactionKinds = []deedKind{
+	only("stop", "Stop the action", "Stop the action."),
 	only("hurt", "Damage the status holder", "Damage the status holder."),
 	only("mend", "Heal the status holder", "Heal the status holder."),
 	only("threat", "Add threat", "Add threat."),

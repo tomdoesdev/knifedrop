@@ -16,14 +16,14 @@ import (
 // Effect drafts contain data only. The client cannot supply Lua or file paths
 // to write. A fresh parse of the original definition controls every edit.
 type effectDraft struct {
-	ID, Name, Text string
-	Rule           sim.Rule
-	Quick          *quickAction
-	Status         *auraRole
-	Groups         []reaction
-	Adds, Only     string
-	Bad            bool
-	Once           bool
+	ID, Name, Text     string
+	Rule               sim.Rule
+	Quick              *quickAction
+	Status             *auraRole
+	Groups             []reaction
+	Adds, Only, PlayAs string
+	Bad                bool
+	Once               bool
 }
 
 type effectEntry struct {
@@ -130,7 +130,7 @@ func (d effectDraft) validateResult(debug bool) error {
 	if d.Rule.When == "" {
 		return nil
 	}
-	if d.Adds != "" || len(d.Groups) > 0 {
+	if d.Adds != "" || d.PlayAs != "" || len(d.Groups) > 0 {
 		return errors.New("choose a rule or a list of reactions")
 	}
 	return d.Rule.Validate()
@@ -199,7 +199,7 @@ func (d effectDraft) rewrite(was effectEntry) (string, error) {
 	if d.Rule.When == "" {
 		return d.nativeLua(text, was)
 	}
-	if was.Adds != "" || len(was.Groups) > 0 {
+	if was.Adds != "" || was.PlayAs != "" || len(was.Groups) > 0 {
 		return "", errCode
 	}
 	if sameRule(was.Rule, d.Rule) {

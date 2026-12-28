@@ -13,7 +13,7 @@ type Stair struct {
 	Pending *StairFight
 	Shape   Board
 	Links   [][]int // zero-based next columns, flat bottom-up slots, no top row entries
-	Picks   []Command
+	Picks   []SlotPick
 	Guard   *DelveCard
 	Steps   []StairStep
 	Echoes  []*DelveCard // standing cards waiting for the next encounter
@@ -34,7 +34,7 @@ func (s *Stair) clone() *Stair {
 	}
 	c := *s
 	c.Pending = s.Pending.clone()
-	c.Picks = cloneCommands(s.Picks)
+	c.Picks = slices.Clone(s.Picks)
 	c.Links = slices.Clone(s.Links)
 	for i, l := range c.Links {
 		c.Links[i] = slices.Clone(l)
@@ -94,7 +94,7 @@ func (s *Stair) open(i int) bool {
 	return n == 0 || slices.Contains(s.Links[s.Picks[n-1].Place-1], i%s.Shape.Wide)
 }
 
-func (r *Run) checkStair(c Command) error {
+func (r *Run) checkStair(c SlotPick) error {
 	d := r.Delve
 	s := d.Stair
 	switch {
@@ -112,7 +112,7 @@ func (r *Run) checkStair(c Command) error {
 	return d.checkSlot(c)
 }
 
-func (d *Delve) checkSlot(c Command) error {
+func (d *Delve) checkSlot(c SlotPick) error {
 	i, s := c.Place-1, d.Stair
 	if !s.Shape.has(i) || s.Shape.floorOf(i) != len(s.Picks) {
 		return ErrNoPlace
@@ -123,7 +123,7 @@ func (d *Delve) checkSlot(c Command) error {
 	return d.checkSpend(c)
 }
 
-func (d *Delve) checkSpend(c Command) error {
+func (d *Delve) checkSpend(c SlotPick) error {
 	if c.Kind == SelectSlot && c.Num == 0 {
 		return nil
 	}

@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -12,33 +13,43 @@ import (
 // Both fragments and effects use native aura hooks. This lets the game own
 // ordering, duration, per-copy limits and which events have a target.
 type reaction struct {
-	When string `json:"when"`
-	Does []deed `json:"does"`
+	When   string         `json:"when"`
+	Answer *modifierValue `json:"answer,omitempty"`
+	Does   []deed         `json:"does"`
 }
 
-// Native action lists can also run on a status holder. These extra
-// moments are unavailable to player-only numeric modifiers.
-var holderTriggers = []string{"on_applied", "before_removed", "on_time_up", "after_removed", "on_giver_died", "on_hurting", "on_miss", "on_death"}
+var hooks = sim.AuraHooks()
 
 func validReaction(when string) bool {
-	return slices.Contains(holderTriggers, when) || strings.HasPrefix(when, "on_") && slices.ContainsFunc(sim.RuleTriggers(), func(t sim.Trigger) bool { return string(t.When) == when })
+	_, ok := hooks[sim.When(when)]
+	return ok
 }
 
 func readReactions(b block, valid func(string) bool) ([]reaction, error) {
 	keys, _ := b.moments()
 	var out []reaction
 	for _, key := range keys {
-		text := b.value(key)
-		if !valid(key) || strings.Contains(text, "--") {
+		r := reaction{When: key, Does: []deed{}}
+		if !valid(key) || !r.read(b.value(key)) {
 			return nil, errCode
 		}
-		actions, err := deedsIn(text)
-		if err != nil || len(actions) == 0 {
-			return nil, errCode
-		}
-		out = append(out, reaction{key, actions})
+		out = append(out, r)
 	}
 	return out, nil
+}
+
+// Keep handwritten functions and commented action lists read-only.
+func (r *reaction) read(text string) bool {
+	if strings.Contains(text, "--") {
+		return false
+	}
+	if hooks[sim.When(r.When)].Modifier {
+		r.Answer = readAnswer(text)
+		return r.Answer != nil
+	}
+	actions, err := deedsIn(text)
+	r.Does = actions
+	return err == nil && len(actions) > 0
 }
 
 // Check names before interpolating field keys. No two sections may silently
@@ -71,7 +82,13 @@ func removeUnused(text string, old []reaction, seen map[string]bool) string {
 }
 
 func (r reaction) body() (string, error) {
-	if len(r.Does) == 0 {
+	if hooks[sim.When(r.When)].Modifier {
+		if len(r.Does) > 0 || r.Answer == nil {
+			return "", errors.New("a modifier needs one amount")
+		}
+		return r.Answer.lua()
+	}
+	if r.Answer != nil || len(r.Does) == 0 {
 		return "", errors.New("add an action to each trigger")
 	}
 	return listOf(r.Does)
@@ -80,23 +97,42 @@ func (r reaction) body() (string, error) {
 func previousList(list []reaction, when string) string {
 	for _, r := range list {
 		if r.When == when {
-			body, _ := listOf(r.Does)
+			body, _ := r.body()
 			return body
 		}
 	}
 	return ""
 }
 
+// The editor can change the common grant to all negative cards. Keep more
+// specific filters in Lua to preserve their exact card selection.
+var negativeCards = regexp.MustCompile(`^\{\s*([a-z][a-z0-9_]*)\s*=\s*"junk"\s*,?\s*\}$`)
+
+func playAs(id string) string {
+	if id == "" {
+		return ""
+	}
+	return "{ " + id + " = \"junk\" }"
+}
+
+func editableField(key string) bool {
+	return validReaction(key) || slices.Contains([]string{"id", "name", "text", "once_a_turn", "after", "only", "bad", "adds", "signs", "play_as"}, key)
+}
+
 // A native effect must be completely understood before any edit. Metadata
 // stays in place and scripts or computed fields remain read-only.
 func (e *effectEntry) native(b block) bool {
 	for _, field := range b.fields {
-		if validReaction(field.key) {
-			continue
-		}
-		if !slices.Contains([]string{"id", "name", "text", "once_a_turn", "after", "only", "bad", "adds"}, field.key) {
+		if !editableField(field.key) {
 			return false
 		}
+	}
+	if text := b.value("play_as"); text != "" {
+		found := negativeCards.FindStringSubmatch(text)
+		if found == nil {
+			return false
+		}
+		e.PlayAs = found[1]
 	}
 	groups, err := readReactions(b, validReaction)
 	if err != nil {
@@ -106,20 +142,31 @@ func (e *effectEntry) native(b block) bool {
 	e.Groups = groups
 	e.Only = unquoted(b.value("only"))
 	e.Bad = b.value("bad") == "true"
-	return len(groups) > 0 || e.Adds != ""
+	return e.checkNative() == nil
+}
+
+func (d effectDraft) checkNative() error {
+	if d.Only != "" && d.Only != "them" && d.Only != "you" {
+		return errors.New("unknown effect holder")
+	}
+	if d.PlayAs != "" && !effectID.MatchString(d.PlayAs) {
+		return errors.New("choose a card to play as")
+	}
+	if d.Adds == "" && d.PlayAs == "" && len(d.Groups) == 0 {
+		return errors.New("add a trigger or choose a stat or action")
+	}
+	return nil
 }
 
 func (d effectDraft) nativeLua(text string, was effectEntry) (string, error) {
-	if d.Only != "" && d.Only != "them" && d.Only != "you" {
-		return "", errors.New("unknown effect holder")
-	}
-	if d.Adds == "" && len(d.Groups) == 0 {
-		return "", errors.New("add a trigger or choose a stat")
+	if err := d.checkNative(); err != nil {
+		return "", err
 	}
 	if was.Rule.When != "" {
 		text = remove(text, string(was.Rule.When))
 		text = remove(text, "rule")
 	}
+	text = changed(text, "play_as", playAs(was.PlayAs), playAs(d.PlayAs), "text", " ")
 	text = changed(text, "adds", quote(was.Adds), quote(d.Adds), "text", " ")
 	text = changed(text, "only", quote(was.Only), quote(d.Only), "text", " ")
 	if d.Bad != was.Bad {

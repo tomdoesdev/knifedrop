@@ -126,7 +126,7 @@ func TestShiftingOnlySoFar(t *testing.T) {
 		f := lib.fightWith(lib.NewEnemy("debug_ogre", 0))
 		f.SetAura(You, AuraStack{Aura: "x", Stacks: reach})
 		f.Placed = []Placed{{Num: 1, Card: "debug_stand", At: 2}}
-		if err := f.canShift(Command{Kind: Shift, Index: 1, Target: 4}); !errors.Is(err, want) {
+		if err := f.canShift(aimInput{Index: 1, Target: 4}); !errors.Is(err, want) {
 			t.Errorf("moving it 2 ranks when you can move it %d: got %v, want %v", reach, err, want)
 		}
 	}
@@ -165,4 +165,42 @@ func TestBlockedSwing(t *testing.T) {
 	events := mustApply(t, f, Command{Kind: PlayCard})
 	hits := collect(events, func(e Event) (int, bool) { return e.Swing, e.Kind == HitStopped || e.Kind == EnemyHurt })
 	check.ErrorIf(t, !slices.Equal(hits, []int{1, 2, 3}), "swing numbers %v", hits)
+}
+
+// Triggering an aura inside a hit must neither advance the next swing nor
+// let the caller mistake the nested reaction for a direct card action.
+func TestContactAncestry(t *testing.T) {
+	lib := withContent(t, `
+		effect { id = "echoing", name = "Echoing", text = "?", on_hit = { gain("pulse") } }
+		aura { id = "echo", name = "Echo", effects = { echoing = true } }
+		aura { id = "pulse", name = "Pulse", text = "?", on_applied = { block(2) } }`)
+	f := lib.workshopFight("echo")
+	f.Hand = made("debug_volley")
+	c := Command{Kind: PlayCard}
+	before := f.serial
+	mustPredict(t, f, c)
+	check.FatalIf(t, f.serial != before, "preview consumed live action IDs")
+	events := mustApply(t, f, c)
+	check.FatalIf(t, len(events) < 5, "missing events %v", events)
+	play, hit, gain, block, next := events[0].Action, events[1].Action, events[2].Action, events[3].Action, events[4].Action
+	check.ErrorIf(t, play.Stage != Playing || play.Parent != 0 || !hit.Direct(play) || hit.Hit != 1, "bad opening %+v %+v", play, hit)
+	check.ErrorIf(t, gain.Parent != hit.ID || gain.Trigger != onHit || gain.Effect != "echoing", "bad gain %+v", gain)
+	check.ErrorIf(t, block.Direct(play) || block.Parent != gain.ID || block.Trigger != onApplied || block.Hit != 1, "bad reaction %+v", block)
+	check.ErrorIf(t, next.Parent != play.ID || next.Hit != 2 || next.Trigger != "", "next hit inherited a reaction %+v", next)
+}
+
+// An effect's visible name comes from Lua. Reflected damage still lands
+// once even if more than one aura contributes to the same hit.
+func TestReturnedDamageSources(t *testing.T) {
+	lib := withContent(t, `
+		effect { id = "scratch", name = "Scratch", text = "?", adds = "damage_returned" }
+		aura { id = "briars", name = "Briars", effects = { scratch = 2 } }
+		aura { id = "quills", name = "Quills", effects = { scratch = 3 } }`)
+	f := lib.workshopFight("briars", "quills")
+	events := f.pass(t)
+	hit, ok := find(events, func(e Event) bool { return e.Kind == PlayerAttacked })
+	check.FatalIf(t, !ok || hit.Action.Stage != Blow, "missing attack %v", events)
+	hurt, ok := find(events, func(e Event) bool { return e.Kind == AuraHurt })
+	check.FatalIf(t, !ok || hurt.Action.Parent != hit.Action.ID, "missing reaction %v", events)
+	check.ErrorIf(t, hurt.Text != "Briars and Quills" || hurt.Amount != 5, "wrong returned damage %v", hurt)
 }

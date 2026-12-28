@@ -11,31 +11,62 @@ import (
 
 func (f *Fight) damage(target Rank, n int, t DamageType) { f.blow(target, Sum{{N: n}}, t) }
 
-// blow is some damage that already knows where it came from.
+// A direct hit also notifies on_hit, even when an interceptor stops it.
+// Freeze its intended strength and target before resolving the actual damage.
+func (f *Fight) hit(target Rank, n int) { f.hitAs(target, n, Physical) }
+
+func (f *Fight) hitAs(target Rank, n int, t DamageType) {
+	f.resolveBlow(target, Sum{{N: n}}, t, true)
+}
+
 func (f *Fight) blow(target Rank, why Sum, t DamageType) {
+	f.resolveBlow(target, why, t, false)
+}
+
+// Every contact gets its own scope. Interception, death and the reactions
+// to the resulting loss all belong to that contact, even across a sweep.
+func (f *Fight) resolveBlow(target Rank, why Sum, t DamageType, notify bool) {
 	i := f.enemyAt(target)
-	if i < 0 || f.stops(f.Enemies[i].num) {
-		return // it died earlier in the same card, or this never hit it
+	if i < 0 {
+		return
 	}
+	defer f.leave(f.enter(Blow))
+	var hit moment
+	if notify {
+		hit = f.about(f.Enemies[i].num, f.scaled(f.bonus.with(why...)).total())
+	}
+	if !f.stops(f.Enemies[i].num) {
+		f.landBlow(i, why, t)
+	}
+	if notify {
+		f.happens(You, onHit, hit)
+	}
+}
+
+// Damage modifiers precede the health write. Resolve death or stagger
+// before health loss, then on_blow, then on_hit in the enclosing scope.
+func (f *Fight) landBlow(i int, why Sum, t DamageType) {
 	e := &f.Enemies[i]
 	why = f.scaled(why.with(f.bonus...).with(f.againstThem(e.num)...)).with(f.exposure(e.num)...)
 	why = f.sheltered(*e, f.softened(e.num, why, t))
 	n := why.total()
-	defer f.afterBlow(e.num, n)()
-	defer f.lostHealth(e.num, e.Health, n, t, false)()
+	after := f.afterBlow(e.num, n)
+	loss := f.lostHealth(e.num, e.Health, n, t, false)
 	if f.swinging {
-		f.history.blows++
+		f.landedBlows++
 		f.history.record(func(t *TurnFacts) { t.Hits++ })
 	}
 	e.Health -= n
-	f.impact(e.num, Event{Kind: EnemyHurt, Target: target, Amount: n, Type: t, Sum: why, Lethal: e.Health <= 0})
+	f.impact(e.num, Event{Kind: EnemyHurt, Target: e.At, Amount: n, Type: t, Sum: why, Lethal: e.Health <= 0})
 	if e.Health <= 0 {
 		f.strikeDown(i)
-		return
+	} else {
+		who := e.num
+		f.strain(e, n)
+		f.wasHit(who)
 	}
-	who := e.num
-	f.strain(e, n)
-	f.wasHit(who)
+	loss()
+	after()
 }
 
 // againstThem is what your auras add to a blow, because of who it's about to land on.
@@ -53,10 +84,10 @@ func (f *Fight) afterBlow(who Subject, n int) func() {
 	if !f.swinging || n == 0 {
 		return func() {}
 	}
-	m, thorns := f.about(who, n), f.extra(who, DamageReturned)
+	m, returned := f.about(who, n), f.adding(who, DamageReturned, 1)
 	return func() {
 		f.happens(You, onBlow, m)
-		f.prick(You, thorns)
+		f.returnDamage(You, returned)
 	}
 }
 
@@ -171,7 +202,10 @@ func (f *Fight) killWith(i, left int) {
 	f.endAuras(died, false, func(g grant) bool { return g.on == e.num })
 	f.endAuras(giverDied, true, func(g grant) bool { return g.from.enemy == e.num && (g.until == untilDeath || g.until == untilGuard) })
 	if do := e.kind().onDeath; do != nil {
-		f.as(source{enemy: e.num}, func() { do(f, e.num, moment{them: e.num, at: e.At}) })
+		f.as(source{enemy: e.num}, func() {
+			defer f.leave(f.enterReaction(onDeath, ""))
+			do(f, e.num, moment{them: e.num, at: e.At})
+		})
 	}
 	f.happens(You, onKill, moment{them: e.num, at: e.At, size: left})
 }
@@ -197,7 +231,7 @@ func (f *Fight) hurtPlayer(by Enemy, why Sum, less int, t DamageType) int {
 	f.Health -= through
 	f.tell(by.num, Event{Kind: PlayerAttacked, Amount: through, Blocked: blocked, Type: t, Sum: why})
 	f.wasHit(You)
-	f.prick(by.num, f.extra(You, DamageReturned))
+	f.returnDamage(by.num, f.adding(You, DamageReturned, 1))
 	if through > 0 {
 		f.wasHurt = true
 		f.happens(You, onHurt, f.about(by.num, through))

@@ -47,7 +47,7 @@ func (id AdventurerID) Kind(cat *Catalog) Adventurer {
 // AbilityLeft is per fight, whether or not you've used it this turn.
 func (f *Fight) AbilityLeft() int { return f.Adventurer.Kind(f.Catalog).Charges - f.abilitySpent }
 
-func (f *Fight) canUseAbility(c Command) error {
+func (f *Fight) canUseAbility(target Rank) error {
 	active := f.Adventurer.Kind(f.Catalog).Active
 	switch {
 	case active.Play == nil:
@@ -57,15 +57,15 @@ func (f *Fight) canUseAbility(c Command) error {
 	case f.UsedAbility:
 		return ErrAbilityTurn
 	}
-	return f.checkActive(active, c.Target)
+	return f.checkActive(active, target)
 }
 
-func (f *Fight) useAbility(c Command) {
+func (f *Fight) useAbility(target Rank) {
 	f.abilitySpent++
 	f.UsedAbility, f.AbilityUsed, f.movedBefore = true, f.AbilityLeft() == 0, len(f.moved)
 	a := f.Adventurer.Kind(f.Catalog)
 	f.emit(Event{Kind: AbilityUsed, Name: a.AbilityName})
-	f.as(source{name: string(a.ID)}, func() { a.Active.Play(f, c.Target) })
+	f.as(source{name: string(a.ID)}, func() { a.Active.Play(f, target) })
 	f.happens(You, onAbility, moment{quickRole: a.Active.actionRole()})
 	f.settle()
 }

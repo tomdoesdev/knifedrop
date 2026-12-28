@@ -1,6 +1,6 @@
 // The simulation supplies legal combinations and evaluates every draft. This
 // view owns selection and presentation only, including the trial's command list.
-import { actionRows } from "./actions.js";
+import { actionRows, switchTrigger, modifierFields } from "./actions.js";
 import { metricFields, available, presence, isFlag } from "./metrics.js";
 import { actionBar, formSection, markDraft, previewQueue } from "./editor.js";
 import { make as el } from "./make.js";
@@ -201,7 +201,7 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
   const ownerName = a => shelf.Owners.find(o => o.Kind === a.Kind && o.id === a.ID)?.name ?? a.ID;
   function acceptsCard(entry) {
     if (entry.Quick || entry.Status || entry.Only === "them") return false;
-    const cardTrigger = when => shelf.Triggers.some(t => t.When === when && t.Card);
+    const cardTrigger = when => state.hooks[when]?.Card;
     return entry.Rule.When ? cardTrigger(entry.Rule.When) : (entry.Groups ?? []).every(g => cardTrigger(g.when));
   }
 
@@ -272,7 +272,7 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
   }
 
   function actions(list, id, when) {
-    const forms = { auraChoices: () => shelf.Auras.map(statusChoice), termChoices,
+    const forms = { hooks: state.hooks, auraChoices: () => shelf.Auras.map(statusChoice), termChoices,
       cards: () => shelf.Owners.filter(o => o.Kind === "card") };
     const kinds = when ? [...state.deeds, ...state.reactions] : state.deeds;
     return actionRows(kinds, forms, list, id, (apply, redraw, typing) => editList(() => apply(list), redraw, typing), when);
@@ -280,18 +280,20 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
 
   function reactionSections() {
     const groups = draft.Groups ?? [];
-    const keys = [...shelf.Triggers.filter(t => t.When.startsWith("on_") && (!needsCard(owner) || t.Card)).map(t => t.When)];
-    if (!needsCard(owner)) keys.push(...shelf.HolderTriggers);
+    const keys = Object.keys(state.hooks).filter(key => !needsCard(owner) || state.hooks[key].Card);
     const free = keys.filter(key => !groups.some(g => g.when === key));
+    const categories = { ...triggerGroups, Modifiers: keys.filter(key => state.hooks[key].Modifier),
+      Interceptions: keys.filter(key => state.hooks[key].Stop) };
     const sections = groups.map((group,i) => formSection("Trigger " + (i + 1),
       row(fieldPicker("Trigger", keys.filter(k => k === group.when || free.includes(k)), group.when, key => {
-        if (group.does.length && !confirm("Keep these actions and check them against the new trigger?")) return refresh();
-        change(group,"when",key,true);
-      },hints.triggers,triggerGroups),
+        if ((group.does?.length || group.answer) && !confirm("Change trigger? Incompatible actions or amounts will be removed.")) return refresh();
+        editList(() => switchTrigger(state, group, key));
+      },hints.triggers,categories),
       button("Remove trigger",() => editList(() => groups.splice(i,1)))),
-      ...actions(group.does,"reaction-" + i,group.when)));
+      ...(group.answer ? [modifierFields(state, group, v => editList(() => group.answer = v))]
+        : actions(group.does, "reaction-" + i, group.when))));
     if (free.length) sections.push(button("Add trigger", () => editList(() => {
-      (draft.Groups ??= []).push({when:free.includes("on_play") ? "on_play" : free[0],does:[]});
+      (draft.Groups ??= []).push(switchTrigger(state, {}, ["on_play", "on_attack", "on_hit"].find(k => free.includes(k)) ?? free[0]));
     })));
     return sections;
   }
@@ -315,6 +317,8 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
         choice("Applies to",[["","Any holder"],["you","Player"],["them","Enemy"]],draft.Only ?? "",v => change(draft,"Only",v)),
         choice("Modify stat",stats,draft.Adds ?? "",v => change(draft,"Adds",v))),
         small("Each stack contributes the effect strength to the chosen stat."),
+        picker("Play negative cards as", [{ id: "", name: "No change" }, ...shelf.Owners.filter(o => o.CanLend)],
+          draft.PlayAs ?? "", v => change(draft, "PlayAs", v)),
         row(check("Harmful",draft.Bad,v => change(draft,"Bad",v)),check("Once per turn",draft.Once,v => change(draft,"Once",v)))),
       ...reactionSections(),
       box("In-game description",el("textarea",{id:"effect-text",rows:3,oninput:e => change(draft,"Text",e.target.value,false,true)},draft.Text)),
@@ -327,8 +331,8 @@ export function effectTab({ looks, state, ask, difference, loaded, termChoices }
   function choose(entry, attachment = noOwner()) {
     original = entry;
     templateKey = "";
-    const { ID, Name, Text, Once, Rule, Groups, Adds, Only, Bad, Quick, Status } = entry;
-    draft = structuredClone({ ID, Name, Text, Once, Rule, Groups, Adds, Only, Bad, Quick, Status });
+    const { ID, Name, Text, Once, Rule, Groups, Adds, PlayAs, Only, Bad, Quick, Status } = entry;
+    draft = structuredClone({ ID, Name, Text, Once, Rule, Groups, Adds, PlayAs, Only, Bad, Quick, Status });
     draft.Rule.Conditions ??= [];
     owner = attachment;
     status = {};

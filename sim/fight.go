@@ -33,9 +33,18 @@ const (
 	Lost    Outcome = "lost"
 )
 
-// Fight is the whole state of one fight. Everything except the random source is
-// plain data.
+// Fight owns the state needed for the next decision and one resolver for
+// the current decision. A prediction forks only the state, never the log or
+// a caller's partly resolved attack.
 type Fight struct {
+	fightState
+	resolver
+	log []Event
+}
+
+// fightState survives across commands. The run and the fight share one
+// player, so health and changes to the permanent deck are always current.
+type fightState struct {
 	*Person // you, shared with the run
 
 	Round     int
@@ -55,11 +64,7 @@ type Fight struct {
 
 	wasHurt      bool      // an attack has got past your block since your turn started
 	moved        []Subject // every enemy who's been moved since then
-	movedBefore  int       // how many of those were moved before what you're using now
 	once         []reacted // what's already happened since then, if it only can once
-	away         bool      // it isn't your turn
-	stopping     bool      // what you just used ends your turn
-	tooFar       bool      // you're overexerting, so what you're playing ends your turn
 	eased        int       // how many turns pips have been coming back for, since you last overexerted
 	left         []CardID  // what you've left standing on the board, now you've won
 	pendingDraws []handChange
@@ -84,13 +89,25 @@ type Fight struct {
 	grants     []grant     // everyone's auras
 	joined     Subject     // the last number given to an enemy
 
+	serial uint32 // last action ID issued in this fight
 	rng    *rand.Rand
-	events []Event   // what the current command has done so far
-	log    []Event   // and everything before that
 	cast   []EnemyID // everyone who's ever been in it, by their number
+}
+
+// resolver is scratch space for one command including its automatic enemy
+// response. An effect can open a nested scope without replacing the attack.
+type resolver struct {
+	action   Action
+	contacts int
+	chain    []reactionStep
+	events   []Event
 	attackContext
 	reactionContext
-	ahead int // how many turns from now something's being worked out for
+	movedBefore int  // prefix of this turn's moves made by previous commands
+	away        bool // enemy turn
+	stopping    bool // the action ends your turn
+	tooFar      bool // overexertion forces the turn to end
+	ahead       int  // distance of a future-turn query
 }
 
 var (
@@ -184,6 +201,7 @@ func (t Trial) Fight(cat *Catalog, seed uint64, s Setup, enemies []Enemy) *Fight
 		if t.EnemyHolder && len(f.Enemies) > 0 {
 			who = f.Enemies[0].num
 		}
+		f.enter(Playing)
 		f.giveAura(who, t.Grant, 1, Term{})
 		f.settle()
 		f.takeEvents()
@@ -192,15 +210,15 @@ func (t Trial) Fight(cat *Catalog, seed uint64, s Setup, enemies []Enemy) *Fight
 }
 
 func openBattle(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras, bar int, trace *[]RuleStep) (*Fight, []Event) {
-	f := &Fight{
+	f := &Fight{fightState: fightState{
 		Exertion:   bar,
 		history:    combatHistory{trace: trace},
 		Person:     you,
-		allEnemies: opening.AllEnemies,
+		allEnemies: slices.Clone(opening.AllEnemies),
 		Equipped:   you.Loadout(),
 		Outcome:    Ongoing,
 		rng:        rand.New(rand.NewPCG(seed, 0)),
-	}
+	}}
 	f.Draw = slices.DeleteFunc(slices.Concat(you.Cards, you.Added), func(c Card) bool { return slices.Contains(you.Worn, c.Num) })
 	f.Draw = append(f.Draw, you.newCards(you.auraCards())...)
 	f.Draw = append(f.Draw, you.newCards(openingCards(you.Catalog, opening.Yours))...)
@@ -210,14 +228,14 @@ func openBattle(seed uint64, you *Person, enemies []Enemy, opening OpeningAuras,
 	}
 	f.bringAuras()
 	f.carryOn(you.Carried)
-	you.Lasting, you.Added, you.Carried = nil, nil, nil // the fight has them now
+	you.carryover = carryover{} // the fight now owns independent copies
 	f.startTurn(&opening)
 	return f, f.takeEvents()
 }
 
-// giveBack returns what lasts after winning: the cards that stay in your deck, and
-// any auras that outlast the fight.
-func (f *Fight) giveBack() {
+// carryVictory builds the next encounter's starting conditions exactly
+// once at settlement, regardless of whether the fight belongs to a run.
+func (f *Fight) carryVictory() {
 	f.happens(You, onFightEnd, moment{})
 	for _, card := range slices.Concat(f.Hand, f.Draw, f.Discard) {
 		if do := card.Kind(f.Catalog).onFightEnd; do != nil {
@@ -280,11 +298,11 @@ func (f *Fight) bringGear() {
 // Keep validation and execution together. Previews, replays and player
 // commands must all agree on what can happen in a fight.
 var fightCommands = map[CommandKind]operation[Fight, Command]{
-	PlayCard:   {(*Fight).canPlay, (*Fight).play},
-	ClearCard:  {(*Fight).canClear, (*Fight).clear},
-	Activate:   {(*Fight).canUseItem, (*Fight).useItem},
-	UseAbility: {(*Fight).canUseAbility, (*Fight).useAbility},
-	Shift:      {(*Fight).canShift, (*Fight).shift},
+	PlayCard:   handle(Command.play, (*Fight).canPlay, (*Fight).play),
+	ClearCard:  handle(Command.clear, (*Fight).canClear, (*Fight).clear),
+	Activate:   handle(Command.aim, (*Fight).canUseItem, (*Fight).useItem),
+	UseAbility: handle(func(c Command) Rank { return c.Target }, (*Fight).canUseAbility, (*Fight).useAbility),
+	Shift:      handle(Command.aim, (*Fight).canShift, (*Fight).shift),
 	EndTurn:    {func(*Fight, Command) error { return nil }, func(f *Fight, _ Command) { f.stopping = true }},
 }
 
@@ -299,18 +317,35 @@ func (f *Fight) Apply(c Command) ([]Event, error) {
 
 // Run has already checked the command, including any Lua restrictions.
 func (f *Fight) applyChecked(c Command) []Event {
-	f.finishAction(f.resolve(c))
-	return f.takeEvents()
+	events := f.resolve(c, nil)
+	f.log = append(f.log, events...)
+	return events
 }
 
-// resolve runs a checked action through its last reaction. Predictions can now
-// read the damage before an enemy acts, even when the action ends the turn.
-func (f *Fight) resolve(c Command) *rest {
-	f.history.startAction(c.Kind)
+// resolve is the single path for live commands, predictions and replay.
+// A forecast reads the board once before any forced enemy response. Release
+// all temporary state even if a draft Lua hook fails.
+func (f *Fight) resolve(c Command, preview func()) []Event {
+	defer func() { f.resolver = resolver{} }()
+	f.enter(Playing)
+	before := f.history.startAction(c.Kind)
+	left, endTurn := f.playCommand(c)
+	if preview != nil {
+		preview()
+	}
+	if endTurn {
+		f.enemiesAct(left)
+	}
+	f.history.finishAction(before)
+	return f.events
+}
+
+// playCommand includes the cost of the action and any exhaustion it caused.
+func (f *Fight) playCommand(c Command) (rest, bool) {
 	enemies := len(f.Enemies)
 	fightCommands[c.Kind].do(f, c)
 	if f.Outcome != Ongoing || !f.ending() {
-		return nil
+		return rest{}, false
 	}
 	left := f.resting() // Count unplayed cards before changing Winded.
 	if f.tooFar {
@@ -318,15 +353,7 @@ func (f *Fight) resolve(c Command) *rest {
 	} else {
 		f.Winded = false
 	}
-	return &left
-}
-
-// History includes the enemy turn if the command caused one.
-func (f *Fight) finishAction(left *rest) {
-	if left != nil {
-		f.enemiesAct(*left)
-	}
-	f.history.finishAction()
+	return left, true
 }
 
 // Check says why a command isn't allowed, or returns nil if it is.
@@ -335,6 +362,9 @@ func (f *Fight) Check(c Command) error {
 		return ErrFightOver
 	}
 	if action, ok := fightCommands[c.Kind]; ok {
+		if err := c.checkFields(); err != nil {
+			return err
+		}
 		return action.check(f, c)
 	}
 	if _, ok := betweenCommands[c.Kind]; ok {
@@ -344,6 +374,7 @@ func (f *Fight) Check(c Command) error {
 }
 
 func (f *Fight) startTurn(opening *OpeningAuras) {
+	defer f.leave(f.enter(StartingTurn))
 	f.Round++
 	f.expireDiscounts()
 	f.beginHistory()
@@ -466,6 +497,7 @@ func (f *Fight) inOrder() []Enemy {
 
 // enemiesAct finishes your turn, lets the enemies act, and starts the next one.
 func (f *Fight) enemiesAct(left rest) {
+	defer f.leave(f.enter(EndingTurn))
 	f.away = true
 	if f.settle() {
 		return
@@ -512,6 +544,13 @@ func (f *Fight) finish(o Outcome) {
 	f.history.pending = nil
 	f.Health = max(0, f.Health)
 	f.emit(Event{Kind: FightEnded, Name: string(o), Amount: f.Round})
+	if o == Won {
+		// As at opening, carryover hooks are private bookkeeping. FightEnded
+		// remains the final public event even if a hook emits something.
+		end := len(f.events)
+		f.carryVictory()
+		f.events = f.events[:end]
+	}
 }
 
 // openingCards is what some auras put in your deck for the fight that's starting.

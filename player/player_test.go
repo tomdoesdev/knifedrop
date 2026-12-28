@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"knifedrop/headless"
+	"knifedrop/internal/check"
 	"knifedrop/player"
 	"knifedrop/sim"
 )
@@ -62,14 +63,15 @@ func TestChoicesWork(t *testing.T) {
 // checkChoices also notes the names of the ones that have come up.
 func checkChoices(t *testing.T, r *sim.Run, names map[string]bool) {
 	t.Helper()
-	for _, c := range player.Look(r).Choices {
-		if c.Name == "" || c.Note == "" {
-			t.Fatalf("a choice with nothing on it: %+v", c)
-		}
+	v := player.Look(r)
+	// A reload has no last fight. The board should show the same information
+	// whether we got here by winning a fight or resuming its save.
+	check.ErrorIf(t, v.Between && (v.Round != 0 || v.UsedItem || v.UsedAbility || v.Warning != ""), "the board still reports the previous fight's turn")
+	for _, c := range v.Choices {
+		check.FatalIf(t, c.Name == "" || c.Note == "", "a choice with nothing on it: %+v", c)
 		names[c.Name] = true
-		if err := r.Check(c.Command); err != nil {
-			t.Fatalf("%s: %v", c.Name, err)
-		}
+		err := r.Check(c.Command)
+		check.FatalIf(t, err != nil, "%s: %v", c.Name, err)
 	}
 }
 

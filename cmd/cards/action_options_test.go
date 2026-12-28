@@ -55,8 +55,8 @@ func TestMultipleReactions(t *testing.T) {
 	r := experiment(shelfOf(t, b, "debug"))
 	r.Draft.Rule = sim.Rule{}
 	r.Draft.Groups = []reaction{
-		{"on_attack", []deed{{"gain", []any{"protection", 3.0}}, {"block", []any{1.0, map[string]any{"value": "stacks:you:protection", "divide": 2.0, "round_up": true}}}}},
-		{"on_play", []deed{{"recover", []any{1.0}}}},
+		{"on_attack", nil, []deed{{"gain", []any{"protection", 3.0}}, {"block", []any{1.0, map[string]any{"value": "stacks:you:protection", "divide": 2.0, "round_up": true}}}}},
+		{"on_play", nil, []deed{{"recover", []any{1.0}}}},
 	}
 	v := trialOf(t, b, r).Trial
 	if o := v.Options[optionIndex(t, v, "Test tap")]; o.Block != 2 || o.Protection != 3 {
@@ -119,7 +119,7 @@ func TestFreshStatusTrial(t *testing.T) {
 	b := workshopCopy(t)
 	r := experiment(shelfOf(t, b, "debug"))
 	r.Draft.Rule = sim.Rule{}
-	r.Draft.Groups = []reaction{{"on_applied", []deed{{"block", []any{3.0}}}}, {"after_removed", []deed{{"heal", []any{1.0}}}}}
+	r.Draft.Groups = []reaction{{"on_applied", nil, []deed{{"block", []any{3.0}}}}, {"after_removed", nil, []deed{{"heal", []any{1.0}}}}}
 	if got := trialOf(t, b, r).Trial.Block; got != 3 {
 		t.Fatalf("on application: %d", got)
 	}

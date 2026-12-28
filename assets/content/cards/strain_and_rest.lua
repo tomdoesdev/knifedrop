@@ -28,6 +28,6 @@ card {
   id = "worn_out", name = "Worn Out", keywords = { "retain" },
   description = "Unplayed cards don't help you recover. Discard 2 cards to clear this.",
   clear = { cards = 2 },
-  before_breath = function() return 0 end, signs = { "no breath" },
+  before_breath = 0, signs = { "no breath" },
   text = "unplayed cards don't help you recover exertion. Discard 2 cards to clear this",
 }

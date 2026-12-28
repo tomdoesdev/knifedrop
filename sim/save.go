@@ -7,9 +7,12 @@ import (
 	"slices"
 )
 
-// RunVersion changes when a save or a recorded seed would produce a different
-// run, including changes to command numbers and the order of dungeon deals.
-const RunVersion = 25
+// File layout and deterministic rules change independently. Only the latter
+// is relevant to a recording that starts from a seed.
+const (
+	SaveVersion  = 26
+	RulesVersion = 25
+)
 
 var (
 	ErrNothingToSave = errors.New("the run is over, so there's nothing to save")
@@ -20,6 +23,7 @@ var (
 // private turn state and the exact RNG stream without serializing Lua hooks.
 type Save struct {
 	Version int    `json:"version"`
+	Rules   int    `json:"rules"`
 	Content string `json:"content"` // which cards and enemies it was made with
 
 	Seed     uint64    `json:"seed"`
@@ -35,7 +39,7 @@ type Save struct {
 // the entire Lua program and later resume with its next compilation.
 func (r *Run) snapshot() *Save {
 	s := &Save{
-		Version: RunVersion, Content: r.Catalog.Version(), Seed: r.seed, Fight: r.Number, You: *r.Person.clone(),
+		Version: SaveVersion, Rules: RulesVersion, Content: r.Catalog.Version(), Seed: r.seed, Fight: r.Number, You: *r.Person.clone(),
 		Delve: r.Delve.clone(),
 	}
 	s.You.Catalog, s.Delve.Catalog = nil, nil
@@ -94,11 +98,27 @@ func (r *Run) replay(actions []Command) error {
 	return nil
 }
 
+// Version 25 used one number for rules and layout. Its full stair
+// commands decode directly into SlotPick. Only the exact equivalent Lua
+// rewrite is safe for a mid-fight replay, never a later balance edit.
+func (s *Save) upgrade() error {
+	if s.Version == 25 && s.Rules == 0 {
+		s.Version, s.Rules = 26, 25
+		if s.Content == "41fd0d07d5e2" {
+			s.Content = "b3987e0b988f"
+		}
+	}
+	if s.Version != SaveVersion {
+		return fmt.Errorf("this save is version %d, but this game reads version %d", s.Version, SaveVersion)
+	}
+	return invalidIf(s.Rules != RulesVersion, "this save uses rules %d, but this game uses rules %d", s.Rules, RulesVersion)
+}
+
 // bind validates IDs against the supplied program. Clone the board before
 // binding so the same save can be resumed concurrently by different games.
 func (s *Save) bind(cat *Catalog) error {
-	if s.Version != RunVersion {
-		return fmt.Errorf("this save is version %d, but this game reads version %d", s.Version, RunVersion)
+	if err := s.upgrade(); err != nil {
+		return err
 	}
 	if len(s.Actions) > 0 && (!s.Fighting || s.Content != cat.Version()) {
 		return errors.New("cannot replay saved combat with different content")

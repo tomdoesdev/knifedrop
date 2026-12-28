@@ -1,6 +1,6 @@
 // The part of a class's form about its memory fragments. Each does something extra while you use
 // the card it's in.
-import { actionRows, actionText } from "./actions.js";
+import { actionRows, actionText, switchTrigger, modifierFields } from "./actions.js";
 import { settingsOf, argOf } from "./deeds.js";
 import { triggers } from "./hints.js";
 import { make } from "./make.js";
@@ -68,11 +68,11 @@ export function fragmentForms({ looks, state, saved, change, button, textBox, se
     make("p", { class: "says" }, sentence(one.text || "nothing yet")), worth(one), ...(open.has(id) ? inside(one) : []));
   }
 
-  function inside({ id, name, text, does, when, fits: sort, extra = [] }) {
+  function inside({ id, name, text, does, answer, when, fits: sort, extra = [] }) {
     const kinds = [...state.deeds, ...state.reactions];
     const typed = (key) => (value) => edit(id, (d) => { d[key] = value; }, key);
-    const moment = picker("When", state.moments.map((one) => ({ id: one.name, name: one.label, says: triggers[one.name] })), when, (key) => edit(id, (d) => { d.when = key; }));
-    const actions = actionRows(kinds, forms, does, "fragment-" + id, (apply, redraw = true, name = "") =>
+    const moment = picker("When", state.moments.map((one) => ({ id: one.name, name: one.label, says: triggers[one.name] })), when, (key) => edit(id, d => switchTrigger(state, d, key)));
+    const actions = answer ? [modifierFields(state, { answer, when }, v => edit(id, d => d.answer = v))] : actionRows(kinds, forms, does, "fragment-" + id, (apply, redraw = true, name = "") =>
       change(d => {
         const fragment = d.fragments.find(f => f.id === id);
         const generated = redraw && fragment.text === suggestion(fragment);
@@ -84,13 +84,14 @@ export function fragmentForms({ looks, state, saved, change, button, textBox, se
       make("div", { class: "row adders" }, choice("Which cards it fits", fits, sort, (value) => edit(id, (d) => { d.fits = value; })), moment),
       ...actions,
       ...extra.map((r,i) => make("section", { class:"extra-trigger" },
-        make("div", {class:"row"},picker("When", state.moments.map(m => ({id:m.name,name:m.label,says:triggers[m.name]})), r.when, v => edit(id,d => d.extra[i].when = v)),
+        make("div", {class:"row"},picker("When", state.moments.map(m => ({id:m.name,name:m.label,says:triggers[m.name]})), r.when, v => edit(id, d => switchTrigger(state, d.extra[i], v))),
           button("Remove trigger", () => edit(id,d => d.extra.splice(i,1)))),
-        ...actionRows(kinds,forms,r.does,"fragment-" + id + "-" + i,(apply,redraw = true,name = "") =>
-          change(d => apply(d.fragments.find(f => f.id === id).extra[i].does),{name,redraw}),r.when))),
+        ...(r.answer ? [modifierFields(state, r, v => edit(id, d => d.extra[i].answer = v))]
+          : actionRows(kinds,forms,r.does,"fragment-" + id + "-" + i,(apply,redraw = true,name = "") =>
+          change(d => apply(d.fragments.find(f => f.id === id).extra[i].does),{name,redraw}),r.when)))),
       button("Add trigger", () => edit(id,d => {
         const free = state.moments.find(m => ![d.when,...extra.map(e => e.when)].includes(m.name));
-        if (free) (d.extra ??= []).push({when:free.name,does:[]});
+        if (free) (d.extra ??= []).push(switchTrigger(state, {}, free.name));
       })),
       textBox(`fragment-text-${id}`, "Wording", text, typed("text"), 2), make("p", { class: "row" }, button("Suggest wording", () => edit(id, (d) => { d.text = suggestion(d); }))),
       others.length > 0 ? make("pre", {}, others.join("\n")) : "",
@@ -98,7 +99,13 @@ export function fragmentForms({ looks, state, saved, change, button, textBox, se
   }
 
   // suggestion is a first go at the wording.
-  function suggestion({ when, does, extra = [] }) {
+  function suggestion({ when, does, answer, extra = [] }) {
+    const trigger = state.moments.find(m => m.name === when).says;
+    if (answer) {
+      const form = state.modifiers.find(m => m.Key === answer.Key);
+      const number = form.Prompt ? " " + form.Prompt.toLowerCase() + " " + answer.Number : "";
+      return [trigger + " based on " + form.Label.toLowerCase() + number, ...extra.map(suggestion)].join(". ");
+    }
     const kinds = [...state.deeds, ...state.reactions];
     const says = does.map((deed) => {
       const text = actionText(kinds, deed, true);
@@ -109,7 +116,7 @@ export function fragmentForms({ looks, state, saved, change, button, textBox, se
       return text.replace(/\{(\w+)\}/g, (_, key) => named[key] ?? [amount, unit(key)].filter(Boolean).join(" "))
         .replace(/\.$/, "").replace(/^[A-Z]/, (letter) => letter.toLowerCase());
     });
-    return [state.moments.find(m => m.name === when).says + says.join(" and "), ...extra.map(suggestion)].join(". ");
+    return [trigger + says.join(" and "), ...extra.map(suggestion)].join(". ");
   }
 
   return { rows };

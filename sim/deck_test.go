@@ -50,7 +50,7 @@ func TestDeckDuringAFight(t *testing.T) {
 	if i >= 0 {
 		f.Hand = append(f.Hand, takeOut(&f.Draw, i))
 	}
-	f.clear(Command{Index: indexOf(f.Hand, "worn_out")})
+	f.clear(clearInput{Index: indexOf(f.Hand, "worn_out")})
 	if got := r.deckEntry("worn_out", "Exhausted"); got.Count != 2 || got.Cleared != 1 {
 		t.Errorf("cleared one Worn Out, but the deck says %+v", got)
 	}

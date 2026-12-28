@@ -7,6 +7,37 @@ import { waysHelp } from "./hints.js";
 import { make } from "./make.js";
 import { choice, deedPicker, picker, place, segments } from "./picker.js";
 
+// Both editors use the hooks returned by the loader. Keep compatible actions
+// across trigger changes and add the one required action for an interceptor.
+export function switchTrigger(state, group, when) {
+  const hook = state.hooks[when];
+  group.when = when;
+  if (hook.Modifier) {
+    group.does = [];
+    if (!amounts(state, when).some(form => form.Key === group.answer?.Key)) group.answer = { Key: "fixed", Number: 1 };
+  } else {
+    delete group.answer;
+    group.does = (group.does ?? []).filter(d => d.name !== "stop");
+    if (hook.Stop) group.does.unshift({ name: "stop", args: [] });
+  }
+  return group;
+}
+
+function amounts(state, when) {
+  return state.modifiers.filter(form => state.hooks[when].Size || !form.Size);
+}
+
+// Only send the selected arithmetic form and number. Lua stays on the server.
+export function modifierFields(state, { when, answer }, update) {
+  const forms = amounts(state, when);
+  const selected = forms.find(form => form.Key === answer.Key);
+  return make("div", { class: "row" },
+    choice("Amount based on", forms.map(form => [form.Key, form.Label]), answer.Key, key => update({ Key: key, Number: 1 })),
+    selected.Prompt ? make("label", { class: "rule-field" }, make("span", {}, selected.Prompt),
+      make("input", { type: "number", min: answer.Key === "fixed" ? 0 : 1, max: 10000, value: answer.Number,
+        onchange: event => update({ ...answer, Number: Number(event.target.value) }) })) : "");
+}
+
 const rankChoices = ranks.map(n => [n, String(n)]);
 
 // Movement involves individual ranks, whereas area effects use a range.
@@ -34,7 +65,7 @@ export function actionRows(kinds, forms, list, prefix, edit, when) {
     const remove = make("button", { type: "button", "aria-label": "Remove: " + title,
       onclick: () => edit(rows => rows.splice(at, 1)) }, "Remove");
     const fields = ways[0].name === "push"
-      ? movementFields(deed, key, when, next => edit(rows => { rows[at] = next; }))
+      ? movementFields(deed, key, when, hasAim(forms, when), next => edit(rows => { rows[at] = next; }))
       : parameters(deed, at, key, asks, ways);
     // Keep the controls for moving the entire action out of its parameters.
     return make("div", { class: "effect deed", role: "group", "aria-label": title },
@@ -85,6 +116,7 @@ export function actionRows(kinds, forms, list, prefix, edit, when) {
   const allowed = ({ ways: [first] }) => {
     switch (first.name) {
       case "end_turn": return !when;
+      case "stop": return forms.hooks[when]?.Stop && !list.some(d => d.name === "stop");
       case "spill": return when === "on_kill";
       case "damage_beside": return when === "on_hit";
       case "damage_behind": return false; // available through Who to
@@ -93,8 +125,8 @@ export function actionRows(kinds, forms, list, prefix, edit, when) {
   };
   const add = deedPicker("Add action", kinds.filter(allowed), way => edit(rows => {
     const fallback = { damage:"damage_all", apply:"gain" }[way.name];
-    const next = newDeed(!hasAim(when) && fallback ? wayOf(kinds, fallback) : way);
-    if (!hasAim(when) && next.name === "delay") next.args.push({target:"all"});
+    const next = newDeed(!hasAim(forms, when) && fallback ? wayOf(kinds, fallback) : way);
+    if (!hasAim(forms, when) && next.name === "delay") next.args.push({target:"all"});
     if (next.name === "apply") next.args.push({target:"selected"});
     if (next.name === "add_to_hand") next.args[0] = forms.cards()[0]?.id ?? "";
     rows.push(next);

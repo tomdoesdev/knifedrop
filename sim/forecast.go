@@ -7,22 +7,32 @@ import (
 
 // Copy is an exact copy, except for what future shuffles will do.
 func (f *Fight) Copy(seed uint64) *Fight {
-	g := f.copyVisible(seed)
+	g := f.fork(f.Person.clone(), seed)
 	g.Draw, g.Discard = slices.Clone(f.Draw), slices.Clone(f.Discard)
 	return g
 }
 
-// Predictions may spend the cards in hand, but cannot know what a draw or
-// reshuffle would bring. Don't copy piles we would only discard.
-func (f *Fight) copyVisible(seed uint64) *Fight {
-	c, you := *f, *f.Person // your deck is shared, because whatever changes it makes a new one
-	c.Person = &you
+// Visible freezes the public fight for previews that may be requested
+// after play has advanced. Never retain a draw order or live random stream.
+func (f *Fight) Visible() *Fight { return f.fork(f.Person.clone(), 0) }
+
+// Internal predictions are short lived. Combat replaces the permanent
+// deck on write, so each target can share it until its forecast completes.
+func (f *Fight) prediction() *Fight {
+	you := *f.Person
+	return f.fork(&you, 0)
+}
+
+// Only Copy restores the hidden piles. No copy inherits the active
+// resolver or the caller's Lua trace.
+func (f *Fight) fork(you *Person, seed uint64) *Fight {
+	c := Fight{fightState: f.fightState}
+	c.Person = you
 	c.Draw, c.Discard = nil, nil
 	c.history = f.history.copy()
-	c.struck, c.chain = slices.Clone(f.struck), slices.Clone(f.chain)
 	c.pendingDraws = slices.Clone(f.pendingDraws)
 	c.rng = rand.New(rand.NewPCG(seed, 0))
-	c.events, c.log, c.cast = nil, nil, slices.Clone(f.cast)
+	c.cast = slices.Clone(f.cast)
 	c.Enemies, c.grants, c.Placed = slices.Clone(f.Enemies), slices.Clone(f.grants), slices.Clone(f.Placed)
 	c.played, c.fallen, c.once, c.moved = slices.Clone(f.played), slices.Clone(f.fallen), slices.Clone(f.once), slices.Clone(f.moved)
 	for _, pile := range []*[]Card{&c.Equipped, &c.Hand, &c.Graveyard} {
@@ -46,24 +56,30 @@ func (f *Fight) Predict(c Command) (Prediction, error) {
 	if err := f.Check(c); err != nil {
 		return Prediction{}, err
 	}
-	g := f.copyVisible(0)
-	if c.Way == Find && c.Kind == PlayCard && f.Kind(f.Hand[c.Index]).Choose.Find > 0 {
+	g := f.prediction()
+	if c.Way == Find && f.Kind(f.Hand[c.Index]).Choose.Find > 0 {
 		// Preserve upgrades on the selected cards without exposing other draws.
 		draw := slices.Clone(f.Draw)
 		for _, id := range c.Find {
 			g.Draw = append(g.Draw, takeOut(&draw, indexOf(draw, id)))
 		}
 	}
-	left := g.resolve(c)
+	var p Prediction
+	g.resolve(c, func() { p = f.immediate(c, g) })
+	p.Then = f.after(g)
+	return p, nil
+}
+
+// immediate compares the original board with the instant before any enemy
+// response. A pushed enemy keeps its identity even after a swap.
+func (f *Fight) immediate(c Command, g *Fight) Prediction {
 	who := f.whoIsAt(c.Target)
 	p := Prediction{Losses: f.losses(g), Breaks: f.breakable(c.Target) && g.broke(who)}
 	if c.Kind == PlayCard {
 		card := f.Hand[c.Index]
 		p.Words = f.Kind(card).against(g.events, who, card)
 	}
-	g.finishAction(left)
-	p.Then = f.after(g)
-	return p, nil
+	return p
 }
 
 func (f *Fight) breakable(target Rank) bool {
@@ -119,14 +135,14 @@ func (f *Fight) barNow() *Bar {
 func (f *Fight) PreviewTurn() TurnPreview {
 	t := TurnPreview{Coming: f.laterAttacks()}
 	if f.Outcome == Ongoing {
-		g := f.stop(0)
-		t.Loses, t.Dies, t.Dodges = max(0, f.Health-g.Health), g.Outcome == Lost, dodgedIn(g.events)
+		g, events := f.stop(0)
+		t.Loses, t.Dies, t.Dodges = max(0, f.Health-g.Health), g.Outcome == Lost, dodgedIn(events)
 		t.next = g.barNow()
 		if t.Dies {
 			// Show the full amount to block, even past the lethal blow.
-			g = f.stop(plenty)
+			_, events = f.stop(plenty)
 		}
-		t.Coming[0] = hurtIn(g.events)
+		t.Coming[0] = hurtIn(events)
 	}
 	if t.next != nil {
 		t.NextBar = t.next.Used
@@ -137,11 +153,10 @@ func (f *Fight) PreviewTurn() TurnPreview {
 }
 
 // stop runs the ordinary end-turn command without recording a public log.
-func (f *Fight) stop(extraHealth int) *Fight {
-	g := f.copyVisible(0)
+func (f *Fight) stop(extraHealth int) (*Fight, []Event) {
+	g := f.prediction()
 	g.Health += extraHealth
-	g.finishAction(g.resolve(Command{Kind: EndTurn}))
-	return g
+	return g, g.resolve(Command{Kind: EndTurn}, nil)
 }
 
 // plenty is more health than any turn could take.

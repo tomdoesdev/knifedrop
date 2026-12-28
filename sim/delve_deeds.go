@@ -25,7 +25,7 @@ type rowAction struct {
 	on         holder // a grant uses the Aura's own words, duration and icon
 	leader     bool
 	needs      string
-	allowed    func(*Delve, *Person, Command) error
+	allowed    func(*Delve, *Person, purchase) error
 	apply      func(*delver, int)
 	choose     func(*delver, passing)
 }
@@ -43,7 +43,7 @@ type passing struct {
 	from string     // its name
 	card *DelveCard // nil for a stop on the map
 
-	chose Command // for an offer
+	chose purchase // for an offer
 }
 
 // The rules look for these, to know which stop goes down, which offer gives a card a star, and when

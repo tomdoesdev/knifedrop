@@ -10,7 +10,7 @@ adventurer {
 
 effect {
   id = "marta", name = "Marta's passive", text = "your attacks do {n} more damage for every 4 exertion you have used",
-  before_attack = function(game, me, attack) return attack.amount * math.floor(game.exertion / 4) end, signs = { "exertion > +n damage" },
+  before_attack = n * (exertion / 4), signs = { "exertion > +n damage" },
 }
 
 adventurer {

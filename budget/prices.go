@@ -62,14 +62,6 @@ func (p *Prices) Fragment(id sim.FragmentID) (points float64, ok bool) {
 	return points, ok
 }
 
-// called is what a card's Lua calls something, if that isn't what its sign is called.
-var called = map[string]string{
-	sim.SignBreathing: "recover",
-	sim.SignBonusCard: "draw_bonus",
-	sim.SignSwapping:  "step_past",
-	sim.SignExerting:  "tire",
-}
-
 const (
 	discount = "discount" // the next card costs less
 	loud     = "loud"     // playing it adds threat
@@ -113,10 +105,7 @@ func nameOf(s sim.Sign) string {
 	if s.Means == sim.SignExerting && s.N < 0 {
 		return discount
 	}
-	if name, ok := called[s.Means]; ok {
-		return name
-	}
-	return s.Means
+	return s.ActionName()
 }
 
 func oneOf(names []string) func(string) bool {

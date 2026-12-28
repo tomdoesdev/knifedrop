@@ -47,15 +47,15 @@ var comparisons = map[string]func(int, int) bool{
 	"<=": func(a, b int) bool { return a <= b },
 }
 
-// Keep lifecycle hooks and interceptors in Lua until the editor can express
-// their holder, return type and cancellation semantics.
+// These triggers belong to native aura hooks. They need holder, lifetime
+// or cancellation semantics beyond the single-action Rule form.
 func scriptOnly(w When) string {
 	switch w {
 	case onDeath, onGiverDied, onHurting, onMiss:
 		return "requires an enemy holder"
 	case onApplied, beforeRemoved, afterRemoved, onTimeUp:
 		return "requires aura lifecycle context"
-	case beforeStrike, beforeBreak, beforeHitBehind, beforeHit, beforeHeal, beforeDodge, beforeUnbreakable, beforeAbsorb, beforeShift, beforeStuck, beforeDodgeCost, beforeDodgeRoom:
+	case beforeStrike, beforeBreak, beforeHitBehind, beforeHit, beforeHeal, beforeDodge, beforeUnbreakable, beforeAbsorb, beforeShift, beforeDodgeCost, beforeDodgeRoom:
 		return "specialized modifier"
 	}
 	if slices.Contains(stoppable, w) {

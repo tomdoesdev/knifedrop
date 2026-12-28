@@ -266,7 +266,7 @@ aura { id = "debug_stomping", name = "Debug Stomping", max_stacks = 99, effects 
 effect {
   id = "debug_snagging", name = "Debug Snagging", text = "each turn, your first hit on an enemy you moved does {n} more damage", signs = { "drag > +n damage" },
   only_if = function(game, me, hit) return hit.moved end,
-  before_blow = function(game, me, hit) return hit.amount end, once_a_turn = true,
+  before_blow = n, once_a_turn = true,
 }
 aura { id = "debug_snagging", name = "Debug Snagging", max_stacks = 99, effects = { debug_snagging = 1 } }
 

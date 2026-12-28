@@ -105,11 +105,64 @@ const (
 	RowMatters       // Text is how it changed the fight that's starting
 )
 
+// Stage identifies the part of combat responsible for an event. These
+// describe rule boundaries, independent of animation timing.
+type Stage uint8
+
+const (
+	Playing Stage = iota + 1
+	Blow
+	Reacting
+	EndingTurn
+	EnemyMove
+	StartingTurn
+)
+
+// Action is the branch of a combat result that produced an event. IDs
+// belong to one fight. Reactions inherit the contact that set them off.
+type Action struct {
+	ID, Parent uint32
+	Hit        int // one-based contact within this command, including blocked blows
+	Stage      Stage
+	Trigger    When
+	Effect     EffectID
+}
+
+// Direct excludes effects triggered by the action, even when both have
+// the same content ID. A direct blow is part of its parent's action.
+func (a Action) Direct(parent Action) bool {
+	return a.ID == parent.ID || a.Stage == Blow && a.Parent == parent.ID
+}
+
+// enter and leave bracket nested actions without building an event tree.
+// Each event carries its ancestry, so the flat result stays in rule order.
+func (f *Fight) enter(stage Stage) Action {
+	parent := f.action
+	f.serial++
+	f.action.ID, f.action.Parent, f.action.Stage = f.serial, parent.ID, stage
+	if stage == Blow {
+		f.contacts++
+		f.action.Hit = f.contacts
+	}
+	return parent
+}
+
+// A nested reaction replaces the current trigger, but keeps the contact
+// to which it belongs. Delayed rules use their original effect identity.
+func (f *Fight) enterReaction(when When, id EffectID) Action {
+	parent := f.enter(Reacting)
+	f.action.Trigger, f.action.Effect = when, id
+	return parent
+}
+
+func (f *Fight) leave(parent Action) { f.action = parent }
+
 // Event is one thing that happened. Which fields are set depends on the kind.
 //
 // Names are only for telling the player. To show what happened, use Who and
 // Card, because there could be two Skeletons, or two Punches.
 type Event struct {
+	Action  Action
 	Kind    EventKind
 	Name    string
 	Who     Subject // the enemy it's about. It's You for anything about you, or nobody
@@ -137,6 +190,7 @@ func cardEvent(cat *Catalog, kind EventKind, c Card) Event {
 }
 
 func (f *Fight) emit(e Event) {
+	e.Action = f.action
 	if f.history.trace != nil {
 		f.traceStatus(e)
 	}
@@ -154,7 +208,7 @@ func (f *Fight) tell(who Subject, e Event) {
 
 func (f *Fight) takeEvents() []Event {
 	events := f.events
-	f.events = nil
+	f.resolver = resolver{}
 	f.log = append(f.log, events...)
 	return events
 }

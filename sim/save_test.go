@@ -196,7 +196,7 @@ func TestSavesThatCannotWork(t *testing.T) {
 				s.Delve.Row[i].ID = "rats"
 			}
 		},
-		"invalid saved stair journey": func(s *Save) { s.Delve.Stair.Picks = []Command{{Kind: SelectSlot, Place: 999}} },
+		"invalid saved stair journey": func(s *Save) { s.Delve.Stair.Picks = []SlotPick{{Kind: SelectSlot, Place: 999}} },
 		"nothing to choose from":      func(s *Save) { s.Delve.Phase = Choosing },
 		`needs a card called "patio"`: func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"patio"}, Picks: 1}} },
 		"an invalid reward":           func(s *Save) { s.Delve.Found = []Found{{Cards: []CardID{"debug_hit"}, Picks: 2}} },
@@ -221,10 +221,47 @@ func TestSavesThatCannotWork(t *testing.T) {
 func TestKeepPreservesDistinctCopies(t *testing.T) {
 	cat := testCatalog()
 	f, _ := cat.NewFight(12, Setup{Health: 50, MaxHealth: 50, Deck: []CardID{"debug_well_rested"}, Added: []CardID{"debug_well_rested"}}, []Enemy{cat.NewEnemy("debug_target", 0)})
-	f.giveBack()
+	f.finish(Won)
 	if len(f.Added) != 1 || f.Added[0].Num == f.Cards[0].Num {
 		t.Fatal(f.Added)
 	}
 	f.keep(f.Added[0].Num)
 	check.NoError(t, f.Person.checkCopies())
+}
+
+// Old saves contain full commands for stair selections. The narrower
+// format keeps their identity and replays only known, equivalent rules.
+func TestSaveUpgrade(t *testing.T) {
+	cat := testCatalog()
+	r := cat.twoFights(1, Setup{Health: 50, Deck: testDeck()})
+	mustDo(t, r, Command{Kind: EndTurn})
+	old := mustSave(t, r)
+	old.Version, old.Rules = 25, 0
+	again, _, err := throughJSON(t, old).Continue(cat)
+	check.NoError(t, err)
+	check.FatalIf(t, stateOf(again) != stateOf(r), "old save replay changed the fight")
+	current := mustSave(t, again)
+	check.FatalIf(t, current.Version != SaveVersion || current.Rules != RulesVersion, "resaving did not update both revisions")
+	old.Content = "41fd0d07d5e2"
+	check.NoError(t, old.upgrade())
+	check.FatalIf(t, old.Content != "b3987e0b988f", "missing compiled-modifier migration")
+	current.Rules++
+	_, _, err = current.Continue(cat)
+	check.FatalIf(t, err == nil || !strings.Contains(err.Error(), "rules"), "accepted incompatible rules")
+}
+
+// Invalid modifiers must fail before any state, hook or recording changes.
+func TestCommandsRejectStrayFields(t *testing.T) {
+	r := testCatalog().twoFights(1, Setup{Health: 50, Deck: testDeck()})
+	before := stateOf(r)
+	for _, c := range []Command{
+		{Kind: EndTurn, Target: 1}, {Kind: EndTurn, Fragment: "extra"},
+		{Kind: PlayCard, Discard: []int{1}}, {Kind: PlayCard, Find: []CardID{"debug_tap"}},
+		{Kind: Activate, Cheat: &Cheat{}}, {Kind: Shift, Give: []CardID{"debug_tap"}},
+		{Kind: UseAbility, Index: 1}, {Kind: Cheating, Num: 1},
+	} {
+		_, err := r.Apply(c)
+		check.FatalIf(t, err != errArguments, "malformed command %+v returned %v", c, err)
+	}
+	check.FatalIf(t, before != stateOf(r) || len(mustSave(t, r).Actions) != 0, "invalid command changed play")
 }

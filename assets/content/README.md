@@ -206,6 +206,8 @@ give_keywords = { retain = "attack" }
 take_keywords = { expend = "all" }
 ```
 
+An unplayable card can borrow another card’s immediate action while an effect is active. For example, `play_as = { punch = "junk" }` lets you spend the cost of Punch to play a negative card as Punch. It keeps its identity and its own clearing and discard rules. Choose a card with an `on_use` action.
+
 ## Classes, fragments, and stars
 
 **A class** is whose cards and fragments you're offered. One with a `deck` can start a run. One without can only be your second. `always` is true in every fight, and it's written like an aura:
@@ -346,12 +348,20 @@ A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `befor
 
 **If it's always the same amount, use `adds`,** such as `adds = "damage_dealt"`: `damage_dealt`, `damage_taken`, `damage_stopped`, `damage_returned`, `extra_turns`, `fewer_turns`, `breath_gained`, `breath_lost`, `max_health_lost`.
 
-**If it depends on something, answer a question** with a script that returns a whole number:
+**Answer a question** with a nonnegative whole number or a formula. Use `n` for strength times stacks, `size` for the event amount, `attacks` for attacks already played this turn and `exertion` for the current bar. A division rounds down where you write it. Use a positive whole number for its divisor.
+
+```lua
+before_attack = n * (exertion / 4)  -- n per full group of 4
+before_hit = n * size / 100         -- prevent n percent of incoming damage
+before_repeat = 1                   -- repeat the attack once
+```
+
+`size` is available for `before_hit`, `before_hit_behind`, `before_heal`, `before_break`, `before_unbreakable` and `before_breath`. A card’s `before_breath` has no effect strength. For unusual calculations, a Lua function can still return a whole number.
 
 | About | Questions |
 |---|---|
 | Damage | `before_attack`, `before_scale` (a percentage), `before_blow`, `before_strike`, `before_break`, `before_unbreakable`, `before_hit_behind`, `before_hit` (on an enemy that has it) |
-| Cards | `before_cost`, `before_repeat`, `before_stuck`, `before_breath` (only on a bad card) |
+| Cards | `before_cost`, `before_repeat`, `before_breath` (only on a bad card) |
 | Dodging | `before_dodge`, `before_dodge_cost`, `before_dodge_room` |
 | The rest | `before_heal`, `before_absorb`, `before_shift` |
 

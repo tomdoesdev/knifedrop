@@ -4,35 +4,35 @@ import "slices"
 
 // Board operations also settle any encounters or outcomes they trigger.
 // Gear changes only touch the player and need no board pass.
-func onBoard(check func(*Run, Command) error, do func(*delver, Command)) operation[Run, Command] {
-	return operation[Run, Command]{check, func(r *Run, c Command) { r.delve(func(v *delver) { do(v, c) }) }}
+func onBoard[P any](read func(Command) P, check func(*Run, P) error, do func(*delver, P)) operation[Run, Command] {
+	return handle(read, check, func(r *Run, c P) { r.delve(func(v *delver) { do(v, c) }) })
 }
 
-var selectSlot = onBoard((*Run).checkStair, func(v *delver, c Command) {
+var selectSlot = onBoard(Command.slot, (*Run).checkStair, func(v *delver, c SlotPick) {
 	s := v.Delve.Stair
-	s.Picks = append(s.Picks, c.clone())
+	s.Picks = append(s.Picks, c)
 })
 
 var betweenCommands = map[CommandKind]operation[Run, Command]{
-	Equip:      {(*Run).checkLoadout, (*Run).dress},
-	Unequip:    {(*Run).checkLoadout, (*Run).dress},
-	Merge:      {(*Run).checkLoadout, (*Run).merge},
-	Imbue:      {func(r *Run, c Command) error { return r.CanImbue(c.Fragment, c.Num) }, (*Run).imbue},
-	PickCard:   onBoard(func(r *Run, c Command) error { return r.Delve.canPick(c.Num) }, func(v *delver, c Command) { v.pick(c.Num) }),
-	Reroll:     onBoard(func(r *Run, _ Command) error { return r.Delve.canReroll() }, func(v *delver, _ Command) { v.reroll() }),
-	TakeOffer:  onBoard(func(r *Run, c Command) error { return r.Delve.canTake(r.Person, c) }, (*delver).takeOffer),
-	TakePath:   onBoard((*Run).checkTravel, func(v *delver, c Command) { v.takePath(c.Num) }),
-	OpenUp:     onBoard((*Run).checkTravel, func(v *delver, _ Command) { v.openUp() }),
+	Equip:      handle(Command.gear, (*Run).checkLoadout, (*Run).dress),
+	Unequip:    handle(Command.gear, (*Run).checkLoadout, (*Run).dress),
+	Merge:      handle(Command.gear, (*Run).checkLoadout, (*Run).merge),
+	Imbue:      handle(Command.imbue, func(r *Run, c imbueInput) error { return r.CanImbue(c.Fragment, c.Num) }, (*Run).imbue),
+	PickCard:   onBoard(func(c Command) int { return c.Num }, func(r *Run, n int) error { return r.Delve.canPick(n) }, (*delver).pick),
+	Reroll:     {func(r *Run, _ Command) error { return r.Delve.canReroll() }, func(r *Run, _ Command) { r.delve((*delver).reroll) }},
+	TakeOffer:  onBoard(Command.offer, func(r *Run, c purchase) error { return r.Delve.canTake(r.Person, c) }, (*delver).takeOffer),
+	TakePath:   onBoard(Command.route, (*Run).checkTravel, func(v *delver, c route) { v.takePath(c.Num) }),
+	OpenUp:     onBoard(Command.route, (*Run).checkTravel, func(v *delver, _ route) { v.openUp() }),
 	SelectSlot: selectSlot, ReplaceSlot: selectSlot, ForceSlot: selectSlot,
-	UndoPick: onBoard((*Run).checkStair, func(v *delver, _ Command) {
+	UndoPick: onBoard(Command.slot, (*Run).checkStair, func(v *delver, _ SlotPick) {
 		s := v.Delve.Stair
 		s.Picks = s.Picks[:len(s.Picks)-1]
 	}),
-	CommitLine: onBoard((*Run).checkStair, func(v *delver, _ Command) {
+	CommitLine: onBoard(Command.slot, (*Run).checkStair, func(v *delver, _ SlotPick) {
 		v.lockStair()
 		v.walkStair()
 	}),
-	WalkOn: onBoard((*Run).checkStair, func(v *delver, _ Command) { v.walkStair() }),
+	WalkOn: onBoard(Command.slot, (*Run).checkStair, func(v *delver, _ SlotPick) { v.walkStair() }),
 }
 
 // commands lists what the board might allow.

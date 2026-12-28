@@ -53,7 +53,9 @@ func (g *given) finish() {
 func (in *interpreter) deedWords() map[string]lua.LValue {
 	means := map[string]lua.LValue{}
 	number := in.L.NewTable()
-	in.L.SetFuncs(number, map[string]lua.LGFunction{"__mul": multiply(number)})
+	in.L.SetFuncs(number, map[string]lua.LGFunction{"__mul": multiply(number), "__div": divide(number)})
+	means["exertion"] = &lua.LUserData{Value: modifier{read: func(f *Fight, _ moment) int { return f.Exertion }}, Metatable: number}
+	means["attacks"] = &lua.LUserData{Value: modifier{read: func(f *Fight, _ moment) int { return f.attacks }}, Metatable: number}
 	for _, r := range []relative{byStrength, bySize} {
 		means[string(r)] = &lua.LUserData{Value: quantity{fixed: 1, by: []relative{r}}, Metatable: number}
 	}
@@ -73,10 +75,15 @@ func (in *interpreter) deedWords() map[string]lua.LValue {
 func multiply(number *lua.LTable) lua.LGFunction {
 	return func(L *lua.LState) int {
 		a, b := quantityIn(L.Get(1)), quantityIn(L.Get(2))
-		if a.fixed < 1 || b.fixed < 1 {
-			L.RaiseError("n and size can only be multiplied by a whole number, 1 or more, or by each other")
+		if a.fixed > 0 && b.fixed > 0 {
+			return answer(L, &lua.LUserData{Value: quantity{fixed: a.fixed * b.fixed, by: slices.Concat(a.by, b.by)}, Metatable: number})
 		}
-		return answer(L, &lua.LUserData{Value: quantity{fixed: a.fixed * b.fixed, by: slices.Concat(a.by, b.by)}, Metatable: number})
+		x, y := modifierIn(L.Get(1)), modifierIn(L.Get(2))
+		if x.read == nil || y.read == nil {
+			L.RaiseError("n and size can only be multiplied by a whole number, 1 or more, or by another modifier")
+		}
+		m := modifier{uses: slices.Concat(x.uses, y.uses), read: func(f *Fight, m moment) int { return x.read(f, m) * y.read(f, m) }}
+		return answer(L, &lua.LUserData{Value: m, Metatable: number})
 	}
 }
 

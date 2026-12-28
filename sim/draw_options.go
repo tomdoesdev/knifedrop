@@ -74,3 +74,12 @@ func drawDeed(g *given) deed {
 	}
 	return deed{draws: true, do: some(q, yours(change.draw)), say: words("draw %d "+noun, q), show: several(sign, q)}
 }
+
+// drawSoon draws some cards. If it isn't your turn, you get them when it is, so they can't
+// change what was in your hand as you ended it.
+func (f *Fight) drawSoon(n int) { handChange{}.draw(f, n) }
+
+// setUp is the original shorthand for one discounted bonus draw.
+func (f *Fight) setUp(cheaper int) {
+	handChange{bonus: true, filter: Attack, cheaper: cheaper}.draw(f, 1)
+}

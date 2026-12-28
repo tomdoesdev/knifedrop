@@ -16,7 +16,7 @@ adventurer {
 
 effect {
   id = "debug_marta", name = "Debug Marta's passive", text = "your attacks do {n} more damage for every 4 exertion you have used",
-  before_attack = function(game, me, attack) return attack.amount * math.floor(game.exertion / 4) end, signs = { "exertion > +n damage" },
+  before_attack = n * (exertion / 4), signs = { "exertion > +n damage" },
 }
 
 adventurer {
@@ -30,7 +30,7 @@ aura { id = "debug_striker", name = "Debug Striker", max_stacks = 1, effects = {
 effect {
   id = "debug_relentless", name = "Debug Relentless",
   text = "each of your hits counts as {n} more damage towards breaking an attack",
-  before_break = function(game, me, blow) return blow.amount end, signs = { "+n break" },
+  before_break = n, signs = { "+n break" },
 }
 
 -- Dodging.
@@ -44,7 +44,7 @@ effect {
 effect {
   id = "debug_dodges", name = "Debug Dodges",
   text = "you dodge attacks. Each {n} damage you dodge uses 1 exertion",
-  before_dodge = function(game, me, dodge) return dodge.amount end,
+  before_dodge = n,
   signs = { "dodge" },
 }
 
@@ -63,7 +63,7 @@ aura {
 -- Keep a zero dodge allowance until Blind restores the active form.
 effect {
   id = "debug_no_dodge", name = "Flat-footed", bad = true,
-  before_dodge = function() return 0 end,
+  before_dodge = 0,
   text = "you can't dodge",
   signs = { "no dodge" },
 }
@@ -75,7 +75,7 @@ aura {
 effect {
   id = "debug_weaving", name = "Debug Weaving",
   text = "dodging an attack costs at most {n} exertion",
-  before_dodge_cost = function(game, me, dodge) return dodge.amount end,
+  before_dodge_cost = n,
   signs = { "dodge > n exertion" },
 }
 
@@ -99,7 +99,7 @@ effect {
 effect {
   id = "debug_twice", name = "Debug Twice",
   text = "your attack happens twice",
-  before_repeat = function() return 1 end,
+  before_repeat = 1,
   signs = { "twice" },
 }
 
@@ -160,7 +160,7 @@ aura { id = "debug_toe_to_toe", name = "Debug Toe to toe", max_stacks = 1, effec
 effect {
   id = "debug_toe_to_toe", name = "Debug Toe to toe",
   text = "you can also break quick attacks. Do as much damage as the attack would do to you",
-  before_unbreakable = function(game, me, attack) return attack.size end,
+  before_unbreakable = size,
   signs = { "end_turn damage > break" },
 }
 
@@ -170,7 +170,7 @@ aura { id = "debug_worked_up", name = "Debug Worked up", max_stacks = 1, effects
 effect {
   id = "debug_worked_up", name = "Debug Worked up",
   text = "your attacks do {n} more damage for every 2 exertion you have used",
-  before_attack = function(game, me, attack) return attack.amount * math.floor(game.exertion / 2) end, signs = { "exertion > +n damage" },
+  before_attack = n * (exertion / 2), signs = { "exertion > +n damage" },
 }
 
 aura { id = "debug_second_wind", name = "Debug Second wind", max_stacks = 1, effects = { debug_second_wind = 4 } }
@@ -187,11 +187,12 @@ effect {
   on_wait = { gain("fierce", n * size, "attack") },
 }
 
+card { id = "debug_toss", name = "Debug Toss", cost = 1, description = "Deal {damage}.", on_use = { damage(7) } }
 aura { id = "debug_bad_habits", name = "Debug Bad habits", max_stacks = 1, effects = { debug_bad_habits = 7 } }
 effect {
   id = "debug_bad_habits", name = "Debug Bad habits",
   text = "you can play negative cards, such as Strain, as attacks that do {n} damage. They stay in your deck",
-  before_stuck = function(game, me, card) return card.amount end,
+  play_as = { debug_toss = "junk" },
   signs = { "bad_card > n damage" },
 }
 
@@ -223,7 +224,7 @@ effect {
   id = "debug_avalanche", name = "Debug Avalanche",
   text = "each attack costs {n} less for every attack you have already played this turn",
   only_if = function(game, me, card) return card.is_attack end,
-  before_cost = function(game, me, card) return card.amount * game.attacks end, signs = { "attack_card > -n exertion" },
+  before_cost = n * attacks, signs = { "attack_card > -n exertion" },
 }
 
 aura { id = "debug_titan", name = "Debug Titan", max_stacks = 1, effects = { debug_titan = 5 } }
@@ -315,7 +316,7 @@ effect {
 effect {
   id = "debug_charge", name = "Debug Charge",
   text = "Debug Strike does {n} more damage",
-  before_strike = function(game, me, strike) return strike.amount end, signs = { "later > +n damage" },
+  before_strike = n, signs = { "later > +n damage" },
 }
 
 aura { id = "debug_charged", name = "Debug Charged", max_stacks = 30, effects = { debug_charge = 1 } }
@@ -324,7 +325,7 @@ aura { id = "debug_eye_of_the_storm", name = "Debug Eye of the storm", max_stack
 effect {
   id = "debug_eye_of_storm", name = "Debug Eye of the storm",
   text = "you can use Debug Strike on yourself to recover up to {n} exertion",
-  before_absorb = function(game, me, strike) return strike.amount end,
+  before_absorb = n,
   signs = { "later > n breath" },
 }
 
@@ -348,7 +349,7 @@ aura { id = "debug_shifting_ground", name = "Debug Shifting ground", max_stacks 
 effect {
   id = "debug_shifting", name = "Debug Shifting",
   text = "instead of your ability, you can move something you have placed",
-  before_shift = function() return 5 end,
+  before_shift = 5,
   signs = { "quick > step" },
 }
 
@@ -442,7 +443,7 @@ aura {
 
 effect {
   id = "debug_guarded", name = "Debug Guarded", text = "hits on it do {n}% less damage",
-  before_hit = function(game, me, hit) return math.floor(hit.size * hit.amount / 100) end, signs = { "hurt > block" },
+  before_hit = n * size / 100, signs = { "hurt > block" },
 }
 aura { id = "debug_guarded", name = "Debug Guarded", lasts = 3, ends = "guard", effects = { debug_guarded = 75 } }
 
@@ -451,7 +452,7 @@ aura { id = "debug_guarded", name = "Debug Guarded", lasts = 3, ends = "guard", 
 effect {
   id = "sheltering", name = "Sheltering",
   text = "hits on anyone behind it do {n}% less damage, unless it's off balance or Stunned",
-  before_hit_behind = function(game, me, hit) return math.floor(hit.size * hit.amount / 100) end,
+  before_hit_behind = n * size / 100,
   signs = { "others > block" },
 }
 aura { id = "taunting", name = "Taunting", effects = { sheltering = 75 } }

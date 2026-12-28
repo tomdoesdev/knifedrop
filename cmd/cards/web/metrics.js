@@ -63,7 +63,7 @@ const arithmetic = ["value","divide","round_up","add","minimum","cap"];
 export function scaling(when, target, settings, forms, set, rawAmount, id, quantity) {
   const keys = [...common];
   if (when) keys.unshift("strength");
-  if (["on_hit","on_blow","on_break","on_kill","on_hurt","on_hurting","on_enemy_loss","on_health_loss","on_enemy_move","on_wait"].includes(when)) keys.unshift("size");
+  if (when && forms.hooks[when]?.Size) keys.unshift("size");
   if (target) keys.push("target_health","target_loss");
   const options = keys.map(id => ({ id, name: measure(id), says: values[id] }));
   const choices = [{ id: "", name: "Fixed amount" }, ...options];

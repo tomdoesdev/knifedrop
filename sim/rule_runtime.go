@@ -118,7 +118,7 @@ var ruleFacts, factReaders = func() ([]string, map[string]factReader) {
 		readers[string(kind)] = func(_ *Fight, m moment) int { return oneIf(m.damage == kind) }
 	}
 	readers["repeat"] = func(f *Fight, _ moment) int { return oneIf(f.repeated) }
-	readers["blow_number"] = func(f *Fight, _ moment) int { return f.history.blows + 1 }
+	readers["blow_number"] = func(f *Fight, _ moment) int { return f.landedBlows + 1 }
 	readers["health_before"] = func(_ *Fight, m moment) int { return m.before }
 	readers["health_after"] = func(_ *Fight, m moment) int { return max(0, m.before-m.size) }
 	readers["target_loss"] = func(f *Fight, m moment) int { return f.history.now.targets[m.them] }
@@ -232,7 +232,7 @@ func conditionLabel(cat *Catalog, value string) string {
 // Conditions run through only_if so a failed comparison never takes the
 // once-per-turn slot. Modifiers can be queried freely before committing.
 func (r Rule) matches(f *Fight, who Subject, m moment) bool {
-	if who != You || r.Do == "first_hit" && f.history.blows > 0 {
+	if who != You || r.Do == "first_hit" && f.landedBlows > 0 {
 		return false
 	}
 	for _, c := range r.Conditions {
@@ -268,6 +268,7 @@ type delivery struct {
 	round     int
 	rule      Rule
 	origin    source
+	effect    EffectID
 	target    Subject
 	amount    int
 	equipment int
@@ -285,7 +286,7 @@ func (r Rule) react(f *Fight, _ Subject, m moment) {
 	if len(f.history.pending) >= 256 {
 		panic(fmt.Sprintf("aura %s: too many delayed effects in one fight", m.aura))
 	}
-	f.history.pending = append(f.history.pending, delivery{f.Round + 1, r, f.source, m.them, n, m.equipment})
+	f.history.pending = append(f.history.pending, delivery{f.Round + 1, r, f.source, f.action.Effect, m.them, n, m.equipment})
 	f.explain(m, r, "remember", "%d for %s turn", n, r.Delay)
 }
 
@@ -335,7 +336,10 @@ func (f *Fight) deliver() {
 	})
 	for _, d := range due {
 		f.explain(moment{aura: AuraID(d.origin.name)}, d.rule, "deliver", "%d %s", d.amount, d.rule.Do)
-		f.as(d.origin, func() { d.rule.apply(f, d.target, d.amount) })
+		f.as(d.origin, func() {
+			defer f.leave(f.enterReaction(d.rule.When, d.effect))
+			d.rule.apply(f, d.target, d.amount)
+		})
 		if f.settle() {
 			return
 		}

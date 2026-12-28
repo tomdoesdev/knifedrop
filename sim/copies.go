@@ -101,7 +101,7 @@ func (r *Run) canMerge(c Card) error {
 }
 
 // merge turns spares into a star. The piece stays in its slot, if it's in one.
-func (r *Run) merge(c Command) {
+func (r *Run) merge(c gearInput) {
 	i := r.ownCard(c.Num)
 	card := r.Cards[i]
 	r.drop(slices.Repeat([]CardID{card.ID}, r.Delve.Plan().Loot.ToMerge(card)))
@@ -176,7 +176,7 @@ func (v *delver) keepPiece(id CardID) {
 }
 
 // canSwap is whether you could give up these spares for something on sale.
-func (d *Delve) canSwap(p *Person, c Command) error {
+func (d *Delve) canSwap(p *Person, c purchase) error {
 	ware, o := d.Visit.Wares[c.Index], d.Visit.Kind(d.Catalog, c.Index)
 	if o.Swap == 0 || len(c.Give) != o.Swap {
 		return ErrNoSwap

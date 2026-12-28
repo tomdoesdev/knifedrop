@@ -2,7 +2,7 @@ package sim
 
 import "slices"
 
-func (f *Fight) canPlay(c Command) error {
+func (f *Fight) canPlay(c playInput) error {
 	switch {
 	case f.Winded:
 		return ErrWinded
@@ -13,13 +13,15 @@ func (f *Fight) canPlay(c Command) error {
 	switch {
 	case c.Way == Absorb && f.Absorbs(held) == 0:
 		return ErrNotTaken
-	case c.Way == Absorb || held.Kind(f.Catalog).Item():
-		return nil // worn from the hand, equipment needs no slot
+	case c.Way == Absorb:
+		return nil
+	case held.Kind(f.Catalog).Item():
+		return errorIf(c.Way != "", ErrNoChoice) // worn from the hand, equipment needs no slot
 	}
 	return f.canPlayCard(f.Kind(held), c)
 }
 
-func (f *Fight) canPlayCard(card CardKind, c Command) error {
+func (f *Fight) canPlayCard(card CardKind, c playInput) error {
 	if card.Play == nil || card.Has(Unplayable) {
 		return ErrUnplayable
 	}
@@ -29,10 +31,10 @@ func (f *Fight) canPlayCard(card CardKind, c Command) error {
 	if card.Choose != (Choices{}) {
 		return f.checkChoice(card, c)
 	}
-	return nil
+	return errorIf(c.Way != "", ErrNoChoice)
 }
 
-func (f *Fight) play(c Command) {
+func (f *Fight) play(c playInput) {
 	if c.Way == Absorb {
 		f.absorb(c)
 		return
@@ -72,7 +74,7 @@ func (f *Fight) playedTarget(card Card, at Rank) Subject {
 }
 
 // useUp is everything that comes of playing a card, up to when it leaves your hand.
-func (f *Fight) useUp(card Card, c Command, target Subject) {
+func (f *Fight) useUp(card Card, c playInput, target Subject) {
 	f.playFromHand(card, c)
 	if f.Kind(card).attack() {
 		f.attacked() // charge footwork only once, even for a repeated sweep
@@ -111,15 +113,25 @@ func (f *Fight) putAway(card Card) {
 // attackContext lives for one play, including repeats and nested reactions.
 // A sweep reaches several enemies in one swing. Reaching one again starts the next.
 type attackContext struct {
-	chosen     Command // selections are meaningful only during this play
-	repeated   bool
-	using      Card
-	bonus      Sum // bonus for the current damage source
-	usingBonus Sum // restored for direct hits inside a reaction
-	scaling    Sum
-	swinging   bool // a direct hit, eligible for the attacker's bonuses
-	swing      int
-	struck     []Subject
+	chosen      playInput // selections are meaningful only during this play
+	repeated    bool
+	using       Card
+	bonus       Sum // bonus for the current damage source
+	usingBonus  Sum // restored for direct hits inside a reaction
+	scaling     Sum
+	swinging    bool // a direct hit, eligible for the attacker's bonuses
+	landedBlows int  // direct blows landed, excluding those intercepted
+	swing       int
+	struck      []Subject
+}
+
+// withBonus does something with a different bonus from the card that caused it. It isn't
+// you hitting anyone yourself.
+func (f *Fight) withBonus(n Sum, do func()) {
+	bonus, swinging := f.bonus, f.swinging
+	defer func() { f.bonus, f.swinging = bonus, swinging }()
+	f.bonus, f.swinging = n, false
+	do()
 }
 
 // impact labels direct blows at the point of contact, even when a shield
@@ -160,10 +172,9 @@ func (f *Fight) repeatSource(card Card) string {
 
 // playFromHand scopes choices and damage bonuses to the play. Its temporary
 // auras are already active and stay in force through the on-play hooks.
-func (f *Fight) playFromHand(card Card, c Command) {
+func (f *Fight) playFromHand(card Card, c playInput) {
 	parent := f.attackContext
 	defer func() { f.attackContext = parent }()
-	f.history.blows = 0
 	f.attackContext = attackContext{using: card, chosen: c, usingBonus: f.attackBonus(card), swinging: f.Kind(card).attack()}
 	f.scaling, f.movedBefore = f.attackScaling(card), len(f.moved)
 	f.bonus = f.usingBonus
@@ -194,12 +205,12 @@ func (f *Fight) playTwice(card Card, target Rank, why string, again func(Card, R
 	again(card, target)
 	if len(f.events) > said { // otherwise there was nobody left to hit
 		e := cardEvent(f.Catalog, PlayedAgain, card)
-		e.Text = why
+		e.Text, e.Action = why, f.action
 		f.events = slices.Insert(f.events, said, e)
 	}
 }
 
-func (f *Fight) canClear(c Command) error {
+func (f *Fight) canClear(c clearInput) error {
 	if f.Winded {
 		return ErrWinded
 	}
@@ -217,7 +228,7 @@ func (f *Fight) canClear(c Command) error {
 }
 
 // canPayToClear checks the cards you'd give up.
-func (f *Fight) canPayToClear(card CardKind, c Command) error {
+func (f *Fight) canPayToClear(card CardKind, c clearInput) error {
 	if slices.Contains(c.Discard, c.Index) {
 		return ErrBadDiscard
 	}
@@ -278,7 +289,7 @@ func (f *Fight) discardHand() {
 	}
 }
 
-func (f *Fight) clear(c Command) {
+func (f *Fight) clear(c clearInput) {
 	card := f.Hand[c.Index]
 	var kept []Card
 	for i, other := range f.Hand {

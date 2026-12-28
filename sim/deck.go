@@ -68,7 +68,7 @@ func tally(deck []DeckEntry, card Card, from string, cleared bool) []DeckEntry {
 // you've cleared this fight, wherever it came from. What a chain earned was never in it.
 func (r *Run) looseCards() (others, cleared []Card) {
 	f := r.Fight
-	if f.Outcome == Won { // it's given everything back
+	if f.Outcome == Won {
 		others = slices.Clone(r.Added)
 		for _, id := range r.auraCards() {
 			others = append(others, Card{ID: id})

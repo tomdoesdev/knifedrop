@@ -65,6 +65,7 @@ func (f *Fight) Rethink() {
 
 // enemyActs is one enemy's turn. Whoever it is might not survive it.
 func (f *Fight) enemyActs(e *Enemy) {
+	defer f.leave(f.enter(EnemyMove))
 	if e.swapped {
 		return // it's already moved
 	}
@@ -150,6 +151,7 @@ func (f *Fight) moveResolved(who Subject, move Move, through int) {
 // attack hits you, and returns how much got through. Whatever comes with it only
 // happens if some did.
 func (f *Fight) attack(e Enemy, m Move) int {
+	defer f.leave(f.enter(Blow))
 	if f.wouldStop(e.num, beforeHurting) {
 		f.miss(e.num)
 		return 0

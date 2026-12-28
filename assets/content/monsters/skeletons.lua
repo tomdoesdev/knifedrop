@@ -61,7 +61,7 @@ local stops, holds = 75, 3
 effect {
   id = "guard", name = "Guard",
   text = "hits on it do {n}% less damage. Defeat, Stun or break the move of whoever’s guarding it to end this",
-  before_hit = function(game, me, hit) return math.floor(hit.size * hit.amount / 100) end,
+  before_hit = n * size / 100,
   signs = { "hurt > block" },
 }
 aura { id = "guard", name = "Guard", lasts = holds, ends = "guard", effects = { guard = stops } }

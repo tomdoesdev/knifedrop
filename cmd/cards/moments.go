@@ -1,6 +1,10 @@
 package main
 
-import "slices"
+import (
+	"slices"
+
+	"knifedrop/sim"
+)
 
 // momentKind is when a memory fragment can do something. The rules have the real list, in
 // sim/growth.go. A fragment that uses any other can only be changed in its file.
@@ -22,8 +26,14 @@ var momentKinds = []momentKind{
 	{"on_blind", "When this card Blinds an enemy", "when this card Blinds an enemy, "},
 	{"on_strike", "When this card lands, if you called it down", "when this card lands, "},
 	{"on_overexert", "When you overexert to play this card", "when you overexert to play this card, "},
+	{"before_attack", "Calculate attack damage", "extra damage per hit"},
+	{"before_blow", "Calculate one hit", "extra damage for this hit"},
+	{"before_scale", "Increase attack damage by a percentage", "percentage added to damage"},
+	{"before_cost", "Reduce exertion cost", "exertion discount"},
+	{"before_repeat", "Repeat an attack", "repeat this attack if positive"},
+	{"before_break", "Add damage toward breaking attacks", "extra damage toward breaking an attack"},
 }
 
 func isMoment(key string) bool {
-	return slices.ContainsFunc(momentKinds, func(k momentKind) bool { return k.Name == key })
+	return hooks[sim.When(key)].Card && slices.ContainsFunc(momentKinds, func(k momentKind) bool { return k.Name == key })
 }

@@ -32,21 +32,21 @@ type attachment struct {
 }
 
 type effectOwner struct {
-	Kind string
+	Kind    string
+	CanLend bool
 	pickerOption
 }
 
 type effectShelf struct {
-	Revision       string
-	Entries        []effectEntry
-	Quick          []effectEntry
-	Statuses       []effectEntry
-	Owners         []effectOwner
-	Triggers       []sim.Trigger
-	HolderTriggers []string
-	Auras          []aura
-	TrialCards     []pickerOption
-	Opponents      []pickerOption
+	Revision   string
+	Entries    []effectEntry
+	Quick      []effectEntry
+	Statuses   []effectEntry
+	Owners     []effectOwner
+	Triggers   []sim.Trigger
+	Auras      []aura
+	TrialCards []pickerOption
+	Opponents  []pickerOption
 }
 
 type effectWorkspace struct {
@@ -128,7 +128,7 @@ func (w effectWorkspace) compile(files fs.FS) (*sim.Catalog, error) {
 var effectSlots = map[string]string{"class": "always", "card": "while_used", "item": "while_worn", "adventurer": "", "aura": "", "fragment": ""}
 
 func (w effectWorkspace) shelf(b *builder) (*effectShelf, error) {
-	p := &effectShelf{Revision: w.revision, Triggers: sim.RuleTriggers(), HolderTriggers: holderTriggers, Auras: auras(w.catalog)}
+	p := &effectShelf{Revision: w.revision, Triggers: sim.RuleTriggers(), Auras: auras(w.catalog)}
 	uses := map[string][]string{}
 	for _, kind := range slices.Sorted(maps.Keys(effectSlots)) {
 		blocks, err := findBlocks(w.files, kind)
@@ -164,7 +164,8 @@ func (p *effectShelf) collectOwners(cat *sim.Catalog, kind string, blocks map[st
 		case "item", "adventurer":
 			p.Quick = append(p.Quick, quickEntry(cat, kind, id, b))
 		}
-		p.Owners = append(p.Owners, effectOwner{kind, ownerOption(cat, kind, id)})
+		canLend := kind == "card" && sim.CardID(id).Kind(cat).CanLendAction()
+		p.Owners = append(p.Owners, effectOwner{kind, canLend, ownerOption(cat, kind, id)})
 		list, _ := attached(b, kind)
 		for _, s := range list {
 			uses[s.ID] = append(uses[s.ID], kind+" · "+id)

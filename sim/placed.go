@@ -236,7 +236,7 @@ func (f *Fight) claimed(at Rank) bool {
 	return slices.ContainsFunc(f.Placed, func(p Placed) bool { return p.At == at }) && f.wouldStop(You, beforeTrampled)
 }
 
-func (f *Fight) canShift(c Command) error {
+func (f *Fight) canShift(c aimInput) error {
 	i, reach := f.placed(c.Index), Rank(f.ask(beforeShift))
 	switch {
 	case reach == 0:
@@ -254,7 +254,7 @@ func (f *Fight) canShift(c Command) error {
 }
 
 // shift moves something you've put in the line. It takes the place of your ability this turn.
-func (f *Fight) shift(c Command) {
+func (f *Fight) shift(c aimInput) {
 	p := &f.Placed[f.placed(c.Index)]
 	p.At, f.UsedAbility = c.Target, true
 	f.emit(Event{Kind: PlacedMoved, Name: p.Kind(f.Catalog).Name, Target: p.At})
@@ -284,4 +284,31 @@ func (f *Fight) carryOn(from []Placed) {
 		}
 		f.Placed = append(f.Placed, p)
 	}
+}
+
+// Absorbs is how much breath you'd get back for taking in a strike yourself, or 0 if
+// you can't.
+func (f *Fight) Absorbs(card Card) int {
+	if card.Kind(f.Catalog).strikes == nil {
+		return 0
+	}
+	return min(f.Exertion, f.ask(beforeAbsorb))
+}
+
+func (f *Fight) absorb(c playInput) {
+	card := takeOut(&f.Hand, c.Index)
+	f.emit(cardEvent(f.Catalog, CardAbsorbed, card))
+	f.calm(f.Absorbs(card))
+	f.putAway(card)
+}
+
+// standing is the cards that are still standing in the line.
+func (f *Fight) standing() []CardID {
+	var all []CardID
+	for _, p := range f.Placed {
+		if p.Kind(f.Catalog).stands != nil && !slices.Contains(all, p.Card) {
+			all = append(all, p.Card)
+		}
+	}
+	return all
 }

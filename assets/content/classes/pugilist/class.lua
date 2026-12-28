@@ -26,5 +26,5 @@ effect {
 effect {
   id = "relentless", name = "Relentless",
   text = "each of your hits counts as {n} more damage towards breaking an attack",
-  before_break = function(game, me, blow) return blow.amount end, signs = { "+n break" },
+  before_break = n, signs = { "+n break" },
 }

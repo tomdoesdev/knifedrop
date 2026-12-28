@@ -18,15 +18,14 @@ const targeting = [
   ["ranks", "Ranks you choose", "Include both ends of the range."],
 ];
 const filters = [["","All cards"],["attack","Attacks"],["defend","Defences"],["trick","Tricks"],["storm","Storms"]];
-const targeted = ["on_attack","on_blow","on_hit","on_break","on_push","on_collide","on_kill","on_enemy_move","on_enemy_loss","on_hurt","on_landing","on_strike","on_blind"];
-export const hasAim = when => !when || targeted.includes(when);
+export const hasAim = (forms, when) => !when || forms.hooks[when]?.Target;
 const ranksList = ranks.map(n => [n, String(n)]);
 
 export function optionsFor(kinds, deed, forms, list, key, when, replace) {
   const { name } = deed;
   const { args, target, discount: canDiscount } = wayOf(kinds, name);
   const o = settingsOf(deed) ?? {};
-  const hasTarget = hasAim(when);
+  const hasTarget = hasAim(forms, when);
   const index = args.findIndex(a => a.scale);
   function set(change, amount, redraw = true, typing = "") {
     replace(next => {

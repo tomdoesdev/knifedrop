@@ -78,7 +78,11 @@ type quantity struct {
 func (q quantity) in(m moment) int {
 	n := q.fixed
 	for _, by := range q.by {
-		n *= map[relative]int{byStrength: m.amount, bySize: m.size}[by]
+		if by == byStrength {
+			n *= m.amount
+		} else {
+			n *= m.size
+		}
 	}
 	return n
 }
@@ -105,7 +109,7 @@ var deeds = map[string]*deedBuilder{
 	"drag":          fixedDeed(deed{to: toThem, do: at((*Fight).drag), say: words("pull it to rank 1"), show: showing(SignDragging)}),
 	"delay":         {ActionSpec{Target: "selected"}, delayDeed},
 	"apply":         {giftArgs.to("selected"), applyDeed},
-	"step_past":     {moveArgs(), stepPastDeed},
+	"step_past":     {moveArgs().shows(SignSwapping), stepPastDeed},
 	"counter":       blowDeed("damage", counter, SignDamaging),
 	"damage_behind": blowDeed("damage", damageBehind, SignDamaging, SignEveryone),
 	"spill":         blowDeed("limit", spill, SignDamaging, SignStepping),
@@ -130,7 +134,7 @@ var deeds = map[string]*deedBuilder{
 	"recover":    playerDeed("exertion", "recover %d exertion", SignBreathing, recovers),
 	"tire":       playerDeed("exertion", "add %d to your exertion", SignExerting, yours((*Fight).tire)),
 	"draw":       {drawArgs, drawDeed},
-	"draw_bonus": {drawArgs, drawDeed},
+	"draw_bonus": {drawArgs.shows(SignBonusCard), drawDeed},
 	"set_up": {withArgs(number("discount")), func(g *given) deed {
 		q := g.amount()
 		return deed{draws: true, do: some(q, yours((*Fight).setUp)), say: words("draw 1 bonus card. If it's an attack, it costs %d less", q),
@@ -207,7 +211,7 @@ var deeds = map[string]*deedBuilder{
 
 // Use the same quantity for the effect, its wording and its icon.
 func playerDeed(unit, text, sign string, apply func(*Fight, Subject, moment, int)) *deedBuilder {
-	return &deedBuilder{withArgs(scaled(unit)), func(g *given) deed {
+	return &deedBuilder{withArgs(scaled(unit)).shows(sign), func(g *given) deed {
 		q := g.amount()
 		return deed{guards: g.name == "block", do: some(q, apply), say: words(text, q), show: signs(sign, q)}
 	}}

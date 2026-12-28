@@ -16,7 +16,7 @@ type Equipment struct {
 	auras  []AuraStack // what you have for as long as you wear it
 }
 
-func (f *Fight) canUseItem(c Command) error {
+func (f *Fight) canUseItem(c aimInput) error {
 	if !within(f.Equipped, c.Index) {
 		return ErrNoItem
 	}
@@ -52,7 +52,7 @@ func (f *Fight) checkStep(at, step Rank) error {
 }
 
 // useItem is once a turn, whichever item it is. It counts even if the effect ends combat.
-func (f *Fight) useItem(c Command) {
+func (f *Fight) useItem(c aimInput) {
 	f.UsedItem = true
 	f.Equipped[c.Index].Spent++
 	card := f.Equipped[c.Index]

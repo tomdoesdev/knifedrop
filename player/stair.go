@@ -10,7 +10,7 @@ import (
 // displayed at centre. A client never has to infer legality from the drawing.
 type Stair struct {
 	Journey []sim.Passage
-	Picks   []sim.Command
+	Picks   []sim.SlotPick
 	Actions []sim.Command
 	Links   [][]int
 	Extras  []*RowCard
@@ -50,7 +50,7 @@ func (v *Row) showStair(r *sim.Run) {
 	p := d.Selection()
 	v.Hand = list(p.Hand, show.rowCard)
 	v.Holding = p.Cost(r.Catalog) - 1
-	v.Stair.Picks = append([]sim.Command{}, s.Picks...)
+	v.Stair.Picks = append([]sim.SlotPick{}, s.Picks...)
 	for i, c := range s.Picks {
 		v.Places[c.Place-1].Card = show.maybe(p.Line[i])
 		v.Stair.Extras = append(v.Stair.Extras, show.maybe(p.Extras[i]))

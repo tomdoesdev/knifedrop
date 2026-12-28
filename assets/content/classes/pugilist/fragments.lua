@@ -6,13 +6,13 @@
 fragment {
   id = "loaded_fist", class = "pugilist", name = "Loaded Fist", fits = "attack",
   text = "each hit does 2 more damage", signs = { "+2 damage" },
-  before_attack = function() return 2 end,
+  before_attack = 2,
 }
 
 fragment {
   id = "light_feet", class = "pugilist", name = "Light Feet",
   text = "this card costs 1 less", signs = { "+1 breath" },
-  before_cost = function() return 1 end,
+  before_cost = 1,
 }
 
 fragment {

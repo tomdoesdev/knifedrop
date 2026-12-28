@@ -127,7 +127,7 @@ func (p *Person) Imbued() int {
 func (p *Person) FreeImbueSlots() int { return p.ImbueSlots - p.Imbued() }
 
 // imbue takes a fragment you're carrying, and puts it in a card until the run ends.
-func (r *Run) imbue(c Command) {
+func (r *Run) imbue(c imbueInput) {
 	takeOut(&r.Fragments, slices.Index(r.Fragments, c.Fragment))
 	i := r.ownCard(c.Num)
 	r.Cards = slices.Clone(r.Cards) // the last fight's copies share it

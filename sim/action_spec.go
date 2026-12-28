@@ -5,6 +5,7 @@ import "slices"
 // ActionSpec describes one Lua combat call. The loader and authoring tools
 // share its argument order, defaults and options. Labels belong to the editor.
 type ActionSpec struct {
+	Sign     string      `json:"sign,omitempty"`
 	Args     []ActionArg `json:"args"`
 	Target   string      `json:"target,omitempty"` // "selected" accepts a target override
 	Discount bool        `json:"discount,omitempty"`
@@ -38,6 +39,32 @@ func DescribeAction(name string) (ActionSpec, bool) {
 	return spec, true
 }
 
+// A price refers to the Lua operation even when its symbol has a shorter
+// name. Declare the mapping at registration to keep the tools in sync.
+func (s ActionSpec) shows(sign string) ActionSpec {
+	s.Sign = sign
+	return s
+}
+
+var actionBySign = func() map[string]string {
+	names := map[string]string{}
+	for name, op := range deeds {
+		if op.Sign != "" {
+			names[op.Sign] = name
+		}
+	}
+	return names
+}()
+
+// ActionName identifies a symbol's operation, or keeps the authored name
+// for an aura or a symbol without a corresponding combat action.
+func (s Sign) ActionName() string {
+	if name, ok := actionBySign[s.Means]; ok && !s.Coin {
+		return name
+	}
+	return s.Means
+}
+
 func (s ActionSpec) canScale() bool {
 	return slices.ContainsFunc(s.Args, func(a ActionArg) bool { return a.Scale })
 }
@@ -68,3 +95,29 @@ var (
 	giftArgs      = withArgs(identifier("aura"), optional(scaled("stacks")), ActionArg{Key: "until", Kind: "term", Optional: true})
 	drawArgs      = handArgs(scaled("cards"))
 )
+
+// HookSpec describes the context available to an authored aura. The form
+// and loader use the same registry for reaction timing and cancellation.
+type HookSpec struct {
+	Card     bool // can be active only for the duration of a card
+	Target   bool
+	Size     bool
+	Modifier bool
+	Stop     bool
+}
+
+// AuraHooks gives editors a fresh description of the hooks available to
+// action lists, interceptors and modifiers without exposing engine state.
+func AuraHooks() map[When]HookSpec {
+	hooks := make(map[When]HookSpec)
+	for _, m := range moments {
+		hooks[m.when] = HookSpec{Card: slices.Contains(usable, m.when), Target: !m.nobody, Size: m.size != ""}
+	}
+	for _, w := range asked {
+		hooks[w] = HookSpec{Card: true, Modifier: true, Size: w.hasSize()}
+	}
+	for _, w := range stoppable {
+		hooks[w] = HookSpec{Card: true, Stop: true}
+	}
+	return hooks
+}

@@ -177,8 +177,8 @@ func (s Setup) exert(f *sim.Fight) error {
 func StartRun(cat *sim.Catalog, s RunSetup) (*sim.Run, []sim.Event, error) {
 	// Handwritten scenarios can omit both stamps. Older recordings have
 	// a content hash but no version and must fail before dealing any cards.
-	if (s.Content != "" || s.Version != 0) && s.Version != sim.RunVersion {
-		return nil, nil, fmt.Errorf("recording version %d is incompatible with game version %d", s.Version, sim.RunVersion)
+	if (s.Content != "" || s.Version != 0) && s.Version != sim.RulesVersion {
+		return nil, nil, fmt.Errorf("recording version %d is incompatible with game version %d", s.Version, sim.RulesVersion)
 	}
 	you, err := s.you(cat)
 	if err != nil {

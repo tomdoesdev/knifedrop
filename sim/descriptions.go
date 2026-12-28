@@ -216,9 +216,9 @@ func (f *Fight) Describe(card Card) (words Description) {
 func (f *Fight) describe(card Card) Description {
 	k := f.Kind(card)
 	words := k.Words()
-	if k.Negative() && k.attack() {
-		words = Description{{Text: "Deal "}, damageWords(f.ask(beforeStuck), 1)}
-		words = append(words, Span{Text: ". " + cmp.Or(k.Words().String(), k.Text)})
+	if k.Negative() && k.Play != nil {
+		original := card.Kind(f.Catalog)
+		words = append(slices.Clone(words), Span{Text: " " + cmp.Or(original.Description.String(), original.Text)})
 	}
 	first, later := f.descriptionBonuses(card, k)
 	immediate := k.Strikes() && !f.DelayedStrike(k)
