@@ -49,7 +49,7 @@ func TestSaveRebindsContent(t *testing.T) {
 		Health: 20, MaxHealth: 50, Deck: slices.Repeat([]CardID{"debug_tap"}, 5),
 		Lasting: []Lasting{ForTheRun("debug_local")},
 	})
-	mustDo(t, r, Command{Kind: PlayCard})
+	mustDo(t, r, Command{Kind: PlayCard, Num: r.Fight.Hand[0].Num})
 	s := mustSave(t, r)
 	check.FatalIf(t, s.You.Catalog != nil || s.Delve.Catalog != nil, "save retained its source catalog")
 	for heal, cat := range map[int]*Catalog{2: first, 7: draft(7)} {
@@ -165,14 +165,32 @@ func TestSavesShareNothing(t *testing.T) {
 	}
 }
 
+// Round-tripping through JSON would hide aliases between the original map,
+// the save and a game resumed directly from that save.
+func TestSaveOwnsMapPaths(t *testing.T) {
+	cat := testCatalog()
+	r, _ := cat.NewRun(1, anyRun(1))
+	s := mustSave(t, r)
+	again, _, err := s.Continue(cat)
+	check.NoError(t, err)
+	exit := s.Delve.Stops[wayIn].Paths[0]
+	s.Delve.Stops[wayIn].Paths[0] = -1
+	for _, run := range []*Run{r, again} {
+		check.ErrorIf(t, run.Delve.Stops[wayIn].Paths[0] != exit, "editing a save redirected a live path")
+	}
+}
+
 func TestSavesThatCannotWork(t *testing.T) {
 	cat := testCatalog()
 	for want, spoil := range map[string]func(*Save){
 		"no card in your hand":             func(s *Save) { s.Delve.Hand[0] = nil },
 		"no card in your deck":             func(s *Save) { s.Delve.Deck[0] = nil },
 		"invalid stair deck":               func(s *Save) { s.Delve.Deck[0].ID = "bone_king" },
-		"retired placement board":          func(s *Save) { s.Delve.Stair = nil },
+		"no stair":                         func(s *Save) { s.Delve.Stair = nil },
 		"this save is version 20":          func(s *Save) { s.Version = 20 },
+		"recording version":                func(s *Save) { s.Rules-- },
+		"changed since recording":          func(s *Save) { s.Content = "another build" },
+		"outside a fight":                  func(s *Save) { s.Actions = []Command{{Kind: EndTurn}} },
 		"invalid saved loadout":            func(s *Save) { s.You.Worn = []int{s.You.Cards[0].Num, s.You.Cards[0].Num} },
 		"invalid saved card copy":          func(s *Save) { s.You.Cards[0].Spent = 1 },
 		"this save is version 99":          func(s *Save) { s.Version = 99 },
@@ -229,26 +247,6 @@ func TestKeepPreservesDistinctCopies(t *testing.T) {
 	check.NoError(t, f.Person.checkCopies())
 }
 
-// Old saves contain full commands for stair selections. The narrower
-// format keeps their identity and replays only known, equivalent rules.
-func TestSaveUpgrade(t *testing.T) {
-	cat := testCatalog()
-	r := cat.twoFights(1, Setup{Health: 50, Deck: testDeck()})
-	mustDo(t, r, Command{Kind: EndTurn})
-	old := mustSave(t, r)
-	old.Version, old.Rules = 25, 0
-	again, _, err := throughJSON(t, old).Continue(cat)
-	check.NoError(t, err)
-	check.FatalIf(t, stateOf(again) != stateOf(r), "old save replay changed the fight")
-	current := mustSave(t, again)
-	check.FatalIf(t, current.Version != SaveVersion || current.Rules != RulesVersion, "resaving did not update both revisions")
-	shipped := &Catalog{version: "b3987e0b988f"}
-	check.FatalIf(t, !shipped.Replays("41fd0d07d5e2") || shipped.Replays("other"), "wrong compiled-modifier migration")
-	current.Rules++
-	_, _, err = current.Continue(cat)
-	check.FatalIf(t, err == nil || !strings.Contains(err.Error(), "rules"), "accepted incompatible rules")
-}
-
 // The recorder sees only accepted moves. Giving control back to the
 // caller must not let an edited draft change an already validated action.
 func TestRecordBeforeCommit(t *testing.T) {
@@ -271,9 +269,9 @@ func TestCommandsRejectStrayFields(t *testing.T) {
 	before := stateOf(r)
 	for _, c := range []Command{
 		{Kind: EndTurn, Target: 1}, {Kind: EndTurn, Fragment: "extra"},
-		{Kind: PlayCard, Discard: []int{1}}, {Kind: PlayCard, Find: []CardID{"debug_tap"}},
+		{Kind: PlayCard, Discard: []int{1}}, {Kind: PlayCard, Find: []int{1}},
 		{Kind: Activate, Cheat: &Cheat{}}, {Kind: Shift, Give: []CardID{"debug_tap"}},
-		{Kind: UseAbility, Index: 1}, {Kind: Cheating, Num: 1},
+		{Kind: UseAbility, Offer: 1}, {Kind: Cheating, Num: 1},
 	} {
 		_, err := r.Apply(c)
 		check.FatalIf(t, err != errArguments, "malformed command %+v returned %v", c, err)

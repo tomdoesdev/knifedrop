@@ -31,7 +31,7 @@ func placedIn(f *sim.Fight) []Placed {
 func movesOf(f *sim.Fight, p sim.Placed) []sim.Rank {
 	moves := []sim.Rank{}
 	for at := range sim.Rank(sim.Ranks) {
-		if f.Check(sim.Command{Kind: sim.Shift, Index: p.Num, Target: at}) == nil {
+		if f.Check(sim.Command{Kind: sim.Shift, Num: p.Num, Target: at}) == nil {
 			moves = append(moves, at)
 		}
 	}

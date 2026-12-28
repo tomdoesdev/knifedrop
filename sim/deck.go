@@ -10,6 +10,7 @@ type DeckEntry struct {
 	Card    CardID
 	Growth         // what you've done to them, which is the same for each
 	From    string // the class or aura that put it there, or nothing if this fight did
+	Numbers []int  // searchable copies, always in number order
 	Count   int
 	Cleared int // how many of those you've dealt with, until the next fight
 }
@@ -116,9 +117,13 @@ func Together(pile []Card) []DeckEntry {
 	for _, card := range pile {
 		if i := slices.IndexFunc(kinds, func(e DeckEntry) bool { return e.Card == card.ID && e.Growth == card.Growth }); i >= 0 {
 			kinds[i].Count++
+			kinds[i].Numbers = append(kinds[i].Numbers, card.Num)
 		} else {
-			kinds = append(kinds, DeckEntry{Card: card.ID, Growth: card.Growth, Count: 1})
+			kinds = append(kinds, DeckEntry{Card: card.ID, Growth: card.Growth, Count: 1, Numbers: []int{card.Num}})
 		}
+	}
+	for _, kind := range kinds {
+		slices.Sort(kind.Numbers)
 	}
 	slices.SortFunc(kinds, func(a, b DeckEntry) int {
 		return cmp.Or(cmp.Compare(a.Card, b.Card), cmp.Compare(a.Upgrades, b.Upgrades), cmp.Compare(a.Fragment, b.Fragment))

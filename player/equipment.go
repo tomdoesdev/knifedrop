@@ -82,7 +82,7 @@ func (o *Offer) swapping(r *sim.Run, n int) {
 		o.Spares = append(o.Spares, spare)
 		all = append(all, slices.Repeat([]sim.CardID{held.ID}, count)...)
 	}
-	o.CanSwap = len(all) >= n && r.Check(sim.Command{Kind: sim.TakeOffer, Index: o.Index, Give: all[:n]}) == nil
+	o.CanSwap = len(all) >= n && r.Check(sim.Command{Kind: sim.TakeOffer, Offer: o.Index, Give: all[:n]}) == nil
 }
 
 // previewGrant exposes the printed bonus card without drawing anything.

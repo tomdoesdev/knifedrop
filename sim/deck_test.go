@@ -1,7 +1,7 @@
 package sim
 
 import (
-	"slices"
+	"reflect"
 	"testing"
 )
 
@@ -32,7 +32,7 @@ func TestDeck(t *testing.T) {
 		t.Errorf("want a %s from Debug First: %+v", one, want)
 	}
 	for seed := range uint64(20) {
-		if got := deckRun(seed).Deck(); !slices.Equal(got, want) {
+		if got := deckRun(seed).Deck(); !reflect.DeepEqual(got, want) {
 			t.Fatalf("seed %d gives away the order: %+v, not %+v", seed, got, want)
 		}
 	}
@@ -50,13 +50,13 @@ func TestDeckDuringAFight(t *testing.T) {
 	if i >= 0 {
 		f.Hand = append(f.Hand, takeOut(&f.Draw, i))
 	}
-	f.clear(clearInput{Index: indexOf(f.Hand, "worn_out")})
+	f.clear(clearInput{Num: f.Hand[indexOf(f.Hand, "worn_out")].Num})
 	if got := r.deckEntry("worn_out", "Exhausted"); got.Count != 2 || got.Cleared != 1 {
 		t.Errorf("cleared one Worn Out, but the deck says %+v", got)
 	}
 
 	r.winFight()
-	if got := r.Deck(); !r.Between() || !slices.Equal(got, want) {
+	if got := r.Deck(); !r.Between() || !reflect.DeepEqual(got, want) {
 		t.Errorf("after the fight, want everything back and nothing extra: %+v", got)
 	}
 }

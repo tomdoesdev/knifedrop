@@ -90,11 +90,14 @@ func (f *Fight) traceDamage(e Event) {
 	case HitStopped:
 		f.explain(m, beforeHurt, "prevented", "Hit stopped")
 		return
-	case AttackDodged:
-		f.explain(moment{}, "", "dodge", "%d damage avoided", e.Amount)
-		return
 	case PlayerAttacked:
 		m.them = You
+		if n := e.Incoming.Dodge.Damage; n > 0 {
+			f.explain(m, "", "dodge", "%d damage avoided", n)
+		}
+		if e.FullyDodged() {
+			return
+		}
 	case EnemyHurt, AuraHurt:
 	default:
 		return

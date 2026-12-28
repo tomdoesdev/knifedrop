@@ -98,13 +98,12 @@ func (f *Fight) dodgeFor() int {
 	return f.ask(beforeDodge)
 }
 
-// getAway is Fleet Footwork: you get out of the way of as much of a hit as you've breath for,
-// and it returns how much that was. It stops short of filling the bar, so dodging never
-// overexerts you.
-func (f *Fight) getAway(who Subject, move Incoming, n int, why Sum) int {
+// getAway spends only the breath available without overexerting you.
+// The strike reports both the avoided damage and its cost.
+func (f *Fight) getAway(n int) Dodging {
 	each := f.dodgeFor()
 	if each == 0 {
-		return 0
+		return Dodging{}
 	}
 	price := (n + each - 1) / each // rounded up, so small hits add up
 	if most := f.ask(beforeDodgeCost); most > 0 {
@@ -112,7 +111,7 @@ func (f *Fight) getAway(who Subject, move Incoming, n int, why Sum) int {
 	}
 	cost := min(price, f.dodgeRoom())
 	if cost <= 0 {
-		return 0
+		return Dodging{}
 	}
 	dodged := n
 	if cost < price {
@@ -121,11 +120,7 @@ func (f *Fight) getAway(who Subject, move Incoming, n int, why Sum) int {
 	f.dodgeCost += cost
 	f.Exertion += cost
 	f.history.record(func(t *TurnFacts) { t.DodgePaid += cost; t.Peak = max(t.Peak, f.Exertion) })
-	if dodged < why.total() {
-		why = nil // the attack itself will say
-	}
-	f.tell(who, Event{Kind: AttackDodged, Incoming: move, Amount: dodged, Blocked: cost, Sum: why})
-	return dodged
+	return Dodging{Damage: dodged, Cost: cost}
 }
 
 // Footing is how much Fleet Footwork could still do for you this turn.

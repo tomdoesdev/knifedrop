@@ -145,7 +145,7 @@ func (a *combatScene) place(i int) {
 func (a *combatScene) placeOf(i int) (x, y, turn, k float64) {
 	x, y, turn, k, _ = a.inRow(i)
 	switch {
-	case slices.Contains(a.giving, i):
+	case slices.Contains(a.giving, a.view.Hand[i].Num):
 		y -= 70
 	case a.dragged(i):
 		x, y, turn, k = a.in.x, a.in.y+170, 0, .95
@@ -239,7 +239,7 @@ func (a *combatScene) handTarget(i int) *player.Target {
 
 // warnings is anything you should know before you play a card.
 func (a *combatScene) warnings(q pen, i int, c player.Card) {
-	if slices.Contains(a.giving, i) {
+	if slices.Contains(a.giving, a.view.Hand[i].Num) {
 		q.symbol(sim.SignNo, 0, 150, 130, ink)
 		q.symbol(sim.SignNo, 0, 150, 118, red)
 	}
@@ -376,11 +376,11 @@ func (a *combatScene) searching(p pen) {
 	p.plaque(sim.Signs{{Means: sim.SignFinding, N: a.way.Finds - len(a.found)}}, wide/2, 110, 60, stone, onDark)
 	for i, c := range a.view.Search {
 		taken := 0
-		for _, id := range a.found {
-			taken += pick(id == c.ID, 1, 0)
+		for _, num := range a.found {
+			taken += pick(slices.Contains(c.Numbers, num), 1, 0)
 		}
 		id := fmt.Sprintf("find%d", i)
 		x, y := gridAt(i, len(a.view.Search), 7, 262, 220, 300)
-		a.gridCard(p, id, deckFace(c), x, y, .86, c.Count-taken, deckTip(c), pick(taken < c.Count, func() { a.finds(c.ID) }, nil))
+		a.gridCard(p, id, deckFace(c), x, y, .86, c.Count-taken, deckTip(c), pick(taken < c.Count, func() { a.finds(c.Numbers[taken]) }, nil))
 	}
 }

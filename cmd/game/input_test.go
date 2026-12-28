@@ -549,3 +549,22 @@ func TestVisibleViewRetiresOldLayoutAndInput(t *testing.T) {
 	check.ErrorIf(t, a.chart(0).paths[1] != nil || a.hud.deck != "0", "old layout survived its view")
 	check.ErrorIf(t, a.chart(90).down <= g.down, "the chart did not resize")
 }
+
+// Choosing the upgraded card must leave the other copy selectable. Drive
+// both buttons to verify that the same numbers reach the resolver in order.
+func TestFindSeparatesUpgrades(t *testing.T) {
+	a := scriptedFight(t, `"hand":["debug_well_rested"],"draw":["debug_star_hit","debug_star_hit"],"grown":[{"card":"debug_star_hit","upgrades":2}],"enemies":[{"id":"debug_rat","at":"r1"}]`)
+	a.w, a.h = wide, high
+	a.script = &script{manual: true}
+	c := controls{a, ebiten.NewImage(wide, high)}
+	c.settle(t)
+	c.click(t, cardZone(0))
+	c.click(t, "way0")
+	c.click(t, "find1")
+	c.button(t, "find1", false)
+	c.click(t, "find0")
+	c.settle(t)
+	if h := c.view.Hand; len(h) != 2 || h[0].Stars != 3 || h[1].Stars != 1 {
+		t.Fatalf("found the wrong copies: %v", h)
+	}
+}

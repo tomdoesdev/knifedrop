@@ -48,7 +48,7 @@ func TestFlurryDescription(t *testing.T) {
 		t.Fatal(got)
 	}
 	for at, want := range []string{"Deal 9+2×3 damage.", "Deal 6+2×3 damage."} {
-		p := mustPredict(t, f, Command{Kind: PlayCard, Target: Rank(at)})
+		p := mustPredict(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num, Target: Rank(at)})
 		lost, words := p.Losses, p.Words
 		if words.String() != want || lost[Rank(at)] != 15-at*3 {
 			t.Errorf("at %d: %s, lost %v", at, words.String(), lost)

@@ -198,7 +198,7 @@ func (p *Person) waysToSwap(offer int, o Offer) []Command {
 		return nil
 	}
 	sets := chooseMore(nil, slices.Sorted(slices.Values(p.Spares)), o.Swap)
-	return project(sets, func(give []CardID) Command { return Command{Kind: TakeOffer, Index: offer, Give: give} })
+	return project(sets, func(give []CardID) Command { return Command{Kind: TakeOffer, Offer: offer, Give: give} })
 }
 
 // checkSpares makes sure that a save has 1 copy of each piece, and no spares of a piece it doesn't have.

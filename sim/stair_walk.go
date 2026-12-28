@@ -359,6 +359,7 @@ func (r *Run) PreviewSlot(cmd Command) Ahead {
 	}
 	other := *r
 	other.Delve = r.Delve.clone()
-	other.Delve.Stair.Picks = append(other.Delve.Stair.Picks, cmd.slot())
+	pick, _ := cmd.slot()
+	other.Delve.Stair.Picks = append(other.Delve.Stair.Picks, pick)
 	return other.stairAhead()
 }

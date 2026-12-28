@@ -42,7 +42,6 @@ var playback = map[sim.EventKind]struct {
 	sim.EnemyJoined:    {sounds("joined"), timed(240, (*app).showJoined)},
 	sim.EnemyRose:      {sounds("joined"), timed(240, (*app).showJoined)},
 	sim.PlayerAttacked: {(*app).hearSwing, (*planner).planEnemyHit},
-	sim.AttackDodged:   {(*app).hearSwing, (*planner).planDodge},
 
 	sim.BlockGained:     {sounds("guard"), timed(130, (*app).showBlock)},
 	sim.BlockKept:       {sounds("guard"), timed(130, func(a *app, e sim.Event) { a.riseOver(sim.You, 48, sim.Sign{Means: sim.SignBlocking, N: e.Amount}) })},
@@ -202,21 +201,21 @@ func (p *planner) planDeath(e sim.Event) {
 	})
 }
 
-// Land the blow after the enemy move and any projectile have finished.
+// A partial dodge has two reactions to a single swing. Let the dodge
+// finish before showing the rest of the blow against your guard or health.
 func (p *planner) planEnemyHit(e sim.Event) {
 	a := p.app
 	target := p.attacks(e)
-	p.step(260, func() { a.takeBlow(e, target) })
-}
-
-func (p *planner) planDodge(e sim.Event) {
-	a := p.app
-	p.attacks(e)
-	p.step(240, func() {
-		a.hear("dodge")
-		a.act(sim.You, "dodge")
-		a.riseOver(sim.You, 50, sim.Sign{Means: sim.SignDodged, N: e.Amount})
-	})
+	if n := e.Incoming.Dodge.Damage; n > 0 {
+		p.step(240, func() {
+			a.hear("dodge")
+			a.act(sim.You, "dodge")
+			a.riseOver(sim.You, 50, sim.Sign{Means: sim.SignDodged, N: n})
+		})
+	}
+	if !e.FullyDodged() {
+		p.step(260, func() { a.takeBlow(e, target) })
+	}
 }
 
 // An aura may have ended again before the command finished. Only show a lasting gain.

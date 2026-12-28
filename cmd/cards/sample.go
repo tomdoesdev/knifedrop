@@ -40,7 +40,7 @@ func (b *builder) sampleFiles(q question) (sim.CardID, fs.FS, error) {
 		return sim.CardID(idFor(q.Card.Name)), plan.files, err
 	}
 	_, changed, err := b.change(q.Card, q.Was)
-	return sim.CardID(q.Card.ID), changed, err
+	return sim.CardID(q.Card.ID), changed.files, err
 }
 
 // Only the trial receives this status. Put it on the chosen rank, on
@@ -87,7 +87,7 @@ func samplePlay(cat *sim.Catalog, id sim.CardID, q question) ([]string, error) {
 		return nil, err
 	}
 	before := f.Copy(0)
-	events, err := f.Apply(sim.Command{Kind: sim.PlayCard, Index: idx, Target: sim.Rank(q.Rank - 1)})
+	events, err := f.Apply(sim.Command{Kind: sim.PlayCard, Num: f.Hand[idx].Num, Target: sim.Rank(q.Rank - 1)})
 	if err != nil {
 		return nil, err
 	}

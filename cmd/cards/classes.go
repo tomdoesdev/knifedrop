@@ -53,9 +53,9 @@ func effects(files fs.FS) []pickerOption {
 	return all
 }
 
-func (b *builder) classes(cat *sim.Catalog) ([]class, error) {
-	written, wrong := findBlocks(b.files(), "class")
-	fragments, worse := findBlocks(b.files(), "fragment")
+func classes(files fs.FS, cat *sim.Catalog) ([]class, error) {
+	written, wrong := findBlocks(files, "class")
+	fragments, worse := findBlocks(files, "fragment")
 	if err := errors.Join(wrong, worse); err != nil {
 		return nil, err
 	}
@@ -187,12 +187,9 @@ func (b *builder) tryClass(d classDraft, was string) (*classTrial, error) {
 
 // saveClass only saves something that the game can load.
 func (b *builder) saveClass(d classDraft, was string) (*page, error) {
-	t, err := b.tryClass(d, was)
+	t, err := b.changeClass(d, was)
 	if err != nil {
 		return nil, err
-	}
-	if t.Problem != "" {
-		return nil, errors.New(t.Problem)
 	}
 	return b.writeAll(t.layers)
 }
@@ -201,11 +198,15 @@ var errClassMoved = errors.New("this class has changed in its files since you op
 
 // changeClass works out every line that would change.
 func (b *builder) changeClass(d classDraft, was string) (*classTrial, error) {
-	prices, err := b.load(b.files(), b.prices())
+	plan, err := b.unchanged()
 	if err != nil {
 		return nil, err
 	}
-	all, err := b.classes(prices.Catalog)
+	prices, err := b.load(plan.files, b.prices())
+	if err != nil {
+		return nil, err
+	}
+	all, err := classes(plan.files, prices.Catalog)
 	if err != nil {
 		return nil, err
 	}
@@ -213,7 +214,7 @@ func (b *builder) changeClass(d classDraft, was string) (*classTrial, error) {
 	if i < 0 || all[i].Was != was {
 		return nil, errClassMoved
 	}
-	t := &classTrial{layers: b.unchanged(), Says: map[string]string{}, real: map[string]string{}}
+	t := &classTrial{layers: plan, Says: map[string]string{}, real: map[string]string{}}
 	if err := errors.Join(t.writeClass(all[i], d), t.writeFragments(all[i], d)); err != nil {
 		return nil, err
 	}
@@ -224,7 +225,7 @@ func (t *classTrial) writeClass(was class, d classDraft) error {
 	if i := slices.IndexFunc(d.Always, func(s strength) bool { return !isWord(s.ID) }); i >= 0 {
 		return fmt.Errorf("%q can't be an effect", d.Always[i].ID) // because it's written into code
 	}
-	_, err := t.rewrite("class", d.ID, func(b block) (string, error) {
+	return t.rewrite("class", d.ID, func(b block) (string, error) {
 		text := changed(b.text, "name", quote(was.Draft.Name), quote(d.Name), "id", " ")
 		text = changed(text, "text", quote(was.Draft.Text), quote(d.Text), "name", " ")
 		if was.Locked != "" {
@@ -232,7 +233,6 @@ func (t *classTrial) writeClass(was class, d classDraft) error {
 		}
 		return changed(text, "always", alwaysLua(was.Draft.Always), alwaysLua(d.Always), "", "\n  "), nil
 	})
-	return err
 }
 
 func isWord(text string) bool {
@@ -251,7 +251,7 @@ func (t *classTrial) writeFragments(was class, d classDraft) error {
 		}
 	}
 	for _, id := range d.Gone {
-		if _, err := t.rewrite("fragment", id, func(block) (string, error) { return "", nil }); err != nil {
+		if err := t.rewrite("fragment", id, func(block) (string, error) { return "", nil }); err != nil {
 			return err
 		}
 	}
@@ -267,13 +267,12 @@ func (t *classTrial) putFragment(was class, f fragmentDraft, taken *[]string) er
 
 func (t *classTrial) writeFragment(f fragmentDraft) error {
 	t.real[f.ID] = f.ID
-	_, err := t.rewrite("fragment", f.ID, func(b block) (string, error) {
+	return t.rewrite("fragment", f.ID, func(b block) (string, error) {
 		if b.text != f.Was {
 			return "", errClassMoved
 		}
 		return b.changeFragment(f)
 	})
-	return err
 }
 
 // addFragment puts a new one with the class's others. The game makes sure that every class has some.

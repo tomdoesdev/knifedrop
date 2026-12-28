@@ -263,7 +263,11 @@ func compileFile(text []byte, path string) (*lua.FunctionProto, error) {
 	if err != nil {
 		return nil, err
 	}
-	return lua.Compile(chunk, path)
+	fn, err := lua.Compile(chunk, path)
+	if err != nil {
+		return nil, err
+	}
+	return fn, rejectWrites(fn, lua.OP_SETGLOBAL)
 }
 
 // declarations evaluates Lua before the readers consume and discard the tables.
@@ -416,10 +420,6 @@ func (in *interpreter) addGlobals() {
 				return answer(L, word)
 			}
 			L.RaiseError("there's nothing called %q", name)
-			return 0
-		},
-		"__newindex": func(L *lua.LState) int {
-			L.RaiseError("%q needs to be local", L.CheckString(2))
 			return 0
 		},
 	}))

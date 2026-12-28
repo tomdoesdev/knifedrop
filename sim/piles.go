@@ -2,9 +2,20 @@ package sim
 
 import "slices"
 
-// These are for any pile of cards.
+// CardByNumber reads a selected copy without exposing how the pile is
+// ordered. A missing card returns the zero value, as it has no definition.
+func CardByNumber(pile []Card, num int) Card {
+	if i := cardIndex(pile, num); i >= 0 {
+		return pile[i]
+	}
+	return Card{}
+}
 
-func within(pile []Card, i int) bool { return i >= 0 && i < len(pile) }
+// cardIndex resolves a physical card only when its current position is needed.
+// Selections and recordings stay valid when the pile is reordered.
+func cardIndex(pile []Card, num int) int {
+	return slices.IndexFunc(pile, func(c Card) bool { return c.Num == num })
+}
 
 // indexOf is where a kind of card is in a pile, or -1.
 func indexOf(pile []Card, id CardID) int {

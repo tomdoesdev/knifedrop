@@ -3,7 +3,6 @@ package main
 import (
 	"errors"
 	"fmt"
-	"io/fs"
 	"path"
 	"slices"
 	"strings"
@@ -49,7 +48,11 @@ func (b *builder) add(d draft, from source) (string, layers, error) {
 	if d.ID = idFor(d.Name); d.ID == "" {
 		return "", layers{}, errors.New("it needs a name with some letters in it")
 	}
-	taken, err := findBlocks(b.files(), "card")
+	plan, err := b.unchanged()
+	if err != nil {
+		return "", layers{}, err
+	}
+	taken, err := findBlocks(plan.files, "card")
 	if err != nil {
 		return "", layers{}, err
 	}
@@ -60,7 +63,6 @@ func (b *builder) add(d draft, from source) (string, layers, error) {
 	if err != nil {
 		return "", layers{}, err
 	}
-	plan := b.unchanged()
 	if from.Class == "" {
 		return lua, plan, plan.addCard(memories, lua)
 	}
@@ -80,14 +82,13 @@ func (e *layers) give(from source, id, lua string, cards map[string]block) error
 	if err := e.addCard(c.cardFile(cards), lua); err != nil || from.Copies == 0 {
 		return err
 	}
-	_, err = e.rewrite("class", from.Class, func(was block) (string, error) {
+	return e.rewrite("class", from.Class, func(was block) (string, error) {
 		deck := slices.Repeat([]string{id}, from.Copies)
 		for _, text := range tablesIn(was.value("deck")) {
 			deck = append(deck, unquoted(text))
 		}
 		return was.dealing(append(deck[from.Copies:], deck[:from.Copies]...)), nil
 	})
-	return err
 }
 
 // cardFile is where a class's cards are, or its own file if it doesn't have any yet.
@@ -102,16 +103,6 @@ func (b block) cardFile(cards map[string]block) string {
 		return b.file
 	}
 	return slices.Min(files) // so it's always the same one
-}
-
-// edit changes one file, but only in memory.
-func (b *builder) edit(name string, change func(string) (string, error)) (edited, error) {
-	whole, err := fs.ReadFile(b.files(), name)
-	if err != nil {
-		return edited{}, err
-	}
-	text, err := change(string(whole))
-	return edited{b.files(), name, text}, err
 }
 
 // addCard puts a card after the last one in a file, or at the end if there aren't any.

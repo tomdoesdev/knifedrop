@@ -100,9 +100,6 @@ var eventWords = map[EventKind]eventPhrase{
 
 	EnemyJoined: withRank("The %s joins the fight in %s."),
 	EnemyMissed: withName("The %s attacks you and misses."),
-	AttackDodged: func(e Event) string {
-		return fmt.Sprintf("You dodge %d damage from the %s. This uses %d exertion.", e.Amount, e.Name, e.Blocked)
-	},
 	EnemyRose: func(e Event) string {
 		return fmt.Sprintf("The %s gets back up in %s with %d health.", e.Name, e.Target.Place(), e.Amount)
 	},
@@ -120,11 +117,9 @@ var eventWords = map[EventKind]eventPhrase{
 	EnemyBroken: func(e Event) string {
 		return fmt.Sprintf("You break the %s's move! %s.", e.Name, cmp.Or(e.Text, "It's off balance until next turn"))
 	},
-	EnemyDelayed: Event.delayed,
-	PlayerAttacked: func(e Event) string {
-		return fmt.Sprintf("The %s attacks. You take %d damage and block %d.", e.Name, e.Amount, e.Blocked)
-	},
-	CardAdded: withName("A %s goes into your discard pile."),
+	EnemyDelayed:   Event.delayed,
+	PlayerAttacked: Event.incoming,
+	CardAdded:      withName("A %s goes into your discard pile."),
 
 	WentDown:      withAmount("You're on level %d of the dungeon."),
 	RoundBegan:    withAmount("Round %d. Set out the board."),
@@ -154,6 +149,18 @@ var eventWords = map[EventKind]eventPhrase{
 	FightEnded: func(e Event) string {
 		return fmt.Sprintf(pick(e.Name == string(Won), "You won in round %d.", "You died in round %d."), e.Amount)
 	},
+}
+
+// A dodge can spend breath and still leave damage for the same strike.
+func (e Event) incoming() string {
+	text := fmt.Sprintf("The %s attacks.", e.Name)
+	if d := e.Incoming.Dodge; d.Damage > 0 {
+		text = fmt.Sprintf("You dodge %d damage from the %s. This uses %d exertion.", d.Damage, e.Name, d.Cost)
+	}
+	if e.FullyDodged() {
+		return text
+	}
+	return fmt.Sprintf("%s You take %d damage and block %d.", text, e.Amount, e.Blocked)
 }
 
 func (e Event) placed() string {

@@ -36,9 +36,9 @@ func checkBreak(t *testing.T, id CardID, taken int) int {
 	f := cat.fightWith(cat.NewEnemy("debug_ogre", 0))
 	f.Enemies[0].taken = taken
 	f.Hand = made(id)
-	want := mustPredict(t, f, Command{Kind: PlayCard}).Breaks
+	want := mustPredict(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num}).Breaks
 	check.FatalIf(t, f.Enemies[0].taken != taken, "looking changed the fight")
-	events := mustApply(t, f, Command{Kind: PlayCard})
+	events := mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})
 	got := countWhere(events, func(e Event) bool { return e.Kind == EnemyBroken })
 	check.ErrorIf(t, got > 0 != want, "%s after %d damage broke %d, but the forecast was %v", id, taken, got, want)
 	return got

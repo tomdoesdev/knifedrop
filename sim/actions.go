@@ -222,12 +222,9 @@ func (f *Fight) hurtPlayer(by Enemy, why Sum, less int, t DamageType) int {
 	n := why.total()
 	blocked := f.soak(n)
 	guarded := f.about(by.num, blocked+less)
-	move := Incoming{Enemy: by.ID, Ranged: !by.move().Front}
-	dodged := f.getAway(by.num, move, n-blocked, why)
-	through := n - blocked - dodged
-	if dodged == 0 || dodged != n {
-		f.takeHit(by, move, why, t, through, blocked)
-	}
+	move := Incoming{Enemy: by.ID, Ranged: !by.move().Front, Dodge: f.getAway(n - blocked)}
+	through := n - blocked - move.Dodge.Damage
+	f.takeHit(by.num, Event{Kind: PlayerAttacked, Incoming: move, Amount: through, Blocked: blocked, Type: t, Sum: why})
 	if guarded.size > 0 {
 		f.happens(You, onGuarded, guarded)
 	}
@@ -236,15 +233,19 @@ func (f *Fight) hurtPlayer(by Enemy, why Sum, less int, t DamageType) int {
 
 // A blocked hit still triggers retaliation. It resolves before on_hurt
 // and the recorded loss, even if the retaliation kills the attacker.
-func (f *Fight) takeHit(by Enemy, move Incoming, why Sum, t DamageType, through, blocked int) {
-	loss := f.lostHealth(You, f.Health, through, t, false)
-	f.Health -= through
-	f.tell(by.num, Event{Kind: PlayerAttacked, Incoming: move, After: f.vitals(), Amount: through, Blocked: blocked, Type: t, Sum: why})
+func (f *Fight) takeHit(by Subject, hit Event) {
+	loss := f.lostHealth(You, f.Health, hit.Amount, hit.Type, false)
+	f.Health -= hit.Amount
+	hit.After = f.vitals()
+	f.tell(by, hit)
+	if hit.FullyDodged() {
+		return
+	}
 	f.wasHit(You)
-	f.returnDamage(by.num, f.adding(You, DamageReturned))
-	if through > 0 {
+	f.returnDamage(by, f.adding(You, DamageReturned))
+	if hit.Amount > 0 {
 		f.wasHurt = true
-		f.happens(You, onHurt, f.about(by.num, through))
+		f.happens(You, onHurt, f.about(by, hit.Amount))
 	}
 	loss()
 }

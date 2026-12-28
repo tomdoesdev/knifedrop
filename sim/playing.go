@@ -3,13 +3,14 @@ package sim
 import "slices"
 
 func (f *Fight) canPlay(c playInput) error {
+	i := cardIndex(f.Hand, c.Num)
 	switch {
 	case f.Winded:
 		return ErrWinded
-	case !within(f.Hand, c.Index):
+	case i < 0:
 		return ErrNoCard
 	}
-	held := f.Hand[c.Index]
+	held := f.Hand[i]
 	switch {
 	case c.Way == Absorb && f.Absorbs(held) == 0:
 		return ErrNotTaken
@@ -39,7 +40,7 @@ func (f *Fight) play(c playInput) {
 		f.absorb(c)
 		return
 	}
-	card := takeOut(&f.Hand, c.Index)
+	card := takeOut(&f.Hand, cardIndex(f.Hand, c.Num))
 	played := cardEvent(f.Catalog, CardPlayed, card)
 	f.beginPlay(played, c.Target)
 	target := f.playedTarget(card, c.Target)
@@ -249,10 +250,11 @@ func (f *Fight) canClear(c clearInput) error {
 	if f.Winded {
 		return ErrWinded
 	}
-	if !within(f.Hand, c.Index) {
+	i := cardIndex(f.Hand, c.Num)
+	if i < 0 {
 		return ErrNoCard
 	}
-	card := f.Hand[c.Index].kind(f.Catalog)
+	card := f.Hand[i].kind(f.Catalog)
 	if !card.Negative() {
 		return ErrNotClear
 	}
@@ -264,13 +266,13 @@ func (f *Fight) canClear(c clearInput) error {
 
 // canPayToClear checks the cards you'd give up.
 func (f *Fight) canPayToClear(card CardKind, c clearInput) error {
-	if slices.Contains(c.Discard, c.Index) {
+	if slices.Contains(c.Discard, c.Num) {
 		return ErrBadDiscard
 	}
 	if err := f.canGiveUp(c.Discard); err != nil {
 		return err
 	}
-	notAttack := func(i int) bool { return !f.Hand[i].kind(f.Catalog).attack() }
+	notAttack := func(num int) bool { return !CardByNumber(f.Hand, num).kind(f.Catalog).attack() }
 	if len(c.Discard) != card.clearCards+card.clearAttacks || card.clearAttacks > 0 && slices.ContainsFunc(c.Discard, notAttack) {
 		return card.clearCost()
 	}
@@ -279,11 +281,12 @@ func (f *Fight) canPayToClear(card CardKind, c clearInput) error {
 
 // canGiveUp says why you can't discard some cards of your choice.
 func (f *Fight) canGiveUp(cards []int) error {
-	for n, i := range cards {
-		if !within(f.Hand, i) {
+	for n, num := range cards {
+		i := cardIndex(f.Hand, num)
+		if i < 0 {
 			return ErrNoCard
 		}
-		if slices.Contains(cards[:n], i) || !f.Hand[i].Spare(f.Catalog) {
+		if slices.Contains(cards[:n], num) || !f.Hand[i].Spare(f.Catalog) {
 			return ErrBadDiscard
 		}
 	}
@@ -325,13 +328,13 @@ func (f *Fight) discardHand() {
 }
 
 func (f *Fight) clear(c clearInput) {
-	card := f.Hand[c.Index]
+	card := CardByNumber(f.Hand, c.Num)
 	var kept []Card
-	for i, other := range f.Hand {
+	for _, other := range f.Hand {
 		switch {
-		case i == c.Index:
+		case other.Num == c.Num:
 			f.Graveyard = append(f.Graveyard, other)
-		case slices.Contains(c.Discard, i):
+		case slices.Contains(c.Discard, other.Num):
 			f.Discard = append(f.Discard, other.afterHolding())
 		default:
 			kept = append(kept, other)

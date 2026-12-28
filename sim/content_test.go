@@ -110,6 +110,14 @@ func TestContentMistakes(t *testing.T) {
 		{"a card nobody teaches", `card { id = "x", name = "X", cost = 1, on_use = { damage(1) } }`, "it has no class"},
 		{"a missing variable", card(`cost = 1, on_use = { damage(lots) }`), `there's nothing called "lots"`},
 		{"a global", "lots = 1", `"lots" needs to be local`},
+		{"replacing a definition", "card = 1", `test.lua:1: "card" needs to be local`},
+		{"global in a hook", item(`text = "?", on_use = function() total = 1 end`), `"total" needs to be local`},
+		{"replacing a library in a helper", "local function reset()\n  math = {}\nend", `test.lua:2: "math" needs to be local`},
+		{"sharing cost across fights", `aura { id = "a", name = "A", text = "?", before_cost = function()
+			if card == 1 then return 1 end
+			card = 1
+			return 0
+		end }`, `test.lua:3: "card" needs to be local`},
 		{"files", `io.open("x")`, `there's nothing called "io"`},
 		{"random numbers", `math.random()`, `math has nothing called "random" here`},
 		{"an enemy with no plan", enemy(``), "needs plan"},
@@ -310,7 +318,6 @@ func TestScriptMistakesStopTheGame(t *testing.T) {
 		`game:win()`:                     `game has nothing called "win" here`,
 		`game.health = 100`:              "a script can't set game.health",
 		`item { id = "y" }`:              "a script can't define anything new",
-		`total = 1`:                      "needs to be local",
 		`while true do end`:              "this script never ends",
 		`while true do game:draw(0) end`: "this script never ends",
 	} {
@@ -318,6 +325,21 @@ func TestScriptMistakesStopTheGame(t *testing.T) {
 			t.Errorf("%s: got %v, want it to mention %s", script, failed, want)
 		}
 	}
+}
+
+// Local names can shadow globals. Reusing the same interpreter for a preview
+// and a different fight must give each hook the state of its own caller.
+func TestCostPreviewIsLocalToOneFight(t *testing.T) {
+	cat := withContent(t, `aura { id = "debug_cost", name = "Cost", text = "?", before_cost = function(game)
+		local card = math.floor(game.exertion / 3)
+		return card
+	end }`)
+	f, g := cat.workshopFight("debug_cost"), cat.workshopFight("debug_cost")
+	f.Hand, g.Hand = made("debug_hit"), made("debug_hit")
+	f.Exertion = 3
+	_, err := f.Predict(Command{Kind: PlayCard, Num: f.Hand[0].Num})
+	check.NoError(t, err)
+	check.FatalIf(t, g.Cost(g.Hand[0]) != 2 || f.Cost(f.Hand[0]) != 1, "preview changed another cost")
 }
 
 // The limit is for one script, not for all of them together.

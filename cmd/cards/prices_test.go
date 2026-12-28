@@ -22,7 +22,7 @@ func priceOf(group, name string, was *float64, value float64) newPrice {
 }
 
 func TestReadingPrices(t *testing.T) {
-	all, err := tryOut(t).everyPrice()
+	all, err := everyPrice(tryOut(t).prices())
 	if err != nil {
 		t.Fatal(err)
 	}

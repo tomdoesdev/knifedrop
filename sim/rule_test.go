@@ -34,7 +34,7 @@ func checkNextPlay(t *testing.T, f *Fight, damage, cost int) {
 	t.Helper()
 	c := f.Hand[0]
 	before := f.history.copy()
-	if _, err := f.Apply(Command{Kind: PlayCard, Index: -1}); err == nil {
+	if _, err := f.Apply(Command{Kind: PlayCard, Num: -1}); err == nil {
 		t.Fatal("invalid play accepted")
 	}
 	for range 2 {
@@ -44,7 +44,7 @@ func checkNextPlay(t *testing.T, f *Fight, damage, cost int) {
 	}
 	check.FatalIf(t, !reflect.DeepEqual(f.history, before), "preview or rejected command changed history")
 	hp := f.Enemies[0].Health
-	mustApply(t, f, Command{Kind: PlayCard})
+	mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})
 	check.FatalIf(t, hp-f.Enemies[0].Health != damage, "different result when played")
 }
 
@@ -65,7 +65,7 @@ func guardResult(t *testing.T, a AuraID, id CardID, start int) [7]int {
 	f := testCatalog().workshopFight(a)
 	f.Hand = made(id)
 	f.Exertion = start
-	mustApply(t, f, Command{Kind: PlayCard})
+	mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})
 	got := [7]int{f.Health, f.Enemies[0].Health, f.Exertion, f.Round, f.Stacks(You, "protection"), f.history.total.Hits}
 	if f.Round == 1 {
 		mustApply(t, f, Command{Kind: EndTurn})
@@ -84,11 +84,11 @@ func TestFirstHitAndActivation(t *testing.T) {
 	}
 	s := Setup{Health: 50, MaxHealth: 50, Deck: testDeck(), Equipped: []CardID{"debug_sleeved", "debug_sleeved", "debug_jacket"}}
 	f, _ = cat.NewFight(1, s, []Enemy{cat.NewEnemy("debug_target", 0)})
-	mustApply(t, f, Command{Kind: Activate})
+	mustApply(t, f, Command{Kind: Activate, Num: f.Equipped[0].Num})
 	if f.Block != 3 || f.Facts().Plays != 0 {
 		t.Fatal("activation triggered another copy", f.Block)
 	}
-	if _, err := f.Apply(Command{Kind: Activate, Index: 1}); err == nil || f.Block != 3 {
+	if _, err := f.Apply(Command{Kind: Activate, Num: f.Equipped[1].Num}); err == nil || f.Block != 3 {
 		t.Fatal("a rejected activation changed the fight")
 	}
 }
@@ -118,7 +118,7 @@ func TestHealthFacts(t *testing.T) {
 
 func TestRuleMemorySurvivesSave(t *testing.T) {
 	r := testCatalog().twoFights(9, Setup{Health: 50, MaxHealth: 50, Deck: slices.Repeat([]CardID{"debug_tap"}, 5), Lasting: []Lasting{ForTheRun("debug_bank"), ForTheRun("debug_reserve")}})
-	if _, err := r.Apply(Command{Kind: PlayCard}); err != nil {
+	if _, err := r.Apply(Command{Kind: PlayCard, Num: r.Fight.Hand[0].Num}); err != nil {
 		t.Fatal(err)
 	}
 	check.FatalIf(t, len(r.Fight.history.pending) != 1, "no queued reaction")
@@ -166,7 +166,7 @@ func TestRuleCatalog(t *testing.T) {
 // Winded is a real turn for expiry. Only a playable delivery waits through it.
 func TestDelayedBoundaries(t *testing.T) {
 	f := testCatalog().workshopFight("debug_bank")
-	mustApply(t, f, Command{Kind: PlayCard})
+	mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})
 	r := Rule{Do: "block", Value: "one", Times: 3, Divide: 1, Cap: 3, Delay: "playable"}
 	r.react(f, You, moment{})
 	f.Winded = true
@@ -183,7 +183,7 @@ func TestDelayedBoundaries(t *testing.T) {
 func TestDelayedSourceAndTarget(t *testing.T) {
 	cat := testCatalog()
 	f := cat.workshopFight("debug_bank")
-	mustApply(t, f, Command{Kind: PlayCard})
+	mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})
 	f.spend(You, "debug_bank", 1, false)
 	check.FatalIf(t, len(f.history.pending) != 0, "removed source still paying")
 	r := Rule{Do: "apply", Aura: "protection", Turns: 1, Value: "one", Times: 1, Divide: 1, Cap: 1, Delay: "next"}
@@ -202,7 +202,7 @@ func TestGuardOnLethalRepeat(t *testing.T) {
 		f := testCatalog().workshopFight(a)
 		f.Enemies[0].Health = 2
 		f.Exertion = 8
-		mustApply(t, f, Command{Kind: PlayCard})
+		mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})
 		if f.Outcome != Won || f.history.total.Plays != 1 || f.history.total.EnemyLost != 2 || f.Stacks(You, "protection") != 1 {
 			t.Errorf("%s on kill: %v, %+v, %d protection", a, f.Outcome, f.Facts(), f.Stacks(You, "protection"))
 		}
@@ -213,13 +213,13 @@ func TestRepeatAndCopyHistory(t *testing.T) {
 	cat := testCatalog()
 	f := cat.workshopFight("debug_first_blow")
 	f.Exertion = 8
-	mustApply(t, f, Command{Kind: PlayCard})
+	mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})
 	if f.Enemies[0].Health != 93 || f.history.total.Hits != 2 || f.history.total.Plays != 1 {
 		t.Fatal("first blow bonus repeated", f.history.total)
 	}
 	f = cat.workshopFight()
 	c := f.Hand[0]
-	mustApply(t, f, Command{Kind: PlayCard})
+	mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})
 	if f.ruleValue("same_copy", moment{candidate: c}) != 1 || f.ruleValue("same_copy", moment{candidate: f.Hand[0]}) != 0 {
 		t.Fatal("different physical copies were treated as one")
 	}
@@ -235,7 +235,7 @@ func BenchmarkRuleForecast(b *testing.B) {
 	} {
 		b.Run(tc.name, func(b *testing.B) {
 			f := testCatalog().workshopFight(tc.auras...)
-			if _, err := f.Apply(Command{Kind: PlayCard}); err != nil {
+			if _, err := f.Apply(Command{Kind: PlayCard, Num: f.Hand[0].Num}); err != nil {
 				b.Fatal(err)
 			}
 			for b.Loop() {

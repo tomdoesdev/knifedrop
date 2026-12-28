@@ -17,10 +17,11 @@ type Equipment struct {
 }
 
 func (f *Fight) canUseItem(c aimInput) error {
-	if !within(f.Equipped, c.Index) {
+	i := cardIndex(f.Equipped, c.Num)
+	if i < 0 {
 		return ErrNoItem
 	}
-	item := f.Equipped[c.Index]
+	item := f.Equipped[i]
 	active := item.kind(f.Catalog).Gear.Active
 	switch {
 	case active.Play == nil:
@@ -54,8 +55,9 @@ func (f *Fight) checkStep(at, step Rank) error {
 // useItem is once a turn, whichever item it is. It counts even if the effect ends combat.
 func (f *Fight) useItem(c aimInput) {
 	f.UsedItem = true
-	f.Equipped[c.Index].Spent++
-	card := f.Equipped[c.Index]
+	i := cardIndex(f.Equipped, c.Num)
+	f.Equipped[i].Spent++
+	card := f.Equipped[i]
 	used := cardEvent(f.Catalog, ItemUsed, card)
 	used.Amount = card.UsesLeft(f.Catalog)
 	f.beginPlay(used, c.Target)

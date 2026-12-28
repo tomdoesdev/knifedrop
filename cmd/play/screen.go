@@ -210,7 +210,7 @@ func (s screen) held() {
 			s.row("Wearing "+string(c.ID), c.Name+". "+c.Text)
 			continue
 		}
-		s.card("activate", string(c.ID), c)
+		s.card("activate", handName(v.Equipped, c), c)
 	}
 	s.notes(slices.Concat(notesOn(v.Hand), notesOn(v.Equipped)))
 }
@@ -258,9 +258,9 @@ func costing(item bool, cost int) string {
 	return fmt.Sprintf("Costs %d. ", cost)
 }
 
-// handName only needs a number for a bonus card, if you have one of your own as well.
+// Number duplicate cards so upgraded, imbued and bonus copies can be chosen separately.
 func handName(hand []player.Card, c player.Card) string {
-	if c.BonusCard && slices.ContainsFunc(hand, func(o player.Card) bool { return o.ID == c.ID && !o.BonusCard }) {
+	if slices.ContainsFunc(hand, func(o player.Card) bool { return o.ID == c.ID && o.Num != c.Num }) {
 		return fmt.Sprintf("%s#%d", c.ID, c.Num)
 	}
 	return string(c.ID)
@@ -279,7 +279,7 @@ func (s screen) card(verb, name string, c player.Card) {
 	about += extras(c) + losses(c.Losses)
 	switch {
 	case c.Clears:
-		s.row("clear "+string(c.ID)+" ...", about+" (add the names of the cards to discard)")
+		s.row("clear "+name+" ...", about+" (add the names of the cards to discard)")
 	case !c.Playable:
 		s.row("("+name+")", about)
 	case len(c.Targets) > 0:
@@ -378,6 +378,28 @@ func (s screen) ways(typed string, c player.Card) {
 			which = fmt.Sprintf(" (add the names of %d cards from your draw pile)", w.Finds)
 		}
 		s.row(fmt.Sprintf("%s choose %s", typed, w.Way), w.Text+which)
+		if w.Finds > 0 {
+			s.findOptions()
+		}
+	}
+}
+
+// List search options in public order, with the exact references accepted
+// by the parser. Cards with different growth are separate rows.
+func (s screen) findOptions() {
+	for _, card := range s.v.Search {
+		var refs []string
+		for _, num := range card.Numbers {
+			refs = append(refs, fmt.Sprintf("%s#%d", card.ID, num))
+		}
+		label := card.Name
+		if card.MostStars > 1 {
+			label += " " + strings.Repeat("★", card.Stars)
+		}
+		if card.Fragment != nil {
+			label += " + " + card.Fragment.Name
+		}
+		s.row(strings.Join(refs, " "), label)
 	}
 }
 
@@ -392,6 +414,8 @@ func over(exerts bool) string {
 func after(then sim.Aftermath) string {
 	text := ""
 	switch {
+	case then.Uncertain:
+		text = ", and the turn depends on what you draw"
 	case then.Dies:
 		text = ", and you'd die"
 	case then.Loses > 0:

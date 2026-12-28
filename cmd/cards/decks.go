@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"path/filepath"
 	"slices"
 	"strings"
+	"testing/fstest"
 
 	"knifedrop/budget"
 	"knifedrop/sim"
@@ -35,6 +35,7 @@ type scored struct {
 	budget.Deck
 	Percent *float64       `json:"percent"`
 	Verdict budget.Verdict `json:"verdict"`
+	Was     string         `json:"was,omitempty"` // original Lua of an editable private deck
 }
 
 // deckTrial is what a deck scores, and what 1 more of any card would do.
@@ -52,12 +53,8 @@ type deckFights struct {
 	Saves   trial.Difference `json:"saves"`
 }
 
-func (b *builder) decksFile(cat *sim.Catalog) (*budget.Decks, error) {
-	return budget.ReadDecks(cat, b.prices(), budget.DecksFile)
-}
-
 // decks still has the game's own if there's something wrong with yours.
-func (b *builder) decks(prices *budget.Prices) decksPage {
+func decks(prices *budget.Prices, files fs.FS) decksPage {
 	p := decksPage{Mine: []scored{}, Names: map[sim.CardID]string{}}
 	for _, id := range prices.Catalog.EveryCard() {
 		p.Names[id] = id.Kind(prices.Catalog).Name
@@ -68,25 +65,42 @@ func (b *builder) decks(prices *budget.Prices) decksPage {
 	for _, who := range prices.Catalog.Adventurers() {
 		p.Who = append(p.Who, adventurerOption(who))
 	}
-	file, err := b.decksFile(prices.Catalog)
+	file, originals, err := privateDecks(prices.Catalog, files)
 	if err != nil {
 		p.Problem, file = err.Error(), &budget.Decks{}
 	}
 	p.Rules = file.Rules
 	score := func(d budget.Deck) scored {
 		s := prices.ScoreDeck(d, file.Rules)
-		return scored{d, s.Percent, s.Verdict}
+		return scored{Deck: d, Percent: s.Percent, Verdict: s.Verdict}
 	}
 	for _, d := range gameDecks(prices.Catalog) {
 		p.Game = append(p.Game, score(d))
 	}
 	for _, d := range file.Decks {
-		p.Mine = append(p.Mine, score(d))
+		mine := score(d)
+		mine.Was = originals[d.Name]
+		p.Mine = append(p.Mine, mine)
 	}
 	for _, f := range file.Fights {
 		p.Fights = append(p.Fights, f.Name)
 	}
 	return p
+}
+
+// Read the deck list and its editable blocks from the same bytes. A deck
+// with the same name may have changed since it was opened in the builder.
+func privateDecks(cat *sim.Catalog, files fs.FS) (*budget.Decks, map[string]string, error) {
+	data, err := fs.ReadFile(files, budget.DecksFile)
+	if err != nil {
+		return nil, nil, err
+	}
+	file, err := budget.ReadDecks(cat, fstest.MapFS{budget.DecksFile: {Data: data}}, budget.DecksFile)
+	originals := map[string]string{}
+	for _, d := range blocksIn(budget.DecksFile, string(data), "deck") {
+		originals[unquoted(d.value("name"))] = d.text
+	}
+	return file, originals, err
 }
 
 // gameDecks is what each class starts with, for whoever starts as one.
@@ -107,18 +121,18 @@ func whoIs(cat *sim.Catalog, id sim.ClassID) sim.AdventurerID {
 }
 
 // ready loads everything a deck needs, and checks it.
-func (b *builder) ready(d budget.Deck) (*budget.Prices, *budget.Decks, error) {
-	prices, err := b.load(b.files(), b.prices())
+func (b *builder) ready(files fs.FS, d budget.Deck) (*budget.Prices, *budget.Decks, error) {
+	prices, err := b.load(files, b.prices())
 	if err != nil {
 		return nil, nil, err
 	}
-	file, err := b.decksFile(prices.Catalog)
+	file, err := budget.ReadDecks(prices.Catalog, b.prices(), budget.DecksFile)
 	return prices, file, errors.Join(err, d.Check(prices.Catalog))
 }
 
 // tryDeck scores a deck. If you've changed it, was is what it started as.
 func (b *builder) tryDeck(d, was budget.Deck) (*deckTrial, error) {
-	prices, file, err := b.ready(d)
+	prices, file, err := b.ready(b.files(), d)
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +150,7 @@ func (b *builder) tryDeck(d, was budget.Deck) (*deckTrial, error) {
 
 // fightWith plays the same fights with 2 decks.
 func (b *builder) fightWith(d, other budget.Deck) (*deckFights, error) {
-	prices, file, err := b.ready(d)
+	prices, file, err := b.ready(b.files(), d)
 	if err != nil {
 		return nil, err
 	}
@@ -175,54 +189,40 @@ func (b *builder) play(d budget.Deck, file *budget.Decks, prices *budget.Prices)
 	return result.(*trial.Result), nil
 }
 
-// saveDeck writes one of yours. Was is what it used to be called, or nothing if it's new.
+// saveDeck writes one of yours. A new deck has no previous Lua.
 func (b *builder) saveDeck(d budget.Deck, was string) (*page, error) {
 	return b.changeDecks(func(text string) (string, error) {
 		if was == "" {
 			return strings.TrimRight(text, "\n") + "\n\n" + deckLua(d) + "\n", nil
 		}
-		old, err := deckCalled(text, was)
+		old, err := priorDeck(text, was)
 		return text[:old.from] + deckLua(d) + text[old.to:], err
 	})
 }
 
-func (b *builder) removeDeck(name string) (*page, error) {
+func (b *builder) removeDeck(was string) (*page, error) {
 	return b.changeDecks(func(text string) (string, error) {
-		old, err := deckCalled(text, name)
+		old, err := priorDeck(text, was)
 		return strings.TrimRight(text[:old.from], "\n") + "\n" + strings.TrimPrefix(text[old.to:], "\n"), err
 	})
 }
 
-func deckCalled(text, name string) (block, error) {
+func priorDeck(text, was string) (block, error) {
 	for _, d := range blocksIn(budget.DecksFile, text, "deck") {
-		if unquoted(d.value("name")) == name {
+		if d.text == was {
 			return d, nil
 		}
 	}
-	return block{}, fmt.Errorf("can't find a deck called %q in %s. Reload the page to see what's there", name, budget.DecksFile)
+	return block{}, errMoved
 }
 
 // changeDecks only saves a file that can be read back.
 func (b *builder) changeDecks(change func(string) (string, error)) (*page, error) {
-	whole, err := fs.ReadFile(b.prices(), budget.DecksFile)
+	edit, err := b.editBudget(budget.DecksFile, change)
 	if err != nil {
 		return nil, err
 	}
-	text, err := change(string(whole))
-	if err != nil {
-		return nil, err
-	}
-	prices, err := b.load(b.files(), b.prices())
-	if err != nil {
-		return nil, err
-	}
-	if _, err := budget.ReadDecks(prices.Catalog, edited{b.prices(), budget.DecksFile, text}, budget.DecksFile); err != nil {
-		return nil, err
-	}
-	if err := replace(filepath.Join(b.home, filepath.FromSlash(budget.DecksFile)), text); err != nil {
-		return nil, err
-	}
-	return b.everything()
+	return b.writeBudget(edit)
 }
 
 func deckLua(d budget.Deck) string {

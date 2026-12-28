@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"io/fs"
-	"path/filepath"
 	"strings"
 
 	"knifedrop/sim"
@@ -14,7 +13,7 @@ import (
 type layers struct {
 	Changes []rewritten `json:"changes"`
 	Offered []string    `json:"offered"` // cards that an unknown memory will offer, because nothing else gives you them now
-	files   fs.FS
+	luaEdit
 }
 
 // rewritten is something that would be written differently. A card that moves is gone from one
@@ -25,43 +24,42 @@ type rewritten struct {
 	Lua  string `json:"lua"`
 }
 
-func (b *builder) unchanged() layers {
-	return layers{Changes: []rewritten{}, Offered: []string{}, files: b.files()}
+func (b *builder) unchanged() (layers, error) {
+	edit, err := beginLua(b.folder, ".")
+	return layers{Changes: []rewritten{}, Offered: []string{}, luaEdit: edit}, err
 }
 
-// rewrite changes one thing, on top of whatever's changed already, and returns how it was.
-func (e *layers) rewrite(kind, id string, change func(block) (string, error)) (string, error) {
+// Rewrite a single declaration on top of the edits already made in this file.
+func (e *layers) rewrite(kind, id string, change func(block) (string, error)) error {
 	all, err := findBlocks(e.files, kind)
-	if err != nil {
-		return "", err
-	}
-	was, ok := all[id]
-	if !ok {
-		return "", fmt.Errorf("can't find where the %s %q is written", kind, id)
-	}
-	lua, err := change(was)
-	if err != nil || lua == was.text {
-		return was.text, err
-	}
-	return was.text, e.swap(was.file, was.from, was.to, lua)
-}
-
-// swap writes something else in part of a file.
-func (e *layers) swap(file string, from, to int, lua string) error {
-	whole, err := fs.ReadFile(e.files, file)
 	if err != nil {
 		return err
 	}
-	before, was, after := string(whole[:from]), string(whole[from:to]), string(whole[to:])
-	if lua == "" { // it's gone, so its gap goes too
-		before, after = strings.TrimRight(before, "\n")+"\n\n", strings.TrimLeft(after, "\n")
+	was, ok := all[id]
+	if !ok {
+		return fmt.Errorf("can't find where the %s %q is written", kind, id)
 	}
-	if after == "" {
-		before = strings.TrimRight(before, "\n") + "\n"
+	lua, err := change(was)
+	if err == nil && lua != was.text {
+		e.swap(was, lua)
 	}
-	e.files = edited{e.files, file, before + lua + after}
-	e.Changes = append(e.Changes, rewritten{file, was, lua})
-	return nil
+	return err
+}
+
+// Record a block-level diff for the page and keep the entire updated
+// file for validation. Removing a block also removes its trailing gap.
+func (e *layers) swap(was block, lua string) {
+	if lua == "" {
+		whole := string(e.files[was.file].Data)
+		before, after := strings.TrimRight(whole[:was.from], "\n"), strings.TrimLeft(whole[was.to:], "\n")
+		if after != "" {
+			after = "\n" + after
+		}
+		e.set(was.file, before+"\n"+after)
+	} else {
+		substitute(e.files, was, lua)
+	}
+	e.Changes = append(e.Changes, rewritten{was.file, was.text, lua})
 }
 
 // add puts something new at the end of a file.
@@ -70,7 +68,7 @@ func (e *layers) add(file, lua string) error {
 	if err != nil {
 		return err
 	}
-	e.files = edited{e.files, file, strings.TrimRight(string(text), "\n") + "\n\n" + lua + "\n"}
+	e.set(file, strings.TrimRight(string(text), "\n")+"\n\n"+lua+"\n")
 	e.Changes = append(e.Changes, rewritten{File: file, Lua: lua})
 	return nil
 }
@@ -81,7 +79,7 @@ func (e *layers) addCard(file, lua string) error {
 	if err != nil {
 		return err
 	}
-	e.files = edited{e.files, file, addCard(string(text), lua)}
+	e.set(file, addCard(string(text), lua))
 	e.Changes = append(e.Changes, rewritten{File: file, Lua: lua})
 	return nil
 }
@@ -92,7 +90,7 @@ func (e *layers) addCard(file, lua string) error {
 func (e *layers) offer(cat *sim.Catalog, ids []sim.CardID) error {
 	for _, id := range ids {
 		var card string
-		if _, err := e.rewrite("card", string(id), func(was block) (string, error) { card = was.text; return "", nil }); err != nil {
+		if err := e.rewrite("card", string(id), func(was block) (string, error) { card = was.text; return "", nil }); err != nil {
 			return err
 		}
 		card = set(card, "suits", "function() return 2 end", "", "\n  ")
@@ -104,21 +102,12 @@ func (e *layers) offer(cat *sim.Catalog, ids []sim.CardID) error {
 	return nil
 }
 
-// writeAll saves every file that's changed. Make sure the game can load them first.
+// Validate the entire draft before writing anything, and return that same
+// page so a successful save never depends on a second read from disk.
 func (b *builder) writeAll(e layers) (*page, error) {
-	done := map[string]bool{}
-	for _, c := range e.Changes {
-		if done[c.File] {
-			continue
-		}
-		done[c.File] = true
-		text, err := fs.ReadFile(e.files, c.File)
-		if err != nil {
-			return nil, err
-		}
-		if err := replace(filepath.Join(b.folder, filepath.FromSlash(c.File)), string(text)); err != nil {
-			return nil, err
-		}
+	p, err := b.page(e.files, b.prices())
+	if err != nil {
+		return nil, err
 	}
-	return b.everything()
+	return p, b.commit(e.luaEdit)
 }

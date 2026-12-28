@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"sync"
 
 	"knifedrop/budget"
@@ -99,19 +98,6 @@ type attempt struct {
 	Faces   []face `json:"faces,omitempty"`
 }
 
-// edited is a folder with one file changed, but only in memory.
-type edited struct {
-	fs.FS
-	name, text string
-}
-
-func (e edited) ReadFile(name string) ([]byte, error) {
-	if name == e.name {
-		return []byte(e.text), nil
-	}
-	return fs.ReadFile(e.FS, name)
-}
-
 func (b *builder) files() fs.FS  { return os.DirFS(b.folder) }
 func (b *builder) prices() fs.FS { return os.DirFS(b.home) }
 
@@ -125,18 +111,23 @@ func (b *builder) load(files, prices fs.FS) (*budget.Prices, error) {
 }
 
 func (b *builder) everything() (*page, error) {
-	prices, err := b.load(b.files(), b.prices())
+	return b.page(b.files(), b.prices())
+}
+
+// Build all tabs from the same content and budget files, including pending edits.
+func (b *builder) page(files, costs fs.FS) (*page, error) {
+	prices, err := b.load(files, costs)
 	if err != nil {
 		return nil, err
 	}
-	blocks, wrong := findBlocks(b.files(), "card")
+	blocks, wrong := findBlocks(files, "card")
 	if wrong != nil {
 		return nil, wrong
 	}
-	p := &page{Deeds: deedKinds, Auras: auras(prices.Catalog), From: givers(prices.Catalog), Decks: b.decks(prices), Hooks: hooks, Modifiers: modifiers, Options: sim.CombatOptions(), Keywords: keywords(), Old: isOld(b.prices())}
-	p.Prices, err = b.everyPrice()
-	p.Classes, wrong = b.classes(prices.Catalog)
-	p.Effects = effects(b.files())
+	p := &page{Deeds: deedKinds, Auras: auras(prices.Catalog), From: givers(prices.Catalog), Decks: decks(prices, costs), Hooks: hooks, Modifiers: modifiers, Options: sim.CombatOptions(), Keywords: keywords(), Old: isOld(b.prices())}
+	p.Prices, err = everyPrice(costs)
+	p.Classes, wrong = classes(files, prices.Catalog)
+	p.Effects = effects(files)
 	p.Negatives = negativeOptions(prices.Catalog)
 	if err := errors.Join(err, wrong); err != nil {
 		return nil, err
@@ -198,32 +189,37 @@ func auras(cat *sim.Catalog) []aura {
 }
 
 // errMoved stops the page writing over something it hasn't seen.
-var errMoved = errors.New("this card has changed in its file since you opened it. Reload the page to get the new one")
+var errMoved = errors.New("the content has changed since you opened it. Reload the page to get the latest version")
 
-// change works out a card's new Lua, and its whole file.
-func (b *builder) change(d draft, was string) (lua string, file edited, err error) {
-	blocks, err := findBlocks(b.files(), "card")
+// Parse and splice the same bytes, even if an outside editor saves meanwhile.
+func (b *builder) change(d draft, was string) (string, layers, error) {
+	plan, err := b.unchanged()
 	if err != nil {
-		return "", edited{}, err
+		return "", layers{}, err
+	}
+	blocks, err := findBlocks(plan.files, "card")
+	if err != nil {
+		return "", layers{}, err
 	}
 	c, ok := blocks[d.ID]
 	if !ok || c.text != was {
-		return "", edited{}, errMoved
+		return "", layers{}, errMoved
 	}
-	if lua, err = c.change(d); err != nil {
-		return "", edited{}, err
+	lua, err := c.change(d)
+	if err != nil {
+		return "", layers{}, err
 	}
-	file, err = b.edit(c.file, func(text string) (string, error) { return text[:c.from] + lua + text[c.to:], nil })
-	return lua, file, err
+	plan.swap(c, lua)
+	return lua, plan, nil
 }
 
 // try does everything but save it. You can try new prices at the same time.
 func (b *builder) try(d draft, was string, prices ...newPrice) (*attempt, error) {
-	lua, file, err := b.change(d, was)
+	lua, files, err := b.change(d, was)
 	if err != nil {
 		return nil, err
 	}
-	return b.judge(d.ID, lua, file.name, file, prices)
+	return b.judge(d.ID, lua, files.Changes[0].File, files.files, prices)
 }
 
 func (b *builder) tryNew(d draft, from source, prices ...newPrice) (*attempt, error) {
@@ -236,11 +232,15 @@ func (b *builder) tryNew(d draft, from source, prices ...newPrice) (*attempt, er
 
 // judge is what the game makes of a change.
 func (b *builder) judge(id, lua, file string, files fs.FS, changes []newPrice) (*attempt, error) {
-	priceFile, err := b.changePrices(changes)
-	if err != nil {
-		return nil, err
+	costs := b.prices()
+	if len(changes) > 0 {
+		edit, err := b.changePrices(changes)
+		if err != nil {
+			return nil, err
+		}
+		costs = edit.files
 	}
-	prices, err := b.load(files, priceFile)
+	prices, err := b.load(files, costs)
 	if err != nil {
 		return &attempt{Lua: lua, File: file, Problem: err.Error()}, nil
 	}
@@ -248,19 +248,16 @@ func (b *builder) judge(id, lua, file string, files fs.FS, changes []newPrice) (
 }
 
 func (b *builder) save(d draft, was string) (*page, error) {
-	_, file, err := b.change(d, was)
+	_, files, err := b.change(d, was)
 	if err != nil {
 		return nil, err
 	}
-	return b.write(file)
+	return b.writeAll(files)
 }
 
 func (b *builder) saveNew(d draft, from source) (*page, error) {
 	_, files, err := b.add(d, from)
 	if err != nil {
-		return nil, err
-	}
-	if _, err := b.load(files.files, b.prices()); err != nil {
 		return nil, err
 	}
 	p, err := b.writeAll(files)
@@ -270,17 +267,6 @@ func (b *builder) saveNew(d draft, from source) (*page, error) {
 	p.Added = idFor(d.Name)
 	p.Needs = picture(p.Added)
 	return p, nil
-}
-
-// write only saves something the game can load. Then it reads everything again.
-func (b *builder) write(file edited) (*page, error) {
-	if _, err := b.load(file, b.prices()); err != nil {
-		return nil, err
-	}
-	if err := replace(filepath.Join(b.folder, filepath.FromSlash(file.name)), file.text); err != nil {
-		return nil, err
-	}
-	return b.everything()
 }
 
 // replace writes a new file next to the old one and then swaps them, so stopping halfway can't

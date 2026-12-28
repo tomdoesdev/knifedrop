@@ -1,0 +1,4 @@
+{"note":"Drawing the entire pile leaves no uncertainty. The two held cards block the hit and give two breaths."}
+{"setup":{"seed":1,"exertion":6,"hand":["debug_draw"],"draw":["debug_unplayable","debug_unplayable"],"enemies":[{"id":"debug_rat","at":"r1","step":1}]},"expect":{"loses":3,"after":{"debug_draw":{"loses":0,"next":{"used":5,"locked":0}}}}}
+{"play":"debug_draw","expect":{"loses":0,"hand":["debug_unplayable","debug_unplayable"]}}
+{"end":true,"expect":{"round":2,"exertion":5}}

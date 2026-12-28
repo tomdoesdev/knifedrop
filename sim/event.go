@@ -27,7 +27,7 @@ const (
 	EnemyWoundUp                     // Name, Text is what it's doing
 	EnemyBroken                      // Name at Target lost what it was winding up for. Text is what it does instead of reeling, if anything
 	EnemyDelayed                     // Text is the added time, Amount the new damage, Blocked the turns left
-	PlayerAttacked                   // Name is the attacker, Amount got through, Blocked didn't
+	PlayerAttacked                   // Amount got through, Blocked hit your guard, Incoming.Dodge is what you avoided
 	CardAdded                        // Name is a card an enemy put in your discard pile
 	Reshuffled                       // the discard pile became the draw pile
 	ItemUsed                         // Name, Amount is how many uses are left, if it had several
@@ -58,7 +58,6 @@ const (
 	FightEnded    // Name is the outcome, Amount is the round
 	EnemyJoined   // Name, Target
 	EnemyMissed   // Name, Target
-	AttackDodged  // Name is the attacker, Amount is how much damage you dodged, Blocked is the exertion it cost
 	EnemyRose     // Name, Target, Amount is its health
 	EnemyHealed   // Name, Amount
 	CardPlaced    // Name is the card, Target, Amount is how many turns until it lands, if it does
@@ -157,11 +156,18 @@ func (f *Fight) enterReaction(when When, id EffectID) Action {
 
 func (f *Fight) leave(parent Action) { f.action = parent }
 
-// Incoming identifies the enemy move at the point it landed. Plans can
-// change or disappear before a client plays the attack or dodge.
+// Incoming captures one enemy strike. A partial dodge and the damage
+// that gets through share the same swing, projectile and sound.
 type Incoming struct {
 	Enemy  EnemyID
 	Ranged bool
+	Dodge  Dodging
+}
+
+// FullyDodged means the attack never touched you. Even a fully blocked
+// attack makes contact, as does one reduced to zero by protection alone.
+func (e Event) FullyDodged() bool {
+	return e.Incoming.Dodge.Damage > 0 && e.Blocked == 0 && e.Amount == 0
 }
 
 // Vitals are the visible totals after a hit, heal or block gain. A client
@@ -178,7 +184,7 @@ func (f *Fight) vitals() Vitals { return Vitals{f.Health, f.Guard(), f.KeptBlock
 // Names are only for telling the player. To show what happened, use Who and
 // Card, because there could be two Skeletons, or two Punches.
 type Event struct {
-	Incoming Incoming // for PlayerAttacked and AttackDodged
+	Incoming Incoming // for PlayerAttacked
 	Action   Action
 	Play     *PlayResult // for the card or equipment that started this action
 	After    Vitals      // at the instant health or block changed

@@ -42,7 +42,7 @@ func (l Line) take(r *sim.Run) (sim.Command, error) {
 		return c, fmt.Errorf("there's no memory fragment called %q", l.Copy)
 	}
 	names := offerNames(r.Delve)
-	if c.Index = slices.Index(names, l.Take); c.Index < 0 {
+	if c.Offer = slices.Index(names, l.Take); c.Offer < 0 {
 		return c, fmt.Errorf("nobody's offering %s here: %v", l.Take, names)
 	}
 	if l.On == "" {
@@ -54,7 +54,7 @@ func (l Line) take(r *sim.Run) (sim.Command, error) {
 }
 
 func recordTake(r *sim.Run, c sim.Command) Line {
-	l := Line{Take: offerNames(r.Delve)[c.Index], Copy: c.Fragment, Give: c.Give}
+	l := Line{Take: offerNames(r.Delve)[c.Offer], Copy: c.Fragment, Give: c.Give}
 	if c.Num != 0 {
 		l.On = yourCard(r, c.Num)
 	}
@@ -95,7 +95,7 @@ func (want ExpectVisit) check(m *mismatches, r *sim.Run) {
 func canTake(r *sim.Run) []string {
 	names, can := offerNames(r.Delve), []string{}
 	for i, name := range names {
-		if slices.ContainsFunc(r.Legal(), func(c sim.Command) bool { return c.Kind == sim.TakeOffer && c.Index == i }) {
+		if slices.ContainsFunc(r.Legal(), func(c sim.Command) bool { return c.Kind == sim.TakeOffer && c.Offer == i }) {
 			can = append(can, name)
 		}
 	}

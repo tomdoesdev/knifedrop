@@ -126,7 +126,7 @@ func TestShiftingOnlySoFar(t *testing.T) {
 		f := lib.fightWith(lib.NewEnemy("debug_ogre", 0))
 		f.SetAura(You, AuraStack{Aura: "x", Stacks: reach})
 		f.Placed = []Placed{{Num: 1, Card: "debug_stand", At: 2}}
-		if err := f.canShift(aimInput{Index: 1, Target: 4}); !errors.Is(err, want) {
+		if err := f.canShift(aimInput{Num: 1, Target: 4}); !errors.Is(err, want) {
 			t.Errorf("moving it 2 ranks when you can move it %d: got %v, want %v", reach, err, want)
 		}
 	}
@@ -145,7 +145,7 @@ func TestRepeatSourceAndSwingIdentity(t *testing.T) {
 	for range 2 {
 		check.FatalIf(t, f.RepeatSource(card) != "Double", "preview lost the repeat")
 	}
-	events := mustApply(t, f, Command{Kind: PlayCard})
+	events := mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})
 	again, ok := find(events, func(e Event) bool { return e.Kind == PlayedAgain })
 	check.FatalIf(t, !ok || again.Text != "Double", "wrong repeat source %q", again.Text)
 	check.ErrorIf(t, f.RepeatSource(card) != "", "the play didn't spend the repeat")
@@ -162,7 +162,7 @@ func TestBlockedSwing(t *testing.T) {
 	f, who := lib.ogreFight()
 	f.SetAura(who, AuraStack{Aura: "shield", Stacks: 1})
 	f.Hand = []Card{{ID: "debug_volley", Num: 18}}
-	events := mustApply(t, f, Command{Kind: PlayCard})
+	events := mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})
 	hits := collect(events, func(e Event) (int, bool) { return e.Swing, e.Kind == HitStopped || e.Kind == EnemyHurt })
 	check.ErrorIf(t, !slices.Equal(hits, []int{1, 2, 3}), "swing numbers %v", hits)
 }
@@ -176,7 +176,7 @@ func TestContactAncestry(t *testing.T) {
 		aura { id = "pulse", name = "Pulse", text = "?", on_applied = { block(2) } }`)
 	f := lib.workshopFight("echo")
 	f.Hand = made("debug_volley")
-	c := Command{Kind: PlayCard}
+	c := Command{Kind: PlayCard, Num: f.Hand[0].Num}
 	before := f.serial
 	mustPredict(t, f, c)
 	check.FatalIf(t, f.serial != before, "preview consumed live action IDs")
@@ -244,7 +244,7 @@ func TestTraceHitOrder(t *testing.T) {
 	f.SetAura(who, AuraStack{Aura: "trial_guard", Stacks: 1})
 	var trace []RuleStep
 	f.TraceRules(&trace)
-	c := Command{Kind: PlayCard}
+	c := Command{Kind: PlayCard, Num: f.Hand[0].Num}
 	mustPredict(t, f, c)
 	mustApply(t, f.Copy(0), c)
 	check.FatalIf(t, len(trace) != 0, "forecast or fork leaked into the trial")

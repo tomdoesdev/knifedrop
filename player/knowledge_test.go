@@ -35,7 +35,7 @@ func TestDrawOrderIsPrivate(t *testing.T) {
 	if len(before.Draw) != 3 || len(before.Search) != 3 {
 		t.Fatal("the player should see the contents of the pile")
 	}
-	find := sim.Command{Kind: sim.PlayCard, Index: 1, Way: sim.Find, Find: []sim.CardID{"debug_hit", "debug_block"}}
+	find := sim.Command{Kind: sim.PlayCard, Num: r.Fight.Hand[1].Num, Way: sim.Find, Find: []int{r.Fight.Draw[0].Num, r.Fight.Draw[1].Num}}
 	known, err := r.Fight.Predict(find)
 	if err != nil {
 		t.Fatal(err)
@@ -101,7 +101,7 @@ func TestPreviewIncludesMovementReactions(t *testing.T) {
 		Enemies: []headless.EnemySetup{{ID: "debug_ogre", Health: 5, Step: 1}},
 	})
 	target := player.Look(r).Hand[0].Targets[0]
-	if _, err := r.Apply(sim.Command{Kind: sim.PlayCard, Target: target.At}); err != nil {
+	if _, err := r.Apply(sim.Command{Kind: sim.PlayCard, Num: r.Fight.Hand[0].Num, Target: target.At}); err != nil {
 		t.Fatal(err)
 	}
 	if r.Outcome != sim.Won || !target.Dies || target.Loses != 5 || target.At != 0 || len(target.Others) != 0 {
@@ -121,7 +121,7 @@ func TestPreviewStopsBeforeEnemyTurn(t *testing.T) {
 	target := player.Look(r).Hand[0].Targets[0]
 	f := r.Fight
 	hp := f.Enemies[0].Health
-	if _, err := r.Apply(sim.Command{Kind: sim.PlayCard, Target: target.At}); err != nil {
+	if _, err := r.Apply(sim.Command{Kind: sim.PlayCard, Num: r.Fight.Hand[0].Num, Target: target.At}); err != nil {
 		t.Fatal(err)
 	}
 	if target.Loses != 12 || target.Then.Next == nil || target.Then.Next.Used != f.Exertion || hp-f.Enemies[0].Health != target.Loses+3 {
@@ -151,7 +151,11 @@ func checkQuickAction(t *testing.T, f *sim.Fight, kind sim.CommandKind, targets 
 		t.Fatalf("%v: missing target", kind)
 	}
 	g := f.Copy(0)
-	if _, err := g.Apply(sim.Command{Kind: kind, Target: targets[0].At}); err != nil {
+	cmd := sim.Command{Kind: kind, Target: targets[0].At}
+	if kind == sim.Activate {
+		cmd.Num = f.Equipped[0].Num
+	}
+	if _, err := g.Apply(cmd); err != nil {
 		t.Fatal(err)
 	}
 	if lost := f.Enemies[0].Health - g.Enemies[0].Health; lost == 0 || lost != targets[0].Loses {
@@ -175,7 +179,7 @@ func TestFrameOwnsItsPredictions(t *testing.T) {
 	if len(frame.Hand[0].Targets) >= len(want.Hand[0].Targets) {
 		t.Fatal("idle frame simulated every possible aim")
 	}
-	if _, err := r.Apply(sim.Command{Kind: sim.PlayCard}); err != nil {
+	if _, err := r.Apply(sim.Command{Kind: sim.PlayCard, Num: r.Fight.Hand[0].Num}); err != nil {
 		t.Fatal(err)
 	}
 	for i := range frame.Hand {

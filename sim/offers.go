@@ -242,7 +242,7 @@ func (d *Delve) visitCommands(p *Person) []Command {
 
 // waysToTake is an offer with everything that it could be for.
 func (p *Person) waysToTake(offer int, needs string) []Command {
-	c := Command{Kind: TakeOffer, Index: offer}
+	c := Command{Kind: TakeOffer, Offer: offer}
 	var all []Command
 	switch needs {
 	case needsCard:

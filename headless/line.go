@@ -33,7 +33,7 @@ type Line struct {
 	Activate CardRef        `json:"activate,omitempty"` // an item, with its number if there are two the same
 	Ability  bool           `json:"ability,omitempty"`
 	Choose   sim.Way        `json:"choose,omitempty"` // for a card that gives you a choice
-	Find     []sim.CardID   `json:"find,omitempty"`   // which cards to find with it
+	Find     []CardRef      `json:"find,omitempty"`   // which cards to find with it
 	Take     string         `json:"take,omitempty"`   // what a stop on the map offers you, by name
 	On       CardRef        `json:"on,omitempty"`     // which of your cards that's for
 	Copy     sim.FragmentID `json:"copy,omitempty"`   // or which memory fragment
@@ -166,18 +166,15 @@ func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 	if err != nil {
 		return sim.Command{}, err
 	}
-	return l.aim(f, sim.PlayCard, at, f.Hand[at])
+	return l.aim(f, sim.PlayCard, f.Hand[at])
 }
 
-// nameInHand adds a card's number, unless its name alone would find it. Two copies can look
-// alike now and not later, if one of them's a bonus card by then. So replaying a recording has
-// to play the same copy.
-func nameInHand(f *sim.Fight, i int, used []int) CardRef {
-	card := f.Hand[i]
-	if another(f.Catalog, f.Hand, card.ID, used) == i {
-		return CardRef(card.ID)
+// Use a short name only when it uniquely identifies this copy.
+func nameInHand(f *sim.Fight, card sim.Card) CardRef {
+	if slices.ContainsFunc(f.Hand, func(c sim.Card) bool { return c.ID == card.ID && c.Num != card.Num }) {
+		return numbered(card.ID, card.Num)
 	}
-	return numbered(card.ID, card.Num)
+	return CardRef(card.ID)
 }
 
 func (l Line) activate(r *sim.Run) (sim.Command, error) {
@@ -188,7 +185,7 @@ func (l Line) activate(r *sim.Run) (sim.Command, error) {
 	if err != nil {
 		return sim.Command{}, err
 	}
-	return l.aim(r.Fight, sim.Activate, at, r.Fight.Equipped[at])
+	return l.aim(r.Fight, sim.Activate, r.Fight.Equipped[at])
 }
 
 func (l Line) clear(f *sim.Fight) (sim.Command, error) {
@@ -197,7 +194,10 @@ func (l Line) clear(f *sim.Fight) (sim.Command, error) {
 		return sim.Command{}, err
 	}
 	discard, err := toGiveUp(f, []int{at}, l.Discard)
-	return sim.Command{Kind: sim.ClearCard, Index: at, Discard: discard}, err
+	for i, index := range discard {
+		discard[i] = f.Hand[index].Num
+	}
+	return sim.Command{Kind: sim.ClearCard, Num: f.Hand[at].Num, Discard: discard}, err
 }
 
 // toGiveUp finds cards to discard, leaving out some you're already using. If there are two
@@ -260,7 +260,7 @@ func (l Line) shift(f *sim.Fight) (sim.Command, error) {
 	if i < 0 {
 		return sim.Command{}, fmt.Errorf("you haven't put %s in the line", l.Move)
 	}
-	return sim.Command{Kind: sim.Shift, Index: f.Placed[i].Num, Target: *l.At}, nil
+	return sim.Command{Kind: sim.Shift, Num: f.Placed[i].Num, Target: *l.At}, nil
 }
 
 // Like cards, a targeted ability may omit its rank only with one enemy.
@@ -281,8 +281,15 @@ func (l Line) ability(f *sim.Fight) (sim.Command, error) {
 
 // aim is for a card or item that's used. If there's only one enemy to aim at, the line
 // doesn't need to say so.
-func (l Line) aim(f *sim.Fight, kind sim.CommandKind, at int, card sim.Card) (sim.Command, error) {
-	c := sim.Command{Kind: kind, Index: at, Way: l.Choose, Find: l.Find}
+func (l Line) aim(f *sim.Fight, kind sim.CommandKind, card sim.Card) (sim.Command, error) {
+	c := sim.Command{Kind: kind, Num: card.Num, Way: l.Choose}
+	if len(l.Find) > 0 {
+		var err error
+		c.Find, err = l.findCards(f)
+		if err != nil {
+			return c, err
+		}
+	}
 	switch {
 	case l.At != nil:
 		c.Target = *l.At
@@ -292,6 +299,26 @@ func (l Line) aim(f *sim.Fight, kind sim.CommandKind, at int, card sim.Card) (si
 		c.Target = f.Enemies[0].At
 	}
 	return c, nil
+}
+
+// Match an unnumbered name in public copy order. Looking up the first
+// card in the real draw pile would leak its order and pick arbitrary upgrades.
+func (l Line) findCards(f *sim.Fight) ([]int, error) {
+	cards := slices.Clone(f.Draw)
+	slices.SortFunc(cards, func(a, b sim.Card) int { return a.Num - b.Num })
+	var nums []int
+	for _, ref := range l.Find {
+		i, err := ref.notIn(f.Catalog, nil, cards)
+		if err != nil {
+			return nil, err
+		}
+		if i < 0 {
+			return nil, sim.ErrNotInDraw
+		}
+		nums = append(nums, cards[i].Num)
+		cards = slices.Delete(cards, i, i+1)
+	}
+	return nums, nil
 }
 
 // another is where the first copy of a card is that isn't already used, or -1. It's only a bonus
@@ -336,38 +363,36 @@ func Record(r *sim.Run, c sim.Command) Line {
 	case sim.EndTurn:
 		return Line{End: true}
 	case sim.ClearCard:
-		return Line{Clear: nameInHand(f, c.Index, nil), Discard: held(f, []int{c.Index}, c.Discard)}
+		return Line{Clear: nameInHand(f, sim.CardByNumber(f.Hand, c.Num)), Discard: references(f.Hand, c.Discard)}
 	case sim.PlayCard, sim.Activate:
 		return recordUse(f, c)
 	}
 	return recordDelve(r, c)
 }
 
-// held names the cards you're giving up, which toGiveUp finds again.
-func held(f *sim.Fight, used, cards []int) []CardRef {
-	used = slices.Concat(used, notSpare(f))
+// Record the copy numbers of all consumed cards before any pile changes.
+func references(pile []sim.Card, nums []int) []CardRef {
 	var refs []CardRef
-	for _, i := range cards {
-		refs = append(refs, nameInHand(f, i, used))
-		used = append(used, i)
+	for _, num := range nums {
+		refs = append(refs, numbered(sim.CardByNumber(pile, num).ID, num))
 	}
 	return refs
 }
 
 func recordShift(f *sim.Fight, c sim.Command) Line {
-	i := slices.IndexFunc(f.Placed, func(p sim.Placed) bool { return p.Num == c.Index })
-	return Line{Move: numbered(f.Placed[i].Card, c.Index), At: &c.Target}
+	i := slices.IndexFunc(f.Placed, func(p sim.Placed) bool { return p.Num == c.Num })
+	return Line{Move: numbered(f.Placed[i].Card, c.Num), At: &c.Target}
 }
 
 // recordUse is for playing a card, or activating equipment.
 func recordUse(f *sim.Fight, c sim.Command) Line {
-	l, card := Line{Choose: c.Way, Find: c.Find}, sim.Card{}
+	l, card := Line{Choose: c.Way, Find: references(f.Draw, c.Find)}, sim.Card{}
 	if c.Kind == sim.Activate {
-		card = f.Equipped[c.Index]
+		card = sim.CardByNumber(f.Equipped, c.Num)
 		l.Activate = numbered(card.ID, card.Num)
 	} else {
-		card = f.Hand[c.Index]
-		l.Play = nameInHand(f, c.Index, nil)
+		card = sim.CardByNumber(f.Hand, c.Num)
+		l.Play = nameInHand(f, card)
 	}
 	if targeted(f, card, c.Kind) && c.Way != sim.Absorb {
 		l.At = &c.Target

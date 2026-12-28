@@ -14,9 +14,9 @@ func TestEquipmentPreviews(t *testing.T) {
 	f, _ := cat.NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: []CardID{"debug_hit"}, Equipped: []CardID{"debug_boots", "debug_hook"}}, lineUp(cat, []EnemyID{"debug_ogre"}))
 	checkPreview(t, f, f.Equipped[0], 0, 3)
 	check.FatalIf(t, f.Enemies[0].At != 0 || f.Equipped[0].Spent != 0 || f.UsedItem, "preview changed the fight")
-	mustApply(t, f, Command{Kind: Activate})
+	mustApply(t, f, Command{Kind: Activate, Num: f.Equipped[0].Num})
 	checkPreview(t, f, f.Hand[0], 1, 9)
-	mustApply(t, f, Command{Kind: PlayCard, Target: 1})
+	mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num, Target: 1})
 	check.FatalIf(t, f.Enemies[0].Health != 34, "the hit disagreed with preview")
 }
 
@@ -35,13 +35,13 @@ func checkPreview(t *testing.T, f *Fight, c Card, at Rank, want int) {
 func TestPlayingEquipmentKeepsTheRest(t *testing.T) {
 	cat := testCatalog()
 	f, _ := cat.NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: []CardID{"debug_hook", "debug_hit"}, Equipped: []CardID{"debug_sword"}}, lineUp(cat, []EnemyID{"debug_ogre"}))
-	mustApply(t, f, Command{Kind: Activate})
+	mustApply(t, f, Command{Kind: Activate, Num: f.Equipped[0].Num})
 	blade := slices.Index(idsOf(f.Hand), CardID("debug_hook"))
-	mustApply(t, f, Command{Kind: PlayCard, Index: blade})
+	mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[blade].Num})
 	if !f.Hand[1].Bonus(cat) || f.Hand[1].Spare(cat) || len(f.Equipped) != 2 || f.Equipped[0].Spent != 1 {
 		t.Fatal("playing equipment lost the grant or restored the spent charge")
 	}
-	mustApply(t, f, Command{Kind: PlayCard, Index: 1})
+	mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[1].Num})
 	check.FatalIf(t, f.Graveyard[0].ID != "debug_sword_swing" || len(SingleFight(f).Deck()) != 3, "wrong destination for the grant")
 }
 

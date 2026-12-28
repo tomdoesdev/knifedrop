@@ -10,8 +10,8 @@ import (
 // File layout and deterministic rules change independently. Only the latter
 // is relevant to a recording that starts from a seed.
 const (
-	SaveVersion  = 26
-	RulesVersion = 25
+	SaveVersion  = 27
+	RulesVersion = 26
 )
 
 var (
@@ -98,32 +98,29 @@ func (r *Run) replay(actions []Command) error {
 	return nil
 }
 
-// Replays accepts the same program or the known equivalent Lua rewrite. A recording from a
-// different balance revision cannot safely reuse a seed or combat actions.
-func (cat *Catalog) Replays(version string) bool {
-	return version == cat.Version() || version == "41fd0d07d5e2" && cat.Version() == "b3987e0b988f"
-}
-
-// Version 25 used one number for rules and layout. Its full stair
-// commands decode directly into SlotPick.
-func (s *Save) upgrade() error {
-	if s.Version == 25 && s.Rules == 0 {
-		s.Version, s.Rules = 26, 25
+// CheckReplay checks the rules and Lua program before reusing a seed. Even
+// an opening without actions can deal different cards after a rule change.
+func (cat *Catalog) CheckReplay(rules int, content string) error {
+	if rules != RulesVersion {
+		return fmt.Errorf("recording version %d is incompatible with game version %d", rules, RulesVersion)
 	}
-	if s.Version != SaveVersion {
-		return fmt.Errorf("this save is version %d, but this game reads version %d", s.Version, SaveVersion)
+	if content == "" {
+		return errors.New("this recording has no content revision")
 	}
-	return invalidIf(s.Rules != RulesVersion, "this save uses rules %d, but this game uses rules %d", s.Rules, RulesVersion)
+	return invalidIf(content != cat.Version(), "the cards or enemies have changed since recording %s (current %s)", content, cat.Version())
 }
 
 // bind validates IDs against the supplied program. Clone the board before
 // binding so the same save can be resumed concurrently by different games.
 func (s *Save) bind(cat *Catalog) error {
-	if err := s.upgrade(); err != nil {
+	if s.Version != SaveVersion {
+		return fmt.Errorf("this save is version %d, but this game reads version %d", s.Version, SaveVersion)
+	}
+	if err := cat.CheckReplay(s.Rules, s.Content); err != nil {
 		return err
 	}
-	if len(s.Actions) > 0 && (!s.Fighting || !cat.Replays(s.Content)) {
-		return errors.New("cannot replay saved combat with different content")
+	if !s.Fighting && len(s.Actions) > 0 {
+		return errors.New("this save has combat actions outside a fight")
 	}
 	s.You.Catalog = cat
 	if err := s.You.checkSaved(); err != nil {
@@ -220,7 +217,7 @@ func (s Save) checkJourney(plan DelvePlan) error {
 		return err
 	}
 	if d.Stair == nil {
-		return errors.New("this save uses the retired placement board")
+		return errors.New("this save has no stair")
 	}
 	return d.checkStairSave(s.Fighting)
 }

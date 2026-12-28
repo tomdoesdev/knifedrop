@@ -2,11 +2,9 @@ package main
 
 import (
 	"errors"
-	"maps"
 	"slices"
 	"strconv"
 	"strings"
-	"testing/fstest"
 
 	"knifedrop/sim"
 )
@@ -73,30 +71,29 @@ func (entry effectEntry) readCharges(inner block) effectEntry {
 	return entry
 }
 
-func (w effectWorkspace) planQuick(req workshopRequest) (fstest.MapFS, string, error) {
+func (w effectWorkspace) planQuick(req workshopRequest) (string, error) {
 	q := req.Draft.Quick
 	if !slices.Contains([]string{"item", "adventurer"}, q.Kind) {
-		return nil, "", errCode
+		return "", errCode
 	}
 	all, err := findBlocks(w.files, q.Kind)
 	if err != nil {
-		return nil, "", err
+		return "", err
 	}
 	b, ok := all[q.Owner]
 	if !ok || b.text != req.Original {
-		return nil, "", errMoved
+		return "", errMoved
 	}
 	old := quickEntry(w.catalog, q.Kind, q.Owner, b)
 	if old.Locked != "" || req.Draft.ID != old.ID {
-		return nil, "", errCode
+		return "", errCode
 	}
 	text, err := q.write(old)
 	if err != nil {
-		return nil, "", err
+		return "", err
 	}
-	files := maps.Clone(w.files)
-	substitute(files, b, text)
-	return files, text, nil
+	substitute(w.files, b, text)
+	return text, nil
 }
 
 func (q quickAction) write(old effectEntry) (string, error) {

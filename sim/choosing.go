@@ -37,23 +37,25 @@ func (f *Fight) checkChoice(card CardKind, c playInput) error {
 	if len(c.Find) != f.Finds(card.Choose) {
 		return ErrWrongCount
 	}
-	left := slices.Clone(f.Draw)
-	for _, id := range c.Find {
-		i := indexOf(left, id)
-		if i < 0 {
+	for i, num := range c.Find {
+		if slices.Contains(c.Find[:i], num) || cardIndex(f.Draw, num) < 0 {
 			return ErrNotInDraw
 		}
-		takeOut(&left, i)
 	}
 	return nil
 }
 
-// carryOutChoice does the one you chose.
+// A repeat targets the original copies. A card already taken by the
+// first use cannot be found again or replaced by a different copy.
 func (f *Fight) carryOutChoice(c Choices) {
 	switch f.chosen.Way {
 	case Find:
-		for _, id := range f.chosen.Find {
-			card := takeOut(&f.Draw, indexOf(f.Draw, id))
+		for _, num := range f.chosen.Find {
+			i := cardIndex(f.Draw, num)
+			if i < 0 {
+				continue
+			}
+			card := takeOut(&f.Draw, i)
 			f.Hand = append(f.Hand, card)
 			f.emit(cardEvent(f.Catalog, CardFound, card))
 		}

@@ -152,22 +152,29 @@ func (a *combatScene) lines(p pen) {
 // what it is now crossed out.
 func (a *combatScene) totals(p pen) {
 	now, then := a.view.Coming, a.view.Coming
-	if t := a.aftermath().Turn; t != nil {
-		then = t.Coming
-	}
-	at := func(all []int, i int) int {
-		if i < len(all) {
-			return all[i]
-		}
-		return 0
+	forecast := a.aftermath()
+	if forecast.Turn != nil {
+		then = forecast.Turn.Coming
 	}
 	for i := range rungs {
-		n, was, y := at(then, i), at(now, i), a.rung(i)
+		if forecast.Uncertain && i == 0 {
+			p.carved(44, youAt, a.rung(i), 4, cream, ink, "?")
+			continue
+		}
+		n, was, y := incoming(then, i), incoming(now, i), a.rung(i)
 		w := a.total(p, i, n, y)
 		if was != n {
 			p.crossed(youAt-w/2-16, y, pick(i == 0, 34.0, 28), fmt.Sprint(was))
 		}
 	}
+}
+
+// A resolved turn can end the fight, leaving no later attacks to show.
+func incoming(all []int, i int) int {
+	if i < len(all) {
+		return all[i]
+	}
+	return 0
 }
 
 // total says how wide it was.
@@ -235,10 +242,13 @@ func (a *combatScene) aftermath() sim.Aftermath {
 // wouldLose is the health you'd lose, if you did that and then ended your turn. It can end it by itself.
 func (a *combatScene) wouldLose() (lose int, dies bool) {
 	then := a.aftermath()
+	if then.Uncertain {
+		return 0, false
+	}
 	if then.Turn != nil {
 		return then.Turn.Loses, then.Turn.Dies
 	}
-	return max(a.view.Loses, then.Loses), a.view.Dies || then.Dies
+	return a.view.Loses, a.view.Dies
 }
 
 // aimedAt is the enemy or place you're aiming something at, or -1.

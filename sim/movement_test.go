@@ -110,10 +110,10 @@ func TestDefensiveSwapWithAura(t *testing.T) {
 	if k := f.Hand[0].Kind(lib); k.attack() || k.Shape() != Defend {
 		t.Fatal("giving an aura turned the defensive swap into an attack")
 	}
-	if err := f.Check(Command{Kind: PlayCard, Target: 0}); err != ErrAtFront {
+	if err := f.Check(Command{Kind: PlayCard, Num: f.Hand[0].Num, Target: 0}); err != ErrAtFront {
 		t.Fatal("the swap must still target a later rank", err)
 	}
-	mustApply(t, f, Command{Kind: PlayCard, Target: 2})
+	mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num, Target: 2})
 	checkPair(t, f, target, front, 0, 2)
 	if f.Stacks(target, "immobilized") != 1 || f.Stacks(front, "immobilized") != 0 || f.Stacks(You, "immobilized") != 0 || f.Stacks(You, "protection") != 2 {
 		t.Fatal("the original target should be Immobilized and only the player should gain Protection")
@@ -134,7 +134,7 @@ func TestSwapAttack(t *testing.T) {
 		f.Hand = made(id)
 		front, target := f.whoIsAt(0), f.whoIsAt(2)
 		check.FatalIf(t, !id.Kind(lib).attack() || id.Kind(lib).Shape() != Attack || f.forecastLosses(f.Hand[0], 2)[2] != 4, "%s: expected an attack on the selected enemy", id)
-		mustApply(t, f, Command{Kind: PlayCard, Target: 2})
+		mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num, Target: 2})
 		checkPair(t, f, target, front, 0, 2)
 		if f.attacks != 1 || f.Enemies[f.enemyAt(0)].Health != 96 || f.Enemies[f.enemyAt(2)].Health != 100 || f.Stacks(target, "immobilized") != 1 {
 			t.Fatalf("%s: swap, attack or aura lost the selected enemy", id)
@@ -158,17 +158,17 @@ func TestMovementRequirement(t *testing.T) {
 	immobile.SetAura(You, AuraStack{Aura: "immobilized", Stacks: 1})
 	checkBlockedCommands(t, f, immobile)
 	check.FatalIf(t, immobile.forecastLosses(immobile.Equipped[0], 2)[2] != 0, "preview predicted damage from a blocked activation")
-	if err := immobile.Check(Command{Kind: PlayCard, Index: 2}); err != nil {
+	if err := immobile.Check(Command{Kind: PlayCard, Num: f.Hand[2].Num}); err != nil {
 		t.Fatal("equipping should still work", err)
 	}
 	target := immobile.whoIsAt(2)
-	mustApply(t, immobile, Command{Kind: PlayCard, Index: 1, Target: 2})
+	mustApply(t, immobile, Command{Kind: PlayCard, Num: f.Hand[1].Num, Target: 2})
 	check.FatalIf(t, immobile.whoIsAt(0) != target, "ordinary swaps do not require the player to move")
 }
 
 func checkBlockedCommands(t *testing.T, f, immobile *Fight) {
 	t.Helper()
-	for _, c := range []Command{{Kind: PlayCard}, {Kind: UseAbility}, {Kind: Activate, Target: 2}} {
+	for _, c := range []Command{{Kind: PlayCard, Num: f.Hand[0].Num}, {Kind: UseAbility}, {Kind: Activate, Num: f.Equipped[0].Num, Target: 2}} {
 		if err := f.Check(c); err != nil {
 			t.Fatalf("unexpected refusal for %v: %v", c, err)
 		}

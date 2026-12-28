@@ -132,7 +132,11 @@ func TestSavingTheSameLookChangesNothing(t *testing.T) {
 
 func unchangedBy(t *testing.T, b *builder, c lookChange) {
 	t.Helper()
-	if file, err := b.restyle(c); err != nil || file.text != stylesFile(t, b, c.Kind) {
+	edit, err := b.motionDraft()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := edit.restyle(c); err != nil || len(edit.diff()) != 0 {
 		t.Errorf("%s changed by itself: %v", c.ID, err)
 	}
 }

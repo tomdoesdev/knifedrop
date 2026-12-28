@@ -109,7 +109,7 @@ func win(t *testing.T, s *Session) {
 		legal := s.Run.Legal()
 		best := legal[0] // ends your turn
 		for _, c := range legal {
-			if c.Kind == sim.PlayCard && s.Run.Fight.Hand[c.Index].Kind(s.Catalog()).Targeted {
+			if c.Kind == sim.PlayCard && sim.CardByNumber(s.Run.Fight.Hand, c.Num).Kind(s.Catalog()).Targeted {
 				best = c
 			}
 		}

@@ -115,7 +115,7 @@ func (a *stopScene) wares(p pen, cards []player.Offer) float64 {
 
 func (a *stopScene) ware(p pen, o player.Offer, x, y, k float64) {
 	c := *o.Card
-	do := pick(o.Can, func() { a.do(sim.Command{Kind: sim.TakeOffer, Index: o.Index}) }, nil)
+	do := pick(o.Can, func() { a.do(sim.Command{Kind: sim.TakeOffer, Offer: o.Index}) }, nil)
 	why := pick(o.Can, "Click to buy it", o.Why)
 	a.gridCard(p.faded(pick(o.Can, 1, .5)), fmt.Sprintf("offer%d", o.Index), deckFace(c), x, y, k, 1, deckTip(c, c.Copies.Describe(), why), do)
 	beside := pick(o.CanSwap, 48., 0.)
@@ -157,7 +157,7 @@ func (a *stopScene) deal(p pen, o player.Offer, x, y, w, h float64) {
 // accept takes an offer, or asks what it's for first.
 func (a *stopScene) accept(o player.Offer) {
 	if o.Needs == "" {
-		a.do(sim.Command{Kind: sim.TakeOffer, Index: o.Index})
+		a.do(sim.Command{Kind: sim.TakeOffer, Offer: o.Index})
 		return
 	}
 	a.push(&offerPanel{cardPanel{runUI: a.runUI, offered: o.Index}})
@@ -208,7 +208,7 @@ func (a *cardPanel) deciding(p pen, o player.Offer, c player.ForCard) {
 	if c.Price > 0 {
 		words = fmt.Sprintf("Pay %d", c.Price)
 	}
-	a.confirming(p, x, c.Can, words, sim.Command{Kind: sim.TakeOffer, Index: o.Index, Num: c.Num})
+	a.confirming(p, x, c.Can, words, sim.Command{Kind: sim.TakeOffer, Offer: o.Index, Num: c.Num})
 }
 
 func (a *cardPanel) confirming(p pen, x float64, can bool, words string, c sim.Command) {
@@ -231,7 +231,7 @@ func (a *cardPanel) choosingFragment(p pen, o player.Offer) {
 		return
 	}
 	c := o.Fragments[a.which-1]
-	a.confirming(p, 1500, c.Can, "Copy "+c.Name, sim.Command{Kind: sim.TakeOffer, Index: o.Index, Fragment: c.ID})
+	a.confirming(p, 1500, c.Can, "Copy "+c.Name, sim.Command{Kind: sim.TakeOffer, Offer: o.Index, Fragment: c.ID})
 }
 
 // A trade selects individual spare copies, including duplicates.
@@ -257,7 +257,7 @@ func (a *swapPanel) draw(p pen) {
 	p.fitted(bold, 36, 1660, 200, 400, lamp, middle, "You get this")
 	a.gridCard(p, "after", deckFace(card), 1660, 240, 1.42, 1, deckTip(card, card.Copies.Describe()), nil)
 	if len(give) == o.Swap {
-		a.confirming(p, 1660, true, "Swap", sim.Command{Kind: sim.TakeOffer, Index: o.Index, Give: give})
+		a.confirming(p, 1660, true, "Swap", sim.Command{Kind: sim.TakeOffer, Offer: o.Index, Give: give})
 	}
 	a.bigButton(p, "cancel", 240, 990, "no", "Cancel", false, a.pop)
 }

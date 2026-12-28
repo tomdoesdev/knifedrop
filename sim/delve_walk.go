@@ -4,7 +4,7 @@ import "slices"
 
 // Board operations also settle any encounters or outcomes they trigger.
 // Gear changes only touch the player and need no board pass.
-func onBoard[P any](read func(Command) P, check func(*Run, P) error, do func(*delver, P)) operation[Run, Command] {
+func onBoard[P any](read func(Command) (P, error), check func(*Run, P) error, do func(*delver, P)) operation[Run, Command] {
 	return handle(read, check, func(r *Run, c P) { r.delve(func(v *delver) { do(v, c) }) })
 }
 
@@ -14,12 +14,17 @@ var selectSlot = onBoard(Command.slot, (*Run).checkStair, func(v *delver, c Slot
 })
 
 var betweenCommands = map[CommandKind]operation[Run, Command]{
-	Equip:      handle(Command.gear, (*Run).checkLoadout, (*Run).dress),
-	Unequip:    handle(Command.gear, (*Run).checkLoadout, (*Run).dress),
-	Merge:      handle(Command.gear, (*Run).checkLoadout, (*Run).merge),
-	Imbue:      handle(Command.imbue, func(r *Run, c imbueInput) error { return r.CanImbue(c.Fragment, c.Num) }, (*Run).imbue),
-	PickCard:   onBoard(func(c Command) int { return c.Num }, func(r *Run, n int) error { return r.Delve.canPick(n) }, (*delver).pick),
-	Reroll:     {func(r *Run, _ Command) error { return r.Delve.canReroll() }, func(r *Run, _ Command) { r.delve((*delver).reroll) }},
+	Equip:    handle(Command.gear, (*Run).checkLoadout, (*Run).dress),
+	Unequip:  handle(Command.gear, (*Run).checkLoadout, (*Run).dress),
+	Merge:    handle(Command.gear, (*Run).checkLoadout, (*Run).merge),
+	Imbue:    handle(Command.imbue, func(r *Run, c imbueInput) error { return r.CanImbue(c.Fragment, c.Num) }, (*Run).imbue),
+	PickCard: onBoard(Command.pick, func(r *Run, n int) error { return r.Delve.canPick(n) }, (*delver).pick),
+	Reroll: {func(r *Run, c Command) error {
+		if err := c.noArguments(); err != nil {
+			return err
+		}
+		return r.Delve.canReroll()
+	}, func(r *Run, _ Command) { r.delve((*delver).reroll) }},
 	TakeOffer:  onBoard(Command.offer, func(r *Run, c purchase) error { return r.Delve.canTake(r.Person, c) }, (*delver).takeOffer),
 	TakePath:   onBoard(Command.route, (*Run).checkTravel, func(v *delver, c route) { v.takePath(c.Num) }),
 	OpenUp:     onBoard(Command.route, (*Run).checkTravel, func(v *delver, _ route) { v.openUp() }),

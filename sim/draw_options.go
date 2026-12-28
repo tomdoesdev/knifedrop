@@ -58,6 +58,9 @@ func (c handChange) draw(f *Fight, n int) {
 		}
 		return
 	}
+	if f.forecasting {
+		f.previewDraw(n)
+	}
 	c.start = len(f.Hand)
 	f.draw(n)
 	c.end = len(f.Hand)

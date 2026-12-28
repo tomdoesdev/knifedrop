@@ -128,10 +128,12 @@ func (r *Run) Check(c Command) error {
 	switch {
 	case r.Outcome != Ongoing:
 		return ErrRunOver
-	case c.checkFields() != nil:
-		return errArguments
 	case c.Kind == Cheating:
-		return r.canCheat(c.Cheat)
+		change := take(&c.Cheat)
+		if err := c.noArguments(); err != nil {
+			return err
+		}
+		return r.canCheat(change)
 	case !r.Between():
 		return ErrInFight
 	}

@@ -237,7 +237,7 @@ func (f *Fight) claimed(at Rank) bool {
 }
 
 func (f *Fight) canShift(c aimInput) error {
-	i, reach := f.placed(c.Index), Rank(f.ask(beforeShift))
+	i, reach := f.placed(c.Num), Rank(f.ask(beforeShift))
 	switch {
 	case reach == 0:
 		return ErrNoShift
@@ -255,7 +255,7 @@ func (f *Fight) canShift(c aimInput) error {
 
 // shift moves something you've put in the line. It takes the place of your ability this turn.
 func (f *Fight) shift(c aimInput) {
-	p := &f.Placed[f.placed(c.Index)]
+	p := &f.Placed[f.placed(c.Num)]
 	p.At, f.UsedAbility = c.Target, true
 	f.emit(Event{Kind: PlacedMoved, Name: p.kind(f.Catalog).Name, Target: p.At})
 }
@@ -265,7 +265,7 @@ func (f *Fight) waysToShift() []Command {
 	var all []Command
 	for _, p := range f.Placed {
 		for at := range Rank(Ranks) {
-			all = append(all, Command{Kind: Shift, Index: p.Num, Target: at})
+			all = append(all, Command{Kind: Shift, Num: p.Num, Target: at})
 		}
 	}
 	return all
@@ -296,7 +296,7 @@ func (f *Fight) Absorbs(card Card) int {
 }
 
 func (f *Fight) absorb(c playInput) {
-	card := takeOut(&f.Hand, c.Index)
+	card := takeOut(&f.Hand, cardIndex(f.Hand, c.Num))
 	f.emit(cardEvent(f.Catalog, CardAbsorbed, card))
 	f.calm(f.Absorbs(card))
 	f.putAway(card)

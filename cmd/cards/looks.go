@@ -155,22 +155,18 @@ func (b *builder) saveLook(c lookChange) (*looksPage, error) {
 	if !canLook(cat, c) {
 		return nil, fmt.Errorf("there's no %s called %q", c.Kind, c.ID)
 	}
-	now, err := look.Load(b.lookFiles())
+	edit, err := b.motionDraft()
 	if err != nil {
 		return nil, err
 	}
-	if !styles(now)[c.Kind][c.ID].same(c.Was) {
-		return nil, errLookMoved
+	if err := edit.restyle(c); err != nil {
+		return nil, err
 	}
-	file, err := b.restyle(c)
+	next, err := look.Load(edit)
 	if err != nil {
 		return nil, err
 	}
-	next, err := look.Load(file)
-	if err != nil {
-		return nil, err
-	}
-	if err := replace(filepath.Join(b.home, pictures, filepath.FromSlash(file.name)), file.text); err != nil {
+	if err := b.commit(edit); err != nil {
 		return nil, err
 	}
 	return showLooks(cat, next), nil
@@ -180,20 +176,30 @@ func canLook(cat *sim.Catalog, c lookChange) bool {
 	return c.Kind == look.Cards && sim.CardID(c.ID).Known(cat) || c.Kind == worn && sim.AuraID(c.ID).Known(cat)
 }
 
-// restyle is the whole file that something's look is in, with that look changed.
-func (b *builder) restyle(c lookChange) (edited, error) {
-	files := b.lookFiles()
-	blocks, err := findBlocks(files, c.Kind)
+func (b *builder) motionDraft() (luaEdit, error) {
+	return beginLua(filepath.Join(b.home, pictures), "moves")
+}
+
+// restyle edits the same Lua that supplied the original animation settings.
+func (e luaEdit) restyle(c lookChange) error {
+	now, err := look.Load(e)
 	if err != nil {
-		return edited{}, err
+		return err
+	}
+	if !styles(now)[c.Kind][c.ID].same(c.Was) {
+		return errLookMoved
+	}
+	blocks, err := findBlocks(e.files, c.Kind)
+	if err != nil {
+		return err
 	}
 	was, ok := blocks[c.ID]
 	if !ok {
 		was.file = lookFiles[c.Kind]
 	}
-	whole, err := fs.ReadFile(files, was.file)
+	whole, err := fs.ReadFile(e.files, was.file)
 	if err != nil {
-		return edited{}, err
+		return err
 	}
 	text := string(whole)
 	if !ok {
@@ -201,7 +207,8 @@ func (b *builder) restyle(c lookChange) (edited, error) {
 		was.from, was.to = len(text), len(text)
 		was.text = fmt.Sprintf("%s { id = %s }", c.Kind, quote(c.ID))
 	}
-	return edited{files, was.file, spliced(text, was, c.Now.lua(was.text))}, nil
+	e.set(was.file, spliced(text, was, c.Now.lua(was.text)))
+	return nil
 }
 
 // spliced puts a block's new Lua where the old one was. If there's nothing left of it, its line goes too.

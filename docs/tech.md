@@ -58,6 +58,8 @@ To run one scenario, use `mise run headless -- scenarios/stair-fork.jsonl`. Exac
 
 A recording can double as a test. Start with a [fight](../scenarios/fumble.jsonl), a [specific deal](../scenarios/stair-fork.jsonl) or a [whole run](../scenarios/whole-run-through-the-board.jsonl). Write one JSON object per line. Each line can contain one setup or one action, plus any checks.
 
+A combat command names each physical card by its number. In a scenario, use an ID such as `debug_star_hit` or a numbered reference such as `debug_star_hit#4` to select a specific copy. The same notation works in `play`, `clear`, `discard`, `activate` and `find`. A repeated Find only takes copies still in the draw pile.
+
 Use `expect` to check the result. Omit a field to skip that check. An empty hand list, `"hand":[]`, checks that the hand is empty. Use `fails` with part of the expected error message to check a refusal.
 
 Scenarios and tests must not rely on anything in [the game's own content](../assets/content/), because it changes all the time. Use debug content instead:
@@ -94,13 +96,15 @@ The [command registry](../sim/command.go) checks the recording fields and passes
 
 [`sim.Compile`](../sim/content.go) returns a catalog with its own Lua definitions and interpreter pool. A run uses the same catalog for its board, fights, predictions and UI. Pass it to the session when starting, replaying or resuming a run. Independent runs can share read-only definitions. Public lookups return detached descriptions, signs, gear and encounter lists. The resolver borrows the catalog’s internal definitions.
 
-The [builder](../cmd/cards/builder.go) compiles each draft separately and uses that catalog for previews, pricing and trials. Two drafts can give the same card or Aura different effects without changing a game in progress. Saves keep IDs and the program revision. [Resuming](../sim/save.go) resolves those IDs against the supplied catalog before replaying any commands.
+The [builder](../cmd/cards/builder.go) stages Lua changes in a [shared transaction](../cmd/cards/transaction.go). It validates the draft, rechecks the original files just before writing and restores earlier files if a later write fails. It compiles each draft separately and uses that catalog for previews, pricing and trials. Two drafts can give the same card or Aura different effects without changing a game in progress. Saves keep IDs and the program revision. [Resuming](../sim/save.go) resolves those IDs against the supplied catalog before replaying any commands.
 
 ## What the player knows
 
 [Session](../session/session.go) handles recording and saving. The terminal and graphics share the same [view](../player/view.go) and [route preview](../player/stair.go). [Privacy tests](../player/knowledge_test.go) check that the draw order stays hidden and scouting leaves play unchanged.
 
-[Predictions](../sim/forecast.go) resolve the same command as live combat on a copy with hidden piles removed. The player sees damage and reactions before the enemy turn, then the projected outcome of any forced turn. The [client](../cmd/game/events.go) schedules animation and sound from those combat events. A play records the original target, direct effects and kills per swing. Health and block events carry the totals at impact. Playing normally and skipping drain the same [timeline](../cmd/game/timeline.go).
+[Predictions](../sim/forecast.go) resolve the same command as live combat. They use public pile contents without consulting draw order. A draw with an uncertain outcome shows a question mark in the attack forecast and leaves the next exertion marker blank. The selected forecast covers the entire turn, including any forced enemy response.
+
+The [client](../cmd/game/events.go) schedules animation and sound from combat events. One incoming strike reports damage dodged, exertion spent, block and health loss together. A partial dodge shows both reactions after a single swing. A play records the original target, direct effects and kills per swing. Health and block events carry the totals at impact. Playing normally and skipping drain the same [timeline](../cmd/game/timeline.go).
 
 The graphical client uses `Session.Frame()` to defer extra target forecasts. Call `Card.Inspect()` on the hand entry before reading all its targets. It finishes the forecasts once against the public fight frozen for that frame. `Session.View()` returns the complete projection for scripts and the terminal.
 
@@ -108,7 +112,7 @@ The graphical client uses `Session.Frame()` to defer extra target forecasts. Cal
 
 Each client keeps a separate save. Replaying a file leaves that save alone. A [saved fight](../sim/save_test.go) replays accepted commands against the compiled Lua program. Changing that program can invalidate the save. Formatting or commenting the same program leaves the revision intact. Keep visual changes in [assets/look](../assets/look/).
 
-Save layout, simulation rules, compiled gameplay and prepared artwork have separate revisions. [Save migrations](../sim/save.go) can upgrade format 25 and recognize the equivalent rewrite of its shipped Aura definitions. A different gameplay revision still blocks replaying a fight with recorded actions. New run headers track the rules version and gameplay revision. Both saves and recordings use the same list of equivalent revisions.
+Save layout, simulation rules, compiled gameplay and prepared artwork have separate revisions. [Saves and recordings](../sim/save.go) require the current rules and compiled gameplay revisions, even before the first move. Saves also require the current layout. Editing artwork leaves all three revisions intact.
 
 ## Measure the graphical client
 

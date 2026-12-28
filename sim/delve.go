@@ -79,6 +79,8 @@ var (
 	ErrNothingToOpen = errors.New("there's nothing to open here")
 )
 
+// clone gives each save and resumed game its own board, down to the paths
+// inside each stop. A caller can edit a snapshot before encoding it.
 func (d *Delve) clone() *Delve {
 	if d == nil {
 		return nil
@@ -88,12 +90,12 @@ func (d *Delve) clone() *Delve {
 	for _, cards := range []*[]*DelveCard{&c.Row, &c.Hand, &c.Deck} {
 		*cards = cloneCards(*cards)
 	}
-	c.Victories, c.Found = slices.Clone(d.Victories), slices.Clone(d.Found)
-	for i, found := range c.Found {
-		c.Found[i] = found.clone()
-	}
+	c.Victories, c.Found = slices.Clone(d.Victories), project(d.Found, Found.clone)
 	c.Visit, c.Bought = d.Visit.clone(), maps.Clone(d.Bought)
-	c.Stops = slices.Clone(d.Stops) // nothing ever changes a path
+	c.Stops = slices.Clone(d.Stops)
+	for i, stop := range c.Stops {
+		c.Stops[i].Paths = slices.Clone(stop.Paths)
+	}
 	return &c
 }
 

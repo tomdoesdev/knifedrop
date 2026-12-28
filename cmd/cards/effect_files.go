@@ -1,13 +1,11 @@
 package main
 
 import (
-	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
 	"os"
-	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -51,36 +49,10 @@ type effectShelf struct {
 }
 
 type effectWorkspace struct {
-	catalog  *sim.Catalog // original definitions for decoding the editable snapshot
-	root     *os.Root
-	debug    bool
-	files    fstest.MapFS
-	base     fs.FS
-	revision string
-}
-
-// Snapshot every Lua file so validation, the diff and the write all refer to
-// the same bytes. An in-memory file system also supports brand new files.
-func snapshotLua(root *os.Root) (fstest.MapFS, string, error) {
-	files := fstest.MapFS{}
-	hash := sha256.New()
-	err := fs.WalkDir(root.FS(), ".", func(name string, e fs.DirEntry, err error) error {
-		if err != nil || e.IsDir() || path.Ext(name) != ".lua" {
-			return err
-		}
-		if e.Type()&fs.ModeSymlink != 0 {
-			return fmt.Errorf("cannot edit through the link %s", name)
-		}
-		b, err := root.ReadFile(name)
-		if err != nil {
-			return err
-		}
-		files[name] = &fstest.MapFile{Data: b}
-		fmt.Fprintf(hash, "%s %d\n", name, len(b))
-		hash.Write(b)
-		return nil
-	})
-	return files, fmt.Sprintf("%x", hash.Sum(nil)), err
+	catalog *sim.Catalog // original definitions for decoding the editable snapshot
+	luaEdit
+	debug bool
+	base  fs.FS
 }
 
 func (b *builder) workshop(q question) (result any, err error) {
@@ -93,23 +65,18 @@ func (b *builder) workshop(q question) (result any, err error) {
 	default:
 		return nil, errors.New("choose a workspace")
 	}
-	root, err := os.OpenRoot(dir)
+	edit, err := beginLua(dir, ".")
 	if err != nil {
 		return nil, err
 	}
-	defer func() { err = errors.Join(err, root.Close()) }()
-	w := effectWorkspace{root: root, debug: req.Workspace == "debug", base: b.files()}
-	w.files, w.revision, err = snapshotLua(root)
-	if err != nil {
-		return nil, err
-	}
+	w := effectWorkspace{luaEdit: edit, debug: req.Workspace == "debug", base: b.files()}
 	defer func() {
 		if p := recover(); p != nil {
 			err = fmt.Errorf("could not run the effect: %v", p)
 			result = nil
 		}
 	}()
-	w.catalog, err = w.compile(w.files)
+	w.catalog, err = w.compile()
 	if err != nil {
 		return nil, err
 	}
@@ -119,11 +86,11 @@ func (b *builder) workshop(q question) (result any, err error) {
 	return w.edit(b, q.Do, req)
 }
 
-func (w effectWorkspace) compile(files fs.FS) (*sim.Catalog, error) {
+func (w effectWorkspace) compile() (*sim.Catalog, error) {
 	if w.debug {
-		return sim.Compile(w.base, files)
+		return sim.Compile(w.base, w.files)
 	}
-	return sim.Compile(files)
+	return sim.Compile(w.files)
 }
 
 var effectSlots = map[string]string{"class": "always", "card": "while_used", "item": "while_worn", "adventurer": "", "aura": "", "fragment": ""}
@@ -223,7 +190,7 @@ func addStrength(text, id string, n int) string {
 	return set(text, "effects", "{ "+id+" = "+fmt.Sprint(n)+", "+value[1:], "name", "\n  ")
 }
 
-func (w effectWorkspace) attach(files fstest.MapFS, a attachment, id string) error {
+func attach(files fstest.MapFS, a attachment, id string) error {
 	if a.Kind == "" {
 		return nil
 	}
@@ -253,7 +220,7 @@ func substitute(files fstest.MapFS, b block, text string) {
 
 // New effects live in a dedicated file. Edits to existing definitions
 // replace only the affected block in its original file.
-func (w effectWorkspace) plan(req workshopRequest) (fstest.MapFS, string, error) {
+func (w effectWorkspace) plan(req workshopRequest) (string, error) {
 	if req.Draft.Status != nil {
 		return w.planAuraRole(req)
 	}
@@ -263,14 +230,14 @@ func (w effectWorkspace) plan(req workshopRequest) (fstest.MapFS, string, error)
 	return w.planEffect(req)
 }
 
-func (w effectWorkspace) planEffect(req workshopRequest) (fstest.MapFS, string, error) {
+func (w effectWorkspace) planEffect(req workshopRequest) (string, error) {
 	d := req.Draft
 	if err := d.validate(w.debug); err != nil {
-		return nil, "", err
+		return "", err
 	}
 	all, err := findBlocks(w.files, "effect")
 	if err != nil {
-		return nil, "", err
+		return "", err
 	}
 	old, exists := all[d.ID]
 	var entry effectEntry
@@ -278,19 +245,18 @@ func (w effectWorkspace) planEffect(req workshopRequest) (fstest.MapFS, string, 
 		entry = readEntry(w.catalog, d.ID, old)
 	}
 	if entry.Lua != req.Original {
-		return nil, "", errMoved
+		return "", errMoved
 	}
 	text, err := d.rewrite(entry)
 	if err != nil {
-		return nil, "", err
+		return "", err
 	}
-	files := maps.Clone(w.files)
 	if exists {
-		substitute(files, old, text)
+		substitute(w.files, old, text)
 	} else {
-		appendDefinition(files, "editor_effects.lua", text)
+		appendDefinition(w.files, "editor_effects.lua", text)
 	}
-	return files, text, w.linkEffect(files, req)
+	return text, w.linkEffect(req)
 }
 
 // A reusable buff is a regular aura. Its stack policy belongs to that aura
@@ -300,10 +266,10 @@ type statusDraft struct {
 	More, Role string
 }
 
-func (w effectWorkspace) linkEffect(files fstest.MapFS, req workshopRequest) error {
+func (w effectWorkspace) linkEffect(req workshopRequest) error {
 	d, a, s := req.Draft, req.Attach, req.Status
 	if a.Kind != "new_status" {
-		return w.attach(files, a, d.ID)
+		return attach(w.files, a, d.ID)
 	}
 	if s.Max < 1 || s.Max > 99 || s.Turns < 0 || s.Turns > 99 || a.Strength < 1 || a.Strength > 99 {
 		return errors.New("use 1 to 99 stacks and strength, and 0 to 99 turns")
@@ -318,7 +284,7 @@ func (w effectWorkspace) linkEffect(files fstest.MapFS, req workshopRequest) err
 	if s.More != "" {
 		text += ", more = " + quote(s.More)
 	}
-	appendDefinition(files, "editor_effects.lua", text+" }")
+	appendDefinition(w.files, "editor_effects.lua", text+" }")
 	return nil
 }
 
@@ -339,87 +305,20 @@ func (w effectWorkspace) edit(b *builder, op string, req workshopRequest) (*work
 	if req.Revision != w.revision {
 		return nil, errMoved
 	}
-	files, lua, err := w.plan(req)
+	lua, err := w.plan(req)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := w.compile(files); err != nil {
+	if _, err := w.compile(); err != nil {
 		return nil, err
 	}
-	result := &workshopResult{Lua: lua, Changes: w.diff(files)}
+	result := &workshopResult{Lua: lua, Changes: w.diff()}
 	if op == "try effect" {
-		result.Trial, err = w.try(b, files, req)
+		result.Trial, err = w.try(b, req)
 		return result, err
 	}
-	if err = w.commit(result.Changes); err != nil {
+	if err = b.commit(w.luaEdit); err != nil {
 		return nil, err
 	}
-	b.played.Clear()
 	return result, nil
-}
-
-func (w effectWorkspace) diff(files fstest.MapFS) []rewritten {
-	var changes []rewritten
-	for _, name := range slices.Sorted(maps.Keys(files)) {
-		if files[name] == w.files[name] {
-			continue
-		}
-		var before string
-		if w.files[name] != nil {
-			before = string(w.files[name].Data)
-		}
-		if after := string(files[name].Data); after != before {
-			changes = append(changes, rewritten{name, before, after})
-		}
-	}
-	return changes
-}
-
-// Recheck the whole snapshot just before publication. Roll back earlier
-// renames in reverse order if a later file cannot be replaced.
-func (w effectWorkspace) commit(changes []rewritten) error {
-	_, now, err := snapshotLua(w.root)
-	if err != nil {
-		return err
-	}
-	if now != w.revision {
-		return errMoved
-	}
-	for i, c := range changes {
-		if err := writeEffect(w.root, c.File, c.Lua); err != nil {
-			return errors.Join(err, w.rollback(changes[:i]))
-		}
-	}
-	return nil
-}
-
-func (w effectWorkspace) rollback(changes []rewritten) error {
-	var err error
-	for _, c := range slices.Backward(changes) {
-		err = errors.Join(err, w.restore(c))
-	}
-	return err
-}
-
-func (w effectWorkspace) restore(c rewritten) error {
-	if w.files[c.File] == nil {
-		return w.root.Remove(c.File)
-	}
-	return writeEffect(w.root, c.File, c.Was)
-}
-
-func writeEffect(root *os.Root, name, text string) error {
-	tmp := name + ".new"
-	f, err := root.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if err != nil {
-		return err
-	}
-	_, err = f.WriteString(text)
-	if err = errors.Join(err, f.Close()); err == nil {
-		err = root.Rename(tmp, name)
-	}
-	if err != nil {
-		return errors.Join(err, root.Remove(tmp))
-	}
-	return nil
 }

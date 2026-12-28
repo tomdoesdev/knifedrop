@@ -50,10 +50,10 @@ const sandboxAura sim.AuraID = "debug_effect_trial"
 var testOpponents = []sim.EnemyID{"debug_target", "debug_skeleton", "debug_ogre"}
 var testHand = []sim.CardID{"debug_tap", "debug_volley", "debug_pause"}
 
-func (w effectWorkspace) try(b *builder, files fstest.MapFS, req workshopRequest) (*trialView, error) {
-	base, extra := fs.FS(files), fstest.MapFS{}
+func (w effectWorkspace) try(b *builder, req workshopRequest) (*trialView, error) {
+	base, extra := fs.FS(w.files), fstest.MapFS{}
 	if w.debug {
-		base, extra = b.files(), maps.Clone(files)
+		base, extra = w.base, maps.Clone(w.files)
 	} else {
 		dir := os.DirFS(filepath.Join(b.home, "scenarios/content"))
 		if err := copyDebug(dir, extra); err != nil {
@@ -167,7 +167,7 @@ func trialBinding(files fstest.MapFS, req workshopRequest, status sim.AuraID) (s
 	target := trialOwners[a.Kind]
 	if target != "" {
 		a.ID = target
-		return "", (effectWorkspace{}).attach(files, a, req.Draft.ID)
+		return "", attach(files, a, req.Draft.ID)
 	}
 	appendDefinition(files, "trial.lua", fmt.Sprintf(`aura { id = "%s", name = "Draft", effects = { %s = %d } }`, sandboxAura, req.Draft.ID, a.Strength))
 	return "test player passive", nil
@@ -261,9 +261,9 @@ func trialTarget(f *sim.Fight, c sim.Command) sim.Rank {
 	aim := false
 	switch c.Kind {
 	case sim.PlayCard:
-		aim = f.Kind(f.Hand[c.Index]).Targeted
+		aim = f.Kind(sim.CardByNumber(f.Hand, c.Num)).Targeted
 	case sim.Activate:
-		aim = f.Equipped[c.Index].Kind(f.Catalog).Gear.Active.Targeted
+		aim = sim.CardByNumber(f.Equipped, c.Num).Kind(f.Catalog).Gear.Active.Targeted
 	case sim.UseAbility:
 		aim = f.Adventurer.Kind(f.Catalog).Active.Targeted
 	}
@@ -280,19 +280,19 @@ func trialChoices(f *sim.Fight) []trialOption {
 		if f.Check(c) == nil {
 			key := fmt.Sprint(c.Kind)
 			if c.Kind == sim.PlayCard {
-				card := f.Hand[c.Index]
+				card := sim.CardByNumber(f.Hand, c.Num)
 				key = fmt.Sprintf("%s/%s/%d", key, card.ID, card.Num)
 			}
 			options = append(options, trialOption{Label: name, command: c, Key: key})
 		}
 	}
-	for i, c := range f.Hand {
-		add(sim.Command{Kind: sim.PlayCard, Index: i}, c.Kind(f.Catalog).Name)
+	for _, c := range f.Hand {
+		add(sim.Command{Kind: sim.PlayCard, Num: c.Num}, c.Kind(f.Catalog).Name)
 	}
 	add(sim.Command{Kind: sim.UseAbility}, "Use ability")
-	for i, c := range f.Equipped {
+	for _, c := range f.Equipped {
 		label := "Activate " + strings.TrimPrefix(c.Kind(f.Catalog).Name, "Test ")
-		add(sim.Command{Kind: sim.Activate, Index: i}, label)
+		add(sim.Command{Kind: sim.Activate, Num: c.Num}, label)
 	}
 	add(sim.Command{Kind: sim.EndTurn}, "End turn")
 	return options
@@ -303,7 +303,7 @@ func trialChoices(f *sim.Fight) []trialOption {
 func (o *trialOption) preview(f *sim.Fight) {
 	g := f.Copy(0)
 	if o.command.Kind == sim.PlayCard {
-		o.Cost = g.Cost(g.Hand[o.command.Index])
+		o.Cost = g.Cost(sim.CardByNumber(g.Hand, o.command.Num))
 	}
 	g.TraceRules(&o.Trace)
 	events, err := g.Apply(o.command)

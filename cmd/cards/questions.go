@@ -16,7 +16,7 @@ type question struct {
 	Shown             string      `json:"shown"` // who shows you a movement
 	Do                string      `json:"do"`
 	Card              draft       `json:"card"`
-	Was               string      `json:"was"`  // the Lua of a card or a class when the page read it, or a deck's name
+	Was               string      `json:"was"`  // original Lua or export revision
 	From              source      `json:"from"` // where a new card comes from
 	Prices            []newPrice  `json:"prices"`
 	Deck              budget.Deck `json:"deck"`

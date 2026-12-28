@@ -96,7 +96,13 @@ type route struct {
 	Num  int
 }
 
-func (c Command) route() route { return route{c.Kind, c.Num} }
+func (c Command) route() (route, error) {
+	r := route{Kind: c.Kind}
+	if c.Kind == TakePath {
+		r.Num = take(&c.Num)
+	}
+	return r, c.noArguments()
+}
 
 // checkTravel says why you can't take a path, or open what's here.
 func (r *Run) checkTravel(c route) error {

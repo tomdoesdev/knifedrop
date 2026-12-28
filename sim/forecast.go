@@ -14,21 +14,36 @@ func (f *Fight) Copy(seed uint64) *Fight {
 
 // Visible freezes the public fight for previews that may be requested
 // after play has advanced. Never retain a draw order or live random stream.
-func (f *Fight) Visible() *Fight { return f.fork(f.Person.clone(), 0) }
+func (f *Fight) Visible() *Fight {
+	g := f.fork(f.Person.clone(), 0)
+	g.Draw, g.Discard = publicPile(f.Draw), publicPile(f.Discard)
+	return g
+}
+
+// Sort copies by identity so even a deferred preview cannot recover the
+// order of a hidden pile. Identical hands give the same forecast.
+func publicPile(pile []Card) []Card {
+	cards := slices.Clone(pile)
+	slices.SortFunc(cards, func(a, b Card) int { return a.Num - b.Num })
+	return cards
+}
 
 // Internal predictions are short lived. Combat replaces the permanent
 // deck on write, so each target can share it until its forecast completes.
 func (f *Fight) prediction() *Fight {
 	you := *f.Person
-	return f.fork(&you, 0)
+	g := f.fork(&you, 0)
+	g.forecasting = true
+	// Ordinary predictions only count these cards or append to the discard.
+	// Detach before drawing, searching or shuffling, never per target.
+	g.Draw, g.Discard = slices.Clip(f.Draw), slices.Clip(f.Discard)
+	return g
 }
 
-// Only Copy restores the hidden piles. No copy inherits the active
-// resolver or the caller's Lua trace.
+// No copy inherits the active resolver or the caller's Lua trace.
 func (f *Fight) fork(you *Person, seed uint64) *Fight {
 	c := Fight{fightState: f.fightState}
 	c.Person = you
-	c.Draw, c.Discard = nil, nil
 	c.history = f.history.copy()
 	c.pendingDraws = slices.Clone(f.pendingDraws)
 	c.rng = rand.New(rand.NewPCG(seed, 0))
@@ -57,16 +72,20 @@ func (f *Fight) Predict(c Command) (Prediction, error) {
 		return Prediction{}, err
 	}
 	g := f.prediction()
-	if c.Way == Find && f.kind(f.Hand[c.Index]).Choose.Find > 0 {
-		// Preserve upgrades on the selected cards without exposing other draws.
-		draw := slices.Clone(f.Draw)
-		for _, id := range c.Find {
-			g.Draw = append(g.Draw, takeOut(&draw, indexOf(draw, id)))
-		}
+	if c.Way == Find {
+		g.Draw = publicPile(f.Draw)
 	}
 	var p Prediction
-	g.resolve(c, func() { p = f.immediate(c, g) })
-	p.Then = f.after(g)
+	var coming []int
+	events := g.resolve(c, func() {
+		p = f.immediate(c, g)
+		// Record later attacks while the current moves are still visible.
+		// A forced response will advance the clocks and choose new moves.
+		if g.ending() || g.Outcome != Ongoing {
+			coming = g.laterAttacks()
+		}
+	})
+	p.Then = f.after(g, events, coming)
 	return p, nil
 }
 
@@ -76,7 +95,7 @@ func (f *Fight) immediate(c Command, g *Fight) Prediction {
 	who := f.whoIsAt(c.Target)
 	p := Prediction{Losses: f.losses(g), Breaks: f.breakable(c.Target) && g.broke(who)}
 	if c.Kind == PlayCard {
-		card := f.Hand[c.Index]
+		card := CardByNumber(f.Hand, c.Num)
 		p.Words = f.kind(card).against(g.events, who, card)
 	}
 	return p
@@ -132,11 +151,15 @@ func (f *Fight) barNow() *Bar {
 
 // PreviewTurn uses one copy so health, dodges and the first attack clock
 // reflect the same reactions. The enemies have already chosen their moves.
-func (f *Fight) PreviewTurn() TurnPreview {
+func (f *Fight) PreviewTurn() TurnPreview { return f.previewTurn(f.Health) }
+
+// A play can itself cost or restore health. Compare the whole sequence
+// with the health displayed before the player picked up the card.
+func (f *Fight) previewTurn(health int) TurnPreview {
 	t := TurnPreview{Coming: f.laterAttacks()}
 	if f.Outcome == Ongoing {
 		g, events := f.stop(0)
-		t.Loses, t.Dies, t.Dodges = max(0, f.Health-g.Health), g.Outcome == Lost, dodgedIn(events)
+		t.Loses, t.Dies, t.Dodges = max(0, health-g.Health), g.Outcome == Lost, dodgedIn(events)
 		t.next = g.barNow()
 		if t.Dies {
 			// Show the full amount to block, even past the lethal blow.
@@ -173,20 +196,58 @@ type Aftermath struct {
 	Dies     bool `json:"dies"`     // you would, and not them
 	Steadies bool `json:"steadies"` // it gets your footing back
 
-	Turn *TurnPreview `json:"turn,omitempty"` // what would still be coming, if it's still your turn
-	Next *Bar         `json:"next,omitempty"` // your exertion next turn, if you ended your turn then
+	Uncertain bool         `json:"uncertain,omitempty"` // the outcome depends on a hidden draw
+	Turn      *TurnPreview `json:"turn,omitempty"`      // the whole turn, including a forced end
+	Next      *Bar         `json:"next,omitempty"`      // your exertion next turn, if you ended your turn then
 }
 
 // after describes what remains for the player once the command has resolved.
-func (f *Fight) after(g *Fight) Aftermath {
+func (f *Fight) after(g *Fight, events []Event, coming []int) Aftermath {
 	after := Aftermath{Dies: g.Outcome == Lost, Steadies: f.Footing().Flat && g.Footing().Fleet}
-	if after.Dies || g.Round > f.Round {
+	if coming != nil {
 		after.Loses, after.Next = max(0, f.Health-g.Health), g.barNow()
-		return after
+		// The command already resolved the response. Do not simulate another
+		// turn or reuse the damage from passing without playing this card.
+		coming[0] = hurtIn(events)
+		after.Turn = &TurnPreview{Loses: after.Loses, Dies: after.Dies, Coming: coming, Dodges: dodgedIn(events), NextBar: g.Exertion, next: after.Next}
+	} else if g.uncertain {
+		after.Uncertain = true
+	} else {
+		turn := g.previewTurn(f.Health)
+		after.Turn, after.Next = &turn, turn.next
 	}
-	turn := g.PreviewTurn()
-	after.Turn, after.Next = &turn, turn.next
 	return after
+}
+
+// A partial draw can affect recovery and held-card hooks. Ordinary cards
+// that count alike can be forecast exactly without knowing which was on top.
+func (f *Fight) previewDraw(n int) {
+	f.Draw = publicPile(f.Draw)
+	pile := f.Draw
+	if n > len(pile) {
+		n -= len(pile)
+		f.Discard = publicPile(f.Discard)
+		pile = f.Discard
+	}
+	f.uncertain = f.uncertain || f.unknownCards(pile, n)
+}
+
+func (f *Fight) unknownCards(pile []Card, n int) bool {
+	if n <= 0 || n >= len(pile) {
+		return false
+	}
+	first := pile[0]
+	ordinary := f.ordinary(first)
+	return slices.ContainsFunc(pile[1:], func(c Card) bool {
+		same := c.ID == first.ID && c.Growth == first.Growth && c.Given == first.Given
+		return !same && (!ordinary || !f.ordinary(c))
+	})
+}
+
+// These cards each grant one breath and have no individual end-turn rule.
+func (f *Fight) ordinary(c Card) bool {
+	k := f.kind(c)
+	return (k.yours() || k.Item()) && !c.Bonus(f.Catalog) && !k.Has(Retain) && k.onWait == nil && k.beforeBreath == nil
 }
 
 // Dodging is what Fleet Footwork does about everyone who's about to hit you.
@@ -199,10 +260,8 @@ type Dodging struct {
 func dodgedIn(events []Event) Dodging {
 	var all Dodging
 	for _, e := range events {
-		if e.Kind == AttackDodged {
-			all.Damage += e.Amount
-			all.Cost += e.Blocked
-		}
+		all.Damage += e.Incoming.Dodge.Damage
+		all.Cost += e.Incoming.Dodge.Cost
 	}
 	return all
 }

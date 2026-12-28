@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"path/filepath"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -39,8 +39,8 @@ type priceTrial struct {
 
 // everyPrice is what's in the file, in the same order. It leaves out anything that isn't a plain
 // number, because the page couldn't change it.
-func (b *builder) everyPrice() (map[string][]price, error) {
-	text, err := fs.ReadFile(b.prices(), budget.File)
+func everyPrice(files fs.FS) (map[string][]price, error) {
+	text, err := fs.ReadFile(files, budget.File)
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +79,7 @@ func (b *builder) tryPrices(all []newPrice) (*priceTrial, error) {
 	if err != nil {
 		return nil, err
 	}
-	prices, err := b.load(b.files(), file)
+	prices, err := b.load(b.files(), file.files)
 	if err != nil {
 		return &priceTrial{Problem: err.Error()}, nil
 	}
@@ -96,28 +96,51 @@ func (b *builder) savePrices(all []newPrice) (*page, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := b.load(b.files(), file); err != nil {
-		return nil, err
-	}
-	if err := replace(filepath.Join(b.home, filepath.FromSlash(file.name)), file.text); err != nil {
-		return nil, err
-	}
-	return b.everything()
+	return b.writeBudget(file)
 }
 
-// changePrices works out the whole file, but only in memory.
-func (b *builder) changePrices(all []newPrice) (edited, error) {
-	whole, err := fs.ReadFile(b.prices(), budget.File)
-	if err != nil {
-		return edited{}, err
-	}
-	text := string(whole)
-	for _, p := range all {
-		if text, err = p.put(text); err != nil {
-			return edited{}, err
+// changePrices applies all the requested prices to the same snapshot.
+func (b *builder) changePrices(all []newPrice) (luaEdit, error) {
+	return b.editBudget(budget.File, func(text string) (string, error) {
+		var err error
+		for _, p := range all {
+			if text, err = p.put(text); err != nil {
+				return "", err
+			}
 		}
+		return text, nil
+	})
+}
+
+// Keep the budget directory separate from game content. Both Lua files
+// affect scoring, so recheck them together even when editing just one.
+func (b *builder) editBudget(name string, change func(string) (string, error)) (luaEdit, error) {
+	edit, err := beginLua(b.home, path.Dir(name))
+	if err != nil {
+		return edit, err
 	}
-	return edited{b.prices(), budget.File, text}, nil
+	whole, err := fs.ReadFile(edit.files, name)
+	if err != nil {
+		return edit, err
+	}
+	text, err := change(string(whole))
+	if err == nil {
+		edit.set(name, text)
+	}
+	return edit, err
+}
+
+// A broken private deck doesn't prevent editing prices, but an edit to
+// the deck file itself must produce a readable deck list.
+func (b *builder) writeBudget(edit luaEdit) (*page, error) {
+	p, err := b.page(b.files(), edit.files)
+	if err != nil {
+		return nil, err
+	}
+	if p.Decks.Problem != "" && edit.files[budget.DecksFile] != edit.before[budget.DecksFile] {
+		return nil, errors.New(p.Decks.Problem)
+	}
+	return p, b.commit(edit)
 }
 
 var errPriceMoved = errors.New("has changed in its file since you opened it. Reload the page to get the new one")

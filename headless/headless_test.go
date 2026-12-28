@@ -265,7 +265,9 @@ func recordRun(t *testing.T, cat *sim.Catalog, seed uint64, tried map[sim.Comman
 }
 
 func attackIfYouCan(f *sim.Fight, legal []sim.Command, otherwise sim.Command) sim.Command {
-	i := slices.IndexFunc(legal, func(c sim.Command) bool { return c.Kind == sim.PlayCard && f.Hand[c.Index].Kind(f.Catalog).Targeted })
+	i := slices.IndexFunc(legal, func(c sim.Command) bool {
+		return c.Kind == sim.PlayCard && sim.CardByNumber(f.Hand, c.Num).Kind(f.Catalog).Targeted
+	})
 	if i < 0 {
 		return otherwise
 	}
@@ -305,13 +307,13 @@ func TestRecordingChecksContentBeforePlay(t *testing.T) {
 	cat := testCatalog(t)
 	setup, err := (Choice{Adventurer: "debug_pip", Delve: "debug_dungeon"}).Setup(cat, 1)
 	check.NoError(t, err)
-	for _, content := range []string{"", cat.Version(), "older"} {
+	for content, want := range map[string]string{"": "no content revision", cat.Version(): "", "older": "have changed since"} {
 		setup.Content = content
 		b, err := json.Marshal(Line{Run: &setup})
 		check.NoError(t, err)
 		r, err := Run(cat, "x", strings.NewReader(string(b)))
-		if content == "older" {
-			check.ErrorIf(t, r != nil || err == nil || !strings.Contains(err.Error(), "have changed since"), "mismatched recording: %v", err)
+		if want != "" {
+			check.ErrorIf(t, r != nil || err == nil || !strings.Contains(err.Error(), want), "mismatched recording: %v", err)
 		} else {
 			check.NoError(t, err)
 		}
@@ -323,7 +325,7 @@ func TestRecordingChecksContentBeforePlay(t *testing.T) {
 func TestCommandChecksArguments(t *testing.T) {
 	for _, l := range []Line{
 		{End: true, Reroll: true}, {Move: "debug_stand"}, {Swap: "rats"},
-		{End: true, Choose: sim.Heal}, {Play: "debug_hit", Find: []sim.CardID{"debug_chain_hit"}},
+		{End: true, Choose: sim.Heal}, {Play: "debug_hit", Find: []CardRef{"debug_chain_hit"}},
 	} {
 		b, err := json.Marshal(l)
 		if err != nil {
@@ -333,6 +335,51 @@ func TestCommandChecksArguments(t *testing.T) {
 		_, direct := l.Command(nil)
 		if decoded == nil || direct == nil || decoded.Error() != direct.Error() {
 			t.Errorf("%s: JSON got %v, typed got %v", b, decoded, direct)
+		}
+	}
+}
+
+// All distinct upgrades must survive the round trip through the text client.
+// Reverse both piles to ensure neither the hand index nor the hidden order
+// decides which copies the command names.
+func TestFindRecordsPhysicalCopies(t *testing.T) {
+	cat := testCatalog(t)
+	f, err := StartFight(cat, Setup{Hand: []sim.CardID{"debug_well_rested", "debug_hit"}, Draw: []sim.CardID{"debug_star_hit", "debug_star_hit", "debug_block"}, Enemies: []EnemySetup{{ID: "debug_ogre"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := sim.SingleFight(f)
+	f.Draw[1].Upgrades = 2
+	var found int
+	for _, cmd := range f.Legal() {
+		if cmd.Way != sim.Find {
+			continue
+		}
+		found++
+		checkFindReplay(t, r, cmd)
+	}
+	if found != 3 {
+		t.Fatalf("got %d distinct Find choices, want three", found)
+	}
+}
+
+// Replay uses the exact same copies even if both piles have been rearranged.
+func checkFindReplay(t *testing.T, r *sim.Run, cmd sim.Command) {
+	t.Helper()
+	line := Record(r, cmd)
+	g := r.Fight.Copy(1)
+	slices.Reverse(g.Draw)
+	slices.Reverse(g.Hand)
+	replay, err := line.Command(sim.SingleFight(g))
+	check.NoError(t, err)
+	if !reflect.DeepEqual(replay, cmd) {
+		t.Fatalf("%+v became %+v", cmd, replay)
+	}
+	_, err = g.Apply(replay)
+	check.NoError(t, err)
+	for i, num := range cmd.Find {
+		if g.Hand[i+1].Num != num {
+			t.Fatalf("found %v instead of copy %d", g.Hand, num)
 		}
 	}
 }

@@ -14,8 +14,14 @@ import (
 // fighting starts a fight with some cards in your hand.
 func fighting(t *testing.T, setup string) *app {
 	t.Helper()
+	return scriptedFight(t, `"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],`+setup)
+}
+
+// Some controls depend on the exact variants left in the draw pile.
+func scriptedFight(t *testing.T, setup string) *app {
+	t.Helper()
 	a := newTestApp(t)
-	line := fmt.Sprintf(`{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],%s}}`, setup)
+	line := fmt.Sprintf(`{"setup":{"seed":1,%s}}`, setup)
 	s, err := session.Replay(a.catalog, a.dir, "a fight", strings.NewReader(line))
 	check.NoError(t, err)
 	a.enter(s)
@@ -85,6 +91,16 @@ func TestEachBlowIsASwing(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A partial dodge has two player reactions, but the attacker winds up once.
+func TestPartialDodgeHasOneSwing(t *testing.T) {
+	a := fighting(t, `"hand":["debug_hit"],"exertion":8,"auras":{"debug_fleet_footed":1},"enemies":[{"id":"debug_giant_rat","at":"r1","step":1}]`)
+	a.cues = nil
+	clips := a.watch(t, `{"end":true}`).clips
+	check.ErrorIf(t, !slices.Equal(clips, []string{"dodge", "hurt"}), "played %q", clips)
+	want := []cue{{"end"}, {"discard"}, {"swing"}, {"dodge"}, {"hurt"}, {"turn"}}
+	check.ErrorIf(t, !slices.EqualFunc(a.cues, want, slices.Equal[cue]), "heard %q, want %q", a.cues, want)
 }
 
 const twoLeft = `"hand":["debug_hit"],"enemies":[{"id":"rat","at":"r1","health":%d},{"id":"ogre","at":"r3"}]`

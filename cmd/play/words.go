@@ -48,7 +48,7 @@ Fighting
   move totem r3        move something you've placed, if you have an effect that lets you.
                        It takes the place of your ability this turn
   play grit choose find punch roundhouse
-                       choose what a card does, and which cards to find
+                       choose what the card does. Use a number like punch#3 to find a particular copy
   activate grudge plate r2
                        use a charge from equipment you're wearing. You can use one item each turn
   play war horn        wear equipment from your hand for this fight. It's free, and doesn't need a slot
@@ -167,7 +167,7 @@ func readUse(l headless.Line, words []string) (headless.Line, error) {
 func readHow(l *headless.Line, words []string) ([]string, error) {
 	switch {
 	case words[0] == "choose" && len(words) > 1:
-		l.Choose, l.Find = sim.Way(words[1]), cards[sim.CardID](words[2:])
+		l.Choose, l.Find = sim.Way(words[1]), cards[headless.CardRef](words[2:])
 		return nil, nil
 	}
 	l.At = new(sim.Rank)

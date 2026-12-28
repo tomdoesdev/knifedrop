@@ -39,8 +39,10 @@ const (
 type Fight struct {
 	fightState
 	resolver
-	log   []Event
-	trace *[]RuleStep // optional observer, never inherited by a fork
+	log         []Event
+	trace       *[]RuleStep // optional observer, never inherited by a fork
+	forecasting bool        // stop before dealing the next hidden hand
+	uncertain   bool        // an unknown draw can change the outcome of this turn
 }
 
 // fightState survives across commands. The run and the fight share one
@@ -302,9 +304,9 @@ var fightCommands = map[CommandKind]operation[Fight, Command]{
 	PlayCard:   handle(Command.play, (*Fight).canPlay, (*Fight).play),
 	ClearCard:  handle(Command.clear, (*Fight).canClear, (*Fight).clear),
 	Activate:   handle(Command.aim, (*Fight).canUseItem, (*Fight).useItem),
-	UseAbility: handle(func(c Command) Rank { return c.Target }, (*Fight).canUseAbility, (*Fight).useAbility),
+	UseAbility: handle(Command.ability, (*Fight).canUseAbility, (*Fight).useAbility),
 	Shift:      handle(Command.aim, (*Fight).canShift, (*Fight).shift),
-	EndTurn:    {func(*Fight, Command) error { return nil }, func(f *Fight, _ Command) { f.stopping = true }},
+	EndTurn:    {func(_ *Fight, c Command) error { return c.noArguments() }, func(f *Fight, _ Command) { f.stopping = true }},
 }
 
 // Apply checks the command, changes the fight, and reports what happened.
@@ -371,9 +373,6 @@ func (f *Fight) Check(c Command) error {
 		return ErrFightOver
 	}
 	if action, ok := fightCommands[c.Kind]; ok {
-		if err := c.checkFields(); err != nil {
-			return err
-		}
 		return action.check(f, c)
 	}
 	if _, ok := betweenCommands[c.Kind]; ok {
@@ -413,7 +412,9 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 		f.recoverBar()
 	}
 	f.enemiesChoose()
-	f.drawUp()
+	if !f.forecasting {
+		f.drawUp()
+	}
 }
 
 // drawUp is your new hand. Anything you've kept is on top of that, except that a card that gets in

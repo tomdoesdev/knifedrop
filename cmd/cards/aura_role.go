@@ -1,9 +1,6 @@
 package main
 
 import (
-	"maps"
-	"testing/fstest"
-
 	"knifedrop/sim"
 )
 
@@ -22,22 +19,21 @@ func auraEntry(cat *sim.Catalog, id string, b block) effectEntry {
 }
 
 // Resolve the block from the current workspace, never from client text.
-func (w effectWorkspace) planAuraRole(req workshopRequest) (fstest.MapFS, string, error) {
+func (w effectWorkspace) planAuraRole(req workshopRequest) (string, error) {
 	s := req.Draft.Status
 	all, err := findBlocks(w.files, "aura")
 	if err != nil {
-		return nil, "", err
+		return "", err
 	}
 	b, ok := all[s.ID]
 	if !ok || b.text != req.Original {
-		return nil, "", errMoved
+		return "", errMoved
 	}
 	old := auraEntry(w.catalog, s.ID, b)
 	if req.Draft.ID != old.ID || old.Locked != "" {
-		return nil, "", errCode
+		return "", errCode
 	}
 	text := changed(b.text, "role", quote(old.Status.Role), quote(s.Role), "name", " ")
-	files := maps.Clone(w.files)
-	substitute(files, b, text)
-	return files, text, nil
+	substitute(w.files, b, text)
+	return text, nil
 }

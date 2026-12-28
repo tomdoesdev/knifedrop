@@ -216,12 +216,13 @@ var sleepHere = Command{Kind: TakeOffer}
 // Put hypothetical cards in a real hand so fixtures exercise the public
 // prediction path, including validation and all post-play reactions.
 func (f *Fight) forecastLosses(card Card, target Rank) map[Rank]int {
-	c := Command{Kind: PlayCard, Index: slices.Index(f.Hand, card), Target: target}
+	c := Command{Kind: PlayCard, Num: card.Num, Target: target}
 	if i := slices.Index(f.Equipped, card); i >= 0 {
-		c.Kind, c.Index = Activate, i
-	} else if c.Index < 0 {
+		c.Kind = Activate
+	} else if !slices.Contains(f.Hand, card) {
 		f = f.Copy(0)
-		c.Index = len(f.Hand)
+		card.Num = f.Made + 1
+		c.Num = card.Num
 		f.Hand = append(f.Hand, card)
 	}
 	p, _ := f.Predict(c) // an invalid play predicts no damage

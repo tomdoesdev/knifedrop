@@ -136,9 +136,9 @@ func (f *Fight) usedBy(c Command) Card {
 		if c.Way == Absorb {
 			return Card{} // it never lands on anyone
 		}
-		return f.Hand[c.Index]
+		return CardByNumber(f.Hand, c.Num)
 	case Activate:
-		return f.Equipped[c.Index]
+		return CardByNumber(f.Equipped, c.Num)
 	}
 	return Card{}
 }
@@ -153,7 +153,7 @@ func (f *Fight) enemyHealth() (n int) {
 func TestCardsGiveAurasInTheirOwnName(t *testing.T) {
 	f, ogre := testCatalog().ogreFight()
 	f.Hand = made("debug_weaken_hit")
-	if _, err := f.Apply(Command{Kind: PlayCard, Target: 0}); err != nil {
+	if _, err := f.Apply(Command{Kind: PlayCard, Num: f.Hand[0].Num, Target: 0}); err != nil {
 		t.Fatal(err)
 	}
 	f.put(ogre, "vulnerability", source{name: "debug_small_stun_hit"}, 1, Term{})
@@ -294,7 +294,7 @@ func TestAurasEndingTheFight(t *testing.T) {
 		c := lib.cards["debug_delay"]
 		c.Play = func(f *Fight, _ Rank) { f.giveAura(who, "x", 1, Term{}) }
 		lib.cards["debug_delay"] = c
-		events, err := f.Apply(Command{Kind: PlayCard})
+		events, err := f.Apply(Command{Kind: PlayCard, Num: f.Hand[0].Num})
 		ends := countWhere(events, func(e Event) bool { return e.Kind == FightEnded })
 		check.ErrorIf(t, err != nil || f.Outcome != want || ends != 1, "%v: %v, ended %d times, want %v once", err, f.Outcome, ends, want)
 	}

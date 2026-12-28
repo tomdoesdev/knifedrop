@@ -28,7 +28,7 @@ const (
 	Reroll    CommandKind = 12 // to choose from others
 	TakePath  CommandKind = 13 // to another stop on the map
 	OpenUp    CommandKind = 14 // whatever's at this one
-	TakeOffer CommandKind = 15 // from this one. Index is which, and Num or Fragment is what it's for
+	TakeOffer CommandKind = 15 // from this one. Offer is which, and Num or Fragment is what it's for
 
 	SelectSlot  CommandKind = 16 // Place is the original slot, numbered bottom-up from one.
 	ReplaceSlot CommandKind = 17
@@ -56,17 +56,17 @@ func (k CommandKind) combat() bool {
 // Command is the wire format used by clients and recordings. Handlers
 // receive only the typed selection for their own operation.
 type Command struct {
-	Kind     CommandKind
-	Index    int        // which card in your hand, equipped item, or thing in the line, by its number
-	Target   Rank       // where it's aimed, if the card needs a target
-	Discard  []int      // which cards in your hand you give up, to clear a card
-	Fragment FragmentID // which to imbue a card with, or copy
-	Way      Way        // what to do with a card that gives you a choice
-	Find     []CardID   // which cards to find with it
-	Num      int        // a board card, path stop, or one of your own cards
-	Place    int        // where in the board, from 1
-	Give     []CardID   // spares to swap for what a stop is selling, instead of paying
-	Cheat    *Cheat     `json:",omitempty"` // for testing
+	Kind     CommandKind `json:"kind"`
+	Num      int         `json:"num,omitempty"` // physical card, path stop or reward choice
+	Target   Rank        `json:"target,omitempty"`
+	Way      Way         `json:"way,omitempty"`
+	Find     []int       `json:"find,omitempty"`    // copy numbers in the draw pile
+	Discard  []int       `json:"discard,omitempty"` // copy numbers in hand
+	Place    int         `json:"place,omitempty"`   // stair slot, from one
+	Offer    int         `json:"offer,omitempty"`   // shop index
+	Fragment FragmentID  `json:"fragment,omitempty"`
+	Give     []CardID    `json:"give,omitempty"` // interchangeable equipment spares
+	Cheat    *Cheat      `json:"cheat,omitempty"`
 }
 
 // clone gives a command its own selections. The UI can reuse a draft as
@@ -95,27 +95,44 @@ type operation[T, C any] struct {
 	do    func(*T, C)
 }
 
-// Decode at the registry boundary. Both permission and execution see the
-// same fields, including in a forecast or a replay of saved commands.
-func handle[S, P any](read func(Command) P, check func(*S, P) error, do func(*S, P)) operation[S, Command] {
+// Each reader consumes exactly the fields of one operation. Reject leftovers
+// before running a rule so recording, prediction and play accept the same input.
+func handle[S, P any](read func(Command) (P, error), check func(*S, P) error, do func(*S, P)) operation[S, Command] {
 	return operation[S, Command]{
-		func(s *S, c Command) error { return check(s, read(c)) },
-		func(s *S, c Command) { do(s, read(c)) },
+		func(s *S, c Command) error {
+			input, err := read(c)
+			if err != nil {
+				return err
+			}
+			return check(s, input)
+		},
+		func(s *S, c Command) {
+			input, _ := read(c) // only checked commands reach execution
+			do(s, input)
+		},
 	}
 }
 
+// The command is a private copy. Clearing a field here never edits the caller's draft.
+func take[T any](field *T) T {
+	v := *field
+	var zero T
+	*field = zero
+	return v
+}
+
 type playInput struct {
-	Index  int
+	Num    int
 	Target Rank
 	Way    Way
-	Find   []CardID
+	Find   []int
 }
 type clearInput struct {
-	Index   int
+	Num     int
 	Discard []int
 }
 type aimInput struct {
-	Index  int
+	Num    int
 	Target Rank
 }
 type gearInput struct {
@@ -138,48 +155,66 @@ type SlotPick struct {
 	Place, Num int
 }
 
-func (c Command) play() playInput   { return playInput{c.Index, c.Target, c.Way, c.Find} }
-func (c Command) clear() clearInput { return clearInput{c.Index, c.Discard} }
-func (c Command) aim() aimInput     { return aimInput{c.Index, c.Target} }
-func (c Command) gear() gearInput   { return gearInput{c.Kind, c.Num} }
-func (c Command) imbue() imbueInput { return imbueInput{c.Num, c.Fragment} }
-func (c Command) offer() purchase   { return purchase{c.Index, c.Num, c.Fragment, c.Give} }
-func (c Command) slot() SlotPick    { return SlotPick{c.Kind, c.Place, c.Num} }
+func (c Command) play() (playInput, error) {
+	p := playInput{Num: take(&c.Num), Target: take(&c.Target), Way: take(&c.Way)}
+	if p.Way == Find {
+		p.Find = take(&c.Find)
+	}
+	return p, c.noArguments()
+}
+
+func (c Command) clear() (clearInput, error) {
+	p := clearInput{take(&c.Num), take(&c.Discard)}
+	return p, c.noArguments()
+}
+
+func (c Command) aim() (aimInput, error) {
+	p := aimInput{take(&c.Num), take(&c.Target)}
+	return p, c.noArguments()
+}
+
+func (c Command) ability() (Rank, error) {
+	at := take(&c.Target)
+	return at, c.noArguments()
+}
+
+func (c Command) gear() (gearInput, error) {
+	p := gearInput{c.Kind, take(&c.Num)}
+	return p, c.noArguments()
+}
+
+func (c Command) imbue() (imbueInput, error) {
+	p := imbueInput{take(&c.Num), take(&c.Fragment)}
+	return p, c.noArguments()
+}
+
+func (c Command) offer() (purchase, error) {
+	p := purchase{take(&c.Offer), take(&c.Num), take(&c.Fragment), take(&c.Give)}
+	return p, c.noArguments()
+}
+
+func (c Command) pick() (int, error) {
+	n := take(&c.Num)
+	return n, c.noArguments()
+}
+
+// Only a replacement or a forced pick spends a card from the board hand.
+func (c Command) slot() (SlotPick, error) {
+	p := SlotPick{Kind: c.Kind}
+	if c.Kind.PicksSlot() {
+		p.Place = take(&c.Place)
+		if c.Kind != SelectSlot {
+			p.Num = take(&c.Num)
+		}
+	}
+	return p, c.noArguments()
+}
 
 var errArguments = errors.New("unexpected command arguments")
 
-// Reject stray wire fields instead of silently dropping them. Zero is the
-// first index and rank, so their presence alone is never required.
-func (c Command) checkFields() error {
-	switch c.Kind {
-	case PlayCard:
-		if c.Way == Find {
-			c.Find = nil
-		}
-		c.Index, c.Target, c.Way = 0, 0, ""
-	case ClearCard:
-		c.Index, c.Discard = 0, nil
-	case Activate, Shift:
-		c.Index, c.Target = 0, 0
-	case UseAbility:
-		c.Target = 0
-	case Equip, Unequip, Merge, PickCard, TakePath:
-		c.Num = 0
-	case Imbue:
-		c.Num, c.Fragment = 0, ""
-	case TakeOffer:
-		c.Index, c.Num, c.Fragment, c.Give = 0, 0, "", nil
-	case ReplaceSlot, ForceSlot:
-		c.Place, c.Num = 0, 0
-	case SelectSlot:
-		c.Place = 0
-	case Cheating:
-		c.Cheat = nil
-	}
-	return errorIf(c.unused(), errArguments)
-}
-
-func (c Command) unused() bool {
-	return c.Index != 0 || c.Target != 0 || c.Way != "" || c.Num != 0 || c.Place != 0 || c.Fragment != "" ||
+// Any argument left over after decoding belongs to a different operation.
+func (c Command) noArguments() error {
+	extra := c.Offer != 0 || c.Target != 0 || c.Way != "" || c.Num != 0 || c.Place != 0 || c.Fragment != "" ||
 		c.Cheat != nil || len(c.Discard)+len(c.Give)+len(c.Find) != 0
+	return errorIf(extra, errArguments)
 }

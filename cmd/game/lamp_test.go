@@ -70,3 +70,19 @@ func TestTheFlameKeepsOff(t *testing.T) {
 	right, block := flameX+half*most, youAt-146-31.0
 	check.ErrorIf(t, right > block, "the flame reaches %.0f, and your block starts at %.0f", right, block)
 }
+
+// Passing would kill you. An overexerting block already includes the enemy
+// response, so both the health bar and the death warning must use it directly.
+func TestBlockReplacesLethalForecast(t *testing.T) {
+	a := fighting(t, `"health":2,"hand":["debug_block"],"exertion":9,"enemies":[{"id":"debug_rat","at":"r1","step":1}]`)
+	c := a.scene.(*combatScene)
+	if _, dies := c.wouldLose(); !dies {
+		t.Fatal("expected a lethal attack before choosing a card")
+	}
+	c.pickUp("hand", 0)
+	lost, dies := c.wouldLose()
+	a.watch(t, `{"play":"debug_block"}`)
+	if lost != 0 || dies || a.view.Health != 2 || a.view.Round != 2 {
+		t.Fatalf("loss %d, death %t, actually %d health in round %d", lost, dies, a.view.Health, a.view.Round)
+	}
+}

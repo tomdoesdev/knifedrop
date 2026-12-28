@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 
 	lua "github.com/yuin/gopher-lua"
 )
@@ -156,8 +155,8 @@ func remembersNothing(fn *lua.LFunction, seen map[*lua.LFunction]bool) error {
 		return nil
 	}
 	seen[fn] = true
-	if changesOutside(fn.Proto) {
-		return errors.New("a script can't change a variable from outside it")
+	if err := rejectWrites(fn.Proto, lua.OP_SETUPVAL); err != nil {
+		return err
 	}
 	for i, up := range fn.Upvalues {
 		if err := cannotChange(up.Value(), fn.Proto.DbgUpvalues[i], seen); err != nil {
@@ -178,9 +177,23 @@ func cannotChange(v lua.LValue, name string, seen map[*lua.LFunction]bool) error
 	return nil
 }
 
-func changesOutside(p *lua.FunctionProto) bool {
-	return slices.ContainsFunc(p.Code, func(instruction uint32) bool { return int(instruction>>26) == lua.OP_SETUPVAL }) ||
-		slices.ContainsFunc(p.FunctionPrototypes, changesOutside)
+// rejectWrites checks nested helpers too. Every file must leave globals alone,
+// even names like card that already exist and bypass Lua's __newindex. Hooks
+// must also leave captured locals alone when a pooled interpreter runs them.
+func rejectWrites(p *lua.FunctionProto, op int) error {
+	for pc, instruction := range p.Code {
+		// GopherLua stores the opcode in the top six bits and the global
+		// name's constant index in the bottom eighteen.
+		if int(instruction>>26) != op {
+			continue
+		}
+		if op == lua.OP_SETGLOBAL {
+			name := p.Constants[instruction&((1<<18)-1)]
+			return fmt.Errorf("%s:%d: %q needs to be local", p.SourceName, p.DbgSourcePositions[pc], name.String())
+		}
+		return errors.New("a script can't change a variable from outside it")
+	}
+	return checkEach(p.FunctionPrototypes, func(child *lua.FunctionProto) error { return rejectWrites(child, op) })
 }
 
 // plain drops the stack trace from an error. The file and line are enough.

@@ -195,4 +195,6 @@ A level deck can contain ordinary monsters, prizes and events. [The loader](../s
 
 ## Rules for scripts
 
+Use `local` for variables and helper functions. The loader rejects assignments to globals, including built-in names such as `card` and `math`, even inside a hook. A hook can read a number or call a helper from its file, but it cannot change a captured variable or share a table between calls. Use an Aura to keep an effect in play.
+
 A preview may ask the same question several times. Keep [queries](../sim/scripts_game.go) free of changes to the game. The [script runner](../sim/scripts.go) limits what scripts can access and how long they run. Test each branch in a scenario. An error can stay hidden until the game takes that branch.

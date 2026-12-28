@@ -3,16 +3,17 @@ package sim
 import "slices"
 
 // Legal lists the commands you could give right now, for tests and bots.
-// Clearing a card only offers giving up one or two others, which is enough for
-// every negative card so far.
 func (f *Fight) Legal() []Command {
 	all := append([]Command{{Kind: EndTurn}}, f.waysToUse(f.Adventurer.kind(f.Catalog).Active, Command{Kind: UseAbility})...)
-	for i, card := range f.Hand {
-		all = append(all, f.waysToUse(f.kind(card), Command{Kind: PlayCard, Index: i})...)
-		all = append(all, f.waysToClear(i)...)
+	for _, card := range f.Hand {
+		k := f.kind(card)
+		if k.ClearedByDiscarding() {
+			all = append(all, f.waysToClear(card.Num, k)...)
+		}
+		all = append(all, f.waysToUse(k, Command{Kind: PlayCard, Num: card.Num})...)
 	}
-	for i, card := range f.Equipped {
-		all = append(all, f.waysToUse(f.kind(card).Gear.Active, Command{Kind: Activate, Index: i})...)
+	for _, card := range f.Equipped {
+		all = append(all, f.waysToUse(f.kind(card).Gear.Active, Command{Kind: Activate, Num: card.Num})...)
 	}
 	all = append(all, f.waysToShift()...)
 	return slices.DeleteFunc(all, func(c Command) bool { return f.Check(c) != nil })
@@ -49,7 +50,7 @@ func (f *Fight) waysToChoose(choices Choices, c Command) []Command {
 			all = append(all, c)
 			continue
 		}
-		for _, found := range combinations(f.Draw, f.Finds(choices)) {
+		for _, found := range findChoices(f.Draw, f.Finds(choices)) {
 			choice := c
 			choice.Find = found
 			all = append(all, choice)
@@ -58,31 +59,51 @@ func (f *Fight) waysToChoose(choices Choices, c Command) []Command {
 	return all
 }
 
-// waysToClear is giving up each card in your hand, and each two.
-func (f *Fight) waysToClear(i int) []Command {
-	var all []Command
-	for j := range f.Hand {
-		all = append(all, Command{Kind: ClearCard, Index: i, Discard: []int{j}})
-		for k := range j {
-			all = append(all, Command{Kind: ClearCard, Index: i, Discard: []int{j, k}})
+// Generate exactly the payments accepted by this card's Lua clear rule.
+func (f *Fight) waysToClear(num int, k CardKind) []Command {
+	var spares []int
+	for _, c := range f.Hand {
+		if c.Num != num && c.Spare(f.Catalog) && (k.clearAttacks == 0 || c.kind(f.Catalog).attack()) {
+			spares = append(spares, c.Num)
 		}
 	}
-	return all
+	sets := chooseMore(nil, spares, k.clearCards+k.clearAttacks)
+	return project(sets, func(pay []int) Command { return Command{Kind: ClearCard, Num: num, Discard: pay} })
 }
 
-// combinations is every different way to choose n cards, whatever order they're in.
-func combinations(pile []Card, n int) [][]CardID {
-	ids := idsOf(pile)
-	slices.Sort(ids)
-	return chooseMore(nil, ids, n)
+// Generate the same choices as the search panel. Equal variants have one
+// button, which always spends their lowest remaining copy number first.
+func findChoices(pile []Card, n int) [][]int {
+	kinds := Together(pile)
+	var groups []int
+	for i, k := range kinds {
+		groups = append(groups, slices.Repeat([]int{i}, k.Count)...)
+	}
+	sets := chooseMore(nil, groups, n)
+	for _, set := range sets {
+		// Equal groups are adjacent. Count copies without allocating a
+		// deck-sized counter for every possible pair.
+		last, used := -1, 0
+		for i, group := range set {
+			if group != last {
+				last, used = group, 0
+			}
+			set[i] = kinds[group].Numbers[used]
+			used++
+		}
+	}
+	return sets
 }
 
 // chooseMore is every way to go from what's chosen so far to n cards.
-func chooseMore(chosen, left []CardID, n int) [][]CardID {
-	if len(chosen) == n {
-		return [][]CardID{chosen}
+func chooseMore[T comparable](chosen, left []T, n int) [][]T {
+	if len(chosen)+len(left) < n {
+		return nil
 	}
-	var all [][]CardID
+	if len(chosen) == n {
+		return [][]T{chosen}
+	}
+	var all [][]T
 	for i, id := range left {
 		if i == 0 || id != left[i-1] { // another of the same card is the same choice
 			all = append(all, chooseMore(append(slices.Clone(chosen), id), left[i+1:], n)...)

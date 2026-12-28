@@ -42,7 +42,7 @@ type Cause struct {
 // aura on an enemy goes with their actions, and your own noise is omitted.
 func (e Event) side(cat *Catalog) Side {
 	switch e.Kind {
-	case PlayerAttacked, AttackDodged, EnemyMissed, BlockGained, BlockKept, Healed,
+	case PlayerAttacked, EnemyMissed, BlockGained, BlockKept, Healed,
 		ExertionRaised, Overexerted, PipsLocked, CardAdded, ChainBroken, EnemyWaited,
 		EnemyPrepared, EnemyWoundUp, EnemyJoined, EnemyRose, EnemyHealed, PlacedLost:
 		return ToYou
@@ -96,14 +96,14 @@ func (e Event) logged() string {
 	if !slices.Contains(arrivals, e.Kind) && e.Which != "" {
 		e.Name = e.Which
 	}
+	if e.Kind == PlayerAttacked && !e.FullyDodged() {
+		return e.attacked()
+	}
 	text, stop := strings.CutSuffix(e.String(), ".")
 	if !stop {
 		return text // it ends some other way, and says enough
 	}
-	switch {
-	case e.Kind == PlayerAttacked:
-		return e.attacked()
-	case e.Kind == AuraEnded && e.Who != You:
+	if e.Kind == AuraEnded && e.Who != You {
 		text = fmt.Sprintf("%s ends on the %s", e.Text, e.Name)
 	}
 	return text + e.from() + e.worked() + "."
@@ -134,10 +134,10 @@ func (e Event) worked() string {
 
 // attacked is how hard an attack was, and then where all of it went.
 func (e Event) attacked() string {
-	hit := e.Sum.total()
-	block, dodge, take := fmt.Sprintf("block %d", e.Blocked), fmt.Sprintf("dodge %d", hit-e.Blocked-e.Amount), fmt.Sprintf("take %d", e.Amount)
+	d := e.Incoming.Dodge
+	block, dodge, take := fmt.Sprintf("block %d", e.Blocked), fmt.Sprintf("dodge %d", d.Damage), fmt.Sprintf("take %d", e.Amount)
 	went := take
-	switch blocks, dodges := e.Blocked > 0, hit > e.Blocked+e.Amount; {
+	switch blocks, dodges := e.Blocked > 0, d.Damage > 0; {
 	case blocks && dodges:
 		went = fmt.Sprintf("%s, %s, and %s", block, dodge, take)
 	case blocks:
@@ -145,7 +145,11 @@ func (e Event) attacked() string {
 	case dodges:
 		went = dodge + " and " + take
 	}
-	return fmt.Sprintf("The %s attacks for %d%s: you %s.", e.Name, hit, e.worked(), went)
+	text := fmt.Sprintf("The %s attacks for %d%s: you %s.", e.Name, e.Sum.total(), e.worked(), went)
+	if d.Cost > 0 {
+		text += fmt.Sprintf(" Dodging uses %d exertion.", d.Cost)
+	}
+	return text
 }
 
 // words is how to say it about something that happened to someone. It's nothing if they only

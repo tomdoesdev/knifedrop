@@ -72,7 +72,7 @@ func offerOf(r *sim.Run, i int) Offer {
 		o.Card, o.Name, o.Text = &card, card.Name, card.Text
 		o.swapping(r, kind.Swap)
 	}
-	command := sim.Command{Kind: sim.TakeOffer, Index: i}
+	command := sim.Command{Kind: sim.TakeOffer, Offer: i}
 	switch o.Needs {
 	case "card":
 		o.forCards(r, command)
@@ -94,8 +94,8 @@ func (o *Offer) forCards(r *sim.Run, c sim.Command) {
 		if err != nil && err != sim.ErrMemories && err != sim.ErrTakenHere && err != sim.ErrSoldOut {
 			continue
 		}
-		each := ForCard{Num: card.Num, Price: r.Price(c.Index, card.Num), Can: err == nil, Now: aCard(r, card)}
-		if r.Delve.Visit.Kind(r.Catalog, c.Index).Stars() {
+		each := ForCard{Num: card.Num, Price: r.Price(c.Offer, card.Num), Can: err == nil, Now: aCard(r, card)}
+		if r.Delve.Visit.Kind(r.Catalog, c.Offer).Stars() {
 			card.Upgrades++
 			after := aCard(r, card)
 			each.After = &after

@@ -173,16 +173,13 @@ func (s Setup) exert(f *sim.Fight) error {
 	return nil
 }
 
-// Check a recorded opening before the first deal. Handwritten scenarios
-// can omit stamps, while older recordings with a hash still need rules.
+// Handwritten scenarios can omit both stamps. Recordings must match the
+// same rules and content as a saved fight before dealing any cards.
 func (s RunSetup) compatible(cat *sim.Catalog) error {
-	if (s.Content != "" || s.Version != 0) && s.Version != sim.RulesVersion {
-		return fmt.Errorf("recording version %d is incompatible with game version %d", s.Version, sim.RulesVersion)
+	if s.Version == 0 && s.Content == "" {
+		return nil
 	}
-	if s.Content != "" && !cat.Replays(s.Content) {
-		return fmt.Errorf("the cards or enemies have changed since recording %s (current %s)", s.Content, cat.Version())
-	}
-	return nil
+	return cat.CheckReplay(s.Version, s.Content)
 }
 
 // StartRun starts a run, and says what happened as it began.

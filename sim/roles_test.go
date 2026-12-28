@@ -58,10 +58,17 @@ func TestRoleReactions(t *testing.T) {
 	f, _ := lib.NewFight(1, Setup{Adventurer: "debug_dash", Health: 50, MaxHealth: 50, Deck: testDeck(), Equipped: []CardID{"debug_kit"}}, []Enemy{lib.NewEnemy("debug_target", 0)})
 	f.SetAura(You, AuraStack{Aura: "debug_role_watcher", Stacks: 1})
 	f.Hand = made("debug_dual")
-	for action, want := range map[CommandKind]int{PlayCard: 3, UseAbility: 4, Activate: 8} {
+	for _, tc := range []struct {
+		action Command
+		want   int
+	}{
+		{Command{Kind: PlayCard, Num: f.Hand[0].Num}, 3},
+		{Command{Kind: UseAbility}, 4},
+		{Command{Kind: Activate, Num: f.Equipped[0].Num}, 8},
+	} {
 		g := f.Copy(0)
-		mustApply(t, g, Command{Kind: action})
-		check.ErrorIf(t, g.Block != want, "%v: got %d block, want %d", action, g.Block, want)
+		mustApply(t, g, tc.action)
+		check.ErrorIf(t, g.Block != tc.want, "%v: got %d block, want %d", tc.action, g.Block, tc.want)
 	}
 }
 

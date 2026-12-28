@@ -17,13 +17,17 @@ import (
 // exported is what would change in the game.
 type exported struct {
 	Name string `json:"name"` // of the class
-	Was  string `json:"was"`  // its Lua
+	Was  string `json:"was"`  // revision of every file included in the preview
 	layers
 }
 
 // planExport works out everything, and makes sure the game takes it, but doesn't save it.
 func (b *builder) planExport(d budget.Deck) (*exported, error) {
-	prices, _, err := b.ready(d)
+	edit, err := b.unchanged()
+	if err != nil {
+		return nil, err
+	}
+	prices, _, err := b.ready(edit.files, d)
 	if err != nil {
 		return nil, err
 	}
@@ -36,22 +40,22 @@ func (b *builder) planExport(d budget.Deck) (*exported, error) {
 		return nil, fmt.Errorf("you earn %s with a chain, so a deck can't start with it", d.Cards[i].Kind(cat).Name)
 	}
 	c := d.Class.Kind(cat)
-	plan := &exported{Name: c.Name, layers: b.unchanged()}
-	plan.Was, err = plan.rewrite("class", string(c.ID), func(was block) (string, error) {
+	plan := &exported{Name: c.Name, Was: edit.revision, layers: edit}
+	err = plan.rewrite("class", string(c.ID), func(was block) (string, error) {
 		return was.dealing(plain(inOrderOf(c.Deck, d.Cards))), nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	if err := plan.offer(cat, b.hidden(dropped(cat, c, d.Cards))); err != nil {
+	if err := plan.offer(cat, plan.hidden(dropped(cat, c, d.Cards))); err != nil {
 		return nil, err
 	}
 	return plan, b.deals(plan.files, d)
 }
 
 // hidden leaves out any cards that an unknown memory offers already.
-func (b *builder) hidden(ids []sim.CardID) []sim.CardID {
-	cards, _ := findBlocks(b.files(), "card") // it's just been read, to find the class
+func (b layers) hidden(ids []sim.CardID) []sim.CardID {
+	cards, _ := findBlocks(b.files, "card") // it's just been read, to find the class
 	return slices.DeleteFunc(ids, func(id sim.CardID) bool { return cards[string(id)].has("suits") != "" })
 }
 
@@ -80,14 +84,15 @@ func earned(cat *sim.Catalog) []sim.CardID {
 	return all
 }
 
-// export only changes a class that's still the way you saw it.
+// Export can move cards between files. Reject a stale preview even when
+// an outside editor only changed a card, leaving the class untouched.
 func (b *builder) export(d budget.Deck, was string) (*page, error) {
 	plan, err := b.planExport(d)
 	if err != nil {
 		return nil, err
 	}
 	if plan.Was != was {
-		return nil, fmt.Errorf("%s has changed in its file since you looked. Try again to see what's there now", plan.Name)
+		return nil, errMoved
 	}
 	return b.writeAll(plan.layers)
 }

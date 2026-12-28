@@ -298,7 +298,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
       return [make("div", { class: "row buttons" }, button("Change the game", () => putIn(d), "main"), button("Cancel", () => { plan = null; result(); }))];
     }
     const buttons = [
-      ready ? button(entry?.mine ? "Save deck" : "Save as my deck", () => store({ do: "save deck", deck: d, was: entry?.mine ? entry.deck.name : "" }, `mine ${d.name}`, "Saved with your decks. It’s not in the game until you put it there."), "main") : "",
+      ready ? button(entry?.mine ? "Save deck" : "Save as my deck", () => store({ do: "save deck", deck: d, was: entry?.mine ? entry.deck.was : "" }, `mine ${d.name}`, "Saved with your decks. It’s not in the game until you put it there."), "main") : "",
       d.cards.length > 0 && !inGame(d) ? button("Put it in the game", () => look(d)) : "",
       changed ? button(entry ? "Undo changes" : "Throw it away", () => { drafts.delete(open); show(); }) : "",
       entry?.mine && !changed ? button(removing ? "Yes, delete it" : "Delete deck", remove) : "",
@@ -341,6 +341,11 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
   }
 
   async function store(question, next, says) {
+    if (question.was === undefined) {
+      message = "This deck is written as code. Edit it in decks.lua.";
+      result();
+      return;
+    }
     const { result: page, error } = await ask(question);
     if (error) {
       message = `This wasn’t saved: ${sentence(plainly(error))}`;
@@ -360,7 +365,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
       result();
       return;
     }
-    store({ do: "remove deck", was: find(open).deck.name }, first(), "Deleted.");
+    store({ do: "remove deck", was: find(open).deck.was }, first(), "Deleted.");
   }
 
   return {

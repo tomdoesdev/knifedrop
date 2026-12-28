@@ -98,7 +98,8 @@ func TestFightingWithDecks(t *testing.T) {
 func TestSavingDecks(t *testing.T) {
 	b := tryOut(t)
 	before := deckFile(t, b)
-	if _, err := b.saveDeck(sixAndFour(`The "First"`), ""); err != nil {
+	page, err := b.saveDeck(sixAndFour(`The "First"`), "")
+	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(deckFile(t, b), before) {
@@ -107,17 +108,18 @@ func TestSavingDecks(t *testing.T) {
 	if _, err := b.saveDeck(sixAndFour(`The "First"`), ""); err == nil {
 		t.Error("2 decks can't have the same name")
 	}
-	if _, err := b.removeDeck(`The "First"`); err != nil || deckFile(t, b) != before {
+	if _, err := b.removeDeck(page.Decks.Mine[0].Was); err != nil || deckFile(t, b) != before {
 		t.Errorf("removing it should leave the file as it was: %v\n%s", err, deckFile(t, b))
 	}
 }
 
 func TestChangingADeck(t *testing.T) {
 	b := tryOut(t)
-	if _, err := b.saveDeck(sixAndFour("First"), ""); err != nil {
+	before, err := b.saveDeck(sixAndFour("First"), "")
+	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := b.saveDeck(sixAndFour("Renamed"), "First")
+	p, err := b.saveDeck(sixAndFour("Renamed"), before.Decks.Mine[0].Was)
 	if err != nil || len(p.Decks.Mine) != 1 || p.Decks.Mine[0].Name != "Renamed" || len(p.Decks.Mine[0].Cards) != 10 {
 		t.Fatalf("it should have changed the 1 deck there is: %v", err)
 	}

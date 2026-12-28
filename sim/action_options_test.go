@@ -129,7 +129,7 @@ effect{id="debug_again",name="Again",text="Repeat at full health",
 aura{id="debug_again_status",name="Again",effects={debug_again=1}}`)
 	f := lib.workshopFight("debug_again_status")
 	f.Hand = made("debug_volley", "debug_tap")
-	mustApply(t, f, Command{Kind: PlayCard})
+	mustApply(t, f, Command{Kind: PlayCard, Num: f.Hand[0].Num})
 	if f.Enemies[0].Health != 94 || f.Exertion != 2 || f.Facts().Plays != 1 {
 		t.Fatalf("after repeat: %+v", f.Facts())
 	}

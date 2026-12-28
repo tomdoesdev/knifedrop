@@ -22,9 +22,9 @@ type combatInput struct {
 	which  int
 	giving []int // cards in your hand you'd give up
 	way    *player.Way
-	found  []sim.CardID // so far, if you're finding some
-	aiming int          // which target you're on, while you're aiming with the keyboard
-	keyed  bool         // you are, so it doesn't matter where the mouse was left
+	found  []int // so far, if you're finding some
+	aiming int   // which target you're on, while you're aiming with the keyboard
+	keyed  bool  // you are, so it doesn't matter where the mouse was left
 }
 
 func (a *combatScene) clearSelection() { a.combatInput = combatInput{} }
@@ -67,17 +67,21 @@ func (a *combatScene) pickUp(from string, i int) {
 }
 
 // use does whatever you're holding.
-func (a *combatScene) use(at sim.Rank, way sim.Way, find []sim.CardID) {
-	c := sim.Command{Kind: sim.PlayCard, Index: a.which, Target: at, Way: way, Find: find}
+func (a *combatScene) use(at sim.Rank, way sim.Way, find []int) {
+	held := a.held()
+	if held == nil {
+		return
+	}
+	c := sim.Command{Kind: sim.PlayCard, Num: held.Num, Target: at, Way: way, Find: find}
 	switch a.from {
 	case "ability":
 		c.Kind = sim.UseAbility
 	case "gear":
 		c.Kind = sim.Activate
 	case "placed":
-		c = sim.Command{Kind: sim.Shift, Index: a.view.Placed[a.which].Num, Target: at}
+		c.Kind = sim.Shift
 	}
-	if held := a.held(); held != nil && held.Playable && held.Quick && held.Grant != nil {
+	if held.Playable && held.Quick && held.Grant != nil {
 		a.push(&grantPanel{&a.runUI, *held, c})
 		return
 	}
@@ -100,7 +104,7 @@ func (a *combatScene) choose(from string, i int) {
 		a.letGo()
 	case c.Targeted || c.Clears || len(c.Ways) > 0: // there's something else to choose first
 	case c.Negative:
-		a.do(sim.Command{Kind: sim.ClearCard, Index: i})
+		a.do(sim.Command{Kind: sim.ClearCard, Num: c.Num})
 	default:
 		a.use(0, "", nil)
 	}
@@ -113,13 +117,13 @@ func (a *combatScene) gives(i int) bool {
 		return false
 	}
 	if a.view.Hand[i].Spare {
-		a.giving = toggled(a.giving, i)
+		a.giving = toggled(a.giving, a.view.Hand[i].Num)
 	}
 	return true
 }
 
 func (a *combatScene) clearIt() {
-	a.do(sim.Command{Kind: sim.ClearCard, Index: a.which, Discard: a.giving})
+	a.do(sim.Command{Kind: sim.ClearCard, Num: a.view.Hand[a.which].Num, Discard: a.giving})
 }
 
 // dropped is letting go of a card in the middle of the screen.
@@ -140,8 +144,8 @@ func (a *combatScene) choosesWay(w player.Way) {
 	a.use(0, w.Way, nil)
 }
 
-func (a *combatScene) finds(id sim.CardID) {
-	a.found = append(a.found, id)
+func (a *combatScene) finds(num int) {
+	a.found = append(a.found, num)
 	if len(a.found) >= a.way.Finds {
 		a.use(0, a.way.Way, a.found)
 	}

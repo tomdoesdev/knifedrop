@@ -30,7 +30,7 @@ func TestRandomFights(t *testing.T) {
 func TestFightForks(t *testing.T) {
 	f := testCatalog().skeletonFight(1)
 	bot, visible := f.Copy(1), f.Visible()
-	check.FatalIf(t, visible.Draw != nil || visible.Discard != nil, "visible fork exposed a hidden pile")
+	check.FatalIf(t, len(visible.Draw) != len(f.Draw) || !slices.IsSortedFunc(visible.Draw, func(a, b Card) int { return a.Num - b.Num }), "visible fork must preserve the pile without its order")
 	check.FatalIf(t, len(bot.Draw) != len(f.Draw), "bot fork lost its draw pile")
 	card := f.Cards[0]
 	f.Cards[0].Num++
@@ -155,7 +155,8 @@ func TestClearingCosts(t *testing.T) {
 	} {
 		f := lib.skeletonFight(1)
 		f.Hand = made(tc.card, "debug_hit", "debug_hit", "debug_block")
-		err := f.Check(Command{Kind: ClearCard, Discard: tc.discard})
+		pay := project(tc.discard, func(i int) int { return f.Hand[i].Num })
+		err := f.Check(Command{Kind: ClearCard, Num: f.Hand[0].Num, Discard: pay})
 		check.ErrorIf(t, !says(err, tc.want), "clearing %s with %v: got %v, want %q", tc.card, tc.discard, err, tc.want)
 		if mustApply(t, f, Command{Kind: EndTurn}); f.Hand[0].ID != tc.card {
 			t.Errorf("want to be stuck with the %s after your turn ends, but you hold %v", tc.card, f.Hand)
@@ -175,14 +176,14 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 		c    Command
 		want error
 	}{
-		{"no such card", f, Command{Kind: PlayCard, Index: 2}, ErrNoCard},
-		{"negative index", f, Command{Kind: PlayCard, Index: -1}, ErrNoCard},
-		{"unplayable", f, Command{Kind: PlayCard, Index: 1}, ErrUnplayable},
-		{"empty rank", f, Command{Kind: PlayCard, Target: 2}, ErrNoTarget},
-		{"giving up one card twice", f, Command{Kind: ClearCard, Index: 1, Discard: []int{0, 0}}, ErrBadDiscard},
-		{"clearing a card with itself", f, Command{Kind: ClearCard, Index: 1, Discard: []int{1}}, ErrBadDiscard},
-		{"giving up a missing card", f, Command{Kind: ClearCard, Index: 1, Discard: []int{5}}, ErrNoCard},
-		{"nothing equipped", f, Command{Kind: Activate, Index: 0}, ErrNoItem},
+		{"no such card", f, Command{Kind: PlayCard, Num: 99999}, ErrNoCard},
+		{"negative number", f, Command{Kind: PlayCard, Num: -1}, ErrNoCard},
+		{"unplayable", f, Command{Kind: PlayCard, Num: f.Hand[1].Num}, ErrUnplayable},
+		{"empty rank", f, Command{Kind: PlayCard, Num: f.Hand[0].Num, Target: 2}, ErrNoTarget},
+		{"giving up one card twice", f, Command{Kind: ClearCard, Num: f.Hand[1].Num, Discard: []int{f.Hand[0].Num, f.Hand[0].Num}}, ErrBadDiscard},
+		{"clearing a card with itself", f, Command{Kind: ClearCard, Num: f.Hand[1].Num, Discard: []int{f.Hand[1].Num}}, ErrBadDiscard},
+		{"giving up a missing card", f, Command{Kind: ClearCard, Num: f.Hand[1].Num, Discard: []int{5}}, ErrNoCard},
+		{"nothing equipped", f, Command{Kind: Activate, Num: 1}, ErrNoItem},
 		{"fight over", won, Command{Kind: EndTurn}, ErrFightOver},
 	} {
 		before, you := *tc.f, *tc.f.Person
@@ -238,14 +239,14 @@ func TestNextBar(t *testing.T) {
 func checkNextBar(t *testing.T, seed uint64, f *Fight, c Command) (turns, cards int) {
 	t.Helper()
 	bar, want := f.PreviewTurn().NextBar, mustPredict(t, f, c).Then.Next
-	round, held := f.Round, len(f.Hand)
+	round := f.Round
 	mustApply(t, f, c)
 	switch {
 	case f.Outcome != Ongoing:
 	case c.Kind == EndTurn && f.Round == round+1:
 		check.FatalIf(t, f.Exertion != bar, "seed %d: the bar is at %d, want %d", seed, f.Exertion, bar)
 		return 1, 0
-	case c.Kind == PlayCard && f.Round == round && len(f.Hand) < held && want != nil: // it drew nothing, which could let you breathe
+	case c.Kind == PlayCard && f.Round == round && want != nil:
 		got := f.PreviewTurn().next
 		check.FatalIf(t, got == nil || *got != *want, "seed %d: next turn's bar is %+v after %+v, want %+v", seed, got, c, want)
 		return 0, 1

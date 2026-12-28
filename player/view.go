@@ -196,6 +196,7 @@ type DeckCard struct {
 	Item     bool    `json:"item"`
 	Lasts    bool    `json:"lasts"` // from fight to fight, until you use it up or rest it off
 	From     string  `json:"from"`
+	Numbers  []int   `json:"numbers,omitempty"` // copies in the draw pile, sorted independently of draw order
 	Count    int     `json:"count"`
 	Cleared  int     `json:"cleared"`
 	Copies   *Copies `json:"copies,omitempty"` // if it's equipment you could take
@@ -362,12 +363,12 @@ func (v *View) showHand(h handView, lazy bool) {
 	if lazy && len(v.Enemies) > 1 && !v.Footing.Flat {
 		h.snapshot = f.Visible()
 	}
-	for i, card := range f.Hand {
-		v.Hand = append(v.Hand, h.cardOf(card, sim.Command{Kind: sim.PlayCard, Index: i}))
+	for _, card := range f.Hand {
+		v.Hand = append(v.Hand, h.cardOf(card, sim.Command{Kind: sim.PlayCard, Num: card.Num}))
 	}
 	h.snapshot = nil // equipped items expose all targets immediately
-	for i, card := range f.Equipped {
-		v.Equipped = append(v.Equipped, h.cardOf(card, sim.Command{Kind: sim.Activate, Index: i}))
+	for _, card := range f.Equipped {
+		v.Equipped = append(v.Equipped, h.cardOf(card, sim.Command{Kind: sim.Activate, Num: card.Num}))
 	}
 }
 
@@ -522,7 +523,7 @@ func targetsOf(f *sim.Fight, use sim.Command, enemies []sim.Enemy, pending *aims
 		targets = append(targets, Target{
 			At: e.At, Loses: lost, Dies: lost == e.Health, Others: p.Losses,
 			Words: p.Words, Breaks: p.Breaks, Then: p.Then,
-			Super: use.Kind == sim.PlayCard && f.SuperAt(f.Hand[use.Index], e.At),
+			Super: use.Kind == sim.PlayCard && f.SuperAt(sim.CardByNumber(f.Hand, use.Num), e.At),
 		})
 		if pending != nil && !p.Then.Dies {
 			pending.rest = enemies[i+1:]
@@ -558,7 +559,7 @@ func aurasOf(auras []sim.AuraOn) []Aura {
 func (d display) viewDeck(e sim.DeckEntry) DeckCard {
 	card, from := e.Kind(d.Catalog), cmp.Or(e.From, "added this fight")
 	return DeckCard{ID: e.Card, Lasts: card.Lasts, Name: card.Name, Text: card.Plainly(), Face: d.grownFace(card, e.Growth), Super: card.Super, Cost: card.Cost, Negative: card.Negative(), Item: card.Item(),
-		From: from, Count: e.Count, Cleared: e.Cleared}
+		From: from, Numbers: e.Numbers, Count: e.Count, Cleared: e.Cleared}
 }
 
 func (d display) names(pile []sim.Card) []string {
