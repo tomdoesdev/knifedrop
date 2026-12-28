@@ -1,0 +1,102 @@
+package main
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/hajimehoshi/ebiten/v2"
+
+	"knifedrop/headless"
+	"knifedrop/session"
+	"knifedrop/sim"
+)
+
+// opensTests is pressing the key, wherever you are.
+func opensTests(t *testing.T, a *app) controls {
+	t.Helper()
+	c := controls{a, ebiten.NewImage(wide, high)}
+	a.in = input{keys: []ebiten.Key{ebiten.KeyBackquote}}
+	a.press(false)
+	a.in = input{}
+	if a.over != "test" || a.session == nil {
+		t.Fatalf("the test menu didn't open: %q, %s", a.over, a.trouble)
+	}
+	c.Draw(c.screen)
+	return c
+}
+
+func (c controls) presses(t *testing.T, ids ...string) {
+	t.Helper()
+	for _, id := range ids {
+		c.now++
+		c.Draw(c.screen)
+		z := c.ptr.named(id)
+		if z == nil || z.do == nil {
+			t.Fatalf("there's no %q to press on the %s page", id, c.page)
+		}
+		if z.do(); c.trouble != "" {
+			t.Fatalf("%s: %s", id, c.trouble)
+		}
+	}
+	c.now++
+	c.Draw(c.screen)
+}
+
+func (c controls) types(words string) {
+	c.in = input{typed: []rune(words)}
+	c.press(false)
+	c.in = input{}
+}
+
+// You can build someone from nothing, and none of it touches your real run.
+func TestBuildingACharacterInTheTestMenu(t *testing.T) {
+	a := newTestApp(t)
+	c := opensTests(t, a)
+	defer func() {
+		if err := a.close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	c.presses(t, "page You", "be debug_pip", "empty", "max_health +10", "page Equipment")
+	c.types("debug shield")
+	c.presses(t, "test debug_shield", "page Cards", "stars 3")
+	c.types("debug star hit")
+	c.presses(t, "test debug_star_hit", "page Fragments", "page Effects", "page Your cards")
+	i := slices.IndexFunc(a.session.Run.Cards, func(card sim.Card) bool { return card.ID == "debug_star_hit" })
+	if i < 0 {
+		t.Fatal("the card isn't in your deck")
+	}
+	a.about = a.session.Run.Cards[i].Num
+	c.presses(t, "set 2")
+	r := a.session.Run
+	if got := r.Cards[i]; got.Stars() != 2 {
+		t.Errorf("the card has %d stars", got.Stars())
+	}
+	if r.Adventurer != "debug_pip" || r.Toughness != sim.StartingHealth+10 || len(r.Cards) != 2 || len(r.Worn) != 1 {
+		t.Errorf("you're %s, with %d health at most, %v and %d pieces on", r.Adventurer, r.Toughness, r.Cards, len(r.Worn))
+	}
+	if session.CanContinue(a.dir) {
+		t.Error("it saved a run you were only testing with")
+	}
+}
+
+func TestTeleportingFromTheTestMenu(t *testing.T) {
+	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"debug_hit"}}, headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 1}, Row: []string{"quiet_corner"}, Path: []string{"debug_camp", "debug_vault"}})
+	c = opensTests(t, c.app)
+	c.presses(t, "page Map", "cave2")
+	c.finish(t)
+	if at := c.session.Run.Delve.Here().ID; at != "debug_vault" || c.over != "" {
+		t.Errorf("you're at %q with %q open", at, c.over)
+	}
+}
+
+// Nobody playing the real game can open it.
+func TestTheShippedGameHasNoTestMenu(t *testing.T) {
+	a := newTestApp(t)
+	shipped = "yes"
+	defer func() { shipped = "" }()
+	a.in = input{keys: []ebiten.Key{ebiten.KeyBackquote}}
+	if a.press(false); a.over != "" || a.session != nil {
+		t.Error("the test menu opened")
+	}
+}

@@ -7,8 +7,7 @@ import (
 	"strings"
 )
 
-// A memory fragment does something extra while you use the card it's in. The form can change one that
-// does a list of things at one moment. Any other is code, so you can only change it in its file.
+// Each fragment can have multiple reactions while its card is in use.
 
 type fragment struct {
 	fragmentDraft
@@ -21,13 +20,14 @@ type fragment struct {
 
 // fragmentDraft is the part of a fragment that the form can change.
 type fragmentDraft struct {
-	ID   string `json:"id"` // for a new one, whatever the page calls it until it's saved
-	Name string `json:"name"`
-	Fits string `json:"fits"` // which sort of card it can go in, or nothing for any
-	Text string `json:"text"`
-	When string `json:"when"`
-	Does []deed `json:"does"`
-	Was  string `json:"was"` // its Lua when the page read it, or nothing if it's new
+	ID    string     `json:"id"` // for a new one, whatever the page calls it until it's saved
+	Name  string     `json:"name"`
+	Fits  string     `json:"fits"` // which sort of card it can go in, or nothing for any
+	Text  string     `json:"text"`
+	When  string     `json:"when"`
+	Does  []deed     `json:"does"`
+	Extra []reaction `json:"extra,omitempty"`
+	Was   string     `json:"was"` // its Lua when the page read it, or nothing if it's new
 }
 
 var fragmentFields = []string{"id", "class", "name", "text", "fits"}
@@ -35,18 +35,14 @@ var fragmentFields = []string{"id", "class", "name", "text", "fits"}
 func (b block) fragment() fragment {
 	f := fragment{File: b.file, Lua: b.text, Others: []string{}}
 	f.ID, f.Name, f.Text, f.Fits, f.Does = unquoted(b.value("id")), unquoted(b.value("name")), unquoted(b.value("text")), unquoted(b.value("fits")), []deed{}
-	does, others := b.moments()
+	_, others := b.moments()
 	f.Others = append(f.Others, others...)
-	if f.Fits == "" && b.has("fits") != "" || len(does) != 1 || !isMoment(does[0]) {
-		f.Locked = "it does something that the form doesn't know, so you can only change it in its file"
+	groups, err := readReactions(b, isMoment)
+	if f.Fits == "" && b.has("fits") != "" || err != nil || len(groups) == 0 {
+		f.Locked = "This fragment uses custom Lua."
 		return f
 	}
-	list, err := deedsIn(b.value(does[0]))
-	if err != nil || len(list) == 0 {
-		f.Locked = "some of it is written as code, so you can only change it in its file"
-		return f
-	}
-	f.When, f.Does = does[0], list
+	f.When, f.Does, f.Extra = groups[0].When, groups[0].Does, groups[1:]
 	return f
 }
 
@@ -55,7 +51,7 @@ func (b block) moments() (does, others []string) {
 	for _, one := range b.fields {
 		switch {
 		case slices.Contains(fragmentFields, one.key):
-		case strings.HasPrefix(one.key, "on_"), strings.HasPrefix(one.key, "before_"):
+		case strings.HasPrefix(one.key, "on_"), strings.HasPrefix(one.key, "before_"), one.key == "after_removed":
 			does = append(does, one.key)
 		default:
 			others = append(others, one.key+" = "+b.text[one.valueFrom:one.valueTo])
@@ -92,7 +88,8 @@ func (d fragmentDraft) newLua(class string) (string, error) {
 	if d.Fits != "" {
 		fits = " fits = " + quote(d.Fits) + ","
 	}
-	return fmt.Sprintf("fragment {\n  id = %s, class = %s, name = %s,%s\n  text = %s,\n  %s = %s,\n}", quote(d.ID), quote(class), quote(d.Name), fits, quote(d.Text), d.When, does), nil
+	text := fmt.Sprintf("fragment {\n  id = %s, class = %s, name = %s,%s\n  text = %s,\n  %s = %s,\n}", quote(d.ID), quote(class), quote(d.Name), fits, quote(d.Text), d.When, does)
+	return writeReactions(text, d.groups()[:1], d.groups(), isMoment)
 }
 
 // changeFragment writes whatever's different, and nothing else.
@@ -101,17 +98,14 @@ func (b block) changeFragment(d fragmentDraft) (string, error) {
 	if was.Locked != "" {
 		return "", errors.New(was.Locked)
 	}
-	does, err := d.lua()
-	if err != nil {
+	if _, err := d.lua(); err != nil {
 		return "", err
 	}
-	wasDoes, _ := was.lua() // it came from the file, so it's fine
 	text := changed(b.text, "name", quote(was.Name), quote(d.Name), "id", " ")
 	text = changed(text, "fits", quote(was.Fits), quote(d.Fits), "name", " ")
 	text = changed(text, "text", quote(was.Text), quote(d.Text), "name", "\n  ")
-	if was.When != d.When {
-		text = set(text, d.When, does, was.When, "\n  ")
-		return remove(text, was.When), nil
-	}
-	return changed(text, d.When, wasDoes, does, "text", "\n  "), nil
+	return writeReactions(text, was.groups(), d.groups(), isMoment)
 }
+
+// Keep the first reaction in the original draft fields for recovery of older local drafts.
+func (d fragmentDraft) groups() []reaction { return append([]reaction{{d.When, d.Does}}, d.Extra...) }

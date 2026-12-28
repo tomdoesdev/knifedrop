@@ -97,7 +97,8 @@ func (f *Fight) SuperAt(card Card, at Rank) bool {
 	return f.canAim(at) && slices.Contains(f.Kind(card).Range, at)
 }
 
-// sheltered is what's left of a hit on someone who's behind an enemy that takes hits for them.
+// sheltered is what's left of a hit on someone who's being guarded, or who's behind an enemy that
+// takes hits for them.
 func (f *Fight) sheltered(who Enemy, n Sum) Sum {
 	off := f.shelter(who, n.total())
 	return n.with(Part{-min(off.N, n.total()), off.What})
@@ -106,7 +107,7 @@ func (f *Fight) sheltered(who Enemy, n Sum) Sum {
 // shelter is how much that takes off, and whose it is. If there are several, only the
 // best one counts.
 func (f *Fight) shelter(who Enemy, size int) Part {
-	var most Part
+	most := f.guardOn(who, size)
 	for _, e := range f.Enemies {
 		if e.At >= who.At || !f.canHelp(e) {
 			continue

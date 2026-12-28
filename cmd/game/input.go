@@ -16,6 +16,7 @@ type input struct {
 	released bool
 	cancel   bool // the other button
 	keys     []ebiten.Key
+	typed    []rune // the letters those made, whatever keyboard it is
 	scroll   float64
 }
 
@@ -191,7 +192,7 @@ func (a *app) read() input {
 	return input{
 		x: (float64(x) - left) / k, y: (float64(y) - top) / k,
 		pressed: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft), released: inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft),
-		cancel: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight), keys: inpututil.AppendJustPressedKeys(nil), scroll: scrolled(),
+		cancel: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight), keys: inpututil.AppendJustPressedKeys(nil), typed: ebiten.AppendInputChars(nil), scroll: scrolled(),
 	}
 }
 

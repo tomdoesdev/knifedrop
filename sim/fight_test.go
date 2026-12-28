@@ -188,11 +188,11 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 }
 
 // The game shows this before you use an item.
-func TestEquipmentCostsExertion(t *testing.T) {
+func TestEquipmentIsFree(t *testing.T) {
 	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: testDeck()}, lineUp([]EnemyID{"debug_skeleton", "debug_skeleton", "debug_archer"}))
 	f.Exertion = BarSize - 1
 	shield, hit := made("debug_shield")[0], made("debug_hit")[0]
-	if got := f.Cost(shield); got != 1 || !f.WouldOverexert(shield) {
+	if got := f.Cost(shield); got != 0 || f.WouldOverexert(shield) {
 		t.Errorf("a shield costs %d", got)
 	}
 	if got := f.Cost(hit); got != 2 || !f.WouldOverexert(hit) {

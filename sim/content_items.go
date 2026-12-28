@@ -5,12 +5,19 @@ import (
 	"strings"
 )
 
-// readItem keeps targeting on the quick action. Playing the physical card
-// always equips it, even when the action needs an enemy.
+// readItem reads a piece, and what each star changes about it.
 func (in *interpreter) readItem(d *definition) CardKind {
-	d.need("cost", "auras")
+	c := in.itemRules(d)
+	in.readStars(d, &c, in.readItem)
+	return c
+}
+
+// itemRules keeps targeting on what using it does. Playing the physical card
+// always equips it, even when the action needs an enemy. It's always free.
+func (in *interpreter) itemRules(d *definition) CardKind {
+	d.need("auras")
 	g := &Equipment{auras: d.auras("auras")}
-	c := CardKind{Name: d.text("name"), Cost: d.number("cost", 1), Charges: d.number("charges", 1), Gear: g, debug: d.debug}
+	c := CardKind{Name: d.text("name"), Charges: d.number("charges", 1), Gear: g, debug: d.debug}
 	c.Play = func(f *Fight, _ Rank) { f.wear(f.using) }
 	if in.canWear(d, g.auras) {
 		c.Text, c.Signs = in.worn(g)
@@ -18,13 +25,13 @@ func (in *interpreter) readItem(d *definition) CardKind {
 	in.wornEffects(d, &c)
 	full := c.Text
 	if d.has(onUse) != d.has("charges") {
-		d.fail("needs both charges and on_use for a quick action, or neither")
+		d.fail("needs both charges and on_use if you can use it, or neither")
 	}
 	if d.has(onUse) {
-		in.readUse(d, &g.Active)
+		in.readQuickUse(d, &g.Active)
 		g.Grants = g.Active.deals
 		c.Signs = append(c.Signs, g.Active.Signs...)
-		full += fmt.Sprintf(" Quick action, %s: %s", charges(c.Charges), g.Active.Text)
+		full += fmt.Sprintf(" Use, %s: %s", charges(c.Charges), g.Active.Text)
 	}
 	c.Description = Description{{Text: full}}
 	return c

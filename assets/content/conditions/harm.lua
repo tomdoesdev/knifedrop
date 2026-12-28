@@ -5,15 +5,20 @@
 -- An effect says what happens. An aura says which effects go together, and how it stacks.
 -- docs/content.md#auras has every field of both.
 
+-- Bleeding loses exactly as much as it does, so Bleeding 10 does 10 damage in total, and big
+-- stacks don't run away. Time doesn't end it. To make it quicker or slower, change the share.
+local share = .5
 effect {
   id = "bleeding", name = "Bleeding", bad = true,
-  text = "{n} damage each turn",
-  on_turn = { hurt(n) },
+  text = "{n} damage in total. Each turn deals half of what's left, rounded up",
+  signs = { "each_turn > hurt" },
+  on_turn = function(game, me, wound)
+    local lost = math.ceil(wound.stacks * share)
+    game:hurt(me, lost)
+    game:spend(me, "bleeding", lost)
+  end,
 }
-aura {
-  id = "bleeding", name = "Bleeding", max_stacks = 99, lasts = 2, more = "starts_again",
-  effects = { bleeding = 1 },
-}
+aura { id = "bleeding", name = "Bleeding", max_stacks = 99, effects = { bleeding = 1 } }
 
 effect {
   id = "burning", name = "Burning", bad = true, text = "{n} fire damage each turn", on_turn = { hurt(n, "fire") },

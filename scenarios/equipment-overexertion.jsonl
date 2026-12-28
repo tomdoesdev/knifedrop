@@ -1,4 +1,0 @@
-{"note":"Equipping on a full bar creates exactly one active piece."}
-{"setup":{"seed":1,"hand":["debug_shield"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"equipped":[],"enemies":[{"at":"r1","id":"debug_ogre"}],"exertion":9}}
-{"play":"debug_shield","expect":{"equipped":["debug_shield"],"charges":[2],"strains":1,"round":2}}
-{"activate":"debug_shield","expect":{"block":5,"charges":[1]}}

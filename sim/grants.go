@@ -81,6 +81,7 @@ func (f *Fight) stacksWhere(id AuraID, counts func(grant) bool) int {
 type AuraOn struct {
 	Aura
 	on     holder
+	By     Subject // the enemy who gave it to them, or You if it wasn't one
 	Stacks int
 	Left   int     // turns until the last of it ends, or 0 for the rest of the fight
 	Parts  []Share // what each source gave them. lasting.go says when they end
@@ -100,6 +101,9 @@ func (a AuraOn) Explain() string { return a.words(a.Stacks, a.on) }
 
 // include counts one more grant.
 func (a *AuraOn) include(g grant) {
+	if a.By == You {
+		a.By = g.from.enemy
+	}
 	switch {
 	case a.Parts == nil:
 		a.Left = g.left
@@ -291,6 +295,7 @@ func (f *Fight) gain(who Subject, id AuraID, stacks int, t Term, say func()) {
 	if !already {
 		f.react(who, a, onApplied, moment{stacks: f.Stacks(who, id)})
 	}
+	f.dropGuard(who)
 	if a.stops(beforeHurting) && who != You {
 		f.happens(You, onBlind, f.about(who, 0))
 	}

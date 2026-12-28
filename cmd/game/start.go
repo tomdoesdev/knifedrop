@@ -3,6 +3,7 @@ package main
 import (
 	"math"
 	"slices"
+	"strings"
 
 	"knifedrop/look"
 	"knifedrop/player"
@@ -188,10 +189,7 @@ func countCards(deck []player.DeckCard) int {
 
 // remembered is who you turned out to be, and the fragments you put in your cards.
 func remembered(v player.View) (name, rest string) {
-	name = v.Class.Name
-	if v.Second != nil {
-		name += " and " + v.Second.Name
-	}
+	name = strings.Join(append([]string{v.Class.Name}, namesOf(v.Others)...), ", ")
 	for _, c := range v.Own {
 		if c.Fragment != nil {
 			rest += pick(rest == "", "", ", ") + c.Fragment.Name

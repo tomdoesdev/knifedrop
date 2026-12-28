@@ -18,6 +18,11 @@ import (
 type effectDraft struct {
 	ID, Name, Text string
 	Rule           sim.Rule
+	Quick          *quickAction
+	Status         *auraRole
+	Groups         []reaction
+	Adds, Only     string
+	Bad            bool
 	Once           bool
 }
 
@@ -55,13 +60,20 @@ func readEntry(id string, b block) effectEntry {
 		}
 		r, ok := ruleFrom(id, b, f.key)
 		if !ok || e.Rule.When != "" || strings.Contains(b.value(f.key), "--") {
-			e.Locked = "Custom Lua is preserved. Edit this definition in its source file."
-			return e
+			return e.readNative(b)
 		}
 		e.Rule = r
 	}
 	if e.Rule.When == "" {
 		e.Locked = "This effect has no editable reaction."
+	}
+	return e
+}
+
+func (e effectEntry) readNative(b block) effectEntry {
+	e.Rule = sim.Rule{}
+	if !e.native(b) {
+		e.Locked = "Custom Lua is preserved. Edit this definition in its source file."
 	}
 	return e
 }
@@ -108,8 +120,18 @@ func (d effectDraft) validate(debug bool) error {
 	if strings.TrimSpace(d.Name) == "" || strings.TrimSpace(d.Text) == "" {
 		return errors.New("give the effect a name and description")
 	}
+	return d.validateResult(debug)
+}
+
+func (d effectDraft) validateResult(debug bool) error {
 	if !debug && strings.HasPrefix(string(d.Rule.Aura), "debug_") {
 		return errors.New("a game effect cannot grant a debug aura")
+	}
+	if d.Rule.When == "" {
+		return nil
+	}
+	if d.Adds != "" || len(d.Groups) > 0 {
+		return errors.New("choose a rule or a list of reactions")
 	}
 	return d.Rule.Validate()
 }
@@ -173,6 +195,20 @@ func (d effectDraft) rewrite(was effectEntry) (string, error) {
 	if was.Locked != "" {
 		return "", errors.New(was.Locked)
 	}
+	text := d.metadata(was)
+	if d.Rule.When == "" {
+		return d.nativeLua(text, was)
+	}
+	if was.Adds != "" || len(was.Groups) > 0 {
+		return "", errCode
+	}
+	if sameRule(was.Rule, d.Rule) {
+		return text, nil
+	}
+	return changeRule(text, was.Rule, d.Rule), nil
+}
+
+func (d effectDraft) metadata(was effectEntry) string {
 	text := was.Lua
 	if text == "" {
 		text = "effect {\n  id = " + quote(d.ID) + ",\n}"
@@ -186,10 +222,7 @@ func (d effectDraft) rewrite(was effectEntry) (string, error) {
 	if was.Once != d.Once {
 		text = set(text, "once_a_turn", strconv.FormatBool(d.Once), "text", "\n  ")
 	}
-	if sameRule(was.Rule, d.Rule) {
-		return text, nil
-	}
-	return changeRule(text, was.Rule, d.Rule), nil
+	return text
 }
 
 func changeRule(text string, old, r sim.Rule) string {

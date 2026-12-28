@@ -1,0 +1,32 @@
+//kage:unit pixels
+
+package main
+
+// A blade going past, from the top right of the box to the bottom left. It's thin at both ends.
+// cmd/game/flares.go says what custom is.
+
+const pi = 3.14159265
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	t := custom.z
+	p := vec2(custom.x*2-1, custom.y) - vec2(.12, .1)
+	r := length(p)
+
+	// How far along the swing this is, from 0 to 1.
+	k := (-.12*pi - atan2(p.y, p.x)) / (1.1 * pi)
+	if k < -.5 {
+		k += 2 / 1.1
+	}
+	head, tail := t*2.6, t*2-.75
+	if k <= 0 || k >= 1 || k > head || k < tail {
+		return vec4(0)
+	}
+	thick := .2 * sin(pi*k) * (1 - t*.6)
+	far := (.85 - r) / max(thick, .001) // 0 at the sharp edge, and 1 on the inside
+	if far < 0 || far > 1 {
+		return vec4(0)
+	}
+	bright := (1 - far) * smoothstep(tail, tail+.35, k) * (1 - smoothstep(.6, 1, t))
+	edge := smoothstep(0, .08, far)
+	return (vec4(color.a)*pow(1-far, 3) + color) * bright * edge
+}

@@ -76,13 +76,13 @@ func (c controls) oneStep(t *testing.T, who *prisoner, last, way float64) float6
 	return x
 }
 
-// Whoever you didn't choose stays asleep, even if the mouse is over them.
+// Whoever you didn't choose stays asleep in the dark, even if the mouse is over them.
 func TestNobodyElseWakes(t *testing.T) {
 	c := chosen(t, 0)
 	on := c.at(t, c.prisoners[1].zone())
 	c.key(t, ebiten.KeyEnter)
 	c.stay(t, on, 90)
-	if !c.escaping() || c.prisoners[1].awake {
+	if !c.escaping() || c.prisoners[1].awake || c.prisoners[1].lit {
 		t.Error("they should have slept through it")
 	}
 }

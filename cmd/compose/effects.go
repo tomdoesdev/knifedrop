@@ -58,6 +58,10 @@ func effects() []effect {
 		{"wind_up", -23, 2, windUp},
 		{"cast", -23, 1, cast},
 		{"move", -24, 2, func(r *rand.Rand) wave { return step(r).plus(.15, step(r), .8) }},
+		{"drumbeat", -15, 1, func(r *rand.Rand) wave {
+			return skin(r, 0, 0, 1).plus(.17, skin(r, 0, 0, .6), 1).plus(.3, skin(r, 0, 0, 1), 1)
+		}},
+		{"taunt", -13, 1, taunt},
 		{"joined", -20, 1, joined},
 		{"delayed", -21, 1, delayed},
 		{"stunned", -22, 1, stunned},
@@ -111,8 +115,6 @@ func effects() []effect {
 		{"cards/totem", -18, 1, func(r *rand.Rand) wave {
 			return skin(r, 0, 0, .9).plus(.14, skin(r, 0, 0, .7), .8).plus(.28, big(r, 0, 0, .9), .9)
 		}},
-		{"cards/flamethrower", -15, 1, flames},
-		{"cards/wide_swing", -16, 1, func(r *rand.Rand) wave { return whoosh(r, .55, .24, 240, 2600).plus(.12, struck(.7, 1150, blade), .4) }},
 		{"cards/pocket_sand", -21, 1, sand},
 		{"cards/kick_dirt", -20, 1, func(r *rand.Rand) wave { return whoosh(r, .3, .16, 240, 900).plus(.12, sand(r), .9) }},
 
@@ -268,6 +270,13 @@ func cast(r *rand.Rand) wave {
 	w := together(r, 5, pitch("d4"), .8, .01, .02).plus(0, together(r, 5, pitch("ab4"), .8, .01, .02), .8)
 	w = w.band(slides(500, 2600, .5), 2).shaped(hump(.3, .8))
 	return w.plus(.05, whoosh(r, .6, .3, 900, 3400), .4).inside(1, 1.6, .4)
+}
+
+// taunt is a yell with a rattle in it, and then a shield being banged.
+func taunt(r *rand.Rand) wave {
+	yell := throat(r, .62, 250, 168, .55, aah).plus(0, throat(r, .62, 378, 250, .7, aah), .5)
+	yell = yell.times(1 / max(.1, slicesMax(yell.moments(.05)))).driven(1.4)
+	return yell.plus(.05, bones(.9, 9)(r), .5).plus(.56, struck(.3, 240, wood), .9).plus(.72, struck(.3, 240, wood), 1).inside(1, 1.6, .3)
 }
 
 func joined(r *rand.Rand) wave {

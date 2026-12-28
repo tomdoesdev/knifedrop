@@ -1,9 +1,9 @@
-{"note":"Debug Shifting ground: you can move something you've put in the line, as your quick action."}
+{"note":"Debug Shifting ground: you can move something you've put in the line instead of using your ability."}
 {"setup":{"seed":1,"always":["debug_shifting_ground"],"hand":["debug_stand","debug_strike"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1"}],"equipped":["debug_shield"]}}
 {"play":"debug_stand","at":"r3"}
 {"play":"debug_strike","at":"r4"}
 {"move":"debug_stand","at":"r1","fails":"empty rank"}
-{"move":"debug_stand","at":"r2","expect":{"quick":false,"placed":{"r2":"debug_stand","r4":"debug_strike"}}}
-{"move":"debug_strike","at":"r1","fails":"quick action"}
-{"fails":"quick action","activate":"debug_shield"}
+{"move":"debug_stand","at":"r2","expect":{"ability":false,"item":true,"placed":{"r2":"debug_stand","r4":"debug_strike"}}}
+{"move":"debug_strike","at":"r1","fails":"your ability this turn"}
+{"activate":"debug_shield","expect":{"block":5}}
 {"end":true,"expect":{"placed":{"r2":"debug_stand"},"enemies":[{"at":"r1","health":43}]}}

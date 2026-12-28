@@ -74,7 +74,7 @@ card {
 card {
   id = "weave", name = "Weave", cost = 0,
   description = "Gain Protection {protection}.",
-  on_use = { gain("protection", 5) },
+  on_use = { gain("protection", 4, 2) },
   suits = function() return 2 end,
 }
 

@@ -1,0 +1,7 @@
+{"note":"A piece with 2 stars does what its stars say when you put it on in a fight too. A piece whose next star doesn't say anything new stays the same. Debug Knuckles only become something you can use with their third star."}
+{"setup":{"seed":1,"hand":["debug_hit","debug_hit","debug_knuckles","debug_boots"],"grown":[{"card":"debug_knuckles","upgrades":1},{"card":"debug_boots","upgrades":2}],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
+{"play":"debug_hit","expect":{"enemies":[{"auras":{}}]}}
+{"play":"debug_knuckles","expect":{"auras":{"debug_barbed":2}}}
+{"activate":"debug_knuckles","fails":"works by itself"}
+{"play":"debug_boots","expect":{"auras":{"debug_barbed":2,"debug_stomping":3},"charges":[0,2]}}
+{"play":"debug_hit","expect":{"enemies":[{"auras":{"bleeding":2}}]}}

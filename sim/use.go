@@ -16,18 +16,14 @@ type use struct {
 // can move them.
 func (u use) happen(f *Fight, target Rank) {
 	m := moment{card: true, them: f.whoIsAt(target), at: target, hit: u.aimedAt(f, target)}
-	for _, d := range u.deeds {
-		d.do(f, You, m)
-	}
+	m.run(f, You, u.deeds)
 	if u.script != nil {
 		u.script(f, target)
 	}
 	if !u.near.has(target) {
 		return
 	}
-	for _, d := range u.near.deeds {
-		d.do(f, You, m)
-	}
+	m.run(f, You, u.near.deeds)
 }
 
 func (u use) any(is func(deed) bool) bool {
@@ -71,15 +67,24 @@ func (u use) describe(d *definition, in *content, c CardKind) string {
 
 // rain is one blow, or several in the same place. Only the first gets any bonus that an
 // attack uses up.
-func (f *Fight) rain(target Rank, n, times int) {
-	bonus, later := f.bonus, f.laterBonus(f.using, f.bonus)
+func (f *Fight) rain(target Rank, n, times int, t DamageType) {
+	f.multiHit(times, true, func() { f.hitAs(target, n, t) })
+}
+
+// One-use bonuses are spent on the first hit, even in a repeated sweep.
+func (f *Fight) multiHit(times int, direct bool, hit func()) {
+	first := f.bonus
+	later := first
+	if direct && times > 1 {
+		later = f.laterBonus(f.using, first)
+	}
 	for i := range times {
 		if i > 0 {
 			f.bonus = later
 		}
-		f.hit(target, n)
+		hit()
 	}
-	f.bonus = bonus
+	f.bonus = first
 }
 
 // laterBonus is shared with the card face so a one-hit effect can never

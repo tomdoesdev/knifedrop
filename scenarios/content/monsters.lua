@@ -174,3 +174,22 @@ enemy {
   id = "debug_cinder", name = "Debug Cinder", health = 6, auras = { thorns = 1 },
   plan = { { damage = 3, front = true, type = "fire", on_hurting = { gain("debug_cinder_burn", 2) } } },
 }
+
+-- It guards whoever's worth the most, and then gets a slow swing ready while the guard holds.
+enemy {
+  id = "debug_guardian", name = "Debug Guardian", health = 20,
+  plan = {
+    { name = "guard", prepare = "yells at you", on_land = { guard("debug_guarded") } },
+    { name = "swing", damage = 9, front = true, turns = 2, breaks = 8, winds_up = "raises its sword" },
+    { name = "hit", damage = 5, front = true },
+  },
+  choose = function(game, me)
+    if me.last == "guard" then return "swing" end
+    if game:can_guard(me) and not game:is_guarding(me) then return "guard" end
+    return "hit"
+  end,
+}
+
+enemy { id = "debug_treasure", name = "Debug Treasure", health = 30, worth = 3, plan = { { damage = 1 } } }
+enemy { id = "debug_trinket", name = "Debug Trinket", health = 10, worth = 2, plan = { { damage = 1 } } }
+enemy { id = "debug_worthless", name = "Debug Worthless", health = 5, worth = 0, plan = { { damage = 1 } } }

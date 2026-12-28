@@ -302,13 +302,14 @@ type ExpectDelve struct {
 	Level     *int         `json:"level,omitempty"`
 	Round     *int         `json:"round,omitempty"`
 	Phase     sim.Phase    `json:"phase,omitempty"`
-	Row       []string     `json:"row,omitempty"`   // the visible cards in slot order, with levels and guard marks
-	Hand      []string     `json:"hand,omitempty"`  // in any order
-	Offer     *int         `json:"offer,omitempty"` // how many cards you can pick from, in an unknown memory
-	Picks     *int         `json:"picks,omitempty"` // and how many of them you can take
-	Deck      *int         `json:"deck,omitempty"`  // how many are left
-	At        sim.StopID   `json:"at,omitempty"`    // the last stop you reached
-	To        sim.StopID   `json:"to,omitempty"`    // the one you're on your way to
+	Row       []string     `json:"row,omitempty"`    // the visible cards in slot order, with levels and guard marks
+	Hand      []string     `json:"hand,omitempty"`   // in any order
+	Offer     *int         `json:"offer,omitempty"`  // how many cards you can pick from, in an unknown memory
+	Picks     *int         `json:"picks,omitempty"`  // and how many of them you can take
+	Copies    []sim.CardID `json:"copies,omitempty"` // the equipment you're choosing from, or that's on sale, if you have some already
+	Deck      *int         `json:"deck,omitempty"`   // how many are left
+	At        sim.StopID   `json:"at,omitempty"`     // the last stop you reached
+	To        sim.StopID   `json:"to,omitempty"`     // the one you're on your way to
 	Seen      *int         `json:"threat_level,omitempty"`
 	Collars   *int         `json:"collars,omitempty"`
 	Door      *bool        `json:"keeper,omitempty"` // the Keeper's on the board
@@ -341,6 +342,9 @@ func (want ExpectDelve) check(m *mismatches, r *sim.Run) {
 	same(m, "level", d.Level, want.Level)
 	same(m, "round of the board", d.Round, want.Round)
 	same(m, "phase", d.Phase, unlessEmpty(want.Phase))
+	if want.Copies != nil {
+		m.cards("copies on offer", copiesFound(r), want.Copies)
+	}
 	sameList(m, "row", writeDelveCards(d.Row), want.Row)
 	want.checkHand(m, r)
 	want.choosing(m, d)

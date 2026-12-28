@@ -16,7 +16,7 @@ import (
 //
 //	click 960 540     drag 700 950 915 600     point 1345 500     key e
 //	wait 400          line {"end": true}       shot fight.png     hurry
-//	manual            play {"end": true}
+//	manual            play {"end": true}       type war horn
 //
 // line and play do what a line in a scenario would, and play waits for you to have seen it.
 // manual stops you walking on across the board by yourself after a fight, and fast is for a long script.
@@ -76,6 +76,8 @@ func (s *script) do(a *app, step string) error {
 			return err
 		}
 		s.queue = append(s.queue, input{x: s.x, y: s.y, keys: []ebiten.Key{k}})
+	case "type":
+		s.queue = append(s.queue, input{x: s.x, y: s.y, typed: []rune(rest)})
 	case "wait":
 		var ms float64
 		_, err := fmt.Sscan(rest, &ms)

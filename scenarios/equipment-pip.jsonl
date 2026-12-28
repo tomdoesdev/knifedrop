@@ -1,11 +1,11 @@
 {"note":"Debug Pip starts with five slots. Any equipment fits in any of them, but a sixth piece has to wait for something to come off."}
-{"run":{"seed":1,"adventurer":"debug_pip","deck":["debug_gauntlet","debug_sword","debug_sword","debug_bell","debug_shield","debug_boots"],"delve":{"id":"debug_dungeon","row":["ogre[debug_ogre]"],"shape":{"columns":1,"rows":1},"links":[]}}}
+{"run":{"seed":1,"adventurer":"debug_pip","deck":["debug_gauntlet","debug_sword","debug_hook","debug_bell","debug_shield","debug_boots"],"delve":{"id":"debug_dungeon","row":["ogre[debug_ogre]"],"shape":{"columns":1,"rows":1},"links":[]}}}
 {"select":1}
 {"equip":"debug_gauntlet"}
 {"equip":"debug_sword"}
-{"equip":"debug_sword"}
+{"equip":"debug_hook"}
 {"equip":"debug_bell"}
 {"equip":"debug_shield","expect":{"run":{"slots":5}}}
 {"equip":"debug_boots","fails":"slot"}
-{"unequip":"debug_sword"}
+{"unequip":"debug_hook"}
 {"equip":"debug_boots","expect":{"loadout":["debug_gauntlet","debug_sword","debug_bell","debug_shield","debug_boots"]}}

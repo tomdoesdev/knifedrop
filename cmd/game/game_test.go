@@ -35,9 +35,23 @@ func (d debugMoves) Open(name string) (fs.File, error) {
 		return nil, err
 	}
 	text = append(text, `
-moves { cards = { "debug_three_hits" }, swings = { "jab", "cross", "hook" } }
-moves { cards = { "debug_chain_hit" }, swings = { "jab" } }
-moves { cards = { "debug_sweep" }, swings = { "kick" } }`...)
+effect { id = "debug_jump", shader = "bolt", colour = "#ffffff", takes = 200, size = 100, goes = true, sparks = { count = 3, speed = 1, size = 1, takes = 300 } }
+effect { id = "debug_arrow", shader = "arrow", colour = "#ffffff", takes = 200, size = 40, goes = true, lands = 150 }
+effect { id = "debug_shout", shader = "rings", colour = "#ffffff", takes = 200, size = 100, sound = "joined" }
+effect { id = "debug_blade", shader = "slash", colour = "#ffffff", takes = 200, size = 100 }
+effect { id = "debug_shine", shader = "rise", colour = "#ffffff", takes = 200, size = 100 }
+effect { id = "debug_pull", shader = "gust", colour = "#ffffff", takes = 200, size = 100, back = true }
+effect { id = "debug_guarded", shader = "shields", colour = "#ffffff", takes = 200, size = 100, solid = true, full = 1, link = { shader = "tether", colour = "#ffffff", size = 90, takes = 200 } }
+card { id = "debug_three_hits", moves = { "jab", "cross", "hook" } }
+card { id = "debug_chain_hit", moves = { "jab" }, target = "debug_pull" }
+card { id = "debug_sweep", moves = { "kick" }, target = "debug_blade", self = "debug_shine" }
+card { id = "debug_block", moves = { "brace" }, self = "debug_shine" }
+aura { id = "debug_cleaving", hurts = "debug_jump" }
+aura { id = "debug_guarded", lasts = "debug_guarded" }
+enemy { id = "debug_rat", attack = { moves = { "bite" }, target = "debug_blade" } }
+enemy { id = "debug_goblin", attack = { moves = { "shoot" }, between = "debug_arrow", target = "debug_blade" } }
+enemy { id = "debug_drummer", prepare = { moves = { "drum" }, self = "debug_shout" } }
+enemy { id = "debug_skeleton_mage", prepare = { moves = { "cast" }, self = "none" } }`...)
 	return fstest.MapFS{file: {Data: text}}.Open(name)
 }
 

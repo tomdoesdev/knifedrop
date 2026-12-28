@@ -46,8 +46,8 @@ type Own struct {
 	DeckCard
 }
 
-func ownCards(r *sim.Run) []Own {
-	own := list(r.Cards, func(c sim.Card) Own { return Own{Num: c.Num, DeckCard: aCard(r, c)} })
+func ownCards(r *sim.Run, cards []sim.Card) []Own {
+	own := list(cards, func(c sim.Card) Own { return Own{Num: c.Num, DeckCard: aCard(r, c)} })
 	slices.SortStableFunc(own, func(a, b Own) int { return cmp.Compare(a.ID, b.ID) })
 	return own
 }
@@ -72,9 +72,10 @@ func classOf(id sim.ClassID) Class {
 
 func (v *View) showClasses(r *sim.Run) {
 	v.Class = classOf(r.Class)
-	if r.Second != "" {
-		second := classOf(r.Second)
-		v.Second = &second
+	for _, id := range r.Classes() {
+		if id != r.Class {
+			v.Others = append(v.Others, classOf(id))
+		}
 	}
-	v.Fragments, v.ImbueSlots, v.Imbued, v.Own = carriedBy(r), r.ImbueSlots, r.Imbued(), ownCards(r)
+	v.Fragments, v.ImbueSlots, v.Imbued, v.Own, v.Extra = carriedBy(r), r.ImbueSlots, r.Imbued(), ownCards(r, r.Cards), ownCards(r, r.Added)
 }

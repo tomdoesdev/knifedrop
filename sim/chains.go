@@ -56,8 +56,11 @@ func (f *Fight) Continues(card Card) bool {
 	return slices.ContainsFunc(f.Chains(), func(c ChainOn) bool { return c.Cards[c.Done] == card.ID })
 }
 
-// follow moves your chains along, once you've played a card.
+// follow moves your chains along, once you've played a card. Equipment never breaks one.
 func (f *Fight) follow(card Card) {
+	if card.Kind().Item() {
+		return
+	}
 	on := f.Chains()
 	f.played = append(f.played, card.ID)
 	for _, c := range on {

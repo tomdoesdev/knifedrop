@@ -28,7 +28,7 @@ effect {
 }
 aura { id = "debug_coat", name = "Test coat", max_stacks = 99, effects = { debug_coat = 1 } }
 item {
-  id = "debug_jacket", name = "Test jacket", cost = 1, charges = 2,
+  id = "debug_jacket", name = "Test jacket", charges = 2,
   auras = { debug_coat = 1 }, on_use = { block(2) },
 }
 
@@ -75,7 +75,18 @@ effect {
   rule = { when = "on_item", action = "block", value = "strength", times = 1, divide = 1, cap = 99 },
 }
 item {
-  id = "debug_sleeved", name = "Test sleeved jacket", cost = 1, charges = 1,
+  id = "debug_sleeved", name = "Test sleeved jacket", charges = 1,
   auras = { debug_coat = 1 }, on_use = { block(2) },
   while_worn = { effects = { debug_sleeve = 1 } },
+}
+
+-- An ability for targeting and charge replay. The workshop's
+-- default adventurer stays untargeted so old trials have the same commands.
+adventurer {
+  id = "debug_marksman", name = "Test Marksman", class = "debug_workshop",
+  recovery = 1, passive = "No passive", slots = 1,
+  ability = {
+    name = "Test flare", charges = 2, description = "Deal {damage} (fire). Delay that attack by two turns.",
+    on_use = { damage(2, 2, "fire"), delay({turns = 2, move = "attack"}) },
+  },
 }

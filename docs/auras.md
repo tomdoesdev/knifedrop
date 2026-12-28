@@ -10,7 +10,8 @@ A **condition** makes life harder. A **boon** helps. You can often answer one wi
 
 | Aura | What changes |
 |---|---|
-| Bleeding, Burning, Poison, Torment | Each deals damage at the start of your turn. Poison also [halves healing](../scenarios/poison-halves-healing.jsonl), rounded up. |
+| Bleeding | At the start of your turn, [half of it becomes damage](../scenarios/bleeding-halves-each-turn.jsonl), rounded up, until it’s gone. |
+| Burning, Poison, Torment | Each deals damage at the start of your turn. Poison also [halves healing](../scenarios/poison-halves-healing.jsonl), rounded up. |
 | Mending | Restores health each turn, after those conditions deal damage. A fatal condition can defeat you first. |
 | Fierce | Your attacks hit harder. A card that hits several times can benefit each time. |
 | Vulnerability | Each hit against the target deals more damage. |
@@ -34,8 +35,9 @@ A **condition** makes life harder. A **boon** helps. You can often answer one wi
 
 ## What happens when you apply an aura again?
 
-- **Start the timer again.** Bleeding, Burning, Poison and Torment gain strength. The newest application sets the duration for the whole stack.
+- **Start the timer again.** Burning, Poison and Torment gain strength. The newest application sets the duration for the whole stack.
 - **Add strength.** Fierce and Vulnerability add up. Each source can end at a different time.
+- **Add to what’s left.** Bleeding has no timer. It loses as much as it deals, so it never deals more in total than the Bleeding you gave. [Example] Bleeding 10 deals 5, 3, 1 and then 1.
 - **Extend the effect.** Applying Mending again adds time. Stunning an enemy again costs it another action.
 - **Stop another attack.** Each stack of Blinded makes one attack miss. Each stack of Aegis stops one hit.
 

@@ -1,0 +1,26 @@
+//kage:unit pixels
+
+package main
+
+// Dust, kicked up and settling. cmd/game/flares.go says what custom is.
+
+func hash(n float) float { return fract(sin(n*127.1) * 43758.5453) }
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t, seed := vec2(custom.x*2-1, custom.y), custom.z, custom.w
+	puff, top := 0.0, 0.0
+	out := 1 - pow(1-t, 3)
+	for i := 0; i < 9; i++ {
+		s := seed + float(i)*3.7
+		a := (float(i)/9 + hash(s)*.1) * 6.28318
+		at := vec2(cos(a), sin(a)*.42-.25*t) * out * (.35 + .35*hash(s+1))
+		size := (.1 + .13*hash(s+2)) * (.5 + .7*out) * (1 - .4*t)
+		away := p - at
+		there := (1 - smoothstep(size*.88, size, length(away))) * (1 - smoothstep(.45, 1, t+hash(s+3)*.15))
+		if there > puff {
+			puff = there
+			top = smoothstep(.1, -.1, away.y/size-away.x/size*.4+.1)
+		}
+	}
+	return vec4(mix(color.rgb*.72, color.rgb, top), color.a) * puff * .94
+}

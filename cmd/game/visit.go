@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"slices"
 
 	"knifedrop/player"
 	"knifedrop/sim"
@@ -24,6 +25,7 @@ func (a *app) stop(p pen) {
 	} else {
 		a.closed(p)
 	}
+	a.gearButton(p)
 	a.topBar(p)
 }
 
@@ -102,8 +104,12 @@ func (a *app) ware(p pen, o player.Offer, x, y, k float64) {
 		do = func() { a.do(sim.Command{Kind: sim.TakeOffer, Index: o.Index}) }
 	}
 	why := pick(o.Can, "Click to buy it", o.Why)
-	a.gridCard(p.faded(pick(o.Can, 1, .5)), fmt.Sprintf("offer%d", o.Index), deckFace(c), x, y, k, 1, func() *tip { return describing(c.Name, c.Text, c.Words, c.Notes, c.Super, why) }, do)
-	p.plaque(priced(o), x, y+cardHigh*k+30, 32, ink, pick(o.Can, onDark, onlyIn(fog)))
+	a.gridCard(p.faded(pick(o.Can, 1, .5)), fmt.Sprintf("offer%d", o.Index), deckFace(c), x, y, k, 1, func() *tip { return describing(c.Name, c.Text, c.Words, c.Notes, c.Super, havingSome(c.Copies), why) }, do)
+	beside := pick(o.CanSwap, 48., 0.)
+	p.plaque(priced(o), x-beside, y+cardHigh*k+30, 32, ink, pick(o.Can, onDark, onlyIn(fog)))
+	if o.CanSwap {
+		a.smallButton(p, fmt.Sprintf("swap%d", o.Index), x+beside, y+cardHigh*k+30, "Swap", func() { a.opens("swap")(); a.offered = o.Index }, saying("Swap spares", fmt.Sprintf("Give %d spare copies of other equipment for this, instead of paying", o.Swap)))
+	}
 }
 
 // deals is everything else you could do there, in two columns if there are a lot.
@@ -131,7 +137,7 @@ func (a *app) deal(p pen, o player.Offer, x, y, w, h float64) {
 	if len(o.Signs) > 0 {
 		q.fittedSigns(o.Signs[0], x+92, y+h/2, 50, 132, middle, onDark)
 	}
-	middleY := y + h/2 - 20
+	middleY := max(y+h/2-20, y+46) // so the name stays inside a short one
 	q.fitted(bold, 35, x+178, middleY-22, pick(o.Price > 0, room-110, room), bone, left, o.Name)
 	text := sentence(o.Text)
 	if o.Why != "" {
@@ -229,4 +235,66 @@ func (a *app) choosingFragment(p pen, o player.Offer) {
 	}
 	c := o.Fragments[a.which-1]
 	a.confirming(p, 1500, c.Can, "Copy "+c.Name, sim.Command{Kind: sim.TakeOffer, Index: o.Index, Fragment: c.ID})
+}
+
+// swapping is choosing which spares to give for something on sale. Each copy is by itself.
+func (a *app) swapping(p pen) {
+	v := a.view.Row.Visit
+	if v == nil || a.offered >= len(v.Offers) || v.Offers[a.offered].Card == nil {
+		return
+	}
+	o := v.Offers[a.offered]
+	a.dusk(p, 1590, 440)
+	p.fitted(bold, 52, 78, 78, 1000, bone, left, "Swap spare copies")
+	p.fitted(plain, 27, 80, 138, 1300, pale, left, fmt.Sprintf("Choose %d to give. You keep the equipment in your deck.", o.Swap))
+	give := a.sparesToGive(p, o)
+	card := *o.Card
+	p.fitted(bold, 36, 1660, 200, 400, lamp, middle, "You get this")
+	a.gridCard(p, "after", deckFace(card), 1660, 240, 1.42, 1, func() *tip {
+		return describing(card.Name, card.Text, card.Words, card.Notes, card.Super, havingSome(card.Copies))
+	}, nil)
+	if len(give) == o.Swap {
+		a.confirming(p, 1660, true, "Swap", sim.Command{Kind: sim.TakeOffer, Index: o.Index, Give: give})
+	}
+	a.bigButton(p, "cancel", 240, 990, "no", "Cancel", false, a.back)
+}
+
+// sparesToGive draws every spare, and returns the ones you've chosen.
+func (a *app) sparesToGive(p pen, o player.Offer) (give []sim.CardID) {
+	var all []player.DeckCard
+	for _, c := range o.Spares {
+		all = append(all, slices.Repeat([]player.DeckCard{c}, c.Count)...)
+	}
+	box := gridBox{56, 190, 1380, 730}
+	across, k := gridFit(box, len(all))
+	step := box.w / float64(across)
+	for i, c := range all {
+		x, y := box.x+step*(float64(i%across)+.5), box.y+float64(i/across)*(cardHigh*k+22)
+		chosen := slices.Contains(a.giving, i)
+		if chosen {
+			give = append(give, c.ID)
+			p.notched(x-cardWide*k/2-7, y-7, cardWide*k+14, cardHigh*k+14, 16, lamp)
+		}
+		var do func()
+		if chosen || len(a.giving) < o.Swap {
+			do = func() { a.giving = toggled(a.giving, i) }
+		}
+		a.gridCard(p.faded(pick(do != nil, 1, .4)), fmt.Sprintf("spare%d", i), deckFace(c), x, y, k, 1, func() *tip { return describing(c.Name, c.Text, c.Words, c.Notes, c.Super) }, do)
+	}
+	return give
+}
+
+func toggled(all []int, i int) []int {
+	if at := slices.Index(all, i); at >= 0 {
+		return slices.Delete(slices.Clone(all), at, at+1)
+	}
+	return append(slices.Clone(all), i)
+}
+
+// havingSome is how many copies you have of some equipment, or nothing for any other card.
+func havingSome(c *player.Copies) string {
+	if c == nil {
+		return ""
+	}
+	return c.Describe()
 }

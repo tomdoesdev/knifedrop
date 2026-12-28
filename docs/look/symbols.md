@@ -21,7 +21,7 @@ The six dots on a card match the six places on the floor. Count from the left, i
 ## What do the marks on cards mean?
 
 - **Number in an amber diamond.** Playing the card adds that much exertion. Check the diamonds beside your hand. Filling the last usable one means you’ll [overexert](../combat.md#overexertion).
-- **Arrow in the diamond.** This uses your [quick action](../combat.md#quick-action-decided).
+- **Arrow in the diamond.** This is something you use, and not a card you play. You can use [1 item and your ability](../combat.md#items-and-your-ability-direction) each turn.
 - **Words on the picture.** These are [keywords](../combat.md#keywords). Point at one to see what it means.
 - **Stars on the top edge.** This is how many [stars](../classes.md#stars-decided) the copy has, out of 3.
 - **Round crystal on the picture.** There’s a [memory fragment](../classes.md#memory-fragments-decided) in this copy. Point at the card to see what it adds.

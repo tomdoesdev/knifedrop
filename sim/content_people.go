@@ -43,9 +43,10 @@ func (in *interpreter) readAbility(d *definition, a *Adventurer) {
 	d.need("name")
 	a.AbilityName = d.text("name")
 	var c CardKind // it works just like a card
-	in.readUse(d, &c)
-	if c.Targeted {
-		d.fail("abilities can't be aimed")
+	in.readQuickUse(d, &c)
+	a.Charges = cmp.Or(d.number("charges", 1), 1)
+	if a.Charges > 99 {
+		d.fail("an ability can have at most 99 charges")
 	}
 	if c.Text != "" {
 		a.Ability = capital(c.Text)
@@ -56,12 +57,12 @@ func (in *interpreter) readAbility(d *definition, a *Adventurer) {
 		a.Ability = a.Description.String()
 	}
 	a.Signs = c.Signs
-	a.use = func(f *Fight) { c.Play(f, 0) }
+	a.Active = c
 	d.finish()
 }
 
 func (in *interpreter) readEnemy(d *definition) enemyKind {
-	k := enemyKind{name: d.text("name"), health: d.number("health", 1), fixedStart: d.flag("fixed_start"), auras: d.auras("auras"), debug: d.debug}
+	k := enemyKind{name: d.text("name"), health: d.number("health", 1), fixedStart: d.flag("fixed_start"), auras: d.auras("auras"), debug: d.debug, worth: d.worth()}
 	d.need("health", "plan")
 	k.onDeath, k.leaves = in.readDeath(d)
 	choose := in.script(d, "choose", looks)
@@ -84,6 +85,14 @@ func (in *interpreter) readEnemy(d *definition) enemyKind {
 	}
 	k.choose = func(f *Fight, e Enemy) int { return k.chosen(e.ID, choose(f, e)) }
 	return k
+}
+
+// worth is how much the others want to guard it, which is 1 if it doesn't say.
+func (d *definition) worth() int {
+	if !d.has("worth") {
+		return 1
+	}
+	return d.number("worth", 0)
 }
 
 // readDeath is what comes of beating someone.

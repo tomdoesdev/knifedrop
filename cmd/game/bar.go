@@ -118,6 +118,10 @@ func (a *app) keys() {
 		a.startKeys()
 		return
 	}
+	if a.over == "test" {
+		a.testKeys()
+		return
+	}
 	for key, what := range map[ebiten.Key]string{ebiten.KeyD: "deck", ebiten.KeyI: "own", ebiten.KeyM: "map"} {
 		if a.pressed(key) {
 			a.opens(what)()
@@ -143,7 +147,7 @@ func (a *app) screenKeys() {
 		a.logKeys()
 	case a.over == "grant":
 		a.grantKeys()
-	case a.over == "own" || a.over == "choose":
+	case a.over == "own" || a.over == "choose" || a.over == "swap":
 		a.choosingKeys()
 	case a.over != "":
 	case a.where() == string(sim.Placing):
@@ -167,7 +171,7 @@ func (a *app) press1(id string) {
 func (a *app) overlay(p pen) {
 	show := map[string]func(pen){
 		"deck": a.deck, "own": a.own, "choose": a.choosing, "map": a.lookAtMap, "menu": a.settings, "symbols": a.symbols, "log": a.log,
-		"loadout": a.loadout, "grant": a.grant,
+		"loadout": a.loadout, "grant": a.grant, "swap": a.swapping, "test": a.tests,
 	}[a.over]
 	if show == nil {
 		return

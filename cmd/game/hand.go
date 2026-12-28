@@ -386,14 +386,21 @@ func (p pen) slot(x, y, size float64, c color.RGBA) { p.notched(x, y, size, size
 // gear is what you're carrying, and what you can do yourself.
 func (a *app) gear(p pen) {
 	v := a.view
-	ready := v.Quick
-	c := pick(ready, lamp, slate)
-	p.symbol(sim.SignQuickly, 50, 936, 30, c)
-	p.write(bold, 23, 70, 936, c, left, times(pick(ready, 1, 0)))
 	a.abilityButton(p, abilityX)
+	if slices.ContainsFunc(v.Equipped, func(c player.Card) bool { return c.Quick }) {
+		a.itemsLeft(p, gearX(0, len(v.Equipped))+18)
+	}
 	for i := range v.Equipped {
 		a.item(p, i)
 	}
+}
+
+// itemsLeft is whether you can still use an item this turn. It's over your equipment, because your
+// ability doesn't count.
+func (a *app) itemsLeft(p pen, x float64) {
+	c := pick(a.view.UsedItem, slate, lamp)
+	p.symbol(sim.SignQuickly, x, 936, 30, c)
+	p.write(bold, 23, x+20, 936, c, left, times(pick(a.view.UsedItem, 0, 1)))
 }
 
 func (a *app) item(p pen, i int) {
@@ -413,7 +420,7 @@ func (a *app) item(p pen, i int) {
 	a.zone(z)
 }
 
-// worn is dimmed while you can't use its quick action. If it doesn't have one, it's always working.
+// worn is dimmed while you can't use it. If it's never something you use, it's always working.
 func (p pen) worn(it player.Card, x, size float64) {
 	x, k := x+size/2, size/88
 	if !it.Quick {
@@ -439,7 +446,7 @@ func (a *app) abilityButton(p pen, x float64) {
 	if !a.view.CanAbility {
 		q = p.faded(.35)
 	}
-	q.slot(x, 964, 88, pick(a.hot("ability"), pale, lamp))
+	q.slot(x, 964, 88, pick(a.hot("ability") || a.from == "ability", pale, lamp))
 	means := sim.SignResting
 	if len(who.Signs) > 0 && len(who.Signs[0]) > 0 {
 		means = who.Signs[0][len(who.Signs[0])-1].Means
@@ -451,7 +458,7 @@ func (a *app) abilityButton(p pen, x float64) {
 
 func (a *app) aboutAbility() *tip {
 	who := a.view.Adventurer
-	return describing(who.AbilityName, who.Ability, who.Description, sim.Notes(who.Signs), "Uses your quick action. You can use it once each fight.")
+	return describing(who.AbilityName, who.Ability, who.Description, sim.Notes(who.Signs), fmt.Sprintf("Uses left this fight: %d. You can also use an item this turn.", a.view.AbilityLeft))
 }
 
 func (a *app) piles(p pen) {

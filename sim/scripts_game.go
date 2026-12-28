@@ -14,7 +14,7 @@ var gameFields = map[string]func(*Fight) lua.LValue{
 	"round":      func(f *Fight) lua.LValue { return lua.LNumber(f.Round) },
 	"health":     func(f *Fight) lua.LValue { return lua.LNumber(f.Health) },
 	"max_health": func(f *Fight) lua.LValue { return lua.LNumber(f.MaxHealth()) },
-	"block":      func(f *Fight) lua.LValue { return lua.LNumber(f.Block) },
+	"block":      func(f *Fight) lua.LValue { return lua.LNumber(f.Guard()) },
 	"exertion":   func(f *Fight) lua.LValue { return lua.LNumber(f.Exertion) },
 	"strains":    func(f *Fight) lua.LValue { return lua.LNumber(f.Strains()) },
 	"you":        func(f *Fight) lua.LValue { return &lua.LUserData{Value: You, Metatable: lua.LNil} },
@@ -58,6 +58,7 @@ var momentFields = map[string]func(moment) lua.LValue{
 	"health":     func(m moment) lua.LValue { return lua.LNumber(m.attack.health) },
 	"max_health": func(m moment) lua.LValue { return lua.LNumber(m.attack.full) },
 	"slow":       func(m moment) lua.LValue { return lua.LBool(m.attack.slow) },
+	"item":       func(m moment) lua.LValue { return lua.LString(m.candidate.ID) },
 	"is_attack":  func(m moment) lua.LValue { return lua.LBool(m.isAttack) },
 	"why": func(m moment) lua.LValue { // nil unless it's being removed
 		if m.why == "" {
@@ -75,6 +76,10 @@ var mathFunctions = map[string]lua.LGFunction{
 	},
 	"floor": func(L *lua.LState) int {
 		L.Push(lua.LNumber(math.Floor(float64(L.CheckNumber(1)))))
+		return 1
+	},
+	"ceil": func(L *lua.LState) int {
+		L.Push(lua.LNumber(math.Ceil(float64(L.CheckNumber(1)))))
 		return 1
 	},
 }
@@ -109,10 +114,12 @@ var actions = map[string]lua.LGFunction{
 
 	"enemy_stacks": countOnEnemies,
 	"turns_left":   countTurns,
+	"can_guard":    canGuard,
+	"is_guarding":  isGuarding,
 }
 
 // questions are what a script can ask, even if it can't change anything.
-var questions = map[string]lua.LGFunction{"stacks": countAura, "has": hasEffect, "enemy_stacks": countOnEnemies, "turns_left": countTurns}
+var questions = map[string]lua.LGFunction{"stacks": countAura, "has": hasEffect, "enemy_stacks": countOnEnemies, "turns_left": countTurns, "can_guard": canGuard, "is_guarding": isGuarding}
 
 // spendAura answers with how many there were to use up.
 func spendAura(L *lua.LState) int {

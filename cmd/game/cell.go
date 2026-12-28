@@ -11,8 +11,8 @@ import (
 	"knifedrop/sim"
 )
 
-// Choosing who to be. Everyone's chained up in the dark. Whoever you point at gets up, and the
-// lamp over them comes on. Clicking keeps them awake.
+// Choosing who to be. Everyone's chained up in the dark. The lamp comes on over whoever you point
+// at, and they stay where they are. Whoever you choose gets up.
 
 const (
 	cellFloor = 742.0
@@ -24,8 +24,9 @@ const (
 type prisoner struct {
 	*actor
 	id    sim.AdventurerID
-	awake bool
-	light float64 // how bright their lamp is. 1 is all the way
+	awake bool    // they're on their feet
+	lit   bool    // their lamp's on
+	light float64 // how bright it is. 1 is all the way
 }
 
 // lockUp puts everyone in the cell, asleep. If you've chosen someone already, they'll get up.
@@ -58,12 +59,17 @@ func share(from, to float64, i, n int) float64 {
 
 func (w *prisoner) zone() string { return "who" + string(w.id) }
 
-// moveCell wakes whoever you're pointing at, and whoever you've chosen.
+// moveCell lights whoever you're pointing at, and gets up whoever you've chosen.
 func (a *app) moveCell() {
 	for _, who := range a.prisoners {
-		if up := who.id == a.choice.Adventurer || !a.escaping() && a.hot(who.zone()); up != who.awake {
-			who.wake(up, a.now, a.prefs.Still)
-			a.hearPrisoner(up)
+		chosen := who.id == a.choice.Adventurer
+		if chosen != who.awake {
+			who.wake(chosen, a.now, a.prefs.Still)
+			a.hearChain(chosen)
+		}
+		if lit := chosen || !a.escaping() && a.hot(who.zone()); lit != who.lit {
+			who.lit = lit
+			a.hearLamp(lit)
 		}
 		who.move(a.now, a.dt, a.prefs.Still)
 		who.shine(a.dt, a.prefs.Still)
@@ -82,7 +88,7 @@ func (w *prisoner) wake(up bool, now float64, still bool) {
 
 // shine turns their lamp up or down.
 func (w *prisoner) shine(dt float64, still bool) {
-	goal := pick(w.awake, 1.0, 0)
+	goal := pick(w.lit, 1.0, 0)
 	if still {
 		w.light = goal
 		return

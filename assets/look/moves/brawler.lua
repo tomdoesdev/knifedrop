@@ -1,14 +1,4 @@
--- How a Brawler moves, and what a Striker does with their fists.
-
-moves { cards = { "push_kick" }, swings = { "kick" } }
-moves { cards = { "dazing_headbutt", "shoulder_barge" }, swings = { "butt" } }
-moves { cards = { "fake_out", "pocket_sand" }, swings = { "reach" } }
-moves { cards = { "sidestep", "weave" }, swings = { "dodge" } }
-
-moves { cards = { "jab" }, swings = { "jab" } }
-
--- A swing for each blow. If there are more blows than swings, it starts again from the first.
-moves { cards = { "flurry_of_blows" }, swings = { "jab", "cross", "hook" } }
+-- Quick punches with either hand. movements.lua says what they're for.
 
 clip { id = "jab", sound = "punch", finisher = "rising_fist", steps = { { "cocked", 90 }, { "jab", 55, "hit" }, { "jab", 110 }, { "idle", 200 } } }
 clip { id = "cross", sound = "punch", finisher = "rising_fist", steps = { { "cocked", 50 }, { "cross", 60, "hit" }, { "cross", 110 }, { "idle", 200 } } }

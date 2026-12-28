@@ -15,6 +15,7 @@ import (
 
 // details is what can be different with each star.
 type details struct {
+	Role        string        `json:"role"`
 	Cost        int           `json:"cost"`
 	Description string        `json:"description"`
 	Critical    string        `json:"critical"`
@@ -31,17 +32,17 @@ type star struct {
 }
 
 // written is some details as Lua. A part that isn't there is nothing.
-type written struct{ cost, keywords, description, critical, does, ranks, inRange string }
+type written struct{ cost, role, keywords, description, critical, does, ranks, inRange string }
 
 func (d details) lua() (written, error) {
 	does, wrong := listOf(d.Does)
 	inRange, worse := listOf(d.InRange)
-	return written{strconv.Itoa(d.Cost), keywordList(d.Keywords), quote(d.Description), quote(d.Critical), does, ranks(d.Range), inRange}, errors.Join(wrong, worse, known(d.Keywords))
+	return written{strconv.Itoa(d.Cost), quote(d.Role), keywordList(d.Keywords), quote(d.Description), quote(d.Critical), does, ranks(d.Range), inRange}, errors.Join(wrong, worse, known(d.Keywords))
 }
 
 // read changes whatever's written in a card, or in one of its stars. A part that's false is gone.
 func (d details) read(b block, main string) (details, error) {
-	var wrong [5]error
+	var wrong [6]error
 	value := func(key string, set func(string) error) error {
 		text := b.value(key)
 		if text == "" {
@@ -57,6 +58,7 @@ func (d details) read(b block, main string) (details, error) {
 	wrong[2] = value("range", func(s string) (err error) { d.Range, err = numbersIn(s); return err })
 	wrong[3] = value("in_range", func(s string) (err error) { d.InRange, err = deedsIn(s); return err })
 	wrong[4] = value(main, func(s string) (err error) { d.Does, err = deedsIn(s); return err })
+	wrong[5] = value("role", func(s string) (err error) { d.Role, err = roleIn(s); return err })
 	_ = value("description", func(s string) error { d.Description = unquoted(s); return nil })
 	_ = value("critical", func(s string) error { d.Critical = unquoted(s); return nil })
 	return d, errors.Join(wrong[:]...)
@@ -171,6 +173,7 @@ func changeStar(text, main string, was, is [2]details) (string, error) {
 		of  func(written) string
 	}{
 		{"cost", func(w written) string { return w.cost }},
+		{"role", func(w written) string { return w.role }},
 		{"keywords", func(w written) string { return w.keywords }},
 		{"description", func(w written) string { return w.description }},
 		{"critical", func(w written) string { return w.critical }},

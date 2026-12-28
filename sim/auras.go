@@ -31,6 +31,7 @@ const (
 	untilHit    Until = "hit"    // that they take
 	untilAttack Until = "attack" // that you play
 	untilDeath  Until = "death"  // of the enemy who gave it to them
+	untilGuard  Until = "guard"  // that the enemy who gave it to them drops. guarding.go says when
 
 	// With these, you still have it when the fight's over. On enemies, nothing lasts that long.
 	atRest     Until = "rest"
@@ -41,7 +42,8 @@ const (
 // untils is all of them, and how to say each one.
 var untils = map[Until]string{
 	untilHit: "until the next hit", untilAttack: "until your next attack", untilDeath: "while the enemy that gave it is alive, and not off balance or Stunned",
-	atRest: "until you rest", atLevelEnd: "until you go down a level", atRunEnd: "for the rest of the run",
+	untilGuard: "until the enemy that gave it is defeated, off balance or Stunned",
+	atRest:     "until you rest", atLevelEnd: "until you go down a level", atRunEnd: "for the rest of the run",
 }
 
 // Known is whether it means anything.
@@ -153,16 +155,18 @@ var stats = []Stat{DamageDealt, DamageTaken, DamageStopped, DamageReturned, Fewe
 type ending string
 
 const (
-	ranOut    ending = "time"
-	usedUp    ending = "spent"
-	cured     ending = "cured"
-	died      ending = "death" // whoever had it
-	giverDied ending = "giver_died"
+	ranOut       ending = "time"
+	usedUp       ending = "spent"
+	cured        ending = "cured"
+	died         ending = "death" // whoever had it
+	giverDied    ending = "giver_died"
+	giverStopped ending = "giver_stopped" // they were guarding them, and something stopped it
 )
 
 // Aura is a condition someone can have: a name, what it does, and what more of it does.
 // docs/auras.md explains how they work.
 type Aura struct {
+	Role CombatRole // queried by conditions, independent of whether this harms its holder
 	ID   AuraID
 	Name string
 	Text string // what it does, but not for how long

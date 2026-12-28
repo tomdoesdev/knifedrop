@@ -9,7 +9,7 @@
 {"play":"debug_sword_swing"}
 {"walk":true}
 {"reload":true}
-{"expect":{"run":{"delve":{"phase":"choose","offer":1}}}}
+{"expect":{"run":{"delve":{"phase":"choose","offer":3}}}}
 {"pick":"none"}
 {"walk":true}
 {"activate":"debug_sword"}

@@ -35,16 +35,19 @@ type deed struct {
 	rises  bool                // it gets back up
 	keeps  bool                // it's still yours in the next fight
 	noisy  bool                // it adds threat
+	wards  bool                // it guards another enemy
 	reach  int                 // how many ranks it reaches, if you don't aim it
-	evades func(*content) bool // it's so that nobody hits you, so it isn't hitting them. nil if it never does
 	timed  func(*content) bool // it only works on someone who's about to attack. nil if it always does
 	passes bool                // it gets you to someone further back
 
-	shuffles []CardID             // the cards it puts in your deck before a fight
-	deals    CardID               // the card of yours it puts in your hand
-	gives    AuraID               // the aura it gives someone
-	check    func(*content) error // looks for what it names, once that's been read
-	uses     []relative           // which numbers it takes from the moment
+	shuffles  []CardID // the cards it puts in your deck before a fight
+	deals     CardID   // the card of yours it puts in your hand
+	gives     AuraID   // the aura it gives someone
+	custom    bool
+	basis     string
+	condition string
+	check     func(*content) error // looks for what it names, once that's been read
+	uses      []relative           // which numbers it takes from the moment
 }
 
 // receiver is who a deed happens to.
@@ -68,6 +71,7 @@ const (
 // the same.
 type quantity struct {
 	fixed int
+	calc  *Rule
 	by    []relative
 }
 
@@ -86,22 +90,18 @@ var deeds = map[string]func(*given) deed{
 	// To the enemy you aim at, or that the moment is about.
 	"damage": damageDeed,
 	"sweep": func(g *given) deed {
-		q, t := g.amount("damage"), g.ofType()
-		return deed{to: toThem, sweeps: true, blow: true, do: some(q, sweepsWith(t)), say: words("%d damage to it and the enemies next to it", q), show: signs(SignSweeping, q)}
+		q, times, t := g.amount("damage"), g.times(), g.ofType()
+		return deed{to: toThem, sweeps: true, blow: true, do: some(q, sweepsWith(t, times)), say: words("%d damage to it and the enemies next to it", q), show: hitSigns(SignSweeping, q, times)}
 	},
-	"push": func(*given) deed {
-		return deed{to: toThem, do: at((*Fight).push), say: words(fmt.Sprintf("push it back %d ranks", pushRanks)), show: showing(SignPushing)}
-	},
+	"push": moveDeed,
+	"pull": moveDeed,
+	"swap": swapDeed,
 	"drag": func(*given) deed {
 		return deed{to: toThem, do: at((*Fight).drag), say: words("pull it to rank 1"), show: showing(SignDragging)}
 	},
-	"delay": func(*given) deed {
-		return deed{to: toThem, do: at((*Fight).delay), say: words("delay it by 1 turn"), show: showing(SignDelaying)}
-	},
-	"apply": applyDeed,
-	"step_past": func(*given) deed {
-		return deed{to: toThem, passes: true, evades: func(*content) bool { return true }, do: at((*Fight).stepPast), say: words("swap it with the front enemy"), show: showing(SignSwapping)}
-	},
+	"delay":         delayDeed,
+	"apply":         applyDeed,
+	"step_past":     stepPastDeed,
 	"counter":       blowDeed(counter, SignDamaging),
 	"damage_behind": blowDeed(damageBehind, SignDamaging, SignEveryone),
 	"spill":         blowDeed(spill, SignDamaging, SignStepping),
@@ -137,22 +137,8 @@ var deeds = map[string]func(*given) deed{
 		q := g.amount("exertion")
 		return deed{do: some(q, yours((*Fight).tire)), say: words("add %d to your exertion", q), show: signs(SignExerting, q)}
 	},
-	"draw": func(g *given) deed {
-		q := g.amount("cards")
-		say := words("draw %d cards", q)
-		if q.fixed == 1 {
-			say = words("draw 1 card")
-		}
-		return deed{draws: true, do: some(q, yours((*Fight).drawSoon)), say: say, show: several(SignDrawing, q)}
-	},
-	"draw_bonus": func(g *given) deed {
-		q := g.amount("cards")
-		say := words("draw %d bonus cards", q)
-		if q.fixed == 1 {
-			say = words("draw 1 bonus card")
-		}
-		return deed{draws: true, do: some(q, yours((*Fight).drawExtra)), say: say, show: several(SignBonusCard, q)}
-	},
+	"draw":       drawDeed,
+	"draw_bonus": drawDeed,
 	"set_up": func(g *given) deed {
 		q := g.amount("exertion")
 		return deed{draws: true, do: some(q, yours((*Fight).setUp)), say: words("draw 1 bonus card. If it's an attack, it costs %d less", q),
@@ -229,6 +215,12 @@ var deeds = map[string]func(*given) deed{
 			lands: planned(it.n, func(c *content) string { return "other enemies get " + it.named(c) }),
 			show:  func(s signing) []Signs { return []Signs{slices.Concat(means(SignEveryone), it.coins(theyHave)(s)[0])} }}
 	},
+	"guard": func(g *given) deed {
+		it := g.gift()
+		return deed{only: []owner{aMove}, to: toHolder, gives: it.aura, wards: true, check: endsWithGuard(it),
+			do:    some(it.n, func(f *Fight, who Subject, _ moment, n int) { f.guard(who, it, n) }),
+			lands: planned(it.n, func(c *content) string { return "another enemy gets " + it.named(c) }), show: it.coins(theyHave)}
+	},
 	"retreat": func(*given) deed {
 		return deed{to: toHolder, do: retreats, lands: saying("then moves back"), show: showing(SignRetreats)}
 	},
@@ -264,13 +256,18 @@ func damageDeed(g *given) deed {
 			}
 			return text
 		},
-		show: func(s signing) []Signs {
-			sign := Sign{Means: SignDamaging, N: s.amount(q)}
-			if times > 1 {
-				sign.Times = times
-			}
-			return []Signs{{sign}}
-		},
+		show: hitSigns(SignDamaging, q, times),
+	}
+}
+
+// All patterns expose the same hit count to the card face and forecast.
+func hitSigns(symbol string, q quantity, times int) show {
+	return func(s signing) []Signs {
+		sign := Sign{Means: symbol, N: s.amount(q)}
+		if times > 1 {
+			sign.Times = times
+		}
+		return []Signs{{sign}}
 	}
 }
 
@@ -295,8 +292,11 @@ func besideDeed(g *given) deed {
 // reach anyone else.
 func (f *Fight) blows(m moment, n, times int, t DamageType) {
 	at := m.rank(f)
+	if at == nowhere {
+		return
+	}
 	if m.card {
-		f.rain(at, n, times)
+		f.rain(at, n, times, t)
 		return
 	}
 	for range times {
@@ -309,7 +309,7 @@ func (f *Fight) blows(m moment, n, times int, t DamageType) {
 func applyDeed(g *given) deed {
 	it := g.gift()
 	return deed{
-		to: toThem, gives: it.aura, evades: it.timed, timed: it.timed,
+		to: toThem, gives: it.aura, timed: it.timed,
 		do: some(it.n, func(f *Fight, _ Subject, m moment, n int) {
 			switch {
 			case it.timed(loaded):
@@ -367,6 +367,7 @@ func addCardDeed(g *given) deed {
 
 // addToHandDeed gives you a bonus card, or several, until the fight ends or the card says otherwise.
 func addToHandDeed(g *given) deed {
+	change := g.handChange()
 	id, q := CardID(g.id("a card of yours")), quantity{fixed: 1}
 	if g.more() {
 		q = g.amount("how many")
@@ -380,9 +381,13 @@ func addToHandDeed(g *given) deed {
 			return nil
 		},
 		do: some(q, func(f *Fight, _ Subject, _ moment, n int) {
+			start := len(f.Hand)
 			for range n {
 				f.hold(id)
 			}
+			c := change
+			c.start, c.end = start, len(f.Hand)
+			c.apply(f.Hand)
 		}),
 		say:  func(c *content, _ CardKind) string { return c.cards[id].handedOver(q.fixed) },
 		show: several(SignBonusCard, q),
@@ -442,6 +447,12 @@ func (d deed) checkNames(c *content) error {
 	if _, ok := c.auras[d.gives]; !ok && d.gives != "" {
 		return fmt.Errorf("there's no aura called %q", d.gives)
 	}
+	if err := c.checkBasis(d.basis); err != nil {
+		return err
+	}
+	if err := c.checkBasis(d.condition); err != nil {
+		return err
+	}
 	if d.check == nil {
 		return nil
 	}
@@ -453,7 +464,7 @@ func (d deed) checkNames(c *content) error {
 // some does nothing if there's nothing to do it with.
 func some(q quantity, do func(*Fight, Subject, moment, int)) hook {
 	return func(f *Fight, who Subject, m moment) {
-		if n := q.in(m); n > 0 {
+		if n := q.resolve(f, m); n > 0 {
 			do(f, who, m, n)
 		}
 	}
@@ -504,14 +515,14 @@ func heals(q quantity) func(*content) string {
 // And these are what some of them do.
 
 // sweepsWith still reaches the ranks on either side if whoever was in the middle has died.
-func sweepsWith(t DamageType) func(*Fight, Subject, moment, int) {
+func sweepsWith(t DamageType, times int) func(*Fight, Subject, moment, int) {
 	return func(f *Fight, _ Subject, m moment, n int) {
 		at := m.rank(f)
 		if at == nowhere {
 			at = m.at
 		}
 		if at != nowhere {
-			f.sweep(at, n, t)
+			f.multiHit(times, m.card, func() { f.sweep(at, n, t) })
 		}
 	}
 }

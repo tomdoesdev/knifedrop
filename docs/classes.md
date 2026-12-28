@@ -16,10 +16,10 @@ Your class gives you 3 things:
 |---|---|---|
 | Pugilist | Hits often, breaks slow attacks, and stays safe by attacking | [Marta](character.md) starts as one. The Champion teaches it. |
 | Shaman | Places magic in the enemy line, then moves enemies into it | [Pip](character.md) starts as one. The Stormcaller teaches it. |
-| Berserker | Hits harder the worse things get | Only as a second class. The Red Butcher teaches it. |
-| Trapper | Decides where enemies stand, and how long they last | Only as a second class. The Poacher teaches it. |
+| Berserker | Hits harder the worse things get | Only as fragments. The Red Butcher teaches it. |
+| Trapper | Decides where enemies stand, and how long they last | Only as fragments. The Poacher teaches it. |
 
-**You have one second class at most.** The first fragment you take from another class sets it. After that, you can only win fragments from those 2.
+**You can mix fragments from any number of classes [Decided].** Your [imbue slots](#imbue-slots) are the only limit on how many you can use. A merchant also sells cards from every class you have a fragment from.
 
 [Open] The Berserker and the Trapper have no cards of their own yet, only fragments. The Shaman has a small set of cards. What does each one need before you’d start a run as it?
 
@@ -28,7 +28,7 @@ Your class gives you 3 things:
 An elite waits at the end of some [stairs](board.md). The map shows its class before you choose your path. Beat it, and you get:
 
 1. **An imbue slot**, whatever its class.
-2. **1 of 3 fragments** from its class. You can look for others once. If the elite isn’t from a class you can use, you only get the slot.
+2. **1 of 3 fragments** from its class. You can look for others once.
 
 Put a fragment into 1 copy of a card while you plan a route. It stays there until the run ends, and your other copies don’t change. A fragment only works while you use its card. Some fit any card, and some only fit attacks.
 
@@ -43,7 +43,7 @@ Each fragment in a card uses 1 slot. You start with none.
 - A fragment without a free slot waits in your bag. If you lose a card for the rest of the run, its fragment goes back there too.
 - To get a second copy of a fragment, find the Echoing Hall. It’s an [event](dungeon.md#events).
 
-[Try putting one in a card](../scenarios/fragment-imbuing.jsonl) · [Beat an elite](../scenarios/elite.jsonl) · [An elite from a third class](../scenarios/elite-from-a-third-class.jsonl) · [The rules](../sim/fragments.go)
+[Try putting one in a card](../scenarios/fragment-imbuing.jsonl) · [Beat an elite](../scenarios/elite.jsonl) · [Mix 3 classes](../scenarios/elite-from-a-third-class.jsonl) · [The rules](../sim/fragments.go)
 
 ## Cards or memories [Decided]
 

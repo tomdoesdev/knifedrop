@@ -27,7 +27,7 @@ func (a *app) foundCards(p pen) {
 	p.glow(960, 250, 420, 330, hex("#bfe9f2"), .42)
 	title, note := "Take a card", strings.Join(r.Of, " and ")
 	if r.Found[0].Item {
-		title, note = "Equipment found", "Add a card to your deck, or leave it here"
+		title, note = "Equipment found", "Choose 1 piece to keep. A copy of one you have goes in your spares"
 	}
 	p.write(bold, 56, 960, 170, lamp, middle, title)
 	p.write(label, 32, 960, 242, bone, middle, note)
@@ -36,7 +36,10 @@ func (a *app) foundCards(p pen) {
 		x := sideBySide(i, len(r.Found), cardWide*k+80)
 		id := fmt.Sprintf("found%d", i)
 		up := pick(a.hot(id), 22.0, 0) + (1-a.arrived(i))*60
-		a.gridCard(p.faded(a.arrived(i)), id, deckFace(c), x, 330-up, k, 1, func() *tip { return describing(c.Name, c.Text, c.Words, c.Notes, c.Super) }, a.takes(i+1))
+		a.gridCard(p.faded(a.arrived(i)), id, deckFace(c), x, 330-up, k, 1, func() *tip { return describing(c.Name, c.Text, c.Words, c.Notes, c.Super, havingSome(c.Copies)) }, a.takes(i+1))
+		if c.Copies != nil {
+			p.faded(a.arrived(i)).write(label, 28, x, 330+cardHigh*k+34, pick(c.Copies.Own, lamp, bone), middle, pick(c.Copies.Own, "You have this", "New"))
+		}
 	}
 	if r.Picks > 1 {
 		p.plaque(sim.Signs{{Means: sim.SignAnyCard, N: r.Picks}}, 960, 280, 40, ink, onDark)
@@ -62,7 +65,7 @@ func (a *app) declining(p pen) {
 		a.bigButton(p, "skip", 960, 940, sim.SignLearning, fmt.Sprintf("Take %d memories instead", n), false, a.takes(0))
 		return
 	}
-	a.bigButton(p, "skip", 960, 940, sim.SignNo, "Leave it", false, a.takes(0))
+	a.bigButton(p, "skip", 960, 940, sim.SignNo, pick(len(a.view.Row.Found) > 1, "Leave them", "Leave it"), false, a.takes(0))
 }
 
 // fragments is the best thing an elite can give you, so it's the only thing on the screen.

@@ -242,11 +242,54 @@ delve_card {
   on_next_fight = { apply("vulnerability", 2) },
 }
 
--- Equipment. The auras are the real ones, unless they give you a card.
+-- Equipment, and the auras it gives you.
+
+effect {
+  id = "debug_cleaving", name = "Debug Cleaving", text = "each turn, your first hit on rank 1 or 2 also does {n} to the enemy behind", signs = { "damage > n damage step" },
+  only_if = function(game, me, hit) return hit.in_front end,
+  on_blow = function(game, me, hit) game:damage(hit.behind, hit.amount) end, once_a_turn = true,
+}
+aura { id = "debug_cleaving", name = "Debug Cleaving", max_stacks = 99, effects = { debug_cleaving = 1 } }
+
+effect {
+  id = "debug_deflecting", name = "Debug Deflecting", text = "the first time an attack misses you each turn, gain {n} block",
+  on_dodge = { block(n) }, once_a_turn = true,
+}
+aura { id = "debug_deflecting", name = "Debug Deflecting", max_stacks = 99, effects = { debug_deflecting = 1 } }
+
+effect {
+  id = "debug_stomping", name = "Debug Stomping", text = "each turn, the first enemy you push takes {n} damage",
+  on_push = { damage(n) }, once_a_turn = true,
+}
+aura { id = "debug_stomping", name = "Debug Stomping", max_stacks = 99, effects = { debug_stomping = 1 } }
+
+effect {
+  id = "debug_snagging", name = "Debug Snagging", text = "each turn, your first hit on an enemy you moved does {n} more damage", signs = { "drag > +n damage" },
+  only_if = function(game, me, hit) return hit.moved end,
+  before_blow = function(game, me, hit) return hit.amount end, once_a_turn = true,
+}
+aura { id = "debug_snagging", name = "Debug Snagging", max_stacks = 99, effects = { debug_snagging = 1 } }
+
+effect {
+  id = "debug_resounding", name = "Debug Resounding", text = "the first time you break an attack each turn, gain {n} block",
+  on_break = { block(n) }, once_a_turn = true,
+}
+aura { id = "debug_resounding", name = "Debug Resounding", max_stacks = 99, effects = { debug_resounding = 1 } }
+
+effect {
+  id = "debug_frenzied", name = "Debug Frenzied",
+  text = "Fierce {n} for every 4 Bleeding on your enemies", signs = { "4 hurt > +n damage" },
+  keeps_up = "fierce",
+  how_much = function(game, me, aura) return aura.amount * math.floor(game:enemy_stacks("bleeding") / 4) end,
+}
+aura { id = "debug_frenzied", name = "Debug Frenzied", max_stacks = 99, effects = { debug_frenzied = 1 } }
+
+effect { id = "debug_barbed", name = "Debug Barbed", text = "each hit of your attacks gives Bleeding {n}", on_blow = { apply("bleeding", n) } }
+aura { id = "debug_barbed", name = "Debug Barbed", max_stacks = 99, effects = { debug_barbed = 1 } }
 
 item {
-  id = "debug_sword", name = "Debug Sword", cost = 2, charges = 1,
-  auras = { cleaving = 3 },
+  id = "debug_sword", name = "Debug Sword", charges = 1,
+  auras = { debug_cleaving = 3 },
   on_use = { add_to_hand("debug_sword_swing") },
 }
 
@@ -257,37 +300,152 @@ card {
 }
 
 item {
-  id = "debug_shield", name = "Debug Shield", cost = 1, charges = 2,
-  auras = { deflecting = 3 },
+  id = "debug_shield", name = "Debug Shield", charges = 2,
+  auras = { debug_deflecting = 3 },
   on_use = { block(5) },
+  stars = {
+    { auras = { debug_deflecting = 5 } },
+    { auras = { debug_deflecting = 7 }, charges = 3, on_use = { block(9) } },
+  },
 }
 
 item {
-  id = "debug_boots", name = "Debug Boots", cost = 1, charges = 2,
-  auras = { stomping = 3 },
+  id = "debug_boots", name = "Debug Boots", charges = 2,
+  auras = { debug_stomping = 3 },
   on_use = { push_one() },
 }
 
+-- The same as the boots, but a different piece. It has no stars of its own.
 item {
-  id = "debug_hook", name = "Debug Hook", cost = 1, charges = 2,
-  auras = { snagging = 3 },
+  id = "debug_spurs", name = "Debug Spurs",
+  auras = { debug_stomping = 3 },
+}
+
+item {
+  id = "debug_hook", name = "Debug Hook", charges = 2,
+  auras = { debug_snagging = 3 },
   on_use = { pull_one() },
 }
 
 item {
-  id = "debug_bell", name = "Debug Bell", cost = 1, charges = 1,
-  auras = { resounding = 3 },
+  id = "debug_bell", name = "Debug Bell", charges = 1,
+  auras = { debug_resounding = 3 },
   on_use = { draw_bonus(1) },
 }
 
 item {
-  id = "debug_knuckles", name = "Debug Knuckles", cost = 1,
-  auras = { barbed = 1 },
+  id = "debug_knuckles", name = "Debug Knuckles",
+  auras = { debug_barbed = 1 },
+  stars = {
+    { auras = { debug_barbed = 2 } },
+    {
+      charges = 1, targeted = true,
+      text = "deal all of the target's Bleeding damage now",
+      signs = { "hurt > damage" },
+      on_use = function(game, target)
+        local left = game:stacks(target, "bleeding")
+        if left > 0 then
+          game:spend(target, "bleeding", left)
+          game:damage(target, left)
+        end
+      end,
+    },
+  },
 }
 
+-- Block for what you've spent, as your turn ends. With 3 stars, you can keep it.
 item {
-  id = "debug_gauntlet", name = "Debug Gauntlet", cost = 2,
+  id = "debug_cloak", name = "Debug Cloak",
+  auras = { debug_weathered = 50 },
+  stars = {
+    { auras = { debug_weathered = 100 } },
+    { charges = 1, on_use = { gain("debug_steadfast") } },
+  },
+}
+effect {
+  id = "debug_weathered", name = "Debug Weathered", text = "when your turn ends, gain block equal to {n}% of the exertion on your bar", signs = { "end_turn > block" },
+  on_wait = function(game, me, turn) game:gain_block(math.ceil(game.exertion * turn.amount / 100)) end,
+}
+aura { id = "debug_weathered", name = "Debug Weathered", max_stacks = 100, effects = { debug_weathered = 1 } }
+effect { id = "debug_steadfast", name = "Debug Steadfast", text = "when your next turn starts, the block you have left becomes permanent", signs = { "later > held block" }, before_fade = { stop() } }
+aura { id = "debug_steadfast", name = "Debug Steadfast", lasts = 1, effects = { debug_steadfast = true } }
+
+-- Breaking a move leaves them open. With 3 stars, it's whoever's next to them too.
+item {
+  id = "debug_horn", name = "Debug Horn",
+  auras = { debug_dread = 2 },
+  stars = { { auras = { debug_dread = 4 } }, { auras = { debug_dread = 4, debug_panic = 4 } } },
+}
+effect { id = "debug_dread", name = "Debug Dread", text = "when you break a move, that enemy gets Vulnerability {n} for 2 turns", on_break = { apply("vulnerability", n, 2) } }
+aura { id = "debug_dread", name = "Debug Dread", max_stacks = 99, effects = { debug_dread = 1 } }
+effect { id = "debug_panic", name = "Debug Panic", text = "when you break a move, the enemies next to it get Vulnerability {n} for 2 turns", on_break = { apply("vulnerability", n, 2, { target = "neighbours" }) } }
+aura { id = "debug_panic", name = "Debug Panic", max_stacks = 99, effects = { debug_panic = 1 } }
+
+-- A percentage more, for attacks that cost enough.
+item {
+  id = "debug_bracers", name = "Debug Bracers",
+  auras = { debug_weighty = 25 },
+  stars = { { auras = { debug_weighty = 50 } } },
+}
+effect {
+  id = "debug_weighty", name = "Debug Weighty", text = "attacks that normally cost 3 or more do {n}% more damage", signs = { "3 exertion attack_card > n grow" },
+  rule = { when = "before_scale", action = "percent", value = "strength", times = 1, divide = 1, cap = 1000, conditions = { { value = "printed_cost", op = ">=", number = 3 } } },
+}
+aura { id = "debug_weighty", name = "Debug Weighty", max_stacks = 100, effects = { debug_weighty = 1 } }
+
+-- What you stop goes into your next attack. With 3 stars, you choose when to let it out.
+item {
+  id = "debug_plate", name = "Debug Plate",
+  auras = { debug_spiteful = 50 },
+  stars = {
+    { auras = { debug_spiteful = 100 } },
+    {
+      auras = { debug_hoarding = 100 }, charges = 3, targeted = true,
+      text = "deal all of your stored damage", signs = { "damage" },
+      on_use = function(game, target)
+        local stored = game:stacks(game.you, "debug_hoard")
+        if stored > 0 then game:damage(target, stored) end
+      end,
+    },
+  },
+}
+effect {
+  id = "debug_spiteful", name = "Debug Spiteful", text = "{n}% of the damage you stop goes into the first hit of your next attack", signs = { "block > damage" },
+  on_guarded = function(game, me, hit) game:apply(me, "debug_spite", math.ceil(hit.size * hit.amount / 100)) end,
+}
+aura { id = "debug_spiteful", name = "Debug Spiteful", max_stacks = 100, effects = { debug_spiteful = 1 } }
+effect { id = "debug_spite", name = "Debug Spite", text = "your next attack's first hit does {n} more damage", adds = "damage_dealt" }
+aura { id = "debug_spite", name = "Debug Spite", max_stacks = 999, ends = "attack", effects = { debug_spite = 1 } }
+effect {
+  id = "debug_hoarding", name = "Debug Hoarding", text = "store {n}% of the damage you stop", signs = { "block > held damage" },
+  on_guarded = function(game, me, hit) game:apply(me, "debug_hoard", math.ceil(hit.size * hit.amount / 100)) end,
+}
+aura { id = "debug_hoarding", name = "Debug Hoarding", max_stacks = 100, effects = { debug_hoarding = 1 } }
+effect {
+  id = "debug_hoard", name = "Debug Hoard", text = "damage stored: {n}", signs = { "held n damage" },
+  only_if = function(game, me, used) return used.item == "debug_plate" end,
+  on_item = function(game, me, used) game:spend(me, "debug_hoard", used.stacks) end,
+}
+aura { id = "debug_hoard", name = "Debug Hoard", max_stacks = 999, effects = { debug_hoard = 1 } }
+
+-- Breath back for moving people. With 3 stars, the next card that does it Stuns them.
+item {
+  id = "debug_crook", name = "Debug Crook",
+  auras = { debug_herding = 1 },
+  stars = { { auras = { debug_herding = 2 } }, { charges = 1, on_use = { gain("debug_whistle") } } },
+}
+effect { id = "debug_herding", name = "Debug Herding", text = "when a card moves an enemy, recover {n} exertion", on_moved = { recover(n) } }
+aura { id = "debug_herding", name = "Debug Herding", max_stacks = 99, effects = { debug_herding = 1 } }
+effect {
+  id = "debug_whistle", name = "Debug Whistle", text = "your next card that moves an enemy also Stuns everyone it moves",
+  on_moved = { apply("stunned", 1, { target = "moved" }), use_up() },
+}
+aura { id = "debug_whistle", name = "Debug Whistle", effects = { debug_whistle = true } }
+
+item {
+  id = "debug_gauntlet", name = "Debug Gauntlet",
   auras = { fierce = 1, debug_kindled = 1 },
+  stars = { { auras = { fierce = 2, debug_kindled = 2 } } },
 }
 
 effect {
@@ -304,8 +462,9 @@ card {
 }
 
 item {
-  id = "debug_axe", name = "Debug Axe", cost = 2,
-  auras = { frenzied = 1, debug_rupturing = 1 },
+  id = "debug_axe", name = "Debug Axe",
+  auras = { debug_frenzied = 1, debug_rupturing = 1 },
+  stars = { { auras = { debug_frenzied = 2, debug_rupturing = 2 } } },
 }
 
 effect {
@@ -317,9 +476,9 @@ aura { id = "debug_rupturing", name = "Debug Rupturing", max_stacks = 99, effect
 
 card {
   id = "debug_rupture", name = "Debug Rupture", cost = 1, targeted = true, keywords = { "ethereal", "expend" },
-  description = "Increase the target's Bleeding by half and restart its timer.",
-  text = "increase the target's Bleeding by half, rounded up, and restart its timer",
-  signs = { "hurt > each_turn hurt" },
+  description = "Increase the target's Bleeding by half.",
+  text = "increase the target's Bleeding by half, rounded up",
+  signs = { "hurt > grow" },
   on_use = function(game, target)
     game:apply(target, "bleeding", math.floor((game:stacks(target, "bleeding") + 1) / 2))
   end,

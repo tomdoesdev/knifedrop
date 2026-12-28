@@ -63,6 +63,10 @@ const FOE_POSES = {
   wind_up: { hips: [16, 5], chest: 10, head: -7, arm_a: 46, arm_b: -14, cape: -10, tail: -20, thigh_a: 14, shin_a: -20, thigh_b: -8, shin_b: 10, leg_a: 9, leg_b: -7, leg_d: -6, smoke: -8 },
   strike: { hips: [-62, 6], chest: -16, head: 9, arm_a: -42, arm_b: 24, cape: 20, tail: 18, thigh_a: 26, shin_a: -14, thigh_b: -26, shin_b: -12, leg_a: 22, leg_b: -20, leg_c: 12, leg_d: -16, smoke: 14 },
   cast: { hips: [0, -2], chest: 5, head: -9, arm_a: 38, arm_b: -30, cape: -6, tail: 10, smoke: -6 },
+  yell: { hips: [10, -4], chest: 13, head: 21, arm_a: 62, arm_b: 46, cape: -14, tail: -16, thigh_a: 10, shin_a: -8, thigh_b: -12, shin_b: 6, leg_a: 6, leg_b: -6, smoke: -12 },
+  roar: { hips: [-14, 2], chest: -9, head: 12, arm_a: 74, arm_b: 58, cape: 12, tail: 16, thigh_a: 18, shin_a: -10, thigh_b: -18, shin_b: -4, leg_a: 14, leg_b: -12, smoke: 10 },
+  guard: { hips: [-10, 9], chest: -7, head: 2, arm_a: 48, arm_b: 64, cape: 4, tail: 8, thigh_a: 20, shin_a: -22, thigh_b: -16, shin_b: -4, leg_a: 10, leg_b: -10, smoke: 4 },
+  guard_low: { hips: [-10, 12], chest: -8, head: 3, arm_a: 45, arm_b: 60, cape: 3, tail: 12, thigh_a: 24, shin_a: -28, thigh_b: -18, shin_b: -8, leg_a: 11, leg_b: -11, smoke: 7 },
   hurt: { hips: [20, 3], chest: 17, head: 15, arm_a: 22, arm_b: -26, cape: -16, tail: 14, thigh_a: 12, shin_a: -10, leg_a: 8, leg_b: -6, smoke: -14 },
   reel: { hips: [12, 14], chest: 20, head: 24, arm_a: -48, arm_b: 30, cape: -8, tail: -10, thigh_a: 18, shin_a: -34, thigh_b: 6, shin_b: -26, leg_a: 10, leg_b: 6 },
   step: { hips: [-5, 0], chest: -4, thigh_a: 22, shin_a: -12, thigh_b: -20, shin_b: -16, leg_a: 18, leg_b: -16, leg_c: -14, leg_d: 14, arm_a: -8, arm_b: 10, cape: 8, tail: -8 },
@@ -108,5 +112,6 @@ const OWN_POSES = { pip: PIP_POSES, stranger: STRANGER_POSES }
 const FOE_CLIPS = {
   idle: [['breathe', 1000], ['idle', 1000]], ready: [['wind_up', 700], ['wind_up', 500]], walk: [['step', 190], ['idle', 190]], reeling: [['reel', 500], ['hurt', 900]],
   strike: [['wind_up', 150], ['strike', 80, 'hit'], ['strike', 130], ['idle', 220]], cast: [['cast', 190, 'hit'], ['cast', 260], ['idle', 220]], wind_up: [['wind_up', 260, 'hit'], ['wind_up', 200]],
+  yell: [['yell', 220], ['roar', 110, 'hit'], ['roar', 420], ['guard', 260]], guard: [['guard', 900], ['guard_low', 900]],
   hurt: [['hurt', 60, 'hit'], ['hurt', 130], ['idle', 240]], die: [['hurt', 80, 'hit'], ['reel', 300]],
 }

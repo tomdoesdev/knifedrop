@@ -153,7 +153,9 @@ func (f *Fight) attack(e Enemy, m Move) int {
 		f.miss(e.num)
 		return 0
 	}
-	through := f.hurtPlayer(e, f.hitFrom(e, m), m.Type)
+	raw := f.rawHit(e, m)
+	hit := f.softened(You, raw, m.Type)
+	through := f.hurtPlayer(e, hit, max(0, raw.total()-hit.total()), m.Type)
 	if through == 0 {
 		return 0
 	}
@@ -167,14 +169,17 @@ func (f *Fight) attack(e Enemy, m Move) int {
 // damageFrom counts what everyone's auras add or take away, and how often you've delayed it.
 func (f *Fight) damageFrom(e Enemy, m Move) int { return f.hitFrom(e, m).total() }
 
-func (f *Fight) hitFrom(e Enemy, m Move) Sum {
+func (f *Fight) hitFrom(e Enemy, m Move) Sum { return f.softened(You, f.rawHit(e, m), m.Type) }
+
+// rawHit is before your Protection makes it any less.
+func (f *Fight) rawHit(e Enemy, m Move) Sum {
 	if m.Damage == 0 {
 		return nil
 	}
 	n := Sum{{N: m.Damage}}.with(Part{e.debt(m), "because you delayed it"})
 	n = n.with(f.adding(e.num, DamageDealt, 1)...)
 	n = n.with(f.asks(e.num, beforeAttack, moment{attack: attacking{health: e.Health, full: e.MaxHealth(), slow: m.turns() > 1}})...)
-	return f.softened(You, n.with(f.exposure(You)...), m.Type)
+	return n.with(f.exposure(You)...)
 }
 
 // turnsLost is how many turns an enemy's clock will stop for. An aura that's used up by losing

@@ -20,7 +20,7 @@ func (in *interpreter) readPlaced(d *definition, c *CardKind) {
 // readBlow reads what something in the line does to an enemy.
 func (in *interpreter) readBlow(d *definition, field string) *blow {
 	u := use{deeds: in.onCard(d, in.readDeeds(d, field))}
-	if u.any(func(do deed) bool { return do.to != toThem || do.evades != nil && do.evades(&in.content) }) {
+	if u.any(func(do deed) bool { return do.to != toThem || do.passes || do.timed != nil && do.timed(&in.content) }) {
 		d.fail("%s is only for what happens to an enemy, such as damage", field)
 	}
 	return &blow{u, u.describe(d, &in.content, CardKind{})}

@@ -20,9 +20,11 @@ type written struct {
 // given is what a file gave a deed, such as the 4 in damage(4).
 type given struct {
 	written
-	L    *lua.LState
-	read int        // how many of them it's looked at
-	uses []relative // the ones that depend on the moment
+	L       *lua.LState
+	read    int // how many of them it's looked at
+	options *definition
+	calc    *Rule
+	uses    []relative // the ones that depend on the moment
 }
 
 // fail is a mistake on the line that the deed is on.
@@ -44,7 +46,7 @@ func (in *interpreter) deedWords() map[string]lua.LValue {
 	number := in.L.NewTable()
 	in.L.SetFuncs(number, map[string]lua.LGFunction{"__mul": multiply(number)})
 	for _, r := range []relative{byStrength, bySize} {
-		means[string(r)] = &lua.LUserData{Value: quantity{1, []relative{r}}, Metatable: number}
+		means[string(r)] = &lua.LUserData{Value: quantity{fixed: 1, by: []relative{r}}, Metatable: number}
 	}
 	for _, name := range slices.Concat(slices.Collect(maps.Keys(deeds)), slices.Collect(maps.Keys(rowDeeds))) {
 		means[name] = in.L.NewFunction(func(L *lua.LState) int {
@@ -66,7 +68,7 @@ func multiply(number *lua.LTable) lua.LGFunction {
 		if a.fixed < 1 || b.fixed < 1 {
 			L.RaiseError("n and size can only be multiplied by a whole number, 1 or more, or by each other")
 		}
-		L.Push(&lua.LUserData{Value: quantity{a.fixed * b.fixed, slices.Concat(a.by, b.by)}, Metatable: number})
+		L.Push(&lua.LUserData{Value: quantity{fixed: a.fixed * b.fixed, by: slices.Concat(a.by, b.by)}, Metatable: number})
 		return 1
 	}
 }
@@ -102,6 +104,14 @@ func (g *given) amount(what string) quantity {
 	if q.fixed < 1 {
 		g.fail("%s needs %s: a whole number, 1 or more", g.name, what)
 	}
+	if g.calc != nil {
+		if len(q.by) > 0 || q.fixed > 1000 {
+			g.fail("use a multiplier from 1 to 1000")
+		}
+		g.calc.Times = q.fixed
+		q.calc = g.calc
+		g.calc = nil
+	}
 	g.uses = append(g.uses, q.by...)
 	return q
 }
@@ -114,6 +124,9 @@ func (g *given) times() int {
 	q := g.amount("how many times")
 	if len(q.by) > 0 {
 		g.fail("%s can't happen %s times. It has to be a number", g.name, q.by[0])
+	}
+	if q.fixed > 100 {
+		g.fail("use at most 100 hits")
 	}
 	return q.fixed
 }
@@ -185,7 +198,9 @@ func (in *interpreter) readDeeds(d *definition, field string) []deed {
 			return nil
 		}
 		g := &given{written: w, L: d.L}
+		g.readOptions()
 		do := read(g)
+		g.configure(&do)
 		g.finish()
 		do.name, do.uses = w.name, g.uses
 		all = append(all, do)
@@ -241,9 +256,7 @@ func (in *interpreter) readHook(d *definition, k momentKind, of owner) (hook, []
 		}
 	}
 	return func(f *Fight, who Subject, m moment) {
-		for _, do := range all {
-			do.do(f, who, m)
-		}
+		m.run(f, who, all)
 	}, all
 }
 

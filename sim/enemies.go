@@ -55,6 +55,7 @@ type enemyKind struct {
 	onDeath    hook                    // what comes of it dying, or nil
 	leaves     []deed                  // and what that's made of
 	debug      bool                    // it's only for tests
+	worth      int                     // how much the others want to guard it. Nobody guards it at 0
 }
 
 func NewEnemy(id EnemyID, at Rank) Enemy {

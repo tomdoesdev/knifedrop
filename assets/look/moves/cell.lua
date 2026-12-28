@@ -1,5 +1,6 @@
--- How everyone moves in the cell, where you choose who to be. They doze until you point at them,
--- and slump back down when you stop. "How you move" in docs/look/building.md explains every word here.
+-- How everyone moves in the cell, where you choose who to be. They doze until you choose them, and
+-- slump back down if you choose someone else. "How everyone moves" in docs/look/building.md explains
+-- every word here.
 
 clip { id = "dozing", steps = { { "doze", 1700 }, { "sit", 1700 } } }
 clip { id = "wake", steps = { { "rise", 260 }, { "idle", 280 } } }

@@ -52,6 +52,7 @@ type app struct {
 	intermission
 	logbook
 	hearing
+	testMenu
 }
 
 func newApp(k *kit, dir string, seed uint64) *app {
@@ -188,7 +189,7 @@ func (a *app) arrive() {
 	a.turn(func() {
 		a.view = now
 		a.intermission = intermission{since: a.now}
-		a.people, a.camera, a.remains = nil, camera{}, nil
+		a.people, a.camera, a.remains, a.flares = nil, camera{}, nil, nil
 		a.setTheStage()
 		if a.walking() {
 			a.hear("steps")
@@ -301,13 +302,17 @@ func (a *app) press(playing bool) {
 		a.back()
 		return
 	}
-	if a.pressed(ebiten.KeyF) {
+	if a.pressed(ebiten.KeyF) && a.over != "test" { // you could be typing there
 		a.prefs.Full = !a.prefs.Full
 		a.keepPrefs()
 		ebiten.SetFullscreen(a.prefs.Full)
 	}
 	if playing {
 		a.playbackInput()
+		return
+	}
+	if a.wantsTests() {
+		a.toggleTests()
 		return
 	}
 	a.point()

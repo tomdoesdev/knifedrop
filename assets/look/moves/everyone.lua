@@ -25,10 +25,6 @@ clip {
   steps = { { "wind_up", 130 }, { "wind_up", 40 }, { "butt", 70, "hit" }, { "butt", 150 }, { "idle", 230 } },
 }
 
-moves { cards = { "roundhouse", "wide_kick", "trip", "kick_dirt" }, swings = { "kick" } }
-moves { cards = { "headbutt" }, swings = { "butt" } }
-moves { cards = { "feint" }, swings = { "reach" } }
-moves { cards = { "breather", "steady_breath", "quick_thinking" }, swings = { "rest" } }
 
 -- The finishers. Each is a blow that kills someone, seen from closer up. "last" is the one
 -- that ends the fight, so it's closer. "uber" is for whoever's in ubers.lua.

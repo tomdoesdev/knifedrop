@@ -21,7 +21,6 @@ type MapPlan struct {
 	Elites int // and how many are elites
 	Camps  int
 	Mix    int // the chance in percent that an ordinary stop is the other sort
-	Kin    int // the chance in percent that an elite is sure to share one of your classes
 
 	LedBy []DelveCardID // the elites there could be
 
@@ -182,12 +181,7 @@ func (v *delver) chooseElites(m MapPlan, n int) []Stop {
 		if len(left) == 0 {
 			left = m.LedBy
 		}
-		from := left
-		kin := slices.DeleteFunc(slices.Clone(left), func(id DelveCardID) bool { return !v.CanLearnFrom(id.Kind().Classes) })
-		if v.chance(m.Kin) && len(kin) > 0 {
-			from = kin
-		}
-		led := pickOne(v.luck(), from)
+		led := pickOne(v.luck(), left)
 		left = slices.DeleteFunc(slices.Clone(left), func(id DelveCardID) bool { return id == led })
 		all = append(all, Stop{ID: m.Elite, Guard: led})
 	}
@@ -218,7 +212,7 @@ func readMapPlan(d *definition) MapPlan {
 	d.need("steps", "wide", "paths", "fights", "camps", "loud", "quiet", "camp", "down")
 	m := MapPlan{
 		Steps: d.number("steps", 2), Wide: d.number("wide", 2), Paths: d.number("paths", 2), Fights: d.number("fights", 0),
-		Elites: d.number("elites", 0), Camps: d.number("camps", 1), Mix: d.number("mix", 0), Kin: d.number("kin", 0), LedBy: ids[DelveCardID](d.list("led_by")),
+		Elites: d.number("elites", 0), Camps: d.number("camps", 1), Mix: d.number("mix", 0), LedBy: ids[DelveCardID](d.list("led_by")),
 		Loud: d.weights("loud"), Quiet: d.weights("quiet"), Elite: StopID(d.text("elite")), Camp: StopID(d.text("camp")), Down: StopID(d.text("down")),
 	}
 	switch {
@@ -226,8 +220,8 @@ func readMapPlan(d *definition) MapPlan {
 		d.fail("there are more fights, elites and camps than steps")
 	case m.Elites > 0 && (m.Elite == "" || len(m.LedBy) == 0):
 		d.fail("elites need led_by, and which stop they're at")
-	case max(m.Mix, m.Kin) > 100:
-		d.fail("mix and kin are percentages")
+	case m.Mix > 100:
+		d.fail("mix is a percentage")
 	}
 	return m
 }

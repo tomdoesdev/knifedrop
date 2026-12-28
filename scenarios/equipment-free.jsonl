@@ -1,0 +1,6 @@
+{"note":"Putting equipment on is free. It never overexerts you, even with 1 exertion left."}
+{"setup":{"seed":1,"hand":["debug_shield","debug_sword"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"at":"r1","id":"debug_ogre"}],"exertion":9}}
+{"expect":{"costs":{"debug_shield":0,"debug_sword":0}}}
+{"play":"debug_shield"}
+{"play":"debug_sword","expect":{"equipped":["debug_shield","debug_sword"],"exertion":9,"strains":0,"round":1}}
+{"activate":"debug_shield","expect":{"block":5,"charges":[1,1]}}

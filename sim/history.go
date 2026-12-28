@@ -44,6 +44,16 @@ func (h playHistory) prior(card Card, target Subject) playHistory {
 	}
 }
 
+func (h playHistory) after(c Card, target Subject, attack bool) playHistory {
+	p := h.prior(c, target)
+	p.last, p.target = c, target
+	p.same++
+	p.copyCount++
+	p.aimed += oneIf(target != You)
+	p.attacks += oneIf(attack)
+	return p
+}
+
 // The last command includes any automatic enemy response. Snapshot just the
 // values needed by the next action rather than retaining an event log.
 type actionFacts struct{ lost, enemyLost int }
@@ -79,19 +89,11 @@ func (f *Fight) beginHistory() {
 
 func (f *Fight) recordPlay(c Card, target Subject, cost int) {
 	h := &f.history
-	p := h.plays.prior(c, target)
-	p.last, p.target = c, target
-	p.same++
-	p.copyCount++
-	if target != You {
-		p.aimed++
-	}
 	attack := f.Kind(c).attack()
-	if attack {
-		p.attacks++
+	if !c.Kind().Item() { // which never breaks a streak
+		h.plays = h.plays.after(c, target, attack)
+		h.interrupted = false
 	}
-	h.plays = p
-	h.interrupted = false
 	h.record(func(t *TurnFacts) {
 		t.Plays++
 		if attack {

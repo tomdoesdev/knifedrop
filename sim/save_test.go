@@ -27,13 +27,13 @@ func throughJSON(t *testing.T, s Save) Save {
 func stateOf(r *Run) string {
 	f := r.Fight
 	delve, _ := json.Marshal(r.Delve)
-	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Added, r.Threat, r.Made, r.Class, r.Second, r.Fragments, r.ImbueSlots, r.Memories, r.Cards, r.Worn, r.Carried, string(delve))
+	s := fmt.Sprint(r.Number, r.Outcome, r.Between(), r.Health, r.MaxHealth(), r.Added, r.Threat, r.Made, r.Class, r.Fragments, r.ImbueSlots, r.Memories, r.Cards, r.Spares, r.Worn, r.Carried, string(delve))
 	for _, a := range r.Auras() {
 		s += fmt.Sprint(" ", a.ID, a.Stacks, a.Left)
 	}
 	if !r.Between() {
 		s += fmt.Sprintf(" %d %d %d %v %#v %#v %#v", f.Round, f.Block, f.Exertion, f.Enemies, f.Hand, f.Draw, f.Equipped)
-		s += fmt.Sprintf(" %t %t %#v %#v %#v", f.QuickUsed, f.AbilityUsed, f.moved, f.Discard, f.Graveyard)
+		s += fmt.Sprintf(" %d %t %t %t %d %#v %#v %#v", f.KeptBlock, f.UsedItem, f.UsedAbility, f.AbilityUsed, f.AbilityLeft(), f.moved, f.Discard, f.Graveyard)
 	}
 	return s
 }
@@ -183,5 +183,19 @@ func TestSavesThatCannotWork(t *testing.T) {
 	}
 	if _, err := SingleFight(skeletonFight(1)).Save(); !errors.Is(err, ErrSingleFight) {
 		t.Errorf("saving a fight set up by hand: %v", err)
+	}
+}
+
+// A permanent and a temporary copy may share a name. Only the temporary
+// copy belongs in the carryover pile, even if keep runs twice.
+func TestKeepPreservesDistinctCopies(t *testing.T) {
+	f, _ := NewFight(12, Setup{Health: 50, MaxHealth: 50, Deck: []CardID{"debug_well_rested"}, Added: []CardID{"debug_well_rested"}}, []Enemy{NewEnemy("debug_target", 0)})
+	f.giveBack()
+	if len(f.Added) != 1 || f.Added[0].Num == f.Cards[0].Num {
+		t.Fatal(f.Added)
+	}
+	f.keep(f.Added[0].Num)
+	if err := f.Person.checkCopies(); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -160,10 +160,11 @@ func short(cost float64, recovery int) string {
 // balance is how many cards attack and defend, and how likely you are to start without one.
 func (s *DeckScore) balance(cards []sim.CardID, r Rules) {
 	for _, id := range cards {
-		switch id.Kind().Shape() {
-		case sim.Attack:
+		k := id.Kind()
+		if k.CountsAs(sim.Attack) {
 			s.Attack++
-		case sim.Defend:
+		}
+		if k.CountsAs(sim.Defend) {
 			s.Defend++
 		}
 	}

@@ -20,6 +20,8 @@ type Offer struct {
 	price callback // what it costs, if that depends on something
 	stock string   // what it sells, if that's luck: "cards" or "items"
 	count int      // and how many different ones are out
+	owned int      // for items, the chance that 1 of them is a piece you have, in percent
+	Swap  int      // and how many spares you can give for one instead of paying, or 0
 	does  []rowDeed
 }
 
@@ -103,7 +105,7 @@ func (v *delver) openVisit(k StopKind) {
 			visit.Wares = append(visit.Wares, Ware{Offer: i})
 			continue
 		}
-		for _, id := range v.inStock(o) {
+		for _, id := range stocks[o.stock](v, o) {
 			visit.Wares = append(visit.Wares, Ware{Offer: i, Card: id})
 		}
 	}
@@ -111,17 +113,16 @@ func (v *delver) openVisit(k StopKind) {
 }
 
 // stocks is where each kind of stock comes from.
-var stocks = map[string]func(*delver) []CardID{
-	"cards": func(v *delver) []CardID {
-		if v.Second == "" {
-			return v.Class.Cards()
+var stocks = map[string]func(*delver, Offer) []CardID{
+	"cards": func(v *delver, o Offer) []CardID {
+		var all []CardID
+		for _, id := range v.Classes() {
+			all = append(all, id.Cards()...)
 		}
-		return slices.Concat(v.Class.Cards(), v.Second.Cards())
+		return someOf(v, all, nil, o.count)
 	},
-	"items": func(v *delver) []CardID { return v.Delve.Plan().Finds },
+	"items": func(v *delver, o Offer) []CardID { return v.pieces(o.count, o.owned) },
 }
-
-func (v *delver) inStock(o Offer) []CardID { return someOf(v, stocks[o.stock](v), nil, o.count) }
 
 // asking is what a price can go by.
 type asking struct{ stars, bought, level int }
@@ -165,6 +166,9 @@ func (d *Delve) canTake(p *Person, c Command) error {
 	if err := d.sells(c.Index); err != nil {
 		return err
 	}
+	if len(c.Give) > 0 {
+		return d.canSwap(p, c)
+	}
 	if err := d.Visit.Kind(c.Index).suits(d, p, c); err != nil {
 		return err
 	}
@@ -202,6 +206,10 @@ func (o Offer) suits(d *Delve, p *Person, c Command) error {
 func (v *delver) takeOffer(c Command) {
 	d := v.Delve
 	o, price := d.Visit.Kind(c.Index), d.price(v.Person, c)
+	if len(c.Give) > 0 {
+		v.drop(c.Give)
+		price = 0
+	}
 	d.Visit = d.Visit.clone()
 	ware := &d.Visit.Wares[c.Index]
 	ware.Taken++
@@ -230,6 +238,7 @@ func (d *Delve) visitCommands(p *Person) []Command {
 	var all []Command
 	for i := range d.Visit.Wares {
 		all = append(all, p.waysToTake(i, d.Visit.Kind(i).Needs())...)
+		all = append(all, p.waysToSwap(i, d.Visit.Kind(i))...)
 	}
 	return all
 }
@@ -262,6 +271,8 @@ func canStar(_ *Delve, p *Person, c Command) error {
 	switch {
 	case i < 0:
 		return ErrWhichCard
+	case p.Cards[i].Kind().Item():
+		return ErrOnlyCopies
 	case p.Cards[i].Stars() >= p.Cards[i].ID.Kind().MostStars():
 		return ErrNoStar
 	}
@@ -272,9 +283,7 @@ func (v *delver) addStar(m passing) {
 	i := v.ownCard(m.chose.Num)
 	v.Cards = slices.Clone(v.Cards) // the last fight's copies share it
 	v.Cards[i].Upgrades++
-	e := cardEvent(CardStarred, v.Cards[i])
-	e.Amount = v.Cards[i].Stars()
-	v.emit(e)
+	v.emit(starred(v.Cards[i]))
 }
 
 func canForget(_ *Delve, p *Person, c Command) error {
@@ -290,11 +299,13 @@ func canForget(_ *Delve, p *Person, c Command) error {
 	return nil
 }
 
-// forgetCard takes a card out of your deck. If it held a fragment, you get that back.
+// forgetCard takes a card out of your deck. If it held a fragment, you get that back. Forgetting
+// equipment takes its spares too.
 func (v *delver) forgetCard(m passing) {
 	i := v.ownCard(m.chose.Num)
 	card := v.Cards[i]
 	v.Cards = slices.Delete(slices.Clone(v.Cards), i, i+1)
+	v.Spares = slices.DeleteFunc(slices.Clone(v.Spares), func(id CardID) bool { return id == card.ID })
 	if card.Fragment != "" {
 		v.Fragments = append(slices.Clone(v.Fragments), card.Fragment)
 	}
@@ -385,6 +396,10 @@ func (o *Offer) readStock(d *definition) {
 		d.fail("stock should be cards or items")
 	}
 	o.count = d.number("count", 1)
+	if o.stock == "items" {
+		d.need("owned")
+		o.owned, o.Swap = d.number("owned", 0), d.number("swap", 1)
+	}
 }
 
 // check makes sure that a saved visit still matches what the stop offers.

@@ -101,7 +101,7 @@ func TestFirstHitAndActivation(t *testing.T) {
 func TestHealthFacts(t *testing.T) {
 	f := workshopFight()
 	f.Block = 3
-	f.hurtPlayer(f.Enemies[0], Sum{{N: 8}}, Physical)
+	f.hurtPlayer(f.Enemies[0], Sum{{N: 8}}, 0, Physical)
 	f.heal(2)
 	if got := f.Facts(); got.Lost != 5 || got.Healed != 2 || f.Health != 47 {
 		t.Fatal(got)

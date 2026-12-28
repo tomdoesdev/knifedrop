@@ -54,12 +54,12 @@ const OURS = 'heart loud vault crypt chest event memory keepsake bag tool door s
 const MENU = ink('M6 12H58V20H6ZM6 28H58V36H6ZM6 44H58V52H6Z')
 
 const COINS = {
-  bleeding: 'blood', burning: 'flame', poison: 'skull', torment: 'hex', blinded: 'blind', stunned: 'spiral', vulnerability: 'tilt',
+  bleeding: 'blood', burning: 'flame', poison: 'skull', torment: 'hex', blinded: 'blind', stunned: 'spiral', immobilized: 'knot', vulnerability: 'tilt',
   fierce: 'sword', mending: 'needle', aegis: 'aegis', alacrity: 'haste', protection: 'plate', stability: 'anchor', leech: 'leech', thorns: 'thorns',
   one_two: 'twice',
-  exhausted: 'heart', taunting: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held', kindled: 'flame',
+  exhausted: 'heart', guard: 'shield', undying: 'rise', calling: 'loud', gnawing: 'fang', crushing: 'snap', harrying: 'delay', grasping: 'held',
   caught_breath: 'sun', arriving_tired: 'pip',
-  deflecting: 'buckler', resounding: 'bell', stomping: 'boots', cleaving: 'sword', snagging: 'hookblade', barbed: 'knuckles', frenzied: 'axe', rupturing: 'blood',
+  barbed: 'knuckles', weathered: 'cloak', steadfast: 'shield', dread: 'horn', terror: 'horn', weighty: 'bracers', grudging: 'cuirass', grudge: 'fist', bottling: 'cuirass', bottled: 'pouch', herding: 'crook', round_up: 'group',
 }
 
 const CARD_ART = {
@@ -72,10 +72,8 @@ const HUES = { attack: '#b8372b', defend: '#24599b', trick: '#a4620f', storm: '#
 
 // An item, the colours it's made of, and the symbol that it's cut from.
 const ITEMS = {
-  burning_gauntlet: ['gauntlet', '#ff803f'], hookblade: ['hookblade', '#88e2d7'],
-  buckler: ['buckler', '#ffc85a'], greatsword: ['sword', '#dfe3f2'],
-  iron_boots: ['boots', '#c3baff'], bell_charm: ['bell', '#ffe08a'],
-  spiked_knuckles: ['knuckles', '#c9cbe0'], rupture_axe: ['axe', '#ff6b5e'],
+  spiked_knuckles: ['knuckles', '#c9cbe0'], ragged_cloak: ['cloak', '#88e2d7'], war_horn: ['horn', '#ffe08a'],
+  lead_bracers: ['bracers', '#c3baff'], grudge_plate: ['cuirass', '#ff803f'], shepherds_crook: ['crook', '#ffc85a'],
 }
 const thing = (id, fill, cut) => `<g transform="translate(5 7)" style="color:${K};--cut:${K}">${ICONS[id]}</g><g style="color:${fill};--cut:${cut}">${ICONS[id]}</g>`
 
@@ -181,12 +179,11 @@ const back = (path, inside) => paint(wrap(inside, FULL, HALL, { rough: false }))
 const rough = inside => `<g filter="url(#rough)">${inside}</g>`
 
 const JOBS = {
-  // Bake just the equipment and its granted cards without touching other art.
+  // Bake just the equipment without touching other art.
   async equipment() {
     for (const [id, [icon, fill]] of Object.entries(ITEMS)) await save(`items/${id}.png`, await paint(wrap(thing(icon, fill, K), [-4, -4, 76, 76], 3)))
-    const all = { ...ITEMS, wide_swing: ['sweep', '#ffe3a8'], flamethrower: ['flame', '#ffb442'], rupture: ['blood', '#ff6b5e'] }
-    for (const [id, [icon, fill]] of Object.entries(all)) {
-      const hue = ITEMS[id] ? HUES.item : id === 'wide_swing' || id === 'rupture' ? HUES.attack : HUES.storm
+    const hue = HUES.item
+    for (const [id, [icon, fill]] of Object.entries(ITEMS)) {
       const art = rays(103, 76, '#ffffff16') + floor() + `<g transform="translate(56 18) scale(1.5)">${thing(icon, fill, hue)}</g>`
       await save(`cards/${id}.png`, await paint(wrap(art, [0, 0, 206, 142], 2.5, { cut: hue, hue })))
     }
@@ -261,7 +258,7 @@ const JOBS = {
     const onTop = (id, x, y, k, c) => `<g transform="translate(${x} ${y}) scale(${k})" style="color:${c};--cut:#120d1d">${ICONS[id]}</g>`
     const stall = (a, b, wood, dark) => P(dark, '66,240 90,240 90,400 66,400', '510,240 534,240 534,400 510,400') + counter(wood, dark) + awning(a, b)
     const lit = glow(300, 330, 300, .35)
-    await save('stops/merchant.png', await paint(wrap(lit + stall('#c0432f', '#f4e8cf', '#94643a', '#6b4526') + onTop('card', 92, 298, 1.3, '#f4e8cf') + onTop('memory', 196, 312, 1.05, '#bfe9f2') + onTop('buckler', 290, 292, 1.4, '#ffc85a') + onTop('star', 402, 308, 1.1, '#ffe08a') + P('#8a5a30', '478,376 486,318 524,318 532,376') + P('#e0b050', '486,318 524,318 516,302 494,302'), [0, 0, 600, 570], 2)))
+    await save('stops/merchant.png', await paint(wrap(lit + stall('#c0432f', '#f4e8cf', '#94643a', '#6b4526') + onTop('card', 92, 298, 1.3, '#f4e8cf') + onTop('memory', 196, 312, 1.05, '#bfe9f2') + onTop('cuirass', 290, 292, 1.4, '#ffc85a') + onTop('star', 402, 308, 1.1, '#ffe08a') + P('#8a5a30', '478,376 486,318 524,318 532,376') + P('#e0b050', '486,318 524,318 516,302 494,302'), [0, 0, 600, 570], 2)))
     await save('stops/strange_merchant.png', await paint(wrap(glow(300, 330, 300, .3) + P('#33202f', '66,240 90,240 90,400 66,400', '510,240 534,240 534,400 510,400') + awning('#3a1c4e', '#6a3488') + `<g transform="translate(0 82)">${P('#241032', '180,400 204,220 250,150 306,128 362,154 404,226 424,400') + P('#4a2a62', '180,400 204,220 250,150 306,128 262,220 246,400') + P(K, '256,214 300,186 346,214 340,276 302,300 262,276') + C('#ffdf57', [284, 238, 8], [320, 238, 8])}</g>` + counter('#5a3b52', '#33202f') + onTop('imbue', 92, 310, 1, '#d96bf5') + onTop('fragment', 164, 312, 1, '#bfe9f2') + onTop('bag', 414, 312, .95, '#c98a3a') + onTop('hex', 484, 312, .9, '#6fd673'), [0, 0, 600, 570], 2)))
     await save('stops/echo.png', await paint(wrap(arch(300, 552, 520, 520, '#17343f') + arch(300, 552, 420, 440, '#23596a') + arch(300, 552, 310, 350, '#2f7f86') + arch(300, 552, 200, 250, '#0f2032') + glow(300, 400, 170, .5) + onTop('fragment', 242, 326, 1.8, '#e6fbfd') + `<g opacity=".45">${onTop('fragment', 128, 300, 1.4, '#86e0e6')}${onTop('fragment', 386, 300, 1.4, '#86e0e6')}</g><g opacity=".2">${onTop('fragment', 50, 290, 1.1, '#86e0e6')}${onTop('fragment', 482, 290, 1.1, '#86e0e6')}</g>`, [0, 0, 600, 570], 2)))
     await save('stops/bandolier.png', await paint(wrap(glow(300, 330, 280, .4) + P('#4a3038', '250,90 350,90 350,552 250,552') + P('#5d3d45', '250,90 280,90 280,552 250,552') + P('#c98a3a', '236,86 364,86 364,116 236,116') + P('#6b4526', '150,150 212,128 470,452 410,492') + P('#94643a', '150,150 178,140 436,474 410,492') + [[196, 170], [256, 246], [316, 322], [376, 398]].map(([x, y]) => P('#8a5a30', `${x},${y} ${x + 58},${y - 14} ${x + 74},${y + 52} ${x + 12},${y + 70}`) + P('#c98a3a', `${x},${y} ${x + 58},${y - 14} ${x + 62},${y + 8} ${x + 5},${y + 24}`) + C('#ffe08a', [x + 34, y + 20, 7])).join(''), [0, 0, 600, 570], 2)))

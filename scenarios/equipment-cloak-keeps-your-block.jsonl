@@ -1,0 +1,7 @@
+{"note":"With 3 stars, using the Debug Cloak makes the block you have left permanent. That counts block you gain later in the turn, and what the cloak gives you as it ends. Damage uses up your other block first."}
+{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"health":50,"exertion":6,"hand":["debug_block"],"grown":[{"card":"debug_cloak","upgrades":2}],"equipped":["debug_cloak"],"enemies":[{"id":"debug_rat","at":"r1","step":1}]}}
+{"activate":"debug_cloak","expect":{"charges":[0],"block":0}}
+{"play":"debug_block","expect":{"block":4,"permanent":0,"exertion":7}}
+{"end":true,"expect":{"health":50,"said":["You gain 7 block","You keep 8 block"],"block":8,"permanent":8,"auras":{"debug_weathered":100}}}
+{"play":"debug_block","expect":{"block":12,"permanent":8}}
+{"end":true,"expect":{"health":50,"permanent":8,"block":8}}

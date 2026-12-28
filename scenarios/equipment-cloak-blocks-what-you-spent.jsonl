@@ -1,0 +1,4 @@
+{"note":"The Debug Cloak gives you block for half of your bar as your turn ends, rounded up. Like other block, it's gone when your next turn starts."}
+{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"health":50,"exertion":5,"hand":[],"equipped":["debug_cloak"],"enemies":[{"id":"debug_rat","at":"r1","step":1}]}}
+{"expect":{"loses":0}}
+{"end":true,"expect":{"health":50,"said":["You gain 3 block"],"block":0,"permanent":0}}

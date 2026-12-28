@@ -1,0 +1,238 @@
+package main
+
+import (
+	"image/color"
+	"math"
+	"slices"
+
+	"knifedrop/look"
+	"knifedrop/player"
+	"knifedrop/sim"
+)
+
+// Someone who's on fire looks like it, for as long as they are. assets/look/moves/auras.lua says
+// which auras you can see like this, and how.
+
+// ailment is an aura that you can see on someone.
+type ailment struct {
+	look.Effect
+	aura     sim.AuraID
+	by       sim.Subject // the enemy who gave it to them, if one did
+	is, goal float64     // how strong it looks, from 0 to 1, and how strong it's going to
+}
+
+// strength is how strong some stacks of an aura look. Even one is easy to see.
+func strength(e look.Effect, stacks int) float64 {
+	return .4 + .6*min(1, float64(max(1, stacks))/float64(e.Full))
+}
+
+// suffer is everything that someone has now. Whatever isn't there any more fades away.
+func (a *app) suffer(who *actor, auras []player.Aura) {
+	for i := range who.ails {
+		who.ails[i].goal = 0
+	}
+	for _, each := range auras {
+		a.afflict(who, each)
+	}
+}
+
+func (a *app) afflict(who *actor, has player.Aura) {
+	effect, ok := a.kit.look.Wears(string(has.ID))
+	if !ok {
+		return
+	}
+	i := slices.IndexFunc(who.ails, func(o ailment) bool { return o.aura == has.ID })
+	if i < 0 {
+		i = len(who.ails)
+		who.ails = append(who.ails, ailment{Effect: effect, aura: has.ID})
+	}
+	who.ails[i].goal, who.ails[i].by = strength(effect, has.Stacks), has.By
+}
+
+// catches is someone getting an aura, before the screen's caught up with everything else.
+func (a *app) catches(e sim.Event) {
+	on := a.people[e.Who]
+	if on == nil || on.died != 0 || a.next == nil {
+		return
+	}
+	auras := aurasIn(*a.next, e.Who)
+	i := slices.IndexFunc(auras, func(each player.Aura) bool { return each.ID == e.Aura })
+	if i < 0 {
+		return
+	}
+	a.afflict(on, auras[i])
+	if by := auras[i].By; by != sim.You && a.people[by] != nil && a.guards(*a.next, by) {
+		a.people[by].settle("guard", a.now)
+	}
+}
+
+// loses is someone losing one, in the same way.
+func (a *app) loses(e sim.Event) {
+	a.then(func() {
+		if on := a.people[e.Who]; on != nil {
+			on.getsOver(e.Aura)
+		}
+	})
+}
+
+func (a *actor) getsOver(from sim.AuraID) {
+	if i := slices.IndexFunc(a.ails, func(o ailment) bool { return o.aura == from }); i >= 0 {
+		a.ails[i].goal = 0
+	}
+}
+
+func aurasIn(v player.View, who sim.Subject) []player.Aura {
+	for _, e := range v.Enemies {
+		if e.Num == who {
+			return e.Auras
+		}
+	}
+	if who == sim.You {
+		return v.Auras
+	}
+	return nil
+}
+
+// links joins everyone to whoever's giving them something, behind them all.
+func (a *app) links(p pen) {
+	for _, who := range a.people {
+		for _, each := range who.ails {
+			if from := a.people[each.by]; each.by != sim.You && from != nil && from != who && each.Link.Shader != "" {
+				l := each.Link
+				p.faded(each.is).cast(look.Effect{Shader: l.Shader, Colour: l.Colour, Size: l.Size}, beam{
+					from: from.chest(foeTall), to: who.chest(foeTall), t: a.steps(l.Takes), seed: float64(each.by), much: each.is,
+				})
+			}
+		}
+	}
+}
+
+// guards is whether an enemy's keeping up something that you can see a link to.
+func (a *app) guards(v player.View, who sim.Subject) bool {
+	return slices.ContainsFunc(v.Enemies, func(e player.Enemy) bool {
+		return slices.ContainsFunc(e.Auras, func(each player.Aura) bool {
+			effect, ok := a.kit.look.Wears(string(each.ID))
+			return ok && effect.Link.Shader != "" && each.By == who
+		})
+	})
+}
+
+// ail moves how strong each one looks towards how strong it is.
+func (a *actor) ail(dt float64) {
+	for i := range a.ails {
+		each := &a.ails[i]
+		each.is += (each.goal - each.is) * min(1, dt/160)
+	}
+	a.ails = slices.DeleteFunc(a.ails, func(o ailment) bool { return o.goal == 0 && o.is < .02 })
+}
+
+// ailing draws someone, with whatever's wrong with them behind them and in front.
+func (a *app) ailing(p pen, who *actor, tall float64) {
+	a.ailments(p, who, tall, false)
+	p.actor(who, floor, tall, a.now)
+	a.ailments(p, who, tall, true)
+}
+
+func (a *app) ailments(p pen, who *actor, tall float64, front bool) {
+	for i, each := range who.ails {
+		seed := who.came/997 + float64(i)*7 + who.goal/215 // so nobody burns in time with anyone else
+		if each.Shader != "" {
+			p.standing(who, floor, tall, a.now).sized(tall/foeTall).ailment(each, who.top(foeTall), a.steps(each.Takes), seed, front)
+		}
+		if front && each.Drips.Count > 0 {
+			a.dripping(p, who, tall, each, seed)
+		}
+	}
+}
+
+// steps is how far something that lasts has got. It starts again after a long time, so the shader
+// never has to count too high.
+func (a *app) steps(takes float64) float64 {
+	if a.prefs.Still {
+		return 0
+	}
+	return math.Mod(a.now/takes, 512)
+}
+
+// ailment draws in a box that stands on the floor, from the middle of someone's feet, or one that's
+// around the top of their head.
+func (p pen) ailment(each ailment, top, t, seed float64, front bool) {
+	half, middle := each.Size/2, 14-each.Size/2
+	if each.High {
+		middle = each.Size*aboveMiddle - top
+	}
+	p.faded(each.is*2.5).cast(each.Effect, beam{
+		from: look.Point{-half, middle}, to: look.Point{half, middle}, t: t, seed: seed, much: each.is, part: pick(front, before, behind),
+	})
+}
+
+// dripping is drops that run down someone, fall off, and dry on the floor. Where each one is only
+// depends on when it is, so there's nothing to keep.
+func (a *app) dripping(p pen, who *actor, tall float64, each ailment, seed float64) {
+	from := bleeds(who.puppet)
+	if len(from) == 0 {
+		return
+	}
+	body := pen{alpha: 1, kit: a.kit}.standing(who, floor, tall, a.now).sized(tall/look.Tall).to(-look.Feet[0], -look.Feet[1])
+	at := who.puppet.Stand(who.pose)
+	many := int(math.Ceil(float64(each.Drips.Count) * each.is))
+	for i := range many {
+		turn, t := math.Modf(a.steps(each.Takes) + chance(seed, i))
+		luck := func(n int) float64 { return chance(seed+turn*3.7, i*5+n) }
+		part := from[int(luck(1)*float64(len(from)))]
+		img := a.kit.picture(partOf(who.puppet, part))
+		if img == nil {
+			continue
+		}
+		size := img.Bounds().Size()
+		x := part.X + float64(size.X)/who.puppet.Scale*(.3+.4*luck(2))
+		y := part.Y + float64(size.Y)/who.puppet.Scale*(.3+.35*luck(3))
+		on := body.moved(at[part.Bone])
+		sx, sy := on.m.Apply(x, y)
+		p.faded(each.is*2).drip(look.Point{sx, sy}, t*each.Takes, each, .6+.4*luck(4))
+	}
+}
+
+// bleeds is the parts of someone that a drop can start from: their body and head, or all of them if
+// they aren't made like that.
+func bleeds(who *look.Puppet) []look.Part {
+	from := slices.DeleteFunc(slices.Clone(who.Parts), func(part look.Part) bool { return part.Bone != "chest" && part.Bone != "head" })
+	if len(from) == 0 {
+		return who.Parts
+	}
+	return from
+}
+
+// chance is a number from 0 to 1 that's always the same for the same two.
+func chance(seed float64, n int) float64 {
+	_, part := math.Modf(math.Abs(math.Sin(seed*12.9898+float64(n)*78.233) * 43758.5453))
+	return part
+}
+
+// drip is one drop, this long after it started.
+func (p pen) drip(from look.Point, since float64, each ailment, size float64) {
+	const runs, along = .42, 26.0 // how much of its time it spends on them, and how far it gets
+	size *= each.Drips.Size
+	c := hex(each.Colour)
+	on := each.Takes * runs
+	if since < on {
+		t := since / on
+		far := along * t * t
+		p.shape(darker(c), from[0]-size*.28, from[1], from[0]+size*.28, from[1], from[0]+size*.4, from[1]+far, from[0]-size*.4, from[1]+far)
+		p.bead(from[0], from[1]+far, size*min(1, t*4), c)
+		return
+	}
+	d := drop{falling{from: look.Point{from[0], from[1] + along}, ground: floor + 6 + 20*size/each.Drips.Size, since: on}, size}
+	if !d.down(since) {
+		at, _ := d.at(since)
+		p.bead(at[0], at[1], size, c)
+		return
+	}
+	left := (each.Takes - since) / (each.Takes - on - d.lands())
+	p.faded(left*2).stain(d, darker(c), since)
+}
+
+// bead is a drop with a point at the top.
+func (p pen) bead(x, y, size float64, c color.RGBA) {
+	p.shape(c, x, y-size*1.7, x+size*.62, y-size*.3, x+size*.7, y+size*.3, x+size*.35, y+size*.8, x-size*.35, y+size*.8, x-size*.7, y+size*.3, x-size*.62, y-size*.3)
+}

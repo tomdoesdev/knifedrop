@@ -25,6 +25,10 @@ type Offer struct {
 	Why   string      `json:"why"`   // you can't, or nothing
 	Needs string      `json:"needs"` // what you have to choose for it: "card", "fragment", or nothing
 
+	Swap    int        `json:"swap"`   // how many spares you could give for it instead of paying, or 0
+	Spares  []DeckCard `json:"spares"` // the ones you could give, with how many of each
+	CanSwap bool       `json:"canSwap"`
+
 	Cards     []ForCard     `json:"cards"`     // each of your cards that it could be for
 	Fragments []ForFragment `json:"fragments"` // each of your fragments that it could be for
 }
@@ -62,10 +66,11 @@ func visitOf(r *sim.Run) *Visit {
 func offerOf(r *sim.Run, i int) Offer {
 	kind := r.Delve.Visit.Kind(i)
 	o := Offer{Index: i, Name: kind.Name, Text: kind.Says(r.Delve.Level), Signs: linesOf(kind.Signs(r.Delve.Level)),
-		Price: r.Price(i, 0), Needs: kind.Needs(), Cards: []ForCard{}, Fragments: []ForFragment{}}
+		Price: r.Price(i, 0), Needs: kind.Needs(), Cards: []ForCard{}, Fragments: []ForFragment{}, Spares: []DeckCard{}}
 	if id := r.Delve.Visit.Wares[i].Card; id != "" {
-		card := foundCard(id)
+		card := foundCard(r, id)
 		o.Card, o.Name, o.Text = &card, card.Name, card.Text
+		o.swapping(r, kind.Swap)
 	}
 	command := sim.Command{Kind: sim.TakeOffer, Index: i}
 	switch o.Needs {

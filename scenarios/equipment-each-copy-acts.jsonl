@@ -1,6 +1,0 @@
-{"note":"Something that happens once a turn happens once for each copy you have on. Put a second one on, and it still has its go."}
-{"setup":{"seed":1,"hand":["debug_push_hit","debug_boots","debug_push_hit","debug_push_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block"],"equipped":["debug_boots"],"enemies":[{"id":"debug_ogre","at":"r1"}]}}
-{"play":"debug_push_hit","at":"r1","expect":{"enemies":[{"at":"r3","health":41}]}}
-{"play":"debug_boots"}
-{"play":"debug_push_hit","at":"r3","expect":{"enemies":[{"at":"r5","health":36}]}}
-{"play":"debug_push_hit","at":"r5","expect":{"enemies":[{"at":"r6","health":34}]}}

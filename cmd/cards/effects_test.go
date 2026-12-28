@@ -234,7 +234,7 @@ func TestReusableStatus(t *testing.T) {
 	b := workshopCopy(t)
 	r := experiment(shelfOf(t, b, "debug"))
 	r.Attach = attachment{"new_status", "", 2}
-	r.Status = statusDraft{Max: 3, Turns: 2, More: "starts_again"}
+	r.Status = statusDraft{Max: 3, Turns: 2, More: "starts_again", Role: "both"}
 	r.Draft.Rule.Value = "strength"
 	r.Draft.Rule.Times = 1
 	v := trialOf(t, b, r).Trial
@@ -244,7 +244,13 @@ func TestReusableStatus(t *testing.T) {
 	if _, err := b.workshop(question{Do: "save effect", Workshop: r}); err != nil {
 		t.Fatal(err)
 	}
-	grant := experiment(shelfOf(t, b, "debug"))
+	shelf := shelfOf(t, b, "debug")
+	if !slices.ContainsFunc(shelf.Statuses, func(e effectEntry) bool {
+		return e.Status.ID == r.Draft.ID && e.Status.Role == "both"
+	}) {
+		t.Fatal("new aura lost its combat role")
+	}
+	grant := experiment(shelf)
 	grant.Draft.ID = "debug_grant"
 	grant.Draft.Rule = sim.Rule{When: "on_ability", Value: "one", Times: 5, Divide: 1, Cap: 5, Do: "gain", Aura: "debug_extra"}
 	v = trialOf(t, b, grant).Trial

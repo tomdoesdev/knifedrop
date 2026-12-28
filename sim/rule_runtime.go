@@ -27,7 +27,7 @@ func (f *Fight) explain(m moment, r Rule, stage, format string, args ...any) {
 }
 
 func (s RuleStep) repeatedQuestion(prior []RuleStep) bool {
-	return (s.When == beforeCost || s.When == beforeAttack) && len(prior) > 0 && prior[len(prior)-1] == s
+	return slices.Contains([]When{beforeCost, beforeAttack, beforeScale}, s.When) && len(prior) > 0 && prior[len(prior)-1] == s
 }
 
 // Report actual outcomes as well as intended gains. A refused or expired
@@ -36,7 +36,7 @@ func (f *Fight) traceStatus(e Event) {
 	m := moment{aura: e.Aura}
 	switch e.Kind {
 	case AuraGained:
-		f.explain(m, Rule{}, "gained", "%d stacks", f.Stacks(e.Who, e.Aura))
+		f.explain(m, Rule{}, "gained", "%s", plural("stack")(f.Stacks(e.Who, e.Aura)))
 	case AuraEnded:
 		f.explain(m, Rule{}, "ended", "no stacks left")
 	case AuraRefused:
@@ -47,6 +47,9 @@ func (f *Fight) traceStatus(e Event) {
 // Read metrics from actual fight state. A target is a subject, never a rank
 // that a different enemy could occupy by the time the effect is evaluated.
 func (f *Fight) ruleValue(key string, m moment) int {
+	if metric, ok := parseMetric(key); ok {
+		return metric.read(f, m)
+	}
 	h := &f.history
 	c := m.candidate
 	if c.ID == "" {
@@ -64,7 +67,7 @@ func (f *Fight) ruleValue(key string, m moment) int {
 	case "missing":
 		return f.MaxHealth() - max(0, f.Health)
 	case "block":
-		return f.Block
+		return f.Guard()
 	case "round":
 		return f.Round
 	case "exertion":
@@ -134,8 +137,13 @@ func (f *Fight) ruleValue(key string, m moment) int {
 		return h.plays.prior(c, m.them).attacks
 	case "same_target":
 		return h.plays.prior(c, m.them).aimed
-	case "printed_cost", "is_attack":
-		return f.cardValue(c, key)
+	case "printed_cost":
+		if c.ID != "" {
+			return c.Kind().Cost
+		}
+		return 0
+	case "is_attack", "is_defensive":
+		return f.roleValue(c, m.quickRole, key)
 	default:
 		return h.now.value(key)
 	}
@@ -164,17 +172,15 @@ func (f *Fight) targetHealth(who Subject) int {
 	return 0
 }
 
-func (f *Fight) cardValue(c Card, key string) int {
-	if c.ID == "" {
-		return 0
+// What you're using takes precedence over its equipment card.
+func (f *Fight) roleValue(c Card, role CombatRole, key string) int {
+	if role == "" && c.ID != "" {
+		role = f.Kind(c).actionRole()
 	}
-	if key == "printed_cost" {
-		return c.Kind().Cost
+	if key == "is_defensive" {
+		return flagValue(role.includes(Defensive))
 	}
-	if f.Kind(c).attack() {
-		return 1
-	}
-	return 0
+	return flagValue(role.includes(Offensive))
 }
 
 func (t TurnFacts) value(key string) int {
@@ -245,6 +251,48 @@ func (c RuleCondition) accepts(n int) bool {
 	}
 }
 
+// Show the actual comparison for action lists and whole-effect checks alike.
+func (c RuleCondition) matches(f *Fight, m moment, r Rule) bool {
+	n := f.ruleValue(c.Value, m)
+	ok := c.accepts(n)
+	if f.history.trace != nil {
+		f.explain(m, r, "condition", "%s", c.explanation(n, ok))
+	}
+	return ok
+}
+
+// The trial presents presence checks as yes or no, just like the picker.
+// Keep the actual comparison for numeric conditions.
+func (c RuleCondition) explanation(n int, passed bool) string {
+	if label := conditionLabel(c.Value); label != "" && c.Op == "=" && c.Number <= 1 {
+		answer := []string{"no", "yes"}
+		return fmt.Sprintf("%s · expected %s, found %s", label, answer[c.Number], answer[n])
+	}
+	return fmt.Sprintf("%s (%d) %s %d → %t", c.Value, n, c.Op, c.Number, passed)
+}
+
+// Use the same question as the editor for named auras and combat roles.
+func conditionLabel(value string) string {
+	switch value {
+	case "is_attack":
+		return "Offensive action"
+	case "is_defensive":
+		return "Defensive action"
+	}
+	key, ok := parseMetric(value)
+	if !ok {
+		return ""
+	}
+	holder := map[string]string{"you": "you", "target": "the target", "any": "any enemy", "all": "every enemy"}
+	switch key.kind {
+	case "has":
+		return key.status.Kind().Name + " on " + holder[key.subject]
+	case "offensive", "defensive":
+		return capital(key.kind) + " aura on " + holder[key.subject]
+	}
+	return ""
+}
+
 // Conditions run through only_if so a failed comparison never takes the
 // once-per-turn slot. Modifiers can be queried freely before committing.
 func (r Rule) matches(f *Fight, who Subject, m moment) bool {
@@ -252,9 +300,7 @@ func (r Rule) matches(f *Fight, who Subject, m moment) bool {
 		return false
 	}
 	for _, c := range r.Conditions {
-		n := f.ruleValue(c.Value, m)
-		ok := c.accepts(n)
-		f.explain(m, r, "condition", "%s (%d) %s %d → %t", c.Value, n, c.Op, c.Number, ok)
+		ok := c.matches(f, m, r)
 		if ok == r.Any {
 			return ok
 		}

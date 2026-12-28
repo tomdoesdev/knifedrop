@@ -1,6 +1,5 @@
 -- Elites, who are people you could have been. Beat one at an Elite stop to get an imbue slot, and to
--- choose a memory fragment from one of its "classes". Once you have two classes, only an elite from one
--- of those has fragments for you.
+-- choose a memory fragment from one of its "classes".
 --
 -- Which elites a level can have is in "led_by" in dungeons.lua. They're never dealt onto a stair. An
 -- elite is always a level above the dungeon, so it always has the first list in "gains", and the

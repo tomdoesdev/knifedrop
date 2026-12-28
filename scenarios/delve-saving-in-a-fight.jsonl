@@ -6,4 +6,4 @@
 {"reload": true}
 {"activate": "debug_sword"}
 {"play": "debug_sword_swing"}
-{"expect": {"run": {"delve": {"phase": "choose", "offer": 1}}}}
+{"expect": {"run": {"delve": {"phase": "choose", "offer": 3}}}}

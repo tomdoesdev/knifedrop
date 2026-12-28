@@ -42,12 +42,15 @@ type Line struct {
 	In       int            `json:"in,omitempty"`     // a place on the board, from 1
 	Equip    CardRef        `json:"equip,omitempty"`
 	Unequip  CardRef        `json:"unequip,omitempty"`
+	Merge    CardRef        `json:"merge,omitempty"` // spares into a piece of equipment
+	Give     []sim.CardID   `json:"give,omitempty"`  // with "take", spares to swap for it instead of paying
 	Pick     CardRef        `json:"pick,omitempty"`  // a card or memory fragment you've been offered, or "none"
 	Walk     bool           `json:"walk,omitempty"`  // to the next card on the board
 	Go       int            `json:"go,omitempty"`    // to another stop on the map, counting from the way in, which is 0
 	Open     bool           `json:"open,omitempty"`  // what's at the stop you've reached
 	Imbue    sim.FragmentID `json:"imbue,omitempty"` // a memory fragment, with "into"
 	Into     CardRef        `json:"into,omitempty"`  // one of your own cards
+	Cheat    *Cheat         `json:"cheat,omitempty"` // for testing, and never part of a real game
 	Fails    string         `json:"fails,omitempty"` // the command must be refused, for this reason
 	Expect   *Expect        `json:"expect,omitempty"`
 }
@@ -84,8 +87,8 @@ func (l Line) checkArguments() error {
 		return errors.New(`"choose" needs "play" or "activate"`)
 	case l.Find != nil && l.Choose != sim.Find:
 		return errors.New(`"find" needs "choose":"find"`)
-	case l.At != nil && l.Play == "" && l.Activate == "" && l.Move == "":
-		return errors.New(`"at" only goes with "play", "activate", and "move"`)
+	case l.At != nil && l.Play == "" && l.Activate == "" && l.Move == "" && !l.Ability:
+		return errors.New(`"at" only goes with "play", "activate", "move" or "ability"`)
 	case l.Move != "" && l.At == nil:
 		return errors.New(`"move" needs "at"`)
 	case (count(l.Swap != "", l.Force != "") == 0) != (l.In == 0):
@@ -103,9 +106,9 @@ func (l Line) starts() int { return count(l.Setup != nil, l.Run != nil, l.Start 
 func (l Line) IsCommand() bool { return l.commands() > 0 }
 
 func (l Line) commands() int {
-	return count(l.Imbue != "", l.Equip != "", l.Unequip != "", l.Play != "", l.Clear != "", l.Activate != "",
+	return count(l.Imbue != "", l.Equip != "", l.Unequip != "", l.Merge != "", l.Play != "", l.Clear != "", l.Activate != "",
 		l.Ability, l.End, l.Take != "", l.Reroll, l.Move != "", l.Reload,
-		l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit)
+		l.Pick != "", l.Walk, l.Go != 0, l.Open, l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit, l.Cheat != nil)
 }
 
 func count(set ...bool) int {
@@ -134,7 +137,9 @@ func (l Line) Command(r *sim.Run) (sim.Command, error) {
 func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 	f := r.Fight
 	switch {
-	case l.Equip != "", l.Unequip != "":
+	case l.Cheat != nil:
+		return l.cheat(r)
+	case l.Equip != "", l.Unequip != "", l.Merge != "":
 		return l.loadout(r)
 	case l.Select != 0, l.Swap != "", l.Force != "", l.Undo, l.Commit, l.Pick != "", l.Walk, l.Go != 0, l.Open:
 		return l.delve(r)
@@ -147,7 +152,7 @@ func (l Line) resolve(r *sim.Run) (sim.Command, error) {
 	case l.Reroll:
 		return sim.Command{Kind: sim.Reroll}, nil
 	case l.Ability:
-		return sim.Command{Kind: sim.UseAbility}, nil
+		return l.ability(f)
 	case l.End:
 		return sim.Command{Kind: sim.EndTurn}, nil
 	case l.Clear != "":
@@ -255,6 +260,22 @@ func (l Line) shift(f *sim.Fight) (sim.Command, error) {
 	return sim.Command{Kind: sim.Shift, Index: f.Placed[i].Num, Target: *l.At}, nil
 }
 
+// Like cards, a targeted ability may omit its rank only with one enemy.
+func (l Line) ability(f *sim.Fight) (sim.Command, error) {
+	c := sim.Command{Kind: sim.UseAbility}
+	if l.At != nil {
+		c.Target = *l.At
+		return c, nil
+	}
+	if f != nil && f.Adventurer.Kind().Active.Targeted {
+		if len(f.Enemies) != 1 {
+			return c, errors.New("ability needs a target")
+		}
+		c.Target = f.Enemies[0].At
+	}
+	return c, nil
+}
+
 // aim is for a card or item that's used. If there's only one enemy to aim at, the line
 // doesn't need to say so.
 func (l Line) aim(f *sim.Fight, kind sim.CommandKind, at int, card sim.Card) (sim.Command, error) {
@@ -306,6 +327,9 @@ func another(pile []sim.Card, id sim.CardID, used []int) int {
 // while the card is still in your hand. Only commands that name a card need the
 // run.
 func Record(r *sim.Run, c sim.Command) Line {
+	if c.Kind == sim.Cheating {
+		return recordCheat(r, *c.Cheat)
+	}
 	if c.Kind >= sim.WalkOn {
 		return recordDelve(r, c)
 	}
@@ -314,13 +338,16 @@ func Record(r *sim.Run, c sim.Command) Line {
 		f = r.Fight
 	}
 	switch c.Kind {
-	case sim.Equip, sim.Unequip:
+	case sim.Equip, sim.Unequip, sim.Merge:
 		return recordGear(r, c)
 	case sim.Imbue:
 		return Line{Imbue: c.Fragment, Into: yourCard(r, c.Num)}
 	case sim.Shift:
 		return recordShift(f, c)
 	case sim.UseAbility:
+		if f != nil && f.Adventurer.Kind().Active.Targeted {
+			return Line{Ability: true, At: &c.Target}
+		}
 		return Line{Ability: true}
 	case sim.EndTurn:
 		return Line{End: true}

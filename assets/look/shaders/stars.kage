@@ -1,0 +1,35 @@
+//kage:unit pixels
+
+package main
+
+// Stars going round someone's head. It can last, or be there for a moment.
+// cmd/game/flares.go says what custom is.
+
+var Much float  // how strong it is, from 0 to 1
+var Front float // 1 for the ones in front of them, 0 for the ones behind, and 2 for both
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t, seed := vec2(custom.x*2-1, custom.y), custom.z, custom.w
+	there := 1.0
+	if Front > 1.5 {
+		there = smoothstep(0, .12, t) * (1 - smoothstep(.65, 1, t))
+	}
+	out := vec4(0)
+	for i := 0; i < 4; i++ {
+		a := (t/2+float(i)/4)*6.28318 + seed
+		near := sin(a)
+		if Front < 1.5 && (near > 0) != (Front > .5) {
+			continue
+		}
+		q := (p - vec2(cos(a)*.42, -.62+near*.1)) / (.15 + near*.03)
+		spin := t*3 + float(i)
+		q = vec2(q.x*cos(spin)-q.y*sin(spin), q.x*sin(spin)+q.y*cos(spin))
+		// Five points: the angle folds back on itself between each of them.
+		fold := abs(mod(atan2(q.y, q.x)+.62832, 1.25664) - .62832)
+		edge := .2469 / (.42*sin(.62832-fold) + sin(fold)) // a straight line from a point to the dip beside it
+		in := 1 - smoothstep(edge-.08, edge, length(q))
+		c := mix(color.rgb, vec3(1), (1-smoothstep(0, .5, length(q)))*.6) * mix(.65, 1, near*.5+.5)
+		out = mix(out, vec4(c, 1)*color.a, in*there*min(1, Much+.4))
+	}
+	return out
+}

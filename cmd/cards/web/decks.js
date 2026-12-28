@@ -1,8 +1,9 @@
 // The Decks tab. It puts decks together from your cards, scores them, and plays test fights. You
 // can change any deck to see what happens. Yours are saved apart from the game.
+import { actionBar, formSection, markDraft, previewQueue } from "./editor.js";
 import { exporting, fights, report, without, withOneMore } from "./deck-report.js";
 import { make } from "./make.js";
-import { choice, picker } from "./picker.js";
+import { picker } from "./picker.js";
 
 const NEW = "new deck";
 const $ = (id) => document.getElementById(id);
@@ -45,27 +46,29 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
 
   // change makes a draft the first time. A deck from the game gets a new name, since you can't
   // save over it.
+  const queue = previewQueue();
   function change(edit, focus) {
     const before = deck();
     const after = structuredClone(before);
     edit(after);
     const was = saved(open);
-    if (was && same({ ...after, name: was.name }, was) && (find(open).mine ? after.name === was.name : true)) drafts.delete(open);
+    if (was && (same(after, was) || (!find(open).mine && focus !== undefined && same({ ...after, name: was.name }, was)))) drafts.delete(open);
     else drafts.set(open, open.startsWith("game ") && after.name === was.name ? { ...after, name: unused(was.name) } : after);
     message = "";
     removing = false;
     plan = null;
     if (focus !== undefined) form(focus);
-    attempt();
+    actionBar("Deck · Checking…");
+    queue.run(attempt, focus === undefined);
   }
 
   // attempt only listens to the answer about the newest deck.
-  async function attempt() {
+  async function attempt(current = () => true) {
     const mine = deck();
     if (mine.cards.length === 0) score = { problem: "" };
     else {
       const { result, error } = await ask({ do: "try deck", deck: { ...mine, name: mine.name || "A deck" }, other: drafts.has(open) ? saved(open) : null });
-      if (deck() !== mine && !same(deck(), mine)) return;
+      if (!current() || (deck() !== mine && !same(deck(), mine))) return;
       score = result ?? { problem: error };
     }
     if (state.view !== "decks") return;
@@ -78,6 +81,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
   // The list
 
   function list() {
+    markDraft("decks", drafts.size);
     const row = ({ key, deck: d }) => {
       const now = drafts.get(key);
       const face = key === open && score?.verdict ? score : now ? { verdict: "", percent: null } : d;
@@ -96,6 +100,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
   // The form
 
   function show(key = open) {
+    queue.cancel();
     open = drafts.has(key) || find(key) ? key : first();
     score = null;
     message = "";
@@ -117,9 +122,8 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
     who.querySelector("button").id = "deck-who";
     $("form").replaceChildren(make("h2", {}, find(open)?.deck.name ?? "New deck"),
       state.decks.problem ? make("p", { class: "problem" }, `Your decks won’t load: ${sentence(state.decks.problem)}`) : "",
-      make("div", { class: "boxes deck-details" }, box("Name", name), who),
-      make("div", { class: "effect role" }, role(d)),
-      make("h3", {}, `Cards (${d.cards.length})`), ...cards(d), make("div", { id: "card-adder", class: "effect" }));
+      formSection("Deck details", box("Name", name), make("div", { class: "boxes deck-details" }, who, role(d))),
+      formSection(`Cards (${d.cards.length})`, make("div", { class: "deck-contents" }, ...cards(d)), make("div", { id: "card-adder" })));
     links();
     adder();
     if (focus) ($(focus) ?? $("card-adder").querySelector("button"))?.focus();
@@ -129,7 +133,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
 
   // role is what's always true of you in the test fights, and who starts with this deck if you export it.
   function role(d) {
-    const choices = state.classes.map(({ draft: { id, name, text }, always }) => ({ id, name, says: always || text }));
+    const choices = state.decks.classes;
     return picker("Class", [{ id: "", name: "The adventurer’s own", says: "Whatever class they start as" }, ...choices], d.class, (id) => change((next) => { next.class = id; }, ""));
   }
 
@@ -198,7 +202,10 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
     else if (d.cards.length === 0) parts.push(make("p", { class: "quiet" }, "Add some cards to see how good it is."));
     else if (score?.problem) parts.push(make("p", { class: "problem" }, sentence(score.problem)));
     else if (score) parts.push(...report({ score, nameOf, toneOf, unpriced: unpriced(), helped: Boolean(always(d)) }), ...testFights(d));
-    $("result").replaceChildren(...saving(d), make("div", { role: "status" }, ...parts));
+    const controls = saving(d).filter(Boolean);
+    const destination = plan ? "Game deck · Review changes" : drafts.has(open) ? "My decks · Unsaved" : "Deck options";
+    actionBar(controls.length ? destination : "", ...controls);
+    $("result").replaceChildren(make("div", { role: "status" }, ...parts));
   }
 
   // always is what the deck's class does in every fight.
@@ -230,7 +237,14 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
     const key = `${fightKey(d)} ${fightKey(rival.deck)}`;
     const done = tests.get(key);
     const cards1 = tests.get(`each ${fightKey(d)}`);
-    const choose = choice("Compare with", list.map(r => [r.key, r.key === "before" ? "How it was before" : r.name]), rival.key, key => {
+    const choices = list.map(({ key, name, deck }) => {
+      const who = state.decks.who.find(w => w.id === deck.adventurer)?.name;
+      const role = state.decks.classes.find(c => c.id === deck.class)?.name;
+      const size = deck.cards.length;
+      const says = [who, role, size === 1 ? "1 card" : size + " cards"].filter(Boolean).join(" · ");
+      return { id: key, name: key === "before" ? "How it was before" : name, says };
+    });
+    const choose = picker("Compare with", choices, rival.key, key => {
       other = key;
       result();
       $("rival")?.focus();
@@ -304,7 +318,7 @@ export function deckTab({ state, ask, percent, toneOf, sentence, plainly, openCa
 
   async function look(d) {
     const { result: answer, error } = await ask({ do: "plan export", deck: { ...d, name: d.name || "A deck" } });
-    if (deck() !== d && !same(deck(), d)) return; // you've changed it since
+    if (state.view !== "decks" || (deck() !== d && !same(deck(), d))) return; // you've changed it since
     plan = answer ?? null;
     message = error ? `This can’t go in the game yet: ${sentence(plainly(error))}` : "";
     result();

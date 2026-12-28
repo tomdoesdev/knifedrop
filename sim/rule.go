@@ -36,7 +36,7 @@ type Trigger struct {
 var ruleActions = []string{"block", "gain", "heal", "recover", "tire", "draw"}
 var ruleFacts = []string{"strength", "one", "round", "health", "missing", "block", "exertion", "room", "locked", "strains", "hand", "enemies", "front_loss", "previous_spent", "previous_end", "previous_lost", "previous_enemy_loss", "fight_lost", "fight_enemy_loss", "fight_spent", "fight_plays", "last_action_lost", "last_action_enemy_loss"}
 var totals = []string{"spent", "cards_paid", "dodge_paid", "forced", "recovered", "peak", "opening", "plays", "attacks", "hits", "lost", "healed", "enemy_loss", "enemy_healed", "enemy_attacks", "preparations", "items", "abilities", "aura_loss", "enemy_aura_loss", "pips_locked"}
-var streaks = []string{"same", "same_copy", "attack_streak", "is_attack", "printed_cost", "interrupted"}
+var streaks = []string{"same", "same_copy", "attack_streak", "is_attack", "is_defensive", "printed_cost", "interrupted"}
 var comparisons = []string{"=", "!=", ">", ">=", "<", "<="}
 
 // Keep lifecycle hooks and interceptors in Lua until the editor can express
@@ -47,7 +47,7 @@ func scriptOnly(w When) string {
 		return "requires an enemy holder"
 	case onApplied, beforeRemoved, afterRemoved, onTimeUp:
 		return "requires aura lifecycle context"
-	case beforeStrike, beforeBreak, beforeHitBehind, beforeHeal, beforeDodge, beforeRepeat, beforeUnbreakable, beforeAbsorb, beforeShift, beforeStuck, beforeDodgeCost, beforeDodgeRoom:
+	case beforeStrike, beforeBreak, beforeHitBehind, beforeHit, beforeHeal, beforeDodge, beforeUnbreakable, beforeAbsorb, beforeShift, beforeStuck, beforeDodgeCost, beforeDodgeRoom:
 		return "specialized modifier"
 	}
 	if slices.Contains(stoppable, w) {
@@ -70,7 +70,7 @@ func RuleTriggers() []Trigger {
 		}
 		all = append(all, t)
 	}
-	return append(all, triggerFor(beforeCost, []string{"discount", "surcharge"}), triggerFor(beforeAttack, []string{"damage"}), triggerFor(beforeBlow, []string{"first_hit", "hit_damage"}))
+	return append(all, triggerFor(beforeRepeat, []string{"repeat_attack"}), triggerFor(beforeCost, []string{"discount", "surcharge"}), triggerFor(beforeAttack, []string{"damage"}), triggerFor(beforeScale, []string{"percent"}), triggerFor(beforeBlow, []string{"first_hit", "hit_damage"}))
 }
 
 func triggerFor(w When, actions []string) Trigger {
@@ -78,6 +78,8 @@ func triggerFor(w When, actions []string) Trigger {
 	switch w {
 	case onHealthLoss, onEnemyLoss:
 		t.Values = append(t.Values, "health_before", "health_after", "from_aura", "physical", "fire", "poison", "true_damage")
+	case onAbility, onItem:
+		t.Values = append(t.Values, "is_attack", "is_defensive")
 	case onEnemyMove:
 		t.Values = append(t.Values, "preparation")
 	case beforeBlow:
@@ -89,7 +91,7 @@ func triggerFor(w When, actions []string) Trigger {
 }
 
 func cardContext(t Trigger, w When) Trigger {
-	if slices.Contains([]When{beforeCost, beforeAttack, beforeBlow, onPlay, onAttack, onBlow}, w) {
+	if slices.Contains([]When{beforeRepeat, beforeCost, beforeAttack, beforeScale, beforeBlow, onPlay, onAttack, onBlow}, w) {
 		t.Values = append(t.Values, streaks...)
 	}
 	if slices.Contains([]When{beforeBlow, onAttack, onBlow, onHit, onHurt, onEnemyLoss, onEnemyMove, onKill, onBreak, onPush, onCollide}, w) {
@@ -132,14 +134,14 @@ func (r Rule) Validate() error {
 }
 
 func (r Rule) inputs(t Trigger) error {
-	if !slices.Contains(t.Values, r.Value) {
+	if !t.supports(r.Value) {
 		return fmt.Errorf("%s cannot read %s", r.When, r.Value)
 	}
 	if len(r.Conditions) > 8 {
 		return errors.New("use up to eight conditions")
 	}
 	for _, c := range r.Conditions {
-		if !slices.Contains(t.Values, c.Value) || !slices.Contains(comparisons, c.Op) || c.Number < 0 || c.Number > 1000000 {
+		if !t.supports(c.Value) || !slices.Contains(comparisons, c.Op) || c.Number < 0 || c.Number > 1000000 {
 			return fmt.Errorf("invalid condition on %s for %s", c.Value, r.When)
 		}
 	}
@@ -218,13 +220,13 @@ func (e *Effect) installRule(d *definition, r Rule) {
 
 func (in *interpreter) checkRulesForEffects() error {
 	for _, e := range in.effects {
-		if e.rule == nil || e.rule.Aura == "" {
+		if e.rule == nil {
 			continue
 		}
-		a, ok := in.auras[e.rule.Aura]
-		if !ok || a.hidden {
-			return in.wrong("effect", string(e.ID), ": unknown or private aura %q", e.rule.Aura)
+		if err := in.checkMetrics(*e.rule); err != nil {
+			return in.wrong("effect", string(e.ID), ": %v", err)
 		}
+
 	}
 	return nil
 }

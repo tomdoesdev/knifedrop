@@ -5,6 +5,6 @@
 {"activate":"debug_hook","at":"r1","fails":"can't move"}
 {"activate":"debug_hook","at":"r2"}
 {"reload":true}
-{"play":"debug_hit","at":"r1","expect":{"log":{"by_you":["The Debug Ogre in rank 1 takes 9 damage from Debug Hit (6, +3 Snagging)."]},"enemies":[{"at":"r1","health":37},{"at":"r2","health":46}]}}
+{"play":"debug_hit","at":"r1","expect":{"log":{"by_you":["The Debug Ogre in rank 1 takes 9 damage from Debug Hit (6, +3 Debug Snagging)."]},"enemies":[{"at":"r1","health":37},{"at":"r2","health":46}]}}
 {"reload":true}
 {"play":"debug_hit","at":"r2","expect":{"enemies":[{"at":"r1","health":37},{"at":"r2","health":40}]}}

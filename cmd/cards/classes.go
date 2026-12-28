@@ -43,20 +43,13 @@ type strength struct {
 	N  int    `json:"n"` // 0 if it doesn't have one
 }
 
-// effect is something that could always be true of a class.
-type effect struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	Says string `json:"says"`
-}
-
-func effects(files fs.FS) []effect {
-	all := []effect{}
+func effects(files fs.FS) []pickerOption {
+	all := []pickerOption{}
 	blocks, _ := findBlocks(files, "effect") // the cards were in the same files, so they can be read
 	for id, b := range blocks {
-		all = append(all, effect{id, unquoted(b.value("name")), unquoted(b.value("text"))})
+		all = append(all, pickerOption{id, unquoted(b.value("name")), unquoted(b.value("text"))})
 	}
-	slices.SortFunc(all, func(a, b effect) int { return strings.Compare(a.Name+a.ID, b.Name+b.ID) })
+	slices.SortFunc(all, func(a, b pickerOption) int { return strings.Compare(a.Name+a.ID, b.Name+b.ID) })
 	return all
 }
 

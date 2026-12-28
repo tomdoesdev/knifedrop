@@ -26,7 +26,7 @@ const (
 	EnemyPrepared                    // Name, Text is what it did
 	EnemyWoundUp                     // Name, Text is what it's doing
 	EnemyBroken                      // Name at Target lost what it was winding up for. Text is what it does instead of reeling, if anything
-	EnemyDelayed                     // Name, Amount is how hard it hits now, Blocked is how many turns are left
+	EnemyDelayed                     // Text is the added time, Amount the new damage, Blocked the turns left
 	PlayerAttacked                   // Name is the attacker, Amount got through, Blocked didn't
 	CardAdded                        // Name is a card an enemy put in your discard pile
 	Reshuffled                       // the discard pile became the draw pile
@@ -38,8 +38,8 @@ const (
 	AbilityUsed                      // Text
 
 	// These come from a run, not a fight.
-	FightStarted    // Amount is its number
-	ItemFound       // Name
+	FightStarted // Amount is its number
+	ItemFound
 	StillStrained   // Amount is how many Strains you've come out of the fight with
 	StrainRested    // Amount is how many are left
 	MemoriesGained  // Amount
@@ -51,6 +51,7 @@ const (
 	Rested
 	RunEnded      // Name is the outcome
 	PlayedAgain   // Name, Text is why
+	BlockKept     // your turn started, and Amount of your block became permanent
 	BreathKept    // you overexerted, but it didn't lock anything. Text is why
 	PipsLocked    // Amount, and Blocked is how many you can still use
 	PipsBack      // Amount, Blocked is how many you can use now, and Text is there if that's all of them
@@ -92,8 +93,9 @@ const (
 	FragmentsOffered // Amount is how many you can take
 	RolledAgain      // for other fragments
 	FragmentFound    // Name, Text is its class
-	SecondClass      // Name
+	NewClass         // Name
 	CardChosen       // Name
+	SpareKept        // Name is a piece you already have
 	CardImbued       // Name, Text is the memory fragment
 	CardStarred      // Name, Amount is how many stars it has now
 	CardForgotten    // Name

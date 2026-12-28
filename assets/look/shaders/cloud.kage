@@ -1,0 +1,40 @@
+//kage:unit pixels
+
+package main
+
+// A few small puffs of something nasty, coming off someone. It's there for whole fights, so it stays thin
+// and leaves the person easy to see. cmd/game/flares.go says what custom is.
+
+var Much float  // how strong it is, from 0 to 1
+var Front float // 1 for the puffs in front of them, and 0 for the ones behind
+
+func hash(n float) float { return fract(sin(n*127.1) * 43758.5453) }
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t, seed := vec2(custom.x*2-1, -custom.y), custom.z, custom.w+Front*11
+	puff, top := 0.0, 0.0
+	for i := 0; i < 3; i++ {
+		n := float(i)
+		if n >= Front+Much*2 {
+			break
+		}
+		life := t + hash(n+seed)
+		turn, q := floor(life), fract(life)
+		s := seed + n*3.1 + turn*1.7
+		// They come off either side, so they never cover a face, and they show on someone who's green.
+		side := sign(fract((n+Front)/2) - .25)
+		at := vec2(side*(.2+.16*hash(s)+q*.06), -.45+hash(s+5)*.5+q*.5)
+		at.x += sin(q*4+s*9) * .09
+		away := p - at
+		size := (.07 + .06*hash(s+9)) * sqrt(sin(3.14159*min(1, q*.9+.1)))
+		// Three circles make a lumpy one.
+		far := min(length(away), min(length(away-vec2(size*.75, -size*.2))+size*.25, length(away+vec2(size*.7, size*.25))+size*.3))
+		there := (1 - smoothstep(size*.9, size, far)) * (1 - smoothstep(.55, 1, q))
+		if there > puff {
+			puff = there
+			top = smoothstep(-.1, .1, away.y/max(size, .001)+away.x/max(size, .001)*-.4-.1)
+		}
+	}
+	c := mix(color.rgb*.62, color.rgb, top)
+	return vec4(c, color.a) * puff * .68
+}

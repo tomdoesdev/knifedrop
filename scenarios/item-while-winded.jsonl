@@ -1,0 +1,4 @@
+{"note":"You can still use an item on a turn you've lost."}
+{"setup":{"seed":1,"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"health":46,"locked":7,"exertion":1,"hand":["debug_hit"],"enemies":[{"id":"debug_skeleton","at":"r1","step":1}],"equipped":["debug_shield"]}}
+{"play":"debug_hit","expect":{"winded":true,"health":42}}
+{"expect":{"health":42,"item":false,"block":5},"activate":"debug_shield"}

@@ -4,7 +4,7 @@
 
 ![Marta stands under a lit lantern, chained to the wall of a cell. Pip is asleep in the dark. Along the bottom is what Marta can do.](built/who.png)
 
-Everyone starts asleep in the dark. Point at someone to wake them, and the panel says what they can do. Click to choose them, then choose **Go on**. You can also use the left and right arrows, then **Enter**.
+Everyone starts asleep in the dark. Point at someone to light the lantern over them, and the panel says what they can do. Click to choose them, and they stand up. Then choose **Go on**. You can also use the left and right arrows, then **Enter**.
 
 Everyone needs the poses in [cell.lua](../../assets/look/moves/cell.lua) to sit down and get up.
 

@@ -28,6 +28,25 @@ echo 'wait 500; point 960 950; wait 700; shot fight.png' | mise run game -- -rep
 
 See also [profiling](../cmd/game/probe.go) and [sound settings](sound.md#playing-it).
 
+## Test anything without playing up to it
+
+Press the key under Escape in the game, which is `~` or `§` on most keyboards. That opens the test menu. From there you can:
+
+- add any card or piece of equipment, with any number of stars
+- put any memory fragment in a card, or carry it
+- give yourself any effect
+- change your health, memories, threat and slots
+- swap your adventurer, class or whole deck
+- go straight to any stop on the map, or get the stair to it
+
+During a fight, a card you add goes into your hand. You can also win the fight, or get back your exertion, ability and charges. Your adventurer, class and stars only change between fights.
+
+If you open the menu from the title screen, it starts a new run that’s never saved. Your real run is still there afterwards. If you open it during your real run, that run changes.
+
+In the terminal, type `help cheat` to see the same changes as commands. In a scenario, use a `cheat` line, such as `{"cheat":{"do":"card","id":"debug_hit"}}`. [CheatKind](../sim/cheat.go) lists them all, and [this scenario](../scenarios/cheat-building-a-character.jsonl) uses most of them.
+
+Cheats are recorded like any other move, so you can replay a run that used them. `mise run build` leaves the menu out of the game you ship.
+
 ## Check a change
 
 Run `mise run check` for vet, lint and tests, including [scenario replay](../headless/headless_test.go). Run `mise run fix` for formatting. To run checks before each commit and push, install the optional hooks with `mise run hooks`. They check unstaged changes too.

@@ -1,7 +1,0 @@
-{"note":"Equipment and your ability share one quick action per turn."}
-{"setup":{"seed":1,"adventurer":"debug_marta","hand":["debug_hit"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_skeleton","at":"r1","step":1}],"equipped":["debug_shield","debug_boots"]}}
-{"activate":"debug_boots","expect":{"quick":false,"exertion":0,"charges":[2,1]}}
-{"fails":"already used your quick action","activate":"debug_shield"}
-{"ability":true,"fails":"already used your quick action"}
-{"end":true,"expect":{"quick":true}}
-{"activate":"debug_shield"}

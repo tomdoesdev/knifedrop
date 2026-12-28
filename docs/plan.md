@@ -17,7 +17,7 @@ Ask someone to play a full run. Watch what they choose and ask why. A [recorded 
 
 If the run drags, separate time spent deciding from time spent waiting. Try the [stair playtest](hollow-stair-plan.md) to see whether reading a route slows people down.
 
-## 2. Compare two second classes
+## 2. Compare two mixes of classes
 
 Give 2 players the same map and the same starting deck. Ask one to go after the Stormcaller, and the other the Red Butcher.
 

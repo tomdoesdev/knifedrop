@@ -1,0 +1,7 @@
+{"note":"A finished piece isn't offered, so there can be fewer than 3 to choose from."}
+{"run":{"seed":1,"deck":["debug_hit","debug_gauntlet","debug_hook","debug_shield","debug_sword","debug_boots","debug_bell","debug_knuckles","debug_axe","debug_gauntlet","debug_hook","debug_shield","debug_sword","debug_boots","debug_bell","debug_knuckles","debug_axe","debug_gauntlet","debug_hook","debug_shield","debug_sword","debug_boots","debug_bell","debug_knuckles","debug_axe","debug_gauntlet","debug_hook","debug_shield","debug_sword","debug_boots","debug_bell","debug_knuckles","debug_axe","debug_gauntlet","debug_hook","debug_shield","debug_sword","debug_boots","debug_bell","debug_knuckles","debug_axe","debug_gauntlet","debug_hook","debug_shield","debug_sword","debug_boots","debug_bell","debug_knuckles"],"delve":{"id":"debug_dungeon","path":["debug_vault"],"shape":{"columns":1,"rows":1},"row":["debug_passage"],"links":[]}}}
+{"select":1}
+{"commit":true}
+{"walk":true}
+{"open":true,"expect":{"run":{"delve":{"offer":1,"copies":["debug_axe"]}}}}
+{"pick":"debug_axe","expect":{"said":["You put a spare Debug Axe in your inventory","Memories: +4"],"run":{"memories":4,"delve":{"phase":"map"}}}}

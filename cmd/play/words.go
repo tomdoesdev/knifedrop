@@ -19,8 +19,9 @@ const help = `The Hollow Stair
   undo                 take back your last pick
   commit               start walking, once you've picked a card from every row
   walk                 go on to the next card on your route
-  equip buckler        put equipment in a slot before you walk, so you start fights with it.
-                       To put it back in your deck, use "unequip buckler"
+  equip war horn       put equipment in a slot, so you start fights with it. You can do this
+                       here or on the map. To put it back in your deck, use "unequip war horn"
+  merge war horn       use up spare copies to give your equipment another star
   pick grit            take a card or memory fragment you've been offered, or "pick none"
   reroll               ask for other memory fragments. You can do this once
   If you have two of a card, add its number, such as "force rats#12 13"
@@ -32,6 +33,8 @@ The map
   take dream on punch  the same, for one of your cards
   take catch the echo copy ember
                        the same, for one of your memory fragments
+  take war horn give shepherds crook shepherds crook
+                       swap spare copies for equipment on sale, instead of paying
 
 Your cards, any time between fights
   imbue ember into punch
@@ -42,14 +45,15 @@ Fighting
   play punch r1        play a card on an enemy. If there's only one, you can leave out the rank
   play lightning choose absorb
                        use Lightning on yourself, if you have an effect that lets you
-  move totem r3        move something you've placed, if you have an effect that lets you
+  move totem r3        move something you've placed, if you have an effect that lets you.
+                       It takes the place of your ability this turn
   play grit choose find punch roundhouse
                        choose what a card does, and which cards to find
-  activate hookblade r2
-                       use a charge and your quick action
-  play buckler         wear equipment from your hand for this fight. It doesn't need a slot
+  activate grudge plate r2
+                       use a charge from equipment you're wearing. You can use one item each turn
+  play war horn        wear equipment from your hand for this fight. It's free, and doesn't need a slot
   clear daze punch     clear a negative card, by discarding the cards you name
-  ability              use your adventurer's ability
+  ability [r2]         use your adventurer's ability, aiming if needed
   end                  end your turn
 
 Looking
@@ -57,6 +61,7 @@ Looking
   log                  see what has happened in this fight, and why
   signs                see what everything does, as the symbols in the real game
   look, map, classes, deck, piles, help, quit
+  help cheat           see how to change your run, to test something
 
 A line from a scenario works too, such as {"walk":true}.
 `
@@ -72,6 +77,7 @@ var plain = map[string]headless.Line{
 var named = map[string]func(name string) headless.Line{
 	"equip":   func(name string) headless.Line { return headless.Line{Equip: headless.CardRef(name)} },
 	"unequip": func(name string) headless.Line { return headless.Line{Unequip: headless.CardRef(name)} },
+	"merge":   func(name string) headless.Line { return headless.Line{Merge: headless.CardRef(name)} },
 	"pick":    func(name string) headless.Line { return headless.Line{Pick: headless.CardRef(name)} },
 }
 
@@ -89,9 +95,11 @@ func read(text string) (headless.Line, error) {
 		return readPlain(word)
 	}
 	if line, ok := named[word]; ok {
-		return line(strings.Join(rest, "_")), nil // so "iron boots" works
+		return line(strings.Join(rest, "_")), nil // so "war horn" works
 	}
 	switch word {
+	case "cheat":
+		return readCheat(rest)
 	case "clear":
 		return headless.Line{Clear: headless.CardRef(rest[0]), Discard: cards[headless.CardRef](rest[1:])}, nil
 	case "move":
@@ -106,6 +114,8 @@ func read(text string) (headless.Line, error) {
 		return readGo(rest)
 	case "play":
 		return readUse(headless.Line{Play: headless.CardRef(rest[0])}, rest[1:])
+	case "ability":
+		return readUse(headless.Line{Ability: true}, rest)
 	case "activate":
 		return readUse(headless.Line{Activate: headless.CardRef(rest[0])}, rest[1:])
 	}
@@ -186,6 +196,8 @@ func write(l headless.Line) string {
 // verb is what to do, and what with.
 func verb(l headless.Line) []any {
 	switch {
+	case l.Cheat != nil:
+		return cheatWords(*l.Cheat)
 	case l.Move != "":
 		return []any{"move", l.Move}
 	case l.Imbue != "":
@@ -206,6 +218,8 @@ func verb(l headless.Line) []any {
 		return []any{"equip", l.Equip}
 	case l.Unequip != "":
 		return []any{"unequip", l.Unequip}
+	case l.Merge != "":
+		return []any{"merge", l.Merge}
 	case l.Pick != "":
 		return []any{"pick", l.Pick}
 	case l.Play != "":

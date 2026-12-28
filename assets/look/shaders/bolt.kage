@@ -1,0 +1,39 @@
+//kage:unit pixels
+
+package main
+
+// Lightning, from the left of the box to the right. cmd/game/flares.go says what custom is.
+
+var Long float // how many times longer the box is than it's wide
+
+func hash(n float) float { return fract(sin(n*127.1) * 43758.5453) }
+
+// jag goes up and down in straight lines, from -1 to 1.
+func jag(x, seed float) float {
+	i := floor(x)
+	return mix(hash(i+seed), hash(i+1+seed), fract(x))*2 - 1
+}
+
+// path is where the lightning is across the box. It's always in the middle at both ends.
+func path(u, seed float) float {
+	ends := min(1, min(u, 1-u)*5)
+	x := u * Long
+	return (jag(x*2.5, seed)*.34 + jag(x*7, seed+31)*.14 + jag(x*17, seed+67)*.05) * ends
+}
+
+func light(far, thick float) float { return 1 - smoothstep(thick*.4, thick, far) }
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	u, v, t, seed := custom.x, custom.y, custom.z, custom.w
+	if u > t*7 {
+		return vec4(0) // it hasn't got there yet
+	}
+	seed += floor(t*4) * 13 // it finds another way a few times
+	far := abs(v - path(u, seed))
+	fork := abs(v - path(u, seed)*.4 - path(u, seed+101)*1.3)
+
+	core := light(far, .075) + light(fork, .035)*.6
+	glow := exp(-far*6)*.75 + exp(-fork*11)*.3
+	edge := (1 - smoothstep(.7, 1, abs(v))) * (1 - smoothstep(.3, 1, t))
+	return (vec4(color.a)*core + color*glow) * edge
+}

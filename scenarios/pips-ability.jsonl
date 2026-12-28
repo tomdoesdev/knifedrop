@@ -1,7 +1,7 @@
-{"note":"Light Fingers draws one bonus card once per combat and spends the shared quick action."}
+{"note":"Light Fingers draws one bonus card once a fight. You can still use an item in the same turn."}
 {"setup":{"seed":1,"adventurer":"debug_pip","health":30,"hand":["debug_block"],"draw":["debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","step":1}],"equipped":["debug_shield"]}}
-{"ability":true,"expect":{"hand":["debug_block","debug_block"],"quick":false}}
-{"activate":"debug_shield","fails":"already used your quick action"}
+{"ability":true,"expect":{"hand":["debug_block","debug_block"],"ability":false,"item":true}}
+{"activate":"debug_shield","expect":{"block":5,"charges":[1],"item":false}}
 {"end":true}
 {"ability":true,"fails":"this fight"}
-{"activate":"debug_shield","expect":{"charges":[1]}}
+{"activate":"debug_shield","expect":{"charges":[0]}}

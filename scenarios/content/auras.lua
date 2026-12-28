@@ -347,7 +347,7 @@ effect {
 aura { id = "debug_shifting_ground", name = "Debug Shifting ground", max_stacks = 1, effects = { debug_shifting = true } }
 effect {
   id = "debug_shifting", name = "Debug Shifting",
-  text = "you can use your quick action to move something you have placed",
+  text = "instead of your ability, you can move something you have placed",
   before_shift = function() return 5 end,
   signs = { "quick > step" },
 }
@@ -412,18 +412,6 @@ aura {
   effects = { slower = 1, short_of_breath = 1 },
 }
 
-effect {
-  id = "pinned", name = "Pinned", bad = true,
-  text = "can't move, dodge, or Sidestep",
-  before_step = { stop() },
-  signs = { "no step" },
-  before_applied = function(game, who) return not game:has(who, "unshaken") end,
-}
-aura {
-  id = "immobilized", name = "Immobilized", lasts = 1, more = "lasts_longer",
-  effects = { pinned = true },
-}
-
 -- Only if the time runs out, so it's no use on someone who's about to die.
 effect {
   id = "explosive", name = "Explosion", bad = true,
@@ -449,3 +437,21 @@ aura {
   id = "debug_cinder_burn", name = "Debug Burning", max_stacks = 99, lasts = 3, more = "starts_again",
   effects = { debug_cinder_burn = 1 },
 }
+
+-- Guarding, and the kind of taunting that covers everyone behind.
+
+effect {
+  id = "debug_guarded", name = "Debug Guarded", text = "hits on it do {n}% less damage",
+  before_hit = function(game, me, hit) return math.floor(hit.size * hit.amount / 100) end, signs = { "hurt > block" },
+}
+aura { id = "debug_guarded", name = "Debug Guarded", lasts = 3, ends = "guard", effects = { debug_guarded = 75 } }
+
+-- Nobody can protect anyone while they're off balance or losing a turn. So break its move or Stun it,
+-- and you open up everyone behind.
+effect {
+  id = "sheltering", name = "Sheltering",
+  text = "hits on anyone behind it do {n}% less damage, unless it's off balance or Stunned",
+  before_hit_behind = function(game, me, hit) return math.floor(hit.size * hit.amount / 100) end,
+  signs = { "others > block" },
+}
+aura { id = "taunting", name = "Taunting", effects = { sheltering = 75 } }

@@ -19,6 +19,7 @@ const (
 	Ethereal   Keyword = "ethereal"
 	Expend     Keyword = "expend"
 	Purge      Keyword = "purge"
+	Movement   Keyword = "movement"
 )
 
 // Name is what it's called on a card.
@@ -38,6 +39,7 @@ var keywords = []meaning{
 	{Ethereal, "removed for the rest of the fight if you don't play it this turn"},
 	{Expend, "removed for the rest of the fight once you play it"},
 	{Purge, "removed for the rest of the run once you play it"},
+	{Movement, "you must be able to move to use this"},
 }
 
 // EveryKeyword is all of them, in order.
@@ -104,6 +106,7 @@ type rewording struct {
 
 // keywordSigns is the closest there is to each of them, for an effect that gives you one.
 var keywordSigns = map[Keyword]Signs{
+	Movement:   means(SignStepping),
 	Unplayable: means(SignNo, SignExerting), Innate: means(SignStarting), Retain: means(SignHoldingOn),
 	Ethereal: means(SignEnding, SignNo), Expend: means(SignNo, SignDrawing), Purge: means(SignNo, SignDrawing),
 }
@@ -123,7 +126,7 @@ func (r rewording) signs() Signs {
 func (r rewording) covers(id CardID, k CardKind) bool {
 	shape := k.Shape()
 	return slices.ContainsFunc(r.who, func(who string) bool {
-		return who == string(id) || who == string(shape) || who == everyKind && shape != Junk
+		return who == string(id) || k.CountsAs(Shape(who)) || who == everyKind && shape != Junk
 	})
 }
 

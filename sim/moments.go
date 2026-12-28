@@ -40,6 +40,8 @@ const (
 	onUnhurt     When = "on_unhurt"    // everyone's had a turn, and no attack hurt you
 	onKill       When = "on_kill"      // someone's died
 	onHit        When = "on_hit"       // you've hit one enemy, whether that was a card, a strike, or hitting back
+	onGuarded    When = "on_guarded"   // your block or Protection stopped some of an attack
+	onMoved      When = "on_moved"     // a card of yours has moved someone. It's once a card, after you've paid for it
 	onPush       When = "on_push"      // you've pushed someone back, and they're where they've ended up
 	onCollide    When = "on_collide"   // you've pushed two enemies together, once for each of them
 	onChain      When = "on_chain"     // you've finished a chain
@@ -66,11 +68,13 @@ const (
 
 	// These are questions, which a script answers with a number.
 	beforeAttack    When = "before_attack"     // how much more does each blow of their attack do?
+	beforeScale     When = "before_scale"      // and what percentage more does each blow of your attack do, on top of all that?
 	beforeBlow      When = "before_blow"       // and how much more to whoever you're about to hit?
 	beforeStrike    When = "before_strike"     // how much more does a strike do?
 	beforeBreak     When = "before_break"      // how much more does your blow count for, towards breaking an attack?
 	beforeCost      When = "before_cost"       // how much less does a card cost?
 	beforeHitBehind When = "before_hit_behind" // how much of a hit on someone behind them does it stop?
+	beforeHit       When = "before_hit"        // how much of a hit on them does it stop?
 	beforeHeal      When = "before_heal"       // how much of some healing don't they get?
 
 	// With these, nothing answering means that you can't.
@@ -78,7 +82,7 @@ const (
 	beforeRepeat      When = "before_repeat"      // does your attack happen again? Anything but 0 means that it does
 	beforeUnbreakable When = "before_unbreakable" // how much damage breaks an attack that you couldn't?
 	beforeAbsorb      When = "before_absorb"      // how much exertion do you get back for taking in a strike yourself?
-	beforeShift       When = "before_shift"       // how far can your quick action move something you've put in the line?
+	beforeShift       When = "before_shift"       // how far can you move something you've put in the line, instead of using your ability?
 	beforeStuck       When = "before_stuck"       // how much damage does a card that gets in your way do, if you play it as an attack?
 
 	// And with these, it means that there's no limit.
@@ -124,6 +128,7 @@ var moments = []momentKind{
 	{when: onBlind}, {when: onDodge},
 	{when: onHurt, size: "how much got through"},
 	{when: onUnhurt, nobody: true},
+	{when: onGuarded, size: "how much your block and Protection stopped"}, {when: onMoved, nobody: true},
 	{when: onKill, size: "how much of the blow was left over"},
 	{when: onHit, size: "how hard you hit, before anything of theirs changes it"},
 	{when: onPush}, {when: onCollide}, {when: onPlay, nobody: true},
@@ -135,7 +140,7 @@ var moments = []momentKind{
 
 // asked is the moments that are only asked about. Most are asked again and again, to show
 // you what would happen, so only before_blow can be once a turn.
-var asked = []When{beforeAttack, beforeBlow, beforeStrike, beforeBreak, beforeCost, beforeHitBehind, beforeHeal,
+var asked = []When{beforeAttack, beforeScale, beforeBlow, beforeStrike, beforeBreak, beforeCost, beforeHitBehind, beforeHit, beforeHeal,
 	beforeDodge, beforeRepeat, beforeUnbreakable, beforeAbsorb, beforeShift, beforeStuck, beforeDodgeCost, beforeDodgeRoom}
 
 // attacking is what there is to know about an attack before it's aimed at anyone, whoever's it is.
@@ -170,11 +175,14 @@ type moment struct {
 	moved bool       // you've moved them this turn
 	near  [2]Subject // whoever was on either side of them, or You for anywhere empty
 
-	attack   attacking // only as an attack's worked out
-	isAttack bool      // the card that costs something is one
+	attack    attacking  // only as an attack's worked out
+	quickRole CombatRole // active ability or equipment action, distinct from playing its card
+	isAttack  bool       // the card that costs something is one
 
-	card bool      // it's a card or an item doing something, and not an aura
-	hit  []Subject // everyone that card is aimed at
+	card    bool      // it's a card or an item doing something, and not an aura
+	instead int       // conditional amount for just this step
+	struck  []Subject // distinct enemies hit during this action list
+	hit     []Subject // everyone that card is aimed at
 }
 
 // rank is where the enemy it's about is now, or nowhere if they've died.
@@ -388,10 +396,10 @@ func (f *Fight) inTheNameOf(who Subject, r reaction, m moment, do func(moment)) 
 	if f.reacting++; f.reacting > tooDeep {
 		panic(fmt.Sprintf("aura %s: it never stops setting itself off", r.aura.ID))
 	}
-	was, cause := f.source, f.cause
-	f.source, f.cause = source{name: string(r.aura.ID), enemy: who}, r.part.Name
+	was, cause, about := f.source, f.cause, f.reactsTo
+	f.source, f.cause, f.reactsTo = source{name: string(r.aura.ID), enemy: who}, r.part.Name, m.them
 	f.withBonus(nil, func() { do(r.told(m)) })
-	f.source, f.cause = was, cause
+	f.source, f.cause, f.reactsTo = was, cause, about
 	f.reacting--
 }
 

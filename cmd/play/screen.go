@@ -33,6 +33,14 @@ func whereabouts(row *player.Row) string {
 	return fmt.Sprintf("%s, round %d", level, row.Round)
 }
 
+// block says how much of it is permanent, if any is.
+func block(v player.View) string {
+	if v.KeptBlock == 0 {
+		return fmt.Sprintf("Block %d", v.Block)
+	}
+	return fmt.Sprintf("Block %d (%d permanent)", v.Block, v.KeptBlock)
+}
+
 func (s screen) draw() {
 	v := s.v
 	threat := fmt.Sprintf("Threat %d", v.Threat)
@@ -42,7 +50,7 @@ func (s screen) draw() {
 	}
 	health := fmt.Sprintf("Health %d of %d", v.Health, v.MaxHealth)
 	if !v.Between {
-		health += fmt.Sprintf("   Block %d", v.Block)
+		health += "   " + block(v)
 	}
 	s.say("%s   %s   %s", v.Adventurer.Name, health, threat)
 	if v.Strains > 0 || v.Exhaustion > 0 {
@@ -81,14 +89,14 @@ func (s screen) fight() {
 	s.dodging()
 	s.footing()
 	if v.Winded {
-		s.say("All your exertion is locked. You can only use your quick action, then end your turn. You get all of it back next turn")
+		s.say("All your exertion is locked. You can only use an item or your ability, then end your turn. You get all of it back next turn")
 	}
 	if v.Warning != "" {
 		s.say("%s", v.Warning)
 	}
 	s.say("\nEnemies, from front to back. Close attacks come from the front %d ranks. Ranged attacks come from the back %d:", v.FrontRanks, v.BackRanks)
 	for _, e := range v.Enemies {
-		s.say("  %s  %s, health %d of %d: %s%s%s%s", e.At, e.Name, e.Health, e.MaxHealth, e.Plan, breaks(e), auras(e.Auras), sheltered(e))
+		s.say("  %s  %s, health %d of %d: %s%s%s%s", e.At, e.Name, e.Health, e.MaxHealth, e.Plan, breaks(e), auras(e.Auras), sheltered(e)+guarding(e))
 	}
 	if len(v.Waiting) > 0 {
 		s.say("  Waiting behind them: %s", strings.Join(v.Waiting, ", "))
@@ -152,7 +160,15 @@ func breaks(e player.Enemy) string {
 	return fmt.Sprintf(". Do %d damage to break it", e.Breaks)
 }
 
-// sheltered says if your hits won't do much, because of someone in front.
+// guarding says who it's about to guard.
+func guarding(e player.Enemy) string {
+	if e.Guards == "" {
+		return ""
+	}
+	return ". It will guard the " + e.Guards
+}
+
+// sheltered says if your hits won't do much, because someone's taking them.
 func sheltered(e player.Enemy) string {
 	if text := e.Shelter.Describe(); text != "" {
 		return ". " + text
@@ -190,7 +206,7 @@ func (s screen) held() {
 			s.row("Wearing "+string(c.ID), c.Name+". "+c.Text)
 			continue
 		}
-		s.card("activate", itemName(v.Equipped, c), c)
+		s.card("activate", string(c.ID), c)
 	}
 	s.notes(slices.Concat(notesOn(v.Hand), notesOn(v.Equipped)))
 }
@@ -219,29 +235,27 @@ func (s screen) otherwise() {
 	v := s.v
 	s.say("You can also:")
 	if v.CanAbility {
-		s.row("ability", v.Adventurer.AbilityName+": "+v.Adventurer.Ability)
+		s.row("ability", fmt.Sprintf("%s (%d left): %s", v.Adventurer.AbilityName, v.AbilityLeft, v.Adventurer.Ability))
 	}
 	s.row("end", "End your turn")
-	switch {
-	case !v.Quick:
-		s.say("You've used your quick action")
+	if v.UsedItem {
+		s.say("You've used an item this turn")
+	}
+	if v.UsedAbility {
+		s.say("You've used your ability this turn")
 	}
 }
 
-// itemName is what you'd type for something on your equipment, which only needs a number
-// if there's another like it.
-func itemName(equipment []player.Card, c player.Card) string {
-	if slices.ContainsFunc(equipment, func(o player.Card) bool { return o.ID == c.ID && o.Num != c.Num }) {
-		return fmt.Sprintf("%s#%d", c.ID, c.Num)
+// costing leaves out equipment, which is always free.
+func costing(item bool, cost int) string {
+	if item {
+		return ""
 	}
-	return string(c.ID)
+	return fmt.Sprintf("Costs %d. ", cost)
 }
 
 // handName only needs a number for a bonus card, if you have one of your own as well.
 func handName(hand []player.Card, c player.Card) string {
-	if c.Item {
-		return itemName(hand, c)
-	}
 	if c.BonusCard && slices.ContainsFunc(hand, func(o player.Card) bool { return o.ID == c.ID && !o.BonusCard }) {
 		return fmt.Sprintf("%s#%d", c.ID, c.Num)
 	}
@@ -252,7 +266,7 @@ func handName(hand []player.Card, c player.Card) string {
 func (s screen) card(verb, name string, c player.Card) {
 	typed, about := verb+" "+name, c.Name+". "
 	if !c.Quick && !c.Negative {
-		about += fmt.Sprintf("Costs %d. ", c.Cost)
+		about += costing(c.Item, c.Cost)
 	}
 	about += withCritical(c.Text, c.Super)
 	if c.Quick {
@@ -391,7 +405,7 @@ func (s screen) deck() {
 		if c.Cleared > 0 {
 			cleared = fmt.Sprintf(", %d cleared", c.Cleared)
 		}
-		s.say("  %d %-18s Costs %d. %s (%s%s)", c.Count, c.ID, c.Cost, withCritical(c.Text, c.Super), c.From, cleared)
+		s.say("  %d %-18s %s%s (%s%s)", c.Count, c.ID, costing(c.Item, c.Cost), withCritical(c.Text, c.Super), c.From, cleared)
 	}
 	s.notes(notesIn(s.v.Deck))
 }
@@ -443,15 +457,16 @@ func auras(all []player.Aura) string {
 	return text
 }
 
-// loadout only offers changes while setting out a board.
+// loadout only offers changes while you plan a stair, or on the map.
 func (s screen) loadout(edit bool) {
 	s.say("Equipment slots used: %d of %d", len(s.v.Equipped), s.v.Slots)
 	for _, c := range s.v.Equipped {
 		typed := "Wearing " + string(c.ID)
 		if edit {
-			typed = "unequip " + itemName(s.v.Equipped, c)
+			typed = "unequip " + string(c.ID)
 		}
 		s.row(typed, c.Name+". "+c.Text)
+		s.merging(c, edit)
 	}
 	if edit {
 		s.pack()
@@ -460,12 +475,23 @@ func (s screen) loadout(edit bool) {
 
 func (s screen) pack() {
 	for _, c := range s.v.Pack {
-		name := itemName(s.v.Pack, c)
-		about := fmt.Sprintf("%s. Costs %d. %s", c.Name, c.Cost, c.Text)
+		about := c.Name + ". " + c.Text
 		if c.Playable {
-			s.row("equip "+name, about)
+			s.row("equip "+string(c.ID), about)
 		} else {
-			s.row("("+name+")", about+" (no free slot)")
+			s.row("("+string(c.ID)+")", about+" (no free slot)")
 		}
+		s.merging(c, true)
+	}
+}
+
+// merging is how many spares you have of a piece, and whether you could use them.
+func (s screen) merging(c player.Card, edit bool) {
+	if !edit || c.Copies.Spares == 0 {
+		return
+	}
+	s.say("      %s", c.Copies.Describe())
+	if c.Copies.Can {
+		s.row("merge "+string(c.ID), fmt.Sprintf("Use %d spares to give it another star", c.Copies.Needs))
 	}
 }

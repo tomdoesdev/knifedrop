@@ -13,14 +13,15 @@ resources="$app/Contents/Resources"
 mkdir -p "$app/Contents/MacOS" "$resources"
 rsync -a --exclude='.*' assets "$resources/"
 
+# "shipped" turns off the test menu.
 echo "Building Windows x64"
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -H=windowsgui" -o "$work/Knifedrop.exe" ./cmd/game
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -H=windowsgui -X main.shipped=yes" -o "$work/Knifedrop.exe" ./cmd/game
 zip -qj "$work/windows.zip" "$work/Knifedrop.exe"
 (cd "$resources" && zip -qr "$work/windows.zip" assets)
 
 for arch in arm64 amd64; do
     echo "Building macOS $arch"
-    GOOS=darwin GOARCH=$arch CGO_ENABLED=1 go build -trimpath -ldflags="-s -w" -o "$work/$arch" ./cmd/game
+    GOOS=darwin GOARCH=$arch CGO_ENABLED=1 go build -trimpath -ldflags="-s -w -X main.shipped=yes" -o "$work/$arch" ./cmd/game
 done
 lipo -create "$work/arm64" "$work/amd64" -output "$app/Contents/MacOS/Knifedrop"
 cp cmd/game/Info.plist "$app/Contents/"

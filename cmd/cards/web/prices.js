@@ -1,5 +1,6 @@
 // The Prices tab. It changes what everything's worth, and shows which cards that moves. Like
 // the cards, nothing's written to a file until you save.
+import { actionBar, formSection, previewQueue } from "./editor.js";
 import { kindOf, titleOf } from "./deeds.js";
 import { make } from "./make.js";
 import { picker } from "./picker.js";
@@ -17,6 +18,9 @@ const groups = [
 // names is for anything that isn't an aura, or something you can add to a card.
 const names = {
   "effects.damage": "Deal damage",
+  "effects.push": "Push back (per move)",
+  "effects.drag": "Pull forward (per move)",
+  "effects.step_past": "Swap enemies (per swap)",
   "effects.discount": "Make a card cost 1 less",
   "effects.loud": "Add threat",
   "multiply.front": "A bonus in ranks 1 and 2",
@@ -68,12 +72,16 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
     return [...all.values()];
   }
 
+  const queue = previewQueue();
   function set(price, value) {
     const was = savedPrice(price)?.value ?? null;
     if (value === was) drafts.delete(keyOf(price));
     else drafts.set(keyOf(price), { group: price.group, name: price.name, value, was });
     message = "";
-    attempt();
+    attempts++;
+    trial = null;
+    result();
+    queue.run(attempt, true);
   }
 
   // attempt only listens to the answer about the newest prices.
@@ -110,7 +118,7 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
       compare();
     });
     compare();
-    return make("div", { class: "price" }, make("label", { for: id }, nameOf(price)), make("span", {}, was, input),
+    return make("div", { class: "price", "data-missing": before === undefined }, make("label", { for: id }, nameOf(price)), make("span", {}, was, input),
       says ? make("p", { id: `${id}-says`, class: "quiet small" }, says) : "");
   }
 
@@ -122,10 +130,17 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
   // unpriced is every fragment that has no price yet. They aren't needed for a card's score.
   const unpriced = () => state.classes.flatMap((one) => one.fragments).filter(({ id }) => !savedPrice({ group: "fragments", name: id }));
 
+  // Keep a category on each group so filtering doesn't rebuild its inputs.
+  function priceGroup(id, title, ...children) {
+    const group = formSection(title, ...children);
+    group.dataset.category = id;
+    return group;
+  }
+
   function section({ id, title, says }, needed) {
-    const mine = state.prices[id].map((price) => row({ group: id, name: price.name }, price.note && sentence(price.note)));
+    const mine = state.prices[id].filter(p => !needed.has(id + "." + p.name)).map((price) => row({ group: id, name: price.name }, price.note && sentence(price.note)));
     const fresh = [...added].filter((name) => id === "auras" && !needed.has(`auras.${name}`)).map((name) => row({ group: id, name }, sentence(auraOf(name).says)));
-    return [make("h3", {}, title), make("p", { class: "quiet small" }, says), ...mine, ...fresh, ...(id === "fragments" ? unpriced().map((one) => row({ group: id, name: one.id }, sentence(one.says))) : []), id === "auras" ? adder(needed) : ""];
+    return priceGroup(id, title, make("p", { class: "quiet small" }, says), ...mine, ...fresh, ...(id === "fragments" ? unpriced().filter(f => !needed.has("fragments." + f.id)).map((one) => row({ group: id, name: one.id }, sentence(one.says))) : []), id === "auras" ? adder(needed) : "");
   }
 
   // adder is for pricing an aura before any card uses it.
@@ -139,17 +154,50 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
     }));
   }
 
-  // show draws the form, and goes to a price if you say which.
+  // Filter the mounted rows so searches never discard a partly typed price.
+  let category = "", search = "";
   function show(key) {
+    if (key) { category = ""; search = ""; }
     const wanted = needs();
     const needed = new Set(wanted.map(keyOf));
-    const first = wanted.length === 0 ? [] : [make("h3", {}, "Needs a price"),
-      make("p", { class: "quiet small" }, "These cards can’t be scored until you say what this is worth. For an aura, that’s the points for 1 stack, for 1 turn."),
-      ...wanted.map((price) => row(price, usedBy(price)))];
-    document.getElementById("form").replaceChildren(make("h2", {}, "Prices"),
-      make("p", { class: "quiet" }, "1 point is worth 1 damage to 1 enemy. Everything else is compared with that."),
-      ...first, ...groups.flatMap((group) => section(group, needed)));
-    if (key) document.querySelector(`[data-price="${key}"]`)?.focus();
+    const first = wanted.length && priceGroup("missing", "Needed to score cards",
+      make("p", { class: "quiet small" }, "These cards need a price before they can be scored."),
+      ...wanted.map(price => row(price, usedBy(price))));
+    const sections = [first, ...groups.map(group => section(group, needed))].filter(Boolean);
+    const form = document.getElementById("form");
+    const none = make("p", { class: "quiet" }, "No matching prices.");
+    const links = make("ul", { class: "list" });
+    const find = make("input", { type: "search", "aria-label": "Find a price", placeholder: "Find a price", value: search,
+      oninput: e => { search = e.target.value; filter(); } });
+    const options = [{ id: "", title: "All prices" }, { id: "missing", title: "Needs a price" }, ...groups];
+    function filter() {
+      const counts = new Map();
+      const query = search.toLowerCase().trim();
+      for (const section of sections) {
+        let visible = 0;
+        for (const line of section.querySelectorAll(".price")) {
+          const key = line.querySelector("input").dataset.price;
+          const categories = ["", key.split(".")[0]];
+          if (line.hasAttribute("data-missing")) categories.push("missing");
+          const found = (line.textContent + " " + key).toLowerCase().includes(query);
+          if (found) for (const id of categories) counts.set(id, (counts.get(id) ?? 0) + 1);
+          line.hidden = !found || !categories.includes(category);
+          if (!line.hidden) visible++;
+        }
+        const add = section.querySelector(".effect");
+        if (add) add.hidden = !!query || (!!category && category !== "auras");
+        section.hidden = !visible && (!add || add.hidden);
+      }
+      none.hidden = sections.some(section => !section.hidden);
+      links.replaceChildren(...options.map(({ id, title }) => make("li", {}, make("button", {
+        type: "button", "aria-current": id === category && "true", onclick: () => { category = id; filter(); },
+      }, make("span", {}, title), make("span", { class: "quiet number" }, counts.get(id) ?? 0)))));
+      form.scrollTop = 0;
+    }
+    document.getElementById("price-list").replaceChildren(make("h1", {}, "Prices"), find, links);
+    form.replaceChildren(make("h2", {}, "Prices"), make("p", { class: "quiet" }, "1 point is worth 1 damage to 1 enemy."), ...sections, none);
+    filter();
+    if (key) form.querySelector(`[data-price="${key}"]`)?.focus();
   }
 
   // What it changes
@@ -182,10 +230,10 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
     if (message) says.push(make("p", {}, message));
     else if (drafts.size === 0) says.push(make("p", { class: "quiet" }, "Change a price to see which scores it moves."));
     else if (trial?.problem) says.push(make("p", { class: "problem" }, `This won’t work yet: ${sentence(trial.problem.replace(/^\S+\.lua: /, ""))}`));
-    const save = trial?.faces ? make("button", { type: "button", class: "main", onclick: store }, "Save prices") : "";
+    const save = make("button", { type: "button", class: "main", disabled: !trial?.faces, onclick: store }, "Save prices");
     const undo = make("button", { type: "button", onclick: () => { forget(); show(); changed(); } }, "Undo changes");
+    actionBar(drafts.size ? "Scoring prices · " + (trial ? "Unsaved" : "Checking…") : "", undo, save);
     document.getElementById("result").replaceChildren(make("h2", {}, "What changes"),
-      drafts.size > 0 ? make("div", { class: "row buttons" }, save, undo) : "",
       make("div", { role: "status" }, ...says), ...(trial?.faces ? moved() : []));
   }
 
@@ -212,7 +260,6 @@ export function priceTab({ state, ask, everyCard, percent, toneOf, sentence, ope
   return {
     show, result, attempt,
     size: () => drafts.size,
-    faceOf: (id) => trial?.faces?.[id]?.[0],
     keep: () => [...drafts.values()],
     // bringBack leaves out any price that's changed in the file since.
     bringBack(kept) {

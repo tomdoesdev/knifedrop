@@ -11,8 +11,7 @@ import (
 
 // Classes is who you are, and what you've done to your cards.
 type Classes struct {
-	Class      sim.ClassID      `json:"class,omitempty"` // whose starting deck you have, unless there's a "deck"
-	Second     sim.ClassID      `json:"second,omitempty"`
+	Class      sim.ClassID      `json:"class,omitempty"`     // whose starting deck you have, unless there's a "deck"
 	Fragments  []sim.FragmentID `json:"fragments,omitempty"` // the ones you're carrying
 	ImbueSlots int              `json:"imbue_slots,omitempty"`
 	Grown      []sim.Grown      `json:"grown,omitempty"`  // stars and fragments that some of your cards already have
@@ -22,10 +21,8 @@ type Classes struct {
 // check makes sure that everything exists.
 func (c Classes) check() error {
 	var classes []sim.ClassID
-	for _, id := range []sim.ClassID{c.Class, c.Second} {
-		if id != "" {
-			classes = append(classes, id)
-		}
+	if c.Class != "" {
+		classes = append(classes, c.Class)
 	}
 	fragments := slices.Clone(c.Fragments)
 	for _, g := range c.Grown {
@@ -87,7 +84,7 @@ func yourCard(r *sim.Run, num int) CardRef {
 // ExpectGrowth checks your classes, and what you've done to your cards.
 type ExpectGrowth struct {
 	Class      sim.ClassID                   `json:"class,omitempty"`
-	Second     sim.ClassID                   `json:"second,omitempty"`
+	Classes    []sim.ClassID                 `json:"classes,omitempty"`   // that one, and every one you have a fragment from
 	Fragments  []sim.FragmentID              `json:"fragments,omitempty"` // every one you're carrying, in any order
 	ImbueSlots *int                          `json:"imbue_slots,omitempty"`
 	Imbued     map[sim.CardID]sim.FragmentID `json:"imbued,omitempty"` // every card that has one
@@ -96,7 +93,9 @@ type ExpectGrowth struct {
 
 func (want ExpectGrowth) check(m *mismatches, r *sim.Run) {
 	same(m, "class", r.Class, unlessEmpty(want.Class))
-	same(m, "second class", r.Second, unlessEmpty(want.Second))
+	if want.Classes != nil {
+		sameList(m, "classes", r.Classes(), want.Classes)
+	}
 	same(m, "imbue slots", r.ImbueSlots, want.ImbueSlots)
 	if want.Fragments != nil {
 		sameList(m, "fragments", inOrder(r.Fragments), inOrder(want.Fragments))

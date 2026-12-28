@@ -9,4 +9,4 @@
 {"play":"debug_sword_swing"}
 {"reload":true}
 {"walk":true}
-{"walk":true,"expect":{"auras":{"cleaving":3,"caught_breath":1,"debug_rooted":1},"enemies":[{"at":"r1","auras":{"vulnerability":2}}]}}
+{"walk":true,"expect":{"auras":{"debug_cleaving":3,"caught_breath":1,"debug_rooted":1},"enemies":[{"at":"r1","auras":{"vulnerability":2}}]}}

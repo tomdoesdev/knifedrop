@@ -1,0 +1,12 @@
+{"note":"You can change your equipment while you plan a stair, and at any stop on the map. You can't while you're walking."}
+{"run":{"seed":1,"adventurer":"debug_pip","deck":["debug_hit","debug_shield","debug_hook"],"delve":{"id":"debug_dungeon","path":["debug_camp","debug_market"],"shape":{"columns":1,"rows":1},"row":["debug_passage"],"links":[]}}}
+{"select":1}
+{"equip":"debug_hook","expect":{"loadout":["debug_hook"]}}
+{"commit":true}
+{"equip":"debug_shield","fails":"can't do that now"}
+{"walk":true,"expect":{"run":{"delve":{"phase":"map"}}}}
+{"equip":"debug_shield","expect":{"loadout":["debug_hook","debug_shield"]}}
+{"unequip":"debug_hook","expect":{"loadout":["debug_shield"]}}
+{"reload":true,"expect":{"loadout":["debug_shield"]}}
+{"go":2}
+{"equip":"debug_hook","expect":{"loadout":["debug_shield","debug_hook"]}}

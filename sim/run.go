@@ -82,8 +82,12 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 		return nil, err
 	}
 	switch c.Kind {
+	case Cheating:
+		r.cheat(c)
 	case Equip, Unequip:
 		r.dress(c)
+	case Merge:
+		r.merge(c)
 	case Imbue:
 		r.imbue(c)
 	case WalkOn, PickCard, Reroll, TakePath, OpenUp, TakeOffer, SelectSlot, ReplaceSlot, ForceSlot, UndoPick, CommitLine:
@@ -108,9 +112,11 @@ func (r *Run) Check(c Command) error {
 	switch {
 	case r.Outcome != Ongoing:
 		return ErrRunOver
+	case c.Kind == Cheating:
+		return r.canCheat(c.Cheat)
 	case !r.Between():
 		return ErrInFight
-	case c.Kind == Equip || c.Kind == Unequip:
+	case c.Kind <= Merge:
 		return r.checkLoadout(c)
 	case c.Kind == Imbue:
 		return r.CanImbue(c.Fragment, c.Num)
@@ -128,7 +134,7 @@ func (r *Run) Legal() []Command {
 		return r.Fight.Legal()
 	}
 	between := slices.Concat(r.Delve.commands(), r.Delve.visitCommands(r.Person), r.waysToImbue())
-	if r.Delve.Phase == Placing {
+	if r.Delve.canDress() {
 		between = append(between, r.gearCommands()...)
 	}
 	return slices.DeleteFunc(between, func(c Command) bool { return r.Check(c) != nil })

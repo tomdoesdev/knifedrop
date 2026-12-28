@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"errors"
 	"slices"
 )
@@ -11,6 +12,7 @@ import (
 // Found is one reward to choose from.
 type Found struct {
 	Cards     []CardID     `json:"cards,omitempty"`
+	Items     bool         `json:"items,omitempty"`     // the cards are equipment, or will be once you get to it
 	Fragments []FragmentID `json:"fragments,omitempty"` // instead of cards
 	Picks     int          `json:"picks"`
 	Decline   int          `json:"decline,omitempty"` // memories you get for taking nothing
@@ -52,27 +54,19 @@ func (v *delver) findClassCards(n, decline int) {
 // rerolls is how many times you can ask for other fragments.
 const rerolls = 1
 
-// findFragments offers memory fragments from whoever you've beaten. You can only learn from your own
-// classes, once you have two. If there was nobody to beat, the fragments are from the classes you have.
+// findFragments offers memory fragments from whoever you've beaten. If there was nobody to beat, they're
+// from the classes you have.
 func (v *delver) findFragments(n int) {
 	d := v.Delve
-	of := unlessNone([]ClassID{v.Class, v.Second})
+	of := v.Classes()
 	if led := d.Stops[d.From].Guard; led != "" {
-		of = v.learnsFrom(led.Kind().Classes)
+		of = led.Kind().Classes
 	}
 	found := Found{Picks: 1, Again: rerolls, Of: of}
 	if found.Fragments = someOf(v, fragmentsFrom(of), v.OwnFragments(), n); len(found.Fragments) > 0 {
 		d.Found = append(d.Found, found)
 	}
 }
-
-// learnsFrom is which of some classes could teach you anything. Anyone can, until you have a second.
-func (p *Person) learnsFrom(classes []ClassID) []ClassID {
-	return slices.DeleteFunc(slices.Clone(classes), func(id ClassID) bool { return p.Second != "" && !p.Has(id) })
-}
-
-// CanLearnFrom is whether someone with these classes would have any fragments for you.
-func (p *Person) CanLearnFrom(classes []ClassID) bool { return len(p.learnsFrom(classes)) > 0 }
 
 func fragmentsFrom(classes []ClassID) []FragmentID {
 	var all []FragmentID
@@ -144,23 +138,32 @@ func (v *delver) pick(num int) {
 	v.lookInside()
 }
 
-// keep adds a card to your own deck.
+// keep is for a card you've chosen, or bought.
 func (v *delver) keep(id CardID) {
+	if id.Kind().Item() {
+		v.keepPiece(id)
+		return
+	}
+	v.keepCard(id)
+}
+
+// keepCard adds a card to your own deck.
+func (v *delver) keepCard(id CardID) {
 	card := v.newCard(id)
 	card.Found = true
 	v.Cards = append(slices.Clone(v.Cards), card)
 	v.emit(Event{Kind: CardChosen, Name: id.Kind().Name})
 }
 
-// learn gives you a fragment to carry. The first one from another class is how you find out who else
-// you were.
+// learn gives you a fragment to carry. The first one from each class is how you find out who else you
+// were.
 func (v *delver) learn(id FragmentID) {
 	k := id.Kind()
+	known := v.Has(k.Class)
 	v.Fragments = append(slices.Clone(v.Fragments), id)
 	v.emit(Event{Kind: FragmentFound, Name: k.Name, Text: k.Class.Kind().Name})
-	if v.Second == "" && k.Class != v.Class {
-		v.Second = k.Class
-		v.emit(Event{Kind: SecondClass, Name: k.Class.Kind().Name})
+	if !known {
+		v.emit(Event{Kind: NewClass, Name: k.Class.Kind().Name})
 	}
 }
 
@@ -178,6 +181,7 @@ func (v *delver) offerLoot() bool {
 // lookInside advances the queue before resuming travel.
 func (v *delver) lookInside() {
 	d := v.Delve
+	v.dealItems()
 	if len(d.Found) == 0 {
 		d.Phase, d.Resume = d.Resume, ""
 		v.settle()
@@ -191,15 +195,15 @@ func (v *delver) lookInside() {
 	v.emit(Event{Kind: CardsOffered, Amount: d.Found[0].Picks})
 }
 
+// undealt is for equipment you haven't got to yet, because of what's before it.
+func (f Found) undealt() bool { return f.Items && f.Picks == 1 && f.size() == 0 }
+
 func (f Found) check() error {
+	if f.undealt() {
+		return nil
+	}
 	if f.Picks < 1 || f.Picks > f.size() || len(f.Cards) > 0 && len(f.Fragments) > 0 || f.Decline < 0 || f.Again < 0 || f.Again > rerolls {
 		return errors.New("this save has an invalid reward")
 	}
-	if err := needs("a card", f.Cards); err != nil {
-		return err
-	}
-	if err := needs("a memory fragment", f.Fragments); err != nil {
-		return err
-	}
-	return needs("a class", f.Of)
+	return cmp.Or(needs("a card", f.Cards), needs("a memory fragment", f.Fragments), needs("a class", f.Of))
 }

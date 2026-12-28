@@ -36,7 +36,7 @@ These go in lists. [Deeds](../../docs/content.md#deeds) has the details.
 
 ### On cards, items, and abilities
 
-Effects can use these too, except `end_turn`. An adventurer's ability can't use the ones that need a target.
+Effects can use these too, except `end_turn`. An adventurer’s `ability` and an item’s active action both take an `on_use` list. Add `charges = 2` inside the ability to allow two uses per fight. The default is one. If a step needs a target, the player must aim. For example, `ability r2` targets rank 2 in the terminal.
 
 **Hurt an enemy**
 
@@ -53,11 +53,15 @@ Effects can use these too, except `end_turn`. An adventurer's ability can't use 
 
 | Write | What it does |
 |---|---|
-| `push()` | Back 2 ranks |
+| `push()`, `push(3)`, `pull(2)` | Push back or pull forward 1 to 5 ranks. A push defaults to 2. Stop at the end of the line. |
+| `swap(1)`, `swap(1, 3)` | Swap the target with rank 1, or exchange the occupants of ranks 1 and 3 without aiming. Both ranks must have an enemy. |
 | `push_one()`, `pull_one()` | Back or forward 1 rank |
 | `drag()` | To the front |
-| `step_past()` | Swaps it with whoever's at the front. It isn't an attack |
+| `step_past()` | Swaps it with whoever's at the front. You must be able to move and choose a target behind rank 1 |
 | `delay()` | What it's doing takes a turn longer |
+| `delay({turns=2, move="attack", target="ranks", first=1, last=3})` | Delay attacks in ranks 1 to 3 by two turns. Choose `"preparation"` for preparations or omit `move` for both. |
+
+If either enemy is Immobilized, neither moves. Add `"allow_immobilized"` as the last argument to a numbered push or pull, a swap or `step_past` to make an exception for that action. For example, `swap(1, 3, "allow_immobilized")` still respects Stability. Only pushes trigger collisions.
 
 **Give a condition.** [Conditions](#conditions) has the names, and how to say how long.
 
@@ -79,10 +83,54 @@ Effects can use these too, except `end_turn`. An adventurer's ability can't use 
 | `tire(1)` | Raises your exertion by 1 |
 | `draw(1)` | Draws a card |
 | `draw_bonus(1)` | Draws a bonus card |
+| `draw_bonus(2, {discount=1, filter="attack", this_turn=true})` | Draw two bonus cards. Attacks drawn this way cost one less this turn. Omit the filter for all cards or the time limit to keep the discount while held. |
 | `set_up(1)` | Draws a bonus card. If it's an attack, it costs 1 less |
-| `add_to_hand("flamethrower", 2)` | Puts 2 new Flamethrowers in your hand. It's 1 if you leave out the number |
+| `add_to_hand("punch", 2)` | Puts 2 new Punches in your hand. It's 1 if you leave out the number |
 | `threat(1)` | Makes some noise |
 | `end_turn()` | Your turn ends, once everything else has happened |
+
+### Set targets and calculate amounts
+
+An optional last table changes one action. Use `target` with `damage`, `apply` or `delay`.
+
+| Action target | Who it affects |
+|---|---|
+| `target="selected"` | The same enemy, even after it moves |
+| `target="original"` | Whoever now occupies the rank you chose |
+| `target="area"`, `target="neighbours"` | The target and adjacent ranks, or just the adjacent ranks |
+| `target="next"`, `target="behind"` | The next occupied rank behind the target, or all enemies behind it |
+| `target="hit"` | Each surviving enemy hit earlier in the sequence, once |
+| `target="moved"` | Each surviving enemy that what you're using has moved, once. A swap moves 2 |
+| `target="all"`, `target="ranks"` | Every enemy, or the inclusive range from `first` to `last` |
+
+An old card with `sweep` and a plain `apply` keeps its shared targets. Here only the selected enemy gets Bleeding, then every enemy hit gets Poison.
+
+```lua
+on_use = {
+  sweep(2, 2, "fire"),
+  apply("bleeding", 1, {target="selected"}),
+  apply("poison", 1, {target="hit"}),
+}
+```
+
+For a calculated amount, the ordinary number is the multiplier. The game multiplies the chosen `value`, divides by `divide`, rounds down unless `round_up` is true, applies `add`, then limits the result to `minimum` and `cap`. A failed check skips only that step.
+
+```lua
+on_use = {
+  apply("bleeding", 1, {target="selected", value="stacks:target:bleeding", divide=2, round_up=true}),
+  block(2, {check="stacks:target:bleeding", op=">=", threshold=5}),
+}
+```
+
+With three stacks, the first step adds two. The second sees five and grants two block. Use `stacks:you:protection` for your stacks, `stacks:all:bleeding` for the enemy total, or a rank number in place of the subject. `health:2` and `lost:2` read the current occupant’s health and health lost this round. An empty rank gives zero.
+
+To change the amount of a single hit, add `instead` to a condition. This deals 3 damage normally or 8 against a Burning target.
+
+```lua
+damage(3, {check="has:target:burning", op="=", threshold=1, instead=8})
+```
+
+The `has` check returns 1 for yes or 0 for no. Choose `you`, `target`, `any` or `all`. The last two check enemies in the line. Neither matches an empty line. Use the same values in a rule’s conditions.
 
 ### Only in effects
 
@@ -127,6 +175,7 @@ An attack's own damage goes in `damage = 5`. These are for what comes with it.
 | `mend(2)` | Yes | Yes | Heals it |
 | `gain("bleeding", 1)` | Yes | | Gives **you** a condition |
 | `apply_others("fierce", 2, "death")` | | Yes | Gives every other enemy a condition |
+| `guard("guard")` | | Yes | Guards one other enemy, by giving it an aura that has `ends = "guard"`. It picks whoever has the most `worth`, then the least health. An enemy is `worth` 1 if it doesn't say, and nobody guards one that's `worth = 0`. It skips anyone with a guard already |
 | `retreat()` | | Yes | It slips to the back |
 | `summon("skeleton")` | | Yes | Someone new joins, if there's room |
 
@@ -142,6 +191,13 @@ Put these in a card's `keywords`, such as `keywords = { "innate", "expend" }`. T
 | `"ethereal"` | If you still have it when your turn ends, it's gone until the fight ends |
 | `"expend"` | Once you play it, it's gone until the fight ends |
 | `"purge"` | Once you play it, it's gone for the rest of the run |
+| `"movement"` | You must be able to move to use this card, ability or equipment action. This does not stop you equipping the item. |
+
+Abilities and equipment actions also accept `keywords = { "movement" }`. A swap made with `step_past()` already requires movement. Later actions still affect the selected enemy after swapping.
+
+Set `role` on a card, ability, equipment action or aura to `"offensive"`, `"defensive"`, `"both"` or `"neutral"`. Omit it for automatic action classification or a neutral aura. Swapping alone is neutral. A swap with direct damage counts as an attack. A card marked both matches both filters and resolves once.
+
+Use `is_attack` or `is_defensive` in rules for a card, ability use or equipment activation. For an aura role, use `offensive:target` or `defensive:you`. Both accept `you`, `target`, `any` and `all` just like a named aura check.
 
 An effect can change your cards' keywords. Name a shape such as `"attack"`, a card's `id`, a list of either, or `"all"`, which leaves out bad cards:
 
@@ -190,15 +246,17 @@ card {
 }
 ```
 
-`while_used` works on any card. It's written like an aura, and it lasts until the card is done. A card without `stars` can't be improved.
+`while_used` works on any card. It's written like an aura, and it lasts until the card is done. A card without `stars` can't be improved. Equipment gets its stars from spare copies instead, so you can always improve it. Without `stars`, or with only one, the rest change nothing.
 
 ## Build an effect in the card editor
 
 Open **Effects**. The **Debug only** workspace saves experiments in **scenarios/content**. Choose a template, add conditions and select a result. **Try** runs the draft on test cards, a test ability or a test jacket. Expand **Why?** to see the calculation. Review the Lua and changed files before saving. **Game content** edits the shipped library and can invalidate a saved fight. The editor shows unsupported Lua as read-only.
 
+Choose **Action list** for multiple triggers or for a sequence of actions. Use **Damage each turn**, **Stat while active** or **Through block** for a status. Set the holder and choose the triggers that start and end its effects. Use **Repeat an attack** to repeat the whole attack once when the result is positive. This does not add a third attack when you overexert.
+
 Choose **New status** under **Attach** to create a reusable buff. Set its stack limit, duration and what happens when you gain it again. After saving, choose that status as the result of another effect.
 
-A card carries its effects in `while_used` and equipment in `while_worn`. Both take an effects table with a strength for each effect. A card's effect lasts for its play. Each worn copy owns its activation. A class or adventurer can react to every activation. An effect can also belong to an aura or a fragment.
+A card carries its effects in `while_used` and equipment in `while_worn`. Both take an effects table with a strength for each effect. A card's effect lasts for its play. Each worn piece owns its activation. A class or adventurer can react to every activation. An effect can also belong to an aura or a fragment.
 
 The editor writes a simple action list when possible. Otherwise it writes a rule table. For example, the following fields add up to two damage per blow for consecutive plays of the same named card.
 
@@ -225,16 +283,18 @@ apply("vulnerability", 3, "hit")  -- until the next hit they take
 | `"hit"` | With the next hit they take |
 | `"attack"` | With your next attack |
 | `"death"` | When the enemy who gave it dies. Other enemies don't have it while that one's off balance or Stunned |
+| `"guard"` | When the enemy who gave it dies, or is off balance or Stunned. It doesn't come back |
 | `"rest"`, `"level"`, `"run"` | When you rest, go down a level, or finish the run. Only on you |
 
 **Bad ones.** They're in `conditions/harm.lua` and `conditions/control.lua`.
 
 | Name | What it does | Usually lasts |
 |---|---|---|
+| `"immobilized"` | Prevents movement, dodging and actions that require movement. Reapply to extend the duration. Stability prevents it. | 1 turn |
 | `"stunned"` | It loses a turn for each stack. Only for enemies | Until it's used up |
 | `"blinded"` | The next attack misses, once for each stack. `apply("blinded", 1, 1)` is only for someone about to attack | Until it's used up |
 | `"vulnerability"` | Hits do N more damage to them | The fight |
-| `"bleeding"` | N damage a turn | 2 turns |
+| `"bleeding"` | Half of it becomes damage each turn, rounded up. That's N damage in total | Until it's used up |
 | `"burning"` | N fire damage a turn | 3 turns |
 | `"poison"` | N poison damage a turn, and healing does half as much | 1 turn |
 | `"torment"` | N true damage a turn, which nothing reduces | 2 turns |
@@ -266,21 +326,21 @@ effect { id = "second_wind", name = "Second wind", text = "when you defeat an en
 |---|---|
 | Whoever has it | `on_applied`, `on_turn`, `on_time_up`, `on_giver_died`, `before_removed`, `after_removed` |
 | You, around the fight | `before_fight`, `on_fight_start`, `on_fight_end` |
-| You, attacking | `on_attack`, `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_push`, `on_collide`, `on_strike` |
-| You, being attacked | `on_hurt`, `on_unhurt`, `on_dodge`, `on_blind`, `on_blind_early`, `on_landing` |
+| You, attacking | `on_attack`, `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_push`, `on_moved`, `on_collide`, `on_strike` |
+| You, being attacked | `on_hurt`, `on_unhurt`, `on_guarded`, `on_dodge`, `on_blind`, `on_blind_early`, `on_landing` |
 | You, on your turn | `on_play`, `on_chain`, `on_finisher`, `on_clear`, `on_overexert`, `on_wait`, `on_act` |
-| You, after using an ability or an equipped item's quick action | `on_ability`, `on_item` |
+| You, after using an ability or an item | `on_ability`, `on_item` |
 | You, after an enemy resolves a move | `on_enemy_move` |
 | You, after actual health loss, including conditions | `on_health_loss` (you), `on_enemy_loss` (an enemy) |
 | An enemy | `on_hurting`, `on_miss`, `on_death` |
 
-`size` only works in `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_hurt`, `on_hurting`, and `on_wait`, `on_enemy_move`, `on_health_loss` and `on_enemy_loss`. [Moments](../../docs/content.md#moments) says what it is for each.
+`size` only works in `on_blow`, `on_hit`, `on_kill`, `on_break`, `on_hurt`, `on_hurting`, `on_guarded`, `on_wait`, `on_enemy_move`, `on_health_loss` and `on_enemy_loss`. [Moments](../../docs/content.md#moments) says what it is for each.
 
 `once_a_turn = true` makes it happen only the first time each turn. `only_if` is a script that says whether it happens at all.
 
 ### Stop something
 
-A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `before_hurt`, `before_hurting`, `before_act`, `before_step`, `before_moved`, `before_reeling`, `before_lock`, `before_again`, `before_waiting`, `before_trampled`. [Stopping something](../../docs/content.md#stopping-something) explains the list requirement.
+A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `before_hurt`, `before_hurting`, `before_act`, `before_step`, `before_moved`, `before_reeling`, `before_lock`, `before_again`, `before_waiting`, `before_fade`, `before_trampled`. [Stopping something](../../docs/content.md#stopping-something) explains the list requirement.
 
 ### Change a number
 
@@ -290,7 +350,7 @@ A list with `stop()` in it, such as `before_hurt = { stop(), use_up() }`: `befor
 
 | About | Questions |
 |---|---|
-| Damage | `before_attack`, `before_blow`, `before_strike`, `before_break`, `before_unbreakable`, `before_hit_behind` |
+| Damage | `before_attack`, `before_scale` (a percentage), `before_blow`, `before_strike`, `before_break`, `before_unbreakable`, `before_hit_behind`, `before_hit` (on an enemy that has it) |
 | Cards | `before_cost`, `before_repeat`, `before_stuck`, `before_breath` (only on a bad card) |
 | Dodging | `before_dodge`, `before_dodge_cost`, `before_dodge_room` |
 | The rest | `before_heal`, `before_absorb`, `before_shift` |
@@ -340,7 +400,8 @@ Every script can use these.
 | `game:enemy_stacks("bleeding")` | How much every enemy has together |
 | `game:turns_left(who, "burning")` | How many turns until it ends. 0 if time doesn't end it |
 | `game:has(who, "unshaken")` | Whether they have an *effect* |
-| `math.max(a, b)`, `math.floor(n)` | The only two from `math` |
+| `game:can_guard(me)`, `game:is_guarding(me)` | For an enemy that chooses: whether there's anyone it would guard, and whether it's guarding someone now |
+| `math.max(a, b)`, `math.floor(n)`, `math.ceil(n)` | The only ones from `math` |
 
 ### What `me` and `aura` can tell you
 
@@ -352,6 +413,7 @@ Every script can use these.
 | `aura.from`, `aura.why` | Who's giving it, for `before_applied`, and why it's ending, when it's being removed |
 | `aura.health`, `aura.max_health`, `aura.slow` | About an attack, for `before_attack` |
 | `aura.is_attack` | Whether the card is an attack, for `before_cost` |
+| `aura.item` | Which item you used, for `on_item` |
 
 You can call it anything. The files often use `hit`, `attack`, or `card`.
 

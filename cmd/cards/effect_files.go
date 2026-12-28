@@ -31,13 +31,22 @@ type attachment struct {
 	Strength int
 }
 
-type effectOwner struct{ Kind, ID, Name string }
+type effectOwner struct {
+	Kind string
+	pickerOption
+}
+
 type effectShelf struct {
-	Revision string
-	Entries  []effectEntry
-	Owners   []effectOwner
-	Triggers []sim.Trigger
-	Auras    []string
+	Revision       string
+	Entries        []effectEntry
+	Quick          []effectEntry
+	Statuses       []effectEntry
+	Owners         []effectOwner
+	Triggers       []sim.Trigger
+	HolderTriggers []string
+	Auras          []aura
+	TrialCards     []pickerOption
+	Opponents      []pickerOption
 }
 
 type effectWorkspace struct {
@@ -105,7 +114,7 @@ func (b *builder) workshop(q question) (result any, err error) {
 		return nil, err
 	}
 	if q.Do == "effects" {
-		return w.shelf()
+		return w.shelf(b)
 	}
 	return w.edit(b, q.Do, req)
 }
@@ -119,11 +128,8 @@ func (w effectWorkspace) load(files fs.FS) error {
 
 var effectSlots = map[string]string{"class": "always", "card": "while_used", "item": "while_worn", "adventurer": "", "aura": "", "fragment": ""}
 
-func (w effectWorkspace) shelf() (*effectShelf, error) {
-	p := &effectShelf{Revision: w.revision, Triggers: sim.RuleTriggers()}
-	for _, id := range sim.EveryAura() {
-		p.Auras = append(p.Auras, string(id))
-	}
+func (w effectWorkspace) shelf(b *builder) (*effectShelf, error) {
+	p := &effectShelf{Revision: w.revision, Triggers: sim.RuleTriggers(), HolderTriggers: holderTriggers, Auras: auras()}
 	uses := map[string][]string{}
 	for _, kind := range slices.Sorted(maps.Keys(effectSlots)) {
 		blocks, err := findBlocks(w.files, kind)
@@ -141,13 +147,24 @@ func (w effectWorkspace) shelf() (*effectShelf, error) {
 		entry.Uses = uses[id]
 		p.Entries = append(p.Entries, entry)
 	}
+	// Read trial wording only after capturing the editable library. A missing
+	// test project must not prevent inspecting shipped effects.
+	if w.debug || sim.Load(w.files, os.DirFS(filepath.Join(b.home, "scenarios/content"))) == nil {
+		p.trialOptions()
+	}
 	return p, nil
 }
 
 func (p *effectShelf) collectOwners(kind string, blocks map[string]block, uses map[string][]string) {
 	for _, id := range slices.Sorted(maps.Keys(blocks)) {
 		b := blocks[id]
-		p.Owners = append(p.Owners, effectOwner{kind, id, unquoted(b.value("name"))})
+		switch kind {
+		case "aura":
+			p.Statuses = append(p.Statuses, auraEntry(id, b))
+		case "item", "adventurer":
+			p.Quick = append(p.Quick, quickEntry(kind, id, b))
+		}
+		p.Owners = append(p.Owners, effectOwner{kind, ownerOption(kind, id)})
 		list, _ := attached(b, kind)
 		for _, s := range list {
 			uses[s.ID] = append(uses[s.ID], kind+" · "+id)
@@ -234,6 +251,16 @@ func substitute(files fstest.MapFS, b block, text string) {
 // New effects live in a dedicated file. Edits to existing definitions
 // replace only the affected block in its original file.
 func (w effectWorkspace) plan(req workshopRequest) (fstest.MapFS, string, error) {
+	if req.Draft.Status != nil {
+		return w.planAuraRole(req)
+	}
+	if req.Draft.Quick != nil {
+		return w.planQuick(req)
+	}
+	return w.planEffect(req)
+}
+
+func (w effectWorkspace) planEffect(req workshopRequest) (fstest.MapFS, string, error) {
 	d := req.Draft
 	if err := d.validate(w.debug); err != nil {
 		return nil, "", err
@@ -267,7 +294,7 @@ func (w effectWorkspace) plan(req workshopRequest) (fstest.MapFS, string, error)
 // wherever a card, passive or item grants it later.
 type statusDraft struct {
 	Max, Turns int
-	More       string
+	More, Role string
 }
 
 func (w effectWorkspace) linkEffect(files fstest.MapFS, req workshopRequest) error {
@@ -281,6 +308,9 @@ func (w effectWorkspace) linkEffect(files fstest.MapFS, req workshopRequest) err
 	text := fmt.Sprintf("aura { id = %s, name = %s, max_stacks = %d, effects = { %s = %d }", quote(d.ID), quote(d.Name), s.Max, d.ID, a.Strength)
 	if s.Turns > 0 {
 		text += fmt.Sprintf(", lasts = %d", s.Turns)
+	}
+	if s.Role != "" {
+		text += ", role = " + quote(s.Role)
 	}
 	if s.More != "" {
 		text += ", more = " + quote(s.More)

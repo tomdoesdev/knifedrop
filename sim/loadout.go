@@ -60,6 +60,9 @@ func gearNumbers(gear []Card) []int {
 func (p *Person) gearCommands() []Command {
 	var all []Command
 	for _, c := range p.Cards {
+		if c.Kind().Item() {
+			all = append(all, Command{Kind: Merge, Num: c.Num})
+		}
 		switch {
 		case !c.Kind().Item():
 		case slices.Contains(p.Worn, c.Num):
@@ -71,14 +74,21 @@ func (p *Person) gearCommands() []Command {
 	return all
 }
 
+// canDress is whether you have time to see to your equipment. That's as you plan a stair, or on the map.
+func (d *Delve) canDress() bool { return d.Phase == Placing || d.Phase == Routing }
+
 func (r *Run) checkLoadout(c Command) error {
-	if r.Delve == nil || r.Delve.Phase != Placing {
+	if r.Delve == nil || !r.Delve.canDress() {
 		return ErrNotNow
 	}
 	item, ok := find(r.Cards, func(t Card) bool { return t.Num == c.Num })
 	worn := slices.Contains(r.Worn, c.Num)
 	switch {
-	case !ok || !item.Kind().Item() || worn != (c.Kind == Unequip):
+	case !ok || !item.Kind().Item():
+		return ErrNoItem
+	case c.Kind == Merge:
+		return r.canMerge(item)
+	case worn != (c.Kind == Unequip):
 		return ErrNoItem
 	case c.Kind == Equip && len(r.Worn) >= r.Slots:
 		return ErrNoSlot
@@ -105,6 +115,6 @@ func (f *Fight) wear(card Card) {
 	})
 }
 
-// worn is a piece of equipment giving you something for as long as you wear it. Two copies are
-// two sources, so each has its own go at anything that only happens once a turn.
+// worn is a piece of equipment giving you something for as long as you wear it. Two pieces that give
+// you the same thing are two sources, so each has its own go at anything that happens once a turn.
 func (c Card) worn() source { return source{name: string(c.ID), worn: c.Num} }

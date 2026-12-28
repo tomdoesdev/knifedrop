@@ -66,6 +66,17 @@ func (p *Puppet) High() float64 {
 	return high
 }
 
+// Head is how far up the top of their head is in their drawing, whatever they're holding.
+func (p *Puppet) Head() float64 {
+	top := 0.0
+	for _, part := range p.Parts {
+		if part.Bone == "head" || part.Bone == "chest" {
+			top = max(top, Feet[1]-part.Y)
+		}
+	}
+	return top
+}
+
 // Puppet reads someone. It fails if there's nobody drawn with that name.
 func (l *Look) Puppet(id string) (*Puppet, error) {
 	p := &Puppet{ID: id, Moves: l.Foe}
@@ -75,14 +86,27 @@ func (l *Look) Puppet(id string) (*Puppet, error) {
 	if p.Like == "you" {
 		p.Moves = l.You
 	}
-	if len(p.Poses) > 0 {
-		maps.Copy(p.Poses, l.poses[id])
-		p.Moves.Poses = p.Poses
+	if own := l.poses[id]; len(p.Poses)+len(own) > 0 {
+		poses := maps.Clone(p.Moves.Poses)
+		if poses == nil {
+			poses = map[string]Turns{}
+		}
+		maps.Copy(poses, p.Poses)
+		maps.Copy(poses, own)
+		p.Moves.Poses = poses
 	}
 	if p.Lean == 0 {
 		p.Lean = 1
 	}
 	return p, p.check()
+}
+
+// group is everyone who moves like them.
+func (p *Puppet) group() string {
+	if p.Like == "you" {
+		return "you"
+	}
+	return "foe"
 }
 
 func (p *Puppet) check() error {

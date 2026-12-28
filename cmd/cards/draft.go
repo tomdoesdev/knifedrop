@@ -30,7 +30,7 @@ type deed struct {
 var mainFields = []string{"on_use", "on_strike", "on_turn"}
 
 // formFields is everything the form can change.
-var formFields = append([]string{"id", "name", "cost", "keywords", "description", "critical", "range", "in_range", "stars"}, mainFields...)
+var formFields = append([]string{"id", "name", "cost", "role", "keywords", "description", "critical", "range", "in_range", "stars"}, mainFields...)
 
 // mainField is which of them a card has, or nothing if it's some other kind of card.
 func (b block) mainField() string {
@@ -87,6 +87,7 @@ func (b block) change(d draft) (string, error) {
 	for _, c := range []struct{ key, was, is, after, space string }{
 		{"name", quote(was.Name), quote(d.Name), "id", " "},
 		{"cost", old.cost, now.cost, "name", " "},
+		{"role", old.role, now.role, "cost", " "},
 		{"keywords", old.keywords, now.keywords, "cost", " "},
 		{"description", old.description, now.description, "cost", "\n  "},
 		{"critical", old.critical, now.critical, "description", "\n  "},
@@ -173,11 +174,11 @@ func (d deed) lua() (string, error) {
 	}
 	var all []string
 	for _, a := range args {
-		if s, ok := a.(string); ok {
-			all = append(all, quote(s))
-		} else {
-			all = append(all, fmt.Sprint(a))
+		v, err := argumentLua(a)
+		if err != nil {
+			return "", err
 		}
+		all = append(all, v)
 	}
 	return d.Name + "(" + strings.Join(all, ", ") + ")", nil
 }
@@ -185,7 +186,7 @@ func (d deed) lua() (string, error) {
 // filledIn leaves out empty boxes at the end. One before that is 1, which is what it means in
 // Lua to leave out how many.
 func (d deed) filledIn() []any {
-	args := slices.Clone(d.Args)
+	args := slices.Clone(withoutOptions(d.Args))
 	for len(args) > 0 && args[len(args)-1] == nil {
 		args = args[:len(args)-1]
 	}
@@ -194,7 +195,7 @@ func (d deed) filledIn() []any {
 			args[i] = 1.0
 		}
 	}
-	return args
+	return append(args, d.Args[len(withoutOptions(d.Args)):]...)
 }
 
 // The rest read a value as Lua.
@@ -257,6 +258,16 @@ func numbersIn(text string) ([]int, error) {
 	return all, err
 }
 
+// A missing role is editable. A computed role must stay in its source
+// file so a form change cannot overwrite the expression with a literal.
+func roleIn(text string) (string, error) {
+	role := unquoted(text)
+	if text != "" && role == "" {
+		return "", errCode
+	}
+	return role, nil
+}
+
 func keywordsIn(text string) ([]sim.Keyword, error) {
 	items, err := itemsIn(text)
 	all := []sim.Keyword{}
@@ -293,8 +304,8 @@ func deedFrom(e ast.Expr) (deed, bool) {
 		return deed{}, false
 	}
 	d := deed{Name: name.Value, Args: []any{}}
-	for _, a := range call.Args {
-		d.Args = append(d.Args, literal(a)) // nil doesn't fit anything
+	if !d.readArguments(call.Args) {
+		return deed{}, false
 	}
 	w, ok := wayCalled(d.Name)
 	return d, ok && w.fits(d.Args)

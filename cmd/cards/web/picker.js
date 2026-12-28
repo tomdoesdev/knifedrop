@@ -1,21 +1,45 @@
 // A list you can search. Each choice has an id,
 // a name, what it says about itself, and the group it's in. It can have a picture too.
+import { deedsHelp } from "./hints.js";
 import { make } from "./make.js";
 
 let pickers = 0;
 
+// Keep the game's spelling in saved content while accepting either
+// spelling in both the effect library and the status menus.
+export const searchText = text => text.toLowerCase().replaceAll("immobilis","immobiliz");
+
+// The same status should be recognizable in the card, effect and trial
+// pickers. Build a fresh icon for the menu and the selected value.
+export function statusChoice({ id, name, says }) {
+  return { id, name, says, picture: () => make("span", { class: "icon",
+    style: `--shape:url(/pictures/coins/${id});--dark:currentColor;--light:currentColor` }) };
+}
+
 // Most forms only need a value and a caption. Normalize numbers here so
 // ranks, durations and optional defaults keep their existing string keys.
 export function choice(label, pairs, value, choose) {
-  return picker(label, pairs.map(([id, name]) => ({ id: String(id), name })), String(value), choose);
+  return picker(label, pairs.map(([id, name, says]) => ({ id: String(id), name, says })), String(value), choose);
+}
+
+// A role changes how rules match the action, independently of movement.
+// Untagged auras have no inferred role, so Neutral clears the saved value.
+export function combatRole(value, update, aura = false) {
+  return segments("Combat role", [
+    ...(aura ? [] : [["", "Auto", "Use the actions to determine the role. A swap alone is neutral."]]),
+    [aura ? "" : "neutral", "Neutral", "Matches neither role."],
+    ["offensive", "Offensive", "Matches offensive checks."],
+    ["defensive", "Defensive", "Matches defensive checks."],
+    ["both", "Both", "Matches either check, once per trigger."],
+  ], aura && value === "neutral" ? "" : value || "", update);
 }
 
 // A card and a fragment start with the same action and can then change its target.
 export function deedPicker(label, kinds, add) {
   const choices = kinds.map(({ label: name, ways }, i) => ({
-    id: String(i), name, says: ways.length > 1 ? ways.map(way => way.label).join(" · ") : "",
+    id: String(i), name, says: deedsHelp[ways[0].name], search: ways.map(way => way.label).join(" "),
   }));
-  return picker(label, [{ id: "", name: "Choose an effect" }, ...choices], "", id => {
+  return picker(label, [{ id: "", name: "Choose an action" }, ...choices], "", id => {
     if (id) add(kinds[id].ways[0]);
   });
 }
@@ -27,7 +51,7 @@ export function segments(label, options, value, choose, focusKey) {
   return make("fieldset", { class: "segments" }, make("legend", {}, label),
     make("div", {}, ...options.map(([id, text, hint]) =>
       make("label", { title: hint }, make("input", {
-        type: "radio", name, value: id, checked: id === value, "aria-label": hint,
+        type: "radio", name, value: id, checked: id === value, "aria-description": hint,
         id: focusKey && focusKey + "-" + id,
         onchange: () => choose(id),
       }), text))));
@@ -216,19 +240,19 @@ export function tagPicker(label, choices, values, clashes, update) {
 // matching puts names before descriptions, so "bleeding" finds Bleeding first. Without a
 // search, it's everything in the order it came.
 function matching(choices, text) {
-  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = searchText(text).split(/\s+/).filter(Boolean);
   if (words.length === 0) return choices;
-  const has = (where) => words.every((word) => where.toLowerCase().includes(word));
+  const has = (where) => words.every((word) => searchText(where).includes(word));
   const named = [], others = [];
   for (const c of choices) {
     if (has(c.name)) named.push(c);
-    else if (has(`${c.name} ${c.id} ${c.says ?? ""} ${c.group ?? ""}`)) others.push(c);
+    else if (has(`${c.name} ${c.id} ${c.says ?? ""} ${c.group ?? ""} ${c.search ?? ""}`)) others.push(c);
   }
   return [...named, ...others].map((choice) => ({ ...choice, group: "" }));
 }
 
 // place puts the panel under its button, or above if there's more room there.
-function place(panel, button) {
+export function place(panel, button) {
   const { left, top, bottom } = button.getBoundingClientRect();
   const gap = 4;
   const below = innerHeight - bottom;

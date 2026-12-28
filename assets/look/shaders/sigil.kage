@@ -1,0 +1,29 @@
+//kage:unit pixels
+
+package main
+
+// A circle of signs on the floor, turning. cmd/game/flares.go says what custom is.
+
+func hash(n float) float { return fract(sin(n*127.1) * 43758.5453) }
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t, seed := vec2(custom.x*2-1, custom.y*3), custom.z, custom.w
+	r, a := length(p), atan2(p.y, p.x)
+	draws := smoothstep(0, .35, t) // it's drawn all the way round first
+	there := (1 - smoothstep(.6, 1, t)) * step(fract(a/6.28318+.75), draws)
+	turn := t * 1.4
+
+	light := (1-smoothstep(.0, .03, abs(r-.86)))*1.0 + (1-smoothstep(0, .02, abs(r-.6)))*.8
+	// Two triangles, one each way up.
+	for i := 0; i < 2; i++ {
+		b := a + turn + float(i)*1.0472
+		fold := abs(mod(b, 2.0944) - 1.0472)
+		light += (1 - smoothstep(0, .025, abs(r*cos(fold)-.3))) * step(r, .6) * .8
+	}
+	// Marks between the circles. Each is there, or not, by chance.
+	k := (a - turn*.6) / 6.28318 * 18
+	mark := step(.35, hash(mod(floor(k), 18)+floor(seed))) * (1 - smoothstep(.2, .3, abs(fract(k)-.5)))
+	light += mark * step(.67, r) * step(r, .78) * .9
+	glow := exp(-abs(r-.73)*7) * .3
+	return (color*(light+glow) + vec4(color.a)*light*.2) * there * (1 - smoothstep(.95, 1, r))
+}

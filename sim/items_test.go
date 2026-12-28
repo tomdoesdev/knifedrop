@@ -10,7 +10,7 @@ import (
 func TestEquipmentPreviews(t *testing.T) {
 	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: []CardID{"debug_hit"}, Equipped: []CardID{"debug_boots", "debug_hook"}}, lineUp([]EnemyID{"debug_ogre"}))
 	checkPreview(t, f, f.Equipped[0], 0, 3)
-	if f.Enemies[0].At != 0 || f.Equipped[0].Spent != 0 || f.QuickUsed {
+	if f.Enemies[0].At != 0 || f.Equipped[0].Spent != 0 || f.UsedItem {
 		t.Fatal("preview changed the fight")
 	}
 	mustApply(t, f, Command{Kind: Activate})

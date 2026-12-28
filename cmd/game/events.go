@@ -3,6 +3,7 @@ package main
 import (
 	"slices"
 
+	"knifedrop/look"
 	"knifedrop/player"
 	"knifedrop/sim"
 )
@@ -17,16 +18,17 @@ func showing() map[sim.EventKind]func(*app, sim.Event) {
 		sim.HandDiscarded: (*app).showDiscarded,
 		sim.ItemUsed:      (*app).showItem,
 		sim.Overexerted:   (*app).showOverexerted,
-		sim.AbilityUsed:   func(a *app, _ sim.Event) { a.gesture("rest") },
+		sim.AbilityUsed:   (*app).showAbility,
 
 		sim.EnemyHurt:      (*app).showHurt,
+		sim.HitStopped:     (*app).showStopped,
 		sim.AuraHurt:       (*app).showAuraHurt,
 		sim.EnemyDied:      (*app).showDied,
 		sim.EnemyBroken:    (*app).showBroken,
 		sim.EnemyDelayed:   onThem(sim.SignDelaying, 200),
 		sim.EnemyMissed:    (*app).showMissed,
 		sim.EnemyLostTurn:  onThem(sim.SignReeling, 200),
-		sim.EnemyPrepared:  theirClip("cast"),
+		sim.EnemyPrepared:  (*app).showPrepared,
 		sim.EnemyWoundUp:   theirClip("wind_up"),
 		sim.EnemyHealed:    (*app).showMended,
 		sim.EnemyPushed:    (*app).showMoved,
@@ -38,11 +40,13 @@ func showing() map[sim.EventKind]func(*app, sim.Event) {
 		sim.AttackDodged:   (*app).showDodged,
 
 		sim.BlockGained:     (*app).showBlock,
+		sim.BlockKept:       (*app).showKept,
 		sim.Healed:          (*app).showHealed,
 		sim.ExertionLowered: (*app).showBreath,
 		sim.ExertionRaised:  (*app).showExertion,
 		sim.PipsLocked:      onYou(sim.SignLocking),
 		sim.AuraGained:      (*app).showAura,
+		sim.AuraEnded:       (*app).loses,
 		sim.AuraRefused:     onAnyone(sim.SignNo),
 		sim.NoiseMade:       (*app).showNoise,
 		sim.ThreatChanged:   (*app).showNoise,
@@ -145,17 +149,17 @@ func (a *app) showPlayed(e sim.Event) {
 		a.attack(e.Card, a.aimedCard(), a.rest)
 		return
 	}
-	a.gesture(a.moved(e.Card.ID).Swing(0))
+	a.perform(a.playing(e.Card.ID), a.reached(e))
 }
 
-// aimedCard is whoever you're about to hit, if you've got to go over there to do it.
-func (a *app) aimedCard() *actor {
+// aimedCard is whoever you're about to hit, or you if you aren't aiming at anyone.
+func (a *app) aimedCard() sim.Subject {
 	for _, foe := range a.view.Enemies {
 		if foe.At == a.aimed && a.people[foe.Num] != nil {
-			return a.people[foe.Num]
+			return foe.Num
 		}
 	}
-	return nil
+	return sim.You
 }
 
 func (a *app) showCleared(e sim.Event) {
@@ -203,7 +207,11 @@ func (a *app) showItem(e sim.Event) {
 		f := face{Frame: "item", Art: "cards/" + string(e.Card.ID), Name: e.Name, Quick: true}
 		a.fliers = append(a.fliers, flier{face: f, x: x, y: y, toX: 960, toY: 450, k: .2, tk: .8, since: a.now, takes: 420})
 	})
-	a.gesture("reach")
+	a.perform(a.playing(e.Card.ID), a.reached(e))
+}
+
+func (a *app) showAbility(sim.Event) {
+	a.perform(a.kit.look.Acting(look.Abilities, a.whoYouAre(), a.kit.look.Usual().Rest), nil)
 }
 
 func (a *app) showOverexerted(sim.Event) {
@@ -221,13 +229,15 @@ func (a *app) lose(e *player.Enemy, amount int) {
 }
 
 func (a *app) showHurt(e sim.Event) {
+	jumps := a.jumping(e)
 	a.then(func() {
+		jumps()
 		a.hurt(e.Who)
 		a.lose(a.foe(e.Who), e.Amount)
 		a.riseOver(e.Who, 46+min(34, float64(e.Amount)*2), sim.Sign{Means: sim.SignDamaging, N: e.Amount})
 		a.shake += min(20, 3+float64(e.Amount))
 	})
-	a.wait(170)
+	a.wait(a.untilNext(e))
 }
 
 func (a *app) hurt(who sim.Subject) {
@@ -237,8 +247,12 @@ func (a *app) hurt(who sim.Subject) {
 	}
 }
 
+func (a *app) showStopped(e sim.Event) { a.then(func() { a.moment("stopped", e.Who) }) }
+
 func (a *app) showAuraHurt(e sim.Event) {
+	effect, _ := a.kit.look.Hurts(e.Cause.ID)
 	a.then(func() {
+		a.flareOn(effect.ID, e.Who)
 		a.hurt(e.Who)
 		a.riseOver(e.Who, 48, sim.Sign{Means: sim.SignHurting, N: e.Amount})
 		if e.Who == sim.You {
@@ -257,6 +271,7 @@ func (a *app) showDied(e sim.Event) {
 			return
 		}
 		on.died = a.now
+		a.suffer(on, nil)
 		on.play("die", a.now)
 		a.shake += 8
 		a.riseOver(e.Who, 58, sim.Sign{Means: sim.SignDying})
@@ -299,6 +314,7 @@ func (a *app) showMissed(e sim.Event) {
 
 func (a *app) showMended(e sim.Event) {
 	a.then(func() {
+		a.moment("healed", e.Who)
 		a.riseOver(e.Who, 46, sim.Sign{Means: sim.SignHealing, N: e.Amount, Plus: true})
 		if foe := a.foe(e.Who); foe != nil {
 			foe.Health = min(foe.MaxHealth, foe.Health+e.Amount)
@@ -342,18 +358,20 @@ func (a *app) join(who sim.Subject) {
 
 // showAttacked is an enemy hitting you. You block it if nothing got through.
 func (a *app) showAttacked(e sim.Event) {
-	a.then(func() { a.attacks(e.Who) })
-	a.wait(230)
+	target := a.attacks(e.Who)
 	a.then(func() {
 		a.hearBlow(e.Amount)
 		a.view.Block = max(0, a.view.Block-e.Blocked)
+		a.view.KeptBlock = min(a.view.KeptBlock, a.view.Block) // the rest of it goes first
 		if e.Amount == 0 {
 			a.act(sim.You, "block")
+			a.moment("blocked", sim.You)
 			a.riseOver(sim.You, 50, sim.Sign{Means: sim.SignBlocking, N: e.Blocked})
 			a.shake += 4
 			return
 		}
 		a.view.Health -= e.Amount
+		a.flareOn(target, sim.You)
 		a.hurt(sim.You)
 		a.riseOver(sim.You, 54+min(30, float64(e.Amount)), sim.Sign{Means: sim.SignHurting, N: e.Amount})
 		a.shake += min(26, 6+float64(e.Amount))
@@ -362,26 +380,8 @@ func (a *app) showAttacked(e sim.Event) {
 	a.wait(260)
 }
 
-// attacks is someone doing what they'd planned. They come over to do it, unless they shoot.
-func (a *app) attacks(who sim.Subject) {
-	foe, on := a.foe(who), a.people[who]
-	if foe == nil || on == nil {
-		return
-	}
-	if len(foe.Signs) > 0 && hasSign(foe.Signs[0], sim.SignShooting) {
-		on.play("cast", a.now)
-		a.bolts = append(a.bolts, bolt{from: on.x - 60, to: youAt + 40, since: a.now + 120})
-	} else {
-		on.play("strike", a.now)
-		on.leap(youAt+165, a.now, 330)
-	}
-	foe.Signs, foe.Breaks = nil, 0
-	delete(a.signsAt, who) // whatever's next comes down from the ceiling
-}
-
 func (a *app) showDodged(e sim.Event) {
-	a.then(func() { a.attacks(e.Who) })
-	a.wait(200)
+	a.attacks(e.Who)
 	a.then(func() {
 		a.hear("dodge")
 		a.act(sim.You, "dodge")
@@ -393,7 +393,16 @@ func (a *app) showDodged(e sim.Event) {
 func (a *app) showBlock(e sim.Event) {
 	a.then(func() {
 		a.view.Block += e.Amount
+		a.moment("block", sim.You)
 		a.riseOver(sim.You, 48, sim.Sign{Means: sim.SignBlocking, N: e.Amount, Plus: true})
+	})
+	a.wait(130)
+}
+
+// showKept is block that's stayed for your new turn. showTurn has already counted it.
+func (a *app) showKept(e sim.Event) {
+	a.then(func() {
+		a.riseOver(sim.You, 48, sim.Sign{Means: sim.SignBlocking, N: e.Amount})
 	})
 	a.wait(130)
 }
@@ -401,6 +410,7 @@ func (a *app) showBlock(e sim.Event) {
 func (a *app) showHealed(e sim.Event) {
 	a.then(func() {
 		a.view.Health = min(a.view.MaxHealth, a.view.Health+e.Amount)
+		a.moment("healed", sim.You)
 		a.riseOver(sim.You, 50, sim.Sign{Means: sim.SignHealing, N: e.Amount, Plus: true})
 	})
 	a.wait(180)
@@ -409,6 +419,7 @@ func (a *app) showHealed(e sim.Event) {
 func (a *app) showBreath(e sim.Event) {
 	a.then(func() {
 		a.view.Exertion = max(0, a.view.Exertion-e.Amount)
+		a.moment("breath", sim.You)
 		a.riseOver(sim.You, 42, sim.Sign{Means: sim.SignBreathing, N: e.Amount})
 	})
 	a.wait(130)
@@ -424,8 +435,11 @@ func (a *app) showAura(e sim.Event) {
 	if !ok {
 		return // it's gone again already
 	}
+	effect, _ := a.kit.look.Gains(string(e.Aura))
 	a.then(func() {
 		a.hearAura(e, sign)
+		a.flareOn(effect.ID, e.Who)
+		a.catches(e)
 		a.riseOver(e.Who, 44, sign)
 	})
 	a.wait(180)
@@ -486,7 +500,7 @@ func (a *app) showTurn(sim.Event) {
 			return
 		}
 		n := *a.next
-		a.view.Hand, a.view.Exertion, a.view.Block, a.view.Locked = n.Hand, n.Exertion, n.Block, n.Locked
+		a.view.Hand, a.view.Exertion, a.view.Block, a.view.KeptBlock, a.view.Locked = n.Hand, n.Exertion, n.Block, n.KeptBlock, n.Locked
 		a.view.Draw, a.view.Discard, a.view.Round = n.Draw, n.Discard, n.Round
 		a.act(sim.You, "")
 	})

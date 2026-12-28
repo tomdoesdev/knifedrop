@@ -18,7 +18,7 @@ func (f *Fight) blow(target Rank, why Sum, t DamageType) {
 		return // it died earlier in the same card, or this never hit it
 	}
 	e := &f.Enemies[i]
-	why = why.with(f.bonus...).with(f.againstThem(e.num)...).with(f.exposure(e.num)...)
+	why = f.scaled(why.with(f.bonus...).with(f.againstThem(e.num)...)).with(f.exposure(e.num)...)
 	why = f.sheltered(*e, f.softened(e.num, why, t))
 	n := why.total()
 	defer f.afterBlow(e.num, n)()
@@ -77,14 +77,62 @@ func (f *Fight) sweep(target Rank, n int, t DamageType) {
 	}
 }
 
-// push moves an enemy back, swapping it with anyone already there.
-func (f *Fight) push(from Rank) {
-	i := f.enemyAt(from)
-	to, room := from.pushed()
-	if i < 0 || !room || f.stands(f.Enemies[i].num) {
+// push without a distance is also the original script command.
+func (f *Fight) push(from Rank) { f.moveBy(from, pushRanks, false) }
+
+// forcedMoveStop checks both ends before moving either occupant. Stability
+// blocks forced movement even when this action can move an Immobilized enemy.
+// Querying the stopper also lets an item check its charge without consuming it.
+func (f *Fight) forcedMoveStop(from, to Rank, allowImmobilized bool) (Subject, When) {
+	if who, when := f.moveStopAt(from, allowImmobilized); who != You {
+		return who, when
+	}
+	return f.moveStopAt(to, allowImmobilized)
+}
+
+func (f *Fight) moveStopAt(at Rank, allowImmobilized bool) (Subject, When) {
+	who := f.whoIsAt(at)
+	switch {
+	case who == You:
+	case f.wouldStop(who, beforeMoved):
+		return who, beforeMoved
+	case !allowImmobilized && f.wouldStop(who, beforeStep):
+		return who, beforeStep
+	}
+	return You, ""
+}
+
+// displace resolves one landing, even across several ranks. Swaps only
+// exchange occupied ranks, while a push, pull or step can land in a gap.
+func (f *Fight) displace(from, to Rank, how EventKind, allowImmobilized bool) {
+	if from == to || !f.canAim(from) || to < 0 || to.Waiting() {
 		return
 	}
-	f.pushTo(i, to)
+	if who, when := f.forcedMoveStop(from, to, allowImmobilized); who != You {
+		f.stopped(who, when)
+		f.tell(who, Event{Kind: EnemyStood})
+		return
+	}
+	if how == EnemyPushed {
+		f.pushTo(f.enemyAt(from), to)
+	} else {
+		f.pullTo(f.enemyAt(from), to, how)
+	}
+}
+
+// moveBy stops at the ends of the line instead of entering the waiting ranks.
+func (f *Fight) moveBy(from, delta Rank, allowImmobilized bool) {
+	if delta > 0 {
+		f.displace(from, min(from+delta, Ranks-1), EnemyPushed, allowImmobilized)
+	} else {
+		f.displace(from, max(from+delta, 0), EnemyDragged, allowImmobilized)
+	}
+}
+
+func (f *Fight) exchange(first, second Rank, allowImmobilized bool) {
+	if f.canAim(second) {
+		f.displace(first, second, EnemyMoved, allowImmobilized)
+	}
 }
 
 // pushTo shares collision resolution across push distances.
@@ -97,20 +145,7 @@ func (f *Fight) pushTo(i int, to Rank) {
 }
 
 // drag moves an enemy to the front, swapping it with anyone there.
-func (f *Fight) drag(from Rank) {
-	if i := f.enemyAt(from); i >= 0 && from > 0 && f.stands(f.Enemies[i].num) {
-		return
-	}
-	f.toFront(from, EnemyDragged)
-}
-
-func (f *Fight) toFront(from Rank, how EventKind) {
-	i := f.enemyAt(from)
-	if i < 0 || from == 0 {
-		return
-	}
-	f.pullTo(i, 0, how)
-}
+func (f *Fight) drag(from Rank) { f.moveBy(from, 1-Ranks, false) }
 
 // pullTo reports the move after both ranks have changed.
 func (f *Fight) pullTo(i int, to Rank, how EventKind) {
@@ -149,7 +184,7 @@ func (f *Fight) killWith(i, left int) {
 	f.Enemies = slices.Delete(f.Enemies, i, i+1)
 	f.happens(e.num, onDeath, moment{them: e.num, at: e.At})
 	f.endAuras(died, false, func(g grant) bool { return g.on == e.num })
-	f.endAuras(giverDied, true, func(g grant) bool { return g.from.enemy == e.num && g.until == untilDeath })
+	f.endAuras(giverDied, true, func(g grant) bool { return g.from.enemy == e.num && (g.until == untilDeath || g.until == untilGuard) })
 	if do := e.kind().onDeath; do != nil {
 		f.as(source{enemy: e.num}, func() { do(f, e.num, moment{them: e.num, at: e.At}) })
 	}
@@ -157,13 +192,17 @@ func (f *Fight) killWith(i, left int) {
 }
 
 // hurtPlayer takes block off first, then whatever you dodge, and returns how much got
-// through. If something stops it, or you dodge all of it, it never hit you.
-func (f *Fight) hurtPlayer(by Enemy, why Sum, t DamageType) int {
+// through. If something stops it, or you dodge all of it, it never hit you. Protection has
+// already made it less.
+func (f *Fight) hurtPlayer(by Enemy, why Sum, less int, t DamageType) int {
 	if f.stops(You) {
 		return 0
 	}
 	n := why.total()
 	blocked := f.soak(n)
+	if guarded := f.about(by.num, blocked+less); guarded.size > 0 {
+		defer f.happens(You, onGuarded, guarded)
+	}
 	dodged := f.getAway(by.num, n-blocked, why)
 	if dodged > 0 && dodged == n {
 		return 0
@@ -189,11 +228,25 @@ func (f *Fight) hold(id CardID) {
 	f.emit(cardEvent(CardGiven, card))
 }
 
-// soak uses up block, and returns how much it stopped.
+// Guard is all of your block.
+func (f *Fight) Guard() int { return f.Block + f.KeptBlock }
+
+// soak uses up block, and returns how much it stopped. What would have faded goes first.
 func (f *Fight) soak(n int) int {
-	blocked := min(f.Block, n)
-	f.Block -= blocked
+	blocked := min(f.Guard(), n)
+	fading := min(f.Block, blocked)
+	f.Block -= fading
+	f.KeptBlock -= blocked - fading
 	return blocked
+}
+
+// blockFades is what's left of your block going as your turn starts, unless something keeps it.
+func (f *Fight) blockFades() {
+	if f.Block > 0 && f.stopped(You, beforeFade) {
+		f.KeptBlock += f.Block
+		f.emit(Event{Kind: BlockKept, Amount: f.Block})
+	}
+	f.Block = 0
 }
 
 func (f *Fight) gainBlock(n int) {

@@ -8,7 +8,13 @@ import (
 // Clearing a card only offers giving up one or two others, which is enough for
 // every negative card so far.
 func (f *Fight) Legal() []Command {
-	all := []Command{{Kind: EndTurn}, {Kind: UseAbility}}
+	all := []Command{{Kind: EndTurn}}
+	ability := f.Adventurer.Kind().Active
+	if ability.Targeted {
+		all = append(all, f.waysToAim(ability, Command{Kind: UseAbility})...)
+	} else {
+		all = append(all, Command{Kind: UseAbility})
+	}
 	for i, card := range f.Hand {
 		all = append(all, f.waysToUse(card, Command{Kind: PlayCard, Index: i})...)
 		all = append(all, f.waysToClear(i)...)

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing/fstest"
 
 	"knifedrop/sim"
@@ -17,6 +18,7 @@ import (
 // choice, so replaying a button index could silently play a different card.
 // Replaying from a seed makes undo and comparison independent of live saves.
 type trialSetup struct {
+	EnemyHolder                    bool
 	Health, Exertion, TargetHealth int
 	Hand                           []sim.CardID
 	Enemy                          sim.EnemyID
@@ -26,6 +28,7 @@ type trialSetup struct {
 }
 
 type trialView struct {
+	Testing                                           string // actual fixture carrying the rule, independent of its save destination
 	Health, Exertion, Block, Round, Enemy, Protection int
 	Outcome                                           sim.Outcome
 	Facts                                             sim.TurnFacts
@@ -35,6 +38,7 @@ type trialView struct {
 }
 
 type trialOption struct {
+	Details                                           []string
 	Label, Key                                        string
 	Cost, Damage, Block, Protection, Health, Exertion int
 	Trace                                             []sim.RuleStep
@@ -43,6 +47,7 @@ type trialOption struct {
 
 const sandboxAura sim.AuraID = "debug_effect_trial"
 
+var testOpponents = []sim.EnemyID{"debug_target", "debug_skeleton", "debug_ogre"}
 var testHand = []sim.CardID{"debug_tap", "debug_volley", "debug_pause"}
 
 func (w effectWorkspace) try(b *builder, files fstest.MapFS, req workshopRequest) (*trialView, error) {
@@ -58,13 +63,27 @@ func (w effectWorkspace) try(b *builder, files fstest.MapFS, req workshopRequest
 	// Bind unattached drafts to the test player for this fight alone. When
 	// trying a card or item, install the effect on the equivalent debug owner.
 	status := req.statusForTrial()
-	if err := trialBinding(extra, req, status); err != nil {
+	testing, err := trialBinding(extra, req, status)
+	if err != nil {
 		return nil, err
 	}
 	if err := sim.Load(base, extra); err != nil {
 		return nil, err
 	}
-	return req.Trial.run(status)
+	return req.startTrial(status, testing)
+}
+
+// A game workspace only acquires the test fixtures after loading extra.
+func (req workshopRequest) startTrial(status sim.AuraID, testing string) (*trialView, error) {
+	if testing == "" {
+		testing = ownerOption(req.Attach.Kind, trialOwners[req.Attach.Kind]).Name
+	}
+	if req.Trial.EnemyHolder && sandboxAura.Known() {
+		status = sandboxAura
+		testing = "test enemy"
+	}
+	fresh := slices.ContainsFunc(req.Draft.Groups, func(g reaction) bool { return g.When == "on_applied" })
+	return req.Trial.run(status, testing, req.Draft.Quick, fresh)
 }
 
 func copyDebug(dir fs.FS, files fstest.MapFS) error {
@@ -82,20 +101,21 @@ var trialOwners = map[string]string{"class": "debug_workshop", "item": "debug_ja
 
 // A saved effect on the fixture must not gain a second, global attachment
 // when the designer reopens it without choosing a new owner.
-func boundInTrial(files fstest.MapFS, id string) (bool, error) {
-	for kind, owner := range trialOwners {
+func boundInTrial(files fstest.MapFS, id string) ([]string, error) {
+	var names []string
+	for _, kind := range slices.Sorted(maps.Keys(trialOwners)) {
 		blocks, err := findBlocks(files, kind)
 		if err != nil {
-			return false, err
+			return nil, err
 		}
-		if trialHas(blocks, kind, owner, id) {
-			return true, nil
-		}
+		names = append(names, fixtureNames(blocks, kind, trialOwners[kind], id)...)
 	}
-	return false, nil
+	return names, nil
 }
 
-func trialHas(blocks map[string]block, kind, owner, id string) bool {
+// A shared rule can already be on more than one test card.
+func fixtureNames(blocks map[string]block, kind, owner, id string) []string {
+	var names []string
 	ids := []string{owner}
 	if kind == "card" {
 		ids = nil
@@ -106,13 +126,16 @@ func trialHas(blocks map[string]block, kind, owner, id string) bool {
 	for _, key := range ids {
 		list, _ := attached(blocks[key], kind)
 		if slices.ContainsFunc(list, func(s strength) bool { return s.ID == id }) {
-			return true
+			names = append(names, unquoted(blocks[key].value("name")))
 		}
 	}
-	return false
+	return names
 }
 
 func (req workshopRequest) statusForTrial() sim.AuraID {
+	if req.Draft.Status != nil {
+		return sim.AuraID(req.Draft.Status.ID)
+	}
 	switch req.Attach.Kind {
 	case "new_status":
 		return sim.AuraID(req.Draft.ID)
@@ -122,25 +145,28 @@ func (req workshopRequest) statusForTrial() sim.AuraID {
 	return ""
 }
 
-func trialBinding(files fstest.MapFS, req workshopRequest, status sim.AuraID) error {
+func trialBinding(files fstest.MapFS, req workshopRequest, status sim.AuraID) (string, error) {
+	if req.Draft.Quick != nil {
+		return req.Draft.Name, nil
+	}
 	if status != "" {
-		return nil
+		return status.Kind().Name, nil
 	}
 	a := req.Attach
 	if a.Strength == 0 {
 		a.Strength = 1
 	}
 	bound, err := boundInTrial(files, req.Draft.ID)
-	if err != nil || bound {
-		return err
+	if err != nil || len(bound) > 0 {
+		return strings.Join(bound, ", "), err
 	}
 	target := trialOwners[a.Kind]
 	if target != "" {
 		a.ID = target
-		return (effectWorkspace{}).attach(files, a, req.Draft.ID)
+		return "", (effectWorkspace{}).attach(files, a, req.Draft.ID)
 	}
 	appendDefinition(files, "trial.lua", fmt.Sprintf(`aura { id = "%s", name = "Draft", effects = { %s = %d } }`, sandboxAura, req.Draft.ID, a.Strength))
-	return nil
+	return "test player passive", nil
 }
 
 func (s trialSetup) validate() error {
@@ -154,7 +180,7 @@ func (s trialSetup) validate() error {
 }
 
 func (s trialSetup) validateContent() error {
-	if !slices.Contains([]sim.EnemyID{"debug_target", "debug_ogre", "debug_skeleton"}, s.Enemy) {
+	if !slices.Contains(testOpponents, s.Enemy) {
 		return errors.New("select a test enemy")
 	}
 	for _, id := range s.Hand {
@@ -168,25 +194,24 @@ func (s trialSetup) validateContent() error {
 	return nil
 }
 
-func (s trialSetup) run(status sim.AuraID) (*trialView, error) {
+func (s trialSetup) run(status sim.AuraID, testing string, quick *quickAction, fresh bool) (*trialView, error) {
 	if err := s.validate(); err != nil {
 		return nil, err
 	}
-	setup := sim.Setup{Health: s.Health, MaxHealth: 50, Class: "debug_workshop", Adventurer: "debug_tester", Deck: s.Hand, Equipped: []sim.CardID{"debug_jacket"}}
-	if sandboxAura.Known() {
-		setup.Lasting = []sim.Lasting{sim.ForTheRun(sandboxAura)}
-	}
+	setup := s.setup(quick)
 	enemy := sim.NewEnemy(s.Enemy, 0)
 	enemy.Health = min(s.TargetHealth, enemy.Health)
-	var statuses []sim.AuraStack
-	if s.Status != "" {
-		statuses = []sim.AuraStack{{Aura: s.Status, Stacks: s.Stacks}}
+	view := &trialView{Testing: testing}
+	trial := sim.Trial{Exertion: s.Exertion, Trace: &view.Trace, EnemyHolder: s.EnemyHolder}
+	if fresh {
+		if sandboxAura.Known() {
+			status = sandboxAura
+			setup.Lasting = nil
+		}
+		trial.Grant, status = status, ""
 	}
-	if status != "" && s.Status != status {
-		statuses = append(statuses, sim.AuraStack{Aura: status, Stacks: 1})
-	}
-	view := &trialView{}
-	f := sim.TrialFight(42, setup, enemy, s.Exertion, statuses, &view.Trace)
+	trial.Opening = s.opening(status)
+	f := trial.Fight(42, setup, []sim.Enemy{enemy})
 	f.TraceRules(nil)
 	return view.replay(f, s.Steps)
 }
@@ -223,9 +248,31 @@ func remaining(f *sim.Fight) int {
 	return n
 }
 
+// Follow the trial opponent after a push. Untargeted actions keep the
+// default rank so they replay exactly as they would in the game.
+func trialTarget(f *sim.Fight, c sim.Command) sim.Rank {
+	if len(f.Enemies) != 1 {
+		return 0
+	}
+	aim := false
+	switch c.Kind {
+	case sim.PlayCard:
+		aim = f.Kind(f.Hand[c.Index]).Targeted
+	case sim.Activate:
+		aim = f.Equipped[c.Index].Kind().Gear.Active.Targeted
+	case sim.UseAbility:
+		aim = f.Adventurer.Kind().Active.Targeted
+	}
+	if aim {
+		return f.Enemies[0].At
+	}
+	return 0
+}
+
 func trialChoices(f *sim.Fight) []trialOption {
 	var options []trialOption
 	add := func(c sim.Command, name string) {
+		c.Target = trialTarget(f, c)
 		if f.Check(c) == nil {
 			key := fmt.Sprint(c.Kind)
 			if c.Kind == sim.PlayCard {
@@ -239,7 +286,10 @@ func trialChoices(f *sim.Fight) []trialOption {
 		add(sim.Command{Kind: sim.PlayCard, Index: i}, c.Kind().Name)
 	}
 	add(sim.Command{Kind: sim.UseAbility}, "Use ability")
-	add(sim.Command{Kind: sim.Activate}, "Activate jacket")
+	for i, c := range f.Equipped {
+		label := "Activate " + strings.TrimPrefix(c.Kind().Name, "Test ")
+		add(sim.Command{Kind: sim.Activate, Index: i}, label)
+	}
 	add(sim.Command{Kind: sim.EndTurn}, "End turn")
 	return options
 }
@@ -252,10 +302,42 @@ func (o *trialOption) preview(f *sim.Fight) {
 		o.Cost = g.Cost(g.Hand[o.command.Index])
 	}
 	g.TraceRules(&o.Trace)
-	if _, err := g.Apply(o.command); err != nil {
+	events, err := g.Apply(o.command)
+	if err != nil {
 		return
 	}
+	o.Details = actionDetails(f, g, events)
 	o.Damage = remaining(f) - remaining(g)
 	o.Block, o.Health, o.Exertion = g.Block, g.Health, g.Exertion
 	o.Protection = g.Stacks(sim.You, "protection")
+}
+
+// Use the actual item or ability under edit, not an extra trial passive.
+func (s trialSetup) setup(quick *quickAction) sim.Setup {
+	setup := sim.Setup{Health: s.Health, MaxHealth: 50, Class: "debug_workshop", Adventurer: "debug_tester", Deck: s.Hand, Equipped: []sim.CardID{"debug_jacket"}}
+	if quick != nil {
+		if quick.Kind == "item" {
+			setup.Equipped = []sim.CardID{sim.CardID(quick.Owner)}
+		} else {
+			setup.Adventurer = sim.AdventurerID(quick.Owner)
+		}
+	}
+	if !s.EnemyHolder && sandboxAura.Known() {
+		setup.Lasting = []sim.Lasting{sim.ForTheRun(sandboxAura)}
+	}
+	return setup
+}
+
+// Test enemy-held reactions on a real opponent, before play begins.
+func (s trialSetup) opening(status sim.AuraID) sim.OpeningAuras {
+	opening := sim.OpeningAuras{}
+	if s.Status != "" {
+		opening.Yours = []sim.AuraStack{{Aura: s.Status, Stacks: s.Stacks}}
+	}
+	if status != "" && s.EnemyHolder {
+		opening.Auras = [][]sim.AuraStack{{{Aura: status, Stacks: 1}}}
+	} else if status != "" && s.Status != status {
+		opening.Yours = append(opening.Yours, sim.AuraStack{Aura: status, Stacks: 1})
+	}
+	return opening
 }

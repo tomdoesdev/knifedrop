@@ -1,7 +1,7 @@
-{"note":"Debug Rupture adds half as much Bleeding again, rounded up, and starts all of it again. It only does it to who you aim it at, and does no damage itself, so Debug Knuckles add nothing."}
-{"setup":{"seed":1,"hand":["debug_block"],"draw":["debug_block","debug_block","debug_block","debug_block"],"equipped":["debug_axe","debug_axe","debug_knuckles"],"enemies":[{"id":"debug_ogre","at":"r1","auras":{"bleeding":{"stacks":3,"turns":1}}},{"id":"debug_ogre","at":"r2","auras":{"bleeding":{"stacks":3,"turns":1}}},{"id":"debug_ogre","at":"r3"}]}}
+{"note":"Debug Rupture adds half as much Bleeding again, rounded up. It only does it to who you aim it at, and does no damage itself, so Debug Knuckles add nothing."}
+{"setup":{"seed":1,"hand":["debug_block"],"draw":["debug_block","debug_block","debug_block","debug_block"],"equipped":["debug_axe","debug_knuckles"],"grown":[{"card":"debug_axe","upgrades":1}],"enemies":[{"id":"debug_ogre","at":"r1","auras":{"bleeding":3}},{"id":"debug_ogre","at":"r2","auras":{"bleeding":3}},{"id":"debug_ogre","at":"r3"}]}}
 {"expect":{"hand":["debug_block","debug_rupture","debug_rupture"]}}
-{"play":"debug_rupture","at":"r1","expect":{"enemies":[{"at":"r1","health":46,"auras":{"bleeding":{"stacks":5,"turns":2}}},{"at":"r2","health":46,"auras":{"bleeding":{"stacks":3,"turns":1}}},{"at":"r3","health":46}],"hand":["debug_block","debug_rupture"]}}
+{"play":"debug_rupture","at":"r1","expect":{"enemies":[{"at":"r1","health":46,"auras":{"bleeding":5}},{"at":"r2","health":46,"auras":{"bleeding":3}},{"at":"r3","health":46}],"hand":["debug_block","debug_rupture"]}}
 {"play":"debug_rupture","at":"r3","expect":{"enemies":[{"at":"r1"},{"at":"r2"},{"at":"r3","health":46,"auras":{}}]}}
-{"end":true,"expect":{"enemies":[{"at":"r1","health":41,"auras":{"bleeding":{"stacks":5,"turns":1}}},{"at":"r2","health":43,"auras":{}},{"at":"r3","health":46}],"graveyard":["debug_rupture","debug_rupture"]}}
-{"end":true,"expect":{"enemies":[{"at":"r1","health":36,"auras":{}},{"at":"r2","health":43},{"at":"r3","health":46}]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","health":43,"auras":{"bleeding":2}},{"at":"r2","health":44,"auras":{"bleeding":1}},{"at":"r3","health":46}],"graveyard":["debug_rupture","debug_rupture"]}}
+{"end":true,"expect":{"enemies":[{"at":"r1","health":42,"auras":{"bleeding":1}},{"at":"r2","health":43},{"at":"r3","health":46}]}}

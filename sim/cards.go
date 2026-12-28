@@ -20,12 +20,13 @@ type Card struct {
 	fresh   bool // you were handed it once your turn was over, so you still have it next turn
 	Given   bool `json:"given,omitempty"` // you were handed it in the middle of a fight, so it's a bonus card until the end
 	Extra   bool `json:"-"`               // another card drew it, so it's a bonus card for as long as you hold it
-	Cheaper int  `json:"-"`               // how much less it costs until then
+	expires bool // a discount that ends even if retained
+	Cheaper int  `json:"-"` // how much less it costs until then
 }
 
 // afterHolding is the same card once it's left your hand, and back to normal.
 func (c Card) afterHolding() Card {
-	c.Extra, c.Cheaper, c.fresh = false, 0, false
+	c.Extra, c.Cheaper, c.fresh, c.expires = false, 0, false, false
 	return c
 }
 
@@ -70,20 +71,22 @@ type CardKind struct {
 	Cost        int                         // exertion
 	Range       []Rank                      // where it's super effective, or nil. super.go explains it
 	Super       string                      // what else it does there
+	Role        CombatRole                  // optional override for rules and card filters
 	Keywords    []Keyword                   // keywords.go explains them
 	Targeted    bool                        // needs an enemy to aim at
 	Play        func(f *Fight, target Rank) // nil if it can't be played
 
-	timed  bool // only Blinds someone for this turn. dodging.go explains it
-	passes bool // gets you to someone who isn't at the front. dodging.go explains it
-	evades bool // it's about where you are, so it isn't hitting anyone, even if you aim it
-	draws  bool
-	hits   bool // does damage
-	guards bool // blocks, or makes you harder to hit
-	reach  int  // how many ranks it reaches at once, or 0 if you aim it
-	Loud   bool // adds threat when played
-	Lasts  bool // stays in your deck from fight to fight, until you use it up or rest it off
-	Choose Choices
+	dynamic bool // conditional amounts need a trial instead of a static budget
+	timed   bool // only Blinds someone for this turn. dodging.go explains it
+	passes  bool // requires the player to move past the front rank
+	swaps   bool // exchanging places alone does not count as an attack
+	draws   bool
+	hits    bool // does damage
+	guards  bool // blocks, or makes you harder to hit
+	reach   int  // how many ranks it reaches at once, or 0 if you aim it
+	Loud    bool // adds threat when played
+	Lasts   bool // stays in your deck from fight to fight, until you use it up or rest it off
+	Choose  Choices
 
 	// Cards you can put in the line have one of these. placed.go explains them.
 	strikes, stands *blow
@@ -112,7 +115,7 @@ type CardKind struct {
 
 	// Only items have these.
 	Gear    *Equipment
-	deals   CardID // what its quick action puts in your hand
+	deals   CardID // what using it puts in your hand
 	step    Rank   // signed single-rank movement
 	wide    bool   // a direct attack against several ranks at once
 	Charges int    // how many uses it has, if it's more than one
@@ -203,12 +206,16 @@ const (
 	Carry  Shape = "item"
 )
 
-// Shape is worked out from what the card does, so nothing has to say it.
+// Shape chooses a single frame. Cards with both roles use the attack frame.
 func (c CardKind) Shape() Shape {
 	for _, s := range []struct {
 		is    bool
 		shape Shape
-	}{{c.Item(), Carry}, {c.Negative(), Junk}, {c.Calls() || c.Sets(), Storm}, {c.hits, Attack}, {c.evades || c.guards, Defend}} {
+	}{
+		{c.Item(), Carry}, {c.Negative(), Junk}, {c.Calls() || c.Sets(), Storm},
+		{c.Role.includes(Offensive), Attack}, {c.Role == Defensive, Defend}, {c.Role == Neutral, Trick},
+		{c.hits, Attack}, {c.timed || c.guards, Defend},
+	} {
 		if s.is {
 			return s.shape
 		}
@@ -216,9 +223,13 @@ func (c CardKind) Shape() Shape {
 	return Trick
 }
 
-// attack says whether this is you hitting an enemy yourself.
+// attack controls attack bonuses and reactions. Existing targeted tricks
+// still count as attacks, but exchanging positions alone is neutral.
 func (c CardKind) attack() bool {
-	return (c.Targeted || c.wide) && !c.Item() && !c.Sets() && !c.evades
+	if c.Role != "" {
+		return c.Role.includes(Offensive)
+	}
+	return (c.Targeted || c.wide) && !c.Item() && !c.Sets() && (c.hits || !c.timed && !c.swaps)
 }
 
 // Kind looks up a card's definition.

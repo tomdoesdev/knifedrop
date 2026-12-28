@@ -70,7 +70,6 @@ type Elite struct {
 	Leader  sim.EnemyID     `json:"leader"` // the one to look out for in the fight
 	Name    string          `json:"name"`
 	Classes []string        `json:"classes"`
-	Teaches bool            `json:"teaches"` // you, because you have one of those classes, or could still have
 }
 
 // Spot is one place on the board.
@@ -144,7 +143,7 @@ func rowOf(r *sim.Run) *Row {
 	}
 	switch d.Phase {
 	case sim.Choosing:
-		v.choose(d.Found[0])
+		v.choose(r, d.Found[0])
 	}
 	if d.Door {
 		v.Waiting = len(slices.DeleteFunc(slices.Clone(d.Hand), func(c *sim.DelveCard) bool { return c.Kind().Kind != sim.Monsters }))
@@ -153,15 +152,19 @@ func rowOf(r *sim.Run) *Row {
 	return v
 }
 
-func (v *Row) choose(f sim.Found) {
+func (v *Row) choose(r *sim.Run, f sim.Found) {
 	v.Choosing, v.Picks, v.Decline, v.Rerolls = true, f.Picks, f.Decline, f.Again
-	v.Found, v.FoundFragments = list(f.Cards, foundCard), list(f.Fragments, fragmentOf)
+	v.Found, v.FoundFragments = list(f.Cards, func(id sim.CardID) DeckCard { return foundCard(r, id) }), list(f.Fragments, fragmentOf)
 	v.Of = list(f.Of, func(id sim.ClassID) string { return id.Kind().Name })
 }
 
 // foundCard is a preview of a card reward.
-func foundCard(id sim.CardID) DeckCard {
-	return viewDeck(sim.DeckEntry{Card: id, From: (&sim.Person{}).Source(sim.Card{ID: id, Found: true}), Count: 1})
+func foundCard(r *sim.Run, id sim.CardID) DeckCard {
+	c := viewDeck(sim.DeckEntry{Card: id, From: (&sim.Person{}).Source(sim.Card{ID: id, Found: true}), Count: 1})
+	if c.Item {
+		c.Copies = copiesOf(r, id)
+	}
+	return c
 }
 
 func aheadOf(d *sim.Delve, a sim.Ahead) Ahead {
@@ -203,7 +206,7 @@ func stopOf(r *sim.Run, s sim.Stop) Stop {
 	}
 	if s.Guard != "" {
 		led := s.Guard.Kind()
-		v.Elite = &Elite{ID: led.ID, Leader: leaderOf(led), Name: led.Name, Teaches: r.CanLearnFrom(led.Classes), Classes: list(led.Classes, func(id sim.ClassID) string { return id.Kind().Name })}
+		v.Elite = &Elite{ID: led.ID, Leader: leaderOf(led), Name: led.Name, Classes: list(led.Classes, func(id sim.ClassID) string { return id.Kind().Name })}
 	}
 	return v
 }

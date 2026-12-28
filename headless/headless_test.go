@@ -152,7 +152,7 @@ func TestMistakesAreCaught(t *testing.T) {
 		{setup + `{"take":"debug_shield"}`, "no board here"},
 		{setup + `{"end":true,"on":"weapon"}`, `only go with "take"`},
 		{setup + `{"play":"debug_shield","remove":["debug_sword"]}`, `unknown field "remove"`},
-		{setup + `{"expect":{"quick":false}}`, "quick action: got true, want false"},
+		{setup + `{"expect":{"item":false}}`, "whether you can use an item: got true, want false"},
 		{setup + `{"expect":{"threat":1}}`, "threat: got 0, want 1"},
 		{`{"setup":{"seed":1,"enemies":[]}}`, "at least one enemy"},
 		{`{"setup":{"seed":1,"enemies":[{"id":"debug_skeleton","at":"r1","step":4}]}}`, "steps 1 to 3"},

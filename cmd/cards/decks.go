@@ -25,8 +25,8 @@ type decksPage struct {
 	Fights  []string              `json:"fights"`
 	Game    []scored              `json:"game"`
 	Mine    []scored              `json:"mine"`
-	Who     []named               `json:"who"`
-	Classes []named               `json:"classes"`
+	Who     []pickerOption        `json:"who"`
+	Classes []pickerOption        `json:"classes"`
 	Names   map[sim.CardID]string `json:"names"` // of every card, even ones that you can only earn
 }
 
@@ -35,11 +35,6 @@ type scored struct {
 	budget.Deck
 	Percent *float64       `json:"percent"`
 	Verdict budget.Verdict `json:"verdict"`
-}
-
-type named struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
 }
 
 // deckTrial is what a deck scores, and what 1 more of any card would do.
@@ -68,10 +63,10 @@ func (b *builder) decks(prices *budget.Prices) decksPage {
 		p.Names[id] = id.Kind().Name
 	}
 	for _, c := range sim.Classes() {
-		p.Classes = append(p.Classes, named{string(c.ID), c.Name})
+		p.Classes = append(p.Classes, classOption(c))
 	}
 	for _, who := range sim.Adventurers() {
-		p.Who = append(p.Who, named{string(who.ID), who.Name})
+		p.Who = append(p.Who, adventurerOption(who))
 	}
 	file, err := b.decksFile()
 	if err != nil {

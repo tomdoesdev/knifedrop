@@ -217,15 +217,20 @@ func TestWhenHooksHappen(t *testing.T) {
 
 func TestWhyItEnded(t *testing.T) {
 	for why, end := range map[ending]func(*Fight, Subject){
-		ranOut:    func(f *Fight, _ Subject) { f.aurasPass() },
-		usedUp:    func(f *Fight, who Subject) { f.spend(who, "x", 1, true) },
-		cured:     func(f *Fight, who Subject) { f.cure(who, "noted") },
-		died:      func(f *Fight, _ Subject) { f.damage(0, 99, Physical) },
-		giverDied: func(f *Fight, _ Subject) { f.damage(1, 99, Physical) },
+		ranOut:       func(f *Fight, _ Subject) { f.aurasPass() },
+		usedUp:       func(f *Fight, who Subject) { f.spend(who, "x", 1, true) },
+		cured:        func(f *Fight, who Subject) { f.cure(who, "noted") },
+		died:         func(f *Fight, _ Subject) { f.damage(0, 99, Physical) },
+		giverDied:    func(f *Fight, _ Subject) { f.damage(1, 99, Physical) },
+		giverStopped: func(f *Fight, _ Subject) { f.giveAura(f.Enemies[1].num, "stunned", 1, Term{}) },
 	} {
+		ends := "death"
+		if why == giverStopped {
+			ends = "guard"
+		}
 		withContent(t, `effect { id = "noted", name = "Noted", text = "?", after_removed = function(game, who, aura)
 			if aura.why == "`+string(why)+`" then game:heal(1) end end }
-			aura { id = "x", name = "X", lasts = 1, ends = "death", effects = { noted = true } }`)
+			aura { id = "x", name = "X", lasts = 1, ends = "`+ends+`", effects = { noted = true } }`)
 		f, _ := NewFight(1, Setup{Deck: testDeck(), Health: 1, MaxHealth: 50}, []Enemy{NewEnemy("debug_ogre", 0), NewEnemy("debug_ogre", 1)})
 		f.put(f.Enemies[0].num, "x", source{enemy: f.Enemies[1].num}, 1, Term{})
 		if end(f, f.Enemies[0].num); f.Health != 2 {
@@ -400,7 +405,7 @@ func TestSourcesAfterAHook(t *testing.T) {
 
 func TestAnAbilityCanEndTheFight(t *testing.T) {
 	withContent(t, "") // so changing Marta doesn't outlast the test
-	Adventurers()[0].use = func(f *Fight) { f.kill(0) }
+	Adventurers()[0].Active.Play = func(f *Fight, _ Rank) { f.kill(0) }
 	f, _ := NewFight(1, Setup{Adventurer: Adventurers()[0].ID, Deck: testDeck(), Health: 50, MaxHealth: 50}, []Enemy{NewEnemy("debug_ogre", 0)})
 	if _, err := f.Apply(Command{Kind: UseAbility}); err != nil || f.Outcome != Won {
 		t.Errorf("%v: %v, want a win", err, f.Outcome)

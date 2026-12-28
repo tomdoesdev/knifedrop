@@ -2,6 +2,6 @@
 {"setup": {"seed": 1, "adventurer": "debug_marta", "exertion": 8, "hand": ["worn_out", "worn_out", "debug_block", "debug_hit", "debug_block", "debug_block", "debug_block"], "draw": ["debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"], "enemies": [{"id": "debug_ogre", "at": "r1"}]}}
 {"clear": "worn_out", "discard": ["debug_block"], "fails": "discard 2 other cards"}
 {"clear": "worn_out", "discard": ["debug_block", "worn_out"], "fails": "that you could play"}
-{"clear": "worn_out", "discard": ["debug_hit", "debug_block"], "expect": {"exertion": 8, "quick": true, "graveyard": ["worn_out"], "discard": ["debug_hit", "debug_block"]}}
+{"clear": "worn_out", "discard": ["debug_hit", "debug_block"], "expect": {"exertion": 8, "item": true, "ability": true, "graveyard": ["worn_out"], "discard": ["debug_hit", "debug_block"]}}
 {"clear": "worn_out", "discard": ["debug_block", "debug_block"], "expect": {"hand": ["debug_block"]}}
 {"end": true, "expect": {"exertion": 6}}

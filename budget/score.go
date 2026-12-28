@@ -1,6 +1,7 @@
 package budget
 
 import (
+	"fmt"
 	"math"
 	"slices"
 	"strings"
@@ -121,7 +122,10 @@ func condition(k sim.CardKind, when sim.Signs) string {
 }
 
 func (p *Prices) addSign(s *Score, sign sim.Sign, often float64, says string) {
-	often *= float64(max(1, sign.N, -sign.N) * max(1, sign.Times) * max(1, sign.Turns))
+	// A movement sign shows the distance, but a push or pull is priced
+	// once per action, including the original unnumbered push.
+	label, units := pricedUnits(sign)
+	often *= float64(units * max(1, sign.Times) * max(1, sign.Turns))
 	if s.Card.Calls() && againstThem(sign) {
 		often *= min(s.look(p, Price{Multiply, everyone}), float64(s.Card.Reach())) // 1 rank is only ever 1 enemy
 		says += reaches(s.Card)
@@ -130,7 +134,18 @@ func (p *Prices) addSign(s *Score, sign sim.Sign, often float64, says string) {
 	if sign.Coin {
 		price.Group = Auras
 	}
-	s.add(sign.String()+says, p, price, often)
+	s.add(label+says, p, price, often)
+}
+
+func pricedUnits(sign sim.Sign) (string, int) {
+	if !sign.Coin && sign.N > 0 && (sign.Means == sim.SignPushing || sign.Means == sim.SignDragging) {
+		ranks := "ranks"
+		if sign.N == 1 {
+			ranks = "rank"
+		}
+		return fmt.Sprintf("%s %d %s", sign.Means, sign.N, ranks), 1
+	}
+	return sign.String(), max(1, sign.N, -sign.N)
 }
 
 // reaches says why it counts for more than one enemy.

@@ -15,6 +15,7 @@ func (a *app) chart(p pen) {
 	p.picture(a.kit.picture("halls/stone"), -8, -8, wide+16, high+16)
 	a.caves(p)
 	a.carryingNow(p)
+	a.gearButton(p)
 	a.topBar(p)
 }
 
@@ -39,10 +40,11 @@ func (a *app) carryingNow(p pen) {
 	if n := len(v.Equipped); n > 0 {
 		line = append(line, sim.Sign{Means: sim.SignItems, N: n})
 	}
+	const x = 282.0 // beside the equipment button
 	w := a.kit.signsWidth(line, 38) + 52
-	p.box(34, 984, w, 66, ink)
-	p.signs(line, 60, 1017, 38, left, onDark)
-	p.write(label, 24, 60+w, 1018, faint(bone, .7), left, "Stops with a gold edge are where you can go next.")
+	p.box(x, 978, w, 66, ink)
+	p.signs(line, x+26, 1011, 38, left, onDark)
+	p.write(label, 24, x+26+w, 1012, faint(bone, .7), left, "Stops with a gold edge are where you can go next.")
 }
 
 // chartLayout is where on the map each stop is. The whole level always fits, however many there are.
@@ -85,18 +87,27 @@ func alone(m player.Map, column int) bool {
 func (a *app) caves(p pen) {
 	m := a.view.Row.Map
 	g := layoutChart(m)
-	lit := map[int]*player.Choice{}
-	for i, c := range a.view.Choices {
-		if c.Command.Kind == sim.TakePath && a.over == "" {
-			lit[c.Command.Num] = &a.view.Choices[i]
-		}
-	}
+	lit := a.ways(m)
 	for _, edge := range []bool{true, false} {
 		a.tunnels(p, m, g, lit, edge)
 	}
 	for i := range m.Stops {
 		a.cave(p, g, i, lit[i])
 	}
+}
+
+// ways is every stop you could go to now.
+func (a *app) ways(m player.Map) map[int]*player.Choice {
+	lit := map[int]*player.Choice{}
+	if a.over == "test" {
+		return a.anyway(m)
+	}
+	for i, c := range a.view.Choices {
+		if c.Command.Kind == sim.TakePath && a.over == "" {
+			lit[c.Command.Num] = &a.view.Choices[i]
+		}
+	}
+	return lit
 }
 
 func (a *app) tunnels(p pen, m player.Map, g chartLayout, lit map[int]*player.Choice, edge bool) {
@@ -171,7 +182,7 @@ func (a *app) cave(p pen, g chartLayout, i int, way *player.Choice) {
 	a.caveName(q, s, past)
 	z := zone{id: id, x: x - 92*k, y: y + 70*k - 150*k, w: 184 * k, h: 200 * k, tip: func() *tip { return aboutStop(s) }}
 	if way != nil {
-		z.do = func() { a.do(way.Command) }
+		z.do = func() { a.over = ""; a.do(way.Command) }
 	}
 	a.zone(z)
 }
@@ -187,7 +198,7 @@ func (a *app) caveName(p pen, s player.Stop, past bool) {
 	if s.Elite != nil {
 		name = strings.Join(s.Elite.Classes, ", ")
 		if !past {
-			c = pick(s.Elite.Teaches, lamp, fog)
+			c = lamp
 		}
 	}
 	w := min(190, a.kit.width(label, 25, name)+28)
@@ -202,11 +213,7 @@ func aboutStop(s player.Stop) *tip {
 	classes := strings.Join(s.Elite.Classes, " and ")
 	t := says(s.Elite.Name, "This elite leads the fight at the end of the stair")
 	t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignImbuing, N: 1, Plus: true}}, text: "You get an imbue slot"})
-	if s.Elite.Teaches {
-		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignFragment}}, text: "Choose a memory fragment. Class: " + classes})
-		return t
-	}
-	t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignNo}}, text: "You already have two classes, so you can't learn from this one. Class: " + classes})
+	t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignFragment}}, text: "Choose a memory fragment. Class: " + classes})
 	return t
 }
 

@@ -80,14 +80,31 @@ func (f *Fight) standingAt(at Rank) int {
 	return slices.IndexFunc(f.Placed, func(p Placed) bool { return p.At == at && p.Kind().strikes == nil })
 }
 
-// checkTarget is whether you could aim a card at a rank: at whoever's there, or at the
-// rank itself.
+// Check the user before checking the destination. Even an untargeted
+// ability can require movement. Forced movement of enemies is a separate
+// check made when each deed runs, after earlier actions have resolved.
 func (f *Fight) checkTarget(card CardKind, at Rank) error {
+	if f.movementBlocked(card) {
+		return ErrPinned
+	}
+	if !card.Targeted {
+		return nil
+	}
+	return f.checkAim(card, at)
+}
+
+// A pass always involves moving the user. Other actions opt in
+// with the same keyword, independently of whether they move an enemy.
+func (f *Fight) movementBlocked(c CardKind) bool {
+	return (c.passes || c.Has(Movement)) && f.wouldStop(You, beforeStep)
+}
+
+func (f *Fight) checkAim(card CardKind, at Rank) error {
 	switch {
+	case card.passes && at == 0 && f.canAim(at):
+		return ErrAtFront
 	case card.timed:
 		return f.canTime(at)
-	case card.passes:
-		return f.canStepPast(at)
 	case card.strikes != nil && at >= 0 && !at.Waiting():
 	case card.stands != nil && !f.canSet(at):
 		return ErrNoRoom
@@ -226,8 +243,8 @@ func (f *Fight) canShift(c Command) error {
 	switch {
 	case reach == 0:
 		return ErrNoShift
-	case f.QuickUsed:
-		return ErrQuickUsed
+	case f.UsedAbility:
+		return ErrAbilityTurn
 	case i < 0:
 		return ErrNotPlaced
 	case max(c.Target-f.Placed[i].At, f.Placed[i].At-c.Target) > reach:
@@ -238,10 +255,10 @@ func (f *Fight) canShift(c Command) error {
 	return ErrNoRoom
 }
 
-// shift moves something you've put in the line.
+// shift moves something you've put in the line. It takes the place of your ability this turn.
 func (f *Fight) shift(c Command) {
 	p := &f.Placed[f.placed(c.Index)]
-	p.At, f.QuickUsed = c.Target, true
+	p.At, f.UsedAbility = c.Target, true
 	f.emit(Event{Kind: PlacedMoved, Name: p.Kind().Name, Target: p.At})
 }
 

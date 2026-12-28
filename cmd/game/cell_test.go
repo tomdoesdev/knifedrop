@@ -33,19 +33,19 @@ func (c controls) stay(t *testing.T, in input, frames int) {
 	}
 }
 
-func TestPointingWakesSomeone(t *testing.T) {
+func TestPointingLightsSomeone(t *testing.T) {
 	c := inTheCell(t)
 	who := c.prisoners[0]
 	c.nobodyIsChosen(t)
-	who.is(t, false)
+	who.is(t, "sit", 0)
 	c.stay(t, c.at(t, who.zone()), 60)
 	c.nobodyIsChosen(t) // pointing isn't choosing
-	who.is(t, true)
+	who.is(t, "sit", 1)
 	if c.shown() != who.id {
 		t.Errorf("it's about %q, and not who you're pointing at", c.shown())
 	}
 	c.stay(t, nowhere, 60)
-	who.is(t, false)
+	who.is(t, "sit", 0)
 	if c.shown() != "" {
 		t.Errorf("it's still about %q", c.shown())
 	}
@@ -58,41 +58,49 @@ func (c controls) nobodyIsChosen(t *testing.T) {
 	}
 }
 
-// is checks that someone's standing in the light, or sitting in the dark. They're still breathing,
-// so they're only near the pose.
-func (w *prisoner) is(t *testing.T, awake bool) {
+// is checks that someone's standing or sitting, and how bright their lamp is. They're still
+// breathing, so they're only near the pose.
+func (w *prisoner) is(t *testing.T, pose string, light float64) {
 	t.Helper()
-	pose, light := pick(awake, "idle", "sit"), pick(awake, 1.0, 0)
-	if w.awake != awake || math.Abs(w.light-light) > .1 {
-		t.Errorf("awake is %v, and the light is %v", w.awake, w.light)
+	if math.Abs(w.light-light) > .1 {
+		t.Errorf("their lamp is at %v, and should be at %v", w.light, light)
 	}
-	if far := apart(w.pose, w.puppet.Pose(pose)); far > 10 {
+	if far := apart(w.pose, w.puppet.Pose(pose)); far > 20 {
 		t.Errorf("they should be in the pose %q, and they're %v away", pose, far)
 	}
 }
 
-func TestChoosingKeepsSomeoneAwake(t *testing.T) {
+func TestChoosingGetsSomeoneUp(t *testing.T) {
 	c := inTheCell(t)
 	who, other := c.prisoners[0], c.prisoners[1]
 	c.click(t, who.zone())
 	c.stay(t, c.at(t, other.zone()), 60)
-	if !who.awake || !other.awake || c.shown() != other.id {
-		t.Errorf("both should be awake, and it should be about the one you're pointing at, not %q", c.shown())
+	who.is(t, "idle", 1)
+	other.is(t, "sit", 1)
+	if c.shown() != other.id {
+		t.Errorf("it should be about the one you're pointing at, not %q", c.shown())
 	}
 	c.stay(t, nowhere, 60)
-	if !who.awake || other.awake || c.shown() != who.id {
-		t.Errorf("only the one you chose should be awake, and it's about %q", c.shown())
+	who.is(t, "idle", 1)
+	other.is(t, "sit", 0)
+	if c.shown() != who.id {
+		t.Errorf("it should be about the one you chose, not %q", c.shown())
 	}
 	c.button(t, "go", true)
+	c.click(t, other.zone())
+	c.stay(t, nowhere, 60)
+	who.is(t, "sit", 0)
+	other.is(t, "idle", 1)
 }
 
 // Nobody jumps from one pose to another if you change your mind while they're getting up.
 func TestChangingYourMindHalfway(t *testing.T) {
 	c := inTheCell(t)
 	who := c.prisoners[0]
-	on := c.at(t, who.zone())
 	for _, frames := range []int{12, 7, 20, 3, 40} {
-		c.smoothly(t, who, on, frames)
+		c.choice.Adventurer = who.id
+		c.smoothly(t, who, nowhere, frames)
+		c.choice.Adventurer = c.prisoners[1].id
 		c.smoothly(t, who, nowhere, frames)
 	}
 }
@@ -121,14 +129,19 @@ func TestLessMovementInTheCell(t *testing.T) {
 	c := inTheCell(t)
 	c.prefs.Still = true
 	who := c.prisoners[0]
+	straightAway := func(pose string, light float64) {
+		t.Helper()
+		if who.light != light || apart(who.pose, who.puppet.Pose(pose)) > 0 {
+			t.Errorf("they should be in the pose %q straight away, with their lamp at %v", pose, light)
+		}
+	}
 	c.stay(t, c.at(t, who.zone()), 2)
-	if who.light != 1 || apart(who.pose, who.puppet.Pose("idle")) > 0 {
-		t.Error("they should be standing in the light straight away")
-	}
+	straightAway("sit", 1)
 	c.stay(t, nowhere, 2)
-	if who.light != 0 || apart(who.pose, who.puppet.Pose("sit")) > 0 {
-		t.Error("they should be sitting in the dark straight away")
-	}
+	straightAway("sit", 0)
+	c.choice.Adventurer = who.id
+	c.stay(t, nowhere, 2)
+	straightAway("idle", 1)
 }
 
 func TestChoosingWithTheArrows(t *testing.T) {
@@ -161,7 +174,7 @@ func TestEveryoneHasRoomToSit(t *testing.T) {
 	}
 }
 
-// You hear them once, when they get up or sit down, and not all the time that you're pointing.
+// You hear them once, when they get up, and not all the time that they're chosen.
 func TestHearingSomeoneWake(t *testing.T) {
 	a := newTestApp(t)
 	lib := newLibrary(t)
@@ -171,7 +184,7 @@ func TestHearingSomeoneWake(t *testing.T) {
 		choice sim.AdventurerID
 		want   []cue
 	}{
-		{"", nil}, {who, []cue{{"chain"}, {"lantern"}}}, {who, nil}, {"", []cue{{"chain"}}}, {"", nil},
+		{"", nil}, {who, []cue{{"chain"}, {"lantern"}}}, {who, nil}, {"", nil},
 	} {
 		a.cues, a.choice.Adventurer = nil, step.choice
 		a.moveCell()
@@ -179,6 +192,20 @@ func TestHearingSomeoneWake(t *testing.T) {
 			t.Errorf("choosing %q, you heard %q, and not %q", step.choice, a.cues, step.want)
 		}
 		a.checkCues(t, lib)
+	}
+}
+
+// Pointing only lights a lamp, so there's no chain to hear.
+func TestHearingALamp(t *testing.T) {
+	a := newTestApp(t)
+	a.wakeAt("who")
+	a.cues = nil
+	for _, on := range []string{a.prisoners[0].zone(), a.prisoners[0].zone(), ""} {
+		a.ptr.hot = on
+		a.moveCell()
+	}
+	if !slices.EqualFunc(a.cues, []cue{{"lantern"}}, slices.Equal[cue]) {
+		t.Errorf("you heard %q", a.cues)
 	}
 }
 

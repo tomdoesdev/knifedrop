@@ -1,5 +1,6 @@
 // The Classes tab. It changes what a class is about, what's always true of it, and the memory
 // fragments that its elites teach you. The Go half says what the game makes of it.
+import { actionBar, formSection, markDraft, previewQueue } from "./editor.js";
 import { fragmentForms } from "./fragments.js";
 import { make } from "./make.js";
 import { picker } from "./picker.js";
@@ -7,7 +8,7 @@ import { picker } from "./picker.js";
 const $ = (id) => document.getElementById(id);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-export function classTab({ openEffects, state, ask, percent, toneOf, sentence, plainly, openCard, openDeck, openPrices, loaded, difference, forms }) {
+export function classTab({ looks, openEffects, state, ask, percent, toneOf, sentence, plainly, openCard, openDeck, openPrices, loaded, difference, forms }) {
   const drafts = new Map(); // each class you've changed, with the Lua it started from
   const trials = new Map(); // what the game makes of them
   const past = new Map(); // how each draft was before every change, so you can go back
@@ -18,7 +19,7 @@ export function classTab({ openEffects, state, ask, percent, toneOf, sentence, p
   const find = (id) => state.classes.find((one) => one.draft.id === id);
   const saved = () => find(open);
   // whole is a class with every fragment that the form can change.
-  const whole = ({ draft, fragments }) => ({ ...draft, fragments: fragments.filter((one) => !one.locked).map(({ id, name, fits, text, when, does, lua }) => ({ id, name, fits, text, when, does, was: lua })) });
+  const whole = ({ draft, fragments }) => ({ ...draft, fragments: fragments.filter((one) => !one.locked).map(({ id, name, fits, text, when, does, extra, lua }) => ({ id, name, fits, text, when, does, extra, was: lua })) });
   const now = (id = open) => drafts.get(id)?.draft ?? whole(find(id));
 
   // question only sends the fragments that you've changed.
@@ -36,16 +37,19 @@ export function classTab({ openEffects, state, ask, percent, toneOf, sentence, p
     if (!same(before, draft)) {
       if (!name || name !== last) past.set(open, [...(past.get(open) ?? []), before]);
       last = name;
-      use(draft);
+      use(draft, !!name);
     }
     if (redraw) form();
   }
 
-  function use(draft) {
+  const queue = previewQueue();
+  function use(draft, typing = false) {
     if (same(draft, whole(saved()))) forget(open);
     else drafts.set(open, { draft, was: drafts.get(open)?.was ?? saved().was });
     message = "";
-    attempt();
+    trials.delete(open);
+    saving();
+    queue.run(attempt, typing);
   }
 
   function forget(id) {
@@ -61,12 +65,12 @@ export function classTab({ openEffects, state, ask, percent, toneOf, sentence, p
     form();
   }
 
-  async function attempt() {
+  async function attempt(current = () => true) {
     const entry = drafts.get(open);
     if (entry) {
       const id = open;
       const { result: trial, error } = await ask(question("try class"));
-      if (drafts.get(id) !== entry) return; // you've changed it since
+      if (!current() || drafts.get(id) !== entry) return; // you've changed it since
       trials.set(id, trial ?? { problem: error });
     }
     if (state.view !== "classes") return;
@@ -74,16 +78,15 @@ export function classTab({ openEffects, state, ask, percent, toneOf, sentence, p
     result();
   }
 
-  const label = () => { $("classes-tab").textContent = drafts.size > 0 ? "Classes (changed)" : "Classes"; };
-
   function list() {
-    label();
+    markDraft("classes", drafts.size);
     $("classes").replaceChildren(...state.classes.map(({ draft: { id }, fragments }) => make("li", {}, make("button", { type: "button", "aria-current": id === open && "true", onclick: () => show(id) },
       make("span", {}, now(id).name || "No name", drafts.has(id) ? make("span", { class: "quiet small" }, " changed") : ""),
       make("span", { class: "quiet small" }, `${now(id).fragments.length + fragments.filter((one) => one.locked).length} fragments`)))));
   }
 
   function show(id = open) {
+    queue.cancel();
     if (state.classes.length === 0) return; // the page is still loading
     open = find(id) ? id : state.classes[0].draft.id;
     message = "";
@@ -111,11 +114,11 @@ export function classTab({ openEffects, state, ask, percent, toneOf, sentence, p
     const draft = now();
     const set = (key) => (value) => change((d) => { d[key] = value; }, { name: key, redraw: false });
     $("form").replaceChildren(make("h2", {}, saved().draft.name), make("p", { class: "quiet small" }, `assets/content/${saved().file}`),
-      make("section", { class: "class-words" }, textBox("class-name", "Name", draft.name, set("name")), textBox("class-text", "What it’s about", draft.text, set("text"), 2)),
-      make("h3", {}, "The deck you start with"), deck(),
-      make("h3", {}, "What’s always true of you"), ...always(draft), make("button", { type: "button", class: "plain", onclick: () => openEffects("class", draft.id) }, "Create a passive"),
-      make("h3", {}, "Memory fragments"), make("p", { class: "quiet small" }, taught()), ...fragments.rows(draft),
-      make("h3", {}, `Cards it can offer you (${saved().cards.length})`), cards());
+      formSection("Class details", textBox("class-name", "Name", draft.name, set("name")), textBox("class-text", "What it’s about", draft.text, set("text"), 2)),
+      formSection("Starting deck", deck()),
+      formSection("Passive effects", ...always(draft), make("button", { type: "button", class: "plain", onclick: () => openEffects("class", draft.id) }, "Create a passive")),
+      formSection("Memory fragments", make("p", { class: "quiet small" }, taught()), ...fragments.rows(draft)),
+      formSection(`Cards it can offer you (${saved().cards.length})`, cards()));
     if (focused) $(focused)?.focus();
   }
 
@@ -127,7 +130,7 @@ export function classTab({ openEffects, state, ask, percent, toneOf, sentence, p
 
   function deck() {
     const mine = state.decks.game.find((one) => one.class === open);
-    if (!mine) return make("p", { class: "quiet" }, "It has no deck, so you can’t start as one. It can only be your second class.");
+    if (!mine) return make("p", { class: "quiet" }, "It has no deck, so you can’t start as one. You can only find its fragments.");
     return make("p", { class: "row" }, make("span", {}, `${mine.cards.length} cards, `, make("span", { class: toneOf(mine) }, percent(mine.percent)), "."), button("Open it in Decks", () => openDeck(`game ${mine.name}`)));
   }
 
@@ -161,7 +164,7 @@ export function classTab({ openEffects, state, ask, percent, toneOf, sentence, p
       })) : ""];
   }
 
-  const fragments = fragmentForms({ state, saved, change, button, textBox, sentence, forms, openPrices });
+  const fragments = fragmentForms({ looks, state, saved, change, button, textBox, sentence, forms, openPrices });
 
   // What the game says
 
@@ -179,14 +182,14 @@ export function classTab({ openEffects, state, ask, percent, toneOf, sentence, p
   }
 
   function saving(trial) {
-    if (!drafts.has(open)) return [];
+    if (!drafts.has(open)) { actionBar(); return []; }
     const ready = trial && !trial.problem && trial.changes?.length > 0;
-    return [make("div", { class: "end" }, make("div", { class: "row" },
-      ready ? button("Save to the game", save, { class: "main" }) : "",
+    actionBar("Game class · " + (trial ? "Unsaved" : "Checking…"),
       past.get(open)?.length > 0 ? button("Undo last change", goBack) : "",
-      button("Undo all changes", () => { forget(open); past.delete(open); show(); })),
-    ready ? make("h3", {}, "What will change in the game") : "",
-    ...(ready ? trial.changes.flatMap(({ file, was, lua }) => [make("p", { class: "quiet small" }, `assets/content/${file}`), difference(was, lua)]) : []))];
+      button("Undo all changes", () => { forget(open); past.delete(open); show(); }),
+      button("Save to the game", save, { class: "main", disabled: !ready }));
+    return ready ? [make("details", { class: "changes" }, make("summary", {}, "What will change in the game"),
+      ...trial.changes.flatMap(({ file, was, lua }) => [make("p", { class: "quiet small" }, `assets/content/${file}`), difference(was, lua)]))] : [];
   }
 
   async function save() {
@@ -205,7 +208,7 @@ export function classTab({ openEffects, state, ask, percent, toneOf, sentence, p
   }
 
   return {
-    show, label,
+    show, size: () => drafts.size,
     keep: () => ({ open, drafts: [...drafts].map(([id, entry]) => ({ id, ...entry })) }),
     // bringBack leaves out any class that's changed in its files since.
     bringBack(kept) {

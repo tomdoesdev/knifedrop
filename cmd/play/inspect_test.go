@@ -35,7 +35,7 @@ func TestInspecting(t *testing.T) {
 	}
 }
 
-// checkOnlyWorn is for equipment with no quick action, so there's nothing to type for it.
+// checkOnlyWorn is for equipment you can't use, so there's nothing to type for it.
 func checkOnlyWorn(t *testing.T, got string) {
 	t.Helper()
 	if !strings.Contains(got, "Wearing") || strings.Contains(got, "activate debug_gauntlet") {

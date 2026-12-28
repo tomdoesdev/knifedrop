@@ -30,11 +30,13 @@ func (a *app) stage(p pen) {
 	a.underfoot(p)
 	a.camera.dimmed(p)
 	a.stained(p)
+	a.links(p)
 	a.drawYou(p)
 	for _, e := range slices.Backward(a.view.Enemies) {
 		a.enemy(p, e)
 	}
 	a.scattered(p)
+	a.flaring(p)
 	a.placed(p)
 	a.strike(p)
 	a.waiting(p)
@@ -189,7 +191,7 @@ func rankID(at sim.Rank) string { return fmt.Sprintf("rank%d", at) }
 func (a *app) drawYou(p pen) {
 	v := a.view
 	you := a.you()
-	p.actor(you, floor, youTall, a.now)
+	a.ailing(p, you, youTall)
 	p = a.camera.beside(p)
 	lose := v.Loses
 	if c := a.held(); c != nil && !c.Targeted {
@@ -199,6 +201,7 @@ func (a *app) drawYou(p pen) {
 	if v.Block > 0 {
 		p.symbol(sim.SignBlocking, youAt-146, floor+22, 62, blue)
 		p.carved(27, youAt-146, floor+19, 3, cream, ink, fmt.Sprint(v.Block))
+		a.keptBlock(p)
 	}
 	if v.Dies {
 		p.symbol(sim.SignDying, youAt, floor-youTall-44, 58, red)
@@ -207,9 +210,20 @@ func (a *app) drawYou(p pen) {
 	a.zone(zone{id: "you", x: youAt - 110, y: floor - youTall, w: 220, h: youTall + coinsEnd - floor, drop: a.dropped, tip: func() *tip { return a.aboutYou() }})
 }
 
+// keptBlock is how much of your block stays, under the rest of it.
+func (a *app) keptBlock(p pen) {
+	if n := a.view.KeptBlock; n > 0 {
+		p.symbol(sim.SignBlocking, youAt-146, floor+70, 40, lamp)
+		p.carved(20, youAt-146, floor+68, 3, cream, ink, fmt.Sprint(n))
+	}
+}
+
 func (a *app) aboutYou() *tip {
 	v := a.view
 	t := says(v.Adventurer.Name, v.Adventurer.Passive)
+	if v.KeptBlock > 0 {
+		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignBlocking, N: v.KeptBlock}}, text: "Permanent block. It stays until damage uses it up, or the fight ends"})
+	}
 	if v.Loses > 0 {
 		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignHurting, N: v.Loses}}, text: pick(v.Dies, "Health you lose when your turn ends. This kills you", "Health you lose when your turn ends")})
 	}
@@ -341,7 +355,7 @@ func (a *app) enemy(p pen, e player.Enemy) {
 	if at := a.targetAt(e.At); at != nil {
 		p.glow(who.x, 560, 120, 175, pick(at.Super, p.kit.colour(sim.SignBonusCard, onDark), pale), pick(aimed, .55, .24))
 	}
-	p.actor(who, floor, foeHeight(e), a.now)
+	a.ailing(p, who, foeHeight(e))
 	if who.died == 0 {
 		a.aboutThem(a.camera.beside(p), e, who, t)
 	}
@@ -692,6 +706,9 @@ func (p pen) arrowhead(x, y float64) {
 
 // heldAt is the top of the card you're holding.
 func (a *app) heldAt() (x, y float64) {
+	if a.from == "ability" {
+		return abilityX + 44, 960
+	}
 	if a.from == "hand" && a.which < len(a.sprites) {
 		s := a.sprites[a.which]
 		return s.x, s.y - cardHigh*s.k

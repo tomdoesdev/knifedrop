@@ -458,13 +458,13 @@ func TestPreparingAndActivatingGear(t *testing.T) {
 	c.click(t, "gear1")
 	c.button(t, "grant", false)
 	c.click(t, "cancelGear")
-	if !c.view.Quick {
-		t.Fatal("preview consumed a quick action")
+	if c.view.UsedItem {
+		t.Fatal("the preview used the item")
 	}
 	c.click(t, "gear1")
 	c.click(t, "activate")
 	c.settle(t)
-	if c.view.Quick || c.view.Equipped[1].Uses != 0 {
+	if !c.view.UsedItem || c.view.Equipped[1].Uses != 0 {
 		t.Fatal("expected one bonus card from the second slot")
 	}
 	c.key(t, ebiten.Key1)
@@ -487,12 +487,52 @@ func TestNoSlotsToFill(t *testing.T) {
 // The fifth slot used to sit beneath the first card in a five-card hand.
 // Exercise the actual click zones so a card cannot silently intercept the click.
 func TestPipCanReachLastSlot(t *testing.T) {
-	c := newControls(t, headless.Bringing{Adventurer: "debug_pip", Deck: []sim.CardID{"debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"}, Equipped: []sim.CardID{"debug_boots", "debug_hook", "debug_bell", "debug_bell", "debug_shield"}})
+	c := newControls(t, headless.Bringing{Adventurer: "debug_pip", Deck: []sim.CardID{"debug_block", "debug_block", "debug_block", "debug_block", "debug_block", "debug_block"}, Equipped: []sim.CardID{"debug_boots", "debug_hook", "debug_bell", "debug_sword", "debug_shield"}})
 	c.commitFight(t)
 	c.settle(t)
 	c.click(t, "gear4")
 	c.settle(t)
 	if c.view.Block != 5 || c.view.Equipped[4].Uses != 1 {
 		t.Fatal("fifth slot is obscured by the hand")
+	}
+}
+
+// Merge from the map, then swap what's left at a merchant.
+func TestMergingAndSwapping(t *testing.T) {
+	c := visiting(t, headless.Bringing{Deck: []sim.CardID{"debug_hit", "debug_shield", "debug_shield", "debug_shield", "debug_hook", "debug_hook", "debug_hook"}}, "debug_market")
+	if !c.view.CanMerge {
+		t.Fatal("you should be able to merge something")
+	}
+	c.click(t, "gear")
+	c.click(t, "merge_equip0")
+	c.settle(t)
+	if got := c.session.Run.Cards[1]; got.ID != "debug_shield" || got.Stars() != 2 {
+		t.Fatalf("got %+v", got)
+	}
+	if c.ptr.named("merge_equip0") != nil {
+		t.Fatal("there's nothing left to merge")
+	}
+	c.click(t, "done")
+	c.swapFor(t, "debug_hook")
+}
+
+// swapFor gives 2 spares of a piece for the first thing you could swap them for.
+func (c controls) swapFor(t *testing.T, spare sim.CardID) {
+	t.Helper()
+	i := slices.IndexFunc(c.view.Row.Visit.Offers, func(o player.Offer) bool { return o.CanSwap })
+	if i < 0 {
+		t.Fatal("you should be able to swap for something")
+	}
+	want := c.view.Row.Visit.Offers[i].Card.ID
+	c.click(t, fmt.Sprintf("swap%d", i))
+	c.click(t, "spare0")
+	if c.ptr.named("confirm") != nil {
+		t.Fatal("1 spare isn't enough")
+	}
+	c.click(t, "spare1")
+	c.click(t, "confirm")
+	c.settle(t)
+	if r := c.session.Run; r.SparesOf(spare) != 0 || r.Memories != 0 || !slices.ContainsFunc(r.Cards, func(c sim.Card) bool { return c.ID == want }) {
+		t.Fatalf("swapping for %s left you with %v and %v", want, r.Cards, r.Spares)
 	}
 }

@@ -39,7 +39,7 @@ type giver struct {
 func givers() []giver {
 	all := []giver{}
 	for _, c := range sim.Classes() {
-		all = append(all, giver{string(c.ID), c.Name, c.Text, len(c.Deck) > 0})
+		all = append(all, giver{string(c.ID), c.Name, classOption(c).Says, len(c.Deck) > 0})
 	}
 	return all
 }
@@ -139,6 +139,9 @@ func (d draft) newLua(from source) (string, error) {
 		keywords = " keywords = " + keywordList(d.Keywords) + ","
 	}
 	lua := fmt.Sprintf("card {\n  id = %s,%s name = %s, cost = %d,%s\n  description = %s,\n", quote(d.ID), class, quote(d.Name), d.Cost, keywords, quote(d.Description))
+	if d.Role != "" {
+		lua += "  role = " + quote(d.Role) + ",\n"
+	}
 	if d.Critical != "" {
 		lua += fmt.Sprintf("  critical = %s,\n", quote(d.Critical))
 	}
