@@ -156,7 +156,7 @@ async function puppet(id) {
     if (!bones[bone]) throw new Error(`${id} has no bone called ${bone}`)
     await part(id, i, bone, run.map(l => `<g transform="${matrix(l.m)}">${l.html}</g>`).join(''), parts)
   }
-  await save(`people/${id}/puppet.json`, { ...rest, ...(id === 'pip' ? { poses: PIP_POSES } : {}), scale: FINE, bones: { hips: { on: '', at: [150, 220] }, ...joints }, parts })
+  await save(`people/${id}/puppet.json`, { ...rest, ...(OWN_POSES[id] ? { poses: OWN_POSES[id] } : {}), scale: FINE, bones: { hips: { on: '', at: [150, 220] }, ...joints }, parts })
 }
 
 // Marta's poses say which way her limbs point. The game only wants how far each has turned.
@@ -231,6 +231,24 @@ const JOBS = {
     await back('halls/rays.png', `<rect width="1920" height="1080" fill="#1e1733"/>` + rough(`<g transform="translate(-2880 -1440) scale(4)">${rays(960, 480, '#ffb4450d', 16)}</g>`))
     const m = MOODS.crypt
     await back('halls/won.png', `<rect width="1920" height="1080" fill="#1a1430"/>` + rough(scatter('#241d40', 70, 900) + arch(1370, 860, 900, 800, '#120d1d') + arch(1370, 852, 830, 748, '#ffe0a0') + arch(1370, 852, 830, 748, '#ffd98a') + P('#f7b267', '962,700 1120,560 1240,660 1390,520 1560,670 1680,580 1780,690 1780,852 962,852') + P('#d98a55', '962,770 1140,700 1330,770 1520,700 1780,780 1780,852 962,852') + C('#fff6da', [1390, 380, 84]) + P(m.near, '0,846 1920,846 1920,1080 0,1080') + P('#ffb445', '1000,850 1740,850 1500,1080 420,1080').replace('/>', ' opacity=".35"/>')))
+  },
+  // Where you choose who to be. The lamps over everyone, and the light from them, are the game's. The wall has a
+  // hole in it and the gate's by itself, so that someone can stand in the passage, open it, and let you through.
+  async cell() {
+    const g = 742, m = MOODS.crypt, gate = 935
+    const nook = x => arch(x, g, 560, 610, m.near) + arch(x, g, 490, 560, '#322b58')
+    const bars = [830, 882, 935, 988, 1040].map(x => P(K, `${x - 7},${g - 505} ${x + 7},${g - 505} ${x + 7},${g} ${x - 7},${g}`)).join('')
+      + P(K, `805,${g - 330} 1065,${g - 330} 1065,${g - 314} 805,${g - 314}`, `805,${g - 130} 1065,${g - 130} 1065,${g - 114} 805,${g - 114}`, `850,${g - 262} 902,${g - 262} 902,${g - 196} 850,${g - 196}`) + P('#6c6a86', `870,${g - 240} 882,${g - 240} 885,${g - 214} 867,${g - 214}`)
+    const hole = fill => arch(gate, g, 260, 510, fill), light = glow(gate, 470, 330, .55)
+    const dark = `<radialGradient id="dark" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(${gate} 470) scale(420 520)"><stop offset="0" stop-color="#0b0813" stop-opacity="0"/><stop offset="1" stop-color="#0b0813" stop-opacity=".6"/></radialGradient><rect width="1920" height="1080" fill="url(#dark)"/>`
+    await back('halls/passage.png', rough(hole('#5b5590') + P(m.mid, `805,${g} 805,${g - 60} 1065,${g - 60} 1065,${g}`)) + light + lamp(gate, 440, .62))
+    await save('cell/gate.png', await paint(wrap(bars, [800, 230, 270, 516], 2)))
+    await back('halls/cell.png', `<mask id="hole" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080">${rough('<rect x="-20" y="-20" width="1960" height="1120" fill="#fff"/>' + hole('#000'))}</mask><g mask="url(#hole)">` + rough(`<rect x="-20" y="-20" width="1960" height="1120" fill="${m.mid}"/>` + bricks(m.near + '88', [[60, 150], [120, 320], [40, 560], [780, 110], [1040, 90], [700, 60, 90], [1130, 170], [1740, 130], [1800, 300], [1730, 520], [900, 150]])
+      + nook(470) + nook(1400) + bricks(m.near + '66', [[330, 330], [520, 250], [610, 420], [300, 500], [1250, 300], [1470, 240], [1560, 430], [1230, 470]])
+      + arch(gate, g, 330, 560, m.near)) + light + '</g>'
+      + rough(P(m.floor, `-20,${g - 14} 1940,${g - 14} 1940,1100 -20,1100`) + P(m.edge, `-20,${g - 14} 1940,${g - 14} 1940,${g - 5} -20,${g - 3}`) + P(m.deep, `-20,${g + 72} 500,${g + 60} 1200,${g + 74} 1940,${g + 62} 1940,1100 -20,1100`)) + dark)
+    await save('cell/ring.png', await paint(wrap(P(m.deep, '6,4 46,4 46,46 6,46') + '<circle cx="26" cy="36" r="15" fill="none" stroke="#8d8fae" stroke-width="6"/>', [0, 0, 52, 58], 3)))
+    await save('cell/link.png', await paint(wrap('<rect x="3" y="3" width="24" height="12" rx="4" fill="none" stroke="#8d8fae" stroke-width="4.500"/>', [0, 0, 30, 18], 4, { rough: false })))
   },
   async things() {
     await save('stops/knife.png', await paint(wrap(`<g style="color:#fff;--cut:#777">${ICONS.knife}</g>`, [-4, -4, 72, 72], 5)))

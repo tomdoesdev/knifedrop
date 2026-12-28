@@ -92,7 +92,7 @@ func namedAfter[ID ~string](known map[string]bool, folder string, ids []ID) {
 func gameCode(t *testing.T) string {
 	t.Helper()
 	all := []string{}
-	for _, name := range []string{"hearing", "app", "events"} {
+	for _, name := range []string{"hearing", "app", "events", "escape"} {
 		b, err := os.ReadFile("cmd/game/" + name + ".go")
 		if err != nil {
 			t.Fatal(err)

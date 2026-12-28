@@ -74,6 +74,12 @@ moves { cards = { "a" }, swings = { "jab" }, finisher = "end" }`)
 	}
 }
 
+func TestAnEscapeNeedsEveryPart(t *testing.T) {
+	if _, err := loadMoves(`escape { arrives = 1, unlocks = 1, opens = 1, waits = 1, lingers = 1 }`); err == nil {
+		t.Error("you'd never get to the gate without a speed")
+	}
+}
+
 func TestMistakesInMovesSayWhere(t *testing.T) {
 	for text, want := range map[string]string{
 		`clip { id = "jab", stesp = {} }`: "new.lua:1",

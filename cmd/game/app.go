@@ -44,6 +44,9 @@ type app struct {
 	fade   *fade
 	choice headless.Choice
 
+	prisoners []*prisoner // everyone you could be, while you're choosing
+	escape    escape
+
 	theatre
 	picking
 	intermission
@@ -52,7 +55,7 @@ type app struct {
 }
 
 func newApp(k *kit, dir string, seed uint64) *app {
-	a := &app{kit: k, dir: dir, seed: seed, choice: headless.Choice{}.Full(), prefs: readPrefs(dir)}
+	a := &app{kit: k, dir: dir, seed: seed, prefs: readPrefs(dir)} // you haven't chosen anyone yet
 	a.theatre.shows = showing()
 	a.hearing.noises = makingNoise()
 	a.wakeAt("title")
@@ -101,8 +104,11 @@ func (a *app) close() error {
 
 // wakeAt goes to a screen that isn't part of a run.
 func (a *app) wakeAt(scene string) {
-	a.scene, a.over = scene, ""
+	a.scene, a.over, a.escape = scene, "", escape{}
 	a.soonAt(scene)
+	if scene == "who" {
+		a.lockUp()
+	}
 	a.saved = session.CanContinue(a.dir)
 }
 
@@ -278,7 +284,7 @@ func (a *app) Update() error {
 		a.in = in
 	}
 	a.fading()
-	playing := a.next != nil // even on the last tick, the player still sees the old controls
+	playing := a.next != nil || a.escaping() // even on the last tick, the player still sees the old controls
 	a.rolling()
 	if a.fade == nil || a.fade.change == nil {
 		a.press(playing)
@@ -314,6 +320,8 @@ func (a *app) press(playing bool) {
 // back closes whatever's open, or puts down what you're holding.
 func (a *app) back() {
 	switch {
+	case a.escaping():
+		a.leaveCell()
 	case a.over == "grant":
 		a.over = ""
 		a.letGo()

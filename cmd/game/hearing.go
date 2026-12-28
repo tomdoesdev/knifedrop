@@ -224,6 +224,14 @@ func louder(name string) func(*app, sim.Event) {
 	}
 }
 
+// hearPrisoner is someone in the cell getting up as their lamp's lit, or sitting back down in the dark.
+func (a *app) hearPrisoner(awake bool) {
+	a.hear("chain")
+	if awake {
+		a.hear("lantern")
+	}
+}
+
 // aLot is how much damage sounds like it.
 const aLot = 8
 

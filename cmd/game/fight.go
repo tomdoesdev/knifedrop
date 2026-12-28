@@ -93,19 +93,26 @@ func (a *app) hall(p pen) {
 	a.lamplight(p, 96, 262, 1)
 }
 
-func (a *app) lamplight(p pen, x, y, size float64) {
-	flicker := 1 + .05*math.Sin(a.now/190) + .03*math.Sin(a.now/71)
-	if a.prefs.Still {
-		flicker = 1
-	}
-	p.glow(x, y, 640*size*flicker, 640*size*flicker, hex("#ff9c4a"), .42)
-	p.glow(x, y, 250*size*flicker, 250*size*flicker, hex("#ffe0a0"), .55)
-	img := a.kit.picture("stops/lamp")
-	swing := p.to(x, y-420*size)
+func (a *app) lamplight(p pen, x, y, size float64) { a.lantern(p, x, y, size, 1) }
+
+// lantern is a lamp hanging from the ceiling. It gives no light at 0, and all of it at 1.
+func (a *app) lantern(p pen, x, y, size, light float64) {
+	far := size * a.flicker()
+	p.glow(x, y, 640*far, 640*far, hex("#ff9c4a"), .42*light)
+	p.glow(x, y, 250*far, 250*far, hex("#ffe0a0"), .55*light)
+	swing := p.shaded(.8*(1-light)).to(x, y-420*size)
 	if !a.prefs.Still {
 		swing = swing.turned(1.1 * math.Sin(a.now/1300))
 	}
-	swing.sized(size).picture(img, -60, 0, 120, 500)
+	swing.sized(size).picture(a.kit.picture("stops/lamp"), -60, 0, 120, 500)
+}
+
+// flicker is how far a flame's light reaches now, next to how far it usually does.
+func (a *app) flicker() float64 {
+	if a.prefs.Still {
+		return 1
+	}
+	return 1 + .05*math.Sin(a.now/190) + .03*math.Sin(a.now/71)
 }
 
 // endsOfTheLine is the ground where they can reach you, and where they can shoot you from.

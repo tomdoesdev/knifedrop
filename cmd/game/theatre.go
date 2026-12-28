@@ -203,14 +203,19 @@ func (a *app) rolling() {
 	if a.next == nil || a.fade != nil && a.fade.change != nil {
 		return
 	}
+	a.due()
+	if a.clock >= a.ends {
+		a.arrive()
+	}
+}
+
+// due does whatever it's time for.
+func (a *app) due() {
 	a.clock += a.dt
 	for len(a.beats) > 0 && a.beats[0].at <= a.clock {
 		do := a.beats[0].do
 		a.beats = a.beats[1:]
 		do()
-	}
-	if a.clock >= a.ends {
-		a.arrive()
 	}
 }
 
@@ -258,6 +263,8 @@ func (a *app) move() {
 // so that it takes as long however often that is.
 func (a *app) moveScreen() {
 	if a.scene != "run" {
+		a.moveCell()
+		a.moveEscape()
 		return
 	}
 	switch where := a.where(); {

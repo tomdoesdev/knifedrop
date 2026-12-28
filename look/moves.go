@@ -25,6 +25,7 @@ type moving struct {
 	cards     map[string]Moved
 	finishers map[string]Finisher
 	ubers     map[string]Uber // by enemy
+	escape    Escape
 }
 
 // Moved is how you move for a card.
@@ -46,6 +47,16 @@ type Finisher struct {
 // Uber is someone who gets torn apart when they die, such as a Keeper.
 type Uber struct {
 	Blood string // the colour of whatever's inside them
+}
+
+// Escape is how long each part of getting out of the cell takes, in milliseconds.
+type Escape struct {
+	Arrives float64 `json:"arrives"` // the stranger, at the gate
+	Unlocks float64 `json:"unlocks"`
+	Opens   float64 `json:"opens"`
+	Waits   float64 `json:"waits"`   // before you run
+	Speed   float64 `json:"speed"`   // how far you run in each one
+	Lingers float64 `json:"lingers"` // the stranger, after you've gone
 }
 
 // Shot is how a finisher's filmed.
@@ -92,12 +103,15 @@ func (l *Look) Uber(enemy string) (Uber, bool) {
 	return u, ok
 }
 
+// Escape is how you get out of the cell.
+func (l *Look) Escape() Escape { return l.moving.escape }
+
 // MovingCards is every card that says how you move.
 func (l *Look) MovingCards() []string { return slices.Sorted(maps.Keys(l.moving.cards)) }
 
 // words is what each word in the files means. They get what was written after it.
 func (m *moving) words() luafile.Words {
-	return luafile.Words{"pose": m.pose, "clip": m.clip, "finisher": m.finisher, "moves": m.move, "uber": m.uber}
+	return luafile.Words{"pose": m.pose, "clip": m.clip, "finisher": m.finisher, "moves": m.move, "uber": m.uber, "escape": m.escapes}
 }
 
 func (m *moving) pose(b []byte) error {
@@ -180,6 +194,16 @@ func (m *moving) uber(b []byte) error {
 		if err := once(m.ubers, enemy, Uber{Blood: u.Blood}); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+func (m *moving) escapes(b []byte) error {
+	if err := luafile.Strictly(b, &m.escape); err != nil {
+		return err
+	}
+	if e := m.escape; min(e.Arrives, e.Unlocks, e.Opens, e.Waits, e.Speed, e.Lingers) <= 0 {
+		return errors.New("every part of an escape has to be more than 0")
 	}
 	return nil
 }

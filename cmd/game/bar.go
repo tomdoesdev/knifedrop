@@ -115,9 +115,7 @@ func (a *app) memories(p pen) {
 // keys is what the keyboard does, wherever you are.
 func (a *app) keys() {
 	if a.scene != "run" {
-		if a.pressed(ebiten.KeyEnter) {
-			a.press1("go")
-		}
+		a.startKeys()
 		return
 	}
 	for key, what := range map[ebiten.Key]string{ebiten.KeyD: "deck", ebiten.KeyI: "own", ebiten.KeyM: "map"} {
@@ -127,6 +125,16 @@ func (a *app) keys() {
 		}
 	}
 	a.screenKeys()
+}
+
+// startKeys is for the screens before a run.
+func (a *app) startKeys() {
+	switch {
+	case a.pressed(ebiten.KeyEnter):
+		a.press1("go")
+	case a.scene == "who":
+		a.cellKeys()
+	}
 }
 
 func (a *app) screenKeys() {

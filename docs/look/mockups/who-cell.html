@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop: who wakes up in the cell</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+  .bar { position: absolute; left: 190px; top: 800px; width: 1330px; height: 236px; padding: 5px; background: #ffb445; clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% calc(100% - 18px), calc(100% - 18px) 100%, 18px 100%, 0 calc(100% - 18px), 0 18px); }
+  .bar.nobody { background: #2a2140; }
+  .bar .in { height: 100%; background: #120d1d; padding: 24px 34px; display: grid; grid-template-columns: 270px 1fr 1fr 1fr; gap: 32px; clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px); }
+  .bar h2 { font: 900 60px/1 var(--display); letter-spacing: -.02em; }
+  .bar .class { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: #ffb445; font-size: 34px; } .bar .class b { font-size: 27px; }
+  .bar .facts { margin-top: 18px; font: 500 23px/1.3 var(--small); white-space: nowrap; }
+  .bar h3 { font: 600 23px/1.1 var(--small); color: #a99fce; margin-bottom: 8px; } .bar p { font: 500 26px/1.26 var(--small); }
+  .bar .prompt { grid-column: 1 / -1; align-self: center; text-align: center; font: 900 44px/1 var(--display); color: #a99fce; }
+</style>
+<body>
+<div id="game"></div>
+<script src="icons.js"></script><script src="kit.js"></script><script src="art.js"></script><script src="people.js"></script><script src="rig.js"></script><script src="scene.js"></script><script src="../bake/puppets.js"></script>
+<script>
+// Who's awake: "?up=marta", "?up=pip", or nobody.
+const up = new URLSearchParams(location.search).get('up')
+const GROUND = 742, TALL = 500, AT = { marta: 470, pip: 1400 }
+
+// Sitting against the wall. Marta's limbs say where they point, like the poses in rig.js. Pip's
+// bones say how far they turn, like the ones in puppets.js.
+POSES.sit = { hips: [-34, 108], chest: -7, head: 36, thigh_a: 4, shin_a: 8, thigh_b: -46, shin_b: 64, arm_a: 82, fist_a: 34, arm_b: 62, fist_b: 22, scarf: -46 }
+const PIP_SIT = { hips: [-24, 88], chest: -2, head: 14, leg_a: -122.3, shin_a: 77.1, foot_a: 45.1, leg_b: -115.7, shin_b: 79.1, foot_b: 36.6, arm_a: 8, arm_b: 62, staff: 7, stands: [52, 0] }
+
+// Pip's drawn in one piece, so this cuts Pip up the way the game does. The game keeps the staff and
+// the arm that holds it together, but here they're apart, so Pip can put it down.
+const PIP = { bones: { ...PUPPETS.pip.bones, arm_b: ['chest', 186, 142], staff: ['floor', 231, 346] }, pins: PUPPETS.pip.pins.replace('staff 2, stick 3, staff 1', 'arm_b 2, staff 3, arm_b 1') }
+function pip(pose) {
+  const { bones, pins: order } = PIP, shapes = FOLK.pip().match(/<(polygon|polyline|circle|path)[^>]*\/>/g)
+  const [x, y] = pose.hips ?? [0, 0], [sx, sy] = pose.stands ?? [0, 0]
+  const chain = id => { if (id === 'hips') return `translate(${x} ${y})`; if (id === 'floor') return `translate(${sx} ${sy})`; const [on, ax, ay] = bones[id]; return `${chain(on)} rotate(${pose[id] ?? 0} ${ax} ${ay})` }
+  let next = 0
+  return pins(order).map(([bone, n]) => `<g transform="${chain(bone)}">${shapes.slice(next, next += n).join('')}</g>`).join('')
+}
+const body = (id, awake) => id === 'marta' ? posed('marta', between(POSES[awake ? 'idle' : 'sit'], POSES[awake ? 'idle' : 'sit'], 0)) : pip(awake ? {} : PIP_SIT)
+const person = id => { const k = TALL / 350, awake = up === id; return svg(`<g filter="url(#rough)" transform="translate(${AT[id]} ${GROUND}) scale(${k}) translate(-150 -350)">${body(id, awake)}</g>`, `style="filter:${awake ? 'none' : 'brightness(.42) saturate(.6)'}"`) }
+
+// A chain from the wall to someone's ankle, one link at a time.
+function chain(from, to, sag) {
+  const n = 15, at = t => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + sag * 4 * t * (1 - t)]
+  return Array.from({ length: n }, (_, i) => { const [x, y] = at(i / (n - 1)), [p, q] = at(Math.min(1, (i + 1) / (n - 1))), [r, s] = at(Math.max(0, (i - 1) / (n - 1))); return `<rect x="-11" y="-${i % 2 ? 3 : 6}" width="22" height="${i % 2 ? 6 : 12}" rx="3" fill="${i % 2 ? '#8d8fae' : 'none'}" stroke="#8d8fae" stroke-width="4" transform="translate(${x} ${y}) rotate(${Math.atan2(q - s, p - r) * 180 / Math.PI})"/>` }).join('')
+}
+const ring = (x, y) => P('#1a1430', `${x - 20},${y - 24} ${x + 20},${y - 24} ${x + 20},${y + 18} ${x - 20},${y + 18}`) + `<circle cx="${x}" cy="${y + 8}" r="15" fill="none" stroke="#8d8fae" stroke-width="6"/>`
+
+// The cell. The only light when nobody's awake is the lantern out in the passage.
+const g = GROUND, m = MOODS.crypt
+const nook = x => arch(x, g, 560, 610, m.near) + arch(x, g, 490, 560, '#322b58')
+const gate = `${arch(935, g, 330, 560, m.near)}${arch(935, g, 260, 510, '#5b5590')}${P('#3a3465', `805,${g} 805,${g - 60} 1065,${g - 60} 1065,${g}`)}`
+const bars = [830, 882, 935, 988, 1040].map(x => P('#120d1d', `${x - 7},${g - 505} ${x + 7},${g - 505} ${x + 7},${g} ${x - 7},${g}`)).join('') + P('#120d1d', `805,${g - 330} 1065,${g - 330} 1065,${g - 314} 805,${g - 314}`, `805,${g - 130} 1065,${g - 130} 1065,${g - 114} 805,${g - 114}`, `968,${g - 262} 1020,${g - 262} 1020,${g - 196} 968,${g - 196}`) + P('#6c6a86', `988,${g - 240} 1000,${g - 240} 1003,${g - 214} 985,${g - 214}`)
+const room = svg(`<g filter="url(#rough)"><rect width="1920" height="1080" fill="${m.mid}"/>${bricks(m.near + '88', [[60, 150], [120, 320], [40, 560], [780, 110], [1040, 90], [700, 60, 90], [1130, 170], [1740, 130], [1800, 300], [1730, 520], [900, 150]])}
+  ${nook(AT.marta)}${nook(AT.pip)}${bricks(m.near + '66', [[330, 330], [520, 250], [610, 420], [300, 500], [1250, 300], [1470, 240], [1560, 430], [1230, 470]])}
+  ${gate}</g>${glow(935, 470, 330, .55)}${lamp(935, 440, .62)}<g filter="url(#rough)">${bars}
+  ${P(m.floor, `0,${g - 14} 1920,${g - 14} 1920,1080 0,1080`)}${P(m.edge, `0,${g - 14} 1920,${g - 14} 1920,${g - 5} 0,${g - 3}`)}${P(m.deep, `0,${g + 72} 500,${g + 60} 1200,${g + 74} 1920,${g + 62} 1920,1080 0,1080`)}</g>`)
+const cuffs = svg(`<g filter="url(#rough)">${Object.entries(AT).map(([id, x]) => { const awake = up === id, ankle = awake ? [x - 52, g - 26] : id === 'marta' ? [x + 0, g - 24] : [x + 100, g - 34]; return `<g opacity="${awake ? 1 : .4}">${ring(x - 200, g - 210)}${chain([x - 200, g - 190], ankle, awake ? 70 : 60)}</g>` }).join('')}</g>`)
+
+const lit = up ? svg(glow(AT[up], 400, 560, .8)) : ''
+const lanterns = svg(Object.entries(AT).map(([id, x]) => `<g ${up === id ? '' : 'style="filter:brightness(.3) saturate(.3)"'}>${lamp(x, 172, .8)}</g>`).join(''))
+const dark = `<div class="abs" style="inset:0;background:radial-gradient(ellipse 420px 520px at 935px 470px,#0b081300,#0b0813${up ? '99' : 'bb'})"></div>`
+
+// What it says is what the game said when this was drawn. All of it's an example.
+const SAYS = {
+  marta: ['Marta', 'fist', 'Pugilist', '1', 'none', [['Passive', 'Your attacks do 1 more damage for every 4 exertion you have used.'], ['Deep breath: once each fight', 'Recover 4 exertion.'], ['Every Pugilist', 'Each attack card you play gives you Protection 1 until your next turn. Your hits count for 2 more towards breaking an attack.']]],
+  pip: ['Pip', 'bolt', 'Shaman', '2', '5', [['Passive', 'Starts with 5 equipment slots.'], ['Light fingers: once each fight', 'Draw a bonus card.'], ['How a Shaman fights', 'You place magic in the enemy line, then move enemies into it.']]],
+}
+function bar() {
+  if (!up) return `<div class="bar nobody"><div class="in"><div class="prompt">Who do you wake up as?</div></div></div>`
+  const [name, sign, kind, recovers, slots, lines] = SAYS[up]
+  return `<div class="bar"><div class="in"><div><h2>${name}</h2><div class="class">${icon(sign)}<b>${kind}</b></div><div class="facts">Recovers ${recovers} exertion each turn<br>Equipment slots: ${slots}</div></div>${lines.map(([title, text]) => `<div><h3>${title}</h3><p>${text}</p></div>`).join('')}</div></div>`
+}
+const buttons = `<div class="choose" style="left:34px;top:868px;padding:22px 30px;font-size:46px;background:#2a2140"><span style="transform:rotate(180deg);display:flex">${icon('then')}</span></div>`
+  + (up ? `<div class="choose main" style="left:1556px;top:862px;font-size:44px;padding:22px 42px 24px 32px">${icon('then')}<b>Go on</b></div>` : '')
+
+show(DEFS + room + dark + lit + lanterns + cuffs + person('marta') + person('pip') + bar() + buttons)
+</script>

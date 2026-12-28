@@ -101,7 +101,12 @@ func named(zones []zone, id string) *zone {
 // any earlier press too, since the same zone ID may do something else after a redraw.
 func (a *app) playbackInput() {
 	a.ptr.held, a.ptr.dragging = "", false
-	if a.in.pressed || a.pressed(ebiten.KeySpace) {
+	switch skip := a.in.pressed || a.pressed(ebiten.KeySpace); {
+	case a.escaping():
+		if skip || a.pressed(ebiten.KeyEnter) {
+			a.leaveCell()
+		}
+	case skip:
 		a.hurry()
 	}
 }
