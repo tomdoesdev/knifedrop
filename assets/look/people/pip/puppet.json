@@ -233,6 +233,13 @@
     290
    ]
   },
+  "foot_a": {
+   "on": "shin_a",
+   "at": [
+    127,
+    336
+   ]
+  },
   "leg_b": {
    "on": "hips",
    "at": [
@@ -245,13 +252,6 @@
    "at": [
     174.5,
     290
-   ]
-  },
-  "foot_a": {
-   "on": "shin_a",
-   "at": [
-    127,
-    336
    ]
   },
   "foot_b": {
@@ -299,82 +299,76 @@
  },
  "parts": [
   {
-   "bone": "leg_a",
-   "file": "00-leg_a.png",
-   "x": 113,
-   "y": 237
-  },
-  {
-   "bone": "shin_a",
-   "file": "01-shin_a.png",
-   "x": 113,
-   "y": 278
-  },
-  {
    "bone": "leg_b",
-   "file": "02-leg_b.png",
-   "x": 154.5,
-   "y": 235.5
+   "file": "00-leg_b.png",
+   "x": 151,
+   "y": 232
   },
   {
    "bone": "shin_b",
-   "file": "03-shin_b.png",
-   "x": 160.5,
-   "y": 278
+   "file": "01-shin_b.png",
+   "x": 156.5,
+   "y": 274
   },
   {
-   "bone": "foot_a",
-   "file": "04-foot_a.png",
-   "x": 98,
-   "y": 332.5
+   "bone": "leg_a",
+   "file": "02-leg_a.png",
+   "x": 108,
+   "y": 231.5
+  },
+  {
+   "bone": "shin_a",
+   "file": "03-shin_a.png",
+   "x": 110.5,
+   "y": 274
   },
   {
    "bone": "foot_b",
-   "file": "05-foot_b.png",
-   "x": 155.5,
-   "y": 333.5
+   "file": "04-foot_b.png",
+   "x": 157,
+   "y": 321
+  },
+  {
+   "bone": "foot_a",
+   "file": "05-foot_a.png",
+   "x": 105.5,
+   "y": 321.5
   },
   {
    "bone": "chest",
    "file": "06-chest.png",
-   "x": 94,
-   "y": 125.5
-  },
-  {
-   "bone": "chest",
-   "file": "07-chest.png",
-   "x": 98.5,
-   "y": 199.5
+   "x": 93.5,
+   "y": 91
   },
   {
    "bone": "head",
-   "file": "08-head.png",
-   "x": 96,
-   "y": 9.5
+   "file": "07-head.png",
+   "x": 70,
+   "y": 31
   },
   {
    "bone": "arm_a",
-   "file": "09-arm_a.png",
-   "x": 110,
-   "y": 134.5
+   "file": "08-arm_a.png",
+   "x": 96.5,
+   "y": 115.5
   },
   {
    "bone": "staff",
-   "file": "10-staff.png",
-   "x": 174,
-   "y": 126
+   "file": "09-staff.png",
+   "x": 173,
+   "y": 123.5
   },
   {
    "bone": "stick",
-   "file": "11-stick.png",
-   "x": 201.5,
-   "y": -15
+   "file": "10-stick.png",
+   "x": 175.5,
+   "y": -32.5
   },
   {
    "bone": "staff",
-   "file": "12-staff.png",
-   "x": 211.5,
-   "y": 117.5
+   "file": "11-staff.png",
+   "x": 209,
+   "y": 113
   }
  ]
 }

@@ -24,7 +24,9 @@ type flare struct {
 	since    float64 // it can be later than now
 	seed     float64 // so no two are the same
 	sparks   []drop
-	flip     bool // it's the other way round
+	flip     bool        // it's the other way round
+	on       sim.Subject // whoever it's on, if it's on someone
+	stood    float64     // where they were when it started
 }
 
 // readShaders compiles every shader that's named, so a mistake in one shows up at the start.
@@ -79,23 +81,61 @@ func (f flare) over(now float64) bool { return now-f.since > max(f.Takes, f.Spar
 func (a *app) flaring(p pen) {
 	for _, f := range a.flares {
 		if since := a.now - f.since; since >= 0 {
-			p.flare(f, since/f.Takes, a.prefs.Still)
+			if !f.Skin {
+				a.following(p, f).flare(f, since/f.Takes, a.prefs.Still)
+			}
 			p.sparks(f, a.now)
 		}
 	}
 }
 
+// following moves a picture along with whoever it's on. They could be on their way back from hitting someone.
+func (a *app) following(p pen, f flare) pen {
+	if on := a.people[f.on]; f.Picture != "" && on != nil {
+		return p.to(on.x+on.lunge-f.stood, 0)
+	}
+	return p
+}
+
 // flare draws the shader's part of one. t is how far through it is. With less movement on, it
 // stays as it is at its brightest, and fades.
 func (p pen) flare(f flare, t float64, still bool) {
-	const brightest = .3
 	if t > 1 {
 		return
 	}
-	if still {
-		p, t = p.faded(1-t), brightest
+	p, t = p.stilled(t, still)
+	if f.Picture != "" {
+		p.appearing(f, t)
+		return
 	}
 	p.cast(f.Effect, beam{from: f.from, to: f.to, t: t, seed: f.seed, much: 1, part: whole, flip: f.flip})
+}
+
+// appears is how a picture comes and goes. It starts small, and grows as it fades in. Then it fades out.
+func appears(t float64) (size, seen float64) {
+	const starts, grown, clear, fades = .35, .5, .28, .6
+	left := 1 - min(1, t/grown)
+	return starts + (1-starts)*(1-left*left), min(1, t/clear, (1-t)/(1-fades))
+}
+
+func (p pen) appearing(f flare, t float64) {
+	const lower = .12 // how far below their chest it is, so you can still see their face
+	img := p.kit.picture("effects/" + f.Picture)
+	if img == nil {
+		return
+	}
+	size, seen := appears(t)
+	tall, of := f.Size*size, img.Bounds().Size()
+	across := tall * float64(of.X) / float64(of.Y)
+	p.faded(seen).picture(img, (f.from[0]+f.to[0]-across)/2, f.from[1]+f.Size*lower-tall/2, across, tall)
+}
+
+func (p pen) stilled(t float64, still bool) (pen, float64) {
+	const brightest = .3
+	if still {
+		return p.faded(1 - t), brightest
+	}
+	return p, t
 }
 
 // beam is where a shader draws, and everything it's told.
@@ -145,6 +185,11 @@ func (p pen) sparks(f flare, now float64) {
 	q := p.faded(1 - (now-f.since)/f.Sparks.Takes)
 	for _, s := range f.sparks {
 		if !s.down(now) {
+			if f.Sparks.Edged {
+				edge := s
+				edge.size += 2.7 * bigger
+				q.drop(edge, ink, now)
+			}
 			q.drop(s, hex(f.Colour), now)
 		}
 	}
@@ -165,7 +210,7 @@ func (a *app) jumping(e sim.Event) (show func()) {
 	}
 	return func() {
 		a.hearEffect(effect)
-		a.flareBetween(effect, from.chest(foeTall), to.chest(foeTall))
+		a.flareBetween(grown(effect), from.chest(foeTall), to.chest(foeTall))
 	}
 }
 

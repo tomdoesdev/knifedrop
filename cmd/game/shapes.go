@@ -255,24 +255,24 @@ type guides struct {
 	rows         []*ebiten.Image
 }
 
-func (p pen) drawGuides() {
+func (p pen) drawGuides(rungs []float64) {
 	if p.alpha <= 0 {
 		return
 	}
 	g := &p.kit.guides
 	if p.alpha < 1 || p.m != g.last {
 		g.last = p.m
-		for _, y := range rungs[1:] {
+		for _, y := range rungs {
 			p.dotted(y)
 		}
 		return
 	}
-	g.draw(p)
+	g.draw(p, rungs)
 }
 
-func (g *guides) draw(p pen) {
+func (g *guides) draw(p pen, rungs []float64) {
 	if p.m != g.cached || len(g.rows) == 0 {
-		g.rebuild(p)
+		g.rebuild(p, rungs)
 	}
 	for _, row := range g.rows {
 		p.stamp(row)
@@ -289,12 +289,12 @@ func (p pen) stamp(img *ebiten.Image) {
 
 // Preserve the fractional position inside each row by drawing in screen
 // coordinates, with an extra pixel either side for the smoothed edge.
-func (g *guides) rebuild(p pen) {
+func (g *guides) rebuild(p pen, rungs []float64) {
 	for _, row := range g.rows {
 		row.Deallocate()
 	}
 	g.cached, g.rows = p.m, g.rows[:0]
-	for _, y := range rungs[1:] {
+	for _, y := range rungs {
 		x, top := p.m.Apply(180, y-1.5)
 		end, bottom := p.m.Apply(1883, y+1.5)
 		box := image.Rect(int(math.Floor(x))-1, int(math.Floor(top))-1, int(math.Ceil(end))+1, int(math.Ceil(bottom))+1)

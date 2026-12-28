@@ -12,30 +12,32 @@ import (
 )
 
 // Effect is something that's there for a moment, such as a slash, or for as long as someone has an
-// aura, such as fire. A shader draws it, or it drips, or both. It doesn't say what it's for. That's
-// for whatever uses it to say, so that anything can use any of them.
+// aura, such as fire. A shader or a picture draws it, or it drips. It doesn't say what it's for. That's for
+// whatever uses it to say, so that anything can use any of them.
 type Effect struct {
-	ID     string  `json:"id"`
-	Name   string  `json:"name"`
-	Says   string  `json:"says"`   // for the card builder
-	Shader string  `json:"shader"` // a file in assets/look/shaders
-	Colour string  `json:"colour"`
-	Bright string  `json:"bright"` // its brightest part, for a shader that has one. It's the same colour if this is left out
-	Takes  float64 `json:"takes"`  // milliseconds. If it lasts, this is how long it takes to move on by one step
-	Size   float64 `json:"size"`   // how wide a bolt's path is, or how big anything else is
-	After  float64 `json:"after"`  // how long it waits, so that it's there when a blow lands
-	Goes   bool    `json:"goes"`   // from one person to another
-	Lands  float64 `json:"lands"`  // if it goes, how long it takes to get there
-	Falls  float64 `json:"falls"`  // how far above someone it starts, if it comes down on them
-	Low    bool    `json:"low"`    // it's around their feet, and not their chest
-	High   bool    `json:"high"`   // it's around their head, however tall they are
-	Back   bool    `json:"back"`   // it goes the other way, such as for a pull
-	Sound  string  `json:"sound"`  // a file in assets/sound, or nothing
-	Sparks Sparks  `json:"sparks"`
-	Drips  Drips   `json:"drips"`
-	Solid  bool    `json:"solid"` // it covers what's behind it, instead of lighting it up
-	Link   Link    `json:"link"`
-	Full   int     `json:"full"` // for one that lasts, how many stacks of an aura it takes to look its strongest
+	ID      string  `json:"id"`
+	Name    string  `json:"name"`
+	Says    string  `json:"says"`    // for the card builder
+	Shader  string  `json:"shader"`  // a file in assets/look/shaders
+	Picture string  `json:"picture"` // a file in assets/look/effects. It grows and fades, or it's behind their head if it lasts
+	Colour  string  `json:"colour"`
+	Bright  string  `json:"bright"` // its brightest part, for a shader that has one. It's the same colour if this is left out
+	Takes   float64 `json:"takes"`  // milliseconds. If it lasts, this is how long it takes to move on by one step
+	Size    float64 `json:"size"`   // how wide a bolt's path is, the most a halo can be, or how big anything else is
+	After   float64 `json:"after"`  // how long it waits, so that it's there when a blow lands
+	Goes    bool    `json:"goes"`   // from one person to another
+	Lands   float64 `json:"lands"`  // if it goes, how long it takes to get there
+	Falls   float64 `json:"falls"`  // how far above someone it starts, if it comes down on them
+	Low     bool    `json:"low"`    // it's around their feet, and not their chest
+	High    bool    `json:"high"`   // it's around their head, however tall they are
+	Back    bool    `json:"back"`   // it goes the other way, such as for a pull
+	Sound   string  `json:"sound"`  // a file in assets/sound, or nothing
+	Sparks  Sparks  `json:"sparks"`
+	Drips   Drips   `json:"drips"`
+	Solid   bool    `json:"solid"` // it covers what's behind it, instead of lighting it up
+	Skin    bool    `json:"skin"`  // it's on their own picture, so it never goes past their edge
+	Link    Link    `json:"link"`
+	Full    int     `json:"full"` // for one that lasts, how many stacks of an aura it takes to look its strongest
 }
 
 // Reach is where an effect can be used.
@@ -79,6 +81,7 @@ type Sparks struct {
 	Speed float64 `json:"speed"` // in steps for each millisecond, for the fastest
 	Size  float64 `json:"size"`
 	Takes float64 `json:"takes"` // until they've gone out
+	Edged bool    `json:"edged"` // each one has a black edge
 }
 
 func (m *moving) effect(b []byte) error {
@@ -101,18 +104,35 @@ func (e Effect) check() error {
 	if e.Takes <= 0 || e.Size <= 0 {
 		return errors.New("takes and size have to be more than 0")
 	}
-	return errors.Join(e.checkParts(), e.checkLasting(), e.checkLink())
+	return errors.Join(e.checkParts(), e.checkPicture(), e.checkSkin(), e.checkLasting(), e.checkLink())
 }
 
 func (e Effect) checkParts() error {
-	if e.Shader == "" && e.Drips.Count == 0 {
-		return errors.New("it needs a shader or drips")
+	if e.Shader == "" && e.Picture == "" && e.Drips.Count == 0 {
+		return errors.New("it needs a shader, a picture or drips")
 	}
 	if e.Drips.Count > 0 && e.Drips.Size <= 0 {
 		return errors.New("drips need a size")
 	}
 	if e.Sparks.Count > 0 && min(e.Sparks.Speed, e.Sparks.Size, e.Sparks.Takes) <= 0 {
 		return errors.New("sparks need a speed, a size, and how long they take")
+	}
+	return nil
+}
+
+func (e Effect) checkPicture() error {
+	if e.Picture != "" && (e.Goes || e.Falls > 0) {
+		return errors.New("an effect with a picture can't fall or go anywhere")
+	}
+	if e.Picture != "" && e.Shader != "" && e.Reach() != Lasting {
+		return errors.New("only an effect with full can have a shader and a picture")
+	}
+	return nil
+}
+
+func (e Effect) checkSkin() error {
+	if e.Skin && (e.Shader == "" || e.Goes || e.Falls > 0) {
+		return errors.New("an effect with skin needs a shader. It can't fall or go anywhere")
 	}
 	return nil
 }
@@ -149,6 +169,17 @@ func (m *moving) Effect(id string) (Effect, bool) { e, ok := m.named[id]; return
 // Effects is every effect, in order of ID.
 func (m *moving) Effects() []Effect {
 	return slices.SortedFunc(maps.Values(m.named), func(a, b Effect) int { return strings.Compare(a.ID, b.ID) })
+}
+
+// EffectPictures is every picture that an effect uses.
+func (m *moving) EffectPictures() []string {
+	var names []string
+	for _, e := range m.Effects() {
+		if name := "effects/" + e.Picture; e.Picture != "" && !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	return names
 }
 
 // Shaders is the name of every shader that an effect uses.

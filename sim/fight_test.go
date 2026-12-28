@@ -210,32 +210,20 @@ func TestNextBar(t *testing.T) {
 // or neither.
 func checkNextBar(t *testing.T, seed uint64, f *Fight, c Command) (turns, cards int) {
 	t.Helper()
-	want, played := f.nextBarAfter(c)
+	bar, want := f.NextBar(), f.IfYouDo(c).Next
 	round, held := f.Round, len(f.Hand)
 	mustApply(t, f, c)
 	switch {
-	case f.Outcome != Ongoing, played && len(f.Hand) >= held: // it drew something, which could let you breathe
-	case played:
-		if got := f.NextBar(); got != want {
-			t.Fatalf("seed %d: next turn's bar is %d after %+v, want %d", seed, got, c, want)
-		}
-		return 0, 1
+	case f.Outcome != Ongoing:
 	case c.Kind == EndTurn && f.Round == round+1:
-		check.FatalIf(t, f.Exertion != want, "seed %d: the bar is at %d, want %d", seed, f.Exertion, want)
+		check.FatalIf(t, f.Exertion != bar, "seed %d: the bar is at %d, want %d", seed, f.Exertion, bar)
 		return 1, 0
+	case c.Kind == PlayCard && f.Round == round && len(f.Hand) < held && want != nil: // it drew nothing, which could let you breathe
+		got := f.PreviewTurn().next
+		check.FatalIf(t, got == nil || *got != *want, "seed %d: next turn's bar is %+v after %+v, want %+v", seed, got, c, want)
+		return 0, 1
 	}
 	return 0, 0
-}
-
-// nextBarAfter is what you'd be shown, and whether that's for a card it can be
-// sure of. It can't know who a killing blow leaves standing.
-func (f *Fight) nextBarAfter(c Command) (bar int, played bool) {
-	if c.Kind != PlayCard {
-		return f.NextBar(), false
-	}
-	card := f.Hand[c.Index]
-	played = c.Way != Absorb && !f.WouldOverexert(card)
-	return f.NextBarAfter(card, c.Target), played
 }
 
 // What you're told you'd dodge is what you dodge, and it never overexerts you.

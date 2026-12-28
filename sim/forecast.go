@@ -103,10 +103,29 @@ func (f *Fight) WouldBreak(card Card, target Rank) bool {
 
 // TurnPreview is everything the player can predict about ending this turn.
 type TurnPreview struct {
-	Loses  int
-	Dies   bool
-	Dodges Dodging
-	Coming []int
+	Loses  int     `json:"loses"` // health
+	Dies   bool    `json:"dies"`
+	Dodges Dodging `json:"dodges"`
+	Coming []int   `json:"coming"` // how hard they'd hit on each turn, from this one
+
+	next *Bar // your exertion once it's your turn again, unless the fight's over
+}
+
+// Bar is how much of your exertion you've used, and how much of it you can't.
+type Bar struct {
+	Used   int `json:"used"`
+	Locked int `json:"locked"`
+}
+
+// Left is how much you can still use. A card that costs that much or more overexerts you.
+func (b Bar) Left() int { return max(0, BarSize-b.Locked-b.Used) }
+
+// barNow is where a copy's exertion ended up, if there's going to be another turn.
+func (f *Fight) barNow() *Bar {
+	if f.Outcome != Ongoing {
+		return nil
+	}
+	return &Bar{Used: f.Exertion, Locked: f.Locked}
 }
 
 // PreviewTurn uses one copy so health, dodges and the first attack clock
@@ -119,6 +138,7 @@ func (f *Fight) PreviewTurn() TurnPreview {
 	g := f.Copy(0)
 	g.endTurn()
 	t.Loses, t.Dies, t.Dodges = max(0, f.Health-g.Health), g.Outcome == Lost, dodgedIn(g.events)
+	t.next = g.barNow()
 	if t.Dies {
 		// Show the full amount to block, even past the lethal blow.
 		g = f.Copy(0)
@@ -148,6 +168,9 @@ type Aftermath struct {
 	Loses    int  `json:"loses"`    // health, if it ends your turn
 	Dies     bool `json:"dies"`     // you would, and not them
 	Steadies bool `json:"steadies"` // it gets your footing back
+
+	Turn *TurnPreview `json:"turn,omitempty"` // what would still be coming, if it's still your turn
+	Next *Bar         `json:"next,omitempty"` // your exertion next turn, if you ended your turn then
 }
 
 // IfYouDo is what would come of a command, worked out by really doing it, to a copy. It can't
@@ -165,8 +188,11 @@ func (f *Fight) IfYouDo(c Command) Aftermath {
 func (f *Fight) After(g *Fight) Aftermath {
 	after := Aftermath{Dies: g.Outcome == Lost, Steadies: f.Footing().Flat && g.Footing().Fleet}
 	if after.Dies || g.Round > f.Round {
-		after.Loses = max(0, f.Health-g.Health)
+		after.Loses, after.Next = max(0, f.Health-g.Health), g.barNow()
+		return after
 	}
+	turn := g.PreviewTurn()
+	after.Turn, after.Next = &turn, turn.next
 	return after
 }
 
@@ -194,30 +220,6 @@ func dodgedIn(events []Event) Dodging {
 // NextBar is how full the bar would be next turn if you stopped now. Being hurt can
 // change it, so it's worked out by really stopping, in a copy.
 func (f *Fight) NextBar() int { return f.Copy(0).stop() }
-
-// NextBarAfter is the same, but if you played a card first. It can't know what that
-// card might draw, so there's nothing for the copy to draw.
-func (f *Fight) NextBarAfter(card Card, target Rank) int {
-	if f.blockedPreview(card) {
-		return f.NextBar()
-	}
-	g := f.Copy(0)
-	g.Draw, g.Discard = nil, nil
-	if i := slices.Index(g.Hand, card); i >= 0 {
-		takeOut(&g.Hand, i)
-	}
-	if slices.Contains(g.Equipped, card) {
-		g.activate(card, target)
-		return g.stop()
-	}
-	cost, kind := g.Cost(card), g.Kind(card)
-	if kind.Play != nil && (!kind.Targeted || g.checkTarget(kind, target) == nil) {
-		g.previewUse(card, target)
-	}
-	g.Exertion += cost
-	g.recordPlay(card, f.playedTarget(card, target), cost)
-	return g.stop()
-}
 
 // stop ends your turn, and says how full the bar is afterwards. If that ends the
 // fight, it's how full it would have been.

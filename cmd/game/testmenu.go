@@ -135,8 +135,8 @@ func (a *app) matches(about ...string) bool {
 
 // tests is the whole menu.
 func (a *app) tests(p pen) {
-	p.picture(a.kit.picture("halls/stone"), -8, -8, wide+16, high+16)
-	p.box(0, 0, wide, high, faint(ink, .8))
+	a.backdrop(p, "halls/stone", 8)
+	a.veil(p, faint(ink, .8))
 	x := 40.0
 	for _, page := range testPages {
 		x += a.testButton(p, "page "+page.name, x, 26, page.name, a.page == page.name, func() { a.turnTo(page.name) }) + 12

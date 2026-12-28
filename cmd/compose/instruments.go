@@ -52,12 +52,6 @@ func dulcimer(r *rand.Rand, hz, long, hard float64) wave {
 	return w.shaped(held(.0005, long+1, .6)).times(hard)
 }
 
-// pizz is a bowed string, plucked with a finger. It's gone almost as soon as you hear it.
-func pizz(r *rand.Rand, hz, _, hard float64) wave {
-	w := plucked(r, hz, .7, .9, .1+hard*.25)
-	return w.through(.7, body).shaped(held(.001, .16, .1)).times(hard)
-}
-
 // pipe is a wooden flute. You can hear the breath in it, and it takes a moment to settle.
 func pipe(r *rand.Rand, hz, long, hard float64) wave {
 	seconds := long + .4
@@ -156,30 +150,12 @@ func wind(r *rand.Rand, hz, long, hard float64) wave {
 	return w.shaped(held(2.5, long, 1)).times(hard)
 }
 
-// Drums. How high they are is part of the drum, so they ignore the note.
-
-func big(r *rand.Rand, _, _, hard float64) wave {
-	w := pure(1.1, slides(118+30*hard, 52, .05)).shaped(dies(.001, .26))
-	w = w.plus(0, pure(.5, slides(190, 96, .04)).shaped(dies(.001, .1)), .5)
-	w = w.plus(0, hiss(r, .12).band(steady(900), .7).shaped(dies(.0008, .016)), .9*hard)
-	w = w.plus(0, hiss(r, .5).low(steady(240)).shaped(dies(.004, .12)), .9)
-	return w.driven(1.2 + hard).times(hard)
-}
-
+// skin is a small drum. How high it is is part of the drum, so it ignores the note.
 func skin(r *rand.Rand, _, _, hard float64) wave {
 	w := pure(.4, slides(235, 168, .03)).shaped(dies(.0008, .085))
 	w = w.plus(0, pure(.2, steady(168*1.593)).shaped(dies(.0008, .04)), .45)
 	w = w.plus(0, hiss(r, .09).band(steady(2100), .8).shaped(dies(.0005, .013)), .9*hard)
 	return w.times(hard)
-}
-
-func rim(r *rand.Rand, _, _, hard float64) wave {
-	w := struck(.12, pitch("a5"), wood)
-	return w.plus(0, hiss(r, .04).high(steady(2500)).shaped(dies(.0004, .006)), .4).times(hard)
-}
-
-func shaker(r *rand.Rand, _, _, hard float64) wave {
-	return hiss(r, .1).band(steady(6200), 1.1).shaped(hump(.022, .085)).times(hard)
 }
 
 // drip is one drop of water, a long way down.

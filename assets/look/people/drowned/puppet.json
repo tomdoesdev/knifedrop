@@ -6,35 +6,35 @@
    "on": "",
    "at": [
     150,
-    220
+    214
    ]
   },
   "chest": {
    "on": "hips",
    "at": [
-    152,
+    154,
     348
    ]
   },
   "head": {
    "on": "chest",
    "at": [
-    146,
-    114
+    146.8,
+    120
    ]
   },
   "arm_a": {
    "on": "chest",
    "at": [
-    116,
-    140
+    118,
+    138
    ]
   },
   "arm_b": {
    "on": "chest",
    "at": [
-    192,
-    140
+    194.8,
+    138
    ]
   }
  },
@@ -42,32 +42,26 @@
   {
    "bone": "chest",
    "file": "00-chest.png",
-   "x": 81.5,
-   "y": 121.5
-  },
-  {
-   "bone": "head",
-   "file": "01-head.png",
-   "x": 95.5,
-   "y": 26
-  },
-  {
-   "bone": "arm_a",
-   "file": "02-arm_a.png",
-   "x": 44.5,
-   "y": 135
+   "x": 84,
+   "y": 114
   },
   {
    "bone": "arm_b",
-   "file": "03-arm_b.png",
-   "x": 182,
-   "y": 131
+   "file": "01-arm_b.png",
+   "x": 179,
+   "y": 125
   },
   {
-   "bone": "chest",
-   "file": "04-chest.png",
-   "x": 116.5,
-   "y": 150.5
+   "bone": "head",
+   "file": "02-head.png",
+   "x": 82.5,
+   "y": 27
+  },
+  {
+   "bone": "arm_a",
+   "file": "03-arm_a.png",
+   "x": 33,
+   "y": 124.5
   }
  ]
 }

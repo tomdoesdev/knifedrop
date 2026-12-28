@@ -35,6 +35,7 @@ type app struct {
 	script   *script
 	in       input
 	ptr      pointer
+	shift    float64 // how far down whatever's being drawn has moved
 	prefs    prefs
 
 	scene  string // "title", "who", "doors", or "run"
@@ -347,7 +348,7 @@ func (a *app) back() {
 // Ebitengine reports the pointer in this same space, including in fullscreen.
 func (a *app) Layout(w, h int) (int, int) {
 	if a.script != nil {
-		return a.resolution(wide, high)
+		return a.resolution(a.script.w, a.script.h)
 	}
 	dots := ebiten.Monitor().DeviceScaleFactor()
 	return a.resolution(float64(w)*dots, float64(h)*dots)
@@ -392,7 +393,7 @@ func (a *app) Draw(screen *ebiten.Image) {
 	}
 	k, x, y := a.fit()
 	screen.Fill(ink)
-	inside := image.Rect(int(x), int(y), int(x+wide*k), int(y+high*k)) // so nothing's drawn past the edge
+	inside := image.Rect(int(x), 0, int(x+wide*k), int(a.h)) // so nothing's drawn past the sides
 	on := screen.SubImage(inside).(*ebiten.Image)
 	a.paint(pen{on: on, alpha: 1, kit: a.kit}.to(x, y).sized(k))
 	a.paths.tidy()
@@ -487,7 +488,7 @@ func (a *app) dark(p pen) {
 	if f.change == nil {
 		t = 1 - t
 	}
-	p.faded(t).box(0, 0, wide, high, ink)
+	a.veil(p.faded(t), ink)
 }
 
 // complain says why something didn't work.

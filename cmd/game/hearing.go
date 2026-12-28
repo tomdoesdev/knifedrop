@@ -47,7 +47,7 @@ func (a *app) listen() {
 		a.speaker.play(c, volume(a.prefs.Sound))
 	}
 	a.tune = a.tuneNow()
-	if err := a.speaker.score(a.tune, volume(a.prefs.Music)*musicLoud); err != nil {
+	if err := a.speaker.score(a.tune, a.mix(), volume(a.prefs.Music)*musicLoud); err != nil {
 		log.Printf("The music's stopped: %v", err)
 		a.prefs.Music = 0 // only for now. It isn't saved
 	}
@@ -77,6 +77,12 @@ func (a *app) notice() {
 	case was.holding && !now.holding && a.next == nil: // you didn't do anything with it
 		a.hear("put_down")
 	}
+}
+
+// mix is how loud each piece of music should be. It goes by the same threat as the eye at the top of
+// the screen, so you never hear anything that you can't see.
+func (a *app) mix() map[string]float64 {
+	return a.kit.look.Dread().Mix(a.tune, float64(a.view.Threat))
 }
 
 // volume is how loud each of the choices in the settings is.

@@ -4,14 +4,14 @@
 
 -- Being hit
 
-effect { id = "tap", name = "Tap", says = "A small, quick hit.", shader = "impact", colour = "#ffe2b0", takes = 200, size = 170 }
+effect { id = "tap", name = "Tap", says = "A small, quick hit.", shader = "impact", colour = "#ffe2b0", takes = 200, size = 170, solid = true }
 effect {
-  id = "impact", name = "Impact", says = "A solid hit.", shader = "impact", colour = "#ffc46b", takes = 280, size = 270,
-  sparks = { count = 7, speed = .7, size = 5, takes = 300 },
+  id = "impact", name = "Impact", says = "A solid hit.", shader = "impact", colour = "#ffc46b", takes = 280, size = 270, solid = true,
+  sparks = { count = 7, speed = .7, size = 5, takes = 300, edged = true },
 }
 effect {
-  id = "crush", name = "Crush", says = "A huge hit, with pieces flying.", shader = "impact", colour = "#ff9a4d", takes = 380, size = 420,
-  sparks = { count = 18, speed = 1, size = 8, takes = 460 },
+  id = "crush", name = "Crush", says = "A huge hit, with pieces flying.", shader = "impact", colour = "#ff9a4d", takes = 380, size = 420, solid = true,
+  sparks = { count = 18, speed = 1, size = 8, takes = 460, edged = true },
 }
 effect { id = "stars", name = "Stars", says = "Stars round their head, for a moment.", shader = "stars", colour = "#ffd84d", takes = 900, size = 270, solid = true, high = true }
 effect { id = "quake", name = "Quake", says = "The floor cracks under them.", shader = "quake", colour = "#e8b27a", takes = 520, size = 460, low = true, sparks = { count = 12, speed = .7, size = 7, takes = 420 } }
@@ -32,28 +32,25 @@ effect {
 }
 effect { id = "claws", name = "Claws", says = "Three cuts, side by side.", shader = "claws", colour = "#ff8f7a", takes = 340, size = 270 }
 effect { id = "bite", name = "Bite", says = "Teeth snapping shut.", shader = "jaws", colour = "#ffb9a8", takes = 400, size = 230, solid = true }
-effect {
-  id = "blood", name = "Blood", says = "Drops thrown out of a wound.", shader = "burst", colour = "#b81f14", bright = "#e8402c", takes = 260, size = 130, solid = true,
-  sparks = { count = 14, speed = .6, size = 8, takes = 520 },
-}
+effect { id = "blood", name = "Blood", says = "Long drops thrown out of a wound.", shader = "gash", colour = "#a81a12", bright = "#ea5038", takes = 420, size = 290, solid = true }
 
 -- Fire, water, lightning and worse
 
 effect {
-  id = "fire", name = "Fire", says = "Fire going off all at once.", shader = "burst", colour = "#f0481c", bright = "#ffe08c", takes = 480, size = 330, solid = true,
-  sparks = { count = 16, speed = .8, size = 6, takes = 560 },
+  id = "fire", name = "Fire", says = "Fire going off all at once.", shader = "blaze", colour = "#f0481c", bright = "#ffe08c", takes = 480, size = 330, solid = true,
+  sparks = { count = 16, speed = .8, size = 6, takes = 560, edged = true },
 }
 effect { id = "splash", name = "Splash", says = "Water thrown up in a crown.", shader = "splash", colour = "#5fb6d8", takes = 620, size = 330, solid = true }
 effect { id = "rain", name = "Rain", says = "Rain, falling only on them.", shader = "rain", colour = "#8fc7ea", takes = 1100, size = 330 }
 effect {
-  id = "shock", name = "Shock", says = "A crackle of lightning.", shader = "impact", colour = "#6fdcff", takes = 300, size = 260,
-  sparks = { count = 14, speed = .9, size = 6, takes = 380 },
+  id = "shock", name = "Shock", says = "A crackle of lightning.", shader = "impact", colour = "#6fdcff", takes = 300, size = 260, solid = true,
+  sparks = { count = 14, speed = .9, size = 6, takes = 380, edged = true },
 }
 effect {
   id = "lightning", name = "Lightning", says = "It comes down on them from the ceiling.", shader = "bolt", colour = "#8fe4ff", takes = 460, size = 210, falls = 640,
   sparks = { count = 26, speed = 1, size = 8, takes = 560 },
 }
-effect { id = "venom", name = "Venom", says = "A green splash.", shader = "burst", colour = "#7cc02c", bright = "#d6f07a", takes = 420, size = 230, solid = true }
+effect { id = "venom", name = "Venom", says = "A thick green splash that bubbles, then runs down them.", shader = "venom", colour = "#6fae2a", bright = "#d6ee72", takes = 460, size = 250, solid = true }
 effect { id = "dark", name = "Dark", says = "Shadow closing round their head.", shader = "veil", colour = "#8a5cc4", takes = 800, size = 290, solid = true, high = true }
 
 -- Something good, or power being used
@@ -62,6 +59,8 @@ effect { id = "mend", name = "Mend", says = "Green light lifting off them.", sha
 effect { id = "breath", name = "Breath", says = "Pale light lifting off them.", shader = "rise", colour = "#a8d8f0", takes = 800, size = 250 }
 effect { id = "rage", name = "Rage", says = "Red light lifting off them.", shader = "rise", colour = "#ff6a45", takes = 850, size = 290 }
 effect { id = "gleam", name = "Gleam", says = "Gold light lifting off them.", shader = "rise", colour = "#ffd36b", takes = 850, size = 260 }
+effect { id = "glint", name = "Glint", says = "Light slides across them, as if they’re in armour.", shader = "glint", colour = "#a9c8e0", takes = 620, size = 290, skin = true }
+effect { id = "shield", name = "Shield", says = "A battered shield grows in front of them, and fades.", picture = "shield", colour = "#7fb8ff", takes = 640, size = 172 }
 effect { id = "shell", name = "Shell", says = "A shell closes round them, and fades.", shader = "ward", colour = "#7fb8ff", takes = 560, size = 290 }
 effect { id = "parry", name = "Parry", says = "A shell flashes as something hits it.", shader = "ward", colour = "#ffe0a0", takes = 340, size = 290, sparks = { count = 9, speed = .9, size = 5, takes = 300 } }
 effect { id = "sigil", name = "Circle of signs", says = "Signs turning on the floor.", shader = "sigil", colour = "#8fd8ff", takes = 1000, size = 340, low = true }
@@ -94,6 +93,7 @@ effect { id = "blind", name = "Can’t see", says = "Smoke round their head.", s
 effect { id = "torment", name = "Torment", says = "Something purple whispers round their head.", shader = "veil", colour = "#b05ce0", takes = 1300, size = 300, solid = true, high = true, full = 4 }
 effect { id = "cracked", name = "Cracked", says = "Glowing cracks, where a blow would hurt most.", shader = "cracks", colour = "#ff5cc0", takes = 1500, size = 230, solid = true, full = 6 }
 effect { id = "shelled", name = "In a shell", says = "A thin shell of light round them.", shader = "ward", colour = "#7fb8ff", takes = 1500, size = 290, full = 8 }
+effect { id = "haloed", name = "Halo", says = "A gold halo round their head, and a gold edge.", shader = "gilded", picture = "halo", colour = "#e0b04a", takes = 700, size = 285, skin = true, full = 1 }
 effect { id = "fired_up", name = "Fired up", says = "Red light keeps lifting off them.", shader = "rise", colour = "#ff6a45", takes = 1500, size = 280, full = 8 }
 effect { id = "mending", name = "Mending", says = "Green light keeps lifting off them.", shader = "rise", colour = "#7fe08a", takes = 1900, size = 260, full = 6 }
 effect {
@@ -105,6 +105,6 @@ effect {
 
 moment { id = "healed", effect = "mend" }
 moment { id = "breath", effect = "breath" } -- your exertion went down
-moment { id = "block", effect = "shell" } -- you gained some
+moment { id = "block", effect = "shield" } -- you gained some
 moment { id = "blocked", effect = "parry" } -- it stopped all of a hit
 moment { id = "stopped", effect = "parry" } -- something else stopped a hit

@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"image/color"
 	"slices"
 
 	"knifedrop/player"
@@ -60,7 +59,7 @@ func (a *app) follow() {
 	for i, c := range a.view.Hand {
 		at := slices.IndexFunc(old, func(s *sprite) bool { return s.matches(c) })
 		if at < 0 {
-			a.sprites[i] = &sprite{x: drawX, y: pilesY + 40, turn: 24, k: .15}
+			a.sprites[i] = &sprite{x: drawX, y: pilesY + 40 + a.spare(), turn: 24, k: .15}
 		} else {
 			a.sprites[i] = old[at]
 			old = slices.Delete(old, at, at+1)
@@ -69,12 +68,12 @@ func (a *app) follow() {
 	}
 	for _, s := range old {
 		if s.card != nil {
-			s.send(a, discX, pilesY, .1)
+			s.send(a, discX, pilesY+a.spare(), .1)
 		}
 	}
 }
 
-// hand is your cards, in a fan.
+// hand is your cards, in a row.
 func (a *app) hand(p pen) {
 	// Hit zones stay in hand order. Paint the single raised card last
 	// so it covers its neighbours without sorting or allocating a draw list.
@@ -111,27 +110,21 @@ func (a *app) raised(i int) bool {
 
 func cardZone(i int) string { return fmt.Sprintf("card%d", i) }
 
-// inFan is where a card goes when nothing's happening to it, and how far it is to the next.
-func (a *app) inFan(i int) (x, y, turn, k, gap float64) {
-	n := len(a.view.Hand)
-	o := float64(i) - float64(n-1)/2
-	mid := min(1075, 1010+50*max(0, float64(n)-5)) // a big hand keeps clear of your pips
-	// Keep the leftmost card (even when raised) clear of a full row of equipment.
-	gap = min(196, 1056/float64(max(1, n)))
-	if n := len(a.view.Equipped); n > 3 {
-		left, right := gearX(n-1, n)+gearStep(n)+126, 1510.
-		mid = (left + right) / 2
-		gap = min(gap, (right-left)/float64(max(1, n-1)))
-	}
-	return mid + o*gap, 1066 + o*o*2.5, o * 1.6, .82, gap
+// inRow is where a card goes when nothing's happening to it, and how far it is to the next.
+func (a *app) inRow(i int) (x, y, turn, k, gap float64) {
+	const size, most = .88, 204.0 // most is how far apart they are when there's room
+	n := float64(len(a.view.Hand))
+	first, last := a.panelEnd()+20+cardWide*size/2, 1546-cardWide*size/2
+	gap = min(most, (last-first)/max(1, n-1))
+	return (first+last)/2 + (float64(i)-(n-1)/2)*gap, 1064 + a.spare(), 0, size, gap
 }
 
 // handZone lists where a card can be pressed. That doesn't move when the card does, or it'd
 // flicker.
 func (a *app) handZone(i int) {
-	x, y, _, k, gap := a.inFan(i)
+	x, y, _, k, gap := a.inRow(i)
 	top := y - cardHigh*k
-	a.zone(zone{id: cardZone(i), x: x - max(gap, 60)/2, y: top, w: max(gap, 60), h: high - top, do: func() { a.choose("hand", i) }, lift: func() { a.pickUp("hand", i) }, tip: func() *tip { return a.aboutCard(a.view.Hand[i]) }})
+	a.zone(zone{id: cardZone(i), x: x - max(gap, 60)/2, y: top, w: max(gap, 60), h: high + a.spare() - top, do: func() { a.choose("hand", i) }, lift: func() { a.pickUp("hand", i) }, tip: func() *tip { return a.aboutCard(a.view.Hand[i]) }})
 }
 
 // place moves a card towards where it should be.
@@ -141,20 +134,28 @@ func (a *app) place(i int) {
 }
 
 func (a *app) placeOf(i int) (x, y, turn, k float64) {
-	x, y, turn, k, _ = a.inFan(i)
+	x, y, turn, k, _ = a.inRow(i)
 	switch {
 	case slices.Contains(a.giving, i):
 		y -= 70
 	case a.dragged(i):
 		x, y, turn, k = a.in.x, a.in.y+170, 0, .95
 	case a.raised(i) && a.from == "hand" && a.view.Hand[i].Targeted:
-		y, turn, k = 1104, 0, .98 // out of the way of whoever you're aiming at
+		k = .94 // no higher, or it'd cover someone's health
 	case a.raised(i):
-		y, turn, k = 1074, 0, 1.12
+		y, k = 1074+a.spare(), 1.06
+	case a.aimingCard():
+		y += 40
 	case a.shimmers(i):
 		y -= 20
 	}
 	return x, y, turn, k
+}
+
+// aimingCard is whether you're aiming something. The cards you aren't holding get out of the way.
+func (a *app) aimingCard() bool {
+	c := a.held()
+	return c != nil && c.Targeted && len(c.Targets) > 0
 }
 
 // dragged is whether a card's following the mouse. One that needs aiming stays where it is.
@@ -180,7 +181,7 @@ func (a *app) handCard(p pen, i int) {
 	if a.raised(i) {
 		q.to(-cardWide/2, 0).tags(shown, a.ptr.tag)
 	}
-	if a.dull(i) {
+	if a.dull(i) || a.aimingCard() && !a.raised(i) {
 		q.silhouette(s.face, 0, faint(ink, .5))
 	}
 	q.targetLoss(t, len(shown.Tags) > 0)
@@ -255,6 +256,9 @@ func (a *app) aboutCard(c player.Card) *tip {
 	t.line(c.Timely && c.Continues, "It's next in your chain", sim.Sign{Means: sim.SignChaining})
 	t.line(c.Timely && !c.Continues && c.Steadies(), "You could dodge again", sim.Sign{Means: sim.SignDodged})
 	t.line(c.Overexerts, pick(c.Item, "This overexerts you. You equip it, get a Strain, and your turn ends", "This overexerts you. The card happens twice, you get a Strain, and your turn ends"), sim.Sign{Means: sim.SignOverexerts})
+	if next := afterCard(c); c.Overexerts && next != nil {
+		t.line(true, haveLeft(*next), sim.Sign{Means: sim.SignBreathing})
+	}
 	t.line(c.Repeats, "An attack missed you, so this attack happens twice")
 	t.line(c.Bonus > 0 && len(c.Words) == 0, "Extra damage it would do now", sim.Sign{Means: sim.SignDamaging, N: c.Bonus, Plus: true})
 	t.line(c.Then.Loses > 0, "Health you would lose, because this ends your turn", sim.Sign{Means: sim.SignHurting, N: c.Then.Loses})
@@ -265,58 +269,6 @@ func (a *app) aboutCard(c player.Card) *tip {
 // shimmers is whether a card stands out because now's the moment for it. None do while you're
 // choosing what to give up.
 func (a *app) shimmers(i int) bool { return a.view.Hand[i].Timely && !a.dull(i) && len(a.giving) == 0 }
-
-// pips is your breath. Filled ones are spent, and striped ones come back next turn.
-func (a *app) pips(p pen, y float64) {
-	v := a.view
-	usable := v.BarSize - v.Locked
-	cost := a.costNow()
-	left := 272 - float64(v.BarSize)*21
-	for i := range v.BarSize {
-		x := left + 21 + float64(i)*42
-		p.diamond(x, y, 24, ink)
-		p.diamond(x, y, 18, a.pip(i, usable, cost))
-		switch {
-		case i >= usable:
-			p.symbol(sim.SignLocking, x, y, 19, fog)
-		case i < v.Exertion && i >= v.NextBar && cost == 0:
-			p.box(x-9, y-1, 18, 3, hex("#8a5a1c"))
-			p.box(x-6, y+5, 12, 3, hex("#8a5a1c"))
-			p.box(x-6, y-7, 12, 3, hex("#8a5a1c"))
-		case i == usable-1 && i >= v.Exertion:
-			p.symbol(sim.SignOverexerts, x, y, 19, hex("#ffe6e0"))
-		}
-	}
-	a.zone(zone{id: "pips", x: left, y: y - 26, w: float64(v.BarSize) * 42, h: 52, tip: func() *tip { return a.aboutPips(usable) }})
-}
-
-func (a *app) aboutPips(usable int) *tip {
-	v := a.view
-	t := says("Your exertion")
-	t.rows = append(t.rows,
-		tipRow{signs: sim.Signs{{Means: sim.SignExerting, N: v.Exertion}}, text: fmt.Sprintf("Exertion you have used, out of %d", usable)},
-		tipRow{signs: sim.Signs{{Means: sim.SignBreathing, N: max(0, v.Exertion-v.NextBar)}}, text: "Exertion you would recover if you ended your turn now"})
-	t.line(v.Footing.Fleet, v.Footing.Describe(), sim.Sign{Means: sim.SignDodged})
-	t.line(v.Locks > 0, "Exertion that locks if you overexert and don't defeat an enemy", sim.Sign{Means: sim.SignOverexerts}, sim.Sign{Means: sim.SignThen}, sim.Sign{Means: sim.SignLocking, N: v.Locks})
-	return t
-}
-
-func (a *app) pip(i, usable, cost int) color.RGBA {
-	v := a.view
-	switch {
-	case i >= usable:
-		return hex("#2a2140")
-	case i < v.Exertion:
-		return hex("#ffb02e")
-	case i < v.Exertion+cost:
-		return hex("#fff1c9")
-	case cost == 0 && i < v.Exertion+v.Dodges.Cost:
-		return blue
-	case i == usable-1:
-		return red
-	}
-	return slate
-}
 
 // costNow is what the card you're holding or pointing at would take.
 func (a *app) costNow() int {
@@ -337,107 +289,6 @@ func (a *app) considering() *player.Card {
 		}
 	}
 	return nil
-}
-
-// costs is what going too far would do to you.
-func (a *app) costs(p pen) {
-	c := a.considering()
-	if c == nil || !c.Overexerts || !c.Playable {
-		// Spare breath alone doesn't say whether you can still dodge.
-		// Give the overexertion warning priority when both would fit here.
-		if footing := a.view.Footing; footing.Fleet || footing.Flat {
-			p.fitted(label, 23, 272, 881, 436, pale, middle, footing.Describe())
-		}
-		return
-	}
-	line := sim.Signs{{Means: pick(c.Item, sim.SignItems, sim.SignTwice)}, {Means: sim.SignThen}}
-	if a.view.Locks > 0 {
-		line = append(line, sim.Sign{Means: sim.SignLocking, N: a.view.Locks})
-	}
-	p.plaque(append(line, sim.Sign{Means: sim.SignBadCard}, sim.Sign{Means: sim.SignEnding}), 272, 876, 36, blood, onlyIn(cream))
-}
-
-// Your ability is first, so it stays where it is as you use things up.
-const abilityX = 32.0
-
-// gearStep is how far apart your equipment is. More than five pieces have to squeeze up.
-func gearStep(n int) float64 { return min(96, 480/float64(max(1, n))) }
-
-func gearX(i, n int) float64 { return abilityX + 108 + gearStep(n)*float64(i) }
-
-func (p pen) slot(x, y, size float64, c color.RGBA) { p.notched(x, y, size, size, size*3/22, c) }
-
-// gear is what you're carrying, and what you can do yourself.
-func (a *app) gear(p pen) {
-	v := a.view
-	a.abilityButton(p, abilityX)
-	if slices.ContainsFunc(v.Equipped, func(c player.Card) bool { return c.Quick }) {
-		a.itemsLeft(p, gearX(0, len(v.Equipped))+18)
-	}
-	for i := range v.Equipped {
-		a.item(p, i)
-	}
-}
-
-// itemsLeft is whether you can still use an item this turn. It's over your equipment, because your
-// ability doesn't count.
-func (a *app) itemsLeft(p pen, x float64) {
-	c := pick(a.view.UsedItem, slate, lamp)
-	p.symbol(sim.SignQuickly, x, 936, 30, c)
-	p.write(bold, 23, x+20, 936, c, left, times(pick(a.view.UsedItem, 0, 1)))
-}
-
-func (a *app) item(p pen, i int) {
-	it, id := a.view.Equipped[i], fmt.Sprintf("gear%d", i)
-	n := len(a.view.Equipped)
-	x, size := gearX(i, n), gearStep(n)-8
-	y := 1008 - size/2
-	p.slot(x, y, size, faint(ink, .85))
-	if a.from == "gear" && a.which == i || a.hot(id) && it.Playable {
-		p.slot(x, y, size, slate)
-	}
-	p.worn(it, x, size)
-	z := zone{id: id, x: x, y: y, w: size, h: size, tip: func() *tip { return describing(it.Name, it.Text, it.Words, it.Notes, it.Super) }}
-	if it.Playable {
-		z.do, z.lift = func() { a.choose("gear", i) }, func() { a.pickUp("gear", i) }
-	}
-	a.zone(z)
-}
-
-// worn is dimmed while you can't use it. If it's never something you use, it's always working.
-func (p pen) worn(it player.Card, x, size float64) {
-	x, k := x+size/2, size/88
-	p.faded(pick(!it.Quick || it.Playable, 1, .45)).itemPicture(string(it.ID), x, 1008, 60*k)
-	if it.Quick {
-		p.tag(x+26*k, 1008+32*k, 19*k, bone, fmt.Sprint(it.Uses))
-	}
-}
-
-func (p pen) itemPicture(id string, x, y, size float64) {
-	img := p.kit.picture("items/" + id)
-	if img == nil {
-		p.symbol(sim.SignItems, x, y, size, bone)
-		return
-	}
-	s := size * 76 / 64
-	p.picture(img, x-s/2, y-s/2, s, s)
-}
-
-func (a *app) abilityButton(p pen, x float64) {
-	who, q := a.view.Adventurer, p.faded(pick(a.view.CanAbility, 1, .35))
-	q.slot(x, 964, 88, pick(a.hot("ability") || a.from == "ability", pale, lamp))
-	means := sim.SignResting
-	if len(who.Signs) > 0 && len(who.Signs[0]) > 0 {
-		means = who.Signs[0][len(who.Signs[0])-1].Means
-	}
-	q.symbol(means, x+44, 994, 38, ink)
-	q.fitted(label, 18, x+44, 1031, 80, ink, middle, who.AbilityName)
-	a.zone(zone{id: "ability", x: x, y: 964, w: 88, h: 88, do: a.ability, tip: a.aboutAbility})
-}
-
-func (a *app) aboutAbility() *tip {
-	who := a.view.Adventurer
-	return describing(who.AbilityName, who.Ability, who.Description, sim.Notes(who.Signs), fmt.Sprintf("Uses left this fight: %d. You can also use an item this turn.", a.view.AbilityLeft))
 }
 
 func (a *app) piles(p pen) {
@@ -469,21 +320,6 @@ func countUp(names []string) string {
 	return pick(text == "", "Nothing", text)
 }
 
-// endButton ends your turn. What that would cost is over your head, and on your health bar.
-func (a *app) endButton(p pen) {
-	v := a.view
-	lit := a.next == nil
-	if v.Over {
-		return
-	}
-	loss := pick(v.Loses > 0, fmt.Sprintf("You'd lose %d health", v.Loses), "You wouldn't lose any health")
-	t := saying("End your turn", loss, "You discard the rest of your hand", "Or press E")
-	p.arrowed(1654, 942, 232, 104, 18, ink)
-	p.arrowed(1660, 948, 220, 92, 17, pick(lit, pick(a.hot("end"), pale, lamp), slate))
-	p.symbol(sim.SignEnding, 1770, 994, 48, ink)
-	a.zone(zone{id: "end", x: 1654, y: 942, w: 232, h: 104, tip: t, do: pick(lit, a.endTurn, nil)})
-}
-
 // waysToPlay is what you can choose to do with the card you're holding.
 func (a *app) waysToPlay(p pen) {
 	c := a.held()
@@ -504,7 +340,7 @@ func (a *app) waysToPlay(p pen) {
 
 // option is a labeled choice. It says how wide it was.
 func (a *app) option(p pen, x float64, id, words string, works bool, do func(), t func() *tip) float64 {
-	const y, tall = 640.0, 92.0
+	const y, tall = 560.0, 92.0
 	w := a.kit.width(label, 28, words) + 76
 	c, on := pick(a.hot(id), pale, lamp), ink
 	if !works {
@@ -523,8 +359,8 @@ func (a *app) searching(p pen) {
 		return
 	}
 	a.cover()
-	p.box(0, 0, wide, high, faint(ink, .82))
-	a.zone(zone{id: "away", w: wide, h: high, do: a.letGo})
+	a.veil(p, faint(ink, .82))
+	a.everywhere("away", a.letGo)
 	p.plaque(sim.Signs{{Means: sim.SignFinding, N: a.way.Finds - len(a.found)}}, wide/2, 110, 60, stone, onDark)
 	for i, c := range a.view.Search {
 		taken := 0

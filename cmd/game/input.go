@@ -33,6 +33,16 @@ type zone struct {
 	tag        sim.Keyword // if this is only one keyword on a card
 	clear      [2]float64  // the edges of what it's on, if that's wider, so a tip doesn't cover it
 	seen       float64     // the top of whatever's above it that a tip mustn't cover, or 0
+	between    [2]float64  // how high and low a tip can go without covering anything, if that isn't the whole screen
+	spread     int         // how many columns a tip can have before it goes outside that
+}
+
+// space is where a tip can go, from top to bottom.
+func (z zone) space() (from, to float64) {
+	if z.between != [2]float64{} {
+		return z.between[0], z.between[1]
+	}
+	return tipTop, tipEnd
 }
 
 // edges are where a tip can start.
@@ -63,7 +73,13 @@ type pointer struct {
 	x, y     float64
 }
 
-func (a *app) zone(z zone) { a.ptr.last = append(a.ptr.last, z) }
+func (a *app) zone(z zone) {
+	z.y += a.shift
+	if z.between != [2]float64{} {
+		z.between[0], z.between[1] = z.between[0]+a.shift, z.between[1]+a.shift
+	}
+	a.ptr.last = append(a.ptr.last, z)
+}
 
 // cover stops anything drawn so far from being pressed.
 func (a *app) cover() { a.ptr.last = a.ptr.last[:0] }

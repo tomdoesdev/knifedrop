@@ -67,7 +67,7 @@ func (a *app) swingAt(rest []sim.Event) {
 	}
 	if at := s.at; at != nil && !a.kit.look.Movement(do.Move(s.n)).Stays {
 		stay := a.you().lands(clip) + 90
-		a.then(func() { a.you().leap(at.goal-165, a.now, stay) })
+		a.then(func() { a.you().leap(at.goal-reach, a.now, stay) })
 	}
 	a.gesture(clip)
 	a.then(func() { a.flareOn(shows.Self, sim.You) })

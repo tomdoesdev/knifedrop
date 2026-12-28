@@ -68,6 +68,52 @@ func (m *mismatches) timely(r *sim.Run, want []sim.CardID) {
 	m.cards("cards that are good to play now", got, want)
 }
 
+// after checks what you're told would still hit you, once you'd used each card.
+func (m *mismatches) after(r *sim.Run, want map[sim.CardID]ExpectAfter) {
+	if want == nil {
+		return
+	}
+	hand := player.Look(r).Hand
+	for _, id := range slices.Sorted(maps.Keys(want)) {
+		what, each := "after "+string(id), want[id]
+		then := afterUsing(hand, id, each.At)
+		if each.Next != nil && (then.Next == nil || *then.Next != *each.Next) {
+			m.add(what+", exertion next turn", then.Next, *each.Next)
+		}
+		m.stillComing(what, then.Turn, each)
+	}
+}
+
+func (m *mismatches) stillComing(what string, turn *sim.TurnPreview, want ExpectAfter) {
+	switch {
+	case want.Loses == nil && want.Coming == nil:
+		return
+	case turn == nil:
+		m.add(what, "nothing", want)
+		return
+	}
+	same(m, what+", health you'd lose", turn.Loses, want.Loses)
+	if want.Coming != nil && !slices.Equal(turn.Coming, want.Coming) {
+		m.add(what+", damage coming each turn", turn.Coming, want.Coming)
+	}
+}
+
+// afterUsing is what you're told a card in your hand would mean for you.
+func afterUsing(hand []player.Card, id sim.CardID, at *sim.Rank) sim.Aftermath {
+	i := slices.IndexFunc(hand, func(c player.Card) bool { return c.ID == id })
+	if i < 0 {
+		return sim.Aftermath{}
+	}
+	if at == nil {
+		return hand[i].Then
+	}
+	aims := hand[i].Targets
+	if i := slices.IndexFunc(aims, func(t player.Target) bool { return t.At == *at }); i >= 0 {
+		return aims[i].Then
+	}
+	return sim.Aftermath{}
+}
+
 // shown checks what the player knows, which is what every client draws.
 func (want ExpectRun) shown(m *mismatches, r *sim.Run) {
 	if want.Choices == nil && want.Ending == "" && want.Hides == nil {

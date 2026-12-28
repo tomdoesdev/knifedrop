@@ -154,7 +154,6 @@ type partial struct{ ratio, loud, fall float64 }
 // Things you can hit. Metal and bells ring with notes that don't belong together, which is
 // what makes them sound like metal.
 var (
-	blade  = []partial{{1, .8, .22}, {1.006, .5, .2}, {2.76, 1, .16}, {2.79, .5, .15}, {5.4, .7, .09}, {8.93, .45, .05}, {13.3, .25, .03}}
 	plate  = []partial{{1, 1, .16}, {1.47, .8, .14}, {2.09, .7, .1}, {2.56, .5, .09}, {3.93, .5, .06}, {5.12, .3, .04}}
 	wood   = []partial{{1, 1, .035}, {2.57, .5, .016}, {4.95, .25, .008}}
 	church = []partial{{.5, .55, 2.6}, {1, 1, 1.7}, {1.003, .5, 1.6}, {1.19, .7, 1.2}, {1.5, .4, .9}, {2, .7, .8}, {2.52, .3, .5}, {3.01, .25, .35}, {4.17, .2, .2}, {5.43, .12, .12}}
@@ -252,12 +251,16 @@ func (w wave) usual() float64 {
 }
 
 func (w wave) moments(long float64) []float64 {
-	heard := append(wave{}, w...).high(steady(120))
+	return strengths(append(wave{}, w...).high(steady(120)), long)
+}
+
+// strengths is how strong each moment is, with nothing left out.
+func strengths(w wave, long float64) []float64 {
 	step := samples(long)
 	var all []float64
-	for from := 0; from < len(heard); from += step {
+	for from := 0; from < len(w); from += step {
 		sum := 0.0
-		for _, v := range heard[from:min(from+step, len(heard))] {
+		for _, v := range w[from:min(from+step, len(w))] {
 			sum += v * v
 		}
 		all = append(all, math.Sqrt(sum/float64(step)))

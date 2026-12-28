@@ -16,9 +16,9 @@ var hanging = [][3]float64{{620, 250, 1.5}, {800, 170, 1.05}, {975, 330, 2.1}, {
 const ground850 = 856.0 // where the floor is on these screens
 
 func (a *app) cell(p pen, dark float64) {
-	p.picture(a.kit.picture("halls/title"), -8, -8, wide+16, high+16)
+	a.backdrop(p, "halls/title", 8)
 	a.lamplight(p, 96, 262, 1)
-	p.box(0, 0, wide, high, faint(ink, dark))
+	a.veil(p, faint(ink, dark))
 }
 
 // posed is anyone standing about on a screen that isn't part of a run.
@@ -35,8 +35,8 @@ func (a *app) title(p pen) {
 		if !a.prefs.Still {
 			q = q.turned(1.4 * math.Sin(a.now/1100+float64(i)*1.7))
 		}
-		q.box(-2, 0, 4, y-26*s, faint(bone, .45))
-		q.symbol(sim.SignDamaging, 0, y+22*s, 104*s, pick(s > 1.4, red, hex("#8d8fae")))
+		q.box(-2, -a.spare()-10, 4, y-26*s+a.spare()+10, faint(bone, .45))
+		q.symbol(sim.SignDamaging, 0, y+22*s, 104*s, pick(s > 1.4, red, steel))
 	}
 	a.posed(p, "marta", 330, ground850, 400)
 	p.write(bold, 236, 560, 640, ink, left, "Knifedrop")
@@ -57,14 +57,15 @@ func (a *app) to(scene string) func() {
 }
 
 func (a *app) goBack(p pen, scene string) {
-	p.arrowed(34, 960, 130, 86, 19, pick(a.hot("back"), slate, ink))
-	p.to(99, 1003).turned(180).symbol(sim.SignThen, 0, 0, 44, bone)
-	a.zone(zone{id: "back", x: 34, y: 960, w: 130, h: 86, do: a.to(scene)})
+	y := 960 + a.spare()
+	p.arrowed(34, y, 130, 86, 19, pick(a.hot("back"), slate, ink))
+	p.to(99, y+43).turned(180).symbol(sim.SignThen, 0, 0, 44, bone)
+	a.zone(zone{id: "back", x: 34, y: y, w: 130, h: 86, do: a.to(scene)})
 }
 
 // doors is choosing a dungeon.
 func (a *app) doors(p pen) {
-	p.picture(a.kit.picture("halls/stone"), -8, -8, wide+16, high+16)
+	a.backdrop(p, "halls/stone", 8)
 	all := sim.Delves()
 	step := min(580, (wide-100)/float64(len(all)))
 	for i, d := range all {
@@ -83,7 +84,7 @@ func (a *app) door(p pen, d sim.DelvePlan, x float64) {
 	p.picture(a.kit.picture("doors/"+d.ID), x-280, 52, 560, 620)
 	keeper := string(d.Keeper)
 	a.posed(p, keeper, x, 638, 250)
-	p.notched(x-250, 682, 500, 290, 18, pick(lit, lamp, hex("#2a2140")))
+	p.notched(x-250, 682, 500, 290, 18, pick(lit, lamp, shadow))
 	p.notched(x-244, 688, 488, 278, 15, ink)
 	p.fitted(bold, 36, x, 728, 450, bone, middle, d.Keeper.Kind().Name)
 	p.paragraph(plain, 23, x, 762, 440, faint(bone, .8), middle, d.Text)
@@ -148,7 +149,7 @@ func (a *app) ending(p pen) {
 }
 
 func (a *app) gotOut(p pen) {
-	p.picture(a.kit.picture("halls/won"), -8, -8, wide+16, high+16)
+	a.backdrop(p, "halls/won", 8)
 	who := a.you().puppet
 	walk := who.Moves.Clips["walk"]
 	x := 1000 + 240*look.Ease((a.now-a.since)/2600)
@@ -162,7 +163,7 @@ func (a *app) gotOut(p pen) {
 
 func (a *app) theEnd(p pen) {
 	a.cell(p, .5)
-	p.glow(1010, 570, 450, 450, hex("#d5301f"), .45)
+	p.glow(1010, 570, 450, 450, blood, .45)
 	if len(a.view.Enemies) > 0 {
 		e := a.view.Enemies[0]
 		a.posed(p, string(e.ID), 940, 862, 560)

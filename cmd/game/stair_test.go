@@ -69,7 +69,7 @@ func TestStairMotion(t *testing.T) {
 
 func TestStairLayout(t *testing.T) {
 	for _, shape := range []sim.Board{{Wide: 5, Floors: 5}, {Wide: 7, Floors: 7}, {Wide: 5, Floors: 7}, {Wide: 6, Floors: 4}} {
-		g := layoutStair(shape.Wide, shape.Floors)
+		g := layoutStair(shape.Wide, shape.Floors, 0)
 		first, last := g.slot(1), g.slot(shape.Places())
 		check.FatalIf(t, first.x < 264 || last.x+last.w > 1466 || first.y+first.h > 946 || last.y < 155, "overlap in %v", shape)
 		for n := 1; n <= shape.Places(); n++ {
@@ -113,8 +113,8 @@ func (c controls) checkLight(t *testing.T, when string, want ...float64) {
 // What a room says about itself doesn't cover the rooms it leads to, even from the bottom row.
 func TestStairTipsLeaveTheNextRow(t *testing.T) {
 	c := forkControls(t)
-	g := layoutStair(5, 5)
-	l := c.kit.layTip(says("A room", strings.Repeat("what happens here ", 6), strings.Repeat("what it costs ", 4), "one more thing"))
+	g := layoutStair(5, 5, 0)
+	l := c.kit.layTip(says("A room", strings.Repeat("what happens here ", 6), strings.Repeat("what it costs ", 4), "one more thing"), zone{})
 	for _, n := range []int{1, 3, 5, 8, 11} {
 		z := g.slot(n)
 		z.seen = z.y - g.dy

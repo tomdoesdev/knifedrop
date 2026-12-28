@@ -148,7 +148,6 @@ type Card struct {
 	Face
 	Super      string           `json:"super"` // what else it does in the ranks it's super effective in, or nothing
 	Cost       int              `json:"cost"`
-	NextBar    int              `json:"nextBar"` // if you played this and then stopped
 	Negative   bool             `json:"negative"`
 	Clears     bool             `json:"clears"`    // by discarding others
 	Spare      bool             `json:"spare"`     // you can discard it, to clear another
@@ -251,15 +250,14 @@ func (c Face) Stays() bool {
 func linesOf(lines []sim.Signs) []sim.Signs { return append([]sim.Signs{}, lines...) }
 
 type Target struct {
-	Others  map[sim.Rank]int `json:"others,omitempty"` // collateral damage, by original rank
-	Words   sim.Description  `json:"words,omitempty"`  // direct hits against this specific enemy
-	At      sim.Rank         `json:"at"`
-	NextBar int              `json:"nextBar"`
-	Loses   int              `json:"loses"` // health
-	Dies    bool             `json:"dies"`
-	Breaks  bool             `json:"breaks"` // what it's doing
-	Super   bool             `json:"super"`  // it's in range, so it gets something extra
-	Sets    bool             `json:"sets"`   // there's nobody there, so it waits for someone
+	Others map[sim.Rank]int `json:"others,omitempty"` // collateral damage, by original rank
+	Words  sim.Description  `json:"words,omitempty"`  // direct hits against this specific enemy
+	At     sim.Rank         `json:"at"`
+	Loses  int              `json:"loses"` // health
+	Dies   bool             `json:"dies"`
+	Breaks bool             `json:"breaks"` // what it's doing
+	Super  bool             `json:"super"`  // it's in range, so it gets something extra
+	Sets   bool             `json:"sets"`   // there's nobody there, so it waits for someone
 
 	Then sim.Aftermath `json:"then"` // what it would mean for you
 }
@@ -400,7 +398,7 @@ func ending(r *sim.Run) string {
 func cardOf(f *sim.Fight, held sim.Card, use sim.Command) Card {
 	card := f.Kind(held)
 	c := Card{
-		ID: held.ID, Num: held.Num, Name: card.Name, Text: card.Text, Face: grownFace(card, held.Growth), Super: card.Super, Cost: f.Cost(held), NextBar: f.NextBarAfter(held, 0),
+		ID: held.ID, Num: held.Num, Name: card.Name, Text: card.Text, Face: grownFace(card, held.Growth), Super: card.Super, Cost: f.Cost(held),
 		Negative: card.Negative(), Clears: card.ClearedByDiscarding(), Spare: held.Spare(), BonusCard: held.Bonus(), Cheaper: held.Cheaper, Continues: f.Continues(held), Targeted: card.Targeted, Item: card.Item(), Uses: usesOf(held),
 		Repeats: f.Repeats(held) && !f.WouldOverexert(held), Overexerts: card.Play != nil && f.WouldOverexert(held),
 		Bonus:   f.AttackBonus(held),
@@ -476,7 +474,7 @@ func targetsOf(f *sim.Fight, held sim.Card, use sim.Command) []Target {
 
 // aimAt is a rank you could aim something at, and what it would mean for you if you did.
 func aimAt(f *sim.Fight, held sim.Card, use sim.Command) Target {
-	return Target{At: use.Target, NextBar: f.NextBarAfter(held, use.Target), Then: f.IfYouDo(use)}
+	return Target{At: use.Target, Then: f.IfYouDo(use)}
 }
 
 func aurasOf(auras []sim.AuraOn) []Aura {
@@ -532,7 +530,13 @@ func abilityTargets(f *sim.Fight) []Target {
 		n := lost[e.At]
 		delete(lost, e.At)
 		broke := slices.ContainsFunc(events, func(event sim.Event) bool { return event.Kind == sim.EnemyBroken && event.Who == e.Subject() })
-		all = append(all, Target{At: e.At, Loses: n, Dies: n == e.Health, Breaks: broke, Others: lost, Then: f.After(g), NextBar: g.NextBar()})
+		all = append(all, Target{At: e.At, Loses: n, Dies: n == e.Health, Breaks: broke, Others: lost, Then: f.After(g)})
 	}
 	return all
 }
+
+// Left is how much exertion you can still use. A card that costs that much or more overexerts you.
+func (v View) Left() int { return sim.Bar{Used: v.Exertion, Locked: v.Locked}.Left() }
+
+// Next is your exertion next turn, if you ended your turn now.
+func (v View) Next() sim.Bar { return sim.Bar{Used: v.NextBar, Locked: v.NextLocked} }

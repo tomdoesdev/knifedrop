@@ -1,0 +1,52 @@
+//kage:unit pixels
+
+package main
+
+// A thick splash that swells, drips and thins out. cmd/game/flares.go says what custom is.
+
+var Bright vec3 // the colour of the lightest part
+
+func hash(n float) float { return fract(sin(n*127.1) * 43758.5453) }
+
+// joined is 2 shapes that run into each other, like drops do. Each is how far inside it a point is.
+func joined(a, b, k float) float {
+	h := max(k-abs(a-b), 0) / k
+	return max(a, b) + h*h*k*.25
+}
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t, seed := vec2(custom.x*2-1, custom.y), custom.z, floor(custom.w*10)
+	fine := fwidth(custom.y)
+	grow := 1 - pow(1-min(1, t*2.8), 3)
+	gone := smoothstep(.38, 1.05, t)
+	d := .34*grow*(1-1.9*gone) - length(p)
+	for i := 0; i < 9; i++ {
+		n := float(i)
+		a := (n + .7*hash(n+seed)) / 9 * 6.28318
+		far := (.34 + .3*hash(n*3+seed)) * grow
+		big := (.1 + .12*hash(n*7+seed)) * grow * (1 - gone)
+		at := vec2(cos(a), sin(a)*.85) * far
+		blob := big - length(p-at)
+		// It runs down, and leaves a thinner trail behind it.
+		run := gone * (.3 + .5*hash(n*5+seed))
+		along := clamp((p.y-at.y)/max(run, .001), 0, 1)
+		blob = joined(blob, big*(.5+.55*along)+.02*(1-gone) - length(p-at-vec2(0, along*run)) - .06*gone, .05)
+		d = joined(d, blob, .16)
+	}
+	const line = .034
+	lit := d + dot(p, vec2(-.12, -.2))
+	c := mix(color.rgb*.5, color.rgb, step(.06, lit))
+	c = mix(c, Bright, step(.2, lit)*step(gone, .6))
+	for i := 0; i < 5; i++ {
+		n := float(i) + 20
+		at := vec2(hash(n+seed)-.5, hash(n*3+seed)-.5) * vec2(.8, .7) * grow
+		r := (.035 + .04*hash(n*7+seed)) * grow
+		b := r - length(p-at)
+		if b > -.018 && d > .06 && gone < .25 {
+			c = mix(vec3(.043, .035, .047), mix(color.rgb, Bright, .5), step(0, b))
+			c = mix(c, vec3(1), step(length(p-at+r*.35), r*.3))
+		}
+	}
+	c = mix(vec3(.043, .035, .047), c, smoothstep(line-fine, line+fine, d))
+	return vec4(c, 1) * color.a * smoothstep(-fine, fine, d) * (1 - smoothstep(.88, .96, t))
+}

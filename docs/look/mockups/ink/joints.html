@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>Knifedrop, inked: joints</title><body style="margin:0;background:#4a4a4c;color:#fff;font:22px sans-serif"><script>const L=()=>'',P=()=>'',C=()=>'',K='#000',bones=()=>({trunk:'',skull:''})</script><script>onerror=(m,f,l)=>{document.documentElement.append(m+' '+f+':'+l)}</script><script src="ink.js"></script><script src="people.js"></script><script src="../rig.js"></script><script>
+const F=2.55
+Object.assign(RIG,{hips:{at:[490,600]},thigh_b:{on:'hips',at:[565,625],to:[616,748]},shin_b:{on:'thigh_b',at:[616,748],to:[612,900]},thigh_a:{on:'hips',at:[455,625],to:[412,752]},shin_a:{on:'thigh_a',at:[412,752],to:[385,900]},chest:{on:'hips',at:[490,600],to:[500,330]},arm_a:{on:'chest',at:[440,395],to:[466,536]},fist_a:{on:'arm_a',at:[466,536],to:[640,390]},head:{on:'chest',at:[505,300],to:[505,150]},scarf:{on:'chest',at:[430,330],to:[150,300]},arm_b:{on:'chest',at:[580,385],to:[646,500]},fist_b:{on:'arm_b',at:[646,500],to:[765,330]}})
+const PINS='chest 1,scarf 2,thigh_b 1,shin_b 3,thigh_a 1,shin_a 3,arm_b 1,fist_b 3,chest 8,head 3,chest 1,arm_a 1,fist_a 3,arm_a 1'.split(',').flatMap((p,i)=>{const[b,n]=p.split(' ');return Array(+n).fill([b,i])})
+const part=Drawing.prototype.part; let layers,count
+Drawing.prototype.part=function(...a){ const pin=PINS[count++]; if(!pin)throw Error('more parts than pins '+count); const [b,i]=pin; if(!layers[i]){const c=canvas(this.c.width,this.c.height);layers[i]={bone:b,c,g:c.getContext('2d')};layers[i].g.scale(this.k,this.k);layers[i].g.lineJoin='round'} this.g=layers[i].g; return part.apply(this,a)}
+const k=1; layers=[];count=0; const d=WHO.marta({k});
+const edge=(c,r)=>{const s=canvas(c.width,c.height),q=s.getContext('2d');q.drawImage(c,0,0);q.globalCompositeOperation='source-in';q.fillStyle=BLACK;q.fillRect(0,0,c.width,c.height);const o=canvas(c.width,c.height),g=o.getContext('2d');for(let i=0;i<16;i++){const a=i/16*Math.PI*2;g.drawImage(s,Math.cos(a)*r*k,Math.sin(a)*r*k)}return o}
+for(const l of layers)l.e=edge(l.c,5)
+const head=220
+function draw(name,two){ const c=canvas(1150*k,1240*k),g=c.getContext('2d'),f=between(POSES2[name],POSES2[name],0); f.hips=f.hips.map(v=>v*F)
+ const go=(l,img)=>{g.setTransform(k,0,0,k,40*k,-60*k);const chain=id=>{if(id==='hips'){g.translate(...f.hips);return}chain(RIG[id].on);const t=(f.turns[id]-(JOINTED[id]?f.turns[JOINTED[id]]:0))*Math.PI/180,[x,y]=RIG[id].at;g.translate(x,y+head);g.rotate(t);g.translate(-x,-y-head)};chain(l.bone);g.scale(1/k,1/k);g.drawImage(img,0,0)}
+ if(two){for(const l of layers)go(l,l.e);for(const l of layers)go(l,l.c)}else for(const l of layers){go(l,l.e);go(l,l.c)}
+ return c}
+const POSES2={...POSES,kick:{hips:[16,2],chest:-19,head:12,thigh_b:-6,shin_b:-2,thigh_a:104,shin_a:84,arm_a:100,fist_a:-20,arm_b:74,fist_b:-46,scarf:24}}
+try{for(const two of[false,true]){const r=document.createElement('div');r.innerHTML=`<div style="padding:8px 20px">${two?'One edge round the whole person':'An edge round every piece'}</div>`;for(const n of['idle','wind_up','punch','block','hurt','kick']){const c=draw(n,two);c.style.width='320px';r.append(c)}document.body.append(r)}}catch(e){document.body.append(e.stack)}
+</script>

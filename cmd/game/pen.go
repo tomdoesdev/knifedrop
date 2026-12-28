@@ -13,26 +13,6 @@ import (
 // The screen is always this big, however big the window is. Everything's placed in these.
 const wide, high = 1920.0, 1080.0
 
-// Colours that aren't about anything. The ones with a meaning are in assets/look/look.json.
-var (
-	ink    = hex("#120d1d")
-	stone  = hex("#2f2850")
-	slate  = hex("#4a4579")
-	fog    = hex("#7f7cb3")
-	bone   = hex("#f4e8cf")
-	lamp   = hex("#ffb445")
-	pale   = hex("#ffe0a0")
-	blood  = hex("#d5301f")
-	red    = hex("#ff5a45")
-	rose   = hex("#ff9385")
-	blue   = hex("#58aefc")
-	green  = hex("#6fd673")
-	violet = hex("#d96bf5")
-	plum   = hex("#7b2f97")
-	dusk   = hex("#1e1733")
-	cream  = hex("#fff6e6")
-)
-
 // hexes is every colour that's been read. Reading one is slow, and they're used in every frame.
 var hexes = map[string]color.RGBA{}
 
@@ -131,8 +111,6 @@ func (p pen) scale(c color.RGBA) ebiten.ColorScale {
 	s.ScaleAlpha(float32(p.alpha))
 	return s
 }
-
-var white = color.RGBA{255, 255, 255, 255}
 
 // picture draws one in a box, in its own colours.
 func (p pen) picture(img *ebiten.Image, x, y, w, h float64) { p.tinted(img, x, y, w, h, white) }

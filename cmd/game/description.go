@@ -156,13 +156,13 @@ const bonusPad = .16
 // inline keeps the original symbol shape when highlighting a bonus.
 func (p pen) inline(w inlineWord, x, y, size, room float64) {
 	if w.Icon == "" {
-		p.fitted(label, size, x, y, room, ink, left, w.Text)
+		p.fitted(label, size, x, y, room, cardWords, left, w.Text)
 		return
 	}
-	c := p.kit.colour(w.Icon, onPaper)
+	c := p.kit.colour(w.Icon, onDark)
 	if w.Boosted {
-		p.notched(x, y-size*.55, w.width, size*1.1, size*.18, hex("#e3d4ff"))
-		c = p.kit.colour(sim.SignBonusCard, onPaper)
+		p.notched(x, y-size*.55, w.width, size*1.1, size*.18, cardBoost)
+		c = p.kit.colour(sim.SignBonusCard, onDark)
 		x += bonusPad * size
 		w.width -= 2 * bonusPad * size
 	}

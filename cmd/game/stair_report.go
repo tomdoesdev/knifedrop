@@ -11,9 +11,16 @@ import (
 // Show both the guaranteed price and the assumed-victory forecast. The
 // order matters: a rest or a prize cannot save a player killed before it.
 func (a *app) stairReport(p pen) {
+	s := a.spare()
+	p.notched(1466, 84-s, 432, 836+2*s, 16, faint(ink, .91))
+	a.atTop(p, a.stairRoute)
+	a.atBottom(p, a.stairOutcome)
+}
+
+// stairRoute is where you'd go.
+func (a *app) stairRoute(p pen) {
 	r := a.view.Row
 	preview, scouting := a.stairAhead()
-	p.notched(1466, 84, 432, 836, 16, faint(ink, .91))
 	p.write(bold, 38, 1682, 131, pale, middle, "Hollow Stair")
 	p.fitted(label, 25, 1682, 182, 390, bone, middle, fmt.Sprintf("%s: %d of %d picked", r.Map.Stops[r.Map.To].Name, len(r.Stair.Picks), r.Floors))
 	p.box(1494, 214, 376, 2, slate)
@@ -22,6 +29,11 @@ func (a *app) stairReport(p pen) {
 	p.symbol(sim.SignThreat, 1790, 250, 33, rose)
 	p.write(bold, 30, 1820, 250, rose, left, fmt.Sprintf("+%d", preview.Threat))
 	a.stairSteps(p, preview)
+}
+
+// stairOutcome is how that would leave you, and setting off.
+func (a *app) stairOutcome(p pen) {
+	preview, _ := a.stairAhead()
 	p.box(1494, 702, 376, 2, slate)
 	p.fitted(label, 24, 1682, 736, 388, bone, middle, fmt.Sprintf("Items %d    Health %+d", preview.Items, preview.Health))
 	p.fitted(plain, 21, 1682, 777, 388, fog, middle, "If you win every fight. Fights can add threat.")
@@ -52,7 +64,7 @@ func (a *app) stairSteps(p pen, v player.Ahead) {
 		p.fittedParagraph(27, 1682, 432, 351, 178, bone, "Enemy cards that come one after another fight you in pairs. If a pair matches, it gains a level.")
 		return
 	}
-	gap := min(79., 407/float64(len(v.Route)))
+	gap := min(79., (407+2*a.spare())/float64(len(v.Route)))
 	for i, step := range v.Route {
 		y := 288 + gap*float64(i)
 		title := player.StepLabel(step)

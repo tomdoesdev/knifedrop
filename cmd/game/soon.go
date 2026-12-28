@@ -66,7 +66,8 @@ func (a *app) soon(v player.View) {
 		k.prepare(hallName(v.Row))
 	}
 	k.prepare(k.parts(a.whoYouAre())...)
-	k.prepare("halls/stone", "halls/rays", "stops/lamp")
+	k.prepare("halls/stone", "halls/rays", "stops/lamp", "lamp/tank", "lamp/flame", "lamp/smoke")
+	k.prepare(k.look.EffectPictures()...)
 	a.soonDealt(v.Deck)
 	for _, c := range v.Hand {
 		k.prepare(k.drawnOn(handFace(c))...)

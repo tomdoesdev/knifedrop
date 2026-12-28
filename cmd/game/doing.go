@@ -74,7 +74,7 @@ func (a *app) attacks(who sim.Subject) (target string) {
 	stays := a.kit.look.Movement(do.Move(0)).Stays
 	shows := a.acts(who, do, func(on *actor, lands float64) {
 		if !stays {
-			on.leap(youAt+165, a.now, lands+100)
+			on.leap(youAt+reach, a.now, lands+100)
 		}
 		if foe := a.foe(who); foe != nil {
 			foe.Signs, foe.Breaks = nil, 0
@@ -143,7 +143,7 @@ func (a *app) flareTo(effect look.Effect, from, to sim.Subject) {
 		return
 	}
 	a.hearEffect(effect)
-	a.flareBetween(effect, on.chest(tallOf(from)), at.chest(tallOf(to)))
+	a.flareBetween(grown(effect), on.chest(a.tallOf(from)), at.chest(a.tallOf(to)))
 }
 
 // flareOn starts an effect on someone, wherever they are now.
@@ -154,13 +154,15 @@ func (a *app) flareOn(id string, who sim.Subject) {
 		return
 	}
 	a.hearEffect(effect)
-	at := on.spot(effect, tallOf(who))
+	effect = grown(effect)
+	at := on.spot(effect, a.tallOf(who))
 	if effect.Falls > 0 {
 		a.flareBetween(effect, look.Point{at[0] + effect.Falls*.12, at[1] - effect.Falls}, at)
 		return
 	}
 	a.flareAt(effect, at)
-	a.flares[len(a.flares)-1].flip = (who != sim.You) != effect.Back // you hit them from the other side
+	last := &a.flares[len(a.flares)-1]
+	last.on, last.stood, last.flip = who, on.x+on.lunge, (who != sim.You) != effect.Back // you hit them from the other side
 }
 
 func (a *app) hearEffect(e look.Effect) {
@@ -169,7 +171,24 @@ func (a *app) hearEffect(e look.Effect) {
 	}
 }
 
-func tallOf(who sim.Subject) float64 { return pick(who == sim.You, youTall, foeTall) }
+func (a *app) tallOf(who sim.Subject) float64 {
+	switch {
+	case who != sim.You:
+		return foeTall
+	case a.where() == "fight":
+		return youTall
+	}
+	return strolling
+}
+
+// grown is an effect at the size people are now.
+func grown(e look.Effect) look.Effect {
+	e.Size *= bigger
+	e.Falls *= bigger
+	e.Sparks.Size *= bigger
+	e.Sparks.Speed *= bigger
+	return e
+}
 
 // chest is about the middle of someone, wherever they are now.
 func (a *actor) chest(tall float64) look.Point {

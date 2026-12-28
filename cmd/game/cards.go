@@ -278,7 +278,7 @@ func (p pen) does(f face) {
 	size := []float64{0, 50, 36, 26, 20, 17}[min(n, 5)]
 	step := size * 1.27
 	for i, line := range f.Lines {
-		p.fittedSigns(line, cardWide/2, mid+(float64(i)-float64(n-1)/2)*step, size, 186, middle, onPaper)
+		p.fittedSigns(line, cardWide/2, mid+(float64(i)-float64(n-1)/2)*step, size, 186, middle, onDark)
 	}
 }
 
@@ -289,19 +289,19 @@ func (p pen) ranks(f face) {
 		y = 264
 	}
 	if f.Calls {
-		p.notched(cardWide/2-60, y-5, 120, 10, 4, hex("#cf2f22"))
+		p.notched(cardWide/2-60, y-5, 120, 10, 4, red)
 	}
 	if len(f.Range) == 0 {
 		return
 	}
 	for i := range sim.Ranks {
 		x := cardWide/2 + (float64(i)-2.5)*19
-		p.dot(x, y, 6.5, hex("#8d7c5f"))
+		p.dot(x, y, 6.5, cardRing)
 		if slices.Contains(f.Range, sim.Rank(i)) {
-			p.dot(x, y, 6.5, hex("#cf2f22"))
+			p.dot(x, y, 6.5, red)
 			continue
 		}
-		p.dot(x, y, 4.2, bone)
+		p.dot(x, y, 4.2, cardFace)
 	}
 }
 
@@ -310,7 +310,7 @@ func (p pen) cost(f face) {
 		return
 	}
 	p.diamond(18, 18, 34, ink)
-	p.diamond(18, 18, 26, hex("#ffb02e"))
+	p.diamond(18, 18, 26, amber)
 	if f.Quick {
 		p.symbol(sim.SignQuickly, 18, 18, 25, ink)
 		return
@@ -323,13 +323,13 @@ func (p pen) grown(f face) {
 	if f.MostStars > 1 {
 		p.arrowed(cardWide/2-float64(f.MostStars)*13-9, -10, float64(f.MostStars)*26+18, 32, 9, ink)
 		for i := range f.MostStars {
-			p.symbol(sim.SignStar, cardWide/2+(float64(i)-float64(f.MostStars-1)/2)*26, 5, 23, pick(i < f.Stars, hex("#ffd98a"), hex("#5a5080")))
+			p.symbol(sim.SignStar, cardWide/2+(float64(i)-float64(f.MostStars-1)/2)*26, 5, 23, pick(i < f.Stars, starLit, starUnlit))
 		}
 	}
 	if f.Imbued {
 		p.dot(26, 148, 25, ink)
-		p.dot(26, 148, 21, hex("#1d5a63"))
-		p.symbol(sim.SignFragment, 26, 148, 32, hex("#e6fbfd"))
+		p.dot(26, 148, 21, shardDeep)
+		p.symbol(sim.SignFragment, 26, 148, 32, shardBright)
 	}
 }
 
@@ -349,7 +349,7 @@ func (p pen) badges(f face) {
 		p.tag(196, 292, 24, bone, times(f.Uses))
 	}
 	if f.Hold > 0 {
-		p.signs(sim.Signs{{Means: sim.SignThreat, N: f.Hold, Plus: true}}, cardWide/2, 290, 22, middle, onPaper)
+		p.signs(sim.Signs{{Means: sim.SignThreat, N: f.Hold, Plus: true}}, cardWide/2, 290, 22, middle, onDark)
 	}
 	for i := range f.Level {
 		p.pennant(14+float64(i)*17, 14)

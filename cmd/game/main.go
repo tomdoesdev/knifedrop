@@ -103,7 +103,7 @@ func (a *app) plugIn() error {
 	if err != nil {
 		return err
 	}
-	a.speaker, err = newSpeaker(files)
+	a.speaker, err = newSpeaker(files, a.kit.look.Dread().Settles)
 	return err
 }
 

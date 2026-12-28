@@ -14,8 +14,8 @@ type eventAction func(*app, sim.Event)
 
 var playback = map[sim.EventKind]struct{ sound, show eventAction }{
 	sim.CardPlayed:    {func(a *app, e sim.Event) { a.hear("card"); a.hearCard(e.Card.ID) }, (*app).showPlayed},
-	sim.CardCleared:   {sounds("discard"), timed(140, func(a *app, e sim.Event) { a.throwCard(e.Card.ID, discX, pilesY, .12) })},
-	sim.CardFaded:     {sounds("discard"), timed(140, func(a *app, e sim.Event) { a.throwCard(e.Card.ID, wide/2, -200, .4) })},
+	sim.CardCleared:   {sounds("discard"), timed(140, func(a *app, e sim.Event) { a.throwCard(e.Card.ID, discX, pilesY+a.spare(), .12) })},
+	sim.CardFaded:     {sounds("discard"), timed(140, func(a *app, e sim.Event) { a.throwCard(e.Card.ID, wide/2, -200-a.spare(), .4) })},
 	sim.HandDiscarded: {sounds("discard"), timed(200, (*app).showDiscarded)},
 	sim.ItemUsed:      {sounds("equipped"), (*app).showItem},
 	sim.Overexerted:   {sounds("overexert"), timed(330, (*app).showOverexerted)},
@@ -91,11 +91,11 @@ func (a *app) overHead(who sim.Subject) (x, y float64) {
 	on := a.people[who]
 	switch {
 	case on == nil || who == sim.You:
-		return a.you().goal, floor - 236
+		return a.you().goal, floor - a.tallOf(sim.You) - 1
 	case on.flight.since > 0: // behind you, so it doesn't cover them
-		return on.goal - 340, floor - 330
+		return on.goal - 340, floor - foeTall - 125
 	}
-	return on.goal, floor - 190
+	return on.goal, floor - foeTall + 15
 }
 
 func (a *app) riseOver(who sim.Subject, size float64, line ...sim.Sign) {
@@ -168,7 +168,7 @@ func (a *app) aimedCard() sim.Subject {
 func (a *app) showDiscarded(sim.Event) {
 	for i, c := range a.view.Hand {
 		if i < len(a.sprites) && a.sprites[i].card != nil && !c.Stays() {
-			a.sprites[i].send(a, discX, pilesY, .12)
+			a.sprites[i].send(a, discX, pilesY+a.spare(), .12)
 		}
 	}
 }
@@ -336,6 +336,7 @@ func (a *app) showAttacked(e sim.Event) {
 			return
 		}
 		a.view.Health -= e.Amount
+		a.view.Loses = max(0, a.view.Loses-e.Amount)
 		a.flareOn(target, sim.You)
 		a.hurt(sim.You)
 		a.riseOver(sim.You, 54+min(30, float64(e.Amount)), sim.Sign{Means: sim.SignHurting, N: e.Amount})
@@ -402,7 +403,7 @@ func (a *app) showNoise(e sim.Event) {
 	}
 	a.then(func() {
 		a.view.Threat += e.Amount
-		a.rise(960, 120, 40, onDark, sim.Sign{Means: sim.SignThreat, N: e.Amount, Plus: true})
+		a.rise(960, a.ceiling()+120, 40, onDark, sim.Sign{Means: sim.SignThreat, N: e.Amount, Plus: true})
 	})
 	a.wait(90)
 }

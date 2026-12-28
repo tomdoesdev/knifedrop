@@ -147,7 +147,7 @@ func (a *app) body(p pen, who *prisoner, passage bool) {
 // passage is what's on the other side of the gate.
 func (a *app) passage(p pen) {
 	p.picture(a.kit.picture("halls/passage"), 0, 0, wide, high)
-	p.glow(gateX, 470, 300*a.flicker(), 300*a.flicker(), hex("#ffcf7a"), .14)
+	p.glow(gateX, 470, 300*a.flicker(), 300*a.flicker(), candle, .14)
 	if !a.escaping() {
 		return
 	}

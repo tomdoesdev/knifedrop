@@ -16,8 +16,9 @@ type stairLayout struct {
 	cx, top, dx, dy, w, h float64
 }
 
-func layoutStair(cols, rows int) stairLayout {
-	const l, r, top, bottom = 284., wide - 468., 155., high - 134.
+func layoutStair(cols, rows int, spare float64) stairLayout {
+	const l, r = 284., wide - 468.
+	top, bottom := 155-spare, high-134+spare
 	dx, dy := (r-l)/float64(cols), (bottom-top)/float64(rows)
 	w, h := min(dx*.945, dy*1.68), min(dy*.86, dx*.71)
 	return stairLayout{cols, rows, (l + r) / 2, top, dx, dy, w, h}
@@ -33,15 +34,15 @@ func (g stairLayout) slot(n int) zone {
 
 func (a *app) drawStair(p pen) {
 	r := a.view.Row
-	g := layoutStair(r.Wide, r.Floors)
-	p.picture(a.kit.picture("halls/stone"), -8, -8, wide+16, high+16)
-	p.box(0, 0, wide, high, faint(ink, .58))
+	g := layoutStair(r.Wide, r.Floors, a.spare())
+	a.backdrop(p, "halls/stone", 8)
+	a.veil(p, faint(ink, .58))
 	p.glow(g.cx, 590, 780, 670, slate, .33)
-	a.zone(zone{id: "stone", w: wide, h: high, do: a.letGo})
+	a.everywhere("stone", a.letGo)
 	a.climbed(p, g)
-	p.puppet(a.you().puppet, a.you().pose, g.cx, 1058, 112)
-	p.symbol(sim.SignGoingDown, g.cx-93, 106, 41, lamp)
-	p.fitted(bold, 33, g.cx+17, 106, 156, pale, middle, "Stairs")
+	p.puppet(a.you().puppet, a.you().pose, g.cx, 1058+a.spare(), 112)
+	p.symbol(sim.SignGoingDown, g.cx-93, 106-a.spare(), 41, lamp)
+	p.fitted(bold, 33, g.cx+17, 106-a.spare(), 156, pale, middle, "Stairs")
 	for row := range g.rows {
 		a.stairRow(p, g, row)
 	}
@@ -54,12 +55,12 @@ func (a *app) drawStair(p pen) {
 // climbed is a line up through the rooms you've picked, as far as the row you're choosing from. It
 // stops there, so that it doesn't look like a way on.
 func (a *app) climbed(p pen, g stairLayout) {
-	top := 123.0
+	top := 123 - a.spare()
 	if done := len(a.view.Row.Stair.Picks); done < g.rows {
 		z := g.slot(done*g.cols + 1)
 		top = z.y + z.h
 	}
-	p.box(g.cx-2, top, 4, 967-top, slate)
+	p.box(g.cx-2, top, 4, 967+a.spare()-top, slate)
 }
 
 // Only the last edited row moves. On undo the displaced slot is restored
@@ -201,8 +202,14 @@ func (a *app) stairFace(p pen, z zone, c player.RowCard, edge color.RGBA, light 
 }
 
 func (a *app) stairHand(p pen) {
+	s := a.spare()
+	p.notched(16, 84-s, 248, 836+2*s, 16, faint(ink, .88))
+	a.atTop(p, a.stairCards)
+	a.atBottom(p, a.stairMoves)
+}
+
+func (a *app) stairCards(p pen) {
 	r := a.view.Row
-	p.notched(16, 84, 248, 836, 16, faint(ink, .88))
 	p.write(bold, 35, 140, 126, pale, middle, "Your hand")
 	p.write(label, 22, 140, 172, bone, middle, "Click, or press Tab")
 	for i, c := range r.Hand {
@@ -219,6 +226,10 @@ func (a *app) stairHand(p pen) {
 		z.tip = func() *tip { return a.aboutRowCard(c) }
 		a.zone(z)
 	}
+}
+
+// stairMoves is what you can do with one of them.
+func (a *app) stairMoves(p pen) {
 	p.write(bold, 28, 140, 640, lamp, middle, "Replace")
 	p.fittedParagraph(23, 140, 666, 213, 73, bone, "Swap it with an open card. The paths stay the same.")
 	p.write(bold, 28, 140, 771, rose, middle, "Force")

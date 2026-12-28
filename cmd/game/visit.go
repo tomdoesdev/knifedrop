@@ -36,7 +36,7 @@ func (a *app) leaveStop() { a.turn(func() { a.left = true }) }
 func (a *app) closed(p pen) {
 	r := a.view.Row
 	here := r.Map.Stops[r.Map.From]
-	p.glow(1150, 480, 460, 430, hex("#ffcf7a"), .45)
+	p.glow(1150, 480, 460, 430, candle, .45)
 	p.picture(a.kit.picture("stops/"+string(here.ID)), 850, 140, 600, 570)
 	a.standAt(p, stopAt)
 	x := 650.0
@@ -57,10 +57,9 @@ const visitX, visitWide = 800.0, 1080.0
 func (a *app) visit(p pen, v *player.Visit) {
 	a.stopAround(p, v.ID)
 	a.standAt(p, visitorAt)
-	p.notched(visitX-24, 84, visitWide+44, 972, 20, faint(ink, .9))
-	p.fitted(bold, 54, visitX+8, 142, 700, lamp, left, v.Name)
-	p.signs(sim.Signs{{Means: sim.SignLearning, N: a.view.Memories}}, visitX+visitWide-16, 142, 50, right, onDark)
-	p.fitted(plain, 26, visitX+8, 194, visitWide-20, bone, left, sentence(v.Text))
+	s := a.spare()
+	p.notched(visitX-24, 84-s, visitWide+44, 972+2*s, 20, faint(ink, .9))
+	a.atTop(p, a.visiting)
 	var cards, deals []player.Offer
 	for _, o := range v.Offers {
 		if o.Card != nil {
@@ -70,17 +69,25 @@ func (a *app) visit(p pen, v *player.Visit) {
 		}
 	}
 	a.deals(p, deals, a.wares(p, cards))
-	a.bigButton(p, "go", visitX+visitWide-190, 990, sim.SignStarting, "Move on", false, a.leaveStop)
+	a.bigButton(p, "go", visitX+visitWide-190, 990+s, sim.SignStarting, "Move on", false, a.leaveStop)
+}
+
+// visiting is where you are, and what you have to spend.
+func (a *app) visiting(p pen) {
+	v := a.view.Row.Visit
+	p.fitted(bold, 54, visitX+8, 142, 700, lamp, left, v.Name)
+	p.signs(sim.Signs{{Means: sim.SignLearning, N: a.view.Memories}}, visitX+visitWide-16, 142, 50, right, onDark)
+	p.fitted(plain, 26, visitX+8, 194, visitWide-20, bone, left, sentence(v.Text))
 }
 
 func (a *app) stopAround(p pen, id sim.StopID) {
 	if stopSign(id) == sim.SignCamping {
 		flicker := 1 + a.dawdle(.06, 110)
-		p.glow(240, 590, 500*flicker, 430*flicker, hex("#ffb445"), .6)
+		p.glow(240, 590, 500*flicker, 430*flicker, lamp, .6)
 		p.picture(a.kit.picture("stops/camp"), -40, 424, 580, 280)
 		return
 	}
-	p.glow(240, 480, 420, 400, hex("#ffcf7a"), .4)
+	p.glow(240, 480, 420, 400, candle, .4)
 	p.picture(a.kit.picture("stops/"+string(id)), -40, 160, 560, 532)
 }
 
@@ -88,7 +95,8 @@ func priced(o player.Offer) sim.Signs { return sim.Signs{{Means: sim.SignLearnin
 
 // wares is the cards and equipment it sells. It says where the rest can go.
 func (a *app) wares(p pen, cards []player.Offer) float64 {
-	const top, k = 226.0, .82
+	const k = .82
+	top := 226 - a.spare()
 	if len(cards) == 0 {
 		return top + 10
 	}
@@ -115,7 +123,7 @@ func (a *app) ware(p pen, o player.Offer, x, y, k float64) {
 func (a *app) deals(p pen, deals []player.Offer, y float64) {
 	across := pick(len(deals) > 3, 2, 1)
 	rows := math.Ceil(float64(len(deals)) / float64(across))
-	w, h := (visitWide-16*float64(across-1))/float64(across), min(190, (925-y)/max(1, rows)-16)
+	w, h := (visitWide-16*float64(across-1))/float64(across), min(190, (925+a.spare()-y)/max(1, rows)-16)
 	for i, o := range deals {
 		a.deal(p, o, visitX+float64(i%across)*(w+16), y+float64(i/across)*(h+16), w, h)
 	}
@@ -124,7 +132,7 @@ func (a *app) deals(p pen, deals []player.Offer, y float64) {
 func (a *app) deal(p pen, o player.Offer, x, y, w, h float64) {
 	id := fmt.Sprintf("offer%d", o.Index)
 	q := p.faded(pick(o.Can, 1, .55))
-	q.notched(x, y, w, h, 16, pick(o.Can && a.hot(id), lamp, hex("#3f3868")))
+	q.notched(x, y, w, h, 16, pick(o.Can && a.hot(id), lamp, ridge))
 	q.notched(x+5, y+5, w-10, h-10, 13, dusk)
 	room := w - 210
 	if len(o.Signs) > 0 {

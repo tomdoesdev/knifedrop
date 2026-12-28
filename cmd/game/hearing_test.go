@@ -183,6 +183,32 @@ func TestMusicForWhereYouAre(t *testing.T) {
 	}
 }
 
+// Every layer has to be there, and go round, or it'd stop halfway through a long think.
+func TestDreadHasMusic(t *testing.T) {
+	d, lib := newTestApp(t).kit.look.Dread(), newLibrary(t)
+	for _, l := range d.Layers {
+		check.ErrorIf(t, lib.tunes[l.Tune].loops == 0, "there's no music that goes round called %q", l.Tune)
+	}
+	for place := range d.Places {
+		check.ErrorIf(t, lib.tunes[place].file == nil, "there's no music called %q", place)
+	}
+}
+
+// You only hear it where threat's still rising. When the Keeper's here, he has his own music.
+func TestDreadFollowsThreat(t *testing.T) {
+	a := newTestApp(t)
+	for _, step := range []struct {
+		tune   string
+		threat int
+		dread  bool
+	}{{"stair", 0, false}, {"stair", 1, true}, {"fight", 60, true}, {"camp", 60, true}, {"keeper", 100, false}, {"title", 60, false}, {"escaped", 60, false}, {"died", 100, false}} {
+		a.tune, a.view.Threat = step.tune, step.threat
+		if got := len(a.mix()) > 1; got != step.dread {
+			t.Errorf("%s at %d threat: dread is %v, and should be %v", step.tune, step.threat, got, step.dread)
+		}
+	}
+}
+
 // Skipping does everything that's left at once, and you should only hear a little of it.
 func TestSkippingIsntDeafening(t *testing.T) {
 	a := &app{}

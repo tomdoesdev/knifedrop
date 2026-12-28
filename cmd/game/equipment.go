@@ -15,8 +15,8 @@ func gearCount(v player.View) string {
 // gearButton stays outside the fan of board cards even on a full board. It has a star on it if you
 // have enough spares to merge.
 func (a *app) gearButton(p pen) {
-	const x, y = 22., 942.
-	p.notched(x-4, y-4, 236, 110, 16, hex("#4a4278"))
+	x, y := 22., 942+a.spare()
+	p.notched(x-4, y-4, 236, 110, 16, ridge)
 	p.notched(x, y, 228, 102, 14, pick(a.hot("gear"), slate, ink))
 	p.write(bold, 30, x+114, y+32, lamp, middle, "Equipment")
 	p.fitted(label, 22, x+114, y+71, 204, bone, middle, gearCount(a.view))
@@ -33,8 +33,8 @@ func (a *app) gearButton(p pen) {
 // visible while browsing even a large collection.
 func (a *app) loadout(p pen) {
 	v := a.view
-	p.picture(a.kit.picture("halls/stone"), -8, -8, wide+16, high+16)
-	p.box(0, 0, wide, high, faint(ink, .68))
+	a.backdrop(p, "halls/stone", 8)
+	a.veil(p, faint(ink, .68))
 	p.write(bold, 48, 110, 96, lamp, left, "Starting equipment")
 	p.write(label, 32, 1810, 96, bone, right, gearCount(v))
 	p.write(label, 27, 110, 159, bone, left, "You start every fight with these. Click one to put it back in your deck.")
@@ -122,7 +122,7 @@ func (a *app) smallButton(p pen, id string, x, y float64, words string, do func(
 // grant shows what a piece of gear would give you, before you use it.
 func (a *app) grant(p pen) {
 	c := a.gearChoice
-	p.box(0, 0, wide, high, faint(ink, .94))
+	a.veil(p, faint(ink, .94))
 	p.write(bold, 50, 960, 134, lamp, middle, c.Name)
 	a.gridCard(p, "grant", deckFace(*c.Grant), 960, 218, 1.32, 1, saying(c.Grant.Name, c.Grant.Text), nil)
 	p.write(label, 29, 960, 694, bone, middle, fmt.Sprintf("Charges left: %d. Use 1 charge to get this card.", c.Uses))

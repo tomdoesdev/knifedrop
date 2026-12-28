@@ -12,7 +12,7 @@ import (
 // reward is choosing a card or a memory fragment to keep.
 func (a *app) reward(p pen) {
 	a.hall(p)
-	p.box(0, 0, wide, high, faint(ink, .72))
+	a.veil(p, faint(ink, .72))
 	if len(a.view.Row.FoundFragments) > 0 {
 		a.fragments(p)
 	} else {
@@ -24,7 +24,7 @@ func (a *app) reward(p pen) {
 // foundCards shows each one before it can go in your deck for good.
 func (a *app) foundCards(p pen) {
 	r := a.view.Row
-	p.glow(960, 250, 420, 330, hex("#bfe9f2"), .42)
+	p.glow(960, 250, 420, 330, shard, .42)
 	title, note := "Take a card", strings.Join(r.Of, " and ")
 	if r.Found[0].Item {
 		title, note = "Equipment found", "Choose 1 piece to keep. A copy of one you have goes in your spares"
@@ -73,7 +73,7 @@ func (a *app) fragments(p pen) {
 	r := a.view.Row
 	in := look.Ease(min(1, (a.now-a.since)/700))
 	p.to(960, 520).turned(a.dawdle(2.5, 2400)).sized(.6+.4*in).faded(in).picture(a.kit.picture("halls/rays"), -2560, -1440, 5120, 2880)
-	p.glow(960, 520, 1000*in, 560*in, hex("#bfe9f2"), .5+a.dawdle(.06, 500))
+	p.glow(960, 520, 1000*in, 560*in, shard, .5+a.dawdle(.06, 500))
 	p.carved(84, 960, 150, 10, cream, ink, "You remember something")
 	p.write(label, 32, 960, 226, bone, middle, "Choose 1 memory fragment. You can put it in one of your cards")
 	for i, f := range r.FoundFragments {
@@ -98,10 +98,10 @@ func (a *app) fragment(p pen, i, of int, f player.Fragment) {
 	if hot {
 		q.glow(0, tabletHigh/2, 330, 390, lamp, .5)
 	}
-	q.notched(-tabletWide/2, 0, tabletWide, tabletHigh, 26, pick(hot, lamp, hex("#86e0e6")))
+	q.notched(-tabletWide/2, 0, tabletWide, tabletHigh, 26, pick(hot, lamp, aqua))
 	q.notched(-tabletWide/2+7, 7, tabletWide-14, tabletHigh-14, 22, ink)
-	q.glow(0, 130, 170, 150, hex("#bfe9f2"), .55)
-	q.symbol(sim.SignFragment, 0, 130, 150, hex("#e6fbfd"))
+	q.glow(0, 130, 170, 150, shard, .55)
+	q.symbol(sim.SignFragment, 0, 130, 150, shardBright)
 	q.fitted(bold, 46, 0, 262, tabletWide-60, cream, middle, f.Name)
 	q.fitted(label, 28, 0, 312, tabletWide-60, lamp, middle, f.Class)
 	q.paragraph(plain, 27, 0, 352, tabletWide-70, bone, middle, sentence(f.Text))

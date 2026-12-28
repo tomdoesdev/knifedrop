@@ -11,7 +11,9 @@ import (
 
 // topBar is what's true all the time: how deep you are, how much the Keeper's noticed, and
 // what you've got.
-func (a *app) topBar(p pen) {
+func (a *app) topBar(p pen) { a.atTop(p, a.bar) }
+
+func (a *app) bar(p pen) {
 	v := a.view
 	for i := range 6 {
 		p.box(0, float64(i)*13, wide, 13, faint(ink, .8-float64(i)*.14))
@@ -43,7 +45,7 @@ func (a *app) eye(p pen) {
 	p.box(x-bar/2-3, y+24, bar+6, 8, ink)
 	p.box(x-bar/2, y+26, bar*min(1, n/sim.FullThreat), 4, violet)
 	for t := sim.ThreatLevel; t < sim.FullThreat; t += sim.ThreatLevel {
-		p.diamond(x-bar/2+bar*float64(t)/sim.FullThreat, y+28, 7, pick(t <= a.view.Threat, violet, hex("#7f7cb3")))
+		p.diamond(x-bar/2+bar*float64(t)/sim.FullThreat, y+28, 7, pick(t <= a.view.Threat, violet, fog))
 	}
 	open := (4 + 24*n/sim.FullThreat) * .75
 	p.lens(x, y, across+7, open+5, ink)

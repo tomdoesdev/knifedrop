@@ -1,0 +1,72 @@
+package main
+
+import (
+	"testing"
+
+	"github.com/hajimehoshi/ebiten/v2"
+
+	"knifedrop/headless"
+	"knifedrop/internal/check"
+	"knifedrop/player"
+	"knifedrop/sim"
+)
+
+// What the lamp says a card will do is what happens when you play it, whether or not it overexerts you.
+func TestTheLampKeepsItsWord(t *testing.T) {
+	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"debug_dear_hit", "debug_dear_hit"}}, oneFight("rats[debug_ogre+debug_ogre]"))
+	c.commitFight(t)
+	c.settle(t)
+	for i, over := range []bool{false, true} {
+		left := c.oilNow().left
+		c.key(t, ebiten.Key1)
+		c.frame(t, c.at(t, rankID(sim.Rank(i)))) // someone new each time, so nobody's defeated
+		said := c.oilNow()
+		check.FatalIf(t, said.over != over || said.left != left || said.next == nil, "holding a card, the lamp says %+v", said)
+		c.key(t, ebiten.KeyEnter)
+		c.settle(t)
+		if over {
+			now := sim.Bar{Used: c.view.Exertion, Locked: c.view.Locked}
+			check.ErrorIf(t, now != *said.next || said.then != 0 || said.locks == 0, "the lamp said %+v, then %+v, and now it's %+v", said, *said.next, now)
+			return
+		}
+		check.ErrorIf(t, c.view.Left() != said.then || c.view.Next() != *said.next, "the lamp said %+v, then %+v, and now you have %d left, then %+v", said, *said.next, c.view.Left(), c.view.Next())
+	}
+}
+
+// Nothing locks if the blow that overexerts you would defeat someone.
+func TestAKillingBlowDoesNotLock(t *testing.T) {
+	c := newBoard(t, headless.Bringing{Deck: []sim.CardID{"debug_dear_hit", "debug_dear_hit"}}, oneFight("rats[debug_rat+debug_ogre+debug_ogre]"))
+	c.commitFight(t)
+	c.settle(t)
+	c.key(t, ebiten.Key1)
+	c.frame(t, c.at(t, rankID(2)))
+	c.key(t, ebiten.KeyEnter)
+	c.settle(t)
+	c.key(t, ebiten.Key1)
+	for i, locks := range []bool{false, true} {
+		c.frame(t, c.at(t, rankID(sim.Rank(i))))
+		o := c.oilNow()
+		check.ErrorIf(t, !o.over || (o.locks > 0) != locks, "aiming at rank %d, the lamp says %+v", i, o)
+	}
+}
+
+// Before you aim, next turn is only shown if it's the same whoever you choose.
+func TestNextTurnIsOnlyShownIfItsCertain(t *testing.T) {
+	to := func(used int) player.Target {
+		return player.Target{Then: sim.Aftermath{Next: &sim.Bar{Used: used}}}
+	}
+	same := sameNext([]player.Target{to(3), to(3)})
+	check.ErrorIf(t, same == nil || same.Used != 3, "it's the same for both, but it says %+v", same)
+	for _, each := range [][]player.Target{nil, {to(3), to(4)}, {to(3), {}}, {{}, to(3)}} {
+		if got := sameNext(each); got != nil {
+			t.Errorf("%+v says %+v", each, *got)
+		}
+	}
+}
+
+// The flame's outside the panel, so it has to keep to the left of your health and your block.
+func TestTheFlameKeepsOff(t *testing.T) {
+	const most, half = .62 + .5, 36.0 // as big as it gets
+	right, block := flameX+half*most, youAt-146-31.0
+	check.ErrorIf(t, right > block, "the flame reaches %.0f, and your block starts at %.0f", right, block)
+}

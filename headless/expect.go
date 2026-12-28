@@ -13,40 +13,50 @@ import (
 // Expect lists what should be true. Anything left out isn't checked.
 // The order of cards in a pile doesn't matter.
 type Expect struct {
-	Outcome   sim.Outcome           `json:"outcome,omitempty"`
-	Round     *int                  `json:"round,omitempty"`
-	Health    *int                  `json:"health,omitempty"`
-	Loses     *int                  `json:"loses,omitempty"` // health, if you ended your turn now
-	Dies      *bool                 `json:"dies,omitempty"`  // if you ended your turn now
-	Block     *int                  `json:"block,omitempty"`
-	Exertion  *int                  `json:"exertion,omitempty"`
-	Strains   *int                  `json:"strains,omitempty"` // in your hand, draw pile, and discard pile
-	Locked    *int                  `json:"locked,omitempty"`  // pips you can't use
-	Winded    *bool                 `json:"winded,omitempty"`
-	Auras     Auras                 `json:"auras,omitempty"`  // all of yours, with their stacks
-	Chains    map[sim.ChainID]int   `json:"chains,omitempty"` // every one you've started, with how many of its cards you've played
-	Threat    *int                  `json:"threat,omitempty"`
-	Item      *bool                 `json:"item,omitempty"`      // whether you can still use an item this turn
-	Ability   *bool                 `json:"ability,omitempty"`   // the same, for your ability
-	Permanent *int                  `json:"permanent,omitempty"` // how much of your block is permanent
-	Equipped  []sim.CardID          `json:"equipped,omitempty"`
-	Charges   []int                 `json:"charges,omitempty"`
-	Loadout   []sim.CardID          `json:"loadout,omitempty"`
-	Hand      []sim.CardID          `json:"hand,omitempty"`
-	Costs     map[CardRef]int       `json:"costs,omitempty"`  // of cards in your hand
-	Reads     map[CardRef]string    `json:"reads,omitempty"`  // what they say
-	Timely    []sim.CardID          `json:"timely,omitempty"` // the cards in your hand that you're told are good to play now
-	Draw      []sim.CardID          `json:"draw,omitempty"`
-	Discard   []sim.CardID          `json:"discard,omitempty"`
-	Graveyard []sim.CardID          `json:"graveyard,omitempty"`
-	Enemies   []ExpectEnemy         `json:"enemies,omitempty"` // every living enemy
-	Placed    map[string]sim.CardID `json:"placed,omitempty"`  // every card you've put in the line, by its rank. Two in one are joined with "+"
-	Coming    []int                 `json:"coming,omitempty"`  // how much they'll hit for on each of the next few turns, from this one. This turn's is only what would get through to you
-	Dodges    *sim.Dodging          `json:"dodges,omitempty"`  // what Fleet Footwork would do if you ended your turn now
-	Run       *ExpectRun            `json:"run,omitempty"`
-	Said      []string              `json:"said,omitempty"`  // part of each thing the last command told you, in order. There can be others
-	Quiet     bool                  `json:"quiet,omitempty"` // it told you nothing
-	Log       *ExpectLog            `json:"log,omitempty"`   // what you could look back on
+	Outcome   sim.Outcome                `json:"outcome,omitempty"`
+	Round     *int                       `json:"round,omitempty"`
+	Health    *int                       `json:"health,omitempty"`
+	Loses     *int                       `json:"loses,omitempty"` // health, if you ended your turn now
+	Dies      *bool                      `json:"dies,omitempty"`  // if you ended your turn now
+	Block     *int                       `json:"block,omitempty"`
+	Exertion  *int                       `json:"exertion,omitempty"`
+	Strains   *int                       `json:"strains,omitempty"` // in your hand, draw pile, and discard pile
+	Locked    *int                       `json:"locked,omitempty"`  // pips you can't use
+	Winded    *bool                      `json:"winded,omitempty"`
+	Auras     Auras                      `json:"auras,omitempty"`  // all of yours, with their stacks
+	Chains    map[sim.ChainID]int        `json:"chains,omitempty"` // every one you've started, with how many of its cards you've played
+	Threat    *int                       `json:"threat,omitempty"`
+	Item      *bool                      `json:"item,omitempty"`      // whether you can still use an item this turn
+	Ability   *bool                      `json:"ability,omitempty"`   // the same, for your ability
+	Permanent *int                       `json:"permanent,omitempty"` // how much of your block is permanent
+	Equipped  []sim.CardID               `json:"equipped,omitempty"`
+	Charges   []int                      `json:"charges,omitempty"`
+	Loadout   []sim.CardID               `json:"loadout,omitempty"`
+	Hand      []sim.CardID               `json:"hand,omitempty"`
+	Costs     map[CardRef]int            `json:"costs,omitempty"`  // of cards in your hand
+	Reads     map[CardRef]string         `json:"reads,omitempty"`  // what they say
+	Timely    []sim.CardID               `json:"timely,omitempty"` // the cards in your hand that you're told are good to play now
+	Draw      []sim.CardID               `json:"draw,omitempty"`
+	Discard   []sim.CardID               `json:"discard,omitempty"`
+	Graveyard []sim.CardID               `json:"graveyard,omitempty"`
+	Enemies   []ExpectEnemy              `json:"enemies,omitempty"` // every living enemy
+	Placed    map[string]sim.CardID      `json:"placed,omitempty"`  // every card you've put in the line, by its rank. Two in one are joined with "+"
+	Coming    []int                      `json:"coming,omitempty"`  // how much they'll hit for on each of the next few turns, from this one. This turn's is only what would get through to you
+	After     map[sim.CardID]ExpectAfter `json:"after,omitempty"`   // what you're told would still hit you, if you used a card in your hand
+	Dodges    *sim.Dodging               `json:"dodges,omitempty"`  // what Fleet Footwork would do if you ended your turn now
+	Run       *ExpectRun                 `json:"run,omitempty"`
+	Said      []string                   `json:"said,omitempty"`  // part of each thing the last command told you, in order. There can be others
+	Quiet     bool                       `json:"quiet,omitempty"` // it told you nothing
+	Log       *ExpectLog                 `json:"log,omitempty"`   // what you could look back on
+}
+
+// ExpectAfter is for one card. Leave out the rank if you don't aim it.
+type ExpectAfter struct {
+	At     *sim.Rank `json:"at,omitempty"`
+	Loses  *int      `json:"loses,omitempty"` // health, if you ended your turn then
+	Coming []int     `json:"coming,omitempty"`
+
+	Next *sim.Bar `json:"next,omitempty"` // your exertion next turn, if you ended your turn then
 }
 
 // ExpectLog checks each half of the log. Each has part of some lines, in order. There can be
@@ -195,6 +205,7 @@ func (want Expect) check(r *sim.Run, said []sim.Event) error {
 	m.pile("hand", f.Hand, want.Hand)
 	want.checkCards(&m, f)
 	m.timely(r, want.Timely)
+	m.after(r, want.After)
 	m.pile("draw", f.Draw, want.Draw)
 	m.pile("discard", f.Discard, want.Discard)
 	m.pile("graveyard", f.Graveyard, want.Graveyard)

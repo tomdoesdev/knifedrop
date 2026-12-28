@@ -2,25 +2,50 @@
 
 package main
 
-// Something hitting hard: a star with uneven points, and a ring going out from it.
+// A hit: a star with uneven points that tears open from the middle.
 // cmd/game/flares.go says what custom is.
+
+const corners = 22
 
 func hash(n float) float { return fract(sin(n*127.1) * 43758.5453) }
 
+func corner(i, seed float) vec2 {
+	i = mod(i, corners)
+	a := (i/corners - .5) * 6.28318
+	far := .2 + .1*hash(i+seed*3)
+	if mod(i, 2) < .5 {
+		far = .5 + .45*hash(i+seed*5)
+	}
+	return vec2(cos(a), sin(a)) * far
+}
+
+func toSide(p, a, b vec2) float {
+	along := clamp(dot(p-a, b-a)/dot(b-a, b-a), 0, 1)
+	return length(p - mix(a, b, along))
+}
+
 func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
-	p, t, seed := vec2(custom.x*2-1, custom.y), custom.z, custom.w
-	r, a := length(p), atan2(p.y, p.x)
-	out := 1 - pow(1-t, 3)
+	p, t, seed := vec2(custom.x*2-1, custom.y), custom.z, floor(custom.w*10)
+	fine := fwidth(custom.y)
+	grow := .55 + .45*(1-pow(1-min(1, t*2.2), 3))
+	p /= grow
+	i := floor((atan2(p.y, p.x)/6.28318 + .5) * corners)
+	a, b := corner(i, seed), corner(i+1, seed)
+	side := b - a
+	in := (side.x*(p.y-a.y) - side.y*(p.x-a.x)) / length(side)
+	d := min(toSide(p, a, b), min(toSide(p, corner(i-1, seed), a), toSide(p, b, corner(i+2, seed))))
+	d *= sign(in)
+	// How far out this is, from the middle to the edge.
+	away := abs(side.x*a.y - side.y*a.x) / length(side)
+	out := 1 - in/away
+	torn := smoothstep(.3, 1.05, t) * 1.05
+	if torn > 0 {
+		d = min(d, (out-torn)*away)
+	}
 
-	// Each point is as long as its own number says, and thinner the further out it goes.
-	const points = 11
-	k := (a/6.28318 + .5 + hash(seed)) * points
-	long := (.35 + .6*hash(mod(floor(k), points)+seed*3)) * (.35 + .65*out)
-	thin := abs(fract(k)-.5) * 2
-	star := (1 - smoothstep(.72, 1, r/long+thin*.9)) * (1 - smoothstep(.25, .75, t))
-	core := exp(-r*r*(14+t*60)) * (1 - t)
-
-	far := abs(r - .1 - out*.72)
-	ring := (1 - smoothstep(0, .05*(1-t)+.004, far)) * (1 - t) * .8
-	return (vec4(color.a)*(core*1.2+star*.55) + color*(star+ring+core)) * (1 - smoothstep(.88, 1, r))
+	line := .027 * (1 - .75*smoothstep(.35, .9, t)) * (1.1 - .5*length(p))
+	c := mix(vec3(1, .97, .88), mix(color.rgb, vec3(1, .97, .88), .45), step(.4, out))
+	c = mix(c, color.rgb, step(.62, out))
+	c = mix(vec3(.043, .035, .047), c, smoothstep(line-fine, line+fine, d))
+	return vec4(c, 1) * color.a * smoothstep(-fine, fine, d) * (1 - smoothstep(.7, .82, t))
 }

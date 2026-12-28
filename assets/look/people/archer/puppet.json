@@ -5,63 +5,63 @@
    "on": "",
    "at": [
     150,
-    220
-   ]
-  },
-  "cape": {
-   "on": "chest",
-   "at": [
-    150,
-    112
+    214
    ]
   },
   "thigh_b": {
    "on": "hips",
    "at": [
-    168,
-    228
+    169.2,
+    222
    ]
   },
   "shin_b": {
    "on": "thigh_b",
    "at": [
-    184,
-    286
+    186,
+    280.4
    ]
   },
   "thigh_a": {
    "on": "hips",
    "at": [
-    128,
-    228
+    140.4,
+    222
    ]
   },
   "shin_a": {
    "on": "thigh_a",
    "at": [
-    121,
-    286
+    118,
+    280
    ]
   },
   "chest": {
    "on": "hips",
    "at": [
-    148,
-    216
+    152,
+    212
    ]
   },
   "head": {
    "on": "chest",
    "at": [
-    148,
-    108
+    146,
+    102
+   ]
+  },
+  "cape": {
+   "on": "chest",
+   "at": [
+    174,
+    106
    ]
   },
   "arm_a": {
    "on": "chest",
    "at": [
     150,
-    126
+    118
    ]
   }
  },
@@ -69,56 +69,62 @@
   {
    "bone": "cape",
    "file": "00-cape.png",
-   "x": 103.5,
-   "y": 107
-  },
-  {
-   "bone": "thigh_b",
-   "file": "01-thigh_b.png",
-   "x": 156.5,
-   "y": 223
-  },
-  {
-   "bone": "shin_b",
-   "file": "02-shin_b.png",
-   "x": 155.5,
-   "y": 285
+   "x": 154.5,
+   "y": 94.5
   },
   {
    "bone": "thigh_a",
-   "file": "03-thigh_a.png",
-   "x": 113.5,
-   "y": 222
+   "file": "01-thigh_a.png",
+   "x": 109,
+   "y": 214
   },
   {
    "bone": "shin_a",
-   "file": "04-shin_a.png",
-   "x": 82,
-   "y": 281.5
+   "file": "02-shin_a.png",
+   "x": 86,
+   "y": 274.5
+  },
+  {
+   "bone": "thigh_b",
+   "file": "03-thigh_b.png",
+   "x": 159,
+   "y": 212.5
   },
   {
    "bone": "shin_b",
-   "file": "05-shin_b.png",
-   "x": 174,
-   "y": 281
+   "file": "04-shin_b.png",
+   "x": 146,
+   "y": 275
   },
   {
    "bone": "chest",
-   "file": "06-chest.png",
-   "x": 97.5,
-   "y": 107
+   "file": "05-chest.png",
+   "x": 110.5,
+   "y": 98.5
   },
   {
-   "bone": "head",
-   "file": "07-head.png",
-   "x": 89,
-   "y": 9
+   "bone": "hips",
+   "file": "06-hips.png",
+   "x": 119.5,
+   "y": 196.5
   },
   {
    "bone": "arm_a",
-   "file": "08-arm_a.png",
-   "x": -4.5,
-   "y": 19
+   "file": "07-arm_a.png",
+   "x": -19.5,
+   "y": 28
+  },
+  {
+   "bone": "head",
+   "file": "08-head.png",
+   "x": 108,
+   "y": 9.5
+  },
+  {
+   "bone": "arm_a",
+   "file": "09-arm_a.png",
+   "x": 163,
+   "y": 108.5
   }
  ]
 }

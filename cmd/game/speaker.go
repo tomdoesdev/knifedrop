@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -139,6 +140,7 @@ type speaker struct {
 	turns   map[string]int // which take is next
 	playing map[string]*playing
 	hush    float64 // how much the music's making way for something, from 0 to 1
+	settles float64 // how many seconds dread takes to rise all the way
 }
 
 // playing is a tune that's been started. It stops when nobody can hear it, and carries on from
@@ -148,12 +150,12 @@ type playing struct {
 	level float64
 }
 
-func newSpeaker(files fs.FS) (*speaker, error) {
+func newSpeaker(files fs.FS, settles float64) (*speaker, error) {
 	lib, err := readSounds(files)
 	if err != nil {
 		return nil, fmt.Errorf("the game's sounds can't be read: %w", err)
 	}
-	return &speaker{library: lib, out: audio.NewContext(soundRate), turns: map[string]int{}, playing: map[string]*playing{}}, nil
+	return &speaker{library: lib, out: audio.NewContext(soundRate), turns: map[string]int{}, playing: map[string]*playing{}, settles: settles}, nil
 }
 
 // play starts one sound, over the top of any others.
@@ -177,18 +179,41 @@ var hushes = map[string]bool{"break": true, "keeper": true, "noticed": true, "st
 
 const tick = 1.0 / ebiten.DefaultTPS
 
-// score moves the music towards one tune, and away from every other.
-func (s *speaker) score(tune string, volume float64) error {
+// score moves the music towards one tune and whatever's over the top of it, and away from every
+// other. mix is how loud they should be.
+func (s *speaker) score(tune string, mix map[string]float64, volume float64) error {
 	s.hush *= 1 - tick/.45
 	var wrong error
-	if s.playing[tune] == nil && volume > 0 {
-		wrong = s.start(tune)
+	if volume > 0 {
+		wrong = s.startAll(mix)
 	}
 	for name, p := range s.playing {
-		p.toward(pick(name == tune, 1.0, 0), volume*(1-.65*s.hush))
+		in, out := comesIn, goesOut
+		if name != tune && mix[name] > 0 {
+			in, out = s.settles, s.settles // it's dread, so it creeps
+		}
+		p.toward(mix[name], volume*(1-.65*s.hush), in, out)
+	}
+	s.forget()
+	return wrong
+}
+
+// forget is for tunes that only play once, so next time, they start from the beginning.
+func (s *speaker) forget() {
+	for name, p := range s.playing {
 		if p.level == 0 && s.tunes[name].loops == 0 {
-			delete(s.playing, name) // so next time, it starts from the beginning
+			delete(s.playing, name)
 			p.PauseAndStopReading()
+		}
+	}
+}
+
+// startAll starts whatever isn't playing yet.
+func (s *speaker) startAll(mix map[string]float64) error {
+	var wrong error
+	for name := range mix {
+		if s.playing[name] == nil {
+			wrong = errors.Join(wrong, s.start(name))
 		}
 	}
 	return wrong
@@ -211,16 +236,16 @@ func (s *speaker) start(tune string) error {
 }
 
 // How long a tune takes to come in, and to go, in seconds.
-const comesIn, goesOut = .7, 1.1
+const comesIn, goesOut float64 = .7, 1.1
 
-func (p *playing) toward(goal, volume float64) {
+func (p *playing) toward(goal, volume, in, out float64) {
 	switch {
 	case volume == 0:
 		p.level = 0 // so it comes in gently when you turn it back up
 	case p.level < goal:
-		p.level = min(goal, p.level+tick/comesIn)
+		p.level = min(goal, p.level+tick/in)
 	case p.level > goal:
-		p.level = max(goal, p.level-tick/goesOut)
+		p.level = max(goal, p.level-tick/out)
 	}
 	p.SetVolume(p.level * p.level * volume)
 	switch {

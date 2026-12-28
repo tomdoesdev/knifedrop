@@ -5,6 +5,16 @@ import (
 	"testing"
 )
 
+// An effect that lasts can be on someone's own picture, and have a picture as well.
+func TestWhatAnEffectCanHave(t *testing.T) {
+	const good = `effect { id = "a", shader = "s", colour = "#ffffff", takes = 1, size = 1 }`
+	for _, more := range []string{"skin = true", "full = 1, skin = true", `full = 1, skin = true, picture = "p"`} {
+		if _, err := loadMoves(strings.Replace(good, "size = 1", "size = 1, "+more, 1)); err != nil {
+			t.Errorf("%s: %v", more, err)
+		}
+	}
+}
+
 func TestMistakesInEffectsSayWhatIsWrong(t *testing.T) {
 	const good = `effect { id = "a", shader = "s", colour = "#ffffff", takes = 1, size = 1 }
 `
@@ -19,6 +29,9 @@ func TestMistakesInEffectsSayWhatIsWrong(t *testing.T) {
 		strings.Replace(good, "size = 1", "sise = 1", 1):                                 "sise",
 		strings.Replace(good, "size = 1", "size = 1, sparks = { count = 2 }", 1):         "sparks need",
 		strings.Replace(good, "size = 1", "size = 1, drips = { count = 2, size = 1}", 1): "can drip",
+		strings.Replace(good, "size = 1", `size = 1, picture = "p"`, 1):                  "can have a shader and a picture",
+		strings.Replace(good, `shader = "s"`, `picture = "p", goes = true`, 1):           "with a picture",
+		strings.Replace(good, "size = 1", "size = 1, goes = true, skin = true", 1):       "effect with skin",
 		strings.Replace(good, "size = 1", "size = 1, full = 1, goes = true", 1):          "can't go anywhere",
 	} {
 		if _, err := loadMoves(text); err == nil || !strings.Contains(err.Error(), want) {

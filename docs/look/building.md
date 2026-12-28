@@ -14,13 +14,24 @@ Find the file under [assets/look](../../assets/look/). For a card, use its Lua I
 
 | To change | Edit the drawing | Check the result in |
 |---|---|---|
-| Card or object you place in a rank | [Card art](mockups/art.js) and [image names](bake/page.js) | `cards/` and `placed/` |
+| Card, [in ink](../art-plan.md) | `CARD_ART` in [cards.js](mockups/ink/cards.js), under the card’s Lua ID | `cards/` |
+| Item you’ve equipped | `ITEM_ART` in [things.js](mockups/ink/things.js), under the item’s Lua ID | `items/` |
+| Card that stays in a rank | `PLACED_ART` in [things.js](mockups/ink/things.js), under the card’s Lua ID | `placed/` |
 | Symbol or aura | [Icons](mockups/icons.js) and [colours](../../assets/look/look.json) | `symbols/` and `coins/` |
-| Character | [People](mockups/people.js), [joints](mockups/rig.js) and [body parts](bake/puppets.js) | `people/` |
+| Character, [in ink](../art-plan.md) | [People](mockups/ink/people.js) or [other enemies](mockups/ink/foes.js), and their joints in `INKED` in [puppets.js](bake/puppets.js) | `people/` |
+| Lamp that shows your exertion | `lamp/` in `SCENES` in [places.js](mockups/ink/places.js). The [game](../../cmd/game/lamp.go) draws the oil and the iron band | `lamp/` |
+| Hall you fight in | `PLACES` in [rooms.js](mockups/ink/rooms.js) | `halls/` |
+| Anywhere else, such as the cell, a door, a room on the stair or a stop | `SCENES` in [places.js](mockups/ink/places.js), under the file’s name | `halls/`, `cell/`, `doors/`, `map/`, `rooms/`, `board/` and `stops/` |
+
+On a card, draw one big shape doing one thing, because you mostly see it about 170 dots wide. Keep it away from the top left corner, where the cost goes. On a card that gets in your way, keep it near the top, because labels cover the lower half. `pose('marta', 'block')` gives you someone from the game in one of their poses, so they always match the fight. To build only the cards, run `bun docs/look/bake/bake.js cards`.
 
 A card with no picture shows [a placeholder](../../assets/look/no-picture.png), so you can play it before you draw it. To list those cards, run `go test ./look -run Undrawn -v`.
 
-Run `mise run art` to [build the images](bake/bake.js). This step needs Bun and Chrome. Set `CHROME` to the browser executable if it’s outside the default Mac location. Restart the game to see the result.
+In an inked drawing, `on('head')` puts every shape after it on that bone. If they stand differently from their old drawing, `stance` says how far to turn each bone back, so the same poses still work. `size` makes someone bigger, and `fall` sets how dark they get towards the floor.
+
+Run `mise run art` to [build the images](bake/bake.js). To build only the inked ones, run `bun docs/look/bake/bake.js equipment,cards,placed,inked,inked_too,inked_halls,inked_places`. If a body part has a new name or number, delete its old picture. This step needs Bun and Chrome. Set `CHROME` to the browser executable if it’s outside the default Mac location. Restart the game to see the result.
+
+The game is drawn for a screen that’s 1920 by 1080. On a taller one, a picture behind everything is [mirrored past its edges](../../cmd/game/spare.go), so keep the top and bottom plain. To see the game at another size, start a [script](../../cmd/game/script.go) with `size 1920 1200`.
 
 If you supply your own PNG, remove the drawing that generates the same file. Otherwise the next build will overwrite it.
 
@@ -67,8 +78,9 @@ The other entries are for special moments:
 | `finisher` | Choose how to show a killing blow. Use `last` to change the final blow of a fight and `uber` for a special enemy. |
 | `uber` | List the `enemies` that break apart when they die and set their `blood` colour. See [the Keepers](../../assets/look/moves/ubers.lua). |
 | `escape` | Set how long each part of [getting out of the cell](screens.md#how-do-i-get-out) takes, and how fast you run. |
+| `dread` | Set how [the music gets worse](../sound.md#threat) as threat rises. |
 
-Marta and Pip both have knees. A shin hangs from a leg, so it turns with it. Pip has ankles too: turn a `foot` back by as much as its `leg` and `shin` have turned together, and it stays flat on the floor. The bones are listed in [puppets.js](bake/puppets.js) and [rig.js](mockups/rig.js).
+Marta and Pip both have knees. A shin hangs from a leg, so it turns with it. Pip has ankles too: turn a `foot` back by as much as its `leg` and `shin` have turned together, and it stays flat on the floor. The bones are listed in [puppets.js](bake/puppets.js), and Marta’s poses are in [rig.js](mockups/rig.js).
 
 Flurry of Blows uses a jab, a cross and a hook. Repeated hits on one enemy need separate swings. A sweep that hits several enemies at once uses one swing.
 
@@ -84,21 +96,23 @@ Only a direct blow from the player gets the camera move. A Keeper still breaks a
 
 ## Add a visual effect
 
-An effect is there for a moment, such as a slash or a bolt, or for as long as someone has an aura, such as fire. Each one is an `effect` in [effects.lua](../../assets/look/moves/effects.lua). A [shader](../../assets/look/shaders/) draws it, and [the game](../../cmd/game/flares.go) decides where. An effect doesn’t say what it’s for, so anything can use it.
+An effect is there for a moment, such as a slash or a bolt, or for as long as someone has an aura, such as fire. Each one is an `effect` in [effects.lua](../../assets/look/moves/effects.lua). A [shader](../../assets/look/shaders/) or a picture draws it, and [the game](../../cmd/game/flares.go) decides where. An effect doesn’t say what it’s for, so anything can use it.
 
 | Field | What to set |
 |---|---|
 | `name`, `says` | What the card builder calls it, and what it looks like. |
 | `shader` | The shape. The same one in another colour or size can be a different effect. |
+| `picture` | Use it instead of `shader` for a picture in [effects](../../assets/look/effects/), such as the shield for block. It grows as it fades in, then fades out. If the effect lasts, it’s a halo that turns behind their head, and it can have a `shader` as well. Then `size` is the widest it can be. |
 | `colour`, `size`, `takes` | How it looks, and how many milliseconds it lasts. |
-| `bright` | The colour of its brightest part. Only `burst` uses it. |
+| `bright` | The colour of its brightest part. Only `blaze`, `venom` and `gash` use it. |
 | `low`, `high` | It’s around their feet, or around their head. Otherwise it’s around their chest. |
 | `falls` | How far above them it starts, if it comes down on them. |
 | `back` | `true` if it goes back towards whoever did it, such as for a pull. |
 | `after` | How long it waits before it starts. |
 | `sound` | A file in [assets/sound](../../assets/sound/). |
-| `sparks` | How many fly off, with their `speed`, `size` and how long each `takes`. |
+| `sparks` | How many fly off, with their `speed`, `size` and how long each `takes`. `edged` gives them a black edge. |
 | `solid` | `true` if it covers what’s behind it. Otherwise it’s light, and only makes things brighter. |
+| `skin` | `true` if it’s on the person’s own picture, such as light sliding over them. It stops at their edge, and `size` makes no difference. If the effect lasts, its first step starts when they get the aura, or get more of it. |
 
 Two settings change where an effect can be used:
 
@@ -118,6 +132,8 @@ Draw it as an enemy hitting you, from right to left. The game turns it round whe
 | `Much` | How strong to look, from 0 to 1. |
 | `Front` | An effect that lasts is drawn twice: 0 is behind the person, and 1 is in front. It’s 2 for one that’s only there for a moment. |
 | `Bright` | The colour from `bright`. |
+
+With `skin`, the shader also gets the person’s picture. Read it with `imageSrc0At(srcPos)`. Then `custom` goes from their back to their front, and from their head to their feet. [glint.kage](../../assets/look/shaders/glint.kage) is an example.
 
 **Less movement** leaves out the sparks. The effect stays in one shape and fades. One for an aura keeps still.
 

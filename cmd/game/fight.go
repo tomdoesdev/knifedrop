@@ -15,22 +15,27 @@ import (
 // fight is a fight. Attacks hang over whoever's making them, and come down a line each turn.
 func (a *app) fight(p pen) {
 	p = p.to(a.jolt())
-	a.stage(a.camera.through(p))
+	a.stage(a.camera.through(p.to(0, a.lowered())))
 	a.inFront(a.camera.beside(p))
 	if a.flash > .02 {
-		p.box(0, 0, wide, high, faint(pick(a.struckAt == a.now || a.now-a.struckAt < 200, white, red), a.flash*.4))
+		a.veil(p, faint(pick(a.struckAt == a.now || a.now-a.struckAt < 200, white, red), a.flash*.4))
 	}
 }
 
-// stage is the room, and everyone in it.
+// stage is the room, and everyone in it. The pen has already been lowered, and this lowers where you can press.
 func (a *app) stage(p pen) {
-	a.hall(p)
+	a.shift += a.lowered()
+	defer func() { a.shift -= a.lowered() }()
+	a.backdrop(p, hallName(a.view.Row), 8)
+	p.box(0, high, wide, lift+1, ink) // under the picture, which has been lifted
 	a.endsOfTheLine(p)
 	a.lines(a.camera.beside(p))
+	a.lamplight(p, 512, 276, .84)
+	a.totals(a.camera.beside(p))
 	a.drawRankDots(p)
-	a.zone(zone{id: "field", w: wide, h: 790, drop: a.dropped, do: a.letGo})
+	a.zone(zone{id: "field", y: a.ceiling(), w: wide, h: 790 - a.ceiling(), drop: a.dropped, do: a.letGo})
 	a.underfoot(p)
-	a.camera.dimmed(p)
+	a.veil(p, a.camera.dimmed())
 	a.stained(p)
 	a.links(p)
 	a.drawYou(p)
@@ -41,21 +46,19 @@ func (a *app) stage(p pen) {
 	a.flaring(p)
 	a.placed(p)
 	a.strike(p)
-	a.waiting(p)
 }
 
 // inFront is what you're holding, and everything you can press.
 func (a *app) inFront(p pen) {
-	a.pips(p, 840)
-	a.costs(p)
-	a.gear(p)
-	a.piles(p)
-	a.chains(p)
+	a.atBottom(p, a.yours)
+	a.atBottom(p, a.piles)
+	a.atBottom(p, a.chains)
 	a.hand(p)
 	a.arrow(p)
-	a.endButton(p)
+	a.atBottom(p, a.endButton)
 	a.topBar(p)
-	a.waysToPlay(p)
+	a.atTop(p, a.waiting)
+	a.atBottom(p, a.waysToPlay)
 	a.searching(p)
 }
 
@@ -83,14 +86,14 @@ func (a *app) drawRankDots(p pen) {
 			p.dot(x, floor+54, 10, bonus)
 			continue
 		}
-		p.dot(x, floor+54, 9, hex("#7f7cb3"))
-		p.dot(x, floor+54, 6, hex("#4b4378"))
+		p.dot(x, floor+54, 9, fog)
+		p.dot(x, floor+54, 6, rankFloor)
 	}
 }
 
 // hall is the room you're in, with a lamp on the left.
 func (a *app) hall(p pen) {
-	p.picture(a.kit.picture(hallName(a.view.Row)), -8, -8, wide+16, high+16)
+	a.backdrop(p, hallName(a.view.Row), 8)
 	a.lamplight(p, 96, 262, 1)
 }
 
@@ -99,10 +102,11 @@ func (a *app) lamplight(p pen, x, y, size float64) { a.lantern(p, x, y, size, 1)
 // lantern is a lamp hanging from the ceiling. It gives no light at 0, and all of it at 1.
 func (a *app) lantern(p pen, x, y, size, light float64) {
 	far := size * a.flicker()
-	p.glow(x, y, 640*far, 640*far, hex("#ff9c4a"), .42*light)
-	p.glow(x, y, 250*far, 250*far, hex("#ffe0a0"), .55*light)
+	p.glow(x, y, 640*far, 640*far, ember, .42*light)
+	p.glow(x, y, 250*far, 250*far, pale, .55*light)
 	swing := p.shaded(.8*(1-light)).to(x, y-420*size)
 	swing = swing.turned(a.dawdle(1.1, 1300))
+	swing.box(-4*size, -1000, 8*size, 1004, ink) // more cord, for a tall window
 	swing.sized(size).picture(a.kit.picture("stops/lamp"), -60, 0, 120, 500)
 }
 
@@ -114,62 +118,127 @@ func (a *app) flicker() float64 {
 // endsOfTheLine is the ground where they can reach you, and where they can shoot you from.
 func (a *app) endsOfTheLine(p pen) {
 	front, back := sim.Rank(a.view.FrontRanks), sim.Rank(a.view.Ranks-a.view.BackRanks)
-	stretch(p, red, 600, rankX(front-1)+107)
-	stretch(p, hex("#58aefc"), rankX(back)-107, rankX(sim.Rank(a.view.Ranks-1))+107)
+	const half = ranksApart / 2
+	stretch(p, red, rankX(0)-half, rankX(front-1)+half)
+	stretch(p, blue, rankX(back)-half, rankX(sim.Rank(a.view.Ranks-1))+half)
 }
 
 // stretch is a strip of the floor, with its far edge lit.
 func stretch(p pen, c color.RGBA, from, to float64) {
-	p.shape(faint(c, .2), from, 676, to, 676, to+22, 776, from-22, 776)
-	p.shape(faint(c, .75), from, 676, to, 676, to+1, 683, from-2, 683)
+	p.shape(faint(c, .13), from, 676, to, 676, to+22, 776, from-22, 776)
+	p.shape(faint(c, .6), from, 676, to, 676, to+1, 681, from-1, 681)
 }
 
-var rungs = []float64{405, 322, 243, 166}
+// rungs is where the lines are on a screen with no spare room: this turn's, and then the ones after it.
+var rungs = []float64{324, 264, 210, 160}
 
-// rungY is where a plan hangs, by how many turns until it lands.
-func rungY(lands int) float64 { return rungs[min(len(rungs), max(1, lands))-1] }
-
-// lines is the turns to come, with how hard they'll all hit on each.
+// lines is the turns to come. Only this turn's is red.
 func (a *app) lines(p pen) {
-	p.drawGuides()
-	for i, y := range rungs {
-		if i == 0 {
-			p.box(180, y-2, 1700, 4, faint(red, .53))
-			p.symbol(sim.SignEnding, 146, y, 26, hex("#ffb3a8"))
-		} else {
-			for d := range i {
-				p.dot(152-float64(d)*15, y, 4.5, hex("#86e0e6"))
-			}
+	var later [3]float64
+	for i := range later {
+		later[i] = a.rung(i + 1)
+	}
+	p.drawGuides(later[:])
+	for i, y := range later {
+		for d := range i + 1 {
+			p.diamond(150-float64(d)*20, y, 7, aqua)
 		}
-		a.total(p, i, y)
+	}
+	p.box(170, rungs[0]-2, 1710, 4, faint(blood, .85))
+	p.symbol(sim.SignEnding, 146, rungs[0], 30, red)
+}
+
+// totals is how hard they'll all hit on each turn. While you're choosing a card, it's what would be left, with
+// what it is now crossed out.
+func (a *app) totals(p pen) {
+	now, then := a.view.Coming, a.view.Coming
+	if t := a.aftermath().Turn; t != nil {
+		then = t.Coming
+	}
+	at := func(all []int, i int) int {
+		if i < len(all) {
+			return all[i]
+		}
+		return 0
+	}
+	for i := range rungs {
+		n, was, y := at(then, i), at(now, i), a.rung(i)
+		w := a.total(p, i, n, y)
+		if was != n {
+			p.crossed(youAt-w/2-16, y, pick(i == 0, 34.0, 28), fmt.Sprint(was))
+		}
 	}
 }
 
-func (a *app) total(p pen, i int, y float64) {
-	n := 0
-	if i < len(a.view.Coming) {
-		n = a.view.Coming[i]
-	}
+// total says how wide it was.
+func (a *app) total(p pen, i, n int, y float64) float64 {
 	line := sim.Signs{{Means: sim.SignDamaging, N: n}}
 	switch {
 	case i == 0 && n == 0:
-		p.unhurt(youAt, y, 46)
+		return p.unhurt(youAt, y, 52)
 	case i == 0:
-		p.plaque(line, youAt, y, 46, blood, onlyIn(cream))
+		return p.flag(line, youAt, y, 52, blood, onlyIn(cream))
 	case n > 0:
-		p.signs(line, youAt, y, 34, middle, onlyIn(rose))
+		return p.signs(line, youAt, y, 34, middle, onlyIn(rose))
 	}
+	return 40
+}
+
+// crossed is a number that isn't true any more. x is its right edge.
+func (p pen) crossed(x, y, size float64, s string) {
+	w := p.kit.width(bold, size, s)
+	p.write(bold, size, x, y, fog, right, s)
+	p.box(x-w-5, y-1.5, w+10, 3, fog)
+}
+
+// flag is for whatever happens this turn. It says how wide it was.
+func (p pen) flag(line sim.Signs, x, y, size float64, c color.RGBA, on ground) float64 {
+	w := p.banner(x, y, p.kit.signsWidth(line, size), size, c)
+	p.signs(line, x, y, size, middle, on)
+	return w
+}
+
+// banner is a flag with nothing on it yet, for something this wide.
+func (p pen) banner(x, y, w, size float64, c color.RGBA) float64 {
+	k, half := size/54, w/2+size*.32
+	cloth := func(in float64, c color.RGBA) {
+		p.shape(c, x-half+in, y-38*k+in, x+half-in, y-38*k+in, x+half-in, y+26*k-in*.7, x, y+50*k-in*1.3, x-half+in, y+26*k-in*.7)
+	}
+	cloth(0, ink)
+	cloth(6*k, c)
+	return 2 * half
 }
 
 // unhurt is a knife that won't do anything to you. A sign never says 0, so it's put together
 // here.
-func (p pen) unhurt(x, y, size float64) {
+func (p pen) unhurt(x, y, size float64) float64 {
 	const zero = "0"
 	n := p.kit.width(bold, size*.92, zero) + size*.05
 	w := n + size
-	p.arrowed(x-w/2-size*.43, y-size*.68, w+size*.86, size*1.36, size*.27, ink)
-	p.write(bold, size*.92, x-w/2, y, bone, left, zero)
-	p.symbol(sim.SignDamaging, x-w/2+n+size/2, y, size, faint(bone, .6))
+	across := p.banner(x, y, w, size, dull)
+	p.write(bold, size*.92, x-w/2, y, dullWords, left, zero)
+	p.symbol(sim.SignDamaging, x-w/2+n+size/2, y, size, dullWords)
+	return across
+}
+
+// aftermath is what whatever you're holding or pointing at would mean for you.
+func (a *app) aftermath() sim.Aftermath {
+	if t := a.selectedTarget(); t != nil {
+		return t.Then
+	}
+	if c := a.considering(); c != nil && !c.Targeted && c.Playable {
+		return c.Then
+	}
+	return sim.Aftermath{}
+}
+
+// wouldLose is the health you'd lose, if you did that and then ended your turn. It can end it by itself.
+func (a *app) wouldLose() (lose int, dies bool) {
+	then := a.aftermath()
+	if then.Turn != nil {
+		return then.Turn.Loses, then.Turn.Dies
+	}
+	return max(a.view.Loses, then.Loses), a.view.Dies || then.Dies
 }
 
 // aimedAt is the enemy or place you're aiming something at, or -1.
@@ -187,21 +256,19 @@ func (a *app) drawYou(p pen) {
 	you := a.you()
 	a.ailing(p, you, youTall)
 	p = a.camera.beside(p)
-	lose := v.Loses
-	if c := a.held(); c != nil && !c.Targeted {
-		lose = max(lose, c.Then.Loses)
-	}
+	lose, dies := a.wouldLose()
 	p.health(youAt, floor+8, 250, v.Health, v.MaxHealth, lose, green)
 	if v.Block > 0 {
 		p.symbol(sim.SignBlocking, youAt-146, floor+22, 62, blue)
 		p.carved(27, youAt-146, floor+19, 3, cream, ink, fmt.Sprint(v.Block))
 		a.keptBlock(p)
 	}
-	if v.Dies {
-		p.symbol(sim.SignDying, youAt, floor-youTall-44, 58, red)
+	if dies && a.next == nil {
+		p.symbol(sim.SignDying, youAt, floor-youTall*.55, 110, ink)
+		p.symbol(sim.SignDying, youAt, floor-youTall*.55, 96, red)
 	}
 	a.coins(p, v.Auras, youAt, 30, 250, 0)
-	a.zone(zone{id: "you", x: youAt - 110, y: floor - youTall, w: 220, h: youTall + coinsEnd - floor, drop: a.dropped, tip: a.aboutYou})
+	a.zone(zone{id: "you", x: youAt - 110, y: floor - youTall, w: 220, h: youTall + coinsEnd - floor, drop: a.dropped, tip: a.aboutYou, between: a.clearOfPlans(), spread: tipSpread})
 }
 
 // keptBlock is how much of your block stays, under the rest of it.
@@ -303,7 +370,7 @@ func (p pen) health(x, y, w float64, now, most, lose int, c color.RGBA) {
 	p.box(x-w/2, y, w, tall, ink)
 	in := w - 8
 	part := func(n int) float64 { return in * min(1, max(0, float64(n)/float64(max(1, most)))) }
-	p.box(x-in/2, y+4, in, tall-8, hex("#46293a"))
+	p.box(x-in/2, y+4, in, tall-8, healthLost)
 	p.box(x-in/2, y+4, part(now), tall-8, c)
 	if lose = min(lose, now); lose > 0 {
 		from, wide := x-in/2+part(now-lose), part(now)-part(now-lose)
@@ -313,14 +380,17 @@ func (p pen) health(x, y, w float64, now, most, lose int, c color.RGBA) {
 		}
 	}
 	p.carved(26, x, y+tall/2, 3.4, cream, ink, fmt.Sprint(max(0, now)))
+	if lose > 0 {
+		p.carved(28, x+w/2+30, y+tall/2, 3.4, losing, ink, fmt.Sprintf("−%d", lose))
+	}
 }
 
 func foeHeight(e player.Enemy) float64 {
 	switch {
 	case e.MaxHealth >= 60:
-		return 196
+		return foeTall * .96
 	case e.MaxHealth >= 34:
-		return 188
+		return foeTall * .92
 	}
 	return foeTall
 }
@@ -335,12 +405,17 @@ func (a *app) enemy(p pen, e player.Enemy) {
 		t.Dies = t.Loses > 0 && t.Loses >= e.Health
 	}
 	if at := a.targetAt(e.At); at != nil {
-		p.glow(who.x, 560, 120, 175, pick(at.Super, p.kit.colour(sim.SignBonusCard, onDark), pale), pick(aimed, .55, .24))
+		p.glow(who.x, floor-170, 160, 230, pick(at.Super, p.kit.colour(sim.SignBonusCard, onDark), pale), pick(aimed, .55, .2))
 	}
-	a.ailing(p, who, foeHeight(e))
+	a.ailing(p.shaded(pick(a.spared(e, t), .5, 0)), who, foeHeight(e))
 	if who.died == 0 {
 		a.aboutThem(a.camera.beside(p), e, who, t)
 	}
+}
+
+// spared is whether you're aiming at somebody else, and it wouldn't hurt this one.
+func (a *app) spared(e player.Enemy, t player.Target) bool {
+	return a.taken(a.aimedAt()) && a.aimedAt() != e.At && t.Loses == 0
 }
 
 // Secondary targets preview area damage but cannot be selected directly.
@@ -359,18 +434,19 @@ func (a *app) aimingAt(at sim.Rank) (player.Target, bool) {
 
 // aboutThem is everything around an enemy: their health, and what they're about to do.
 func (a *app) aboutThem(p pen, e player.Enemy, who *actor, t player.Target) {
-	wide := pick(e.MaxHealth >= 34, 210.0, 138)
-	p.health(who.x, floor+8, wide, e.Health, e.MaxHealth, t.Loses, hex("#e0483a"))
+	wide := pick(e.MaxHealth >= 34, 186.0, 138)
+	p.health(who.x, floor+8, wide, e.Health, e.MaxHealth, t.Loses, healthFoe)
 	if e.Shelter.Percent > 0 {
 		p.sheltered(who.x-wide/2-4, floor+22)
 	}
 	a.coins(p, e.Auras, who.x, 27, 206, dotRoom)
-	a.plan(p, e, who.x, t.Breaks)
+	a.plan(p, e, who.x, t)
 	if t.Dies {
-		p.symbol(sim.SignDying, who.x, 545, 96, red)
+		p.symbol(sim.SignDying, who.x, floor-foeTall*.55, 120, ink)
+		p.symbol(sim.SignDying, who.x, floor-foeTall*.55, 104, red)
 	}
 	aim := a.aimAt(e.At)
-	a.zone(zone{id: rankID(e.At), x: who.x - 105, y: 130, w: 210, h: coinsEnd - 130, do: aim, drop: aim, tip: func() *tip { return a.aboutEnemy(e) }})
+	a.zone(zone{id: rankID(e.At), x: who.x - 105, y: a.ceiling() + 70, w: 210, h: coinsEnd - a.ceiling() - 70, do: aim, drop: aim, tip: func() *tip { return a.aboutEnemy(e) }, between: a.clearOfPlans(), spread: 2})
 }
 
 // sheltered is the shield on the end of someone's health bar, while hits hardly hurt them.
@@ -417,7 +493,7 @@ func unsaid(e player.Enemy) []sim.Note {
 }
 
 // plan is what someone's about to do, on a cord over their head. The lower it is, the sooner.
-func (a *app) plan(p pen, e player.Enemy, x float64, breaks bool) {
+func (a *app) plan(p pen, e player.Enemy, x float64, t player.Target) {
 	if at := a.snapped[e.Num]; at > 0 && a.now-at < 620 {
 		t := (a.now - at) / 620
 		p.faded(1-t).to(x, a.signsAt[e.Num]+140*t*t).turned(40*t).symbol(sim.SignBreaking, 0, 0, 110-20*t, lamp)
@@ -426,28 +502,75 @@ func (a *app) plan(p pen, e player.Enemy, x float64, breaks bool) {
 		return
 	}
 	y := a.signsAt[e.Num]
-	p.box(x-1.5, 70, 3, max(0, y-90), faint(bone, .47))
-	q := p
-	if breaks {
-		q = p.faded(.35)
+	top := a.ceiling() + 70
+	p.box(x-1, top, 2, max(0, y-26-top), faint(bone, .3))
+	stopped := t.Breaks || t.Dies
+	a.hangs(p.faded(pick(stopped, .3, 1)), e, x, y)
+	if a.breaking(e) && !stopped {
+		p.toBreak(e, t, x, y-pick(e.Lands == 1, 62.0, 42))
 	}
-	a.hangs(q, e, x, y)
-	if breaks {
+	if t.Breaks {
 		p.symbol(sim.SignBreaking, x, y, 100, ink)
 		p.symbol(sim.SignBreaking, x, y, 88, lamp)
 	}
 }
 
+// hangs is what they're doing. Only what happens this turn is on a flag, and it's only red if it'd hurt you.
 func (a *app) hangs(p pen, e player.Enemy, x, y float64) {
-	size, c, on := 44.0, ink, onDark
-	if e.Lands == 1 {
-		size, c, on = 52, pick(e.Hits > 0, blood, plum), onlyIn(cream)
+	now, line := e.Lands == 1, uncounted(e.Signs[0])
+	size := a.kit.planSize(e)
+	switch {
+	case now:
+		p.flag(line, x, y, size, pick(e.Hits > 0, blood, dull), pick(e.Hits > 0, onlyIn(cream), onDark))
+	default:
+		p.glow(x, y, a.kit.signsWidth(line, size)*.75, 40, ink, .8) // or the line behind it goes through it
+		p.signs(line, x, y, size, middle, pick(e.Hits > 0, onlyIn(bone), onDark))
 	}
-	if w := a.kit.signsWidth(e.Signs[0], size); w > 178 {
-		size *= 178 / w
+	a.more(p, e, x, y+underPlan(e, size)+16)
+}
+
+// planSize is how big the first line of what they're doing is, so that it fits over their rank.
+func (k *kit) planSize(e player.Enemy) float64 {
+	size := pick(e.Lands == 1, 50.0, 40)
+	return min(size, size*170/k.signsWidth(uncounted(e.Signs[0]), size))
+}
+
+// underPlan is how far a plan's first line goes below its middle. A flag has a point.
+func underPlan(e player.Enemy, size float64) float64 { return size * pick(e.Lands == 1, .93, .5) }
+
+// planEnds is the bottom of everything that's hanging over someone.
+func (a *app) planEnds(e player.Enemy) float64 {
+	y := a.rungY(e.Lands) + underPlan(e, a.kit.planSize(e))
+	if more := len(e.Signs) - 1; more > 0 {
+		y += planRow * float64(more)
 	}
-	p.plaque(uncounted(e.Signs[0]), x, y, size, c, on)
-	a.more(p, e, x, y+size*.68+17)
+	return y
+}
+
+// clearOfPlans is just below everyone's plans and your total, and just above everyone's health. A tip there
+// doesn't cover any of it.
+func (a *app) clearOfPlans() [2]float64 {
+	end := rungs[0] + 50
+	for _, e := range a.view.Enemies {
+		if len(e.Signs) > 0 {
+			end = max(end, a.planEnds(e))
+		}
+	}
+	return [2]float64{end + 12, floor - 8}
+}
+
+// toBreak is how much more damage would break a plan, just over it. While you're aiming at them, it's how
+// close you'd get.
+func (p pen) toBreak(e player.Enemy, t player.Target, x, y float64) {
+	const size = 26.0
+	s := fmt.Sprint(e.Breaks)
+	if t.Loses > 0 && t.Loses < e.Breaks {
+		s = fmt.Sprintf("%d/%d", t.Loses, e.Breaks)
+	}
+	w := size + 5 + p.kit.width(bold, size, s)
+	p.box(x-w/2-8, y-17, w+16, 34, ink)
+	p.symbol(sim.SignBreaking, x-w/2+size/2, y, size, lamp)
+	p.write(bold, size, x+w/2, y, lamp, right, s)
 }
 
 // uncounted leaves off how strong each coin is. Pointing at whoever's giving it out says so.
@@ -473,22 +596,16 @@ func harms(c *player.Card) bool {
 	})
 }
 
+const planRow = 34.0 // for each line under the first
+
 // more is whatever else there is to say about a plan, under it.
 func (a *app) more(p pen, e player.Enemy, x, y float64) {
-	lines := slices.Clone(e.Signs[1:])
-	if a.breaking(e) {
-		lines = slices.Insert(lines, 0, sim.Signs{{Means: sim.SignBreaking, N: e.Breaks}})
-	}
-	for _, line := range lines {
+	for _, line := range e.Signs[1:] {
 		line = uncounted(line)
 		w := min(200, a.kit.signsWidth(line, 25)+24)
 		p.box(x-w/2, y-17, w, 33, ink)
-		on := onDark
-		if line[0].Means == sim.SignBreaking {
-			on = onlyIn(lamp)
-		}
-		p.fittedSigns(line, x, y, 25, w-20, middle, on)
-		y += 34
+		p.fittedSigns(line, x, y, 25, w-20, middle, pick(e.Lands > 1 && e.Hits > 0, onlyIn(bone), onDark))
+		y += planRow
 	}
 }
 
@@ -499,19 +616,20 @@ func (a *app) strike(p pen) {
 		return
 	}
 	x, q := rankX(a.struck), p.faded(1-since/320)
-	q.glow(x, 420, 260, 460, hex("#bff4f7"), .8)
+	q.glow(x, 420, 260, 460, flash, .8)
+	q = q.to(0, 690).stretched(1, (690-a.ceiling())/690).to(0, -690) // from the very top
 	q.shape(white, x+34, 0, x-46, 330, x-4, 322, x-38, 690, x+58, 262, x+12, 272, x+70, 0)
 }
 
 // waiting is who's behind them, and who'll be getting back up.
 func (a *app) waiting(p pen) {
 	if n := len(a.view.Waiting); n > 0 {
-		p.plaque(sim.Signs{{Means: "them", N: n, Plus: true}}, 1850, 560, 30, ink, onDark)
-		a.zone(zone{id: "waiting", x: 1800, y: 535, w: 110, h: 50, tip: saying("Waiting for room", a.view.Waiting...)})
+		p.plaque(sim.Signs{{Means: "them", N: n, Plus: true}}, 1846, 96, 28, ink, onDark)
+		a.zone(zone{id: "waiting", x: 1791, y: 74, w: 110, h: 44, tip: saying("Waiting for room", a.view.Waiting...)})
 	}
 	if n := len(a.view.GettingUp); n > 0 {
-		p.plaque(sim.Signs{{Means: sim.SignDying, N: n}, {Means: sim.SignThen}, {Means: sim.SignGrowing}}, 1800, 610, 30, ink, onDark)
-		a.zone(zone{id: "rising", x: 1700, y: 585, w: 210, h: 50, tip: saying("Getting back up next turn, unless you defeat the others first", a.view.GettingUp...)})
+		p.plaque(sim.Signs{{Means: sim.SignDying, N: n}, {Means: sim.SignThen}, {Means: sim.SignGrowing}}, 1832, 142, 28, ink, onDark)
+		a.zone(zone{id: "rising", x: 1762, y: 120, w: 140, h: 44, tip: saying("Getting back up next turn, unless you defeat the others first", a.view.GettingUp...)})
 	}
 }
 
@@ -543,9 +661,9 @@ func (a *app) underfoot(p pen) {
 	for _, s := range slices.Backward(a.spots()) {
 		switch {
 		case a.from == "placed" && a.which == s.i:
-			p.glow(s.x, floor-30, 150, 130, lamp, .85)
+			p.glow(s.x, floor-40, 180, 160, lamp, .85)
 		case a.hot(s.id()):
-			p.glow(s.x, floor-30, 140, 120, pale, .4)
+			p.glow(s.x, floor-40, 170, 150, pale, .4)
 		}
 		a.standing(p, s)
 	}
@@ -553,7 +671,7 @@ func (a *app) underfoot(p pen) {
 
 // standing is one of them, or its card if nobody's drawn it.
 func (a *app) standing(p pen, s spot) {
-	const size, feet = 190.0, 200.0 / 240 // how far down the picture the floor is
+	const size, feet = 190.0 * bigger, 200.0 / 240 // how far down the picture the floor is
 	if img := a.kit.picture(placedArt(s.ID)); img != nil {
 		p.picture(img, s.x-size/2, floor-size*feet, size, size)
 		return
@@ -567,7 +685,7 @@ func placedArt(id sim.CardID) string { return "placed/" + string(id) }
 func (a *app) placed(p pen) {
 	for _, s := range a.spots() {
 		if s.Left > 0 {
-			p.signs(sim.Signs{{Means: sim.SignLater, N: s.Left}}, s.x-84-s.along, floor-78-s.along*1.2, 26, middle, onDark)
+			p.signs(sim.Signs{{Means: sim.SignLater, N: s.Left}}, s.x-92-s.along, floor-100-s.along*1.2, 26, middle, onDark)
 		}
 		a.placedZone(s)
 	}
@@ -605,7 +723,7 @@ func (a *app) emptyRanks(p pen) {
 		p.glow(x, floor+30, 110, 60, lamp, pick(a.aimedAt() == t.At, .8, .4))
 		p.dot(x, floor+40, 15, lamp)
 		p.dot(x, floor+40, 9, ink)
-		a.zone(zone{id: rankID(t.At), x: x - 105, y: 300, w: 210, h: 490, do: a.aimAt(t.At), drop: a.aimAt(t.At)})
+		a.zone(zone{id: rankID(t.At), x: x - 105, y: a.ceiling() + 70, w: 210, h: 720 - a.ceiling(), do: a.aimAt(t.At), drop: a.aimAt(t.At)})
 	}
 }
 
@@ -613,13 +731,15 @@ func (a *app) emptyRanks(p pen) {
 func (a *app) chains(p pen) {
 	for i, c := range a.view.Chains {
 		n := len(c.Done)
-		x, y := 406.0+float64(i)*210, 936.0
-		p.arrowed(x-100, y-20, 200, 40, 9, pale)
-		p.symbol(sim.SignChaining, x-70, y, 27, ink)
-		p.write(bold, 21, x-48, y, ink, left, fmt.Sprintf("%d/%d", n, n+len(c.Left)))
-		p.symbol(sim.SignThen, x+18, y, 15, ink)
-		p.symbol(sim.SignBonusCard, x+52, y, 30, p.kit.colour(sim.SignBonusCard, onPaper))
-		a.zone(zone{id: fmt.Sprintf("chain%d", i), x: x - 100, y: y - 20, w: 200, h: 40, tip: saying(c.Earns, "You've played "+strings.Join(c.Done, ", then "), "Next: "+strings.Join(c.Left, ", then "))})
+		each := 330 / float64(max(2, len(a.view.Chains)))
+		x, y := endAt+(float64(i)-float64(len(a.view.Chains)-1)/2)*each, 798.0
+		q := p.to(x, y).sized(min(.8, each/206)).to(-x, -y)
+		q.arrowed(x-100, y-20, 200, 40, 9, pale)
+		q.symbol(sim.SignChaining, x-70, y, 27, ink)
+		q.write(bold, 25, x-48, y, ink, left, fmt.Sprintf("%d/%d", n, n+len(c.Left)))
+		q.symbol(sim.SignThen, x+18, y, 15, ink)
+		q.symbol(sim.SignBonusCard, x+52, y, 30, p.kit.colour(sim.SignBonusCard, onPaper))
+		a.zone(zone{id: fmt.Sprintf("chain%d", i), x: x - each/2, y: y - 20, w: each, h: 40, tip: saying(c.Earns, "You've played "+strings.Join(c.Done, ", then "), "Next: "+strings.Join(c.Left, ", then "))})
 	}
 }
 
@@ -630,11 +750,12 @@ func (a *app) arrow(p pen) {
 		return
 	}
 	x, y := a.heldAt()
-	u, v := a.in.x, a.in.y
+	u, v, way := a.in.x, a.in.y, 1.0
 	if at := a.aimedAt(); at >= 0 {
-		u, v = rankX(at)-54, 575
+		way = pick(x > rankX(at), -1.0, 1) // from the side the card's on
+		u, v = rankX(at)-80*way, floor-128+a.lowered()
 	}
-	if math.Hypot(u-x, v-y) < 60 || v > 800 {
+	if math.Hypot(u-x, v-y) < 60 || v > 780+a.spare() {
 		return
 	}
 	bend := (u - x) * .1
@@ -644,8 +765,8 @@ func (a *app) arrow(p pen) {
 	}{{20, ink}, {10, lamp}} {
 		p.bow(x, y, u, v, bend, each.thick, each.c)
 	}
-	p.shape(ink, u-14, v-38, u+48, v, u-14, v+38)
-	p.shape(lamp, u-6, v-26, u+37, v, u-6, v+26)
+	p.shape(ink, u-14*way, v-38, u+48*way, v, u-14*way, v+38)
+	p.shape(lamp, u-6*way, v-26, u+37*way, v, u-6*way, v+26)
 }
 
 // bow is a dashed line that leaves upwards and arrives sideways.
@@ -665,15 +786,15 @@ func (p pen) bow(x, y, u, v, bend, thick float64, c color.RGBA) {
 // heldAt is the top of the card you're holding.
 func (a *app) heldAt() (x, y float64) {
 	if a.from == "ability" {
-		return abilityX + 44, 960
+		return a.abilityX() + gearSize/2, gearY + a.spare()
 	}
 	if a.from == "hand" && a.which < len(a.sprites) {
 		s := a.sprites[a.which]
 		return s.x, s.y - cardHigh*s.k
 	}
 	if a.from == "placed" && a.which < len(a.view.Placed) {
-		return rankX(a.view.Placed[a.which].At), floor - 90
+		return rankX(a.view.Placed[a.which].At), floor - 110 + a.lowered()
 	}
 	n := len(a.view.Equipped)
-	return gearX(a.which, n) + gearStep(n)/2, 960
+	return gearX(a.which, n) + gearStep(n)/2, gearY + a.spare()
 }

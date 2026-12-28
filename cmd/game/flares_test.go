@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hajimehoshi/ebiten/v2"
+
 	"knifedrop/internal/check"
 	"knifedrop/look"
 	"knifedrop/sim"
@@ -116,6 +118,27 @@ func TestEffectsFaceTheRightWay(t *testing.T) {
 	check.ErrorIf(t, turned("debug_blade", them) == turned("debug_pull", them), "a pull goes the same way as a push")
 }
 
+// Something on a person's own picture is drawn with them, however much is moving.
+func TestAnEffectOnSomeonesPicture(t *testing.T) {
+	for name, still := range map[string]bool{"as usual": false, "less movement": true} {
+		t.Run(name, func(t *testing.T) {
+			a := fighting(t, `"hand":[],"enemies":[{"id":"debug_ogre","at":"r1"}]`)
+			a.w, a.h, a.prefs.Still = wide, high, still
+			them := a.view.Enemies[0].Num
+			a.flareOn("debug_blade", them)
+			a.Draw(ebiten.NewImage(wide, high))
+			check.ErrorIf(t, a.kit.mirror != nil, "nothing's on their picture yet")
+			for _, who := range []sim.Subject{sim.You, them} {
+				a.flareOn("debug_glint", who)
+				got := a.flares[len(a.flares)-1].on
+				check.ErrorIf(t, got != who, "it's on %d, and not %d", got, who)
+			}
+			a.Draw(ebiten.NewImage(wide, high))
+			check.ErrorIf(t, a.kit.mirror == nil, "it wasn't drawn")
+		})
+	}
+}
+
 func TestLessMovementHasNoSparks(t *testing.T) {
 	for name, still := range map[string]bool{"as usual": false, "less movement": true} {
 		t.Run(name, func(t *testing.T) {
@@ -124,6 +147,34 @@ func TestLessMovementHasNoSparks(t *testing.T) {
 			all := a.flared(t, `{"play":"debug_hit","at":"r1"}`)
 			check.ErrorIf(t, len(all) != 1 || (len(all[0].sparks) == 0) != still, "it showed %+v", all)
 		})
+	}
+}
+
+// A picture is gone by the end, and it's never bigger than its effect says.
+func TestAPictureGrowsAndFades(t *testing.T) {
+	last := 0.0
+	for _, at := range []float64{0, .1, .2, .3, .5, .6} {
+		size, seen := appears(at)
+		check.ErrorIf(t, size < last || size > 1, "at %v it's %v, and it was %v", at, size, last)
+		check.ErrorIf(t, at >= .3 && seen != 1, "at %v you can see %v of it", at, seen)
+		last = size
+	}
+	_, first := appears(0)
+	_, end := appears(1)
+	check.ErrorIf(t, first != 0 || end > .001 || last != 1, "it starts at %v, ends at %v and grows to %v", first, end, last)
+}
+
+// You can gain block as you hit someone, and then step back.
+func TestAPictureMovesWithWhoeverItIsOn(t *testing.T) {
+	a := fighting(t, `"hand":[],"enemies":[{"id":"debug_ogre","at":"r1"}]`)
+	you := a.people[sim.You]
+	for id, want := range map[string]float64{"debug_picture": -260, "debug_shine": 0} {
+		you.lunge = 300
+		a.flareOn(id, sim.You)
+		you.lunge = 40
+		p := a.following(pen{}, a.flares[len(a.flares)-1])
+		moved, _ := p.m.Apply(0, 0)
+		check.ErrorIf(t, moved != want, "%s moved %v, and not %v", id, moved, want)
 	}
 }
 

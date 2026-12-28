@@ -64,16 +64,46 @@ type flier struct {
 
 // Where things are in a fight.
 const (
-	floor   = 696.0
-	youAt   = 300.0
-	youTall = 235.0
-	foeTall = 205.0
-	drawX   = 1770.0
-	discX   = 1872.0
-	pilesY  = 926.0
+	floor      = 696.0
+	youAt      = 330.0
+	youTall    = 300.0
+	foeTall    = 262.0
+	ranksApart = 210.0 // from one rank to the next
+	drawX      = 1680.0
+	discX      = 1800.0
+	pilesY     = 850.0
+
+	strolling = 235.0 // how tall you are when it isn't a fight, so you fit in with a camp or a stall
+	drawnFor  = 205.0 // how tall an enemy was when the effects were drawn
+	bigger    = foeTall / drawnFor
+	reach     = 165 * bigger // how far from someone you stop, to hit them
 )
 
-func rankX(at sim.Rank) float64 { return 700 + 215*float64(at) }
+func rankX(at sim.Rank) float64 { return 700 + ranksApart*float64(at) }
+
+// lift is how much higher everyone stands than the floor that's painted in a hall, so there's room for your
+// things under them. A tall window has room to spare, so there they stand lower, and the turns to come spread
+// out over them.
+const lift = 24.0
+
+// lowered is how far down the whole stage moves.
+func (a *app) lowered() float64 {
+	if a.where() != "fight" {
+		return 0
+	}
+	return a.spare() - lift
+}
+
+// ceiling is the top of the window, from the stage.
+func (a *app) ceiling() float64 { return -a.spare() - a.lowered() }
+
+// rungY is where a plan hangs, by how many turns until it lands.
+func (a *app) rungY(lands int) float64 { return a.rung(min(len(rungs), max(1, lands)) - 1) }
+
+// rung is where one of the lines is. The first is always just over everyone's heads.
+func (a *app) rung(i int) float64 {
+	return rungs[i] - 2*a.spare()*float64(i)/float64(len(rungs)-1)
+}
 
 func (a *app) you() *actor { return a.people[sim.You] }
 
@@ -275,7 +305,7 @@ func (a *app) moveFight() {
 
 // hang lets a plan down to the line it's on.
 func (a *app) hang(e player.Enemy) {
-	goal := rungY(e.Lands)
+	goal := a.rungY(e.Lands)
 	if at, ok := a.signsAt[e.Num]; ok {
 		a.signsAt[e.Num] = at + (goal-at)*min(1, a.dt/110)
 		return
@@ -306,7 +336,7 @@ func (a *app) rising(p pen) {
 	for _, f := range a.fliers {
 		a.camera.beside(p).flier(f, a.now)
 	}
-	p = a.camera.through(p)
+	p = a.camera.through(p.to(0, a.lowered()))
 	for _, f := range a.floats {
 		t := (a.now - f.since) / floatTakes
 		pop := 1 + .5*max(0, 1-(a.now-f.since)/130)

@@ -16,7 +16,7 @@ import (
 func (a *app) own(p pen) {
 	v := a.view
 	a.dusk(p, 300, 420)
-	a.zone(zone{id: "away", w: wide, h: high, do: a.putFragmentBack})
+	a.everywhere("away", a.putFragmentBack)
 	p.puppet(a.you().puppet, a.you().pose, 486, 400, 270)
 	y := a.whoYouWere(p, v.Class, 100)
 	if len(v.Others) > 0 {
@@ -72,7 +72,7 @@ func (a *app) imbueSlots(p pen, y float64) float64 {
 	p.write(bold, 32, 44, y, bone, left, fmt.Sprintf("Imbue slots: %d of %d used", v.Imbued, v.ImbueSlots))
 	for i := range v.ImbueSlots {
 		x, at := 64+float64(i%10)*52, y+52+float64(i/10)*50
-		p.symbol(sim.SignImbuing, x, at, 40, pick(i < v.Imbued, hex("#86e0e6"), slate))
+		p.symbol(sim.SignImbuing, x, at, 40, pick(i < v.Imbued, aqua, slate))
 	}
 	if v.ImbueSlots == 0 {
 		return y + 28 + p.paragraph(plain, 23, 44, y+28, 540, fog, left, "Beat an elite to get your first slot. You can also buy them from merchants.")
@@ -100,7 +100,7 @@ func (a *app) shard(p pen, id string, f player.Fragment, x, y, w float64, chosen
 	const h = 116.0
 	p.notched(x, y, w, h, 14, pick(chosen, lamp, pick(a.hot(id), pale, slate)))
 	p.notched(x+4, y+4, w-8, h-8, 12, ink)
-	p.symbol(sim.SignFragment, x+52, y+h/2, 58, hex("#bfe9f2"))
+	p.symbol(sim.SignFragment, x+52, y+h/2, 58, shard)
 	p.fitted(bold, 29, x+98, y+28, w-230, bone, left, f.Name)
 	p.fitted(label, 21, x+w-18, y+28, 120, lamp, right, f.Class)
 	p.fittedParagraphLeft(22, x+98, y+48, w-118, 62, pale, sentence(f.Text))
@@ -186,9 +186,9 @@ func (box gridBox) fit(n int) func(pen, int, bool) (float64, float64, float64) {
 
 // dusk is the stone behind anything that isn't in the dungeon, with a light on it.
 func (a *app) dusk(p pen, x, y float64) {
-	p.box(0, 0, wide, high, dusk)
+	a.veil(p, dusk)
 	p.picture(a.kit.picture("halls/rays"), x-2560, y-1440, 5120, 2880)
-	p.glow(x, y, 900, 760, hex("#ff9c4a"), .28+a.dawdle(.03, 700))
+	p.glow(x, y, 900, 760, ember, .28+a.dawdle(.03, 700))
 }
 
 // bigButton has words on it, with its middle at x, y.
@@ -199,7 +199,7 @@ func (a *app) bigButton(p pen, id string, x, y float64, means, words string, mai
 	if main {
 		c, on = pick(a.hot(id), pale, lamp), ink
 	} else {
-		p.arrowed(x-w/2-6, y-tall/2-6, w+12, tall+12, 24, hex("#4a4278"))
+		p.arrowed(x-w/2-6, y-tall/2-6, w+12, tall+12, 24, ridge)
 	}
 	p.arrowed(x-w/2, y-tall/2, w, tall, 21, c)
 	p.symbol(means, x-w/2+66, y, 48, on)

@@ -19,6 +19,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -82,32 +83,38 @@ func (e effect) save(to string) error {
 		if n > 0 {
 			name = fmt.Sprintf("%s-%d", e.name, n+1)
 		}
-		w := e.finished(n)
-		fmt.Printf("%-26s %5.2fs\n", name, w.seconds())
-		if err := write(filepath.Join(to, name+".wav"), wavFile(w)); err != nil {
+		left, right := e.finished(n)
+		fmt.Printf("%-26s %5.2fs\n", name, left.seconds())
+		if err := write(filepath.Join(to, name+".wav"), wavFile(left, right)); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// finished is as loud as it should be.
-func (e effect) finished(take int) wave {
+// finished is what you hear, wherever it is, and as loud as it should be.
+func (e effect) finished(take int) (left, right wave) {
 	seed := uint64(take)
 	for _, c := range e.name {
 		seed = seed*31 + uint64(c)
 	}
-	w := e.make(rand.New(rand.NewPCG(seed, 1))).high(steady(30))
-	return w.times(fromDecibels(e.loud - w.loudness(.05))).tamed().trimmed().eased()
+	left, right = e.where.around(e.make(rand.New(rand.NewPCG(seed, 1))).high(steady(30)))
+	k := fromDecibels(e.loud - middle(left, right).loudness(.05))
+	left, right = left.times(k).tamed(), right.times(k).tamed()
+	n := middle(left, right).lasts()
+	return left[:n].eased(), right[:n].eased()
 }
 
-// trimmed cuts off the end, once it's too quiet to hear next to the rest.
-func (w wave) trimmed() wave {
-	n, quiet := len(w), slicesMax(w)*.004
+// middle is both sides together.
+func middle(left, right wave) wave { return slices.Clone(left).plus(0, right, 1).times(.5) }
+
+// lasts is how many samples there are before it's too quiet to hear next to the rest.
+func (w wave) lasts() int {
+	n, quiet := min(len(w), samples(4.9)), slicesMax(w)*.006
 	for n > samples(.03) && math.Abs(w[n-1]) < quiet {
 		n--
 	}
-	return w[:n]
+	return n
 }
 
 func (s *score) file() string { return "music/" + s.name }

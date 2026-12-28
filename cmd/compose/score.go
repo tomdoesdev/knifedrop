@@ -104,10 +104,12 @@ func pitch(name string) float64 {
 	return 440 * math.Pow(2, (float64(steps)-9)/12+number(rest)-4)
 }
 
-// chords are how each one's spread over the strings, from the lowest.
+// chords are how each one's spread over the strings, from the lowest. Most of them have nothing to do
+// with each other, which is why it never feels as if you're getting anywhere.
 var chords = map[string]string{
-	"dm": "d3 a3 d4 f4", "bb": "bb2 f3 bb3 d4", "gm": "g2 d3 bb3 d4", "f": "f2 c3 a3 c4", "a": "a2 e3 a3 c#4",
-	"c": "c3 g3 c4 e4", "eb": "eb3 bb3 eb4 g4", "d": "d3 a3 d4 f#4", "g": "g2 d3 b3 d4", "bm": "b2 f#3 b3 d4", "em": "e2 b2 e3 g3",
+	"dm": "d3 a3 d4 f4", "ddim": "d3 ab3 d4 f4", "eb": "eb3 bb3 eb4 g4", "ebm": "eb3 bb3 eb4 gb4", "fm": "f2 c3 ab3 c4",
+	"gm": "g2 d3 bb3 d4", "abm": "ab2 eb3 ab3 b3", "a": "a2 e3 a3 c#4", "bb": "bb2 f3 bb3 d4", "bbm": "bb2 f3 bb3 db4",
+	"bdim": "b2 f3 b3 d4", "c": "c3 g3 c4 e4", "d": "d3 a3 d4 f#4",
 }
 
 // picked plays the strings of each chord one at a time. order is which of them, from 1, and
@@ -229,7 +231,7 @@ func (s *score) mix() (left, right wave) {
 		}
 		s.seat(p, r, left, right, sent)
 	}
-	l, r := newRoom(1, s.hall, .42).echoes(sent.high(steady(170)), 0)
+	l, r := newRoom(1.5, s.hall, .52).echoes(sent.high(steady(170)), 0)
 	return left.plus(0, l, 1), right.plus(0, r, 1)
 }
 

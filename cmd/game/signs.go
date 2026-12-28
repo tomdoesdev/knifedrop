@@ -118,9 +118,9 @@ func (p pen) sign(s sim.Sign, x, y, size float64, on ground) {
 
 // coin is something that stays on someone. The edge says if it's good for them.
 func (p pen) coin(s sim.Sign, x, y, size float64) {
-	r, rim, fill := size*coinWide/2, red, hex("#ffd9d0")
+	r, rim, fill := size*coinWide/2, red, coinBad
 	if s.Good {
-		rim, fill = blue, hex("#dcefff")
+		rim, fill = blue, coinGood
 	}
 	p.dot(x, y, r+size*.07, rim)
 	p.dot(x, y, r, ink)

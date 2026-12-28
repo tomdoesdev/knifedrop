@@ -24,6 +24,7 @@ type kit struct {
 	cards   album[string] // whole cards
 	key     []byte        // for looking one up, to use again
 	bench   *ebiten.Image // where cards are put together
+	mirror  *ebiten.Image // where someone's drawn, for an effect that's on their own picture
 	edged   album[engraving]
 	spare   mesh                      // for whichever shape's being drawn
 	outline outline                   // reused until the next shape

@@ -32,7 +32,7 @@ func cents(w wave, hz float64) float64 {
 
 // A string is a loop of noise, so if its length's a little wrong, it's out of tune with everyone.
 func TestEveryoneIsInTune(t *testing.T) {
-	voices := map[string]voice{"lute": lute, "dulcimer": dulcimer, "bass": bass, "viol": viol, "horn": horn, "bell": bell, "glass": glass, "pizz": pizz, "pipe": pipe}
+	voices := map[string]voice{"lute": lute, "dulcimer": dulcimer, "bass": bass, "viol": viol, "horn": horn, "bell": bell, "glass": glass, "pipe": pipe, "organ": organ, "wail": wail}
 	for name, v := range voices {
 		for _, note := range []string{"d3", "a3", "f4", "d5"} {
 			if off := cents(v(testRand(), pitch(note), 1, .7), pitch(note)); math.Abs(off) > 8 {
@@ -88,21 +88,26 @@ func TestEffectsCanBeHeard(t *testing.T) {
 		t.Run(e.name, func(t *testing.T) {
 			t.Parallel()
 			for take := range e.takes {
-				e.check(t, e.finished(take))
+				left, right := e.finished(take)
+				e.check(t, left, right)
 			}
 		})
 	}
 }
 
-func (e effect) check(t *testing.T, w wave) {
+func (e effect) check(t *testing.T, left, right wave) {
 	t.Helper()
+	if slices.Equal(left, right) || len(left) != len(right) {
+		t.Error("it isn't anywhere: both sides are the same")
+	}
+	w := middle(left, right)
 	if got := w.loudness(.05); math.IsNaN(got) || math.Abs(got-e.loud) > 2.5 {
 		t.Errorf("it's %.1f dB, and should be %.1f", got, e.loud)
 	}
 	if w.seconds() > 5 {
 		t.Errorf("it's %.1f seconds long", w.seconds())
 	}
-	if most := math.Max(slices.Max(w), -slices.Min(w)); most >= 1 {
+	if most := max(slices.Max(left), -slices.Min(left), slices.Max(right), -slices.Min(right)); most >= 1 {
 		t.Errorf("it's too loud for the file, at %.2f", most)
 	}
 	if last := math.Abs(w[len(w)-1]); last > .002 {

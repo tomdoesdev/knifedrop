@@ -41,6 +41,9 @@ effect { id = "debug_arrow", shader = "arrow", colour = "#ffffff", takes = 200, 
 effect { id = "debug_shout", shader = "rings", colour = "#ffffff", takes = 200, size = 100, sound = "joined" }
 effect { id = "debug_blade", shader = "slash", colour = "#ffffff", takes = 200, size = 100 }
 effect { id = "debug_shine", shader = "rise", colour = "#ffffff", takes = 200, size = 100 }
+effect { id = "debug_glint", shader = "glint", colour = "#ffffff", takes = 200, size = 100, skin = true }
+effect { id = "debug_picture", picture = "debug", colour = "#ffffff", takes = 200, size = 100 }
+effect { id = "debug_halo", shader = "glint", picture = "debug", colour = "#ffffff", takes = 200, size = 100, skin = true, full = 1 }
 effect { id = "debug_pull", shader = "gust", colour = "#ffffff", takes = 200, size = 100, back = true }
 effect { id = "debug_guarded", shader = "shields", colour = "#ffffff", takes = 200, size = 100, solid = true, full = 1, link = { shader = "tether", colour = "#ffffff", size = 90, takes = 200 } }
 card { id = "debug_three_hits", moves = { "jab", "cross", "hook" } }
@@ -49,6 +52,7 @@ card { id = "debug_sweep", moves = { "kick" }, target = "debug_blade", self = "d
 card { id = "debug_block", moves = { "brace" }, self = "debug_shine" }
 aura { id = "debug_cleaving", hurts = "debug_jump" }
 aura { id = "debug_guarded", lasts = "debug_guarded" }
+aura { id = "debug_haloed", lasts = "debug_halo" }
 enemy { id = "debug_rat", attack = { moves = { "bite" }, target = "debug_blade" } }
 enemy { id = "debug_goblin", attack = { moves = { "shoot" }, between = "debug_arrow", target = "debug_blade" } }
 enemy { id = "debug_drummer", prepare = { moves = { "drum" }, self = "debug_shout" } }
@@ -256,7 +260,7 @@ func TestYourHandMovesWithoutBeingDrawn(t *testing.T) {
 		a.move()
 	}
 	for i, s := range a.sprites {
-		if x, y, _, _, _ := a.inFan(i); math.Hypot(s.x-x, s.y-y) > 1 {
+		if x, y, _, _, _ := a.inRow(i); math.Hypot(s.x-x, s.y-y) > 1 {
 			t.Errorf("card %d is at %.0f, %.0f after a second, and not %.0f, %.0f", i, s.x, s.y, x, y)
 		}
 	}

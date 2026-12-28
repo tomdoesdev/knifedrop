@@ -1,0 +1,42 @@
+//kage:unit pixels
+
+package main
+
+// Blood thrown out of a wound, in long drops that fly up and fall. cmd/game/flares.go says what custom is.
+
+var Bright vec3 // the colour of the lightest part
+
+func hash(n float) float { return fract(sin(n*127.1) * 43758.5453) }
+
+// joined is 2 shapes that run into each other, like drops do. Each is how far inside it a point is.
+func joined(a, b, k float) float {
+	h := max(k-abs(a-b), 0) / k
+	return max(a, b) + h*h*k*.25
+}
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t, seed := vec2(custom.x*2-1, custom.y), custom.z, floor(custom.w*10)
+	fine := fwidth(custom.y)
+	out := 1 - pow(1-min(1, t*1.7), 2)
+	gone := smoothstep(.45, 1, t)
+	d := (.13+.03*sin(atan2(p.y, p.x)*5+seed))*min(1, t*8)*(1-smoothstep(.08, .4, t)) - length(p)
+	for i := 0; i < 10; i++ {
+		n := float(i)
+		// Mostly up, and away from whoever did it.
+		a := -2.75 + 2.9*(n+hash(n+seed))/10
+		far := (.45 + .5*hash(n*3+seed)) * out
+		head := vec2(cos(a)*-1, sin(a)) * far
+		head.y += .55 * t * t
+		tail := vec2(cos(a)*-1, sin(a)) * far * (.1 + .62*smoothstep(0, .8, t))
+		tail.y += .45 * t * t
+		big := (.038 + .045*hash(n*7+seed)) * min(1, t*5) * (1 - gone)
+		along := clamp(dot(p-tail, head-tail)/max(dot(head-tail, head-tail), .0001), 0, 1)
+		d = joined(d, big*(.25+.75*along)-length(p-mix(tail, head, along)), .07)
+	}
+	line := .015 * (1 - .4*gone)
+	lit := d + dot(p, vec2(-.02, -.03))
+	c := mix(color.rgb*.55, color.rgb, step(.024, lit))
+	c = mix(c, Bright, step(.044, d+dot(p-vec2(0, 0), vec2(-.05, -.07))))
+	c = mix(vec3(.043, .035, .047), c, smoothstep(line-fine, line+fine, d))
+	return vec4(c, 1) * color.a * smoothstep(-fine, fine, d) * (1 - smoothstep(.88, .96, t))
+}
