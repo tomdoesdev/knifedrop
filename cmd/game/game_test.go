@@ -15,6 +15,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"knifedrop/headless"
+	"knifedrop/internal/check"
 	"knifedrop/player"
 	"knifedrop/session"
 	"knifedrop/sim"
@@ -40,6 +41,9 @@ effect { id = "debug_arrow", shader = "arrow", colour = "#ffffff", takes = 200, 
 effect { id = "debug_shout", shader = "rings", colour = "#ffffff", takes = 200, size = 100, sound = "joined" }
 effect { id = "debug_blade", shader = "slash", colour = "#ffffff", takes = 200, size = 100 }
 effect { id = "debug_shine", shader = "rise", colour = "#ffffff", takes = 200, size = 100 }
+effect { id = "debug_glint", shader = "glint", colour = "#ffffff", takes = 200, size = 100, skin = true }
+effect { id = "debug_picture", picture = "debug", colour = "#ffffff", takes = 200, size = 100 }
+effect { id = "debug_halo", shader = "glint", picture = "debug", colour = "#ffffff", takes = 200, size = 100, skin = true, full = 1 }
 effect { id = "debug_pull", shader = "gust", colour = "#ffffff", takes = 200, size = 100, back = true }
 effect { id = "debug_guarded", shader = "shields", colour = "#ffffff", takes = 200, size = 100, solid = true, full = 1, link = { shader = "tether", colour = "#ffffff", size = 90, takes = 200 } }
 card { id = "debug_three_hits", moves = { "jab", "cross", "hook" } }
@@ -48,6 +52,7 @@ card { id = "debug_sweep", moves = { "kick" }, target = "debug_blade", self = "d
 card { id = "debug_block", moves = { "brace" }, self = "debug_shine" }
 aura { id = "debug_cleaving", hurts = "debug_jump" }
 aura { id = "debug_guarded", lasts = "debug_guarded" }
+aura { id = "debug_haloed", lasts = "debug_halo" }
 enemy { id = "debug_rat", attack = { moves = { "bite" }, target = "debug_blade" } }
 enemy { id = "debug_goblin", attack = { moves = { "shoot" }, between = "debug_arrow", target = "debug_blade" } }
 enemy { id = "debug_drummer", prepare = { moves = { "drum" }, self = "debug_shout" } }
@@ -58,17 +63,11 @@ enemy { id = "debug_skeleton_mage", prepare = { moves = { "cast" }, self = "none
 func newTestApp(t *testing.T) *app {
 	t.Helper()
 	t.Chdir("../..") // where assets is
-	if err := session.LoadDebugContent(); err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, session.LoadDebugContent())
 	files, err := session.Assets("look")
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	k, err := newKit(debugMoves{files})
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	return newApp(k, t.TempDir(), 1)
 }
 
@@ -76,14 +75,10 @@ func newTestApp(t *testing.T) *app {
 func steps(t *testing.T) (first headless.Line, rest []string) {
 	t.Helper()
 	b, err := os.ReadFile(strings.TrimPrefix(wholeRun, "../../"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	for lines := bufio.NewScanner(strings.NewReader(string(b))); lines.Scan(); {
 		l, err := headless.Parse(lines.Bytes())
-		if err != nil {
-			t.Fatal(err)
-		}
+		check.NoError(t, err)
 		switch {
 		case l.Run != nil:
 			first = l
@@ -116,22 +111,16 @@ func TestTheScreenCatchesUp(t *testing.T) {
 	a := newTestApp(t)
 	first, rest := steps(t)
 	s, err := session.New(a.dir, *first.Run)
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	a.enter(s)
 	recorded, err := session.New(t.TempDir(), *first.Run)
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	for i, line := range rest {
 		a.catchUpWith(t, recorded, i, line)
 	}
 	// Keep victory coverage even if a replacement recording ends in defeat
 	// and agrees with its own final assertions.
-	if recorded.Run.Outcome != sim.Won {
-		t.Errorf("%s needs a winning run, got %s", wholeRun, recorded.Run.Outcome)
-	}
+	check.ErrorIf(t, recorded.Run.Outcome != sim.Won, "%s needs a winning run, got %s", wholeRun, recorded.Run.Outcome)
 	if a.where() != "end" {
 		t.Errorf("it finished at %q, and not at the end", a.where())
 	}
@@ -168,9 +157,7 @@ func (a *app) catchUpWith(t *testing.T, recorded *session.Session, i int, line s
 func play(t *testing.T, s *session.Session, line string) headless.Line {
 	t.Helper()
 	l, err := headless.Parse([]byte(line))
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	if _, err := s.Play(l); err != nil {
 		t.Fatalf("%s: %v", line, err)
 	}
@@ -184,9 +171,7 @@ func beatRats(t *testing.T) controls {
 	c := newBoard(t, bringing, headless.DelveSetup{ID: "debug_dungeon", Shape: &sim.Board{Wide: 1, Floors: 3}, Row: []string{"rats[debug_rat+debug_rat]", "quiet_corner", "rats[debug_rat+debug_rat]"}, Links: [][]int{{1}, {1}}})
 	c.script = nil
 	for _, line := range []string{`{"select":1}`, `{"select":2}`, `{"select":3}`, `{"commit":true}`, `{"activate":"debug_sword"}`, `{"play":"debug_sword_swing"}`, `{"pick":"none"}`} {
-		if err := c.line(line, false); err != nil {
-			t.Fatal(err)
-		}
+		check.NoError(t, c.line(line, false))
 		c.finish(t)
 	}
 	for range 2 {
@@ -209,9 +194,7 @@ func TestWalkingStraightToTheNextFight(t *testing.T) {
 
 func (a *app) checkView(t *testing.T) {
 	t.Helper()
-	if !reflect.DeepEqual(a.view, player.Look(a.session.Run)) {
-		t.Fatalf("round %d: the screen isn't showing how things stand", a.view.Round)
-	}
+	check.FatalIf(t, !reflect.DeepEqual(a.view, player.Look(a.session.Run)), "round %d: the screen isn't showing how things stand", a.view.Round)
 }
 
 // checkStage makes sure there's one person for everyone in the fight.
@@ -221,13 +204,9 @@ func (a *app) checkStage(t *testing.T) {
 		return
 	}
 	for _, e := range a.view.Enemies {
-		if a.people[e.Num] == nil {
-			t.Errorf("there's nobody standing where %s should be", e.Name)
-		}
+		check.ErrorIf(t, a.people[e.Num] == nil, "there's nobody standing where %s should be", e.Name)
 	}
-	if len(a.people) != len(a.view.Enemies)+1 {
-		t.Errorf("there are %d people on the stage, and %d enemies", len(a.people), len(a.view.Enemies))
-	}
+	check.ErrorIf(t, len(a.people) != len(a.view.Enemies)+1, "there are %d people on the stage, and %d enemies", len(a.people), len(a.view.Enemies))
 }
 
 // checkDrawing makes sure that drawing the screen doesn't move anything on it, or do anything.
@@ -253,19 +232,11 @@ func TestNothingIsDrawnTwice(t *testing.T) {
 		a.Draw(screen)
 		return a.kit.cards.drawn != before
 	}
-	if !draws(screen) || draws(screen) {
-		t.Error("it should be drawn the first time, and not the second")
-	}
-	if len(a.ptr.last) == 0 {
-		t.Error("you should still be able to press what's on it")
-	}
+	check.ErrorIf(t, !draws(screen) || draws(screen), "it should be drawn the first time, and not the second")
+	check.ErrorIf(t, len(a.ptr.last) == 0, "you should still be able to press what's on it")
 	a.now++
-	if !draws(screen) {
-		t.Error("it's later, so it should be drawn again")
-	}
-	if !draws(ebiten.NewImage(wide, high)) {
-		t.Error("it's a new screen, so it's empty until it's drawn")
-	}
+	check.ErrorIf(t, !draws(screen), "it's later, so it should be drawn again")
+	check.ErrorIf(t, !draws(ebiten.NewImage(wide, high)), "it's a new screen, so it's empty until it's drawn")
 }
 
 // moving is where everything that moves has got to.
@@ -289,21 +260,17 @@ func TestYourHandMovesWithoutBeingDrawn(t *testing.T) {
 		a.move()
 	}
 	for i, s := range a.sprites {
-		if x, y, _, _, _ := a.inFan(i); math.Hypot(s.x-x, s.y-y) > 1 {
+		if x, y, _, _, _ := a.inRow(i); math.Hypot(s.x-x, s.y-y) > 1 {
 			t.Errorf("card %d is at %.0f, %.0f after a second, and not %.0f, %.0f", i, s.x, s.y, x, y)
 		}
 	}
-	if len(a.sprites) != len(a.view.Hand) {
-		t.Errorf("there are %d cards on the screen, and %d in your hand", len(a.sprites), len(a.view.Hand))
-	}
+	check.ErrorIf(t, len(a.sprites) != len(a.view.Hand), "there are %d cards on the screen, and %d in your hand", len(a.sprites), len(a.view.Hand))
 }
 
 func TestSkippingShowsTheSame(t *testing.T) {
 	a := newTestApp(t)
 	s, err := session.Start(a.dir, 3, headless.Choice{})
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	a.enter(s)
 	for range 400 {
 		legal := s.Run.Legal()
@@ -333,12 +300,8 @@ func TestCardsInYourHandKeepTheirPlace(t *testing.T) {
 	hand("debug_chain_hit", "debug_blind", "debug_chain_hit")
 	first, sand, last := a.sprites[0], a.sprites[1], a.sprites[2]
 	hand("debug_chain_hit", "debug_chain_hit", "debug_weave")
-	if a.sprites[0] != first || a.sprites[1] != last {
-		t.Error("the cards you kept should be the same ones")
-	}
-	if len(a.fliers) != 1 || a.sprites[2] == sand {
-		t.Error("the one that went should have flown off")
-	}
+	check.ErrorIf(t, a.sprites[0] != first || a.sprites[1] != last, "the cards you kept should be the same ones")
+	check.ErrorIf(t, len(a.fliers) != 1 || a.sprites[2] == sand, "the one that went should have flown off")
 }
 
 func TestScriptSteps(t *testing.T) {

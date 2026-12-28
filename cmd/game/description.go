@@ -31,39 +31,21 @@ func (l descriptionLines) height() float64 { return l.size * lineHigh * float64(
 func joinedWords(words sim.Description) sim.Description {
 	var joined sim.Description
 	for _, span := range words {
-		if len(joined) == 0 {
+		n := len(joined)
+		switch {
+		case n == 0, span.Icon != "":
 			joined = append(joined, span)
-			continue
+		case joined[n-1].Icon == "":
+			joined[n-1].Text += span.Text
+		default:
+			// A period after an icon must never wrap onto its own line.
+			if rest, end := strings.CutPrefix(span.Text, "."); end {
+				span.Text = "\n" + strings.TrimLeft(rest, " \n")
+			}
+			joined = append(joined, span)
 		}
-		prev := &joined[len(joined)-1]
-		if runsOn(*prev, span) {
-			prev.Text += span.Text
-			continue
-		}
-		joined = append(joined, after(*prev, span))
 	}
 	return joined
-}
-
-// runsOn is whether two spans look the same, so they can be one.
-func runsOn(a, b sim.Span) bool { return a.Icon == "" && b.Icon == "" }
-
-// after is a span that follows another.
-func after(prev, span sim.Span) sim.Span {
-	if prev.Icon != "" && span.Icon == "" {
-		span.Text = afterIcon(span.Text)
-	}
-	return span
-}
-
-// An icon can finish the line itself. Start the next sentence below
-// it so a full stop can never wrap onto a line of its own.
-func afterIcon(text string) string {
-	rest, end := strings.CutPrefix(text, ".")
-	if !end {
-		return text
-	}
-	return "\n" + strings.TrimLeft(rest, " \n")
 }
 
 // descriptionLayout measures the same runs used to paint a card and its tip.
@@ -174,13 +156,13 @@ const bonusPad = .16
 // inline keeps the original symbol shape when highlighting a bonus.
 func (p pen) inline(w inlineWord, x, y, size, room float64) {
 	if w.Icon == "" {
-		p.fitted(label, size, x, y, room, ink, left, w.Text)
+		p.fitted(label, size, x, y, room, cardWords, left, w.Text)
 		return
 	}
-	c := p.kit.colour(w.Icon, onPaper)
+	c := p.kit.colour(w.Icon, onDark)
 	if w.Boosted {
-		p.notched(x, y-size*.55, w.width, size*1.1, size*.18, hex("#e3d4ff"))
-		c = p.kit.colour(sim.SignBonusCard, onPaper)
+		p.notched(x, y-size*.55, w.width, size*1.1, size*.18, cardBoost)
+		c = p.kit.colour(sim.SignBonusCard, onDark)
 		x += bonusPad * size
 		w.width -= 2 * bonusPad * size
 	}

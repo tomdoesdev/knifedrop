@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"knifedrop/internal/check"
 )
 
 const (
@@ -250,9 +252,7 @@ func TestTextComesFromTheNumbers(t *testing.T) {
 func useScript(t *testing.T, script string) (f *Fight, failed any) {
 	t.Helper()
 	lib, err := loadDebug(`local three = 3 card { cost=1,id = "x", name = "X", text = "?", on_use = function(game, target) ` + script + ` end }`)
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	f = fightWith(NewEnemy("debug_skeleton", 0), NewEnemy("debug_archer", 2))
 	f.Health = 20
 	f.Exertion = 6
@@ -322,17 +322,13 @@ func TestScriptMistakesStopTheGame(t *testing.T) {
 // The limit is for one script, not for all of them together.
 func TestLongScripts(t *testing.T) {
 	lib, err := loadDebug(`card { cost=1,id = "x", name = "X", text = "?", on_use = function(game) for i = 1, 20000 do game:heal(0) end game:heal(1) end }`)
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	f := fightWith(NewEnemy("debug_ogre", 0))
 	f.Health = 20
 	for range 5 {
 		lib.cards["x"].Play(f, 0)
 	}
-	if f.Health != 25 {
-		t.Errorf("health %d, want 25", f.Health)
-	}
+	check.ErrorIf(t, f.Health != 25, "health %d, want 25", f.Health)
 }
 
 // A script can lead to another one, such as a card that hurts someone whose aura does
@@ -343,9 +339,7 @@ func TestScriptsInsideScripts(t *testing.T) {
 	f := fightWith(NewEnemy("debug_ogre", 0))
 	f.Health = 20
 	lib.cards["x"].Play(f, 0)
-	if f.Block != 5 || f.Health != 21 || len(f.Hand) != 6 {
-		t.Errorf("block %d, health %d, %d cards; want 5, 21, and 6", f.Block, f.Health, len(f.Hand))
-	}
+	check.ErrorIf(t, f.Block != 5 || f.Health != 21 || len(f.Hand) != 6, "block %d, health %d, %d cards; want 5, 21, and 6", f.Block, f.Health, len(f.Hand))
 }
 
 // These scripts run whenever anyone looks at a card or an enemy, so they can't
@@ -372,9 +366,7 @@ func askForBonus(t *testing.T, script string) (answer int, failed any) {
 	lib, err := loadText(aClass + `adventurer { id = "x", name = "X", class = "t", recovery = 1, slots = 1,
 		ability = { name = "A", on_use = { recover(1) } }, effects = { e = 1 } }
 		effect { id = "e", name = "E", text = "?", before_attack = function(game) ` + script + ` end }`)
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	f := fightWith(NewEnemy("debug_ogre", 0))
 	f.Health = 20
 	defer func() { failed = recover() }()
@@ -422,9 +414,7 @@ func chooseStep(t *testing.T, script string, e Enemy) (step int, failed any) {
 	t.Helper()
 	lib, err := loadText(`enemy { id = "x", name = "X", health = 9, plan = { { name = "a", damage = 1 }, { name = "b", damage = 2 } },
 		choose = function(game, me) ` + script + ` end }`)
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	f := fightWith(NewEnemy("debug_ogre", 0))
 	f.Health = 20
 	f.Block, f.Exertion, f.Winded = 1, 2, true
@@ -436,9 +426,7 @@ func chooseStep(t *testing.T, script string, e Enemy) (step int, failed any) {
 // A script couldn't use an action with the same name as something it can read.
 func TestNoNameMeansTwoThings(t *testing.T) {
 	for name := range gameFields {
-		if actions[name] != nil {
-			t.Errorf("game.%s and game:%s() have the same name", name, name)
-		}
+		check.ErrorIf(t, actions[name] != nil, "game.%s and game:%s() have the same name", name, name)
 	}
 }
 
@@ -482,9 +470,7 @@ func TestAuraText(t *testing.T) {
 		card { cost=1,id = "x", name = "X", on_use = { damage(6), apply("a", 2) } }
 		card { cost=1,id = "y", name = "Y", on_use = { heal(1), gain("b") } }
 		card { cost=1,id = "z", name = "Z", on_use = { heal(1), gain("c") } }`)
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	for id, want := range map[CardID]string{
 		"x": "6 damage, Ablaze 2 for 3 turns",
 		"y": "heal 1 health, you get Bold",
@@ -527,9 +513,7 @@ func TestMovesWithScripts(t *testing.T) {
 			t.Errorf("turn %d: it has %d health, want %d", turn+1, got, want.health)
 		}
 	}
-	if f.Enemies[0].At != 2 {
-		t.Error("it should slip back after its script")
-	}
+	check.ErrorIf(t, f.Enemies[0].At != 2, "it should slip back after its script")
 }
 
 // When a fight is set up by hand, its enemies have to judge what you set up.
@@ -537,9 +521,7 @@ func TestRethinking(t *testing.T) {
 	withContent(t, `enemy { id = "x", name = "X", health = 9, plan = { { name = "calm", damage = 1 }, { name = "cruel", damage = 2 } },
 		choose = function(game) if game.strains > 0 then return "cruel" end return "calm" end }`)
 	first, fixed := NewEnemy("x", 0), NewEnemy("x", 1)
-	if err := fixed.SetStep(1); err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, fixed.SetStep(1))
 	f := fightWith(first, fixed)
 	f.Draw = append(f.Draw, made(Strain)...)
 	if f.Rethink(); f.Enemies[0].step != 1 || f.Enemies[1].step != 0 {
@@ -588,9 +570,7 @@ func TestSummoning(t *testing.T) {
 	for turn := range Ranks - 1 {
 		f.Health = 50
 		checkNewcomers(t, f.pass(t), seen)
-		if len(f.Enemies) != turn+2 {
-			t.Fatalf("turn %d: %d enemies, want one more each turn", turn+1, len(f.Enemies))
-		}
+		check.FatalIf(t, len(f.Enemies) != turn+2, "turn %d: %d enemies, want one more each turn", turn+1, len(f.Enemies))
 		if n := countWhere(f.Enemies, func(e Enemy) bool { return e.unsure }); n > 0 {
 			t.Errorf("turn %d: %d of them haven't chosen what to do", turn+1, n)
 		}
@@ -604,9 +584,7 @@ func checkNewcomers(t *testing.T, events []Event, seen map[Subject]bool) {
 		if e.Kind != EnemyJoined {
 			continue
 		}
-		if seen[e.Who] {
-			t.Errorf("two enemies are number %d", e.Who)
-		}
+		check.ErrorIf(t, seen[e.Who], "two enemies are number %d", e.Who)
 		seen[e.Who] = true
 	}
 }
@@ -624,9 +602,7 @@ func TestSummoningWithNoRoom(t *testing.T) {
 		f.Health = 50
 		f.pass(t)
 	}
-	if len(f.Enemies) != Ranks {
-		t.Errorf("%d enemies, want it to stop when the line is full", len(f.Enemies))
-	}
+	check.ErrorIf(t, len(f.Enemies) != Ranks, "%d enemies, want it to stop when the line is full", len(f.Enemies))
 	i := f.enemyNumbered(1)
 	if f.Enemies[i].Health != 6 {
 		t.Errorf("it has %d health, want it to have been told there was no room", f.Enemies[i].Health)
@@ -637,9 +613,7 @@ func TestSummoningWithNoRoom(t *testing.T) {
 func TestEveryFileIsNeeded(t *testing.T) {
 	content := os.DirFS("../assets/content")
 	paths, err := luaFiles(content)
-	if err != nil || len(paths) == 0 {
-		t.Fatalf("no content found: %v", err)
-	}
+	check.FatalIf(t, err != nil || len(paths) == 0, "no content found: %v", err)
 	was := loaded
 	defer func() { loaded = was }() // or every test after this one fails too
 	for _, missing := range paths {
@@ -647,9 +621,7 @@ func TestEveryFileIsNeeded(t *testing.T) {
 			t.Errorf("it loaded without %s", missing)
 		}
 	}
-	if loaded != was {
-		t.Error("content that didn't load replaced what was there")
-	}
+	check.ErrorIf(t, loaded != was, "content that didn't load replaced what was there")
 }
 
 // A file can use what's in a later one, however deep they are.
@@ -659,19 +631,13 @@ func TestFilesCanBeInAnyOrder(t *testing.T) {
 		"b/deep/aura.lua": {Data: []byte(`aura { id = "a", name = "A", effects = { helpless = true } }`)},
 		"c.lua":           {Data: []byte(helpless + taught)},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !lib.auras["a"].stops(beforeAct) {
-		t.Error("the aura didn't get its effect")
-	}
+	check.NoError(t, err)
+	check.ErrorIf(t, !lib.auras["a"].listens(beforeAct), "the aura didn't get its effect")
 }
 
 func TestMistakesSayWhichFolder(t *testing.T) {
 	_, err := loadLibrary(fstest.MapFS{"a/b.lua": {Data: []byte("\n" + `effect { id = "e", name = "E" }`)}})
-	if err == nil || !strings.HasPrefix(err.Error(), `a/b.lua:2: effect "e": needs text`) {
-		t.Errorf("got %v", err)
-	}
+	check.ErrorIf(t, err == nil || !strings.HasPrefix(err.Error(), `a/b.lua:2: effect "e": needs text`), "got %v", err)
 }
 
 func TestEffectsWaitForTheOnesTheyComeAfter(t *testing.T) {
@@ -679,39 +645,27 @@ func TestEffectsWaitForTheOnesTheyComeAfter(t *testing.T) {
 		return `effect { id = "` + id + `", name = "?", text = "?", marker = true` + fields + ` } `
 	}
 	lib, err := loadText(effect("a", `, after = { "c" }`) + effect("b", "") + effect("c", "") + effect("d", ""))
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	var got string
 	for i, e := range lib.effects {
 		got += string(e.ID)
-		if e.order != i {
-			t.Errorf("%s has order %d, want %d", e.ID, e.order, i)
-		}
+		check.ErrorIf(t, e.order != i, "%s has order %d, want %d", e.ID, e.order, i)
 	}
-	if got != "bcad" {
-		t.Errorf("got %s, want a to wait for c and nothing else to move", got)
-	}
+	check.ErrorIf(t, got != "bcad", "got %s, want a to wait for c and nothing else to move", got)
 }
 
 func TestOnlyLuaFilesChangeTheVersion(t *testing.T) {
 	files := fstest.MapFS{"a.lua": {Data: []byte("-- a")}}
 	version := func() string {
-		v, err := contentVersion(files)
-		if err != nil {
-			t.Fatal(err)
-		}
+		v, err := new(library).compile(files)
+		check.NoError(t, err)
 		return v
 	}
 	was := version()
 	files[".DS_Store"] = &fstest.MapFile{Data: []byte("?")}
-	if version() != was {
-		t.Error("a file that isn't content changed the version")
-	}
+	check.ErrorIf(t, version() != was, "a file that isn't content changed the version")
 	files["a.lua"] = &fstest.MapFile{Data: []byte("-- b")}
-	if version() == was {
-		t.Error("changing the content didn't change the version")
-	}
+	check.ErrorIf(t, version() == was, "changing the content didn't change the version")
 }
 
 func allBut(t *testing.T, content fs.FS, paths []string, missing string) fstest.MapFS {
@@ -719,9 +673,7 @@ func allBut(t *testing.T, content fs.FS, paths []string, missing string) fstest.
 	files := fstest.MapFS{}
 	for _, path := range paths {
 		text, err := fs.ReadFile(content, path)
-		if err != nil {
-			t.Fatal(err)
-		}
+		check.NoError(t, err)
 		if path != missing {
 			files[path] = &fstest.MapFile{Data: text}
 		}

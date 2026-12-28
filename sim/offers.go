@@ -172,10 +172,7 @@ func (d *Delve) canTake(p *Person, c Command) error {
 	if err := d.Visit.Kind(c.Index).suits(d, p, c); err != nil {
 		return err
 	}
-	if d.price(p, c) > p.Memories {
-		return ErrMemories
-	}
-	return nil
+	return errorIf(d.price(p, c) > p.Memories, ErrMemories)
 }
 
 // sells is whether there's any left, for you.
@@ -313,19 +310,13 @@ func (v *delver) forgetCard(m passing) {
 }
 
 func canCopy(_ *Delve, p *Person, c Command) error {
-	if !slices.Contains(p.OwnFragments(), c.Fragment) {
-		return ErrNoFragment
-	}
-	return nil
+	return errorIf(!slices.Contains(p.OwnFragments(), c.Fragment), ErrNoFragment)
 }
 
 func (v *delver) copyFragment(m passing) { v.learn(m.chose.Fragment) }
 
 func canHoldMore(_ *Delve, p *Person, _ Command) error {
-	if p.Slots >= mostSlots {
-		return ErrMostSlots
-	}
-	return nil
+	return errorIf(p.Slots >= mostSlots, ErrMostSlots)
 }
 
 func (v *delver) gainSlots(n int) {
@@ -368,7 +359,7 @@ func (in *interpreter) readOffers(d *definition) []Offer {
 		}
 		in.readPrice(t, &o)
 		o.does = in.readRowDeeds(t, t.get("does", lua.LTTable), "does")
-		t.refuseRow("does", o.does, func(r rowDeed) bool { return r.say == nil })
+		t.refuseRow("does", o.does, rowDeed.notForPlayer)
 		o.readStock(t)
 		t.finish()
 		all = append(all, o)
@@ -386,15 +377,11 @@ func (in *interpreter) readPrice(d *definition, o *Offer) {
 }
 
 func (o *Offer) readStock(d *definition) {
-	if (o.stock == "") == (o.does == nil) {
-		d.fail("an offer needs either does or stock")
-	}
+	d.reject((o.stock == "") == (o.does == nil), "an offer needs either does or stock")
 	if o.stock == "" {
 		return
 	}
-	if stocks[o.stock] == nil {
-		d.fail("stock should be cards or items")
-	}
+	d.reject(stocks[o.stock] == nil, "stock should be cards or items")
 	o.count = d.number("count", 1)
 	if o.stock == "items" {
 		d.need("owned")

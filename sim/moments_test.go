@@ -4,6 +4,8 @@ import (
 	"errors"
 	"slices"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 // Reactions go in the order their effects are written in, whichever aura you had first.
@@ -45,9 +47,7 @@ func TestOnceATurn(t *testing.T) {
 		if g.pass(t); !slices.Contains(f.once, reacted{who: You, effect: "one"}) {
 			t.Error("the copy's next turn made the real fight forget")
 		}
-		if f.Block != 1 {
-			t.Errorf("turn %d: %d block, want it to have happened once", turn+1, f.Block)
-		}
+		check.ErrorIf(t, f.Block != 1, "turn %d: %d block, want it to have happened once", turn+1, f.Block)
 		f.pass(t)
 	}
 }
@@ -100,9 +100,7 @@ func TestMultiplyingNumbers(t *testing.T) {
 	f.SetAura(You, AuraStack{Aura: "x", Stacks: 1})
 	f.happens(You, onWait, moment{size: 2})
 	f.happens(You, onWait, moment{})
-	if f.Block != 6 || f.Health != 32 {
-		t.Errorf("%d block and %d health, want 6 and 32", f.Block, f.Health)
-	}
+	check.ErrorIf(t, f.Block != 6 || f.Health != 32, "%d block and %d health, want 6 and 32", f.Block, f.Health)
 }
 
 // A move does what comes of getting past your block, and then whatever it always does.

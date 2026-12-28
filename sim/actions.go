@@ -66,12 +66,8 @@ func (f *Fight) afterBlow(who Subject, n int) func() {
 
 // sweep hits whoever's in a rank, and in the ones on either side.
 func (f *Fight) sweep(target Rank, n int, t DamageType) {
-	var hit []Rank // gathered first, because enemies that die leave the list
-	for _, e := range f.Enemies {
-		if target.swept(e.At) {
-			hit = append(hit, e.At)
-		}
-	}
+	// A hit can kill an enemy, so freeze the affected ranks first.
+	hit := collect(f.Enemies, func(e Enemy) (Rank, bool) { return e.At, target.swept(e.At) })
 	for _, at := range hit {
 		f.damage(at, n, t)
 	}
@@ -113,10 +109,18 @@ func (f *Fight) displace(from, to Rank, how EventKind, allowImmobilized bool) {
 		f.tell(who, Event{Kind: EnemyStood})
 		return
 	}
+	f.forceMove(from, to, how)
+}
+
+// forceMove takes a legal move. Only pushes trigger collision and on_push effects.
+func (f *Fight) forceMove(from, to Rank, how EventKind) {
+	i := f.enemyAt(from)
+	moved, into := f.Enemies[i].num, f.whoIsAt(to)
+	f.swapInto(i, to)
+	f.tell(moved, Event{Kind: how, Target: to})
 	if how == EnemyPushed {
-		f.pushTo(f.enemyAt(from), to)
-	} else {
-		f.pullTo(f.enemyAt(from), to, how)
+		f.happens(You, onPush, f.about(moved, 0))
+		f.collide(moved, into)
 	}
 }
 
@@ -135,23 +139,8 @@ func (f *Fight) exchange(first, second Rank, allowImmobilized bool) {
 	}
 }
 
-// pushTo shares collision resolution across push distances.
-func (f *Fight) pushTo(i int, to Rank) {
-	pushed, into := f.Enemies[i].num, f.whoIsAt(to)
-	f.swapInto(i, to)
-	f.tell(pushed, Event{Kind: EnemyPushed, Target: to})
-	f.happens(You, onPush, f.about(pushed, 0))
-	f.collide(pushed, into)
-}
-
 // drag moves an enemy to the front, swapping it with anyone there.
 func (f *Fight) drag(from Rank) { f.moveBy(from, 1-Ranks, false) }
-
-// pullTo reports the move after both ranks have changed.
-func (f *Fight) pullTo(i int, to Rank, how EventKind) {
-	f.swapInto(i, to)
-	f.tell(f.Enemies[i].num, Event{Kind: how, Target: to})
-}
 
 // swapInto moves an enemy, and gives its old place to anyone in the new one.
 func (f *Fight) swapInto(i int, to Rank) {
@@ -340,14 +329,16 @@ func (f *Fight) summon(id EnemyID) bool {
 	return true
 }
 
-// fall is dying, but not for good.
-func (f *Fight) fall(who Subject) { f.fallen = append(f.fallen, f.cast[who-1]) }
+// Only a get_up in the death reaction can return an enemy next turn.
+func (p part) revives() bool {
+	return slices.ContainsFunc(p.does[onDeath], func(d deed) bool { return d.rises })
+}
 
 // GettingUp is everyone who'll get back up as your next turn starts, unless you beat
 // the rest of them first.
 func (f *Fight) GettingUp() []EnemyID {
 	if !slices.ContainsFunc(f.grants, func(g grant) bool {
-		return g.on != You && g.aura.Kind().lists(onDeath, func(d deed) bool { return d.rises })
+		return g.on != You && slices.ContainsFunc(g.aura.Kind().parts, part.revives)
 	}) {
 		return nil
 	}

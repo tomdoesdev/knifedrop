@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -51,10 +52,7 @@ func (u Until) Known() bool { _, ok := untils[u]; return ok }
 
 // or is the usual one, if this doesn't say.
 func (t Term) or(usual Term) Term {
-	if t == (Term{}) {
-		return usual
-	}
-	return t
+	return cmp.Or(t, usual)
 }
 
 // Outlasts says whether you'd still have it when a fight is over.
@@ -65,10 +63,8 @@ func (t Term) Outlasts() bool {
 // words is how to say it after something's name.
 func (t Term) words() string {
 	switch {
-	case t.Turns == 1:
-		return " for 1 turn"
-	case t.Turns > 1:
-		return fmt.Sprintf(" for %d turns", t.Turns)
+	case t.Turns > 0:
+		return " for " + plural("turn")(t.Turns)
 	case t.Until != "":
 		return " " + untils[t.Until]
 	}
@@ -97,14 +93,6 @@ const (
 	youHave  holder = "you"
 	theyHave holder = "them"
 )
-
-// holderOf is which side someone's on.
-func holderOf(who Subject) holder {
-	if who == You {
-		return youHave
-	}
-	return theyHave
-}
 
 // counts is whether something that's only for one side does anything on another. Everything
 // does, if it isn't known who has it.
@@ -233,13 +221,7 @@ func (a Aura) explained(stacks int, on holder, t Term) string {
 }
 
 func (a Aura) adds(s Stat) int {
-	n := 0
-	for _, p := range a.parts {
-		if p.adds == s {
-			n += p.strength
-		}
-	}
-	return n
+	return sumOf(a.parts, func(p part) int { return countIf(p.adds == s, p.strength) })
 }
 
 func (a Aura) has(id EffectID) bool {
@@ -253,11 +235,8 @@ func (a Aura) answers(when When) bool {
 
 // strengthOf is how strong whatever answers a question is.
 func (a Aura) strengthOf(when When) int {
-	i := slices.IndexFunc(a.parts, func(p part) bool { return p.asks[when] != nil })
-	if i < 0 {
-		return 0
-	}
-	return a.parts[i].strength
+	p, _ := find(a.parts, func(p part) bool { return p.asks[when] != nil })
+	return p.strength
 }
 
 // Usual is how long it lasts, unless whatever gives it out says.
@@ -274,9 +253,7 @@ func (a Aura) shuffled() []CardID {
 	return all
 }
 
-func (id EffectID) Known() bool {
-	return slices.ContainsFunc(loaded.effects, func(e Effect) bool { return e.ID == id })
-}
+func (id EffectID) Known() bool { return loaded.hasEffect(id) }
 
 func (id AuraID) Known() bool { _, ok := loaded.auras[id]; return ok }
 

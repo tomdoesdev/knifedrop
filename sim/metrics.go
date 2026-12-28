@@ -48,39 +48,29 @@ func (c *content) checkBasis(key string) error {
 	if !ok || m.status == "" {
 		return nil
 	}
-	if a, found := c.auras[m.status]; !found || a.hidden {
-		return fmt.Errorf("unknown or private status %q", m.status)
-	}
-	return nil
+	a, found := c.auras[m.status]
+	return invalidIf(!found || a.hidden, "unknown or private status %q", m.status)
 }
 
 func (c *content) checkMetrics(r Rule) error {
 	if a, ok := c.auras[r.Aura]; r.Aura != "" && (!ok || a.hidden) {
 		return fmt.Errorf("unknown or private aura %q", r.Aura)
 	}
-	for _, condition := range r.Conditions {
-		if err := c.checkBasis(condition.Value); err != nil {
-			return err
-		}
-	}
-	return c.checkBasis(r.Value)
+	keys := project(r.Conditions, func(cond RuleCondition) string { return cond.Value })
+	return checkEach(append(keys, r.Value), c.checkBasis)
 }
 
 // A named target follows that combatant. A numbered rank is looked up
 // at evaluation time and can be empty after a move.
 func (m metric) read(f *Fight, event moment) int {
 	if m.kind == "has" || m.kind == "offensive" || m.kind == "defensive" {
-		return flagValue(m.present(f, event.them))
+		return oneIf(m.present(f, event.them))
 	}
 	switch m.subject {
 	case "you":
 		return f.Stacks(You, m.status)
 	case "all":
-		n := 0
-		for _, e := range f.Enemies {
-			n += f.Stacks(e.num, m.status)
-		}
-		return n
+		return f.onEnemies(m.status)
 	case "target":
 		return m.forEnemy(f, event.them)
 	default:

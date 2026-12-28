@@ -3,6 +3,7 @@ package main
 import (
 	"image/color"
 
+	"knifedrop/player"
 	"knifedrop/sim"
 )
 
@@ -20,13 +21,22 @@ type tipRow struct {
 	name, lasts, text string
 }
 
+// line adds one optional fact and keeps its icons with the explanation.
+func (t *tip) line(show bool, text string, signs ...sim.Sign) {
+	if show {
+		t.rows = append(t.rows, tipRow{text: text, signs: signs})
+	}
+}
+
+func (t *tip) prose(lines ...string) {
+	for _, line := range lines {
+		t.line(line != "", line)
+	}
+}
+
 func says(title string, lines ...string) *tip {
 	t := &tip{title: title}
-	for _, line := range lines {
-		if line != "" {
-			t.rows = append(t.rows, tipRow{text: line})
-		}
-	}
+	t.prose(lines...)
 	return t
 }
 
@@ -40,7 +50,7 @@ func noting(name, words string, notes []sim.Note, more ...string) *tip {
 		}
 		t.rows = append(t.rows, row)
 	}
-	t.rows = append(t.rows, says("", more...).rows...)
+	t.prose(more...)
 	return t
 }
 
@@ -54,6 +64,15 @@ func describing(name, fallback string, words sim.Description, notes []sim.Note, 
 	return t
 }
 
+// Build the full description only when the pointer rests on a card.
+func deckTip(c player.DeckCard, more ...string) func() *tip {
+	return func() *tip {
+		return describing(c.Name, c.Text, c.Words, c.Notes, append([]string{c.Super}, more...)...)
+	}
+}
+
+func about(c player.DeckCard) func() *tip { return deckTip(c, "From: "+c.From) }
+
 // saying is a tip that's only words.
 func saying(title string, lines ...string) func() *tip {
 	return func() *tip { return says(title, lines...) }
@@ -66,7 +85,7 @@ func (a *app) explain(p pen) {
 	if z == nil || z.tip == nil || a.now-a.ptr.since < wait || a.ptr.dragging || a.ptr.quiet || a.next != nil || a.fade != nil {
 		return
 	}
-	l := a.kit.layTip(z.tip())
+	l := a.kit.layTip(z.tip(), *z)
 	x, y := l.beside(*z)
 	p.faded((a.now-a.ptr.since-wait)/110).to(x, y).sized(l.size).tip(l)
 }
@@ -77,10 +96,13 @@ const (
 	tipColumn = 382.0
 	tipPad    = 24.0
 	tipGap    = 32.0 // between columns
-	tipMost   = 4    // columns, which is all there's room for
+	tipMost   = 4    // columns, which is all there's room for at full size
+	tipSpread = 6    // the same, at its smallest
 	tipHead   = 66.0
 	tipTop    = 84.0 // under the bar at the top
-	tipRoom   = high - 20 - tipTop
+	tipEnd    = high - 20.0
+	tipSnug   = .87 // as small as one gets just to keep off something
+	tipTight  = .75 // the same, once it has every column
 
 	tipSigns = 128.0
 	tipSign  = 88.0 // for only one
@@ -109,7 +131,9 @@ type laidRow struct {
 	tall   float64
 }
 
-func (k *kit) layTip(t *tip) laidTip {
+// layTip gives it another column before it covers anything it could keep off.
+func (k *kit) layTip(t *tip, z zone) laidTip {
+	from, to := z.space()
 	rows := make([]laidRow, len(t.rows))
 	for i, r := range t.rows {
 		rows[i] = k.layRow(r)
@@ -121,11 +145,23 @@ func (k *kit) layTip(t *tip) laidTip {
 		l.body = k.descriptionLayout(t.body, tipSize, l.wide-2*tipPad)
 		l.top = tipHead + l.body.height() + pick(len(t.body) > 0 && len(rows) > 0, 12.0, 0)
 		l.tall = l.top + tallest(l.columns) + 8
-		if l.tall <= tipRoom || n >= min(tipMost, len(rows)) {
-			l.size = min(1, tipRoom/l.tall)
+		if l.fits(n, z) || n >= min(max(tipMost, z.spread), len(rows)) {
+			small := pick(n < tipMost, tipSnug, tipTight)
+			end := pick(l.tall*small <= to-from, to, tipEnd)
+			l.size = min(1, (end-from)/l.tall, (wide-32)/l.wide)
 			return l
 		}
 	}
+}
+
+// fits is whether this many columns are enough. Once there's no room for more at full size, it can be smaller
+// instead, and then a few more fit across the screen.
+func (l laidTip) fits(n int, z zone) bool {
+	from, to := z.space()
+	if n >= tipMost && l.tall*tipTight <= to-from {
+		return true
+	}
+	return l.tall <= pick(n < z.spread, to, tipEnd)-from
 }
 
 func (k *kit) layRow(r tipRow) laidRow {
@@ -206,18 +242,23 @@ func (l laidTip) beside(z zone) (x, y float64) {
 			x, y = z.x+z.w/2-w/2, above
 		}
 	}
-	return max(16, min(wide-16-w, x)), max(tipTop, min(high-20-h, y))
+	top, end := z.space()
+	if h > end-top+.01 {
+		end = tipEnd
+	}
+	return max(16, min(wide-16-w, x)), max(top, min(end-h, y))
 }
 
 func (p pen) tip(l laidTip) {
 	p.notched(-6, -6, l.wide+12, l.tall+12, 14, ink)
-	p.notched(0, 0, l.wide, l.tall, 11, bone)
-	p.fitted(bold, 31, tipPad, 38, l.wide-2*tipPad, ink, left, l.title)
+	p.notched(-2, -2, l.wide+4, l.tall+4, 12, tipEdge)
+	p.notched(1, 1, l.wide-2, l.tall-2, 11, tipFace)
+	p.fitted(bold, 31, tipPad, 38, l.wide-2*tipPad, bone, left, l.title)
 	p.description(l.body, tipPad, tipHead, left)
 	x := tipPad
 	for i, rows := range l.columns {
 		if i > 0 {
-			p.box(x-tipGap/2-1, l.top+4, 2, l.tall-l.top-24, hex("#d9c9ab"))
+			p.box(x-tipGap/2-1, l.top+4, 2, l.tall-l.top-24, tipFold)
 		}
 		y := l.top
 		for _, r := range rows {
@@ -229,19 +270,18 @@ func (p pen) tip(l laidTip) {
 }
 
 func (p pen) tipRow(r laidRow) {
-	dark, quiet := hex("#2a2140"), hex("#6d5f80")
 	if r.indent > 0 {
-		p.fittedSigns(r.signs, 0, 22, 34, r.indent-12, left, onPaper)
+		p.fittedSigns(r.signs, 0, 22, 34, r.indent-12, left, onDark)
 	}
 	y := pick(r.indent > 0, max(0, 22-r.words()/2), 0)
 	if r.name != "" {
 		mid := y + tipName*lineHigh/2
-		p.fitted(bold, tipName, r.indent, mid, tipColumn-r.indent, ink, left, r.name)
-		p.write(plain, tipSmall, tipColumn, mid, quiet, right, r.lasts)
+		p.fitted(bold, tipName, r.indent, mid, tipColumn-r.indent, bone, left, r.name)
+		p.write(plain, tipSmall, tipColumn, mid, tipQuiet, right, r.lasts)
 		y += tipName * lineHigh
 	}
-	y = p.lines(r.lines, tipSize, r.indent, y, dark)
-	p.lines(r.under, tipSmall, r.indent, y, quiet)
+	y = p.lines(r.lines, tipSize, r.indent, y, tipWords)
+	p.lines(r.under, tipSmall, r.indent, y, tipQuiet)
 }
 
 // lines writes some that have been wrapped already, and says where the next one would go.

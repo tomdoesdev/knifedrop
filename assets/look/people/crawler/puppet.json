@@ -5,7 +5,7 @@
    "on": "",
    "at": [
     150,
-    220
+    214
    ]
   },
   "chest": {
@@ -18,36 +18,36 @@
   "arm_a": {
    "on": "chest",
    "at": [
-    106,
-    308
+    110,
+    306
    ]
   },
   "tail": {
    "on": "chest",
    "at": [
-    210,
+    214,
     318
    ]
   }
  },
  "parts": [
   {
+   "bone": "tail",
+   "file": "00-tail.png",
+   "x": 195,
+   "y": 279
+  },
+  {
    "bone": "chest",
-   "file": "00-chest.png",
-   "x": 89.5,
-   "y": 285
+   "file": "01-chest.png",
+   "x": 79,
+   "y": 267.5
   },
   {
    "bone": "arm_a",
-   "file": "01-arm_a.png",
-   "x": 24,
-   "y": 281.5
-  },
-  {
-   "bone": "tail",
-   "file": "02-tail.png",
-   "x": 205,
-   "y": 292.5
+   "file": "02-arm_a.png",
+   "x": 43,
+   "y": 269.5
   }
  ]
 }

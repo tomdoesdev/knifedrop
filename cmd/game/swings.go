@@ -21,10 +21,7 @@ type swing struct {
 
 // blow is whether something that happened is this card reaching an enemy, even if it did nothing.
 func (s swing) blow(e sim.Event) bool {
-	if s.card.ID == "" || e.Who == sim.You {
-		return false
-	}
-	return e.Kind == sim.HitStopped || e.Kind == sim.EnemyHurt && e.Card.ID == s.card.ID && e.Card.Num == s.card.Num
+	return s.card.ID != "" && e.Who != sim.You && (e.Kind == sim.HitStopped || e.Kind == sim.EnemyHurt && e.Card.ID == s.card.ID && e.Card.Num == s.card.Num)
 }
 
 // kills is everyone that a swing kills. Hitting anyone for a second time is the next swing.
@@ -70,7 +67,7 @@ func (a *app) swingAt(rest []sim.Event) {
 	}
 	if at := s.at; at != nil && !a.kit.look.Movement(do.Move(s.n)).Stays {
 		stay := a.you().lands(clip) + 90
-		a.then(func() { a.you().leap(at.goal-165, a.now, stay) })
+		a.then(func() { a.you().leap(at.goal-reach, a.now, stay) })
 	}
 	a.gesture(clip)
 	a.then(func() { a.flareOn(shows.Self, sim.You) })

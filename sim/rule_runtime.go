@@ -44,99 +44,121 @@ func (f *Fight) traceStatus(e Event) {
 	}
 }
 
+// Common facts are available to both action lists and aura rules. Keep
+// their editor order and their implementations together. Only evaluate
+// the requested fact, since some of them consult other auras.
+type factReader func(*Fight, moment) int
+
+var ruleFacts, factReaders = func() ([]string, map[string]factReader) {
+	facts := []struct {
+		key  string
+		read factReader
+	}{
+		{"strength", func(f *Fight, m moment) int { return m.amount }},
+		{"one", func(f *Fight, m moment) int { return 1 }},
+		{"round", func(f *Fight, m moment) int { return f.Round }},
+		{"health", func(f *Fight, m moment) int { return f.Health }},
+		{"missing", func(f *Fight, m moment) int { return f.MaxHealth() - max(0, f.Health) }},
+		{"block", func(f *Fight, m moment) int { return f.Guard() }},
+		{"exertion", func(f *Fight, m moment) int { return m.exertion(f) }},
+		{"room", func(f *Fight, m moment) int { return max(0, f.Limit()-f.Exertion) }},
+		{"locked", func(f *Fight, m moment) int { return f.Locked }},
+		{"strains", func(f *Fight, m moment) int { return f.Strains() }},
+		{"hand", func(f *Fight, m moment) int {
+			return len(f.Hand) - oneIf(m.candidate.ID != "" && slices.Contains(f.Hand, m.candidate))
+		}},
+		{"enemies", func(f *Fight, m moment) int { return len(f.Enemies) }},
+		{"front_loss", func(f *Fight, m moment) int { return f.history.now.targets[f.whoIsAt(0)] }},
+		{"previous_spent", func(f *Fight, m moment) int { return f.history.last.spent() }},
+		{"previous_end", func(f *Fight, m moment) int { return f.history.endBar }},
+		{"previous_lost", func(f *Fight, m moment) int { return f.history.last.Lost }},
+		{"previous_enemy_loss", func(f *Fight, m moment) int { return f.history.last.EnemyLost }},
+		{"fight_lost", func(f *Fight, m moment) int { return f.history.total.Lost }},
+		{"fight_enemy_loss", func(f *Fight, m moment) int { return f.history.total.EnemyLost }},
+		{"fight_spent", func(f *Fight, m moment) int { return f.history.total.spent() }},
+		{"fight_plays", func(f *Fight, m moment) int { return f.history.total.Plays }},
+		{"last_action_lost", func(f *Fight, m moment) int { return f.history.lastAction.lost }},
+		{"last_action_enemy_loss", func(f *Fight, m moment) int { return f.history.lastAction.enemyLost }},
+		{"spent", func(f *Fight, m moment) int { return f.history.now.spent() }},
+		{"cards_paid", func(f *Fight, m moment) int { return f.history.now.CardsPaid }},
+		{"dodge_paid", func(f *Fight, m moment) int { return f.history.now.DodgePaid }},
+		{"forced", func(f *Fight, m moment) int { return f.history.now.Forced }},
+		{"recovered", func(f *Fight, m moment) int { return f.history.now.Recovered }},
+		{"peak", func(f *Fight, m moment) int { return f.history.now.Peak }},
+		{"opening", func(f *Fight, m moment) int { return f.history.now.Opening }},
+		{"plays", func(f *Fight, m moment) int { return f.history.now.Plays }},
+		{"attacks", func(f *Fight, m moment) int { return f.history.now.Attacks }},
+		{"hits", func(f *Fight, m moment) int { return f.history.now.Hits }},
+		{"lost", func(f *Fight, m moment) int { return f.history.now.Lost }},
+		{"healed", func(f *Fight, m moment) int { return f.history.now.Healed }},
+		{"enemy_loss", func(f *Fight, m moment) int { return f.history.now.EnemyLost }},
+		{"enemy_healed", func(f *Fight, m moment) int { return f.history.now.EnemyHealed }},
+		{"enemy_attacks", func(f *Fight, m moment) int { return f.history.now.EnemyAttacks }},
+		{"preparations", func(f *Fight, m moment) int { return f.history.now.Preparations }},
+		{"items", func(f *Fight, m moment) int { return f.history.now.Items }},
+		{"abilities", func(f *Fight, m moment) int { return f.history.now.Abilities }},
+		{"aura_loss", func(f *Fight, m moment) int { return f.history.now.FromAuras }},
+		{"enemy_aura_loss", func(f *Fight, m moment) int { return f.history.now.EnemyFromAuras }},
+		{"pips_locked", func(f *Fight, m moment) int { return f.history.now.Locked }},
+	}
+
+	keys := make([]string, len(facts))
+	readers := make(map[string]factReader, len(facts))
+	for i, fact := range facts {
+		keys[i], readers[fact.key] = fact.key, fact.read
+	}
+	// These facts only exist for particular triggers. Keep them out of
+	// the editor's common list and expose them through triggerFor.
+	readers["size"] = func(_ *Fight, m moment) int { return m.size }
+	readers["from_aura"] = func(_ *Fight, m moment) int { return oneIf(m.fromAura) }
+	readers["preparation"] = func(_ *Fight, m moment) int { return oneIf(m.preparation) }
+	readers["interrupted"] = func(f *Fight, _ moment) int { return oneIf(f.history.interrupted) }
+	readers["true_damage"] = func(_ *Fight, m moment) int { return oneIf(m.damage == TrueDamage) }
+	for _, kind := range []DamageType{Physical, Fire, Poison} {
+		readers[string(kind)] = func(_ *Fight, m moment) int { return oneIf(m.damage == kind) }
+	}
+	readers["repeat"] = func(f *Fight, _ moment) int { return oneIf(f.history.repeated) }
+	readers["blow_number"] = func(f *Fight, _ moment) int { return f.history.blows + 1 }
+	readers["health_before"] = func(_ *Fight, m moment) int { return m.before }
+	readers["health_after"] = func(_ *Fight, m moment) int { return max(0, m.before-m.size) }
+	readers["target_loss"] = func(f *Fight, m moment) int { return f.history.now.targets[m.them] }
+	readers["target_health"] = func(f *Fight, m moment) int { return f.targetHealth(m.them) }
+	return keys, readers
+}()
+
+// End-turn reactions see the bar as it stood before any of them fired.
+func (m moment) exertion(f *Fight) int {
+	if m.endBar != nil {
+		return *m.endBar
+	}
+	return f.Exertion
+}
+
+func (t TurnFacts) spent() int { return t.CardsPaid + t.DodgePaid }
+
 // Read metrics from actual fight state. A target is a subject, never a rank
 // that a different enemy could occupy by the time the effect is evaluated.
 func (f *Fight) ruleValue(key string, m moment) int {
+	if read := factReaders[key]; read != nil {
+		return read(f, m)
+	}
 	if metric, ok := parseMetric(key); ok {
 		return metric.read(f, m)
 	}
-	h := &f.history
+	// Card-specific facts also work during pricing, before f.using changes.
 	c := m.candidate
 	if c.ID == "" {
 		c = f.using
 	}
 	switch key {
-	case "one":
-		return 1
-	case "strength":
-		return m.amount
-	case "size":
-		return m.size
-	case "health":
-		return f.Health
-	case "missing":
-		return f.MaxHealth() - max(0, f.Health)
-	case "block":
-		return f.Guard()
-	case "round":
-		return f.Round
-	case "exertion":
-		if m.endBar != nil {
-			return *m.endBar
-		}
-		return f.Exertion
-	case "locked":
-		return f.Locked
-	case "room":
-		return max(0, f.Limit()-f.Exertion)
-	case "strains":
-		return f.Strains()
-	case "hand":
-		return f.otherCards(m.candidate)
-	case "from_aura":
-		return flagValue(m.fromAura)
-	case "preparation":
-		return flagValue(m.preparation)
-	case "interrupted":
-		return flagValue(h.interrupted)
-	case "true_damage":
-		return flagValue(m.damage == TrueDamage)
-	case "physical", "fire", "poison":
-		return flagValue(string(m.damage) == key)
-	case "last_action_lost":
-		return h.lastAction.lost
-	case "last_action_enemy_loss":
-		return h.lastAction.enemyLost
-	case "repeat":
-		return flagValue(h.repeated)
-	case "blow_number":
-		return h.blows + 1
-	case "health_before":
-		return m.before
-	case "health_after":
-		return max(0, m.before-m.size)
-	case "enemies":
-		return len(f.Enemies)
-	case "front_loss":
-		return h.now.targets[f.whoIsAt(0)]
-	case "target_loss":
-		return h.now.targets[m.them]
-	case "target_health":
-		return f.targetHealth(m.them)
-	case "previous_spent":
-		return h.last.CardsPaid + h.last.DodgePaid
-	case "previous_end":
-		return h.endBar
-	case "previous_lost":
-		return h.last.Lost
-	case "previous_enemy_loss":
-		return h.last.EnemyLost
-	case "fight_lost":
-		return h.total.Lost
-	case "fight_enemy_loss":
-		return h.total.EnemyLost
-	case "fight_plays":
-		return h.total.Plays
-	case "fight_spent":
-		return h.total.CardsPaid + h.total.DodgePaid
 	case "same":
-		return h.plays.prior(c, m.them).same
+		return f.history.plays.prior(c, m.them).same
 	case "same_copy":
-		return h.plays.prior(c, m.them).copyCount
+		return f.history.plays.prior(c, m.them).copyCount
 	case "attack_streak":
-		return h.plays.prior(c, m.them).attacks
+		return f.history.plays.prior(c, m.them).attacks
 	case "same_target":
-		return h.plays.prior(c, m.them).aimed
+		return f.history.plays.prior(c, m.them).aimed
 	case "printed_cost":
 		if c.ID != "" {
 			return c.Kind().Cost
@@ -145,24 +167,8 @@ func (f *Fight) ruleValue(key string, m moment) int {
 	case "is_attack", "is_defensive":
 		return f.roleValue(c, m.quickRole, key)
 	default:
-		return h.now.value(key)
+		panic("unregistered rule value " + key)
 	}
-}
-
-// Price previews still have the candidate in hand, resolution does not.
-func (f *Fight) otherCards(c Card) int {
-	if c.ID != "" && slices.Contains(f.Hand, c) {
-		return len(f.Hand) - 1
-	}
-	return len(f.Hand)
-}
-
-// Flags are also valid amounts and can be compared like any other input.
-func flagValue(yes bool) int {
-	if yes {
-		return 1
-	}
-	return 0
 }
 
 func (f *Fight) targetHealth(who Subject) int {
@@ -177,84 +183,14 @@ func (f *Fight) roleValue(c Card, role CombatRole, key string) int {
 	if role == "" && c.ID != "" {
 		role = f.Kind(c).actionRole()
 	}
-	if key == "is_defensive" {
-		return flagValue(role.includes(Defensive))
-	}
-	return flagValue(role.includes(Offensive))
-}
-
-func (t TurnFacts) value(key string) int {
-	switch key {
-	case "items":
-		return t.Items
-	case "abilities":
-		return t.Abilities
-	case "aura_loss":
-		return t.FromAuras
-	case "enemy_aura_loss":
-		return t.EnemyFromAuras
-	case "pips_locked":
-		return t.Locked
-	case "spent":
-		return t.CardsPaid + t.DodgePaid
-	case "cards_paid":
-		return t.CardsPaid
-	case "dodge_paid":
-		return t.DodgePaid
-	case "recovered":
-		return t.Recovered
-	case "forced":
-		return t.Forced
-	case "opening":
-		return t.Opening
-	case "peak":
-		return t.Peak
-	case "plays":
-		return t.Plays
-	case "attacks":
-		return t.Attacks
-	case "hits":
-		return t.Hits
-	case "lost":
-		return t.Lost
-	case "healed":
-		return t.Healed
-	case "enemy_loss":
-		return t.EnemyLost
-	case "enemy_healed":
-		return t.EnemyHealed
-	case "enemy_attacks":
-		return t.EnemyAttacks
-	case "preparations":
-		return t.Preparations
-	default:
-		panic("unregistered rule value " + key)
-	}
-}
-
-func (c RuleCondition) accepts(n int) bool {
-	switch c.Op {
-	case "=":
-		return n == c.Number
-	case "!=":
-		return n != c.Number
-	case ">":
-		return n > c.Number
-	case ">=":
-		return n >= c.Number
-	case "<":
-		return n < c.Number
-	case "<=":
-		return n <= c.Number
-	default:
-		return false
-	}
+	return pick(key == "is_defensive", oneIf(role.includes(Defensive)), oneIf(role.includes(Offensive)))
 }
 
 // Show the actual comparison for action lists and whole-effect checks alike.
 func (c RuleCondition) matches(f *Fight, m moment, r Rule) bool {
 	n := f.ruleValue(c.Value, m)
-	ok := c.accepts(n)
+	compare := comparisons[c.Op]
+	ok := compare != nil && compare(n, c.Number)
 	if f.history.trace != nil {
 		f.explain(m, r, "condition", "%s", c.explanation(n, ok))
 	}
@@ -323,10 +259,7 @@ func (r Rule) amount(f *Fight, m moment) int {
 
 func (r Rule) modify(f *Fight, _ Subject, m moment) int {
 	n := r.amount(f, m)
-	if r.Do == "surcharge" {
-		return -n
-	}
-	return n
+	return pick(r.Do == "surcharge", -n, n)
 }
 
 // delivery captures the value at trigger time. A transient card aura can

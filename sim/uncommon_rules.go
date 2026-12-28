@@ -132,13 +132,7 @@ func (f *Fight) whoIsAt(at Rank) Subject {
 // inLine is everyone who isn't waiting. It's for going through them when some might
 // die on the way.
 func (f *Fight) inLine() []Subject {
-	var all []Subject
-	for _, e := range f.Enemies {
-		if !e.At.Waiting() {
-			all = append(all, e.num)
-		}
-	}
-	return all
+	return collect(f.Enemies, func(e Enemy) (Subject, bool) { return e.num, !e.At.Waiting() })
 }
 
 // Absorbs is how much breath you'd get back for taking in a strike yourself, or 0 if

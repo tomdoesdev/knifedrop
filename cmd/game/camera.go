@@ -1,6 +1,7 @@
 package main
 
 import (
+	"image/color"
 	"math"
 	"slices"
 
@@ -20,7 +21,7 @@ type camera struct {
 }
 
 // aHand is how high the camera looks, which is about where a fist lands.
-const aHand = floor - 110
+const aHand = floor - 140
 
 // finisher films a swing that's about to kill someone, and says which clip to use for it.
 func (a *app) finisher(dead []sim.Subject, clip string) string {
@@ -49,10 +50,7 @@ func (a *app) shot(f look.Finisher, dead []sim.Subject) (sim.Subject, look.Shot)
 	if i := slices.IndexFunc(dead, a.worthy); i >= 0 {
 		return dead[i], f.Uber
 	}
-	if a.next != nil && len(a.next.Enemies) == 0 && len(a.next.Waiting) == 0 {
-		return dead[0], f.Last
-	}
-	return dead[0], f.Each
+	return dead[0], pick(a.next != nil && len(a.next.Enemies) == 0 && len(a.next.Waiting) == 0, f.Last, f.Each)
 }
 
 // throws knocks back someone you've finished, once you hit them.
@@ -90,7 +88,7 @@ func (a *app) film(on *actor, lands float64, s look.Shot) {
 }
 
 // dimmed is the room getting darker, behind everyone in it.
-func (c *camera) dimmed(p pen) { p.box(0, 0, wide, high, faint(ink, c.dims*min(1, c.near*2.5))) }
+func (c *camera) dimmed() color.RGBA { return faint(ink, c.dims*min(1, c.near*2.5)) }
 
 // passes is how much time goes by on the stage, when some has in front of it.
 func (c *camera) passes(dt float64) float64 {

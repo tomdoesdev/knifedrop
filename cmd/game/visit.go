@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -35,7 +36,7 @@ func (a *app) leaveStop() { a.turn(func() { a.left = true }) }
 func (a *app) closed(p pen) {
 	r := a.view.Row
 	here := r.Map.Stops[r.Map.From]
-	p.glow(1150, 480, 460, 430, hex("#ffcf7a"), .45)
+	p.glow(1150, 480, 460, 430, candle, .45)
 	p.picture(a.kit.picture("stops/"+string(here.ID)), 850, 140, 600, 570)
 	a.standAt(p, stopAt)
 	x := 650.0
@@ -56,37 +57,46 @@ const visitX, visitWide = 800.0, 1080.0
 func (a *app) visit(p pen, v *player.Visit) {
 	a.stopAround(p, v.ID)
 	a.standAt(p, visitorAt)
-	p.notched(visitX-24, 84, visitWide+44, 972, 20, faint(ink, .9))
+	s := a.spare()
+	p.notched(visitX-24, 84-s, visitWide+44, 972+2*s, 20, faint(ink, .9))
+	a.atTop(p, a.visiting)
+	var cards, deals []player.Offer
+	for _, o := range v.Offers {
+		if o.Card != nil {
+			cards = append(cards, o)
+		} else {
+			deals = append(deals, o)
+		}
+	}
+	a.deals(p, deals, a.wares(p, cards))
+	a.bigButton(p, "go", visitX+visitWide-190, 990+s, sim.SignStarting, "Move on", false, a.leaveStop)
+}
+
+// visiting is where you are, and what you have to spend.
+func (a *app) visiting(p pen) {
+	v := a.view.Row.Visit
 	p.fitted(bold, 54, visitX+8, 142, 700, lamp, left, v.Name)
 	p.signs(sim.Signs{{Means: sim.SignLearning, N: a.view.Memories}}, visitX+visitWide-16, 142, 50, right, onDark)
 	p.fitted(plain, 26, visitX+8, 194, visitWide-20, bone, left, sentence(v.Text))
-	y := a.wares(p, v)
-	a.deals(p, v, y)
-	a.bigButton(p, "go", visitX+visitWide-190, 990, sim.SignStarting, "Move on", false, a.leaveStop)
 }
 
 func (a *app) stopAround(p pen, id sim.StopID) {
 	if stopSign(id) == sim.SignCamping {
 		flicker := 1 + a.dawdle(.06, 110)
-		p.glow(240, 590, 500*flicker, 430*flicker, hex("#ffb445"), .6)
+		p.glow(240, 590, 500*flicker, 430*flicker, lamp, .6)
 		p.picture(a.kit.picture("stops/camp"), -40, 424, 580, 280)
 		return
 	}
-	p.glow(240, 480, 420, 400, hex("#ffcf7a"), .4)
+	p.glow(240, 480, 420, 400, candle, .4)
 	p.picture(a.kit.picture("stops/"+string(id)), -40, 160, 560, 532)
 }
 
 func priced(o player.Offer) sim.Signs { return sim.Signs{{Means: sim.SignLearning, N: o.Price}} }
 
 // wares is the cards and equipment it sells. It says where the rest can go.
-func (a *app) wares(p pen, v *player.Visit) float64 {
-	const top, k = 226.0, .82
-	var cards []player.Offer
-	for _, o := range v.Offers {
-		if o.Card != nil {
-			cards = append(cards, o)
-		}
-	}
+func (a *app) wares(p pen, cards []player.Offer) float64 {
+	const k = .82
+	top := 226 - a.spare()
 	if len(cards) == 0 {
 		return top + 10
 	}
@@ -99,12 +109,9 @@ func (a *app) wares(p pen, v *player.Visit) float64 {
 
 func (a *app) ware(p pen, o player.Offer, x, y, k float64) {
 	c := *o.Card
-	var do func()
-	if o.Can {
-		do = func() { a.do(sim.Command{Kind: sim.TakeOffer, Index: o.Index}) }
-	}
+	do := pick(o.Can, func() { a.do(sim.Command{Kind: sim.TakeOffer, Index: o.Index}) }, nil)
 	why := pick(o.Can, "Click to buy it", o.Why)
-	a.gridCard(p.faded(pick(o.Can, 1, .5)), fmt.Sprintf("offer%d", o.Index), deckFace(c), x, y, k, 1, func() *tip { return describing(c.Name, c.Text, c.Words, c.Notes, c.Super, havingSome(c.Copies), why) }, do)
+	a.gridCard(p.faded(pick(o.Can, 1, .5)), fmt.Sprintf("offer%d", o.Index), deckFace(c), x, y, k, 1, deckTip(c, c.Copies.Describe(), why), do)
 	beside := pick(o.CanSwap, 48., 0.)
 	p.plaque(priced(o), x-beside, y+cardHigh*k+30, 32, ink, pick(o.Can, onDark, onlyIn(fog)))
 	if o.CanSwap {
@@ -113,16 +120,10 @@ func (a *app) ware(p pen, o player.Offer, x, y, k float64) {
 }
 
 // deals is everything else you could do there, in two columns if there are a lot.
-func (a *app) deals(p pen, v *player.Visit, y float64) {
-	var deals []player.Offer
-	for _, o := range v.Offers {
-		if o.Card == nil {
-			deals = append(deals, o)
-		}
-	}
+func (a *app) deals(p pen, deals []player.Offer, y float64) {
 	across := pick(len(deals) > 3, 2, 1)
 	rows := math.Ceil(float64(len(deals)) / float64(across))
-	w, h := (visitWide-16*float64(across-1))/float64(across), min(190, (925-y)/max(1, rows)-16)
+	w, h := (visitWide-16*float64(across-1))/float64(across), min(190, (925+a.spare()-y)/max(1, rows)-16)
 	for i, o := range deals {
 		a.deal(p, o, visitX+float64(i%across)*(w+16), y+float64(i/across)*(h+16), w, h)
 	}
@@ -131,7 +132,7 @@ func (a *app) deals(p pen, v *player.Visit, y float64) {
 func (a *app) deal(p pen, o player.Offer, x, y, w, h float64) {
 	id := fmt.Sprintf("offer%d", o.Index)
 	q := p.faded(pick(o.Can, 1, .55))
-	q.notched(x, y, w, h, 16, pick(o.Can && a.hot(id), lamp, hex("#3f3868")))
+	q.notched(x, y, w, h, 16, pick(o.Can && a.hot(id), lamp, ridge))
 	q.notched(x+5, y+5, w-10, h-10, 13, dusk)
 	room := w - 210
 	if len(o.Signs) > 0 {
@@ -139,19 +140,12 @@ func (a *app) deal(p pen, o player.Offer, x, y, w, h float64) {
 	}
 	middleY := max(y+h/2-20, y+46) // so the name stays inside a short one
 	q.fitted(bold, 35, x+178, middleY-22, pick(o.Price > 0, room-110, room), bone, left, o.Name)
-	text := sentence(o.Text)
-	if o.Why != "" {
-		text = sentence(o.Why)
-	}
+	text := sentence(cmp.Or(o.Why, o.Text))
 	q.fittedParagraphLeft(23, x+178, middleY+2, room, y+h-middleY-14, pick(o.Can, pale, rose), text)
 	if o.Price > 0 {
 		p.plaque(priced(o), x+w-72, y+34, 32, ink, pick(o.Can, onDark, onlyIn(fog)))
 	}
-	z := zone{id: id, x: x, y: y, w: w, h: h, tip: saying(o.Name, sentence(o.Text), o.Why)}
-	if o.Can {
-		z.do = func() { a.accept(o) }
-	}
-	a.zone(z)
+	a.zone(zone{id: id, x: x, y: y, w: w, h: h, tip: saying(o.Name, sentence(o.Text), o.Why), do: pick(o.Can, func() { a.accept(o) }, nil)})
 }
 
 // accept takes an offer, or asks what it's for first.
@@ -183,17 +177,13 @@ func (a *app) choosing(p pen) {
 	a.bigButton(p, "cancel", 240, 990, "no", "Cancel", false, a.back)
 }
 
+var visitGrid = gridBox{56, 190, 1380, 730}
+
 func (a *app) choosingCard(p pen, o player.Offer) {
-	cards := make([]gridOne, len(o.Cards))
-	for i, c := range o.Cards {
-		cards[i] = gridOne{num: c.Num, card: c.Now, can: c.Can}
-	}
-	a.grid(p, gridBox{56, 190, 1380, 730}, cards)
-	for _, c := range o.Cards {
-		if c.Num == a.into {
-			a.deciding(p, o, c)
-			return
-		}
+	a.grid(p, visitGrid, o.Cards, false)
+	if c := first(o.Cards, func(c player.ForCard) bool { return c.Num == a.into }); c != nil {
+		a.deciding(p, o, *c)
+		return
 	}
 	p.write(plain, 30, 1660, 540, pale, middle, "Choose a card")
 }
@@ -206,7 +196,7 @@ func (a *app) deciding(p pen, o player.Offer, c player.ForCard) {
 		card = *c.After
 	}
 	p.fitted(bold, 36, x, 200, 400, lamp, middle, pick(c.After == nil, "You lose this card", "It turns into this"))
-	a.gridCard(p, "after", deckFace(card), x, 240, 1.42, pick(c.After == nil, 0, 1), func() *tip { return describing(card.Name, card.Text, card.Words, card.Notes, card.Super) }, nil)
+	a.gridCard(p, "after", deckFace(card), x, 240, 1.42, pick(c.After == nil, 0, 1), deckTip(card), nil)
 	words := o.Name
 	if c.Price > 0 {
 		words = fmt.Sprintf("Pay %d", c.Price)
@@ -250,9 +240,7 @@ func (a *app) swapping(p pen) {
 	give := a.sparesToGive(p, o)
 	card := *o.Card
 	p.fitted(bold, 36, 1660, 200, 400, lamp, middle, "You get this")
-	a.gridCard(p, "after", deckFace(card), 1660, 240, 1.42, 1, func() *tip {
-		return describing(card.Name, card.Text, card.Words, card.Notes, card.Super, havingSome(card.Copies))
-	}, nil)
+	a.gridCard(p, "after", deckFace(card), 1660, 240, 1.42, 1, deckTip(card, card.Copies.Describe()), nil)
 	if len(give) == o.Swap {
 		a.confirming(p, 1660, true, "Swap", sim.Command{Kind: sim.TakeOffer, Index: o.Index, Give: give})
 	}
@@ -265,21 +253,15 @@ func (a *app) sparesToGive(p pen, o player.Offer) (give []sim.CardID) {
 	for _, c := range o.Spares {
 		all = append(all, slices.Repeat([]player.DeckCard{c}, c.Count)...)
 	}
-	box := gridBox{56, 190, 1380, 730}
-	across, k := gridFit(box, len(all))
-	step := box.w / float64(across)
+	at := visitGrid.fit(len(all))
 	for i, c := range all {
-		x, y := box.x+step*(float64(i%across)+.5), box.y+float64(i/across)*(cardHigh*k+22)
 		chosen := slices.Contains(a.giving, i)
+		x, y, k := at(p, i, chosen)
 		if chosen {
 			give = append(give, c.ID)
-			p.notched(x-cardWide*k/2-7, y-7, cardWide*k+14, cardHigh*k+14, 16, lamp)
 		}
-		var do func()
-		if chosen || len(a.giving) < o.Swap {
-			do = func() { a.giving = toggled(a.giving, i) }
-		}
-		a.gridCard(p.faded(pick(do != nil, 1, .4)), fmt.Sprintf("spare%d", i), deckFace(c), x, y, k, 1, func() *tip { return describing(c.Name, c.Text, c.Words, c.Notes, c.Super) }, do)
+		do := pick(chosen || len(a.giving) < o.Swap, func() { a.giving = toggled(a.giving, i) }, nil)
+		a.gridCard(p.faded(pick(do != nil, 1, .4)), fmt.Sprintf("spare%d", i), deckFace(c), x, y, k, 1, deckTip(c), do)
 	}
 	return give
 }
@@ -289,12 +271,4 @@ func toggled(all []int, i int) []int {
 		return slices.Delete(slices.Clone(all), at, at+1)
 	}
 	return append(slices.Clone(all), i)
-}
-
-// havingSome is how many copies you have of some equipment, or nothing for any other card.
-func havingSome(c *player.Copies) string {
-	if c == nil {
-		return ""
-	}
-	return c.Describe()
 }

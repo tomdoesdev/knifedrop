@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"image"
@@ -11,6 +10,7 @@ import (
 	"log"
 	"runtime"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -27,6 +27,7 @@ import (
 type gallery struct {
 	files   fs.FS
 	ready   map[string]*ebiten.Image // by file, or nothing if there isn't one
+	opaque  map[string]bool          // which backdrops can hide a whole scene
 	smaller map[*ebiten.Image][]*ebiten.Image
 	coming  map[string]*reading
 	order   []string      // that they were asked for
@@ -35,14 +36,15 @@ type gallery struct {
 
 // reading is a picture on its way. Whoever asks for it first reads it, and anyone else waits.
 type reading struct {
-	sizes func() []*image.RGBA // the biggest first, or nothing if there's no picture
-	done  atomic.Bool
+	sizes  func() []*image.RGBA // the biggest first, or nothing if there's no picture
+	opaque bool
+	done   atomic.Bool
 }
 
 func newGallery(files fs.FS) gallery {
 	return gallery{
-		files: files, ready: map[string]*ebiten.Image{}, smaller: map[*ebiten.Image][]*ebiten.Image{},
-		coming: map[string]*reading{}, readers: make(chan struct{}, min(4, max(1, runtime.NumCPU()-1))),
+		files: files, opaque: map[string]bool{}, ready: map[string]*ebiten.Image{}, smaller: map[*ebiten.Image][]*ebiten.Image{},
+		coming: map[string]*reading{}, readers: make(chan struct{}, min(4, max(1, runtime.GOMAXPROCS(0)-1))),
 	}
 }
 
@@ -71,6 +73,9 @@ func (g *gallery) reading(name string) *reading {
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			log.Print(err)
 		}
+		if len(sizes) > 0 && sizes[0].Rect.Dx() >= background {
+			r.opaque = sizes[0].Opaque()
+		}
 		return sizes
 	})
 	return r
@@ -85,7 +90,7 @@ func (g *gallery) find(name string) *ebiten.Image {
 	if r == nil {
 		r = g.reading(name)
 	}
-	g.hang(name, r.sizes())
+	g.hang(name, r)
 	return g.ready[name]
 }
 
@@ -99,15 +104,19 @@ func (g *gallery) hangSome() {
 			return
 		}
 		name := g.order[i]
-		sizes := g.coming[name].sizes()
-		g.hang(name, sizes)
-		for _, each := range sizes {
+		r := g.coming[name]
+		g.hang(name, r)
+		for _, each := range r.sizes() {
 			hung += len(each.Pix)
 		}
 	}
 }
 
-func (g *gallery) hang(name string, sizes []*image.RGBA) {
+func (g *gallery) hang(name string, r *reading) {
+	sizes := r.sizes()
+	if r.opaque {
+		g.opaque[name] = true
+	}
 	if g.coming[name] != nil {
 		delete(g.coming, name)
 		g.order = slices.DeleteFunc(g.order, func(each string) bool { return each == name })
@@ -116,11 +125,45 @@ func (g *gallery) hang(name string, sizes []*image.RGBA) {
 	if len(sizes) == 0 {
 		return
 	}
-	img := ebiten.NewImageFromImage(sizes[0])
+	// A hall can grow the shared atlas by hundreds of megabytes, then
+	// a single icon can keep that texture alive after leaving the hall.
+	img := ebiten.NewImageFromImageWithOptions(sizes[0], &ebiten.NewImageFromImageOptions{
+		Unmanaged: sizes[0].Rect.Dx() > 1024,
+	})
 	g.ready[name] = img
 	for _, each := range sizes[1:] {
 		g.smaller[img] = append(g.smaller[img], ebiten.NewImageFromImage(each))
 	}
+}
+
+// forget releases a scene's textures together with their smaller copies.
+// A reader already decoding one may finish, but cannot upload it later.
+func (g *gallery) forget(prefix string) {
+	for name, img := range g.ready {
+		if strings.HasPrefix(name, prefix) {
+			delete(g.ready, name)
+			delete(g.opaque, name)
+			g.release(img)
+		}
+	}
+	g.order = slices.DeleteFunc(g.order, func(name string) bool {
+		if !strings.HasPrefix(name, prefix) {
+			return false
+		}
+		delete(g.coming, name)
+		return true
+	})
+}
+
+func (g *gallery) release(img *ebiten.Image) {
+	if img == nil {
+		return
+	}
+	for _, small := range g.smaller[img] {
+		small.Deallocate()
+	}
+	delete(g.smaller, img)
+	img.Deallocate()
 }
 
 // sized is whichever copy of a picture is best at this scale. It's the smallest one that's still
@@ -139,21 +182,37 @@ func (g *gallery) sized(img *ebiten.Image, scale float64) *ebiten.Image {
 const background = 2000
 
 func readPicture(files fs.FS, name string) ([]*image.RGBA, error) {
-	b, err := fs.ReadFile(files, name)
+	file, err := files.Open(name)
 	if err != nil {
 		return nil, err
 	}
-	from, _, err := image.Decode(bytes.NewReader(b))
+	from, _, decodeErr := image.Decode(file)
+	err = errors.Join(decodeErr, file.Close())
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
-	size := from.Bounds().Size()
-	img := image.NewRGBA(image.Rect(0, 0, size.X, size.Y))
-	draw.Draw(img, img.Rect, from, from.Bounds().Min, draw.Src)
-	if size.X >= background {
+	img := premultiply(from)
+	if img.Rect.Dx() >= background {
 		return []*image.RGBA{img}, nil
 	}
 	return shrunk(img), nil
+}
+
+// premultiply takes ownership of the decoder's pixels. PNGs normally
+// arrive in one of these two four-byte formats. Reuse that buffer even
+// when alpha needs converting, saving a full-size copy per background.
+func premultiply(from image.Image) *image.RGBA {
+	var dst *image.RGBA
+	switch src := from.(type) {
+	case *image.RGBA:
+		return src
+	case *image.NRGBA:
+		dst = &image.RGBA{Pix: src.Pix, Stride: src.Stride, Rect: src.Rect}
+	default:
+		dst = image.NewRGBA(from.Bounds())
+	}
+	draw.Draw(dst, dst.Rect, from, from.Bounds().Min, draw.Src)
+	return dst
 }
 
 // shrunk is a picture, and copies of it that are each half as big as the last.
@@ -173,12 +232,19 @@ func shrunk(img *image.RGBA) []*image.RGBA {
 // halved makes one dot from every four.
 func halved(img *image.RGBA) *image.RGBA {
 	half := image.NewRGBA(image.Rect(0, 0, img.Rect.Dx()/2, img.Rect.Dy()/2))
-	for i := range half.Pix {
-		x, y, part := i%half.Stride/4, i/half.Stride, i%4
-		at := 2*y*img.Stride + 8*x + part
-		below := at + img.Stride
-		all := int(img.Pix[at]) + int(img.Pix[at+4]) + int(img.Pix[below]) + int(img.Pix[below+4])
-		half.Pix[i] = uint8((all + 2) / 4)
+	// Walk adjacent pixel pairs in each row. Width and height round
+	// down, so neither an odd edge nor row padding enters the average.
+	for y := range half.Rect.Dy() {
+		top := img.Pix[2*y*img.Stride:]
+		bottom := top[img.Stride:]
+		row := half.Pix[y*half.Stride:]
+		for x := range half.Rect.Dx() {
+			a, b := top[x*8:][:8], bottom[x*8:][:8]
+			for i := range 4 {
+				sum := int(a[i]) + int(a[i+4]) + int(b[i]) + int(b[i+4])
+				row[x*4+i] = uint8((sum + 2) / 4)
+			}
+		}
 	}
 	return half
 }

@@ -132,10 +132,7 @@ func (s Save) checkYou() error {
 	if err := cmp.Or(needs("a card", cards), you.checkGrowth()); err != nil {
 		return err
 	}
-	var auras []AuraID
-	for _, l := range you.Lasting {
-		auras = append(auras, l.Aura)
-	}
+	auras := project(you.Lasting, func(l Lasting) AuraID { return l.Aura })
 	return cmp.Or(needs("an aura", auras), you.checkCopies(), you.checkSpares())
 }
 
@@ -184,12 +181,8 @@ func (p *Person) checkWorn() error {
 
 // needs says which of these this version of the game doesn't have, if any.
 func needs[ID contentID](what string, ids []ID) error {
-	for _, id := range ids {
-		if !id.Known() {
-			return fmt.Errorf("this save needs %s called %q", what, id)
-		}
-	}
-	return nil
+	id, missing := lacking(ids, func(id ID) bool { return id.Known() })
+	return invalidIf(missing, "this save needs %s called %q", what, id)
 }
 
 func (s Save) checkDelve() error {
@@ -209,7 +202,7 @@ func (s Save) checkJourney(plan DelvePlan) error {
 	if d.Level < 1 || d.Level > len(plan.Levels) || d.At < -1 || d.At > len(d.Row) {
 		return errors.New("this save has a broken board")
 	}
-	if err := cmp.Or(d.checkMap(), checkLayout(d.Row, d.Hand), d.checkContents()); err != nil {
+	if err := cmp.Or(d.checkMap(), checkCards("on the board", d.Row), checkCards("in your hand", d.Hand), d.checkContents()); err != nil {
 		return err
 	}
 	if d.Stair == nil {
@@ -247,11 +240,6 @@ func (d *Delve) checkContents() error {
 	return d.checkFound()
 }
 
-// checkLayout is for everything you can see and move.
-func checkLayout(row, hand []*DelveCard) error {
-	return cmp.Or(checkCards("on the board", row), checkCards("in your hand", hand))
-}
-
 // checkFound makes sure there's something to choose from, if you're choosing.
 func (d *Delve) checkFound() error {
 	if d.Resume != "" && (d.Phase != Choosing || !slices.Contains([]Phase{Walking, Routing}, d.Resume)) {
@@ -265,22 +253,12 @@ func checkOffers(offers []Found, choosing bool) error {
 	if choosing && (len(offers) == 0 || offers[0].size() == 0) {
 		return errors.New("this save has nothing to choose from")
 	}
-	for _, found := range offers {
-		if err := found.check(); err != nil {
-			return err
-		}
-	}
-	return nil
+	return checkEach(offers, Found.check)
 }
 
 // checkCards is for cards from a save, and everything on top of them.
 func checkCards(where string, cards []*DelveCard) error {
-	for _, c := range cards {
-		if err := c.check(where); err != nil {
-			return err
-		}
-	}
-	return nil
+	return checkEach(cards, func(c *DelveCard) error { return c.check(where) })
 }
 
 func (c *DelveCard) check(where string) error {
@@ -290,8 +268,5 @@ func (c *DelveCard) check(where string) error {
 	if err := cmp.Or(needs("a card", []DelveCardID{c.ID}), needs("an enemy", c.Band)); err != nil {
 		return err
 	}
-	if c.Level < 1 || c.Level > TopLevel || c.Free < 0 || c.Free >= c.Level {
-		return fmt.Errorf("this save has a broken %s", c.ID)
-	}
-	return nil
+	return invalidIf(c.Level < 1 || c.Level > TopLevel || c.Free < 0 || c.Free >= c.Level, "this save has a broken %s", c.ID)
 }

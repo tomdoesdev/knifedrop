@@ -19,6 +19,7 @@ type ailment struct {
 	aura     sim.AuraID
 	by       sim.Subject // the enemy who gave it to them, if one did
 	is, goal float64     // how strong it looks, from 0 to 1, and how strong it's going to
+	since    float64     // when they last got some of it
 }
 
 // strength is how strong some stacks of an aura look. Even one is easy to see.
@@ -44,7 +45,7 @@ func (a *app) afflict(who *actor, has player.Aura) {
 	i := slices.IndexFunc(who.ails, func(o ailment) bool { return o.aura == has.ID })
 	if i < 0 {
 		i = len(who.ails)
-		who.ails = append(who.ails, ailment{Effect: effect, aura: has.ID})
+		who.ails = append(who.ails, ailment{Effect: effect, aura: has.ID, since: a.now})
 	}
 	who.ails[i].goal, who.ails[i].by = strength(effect, has.Stacks), has.By
 }
@@ -55,13 +56,13 @@ func (a *app) catches(e sim.Event) {
 	if on == nil || on.died != 0 || a.next == nil {
 		return
 	}
-	auras := aurasIn(*a.next, e.Who)
-	i := slices.IndexFunc(auras, func(each player.Aura) bool { return each.ID == e.Aura })
-	if i < 0 {
+	has := auraByID(aurasIn(*a.next, e.Who), e.Aura)
+	if has == nil {
 		return
 	}
-	a.afflict(on, auras[i])
-	if by := auras[i].By; by != sim.You && a.people[by] != nil && a.guards(*a.next, by) {
+	a.afflict(on, *has)
+	on.starts(e.Aura, a.now)
+	if by := has.By; by != sim.You && a.people[by] != nil && a.guards(*a.next, by) {
 		a.people[by].settle("guard", a.now)
 	}
 }
@@ -75,22 +76,28 @@ func (a *app) loses(e sim.Event) {
 	})
 }
 
+// starts is for them getting one, or more of it.
+func (a *actor) starts(from sim.AuraID, now float64) {
+	if i := slices.IndexFunc(a.ails, func(o ailment) bool { return o.aura == from }); i >= 0 {
+		a.ails[i].since = now
+	}
+}
+
 func (a *actor) getsOver(from sim.AuraID) {
 	if i := slices.IndexFunc(a.ails, func(o ailment) bool { return o.aura == from }); i >= 0 {
 		a.ails[i].goal = 0
 	}
 }
 
+func auraByID(auras []player.Aura, id sim.AuraID) *player.Aura {
+	return first(auras, func(a player.Aura) bool { return a.ID == id })
+}
+
 func aurasIn(v player.View, who sim.Subject) []player.Aura {
-	for _, e := range v.Enemies {
-		if e.Num == who {
-			return e.Auras
-		}
+	if foe := enemyIn(v, who); foe != nil {
+		return foe.Auras
 	}
-	if who == sim.You {
-		return v.Auras
-	}
-	return nil
+	return pick(who == sim.You, v.Auras, nil)
 }
 
 // links joins everyone to whoever's giving them something, behind them all.
@@ -99,7 +106,7 @@ func (a *app) links(p pen) {
 		for _, each := range who.ails {
 			if from := a.people[each.by]; each.by != sim.You && from != nil && from != who && each.Link.Shader != "" {
 				l := each.Link
-				p.faded(each.is).cast(look.Effect{Shader: l.Shader, Colour: l.Colour, Size: l.Size}, beam{
+				p.faded(each.is).cast(look.Effect{Shader: l.Shader, Colour: l.Colour, Size: l.Size * bigger}, beam{
 					from: from.chest(foeTall), to: who.chest(foeTall), t: a.steps(l.Takes), seed: float64(each.by), much: each.is,
 				})
 			}
@@ -130,18 +137,32 @@ func (a *actor) ail(dt float64) {
 func (a *app) ailing(p pen, who *actor, tall float64) {
 	a.ailments(p, who, tall, false)
 	p.actor(who, floor, tall, a.now)
+	a.skins(p, who, tall)
 	a.ailments(p, who, tall, true)
 }
 
 func (a *app) ailments(p pen, who *actor, tall float64, front bool) {
 	for i, each := range who.ails {
-		seed := who.came/997 + float64(i)*7 + who.goal/215 // so nobody burns in time with anyone else
+		seed := who.came/997 + float64(i)*7 + who.goal/ranksApart // so nobody burns in time with anyone else
 		if each.Shader != "" {
-			p.standing(who, floor, tall, a.now).sized(tall/foeTall).ailment(each, who.top(foeTall), a.steps(each.Takes), seed, front)
+			a.shaded(p.standing(who, floor, tall, a.now), who, tall, each, seed, front)
 		}
-		if front && each.Drips.Count > 0 {
+		if front {
 			a.dripping(p, who, tall, each, seed)
+		} else {
+			a.halo(p, who, tall, each)
 		}
+	}
+}
+
+// shaded is the shader's part of one, from the middle of someone's feet.
+func (a *app) shaded(p pen, who *actor, tall float64, each ailment, seed float64, front bool) {
+	switch {
+	case !each.Skin:
+		p.sized(tall/drawnFor).ailment(each, who.top(drawnFor), a.steps(each.Takes), seed, front)
+	case front:
+		t := pick(a.prefs.Still, 1, (a.now-each.since)/each.Takes) // from when they got it, so that it can start with something
+		p.faded(each.is).skin(flare{Effect: each.Effect, seed: seed, flip: who.puppet.Faces != "right"}, who, tall, t)
 	}
 }
 
@@ -170,7 +191,7 @@ func (p pen) ailment(each ailment, top, t, seed float64, front bool) {
 // depends on when it is, so there's nothing to keep.
 func (a *app) dripping(p pen, who *actor, tall float64, each ailment, seed float64) {
 	from := bleeds(who.puppet)
-	if len(from) == 0 {
+	if each.Drips.Count == 0 || len(from) == 0 {
 		return
 	}
 	body := pen{alpha: 1, kit: a.kit}.standing(who, floor, tall, a.now).sized(tall/look.Tall).to(-look.Feet[0], -look.Feet[1])
@@ -197,10 +218,7 @@ func (a *app) dripping(p pen, who *actor, tall float64, each ailment, seed float
 // they aren't made like that.
 func bleeds(who *look.Puppet) []look.Part {
 	from := slices.DeleteFunc(slices.Clone(who.Parts), func(part look.Part) bool { return part.Bone != "chest" && part.Bone != "head" })
-	if len(from) == 0 {
-		return who.Parts
-	}
-	return from
+	return pick(len(from) == 0, who.Parts, from)
 }
 
 // chance is a number from 0 to 1 that's always the same for the same two.
@@ -212,7 +230,7 @@ func chance(seed float64, n int) float64 {
 // drip is one drop, this long after it started.
 func (p pen) drip(from look.Point, since float64, each ailment, size float64) {
 	const runs, along = .42, 26.0 // how much of its time it spends on them, and how far it gets
-	size *= each.Drips.Size
+	size *= each.Drips.Size * bigger
 	c := hex(each.Colour)
 	on := each.Takes * runs
 	if since < on {

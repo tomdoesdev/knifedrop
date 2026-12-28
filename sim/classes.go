@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"maps"
 	"slices"
 )
 
@@ -42,7 +41,7 @@ func (c content) class(id ClassID) (Class, bool) {
 // Cards is every card that a class can offer you, in order. Without a class, there aren't any. The ones
 // that are only for tests come up only for classes that are too.
 func (id ClassID) Cards() []CardID {
-	return slices.DeleteFunc(slices.Sorted(maps.Keys(loaded.cards)), func(card CardID) bool { return id == "" || loaded.cards[card].Class != id })
+	return slices.DeleteFunc(every(loaded.cards), func(card CardID) bool { return id == "" || loaded.cards[card].Class != id })
 }
 
 // Signs is what it always does, without words.
@@ -59,17 +58,10 @@ func (in *interpreter) readClass(d *definition) Class {
 	d.need("text")
 	c := Class{ID: ClassID(d.id), Name: d.text("name"), Text: d.text("text"), Deck: ids[CardID](d.list("deck")), debug: d.debug}
 	for _, always := range d.tables("always", "always") {
-		a := Aura{ID: AuraID(d.id), Name: c.Name, MaxStacks: 1, hidden: true}
-		in.readParts(always, &a)
+		a := in.passive(d, always, c.Name)
 		always.finish()
-		if a.parts == nil {
-			d.fail("always does nothing")
-		}
-		if _, taken := in.auras[a.ID]; taken {
-			d.fail("there's already an aura with this ID")
-		}
-		a.Text = sentences(a.phrases(1, youHave)).text()
-		in.auras[a.ID], c.Always, c.helps = a, a.Text, true
+		d.reject(a.parts == nil, "always does nothing")
+		c.Always, c.helps = a.Text, true
 	}
 	return c
 }

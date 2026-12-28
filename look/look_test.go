@@ -39,6 +39,9 @@ func TestEverythingIsDrawn(t *testing.T) {
 	for _, id := range placeable() {
 		want = append(want, "placed/"+string(id)+".png")
 	}
+	for _, name := range l.EffectPictures() {
+		want = append(want, name+".png")
+	}
 	for _, name := range want {
 		if !l.Has(name) {
 			t.Errorf("there's no picture called %s", name)

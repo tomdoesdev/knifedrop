@@ -48,6 +48,7 @@ func (a *app) escaping() bool { return a.escape.stranger != nil }
 // breakOut starts it. Nothing here changes the rules, so for anyone who'd rather nothing moved, it
 // goes straight to what's next.
 func (a *app) breakOut() {
+	a.soonDoors()
 	i := slices.IndexFunc(a.prisoners, func(w *prisoner) bool { return w.id == a.choice.Adventurer })
 	if i < 0 || a.prefs.Still {
 		a.leaveCell()
@@ -146,7 +147,7 @@ func (a *app) body(p pen, who *prisoner, passage bool) {
 // passage is what's on the other side of the gate.
 func (a *app) passage(p pen) {
 	p.picture(a.kit.picture("halls/passage"), 0, 0, wide, high)
-	p.glow(gateX, 470, 300*a.flicker(), 300*a.flicker(), hex("#ffcf7a"), .14)
+	p.glow(gateX, 470, 300*a.flicker(), 300*a.flicker(), candle, .14)
 	if !a.escaping() {
 		return
 	}

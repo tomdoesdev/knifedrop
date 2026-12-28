@@ -14,17 +14,13 @@ var everyRank = span{0, Ranks - 1}
 // span reads two ranks, which count from 1 in a file.
 func (g *given) span() span {
 	first, last := g.rank("the first rank"), g.rank("the last rank")
-	if first > last {
-		g.fail("%s needs the first rank before the last one", g.name)
-	}
+	g.reject(first > last, "%s needs the first rank before the last one", g.name)
 	return span{first, last}
 }
 
 func (g *given) rank(what string) Rank {
 	q := quantityIn(g.next())
-	if len(q.by) > 0 || q.fixed < 1 || q.fixed > Ranks {
-		g.fail("%s needs %s, from 1 to %d", g.name, what, Ranks)
-	}
+	g.reject(len(q.by) > 0 || q.fixed < 1 || q.fixed > Ranks, "%s needs %s, from 1 to %d", g.name, what, Ranks)
 	return Rank(q.fixed - 1)
 }
 
@@ -76,25 +72,16 @@ func stepPastDeed(g *given) deed {
 func moveDeed(g *given) deed {
 	allow := g.allowImmobilized()
 	if g.name == "push" && !g.more() && !allow {
-		return deed{to: toThem, do: at((*Fight).push), say: words("push it back " + rankDistance(pushRanks)), show: showing(SignPushing)}
+		return deed{to: toThem, do: at((*Fight).push), say: words("push it back " + plural("rank")(pushRanks)), show: showing(SignPushing)}
 	}
 	q := quantityIn(g.next())
-	if len(q.by) > 0 || q.fixed < 1 || q.fixed >= Ranks {
-		g.fail("%s needs a distance from 1 to %d ranks", g.name, Ranks-1)
-	}
+	g.reject(len(q.by) > 0 || q.fixed < 1 || q.fixed >= Ranks, "%s needs a distance from 1 to %d ranks", g.name, Ranks-1)
 	delta, verb, sign := Rank(q.fixed), "push it back ", SignPushing
 	if g.name == "pull" {
 		delta, verb, sign = -delta, "pull it forward ", SignDragging
 	}
-	return deed{to: toThem, say: words(verb + rankDistance(q.fixed)), show: signs(sign, q),
+	return deed{to: toThem, say: words(verb + plural("rank")(q.fixed)), show: signs(sign, q),
 		do: at(func(f *Fight, from Rank) { f.moveBy(from, delta, allow) })}
-}
-
-func rankDistance(n int) string {
-	if n == 1 {
-		return "1 rank"
-	}
-	return fmt.Sprintf("%d ranks", n)
 }
 
 // swap(rank) follows the target even after earlier deeds moved it. Two
@@ -107,9 +94,7 @@ func swapDeed(g *given) deed {
 			do: at(func(f *Fight, from Rank) { f.exchange(from, first, allow) })}
 	}
 	second := g.rank("another rank")
-	if first == second {
-		g.fail("swap needs two different ranks")
-	}
+	g.reject(first == second, "swap needs two different ranks")
 	return deed{say: words("swap the enemies in " + first.Place() + " and " + second.Place()), show: showing(SignSwapping),
 		do: func(f *Fight, _ Subject, _ moment) { f.exchange(first, second, allow) }}
 }

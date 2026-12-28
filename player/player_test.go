@@ -154,6 +154,9 @@ func countPromises(t *testing.T, seed uint64) (kept int) {
 		if aim != nil && next.Round == v.Round {
 			kept++
 			checkPromise(t, fmt.Sprintf("seed %d: %s", seed, line.Play), *aim, was, r.Fight.Enemies)
+			if !next.Between { // nothing's coming once you've won
+				checkComing(t, fmt.Sprintf("seed %d: %s", seed, line.Play), aim.Then.Turn, next)
+			}
 		}
 		v = next
 	}
@@ -194,6 +197,14 @@ func checkPromise(t *testing.T, what string, aim player.Target, was, now []sim.E
 	}
 	if before-after != aim.Loses || (j < 0) != aim.Dies {
 		t.Fatalf("%s promised %d (dies: %v), but it went from %d to %d", what, aim.Loses, aim.Dies, before, after)
+	}
+}
+
+// checkComing is whether what you were told would still hit you is what's coming now.
+func checkComing(t *testing.T, what string, said *sim.TurnPreview, now player.View) {
+	t.Helper()
+	if said == nil || said.Loses != now.Loses || said.Dies != now.Dies || !slices.Equal(said.Coming, now.Coming) {
+		t.Fatalf("%s promised %+v, but now you'd lose %d (dies: %v), with %v coming", what, said, now.Loses, now.Dies, now.Coming)
 	}
 }
 

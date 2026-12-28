@@ -13,26 +13,6 @@ import (
 // The screen is always this big, however big the window is. Everything's placed in these.
 const wide, high = 1920.0, 1080.0
 
-// Colours that aren't about anything. The ones with a meaning are in assets/look/look.json.
-var (
-	ink    = hex("#120d1d")
-	stone  = hex("#2f2850")
-	slate  = hex("#4a4579")
-	fog    = hex("#7f7cb3")
-	bone   = hex("#f4e8cf")
-	lamp   = hex("#ffb445")
-	pale   = hex("#ffe0a0")
-	blood  = hex("#d5301f")
-	red    = hex("#ff5a45")
-	rose   = hex("#ff9385")
-	blue   = hex("#58aefc")
-	green  = hex("#6fd673")
-	violet = hex("#d96bf5")
-	plum   = hex("#7b2f97")
-	dusk   = hex("#1e1733")
-	cream  = hex("#fff6e6")
-)
-
 // hexes is every colour that's been read. Reading one is slow, and they're used in every frame.
 var hexes = map[string]color.RGBA{}
 
@@ -64,12 +44,18 @@ type pen struct {
 	kit   *kit
 }
 
-func (p pen) to(x, y float64) pen {
-	var m ebiten.GeoM
-	m.Translate(x, y)
+// Apply each local transform before its parent's so a rotation or
+// stretch keeps the same anchor throughout an animation.
+func (p pen) transformed(m ebiten.GeoM) pen {
 	m.Concat(p.m)
 	p.m = m
 	return p
+}
+
+func (p pen) to(x, y float64) pen {
+	var m ebiten.GeoM
+	m.Translate(x, y)
+	return p.transformed(m)
 }
 
 func (p pen) sized(by float64) pen { return p.stretched(by, by) }
@@ -77,17 +63,13 @@ func (p pen) sized(by float64) pen { return p.stretched(by, by) }
 func (p pen) stretched(x, y float64) pen {
 	var m ebiten.GeoM
 	m.Scale(x, y)
-	m.Concat(p.m)
-	p.m = m
-	return p
+	return p.transformed(m)
 }
 
 func (p pen) turned(degrees float64) pen {
 	var m ebiten.GeoM
 	m.Rotate(degrees * math.Pi / 180)
-	m.Concat(p.m)
-	p.m = m
-	return p
+	return p.transformed(m)
 }
 
 func (p pen) moved(at look.Place) pen {
@@ -98,9 +80,7 @@ func (p pen) moved(at look.Place) pen {
 	m.SetElement(1, 1, at.D)
 	m.SetElement(0, 2, at.X)
 	m.SetElement(1, 2, at.Y)
-	m.Concat(p.m)
-	p.m = m
-	return p
+	return p.transformed(m)
 }
 
 func (p pen) faded(by float64) pen {
@@ -131,8 +111,6 @@ func (p pen) scale(c color.RGBA) ebiten.ColorScale {
 	s.ScaleAlpha(float32(p.alpha))
 	return s
 }
-
-var white = color.RGBA{255, 255, 255, 255}
 
 // picture draws one in a box, in its own colours.
 func (p pen) picture(img *ebiten.Image, x, y, w, h float64) { p.tinted(img, x, y, w, h, white) }

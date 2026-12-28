@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	lua "github.com/yuin/gopher-lua"
+
+	"knifedrop/internal/check"
 )
 
 // shippedDefinitions runs the real registration functions. Rules about the
@@ -16,22 +18,16 @@ import (
 func shippedDefinitions(t *testing.T) []*definition {
 	t.Helper()
 	lib := &library{}
-	if err := lib.compile(os.DirFS("../assets/content")); err != nil {
+	if _, err := lib.compile(os.DirFS("../assets/content")); err != nil {
 		t.Fatal(err)
 	}
 	lib.shipped = len(lib.files)
 	in, err := lib.declarations()
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	t.Cleanup(in.L.Close)
 	all := in.written
-	if err := in.readAll(); err != nil {
-		t.Fatal(err)
-	}
-	if len(all) == 0 {
-		t.Fatal("no definitions found")
-	}
+	check.NoError(t, in.readAll())
+	check.FatalIf(t, len(all) == 0, "no definitions found")
 	return all
 }
 
@@ -51,9 +47,7 @@ var contentFacts = map[string][]string{
 func TestContentUsesHooks(t *testing.T) {
 	for _, d := range shippedDefinitions(t) {
 		checkFacts(t, d)
-		if d.kind == "effect" && d.flag("marker") {
-			t.Errorf("%s: describe shipping effects with hooks instead of markers", d.where)
-		}
+		check.ErrorIf(t, d.kind == "effect" && d.flag("marker"), "%s: describe shipping effects with hooks instead of markers", d.where)
 	}
 }
 
@@ -65,9 +59,7 @@ func checkFacts(t *testing.T, d *definition) {
 		if kind != lua.LTBool && kind != lua.LTNumber {
 			continue
 		}
-		if !slices.Contains(contentFacts[d.kind], field) {
-			t.Errorf("%s %s.%s: use an aura or general hook for behavior", d.where, d.kind, field)
-		}
+		check.ErrorIf(t, !slices.Contains(contentFacts[d.kind], field), "%s %s.%s: use an aura or general hook for behavior", d.where, d.kind, field)
 	}
 }
 

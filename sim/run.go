@@ -47,7 +47,7 @@ func NewRun(seed uint64, s RunSetup) (*Run, []Event) {
 	s.MaxHealth = cmp.Or(s.MaxHealth, StartingHealth)
 	r := &Run{Person: newPerson(s.Setup), Outcome: Ongoing, seed: seed}
 	r.Fight = noFight(r.Person)
-	r.Delve = newDelve(s.Delve.ID, s.Threat)
+	r.Delve = &Delve{ID: s.Delve.ID, At: -1, Seen: min(mostSeen, s.Threat/ThreatLevel)}
 	r.delve(func(v *delver) { v.enterStair(s.Delve) })
 	return r, r.takeEvents()
 }
@@ -81,25 +81,15 @@ func (r *Run) Apply(c Command) ([]Event, error) {
 	if err := r.Check(c); err != nil {
 		return nil, err
 	}
-	switch c.Kind {
-	case Cheating:
-		r.cheat(c)
-	case Equip, Unequip:
-		r.dress(c)
-	case Merge:
-		r.merge(c)
-	case Imbue:
-		r.imbue(c)
-	case WalkOn, PickCard, Reroll, TakePath, OpenUp, TakeOffer, SelectSlot, ReplaceSlot, ForceSlot, UndoPick, CommitLine:
-		r.delve(func(v *delver) { v.do(c) })
-	default:
-		events, err := r.Fight.Apply(c)
-		if err != nil {
-			return nil, err
-		}
-		r.events = append(r.events, events...)
+	switch {
+	case c.Kind < Equip:
+		r.events = append(r.events, r.Fight.applyChecked(c)...)
 		r.actions = append(r.actions, copyCommands([]Command{c})...)
 		r.catchUp()
+	case c.Kind == Cheating:
+		r.cheat(c)
+	default:
+		betweenCommands[c.Kind].do(r, c)
 	}
 	return r.takeEvents(), nil
 }
@@ -116,16 +106,11 @@ func (r *Run) Check(c Command) error {
 		return r.canCheat(c.Cheat)
 	case !r.Between():
 		return ErrInFight
-	case c.Kind <= Merge:
-		return r.checkLoadout(c)
-	case c.Kind == Imbue:
-		return r.CanImbue(c.Fragment, c.Num)
-	case c.Kind == TakeOffer:
-		return r.Delve.canTake(r.Person, c)
-	case c.Kind >= WalkOn:
-		return r.Delve.check(c)
 	}
-	return nil
+	if action, ok := betweenCommands[c.Kind]; ok {
+		return action.check(r, c)
+	}
+	return ErrNotNow
 }
 
 // Legal lists the commands you could give right now, for tests and bots.
@@ -229,12 +214,8 @@ func (r *Run) Strains() int {
 
 // Exhaustion is how many stacks you have.
 func (r *Run) Exhaustion() int {
-	for _, a := range r.Auras() {
-		if a.ID == Exhausted {
-			return a.Stacks
-		}
-	}
-	return 0
+	a, _ := find(r.Auras(), func(a AuraOn) bool { return a.ID == Exhausted })
+	return a.Stacks
 }
 
 // WouldExhaust says whether winning this fight with some more Strains would be

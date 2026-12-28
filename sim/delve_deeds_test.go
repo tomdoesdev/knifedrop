@@ -2,6 +2,8 @@ package sim
 
 import (
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 func placed(id DelveCardID) *DelveCard { return &DelveCard{ID: id, Level: 1} }
@@ -16,9 +18,7 @@ func TestARowCardCanDoSeveralThings(t *testing.T) {
 	}
 	r := singleFile(t, "pit", "rats")
 	ahead := r.Ahead()
-	if ahead.Health != -1 || ahead.Strain != 0 || len(ahead.Clashes) != 1 {
-		t.Fatalf("got %+v, want 1 less health and a fight", ahead)
-	}
+	check.FatalIf(t, ahead.Health != -1 || ahead.Strain != 0 || len(ahead.Clashes) != 1, "got %+v, want 1 less health and a fight", ahead)
 	mustDo(t, r, Command{Kind: CommitLine})
 	mustDo(t, r, Command{Kind: WalkOn})
 	if n := r.Fight.Stacks(You, "shaky"); n != 2 {

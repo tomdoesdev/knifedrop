@@ -285,32 +285,35 @@ func (f *Fight) bringGear() {
 	}
 }
 
+// Keep validation and execution together. Previews, replays and player
+// commands must all agree on what can happen in a fight.
+var fightCommands = map[CommandKind]operation[Fight, Command]{
+	PlayCard:   {(*Fight).canPlay, (*Fight).play},
+	ClearCard:  {(*Fight).canClear, (*Fight).clear},
+	Activate:   {(*Fight).canUseItem, (*Fight).useItem},
+	UseAbility: {(*Fight).canUseAbility, (*Fight).useAbility},
+	Shift:      {(*Fight).canShift, (*Fight).shift},
+	EndTurn:    {func(*Fight, Command) error { return nil }, func(f *Fight, _ Command) { f.endTurn() }},
+}
+
 // Apply checks the command, changes the fight, and reports what happened.
 // If the command isn't allowed, it returns an error and changes nothing.
 func (f *Fight) Apply(c Command) ([]Event, error) {
 	if err := f.Check(c); err != nil {
 		return nil, err
 	}
+	return f.applyChecked(c), nil
+}
+
+// Run has already checked the command, including any Lua restrictions.
+func (f *Fight) applyChecked(c Command) []Event {
 	f.history.startAction(c.Kind)
-	switch c.Kind {
-	case PlayCard:
-		f.play(c)
-	case ClearCard:
-		f.clear(c)
-	case Activate:
-		f.useItem(c)
-	case UseAbility:
-		f.useAbility(c.Target)
-	case Shift:
-		f.shift(c)
-	case EndTurn:
-		f.endTurn()
-	}
+	fightCommands[c.Kind].do(f, c)
 	if f.stopping && f.Outcome == Ongoing {
 		f.endTurn()
 	}
 	f.history.finishAction()
-	return f.takeEvents(), nil
+	return f.takeEvents()
 }
 
 // Check says why a command isn't allowed, or returns nil if it is.
@@ -318,19 +321,8 @@ func (f *Fight) Check(c Command) error {
 	if f.Outcome != Ongoing {
 		return ErrFightOver
 	}
-	switch c.Kind {
-	case PlayCard:
-		return f.canPlay(c)
-	case ClearCard:
-		return f.canClear(c)
-	case Activate:
-		return f.canUseItem(c)
-	case UseAbility:
-		return f.canUseAbility(c.Target)
-	case Shift:
-		return f.canShift(c)
-	case EndTurn:
-		return nil
+	if action, ok := fightCommands[c.Kind]; ok {
+		return action.check(f, c)
 	}
 	if c.Kind < CommandKinds {
 		return ErrInFight
@@ -349,15 +341,12 @@ func (f *Fight) startTurn(opening *OpeningAuras) {
 	f.emit(Event{Kind: TurnStarted, Amount: f.Round})
 	f.blockFades()
 	f.getUp()
-	if f.aurasPass(); f.Outcome != Ongoing {
-		return
-	}
-	f.deliver()
-	if f.Outcome != Ongoing {
-		return
-	}
-	if f.placedAct(); f.Outcome != Ongoing {
-		return
+	// Any start-of-turn effect can end the fight before you draw.
+	for _, step := range []func(){f.aurasPass, f.deliver, f.placedAct} {
+		step()
+		if f.Outcome != Ongoing {
+			return
+		}
 	}
 	f.away = false
 	if opening != nil {

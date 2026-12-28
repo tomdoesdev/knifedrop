@@ -1,0 +1,33 @@
+//kage:unit pixels
+
+package main
+
+// A band of light that slides across someone, like it would across armour.
+// It's on their own picture. cmd/game/skins.go says what custom is.
+
+// steel is their own drawing in cold metal. Black ink stays black, and the rest is 3 flat tones.
+func steel(art, hue vec3) vec3 {
+	l := dot(art, vec3(.3, .55, .15))
+	c := mix(art, hue*.42, smoothstep(.07, .1, l))
+	c = mix(c, hue*.72, smoothstep(.17, .2, l))
+	return mix(c, mix(hue, vec3(1), .35), smoothstep(.36, .4, l))
+}
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t := vec2(custom.x*2-1, custom.y), custom.z
+	fine, hue := fwidth(custom.y), color.rgb/max(color.a, .001)
+	art := imageSrc0At(srcPos)
+	if art.a <= 0 {
+		return vec4(0)
+	}
+	base := art.rgb / art.a
+
+	// It leans, and goes from behind them to in front.
+	at := p.x*.8 - p.y*.45
+	mid := mix(-.95, 1.05, mix(t, t*t*(3-2*t), .5))
+	wide := smoothstep(-fine, fine, .2-abs(at-mid))
+	thin := smoothstep(-fine, fine, .04-abs(at-mid+.31))
+	c := steel(base, hue)
+	c = mix(c, mix(hue, vec3(1), .6), .35*smoothstep(.07, .12, dot(base, vec3(.3, .55, .15))))
+	return vec4(c, 1) * art.a * color.a * max(wide, thin)
+}

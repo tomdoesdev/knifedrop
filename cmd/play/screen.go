@@ -83,7 +83,7 @@ func (s screen) between() {
 
 func (s screen) fight() {
 	v := s.v
-	s.say("\nRound %d   Exertion %d of %d%s", v.Round, v.Exertion, v.BarSize-v.Locked, nextBar(v))
+	s.say("\nRound %d   Exertion left: %d. Used: %d. If you end your turn now, you'll have %s next turn", v.Round, v.Left(), v.Exertion, exertionLeft(v.Next()))
 	s.locked()
 	s.stopping()
 	s.dodging()
@@ -112,8 +112,11 @@ func (s screen) fight() {
 	s.otherwise()
 }
 
-func nextBar(v player.View) string {
-	return fmt.Sprintf(". It'll be %d next turn if you end your turn now", v.NextBar)
+func exertionLeft(b sim.Bar) string {
+	if b.Locked > 0 {
+		return fmt.Sprintf("%d left and %d locked", b.Left(), b.Locked)
+	}
+	return fmt.Sprintf("%d left", b.Left())
 }
 
 // locked is what overexerting has done to the bar, or could do next.
@@ -285,7 +288,7 @@ func (s screen) card(verb, name string, c player.Card) {
 		s.say("  %s", about)
 		s.ways(typed, c)
 	default:
-		s.row(typed, about+over(c.Overexerts)+after(c.Then))
+		s.row(typed, about+over(c.Overexerts)+after(c.Then)+s.still(c.Then.Turn))
 	}
 }
 
@@ -329,7 +332,7 @@ func (s screen) targets(typed string, c player.Card) {
 		} else if t.Sets {
 			does = "places it there"
 		}
-		s.row(fmt.Sprintf("%s %s", typed, t.At), does+outcome(t)+losses(t.Others)+super(t)+over(c.Overexerts)+after(t.Then))
+		s.row(fmt.Sprintf("%s %s", typed, t.At), does+outcome(t)+losses(t.Others)+super(t)+over(c.Overexerts)+after(t.Then)+s.still(t.Then.Turn))
 	}
 	if c.Absorbs > 0 {
 		s.row(fmt.Sprintf("%s choose %s", typed, sim.Absorb), fmt.Sprintf("use it on yourself, to recover %d exertion", c.Absorbs))
@@ -396,7 +399,22 @@ func after(then sim.Aftermath) string {
 	if then.Steadies {
 		text += ", and you could dodge again"
 	}
+	if then.Next != nil {
+		text += ". Exertion next turn: " + exertionLeft(*then.Next)
+	}
 	return text
+}
+
+// still is what would keep coming after you'd used something, if that's changed.
+func (s screen) still(turn *sim.TurnPreview) string {
+	if turn == nil || slices.Equal(turn.Coming, s.v.Coming) {
+		return ""
+	}
+	var later []string
+	for _, n := range turn.Coming[1:] {
+		later = append(later, strconv.Itoa(n))
+	}
+	return fmt.Sprintf(". Then you'd take %d damage this turn, and %s on the turns after", turn.Coming[0], strings.Join(later, ", "))
 }
 
 func (s screen) deck() {

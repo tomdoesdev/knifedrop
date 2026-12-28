@@ -44,9 +44,7 @@ func (in *interpreter) callback(d *definition, field string) callback {
 		return nil
 	}
 	name := d.kind + " " + d.id + "." + field
-	if _, taken := in.scripts[name]; taken {
-		d.fail("there are two scripts called %q", name)
-	}
+	d.reject(in.scripts[name] != nil, "there are two scripts called %q", name)
 	in.scripts[name] = fn
 	lib := in.lib // any interpreter can run it, not just this one
 	return func(args ...any) lua.LValue { return lib.run(name, args...) }
@@ -62,10 +60,7 @@ func (lib *library) run(name string, args ...any) lua.LValue {
 			panic(err)
 		}
 	}
-	var values []lua.LValue
-	for _, arg := range args {
-		values = append(values, in.value(arg))
-	}
+	values := project(args, in.value)
 	in.limit.used = 0
 	if err := in.L.CallByParam(lua.P{Fn: in.scripts[name], NRet: 1, Protect: true}, values...); err != nil {
 		panic(fmt.Sprintf("%s: %v", name, plain(err)))
@@ -83,21 +78,11 @@ func (in *interpreter) value(v any) lua.LValue {
 	case int:
 		return lua.LNumber(v)
 	case game:
-		if v.acts {
-			return &lua.LUserData{Value: v.Fight, Metatable: in.acts}
-		}
-		return &lua.LUserData{Value: v.Fight, Metatable: in.looks}
+		return &lua.LUserData{Value: v.Fight, Metatable: pick(v.acts, in.acts, in.looks)}
 	case Enemy:
 		return &lua.LUserData{Value: v, Metatable: in.enemy}
 	case moment:
 		return &lua.LUserData{Value: v, Metatable: in.moment}
-	}
-	return in.boardValue(v)
-}
-
-// boardValue is for the scripts that aren't about a fight.
-func (in *interpreter) boardValue(v any) lua.LValue {
-	switch v := v.(type) {
 	case *delver:
 		return &lua.LUserData{Value: v, Metatable: in.row}
 	case *Person:
@@ -148,15 +133,13 @@ func view[T any](L *lua.LState, name string, fields map[string]func(T) lua.LValu
 		"__index": func(L *lua.LState) int {
 			key := L.Get(2).String()
 			if read, ok := fields[key]; ok {
-				L.Push(read(L.CheckUserData(1).Value.(T)))
-				return 1
+				return answer(L, read(L.CheckUserData(1).Value.(T)))
 			}
 			call := calls.RawGetString(key)
 			if call == lua.LNil {
 				L.RaiseError("%s has nothing called %q here%s", name, key, why)
 			}
-			L.Push(call)
-			return 1
+			return answer(L, call)
 		},
 		"__newindex": func(L *lua.LState) int {
 			L.RaiseError("a script can't set %s.%s", name, L.Get(2).String())
@@ -206,4 +189,18 @@ func plain(err error) error {
 		return errors.New(e.Object.String())
 	}
 	return err
+}
+
+// answer returns a single result to Lua, as required by its stack API.
+func answer(L *lua.LState, v lua.LValue) int {
+	L.Push(v)
+	return 1
+}
+
+// numberAction binds the same nonnegative integer argument on the board and in fights.
+func numberAction[T any](name string, do func(T, int)) lua.LGFunction {
+	return func(L *lua.LState) int {
+		do(viewed[T](L, name), amount(L, 2))
+		return 0
+	}
 }

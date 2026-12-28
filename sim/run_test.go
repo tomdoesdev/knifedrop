@@ -5,6 +5,8 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 func TestRandomRuns(t *testing.T) {
@@ -14,13 +16,9 @@ func TestRandomRuns(t *testing.T) {
 		same.play(rand.New(rand.NewPCG(seed, 1)))
 		outcomes[same.a.Outcome]++
 	}
-	if outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0 {
-		t.Errorf("want every run finished, with some won and some lost: %v", outcomes)
-	}
+	check.ErrorIf(t, outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0, "want every run finished, with some won and some lost: %v", outcomes)
 	for _, kind := range []EventKind{Rested, SlotGained, ImbueSlotGained, MemoriesSpent, CardStarred, CardForgotten, FragmentsOffered, RolledAgain, FragmentFound, NewClass, StillStrained, BecameExhausted, StrainRested, CardFound, AbilityUsed, ItemUsed, ItemFound, MemoriesGained, CardPlaced, StrikeLanded, PlacedActed, PlacedMoved, CardAbsorbed} {
-		if saw[kind] == 0 {
-			t.Errorf("event %d never happened", kind)
-		}
+		check.ErrorIf(t, saw[kind] == 0, "event %d never happened", kind)
 	}
 }
 
@@ -98,12 +96,8 @@ func TestFightsDontDependOnTheLastOne(t *testing.T) {
 		mustDo(t, r, Command{Kind: WalkOn})
 		hands = append(hands, r.Fight.Hand)
 	}
-	if slices.Equal(first, hands[0]) {
-		t.Error("the first and second fights are shuffled the same way")
-	}
-	if !slices.Equal(hands[0], hands[1]) || !slices.Equal(hands[1], hands[2]) {
-		t.Errorf("the second fight started differently: %v", hands)
-	}
+	check.ErrorIf(t, slices.Equal(first, hands[0]), "the first and second fights are shuffled the same way")
+	check.ErrorIf(t, !slices.Equal(hands[0], hands[1]) || !slices.Equal(hands[1], hands[2]), "the second fight started differently: %v", hands)
 }
 
 // The game warns you before you overexert once too often, so it has to be right.

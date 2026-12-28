@@ -3,6 +3,8 @@ package sim
 import (
 	"slices"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 // Each preview uses real combat logic. Repeated previews must neither spend
@@ -10,15 +12,11 @@ import (
 func TestEquipmentPreviews(t *testing.T) {
 	f, _ := NewFight(1, Setup{Health: 50, MaxHealth: 50, Deck: []CardID{"debug_hit"}, Equipped: []CardID{"debug_boots", "debug_hook"}}, lineUp([]EnemyID{"debug_ogre"}))
 	checkPreview(t, f, f.Equipped[0], 0, 3)
-	if f.Enemies[0].At != 0 || f.Equipped[0].Spent != 0 || f.UsedItem {
-		t.Fatal("preview changed the fight")
-	}
+	check.FatalIf(t, f.Enemies[0].At != 0 || f.Equipped[0].Spent != 0 || f.UsedItem, "preview changed the fight")
 	mustApply(t, f, Command{Kind: Activate})
 	checkPreview(t, f, f.Hand[0], 1, 9)
 	mustApply(t, f, Command{Kind: PlayCard, Target: 1})
-	if f.Enemies[0].Health != 34 {
-		t.Fatal("the hit disagreed with preview")
-	}
+	check.FatalIf(t, f.Enemies[0].Health != 34, "the hit disagreed with preview")
 }
 
 // A second hover must produce the same forecast as the first.
@@ -42,9 +40,7 @@ func TestPlayingEquipmentKeepsTheRest(t *testing.T) {
 		t.Fatal("playing equipment lost the grant or restored the spent charge")
 	}
 	mustApply(t, f, Command{Kind: PlayCard, Index: 1})
-	if f.Graveyard[0].ID != "debug_sword_swing" || len(SingleFight(f).Deck()) != 3 {
-		t.Fatal("wrong destination for the grant")
-	}
+	check.FatalIf(t, f.Graveyard[0].ID != "debug_sword_swing" || len(SingleFight(f).Deck()) != 3, "wrong destination for the grant")
 }
 
 // Buckler block expires at the start of the next turn. Count the gains inside
@@ -55,9 +51,7 @@ func TestBucklerTriggersOnce(t *testing.T) {
 		for _, e := range f.Enemies {
 			f.miss(e.num)
 		}
-		if f.Block != 3 {
-			t.Fatalf("two misses granted %d block", f.Block)
-		}
+		check.FatalIf(t, f.Block != 3, "two misses granted %d block", f.Block)
 		f.startTurn(nil)
 	}
 }

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop, inked: ways to show exertion</title>
+<link rel="stylesheet" href="screen.css">
+<style>
+  .game { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0b090c; color: #e6d9b8; font-family: Words; }
+  .game > canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  .l { position: absolute; white-space: nowrap; line-height: 1; transform: translateY(-50%); display: flex; align-items: center; gap: .26em; }
+  .c { transform: translate(-50%, -50%); } .r { transform: translate(-100%, -50%); }
+  .fog { color: #a39b85; } .bone { color: #e6d9b8; } .amber { color: #e0a236; } .pale { color: #ffe2a0; } .red { color: #ff8a73; } .cream { color: #fff3d8; } .ink { color: #0b090c; }
+  .clip { position: absolute; overflow: hidden; outline: 2px solid #322f2b; } .clip .game { transform-origin: 0 0; }
+  .cap { position: absolute; font: 27px/1 Title; color: #e6d9b8; } .cap small { display: block; font: 21px/1.3 Words; color: #a39b85; margin-top: 8px; }
+</style>
+<body>
+<script src="../icons.js"></script><script src="ink.js"></script><script src="people.js"></script><script src="rooms.js"></script><script src="things.js"></script><script src="screen.js"></script><script src="exertion.js"></script>
+<script>
+// ?idea=numbers&when=safe is one screen. Without when, it's a sheet with all four moments. ?compare is every idea.
+const q = new URLSearchParams(location.search), idea = q.get('idea') ?? 'numbers'
+if (q.has('grey')) document.body.style.filter = 'grayscale(1)'
+q.has('compare') ? compare() : q.has('when') ? screen_(idea, q.get('when')).then(s => document.body.append(s)) : sheet(idea)
+</script>

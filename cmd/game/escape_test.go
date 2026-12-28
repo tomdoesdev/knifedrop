@@ -7,6 +7,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"knifedrop/internal/check"
 	"knifedrop/look"
 )
 
@@ -46,18 +47,14 @@ func letsYouOut(t *testing.T, c controls, n int, way float64) {
 	t.Helper()
 	who := c.prisoners[n]
 	c.click(t, "go")
-	if !c.escaping() || c.escape.stranger.puppet.ID != "stranger" {
-		t.Fatal("the stranger should be on their way")
-	}
+	check.FatalIf(t, !c.escaping() || c.escape.stranger.puppet.ID != "stranger", "the stranger should be on their way")
 	last := who.x
 	c.watch(t, func() {
 		if c.escaping() {
 			last = c.oneStep(t, who, last, way)
 		}
 	})
-	if (last-gateX)*way < outOfSight-20 {
-		t.Errorf("you only got as far as %v", last)
-	}
+	check.ErrorIf(t, (last-gateX)*way < outOfSight-20, "you only got as far as %v", last)
 	if c.scene != "doors" || c.escaping() || c.choice.Adventurer != who.id {
 		t.Errorf("you should be choosing a dungeon as %q, and not on %q as %q", who.id, c.scene, c.choice.Adventurer)
 	}
@@ -67,9 +64,7 @@ func letsYouOut(t *testing.T, c controls, n int, way float64) {
 func (c controls) oneStep(t *testing.T, who *prisoner, last, way float64) float64 {
 	t.Helper()
 	x, _, _, _ := c.runner(who)
-	if x != who.x && c.escape.opened == 0 {
-		t.Fatal("you ran into the gate")
-	}
+	check.FatalIf(t, x != who.x && c.escape.opened == 0, "you ran into the gate")
 	if far := (x - last) * way; far < 0 || far > 25 {
 		t.Fatalf("you went from %v to %v in one frame", last, x)
 	}
@@ -82,9 +77,7 @@ func TestNobodyElseWakes(t *testing.T) {
 	on := c.at(t, c.prisoners[1].zone())
 	c.key(t, ebiten.KeyEnter)
 	c.stay(t, on, 90)
-	if !c.escaping() || c.prisoners[1].awake || c.prisoners[1].lit {
-		t.Error("they should have slept through it")
-	}
+	check.ErrorIf(t, !c.escaping() || c.prisoners[1].awake || c.prisoners[1].lit, "they should have slept through it")
 }
 
 func TestSkippingTheEscape(t *testing.T) {
@@ -108,9 +101,7 @@ func TestLessMovementSkipsTheEscape(t *testing.T) {
 	c := chosen(t, 0)
 	c.prefs.Still = true
 	c.click(t, "go")
-	if c.escaping() {
-		t.Error("it should go straight to choosing a dungeon")
-	}
+	check.ErrorIf(t, c.escaping(), "it should go straight to choosing a dungeon")
 	c.watch(t, func() {})
 }
 
@@ -121,9 +112,7 @@ func TestTheEscapeHasSounds(t *testing.T) {
 	c.breakOut()
 	c.playOut()
 	for _, want := range []string{"steps", "unlock", "gate", "chain", "run"} {
-		if !slices.ContainsFunc(c.cues, func(got cue) bool { return got[0] == want }) {
-			t.Errorf("you never heard %q", want)
-		}
+		check.ErrorIf(t, !slices.ContainsFunc(c.cues, func(got cue) bool { return got[0] == want }), "you never heard %q", want)
 	}
 	c.checkCues(t, lib)
 }
@@ -132,9 +121,7 @@ func TestTheEscapeHasSounds(t *testing.T) {
 func TestYourChainFallsOff(t *testing.T) {
 	c := chosen(t, 0)
 	who := c.prisoners[0]
-	if c.chainEnd(who) != who.ankle() {
-		t.Error("it should be round your ankle")
-	}
+	check.ErrorIf(t, c.chainEnd(who) != who.ankle(), "it should be round your ankle")
 	c.click(t, "go")
 	var end look.Point
 	c.watch(t, func() {
@@ -142,7 +129,5 @@ func TestYourChainFallsOff(t *testing.T) {
 			end = c.chainEnd(who)
 		}
 	})
-	if math.Abs(end[0]-who.x) > 120 || math.Abs(end[1]-cellFloor) > 10 {
-		t.Errorf("it's at %v", end)
-	}
+	check.ErrorIf(t, math.Abs(end[0]-who.x) > 120 || math.Abs(end[1]-cellFloor) > 10, "it's at %v", end)
 }

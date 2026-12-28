@@ -3,6 +3,7 @@ package main
 import (
 	"testing"
 
+	"knifedrop/internal/check"
 	"knifedrop/look"
 	"knifedrop/sim"
 )
@@ -30,9 +31,7 @@ func TestAGuardHasALink(t *testing.T) {
 	a := fighting(t, `"hand":[],"draw":["debug_stun_hit","debug_stun_hit","debug_stun_hit","debug_stun_hit","debug_stun_hit"],"enemies":[{"id":"debug_guardian","at":"r1"},{"id":"debug_treasure","at":"r3"}]`)
 	a.plays(t, `{"end":true}`)
 	ails, by := a.ailsAt(2), a.view.Enemies[0].Num
-	if len(ails) != 1 || ails[0].by != by || ails[0].Link.Shader == "" {
-		t.Fatalf("it shows %+v, and enemy %d is guarding it", ails, by)
-	}
+	check.FatalIf(t, len(ails) != 1 || ails[0].by != by || ails[0].Link.Shader == "", "it shows %+v, and enemy %d is guarding it", ails, by)
 	if got := a.people[by].usual; got != "guard" {
 		t.Errorf("whoever's guarding stands in the %q pose", got)
 	}

@@ -19,14 +19,21 @@ type kit struct {
 
 	gallery
 	puppets map[string]*look.Puppet
+	images  map[*look.Puppet][]string
+	bones   map[string]look.Place
 	cards   album[string] // whole cards
 	key     []byte        // for looking one up, to use again
 	bench   *ebiten.Image // where cards are put together
+	mirror  *ebiten.Image // where someone's drawn, for an effect that's on their own picture
 	edged   album[engraving]
 	spare   mesh                      // for whichever shape's being drawn
+	outline outline                   // reused until the next shape
+	guides  guides                    // the dotted lines behind enemy plans
 	shaders map[string]*ebiten.Shader // for the effects in assets/look/moves
 
 	title, small, words *text.GoTextFaceSource
+	prints              recent[lettering, *printing]
+	paragraphs          recent[paragraphKey, []string]
 }
 
 func newKit(files fs.FS) (*kit, error) {
@@ -34,7 +41,11 @@ func newKit(files fs.FS) (*kit, error) {
 	if err != nil {
 		return nil, err
 	}
-	k := &kit{look: l, halo: newHalo(), dot: newDot(), gallery: newGallery(files), puppets: map[string]*look.Puppet{}, cards: newAlbum[string](mostCards), edged: newAlbum[engraving](mostCarved)}
+	k := &kit{
+		look: l, halo: newHalo(), dot: newDot(), gallery: newGallery(files),
+		puppets: map[string]*look.Puppet{}, images: map[*look.Puppet][]string{}, bones: map[string]look.Place{},
+		cards: newAlbum[string](mostCards), edged: newAlbum[engraving](mostCarved),
+	}
 	if k.shaders, err = readShaders(files, l.Shaders()); err != nil {
 		return nil, err
 	}

@@ -3,6 +3,8 @@ package sim
 import (
 	"slices"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 // The game shows a break over whoever it happened to.
@@ -11,9 +13,7 @@ func TestBreakingSaysWhere(t *testing.T) {
 	f.damage(1, 30, Physical)
 	events := f.takeEvents()
 	i := slices.IndexFunc(events, func(e Event) bool { return e.Kind == EnemyBroken })
-	if i < 0 || events[i].Target != 1 || events[i].Name != "Debug Ogre" {
-		t.Errorf("got %+v, want to be told the Ogre at r2 was broken", events)
-	}
+	check.ErrorIf(t, i < 0 || events[i].Target != 1 || events[i].Name != "Debug Ogre", "got %+v, want to be told the Ogre at r2 was broken", events)
 }
 
 // Every forecast of a break has to come true, and no break can come as a surprise.
@@ -24,9 +24,7 @@ func TestBreaksAreForecast(t *testing.T) {
 			broken += checkBreak(t, id, taken)
 		}
 	}
-	if broken < 5 {
-		t.Errorf("only %d broke, so this checks very little", broken)
-	}
+	check.ErrorIf(t, broken < 5, "only %d broke, so this checks very little", broken)
 }
 
 // checkBreak plays a card at an Ogre that has already taken some damage, and
@@ -37,13 +35,9 @@ func checkBreak(t *testing.T, id CardID, taken int) int {
 	f.Enemies[0].taken = taken
 	f.Hand = made(id)
 	want := f.WouldBreak(f.Hand[0], 0)
-	if f.Enemies[0].taken != taken {
-		t.Fatal("looking changed the fight")
-	}
+	check.FatalIf(t, f.Enemies[0].taken != taken, "looking changed the fight")
 	events := mustApply(t, f, Command{Kind: PlayCard})
 	got := countWhere(events, func(e Event) bool { return e.Kind == EnemyBroken })
-	if got > 0 != want {
-		t.Errorf("%s after %d damage broke %d, but the forecast was %v", id, taken, got, want)
-	}
+	check.ErrorIf(t, got > 0 != want, "%s after %d damage broke %d, but the forecast was %v", id, taken, got, want)
 	return got
 }

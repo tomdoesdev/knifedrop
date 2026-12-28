@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"knifedrop/internal/check"
 	"knifedrop/player"
 	"knifedrop/session"
 	"knifedrop/sim"
@@ -69,9 +70,7 @@ func TestSwordEndsDamageLine(t *testing.T) {
 	k := newTestApp(t).kit
 	words := sim.CardID("debug_three_hits").Kind().Description
 	body := k.descriptionLayout(words, 20, 185)
-	if len(body.lines) != 1 || len(body.lines[0].words) != 2 {
-		t.Fatalf("expected one verb and one illustrated value, got %+v", body.lines)
-	}
+	check.FatalIf(t, len(body.lines) != 1 || len(body.lines[0].words) != 2, "expected one verb and one illustrated value, got %+v", body.lines)
 	hit := body.lines[0].words[1]
 	if hit.Icon != sim.SignDamaging || hit.Text != "3×1" || words.String() != "Deal 3×1 damage." {
 		t.Fatalf("unexpected damage caption %v (%s)", hit, words.String())
@@ -145,16 +144,12 @@ func TestCriticalPreview(t *testing.T) {
 	hit := sim.CardID("debug_chain_hit").Kind()
 	f := face{Words: hit.Description, Critical: hit.Critical, Range: hit.Range}
 	rest := f.preview(nil, false)
-	if len(rest.Range) != 2 || captionText(k.criticalLayout(rest).extra) != "Draw 1[bonus]" {
-		t.Fatal("missing critical effect in hand")
-	}
+	check.FatalIf(t, len(rest.Range) != 2 || captionText(k.criticalLayout(rest).extra) != "Draw 1[bonus]", "missing critical effect in hand")
 	seen := map[string]bool{string(rest.key(nil)): true}
 	for at := range sim.Rank(sim.Ranks) {
 		shown := f.preview(&player.Target{At: at}, true)
 		key := string(shown.key(nil))
-		if seen[key] || shown.Aim != int(at)+1 {
-			t.Fatalf("incorrect aim at %d", at)
-		}
+		check.FatalIf(t, seen[key] || shown.Aim != int(at)+1, "incorrect aim at %d", at)
 		seen[key] = true
 	}
 }

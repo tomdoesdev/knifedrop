@@ -1,10 +1,13 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"image/color"
 	"math"
 	"strings"
+
+	"github.com/hajimehoshi/ebiten/v2"
 
 	"knifedrop/player"
 	"knifedrop/sim"
@@ -12,8 +15,7 @@ import (
 
 // chart is choosing where to go next.
 func (a *app) chart(p pen) {
-	p.picture(a.kit.picture("halls/stone"), -8, -8, wide+16, high+16)
-	a.caves(p)
+	a.caves(p, true)
 	a.carryingNow(p)
 	a.gearButton(p)
 	a.topBar(p)
@@ -23,9 +25,8 @@ func (a *app) lookAtMap(p pen) {
 	if a.view.Row == nil {
 		return
 	}
-	p.picture(a.kit.picture("halls/stone"), -8, -8, wide+16, high+16)
-	a.zone(zone{id: "away", w: wide, h: high, do: a.back})
-	a.caves(p)
+	a.everywhere("away", a.back)
+	a.caves(p, true)
 	a.carryingNow(p)
 	a.topBar(p)
 }
@@ -42,24 +43,26 @@ func (a *app) carryingNow(p pen) {
 	}
 	const x = 282.0 // beside the equipment button
 	w := a.kit.signsWidth(line, 38) + 52
-	p.box(x, 978, w, 66, ink)
-	p.signs(line, x+26, 1011, 38, left, onDark)
-	p.write(label, 24, x+26+w, 1012, faint(bone, .7), left, "Stops with a gold edge are where you can go next.")
+	y := 1011 + a.spare()
+	p.box(x, y-33, w, 66, ink)
+	p.signs(line, x+26, y, 38, left, onDark)
+	p.write(label, 24, x+26+w, y+1, faint(bone, .7), left, "Stops with a gold edge are where you can go next.")
 }
 
-// chartLayout is where on the map each stop is. The whole level always fits, however many there are.
+// chartLayout is where on the map each stop is. The whole level always fits, however many there are, and it
+// spreads out if there's spare room above and below.
 type chartLayout struct {
 	across, down float64 // how far apart they are
 	lanes        int
 	cave         float64 // how big each one is
 }
 
-func layoutChart(m player.Map) chartLayout {
+func layoutChart(m player.Map, spare float64) chartLayout {
 	last, lanes := 1, 1
 	for _, s := range m.Stops {
 		last, lanes = max(last, s.Column), max(lanes, s.Lane+1)
 	}
-	g := chartLayout{across: 1640 / float64(last), down: min(240, 690/float64(max(1, lanes-1))), lanes: lanes}
+	g := chartLayout{across: 1640 / float64(last), down: min(240, 690/float64(max(1, lanes-1))) * (690 + 2*spare) / 690, lanes: lanes}
 	g.cave = min(1.1, g.across/205, g.down/205)
 	return g
 }
@@ -84,15 +87,66 @@ func alone(m player.Map, column int) bool {
 	return n == 1
 }
 
-func (a *app) caves(p pen) {
+func (a *app) caves(p pen, backdrop bool) {
 	m := a.view.Row.Map
-	g := layoutChart(m)
+	g := layoutChart(m, pick(backdrop, a.spare(), 0))
 	lit := a.ways(m)
-	for _, edge := range []bool{true, false} {
-		a.tunnels(p, m, g, lit, edge)
-	}
+	a.paths.paint(p, a.view.Row, a.over, func(q pen) {
+		if backdrop {
+			a.backdrop(q, "halls/stone", 8)
+		}
+		a.tunnels(q, m, g, lit, true)
+		a.tunnels(q, m, g, lit, false)
+	})
 	for i := range m.Stops {
 		a.cave(p, g, i, lit[i])
+	}
+}
+
+// The map snapshot and whether a path can be selected determine
+// every tunnel and dash. Keep moving characters and hover targets live.
+type pathLayer struct {
+	img                *ebiten.Image
+	row                *player.Row
+	transform          ebiten.GeoM
+	selecting, visible bool
+}
+
+func (l *pathLayer) paint(p pen, row *player.Row, panel string, draw func(pen)) {
+	// During fades the individual strokes must blend with one another.
+	// The test menu can also change available paths without a new view.
+	if p.alpha < 1 || panel == "test" {
+		draw(p)
+		return
+	}
+	bounds := p.on.Bounds()
+	if l.img == nil || l.img.Bounds() != bounds {
+		l.release()
+		l.img = ebiten.NewImageWithOptions(bounds, &ebiten.NewImageOptions{Unmanaged: true})
+	}
+	l.visible = true
+	if l.row != row || l.transform != p.m || l.selecting != (panel == "") {
+		l.row, l.transform, l.selecting = row, p.m, panel == ""
+		q := p
+		q.on = l.img
+		q.on.Clear()
+		draw(q)
+	}
+	p.stamp(l.img)
+}
+
+// A full map texture is only worth its memory while the map is visible.
+func (l *pathLayer) tidy() {
+	if !l.visible {
+		l.release()
+	}
+	l.visible = false
+}
+
+func (l *pathLayer) release() {
+	if l.img != nil {
+		l.img.Deallocate()
+		*l = pathLayer{}
 	}
 }
 
@@ -124,10 +178,10 @@ func (a *app) tunnels(p pen, m player.Map, g chartLayout, lit map[int]*player.Ch
 func (p pen) tunnel(x, y, u, v, thick float64, edge, open bool) {
 	bend := (u - x) * .42
 	if edge {
-		p.curve(x, y, u, v, bend, thick, hex("#0c0815"))
+		p.curve(x, y, u, v, bend, thick, tunnelEdge)
 		return
 	}
-	p.curve(x, y, u, v, bend, thick*.66, hex(pick(open, "#6b4550", "#332c58")))
+	p.curve(x, y, u, v, bend, thick*.66, pick(open, tunnelOpen, tunnelShut))
 	if open {
 		p.dashes(x, y, u, v, bend, thick*.16, lamp)
 	}
@@ -150,15 +204,15 @@ func (p pen) dashes(x, y, u, v, bend, thick float64, c color.RGBA) {
 func caveColours(open, here, past, elite bool) (edge, in, sign color.RGBA) {
 	switch {
 	case open:
-		return lamp, hex("#8a4a2a"), hex("#ffe0a0")
+		return lamp, caveOpen, pale
 	case here:
-		return bone, hex("#6a4a5e"), bone
+		return bone, caveHere, bone
 	case past:
-		return hex("#5d589a"), hex("#241d3d"), hex("#5f5a92")
+		return caveRim, cavePast, caveFaded
 	case elite:
-		return rose, hex("#5a2440"), bone
+		return rose, caveElite, bone
 	}
-	return hex("#5d589a"), hex("#3a3465"), bone
+	return caveRim, caveShut, bone
 }
 
 func (a *app) cave(p pen, g chartLayout, i int, way *player.Choice) {
@@ -212,8 +266,8 @@ func aboutStop(s player.Stop) *tip {
 	}
 	classes := strings.Join(s.Elite.Classes, " and ")
 	t := says(s.Elite.Name, "This elite leads the fight at the end of the stair")
-	t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignImbuing, N: 1, Plus: true}}, text: "You get an imbue slot"})
-	t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignFragment}}, text: "Choose a memory fragment. Class: " + classes})
+	t.line(true, "You get an imbue slot", sim.Sign{Means: sim.SignImbuing, N: 1, Plus: true})
+	t.line(true, "Choose a memory fragment. Class: "+classes, sim.Sign{Means: sim.SignFragment})
 	return t
 }
 
@@ -224,10 +278,7 @@ var stopSigns = map[sim.StopID]string{
 }
 
 func stopSign(id sim.StopID) string {
-	if means := stopSigns[id]; means != "" {
-		return means
-	}
-	return "door"
+	return cmp.Or(stopSigns[id], "door")
 }
 
 // dawdle is how much something bobs about, for whatever's asking you to look at it.

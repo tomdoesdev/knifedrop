@@ -58,7 +58,7 @@ func newPerson(s Setup) *Person {
 	}
 	p.Cards = p.newCards(deck)
 	gear := p.newCards(s.Equipped)
-	p.Worn = gearNumbers(gear)
+	p.Worn = project(gear, func(c Card) int { return c.Num })
 	p.Slots = max(p.Adventurer.startingSlots(), len(gear))
 	p.Cards = append(p.Cards, gear...)
 	p.stow()
@@ -86,11 +86,7 @@ func (p *Person) newCard(id CardID) Card {
 }
 
 func (p *Person) newCards(ids []CardID) []Card {
-	var made []Card
-	for _, id := range ids {
-		made = append(made, p.newCard(id))
-	}
-	return made
+	return project(ids, p.newCard)
 }
 
 // clone shares nothing with the original.
@@ -105,10 +101,7 @@ func (p *Person) clone() *Person {
 
 // maxHealth is the most health you can have with these auras. At nothing, you die.
 func (p *Person) maxHealth(auras []AuraOn) int {
-	lost := 0
-	for _, a := range auras {
-		lost += a.Adds(MaxHealthLost)
-	}
+	lost := sumOf(auras, func(a AuraOn) int { return a.Adds(MaxHealthLost) })
 	return p.Toughness - p.Toughness*min(lost, 100)/100
 }
 

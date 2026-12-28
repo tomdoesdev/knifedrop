@@ -30,10 +30,7 @@ func (e *Enemy) begin() {
 
 // extraWindup never turns a quick hit or a preparation into a slow attack.
 func (e Enemy) extraWindup(m Move) int {
-	if m.Damage > 0 && m.turns() > 1 {
-		return max(1-m.turns(), e.slowBy)
-	}
-	return 0
+	return countIf(m.Damage > 0 && m.turns() > 1, max(1-m.turns(), e.slowBy))
 }
 
 // setPace works out how much slower someone's next attacks are, whenever their auras change.
@@ -57,10 +54,7 @@ func (e *Enemy) SetClock(n int) error {
 // half as much again for each one you've already broken, so nobody can be stopped forever.
 func (f *Fight) ToBreak(e Enemy) int {
 	n := f.breaksAt(e)
-	if n == 0 || e.reeling || e.unsure {
-		return 0
-	}
-	return max(1, n+(n*e.broken+1)/2-e.taken)
+	return countIf(n != 0 && !e.reeling && !e.unsure, max(1, n+(n*e.broken+1)/2-e.taken))
 }
 
 // breaksAt is how much it takes the first time, or 0 if you can't.
@@ -111,14 +105,16 @@ func (f *Fight) PlannedDamage(e Enemy) int {
 // everything that would stop some of it. The ones after are in full, because your block
 // fades, and nobody knows how much breath you'll have. It only counts what's already on
 // their clocks, because what they'll start after that isn't known.
-func (f *Fight) Coming() []int {
+func (f *Fight) Coming() []int { return f.PreviewTurn().Coming }
+
+// Only future attacks are known in advance without running the turn.
+func (f *Fight) laterAttacks() []int {
 	coming := make([]int, MostTurns)
 	for _, e := range f.Enemies {
-		if n := f.Lands(e); n > 0 && n <= len(coming) {
+		if n := f.Lands(e); n > 1 && n <= len(coming) {
 			coming[n-1] += f.Attack(e)
 		}
 	}
-	coming[0] = f.getsThrough()
 	return coming
 }
 
@@ -145,20 +141,12 @@ func (f *Fight) breakAttack(e *Enemy) {
 	e.broken++
 	e.useStep()
 	e.reeling = !f.stopped(e.num, beforeReeling)
-	f.tell(e.num, Event{Kind: EnemyBroken, Target: e.At, Text: unlessReeling(*e)})
+	f.tell(e.num, Event{Kind: EnemyBroken, Target: e.At, Text: pick(e.reeling, "", "It starts its next move at once")})
 	if !e.reeling {
 		f.windsUp(e.num)
 	}
 	f.dropGuard(e.num)
 	f.happens(You, onBreak, m) // last, because it could kill them
-}
-
-// unlessReeling is what an enemy does instead, if breaking its attack didn't stop it.
-func unlessReeling(e Enemy) string {
-	if e.reeling {
-		return ""
-	}
-	return "It starts its next move at once"
 }
 
 // delay gives you another turn before a move lands.

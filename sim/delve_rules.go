@@ -29,31 +29,20 @@ func (in *interpreter) readRule(d *definition) {
 
 // ruled is the auras that something gives, that many times over.
 func ruled(field string, times int, from string) []AuraStack {
-	var all []AuraStack
-	for _, r := range loaded.rules[field] {
-		if n := times * r.n.At(1); n > 0 {
-			all = append(all, r.gives(n, from))
-		}
-	}
-	return all
+	return collect(loaded.rules[field], func(r rowDeed) (AuraStack, bool) {
+		n := times * r.n.At(1)
+		return r.gives(n, from), n > 0
+	})
 }
 
 // does is what some auras do, in words.
 func does(auras []AuraStack, on holder) string {
-	var all []string
-	for _, a := range auras {
-		all = append(all, a.Aura.Kind().words(a.Stacks, on))
-	}
-	return together(all)
+	return together(project(auras, func(a AuraStack) string { return a.Aura.Kind().words(a.Stacks, on) }))
 }
 
 // stackedUp is what they're called, and how much of each there is.
 func stackedUp(auras []AuraStack) string {
-	var all []string
-	for _, a := range auras {
-		all = append(all, a.Aura.stacked(a.Stacks))
-	}
-	return together(all)
+	return together(project(auras, func(a AuraStack) string { return a.Aura.stacked(a.Stacks) }))
 }
 
 // Collared is what some collars do to the Keeper.

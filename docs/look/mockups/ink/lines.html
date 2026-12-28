@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop, inked: when attacks land</title>
+<link rel="stylesheet" href="screen.css">
+<body>
+<div id="game"></div>
+<script src="../icons.js"></script><script src="ink.js"></script><script src="people.js"></script><script src="rooms.js"></script><script src="screen.js"></script><script src="fight.js"></script>
+<script>
+// ?as=across, column or row, &full for 6 enemies, and &boss for a Keeper about to hit you
+const q = new URLSearchParams(location.search), you = { health: 41, max: 50, lose: 5, used: 3, worn: ['crook', 'cuirass', null] }
+const few = [
+  { id: 'skeleton_warrior', at: 1, health: 10, max: 10, plan: { in: 1, n: 5, sign: 'knife' } },
+  { id: 'ghoul', at: 2, health: 32, max: 32, plan: { in: 3, n: 14, sign: 'knife' } },
+  { id: 'skeleton_mage', at: 3, health: 8, max: 8, plan: { in: 3, n: 9, sign: 'knife' } },
+  { id: 'archer', at: 4, health: 8, max: 12, plan: { in: 2, n: 12, sign: 'bow' } },
+]
+const full = [
+  { id: 'skeleton_warrior', at: 1, health: 10, max: 10, plan: { in: 1, n: 5, sign: 'knife' } },
+  { id: 'ghoul', at: 2, health: 32, max: 32, plan: { in: 1, n: 14, sign: 'knife', also: [['badcard', 'threat']] } },
+  { id: 'skeleton_warrior', at: 3, health: 7, max: 10, plan: { in: 2, n: 7, sign: 'knife' } },
+  { id: 'skeleton_mage', at: 4, health: 8, max: 8, plan: { in: 4, n: 18, sign: 'knife', also: [['badcard', 'threat']] } },
+  { id: 'archer', at: 5, health: 8, max: 12, plan: { in: 2, n: 12, sign: 'bow' } },
+  { id: 'archer', at: 6, dx: -14, health: 12, max: 12, plan: { in: 3, n: 12, sign: 'bow' } },
+]
+const boss = [
+  { id: 'ghoul', at: 1, health: 12, max: 32, plan: { in: 2, n: 8, sign: 'knife' } },
+  { id: 'bone_king', at: 3, health: 45, max: 45, bar: 230, tall: (LINES[q.get('as') ?? 'across'].tall * 1.12), plan: { in: 1, n: 21, sign: 'bow' } },
+  { id: 'archer', at: 5, health: 12, max: 12, plan: { in: 3, n: 6, sign: 'bow' } },
+]
+const lose = q.has('full') ? 19 : q.has('boss') ? 21 : 5
+fight({ threat: 26, cards: HAND, lines: q.get('as') ?? 'across', you: { ...you, lose }, foes: q.has('full') ? full : q.has('boss') ? boss : few })
+if (q.has('grey')) document.body.style.filter = 'grayscale(1)'
+</script>

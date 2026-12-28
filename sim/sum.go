@@ -17,11 +17,7 @@ type Part struct {
 }
 
 func (s Sum) total() int {
-	n := 0
-	for _, p := range s {
-		n += p.N
-	}
-	return n
+	return sumOf(s, func(p Part) int { return p.N })
 }
 
 // with is a new sum, because several blows can start from the same one. Anything that makes no
@@ -55,11 +51,7 @@ func (s Sum) whose(word string) Sum {
 }
 
 func (s Sum) names() string {
-	var all []string
-	for _, p := range s {
-		all = append(all, p.What)
-	}
-	return strings.Join(all, " and ")
+	return strings.Join(project(s, func(p Part) string { return p.What }), " and ")
 }
 
 // words is nothing if the hit did just what it says, because there's nothing to explain.

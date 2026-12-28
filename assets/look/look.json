@@ -1,8 +1,8 @@
 {
   "tones": {
     "bonus": ["#c5a0ff", "#6322bf"],
-    "hurt": ["#ff5a45", "#cf2f22"], "guard": ["#58aefc", "#1c62b3"], "heal": ["#6fd673", "#26803a"], "breath": ["#ffb02e", "#b86200"],
-    "threat": ["#d96bf5", "#8a27ad"], "time": ["#86e0e6", "#12707f"], "plain": ["#f4e8cf", "#2a2140"]
+    "hurt": ["#e4513a", "#cf2f22"], "guard": ["#6cb0e2", "#1c62b3"], "heal": ["#86ae58", "#26803a"], "breath": ["#e0a236", "#b86200"],
+    "threat": ["#c274e6", "#8a27ad"], "time": ["#8cc6c6", "#12707f"], "plain": ["#e6d9b8", "#2a2140"]
   },
   "means": {
     "bonus": ["bonus"],

@@ -1,7 +1,5 @@
 package sim
 
-import "slices"
-
 // Some things make your attacks do a percentage more. It's worked out from the whole blow, so
 // it counts your own bonuses, but nothing about whoever you're hitting.
 
@@ -27,11 +25,5 @@ func percentOf(n, percent int) int { return (max(0, n)*percent + 99) / 100 }
 
 // justMoved is every enemy that what you're using has moved, once each.
 func (f *Fight) justMoved() []Subject {
-	var all []Subject
-	for _, who := range f.moved[f.movedBefore:] {
-		if !slices.Contains(all, who) {
-			all = append(all, who)
-		}
-	}
-	return all
+	return union(nil, f.moved[f.movedBefore:])
 }

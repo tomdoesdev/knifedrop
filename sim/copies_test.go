@@ -3,6 +3,8 @@ package sim
 import (
 	"slices"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 // looting is someone who's just found some equipment, with a few pieces of their own.
@@ -49,8 +51,6 @@ func TestBrokenSpares(t *testing.T) {
 		"a spare without its piece": {Spares: []CardID{"debug_shield"}},
 		"a spare that isn't real":   {Spares: []CardID{"patio"}},
 	} {
-		if you.checkSpares() == nil {
-			t.Errorf("a save with %s should be refused", name)
-		}
+		check.ErrorIf(t, you.checkSpares() == nil, "a save with %s should be refused", name)
 	}
 }

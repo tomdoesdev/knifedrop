@@ -68,12 +68,8 @@ func (p pen) frame(x, y, w, h, thick float64, c color.RGBA) {
 // Inspection distinguishes a card's encounter from its cost in hand.
 func (a *app) aboutRowCard(c player.RowCard) *tip {
 	t := says(c.Name, c.Text)
-	if c.Grows != "" {
-		t.rows = append(t.rows, tipRow{text: "Gains a level each " + c.Grows + " you keep it"})
-	}
-	if c.Holding > 0 {
-		t.rows = append(t.rows, tipRow{signs: sim.Signs{{Means: sim.SignThreat, N: c.Holding, Plus: true}}, text: "Added if you still have this when you start"})
-	}
+	t.line(c.Grows != "", "Gains a level each "+c.Grows+" you keep it")
+	t.line(c.Holding > 0, "Added if you still have this when you start", sim.Sign{Means: sim.SignThreat, N: c.Holding, Plus: true})
 	return t
 }
 func rowZone(num int) string { return fmt.Sprintf("row%d", num) }

@@ -3,7 +3,7 @@ package sim
 import (
 	"cmp"
 	"errors"
-	"maps"
+	"fmt"
 	"slices"
 )
 
@@ -42,7 +42,7 @@ func (id FragmentID) Known() bool { _, ok := loaded.fragments[id]; return ok }
 func (id ClassID) Fragments() []FragmentID { return loaded.fragmentsOf(id) }
 
 func (c content) fragmentsOf(id ClassID) []FragmentID {
-	return slices.DeleteFunc(slices.Sorted(maps.Keys(c.fragments)), func(f FragmentID) bool { return c.fragments[f].Class != id })
+	return slices.DeleteFunc(every(c.fragments), func(f FragmentID) bool { return c.fragments[f].Class != id })
 }
 
 // readFragment reads a memory fragment. It's written like an aura, but only for moments that can come
@@ -54,20 +54,11 @@ func (in *interpreter) readFragment(d *definition) Fragment {
 		f.Fits = d.oneOrMore("fits", d.fields.RawGetString("fits"))
 		d.read["fits"] = d.fields.RawGetString("fits").Type()
 	}
-	a := Aura{ID: AuraID(d.id), Name: f.Name, MaxStacks: 1, hidden: true}
-	in.readParts(d, &a)
-	if f.helps = a.parts != nil; f.helps {
-		if _, taken := in.auras[a.ID]; taken {
-			d.fail("there's already an aura with this ID")
-		}
-		checkUsable(d, a)
-		a.Text = a.words(1, youHave)
-		in.auras[a.ID] = a
-	}
+	a := in.passive(d, d, f.Name)
+	f.helps = a.parts != nil
+	checkUsable(d, a)
 	f.Text = f.describe(a)
-	if f.Text == "" {
-		d.fail("does nothing")
-	}
+	d.reject(f.Text == "", "does nothing")
 	return f
 }
 
@@ -96,24 +87,16 @@ func (f Fragment) Signs() []Signs {
 // fitsOn is whether it would do anything for a card.
 func (f Fragment) fitsOn(card Card) bool {
 	k := card.Kind()
-	if !k.yours() {
-		return false
-	}
-	return f.Fits == nil || (rewording{who: f.Fits}).covers(card.ID, k)
+	return k.yours() && (f.Fits == nil || (rewording{who: f.Fits}).covers(card.ID, k))
 }
 
-// checkFragments makes sure that each belongs to a class, and fits something.
-func (in *interpreter) checkFragments() error {
-	for _, id := range slices.Sorted(maps.Keys(in.fragments)) {
-		f := in.fragments[id]
-		if _, ok := in.class(f.Class); !ok {
-			return in.wrong("fragment", string(id), ": there's no class called %q", f.Class)
-		}
-		if who, stray := find(f.Fits, func(who string) bool { return !in.isSort(who) }); stray {
-			return in.wrong("fragment", string(id), ": there's no card or sort of card called %q", who)
-		}
+// checkFragment makes sure that the fragment belongs to a class, and fits something.
+func (in *interpreter) checkFragment(f Fragment) error {
+	if _, ok := in.class(f.Class); !ok {
+		return fmt.Errorf("there's no class called %q", f.Class)
 	}
-	return nil
+	who, stray := lacking(f.Fits, in.isSort)
+	return invalidIf(stray, "there's no card or sort of card called %q", who)
 }
 
 // CanImbue says why you can't put a fragment you're carrying into one of your cards, or returns nil if
@@ -146,7 +129,7 @@ func (p *Person) FreeImbueSlots() int { return p.ImbueSlots - p.Imbued() }
 // imbue takes a fragment you're carrying, and puts it in a card until the run ends.
 func (r *Run) imbue(c Command) {
 	takeOut(&r.Fragments, slices.Index(r.Fragments, c.Fragment))
-	i := slices.IndexFunc(r.Cards, func(card Card) bool { return card.Num == c.Num })
+	i := r.ownCard(c.Num)
 	r.Cards = slices.Clone(r.Cards) // the last fight's copies share it
 	r.Cards[i].Fragment = c.Fragment
 	e := cardEvent(CardImbued, r.Cards[i])

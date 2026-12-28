@@ -42,13 +42,10 @@ func (c Chain) done(played []CardID) int {
 
 // Chains is every one you've started this turn, and not finished.
 func (f *Fight) Chains() []ChainOn {
-	var on []ChainOn
-	for _, c := range loaded.chains {
-		if n := c.done(f.played); n > 0 {
-			on = append(on, ChainOn{c, n})
-		}
-	}
-	return on
+	return collect(loaded.chains, func(c Chain) (ChainOn, bool) {
+		n := c.done(f.played)
+		return ChainOn{c, n}, n > 0
+	})
 }
 
 // Continues says whether a card is the next one in a chain you've started.

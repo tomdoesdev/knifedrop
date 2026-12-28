@@ -5,6 +5,8 @@ import (
 	"math/rand/v2"
 	"slices"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 // A client can only animate what the events tell it. This one watches nothing
@@ -14,9 +16,7 @@ func TestEventsAreEnoughToFollowAFight(t *testing.T) {
 	for seed := range uint64(300) {
 		alike += followFight(t, seed)
 	}
-	if alike < 1000 {
-		t.Errorf("only %d chances to mix up two of the same enemy", alike)
-	}
+	check.ErrorIf(t, alike < 1000, "only %d chances to mix up two of the same enemy", alike)
 }
 
 // followFight counts the chances there were to mix up two of the same enemy.

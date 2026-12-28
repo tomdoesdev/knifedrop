@@ -1,0 +1,6 @@
+{"note":"You're told how much exertion you'd have next turn, whether or not a card would overexert you. If it would, some locks, unless you defeat an enemy. Playing it really does that."}
+{"setup":{"seed":1,"exertion":5,"hand":["debug_hit","debug_block"],"draw":["debug_dear_hit","debug_dear_hit","debug_block","debug_block","debug_block"],"enemies":[{"id":"debug_ogre","at":"r1","health":1},{"id":"debug_ogre","at":"r2"}]},"expect":{"after":{"debug_hit":{"at":"r2","next":{"used":6,"locked":0}}}}}
+{"play":"debug_hit","at":"r2","expect":{"round":1,"exertion":7}}
+{"end":true,"expect":{"round":2,"exertion":6,"locked":0,"after":{"debug_dear_hit":{"at":"r1","next":{"used":3,"locked":0}}}}}
+{"expect":{"after":{"debug_dear_hit":{"at":"r2","next":{"used":3,"locked":2}}}}}
+{"play":"debug_dear_hit","at":"r2","expect":{"round":3,"exertion":3,"locked":2}}

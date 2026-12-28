@@ -58,7 +58,7 @@ From the Chest, pick Skeletons on the stair. Choose Quiet Corner on the far righ
 
 The Ghoul and the first Crawling Hand can hit you this turn. The other hand needs to move closer. The striped part of your health bar shows how much you’ll lose if you end your turn now.
 
-The cards in this example are for testing, so they’re plain. Try aiming Debug Hit at each enemy. The [dots on the card](symbols.md#which-enemy-should-i-aim-at) show when you’ll also gain 2 block. Hit the first Crawling Hand. It deals 6 damage, enough to defeat it and stop its attack. Your 2 block absorbs part of the Ghoul’s hit. The forecast drops from 12 to 7.
+The cards in this example are for testing, so they’re plain. Try aiming Debug Hit at each enemy. The [dots on the card](symbols.md#which-enemy-should-i-aim-at) show when you’ll also gain 2 block. Hit the first Crawling Hand. It deals 6 damage, enough to defeat it and stop its attack. Your 2 block absorbs part of the Ghoul’s hit. While you aim, the forecast already shows it: 12 is crossed out, and 7 is beside it.
 
 ## What just happened?
 

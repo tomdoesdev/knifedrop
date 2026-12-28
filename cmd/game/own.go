@@ -7,8 +7,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
 	"knifedrop/player"
 	"knifedrop/sim"
 )
@@ -18,7 +16,7 @@ import (
 func (a *app) own(p pen) {
 	v := a.view
 	a.dusk(p, 300, 420)
-	a.zone(zone{id: "away", w: wide, h: high, do: a.putFragmentBack})
+	a.everywhere("away", a.putFragmentBack)
 	p.puppet(a.you().puppet, a.you().pose, 486, 400, 270)
 	y := a.whoYouWere(p, v.Class, 100)
 	if len(v.Others) > 0 {
@@ -27,11 +25,11 @@ func (a *app) own(p pen) {
 	y = a.imbueSlots(p, max(y+34, 440))
 	a.carried(p, y)
 	held := a.heldFragment()
-	cards := make([]gridOne, len(v.Own))
+	cards := make([]player.ForCard, len(v.Own))
 	for i, c := range v.Own {
-		cards[i] = gridOne{num: c.Num, card: c.DeckCard, can: held == nil || slices.Contains(held.Into, c.Num), look: held == nil}
+		cards[i] = player.ForCard{Num: c.Num, Now: c.DeckCard, Can: held == nil || slices.Contains(held.Into, c.Num)}
 	}
-	a.grid(p, gridBox{640, 100, 1240, pick(held == nil, 940.0, 820)}, cards)
+	a.grid(p, gridBox{640, 100, 1240, pick(held == nil, 940.0, 820)}, cards, held == nil)
 	if held != nil {
 		a.imbuing(p, held)
 	}
@@ -74,7 +72,7 @@ func (a *app) imbueSlots(p pen, y float64) float64 {
 	p.write(bold, 32, 44, y, bone, left, fmt.Sprintf("Imbue slots: %d of %d used", v.Imbued, v.ImbueSlots))
 	for i := range v.ImbueSlots {
 		x, at := 64+float64(i%10)*52, y+52+float64(i/10)*50
-		p.symbol(sim.SignImbuing, x, at, 40, pick(i < v.Imbued, hex("#86e0e6"), slate))
+		p.symbol(sim.SignImbuing, x, at, 40, pick(i < v.Imbued, aqua, slate))
 	}
 	if v.ImbueSlots == 0 {
 		return y + 28 + p.paragraph(plain, 23, 44, y+28, 540, fog, left, "Beat an elite to get your first slot. You can also buy them from merchants.")
@@ -102,7 +100,7 @@ func (a *app) shard(p pen, id string, f player.Fragment, x, y, w float64, chosen
 	const h = 116.0
 	p.notched(x, y, w, h, 14, pick(chosen, lamp, pick(a.hot(id), pale, slate)))
 	p.notched(x+4, y+4, w-8, h-8, 12, ink)
-	p.symbol(sim.SignFragment, x+52, y+h/2, 58, hex("#bfe9f2"))
+	p.symbol(sim.SignFragment, x+52, y+h/2, 58, shard)
 	p.fitted(bold, 29, x+98, y+28, w-230, bone, left, f.Name)
 	p.fitted(label, 21, x+w-18, y+28, 120, lamp, right, f.Class)
 	p.fittedParagraphLeft(22, x+98, y+48, w-118, 62, pale, sentence(f.Text))
@@ -152,48 +150,45 @@ func (a *app) offerImbue(old player.View) {
 	a.which, a.into = last+1, 0
 }
 
-// gridOne is one card in a grid that you're choosing from.
-type gridOne struct {
-	num  int
-	card player.DeckCard
-	can  bool
-	look bool // there's nothing to choose
-}
-
 type gridBox struct{ x, y, w, h float64 }
 
-// grid is as many cards as it takes, as big as they can be.
-func (a *app) grid(p pen, box gridBox, cards []gridOne) {
-	across, k := gridFit(box, len(cards))
-	step := box.w / float64(across)
+// grid presents owned cards for either imbue or merchant selection.
+func (a *app) grid(p pen, box gridBox, cards []player.ForCard, browsing bool) {
+	at := box.fit(len(cards))
 	for i, c := range cards {
-		x, y := box.x+step*(float64(i%across)+.5), box.y+float64(i/across)*(cardHigh*k+22)
-		if c.num == a.into && !c.look {
-			p.notched(x-cardWide*k/2-7, y-7, cardWide*k+14, cardHigh*k+14, 16, lamp)
-		}
-		var do func()
-		if c.can && !c.look {
-			do = func() { a.into = c.num }
-		}
-		d := c.card
-		a.gridCard(p.faded(pick(c.can, 1, .32)), fmt.Sprintf("own%d", c.num), deckFace(d), x, y, k, 1, func() *tip { return describing(d.Name, d.Text, d.Words, d.Notes, d.Super, "From: "+d.From) }, do)
+		x, y, k := at(p, i, !browsing && c.Num == a.into)
+		do := pick(c.Can && !browsing, func() { a.into = c.Num }, nil)
+		a.gridCard(p.faded(pick(c.Can, 1, .32)), fmt.Sprintf("own%d", c.Num), deckFace(c.Now), x, y, k, 1, about(c.Now), do)
 	}
 }
 
-func gridFit(box gridBox, n int) (across int, k float64) {
-	for across = 4; ; across++ {
-		k = min(1, (box.w/float64(across)-18)/cardWide)
+// fit lays out a grid once. Single selections and spare copies use the
+// same spacing and highlight, regardless of how many can be selected.
+func (box gridBox) fit(n int) func(pen, int, bool) (float64, float64, float64) {
+	across := 4
+	var k, step float64
+	for {
+		step = box.w / float64(across)
+		k = min(1, (step-18)/cardWide)
 		if math.Ceil(float64(n)/float64(across))*(cardHigh*k+22) <= box.h {
-			return across, k
+			break
 		}
+		across++
+	}
+	return func(p pen, i int, chosen bool) (x, y, scale float64) {
+		x, y = box.x+step*(float64(i%across)+.5), box.y+float64(i/across)*(cardHigh*k+22)
+		if chosen {
+			p.notched(x-cardWide*k/2-7, y-7, cardWide*k+14, cardHigh*k+14, 16, lamp)
+		}
+		return x, y, k
 	}
 }
 
 // dusk is the stone behind anything that isn't in the dungeon, with a light on it.
 func (a *app) dusk(p pen, x, y float64) {
-	p.box(0, 0, wide, high, dusk)
+	a.veil(p, dusk)
 	p.picture(a.kit.picture("halls/rays"), x-2560, y-1440, 5120, 2880)
-	p.glow(x, y, 900, 760, hex("#ff9c4a"), .28+a.dawdle(.03, 700))
+	p.glow(x, y, 900, 760, ember, .28+a.dawdle(.03, 700))
 }
 
 // bigButton has words on it, with its middle at x, y.
@@ -204,17 +199,10 @@ func (a *app) bigButton(p pen, id string, x, y float64, means, words string, mai
 	if main {
 		c, on = pick(a.hot(id), pale, lamp), ink
 	} else {
-		p.arrowed(x-w/2-6, y-tall/2-6, w+12, tall+12, 24, hex("#4a4278"))
+		p.arrowed(x-w/2-6, y-tall/2-6, w+12, tall+12, 24, ridge)
 	}
 	p.arrowed(x-w/2, y-tall/2, w, tall, 21, c)
 	p.symbol(means, x-w/2+66, y, 48, on)
 	p.write(bold, size, x-w/2+112, y-1, on, left, words)
 	a.zone(zone{id: id, x: x - w/2, y: y - tall/2, w: w, h: tall, do: do})
-}
-
-func (a *app) choosingKeys() {
-	if a.pressed(ebiten.KeyEnter) {
-		a.press1("confirm")
-		a.press1("imbue")
-	}
 }

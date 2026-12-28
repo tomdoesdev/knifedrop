@@ -14,10 +14,8 @@ func indexOf(pile []Card, id CardID) int {
 // countOf is how many of a kind of card there are.
 func countOf(id CardID, piles ...[]Card) int {
 	n := 0
-	for _, card := range slices.Concat(piles...) {
-		if card.ID == id {
-			n++
-		}
+	for _, pile := range piles {
+		n += countWhere(pile, func(c Card) bool { return c.ID == id })
 	}
 	return n
 }

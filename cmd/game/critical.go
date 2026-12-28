@@ -38,7 +38,7 @@ func (p pen) criticalCard(f face) {
 	p.positionDivider(f, l.divider)
 	if f.Aim != 0 {
 		if slices.Contains(f.Range, sim.Rank(f.Aim-1)) {
-			p.notched(14, l.lower-21, 192, 42, 7, hex("#e3d4ff"))
+			p.notched(14, l.lower-21, 192, 42, 7, cardBoost)
 		} else {
 			p = p.faded(.42)
 		}
@@ -49,19 +49,19 @@ func (p pen) criticalCard(f face) {
 // positionDivider maps directly to the six floor dots, including empty
 // positions. A ring marks the target independently of the purple fill.
 func (p pen) positionDivider(f face, y float64) {
-	p.box(20, y-1, 25, 2, hex("#a7967d"))
-	p.box(175, y-1, 25, 2, hex("#a7967d"))
+	p.box(20, y-1, 25, 2, cardLine)
+	p.box(175, y-1, 25, 2, cardLine)
 	for i := range sim.Ranks {
 		x := cardWide/2 + (float64(i)-float64(sim.Ranks-1)/2)*21
 		if f.Aim == i+1 {
-			p.dot(x, y, 10, ink)
-			p.dot(x, y, 8, bone)
+			p.dot(x, y, 10, cardWords)
+			p.dot(x, y, 8, cardFace)
 		}
 		if slices.Contains(f.Range, sim.Rank(i)) {
-			p.dot(x, y, 6.25, p.kit.colour(sim.SignBonusCard, onPaper))
+			p.dot(x, y, 6.25, p.kit.colour(sim.SignBonusCard, onDark))
 		} else {
-			p.dot(x, y, 5.8, hex("#907f6a"))
-			p.dot(x, y, 3.6, bone)
+			p.dot(x, y, 5.8, cardDot)
+			p.dot(x, y, 3.6, cardFace)
 		}
 	}
 }

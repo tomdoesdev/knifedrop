@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 func TestRandomFights(t *testing.T) {
@@ -19,12 +21,8 @@ func TestRandomFights(t *testing.T) {
 		overexerted += same.a.Strains()
 		pushed += same.pushed
 	}
-	if outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0 {
-		t.Errorf("want every fight finished, with some won and some lost: %v", outcomes)
-	}
-	if cleared == 0 || overexerted == 0 || pushed == 0 {
-		t.Errorf("want some clearing, overexerting, and pushing: %d, %d, %d", cleared, overexerted, pushed)
-	}
+	check.ErrorIf(t, outcomes[Ongoing] > 0 || outcomes[Won] == 0 || outcomes[Lost] == 0, "want every fight finished, with some won and some lost: %v", outcomes)
+	check.ErrorIf(t, cleared == 0 || overexerted == 0 || pushed == 0, "want some clearing, overexerting, and pushing: %d, %d, %d", cleared, overexerted, pushed)
 }
 
 // sameFight is one fight played twice, checking everything that always has to be
@@ -143,9 +141,7 @@ func TestClearingCosts(t *testing.T) {
 		f := skeletonFight(1)
 		f.Hand = made(tc.card, "debug_hit", "debug_hit", "debug_block")
 		err := f.Check(Command{Kind: ClearCard, Discard: tc.discard})
-		if !says(err, tc.want) {
-			t.Errorf("clearing %s with %v: got %v, want %q", tc.card, tc.discard, err, tc.want)
-		}
+		check.ErrorIf(t, !says(err, tc.want), "clearing %s with %v: got %v, want %q", tc.card, tc.discard, err, tc.want)
 		if mustApply(t, f, Command{Kind: EndTurn}); f.Hand[0].ID != tc.card {
 			t.Errorf("want to be stuck with the %s after your turn ends, but you hold %v", tc.card, f.Hand)
 		}
@@ -178,12 +174,8 @@ func TestIllegalCommandsChangeNothing(t *testing.T) {
 		before.Hand = slices.Clone(tc.f.Hand)
 		before.Enemies = slices.Clone(tc.f.Enemies)
 		events, err := tc.f.Apply(tc.c)
-		if !errors.Is(err, tc.want) || events != nil {
-			t.Errorf("%s: got %v, %v", tc.name, events, err)
-		}
-		if !reflect.DeepEqual(before, *tc.f) {
-			t.Errorf("%s: the fight changed", tc.name)
-		}
+		check.ErrorIf(t, !errors.Is(err, tc.want) || events != nil, "%s: got %v, %v", tc.name, events, err)
+		check.ErrorIf(t, !reflect.DeepEqual(before, *tc.f), "%s: the fight changed", tc.name)
 	}
 }
 
@@ -211,43 +203,27 @@ func TestNextBar(t *testing.T) {
 			cards += card
 		}
 	}
-	if turns < 200 || cards < 200 {
-		t.Errorf("only checked %d turns and %d cards", turns, cards)
-	}
+	check.ErrorIf(t, turns < 200 || cards < 200, "only checked %d turns and %d cards", turns, cards)
 }
 
 // checkNextBar does something, and counts what that let it check: a turn, a card,
 // or neither.
 func checkNextBar(t *testing.T, seed uint64, f *Fight, c Command) (turns, cards int) {
 	t.Helper()
-	want, played := f.nextBarAfter(c)
+	bar, want := f.NextBar(), f.IfYouDo(c).Next
 	round, held := f.Round, len(f.Hand)
 	mustApply(t, f, c)
 	switch {
-	case f.Outcome != Ongoing, played && len(f.Hand) >= held: // it drew something, which could let you breathe
-	case played:
-		if got := f.NextBar(); got != want {
-			t.Fatalf("seed %d: next turn's bar is %d after %+v, want %d", seed, got, c, want)
-		}
-		return 0, 1
+	case f.Outcome != Ongoing:
 	case c.Kind == EndTurn && f.Round == round+1:
-		if f.Exertion != want {
-			t.Fatalf("seed %d: the bar is at %d, want %d", seed, f.Exertion, want)
-		}
+		check.FatalIf(t, f.Exertion != bar, "seed %d: the bar is at %d, want %d", seed, f.Exertion, bar)
 		return 1, 0
+	case c.Kind == PlayCard && f.Round == round && len(f.Hand) < held && want != nil: // it drew nothing, which could let you breathe
+		got := f.PreviewTurn().next
+		check.FatalIf(t, got == nil || *got != *want, "seed %d: next turn's bar is %+v after %+v, want %+v", seed, got, c, want)
+		return 0, 1
 	}
 	return 0, 0
-}
-
-// nextBarAfter is what you'd be shown, and whether that's for a card it can be
-// sure of. It can't know who a killing blow leaves standing.
-func (f *Fight) nextBarAfter(c Command) (bar int, played bool) {
-	if c.Kind != PlayCard {
-		return f.NextBar(), false
-	}
-	card := f.Hand[c.Index]
-	played = c.Way != Absorb && !f.WouldOverexert(card)
-	return f.NextBarAfter(card, c.Target), played
 }
 
 // What you're told you'd dodge is what you dodge, and it never overexerts you.
@@ -261,9 +237,7 @@ func TestIfYouDodge(t *testing.T) {
 			worn += out
 		}
 	}
-	if dodged < 200 || worn < 20 {
-		t.Errorf("only checked %d turns with something to dodge, and %d that took all the breath you had", dodged, worn)
-	}
+	check.ErrorIf(t, dodged < 200 || worn < 20, "only checked %d turns with something to dodge, and %d that took all the breath you had", dodged, worn)
 }
 
 func aStriker(seed uint64) *Fight {
@@ -283,12 +257,8 @@ func checkIfYouDodge(t *testing.T, seed uint64, f *Fight, c Command) (dodged, wo
 		return 0, 0
 	}
 	got := dodgedIn(events)
-	if got != want || got.Cost > max(0, room) {
-		t.Fatalf("seed %d, round %d: dodged %+v with room for %d, but was told %+v", seed, f.Round, got, room, want)
-	}
-	if slices.ContainsFunc(events, func(e Event) bool { return e.Kind == Overexerted }) {
-		t.Fatalf("seed %d, round %d: ending your turn overexerted you", seed, f.Round)
-	}
+	check.FatalIf(t, got != want || got.Cost > max(0, room), "seed %d, round %d: dodged %+v with room for %d, but was told %+v", seed, f.Round, got, room, want)
+	check.FatalIf(t, slices.ContainsFunc(events, func(e Event) bool { return e.Kind == Overexerted }), "seed %d, round %d: ending your turn overexerted you", seed, f.Round)
 	if got.Cost == 0 {
 		return 0, 0
 	}
@@ -309,9 +279,7 @@ func TestIfYouStop(t *testing.T) {
 			killed += dies
 		}
 	}
-	if hurt < 200 || killed < 20 {
-		t.Errorf("only checked %d turns that hurt, and %d that killed", hurt, killed)
-	}
+	check.ErrorIf(t, hurt < 200 || killed < 20, "only checked %d turns that hurt, and %d that killed", hurt, killed)
 }
 
 // Check the forecast against the action, including actions that end the turn.
@@ -356,9 +324,7 @@ func TestWhatGetsThrough(t *testing.T) {
 			hurt += checkGetsThrough(t, seed, f, pickOne(choose, f.Legal()))
 		}
 	}
-	if hurt < 100 {
-		t.Errorf("only checked %d turns where something got through", hurt)
-	}
+	check.ErrorIf(t, hurt < 100, "only checked %d turns where something got through", hurt)
 }
 
 // checkGetsThrough does something. If that ends your turn, it returns 1 if you were hurt.
@@ -369,8 +335,6 @@ func checkGetsThrough(t *testing.T, seed uint64, f *Fight, c Command) int {
 	if c.Kind != EndTurn {
 		return 0
 	}
-	if got > want || f.Outcome != Lost && got != want {
-		t.Fatalf("seed %d, round %d: %d got through, but was told %d", seed, f.Round, got, want)
-	}
+	check.FatalIf(t, got > want || f.Outcome != Lost && got != want, "seed %d, round %d: %d got through, but was told %d", seed, f.Round, got, want)
 	return min(got, 1)
 }

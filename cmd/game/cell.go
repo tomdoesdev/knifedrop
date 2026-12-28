@@ -65,11 +65,11 @@ func (a *app) moveCell() {
 		chosen := who.id == a.choice.Adventurer
 		if chosen != who.awake {
 			who.wake(chosen, a.now, a.prefs.Still)
-			a.hearChain(chosen)
+			a.hearIf(chosen, "chain")
 		}
 		if lit := chosen || !a.escaping() && a.hot(who.zone()); lit != who.lit {
 			who.lit = lit
-			a.hearLamp(lit)
+			a.hearIf(lit, "lantern")
 		}
 		who.move(a.now, a.dt, a.prefs.Still)
 		who.shine(a.dt, a.prefs.Still)
@@ -125,25 +125,30 @@ func (a *app) cellKeys() {
 // who is choosing an adventurer.
 func (a *app) who(p pen) {
 	a.passage(p)
-	p.picture(a.kit.picture("halls/cell"), 0, 0, wide, high)
+	a.backdrop(p, "halls/cell", 0)
 	a.gate(p)
 	for _, who := range a.prisoners {
-		p.glow(who.x, 400, 700*a.flicker(), 700*a.flicker(), hex("#ff9c4a"), .22*who.light)
-		p.glow(who.x, 420, 400*a.flicker(), 440*a.flicker(), hex("#ffcf7a"), .42*who.light)
+		p.glow(who.x, 400, 700*a.flicker(), 700*a.flicker(), ember, .22*who.light)
+		p.glow(who.x, 420, 400*a.flicker(), 440*a.flicker(), candle, .42*who.light)
 	}
 	for _, who := range a.prisoners {
 		a.prisoner(p, who)
 	}
 	if a.escaping() {
-		a.aboutWho(p.faded(1-(a.now-a.escape.since)/220), a.choice.Adventurer)
+		a.atBottom(p.faded(1-(a.now-a.escape.since)/220), func(q pen) { a.aboutWho(q, a.choice.Adventurer) })
 		return
 	}
+	a.atBottom(p, a.whoToBe)
+	a.goBack(p, "title")
+}
+
+// whoToBe is about whoever you're pointing at, and going on as whoever you've chosen.
+func (a *app) whoToBe(p pen) {
 	a.aboutWho(p, a.shown())
 	if a.choice.Adventurer != "" {
 		a.bigButton(p, "go", 1706, 918, sim.SignThen, "Go on", true, a.breakOut)
 	}
-	p.arrowed(28, 954, 142, 98, 21, hex("#4a4278")) // or you can't see its edge on the dark floor
-	a.goBack(p, "title")
+	p.arrowed(28, 954, 142, 98, 21, ridge) // or you can't see its edge on the dark floor
 }
 
 func (a *app) prisoner(p pen, who *prisoner) {
@@ -196,7 +201,7 @@ var aboutRoom = []float64{260, 240, 410}
 
 // aboutWho says what someone can do, along the bottom.
 func (a *app) aboutWho(p pen, id sim.AdventurerID) {
-	p.notched(aboutX, aboutY, aboutWide, aboutHigh, 18, pick(id == "", hex("#2a2140"), lamp))
+	p.notched(aboutX, aboutY, aboutWide, aboutHigh, 18, pick(id == "", shadow, lamp))
 	p.notched(aboutX+5, aboutY+5, aboutWide-10, aboutHigh-10, 16, ink)
 	if id == "" {
 		p.write(bold, 44, aboutX+aboutWide/2, aboutY+aboutHigh/2, faint(bone, .7), middle, "Who do you wake up as?")

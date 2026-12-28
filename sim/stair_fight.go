@@ -54,10 +54,7 @@ func (d *Delve) checkPending(fighting bool) error {
 	if !fighting && f == nil {
 		return nil
 	}
-	if !fighting || f == nil || !reflect.DeepEqual(f, freeze(d.stairClash(d.At))) {
-		return errStairSave
-	}
-	return nil
+	return errorIf(!fighting || f == nil || !reflect.DeepEqual(f, freeze(d.stairClash(d.At))), errStairSave)
 }
 
 // resumeClash restores the initial actors, never their mid-turn state.

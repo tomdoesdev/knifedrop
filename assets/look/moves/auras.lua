@@ -13,8 +13,8 @@ aura { id = "immobilized", lasts = "chained" }
 aura { id = "vulnerability", lasts = "cracked" }
 
 aura { id = "guard", lasts = "guard" }
-aura { id = "protection", lasts = "shelled", gained = "shell" }
-aura { id = "aegis", lasts = "shelled", gained = "shell" }
+aura { id = "protection", gained = "glint" }
+aura { id = "aegis", lasts = "haloed" }
 aura { id = "fierce", lasts = "fired_up", gained = "rage" }
 aura { id = "mending", lasts = "mending", gained = "mend" }
 aura { id = "alacrity", gained = "gust" }

@@ -2,6 +2,7 @@ package sim
 
 import (
 	"fmt"
+	"maps"
 	"math"
 
 	lua "github.com/yuin/gopher-lua"
@@ -70,23 +71,14 @@ var momentFields = map[string]func(moment) lua.LValue{
 
 // mathFunctions leaves out random numbers, which have to come from the fight.
 var mathFunctions = map[string]lua.LGFunction{
-	"max": func(L *lua.LState) int {
-		L.Push(max(L.CheckNumber(1), L.CheckNumber(2)))
-		return 1
-	},
-	"floor": func(L *lua.LState) int {
-		L.Push(lua.LNumber(math.Floor(float64(L.CheckNumber(1)))))
-		return 1
-	},
-	"ceil": func(L *lua.LState) int {
-		L.Push(lua.LNumber(math.Ceil(float64(L.CheckNumber(1)))))
-		return 1
-	},
+	"max":   func(L *lua.LState) int { return answer(L, max(L.CheckNumber(1), L.CheckNumber(2))) },
+	"floor": func(L *lua.LState) int { return answer(L, lua.LNumber(math.Floor(float64(L.CheckNumber(1))))) },
+	"ceil":  func(L *lua.LState) int { return answer(L, lua.LNumber(math.Ceil(float64(L.CheckNumber(1))))) },
 }
 
 // actions is everything a script can do. Each one uses the same helper as a
 // card without a script.
-var actions = map[string]lua.LGFunction{
+var actions = withQuestions(map[string]lua.LGFunction{
 	"damage": onTarget(func(L *lua.LState, f *Fight, t Rank) { f.damage(t, amount(L, 3), typeArg(L, 4)) }),
 	"sweep":  onTarget(func(L *lua.LState, f *Fight, t Rank) { f.sweep(t, amount(L, 3), typeArg(L, 4)) }),
 	"push":   onTarget(func(_ *lua.LState, f *Fight, t Rank) { f.push(t) }),
@@ -97,69 +89,59 @@ var actions = map[string]lua.LGFunction{
 	"hurt": onSomeone(hurt),
 	"cure": onSomeone(func(L *lua.LState, f *Fight, who Subject) { f.cure(who, known[EffectID](L, 3, "effect")) }),
 	"apply": onSomeone(func(L *lua.LState, f *Fight, who Subject) {
-		f.giveAura(who, known[AuraID](L, 3, "aura"), stacksArg(L, 4), Term{})
+		f.giveAura(who, known[AuraID](L, 3, "aura"), optionalAmount(L, 4, 1), Term{})
 	}),
-	"spend": spendAura,
+	"spend": auraAmount(func(L *lua.LState, f *Fight, who Subject, id AuraID) int {
+		return f.spend(who, id, optionalAmount(L, 4, 1), true)
+	}),
 
-	"gain_block": onYou((*Fight).gainBlock),
-	"heal":       onYou((*Fight).heal),
-	"recover":    onYou((*Fight).calm),
-	"tire":       onYou((*Fight).tire),
-	"draw":       onYou((*Fight).drawSoon),
+	"gain_block": numberAction("game", (*Fight).gainBlock),
+	"heal":       numberAction("game", (*Fight).heal),
+	"recover":    numberAction("game", (*Fight).calm),
+	"tire":       numberAction("game", (*Fight).tire),
+	"draw":       numberAction("game", (*Fight).drawSoon),
 	"add_card":   addCard,
 
 	"summon": summon,
-	"stacks": countAura,
-	"has":    hasEffect,
+})
 
+func withQuestions(acts map[string]lua.LGFunction) map[string]lua.LGFunction {
+	maps.Copy(acts, questions)
+	return acts
+}
+
+// Read-only scripts see only these queries.
+var questions = map[string]lua.LGFunction{
+	"stacks":       auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.Stacks(who, id) }),
+	"turns_left":   auraAmount(func(_ *lua.LState, f *Fight, who Subject, id AuraID) int { return f.turnsLeft(who, id) }),
+	"has":          asksAbout(func(L *lua.LState, f *Fight, who Subject) bool { return f.Has(who, known[EffectID](L, 3, "effect")) }),
+	"can_guard":    asksAbout(func(_ *lua.LState, f *Fight, who Subject) bool { return f.ward(who, f.guards()) != You }),
+	"is_guarding":  asksAbout(func(_ *lua.LState, f *Fight, who Subject) bool { return f.isGuarding(who) }),
 	"enemy_stacks": countOnEnemies,
-	"turns_left":   countTurns,
-	"can_guard":    canGuard,
-	"is_guarding":  isGuarding,
 }
 
-// questions are what a script can ask, even if it can't change anything.
-var questions = map[string]lua.LGFunction{"stacks": countAura, "has": hasEffect, "enemy_stacks": countOnEnemies, "turns_left": countTurns, "can_guard": canGuard, "is_guarding": isGuarding}
-
-// spendAura answers with how many there were to use up.
-func spendAura(L *lua.LState) int {
-	n := 0
-	if who, ok := subject(L, 2); ok {
-		n = self(L).spend(who, known[AuraID](L, 3, "aura"), stacksArg(L, 4), true)
+// A dead target answers false without evaluating the question.
+func asksAbout(read func(*lua.LState, *Fight, Subject) bool) lua.LGFunction {
+	return func(L *lua.LState) int {
+		who, ok := subject(L, 2)
+		return answer(L, lua.LBool(ok && read(L, self(L), who)))
 	}
-	L.Push(lua.LNumber(n))
-	return 1
 }
 
-func countAura(L *lua.LState) int {
-	n := 0
-	if who, ok := subject(L, 2); ok {
-		n = self(L).Stacks(who, known[AuraID](L, 3, "aura"))
+// A missing subject has no stacks to count or spend.
+func auraAmount(read func(*lua.LState, *Fight, Subject, AuraID) int) lua.LGFunction {
+	return func(L *lua.LState) int {
+		n := 0
+		if who, ok := subject(L, 2); ok {
+			n = read(L, self(L), who, known[AuraID](L, 3, "aura"))
+		}
+		return answer(L, lua.LNumber(n))
 	}
-	L.Push(lua.LNumber(n))
-	return 1
 }
 
 // countOnEnemies adds up how much of an aura every enemy has.
 func countOnEnemies(L *lua.LState) int {
-	L.Push(lua.LNumber(self(L).onEnemies(known[AuraID](L, 2, "aura"))))
-	return 1
-}
-
-// countTurns answers with 0 if time doesn't end it.
-func countTurns(L *lua.LState) int {
-	n := 0
-	if who, ok := subject(L, 2); ok {
-		n = self(L).turnsLeft(who, known[AuraID](L, 3, "aura"))
-	}
-	L.Push(lua.LNumber(n))
-	return 1
-}
-
-func hasEffect(L *lua.LState) int {
-	who, ok := subject(L, 2)
-	L.Push(lua.LBool(ok && self(L).Has(who, known[EffectID](L, 3, "effect"))))
-	return 1
+	return answer(L, lua.LNumber(self(L).onEnemies(known[AuraID](L, 2, "aura"))))
 }
 
 // hurt is only for auras, because it isn't a hit.
@@ -185,8 +167,7 @@ func summon(L *lua.LState) int {
 	if self(L).source.enemy == You {
 		L.RaiseError("only an enemy's move can summon anyone")
 	}
-	L.Push(lua.LBool(self(L).summon(id)))
-	return 1
+	return answer(L, lua.LBool(self(L).summon(id)))
 }
 
 // The rest read what a script passed in.
@@ -211,20 +192,7 @@ func onSomeone(do func(*lua.LState, *Fight, Subject)) lua.LGFunction {
 	}
 }
 
-func onYou(do func(*Fight, int)) lua.LGFunction {
-	return func(L *lua.LState) int {
-		do(self(L), amount(L, 2))
-		return 0
-	}
-}
-
-func self(L *lua.LState) *Fight {
-	f, ok := L.CheckUserData(1).Value.(*Fight)
-	if !ok {
-		L.ArgError(1, "use game:action(), not game.action()")
-	}
-	return f
-}
+func self(L *lua.LState) *Fight { return viewed[*Fight](L, "game") }
 
 // subject reads game.you, a target, or an enemy's own "me". There's nobody there
 // if a target has already died.
@@ -253,10 +221,10 @@ func known[ID contentID](L *lua.LState, arg int, what string) ID {
 	return id
 }
 
-// stacksArg is 1 if it's left out.
-func stacksArg(L *lua.LState, arg int) int {
+// optionalAmount defaults only omitted arguments. Explicit nil still fails validation.
+func optionalAmount(L *lua.LState, arg, fallback int) int {
 	if L.GetTop() < arg {
-		return 1
+		return fallback
 	}
 	return amount(L, arg)
 }

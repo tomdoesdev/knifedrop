@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"knifedrop/internal/check"
 )
 
 func TestMain(m *testing.M) {
@@ -81,9 +83,7 @@ func someCards(n int) []CardID {
 func mustApply(t *testing.T, f *Fight, c Command) []Event {
 	t.Helper()
 	events, err := f.Apply(c)
-	if err != nil {
-		t.Fatalf("%+v: %v", c, err)
-	}
+	check.FatalIf(t, err != nil, "%+v: %v", c, err)
 	return events
 }
 
@@ -97,9 +97,7 @@ func (f *Fight) pass(t *testing.T) []Event {
 func mustDo(t *testing.T, r *Run, c Command) []Event {
 	t.Helper()
 	events, err := r.Apply(c)
-	if err != nil {
-		t.Fatalf("%+v: %v", c, err)
-	}
+	check.FatalIf(t, err != nil, "%+v: %v", c, err)
 	return events
 }
 
@@ -195,9 +193,7 @@ func loadDebug(text string) (*library, error) {
 func withContent(t *testing.T, text string) *library {
 	t.Helper()
 	lib, err := loadDebug(text)
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	real := loaded
 	t.Cleanup(func() { loaded = real })
 	both := *real

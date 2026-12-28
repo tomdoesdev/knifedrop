@@ -10,22 +10,11 @@ import (
 func readChain(d *definition) Chain {
 	d.need("cards", "earns")
 	c := Chain{Consecutive: d.flag("consecutive"), ID: ChainID(d.id), Name: d.text("name"), Cards: ids[CardID](d.list("cards")), Earns: CardID(d.text("earns"))}
-	if len(c.Cards) < 2 {
-		d.fail("needs at least two cards")
-	}
+	d.reject(len(c.Cards) < 2, "needs at least two cards")
 	return c
 }
 
-// checkChains tells each card about the chains it's in, now that they've all been read.
-func (in *interpreter) checkChains() error {
-	for _, c := range in.chains {
-		if err := in.link(c); err != nil {
-			return in.wrong("chain", string(c.ID), ": %v", err)
-		}
-	}
-	return nil
-}
-
+// Link cards only after every class has marked its starting deck.
 func (in *interpreter) link(c Chain) error {
 	untaught := func(id CardID) bool { return !in.cards[id].taught && !in.cards[id].debug }
 	if i := slices.IndexFunc(c.Cards, untaught); i >= 0 {
@@ -43,10 +32,7 @@ func (in *interpreter) link(c Chain) error {
 	earned.Text += ". " + earned.ChainText
 	in.cards[c.Earns] = earned
 
-	var names []string
-	for _, id := range c.Cards {
-		names = append(names, in.cards[id].Name)
-	}
+	names := project(c.Cards, func(id CardID) string { return in.cards[id].Name })
 	order := strings.Join(names, ", ")
 	if c.Consecutive {
 		order += " in a row"

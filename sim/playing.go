@@ -1,8 +1,6 @@
 package sim
 
-import (
-	"slices"
-)
+import "slices"
 
 func (f *Fight) canPlay(c Command) error {
 	switch {
@@ -11,15 +9,12 @@ func (f *Fight) canPlay(c Command) error {
 	case !within(f.Hand, c.Index):
 		return ErrNoCard
 	}
-	if c.Way == Absorb {
-		if f.Absorbs(f.Hand[c.Index]) == 0 {
-			return ErrNotTaken
-		}
-		return nil
-	}
 	held := f.Hand[c.Index]
-	if held.Kind().Item() {
-		return nil // it doesn't need a slot during a fight
+	switch {
+	case c.Way == Absorb && f.Absorbs(held) == 0:
+		return ErrNotTaken
+	case c.Way == Absorb || held.Kind().Item():
+		return nil // worn from the hand, equipment needs no slot
 	}
 	return f.canPlayCard(f.Kind(held), c)
 }
@@ -45,7 +40,8 @@ func (f *Fight) play(c Command) {
 	card := takeOut(&f.Hand, c.Index)
 	f.emit(cardEvent(CardPlayed, card))
 	target := f.playedTarget(card, c.Target)
-	cost, overexerted := f.Cost(card), f.WouldOverexert(card)
+	cost := f.Cost(card)
+	overexerted := f.overexerts(cost)
 	enemies := len(f.Enemies)
 	f.imbuing(card, func() { f.useUp(card, c, overexerted) })
 	f.putAway(card) // last, so a card that draws can't shuffle itself back in
@@ -107,7 +103,7 @@ func (f *Fight) putAway(card Card) {
 	k := f.Kind(card)
 	card = card.afterHolding()
 	if k.Has(Purge) {
-		f.forgo(card.Num)
+		f.Cards = slices.DeleteFunc(slices.Clone(f.Cards), func(c Card) bool { return c.Num == card.Num })
 	}
 	if k.Has(Expend) || k.Has(Purge) || card.Fleeting() {
 		f.Graveyard = append(f.Graveyard, card)
@@ -236,11 +232,6 @@ func (f *Fight) canGiveUp(cards []int) error {
 	return nil
 }
 
-// forgo takes a card out of your own deck, for the rest of the run.
-func (f *Fight) forgo(num int) {
-	f.Cards = slices.DeleteFunc(slices.Clone(f.Cards), func(c Card) bool { return c.Num == num })
-}
-
 // stillHolding is what cards that get in your way do as your turn ends.
 func (f *Fight) stillHolding() {
 	for _, card := range slices.Clone(f.Hand) {
@@ -300,7 +291,10 @@ func (f *Fight) Strains() int {
 // WouldOverexert says whether playing a card now would fill what you can use of the bar. One that
 // costs nothing never does, even if the bar's already full.
 func (f *Fight) WouldOverexert(card Card) bool {
-	cost := f.Cost(card)
+	return f.overexerts(f.Cost(card))
+}
+
+func (f *Fight) overexerts(cost int) bool {
 	return cost > 0 && f.Exertion+cost >= f.Limit()
 }
 
@@ -318,10 +312,7 @@ func (f *Fight) Cost(card Card) int {
 // leastCost is what a card costs, however easy it gets. An attack that draws is never free,
 // or it could keep finding you more of them.
 func (c CardKind) leastCost() int {
-	if c.draws && c.attack() {
-		return 1
-	}
-	return 0
+	return oneIf(c.draws && c.attack())
 }
 
 // AttackBonus is the extra damage a card would do now, on top of its own.
@@ -339,9 +330,6 @@ func (f *Fight) cardBonus(card Card) (bonus Sum) {
 	f.imbuing(card, func() { bonus = f.lastingBonusFor(card) })
 	return bonus
 }
-
-// lastingBonus applies to every blow, unlike effects consumed on the first hit.
-func (f *Fight) lastingBonus() Sum { return f.lastingBonusFor(Card{}) }
 
 func (f *Fight) lastingBonusFor(card Card) Sum {
 	var n Sum
@@ -362,11 +350,6 @@ func (f *Fight) fleetingBonus() Sum {
 
 // fleeting is how much of an aura's damage is only for one attack.
 func (f *Fight) fleeting(id AuraID) int {
-	n := 0
-	for _, g := range f.grants {
-		if g.on == You && g.aura == id && g.until == untilAttack {
-			n += g.stacks * id.Kind().adds(DamageDealt)
-		}
-	}
-	return n
+	stacks := sumOf(f.grants, func(g grant) int { return countIf(g.on == You && g.aura == id && g.until == untilAttack, g.stacks) })
+	return stacks * id.Kind().adds(DamageDealt)
 }

@@ -26,9 +26,10 @@ func main() {
 	script := flag.String("script", "", "play by itself from this file, or - to read what's piped in. cmd/game/script.go says how")
 	probe := flag.String("probe", "", "measure how fast it runs, into files that start with this. cmd/game/probe.go says how")
 	dots := flag.Float64("dots", 2880, "how many dots wide the screen is, while it's being measured")
+	maxWidth := flag.Int("max-width", 0, "limit rendering width in pixels, preserving aspect ratio (0 uses native resolution)")
 	mute := flag.Bool("mute", false, "never make a sound, for a computer that can't")
 	flag.Parse()
-	if err := run(options{*dir, *seed, *replay, *script, *probe, *dots, *mute}); err != nil {
+	if err := run(options{*dir, *seed, *replay, *script, *probe, *dots, *maxWidth, *mute}); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -53,6 +54,7 @@ type options struct {
 	seed                  uint64
 	replay, script, probe string
 	dots                  float64
+	maxWidth              int
 	mute                  bool
 }
 
@@ -88,6 +90,7 @@ func opened(o options) (*app, error) {
 		return nil, err
 	}
 	a := newApp(k, o.dir, o.seed)
+	a.maxWidth = o.maxWidth
 	if !o.silent() {
 		err = a.plugIn()
 	}
@@ -100,7 +103,7 @@ func (a *app) plugIn() error {
 	if err != nil {
 		return err
 	}
-	a.speaker, err = newSpeaker(files)
+	a.speaker, err = newSpeaker(files, a.kit.look.Dread().Settles)
 	return err
 }
 

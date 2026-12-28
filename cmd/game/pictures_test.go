@@ -8,6 +8,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"knifedrop/internal/check"
 	"knifedrop/look"
 )
 
@@ -19,29 +20,19 @@ func drawn(t *testing.T, w, h int) fstest.MapFS {
 		img.Pix[i] = 255
 	}
 	var b bytes.Buffer
-	if err := png.Encode(&b, img); err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, png.Encode(&b, img))
 	return fstest.MapFS{"a.png": {Data: b.Bytes()}}
 }
 
 func TestPicturesAreFoundHoweverTheyWereRead(t *testing.T) {
 	g := newGallery(drawn(t, 64, 40))
 	g.prepare("a", "nobody drew this", "a")
-	if len(g.order) != 2 {
-		t.Errorf("each picture should be read once: %q", g.order)
-	}
+	check.ErrorIf(t, len(g.order) != 2, "each picture should be read once: %q", g.order)
 	img := g.find("a")
-	if img == nil || g.find("a") != img || g.find("nobody drew this") != nil {
-		t.Error("it should find the one that's there, and only that")
-	}
-	if len(g.order)+len(g.coming) != 0 {
-		t.Errorf("nothing should still be on its way: %q", g.order)
-	}
+	check.ErrorIf(t, img == nil || g.find("a") != img || g.find("nobody drew this") != nil, "it should find the one that's there, and only that")
+	check.ErrorIf(t, len(g.order)+len(g.coming) != 0, "nothing should still be on its way: %q", g.order)
 	g.prepare("a")
-	if len(g.order) != 0 {
-		t.Error("it's already here, so there's nothing to read")
-	}
+	check.ErrorIf(t, len(g.order) != 0, "it's already here, so there's nothing to read")
 }
 
 func TestPreparedPicturesAreHungOnceTheyAreRead(t *testing.T) {
@@ -49,9 +40,7 @@ func TestPreparedPicturesAreHungOnceTheyAreRead(t *testing.T) {
 	g.prepare("a")
 	g.coming["a"].sizes() // waits for it
 	g.hangSome()
-	if g.ready["a"] == nil {
-		t.Error("it's been read, so it should be ready")
-	}
+	check.ErrorIf(t, g.ready["a"] == nil, "it's been read, so it should be ready")
 }
 
 func TestTheSmallestCopyThatIsBigEnough(t *testing.T) {
@@ -77,9 +66,7 @@ func TestHalvingMixesEveryFourDots(t *testing.T) {
 	img.SetRGBA(1, 1, color.RGBA{0, 100, 0, 100})
 	img.SetRGBA(3, 0, color.RGBA{0, 0, 40, 40})
 	half := halved(img)
-	if half.Rect != image.Rect(0, 0, 2, 1) {
-		t.Fatalf("it's %v", half.Rect)
-	}
+	check.FatalIf(t, half.Rect != image.Rect(0, 0, 2, 1), "it's %v", half.Rect)
 	if a, b := half.RGBAAt(0, 0), half.RGBAAt(1, 0); a != (color.RGBA{50, 25, 0, 75}) || b != (color.RGBA{0, 0, 10, 10}) {
 		t.Errorf("got %v and %v", a, b)
 	}
@@ -97,7 +84,5 @@ func TestUndrawnCardsUseThePlaceholder(t *testing.T) {
 	if got := k.illustration(face{Art: "cards/jab"}); got == nil || got == nobody {
 		t.Error("a card with a picture should have its own")
 	}
-	if k.illustration(face{Art: "board/new_room"}) != nil {
-		t.Error("a room isn't a card")
-	}
+	check.ErrorIf(t, k.illustration(face{Art: "board/new_room"}) != nil, "a room isn't a card")
 }

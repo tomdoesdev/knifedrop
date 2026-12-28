@@ -1,8 +1,6 @@
 package sim
 
-import (
-	"errors"
-)
+import "errors"
 
 var (
 	ErrItemUsed = errors.New("you've already used an item this turn")
@@ -48,10 +46,9 @@ func (f *Fight) checkActive(active CardKind, at Rank) error {
 
 // checkStep avoids consuming a charge for an impossible move.
 func (f *Fight) checkStep(at, step Rank) error {
-	if who, _ := f.forcedMoveStop(at, at+step, false); at+step < 0 || (at + step).Waiting() || who != You {
-		return errors.New("that enemy can't move there")
-	}
-	return nil
+	to := at + step
+	who, _ := f.forcedMoveStop(at, to, false)
+	return invalidIf(to < 0 || to.Waiting() || who != You, "that enemy can't move there")
 }
 
 // useItem is once a turn, whichever item it is. It counts even if the effect ends combat.

@@ -1,0 +1,41 @@
+//kage:unit pixels
+
+package main
+
+// A gold edge round someone, for as long as an aura lasts. In the first step, light slides across them and
+// sets the edge alight. It's on their own picture. cmd/game/skins.go says what custom is.
+
+// gold is their own drawing in gold. Black ink stays black, and the rest is 3 flat tones.
+func gold(art, hue vec3) vec3 {
+	l := dot(art, vec3(.3, .55, .15))
+	c := mix(art, hue*.45, smoothstep(.07, .1, l))
+	c = mix(c, hue*.8, smoothstep(.17, .2, l))
+	return mix(c, mix(hue, vec3(1, .97, .84), .6), smoothstep(.36, .4, l))
+}
+
+func Fragment(dstPos vec4, srcPos vec2, color vec4, custom vec4) vec4 {
+	p, t := vec2(custom.x*2-1, custom.y), min(custom.z, 1)
+	fine, hue := fwidth(custom.y), color.rgb/max(color.a, .001)
+	art := imageSrc0At(srcPos)
+	if art.a <= 0 {
+		return vec4(0)
+	}
+	near, wide := art.a, art.a
+	for i := 0; i < 12; i++ {
+		way := vec2(cos(float(i)*.5236), sin(float(i)*.5236)) / fine
+		near = min(near, imageSrc0At(srcPos+way*.022).a)
+		wide = min(wide, imageSrc0At(srcPos+way*.036).a)
+	}
+	rim, dark := 1-smoothstep(.3, .7, near), 1-smoothstep(.3, .7, wide)
+
+	// It leans, and goes from behind them to in front.
+	at := p.x*.8 - p.y*.45
+	mid := mix(-1.2, 1.75, mix(t, t*t*(3-2*t), .5))
+	band := smoothstep(-fine, fine, .2-abs(at-mid))
+	band = max(band, smoothstep(-fine, fine, .04-abs(at-mid+.31)))
+	lit := smoothstep(-fine, fine, .42-abs(at-mid+.08))
+
+	c := mix(vec3(.043, .035, .047), mix(hue, vec3(1, .97, .84), .85*lit), rim)
+	c = mix(gold(art.rgb/art.a, hue), c, max(rim, dark))
+	return vec4(c, 1) * art.a * color.a * max(max(rim, dark), band)
+}

@@ -104,12 +104,7 @@ func (f *Fight) getInPlace(e *Enemy) {
 
 // closest is the best free rank on the way to where an enemy wants to be, if there is one.
 func (f *Fight) closest(e Enemy) (at Rank, ok bool) {
-	for _, at := range e.wayThere() {
-		if f.enemyAt(at) < 0 && !f.claimed(at) {
-			return at, true
-		}
-	}
-	return 0, false
+	return find(e.wayThere(), func(at Rank) bool { return f.enemyAt(at) < 0 && !f.claimed(at) })
 }
 
 // wayThere is every rank between an enemy and the end of the line it's heading for, with that

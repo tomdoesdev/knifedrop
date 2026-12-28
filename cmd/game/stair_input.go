@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -23,9 +24,7 @@ type stairInput struct {
 type roomLight struct{ light, raised float64 }
 
 // lightAt and raisedAt are from 0 to 1.
-func (s *stairInput) lightAt(n int) float64  { return s.roomAt(n).light }
-func (s *stairInput) raisedAt(n int) float64 { return s.roomAt(n).raised }
-
+func (s *stairInput) lightAt(n int) float64 { return s.roomAt(n).light }
 func (s *stairInput) roomAt(n int) roomLight {
 	if n > len(s.rooms) {
 		return roomLight{light: litOpen}
@@ -104,34 +103,22 @@ func (a *app) stairKeys() {
 	if a.stair.slide != nil {
 		return
 	}
-	switch {
-	case a.pressed(ebiten.KeyZ), a.pressed(ebiten.KeyBackspace):
-		a.press1("undo")
-	case a.pressed(ebiten.KeyEnter):
-		if a.offers(sim.CommitLine) != nil {
-			a.press1("go")
-		} else {
-			a.press1(stairID(a.stair.focus))
-		}
-	case a.pressed(ebiten.KeyTab):
-		a.nextHand()
-	case a.pressed(ebiten.KeyArrowLeft):
-		a.focusSlot(-1)
-	case a.pressed(ebiten.KeyArrowRight):
-		a.focusSlot(1)
-	}
+	undo := func() { a.press1("undo") }
+	a.shortcut([]shortcut{
+		{ebiten.KeyZ, undo}, {ebiten.KeyBackspace, undo},
+		{ebiten.KeyEnter, func() { a.press1(pick(a.offers(sim.CommitLine) != nil, "go", stairID(a.stair.focus))) }},
+		{ebiten.KeyTab, a.nextHand},
+		{ebiten.KeyArrowLeft, func() { a.focusSlot(-1) }},
+		{ebiten.KeyArrowRight, func() { a.focusSlot(1) }},
+	})
 }
 
 func (a *app) nextHand() {
-	next := 0
-	for i, c := range a.view.Row.Hand {
-		if c.Num == a.carrying {
-			next = i + 1
-		}
-	}
+	hand := a.view.Row.Hand
+	next := slices.IndexFunc(hand, func(c player.RowCard) bool { return c.Num == a.carrying }) + 1
 	a.carrying = 0
-	if next < len(a.view.Row.Hand) {
-		a.carrying = a.view.Row.Hand[next].Num
+	if next < len(hand) {
+		a.carrying = hand[next].Num
 	}
 	a.focusSlot(1)
 }

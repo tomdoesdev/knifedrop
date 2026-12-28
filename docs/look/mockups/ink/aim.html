@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop, inked: aiming a card</title>
+<link rel="stylesheet" href="screen.css">
+<body>
+<div id="game"></div>
+<script src="../icons.js"></script><script src="ink.js"></script><script src="people.js"></script><script src="rooms.js"></script><script src="screen.js"></script><script src="fight.js"></script>
+<script>
+// ?at=2&card=1: who you're aiming at, and which card, from 0
+const q = new URLSearchParams(location.search), card_ = +(q.get('card') ?? 1), DEALS = [6, 13, 0, 3, 7]
+if (q.has('grey')) document.body.style.filter = 'grayscale(1)'
+fight({
+  aim: { card: card_, at: +(q.get('at') ?? 2), deal: DEALS[card_] },
+  lines: 'across',
+  threat: 26, cards: HAND,
+  you: { health: 41, max: 50, lose: 5, used: 3, worn: ['crook', 'cuirass', null] },
+  foes: [
+    { id: 'skeleton_warrior', at: 1, health: 10, max: 10, plan: { in: 1, n: 5, breaks: 7, sign: 'knife' } },
+    { id: 'ghoul', at: 2, health: 32, max: 32, plan: { in: 3, n: 14, breaks: 12, sign: 'knife' } },
+    { id: 'skeleton_mage', at: 3, health: 8, max: 8, plan: { in: 3, n: 9, breaks: 7, sign: 'knife' } },
+    { id: 'archer', at: 4, health: 8, max: 12, plan: { in: 2, n: 12, breaks: 5, sign: 'bow' } },
+  ],
+})
+</script>

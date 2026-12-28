@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 func ogreFight() (*Fight, Subject) {
@@ -60,9 +62,7 @@ func TestCopiesHaveTheirOwnAuras(t *testing.T) {
 	if _, err := f.Copy(1).Apply(Command{Kind: EndTurn}); err != nil {
 		t.Fatal(err)
 	}
-	if f.grants[0].left != 3 {
-		t.Error("planning ahead changed the real fight")
-	}
+	check.ErrorIf(t, f.grants[0].left != 3, "planning ahead changed the real fight")
 }
 
 // A forecast has to match what really happens, and change nothing.
@@ -73,9 +73,7 @@ func TestForecasts(t *testing.T) {
 		checked += c
 		changed += h
 	}
-	if checked < 1000 || changed < 500 {
-		t.Errorf("only checked %d forecasts, and %d with damage", checked, changed)
-	}
+	check.ErrorIf(t, checked < 1000 || changed < 500, "only checked %d forecasts, and %d with damage", checked, changed)
 
 	f, _ := ogreFight()
 	f.Exertion = 9
@@ -159,9 +157,7 @@ func TestCardsGiveAurasInTheirOwnName(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.put(ogre, "vulnerability", source{name: "debug_small_stun_hit"}, 1, Term{})
-	if len(f.grants) != 2 || f.grants[0].from.name != "debug_weaken_hit" {
-		t.Errorf("got %v, want one from the Hammer fist and one from the trip", f.grants)
-	}
+	check.ErrorIf(t, len(f.grants) != 2 || f.grants[0].from.name != "debug_weaken_hit", "got %v, want one from the Hammer fist and one from the trip", f.grants)
 }
 
 func TestFierceOnYou(t *testing.T) {
@@ -185,9 +181,7 @@ func TestWhenHooksHappen(t *testing.T) {
 	f.Health, f.Toughness = 1, 100000
 	healed := func(what string, want int) {
 		t.Helper()
-		if f.Health-1 != want {
-			t.Errorf("%s: healed %d, want %d", what, f.Health-1, want)
-		}
+		check.ErrorIf(t, f.Health-1 != want, "%s: healed %d, want %d", what, f.Health-1, want)
 		f.Health = 1
 	}
 	f.giveAura(ogre, "x", 1, Term{})
@@ -285,9 +279,7 @@ func TestHooksInTheMiddleOfTheEnemiesTurn(t *testing.T) {
 	if lost := 50 - f.Health; lost != 7+4+8+1 { // and the Cutthroat's bleeding
 		t.Errorf("lost %d health, want each enemy to hit once", lost)
 	}
-	if len(f.Enemies) != 2 || f.Enemies[0].At != 1 || f.Enemies[1].At != 2 {
-		t.Errorf("got %v, want nobody else to have slipped back", f.Enemies)
-	}
+	check.ErrorIf(t, len(f.Enemies) != 2 || f.Enemies[0].At != 1 || f.Enemies[1].At != 2, "got %v, want nobody else to have slipped back", f.Enemies)
 }
 
 // Auras can end the fight at any point, but only once.
@@ -302,9 +294,7 @@ func TestAurasEndingTheFight(t *testing.T) {
 		loaded.cards["debug_delay"] = c
 		events, err := f.Apply(Command{Kind: PlayCard})
 		ends := countWhere(events, func(e Event) bool { return e.Kind == FightEnded })
-		if err != nil || f.Outcome != want || ends != 1 {
-			t.Errorf("%v: %v, ended %d times, want %v once", err, f.Outcome, ends, want)
-		}
+		check.ErrorIf(t, err != nil || f.Outcome != want || ends != 1, "%v: %v, ended %d times, want %v once", err, f.Outcome, ends, want)
 	}
 }
 
@@ -318,9 +308,7 @@ func TestLosingSeveralTurns(t *testing.T) {
 	for turn, hurt := range []bool{false, false, true} {
 		before := f.Health
 		f.pass(t)
-		if (f.Health < before) != hurt {
-			t.Errorf("turn %d: went from %d health to %d", turn+1, before, f.Health)
-		}
+		check.ErrorIf(t, (f.Health < before) != hurt, "turn %d: went from %d health to %d", turn+1, before, f.Health)
 	}
 }
 

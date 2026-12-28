@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strconv"
 	"testing"
+
+	"knifedrop/internal/check"
 )
 
 // mostLines is as many as fit on a card.
@@ -34,9 +36,7 @@ func numbers(lines []Signs) map[string]bool {
 // Every card fits its signs on its face.
 func TestCardsHaveSigns(t *testing.T) {
 	for id, c := range loaded.cards {
-		if len(c.Signs) == 0 || len(c.Signs) > mostLines {
-			t.Errorf("%s has %d lines of signs, and it should be from 1 to %d", id, len(c.Signs), mostLines)
-		}
+		check.ErrorIf(t, len(c.Signs) == 0 || len(c.Signs) > mostLines, "%s has %d lines of signs, and it should be from 1 to %d", id, len(c.Signs), mostLines)
 	}
 }
 
@@ -105,9 +105,7 @@ func TestEveryoneHasSigns(t *testing.T) {
 func nobodySilent(t *testing.T, silent map[string]bool) {
 	t.Helper()
 	for what, is := range silent {
-		if is {
-			t.Errorf("%s says nothing in signs", what)
-		}
+		check.ErrorIf(t, is, "%s says nothing in signs", what)
 	}
 }
 
@@ -121,9 +119,7 @@ func TestSignsAreKnown(t *testing.T) {
 		all = append(all, id.Kind().signs(loaded, 1, theyHave)...)
 	}
 	for _, s := range slices.Concat(all...) {
-		if !s.known() {
-			t.Errorf("nobody knows what %q means", s.Means)
-		}
+		check.ErrorIf(t, !s.known(), "nobody knows what %q means", s.Means)
 	}
 }
 

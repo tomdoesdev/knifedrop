@@ -9,6 +9,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"knifedrop/headless"
+	"knifedrop/internal/check"
 	"knifedrop/player"
 	"knifedrop/session"
 	"knifedrop/sim"
@@ -30,9 +31,7 @@ func newBoard(t *testing.T, bringing headless.Bringing, delve headless.DelveSetu
 	t.Helper()
 	a := newTestApp(t)
 	s, err := session.New(a.dir, headless.RunSetup{Seed: 1, Bringing: bringing, Delve: delve})
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	a.enter(s)
 	t.Cleanup(func() {
 		if err := a.close(); err != nil {
@@ -48,9 +47,7 @@ func newBoard(t *testing.T, bringing headless.Bringing, delve headless.DelveSetu
 func (c controls) frame(t *testing.T, in input) {
 	t.Helper()
 	c.script.queue = append(c.script.queue, in)
-	if err := c.Update(); err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, c.Update())
 	c.Draw(c.screen)
 	if c.trouble != "" {
 		t.Fatal(c.trouble)
@@ -61,9 +58,7 @@ func (c controls) frame(t *testing.T, in input) {
 func (c controls) button(t *testing.T, id string, enabled bool) (float64, float64) {
 	t.Helper()
 	z := c.ptr.named(id)
-	if z == nil || (z.do != nil) != enabled {
-		t.Fatalf("expected control %q with enabled=%t, got %+v", id, enabled, z)
-	}
+	check.FatalIf(t, z == nil || (z.do != nil) != enabled, "expected control %q with enabled=%t, got %+v", id, enabled, z)
 	return z.x + z.w/2, z.y + z.h/2
 }
 
@@ -114,15 +109,11 @@ func TestImbuingACard(t *testing.T) {
 	c.click(t, "fragment0")
 	own := c.session.Run.Cards
 	c.click(t, fmt.Sprintf("own%d", own[1].Num))
-	if len(c.session.Run.Fragments) != 1 {
-		t.Fatal("choosing a card used the fragment")
-	}
+	check.FatalIf(t, len(c.session.Run.Fragments) != 1, "choosing a card used the fragment")
 	c.click(t, "imbue")
 	c.settle(t)
 	r := c.session.Run
-	if len(r.Fragments) != 0 || r.Cards[0].Fragment != "" || r.Cards[1].Fragment != "debug_steadying" {
-		t.Fatalf("the wrong card has it: %+v", r.Cards)
-	}
+	check.FatalIf(t, len(r.Fragments) != 0 || r.Cards[0].Fragment != "" || r.Cards[1].Fragment != "debug_steadying", "the wrong card has it: %+v", r.Cards)
 }
 
 // A camp shows what a card would turn into, and only takes your memories once you say so.
@@ -132,16 +123,12 @@ func TestAddingAStarAtACamp(t *testing.T) {
 	c.click(t, "offer1")
 	c.click(t, fmt.Sprintf("own%d", r.Cards[1].Num))
 	c.click(t, "cancel")
-	if r.Memories != 9 {
-		t.Fatal("cancelling cost something")
-	}
+	check.FatalIf(t, r.Memories != 9, "cancelling cost something")
 	c.click(t, "offer1")
 	c.click(t, fmt.Sprintf("own%d", r.Cards[1].Num))
 	c.click(t, "confirm")
 	c.settle(t)
-	if r.Memories != 4 || r.Cards[0].Stars() != 1 || r.Cards[1].Stars() != 2 {
-		t.Fatalf("the wrong card has it, or it cost too much: %+v, %d memories", r.Cards, r.Memories)
-	}
+	check.FatalIf(t, r.Memories != 4 || r.Cards[0].Stars() != 1 || r.Cards[1].Stars() != 2, "the wrong card has it, or it cost too much: %+v, %d memories", r.Cards, r.Memories)
 	if c.where() != "map" {
 		t.Errorf("you've used the camp, so it should be the map, and not %q", c.where())
 	}
@@ -176,16 +163,12 @@ func TestChoosingAFragment(t *testing.T) {
 	}
 	c.click(t, "reroll")
 	c.settle(t)
-	if c.view.Row.Rerolls != 0 || c.ptr.named("reroll") != nil {
-		t.Fatal("you can only ask for others once")
-	}
+	check.FatalIf(t, c.view.Row.Rerolls != 0 || c.ptr.named("reroll") != nil, "you can only ask for others once")
 	want := c.view.Row.FoundFragments[1].ID
 	c.click(t, "found1")
 	c.settle(t)
 	c.settle(t)
-	if c.over != "own" || c.heldFragment() == nil || c.heldFragment().ID != want {
-		t.Errorf("you should be putting %s in a card, and not at %q", want, c.over)
-	}
+	check.ErrorIf(t, c.over != "own" || c.heldFragment() == nil || c.heldFragment().ID != want, "you should be putting %s in a card, and not at %q", want, c.over)
 }
 
 // endingTurn leaves an enemy animation playing over a disabled End Turn button.
@@ -212,9 +195,7 @@ func TestSkipDoesNotEndNextTurn(t *testing.T) {
 		t.Fatalf("releasing the skip advanced round %d to %d", round, got)
 	}
 	c.click(t, "end")
-	if c.session.Run.Fight.Round != round+1 {
-		t.Fatal("a fresh click should end the turn")
-	}
+	check.FatalIf(t, c.session.Run.Fight.Round != round+1, "a fresh click should end the turn")
 }
 
 // Moving after a skip over a card must not pick up its replacement for a drop.
@@ -224,13 +205,9 @@ func TestSkipDoesNotDragNextHand(t *testing.T) {
 	c.frame(t, input{x: x, y: y, pressed: true})
 	x, y = c.button(t, rankID(0), true)
 	c.frame(t, input{x: x, y: y})
-	if c.ptr.dragging || c.holding() {
-		t.Fatal("moving the skip gesture picked up a card from the next turn")
-	}
+	check.FatalIf(t, c.ptr.dragging || c.holding(), "moving the skip gesture picked up a card from the next turn")
 	c.frame(t, input{x: x, y: y, released: true})
-	if c.next != nil {
-		t.Fatal("dropping the skip gesture played a card")
-	}
+	check.FatalIf(t, c.next != nil, "dropping the skip gesture played a card")
 }
 
 // A gameplay shortcut during playback must not act on the unseen turn.
@@ -238,23 +215,17 @@ func TestKeyboardDuringPlayback(t *testing.T) {
 	c := endingTurn(t)
 	round := c.session.Run.Fight.Round
 	c.frame(t, input{keys: []ebiten.Key{ebiten.KeyE}})
-	if c.session.Run.Fight.Round != round || c.next == nil {
-		t.Fatal("E should leave playback and the next turn alone")
-	}
+	check.FatalIf(t, c.session.Run.Fight.Round != round || c.next == nil, "E should leave playback and the next turn alone")
 	c.frame(t, input{keys: []ebiten.Key{ebiten.KeySpace}})
 	c.button(t, "end", true)
 	c.frame(t, input{keys: []ebiten.Key{ebiten.KeyE}})
-	if c.session.Run.Fight.Round != round+1 {
-		t.Fatal("E should end the turn after skipping")
-	}
+	check.FatalIf(t, c.session.Run.Fight.Round != round+1, "E should end the turn after skipping")
 }
 
 func (c controls) at(t *testing.T, id string) input {
 	t.Helper()
 	z := c.ptr.named(id)
-	if z == nil {
-		t.Fatalf("there's no %q on the screen", id)
-	}
+	check.FatalIf(t, z == nil, "there's no %q on the screen", id)
 	return input{x: z.x + z.w/2, y: z.y + z.h/2}
 }
 
@@ -299,13 +270,9 @@ func TestEnterHitsWhoYouSee(t *testing.T) {
 		t.Fatal("the arrow keys should win over a mouse that hasn't moved")
 	}
 	c.frame(t, c.at(t, rankID(1)))
-	if c.aimedAt() != 1 {
-		t.Fatal("moving the mouse should aim again")
-	}
+	check.FatalIf(t, c.aimedAt() != 1, "moving the mouse should aim again")
 	c.frame(t, c.at(t, "you"))
-	if c.aimedAt() != 1 {
-		t.Fatal("moving the mouse to something else shouldn't lose who you're aiming at")
-	}
+	check.FatalIf(t, c.aimedAt() != 1, "moving the mouse to something else shouldn't lose who you're aiming at")
 	c.key(t, ebiten.KeyEnter)
 	if left := c.session.Run.Fight.Enemies; len(left) != 1 || left[0].Subject() != first {
 		t.Errorf("a hit kills a rat, and it should have been the second: %+v", left)
@@ -321,9 +288,7 @@ func TestPointingAtAKeyword(t *testing.T) {
 	c.frame(t, card)
 	c.frame(t, card)
 	i := slices.IndexFunc(c.ptr.last, func(z zone) bool { return z.tag == sim.Ethereal })
-	if i < 0 {
-		t.Fatal("you can't point at its keyword")
-	}
+	check.FatalIf(t, i < 0, "you can't point at its keyword")
 	z := c.ptr.last[i]
 	word := input{x: z.x + z.w/2, y: z.y + z.h/2}
 	c.frame(t, word)
@@ -344,26 +309,18 @@ func TestEnterShowsYouFirst(t *testing.T) {
 	c.commitFight(t)
 	c.settle(t)
 	c.click(t, cardZone(0))
-	if c.aimedAt() != -1 {
-		t.Fatal("the mouse isn't over anyone")
-	}
+	check.FatalIf(t, c.aimedAt() != -1, "the mouse isn't over anyone")
 	c.key(t, ebiten.KeyEnter)
-	if c.next != nil || c.aimedAt() != 0 {
-		t.Fatal("Enter should aim at the first one, and not hit them yet")
-	}
+	check.FatalIf(t, c.next != nil || c.aimedAt() != 0, "Enter should aim at the first one, and not hit them yet")
 	c.key(t, ebiten.KeyEnter)
-	if c.next == nil {
-		t.Error("now it should hit them")
-	}
+	check.ErrorIf(t, c.next == nil, "now it should hit them")
 }
 
 // A run that goes wrong as it's played back can't be carried on with, so it's never opened.
 func TestABrokenReplayIsNotOpened(t *testing.T) {
 	a := newTestApp(t)
 	name := a.path("broken.jsonl")
-	if err := os.WriteFile(name, []byte(`{"start":{"seed":7}}`+"\n"+`{"open":true}`), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, os.WriteFile(name, []byte(`{"start":{"seed":7}}`+"\n"+`{"open":true}`), 0o644))
 	if err := a.replay(name); err == nil || a.session != nil {
 		t.Errorf("got %v, want it to say what went wrong, and not start", err)
 	}
@@ -373,9 +330,7 @@ func TestABrokenReplayIsNotOpened(t *testing.T) {
 func TestAFailedSaveStillShows(t *testing.T) {
 	a := newTestApp(t)
 	s, err := session.Start(a.dir, 7, headless.Choice{Adventurer: "debug_marta"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	a.enter(s)
 	if err := os.Mkdir(a.path("save.json.new"), 0o755); err != nil { // so it can't be written
 		t.Fatal(err)
@@ -383,9 +338,7 @@ func TestAFailedSaveStillShows(t *testing.T) {
 	a.do(player.Look(s.Run).Choices[0].Command)
 	a.finish(t)
 	a.checkView(t)
-	if a.trouble == "" {
-		t.Error("you should know it might not be saved")
-	}
+	check.ErrorIf(t, a.trouble == "", "you should know it might not be saved")
 	if err := a.close(); err != nil {
 		t.Error(err)
 	}
@@ -410,17 +363,13 @@ func readingTheLog(t *testing.T) controls {
 func TestTurningBackTheLog(t *testing.T) {
 	c := readingTheLog(t)
 	hidden := len(c.logRows()) - logRows
-	if hidden <= logWheel {
-		t.Fatalf("there should be more above, but there are only %d lines", hidden)
-	}
+	check.FatalIf(t, hidden <= logWheel, "there should be more above, but there are only %d lines", hidden)
 	for _, turn := range []struct {
 		by   float64
 		want int
 	}{{0, 0}, {1, logWheel}, {1000, hidden}, {-1000, 0}} {
 		c.frame(t, input{scroll: turn.by})
-		if c.turned != turn.want {
-			t.Errorf("after turning the wheel by %v, it's %d lines back, and not %d", turn.by, c.turned, turn.want)
-		}
+		check.ErrorIf(t, c.turned != turn.want, "after turning the wheel by %v, it's %d lines back, and not %d", turn.by, c.turned, turn.want)
 	}
 }
 
@@ -435,9 +384,7 @@ func TestPuttingTheLogAway(t *testing.T) {
 	}
 	c.frame(t, input{keys: []ebiten.Key{ebiten.KeyE}})
 	c.frame(t, input{keys: []ebiten.Key{ebiten.KeyL}})
-	if c.over != "" || c.session.Run.Fight.Round != round {
-		t.Errorf("L should only have put it away, but %q is open in round %d", c.over, c.session.Run.Fight.Round)
-	}
+	check.ErrorIf(t, c.over != "" || c.session.Run.Fight.Round != round, "L should only have put it away, but %q is open in round %d", c.over, c.session.Run.Fight.Round)
 }
 
 // Exercise the actual overlay buttons, including cancel and the second quick
@@ -458,15 +405,11 @@ func TestPreparingAndActivatingGear(t *testing.T) {
 	c.click(t, "gear1")
 	c.button(t, "grant", false)
 	c.click(t, "cancelGear")
-	if c.view.UsedItem {
-		t.Fatal("the preview used the item")
-	}
+	check.FatalIf(t, c.view.UsedItem, "the preview used the item")
 	c.click(t, "gear1")
 	c.click(t, "activate")
 	c.settle(t)
-	if !c.view.UsedItem || c.view.Equipped[1].Uses != 0 {
-		t.Fatal("expected one bonus card from the second slot")
-	}
+	check.FatalIf(t, !c.view.UsedItem || c.view.Equipped[1].Uses != 0, "expected one bonus card from the second slot")
 	c.key(t, ebiten.Key1)
 	c.settle(t)
 	if got := c.session.Run.Fight; len(got.Equipped) != 3 || got.Equipped[2].ID != "debug_shield" || len(got.Loadout()) != 2 {
@@ -492,26 +435,20 @@ func TestPipCanReachLastSlot(t *testing.T) {
 	c.settle(t)
 	c.click(t, "gear4")
 	c.settle(t)
-	if c.view.Block != 5 || c.view.Equipped[4].Uses != 1 {
-		t.Fatal("fifth slot is obscured by the hand")
-	}
+	check.FatalIf(t, c.view.Block != 5 || c.view.Equipped[4].Uses != 1, "fifth slot is obscured by the hand")
 }
 
 // Merge from the map, then swap what's left at a merchant.
 func TestMergingAndSwapping(t *testing.T) {
 	c := visiting(t, headless.Bringing{Deck: []sim.CardID{"debug_hit", "debug_shield", "debug_shield", "debug_shield", "debug_hook", "debug_hook", "debug_hook"}}, "debug_market")
-	if !c.view.CanMerge {
-		t.Fatal("you should be able to merge something")
-	}
+	check.FatalIf(t, !c.view.CanMerge, "you should be able to merge something")
 	c.click(t, "gear")
 	c.click(t, "merge_equip0")
 	c.settle(t)
 	if got := c.session.Run.Cards[1]; got.ID != "debug_shield" || got.Stars() != 2 {
 		t.Fatalf("got %+v", got)
 	}
-	if c.ptr.named("merge_equip0") != nil {
-		t.Fatal("there's nothing left to merge")
-	}
+	check.FatalIf(t, c.ptr.named("merge_equip0") != nil, "there's nothing left to merge")
 	c.click(t, "done")
 	c.swapFor(t, "debug_hook")
 }
@@ -520,15 +457,11 @@ func TestMergingAndSwapping(t *testing.T) {
 func (c controls) swapFor(t *testing.T, spare sim.CardID) {
 	t.Helper()
 	i := slices.IndexFunc(c.view.Row.Visit.Offers, func(o player.Offer) bool { return o.CanSwap })
-	if i < 0 {
-		t.Fatal("you should be able to swap for something")
-	}
+	check.FatalIf(t, i < 0, "you should be able to swap for something")
 	want := c.view.Row.Visit.Offers[i].Card.ID
 	c.click(t, fmt.Sprintf("swap%d", i))
 	c.click(t, "spare0")
-	if c.ptr.named("confirm") != nil {
-		t.Fatal("1 spare isn't enough")
-	}
+	check.FatalIf(t, c.ptr.named("confirm") != nil, "1 spare isn't enough")
 	c.click(t, "spare1")
 	c.click(t, "confirm")
 	c.settle(t)

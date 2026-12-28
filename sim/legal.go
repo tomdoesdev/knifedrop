@@ -1,76 +1,59 @@
 package sim
 
-import (
-	"slices"
-)
+import "slices"
 
 // Legal lists the commands you could give right now, for tests and bots.
 // Clearing a card only offers giving up one or two others, which is enough for
 // every negative card so far.
 func (f *Fight) Legal() []Command {
-	all := []Command{{Kind: EndTurn}}
-	ability := f.Adventurer.Kind().Active
-	if ability.Targeted {
-		all = append(all, f.waysToAim(ability, Command{Kind: UseAbility})...)
-	} else {
-		all = append(all, Command{Kind: UseAbility})
-	}
+	all := append([]Command{{Kind: EndTurn}}, f.waysToUse(f.Adventurer.Kind().Active, Command{Kind: UseAbility})...)
 	for i, card := range f.Hand {
-		all = append(all, f.waysToUse(card, Command{Kind: PlayCard, Index: i})...)
+		all = append(all, f.waysToUse(f.Kind(card), Command{Kind: PlayCard, Index: i})...)
 		all = append(all, f.waysToClear(i)...)
 	}
 	for i, card := range f.Equipped {
-		all = append(all, f.waysToUse(card, Command{Kind: Activate, Index: i})...)
+		all = append(all, f.waysToUse(f.Kind(card).Gear.Active, Command{Kind: Activate, Index: i})...)
 	}
 	all = append(all, f.waysToShift()...)
 	return slices.DeleteFunc(all, func(c Command) bool { return f.Check(c) != nil })
 }
 
-// waysToUse is a command to use something, once for everything it could be aimed
-// at, or chosen to do.
-func (f *Fight) waysToUse(held Card, c Command) []Command {
-	var all []Command
-	switch card := f.Kind(held); {
-	case c.Kind == Activate:
-		if card.Gear.Active.Targeted {
-			return f.waysToAim(card, c)
+// Cards, equipment activations and abilities share targeting. Generate
+// candidates in display order and let Check apply all the usual restrictions.
+func (f *Fight) waysToUse(card CardKind, c Command) []Command {
+	if card.Targeted {
+		var all []Command
+		for at := range Rank(Ranks) {
+			c.Target = at
+			all = append(all, c)
 		}
-		return []Command{c}
-	case card.Targeted:
-		return f.waysToAim(card, c)
-	case card.Choose.Ways() != nil:
-		for _, w := range card.Choose.Ways() {
-			c.Way = w
-			all = append(all, f.waysToChoose(card.Choose, c)...)
+		if card.Strikes() {
+			c.Target, c.Way = 0, Absorb
+			all = append(all, c)
 		}
-	default:
-		all = append(all, c)
+		return all
 	}
-	return all
+	return f.waysToChoose(card.Choose, c)
 }
 
-// waysToAim is every rank it could be aimed at, or taking it in yourself.
-func (f *Fight) waysToAim(card CardKind, c Command) []Command {
-	var all []Command
-	for at := range Rank(Ranks) {
-		c.Target = at
-		all = append(all, c)
-	}
-	if c.Target, c.Way = 0, Absorb; card.Strikes() {
-		all = append(all, c)
-	}
-	return all
-}
-
-// waysToChoose is only ever one, unless you also choose which cards to find.
+// Finding cards expands a single choice into each distinct set of draws.
 func (f *Fight) waysToChoose(choices Choices, c Command) []Command {
-	if c.Way != Find {
+	var all []Command
+	ways := choices.Ways()
+	if ways == nil {
 		return []Command{c}
 	}
-	var all []Command
-	for _, found := range combinations(f.Draw, f.Finds(choices)) {
-		c.Find = found
-		all = append(all, c)
+	for _, w := range ways {
+		c.Way = w
+		if w != Find {
+			all = append(all, c)
+			continue
+		}
+		for _, found := range combinations(f.Draw, f.Finds(choices)) {
+			choice := c
+			choice.Find = found
+			all = append(all, choice)
+		}
 	}
 	return all
 }

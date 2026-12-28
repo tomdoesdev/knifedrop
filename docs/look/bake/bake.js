@@ -8,10 +8,13 @@ import { mkdtemp, rm } from 'node:fs/promises'
 
 const here = import.meta.dir, mockups = join(here, '../mockups'), out = join(here, '../../../assets/look')
 const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const scripts = ['icons', 'kit', 'art', 'people', 'rig', 'cards', 'scene', 'board'].map(f => `/mockups/${f}.js`).concat('/bake/puppets.js', '/bake/page.js')
+const scripts = ['icons', 'kit', 'art', 'people', 'rig', 'cards', 'scene', 'board'].map(f => `/mockups/${f}.js`).concat('/ink.js', '/bake/puppets.js', '/bake/page.js')
 const page = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/mockups/kit.css"><body><div id="game"></div><script>onerror = (what, file, line) => { fetch('/done' + location.search + '&wrong=' + encodeURIComponent(what + ' at ' + file + ':' + line)) }</script>${scripts.map(s => `<script ${s.endsWith("page.js") ? "type=module" : ""} src="${s}"></script>`).join('')}`
 
-const jobs = process.argv[2]?.split(',') ?? ['equipment','symbols', 'cards', 'missing', 'placed', 'rooms', 'halls', 'cell', 'things', 'people', 'more']
+// The ink drawings share some names with the older ones, so they're kept to themselves, apart from what the build uses.
+const ink = async () => `const { WHO, PLACES, vault, CARD_ART, cardArt, SCENES, place, ITEM_ART, itemArt, PLACED_ART, placedArt } = (() => {\n${(await Promise.all(['ink', 'people', 'foes', 'rooms', 'cards', 'shields', 'aegis', 'places', 'things'].map(f => Bun.file(join(mockups, `ink/${f}.js`)).text()))).join('\n')}\nreturn { WHO, PLACES, vault, CARD_ART, cardArt, SCENES, place, ITEM_ART, itemArt, PLACED_ART, placedArt }\n})()`
+
+const jobs = process.argv[2]?.split(',') ?? ['equipment', 'symbols', 'cards', 'missing', 'placed', 'things', 'inked', 'inked_too', 'inked_halls', 'inked_places']
 const finished = new Map(jobs.map(j => [j, Promise.withResolvers()]))
 let saved = 0
 const server = Bun.serve({
@@ -19,6 +22,7 @@ const server = Bun.serve({
   async fetch(request) {
     const url = new URL(request.url), at = normalize(url.pathname)
     if (at === '/') return new Response(page, { headers: { 'content-type': 'text/html' } })
+    if (at === '/ink.js') return new Response(await ink(), { headers: { 'content-type': 'text/javascript' } })
     if (at === '/save') {
       const to = join(out, normalize('/' + url.searchParams.get('to')))
       await Bun.write(to, await request.bytes())

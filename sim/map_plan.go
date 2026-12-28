@@ -28,11 +28,7 @@ type MapPlan struct {
 	Elite, Camp, Down StopID
 }
 
-// stopWeight is a stop, and how likely it is.
-type stopWeight struct {
-	id     StopID
-	weight int
-}
+type stopWeight = weightedID[StopID]
 
 // The sorts of column.
 type sortOfStop int
@@ -114,10 +110,7 @@ func (t *Travel) join(from, to int) {
 }
 
 func lanesIn(paths [][]int, step int) []int {
-	var all []int
-	for _, p := range paths {
-		all = append(all, p[step])
-	}
+	all := project(paths, func(p []int) int { return p[step] })
 	return slices.Compact(slices.Sorted(slices.Values(all)))
 }
 
@@ -167,7 +160,7 @@ func (v *delver) chooseStops(m MapPlan, s sortOfStop, step, n int) []Stop {
 			all = append(all, Stop{ID: m.Camp})
 		default:
 			loud := (s == loudStop) != (step > 0 && v.chance(m.Mix))
-			all = append(all, Stop{ID: v.oneStop(pickSort(loud, m.Loud, m.Quiet))})
+			all = append(all, Stop{ID: pickWeighted(v, pick(loud, m.Loud, m.Quiet))})
 		}
 	}
 	return all
@@ -188,26 +181,6 @@ func (v *delver) chooseElites(m MapPlan, n int) []Stop {
 	return all
 }
 
-func pickSort(loud bool, louds, quiets []stopWeight) []stopWeight {
-	if loud {
-		return louds
-	}
-	return quiets
-}
-
-func (v *delver) oneStop(from []stopWeight) StopID {
-	total := 0
-	for _, w := range from {
-		total += w.weight
-	}
-	roll := v.luck().IntN(total)
-	i := slices.IndexFunc(from, func(w stopWeight) bool {
-		roll -= w.weight
-		return roll < 0
-	})
-	return from[i].id
-}
-
 func readMapPlan(d *definition) MapPlan {
 	d.need("steps", "wide", "paths", "fights", "camps", "loud", "quiet", "camp", "down")
 	m := MapPlan{
@@ -215,14 +188,9 @@ func readMapPlan(d *definition) MapPlan {
 		Elites: d.number("elites", 0), Camps: d.number("camps", 1), Mix: d.number("mix", 0), LedBy: ids[DelveCardID](d.list("led_by")),
 		Loud: d.weights("loud"), Quiet: d.weights("quiet"), Elite: StopID(d.text("elite")), Camp: StopID(d.text("camp")), Down: StopID(d.text("down")),
 	}
-	switch {
-	case m.Fights+m.Elites+m.Camps > m.Steps:
-		d.fail("there are more fights, elites and camps than steps")
-	case m.Elites > 0 && (m.Elite == "" || len(m.LedBy) == 0):
-		d.fail("elites need led_by, and which stop they're at")
-	case m.Mix > 100:
-		d.fail("mix is a percentage")
-	}
+	d.reject(m.Fights+m.Elites+m.Camps > m.Steps, "there are more fights, elites and camps than steps")
+	d.reject(m.Elites > 0 && (m.Elite == "" || len(m.LedBy) == 0), "elites need led_by, and which stop they're at")
+	d.reject(m.Mix > 100, "mix is a percentage")
 	return m
 }
 
@@ -234,17 +202,14 @@ func (d *definition) weights(field string) []stopWeight {
 	}
 	var all []stopWeight
 	t.ForEach(func(k, v lua.LValue) {
-		number, _ := v.(lua.LNumber)
-		n, exact := whole(number)
+		n, exact := whole(v)
 		if k.Type() != lua.LTString || !exact || n < 1 {
 			d.fail("%s should be stops with how likely each is, such as { camp = 2 }", field)
 			return
 		}
 		all = append(all, stopWeight{StopID(k.String()), n})
 	})
-	if len(all) == 0 {
-		d.fail("%s needs at least 1 stop", field)
-	}
+	d.reject(len(all) == 0, "%s needs at least 1 stop", field)
 	slices.SortFunc(all, func(a, b stopWeight) int { return cmp.Compare(a.id, b.id) }) // because Lua has no order
 	return all
 }
@@ -273,10 +238,6 @@ func (c content) checkElites(m MapPlan) error {
 	if err := c.haveDelveCards(m.LedBy...); err != nil {
 		return err
 	}
-	for _, id := range m.LedBy {
-		if len(c.delveCards[id].Classes) == 0 {
-			return fmt.Errorf("%q needs classes to lead a fight", id)
-		}
-	}
-	return nil
+	id, missing := find(m.LedBy, func(id DelveCardID) bool { return len(c.delveCards[id].Classes) == 0 })
+	return invalidIf(missing, "%q needs classes to lead a fight", id)
 }

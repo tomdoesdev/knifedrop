@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0}canvas{display:block;float:left}</style><body>
+<script src="ink.js"></script><script src="aegis.js"></script><script>
+for (const [name, w, h] of [['halo', 400, 400], ['guardian', 420, 480]]) {
+  const c = canvas(w * 2, h * 2), d = new Drawing(w, h, { k: 2, line: 6, seed: 4 }); AEGIS[name](d)
+  c.getContext('2d').drawImage(d.finish({ edge: 3, fall: .2 }), 0, 0, w * 2, h * 2)
+  if (name === 'halo') { const g = c.getContext('2d'); g.scale(2, 2); AEGIS.opened(g) }
+  c.style = `width:${w}px;height:${h}px`; document.body.append(c)
+}
+</script>

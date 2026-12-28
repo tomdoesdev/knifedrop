@@ -7,6 +7,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"knifedrop/headless"
+	"knifedrop/internal/check"
 	"knifedrop/session"
 	"knifedrop/sim"
 )
@@ -18,9 +19,7 @@ func opensTests(t *testing.T, a *app) controls {
 	a.in = input{keys: []ebiten.Key{ebiten.KeyBackquote}}
 	a.press(false)
 	a.in = input{}
-	if a.over != "test" || a.session == nil {
-		t.Fatalf("the test menu didn't open: %q, %s", a.over, a.trouble)
-	}
+	check.FatalIf(t, a.over != "test" || a.session == nil, "the test menu didn't open: %q, %s", a.over, a.trouble)
 	c.Draw(c.screen)
 	return c
 }
@@ -31,9 +30,7 @@ func (c controls) presses(t *testing.T, ids ...string) {
 		c.now++
 		c.Draw(c.screen)
 		z := c.ptr.named(id)
-		if z == nil || z.do == nil {
-			t.Fatalf("there's no %q to press on the %s page", id, c.page)
-		}
+		check.FatalIf(t, z == nil || z.do == nil, "there's no %q to press on the %s page", id, c.page)
 		if z.do(); c.trouble != "" {
 			t.Fatalf("%s: %s", id, c.trouble)
 		}
@@ -63,9 +60,7 @@ func TestBuildingACharacterInTheTestMenu(t *testing.T) {
 	c.types("debug star hit")
 	c.presses(t, "test debug_star_hit", "page Fragments", "page Effects", "page Your cards")
 	i := slices.IndexFunc(a.session.Run.Cards, func(card sim.Card) bool { return card.ID == "debug_star_hit" })
-	if i < 0 {
-		t.Fatal("the card isn't in your deck")
-	}
+	check.FatalIf(t, i < 0, "the card isn't in your deck")
 	a.about = a.session.Run.Cards[i].Num
 	c.presses(t, "set 2")
 	r := a.session.Run
@@ -75,9 +70,7 @@ func TestBuildingACharacterInTheTestMenu(t *testing.T) {
 	if r.Adventurer != "debug_pip" || r.Toughness != sim.StartingHealth+10 || len(r.Cards) != 2 || len(r.Worn) != 1 {
 		t.Errorf("you're %s, with %d health at most, %v and %d pieces on", r.Adventurer, r.Toughness, r.Cards, len(r.Worn))
 	}
-	if session.CanContinue(a.dir) {
-		t.Error("it saved a run you were only testing with")
-	}
+	check.ErrorIf(t, session.CanContinue(a.dir), "it saved a run you were only testing with")
 }
 
 func TestTeleportingFromTheTestMenu(t *testing.T) {

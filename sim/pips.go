@@ -54,8 +54,5 @@ func (f *Fight) recoverBar() {
 
 // NextLocked is how many pips will still be locked next turn, if you don't overexert.
 func (f *Fight) NextLocked() int {
-	if f.Limit() == 0 {
-		return 0
-	}
-	return max(0, f.Locked-f.eased-1)
+	return countIf(f.Limit() != 0, max(0, f.Locked-f.eased-1))
 }

@@ -25,6 +25,7 @@ type moving struct {
 	finishers map[string]Finisher
 	ubers     map[string]Uber // by enemy
 	escape    Escape
+	dread     Dread
 	named     map[string]Effect // every effect
 	foeClips  map[string]Clip
 	uses
@@ -96,7 +97,7 @@ func (l *Look) Escape() Escape { return l.moving.escape }
 // words is what each word in the files means. They get what was written after it.
 func (m *moving) words() luafile.Words {
 	return luafile.Words{
-		"pose": m.pose, "clip": m.clip, "finisher": m.finisher, "uber": m.uber, "escape": m.escapes,
+		"pose": m.pose, "clip": m.clip, "finisher": m.finisher, "uber": m.uber, "escape": m.escapes, "dread": m.dreads,
 		"movement": m.movement, "usual": m.usually, "effect": m.effect, "moment": m.moment,
 		"card": m.acts(Cards), "item": m.acts(Items), "ability": m.acts(Abilities), "aura": m.aura, "enemy": m.enemy,
 	}

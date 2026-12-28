@@ -92,21 +92,16 @@ func (d *Delve) line(along []Stop) {
 	}
 }
 
-// canTravel says why you can't take a path, or open what's here.
-func (d *Delve) canTravel(c Command) error {
+// checkTravel says why you can't take a path, or open what's here.
+func (r *Run) checkTravel(c Command) error {
+	d := r.Delve
 	if d.Phase != Routing {
 		return ErrNotNow
 	}
 	if c.Kind == OpenUp {
-		if !d.Here().opens() || d.Used {
-			return ErrNothingToOpen
-		}
-		return nil
+		return errorIf(!d.Here().opens() || d.Used, ErrNothingToOpen)
 	}
-	if !slices.Contains(d.Stops[d.From].Paths, c.Num) {
-		return ErrNoPath
-	}
-	return nil
+	return errorIf(!slices.Contains(d.Stops[d.From].Paths, c.Num), ErrNoPath)
 }
 
 // takePath sets off for another stop. The board is how you get there, unless it's somewhere quiet.

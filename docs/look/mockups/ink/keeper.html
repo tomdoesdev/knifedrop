@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Knifedrop, inked: the Keeper</title>
+<link rel="stylesheet" href="screen.css">
+<body>
+<div id="game"></div>
+<script src="../icons.js"></script><script src="ink.js"></script><script src="people.js"></script><script src="rooms.js"></script><script src="screen.js"></script><script src="fight.js"></script><script src="cell.js"></script>
+<script>
+fight({
+  lines: 'across',
+  threat: 100, cards: HAND.slice(0, 4),
+  you: { health: 50, max: 50, lose: 15, used: 5, worn: ['crook', null, null] },
+  foes: [
+    { id: 'ghoul', at: 1, health: 12, max: 32, plan: { in: 1, n: 8, sign: 'knife' } },
+    { id: 'skeleton_warrior', at: 2, health: 10, max: 10, plan: { in: 1, n: 7, sign: 'knife' } },
+    { id: 'bone_king', at: 4, dx: -20, health: 45, max: 45, bar: 230, tall: 330, plan: { in: 3, n: 21, sign: 'bow' } },
+    { id: 'archer', at: 6, dx: -10, health: 12, max: 12, plan: { in: 2, n: 6, sign: 'bow' } },
+  ],
+})
+</script>

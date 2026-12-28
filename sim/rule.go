@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -34,10 +35,17 @@ type Trigger struct {
 }
 
 var ruleActions = []string{"block", "gain", "heal", "recover", "tire", "draw"}
-var ruleFacts = []string{"strength", "one", "round", "health", "missing", "block", "exertion", "room", "locked", "strains", "hand", "enemies", "front_loss", "previous_spent", "previous_end", "previous_lost", "previous_enemy_loss", "fight_lost", "fight_enemy_loss", "fight_spent", "fight_plays", "last_action_lost", "last_action_enemy_loss"}
-var totals = []string{"spent", "cards_paid", "dodge_paid", "forced", "recovered", "peak", "opening", "plays", "attacks", "hits", "lost", "healed", "enemy_loss", "enemy_healed", "enemy_attacks", "preparations", "items", "abilities", "aura_loss", "enemy_aura_loss", "pips_locked"}
 var streaks = []string{"same", "same_copy", "attack_streak", "is_attack", "is_defensive", "printed_cost", "interrupted"}
-var comparisons = []string{"=", "!=", ">", ">=", "<", "<="}
+
+// Validation and execution accept exactly the same comparisons.
+var comparisons = map[string]func(int, int) bool{
+	"=":  func(a, b int) bool { return a == b },
+	"!=": func(a, b int) bool { return a != b },
+	">":  func(a, b int) bool { return a > b },
+	">=": func(a, b int) bool { return a >= b },
+	"<":  func(a, b int) bool { return a < b },
+	"<=": func(a, b int) bool { return a <= b },
+}
 
 // Keep lifecycle hooks and interceptors in Lua until the editor can express
 // their holder, return type and cancellation semantics.
@@ -74,7 +82,7 @@ func RuleTriggers() []Trigger {
 }
 
 func triggerFor(w When, actions []string) Trigger {
-	t := Trigger{When: w, Actions: slices.Clone(actions), Values: slices.Concat(ruleFacts, totals), Card: slices.Contains(usable, w) || slices.Contains(asked, w)}
+	t := Trigger{When: w, Actions: slices.Clone(actions), Values: slices.Clone(ruleFacts), Card: slices.Contains(usable, w) || slices.Contains(asked, w)}
 	switch w {
 	case onHealthLoss, onEnemyLoss:
 		t.Values = append(t.Values, "health_before", "health_after", "from_aura", "physical", "fire", "poison", "true_damage")
@@ -118,19 +126,14 @@ func RuleFor(id EffectID) (Rule, bool) {
 
 // Validate rejects hidden or absent inputs before running any command.
 func (r Rule) Validate() error {
-	triggers := RuleTriggers()
-	i := slices.IndexFunc(triggers, func(t Trigger) bool { return t.When == r.When })
-	if i < 0 {
+	t, ok := find(RuleTriggers(), func(t Trigger) bool { return t.When == r.When })
+	if !ok {
 		return fmt.Errorf("unsupported trigger %q", r.When)
 	}
-	t := triggers[i]
 	if !slices.Contains(t.Actions, r.Do) {
 		return fmt.Errorf("%s cannot %s", r.When, r.Do)
 	}
-	if err := r.inputs(t); err != nil {
-		return err
-	}
-	return r.bounds()
+	return cmp.Or(r.inputs(t), r.bounds())
 }
 
 func (r Rule) inputs(t Trigger) error {
@@ -141,7 +144,7 @@ func (r Rule) inputs(t Trigger) error {
 		return errors.New("use up to eight conditions")
 	}
 	for _, c := range r.Conditions {
-		if !t.supports(c.Value) || !slices.Contains(comparisons, c.Op) || c.Number < 0 || c.Number > 1000000 {
+		if !t.supports(c.Value) || comparisons[c.Op] == nil || c.Number < 0 || c.Number > 1000000 {
 			return fmt.Errorf("invalid condition on %s for %s", c.Value, r.When)
 		}
 	}
@@ -163,10 +166,9 @@ func (r Rule) timing() error {
 	if aura != (r.Aura != "") || r.Turns < 0 || r.Turns > 99 || !aura && r.Turns != 0 {
 		return errors.New("only gain and apply take an aura and duration (0 to 99)")
 	}
-	if r.Delay != "" && (r.When == onFightEnd || slices.Contains(asked, r.When) || !slices.Contains([]string{"next", "playable"}, r.Delay)) {
-		return errors.New("only reactions can wait until the next or next playable turn")
-	}
-	return nil
+	canWait := r.When != onFightEnd && !slices.Contains(asked, r.When)
+	validDelay := slices.Contains([]string{"next", "playable"}, r.Delay)
+	return invalidIf(r.Delay != "" && (!canWait || !validDelay), "only reactions can wait until the next or next playable turn")
 }
 
 // readRule accepts a single data table. Existing scripts are never combined
@@ -209,24 +211,16 @@ func (e *Effect) installRule(d *definition, r Rule) {
 	e.rule = &r
 	e.onlyIf = r.matches
 	if slices.Contains(asked, r.When) {
-		if e.onceATurn {
-			d.fail("a modifier cannot consume a turn limit")
-		}
+		d.reject(e.onceATurn, "a modifier cannot consume a turn limit")
 		e.asks[r.When] = r.modify
 	} else {
 		e.on[r.When] = r.react
 	}
 }
 
-func (in *interpreter) checkRulesForEffects() error {
-	for _, e := range in.effects {
-		if e.rule == nil {
-			continue
-		}
-		if err := in.checkMetrics(*e.rule); err != nil {
-			return in.wrong("effect", string(e.ID), ": %v", err)
-		}
-
+func (in *interpreter) checkEffectRule(e Effect) error {
+	if e.rule != nil {
+		return in.checkMetrics(*e.rule)
 	}
 	return nil
 }

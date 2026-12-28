@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -41,16 +42,9 @@ type testPage struct {
 	show func(*app, pen)
 }
 
-func testPages() []testPage {
-	return []testPage{
-		{"Cards", (*app).testCards}, {"Equipment", (*app).testGear}, {"Fragments", (*app).testFragments}, {"Effects", (*app).testAuras},
-		{"Your cards", (*app).testOwn}, {"You", (*app).testYou}, {"Map", (*app).testMap},
-	}
-}
-
-// wantsTests is the key under Escape. That's a different one on some keyboards.
-func (a *app) wantsTests() bool {
-	return shipped == "" && (a.pressed(ebiten.KeyBackquote) || a.pressed(ebiten.KeyIntlBackslash))
+var testPages = []testPage{
+	{"Cards", (*app).testCards}, {"Equipment", (*app).testGear}, {"Fragments", (*app).testFragments}, {"Effects", (*app).testAuras},
+	{"Your cards", (*app).testOwn}, {"You", (*app).testYou}, {"Map", (*app).testMap},
 }
 
 func (a *app) toggleTests() {
@@ -74,13 +68,7 @@ func (a *app) testRun() {
 		a.complain(err)
 		return
 	}
-	s, err := session.New(a.dir, setup)
-	if err != nil {
-		a.complain(err)
-		return
-	}
-	a.seed = a.seed*31 + 7
-	a.enter(s)
+	a.startRun(session.New(a.dir, setup))
 }
 
 func (a *app) turnTo(page string) { a.page, a.search, a.news, a.first, a.about = page, "", "", 0, 0 }
@@ -141,28 +129,22 @@ func (a *app) keepInSight() { a.first = max(0, min(a.first, a.rows-a.fits)) }
 // matches is whether something has every word you're searching for.
 func (a *app) matches(about ...string) bool {
 	all := strings.ToLower(strings.Join(about, " "))
-	for _, word := range strings.Fields(strings.ToLower(a.search)) {
-		if !strings.Contains(all, word) {
-			return false
-		}
-	}
-	return true
+	words := strings.Fields(strings.ToLower(a.search))
+	return !slices.ContainsFunc(words, func(word string) bool { return !strings.Contains(all, word) })
 }
 
 // tests is the whole menu.
 func (a *app) tests(p pen) {
-	p.picture(a.kit.picture("halls/stone"), -8, -8, wide+16, high+16)
-	p.box(0, 0, wide, high, faint(ink, .8))
+	a.backdrop(p, "halls/stone", 8)
+	a.veil(p, faint(ink, .8))
 	x := 40.0
-	for _, page := range testPages() {
+	for _, page := range testPages {
 		x += a.testButton(p, "page "+page.name, x, 26, page.name, a.page == page.name, func() { a.turnTo(page.name) }) + 12
 	}
 	a.testButton(p, "close", 1770, 26, "Close", false, a.back)
 	a.rows, a.fits = 0, 0
-	for _, page := range testPages() {
-		if page.name == a.page {
-			page.show(a, p)
-		}
+	if page := first(testPages, func(p testPage) bool { return p.name == a.page }); page != nil {
+		page.show(a, p)
 	}
 	a.keepInSight()
 	p.write(label, 26, wide-40, 1048, lamp, right, a.news)
@@ -213,4 +195,9 @@ func (a *app) anyway(m player.Map) map[int]*player.Choice {
 		}
 	}
 	return all
+}
+
+// Both physical keys open the developer menu on supported keyboard layouts.
+func (a *app) wantsTests() bool {
+	return shipped == "" && (a.pressed(ebiten.KeyBackquote) || a.pressed(ebiten.KeyIntlBackslash))
 }

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"knifedrop/headless"
+	"knifedrop/internal/check"
 	"knifedrop/player"
 	"knifedrop/session"
 	"knifedrop/sim"
@@ -18,13 +19,9 @@ import (
 func newLibrary(t *testing.T) *library {
 	t.Helper()
 	files, err := session.Assets("sound")
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	lib, err := readSounds(files)
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	return lib
 }
 
@@ -33,9 +30,7 @@ func (a *app) checkCues(t *testing.T, lib *library) {
 	t.Helper()
 	for _, c := range a.cues {
 		debug := slices.ContainsFunc(c, func(name string) bool { return strings.Contains(name, "/debug_") }) // nobody records voices for them
-		if lib.find(c) == "" && !debug {
-			t.Errorf("there's no sound for any of %q", c)
-		}
+		check.ErrorIf(t, lib.find(c) == "" && !debug, "there's no sound for any of %q", c)
 	}
 	a.cues = nil
 }
@@ -43,10 +38,7 @@ func (a *app) checkCues(t *testing.T, lib *library) {
 func TestEverythingMakesASound(t *testing.T) {
 	a := fighting(t, `"hand":[],"enemies":[{"id":"debug_rat","at":"r1"}]`)
 	lib := newLibrary(t)
-	for kind, noise := range a.noises {
-		noise(a, sim.Event{Kind: kind, Amount: 1, Card: sim.Card{ID: "debug_hit"}, Type: sim.TrueDamage})
-		noise(a, sim.Event{Kind: kind, Amount: 50, Who: 3, Card: sim.Card{ID: "debug_block"}})
-	}
+	a.hearEvents()
 	for _, name := range ordered {
 		a.hear(name)
 	}
@@ -65,6 +57,18 @@ func TestEverythingMakesASound(t *testing.T) {
 		a.hear(name)
 	}
 	a.checkCues(t, lib)
+}
+
+// Exercise both small and large hits for every audible event.
+func (a *app) hearEvents() {
+	for kind, action := range playback {
+		noise := action.sound
+		if noise == nil {
+			continue
+		}
+		noise(a, sim.Event{Kind: kind, Amount: 1, Card: sim.Card{ID: "debug_hit"}, Type: sim.TrueDamage})
+		noise(a, sim.Event{Kind: kind, Amount: 50, Who: 3, Card: sim.Card{ID: "debug_block"}})
+	}
 }
 
 // Whoever you are, and whatever you do, there's a sound for how you move.
@@ -94,9 +98,7 @@ func TestSoundsBelongToSomething(t *testing.T) {
 	namedAfter(known, "types/", []sim.DamageType{sim.Physical, sim.Fire, sim.Poison, sim.TrueDamage})
 	code := gameCode(t)
 	for name := range newLibrary(t).effects {
-		if !known[name] && !strings.Contains(code, `"`+name+`"`) {
-			t.Errorf("nothing ever plays %s.wav", name)
-		}
+		check.ErrorIf(t, !known[name] && !strings.Contains(code, `"`+name+`"`), "nothing ever plays %s.wav", name)
 	}
 }
 
@@ -110,11 +112,9 @@ func namedAfter[ID ~string](known map[string]bool, folder string, ids []ID) {
 func gameCode(t *testing.T) string {
 	t.Helper()
 	all := []string{}
-	for _, name := range []string{"hearing", "app", "events", "escape"} {
+	for _, name := range []string{"hearing", "app", "events", "escape", "cell"} {
 		b, err := os.ReadFile("cmd/game/" + name + ".go")
-		if err != nil {
-			t.Fatal(err)
-		}
+		check.NoError(t, err)
 		all = append(all, string(b))
 	}
 	return strings.Join(all, "\n") + `"punch" "kick" "butt" "reach" "block" "dodge" "rest"` // the clips
@@ -128,18 +128,14 @@ func TestAWholeRunHasSound(t *testing.T) {
 	lib := newLibrary(t)
 	first, rest := steps(t)
 	s, err := session.New(a.dir, *first.Run)
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	a.enter(s)
 	var heard []string
 	for _, line := range rest {
 		heard = append(heard, a.listenTo(t, lib, line))
 	}
 	for _, want := range []string{"stair", "camp", "fight", "keeper"} {
-		if !slices.Contains(heard, want) {
-			t.Errorf("you never heard %s", want)
-		}
+		check.ErrorIf(t, !slices.Contains(heard, want), "you never heard %s", want)
 	}
 	if last := heard[len(heard)-1]; last != "escaped" {
 		t.Errorf("you got out, and it played %s", last)
@@ -152,9 +148,7 @@ func TestAWholeRunHasSound(t *testing.T) {
 // listenTo does one line of a recording, and says what music it left on.
 func (a *app) listenTo(t *testing.T, lib *library, line string) string {
 	t.Helper()
-	if err := a.line(line, true); err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, a.line(line, true))
 	a.checkCues(t, lib)
 	if a.tune = a.tuneNow(); lib.tunes[a.tune].file == nil {
 		t.Fatalf("there's no music called %q", a.tune)
@@ -189,6 +183,32 @@ func TestMusicForWhereYouAre(t *testing.T) {
 	}
 }
 
+// Every layer has to be there, and go round, or it'd stop halfway through a long think.
+func TestDreadHasMusic(t *testing.T) {
+	d, lib := newTestApp(t).kit.look.Dread(), newLibrary(t)
+	for _, l := range d.Layers {
+		check.ErrorIf(t, lib.tunes[l.Tune].loops == 0, "there's no music that goes round called %q", l.Tune)
+	}
+	for place := range d.Places {
+		check.ErrorIf(t, lib.tunes[place].file == nil, "there's no music called %q", place)
+	}
+}
+
+// You only hear it where threat's still rising. When the Keeper's here, he has his own music.
+func TestDreadFollowsThreat(t *testing.T) {
+	a := newTestApp(t)
+	for _, step := range []struct {
+		tune   string
+		threat int
+		dread  bool
+	}{{"stair", 0, false}, {"stair", 1, true}, {"fight", 60, true}, {"camp", 60, true}, {"keeper", 100, false}, {"title", 60, false}, {"escaped", 60, false}, {"died", 100, false}} {
+		a.tune, a.view.Threat = step.tune, step.threat
+		if got := len(a.mix()) > 1; got != step.dread {
+			t.Errorf("%s at %d threat: dread is %v, and should be %v", step.tune, step.threat, got, step.dread)
+		}
+	}
+}
+
 // Skipping does everything that's left at once, and you should only hear a little of it.
 func TestSkippingIsntDeafening(t *testing.T) {
 	a := &app{}
@@ -199,13 +219,9 @@ func TestSkippingIsntDeafening(t *testing.T) {
 		a.hear(name)
 	}
 	got := a.lately()
-	if len(got) != mostAtOnce || got[0][0] != "won" || got[1][0] != "break" {
-		t.Errorf("you'd hear %q", got)
-	}
+	check.ErrorIf(t, len(got) != mostAtOnce || got[0][0] != "won" || got[1][0] != "break", "you'd hear %q", got)
 	a.cues = []cue{{"hit"}, {"hit"}}
-	if len(a.lately()) != 1 {
-		t.Error("the same sound twice at once is only louder")
-	}
+	check.ErrorIf(t, len(a.lately()) != 1, "the same sound twice at once is only louder")
 }
 
 func TestPickingThingsUpMakesASound(t *testing.T) {
@@ -230,9 +246,7 @@ func TestPickingThingsUpMakesASound(t *testing.T) {
 // Settings from before there was any sound don't turn it off.
 func TestOldSettingsHaveSound(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.WriteFile(dir+"/"+prefsFile, []byte(`{"shake":false,"speed":2}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, os.WriteFile(dir+"/"+prefsFile, []byte(`{"shake":false,"speed":2}`), 0o600))
 	if p := readPrefs(dir); p.Sound != 2 || p.Music != 2 || p.Speed != 2 || p.Shake {
 		t.Errorf("got %+v", p)
 	}
@@ -260,9 +274,7 @@ func TestMusicJoinsUp(t *testing.T) {
 func (r record) piece(t *testing.T, from int64) []float64 {
 	t.Helper()
 	s, err := r.unsquashed()
-	if err != nil {
-		t.Fatal(err)
-	}
+	check.NoError(t, err)
 	if _, err := s.Seek(from, io.SeekStart); err != nil {
 		t.Fatal(err)
 	}

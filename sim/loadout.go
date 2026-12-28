@@ -30,46 +30,29 @@ func (id AdventurerID) startingSlots() int {
 
 // CheckEquipment makes sure all of these are equipment. Scenarios and saves share it.
 func CheckEquipment(gear []CardID) error {
-	if slices.ContainsFunc(gear, func(id CardID) bool { return !id.Known() || !id.Kind().Item() }) {
-		return ErrNoItem
-	}
-	return nil
+	return errorIf(slices.ContainsFunc(gear, func(id CardID) bool { return !id.Known() || !id.Kind().Item() }), ErrNoItem)
 }
 
 // Loadout resolves permanent card numbers in slot order. Combat gets its own
 // values, so spending charges cannot change the next fight.
 func (p *Person) Loadout() []Card {
-	var gear []Card
-	for _, num := range p.Worn {
-		if c, ok := find(p.Cards, func(c Card) bool { return c.Num == num }); ok {
-			gear = append(gear, c)
-		}
-	}
-	return gear
-}
-
-func gearNumbers(gear []Card) []int {
-	var ids []int
-	for _, c := range gear {
-		ids = append(ids, c.Num)
-	}
-	return ids
+	return collect(p.Worn, func(num int) (Card, bool) {
+		return find(p.Cards, func(c Card) bool { return c.Num == num })
+	})
 }
 
 // gearCommands provides the same choices to clients and the legal move list.
 func (p *Person) gearCommands() []Command {
 	var all []Command
 	for _, c := range p.Cards {
-		if c.Kind().Item() {
-			all = append(all, Command{Kind: Merge, Num: c.Num})
+		if !c.Kind().Item() {
+			continue
 		}
-		switch {
-		case !c.Kind().Item():
-		case slices.Contains(p.Worn, c.Num):
-			all = append(all, Command{Kind: Unequip, Num: c.Num})
-		default:
-			all = append(all, Command{Kind: Equip, Num: c.Num})
+		action := Equip
+		if slices.Contains(p.Worn, c.Num) {
+			action = Unequip
 		}
+		all = append(all, Command{Kind: Merge, Num: c.Num}, Command{Kind: action, Num: c.Num})
 	}
 	return all
 }

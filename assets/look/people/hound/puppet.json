@@ -5,28 +5,28 @@
    "on": "",
    "at": [
     150,
-    220
+    214
    ]
   },
   "leg_b": {
    "on": "hips",
    "at": [
-    262,
-    222
-   ]
-  },
-  "leg_a": {
-   "on": "hips",
-   "at": [
-    126,
-    240
+    266,
+    214
    ]
   },
   "leg_c": {
    "on": "hips",
    "at": [
     172,
-    246
+    242
+   ]
+  },
+  "tail": {
+   "on": "chest",
+   "at": [
+    278,
+    210
    ]
   },
   "chest": {
@@ -36,11 +36,18 @@
     240
    ]
   },
-  "tail": {
-   "on": "chest",
+  "leg_d": {
+   "on": "hips",
    "at": [
-    278,
-    214
+    250,
+    222
+   ]
+  },
+  "leg_a": {
+   "on": "hips",
+   "at": [
+    128,
+    230
    ]
   },
   "head": {
@@ -49,63 +56,56 @@
     122,
     180
    ]
-  },
-  "leg_d": {
-   "on": "hips",
-   "at": [
-    244,
-    240
-   ]
   }
  },
  "parts": [
   {
    "bone": "leg_b",
    "file": "00-leg_b.png",
-   "x": 204.5,
-   "y": 195
-  },
-  {
-   "bone": "leg_a",
-   "file": "01-leg_a.png",
-   "x": 104,
-   "y": 237.5
+   "x": 241,
+   "y": 198
   },
   {
    "bone": "leg_c",
-   "file": "02-leg_c.png",
-   "x": 155,
-   "y": 241
+   "file": "01-leg_c.png",
+   "x": 146.5,
+   "y": 215
+  },
+  {
+   "bone": "tail",
+   "file": "02-tail.png",
+   "x": 258.5,
+   "y": 132.5
   },
   {
    "bone": "chest",
    "file": "03-chest.png",
-   "x": 93.5,
-   "y": 152.5
-  },
-  {
-   "bone": "tail",
-   "file": "04-tail.png",
-   "x": 269.5,
-   "y": 150.5
-  },
-  {
-   "bone": "head",
-   "file": "05-head.png",
-   "x": 14,
-   "y": 69.5
-  },
-  {
-   "bone": "chest",
-   "file": "06-chest.png",
-   "x": 91.5,
-   "y": 163.5
+   "x": 99,
+   "y": 135
   },
   {
    "bone": "leg_d",
-   "file": "07-leg_d.png",
-   "x": 214,
-   "y": 235
+   "file": "04-leg_d.png",
+   "x": 210.5,
+   "y": 180.5
+  },
+  {
+   "bone": "leg_a",
+   "file": "05-leg_a.png",
+   "x": 99.5,
+   "y": 202.5
+  },
+  {
+   "bone": "head",
+   "file": "06-head.png",
+   "x": 2.5,
+   "y": 70.5
+  },
+  {
+   "bone": "chest",
+   "file": "07-chest.png",
+   "x": 87,
+   "y": 163
   }
  ]
 }
